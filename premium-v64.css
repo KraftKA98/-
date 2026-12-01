@@ -380,3 +380,16 @@ html[data-motion-v64="off"] .loader{animation:none!important}
 .modal{scroll-padding-block:24px 48px}
 .auth-form-v65 .btn.ghost[type=submit]{background:var(--paper);color:var(--forest);border:1px solid rgba(47,74,58,.18);box-shadow:none}
 .auth-form-v65 .btn.ghost[type=submit]:hover:not(:disabled){background:#fff}
+
+/* ---------- 66: режим фокуса и кнопка «Хочу» в доке ---------- */
+.want-dock-v66{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding-bottom:7px;font-size:10.5px;font-weight:750;letter-spacing:.01em;color:var(--forest);background:none;-webkit-tap-highlight-color:transparent}
+.want-dock-v66 span{display:grid;place-items:center;width:50px;height:50px;margin-top:-26px;border-radius:18px;color:#fff;background:linear-gradient(160deg,#527c64,#2a4636 55%,#1b2e23);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 22px -10px rgba(31,51,39,.9),0 0 0 4px var(--milk-2);transition:transform .25s var(--spring)}
+.want-dock-v66 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.want-dock-v66:active span{transform:scale(.9) rotate(-8deg)}
+.want-dock-v66:focus-visible{outline:3px solid #86a58c;outline-offset:3px;border-radius:18px}
+.header-want-v64{display:none!important}
+html[data-hide-social-v66] .bottom .nav[data-page="social"],
+html[data-hide-social-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="navigate('social')"],[onclick*="openSocialDiscussion"],[onclick*="openCommunities"],[onclick*="openSocialProfile"]){display:none!important}
+html[data-hide-calls-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="startCallV38"],[onclick*="openCallHistoryV38"],[onclick*="openCallPreferencesV38"],[onclick*="openAttentionCallsV53"],[onclick*="startChosenCallV40"],[onclick*="toggleCallChoiceV40"]){display:none!important}
+html[data-hide-tariffs-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="openProPlansV19"],[onclick*="openTariffBuilderV35"],[onclick*="openTariffAccessV35"],[onclick*="openProHistoryV193"],[onclick*="openProDemandAnalyticsV191"],[onclick*="openProSmartAlertsV192"],[onclick*="openBuyerSubscriptionV58"],[onclick*="openLegacyBusinessPlansV35"]){display:none!important}
+html[data-hide-tariffs-v66] #matches .card:has(>.row [onclick*="openProPlansV19"]){display:none}

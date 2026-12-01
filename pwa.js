@@ -7,14 +7,14 @@
   document.head.append(style);
   let promptEvent;
   let panel;
-  const dismissed = () => {try {return sessionStorage.getItem('hochu-pwa-dismissed') === '1';} catch {return false;}};
+  const dismissed = () => {try {return localStorage.getItem('hochu-pwa-dismissed') === '1';} catch {return false;}};
   function show(ios) {
     if (panel || dismissed()) return;
     panel = document.createElement('aside');
     panel.className = 'pwa-install';
     panel.setAttribute('aria-label', 'Установка приложения');
     panel.innerHTML = '<button class="pwa-close" aria-label="Закрыть">×</button><strong>Гими — всегда под рукой</strong>' + (ios ? '<p>В Safari нажмите «Поделиться», затем «На экран Домой», чтобы установить приложение.</p>' : '<p>Добавьте приложение на главный экран телефона.</p><button class="pwa-accept">Установить</button>');
-    panel.querySelector('.pwa-close').onclick = () => {panel.remove();panel = null;try {sessionStorage.setItem('hochu-pwa-dismissed','1');} catch {}};
+    panel.querySelector('.pwa-close').onclick = () => {panel.remove();panel = null;try {localStorage.setItem('hochu-pwa-dismissed','1');} catch {}};
     const accept = panel.querySelector('.pwa-accept');
     if (accept) accept.onclick = async () => {
       if (!promptEvent) return;
@@ -26,5 +26,5 @@
   addEventListener('beforeinstallprompt', event => {event.preventDefault();promptEvent = event;show(false);});
   addEventListener('appinstalled', () => {panel?.remove();panel = null;promptEvent = null;});
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (ios) show(true);
+  if (ios) setTimeout(() => show(true), 30000);
 })();
