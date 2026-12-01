@@ -21,7 +21,45 @@
       try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(entries))); } catch { /* хранилище недоступно или переполнено */ }
     }, 400);
   }
+  /* ---------- Сжатие фото перед отправкой: длинная сторона до 1600 px ---------- */
+  const SHRINK_BUCKETS = new Set(['hochu-request-images', 'hochu-offer-images', 'hochu-crowd-images-v43']);
+  async function shrinkImage(file, max = 1600, quality = 0.82) {
+    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || typeof createImageBitmap !== 'function') return file;
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+      if (scale === 1 && file.size <= 400 * 1024) return file;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, file.type, quality));
+      if (!blob || blob.type !== file.type || blob.size >= file.size) return file;
+      return new File([blob], file.name, { type: file.type, lastModified: file.lastModified });
+    } catch {
+      return file; /* не получилось сжать — отправляем оригинал, как раньше */
+    } finally {
+      bitmap?.close?.();
+    }
+  }
+  window.gimiShrinkImageV70 = shrinkImage;
+  if (typeof uploadFileV54 === 'function') {
+    const uploadBase = uploadFileV54;
+    uploadFileV54 = async function (bucket, path, file, ...rest) {
+      const prepared = SHRINK_BUCKETS.has(bucket) ? await shrinkImage(file) : file;
+      return uploadBase.call(this, bucket, path, prepared, ...rest);
+    };
+  }
+
   if (typeof requestPhotoCache === 'undefined') return;
+  /* Хранилище фото желаний открытое: у каждого фото постоянный адрес, запрашивать ссылку не нужно. */
+  const PUBLIC_BASE = window.HOCHU_CONFIG?.supabaseUrl ? window.HOCHU_CONFIG.supabaseUrl.replace(/\/$/, '') + '/storage/v1/object/public/hochu-request-images/' : '';
+  if (PUBLIC_BASE) {
+    const publicUrl = path => PUBLIC_BASE + String(path).split('/').map(encodeURIComponent).join('/');
+    requestPhotoCache.get = function (path) { return { url: publicUrl(path), expires: Date.now() + 86400000 }; };
+    requestPhotoCache.has = function () { return true; };
+  }
   /* Новые ссылки попадают в постоянное хранилище; очистка при смене аккаунта не теряет действующие ссылки. */
   requestPhotoCache.set = function (path, record) {
     if (record?.url && record.expires) { stored[path] = { url: record.url, expires: record.expires }; persist(); }

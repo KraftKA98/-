@@ -12082,7 +12082,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('hochu-crowd-images-v43', 'hochu-crowd-images-v43', 'f', '5242880', '{image/jpeg,image/png,image/webp}') on conflict (id) do nothing;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('hochu-deal-evidence-v26', 'hochu-deal-evidence-v26', 'f', '5242880', '{image/jpeg,image/png,image/webp,application/pdf}') on conflict (id) do nothing;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('hochu-offer-images', 'hochu-offer-images', 'f', '5242880', '{image/jpeg,image/png,image/webp}') on conflict (id) do nothing;
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('hochu-request-images', 'hochu-request-images', 'f', '5242880', '{image/jpeg,image/png,image/webp}') on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('hochu-request-images', 'hochu-request-images', 't', '5242880', '{image/jpeg,image/png,image/webp}') on conflict (id) do nothing;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('hochu-social-v27', 'hochu-social-v27', 'f', '20971520', '{image/jpeg,image/png,image/webp,video/mp4,video/webm}') on conflict (id) do nothing;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('hochu-voice-v55', 'hochu-voice-v55', 'f', '10485760', '{audio/webm,audio/ogg,audio/mp4}') on conflict (id) do nothing;
 
