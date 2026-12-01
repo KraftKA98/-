@@ -1,0 +1,28 @@
+// Сборка Гими: склеивает подключённые подряд локальные скрипты и стили в общие файлы.
+// Источник правок — index.src.html и отдельные файлы *.js / *.css. После любой правки: node build.mjs
+// Порядок файлов сохраняется; код не изменяется и не минифицируется, поэтому поведение остаётся прежним.
+import { readFileSync, writeFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+
+const source = readFileSync('index.src.html', 'utf8');
+for (const file of readdirSync('.')) if (/^bundle-\d+-[0-9a-f]{10}\.(js|css)$/.test(file)) unlinkSync(file);
+let count = 0;
+const stats = [];
+function bundle(kind, files) {
+  const body = files.map(file => `/* ${file} */\n` + readFileSync(file, 'utf8').replace(/^\uFEFF/, '')).join(kind === 'js' ? '\n;\n' : '\n');
+  const hash = createHash('sha256').update(body).digest('hex').slice(0, 10);
+  const name = `bundle-${++count}-${hash}.${kind}`;
+  writeFileSync(name, body + '\n');
+  stats.push(`${name}: ${files.length} файлов, ${Math.round(body.length / 1024)} КБ`);
+  return name;
+}
+/* Скрипты. Склеиваются только подряд идущие локальные файлы; порядок и момент выполнения не меняются.
+   Откладывать их (defer) или объединять со встроенным скриптом нельзя: часть файлов рассчитывает выполниться
+   строго до встроенного скрипта, а его объявления let/const недоступны коду, стоящему выше в том же файле. */
+const scriptRun = /(?:<script src="\.\/[\w.-]+\.js(?:\?[^"]*)?"><\/script>\s*){2,}/g;
+let html = source.replace(scriptRun, block => `<script src="./${bundle('js', [...block.matchAll(/src="\.\/([\w.-]+\.js)/g)].map(match => match[1]))}"></script>`);
+const styleRun = /(?:<link rel="stylesheet" href="\.\/[\w.-]+\.css(?:\?[^"]*)?">\s*){2,}/g;
+html = html.replace(styleRun, block => `<link rel="stylesheet" href="./${bundle('css', [...block.matchAll(/href="\.\/([\w.-]+\.css)/g)].map(match => match[1]))}">`);
+writeFileSync('index.html', html.replace('<!doctype html>', '<!doctype html><!-- Собрано build.mjs из index.src.html. Не править вручную. -->'));
+console.log(stats.join('\n'));
+console.log(`index.html: локальных скриптов ${(html.match(/<script src="\.\//g) || []).length}, стилей ${(html.match(/<link rel="stylesheet" href="\.\//g) || []).length} (было ${(source.match(/<script src="\.\//g) || []).length} и ${(source.match(/<link rel="stylesheet" href="\.\//g) || []).length})`);

@@ -1,0 +1,1261 @@
+/* gimi-v57.js */
+// Gimi usability: keep state per account and never queue payments/messages offline.
+let populationChannelV57=null,populationStampV57=null,populationDataV57=null,populationBusyV57=false,populationLiveV57=false,undoV57=null;
+function populationMarkupV57(){return '<section class="population-v57" aria-label="Сообщество Гими"><h3>Сообщество Гими</h3><div><p><strong data-population-users-v57>—</strong><span>Пользователей</span></p><p><strong data-population-sellers-v57>—</strong><span>Продавцов</span></p></div><p class="small muted" data-population-status-v57 role="status">Получаем данные…</p><details><summary>Как считаем</summary><p>Пользователи — зарегистрированные аккаунты без блокировки и запроса удаления. Продавцы — пользователи с предложением или активным магазином. Это общее число, не число людей онлайн.</p></details><button class="mini-link" type="button" onclick="loadPopulationV57()">Обновить счётчики</button></section>'}
+function paintPopulationV57(){const host=document.querySelector('.population-v57');if(!host)return;for(const[key,value]of [['users',populationDataV57?.users_count],['sellers',populationDataV57?.sellers_count]])host.querySelector('[data-population-'+key+'-v57]').textContent=Number.isSafeInteger(Number(value))&&value!=null?Number(value).toLocaleString('ru-RU'):'—';host.querySelector('[data-population-status-v57]').textContent=navigator.onLine===false?'Нет сети · значения могут быть неактуальны':populationDataV57?(populationLiveV57?'Обновляются при изменении данных':'Последние полученные данные · обновляем каждые 30 секунд'):populationBusyV57?'Получаем данные…':'Не удалось получить значения. Попробуйте обновить.'}
+async function loadPopulationV57(){if(!user||!db||populationBusyV57||navigator.onLine===false)return;const stamp=accountStampV29();populationBusyV57=stamp;try{const{data,error}=await db.from('gimi_population_v57').select('users_count,sellers_count,updated_at').eq('id',true).single();if(error)throw error;if(!accountCurrentV29(stamp))return;if(data&&Number.isSafeInteger(Number(data.users_count))&&Number.isSafeInteger(Number(data.sellers_count))){if(!populationDataV57||Date.parse(data.updated_at)>=Date.parse(populationDataV57.updated_at))populationDataV57=data}}catch{if(accountCurrentV29(stamp))populationLiveV57=false}finally{if(populationBusyV57===stamp)populationBusyV57=false;if(accountCurrentV29(stamp))paintPopulationV57()}}
+function stopPopulationV57(){const channel=populationChannelV57;populationChannelV57=null;populationStampV57=null;populationDataV57=null;populationBusyV57=false;populationLiveV57=false;if(channel&&db?.removeChannel)void Promise.resolve(db.removeChannel(channel)).catch(()=>{})}
+function startPopulationV57(){if(!user||!db)return;const stamp=accountStampV29();if(populationStampV57===stamp){paintPopulationV57();if(!populationDataV57)void loadPopulationV57();return}stopPopulationV57();populationStampV57=stamp;try{populationChannelV57=db.channel('gimi-population-v57-'+user.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'gimi_population_v57',filter:'id=eq.true'},()=>{if(accountCurrentV29(stamp))void loadPopulationV57()}).subscribe(status=>{if(!accountCurrentV29(stamp))return;populationLiveV57=status==='SUBSCRIBED';paintPopulationV57();if(populationLiveV57)void loadPopulationV57()})}catch{populationLiveV57=false}void loadPopulationV57()}
+const profileBaseV57=renderProfile;renderProfile=function(){const result=profileBaseV57();if(user&&configured&&$('profileContent')&&!$('profileContent').querySelector('.population-v57')){$('profileContent').insertAdjacentHTML('beforeend',populationMarkupV57());startPopulationV57();paintPopulationV57()}return result};
+function contextKeyV57(){return 'gimi_context_v57_'+(user?.id||'guest')}
+function saveContextV57(){if(typeof mode==='undefined')return;try{const positions={};for(const page of ['home','catalog','activity','crowd']){const state=pageMemoryV36.get(accountStampV29()+':'+page);if(state)positions[page]=state}sessionStorage.setItem(contextKeyV57(),JSON.stringify({at:Date.now(),home:filterStateV54('home'),catalog:filterStateV54('catalog'),positions,limit:homeFeedLimitV29,auction:auctionFeedFilters,activity:{tab:activityMode,archive:activityArchiveV34,role:activityRoleV34,offset:activityPageV34}}))}catch{/* Browsing still works without session storage. */}}
+function readContextV57(){try{const s=JSON.parse(sessionStorage.getItem(contextKeyV57())||'null');return s&&Date.now()-s.at<24*3600000?s:null}catch{return null}}
+function restoreContextV57(){const s=readContextV57();if(!s)return;const h=s.home||{},c=s.catalog||{};if(['requests','offers','deals','favorites','crowd'].includes(s.activity?.tab))activityMode=s.activity.tab;if(typeof s.activity?.archive==='boolean')activityArchiveV34=s.activity.archive;if(['buyer','seller'].includes(s.activity?.role))activityRoleV34=s.activity.role;if(Number.isInteger(s.activity?.offset)&&s.activity.offset>=0&&s.activity.offset<10000)activityPageV34=s.activity.offset;for(const[id,key]of [['homeFeedSearch','query'],['homeCityV231','city'],['homeMinV231','min'],['homeMaxV231','max']])if($(id)&&typeof h[key]==='string')$(id).value=h[key].slice(0,200);homeCategorySelectedV232=typeof h.category==='string'?h.category:'';homeBrandFilter=typeof h.brand==='string'?h.brand:'';homeModelFilter=typeof h.model==='string'?h.model:'';homeSortSelectedV232=['new','cheap','expensive'].includes(h.sort)?h.sort:'new';for(const key of ['category','city','brand','model','min','max','sort'])if(typeof c[key]==='string')catalogFilterV2321[key]=c[key].slice(0,200);if(c.details&&typeof c.details==='object')catalogFilterV2321.details=c.details;if($('search')&&typeof c.query==='string')$('search').value=c.query.slice(0,200);if(Number.isInteger(s.limit)&&s.limit>=20&&s.limit<=1000)homeFeedLimitV29=s.limit;for(const page of ['home','catalog','activity','crowd'])if(s.positions?.[page]&&Number.isFinite(s.positions[page].y))pageMemoryV36.set(accountStampV29()+':'+page,s.positions[page]);for(const source of ['home','catalog'])for(const key of ['only','soon'])if(typeof s.auction?.[source]?.[key]==='boolean')auctionFeedFilters[source][key]=s.auction[source][key]}
+const rememberBaseV57=rememberPageV36;rememberPageV36=function(page){rememberBaseV57(page);saveContextV57()};
+const accountBaseV57=setAccountV29;setAccountV29=function(next){const changed=(next?.id||null)!==(user?.id||null);if(changed){rememberPageV36(mode);stopPopulationV57();clearUndoV57()}const result=accountBaseV57(next);if(changed){clearContextFieldsV57();restoreContextV57()}return result};
+function offerUndoV57(message,work){clearUndoV57();const host=document.createElement('aside');host.className='undo-v57';host.setAttribute('role','status');const label=document.createElement('span');label.textContent=message;const button=document.createElement('button');button.type='button';button.className='btn ghost';button.textContent='Отменить';host.append(label,button);document.body.append(host);const item=undoV57={host,stamp:accountStampV29(),timer:setTimeout(()=>{if(undoV57===item)clearUndoV57()},10000)};button.onclick=async()=>{if(button.disabled||!accountCurrentV29(item.stamp))return;button.disabled=true;try{await work();if(accountCurrentV29(item.stamp)&&undoV57===item){clearUndoV57();toast('Действие отменено')}}catch(e){if(accountCurrentV29(item.stamp)){button.disabled=false;label.textContent=e.message||'Не удалось отменить. Попробуйте ещё раз.'}}}}
+function clearUndoV57(){if(!undoV57)return;clearTimeout(undoV57.timer);undoV57.host.remove();undoV57=null}
+const favoriteBaseV57=socialToggleFavorite;socialToggleFavorite=async function(id,open=true){const stamp=accountStampV29(),saved=favorites.has(id);await favoriteBaseV57(id,open);if(saved&&accountCurrentV29(stamp)&&!favorites.has(id))offerUndoV57('Удалено из избранного',async()=>{if(favorites.has(id))return;if(user)await socialRpc('favorite_set',{id,saved:true});if(!accountCurrentV29(stamp))return;favorites.add(id);localStorage.setItem('hochu_favorites_'+(user?.id||'guest'),JSON.stringify([...favorites]));renderHomeFeed();renderCatalog();if(mode==='activity')renderActivity()})};
+const crowdFavoriteBaseV57=toggleCrowdFavoriteV45;toggleCrowdFavoriteV45=async function(id){const stamp=accountStampV29(),saved=crowdSavedV45.has(id);await crowdFavoriteBaseV57(id);if(saved&&accountCurrentV29(stamp)&&!crowdSavedV45.has(id))offerUndoV57('Группа удалена из избранного',async()=>{if(crowdSavedV45.has(id))return;if(user)await crowdFavoritesRpcV45('set',{id,saved:true});if(!accountCurrentV29(stamp))return;crowdSavedV45.add(id);if(!user)localStorage.setItem('hochu_crowd_favorites_guest_v45',JSON.stringify([...crowdSavedV45]));paintCrowdFavoritesV45();if(mode==='activity')renderActivity()})};
+const hideBaseV57=hideDiscoveryRequest;hideDiscoveryRequest=async function(id,button){const stamp=accountStampV29(),hidden=workspaceHidden.has(id);await hideBaseV57(id,button);if(!hidden&&accountCurrentV29(stamp)&&workspaceHidden.has(id))offerUndoV57('Желание скрыто',async()=>{await workspaceRpc('hide_set',{request_id:id,hidden:false});if(!accountCurrentV29(stamp))return;workspaceHidden.delete(id);renderHomeFeed();renderCatalog();renderMatches()})};
+function retryConnectionV57(){if(navigator.onLine===false)return toast('Подключитесь к интернету и повторите');return refreshAll()}
+function updateConnectionV57(){let host=$('connectionV57');if(!host){host=document.createElement('aside');host.id='connectionV57';host.className='connection-v57';host.setAttribute('role','status');document.querySelector('header').after(host)}host.hidden=navigator.onLine!==false;if(!host.hidden)host.innerHTML='<span>Нет интернета. Показаны ранее загруженные данные.</span><button type="button" class="mini-link" onclick="retryConnectionV57()">Повторить</button>';paintPopulationV57()}
+function enhanceEmptyV57(){for(const empty of document.querySelectorAll('#homeRequests>.empty,#catalogRequests>.empty,#activityContent>.empty,#crowdList>.empty')){if(empty.dataset.guidedV57)continue;empty.dataset.guidedV57='true';if(empty.querySelector('button,a'))continue;const where=empty.closest('.page')?.id;const hint=document.createElement('p');hint.className='small muted';hint.textContent=where==='home'||where==='catalog'?'Попробуйте изменить условия поиска или опубликовать своё желание.':'Здесь появятся ваши объявления и сохранённые варианты.';const button=document.createElement('button');button.type='button';button.className='btn ghost';if(where==='home'||where==='catalog'){button.textContent='Сбросить поиск';button.onclick=()=>where==='home'?resetHomeFiltersV231():clearCatalogSearchV57()}else{button.textContent=where==='crowd'?'Создать группу':'Открыть каталог';button.onclick=()=>where==='crowd'?newCrowdV200():navigate('catalog')}empty.append(hint,button)}}
+window.addEventListener('offline',updateConnectionV57);window.addEventListener('online',()=>{updateConnectionV57();void loadPopulationV57();toast('Соединение восстановлено. Можно обновить данные.')});window.addEventListener('pagehide',()=>{rememberPageV36(mode);saveContextV57()});
+setInterval(()=>{if(user&&mode==='profile'&&document.visibilityState==='visible')void loadPopulationV57()},30000);
+let emptyQueuedV57=false;new MutationObserver(records=>{if(records.every(r=>r.target.closest?.('.population-v57,.undo-v57,#connectionV57')))return;if(emptyQueuedV57)return;emptyQueuedV57=true;queueMicrotask(()=>{emptyQueuedV57=false;enhanceEmptyV57()})}).observe(document.body,{subtree:true,childList:true});
+function startGimiV57(){restoreContextV57();updateConnectionV57();enhanceEmptyV57();if(user&&configured&&!document.querySelector('.population-v57'))renderProfile()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startGimiV57,{once:true});else startGimiV57();
+
+let feedFailedV57=false;const connectionBaseV57=updateConnectionV57;updateConnectionV57=function(){connectionBaseV57();if(feedFailedV57&&navigator.onLine!==false){const host=$('connectionV57');host.hidden=false;host.innerHTML='<span>Не удалось обновить. Показаны последние загруженные данные.</span><button class="mini-link" type="button" onclick="retryConnectionV57()">Повторить</button>'}};function feedFailureV57(){feedFailedV57=true;updateConnectionV57()}function feedHealthyV57(){feedFailedV57=false;updateConnectionV57()}
+
+function clearCatalogSearchV57(){Object.assign(catalogFilterV2321,{category:'',city:'',brand:'',model:'',min:'',max:'',sort:'new',details:{}});if($('search'))$('search').value='';auctionFeedFilters.catalog.only=false;auctionFeedFilters.catalog.soon=false;renderCatalog()}
+
+const specsBaseV57=compactSpecsV5101;compactSpecsV5101=function(rows){const seen=new Set();return specsBaseV57(rows.filter(([label,value])=>{const key=String(label).trim().toLocaleLowerCase('ru')+'\u0000'+String(value).trim().toLocaleLowerCase('ru');if(seen.has(key))return false;seen.add(key);return true}))};
+
+function clearContextFieldsV57(){for(const id of ['homeFeedSearch','homeCityV231','homeMinV231','homeMaxV231','search'])if($(id))$(id).value='';homeCategorySelectedV232='';homeBrandFilter='';homeModelFilter='';homeSortSelectedV232='new';homeFeedLimitV29=20;catalogDraftV2321=null;Object.assign(catalogFilterV2321,{category:'',city:'',brand:'',model:'',min:'',max:'',sort:'new',details:{}});for(const source of ['home','catalog']){auctionFeedFilters[source].only=false;auctionFeedFilters[source].soon=false}}
+
+;
+/* decision-v58.js */
+// Search and decision helpers use the same listings, selection RPC and permission checks.
+function queryCanonicalV58(value){return String(value||'').replace(/айфон(?:ы|а|ов)?/gi,'iPhone ').replace(/самсун[гк]/gi,'Samsung').replace(/сяоми|ксяоми/gi,'Xiaomi').replace(/эпп?л/gi,'Apple').replace(/\s+/g,' ').trim()}
+const searchBaseV58=requestSearchMatches;requestSearchMatches=function(r,q){const canonical=queryCanonicalV58(q);if(searchBaseV58(r,canonical))return true;const tokens=directoryNormalize(canonical).split(' ').filter(Boolean),text=directoryNormalize([r.title,r.description,r.category,r.city].join(' '));return tokens.length>1&&tokens.every(t=>text.includes(t))};
+function oneTypoV58(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,errors=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++errors>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++}return errors+(i<a.length||j<b.length?1:0)<=1}
+function suggestionsV58(query){const key=directoryNormalize(query);if(!key)return[];const values=[],seen=new Set(),add=(value,kind)=>{const id=kind+':'+directoryNormalize(value);if(!seen.has(id)){seen.add(id);values.push({value,kind})}};const canonical=queryCanonicalV58(query);if(directoryNormalize(canonical)!==key)add(canonical,'query');for(const [,parent,children]of categoryTree)for(const value of[parent,...children])if(directoryNormalize(value).includes(key))add(value,'category');for(const brand of searchBrands(query,'',4))add(brand,'brand');const models=[...new Set(requests.map(r=>offerField(r.description,'Модель')).filter(Boolean))];for(const model of models)if(directoryNormalize(model).includes(directoryNormalize(canonical)))add(model,'model');if(!values.length&&key.length>=4)for(const term of ['iPhone','Samsung','Xiaomi','Canon','ноутбук','телефон',...models])if(oneTypoV58(key,directoryNormalize(term)))add(term,'query');return values.slice(0,6)}
+function bindSearchV58(input,source){if(!input||input.dataset.smartV58)return;input.dataset.smartV58='true';const wrapper=document.createElement('div');wrapper.className='smart-search-v58';input.before(wrapper);wrapper.append(input);const list=document.createElement('div');list.className='search-suggestions-v58';list.id=input.id+'SuggestionsV58';list.setAttribute('role','listbox');list.hidden=true;wrapper.append(list);input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls',list.id);input.setAttribute('aria-expanded','false');input.autocomplete='off';let rows=[],selected=-1;
+ const close=()=>{list.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');selected=-1};const apply=row=>{if(row.kind==='category'){if(source==='home')homeCategorySelectedV232=row.value;else catalogFilterV2321.category=row.value;input.value=''}else input.value=row.value;close();source==='home'?renderHomeFeed():renderCatalog();input.focus();close()};const draw=()=>{rows=suggestionsV58(input.value);selected=-1;list.replaceChildren();for(const[rowIndex,row]of rows.entries()){const button=document.createElement('button');button.type='button';button.id=list.id+'-'+rowIndex;button.setAttribute('role','option');button.setAttribute('aria-selected','false');const strong=document.createElement('span');strong.textContent=row.value;const small=document.createElement('small');small.textContent={category:'Категория',brand:'Бренд',model:'Модель',query:'Вариант поиска'}[row.kind];button.append(strong,small);button.onmousedown=e=>e.preventDefault();button.onclick=()=>apply(row);list.append(button)}list.hidden=!rows.length;input.setAttribute('aria-expanded',String(!!rows.length))};input.addEventListener('input',draw);input.addEventListener('focus',draw);input.addEventListener('blur',close);input.addEventListener('keydown',e=>{if(e.key==='Escape')return close();if(list.hidden)return;if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();selected=selected<0?(e.key==='ArrowDown'?0:rows.length-1):(selected+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length;for(const[b,index]of [...list.children].map((b,index)=>[b,index]))b.setAttribute('aria-selected',String(index===selected));input.setAttribute('aria-activedescendant',list.children[selected].id)}else if(e.key==='Enter'&&selected>=0){e.preventDefault();apply(rows[selected])}})}
+function nextWishV58(r){const d=deals.find(d=>d.request_id===r.id);if(d)return d.status==='completed'?'Сделка завершена. Можно оставить отзыв.':d.status==='cancelled'?'Сделка отменена. Подробности сохранены.':'Продавец выбран. Согласуйте дату и условия в этапах сделки.';if(r.status!=='open')return 'Желание закрыто. Его история сохранена.';if(requestLifetimeExpired(r))return 'Срок актуальности истёк. Подтвердите желание, если покупка ещё нужна.';const list=offers.filter(o=>o.request_id===r.id);return r.buyer_id===user?.id?list.length?'Сравните предложения и уточните доставку перед выбором продавца.':'Ждём предложений продавцов. Новые отклики появятся в уведомлениях.':myOfferForRequest(r.id)?'Предложение отправлено. Уточнения покупателя появятся в переписке.':'Проверьте характеристики и предложите свой вариант.'}
+function nextMarkupV58(r){return `<aside class="next-step-v58"><b>Следующий шаг</b><p>${esc(nextWishV58(r))}</p></aside>`}
+function comparisonPickV58(o){const r=requests.find(r=>r.id===o.request_id);if(!r||r.buyer_id!==user?.id||offers.filter(x=>x.request_id===r.id).length<2)return '';return `<label class="comparison-choice-v58"><input type="checkbox" value="${esc(o.id)}" ${comparisonOfferIds.has(o.id)?'checked':''} onchange="toggleComparisonForV58(this,'${r.id}')"> В сравнение</label>`}
+function comparisonPriceV58(o){const r=requests.find(r=>r.id===o.request_id);if(!r||r.buyer_id!==user?.id||offers.filter(x=>x.request_id===r.id).length<2)return '';return `<button class="mini-link" type="button" data-compare-count-v58 data-compare-request-v58="${r.id}" onclick="comparisonRequestId='${r.id}';openOfferComparison()" ${comparisonRequestId!==r.id||comparisonOfferIds.size<2?'disabled':''}>Сравнить (${comparisonRequestId===r.id?comparisonOfferIds.size:0}/3)</button>`}
+const compactOfferBaseV58=compactOfferCardV34;compactOfferCardV34=function(o,r,d,mine){let html=compactOfferBaseV58(o,r,d,mine);return html.replace('<div class="offer-summary-total-v50">','<div class="offer-summary-total-v50">'+comparisonPickV58(o)).replace('<dl>',comparisonPriceV58(o)+'<dl>')};
+const toggleComparisonBaseV58=toggleOfferComparison;toggleOfferComparison=function(input){toggleComparisonBaseV58(input);for(const b of document.querySelectorAll('[data-compare-count-v58]')){const count=b.dataset.compareRequestV58===comparisonRequestId?comparisonOfferIds.size:0;b.textContent='Сравнить ('+count+'/3)';b.disabled=count<2}for(const box of document.querySelectorAll('.comparison-choice-v58 input'))box.checked=comparisonOfferIds.has(box.value)};
+function selectionSummaryV58(o,r){const goods=offerGoodsCategory(r.category),cost=goods?offerShippingCost(o):0,n=quantityForV55(r);return `<section class="selection-summary-v58"><h3>${esc(r.title)}</h3><dl><div><dt>Количество</dt><dd>${n} ${goods?'шт.':'заказ'}</dd></div><div><dt>Цена продавца</dt><dd>${money(o.price)}</dd></div>${goods?`<div><dt>Доставка</dt><dd>${cost===null?'Нужно согласовать':money(cost)}</dd></div>`:''}<div><dt>Итого</dt><dd><b>${cost===null?'Пока неизвестно':money(Number(o.price)+cost)}</b></dd></div></dl>${cost===null?'<p class="notice small">Доставка не указана. Итоговая сумма может быть выше цены товара — уточните её в чате.</p>':''}${offerStatusMarkupV55(o)}<p class="small muted">Выбор закрывает желание для новых предложений. Оплата и получение не подтверждаются автоматически.</p></section>`}
+let selectionSnapshotV58=null;function selectionExpectedV58(id){if(selectionSnapshotV58?.id!==id||!accountCurrentV29(selectionSnapshotV58.stamp))throw Error('Откройте сводку стоимости заново');return selectionSnapshotV58}
+const selectBaseV58=selectOffer,selectChatBaseV58=selectOfferFromChat;
+function openSelectionV58(id,chat=false){if(!requireAuth())return;const o=offers.find(o=>o.id===id),r=requests.find(r=>r.id===o?.request_id);if(!o||r?.buyer_id!==user.id)return toast('Выбор доступен покупателю');if(deals.some(d=>d.request_id===r.id))return toast('Продавец уже выбран');const reason=offerUnavailableV55(o);if(reason)return toast(reason);selectionSnapshotV58={id,price:o.price,description:o.description||'',stamp:accountStampV29()};enterViewV50('selection:'+id,()=>openSelectionV58(id,chat));modal({title:'Проверьте общую стоимость',body:selectionSummaryV58(o,r)+`<button class="btn block" type="button" data-main-action-v51 onclick="confirmSelectionV58('${id}',${chat},this)">Выбрать этого продавца</button><button class="btn ghost block" type="button" onclick="openChat('${id}')">Уточнить в чате</button>`})}
+selectOffer=function(id){return openSelectionV58(id,false)};selectOfferFromChat=function(id){return openSelectionV58(id,true)};
+async function confirmSelectionV58(id,chat,button){if(button.disabled)return;button.disabled=true;try{return await(chat?selectChatBaseV58:selectBaseV58)(id)}finally{if(button.isConnected)button.disabled=false}}
+const matchBaseV58=matchCard;matchCard=function(item){const html=matchBaseV58(item);return html.replace(/<span class="match-score">[\s\S]*?<\/span>/,'<span class="chip">По вашим условиям</span>').replace('<span class="chip">Рейтинг правил</span>','<span class="small muted">Бюджет покупателя</span>').replace('<div class="match-tags">','<p class="small muted">Почему в подборке:</p><div class="match-tags">')};
+// Small cover images; original signed links are preserved for full-screen viewing.
+const thumbnailCacheV58=new Map();let thumbnailStampV58=null;
+async function coverUrlV58(bucket,path){const stamp=accountStampV29();if(thumbnailStampV58!==stamp){thumbnailCacheV58.clear();thumbnailStampV58=stamp}const key=bucket+':'+path,prior=thumbnailCacheV58.get(key);if(prior&&prior.at>Date.now()-180000)return prior.failed?null:prior.promise;const promise=db.storage.from(bucket).createSignedUrl(path,300,{transform:{width:640,height:400,resize:'cover',quality:65}}).then(r=>r.error?null:r.data?.signedUrl).catch(()=>null);thumbnailCacheV58.set(key,{at:Date.now(),promise});return promise}
+function setRequestPhotoSourceV58(image,record){image.dataset.originalSrcV58=record.url;const cover=image.closest('.request-cover');if(!cover){image.src=record.url;return}const stamp=accountStampV29();const load=async()=>{const thumbnail=await coverUrlV58('hochu-request-images',image.dataset.requestPhoto);if(!image.isConnected||!accountCurrentV29(stamp))return;const originalError=image.onerror;image.onerror=()=>{const cached=thumbnailCacheV58.get('hochu-request-images:'+image.dataset.requestPhoto);if(cached)cached.failed=true;image.onerror=originalError;image.src=record.url};image.src=thumbnail||record.url;image.hidden=false};if(typeof IntersectionObserver==='undefined')return void load();if(image.dataset.coverObservedV58===record.url)return;image.dataset.coverObservedV58=record.url;const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();void load()}},{rootMargin:'250px'});observer.observe(cover)}
+function startDecisionV58(){bindSearchV58($('homeFeedSearch'),'home');bindSearchV58($('search'),'catalog')}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startDecisionV58,{once:true});else startDecisionV58();
+
+const drawOffersBaseV58=drawDetailedRequestOffers;drawDetailedRequestOffers=function(id,host){const result=drawOffersBaseV58(id,host),r=requests.find(r=>r.id===id),note=$('modal')?.querySelector('.next-step-v58 p');if(r&&note)note.textContent=nextWishV58(r);return result};
+async function setCrowdCoverV58(image,path,original){image.dataset.originalSrcV58=original;if(!image.closest('.crowd-cover-v44')){image.src=original;return}const stamp=accountStampV29(),thumbnail=await coverUrlV58(crowdBucketV43,path);if(!image.isConnected||!accountCurrentV29(stamp))return;image.onerror=()=>{const cached=thumbnailCacheV58.get(crowdBucketV43+':'+path);if(cached)cached.failed=true;image.onerror=null;image.src=original};image.src=thumbnail||original}
+
+function toggleComparisonForV58(input,id){if(comparisonRequestId!==id){comparisonOfferIds.clear();comparisonRequestId=id}toggleOfferComparison(input)}
+
+function fallbackPreviewV58(image){const cached=thumbnailCacheV58.get('hochu-offer-images:'+image.dataset.previewPathV58);if(cached)cached.failed=true;image.onerror=null;if(image.dataset.originalSrcV58)image.src=image.dataset.originalSrcV58}
+
+;
+/* buyer-v58.js */
+async function buyerRpcV58(action='quota'){const{data,error}=await db.rpc('gimi_buyer_v58',{p_action:action});if(error)throw error;return data}
+function quotaMarkupV58(s){return `<strong>${Number(s.remaining)} из ${Number(s.limit)} публикаций осталось</strong><p>${s.plan==='paid'?'Подписка · 25 публикаций на 30 дней':'Бесплатно · '+Number(s.limit)+' публикаций в календарный месяц'}</p><p>Покупки, «Толпой» и бесплатная помощь считаются вместе. Закрытие и удаление не возвращают лимит; редактирование не расходует его.</p><p>Период до ${esc(new Date(s.period_end).toLocaleString('ru-RU',{timeZone:'Asia/Yekaterinburg',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))} · Екатеринбург</p>`}
+async function loadQuotaIntoV58(host){if(!host||!user)return;const stamp=accountStampV29();host.textContent='Проверяем доступные публикации…';try{const s=await buyerRpcV58();if(!accountCurrentV29(stamp)||!host.isConnected)return;if(!s||!Number.isFinite(Number(s.remaining)))throw Error('Данные недоступны');host.innerHTML=quotaMarkupV58(s)+`<button type="button" class="btn ghost" onclick="openBuyerSubscriptionV58()">${s.plan==='paid'?'Моя подписка':'Подписка покупателя · 199 ₽'}</button>`}catch{if(accountCurrentV29(stamp)&&host.isConnected)host.innerHTML='<p>Не удалось получить лимит. При публикации сервер проверит доступные места.</p><button type="button" class="mini-link" onclick="loadQuotaIntoV58(this.parentElement)">Повторить</button>'}}
+function attachQuotaV58(){if(!user)return;const form=$('modal')?.querySelector('form');if(!form||!form.elements.title||!form.elements.city||form.querySelector('.buyer-quota-v58'))return;const box=document.createElement('aside');box.className='buyer-quota-v58';form.prepend(box);void loadQuotaIntoV58(box)}
+for(const name of ['openRequestEditor','newCrowdV200','openKindnessCreate']){const original=window[name];window[name]=function(...args){const result=original(...args);if(name!=='openRequestEditor'||!args[0])attachQuotaV58();return result}}
+const profileBaseV58=renderProfile;renderProfile=function(){const result=profileBaseV58();if(user&&configured&&$('profileContent')){const box=document.createElement('section');box.className='buyer-quota-v58';box.setAttribute('aria-label','Мой лимит публикаций');$('profileContent').append(box);void loadQuotaIntoV58(box)}return result};
+async function openBuyerSubscriptionV58(){if(!requireAuth())return;const stamp=accountStampV29();enterViewV50('buyer-subscription',()=>openBuyerSubscriptionV58());modal({title:'Подписка покупателя',body:'<section id="buyerSubscriptionV58" data-workspace-private>Загрузка…</section>'});const host=$('buyerSubscriptionV58');try{const[s,billing]=await Promise.all([buyerRpcV58(),paymentCallV35('status').catch(()=>({enabled:false}))]);if(!accountCurrentV29(stamp)||!host.isConnected)return;host.innerHTML=`<div class="buyer-quota-v58">${quotaMarkupV58(s)}</div><h3>199 ₽ · 25 новых публикаций на 30 дней</h3><p>Без автопродления и автоматических списаний. Все три типа объявлений используют общий лимит.</p><p class="small muted">Подключение выполняется после проверки реальной оплаты владельцем площадки.</p><p class="small muted">25 публикаций считаются с момента подключения оплаченной подписки. Во время подписки бесплатный лимит не используется. После окончания снова действует бесплатный календарный месяц. Неиспользованные платные публикации не переносятся.</p>${billing.enabled?'<p class="small muted">Заказ и условия подключения будут показаны до оплаты.</p>':'<p class="notice">Приём оплаты пока не подключён. Можно оставить заявку; деньги сейчас не списываются.</p>'}<button type="button" class="btn block" data-main-action-v51 onclick="createBuyerOrderV58(this)" ${!s.plan_enabled||s.plan==='paid'&&s.remaining>0?'disabled':''}>${s.plan==='paid'&&s.remaining>0?'Подписка уже активна':billing.enabled?'Оформить подписку за 199 ₽':'Оставить заявку на подписку'}</button><button type="button" class="btn ghost block" onclick="openBuyerOrdersV58()">Мои заказы и оплаты</button>`}catch(e){if(accountCurrentV29(stamp)&&host.isConnected)host.textContent=e.message||'Не удалось получить подписку'}}
+async function createBuyerOrderV58(button){return workspaceBusy(button,async actor=>{const data=await buyerRpcV58('order');if(user?.id===actor)await openTariffOrderV35(data.id)})}
+async function openBuyerOrdersV58(){if(!requireAuth())return;const stamp=accountStampV29();enterViewV50('buyer-orders',()=>openBuyerOrdersV58());modal({title:'Заказы подписки',body:'<section id="buyerOrdersV58">Загрузка…</section>'});const host=$('buyerOrdersV58');try{const s=await tariffRpcV35('load');if(!accountCurrentV29(stamp)||!host.isConnected)return;const orders=s.orders.filter(o=>o.snapshot?.lines?.some(l=>l.code==='buyer_month'));host.innerHTML=orders.map(o=>`<article class="card"><b>${esc(tariffStatusesV35[o.status]||o.status)}</b><p>199 ₽ · 25 публикаций на 30 дней</p><button type="button" class="btn ghost" onclick="openTariffOrderV35('${o.id}')">Открыть заказ</button></article>`).join('')||'<p class="empty">Заказов подписки пока нет.</p>'}catch(e){if(accountCurrentV29(stamp)&&host.isConnected)host.textContent=e.message}}
+// Keep the buyer product out of the seller's custom tariff selector; orders remain visible.
+const tariffBaseV58=tariffRpcV35;tariffRpcV35=async function(action,data={}){const result=await tariffBaseV58(action,data);if(action==='load'&&Array.isArray(result?.catalog))return {...result,catalog:result.catalog.filter(c=>c.code!=='buyer_month')};return result};
+
+;
+/* journey-v59.js */
+async function journeyRpcV59(action,data={}){const r=await db.rpc('gimi_journey_v59',{p_action:action,p_data:data});if(r.error)throw r.error;return r.data}
+const buyerBaseV59=buyerRpcV58;buyerRpcV58=function(action='quota'){return action==='quota'?journeyRpcV59('quota'):buyerBaseV59(action)};
+quotaMarkupV58=function(s){const b=s.by_kind,valid=b&&['wish','crowd','kindness'].every(k=>Number.isSafeInteger(Number(b[k]))&&Number(b[k])>=0)&&Number(b.wish)+Number(b.crowd)+Number(b.kindness)===Number(s.used),date=new Date(s.period_end).toLocaleString('ru-RU',{timeZone:'Asia/Yekaterinburg',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});return `<strong>Использовано ${Number(s.used)} из ${Number(s.limit)}</strong><p>Осталось ${Number(s.remaining)} публикаций · ${s.plan==='paid'?'подписка':'бесплатно'}</p>${valid?`<dl class="quota-breakdown-v59"><div><dt>Покупки</dt><dd>${Number(b.wish)}</dd></div><div><dt>Толпой</dt><dd>${Number(b.crowd)}</dd></div><div><dt>Помощь</dt><dd>${Number(b.kindness)}</dd></div></dl>`:'<p class="small muted">Подробная разбивка пока недоступна.</p>'}<p>${s.plan==='paid'?'Пакет действует до':'Бесплатный лимит обновится'} ${esc(date)} · Екатеринбург</p>${s.remaining>0&&s.remaining<=2?`<p class="quota-warning-v59" role="status">Осталось ${Number(s.remaining)} ${Number(s.remaining)===1?'место':'места'}. Можно сохранить черновик и опубликовать позже.</p>`:s.remaining===0?'<p class="quota-warning-v59">Свободных мест нет. Черновики и работа с уже опубликованными записями доступны.</p>':''}<p class="small muted">Покупки, «Толпой» и бесплатная помощь используют общий лимит. Закрытие и удаление не возвращают место, редактирование его не расходует.</p>`};
+async function loadReminderPreferencesV59(host){const stamp=accountStampV29();try{const s=await journeyRpcV59('preferences');if(typeof s?.enabled!=='boolean')throw Error('Настройка недоступна');if(!accountCurrentV29(stamp)||!host.isConnected)return;host.innerHTML=`<label><input type="checkbox" ${s.enabled?'checked':''}> Напоминать о незавершённой сделке</label><p class="small muted">В колокольчике сайта — одно уведомление на сделку после трёх суток без смены этапа. Напоминания о согласованной дате остаются отдельными.</p><p role="status"></p>`;const input=host.querySelector('input');input.onchange=async()=>{input.disabled=true;try{await journeyRpcV59('preferences_set',{enabled:input.checked});if(accountCurrentV29(stamp)&&host.isConnected)host.querySelector('[role=status]').textContent='Настройка сохранена'}catch(e){if(accountCurrentV29(stamp)&&host.isConnected){input.checked=!input.checked;host.querySelector('[role=status]').textContent=e.message||'Не удалось сохранить'}}finally{if(input.isConnected)input.disabled=false}}}catch{if(accountCurrentV29(stamp)&&host.isConnected){host.textContent='Не удалось получить настройку напоминаний. ';const b=document.createElement('button');b.type='button';b.className='mini-link';b.textContent='Повторить';b.onclick=()=>loadReminderPreferencesV59(host);host.append(b)}}}
+const profileBaseV59=renderProfile;renderProfile=function(){const result=profileBaseV59();if(user&&configured){const host=document.createElement('section');host.className='reminder-preferences-v59';host.setAttribute('aria-label','Напоминания о сделках');host.textContent='Получаем настройку напоминаний…';$('profileContent').append(host);void loadReminderPreferencesV59(host)}return result};
+const needsReplyBaseV59=noticeNeedsReplyV36;noticeNeedsReplyV36=n=>!n.read_at&&n.title==='Сделка ждёт следующего шага'||needsReplyBaseV59(n);
+let draftViewV59=false,draftSequenceV59=0;const accountDraftsV59=new Map();
+function helpKeyV59(){return 'gimi_help_draft_v59_'+user.id}
+function readHelpDraftV59(){if(!user)return null;try{const s=JSON.parse(localStorage.getItem(helpKeyV59())||'null');return s?.actor===user.id&&s.fields&&typeof s.fields==='object'?s:null}catch{return null}}
+function localDraftsV59(){if(!user)return[];return ['wish','crowd'].map(kind=>{const d=readLocalDraftV52(kind,user.id);return d?{...d,kind}:null}).concat(readHelpDraftV59()?[{...readHelpDraftV59(),kind:'kindness'}]:[]).filter(Boolean)}
+function bindHelpDraftV59(form){if(!form||!user||form.dataset.helpDraftV59)return;form.dataset.helpDraftV59='true';const stamp=accountStampV29(),actor=user.id,status=document.createElement('p');status.className='small muted';status.setAttribute('role','status');status.textContent='Черновик сохраняется на этом устройстве. Публикация — только после подтверждения.';form.prepend(status);const save=()=>{if(!accountCurrentV29(stamp)||!form.isConnected)return;const fields={};for(const name of ['title','body','city','category'])fields[name]=String(form.elements[name]?.value||'');if(!fields.title.trim()&&!fields.body.trim())return;try{localStorage.setItem('gimi_help_draft_v59_'+actor,JSON.stringify({actor,kind:'kindness',fields,updated:Date.now()}));status.textContent='Черновик сохранён на этом устройстве.'}catch{status.textContent='Не удалось сохранить черновик. Не закрывайте форму до публикации.'}};form.addEventListener('input',save);form.addEventListener('change',save)}
+const kindnessBaseV59=kindnessRpc;kindnessRpc=async function(action,data={}){const stamp=accountStampV29(),actor=user?.id,result=await kindnessBaseV59(action,data);if(action==='create'&&accountCurrentV29(stamp))try{localStorage.removeItem('gimi_help_draft_v59_'+actor)}catch{}return result};
+function draftCardV59(d,remote=false){const title=remote?d.data?.title:d.fields?.title,label=remote?'Покупка · в аккаунте':{wish:'Покупка',crowd:'Толпой',kindness:'Помощь'}[d.kind];return `<article class="card draft-card-v59"><span class="chip">Черновик · ${esc(label)}</span><h3>${esc(title||'Без названия')}</h3><p class="small muted">${esc(new Date(remote?d.updated_at:d.updated).toLocaleString('ru-RU'))}</p><div class="row"><button type="button" class="btn" data-main-action-v51 onclick="${remote?`continueAccountDraftV59('${d.id}',this)`:`continueLocalDraftV59('${d.kind}',this)`}">Продолжить</button><button type="button" class="btn ghost" onclick="${remote?`deleteAccountDraftV59('${d.id}',this)`:`deleteDeviceDraftV59('${d.kind}')`}">${remote?'Удалить из аккаунта':'Удалить с устройства'}</button></div></article>`}
+async function loadAccountDraftsV59(host,seq,localId){const stamp=accountStampV29();try{const rows=await socialRpc('drafts');if(!accountCurrentV29(stamp)||seq!==draftSequenceV59||!host.isConnected||!draftViewV59)return;if(!Array.isArray(rows))throw Error('Некорректный ответ');const localIds=new Set(localDraftsV59().filter(local=>local.kind==='wish').map(local=>local.id));const filtered=rows.filter(d=>!localIds.has(d.id)&&!requests.some(r=>r.id===d.id));for(const d of filtered)accountDraftsV59.set(d.id,d);host.innerHTML=filtered.length?'<h3>В аккаунте</h3><p class="small muted">Фото восстанавливаются на устройстве, где они были добавлены.</p>'+filtered.map(d=>draftCardV59(d,true)).join(''):'<p class="small muted">Других черновиков в аккаунте нет.</p>'}catch{if(accountCurrentV29(stamp)&&seq===draftSequenceV59&&host.isConnected){host.innerHTML='<p class="small muted">Не удалось загрузить черновики аккаунта.</p><button class="mini-link" type="button" onclick="renderActivity()">Повторить</button>'}}}
+function renderDraftsV59(){const seq=++draftSequenceV59,rows=localDraftsV59(),host=$('activityContent');host.innerHTML='<h3>На этом устройстве</h3><p class="small muted">Черновики не расходуют лимит и не публикуются автоматически.</p>'+(rows.length?rows.map(d=>draftCardV59(d)).join(''):'<div class="empty">На устройстве пока нет черновиков.<p class="small muted">Начните новое желание — незавершённую запись можно будет продолжить здесь.</p><button class="btn ghost" type="button" onclick="openRequest()">Создать желание</button></div>')+'<section id="accountDraftListV59">Загружаем черновики аккаунта…</section>';void loadAccountDraftsV59($('accountDraftListV59'),seq,rows.find(d=>d.kind==='wish')?.id)}
+function draftToggleV59(){let bar=$('draftViewToggleV59');if(!bar){bar=document.createElement('div');bar.id='draftViewToggleV59';bar.className='activity-view-v59';bar.setAttribute('role','group');bar.setAttribute('aria-label','Опубликованное и черновики');bar.innerHTML='<button type="button" onclick="setDraftViewV59(false)">Мои записи</button><button type="button" onclick="setDraftViewV59(true)">Черновики</button>';$('activity').querySelector('.activity-tabs-v34').before(bar)}bar.hidden=!user;bar.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(draftViewV59===!!i)))}
+const activityBaseV59=renderActivityV34;renderActivityV34=function(){if(!user)draftViewV59=false;if(draftViewV59){activitySequenceV34++;$('activityToolsV34').replaceChildren();renderDraftsV59()}else{draftSequenceV59++;activityBaseV59()}$('activity').querySelector('.activity-tabs-v34').hidden=draftViewV59;draftToggleV59()};
+function setDraftViewV59(value){draftViewV59=!!value;renderActivity()}
+const setActivityBaseV59=setActivityV34;setActivityV34=function(value){draftViewV59=false;return setActivityBaseV59(value)};
+const pageBaseV59=pageViewV50;pageViewV50=function(page){const v=pageBaseV59(page),drafts=draftViewV59;if(page==='activity'){const open=v.open;v.open=()=>{draftViewV59=drafts;return open()}}return v};
+const accountBaseV59=setAccountV29;setAccountV29=function(next){if((next?.id||null)!==(user?.id||null)){draftViewV59=false;draftSequenceV59++;accountDraftsV59.clear()}return accountBaseV59(next)};
+async function continueLocalDraftV59(kind,button){if(!user||button?.disabled)return;const stamp=accountStampV29();if(button)button.disabled=true;try{if(kind==='kindness'){const d=readHelpDraftV59();if(!d)return toast('Черновик уже удалён');openKindnessCreate();const form=$('modal').querySelector('form');for(const name of ['title','body','city','category'])if(form.elements[name])form.elements[name].value=String(d.fields[name]||'');if(form.elements.consent)form.elements.consent.checked=false;showWizardStepV59(form,1);return}const saved=readLocalDraftV52(kind,user.id);if(!saved)return toast('Черновик уже удалён');kind==='wish'?openRequest():newCrowdV200();const binding=localDraftBindingsV52.get(kind);if(!binding)return;const restored=await restoreLocalDraftV52(binding,kind,saved);if(!accountCurrentV29(stamp)||!binding.form.isConnected||restored===false)return;binding.form.querySelector('.draft-actions-v52')?.remove();showWizardStepV59(binding.form,1)}finally{if(button?.isConnected)button.disabled=false}}
+function deleteDeviceDraftV59(kind){if(!user)return;if(kind==='kindness'){try{localStorage.removeItem(helpKeyV59())}catch{return toast('Не удалось удалить черновик')}}else deleteLocalDraftV52(kind,user.id);renderActivity()}
+async function continueAccountDraftV59(id,button){return workspaceBusy(button,async()=>{const stamp=accountStampV29(),d=accountDraftsV59.get(id);if(!d)return;const result=await db.from('requests').select('id').eq('id',id).maybeSingle();if(result.error)throw result.error;if(!accountCurrentV29(stamp))return;if(result.data){toast('Желание уже опубликовано');return growthOpenRequest(id)}const details={};for(const[key,value]of Object.entries(d.data||{}))if(key.startsWith('detail_'))details[key.slice(7)]=value;openRequest({title:d.data.title,category:d.data.category,city:d.data.city,budget:d.data.budget,description:d.data.description,details});requestEditorState.id=id;const form=$('modal').querySelector('form');socialBindDraft(form);for(const[name,value]of Object.entries(d.data||{})){const field=form.elements.namedItem(name);if(!field||field.type==='file'||['categoryParent','categoryChild'].includes(name))continue;if(field.type==='checkbox')field.checked=value===true||value==='on'||value==='true';else if(typeof value==='string'||typeof value==='number')field.value=String(value)}refreshRequestBudget(form);form.dispatchEvent(new Event('input',{bubbles:true}));showWizardStepV59(form,1)})}
+async function deleteAccountDraftV59(id,button){return workspaceBusy(button,async()=>{const stamp=accountStampV29();await socialRpc('draft_delete',{id});if(accountCurrentV29(stamp)){accountDraftsV59.delete(id);renderActivity()}})}
+
+function archiveKeyV59(kind,id,actor=user?.id){if(!['wish','crowd'].includes(kind)||!/^[a-f0-9-]{36}$/i.test(String(id)))throw Error('Некорректный черновик');return 'gimi_draft_archive_v59_'+actor+'_'+kind+'_'+id}
+const localDraftBaseV59=localDraftsV59;localDraftsV59=function(){const rows=localDraftBaseV59();if(!user)return rows;const prefix='gimi_draft_archive_v59_'+user.id+'_';try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key.startsWith(prefix))continue;const d=JSON.parse(localStorage.getItem(key));if(d?.actor===user.id&&['wish','crowd'].includes(d.kind)&&/^[a-f0-9-]{36}$/i.test(String(d.id))&&d.fields&&!rows.some(x=>x.kind===d.kind&&x.id===d.id))rows.push({...d,archived:true})}}catch{}return rows.sort((a,b)=>(Number(b.updated)||0)-(Number(a.updated)||0))};
+async function archiveCurrentDraftV59(kind,nextId){if(!user)return;const stamp=accountStampV29(),actor=user.id,saved=readLocalDraftV52(kind,actor);if(!saved||saved.id===nextId)return;const key=draftKeyV52(kind,actor),archiveKey=archiveKeyV59(kind,saved.id,actor);await(draftMediaQueuesV54.get(key)||Promise.resolve());let record,readFailed=false;try{record=await draftMediaTransactionV54('readonly',store=>store.get(key))}catch{readFailed=true}if(!accountCurrentV29(stamp))throw Error('Аккаунт изменился');if(readFailed&&globalThis.indexedDB&&!localDraftPhotosV52.has(key))throw Error('Не удалось проверить сохранённые фото. Повторите попытку перед переключением черновика.');const files=record?.id===saved.id&&Array.isArray(record.files)?record.files:localDraftPhotosV52.get(key)||[];if(files.length){await draftMediaTransactionV54('readwrite',store=>store.put({key:archiveKey,id:saved.id,files,updated:Date.now()}));localDraftPhotosV52.set(archiveKey,files)}if(!accountCurrentV29(stamp))throw Error('Аккаунт изменился');localStorage.setItem(archiveKey,JSON.stringify({...saved,actor,kind,archived:true,photo_count:files.length}))}
+const continueLocalBaseV59=continueLocalDraftV59;continueLocalDraftV59=async function(kind,button,id=null){if(kind==='kindness')return continueLocalBaseV59(kind,button);if(!user||button?.disabled)return;const stamp=accountStampV29(),actor=user.id;if(button)button.disabled=true;try{id ||=button?.closest('.draft-card-v59')?.dataset.deviceIdV59;const saved=localDraftsV59().find(d=>d.kind===kind&&(!id||d.id===id));if(!saved)return toast('Черновик уже удалён');await archiveCurrentDraftV59(kind,saved.id);let files;if(saved.archived){const key=archiveKeyV59(kind,saved.id,actor);let record;try{record=await draftMediaTransactionV54('readonly',store=>store.get(key))}catch{}files=record?.id===saved.id?record.files:localDraftPhotosV52.get(key);if(saved.photo_count>0&&!files?.length)throw Error('Фото черновика пока не удалось восстановить. Повторите попытку.')}if(!accountCurrentV29(stamp))return;kind==='wish'?openRequest():newCrowdV200();const binding=localDraftBindingsV52.get(kind);if(!binding)return;if(Array.isArray(files))localDraftPhotosV52.set(draftKeyV52(kind,actor),files);const restored=await restoreLocalDraftV52(binding,kind,saved);if(!accountCurrentV29(stamp)||!binding.form.isConnected||restored===false)return;binding.form.querySelector('.draft-actions-v52')?.remove();binding.status.textContent='Черновик восстановлен. Фотографий: '+(kind==='wish'?requestEditorState.files.length:crowdDraftV43.photos.length)+'. Проверьте его перед публикацией.';showWizardStepV59(binding.form,1)}catch(e){if(accountCurrentV29(stamp))toast(e.message||'Не удалось восстановить черновик')}finally{if(button?.isConnected)button.disabled=false}};
+function removeArchiveV59(kind,id,actor){const key=archiveKeyV59(kind,id,actor);localStorage.removeItem(key);localDraftPhotosV52.delete(key);void queueDraftMediaV54(key,()=>draftMediaTransactionV54('readwrite',store=>store.delete(key))).catch(()=>{})}
+const deleteLocalBaseV59=deleteLocalDraftV52;deleteLocalDraftV52=function(kind,actor){const saved=readLocalDraftV52(kind,actor),binding=localDraftBindingsV52.get(kind),id=binding?.form.isConnected?(binding.state.id||binding.state.token):saved?.id;deleteLocalBaseV59(kind,actor);if(id)try{removeArchiveV59(kind,id,actor)}catch{}};
+const deleteDeviceBaseV59=deleteDeviceDraftV59;deleteDeviceDraftV59=function(kind,id=null){if(!user)return;if(id&&typeof id==='object')id=id.closest('.draft-card-v59')?.dataset.deviceIdV59;const current=kind==='kindness'?null:readLocalDraftV52(kind,user.id);if(kind!=='kindness'&&id&&id!==current?.id){try{removeArchiveV59(kind,id,user.id);renderActivity()}catch{toast('Не удалось удалить черновик')}return}return deleteDeviceBaseV59(kind)};
+
+
+const draftCardBaseV59=draftCardV59;draftCardV59=function(d,remote=false){return draftCardBaseV59(d,remote).replace('class="card draft-card-v59"','class="card draft-card-v59" data-device-id-v59="'+esc(d.id||'')+'"').replace("deleteDeviceDraftV59('"+d.kind+"')","deleteDeviceDraftV59('"+d.kind+"',this)")};
+const accountContinueBaseV59=continueAccountDraftV59;continueAccountDraftV59=async function(id,button){if(button.disabled||button.dataset.archiveOpeningV59)return;const stamp=accountStampV29();button.dataset.archiveOpeningV59='true';button.disabled=true;try{await archiveCurrentDraftV59('wish',id);if(!accountCurrentV29(stamp))return;button.disabled=false;return await accountContinueBaseV59(id,button)}catch(e){if(accountCurrentV29(stamp))toast(e.message||'Не удалось сохранить текущий черновик')}finally{delete button.dataset.archiveOpeningV59;if(button.isConnected)button.disabled=false}};
+
+;
+/* publication-v59.js */
+// Move existing nodes: inputs, photo controls, consent fields and submit handlers stay intact.
+function setupWizardV59(form,kind){if(!form||form.wizardV59)return;if(kind==='wish'&&requestEditorState?.editing)return;const submit=form.querySelector('button[type=submit],button:not([type])');if(!submit)return;submit.type='submit';const advanced=form.querySelector('#wishAdvancedV36');if(advanced)advanced.replaceWith(...[...advanced.children].filter(n=>n.tagName!=='SUMMARY'));for(const error of form.querySelectorAll('[role=alert]'))form.prepend(error);
+ const persistent=n=>n.matches('.buyer-quota-v58,.draft-recovery-v52,#socialDraftStatus,[role=status],[role=alert]');const nodes=[...form.children].filter(n=>n!==submit&&!persistent(n));const progress=document.createElement('nav');progress.className='wizard-progress-v59';progress.setAttribute('aria-label','Шаги публикации');progress.innerHTML='<ol><li>Что нужно</li><li>Условия</li><li>Проверка</li></ol><p role="status"></p>';form.prepend(progress);const sections=[1,2,3].map(step=>{const section=document.createElement('section');section.className='publication-step-v59';section.dataset.wizardStepV59=step;form.append(section);return section});
+ for(const node of nodes){const first=node.matches('#crowdPhotoDraftV43')?true:node.matches('[data-generic-brand]')?false:!!node.querySelector('[name=title],[name=categoryParent],[name=category],[name=description],[name=body],[data-request-photos],#crowdPhotoDraftV43,[name=photos]')&&!node.matches('.sharing-options-v49');if(!first&&node.matches('[data-request-details],[data-generic-brand]')){const optional=document.createElement('details');optional.className='wizard-optional-v59';const label=document.createElement('summary');label.textContent=node.matches('[data-generic-brand]')?'Марка и модель':'Марка, модель и характеристики';optional.append(label,node);sections[1].append(optional)}else sections[first?0:1].append(node)}
+ const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.className=/^(Далее|Проверить)/.test(text)?'btn':'btn ghost';if(/^(Далее|Проверить)/.test(text))b.dataset.mainActionV51='';b.textContent=text;b.onclick=fn;return b};const actions1=document.createElement('div');actions1.className='wizard-actions-v59';actions1.append(button('Далее: условия',()=>{if(validateWizardStepV59(form,1))showWizardStepV59(form,2,true)}));sections[0].append(actions1);const actions2=document.createElement('div');actions2.className='wizard-actions-v59';actions2.append(button('Назад',()=>showWizardStepV59(form,1,true)));sections[1].append(actions2);
+ if(kind==='wish'){submit.textContent='Проверить желание';actions2.append(submit)}else{actions2.append(button('Проверить публикацию',()=>{if(validateWizardStepV59(form,2)){buildWizardReviewV59(form);showWizardStepV59(form,3,true)}}));const actions3=document.createElement('div');actions3.className='wizard-actions-v59';actions3.append(button('Изменить условия',()=>showWizardStepV59(form,2,true)));submit.textContent='Подтвердить и опубликовать';actions3.append(submit);sections[2].append(actions3)}
+ form.wizardV59={kind,step:1,sections,progress,signature:null};let invalidStep=null;form.addEventListener('invalid',e=>{const step=e.target.closest('[data-wizard-step-v59]')?.dataset.wizardStepV59;if(step&&!invalidStep){invalidStep=Number(step);showWizardStepV59(form,invalidStep);queueMicrotask(()=>{invalidStep=null})}},true);
+ form.addEventListener('keydown',e=>{if(e.key==='Enter'&&form.wizardV59.step===1&&e.target.tagName==='INPUT'&&!['file','checkbox','radio'].includes(e.target.type)){e.preventDefault();if(validateWizardStepV59(form,1))showWizardStepV59(form,2,true)}});
+ form.addEventListener('submit',e=>{const w=form.wizardV59;if(w.step===1){e.preventDefault();e.stopImmediatePropagation();if(validateWizardStepV59(form,1))showWizardStepV59(form,2,true)}else if(w.kind!=='wish'&&w.step===2){e.preventDefault();e.stopImmediatePropagation();if(validateWizardStepV59(form,2)){buildWizardReviewV59(form);showWizardStepV59(form,3,true)}}else if(w.kind!=='wish'&&w.step===3&&w.signature!==wizardFingerprintV59(form)){e.preventDefault();e.stopImmediatePropagation();showWizardStepV59(form,2,true);toast('Данные изменились. Проверьте публикацию ещё раз.')}},true);showWizardStepV59(form,1)}
+function showWizardStepV59(form,step,focus=false){const w=form?.wizardV59;if(!w)return;w.step=step;for(const[at,section]of w.sections.entries())section.hidden=at+1!==step;w.progress.querySelectorAll('li').forEach((li,i)=>{if(i+1===step)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current')});w.progress.querySelector('[role=status]').textContent='Шаг '+step+' из 3';if(focus){w.progress.tabIndex=-1;w.progress.focus();w.progress.scrollIntoView({block:'start'})}}
+function validateWizardStepV59(form,step){const w=form.wizardV59;if(!w)return true;if(step===1&&form.querySelector('.category-picker')&&!isKnownCategory(form.elements.category?.value)){toast('Выберите категорию');const field=form.querySelector('[name=categoryParent]');field?.focus();return false}for(const field of w.sections[step-1].querySelectorAll('input,select,textarea'))if(field.willValidate&&!field.checkValidity()){field.reportValidity();return false}if(step===2&&w.kind==='crowd')try{descriptionWithBrand(new FormData(form),form.elements.category.value,1000)}catch(e){toast(e.message);return false}return true}
+function wizardFingerprintV59(form){const w=form.wizardV59;return JSON.stringify({fields:draftFieldsV52(form),photos:w.kind==='crowd'?(crowdDraftV43?.photos||[]).map(p=>[p.file.name,p.file.size,p.file.lastModified]):[]})}
+function buildWizardReviewV59(form){const w=form.wizardV59,host=w.sections[2];host.querySelector('.wizard-review-v59')?.remove();const review=document.createElement('article');review.className='card wizard-review-v59';const title=document.createElement('h3');title.textContent=form.elements.title.value;review.append(title);const labels={category:'Категория',city:'Город',target:'Участников',days:'Дней на сбор',wanted_price:'Желаемая цена за единицу',body:'Описание',description:'Описание'};for(const[name,label]of Object.entries(labels)){const value=form.elements[name]?.value;if(!value)continue;const p=document.createElement('p');p.className='qa-text';p.textContent=label+': '+value+(name==='wanted_price'?' ₽/шт.':'');review.append(p)}for(const field of form.elements){if(!field.name?.startsWith('detail_')||!field.value||field.type==='hidden')continue;const p=document.createElement('p');p.className='qa-text';const label=field.closest('label')?.querySelector('.fieldlabel')?.textContent||({detail_brand:'Бренд / марка',detail_model:'Модель',detail_generation:'Поколение',detail_storage:'Память'}[field.name])||'Характеристика';p.textContent=label+': '+field.value;review.append(p)}if(w.kind==='crowd'){const photos=crowdDraftV43?.photos||[];const p=document.createElement('p');p.textContent='Фотографий: '+photos.length;review.append(p);const grid=document.createElement('div');grid.className='wizard-photos-v59';for(const photo of photos)if(photo.url){const image=document.createElement('img');image.src=photo.url;image.alt='Фото перед публикацией';grid.append(image)}review.append(grid)}const note=document.createElement('p');note.className='small muted';note.textContent='Это проверка. Публикация появится только после нажатия «Подтвердить и опубликовать».';review.append(note);host.prepend(review);w.signature=wizardFingerprintV59(form)}
+for(const[name,kind]of [['openRequestEditor','wish'],['newCrowdV200','crowd'],['openKindnessCreate','kindness']]){const base=window[name];window[name]=function(...args){const result=base(...args),form=$('modal')?.querySelector('form');if(!form?.elements.title||!form.elements.city)return result;if(kind==='kindness')bindHelpDraftV59(form);setupWizardV59(form,kind);return result}}
+const submitBaseV59=submitRequestEditor;submitRequestEditor=async function(e){const result=await submitBaseV59(e);if(wishPreviewV42?.form===e.target){const box=wishPreviewV42.box;if(!box.querySelector('.wizard-preview-step-v59')){const p=document.createElement('p');p.className='wizard-preview-step-v59';p.setAttribute('role','status');p.textContent='Шаг 3 из 3 · Проверка';box.prepend(p)}}return result};
+const backPreviewBaseV59=backWishPreviewV42;backWishPreviewV42=function(){const form=wishPreviewV42?.form;const result=backPreviewBaseV59();if(form?.isConnected)showWizardStepV59(form,2);return result};
+const focusWishBaseV59=focusWishFieldV53;focusWishFieldV53=function(form,name){const field=name==='photo'?form?.querySelector('[data-request-photos]'):form?.elements[name],step=field?.closest('[data-wizard-step-v59]')?.dataset.wizardStepV59;if(step)showWizardStepV59(form,Number(step));return focusWishBaseV59(form,name)};
+function offerBriefV59(o,r){const excerptTemplate=document.createElement('template');excerptTemplate.innerHTML=offerDescriptionMarkupV51(o,r?.category||'');const excerpt=excerptTemplate.content.querySelector('.request-prose-v51')?.textContent?.trim()||'';const itemText=excerpt.length>120?excerpt.slice(0,120)+'…':excerpt;const quantity=quantityForV55(r),terms=offerTerms(o),model=productIdentityV5102([['Бренд / марка',offerField(o.description,'Бренд / марка')||''],['Модель',offerField(o.description,'Модель')||'']].filter(([,v])=>v)),goods=offerGoodsCategory(r?.category||''),cost=goods?offerShippingCost(o):0;return `<section class="offer-brief-v59" aria-label="Кратко о предложении"><div><span>Что предлагается</span><strong>${esc(model||itemText||'Модель или состав не указаны')}</strong>${terms.condition?`<small>${esc(terms.condition)}</small>`:''}</div><div><span>Итоговая стоимость</span><strong>${esc(offerTotalText(o,r?.category||''))}</strong>${quantity>1?`<small>За всё количество: ${quantity} шт.</small>`:''}${cost===null?`<small>Цена продавца ${money(o.price)} · доставку нужно уточнить</small>`:''}</div><div><span>Срок</span><strong>${esc(offerDaysTextV33(o))}</strong></div></section>`}
+const compactBaseV59=compactOfferCardV34;compactOfferCardV34=function(o,r,d,mine){const html=compactBaseV59(o,r,d,mine);if(!r)return html;const template=document.createElement('template');template.innerHTML=html;const card=template.content.firstElementChild,briefTemplate=document.createElement('template');briefTemplate.innerHTML=offerBriefV59(o,r);const brief=briefTemplate.content.firstElementChild,price=brief.children[1],full=card.querySelector('.offer-summary-v50'),context=card.querySelector(':scope > .small.muted'),status=card.querySelector(':scope > [data-trade-status-v55]'),quantity=card.querySelector(':scope > .quantity-v55');if(context&&directoryNormalize(context.textContent)===directoryNormalize(brief.querySelector('strong').textContent))context.remove();if(status)price.append(status);if(full){if(quantity)full.prepend(quantity);for(const node of full.querySelectorAll('.comparison-choice-v58,[data-compare-count-v58],.offer-quick-v51'))price.append(node);const details=document.createElement('details');details.className='offer-financial-v59';const summary=document.createElement('summary');summary.textContent='Цена, доставка и другие условия';details.append(summary);full.before(details);details.append(full)}card.prepend(brief);return card.outerHTML};
+
+;
+/* catalog-v60.js */
+// Two catalog feeds share search and product filters. Auctions remain wish-only.
+let catalogKindV60='wishes',catalogGroupsV60=[],catalogGroupAtV60=0,catalogGroupAttemptV60=0,catalogGroupBusyV60=false,catalogGroupErrorV60='',catalogGroupSequenceV60=0;
+function catalogKindKeyV60(){return 'gimi_catalog_kind_v60_'+(user?.id||'guest')}
+function setCatalogKindV60(kind){if(!['wishes','crowd'].includes(kind))return;rememberPageV36('catalog');catalogKindV60=kind;try{sessionStorage.setItem(catalogKindKeyV60(),kind)}catch{}renderCatalog()}
+function prepareCatalogKindsV60(){let bar=$('catalogKindsV60');if(!bar){bar=document.createElement('div');bar.id='catalogKindsV60';bar.className='catalog-kinds-v60';bar.setAttribute('role','group');bar.setAttribute('aria-label','Тип объявлений каталога');bar.innerHTML='<button type="button" onclick="setCatalogKindV60(\'wishes\')">Желания</button><button type="button" onclick="setCatalogKindV60(\'crowd\')">Толпой</button>';$('catalog').querySelector('.catalog-tools-v37').before(bar)}bar.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(catalogKindV60===(i?'crowd':'wishes'))));$('catalogAuctionTools').hidden=catalogKindV60==='crowd';let create=$('catalogCreateV60');if(!create){create=$('catalog').querySelector(':scope > .row button[onclick="openRequest()"]');if(create)create.id='catalogCreateV60'}if(create&&create.dataset.kindV60!==catalogKindV60){create.dataset.kindV60=catalogKindV60;create.textContent=catalogKindV60==='crowd'?'Создать группу':'Создать желание';create.setAttribute('onclick',catalogKindV60==='crowd'?'newCrowdV200()':'openRequest()')}for(const b of $('catalog').querySelectorAll('.catalog-menu-v37 button'))if(/openSaveSearch|openSavedSearches/.test(b.getAttribute('onclick')||'')){b.dataset.wishOnlyV60='true';b.hidden=catalogKindV60==='crowd';}for(const [id,bound]of [['catalogMinV2321','от'],['catalogMaxV2321','до']]){const label=$(id)?.parentElement,text=label?.firstChild,wanted=(catalogKindV60==='crowd'?'Желаемая цена за единицу ':'Бюджет ')+bound+', ₽';if(text?.nodeType===3&&text.textContent!==wanted)text.textContent=wanted}const status=$('catalogFilterOverlayV2321')?.querySelector('[data-detail-filter="requestStatus"]');const title=$('catalogFilterTitleV2321'),titleText=catalogKindV60==='crowd'?'Фильтры групп':'Фильтры желаний';if(title&&title.textContent!==titleText)title.textContent=titleText;const search=$('search');search.placeholder=catalogKindV60==='crowd'?'Поиск групп и городов':'Поиск по названию и городу';search.setAttribute('aria-label',catalogKindV60==='crowd'?'Поиск групповых покупок':'Поиск желаний');if(status){status.closest('label').dataset.wishOnlyV60='true';status.disabled=catalogKindV60==='crowd';status.closest('label').hidden=catalogKindV60==='crowd'}}
+function filteredGroupsV60(f){const details={...(f.details||{})};delete details.requestStatus;return catalogGroupsV60.filter(c=>c.status==='open'&&Date.parse(c.ends_at)>Date.now()&&categoryMatches(c.category,f.category)&&brandMatchesRequest(c,f.brand)&&modelMatchesRequest(c,f.model,f.brand)&&requestSearchMatches(c,f.query||'')&&cityMatchesRequest(c.city,f.city)&&matchesDetailFilter(c,details)&&(f.min===''||c.wanted_price!=null&&Number(c.wanted_price)>=Number(f.min))&&(f.max===''||c.wanted_price!=null&&Number(c.wanted_price)<=Number(f.max)))}
+function paintCatalogGroupsV60(){const host=$('catalogRequests');if(!host||catalogKindV60!=='crowd')return;const f=filterStateV54('catalog'),rows=filteredGroupsV60(f),knownFirst=(a,b)=>a.wanted_price==null?b.wanted_price==null?0:1:b.wanted_price==null?-1:0;rows.sort(f.sort==='ending'?(a,b)=>Date.parse(a.ends_at)-Date.parse(b.ends_at):f.sort==='collected'?(a,b)=>Math.min(1,(Number(b.members)||0)/Math.max(1,Number(b.target_size)||1))-Math.min(1,(Number(a.members)||0)/Math.max(1,Number(a.target_size)||1))||Date.parse(a.ends_at)-Date.parse(b.ends_at):f.sort==='cheap'?(a,b)=>knownFirst(a,b)||(Number(a.wanted_price)-Number(b.wanted_price)):f.sort==='expensive'?(a,b)=>knownFirst(a,b)||(Number(b.wanted_price)-Number(a.wanted_price)):(a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));host.innerHTML=(catalogGroupErrorV60?'<p class="notice" role="status">Не удалось обновить группы. Ранее загруженные записи сохранены.</p><button type="button" class="mini-link" onclick="loadCatalogGroupsV60(true)">Повторить загрузку</button>':'')+(rows.length?catalogMarkupV62(rows,'crowd',crowdCardV43):catalogGroupBusyV60?'<p class="loader" role="status">Загружаем группы…</p>':catalogGroupErrorV60?'<p class="small muted">Список пока недоступен. Повторите загрузку.</p>':'<div class="empty">Групп с открытым набором по этим условиям нет.<p class="small muted">Попробуйте изменить поиск или создать свою группу.</p><button class="btn ghost" type="button" onclick="clearCatalogSearchV57()">Сбросить поиск</button><button class="btn ghost" type="button" onclick="newCrowdV200()">Создать группу</button></div>');$('catalogFilterSummary').textContent=catalogGroupErrorV60&&!catalogGroupAtV60?'Толпой · список пока недоступен':'Толпой · открытый набор · '+countWordV37(rows.length,'группа','группы','групп')+' · цена за единицу';renderFilterChipsV54('catalog');void queueCrowdPhotosV43(host)}
+async function loadCatalogGroupsV60(force=false){if(!db||!configured||catalogGroupBusyV60||!force&&catalogGroupAttemptV60&&Date.now()-catalogGroupAttemptV60<60000)return;const stamp=accountStampV29(),seq=++catalogGroupSequenceV60;catalogGroupBusyV60=true;catalogGroupAttemptV60=Date.now();catalogGroupErrorV60='';paintCatalogGroupsV60();try{let rows=[],offset=0;for(;;){const s=await loadDeadlineV601(crowdRpcV43('feed',{offset}),loadTimingV601.page);if(!accountCurrentV29(stamp)||seq!==catalogGroupSequenceV60)return;if(!Array.isArray(s?.items))throw Error('Некорректный ответ');rows.push(...s.items);if(!s.more)break;if(!s.items.length)throw Error('Не удалось продолжить список');offset+=s.items.length}catalogGroupsV60=[...new Map(rows.map(c=>[c.id,c])).values()];catalogGroupAtV60=Date.now()}catch(e){if(accountCurrentV29(stamp)&&seq===catalogGroupSequenceV60)catalogGroupErrorV60=e.message||'Ошибка загрузки'}finally{if(seq===catalogGroupSequenceV60){catalogGroupBusyV60=false;if(accountCurrentV29(stamp)){paintCatalogGroupsV60();if(!$('catalogFilterOverlayV2321').hidden)updateFilterPreviewV54('catalog')}}}}
+const catalogBaseV60=renderCatalog;renderCatalog=function(){prepareCatalogKindsV60();if(catalogKindV60==='wishes')return catalogBaseV60();paintCatalogGroupsV60();if(mode==='catalog')void loadCatalogGroupsV60()};
+const filterCountBaseV60=countFilterResultsV54;countFilterResultsV54=function(source,f){if(source==='catalog'&&catalogKindV60==='crowd')return filterRangeValidV54(f)&&catalogGroupAtV60?filteredGroupsV60(f).length:null;return filterCountBaseV60(source,f)};
+const chipsBaseV60=filterChipsV54;filterChipsV54=function(source){const rows=chipsBaseV60(source);return source==='catalog'&&catalogKindV60==='crowd'?rows.filter(r=>!r.key.startsWith('auction:')&&r.key!=='detail:requestStatus'):rows};
+const filterPreviewBaseV60=updateFilterPreviewV54;updateFilterPreviewV54=function(source){const result=filterPreviewBaseV60(source);if(source==='catalog'&&catalogKindV60==='crowd'){prepareCatalogKindsV60();const f=filterStateV54(source,true),count=countFilterResultsV54(source,f),button=$('catalogFilterOverlayV2321').querySelector('.mobile-filter-footer .btn:last-child');if(button&&filterRangeValidV54(f)&&[...$('catalogFilterOverlayV2321').querySelectorAll('input[type=number]')].every(field=>field.validity.valid)){button.disabled=false;button.title='';button.textContent=count===null?'Применить фильтры':'Показать '+countWordV37(count,'группу','группы','групп')}}return result};
+const accountBaseV60=setAccountV29;setAccountV29=function(next){const changed=(next?.id||null)!==(user?.id||null);const result=accountBaseV60(next);if(changed){catalogGroupSequenceV60++;catalogGroupsV60=[];catalogGroupBusyV60=false;catalogGroupAtV60=0;catalogGroupAttemptV60=0;catalogGroupErrorV60='';try{catalogKindV60=sessionStorage.getItem(catalogKindKeyV60())==='crowd'?'crowd':'wishes'}catch{catalogKindV60='wishes'}}return result};
+const pageBaseV60=pageViewV50;pageViewV50=function(page){const v=pageBaseV60(page),kind=catalogKindV60;if(page==='catalog'){const open=v.open;v.open=()=>{catalogKindV60=kind;return open()}}return v};
+function startCatalogV60(){try{catalogKindV60=sessionStorage.getItem(catalogKindKeyV60())==='crowd'?'crowd':'wishes'}catch{}prepareCatalogKindsV60();if(mode==='catalog')renderCatalog()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startCatalogV60,{once:true});else startCatalogV60();
+const refreshBaseV60=refreshAll;refreshAll=async function(){const stamp=accountStampV29(),result=await refreshBaseV60();if(result!==false&&accountCurrentV29(stamp)&&mode==='catalog'&&catalogKindV60==='crowd')void loadCatalogGroupsV60(true);return result};
+const crowdApiBaseV60=crowdRpcV43;crowdRpcV43=async function(action,data={}){const stamp=accountStampV29(),result=await crowdApiBaseV60(action,data);if(accountCurrentV29(stamp)&&!['feed','detail','my','list'].includes(action)){catalogGroupAtV60=0;catalogGroupAttemptV60=0}return result};
+
+for(const name of ['renderCatalog','renderHomeFeed']){const base=window[name];window[name]=function(...args){const result=base(...args);if(feedLoadErrorV601)showLoadFailureV601(feedLoadErrorV601.message,feedLoadErrorV601.bootstrap);return result}}
+
+;
+/* community-v61.js */
+// Presentation uses the existing group, support and population APIs.
+const catalogChoicesBaseV61=drawCatalogFilterChoicesV2321;
+drawCatalogFilterChoicesV2321=function(){catalogChoicesBaseV61();if(catalogKindV60!=='crowd'||!catalogDraftV2321)return;const host=$('catalogSortChoicesV2321');for(const [value,label]of [['ending','Скоро завершатся'],['collected','Почти собраны']]){const b=document.createElement('button');b.type='button';b.dataset.sort=value;b.textContent=label;b.classList.toggle('selected',catalogDraftV2321.sort===value);b.setAttribute('aria-pressed',String(catalogDraftV2321.sort===value));b.onclick=()=>chooseCatalogSortV2321(value);host.append(b)}};
+const catalogKindsBaseV61=prepareCatalogKindsV60;
+prepareCatalogKindsV60=function(){catalogKindsBaseV61();const b=$('catalogKindsV60')?.querySelectorAll('button')[1];if(b){b.textContent='Толпой';b.setAttribute('aria-label','Толпой — совместные покупки')}if(catalogKindV60==='wishes'&&['ending','collected'].includes(catalogFilterV2321.sort))catalogFilterV2321.sort='new'};
+function supportContextV61(kind,id){if(!requireAuth())return;openSupportCreateV30();const form=$('modal').querySelector('form');if(!form)return;const names={request:'Желание',crowd:'Совместная покупка',deal:'Сделка'};form.elements.namedItem('subject').value='Проблема: '+(names[kind]||'Объявление');form.elements.namedItem('body').value=(names[kind]||'Объявление')+': '+String(id)+'\nВерсия сайта: 62.0.0\n\nЧто произошло: ';form.elements.namedItem('body').focus()}
+function supportButtonV61(kind,id,host){if(!host||host.querySelector('[data-support-v61]'))return;const b=document.createElement('button');b.type='button';b.className='mini-link support-context-v61';b.dataset.supportV61='true';b.textContent='Сообщить о проблеме';b.onclick=()=>supportContextV61(kind,id);host.append(b)}
+const requestBaseV61=showRequest;showRequest=function(id){const result=requestBaseV61.apply(this,arguments);supportButtonV61('request',id,$('modal'));return result};
+const crowdBaseV61=showCrowdV200;showCrowdV200=function(id){const result=crowdBaseV61.apply(this,arguments);const host=$('modal').querySelector('.crowd-detail-v52'),c=crowdV200.find(x=>x.id===id);if(host&&c){const status=document.createElement('p');status.className='participation-v61';status.textContent=c.creator?'Вы организатор':c.joined?'Вы участвуете':'Толпой — совместные покупки';host.prepend(status);supportButtonV61('crowd',id,host)}return result};
+const dealBaseV61=openDealFlow;openDealFlow=async function(id){const actor=user?.id,promise=dealBaseV61.apply(this,arguments),host=$('dealFlowPanel');await promise;if(user?.id===actor&&host?.isConnected)supportButtonV61('deal',id,host)};
+const crowdDealBaseV61=crowdLoadDealV213;crowdLoadDealV213=async function(id){await crowdDealBaseV61.apply(this,arguments);if(crowdOpenDialogId!==id)return;const host=$('crowdDealPanelV213'),status=$('modal').querySelector('.participation-v61');if(status&&host?.querySelector('[data-crowd-respond]')){status.replaceChildren();const b=document.createElement('button');b.className='btn ghost';b.type='button';b.textContent='Нужно подтвердить условия';b.onclick=()=>{host.closest('details').open=true;host.scrollIntoView({block:'start',behavior:'smooth'});host.querySelector('[data-crowd-respond]')?.focus()};status.append(b)}};
+const profileBaseV61=renderProfile;renderProfile=function(){const result=profileBaseV61.apply(this,arguments),host=$('profileContent'),count=host?.querySelector('.population-v57');if(count)host.append(count);return result};
+
+;
+/* launch-v62.js */
+async function launchRpcV62(action,data={}){if(action==='notification_target'&&!await launchServerAvailableV62())return notificationTargetFallbackV62(data.id);if(action==='summary'&&!await launchServerAvailableV62())throw Error('Серверная диагностика ещё не подключена');const r=await loadDeadlineV601(db.rpc('gimi_launch_v62',{p_action:action,p_data:data}),12000);if(r.error)throw r.error;return r.data}
+async function openConnectionCheckV62(){const stamp=accountStampV29();enterViewV50('connection-check-v62',()=>openConnectionCheckV62());modal({title:'Проверка подключения',body:'<section id="connectionCheckV62" role="status">Проверяем доступ к желаниям…</section>'});const host=$('connectionCheckV62'),started=performance.now();try{let q=db.from('requests').select('id').limit(1);const controller=typeof AbortController==='undefined'?null:new AbortController();if(controller&&q.abortSignal)q=q.abortSignal(controller.signal);const r=await loadDeadlineV601(q,12000,()=>controller?.abort());if(!accountCurrentV29(stamp)||!host.isConnected)return;if(r.error)throw r.error;host.textContent='Сервер ответил за '+Math.round(performance.now()-started)+' мс. Версия сайта: 62.0.0. '+(user?'Вы вошли в аккаунт.':'Гостевой режим.')}catch{if(!accountCurrentV29(stamp)||!host.isConnected)return;host.textContent='Сервер не ответил вовремя. Проверьте интернет и повторите попытку. ';const retry=document.createElement('button');retry.type='button';retry.className='btn ghost';retry.textContent='Повторить';retry.onclick=openConnectionCheckV62;host.append(retry)}if(!host.isConnected)return;const report=document.createElement('button');report.type='button';report.className='btn ghost block';report.textContent='Скачать технический отчёт';report.onclick=downloadDiagnosticV62;host.append(report);if(user){const help=document.createElement('button');help.type='button';help.className='mini-link';help.textContent='Написать в поддержку';help.onclick=()=>{openSupportCreateV30();const form=$('modal').querySelector('form');if(form){form.elements.subject.value='Проблема с подключением';form.elements.body.value='Версия: 62.0.0\nРежим: '+(user?'вход выполнен':'гость')+'\nКоды ошибок: '+(diagnosticLocalV62.map(x=>x.code).join(', ')||'не зарегистрированы')+'\n\nЧто произошло: '}};host.append(help)}}
+function downloadDiagnosticV62(){const report={version:'62.0.0',online:navigator.onLine!==false,events:diagnosticLocalV62};const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gimi-diagnostics-62.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function openLaunchStatusV62(){if(!requireAuth())return;const stamp=accountStampV29();enterViewV50('launch-status-v62',()=>openLaunchStatusV62());modal({title:'Состояние сайта',body:'<section id="launchStatusV62">Получаем технические события…</section>'});const host=$('launchStatusV62');try{const s=await launchRpcV62('summary');if(!accountCurrentV29(stamp)||!host.isConnected)return;host.innerHTML='<p class="small muted">Обезличенные технические события за 24 часа. Сбор выборочный: до 5 событий на открытие сайта, до 30 в минуту и 1000 в сутки на сервере. Отсутствие событий не означает отсутствие ошибок.</p>'+((s.errors||[]).map(x=>`<article class="card"><b>${esc(x.code)} · ${Number(x.hits)} событий</b><p class="small muted">${esc(x.phase)} · ${esc(x.agent)} · ${esc(x.version)}</p></article>`).join('')||'<p>За последние сутки событий не зарегистрировано.</p>')}catch{if(host.isConnected&&accountCurrentV29(stamp)){host.textContent=launchServerReadyV62===false?'Серверная диагностика ещё не подключена. Локальный технический отчёт доступен в проверке подключения. ':'Не удалось получить диагностику. ';const b=document.createElement('button');b.className='btn ghost';b.textContent='Повторить';b.onclick=async()=>{await launchServerAvailableV62(true);openLaunchStatusV62()};host.append(b)}}}
+const settingsBaseV62=openProfileSettingsV36;openProfileSettingsV36=function(){const r=settingsBaseV62();if(!user)return r;const host=$('modal'),b=document.createElement('button');b.type='button';b.className='btn ghost block';b.textContent='Проверка подключения';b.onclick=openConnectionCheckV62;host.append(b);if(isAdmin||isOwner){const status=b.cloneNode(true);status.textContent='Состояние сайта';status.onclick=openLaunchStatusV62;host.append(status)}return r};
+// Notice repetition is folded, never discarded or marked read automatically.
+function noticeClustersV62(rows){const groups=new Map();for(const n of rows){const key=JSON.stringify([n.title,n.offer_id||'',n.request_id||'',n.question_id||'',n.qa_event||'',n.auction_event||'',n.request_event||'']);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(n)}return [...groups.values()].map(items=>items.sort((a,b)=>Number(!b.read_at)-Number(!a.read_at)||Date.parse(b.created_at)-Date.parse(a.created_at)))}
+function noticeEntryV62(n){return `<article class="card notif ${n.read_at?'read':''}"><b>${esc(n.title)}</b><p class="small muted">${esc(n.body)} · ${esc(new Date(n.created_at).toLocaleString('ru-RU'))}</p>${notificationActionMarkup(n)}</article>`}
+renderNotificationsV36=function(){const host=$('noticePanelV36');if(!host)return;const groups=noticeGroupsV36(notifications).sort((a,b)=>Number(b.needs)-Number(a.needs)||Date.parse(b.rows[0].created_at)-Date.parse(a.rows[0].created_at)),reply=groups.filter(g=>g.needs),other=groups.filter(g=>!g.needs),shown=noticeTabV36==='reply'?reply:other;host.innerHTML=`<div class="notice-tabs-v36" role="group" aria-label="Тип уведомлений"><button class="btn ${noticeTabV36==='reply'?'':'ghost'}" onclick="setNoticeTabV36('reply')" aria-pressed="${noticeTabV36==='reply'}">Нужен ответ (${reply.length})</button><button class="btn ${noticeTabV36==='other'?'':'ghost'}" onclick="setNoticeTabV36('other')" aria-pressed="${noticeTabV36==='other'}">Остальные (${other.length})</button></div><p class="small muted">Последние 50 событий. Повторения свёрнуты; все записи доступны внутри группы.</p><button class="btn ghost block" onclick="markAllRead()">Отметить обе вкладки прочитанными</button><div id="notificationsList">${shown.map(g=>`<details class="notice-group-v36" ${g.needs||g.rows.length===1?'open':''}><summary>${esc(requests.find(r=>r.id===g.rid)?.title||g.rows[0].title)} <span class="chip">${g.rows.filter(n=>!n.read_at).length} новых · ${g.rows.length} событий</span></summary>${noticeClustersV62(g.rows).map(items=>noticeEntryV62(items[0])+(items.length>1?`<details class="notice-repeats-v62"><summary>Ещё ${items.length-1} событий</summary>${items.slice(1).map(noticeEntryV62).join('')}</details>`:'')).join('')}</details>`).join('')||'<p class="empty">В этом разделе событий нет.</p>'}</div><button class="btn ghost block" onclick="openSavedSearches()">Сохранённые поиски</button>`};
+const noticeActionBaseV62=notificationActionMarkup;notificationActionMarkup=function(n){if(/^Поддержка.*№/.test(n.title||'')||n.offer_id&&(['Сделка ждёт следующего шага','Наступил согласованный срок сделки','Напоминание о сроке сделки'].includes(n.title)||(n.title||'').startsWith('Срок сделки')))return `<button class="btn ghost" onclick="openNoticeTargetV62('${n.id}')">${(n.title||'').startsWith('Поддержка')?'Открыть обращение':'Открыть этапы сделки'}</button>`;return noticeActionBaseV62(n)};
+async function openNoticeTargetV62(id){if(!requireAuth()||!startAction('notice62:'+id))return;const stamp=accountStampV29(),actor=user.id;try{const t=await launchRpcV62('notification_target',{id});if(!accountCurrentV29(stamp))return;if(t.kind==='support')await openSupportTicketV30(t.id);else if(t.kind==='support_list')return openSupportV30();else if(t.kind==='deal')await openDealFlow(t.id);else return toast('Это событие уже недоступно');if(!accountCurrentV29(stamp))return;const r=await loadDeadlineV601(db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',actor),12000);if(r.error)throw r.error;if(accountCurrentV29(stamp)){const n=notifications.find(n=>n.id===id);if(n)n.read_at=new Date().toISOString();updateBadge()}}catch{if(accountCurrentV29(stamp))toast('Не удалось открыть событие. Повторите попытку.')}finally{endAction('notice62:'+id)}}
+
+async function notificationTargetFallbackV62(id){const stamp=accountStampV29(),notice=notifications.find(n=>n.id===id);if(!notice||!user)throw Error('Недоступно');if((notice.title||'').startsWith('Поддержка')){const number=Number((notice.title||'').match(/№([0-9]+)/)?.[1]);if(!number)return{kind:'unavailable'};for(let offset=0;offset<300;offset+=30){const s=await loadDeadlineV601(serviceRpcV30('tickets',{offset}),12000);if(!accountCurrentV29(stamp))return{kind:'unavailable'};const t=s.items?.find(t=>Number(t.number)===number);if(t)return{kind:'support',id:t.id};if((s.items||[]).length<30)break}return{kind:'support_list'}}if(notice.offer_id){const r=await loadDeadlineV601(db.from('deals').select('id').eq('offer_id',notice.offer_id).order('selected_at',{ascending:false}).limit(1),12000);if(r.error)throw r.error;if(!accountCurrentV29(stamp))return{kind:'unavailable'};return r.data?.[0]?{kind:'deal',id:r.data[0].id}:{kind:'unavailable'}}return{kind:'unavailable'}}
+const needsReplyBaseV62=noticeNeedsReplyV36;noticeNeedsReplyV36=n=>!n.read_at&&/^Поддержка · ответ/.test(n.title||'')||needsReplyBaseV62(n);
+const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const result=await supportBaseV62(...args);if(result?.host?.isConnected&&user?.id===result.actor){const b=document.createElement('button');b.type='button';b.className='mini-link';b.textContent='Проверка подключения и технический отчёт';b.onclick=openConnectionCheckV62;result.host.prepend(b)}return result};
+
+;
+/* history-v63.js */
+/* Гими 63.0 — системная кнопка «Назад» (браузер, жест Android, PWA) возвращает на предыдущий экран приложения. */
+(() => {
+  if (!window.history?.pushState) return;
+  const KEY = 'gimiBackV63';
+  let hasEntry = !!history.state?.[KEY];
+  let pendingRemoval = false;
+  let handling = false;
+  let timer = 0;
+
+  const overlayOpen = () => !!$('overlay')?.classList.contains('show');
+  const catalogFiltersOpen = () => { const node = $('catalogFilterOverlayV2321'); return !!node && !node.hidden; };
+  const homeFiltersOpen = () => { const node = $('homeFiltersV231'); return !!node && !node.hidden; };
+  const photoOpen = () => !!$('photoViewerV56');
+  const canGoBack = () => photoOpen() || catalogFiltersOpen() || homeFiltersOpen() || overlayOpen() || viewFramesV50.length > 0 || mode !== 'home';
+
+  async function goBack() {
+    if (photoOpen()) return closePhotoViewerV56();
+    if (catalogFiltersOpen()) return closeCatalogFiltersV2321();
+    if (homeFiltersOpen()) return closeHomeFiltersV232();
+    if (overlayOpen() || viewFramesV50.length) return arrowBackV50();
+    if (mode !== 'home') return navigate('home');
+  }
+
+  /* Держим ровно одну служебную запись истории, пока в приложении есть куда возвращаться. */
+  function sync() {
+    if (handling || pendingRemoval) return;
+    const can = canGoBack();
+    if (can && !hasEntry) {
+      history.pushState({ ...(history.state || {}), [KEY]: 1 }, '');
+      hasEntry = true;
+    } else if (!can && hasEntry) {
+      hasEntry = false;
+      pendingRemoval = true;
+      history.back();
+    }
+  }
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(sync, 80);
+  }
+
+  addEventListener('popstate', async event => {
+    if (pendingRemoval) {
+      pendingRemoval = false;
+      hasEntry = !!event.state?.[KEY];
+      schedule();
+      return;
+    }
+    if (event.state?.[KEY]) {
+      /* Кнопка «Вперёд»: запись снова активна, экран не меняем. */
+      hasEntry = true;
+      schedule();
+      return;
+    }
+    hasEntry = false;
+    if (handling) return;
+    handling = true;
+    try {
+      await goBack();
+    } catch (error) {
+      console.warn('Гими: не удалось вернуться назад', error);
+    } finally {
+      handling = false;
+      schedule();
+    }
+  });
+
+  new MutationObserver(schedule).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  schedule();
+})();
+
+;
+/* premium-v64.js */
+/* Гими 64 — интерактив премиального интерфейса. Данные, права и обработчики остаются в прежних файлах. */
+(() => {
+  const root = document.documentElement;
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const store = {
+    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch { /* хранилище недоступно */ } }
+  };
+
+  /* ---------- Режим движения: системная настройка, слабое устройство или выбор человека ---------- */
+  const weakDevice = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || navigator.connection?.saveData;
+  const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
+  function motionOn() {
+    const saved = store.get('gimi-motion-v64');
+    if (saved === 'on' || saved === 'off') return saved === 'on';
+    return !reducedQuery.matches && !weakDevice;
+  }
+  function applyMotion() {
+    const on = motionOn();
+    root.dataset.motionV64 = on ? 'on' : 'off';
+    const button = document.getElementById('motionToggleV64');
+    if (button) {
+      button.textContent = on ? 'Отключить анимации' : 'Включить анимации';
+      button.setAttribute('aria-pressed', String(!on));
+    }
+    const story = document.getElementById('storyV64');
+    if (story && !on) { story.dataset.step = '4'; story.style.setProperty('--p', '1'); }
+    if (on) updateStory();
+  }
+  window.toggleMotionV64 = () => { store.set('gimi-motion-v64', motionOn() ? 'off' : 'on'); applyMotion(); };
+  reducedQuery.addEventListener?.('change', applyMotion);
+
+  /* ---------- Строка желания ---------- */
+  let pendingWish = '';
+  let pendingTimer = 0;
+  function openWish(title) {
+    const prefill = title ? { title } : {};
+    if (typeof user !== 'undefined' && !user && title) {
+      /* После входа откроем форму с уже введённым текстом. */
+      pendingWish = title;
+      clearInterval(pendingTimer);
+      let ticks = 0;
+      pendingTimer = setInterval(() => {
+        ticks += 1;
+        if (typeof user !== 'undefined' && user && pendingWish) {
+          const text = pendingWish;
+          pendingWish = '';
+          clearInterval(pendingTimer);
+          setTimeout(() => { if (!document.getElementById('overlay').classList.contains('show')) openRequest({ title: text }); }, 600);
+        } else if (ticks > 600) { pendingWish = ''; clearInterval(pendingTimer); }
+      }, 1000);
+    }
+    openRequest(prefill);
+  }
+  window.submitWishBarV64 = event => {
+    event.preventDefault();
+    const input = document.getElementById('wishInputV64');
+    const text = input.value.trim().slice(0, 120);
+    if (text && text.length < 4) {
+      const bar = document.getElementById('wishBarV64');
+      bar.classList.remove('shake-v64');
+      void bar.offsetWidth;
+      bar.classList.add('shake-v64');
+      toast('Опишите желание чуть подробнее — от 4 символов');
+      input.focus();
+      return false;
+    }
+    openWish(text);
+    return false;
+  };
+  window.wishHintV64 = button => {
+    const input = document.getElementById('wishInputV64');
+    input.value = button.textContent.trim();
+    input.focus();
+  };
+  window.wantV64 = () => {
+    if (typeof mode !== 'undefined' && mode === 'home') {
+      const input = document.getElementById('wishInputV64');
+      const text = input?.value.trim() || '';
+      if (!text && input && input.getBoundingClientRect().bottom < 0) {
+        input.scrollIntoView({ behavior: motionOn() ? 'smooth' : 'auto', block: 'center' });
+        setTimeout(() => input.focus({ preventScroll: true }), motionOn() ? 500 : 0);
+        return;
+      }
+    }
+    openWish('');
+  };
+
+  /* Печатающаяся подсказка в пустой строке желания. */
+  function typePlaceholder() {
+    const input = document.getElementById('wishInputV64');
+    if (!input) return;
+    const samples = ['ноутбук для учёбы до 60 000 ₽', 'диван в гостиную, серый', 'велосипед для города', 'кофемашину для дома', 'ремонт ванной под ключ'];
+    let sample = 0, length = 0, direction = 1, pause = 0;
+    setInterval(() => {
+      if (!motionOn() || document.hidden || document.activeElement === input || input.value) return;
+      if (pause > 0) { pause -= 1; return; }
+      length += direction;
+      const text = samples[sample];
+      input.placeholder = 'Хочу ' + text.slice(0, length) + (length < text.length ? '▍' : '');
+      if (length >= text.length) { direction = -1; pause = 22; }
+      else if (length <= 0) { direction = 1; sample = (sample + 1) % samples.length; pause = 4; }
+    }, 70);
+  }
+
+  /* ---------- 3D-сцена первого экрана ---------- */
+  function initStage() {
+    const hero = document.getElementById('heroV64');
+    const inner = hero?.querySelector('.stage-inner-v64');
+    if (!hero || !inner) return;
+    if (finePointer) {
+      hero.addEventListener('pointermove', event => {
+        if (!motionOn()) return;
+        const rect = hero.getBoundingClientRect();
+        inner.style.setProperty('--rx', (((event.clientX - rect.left) / rect.width - .5) * 14).toFixed(2));
+        inner.style.setProperty('--ry', (((event.clientY - rect.top) / rect.height - .5) * -10).toFixed(2));
+      });
+      hero.addEventListener('pointerleave', () => { inner.style.setProperty('--rx', 0); inner.style.setProperty('--ry', 0); });
+    }
+  }
+
+  /* ---------- История при прокрутке ---------- */
+  let storyFrame = 0;
+  function updateStory() {
+    storyFrame = 0;
+    const story = document.getElementById('storyV64');
+    if (!story || !motionOn() || !story.offsetParent) return;
+    const rect = story.getBoundingClientRect();
+    const travel = rect.height - innerHeight;
+    const progress = travel > 0 ? clamp((74 - rect.top) / travel, 0, 1) : 0;
+    story.style.setProperty('--p', progress.toFixed(3));
+    const step = String(Math.min(4, Math.floor(progress * 4.2) + 1));
+    if (story.dataset.step !== step) story.dataset.step = step;
+    const inner = document.querySelector('.stage-inner-v64');
+    if (inner && scrollY < innerHeight) inner.style.setProperty('--sy', (scrollY * .12).toFixed(1));
+  }
+  addEventListener('scroll', () => { if (!storyFrame) storyFrame = requestAnimationFrame(updateStory); }, { passive: true });
+  addEventListener('resize', () => { if (!storyFrame) storyFrame = requestAnimationFrame(updateStory); placeIndicator(); });
+
+  /* ---------- Появление карточек при прокрутке ---------- */
+  const revealSelector = '.social-feed>.card,#catalogRequests>.card,#crowdList>.card,.home-path-v32,.cat,.cta-v64,.seller-entry-v35,#activityContent>.card,#directChatListV237>.card,#chatList>.card';
+  let firstPaint = true;
+  setTimeout(() => { firstPaint = false; }, 2500);
+  const revealObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('in-v64');
+      revealObserver.unobserve(entry.target);
+    }
+  }, { rootMargin: '0px 0px -6% 0px' }) : null;
+  function prepareReveal(scope) {
+    if (!revealObserver || !motionOn()) return;
+    let order = 0;
+    for (const node of scope.querySelectorAll(revealSelector)) {
+      if (node.dataset.revealV64) continue;
+      node.dataset.revealV64 = '1';
+      const rect = node.getBoundingClientRect();
+      const visible = rect.top < innerHeight && rect.bottom > 0;
+      /* Уже видимые блоки не прячем при обновлении списка, чтобы лента не мигала. */
+      if (visible && !firstPaint) continue;
+      node.classList.add('reveal-v64');
+      node.style.setProperty('--d', (visible ? Math.min(order++, 8) * 55 : 0) + 'ms');
+      revealObserver.observe(node);
+    }
+  }
+
+  /* ---------- Наклон и подсветка интерактивных плиток ---------- */
+  function initTilt() {
+    if (!finePointer) return;
+    const selector = '.wish-card,.crowd-card-v44,.home-path-v32,.cat';
+    let current = null;
+    const reset = node => { node.style.removeProperty('--tx'); node.style.removeProperty('--ty'); };
+    document.addEventListener('pointermove', event => {
+      if (!motionOn()) return;
+      const node = event.target.closest?.(selector);
+      if (current && current !== node) { reset(current); current = null; }
+      if (!node) return;
+      current = node;
+      const rect = node.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width, y = (event.clientY - rect.top) / rect.height;
+      const power = node.matches('.wish-card,.crowd-card-v44') ? 3 : 8;
+      node.style.setProperty('--tx', ((x - .5) * power).toFixed(2));
+      node.style.setProperty('--ty', ((.5 - y) * power).toFixed(2));
+      node.style.setProperty('--gx', (x * 100).toFixed(0) + '%');
+      node.style.setProperty('--gy', (y * 100).toFixed(0) + '%');
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => { if (current) reset(current); current = null; });
+  }
+
+  /* ---------- Магнитные кнопки (только мышь) ---------- */
+  function initMagnet() {
+    if (!finePointer) return;
+    document.addEventListener('pointermove', event => {
+      if (!motionOn()) return;
+      for (const button of document.querySelectorAll('.want-v64,.header-want-v64')) {
+        const rect = button.getBoundingClientRect();
+        if (!rect.width) continue;
+        const dx = event.clientX - (rect.left + rect.width / 2), dy = event.clientY - (rect.top + rect.height / 2);
+        const near = Math.abs(dx) < rect.width / 2 + 46 && Math.abs(dy) < rect.height / 2 + 46;
+        button.style.translate = near ? `${(dx * .22).toFixed(1)}px ${(dy * .28).toFixed(1)}px` : '';
+        button.style.setProperty('--mx', near ? (dx * .08).toFixed(1) + 'px' : '0px');
+        button.style.setProperty('--my', near ? (dy * .1).toFixed(1) + 'px' : '0px');
+      }
+    }, { passive: true });
+  }
+
+  /* ---------- Нижний док: скользящий индикатор ---------- */
+  function placeIndicator() {
+    const dock = document.querySelector('.bottom');
+    if (!dock) return;
+    const active = dock.querySelector('.nav.active');
+    if (!active) { dock.style.setProperty('--io', 0); return; }
+    dock.style.setProperty('--io', 1);
+    dock.style.setProperty('--ix', active.offsetLeft + 'px');
+    dock.style.setProperty('--iw', active.offsetWidth + 'px');
+  }
+
+  /* Повторное нажатие на активный раздел возвращает к началу страницы. */
+  function initDockTop() {
+    const dock = document.querySelector('.bottom');
+    if (!dock) return;
+    dock.addEventListener('click', event => {
+      const tab = event.target.closest('.nav');
+      if (!tab || !tab.classList.contains('active')) return;
+      setTimeout(() => {
+        if (!tab.classList.contains('active')) return;
+        scrollTo({ top: 0, behavior: motionOn() ? 'smooth' : 'auto' });
+      }, 40);
+    }, true);
+  }
+
+  /* Логотип: на главную и к началу страницы. */
+  window.goHomeV68 = () => {
+    const smooth = motionOn() ? 'smooth' : 'auto';
+    if (typeof mode !== 'undefined' && mode !== 'home') { try { navigate('home'); } catch (error) { console.warn('Гими: переход на главную', error); } }
+    setTimeout(() => scrollTo({ top: 0, behavior: smooth }), 60);
+  };
+
+  /* ---------- Шапка: знак бренда и кнопка «Хочу» ---------- */
+  function initHeader() {
+    const row = document.querySelector('header>.row');
+    if (row && !document.getElementById('headerWantV64')) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.id = 'headerWantV64';
+      button.className = 'header-want-v64';
+      button.textContent = 'Хочу';
+      button.setAttribute('aria-label', 'Создать желание');
+      button.onclick = () => window.wantV64();
+      row.prepend(button);
+    }
+    syncHeaderWant();
+  }
+  function syncHeaderWant() {
+    const button = document.getElementById('headerWantV64');
+    const bar = document.getElementById('wishBarV64');
+    if (!button || !bar) return;
+    const home = document.getElementById('home').classList.contains('active');
+    button.hidden = home && bar.getBoundingClientRect().bottom > 70;
+  }
+  addEventListener('scroll', syncHeaderWant, { passive: true });
+
+  /* ---------- Бегущая строка: только настоящие открытые желания из ленты ---------- */
+  function updateTicker() {
+    const ticker = document.getElementById('tickerV64');
+    if (!ticker) return;
+    const titles = [...new Set([...document.querySelectorAll('#homeRequests .wish-card h3')].map(node => node.textContent.trim()).filter(Boolean))].slice(0, 14);
+    const key = titles.join('|');
+    if (ticker.dataset.key === key) return;
+    ticker.dataset.key = key;
+    if (titles.length < 3) { ticker.hidden = true; return; }
+    const track = ticker.querySelector('.ticker-track-v64');
+    track.textContent = '';
+    for (const pass of [0, 1]) for (const title of titles) {
+      const item = document.createElement('span');
+      item.textContent = title;
+      if (pass) item.setAttribute('aria-hidden', 'true');
+      track.append(item);
+    }
+    track.style.setProperty('--dur', Math.max(24, titles.length * 6) + 's');
+    ticker.hidden = false;
+  }
+
+  /* ---------- Жест: смахнуть окно вниз, чтобы закрыть ---------- */
+  function initSwipe() {
+    const sheet = document.getElementById('modal');
+    if (!sheet) return;
+    let startY = 0, deltaY = 0, active = false;
+    sheet.addEventListener('touchstart', event => {
+      active = sheet.scrollTop <= 0 && !sheet.classList.contains('chat-modal') && event.touches.length === 1 && event.touches[0].clientY - sheet.getBoundingClientRect().top < 72 && !event.target.closest('input,textarea,select');
+      startY = event.touches[0].clientY; deltaY = 0;
+    }, { passive: true });
+    sheet.addEventListener('touchmove', event => {
+      if (!active) return;
+      deltaY = Math.max(0, event.touches[0].clientY - startY);
+      sheet.style.transition = 'none';
+      sheet.style.transform = `translateY(${deltaY}px)`;
+    }, { passive: true });
+    const finish = () => {
+      if (!active) return;
+      active = false;
+      sheet.style.transition = 'transform .3s cubic-bezier(.22,.8,.24,1)';
+      sheet.style.transform = '';
+      setTimeout(() => { sheet.style.transition = ''; }, 320);
+      if (deltaY > 110) closeModal();
+    };
+    sheet.addEventListener('touchend', finish);
+    sheet.addEventListener('touchcancel', finish);
+  }
+
+  /* ---------- Запуск ---------- */
+  let syncTimer = 0;
+  function syncUi() {
+    syncTimer = 0;
+    placeIndicator();
+    syncHeaderWant();
+    prepareReveal(document);
+    updateTicker();
+  }
+  function init() {
+    applyMotion();
+    initHeader();
+    initStage();
+    initTilt();
+    initMagnet();
+    initSwipe();
+    initDockTop();
+    typePlaceholder();
+    syncUi();
+    new MutationObserver(() => { if (!syncTimer) syncTimer = setTimeout(syncUi, 120); }).observe(document.querySelector('.app'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    document.fonts?.ready.then(placeIndicator);
+    updateStory();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+;
+/* launch-v65.js */
+/* Гими 65 — вход и согласие, прямые ссылки на желания, лента для гостей. Права и данные проверяет сервер, как и раньше. */
+(() => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  /* ---------- Вход и регистрация ---------- */
+  openAuth = function () {
+    modal({
+      title: 'Вход в Гими',
+      body: `<p class="auth-lead-v65">Войдите, чтобы публиковать желания, получать предложения продавцов и переписываться.</p>
+<form onsubmit="authSubmit(event)" class="auth-form-v65">
+<div class="fieldset"><label class="fieldlabel" for="authEmailV65">Электронная почта</label><input class="field" id="authEmailV65" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="name@example.ru"></div>
+<div class="fieldset"><label class="fieldlabel" for="authPasswordV65">Пароль</label><input class="field" id="authPasswordV65" name="password" type="password" minlength="6" required autocomplete="current-password" placeholder="Не короче 6 символов"></div>
+<button class="btn block" type="submit" name="action" value="login" data-main-action-v51>Войти</button>
+<div class="auth-new-v65"><p><strong>Впервые в Гими?</strong> Введите почту и придумайте пароль выше — мы пришлём письмо для подтверждения.</p>
+<label class="auth-consent-v65"><input type="checkbox" name="consent_terms"><span>Принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="./rules.html" target="_blank" rel="noopener">правила площадки</a>; мне исполнилось 18 лет</span></label>
+<label class="auth-consent-v65"><input type="checkbox" name="consent"><span>Даю <a href="./consent.html" target="_blank" rel="noopener">согласие на обработку персональных данных</a> и ознакомлен с <a href="./privacy.html" target="_blank" rel="noopener">политикой их обработки</a></span></label>
+<button class="btn ghost block" type="submit" name="action" value="signup">Создать аккаунт</button></div>
+</form>
+<button class="mini-link auth-forgot-v65" type="button" onclick="openPasswordRecoveryV29()">Забыли пароль?</button>`
+    });
+  };
+  const authSubmitBase = authSubmit;
+  authSubmit = function (event) {
+    if (event.submitter?.value === 'signup') {
+      const fields = event.target.elements;
+      const missing = !fields.consent_terms?.checked ? fields.consent_terms : !fields.consent?.checked ? fields.consent : null;
+      if (missing) {
+        event.preventDefault();
+        toast(missing.name === 'consent' ? 'Отметьте согласие на обработку персональных данных' : 'Примите соглашение и правила площадки');
+        missing.focus();
+        return;
+      }
+    }
+    return authSubmitBase.apply(this, arguments);
+  };
+
+  /* ---------- Ссылка на желание ведёт прямо в приложение ---------- */
+  function wishLink(id) {
+    const url = new URL(location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('wish', id);
+    return url.href;
+  }
+  shareWish = async function (id) {
+    const wish = requests.find(item => item.id === id);
+    const link = wishLink(id);
+    const title = wish?.title ? 'Желание в Гими: ' + wish.title : 'Желание в Гими';
+    try {
+      if (navigator.share) await navigator.share({ title, url: link });
+      else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); }
+      else prompt('Ссылка на желание', link);
+    } catch (error) {
+      if (error.name !== 'AbortError') toast('Не удалось поделиться ссылкой');
+    }
+  };
+  async function openLinkedWish() {
+    const id = new URLSearchParams(location.search).get('wish');
+    if (!id || !UUID.test(id)) return;
+    const clean = new URL(location.href);
+    clean.searchParams.delete('wish');
+    history.replaceState(history.state, '', clean.pathname + clean.search + clean.hash);
+    /* Ждём первую загрузку ленты, затем при необходимости дозагружаем само желание. */
+    for (let tries = 0; tries < 40 && !(db && requests.length); tries += 1) await new Promise(resolve => setTimeout(resolve, 250));
+    if (!db) return;
+    if (!requests.some(item => item.id === id)) {
+      try {
+        const { data } = await db.from('requests').select('*').eq('id', id).maybeSingle();
+        if (data && !data.is_hidden) requests.push(data);
+      } catch { /* покажем понятное сообщение ниже */ }
+    }
+    if (requests.some(item => item.id === id)) { navigate('catalog'); showRequest(id); }
+    else toast('Это желание больше недоступно');
+  }
+
+  /* ---------- Лента для гостей: объясняем раздел вместо окна входа ---------- */
+  const loadSocialBase = loadSocialFeed;
+  loadSocialFeed = function () {
+    if (user) return loadSocialBase.apply(this, arguments);
+    const host = $('socialContent');
+    if (!host) return;
+    host.innerHTML = `<section class="guest-v65"><h3>Лента сообщества</h3><p>Здесь покупатели и продавцы делятся находками, отзывами и историями сделок. Читать и публиковать могут участники Гими.</p><ul><li>Публикации и Stories по вашим интересам</li><li>Сообщества по категориям</li><li>Реакции и обсуждения желаний</li></ul><button class="btn block" type="button" data-main-action-v51 onclick="openAuth()">Войти или создать аккаунт</button><button class="btn ghost block" type="button" onclick="navigate('catalog')">Смотреть желания без входа</button></section>`;
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openLinkedWish); else openLinkedWish();
+})();
+
+;
+/* focus-v66.js */
+/* Гими 66 — режим фокуса: на виду остаётся ядро (желания, предложения, чат, сделки).
+   Соцлента, звонки и тарифы не удалены: код и данные на месте, скрыты только входы в них.
+   Чтобы вернуть раздел, поставьте false у нужного ключа. */
+(() => {
+  const HIDE = { social: true, calls: true, tariffs: true };
+  const root = document.documentElement;
+  for (const [key, on] of Object.entries(HIDE)) if (on) root.setAttribute('data-hide-' + key + '-v66', '');
+
+  if (HIDE.social) {
+    /* Старые ссылки и уведомления, ведущие в ленту, открывают каталог. */
+    const navigateBase = navigate;
+    navigate = function (page) { return navigateBase.call(this, page === 'social' ? 'catalog' : page); };
+  }
+
+  /* Текст желания, введённый до входа, переживает регистрацию и подтверждение почты. */
+  const KEY = 'gimi-pending-wish-v66';
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+  const clear = () => { try { localStorage.removeItem(KEY); } catch { /* хранилище недоступно */ } };
+  const openRequestBase = openRequest;
+  openRequest = function (prefill = {}) {
+    const title = String(prefill?.title || '').trim();
+    if (!user && title) { try { localStorage.setItem(KEY, JSON.stringify({ title: title.slice(0, 120), at: Date.now() })); } catch { /* хранилище недоступно */ } }
+    if (user) clear();
+    return openRequestBase.apply(this, arguments);
+  };
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries += 1;
+    const pending = read();
+    if (!pending || tries > 1800) { if (!pending || tries > 1800) clearInterval(timer); return; }
+    if (Date.now() - pending.at > 3 * 24 * 3600 * 1000) { clear(); clearInterval(timer); return; }
+    if (typeof user === 'undefined' || !user) return;
+    if (document.getElementById('overlay').classList.contains('show')) return;
+    clearInterval(timer);
+    clear();
+    toast('Продолжим с вашим желанием');
+    openRequestBase({ title: pending.title });
+  }, 1000);
+})();
+
+;
+/* push-v67.js */
+/* Гими 67 — уведомления на устройство. Подписка хранится на сервере и привязана к аккаунту. */
+(() => {
+  const VAPID_PUBLIC = 'BFiF8Krb3vtmPlPanpvZRKiMfxV4LklDEI_34SohbNyPR2hiZy-CegNY8ZxJJuzwh_qopVCbEm6wpQmAS9lW44o';
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+  const keyBytes = () => { const pad = '='.repeat((4 - VAPID_PUBLIC.length % 4) % 4), raw = atob((VAPID_PUBLIC + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, ch => ch.charCodeAt(0)); };
+  const call = async (action, data = {}) => { const { data: result, error } = await db.rpc('gimi_push_v67', { p_action: action, p_data: data }); if (error) throw error; return result; };
+  const payload = sub => { const json = sub.toJSON(); return { endpoint: json.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth, user_agent: navigator.userAgent.slice(0, 300) }; };
+  const ready = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('Служебный скрипт сайта ещё не готов. Обновите страницу.')), 4000))]);
+  async function current() { const reg = await ready(); return reg.pushManager.getSubscription(); }
+
+  async function state() {
+    if (!supported) return ios && !standalone ? 'ios-install' : 'unsupported';
+    if (Notification.permission === 'denied') return 'denied';
+    const sub = await current().catch(() => null);
+    if (!sub) return 'off';
+    try { const status = await call('status', { endpoint: sub.endpoint }); return status.this_device ? 'on' : 'stale'; } catch { return 'on'; }
+  }
+  async function enable() {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') throw new Error(permission === 'denied' ? 'Уведомления запрещены в настройках устройства' : 'Разрешение не выдано');
+    const reg = await ready();
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes() });
+    await call('subscribe', payload(sub));
+  }
+  async function disable() {
+    const sub = await current();
+    if (!sub) return;
+    await call('unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
+    await sub.unsubscribe();
+  }
+
+  const TEXT = {
+    'ios-install': ['Уведомления на iPhone', 'Сначала добавьте Гими на экран «Домой»: в Safari нажмите «Поделиться», затем «На экран „Домой“». Откройте Гими с иконки и вернитесь сюда.'],
+    unsupported: ['Уведомления на устройство', 'Этот браузер не поддерживает уведомления сайта. Новые события видны в колокольчике.'],
+    denied: ['Уведомления запрещены', 'Разрешите уведомления для Гими в настройках устройства, затем откройте это окно снова.'],
+    off: ['Уведомления на этом устройстве', 'Сообщим о новом предложении продавца и о сообщении, даже когда Гими закрыт.'],
+    stale: ['Уведомления на этом устройстве', 'Устройство привязано к другому аккаунту. Включите уведомления заново.'],
+    on: ['Уведомления включены', 'Это устройство получает уведомления Гими.']
+  };
+  async function renderRow() {
+    const row = document.getElementById('pushRowV67');
+    if (!row || !user) return;
+    const kind = await state();
+    if (!row.isConnected) return;
+    const [title, text] = TEXT[kind];
+    const buttons = kind === 'off' || kind === 'stale' ? '<button type="button" class="btn" data-main-action-v51 data-push-v67="enable">Включить уведомления</button>'
+      : kind === 'on' ? '<button type="button" class="btn ghost" data-push-v67="test">Проверить</button><button type="button" class="mini-link" data-push-v67="disable">Отключить</button>' : '';
+    row.innerHTML = `<strong>${title}</strong><p class="small muted">${text}</p>${buttons ? `<div class="push-actions-v67">${buttons}</div>` : ''}`;
+  }
+  document.addEventListener('click', async event => {
+    const button = event.target.closest?.('[data-push-v67]');
+    if (!button) return;
+    const action = button.dataset.pushV67;
+    button.disabled = true;
+    try {
+      if (action === 'enable') { await enable(); toast('Уведомления включены'); }
+      if (action === 'disable') { await disable(); toast('Уведомления отключены'); }
+      if (action === 'test') { await call('test'); toast('Отправили проверочное уведомление'); }
+    } catch (error) {
+      const message = String(error?.message || error);
+      toast(/Too many/.test(message) ? 'Подождите 20 секунд и повторите' : /No devices/.test(message) ? 'Сначала включите уведомления' : 'Не получилось: ' + message);
+    } finally {
+      button.disabled = false;
+      renderRow();
+    }
+  });
+
+  /* После публикации желания один раз предлагаем включить уведомления: в этот момент понятно, зачем они. */
+  const ASK_KEY = 'gimi-push-asked-v72';
+  window.gimiPushOfferV67 = async () => {
+    if (typeof user === 'undefined' || !user || document.getElementById('pushOfferV72')) return;
+    try { if (Date.now() - Number(localStorage.getItem(ASK_KEY) || 0) < 14 * 86400000) return; } catch { /* хранилище недоступно */ }
+    const kind = await state().catch(() => 'unsupported');
+    if (kind !== 'off' && kind !== 'ios-install') return;
+    const bar = document.createElement('aside');
+    bar.id = 'pushOfferV72';
+    bar.className = 'push-offer-v72';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = kind === 'off'
+      ? '<div><strong>Сообщить о первом предложении?</strong><span>Пришлём уведомление, когда продавец ответит.</span></div><button type="button" class="btn" data-push-offer-v72="yes">Включить</button><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Не сейчас">×</button>'
+      : '<div><strong>Не пропустите предложения</strong><span>Добавьте Гими на экран «Домой» — тогда сможем присылать уведомления.</span></div><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
+    document.body.append(bar);
+    setTimeout(() => bar.remove(), 20000);
+  };
+  document.addEventListener('click', async event => {
+    const button = event.target.closest?.('[data-push-offer-v72]');
+    if (!button) return;
+    try { localStorage.setItem(ASK_KEY, String(Date.now())); } catch { /* хранилище недоступно */ }
+    const bar = document.getElementById('pushOfferV72');
+    if (button.dataset.pushOfferV72 === 'yes') {
+      button.disabled = true;
+      try { await enable(); toast('Уведомления включены'); } catch (error) { toast('Не получилось: ' + String(error?.message || error)); }
+    }
+    bar?.remove();
+  });
+
+  /* Строка управления появляется вверху окна «Уведомления». */
+  const modalBase = modal;
+  modal = function (html) {
+    const result = modalBase.apply(this, arguments);
+    if (user && /Уведомления/.test(String(html?.title || ''))) {
+      const head = document.querySelector('#modal .modalhead');
+      if (head && !document.getElementById('pushRowV67')) {
+        head.insertAdjacentHTML('afterend', '<section id="pushRowV67" class="push-row-v67" aria-live="polite"><p class="small muted">Проверяем уведомления на устройстве…</p></section>');
+        renderRow();
+      }
+    }
+    return result;
+  };
+
+  /* Если разрешение уже есть, тихо обновляем привязку устройства после входа. */
+  let synced = false;
+  setInterval(async () => {
+    if (synced || typeof user === 'undefined' || !user || !supported || Notification.permission !== 'granted') return;
+    synced = true;
+    try { const sub = await current(); if (sub) await call('subscribe', payload(sub)); } catch { synced = false; }
+  }, 5000);
+})();
+
+;
+/* view-v69.js */
+/* Гими 69 — вид ленты: плитка по две карточки (по умолчанию) или список. Выбор общий для главной и каталога и запоминается на устройстве. */
+(() => {
+  const KEY = 'gimi-catalog-view-v69';
+  const read = () => { try { return localStorage.getItem(KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } };
+  const icons = {
+    list: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>'
+  };
+  const feeds = [];
+  /* label — подпись со счётчиком, рядом с которой встаёт переключатель. */
+  for (const [listId, labelId, name] of [['catalogRequests', 'catalogFilterSummary', 'Вид каталога'], ['homeRequests', 'homeFeedCountV231', 'Вид ленты']]) {
+    const list = document.getElementById(listId), label = document.getElementById(labelId);
+    if (!list || !label) continue;
+    const row = document.createElement('div');
+    row.className = 'view-row-v69';
+    label.before(row);
+    row.append(label);
+    row.insertAdjacentHTML('beforeend', `<div class="view-toggle-v69" role="group" aria-label="${name}"><button type="button" data-view-v69="grid" aria-label="Плиткой" title="Плиткой">${icons.grid}</button><button type="button" data-view-v69="list" aria-label="Списком" title="Списком">${icons.list}</button></div>`);
+    feeds.push({ list, row });
+    new MutationObserver(() => { for (const card of list.querySelectorAll('.wish-card:not([tabindex])')) card.tabIndex = 0; }).observe(list, { childList: true });
+    list.addEventListener('keydown', event => {
+      if (list.dataset.viewV69 !== 'grid' || event.key !== 'Enter') return;
+      const card = event.target.closest('.wish-card');
+      if (card?.dataset.wishId && event.target === card) showRequest(card.dataset.wishId);
+    });
+  }
+  if (!feeds.length) return;
+  function apply(view) {
+    for (const { list, row } of feeds) {
+      list.dataset.viewV69 = view;
+      for (const button of row.querySelectorAll('button[data-view-v69]')) button.setAttribute('aria-pressed', String(button.dataset.viewV69 === view));
+    }
+  }
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('.view-toggle-v69 button[data-view-v69]');
+    if (!button) return;
+    try { localStorage.setItem(KEY, button.dataset.viewV69); } catch { /* хранилище недоступно */ }
+    apply(button.dataset.viewV69);
+  });
+  /* В плитке кнопки «Подробнее» нет: карточка открывается нажатием в любом месте. */
+  window.addEventListener('click', event => {
+    if (event.defaultPrevented) return;
+    const card = event.target.closest?.('[data-view-v69="grid"] > .wish-card');
+    if (!card || event.target.closest('button:not(.photo-retry-v51),a,input,select,details')) return;
+    const id = card.dataset.wishId;
+    if (!id || typeof showRequest !== 'function') return;
+    event.preventDefault();
+    event.stopPropagation();
+    showRequest(id);
+  }, true);
+  apply(read());
+})();
+
+;
+/* photos-v70.js */
+/* Гими 70 — быстрые фото в ленте.
+   1) Обложка берёт уже подписанную ссылку сразу, без второго запроса за «уменьшенной копией».
+   2) Подписанные ссылки запоминаются на устройстве до истечения срока: при повторном открытии фото
+      показываются без запроса ссылок, а браузер может взять сам файл из своего кэша. */
+(() => {
+  const KEY = 'gimi-photo-links-v70', MAX = 300;
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
+  let saveTimer = 0;
+  const stored = load();
+  function restore() {
+    const now = Date.now() + 60000;
+    for (const [path, record] of Object.entries(stored)) {
+      if (!record || record.expires < now) { delete stored[path]; continue; }
+      if (!requestPhotoCache.has(path)) Map.prototype.set.call(requestPhotoCache, path, { url: record.url, expires: record.expires });
+    }
+  }
+  function persist() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      const entries = Object.entries(stored).sort((a, b) => b[1].expires - a[1].expires).slice(0, MAX);
+      try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(entries))); } catch { /* хранилище недоступно или переполнено */ }
+    }, 400);
+  }
+  /* ---------- Сжатие фото перед отправкой: длинная сторона до 1600 px ---------- */
+  const SHRINK_BUCKETS = new Set(['hochu-request-images', 'hochu-offer-images', 'hochu-crowd-images-v43']);
+  async function shrinkImage(file, max = 1600, quality = 0.82) {
+    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || typeof createImageBitmap !== 'function') return file;
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+      if (scale === 1 && file.size <= 400 * 1024) return file;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, file.type, quality));
+      if (!blob || blob.type !== file.type || blob.size >= file.size) return file;
+      return new File([blob], file.name, { type: file.type, lastModified: file.lastModified });
+    } catch {
+      return file; /* не получилось сжать — отправляем оригинал, как раньше */
+    } finally {
+      bitmap?.close?.();
+    }
+  }
+  window.gimiShrinkImageV70 = shrinkImage;
+  if (typeof uploadFileV54 === 'function') {
+    const uploadBase = uploadFileV54;
+    uploadFileV54 = async function (bucket, path, file, ...rest) {
+      const prepared = SHRINK_BUCKETS.has(bucket) ? await shrinkImage(file) : file;
+      return uploadBase.call(this, bucket, path, prepared, ...rest);
+    };
+  }
+
+  if (typeof requestPhotoCache === 'undefined') return;
+  /* Хранилище фото желаний открытое: у каждого фото постоянный адрес, запрашивать ссылку не нужно. */
+  const PUBLIC_BASE = window.HOCHU_CONFIG?.supabaseUrl ? window.HOCHU_CONFIG.supabaseUrl.replace(/\/$/, '') + '/storage/v1/object/public/hochu-request-images/' : '';
+  if (PUBLIC_BASE) {
+    const publicUrl = path => PUBLIC_BASE + String(path).split('/').map(encodeURIComponent).join('/');
+    requestPhotoCache.get = function (path) { return { url: publicUrl(path), expires: Date.now() + 86400000 }; };
+    requestPhotoCache.has = function () { return true; };
+  }
+  /* Новые ссылки попадают в постоянное хранилище; очистка при смене аккаунта не теряет действующие ссылки. */
+  requestPhotoCache.set = function (path, record) {
+    if (record?.url && record.expires) { stored[path] = { url: record.url, expires: record.expires }; persist(); }
+    return Map.prototype.set.call(this, path, record);
+  };
+  requestPhotoCache.clear = function () { Map.prototype.clear.call(this); restore(); };
+  restore();
+
+  if (typeof setRequestPhotoSourceV58 === 'function') {
+    setRequestPhotoSourceV58 = function (image, record) {
+      image.dataset.originalSrcV58 = record.url;
+      const cover = image.closest('.request-cover');
+      if (!cover) { image.src = record.url; return; }
+      if (image.dataset.coverObservedV58 === record.url) return;
+      image.dataset.coverObservedV58 = record.url;
+      const show = () => { if (!image.isConnected) return; image.decoding = 'async'; image.src = record.url; image.hidden = false; };
+      if (typeof IntersectionObserver === 'undefined') return void show();
+      const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); show(); } }, { rootMargin: '600px' });
+      observer.observe(cover);
+    };
+  }
+  /* Запомненная ссылка перестала работать — забываем её и один раз запрашиваем новую. */
+  const retried = new Set();
+  document.addEventListener('error', event => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.dataset.requestPhoto) return;
+    const path = image.dataset.requestPhoto;
+    if (retried.has(path)) return;
+    retried.add(path);
+    delete stored[path];
+    Map.prototype.delete.call(requestPhotoCache, path);
+    delete image.dataset.coverObservedV58;
+    persist();
+    if (typeof queueRequestPhotos === 'function') queueRequestPhotos();
+  }, true);
+
+  /* Если ссылки уже известны, показываем фото, не дожидаясь первой загрузки ленты. */
+  if (typeof queueRequestPhotos === 'function') setTimeout(() => queueRequestPhotos(), 0);
+})();
+
+;
+/* core-v72.js */
+/* Гими 72 — умный разбор желания, порядок на экране желания, «Хочу то же», экономия, страница для продавцов, значки без эмодзи. */
+(() => {
+  const esc72 = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const money72 = value => new Intl.NumberFormat('ru-RU').format(Math.round(value)) + ' ₽';
+
+  /* ---------- 1. Разбор желания из одной фразы: бюджет, город, категория ---------- */
+  const CATEGORY_WORDS = [
+    [/айфон|iphone|смартфон|телефон|ноутбук|планшет|наушник|телевизор|приставк|playstation|фотоаппарат/i, 'Электроника'],
+    [/диван|шкаф|кроват|кресл|комод|стол(?!ов)|стул|матрас/i, 'Мебель'],
+    [/холодильник|стиральн|пылесос|чайник|микроволнов|кофемашин|посудомо/i, 'Бытовая техника'],
+    [/велосипед|самокат|лыж|сноуборд|гантел|тренаж[её]р|палатк/i, 'Спорт'],
+    [/ремонт|мастер|уборк|репетитор|переезд|грузчик|няня|сантехник|электрик/i, 'Услуги'],
+    [/автомобил|машин[ауы]\b|\bавто\b|toyota|kia|hyundai|lada|bmw/i, 'Авто'],
+    [/шин[ыа]?\b|диск[иа]?\b|запчаст|аккумулятор|бампер/i, 'Запчасти и аксессуары'],
+    [/коляск|детск|игрушк|автокресл|подгузник/i, 'Детские товары'],
+    [/куртк|пальто|кроссовк|плать|джинс|обув|сумк/i, 'Одежда'],
+    [/квартир|комнат[ау]|дом в|участок|аренд/i, 'Недвижимость'],
+    [/дрел|перфоратор|шуруповерт|шуруповёрт|болгарк|инструмент/i, 'Инструменты'],
+    [/корм|аквариум|щен|кот[её]н|переноск/i, 'Животные']
+  ];
+  let cityIndex = null;
+  function findCity(candidate) {
+    if (typeof russianCities === 'undefined') return '';
+    if (!cityIndex) cityIndex = russianCities.map(row => [String(row[0]).toLowerCase().replace(/ё/g, 'е'), row[0]]);
+    const words = candidate.toLowerCase().replace(/ё/g, 'е').trim();
+    if (words.length < 3) return '';
+    const exact = cityIndex.find(([low]) => low === words);
+    if (exact) return exact[1];
+    /* Падежи: «в Казани», «из Самары», «в Екатеринбурге» — сравниваем по основе без окончания. */
+    const stem = text => text.replace(/(ом|ем|ой|ей|ою|ах|ях|а|я|е|и|ы|у|ю|ь|й)$/, '');
+    const target = stem(words);
+    if (target.length < 3) return '';
+    const hit = cityIndex.find(([low]) => stem(low) === target && Math.abs(low.length - words.length) <= 2);
+    return hit ? hit[1] : '';
+  }
+  function parseWish(text) {
+    const source = String(text || ''), out = { title: source.trim() };
+    const money = source.match(/(?:\b(?:до|за|бюджет|не дороже)\s*)?(\d[\d\s.,]*)\s*(млн|тыс\.?|т\.?\s?р\.?|к(?![а-яё])|₽|руб(?:лей|\.)?|р\.?(?![а-яё]))/i) || source.match(/\b(?:до|бюджет|не дороже)\s*(\d[\d\s]{2,})()/i);
+    if (money) {
+      let amount = parseFloat(money[1].replace(/\s/g, '').replace(',', '.'));
+      const unit = (money[2] || '').toLowerCase();
+      if (/^(тыс|т\.?\s?р|к)/.test(unit)) amount *= 1000;
+      if (/^млн/.test(unit)) amount *= 1000000;
+      if (amount >= 100 && amount <= 1000000000) { out.budget = Math.round(amount); out.title = out.title.replace(money[0], ' '); }
+    }
+    const place = source.match(/(?:^|\s)(?:в|во|из|г\.|город[еау]?)\s+([А-ЯЁ][а-яё]+(?:[-\s][А-ЯЁа-яё][а-яё]+){0,2})/);
+    if (place) {
+      const parts = place[1].split(/\s+/);
+      for (let count = parts.length; count > 0 && !out.city; count -= 1) {
+        const city = findCity(parts.slice(0, count).join(' '));
+        if (city) { out.city = city; out.title = out.title.replace(new RegExp('\\s*(?:в|во|из|г\\.|город[еау]?)\\s+' + parts.slice(0, count).join('\\s+')), ' '); }
+      }
+    }
+    const category = CATEGORY_WORDS.find(([pattern]) => pattern.test(source));
+    if (category && typeof isKnownCategory === 'function' && isKnownCategory(category[1])) out.category = category[1];
+    out.title = out.title.replace(/\s+(?:до|за|бюджет|не дороже)\s*$/i, '').replace(/\s{2,}/g, ' ').replace(/^[\s,.;—-]+|[\s,;—-]+$/g, '');
+    if (out.title.length < 4) out.title = source.trim();
+    return out;
+  }
+  window.parseWishV72 = parseWish;
+
+  /* Любое открытие формы только с названием дополняем распознанными полями. */
+  const openRequestBase = openRequest;
+  openRequest = function (prefill = {}) {
+    if (prefill && prefill.title && !prefill.budget && !prefill.city && !prefill.category && !prefill.id) {
+      const parsed = parseWish(prefill.title);
+      prefill = { ...prefill, ...parsed };
+    }
+    return openRequestBase.call(this, prefill);
+  };
+
+  /* Подсказка под строкой желания: что распознали. */
+  function bindHero() {
+    const input = document.getElementById('wishInputV64'), bar = document.getElementById('wishBarV64');
+    if (!input || !bar || document.getElementById('wishParsedV72')) return;
+    const host = document.createElement('div');
+    host.id = 'wishParsedV72';
+    host.className = 'wish-parsed-v72';
+    host.setAttribute('aria-live', 'polite');
+    bar.after(host);
+    let last = '';
+    const show = () => {
+      const parsed = parseWish(input.value), chips = [];
+      if (parsed.category) chips.push(parsed.category);
+      if (parsed.budget) chips.push('до ' + money72(parsed.budget));
+      if (parsed.city) chips.push(parsed.city);
+      const key = chips.join('|');
+      if (key === last) return;
+      last = key;
+      host.innerHTML = chips.length ? '<span class="small muted">Распознали:</span>' + chips.map(chip => `<span class="chip green">${esc72(chip)}</span>`).join('') : '';
+    };
+    input.addEventListener('input', show);
+    show();
+  }
+
+  /* ---------- 2. Сообщения: понятный текст при исчерпании лимита; повод включить уведомления ---------- */
+  const toastBase = toast;
+  toast = function (message) {
+    let text = String(message ?? '');
+    if (/Лимит публикаций исчерпан/.test(text)) text = 'Лимит публикаций на этот месяц исчерпан. Новые публикации станут доступны с первого числа.';
+    const result = toastBase.call(this, text);
+    if (/^Желание опубликовано/.test(text) && typeof window.gimiPushOfferV67 === 'function') setTimeout(() => window.gimiPushOfferV67(), 1800);
+    return result;
+  };
+
+  /* ---------- 3. Экран желания: главное действие сверху, редкие — под «Ещё действия» ---------- */
+  const SECONDARY = /^(?:[^A-Za-zА-Яа-яЁё]*)(Похожие желания|Скрыть: неинтересно|Пожаловаться|Сообщить о проблеме|Уведомить о цене|Статистика желания|Закрыть желание|Обновить)\s*$/;
+  const PRIMARY = /Предложить вариант|Смотреть предложения продавцов/;
+  let tidyTimer = 0;
+  function currentWishId() { const key = typeof viewCurrentV50 !== 'undefined' && viewCurrentV50?.key; return key && key.startsWith('request:') ? key.slice(8) : ''; }
+  function tidyWish() {
+    const id = currentWishId(), host = document.getElementById('modal');
+    if (!id || !host || !document.getElementById('overlay').classList.contains('show')) return;
+    const wish = requests.find(item => item.id === id);
+    const buttons = [...host.querySelectorAll('button')].filter(button => !button.closest('.detailed-offer,form,.more-v72,.modalhead,details:not(.more-v72),.wish-tools-row-v49') && button.checkVisibility?.() !== false);
+    const secondary = buttons.filter(button => SECONDARY.test(button.textContent.trim()));
+    for (const button of buttons) if (PRIMARY.test(button.textContent)) button.classList.add('primary-v56', 'block');
+    let more = host.querySelector('.more-v72');
+    if (secondary.length) {
+      if (!more) {
+        more = document.createElement('details');
+        more.className = 'more-v72';
+        more.innerHTML = '<summary>Ещё действия</summary><div class="more-body-v72"></div>';
+        (secondary[0].parentElement.closest('#modal > *') || secondary[0]).after(more);
+      }
+      const body = more.querySelector('.more-body-v72');
+      for (const button of secondary) { button.classList.add('btn', 'ghost', 'block'); button.classList.remove('mini-link'); body.append(button); }
+    }
+    /* «Хочу то же» — на чужом желании. */
+    if (wish && user && wish.buyer_id !== user.id && !host.querySelector('[data-same-v72]')) {
+      const same = document.createElement('button');
+      same.type = 'button';
+      same.className = 'btn ghost block same-v72';
+      same.dataset.sameV72 = id;
+      same.textContent = 'Хочу то же';
+      const anchor = host.querySelector('.more-v72') || host.lastElementChild;
+      anchor.before(same);
+    }
+  }
+  function scheduleTidy() { clearTimeout(tidyTimer); tidyTimer = setTimeout(tidyWish, 160); }
+  document.addEventListener('click', event => {
+    const same = event.target.closest?.('[data-same-v72]');
+    if (!same) return;
+    const wish = requests.find(item => item.id === same.dataset.sameV72);
+    if (!wish) return;
+    openRequestBase({ title: wish.title, category: wish.category, city: (typeof profile !== 'undefined' && profile?.city) || wish.city, budget: wish.budget });
+    toast('Создаём такое же желание — проверьте город и бюджет');
+  });
+
+  /* ---------- 4. Заголовки и кнопки без эмодзи ---------- */
+  const EMOJI = /^(?:[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}️‍]|[◎▦♥♡☰↻＋])+\s*/u;
+  const KEEP = /^[←→×⋯✓›‹➤]/;
+  function cleanLabels(root) {
+    for (const node of root.querySelectorAll('.page > .row > h2, .page > h2, .modalhead h2, .tab, .btn, .mini-link, .extra-sections-v40 button, #modal summary, .home-path-v32, .chip:not(.card h3 .chip)')) {
+      if (node.closest('.bubble,.chat,.wish-card h3,[data-user-text],.notif,.view-toggle-v69,.request-cover')) continue;
+      const first = [...node.childNodes].find(child => child.nodeType === 3 && child.textContent.trim());
+      if (!first) continue;
+      const text = first.textContent, lead = text.match(/^\s*/)[0], body = text.slice(lead.length);
+      if (KEEP.test(body) || !EMOJI.test(body)) continue;
+      const cleaned = body.replace(EMOJI, '');
+      if (!cleaned.trim() && node.children.length === 0) continue; /* кнопка из одного значка остаётся как есть */
+      first.textContent = lead + cleaned;
+    }
+  }
+
+  /* ---------- 5. Экономия покупателя в профиле ---------- */
+  function renderSavings() {
+    const host = document.getElementById('profileContent');
+    if (!host || !user || typeof deals === 'undefined') return;
+    let saved = 0, count = 0;
+    for (const deal of deals) {
+      if (deal.buyer_id !== user.id || deal.status === 'cancelled') continue;
+      const wish = requests.find(item => item.id === deal.request_id), offer = offers.find(item => item.id === deal.offer_id);
+      const budget = Number(wish?.budget), price = Number(offer?.price ?? deal.offer_price);
+      if (!budget || !price) continue;
+      count += 1;
+      if (budget > price) saved += budget - price;
+    }
+    const prior = document.getElementById('savingsV72');
+    if (!count) { prior?.remove(); return; }
+    const html = `<strong>${saved > 0 ? 'Сэкономлено ' + money72(saved) : 'Сделки в пределах бюджета'}</strong><span class="small muted">${saved > 0 ? 'Разница между вашим бюджетом и ценой выбранных предложений' : 'Выбранные предложения не дешевле бюджета'} · сделок: ${count}</span>`;
+    if (prior) { if (prior.dataset.key !== html) { prior.innerHTML = html; prior.dataset.key = html; } return; }
+    const card = document.createElement('section');
+    card.id = 'savingsV72';
+    card.className = 'savings-v72';
+    card.dataset.key = html;
+    card.innerHTML = html;
+    host.prepend(card);
+  }
+
+  /* ---------- 6. Страница для продавцов ---------- */
+  function openSellerIntro() {
+    const open = requests.filter(item => item.status === 'open' && !item.is_hidden);
+    const cities = new Set(open.map(item => item.city).filter(Boolean)).size;
+    const total = open.reduce((sum, item) => sum + (Number(item.budget) || 0), 0);
+    modal({
+      title: 'Продавцам',
+      body: `<section class="seller-intro-v72"><p class="lead-v72">Покупатель уже назвал товар, бюджет и город. Вам остаётся предложить цену.</p>
+<div class="seller-stats-v72"><div><strong>${open.length}</strong><span>открытых желаний</span></div><div><strong>${cities}</strong><span>${cities === 1 ? 'город' : 'городов'}</span></div><div><strong>${money72(total)}</strong><span>общий бюджет</span></div></div>
+<ol class="seller-steps-v72"><li><b>Выберите желание.</b> В ленте видно, что ищут и сколько готовы заплатить.</li><li><b>Предложите свой вариант.</b> Цена, срок и условия — в одной форме.</li><li><b>Договоритесь в чате.</b> Покупатель сравнивает предложения и выбирает.</li></ol>
+<p class="small muted">Размещение и ответы сейчас бесплатны. Комиссии с продажи нет: оплату вы получаете напрямую от покупателя.</p>
+<button type="button" class="btn block" data-main-action-v51 data-seller-go-v72="matches">Смотреть желания для меня</button><button type="button" class="btn ghost block" data-seller-go-v72="catalog">Вся лента желаний</button></section>`
+    });
+  }
+  window.openSellerIntroV72 = openSellerIntro;
+  document.addEventListener('click', event => {
+    const go = event.target.closest?.('[data-seller-go-v72]');
+    if (go) { closeModal(); if (go.dataset.sellerGoV72 === 'matches') sellerBase(); else navigate('catalog'); return; }
+  });
+  const sellerBase = openSellerMatches;
+  const entry = document.querySelector('#home .seller-entry-v35 .action-seller');
+  if (entry) entry.setAttribute('onclick', 'openSellerIntroV72()');
+
+  /* ---------- Запуск ---------- */
+  let syncTimer = 0;
+  function sync() {
+    syncTimer = 0;
+    bindHero();
+    cleanLabels(document);
+    if (document.getElementById('profile')?.classList.contains('active')) renderSavings();
+    scheduleTidy();
+  }
+  function init() {
+    sync();
+    new MutationObserver(() => { if (!syncTimer) syncTimer = setTimeout(sync, 140); }).observe(document.body, { subtree: true, childList: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+

@@ -1,5 +1,5 @@
 /* Increment VERSION whenever the application files change. Private/API data is never cached. */
-const VERSION = 'hochu-pwa-20261201-gimi-v67';
+const VERSION = 'hochu-pwa-20261201-gimi-v72';
 const ASSETS = ['./offline.html', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS)));
@@ -13,6 +13,17 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(() => caches.match(new URL('./offline.html', self.registration.scope))));
+    return;
+  }
+  /* Собранные файлы содержат отпечаток содержимого в имени, шрифты не меняются — берём из кэша, сеть только при первом обращении. */
+  if (/\/(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|fonts\/[\w.-]+\.woff2)$/.test(url.pathname)) {
+    event.respondWith(caches.open(VERSION).then(async cache => {
+      const hit = await cache.match(request);
+      if (hit) return hit;
+      const response = await fetch(request);
+      if (response.ok) cache.put(request, response.clone());
+      return response;
+    }));
     return;
   }
   if (ASSETS.some(path => url.href === new URL(path, self.registration.scope).href)) {
