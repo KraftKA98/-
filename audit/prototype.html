@@ -1,0 +1,348 @@
+<title>GIMI Прототип</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700;800&family=Onest:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: mobile-first app shell — sticky glass header, hash-routed views, fixed tab bar with a raised centre action; widens to a two-column canvas on desktop. */
+:root{
+  --bg:#F3F4F6;--surface:#FFFFFF;--surface2:#E9EBEF;--ink:#14161B;--muted:#5E6470;--line:#DFE2E8;
+  --accent:#FFAE1F;--on-accent:#1A1300;--accent-soft:#FFF1D2;--good:#17885A;--warn:#B4541A;
+  --shadow:0 1px 2px rgba(20,22,27,.05),0 12px 32px -16px rgba(20,22,27,.22);
+  --display:"Geologica","Segoe UI",system-ui,sans-serif;--text:"Onest","Segoe UI",system-ui,sans-serif;
+  --r:20px;--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.5,.64,1);--fast:.18s;--base:.36s;--slow:.7s;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1114;--surface:#181B20;--surface2:#22262D;--ink:#F2F3F5;--muted:#9AA1AD;--line:#2A2F37;--accent:#FFB933;--on-accent:#1A1300;--accent-soft:#3A2C0B;--good:#4CC38A;--warn:#F0935A;--shadow:0 1px 2px rgba(0,0,0,.4),0 14px 34px -16px rgba(0,0,0,.7);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1114;--surface:#181B20;--surface2:#22262D;--ink:#F2F3F5;--muted:#9AA1AD;--line:#2A2F37;--accent:#FFB933;--on-accent:#1A1300;--accent-soft:#3A2C0B;--good:#4CC38A;--warn:#F0935A;--shadow:0 1px 2px rgba(0,0,0,.4),0 14px 34px -16px rgba(0,0,0,.7);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--text);-webkit-font-smoothing:antialiased;transition:background var(--base),color var(--base)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.03em;line-height:1.08;margin:0;text-wrap:balance}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.muted{color:var(--muted)}.num{font-variant-numeric:tabular-nums}
+
+/* Header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
+.logo{display:flex;align-items:center;gap:9px;font:800 20px/1 var(--display);letter-spacing:.02em}
+.logo i{width:30px;height:30px;border-radius:10px;background:var(--ink);display:grid;place-items:center}
+.logo i::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent);animation:beat 2.6s ease-in-out infinite}
+@keyframes beat{50%{box-shadow:0 0 0 8px transparent}}
+.proto{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 9px;white-space:nowrap}
+.spacer{flex:1}
+.top .proto{display:none}
+.protoNote{display:table;margin:0 0 12px}
+.top .wrap{gap:8px}
+.deskNav{display:none;gap:4px}
+.deskNav button{padding:8px 14px;border-radius:999px;font-weight:600;color:var(--muted);transition:background var(--fast),color var(--fast)}
+.deskNav button[aria-current="page"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface2)}
+.seg button{padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);transition:background var(--fast),color var(--fast)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.iconBtn{width:40px;height:40px;border-radius:13px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;transition:transform var(--fast) var(--spring)}
+.iconBtn:active{transform:scale(.9)}
+.iconBtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Views */
+main{padding-block:20px calc(104px + env(safe-area-inset-bottom,0px))}
+.view{animation:viewIn var(--base) var(--ease)}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:15px;font-weight:650;background:var(--surface);border:1px solid var(--line);transition:transform var(--fast) var(--ease),box-shadow var(--fast),background var(--fast)}
+.btn:hover{box-shadow:var(--shadow)}.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;box-shadow:0 10px 24px -12px var(--accent)}
+.btn.ink{background:var(--ink);color:var(--bg);border-color:transparent}
+.btn.block{width:100%}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;font-weight:550;white-space:nowrap;transition:background var(--fast),border-color var(--fast),transform var(--fast) var(--spring)}
+button.chip:active{transform:scale(.94)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.soft{background:var(--accent-soft);border-color:transparent}
+.chip.pop{animation:pop var(--base) var(--spring)}
+@keyframes pop{from{opacity:0;transform:scale(.7)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.eyebrow{font-size:12px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}
+.grid{display:grid;gap:14px}
+.scroller{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
+.scroller::-webkit-scrollbar{display:none}.scroller>*{scroll-snap-align:start;flex:0 0 auto}
+
+/* Home */
+.hero{display:grid;gap:22px;padding-block:14px 8px}
+.hero h1{font-size:clamp(38px,10.5vw,76px);font-weight:800}
+.hero h1 b{position:relative;white-space:nowrap}
+.hero h1 b::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.34em;background:var(--accent);z-index:-1;border-radius:4px;transform-origin:left;animation:mark .9s var(--ease) .25s both}
+@keyframes mark{from{transform:scaleX(0)}}
+.lead{font-size:clamp(16px,1.6vw,19px);color:var(--muted);max-width:34em;margin:0}
+.composer{background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:14px;box-shadow:var(--shadow);transition:box-shadow var(--base),border-color var(--base)}
+.composer:focus-within{border-color:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 35%,transparent),var(--shadow)}
+.composer textarea{width:100%;border:0;background:none;resize:none;outline:none;font:500 19px/1.35 var(--text);min-height:58px}
+.parsed{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;margin:6px 0 12px}
+.composer .row{flex-wrap:wrap}
+.hint{font-size:13px;color:var(--muted)}
+.stage{position:relative;min-height:330px;border-radius:26px;background:var(--surface2);padding:18px;overflow:hidden;display:grid;align-content:start;gap:10px}
+.stage .ghost{align-self:center;justify-self:center;text-align:center;color:var(--muted);max-width:22em;margin:auto}
+.radar{position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;pointer-events:none}
+.radar::before,.radar::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);opacity:0}
+.stage.live .radar::before{animation:ping 1.8s var(--ease) infinite}.stage.live .radar::after{animation:ping 1.8s var(--ease) .6s infinite}
+@keyframes ping{from{transform:scale(.2);opacity:.9}to{transform:scale(1);opacity:0}}
+.wishMini{animation:drop var(--slow) var(--spring)}
+@keyframes drop{from{opacity:0;transform:translateY(-26px) scale(.94)}}
+.offer{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;animation:slide var(--slow) var(--ease) both}
+@keyframes slide{from{opacity:0;transform:translateX(46px)}}
+.ava{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font:700 15px var(--display);background:var(--surface2)}
+.price{font:700 19px var(--display);letter-spacing:-.02em}
+.steps{counter-reset:s;display:grid;gap:12px}
+.steps li{list-style:none;counter-increment:s;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+.steps li::before{content:counter(s);width:34px;height:34px;border-radius:12px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 15px var(--display)}
+.steps ol{margin:0;padding:0}
+.wcard{width:258px;display:grid;gap:10px;text-align:left;transition:transform var(--base) var(--ease),box-shadow var(--base)}
+button.wcard:hover{transform:translateY(-4px)}
+.thumb{height:118px;border-radius:14px;background:linear-gradient(135deg,var(--surface2),var(--accent-soft));display:grid;place-items:center;font-size:40px}
+.band{border-radius:26px;background:var(--ink);color:var(--bg);padding:26px 22px;display:grid;gap:14px}
+.band .muted{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.band .btn.primary{justify-self:start}
+section+section{margin-top:34px}
+.h2{font-size:clamp(22px,3vw,30px);font-weight:700;margin-bottom:14px}
+
+/* Feed / detail */
+.feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.feed .wcard{width:auto}
+.skeleton{height:230px;border-radius:var(--r);background:linear-gradient(100deg,var(--surface2) 30%,var(--surface) 50%,var(--surface2) 70%) 0 0/220% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-220% 0}}
+.offerFull{display:grid;gap:10px;view-transition-name:var(--vt)}
+.offerFull.best{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 40%,transparent),var(--shadow)}
+.badge{white-space:nowrap;font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:3px 8px;border-radius:999px;background:var(--accent);color:var(--on-accent)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.facts div{background:var(--surface2);border-radius:12px;padding:8px 10px;font-size:13px}
+.facts b{display:block;font:650 15px var(--display)}
+.save{color:var(--good);font-weight:650}
+.stepper{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stepper span{height:6px;border-radius:6px;background:var(--surface2);transition:background var(--base)}
+.stepper span.on{background:var(--accent)}
+
+/* Chat */
+.chat{display:grid;gap:8px;min-height:300px;align-content:end}
+.msg{max-width:82%;padding:10px 14px;border-radius:18px 18px 18px 6px;background:var(--surface);border:1px solid var(--line);animation:pop var(--base) var(--spring)}
+.msg.me{justify-self:end;background:var(--ink);color:var(--bg);border-color:transparent;border-radius:18px 18px 6px 18px}
+.typing span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);margin-right:3px;animation:blink 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes blink{50%{opacity:.25;transform:translateY(-3px)}}
+.sendRow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
+.field{min-height:48px;border-radius:15px;border:1px solid var(--line);background:var(--surface);padding:0 14px;width:100%}
+
+/* Seller / profile */
+.match{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.ring{--p:70;width:54px;height:54px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface2) 0);display:grid;place-items:center;font:700 13px var(--display)}
+.ring::before{content:attr(data-v);width:42px;height:42px;border-radius:50%;background:var(--surface);display:grid;place-items:center}
+.stat{display:grid;gap:2px}.stat b{font:700 26px var(--display);letter-spacing:-.03em}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+
+/* Tab bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:9;padding:8px max(12px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-right,0px));background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:end}
+.tabs button{display:grid;justify-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted);padding:4px 0;transition:color var(--fast)}
+.tabs svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform var(--base) var(--spring)}
+.tabs button[aria-current="page"]{color:var(--ink)}.tabs button[aria-current="page"] svg{transform:translateY(-2px) scale(1.08)}
+.tabs .fab{width:58px;height:58px;margin:-22px auto 0;border-radius:20px;background:var(--accent);color:var(--on-accent);box-shadow:0 12px 26px -10px var(--accent);display:grid;place-items:center;transition:transform var(--fast) var(--spring)}
+.tabs .fab:active{transform:scale(.9) rotate(-6deg)}
+.tabs .fab svg{width:26px;height:26px;stroke-width:2.4}
+
+/* Sheet + toast */
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(10,12,16,.45);display:grid;align-items:end;animation:fade var(--base)}
+@keyframes fade{from{opacity:0}}
+.sheet{background:var(--surface);border-radius:28px 28px 0 0;padding:20px max(18px,env(safe-area-inset-left,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px));max-width:560px;width:100%;margin:0 auto;animation:up var(--base) var(--ease);display:grid;gap:12px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.concept{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;text-align:left;padding:12px;border-radius:18px;border:1px solid var(--line);width:100%}
+.concept[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.sw{width:56px;height:56px;border-radius:16px;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;border:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;animation:up var(--base) var(--spring);max-width:calc(100vw - 32px)}
+
+@media(min-width:900px){
+  .deskNav{display:flex}.tabs{display:none}main{padding-block:34px 60px}
+  .top .proto{display:inline-block}.protoNote{display:none}.top .wrap{gap:12px}
+  .hero{grid-template-columns:1.05fr .95fr;align-items:center;gap:44px;padding-block:26px}
+  .stage{min-height:440px}
+  .two{display:grid;grid-template-columns:1.2fr .8fr;gap:22px;align-items:start}
+  .scroller{margin-inline:0;padding-inline:0}
+  .scrim{align-items:center}.sheet{border-radius:28px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="logo"><i></i>GIMI</div>
+  <span class="proto">Прототип · демо-данные</span>
+  <nav class="deskNav" aria-label="Разделы" id="deskNav"></nav>
+  <span class="spacer"></span>
+  <div class="seg" role="group" aria-label="Режим"><button id="modeBuyer" aria-pressed="true">Покупаю</button><button id="modeSeller" aria-pressed="false">Продаю</button></div>
+  <button class="iconBtn" id="conceptBtn" aria-label="Выбрать дизайн-концепцию" title="Дизайн-концепции"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c2 0 2-2 1-3s0-3 2-3h2a4 4 0 0 0 4-4"/></svg></button>
+</div></header>
+<main class="wrap" id="view"></main>
+<nav class="tabs" aria-label="Навигация" id="tabs"></nav>
+<div id="layer"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => new Intl.NumberFormat('ru-RU').format(Math.round(n)) + ' ₽';
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+/* ---------- Три концепции: каждая — пара палитр (светлая, тёмная) ---------- */
+const CONCEPTS = {
+  iskra: { name: 'Искра', note: 'Графит и янтарь на холодном фарфоре. Рекомендуемая.', light: null, dark: null, sw: ['#14161B', '#FFAE1F'] },
+  izumrud: { name: 'Изумруд', note: 'Глубокий зелёный без кремового фона и засечек.', sw: ['#0F1F18', '#0E7C57'],
+    light: { bg: '#F2F5F3', surface: '#FFFFFF', surface2: '#E4ECE7', ink: '#0F1F18', muted: '#56675E', line: '#D9E3DD', accent: '#0E7C57', 'on-accent': '#FFFFFF', 'accent-soft': '#D8F0E5', good: '#0E7C57' },
+    dark: { bg: '#0C1512', surface: '#14201B', surface2: '#1C2B25', ink: '#ECF4F0', muted: '#93A89D', line: '#24352E', accent: '#34C38F', 'on-accent': '#04130D', 'accent-soft': '#123527', good: '#34C38F' } },
+  glubina: { name: 'Глубина', note: 'Бирюза и ночной синий; сильнее всего в тёмной теме.', sw: ['#0B1A22', '#087F8E'],
+    light: { bg: '#F1F5F7', surface: '#FFFFFF', surface2: '#E2EBEF', ink: '#0B1A22', muted: '#536874', line: '#D6E1E6', accent: '#087F8E', 'on-accent': '#FFFFFF', 'accent-soft': '#D5EEF2', good: '#17885A' },
+    dark: { bg: '#071318', surface: '#0E1E26', surface2: '#152A34', ink: '#EAF4F7', muted: '#8FA9B4', line: '#1C333D', accent: '#3FD6E6', 'on-accent': '#04161A', 'accent-soft': '#0E3640', good: '#4CC38A' } }
+};
+let concept = store.get('gimi-proto-concept') in CONCEPTS ? store.get('gimi-proto-concept') : 'iskra';
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+function isDark() { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : darkQuery.matches; }
+function applyConcept() {
+  const root = document.documentElement, pal = CONCEPTS[concept][isDark() ? 'dark' : 'light'];
+  for (const key of ['bg', 'surface', 'surface2', 'ink', 'muted', 'line', 'accent', 'on-accent', 'accent-soft', 'good']) {
+    if (pal) root.style.setProperty('--' + key, pal[key]); else root.style.removeProperty('--' + key);
+  }
+}
+darkQuery.addEventListener('change', applyConcept);
+new MutationObserver(applyConcept).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* ---------- Демо-данные (вымышленные) ---------- */
+const CATS = { 'Электроника': '📱', 'Мебель': '🛋', 'Спорт': '🚲', 'Услуги': '🛠', 'Авто': '🚗', 'Детям': '🧸', 'Дом': '🏠' };
+const WISHES = [
+  { id: 1, t: 'Ноутбук для учёбы, 16 ГБ памяти', c: 'Электроника', city: 'Казань', b: 60000, o: 4, ago: '12 мин' },
+  { id: 2, t: 'Диван-кровать в гостиную, серый', c: 'Мебель', city: 'Москва', b: 45000, o: 2, ago: '40 мин' },
+  { id: 3, t: 'Городской велосипед, рост 175', c: 'Спорт', city: 'Екатеринбург', b: 35000, o: 6, ago: '1 ч' },
+  { id: 4, t: 'Ремонт ванной под ключ, 4 м²', c: 'Услуги', city: 'Новосибирск', b: 180000, o: 3, ago: '2 ч' },
+  { id: 5, t: 'Детская коляска 2 в 1', c: 'Детям', city: 'Самара', b: 25000, o: 1, ago: '3 ч' },
+  { id: 6, t: 'Зимние шины R17, комплект', c: 'Авто', city: 'Казань', b: 40000, o: 5, ago: '5 ч' }
+];
+const SELLERS = [
+  { n: 'Продавец А', r: 4.9, deals: 212, days: 1, k: .93, note: 'В наличии, гарантия 1 год', ver: true },
+  { n: 'Продавец Б', r: 4.7, deals: 58, days: 3, k: .86, note: 'Под заказ, доставка включена', ver: true },
+  { n: 'Продавец В', r: 4.4, deals: 9, days: 2, k: .97, note: 'Новый, самовывоз сегодня', ver: false }
+];
+let mode = 'buyer', current = { ...WISHES[0] }, chosen = null, dealStep = 0, rank = 'smart';
+const chatLog = [{ me: false, t: 'Здравствуйте! Ноутбук в наличии, могу привезти завтра.' }];
+
+/* ---------- Умный разбор желания: бюджет, город и категория из свободного текста ---------- */
+const CITY = [['моск', 'Москва'], ['казан', 'Казань'], ['екатеринбург', 'Екатеринбург'], ['петербург', 'Санкт-Петербург'], ['питер', 'Санкт-Петербург'], ['новосибирск', 'Новосибирск'], ['самар', 'Самара'], ['нижн', 'Нижний Новгород'], ['краснодар', 'Краснодар']];
+const KEY = [[/айфон|iphone|телефон|ноутбук|планшет|наушник|телевизор/i, 'Электроника'], [/диван|стол|шкаф|кроват|кресл/i, 'Мебель'], [/велосипед|лыж|самокат|гантел/i, 'Спорт'], [/ремонт|мастер|уборк|репетитор|переезд/i, 'Услуги'], [/шин|авто|машин|колёс|колес/i, 'Авто'], [/коляск|детск|игрушк/i, 'Детям']];
+function parseWish(text) {
+  const out = {}, low = text.toLowerCase();
+  const m = low.match(/(?:до|за|бюджет)?\s*(\d[\d\s.,]*)\s*(тыс|т\.?р|к\b|млн|₽|р\b|руб)?/);
+  if (m) { let n = parseFloat(m[1].replace(/\s/g, '').replace(',', '.')); if (/тыс|т\.?р|^к$/.test(m[2] || '')) n *= 1000; if (/млн/.test(m[2] || '')) n *= 1e6; if (n >= 500) out.b = n; }
+  const city = CITY.find(([stem]) => low.includes(stem)); if (city) out.city = city[1];
+  const cat = KEY.find(([re]) => re.test(text)); if (cat) out.c = cat[1];
+  return out;
+}
+
+/* ---------- Экраны ---------- */
+const wishCard = w => `<button class="card wcard" data-open="${w.id}"><div class="thumb" aria-hidden="true">${CATS[w.c] || '✦'}</div><div class="row between"><span class="chip soft">${esc(w.c)}</span><span class="hint">${w.ago} назад</span></div><h3 style="font-size:17px;font-weight:650">${esc(w.t)}</h3><div class="row between"><span class="price num">до ${money(w.b)}</span><span class="hint">${esc(w.city)} · ${w.o} предл.</span></div></button>`;
+const VIEWS = {
+  home: () => `<section class="hero"><div class="grid" style="gap:18px"><span class="eyebrow">Маркетплейс желаний</span><h1>Скажи, что хочешь. Продавцы <b>придут сами</b>.</h1><p class="lead">Одно сообщение вместо часов поиска. Продавцы присылают цены и условия, ты сравниваешь и выбираешь.</p>
+<div class="composer"><label class="hint" for="wishText">Что вы хотите купить?</label><textarea id="wishText" rows="2" placeholder="Например: ноутбук для учёбы до 60 тыс в Казани"></textarea><div class="parsed" id="parsed" aria-live="polite"></div><div class="row"><button class="btn primary" id="wishGo">Пожелать</button><button class="chip" data-ex="Велосипед для города до 35 тыс в Екатеринбурге">Велосипед</button><button class="chip" data-ex="Диван в гостиную до 45000 в Москве">Диван</button><button class="chip" data-ex="Ремонт ванной до 180 тыс в Новосибирске">Ремонт</button></div></div></div>
+<div class="stage" id="stage"><div class="radar"></div><p class="ghost">Напишите желание слева и нажмите «Пожелать» — здесь покажем, как продавцы отвечают.<br><span class="hint">Демонстрация на вымышленных данных</span></p></div></section>
+<section><h2 class="h2">Как это работает</h2><div class="card"><ol class="steps"><li><div><b>Опиши желание</b><div class="muted">Город, бюджет и категорию GIMI распознаёт сам.</div></div></li><li><div><b>Получи предложения</b><div class="muted">Отвечают продавцы, которым это действительно подходит.</div></div></li><li><div><b>Выбери лучшее</b><div class="muted">Сравни цену, срок и репутацию на одном экране.</div></div></li></ol></div></section>
+<section><div class="row between"><h2 class="h2">Сейчас желают</h2><button class="chip" data-go="feed">Вся лента</button></div><div class="scroller">${WISHES.map(wishCard).join('')}</div></section>
+<section class="band"><span class="eyebrow" style="color:inherit;opacity:.7">Продавцам</span><h2 style="font-size:clamp(24px,4vw,36px)">Спрос уже сформулирован. Осталось ответить.</h2><p class="muted" style="margin:0;max-width:36em">Покупатель назвал товар, бюджет и город. Плата только за состоявшийся контакт, без комиссии с продажи.</p><button class="btn primary" data-mode="seller">Открыть радар спроса</button></section>`,
+  feed: () => `<h1 class="h2">Лента желаний</h1><div class="scroller" style="margin-bottom:14px"><button class="chip" aria-pressed="true" data-cat="">Все</button>${Object.keys(CATS).map(c => `<button class="chip" aria-pressed="false" data-cat="${c}">${CATS[c]} ${c}</button>`).join('')}</div><div class="feed" id="feed">${'<div class="skeleton"></div>'.repeat(3)}</div>`,
+  wish: () => { const list = ranked(); return `<div class="two"><div class="grid"><button class="chip" data-go="feed" style="justify-self:start">← Лента</button><div class="card grid"><div class="row between"><span class="chip soft">${esc(current.c || 'Желание')}</span><span class="hint">${esc(current.city || 'Город не указан')}</span></div><h1 style="font-size:clamp(24px,5vw,34px)">${esc(current.t)}</h1><div class="price num">Бюджет до ${money(current.b)}</div></div>
+<div class="row between" style="flex-wrap:wrap"><h2 class="h2" style="margin:0">${list.length} предложения</h2><div class="seg" role="group" aria-label="Сортировка">${[['smart', 'Умный выбор'], ['price', 'Цена'], ['days', 'Срок'], ['trust', 'Доверие']].map(([k, l]) => `<button data-rank="${k}" aria-pressed="${rank === k}">${l}</button>`).join('')}</div></div>
+<div class="grid" id="offers">${list.map((s, i) => `<article class="card offerFull ${i === 0 ? 'best' : ''}" style="--vt:o${SELLERS.indexOf(s)}"><div class="row between"><div class="row"><div class="ava">${s.n.slice(-1)}</div><div><b>${s.n}</b> ${s.ver ? '<span class="chip" style="padding:2px 8px;font-size:11.5px">✓ проверен</span>' : ''}<div class="hint">★ ${s.r} · ${s.deals} сделок</div></div></div>${i === 0 ? `<span class="badge">${{ smart: 'Лучший баланс', price: 'Дешевле всех', days: 'Быстрее всех', trust: 'Надёжнее всех' }[rank]}</span>` : ''}</div><div class="facts"><div><b class="num">${money(current.b * s.k)}</b>цена</div><div><b>${s.days} дн.</b>срок</div><div><b class="save num">−${Math.round((1 - s.k) * 100)}%</b>от бюджета</div></div><div class="muted">${s.note}</div><div class="row"><button class="btn primary" data-pick="${SELLERS.indexOf(s)}" style="flex:1">Выбрать</button><button class="btn" data-go="chats">Написать</button></div></article>`).join('')}</div></div>
+<aside class="card grid" style="position:sticky;top:80px"><b>Статус сделки</b><div class="stepper">${[0, 1, 2, 3].map(i => `<span class="${chosen !== null && i <= dealStep ? 'on' : ''}"></span>`).join('')}</div><div class="muted">${chosen === null ? 'Выберите предложение — покажем следующий шаг.' : ['Продавец выбран. Согласуйте условия в чате.', 'Условия согласованы. Ждём передачу товара.', 'Товар получен. Оставьте отзыв.', 'Сделка завершена. Спасибо за отзыв!'][dealStep]}</div>${chosen !== null && dealStep < 3 ? '<button class="btn ink block" id="nextStep">Следующий шаг</button>' : ''}<div class="hint">Защита сделки: деньги хранятся у GIMI до получения товара — запланированная функция, в прототипе показана как идея.</div></aside></div>`; },
+  chats: () => `<h1 class="h2">Чат с продавцом</h1><div class="card"><div class="row" style="margin-bottom:12px"><div class="ava">А</div><div><b>Продавец А</b><div class="hint">обычно отвечает за 5 минут</div></div></div><div class="chat" id="chat">${chatLog.map(m => `<div class="msg ${m.me ? 'me' : ''}">${esc(m.t)}</div>`).join('')}</div><form class="sendRow" id="chatForm"><input class="field" id="chatText" placeholder="Сообщение" autocomplete="off" aria-label="Сообщение"><button class="btn primary" aria-label="Отправить">→</button></form><div class="scroller" style="margin-top:10px"><button class="chip" data-quick="Когда сможете привезти?">Когда привезёте?</button><button class="chip" data-quick="Есть ли гарантия?">Гарантия?</button><button class="chip" data-quick="Можно дешевле?">Дешевле?</button></div></div>`,
+  seller: () => `<span class="eyebrow">Режим продавца</span><h1 class="h2" style="margin-top:6px">Радар спроса</h1><p class="muted" style="margin-top:-6px">Желания, которые подходят вашему ассортименту. Процент — совпадение по категории, городу и бюджету.</p><div class="stats" style="margin:16px 0">${[['14', 'новых желаний'], ['38%', 'ответов выиграно'], ['6 мин', 'среднее время']].map(([v, l]) => `<div class="card stat"><b class="num">${v}</b><span class="hint">${l}</span></div>`).join('')}</div><div class="grid">${WISHES.slice(0, 5).map((w, i) => { const p = [96, 88, 81, 67, 54][i]; return `<div class="card match"><div class="ring" style="--p:${p}" data-v="${p}%"></div><div><b>${esc(w.t)}</b><div class="hint">${esc(w.city)} · до ${money(w.b)} · ${w.o} предл. · ${w.ago} назад</div></div><button class="btn primary" data-reply="${w.id}">Ответить</button></div>`; }).join('')}</div><p class="hint" style="margin-top:14px">Модель оплаты в прототипе: первые ответы бесплатны, далее плата списывается, только если покупатель открыл ваше предложение.</p>`,
+  profile: () => `<h1 class="h2">Профиль</h1><div class="two"><div class="card grid"><div class="row"><div class="ring" style="--p:82;width:76px;height:76px" data-v="82"></div><div><b style="font:700 20px var(--display)">Индекс доверия 82</b><div class="hint">Складывается из подтверждений, сделок и отзывов</div></div></div><div class="row" style="flex-wrap:wrap"><span class="chip">✓ Телефон</span><span class="chip">✓ Почта</span><span class="chip">★ 4,9 · 12 отзывов</span><span class="chip">3 сделки без споров</span></div><div class="stats">${[['7', 'желаний'], ['31', 'предложение'], ['18 400 ₽', 'сэкономлено']].map(([v, l]) => `<div class="stat"><b class="num" style="font-size:20px">${v}</b><span class="hint">${l}</span></div>`).join('')}</div></div><div class="card grid"><b>Оформление прототипа</b><button class="btn block" id="openConcepts">Сменить дизайн-концепцию</button><p class="hint" style="margin:0">Светлая и тёмная темы следуют настройке устройства. Анимации отключаются при системной настройке «меньше движения».</p></div></div>`
+};
+function ranked() {
+  const score = { price: s => s.k, days: s => s.days, trust: s => -(s.r * 20 + Math.min(s.deals, 200) / 10 + (s.ver ? 10 : 0)), smart: s => s.k * 100 + s.days * 2 - s.r * 6 - (s.ver ? 4 : 0) }[rank];
+  return [...SELLERS].sort((a, b) => score(a) - score(b));
+}
+
+/* ---------- Навигация ---------- */
+const NAV = { buyer: [['home', 'Главная', 'M3 11 12 3l9 8M5 10v10h14V10'], ['feed', 'Лента', 'M4 5h16M4 12h16M4 19h10'], ['chats', 'Чаты', 'M21 12a8 8 0 0 1-8 8H8l-5 2 2-5a8 8 0 1 1 16-5Z'], ['profile', 'Профиль', 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0']],
+  seller: [['seller', 'Радар', 'M12 12 19 5M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5'], ['feed', 'Лента', 'M4 5h16M4 12h16M4 19h10'], ['chats', 'Чаты', 'M21 12a8 8 0 0 1-8 8H8l-5 2 2-5a8 8 0 1 1 16-5Z'], ['profile', 'Профиль', 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0']] };
+const route = () => (location.hash.slice(1) in VIEWS ? location.hash.slice(1) : mode === 'seller' ? 'seller' : 'home');
+function go(name) { if (location.hash.slice(1) === name) render(); else location.hash = name; }
+function swap(fn) { if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(fn); else fn(); }
+function render() {
+  const name = route(), items = NAV[mode];
+  $('#view').innerHTML = `<div class="view"><span class="proto protoNote">Прототип · демо-данные</span>${VIEWS[name]()}</div>`;
+  const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const tab = ([id, label, d]) => `<button data-go="${id}" ${id === name ? 'aria-current="page"' : ''}>${ico(d)}${label}</button>`;
+  $('#tabs').innerHTML = tab(items[0]) + tab(items[1]) + `<button class="fab" data-go="home" data-focus="1" aria-label="${mode === 'seller' ? 'Создать желание как покупатель' : 'Создать желание'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>` + tab(items[2]) + tab(items[3]);
+  $('#deskNav').innerHTML = items.map(([id, label]) => `<button data-go="${id}" ${id === name ? 'aria-current="page"' : ''}>${label}</button>`).join('');
+  $('#modeBuyer').setAttribute('aria-pressed', mode === 'buyer'); $('#modeSeller').setAttribute('aria-pressed', mode === 'seller');
+  if (name === 'feed') setTimeout(() => fillFeed(''), 450);
+  if (name === 'home') bindComposer();
+  scrollTo(0, 0);
+}
+function fillFeed(cat) { const host = $('#feed'); if (host) host.innerHTML = WISHES.filter(w => !cat || w.c === cat).map(wishCard).join('') || '<p class="muted">В этой категории пока нет желаний. Станьте первым.</p>'; }
+function toast(text) { const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = text; $('#layer').append(el); setTimeout(() => el.remove(), 2600); }
+
+/* ---------- Строка желания и живая демонстрация ---------- */
+function bindComposer() {
+  const input = $('#wishText'), parsed = $('#parsed');
+  let last = '';
+  const show = () => {
+    const p = parseWish(input.value), chips = [];
+    if (p.c) chips.push(`${CATS[p.c]} ${p.c}`); if (p.b) chips.push('до ' + money(p.b)); if (p.city) chips.push('📍 ' + p.city);
+    const key = chips.join('|');
+    if (key !== last) { parsed.innerHTML = chips.map(c => `<span class="chip soft pop">${c}</span>`).join('') || '<span class="hint">Начните писать — распознаем категорию, бюджет и город</span>'; last = key; }
+  };
+  input.addEventListener('input', show); show();
+}
+let demoTimers = [];
+function runDemo() {
+  const input = $('#wishText'), text = input.value.trim();
+  if (text.length < 4) { input.focus(); return toast('Опишите желание хотя бы парой слов'); }
+  const p = parseWish(text);
+  current = { id: 0, t: text.replace(/\s*(до|за)\s*\d[\d\s.,]*\s*(тыс|т\.?р|к\b|млн|₽|р\b|руб)?/i, '').replace(/\s+в\s+[А-ЯЁа-яё-]+$/, '').trim() || text, c: p.c || 'Другое', city: p.city || '', b: p.b || 30000, o: 3, ago: 'только что' };
+  chosen = null; dealStep = 0;
+  const stage = $('#stage'); demoTimers.forEach(clearTimeout); demoTimers = [];
+  stage.classList.add('live');
+  stage.innerHTML = `<div class="radar"></div><div class="card wishMini"><div class="row between"><span class="chip soft">${esc(current.c)}</span><span class="hint">ищем продавцов…</span></div><b style="font:650 18px var(--display)">${esc(current.t)}</b><div class="hint num">до ${money(current.b)}${current.city ? ' · ' + esc(current.city) : ''}</div></div><div id="demoOffers" class="grid" style="gap:8px"></div>`;
+  SELLERS.forEach((s, i) => demoTimers.push(setTimeout(() => {
+    const host = $('#demoOffers'); if (!host) return;
+    host.insertAdjacentHTML('beforeend', `<div class="card offer"><div class="ava">${s.n.slice(-1)}</div><div><b>${s.n}</b><div class="hint">★ ${s.r} · ${s.days} дн.</div></div><div class="price num">${money(current.b * s.k)}</div></div>`);
+    if (i === SELLERS.length - 1) demoTimers.push(setTimeout(() => { stage.classList.remove('live'); host.insertAdjacentHTML('beforeend', '<button class="btn ink block" data-go="wish">Сравнить 3 предложения</button><span class="hint" style="text-align:center">В прототипе ответы приходят за секунды; в жизни — за минуты или часы</span>'); }, 500));
+  }, 900 + i * 850)));
+}
+
+/* ---------- События ---------- */
+document.addEventListener('click', event => {
+  const t = event.target.closest('button'); if (!t) return;
+  if (t.id === 'wishGo') return runDemo();
+  if (t.dataset.ex) { const input = $('#wishText'); input.value = t.dataset.ex; input.dispatchEvent(new Event('input')); return input.focus(); }
+  if (t.dataset.mode || t.id === 'modeBuyer' || t.id === 'modeSeller') { mode = t.dataset.mode || (t.id === 'modeSeller' ? 'seller' : 'buyer'); return swap(() => go(mode === 'seller' ? 'seller' : 'home')); }
+  if (t.dataset.go) { if (t.dataset.focus) mode = 'buyer'; swap(() => go(t.dataset.go)); if (t.dataset.focus) setTimeout(() => $('#wishText')?.focus(), 380); return; }
+  if (t.dataset.open) { current = { ...WISHES.find(w => w.id === +t.dataset.open) }; chosen = null; dealStep = 0; return swap(() => go('wish')); }
+  if (t.dataset.cat !== undefined) { document.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b === t)); return fillFeed(t.dataset.cat); }
+  if (t.dataset.rank) { rank = t.dataset.rank; return swap(render); }
+  if (t.dataset.pick) { chosen = +t.dataset.pick; dealStep = 0; toast(SELLERS[chosen].n + ' выбран'); return swap(render); }
+  if (t.id === 'nextStep') { dealStep += 1; return swap(render); }
+  if (t.dataset.quick) { $('#chatText').value = t.dataset.quick; return $('#chatForm').requestSubmit(); }
+  if (t.dataset.reply) return toast('Предложение отправлено (демо)');
+  if (t.id === 'conceptBtn' || t.id === 'openConcepts') return openConcepts();
+  if (t.dataset.concept) { concept = t.dataset.concept; store.set('gimi-proto-concept', concept); applyConcept(); document.querySelectorAll('[data-concept]').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
+  if (t.id === 'closeSheet') return $('#layer .scrim')?.remove();
+});
+document.addEventListener('submit', event => {
+  if (event.target.id !== 'chatForm') return;
+  event.preventDefault();
+  const input = $('#chatText'), text = input.value.trim(); if (!text) return;
+  chatLog.push({ me: true, t: text }); input.value = '';
+  const chat = $('#chat'); chat.insertAdjacentHTML('beforeend', `<div class="msg me">${esc(text)}</div><div class="msg typing" id="typing"><span></span><span></span><span></span></div>`);
+  setTimeout(() => { const reply = /гарант/i.test(text) ? 'Да, гарантия производителя 12 месяцев.' : /дешев|скид/i.test(text) ? 'Могу уступить 1 000 ₽, если заберёте сами.' : /когда|привез|достав/i.test(text) ? 'Привезу завтра после 18:00.' : 'Понял вас, сейчас уточню и отвечу.'; chatLog.push({ me: false, t: reply }); $('#typing')?.remove(); $('#chat')?.insertAdjacentHTML('beforeend', `<div class="msg">${esc(reply)}</div>`); }, 1300);
+});
+function openConcepts() {
+  $('#layer').insertAdjacentHTML('beforeend', `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Дизайн-концепции"><div class="row between"><h2 style="font-size:22px">Три концепции</h2><button class="iconBtn" id="closeSheet" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>${Object.entries(CONCEPTS).map(([k, c]) => `<button class="concept" data-concept="${k}" aria-pressed="${k === concept}"><span class="sw"><span style="background:${c.sw[0]}"></span><span style="background:${c.sw[1]}"></span></span><span><b>${c.name}</b><br><span class="hint">${c.note}</span></span></button>`).join('')}<p class="hint" style="margin:0">Выбор сохраняется в этом браузере. Все экраны прототипа перекрашиваются сразу.</p></div></div>`);
+  $('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') e.target.remove(); });
+}
+addEventListener('hashchange', render);
+addEventListener('keydown', e => { if (e.key === 'Escape') $('#layer .scrim')?.remove(); });
+applyConcept(); render();
+</script>
