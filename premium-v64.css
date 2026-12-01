@@ -311,7 +311,7 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
 #home .seller-entry-v35 .action-seller strong{color:#f6f4ea;font-size:17px}
 #home .seller-entry-v35 .action-seller small{color:#c3cdbb;font-size:13px}
 #home .seller-entry-v35 .action-seller svg{color:#dfe6d3}
-.home-cats{scroll-snap-type:x proximity;padding:6px 2px 14px;margin-inline:-2px}
+.home-cats{scroll-snap-type:x proximity;padding:10px 16px 22px;margin:-4px -16px -8px;scroll-padding-inline:16px;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .home-cats .cat{flex:0 0 104px;flex-direction:column;justify-content:flex-start;gap:0;min-height:112px;padding:14px 8px 12px;border-radius:22px;font-size:12.5px;line-height:1.25;white-space:normal;scroll-snap-align:start;text-align:center}
 .home-cats .cat span{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 9px;font-size:24px;line-height:1}
 .btn .action-icon[data-line-v56="grid"]{display:none}
@@ -334,7 +334,7 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
   .home-paths-v32{gap:16px}
   .home-path-v32{min-height:190px;padding:26px}
   .home-path-v32 strong{font-size:22px}
-  #home .home-cats{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));overflow:visible;gap:12px}
+  #home .home-cats{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));overflow:visible;gap:12px;padding:6px 0 14px;margin:0}
   .home-cats .cat{flex:none;min-height:124px}
   .home-paths-v32{grid-template-columns:repeat(3,minmax(0,1fr))}
   .home-paths-v32 .home-path-v32:first-child{grid-column:auto;min-height:190px}
