@@ -471,3 +471,17 @@ header .brand{gap:9px;color:#171c19;letter-spacing:0}
 .brand-word-v74{height:25px;width:auto;flex:none;margin-top:5px}
 header button.brand:hover .brand-g-v74 circle{transform-origin:60px 60px;animation:brand-dot-v74 .9s var(--ease)}
 @keyframes brand-dot-v74{40%{transform:scale(1.35)}}
+
+/* ---------- 75: подвал главной ---------- */
+.foot-v64{display:grid;justify-items:center;gap:10px;margin:30px 0 0;font-size:13px;color:#7a8477}
+.foot-links-v75{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;white-space:nowrap}
+.foot-links-v75 a,.foot-v64 a{color:var(--forest);font-weight:600;text-decoration:none;padding:6px 0}
+.foot-links-v75 a:hover{text-decoration:underline;text-underline-offset:4px}
+.foot-links-v75 a+a::before{content:"·";margin:0 9px;color:#a9b0a2;font-weight:400}
+.foot-v64 button.foot-motion-v75{margin-top:10px;padding:8px 16px;border:1px solid rgba(47,74,58,.16);border-radius:999px;background:rgba(255,253,248,.6);color:#5f6b60;font-size:12.5px;font-weight:600}
+.foot-v64 button.foot-motion-v75:hover{background:#fff;color:var(--forest)}
+@media(max-width:350px){.foot-links-v75 a+a::before{margin:0 6px}.foot-v64{font-size:12px}}
+/* Узкие экраны (320 px): заголовок первого экрана переносится, а не раздвигает страницу */
+.hero-v64>*{min-width:0}
+.hero-v64 h1 .line-v64>span{max-width:100%}
+@media(max-width:350px){.hero-v64 h1{font-size:38px}.wishbar-v64 input{font-size:16px;padding-left:10px}.want-v64{padding:0 16px}}
