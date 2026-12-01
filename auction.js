@@ -115,7 +115,7 @@ async function loadAuctionOfferForm(id,form){
  }catch(error){if(host.isConnected)host.textContent='Не удалось проверить торги. При отправке сервер проверит допустимую цену.'}
 }
 setInterval(()=>{
- if(!user||document.visibilityState!=='visible')return;
+ if(typeof user==='undefined'||!user||document.visibilityState!=='visible')return;
  for(const el of document.querySelectorAll('[data-auction-clock]')){const state=cachedAuction(el.dataset.auctionClock);if(state){el.textContent=auctionTimeText(auctionRemaining(state));updateAuctionControls(state.request_id)}}
 },1000);
 setInterval(()=>{
