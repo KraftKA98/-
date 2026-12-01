@@ -393,3 +393,9 @@ html[data-hide-social-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclic
 html[data-hide-calls-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="startCallV38"],[onclick*="openCallHistoryV38"],[onclick*="openCallPreferencesV38"],[onclick*="openAttentionCallsV53"],[onclick*="startChosenCallV40"],[onclick*="toggleCallChoiceV40"]){display:none!important}
 html[data-hide-tariffs-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="openProPlansV19"],[onclick*="openTariffBuilderV35"],[onclick*="openTariffAccessV35"],[onclick*="openProHistoryV193"],[onclick*="openProDemandAnalyticsV191"],[onclick*="openProSmartAlertsV192"],[onclick*="openBuyerSubscriptionV58"],[onclick*="openLegacyBusinessPlansV35"]){display:none!important}
 html[data-hide-tariffs-v66] #matches .card:has(>.row [onclick*="openProPlansV19"]){display:none}
+
+/* ---------- 67: уведомления на устройство ---------- */
+.push-row-v67{margin:4px 0 16px;padding:16px;border-radius:20px;background:rgba(227,234,215,.55);border:1px solid rgba(47,74,58,.08)}
+.push-row-v67 strong{display:block;font-size:16px}
+.push-row-v67 p{margin:4px 0 0}
+.push-actions-v67{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:12px}

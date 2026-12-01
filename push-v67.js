@@ -1,0 +1,91 @@
+/* Гими 67 — уведомления на устройство. Подписка хранится на сервере и привязана к аккаунту. */
+(() => {
+  const VAPID_PUBLIC = 'BFiF8Krb3vtmPlPanpvZRKiMfxV4LklDEI_34SohbNyPR2hiZy-CegNY8ZxJJuzwh_qopVCbEm6wpQmAS9lW44o';
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+  const keyBytes = () => { const pad = '='.repeat((4 - VAPID_PUBLIC.length % 4) % 4), raw = atob((VAPID_PUBLIC + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, ch => ch.charCodeAt(0)); };
+  const call = async (action, data = {}) => { const { data: result, error } = await db.rpc('gimi_push_v67', { p_action: action, p_data: data }); if (error) throw error; return result; };
+  const payload = sub => { const json = sub.toJSON(); return { endpoint: json.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth, user_agent: navigator.userAgent.slice(0, 300) }; };
+  const ready = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('Служебный скрипт сайта ещё не готов. Обновите страницу.')), 4000))]);
+  async function current() { const reg = await ready(); return reg.pushManager.getSubscription(); }
+
+  async function state() {
+    if (!supported) return ios && !standalone ? 'ios-install' : 'unsupported';
+    if (Notification.permission === 'denied') return 'denied';
+    const sub = await current().catch(() => null);
+    if (!sub) return 'off';
+    try { const status = await call('status', { endpoint: sub.endpoint }); return status.this_device ? 'on' : 'stale'; } catch { return 'on'; }
+  }
+  async function enable() {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') throw new Error(permission === 'denied' ? 'Уведомления запрещены в настройках устройства' : 'Разрешение не выдано');
+    const reg = await ready();
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes() });
+    await call('subscribe', payload(sub));
+  }
+  async function disable() {
+    const sub = await current();
+    if (!sub) return;
+    await call('unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
+    await sub.unsubscribe();
+  }
+
+  const TEXT = {
+    'ios-install': ['Уведомления на iPhone', 'Сначала добавьте Гими на экран «Домой»: в Safari нажмите «Поделиться», затем «На экран „Домой“». Откройте Гими с иконки и вернитесь сюда.'],
+    unsupported: ['Уведомления на устройство', 'Этот браузер не поддерживает уведомления сайта. Новые события видны в колокольчике.'],
+    denied: ['Уведомления запрещены', 'Разрешите уведомления для Гими в настройках устройства, затем откройте это окно снова.'],
+    off: ['Уведомления на этом устройстве', 'Сообщим о новом предложении продавца и о сообщении, даже когда Гими закрыт.'],
+    stale: ['Уведомления на этом устройстве', 'Устройство привязано к другому аккаунту. Включите уведомления заново.'],
+    on: ['Уведомления включены', 'Это устройство получает уведомления Гими.']
+  };
+  async function renderRow() {
+    const row = document.getElementById('pushRowV67');
+    if (!row || !user) return;
+    const kind = await state();
+    if (!row.isConnected) return;
+    const [title, text] = TEXT[kind];
+    const buttons = kind === 'off' || kind === 'stale' ? '<button type="button" class="btn" data-main-action-v51 data-push-v67="enable">Включить уведомления</button>'
+      : kind === 'on' ? '<button type="button" class="btn ghost" data-push-v67="test">Проверить</button><button type="button" class="mini-link" data-push-v67="disable">Отключить</button>' : '';
+    row.innerHTML = `<strong>${title}</strong><p class="small muted">${text}</p>${buttons ? `<div class="push-actions-v67">${buttons}</div>` : ''}`;
+  }
+  document.addEventListener('click', async event => {
+    const button = event.target.closest?.('[data-push-v67]');
+    if (!button) return;
+    const action = button.dataset.pushV67;
+    button.disabled = true;
+    try {
+      if (action === 'enable') { await enable(); toast('Уведомления включены'); }
+      if (action === 'disable') { await disable(); toast('Уведомления отключены'); }
+      if (action === 'test') { await call('test'); toast('Отправили проверочное уведомление'); }
+    } catch (error) {
+      const message = String(error?.message || error);
+      toast(/Too many/.test(message) ? 'Подождите 20 секунд и повторите' : /No devices/.test(message) ? 'Сначала включите уведомления' : 'Не получилось: ' + message);
+    } finally {
+      button.disabled = false;
+      renderRow();
+    }
+  });
+
+  /* Строка управления появляется вверху окна «Уведомления». */
+  const modalBase = modal;
+  modal = function (html) {
+    const result = modalBase.apply(this, arguments);
+    if (user && /Уведомления/.test(String(html?.title || ''))) {
+      const head = document.querySelector('#modal .modalhead');
+      if (head && !document.getElementById('pushRowV67')) {
+        head.insertAdjacentHTML('afterend', '<section id="pushRowV67" class="push-row-v67" aria-live="polite"><p class="small muted">Проверяем уведомления на устройстве…</p></section>');
+        renderRow();
+      }
+    }
+    return result;
+  };
+
+  /* Если разрешение уже есть, тихо обновляем привязку устройства после входа. */
+  let synced = false;
+  setInterval(async () => {
+    if (synced || typeof user === 'undefined' || !user || !supported || Notification.permission !== 'granted') return;
+    synced = true;
+    try { const sub = await current(); if (sub) await call('subscribe', payload(sub)); } catch { synced = false; }
+  }, 5000);
+})();
