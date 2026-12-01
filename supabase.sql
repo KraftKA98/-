@@ -2,8 +2,8 @@
 -- Снимок структуры рабочего проекта hochu-marketplace, PostgreSQL 17.11.
 -- Только структура: данных пользователей, паролей и ключей здесь нет.
 --
--- Состав: 22 схем, 148 таблиц, 244 функций, 206 политик доступа,
--- 77 триггеров, 190 индексов, 8 бакетов хранилища, 10 задач по расписанию.
+-- Состав: 22 схем, 150 таблиц, 248 функций, 206 политик доступа,
+-- 78 триггеров, 191 индексов, 8 бакетов хранилища, 10 задач по расписанию.
 --
 -- Восстановление: выполнить ОДИН раз в ПУСТОМ проекте Supabase (SQL Editor) от имени postgres.
 -- Файл собран запросами к системному каталогу, а не pg_dump, и на чистом проекте не проверялся:
@@ -92,7 +92,7 @@ grant usage on schema hochu_workspace_private to authenticated;
 
 
 -- ============================================================================
--- Таблицы (148)
+-- Таблицы (150)
 -- ============================================================================
 
 create table gimi_buyer_private.publications (
@@ -141,6 +141,22 @@ create table gimi_launch_private.rate_windows (
   window_at timestamp with time zone not null,
   seconds integer not null,
   used integer not null
+);
+
+create table gimi_private.push_config_v67 (
+  key text not null,
+  value text not null
+);
+
+create table gimi_private.push_subscriptions_v67 (
+  id uuid default gen_random_uuid() not null,
+  user_id uuid not null,
+  endpoint text not null,
+  p256dh text not null,
+  auth text not null,
+  user_agent text default ''::text not null,
+  created_at timestamp with time zone default now() not null,
+  last_test_at timestamp with time zone
 );
 
 create table hochu_auction_private.auctions (
@@ -1404,7 +1420,7 @@ create table public.seller_subscriptions (
 
 
 -- ============================================================================
--- Функции (244)
+-- Функции (248)
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION gimi_buyer_private.api(p_action text)
@@ -1583,6 +1599,47 @@ CREATE OR REPLACE FUNCTION gimi_private.population_trigger_v57()
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$begin perform gimi_private.refresh_population_v57();return null;end$function$
+;
+
+CREATE OR REPLACE FUNCTION gimi_private.push_dispatch_v67(p_user uuid, p_title text, p_body text, p_tag text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_subs jsonb; v_secret text; v_priv text; v_pub text;
+begin
+  select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) into v_subs
+  from (select endpoint, p256dh, auth from gimi_private.push_subscriptions_v67 where user_id = p_user order by created_at desc limit 10) s;
+  if v_subs is null then return; end if;
+  select value into v_secret from gimi_private.push_config_v67 where key = 'hook_secret';
+  select value into v_priv from gimi_private.push_config_v67 where key = 'vapid_private';
+  select value into v_pub from gimi_private.push_config_v67 where key = 'vapid_public';
+  if v_secret is null or v_priv is null or v_pub is null then return; end if;
+  perform net.http_post(
+    url := 'https://vpgzqrwjttyasympoxjm.supabase.co/functions/v1/gimi-push-v67',
+    headers := jsonb_build_object('Content-Type', 'application/json'),
+    body := jsonb_build_object('secret', v_secret, 'vapid', jsonb_build_object('public', v_pub, 'private', v_priv),
+      'subs', v_subs, 'title', left(coalesce(p_title, 'Гими'), 120), 'body', left(coalesce(p_body, ''), 300), 'tag', p_tag),
+    timeout_milliseconds := 8000);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION gimi_private.push_on_notification_v67()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  begin
+    perform gimi_private.push_dispatch_v67(new.recipient_id, new.title, new.body, new.id::text);
+  exception when others then
+    null; -- доставка на телефон никогда не должна мешать записи уведомления
+  end;
+  return new;
+end $function$
 ;
 
 CREATE OR REPLACE FUNCTION gimi_private.refresh_population_v57()
@@ -4821,6 +4878,68 @@ CREATE OR REPLACE FUNCTION public.gimi_launch_v62(p_action text, p_data jsonb DE
  LANGUAGE sql
  SET search_path TO ''
 AS $function$select gimi_launch_private.api(p_action,p_data)$function$
+;
+
+CREATE OR REPLACE FUNCTION public.gimi_push_hook_v67(p_secret text, p_gone text[] DEFAULT '{}'::text[])
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v text;
+begin
+  select value into v from gimi_private.push_config_v67 where key = 'hook_secret';
+  if v is null or p_secret is null or v <> p_secret then return false; end if;
+  if coalesce(array_length(p_gone, 1), 0) > 0 then
+    delete from gimi_private.push_subscriptions_v67 where endpoint = any(p_gone);
+  end if;
+  return true;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.gimi_push_v67(p_action text, p_data jsonb DEFAULT '{}'::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_uid uuid := auth.uid();
+  v_endpoint text := p_data->>'endpoint';
+  v_last timestamptz;
+begin
+  if v_uid is null then raise exception 'Login required' using errcode = '42501'; end if;
+  if p_action = 'subscribe' then
+    if v_endpoint is null or char_length(v_endpoint) not between 20 and 2000 or v_endpoint !~ '^https://\S+$'
+       or coalesce(p_data->>'p256dh', '') = '' or coalesce(p_data->>'auth', '') = '' then
+      raise exception 'Invalid subscription' using errcode = '22023';
+    end if;
+    delete from gimi_private.push_subscriptions_v67 where id in (
+      select id from gimi_private.push_subscriptions_v67 where user_id = v_uid and endpoint <> v_endpoint
+      order by created_at desc offset 9);
+    insert into gimi_private.push_subscriptions_v67 (user_id, endpoint, p256dh, auth, user_agent)
+    values (v_uid, v_endpoint, p_data->>'p256dh', p_data->>'auth', left(coalesce(p_data->>'user_agent', ''), 300))
+    on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent;
+    return jsonb_build_object('subscribed', true);
+  elsif p_action = 'unsubscribe' then
+    delete from gimi_private.push_subscriptions_v67 where user_id = v_uid and endpoint = v_endpoint;
+    return jsonb_build_object('subscribed', false);
+  elsif p_action = 'status' then
+    return jsonb_build_object(
+      'devices', (select count(*) from gimi_private.push_subscriptions_v67 where user_id = v_uid),
+      'this_device', exists(select 1 from gimi_private.push_subscriptions_v67 where user_id = v_uid and endpoint = v_endpoint));
+  elsif p_action = 'test' then
+    select max(last_test_at) into v_last from gimi_private.push_subscriptions_v67 where user_id = v_uid;
+    if v_last is not null and v_last > now() - interval '20 seconds' then
+      raise exception 'Too many test notifications' using errcode = '54000';
+    end if;
+    update gimi_private.push_subscriptions_v67 set last_test_at = now() where user_id = v_uid;
+    if not found then raise exception 'No devices' using errcode = 'P0002'; end if;
+    perform gimi_private.push_dispatch_v67(v_uid, 'Гими', 'Уведомления работают. Так придёт новое предложение продавца.', 'test');
+    return jsonb_build_object('sent', true);
+  end if;
+  raise exception 'Unknown action' using errcode = '22023';
+end $function$
 ;
 
 CREATE OR REPLACE FUNCTION public.gimi_select_offer_v58(p_offer_id uuid, p_expected_price numeric, p_expected_description text)
@@ -8907,7 +9026,7 @@ AS $function$select hochu_workspace_private.api(p_action,p_data)$function$
 
 
 -- ============================================================================
--- Ограничения (первичные ключи, уникальность, проверки, затем внешние ключи) (632)
+-- Ограничения (первичные ключи, уникальность, проверки, затем внешние ключи) (640)
 -- ============================================================================
 
 alter table gimi_buyer_private.publications add constraint publications_pkey PRIMARY KEY (kind, item_id);
@@ -8917,6 +9036,8 @@ alter table gimi_journey_private.reminders add constraint reminders_pkey PRIMARY
 alter table gimi_launch_private.diagnostic_budget add constraint diagnostic_budget_pkey PRIMARY KEY (minute_at, scope);
 alter table gimi_launch_private.diagnostics add constraint diagnostics_pkey PRIMARY KEY (minute_at, code, phase, agent, version);
 alter table gimi_launch_private.rate_windows add constraint rate_windows_pkey PRIMARY KEY (actor, kind, seconds, window_at);
+alter table gimi_private.push_config_v67 add constraint push_config_v67_pkey PRIMARY KEY (key);
+alter table gimi_private.push_subscriptions_v67 add constraint push_subscriptions_v67_pkey PRIMARY KEY (id);
 alter table hochu_auction_private.auctions add constraint auctions_pkey PRIMARY KEY (request_id);
 alter table hochu_auction_private.bid_events add constraint bid_events_pkey PRIMARY KEY (id);
 alter table hochu_auction_private.notice_jobs add constraint notice_jobs_pkey PRIMARY KEY (request_id);
@@ -9061,6 +9182,11 @@ alter table public.seller_subscriptions add constraint seller_subscriptions_pkey
 alter table gimi_buyer_private.publications add constraint publications_kind_check CHECK ((kind = ANY (ARRAY['wish'::text, 'crowd'::text, 'kindness'::text])));
 alter table gimi_journey_private.launch add constraint launch_id_check CHECK (id);
 alter table gimi_launch_private.rate_windows add constraint rate_windows_used_check CHECK ((used > 0));
+alter table gimi_private.push_subscriptions_v67 add constraint push_subscriptions_v67_auth_check CHECK (((char_length(auth) >= 8) AND (char_length(auth) <= 100)));
+alter table gimi_private.push_subscriptions_v67 add constraint push_subscriptions_v67_endpoint_check CHECK ((((char_length(endpoint) >= 20) AND (char_length(endpoint) <= 2000)) AND (endpoint ~~ 'https://%'::text)));
+alter table gimi_private.push_subscriptions_v67 add constraint push_subscriptions_v67_endpoint_key UNIQUE (endpoint);
+alter table gimi_private.push_subscriptions_v67 add constraint push_subscriptions_v67_p256dh_check CHECK (((char_length(p256dh) >= 20) AND (char_length(p256dh) <= 300)));
+alter table gimi_private.push_subscriptions_v67 add constraint push_subscriptions_v67_user_agent_check CHECK ((char_length(user_agent) <= 300));
 alter table hochu_auction_private.auctions add constraint auctions_check CHECK ((ends_at > starts_at));
 alter table hochu_auction_private.auctions add constraint auctions_min_step_check CHECK (((min_step >= 0.01) AND (min_step <= (1000000000)::numeric)));
 alter table hochu_auction_private.notice_jobs add constraint notice_jobs_phase_check CHECK ((phase = ANY (ARRAY['end'::text, 'reminder'::text, 'done'::text])));
@@ -9310,6 +9436,7 @@ alter table gimi_journey_private.preferences add constraint preferences_user_id_
 alter table gimi_journey_private.reminders add constraint reminders_deal_id_fkey FOREIGN KEY (deal_id) REFERENCES public.deals(id) ON DELETE CASCADE;
 alter table gimi_journey_private.reminders add constraint reminders_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 alter table gimi_launch_private.rate_windows add constraint rate_windows_actor_fkey FOREIGN KEY (actor) REFERENCES auth.users(id) ON DELETE CASCADE;
+alter table gimi_private.push_subscriptions_v67 add constraint push_subscriptions_v67_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 alter table hochu_auction_private.auctions add constraint auctions_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 alter table hochu_auction_private.auctions add constraint auctions_request_id_fkey FOREIGN KEY (request_id) REFERENCES public.requests(id) ON DELETE CASCADE;
 alter table hochu_auction_private.bid_events add constraint bid_events_offer_id_fkey FOREIGN KEY (offer_id) REFERENCES public.offers(id) ON DELETE CASCADE;
@@ -9545,13 +9672,14 @@ alter table public.seller_subscriptions add constraint seller_subscriptions_sell
 
 
 -- ============================================================================
--- Индексы (190)
+-- Индексы (191)
 -- ============================================================================
 
 CREATE INDEX publications_paid_v58 ON gimi_buyer_private.publications USING btree (paid_order_id) WHERE (paid_order_id IS NOT NULL);
 CREATE INDEX publications_user_month_v58 ON gimi_buyer_private.publications USING btree (user_id, created_at);
 CREATE INDEX journey_reminder_deal_v59 ON gimi_journey_private.reminders USING btree (deal_id);
 CREATE INDEX launch_rate_expiry_v62 ON gimi_launch_private.rate_windows USING btree (window_at);
+CREATE INDEX push_subscriptions_user_v67 ON gimi_private.push_subscriptions_v67 USING btree (user_id);
 CREATE INDEX auction_buyer_idx ON hochu_auction_private.auctions USING btree (buyer_id);
 CREATE INDEX auction_events_offer_idx ON hochu_auction_private.bid_events USING btree (offer_id);
 CREATE INDEX auction_events_request_time_idx ON hochu_auction_private.bid_events USING btree (request_id, created_at DESC);
@@ -9741,7 +9869,7 @@ CREATE INDEX seller_subscriptions_match_idx ON public.seller_subscriptions USING
 
 
 -- ============================================================================
--- Триггеры (77)
+-- Триггеры (78)
 -- ============================================================================
 
 CREATE TRIGGER gimi_population_auth AFTER DELETE OR UPDATE OF deleted_at ON auth.users FOR EACH STATEMENT EXECUTE FUNCTION gimi_private.population_trigger_v57();
@@ -9793,6 +9921,7 @@ CREATE TRIGGER hochu_message_notify AFTER INSERT ON public.messages FOR EACH ROW
 CREATE TRIGGER hochu_rate_guard_messages_v15 BEFORE INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION public.hochu_rate_guard_v15();
 CREATE TRIGGER launch_message_v62 AFTER INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION gimi_launch_private.guard_insert('message', '30', '300');
 CREATE TRIGGER trade_voice_message_deleted_v55 AFTER DELETE ON public.messages FOR EACH ROW EXECUTE FUNCTION hochu_trade_private.voice_deleted();
+CREATE TRIGGER gimi_push_v67 AFTER INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION gimi_private.push_on_notification_v67();
 CREATE TRIGGER a_auction_offer_guard BEFORE INSERT OR UPDATE ON public.offers FOR EACH ROW EXECUTE FUNCTION hochu_auction_private.guard_offer();
 CREATE TRIGGER aa_request_expiry_offer BEFORE INSERT OR UPDATE ON public.offers FOR EACH ROW EXECUTE FUNCTION hochu_lifetime_private.guard_offer();
 CREATE TRIGGER aa_trade_offer_v55 BEFORE INSERT OR UPDATE OF valid_until ON public.offers FOR EACH ROW EXECUTE FUNCTION hochu_trade_private.offer_guard();
@@ -9824,7 +9953,7 @@ CREATE TRIGGER launch_upload_v62 AFTER INSERT ON storage.objects FOR EACH ROW EX
 
 
 -- ============================================================================
--- Row Level Security (148)
+-- Row Level Security (150)
 -- ============================================================================
 
 alter table gimi_buyer_private.publications enable row level security;
@@ -9834,6 +9963,8 @@ alter table gimi_journey_private.reminders enable row level security;
 alter table gimi_launch_private.diagnostic_budget enable row level security;
 alter table gimi_launch_private.diagnostics enable row level security;
 alter table gimi_launch_private.rate_windows enable row level security;
+alter table gimi_private.push_config_v67 enable row level security;
+alter table gimi_private.push_subscriptions_v67 enable row level security;
 alter table hochu_auction_private.auctions enable row level security;
 alter table hochu_auction_private.bid_events enable row level security;
 alter table hochu_auction_private.notice_jobs enable row level security;
@@ -10786,7 +10917,7 @@ create policy trade_voice_read_v55 on storage.objects as permissive for select t
 
 
 -- ============================================================================
--- Права на таблицы и последовательности (165)
+-- Права на таблицы и последовательности (167)
 -- ============================================================================
 
 revoke all on table gimi_buyer_private.publications from public, anon, authenticated, service_role;
@@ -10802,6 +10933,10 @@ revoke all on table gimi_launch_private.diagnostic_budget from public, anon, aut
 revoke all on table gimi_launch_private.diagnostics from public, anon, authenticated, service_role;
 
 revoke all on table gimi_launch_private.rate_windows from public, anon, authenticated, service_role;
+
+revoke all on table gimi_private.push_config_v67 from public, anon, authenticated, service_role;
+
+revoke all on table gimi_private.push_subscriptions_v67 from public, anon, authenticated, service_role;
 
 revoke all on table hochu_auction_private.auctions from public, anon, authenticated, service_role;
 
@@ -11192,7 +11327,7 @@ grant select (valid_for_days, expires_at, last_confirmed_at, expired_at, quantit
 
 
 -- ============================================================================
--- Права на функции (244)
+-- Права на функции (248)
 -- ============================================================================
 
 revoke all on function gimi_buyer_private.api(text) from public, anon, authenticated, service_role;
@@ -11221,6 +11356,10 @@ revoke all on function gimi_launch_private.consume(uuid,text,integer,integer) fr
 revoke all on function gimi_launch_private.guard_insert() from public, anon, authenticated, service_role;
 
 revoke all on function gimi_private.population_trigger_v57() from public, anon, authenticated, service_role;
+
+revoke all on function gimi_private.push_dispatch_v67(uuid,text,text,text) from public, anon, authenticated, service_role;
+
+revoke all on function gimi_private.push_on_notification_v67() from public, anon, authenticated, service_role;
 
 revoke all on function gimi_private.refresh_population_v57() from public, anon, authenticated, service_role;
 
@@ -11528,6 +11667,13 @@ grant execute on function public.gimi_journey_v59(text,jsonb) to authenticated;
 revoke all on function public.gimi_launch_v62(text,jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.gimi_launch_v62(text,jsonb) to anon;
 grant execute on function public.gimi_launch_v62(text,jsonb) to authenticated;
+
+revoke all on function public.gimi_push_hook_v67(text,text[]) from public, anon, authenticated, service_role;
+grant execute on function public.gimi_push_hook_v67(text,text[]) to anon;
+grant execute on function public.gimi_push_hook_v67(text,text[]) to service_role;
+
+revoke all on function public.gimi_push_v67(text,jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.gimi_push_v67(text,jsonb) to authenticated;
 
 revoke all on function public.gimi_select_offer_v58(uuid,numeric,text) from public, anon, authenticated, service_role;
 grant execute on function public.gimi_select_offer_v58(uuid,numeric,text) to authenticated;
