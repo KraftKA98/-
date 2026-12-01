@@ -216,6 +216,20 @@
     dock.style.setProperty('--iw', active.offsetWidth + 'px');
   }
 
+  /* Повторное нажатие на активный раздел возвращает к началу страницы. */
+  function initDockTop() {
+    const dock = document.querySelector('.bottom');
+    if (!dock) return;
+    dock.addEventListener('click', event => {
+      const tab = event.target.closest('.nav');
+      if (!tab || !tab.classList.contains('active')) return;
+      setTimeout(() => {
+        if (!tab.classList.contains('active')) return;
+        scrollTo({ top: 0, behavior: motionOn() ? 'smooth' : 'auto' });
+      }, 40);
+    }, true);
+  }
+
   /* ---------- Шапка: знак бренда и кнопка «Хочу» ---------- */
   function initHeader() {
     const row = document.querySelector('header>.row');
@@ -304,6 +318,7 @@
     initTilt();
     initMagnet();
     initSwipe();
+    initDockTop();
     typePlaceholder();
     syncUi();
     new MutationObserver(() => { if (!syncTimer) syncTimer = setTimeout(syncUi, 120); }).observe(document.querySelector('.app'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
