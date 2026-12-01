@@ -434,3 +434,28 @@ header button.brand:focus-visible{outline:3px solid #86a58c;outline-offset:3px}
 /* ---------- 70: заглушка, пока фото грузится ---------- */
 .request-cover:has(>img[hidden]),.request-cover:has(>img:not([src])){background:linear-gradient(100deg,#e6eadc 25%,#f5f5ec 45%,#e6eadc 65%) 0 0/220% 100%;animation:shimmer-v64 1.4s linear infinite}
 html[data-motion-v64="off"] .request-cover{animation:none!important}
+
+/* ---------- 72: разбор желания, экран желания, продавцам, экономия ---------- */
+.wish-parsed-v72{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:30px;margin-top:10px;max-width:600px}
+.more-v72{margin:14px 0 4px;border-radius:18px;background:rgba(227,234,215,.45);border:1px solid rgba(47,74,58,.07)}
+.more-v72>summary{padding:14px 16px;font-weight:650;color:var(--forest);cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.more-v72>summary::-webkit-details-marker{display:none}
+.more-v72>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .25s var(--ease);margin-right:4px}
+.more-v72[open]>summary::after{transform:rotate(-135deg)}
+.more-body-v72{display:grid;gap:8px;padding:0 12px 12px}
+.more-body-v72 .btn{margin:0;text-decoration:none}
+.same-v72{margin-top:10px}
+.savings-v72{display:grid;gap:4px;margin:0 0 14px;padding:18px;border-radius:22px;background:linear-gradient(150deg,#e3ead7,#f6f3e9);border:1px solid rgba(47,74,58,.08)}
+.savings-v72 strong{font-size:22px;letter-spacing:-.03em;color:var(--forest-deep);font-variant-numeric:tabular-nums}
+.seller-intro-v72 .lead-v72{font-size:18px;line-height:1.45;margin:0 0 16px;color:var(--graphite)}
+.seller-stats-v72{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.seller-stats-v72>div{padding:14px 10px;border-radius:18px;background:var(--paper);border:1px solid rgba(27,34,29,.07);text-align:center;min-width:0}
+.seller-stats-v72 strong{display:block;font-size:clamp(17px,5vw,24px);letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.seller-stats-v72 span{font-size:12.5px;color:var(--muted)}
+.seller-steps-v72{margin:0 0 14px;padding-left:22px;display:grid;gap:8px}
+.seller-intro-v72 .btn+.btn{margin-top:8px}
+.push-offer-v72{position:fixed;z-index:19;left:50%;transform:translateX(-50%);bottom:calc(var(--dock-h) + 34px + env(safe-area-inset-bottom));width:min(calc(100vw - 24px),480px);display:flex;align-items:center;gap:12px;padding:14px 14px 14px 18px;border-radius:22px;background:linear-gradient(160deg,#3f6450,#22382b);color:#f4f1e8;box-shadow:var(--shadow-3);animation:sheet-v64 .45s var(--ease)}
+.push-offer-v72>div{flex:1;min-width:0;display:grid;gap:2px}
+.push-offer-v72 span{font-size:13.5px;color:#c9d3c0}
+.push-offer-v72 .btn{background:#f4f1e8;color:#22382b;min-height:42px;flex:none}
+.push-offer-close-v72{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);color:#f4f1e8;font-size:20px}

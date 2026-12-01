@@ -67,6 +67,35 @@
     }
   });
 
+  /* После публикации желания один раз предлагаем включить уведомления: в этот момент понятно, зачем они. */
+  const ASK_KEY = 'gimi-push-asked-v72';
+  window.gimiPushOfferV67 = async () => {
+    if (typeof user === 'undefined' || !user || document.getElementById('pushOfferV72')) return;
+    try { if (Date.now() - Number(localStorage.getItem(ASK_KEY) || 0) < 14 * 86400000) return; } catch { /* хранилище недоступно */ }
+    const kind = await state().catch(() => 'unsupported');
+    if (kind !== 'off' && kind !== 'ios-install') return;
+    const bar = document.createElement('aside');
+    bar.id = 'pushOfferV72';
+    bar.className = 'push-offer-v72';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = kind === 'off'
+      ? '<div><strong>Сообщить о первом предложении?</strong><span>Пришлём уведомление, когда продавец ответит.</span></div><button type="button" class="btn" data-push-offer-v72="yes">Включить</button><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Не сейчас">×</button>'
+      : '<div><strong>Не пропустите предложения</strong><span>Добавьте Гими на экран «Домой» — тогда сможем присылать уведомления.</span></div><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
+    document.body.append(bar);
+    setTimeout(() => bar.remove(), 20000);
+  };
+  document.addEventListener('click', async event => {
+    const button = event.target.closest?.('[data-push-offer-v72]');
+    if (!button) return;
+    try { localStorage.setItem(ASK_KEY, String(Date.now())); } catch { /* хранилище недоступно */ }
+    const bar = document.getElementById('pushOfferV72');
+    if (button.dataset.pushOfferV72 === 'yes') {
+      button.disabled = true;
+      try { await enable(); toast('Уведомления включены'); } catch (error) { toast('Не получилось: ' + String(error?.message || error)); }
+    }
+    bar?.remove();
+  });
+
   /* Строка управления появляется вверху окна «Уведомления». */
   const modalBase = modal;
   modal = function (html) {
