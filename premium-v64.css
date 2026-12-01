@@ -101,9 +101,11 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
 .tab.active{background:var(--paper);color:var(--graphite);box-shadow:var(--shadow-1)}
 
 /* ---------- Состояния загрузки ---------- */
-.loader{position:relative;min-height:132px;border-radius:24px;border:1px solid rgba(27,34,29,.06);background:linear-gradient(100deg,#ecefe3 20%,#f8f7ef 40%,#ecefe3 60%) 0 0/220% 100%;animation:shimmer-v64 1.5s linear infinite;color:#6c7a6a;font-size:13px;font-weight:600;display:flex;align-items:flex-end;justify-content:center;padding:14px;letter-spacing:.02em}
-.loader::before{content:"";position:absolute;left:20px;top:20px;width:44px;height:44px;border-radius:14px;background:rgba(255,253,248,.75);box-shadow:64px 6px 0 -14px rgba(255,253,248,.75)}
-.loader::after{content:"";position:absolute;left:20px;right:20px;top:78px;height:12px;border-radius:6px;background:rgba(255,253,248,.75)}
+.loader:not(:has(*)){position:relative;min-height:132px;border-radius:24px;border:1px solid rgba(27,34,29,.06);background:linear-gradient(100deg,#ecefe3 20%,#f8f7ef 40%,#ecefe3 60%) 0 0/220% 100%;animation:shimmer-v64 1.5s linear infinite;color:#6c7a6a;font-size:13px;font-weight:600;display:flex;align-items:flex-end;justify-content:center;padding:14px;letter-spacing:.02em}
+.loader:not(:has(*))::before{content:"";position:absolute;left:20px;top:20px;width:44px;height:44px;border-radius:14px;background:rgba(255,253,248,.75);box-shadow:64px 6px 0 -14px rgba(255,253,248,.75)}
+.loader:not(:has(*))::after{content:"";position:absolute;left:20px;right:20px;top:78px;height:12px;border-radius:6px;background:rgba(255,253,248,.75)}
+/* Контейнер, в который уже загрузили содержимое, перестаёт быть заглушкой. */
+.loader:has(*){padding:0;text-align:start;color:inherit}
 @keyframes shimmer-v64{to{background-position:-220% 0}}
 
 /* ---------- Модальные окна и шторки ---------- */
@@ -289,6 +291,16 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
 .foot-v64 button{background:none;color:var(--forest);font-weight:650;font-size:13px;padding:8px 4px;border-bottom:1px solid rgba(47,74,58,.25)}
 
 /* Уточнения поверх прежних слоёв */
+.wish-card,.crowd-card-v44{padding:16px}
+.wish-card>.request-cover,.wish-card>.empty-cover-v56,.crowd-card-v44>.crowd-cover-v44,.crowd-card-v44>.empty-cover-v56{margin:12px 0 2px}
+.wish-card>h3,.crowd-card-v44>h3{margin:10px 0 4px}
+.wish-footer{padding-top:12px;margin-top:10px}
+.wish-footer>.btn{margin-top:10px}
+.wish-price-row-v49,.request-price-v49{flex-wrap:wrap;gap:8px 12px}
+.wish-price-row-v49 .wish-budget,.request-price-v49 .price{flex:1 1 auto;overflow-wrap:normal}
+.wish-budget small{display:block;white-space:nowrap;font-size:12.5px;letter-spacing:.01em}
+.wish-budget strong,.wish-price-row-v49 .wish-budget strong,.request-price-v49 .price{display:block;white-space:nowrap;font-size:clamp(20px,6vw,26px);line-height:1.2}
+
 .home-paths-v32 .home-path-v32{background:var(--paper);border-color:rgba(27,34,29,.07);color:var(--graphite);overflow-wrap:normal}
 .home-paths-v32 .home-path-v32:hover{background:#fff}
 .home-paths-v32 .home-path-v32 small{color:var(--muted);font-size:13px}
@@ -342,6 +354,6 @@ html[data-motion-v64="off"] .story-head-v64{min-height:0}
 html[data-motion-v64="off"] .story-v64 li{position:static;opacity:1;transform:none;margin:0 0 16px}
 html[data-motion-v64="off"] .ticker-track-v64{animation:none;flex-wrap:wrap;white-space:normal;gap:8px 34px}
 html[data-motion-v64="off"] .stage-inner-v64{transform:none}
-html[data-motion-v64="off"] .loader{animation:none}
+html[data-motion-v64="off"] .loader{animation:none!important}
 @media(prefers-reduced-motion:reduce){html:not([data-motion-v64="on"]) .ticker-track-v64{animation:none}}
 @media(max-width:380px){.hero-v64 h1{font-size:44px}.want-v64{padding:0 20px}.fc-offer-v64{width:186px}.bottom .nav{font-size:10px}}
