@@ -430,3 +430,7 @@ header button.brand:focus-visible{outline:3px solid #86a58c;outline-offset:3px}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .request-cover>.chip{bottom:6px;right:6px;font-size:11px;padding:3px 7px}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .crowd-card-v44>.btn{order:3;min-height:38px;padding:6px 8px;font-size:13px;margin-top:6px}
 @media(min-width:900px){:is(#catalogRequests,#homeRequests)[data-view-v69="grid"]{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}}
+
+/* ---------- 70: заглушка, пока фото грузится ---------- */
+.request-cover:has(>img[hidden]),.request-cover:has(>img:not([src])){background:linear-gradient(100deg,#e6eadc 25%,#f5f5ec 45%,#e6eadc 65%) 0 0/220% 100%;animation:shimmer-v64 1.4s linear infinite}
+html[data-motion-v64="off"] .request-cover{animation:none!important}
