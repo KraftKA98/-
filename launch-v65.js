@@ -1,0 +1,81 @@
+/* Гими 65 — вход и согласие, прямые ссылки на желания, лента для гостей. Права и данные проверяет сервер, как и раньше. */
+(() => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  /* ---------- Вход и регистрация ---------- */
+  openAuth = function () {
+    modal({
+      title: 'Вход в Гими',
+      body: `<p class="auth-lead-v65">Войдите, чтобы публиковать желания, получать предложения продавцов и переписываться.</p>
+<form onsubmit="authSubmit(event)" class="auth-form-v65">
+<div class="fieldset"><label class="fieldlabel" for="authEmailV65">Электронная почта</label><input class="field" id="authEmailV65" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="name@example.ru"></div>
+<div class="fieldset"><label class="fieldlabel" for="authPasswordV65">Пароль</label><input class="field" id="authPasswordV65" name="password" type="password" minlength="6" required autocomplete="current-password" placeholder="Не короче 6 символов"></div>
+<button class="btn block" type="submit" name="action" value="login" data-main-action-v51>Войти</button>
+<div class="auth-new-v65"><p><strong>Впервые в Гими?</strong> Введите почту и придумайте пароль выше — мы пришлём письмо для подтверждения.</p>
+<label class="auth-consent-v65"><input type="checkbox" name="consent"><span>Я принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и даю согласие на обработку персональных данных по <a href="./privacy.html" target="_blank" rel="noopener">политике конфиденциальности</a></span></label>
+<button class="btn ghost block" type="submit" name="action" value="signup">Создать аккаунт</button></div>
+</form>
+<button class="mini-link auth-forgot-v65" type="button" onclick="openPasswordRecoveryV29()">Забыли пароль?</button>`
+    });
+  };
+  const authSubmitBase = authSubmit;
+  authSubmit = function (event) {
+    if (event.submitter?.value === 'signup' && !event.target.elements.consent?.checked) {
+      event.preventDefault();
+      toast('Чтобы создать аккаунт, отметьте согласие с условиями');
+      event.target.elements.consent?.focus();
+      return;
+    }
+    return authSubmitBase.apply(this, arguments);
+  };
+
+  /* ---------- Ссылка на желание ведёт прямо в приложение ---------- */
+  function wishLink(id) {
+    const url = new URL(location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('wish', id);
+    return url.href;
+  }
+  shareWish = async function (id) {
+    const wish = requests.find(item => item.id === id);
+    const link = wishLink(id);
+    const title = wish?.title ? 'Желание в Гими: ' + wish.title : 'Желание в Гими';
+    try {
+      if (navigator.share) await navigator.share({ title, url: link });
+      else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); }
+      else prompt('Ссылка на желание', link);
+    } catch (error) {
+      if (error.name !== 'AbortError') toast('Не удалось поделиться ссылкой');
+    }
+  };
+  async function openLinkedWish() {
+    const id = new URLSearchParams(location.search).get('wish');
+    if (!id || !UUID.test(id)) return;
+    const clean = new URL(location.href);
+    clean.searchParams.delete('wish');
+    history.replaceState(history.state, '', clean.pathname + clean.search + clean.hash);
+    /* Ждём первую загрузку ленты, затем при необходимости дозагружаем само желание. */
+    for (let tries = 0; tries < 40 && !(db && requests.length); tries += 1) await new Promise(resolve => setTimeout(resolve, 250));
+    if (!db) return;
+    if (!requests.some(item => item.id === id)) {
+      try {
+        const { data } = await db.from('requests').select('*').eq('id', id).maybeSingle();
+        if (data && !data.is_hidden) requests.push(data);
+      } catch { /* покажем понятное сообщение ниже */ }
+    }
+    if (requests.some(item => item.id === id)) { navigate('catalog'); showRequest(id); }
+    else toast('Это желание больше недоступно');
+  }
+
+  /* ---------- Лента для гостей: объясняем раздел вместо окна входа ---------- */
+  const loadSocialBase = loadSocialFeed;
+  loadSocialFeed = function () {
+    if (user) return loadSocialBase.apply(this, arguments);
+    const host = $('socialContent');
+    if (!host) return;
+    host.innerHTML = `<section class="guest-v65"><h3>Лента сообщества</h3><p>Здесь покупатели и продавцы делятся находками, отзывами и историями сделок. Читать и публиковать могут участники Гими.</p><ul><li>Публикации и Stories по вашим интересам</li><li>Сообщества по категориям</li><li>Реакции и обсуждения желаний</li></ul><button class="btn block" type="button" data-main-action-v51 onclick="openAuth()">Войти или создать аккаунт</button><button class="btn ghost block" type="button" onclick="navigate('catalog')">Смотреть желания без входа</button></section>`;
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openLinkedWish); else openLinkedWish();
+})();
