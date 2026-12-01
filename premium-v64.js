@@ -230,6 +230,13 @@
     }, true);
   }
 
+  /* Логотип: на главную и к началу страницы. */
+  window.goHomeV68 = () => {
+    const smooth = motionOn() ? 'smooth' : 'auto';
+    if (typeof mode !== 'undefined' && mode !== 'home') { try { navigate('home'); } catch (error) { console.warn('Гими: переход на главную', error); } }
+    setTimeout(() => scrollTo({ top: 0, behavior: smooth }), 60);
+  };
+
   /* ---------- Шапка: знак бренда и кнопка «Хочу» ---------- */
   function initHeader() {
     const row = document.querySelector('header>.row');
