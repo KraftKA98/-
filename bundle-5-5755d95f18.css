@@ -739,7 +739,18 @@ header button.brand:hover .brand-g-v74 circle{transform-origin:60px 60px;animati
 .wish-card .empty-cover-v56[data-cover-v77="4"]{background:#e9e7ee;color:#5b5676}
 .wish-card .empty-cover-v56[data-cover-v77="5"]{background:#edefd6;color:#66702f}
 .wish-card .empty-cover-v56[data-cover-v77] .cat-icon-v77{width:30px;height:30px;stroke-width:1.5}
-:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card .empty-cover-v56[data-cover-v77] .cat-icon-v77{width:34%;height:auto;max-width:64px;stroke-width:1.3}
+/* Картинка по смыслу: крупный рисунок на мягком светлом круге. */
+.wish-card .empty-cover-v56[data-cover-v77]{position:relative;overflow:hidden;isolation:isolate}
+.wish-card .empty-cover-v56[data-cover-v77]::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:70%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85),rgba(255,255,255,.35) 70%)}
+.wish-card .empty-cover-v56[data-cover-v77] .art-v81{width:40px;height:40px;stroke-width:1.2}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card .empty-cover-v56[data-cover-v77] .art-v81{width:46%;height:auto;max-width:none;stroke-width:1.05}
+:is(#catalogRequests,#homeRequests):not([data-view-v69="grid"]) .wish-card .empty-cover-v56[data-cover-v77]::before{width:auto;height:150%}
+
+/* ---------- Форма желания: заметное приглашение добавить фото ---------- */
+.photo-ask-v81{padding:16px;border-radius:20px;background:rgba(227,234,215,.55);border:1px solid rgba(47,74,58,.07)}
+.photo-ask-lead-v81{margin:4px 0 6px;font-size:15px;line-height:1.4;color:var(--graphite)}
+.photo-ask-v81 .request-photo-add{display:flex;width:100%;min-height:76px;margin-top:10px;border:1.5px dashed #a9b89d;border-radius:16px;background:rgba(255,253,248,.8);color:var(--forest);font-weight:680;box-shadow:none}
+.photo-ask-v81 .request-photo-add:hover{background:#fff;border-color:#6f8f78}
 
 /* ---------- Метка «Будь первым» ---------- */
 .first-v77{display:none}

@@ -39,7 +39,7 @@ function queueRequestPhotos(){
   }).catch(()=>{});
 }
 function requestPhotoEditorMarkup(){
-  return `<section class="fieldset"><span class="fieldlabel">Фото-примеры желания</span><p class="small muted">До 5 фотографий, каждая до 5 МБ. JPEG, PNG или WebP. Фото будут видны вместе с желанием.</p><label class="btn ghost request-photo-add">＋ Добавить фото<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request-photos onchange="addRequestPhotos(this)"></label><div id="requestPhotoDraft" class="request-photo-draft"></div><div id="requestEditorError" class="notice" role="alert" hidden></div></section>`;
+  return `<section class="fieldset photo-ask-v81"><span class="fieldlabel">Фото-пример желания</span><p class="photo-ask-lead-v81">Добавь фото или скриншот похожей вещи — продавцу проще понять, что ты ищешь. Без фото на карточке будет рисунок по смыслу.</p><p class="small muted">До 5 фотографий, каждая до 5 МБ. JPEG, PNG или WebP.</p><label class="btn ghost request-photo-add">＋ Добавить фото или скриншот<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request-photos onchange="addRequestPhotos(this)"></label><div id="requestPhotoDraft" class="request-photo-draft"></div><div id="requestEditorError" class="notice" role="alert" hidden></div></section>`;
 }
 function renderRequestPhotoDraft(){
   const host=$('requestPhotoDraft'),state=requestEditorState;if(!host||!state)return;

@@ -1602,13 +1602,80 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     }
   }
 
-  /* ---------- Карточка без фото: цвет и значок категории вместо серой заглушки ---------- */
+  /* ---------- Карточка без фото: картинка по смыслу желания ----------
+     Сначала ищем знакомое слово в названии, затем берём рисунок категории. Оттенок фона зависит
+     от самого желания, чтобы соседние карточки одной категории не сливались. */
+  const ART = {
+    phone: '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M10.500 5h3"/><circle cx="12" cy="18" r=".6"/>',
+    laptop: '<rect x="4.500" y="5" width="15" height="10" rx="1.500"/><path d="M2 18.500h20l-1.500-3.500h-17z"/>',
+    tablet: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/>',
+    headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.500"/><rect x="17" y="14" width="4" height="6" rx="1.500"/>',
+    tv: '<rect x="3" y="5" width="18" height="12" rx="1.500"/><path d="M8 20h8M12 17v3"/>',
+    camera: '<path d="M3 8h4l1.500-2.500h7L17 8h4v11H3z"/><circle cx="12" cy="13.500" r="3.500"/>',
+    console: '<path d="M7 8h10a4.500 4.500 0 0 1 4.400 5.400l-.800 3.800a2 2 0 0 1-3.500.900L15 16H9l-2.100 2.100a2 2 0 0 1-3.500-.900l-.800-3.800A4.500 4.500 0 0 1 7 8z"/><path d="M7.500 11v3M6 12.500h3"/><circle cx="16.500" cy="12.500" r=".7"/>',
+    watch: '<rect x="7" y="7" width="10" height="10" rx="3"/><path d="M9 7l.800-4h4.400l.800 4M9 17l.800 4h4.400l.800-4M12 10v2.500l1.500 1"/>',
+    car: '<path d="M3 16v-3.500l2-5h14l2 5V16zM3 12.500h18"/><circle cx="7" cy="16.500" r="1.800"/><circle cx="17" cy="16.500" r="1.800"/>',
+    tire: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
+    bike: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l4 8M9 6h3M15 8l-1-3h2.500"/>',
+    table: '<path d="M3 8h18M5 8v11M19 8v11M5 12h14"/>',
+    bed: '<path d="M3 18v-8M3 13h18v5M21 18v-5a3 3 0 0 0-3-3h-7v3"/><circle cx="7" cy="10.500" r="1.500"/>',
+    wardrobe: '<rect x="5" y="3" width="14" height="16" rx="1"/><path d="M12 3v16M10 11v1.500M14 11v1.500M7 19v2M17 19v2"/>',
+    fridge: '<rect x="6" y="2.500" width="12" height="19" rx="1.500"/><path d="M6 10h12M9 5.500v2M9 12.500v3"/>',
+    vacuum: '<circle cx="12" cy="14" r="7"/><circle cx="12" cy="14" r="2.500"/><path d="M9 5h6"/>',
+    coffee: '<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2"/>',
+    shoes: '<path d="M3 17v-6l4 1 2-4 3 5 6 1.500a3 3 0 0 1 3 2.500zM3 19h18"/>',
+    bag: '<path d="M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2"/>',
+    stroller: '<path d="M4 5h2l2 9h9a5 5 0 0 0-5-9v9"/><circle cx="9" cy="18.500" r="1.500"/><circle cx="16" cy="18.500" r="1.500"/>',
+    book: '<path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.500-6 0-8 1.500zM12 6v13"/>',
+    drill: '<path d="M4 9h9v4H4zM13 10h5l2 1.500-2 1.500h-5M7 13v6h3v-6"/>',
+    cake: '<path d="M4 14h16v5H4zM6 14v-4h12v4M12 10V6"/><circle cx="12" cy="4.500" r="1"/>'
+  };
+  const WORDS = [
+    [/айфон|iphone|смартфон|телефон|samsung|galaxy|xiaomi|redmi|pixel|honor|huawei|realme/, 'phone'],
+    [/ноутбук|macbook|макбук|laptop/, 'laptop'],
+    [/планшет|ipad|айпад|электронн\S* книг/, 'tablet'],
+    [/наушник|airpods|гарнитура/, 'headphones'],
+    [/телевизор|монитор|проектор/, 'tv'],
+    [/фотоаппарат|фотокамер|видеокамер|объектив|canon|nikon|fujifilm|gopro/, 'camera'],
+    [/приставк|playstation|ps ?[45]|xbox|nintendo|геймпад/, 'console'],
+    [/часы|часов|watch/, 'watch'],
+    [/шин[аыу]|резин[аыу]|диск[иа]|колес|колёс/, 'tire'],
+    [/велосипед|самокат/, 'bike'],
+    [/автомобил|машин[аую]|кроссовер|седан|toyota|bmw|kia|hyundai|lada|лада|минивэн/, 'car'],
+    [/диван|кресл/, 'Мебель'],
+    [/кроват|матрас/, 'bed'],
+    [/шкаф|комод|гарнитур|стеллаж/, 'wardrobe'],
+    [/стол|стул/, 'table'],
+    [/холодильник|морозильн/, 'fridge'],
+    [/пылесос/, 'vacuum'],
+    [/стиральн|посудомо|сушильн/, 'Бытовая техника'],
+    [/кофемашин|кофеварк|чайник/, 'coffee'],
+    [/кроссовк|ботинк|обув|туфл|сапог|кеды/, 'shoes'],
+    [/сумк|рюкзак|чемодан/, 'bag'],
+    [/пальто|куртк|пуховик|костюм|плать|джинс/, 'Одежда'],
+    [/коляск|автокресл/, 'stroller'],
+    [/игрушк|lego|лего|конструктор/, 'Детские товары'],
+    [/гитар|пианино|синтезатор|барабан/, 'Хобби и отдых'],
+    [/книг|учебник/, 'book'],
+    [/дрель|шуруповерт|шуруповёрт|перфоратор|болгарк/, 'drill'],
+    [/торт|выпечк|пирог/, 'cake'],
+    [/квартир|комнат|дом[аеу]?(?![а-яё])|дач[аиу]|гараж/, 'Недвижимость'],
+    [/собак|кошк|котён|котен|щен|корм для/, 'Животные'],
+    [/тур(?![а-яё])|путёвк|путевк|отель|экскурси/, 'Путешествия'],
+    [/ремонт|уборк|переезд|перетяжк|установк/, 'Услуги']
+  ];
+  const artFor = (title, category) => {
+    const text = String(title || '').toLowerCase();
+    for (const [pattern, key] of WORDS) if (pattern.test(text)) return ART[key] || ICONS[key];
+    const group = groupOf(category);
+    return ICONS[group ? group[1] : 'Другое'] || ICONS['Другое'];
+  };
+  const shade = id => { let h = 0; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; };
   function paintCovers(root) {
     for (const cover of root.querySelectorAll('.wish-card .empty-cover-v56:not([data-cover-v77])')) {
-      const card = cover.closest('.wish-card'), label = card.querySelector('.wish-meta span:last-child');
-      const group = groupOf(label?.textContent), name = group ? group[1] : 'Другое';
-      cover.dataset.coverV77 = String(tint(name));
-      cover.innerHTML = svg(name);
+      const card = cover.closest('.wish-card');
+      cover.dataset.coverV77 = String(shade(card.dataset.wishId || card.querySelector('h3')?.textContent));
+      cover.innerHTML = `<svg class="cat-icon-v77 art-v81" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${artFor(card.querySelector('h3')?.textContent, card.querySelector('.wish-meta span:last-child')?.textContent)}</svg>`;
     }
   }
 
