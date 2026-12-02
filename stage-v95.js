@@ -1,7 +1,8 @@
 /* Гими 95 — на главной вместо выдуманного примера показываются настоящие желания.
    Покупателю и гостю — свежие желания, на которые уже отвечают продавцы; продавцу — те, у которых истекает срок.
    Карточка меняется раз в минуту, по нажатию открывается само желание. Чужие цены не показываются: их видит только автор.
-   Если подходящих желаний меньше трёх, остаётся прежняя демонстрация. Данные только читаются. */
+   Хватает одного желания, свои тоже считаются; прежняя демонстрация остаётся, только когда открытых желаний нет совсем.
+   Данные только читаются. */
 (() => {
   const stage = document.querySelector('#heroV64 .stage-v64'), inner = stage?.querySelector('.stage-inner-v64');
   const tag = stage?.querySelector('.demo-tag-v64');
@@ -11,7 +12,7 @@
   };
   if (!stage || !tag || !cards || Object.values(cards).some(card => !card)) return;
 
-  const MINUTE = 60000, NEED = 3, KEEP = 5;
+  const MINUTE = 60000, NEED = 1, KEEP = 5;
   const demo = { tag: tag.textContent, html: Object.fromEntries(Object.entries(cards).map(([key, card]) => [key, card.innerHTML])) };
   const state = { list: [], index: 0, id: null, loading: false, asked: new Set() };
 
@@ -30,15 +31,16 @@
     return s && !s.unavailable ? Math.max(0, Number(s.offer_count) || 0) : null;
   };
   const open = () => {
-    const id = me(), t = now();
+    const t = now();
     return rows().filter(row => row && row.status === 'open' && !row.is_hidden && !row.expired_at && String(row.title || '').trim()
-      && (!row.expires_at || Date.parse(row.expires_at) > t) && row.buyer_id !== id);
+      && (!row.expires_at || Date.parse(row.expires_at) > t));
   };
 
   /* Продавцу — те, у кого срок ближе всего к концу; остальным — сначала с откликами, потом самые свежие. */
   function pick() {
     const list = open();
-    if (isSeller()) return list.filter(row => row.expires_at).sort((a, b) => Date.parse(a.expires_at) - Date.parse(b.expires_at)).slice(0, KEEP);
+    const end = row => row.expires_at ? Date.parse(row.expires_at) : Infinity;
+    if (isSeller()) return list.sort((a, b) => end(a) - end(b) || Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, KEEP);
     return list.sort((a, b) => (count(b) || 0) - (count(a) || 0) || Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, KEEP);
   }
 
@@ -78,12 +80,13 @@
   }
 
   function show(row) {
-    const seller = isSeller(), n = count(row), title = String(row.title).trim(), city = String(row.city || '').trim();
-    const who = el('div', '', 'who-v64'); who.append(el('i', title.charAt(0).toUpperCase()), el('small', city ? 'Покупатель · ' + city : 'Покупатель'));
+    const own = !!me() && row.buyer_id === me(), seller = isSeller() && !own, n = count(row), title = String(row.title).trim(), city = String(row.city || '').trim();
+    const who = el('div', '', 'who-v64'); who.append(el('i', title.charAt(0).toUpperCase()), el('small', own ? 'Твоё желание' : city ? 'Покупатель · ' + city : 'Покупатель'));
     const budget = Number(row.budget) > 0 ? 'Бюджет до ' + Number(row.budget).toLocaleString('ru-RU') + ' ₽' : 'Бюджет обсуждается';
     fill(cards.wish, who, el('small', 'Желание'), el('b', title), el('span', budget, 'tag-v64'), el('span', 'Открыть желание', 'open-v95'));
 
-    if (n > 0) fill(cards.o1, el('small', 'Продавцы уже ответили'), el('b', n + ' ' + plural(n, 'предложение', 'предложения', 'предложений')), el('span', 'Автор сравнивает условия'));
+    if (n > 0) fill(cards.o1, el('small', 'Продавцы уже ответили'), el('b', n + ' ' + plural(n, 'предложение', 'предложения', 'предложений')), el('span', own ? 'Открой и сравни условия' : 'Автор сравнивает условия'));
+    else if (n === 0 && own) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Ждём продавцов'), el('span', 'Оно уже в каталоге'));
     else if (n === 0) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Будь первым'), el('span', 'Автор сразу увидит ответ'));
     else fill(cards.o1, el('small', 'Опубликовано'), el('b', ago(row)), el('span', 'Продавцы предлагают цену'));
 
@@ -94,7 +97,7 @@
 
     fill(cards.o3, el('small', 'Где нужно'), el('b', city || 'Любой город'), el('span', String(row.category || 'Категория не указана')));
 
-    tag.textContent = seller ? 'Срок истекает' : 'Сейчас на Гими';
+    tag.textContent = seller && row.expires_at ? 'Срок истекает' : 'Сейчас на Гими';
     stage.dataset.liveV95 = '1'; state.id = row.id;
     stage.removeAttribute('aria-hidden');
     inner.setAttribute('role', 'link'); inner.tabIndex = 0; inner.setAttribute('aria-label', 'Открыть желание: ' + title);
