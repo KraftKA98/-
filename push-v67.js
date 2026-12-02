@@ -7,7 +7,7 @@
   const keyBytes = () => { const pad = '='.repeat((4 - VAPID_PUBLIC.length % 4) % 4), raw = atob((VAPID_PUBLIC + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, ch => ch.charCodeAt(0)); };
   const call = async (action, data = {}) => { const { data: result, error } = await db.rpc('gimi_push_v67', { p_action: action, p_data: data }); if (error) throw error; return result; };
   const payload = sub => { const json = sub.toJSON(); return { endpoint: json.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth, user_agent: navigator.userAgent.slice(0, 300) }; };
-  const ready = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('Служебный скрипт сайта ещё не готов. Обновите страницу.')), 4000))]);
+  const ready = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('Служебный скрипт сайта ещё не готов. Обнови страницу.')), 4000))]);
   async function current() { const reg = await ready(); return reg.pushManager.getSubscription(); }
 
   async function state() {
@@ -32,11 +32,11 @@
   }
 
   const TEXT = {
-    'ios-install': ['Уведомления на iPhone', 'Сначала добавьте Гими на экран «Домой»: в Safari нажмите «Поделиться», затем «На экран „Домой“». Откройте Гими с иконки и вернитесь сюда.'],
+    'ios-install': ['Уведомления на iPhone', 'Сначала добавь Гими на экран «Домой»: в Safari нажми «Поделиться», затем «На экран „Домой“». Открой Гими с иконки и вернись сюда.'],
     unsupported: ['Уведомления на устройство', 'Этот браузер не поддерживает уведомления сайта. Новые события видны в колокольчике.'],
-    denied: ['Уведомления запрещены', 'Разрешите уведомления для Гими в настройках устройства, затем откройте это окно снова.'],
+    denied: ['Уведомления запрещены', 'Разреши уведомления для Гими в настройках устройства, затем открой это окно снова.'],
     off: ['Уведомления на этом устройстве', 'Сообщим о новом предложении продавца и о сообщении, даже когда Гими закрыт.'],
-    stale: ['Уведомления на этом устройстве', 'Устройство привязано к другому аккаунту. Включите уведомления заново.'],
+    stale: ['Уведомления на этом устройстве', 'Устройство привязано к другому аккаунту. Включи уведомления заново.'],
     on: ['Уведомления включены', 'Это устройство получает уведомления Гими.']
   };
   async function renderRow() {
@@ -60,7 +60,7 @@
       if (action === 'test') { await call('test'); toast('Отправили проверочное уведомление'); }
     } catch (error) {
       const message = String(error?.message || error);
-      toast(/Too many/.test(message) ? 'Подождите 20 секунд и повторите' : /No devices/.test(message) ? 'Сначала включите уведомления' : 'Не получилось: ' + message);
+      toast(/Too many/.test(message) ? 'Подожди 20 секунд и повтори' : /No devices/.test(message) ? 'Сначала включи уведомления' : 'Не получилось: ' + message);
     } finally {
       button.disabled = false;
       renderRow();
@@ -80,7 +80,7 @@
     bar.setAttribute('role', 'status');
     bar.innerHTML = kind === 'off'
       ? '<div><strong>Сообщить о первом предложении?</strong><span>Пришлём уведомление, когда продавец ответит.</span></div><button type="button" class="btn" data-push-offer-v72="yes">Включить</button><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Не сейчас">×</button>'
-      : '<div><strong>Не пропустите предложения</strong><span>Добавьте Гими на экран «Домой» — тогда сможем присылать уведомления.</span></div><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
+      : '<div><strong>Не пропусти предложения</strong><span>Добавь Гими на экран «Домой» — тогда сможем присылать уведомления.</span></div><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
     document.body.append(bar);
     setTimeout(() => bar.remove(), 20000);
   };

@@ -28,7 +28,7 @@ async function openRequestLifetime(id){
  try{
   const {data:request,error}=await db.from('requests').select('id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity').eq('id',id).maybeSingle();if(error)throw error;
   if(user?.id!==owner)return;if(!request||request.buyer_id!==owner||request.is_hidden)throw Error('Желание недоступно');
-  modal({title:'Подтвердить актуальность',body:`<p>${esc(request.title)}</p>${requestLifetimeBadge(request)}<form id="requestLifetimeForm">${requestLifetimeFieldMarkup(request.valid_for_days||30)}<p class="small muted">Подтвердите, что всё ещё ищете товар. Срок будет не короче выбранного периода от сегодня. Полученные предложения сохранятся. Срок и шаг уже начатых торгов не меняются.</p><p role="alert" class="small"></p><button class="btn block" type="submit">Всё ещё ищу — подтвердить</button></form>`});
+  modal({title:'Подтвердить актуальность',body:`<p>${esc(request.title)}</p>${requestLifetimeBadge(request)}<form id="requestLifetimeForm">${requestLifetimeFieldMarkup(request.valid_for_days||30)}<p class="small muted">Подтверди, что всё ещё ищете товар. Срок будет не короче выбранного периода от сегодня. Полученные предложения сохранятся. Срок и шаг уже начатых торгов не меняются.</p><p role="alert" class="small"></p><button class="btn block" type="submit">Всё ещё ищу — подтвердить</button></form>`});
   const form=$('requestLifetimeForm');if(form)form.addEventListener('submit',event=>renewRequestLifetime(event,request));
  }catch(error){if(user?.id===owner)toast(error.message||'Не удалось открыть желание')}
 }
@@ -44,7 +44,7 @@ async function renewRequestLifetime(event,request){
 function requestLifetimeConstrainAuction(form,request){
  if(!form||!request.expires_at)return;const select=form.elements.hours;if(!select)return;const remaining=Date.parse(request.expires_at)-requestLifetimeNow();
  for(const option of select.options)option.disabled=Number(option.value)*3600000>remaining;
- if(select.selectedOptions[0]?.disabled){const first=[...select.options].find(o=>!o.disabled);if(first)select.value=first.value;else{form.querySelector('[type=submit]').disabled=true;const note=document.createElement('p');note.className='notice';note.textContent='Сначала продлите актуальность желания: до её окончания осталось меньше часа.';form.prepend(note)}}
+ if(select.selectedOptions[0]?.disabled){const first=[...select.options].find(o=>!o.disabled);if(first)select.value=first.value;else{form.querySelector('[type=submit]').disabled=true;const note=document.createElement('p');note.className='notice';note.textContent='Сначала продли актуальность желания: до её окончания осталось меньше часа.';form.prepend(note)}}
 }
 async function openExpiredRequestNotification(id){
  if(!requireAuth()||!startAction('expiry-notice:'+id))return;const owner=user.id;

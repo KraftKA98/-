@@ -29,7 +29,7 @@ function requestDetailFieldMarkup([key,label,type,options],category){
 }
 function requestDetailsMarkup(category,brand=''){
   if(!category)return '<p class="small muted">Выберите категорию — появятся подсказки для вашего желания.</p>';
-  return '<p class="small muted">Уточните важное, чтобы получать подходящие предложения. Эти поля необязательные.</p>'+`<div data-request-brand>${brandFieldMarkup(category,brand)}</div>`+requestFieldDefinitions(category).map(field=>requestDetailFieldMarkup(field,category)).join('');
+  return '<p class="small muted">Уточни важное, чтобы получать подходящие предложения. Эти поля необязательные.</p>'+`<div data-request-brand>${brandFieldMarkup(category,brand)}</div>`+requestFieldDefinitions(category).map(field=>requestDetailFieldMarkup(field,category)).join('');
 }
 function refreshRequestFields(picker){
   const form=picker.closest('form');if(!form?.querySelector('[data-request-details]'))return;
@@ -70,15 +70,15 @@ function requestDescription(formData,category){
   const lines=[];
   const brand=String(formData.get('detail_brand')||'').trim();
   if(brand&&categoryHasBrand(category)){
-    if(brand.length>80||/[\r\n]/.test(brand))throw Error('Проверьте название бренда (до 80 символов)');
+    if(brand.length>80||/[\r\n]/.test(brand))throw Error('Проверь название бренда (до 80 символов)');
     lines.push('Бренд / марка: '+canonicalBrand(brand));
   }
   for(const [key,label,type,options] of requestFieldDefinitions(category)){
     const value=String(formData.get('detail_'+key)||'').trim();if(!value)continue;
-    if(value.length>120||(type==='select'&&!options.includes(value)))throw Error('Проверьте характеристики');
-    if(key==='year'&&(Number(value)<1886||Number(value)>new Date().getFullYear()+1))throw Error('Проверьте год выпуска');
-    if(type==='number'&&(!Number.isFinite(Number(value))||Number(value)<0||Number(value)>1000000000))throw Error('Проверьте числовые характеристики');
-    if(type==='date'&&(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(Date.parse(value+'T00:00:00Z'))||new Date(value+'T00:00:00Z').toISOString().slice(0,10)!==value))throw Error('Проверьте дату');
+    if(value.length>120||(type==='select'&&!options.includes(value)))throw Error('Проверь характеристики');
+    if(key==='year'&&(Number(value)<1886||Number(value)>new Date().getFullYear()+1))throw Error('Проверь год выпуска');
+    if(type==='number'&&(!Number.isFinite(Number(value))||Number(value)<0||Number(value)>1000000000))throw Error('Проверь числовые характеристики');
+    if(type==='date'&&(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(Date.parse(value+'T00:00:00Z'))||new Date(value+'T00:00:00Z').toISOString().slice(0,10)!==value))throw Error('Проверь дату');
     lines.push(label+': '+value);
   }
   const intent=String(formData.get('detail_intent')||'');
@@ -86,7 +86,7 @@ function requestDescription(formData,category){
   else if(intent==='Снять на длительный срок')lines.push('Бюджет указан за месяц');
   else if(intent==='Снять посуточно')lines.push('Бюджет указан за сутки');
   const description=[lines.join('\n'),String(formData.get('description')||'').trim()].filter(Boolean).join('\n\n');
-  if(description.length>2000)throw Error('Сократите подробности: вместе с характеристиками допускается 2000 символов');
+  if(description.length>2000)throw Error('Сократи подробности: вместе с характеристиками допускается 2000 символов');
   return description;
 }
 function requestFormMarkup(prefill={}){
@@ -114,7 +114,7 @@ function resetEmptySearch(source){
   $('search').value='';Object.assign(catalogFilterV2321,{category:'',city:'',brand:'',model:'',min:'',max:'',sort:'new'});renderCatalog();
 }
 function emptyWishMarkup(source){
-  return `<div class="empty"><h3>Такого желания пока нет</h3><p>Расскажите, что ищете, — продавцы смогут предложить варианты.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" onclick="createWishFromSearch('${source}')">Создать такое желание</button><button class="btn ghost" onclick="resetEmptySearch('${source}')">Сбросить фильтры</button></div></div>`;
+  return `<div class="empty"><h3>Такого желания пока нет</h3><p>Расскажи, что ищете, — продавцы смогут предложить варианты.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" onclick="createWishFromSearch('${source}')">Создать такое желание</button><button class="btn ghost" onclick="resetEmptySearch('${source}')">Сбросить фильтры</button></div></div>`;
 }
 let comparisonRequestId=null,comparisonOfferIds=new Set();
 function toggleOfferComparison(input){

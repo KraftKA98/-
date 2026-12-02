@@ -34,7 +34,7 @@ function categoryEscape(value){return String(value).replace(/[&<>"']/g,c=>({'&':
 function categoryOption(value,label,selected){return `<option value="${categoryEscape(value)}"${value===selected?' selected':''}>${categoryEscape(label)}</option>`}
 function categoryOptions(selected='',all=false){
   const parent=categoryGroup(selected)?.[1]||'';
-  return categoryOption('',all?'Все категории':'Выберите категорию',parent)+categoryTree.map(([icon,name])=>categoryOption(name,icon+' '+name,parent)).join('');
+  return categoryOption('',all?'Все категории':'Выбери категорию',parent)+categoryTree.map(([icon,name])=>categoryOption(name,icon+' '+name,parent)).join('');
 }
 function subcategoryOptions(parent,selected='',all=false){
   const group=categoryTree.find(([,name])=>name===parent);

@@ -144,7 +144,7 @@
     const wish = requests.find(item => item.id === same.dataset.sameV72);
     if (!wish) return;
     openRequestBase({ title: wish.title, category: wish.category, city: (typeof profile !== 'undefined' && profile?.city) || wish.city, budget: wish.budget });
-    toast('Создаём такое же желание — проверьте город и бюджет');
+    toast('Создаём такое же желание — проверь город и бюджет');
   });
 
   /* ---------- 4. Заголовки и кнопки без эмодзи ---------- */
@@ -197,7 +197,7 @@
       title: 'Продавцам',
       body: `<section class="seller-intro-v72"><p class="lead-v72">Покупатель уже назвал товар, бюджет и город. Вам остаётся предложить цену.</p>
 <div class="seller-stats-v72"><div><strong>${open.length}</strong><span>открытых желаний</span></div><div><strong>${cities}</strong><span>${cities === 1 ? 'город' : 'городов'}</span></div><div><strong>${money72(total)}</strong><span>общий бюджет</span></div></div>
-<ol class="seller-steps-v72"><li><b>Выберите желание.</b> В ленте видно, что ищут и сколько готовы заплатить.</li><li><b>Предложите свой вариант.</b> Цена, срок и условия — в одной форме.</li><li><b>Договоритесь в чате.</b> Покупатель сравнивает предложения и выбирает.</li></ol>
+<ol class="seller-steps-v72"><li><b>Выбери желание.</b> В ленте видно, что ищут и сколько готовы заплатить.</li><li><b>Предложи свой вариант.</b> Цена, срок и условия — в одной форме.</li><li><b>Договорись в чате.</b> Покупатель сравнивает предложения и выбирает.</li></ol>
 <p class="small muted">Размещение и ответы сейчас бесплатны. Комиссии с продажи нет: оплату вы получаете напрямую от покупателя.</p>
 <button type="button" class="btn block" data-main-action-v51 data-seller-go-v72="matches">Смотреть желания для меня</button><button type="button" class="btn ghost block" data-seller-go-v72="catalog">Вся лента желаний</button></section>`
     });

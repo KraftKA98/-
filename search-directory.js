@@ -48,7 +48,7 @@ function updateBrandFilter(input,source){
 function brandFieldMarkup(category,value='',source=''){
   if(!categoryHasBrand(category)&&category)return '';
   const name=source?'filterBrand':'detail_brand';
-  return `<label class="fieldset" style="display:block"><span class="fieldlabel">Бренд / марка</span><input class="field" name="${name}" data-directory="brand" data-category="${categoryEscape(category)}" maxlength="80" placeholder="Начните вводить бренд" value="${categoryEscape(value)}" ${source?`oninput="updateBrandFilter(this,'${source}')"`:''}><span class="small muted">Можно выбрать из подсказок или указать свой бренд.</span></label>`;
+  return `<label class="fieldset" style="display:block"><span class="fieldlabel">Бренд / марка</span><input class="field" name="${name}" data-directory="brand" data-category="${categoryEscape(category)}" maxlength="80" placeholder="Начни вводить бренд" value="${categoryEscape(value)}" ${source?`oninput="updateBrandFilter(this,'${source}')"`:''}><span class="small muted">Можно выбрать из подсказок или указать свой бренд.</span></label>`;
 }
 function refreshBrandFilter(source){
   const home=source==='home',host=document.getElementById(home?'homeBrandField':'catalogBrandField');
@@ -89,7 +89,7 @@ function attachDirectory(input){
     const query=showAll===true?'':input.value;
     results=city?searchCities(query):brand?searchBrands(query,directoryCategory(input)):searchModelField(input,query);active=-1;
     const summary=!city?`<div class="directory-summary" role="presentation">${brand?(directoryNormalize(query)?'Найдено брендов':'Все бренды'):kind==='model'?'Модели':kind==='generation'?'Поколения':'Варианты памяти'}: ${results.length} · можно прокручивать</div>`:'';
-    list.innerHTML=summary+results.map((result,i)=>`<div role="option" aria-selected="false" id="${list.id}-${i}" data-option="${i}" class="directory-option">${brand?brandBadge(result.value,directoryCategory(input)):''}<div><strong>${categoryEscape(result.label)}</strong>${result.detail?`<span>${categoryEscape(result.detail)}</span>`:''}</div></div>`).join('')+`<div class="directory-hint" role="presentation">${results.length?(city&&results.length===30?'Уточните название, чтобы сузить список.':'Выберите вариант из списка.'):'Совпадений нет. Можно ввести название вручную.'}</div>`;
+    list.innerHTML=summary+results.map((result,i)=>`<div role="option" aria-selected="false" id="${list.id}-${i}" data-option="${i}" class="directory-option">${brand?brandBadge(result.value,directoryCategory(input)):''}<div><strong>${categoryEscape(result.label)}</strong>${result.detail?`<span>${categoryEscape(result.detail)}</span>`:''}</div></div>`).join('')+`<div class="directory-hint" role="presentation">${results.length?(city&&results.length===30?'Уточни название, чтобы сузить список.':'Выбери вариант из списка.'):'Совпадений нет. Можно ввести название вручную.'}</div>`;
     list.scrollTop=0;
     list.hidden=false;input.setAttribute('aria-expanded','true');input.removeAttribute('aria-activedescendant');
     requestAnimationFrame(()=>{if(document.activeElement===input&&!list.hidden)list.scrollIntoView({block:'nearest'})});

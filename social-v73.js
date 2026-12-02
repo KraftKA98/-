@@ -5,16 +5,16 @@
   const telegramId = () => String(cfg().telegramBotId || '').trim();
   const vkId = () => String(cfg().vkAppId || '').trim();
   const endpoint = () => String(cfg().supabaseUrl || '').replace(/\/$/, '') + '/functions/v1/gimi-social-login-v73';
-  const MESSAGES = { not_configured: 'Этот способ входа ещё не подключён', bad_signature: 'Не удалось подтвердить вход. Попробуйте ещё раз', expired: 'Вход устарел. Попробуйте ещё раз', vk_exchange_failed: 'VK не подтвердил вход. Попробуйте ещё раз' };
+  const MESSAGES = { not_configured: 'Этот способ входа ещё не подключён', bad_signature: 'Не удалось подтвердить вход. Попробуй ещё раз', expired: 'Вход устарел. Попробуй ещё раз', vk_exchange_failed: 'VK не подтвердил вход. Попробуй ещё раз' };
   const VK_KEY = 'gimi-vk-login-v73', CONSENT_KEY = 'gimi-consent-v73';
   const random = length => { const bytes = crypto.getRandomValues(new Uint8Array(length)); return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, length); };
 
   async function finish(provider, data) {
     const response = await fetch(endpoint(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, data }) });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.token_hash) throw new Error(MESSAGES[result.error] || 'Не удалось войти. Попробуйте позже');
+    if (!response.ok || !result.token_hash) throw new Error(MESSAGES[result.error] || 'Не удалось войти. Попробуй позже');
     const { error } = await db.auth.verifyOtp({ token_hash: result.token_hash, type: 'magiclink' });
-    if (error) throw new Error('Не удалось открыть сессию. Попробуйте ещё раз');
+    if (error) throw new Error('Не удалось открыть сессию. Попробуй ещё раз');
     try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* хранилище недоступно */ }
     if (document.getElementById('overlay').classList.contains('show')) closeModal();
     toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гими' : 'Вы вошли в Гими');
@@ -37,7 +37,7 @@
   }
   function loginTelegram() {
     /* Окно Telegram открывается только из обработчика нажатия, поэтому скрипт загружается заранее. */
-    if (!window.Telegram?.Login) { loadTelegram().catch(() => {}); throw new Error('Telegram ещё загружается. Нажмите ещё раз'); }
+    if (!window.Telegram?.Login) { loadTelegram().catch(() => {}); throw new Error('Telegram ещё загружается. Нажми ещё раз'); }
     return new Promise((resolve, reject) => {
       window.Telegram.Login.auth({ bot_id: telegramId(), request_access: true }, user => {
         if (!user) return reject(new Error('Вход через Telegram отменён'));
@@ -63,7 +63,7 @@
     let saved = null;
     try { saved = JSON.parse(sessionStorage.getItem(VK_KEY) || 'null'); sessionStorage.removeItem(VK_KEY); } catch { /* хранилище недоступно */ }
     history.replaceState(history.state, '', redirectUri());
-    if (!saved || saved.state !== state || Date.now() - saved.at > 600000) return toast('Вход через VK не завершён. Попробуйте ещё раз');
+    if (!saved || saved.state !== state || Date.now() - saved.at > 600000) return toast('Вход через VK не завершён. Попробуй ещё раз');
     for (let tries = 0; tries < 40 && !(typeof db !== 'undefined' && db); tries += 1) await new Promise(resolve => setTimeout(resolve, 150));
     try { await finish('vk', { code, state, device_id: device, code_verifier: saved.verifier, redirect_uri: redirectUri() }); }
     catch (error) { toast(String(error.message || error)); }
@@ -90,7 +90,7 @@
     if (!button) return;
     const form = button.closest('form');
     const missing = form && [form.elements.consent_terms, form.elements.consent].find(field => field && !field.checked);
-    if (missing) { toast(missing.name === 'consent' ? 'Отметьте согласие на обработку персональных данных' : 'Примите соглашение и правила площадки'); return missing.focus(); }
+    if (missing) { toast(missing.name === 'consent' ? 'Отметь согласие на обработку персональных данных' : 'Прими соглашение и правила площадки'); return missing.focus(); }
     button.disabled = true;
     try { await (button.dataset.socialV73 === 'telegram' ? loginTelegram() : loginVk()); }
     catch (error) { toast(String(error.message || error)); }

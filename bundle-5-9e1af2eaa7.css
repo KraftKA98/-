@@ -724,3 +724,69 @@ header button.brand:hover .brand-g-v74 circle{transform-origin:60px 60px;animati
 
 @media(prefers-reduced-motion:reduce){.map-v76{animation:none}.chip-v76,.pill-v76,.map-cell-v76 i,.ring-v76 .fill{transition:none}}
 
+/* polish-v77.css */
+/* Гими 77 — шлифовка интерфейса. Только внешний вид; логика — в polish-v77.js. */
+
+/* ---------- Линейные значки категорий ---------- */
+.cat-icon-v77{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wish-avatar[data-icon-v77],.cat>span[data-icon-v77]{display:grid;place-items:center;color:var(--forest)}
+
+/* ---------- Карточка без фото: цвет и значок категории ---------- */
+.wish-card .empty-cover-v56[data-cover-v77]{background:#e6eedc;color:#3f6b4f}
+.wish-card .empty-cover-v56[data-cover-v77="1"]{background:#f3ecd9;color:#8a6a22}
+.wish-card .empty-cover-v56[data-cover-v77="2"]{background:#e1ece8;color:#2f6460}
+.wish-card .empty-cover-v56[data-cover-v77="3"]{background:#f2e6df;color:#8b5a45}
+.wish-card .empty-cover-v56[data-cover-v77="4"]{background:#e9e7ee;color:#5b5676}
+.wish-card .empty-cover-v56[data-cover-v77="5"]{background:#edefd6;color:#66702f}
+.wish-card .empty-cover-v56[data-cover-v77] .cat-icon-v77{width:30px;height:30px;stroke-width:1.5}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card .empty-cover-v56[data-cover-v77] .cat-icon-v77{width:34%;height:auto;max-width:64px;stroke-width:1.3}
+
+/* ---------- Метка «Будь первым» ---------- */
+.first-v77{display:none}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.first-v77{display:inline-flex;position:absolute;top:18px;left:18px;padding:3px 9px;border-radius:999px;background:#f8f1dc;border:1px solid #ead9a9;color:#6a5526;font-size:11.5px;font-weight:680;line-height:1.3;pointer-events:none}
+
+/* ---------- Инициалы вместо значка профиля ---------- */
+.ava-v77{display:grid;place-items:center;border-radius:50%;background:linear-gradient(160deg,#48705a,#22382b);color:#fff;font-weight:750;font-style:normal;line-height:1}
+.ava-inline-v77{display:inline-grid;width:26px;height:26px;margin-right:8px;font-size:13px;vertical-align:middle}
+
+/* ---------- Карточка желания ---------- */
+#modal .request-price-v49 .price::before{content:"Бюджет до";display:block;margin-bottom:2px;font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--muted)}
+
+/* ---------- Вход / Регистрация ---------- */
+.auth-tabs-v77{display:flex;gap:4px;padding:4px;margin-bottom:14px;background:rgba(227,234,215,.7);border:1px solid rgba(47,74,58,.06);border-radius:18px}
+.auth-tabs-v77 button{flex:1;min-height:42px;border:0;border-radius:13px;background:none;color:#566355;font-weight:650;font-size:15px;transition:background .25s,color .25s,box-shadow .25s}
+.auth-tabs-v77 button[aria-selected="true"]{background:var(--paper);color:var(--forest);box-shadow:var(--shadow-1)}
+.auth-tabs-v77 button:focus-visible{outline:3px solid #86a58c;outline-offset:2px}
+form[data-auth-v77="login"] .auth-new-v65{display:none}
+form[data-auth-v77="signup"] button[type=submit][value=login]{display:none}
+form[data-auth-v77="signup"]+.auth-forgot-v65{display:none}
+form[data-auth-v77="signup"] .auth-new-v65{margin-top:4px}
+
+/* ---------- Шапка: данные обновляются сами ---------- */
+.app>header button[onclick="refreshAll()"]{display:none}
+
+/* ---------- Бегущая строка без анимации: одна прокручиваемая строка вместо длинного списка ---------- */
+html[data-motion-v64="off"] .ticker-mask-v64{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:none;mask-image:none}
+html[data-motion-v64="off"] .ticker-mask-v64::-webkit-scrollbar{display:none}
+html[data-motion-v64="off"] .ticker-track-v64{flex-wrap:nowrap;white-space:nowrap;gap:34px;width:max-content}
+
+/* ---------- Каталог на телефоне: компактный верх и поиск под рукой ---------- */
+@media(max-width:700px){
+  #catalog>.row.between{flex-wrap:nowrap;gap:10px;align-items:center}
+  #catalog .title-v76{font-size:22px;white-space:nowrap;min-width:0}
+  #catalog>.row.between>.btn{flex:none;padding:8px 10px;font-size:12.5px;white-space:nowrap;min-height:40px}
+  #catalog .catalog-tools-v37{position:sticky;top:var(--header-h-v77,58px);z-index:7;transition:background .25s,box-shadow .25s}
+  #catalog .catalog-tools-v37.stuck-v77{margin-inline:-16px;padding:8px 16px;background:rgba(244,241,232,.9);-webkit-backdrop-filter:saturate(1.5) blur(18px);backdrop-filter:saturate(1.5) blur(18px);box-shadow:0 10px 24px -18px rgba(27,34,29,.5)}
+}
+.stick-sentinel-v77{height:1px;margin-bottom:-1px}
+
+/* ---------- Навигация на широком экране — в шапке, а не плавающей панелью ---------- */
+@media(min-width:1024px){
+  .bottom{top:7px;bottom:auto;width:auto;height:46px;padding:3px;border:0;border-radius:16px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:13}
+  .bottom .nav,.bottom .want-dock-v66{flex:none;flex-direction:row;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 15px;font-size:14px;border-radius:13px}
+  .bottom .nav i svg{width:19px;height:19px}
+  .bottom .want-dock-v66 span{width:30px;height:30px;margin-top:0;border-radius:10px;box-shadow:none}
+  .bottom .want-dock-v66 svg{width:18px;height:18px}
+  .app{padding-bottom:48px}
+}
+

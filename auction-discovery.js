@@ -26,7 +26,7 @@ function renderAuctionFeedControls(source){
  const host=$(source==='home'?'homeAuctionTools':'catalogAuctionTools');if(!host)return;
  if(!host.dataset.ready){host.dataset.ready='true';host.innerHTML=`<div class="auction-feed-tools"><label><input type="checkbox" data-auction-only onchange="setAuctionFeedFilter('${source}','only',this.checked)"> Только активные торги</label><label><input type="checkbox" data-auction-soon onchange="setAuctionFeedFilter('${source}','soon',this.checked)"> Закончаются за 24 часа</label>${source==='home'?'':'<button class="btn ghost" onclick="openMyAuctions()">Мои торги</button>'}</div><p class="small muted" data-auction-feed-status role="status"></p>`}
  host.querySelector('[data-auction-only]').checked=auctionFeedFilters[source].only;host.querySelector('[data-auction-soon]').checked=auctionFeedFilters[source].soon;
- if(source==='home')updateHomeFilterCountV45();const message=host.querySelector('[data-auction-feed-status]');message.textContent=auctionFeedError?'Не удалось обновить статусы торгов. Нажмите ↻ или повторите позже.':auctionFeedLoading?'Обновляем статусы торгов…':auctionFeedFilters[source].only?'Фильтр действует на загруженные желания текущей ленты.':'';
+ if(source==='home')updateHomeFilterCountV45();const message=host.querySelector('[data-auction-feed-status]');message.textContent=auctionFeedError?'Не удалось обновить статусы торгов. Нажми ↻ или повтори позже.':auctionFeedLoading?'Обновляем статусы торгов…':auctionFeedFilters[source].only?'Фильтр действует на загруженные желания текущей ленты.':'';
 }
 function auctionFeedEmptyMarkup(source){
  if(!auctionFeedFilters[source]?.only)return emptyWishMarkup(source);
@@ -66,7 +66,7 @@ function myAuctionCard(row){
 }
 function renderMyAuctions(){
  const filters=$('myAuctionFilters'),host=$('myAuctionList'),pager=$('myAuctionPager'),status=$('myAuctionStatus');if(!host||!filters||!pager||!status)return;
- if(!user){filters.innerHTML='';pager.innerHTML='';status.textContent='';host.innerHTML='<div class="empty">Войдите, чтобы видеть свои торги.</div><button class="btn block" onclick="openAuth()">Войти</button>';return}
+ if(!user){filters.innerHTML='';pager.innerHTML='';status.textContent='';host.innerHTML='<div class="empty">Войди, чтобы видеть свои торги.</div><button class="btn block" onclick="openAuth()">Войти</button>';return}
  filters.innerHTML=Object.entries(myAuctionLabels).map(([key,label])=>`<button class="btn ${myAuctionView.filter===key?'':'ghost'}" aria-pressed="${myAuctionView.filter===key}" onclick="chooseMyAuctionFilter('${key}')">${label} · ${Number(myAuctionView.counts[key])||0}</button>`).join('');
  status.textContent=myAuctionView.error?'Не удалось обновить торги: '+myAuctionView.error:myAuctionView.loading?'Обновляем торги…':`Найдено: ${myAuctionView.total}. Цены обновляются примерно раз в 15 секунд.`;
  host.innerHTML=myAuctionView.rows.length?myAuctionView.rows.map(myAuctionCard).join(''):myAuctionView.loading?'<div class="loader">Загружаем ваши торги…</div>':myAuctionView.error?'<button class="btn ghost" onclick="loadMyAuctions()">Повторить</button>':`<div class="empty">${myAuctionView.filter==='all'?'Вы ещё не участвовали в торгах. Найдите желание с меткой «Идут торги» и предложите цену.':'В этом разделе пока нет торгов.'}</div>`;

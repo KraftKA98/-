@@ -6,12 +6,12 @@
   openAuth = function () {
     modal({
       title: 'Вход в Гими',
-      body: `<p class="auth-lead-v65">Войдите, чтобы публиковать желания, получать предложения продавцов и переписываться.</p>
+      body: `<p class="auth-lead-v65">Войди, чтобы публиковать желания, получать предложения продавцов и переписываться.</p>
 <form onsubmit="authSubmit(event)" class="auth-form-v65">
 <div class="fieldset"><label class="fieldlabel" for="authEmailV65">Электронная почта</label><input class="field" id="authEmailV65" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="name@example.ru"></div>
 <div class="fieldset"><label class="fieldlabel" for="authPasswordV65">Пароль</label><input class="field" id="authPasswordV65" name="password" type="password" minlength="6" required autocomplete="current-password" placeholder="Не короче 6 символов"></div>
 <button class="btn block" type="submit" name="action" value="login" data-main-action-v51>Войти</button>
-<div class="auth-new-v65"><p><strong>Впервые в Гими?</strong> Введите почту и придумайте пароль выше — мы пришлём письмо для подтверждения.</p>
+<div class="auth-new-v65"><p><strong>Впервые в Гими?</strong> Введи почту и придумай пароль выше — мы пришлём письмо для подтверждения.</p>
 <label class="auth-consent-v65"><input type="checkbox" name="consent_terms"><span>Принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="./rules.html" target="_blank" rel="noopener">правила площадки</a>; мне исполнилось 18 лет</span></label>
 <label class="auth-consent-v65"><input type="checkbox" name="consent"><span>Даю <a href="./consent.html" target="_blank" rel="noopener">согласие на обработку персональных данных</a> и ознакомлен с <a href="./privacy.html" target="_blank" rel="noopener">политикой их обработки</a></span></label>
 <button class="btn ghost block" type="submit" name="action" value="signup">Создать аккаунт</button></div>
@@ -26,7 +26,7 @@
       const missing = !fields.consent_terms?.checked ? fields.consent_terms : !fields.consent?.checked ? fields.consent : null;
       if (missing) {
         event.preventDefault();
-        toast(missing.name === 'consent' ? 'Отметьте согласие на обработку персональных данных' : 'Примите соглашение и правила площадки');
+        toast(missing.name === 'consent' ? 'Отметь согласие на обработку персональных данных' : 'Прими соглашение и правила площадки');
         missing.focus();
         return;
       }

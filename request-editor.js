@@ -85,7 +85,7 @@ function requestEditPrefill(request){
 }
 function openRequestEditor(id=null,prefill={}){
   if(!requireAuth())return;
-  if(requestEditorState?.busy)return toast('Дождитесь сохранения');
+  if(requestEditorState?.busy)return toast('Дождись сохранения');
   const original=id?requests.find(request=>request.id===id):null;
   if(id&&!editableWish(original))return toast('Редактировать можно своё активное желание до выбора продавца');
   const values=original?requestEditPrefill(original):prefill;
@@ -101,8 +101,8 @@ function openRequestEditor(id=null,prefill={}){
   refreshRequestBudget(form);renderRequestPhotoDraft();if(typeof socialBindDraft==='function')socialBindDraft(form);if(typeof bindWishGuidanceV32==='function')bindWishGuidanceV32(form);if(typeof simplifyWishFormV36==='function')simplifyWishFormV36(form);addSharingFieldsV49(form,original?.id||null);if(!original&&typeof bindLocalDraftV52==='function')bindLocalDraftV52(form,'wish',Object.values(prefill).some(Boolean));
 }
 function validateRequestRecord(record,original){
-  if(!isKnownCategory(record.category)&&record.category!==original?.category)throw Error('Выберите категорию');
-  if(record.title.length<4||record.title.length>120||record.city.length<2||record.city.length>100||!Number.isFinite(record.budget)||record.budget<1||record.budget>1000000000)throw Error('Проверьте название, город и бюджет');
+  if(!isKnownCategory(record.category)&&record.category!==original?.category)throw Error('Выбери категорию');
+  if(record.title.length<4||record.title.length>120||record.city.length<2||record.city.length>100||!Number.isFinite(record.budget)||record.budget<1||record.budget>1000000000)throw Error('Проверь название, город и бюджет');
 }
 async function removeUnreferencedRequestPhotos(paths){
   if(!paths.length)return;
@@ -116,7 +116,7 @@ async function submitRequestEditor(event){
   const controlStates=[...form.elements].map(control=>[control,control.disabled]);
   let uploaded=[],createdNow=false,feedback=null;
   try{
-    record.description=requestDescription(values,record.category);validateRequestRecord(record,state.original);if(!state.editing){record.quantity=Number(values.get('quantity')||1);if(!Number.isInteger(record.quantity)||record.quantity<1||record.quantity>10000)throw Error('Количество — от 1 до 10 000 целых единиц');record.valid_for_days=Number(values.get('valid_for_days')||30);if(![7,14,30,90].includes(record.valid_for_days))throw Error('Проверьте срок актуальности')}
+    record.description=requestDescription(values,record.category);validateRequestRecord(record,state.original);if(!state.editing){record.quantity=Number(values.get('quantity')||1);if(!Number.isInteger(record.quantity)||record.quantity<1||record.quantity>10000)throw Error('Количество — от 1 до 10 000 целых единиц');record.valid_for_days=Number(values.get('valid_for_days')||30);if(![7,14,30,90].includes(record.valid_for_days))throw Error('Проверь срок актуальности')}
     state.busy=true;if(typeof beginSubmitV52==='function')feedback=beginSubmitV52(form,'Сохраняем…');for(const [control] of controlStates)control.disabled=true;
     if(!state.editing){
       const {error}=await db.from('requests').insert({...record,image_paths:[]});
@@ -158,7 +158,7 @@ async function submitRequestEditor(event){
   }catch(error){
     if(typeof cleanRequestUploadsV54!=='function')await removeUnreferencedRequestPhotos(uploaded);
     state.busy=false;
-    const message=(createdNow?'Желание уже опубликовано, но фото не сохранены. Повторите сохранение. ':'')+(error.message||'Не удалось сохранить');
+    const message=(createdNow?'Желание уже опубликовано, но фото не сохранены. Повтори сохранение. ':'')+(error.message||'Не удалось сохранить');
     const host=$('requestEditorError');if(host){host.textContent=message;host.hidden=false}
     if(createdNow){const button=form.querySelector('[type="submit"]');if(button)button.textContent='Сохранить изменения'}
     if(typeof failSubmitV52==='function')failSubmitV52(form,message);toast(message);

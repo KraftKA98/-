@@ -60,7 +60,7 @@ function syncModelControls(brandInput,reset=false){
     for(const field of scope.querySelectorAll('[name="detail_generation"],[name="detail_storage"]'))field.value='';
   }
   brandInput.dataset.observedModelBrand=key;
-  model.disabled=!key&&!model.value.trim();model.placeholder=key?'Выберите модель или введите свою':'Сначала выберите бренд';
+  model.disabled=!key&&!model.value.trim();model.placeholder=key?'Выбери модель или введи свою':'Сначала выбери бренд';
   const browse=model.closest('.directory-picker')?.querySelector('.directory-browse');if(browse)browse.disabled=model.disabled;
   syncModelDependents(model,false);
 }
@@ -72,14 +72,14 @@ function syncModelDependents(input,reset=true){
     if(reset&&previous!==undefined&&previous!==key)field.value='';
     field.disabled=input.disabled||!key;
     const browse=field.closest('.directory-picker')?.querySelector('.directory-browse');if(browse)browse.disabled=field.disabled;
-    field.placeholder=field.disabled?'Сначала выберите модель':field.name==='detail_generation'?'Выберите поколение или укажите своё':'Выберите память или укажите свою';
+    field.placeholder=field.disabled?'Сначала выбери модель':field.name==='detail_generation'?'Выбери поколение или укажи своё':'Выбери память или укажи свою';
   }
   input.dataset.observedModel=key;
 }
 let homeModelFilter='';
 function modelFilterMarkup(category,brand,value='',source=''){
   if(!modelCategoryKind(category))return '';
-  return `<label class="fieldset" style="display:block"><span class="fieldlabel">Модель</span><input class="field" name="filterModel" data-directory="model" data-category="${categoryEscape(category)}" maxlength="120" value="${categoryEscape(value)}" ${brand?'':'disabled'} placeholder="${brand?'Выберите модель или введите свою':'Сначала выберите бренд'}" oninput="updateModelFilter(this,'${source}')"></label>`;
+  return `<label class="fieldset" style="display:block"><span class="fieldlabel">Модель</span><input class="field" name="filterModel" data-directory="model" data-category="${categoryEscape(category)}" maxlength="120" value="${categoryEscape(value)}" ${brand?'':'disabled'} placeholder="${brand?'Выбери модель или введи свою':'Сначала выбери бренд'}" oninput="updateModelFilter(this,'${source}')"></label>`;
 }
 function updateModelFilter(input,source){
   if(source==='home'){homeModelFilter=input.value;renderHomeFeed()}

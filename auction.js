@@ -12,14 +12,14 @@ function auctionStore(state,owner=user?.id){
  const value={...state,clockOffset:Date.parse(state.server_now)-Date.now()};auctionStates.set(key,value);if(typeof rememberAuctionSummary==='function')rememberAuctionSummary(value);return value;
 }
 async function auctionRead(id){
- if(!user)throw Error('Войдите для участия в торгах');const owner=user.id,key=auctionKey(id);
+ if(!user)throw Error('Войди для участия в торгах');const owner=user.id,key=auctionKey(id);
  if(auctionReads.has(key))return auctionReads.get(key);
  const promise=(async()=>{try{
   const {data,error}=await db.rpc('hochu_auction_state_v244',{p_request_id:id});if(error)throw error;
   return auctionStore(data,owner);
  }finally{auctionReads.delete(key)}})();auctionReads.set(key,promise);return promise;
 }
-function auctionError(error){return ['PGRST202','42883'].includes(error.code)?'Обновите страницу: сервер торгов пока недоступен.':error.message||'Не удалось загрузить торги'}
+function auctionError(error){return ['PGRST202','42883'].includes(error.code)?'Обнови страницу: сервер торгов пока недоступен.':error.message||'Не удалось загрузить торги'}
 function auctionPanelMarkup(request){return request&&user?`<section class="auction-panel" data-auction-panel data-request-id="${esc(request.id)}"><p class="small muted">Проверяем торги…</p></section>`:''}
 function auctionPanelContent(request,state){
  if(typeof requestIsCurrent==='function'&&!requestIsCurrent(request))return state.status==='none'?'':'<p class="small muted">Срок желания истёк. Новые ставки не принимаются; продление желания не перезапускает торги.</p>';
@@ -28,7 +28,7 @@ function auctionPanelContent(request,state){
  const active=state.status==='active'&&auctionRemaining(state)>0;
  const titles={active:'Идут торги',ended:'Торги завершены — выбор за покупателем',closed:'Приём ставок остановлен',selected:'Продавец выбран'};
  const title=state.status==='active'&&!active?'Время торгов истекло':titles[state.status];
- return `<h3>🔻 ${title}</h3><p><b>${state.best_price==null?'Ставок пока нет':'Лучшая цена: '+money(state.best_price)}</b></p><p class="small muted">Шаг снижения: ${money(state.min_step)} · предложений: ${Number(state.offer_count)||0}<br>До ${esc(new Date(state.ends_at).toLocaleString('ru-RU'))}</p>${active?`<p class="auction-clock" data-auction-clock="${request.id}">${auctionTimeText(auctionRemaining(state))}</p>`:''}${!mine&&state.own_price!=null?`<p>Ваша цена: ${money(state.own_price)} · ${state.is_leader?'Сейчас лучшая':'Есть цена ниже'}</p>`:''}${active&&state.can_bid?`<p class="small">Следующая цена — не выше ${money(state.max_next_price)}. Сравнивается цена предложения; доставка учитывается отдельно.</p><button class="btn block" data-auction-bid="${request.id}" onclick="${state.own_offer_id?`openAuctionBid('${state.own_offer_id}')`:`openOffer('${request.id}')`}">${state.own_offer_id?'Снизить свою цену':'Предложить цену'}</button>`:''}${active&&!mine&&Number(state.max_next_price)<1?'<p class="small muted">Достигнут минимальный уровень цены. Новую ставку сделать нельзя.</p>':''}${mine&&active?'<p class="small muted">Выбор продавца откроется после окончания торгов. Условия желания и шаг зафиксированы; торги можно завершить досрочно.</p>':''}${mine&&!active&&state.status!=='selected'?'<p class="small muted">Сравните доставку, гарантию и рейтинг. Самая низкая цена не выбирается автоматически.</p>':''}<button class="btn ghost block" style="margin-top:8px" onclick="loadAuctionPanel('${request.id}')">Обновить торги</button>`;
+ return `<h3>🔻 ${title}</h3><p><b>${state.best_price==null?'Ставок пока нет':'Лучшая цена: '+money(state.best_price)}</b></p><p class="small muted">Шаг снижения: ${money(state.min_step)} · предложений: ${Number(state.offer_count)||0}<br>До ${esc(new Date(state.ends_at).toLocaleString('ru-RU'))}</p>${active?`<p class="auction-clock" data-auction-clock="${request.id}">${auctionTimeText(auctionRemaining(state))}</p>`:''}${!mine&&state.own_price!=null?`<p>Ваша цена: ${money(state.own_price)} · ${state.is_leader?'Сейчас лучшая':'Есть цена ниже'}</p>`:''}${active&&state.can_bid?`<p class="small">Следующая цена — не выше ${money(state.max_next_price)}. Сравнивается цена предложения; доставка учитывается отдельно.</p><button class="btn block" data-auction-bid="${request.id}" onclick="${state.own_offer_id?`openAuctionBid('${state.own_offer_id}')`:`openOffer('${request.id}')`}">${state.own_offer_id?'Снизить свою цену':'Предложить цену'}</button>`:''}${active&&!mine&&Number(state.max_next_price)<1?'<p class="small muted">Достигнут минимальный уровень цены. Новую ставку сделать нельзя.</p>':''}${mine&&active?'<p class="small muted">Выбор продавца откроется после окончания торгов. Условия желания и шаг зафиксированы; торги можно завершить досрочно.</p>':''}${mine&&!active&&state.status!=='selected'?'<p class="small muted">Сравни доставку, гарантию и рейтинг. Самая низкая цена не выбирается автоматически.</p>':''}<button class="btn ghost block" style="margin-top:8px" onclick="loadAuctionPanel('${request.id}')">Обновить торги</button>`;
 }
 function updateAuctionControls(id){
  const state=cachedAuction(id);
@@ -88,7 +88,7 @@ async function openAuctionBid(id,provided){
  try{
   if(typeof ensureCurrentRequestLifetime==='function')await ensureCurrentRequestLifetime(offer.request_id);
   const state=provided||await auctionRead(offer.request_id);if(user?.id!==owner)return;
-  if(state.status!=='active'||!state.can_bid||auctionRemaining(state)===0||state.own_offer_id!==id)throw Error('Снижение цены сейчас недоступно. Обновите торги');
+  if(state.status!=='active'||!state.can_bid||auctionRemaining(state)===0||state.own_offer_id!==id)throw Error('Снижение цены сейчас недоступно. Обнови торги');
   modal({title:'Снизить свою цену',body:`<p>Ваша цена: ${money(state.own_price)}<br>Лучшая цена: ${money(state.best_price)}<br>Шаг: ${money(state.min_step)}</p><button class="btn ghost block" onclick="openPrivateFloor('${id}')">Мой личный предел цены</button><form id="auctionBidForm"><label class="fieldset"><span class="fieldlabel">Новая цена, ₽</span><input class="field" name="price" type="number" required min="1" max="${esc(state.max_next_price)}" step="0.01" value="${esc(state.max_next_price)}"></label><p class="small muted">Доставку, гарантию, фотографии и описание эта ставка не меняет. Вернуть прежнюю цену нельзя. До ${esc(new Date(state.ends_at).toLocaleString('ru-RU'))}.</p><p class="small" role="alert"></p><button type="submit" class="btn block">Подтвердить снижение</button><button type="button" class="btn ghost block" style="margin-top:8px" onclick="openAuctionBid('${id}')">Обновить лучшую цену</button></form>`});
   $('auctionBidForm')?.addEventListener('submit',event=>submitAuctionBid(event,offer,state.own_price));
  }catch(error){toast(auctionError(error))}
@@ -98,7 +98,7 @@ async function submitAuctionBid(event,offer,expected){
  const owner=user.id,button=form.querySelector('[type=submit]'),alert=form.querySelector('[role=alert]');form.dataset.busy='true';button.disabled=true;alert.textContent='';
  try{
   const price=Number(new FormData(form).get('price'));
-  if(!Number.isFinite(price)||price<1||price>1e9)throw Error('Проверьте новую цену');
+  if(!Number.isFinite(price)||price<1||price>1e9)throw Error('Проверь новую цену');
   const {data,error}=await db.rpc('hochu_auction_lower_v244',{p_offer_id:offer.id,p_price:price,p_expected_price:expected});if(error)throw error;
   if(user?.id!==owner)return;auctionStore(data,owner);const item=offers.find(o=>o.id===offer.id);if(item)item.price=data.own_price;
   if(form.isConnected){closeModal();showRequest(offer.request_id)}loadNotifications().catch(()=>{});toast('Новая цена принята');
@@ -110,7 +110,7 @@ async function loadAuctionOfferForm(id,form){
   const state=await auctionRead(id);if(!form.isConnected||user?.id!==owner)return;
   if(state.status==='none'){host.hidden=true;return}
   const active=state.status==='active'&&state.can_bid&&auctionRemaining(state)>0;
-  host.innerHTML=active?`<b>Торги идут</b><p class="small">${state.best_price==null?'Первая ставка — не выше бюджета':'Лучшая цена: '+money(state.best_price)}. Ваша цена — не выше ${money(state.max_next_price)}. Шаг ${money(state.min_step)}.</p>`:'<p>Приём ставок остановлен. Обновите желание.</p>';
+  host.innerHTML=active?`<b>Торги идут</b><p class="small">${state.best_price==null?'Первая ставка — не выше бюджета':'Лучшая цена: '+money(state.best_price)}. Ваша цена — не выше ${money(state.max_next_price)}. Шаг ${money(state.min_step)}.</p>`:'<p>Приём ставок остановлен. Обнови желание.</p>';
   form.querySelector('[type=submit]').disabled=!active;if(active){form.elements.price.max=state.max_next_price;form.elements.price.step='0.01'}
  }catch(error){if(host.isConnected)host.textContent='Не удалось проверить торги. При отправке сервер проверит допустимую цену.'}
 }
