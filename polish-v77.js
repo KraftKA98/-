@@ -75,6 +75,7 @@
   const initial = text => (String(text || '').trim().match(/[A-Za-zА-Яа-яЁё0-9]/) || ['•'])[0].toUpperCase();
   function paintAvatars(root) {
     for (const avatar of root.querySelectorAll('.buyer-avatar-v50')) {
+      if (avatar.querySelector('img')) { avatar.classList.remove('ava-v77'); continue; } /* фото покупателя важнее буквы */
       const letter = initial(avatar.parentElement?.querySelector('.buyer-identity-text-v50 strong')?.textContent);
       if (avatar.textContent !== letter) { avatar.textContent = letter; avatar.classList.add('ava-v77'); }
     }
@@ -90,6 +91,32 @@
       const name = first.nodeValue.slice(3), avatar = document.createElement('span');
       avatar.className = 'ava-v77 ava-inline-v77'; avatar.setAttribute('aria-hidden', 'true'); avatar.textContent = initial(name);
       first.nodeValue = name; node.prepend(avatar);
+    }
+  }
+
+  /* ---------- Свой профиль: буква или фото в кнопке шапки и в личном кабинете ---------- */
+  const meButton = document.getElementById('headerProfileV43'), meIcon = meButton ? meButton.innerHTML : '';
+  function paintMe() {
+    const signed = typeof user !== 'undefined' && user ? user : null, mine = typeof profile !== 'undefined' && profile ? profile : null;
+    const name = signed ? (mine?.display_name || mine?.name || signed.email || '') : '';
+    for (const mark of document.querySelectorAll('#profileContent div.avatar')) {
+      if (mark.textContent.trim() === '👤') { mark.textContent = initial(name); mark.classList.add('ava-v77'); }
+    }
+    if (!meButton) return;
+    const path = signed && mine?.avatar_path && typeof avatarURL === 'function' ? mine.avatar_path : '';
+    const key = signed ? (path ? 'photo:' + path : 'letter:' + initial(name)) : 'guest';
+    if (meButton.dataset.meV77 === key) return;
+    meButton.dataset.meV77 = key;
+    if (!signed) { meButton.innerHTML = meIcon; meButton.setAttribute('aria-label', 'Профиль'); return; }
+    meButton.setAttribute('aria-label', 'Мой профиль');
+    const mark = document.createElement('span');
+    mark.className = 'ava-v77 me-v77'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = initial(name);
+    meButton.replaceChildren(mark);
+    if (path) {
+      const img = document.createElement('img');
+      img.alt = ''; img.className = 'me-photo-v77';
+      img.onload = () => { if (meButton.dataset.meV77 === key) mark.replaceChildren(img); };
+      img.src = avatarURL(path);
     }
   }
 
@@ -155,7 +182,7 @@
   function run() {
     queued = false;
     const root = document;
-    try { paintCovers(root); paintIcons(root); paintFirst(root); paintAvatars(root); paintDetails(root); paintAuth(); } catch (error) { console.warn('polish-v77', error); }
+    try { paintCovers(root); paintIcons(root); paintFirst(root); paintAvatars(root); paintMe(); paintDetails(root); paintAuth(); } catch (error) { console.warn('polish-v77', error); }
   }
   const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
