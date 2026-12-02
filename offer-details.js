@@ -183,6 +183,6 @@ async function clarifyOffer(id){
  if(offerGoodsCategory(request.category)&&(!term.delivery||offerShippingCost(offer)===null))questions.push('способ получения и стоимость доставки');
  if(!term.handover&&term.handover_days==null)questions.push('срок передачи');
  if(!term.warranty&&offerWarrantyCategory(request.category))questions.push('условия гарантии');
- input.value='Здравствуйте! Подскажи, пожалуйста, '+(questions.length?questions.join(', '):'подробности вашего предложения')+'.';
+ input.value='Здравствуйте! Подскажи, пожалуйста, '+(questions.length?questions.join(', '):'подробности твоего предложения')+'.';
  input.focus();
 }

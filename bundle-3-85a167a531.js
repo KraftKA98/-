@@ -20,7 +20,7 @@ const crowdFavoriteBaseV57=toggleCrowdFavoriteV45;toggleCrowdFavoriteV45=async f
 const hideBaseV57=hideDiscoveryRequest;hideDiscoveryRequest=async function(id,button){const stamp=accountStampV29(),hidden=workspaceHidden.has(id);await hideBaseV57(id,button);if(!hidden&&accountCurrentV29(stamp)&&workspaceHidden.has(id))offerUndoV57('Желание скрыто',async()=>{await workspaceRpc('hide_set',{request_id:id,hidden:false});if(!accountCurrentV29(stamp))return;workspaceHidden.delete(id);renderHomeFeed();renderCatalog();renderMatches()})};
 function retryConnectionV57(){if(navigator.onLine===false)return toast('Подключись к интернету и повтори');return refreshAll()}
 function updateConnectionV57(){let host=$('connectionV57');if(!host){host=document.createElement('aside');host.id='connectionV57';host.className='connection-v57';host.setAttribute('role','status');document.querySelector('header').after(host)}host.hidden=navigator.onLine!==false;if(!host.hidden)host.innerHTML='<span>Нет интернета. Показаны ранее загруженные данные.</span><button type="button" class="mini-link" onclick="retryConnectionV57()">Повторить</button>';paintPopulationV57()}
-function enhanceEmptyV57(){for(const empty of document.querySelectorAll('#homeRequests>.empty,#catalogRequests>.empty,#activityContent>.empty,#crowdList>.empty')){if(empty.dataset.guidedV57)continue;empty.dataset.guidedV57='true';if(empty.querySelector('button,a'))continue;const where=empty.closest('.page')?.id;const hint=document.createElement('p');hint.className='small muted';hint.textContent=where==='home'||where==='catalog'?'Попробуй изменить условия поиска или опубликовать своё желание.':'Здесь появятся ваши объявления и сохранённые варианты.';const button=document.createElement('button');button.type='button';button.className='btn ghost';if(where==='home'||where==='catalog'){button.textContent='Сбросить поиск';button.onclick=()=>where==='home'?resetHomeFiltersV231():clearCatalogSearchV57()}else{button.textContent=where==='crowd'?'Создать группу':'Открыть каталог';button.onclick=()=>where==='crowd'?newCrowdV200():navigate('catalog')}empty.append(hint,button)}}
+function enhanceEmptyV57(){for(const empty of document.querySelectorAll('#homeRequests>.empty,#catalogRequests>.empty,#activityContent>.empty,#crowdList>.empty')){if(empty.dataset.guidedV57)continue;empty.dataset.guidedV57='true';if(empty.querySelector('button,a'))continue;const where=empty.closest('.page')?.id;const hint=document.createElement('p');hint.className='small muted';hint.textContent=where==='home'||where==='catalog'?'Попробуй изменить условия поиска или опубликовать своё желание.':'Здесь появятся твои объявления и сохранённые варианты.';const button=document.createElement('button');button.type='button';button.className='btn ghost';if(where==='home'||where==='catalog'){button.textContent='Сбросить поиск';button.onclick=()=>where==='home'?resetHomeFiltersV231():clearCatalogSearchV57()}else{button.textContent=where==='crowd'?'Создать группу':'Открыть каталог';button.onclick=()=>where==='crowd'?newCrowdV200():navigate('catalog')}empty.append(hint,button)}}
 window.addEventListener('offline',updateConnectionV57);window.addEventListener('online',()=>{updateConnectionV57();void loadPopulationV57();toast('Соединение восстановлено. Можно обновить данные.')});window.addEventListener('pagehide',()=>{rememberPageV36(mode);saveContextV57()});
 setInterval(()=>{if(user&&mode==='profile'&&document.visibilityState==='visible')void loadPopulationV57()},30000);
 let emptyQueuedV57=false;new MutationObserver(records=>{if(records.every(r=>r.target.closest?.('.population-v57,.undo-v57,#connectionV57')))return;if(emptyQueuedV57)return;emptyQueuedV57=true;queueMicrotask(()=>{emptyQueuedV57=false;enhanceEmptyV57()})}).observe(document.body,{subtree:true,childList:true});
@@ -56,7 +56,7 @@ const selectBaseV58=selectOffer,selectChatBaseV58=selectOfferFromChat;
 function openSelectionV58(id,chat=false){if(!requireAuth())return;const o=offers.find(o=>o.id===id),r=requests.find(r=>r.id===o?.request_id);if(!o||r?.buyer_id!==user.id)return toast('Выбор доступен покупателю');if(deals.some(d=>d.request_id===r.id))return toast('Продавец уже выбран');const reason=offerUnavailableV55(o);if(reason)return toast(reason);selectionSnapshotV58={id,price:o.price,description:o.description||'',stamp:accountStampV29()};enterViewV50('selection:'+id,()=>openSelectionV58(id,chat));modal({title:'Проверь общую стоимость',body:selectionSummaryV58(o,r)+`<button class="btn block" type="button" data-main-action-v51 onclick="confirmSelectionV58('${id}',${chat},this)">Выбрать этого продавца</button><button class="btn ghost block" type="button" onclick="openChat('${id}')">Уточнить в чате</button>`})}
 selectOffer=function(id){return openSelectionV58(id,false)};selectOfferFromChat=function(id){return openSelectionV58(id,true)};
 async function confirmSelectionV58(id,chat,button){if(button.disabled)return;button.disabled=true;try{return await(chat?selectChatBaseV58:selectBaseV58)(id)}finally{if(button.isConnected)button.disabled=false}}
-const matchBaseV58=matchCard;matchCard=function(item){const html=matchBaseV58(item);return html.replace(/<span class="match-score">[\s\S]*?<\/span>/,'<span class="chip">По вашим условиям</span>').replace('<span class="chip">Рейтинг правил</span>','<span class="small muted">Бюджет покупателя</span>').replace('<div class="match-tags">','<p class="small muted">Почему в подборке:</p><div class="match-tags">')};
+const matchBaseV58=matchCard;matchCard=function(item){const html=matchBaseV58(item);return html.replace(/<span class="match-score">[\s\S]*?<\/span>/,'<span class="chip">По твоим условиям</span>').replace('<span class="chip">Рейтинг правил</span>','<span class="small muted">Бюджет покупателя</span>').replace('<div class="match-tags">','<p class="small muted">Почему в подборке:</p><div class="match-tags">')};
 // Small cover images; original signed links are preserved for full-screen viewing.
 const thumbnailCacheV58=new Map();let thumbnailStampV58=null;
 async function coverUrlV58(bucket,path){const stamp=accountStampV29();if(thumbnailStampV58!==stamp){thumbnailCacheV58.clear();thumbnailStampV58=stamp}const key=bucket+':'+path,prior=thumbnailCacheV58.get(key);if(prior&&prior.at>Date.now()-180000)return prior.failed?null:prior.promise;const promise=db.storage.from(bucket).createSignedUrl(path,300,{transform:{width:640,height:400,resize:'cover',quality:65}}).then(r=>r.error?null:r.data?.signedUrl).catch(()=>null);thumbnailCacheV58.set(key,{at:Date.now(),promise});return promise}
@@ -180,7 +180,7 @@ prepareCatalogKindsV60=function(){catalogKindsBaseV61();const b=$('catalogKindsV
 function supportContextV61(kind,id){if(!requireAuth())return;openSupportCreateV30();const form=$('modal').querySelector('form');if(!form)return;const names={request:'Желание',crowd:'Совместная покупка',deal:'Сделка'};form.elements.namedItem('subject').value='Проблема: '+(names[kind]||'Объявление');form.elements.namedItem('body').value=(names[kind]||'Объявление')+': '+String(id)+'\nВерсия сайта: 62.0.0\n\nЧто произошло: ';form.elements.namedItem('body').focus()}
 function supportButtonV61(kind,id,host){if(!host||host.querySelector('[data-support-v61]'))return;const b=document.createElement('button');b.type='button';b.className='mini-link support-context-v61';b.dataset.supportV61='true';b.textContent='Сообщить о проблеме';b.onclick=()=>supportContextV61(kind,id);host.append(b)}
 const requestBaseV61=showRequest;showRequest=function(id){const result=requestBaseV61.apply(this,arguments);supportButtonV61('request',id,$('modal'));return result};
-const crowdBaseV61=showCrowdV200;showCrowdV200=function(id){const result=crowdBaseV61.apply(this,arguments);const host=$('modal').querySelector('.crowd-detail-v52'),c=crowdV200.find(x=>x.id===id);if(host&&c){const status=document.createElement('p');status.className='participation-v61';status.textContent=c.creator?'Вы организатор':c.joined?'Вы участвуете':'Вместе — совместные покупки';host.prepend(status);supportButtonV61('crowd',id,host)}return result};
+const crowdBaseV61=showCrowdV200;showCrowdV200=function(id){const result=crowdBaseV61.apply(this,arguments);const host=$('modal').querySelector('.crowd-detail-v52'),c=crowdV200.find(x=>x.id===id);if(host&&c){const status=document.createElement('p');status.className='participation-v61';status.textContent=c.creator?'Ты организатор':c.joined?'Ты участвуешь':'Вместе — совместные покупки';host.prepend(status);supportButtonV61('crowd',id,host)}return result};
 const dealBaseV61=openDealFlow;openDealFlow=async function(id){const actor=user?.id,promise=dealBaseV61.apply(this,arguments),host=$('dealFlowPanel');await promise;if(user?.id===actor&&host?.isConnected)supportButtonV61('deal',id,host)};
 const crowdDealBaseV61=crowdLoadDealV213;crowdLoadDealV213=async function(id){await crowdDealBaseV61.apply(this,arguments);if(crowdOpenDialogId!==id)return;const host=$('crowdDealPanelV213'),status=$('modal').querySelector('.participation-v61');if(status&&host?.querySelector('[data-crowd-respond]')){status.replaceChildren();const b=document.createElement('button');b.className='btn ghost';b.type='button';b.textContent='Нужно подтвердить условия';b.onclick=()=>{host.closest('details').open=true;host.scrollIntoView({block:'start',behavior:'smooth'});host.querySelector('[data-crowd-respond]')?.focus()};status.append(b)}};
 const profileBaseV61=renderProfile;renderProfile=function(){const result=profileBaseV61.apply(this,arguments),host=$('profileContent'),count=host?.querySelector('.population-v57');if(count)host.append(count);return result};
@@ -188,14 +188,14 @@ const profileBaseV61=renderProfile;renderProfile=function(){const result=profile
 ;
 /* launch-v62.js */
 async function launchRpcV62(action,data={}){if(action==='notification_target'&&!await launchServerAvailableV62())return notificationTargetFallbackV62(data.id);if(action==='summary'&&!await launchServerAvailableV62())throw Error('Серверная диагностика ещё не подключена');const r=await loadDeadlineV601(db.rpc('gimi_launch_v62',{p_action:action,p_data:data}),12000);if(r.error)throw r.error;return r.data}
-async function openConnectionCheckV62(){const stamp=accountStampV29();enterViewV50('connection-check-v62',()=>openConnectionCheckV62());modal({title:'Проверка подключения',body:'<section id="connectionCheckV62" role="status">Проверяем доступ к желаниям…</section>'});const host=$('connectionCheckV62'),started=performance.now();try{let q=db.from('requests').select('id').limit(1);const controller=typeof AbortController==='undefined'?null:new AbortController();if(controller&&q.abortSignal)q=q.abortSignal(controller.signal);const r=await loadDeadlineV601(q,12000,()=>controller?.abort());if(!accountCurrentV29(stamp)||!host.isConnected)return;if(r.error)throw r.error;host.textContent='Сервер ответил за '+Math.round(performance.now()-started)+' мс. Версия сайта: 62.0.0. '+(user?'Вы вошли в аккаунт.':'Гостевой режим.')}catch{if(!accountCurrentV29(stamp)||!host.isConnected)return;host.textContent='Сервер не ответил вовремя. Проверь интернет и повтори попытку. ';const retry=document.createElement('button');retry.type='button';retry.className='btn ghost';retry.textContent='Повторить';retry.onclick=openConnectionCheckV62;host.append(retry)}if(!host.isConnected)return;const report=document.createElement('button');report.type='button';report.className='btn ghost block';report.textContent='Скачать технический отчёт';report.onclick=downloadDiagnosticV62;host.append(report);if(user){const help=document.createElement('button');help.type='button';help.className='mini-link';help.textContent='Написать в поддержку';help.onclick=()=>{openSupportCreateV30();const form=$('modal').querySelector('form');if(form){form.elements.subject.value='Проблема с подключением';form.elements.body.value='Версия: 62.0.0\nРежим: '+(user?'вход выполнен':'гость')+'\nКоды ошибок: '+(diagnosticLocalV62.map(x=>x.code).join(', ')||'не зарегистрированы')+'\n\nЧто произошло: '}};host.append(help)}}
+async function openConnectionCheckV62(){const stamp=accountStampV29();enterViewV50('connection-check-v62',()=>openConnectionCheckV62());modal({title:'Проверка подключения',body:'<section id="connectionCheckV62" role="status">Проверяем доступ к желаниям…</section>'});const host=$('connectionCheckV62'),started=performance.now();try{let q=db.from('requests').select('id').limit(1);const controller=typeof AbortController==='undefined'?null:new AbortController();if(controller&&q.abortSignal)q=q.abortSignal(controller.signal);const r=await loadDeadlineV601(q,12000,()=>controller?.abort());if(!accountCurrentV29(stamp)||!host.isConnected)return;if(r.error)throw r.error;host.textContent='Сервер ответил за '+Math.round(performance.now()-started)+' мс. Версия сайта: 62.0.0. '+(user?'Вход в аккаунт выполнен.':'Гостевой режим.')}catch{if(!accountCurrentV29(stamp)||!host.isConnected)return;host.textContent='Сервер не ответил вовремя. Проверь интернет и повтори попытку. ';const retry=document.createElement('button');retry.type='button';retry.className='btn ghost';retry.textContent='Повторить';retry.onclick=openConnectionCheckV62;host.append(retry)}if(!host.isConnected)return;const report=document.createElement('button');report.type='button';report.className='btn ghost block';report.textContent='Скачать технический отчёт';report.onclick=downloadDiagnosticV62;host.append(report);if(user){const help=document.createElement('button');help.type='button';help.className='mini-link';help.textContent='Написать в поддержку';help.onclick=()=>{openSupportCreateV30();const form=$('modal').querySelector('form');if(form){form.elements.subject.value='Проблема с подключением';form.elements.body.value='Версия: 62.0.0\nРежим: '+(user?'вход выполнен':'гость')+'\nКоды ошибок: '+(diagnosticLocalV62.map(x=>x.code).join(', ')||'не зарегистрированы')+'\n\nЧто произошло: '}};host.append(help)}}
 function downloadDiagnosticV62(){const report={version:'62.0.0',online:navigator.onLine!==false,events:diagnosticLocalV62};const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gimi-diagnostics-62.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 async function openLaunchStatusV62(){if(!requireAuth())return;const stamp=accountStampV29();enterViewV50('launch-status-v62',()=>openLaunchStatusV62());modal({title:'Состояние сайта',body:'<section id="launchStatusV62">Получаем технические события…</section>'});const host=$('launchStatusV62');try{const s=await launchRpcV62('summary');if(!accountCurrentV29(stamp)||!host.isConnected)return;host.innerHTML='<p class="small muted">Обезличенные технические события за 24 часа. Сбор выборочный: до 5 событий на открытие сайта, до 30 в минуту и 1000 в сутки на сервере. Отсутствие событий не означает отсутствие ошибок.</p>'+((s.errors||[]).map(x=>`<article class="card"><b>${esc(x.code)} · ${Number(x.hits)} событий</b><p class="small muted">${esc(x.phase)} · ${esc(x.agent)} · ${esc(x.version)}</p></article>`).join('')||'<p>За последние сутки событий не зарегистрировано.</p>')}catch{if(host.isConnected&&accountCurrentV29(stamp)){host.textContent=launchServerReadyV62===false?'Серверная диагностика ещё не подключена. Локальный технический отчёт доступен в проверке подключения. ':'Не удалось получить диагностику. ';const b=document.createElement('button');b.className='btn ghost';b.textContent='Повторить';b.onclick=async()=>{await launchServerAvailableV62(true);openLaunchStatusV62()};host.append(b)}}}
 const settingsBaseV62=openProfileSettingsV36;openProfileSettingsV36=function(){const r=settingsBaseV62();if(!user)return r;const host=$('modal'),b=document.createElement('button');b.type='button';b.className='btn ghost block';b.textContent='Проверка подключения';b.onclick=openConnectionCheckV62;host.append(b);if(isAdmin||isOwner){const status=b.cloneNode(true);status.textContent='Состояние сайта';status.onclick=openLaunchStatusV62;host.append(status)}return r};
 // Notice repetition is folded, never discarded or marked read automatically.
 function noticeClustersV62(rows){const groups=new Map();for(const n of rows){const key=JSON.stringify([n.title,n.offer_id||'',n.request_id||'',n.question_id||'',n.qa_event||'',n.auction_event||'',n.request_event||'']);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(n)}return [...groups.values()].map(items=>items.sort((a,b)=>Number(!b.read_at)-Number(!a.read_at)||Date.parse(b.created_at)-Date.parse(a.created_at)))}
 function noticeEntryV62(n){return `<article class="card notif ${n.read_at?'read':''}"><b>${esc(n.title)}</b><p class="small muted">${esc(n.body)} · ${esc(new Date(n.created_at).toLocaleString('ru-RU'))}</p>${notificationActionMarkup(n)}</article>`}
-renderNotificationsV36=function(){const host=$('noticePanelV36');if(!host)return;const groups=noticeGroupsV36(notifications).sort((a,b)=>Number(b.needs)-Number(a.needs)||Date.parse(b.rows[0].created_at)-Date.parse(a.rows[0].created_at)),reply=groups.filter(g=>g.needs),other=groups.filter(g=>!g.needs),shown=noticeTabV36==='reply'?reply:other;host.innerHTML=`<div class="notice-tabs-v36" role="group" aria-label="Тип уведомлений"><button class="btn ${noticeTabV36==='reply'?'':'ghost'}" onclick="setNoticeTabV36('reply')" aria-pressed="${noticeTabV36==='reply'}">Нужен ответ (${reply.length})</button><button class="btn ${noticeTabV36==='other'?'':'ghost'}" onclick="setNoticeTabV36('other')" aria-pressed="${noticeTabV36==='other'}">Остальные (${other.length})</button></div><p class="small muted">Последние 50 событий. Повторения свёрнуты; все записи доступны внутри группы.</p><button class="btn ghost block" onclick="markAllRead()">Отметить обе вкладки прочитанными</button><div id="notificationsList">${shown.map(g=>`<details class="notice-group-v36" ${g.needs||g.rows.length===1?'open':''}><summary>${esc(requests.find(r=>r.id===g.rid)?.title||g.rows[0].title)} <span class="chip">${g.rows.filter(n=>!n.read_at).length} новых · ${g.rows.length} событий</span></summary>${noticeClustersV62(g.rows).map(items=>noticeEntryV62(items[0])+(items.length>1?`<details class="notice-repeats-v62"><summary>Ещё ${items.length-1} событий</summary>${items.slice(1).map(noticeEntryV62).join('')}</details>`:'')).join('')}</details>`).join('')||'<p class="empty">В этом разделе событий нет.</p>'}</div><button class="btn ghost block" onclick="openSavedSearches()">Сохранённые поиски</button>`};
+renderNotificationsV36=function(){const host=$('noticePanelV36');if(!host)return;const groups=noticeGroupsV36(notifications).sort((a,b)=>Number(b.needs)-Number(a.needs)||Date.parse(b.rows[0].created_at)-Date.parse(a.rows[0].created_at)),reply=groups.filter(g=>g.needs),other=groups.filter(g=>!g.needs),shown=noticeTabV36==='reply'?reply:other;host.innerHTML=`<div class="notice-tabs-v36" role="group" aria-label="Тип уведомлений"><button class="btn ${noticeTabV36==='reply'?'':'ghost'}" onclick="setNoticeTabV36('reply')" aria-pressed="${noticeTabV36==='reply'}">Нужен ответ (${reply.length})</button><button class="btn ${noticeTabV36==='other'?'':'ghost'}" onclick="setNoticeTabV36('other')" aria-pressed="${noticeTabV36==='other'}">Остальные (${other.length})</button></div><p class="small muted">Показаны последние 50 событий.</p><button class="btn ghost block" onclick="markAllRead()">Отметить всё прочитанным</button><div id="notificationsList">${shown.map(g=>`<details class="notice-group-v36" ${g.needs||g.rows.length===1?'open':''}><summary>${esc(requests.find(r=>r.id===g.rid)?.title||g.rows[0].title)} <span class="chip">${g.rows.filter(n=>!n.read_at).length} новых · ${g.rows.length} событий</span></summary>${noticeClustersV62(g.rows).map(items=>noticeEntryV62(items[0])+(items.length>1?`<details class="notice-repeats-v62"><summary>Ещё ${items.length-1} событий</summary>${items.slice(1).map(noticeEntryV62).join('')}</details>`:'')).join('')}</details>`).join('')||'<p class="empty">В этом разделе событий нет.</p>'}</div><button class="btn ghost block" onclick="openSavedSearches()">Сохранённые поиски</button>`};
 const noticeActionBaseV62=notificationActionMarkup;notificationActionMarkup=function(n){if(/^Поддержка.*№/.test(n.title||'')||n.offer_id&&(['Сделка ждёт следующего шага','Наступил согласованный срок сделки','Напоминание о сроке сделки'].includes(n.title)||(n.title||'').startsWith('Срок сделки')))return `<button class="btn ghost" onclick="openNoticeTargetV62('${n.id}')">${(n.title||'').startsWith('Поддержка')?'Открыть обращение':'Открыть этапы сделки'}</button>`;return noticeActionBaseV62(n)};
 async function openNoticeTargetV62(id){if(!requireAuth()||!startAction('notice62:'+id))return;const stamp=accountStampV29(),actor=user.id;try{const t=await launchRpcV62('notification_target',{id});if(!accountCurrentV29(stamp))return;if(t.kind==='support')await openSupportTicketV30(t.id);else if(t.kind==='support_list')return openSupportV30();else if(t.kind==='deal')await openDealFlow(t.id);else return toast('Это событие уже недоступно');if(!accountCurrentV29(stamp))return;const r=await loadDeadlineV601(db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',actor),12000);if(r.error)throw r.error;if(accountCurrentV29(stamp)){const n=notifications.find(n=>n.id===id);if(n)n.read_at=new Date().toISOString();updateBadge()}}catch{if(accountCurrentV29(stamp))toast('Не удалось открыть событие. Повтори попытку.')}finally{endAction('notice62:'+id)}}
 
@@ -698,7 +698,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     if (user) return loadSocialBase.apply(this, arguments);
     const host = $('socialContent');
     if (!host) return;
-    host.innerHTML = `<section class="guest-v65"><h3>Лента сообщества</h3><p>Здесь покупатели и продавцы делятся находками, отзывами и историями сделок. Читать и публиковать могут участники Гими.</p><ul><li>Публикации и Stories по вашим интересам</li><li>Сообщества по категориям</li><li>Реакции и обсуждения желаний</li></ul><button class="btn block" type="button" data-main-action-v51 onclick="openAuth()">Войти или создать аккаунт</button><button class="btn ghost block" type="button" onclick="navigate('catalog')">Смотреть желания без входа</button></section>`;
+    host.innerHTML = `<section class="guest-v65"><h3>Лента сообщества</h3><p>Здесь покупатели и продавцы делятся находками, отзывами и историями сделок. Читать и публиковать могут участники Гими.</p><ul><li>Публикации и Stories по твоим интересам</li><li>Сообщества по категориям</li><li>Реакции и обсуждения желаний</li></ul><button class="btn block" type="button" data-main-action-v51 onclick="openAuth()">Войти или создать аккаунт</button><button class="btn ghost block" type="button" onclick="navigate('catalog')">Смотреть желания без входа</button></section>`;
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openLinkedWish); else openLinkedWish();
@@ -741,7 +741,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     if (document.getElementById('overlay').classList.contains('show')) return;
     clearInterval(timer);
     clear();
-    toast('Продолжим с вашим желанием');
+    toast('Продолжим с твоим желанием');
     openRequestBase({ title: pending.title });
   }, 1000);
 })();
@@ -1210,7 +1210,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     }
     const prior = document.getElementById('savingsV72');
     if (!count) { prior?.remove(); return; }
-    const html = `<strong>${saved > 0 ? 'Сэкономлено ' + money72(saved) : 'Сделки в пределах бюджета'}</strong><span class="small muted">${saved > 0 ? 'Разница между вашим бюджетом и ценой выбранных предложений' : 'Выбранные предложения не дешевле бюджета'} · сделок: ${count}</span>`;
+    const html = `<strong>${saved > 0 ? 'Сэкономлено ' + money72(saved) : 'Сделки в пределах бюджета'}</strong><span class="small muted">${saved > 0 ? 'Разница между твоим бюджетом и ценой выбранных предложений' : 'Выбранные предложения не дешевле бюджета'} · сделок: ${count}</span>`;
     if (prior) { if (prior.dataset.key !== html) { prior.innerHTML = html; prior.dataset.key = html; } return; }
     const card = document.createElement('section');
     card.id = 'savingsV72';
@@ -1227,10 +1227,10 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     const total = open.reduce((sum, item) => sum + (Number(item.budget) || 0), 0);
     modal({
       title: 'Продавцам',
-      body: `<section class="seller-intro-v72"><p class="lead-v72">Покупатель уже назвал товар, бюджет и город. Вам остаётся предложить цену.</p>
+      body: `<section class="seller-intro-v72"><p class="lead-v72">Покупатель уже назвал товар, бюджет и город. Тебе остаётся предложить цену.</p>
 <div class="seller-stats-v72"><div><strong>${open.length}</strong><span>открытых желаний</span></div><div><strong>${cities}</strong><span>${cities === 1 ? 'город' : 'городов'}</span></div><div><strong>${money72(total)}</strong><span>общий бюджет</span></div></div>
 <ol class="seller-steps-v72"><li><b>Выбери желание.</b> В ленте видно, что ищут и сколько готовы заплатить.</li><li><b>Предложи свой вариант.</b> Цена, срок и условия — в одной форме.</li><li><b>Договорись в чате.</b> Покупатель сравнивает предложения и выбирает.</li></ol>
-<p class="small muted">Размещение и ответы сейчас бесплатны. Комиссии с продажи нет: оплату вы получаете напрямую от покупателя.</p>
+<p class="small muted">Размещение и ответы сейчас бесплатны. Комиссии с продажи нет: оплату ты получаешь напрямую от покупателя.</p>
 <button type="button" class="btn block" data-main-action-v51 data-seller-go-v72="matches">Смотреть желания для меня</button><button type="button" class="btn ghost block" data-seller-go-v72="catalog">Вся лента желаний</button></section>`
     });
   }
@@ -1280,7 +1280,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     if (error) throw new Error('Не удалось открыть сессию. Попробуй ещё раз');
     try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* хранилище недоступно */ }
     if (document.getElementById('overlay').classList.contains('show')) closeModal();
-    toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гими' : 'Вы вошли в Гими');
+    toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гими' : 'Вход в Гими выполнен');
     await refreshAll();
   }
 
@@ -1858,5 +1858,96 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   const profile = document.getElementById('headerProfileV43');
   if (profile && profile.parentElement === host) profile.before(button); else host.append(button);
   apply(read());
+})();
+
+;
+/* ux-v87.js */
+/* Гими 87 — удобство форм и понятные тексты. Слой дорабатывает уже отрисованную разметку:
+   данные, права и обработчики остаются прежними. */
+(() => {
+  if (!document.body) return;
+  const modalNode = () => document.getElementById('modal');
+  const starts = (node, text) => !!node && node.textContent.trim().startsWith(text);
+
+  /* ---------- Форма желания: сначала поле, служебные заметки — в конце ---------- */
+  function wishForm() {
+    const form = modalNode()?.querySelector('form:not([data-order-v87])');
+    if (!form || !form.querySelector('.wizard-progress-v59')) return;
+    form.dataset.orderV87 = '1';
+    const notes = [form.querySelector(':scope > .buyer-quota-v58'), form.querySelector(':scope > .draft-recovery-v52'), form.querySelector(':scope > #socialDraftStatus')].filter(Boolean);
+    const box = document.createElement('div');
+    box.className = 'form-notes-v87';
+    form.append(box);
+    for (const note of notes) box.append(note);
+    /* Две заметки о черновике говорят об одном: оставляем одну. */
+    const device = box.querySelector('.draft-recovery-v52 > p[role="status"]');
+    if (device && box.querySelector('#socialDraftStatus') && starts(device, 'Текст и фото черновика сохраняются')) device.hidden = true;
+  }
+
+  /* ---------- Предложение продавца: цена сразу, условия — по желанию ---------- */
+  function offerForm() {
+    const terms = modalNode()?.querySelector('form .offer-terms-form:not([data-fold-v87])');
+    if (!terms || terms.closest('details')) return;
+    terms.dataset.foldV87 = '1';
+    const fold = document.createElement('details');
+    fold.className = 'terms-fold-v87';
+    fold.innerHTML = '<summary>Добавить условия: наличие, доставка, гарантия</summary>';
+    terms.before(fold);
+    fold.append(terms);
+    /* Если условия уже заполнены (правка предложения), блок сразу открыт. */
+    fold.open = [...terms.querySelectorAll('select')].some(field => field.selectedIndex > 0) || [...terms.querySelectorAll('input')].some(field => field.value);
+    const heading = terms.querySelector(':scope > h3');
+    if (heading) heading.hidden = true;
+  }
+
+  /* ---------- Фильтры каталога: город и бюджет — сразу после категории, быстрый выбор даты ---------- */
+  function filters() {
+    const details = document.getElementById('detailFiltersV25');
+    if (!details || details.dataset.orderV87) return;
+    const city = document.getElementById('catalogCityV2321'), budget = document.getElementById('catalogMinV2321')?.closest('.home-filter-grid');
+    if (!city || !budget || details.parentElement !== budget.parentElement) return;
+    details.dataset.orderV87 = '1';
+    const label = details.parentElement.querySelector('label[for="catalogCityV2321"]'), picker = city.closest('.directory-picker');
+    for (const node of [label, picker, budget]) if (node) details.before(node);
+    const heading = details.querySelector(':scope > h3'), note = details.querySelector(':scope > p');
+    if (heading) heading.textContent = 'Дополнительно';
+    if (note) note.textContent = 'Желания, где эти данные не указаны, в результат не попадут.';
+    const date = details.querySelector('input[type="date"][data-detail-filter="createdSince"]');
+    if (date) {
+      const chips = document.createElement('div');
+      chips.className = 'date-chips-v87'; chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Быстрый выбор даты');
+      chips.innerHTML = [['0', 'Сегодня'], ['7', 'За неделю'], ['30', 'За месяц'], ['', 'Любая дата']].map(([days, text]) => `<button type="button" data-days-v87="${days}">${text}</button>`).join('');
+      date.closest('label').after(chips);
+      chips.addEventListener('click', event => {
+        const button = event.target.closest('[data-days-v87]');
+        if (!button) return;
+        let value = '';
+        if (button.dataset.daysV87 !== '') { const d = new Date(); d.setDate(d.getDate() - Number(button.dataset.daysV87)); value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        date.value = value;
+        date.dispatchEvent(new Event('input', { bubbles: true }));
+        date.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }
+  }
+
+  /* ---------- Тексты: служебные формулировки — человеческим языком ---------- */
+  function texts() {
+    const attention = document.querySelector('#attentionV53 > p.small.muted');
+    if (starts(attention, 'Показано до 5 пунктов')) attention.textContent = 'Здесь только самое срочное. Остальное — во «Всех действиях» и уведомлениях.';
+    const coverage = document.querySelector('.filter-coverage-v54');
+    if (starts(coverage, 'По текущему загруженному списку')) coverage.textContent = 'Считаем по уже загруженным желаниям.';
+    const info = document.getElementById('matchingInfo');
+    if (starts(info, 'Активных подписок:')) {
+      const numbers = info.textContent.match(/Активных подписок: (\d+)\.\s*Подходящих \S+: (\d+)/);
+      if (numbers && Number(numbers[1]) === 0) info.innerHTML = '<b>Выбери, что ты продаёшь</b><p class="small" style="margin:4px 0 10px">Отметь категории и города — покажем желания покупателей, которые тебе подходят.</p><button type="button" class="btn primary-v56" onclick="openSubscriptionEditor()">Настроить подписку</button>';
+      else if (numbers) info.textContent = `Подписок: ${numbers[1]}. Подходящих желаний: ${numbers[2]}. Сверху — самые близкие по категории, городу и бюджету.`;
+    }
+  }
+
+  let queued = false;
+  function run() { queued = false; try { wishForm(); offerForm(); filters(); texts(); } catch (error) { console.warn('ux-v87', error); } }
+  const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
+  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  schedule();
 })();
 

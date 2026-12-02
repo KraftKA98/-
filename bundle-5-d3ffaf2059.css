@@ -838,3 +838,45 @@ html[data-theme-v78="dark"] .card{border-color:rgba(27,34,29,.14)}
 #themeToggleV78 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #themeToggleV78[aria-pressed="true"]{background:var(--moss);color:var(--forest)}
 
+/* ux-v87.css */
+/* Гими 87 — удобство форм, компактные вкладки, доводка тёмного экрана. */
+
+/* ---------- Форма желания: служебные заметки внизу, спокойным текстом ---------- */
+.form-notes-v87{margin-top:18px;padding-top:12px;border-top:1px dashed #dcdccd;display:grid;gap:6px}
+.form-notes-v87 :is(.buyer-quota-v58,.draft-recovery-v52,#socialDraftStatus){margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:13px;color:var(--muted)}
+.form-notes-v87 p{margin:0}
+.form-notes-v87:empty{display:none}
+
+/* ---------- Предложение продавца: условия по желанию ---------- */
+.terms-fold-v87{margin:12px 0;border:1px solid rgba(27,34,29,.09);border-radius:18px;background:rgba(255,253,248,.7)}
+.terms-fold-v87>summary{min-height:50px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;font-weight:650;color:var(--forest)}
+.terms-fold-v87>summary::-webkit-details-marker{display:none}
+.terms-fold-v87>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .25s}
+.terms-fold-v87[open]>summary::after{transform:rotate(-135deg)}
+.terms-fold-v87>.offer-terms-form{padding:0 16px 12px}
+
+/* ---------- Быстрый выбор даты в фильтрах ---------- */
+.date-chips-v87{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;grid-column:1/-1}
+.date-chips-v87 button{min-height:38px;padding:6px 12px;border:0;border-radius:999px;background:#ecefe2;color:#4d5b4c;font-weight:620;font-size:13.5px}
+.date-chips-v87 button:active{transform:scale(.96)}
+
+/* ---------- «Мои дела»: вкладки в один ряд с прокруткой вместо двух рядов ---------- */
+#activity .activity-tabs-v34{display:flex!important;flex-wrap:nowrap!important;gap:4px!important;overflow-x:auto!important;scrollbar-width:none}
+#activity .activity-tabs-v34::-webkit-scrollbar{display:none}
+#activity .activity-tabs-v34>.tab{flex:0 0 auto!important;width:auto!important;min-width:max-content;white-space:nowrap;padding-inline:10px;font-size:14px;display:inline-flex;align-items:center;gap:5px}
+/* Край ряда растворяется — видно, что вкладки продолжаются. */
+#activity .activity-tabs-v34{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent);padding-right:28px!important}
+#activity #draftViewToggleV59{margin-bottom:8px}
+#activity #draftViewToggleV59>button{min-height:38px;font-size:14px}
+
+/* ---------- «Вместе»: одна кнопка создания на пустой странице ---------- */
+#crowdList>.empty[data-guided-v57]>button{display:none}
+
+/* ---------- Подсказка продавцу на пустой странице ---------- */
+#matchingInfo b{display:block;font-size:17px;letter-spacing:-.02em;color:var(--graphite)}
+
+/* ---------- Тёмный экран: крупные тёмно-зелёные блоки и аватары остаются тёмно-зелёными ---------- */
+html[data-theme-v78="dark"] :is(.story-v64,.seller-entry-v35>button,.ava-v77){filter:invert(1) hue-rotate(180deg)}
+html[data-theme-v78="dark"] :is(.story-v64,.ava-v77) :is(img,video,canvas){filter:none}
+html[data-theme-v78="dark"] .story-v64{box-shadow:none}
+

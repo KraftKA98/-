@@ -33,7 +33,7 @@
     if (document.getElementById('overlay').classList.contains('show')) return;
     clearInterval(timer);
     clear();
-    toast('Продолжим с вашим желанием');
+    toast('Продолжим с твоим желанием');
     openRequestBase({ title: pending.title });
   }, 1000);
 })();

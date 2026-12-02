@@ -28,6 +28,13 @@ const scriptRun = /(?:<script src="\.\/[\w.-]+\.js(?:\?[^"]*)?"><\/script>\s*){2
 let html = source.replace(scriptRun, block => `<script src="./${bundle('js', [...block.matchAll(/src="\.\/([\w.-]+\.js)/g)].map(match => match[1]))}"></script>`);
 const styleRun = /(?:<link rel="stylesheet" href="\.\/[\w.-]+\.css(?:\?[^"]*)?">\s*){2,}/g;
 html = html.replace(styleRun, block => `<link rel="stylesheet" href="./${bundle('css', [...block.matchAll(/href="\.\/([\w.-]+\.css)/g)].map(match => match[1]))}">`);
+/* Скрипты стоят в конце страницы. Подсказка preload позволяет браузеру начать их загрузку сразу, вместе со стилями;
+   порядок и момент выполнения не меняются. */
+const preloads = [...html.matchAll(/<script src="(\.\/bundle-\d+-[0-9a-f]{10}\.js)"><\/script>/g)].map(match => `<link rel="preload" as="script" href="${match[1]}">`).join('');
+html = html.replace('</head>', preloads + '</head>');
+/* Файлы для поисковых систем: адрес берётся из SITE. */
+writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
+writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'terms.html', 'rules.html', 'privacy.html', 'consent.html'].map(page => `  <url><loc>${SITE}${page}</loc></url>`).join('\n')}\n</urlset>\n`);
 writeFileSync('index.html', html.replace('<!doctype html>', '<!doctype html><!-- Собрано build.mjs из index.src.html. Не править вручную. -->'));
 console.log(stats.join('\n'));
 console.log(`index.html: локальных скриптов ${(html.match(/<script src="\.\//g) || []).length}, стилей ${(html.match(/<link rel="stylesheet" href="\.\//g) || []).length} (было ${(source.match(/<script src="\.\//g) || []).length} и ${(source.match(/<link rel="stylesheet" href="\.\//g) || []).length})`);
