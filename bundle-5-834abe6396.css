@@ -883,8 +883,8 @@ html[data-theme-v78="dark"] .story-v64{box-shadow:none}
 /* ---------- Клавиатура на телефоне: под окном формы не просвечивает страница ---------- */
 @media(max-width:759px){
   .overlay.show{box-shadow:0 0 0 100vmax rgba(22,30,24,.42)}
-  .overlay.show>.modal{box-shadow:0 -30px 80px -30px rgba(22,30,24,.5),0 60vh 0 0 var(--milk-2)}
-  .mobile-filter-backdrop .mobile-filter-sheet{box-shadow:0 60vh 0 0 var(--milk-2)}
+  /* Фон окна продолжается вниз сразу от его нижнего края — без разрыва, какой бы высоты окно ни было. */
+  .overlay.show::after,.mobile-filter-backdrop::after{content:"";position:absolute;left:0;right:0;top:100%;height:100vh;background:var(--milk-2);pointer-events:none}
 }
 
 /* ---------- Клавиатура на телефоне: окно формы не выше видимой области ----------

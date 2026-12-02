@@ -2000,7 +2000,13 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
       }
     }, delay));
   });
-  document.addEventListener('focusout', () => setTimeout(measure, 250));
+  /* Клавиатура убирается с анимацией, и iPhone сообщает новый размер не сразу: проверяем несколько раз,
+     пока окно не вернётся к полной высоте. */
+  const after = [];
+  document.addEventListener('focusout', () => {
+    while (after.length) clearTimeout(after.pop());
+    for (const delay of [80, 250, 450, 700, 1000, 1500, 2200]) after.push(setTimeout(measure, delay));
+  });
 
   if (new URLSearchParams(location.search).has('kb')) {
     const line = document.createElement('div');
