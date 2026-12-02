@@ -2239,3 +2239,218 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   setInterval(next, MINUTE);
 })();
 
+;
+/* sellers-v100.js */
+/* Гими 100 — отдельный вход для продавцов.
+   Страница внутри сайта (адрес …/#prodavcam и …/prodavcam/), которая говорит с продавцом: настоящие желания
+   по категориям, три шага, условия и одна кнопка — выбрать категории и получать желания.
+   Аккаунт общий, данные только читаются; подписки создаются прежним окном сайта. */
+(() => {
+  const home = document.getElementById('home');
+  if (!home) return;
+
+  const HASH = '#prodavcam', INTENT = 'gimi-seller-intent-v100', DAY = 86400000, SHOW = 6, STATS_FROM = 20;
+  const state = { open: false, category: '', asked: new Set(), loading: false };
+
+  const page = document.createElement('section');
+  /* Обычная страница сайта: её открывает тот же navigate(), поэтому «Назад» и нижнее меню работают как везде. */
+  page.id = 'sellers'; page.className = 'page sellers-v100';
+  page.setAttribute('aria-labelledby', 'sellersTitleV100');
+  page.innerHTML = `
+<div class="s-hero-v100">
+  <h1 id="sellersTitleV100">Покупатели уже написали, что хотят купить. <em>Предложи</em> свою цену.</h1>
+  <p class="s-lead-v100">Здесь не нужно выкладывать товары и ждать. Покупатель сам называет товар, бюджет и город — ты отвечаешь только на то, что можешь продать.</p>
+  <div class="s-cta-v100">
+    <button type="button" class="want-v64" data-s-start-v100><span>Выбрать категории и получать желания</span></button>
+    <button type="button" class="s-ghost-v100" data-s-catalog-v100>Смотреть все желания</button>
+  </div>
+  <p class="s-stats-v100" data-s-stats-v100 hidden></p>
+</div>
+<section class="s-live-v100" aria-labelledby="sellersLiveV100">
+  <h2 id="sellersLiveV100">Что ищут прямо сейчас</h2>
+  <div class="s-chips-v100" data-s-chips-v100 role="group" aria-label="Категории"></div>
+  <div class="s-list-v100" data-s-list-v100 aria-live="polite"></div>
+  <button type="button" class="s-more-v100" data-s-catalog-v100 data-s-more-v100 hidden></button>
+</section>
+<section class="s-how-v100" aria-labelledby="sellersHowV100">
+  <h2 id="sellersHowV100">Как это работает</h2>
+  <ol class="s-steps-v100">
+    <li><b>Выбери, что продаёшь</b><span>Отметь категории и города. Подходящие желания соберутся в одном месте.</span></li>
+    <li><b>Получай новые желания</b><span>Как только покупатель напишет, что ищет, ты увидишь это в своём списке и в уведомлениях.</span></li>
+    <li><b>Ответь ценой</b><span>Цена, срок и условия — в одной форме. Покупатель сравнивает предложения и выбирает, дальше вы договариваетесь в чате.</span></li>
+  </ol>
+</section>
+<section class="s-terms-v100" aria-labelledby="sellersTermsV100">
+  <h2 id="sellersTermsV100">Условия</h2>
+  <ul>
+    <li><b>Отвечать на желания бесплатно.</b> Регистрация и предложения сейчас ничего не стоят.</li>
+    <li><b>Комиссии с продажи нет.</b> Оплату ты получаешь напрямую от покупателя.</li>
+    <li><b>До 10 подписок</b> на категории и города на один аккаунт.</li>
+    <li><b>Платные возможности</b>, если появятся, будут показаны заранее — с ценой и сроком.</li>
+  </ul>
+  <p class="s-note-v100">Подробно — в <a href="./terms.html">соглашении</a> и <a href="./rules.html">правилах площадки</a>.</p>
+</section>
+<div class="s-final-v100">
+  <h2>Покупатель уже <em>ждёт</em> твою цену</h2>
+  <button type="button" class="want-v64" data-s-start-v100><span>Выбрать категории и получать желания</span></button>
+</div>`;
+  home.before(page);
+
+  const $q = selector => page.querySelector(selector);
+  const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+  const now = () => typeof requestLifetimeNow === 'function' ? requestLifetimeNow() : Date.now();
+  const me = () => typeof user !== 'undefined' && user ? user.id : null;
+  const parent = row => { try { return (typeof categoryGroup === 'function' && categoryGroup(row.category)?.[1]) || String(row.category || '').trim(); } catch { return String(row.category || '').trim(); } };
+  const count = row => {
+    if (typeof wishActivityV32 === 'undefined') return null;
+    const s = wishActivityV32.get(row.id);
+    return s && !s.unavailable ? Math.max(0, Number(s.offer_count) || 0) : null;
+  };
+  function open() {
+    const t = now(), id = me();
+    return (typeof requests !== 'undefined' && Array.isArray(requests) ? requests : []).filter(row => row && row.status === 'open' && !row.is_hidden && !row.expired_at
+      && String(row.title || '').trim() && (!row.expires_at || Date.parse(row.expires_at) > t) && row.buyer_id !== id);
+  }
+
+  const el = (name, text, className) => { const node = document.createElement(name); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
+
+  function render() {
+    if (!isOpen()) return;
+    const list = open().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+
+    /* Сводка показывается, только когда желаний достаточно, чтобы цифры убеждали, а не отпугивали. */
+    const stats = $q('[data-s-stats-v100]');
+    if (list.length >= STATS_FROM) {
+      const cities = new Set(list.map(row => String(row.city || '').trim()).filter(Boolean)).size;
+      const total = list.reduce((sum, row) => sum + (Number(row.budget) || 0), 0);
+      stats.textContent = list.length + ' ' + plural(list.length, 'открытое желание', 'открытых желания', 'открытых желаний')
+        + (cities > 1 ? ' · ' + cities + ' ' + plural(cities, 'город', 'города', 'городов') : '')
+        + (total > 0 ? ' · общий бюджет ' + total.toLocaleString('ru-RU') + ' ₽' : '');
+      stats.hidden = false;
+    } else stats.hidden = true;
+
+    /* Категории — только те, где есть желания, по убыванию числа. */
+    const groups = new Map();
+    for (const row of list) { const key = parent(row) || 'Другое'; groups.set(key, (groups.get(key) || 0) + 1); }
+    if (state.category && !groups.has(state.category)) state.category = '';
+    const chips = $q('[data-s-chips-v100]');
+    const chip = (key, label, n) => { const b = el('button', null, 's-chip-v100'); b.type = 'button'; b.dataset.sCatV100 = key; b.setAttribute('aria-pressed', String(state.category === key)); b.append(el('span', label), el('i', String(n))); return b; };
+    chips.replaceChildren(...(groups.size > 1 ? [chip('', 'Все', list.length), ...[...groups].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([key, n]) => chip(key, key, n))] : []));
+    chips.hidden = groups.size <= 1;
+
+    const shown = (state.category ? list.filter(row => (parent(row) || 'Другое') === state.category) : list);
+    const host = $q('[data-s-list-v100]');
+    if (!shown.length) {
+      const empty = el('div', null, 's-empty-v100');
+      empty.append(el('b', 'Открытых желаний пока нет'), el('span', 'Выбери категории — мы покажем желание, как только покупатель его опубликует.'));
+      host.replaceChildren(empty);
+    } else host.replaceChildren(...shown.slice(0, SHOW).map(card));
+
+    const more = $q('[data-s-more-v100]');
+    more.hidden = shown.length <= SHOW;
+    more.textContent = 'Все ' + shown.length + ' ' + plural(shown.length, 'желание', 'желания', 'желаний') + ' в каталоге';
+    void loadCounts(shown.slice(0, SHOW));
+  }
+
+  function card(row) {
+    const node = el('button', null, 's-card-v100'); node.type = 'button'; node.dataset.sWishV100 = row.id;
+    const budget = Number(row.budget) > 0 ? 'до ' + Number(row.budget).toLocaleString('ru-RU') + ' ₽' : 'Бюджет обсуждается';
+    const meta = [String(row.city || '').trim() || 'Любой город', parent(row)].filter(Boolean).join(' · ');
+    const n = count(row);
+    const left = row.expires_at ? Date.parse(row.expires_at) - now() : null;
+    const term = left == null ? '' : left < DAY ? 'Меньше суток' : 'Ещё ' + Math.ceil(left / DAY) + ' ' + plural(Math.ceil(left / DAY), 'день', 'дня', 'дней');
+    const head = el('span', null, 's-card-head-v100'); head.append(el('b', String(row.title).trim()), el('strong', budget));
+    const foot = el('span', null, 's-card-foot-v100');
+    foot.append(el('span', meta));
+    if (n != null) foot.append(el('span', n > 0 ? n + ' ' + plural(n, 'предложение', 'предложения', 'предложений') : 'Будь первым', n > 0 ? '' : 's-first-v100'));
+    if (term) foot.append(el('span', term));
+    node.append(head, foot);
+    return node;
+  }
+
+  /* Число предложений — тем же запросом, что и в каталоге; один раз на желание. */
+  async function loadCounts(rows) {
+    if (state.loading || typeof db === 'undefined' || !db || typeof guidanceRpcV32 !== 'function' || typeof wishActivityV32 === 'undefined') return;
+    const ids = rows.map(row => row.id).filter(id => !wishActivityV32.has(id) && !state.asked.has(id));
+    if (!ids.length) return;
+    state.loading = true; ids.forEach(id => state.asked.add(id));
+    try {
+      const found = new Map((await guidanceRpcV32('activity', { ids }) || []).map(row => [row.request_id, row]));
+      for (const id of ids) wishActivityV32.set(id, { ...(found.get(id) || { unavailable: true }), fetched: Date.now() });
+    } catch { /* без числа предложений карточка показывает остальное */ }
+    state.loading = false;
+    render();
+  }
+
+  /* ---------- Открытие и закрытие страницы ---------- */
+  const isOpen = () => typeof mode !== 'undefined' && mode === 'sellers';
+  function sync() {
+    if (isOpen()) {
+      if (location.hash !== HASH) history.replaceState(history.state, '', location.pathname + location.search + HASH);
+      if (!state.open) { state.open = true; window.scrollTo(0, 0); }
+      render();
+    } else {
+      state.open = false;
+      if (location.hash === HASH) history.replaceState(history.state, '', location.pathname + location.search);
+    }
+  }
+  if (typeof navigate === 'function') {
+    const base = navigate;
+    navigate = function () { const result = base.apply(this, arguments); sync(); return result; };
+  }
+  window.openSellersV100 = () => { if (!isOpen()) navigate('sellers'); };
+  window.addEventListener('hashchange', () => {
+    if (location.hash === HASH && !isOpen()) navigate('sellers');
+    else if (location.hash !== HASH && isOpen()) navigate('home');
+  });
+
+  /* ---------- Кнопка «Выбрать категории и получать желания» ---------- */
+  async function startSeller() {
+    try { localStorage.removeItem(INTENT); } catch { /* хранилище недоступно */ }
+    if (typeof openSellerMatches !== 'function') return;
+    await openSellerMatches();
+    if (typeof subscriptions !== 'undefined' && Array.isArray(subscriptions) && !subscriptions.length && typeof openSubscriptionEditor === 'function') openSubscriptionEditor();
+  }
+  function start() {
+    if (me()) return void startSeller();
+    try { localStorage.setItem(INTENT, String(Date.now())); } catch { /* хранилище недоступно */ }
+    if (typeof openAuth === 'function') openAuth();
+  }
+  /* Гость нажал кнопку, зарегистрировался (возможно, вернулся из письма в новой вкладке) — продолжаем с того же места. */
+  function resume() {
+    let stamp = 0;
+    try { stamp = Number(localStorage.getItem(INTENT)) || 0; } catch { return; }
+    if (!stamp) return;
+    if (Date.now() - stamp > DAY) { try { localStorage.removeItem(INTENT); } catch { /* */ } return; }
+    if (!me() || document.getElementById('overlay')?.classList.contains('show') && document.querySelector('#modal form[onsubmit*="authSubmit"]')) return;
+    void startSeller();
+  }
+  setInterval(resume, 700);
+
+  page.addEventListener('click', event => {
+    const target = event.target.closest('button');
+    if (!target) return;
+    if (target.matches('[data-s-start-v100]')) return start();
+    if (target.matches('[data-s-catalog-v100]')) return typeof navigate === 'function' && navigate('catalog');
+    if (target.dataset.sCatV100 != null) { state.category = target.dataset.sCatV100; return render(); }
+    if (target.dataset.sWishV100 && typeof showRequest === 'function') return showRequest(target.dataset.sWishV100);
+  });
+
+  /* ---------- Входы: кнопка «Я продавец» на главной и ссылка внизу ---------- */
+  const entry = document.querySelector('#home .seller-entry-v35 .action-seller');
+  if (entry) entry.setAttribute('onclick', 'openSellersV100()');
+  const links = document.querySelector('.foot-links-v75');
+  if (links && !links.querySelector('[data-s-link-v100]')) {
+    const link = el('a', 'Продавцам'); link.href = HASH; link.dataset.sLinkV100 = '';
+    link.addEventListener('click', event => { event.preventDefault(); window.openSellersV100(); });
+    links.prepend(link);
+  }
+
+  /* Данные обновились — обновляем и страницу. */
+  let queued = 0;
+  const feed = document.getElementById('homeRequests');
+  if (feed) new MutationObserver(() => { if (isOpen() && !queued) queued = setTimeout(() => { queued = 0; render(); }, 400); }).observe(feed, { childList: true });
+
+  if (location.hash === HASH || new URLSearchParams(location.search).has('prodavcam')) navigate('sellers');
+})();
+
