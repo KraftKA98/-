@@ -8,18 +8,44 @@ async function pinChatMessageV54(kind,id,mid,enabled,button){const s=getChatStat
 function growChatTextV54(input){if(!input?.matches('textarea[name=body]'))return;input.style.height='auto';input.style.height=Math.min(160,Math.max(47,input.scrollHeight))+'px'}
 function showChatPreviewV54(draft){if(!draft?.form?.isConnected)return;let host=draft.form.querySelector('[data-attachment-preview-v54]');if(!host){host=document.createElement('section');host.dataset.attachmentPreviewV54='';host.className='attachment-preview-v54';draft.form.querySelector('.dm-attachment-row').after(host)}host.replaceChildren();if(draft.mime.startsWith('image/')){draft.previewURLV54 ||=URL.createObjectURL(draft.file);const image=document.createElement('img');image.src=draft.previewURLV54;image.alt=draft.name;host.append(image)}const label=document.createElement('span');label.textContent=draft.name+' · '+Math.ceil(draft.file.size/1024)+' КБ. Подпись можно написать в поле сообщения.';host.append(label);const remove=document.createElement('button');remove.type='button';remove.className='mini-link';remove.textContent='Убрать';remove.onclick=()=>removeChatFileV30(draft.form);host.append(remove);const s=currentVisibleChatV54();if(s?.followBottom)positionChatV37(s,null,true)}
 function clearChatPreviewV54(draft){if(draft?.previewURLV54){URL.revokeObjectURL(draft.previewURLV54);draft.previewURLV54=null}draft?.form?.querySelector('[data-attachment-preview-v54]')?.remove()}
+// Гими 94: отправленное сообщение видно сразу, переписка дозагружается в фоне и не держит поле ввода.
+function pendingBubbleV94(s,body){
+ const node=document.createElement('div'),note=document.createElement('div');node.className='bubble pending-v94';node.textContent=body;note.className='small muted';note.textContent='Отправляется…';node.append(note);
+ const item={node,body,settledAt:0,known:new Set(s.rows.map(r=>r.id))};(s.pendingV94 ||= new Set()).add(item);const empty=s.host.querySelector(':scope > .empty');if(empty)empty.hidden=true;s.host.append(node);if(s.scroller)s.scroller.scrollTop=s.scroller.scrollHeight;return item;
+}
+function settlePendingV94(item){if(!item)return;item.settledAt=performance.now();item.node.classList.add('sent-v94');item.node.lastElementChild.textContent=new Date().toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function dropPendingV94(s,item){item.node.remove();s.pendingV94?.delete(item);const empty=s.host.querySelector(':scope > .empty');if(empty&&!s.pendingV94?.size)empty.hidden=false}
+// После перерисовки истории: если сообщение уже пришло с сервера (или отправлено до начала этой загрузки), временная копия убирается;
+// остальные возвращаются в конец. Каждая строка истории закрывает только одну копию — два одинаковых текста подряд не теряются.
+function restorePendingV94(s,started){
+ if(!s.pendingV94?.size)return;const claimed=s.claimedV94 ||= new Set();let kept=false;
+ for(const item of [...s.pendingV94]){
+  const row=s.rows.find(r=>r.sender_id===user.id&&!item.known.has(r.id)&&!claimed.has(r.id)&&String(r.body||'').trim()===item.body);
+  if(row||item.settledAt&&item.settledAt<started){if(row)claimed.add(row.id);s.pendingV94.delete(item);continue}
+  s.host.append(item.node);kept=true}
+ if(kept){const empty=s.host.querySelector(':scope > .empty');if(empty)empty.hidden=true}
+}
+function reloadChatAfterSendV94(kind,id){
+ const s=getChatStateV37(kind,id);if(!s)return;
+ const run=()=>{if(!validChatV37(s))return;followChatAfterSendV37(kind,id);Promise.resolve(kind==='direct'?loadDirectMessagesV237(id):loadMessages(id)).then(()=>{if(kind==='direct')dmRefreshBadgeV237()}).catch(()=>{})};
+ if(!s.busy)return run();
+ if(s.reloadWaitV94)return;let tries=0;
+ s.reloadWaitV94=setInterval(()=>{if(!validChatV37(s)||++tries>100){clearInterval(s.reloadWaitV94);s.reloadWaitV94=null;return}if(!s.busy){clearInterval(s.reloadWaitV94);s.reloadWaitV94=null;run()}},150);
+}
 async function sendChatComfortV54(event,kind,id){
  event.preventDefault();if(typeof hasVoiceDraftV55==='function'&&hasVoiceDraftV55(event.target))return sendVoiceV55(event,kind,id);if(!requireAuth())return;const form=event.currentTarget?.matches?.('form')?event.currentTarget:event.target,input=form.elements.body,draft=kind==='direct'&&chatDraftV30?.form===form?chatDraftV30:null,s=getChatStateV37(kind,id),body=input.value.trim(),stamp=accountStampV29(),actor=user.id;
  if(!s||!body&&!draft)return toast('Напиши сообщение или выбери файл');if(body.length>2000)return fieldErrorV54(input,'До 2000 символов');if(body&&!approveMessageText(body))return;if(!startAction('chat54:'+kind+':'+id))return;
  if(draft)draft.sendKeyV54 ||=crypto.randomUUID();const signature=JSON.stringify([kind,id,body,s.replyV54?.id,draft?.sendKeyV54]);if(form.sendSignatureV54!==signature){form.sendSignatureV54=signature;form.sendTokenV54=crypto.randomUUID()}
  const controls=[...form.querySelectorAll('input,textarea,button')].map(el=>[el,el.disabled]),reply=s.replyV54,feedback=beginSubmitV52(form,'Отправляем…');controls.forEach(([el])=>el.disabled=true);let sent=false;
+ // Гими 94: текст появляется в переписке сразу, поле освобождается; при ошибке текст возвращается в поле.
+ const raw=input.value,pending=!draft&&body?pendingBubbleV94(s,body):null;if(pending){input.value='';growChatTextV54(input)}
  try{const payload={kind,context_id:id,body,reply_id:reply?.id||null,token:form.sendTokenV54};
   if(draft){draft.sending=true;draft.path ||=actor+'/'+id+'/'+crypto.randomUUID()+'.'+draft.ext;if(!draft.uploaded){if(draft.uploadAttempted){const probe=await db.storage.from('hochu-chat-files-v30').createSignedUrl(draft.path,30);if(!probe.error){draft.uploaded=true;showUploadProgressV54(form,draft.file.name,draft.file.size,draft.file.size,'done')}}if(!draft.uploaded){draft.uploadAttempted=true;const result=await uploadFileV54('hochu-chat-files-v30',draft.path,draft.file,form,draft.mime);if(result.error)throw result.error;draft.uploaded=true}}if(!accountCurrentV29(stamp)||!form.isConnected||draft.cancelled)return;Object.assign(payload,{path:draft.path,name:draft.name})}
   await comfortRpcV54('send',payload);sent=true;if(!accountCurrentV29(stamp)||!form.isConnected||!validChatV37(s))return;
   input.value='';growChatTextV54(input);s.replyV54=null;showReplyDraftV54(s,form);form.sendSignatureV54=null;form.querySelector('[data-upload-progress-v54]')?.remove();
   if(draft){clearChatPreviewV54(draft);draft.path=null;chatDraftV30=null;form.elements.attachment.value='';form.querySelector('[data-chat-file-label]').textContent='Фото или файл до 10 МБ';form.querySelector('[data-chat-file-remove]').hidden=true}
-  followChatAfterSendV37(kind,id);if(kind==='direct'){await loadDirectMessagesV237(id);dmRefreshBadgeV237()}else await loadMessages(id);
- }catch(e){if(accountCurrentV29(stamp)&&form.isConnected)failSubmitV52(form,e.message||'Не удалось отправить сообщение')}
+  settlePendingV94(pending);reloadChatAfterSendV94(kind,id);
+ }catch(e){if(pending){dropPendingV94(s,pending);if(form.isConnected&&!input.value){input.value=raw;growChatTextV54(input)}}if(accountCurrentV29(stamp)&&form.isConnected)failSubmitV52(form,e.message||'Не удалось отправить сообщение')}
  finally{if(draft){draft.sending=false;if(!sent&&(draft.cancelled||!form.isConnected)&&draft.path&&accountCurrentV29(stamp))void db.storage.from('hochu-chat-files-v30').remove([draft.path]).catch(()=>{})}endSubmitV52(feedback,!sent);controls.forEach(([el,disabled])=>{if(el.isConnected)el.disabled=disabled});endAction('chat54:'+kind+':'+id)}
 }
 function viewportComfortV54(){const viewport=window.visualViewport,height=viewport?.height||window.innerHeight,top=viewport?.offsetTop||0;document.documentElement.style.setProperty('--viewport-height-v54',height+'px');document.documentElement.style.setProperty('--viewport-top-v54',top+'px');const field=document.activeElement,modal=$('modal');if(field?.closest?.('#modal')&&modal&&!modal.classList.contains('chat-modal')){const r=field.getBoundingClientRect(),m=modal.getBoundingClientRect();if(r.bottom>m.bottom-20)modal.scrollTop+=r.bottom-m.bottom+24;if(r.top<m.top+20)modal.scrollTop-=m.top-r.top+24}const filter=field?.closest?.('.mobile-filter-content');if(filter){const r=field.getBoundingClientRect(),m=filter.getBoundingClientRect();if(r.bottom>m.bottom-20)filter.scrollTop+=r.bottom-m.bottom+24;if(r.top<m.top+20)filter.scrollTop-=m.top-r.top+24}const state=currentVisibleChatV54();if(state?.followBottom)positionChatV37(state,null,true)}

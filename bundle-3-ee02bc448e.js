@@ -1244,17 +1244,22 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   if (entry) entry.setAttribute('onclick', 'openSellerIntroV72()');
 
   /* ---------- Запуск ---------- */
-  let syncTimer = 0;
+  let syncTimer = 0, syncScope = null;
   function sync() {
-    syncTimer = 0;
+    const root = syncScope || document;
+    syncTimer = 0; syncScope = null;
     bindHero();
-    cleanLabels(document);
+    cleanLabels(root);
     if (document.getElementById('profile')?.classList.contains('active')) renderSavings();
     scheduleTidy();
   }
   function init() {
     sync();
-    new MutationObserver(() => { if (!syncTimer) syncTimer = setTimeout(sync, 140); }).observe(document.body, { subtree: true, childList: true });
+    /* Гими 94: изменение внутри открытого окна проверяется только в нём. */
+    new MutationObserver(records => {
+      syncScope = typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, syncScope) : document;
+      if (syncScope && !syncTimer) syncTimer = setTimeout(sync, 140);
+    }).observe(document.body, { subtree: true, childList: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
@@ -1802,13 +1807,17 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   }
 
   /* ---------- Один проход по изменившейся разметке ---------- */
-  let queued = false;
+  let queued = false, scope = null;
   function run() {
-    queued = false;
-    const root = document;
+    const root = scope || document;
+    queued = false; scope = null;
     try { paintCovers(root); paintIcons(root); paintFirst(root); paintAvatars(root); paintMe(); paintDetails(root); paintAuth(); } catch (error) { console.warn('polish-v77', error); }
   }
-  const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
+  const schedule = records => {
+    /* Гими 94: изменение внутри открытого окна проверяется только в нём; без записей — вся страница. */
+    scope = records && typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, scope) : document;
+    if (scope && !queued) { queued = true; requestAnimationFrame(run); }
+  };
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
   schedule();
 

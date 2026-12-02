@@ -894,6 +894,10 @@ html[data-theme-v78="dark"] .story-v64{box-shadow:none}
   .overlay>.modal{max-height:min(calc(100dvh - 10px - env(safe-area-inset-top)),calc(var(--viewport-height-v54,100dvh) - 14px))}
 }
 
+/* Гими 94: сообщение видно сразу после «Отправить»; пока сервер не подтвердил — чуть бледнее. */
+.bubble.pending-v94{opacity:.62;white-space:pre-wrap;transition:opacity .25s var(--ease,ease)}
+.bubble.pending-v94.sent-v94{opacity:1}
+
 /* flow-v91.css */
 /* Гими 91 — главное действие всегда под рукой: кнопки «Далее», «Предложить вариант» и «Отправить»
    закреплены у нижнего края окна, пока человек листает форму или карточку. */

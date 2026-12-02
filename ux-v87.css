@@ -52,3 +52,7 @@ html[data-theme-v78="dark"] .story-v64{box-shadow:none}
 @media(max-width:759px){
   .overlay>.modal{max-height:min(calc(100dvh - 10px - env(safe-area-inset-top)),calc(var(--viewport-height-v54,100dvh) - 14px))}
 }
+
+/* Гими 94: сообщение видно сразу после «Отправить»; пока сервер не подтвердил — чуть бледнее. */
+.bubble.pending-v94{opacity:.62;white-space:pre-wrap;transition:opacity .25s var(--ease,ease)}
+.bubble.pending-v94.sent-v94{opacity:1}
