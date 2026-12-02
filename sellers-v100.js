@@ -161,26 +161,123 @@
     else if (location.hash !== HASH && isOpen()) navigate('home');
   });
 
-  /* ---------- Кнопка «Выбрать категории и получать желания» ---------- */
-  async function startSeller() {
-    try { localStorage.removeItem(INTENT); } catch { /* хранилище недоступно */ }
+  /* ---------- Регистрация продавца (Гими 101) ----------
+     Аккаунт тот же, что у покупателя; отличается разговор: окно открывается сразу на регистрации и говорит с продавцом,
+     а после первого входа продавец называет себя, город и тип — и только потом выбирает категории. */
+  const clearIntent = () => { try { localStorage.removeItem(INTENT); } catch { /* хранилище недоступно */ } };
+  const hasIntent = () => {
+    try {
+      const stamp = Number(localStorage.getItem(INTENT)) || 0;
+      if (stamp && Date.now() - stamp > DAY) { localStorage.removeItem(INTENT); return false; }
+      return !!stamp;
+    } catch { return false; }
+  };
+
+  function openSellerAuth() {
+    if (typeof openAuth !== 'function') return;
+    openAuth();
+    /* Вкладки «Вход / Регистрация» дорисовываются чуть позже окна — дожидаемся их и переключаем на регистрацию. */
+    let tries = 0;
+    const dress = () => {
+      const form = document.querySelector('#modal form.auth-form-v65');
+      if (!form) return;
+      const tab = form.querySelector('[data-auth-tab-v77="signup"]');
+      if (!tab) { if (++tries < 40) requestAnimationFrame(dress); return; }
+      if (form.dataset.sellerV101) return;
+      form.dataset.sellerV101 = '1';
+      tab.click();
+      const heading = document.querySelector('#modal .modalhead h2');
+      const title = () => { if (heading) heading.textContent = form.dataset.authV77 === 'signup' ? 'Регистрация продавца' : 'Вход для продавца'; };
+      form.querySelector('.auth-tabs-v77')?.addEventListener('click', () => setTimeout(title, 0));
+      title();
+      const lead = document.querySelector('#modal .auth-lead-v65');
+      if (lead) lead.textContent = 'Создай аккаунт — и получай желания покупателей в своих категориях. Отвечать на них бесплатно, комиссии с продажи нет.';
+      const signup = form.querySelector('button[type=submit][value=signup]');
+      if (signup) signup.textContent = 'Создать аккаунт продавца';
+      const hint = form.querySelector('.auth-new-v65 > p');
+      if (hint) hint.textContent = 'Придумай пароль — мы пришлём письмо для подтверждения почты. После входа выберешь, что продаёшь.';
+    };
+    requestAnimationFrame(dress);
+  }
+  window.openSellerAuthV101 = () => { try { localStorage.setItem(INTENT, String(Date.now())); } catch { /* */ } openSellerAuth(); };
+
+  /* Профиль ещё «по умолчанию», если имя — это начало почты или не указан город. */
+  const profileIsBlank = () => {
+    if (typeof profile === 'undefined' || !profile || typeof user === 'undefined' || !user) return false;
+    const name = String(profile.display_name || '').trim();
+    return !name || name === String(user.email || '').split('@')[0] || !String(profile.city || '').trim();
+  };
+
+  function openSellerProfile() {
+    const esc101 = value => String(value || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const guess = String(profile?.display_name || '').trim() === String(user?.email || '').split('@')[0] ? '' : String(profile?.display_name || '').trim();
+    const business = profile?.seller_type === 'business';
+    modal({
+      title: 'Аккаунт продавца',
+      body: `<form class="seller-form-v101" novalidate>
+<p class="auth-lead-v65">Так тебя увидят покупатели в предложениях и чате. Всё это можно изменить в профиле.</p>
+<div class="fieldset" role="radiogroup" aria-label="Кто продаёт"><span class="fieldlabel">Кто продаёт</span><div class="seller-type-v101">
+<label><input type="radio" name="seller_type" value="individual" ${business ? '' : 'checked'}><span><b>Частное лицо</b><small>Продаю сам или под заказ</small></span></label>
+<label><input type="radio" name="seller_type" value="business" ${business ? 'checked' : ''}><span><b>Магазин или компания</b><small>Продаю от имени бизнеса</small></span></label>
+</div></div>
+<div class="fieldset"><label class="fieldlabel" for="sellerNameV101">Имя или название</label><input class="field" id="sellerNameV101" name="name" maxlength="60" required autocomplete="organization" placeholder="Например, Мебель на заказ" value="${esc101(guess)}"></div>
+<div class="fieldset"><label class="fieldlabel" for="sellerCityV101">Город</label><input class="field" id="sellerCityV101" name="city" maxlength="100" autocomplete="address-level2" placeholder="Например, Екатеринбург" value="${esc101(profile?.city)}"><p class="small muted">Можно оставить пустым, если работаешь по всей России.</p></div>
+<p class="small seller-error-v101" role="alert" hidden></p>
+<button class="btn block" type="submit" data-main-action-v51>Сохранить и выбрать категории</button>
+<button class="btn ghost block" type="button" data-seller-skip-v101>Пропустить</button>
+</form>`
+    });
+  }
+
+  async function saveSellerProfile(form) {
+    const button = form.querySelector('button[type=submit]'), alert = form.querySelector('.seller-error-v101');
+    const data = new FormData(form), name = String(data.get('name') || '').trim(), city = String(data.get('city') || '').trim();
+    const fail = text => { alert.textContent = text; alert.hidden = false; };
+    alert.hidden = true;
+    if (name.length < 2) { fail('Укажи имя или название — не короче двух символов.'); form.elements.name.focus(); return; }
+    if (typeof db === 'undefined' || !db || !me()) return fail('Не удалось сохранить: войди в аккаунт и попробуй ещё раз.');
+    const stamp = me();
+    button.disabled = true;
+    try {
+      /* То же обновление своей строки профиля, что делает окно «Настройки профиля». */
+      const { error } = await db.from('profiles').update({ display_name: name, city, seller_type: data.get('seller_type') === 'business' ? 'business' : 'individual' }).eq('id', stamp);
+      if (error) throw error;
+      if (me() !== stamp) return;
+      if (typeof refreshAll === 'function') await refreshAll();
+      await continueSeller();
+    } catch (error) {
+      if (form.isConnected) fail('Не удалось сохранить: ' + (error?.message || 'ошибка связи') + '. Попробуй ещё раз.');
+    } finally { button.disabled = false; }
+  }
+  document.addEventListener('submit', event => {
+    const form = event.target.closest?.('form.seller-form-v101');
+    if (form) { event.preventDefault(); void saveSellerProfile(form); }
+  });
+  document.addEventListener('click', event => {
+    if (event.target.closest?.('[data-seller-skip-v101]')) void continueSeller();
+  });
+
+  /* Подходящие желания и, если подписок ещё нет, сразу окно выбора категории. */
+  async function continueSeller() {
     if (typeof openSellerMatches !== 'function') return;
     await openSellerMatches();
     if (typeof subscriptions !== 'undefined' && Array.isArray(subscriptions) && !subscriptions.length && typeof openSubscriptionEditor === 'function') openSubscriptionEditor();
   }
+  async function startSeller(fresh) {
+    clearIntent();
+    if (fresh && profileIsBlank()) return openSellerProfile();
+    return continueSeller();
+  }
   function start() {
-    if (me()) return void startSeller();
-    try { localStorage.setItem(INTENT, String(Date.now())); } catch { /* хранилище недоступно */ }
-    if (typeof openAuth === 'function') openAuth();
+    if (me()) return void startSeller(false);
+    window.openSellerAuthV101();
   }
   /* Гость нажал кнопку, зарегистрировался (возможно, вернулся из письма в новой вкладке) — продолжаем с того же места. */
   function resume() {
-    let stamp = 0;
-    try { stamp = Number(localStorage.getItem(INTENT)) || 0; } catch { return; }
-    if (!stamp) return;
-    if (Date.now() - stamp > DAY) { try { localStorage.removeItem(INTENT); } catch { /* */ } return; }
-    if (!me() || document.getElementById('overlay')?.classList.contains('show') && document.querySelector('#modal form[onsubmit*="authSubmit"]')) return;
-    void startSeller();
+    if (!hasIntent() || !me()) return;
+    if (typeof profile === 'undefined' || !profile || profile.id !== me()) return;            /* профиль ещё загружается */
+    if (document.getElementById('overlay')?.classList.contains('show') && document.querySelector('#modal form[onsubmit*="authSubmit"]')) return;
+    void startSeller(true);
   }
   setInterval(resume, 700);
 
