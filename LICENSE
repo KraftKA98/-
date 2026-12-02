@@ -1,0 +1,35 @@
+Гими (GIMI) — гими.рф
+© 2026 Гими. Все права защищены.
+
+Исходный код, дизайн, тексты, структура базы данных, название «Гими» / GIMI
+и логотип в этом репозитории принадлежат владельцу проекта (аккаунт GitHub KraftKA98).
+
+Без письменного разрешения владельца запрещено:
+  • копировать, распространять и публиковать этот код или его части;
+  • использовать его для создания или работы других сайтов и приложений;
+  • изменять его и распространять изменённые версии;
+  • использовать название «Гими» / GIMI и логотип.
+
+Репозиторий открыт только потому, что так устроена публикация сайта.
+Открытый доступ к файлам не даёт лицензии на их использование.
+
+Сторонние компоненты (шрифты, значки марок, справочники моделей, генератор QR-кодов)
+распространяются на условиях их собственных лицензий — см. fonts/LICENSE.txt,
+CAR_LOGOS_LICENSE.txt, CAR_MODEL_LICENSE.txt, PHONE_MODEL_LICENSE.md,
+PRODUCT_ICONS_LICENSE.md, qrcode-generator-LICENSE.txt.
+
+По вопросам разрешений — через владельца репозитория на GitHub.
+
+------------------------------------------------------------------------------
+
+GIMI — гими.рф
+Copyright © 2026 GIMI. All rights reserved.
+
+The source code, design, texts, database structure, the name "Гими" / GIMI and the logo
+in this repository are proprietary and belong to the project owner (GitHub account KraftKA98).
+
+No licence is granted. You may not copy, distribute, publish, modify, or use this code
+or any part of it, or the name and logo, without the owner's prior written permission.
+The repository is public only because the site is published from it.
+
+Third-party components remain under their own licences, listed in the files named above.
