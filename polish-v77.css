@@ -82,3 +82,14 @@ html[data-motion-v64="off"] .ticker-track-v64{flex-wrap:nowrap;white-space:nowra
 /* ---------- Кнопки без своего цвета: на iPhone браузер красит их текст в синий. Берём цвет окружения. ---------- */
 :where(button){color:inherit}
 .dm-inbox-card-v238{color:var(--ink)}
+
+/* ---------- Главная на телефоне: компактнее первый экран ---------- */
+/* Пустая строка подсказок под полем «Хочу» не держит место, пока в ней ничего нет. */
+.wish-parsed-v72:empty{min-height:0;margin-top:0}
+@media(max-width:760px){
+  .wish-hints-v64{margin-top:12px}
+  /* Примеры предложений почти не уезжают вверх при прокрутке, поэтому под ними не остаётся пустоты. */
+  .stage-inner-v64{transform:rotateX(calc(var(--ry,0)*1deg)) rotateY(calc(var(--rx,0)*1deg)) translateY(calc(var(--sy,0)*-.2px))}
+  html[data-motion-v64="off"] .stage-inner-v64{transform:none}
+  .ticker-v64{margin-top:22px}
+}
