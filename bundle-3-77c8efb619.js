@@ -1951,30 +1951,68 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   schedule();
 })();
 
-/* Гими 88 — клавиатура на телефоне. iPhone меняет видимую область с задержкой и не всегда сообщает об этом,
-   поэтому размер окна формы пересчитывается ещё несколько раз после нажатия на поле, а само поле
-   прокручивается в видимую часть окна. */
+/* Гими 89 — клавиатура на телефоне.
+   1. Пока открыто окно формы, страница под ним закреплена: iPhone не может прокрутить её при появлении
+      клавиатуры и утащить окно вверх вместе с ней.
+   2. После нажатия на поле размер окна пересчитывается ещё несколько раз (iPhone сообщает о клавиатуре
+      с задержкой), а поле браузер сам прокручивает в видимую часть.
+   3. Адрес с ?kb=1 включает строку с размерами для диагностики на реальном телефоне. */
 (() => {
-  if (typeof viewportComfortV54 !== 'function') return;
-  const timers = [];
-  const settle = field => {
-    while (timers.length) clearTimeout(timers.pop());
-    for (const delay of [60, 220, 420, 700, 1100]) timers.push(setTimeout(() => {
-      try { viewportComfortV54(); } catch { /* пересчёт повторится при следующем событии */ }
-      if (delay >= 420 && field.isConnected && document.activeElement === field) {
-        const box = field.closest('#modal,.mobile-filter-content');
-        if (!box) return;
-        const r = field.getBoundingClientRect(), m = box.getBoundingClientRect(), view = window.visualViewport;
-        /* Видимая часть окна: пересечение окна формы и области над клавиатурой. */
-        const top = Math.max(m.top, view ? view.offsetTop : 0), bottom = Math.min(m.bottom, view ? view.offsetTop + view.height : innerHeight);
-        if (r.top < top + 56 || r.bottom > bottom - 24) box.scrollTop += r.top - top - Math.max(56, (bottom - top - r.height) / 3);
+  const overlay = document.getElementById('overlay');
+  const touch = matchMedia('(pointer: coarse)').matches;
+  if (overlay && touch) {
+    let lockedAt = null, lockedPage = '';
+    const page = () => document.querySelector('.page.active')?.id || '';
+    const sync = () => {
+      const open = overlay.classList.contains('show'), body = document.body.style;
+      if (open && lockedAt === null) {
+        lockedAt = window.scrollY; lockedPage = page();
+        body.position = 'fixed'; body.top = -lockedAt + 'px'; body.left = '0'; body.right = '0'; body.width = '100%';
+      } else if (!open && lockedAt !== null) {
+        const y = page() === lockedPage ? lockedAt : 0;
+        lockedAt = null;
+        body.position = ''; body.top = ''; body.left = ''; body.right = ''; body.width = '';
+        window.scrollTo({ top: y, behavior: 'instant' });
+        /* Пока окно было открыто, страница считалась прокрученной к началу, и прежний код может
+           вернуть её туда. Удерживаем место, пока человек сам не начал прокручивать. */
+        const from = lockedPage;
+        let touched = false;
+        const stop = () => { touched = true; };
+        for (const type of ['touchstart', 'wheel', 'keydown']) addEventListener(type, stop, { once: true, passive: true });
+        for (const delay of [180, 360, 620, 950, 1300]) setTimeout(() => {
+          if (!touched && lockedAt === null && page() === from && Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: y, behavior: 'instant' });
+        }, delay);
       }
-    }, delay));
-  };
+    };
+    new MutationObserver(sync).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+    sync();
+  }
+  const measure = () => { try { if (typeof viewportComfortV54 === 'function') viewportComfortV54(); } catch { /* пересчёт повторится при следующем событии */ } };
+  const timers = [];
   document.addEventListener('focusin', event => {
     const field = event.target;
-    if (field?.matches?.('input,textarea,select') && field.closest('#modal,.mobile-filter-sheet')) settle(field);
+    if (!field?.matches?.('input,textarea,select') || !field.closest('#modal,.mobile-filter-sheet')) return;
+    while (timers.length) clearTimeout(timers.pop());
+    for (const delay of [60, 220, 450, 750, 1100]) timers.push(setTimeout(() => {
+      measure();
+      if (touch && (delay === 450 || delay === 1100) && field.isConnected && document.activeElement === field && !/^(checkbox|radio|file|range)$/.test(field.type || '')) {
+        try { field.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch { field.scrollIntoView(); }
+      }
+    }, delay));
   });
-  document.addEventListener('focusout', () => setTimeout(() => { try { viewportComfortV54(); } catch { /* не критично */ } }, 250));
+  document.addEventListener('focusout', () => setTimeout(measure, 250));
+
+  if (new URLSearchParams(location.search).has('kb')) {
+    const line = document.createElement('div');
+    line.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;padding:4px 8px;background:#000c;color:#fff;font:11px/1.3 monospace;pointer-events:none;white-space:pre-wrap';
+    document.body.append(line);
+    const show = () => {
+      const v = window.visualViewport, m = document.getElementById('modal')?.getBoundingClientRect(), f = document.activeElement?.getBoundingClientRect?.(), o = document.getElementById('overlay')?.getBoundingClientRect();
+      const n = x => Math.round(x);
+      line.style.top = (v ? v.offsetTop : 0) + 'px';
+      line.textContent = `vv h=${v ? n(v.height) : '-'} top=${v ? n(v.offsetTop) : '-'} pageTop=${v ? n(v.pageTop) : '-'} | inner=${innerHeight} scrollY=${n(scrollY)}\noverlay ${o ? n(o.top) + '..' + n(o.bottom) : '-'} | modal ${m ? n(m.top) + '..' + n(m.bottom) : '-'} st=${n(document.getElementById('modal')?.scrollTop || 0)} | field ${f ? n(f.top) + '..' + n(f.bottom) : '-'} | body ${document.body.style.position || 'static'}`;
+    };
+    setInterval(show, 300);
+  }
 })();
 
