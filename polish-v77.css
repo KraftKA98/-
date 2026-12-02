@@ -20,9 +20,10 @@
 
 /* ---------- Инициалы вместо значка профиля ---------- */
 .ava-v77{display:grid;place-items:center;border-radius:50%;background:linear-gradient(160deg,#48705a,#22382b);color:#fff;font-weight:750;font-style:normal;line-height:1}
-.me-v77{width:28px;height:28px;font-size:14px;overflow:hidden}
-.me-photo-v77{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
-#headerProfileV43[data-me-v77]:not([data-me-v77="guest"]){padding:6px}
+/* Свой профиль в шапке: буква или фото занимают всю кнопку и повторяют её форму. */
+#headerProfileV43[data-me-v77]:not([data-me-v77="guest"]){width:44px;height:44px;min-width:44px;padding:0!important;overflow:hidden;border-radius:14px}
+#headerProfileV43 .me-v77{width:100%;height:100%;border-radius:0;font-size:17px;overflow:hidden}
+#headerProfileV43 .me-photo-v77{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block;border-radius:0}
 #profileContent div.avatar.ava-v77{font-size:1.4em}
 .ava-inline-v77{display:inline-grid;width:26px;height:26px;margin-right:8px;font-size:13px;vertical-align:middle}
 
