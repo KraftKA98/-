@@ -672,3 +672,55 @@ header button.brand:hover .brand-g-v74 circle{transform-origin:60px 60px;animati
 .hero-v64 h1 .line-v64>span{max-width:100%}
 @media(max-width:350px){.hero-v64 h1{font-size:38px}.wishbar-v64 input{font-size:16px;padding-left:10px}.want-v64{padding:0 16px}}
 
+/* catalog-v76.css */
+/* Гими 76 — интерактивный каталог: быстрые подборки, карта спроса, кольцо откликов. Только внешний вид новых частей. */
+
+/* ---------- Заголовок каталога ---------- */
+.title-v76{font-size:clamp(28px,4vw,44px);line-height:1;letter-spacing:-.05em;font-weight:780}
+.title-v76 em{font-family:var(--serif);font-weight:500;color:var(--forest);letter-spacing:-.02em}
+
+/* ---------- Быстрые подборки ---------- */
+.smart-v76{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:12px -16px 4px;padding:2px 16px}
+.smart-v76::-webkit-scrollbar{display:none}
+.smart-v76[hidden]{display:none}
+.chip-v76,.pill-v76{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:7px 14px;border-radius:999px;font-weight:620;font-size:14px;white-space:nowrap;transition:background .25s,color .25s,box-shadow .25s,transform .25s var(--spring);-webkit-tap-highlight-color:transparent}
+.chip-v76{background:#ecefe2;color:#4d5b4c;border:0}
+.chip-v76[aria-pressed="true"]{background:linear-gradient(160deg,#48705a,#22382b);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 20px -12px rgba(31,51,39,.75)}
+.pill-v76{background:#f8f1dc;color:#6a5526;border:1px solid #ead9a9}
+.chip-v76:active,.pill-v76:active{transform:scale(.95)}
+.chip-v76:focus-visible,.pill-v76:focus-visible,.map-cell-v76:focus-visible{outline:3px solid #86a58c;outline-offset:3px}
+@media(min-width:900px){.smart-v76{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}}
+#catalogStatusV76{margin:4px 0 10px}
+
+/* ---------- Кнопка карты в переключателе вида ---------- */
+.view-toggle-v69 button[data-map-v76][hidden]{display:none}
+#catalog[data-map-v76] .view-toggle-v69 button[data-view-v69]{background:none;color:#6a776b;box-shadow:none}
+
+/* ---------- Карта спроса ---------- */
+.map-v76{padding:18px;border-radius:26px;animation:map-in-v76 .46s var(--ease)}
+.map-v76[hidden]{display:none}
+@keyframes map-in-v76{from{opacity:0;transform:translateY(14px) scale(.992)}}
+.map-v76>p{margin:0 0 14px;max-width:62ch}
+.map-grid-v76{max-width:640px;display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:6px;align-items:center}
+.map-axis-v76{font-size:11.5px;line-height:1.2;color:var(--muted);text-align:center}
+.map-axis-y-v76{text-align:right;padding-right:4px;max-width:88px}
+.map-cell-v76{aspect-ratio:1;display:grid;place-items:center;min-width:0;padding:0;border:0;border-radius:18px;background:var(--mist);cursor:pointer}
+.map-cell-v76:disabled{cursor:default;opacity:.6}
+.map-cell-v76 i{display:grid;place-items:center;border-radius:50%;background:linear-gradient(160deg,#48705a,#22382b);color:#fff;font-style:normal;font-weight:780;font-size:12px;font-variant-numeric:tabular-nums;transition:width .5s var(--spring),height .5s var(--spring),box-shadow .25s}
+.map-cell-v76.zero{background:#f8f1dc}
+.map-cell-v76.zero i{background:#e0a243;color:var(--graphite)}
+@media(hover:hover){.map-cell-v76:not(:disabled):hover i{box-shadow:0 0 0 4px #fff,var(--shadow-2)}}
+
+/* ---------- Кольцо откликов (в плитке — поверх обложки) ---------- */
+.ring-v76{display:none}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card{position:relative}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.ring-v76{display:grid;place-items:center;position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;background:var(--paper);box-shadow:var(--shadow-1);color:var(--graphite);pointer-events:none}
+.ring-v76 svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring-v76 circle{fill:none;stroke:var(--moss);stroke-width:4}
+.ring-v76 .fill{stroke:#345e47;stroke-linecap:round;transition:stroke-dasharray .9s var(--ease)}
+.ring-v76 b{position:relative;font-size:13px;font-weight:780;font-variant-numeric:tabular-nums}
+.ring-v76.zero b{color:#8a5d10}
+.ring-v76.zero::after{content:"";position:absolute;top:-2px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#e0a243}
+
+@media(prefers-reduced-motion:reduce){.map-v76{animation:none}.chip-v76,.pill-v76,.map-cell-v76 i,.ring-v76 .fill{transition:none}}
+
