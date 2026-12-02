@@ -1672,10 +1672,13 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   };
   const shade = id => { let h = 0; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; };
   function paintCovers(root) {
-    for (const cover of root.querySelectorAll('.wish-card .empty-cover-v56:not([data-cover-v77])')) {
-      const card = cover.closest('.wish-card');
-      cover.dataset.coverV77 = String(shade(card.dataset.wishId || card.querySelector('h3')?.textContent));
-      cover.innerHTML = `<svg class="cat-icon-v77 art-v81" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${artFor(card.querySelector('h3')?.textContent, card.querySelector('.wish-meta span:last-child')?.textContent)}</svg>`;
+    /* Желания и группы «Вместе» оформляются одинаково. */
+    for (const cover of root.querySelectorAll(':is(.wish-card,.crowd-card-v44) .empty-cover-v56:not([data-cover-v77])')) {
+      const card = cover.closest('.wish-card,.crowd-card-v44'), title = card.querySelector('h3')?.textContent;
+      let category = card.querySelector('.wish-meta span:last-child')?.textContent;
+      if (!category) for (const node of card.querySelectorAll('span,small,p')) { if (!node.children.length && groupOf(node.textContent)) { category = node.textContent; break; } }
+      cover.dataset.coverV77 = String(shade(card.dataset.wishId || title));
+      cover.innerHTML = `<svg class="cat-icon-v77 art-v81" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${artFor(title, category)}</svg>`;
     }
   }
 
