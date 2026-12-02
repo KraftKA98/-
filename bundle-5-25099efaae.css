@@ -943,3 +943,7 @@ html[data-theme-v78="dark"] .story-v64{box-shadow:none}
 .open-v95{display:inline-block;margin-top:9px;font-size:12.5px;font-weight:700;color:var(--forest,#2f4a3a);text-decoration:underline;text-decoration-color:rgba(47,74,58,.35);text-underline-offset:3px}
 @media(hover:hover){.stage-v64[data-live-v95] .stage-inner-v64:hover .open-v95{text-decoration-color:currentColor}}
 
+/* Гими 98: строка о правах внизу главной, ведёт в раздел соглашения «Права на сервис». */
+.foot-v64 a.foot-copy-v98{color:#7a8477;font-weight:500;font-size:12.5px;padding:4px 0}
+.foot-v64 a.foot-copy-v98:hover{color:var(--forest);text-decoration:underline;text-underline-offset:4px}
+
