@@ -123,7 +123,17 @@
     new MutationObserver(sync).observe(overlay, { attributes: true, attributeFilter: ['class'] });
     sync();
   }
-  const measure = () => { try { if (typeof viewportComfortV54 === 'function') viewportComfortV54(); } catch { /* пересчёт повторится при следующем событии */ } };
+  /* Клавиатура открыта только тогда, когда курсор стоит в текстовом поле. В остальное время размер окна
+     берётся от полного экрана: после закрытия клавиатуры iPhone может ещё долго сообщать прежний,
+     уменьшенный размер видимой области, и окно оставалось бы маленьким. */
+  const typing = () => { const el = document.activeElement; return !!el && (el.matches?.('textarea,[contenteditable="true"]') || (el.matches?.('input') && !/^(checkbox|radio|file|range|button|submit|reset|color|image)$/.test(el.type || ''))); };
+  const release = () => { if (typing()) return; const root = document.documentElement.style; root.removeProperty('--viewport-height-v54'); root.removeProperty('--viewport-top-v54'); };
+  const measure = () => { try { if (typeof viewportComfortV54 === 'function') viewportComfortV54(); } catch { /* пересчёт повторится при следующем событии */ } release(); };
+  /* Прежний код обновляет размер по этим же событиям; наш обработчик подключён позже и идёт следом. */
+  window.visualViewport?.addEventListener('resize', release);
+  window.visualViewport?.addEventListener('scroll', release);
+  window.addEventListener('resize', release);
+  document.addEventListener('focusin', () => setTimeout(release, 0));
   const timers = [];
   document.addEventListener('focusin', event => {
     const field = event.target;
