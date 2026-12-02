@@ -168,6 +168,19 @@
 
   /* ---------- Свой профиль: буква или фото в кнопке шапки и в личном кабинете ---------- */
   const meButton = document.getElementById('headerProfileV43'), meIcon = meButton ? meButton.innerHTML : '';
+  /* Гими 103: слова после чисел на главной согласуются с числом — «1 активное желание», «24 категории». */
+  function paintCounts() {
+    const form = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+    const set = (id, key, one, few, many) => {
+      const n = Number(document.getElementById(id)?.textContent), word = document.querySelector('[data-count-word-v103="' + key + '"]');
+      if (!word || !Number.isFinite(n)) return;
+      const text = form(n, one, few, many);
+      if (word.textContent !== text) word.textContent = text;
+    };
+    set('countRequests', 'wishes', 'активное желание', 'активных желания', 'активных желаний');
+    set('categoryCount', 'categories', 'категория', 'категории', 'категорий');
+  }
+
   function paintMe() {
     const signed = typeof user !== 'undefined' && user ? user : null, mine = typeof profile !== 'undefined' && profile ? profile : null;
     const name = signed ? (mine?.display_name || mine?.name || signed.email || '') : '';
@@ -254,7 +267,7 @@
   function run() {
     const root = scope || document;
     queued = false; scope = null;
-    try { paintCovers(root); paintIcons(root); paintFirst(root); paintAvatars(root); paintMe(); paintDetails(root); paintAuth(); } catch (error) { console.warn('polish-v77', error); }
+    try { paintCovers(root); paintIcons(root); paintFirst(root); paintAvatars(root); paintMe(); paintCounts(); paintDetails(root); paintAuth(); } catch (error) { console.warn('polish-v77', error); }
   }
   const schedule = records => {
     /* Гими 94: изменение внутри открытого окна проверяется только в нём; без записей — вся страница. */
