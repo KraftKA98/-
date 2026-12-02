@@ -80,3 +80,17 @@ html[data-theme-v78="dark"] .s-steps-v100 li::before,html[data-theme-v78="dark"]
 .seller-form-v101 .seller-error-v101[hidden]{display:none}
 .seller-form-v101 .btn+.btn{margin-top:8px}
 @media(min-width:560px){.seller-type-v101{grid-template-columns:1fr 1fr}}
+
+/* Гими 102: кнопки входа через Telegram и VK ID — видны на обеих вкладках окна входа. */
+form.auth-form-v65>.social-auth-v73{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;padding-top:16px;border-top:1px dashed #cfd3bf}
+form.auth-form-v65>.social-auth-v73>span{grid-column:1 / -1;flex:none;font-size:13.5px;color:var(--muted);text-align:center}
+.social-btn-v102{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:16px;background:var(--paper,#fffdf8);border:1px solid rgba(47,74,58,.18);color:var(--graphite);font-size:15px;font-weight:700;transition:background .2s var(--ease,ease),border-color .2s var(--ease,ease),transform .2s var(--ease,ease)}
+.social-mark-v102{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a);font-style:normal;font-size:12.5px;font-weight:800;letter-spacing:-.02em}
+.social-btn-v102 em{position:absolute;top:-8px;right:8px;padding:2px 8px;border-radius:999px;background:#ece8da;color:#6f6a55;font-style:normal;font-size:11px;font-weight:700}
+.social-btn-v102[data-soon-v102]{color:#5f6b60}
+.social-btn-v102[data-soon-v102] .social-mark-v102{background:#ece8da;color:#7a745e}
+.social-btn-v102:focus-visible{outline:3px solid rgba(72,112,90,.55);outline-offset:2px}
+.social-btn-v102:active{transform:scale(.98)}
+.social-btn-v102:disabled{opacity:.6}
+@media(hover:hover){.social-btn-v102:not([data-soon-v102]):hover{background:#fff;border-color:rgba(47,74,58,.4)}}
+@media(max-width:340px){form.auth-form-v65>.social-auth-v73{grid-template-columns:1fr}}
