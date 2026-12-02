@@ -1951,3 +1951,30 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   schedule();
 })();
 
+/* Гими 88 — клавиатура на телефоне. iPhone меняет видимую область с задержкой и не всегда сообщает об этом,
+   поэтому размер окна формы пересчитывается ещё несколько раз после нажатия на поле, а само поле
+   прокручивается в видимую часть окна. */
+(() => {
+  if (typeof viewportComfortV54 !== 'function') return;
+  const timers = [];
+  const settle = field => {
+    while (timers.length) clearTimeout(timers.pop());
+    for (const delay of [60, 220, 420, 700, 1100]) timers.push(setTimeout(() => {
+      try { viewportComfortV54(); } catch { /* пересчёт повторится при следующем событии */ }
+      if (delay >= 420 && field.isConnected && document.activeElement === field) {
+        const box = field.closest('#modal,.mobile-filter-content');
+        if (!box) return;
+        const r = field.getBoundingClientRect(), m = box.getBoundingClientRect(), view = window.visualViewport;
+        /* Видимая часть окна: пересечение окна формы и области над клавиатурой. */
+        const top = Math.max(m.top, view ? view.offsetTop : 0), bottom = Math.min(m.bottom, view ? view.offsetTop + view.height : innerHeight);
+        if (r.top < top + 56 || r.bottom > bottom - 24) box.scrollTop += r.top - top - Math.max(56, (bottom - top - r.height) / 3);
+      }
+    }, delay));
+  };
+  document.addEventListener('focusin', event => {
+    const field = event.target;
+    if (field?.matches?.('input,textarea,select') && field.closest('#modal,.mobile-filter-sheet')) settle(field);
+  });
+  document.addEventListener('focusout', () => setTimeout(() => { try { viewportComfortV54(); } catch { /* не критично */ } }, 250));
+})();
+

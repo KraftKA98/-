@@ -38,3 +38,10 @@
 html[data-theme-v78="dark"] :is(.story-v64,.seller-entry-v35>button,.ava-v77){filter:invert(1) hue-rotate(180deg)}
 html[data-theme-v78="dark"] :is(.story-v64,.ava-v77) :is(img,video,canvas){filter:none}
 html[data-theme-v78="dark"] .story-v64{box-shadow:none}
+
+/* ---------- Клавиатура на телефоне: под окном формы не просвечивает страница ---------- */
+@media(max-width:759px){
+  .overlay.show{box-shadow:0 0 0 100vmax rgba(22,30,24,.42)}
+  .overlay.show>.modal{box-shadow:0 -30px 80px -30px rgba(22,30,24,.5),0 60vh 0 0 var(--milk-2)}
+  .mobile-filter-backdrop .mobile-filter-sheet{box-shadow:0 60vh 0 0 var(--milk-2)}
+}
