@@ -68,8 +68,6 @@
 
   /* ---------- Тексты: служебные формулировки — человеческим языком ---------- */
   function texts() {
-    const attention = document.querySelector('#attentionV53 > p.small.muted');
-    if (starts(attention, 'Показано до 5 пунктов')) attention.textContent = 'Здесь только самое срочное. Остальное — во «Всех действиях» и уведомлениях.';
     const coverage = document.querySelector('.filter-coverage-v54');
     if (starts(coverage, 'По текущему загруженному списку')) coverage.textContent = 'Считаем по уже загруженным желаниям.';
     const info = document.getElementById('matchingInfo');
