@@ -887,3 +887,10 @@ html[data-theme-v78="dark"] .story-v64{box-shadow:none}
   .mobile-filter-backdrop .mobile-filter-sheet{box-shadow:0 60vh 0 0 var(--milk-2)}
 }
 
+/* ---------- Клавиатура на телефоне: окно формы не выше видимой области ----------
+   Более позднее правило задавало высоту окна от полной высоты экрана и отменяло подстройку под клавиатуру:
+   окно оставалось высотой во весь экран, и его верх вместе с полем ввода уходил за край. */
+@media(max-width:759px){
+  .overlay>.modal{max-height:min(calc(100dvh - 10px - env(safe-area-inset-top)),calc(var(--viewport-height-v54,100dvh) - 14px))}
+}
+
