@@ -92,4 +92,9 @@ html[data-motion-v64="off"] .ticker-track-v64{flex-wrap:nowrap;white-space:nowra
   .stage-inner-v64{transform:rotateX(calc(var(--ry,0)*1deg)) rotateY(calc(var(--rx,0)*1deg)) translateY(calc(var(--sy,0)*-.2px))}
   html[data-motion-v64="off"] .stage-inner-v64{transform:none}
   .ticker-v64{margin-top:22px}
+  /* Одинаковый небольшой отступ над заголовками «Что ищем сегодня?» и «Лента желаний». */
+  #home .home-categories-v32>.social-heading{margin-top:24px}
+  #home .home-categories-v32{margin-bottom:0}
+  #home #homeCats{padding-bottom:10px;margin-bottom:0}
+  #home>.social-heading{margin-top:14px}
 }
