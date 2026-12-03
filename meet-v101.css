@@ -112,3 +112,31 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 .meet-meta-v101 li:nth-child(2)::after{content:none}
 .meet-meta-v101 li:nth-child(3){flex-basis:100%;font-weight:650;color:var(--graphite)}
 .meet-foot-v101 a{color:var(--forest);font-weight:650}
+
+/* 102 — два действия и аванс: основное «Участвую» сверху, «Мне интересно» отдельно под ним */
+.meet-join-v101,.meet-interest-v101{display:flex;flex-direction:column;gap:8px}
+.meet-join-v101>*,.meet-interest-v101>*{margin:0}
+.meet-join-v101:empty{display:none}
+.meet-interest-v101{padding-top:12px;border-top:1px dashed #cfd6c2}
+.meet-interest-v101 .btn[aria-pressed="true"]{background:#dfead2;border-color:#b9cfa6;color:#2f5a3d}
+.meet-pay-v101,.meet-provider-v101{display:flex;flex-direction:column;gap:12px}
+.meet-pay-v101>*,.meet-provider-v101>*{margin:0}
+.meet-pay-title-v101{font-size:17px;font-weight:700;line-height:1.3;color:var(--graphite)}
+.meet-sum-v101{border-radius:16px;background:#eef1e6;padding:6px 14px}
+.meet-sum-v101>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;font-size:14.5px}
+.meet-sum-v101>div+div{border-top:1px solid #dbe1cf}
+.meet-sum-v101 strong{font-size:17px;white-space:nowrap;color:var(--graphite)}
+.meet-sum-v101 .is-total span{font-weight:700}
+.meet-rules-v101{font-size:14px;line-height:1.5;color:#3d4a3e}
+.meet-rules-v101 h3{margin:0 0 6px;font-size:15px}
+.meet-rules-v101 ul{margin:0 0 8px;padding-left:20px}
+.meet-rules-v101 p{margin:0 0 8px}
+.meet-rules-v101 p:last-child{margin:0}
+.meet-rules-v101 a{color:var(--forest);font-weight:650}
+.meet-test-v101{padding:10px 12px;border-radius:14px;border:2px dashed #b98a1e;background:#fff7dc;color:#5a4410;font-size:14px;line-height:1.45}
+.meet-timer-v101{text-align:center;font-size:14.5px}
+.meet-timer-v101 strong{font-variant-numeric:tabular-nums}
+.meet-refund-v101{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;background:#f8f1dc;color:#6a5526;font-size:14px;line-height:1.45}
+.meet-refund-v101 p{margin:0}
+.btn.meet-testbtn-v101{border:2px dashed #b98a1e;background:#fff7dc;color:#5a4410;box-shadow:none}
+.meet-rules-v101 a{display:inline-block;padding:9px 0}
