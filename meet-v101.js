@@ -57,7 +57,7 @@
 </div>
 <div class="meet-formats-v101" id="meetFormatsV101" role="group" aria-label="Формат встречи"></div>
 <div id="meetListV101" class="meet-list-v101" aria-live="polite"></div>
-<p class="meet-foot-v101">«Я бы сыграл» — это интерес, а не бронь. Участие подтверждается отдельно, когда известны время, адрес и цена. Оплата и бронь площадки проходят вне Гими.</p>`;
+<p class="meet-foot-v101">«Я бы сыграл» — это интерес, а не бронь. Участие подтверждается отдельно, когда известны время, адрес и цена. Оплата и бронь площадки проходят вне Гими. <a href="./rules.html#meet">Правила раздела</a></p>`;
   home.after(page);
   const list = page.querySelector('#meetListV101'), citySelect = page.querySelector('#meetCityV101'), formatBar = page.querySelector('#meetFormatsV101');
 

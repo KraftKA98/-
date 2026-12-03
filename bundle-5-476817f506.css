@@ -1157,4 +1157,7 @@ form.auth-form-v65>.social-auth-v73>span{grid-column:1 / -1;flex:none;font-size:
 }
 @media(prefers-reduced-motion:reduce){.meet-card-v101,.meet-bar-v101 i{transition:none}}
 html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-bar-v101 i{transition:none}
+.meet-meta-v101 li:nth-child(2)::after{content:none}
+.meet-meta-v101 li:nth-child(3){flex-basis:100%;font-weight:650;color:var(--graphite)}
+.meet-foot-v101 a{color:var(--forest);font-weight:650}
 
