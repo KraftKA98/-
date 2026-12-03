@@ -2689,7 +2689,7 @@ ${hasTerms ? `<small>Интересуются: ${people(row.interested)}${row.ho
   function card(row) {
     const f = format(row.format), closed = CLOSED.includes(row.status);
     const price = row.terms ? rub(row.terms.price) + ' с человека' : row.budget != null ? 'до ' + rub(row.budget).replace('бесплатно', '0 ₽') + ' с человека' : 'бюджет обсуждается';
-    const time = row.terms ? when(row.terms.starts_at) : row.time_hint || 'время обсуждается';
+    const time = row.terms ? when(row.terms.starts_at) : row.time_hint || 'дата обсуждается';
     return `<article class="card meet-card-v101${closed ? ' is-closed' : ''}" data-meet-card-v101="${row.id}" tabindex="0" role="button" aria-label="${esc(row.title)}">
 <div class="meet-card-top-v101"><span class="meet-format-v101">${icon(row.format)}${f[1]}</span><span class="meet-status-v101" data-status="${row.status}">${STATUS[row.status] || ''}</span></div>
 <h3>${esc(row.title)}</h3>
@@ -2729,6 +2729,9 @@ ${counter(row)}${myBadge(row)}</article>`;
   }
 
   /* ---------- Карточка желания ---------- */
+  /* Дата встречи при создании: выбирается в календаре, в карточке показывается словами. */
+  const today = (plus = 0) => { const d = new Date(Date.now() + plus * 86400000); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const dateText = iso => { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
   const cash = value => Number(value).toLocaleString('ru-RU') + ' ₽';
   const clock = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); };
   const split = t => Number(t.deposit) > 0 ? `${cash(t.deposit)} сейчас, ${cash(t.rest)} на месте` : '';
@@ -2847,7 +2850,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
     const price = d.budget != null ? 'до ' + rub(d.budget).replace('бесплатно', '0 ₽') + ' с человека' : 'бюджет обсуждается';
     return `<div class="meet-detail-v101" data-meet-detail-v101="${d.id}">
 <div class="meet-card-top-v101"><span class="meet-format-v101">${icon(d.format)}${f[1]}</span><span class="meet-status-v101" data-status="${d.status}">${STATUS[d.status] || ''}</span></div>
-<ul class="meet-meta-v101"><li>${esc(d.city)}</li><li>${esc(d.time_hint || 'время обсуждается')}</li><li>${esc(price)}</li></ul>
+<ul class="meet-meta-v101"><li>${esc(d.city)}</li><li>${esc(d.time_hint || 'дата обсуждается')}</li><li>${esc(price)}</li></ul>
 ${d.description ? `<p class="meet-desc-v101">${esc(d.description)}</p>` : ''}
 <p class="small muted">Зовёт: ${esc(d.author_name)}${d.is_author ? ' (это вы)' : ''}</p>
 ${numbers(d)}${statusNote(d)}${termsBlock(d)}
@@ -3004,7 +3007,7 @@ ${d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый р
 <div class="fieldset"><span class="fieldlabel" id="meetFormatLabelV101">Формат</span><div class="meet-formats-v101 in-form" role="radiogroup" aria-labelledby="meetFormatLabelV101">${FORMATS.map(([key, label], index) => `<label class="chip meet-radio-v101"><input type="radio" name="format" value="${key}"${index === 0 ? ' checked' : ''}>${icon(key)}${label}</label>`).join('')}</div></div>
 <div class="fieldset"><label class="fieldlabel" for="meetTitleInV101">Что делаем</label><input class="field" id="meetTitleInV101" name="title" required minlength="4" maxlength="120" placeholder="${FORMATS[0][2]}"></div>
 <div class="fieldset"><label class="fieldlabel" for="meetCityInV101">Город</label><input class="field" id="meetCityInV101" name="city" required minlength="2" maxlength="100" value="${esc(city)}" placeholder="Екатеринбург" autocomplete="address-level2"></div>
-<div class="fieldset"><label class="fieldlabel" for="meetTimeInV101">Когда примерно</label><input class="field" id="meetTimeInV101" name="time_hint" maxlength="120" placeholder="Суббота, вечер"></div>
+<div class="fieldset"><label class="fieldlabel" for="meetTimeInV101">Дата встречи</label><input class="field" id="meetTimeInV101" name="date" type="date" required min="${today()}" max="${today(365)}"></div>
 <div class="meet-pair-v101"><div class="fieldset"><label class="fieldlabel" for="meetNeedInV101">Сколько людей нужно</label><input class="field" id="meetNeedInV101" name="needed" type="number" inputmode="numeric" min="2" max="200" required placeholder="20"></div>
 <div class="fieldset"><label class="fieldlabel" for="meetBudgetInV101">Бюджет с человека, ₽</label><input class="field" id="meetBudgetInV101" name="budget" type="number" inputmode="numeric" min="0" max="1000000" placeholder="600"></div></div>
 <div class="fieldset"><label class="fieldlabel" for="meetDescInV101">Подробности <span class="muted">(необязательно)</span></label><textarea class="field" id="meetDescInV101" name="description" rows="3" maxlength="1500" placeholder="Уровень, что взять с собой, пожелания к площадке"></textarea></div>
@@ -3044,12 +3047,13 @@ ${d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый р
       const needed = Number(value('needed'));
       if (value('title').length < 4) return fail('title', 'Напиши, что делаем — хотя бы 4 символа');
       if (value('city').length < 2) return fail('city', 'Укажи город');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value('date')) || value('date') < today() || value('date') > today(365)) return fail('date', 'Выбери дату встречи — не раньше сегодняшнего дня');
       if (!Number.isInteger(needed) || needed < 2 || needed > 200) return fail('needed', 'Сколько людей нужно: от 2 до 200');
       if (value('budget') && !(Number(value('budget')) >= 0)) return fail('budget', 'Проверь бюджет');
       if (state.busy || !requireAuth()) return;
       state.busy = true; button.disabled = true;
       try {
-        const d = await rpc('gimi_meet_v101', { p_action: 'create', p_data: { title: value('title'), format: value('format'), city: value('city'), time_hint: value('time_hint'), needed, budget: value('budget'), description: value('description') } });
+        const d = await rpc('gimi_meet_v101', { p_action: 'create', p_data: { title: value('title'), format: value('format'), city: value('city'), time_hint: dateText(value('date')), needed, budget: value('budget'), description: value('description') } });
         state.busy = false;
         toast('Желание опубликовано');
         if (!isOpen()) navigate('meet');
@@ -3168,6 +3172,25 @@ ${d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый р
     (bar.querySelector('.mini-link') || bar.lastChild).before(button);
   }
 
+  /* Каталог: рядом с «Желания» и «Вместе» — третья кнопка, ведёт в раздел «Кто со мной?». */
+  if (typeof prepareCatalogKindsV60 === 'function') {
+    const baseKinds = prepareCatalogKindsV60;
+    prepareCatalogKindsV60 = function () {
+      const result = baseKinds.apply(this, arguments), bar = $('catalogKindsV60');
+      if (bar) {
+        let button = bar.querySelector('[data-meet-kind-v101]');
+        if (!button) {
+          button = document.createElement('button');
+          button.type = 'button'; button.dataset.meetKindV101 = ''; button.textContent = 'Кто со мной?';
+          button.setAttribute('aria-label', 'Кто со мной? — собрать компанию на встречу');
+          button.addEventListener('click', () => navigate('meet'));
+          bar.append(button);
+        }
+        button.setAttribute('aria-pressed', 'false');
+      }
+      return result;
+    };
+  }
   window.gimiMeetV101 = { open, openCreate, reload: () => load() };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openLinked); else openLinked();
 })();

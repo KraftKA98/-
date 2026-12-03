@@ -140,3 +140,7 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 .meet-refund-v101 p{margin:0}
 .btn.meet-testbtn-v101{border:2px dashed #b98a1e;background:#fff7dc;color:#5a4410;box-shadow:none}
 .meet-rules-v101 a{display:inline-block;padding:9px 0}
+/* 103 — каталог: третья кнопка «Кто со мной?» рядом с «Желания» и «Вместе» */
+.catalog-kinds-v60:has([data-meet-kind-v101]){grid-template-columns:repeat(3,minmax(0,1fr))}
+.catalog-kinds-v60:has([data-meet-kind-v101]) button{padding:10px 4px;white-space:nowrap}
+@media(max-width:400px){.catalog-kinds-v60:has([data-meet-kind-v101]) button{font-size:14.5px}}

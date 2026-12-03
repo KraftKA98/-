@@ -155,11 +155,23 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('в форме создания указано 18+', /18\+/.test(await modalText(author)));
     check('форма создания без вылезающих блоков', (await audit(author)).length === 0, await audit(author));
     await author.fill('.overlay.show [name=title]', 'Футбол в субботу вечером');
-    await author.fill('.overlay.show [name=time_hint]', 'Суббота, вечер');
+    check('дата встречи выбирается в календаре, поля «примерно» нет', await author.getAttribute('.overlay.show [name=date]', 'type') === 'date' && await author.locator('.overlay.show [name=time_hint]').count() === 0);
+    await press(author, '.meet-form-v101 [type=submit]');
+    check('без даты желание не создаётся', /Выбери дату встречи/.test(await toastText(author)) && await author.locator('.overlay.show .meet-form-v101').count() === 1);
+    const meetDate = await author.evaluate(() => { const d = new Date(Date.now() + 5 * 86400000); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); });
+    await author.fill('.overlay.show [name=date]', meetDate);
     await author.fill('.overlay.show [name=needed]', '3');
     await author.fill('.overlay.show [name=budget]', '600');
     await press(author, '.meet-form-v101 [type=submit]');
     const id = admin(`select id from gimi_meet_private.meets where title = 'Футбол в субботу вечером'`);
+    const hint = admin(`select time_hint from gimi_meet_private.meets where id = ${q(id)}`);
+    check('в карточке дата словами: ' + hint, /^[а-я]{2}, \d{1,2} [а-я]+/.test(hint) && (await modalText(author)).includes(hint));
+    await goMeet(guest); await guest.evaluate(() => navigate('catalog')); await guest.waitForTimeout(1500);
+    const kinds = await guest.evaluate(() => { const bs = [...document.querySelectorAll('#catalogKindsV60 button')]; const r = bs.map(b => b.getBoundingClientRect()); return { names: bs.map(b => b.innerText), row: r.every(x => Math.abs(x.top - r[0].top) < 2), fits: bs.every(b => b.scrollWidth <= b.clientWidth + 1) }; });
+    check('в каталоге три кнопки: Желания, Вместе, Кто со мной?', kinds.names.join('|') === 'Желания|Вместе|Кто со мной?' && kinds.row && kinds.fits, kinds);
+    await shot(guest, 'm-00-catalog-kinds');
+    await guest.click('#catalogKindsV60 [data-meet-kind-v101]'); await guest.waitForTimeout(900);
+    check('кнопка каталога открывает раздел «Кто со мной?»', await guest.evaluate(() => mode === 'meet'));
     check('желание создано', /^[0-9a-f-]{36}$/.test(id) && /Собираем желающих/.test(await modalText(author)));
 
     console.log('3. «Мне интересно»: бесплатно, без места и без оплаты');
