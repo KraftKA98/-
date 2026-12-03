@@ -96,6 +96,24 @@
     if (typeof queueRequestPhotos === 'function') queueRequestPhotos();
   }, true);
 
+  /* Подпись «Загружаем фото…» не должна висеть бесконечно: если за 20 секунд в галерее не появилось ни одного фото,
+     показываем заглушку с кнопкой повтора (её рисует markRequestPhotoV51). */
+  if (typeof queueRequestPhotos === 'function' && typeof markRequestPhotoV51 === 'function') {
+    const baseQueue = queueRequestPhotos;
+    let sweep = 0;
+    queueRequestPhotos = function () {
+      const result = baseQueue.apply(this, arguments);
+      clearTimeout(sweep);
+      sweep = setTimeout(() => {
+        for (const gallery of document.querySelectorAll('.request-photo-gallery')) {
+          if ([...gallery.querySelectorAll('a[data-request-photo-link]')].some(link => !link.hidden)) continue;
+          for (const image of gallery.querySelectorAll('img[data-request-photo]')) if (image.dataset.photoStateV51 !== 'unavailable') markRequestPhotoV51(image, false);
+        }
+      }, 20000);
+      return result;
+    };
+  }
+
   /* Если ссылки уже известны, показываем фото, не дожидаясь первой загрузки ленты. */
   if (typeof queueRequestPhotos === 'function') setTimeout(() => queueRequestPhotos(), 0);
 })();

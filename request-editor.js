@@ -25,7 +25,7 @@ function queueRequestPhotos(){
     const missing=paths.filter(path=>(requestPhotoCache.get(path)?.expires||0)<Date.now());
     if(missing.length){
       try{
-        const {data,error}=await db.storage.from('hochu-request-images').createSignedUrls(missing,3600);
+        const {data,error}=await Promise.race([db.storage.from('hochu-request-images').createSignedUrls(missing,3600),new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),12000))]);
         if(viewer!==(user?.id||'guest'))return;
         if(!error)for(const item of data||[])if(item.signedUrl&&!item.error)requestPhotoCache.set(item.path,{url:item.signedUrl,expires:Date.now()+3000000});
       }catch(error){console.warn('Фото желания временно недоступны')}

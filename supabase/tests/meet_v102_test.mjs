@@ -191,5 +191,26 @@ check('фильтры ленты и «Мои» работают', feed(null, `'�
 check('ни один платёж не оказался в двух действующих статусах сразу', admin(`select count(*) from (select meet_id, user_id from gimi_meet_private.payments where status in ('pending', 'paid') group by 1, 2 having count(*) > 1) x`) === '0');
 check('подтверждённых мест нигде не больше, чем нужно', admin(`select count(*) from gimi_meet_private.meets m where (select count(*) from gimi_meet_private.confirmations c where c.meet_id = m.id and c.state = 'confirmed' and c.terms_version = m.terms_version) > m.needed`) === '0');
 
+console.log('Срок сбора, история и название (105)');
+const strict = newMeet('Срок сбора строго раньше начала', 3, p5);
+const sameTime = soon(72);
+check('срок сбора на время начала отклоняется', /раньше начала встречи/.test(act(org, 'propose', { id: strict.id, starts_at: sameTime, confirm_deadline: sameTime, address: 'ул. Ленина, 5', price: 500 }).error || ''));
+check('срок сбора позже начала отклоняется', /раньше начала встречи/.test(act(org, 'propose', terms(strict.id, 500, { confirm_deadline: soon(80) })).error || ''));
+const strictTerms = act(p5, 'propose', terms(strict.id, 500));
+check('срок раньше начала принимается, признака ошибки нет', strictTerms.status === 'terms_set' && strictTerms.terms.deadline_invalid === false, strictTerms.error || strictTerms.terms);
+const seated = join(p1, strict.id);
+admin(`update gimi_meet_private.proposals set confirm_deadline = starts_at where meet_id = ${q(strict.id)}`);
+const broken = get(p2, strict.id);
+check('старая запись помечена: срок нужно исправить', broken.terms.deadline_invalid === true);
+check('по старой записи новые места не выдаются', /исправить условия/.test(act(p2, 'pay_start', { id: strict.id }).error || '') && /исправить условия/.test(act(p2, 'reserve', { id: strict.id }).error || '') && count('payments', `meet_id = ${q(strict.id)} and user_id = ${q(p2)}`) === 0);
+check('время за организатора не подставляется', admin(`select confirm_deadline = starts_at from gimi_meet_private.proposals where meet_id = ${q(strict.id)}`) === 't');
+const fixedTerms = act(p5, 'change_terms', { id: strict.id, confirm_deadline: soon(40) });
+check('исправление одного срока не сбрасывает оплаченное место', fixedTerms.terms.deadline_invalid === false && fixedTerms.confirmed === 1 && get(p1, strict.id).me.state === 'confirmed' && payRow(seated.payment) === 'paid', fixedTerms.error || fixedTerms.confirmed);
+check('после исправления место снова можно занять', act(p2, 'pay_start', { id: strict.id }).result === 'hold');
+check('название меняет только автор, сервер сам его не трогает', /только автор/.test(act(p1, 'rename', { id: strict.id, title: 'Чужое название' }).error || '') && act(p5, 'rename', { id: strict.id, title: 'Футбол в воскресенье' }).title === 'Футбол в воскресенье' && /от 4 до 120/.test(act(p5, 'rename', { id: strict.id, title: 'А' }).error || ''));
+const gone = newMeet('Отменённая для истории', 2, p5); act(p5, 'cancel', { id: gone.id, reason: 'Проверка истории' });
+check('в общей ленте только актуальные встречи', !feed(null).some(item => ['done', 'cancelled', 'expired'].includes(item.status)) && !feed(null).some(item => item.id === gone.id) && feed(null).some(item => item.id === strict.id));
+check('отменённая встреча есть в истории и открывается по ссылке', feed(null, `null, null, 'history'`).some(item => item.id === gone.id) && feed(null, `null, null, 'history'`).every(item => ['done', 'cancelled', 'expired'].includes(item.status)) && get(null, gone.id).status === 'cancelled');
+
 console.log(`\nИтого: пройдено ${passed}, не пройдено ${failed}`);
 process.exit(failed ? 1 : 0);

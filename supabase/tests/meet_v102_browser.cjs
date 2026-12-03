@@ -77,7 +77,7 @@ const modalText = page => page.evaluate(() => document.querySelector('.overlay.s
 const pageText = page => page.evaluate(() => document.querySelector('.page.active')?.innerText.replace(/\n+/g, ' / ') || '');
 const toastText = page => page.evaluate(() => { const t = document.getElementById('toast'); return t && t.style.display !== 'none' ? t.textContent : ''; });
 async function goMeet(page) { await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); navigate('meet'); window.gimiMeetV101.reload(); }); await page.waitForTimeout(900); }
-async function openCard(page, id) { await goMeet(page); await page.click(`[data-meet-card-v101="${id}"]`); await page.waitForSelector(`.overlay.show [data-meet-detail-v101="${id}"]`); await page.waitForTimeout(300); }
+async function openCard(page, id) { await goMeet(page); /* закрытых встреч в общей ленте нет — их открываем как по прямой ссылке */ if (await page.locator(`[data-meet-card-v101="${id}"]`).count()) await page.click(`[data-meet-card-v101="${id}"]`); else await page.evaluate(meetId => window.gimiMeetV101.open(meetId), id); await page.waitForSelector(`.overlay.show [data-meet-detail-v101="${id}"]`); await page.waitForTimeout(300); }
 async function press(page, selector) {
   const button = page.locator('.overlay.show .modal ' + selector).first();
   await button.scrollIntoViewIfNeeded(); await page.waitForTimeout(250); await button.click(); await page.waitForTimeout(900);
@@ -168,11 +168,11 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('в карточке дата словами: ' + hint, /^[а-я]{2}, \d{1,2} [а-я]+/.test(hint) && (await modalText(author)).includes(hint));
     await goMeet(guest); await guest.evaluate(() => navigate('catalog')); await guest.waitForTimeout(1500);
     const kinds = await guest.evaluate(() => { const bs = [...document.querySelectorAll('#catalogKindsV60 button')]; const r = bs.map(b => b.getBoundingClientRect()); return { names: bs.map(b => b.innerText), row: r.every(x => Math.abs(x.top - r[0].top) < 2), fits: bs.every(b => b.scrollWidth <= b.clientWidth + 1) }; });
-    check('в каталоге три кнопки: Желания, Вместе, Идём вместе', kinds.names.join('|') === 'Желания|Вместе|Идём вместе' && kinds.row && kinds.fits, kinds);
+    check('в каталоге три кнопки: Желания, Совместные покупки, Идём вместе', kinds.names.join('|') === 'Желания|Совместные покупки|Идём вместе' && kinds.row && kinds.fits, kinds);
     await shot(guest, 'm-00-catalog-kinds');
     await guest.click('#catalogKindsV60 [data-meet-kind-v101]'); await guest.waitForTimeout(900);
     check('кнопка каталога открывает раздел «Идём вместе»', await guest.evaluate(() => mode === 'meet'));
-    check('желание создано', /^[0-9a-f-]{36}$/.test(id) && /Собираем желающих/.test(await modalText(author)));
+    check('желание создано', /^[0-9a-f-]{36}$/.test(id) && /Собираем группу/.test(await modalText(author)) && /предварительно: /.test(await modalText(author)));
 
     console.log('3. «Мне интересно»: бесплатно, без места и без оплаты');
     await openCard(guest, id);
@@ -190,7 +190,8 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('отметка поставлена и видна', /Вам интересно · снять отметку/.test(await modalText(p1)) && /Мне интересно/.test(await toastText(players.p4)), await modalText(p1));
     check('интерес не занял место и не создал платёж', count('interests', `meet_id = ${q(id)}`) === '5' && count('confirmations', `meet_id = ${q(id)}`) === '0' && count('payments', '1=1') === '0');
     check('после «Мне интересно» не открылась оплата', await p1.locator('.overlay.show [data-meet-pay-v101], .overlay.show [data-meet-provider-box-v101]').count() === 0);
-    check('до выбора условий платной кнопки нет, есть пояснение', await p1.locator('.overlay.show [data-meet-form-v101="pay"], .overlay.show [data-meet-act-v101="pay_start"]').count() === 0 && /откроется, когда будут выбраны место, дата, время и цена/.test(await modalText(p1)));
+    check('до выбора условий основная кнопка видна, но выключена, и объяснено почему', await p1.locator('.overlay.show [data-meet-form-v101="pay"], .overlay.show [data-meet-act-v101="pay_start"]').count() === 0 && await p1.locator('.overlay.show .meet-join-v101 button:disabled').innerText() === 'Участвую · аванс 30%' && /Занять место пока нельзя: ещё не выбраны место, дата, время и цена/.test(await modalText(p1)));
+    check('этапы показаны отдельно: группа и площадка', /1\. Группа \/ собираем \/ 2\. Площадка \/ после сбора группы/.test(await modalText(p1)), await modalText(p1));
     await shot(p1, 'm-01-interest-only');
     await press(players.p4, '[data-meet-act-v101="uninterest"]');
     check('отметку можно снять', count('interests', `meet_id = ${q(id)}`) === '4' && /Отметка снята/.test(await toastText(players.p4)));
@@ -208,7 +209,51 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     const offerId = admin(`select id from gimi_meet_private.proposals where meet_id = ${q(id)}`);
     await press(author, `[data-meet-act-v101="accept"][data-proposal="${offerId}"]`);
     const chosen = await modalText(author);
-    check('условия выбраны: видны место, время, цена, аванс 30% и срок', /Идёт сбор группы/.test(chosen) && /ул\. Ленина, 5, манеж/.test(chosen) && /500 ₽ с человека/.test(chosen) && /Аванс 30%/.test(chosen) && /150 ₽ сейчас, 350 ₽ на месте/.test(chosen) && /Сбор до/.test(chosen), chosen);
+    check('автору подсказано обновить название: в нём суббота, а встреча в воскресенье', /В названии — суббота, а встреча назначена на воскресенье, \d+ [а-я]+/.test(chosen) && await author.locator('.overlay.show .meet-dayclash-v101 [data-meet-form-v101="rename"]').count() === 1 && /Футбол в субботу вечером/.test(chosen), chosen);
+    await openCard(guest, id);
+    const clashGuest = await modalText(guest);
+    check('название не изменено молча; участнику показан настоящий день, без кнопки правки', /Футбол в субботу вечером/.test(clashGuest) && /встреча назначена на воскресенье/.test(clashGuest) && await guest.locator('.overlay.show [data-meet-form-v101="rename"]').count() === 0, clashGuest);
+    check('в карточке основная дата — из условий, пожелание «предварительно» больше не показывается', !/предварительно/.test(clashGuest) && (clashGuest.match(/вс, \d+ [а-я]+ в \d\d:00/g) || []).length >= 2, clashGuest);
+    await shot(guest, 'm-01b-day-clash');
+    await goMeet(guest);
+    const feedDate = await guest.locator(`[data-meet-card-v101="${id}"]`).innerText();
+    check('в ленте та же дата из условий', /вс, \d+ [а-я]+ в \d\d:00/.test(feedDate) && !/предварительно/.test(feedDate), feedDate);
+    check('условия выбраны: видны место, время, цена, аванс 30% и срок', /Собираем группу/.test(chosen) && /ул\. Ленина, 5, манеж/.test(chosen) && /500 ₽ с человека/.test(chosen) && /Аванс 30%/.test(chosen) && /150 ₽ сейчас, 350 ₽ на месте/.test(chosen) && /Сбор до/.test(chosen), chosen);
+
+    console.log('4a. Срок сбора и название');
+    await openCard(author, id);
+    await press(author, '.meet-dayclash-v101 [data-meet-form-v101="rename"]');
+    check('в форме названия объяснено, зачем его править', /Встреча назначена на воскресенье/.test(await modalText(author)) && await author.inputValue('.overlay.show [name=title]') === 'Футбол в субботу вечером');
+    await author.fill('.overlay.show [name=title]', 'Футбол в воскресенье вечером');
+    await press(author, '.meet-form-v101 [type=submit]');
+    check('автор обновил название — подсказка исчезла', /Футбол в воскресенье вечером/.test(await modalText(author)) && await author.locator('.overlay.show .meet-dayclash-v101').count() === 0 && admin(`select title from gimi_meet_private.meets where id = ${q(id)}`) === 'Футбол в воскресенье вечером', await modalText(author));
+    check('чужой человек название изменить не может', (await callDb(people.p1, 'gimi_meet_v101', { p_action: 'rename', p_data: { id, title: 'Чужое название' } })).status === 400);
+    await openCard(org, id);
+    await press(org, '[data-meet-form-v101="change"]');
+    const startValue = await org.inputValue('.overlay.show [name=starts_at]');
+    await org.fill('.overlay.show [name=confirm_deadline]', startValue);
+    await press(org, '.meet-form-v101 [type=submit]');
+    check('форма не даёт поставить срок сбора на время начала', /Срок сбора должен быть раньше начала встречи/.test(await toastText(org)) && await org.locator('.overlay.show .meet-form-v101').count() === 1);
+    check('сервер тоже отклоняет срок сбора на время начала', /раньше начала встречи/.test((await callDb(people.org, 'gimi_meet_v101', { p_action: 'change_terms', p_data: { id, confirm_deadline: new Date(startValue).toISOString() } })).body));
+    await org.evaluate(() => closeModal());
+    // Старая запись: срок сбора равен началу (как у опубликованного примера). Создаём её напрямую в тестовой базе.
+    const legacy = JSON.parse((await callDb(people.author, 'gimi_meet_v101', { p_action: 'create', p_data: { title: 'Старая запись с неверным сроком', format: 'football', city: 'Екатеринбург', needed: 4 } })).body).id;
+    await callDb(people.org, 'gimi_meet_v101', { p_action: 'propose', p_data: { id: legacy, starts_at: future(72), confirm_deadline: future(48), address: 'Старый зал, ул. Прежняя, 1', price: 800 } });
+    await callDb(people.author, 'gimi_meet_v101', { p_action: 'accept', p_data: { id: legacy, proposal_id: admin(`select id from gimi_meet_private.proposals where meet_id = ${q(legacy)}`) } });
+    admin(`update gimi_meet_private.proposals set confirm_deadline = starts_at where meet_id = ${q(legacy)}`);
+    await openCard(p1, legacy);
+    const legacyText = await modalText(p1);
+    check('старая запись: участнику сказано, что организатор должен исправить срок, время не выдумано', /Срок сбора совпадает с началом встречи/.test(legacyText) && /Сбор до \/ нужно исправить/.test(legacyText) && await p1.locator('.overlay.show [data-meet-form-v101="pay"]').count() === 0 && await p1.locator('.overlay.show .meet-join-v101 button:disabled').count() === 1, legacyText);
+    check('старая запись: сервер не принимает новые подтверждения', /Организатор должен исправить условия/.test((await callDb(people.p1, 'gimi_meet_v101', { p_action: 'pay_start', p_data: { id: legacy } })).body) && count('payments', `meet_id = ${q(legacy)}`) === '0');
+    await shot(p1, 'm-01c-legacy-deadline');
+    await openCard(org, legacy);
+    await press(org, '[data-meet-form-v101="change"]');
+    check('организатору предложено исправить срок, поле срока пустое', /Сейчас срок совпадает с началом — выберите время сами/.test(await modalText(org)) && await org.inputValue('.overlay.show [name=confirm_deadline]') === '');
+    await fillTerms(org, { deadlineDays: 2 });
+    await press(org, '.meet-form-v101 [type=submit]');
+    await openCard(p1, legacy);
+    check('после исправления срока место снова можно занять', await p1.locator('.overlay.show [data-meet-form-v101="pay"]').count() === 1 && !/нужно исправить/.test(await modalText(p1)));
+    await callDb(people.author, 'gimi_meet_v101', { p_action: 'cancel', p_data: { id: legacy, reason: 'Проверка завершена' } });
 
     console.log('5. Два действия на карточке и условия перед оплатой (телефон)');
     await openCard(p1, id);
@@ -217,15 +262,17 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
       const a = join.getBoundingClientRect(), b = like.getBoundingClientRect(), sa = getComputedStyle(join), sb = getComputedStyle(like);
       return { join: join.innerText, like: like.innerText, stacked: a.bottom <= b.top && Math.abs(a.left - b.left) < 2 && Math.abs(a.width - b.width) < 2, wide: a.width > innerWidth * .7, differ: sa.backgroundColor !== sb.backgroundColor };
     });
-    check('кнопка «Участвую · аванс 150 ₽» — сумма посчитана из цены', two.join === 'Участвую · аванс 150 ₽', two);
+    check('кнопка «Участвую · аванс 30% · 150 ₽» — сумма посчитана из цены', two.join === 'Участвую · аванс 30% · 150 ₽', two);
     check('на телефоне два действия одно под другим и выглядят по-разному', two.stacked && two.wide && two.differ, two);
-    check('под основной кнопкой: «150 ₽ сейчас, 350 ₽ на месте»', /150 ₽ сейчас, 350 ₽ на месте\. Место ваше после оплаты аванса/.test(await modalText(p1)));
+    const brief = await p1.evaluate(() => { const b = document.querySelector('.overlay.show .meet-brief-v101'), j = document.querySelector('.overlay.show [data-meet-form-v101="pay"]'), t = document.querySelector('.overlay.show .meet-join-v101 .meet-test-v101'); return { text: b.innerText.replace(/\n+/g, ' / '), near: j.getBoundingClientRect().top - b.getBoundingClientRect().bottom < 90, test: t ? t.innerText : '', testAbove: !!t && t.getBoundingClientRect().bottom <= j.getBoundingClientRect().top }; });
+    check('рядом с основной кнопкой: место, время, срок, сумма сейчас и остаток', /Где \/ ул\. Ленина, 5, манеж \/ Когда \/ вс, \d+ [а-я]+ в \d\d:00 \/ Сбор до \/ сб, \d+ [а-я]+ в \d\d:00 \/ Сейчас \/ 150 ₽ — аванс 30% \/ На месте \/ 350 ₽/.test(brief.text) && brief.near, brief);
+    check('тестовый режим помечен до нажатия кнопки', /Тестовый режим\. Деньги не списываются/.test(brief.test) && brief.testAbove, brief);
     check('карточка с двумя действиями без вылезающих блоков', (await audit(p1)).length === 0, await audit(p1));
     await p1.locator('.overlay.show .meet-interest-v101').scrollIntoViewIfNeeded(); await p1.waitForTimeout(250);
     await shot(p1, 'm-02-two-actions');
     await press(p1, '[data-meet-form-v101="pay"]');
     const sheet = await modalText(p1);
-    check('перед оплатой показаны все условия', /Футбол в субботу вечером/.test(sheet) && /ул\. Ленина, 5, манеж/.test(sheet) && /500 ₽ с человека/.test(sheet) && /Сбор до/.test(sheet) && /Манишки есть/.test(sheet), sheet);
+    check('перед оплатой показаны все условия и та же дата', /Футбол в воскресенье вечером/.test(sheet) && /Когда \/ вс, \d+ [а-я]+ в \d\d:00/.test(sheet) && /ул\. Ленина, 5, манеж/.test(sheet) && /500 ₽ с человека/.test(sheet) && /Сбор до/.test(sheet) && /Манишки есть/.test(sheet), sheet);
     check('перед оплатой показаны 30%: 150 сейчас, 350 на месте, всего 500', /Сейчас — аванс 30% \/ 150 ₽/.test(sheet) && /На месте — остаток \/ 350 ₽/.test(sheet) && /Всего с человека \/ 500 ₽/.test(sheet), sheet);
     check('перед оплатой показаны правила возврата и 18+', /Когда аванс вернётся полностью/.test(sheet) && /группа не набралась/.test(sheet) && /площадка не подтвердила бронь/.test(sheet) && /старше 18 лет/.test(sheet), sheet);
     check('явная пометка тестового режима', /Тестовый режим\. Настоящая оплата не подключена/.test(sheet));
@@ -306,7 +353,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('в базе ровно 3 оплаченных места при 3 нужных — переполнения нет', count('confirmations', `meet_id = ${q(id)} and state = 'confirmed'`) === '3' && count('payments', `meet_id = ${q(id)} and status = 'paid'`) === '3');
     await openCard(guest, id);
     const ready = await modalText(guest);
-    check('«Группа собрана», но «зал забронирован» не показан', /Группа собрана/.test(ready) && /появится только после этого/.test(ready) && !/Организатор подтвердил бронь/.test(ready) && !/Забронировано \//.test(ready), ready);
+    check('«Группа собрана», но «зал забронирован» не показан', /Группа собрана, ждём бронь/.test(ready) && /1\. Группа \/ собрана \/ 2\. Площадка \/ ждём бронь/.test(ready) && /организатор подтверждает площадку и отмечает это отдельно/.test(ready) && !/Площадка подтверждена/.test(ready), ready);
     await shot(guest, 'm-07-group-ready');
 
     console.log('8. Отказ с возвратом; «Возвращено» только после подтверждения');
@@ -357,7 +404,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await shot(p2, 'd-05-refund-after-change');
     await openCard(lost, id); await press(lost, '[data-meet-act-v101="reconfirm"]');
     await openCard(p1, id);
-    check('новому участнику аванс считается от новой цены: 180 ₽', (await p1.locator('.overlay.show [data-meet-form-v101="pay"]').innerText()) === 'Участвую · аванс 180 ₽' && /180 ₽ сейчас, 420 ₽ на месте/.test(await modalText(p1)));
+    check('новому участнику аванс считается от новой цены: 180 ₽', (await p1.locator('.overlay.show [data-meet-form-v101="pay"]').innerText()) === 'Участвую · аванс 30% · 180 ₽' && /Сейчас \/ 180 ₽ — аванс 30% \/ На месте \/ 420 ₽/.test(await modalText(p1)));
     await payOk(p1, id);
     check('группа собрана заново на новых условиях', admin(`select status from gimi_meet_private.meets where id = ${q(id)}`) === 'group_ready' && count('payments', `meet_id = ${q(id)} and status = 'paid' and user_id = ${q(people.p1)} and amount = 180`) === '1');
 
@@ -369,13 +416,13 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await shot(org, 'm-12-organizer');
     await press(org, '[data-meet-act-v101="mark_booked"]');
     await openCard(guest, id);
-    check('после отметки организатора статус «Забронировано»', /Забронировано/.test(await modalText(guest)) && /Организатор подтвердил бронь/.test(await modalText(guest)));
+    check('после отметки организатора статус «Площадка подтверждена»', /Площадка подтверждена/.test(await modalText(guest)) && /2\. Площадка \/ подтверждена/.test(await modalText(guest)), await modalText(guest));
 
     console.log('11. Площадка не подтвердила бронь и отмена автором: полный возврат всем');
     const make = async (title, needed) => JSON.parse((await callDb(people.author, 'gimi_meet_v101', { p_action: 'create', p_data: { title, format: 'karting', city: 'Тюмень', needed, budget: 1200 } })).body).id;
     const kart = await make('Картинг в пятницу', 2);
     await callDb(people.author, 'gimi_meet_v101', { p_action: 'propose', p_data: { id: kart, starts_at: future(72), confirm_deadline: future(48), address: 'Картинг-центр, ул. Гоночная, 1', price: 1000 } });
-    check('аванс 30% от 1000 ₽ — 300 ₽', (await (async () => { await openCard(p1, kart); return p1.locator('.overlay.show [data-meet-form-v101="pay"]').innerText(); })()) === 'Участвую · аванс 300 ₽');
+    check('аванс 30% от 1000 ₽ — 300 ₽', (await (async () => { await openCard(p1, kart); return p1.locator('.overlay.show [data-meet-form-v101="pay"]').innerText(); })()) === 'Участвую · аванс 30% · 300 ₽');
     await payOk(p1, kart); await payOk(players.p3, kart);
     check('группа собрана на картинге', admin(`select status from gimi_meet_private.meets where id = ${q(kart)}`) === 'group_ready');
     await openCard(author, kart);
@@ -383,7 +430,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('встреча закрыта, оба аванса ушли на возврат', count('payments', `meet_id = ${q(kart)} and status = 'refund_pending' and amount = 300`) === '2' && count('payments', `meet_id = ${q(kart)} and status = 'paid'`) === '0', await modalText(author));
     await openCard(p1, kart);
     const closed = await modalText(p1);
-    check('участник видит причину и «возврат оформляется»', /Возврат 300 ₽ оформляется/.test(closed) && !/Возвращено \d/.test(closed) && !/Забронировано/.test(closed), closed);
+    check('участник видит причину и «возврат оформляется»', /Возврат 300 ₽ оформляется/.test(closed) && !/Возвращено \d/.test(closed) && !/заняли место/.test(closed) && /Мест и брони нет/.test(closed), closed);
     await shot(p1, 'm-13-no-booking-refund');
     check('участнику пришло уведомление', /возврат|верн/i.test(admin(`select string_agg(title || ' ' || body, '|') from public.notifications where recipient_id = ${q(people.p1)}`)));
     const bowl = await make('Боулинг в воскресенье', 4);
@@ -420,8 +467,23 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await goMeet(guest);
     await shot(guest, 'm-15-feed');
     check('лента на телефоне без вылезающих блоков', (await audit(guest)).length === 0, await audit(guest));
+    const activeFeed = await pageText(guest);
+    check('в общей ленте только актуальные встречи: отменённых и истёкших нет', !/Отменено|Срок истёк/.test(activeFeed) && !/Картинг в пятницу|Боулинг в воскресенье|Квиз в среду/.test(activeFeed) && /Настолки в четверг/.test(activeFeed), activeFeed);
+    check('обещания «встреча состоится» больше нет', !/встреча состоится/.test(activeFeed) && /Сначала собираем группу, потом организатор подтверждает площадку/.test(activeFeed));
+    await guest.click('[data-meet-scope-v101="history"]'); await guest.waitForTimeout(900);
+    const past = await pageText(guest);
+    check('отменённые встречи остались в «Истории»', /Картинг в пятницу/.test(past) && /Боулинг в воскресенье/.test(past) && /Квиз в среду/.test(past) && /Отменено/.test(past), past);
+    check('в отменённой карточке нет «N из M заняли место»', !/заняли место/.test(past) && !/\d+ из \d+/.test(past) && /Мест и брони нет/.test(past), past);
+    await shot(guest, 'm-16-history');
+    const linkedPast = await guest.context().newPage();
+    await linkedPast.goto(`http://localhost:${PORT}/index.html?meet=${kart}`, { waitUntil: 'load' });
+    await linkedPast.waitForSelector(`.overlay.show [data-meet-detail-v101="${kart}"]`, { timeout: 20000 }).catch(() => {});
+    const pastCard = await modalText(linkedPast);
+    check('отменённая встреча открывается по прямой ссылке, без действующих мест и кнопок участия', /Встреча отменена\. Площадка не подтвердила бронь/.test(pastCard) && !/заняли место/.test(pastCard) && await linkedPast.locator('.overlay.show [data-meet-form-v101="pay"], .overlay.show [data-meet-act-v101="interest"]').count() === 0, pastCard);
+    await linkedPast.close();
+    await guest.click('[data-meet-scope-v101="active"]'); await guest.waitForTimeout(900);
     await guest.click('#meetFormatsV101 [data-meet-format-v101="football"]'); await guest.waitForTimeout(900);
-    check('фильтр по формату работает', await guest.locator('[data-meet-card-v101]').count() === 1 && /Футбол в субботу/.test(await pageText(guest)));
+    check('фильтр по формату работает', await guest.locator('[data-meet-card-v101]').count() === 1 && /Футбол в /.test(await pageText(guest)));
     await guest.click('#meetFormatsV101 [data-meet-format-v101=""]'); await guest.waitForTimeout(700);
     await goMeet(p1); await p1.click('[data-meet-scope-v101="mine"]'); await p1.waitForTimeout(900);
     check('вкладка «Мои» показывает встречи участника', await p1.locator('[data-meet-card-v101]').count() >= 3);
