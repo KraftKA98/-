@@ -1,4 +1,4 @@
--- Заглушки окружения Supabase для локальной проверки миграции «Кто со мной?» на чистом PostgreSQL.
+-- Заглушки окружения Supabase для локальной проверки миграции «Идём вместе» на чистом PostgreSQL.
 -- Только для тестовой базы. В боевой базе эти объекты уже существуют — файл туда не применяется.
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;

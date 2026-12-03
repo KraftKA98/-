@@ -1,4 +1,4 @@
-// Браузерная проверка раздела «Кто со мной?» на собранном сайте.
+// Браузерная проверка раздела «Идём вместе» на собранном сайте.
 // Запросы функций gimi_meet_* перехватываются и выполняются на ЛОКАЛЬНОЙ тестовой базе; вход подменяется тестовой сессией.
 // Оплата — только тестовая имитация провайдера (gimi_meet_test_pay_v102) на локальной базе; денег и карт нет.
 // Остальные запросы идут к серверу как от гостя и только на чтение: боевая база не изменяется.
@@ -139,7 +139,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('кнопка «Хочу» осталась главной в нижнем меню', dock.visible && dock.centered, dock);
     const tile = guest.locator('.home-paths-v32 [data-meet-entry-v101]');
     await tile.scrollIntoViewIfNeeded();
-    check('на главной есть плитка «Кто со мной?»', /Кто со мной\?/.test(await tile.innerText()));
+    check('на главной есть плитка «Идём вместе»', /Идём вместе/.test(await tile.innerText()));
     await tile.click(); await guest.waitForTimeout(1200);
     check('плитка открывает раздел', await guest.evaluate(() => mode === 'meet' && document.getElementById('meet').classList.contains('active')));
     check('пустая лента: нет ни одной карточки', await guest.locator('[data-meet-card-v101]').count() === 0);
@@ -168,10 +168,10 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('в карточке дата словами: ' + hint, /^[а-я]{2}, \d{1,2} [а-я]+/.test(hint) && (await modalText(author)).includes(hint));
     await goMeet(guest); await guest.evaluate(() => navigate('catalog')); await guest.waitForTimeout(1500);
     const kinds = await guest.evaluate(() => { const bs = [...document.querySelectorAll('#catalogKindsV60 button')]; const r = bs.map(b => b.getBoundingClientRect()); return { names: bs.map(b => b.innerText), row: r.every(x => Math.abs(x.top - r[0].top) < 2), fits: bs.every(b => b.scrollWidth <= b.clientWidth + 1) }; });
-    check('в каталоге три кнопки: Желания, Вместе, Кто со мной?', kinds.names.join('|') === 'Желания|Вместе|Кто со мной?' && kinds.row && kinds.fits, kinds);
+    check('в каталоге три кнопки: Желания, Вместе, Идём вместе', kinds.names.join('|') === 'Желания|Вместе|Идём вместе' && kinds.row && kinds.fits, kinds);
     await shot(guest, 'm-00-catalog-kinds');
     await guest.click('#catalogKindsV60 [data-meet-kind-v101]'); await guest.waitForTimeout(900);
-    check('кнопка каталога открывает раздел «Кто со мной?»', await guest.evaluate(() => mode === 'meet'));
+    check('кнопка каталога открывает раздел «Идём вместе»', await guest.evaluate(() => mode === 'meet'));
     check('желание создано', /^[0-9a-f-]{36}$/.test(id) && /Собираем желающих/.test(await modalText(author)));
 
     console.log('3. «Мне интересно»: бесплатно, без места и без оплаты');

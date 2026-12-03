@@ -1,4 +1,4 @@
-// Серверные проверки раздела «Кто со мной?» с авансом, на локальной тестовой базе (см. reset_local_db.sh).
+// Серверные проверки раздела «Идём вместе» с авансом, на локальной тестовой базе (см. reset_local_db.sh).
 // Провайдер оплаты имитируется: уведомления отправляет сам тест от серверной роли. Реальных денег нет.
 // Запуск: bash supabase/tests/reset_local_db.sh && node supabase/tests/meet_v102_test.mjs
 import { execFile, execFileSync } from 'node:child_process';
