@@ -171,3 +171,7 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 .meet-consent-v101 input[type=checkbox]{width:36px;height:36px;margin:0;padding:6px;accent-color:var(--forest)}
 .meet-consent-v101 p{margin:0;color:#566355;line-height:1.45}
 .meet-consent-v101 a{display:inline-block;padding:9px 0;color:var(--forest);font-weight:650}
+
+/* v107: «Позовите на следующую» */
+.meet-next-v101{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #dfe4d6;min-width:0}
+.meet-next-v101 .meet-hint-v101{margin:0}

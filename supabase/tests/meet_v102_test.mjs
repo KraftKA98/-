@@ -238,5 +238,28 @@ check('ему доступны просмотр и «Мне интересно»
 check('признак возраста не виден другим и гостю', get(null, club.id).me == null && !JSON.stringify(get(p4, club.id)).includes(p5));
 check('таблицы согласий и отметок возраста закрыты от браузера', /permission denied/.test(run(p1, 'select count(*) from gimi_meet_private.consents', false)) && /permission denied/.test(run(p1, 'select count(*) from gimi_meet_private.age_blocks', false)));
 
+console.log('«Позовите на следующую» (107)');
+const nx = (uid, action, id) => run(uid, `select public.gimi_meet_next_v107(${q(action)}, ${q(id)}::uuid)`);
+const nNotes = uid => Number(admin(`select count(*) from public.notifications where recipient_id = ${q(uid)} and title = 'Идём вместе: новый сбор'`));
+admin(`truncate gimi_meet_private.next_subs; update gimi_meet_private.meets set status = 'cancelled' where status in ('gathering', 'terms_set', 'group_ready', 'booked')`);
+const base = act(outsider, 'create', { title: 'Поход на Каменные палатки', format: 'hike', city: 'Екатеринбург', needed: 4 });
+check('гость подписаться не может', /Login required|permission denied/.test(nx(null, 'on', base.id).error || ''));
+const subCard = nx(p1, 'on', base.id);
+check('подписка видна только самому человеку', subCard.me.next === true && get(p2, base.id).me.next === false && get(null, base.id).me == null && subCard.interested === base.interested && subCard.confirmed === 0);
+nx(p1, 'on', base.id); nx(p1, 'on', base.id);
+const nextRace = await Promise.all([1, 2, 3, 4].map(() => runAsync(p2, `select public.gimi_meet_next_v107('on', ${q(base.id)}::uuid)`)));
+check('повторные и одновременные нажатия дают одну активную подписку', count('next_subs', `user_id = ${q(p1)}`) === 1 && count('next_subs', `user_id = ${q(p2)}`) === 1, JSON.stringify(nextRace).slice(0, 300));
+check('отмена до отправки', nx(p2, 'off', base.id).me.next === false && count('next_subs', `user_id = ${q(p2)} and status = 'cancelled'`) === 1);
+act(outsider, 'rename', { id: base.id, title: 'Поход на Каменные палатки утром' });
+act(outsider, 'create', { title: 'Поход в другом городе', format: 'hike', city: 'Пермь', needed: 4 });
+act(outsider, 'create', { title: 'Кино в том же городе', format: 'cinema', city: 'Екатеринбург', needed: 4 });
+check('правка текущей встречи, другой город и другой формат не уведомляют', nNotes(p1) === 0);
+const nextMeet = act(outsider, 'create', { title: 'Поход на Чёртово городище', format: 'hike', city: ' ЕКАТЕРИНБУРГ ', needed: 4 });
+check('новая встреча того же формата и города: одно уведомление со ссылкой на неё', nNotes(p1) === 1 && nNotes(p2) === 0 && nNotes(outsider) === 0 && nx(p1, 'target', admin(`select notification_id from gimi_meet_private.next_subs where user_id = ${q(p1)} and status = 'sent'`)).meet_id === nextMeet.id, nextMeet.error);
+check('чужое уведомление не раскрывает встречу', nx(p2, 'target', admin(`select notification_id from gimi_meet_private.next_subs where user_id = ${q(p1)} and status = 'sent'`)).meet_id == null);
+act(p5, 'create', { title: 'Поход ещё один', format: 'hike', city: 'Екатеринбург', needed: 4 });
+check('после отправки подписка завершена: новых уведомлений нет, можно подписаться снова', nNotes(p1) === 1 && get(p1, base.id).me.next === false && nx(p1, 'on', nextMeet.id).me.next === true);
+check('таблица подписок закрыта от браузера', /permission denied/.test(run(p1, 'select count(*) from gimi_meet_private.next_subs', false)));
+
 console.log(`\nИтого: пройдено ${passed}, не пройдено ${failed}`);
 process.exit(failed ? 1 : 0);

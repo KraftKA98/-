@@ -222,6 +222,58 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
     return '';
   }
   /* Два разных действия: «Участвую» — основное, занимает место авансом; «Мне интересно» — бесплатная отметка. */
+  /* «Позовите на следующую»: разовое бесплатное уведомление о новом сборе того же формата в том же городе.
+     Место не бронирует, интерес не отмечает, с оплатой не связано. */
+  const NEXT_WHAT = { football: 'на футбол', sport: 'на спорт', karting: 'на картинг', book: 'в книжный клуб', cinema: 'в кино', boardgames: 'на настолки', hike: 'в поход' };
+  function cityWhere(city) {
+    const name = String(city || '').trim();
+    if (/^[А-ЯЁ][а-яё]+(-[А-ЯЁ][а-яё]+)*$/.test(name)) {
+      if (/[бвгджзклмнпрстфхцчшщ]$/.test(name)) return 'в ' + name + 'е';
+      if (/[^аеёиоуыэюяй]а$/.test(name)) return 'в ' + name.slice(0, -1) + 'е';
+    }
+    return 'в городе ' + name;
+  }
+  const nextText = d => `новый сбор ${NEXT_WHAT[d.format] || 'на такую встречу'} ${cityWhere(d.city)}`;
+  function nextBlock(d) {
+    const on = !!d.me?.next;
+    return `<div class="meet-next-v101" data-meet-next-box-v101>${on
+      ? `<p class="meet-mine-v101" role="status">Сообщим, когда появится ${esc(nextText(d))}.</p><button type="button" class="btn ghost block" data-meet-next-v101="off" data-id="${d.id}">Отменить уведомление</button>`
+      : `<button type="button" class="btn ghost block" data-meet-next-v101="on" data-id="${d.id}">Позовите на следующую</button><p class="small muted meet-hint-v101">Не подходит дата, нет мест или встречу отменили? Один раз бесплатно сообщим про ${esc(nextText(d))}. Место не бронируется.</p>`}</div>`;
+  }
+  async function nextAct(action, id, button) {
+    if (!UUID.test(String(id)) || !['on', 'off'].includes(action)) return;
+    if (!signedIn()) rememberReturn(id);
+    if (!requireAuth() || state.busy) return;
+    state.busy = true; if (button) button.disabled = true;
+    try {
+      const d = await rpc('gimi_meet_next_v107', { p_action: action, p_id: id });
+      state.busy = false;
+      toast(action === 'on' ? 'Сообщим, когда появится ' + nextText(d) : 'Уведомление отменено');
+      if (detailShown(id)) showDetail(d);
+    } catch (error) {
+      state.busy = false; if (button) button.disabled = false;
+      toast(error.message || 'Не удалось выполнить действие');
+    }
+  }
+  /* Уведомление о новом сборе: кнопка ведёт прямо в карточку новой встречи. */
+  async function openNotice(noticeId) {
+    if (!UUID.test(String(noticeId)) || !requireAuth()) return;
+    try {
+      const target = await rpc('gimi_meet_next_v107', { p_action: 'target', p_id: noticeId });
+      if (!target?.meet_id) return toast('Эта встреча уже недоступна');
+      const api = client();
+      api?.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', noticeId).then(() => { const n = typeof notifications !== 'undefined' && notifications.find(x => x.id === noticeId); if (n && !n.read_at) { n.read_at = new Date().toISOString(); if (typeof updateBadge === 'function') updateBadge(); } }, () => {});
+      closeModal(); navigate('meet'); open(target.meet_id);
+    } catch (error) { toast(error.message || 'Не удалось открыть встречу'); }
+  }
+  if (typeof notificationActionMarkup === 'function') {
+    const noticeBase = notificationActionMarkup;
+    notificationActionMarkup = function (n) {
+      if ((n?.title || '') === 'Идём вместе: новый сбор' && UUID.test(String(n.id))) return `<button class="btn ghost" data-meet-notice-v101="${n.id}">Открыть встречу</button>`;
+      return noticeBase(n);
+    };
+  }
+
   function myActions(d) {
     const id = d.id, me = d.me || {}, t = d.terms, pay = me.payment, out = [];
     if (CLOSED.includes(d.status)) return paymentNote(pay) + '<button type="button" class="btn ghost block" data-meet-active-v101>Смотреть актуальные встречи</button>';
@@ -319,6 +371,7 @@ ${d.description ? `<p class="meet-desc-v101">${esc(d.description)}</p>` : ''}
 <p class="small muted">Зовёт: ${esc(d.author_name)}${d.is_author ? ' (это вы)' : ''}</p>
 ${stages(d)}${numbers(d)}${statusNote(d)}${dayNote(d)}${termsBlock(d)}
 <div class="meet-actions-v101">${myActions(d)}</div>
+${nextBlock(d)}
 ${proposalsBlock(d)}${manageBlock(d)}
 <button type="button" class="mini-link meet-share-v101" data-meet-share-v101="${d.id}">Поделиться ссылкой</button></div>`;
   }
@@ -617,6 +670,8 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
   citySelect.addEventListener('change', () => { state.city = citySelect.value; load(); });
   const box = document.getElementById('modal');
   box?.addEventListener('click', event => {
+    const nextButton = event.target.closest('[data-meet-next-v101],[data-meet-notice-v101]');
+    if (nextButton && !nextButton.disabled) return nextButton.dataset.meetNoticeV101 ? openNotice(nextButton.dataset.meetNoticeV101) : nextAct(nextButton.dataset.meetNextV101, nextButton.dataset.id, nextButton);
     const target = event.target.closest('[data-meet-active-v101],[data-meet-act-v101],[data-meet-form-v101],[data-meet-chat-v101],[data-meet-share-v101],[data-meet-back-v101],[data-meet-test-v101],[data-meet-provider-v101]');
     if (!target || target.disabled) return;
     if (target.matches('[data-meet-active-v101]')) { closeModal(); state.scope = 'active'; state.format = ''; state.city = ''; navigate('meet'); return load(); }

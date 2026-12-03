@@ -65,6 +65,11 @@ async function openAs(browser, name, desktop = false, loginName = '') {
     if (url.pathname.startsWith('/auth/v1/user')) return json(200, session.user);
     if (url.pathname.startsWith('/auth/v1/token')) return json(200, session);
     if (url.pathname.startsWith('/auth/v1/')) return json(200, {});
+    if (url.pathname === '/rest/v1/notifications') {
+      // Уведомления участника — из тестовой базы, чтобы проверить переход из уведомления в карточку.
+      if (method !== 'GET') return json(200, []);
+      return json(200, admin(`select coalesce(jsonb_agg(jsonb_build_object('id', id, 'title', title, 'body', body, 'offer_id', null, 'request_id', null, 'read_at', null, 'created_at', created_at, 'auction_event', null, 'request_event', null, 'question_id', null, 'qa_event', null) order by created_at desc), '[]'::jsonb) from public.notifications where recipient_id = ${q(uid)}`));
+    }
     if (url.pathname === '/rest/v1/profiles' && method === 'GET') {
       const row = { id: uid, display_name: 'Тест ' + (name || loginName), city: 'Екатеринбург', role: 'buyer', created_at: '2026-01-01T00:00:00Z' };
       return json(200, /vnd\.pgrst\.object/.test(request.headers().accept || '') ? row : [row]);
@@ -140,7 +145,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
 (async () => {
   admin('truncate gimi_meet_private.meets cascade; truncate gimi_meet_private.payments cascade; truncate gimi_meet_private.consents; truncate gimi_meet_private.age_blocks; update gimi_meet_private.config set value = $$2026-12-03$$ where key = $$rules_version$$; truncate gimi_meet_private.provider_events; truncate public.notifications; delete from auth.users;');
   check('тестовая база в режиме тестовой оплаты', admin(`select value from gimi_meet_private.config where key = 'pay_mode'`).replace(/"/g, '') === 'test');
-  for (const name of ['author', 'org', 'p1', 'p2', 'p3', 'p4', 'link1', 'link2', 'kid']) {
+  for (const name of ['author', 'org', 'p1', 'p2', 'p3', 'p4', 'link1', 'link2', 'kid', 'next1']) {
     people[name] = admin(`with u as (insert into auth.users (email) values (${q(name + '@test.local')}) returning id) insert into public.profiles (id, display_name, phone) select id, ${q('Тест ' + name)}, '+79990000000' from u returning id`).split('\n')[0];
   }
   await new Promise(resolve => server.listen(PORT, resolve));
@@ -658,6 +663,91 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('десктоп: фильтр «Книжный клуб» работает, лента без вылезающих блоков', await deskBook.locator('[data-meet-card-v101]').count() === 1 && (await audit(deskBook)).length === 0, await audit(deskBook));
     await shot(deskBook, 'd-25-book-filter');
     await deskBook.context().close();
+
+    console.log('13d. «Позовите на следующую»');
+    const mk = async (who, data) => JSON.parse((await callDb(people[who], 'gimi_meet_v101', { p_action: 'create', p_data: { needed: 4, city: 'Екатеринбург', ...data } })).body).id;
+    const fullMeet = await mk('author', { title: 'Футбол в четверг вечером', format: 'football', needed: 2 });
+    await callDb(people.org, 'gimi_meet_v101', { p_action: 'propose', p_data: { id: fullMeet, starts_at: future(96), confirm_deadline: future(72), address: 'Манеж, ул. Полевая, 2', price: 0 } });
+    await callDb(people.author, 'gimi_meet_v101', { p_action: 'accept', p_data: { id: fullMeet, proposal_id: admin(`select id from gimi_meet_private.proposals where meet_id = ${q(fullMeet)}`) } });
+    for (const who of ['p1', 'p2']) await callDb(people[who], 'gimi_meet_v101', { p_action: 'pay_start', p_data: { id: fullMeet } });
+    const snap = id => admin(`select (select count(*) from gimi_meet_private.interests where meet_id = ${q(id)}) || '/' || (select count(*) from gimi_meet_private.confirmations where meet_id = ${q(id)}) || '/' || (select count(*) from gimi_meet_private.payments where meet_id = ${q(id)})`);
+    const subs = (who, where = `status = 'active'`) => count('next_subs', `user_id = ${q(people[who])} and ${where}`);
+    const notices = who => admin(`select count(*) from public.notifications where recipient_id = ${q(people[who])} and title = 'Идём вместе: новый сбор'`);
+    const before107 = snap(fullMeet), waiter = players.p3;
+    await openCard(waiter, fullMeet);
+    const fullText = await modalText(waiter);
+    check('заполненная карточка: мест нет, кнопка «Позовите на следующую» есть', /Все места заняты/.test(fullText) && await waiter.locator('.overlay.show [data-meet-next-v101="on"]').count() === 1 && /Место не бронируется/.test(fullText), fullText);
+    check('карточка с новой кнопкой без вылезающих блоков', (await audit(waiter)).length === 0, await audit(waiter));
+    await shot(waiter, 'm-30-next-button');
+    await press(waiter, '[data-meet-next-v101="on"]');
+    const onText = await modalText(waiter);
+    check('после нажатия: «Сообщим, когда появится новый сбор на футбол в Екатеринбурге»', /Сообщим, когда появится новый сбор на футбол в Екатеринбурге/.test(onText) && await waiter.locator('.overlay.show [data-meet-next-v101="off"]').innerText() === 'Отменить уведомление', onText);
+    check('подписка одна; место, интерес и оплата не тронуты', subs('p3') === '1' && snap(fullMeet) === before107 && count('confirmations', `meet_id = ${q(fullMeet)} and user_id = ${q(people.p3)}`) === '0', [subs('p3'), snap(fullMeet), before107]);
+    await shot(waiter, 'm-31-next-on');
+    for (let i = 0; i < 3; i += 1) await callDbRaw(people.p3, 'gimi_meet_next_v107', { p_action: 'on', p_id: fullMeet });
+    check('повторные нажатия не создают дублей', count('next_subs', `user_id = ${q(people.p3)}`) === '1');
+    await press(waiter, '[data-meet-next-v101="off"]');
+    check('«Отменить уведомление» снимает подписку и возвращает кнопку', subs('p3') === '0' && /Уведомление отменено/.test(await toastText(waiter)) && await waiter.locator('.overlay.show [data-meet-next-v101="on"]').count() === 1);
+    const quiet = await mk('org', { title: 'Футбол, пока никто не ждёт', format: 'football' });
+    check('после отмены уведомление не приходит', notices('p3') === '0');
+    await callDb(people.org, 'gimi_meet_v101', { p_action: 'cancel', p_data: { id: quiet, reason: 'проверка' } });
+    await openCard(waiter, fullMeet);
+    await press(waiter, '[data-meet-next-v101="on"]');
+    check('подписаться заново можно', subs('p3') === '1');
+
+    const deskWaiter = await openAs(browser, 'p4', true);
+    await openCard(deskWaiter, kart);
+    check('десктоп, отменённая карточка: «Отменено» и кнопка «Позовите на следующую»', /Отменено/.test(await modalText(deskWaiter)) && await deskWaiter.locator('.overlay.show [data-meet-next-v101="on"]').count() === 1 && (await audit(deskWaiter)).length === 0, await audit(deskWaiter));
+    await press(deskWaiter, '[data-meet-next-v101="on"]');
+    const kartCity = admin(`select city from gimi_meet_private.meets where id = ${q(kart)}`);
+    check('десктоп: подписка с отменённой карточки берёт её город и формат', /Сообщим, когда появится новый сбор на картинг в /.test(await modalText(deskWaiter)) && count('next_subs', `user_id = ${q(people.p4)} and status = 'active' and format = 'karting' and city = ${q(kartCity)}`) === '1', await modalText(deskWaiter));
+    await shot(deskWaiter, 'd-31-next-cancelled');
+    await openCard(deskWaiter, linkMeet);
+    await press(deskWaiter, '[data-meet-next-v101="on"]');
+    check('десктоп: активная карточка — подписка на другой формат отдельная', subs('p4') === '2' && /на спорт в Екатеринбурге/.test(await modalText(deskWaiter)), await modalText(deskWaiter));
+
+    const nextGuest = await openAs(browser, null, false, 'next1');
+    await nextGuest.goto(`http://localhost:${PORT}/index.html?meet=${fullMeet}`, { waitUntil: 'load' });
+    await nextGuest.waitForSelector(`.overlay.show [data-meet-detail-v101="${fullMeet}"]`, { timeout: 20000 }).catch(() => {});
+    check('гость видит кнопку в карточке', await nextGuest.locator('.overlay.show [data-meet-next-v101="on"]').count() === 1);
+    await press(nextGuest, '[data-meet-next-v101="on"]');
+    check('гостю для подписки предложен вход', /Вход в Гими/.test(await modalText(nextGuest)));
+    await nextGuest.fill('.overlay.show input[name=email]', 'next1@test.local');
+    await nextGuest.fill('.overlay.show input[name=password]', 'secret-password');
+    await nextGuest.click('.overlay.show button[type=submit][value=login]');
+    await nextGuest.waitForSelector(`.overlay.show [data-meet-detail-v101="${fullMeet}"]`, { timeout: 20000 }).catch(() => {});
+    await nextGuest.waitForTimeout(800);
+    check('после входа та же карточка, подписки нет — её не оформили за человека', await nextGuest.locator(`.overlay.show [data-meet-detail-v101="${fullMeet}"]`).count() === 1 && count('next_subs', `user_id = ${q(people.next1)}`) === '0' && await nextGuest.locator('.overlay.show [data-meet-next-v101="on"]').count() === 1, await modalText(nextGuest));
+    await nextGuest.context().close();
+
+    await mk('org', { title: 'Волейбол, другой формат', format: 'sport', city: 'Тюмень' });
+    await mk('org', { title: 'Футбол в другом городе', format: 'football', city: 'Тюмень' });
+    await mk('org', { title: 'Кино, другой формат', format: 'cinema' });
+    await callDb(people.author, 'gimi_meet_v101', { p_action: 'rename', p_data: { id: fullMeet, title: 'Футбол в четверг после работы' } });
+    await callDb(people.org, 'gimi_meet_v101', { p_action: 'propose', p_data: { id: fullMeet, starts_at: future(100), confirm_deadline: future(72), address: 'Манеж, ул. Полевая, 2', price: 0 } });
+    check('другой город, другой формат и правки текущей встречи уведомлений не дают', notices('p3') === '0' && subs('p3') === '1' && notices('p4') === '0', [notices('p3'), notices('p4')]);
+    const mine = await mk('p3', { title: 'Футбол от самого ждущего', format: 'football' });
+    check('своя же новая встреча не считается «следующей»', notices('p3') === '0' && subs('p3') === '1');
+    await callDb(people.p3, 'gimi_meet_v101', { p_action: 'cancel', p_data: { id: mine, reason: 'проверка' } });
+    const fresh = await mk('org', { title: 'Футбол в среду на новом поле', format: 'football', city: 'екатеринбург' });
+    check('подходящая новая встреча: ровно одно уведомление, подписка завершена', notices('p3') === '1' && subs('p3') === '0' && subs('p3', `status = 'sent' and sent_meet_id = ${q(fresh)}`) === '1' && notices('p1') === '0', [notices('p3'), subs('p3')]);
+    await mk('org', { title: 'Ещё один футбол позже', format: 'football' });
+    check('следующие встречи повторно не уведомляют; чужие подписки не тронуты', notices('p3') === '1' && subs('p4') === '2');
+    await waiter.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); return openNotifications(); });
+    await waiter.waitForTimeout(1200);
+    if (!await waiter.locator('.overlay.show [data-meet-notice-v101]').count()) { await waiter.evaluate(() => setNoticeTabV36(noticeTabV36 === 'reply' ? 'other' : 'reply')); await waiter.waitForTimeout(400); }
+    const noticeText = await modalText(waiter);
+    check('уведомление в общем списке уведомлений Гими, с кнопкой «Открыть встречу»', /Идём вместе: новый сбор/.test(noticeText) && /Футбол в среду на новом поле/.test(noticeText) && await waiter.locator('.overlay.show [data-meet-notice-v101]').count() === 1, noticeText);
+    await shot(waiter, 'm-32-next-notice');
+    await press(waiter, '[data-meet-notice-v101]');
+    await waiter.waitForSelector(`.overlay.show [data-meet-detail-v101="${fresh}"]`, { timeout: 15000 }).catch(() => {});
+    const freshText = await modalText(waiter);
+    check('кнопка из уведомления ведёт прямо в карточку новой встречи', await waiter.locator(`.overlay.show [data-meet-detail-v101="${fresh}"]`).count() === 1 && /Футбол в среду на новом поле/.test(freshText) && await waiter.evaluate(() => mode === 'meet'), freshText);
+    check('в новой карточке человек не записан и не отмечен; кнопка снова доступна', /Мне интересно/.test(freshText) && !/снять отметку/.test(freshText) && count('confirmations', `meet_id = ${q(fresh)}`) === '0' && count('interests', `meet_id = ${q(fresh)} and user_id = ${q(people.p3)}`) === '0' && await waiter.locator('.overlay.show [data-meet-next-v101="on"]').count() === 1, freshText);
+    await shot(waiter, 'm-33-next-opened');
+    await press(waiter, '[data-meet-act-v101="interest"]');
+    check('«Мне интересно» рядом работает как раньше и подписку не создаёт', count('interests', `meet_id = ${q(fresh)} and user_id = ${q(people.p3)}`) === '1' && subs('p3') === '0' && /снять отметку/.test(await modalText(waiter)));
+    await deskWaiter.context().close();
 
     console.log('14. Целостность');
     check('ни в одной встрече занятых мест не больше нужного', admin(`select count(*) from gimi_meet_private.meets m where (select count(*) from gimi_meet_private.confirmations c where c.meet_id = m.id and c.state = 'confirmed') > m.needed`) === '0');
