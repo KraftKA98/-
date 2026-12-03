@@ -194,7 +194,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
     const joinButton = dep > 0
       ? (d.pay_mode === 'off'
         ? '<button type="button" class="btn block" data-main-action-v51 disabled>' + joinLabel + '</button><p class="small muted meet-hint-v101">Оплата аванса пока не подключена.</p>'
-        : `<button type="button" class="btn block" data-main-action-v51 data-meet-form-v101="pay" data-id="${id}">${joinLabel}</button><p class="small muted meet-hint-v101">${split(t)}. Место ваше после оплаты аванса.</p>`)
+        : `<button type="button" class="btn block" data-main-action-v51 data-meet-form-v101="pay" data-id="${id}">${joinLabel}</button><p class="small muted meet-hint-v101">${split(t)}. Место ваше после оплаты аванса.${d.pay_mode === 'test' ? ' Сейчас оплата работает в тестовом режиме — деньги не списываются.' : ''}</p>`)
       : `<button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="pay_start" data-id="${id}">${joinLabel}</button>`;
     const join = [];
     if (!t) {
