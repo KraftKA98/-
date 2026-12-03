@@ -1,4 +1,4 @@
-/* Гими 101 — раздел «Собралось»: люди сами собирают компанию на занятие.
+/* Гими 101 — раздел «Кто со мной?»: люди сами собирают компанию на занятие.
    Интерес («Я бы сыграл») и подтверждение участия — разные шаги; места, резерв, права и сроки считает сервер. */
 (() => {
   const home = document.getElementById('home');
@@ -44,7 +44,7 @@
   page.setAttribute('aria-labelledby', 'meetTitleV101');
   page.innerHTML = `
 <div class="meet-head-v101">
-  <div><h2 id="meetTitleV101">Собралось</h2>
+  <div><h2 id="meetTitleV101">Кто со мной?</h2>
   <p class="meet-lead-v101">Позови людей на футбол, картинг или кино. Наберётся компания — <em>встреча состоится</em>.</p></div>
   <button type="button" class="btn" data-main-action-v51 data-meet-new-v101>Позвать людей</button>
 </div>
@@ -250,14 +250,14 @@ ${proposalsBlock(d)}${manageBlock(d)}
     if (!UUID.test(String(id))) return;
     enterViewV50(detailKey(id), () => open(id));
     const known = state.detail?.id === id ? state.detail : null;
-    if (!known) { modal({ title: 'Собралось', body: '<p class="loader">Загружаем…</p>' }); }
+    if (!known) { modal({ title: 'Кто со мной?', body: '<p class="loader">Загружаем…</p>' }); }
     try {
       const d = await rpc('gimi_meet_get_v101', { p_id: id });
       if (viewCurrentV50?.key !== detailKey(id)) return;
       showDetail(d); patchRow(d);
     } catch (error) {
       if (viewCurrentV50?.key !== detailKey(id)) return;
-      modal({ title: 'Собралось', body: `<div class="empty"><p>${esc(error.message || 'Не удалось открыть желание')}</p><button type="button" class="btn ghost" onclick="closeModal()">Закрыть</button></div>` });
+      modal({ title: 'Кто со мной?', body: `<div class="empty"><p>${esc(error.message || 'Не удалось открыть желание')}</p><button type="button" class="btn ghost" onclick="closeModal()">Закрыть</button></div>` });
     }
   }
   async function refreshDetail() {
@@ -391,7 +391,7 @@ ${proposalsBlock(d)}${manageBlock(d)}
   /* ---------- Ссылка на желание ---------- */
   function link(id) { const url = new URL(location.href); url.search = ''; url.hash = ''; url.searchParams.set('meet', id); return url.href; }
   async function share(id) {
-    const url = link(id), title = 'Собралось в Гими: ' + (state.detail?.title || '');
+    const url = link(id), title = 'Кто со мной? — Гими: ' + (state.detail?.title || '');
     try {
       if (navigator.share) await navigator.share({ title, url });
       else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); }
@@ -467,18 +467,18 @@ ${proposalsBlock(d)}${manageBlock(d)}
   if (paths && !paths.querySelector('[data-meet-entry-v101]')) {
     const tile = document.createElement('button');
     tile.type = 'button'; tile.className = 'home-path-v32 meet-entry-v101'; tile.dataset.meetEntryV101 = ''; tile.dataset.lineV56 = 'meet';
-    tile.innerHTML = `<span class="home-line-v56 line-icon-v56">${icon('other')}</span><strong>Собралось</strong><small>Позвать людей на футбол, картинг, кино</small>`;
+    tile.innerHTML = `<span class="home-line-v56 line-icon-v56">${icon('other')}</span><strong>Кто со мной?</strong><small>Позвать людей на футбол, картинг, кино</small>`;
     tile.onclick = () => navigate('meet');
     paths.append(tile);
   }
   if (typeof sectionsV40 !== 'undefined' && Array.isArray(sectionsV40) && !sectionsV40.some(item => item[0] === 'meet')) {
     const at = sectionsV40.findIndex(item => item[0] === 'crowd');
-    sectionsV40.splice(at < 0 ? sectionsV40.length : at + 1, 0, ['meet', '', 'Собралось']);
+    sectionsV40.splice(at < 0 ? sectionsV40.length : at + 1, 0, ['meet', '', 'Кто со мной?']);
   }
   for (const bar of document.querySelectorAll('.extra-sections-v40')) {
     if (bar.querySelector('[data-meet-entry-v101]')) continue;
     const button = document.createElement('button');
-    button.type = 'button'; button.className = 'btn ghost'; button.dataset.meetEntryV101 = ''; button.textContent = 'Собралось';
+    button.type = 'button'; button.className = 'btn ghost'; button.dataset.meetEntryV101 = ''; button.textContent = 'Кто со мной?';
     button.onclick = () => navigate('meet');
     (bar.querySelector('.mini-link') || bar.lastChild).before(button);
   }

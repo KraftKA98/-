@@ -1,4 +1,4 @@
-// Серверные проверки раздела «Собралось» на локальной тестовой базе.
+// Серверные проверки раздела «Кто со мной?» на локальной тестовой базе.
 // Запуск: PGHOST=127.0.0.1 PGPORT=54329 PGUSER=postgres PGDATABASE=gimi_test node supabase/tests/meet_v101_test.mjs
 import { execFile, execFileSync } from 'node:child_process';
 

@@ -1,4 +1,4 @@
-// Браузерная проверка раздела «Собралось» на собранном сайте.
+// Браузерная проверка раздела «Кто со мной?» на собранном сайте.
 // Запросы функций gimi_meet_* перехватываются и выполняются на ЛОКАЛЬНОЙ тестовой базе; вход подменяется тестовой сессией.
 // Остальные запросы идут к серверу как от гостя и только на чтение: боевая база не изменяется.
 // Запуск: node supabase/tests/meet_v101_browser.cjs [папка для снимков]
@@ -121,10 +121,10 @@ async function fillTerms(page, { days, deadlineDays, address, price, note }) {
     console.log('1. Гость: вход в раздел, пустая лента без выдуманных заявок');
     const guest = await openAs(browser, null);
     const dock = await guest.evaluate(() => { const want = document.querySelector('.bottom .want-dock-v66'), r = want.getBoundingClientRect(); return { visible: r.width > 40 && r.height > 40, centered: Math.abs(r.left + r.width / 2 - innerWidth / 2) < 40, items: [...document.querySelectorAll('.bottom > *')].filter(n => n.getBoundingClientRect().width > 0).map(n => n.innerText.trim().split('\n').pop()) }; });
-    check('кнопка «Хочу» осталась главной в нижнем меню', dock.visible && dock.centered && !dock.items.includes('Собралось'), dock);
+    check('кнопка «Хочу» осталась главной в нижнем меню', dock.visible && dock.centered && !dock.items.includes('Кто со мной?'), dock);
     const tile = guest.locator('.home-paths-v32 [data-meet-entry-v101]');
     await tile.scrollIntoViewIfNeeded();
-    check('на главной есть плитка «Собралось»', /Собралось/.test(await tile.innerText()));
+    check('на главной есть плитка «Кто со мной?»', /Кто со мной\?/.test(await tile.innerText()));
     await shot(guest, 'm-01-home-tile');
     check('главная без горизонтальной прокрутки и вылезающих блоков', (await audit(guest)).filter(item => !/мелкая/.test(item)).length === 0, await audit(guest));
     await tile.click(); await guest.waitForTimeout(1200);
@@ -134,7 +134,7 @@ async function fillTerms(page, { days, deadlineDays, address, price, note }) {
     await guest.click('.meet-head-v101 [data-meet-new-v101]'); await guest.waitForTimeout(500);
     check('гостю при создании предлагается вход', /Вход в Гими/.test(await modalText(guest)));
     await guest.evaluate(() => closeModal());
-    check('«Все разделы» содержит «Собралось»', await guest.evaluate(() => { openSectionsV40(); const ok = /Собралось/.test(document.getElementById('modal').innerText); closeModal(); return ok; }));
+    check('«Все разделы» содержит «Кто со мной?»', await guest.evaluate(() => { openSectionsV40(); const ok = /Кто со мной\?/.test(document.getElementById('modal').innerText); closeModal(); return ok; }));
     await guest.evaluate(() => arrowBackV50?.()).catch(() => {});
 
     console.log('2. Автор создаёт футбол');

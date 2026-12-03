@@ -1,4 +1,4 @@
--- Гими 101 — раздел «Собралось»: коллективные желания собраться на занятие.
+-- Гими 101 — раздел «Кто со мной?»: коллективные желания собраться на занятие.
 -- Интерес («Я бы сыграл») и подтверждение участия — разные вещи: интерес ни к чему не обязывает,
 -- подтверждение даётся на конкретные условия (время, адрес, цена) и сбрасывается при их изменении.
 -- Все таблицы закрыты от клиентов; чтение и запись идут только через функции ниже.
@@ -445,7 +445,7 @@ begin
     insert into gimi_meet_private.meets (author_id, title, format, city, time_hint, budget_per_person, needed, description, repeat_of)
     values (v_uid, m.title, m.format, m.city, m.time_hint, m.budget_per_person, m.needed, m.description, m.id) returning id into v_id;
     insert into gimi_meet_private.interests (meet_id, user_id) values (v_id, v_uid);
-    perform gimi_meet_private.tell(m.id, v_uid, 'confirmed', 'Собираемся снова', '«' || m.title || '»: автор зовёт собраться ещё раз. Откройте раздел «Собралось» и отметьте интерес.');
+    perform gimi_meet_private.tell(m.id, v_uid, 'confirmed', 'Собираемся снова', '«' || m.title || '»: автор зовёт собраться ещё раз. Откройте раздел «Кто со мной?» и отметьте интерес.');
     return gimi_meet_private.card(v_id, v_uid, true);
 
   else
