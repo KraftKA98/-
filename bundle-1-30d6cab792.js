@@ -33,6 +33,9 @@ window.HOCHU_CONFIG = {
   // telegramBotId — число до двоеточия в токене бота (сам токен сюда НЕ вставлять).
   // vkAppId — идентификатор приложения VK ID.
   telegramBotId: '',
-  vkAppId: ''
+  vkAppId: '',
+  // Вход по SMS-коду. Включать (true) только после подключения SMS-агрегатора в Supabase Auth —
+  // см. supabase/functions/gimi-sms-hook-v114/README.md. Пока false, кнопка «Получить код» неактивна.
+  phoneAuth: false
 };
 

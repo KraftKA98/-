@@ -1239,3 +1239,18 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 .auth-draft-v113{margin:-4px 0 14px;font-size:13.5px;line-height:1.4;color:var(--muted,#6b7468)}
 #modal .auth-lead-v65[data-first-wish-v113]{overflow-wrap:anywhere}
 
+/* phone-auth-v114.css */
+/* Гими 114 — вкладка «По телефону» в окне входа */
+.auth-tabs-v114 button{font-size:14px;padding:0 6px;line-height:1.15}
+@media (max-width:380px){.auth-tabs-v114 button{font-size:13px;padding:0 3px}}
+form.auth-form-v65[data-phone-v114="on"]>:not(.auth-tabs-v77):not(.phone-pane-v114){display:none!important}
+.phone-pane-v114 .field{font-size:18px;letter-spacing:.02em}
+.phone-pane-v114 .phone-code-v114{font-size:24px;letter-spacing:.3em;text-align:center}
+.phone-error-v114{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fbeceb;color:#8c2f26;font-size:14px;line-height:1.4}
+.phone-off-v114{margin:10px 0 4px;text-align:center;font-size:14px;font-weight:650;color:#7a5a12}
+.phone-hint-v114{margin:8px 0 0;text-align:center;font-size:13.5px;line-height:1.4;color:var(--muted,#6b7468)}
+.phone-sent-v114{margin:0 0 14px;font-size:15px;line-height:1.4}
+.phone-more-v114{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin-top:14px}
+.phone-more-v114 button[disabled]{opacity:.6;text-decoration:none;cursor:default}
+.phone-pane-v114 button[data-phone-send-v114][disabled]{opacity:.5;cursor:not-allowed}
+
