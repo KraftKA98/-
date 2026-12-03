@@ -1,0 +1,445 @@
+// Браузерная проверка раздела «Кто со мной?» на собранном сайте.
+// Запросы функций gimi_meet_* перехватываются и выполняются на ЛОКАЛЬНОЙ тестовой базе; вход подменяется тестовой сессией.
+// Оплата — только тестовая имитация провайдера (gimi_meet_test_pay_v102) на локальной базе; денег и карт нет.
+// Остальные запросы идут к серверу как от гостя и только на чтение: боевая база не изменяется.
+// Запуск: node supabase/tests/meet_v102_browser.cjs [папка для снимков]
+const { chromium, devices } = require('playwright');
+const { execFile, execFileSync } = require('node:child_process');
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '../..'), PORT = 8791, SHOTS = process.argv[2] || '';
+const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: process.env.PGPORT || '54329', PGUSER: 'postgres', PGDATABASE: 'gimi_test' };
+const q = text => "'" + String(text).replace(/'/g, "''") + "'";
+const admin = sql => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+const lit = value => value === null || value === undefined ? 'null' : typeof value === 'number' ? String(value) : typeof value === 'object' ? q(JSON.stringify(value)) + '::jsonb' : q(value);
+function callDb(uid, fn, args) {
+  const who = uid ? `set role authenticated; select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: uid }))}, false);` : 'set role anon;';
+  const sql = `${who} select to_jsonb(public.${fn}(${Object.entries(args || {}).map(([key, value]) => `${key} => ${lit(value)}`).join(', ')}));`;
+  return new Promise(resolve => execFile('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql], { env, encoding: 'utf8' }, (error, stdout, stderr) => {
+    if (error) return resolve({ status: 400, body: JSON.stringify({ message: (String(stderr).match(/ERROR:\s*(.*)/) || [])[1] || 'error', code: 'P0001' }) });
+    const line = stdout.trim().split('\n').filter(Boolean).pop() || 'null';
+    resolve({ status: 200, body: line });
+  }));
+}
+
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((req, res) => {
+  const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  fs.readFile(file, (error, data) => { if (error) { res.writeHead(404); return res.end('not found'); } res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' }); res.end(data); });
+});
+
+const b64 = object => Buffer.from(JSON.stringify(object)).toString('base64url');
+const people = {};
+function fakeSession(name) {
+  const id = people[name], exp = Math.floor(Date.now() / 1000) + 86400;
+  const userObject = { id, aud: 'authenticated', role: 'authenticated', email: name + '@test.local', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
+  return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, role: 'authenticated', exp, email: userObject.email })}.test`, token_type: 'bearer', expires_in: 86400, expires_at: exp, refresh_token: 'test-' + name, user: userObject };
+}
+
+let passed = 0, failed = 0;
+const problems = [];
+function check(name, ok, detail = '') { if (ok) { passed += 1; console.log('  ok  ' + name); } else { failed += 1; console.log('FAIL  ' + name + (detail ? ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 400) : '')); } }
+
+async function openAs(browser, name, desktop = false) {
+  const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']), serviceWorkers: 'block', locale: 'ru-RU', timezoneId: 'Asia/Yekaterinburg' });
+  const session = name ? fakeSession(name) : null, uid = name ? people[name] : null;
+  if (session) await ctx.addInitScript(value => { try { localStorage.setItem('sb-vpgzqrwjttyasympoxjm-auth-token', value); } catch {} }, JSON.stringify(session));
+  await ctx.route('https://vpgzqrwjttyasympoxjm.supabase.co/**', async route => {
+    const request = route.request(), url = new URL(request.url()), method = request.method();
+    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': '*' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+    if (method === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    const meet = url.pathname.match(/\/rest\/v1\/rpc\/(gimi_meet_[a-z0-9_]+)$/);
+    if (meet) { const result = await callDb(uid, meet[1], JSON.parse(request.postData() || '{}')); return json(result.status, result.body); }
+    if (!session) return route.continue(); // гость ходит на сервер как обычный посетитель
+    if (url.pathname.startsWith('/auth/v1/user')) return json(200, session.user);
+    if (url.pathname.startsWith('/auth/v1/token')) return json(200, session);
+    if (url.pathname.startsWith('/auth/v1/')) return json(200, {});
+    if (url.pathname === '/rest/v1/profiles' && method === 'GET') {
+      const row = { id: uid, display_name: 'Тест ' + name, city: 'Екатеринбург', role: 'buyer', created_at: '2026-01-01T00:00:00Z' };
+      return json(200, /vnd\.pgrst\.object/.test(request.headers().accept || '') ? row : [row]);
+    }
+    // Тестовая сессия существует только в браузере: на сервер запросы уходят как гостевые и только на чтение.
+    if (method === 'GET' || method === 'HEAD') return route.continue({ headers: { ...request.headers(), authorization: 'Bearer ' + request.headers().apikey } });
+    if (url.pathname.includes('/rest/v1/rpc/')) return json(200, 'null');
+    return json(403, { message: 'Запись в боевую базу в тесте запрещена' });
+  });
+  const page = await ctx.newPage();
+  page.who = name || 'guest'; page.errs = [];
+  page.on('dialog', dialog => dialog.accept());
+  page.on('pageerror', error => { page.errs.push(error.message.slice(0, 200)); problems.push(`${page.who}: ${error.message.slice(0, 200)}`); });
+  await page.goto(`http://localhost:${PORT}/index.html`, { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof db !== 'undefined' && !!db && !!window.gimiMeetV101, null, { timeout: 20000 });
+  if (name) await page.waitForFunction(() => typeof user !== 'undefined' && !!user, null, { timeout: 20000 });
+  await page.waitForTimeout(1500);
+  return page;
+}
+const modalText = page => page.evaluate(() => document.querySelector('.overlay.show .modal')?.innerText.replace(/\n+/g, ' / ') || '');
+const pageText = page => page.evaluate(() => document.querySelector('.page.active')?.innerText.replace(/\n+/g, ' / ') || '');
+const toastText = page => page.evaluate(() => { const t = document.getElementById('toast'); return t && t.style.display !== 'none' ? t.textContent : ''; });
+async function goMeet(page) { await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); navigate('meet'); window.gimiMeetV101.reload(); }); await page.waitForTimeout(900); }
+async function openCard(page, id) { await goMeet(page); await page.click(`[data-meet-card-v101="${id}"]`); await page.waitForSelector(`.overlay.show [data-meet-detail-v101="${id}"]`); await page.waitForTimeout(300); }
+async function press(page, selector) {
+  const button = page.locator('.overlay.show .modal ' + selector).first();
+  await button.scrollIntoViewIfNeeded(); await page.waitForTimeout(250); await button.click(); await page.waitForTimeout(900);
+}
+async function audit(page) {
+  return page.evaluate(() => {
+    const out = [];
+    if (document.documentElement.scrollWidth > innerWidth + 1) out.push('горизонтальная прокрутка: ' + document.documentElement.scrollWidth);
+    const scope = document.querySelector('.overlay.show .modal') || document.querySelector('.page.active');
+    for (const el of scope.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height || el.closest('footer,[class*="foot-"]')) continue; // подвал сайта — вне раздела
+      let clipped = false;
+      for (let a = el.parentElement; a && a !== scope.parentElement; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o !== 'visible') { clipped = true; break; } }
+      if (!clipped && (r.right > innerWidth + 2 || r.left < -2)) out.push('за экраном: ' + el.tagName + '.' + String(el.className).slice(0, 40));
+      if (el.matches('button,a,select,input:not([type=radio])') && getComputedStyle(el).display !== 'none' && r.height < 36 && !el.matches('.mini-link,.close,.back-arrow-v50')) out.push('мелкая цель нажатия: ' + el.tagName + ' «' + (el.innerText || el.name || '').slice(0, 20) + '» ' + Math.round(r.height));
+    }
+    return [...new Set(out)].slice(0, 8);
+  });
+}
+async function shot(page, name) { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); }
+async function fillTerms(page, { days, deadlineDays, address, price, note }) {
+  const stamp = offset => { const d = new Date(Date.now() + offset * 86400000); d.setMinutes(0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+  // Часовой пояс браузера в тесте — Екатеринбург; значение для поля считаем в нём же.
+  const local = offset => page.evaluate(ms => { const d = new Date(Date.now() + ms); d.setMinutes(0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }, offset * 86400000);
+  void stamp;
+  if (days) await page.fill('.overlay.show [name=starts_at]', await local(days));
+  if (deadlineDays) await page.fill('.overlay.show [name=confirm_deadline]', await local(deadlineDays));
+  if (address) await page.fill('.overlay.show [name=address]', address);
+  if (price !== undefined) await page.fill('.overlay.show [name=price]', String(price));
+  if (note) await page.fill('.overlay.show [name=note]', note);
+}
+const hook = (eventId, kind, paymentId, amount) => admin(`set role service_role; select public.gimi_meet_pay_webhook_v102(${q(JSON.stringify({ event_id: eventId, kind, payment_id: admin(`select provider_payment_id from gimi_meet_private.payments where id = ${q(paymentId)}`), amount }))}::jsonb)`);
+const count = (table, where) => admin(`select count(*) from gimi_meet_private.${table} where ${where}`);
+const payOf = (id, name, status) => admin(`select id from gimi_meet_private.payments where meet_id = ${q(id)} and user_id = ${q(people[name])} ${status ? `and status = ${q(status)}` : ''} order by created_at desc limit 1`);
+const future = hours => new Date(Date.now() + hours * 3600000).toISOString();
+// Открыть условия перед оплатой и перейти на тестовую страницу провайдера
+async function toProvider(page, id) {
+  await openCard(page, id);
+  await press(page, '[data-meet-form-v101="pay"]');
+  await page.waitForSelector('.overlay.show [data-meet-pay-v101]');
+  await press(page, '[data-meet-pay-v101] [data-meet-act-v101="pay_start"]');
+  await page.waitForSelector('.overlay.show [data-meet-provider-box-v101]');
+}
+async function payOk(page, id) { await toProvider(page, id); await press(page, '[data-meet-test-v101="succeed"]'); }
+
+(async () => {
+  admin('truncate gimi_meet_private.meets cascade; truncate gimi_meet_private.payments cascade; truncate gimi_meet_private.provider_events; truncate public.notifications; delete from auth.users;');
+  check('тестовая база в режиме тестовой оплаты', admin(`select value from gimi_meet_private.config where key = 'pay_mode'`).replace(/"/g, '') === 'test');
+  for (const name of ['author', 'org', 'p1', 'p2', 'p3', 'p4']) {
+    people[name] = admin(`with u as (insert into auth.users (email) values (${q(name + '@test.local')}) returning id) insert into public.profiles (id, display_name, phone) select id, ${q('Тест ' + name)}, '+79990000000' from u returning id`).split('\n')[0];
+  }
+  await new Promise(resolve => server.listen(PORT, resolve));
+  const browser = await chromium.launch();
+  try {
+    console.log('1. Гость: вход в раздел, пустая лента');
+    const guest = await openAs(browser, null);
+    const dock = await guest.evaluate(() => { const want = document.querySelector('.bottom .want-dock-v66'), r = want.getBoundingClientRect(); return { visible: r.width > 40 && r.height > 40, centered: Math.abs(r.left + r.width / 2 - innerWidth / 2) < 40 }; });
+    check('кнопка «Хочу» осталась главной в нижнем меню', dock.visible && dock.centered, dock);
+    const tile = guest.locator('.home-paths-v32 [data-meet-entry-v101]');
+    await tile.scrollIntoViewIfNeeded();
+    check('на главной есть плитка «Кто со мной?»', /Кто со мной\?/.test(await tile.innerText()));
+    await tile.click(); await guest.waitForTimeout(1200);
+    check('плитка открывает раздел', await guest.evaluate(() => mode === 'meet' && document.getElementById('meet').classList.contains('active')));
+    check('пустая лента: нет ни одной карточки', await guest.locator('[data-meet-card-v101]').count() === 0);
+    check('в разделе сказано про аванс 30% и 18+', /аванс 30%/.test(await pageText(guest)) && /только пользователи 18\+/.test(await pageText(guest)), await pageText(guest));
+    await guest.click('.meet-head-v101 [data-meet-new-v101]'); await guest.waitForTimeout(500);
+    check('гостю при создании предлагается вход', /Вход в Гими/.test(await modalText(guest)));
+    await guest.evaluate(() => closeModal());
+
+    console.log('2. Автор создаёт футбол');
+    const author = await openAs(browser, 'author');
+    await goMeet(author);
+    await author.click('.meet-head-v101 [data-meet-new-v101]'); await author.waitForSelector('.overlay.show .meet-form-v101');
+    check('в форме создания указано 18+', /18\+/.test(await modalText(author)));
+    check('форма создания без вылезающих блоков', (await audit(author)).length === 0, await audit(author));
+    await author.fill('.overlay.show [name=title]', 'Футбол в субботу вечером');
+    await author.fill('.overlay.show [name=time_hint]', 'Суббота, вечер');
+    await author.fill('.overlay.show [name=needed]', '3');
+    await author.fill('.overlay.show [name=budget]', '600');
+    await press(author, '.meet-form-v101 [type=submit]');
+    const id = admin(`select id from gimi_meet_private.meets where title = 'Футбол в субботу вечером'`);
+    check('желание создано', /^[0-9a-f-]{36}$/.test(id) && /Собираем желающих/.test(await modalText(author)));
+
+    console.log('3. «Мне интересно»: бесплатно, без места и без оплаты');
+    await openCard(guest, id);
+    check('гость видит «Мне интересно», без имён и контактов', /Мне интересно/.test(await modalText(guest)) && !/79990000000|test\.local|Кто занял место/.test(await modalText(guest)));
+    await press(guest, '[data-meet-act-v101="interest"]');
+    check('гостю при нажатии «Мне интересно» предлагается вход', /Вход в Гими/.test(await modalText(guest)));
+    await guest.evaluate(() => closeModal());
+    const players = {};
+    for (const name of ['p1', 'p2', 'p3', 'p4']) {
+      players[name] = await openAs(browser, name, name === 'p2');
+      await openCard(players[name], id);
+      await press(players[name], '[data-meet-act-v101="interest"]');
+    }
+    const p1 = players.p1, p2 = players.p2;
+    check('отметка поставлена и видна', /Вам интересно · снять отметку/.test(await modalText(p1)) && /Мне интересно/.test(await toastText(players.p4)), await modalText(p1));
+    check('интерес не занял место и не создал платёж', count('interests', `meet_id = ${q(id)}`) === '5' && count('confirmations', `meet_id = ${q(id)}`) === '0' && count('payments', '1=1') === '0');
+    check('после «Мне интересно» не открылась оплата', await p1.locator('.overlay.show [data-meet-pay-v101], .overlay.show [data-meet-provider-box-v101]').count() === 0);
+    check('до выбора условий платной кнопки нет, есть пояснение', await p1.locator('.overlay.show [data-meet-form-v101="pay"], .overlay.show [data-meet-act-v101="pay_start"]').count() === 0 && /откроется, когда будут выбраны место, дата, время и цена/.test(await modalText(p1)));
+    await shot(p1, 'm-01-interest-only');
+    await press(players.p4, '[data-meet-act-v101="uninterest"]');
+    check('отметку можно снять', count('interests', `meet_id = ${q(id)}`) === '4' && /Отметка снята/.test(await toastText(players.p4)));
+    await press(players.p4, '[data-meet-act-v101="interest"]');
+    check('платить без условий нельзя и в обход интерфейса', (await callDb(people.p1, 'gimi_meet_v101', { p_action: 'pay_start', p_data: { id } })).status === 400 && count('payments', '1=1') === '0');
+
+    console.log('4. Организатор предлагает условия, автор выбирает');
+    const org = await openAs(browser, 'org');
+    await openCard(org, id);
+    await press(org, '[data-meet-form-v101="propose"]');
+    check('в форме условий поле «Срок сбора группы»', /Срок сбора группы/.test(await modalText(org)));
+    await fillTerms(org, { days: 3, deadlineDays: 2, address: 'ул. Ленина, 5, манеж', price: 500, note: 'Манишки есть' });
+    await press(org, '.meet-form-v101 [type=submit]');
+    await openCard(author, id);
+    const offerId = admin(`select id from gimi_meet_private.proposals where meet_id = ${q(id)}`);
+    await press(author, `[data-meet-act-v101="accept"][data-proposal="${offerId}"]`);
+    const chosen = await modalText(author);
+    check('условия выбраны: видны место, время, цена, аванс 30% и срок', /Идёт сбор группы/.test(chosen) && /ул\. Ленина, 5, манеж/.test(chosen) && /500 ₽ с человека/.test(chosen) && /Аванс 30%/.test(chosen) && /150 ₽ сейчас, 350 ₽ на месте/.test(chosen) && /Сбор до/.test(chosen), chosen);
+
+    console.log('5. Два действия на карточке и условия перед оплатой (телефон)');
+    await openCard(p1, id);
+    const two = await p1.evaluate(() => {
+      const m = document.querySelector('.overlay.show .modal'), join = m.querySelector('[data-meet-form-v101="pay"]'), like = m.querySelector('[data-meet-act-v101="uninterest"],[data-meet-act-v101="interest"]');
+      const a = join.getBoundingClientRect(), b = like.getBoundingClientRect(), sa = getComputedStyle(join), sb = getComputedStyle(like);
+      return { join: join.innerText, like: like.innerText, stacked: a.bottom <= b.top && Math.abs(a.left - b.left) < 2 && Math.abs(a.width - b.width) < 2, wide: a.width > innerWidth * .7, differ: sa.backgroundColor !== sb.backgroundColor };
+    });
+    check('кнопка «Участвую · аванс 150 ₽» — сумма посчитана из цены', two.join === 'Участвую · аванс 150 ₽', two);
+    check('на телефоне два действия одно под другим и выглядят по-разному', two.stacked && two.wide && two.differ, two);
+    check('под основной кнопкой: «150 ₽ сейчас, 350 ₽ на месте»', /150 ₽ сейчас, 350 ₽ на месте\. Место ваше после оплаты аванса/.test(await modalText(p1)));
+    check('карточка с двумя действиями без вылезающих блоков', (await audit(p1)).length === 0, await audit(p1));
+    await p1.locator('.overlay.show .meet-interest-v101').scrollIntoViewIfNeeded(); await p1.waitForTimeout(250);
+    await shot(p1, 'm-02-two-actions');
+    await press(p1, '[data-meet-form-v101="pay"]');
+    const sheet = await modalText(p1);
+    check('перед оплатой показаны все условия', /Футбол в субботу вечером/.test(sheet) && /ул\. Ленина, 5, манеж/.test(sheet) && /500 ₽ с человека/.test(sheet) && /Сбор до/.test(sheet) && /Манишки есть/.test(sheet), sheet);
+    check('перед оплатой показаны 30%: 150 сейчас, 350 на месте, всего 500', /Сейчас — аванс 30% \/ 150 ₽/.test(sheet) && /На месте — остаток \/ 350 ₽/.test(sheet) && /Всего с человека \/ 500 ₽/.test(sheet), sheet);
+    check('перед оплатой показаны правила возврата и 18+', /Когда аванс вернётся полностью/.test(sheet) && /группа не набралась/.test(sheet) && /площадка не подтвердила бронь/.test(sheet) && /старше 18 лет/.test(sheet), sheet);
+    check('явная пометка тестового режима', /Тестовый режим\. Настоящая оплата не подключена/.test(sheet));
+    check('просмотр условий ещё не создал платёж и не занял место', count('payments', '1=1') === '0');
+    check('экран условий без вылезающих блоков', (await audit(p1)).length === 0, await audit(p1));
+    await shot(p1, 'm-03-pay-terms');
+    await press(p1, '[data-meet-pay-v101] [data-meet-act-v101="pay_start"]');
+    await p1.waitForSelector('.overlay.show [data-meet-provider-box-v101]');
+    const prov = await modalText(p1);
+    check('страница оплаты помечена как тестовая, без списания', /Тестовая оплата — деньги не списываются/.test(prov) && /Данные карты не нужны/.test(prov) && /К оплате сейчас \/ 150 ₽/.test(prov), prov);
+    check('полей для данных карты нет', await p1.locator('.overlay.show .modal input, .overlay.show .modal textarea').count() === 0);
+    check('идёт отсчёт удержания места', /Место держим за вами ещё \/? ?\d+:\d\d/.test(prov), prov);
+    check('удержание создано, но место ещё не оплачено', count('payments', `meet_id = ${q(id)} and status = 'pending' and amount = 150`) === '1' && count('confirmations', `meet_id = ${q(id)}`) === '0');
+    check('страница оплаты без вылезающих блоков', (await audit(p1)).length === 0, await audit(p1));
+    await shot(p1, 'm-04-test-provider');
+    // Пользователь «вернулся на сайт», не оплатив: место не должно стать оплаченным
+    await p1.reload({ waitUntil: 'load' }); await p1.waitForFunction(() => typeof user !== 'undefined' && !!user && !!window.gimiMeetV101, null, { timeout: 20000 }); await p1.waitForTimeout(1200);
+    await openCard(p1, id);
+    const back = await modalText(p1);
+    check('возврат на сайт без подтверждения провайдера не даёт место', /Завершите оплату аванса 150 ₽/.test(back) && !/Место за вами/.test(back) && count('confirmations', `meet_id = ${q(id)}`) === '0', back);
+    await openCard(guest, id);
+    check('другие видят «оплачивают сейчас», а не занятое место', /0 \/ заняли место/.test(await modalText(guest)) && /1 \/ оплачивают сейчас/.test(await modalText(guest)), await modalText(guest));
+    await press(p1, '[data-meet-provider-v101]');
+    await press(p1, '[data-meet-test-v101="succeed"]');
+    const paid = await modalText(p1);
+    check('после подтверждения провайдера место за участником', /Место за вами\. Аванс 150 ₽ внесён, на месте — 350 ₽/.test(paid) && /Оплата подтверждена/.test(await toastText(p1)), paid);
+    check('успешная оплата подтвердила ровно одно место', count('confirmations', `meet_id = ${q(id)} and state = 'confirmed'`) === '1' && count('payments', `meet_id = ${q(id)} and status = 'paid'`) === '1');
+    check('оплатившему не предлагают платить ещё раз', await p1.locator('.overlay.show [data-meet-form-v101="pay"], .overlay.show [data-meet-act-v101="pay_start"]').count() === 0);
+    await shot(p1, 'm-05-paid');
+    const p1pay = payOf(id, 'p1', 'paid');
+    hook('dup-1', 'payment.succeeded', p1pay, 150); hook('dup-1', 'payment.succeeded', p1pay, 150); hook('dup-2', 'payment.succeeded', p1pay, 150);
+    check('повторные уведомления провайдера не дублируют оплату и место', count('confirmations', `meet_id = ${q(id)} and state = 'confirmed'`) === '1' && count('payments', `meet_id = ${q(id)}`) === '1' && count('payments', `meet_id = ${q(id)} and status = 'paid'`) === '1');
+    check('повторный старт оплаты не создаёт второй платёж', (await callDb(people.p1, 'gimi_meet_v101', { p_action: 'pay_start', p_data: { id } })).status === 200 && count('payments', `meet_id = ${q(id)}`) === '1');
+
+    console.log('6. Сбой, отказ и истёкшее время оплаты освобождают место (десктоп)');
+    await openCard(p2, id);
+    const twoDesk = await p2.evaluate(() => { const m = document.querySelector('.overlay.show .modal'), a = m.querySelector('[data-meet-form-v101="pay"]').getBoundingClientRect(), b = m.querySelector('[data-meet-act-v101="uninterest"]').getBoundingClientRect(); return a.bottom <= b.top; });
+    check('десктоп: два действия различимы и не сливаются', twoDesk);
+    check('десктоп: карточка без вылезающих блоков', (await audit(p2)).length === 0, await audit(p2));
+    await shot(p2, 'd-01-two-actions');
+    await press(p2, '[data-meet-form-v101="pay"]');
+    check('десктоп: экран условий без вылезающих блоков', (await audit(p2)).length === 0, await audit(p2));
+    await shot(p2, 'd-02-pay-terms');
+    await press(p2, '[data-meet-pay-v101] [data-meet-act-v101="pay_start"]');
+    await p2.waitForSelector('.overlay.show [data-meet-provider-box-v101]');
+    check('десктоп: страница оплаты без вылезающих блоков', (await audit(p2)).length === 0, await audit(p2));
+    await shot(p2, 'd-03-test-provider');
+    await press(p2, '[data-meet-test-v101="fail"]');
+    const failedPay = await modalText(p2);
+    check('сбой оплаты: место освобождено, можно повторить', /Оплата не прошла — место освобождено/.test(failedPay) && await p2.locator('.overlay.show [data-meet-form-v101="pay"]').count() === 1 && count('confirmations', `meet_id = ${q(id)}`) === '1', failedPay);
+    await toProvider(p2, id);
+    await press(p2, '[data-meet-act-v101="pay_cancel"]');
+    check('отказ от оплаты: место освобождено', /Оплата отменена, место освобождено/.test(await toastText(p2)) && count('payments', `meet_id = ${q(id)} and status = 'pending'`) === '0' && await p2.locator('.overlay.show [data-meet-form-v101="pay"]').count() === 1);
+    await toProvider(p2, id);
+    admin(`update gimi_meet_private.payments set hold_until = now() - interval '1 minute' where meet_id = ${q(id)} and status = 'pending'`);
+    await openCard(guest, id);
+    check('истёкшее удержание: место снова свободно для других', !/оплачивают сейчас/.test(await modalText(guest)) && /1 \/ заняли место/.test(await modalText(guest)), await modalText(guest));
+    await openCard(p2, id);
+    check('истёкшее время оплаты: участнику сказано, что место освобождено', /Время на оплату истекло — место освобождено/.test(await modalText(p2)) && await p2.locator('.overlay.show [data-meet-form-v101="pay"]').count() === 1, await modalText(p2));
+    await payOk(p2, id);
+    check('после повторной попытки оплата прошла, мест занято 2', /Место за вами/.test(await modalText(p2)) && count('confirmations', `meet_id = ${q(id)} and state = 'confirmed'`) === '2');
+    await shot(p2, 'd-04-paid');
+
+    console.log('7. Двое на последнее место, резерв без оплаты');
+    const racers = [players.p3, players.p4];
+    for (const page of racers) { await openCard(page, id); await press(page, '[data-meet-form-v101="pay"]'); }
+    await Promise.all(racers.map(page => page.evaluate(() => document.querySelector('.overlay.show [data-meet-pay-v101] [data-meet-act-v101="pay_start"]').click())));
+    await players.p3.waitForTimeout(1800);
+    const onPay = await Promise.all(racers.map(page => page.locator('.overlay.show [data-meet-provider-box-v101]').count()));
+    const w = onPay.indexOf(1), won = racers[w], lost = racers[1 - w];
+    check('последнее место удержано только за одним', onPay[0] + onPay[1] === 1 && count('payments', `meet_id = ${q(id)} and status = 'pending'`) === '1', onPay);
+    const lostText = await modalText(lost);
+    check('второму предложен резерв без оплаты', /Последнее место только что заняли/.test(await toastText(lost)) && /Все места заняты/.test(lostText) && /Встать в резерв — без оплаты/.test(lostText) && await lost.locator('.overlay.show [data-meet-form-v101="pay"]').count() === 0, lostText);
+    await shot(lost, 'm-06-full-reserve-offer');
+    await press(lost, '[data-meet-act-v101="reserve"]');
+    check('в резерве: очередь видна, платёж не создан', /Вы в резерве, ваша очередь — 1\. Платить не нужно/.test(await modalText(lost)) && count('payments', `user_id = ${q(people[lost.who])}`) === '0', await modalText(lost));
+    await press(won, '[data-meet-test-v101="succeed"]');
+    check('в базе ровно 3 оплаченных места при 3 нужных — переполнения нет', count('confirmations', `meet_id = ${q(id)} and state = 'confirmed'`) === '3' && count('payments', `meet_id = ${q(id)} and status = 'paid'`) === '3');
+    await openCard(guest, id);
+    const ready = await modalText(guest);
+    check('«Группа собрана», но «зал забронирован» не показан', /Группа собрана/.test(ready) && /появится только после этого/.test(ready) && !/Организатор подтвердил бронь/.test(ready) && !/Забронировано \//.test(ready), ready);
+    await shot(guest, 'm-07-group-ready');
+
+    console.log('8. Отказ с возвратом; «Возвращено» только после подтверждения');
+    await openCard(p1, id);
+    await press(p1, '[data-meet-act-v101="decline"]');
+    const refunding = await modalText(p1);
+    check('после отказа: «возврат оформляется», а не «возвращено»', /Возврат 150 ₽ оформляется/.test(refunding) && !/Возвращено \d/.test(refunding) && /возврат аванса оформляется/.test(await toastText(p1)), refunding);
+    check('в базе возврат ждёт подтверждения', count('payments', `id = ${q(p1pay)} and status = 'refund_pending'`) === '1');
+    await goMeet(p1);
+    check('в ленте пометка «Возврат аванса оформляется»', /Возврат аванса оформляется/.test(await p1.locator(`[data-meet-card-v101="${id}"]`).innerText()));
+    await shot(p1, 'm-08-refund-pending-feed');
+    await openCard(p1, id);
+    await shot(p1, 'm-09-refund-pending');
+    await press(p1, '[data-meet-test-v101="refund_done"]');
+    check('после подтверждения провайдера: «Возвращено 150 ₽»', /Возвращено 150 ₽/.test(await modalText(p1)) && count('payments', `id = ${q(p1pay)} and status = 'refunded'`) === '1', await modalText(p1));
+    await shot(p1, 'm-10-refunded');
+    hook('ref-dup', 'refund.succeeded', p1pay, 150); hook('ref-dup', 'refund.succeeded', p1pay, 150); hook('ref-dup-2', 'refund.succeeded', p1pay, 150); hook('late-ok', 'payment.succeeded', p1pay, 150);
+    check('повторные уведомления не дублируют возврат и не возвращают место', count('payments', `id = ${q(p1pay)} and status = 'refunded'`) === '1' && count('payments', `user_id = ${q(people.p1)}`) === '1' && count('confirmations', `meet_id = ${q(id)} and user_id = ${q(people.p1)} and state = 'confirmed'`) === '0');
+    await openCard(lost, id);
+    check('первый из резерва видит освободившееся место и уведомление', /Место освободилось — вы первый в резерве/.test(await modalText(lost)) && /Освободилось место/.test(admin(`select string_agg(title, '|') from public.notifications where recipient_id = ${q(people[lost.who])}`)), await modalText(lost));
+    check('новичок не обходит резерв', (JSON.parse((await callDb(people.p1, 'gimi_meet_v101', { p_action: 'pay_start', p_data: { id } })).body).result) !== 'hold');
+    await press(lost, '[data-meet-form-v101="pay"]');
+    await press(lost, '[data-meet-pay-v101] [data-meet-act-v101="pay_start"]');
+    await press(lost, '[data-meet-test-v101="succeed"]');
+    check('резерв оплатил аванс и занял место', /Место за вами/.test(await modalText(lost)) && count('confirmations', `meet_id = ${q(id)} and state = 'confirmed'`) === '3');
+
+    console.log('9. Изменение условий после оплаты');
+    await openCard(org, id);
+    check('организатор видит имена занявших место, но не контакты', /Кто занял место \(3\)/.test(await modalText(org)) && !/79990000000|test\.local/.test(await org.evaluate(() => document.getElementById('modal').innerHTML)));
+    await press(org, '[data-meet-form-v101="change"]');
+    check('форма изменения предупреждает про оплативших', /каждый оплативший сам примет новые условия или вернёт аванс/.test(await modalText(org)));
+    await fillTerms(org, { price: 600 });
+    await press(org, '.meet-form-v101 [type=submit]');
+    check('после изменения цены занятых мест 0 — подтверждение не перенесено молча', /600 ₽ с человека/.test(await modalText(org)) && /0 \/ заняли место/.test(await modalText(org)), await modalText(org));
+    await openCard(won, id);
+    const stale = await modalText(won);
+    check('оплатившему показаны новые условия и выбор', /Условия изменились после вашей оплаты/.test(stale) && /600 ₽ с человека/.test(stale) && /Согласен с новыми условиями/.test(stale) && /Отказаться и вернуть 150 ₽/.test(stale) && /на месте — 450 ₽/.test(stale), stale);
+    check('экран выбора без вылезающих блоков', (await audit(won)).length === 0, await audit(won));
+    await shot(won, 'm-11-terms-changed');
+    await goMeet(won);
+    check('в ленте пометка «нужно ваше решение»', /нужно ваше решение/.test(await won.locator(`[data-meet-card-v101="${id}"]`).innerText()));
+    await openCard(won, id);
+    await press(won, '[data-meet-act-v101="reconfirm"]');
+    check('согласие с новыми условиями сохраняет место без второй оплаты', /Место за вами/.test(await modalText(won)) && count('payments', `user_id = ${q(people[won.who])}`) === '1', await modalText(won));
+    await openCard(p2, id);
+    await press(p2, '[data-meet-act-v101="decline"]');
+    check('несогласный отказался: запущен полный возврат', /Возврат 150 ₽ оформляется/.test(await modalText(p2)) && count('payments', `user_id = ${q(people.p2)} and status = 'refund_pending' and amount = 150`) === '1', await modalText(p2));
+    await shot(p2, 'd-05-refund-after-change');
+    await openCard(lost, id); await press(lost, '[data-meet-act-v101="reconfirm"]');
+    await openCard(p1, id);
+    check('новому участнику аванс считается от новой цены: 180 ₽', (await p1.locator('.overlay.show [data-meet-form-v101="pay"]').innerText()) === 'Участвую · аванс 180 ₽' && /180 ₽ сейчас, 420 ₽ на месте/.test(await modalText(p1)));
+    await payOk(p1, id);
+    check('группа собрана заново на новых условиях', admin(`select status from gimi_meet_private.meets where id = ${q(id)}`) === 'group_ready' && count('payments', `meet_id = ${q(id)} and status = 'paid' and user_id = ${q(people.p1)} and amount = 180`) === '1');
+
+    console.log('10. Бронь отмечает только организатор');
+    await openCard(p1, id);
+    check('участник не видит кнопок организатора', await p1.locator('.overlay.show [data-meet-act-v101="mark_booked"],.overlay.show [data-meet-form-v101="change"],.overlay.show [data-meet-form-v101="cancel"],.overlay.show [data-meet-act-v101="no_booking"]').count() === 0);
+    await openCard(org, id);
+    check('у организатора есть «Площадка не подтвердила бронь»', await org.locator('.overlay.show [data-meet-act-v101="no_booking"]').count() === 1);
+    await shot(org, 'm-12-organizer');
+    await press(org, '[data-meet-act-v101="mark_booked"]');
+    await openCard(guest, id);
+    check('после отметки организатора статус «Забронировано»', /Забронировано/.test(await modalText(guest)) && /Организатор подтвердил бронь/.test(await modalText(guest)));
+
+    console.log('11. Площадка не подтвердила бронь и отмена автором: полный возврат всем');
+    const make = async (title, needed) => JSON.parse((await callDb(people.author, 'gimi_meet_v101', { p_action: 'create', p_data: { title, format: 'karting', city: 'Тюмень', needed, budget: 1200 } })).body).id;
+    const kart = await make('Картинг в пятницу', 2);
+    await callDb(people.author, 'gimi_meet_v101', { p_action: 'propose', p_data: { id: kart, starts_at: future(72), confirm_deadline: future(48), address: 'Картинг-центр, ул. Гоночная, 1', price: 1000 } });
+    check('аванс 30% от 1000 ₽ — 300 ₽', (await (async () => { await openCard(p1, kart); return p1.locator('.overlay.show [data-meet-form-v101="pay"]').innerText(); })()) === 'Участвую · аванс 300 ₽');
+    await payOk(p1, kart); await payOk(players.p3, kart);
+    check('группа собрана на картинге', admin(`select status from gimi_meet_private.meets where id = ${q(kart)}`) === 'group_ready');
+    await openCard(author, kart);
+    await press(author, '[data-meet-act-v101="no_booking"]');
+    check('встреча закрыта, оба аванса ушли на возврат', count('payments', `meet_id = ${q(kart)} and status = 'refund_pending' and amount = 300`) === '2' && count('payments', `meet_id = ${q(kart)} and status = 'paid'`) === '0', await modalText(author));
+    await openCard(p1, kart);
+    const closed = await modalText(p1);
+    check('участник видит причину и «возврат оформляется»', /Возврат 300 ₽ оформляется/.test(closed) && !/Возвращено \d/.test(closed) && !/Забронировано/.test(closed), closed);
+    await shot(p1, 'm-13-no-booking-refund');
+    check('участнику пришло уведомление', /возврат|верн/i.test(admin(`select string_agg(title || ' ' || body, '|') from public.notifications where recipient_id = ${q(people.p1)}`)));
+    const bowl = await make('Боулинг в воскресенье', 4);
+    await callDb(people.author, 'gimi_meet_v101', { p_action: 'propose', p_data: { id: bowl, starts_at: future(72), confirm_deadline: future(48), address: 'Боулинг «Шар», пр. Мира, 3', price: 800 } });
+    await payOk(p2, bowl);
+    await openCard(author, bowl);
+    await press(author, '[data-meet-form-v101="cancel"]');
+    check('форма отмены обещает полный возврат авансов', /Внесённые авансы вернутся участникам полностью/.test(await modalText(author)));
+    await author.fill('.overlay.show [name=reason]', 'Зал закрыт');
+    await press(author, '.meet-form-v101 [type=submit]');
+    check('отмена автором: аванс 240 ₽ ушёл на возврат', /Встреча отменена\. Зал закрыт/.test(await modalText(author)) && count('payments', `meet_id = ${q(bowl)} and status = 'refund_pending' and amount = 240`) === '1', await modalText(author));
+    await openCard(p2, bowl);
+    await press(p2, '[data-meet-test-v101="refund_done"]');
+    check('после подтверждения возврата — «Возвращено 240 ₽»', /Возвращено 240 ₽/.test(await modalText(p2)), await modalText(p2));
+    await shot(p2, 'd-06-refunded-after-cancel');
+
+    console.log('12. Группа не набралась к сроку');
+    const late = await make('Квиз в среду', 5);
+    await callDb(people.author, 'gimi_meet_v101', { p_action: 'propose', p_data: { id: late, starts_at: future(72), confirm_deadline: future(48), address: 'Бар «Вопрос», ул. Умная, 7', price: 400 } });
+    await payOk(players.p4, late);
+    admin(`update gimi_meet_private.proposals set confirm_deadline = now() - interval '1 minute' where meet_id = ${q(late)} and status = 'accepted'`);
+    await openCard(players.p4, late);
+    const expired = await modalText(players.p4);
+    check('срок прошёл, группа не набралась: встреча закрыта, аванс на возврате', admin(`select status from gimi_meet_private.meets where id = ${q(late)}`) === 'expired' && /Возврат 120 ₽ оформляется/.test(expired) && count('payments', `meet_id = ${q(late)} and status = 'refund_pending'`) === '1', expired);
+    await shot(players.p4, 'm-14-expired-refund');
+
+    console.log('13. Бесплатная встреча, лента, «Состоялось», прямая ссылка');
+    const free = await make('Настолки в четверг', 3);
+    await callDb(people.author, 'gimi_meet_v101', { p_action: 'propose', p_data: { id: free, starts_at: future(72), confirm_deadline: future(48), address: 'Антикафе, ул. Тихая, 2', price: 0 } });
+    await openCard(p1, free);
+    check('бесплатная встреча: «Участвую · бесплатно», без оплаты', (await p1.locator('.overlay.show [data-meet-act-v101="pay_start"]').innerText()) === 'Участвую · бесплатно' && await p1.locator('.overlay.show [data-meet-form-v101="pay"]').count() === 0);
+    await press(p1, '[data-meet-act-v101="pay_start"]');
+    check('бесплатное участие подтверждено без платежа', /Вы участвуете/.test(await modalText(p1)) && count('payments', `meet_id = ${q(free)}`) === '0' && count('confirmations', `meet_id = ${q(free)} and state = 'confirmed'`) === '1', await modalText(p1));
+    await goMeet(guest);
+    await shot(guest, 'm-15-feed');
+    check('лента на телефоне без вылезающих блоков', (await audit(guest)).length === 0, await audit(guest));
+    await guest.click('#meetFormatsV101 [data-meet-format-v101="football"]'); await guest.waitForTimeout(900);
+    check('фильтр по формату работает', await guest.locator('[data-meet-card-v101]').count() === 1 && /Футбол в субботу/.test(await pageText(guest)));
+    await guest.click('#meetFormatsV101 [data-meet-format-v101=""]'); await guest.waitForTimeout(700);
+    await goMeet(p1); await p1.click('[data-meet-scope-v101="mine"]'); await p1.waitForTimeout(900);
+    check('вкладка «Мои» показывает встречи участника', await p1.locator('[data-meet-card-v101]').count() >= 3);
+    admin(`update gimi_meet_private.proposals set starts_at = now() - interval '1 hour', confirm_deadline = now() - interval '2 hours' where meet_id = ${q(id)} and status = 'accepted'`);
+    await openCard(author, id);
+    await press(author, '[data-meet-act-v101="mark_done"]');
+    check('автор отметил, что встреча состоялась; авансы не возвращаются', /Встреча состоялась/.test(await modalText(author)) && count('payments', `meet_id = ${q(id)} and status = 'paid'`) === '3');
+    await press(author, '[data-meet-act-v101="repeat"]'); await author.waitForTimeout(1200);
+    const again = admin(`select id from gimi_meet_private.meets where repeat_of = ${q(id)}`);
+    check('«Собраться снова» не переносит места и авансы', /^[0-9a-f-]{36}$/.test(again) && count('confirmations', `meet_id = ${q(again)}`) === '0' && count('payments', `meet_id = ${q(again)}`) === '0');
+    const desk = await openAs(browser, 'p3', true);
+    await goMeet(desk);
+    check('десктоп: лента без вылезающих блоков', (await audit(desk)).length === 0, await audit(desk));
+    await shot(desk, 'd-07-feed');
+    const linked = await desk.context().newPage();
+    linked.on('dialog', dialog => dialog.accept());
+    await linked.goto(`http://localhost:${PORT}/index.html?meet=${again}`, { waitUntil: 'load' });
+    await linked.waitForSelector(`.overlay.show [data-meet-detail-v101="${again}"]`, { timeout: 20000 }).catch(() => {});
+    check('прямая ссылка ?meet= открывает желание', await linked.locator(`.overlay.show [data-meet-detail-v101="${again}"]`).count() === 1);
+
+    console.log('14. Целостность');
+    check('ни в одной встрече занятых мест не больше нужного', admin(`select count(*) from gimi_meet_private.meets m where (select count(*) from gimi_meet_private.confirmations c where c.meet_id = m.id and c.state = 'confirmed') > m.needed`) === '0');
+    check('у каждого участника не больше одного действующего платежа на встречу', admin(`select count(*) from (select 1 from gimi_meet_private.payments where status in ('pending','paid') group by meet_id, user_id having count(*) > 1) x`) === '0');
+    check('каждое уведомление провайдера обработано один раз', admin(`select count(*) = count(distinct event_id) from gimi_meet_private.provider_events`) === 't');
+    check('ошибок JavaScript на страницах нет', problems.length === 0, problems);
+  } catch (error) {
+    failed += 1; console.log('FAIL  сценарий прерван — ' + (error.stack || error.message).slice(0, 700));
+  } finally {
+    await browser.close(); server.close();
+  }
+  console.log(`\nИтого: пройдено ${passed}, не пройдено ${failed}`);
+  process.exit(failed ? 1 : 0);
+})();
