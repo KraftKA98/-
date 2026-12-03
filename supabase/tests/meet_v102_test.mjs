@@ -18,8 +18,11 @@ function runAsync(uid, sql, hold = 0) {
   }));
 }
 const call = (action, data) => `select public.gimi_meet_v101(${q(action)}, ${q(JSON.stringify(data))}::jsonb)`;
-const act = (uid, action, data = {}) => run(uid, call(action, data));
-const actAsync = (uid, action, data = {}, hold = 0) => runAsync(uid, call(action, data), hold);
+// Запись, резерв и начало оплаты требуют двух подтверждений; в общих сценариях их даёт взрослый участник. Поле bare — вызов без них.
+const RULES = '2026-12-03';
+const withConsent = (action, data) => ['pay_start', 'reserve', 'confirm'].includes(action) && !data.bare && !('adult' in data) ? { ...data, adult: true, rules: true, rules_version: RULES } : (({ bare, ...rest }) => rest)(data);
+const act = (uid, action, data = {}) => run(uid, call(action, withConsent(action, data)));
+const actAsync = (uid, action, data = {}, hold = 0) => runAsync(uid, call(action, withConsent(action, data)), hold);
 const get = (uid, id) => run(uid, `select public.gimi_meet_get_v101(${q(id)}::uuid)`);
 const feed = (uid, args = '') => run(uid, `select public.gimi_meet_feed_v101(${args})`);
 const notes = uid => admin(`select coalesce(string_agg(title, ' | ' order by created_at), '') from public.notifications where recipient_id = ${q(uid)}`);
@@ -35,6 +38,7 @@ function join(uid, id) { const held = act(uid, 'pay_start', { id }); if (held.re
 let passed = 0, failed = 0;
 function check(name, ok, detail = '') { if (ok) { passed += 1; console.log('  ok  ' + name); } else { failed += 1; console.log('FAIL  ' + name + (detail !== '' ? ' — ' + JSON.stringify(detail).slice(0, 500) : '')); } }
 
+admin(`truncate gimi_meet_private.consents, gimi_meet_private.age_blocks; update gimi_meet_private.config set value = '${RULES}' where key = 'rules_version'`);
 admin('truncate gimi_meet_private.payments, gimi_meet_private.provider_events; truncate gimi_meet_private.meets cascade; truncate public.notifications; delete from auth.users;');
 admin(`update gimi_meet_private.config set value = 'test' where key = 'pay_mode'`);
 const people = {};
@@ -211,6 +215,28 @@ check('название меняет только автор, сервер са�
 const gone = newMeet('Отменённая для истории', 2, p5); act(p5, 'cancel', { id: gone.id, reason: 'Проверка истории' });
 check('в общей ленте только актуальные встречи', !feed(null).some(item => ['done', 'cancelled', 'expired'].includes(item.status)) && !feed(null).some(item => item.id === gone.id) && feed(null).some(item => item.id === strict.id));
 check('отменённая встреча есть в истории и открывается по ссылке', feed(null, `null, null, 'history'`).some(item => item.id === gone.id) && feed(null, `null, null, 'history'`).every(item => ['done', 'cancelled', 'expired'].includes(item.status)) && get(null, gone.id).status === 'cancelled');
+
+console.log('18+, правила участия и книжный клуб (106)');
+const club = act(outsider, 'create', { title: 'Книжный клуб: обсуждаем роман', format: 'book', city: 'Екатеринбург', needed: 3 });
+check('формат «Книжный клуб» принимается', club.format === 'book', club.error || club.format);
+check('старый формат «Картинг» по-прежнему хранится и читается', act(outsider, 'create', { title: 'Старый картинг', format: 'karting', city: 'Екатеринбург', needed: 3 }).format === 'karting');
+check('фильтр «Книжный клуб» не показывает картинг', feed(null, `null, 'book'`).length === 1 && feed(null, `null, 'book'`)[0].id === club.id && feed(null, `null, 'karting'`).some(item => item.title === 'Старый картинг'));
+act(outsider, 'propose', terms(club.id, 600));
+const before = count('consents', '1=1');
+check('без подтверждения возраста место не выдаётся', /исполнилось 18 лет/.test(act(p3, 'pay_start', { id: club.id, bare: true }).error || '') && /исполнилось 18 лет/.test(act(p3, 'pay_start', { id: club.id, rules: true, rules_version: RULES, adult: false }).error || ''));
+check('без принятия правил место не выдаётся', /Примите правила участия/.test(act(p3, 'pay_start', { id: club.id, adult: true, rules: false, rules_version: RULES }).error || ''));
+check('со старой версией правил место не выдаётся', /обновились/.test(act(p3, 'pay_start', { id: club.id, adult: true, rules: true, rules_version: '2020-01-01' }).error || ''));
+check('резерв тоже требует оба подтверждения', /исполнилось 18 лет/.test(act(p3, 'reserve', { id: club.id, bare: true }).error || ''));
+check('отказы ничего не записали: ни платежа, ни согласия', count('payments', `meet_id = ${q(club.id)}`) === 0 && count('consents', '1=1') === before);
+const adultHold = act(p3, 'pay_start', { id: club.id });
+check('взрослый с обеими галочками получает удержание; версия правил и время сохранены', adultHold.result === 'hold' && adultHold.rules_version === RULES && admin(`select rules_version || '|' || (accepted_at > now() - interval '1 minute') from gimi_meet_private.consents where user_id = ${q(p3)} and meet_id = ${q(club.id)}`) === RULES + '|true');
+admin(`update gimi_meet_private.config set value = '2027-01-10' where key = 'rules_version'`);
+check('после обновления правил прежнее согласие не действует для новой записи', /обновились/.test(act(p4, 'pay_start', { id: club.id }).error || '') && get(p4, club.id).rules_version === '2027-01-10' && act(p4, 'pay_start', { id: club.id, adult: true, rules: true, rules_version: '2027-01-10' }).result === 'hold');
+admin(`insert into gimi_meet_private.age_blocks (user_id, note) values (${q(p5)}, 'тест')`);
+check('подтверждённо младше 18: не допускается даже с галочками', /только с 18 лет/.test(act(p5, 'pay_start', { id: club.id, adult: true, rules: true, rules_version: '2027-01-10' }).error || '') && /только с 18 лет/.test(act(p5, 'reserve', { id: club.id, adult: true, rules: true, rules_version: '2027-01-10' }).error || '') && get(p5, club.id).me.minor === true && get(p4, club.id).me.minor === false);
+check('ему доступны просмотр и «Мне интересно»', act(p5, 'interest', { id: club.id }).me.interested === true);
+check('признак возраста не виден другим и гостю', get(null, club.id).me == null && !JSON.stringify(get(p4, club.id)).includes(p5));
+check('таблицы согласий и отметок возраста закрыты от браузера', /permission denied/.test(run(p1, 'select count(*) from gimi_meet_private.consents', false)) && /permission denied/.test(run(p1, 'select count(*) from gimi_meet_private.age_blocks', false)));
 
 console.log(`\nИтого: пройдено ${passed}, не пройдено ${failed}`);
 process.exit(failed ? 1 : 0);

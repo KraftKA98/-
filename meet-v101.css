@@ -163,3 +163,11 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 .meet-dayclash-v101 p{margin:0}
 .meet-count-v101.is-closed small{font-size:13px;color:#6a6f66}
 .catalog-kinds-v60:has([data-meet-kind-v101]) button{white-space:normal;line-height:1.15}
+
+/* 106 — подтверждения перед записью */
+.meet-consent-v101{margin:0;padding:12px;border:1px solid #cfd6c2;border-radius:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.meet-consent-v101 legend{padding:0 6px;font-size:13px;font-weight:700;color:#566355}
+.meet-consent-v101 label{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;min-height:44px;font-size:14.5px;line-height:1.35;cursor:pointer}
+.meet-consent-v101 input[type=checkbox]{width:36px;height:36px;margin:0;padding:6px;accent-color:var(--forest)}
+.meet-consent-v101 p{margin:0;color:#566355;line-height:1.45}
+.meet-consent-v101 a{display:inline-block;padding:9px 0;color:var(--forest);font-weight:650}

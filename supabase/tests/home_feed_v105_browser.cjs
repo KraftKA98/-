@@ -35,7 +35,7 @@ async function visit(browser, { desktop, slow, photos }) {
         const tiles = await page.evaluate(() => [...document.querySelectorAll('.home-paths-v32 .home-path-v32')].map(b => ({ name: b.querySelector('strong')?.innerText, note: b.querySelector('small')?.innerText, icon: !!b.querySelector('svg,.line-icon-v56'), w: b.getBoundingClientRect().width, fits: b.scrollWidth <= b.clientWidth + 1 })));
         const names = tiles.map(t => t.name);
         check(`${tag}: на главной «Совместные покупки» и «Идём вместе», плитки «Вместе» нет`, names.includes('Совместные покупки') && names.includes('Идём вместе') && !names.includes('Вместе') && tiles.every(t => t.icon && t.fits), tiles);
-        check(`${tag}: у «Идём вместе» пояснение про футбол, картинг, кино`, /футбол, картинг, кино/i.test(tiles.find(t => t.name === 'Идём вместе')?.note || ''), tiles);
+        check(`${tag}: у «Идём вместе» пояснение про футбол, книжный клуб, кино`, /футбол, книжный клуб, кино/i.test(tiles.find(t => t.name === 'Идём вместе')?.note || ''), tiles);
         const want = await page.evaluate(() => { const w = document.querySelector('.bottom .want-dock-v66'); return w ? w.innerText.trim() : (document.querySelector('.want-dock-v66')?.innerText || '').trim(); });
         check(`${tag}: основная кнопка «Хочу» не изменилась`, /Хочу/.test(want) || desktop, want);
         await page.evaluate(() => document.querySelector('.home-paths-v32').scrollIntoView({ block: 'center' })); await page.waitForTimeout(400);

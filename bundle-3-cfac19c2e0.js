@@ -2609,12 +2609,13 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     cinema: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7.5 5v14M16.5 5v14M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21"/>',
     boardgames: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="8.6" cy="8.6" r=".9"/><circle cx="15.4" cy="8.6" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="8.6" cy="15.4" r=".9"/><circle cx="15.4" cy="15.4" r=".9"/>',
     hike: '<path d="m3 19 6-11 4 6 2.5-3.5L21 19z"/><circle cx="17" cy="6" r="1.6"/>',
+    book: '<path d="M12 6.5C10 5 7.5 4.5 4 4.8v13.4c3.5-.3 6 .2 8 1.7 2-1.5 4.5-2 8-1.7V4.8c-3.5-.3-6 .2-8 1.7zM12 6.5v13.4"/>',
     other: '<circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.4"/><path d="M2.8 19c.6-3 2.6-4.6 5.2-4.6s4.6 1.6 5.2 4.6M14.6 14.6c2.8-.5 5.4.9 6.4 4.4"/>'
   };
   const FORMATS = [
     ['football', 'Футбол', 'Футбол в субботу вечером'],
     ['sport', 'Спорт', 'Волейбол в зале в среду'],
-    ['karting', 'Картинг', 'Картинг в воскресенье днём'],
+    ['book', 'Книжный клуб', 'Обсуждаем книгу месяца в четверг'],
     ['cinema', 'Кино', 'Закрытый показ в пятницу'],
     ['boardgames', 'Настолки', 'Вечер настольных игр'],
     ['hike', 'Поход', 'Прогулка на гору в выходные'],
@@ -2625,7 +2626,9 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     booked: 'Площадка подтверждена', done: 'Встреча состоялась', cancelled: 'Отменено', expired: 'Срок истёк'
   };
   const CLOSED = ['done', 'cancelled', 'expired'];
-  const format = key => FORMATS.find(item => item[0] === key) || FORMATS[FORMATS.length - 1];
+  /* Форматы, которые больше не предлагаются: старые встречи с ними открываются и подписываются как раньше. */
+  const LEGACY = { karting: ['karting', 'Картинг', ''] };
+  const format = key => FORMATS.find(item => item[0] === key) || LEGACY[key] || FORMATS[FORMATS.length - 1];
   const icon = key => `<svg class="meet-icon-v101" viewBox="0 0 24 24" aria-hidden="true">${ICON[key] || ICON.other}</svg>`;
   const rub = value => Number(value) === 0 ? 'бесплатно' : Number(value).toLocaleString('ru-RU') + ' ₽';
   const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
@@ -2642,7 +2645,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   page.innerHTML = `
 <div class="meet-head-v101">
   <div><h2 id="meetTitleV101">Идём вместе</h2>
-  <p class="meet-lead-v101">Позови людей на футбол, картинг или кино. Сначала собираем группу, потом организатор подтверждает площадку.</p></div>
+  <p class="meet-lead-v101">Позови людей на футбол, в книжный клуб или в кино. Сначала собираем группу, потом организатор подтверждает площадку.</p></div>
   <button type="button" class="btn" data-main-action-v51 data-meet-new-v101>Позвать людей</button>
 </div>
 <div class="meet-filters-v101">
@@ -2817,7 +2820,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
   /* Два разных действия: «Участвую» — основное, занимает место авансом; «Мне интересно» — бесплатная отметка. */
   function myActions(d) {
     const id = d.id, me = d.me || {}, t = d.terms, pay = me.payment, out = [];
-    if (CLOSED.includes(d.status)) return paymentNote(pay);
+    if (CLOSED.includes(d.status)) return paymentNote(pay) + '<button type="button" class="btn ghost block" data-meet-active-v101>Смотреть актуальные встречи</button>';
     const open = t && !t.deadline_invalid && ['terms_set', 'group_ready', 'booked'].includes(d.status) && new Date(t.confirm_deadline) > new Date();
     const paid = pay && pay.status === 'paid', dep = t ? Number(t.deposit) : 0;
     const joinLabel = dep > 0 ? `Участвую · аванс 30% · ${cash(dep)}` : 'Участвую · бесплатно';
@@ -2828,9 +2831,11 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
       ? (d.pay_mode === 'off'
         ? '<button type="button" class="btn block" data-main-action-v51 disabled>' + joinLabel + '</button><p class="small muted meet-hint-v101">Оплата аванса пока не подключена.</p>'
         : `${brief}${testNote}<button type="button" class="btn block" data-main-action-v51 data-meet-form-v101="pay" data-id="${id}">${joinLabel}</button><p class="small muted meet-hint-v101">Место ваше только после подтверждения оплаты аванса.</p>`)
-      : `${brief}<button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="pay_start" data-id="${id}">${joinLabel}</button>`;
+      : `${brief}<button type="button" class="btn block" data-main-action-v51 data-meet-form-v101="join" data-id="${id}">${joinLabel}</button>`;
     const join = [];
-    if (!t) {
+    if (me.minor && !me.state) {
+      join.push('<p class="meet-mine-v101 is-alert">Участие во встречах доступно только с 18 лет. Смотреть встречи и отмечать интерес можно.</p>');
+    } else if (!t) {
       join.push('<button type="button" class="btn block" data-main-action-v51 disabled>Участвую · аванс 30%</button><p class="small muted meet-hint-v101">Занять место пока нельзя: ещё не выбраны место, дата, время и цена. Как только автор выберет условия, здесь появится сумма аванса.</p>');
     } else if (t.deadline_invalid && ['terms_set', 'group_ready', 'booked'].includes(d.status) && !me.state) {
       join.push(`<button type="button" class="btn block" data-main-action-v51 disabled>${joinLabel}</button><p class="small muted meet-hint-v101">Занять место пока нельзя: организатор должен исправить срок сбора.</p>`);
@@ -2855,7 +2860,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
       join.push(paymentNote(pay));
       if (me.state === 'stale') join.push('<p class="meet-mine-v101 is-alert">Время, адрес или цена изменились. Прежнее подтверждение не действует.</p>');
       if (d.free - d.reserve > 0) join.push(joinButton);
-      else join.push('<p class="meet-mine-v101">Все места заняты. Можно встать в резерв без оплаты: если кто-то откажется, первый из резерва сможет занять место.</p>', `<button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="reserve" data-id="${id}">Встать в резерв — без оплаты</button>`);
+      else join.push('<p class="meet-mine-v101">Все места заняты. Можно встать в резерв без оплаты: если кто-то откажется, первый из резерва сможет занять место.</p>', `<button type="button" class="btn block" data-main-action-v51 data-meet-form-v101="reserve" data-id="${id}">Встать в резерв — без оплаты</button>`);
     } else {
       join.push(paymentNote(pay), '<p class="small muted meet-hint-v101">Срок сбора прошёл — занять место уже нельзя.</p>');
     }
@@ -2957,7 +2962,9 @@ ${proposalsBlock(d)}${manageBlock(d)}
     pay_cancel: 'Оплата отменена, место освобождено', reconfirm: 'Новые условия приняты — место за вами'
   };
   async function act(action, id, extra = {}, button = null) {
-    if (!UUID.test(String(id)) || !requireAuth() || state.busy) return null;
+    if (!UUID.test(String(id))) return null;
+    if (!signedIn()) rememberReturn(id);
+    if (!requireAuth() || state.busy) return null;
     state.busy = true;
     if (button) button.disabled = true;
     try {
@@ -2983,25 +2990,31 @@ ${proposalsBlock(d)}${manageBlock(d)}
       state.busy = false;
       toast(error.message || 'Не удалось выполнить действие');
       if (button) button.disabled = false;
+      if (/обновились/.test(error.message || '')) open(id); /* новая редакция правил: карточка перечитывается, галочки снова пустые */
       return null;
     }
   }
 
   /* ---------- Аванс: условия перед оплатой и страница оплаты ---------- */
-  function openPay(d) {
-    const t = d.terms, id = d.id;
-    enterViewV50('meet-form:pay:' + id, () => open(id));
+  const rulesDate = version => { const d = new Date(version + 'T12:00:00'); return isNaN(d) ? version : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''); };
+  /* Перед записью, резервом или оплатой: условия и два отдельных подтверждения. Галочки всегда пустые — их ставит сам человек. */
+  function openPay(d, kind = 'pay') {
+    const t = d.terms, id = d.id, paid = kind === 'pay', reserve = kind === 'reserve';
+    enterViewV50('meet-form:' + kind + ':' + id, () => open(id));
     modal({
-      title: 'Участие и аванс',
+      title: paid ? 'Участие и аванс' : reserve ? 'Резерв без оплаты' : 'Участие во встрече',
       body: `<div class="meet-pay-v101" data-meet-pay-v101="${id}">
 <p class="meet-pay-title-v101">${esc(d.title)}</p>
 <section class="meet-terms-v101" aria-label="Условия встречи"><h3>На что вы соглашаетесь</h3>${termsRows(t)}</section>
-<div class="meet-sum-v101"><div><span>Сейчас — аванс 30%</span><strong>${cash(t.deposit)}</strong></div><div><span>На месте — остаток</span><strong>${cash(t.rest)}</strong></div><div class="is-total"><span>Всего с человека</span><strong>${cash(t.price)}</strong></div></div>
+${paid ? `<div class="meet-sum-v101"><div><span>Сейчас — аванс 30%</span><strong>${cash(t.deposit)}</strong></div><div><span>На месте — остаток</span><strong>${cash(t.rest)}</strong></div><div class="is-total"><span>Всего с человека</span><strong>${cash(t.price)}</strong></div></div>
 <section class="meet-rules-v101"><h3>Когда аванс вернётся полностью</h3><ul><li>группа не набралась к сроку сбора;</li><li>площадка не подтвердила бронь;</li><li>автор отменил встречу или организатор отозвал условия;</li><li>изменились время, адрес или цена, а вы не согласились;</li><li>вы сами отказались до срока сбора — ${esc(when(t.confirm_deadline))}.</li></ul>
-<p>После срока сбора при вашем отказе аванс не возвращается: место уже учтено в брони. Место держим за вами 10 минут, пока идёт оплата. Статус «Площадка подтверждена» появится только после отметки организатора.</p>
-<p>Участвовать могут только пользователи старше 18 лет. <a href="./rules.html#meet" target="_blank" rel="noopener">Правила раздела</a></p></section>
-${d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый режим.</strong> Настоящая оплата не подключена: на следующем шаге откроется имитация платёжной страницы, деньги не списываются.</p>' : ''}
-<button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="pay_start" data-id="${id}">Перейти к оплате · ${cash(t.deposit)}</button>
+<p>После срока сбора при вашем отказе аванс не возвращается: место уже учтено в брони. Место держим за вами 10 минут, пока идёт оплата. Статус «Площадка подтверждена» появится только после отметки организатора.</p></section>` : reserve ? '<p class="notice small">Резерв бесплатный и место не занимает. Если место освободится, первый в очереди получит уведомление и сможет занять его авансом.</p>' : '<p class="notice small">Встреча бесплатная: аванс не нужен, место займётся сразу. Если планы изменятся, откажитесь заранее.</p>'}
+<fieldset class="meet-consent-v101"><legend>Подтвердите перед ${reserve ? 'вступлением в резерв' : 'записью'}</legend>
+<label><input type="checkbox" name="adult"><span>Подтверждаю, что мне исполнилось 18 лет</span></label>
+<label><input type="checkbox" name="rules"><span>Я прочитал(а) и принимаю правила участия</span></label>
+<p class="small"><a href="./rules.html#meet" target="_blank" rel="noopener">Правила участия</a> — редакция от ${esc(rulesDate(d.rules_version || ''))}.</p><p class="small">Отметка о возрасте — ваше заявление: Гими не проверяет документы.</p></fieldset>
+${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый режим.</strong> Настоящая оплата не подключена: на следующем шаге откроется имитация платёжной страницы, деньги не списываются.</p>' : ''}
+<button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="${reserve ? 'reserve' : 'pay_start'}" data-id="${id}">${paid ? `Перейти к оплате · ${cash(t.deposit)}` : reserve ? 'Встать в резерв' : 'Участвую · бесплатно'}</button>
 <button type="button" class="btn ghost block" data-meet-back-v101="${id}">Вернуться</button></div>`
     });
   }
@@ -3086,8 +3099,10 @@ ${d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый р
   }
   function openForm(kind, id) {
     const d = state.detail;
-    if (!d || d.id !== id || !requireAuth()) return;
-    if (kind === 'pay') return d.terms ? openPay(d) : null;
+    if (!d || d.id !== id) return;
+    if (!signedIn()) rememberReturn(id);
+    if (!requireAuth()) return;
+    if (['pay', 'join', 'reserve'].includes(kind)) return d.terms ? openPay(d, kind) : null;
     enterViewV50('meet-form:' + kind + ':' + id, () => open(id));
     if (kind === 'cancel') {
       modal({ title: 'Отменить встречу', body: `<form class="meet-form-v101" data-meet-submit-v101="cancel" data-id="${id}" novalidate><p class="notice small">Все, кто отметил интерес или занял место, получат уведомление об отмене. Внесённые авансы вернутся участникам полностью. Вернуть желание будет нельзя.</p><div class="fieldset"><label class="fieldlabel" for="meetReasonInV101">Причина <span class="muted">(необязательно)</span></label><textarea class="field" id="meetReasonInV101" name="reason" rows="2" maxlength="300" placeholder="Например: поле закрыто на ремонт"></textarea></div><button class="btn block meet-danger-v101" type="submit">Отменить встречу</button><button class="btn ghost block" type="button" data-meet-back-v101="${id}">Не отменять</button></form>` });
@@ -3152,6 +3167,22 @@ ${d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый р
       else prompt('Ссылка на желание', url);
     } catch (error) { if (error.name !== 'AbortError') toast('Не удалось поделиться ссылкой'); }
   }
+  /* После входа или регистрации возвращаем человека в ту же карточку. Только открываем её: ни отметок, ни записи, ни оплаты. */
+  const RETURN_KEY = 'gimi_meet_return_v106';
+  function rememberReturn(id) { try { localStorage.setItem(RETURN_KEY, JSON.stringify({ id, at: Date.now() })); } catch {} }
+  function takeReturn() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(RETURN_KEY) || 'null');
+      localStorage.removeItem(RETURN_KEY);
+      return saved && UUID.test(String(saved.id)) && Date.now() - Number(saved.at) < 30 * 60000 ? saved.id : null;
+    } catch { return null; }
+  }
+  let wasSignedIn = signedIn();
+  setInterval(() => {
+    const now = signedIn();
+    if (now && !wasSignedIn) { const id = takeReturn(); if (id) setTimeout(() => { if (signedIn() && client()) { navigate('meet'); open(id); } }, 700); }
+    wasSignedIn = now;
+  }, 600);
   async function openLinked() {
     const id = new URLSearchParams(location.search).get('meet');
     if (!id || !UUID.test(id)) return;
@@ -3182,8 +3213,9 @@ ${d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый р
   citySelect.addEventListener('change', () => { state.city = citySelect.value; load(); });
   const box = document.getElementById('modal');
   box?.addEventListener('click', event => {
-    const target = event.target.closest('[data-meet-act-v101],[data-meet-form-v101],[data-meet-chat-v101],[data-meet-share-v101],[data-meet-back-v101],[data-meet-test-v101],[data-meet-provider-v101]');
+    const target = event.target.closest('[data-meet-active-v101],[data-meet-act-v101],[data-meet-form-v101],[data-meet-chat-v101],[data-meet-share-v101],[data-meet-back-v101],[data-meet-test-v101],[data-meet-provider-v101]');
     if (!target || target.disabled) return;
+    if (target.matches('[data-meet-active-v101]')) { closeModal(); state.scope = 'active'; state.format = ''; state.city = ''; navigate('meet'); return load(); }
     if (target.dataset.meetTestV101) return testProvider(target.dataset.meetTestV101, target.dataset.payment, target);
     if (target.dataset.meetProviderV101) return state.detail?.id === target.dataset.meetProviderV101 ? openProvider(state.detail) : null;
     if (target.dataset.meetBackV101) return open(target.dataset.meetBackV101);
@@ -3191,7 +3223,14 @@ ${d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый р
     if (target.dataset.meetChatV101) { if (typeof startDirectSellerV237 === 'function') startDirectSellerV237(target.dataset.meetChatV101); return; }
     if (target.dataset.meetFormV101) return openForm(target.dataset.meetFormV101, target.dataset.id);
     if (target.dataset.ask && !confirm(target.dataset.ask)) return;
-    act(target.dataset.meetActV101, target.dataset.id, target.dataset.proposal ? { proposal_id: target.dataset.proposal } : {}, target);
+    const sheet = target.closest('[data-meet-pay-v101]'), extra = target.dataset.proposal ? { proposal_id: target.dataset.proposal } : {};
+    if (sheet && ['pay_start', 'reserve'].includes(target.dataset.meetActV101)) {
+      /* Оба подтверждения обязательны; сервер проверяет их ещё раз и сохраняет версию правил и время. */
+      if (!sheet.querySelector('input[name=adult]')?.checked) return toast('Отметьте, что вам исполнилось 18 лет');
+      if (!sheet.querySelector('input[name=rules]')?.checked) return toast('Отметьте, что принимаете правила участия');
+      Object.assign(extra, { adult: true, rules: true, rules_version: state.detail?.rules_version || '' });
+    }
+    act(target.dataset.meetActV101, target.dataset.id, extra, target);
   });
   box?.addEventListener('submit', event => {
     const form = event.target.closest('[data-meet-submit-v101]');
@@ -3223,7 +3262,7 @@ ${d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый р
   if (paths && !paths.querySelector('[data-meet-entry-v101]')) {
     const tile = document.createElement('button');
     tile.type = 'button'; tile.className = 'home-path-v32 meet-entry-v101'; tile.dataset.meetEntryV101 = ''; tile.dataset.lineV56 = 'meet';
-    tile.innerHTML = `<span class="home-line-v56 line-icon-v56">${icon('other')}</span><strong>Идём вместе</strong><small>Позвать людей на футбол, картинг, кино</small>`;
+    tile.innerHTML = `<span class="home-line-v56 line-icon-v56">${icon('other')}</span><strong>Идём вместе</strong><small>Футбол, книжный клуб, кино</small>`;
     tile.onclick = () => navigate('meet');
     paths.append(tile);
   }
