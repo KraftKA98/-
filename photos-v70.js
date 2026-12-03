@@ -44,11 +44,54 @@
     }
   }
   window.gimiShrinkImageV70 = shrinkImage;
+  /* Гими 115: в хранилище фото уходит только то, что браузер смог открыть как картинку, и только пересохранённым
+     через canvas (JPEG/PNG/WebP). Повреждённый файл или текст с расширением .jpg не загружается. */
+  const NOT_PHOTO = 'Файл не открывается как фото. Выбери снимок в формате JPEG, PNG или WebP.';
+  async function safeImage(file) {
+    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw Error(NOT_PHOTO);
+    if (typeof createImageBitmap !== 'function') return file; /* очень старый браузер: остаётся проверка типа и размера */
+    let bitmap;
+    try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw Error(NOT_PHOTO); }
+    try {
+      if (!bitmap.width || !bitmap.height || bitmap.width * bitmap.height > 60e6) throw Error(NOT_PHOTO);
+      const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, file.type, 0.82));
+      if (!blob || blob.type !== file.type) throw Error(NOT_PHOTO);
+      return new File([blob], file.name, { type: file.type, lastModified: file.lastModified });
+    } finally { bitmap.close?.(); }
+  }
+  window.gimiSafeImageV115 = safeImage;
   if (typeof uploadFileV54 === 'function') {
     const uploadBase = uploadFileV54;
     uploadFileV54 = async function (bucket, path, file, ...rest) {
-      const prepared = SHRINK_BUCKETS.has(bucket) ? await shrinkImage(file) : file;
+      if (!SHRINK_BUCKETS.has(bucket)) return uploadBase.call(this, bucket, path, file, ...rest);
+      let prepared;
+      try { prepared = await safeImage(file); } catch (error) { return { data: null, error }; }
       return uploadBase.call(this, bucket, path, prepared, ...rest);
+    };
+  }
+  /* Проверка сразу при выборе фото в желании: неподходящий файл убираем и объясняем почему. */
+  if (typeof addRequestPhotos === 'function') {
+    const addBase = addRequestPhotos;
+    addRequestPhotos = function (input) {
+      const state = typeof requestEditorState !== 'undefined' ? requestEditorState : null, before = new Set(state?.files || []);
+      const result = addBase.apply(this, arguments);
+      if (state && typeof createImageBitmap === 'function') for (const item of state.files.filter(entry => !before.has(entry))) {
+        createImageBitmap(item.file).then(bitmap => bitmap.close?.(), () => {
+          if (requestEditorState !== state) return;
+          const index = state.files.indexOf(item);
+          if (index < 0) return;
+          state.files.splice(index, 1);
+          try { URL.revokeObjectURL(item.url); } catch { /* уже освобождён */ }
+          if (typeof renderRequestPhotoDraft === 'function') renderRequestPhotoDraft();
+          toast('«' + String(item.file.name).slice(0, 40) + '»: ' + NOT_PHOTO);
+        });
+      }
+      return result;
     };
   }
 
