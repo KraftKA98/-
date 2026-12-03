@@ -1,0 +1,111 @@
+/* Гими 101 — раздел «Собралось». Те же цвета, шрифты и скругления, что на главной и в каталоге. */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.page.meet-v101{padding-bottom:28px}
+.meet-head-v101{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px;margin:8px 0 18px}
+.meet-head-v101 h2{margin:0 0 8px;font-size:clamp(30px,7.4vw,48px);line-height:1;letter-spacing:-.045em;font-weight:780;color:var(--graphite)}
+.meet-lead-v101{margin:0;max-width:520px;font-size:15.5px;line-height:1.5;color:#4b564c}
+.meet-lead-v101 em,.meet-entry-v101 em{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--forest)}
+.meet-head-v101 .btn{min-height:48px;padding:0 22px}
+
+.meet-filters-v101{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.meet-scope-v101{display:inline-flex;flex:none}
+.meet-scope-v101 .tab{min-height:40px}
+.meet-scope-v101 .tab[aria-pressed=true]{background:var(--paper);color:var(--graphite);box-shadow:var(--shadow-1)}
+.meet-city-v101{flex:1;max-width:240px;min-width:0}
+.meet-city-v101 select{width:100%;min-height:46px;margin:0}
+.meet-formats-v101{display:flex;gap:8px;margin:0 -16px 16px;padding:2px 16px 6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.meet-formats-v101::-webkit-scrollbar{display:none}
+.meet-formats-v101.in-form{flex-wrap:wrap;margin:0;padding:0;overflow:visible}
+.meet-formats-v101 .chip{display:inline-flex;flex:none;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid transparent;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.meet-formats-v101 .chip[aria-pressed=true],.meet-radio-v101:has(input:checked){background:var(--forest);color:#fff}
+.meet-radio-v101 input{position:absolute;opacity:0;pointer-events:none}
+.meet-radio-v101:has(input:focus-visible){outline:3px solid #86a58c;outline-offset:2px}
+.meet-icon-v101{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+.meet-list-v101{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.meet-list-v101>.empty,.meet-list-v101>.loader{grid-column:1/-1}
+.meet-list-v101>.empty{text-align:center}
+.meet-list-v101>.empty h3{margin:0 0 6px;color:var(--graphite)}
+.meet-list-v101>.empty .btn{margin-top:12px}
+.meet-card-v101{display:flex;flex-direction:column;gap:10px;margin:0;padding:16px;cursor:pointer;text-align:left;transition:transform .25s var(--ease),box-shadow .25s}
+.meet-card-v101:hover{box-shadow:var(--shadow-2)}
+.meet-card-v101:active{transform:scale(.985)}
+.meet-card-v101:focus-visible{outline:3px solid #86a58c;outline-offset:3px}
+.meet-card-v101.is-closed{opacity:.72}
+.meet-card-v101 h3{margin:0;font-size:18px;line-height:1.25;letter-spacing:-.02em;color:var(--graphite);overflow-wrap:anywhere}
+.meet-card-top-v101{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meet-format-v101{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:var(--forest)}
+.meet-status-v101{flex:none;padding:4px 10px;border-radius:999px;background:#ecefe2;color:#4d5b4c;font-size:12.5px;font-weight:700}
+.meet-status-v101[data-status=terms_set]{background:#f8f1dc;color:#6a5526}
+.meet-status-v101[data-status=group_ready],.meet-status-v101[data-status=booked]{background:var(--forest);color:#fff}
+.meet-status-v101[data-status=cancelled],.meet-status-v101[data-status=expired]{background:#f1e4df;color:#7a4335}
+.meet-meta-v101{display:flex;flex-wrap:wrap;gap:4px 0;margin:0;padding:0;list-style:none;font-size:14px;line-height:1.4;color:#566355}
+.meet-meta-v101 li:not(:last-child)::after{content:"·";margin:0 7px;color:#a5ad9c}
+.meet-count-v101{margin-top:auto}
+.meet-count-line-v101{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.meet-count-line-v101 strong{font-size:22px;letter-spacing:-.03em;color:var(--graphite)}
+.meet-count-line-v101 span,.meet-count-v101 small{font-size:13.5px;color:var(--muted)}
+.meet-count-v101 small{display:block;margin-top:6px}
+.meet-bar-v101{height:8px;border-radius:999px;background:#e6ead9;overflow:hidden}
+.meet-bar-v101 i{display:block;height:100%;border-radius:inherit;background:var(--forest);transition:width .5s var(--ease)}
+.meet-me-v101{align-self:flex-start;padding:4px 10px;border-radius:999px;background:#dfead2;color:#2f5a3d;font-size:12.5px;font-weight:700}
+.meet-me-v101.is-alert{background:#f8f1dc;color:#6a5526}
+.meet-foot-v101{margin:22px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}
+
+/* Карточка желания и формы открываются в общем окне сайта */
+.meet-detail-v101{display:flex;flex-direction:column;gap:12px}
+.meet-detail-v101>*{margin:0}
+.meet-detail-v101 h3{margin:0 0 8px;font-size:16px;color:var(--graphite)}
+.meet-desc-v101{font-size:15px;line-height:1.5;color:#3d463e;white-space:pre-line;overflow-wrap:anywhere}
+.meet-numbers-v101{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
+.meet-numbers-v101>div{padding:12px 10px;border-radius:16px;background:#eef1e6;text-align:center}
+.meet-numbers-v101 strong{display:block;font-size:24px;line-height:1.1;letter-spacing:-.03em;color:var(--graphite)}
+.meet-numbers-v101 span{display:block;margin-top:3px;font-size:12px;line-height:1.3;color:#566355}
+.meet-detail-v101 .notice{padding:12px 14px;font-size:14px;line-height:1.45}
+.meet-ok-v101{background:#e3ecd9!important;border-color:#c9d8bb!important;color:#2f4a3a!important}
+.meet-alert-v101{background:#f6e7e1!important;border-color:#e7cdc3!important;color:#7a4335!important}
+.meet-terms-v101,.meet-offers-v101,.meet-manage-v101{padding:14px;border:1px solid rgba(27,34,29,.08);border-radius:18px;background:var(--paper)}
+.meet-terms-v101 dl{display:grid;gap:8px;margin:0 0 8px}
+.meet-terms-v101 dl>div{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px}
+.meet-terms-v101 dt{font-size:13.5px;color:var(--muted)}
+.meet-terms-v101 dd{margin:0;font-size:15px;font-weight:650;color:var(--graphite);overflow-wrap:anywhere}
+.meet-terms-v101 p,.meet-offer-v101 p{margin:0 0 6px}
+.meet-note-v101{font-size:14px;color:#3d463e}
+.meet-actions-v101{display:flex;flex-direction:column;gap:8px}
+.meet-actions-v101:empty{display:none}
+.meet-actions-v101>*{margin:0}
+.meet-mine-v101{padding:10px 12px;border-radius:14px;background:#dfead2;color:#2f5a3d;font-size:14px;font-weight:650;line-height:1.4}
+.meet-mine-v101.is-alert{background:#f8f1dc;color:#6a5526}
+.meet-hint-v101{text-align:center}
+.meet-undo-v101,.meet-share-v101{align-self:center}
+.meet-offer-v101{padding:12px 0;border-top:1px solid rgba(27,34,29,.08);font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+.meet-offer-v101:first-of-type{border-top:0;padding-top:0}
+.meet-offer-v101:last-child{padding-bottom:0}
+.meet-offer-actions-v101,.meet-manage-actions-v101{display:flex;flex-wrap:wrap;gap:8px}
+.meet-offer-actions-v101:empty{display:none}
+.meet-venue-v101{display:flex;flex-direction:column;gap:8px}
+.meet-venue-v101 p{margin:0}
+.meet-people-v101{margin:0 0 10px;font-size:14.5px}
+.meet-people-v101 summary{cursor:pointer;font-weight:650;color:var(--forest)}
+.meet-people-v101 ol{margin:8px 0 0;padding-left:22px;line-height:1.6}
+.btn.meet-danger-v101{background:transparent;border:1px solid #dcb8ac;color:#8a4433;box-shadow:none}
+.btn.block.meet-danger-v101{background:#8a4433;border-color:#8a4433;color:#fff}
+.meet-form-v101{display:flex;flex-direction:column;gap:12px}
+.meet-form-v101>*{margin:0}
+.meet-form-v101 .field{width:100%}
+.meet-pair-v101{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+
+/* Плитка на главной: во всю ширину под остальными путями, ниже и спокойнее основной */
+.home-paths-v32 .home-path-v32.meet-entry-v101{grid-column:1/-1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px;padding:16px 18px}
+.home-paths-v32 .meet-entry-v101 .home-line-v56{grid-row:1/3;margin:0;width:30px;height:30px}
+.home-paths-v32 .meet-entry-v101 .meet-icon-v101{width:30px;height:30px}
+.home-paths-v32 .meet-entry-v101 small{grid-column:2}
+
+@media(max-width:560px){
+  .meet-head-v101 .btn{width:100%}
+  .meet-list-v101{grid-template-columns:1fr}
+  .meet-terms-v101 dl>div{grid-template-columns:96px minmax(0,1fr)}
+  .meet-offer-actions-v101 .btn,.meet-manage-actions-v101 .btn{flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){.meet-card-v101,.meet-bar-v101 i{transition:none}}
+html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-bar-v101 i{transition:none}
