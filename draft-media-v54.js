@@ -3,7 +3,7 @@ let draftDatabaseV54=null;
 const draftMediaQueuesV54=new Map(),draftMediaSignaturesV54=new Map();
 function openDraftDatabaseV54(){
  if(!globalThis.indexedDB)return Promise.reject(Error('Хранилище фотографий недоступно'));
- if(!draftDatabaseV54)draftDatabaseV54=new Promise((resolve,reject)=>{const request=indexedDB.open('hochu-device-drafts-v54',1);request.onupgradeneeded=()=>request.result.createObjectStore('media',{keyPath:'key'});request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||Error('Хранилище фотографий недоступно'));request.onblocked=()=>reject(Error('Закройте старую вкладку для сохранения фото'))}).catch(e=>{draftDatabaseV54=null;throw e});
+ if(!draftDatabaseV54)draftDatabaseV54=new Promise((resolve,reject)=>{const request=indexedDB.open('hochu-device-drafts-v54',1);request.onupgradeneeded=()=>request.result.createObjectStore('media',{keyPath:'key'});request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||Error('Хранилище фотографий недоступно'));request.onblocked=()=>reject(Error('Закрой старую вкладку для сохранения фото'))}).catch(e=>{draftDatabaseV54=null;throw e});
  return draftDatabaseV54;
 }
 async function draftMediaTransactionV54(mode,action){const db=await openDraftDatabaseV54();return new Promise((resolve,reject)=>{const tx=db.transaction('media',mode),request=action(tx.objectStore('media'));let result;request.onsuccess=()=>result=request.result;tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error||request.error||Error('Не удалось сохранить фото'));tx.onabort=()=>reject(tx.error||Error('Сохранение фото прервано'))})}
@@ -13,7 +13,7 @@ function persistDraftMediaV54(kind,b){
  const show=text=>{if(!b.done&&user?.id===b.actor&&b.form.isConnected)b.status.textContent=text};
  if(draftMediaSignaturesV54.get(key)===signature){show('Текст и фото черновика сохраняются на этом устройстве.');return}
  draftMediaSignaturesV54.set(key,signature);show('Текст сохранён. Сохраняем фото на устройстве…');
- void queueDraftMediaV54(key,()=>draftMediaTransactionV54('readwrite',store=>store.put({key,id,files,updated:Date.now()}))).then(()=>{if(draftMediaSignaturesV54.get(key)===signature)show('Текст и фото черновика сохранены на этом устройстве.')}).catch(()=>{if(draftMediaSignaturesV54.get(key)===signature)draftMediaSignaturesV54.delete(key);show('Текст сохранён, но фото не удалось сохранить на устройстве. После перезагрузки выберите их заново.')});
+ void queueDraftMediaV54(key,()=>draftMediaTransactionV54('readwrite',store=>store.put({key,id,files,updated:Date.now()}))).then(()=>{if(draftMediaSignaturesV54.get(key)===signature)show('Текст и фото черновика сохранены на этом устройстве.')}).catch(()=>{if(draftMediaSignaturesV54.get(key)===signature)draftMediaSignaturesV54.delete(key);show('Текст сохранён, но фото не удалось сохранить на устройстве. После перезагрузки выбери их заново.')});
 }
 function deleteDraftMediaV54(kind,actor){const key=draftKeyV52(kind,actor);draftMediaSignaturesV54.delete(key);void queueDraftMediaV54(key,()=>draftMediaTransactionV54('readwrite',store=>store.delete(key))).catch(()=>{})}
 const restoreDraftBaseV54=restoreLocalDraftV52;
@@ -24,7 +24,7 @@ restoreLocalDraftV52=async function(b,kind,saved){
  if(JSON.stringify(draftFieldsV52(b.form))!==fingerprint){b.status.textContent='Форма изменилась. Нажмите «Продолжить черновик» ещё раз, если хотите заменить введённые поля.';return false}
  if(record?.id===saved.id&&Array.isArray(record.files))localDraftPhotosV52.set(draftKeyV52(kind,actor),record.files.filter(f=>f instanceof Blob&&f.size>0));
  restoreDraftBaseV54(b,kind,saved);
- b.status.textContent='Черновик восстановлен'+(record?.files?.length?' вместе с фото.':'.')+' Проверьте его перед публикацией.';
+ b.status.textContent='Черновик восстановлен'+(record?.files?.length?' вместе с фото.':'.')+' Проверь его перед публикацией.';
  return true;
 };
 function orderedRequestItemsV54(state){
@@ -47,7 +47,7 @@ async function sendOfferWithPhotosV54(event,id){
  let state=form.offerMediaV54;if(!state){state=form.offerMediaV54={files:Array.from(form.querySelector('[name=photos]').files||[]).map(offerPhotoEntryV54),id:null,busy:false};offerMediaFormsV54.add(form)}
  const controls=[...form.elements].map(el=>[el,el.disabled]),feedback=beginSubmitV52(form,state.id?'Догружаем фото…':'Отправляем…');state.busy=true;controls.forEach(([el])=>el.disabled=true);
  try{
-  if(!state.id){if(myOfferForRequest(id))throw Error('Предложение уже отправлено. Откройте чат');if(state.files.length>5)throw Error('Можно добавить до пяти фотографий');state.files.forEach(p=>validateImage(p.file,5));const f=new FormData();for(const [el]of controls)if(el.name&&el.type!=='file')f.set(el.name,el.value);const{data,error}=await db.from('offers').insert({request_id:id,seller_id:actor,price:Number(f.get('price')),valid_until:typeof offerExpiryValueV55==='function'?offerExpiryValueV55(form):null,description:offerDescription(f,requests.find(r=>r.id===id)?.category)}).select('id').single();if(error)throw error;state.id=data.id}
+  if(!state.id){if(myOfferForRequest(id))throw Error('Предложение уже отправлено. Открой чат');if(state.files.length>5)throw Error('Можно добавить до пяти фотографий');state.files.forEach(p=>validateImage(p.file,5));const f=new FormData();for(const [el]of controls)if(el.name&&el.type!=='file')f.set(el.name,el.value);const{data,error}=await db.from('offers').insert({request_id:id,seller_id:actor,price:Number(f.get('price')),valid_until:typeof offerExpiryValueV55==='function'?offerExpiryValueV55(form):null,description:offerDescription(f,requests.find(r=>r.id===id)?.category)}).select('id').single();if(error)throw error;state.id=data.id}
   if(!accountCurrentV29(stamp)||!form.isConnected)return;
   let failed=0;
   for(const p of state.files){if(p.attached||p.skip)continue;p.path ||=actor+'/'+state.id+'/'+crypto.randomUUID()+'.'+imageExt(p.file);try{

@@ -144,7 +144,7 @@
     const wish = requests.find(item => item.id === same.dataset.sameV72);
     if (!wish) return;
     openRequestBase({ title: wish.title, category: wish.category, city: (typeof profile !== 'undefined' && profile?.city) || wish.city, budget: wish.budget });
-    toast('Создаём такое же желание — проверьте город и бюджет');
+    toast('Создаём такое же желание — проверь город и бюджет');
   });
 
   /* ---------- 4. Заголовки и кнопки без эмодзи ---------- */
@@ -178,7 +178,7 @@
     }
     const prior = document.getElementById('savingsV72');
     if (!count) { prior?.remove(); return; }
-    const html = `<strong>${saved > 0 ? 'Сэкономлено ' + money72(saved) : 'Сделки в пределах бюджета'}</strong><span class="small muted">${saved > 0 ? 'Разница между вашим бюджетом и ценой выбранных предложений' : 'Выбранные предложения не дешевле бюджета'} · сделок: ${count}</span>`;
+    const html = `<strong>${saved > 0 ? 'Сэкономлено ' + money72(saved) : 'Сделки в пределах бюджета'}</strong><span class="small muted">${saved > 0 ? 'Разница между твоим бюджетом и ценой выбранных предложений' : 'Выбранные предложения не дешевле бюджета'} · сделок: ${count}</span>`;
     if (prior) { if (prior.dataset.key !== html) { prior.innerHTML = html; prior.dataset.key = html; } return; }
     const card = document.createElement('section');
     card.id = 'savingsV72';
@@ -195,10 +195,10 @@
     const total = open.reduce((sum, item) => sum + (Number(item.budget) || 0), 0);
     modal({
       title: 'Продавцам',
-      body: `<section class="seller-intro-v72"><p class="lead-v72">Покупатель уже назвал товар, бюджет и город. Вам остаётся предложить цену.</p>
+      body: `<section class="seller-intro-v72"><p class="lead-v72">Покупатель уже назвал товар, бюджет и город. Тебе остаётся предложить цену.</p>
 <div class="seller-stats-v72"><div><strong>${open.length}</strong><span>открытых желаний</span></div><div><strong>${cities}</strong><span>${cities === 1 ? 'город' : 'городов'}</span></div><div><strong>${money72(total)}</strong><span>общий бюджет</span></div></div>
-<ol class="seller-steps-v72"><li><b>Выберите желание.</b> В ленте видно, что ищут и сколько готовы заплатить.</li><li><b>Предложите свой вариант.</b> Цена, срок и условия — в одной форме.</li><li><b>Договоритесь в чате.</b> Покупатель сравнивает предложения и выбирает.</li></ol>
-<p class="small muted">Размещение и ответы сейчас бесплатны. Комиссии с продажи нет: оплату вы получаете напрямую от покупателя.</p>
+<ol class="seller-steps-v72"><li><b>Выбери желание.</b> В ленте видно, что ищут и сколько готовы заплатить.</li><li><b>Предложи свой вариант.</b> Цена, срок и условия — в одной форме.</li><li><b>Договорись в чате.</b> Покупатель сравнивает предложения и выбирает.</li></ol>
+<p class="small muted">Размещение и ответы сейчас бесплатны. Комиссии с продажи нет: оплату ты получаешь напрямую от покупателя.</p>
 <button type="button" class="btn block" data-main-action-v51 data-seller-go-v72="matches">Смотреть желания для меня</button><button type="button" class="btn ghost block" data-seller-go-v72="catalog">Вся лента желаний</button></section>`
     });
   }
@@ -212,17 +212,22 @@
   if (entry) entry.setAttribute('onclick', 'openSellerIntroV72()');
 
   /* ---------- Запуск ---------- */
-  let syncTimer = 0;
+  let syncTimer = 0, syncScope = null;
   function sync() {
-    syncTimer = 0;
+    const root = syncScope || document;
+    syncTimer = 0; syncScope = null;
     bindHero();
-    cleanLabels(document);
+    cleanLabels(root);
     if (document.getElementById('profile')?.classList.contains('active')) renderSavings();
     scheduleTidy();
   }
   function init() {
     sync();
-    new MutationObserver(() => { if (!syncTimer) syncTimer = setTimeout(sync, 140); }).observe(document.body, { subtree: true, childList: true });
+    /* Гими 94: изменение внутри открытого окна проверяется только в нём. */
+    new MutationObserver(records => {
+      syncScope = typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, syncScope) : document;
+      if (syncScope && !syncTimer) syncTimer = setTimeout(sync, 140);
+    }).observe(document.body, { subtree: true, childList: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

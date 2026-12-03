@@ -2,7 +2,7 @@
 // Gimi usability: keep state per account and never queue payments/messages offline.
 let populationChannelV57=null,populationStampV57=null,populationDataV57=null,populationBusyV57=false,populationLiveV57=false,undoV57=null;
 function populationMarkupV57(){return '<section class="population-v57" aria-label="Сообщество Гими"><h3>Сообщество Гими</h3><div><p><strong data-population-users-v57>—</strong><span>Пользователей</span></p><p><strong data-population-sellers-v57>—</strong><span>Продавцов</span></p></div><p class="small muted" data-population-status-v57 role="status">Получаем данные…</p><details><summary>Как считаем</summary><p>Пользователи — зарегистрированные аккаунты без блокировки и запроса удаления. Продавцы — пользователи с предложением или активным магазином. Это общее число, не число людей онлайн.</p></details><button class="mini-link" type="button" onclick="loadPopulationV57()">Обновить счётчики</button></section>'}
-function paintPopulationV57(){const host=document.querySelector('.population-v57');if(!host)return;for(const[key,value]of [['users',populationDataV57?.users_count],['sellers',populationDataV57?.sellers_count]])host.querySelector('[data-population-'+key+'-v57]').textContent=Number.isSafeInteger(Number(value))&&value!=null?Number(value).toLocaleString('ru-RU'):'—';host.querySelector('[data-population-status-v57]').textContent=navigator.onLine===false?'Нет сети · значения могут быть неактуальны':populationDataV57?(populationLiveV57?'Обновляются при изменении данных':'Последние полученные данные · обновляем каждые 30 секунд'):populationBusyV57?'Получаем данные…':'Не удалось получить значения. Попробуйте обновить.'}
+function paintPopulationV57(){const host=document.querySelector('.population-v57');if(!host)return;for(const[key,value]of [['users',populationDataV57?.users_count],['sellers',populationDataV57?.sellers_count]])host.querySelector('[data-population-'+key+'-v57]').textContent=Number.isSafeInteger(Number(value))&&value!=null?Number(value).toLocaleString('ru-RU'):'—';host.querySelector('[data-population-status-v57]').textContent=navigator.onLine===false?'Нет сети · значения могут быть неактуальны':populationDataV57?(populationLiveV57?'Обновляются при изменении данных':'Последние полученные данные · обновляем каждые 30 секунд'):populationBusyV57?'Получаем данные…':'Не удалось получить значения. Попробуй обновить.'}
 async function loadPopulationV57(){if(!user||!db||populationBusyV57||navigator.onLine===false)return;const stamp=accountStampV29();populationBusyV57=stamp;try{const{data,error}=await db.from('gimi_population_v57').select('users_count,sellers_count,updated_at').eq('id',true).single();if(error)throw error;if(!accountCurrentV29(stamp))return;if(data&&Number.isSafeInteger(Number(data.users_count))&&Number.isSafeInteger(Number(data.sellers_count))){if(!populationDataV57||Date.parse(data.updated_at)>=Date.parse(populationDataV57.updated_at))populationDataV57=data}}catch{if(accountCurrentV29(stamp))populationLiveV57=false}finally{if(populationBusyV57===stamp)populationBusyV57=false;if(accountCurrentV29(stamp))paintPopulationV57()}}
 function stopPopulationV57(){const channel=populationChannelV57;populationChannelV57=null;populationStampV57=null;populationDataV57=null;populationBusyV57=false;populationLiveV57=false;if(channel&&db?.removeChannel)void Promise.resolve(db.removeChannel(channel)).catch(()=>{})}
 function startPopulationV57(){if(!user||!db)return;const stamp=accountStampV29();if(populationStampV57===stamp){paintPopulationV57();if(!populationDataV57)void loadPopulationV57();return}stopPopulationV57();populationStampV57=stamp;try{populationChannelV57=db.channel('gimi-population-v57-'+user.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'gimi_population_v57',filter:'id=eq.true'},()=>{if(accountCurrentV29(stamp))void loadPopulationV57()}).subscribe(status=>{if(!accountCurrentV29(stamp))return;populationLiveV57=status==='SUBSCRIBED';paintPopulationV57();if(populationLiveV57)void loadPopulationV57()})}catch{populationLiveV57=false}void loadPopulationV57()}
@@ -13,14 +13,14 @@ function readContextV57(){try{const s=JSON.parse(sessionStorage.getItem(contextK
 function restoreContextV57(){const s=readContextV57();if(!s)return;const h=s.home||{},c=s.catalog||{};if(['requests','offers','deals','favorites','crowd'].includes(s.activity?.tab))activityMode=s.activity.tab;if(typeof s.activity?.archive==='boolean')activityArchiveV34=s.activity.archive;if(['buyer','seller'].includes(s.activity?.role))activityRoleV34=s.activity.role;if(Number.isInteger(s.activity?.offset)&&s.activity.offset>=0&&s.activity.offset<10000)activityPageV34=s.activity.offset;for(const[id,key]of [['homeFeedSearch','query'],['homeCityV231','city'],['homeMinV231','min'],['homeMaxV231','max']])if($(id)&&typeof h[key]==='string')$(id).value=h[key].slice(0,200);homeCategorySelectedV232=typeof h.category==='string'?h.category:'';homeBrandFilter=typeof h.brand==='string'?h.brand:'';homeModelFilter=typeof h.model==='string'?h.model:'';homeSortSelectedV232=['new','cheap','expensive'].includes(h.sort)?h.sort:'new';for(const key of ['category','city','brand','model','min','max','sort'])if(typeof c[key]==='string')catalogFilterV2321[key]=c[key].slice(0,200);if(c.details&&typeof c.details==='object')catalogFilterV2321.details=c.details;if($('search')&&typeof c.query==='string')$('search').value=c.query.slice(0,200);if(Number.isInteger(s.limit)&&s.limit>=20&&s.limit<=1000)homeFeedLimitV29=s.limit;for(const page of ['home','catalog','activity','crowd'])if(s.positions?.[page]&&Number.isFinite(s.positions[page].y))pageMemoryV36.set(accountStampV29()+':'+page,s.positions[page]);for(const source of ['home','catalog'])for(const key of ['only','soon'])if(typeof s.auction?.[source]?.[key]==='boolean')auctionFeedFilters[source][key]=s.auction[source][key]}
 const rememberBaseV57=rememberPageV36;rememberPageV36=function(page){rememberBaseV57(page);saveContextV57()};
 const accountBaseV57=setAccountV29;setAccountV29=function(next){const changed=(next?.id||null)!==(user?.id||null);if(changed){rememberPageV36(mode);stopPopulationV57();clearUndoV57()}const result=accountBaseV57(next);if(changed){clearContextFieldsV57();restoreContextV57()}return result};
-function offerUndoV57(message,work){clearUndoV57();const host=document.createElement('aside');host.className='undo-v57';host.setAttribute('role','status');const label=document.createElement('span');label.textContent=message;const button=document.createElement('button');button.type='button';button.className='btn ghost';button.textContent='Отменить';host.append(label,button);document.body.append(host);const item=undoV57={host,stamp:accountStampV29(),timer:setTimeout(()=>{if(undoV57===item)clearUndoV57()},10000)};button.onclick=async()=>{if(button.disabled||!accountCurrentV29(item.stamp))return;button.disabled=true;try{await work();if(accountCurrentV29(item.stamp)&&undoV57===item){clearUndoV57();toast('Действие отменено')}}catch(e){if(accountCurrentV29(item.stamp)){button.disabled=false;label.textContent=e.message||'Не удалось отменить. Попробуйте ещё раз.'}}}}
+function offerUndoV57(message,work){clearUndoV57();const host=document.createElement('aside');host.className='undo-v57';host.setAttribute('role','status');const label=document.createElement('span');label.textContent=message;const button=document.createElement('button');button.type='button';button.className='btn ghost';button.textContent='Отменить';host.append(label,button);document.body.append(host);const item=undoV57={host,stamp:accountStampV29(),timer:setTimeout(()=>{if(undoV57===item)clearUndoV57()},10000)};button.onclick=async()=>{if(button.disabled||!accountCurrentV29(item.stamp))return;button.disabled=true;try{await work();if(accountCurrentV29(item.stamp)&&undoV57===item){clearUndoV57();toast('Действие отменено')}}catch(e){if(accountCurrentV29(item.stamp)){button.disabled=false;label.textContent=e.message||'Не удалось отменить. Попробуй ещё раз.'}}}}
 function clearUndoV57(){if(!undoV57)return;clearTimeout(undoV57.timer);undoV57.host.remove();undoV57=null}
 const favoriteBaseV57=socialToggleFavorite;socialToggleFavorite=async function(id,open=true){const stamp=accountStampV29(),saved=favorites.has(id);await favoriteBaseV57(id,open);if(saved&&accountCurrentV29(stamp)&&!favorites.has(id))offerUndoV57('Удалено из избранного',async()=>{if(favorites.has(id))return;if(user)await socialRpc('favorite_set',{id,saved:true});if(!accountCurrentV29(stamp))return;favorites.add(id);localStorage.setItem('hochu_favorites_'+(user?.id||'guest'),JSON.stringify([...favorites]));renderHomeFeed();renderCatalog();if(mode==='activity')renderActivity()})};
 const crowdFavoriteBaseV57=toggleCrowdFavoriteV45;toggleCrowdFavoriteV45=async function(id){const stamp=accountStampV29(),saved=crowdSavedV45.has(id);await crowdFavoriteBaseV57(id);if(saved&&accountCurrentV29(stamp)&&!crowdSavedV45.has(id))offerUndoV57('Группа удалена из избранного',async()=>{if(crowdSavedV45.has(id))return;if(user)await crowdFavoritesRpcV45('set',{id,saved:true});if(!accountCurrentV29(stamp))return;crowdSavedV45.add(id);if(!user)localStorage.setItem('hochu_crowd_favorites_guest_v45',JSON.stringify([...crowdSavedV45]));paintCrowdFavoritesV45();if(mode==='activity')renderActivity()})};
 const hideBaseV57=hideDiscoveryRequest;hideDiscoveryRequest=async function(id,button){const stamp=accountStampV29(),hidden=workspaceHidden.has(id);await hideBaseV57(id,button);if(!hidden&&accountCurrentV29(stamp)&&workspaceHidden.has(id))offerUndoV57('Желание скрыто',async()=>{await workspaceRpc('hide_set',{request_id:id,hidden:false});if(!accountCurrentV29(stamp))return;workspaceHidden.delete(id);renderHomeFeed();renderCatalog();renderMatches()})};
-function retryConnectionV57(){if(navigator.onLine===false)return toast('Подключитесь к интернету и повторите');return refreshAll()}
+function retryConnectionV57(){if(navigator.onLine===false)return toast('Подключись к интернету и повтори');return refreshAll()}
 function updateConnectionV57(){let host=$('connectionV57');if(!host){host=document.createElement('aside');host.id='connectionV57';host.className='connection-v57';host.setAttribute('role','status');document.querySelector('header').after(host)}host.hidden=navigator.onLine!==false;if(!host.hidden)host.innerHTML='<span>Нет интернета. Показаны ранее загруженные данные.</span><button type="button" class="mini-link" onclick="retryConnectionV57()">Повторить</button>';paintPopulationV57()}
-function enhanceEmptyV57(){for(const empty of document.querySelectorAll('#homeRequests>.empty,#catalogRequests>.empty,#activityContent>.empty,#crowdList>.empty')){if(empty.dataset.guidedV57)continue;empty.dataset.guidedV57='true';if(empty.querySelector('button,a'))continue;const where=empty.closest('.page')?.id;const hint=document.createElement('p');hint.className='small muted';hint.textContent=where==='home'||where==='catalog'?'Попробуйте изменить условия поиска или опубликовать своё желание.':'Здесь появятся ваши объявления и сохранённые варианты.';const button=document.createElement('button');button.type='button';button.className='btn ghost';if(where==='home'||where==='catalog'){button.textContent='Сбросить поиск';button.onclick=()=>where==='home'?resetHomeFiltersV231():clearCatalogSearchV57()}else{button.textContent=where==='crowd'?'Создать группу':'Открыть каталог';button.onclick=()=>where==='crowd'?newCrowdV200():navigate('catalog')}empty.append(hint,button)}}
+function enhanceEmptyV57(){for(const empty of document.querySelectorAll('#homeRequests>.empty,#catalogRequests>.empty,#activityContent>.empty,#crowdList>.empty')){if(empty.dataset.guidedV57)continue;empty.dataset.guidedV57='true';if(empty.querySelector('button,a'))continue;const where=empty.closest('.page')?.id;const hint=document.createElement('p');hint.className='small muted';hint.textContent=where==='home'||where==='catalog'?'Попробуй изменить условия поиска или опубликовать своё желание.':'Здесь появятся твои объявления и сохранённые варианты.';const button=document.createElement('button');button.type='button';button.className='btn ghost';if(where==='home'||where==='catalog'){button.textContent='Сбросить поиск';button.onclick=()=>where==='home'?resetHomeFiltersV231():clearCatalogSearchV57()}else{button.textContent=where==='crowd'?'Создать группу':'Открыть каталог';button.onclick=()=>where==='crowd'?newCrowdV200():navigate('catalog')}empty.append(hint,button)}}
 window.addEventListener('offline',updateConnectionV57);window.addEventListener('online',()=>{updateConnectionV57();void loadPopulationV57();toast('Соединение восстановлено. Можно обновить данные.')});window.addEventListener('pagehide',()=>{rememberPageV36(mode);saveContextV57()});
 setInterval(()=>{if(user&&mode==='profile'&&document.visibilityState==='visible')void loadPopulationV57()},30000);
 let emptyQueuedV57=false;new MutationObserver(records=>{if(records.every(r=>r.target.closest?.('.population-v57,.undo-v57,#connectionV57')))return;if(emptyQueuedV57)return;emptyQueuedV57=true;queueMicrotask(()=>{emptyQueuedV57=false;enhanceEmptyV57()})}).observe(document.body,{subtree:true,childList:true});
@@ -44,19 +44,19 @@ function oneTypoV58(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0,j
 function suggestionsV58(query){const key=directoryNormalize(query);if(!key)return[];const values=[],seen=new Set(),add=(value,kind)=>{const id=kind+':'+directoryNormalize(value);if(!seen.has(id)){seen.add(id);values.push({value,kind})}};const canonical=queryCanonicalV58(query);if(directoryNormalize(canonical)!==key)add(canonical,'query');for(const [,parent,children]of categoryTree)for(const value of[parent,...children])if(directoryNormalize(value).includes(key))add(value,'category');for(const brand of searchBrands(query,'',4))add(brand,'brand');const models=[...new Set(requests.map(r=>offerField(r.description,'Модель')).filter(Boolean))];for(const model of models)if(directoryNormalize(model).includes(directoryNormalize(canonical)))add(model,'model');if(!values.length&&key.length>=4)for(const term of ['iPhone','Samsung','Xiaomi','Canon','ноутбук','телефон',...models])if(oneTypoV58(key,directoryNormalize(term)))add(term,'query');return values.slice(0,6)}
 function bindSearchV58(input,source){if(!input||input.dataset.smartV58)return;input.dataset.smartV58='true';const wrapper=document.createElement('div');wrapper.className='smart-search-v58';input.before(wrapper);wrapper.append(input);const list=document.createElement('div');list.className='search-suggestions-v58';list.id=input.id+'SuggestionsV58';list.setAttribute('role','listbox');list.hidden=true;wrapper.append(list);input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls',list.id);input.setAttribute('aria-expanded','false');input.autocomplete='off';let rows=[],selected=-1;
  const close=()=>{list.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');selected=-1};const apply=row=>{if(row.kind==='category'){if(source==='home')homeCategorySelectedV232=row.value;else catalogFilterV2321.category=row.value;input.value=''}else input.value=row.value;close();source==='home'?renderHomeFeed():renderCatalog();input.focus();close()};const draw=()=>{rows=suggestionsV58(input.value);selected=-1;list.replaceChildren();for(const[rowIndex,row]of rows.entries()){const button=document.createElement('button');button.type='button';button.id=list.id+'-'+rowIndex;button.setAttribute('role','option');button.setAttribute('aria-selected','false');const strong=document.createElement('span');strong.textContent=row.value;const small=document.createElement('small');small.textContent={category:'Категория',brand:'Бренд',model:'Модель',query:'Вариант поиска'}[row.kind];button.append(strong,small);button.onmousedown=e=>e.preventDefault();button.onclick=()=>apply(row);list.append(button)}list.hidden=!rows.length;input.setAttribute('aria-expanded',String(!!rows.length))};input.addEventListener('input',draw);input.addEventListener('focus',draw);input.addEventListener('blur',close);input.addEventListener('keydown',e=>{if(e.key==='Escape')return close();if(list.hidden)return;if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();selected=selected<0?(e.key==='ArrowDown'?0:rows.length-1):(selected+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length;for(const[b,index]of [...list.children].map((b,index)=>[b,index]))b.setAttribute('aria-selected',String(index===selected));input.setAttribute('aria-activedescendant',list.children[selected].id)}else if(e.key==='Enter'&&selected>=0){e.preventDefault();apply(rows[selected])}})}
-function nextWishV58(r){const d=deals.find(d=>d.request_id===r.id);if(d)return d.status==='completed'?'Сделка завершена. Можно оставить отзыв.':d.status==='cancelled'?'Сделка отменена. Подробности сохранены.':'Продавец выбран. Согласуйте дату и условия в этапах сделки.';if(r.status!=='open')return 'Желание закрыто. Его история сохранена.';if(requestLifetimeExpired(r))return 'Срок актуальности истёк. Подтвердите желание, если покупка ещё нужна.';const list=offers.filter(o=>o.request_id===r.id);return r.buyer_id===user?.id?list.length?'Сравните предложения и уточните доставку перед выбором продавца.':'Ждём предложений продавцов. Новые отклики появятся в уведомлениях.':myOfferForRequest(r.id)?'Предложение отправлено. Уточнения покупателя появятся в переписке.':'Проверьте характеристики и предложите свой вариант.'}
+function nextWishV58(r){const d=deals.find(d=>d.request_id===r.id);if(d)return d.status==='completed'?'Сделка завершена. Можно оставить отзыв.':d.status==='cancelled'?'Сделка отменена. Подробности сохранены.':'Продавец выбран. Согласуй дату и условия в этапах сделки.';if(r.status!=='open')return 'Желание закрыто. Его история сохранена.';if(requestLifetimeExpired(r))return 'Срок актуальности истёк. Подтверди желание, если покупка ещё нужна.';const list=offers.filter(o=>o.request_id===r.id);return r.buyer_id===user?.id?list.length?'Сравни предложения и уточни доставку перед выбором продавца.':'Ждём предложений продавцов. Новые отклики появятся в уведомлениях.':myOfferForRequest(r.id)?'Предложение отправлено. Уточнения покупателя появятся в переписке.':'Проверь характеристики и предложи свой вариант.'}
 function nextMarkupV58(r){return `<aside class="next-step-v58"><b>Следующий шаг</b><p>${esc(nextWishV58(r))}</p></aside>`}
 function comparisonPickV58(o){const r=requests.find(r=>r.id===o.request_id);if(!r||r.buyer_id!==user?.id||offers.filter(x=>x.request_id===r.id).length<2)return '';return `<label class="comparison-choice-v58"><input type="checkbox" value="${esc(o.id)}" ${comparisonOfferIds.has(o.id)?'checked':''} onchange="toggleComparisonForV58(this,'${r.id}')"> В сравнение</label>`}
 function comparisonPriceV58(o){const r=requests.find(r=>r.id===o.request_id);if(!r||r.buyer_id!==user?.id||offers.filter(x=>x.request_id===r.id).length<2)return '';return `<button class="mini-link" type="button" data-compare-count-v58 data-compare-request-v58="${r.id}" onclick="comparisonRequestId='${r.id}';openOfferComparison()" ${comparisonRequestId!==r.id||comparisonOfferIds.size<2?'disabled':''}>Сравнить (${comparisonRequestId===r.id?comparisonOfferIds.size:0}/3)</button>`}
 const compactOfferBaseV58=compactOfferCardV34;compactOfferCardV34=function(o,r,d,mine){let html=compactOfferBaseV58(o,r,d,mine);return html.replace('<div class="offer-summary-total-v50">','<div class="offer-summary-total-v50">'+comparisonPickV58(o)).replace('<dl>',comparisonPriceV58(o)+'<dl>')};
 const toggleComparisonBaseV58=toggleOfferComparison;toggleOfferComparison=function(input){toggleComparisonBaseV58(input);for(const b of document.querySelectorAll('[data-compare-count-v58]')){const count=b.dataset.compareRequestV58===comparisonRequestId?comparisonOfferIds.size:0;b.textContent='Сравнить ('+count+'/3)';b.disabled=count<2}for(const box of document.querySelectorAll('.comparison-choice-v58 input'))box.checked=comparisonOfferIds.has(box.value)};
-function selectionSummaryV58(o,r){const goods=offerGoodsCategory(r.category),cost=goods?offerShippingCost(o):0,n=quantityForV55(r);return `<section class="selection-summary-v58"><h3>${esc(r.title)}</h3><dl><div><dt>Количество</dt><dd>${n} ${goods?'шт.':'заказ'}</dd></div><div><dt>Цена продавца</dt><dd>${money(o.price)}</dd></div>${goods?`<div><dt>Доставка</dt><dd>${cost===null?'Нужно согласовать':money(cost)}</dd></div>`:''}<div><dt>Итого</dt><dd><b>${cost===null?'Пока неизвестно':money(Number(o.price)+cost)}</b></dd></div></dl>${cost===null?'<p class="notice small">Доставка не указана. Итоговая сумма может быть выше цены товара — уточните её в чате.</p>':''}${offerStatusMarkupV55(o)}<p class="small muted">Выбор закрывает желание для новых предложений. Оплата и получение не подтверждаются автоматически.</p></section>`}
-let selectionSnapshotV58=null;function selectionExpectedV58(id){if(selectionSnapshotV58?.id!==id||!accountCurrentV29(selectionSnapshotV58.stamp))throw Error('Откройте сводку стоимости заново');return selectionSnapshotV58}
+function selectionSummaryV58(o,r){const goods=offerGoodsCategory(r.category),cost=goods?offerShippingCost(o):0,n=quantityForV55(r);return `<section class="selection-summary-v58"><h3>${esc(r.title)}</h3><dl><div><dt>Количество</dt><dd>${n} ${goods?'шт.':'заказ'}</dd></div><div><dt>Цена продавца</dt><dd>${money(o.price)}</dd></div>${goods?`<div><dt>Доставка</dt><dd>${cost===null?'Нужно согласовать':money(cost)}</dd></div>`:''}<div><dt>Итого</dt><dd><b>${cost===null?'Пока неизвестно':money(Number(o.price)+cost)}</b></dd></div></dl>${cost===null?'<p class="notice small">Доставка не указана. Итоговая сумма может быть выше цены товара — уточни её в чате.</p>':''}${offerStatusMarkupV55(o)}<p class="small muted">Выбор закрывает желание для новых предложений. Оплата и получение не подтверждаются автоматически.</p></section>`}
+let selectionSnapshotV58=null;function selectionExpectedV58(id){if(selectionSnapshotV58?.id!==id||!accountCurrentV29(selectionSnapshotV58.stamp))throw Error('Открой сводку стоимости заново');return selectionSnapshotV58}
 const selectBaseV58=selectOffer,selectChatBaseV58=selectOfferFromChat;
-function openSelectionV58(id,chat=false){if(!requireAuth())return;const o=offers.find(o=>o.id===id),r=requests.find(r=>r.id===o?.request_id);if(!o||r?.buyer_id!==user.id)return toast('Выбор доступен покупателю');if(deals.some(d=>d.request_id===r.id))return toast('Продавец уже выбран');const reason=offerUnavailableV55(o);if(reason)return toast(reason);selectionSnapshotV58={id,price:o.price,description:o.description||'',stamp:accountStampV29()};enterViewV50('selection:'+id,()=>openSelectionV58(id,chat));modal({title:'Проверьте общую стоимость',body:selectionSummaryV58(o,r)+`<button class="btn block" type="button" data-main-action-v51 onclick="confirmSelectionV58('${id}',${chat},this)">Выбрать этого продавца</button><button class="btn ghost block" type="button" onclick="openChat('${id}')">Уточнить в чате</button>`})}
+function openSelectionV58(id,chat=false){if(!requireAuth())return;const o=offers.find(o=>o.id===id),r=requests.find(r=>r.id===o?.request_id);if(!o||r?.buyer_id!==user.id)return toast('Выбор доступен покупателю');if(deals.some(d=>d.request_id===r.id))return toast('Продавец уже выбран');const reason=offerUnavailableV55(o);if(reason)return toast(reason);selectionSnapshotV58={id,price:o.price,description:o.description||'',stamp:accountStampV29()};enterViewV50('selection:'+id,()=>openSelectionV58(id,chat));modal({title:'Проверь общую стоимость',body:selectionSummaryV58(o,r)+`<button class="btn block" type="button" data-main-action-v51 onclick="confirmSelectionV58('${id}',${chat},this)">Выбрать этого продавца</button><button class="btn ghost block" type="button" onclick="openChat('${id}')">Уточнить в чате</button>`})}
 selectOffer=function(id){return openSelectionV58(id,false)};selectOfferFromChat=function(id){return openSelectionV58(id,true)};
 async function confirmSelectionV58(id,chat,button){if(button.disabled)return;button.disabled=true;try{return await(chat?selectChatBaseV58:selectBaseV58)(id)}finally{if(button.isConnected)button.disabled=false}}
-const matchBaseV58=matchCard;matchCard=function(item){const html=matchBaseV58(item);return html.replace(/<span class="match-score">[\s\S]*?<\/span>/,'<span class="chip">По вашим условиям</span>').replace('<span class="chip">Рейтинг правил</span>','<span class="small muted">Бюджет покупателя</span>').replace('<div class="match-tags">','<p class="small muted">Почему в подборке:</p><div class="match-tags">')};
+const matchBaseV58=matchCard;matchCard=function(item){const html=matchBaseV58(item);return html.replace(/<span class="match-score">[\s\S]*?<\/span>/,'<span class="chip">По твоим условиям</span>').replace('<span class="chip">Рейтинг правил</span>','<span class="small muted">Бюджет покупателя</span>').replace('<div class="match-tags">','<p class="small muted">Почему в подборке:</p><div class="match-tags">')};
 // Small cover images; original signed links are preserved for full-screen viewing.
 const thumbnailCacheV58=new Map();let thumbnailStampV58=null;
 async function coverUrlV58(bucket,path){const stamp=accountStampV29();if(thumbnailStampV58!==stamp){thumbnailCacheV58.clear();thumbnailStampV58=stamp}const key=bucket+':'+path,prior=thumbnailCacheV58.get(key);if(prior&&prior.at>Date.now()-180000)return prior.failed?null:prior.promise;const promise=db.storage.from(bucket).createSignedUrl(path,300,{transform:{width:640,height:400,resize:'cover',quality:65}}).then(r=>r.error?null:r.data?.signedUrl).catch(()=>null);thumbnailCacheV58.set(key,{at:Date.now(),promise});return promise}
@@ -74,7 +74,7 @@ function fallbackPreviewV58(image){const cached=thumbnailCacheV58.get('hochu-off
 ;
 /* buyer-v58.js */
 async function buyerRpcV58(action='quota'){const{data,error}=await db.rpc('gimi_buyer_v58',{p_action:action});if(error)throw error;return data}
-function quotaMarkupV58(s){return `<strong>${Number(s.remaining)} из ${Number(s.limit)} публикаций осталось</strong><p>${s.plan==='paid'?'Подписка · 25 публикаций на 30 дней':'Бесплатно · '+Number(s.limit)+' публикаций в календарный месяц'}</p><p>Покупки, «Толпой» и бесплатная помощь считаются вместе. Закрытие и удаление не возвращают лимит; редактирование не расходует его.</p><p>Период до ${esc(new Date(s.period_end).toLocaleString('ru-RU',{timeZone:'Asia/Yekaterinburg',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))} · Екатеринбург</p>`}
+function quotaMarkupV58(s){return `<strong>${Number(s.remaining)} из ${Number(s.limit)} публикаций осталось</strong><p>${s.plan==='paid'?'Подписка · 25 публикаций на 30 дней':'Бесплатно · '+Number(s.limit)+' публикаций в календарный месяц'}</p><p>Покупки, «Вместе» и бесплатная помощь считаются вместе. Закрытие и удаление не возвращают лимит; редактирование не расходует его.</p><p>Период до ${esc(new Date(s.period_end).toLocaleString('ru-RU',{timeZone:'Asia/Yekaterinburg',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))} · Екатеринбург</p>`}
 async function loadQuotaIntoV58(host){if(!host||!user)return;const stamp=accountStampV29();host.textContent='Проверяем доступные публикации…';try{const s=await buyerRpcV58();if(!accountCurrentV29(stamp)||!host.isConnected)return;if(!s||!Number.isFinite(Number(s.remaining)))throw Error('Данные недоступны');host.innerHTML=quotaMarkupV58(s)+`<button type="button" class="btn ghost" onclick="openBuyerSubscriptionV58()">${s.plan==='paid'?'Моя подписка':'Подписка покупателя · 199 ₽'}</button>`}catch{if(accountCurrentV29(stamp)&&host.isConnected)host.innerHTML='<p>Не удалось получить лимит. При публикации сервер проверит доступные места.</p><button type="button" class="mini-link" onclick="loadQuotaIntoV58(this.parentElement)">Повторить</button>'}}
 function attachQuotaV58(){if(!user)return;const form=$('modal')?.querySelector('form');if(!form||!form.elements.title||!form.elements.city||form.querySelector('.buyer-quota-v58'))return;const box=document.createElement('aside');box.className='buyer-quota-v58';form.prepend(box);void loadQuotaIntoV58(box)}
 for(const name of ['openRequestEditor','newCrowdV200','openKindnessCreate']){const original=window[name];window[name]=function(...args){const result=original(...args);if(name!=='openRequestEditor'||!args[0])attachQuotaV58();return result}}
@@ -89,7 +89,7 @@ const tariffBaseV58=tariffRpcV35;tariffRpcV35=async function(action,data={}){con
 /* journey-v59.js */
 async function journeyRpcV59(action,data={}){const r=await db.rpc('gimi_journey_v59',{p_action:action,p_data:data});if(r.error)throw r.error;return r.data}
 const buyerBaseV59=buyerRpcV58;buyerRpcV58=function(action='quota'){return action==='quota'?journeyRpcV59('quota'):buyerBaseV59(action)};
-quotaMarkupV58=function(s){const b=s.by_kind,valid=b&&['wish','crowd','kindness'].every(k=>Number.isSafeInteger(Number(b[k]))&&Number(b[k])>=0)&&Number(b.wish)+Number(b.crowd)+Number(b.kindness)===Number(s.used),date=new Date(s.period_end).toLocaleString('ru-RU',{timeZone:'Asia/Yekaterinburg',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});return `<strong>Использовано ${Number(s.used)} из ${Number(s.limit)}</strong><p>Осталось ${Number(s.remaining)} публикаций · ${s.plan==='paid'?'подписка':'бесплатно'}</p>${valid?`<dl class="quota-breakdown-v59"><div><dt>Покупки</dt><dd>${Number(b.wish)}</dd></div><div><dt>Толпой</dt><dd>${Number(b.crowd)}</dd></div><div><dt>Помощь</dt><dd>${Number(b.kindness)}</dd></div></dl>`:'<p class="small muted">Подробная разбивка пока недоступна.</p>'}<p>${s.plan==='paid'?'Пакет действует до':'Бесплатный лимит обновится'} ${esc(date)} · Екатеринбург</p>${s.remaining>0&&s.remaining<=2?`<p class="quota-warning-v59" role="status">Осталось ${Number(s.remaining)} ${Number(s.remaining)===1?'место':'места'}. Можно сохранить черновик и опубликовать позже.</p>`:s.remaining===0?'<p class="quota-warning-v59">Свободных мест нет. Черновики и работа с уже опубликованными записями доступны.</p>':''}<p class="small muted">Покупки, «Толпой» и бесплатная помощь используют общий лимит. Закрытие и удаление не возвращают место, редактирование его не расходует.</p>`};
+quotaMarkupV58=function(s){const b=s.by_kind,valid=b&&['wish','crowd','kindness'].every(k=>Number.isSafeInteger(Number(b[k]))&&Number(b[k])>=0)&&Number(b.wish)+Number(b.crowd)+Number(b.kindness)===Number(s.used),date=new Date(s.period_end).toLocaleString('ru-RU',{timeZone:'Asia/Yekaterinburg',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});return `<strong>Использовано ${Number(s.used)} из ${Number(s.limit)}</strong><p>Осталось ${Number(s.remaining)} публикаций · ${s.plan==='paid'?'подписка':'бесплатно'}</p>${valid?`<dl class="quota-breakdown-v59"><div><dt>Покупки</dt><dd>${Number(b.wish)}</dd></div><div><dt>Вместе</dt><dd>${Number(b.crowd)}</dd></div><div><dt>Помощь</dt><dd>${Number(b.kindness)}</dd></div></dl>`:'<p class="small muted">Подробная разбивка пока недоступна.</p>'}<p>${s.plan==='paid'?'Пакет действует до':'Бесплатный лимит обновится'} ${esc(date)} · Екатеринбург</p>${s.remaining>0&&s.remaining<=2?`<p class="quota-warning-v59" role="status">Осталось ${Number(s.remaining)} ${Number(s.remaining)===1?'место':'места'}. Можно сохранить черновик и опубликовать позже.</p>`:s.remaining===0?'<p class="quota-warning-v59">Свободных мест нет. Черновики и работа с уже опубликованными записями доступны.</p>':''}<p class="small muted">Покупки, «Вместе» и бесплатная помощь используют общий лимит. Закрытие и удаление не возвращают место, редактирование его не расходует.</p>`};
 async function loadReminderPreferencesV59(host){const stamp=accountStampV29();try{const s=await journeyRpcV59('preferences');if(typeof s?.enabled!=='boolean')throw Error('Настройка недоступна');if(!accountCurrentV29(stamp)||!host.isConnected)return;host.innerHTML=`<label><input type="checkbox" ${s.enabled?'checked':''}> Напоминать о незавершённой сделке</label><p class="small muted">В колокольчике сайта — одно уведомление на сделку после трёх суток без смены этапа. Напоминания о согласованной дате остаются отдельными.</p><p role="status"></p>`;const input=host.querySelector('input');input.onchange=async()=>{input.disabled=true;try{await journeyRpcV59('preferences_set',{enabled:input.checked});if(accountCurrentV29(stamp)&&host.isConnected)host.querySelector('[role=status]').textContent='Настройка сохранена'}catch(e){if(accountCurrentV29(stamp)&&host.isConnected){input.checked=!input.checked;host.querySelector('[role=status]').textContent=e.message||'Не удалось сохранить'}}finally{if(input.isConnected)input.disabled=false}}}catch{if(accountCurrentV29(stamp)&&host.isConnected){host.textContent='Не удалось получить настройку напоминаний. ';const b=document.createElement('button');b.type='button';b.className='mini-link';b.textContent='Повторить';b.onclick=()=>loadReminderPreferencesV59(host);host.append(b)}}}
 const profileBaseV59=renderProfile;renderProfile=function(){const result=profileBaseV59();if(user&&configured){const host=document.createElement('section');host.className='reminder-preferences-v59';host.setAttribute('aria-label','Напоминания о сделках');host.textContent='Получаем настройку напоминаний…';$('profileContent').append(host);void loadReminderPreferencesV59(host)}return result};
 const needsReplyBaseV59=noticeNeedsReplyV36;noticeNeedsReplyV36=n=>!n.read_at&&n.title==='Сделка ждёт следующего шага'||needsReplyBaseV59(n);
@@ -97,11 +97,11 @@ let draftViewV59=false,draftSequenceV59=0;const accountDraftsV59=new Map();
 function helpKeyV59(){return 'gimi_help_draft_v59_'+user.id}
 function readHelpDraftV59(){if(!user)return null;try{const s=JSON.parse(localStorage.getItem(helpKeyV59())||'null');return s?.actor===user.id&&s.fields&&typeof s.fields==='object'?s:null}catch{return null}}
 function localDraftsV59(){if(!user)return[];return ['wish','crowd'].map(kind=>{const d=readLocalDraftV52(kind,user.id);return d?{...d,kind}:null}).concat(readHelpDraftV59()?[{...readHelpDraftV59(),kind:'kindness'}]:[]).filter(Boolean)}
-function bindHelpDraftV59(form){if(!form||!user||form.dataset.helpDraftV59)return;form.dataset.helpDraftV59='true';const stamp=accountStampV29(),actor=user.id,status=document.createElement('p');status.className='small muted';status.setAttribute('role','status');status.textContent='Черновик сохраняется на этом устройстве. Публикация — только после подтверждения.';form.prepend(status);const save=()=>{if(!accountCurrentV29(stamp)||!form.isConnected)return;const fields={};for(const name of ['title','body','city','category'])fields[name]=String(form.elements[name]?.value||'');if(!fields.title.trim()&&!fields.body.trim())return;try{localStorage.setItem('gimi_help_draft_v59_'+actor,JSON.stringify({actor,kind:'kindness',fields,updated:Date.now()}));status.textContent='Черновик сохранён на этом устройстве.'}catch{status.textContent='Не удалось сохранить черновик. Не закрывайте форму до публикации.'}};form.addEventListener('input',save);form.addEventListener('change',save)}
+function bindHelpDraftV59(form){if(!form||!user||form.dataset.helpDraftV59)return;form.dataset.helpDraftV59='true';const stamp=accountStampV29(),actor=user.id,status=document.createElement('p');status.className='small muted';status.setAttribute('role','status');status.textContent='Черновик сохраняется на этом устройстве. Публикация — только после подтверждения.';form.prepend(status);const save=()=>{if(!accountCurrentV29(stamp)||!form.isConnected)return;const fields={};for(const name of ['title','body','city','category'])fields[name]=String(form.elements[name]?.value||'');if(!fields.title.trim()&&!fields.body.trim())return;try{localStorage.setItem('gimi_help_draft_v59_'+actor,JSON.stringify({actor,kind:'kindness',fields,updated:Date.now()}));status.textContent='Черновик сохранён на этом устройстве.'}catch{status.textContent='Не удалось сохранить черновик. Не закрывай форму до публикации.'}};form.addEventListener('input',save);form.addEventListener('change',save)}
 const kindnessBaseV59=kindnessRpc;kindnessRpc=async function(action,data={}){const stamp=accountStampV29(),actor=user?.id,result=await kindnessBaseV59(action,data);if(action==='create'&&accountCurrentV29(stamp))try{localStorage.removeItem('gimi_help_draft_v59_'+actor)}catch{}return result};
-function draftCardV59(d,remote=false){const title=remote?d.data?.title:d.fields?.title,label=remote?'Покупка · в аккаунте':{wish:'Покупка',crowd:'Толпой',kindness:'Помощь'}[d.kind];return `<article class="card draft-card-v59"><span class="chip">Черновик · ${esc(label)}</span><h3>${esc(title||'Без названия')}</h3><p class="small muted">${esc(new Date(remote?d.updated_at:d.updated).toLocaleString('ru-RU'))}</p><div class="row"><button type="button" class="btn" data-main-action-v51 onclick="${remote?`continueAccountDraftV59('${d.id}',this)`:`continueLocalDraftV59('${d.kind}',this)`}">Продолжить</button><button type="button" class="btn ghost" onclick="${remote?`deleteAccountDraftV59('${d.id}',this)`:`deleteDeviceDraftV59('${d.kind}')`}">${remote?'Удалить из аккаунта':'Удалить с устройства'}</button></div></article>`}
+function draftCardV59(d,remote=false){const title=remote?d.data?.title:d.fields?.title,label=remote?'Покупка · в аккаунте':{wish:'Покупка',crowd:'Вместе',kindness:'Помощь'}[d.kind];return `<article class="card draft-card-v59"><span class="chip">Черновик · ${esc(label)}</span><h3>${esc(title||'Без названия')}</h3><p class="small muted">${esc(new Date(remote?d.updated_at:d.updated).toLocaleString('ru-RU'))}</p><div class="row"><button type="button" class="btn" data-main-action-v51 onclick="${remote?`continueAccountDraftV59('${d.id}',this)`:`continueLocalDraftV59('${d.kind}',this)`}">Продолжить</button><button type="button" class="btn ghost" onclick="${remote?`deleteAccountDraftV59('${d.id}',this)`:`deleteDeviceDraftV59('${d.kind}')`}">${remote?'Удалить из аккаунта':'Удалить с устройства'}</button></div></article>`}
 async function loadAccountDraftsV59(host,seq,localId){const stamp=accountStampV29();try{const rows=await socialRpc('drafts');if(!accountCurrentV29(stamp)||seq!==draftSequenceV59||!host.isConnected||!draftViewV59)return;if(!Array.isArray(rows))throw Error('Некорректный ответ');const localIds=new Set(localDraftsV59().filter(local=>local.kind==='wish').map(local=>local.id));const filtered=rows.filter(d=>!localIds.has(d.id)&&!requests.some(r=>r.id===d.id));for(const d of filtered)accountDraftsV59.set(d.id,d);host.innerHTML=filtered.length?'<h3>В аккаунте</h3><p class="small muted">Фото восстанавливаются на устройстве, где они были добавлены.</p>'+filtered.map(d=>draftCardV59(d,true)).join(''):'<p class="small muted">Других черновиков в аккаунте нет.</p>'}catch{if(accountCurrentV29(stamp)&&seq===draftSequenceV59&&host.isConnected){host.innerHTML='<p class="small muted">Не удалось загрузить черновики аккаунта.</p><button class="mini-link" type="button" onclick="renderActivity()">Повторить</button>'}}}
-function renderDraftsV59(){const seq=++draftSequenceV59,rows=localDraftsV59(),host=$('activityContent');host.innerHTML='<h3>На этом устройстве</h3><p class="small muted">Черновики не расходуют лимит и не публикуются автоматически.</p>'+(rows.length?rows.map(d=>draftCardV59(d)).join(''):'<div class="empty">На устройстве пока нет черновиков.<p class="small muted">Начните новое желание — незавершённую запись можно будет продолжить здесь.</p><button class="btn ghost" type="button" onclick="openRequest()">Создать желание</button></div>')+'<section id="accountDraftListV59">Загружаем черновики аккаунта…</section>';void loadAccountDraftsV59($('accountDraftListV59'),seq,rows.find(d=>d.kind==='wish')?.id)}
+function renderDraftsV59(){const seq=++draftSequenceV59,rows=localDraftsV59(),host=$('activityContent');host.innerHTML='<h3>На этом устройстве</h3><p class="small muted">Черновики не расходуют лимит и не публикуются автоматически.</p>'+(rows.length?rows.map(d=>draftCardV59(d)).join(''):'<div class="empty">На устройстве пока нет черновиков.<p class="small muted">Начни новое желание — незавершённую запись можно будет продолжить здесь.</p><button class="btn ghost" type="button" onclick="openRequest()">Создать желание</button></div>')+'<section id="accountDraftListV59">Загружаем черновики аккаунта…</section>';void loadAccountDraftsV59($('accountDraftListV59'),seq,rows.find(d=>d.kind==='wish')?.id)}
 function draftToggleV59(){let bar=$('draftViewToggleV59');if(!bar){bar=document.createElement('div');bar.id='draftViewToggleV59';bar.className='activity-view-v59';bar.setAttribute('role','group');bar.setAttribute('aria-label','Опубликованное и черновики');bar.innerHTML='<button type="button" onclick="setDraftViewV59(false)">Мои записи</button><button type="button" onclick="setDraftViewV59(true)">Черновики</button>';$('activity').querySelector('.activity-tabs-v34').before(bar)}bar.hidden=!user;bar.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(draftViewV59===!!i)))}
 const activityBaseV59=renderActivityV34;renderActivityV34=function(){if(!user)draftViewV59=false;if(draftViewV59){activitySequenceV34++;$('activityToolsV34').replaceChildren();renderDraftsV59()}else{draftSequenceV59++;activityBaseV59()}$('activity').querySelector('.activity-tabs-v34').hidden=draftViewV59;draftToggleV59()};
 function setDraftViewV59(value){draftViewV59=!!value;renderActivity()}
@@ -115,8 +115,8 @@ async function deleteAccountDraftV59(id,button){return workspaceBusy(button,asyn
 
 function archiveKeyV59(kind,id,actor=user?.id){if(!['wish','crowd'].includes(kind)||!/^[a-f0-9-]{36}$/i.test(String(id)))throw Error('Некорректный черновик');return 'gimi_draft_archive_v59_'+actor+'_'+kind+'_'+id}
 const localDraftBaseV59=localDraftsV59;localDraftsV59=function(){const rows=localDraftBaseV59();if(!user)return rows;const prefix='gimi_draft_archive_v59_'+user.id+'_';try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key.startsWith(prefix))continue;const d=JSON.parse(localStorage.getItem(key));if(d?.actor===user.id&&['wish','crowd'].includes(d.kind)&&/^[a-f0-9-]{36}$/i.test(String(d.id))&&d.fields&&!rows.some(x=>x.kind===d.kind&&x.id===d.id))rows.push({...d,archived:true})}}catch{}return rows.sort((a,b)=>(Number(b.updated)||0)-(Number(a.updated)||0))};
-async function archiveCurrentDraftV59(kind,nextId){if(!user)return;const stamp=accountStampV29(),actor=user.id,saved=readLocalDraftV52(kind,actor);if(!saved||saved.id===nextId)return;const key=draftKeyV52(kind,actor),archiveKey=archiveKeyV59(kind,saved.id,actor);await(draftMediaQueuesV54.get(key)||Promise.resolve());let record,readFailed=false;try{record=await draftMediaTransactionV54('readonly',store=>store.get(key))}catch{readFailed=true}if(!accountCurrentV29(stamp))throw Error('Аккаунт изменился');if(readFailed&&globalThis.indexedDB&&!localDraftPhotosV52.has(key))throw Error('Не удалось проверить сохранённые фото. Повторите попытку перед переключением черновика.');const files=record?.id===saved.id&&Array.isArray(record.files)?record.files:localDraftPhotosV52.get(key)||[];if(files.length){await draftMediaTransactionV54('readwrite',store=>store.put({key:archiveKey,id:saved.id,files,updated:Date.now()}));localDraftPhotosV52.set(archiveKey,files)}if(!accountCurrentV29(stamp))throw Error('Аккаунт изменился');localStorage.setItem(archiveKey,JSON.stringify({...saved,actor,kind,archived:true,photo_count:files.length}))}
-const continueLocalBaseV59=continueLocalDraftV59;continueLocalDraftV59=async function(kind,button,id=null){if(kind==='kindness')return continueLocalBaseV59(kind,button);if(!user||button?.disabled)return;const stamp=accountStampV29(),actor=user.id;if(button)button.disabled=true;try{id ||=button?.closest('.draft-card-v59')?.dataset.deviceIdV59;const saved=localDraftsV59().find(d=>d.kind===kind&&(!id||d.id===id));if(!saved)return toast('Черновик уже удалён');await archiveCurrentDraftV59(kind,saved.id);let files;if(saved.archived){const key=archiveKeyV59(kind,saved.id,actor);let record;try{record=await draftMediaTransactionV54('readonly',store=>store.get(key))}catch{}files=record?.id===saved.id?record.files:localDraftPhotosV52.get(key);if(saved.photo_count>0&&!files?.length)throw Error('Фото черновика пока не удалось восстановить. Повторите попытку.')}if(!accountCurrentV29(stamp))return;kind==='wish'?openRequest():newCrowdV200();const binding=localDraftBindingsV52.get(kind);if(!binding)return;if(Array.isArray(files))localDraftPhotosV52.set(draftKeyV52(kind,actor),files);const restored=await restoreLocalDraftV52(binding,kind,saved);if(!accountCurrentV29(stamp)||!binding.form.isConnected||restored===false)return;binding.form.querySelector('.draft-actions-v52')?.remove();binding.status.textContent='Черновик восстановлен. Фотографий: '+(kind==='wish'?requestEditorState.files.length:crowdDraftV43.photos.length)+'. Проверьте его перед публикацией.';showWizardStepV59(binding.form,1)}catch(e){if(accountCurrentV29(stamp))toast(e.message||'Не удалось восстановить черновик')}finally{if(button?.isConnected)button.disabled=false}};
+async function archiveCurrentDraftV59(kind,nextId){if(!user)return;const stamp=accountStampV29(),actor=user.id,saved=readLocalDraftV52(kind,actor);if(!saved||saved.id===nextId)return;const key=draftKeyV52(kind,actor),archiveKey=archiveKeyV59(kind,saved.id,actor);await(draftMediaQueuesV54.get(key)||Promise.resolve());let record,readFailed=false;try{record=await draftMediaTransactionV54('readonly',store=>store.get(key))}catch{readFailed=true}if(!accountCurrentV29(stamp))throw Error('Аккаунт изменился');if(readFailed&&globalThis.indexedDB&&!localDraftPhotosV52.has(key))throw Error('Не удалось проверить сохранённые фото. Повтори попытку перед переключением черновика.');const files=record?.id===saved.id&&Array.isArray(record.files)?record.files:localDraftPhotosV52.get(key)||[];if(files.length){await draftMediaTransactionV54('readwrite',store=>store.put({key:archiveKey,id:saved.id,files,updated:Date.now()}));localDraftPhotosV52.set(archiveKey,files)}if(!accountCurrentV29(stamp))throw Error('Аккаунт изменился');localStorage.setItem(archiveKey,JSON.stringify({...saved,actor,kind,archived:true,photo_count:files.length}))}
+const continueLocalBaseV59=continueLocalDraftV59;continueLocalDraftV59=async function(kind,button,id=null){if(kind==='kindness')return continueLocalBaseV59(kind,button);if(!user||button?.disabled)return;const stamp=accountStampV29(),actor=user.id;if(button)button.disabled=true;try{id ||=button?.closest('.draft-card-v59')?.dataset.deviceIdV59;const saved=localDraftsV59().find(d=>d.kind===kind&&(!id||d.id===id));if(!saved)return toast('Черновик уже удалён');await archiveCurrentDraftV59(kind,saved.id);let files;if(saved.archived){const key=archiveKeyV59(kind,saved.id,actor);let record;try{record=await draftMediaTransactionV54('readonly',store=>store.get(key))}catch{}files=record?.id===saved.id?record.files:localDraftPhotosV52.get(key);if(saved.photo_count>0&&!files?.length)throw Error('Фото черновика пока не удалось восстановить. Повтори попытку.')}if(!accountCurrentV29(stamp))return;kind==='wish'?openRequest():newCrowdV200();const binding=localDraftBindingsV52.get(kind);if(!binding)return;if(Array.isArray(files))localDraftPhotosV52.set(draftKeyV52(kind,actor),files);const restored=await restoreLocalDraftV52(binding,kind,saved);if(!accountCurrentV29(stamp)||!binding.form.isConnected||restored===false)return;binding.form.querySelector('.draft-actions-v52')?.remove();binding.status.textContent='Черновик восстановлен. Фотографий: '+(kind==='wish'?requestEditorState.files.length:crowdDraftV43.photos.length)+'. Проверь его перед публикацией.';showWizardStepV59(binding.form,1)}catch(e){if(accountCurrentV29(stamp))toast(e.message||'Не удалось восстановить черновик')}finally{if(button?.isConnected)button.disabled=false}};
 function removeArchiveV59(kind,id,actor){const key=archiveKeyV59(kind,id,actor);localStorage.removeItem(key);localDraftPhotosV52.delete(key);void queueDraftMediaV54(key,()=>draftMediaTransactionV54('readwrite',store=>store.delete(key))).catch(()=>{})}
 const deleteLocalBaseV59=deleteLocalDraftV52;deleteLocalDraftV52=function(kind,actor){const saved=readLocalDraftV52(kind,actor),binding=localDraftBindingsV52.get(kind),id=binding?.form.isConnected?(binding.state.id||binding.state.token):saved?.id;deleteLocalBaseV59(kind,actor);if(id)try{removeArchiveV59(kind,id,actor)}catch{}};
 const deleteDeviceBaseV59=deleteDeviceDraftV59;deleteDeviceDraftV59=function(kind,id=null){if(!user)return;if(id&&typeof id==='object')id=id.closest('.draft-card-v59')?.dataset.deviceIdV59;const current=kind==='kindness'?null:readLocalDraftV52(kind,user.id);if(kind!=='kindness'&&id&&id!==current?.id){try{removeArchiveV59(kind,id,user.id);renderActivity()}catch{toast('Не удалось удалить черновик')}return}return deleteDeviceBaseV59(kind)};
@@ -135,9 +135,9 @@ function setupWizardV59(form,kind){if(!form||form.wizardV59)return;if(kind==='wi
  if(kind==='wish'){submit.textContent='Проверить желание';actions2.append(submit)}else{actions2.append(button('Проверить публикацию',()=>{if(validateWizardStepV59(form,2)){buildWizardReviewV59(form);showWizardStepV59(form,3,true)}}));const actions3=document.createElement('div');actions3.className='wizard-actions-v59';actions3.append(button('Изменить условия',()=>showWizardStepV59(form,2,true)));submit.textContent='Подтвердить и опубликовать';actions3.append(submit);sections[2].append(actions3)}
  form.wizardV59={kind,step:1,sections,progress,signature:null};let invalidStep=null;form.addEventListener('invalid',e=>{const step=e.target.closest('[data-wizard-step-v59]')?.dataset.wizardStepV59;if(step&&!invalidStep){invalidStep=Number(step);showWizardStepV59(form,invalidStep);queueMicrotask(()=>{invalidStep=null})}},true);
  form.addEventListener('keydown',e=>{if(e.key==='Enter'&&form.wizardV59.step===1&&e.target.tagName==='INPUT'&&!['file','checkbox','radio'].includes(e.target.type)){e.preventDefault();if(validateWizardStepV59(form,1))showWizardStepV59(form,2,true)}});
- form.addEventListener('submit',e=>{const w=form.wizardV59;if(w.step===1){e.preventDefault();e.stopImmediatePropagation();if(validateWizardStepV59(form,1))showWizardStepV59(form,2,true)}else if(w.kind!=='wish'&&w.step===2){e.preventDefault();e.stopImmediatePropagation();if(validateWizardStepV59(form,2)){buildWizardReviewV59(form);showWizardStepV59(form,3,true)}}else if(w.kind!=='wish'&&w.step===3&&w.signature!==wizardFingerprintV59(form)){e.preventDefault();e.stopImmediatePropagation();showWizardStepV59(form,2,true);toast('Данные изменились. Проверьте публикацию ещё раз.')}},true);showWizardStepV59(form,1)}
+ form.addEventListener('submit',e=>{const w=form.wizardV59;if(w.step===1){e.preventDefault();e.stopImmediatePropagation();if(validateWizardStepV59(form,1))showWizardStepV59(form,2,true)}else if(w.kind!=='wish'&&w.step===2){e.preventDefault();e.stopImmediatePropagation();if(validateWizardStepV59(form,2)){buildWizardReviewV59(form);showWizardStepV59(form,3,true)}}else if(w.kind!=='wish'&&w.step===3&&w.signature!==wizardFingerprintV59(form)){e.preventDefault();e.stopImmediatePropagation();showWizardStepV59(form,2,true);toast('Данные изменились. Проверь публикацию ещё раз.')}},true);showWizardStepV59(form,1)}
 function showWizardStepV59(form,step,focus=false){const w=form?.wizardV59;if(!w)return;w.step=step;for(const[at,section]of w.sections.entries())section.hidden=at+1!==step;w.progress.querySelectorAll('li').forEach((li,i)=>{if(i+1===step)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current')});w.progress.querySelector('[role=status]').textContent='Шаг '+step+' из 3';if(focus){w.progress.tabIndex=-1;w.progress.focus();w.progress.scrollIntoView({block:'start'})}}
-function validateWizardStepV59(form,step){const w=form.wizardV59;if(!w)return true;if(step===1&&form.querySelector('.category-picker')&&!isKnownCategory(form.elements.category?.value)){toast('Выберите категорию');const field=form.querySelector('[name=categoryParent]');field?.focus();return false}for(const field of w.sections[step-1].querySelectorAll('input,select,textarea'))if(field.willValidate&&!field.checkValidity()){field.reportValidity();return false}if(step===2&&w.kind==='crowd')try{descriptionWithBrand(new FormData(form),form.elements.category.value,1000)}catch(e){toast(e.message);return false}return true}
+function validateWizardStepV59(form,step){const w=form.wizardV59;if(!w)return true;if(step===1&&form.querySelector('.category-picker')&&!isKnownCategory(form.elements.category?.value)){toast('Выбери категорию');const field=form.querySelector('[name=categoryParent]');field?.focus();return false}for(const field of w.sections[step-1].querySelectorAll('input,select,textarea'))if(field.willValidate&&!field.checkValidity()){field.reportValidity();return false}if(step===2&&w.kind==='crowd')try{descriptionWithBrand(new FormData(form),form.elements.category.value,1000)}catch(e){toast(e.message);return false}return true}
 function wizardFingerprintV59(form){const w=form.wizardV59;return JSON.stringify({fields:draftFieldsV52(form),photos:w.kind==='crowd'?(crowdDraftV43?.photos||[]).map(p=>[p.file.name,p.file.size,p.file.lastModified]):[]})}
 function buildWizardReviewV59(form){const w=form.wizardV59,host=w.sections[2];host.querySelector('.wizard-review-v59')?.remove();const review=document.createElement('article');review.className='card wizard-review-v59';const title=document.createElement('h3');title.textContent=form.elements.title.value;review.append(title);const labels={category:'Категория',city:'Город',target:'Участников',days:'Дней на сбор',wanted_price:'Желаемая цена за единицу',body:'Описание',description:'Описание'};for(const[name,label]of Object.entries(labels)){const value=form.elements[name]?.value;if(!value)continue;const p=document.createElement('p');p.className='qa-text';p.textContent=label+': '+value+(name==='wanted_price'?' ₽/шт.':'');review.append(p)}for(const field of form.elements){if(!field.name?.startsWith('detail_')||!field.value||field.type==='hidden')continue;const p=document.createElement('p');p.className='qa-text';const label=field.closest('label')?.querySelector('.fieldlabel')?.textContent||({detail_brand:'Бренд / марка',detail_model:'Модель',detail_generation:'Поколение',detail_storage:'Память'}[field.name])||'Характеристика';p.textContent=label+': '+field.value;review.append(p)}if(w.kind==='crowd'){const photos=crowdDraftV43?.photos||[];const p=document.createElement('p');p.textContent='Фотографий: '+photos.length;review.append(p);const grid=document.createElement('div');grid.className='wizard-photos-v59';for(const photo of photos)if(photo.url){const image=document.createElement('img');image.src=photo.url;image.alt='Фото перед публикацией';grid.append(image)}review.append(grid)}const note=document.createElement('p');note.className='small muted';note.textContent='Это проверка. Публикация появится только после нажатия «Подтвердить и опубликовать».';review.append(note);host.prepend(review);w.signature=wizardFingerprintV59(form)}
 for(const[name,kind]of [['openRequestEditor','wish'],['newCrowdV200','crowd'],['openKindnessCreate','kindness']]){const base=window[name];window[name]=function(...args){const result=base(...args),form=$('modal')?.querySelector('form');if(!form?.elements.title||!form.elements.city)return result;if(kind==='kindness')bindHelpDraftV59(form);setupWizardV59(form,kind);return result}}
@@ -153,9 +153,9 @@ const compactBaseV59=compactOfferCardV34;compactOfferCardV34=function(o,r,d,mine
 let catalogKindV60='wishes',catalogGroupsV60=[],catalogGroupAtV60=0,catalogGroupAttemptV60=0,catalogGroupBusyV60=false,catalogGroupErrorV60='',catalogGroupSequenceV60=0;
 function catalogKindKeyV60(){return 'gimi_catalog_kind_v60_'+(user?.id||'guest')}
 function setCatalogKindV60(kind){if(!['wishes','crowd'].includes(kind))return;rememberPageV36('catalog');catalogKindV60=kind;try{sessionStorage.setItem(catalogKindKeyV60(),kind)}catch{}renderCatalog()}
-function prepareCatalogKindsV60(){let bar=$('catalogKindsV60');if(!bar){bar=document.createElement('div');bar.id='catalogKindsV60';bar.className='catalog-kinds-v60';bar.setAttribute('role','group');bar.setAttribute('aria-label','Тип объявлений каталога');bar.innerHTML='<button type="button" onclick="setCatalogKindV60(\'wishes\')">Желания</button><button type="button" onclick="setCatalogKindV60(\'crowd\')">Толпой</button>';$('catalog').querySelector('.catalog-tools-v37').before(bar)}bar.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(catalogKindV60===(i?'crowd':'wishes'))));$('catalogAuctionTools').hidden=catalogKindV60==='crowd';let create=$('catalogCreateV60');if(!create){create=$('catalog').querySelector(':scope > .row button[onclick="openRequest()"]');if(create)create.id='catalogCreateV60'}if(create&&create.dataset.kindV60!==catalogKindV60){create.dataset.kindV60=catalogKindV60;create.textContent=catalogKindV60==='crowd'?'Создать группу':'Создать желание';create.setAttribute('onclick',catalogKindV60==='crowd'?'newCrowdV200()':'openRequest()')}for(const b of $('catalog').querySelectorAll('.catalog-menu-v37 button'))if(/openSaveSearch|openSavedSearches/.test(b.getAttribute('onclick')||'')){b.dataset.wishOnlyV60='true';b.hidden=catalogKindV60==='crowd';}for(const [id,bound]of [['catalogMinV2321','от'],['catalogMaxV2321','до']]){const label=$(id)?.parentElement,text=label?.firstChild,wanted=(catalogKindV60==='crowd'?'Желаемая цена за единицу ':'Бюджет ')+bound+', ₽';if(text?.nodeType===3&&text.textContent!==wanted)text.textContent=wanted}const status=$('catalogFilterOverlayV2321')?.querySelector('[data-detail-filter="requestStatus"]');const title=$('catalogFilterTitleV2321'),titleText=catalogKindV60==='crowd'?'Фильтры групп':'Фильтры желаний';if(title&&title.textContent!==titleText)title.textContent=titleText;const search=$('search');search.placeholder=catalogKindV60==='crowd'?'Поиск групп и городов':'Поиск по названию и городу';search.setAttribute('aria-label',catalogKindV60==='crowd'?'Поиск групповых покупок':'Поиск желаний');if(status){status.closest('label').dataset.wishOnlyV60='true';status.disabled=catalogKindV60==='crowd';status.closest('label').hidden=catalogKindV60==='crowd'}}
+function prepareCatalogKindsV60(){let bar=$('catalogKindsV60');if(!bar){bar=document.createElement('div');bar.id='catalogKindsV60';bar.className='catalog-kinds-v60';bar.setAttribute('role','group');bar.setAttribute('aria-label','Тип объявлений каталога');bar.innerHTML='<button type="button" onclick="setCatalogKindV60(\'wishes\')">Желания</button><button type="button" onclick="setCatalogKindV60(\'crowd\')">Вместе</button>';$('catalog').querySelector('.catalog-tools-v37').before(bar)}bar.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(catalogKindV60===(i?'crowd':'wishes'))));$('catalogAuctionTools').hidden=catalogKindV60==='crowd';let create=$('catalogCreateV60');if(!create){create=$('catalog').querySelector(':scope > .row button[onclick="openRequest()"]');if(create)create.id='catalogCreateV60'}if(create&&create.dataset.kindV60!==catalogKindV60){create.dataset.kindV60=catalogKindV60;create.textContent=catalogKindV60==='crowd'?'Создать группу':'Создать желание';create.setAttribute('onclick',catalogKindV60==='crowd'?'newCrowdV200()':'openRequest()')}for(const b of $('catalog').querySelectorAll('.catalog-menu-v37 button'))if(/openSaveSearch|openSavedSearches/.test(b.getAttribute('onclick')||'')){b.dataset.wishOnlyV60='true';b.hidden=catalogKindV60==='crowd';}for(const [id,bound]of [['catalogMinV2321','от'],['catalogMaxV2321','до']]){const label=$(id)?.parentElement,text=label?.firstChild,wanted=(catalogKindV60==='crowd'?'Желаемая цена за единицу ':'Бюджет ')+bound+', ₽';if(text?.nodeType===3&&text.textContent!==wanted)text.textContent=wanted}const status=$('catalogFilterOverlayV2321')?.querySelector('[data-detail-filter="requestStatus"]');const title=$('catalogFilterTitleV2321'),titleText=catalogKindV60==='crowd'?'Фильтры групп':'Фильтры желаний';if(title&&title.textContent!==titleText)title.textContent=titleText;const search=$('search');search.placeholder=catalogKindV60==='crowd'?'Поиск групп и городов':'Поиск по названию и городу';search.setAttribute('aria-label',catalogKindV60==='crowd'?'Поиск групповых покупок':'Поиск желаний');if(status){status.closest('label').dataset.wishOnlyV60='true';status.disabled=catalogKindV60==='crowd';status.closest('label').hidden=catalogKindV60==='crowd'}}
 function filteredGroupsV60(f){const details={...(f.details||{})};delete details.requestStatus;return catalogGroupsV60.filter(c=>c.status==='open'&&Date.parse(c.ends_at)>Date.now()&&categoryMatches(c.category,f.category)&&brandMatchesRequest(c,f.brand)&&modelMatchesRequest(c,f.model,f.brand)&&requestSearchMatches(c,f.query||'')&&cityMatchesRequest(c.city,f.city)&&matchesDetailFilter(c,details)&&(f.min===''||c.wanted_price!=null&&Number(c.wanted_price)>=Number(f.min))&&(f.max===''||c.wanted_price!=null&&Number(c.wanted_price)<=Number(f.max)))}
-function paintCatalogGroupsV60(){const host=$('catalogRequests');if(!host||catalogKindV60!=='crowd')return;const f=filterStateV54('catalog'),rows=filteredGroupsV60(f),knownFirst=(a,b)=>a.wanted_price==null?b.wanted_price==null?0:1:b.wanted_price==null?-1:0;rows.sort(f.sort==='ending'?(a,b)=>Date.parse(a.ends_at)-Date.parse(b.ends_at):f.sort==='collected'?(a,b)=>Math.min(1,(Number(b.members)||0)/Math.max(1,Number(b.target_size)||1))-Math.min(1,(Number(a.members)||0)/Math.max(1,Number(a.target_size)||1))||Date.parse(a.ends_at)-Date.parse(b.ends_at):f.sort==='cheap'?(a,b)=>knownFirst(a,b)||(Number(a.wanted_price)-Number(b.wanted_price)):f.sort==='expensive'?(a,b)=>knownFirst(a,b)||(Number(b.wanted_price)-Number(a.wanted_price)):(a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));host.innerHTML=(catalogGroupErrorV60?'<p class="notice" role="status">Не удалось обновить группы. Ранее загруженные записи сохранены.</p><button type="button" class="mini-link" onclick="loadCatalogGroupsV60(true)">Повторить загрузку</button>':'')+(rows.length?catalogMarkupV62(rows,'crowd',crowdCardV43):catalogGroupBusyV60?'<p class="loader" role="status">Загружаем группы…</p>':catalogGroupErrorV60?'<p class="small muted">Список пока недоступен. Повторите загрузку.</p>':'<div class="empty">Групп с открытым набором по этим условиям нет.<p class="small muted">Попробуйте изменить поиск или создать свою группу.</p><button class="btn ghost" type="button" onclick="clearCatalogSearchV57()">Сбросить поиск</button><button class="btn ghost" type="button" onclick="newCrowdV200()">Создать группу</button></div>');$('catalogFilterSummary').textContent=catalogGroupErrorV60&&!catalogGroupAtV60?'Толпой · список пока недоступен':'Толпой · открытый набор · '+countWordV37(rows.length,'группа','группы','групп')+' · цена за единицу';renderFilterChipsV54('catalog');void queueCrowdPhotosV43(host)}
+function paintCatalogGroupsV60(){const host=$('catalogRequests');if(!host||catalogKindV60!=='crowd')return;const f=filterStateV54('catalog'),rows=filteredGroupsV60(f),knownFirst=(a,b)=>a.wanted_price==null?b.wanted_price==null?0:1:b.wanted_price==null?-1:0;rows.sort(f.sort==='ending'?(a,b)=>Date.parse(a.ends_at)-Date.parse(b.ends_at):f.sort==='collected'?(a,b)=>Math.min(1,(Number(b.members)||0)/Math.max(1,Number(b.target_size)||1))-Math.min(1,(Number(a.members)||0)/Math.max(1,Number(a.target_size)||1))||Date.parse(a.ends_at)-Date.parse(b.ends_at):f.sort==='cheap'?(a,b)=>knownFirst(a,b)||(Number(a.wanted_price)-Number(b.wanted_price)):f.sort==='expensive'?(a,b)=>knownFirst(a,b)||(Number(b.wanted_price)-Number(a.wanted_price)):(a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));host.innerHTML=(catalogGroupErrorV60?'<p class="notice" role="status">Не удалось обновить группы. Ранее загруженные записи сохранены.</p><button type="button" class="mini-link" onclick="loadCatalogGroupsV60(true)">Повторить загрузку</button>':'')+(rows.length?catalogMarkupV62(rows,'crowd',crowdCardV43):catalogGroupBusyV60?'<p class="loader" role="status">Загружаем группы…</p>':catalogGroupErrorV60?'<p class="small muted">Список пока недоступен. Повтори загрузку.</p>':'<div class="empty">Групп с открытым набором по этим условиям нет.<p class="small muted">Попробуй изменить поиск или создать свою группу.</p><button class="btn ghost" type="button" onclick="clearCatalogSearchV57()">Сбросить поиск</button><button class="btn ghost" type="button" onclick="newCrowdV200()">Создать группу</button></div>');$('catalogFilterSummary').textContent=catalogGroupErrorV60&&!catalogGroupAtV60?'Вместе · список пока недоступен':'Вместе · открытый набор · '+countWordV37(rows.length,'группа','группы','групп')+' · цена за единицу';renderFilterChipsV54('catalog');void queueCrowdPhotosV43(host)}
 async function loadCatalogGroupsV60(force=false){if(!db||!configured||catalogGroupBusyV60||!force&&catalogGroupAttemptV60&&Date.now()-catalogGroupAttemptV60<60000)return;const stamp=accountStampV29(),seq=++catalogGroupSequenceV60;catalogGroupBusyV60=true;catalogGroupAttemptV60=Date.now();catalogGroupErrorV60='';paintCatalogGroupsV60();try{let rows=[],offset=0;for(;;){const s=await loadDeadlineV601(crowdRpcV43('feed',{offset}),loadTimingV601.page);if(!accountCurrentV29(stamp)||seq!==catalogGroupSequenceV60)return;if(!Array.isArray(s?.items))throw Error('Некорректный ответ');rows.push(...s.items);if(!s.more)break;if(!s.items.length)throw Error('Не удалось продолжить список');offset+=s.items.length}catalogGroupsV60=[...new Map(rows.map(c=>[c.id,c])).values()];catalogGroupAtV60=Date.now()}catch(e){if(accountCurrentV29(stamp)&&seq===catalogGroupSequenceV60)catalogGroupErrorV60=e.message||'Ошибка загрузки'}finally{if(seq===catalogGroupSequenceV60){catalogGroupBusyV60=false;if(accountCurrentV29(stamp)){paintCatalogGroupsV60();if(!$('catalogFilterOverlayV2321').hidden)updateFilterPreviewV54('catalog')}}}}
 const catalogBaseV60=renderCatalog;renderCatalog=function(){prepareCatalogKindsV60();if(catalogKindV60==='wishes')return catalogBaseV60();paintCatalogGroupsV60();if(mode==='catalog')void loadCatalogGroupsV60()};
 const filterCountBaseV60=countFilterResultsV54;countFilterResultsV54=function(source,f){if(source==='catalog'&&catalogKindV60==='crowd')return filterRangeValidV54(f)&&catalogGroupAtV60?filteredGroupsV60(f).length:null;return filterCountBaseV60(source,f)};
@@ -176,11 +176,11 @@ for(const name of ['renderCatalog','renderHomeFeed']){const base=window[name];wi
 const catalogChoicesBaseV61=drawCatalogFilterChoicesV2321;
 drawCatalogFilterChoicesV2321=function(){catalogChoicesBaseV61();if(catalogKindV60!=='crowd'||!catalogDraftV2321)return;const host=$('catalogSortChoicesV2321');for(const [value,label]of [['ending','Скоро завершатся'],['collected','Почти собраны']]){const b=document.createElement('button');b.type='button';b.dataset.sort=value;b.textContent=label;b.classList.toggle('selected',catalogDraftV2321.sort===value);b.setAttribute('aria-pressed',String(catalogDraftV2321.sort===value));b.onclick=()=>chooseCatalogSortV2321(value);host.append(b)}};
 const catalogKindsBaseV61=prepareCatalogKindsV60;
-prepareCatalogKindsV60=function(){catalogKindsBaseV61();const b=$('catalogKindsV60')?.querySelectorAll('button')[1];if(b){b.textContent='Толпой';b.setAttribute('aria-label','Толпой — совместные покупки')}if(catalogKindV60==='wishes'&&['ending','collected'].includes(catalogFilterV2321.sort))catalogFilterV2321.sort='new'};
+prepareCatalogKindsV60=function(){catalogKindsBaseV61();const b=$('catalogKindsV60')?.querySelectorAll('button')[1];if(b){b.textContent='Вместе';b.setAttribute('aria-label','Вместе — совместные покупки')}if(catalogKindV60==='wishes'&&['ending','collected'].includes(catalogFilterV2321.sort))catalogFilterV2321.sort='new'};
 function supportContextV61(kind,id){if(!requireAuth())return;openSupportCreateV30();const form=$('modal').querySelector('form');if(!form)return;const names={request:'Желание',crowd:'Совместная покупка',deal:'Сделка'};form.elements.namedItem('subject').value='Проблема: '+(names[kind]||'Объявление');form.elements.namedItem('body').value=(names[kind]||'Объявление')+': '+String(id)+'\nВерсия сайта: 62.0.0\n\nЧто произошло: ';form.elements.namedItem('body').focus()}
 function supportButtonV61(kind,id,host){if(!host||host.querySelector('[data-support-v61]'))return;const b=document.createElement('button');b.type='button';b.className='mini-link support-context-v61';b.dataset.supportV61='true';b.textContent='Сообщить о проблеме';b.onclick=()=>supportContextV61(kind,id);host.append(b)}
 const requestBaseV61=showRequest;showRequest=function(id){const result=requestBaseV61.apply(this,arguments);supportButtonV61('request',id,$('modal'));return result};
-const crowdBaseV61=showCrowdV200;showCrowdV200=function(id){const result=crowdBaseV61.apply(this,arguments);const host=$('modal').querySelector('.crowd-detail-v52'),c=crowdV200.find(x=>x.id===id);if(host&&c){const status=document.createElement('p');status.className='participation-v61';status.textContent=c.creator?'Вы организатор':c.joined?'Вы участвуете':'Толпой — совместные покупки';host.prepend(status);supportButtonV61('crowd',id,host)}return result};
+const crowdBaseV61=showCrowdV200;showCrowdV200=function(id){const result=crowdBaseV61.apply(this,arguments);const host=$('modal').querySelector('.crowd-detail-v52'),c=crowdV200.find(x=>x.id===id);if(host&&c){const status=document.createElement('p');status.className='participation-v61';status.textContent=c.creator?'Ты организатор':c.joined?'Ты участвуешь':'Вместе — совместные покупки';host.prepend(status);supportButtonV61('crowd',id,host)}return result};
 const dealBaseV61=openDealFlow;openDealFlow=async function(id){const actor=user?.id,promise=dealBaseV61.apply(this,arguments),host=$('dealFlowPanel');await promise;if(user?.id===actor&&host?.isConnected)supportButtonV61('deal',id,host)};
 const crowdDealBaseV61=crowdLoadDealV213;crowdLoadDealV213=async function(id){await crowdDealBaseV61.apply(this,arguments);if(crowdOpenDialogId!==id)return;const host=$('crowdDealPanelV213'),status=$('modal').querySelector('.participation-v61');if(status&&host?.querySelector('[data-crowd-respond]')){status.replaceChildren();const b=document.createElement('button');b.className='btn ghost';b.type='button';b.textContent='Нужно подтвердить условия';b.onclick=()=>{host.closest('details').open=true;host.scrollIntoView({block:'start',behavior:'smooth'});host.querySelector('[data-crowd-respond]')?.focus()};status.append(b)}};
 const profileBaseV61=renderProfile;renderProfile=function(){const result=profileBaseV61.apply(this,arguments),host=$('profileContent'),count=host?.querySelector('.population-v57');if(count)host.append(count);return result};
@@ -188,16 +188,16 @@ const profileBaseV61=renderProfile;renderProfile=function(){const result=profile
 ;
 /* launch-v62.js */
 async function launchRpcV62(action,data={}){if(action==='notification_target'&&!await launchServerAvailableV62())return notificationTargetFallbackV62(data.id);if(action==='summary'&&!await launchServerAvailableV62())throw Error('Серверная диагностика ещё не подключена');const r=await loadDeadlineV601(db.rpc('gimi_launch_v62',{p_action:action,p_data:data}),12000);if(r.error)throw r.error;return r.data}
-async function openConnectionCheckV62(){const stamp=accountStampV29();enterViewV50('connection-check-v62',()=>openConnectionCheckV62());modal({title:'Проверка подключения',body:'<section id="connectionCheckV62" role="status">Проверяем доступ к желаниям…</section>'});const host=$('connectionCheckV62'),started=performance.now();try{let q=db.from('requests').select('id').limit(1);const controller=typeof AbortController==='undefined'?null:new AbortController();if(controller&&q.abortSignal)q=q.abortSignal(controller.signal);const r=await loadDeadlineV601(q,12000,()=>controller?.abort());if(!accountCurrentV29(stamp)||!host.isConnected)return;if(r.error)throw r.error;host.textContent='Сервер ответил за '+Math.round(performance.now()-started)+' мс. Версия сайта: 62.0.0. '+(user?'Вы вошли в аккаунт.':'Гостевой режим.')}catch{if(!accountCurrentV29(stamp)||!host.isConnected)return;host.textContent='Сервер не ответил вовремя. Проверьте интернет и повторите попытку. ';const retry=document.createElement('button');retry.type='button';retry.className='btn ghost';retry.textContent='Повторить';retry.onclick=openConnectionCheckV62;host.append(retry)}if(!host.isConnected)return;const report=document.createElement('button');report.type='button';report.className='btn ghost block';report.textContent='Скачать технический отчёт';report.onclick=downloadDiagnosticV62;host.append(report);if(user){const help=document.createElement('button');help.type='button';help.className='mini-link';help.textContent='Написать в поддержку';help.onclick=()=>{openSupportCreateV30();const form=$('modal').querySelector('form');if(form){form.elements.subject.value='Проблема с подключением';form.elements.body.value='Версия: 62.0.0\nРежим: '+(user?'вход выполнен':'гость')+'\nКоды ошибок: '+(diagnosticLocalV62.map(x=>x.code).join(', ')||'не зарегистрированы')+'\n\nЧто произошло: '}};host.append(help)}}
+async function openConnectionCheckV62(){const stamp=accountStampV29();enterViewV50('connection-check-v62',()=>openConnectionCheckV62());modal({title:'Проверка подключения',body:'<section id="connectionCheckV62" role="status">Проверяем доступ к желаниям…</section>'});const host=$('connectionCheckV62'),started=performance.now();try{let q=db.from('requests').select('id').limit(1);const controller=typeof AbortController==='undefined'?null:new AbortController();if(controller&&q.abortSignal)q=q.abortSignal(controller.signal);const r=await loadDeadlineV601(q,12000,()=>controller?.abort());if(!accountCurrentV29(stamp)||!host.isConnected)return;if(r.error)throw r.error;host.textContent='Сервер ответил за '+Math.round(performance.now()-started)+' мс. Версия сайта: 62.0.0. '+(user?'Вход в аккаунт выполнен.':'Гостевой режим.')}catch{if(!accountCurrentV29(stamp)||!host.isConnected)return;host.textContent='Сервер не ответил вовремя. Проверь интернет и повтори попытку. ';const retry=document.createElement('button');retry.type='button';retry.className='btn ghost';retry.textContent='Повторить';retry.onclick=openConnectionCheckV62;host.append(retry)}if(!host.isConnected)return;const report=document.createElement('button');report.type='button';report.className='btn ghost block';report.textContent='Скачать технический отчёт';report.onclick=downloadDiagnosticV62;host.append(report);if(user){const help=document.createElement('button');help.type='button';help.className='mini-link';help.textContent='Написать в поддержку';help.onclick=()=>{openSupportCreateV30();const form=$('modal').querySelector('form');if(form){form.elements.subject.value='Проблема с подключением';form.elements.body.value='Версия: 62.0.0\nРежим: '+(user?'вход выполнен':'гость')+'\nКоды ошибок: '+(diagnosticLocalV62.map(x=>x.code).join(', ')||'не зарегистрированы')+'\n\nЧто произошло: '}};host.append(help)}}
 function downloadDiagnosticV62(){const report={version:'62.0.0',online:navigator.onLine!==false,events:diagnosticLocalV62};const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gimi-diagnostics-62.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 async function openLaunchStatusV62(){if(!requireAuth())return;const stamp=accountStampV29();enterViewV50('launch-status-v62',()=>openLaunchStatusV62());modal({title:'Состояние сайта',body:'<section id="launchStatusV62">Получаем технические события…</section>'});const host=$('launchStatusV62');try{const s=await launchRpcV62('summary');if(!accountCurrentV29(stamp)||!host.isConnected)return;host.innerHTML='<p class="small muted">Обезличенные технические события за 24 часа. Сбор выборочный: до 5 событий на открытие сайта, до 30 в минуту и 1000 в сутки на сервере. Отсутствие событий не означает отсутствие ошибок.</p>'+((s.errors||[]).map(x=>`<article class="card"><b>${esc(x.code)} · ${Number(x.hits)} событий</b><p class="small muted">${esc(x.phase)} · ${esc(x.agent)} · ${esc(x.version)}</p></article>`).join('')||'<p>За последние сутки событий не зарегистрировано.</p>')}catch{if(host.isConnected&&accountCurrentV29(stamp)){host.textContent=launchServerReadyV62===false?'Серверная диагностика ещё не подключена. Локальный технический отчёт доступен в проверке подключения. ':'Не удалось получить диагностику. ';const b=document.createElement('button');b.className='btn ghost';b.textContent='Повторить';b.onclick=async()=>{await launchServerAvailableV62(true);openLaunchStatusV62()};host.append(b)}}}
 const settingsBaseV62=openProfileSettingsV36;openProfileSettingsV36=function(){const r=settingsBaseV62();if(!user)return r;const host=$('modal'),b=document.createElement('button');b.type='button';b.className='btn ghost block';b.textContent='Проверка подключения';b.onclick=openConnectionCheckV62;host.append(b);if(isAdmin||isOwner){const status=b.cloneNode(true);status.textContent='Состояние сайта';status.onclick=openLaunchStatusV62;host.append(status)}return r};
 // Notice repetition is folded, never discarded or marked read automatically.
 function noticeClustersV62(rows){const groups=new Map();for(const n of rows){const key=JSON.stringify([n.title,n.offer_id||'',n.request_id||'',n.question_id||'',n.qa_event||'',n.auction_event||'',n.request_event||'']);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(n)}return [...groups.values()].map(items=>items.sort((a,b)=>Number(!b.read_at)-Number(!a.read_at)||Date.parse(b.created_at)-Date.parse(a.created_at)))}
 function noticeEntryV62(n){return `<article class="card notif ${n.read_at?'read':''}"><b>${esc(n.title)}</b><p class="small muted">${esc(n.body)} · ${esc(new Date(n.created_at).toLocaleString('ru-RU'))}</p>${notificationActionMarkup(n)}</article>`}
-renderNotificationsV36=function(){const host=$('noticePanelV36');if(!host)return;const groups=noticeGroupsV36(notifications).sort((a,b)=>Number(b.needs)-Number(a.needs)||Date.parse(b.rows[0].created_at)-Date.parse(a.rows[0].created_at)),reply=groups.filter(g=>g.needs),other=groups.filter(g=>!g.needs),shown=noticeTabV36==='reply'?reply:other;host.innerHTML=`<div class="notice-tabs-v36" role="group" aria-label="Тип уведомлений"><button class="btn ${noticeTabV36==='reply'?'':'ghost'}" onclick="setNoticeTabV36('reply')" aria-pressed="${noticeTabV36==='reply'}">Нужен ответ (${reply.length})</button><button class="btn ${noticeTabV36==='other'?'':'ghost'}" onclick="setNoticeTabV36('other')" aria-pressed="${noticeTabV36==='other'}">Остальные (${other.length})</button></div><p class="small muted">Последние 50 событий. Повторения свёрнуты; все записи доступны внутри группы.</p><button class="btn ghost block" onclick="markAllRead()">Отметить обе вкладки прочитанными</button><div id="notificationsList">${shown.map(g=>`<details class="notice-group-v36" ${g.needs||g.rows.length===1?'open':''}><summary>${esc(requests.find(r=>r.id===g.rid)?.title||g.rows[0].title)} <span class="chip">${g.rows.filter(n=>!n.read_at).length} новых · ${g.rows.length} событий</span></summary>${noticeClustersV62(g.rows).map(items=>noticeEntryV62(items[0])+(items.length>1?`<details class="notice-repeats-v62"><summary>Ещё ${items.length-1} событий</summary>${items.slice(1).map(noticeEntryV62).join('')}</details>`:'')).join('')}</details>`).join('')||'<p class="empty">В этом разделе событий нет.</p>'}</div><button class="btn ghost block" onclick="openSavedSearches()">Сохранённые поиски</button>`};
+renderNotificationsV36=function(){const host=$('noticePanelV36');if(!host)return;const groups=noticeGroupsV36(notifications).sort((a,b)=>Number(b.needs)-Number(a.needs)||Date.parse(b.rows[0].created_at)-Date.parse(a.rows[0].created_at)),reply=groups.filter(g=>g.needs),other=groups.filter(g=>!g.needs),shown=noticeTabV36==='reply'?reply:other;host.innerHTML=`<div class="notice-tabs-v36" role="group" aria-label="Тип уведомлений"><button class="btn ${noticeTabV36==='reply'?'':'ghost'}" onclick="setNoticeTabV36('reply')" aria-pressed="${noticeTabV36==='reply'}">Нужен ответ (${reply.length})</button><button class="btn ${noticeTabV36==='other'?'':'ghost'}" onclick="setNoticeTabV36('other')" aria-pressed="${noticeTabV36==='other'}">Остальные (${other.length})</button></div><p class="small muted">Показаны последние 50 событий.</p><button class="btn ghost block" onclick="markAllRead()">Отметить всё прочитанным</button><div id="notificationsList">${shown.map(g=>`<details class="notice-group-v36" ${g.needs||g.rows.length===1?'open':''}><summary>${esc(requests.find(r=>r.id===g.rid)?.title||g.rows[0].title)} <span class="chip">${g.rows.filter(n=>!n.read_at).length} новых · ${g.rows.length} событий</span></summary>${noticeClustersV62(g.rows).map(items=>noticeEntryV62(items[0])+(items.length>1?`<details class="notice-repeats-v62"><summary>Ещё ${items.length-1} событий</summary>${items.slice(1).map(noticeEntryV62).join('')}</details>`:'')).join('')}</details>`).join('')||'<p class="empty">В этом разделе событий нет.</p>'}</div><button class="btn ghost block" onclick="openSavedSearches()">Сохранённые поиски</button>`};
 const noticeActionBaseV62=notificationActionMarkup;notificationActionMarkup=function(n){if(/^Поддержка.*№/.test(n.title||'')||n.offer_id&&(['Сделка ждёт следующего шага','Наступил согласованный срок сделки','Напоминание о сроке сделки'].includes(n.title)||(n.title||'').startsWith('Срок сделки')))return `<button class="btn ghost" onclick="openNoticeTargetV62('${n.id}')">${(n.title||'').startsWith('Поддержка')?'Открыть обращение':'Открыть этапы сделки'}</button>`;return noticeActionBaseV62(n)};
-async function openNoticeTargetV62(id){if(!requireAuth()||!startAction('notice62:'+id))return;const stamp=accountStampV29(),actor=user.id;try{const t=await launchRpcV62('notification_target',{id});if(!accountCurrentV29(stamp))return;if(t.kind==='support')await openSupportTicketV30(t.id);else if(t.kind==='support_list')return openSupportV30();else if(t.kind==='deal')await openDealFlow(t.id);else return toast('Это событие уже недоступно');if(!accountCurrentV29(stamp))return;const r=await loadDeadlineV601(db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',actor),12000);if(r.error)throw r.error;if(accountCurrentV29(stamp)){const n=notifications.find(n=>n.id===id);if(n)n.read_at=new Date().toISOString();updateBadge()}}catch{if(accountCurrentV29(stamp))toast('Не удалось открыть событие. Повторите попытку.')}finally{endAction('notice62:'+id)}}
+async function openNoticeTargetV62(id){if(!requireAuth()||!startAction('notice62:'+id))return;const stamp=accountStampV29(),actor=user.id;try{const t=await launchRpcV62('notification_target',{id});if(!accountCurrentV29(stamp))return;if(t.kind==='support')await openSupportTicketV30(t.id);else if(t.kind==='support_list')return openSupportV30();else if(t.kind==='deal')await openDealFlow(t.id);else return toast('Это событие уже недоступно');if(!accountCurrentV29(stamp))return;const r=await loadDeadlineV601(db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',actor),12000);if(r.error)throw r.error;if(accountCurrentV29(stamp)){const n=notifications.find(n=>n.id===id);if(n)n.read_at=new Date().toISOString();updateBadge()}}catch{if(accountCurrentV29(stamp))toast('Не удалось открыть событие. Повтори попытку.')}finally{endAction('notice62:'+id)}}
 
 async function notificationTargetFallbackV62(id){const stamp=accountStampV29(),notice=notifications.find(n=>n.id===id);if(!notice||!user)throw Error('Недоступно');if((notice.title||'').startsWith('Поддержка')){const number=Number((notice.title||'').match(/№([0-9]+)/)?.[1]);if(!number)return{kind:'unavailable'};for(let offset=0;offset<300;offset+=30){const s=await loadDeadlineV601(serviceRpcV30('tickets',{offset}),12000);if(!accountCurrentV29(stamp))return{kind:'unavailable'};const t=s.items?.find(t=>Number(t.number)===number);if(t)return{kind:'support',id:t.id};if((s.items||[]).length<30)break}return{kind:'support_list'}}if(notice.offer_id){const r=await loadDeadlineV601(db.from('deals').select('id').eq('offer_id',notice.offer_id).order('selected_at',{ascending:false}).limit(1),12000);if(r.error)throw r.error;if(!accountCurrentV29(stamp))return{kind:'unavailable'};return r.data?.[0]?{kind:'deal',id:r.data[0].id}:{kind:'unavailable'}}return{kind:'unavailable'}}
 const needsReplyBaseV62=noticeNeedsReplyV36;noticeNeedsReplyV36=n=>!n.read_at&&/^Поддержка · ответ/.test(n.title||'')||needsReplyBaseV62(n);
@@ -342,7 +342,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
       bar.classList.remove('shake-v64');
       void bar.offsetWidth;
       bar.classList.add('shake-v64');
-      toast('Опишите желание чуть подробнее — от 4 символов');
+      toast('Опиши желание чуть подробнее — от 4 символов');
       input.focus();
       return false;
     }
@@ -625,12 +625,12 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   openAuth = function () {
     modal({
       title: 'Вход в Гими',
-      body: `<p class="auth-lead-v65">Войдите, чтобы публиковать желания, получать предложения продавцов и переписываться.</p>
+      body: `<p class="auth-lead-v65">Войди, чтобы публиковать желания, получать предложения продавцов и переписываться.</p>
 <form onsubmit="authSubmit(event)" class="auth-form-v65">
 <div class="fieldset"><label class="fieldlabel" for="authEmailV65">Электронная почта</label><input class="field" id="authEmailV65" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="name@example.ru"></div>
 <div class="fieldset"><label class="fieldlabel" for="authPasswordV65">Пароль</label><input class="field" id="authPasswordV65" name="password" type="password" minlength="6" required autocomplete="current-password" placeholder="Не короче 6 символов"></div>
 <button class="btn block" type="submit" name="action" value="login" data-main-action-v51>Войти</button>
-<div class="auth-new-v65"><p><strong>Впервые в Гими?</strong> Введите почту и придумайте пароль выше — мы пришлём письмо для подтверждения.</p>
+<div class="auth-new-v65"><p><strong>Впервые в Гими?</strong> Введи почту и придумай пароль выше — мы пришлём письмо для подтверждения.</p>
 <label class="auth-consent-v65"><input type="checkbox" name="consent_terms"><span>Принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="./rules.html" target="_blank" rel="noopener">правила площадки</a>; мне исполнилось 18 лет</span></label>
 <label class="auth-consent-v65"><input type="checkbox" name="consent"><span>Даю <a href="./consent.html" target="_blank" rel="noopener">согласие на обработку персональных данных</a> и ознакомлен с <a href="./privacy.html" target="_blank" rel="noopener">политикой их обработки</a></span></label>
 <button class="btn ghost block" type="submit" name="action" value="signup">Создать аккаунт</button></div>
@@ -645,7 +645,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
       const missing = !fields.consent_terms?.checked ? fields.consent_terms : !fields.consent?.checked ? fields.consent : null;
       if (missing) {
         event.preventDefault();
-        toast(missing.name === 'consent' ? 'Отметьте согласие на обработку персональных данных' : 'Примите соглашение и правила площадки');
+        toast(missing.name === 'consent' ? 'Отметь согласие на обработку персональных данных' : 'Прими соглашение и правила площадки');
         missing.focus();
         return;
       }
@@ -698,7 +698,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     if (user) return loadSocialBase.apply(this, arguments);
     const host = $('socialContent');
     if (!host) return;
-    host.innerHTML = `<section class="guest-v65"><h3>Лента сообщества</h3><p>Здесь покупатели и продавцы делятся находками, отзывами и историями сделок. Читать и публиковать могут участники Гими.</p><ul><li>Публикации и Stories по вашим интересам</li><li>Сообщества по категориям</li><li>Реакции и обсуждения желаний</li></ul><button class="btn block" type="button" data-main-action-v51 onclick="openAuth()">Войти или создать аккаунт</button><button class="btn ghost block" type="button" onclick="navigate('catalog')">Смотреть желания без входа</button></section>`;
+    host.innerHTML = `<section class="guest-v65"><h3>Лента сообщества</h3><p>Здесь покупатели и продавцы делятся находками, отзывами и историями сделок. Читать и публиковать могут участники Гими.</p><ul><li>Публикации и Stories по твоим интересам</li><li>Сообщества по категориям</li><li>Реакции и обсуждения желаний</li></ul><button class="btn block" type="button" data-main-action-v51 onclick="openAuth()">Войти или создать аккаунт</button><button class="btn ghost block" type="button" onclick="navigate('catalog')">Смотреть желания без входа</button></section>`;
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openLinkedWish); else openLinkedWish();
@@ -708,7 +708,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 /* focus-v66.js */
 /* Гими 66 — режим фокуса: на виду остаётся ядро (желания, предложения, чат, сделки).
    Соцлента, звонки и тарифы не удалены: код и данные на месте, скрыты только входы в них.
-   Чтобы вернуть раздел, поставьте false у нужного ключа. */
+   Чтобы вернуть раздел, поставь false у нужного ключа. */
 (() => {
   const HIDE = { social: true, calls: true, tariffs: true };
   const root = document.documentElement;
@@ -741,7 +741,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     if (document.getElementById('overlay').classList.contains('show')) return;
     clearInterval(timer);
     clear();
-    toast('Продолжим с вашим желанием');
+    toast('Продолжим с твоим желанием');
     openRequestBase({ title: pending.title });
   }, 1000);
 })();
@@ -757,7 +757,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   const keyBytes = () => { const pad = '='.repeat((4 - VAPID_PUBLIC.length % 4) % 4), raw = atob((VAPID_PUBLIC + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, ch => ch.charCodeAt(0)); };
   const call = async (action, data = {}) => { const { data: result, error } = await db.rpc('gimi_push_v67', { p_action: action, p_data: data }); if (error) throw error; return result; };
   const payload = sub => { const json = sub.toJSON(); return { endpoint: json.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth, user_agent: navigator.userAgent.slice(0, 300) }; };
-  const ready = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('Служебный скрипт сайта ещё не готов. Обновите страницу.')), 4000))]);
+  const ready = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('Служебный скрипт сайта ещё не готов. Обнови страницу.')), 4000))]);
   async function current() { const reg = await ready(); return reg.pushManager.getSubscription(); }
 
   async function state() {
@@ -782,11 +782,11 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   }
 
   const TEXT = {
-    'ios-install': ['Уведомления на iPhone', 'Сначала добавьте Гими на экран «Домой»: в Safari нажмите «Поделиться», затем «На экран „Домой“». Откройте Гими с иконки и вернитесь сюда.'],
+    'ios-install': ['Уведомления на iPhone', 'Сначала добавь Гими на экран «Домой»: в Safari нажми «Поделиться», затем «На экран „Домой“». Открой Гими с иконки и вернись сюда.'],
     unsupported: ['Уведомления на устройство', 'Этот браузер не поддерживает уведомления сайта. Новые события видны в колокольчике.'],
-    denied: ['Уведомления запрещены', 'Разрешите уведомления для Гими в настройках устройства, затем откройте это окно снова.'],
+    denied: ['Уведомления запрещены', 'Разреши уведомления для Гими в настройках устройства, затем открой это окно снова.'],
     off: ['Уведомления на этом устройстве', 'Сообщим о новом предложении продавца и о сообщении, даже когда Гими закрыт.'],
-    stale: ['Уведомления на этом устройстве', 'Устройство привязано к другому аккаунту. Включите уведомления заново.'],
+    stale: ['Уведомления на этом устройстве', 'Устройство привязано к другому аккаунту. Включи уведомления заново.'],
     on: ['Уведомления включены', 'Это устройство получает уведомления Гими.']
   };
   async function renderRow() {
@@ -810,7 +810,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
       if (action === 'test') { await call('test'); toast('Отправили проверочное уведомление'); }
     } catch (error) {
       const message = String(error?.message || error);
-      toast(/Too many/.test(message) ? 'Подождите 20 секунд и повторите' : /No devices/.test(message) ? 'Сначала включите уведомления' : 'Не получилось: ' + message);
+      toast(/Too many/.test(message) ? 'Подожди 20 секунд и повтори' : /No devices/.test(message) ? 'Сначала включи уведомления' : 'Не получилось: ' + message);
     } finally {
       button.disabled = false;
       renderRow();
@@ -830,7 +830,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     bar.setAttribute('role', 'status');
     bar.innerHTML = kind === 'off'
       ? '<div><strong>Сообщить о первом предложении?</strong><span>Пришлём уведомление, когда продавец ответит.</span></div><button type="button" class="btn" data-push-offer-v72="yes">Включить</button><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Не сейчас">×</button>'
-      : '<div><strong>Не пропустите предложения</strong><span>Добавьте Гими на экран «Домой» — тогда сможем присылать уведомления.</span></div><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
+      : '<div><strong>Не пропусти предложения</strong><span>Добавь Гими на экран «Домой» — тогда сможем присылать уведомления.</span></div><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
     document.body.append(bar);
     setTimeout(() => bar.remove(), 20000);
   };
@@ -1176,7 +1176,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     const wish = requests.find(item => item.id === same.dataset.sameV72);
     if (!wish) return;
     openRequestBase({ title: wish.title, category: wish.category, city: (typeof profile !== 'undefined' && profile?.city) || wish.city, budget: wish.budget });
-    toast('Создаём такое же желание — проверьте город и бюджет');
+    toast('Создаём такое же желание — проверь город и бюджет');
   });
 
   /* ---------- 4. Заголовки и кнопки без эмодзи ---------- */
@@ -1210,7 +1210,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     }
     const prior = document.getElementById('savingsV72');
     if (!count) { prior?.remove(); return; }
-    const html = `<strong>${saved > 0 ? 'Сэкономлено ' + money72(saved) : 'Сделки в пределах бюджета'}</strong><span class="small muted">${saved > 0 ? 'Разница между вашим бюджетом и ценой выбранных предложений' : 'Выбранные предложения не дешевле бюджета'} · сделок: ${count}</span>`;
+    const html = `<strong>${saved > 0 ? 'Сэкономлено ' + money72(saved) : 'Сделки в пределах бюджета'}</strong><span class="small muted">${saved > 0 ? 'Разница между твоим бюджетом и ценой выбранных предложений' : 'Выбранные предложения не дешевле бюджета'} · сделок: ${count}</span>`;
     if (prior) { if (prior.dataset.key !== html) { prior.innerHTML = html; prior.dataset.key = html; } return; }
     const card = document.createElement('section');
     card.id = 'savingsV72';
@@ -1227,10 +1227,10 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     const total = open.reduce((sum, item) => sum + (Number(item.budget) || 0), 0);
     modal({
       title: 'Продавцам',
-      body: `<section class="seller-intro-v72"><p class="lead-v72">Покупатель уже назвал товар, бюджет и город. Вам остаётся предложить цену.</p>
+      body: `<section class="seller-intro-v72"><p class="lead-v72">Покупатель уже назвал товар, бюджет и город. Тебе остаётся предложить цену.</p>
 <div class="seller-stats-v72"><div><strong>${open.length}</strong><span>открытых желаний</span></div><div><strong>${cities}</strong><span>${cities === 1 ? 'город' : 'городов'}</span></div><div><strong>${money72(total)}</strong><span>общий бюджет</span></div></div>
-<ol class="seller-steps-v72"><li><b>Выберите желание.</b> В ленте видно, что ищут и сколько готовы заплатить.</li><li><b>Предложите свой вариант.</b> Цена, срок и условия — в одной форме.</li><li><b>Договоритесь в чате.</b> Покупатель сравнивает предложения и выбирает.</li></ol>
-<p class="small muted">Размещение и ответы сейчас бесплатны. Комиссии с продажи нет: оплату вы получаете напрямую от покупателя.</p>
+<ol class="seller-steps-v72"><li><b>Выбери желание.</b> В ленте видно, что ищут и сколько готовы заплатить.</li><li><b>Предложи свой вариант.</b> Цена, срок и условия — в одной форме.</li><li><b>Договорись в чате.</b> Покупатель сравнивает предложения и выбирает.</li></ol>
+<p class="small muted">Размещение и ответы сейчас бесплатны. Комиссии с продажи нет: оплату ты получаешь напрямую от покупателя.</p>
 <button type="button" class="btn block" data-main-action-v51 data-seller-go-v72="matches">Смотреть желания для меня</button><button type="button" class="btn ghost block" data-seller-go-v72="catalog">Вся лента желаний</button></section>`
     });
   }
@@ -1244,43 +1244,50 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   if (entry) entry.setAttribute('onclick', 'openSellerIntroV72()');
 
   /* ---------- Запуск ---------- */
-  let syncTimer = 0;
+  let syncTimer = 0, syncScope = null;
   function sync() {
-    syncTimer = 0;
+    const root = syncScope || document;
+    syncTimer = 0; syncScope = null;
     bindHero();
-    cleanLabels(document);
+    cleanLabels(root);
     if (document.getElementById('profile')?.classList.contains('active')) renderSavings();
     scheduleTidy();
   }
   function init() {
     sync();
-    new MutationObserver(() => { if (!syncTimer) syncTimer = setTimeout(sync, 140); }).observe(document.body, { subtree: true, childList: true });
+    /* Гими 94: изменение внутри открытого окна проверяется только в нём. */
+    new MutationObserver(records => {
+      syncScope = typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, syncScope) : document;
+      if (syncScope && !syncTimer) syncTimer = setTimeout(sync, 140);
+    }).observe(document.body, { subtree: true, childList: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
 ;
 /* social-v73.js */
-/* Гими 73 — вход через Telegram и VK ID. Кнопки появляются только когда в config.js заполнены
-   telegramBotId и/или vkAppId, а на сервере заданы ключи провайдеров. До этого файл ничего не меняет. */
+/* Гими 73 — вход через Telegram и VK ID. Вход работает, когда в config.js заполнены telegramBotId и/или vkAppId,
+   а на сервере заданы ключи провайдеров.
+   Гими 102: кнопки видны в окне входа всегда, на обеих вкладках. Пока способ не подключён, на кнопке стоит «скоро»
+   и нажатие честно об этом говорит. Значки — нейтральные метки в цветах сайта, не логотипы сервисов. */
 (() => {
   const cfg = () => window.HOCHU_CONFIG || {};
   const telegramId = () => String(cfg().telegramBotId || '').trim();
   const vkId = () => String(cfg().vkAppId || '').trim();
   const endpoint = () => String(cfg().supabaseUrl || '').replace(/\/$/, '') + '/functions/v1/gimi-social-login-v73';
-  const MESSAGES = { not_configured: 'Этот способ входа ещё не подключён', bad_signature: 'Не удалось подтвердить вход. Попробуйте ещё раз', expired: 'Вход устарел. Попробуйте ещё раз', vk_exchange_failed: 'VK не подтвердил вход. Попробуйте ещё раз' };
+  const MESSAGES = { not_configured: 'Этот способ входа ещё не подключён', bad_signature: 'Не удалось подтвердить вход. Попробуй ещё раз', expired: 'Вход устарел. Попробуй ещё раз', vk_exchange_failed: 'VK не подтвердил вход. Попробуй ещё раз' };
   const VK_KEY = 'gimi-vk-login-v73', CONSENT_KEY = 'gimi-consent-v73';
   const random = length => { const bytes = crypto.getRandomValues(new Uint8Array(length)); return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, length); };
 
   async function finish(provider, data) {
     const response = await fetch(endpoint(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, data }) });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.token_hash) throw new Error(MESSAGES[result.error] || 'Не удалось войти. Попробуйте позже');
+    if (!response.ok || !result.token_hash) throw new Error(MESSAGES[result.error] || 'Не удалось войти. Попробуй позже');
     const { error } = await db.auth.verifyOtp({ token_hash: result.token_hash, type: 'magiclink' });
-    if (error) throw new Error('Не удалось открыть сессию. Попробуйте ещё раз');
+    if (error) throw new Error('Не удалось открыть сессию. Попробуй ещё раз');
     try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* хранилище недоступно */ }
     if (document.getElementById('overlay').classList.contains('show')) closeModal();
-    toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гими' : 'Вы вошли в Гими');
+    toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гими' : 'Вход в Гими выполнен');
     await refreshAll();
   }
 
@@ -1300,7 +1307,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   }
   function loginTelegram() {
     /* Окно Telegram открывается только из обработчика нажатия, поэтому скрипт загружается заранее. */
-    if (!window.Telegram?.Login) { loadTelegram().catch(() => {}); throw new Error('Telegram ещё загружается. Нажмите ещё раз'); }
+    if (!window.Telegram?.Login) { loadTelegram().catch(() => {}); throw new Error('Telegram ещё загружается. Нажми ещё раз'); }
     return new Promise((resolve, reject) => {
       window.Telegram.Login.auth({ bot_id: telegramId(), request_access: true }, user => {
         if (!user) return reject(new Error('Вход через Telegram отменён'));
@@ -1326,7 +1333,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     let saved = null;
     try { saved = JSON.parse(sessionStorage.getItem(VK_KEY) || 'null'); sessionStorage.removeItem(VK_KEY); } catch { /* хранилище недоступно */ }
     history.replaceState(history.state, '', redirectUri());
-    if (!saved || saved.state !== state || Date.now() - saved.at > 600000) return toast('Вход через VK не завершён. Попробуйте ещё раз');
+    if (!saved || saved.state !== state || Date.now() - saved.at > 600000) return toast('Вход через VK не завершён. Попробуй ещё раз');
     for (let tries = 0; tries < 40 && !(typeof db !== 'undefined' && db); tries += 1) await new Promise(resolve => setTimeout(resolve, 150));
     try { await finish('vk', { code, state, device_id: device, code_verifier: saved.verifier, redirect_uri: redirectUri() }); }
     catch (error) { toast(String(error.message || error)); }
@@ -1337,23 +1344,31 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   openAuth = function () {
     const result = openAuthBase.apply(this, arguments);
     const box = document.querySelector('#modal .auth-new-v65');
-    if (!box || !(telegramId() || vkId()) || box.querySelector('.social-auth-v73')) return result;
+    const form = box?.closest('form');
+    if (!box || !form || form.querySelector('.social-auth-v73')) return result;
     let agreed = false;
     try { agreed = localStorage.getItem(CONSENT_KEY) === '1'; } catch { /* хранилище недоступно */ }
     if (agreed) for (const field of box.querySelectorAll('input[type=checkbox]')) field.checked = true;
     const row = document.createElement('div');
     row.className = 'social-auth-v73';
-    row.innerHTML = '<span>Войти или создать аккаунт через</span>' + (telegramId() ? '<button type="button" class="btn" data-social-v73="telegram">Telegram</button>' : '') + (vkId() ? '<button type="button" class="btn" data-social-v73="vk">VK ID</button>' : '');
-    box.querySelector('button[value=signup]')?.after(row);
+    const button = (provider, mark, label, ready) => `<button type="button" class="social-btn-v102" data-social-v73="${provider}"${ready ? '' : ' data-soon-v102'}><i class="social-mark-v102" aria-hidden="true">${mark}</i><span>${label}</span>${ready ? '' : '<em>скоро</em>'}</button>`;
+    row.innerHTML = '<span>Или без пароля — через</span>' + button('telegram', 'Tg', 'Telegram', !!telegramId()) + button('vk', 'VK', 'VK ID', !!vkId());
+    form.append(row);
     if (telegramId()) loadTelegram().catch(() => {});
     return result;
   };
   document.addEventListener('click', async event => {
     const button = event.target.closest?.('[data-social-v73]');
     if (!button) return;
+    if (button.hasAttribute('data-soon-v102')) return toast('Вход через ' + (button.dataset.socialV73 === 'telegram' ? 'Telegram' : 'VK ID') + ' скоро заработает. Пока войди по почте.');
     const form = button.closest('form');
     const missing = form && [form.elements.consent_terms, form.elements.consent].find(field => field && !field.checked);
-    if (missing) { toast(missing.name === 'consent' ? 'Отметьте согласие на обработку персональных данных' : 'Примите соглашение и правила площадки'); return missing.focus(); }
+    if (missing) {
+      /* Согласия лежат на вкладке регистрации: если она скрыта, сначала показываем её. */
+      if (form.dataset.authV77 === 'login') form.querySelector('[data-auth-tab-v77="signup"]')?.click();
+      toast(missing.name === 'consent' ? 'Отметь согласие на обработку персональных данных' : 'Прими соглашение и правила площадки');
+      return missing.focus();
+    }
     button.disabled = true;
     try { await (button.dataset.socialV73 === 'telegram' ? loginTelegram() : loginVk()); }
     catch (error) { toast(String(error.message || error)); }
@@ -1361,5 +1376,1201 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   });
 
   resumeVk();
+})();
+
+;
+/* catalog-v76.js */
+/* Гими 76 — интерактивный каталог: быстрые подборки, карта спроса, кольцо откликов и плавная перестройка карточек.
+   Слой поверх прежних файлов: данные, права, фильтры и обработчики остаются прежними. Число предложений берётся
+   тем же запросом, что и подпись «N предложений» на карточке (hochu_guidance_v32 → activity). */
+(() => {
+  const page = document.getElementById('catalog'), list = document.getElementById('catalogRequests');
+  if (!page || !list || typeof renderCatalog !== 'function' || typeof visibleCatalogRequests !== 'function' || typeof catalogMarkupV62 !== 'function' || typeof wishActivityV32 === 'undefined') return;
+
+  const state = { smart: new Set(), band: null, comp: null, map: false, rows: [], loading: false, failedAt: 0 };
+  const BANDS = [[0, 10000, 'до 10 тыс.'], [10000, 30000, '10–30 тыс.'], [30000, 70000, '30–70 тыс.'], [70000, 150000, '70–150 тыс.'], [150000, Infinity, 'от 150 тыс.']];
+  const COMPS = [['Без предложений', n => n === 0], ['1–4 предложения', n => n > 0 && n < 5], ['5 и больше', n => n >= 5]];
+  const offerCount = row => { const s = wishActivityV32.get(row.id); return s && !s.unavailable ? Math.max(0, Number(s.offer_count) || 0) : null; };
+  const bandOf = row => { const b = Number(row.budget) || 0; return BANDS.findIndex(([from, to]) => b >= from && b < to); };
+  const SMART = {
+    zero: ['Без конкуренции', row => offerCount(row) === 0],
+    urgent: ['Срочные', row => /^Срок покупки: (Сегодня|На этой неделе)/.test(String(row.description || ''))],
+    day: ['За сутки', row => Date.now() - Date.parse(row.created_at) < 864e5],
+    big: ['От 100 000 ₽', row => Number(row.budget) >= 100000]
+  };
+  const wishesKind = () => typeof catalogKindV60 === 'undefined' || catalogKindV60 === 'wishes';
+  const needCounts = () => state.map || state.smart.has('zero') || state.comp != null;
+  const motionOn = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const words = (n, one, few, many) => typeof countWordV37 === 'function' ? countWordV37(n, one, few, many) : n + ' ' + many;
+
+  function pass(row) {
+    for (const key of state.smart) if (!SMART[key][1](row)) return false;
+    if (state.map) return true; /* карта показывает все группы, выбранная ячейка действует только в ленте */
+    if (state.band != null && bandOf(row) !== state.band) return false;
+    if (state.comp != null) { const n = offerCount(row); if (n == null || !COMPS[state.comp][1](n)) return false; }
+    return true;
+  }
+
+  /* ---------- Дополнительные условия подмешиваются только на время отрисовки каталога ---------- */
+  let inCatalog = false;
+  const baseVisible = visibleCatalogRequests;
+  visibleCatalogRequests = function () { const rows = baseVisible.apply(this, arguments); return inCatalog ? rows.filter(pass) : rows; };
+  const baseMarkup = catalogMarkupV62;
+  catalogMarkupV62 = function (rows, kind, card) { if (kind === 'wishes') state.rows = rows; return baseMarkup.apply(this, arguments); };
+
+  /* ---------- Разметка: заголовок, подборки, кнопка и панель карты ---------- */
+  const title = page.querySelector(':scope > .row h2');
+  if (title) { title.classList.add('title-v76'); title.innerHTML = 'Каталог <em>желаний</em>'; }
+  const anchor = page.querySelector('.view-row-v69') || document.getElementById('catalogFilterSummary') || list;
+  const tools = document.createElement('div');
+  tools.id = 'catalogSmartV76'; tools.className = 'smart-v76'; tools.setAttribute('role', 'group'); tools.setAttribute('aria-label', 'Быстрые подборки');
+  anchor.before(tools);
+  const status = document.createElement('p');
+  status.id = 'catalogStatusV76'; status.className = 'small muted'; status.setAttribute('role', 'status'); status.hidden = true;
+  const panel = document.createElement('div');
+  panel.id = 'catalogMapV76'; panel.className = 'map-v76 card'; panel.hidden = true;
+  list.before(status, panel);
+  const toggle = page.querySelector('.view-toggle-v69');
+  if (toggle) toggle.insertAdjacentHTML('beforeend', '<button type="button" data-map-v76 aria-pressed="false" aria-label="Карта спроса" title="Карта спроса"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><circle cx="16.5" cy="8" r="3"/><circle cx="18" cy="17.5" r="1.6"/></svg></button>');
+
+  function paintTools() {
+    const on = wishesKind();
+    tools.hidden = !on;
+    const mapButton = page.querySelector('[data-map-v76]');
+    if (mapButton) { mapButton.hidden = !on; mapButton.setAttribute('aria-pressed', String(on && state.map)); }
+    if (on && state.map) page.dataset.mapV76 = '1'; else delete page.dataset.mapV76;
+    if (!on) { status.hidden = true; panel.hidden = true; list.hidden = false; return; }
+    tools.innerHTML = Object.keys(SMART).map(key => `<button type="button" class="chip-v76" data-smart-v76="${key}" aria-pressed="${state.smart.has(key)}">${SMART[key][0]}</button>`).join('')
+      + (state.band != null ? `<button type="button" class="pill-v76" data-clear-v76="band" aria-label="Убрать условие: бюджет ${BANDS[state.band][2]}">Бюджет ${BANDS[state.band][2]} <span aria-hidden="true">✕</span></button>` : '')
+      + (state.comp != null ? `<button type="button" class="pill-v76" data-clear-v76="comp" aria-label="Убрать условие: ${COMPS[state.comp][0]}">${COMPS[state.comp][0]} <span aria-hidden="true">✕</span></button>` : '');
+    const waiting = needCounts() && (state.loading || pending().length > 0);
+    status.hidden = !(needCounts() && (waiting || state.failedAt));
+    status.textContent = state.failedAt && !state.loading ? 'Сведения о предложениях сейчас недоступны. Подборка может быть неполной.' : 'Считаем предложения по желаниям…';
+    panel.hidden = !state.map;
+    list.hidden = state.map;
+  }
+
+  function paintMap() {
+    if (!state.map || !wishesKind()) return;
+    const cells = COMPS.map(() => BANDS.map(() => 0));
+    let unknown = 0;
+    for (const row of state.rows) { const n = offerCount(row); if (n == null) { unknown++; continue; } cells[COMPS.findIndex(c => c[1](n))][bandOf(row)]++; }
+    const top = Math.max(1, ...cells.flat());
+    panel.innerHTML = `<p class="small muted">Каждый круг — группа желаний под текущие фильтры: чем он больше, тем больше желаний. Янтарный ряд — желания, на которые ещё никто не ответил. Нажмите на круг, чтобы открыть группу.${unknown ? ' Ещё считаем: ' + unknown + '.' : ''}</p><div class="map-grid-v76">`
+      + COMPS.map((comp, ci) => `<span class="map-axis-v76 map-axis-y-v76">${comp[0]}</span>` + BANDS.map((band, bi) => { const n = cells[ci][bi], size = n ? 30 + Math.sqrt(n / top) * 62 : 0; return `<button type="button" class="map-cell-v76${ci === 0 ? ' zero' : ''}" data-cell-v76="${bi},${ci}" ${n ? '' : 'disabled'} aria-label="${comp[0]}, бюджет ${band[2]}: ${words(n, 'желание', 'желания', 'желаний')}"><i style="width:${size}%;height:${size}%">${n || ''}</i></button>`; }).join('')).join('')
+      + '<span></span>' + BANDS.map(band => `<span class="map-axis-v76">${band[2]}</span>`).join('') + '</div>';
+  }
+
+  /* ---------- Число предложений для всех желаний под фильтрами (а не только видимых на экране) ---------- */
+  function pending() { return baseVisible().filter(row => { const s = wishActivityV32.get(row.id); return !s || Date.now() - s.fetched > 300000; }).map(row => row.id).slice(0, 600); }
+  async function ensureCounts() {
+    if (!needCounts() || state.loading || typeof db === 'undefined' || !db || typeof guidanceRpcV32 !== 'function') return;
+    if (state.failedAt && Date.now() - state.failedAt < 60000) return;
+    const ids = pending();
+    if (!ids.length) return;
+    const stamp = typeof accountStampV29 === 'function' ? accountStampV29() : null;
+    const current = () => stamp == null || typeof accountCurrentV29 !== 'function' || accountCurrentV29(stamp);
+    state.loading = true;
+    let loaded = false;
+    try {
+      for (let i = 0; i < ids.length; i += 100) {
+        const batch = ids.slice(i, i + 100), rows = await guidanceRpcV32('activity', { ids: batch });
+        if (!current()) return;
+        const found = new Map((rows || []).map(row => [row.request_id, row]));
+        for (const id of batch) wishActivityV32.set(id, { ...(found.get(id) || { unavailable: true }), fetched: Date.now() });
+        loaded = true;
+      }
+      state.failedAt = 0;
+    } catch { state.failedAt = Date.now(); }
+    finally { state.loading = false; }
+    if (current() && (loaded || state.failedAt)) renderCatalog();
+  }
+
+  /* ---------- Плавная перестройка: карточки переезжают на новые места ---------- */
+  const cardSelector = ':is(#catalogRequests,#homeRequests) > .wish-card[data-wish-id]';
+  function snapshot() {
+    if (!motionOn()) return null;
+    const rects = new Map();
+    for (const card of document.querySelectorAll('.page.active ' + cardSelector)) { const rect = card.getBoundingClientRect(); if (rect.bottom > -200 && rect.top < innerHeight + 200) rects.set(card.dataset.wishId, rect); }
+    return rects.size ? rects : null;
+  }
+  function play(before) {
+    if (!before || typeof Element.prototype.animate !== 'function') return;
+    let shown = 0;
+    for (const card of document.querySelectorAll('.page.active ' + cardSelector)) {
+      const rect = card.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > innerHeight || card.classList.contains('reveal-v64') && !card.classList.contains('in-v64')) continue;
+      const old = before.get(card.dataset.wishId);
+      if (old) { const dx = old.left - rect.left, dy = old.top - rect.top; if (Math.abs(dx) > 2 || Math.abs(dy) > 2) card.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 460, easing: 'cubic-bezier(.22,.8,.24,1)' }); }
+      else if (shown < 12) card.animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: 360, delay: shown++ * 24, easing: 'ease-out', fill: 'backwards' });
+    }
+  }
+
+  /* ---------- Каталог: прежняя отрисовка + новые части ---------- */
+  const baseRender = renderCatalog;
+  renderCatalog = function () {
+    const on = wishesKind(), before = on && !list.hidden ? snapshot() : null;
+    state.rows = []; inCatalog = on;
+    let out;
+    try { out = baseRender.apply(this, arguments); } finally { inCatalog = false; }
+    paintTools();
+    if (on) { paintMap(); paintRings(); if (!state.map) play(before); void ensureCounts(); }
+    return out;
+  };
+
+  /* ---------- Кольцо откликов на карточке ---------- */
+  const LENGTH = 2 * Math.PI * 17;
+  function paintRings() {
+    for (const card of document.querySelectorAll(cardSelector)) {
+      const n = offerCount({ id: card.dataset.wishId });
+      let ring = card.querySelector(':scope > .ring-v76');
+      if (n == null) { ring?.remove(); continue; }
+      if (!ring) { ring = document.createElement('span'); ring.className = 'ring-v76'; ring.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><circle class="fill" cx="20" cy="20" r="17" stroke-dasharray="0 ' + LENGTH.toFixed(1) + '"/></svg><b></b>'; card.append(ring); }
+      if (ring.dataset.count === String(n)) continue;
+      ring.dataset.count = n;
+      ring.classList.toggle('zero', n === 0);
+      ring.setAttribute('role', 'img');
+      ring.setAttribute('aria-label', n ? words(n, 'предложение', 'предложения', 'предложений') : 'Пока нет предложений');
+      ring.querySelector('b').textContent = n > 99 ? '99+' : n;
+      const fill = ring.querySelector('.fill'), dash = (Math.min(n, 10) / 10 * LENGTH).toFixed(1) + ' ' + LENGTH.toFixed(1);
+      requestAnimationFrame(() => fill.setAttribute('stroke-dasharray', dash));
+    }
+  }
+  if (typeof renderWishActivityV32 === 'function') {
+    const baseActivity = renderWishActivityV32;
+    renderWishActivityV32 = function () { const out = baseActivity.apply(this, arguments); try { paintRings(); } catch { /* кольцо — украшение, лента важнее */ } return out; };
+  }
+
+  /* ---------- Действия ---------- */
+  document.addEventListener('click', event => {
+    const target = event.target.closest?.('[data-smart-v76],[data-clear-v76],[data-map-v76],[data-cell-v76],.view-toggle-v69 button[data-view-v69]');
+    if (!target) return;
+    if (target.matches('[data-view-v69]')) {
+      /* Переключение «плитка / список» выполняет прежний слой; здесь — выход из карты и плавный переезд карточек. */
+      const before = snapshot(), wasMap = state.map && page.contains(target);
+      if (wasMap) state.map = false;
+      requestAnimationFrame(() => { if (wasMap) renderCatalog(); else play(before); });
+      return;
+    }
+    if (!page.contains(target) || target.disabled) return;
+    if (target.dataset.smartV76) { const key = target.dataset.smartV76; if (state.smart.has(key)) state.smart.delete(key); else state.smart.add(key); }
+    else if (target.dataset.clearV76) state[target.dataset.clearV76] = null;
+    else if (target.matches('[data-map-v76]')) state.map = !state.map;
+    else if (target.dataset.cellV76) { const [band, comp] = target.dataset.cellV76.split(',').map(Number); state.band = band; state.comp = comp; state.map = false; }
+    renderCatalog();
+  }, true);
+
+  paintTools();
+})();
+
+;
+/* polish-v77.js */
+/* Гими 77 — шлифовка интерфейса: карточки без фото, понятная карточка желания, вкладки входа,
+   линейные значки категорий, инициалы вместо значка профиля, метка «Будь первым», автообновление.
+   Слой только дорабатывает уже отрисованную разметку: данные, права и обработчики остаются прежними. */
+(() => {
+  if (typeof categoryTree === 'undefined' || !document.body) return;
+
+  /* ---------- Линейные значки категорий в стиле остальных значков сайта ---------- */
+  const ICONS = {
+    'Электроника': '<path d="M8 3h8v18H8zM11 18h2"/>',
+    'Авто': '<path d="M3 13l2-6h14l2 6v5H3zM3 13h18M7 18v2M17 18v2"/>',
+    'Запчасти и аксессуары': '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/>',
+    'Недвижимость': '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>',
+    'Работа': '<path d="M3 8h18v12H3zM9 8V5h6v3M3 13h18"/>',
+    'Услуги': '<path d="M15 4a5 5 0 0 0-4.600 7L4 17.400V20h2.600l6.400-6.400A5 5 0 0 0 20 9l-3 3-3-1-1-3z"/>',
+    'Одежда': '<path d="M8 4l4 3 4-3 5 4-3 3v9H6v-9L3 8z"/>',
+    'Детские товары': '<path d="M4 13h7v7H4zM13 13h7v7h-7zM8.500 4h7v7h-7z"/>',
+    'Красота': '<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM18 16v4M16 18h4"/>',
+    'Мебель': '<path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M3 12a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v6H3zM6 18v2M18 18v2"/>',
+    'Бытовая техника': '<path d="M5 3h14v18H5zM8 6h.01M11 6h.01"/><circle cx="12" cy="13" r="4"/>',
+    'Для дома и дачи': '<path d="M8 3h8l3 8H5zM12 11v9M8 20h8"/>',
+    'Стройматериалы': '<path d="M3 5h18v14H3zM3 12h18M9 5v7M15 12v7"/>',
+    'Инструменты': '<path d="M6 4h9l3 3h-3v3H6zM10 10v10h3V10"/>',
+    'Сад': '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15M5 19l8-8"/>',
+    'Компьютеры': '<path d="M5 5h14v11H5zM2 19h20"/>',
+    'Спорт': '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.600 5.600c3 3 3 9.800 0 12.800M18.400 5.600c-3 3-3 9.800 0 12.800"/>',
+    'Хобби и отдых': '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+    'Животные': '<path d="M12 13c-3 0-5 2.500-5 4.500S9 20 12 20s5-.500 5-2.500S15 13 12 13z"/><ellipse cx="7" cy="10" rx="1.500" ry="2"/><ellipse cx="17" cy="10" rx="1.500" ry="2"/><ellipse cx="10" cy="6" rx="1.500" ry="2"/><ellipse cx="14" cy="6" rx="1.500" ry="2"/>',
+    'Бизнес и оборудование': '<path d="M3 20V10l6 4v-4l6 4V5h6v15zM7 20v-3M12 20v-3M17 20v-3"/>',
+    'Путешествия': '<path d="M5 8h14v12H5zM9 8V4h6v4M9 12v4M15 12v4"/>',
+    'Продукты питания': '<path d="M4 10h16l-2 10H6zM8 10l4-6 4 6"/>',
+    'Цветы и подарки': '<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-1.500-3.500-5-3.500-5-1.500S9.500 7 12 7zM12 7c1.500-3.500 5-3.500 5-1.500S14.500 7 12 7z"/>',
+    'Другое': '<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>'
+  };
+  const groupOf = value => { try { return categoryGroup(String(value || '').trim()); } catch { return null; } };
+  const svg = name => `<svg class="cat-icon-v77" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ICONS['Другое']}</svg>`;
+  const tint = name => Math.max(0, categoryTree.findIndex(group => group[1] === name)) % 6;
+  const emojiToName = new Map(categoryTree.map(([icon, name]) => [icon, name]));
+  const optionPrefix = categoryTree.map(([icon, name]) => [icon + ' ' + name, name]);
+
+  function paintIcons(root) {
+    for (const node of root.querySelectorAll('.wish-avatar:not([data-icon-v77]),.cat>span[aria-hidden]:not([data-icon-v77])')) {
+      const name = emojiToName.get(node.textContent.trim());
+      if (!name) continue;
+      node.dataset.iconV77 = '1';
+      node.innerHTML = svg(name);
+    }
+    for (const option of root.querySelectorAll('option:not([data-icon-v77])')) {
+      option.dataset.iconV77 = '1';
+      const hit = optionPrefix.find(([text]) => option.textContent === text);
+      if (hit) option.textContent = hit[1];
+    }
+  }
+
+  /* ---------- Карточка без фото: картинка по смыслу желания ----------
+     Сначала ищем знакомое слово в названии, затем берём рисунок категории. Оттенок фона зависит
+     от самого желания, чтобы соседние карточки одной категории не сливались. */
+  const ART = {
+    phone: '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M10.500 5h3"/><circle cx="12" cy="18" r=".6"/>',
+    laptop: '<rect x="4.500" y="5" width="15" height="10" rx="1.500"/><path d="M2 18.500h20l-1.500-3.500h-17z"/>',
+    tablet: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/>',
+    headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.500"/><rect x="17" y="14" width="4" height="6" rx="1.500"/>',
+    tv: '<rect x="3" y="5" width="18" height="12" rx="1.500"/><path d="M8 20h8M12 17v3"/>',
+    camera: '<path d="M3 8h4l1.500-2.500h7L17 8h4v11H3z"/><circle cx="12" cy="13.500" r="3.500"/>',
+    console: '<path d="M7 8h10a4.500 4.500 0 0 1 4.400 5.400l-.800 3.800a2 2 0 0 1-3.500.900L15 16H9l-2.100 2.100a2 2 0 0 1-3.500-.900l-.800-3.800A4.500 4.500 0 0 1 7 8z"/><path d="M7.500 11v3M6 12.500h3"/><circle cx="16.500" cy="12.500" r=".7"/>',
+    watch: '<rect x="7" y="7" width="10" height="10" rx="3"/><path d="M9 7l.800-4h4.400l.800 4M9 17l.800 4h4.400l.800-4M12 10v2.500l1.500 1"/>',
+    car: '<path d="M3 16v-3.500l2-5h14l2 5V16zM3 12.500h18"/><circle cx="7" cy="16.500" r="1.800"/><circle cx="17" cy="16.500" r="1.800"/>',
+    tire: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
+    bike: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l4 8M9 6h3M15 8l-1-3h2.500"/>',
+    table: '<path d="M3 8h18M5 8v11M19 8v11M5 12h14"/>',
+    bed: '<path d="M3 18v-8M3 13h18v5M21 18v-5a3 3 0 0 0-3-3h-7v3"/><circle cx="7" cy="10.500" r="1.500"/>',
+    wardrobe: '<rect x="5" y="3" width="14" height="16" rx="1"/><path d="M12 3v16M10 11v1.500M14 11v1.500M7 19v2M17 19v2"/>',
+    fridge: '<rect x="6" y="2.500" width="12" height="19" rx="1.500"/><path d="M6 10h12M9 5.500v2M9 12.500v3"/>',
+    vacuum: '<circle cx="12" cy="14" r="7"/><circle cx="12" cy="14" r="2.500"/><path d="M9 5h6"/>',
+    coffee: '<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2"/>',
+    shoes: '<path d="M3 17v-6l4 1 2-4 3 5 6 1.500a3 3 0 0 1 3 2.500zM3 19h18"/>',
+    bag: '<path d="M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2"/>',
+    stroller: '<path d="M4 5h2l2 9h9a5 5 0 0 0-5-9v9"/><circle cx="9" cy="18.500" r="1.500"/><circle cx="16" cy="18.500" r="1.500"/>',
+    book: '<path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.500-6 0-8 1.500zM12 6v13"/>',
+    drill: '<path d="M4 9h9v4H4zM13 10h5l2 1.500-2 1.500h-5M7 13v6h3v-6"/>',
+    cake: '<path d="M4 14h16v5H4zM6 14v-4h12v4M12 10V6"/><circle cx="12" cy="4.500" r="1"/>'
+  };
+  const WORDS = [
+    [/айфон|iphone|смартфон|телефон|samsung|galaxy|xiaomi|redmi|pixel|honor|huawei|realme/, 'phone'],
+    [/ноутбук|macbook|макбук|laptop/, 'laptop'],
+    [/планшет|ipad|айпад|электронн\S* книг/, 'tablet'],
+    [/наушник|airpods|гарнитура/, 'headphones'],
+    [/телевизор|монитор|проектор/, 'tv'],
+    [/фотоаппарат|фотокамер|видеокамер|объектив|canon|nikon|fujifilm|gopro/, 'camera'],
+    [/приставк|playstation|ps ?[45]|xbox|nintendo|геймпад/, 'console'],
+    [/часы|часов|watch/, 'watch'],
+    [/шин[аыу]|резин[аыу]|диск[иа]|колес|колёс/, 'tire'],
+    [/велосипед|самокат/, 'bike'],
+    [/автомобил|машин[аую]|кроссовер|седан|toyota|bmw|kia|hyundai|lada|лада|минивэн/, 'car'],
+    [/диван|кресл/, 'Мебель'],
+    [/кроват|матрас/, 'bed'],
+    [/шкаф|комод|гарнитур|стеллаж/, 'wardrobe'],
+    [/стол|стул/, 'table'],
+    [/холодильник|морозильн/, 'fridge'],
+    [/пылесос/, 'vacuum'],
+    [/стиральн|посудомо|сушильн/, 'Бытовая техника'],
+    [/кофемашин|кофеварк|чайник/, 'coffee'],
+    [/кроссовк|ботинк|обув|туфл|сапог|кеды/, 'shoes'],
+    [/сумк|рюкзак|чемодан/, 'bag'],
+    [/пальто|куртк|пуховик|костюм|плать|джинс/, 'Одежда'],
+    [/коляск|автокресл/, 'stroller'],
+    [/игрушк|lego|лего|конструктор/, 'Детские товары'],
+    [/гитар|пианино|синтезатор|барабан/, 'Хобби и отдых'],
+    [/книг|учебник/, 'book'],
+    [/дрель|шуруповерт|шуруповёрт|перфоратор|болгарк/, 'drill'],
+    [/торт|выпечк|пирог/, 'cake'],
+    [/квартир|комнат|дом[аеу]?(?![а-яё])|дач[аиу]|гараж/, 'Недвижимость'],
+    [/собак|кошк|котён|котен|щен|корм для/, 'Животные'],
+    [/тур(?![а-яё])|путёвк|путевк|отель|экскурси/, 'Путешествия'],
+    [/букет|цвет[ыо]|роз[ыау](?![а-яё])|подар|сувенир/, 'Цветы и подарки'],
+    [/ремонт|уборк|переезд|перетяжк|установк/, 'Услуги']
+  ];
+  const artFor = (title, category) => {
+    const text = String(title || '').toLowerCase();
+    for (const [pattern, key] of WORDS) if (pattern.test(text)) return ART[key] || ICONS[key];
+    const group = groupOf(category);
+    return ICONS[group ? group[1] : 'Другое'] || ICONS['Другое'];
+  };
+  const shade = id => { let h = 0; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; };
+  function paintCovers(root) {
+    /* Желания и группы «Вместе» оформляются одинаково. */
+    for (const cover of root.querySelectorAll(':is(.wish-card,.crowd-card-v44) .empty-cover-v56:not([data-cover-v77])')) {
+      const card = cover.closest('.wish-card,.crowd-card-v44'), title = card.querySelector('h3')?.textContent;
+      let category = card.querySelector('.wish-meta span:last-child')?.textContent;
+      if (!category) for (const node of card.querySelectorAll('span,small,p')) { if (!node.children.length && groupOf(node.textContent)) { category = node.textContent; break; } }
+      cover.dataset.coverV77 = String(shade(card.dataset.wishId || title));
+      cover.innerHTML = `<svg class="cat-icon-v77 art-v81" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${artFor(title, category)}</svg>`;
+    }
+  }
+
+  /* ---------- Метка «Будь первым» на чужих желаниях без предложений ---------- */
+  function paintFirst(root) {
+    for (const card of root.querySelectorAll(':is(#catalogRequests,#homeRequests) > .wish-card')) {
+      const zero = !!card.querySelector(':scope > .ring-v76.zero'), mine = /^Мо[ёе]/.test(card.querySelector('.wish-author')?.textContent || '');
+      const open = !!card.querySelector('.wish-top .chip.green');
+      let badge = card.querySelector(':scope > .first-v77');
+      if (zero && !mine && open) { if (!badge) { badge = document.createElement('span'); badge.className = 'first-v77'; badge.textContent = 'Будь первым'; card.append(badge); } }
+      else badge?.remove();
+    }
+  }
+
+  /* ---------- Инициалы вместо значка 👤 ---------- */
+  const initial = text => (String(text || '').trim().match(/[A-Za-zА-Яа-яЁё0-9]/) || ['•'])[0].toUpperCase();
+  function paintAvatars(root) {
+    for (const avatar of root.querySelectorAll('.buyer-avatar-v50')) {
+      if (avatar.querySelector('img')) { avatar.classList.remove('ava-v77'); continue; } /* фото покупателя важнее буквы */
+      const letter = initial(avatar.parentElement?.querySelector('.buyer-identity-text-v50 strong')?.textContent);
+      if (avatar.textContent !== letter) { avatar.textContent = letter; avatar.classList.add('ava-v77'); }
+    }
+    for (const holder of root.querySelectorAll('.user-avatar-v48')) {
+      const mark = holder.querySelector(':scope > span[aria-hidden]');
+      if (!mark || holder.querySelector('img')) continue;
+      const letter = initial(holder.parentElement?.querySelector('.user-name-v48 h3')?.textContent);
+      if (mark.textContent !== letter) { mark.textContent = letter; mark.classList.add('ava-v77'); }
+    }
+    for (const node of root.querySelectorAll('#inbox b,#modal .dm-profile-link')) {
+      const first = node.firstChild;
+      if (!first || first.nodeType !== 3 || !first.nodeValue.startsWith('👤 ')) continue;
+      const name = first.nodeValue.slice(3), avatar = document.createElement('span');
+      avatar.className = 'ava-v77 ava-inline-v77'; avatar.setAttribute('aria-hidden', 'true'); avatar.textContent = initial(name);
+      first.nodeValue = name; node.prepend(avatar);
+    }
+  }
+
+  /* ---------- Свой профиль: буква или фото в кнопке шапки и в личном кабинете ---------- */
+  const meButton = document.getElementById('headerProfileV43'), meIcon = meButton ? meButton.innerHTML : '';
+  /* Гими 103: слова после чисел на главной согласуются с числом — «1 активное желание», «24 категории». */
+  function paintCounts() {
+    const form = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+    const set = (id, key, one, few, many) => {
+      const n = Number(document.getElementById(id)?.textContent), word = document.querySelector('[data-count-word-v103="' + key + '"]');
+      if (!word || !Number.isFinite(n)) return;
+      const text = form(n, one, few, many);
+      if (word.textContent !== text) word.textContent = text;
+    };
+    set('countRequests', 'wishes', 'активное желание', 'активных желания', 'активных желаний');
+    set('categoryCount', 'categories', 'категория', 'категории', 'категорий');
+  }
+
+  function paintMe() {
+    const signed = typeof user !== 'undefined' && user ? user : null, mine = typeof profile !== 'undefined' && profile ? profile : null;
+    const name = signed ? (mine?.display_name || mine?.name || signed.email || '') : '';
+    for (const mark of document.querySelectorAll('#profileContent div.avatar')) {
+      if (mark.textContent.trim() === '👤') { mark.textContent = initial(name); mark.classList.add('ava-v77'); }
+    }
+    if (!meButton) return;
+    const path = signed && mine?.avatar_path && typeof avatarURL === 'function' ? mine.avatar_path : '';
+    const key = signed ? (path ? 'photo:' + path : 'letter:' + initial(name)) : 'guest';
+    if (meButton.dataset.meV77 === key) return;
+    meButton.dataset.meV77 = key;
+    if (!signed) { meButton.innerHTML = meIcon; meButton.setAttribute('aria-label', 'Профиль'); return; }
+    meButton.setAttribute('aria-label', 'Мой профиль');
+    const mark = document.createElement('span');
+    mark.className = 'ava-v77 me-v77'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = initial(name);
+    meButton.replaceChildren(mark);
+    if (path) {
+      const img = document.createElement('img');
+      img.alt = ''; img.className = 'me-photo-v77';
+      img.onload = () => { if (meButton.dataset.meV77 === key) mark.replaceChildren(img); };
+      img.src = avatarURL(path);
+    }
+  }
+
+  /* ---------- Карточка желания: срок словами, без технических строк ---------- */
+  const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const plural = (n, one, few, many) => { const t = Math.abs(n) % 100, u = t % 10; return n + ' ' + (t >= 11 && t <= 14 ? many : u === 1 ? one : u >= 2 && u <= 4 ? few : many); };
+  function paintDetails(root) {
+    const modalNode = document.getElementById('modal');
+    if (!modalNode || !modalNode.querySelector('.request-price-v49')) return;
+    const line = modalNode.querySelector('.request-lifetime-panel > b:not([data-life-v77])');
+    if (line) {
+      line.dataset.lifeV77 = '1';
+      const m = line.textContent.match(/^Актуально до (\d{2})\.(\d{2})\.(\d{4}), (\d{2}):(\d{2})(?::\d{2})?$/);
+      if (m) {
+        const until = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]), left = until - Date.now(), day = +m[1] + ' ' + MONTHS[+m[2] - 1];
+        if (Number.isFinite(left) && left > 0) {
+          const days = Math.floor(left / 864e5);
+          line.title = line.textContent;
+          line.textContent = days >= 1 ? `Актуально ещё ${plural(days, 'день', 'дня', 'дней')} — до ${day}` : `Актуально до конца дня, ${day}`;
+        }
+      }
+    }
+    for (const row of modalNode.querySelectorAll('.spec-list-v51 > div')) {
+      if (row.querySelector('dt')?.textContent.trim() !== 'Дата выбора срока') continue;
+      const list = row.parentElement, box = list.closest('.extra-specs-v5101');
+      row.remove();
+      if (box && !list.children.length) box.remove();
+    }
+    for (const caption of modalNode.querySelectorAll('.extra-specs-title-v5101')) if (caption.textContent === 'Другие характеристики') caption.textContent = 'Детали';
+  }
+
+  /* ---------- Вход и регистрация — две вкладки вместо одной длинной формы ---------- */
+  function paintAuth() {
+    const form = document.querySelector('#modal form.auth-form-v65:not([data-auth-v77])');
+    if (!form) return;
+    const login = form.querySelector('button[type=submit][value=login]'), signup = form.querySelector('button[type=submit][value=signup]');
+    const block = form.querySelector('.auth-new-v65'), password = form.querySelector('input[name=password]');
+    if (!login || !signup || !block) return;
+    const tabs = document.createElement('div');
+    tabs.className = 'auth-tabs-v77'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Вход или регистрация');
+    tabs.innerHTML = '<button type="button" role="tab" data-auth-tab-v77="login">Вход</button><button type="button" role="tab" data-auth-tab-v77="signup">Регистрация</button>';
+    form.prepend(tabs);
+    const hint = block.querySelector(':scope > p');
+    if (hint) hint.textContent = 'Придумай пароль — мы пришлём письмо для подтверждения почты.';
+    const marker = document.createComment('auth-v77');
+    block.after(marker);
+    const set = kind => {
+      form.dataset.authV77 = kind;
+      for (const tab of tabs.children) tab.setAttribute('aria-selected', String(tab.dataset.authTabV77 === kind));
+      /* Enter отправляет первую кнопку формы, поэтому на вкладке регистрации блок с согласиями встаёт перед кнопкой входа. */
+      if (kind === 'signup') login.before(block); else marker.before(block);
+      signup.classList.toggle('primary-v56', kind === 'signup'); signup.classList.toggle('ghost', kind !== 'signup');
+      if (password) password.autocomplete = kind === 'signup' ? 'new-password' : 'current-password';
+      const heading = document.querySelector('#modal .modalhead h2');
+      if (heading && /Гими$/.test(heading.textContent)) heading.textContent = kind === 'signup' ? 'Регистрация в Гими' : 'Вход в Гими';
+    };
+    tabs.addEventListener('click', event => { const tab = event.target.closest('[data-auth-tab-v77]'); if (tab) set(tab.dataset.authTabV77); });
+    set('login');
+  }
+
+  /* ---------- Один проход по изменившейся разметке ---------- */
+  let queued = false, scope = null;
+  function run() {
+    const root = scope || document;
+    queued = false; scope = null;
+    try { paintCovers(root); paintIcons(root); paintFirst(root); paintAvatars(root); paintMe(); paintCounts(); paintDetails(root); paintAuth(); } catch (error) { console.warn('polish-v77', error); }
+  }
+  const schedule = records => {
+    /* Гими 94: изменение внутри открытого окна проверяется только в нём; без записей — вся страница. */
+    scope = records && typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, scope) : document;
+    if (scope && !queued) { queued = true; requestAnimationFrame(run); }
+  };
+  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  schedule();
+
+  /* ---------- Кнопка «Обновить» больше не нужна: данные обновляются при возвращении на сайт ---------- */
+  let refreshedAt = Date.now();
+  const quiet = () => !document.querySelector('.overlay.show') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+  function autoRefresh() {
+    if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - refreshedAt < 90000 || !quiet() || typeof refreshAll !== 'function') return;
+    refreshedAt = Date.now();
+    try { Promise.resolve(refreshAll()).catch(() => {}); } catch { /* повтор — при следующем возвращении */ }
+  }
+  document.addEventListener('visibilitychange', autoRefresh);
+  addEventListener('online', autoRefresh);
+
+  /* ---------- Каталог на телефоне: строка поиска остаётся под рукой при прокрутке ---------- */
+  const tools = document.querySelector('#catalog .catalog-tools-v37'), header = document.querySelector('.app > header');
+  if (tools && header && 'IntersectionObserver' in window) {
+    const sentinel = document.createElement('div');
+    sentinel.className = 'stick-sentinel-v77'; tools.before(sentinel);
+    const place = () => document.documentElement.style.setProperty('--header-h-v77', header.offsetHeight + 'px');
+    place(); addEventListener('resize', place);
+    new IntersectionObserver(([entry]) => tools.classList.toggle('stuck-v77', !entry.isIntersecting && entry.boundingClientRect.top < header.offsetHeight + 4), { rootMargin: '-64px 0px 0px 0px' }).observe(sentinel);
+  }
+})();
+
+;
+/* theme-v78.js */
+/* Гими 78 — кнопка «Тёмный экран» в шапке. Выбор хранится на устройстве; если хранилище недоступно, действует до перезагрузки. */
+(() => {
+  const KEY = 'gimi-theme-v78', root = document.documentElement, host = document.querySelector('.app > header > .row');
+  if (!host) return;
+  const read = () => { try { return localStorage.getItem(KEY) === 'dark'; } catch { return false; } };
+  const meta = document.querySelector('meta[name="theme-color"]'), light = meta?.content || '#f4f1e8';
+  const button = document.createElement('button');
+  button.type = 'button'; button.id = 'themeToggleV78'; button.className = 'btn ghost'; button.style.padding = '8px 10px';
+  const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/></svg>';
+  const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400l1.400-1.400M17 7l1.400-1.400"/></svg>';
+  function apply(dark) {
+    if (dark) root.dataset.themeV78 = 'dark'; else delete root.dataset.themeV78;
+    button.setAttribute('aria-pressed', String(dark));
+    button.setAttribute('aria-label', dark ? 'Светлый экран' : 'Тёмный экран');
+    button.title = dark ? 'Светлый экран' : 'Тёмный экран';
+    button.innerHTML = dark ? SUN : MOON;
+    if (meta) meta.content = dark ? '#0f1512' : light;
+  }
+  button.addEventListener('click', () => { const dark = root.dataset.themeV78 !== 'dark'; apply(dark); try { localStorage.setItem(KEY, dark ? 'dark' : 'light'); } catch { /* без хранилища выбор живёт до перезагрузки */ } });
+  const profile = document.getElementById('headerProfileV43');
+  if (profile && profile.parentElement === host) profile.before(button); else host.append(button);
+  apply(read());
+})();
+
+;
+/* ux-v87.js */
+/* Гими 87 — удобство форм и понятные тексты. Слой дорабатывает уже отрисованную разметку:
+   данные, права и обработчики остаются прежними. */
+(() => {
+  if (!document.body) return;
+  const modalNode = () => document.getElementById('modal');
+  const starts = (node, text) => !!node && node.textContent.trim().startsWith(text);
+
+  /* ---------- Форма желания: сначала поле, служебные заметки — в конце ---------- */
+  function wishForm() {
+    const form = modalNode()?.querySelector('form:not([data-order-v87])');
+    if (!form || !form.querySelector('.wizard-progress-v59')) return;
+    form.dataset.orderV87 = '1';
+    const notes = [form.querySelector(':scope > .buyer-quota-v58'), form.querySelector(':scope > .draft-recovery-v52'), form.querySelector(':scope > #socialDraftStatus')].filter(Boolean);
+    const box = document.createElement('div');
+    box.className = 'form-notes-v87';
+    form.append(box);
+    for (const note of notes) box.append(note);
+    /* Две заметки о черновике говорят об одном: оставляем одну. */
+    const device = box.querySelector('.draft-recovery-v52 > p[role="status"]');
+    if (device && box.querySelector('#socialDraftStatus') && starts(device, 'Текст и фото черновика сохраняются')) device.hidden = true;
+  }
+
+  /* ---------- Предложение продавца: цена сразу, условия — по желанию ---------- */
+  function offerForm() {
+    const terms = modalNode()?.querySelector('form .offer-terms-form:not([data-fold-v87])');
+    if (!terms || terms.closest('details')) return;
+    terms.dataset.foldV87 = '1';
+    const fold = document.createElement('details');
+    fold.className = 'terms-fold-v87';
+    fold.innerHTML = '<summary>Добавить условия: наличие, доставка, гарантия</summary>';
+    terms.before(fold);
+    fold.append(terms);
+    /* Если условия уже заполнены (правка предложения), блок сразу открыт. */
+    fold.open = [...terms.querySelectorAll('select')].some(field => field.selectedIndex > 0) || [...terms.querySelectorAll('input')].some(field => field.value);
+    const heading = terms.querySelector(':scope > h3');
+    if (heading) heading.hidden = true;
+  }
+
+  /* ---------- Фильтры каталога: город и бюджет — сразу после категории, быстрый выбор даты ---------- */
+  function filters() {
+    const details = document.getElementById('detailFiltersV25');
+    if (!details || details.dataset.orderV87) return;
+    const city = document.getElementById('catalogCityV2321'), budget = document.getElementById('catalogMinV2321')?.closest('.home-filter-grid');
+    if (!city || !budget || details.parentElement !== budget.parentElement) return;
+    details.dataset.orderV87 = '1';
+    const label = details.parentElement.querySelector('label[for="catalogCityV2321"]'), picker = city.closest('.directory-picker');
+    for (const node of [label, picker, budget]) if (node) details.before(node);
+    const heading = details.querySelector(':scope > h3'), note = details.querySelector(':scope > p');
+    if (heading) heading.textContent = 'Дополнительно';
+    if (note) note.textContent = 'Желания, где эти данные не указаны, в результат не попадут.';
+    const date = details.querySelector('input[type="date"][data-detail-filter="createdSince"]');
+    if (date) {
+      const chips = document.createElement('div');
+      chips.className = 'date-chips-v87'; chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Быстрый выбор даты');
+      chips.innerHTML = [['0', 'Сегодня'], ['7', 'За неделю'], ['30', 'За месяц'], ['', 'Любая дата']].map(([days, text]) => `<button type="button" data-days-v87="${days}">${text}</button>`).join('');
+      date.closest('label').after(chips);
+      chips.addEventListener('click', event => {
+        const button = event.target.closest('[data-days-v87]');
+        if (!button) return;
+        let value = '';
+        if (button.dataset.daysV87 !== '') { const d = new Date(); d.setDate(d.getDate() - Number(button.dataset.daysV87)); value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        date.value = value;
+        date.dispatchEvent(new Event('input', { bubbles: true }));
+        date.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }
+  }
+
+  /* ---------- Тексты: служебные формулировки — человеческим языком ---------- */
+  function texts() {
+    const coverage = document.querySelector('.filter-coverage-v54');
+    if (starts(coverage, 'По текущему загруженному списку')) coverage.textContent = 'Считаем по уже загруженным желаниям.';
+    const info = document.getElementById('matchingInfo');
+    if (starts(info, 'Активных подписок:')) {
+      const numbers = info.textContent.match(/Активных подписок: (\d+)\.\s*Подходящих \S+: (\d+)/);
+      if (numbers && Number(numbers[1]) === 0) info.innerHTML = '<b>Выбери, что ты продаёшь</b><p class="small" style="margin:4px 0 10px">Отметь категории и города — покажем желания покупателей, которые тебе подходят.</p><button type="button" class="btn primary-v56" onclick="openSubscriptionEditor()">Настроить подписку</button>';
+      else if (numbers) info.textContent = `Подписок: ${numbers[1]}. Подходящих желаний: ${numbers[2]}. Сверху — самые близкие по категории, городу и бюджету.`;
+    }
+  }
+
+  let queued = false;
+  function run() { queued = false; try { wishForm(); offerForm(); filters(); texts(); } catch (error) { console.warn('ux-v87', error); } }
+  const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
+  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  schedule();
+})();
+
+/* Гими 89 — клавиатура на телефоне.
+   1. Пока открыто окно формы, страница под ним закреплена: iPhone не может прокрутить её при появлении
+      клавиатуры и утащить окно вверх вместе с ней.
+   2. После нажатия на поле размер окна пересчитывается ещё несколько раз (iPhone сообщает о клавиатуре
+      с задержкой), а поле браузер сам прокручивает в видимую часть.
+   3. Адрес с ?kb=1 включает строку с размерами для диагностики на реальном телефоне. */
+(() => {
+  const overlay = document.getElementById('overlay');
+  const touch = matchMedia('(pointer: coarse)').matches;
+  if (overlay && touch) {
+    let lockedAt = null, lockedPage = '';
+    const page = () => document.querySelector('.page.active')?.id || '';
+    const sync = () => {
+      const open = overlay.classList.contains('show'), body = document.body.style;
+      if (open && lockedAt === null) {
+        lockedAt = window.scrollY; lockedPage = page();
+        body.position = 'fixed'; body.top = -lockedAt + 'px'; body.left = '0'; body.right = '0'; body.width = '100%';
+      } else if (!open && lockedAt !== null) {
+        const y = page() === lockedPage ? lockedAt : 0;
+        lockedAt = null;
+        body.position = ''; body.top = ''; body.left = ''; body.right = ''; body.width = '';
+        window.scrollTo({ top: y, behavior: 'instant' });
+        /* Пока окно было открыто, страница считалась прокрученной к началу, и прежний код может
+           вернуть её туда. Удерживаем место, пока человек сам не начал прокручивать. */
+        const from = lockedPage;
+        let touched = false;
+        const stop = () => { touched = true; };
+        for (const type of ['touchstart', 'wheel', 'keydown']) addEventListener(type, stop, { once: true, passive: true });
+        for (const delay of [180, 360, 620, 950, 1300]) setTimeout(() => {
+          if (!touched && lockedAt === null && page() === from && Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: y, behavior: 'instant' });
+        }, delay);
+      }
+    };
+    new MutationObserver(sync).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+    sync();
+  }
+  /* Клавиатура открыта только тогда, когда курсор стоит в текстовом поле. В остальное время размер окна
+     берётся от полного экрана: после закрытия клавиатуры iPhone может ещё долго сообщать прежний,
+     уменьшенный размер видимой области, и окно оставалось бы маленьким. */
+  const typing = () => { const el = document.activeElement; return !!el && (el.matches?.('textarea,[contenteditable="true"]') || (el.matches?.('input') && !/^(checkbox|radio|file|range|button|submit|reset|color|image)$/.test(el.type || ''))); };
+  const release = () => { if (typing()) return; const root = document.documentElement.style; root.removeProperty('--viewport-height-v54'); root.removeProperty('--viewport-top-v54'); };
+  const measure = () => { try { if (typeof viewportComfortV54 === 'function') viewportComfortV54(); } catch { /* пересчёт повторится при следующем событии */ } release(); };
+  /* Прежний код обновляет размер по этим же событиям; наш обработчик подключён позже и идёт следом. */
+  window.visualViewport?.addEventListener('resize', release);
+  window.visualViewport?.addEventListener('scroll', release);
+  window.addEventListener('resize', release);
+  document.addEventListener('focusin', () => setTimeout(release, 0));
+  const timers = [];
+  document.addEventListener('focusin', event => {
+    const field = event.target;
+    if (!field?.matches?.('input,textarea,select') || !field.closest('#modal,.mobile-filter-sheet')) return;
+    while (timers.length) clearTimeout(timers.pop());
+    for (const delay of [60, 220, 450, 750, 1100]) timers.push(setTimeout(() => {
+      measure();
+      if (touch && (delay === 450 || delay === 1100) && field.isConnected && document.activeElement === field && !/^(checkbox|radio|file|range)$/.test(field.type || '')) {
+        try { field.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch { field.scrollIntoView(); }
+      }
+    }, delay));
+  });
+  /* Клавиатура убирается с анимацией, и iPhone сообщает новый размер не сразу: проверяем несколько раз,
+     пока окно не вернётся к полной высоте. */
+  const after = [];
+  document.addEventListener('focusout', () => {
+    while (after.length) clearTimeout(after.pop());
+    for (const delay of [80, 250, 450, 700, 1000, 1500, 2200]) after.push(setTimeout(measure, delay));
+  });
+
+  if (new URLSearchParams(location.search).has('kb')) {
+    const line = document.createElement('div');
+    line.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;padding:4px 8px;background:#000c;color:#fff;font:11px/1.3 monospace;pointer-events:none;white-space:pre-wrap';
+    document.body.append(line);
+    const show = () => {
+      const v = window.visualViewport, m = document.getElementById('modal')?.getBoundingClientRect(), f = document.activeElement?.getBoundingClientRect?.(), o = document.getElementById('overlay')?.getBoundingClientRect();
+      const n = x => Math.round(x);
+      line.style.top = (v ? v.offsetTop : 0) + 'px';
+      line.textContent = `vv h=${v ? n(v.height) : '-'} top=${v ? n(v.offsetTop) : '-'} pageTop=${v ? n(v.pageTop) : '-'} | inner=${innerHeight} scrollY=${n(scrollY)}\noverlay ${o ? n(o.top) + '..' + n(o.bottom) : '-'} | modal ${m ? n(m.top) + '..' + n(m.bottom) : '-'} st=${n(document.getElementById('modal')?.scrollTop || 0)} | field ${f ? n(f.top) + '..' + n(f.bottom) : '-'} | body ${document.body.style.position || 'static'}`;
+    };
+    setInterval(show, 300);
+  }
+})();
+
+;
+/* flow-v91.js */
+/* Гими 91 — два главных пути: покупатель публикует желание, продавец отвечает.
+   Слой переставляет и дополняет уже отрисованные формы; данные и обработчики остаются прежними. */
+(() => {
+  if (!document.body) return;
+  const modalNode = () => document.getElementById('modal');
+  const money = n => Number(n).toLocaleString('ru-RU').replace(/ |,/g, ' ') + ' ₽';
+  const setValue = (field, value) => { field.value = value; field.dispatchEvent(new Event('input', { bubbles: true })); field.dispatchEvent(new Event('change', { bubbles: true })); };
+  const chipRow = (label, items) => { const row = document.createElement('div'); row.className = 'quick-v91'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', label); row.innerHTML = items.map(([value, text]) => `<button type="button" data-quick-v91="${value}">${text}</button>`).join(''); return row; };
+
+  /* ---------- Покупатель: бюджет в одно касание, без служебных пояснений ---------- */
+  function wishForm() {
+    const form = modalNode()?.querySelector('form:not([data-flow-v91])');
+    if (!form || !form.querySelector('.wizard-progress-v59')) return;
+    form.dataset.flowV91 = '1';
+    const budget = form.querySelector('input[name="budget"]');
+    if (budget) {
+      const row = chipRow('Быстрый выбор бюджета', [[5000, 'до 5 000'], [15000, 'до 15 000'], [30000, 'до 30 000'], [50000, 'до 50 000'], [100000, 'до 100 000']]);
+      budget.closest('label')?.after(row);
+      row.addEventListener('click', event => { const b = event.target.closest('[data-quick-v91]'); if (b) setValue(budget, b.dataset.quickV91); });
+    }
+    for (const note of form.querySelectorAll('[data-wizard-step-v59="2"] > p.small.muted')) {
+      const text = note.textContent.trim();
+      if (text.startsWith('Категория обязательна перед публикацией') || text.startsWith('Характеристики войдут в описание')) note.hidden = true;
+    }
+  }
+
+  /* ---------- Продавец: цена и описание сверху, подсказка от бюджета покупателя ---------- */
+  function offerForm() {
+    const form = modalNode()?.querySelector('form[onsubmit^="sendOffer"]:not([data-flow-v91])');
+    if (!form) return;
+    form.dataset.flowV91 = '1';
+    const price = form.querySelector('input[name="price"]'), priceBox = price?.closest('.fieldset');
+    const text = form.querySelector('textarea[name="description"]')?.closest('.fieldset'), photos = form.querySelector('input[name="photos"]')?.closest('.fieldset');
+    const until = form.querySelector('input[name="valid_until"]')?.closest('label'), fold = form.querySelector('.terms-fold-v87');
+    if (!price || !priceBox) return;
+    /* Обязательное — сразу: цена, что предлагаешь, фото. Остальное ниже. */
+    let anchor = priceBox;
+    for (const node of [text, photos]) if (node) { anchor.after(node); anchor = node; }
+    if (until && fold) fold.append(until);
+    const id = (form.getAttribute('onsubmit') || '').match(/'([0-9a-f-]{36})'/)?.[1];
+    const wish = id && typeof requests !== 'undefined' ? requests.find(r => r.id === id) : null, limit = Number(wish?.budget) || 0;
+    if (limit > 0 && !form.querySelector('[data-auction-form] input')) {
+      const round = n => n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n);
+      const row = chipRow('Быстрый выбор цены', [[limit, 'В бюджет — ' + money(limit)], [round(limit * .95), 'На 5% ниже'], [round(limit * .9), 'На 10% ниже']]);
+      priceBox.after(row);
+      row.addEventListener('click', event => { const b = event.target.closest('[data-quick-v91]'); if (b) setValue(price, b.dataset.quickV91); });
+      const hint = document.createElement('p');
+      hint.className = 'small muted budget-hint-v91'; hint.textContent = 'Бюджет покупателя — до ' + money(limit) + '.';
+      priceBox.before(hint);
+    }
+  }
+
+  let queued = false;
+  function run() { queued = false; try { wishForm(); offerForm(); } catch (error) { console.warn('flow-v91', error); } }
+  const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
+  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  schedule();
+})();
+
+;
+/* stage-v95.js */
+/* Гими 95 — на главной вместо выдуманного примера показываются настоящие желания.
+   Покупателю и гостю — свежие желания, на которые уже отвечают продавцы; продавцу — те, у которых истекает срок.
+   Карточка меняется раз в минуту, по нажатию открывается само желание. Чужие цены не показываются: их видит только автор.
+   Хватает одного желания, свои тоже считаются; прежняя демонстрация остаётся, только когда открытых желаний нет совсем.
+   Данные только читаются. */
+(() => {
+  const stage = document.querySelector('#heroV64 .stage-v64'), inner = stage?.querySelector('.stage-inner-v64');
+  const tag = stage?.querySelector('.demo-tag-v64');
+  const cards = inner && {
+    wish: inner.querySelector('.fc-wish-v64'), o1: inner.querySelector('.fc-o1-v64'),
+    o2: inner.querySelector('.fc-o2-v64'), o3: inner.querySelector('.fc-o3-v64')
+  };
+  if (!stage || !tag || !cards || Object.values(cards).some(card => !card)) return;
+
+  const MINUTE = 60000, NEED = 1, KEEP = 5;
+  const demo = { tag: tag.textContent, html: Object.fromEntries(Object.entries(cards).map(([key, card]) => [key, card.innerHTML])) };
+  const state = { list: [], index: 0, id: null, loading: false, asked: new Set() };
+
+  const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+  const now = () => typeof requestLifetimeNow === 'function' ? requestLifetimeNow() : Date.now();
+  const me = () => typeof user !== 'undefined' && user ? user.id : null;
+  const rows = () => typeof requests !== 'undefined' && Array.isArray(requests) ? requests : [];
+  const isSeller = () => {
+    const id = me(); if (!id) return false;
+    if (typeof profile !== 'undefined' && profile?.seller_type === 'business') return true;
+    return typeof offers !== 'undefined' && Array.isArray(offers) && offers.some(offer => offer.seller_id === id);
+  };
+  const count = row => {
+    if (typeof wishActivityV32 === 'undefined') return null;
+    const s = wishActivityV32.get(row.id);
+    return s && !s.unavailable ? Math.max(0, Number(s.offer_count) || 0) : null;
+  };
+  const open = () => {
+    const t = now();
+    return rows().filter(row => row && row.status === 'open' && !row.is_hidden && !row.expired_at && String(row.title || '').trim()
+      && (!row.expires_at || Date.parse(row.expires_at) > t));
+  };
+
+  /* Продавцу — те, у кого срок ближе всего к концу; остальным — сначала с откликами, потом самые свежие. */
+  function pick() {
+    const list = open();
+    const end = row => row.expires_at ? Date.parse(row.expires_at) : Infinity;
+    if (isSeller()) return list.sort((a, b) => end(a) - end(b) || Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, KEEP);
+    return list.sort((a, b) => (count(b) || 0) - (count(a) || 0) || Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, KEEP);
+  }
+
+  /* Число предложений — тем же запросом, что и в каталоге; один раз на желание. */
+  async function loadCounts() {
+    if (state.loading || typeof db === 'undefined' || !db || typeof guidanceRpcV32 !== 'function' || typeof wishActivityV32 === 'undefined') return;
+    const ids = open().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 40).map(row => row.id)
+      .filter(id => !wishActivityV32.has(id) && !state.asked.has(id));
+    if (!ids.length) return;
+    state.loading = true; ids.forEach(id => state.asked.add(id));
+    try {
+      const found = new Map((await guidanceRpcV32('activity', { ids }) || []).map(row => [row.request_id, row]));
+      for (const id of ids) wishActivityV32.set(id, { ...(found.get(id) || { unavailable: true }), fetched: Date.now() });
+    } catch { /* без числа предложений сцена показывает дату публикации */ }
+    state.loading = false;
+    refresh();
+  }
+
+  const el = (name, text, className) => { const node = document.createElement(name); if (className) node.className = className; node.textContent = text; return node; };
+  const fill = (card, ...nodes) => card.replaceChildren(...nodes.filter(Boolean));
+  function ago(row) {
+    const days = Math.floor((now() - Date.parse(row.created_at)) / 86400000);
+    return days <= 0 ? 'Сегодня' : days === 1 ? 'Вчера' : days + ' ' + plural(days, 'день', 'дня', 'дней') + ' назад';
+  }
+  function left(row) {
+    const ms = Date.parse(row.expires_at) - now();
+    if (ms < 86400000) return 'Меньше суток';
+    const days = Math.ceil(ms / 86400000); return days + ' ' + plural(days, 'день', 'дня', 'дней');
+  }
+
+  function showDemo() {
+    if (!stage.dataset.liveV95) return;
+    for (const [key, card] of Object.entries(cards)) card.innerHTML = demo.html[key];
+    tag.textContent = demo.tag; delete stage.dataset.liveV95; state.id = null;
+    stage.setAttribute('aria-hidden', 'true');
+    for (const name of ['role', 'tabindex', 'aria-label']) inner.removeAttribute(name);
+  }
+
+  function show(row) {
+    const own = !!me() && row.buyer_id === me(), seller = isSeller() && !own, n = count(row), title = String(row.title).trim(), city = String(row.city || '').trim();
+    const who = el('div', '', 'who-v64'); who.append(el('i', title.charAt(0).toUpperCase()), el('small', own ? 'Твоё желание' : city ? 'Покупатель · ' + city : 'Покупатель'));
+    const budget = Number(row.budget) > 0 ? 'Бюджет до ' + Number(row.budget).toLocaleString('ru-RU') + ' ₽' : 'Бюджет обсуждается';
+    fill(cards.wish, who, el('small', 'Желание'), el('b', title), el('span', budget, 'tag-v64'), el('span', 'Открыть желание', 'open-v95'));
+
+    if (n > 0) fill(cards.o1, el('small', 'Продавцы уже ответили'), el('b', n + ' ' + plural(n, 'предложение', 'предложения', 'предложений')), el('span', own ? 'Открой и сравни условия' : 'Автор сравнивает условия'));
+    else if (n === 0 && own) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Ждём продавцов'), el('span', 'Оно уже в каталоге'));
+    else if (n === 0) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Будь первым'), el('span', 'Автор сразу увидит ответ'));
+    else fill(cards.o1, el('small', 'Опубликовано'), el('b', ago(row)), el('span', 'Продавцы предлагают цену'));
+
+    const badge = el('em', seller ? 'Успей предложить' : 'Открыто для предложений');
+    if (row.expires_at) fill(cards.o2, badge, el('small', seller ? 'До конца срока' : 'Актуально ещё'), el('b', left(row)),
+      el('span', 'до ' + new Date(row.expires_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })));
+    else fill(cards.o2, badge, el('small', 'Срок'), el('b', 'Без ограничения'), el('span', 'Пока автор не выберет'));
+
+    fill(cards.o3, el('small', 'Где нужно'), el('b', city || 'Любой город'), el('span', String(row.category || 'Категория не указана')));
+
+    tag.textContent = seller && row.expires_at ? 'Срок истекает' : 'Сейчас на Гими';
+    stage.dataset.liveV95 = '1'; state.id = row.id;
+    stage.removeAttribute('aria-hidden');
+    inner.setAttribute('role', 'link'); inner.tabIndex = 0; inner.setAttribute('aria-label', 'Открыть желание: ' + title);
+  }
+
+  /* Список обновляется вместе с данными; показанное желание не скачет, пока оно остаётся в списке. */
+  function refresh() {
+    state.list = pick();
+    if (state.list.length < NEED) return showDemo();
+    const at = state.list.findIndex(row => row.id === state.id);
+    state.index = at >= 0 ? at : 0;
+    show(state.list[state.index]);
+  }
+  function next() {
+    if (document.hidden) return;
+    state.list = pick();
+    if (state.list.length < NEED) return showDemo();
+    const at = state.list.findIndex(row => row.id === state.id);
+    state.index = (at + 1) % state.list.length;
+    const row = state.list[state.index];
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return show(row);
+    stage.classList.add('swap-v95');
+    setTimeout(() => { show(row); stage.classList.remove('swap-v95'); }, 320);
+  }
+
+  const openCurrent = () => { if (state.id && typeof showRequest === 'function') showRequest(state.id); };
+  inner.addEventListener('click', openCurrent);
+  inner.addEventListener('keydown', event => { if (state.id && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openCurrent(); } });
+
+  let queued = 0;
+  const schedule = () => { if (!queued) queued = setTimeout(() => { queued = 0; refresh(); void loadCounts(); }, 400); };
+  const feed = document.getElementById('homeRequests');
+  if (feed) new MutationObserver(schedule).observe(feed, { childList: true });
+  schedule();
+  setInterval(next, MINUTE);
+})();
+
+;
+/* sellers-v100.js */
+/* Гими 100 — отдельный вход для продавцов.
+   Страница внутри сайта (адрес …/#prodavcam и …/prodavcam/), которая говорит с продавцом: настоящие желания
+   по категориям, три шага, условия и одна кнопка — выбрать категории и получать желания.
+   Аккаунт общий, данные только читаются; подписки создаются прежним окном сайта. */
+(() => {
+  const home = document.getElementById('home');
+  if (!home) return;
+
+  const HASH = '#prodavcam', INTENT = 'gimi-seller-intent-v100', DAY = 86400000, SHOW = 6, STATS_FROM = 20;
+  const state = { open: false, category: '', asked: new Set(), loading: false };
+
+  const page = document.createElement('section');
+  /* Обычная страница сайта: её открывает тот же navigate(), поэтому «Назад» и нижнее меню работают как везде. */
+  page.id = 'sellers'; page.className = 'page sellers-v100';
+  page.setAttribute('aria-labelledby', 'sellersTitleV100');
+  page.innerHTML = `
+<div class="s-hero-v100">
+  <h1 id="sellersTitleV100">Покупатели уже написали, что хотят купить. <em>Предложи</em> свою цену.</h1>
+  <p class="s-lead-v100">Здесь не нужно выкладывать товары и ждать. Покупатель сам называет товар, бюджет и город — ты отвечаешь только на то, что можешь продать.</p>
+  <div class="s-cta-v100">
+    <button type="button" class="want-v64" data-s-start-v100><span>Выбрать категории и получать желания</span></button>
+    <button type="button" class="s-ghost-v100" data-s-catalog-v100>Смотреть все желания</button>
+  </div>
+  <p class="s-stats-v100" data-s-stats-v100 hidden></p>
+</div>
+<section class="s-live-v100" aria-labelledby="sellersLiveV100">
+  <h2 id="sellersLiveV100">Что ищут прямо сейчас</h2>
+  <div class="s-chips-v100" data-s-chips-v100 role="group" aria-label="Категории"></div>
+  <div class="s-list-v100" data-s-list-v100 aria-live="polite"></div>
+  <button type="button" class="s-more-v100" data-s-catalog-v100 data-s-more-v100 hidden></button>
+</section>
+<section class="s-how-v100" aria-labelledby="sellersHowV100">
+  <h2 id="sellersHowV100">Как это работает</h2>
+  <ol class="s-steps-v100">
+    <li><b>Выбери, что продаёшь</b><span>Отметь категории и города. Подходящие желания соберутся в одном месте.</span></li>
+    <li><b>Получай новые желания</b><span>Как только покупатель напишет, что ищет, ты увидишь это в своём списке и в уведомлениях.</span></li>
+    <li><b>Ответь ценой</b><span>Цена, срок и условия — в одной форме. Покупатель сравнивает предложения и выбирает, дальше вы договариваетесь в чате.</span></li>
+  </ol>
+</section>
+<section class="s-terms-v100" aria-labelledby="sellersTermsV100">
+  <h2 id="sellersTermsV100">Условия</h2>
+  <ul>
+    <li><b>Отвечать на желания бесплатно.</b> Регистрация и предложения сейчас ничего не стоят.</li>
+    <li><b>Комиссии с продажи нет.</b> Оплату ты получаешь напрямую от покупателя.</li>
+    <li><b>До 10 подписок</b> на категории и города на один аккаунт.</li>
+    <li><b>Платные возможности</b>, если появятся, будут показаны заранее — с ценой и сроком.</li>
+  </ul>
+  <p class="s-note-v100">Подробно — в <a href="./terms.html">соглашении</a> и <a href="./rules.html">правилах площадки</a>.</p>
+</section>
+<div class="s-final-v100">
+  <h2>Покупатель уже <em>ждёт</em> твою цену</h2>
+  <button type="button" class="want-v64" data-s-start-v100><span>Выбрать категории и получать желания</span></button>
+</div>`;
+  home.before(page);
+
+  const $q = selector => page.querySelector(selector);
+  const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+  const now = () => typeof requestLifetimeNow === 'function' ? requestLifetimeNow() : Date.now();
+  const me = () => typeof user !== 'undefined' && user ? user.id : null;
+  const parent = row => { try { return (typeof categoryGroup === 'function' && categoryGroup(row.category)?.[1]) || String(row.category || '').trim(); } catch { return String(row.category || '').trim(); } };
+  const count = row => {
+    if (typeof wishActivityV32 === 'undefined') return null;
+    const s = wishActivityV32.get(row.id);
+    return s && !s.unavailable ? Math.max(0, Number(s.offer_count) || 0) : null;
+  };
+  function open() {
+    const t = now(), id = me();
+    return (typeof requests !== 'undefined' && Array.isArray(requests) ? requests : []).filter(row => row && row.status === 'open' && !row.is_hidden && !row.expired_at
+      && String(row.title || '').trim() && (!row.expires_at || Date.parse(row.expires_at) > t) && row.buyer_id !== id);
+  }
+
+  const el = (name, text, className) => { const node = document.createElement(name); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
+
+  function render() {
+    if (!isOpen()) return;
+    const list = open().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+
+    /* Сводка показывается, только когда желаний достаточно, чтобы цифры убеждали, а не отпугивали. */
+    const stats = $q('[data-s-stats-v100]');
+    if (list.length >= STATS_FROM) {
+      const cities = new Set(list.map(row => String(row.city || '').trim()).filter(Boolean)).size;
+      const total = list.reduce((sum, row) => sum + (Number(row.budget) || 0), 0);
+      stats.textContent = list.length + ' ' + plural(list.length, 'открытое желание', 'открытых желания', 'открытых желаний')
+        + (cities > 1 ? ' · ' + cities + ' ' + plural(cities, 'город', 'города', 'городов') : '')
+        + (total > 0 ? ' · общий бюджет ' + total.toLocaleString('ru-RU') + ' ₽' : '');
+      stats.hidden = false;
+    } else stats.hidden = true;
+
+    /* Категории — только те, где есть желания, по убыванию числа. */
+    const groups = new Map();
+    for (const row of list) { const key = parent(row) || 'Другое'; groups.set(key, (groups.get(key) || 0) + 1); }
+    if (state.category && !groups.has(state.category)) state.category = '';
+    const chips = $q('[data-s-chips-v100]');
+    const chip = (key, label, n) => { const b = el('button', null, 's-chip-v100'); b.type = 'button'; b.dataset.sCatV100 = key; b.setAttribute('aria-pressed', String(state.category === key)); b.append(el('span', label), el('i', String(n))); return b; };
+    chips.replaceChildren(...(groups.size > 1 ? [chip('', 'Все', list.length), ...[...groups].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([key, n]) => chip(key, key, n))] : []));
+    chips.hidden = groups.size <= 1;
+
+    const shown = (state.category ? list.filter(row => (parent(row) || 'Другое') === state.category) : list);
+    const host = $q('[data-s-list-v100]');
+    if (!shown.length) {
+      const empty = el('div', null, 's-empty-v100');
+      empty.append(el('b', 'Открытых желаний пока нет'), el('span', 'Выбери категории — мы покажем желание, как только покупатель его опубликует.'));
+      host.replaceChildren(empty);
+    } else host.replaceChildren(...shown.slice(0, SHOW).map(card));
+
+    const more = $q('[data-s-more-v100]');
+    more.hidden = shown.length <= SHOW;
+    more.textContent = 'Все ' + shown.length + ' ' + plural(shown.length, 'желание', 'желания', 'желаний') + ' в каталоге';
+    void loadCounts(shown.slice(0, SHOW));
+  }
+
+  function card(row) {
+    const node = el('button', null, 's-card-v100'); node.type = 'button'; node.dataset.sWishV100 = row.id;
+    const budget = Number(row.budget) > 0 ? 'до ' + Number(row.budget).toLocaleString('ru-RU') + ' ₽' : 'Бюджет обсуждается';
+    const meta = [String(row.city || '').trim() || 'Любой город', parent(row)].filter(Boolean).join(' · ');
+    const n = count(row);
+    const left = row.expires_at ? Date.parse(row.expires_at) - now() : null;
+    const term = left == null ? '' : left < DAY ? 'Меньше суток' : 'Ещё ' + Math.ceil(left / DAY) + ' ' + plural(Math.ceil(left / DAY), 'день', 'дня', 'дней');
+    const head = el('span', null, 's-card-head-v100'); head.append(el('b', String(row.title).trim()), el('strong', budget));
+    const foot = el('span', null, 's-card-foot-v100');
+    foot.append(el('span', meta));
+    if (n != null) foot.append(el('span', n > 0 ? n + ' ' + plural(n, 'предложение', 'предложения', 'предложений') : 'Будь первым', n > 0 ? '' : 's-first-v100'));
+    if (term) foot.append(el('span', term));
+    node.append(head, foot);
+    return node;
+  }
+
+  /* Число предложений — тем же запросом, что и в каталоге; один раз на желание. */
+  async function loadCounts(rows) {
+    if (state.loading || typeof db === 'undefined' || !db || typeof guidanceRpcV32 !== 'function' || typeof wishActivityV32 === 'undefined') return;
+    const ids = rows.map(row => row.id).filter(id => !wishActivityV32.has(id) && !state.asked.has(id));
+    if (!ids.length) return;
+    state.loading = true; ids.forEach(id => state.asked.add(id));
+    try {
+      const found = new Map((await guidanceRpcV32('activity', { ids }) || []).map(row => [row.request_id, row]));
+      for (const id of ids) wishActivityV32.set(id, { ...(found.get(id) || { unavailable: true }), fetched: Date.now() });
+    } catch { /* без числа предложений карточка показывает остальное */ }
+    state.loading = false;
+    render();
+  }
+
+  /* ---------- Открытие и закрытие страницы ---------- */
+  const isOpen = () => typeof mode !== 'undefined' && mode === 'sellers';
+  function sync() {
+    if (isOpen()) {
+      if (location.hash !== HASH) history.replaceState(history.state, '', location.pathname + location.search + HASH);
+      if (!state.open) { state.open = true; window.scrollTo(0, 0); }
+      render();
+    } else {
+      state.open = false;
+      if (location.hash === HASH) history.replaceState(history.state, '', location.pathname + location.search);
+    }
+  }
+  if (typeof navigate === 'function') {
+    const base = navigate;
+    navigate = function () { const result = base.apply(this, arguments); sync(); return result; };
+  }
+  window.openSellersV100 = () => { if (!isOpen()) navigate('sellers'); };
+  window.addEventListener('hashchange', () => {
+    if (location.hash === HASH && !isOpen()) navigate('sellers');
+    else if (location.hash !== HASH && isOpen()) navigate('home');
+  });
+
+  /* ---------- Регистрация продавца (Гими 101) ----------
+     Аккаунт тот же, что у покупателя; отличается разговор: окно открывается сразу на регистрации и говорит с продавцом,
+     а после первого входа продавец называет себя, город и тип — и только потом выбирает категории. */
+  const clearIntent = () => { try { localStorage.removeItem(INTENT); } catch { /* хранилище недоступно */ } };
+  const hasIntent = () => {
+    try {
+      const stamp = Number(localStorage.getItem(INTENT)) || 0;
+      if (stamp && Date.now() - stamp > DAY) { localStorage.removeItem(INTENT); return false; }
+      return !!stamp;
+    } catch { return false; }
+  };
+
+  function openSellerAuth() {
+    if (typeof openAuth !== 'function') return;
+    openAuth();
+    /* Вкладки «Вход / Регистрация» дорисовываются чуть позже окна — дожидаемся их и переключаем на регистрацию. */
+    let tries = 0;
+    const dress = () => {
+      const form = document.querySelector('#modal form.auth-form-v65');
+      if (!form) return;
+      const tab = form.querySelector('[data-auth-tab-v77="signup"]');
+      if (!tab) { if (++tries < 40) requestAnimationFrame(dress); return; }
+      if (form.dataset.sellerV101) return;
+      form.dataset.sellerV101 = '1';
+      tab.click();
+      const heading = document.querySelector('#modal .modalhead h2');
+      const title = () => { if (heading) heading.textContent = form.dataset.authV77 === 'signup' ? 'Регистрация продавца' : 'Вход для продавца'; };
+      form.querySelector('.auth-tabs-v77')?.addEventListener('click', () => setTimeout(title, 0));
+      title();
+      const lead = document.querySelector('#modal .auth-lead-v65');
+      if (lead) lead.textContent = 'Создай аккаунт — и получай желания покупателей в своих категориях. Отвечать на них бесплатно, комиссии с продажи нет.';
+      const signup = form.querySelector('button[type=submit][value=signup]');
+      if (signup) signup.textContent = 'Создать аккаунт продавца';
+      const hint = form.querySelector('.auth-new-v65 > p');
+      if (hint) hint.textContent = 'Придумай пароль — мы пришлём письмо для подтверждения почты. После входа выберешь, что продаёшь.';
+    };
+    requestAnimationFrame(dress);
+  }
+  window.openSellerAuthV101 = () => { try { localStorage.setItem(INTENT, String(Date.now())); } catch { /* */ } openSellerAuth(); };
+
+  /* Профиль ещё «по умолчанию», если имя — это начало почты или не указан город. */
+  const profileIsBlank = () => {
+    if (typeof profile === 'undefined' || !profile || typeof user === 'undefined' || !user) return false;
+    const name = String(profile.display_name || '').trim();
+    return !name || name === String(user.email || '').split('@')[0] || !String(profile.city || '').trim();
+  };
+
+  function openSellerProfile() {
+    const esc101 = value => String(value || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const guess = String(profile?.display_name || '').trim() === String(user?.email || '').split('@')[0] ? '' : String(profile?.display_name || '').trim();
+    const business = profile?.seller_type === 'business';
+    modal({
+      title: 'Аккаунт продавца',
+      body: `<form class="seller-form-v101" novalidate>
+<p class="auth-lead-v65">Так тебя увидят покупатели в предложениях и чате. Всё это можно изменить в профиле.</p>
+<div class="fieldset" role="radiogroup" aria-label="Кто продаёт"><span class="fieldlabel">Кто продаёт</span><div class="seller-type-v101">
+<label><input type="radio" name="seller_type" value="individual" ${business ? '' : 'checked'}><span><b>Частное лицо</b><small>Продаю сам или под заказ</small></span></label>
+<label><input type="radio" name="seller_type" value="business" ${business ? 'checked' : ''}><span><b>Магазин или компания</b><small>Продаю от имени бизнеса</small></span></label>
+</div></div>
+<div class="fieldset"><label class="fieldlabel" for="sellerNameV101">Имя или название</label><input class="field" id="sellerNameV101" name="name" maxlength="60" required autocomplete="organization" placeholder="Например, Мебель на заказ" value="${esc101(guess)}"></div>
+<div class="fieldset"><label class="fieldlabel" for="sellerCityV101">Город</label><input class="field" id="sellerCityV101" name="city" maxlength="100" autocomplete="address-level2" placeholder="Например, Екатеринбург" value="${esc101(profile?.city)}"><p class="small muted">Можно оставить пустым, если работаешь по всей России.</p></div>
+<p class="small seller-error-v101" role="alert" hidden></p>
+<button class="btn block" type="submit" data-main-action-v51>Сохранить и выбрать категории</button>
+<button class="btn ghost block" type="button" data-seller-skip-v101>Пропустить</button>
+</form>`
+    });
+  }
+
+  async function saveSellerProfile(form) {
+    const button = form.querySelector('button[type=submit]'), alert = form.querySelector('.seller-error-v101');
+    const data = new FormData(form), name = String(data.get('name') || '').trim(), city = String(data.get('city') || '').trim();
+    const fail = text => { alert.textContent = text; alert.hidden = false; };
+    alert.hidden = true;
+    if (name.length < 2) { fail('Укажи имя или название — не короче двух символов.'); form.elements.name.focus(); return; }
+    if (typeof db === 'undefined' || !db || !me()) return fail('Не удалось сохранить: войди в аккаунт и попробуй ещё раз.');
+    const stamp = me();
+    button.disabled = true;
+    try {
+      /* То же обновление своей строки профиля, что делает окно «Настройки профиля». */
+      const { error } = await db.from('profiles').update({ display_name: name, city, seller_type: data.get('seller_type') === 'business' ? 'business' : 'individual' }).eq('id', stamp);
+      if (error) throw error;
+      if (me() !== stamp) return;
+      if (typeof refreshAll === 'function') await refreshAll();
+      await continueSeller();
+    } catch (error) {
+      if (form.isConnected) fail('Не удалось сохранить: ' + (error?.message || 'ошибка связи') + '. Попробуй ещё раз.');
+    } finally { button.disabled = false; }
+  }
+  document.addEventListener('submit', event => {
+    const form = event.target.closest?.('form.seller-form-v101');
+    if (form) { event.preventDefault(); void saveSellerProfile(form); }
+  });
+  document.addEventListener('click', event => {
+    if (event.target.closest?.('[data-seller-skip-v101]')) void continueSeller();
+  });
+
+  /* Подходящие желания и, если подписок ещё нет, сразу окно выбора категории. */
+  async function continueSeller() {
+    if (typeof openSellerMatches !== 'function') return;
+    await openSellerMatches();
+    if (typeof subscriptions !== 'undefined' && Array.isArray(subscriptions) && !subscriptions.length && typeof openSubscriptionEditor === 'function') openSubscriptionEditor();
+  }
+  async function startSeller(fresh) {
+    clearIntent();
+    if (fresh && profileIsBlank()) return openSellerProfile();
+    return continueSeller();
+  }
+  function start() {
+    if (me()) return void startSeller(false);
+    window.openSellerAuthV101();
+  }
+  /* Гость нажал кнопку, зарегистрировался (возможно, вернулся из письма в новой вкладке) — продолжаем с того же места. */
+  function resume() {
+    if (!hasIntent() || !me()) return;
+    if (typeof profile === 'undefined' || !profile || profile.id !== me()) return;            /* профиль ещё загружается */
+    if (document.getElementById('overlay')?.classList.contains('show') && document.querySelector('#modal form[onsubmit*="authSubmit"]')) return;
+    void startSeller(true);
+  }
+  setInterval(resume, 700);
+
+  page.addEventListener('click', event => {
+    const target = event.target.closest('button');
+    if (!target) return;
+    if (target.matches('[data-s-start-v100]')) return start();
+    if (target.matches('[data-s-catalog-v100]')) return typeof navigate === 'function' && navigate('catalog');
+    if (target.dataset.sCatV100 != null) { state.category = target.dataset.sCatV100; return render(); }
+    if (target.dataset.sWishV100 && typeof showRequest === 'function') return showRequest(target.dataset.sWishV100);
+  });
+
+  /* ---------- Входы: кнопка «Я продавец» на главной и ссылка внизу ---------- */
+  const entry = document.querySelector('#home .seller-entry-v35 .action-seller');
+  if (entry) entry.setAttribute('onclick', 'openSellersV100()');
+  const links = document.querySelector('.foot-links-v75');
+  if (links && !links.querySelector('[data-s-link-v100]')) {
+    const link = el('a', 'Продавцам'); link.href = HASH; link.dataset.sLinkV100 = '';
+    link.addEventListener('click', event => { event.preventDefault(); window.openSellersV100(); });
+    links.prepend(link);
+  }
+
+  /* Данные обновились — обновляем и страницу. */
+  let queued = 0;
+  const feed = document.getElementById('homeRequests');
+  if (feed) new MutationObserver(() => { if (isOpen() && !queued) queued = setTimeout(() => { queued = 0; render(); }, 400); }).observe(feed, { childList: true });
+
+  if (location.hash === HASH || new URLSearchParams(location.search).has('prodavcam')) navigate('sellers');
 })();
 

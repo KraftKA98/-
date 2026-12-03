@@ -62,7 +62,7 @@
       bar.classList.remove('shake-v64');
       void bar.offsetWidth;
       bar.classList.add('shake-v64');
-      toast('Опишите желание чуть подробнее — от 4 символов');
+      toast('Опиши желание чуть подробнее — от 4 символов');
       input.focus();
       return false;
     }

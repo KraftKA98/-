@@ -672,3 +672,376 @@ header button.brand:hover .brand-g-v74 circle{transform-origin:60px 60px;animati
 .hero-v64 h1 .line-v64>span{max-width:100%}
 @media(max-width:350px){.hero-v64 h1{font-size:38px}.wishbar-v64 input{font-size:16px;padding-left:10px}.want-v64{padding:0 16px}}
 
+/* catalog-v76.css */
+/* Гими 76 — интерактивный каталог: быстрые подборки, карта спроса, кольцо откликов. Только внешний вид новых частей. */
+
+/* ---------- Заголовок каталога ---------- */
+.title-v76{font-size:clamp(28px,4vw,44px);line-height:1;letter-spacing:-.05em;font-weight:780}
+.title-v76 em{font-family:var(--serif);font-weight:500;color:var(--forest);letter-spacing:-.02em}
+
+/* ---------- Быстрые подборки ---------- */
+.smart-v76{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:12px -16px 4px;padding:2px 16px}
+.smart-v76::-webkit-scrollbar{display:none}
+.smart-v76[hidden]{display:none}
+.chip-v76,.pill-v76{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:7px 14px;border-radius:999px;font-weight:620;font-size:14px;white-space:nowrap;transition:background .25s,color .25s,box-shadow .25s,transform .25s var(--spring);-webkit-tap-highlight-color:transparent}
+.chip-v76{background:#ecefe2;color:#4d5b4c;border:0}
+.chip-v76[aria-pressed="true"]{background:linear-gradient(160deg,#48705a,#22382b);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 20px -12px rgba(31,51,39,.75)}
+.pill-v76{background:#f8f1dc;color:#6a5526;border:1px solid #ead9a9}
+.chip-v76:active,.pill-v76:active{transform:scale(.95)}
+.chip-v76:focus-visible,.pill-v76:focus-visible,.map-cell-v76:focus-visible{outline:3px solid #86a58c;outline-offset:3px}
+@media(min-width:900px){.smart-v76{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}}
+#catalogStatusV76{margin:4px 0 10px}
+
+/* ---------- Кнопка карты в переключателе вида ---------- */
+.view-toggle-v69 button[data-map-v76][hidden]{display:none}
+#catalog[data-map-v76] .view-toggle-v69 button[data-view-v69]{background:none;color:#6a776b;box-shadow:none}
+
+/* ---------- Карта спроса ---------- */
+.map-v76{padding:18px;border-radius:26px;animation:map-in-v76 .46s var(--ease)}
+.map-v76[hidden]{display:none}
+@keyframes map-in-v76{from{opacity:0;transform:translateY(14px) scale(.992)}}
+.map-v76>p{margin:0 0 14px;max-width:62ch}
+.map-grid-v76{max-width:640px;display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:6px;align-items:center}
+.map-axis-v76{font-size:11.5px;line-height:1.2;color:var(--muted);text-align:center}
+.map-axis-y-v76{text-align:right;padding-right:4px;max-width:88px}
+.map-cell-v76{aspect-ratio:1;display:grid;place-items:center;min-width:0;padding:0;border:0;border-radius:18px;background:var(--mist);cursor:pointer}
+.map-cell-v76:disabled{cursor:default;opacity:.6}
+.map-cell-v76 i{display:grid;place-items:center;border-radius:50%;background:linear-gradient(160deg,#48705a,#22382b);color:#fff;font-style:normal;font-weight:780;font-size:12px;font-variant-numeric:tabular-nums;transition:width .5s var(--spring),height .5s var(--spring),box-shadow .25s}
+.map-cell-v76.zero{background:#f8f1dc}
+.map-cell-v76.zero i{background:#e0a243;color:var(--graphite)}
+@media(hover:hover){.map-cell-v76:not(:disabled):hover i{box-shadow:0 0 0 4px #fff,var(--shadow-2)}}
+
+/* ---------- Кольцо откликов (в плитке — поверх обложки) ---------- */
+.ring-v76{display:none}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card{position:relative}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.ring-v76{display:grid;place-items:center;position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;background:var(--paper);box-shadow:var(--shadow-1);color:var(--graphite);pointer-events:none}
+.ring-v76 svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring-v76 circle{fill:none;stroke:var(--moss);stroke-width:4}
+.ring-v76 .fill{stroke:#345e47;stroke-linecap:round;transition:stroke-dasharray .9s var(--ease)}
+.ring-v76 b{position:relative;font-size:13px;font-weight:780;font-variant-numeric:tabular-nums}
+.ring-v76.zero b{color:#8a5d10}
+.ring-v76.zero::after{content:"";position:absolute;top:-2px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#e0a243}
+
+@media(prefers-reduced-motion:reduce){.map-v76{animation:none}.chip-v76,.pill-v76,.map-cell-v76 i,.ring-v76 .fill{transition:none}}
+
+/* polish-v77.css */
+/* Гими 77 — шлифовка интерфейса. Только внешний вид; логика — в polish-v77.js. */
+
+/* ---------- Линейные значки категорий ---------- */
+.cat-icon-v77{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wish-avatar[data-icon-v77],.cat>span[data-icon-v77]{display:grid;place-items:center;color:var(--forest)}
+
+/* ---------- Карточка без фото: цвет и значок категории ---------- */
+:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77]{background:#e6eedc;color:#3f6b4f}
+:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77="1"]{background:#f3ecd9;color:#8a6a22}
+:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77="2"]{background:#e1ece8;color:#2f6460}
+:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77="3"]{background:#f2e6df;color:#8b5a45}
+:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77="4"]{background:#e9e7ee;color:#5b5676}
+:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77="5"]{background:#edefd6;color:#66702f}
+:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77] .cat-icon-v77{width:30px;height:30px;stroke-width:1.5}
+/* Картинка по смыслу: крупный рисунок на мягком светлом круге. */
+:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77]{position:relative;overflow:hidden;isolation:isolate}
+:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77]::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:70%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85),rgba(255,255,255,.35) 70%)}
+:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77] .art-v81{width:40px;height:40px;stroke-width:1.2}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] :is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77] .art-v81{width:46%;height:auto;max-width:none;stroke-width:1.05}
+:is(#catalogRequests,#homeRequests):not([data-view-v69="grid"]) :is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77]::before{width:auto;height:150%}
+
+/* ---------- Форма желания: заметное приглашение добавить фото ---------- */
+.photo-ask-v81{padding:16px;border-radius:20px;background:rgba(227,234,215,.55);border:1px solid rgba(47,74,58,.07)}
+.photo-ask-lead-v81{margin:4px 0 6px;font-size:15px;line-height:1.4;color:var(--graphite)}
+.photo-ask-v81 .request-photo-add{display:flex;width:100%;min-height:76px;margin-top:10px;border:1.5px dashed #a9b89d;border-radius:16px;background:rgba(255,253,248,.8);color:var(--forest);font-weight:680;box-shadow:none}
+.photo-ask-v81 .request-photo-add:hover{background:#fff;border-color:#6f8f78}
+
+/* ---------- Метка «Будь первым» ---------- */
+.first-v77{display:none}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.first-v77{display:inline-flex;position:absolute;top:18px;left:18px;padding:3px 9px;border-radius:999px;background:#f8f1dc;border:1px solid #ead9a9;color:#6a5526;font-size:11.5px;font-weight:680;line-height:1.3;pointer-events:none}
+
+/* ---------- Инициалы вместо значка профиля ---------- */
+.ava-v77{display:grid;place-items:center;border-radius:50%;background:linear-gradient(160deg,#48705a,#22382b);color:#fff;font-weight:750;font-style:normal;line-height:1}
+/* Свой профиль в шапке: буква или фото занимают всю кнопку и повторяют её форму. */
+#headerProfileV43[data-me-v77]:not([data-me-v77="guest"]){width:44px;height:44px;min-width:44px;padding:0!important;overflow:hidden;border-radius:14px}
+#headerProfileV43 .me-v77{width:100%;height:100%;border-radius:0;font-size:17px;overflow:hidden}
+#headerProfileV43 .me-photo-v77{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block;border-radius:0}
+#profileContent div.avatar.ava-v77{font-size:1.4em}
+.ava-inline-v77{display:inline-grid;width:26px;height:26px;margin-right:8px;font-size:13px;vertical-align:middle}
+
+/* ---------- Карточка желания ---------- */
+#modal .request-price-v49 .price::before{content:"Бюджет до";display:block;margin-bottom:2px;font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--muted)}
+
+/* ---------- Вход / Регистрация ---------- */
+.auth-tabs-v77{display:flex;gap:4px;padding:4px;margin-bottom:14px;background:rgba(227,234,215,.7);border:1px solid rgba(47,74,58,.06);border-radius:18px}
+.auth-tabs-v77 button{flex:1;min-height:42px;border:0;border-radius:13px;background:none;color:#566355;font-weight:650;font-size:15px;transition:background .25s,color .25s,box-shadow .25s}
+.auth-tabs-v77 button[aria-selected="true"]{background:var(--paper);color:var(--forest);box-shadow:var(--shadow-1)}
+.auth-tabs-v77 button:focus-visible{outline:3px solid #86a58c;outline-offset:2px}
+form[data-auth-v77="login"] .auth-new-v65{display:none}
+form[data-auth-v77="signup"] button[type=submit][value=login]{display:none}
+form[data-auth-v77="signup"]+.auth-forgot-v65{display:none}
+form[data-auth-v77="signup"] .auth-new-v65{margin-top:4px}
+
+/* ---------- Шапка: данные обновляются сами ---------- */
+.app>header button[onclick="refreshAll()"]{display:none}
+
+/* ---------- Бегущая строка без анимации: одна прокручиваемая строка вместо длинного списка ---------- */
+html[data-motion-v64="off"] .ticker-mask-v64{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:none;mask-image:none}
+html[data-motion-v64="off"] .ticker-mask-v64::-webkit-scrollbar{display:none}
+html[data-motion-v64="off"] .ticker-track-v64{flex-wrap:nowrap;white-space:nowrap;gap:34px;width:max-content}
+
+/* ---------- Каталог на телефоне: компактный верх и поиск под рукой ---------- */
+@media(max-width:700px){
+  #catalog>.row.between{flex-wrap:nowrap;gap:10px;align-items:center}
+  #catalog .title-v76{font-size:22px;white-space:nowrap;min-width:0}
+  #catalog>.row.between>.btn{flex:none;padding:8px 10px;font-size:12.5px;white-space:nowrap;min-height:40px}
+  #catalog .catalog-tools-v37{position:sticky;top:var(--header-h-v77,58px);z-index:7;transition:background .25s,box-shadow .25s}
+  #catalog .catalog-tools-v37.stuck-v77{margin-inline:-16px;padding:8px 16px;background:rgba(244,241,232,.9);-webkit-backdrop-filter:saturate(1.5) blur(18px);backdrop-filter:saturate(1.5) blur(18px);box-shadow:0 10px 24px -18px rgba(27,34,29,.5)}
+}
+.stick-sentinel-v77{height:1px;margin-bottom:-1px}
+
+/* ---------- Навигация на широком экране — в шапке, а не плавающей панелью ---------- */
+@media(min-width:1024px){
+  .bottom{top:7px;bottom:auto;width:auto;height:46px;padding:3px;border:0;border-radius:16px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:13}
+  .bottom .nav,.bottom .want-dock-v66{flex:none;flex-direction:row;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 15px;font-size:14px;border-radius:13px}
+  .bottom .nav i svg{width:19px;height:19px}
+  .bottom .want-dock-v66 span{width:30px;height:30px;margin-top:0;border-radius:10px;box-shadow:none}
+  .bottom .want-dock-v66 svg{width:18px;height:18px}
+  .app{padding-bottom:48px}
+}
+
+/* ---------- Кнопки без своего цвета: на iPhone браузер красит их текст в синий. Берём цвет окружения. ---------- */
+:where(button){color:inherit}
+.dm-inbox-card-v238{color:var(--ink)}
+
+/* ---------- Главная на телефоне: компактнее первый экран ---------- */
+/* Пустая строка подсказок под полем «Хочу» не держит место, пока в ней ничего нет. */
+.wish-parsed-v72:empty{min-height:0;margin-top:0}
+@media(max-width:760px){
+  .wish-hints-v64{margin-top:12px}
+  /* Примеры предложений почти не уезжают вверх при прокрутке, поэтому под ними не остаётся пустоты. */
+  .stage-inner-v64{transform:rotateX(calc(var(--ry,0)*1deg)) rotateY(calc(var(--rx,0)*1deg)) translateY(calc(var(--sy,0)*-.2px))}
+  html[data-motion-v64="off"] .stage-inner-v64{transform:none}
+  .ticker-v64{margin-top:22px}
+  /* Одинаковый небольшой отступ над заголовками «Что ищем сегодня?» и «Лента желаний». */
+  #home .home-categories-v32>.social-heading{margin-top:24px}
+  #home .home-categories-v32{margin-bottom:0}
+  #home #homeCats{padding-bottom:10px;margin-bottom:0}
+  #home>.social-heading{margin-top:14px}
+}
+
+/* theme-v78.css */
+/* Гими 78 — тёмный экран. Светлая тема остаётся основной; тёмная получается из неё обращением яркости
+   с сохранением оттенков, поэтому действует сразу на все экраны. Фото и видео возвращаются к исходному виду. */
+html[data-theme-v78="dark"]{background:#0f1512;filter:invert(1) hue-rotate(180deg) contrast(.92) brightness(1.04);color-scheme:dark}
+html[data-theme-v78="dark"] :is(img,video,canvas,picture,iframe,[style*="background-image"]){filter:invert(1) hue-rotate(180deg)}
+html[data-theme-v78="dark"] :is(picture,[style*="background-image"]) :is(img,video){filter:none}
+/* Тени на тёмном фоне превращаются в свечение — приглушаем их. */
+html[data-theme-v78="dark"] :is(.card,.wish-card,.bottom,.modal,.map-v76,.btn,.field){box-shadow:none}
+html[data-theme-v78="dark"] .card{border-color:rgba(27,34,29,.14)}
+#themeToggleV78 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#themeToggleV78[aria-pressed="true"]{background:var(--moss);color:var(--forest)}
+
+/* ux-v87.css */
+/* Гими 87 — удобство форм, компактные вкладки, доводка тёмного экрана. */
+
+/* ---------- Форма желания: служебные заметки внизу, спокойным текстом ---------- */
+.form-notes-v87{margin-top:18px;padding-top:12px;border-top:1px dashed #dcdccd;display:grid;gap:6px}
+.form-notes-v87 :is(.buyer-quota-v58,.draft-recovery-v52,#socialDraftStatus){margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:13px;color:var(--muted)}
+.form-notes-v87 p{margin:0}
+.form-notes-v87:empty{display:none}
+
+/* ---------- Предложение продавца: условия по желанию ---------- */
+.terms-fold-v87{margin:12px 0;border:1px solid rgba(27,34,29,.09);border-radius:18px;background:rgba(255,253,248,.7)}
+.terms-fold-v87>summary{min-height:50px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;font-weight:650;color:var(--forest)}
+.terms-fold-v87>summary::-webkit-details-marker{display:none}
+.terms-fold-v87>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .25s}
+.terms-fold-v87[open]>summary::after{transform:rotate(-135deg)}
+.terms-fold-v87>.offer-terms-form{padding:0 16px 12px}
+
+/* ---------- Быстрый выбор даты в фильтрах ---------- */
+.date-chips-v87{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;grid-column:1/-1}
+.date-chips-v87 button{min-height:38px;padding:6px 12px;border:0;border-radius:999px;background:#ecefe2;color:#4d5b4c;font-weight:620;font-size:13.5px}
+.date-chips-v87 button:active{transform:scale(.96)}
+
+/* ---------- «Мои дела»: вкладки в один ряд с прокруткой вместо двух рядов ---------- */
+#activity .activity-tabs-v34{display:flex!important;flex-wrap:nowrap!important;gap:4px!important;overflow-x:auto!important;scrollbar-width:none}
+#activity .activity-tabs-v34::-webkit-scrollbar{display:none}
+#activity .activity-tabs-v34>.tab{flex:0 0 auto!important;width:auto!important;min-width:max-content;white-space:nowrap;padding-inline:10px;font-size:14px;display:inline-flex;align-items:center;gap:5px}
+/* Край ряда растворяется — видно, что вкладки продолжаются. */
+#activity .activity-tabs-v34{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent);padding-right:28px!important}
+#activity #draftViewToggleV59{margin-bottom:8px}
+#activity #draftViewToggleV59>button{min-height:38px;font-size:14px}
+
+/* ---------- «Вместе»: одна кнопка создания на пустой странице ---------- */
+#crowdList>.empty[data-guided-v57]>button{display:none}
+
+/* ---------- Подсказка продавцу на пустой странице ---------- */
+#matchingInfo b{display:block;font-size:17px;letter-spacing:-.02em;color:var(--graphite)}
+
+/* ---------- Тёмный экран: крупные тёмно-зелёные блоки и аватары остаются тёмно-зелёными ---------- */
+html[data-theme-v78="dark"] :is(.story-v64,.seller-entry-v35>button,.ava-v77){filter:invert(1) hue-rotate(180deg)}
+html[data-theme-v78="dark"] :is(.story-v64,.ava-v77) :is(img,video,canvas){filter:none}
+html[data-theme-v78="dark"] .story-v64{box-shadow:none}
+
+/* ---------- Клавиатура на телефоне: под окном формы не просвечивает страница ---------- */
+@media(max-width:759px){
+  .overlay.show{box-shadow:0 0 0 100vmax rgba(22,30,24,.42)}
+  /* Фон окна продолжается вниз сразу от его нижнего края — без разрыва, какой бы высоты окно ни было. */
+  .overlay.show::after,.mobile-filter-backdrop::after{content:"";position:absolute;left:0;right:0;top:100%;height:100vh;background:var(--milk-2);pointer-events:none}
+}
+
+/* ---------- Клавиатура на телефоне: окно формы не выше видимой области ----------
+   Более позднее правило задавало высоту окна от полной высоты экрана и отменяло подстройку под клавиатуру:
+   окно оставалось высотой во весь экран, и его верх вместе с полем ввода уходил за край. */
+@media(max-width:759px){
+  .overlay>.modal{max-height:min(calc(100dvh - 10px - env(safe-area-inset-top)),calc(var(--viewport-height-v54,100dvh) - 14px))}
+}
+
+/* Гими 94: сообщение видно сразу после «Отправить»; пока сервер не подтвердил — чуть бледнее. */
+.bubble.pending-v94{opacity:.62;white-space:pre-wrap;transition:opacity .25s var(--ease,ease)}
+.bubble.pending-v94.sent-v94{opacity:1}
+
+/* Гими 97: «Ждут твоего ответа» виден, только когда есть на что ответить. */
+.attention-v53[hidden]{display:none!important}
+.attention-count-v97{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--forest,#2f4a3a);color:#fff;font-size:12.5px;font-weight:750;vertical-align:1px}
+
+/* flow-v91.css */
+/* Гими 91 — главное действие всегда под рукой: кнопки «Далее», «Предложить вариант» и «Отправить»
+   закреплены у нижнего края окна, пока человек листает форму или карточку. */
+
+/* ---------- Быстрый выбор суммы ---------- */
+.quick-v91{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-4px 0 12px;padding-bottom:2px}
+.quick-v91::-webkit-scrollbar{display:none}
+.quick-v91 button{flex:none;min-height:38px;padding:6px 12px;border:0;border-radius:999px;background:#ecefe2;color:#4d5b4c;font-weight:620;font-size:13.5px;white-space:nowrap}
+.quick-v91 button:active{transform:scale(.96)}
+.budget-hint-v91{margin:0 0 6px}
+
+/* ---------- Закреплённая панель действий в окне ---------- */
+#modal .wizard-actions-v59,
+#modal .request-actions-v49:has(>[data-main-action-v51]),
+#modal form[onsubmit^="sendOffer"]>button[type="submit"]{position:sticky;bottom:0;z-index:3}
+#modal .wizard-actions-v59,
+#modal .request-actions-v49:has(>[data-main-action-v51]){margin:14px -18px 0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(251,249,243,0),var(--milk-2) 14px);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#modal .wizard-actions-v59>.btn{flex:1}
+/* В карточке желания главная кнопка идёт первой и во всю ширину, остальные — в ряд под ней. */
+#modal .request-actions-v49{display:flex;flex-wrap:wrap;gap:8px}
+#modal .request-actions-v49>[data-main-action-v51]{order:-1;flex:1 1 100%;min-height:52px}
+#modal .request-actions-v49:has(>[data-main-action-v51])>.btn:not([data-main-action-v51]){flex:1 1 0!important;width:auto!important;min-width:0;min-height:44px;padding-inline:8px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal form[onsubmit^="sendOffer"]>button[type="submit"]{bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 0 0 10px var(--milk-2),0 24px 0 10px var(--milk-2)}
+@media(min-width:760px){
+  #modal .wizard-actions-v59,#modal .request-actions-v49{margin-inline:-24px;padding-inline:24px}
+}
+
+/* stage-v95.css */
+/* Гими 95 — живая сцена на главной: настоящие желания вместо примера. */
+.stage-v64[data-live-v95] .stage-inner-v64{cursor:pointer;outline:0}
+.stage-v64[data-live-v95] .stage-inner-v64:focus-visible .fc-wish-v64{box-shadow:0 0 0 3px rgba(72,112,90,.55),var(--shadow-3)}
+.stage-v64 .fc-v64{transition:opacity .3s var(--ease,ease)}
+.stage-v64.swap-v95 .fc-v64{opacity:0}
+/* Настоящие названия бывают длинными: не больше двух строк в карточке желания и одной в маленьких. */
+.stage-v64[data-live-v95] .fc-wish-v64 b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.stage-v64[data-live-v95] .fc-offer-v64 :is(b,span,small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-v64[data-live-v95] .fc-offer-v64 span{display:block}
+.stage-v64[data-live-v95] .fc-wish-v64 .tag-v64{margin-right:10px}
+.open-v95{display:inline-block;margin-top:9px;font-size:12.5px;font-weight:700;color:var(--forest,#2f4a3a);text-decoration:underline;text-decoration-color:rgba(47,74,58,.35);text-underline-offset:3px}
+@media(hover:hover){.stage-v64[data-live-v95] .stage-inner-v64:hover .open-v95{text-decoration-color:currentColor}}
+
+/* Гими 98: строка о правах внизу главной, ведёт в раздел соглашения «Права на сервис». */
+.foot-v64 a.foot-copy-v98{color:#7a8477;font-weight:500;font-size:12.5px;padding:4px 0}
+.foot-v64 a.foot-copy-v98:hover{color:var(--forest);text-decoration:underline;text-underline-offset:4px}
+
+/* sellers-v100.css */
+/* Гими 100 — страница для продавцов. Те же цвета, шрифты и скругления, что на главной. */
+.page.sellers-v100{padding:6px 16px 28px;max-width:1080px;margin:0 auto}
+.sellers-v100 h2{margin:0 0 14px;font-size:clamp(24px,5.6vw,38px);line-height:1.05;letter-spacing:-.04em;font-weight:760;color:var(--graphite)}
+.sellers-v100 em{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.02em;color:var(--forest)}
+.sellers-v100>section,.s-final-v100{margin-top:44px}
+
+.s-hero-v100{padding-top:10px}
+.s-hero-v100 h1{margin:0 0 16px;max-width:17ch;font-size:clamp(34px,9.4vw,76px);line-height:.98;letter-spacing:-.05em;font-weight:780;color:var(--graphite);text-wrap:balance}
+.s-lead-v100{max-width:560px;margin:0 0 22px;font-size:clamp(16px,1.5vw,19px);line-height:1.55;color:#4b564c}
+.s-cta-v100{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.sellers-v100 .want-v64{height:auto;min-height:56px;padding:12px 24px;font-size:16.5px;line-height:1.2;white-space:normal;text-align:center}
+.s-ghost-v100{min-height:48px;padding:0 6px;background:none;color:var(--forest);font-size:15.5px;font-weight:700;text-decoration:underline;text-decoration-color:rgba(47,74,58,.3);text-underline-offset:5px}
+.s-ghost-v100:hover{text-decoration-color:currentColor}
+.s-stats-v100{margin:20px 0 0;font-size:14.5px;font-weight:650;color:var(--muted)}
+
+.s-chips-v100{display:flex;gap:8px;margin:0 -16px 14px;padding:2px 16px 6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.s-chips-v100::-webkit-scrollbar{display:none}
+.s-chips-v100[hidden]{display:none}
+.s-chip-v100{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:999px;background:#ecefe2;color:#4d5b4c;font-size:14.5px;font-weight:650;transition:background .2s var(--ease,ease),color .2s var(--ease,ease)}
+.s-chip-v100 i{font-style:normal;font-size:12.5px;font-weight:700;color:#7a8477}
+.s-chip-v100[aria-pressed="true"]{background:var(--forest);color:#fff}
+.s-chip-v100[aria-pressed="true"] i{color:rgba(255,255,255,.78)}
+
+.s-list-v100{display:grid;gap:10px}
+.s-card-v100{display:grid;gap:8px;width:100%;padding:16px 18px;border-radius:22px;background:var(--paper,#fffdf8);border:1px solid rgba(27,34,29,.07);box-shadow:var(--shadow-1,0 6px 18px -12px rgba(27,34,29,.35));text-align:left;color:var(--graphite);transition:transform .25s var(--ease,ease),box-shadow .25s var(--ease,ease)}
+.s-card-head-v100{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.s-card-head-v100 b{font-size:16.5px;font-weight:720;line-height:1.3;letter-spacing:-.01em;overflow-wrap:anywhere}
+.s-card-head-v100 strong{flex:none;font-size:15.5px;font-weight:760;color:var(--forest);white-space:nowrap}
+.s-card-foot-v100{display:flex;flex-wrap:wrap;gap:2px 0;font-size:13.5px;color:var(--muted)}
+.s-card-foot-v100>span+span::before{content:"·";margin:0 8px;color:#a9b0a2}
+.s-card-foot-v100 .s-first-v100{color:#8a5a12;font-weight:700}
+.s-empty-v100{display:grid;gap:6px;padding:26px 20px;border-radius:22px;border:1px dashed rgba(47,74,58,.3);text-align:center;color:var(--muted);font-size:14.5px}
+.s-empty-v100 b{color:var(--graphite);font-size:16px}
+.s-more-v100{margin-top:14px;min-height:46px;padding:0 4px;background:none;color:var(--forest);font-size:15px;font-weight:700;text-decoration:underline;text-decoration-color:rgba(47,74,58,.3);text-underline-offset:5px}
+.s-more-v100[hidden]{display:none}
+
+.s-steps-v100{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:step-v100}
+.s-steps-v100 li{counter-increment:step-v100;display:grid;grid-template-columns:44px 1fr;gap:4px 14px;padding:18px;border-radius:22px;background:var(--mist,#eef1e6)}
+.s-steps-v100 li::before{content:counter(step-v100);grid-row:1 / span 2;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--forest);color:#fff;font-size:18px;font-weight:760}
+.s-steps-v100 b{align-self:end;font-size:16.5px;font-weight:740;letter-spacing:-.01em}
+.s-steps-v100 span{font-size:14.5px;line-height:1.5;color:#4b564c}
+
+.s-terms-v100 ul{display:grid;gap:0;margin:0;padding:0;list-style:none;border-top:1px solid rgba(27,34,29,.1)}
+.s-terms-v100 li{padding:14px 0;border-bottom:1px solid rgba(27,34,29,.1);font-size:15px;line-height:1.5;color:#4b564c}
+.s-terms-v100 li b{color:var(--graphite);font-weight:720}
+.s-note-v100{margin:14px 0 0;font-size:13.5px;color:var(--muted)}
+.s-note-v100 a{color:var(--forest);font-weight:650;text-underline-offset:4px}
+
+.s-final-v100{padding:40px 22px;border-radius:34px;text-align:center;background:linear-gradient(165deg,#e6ecd9,#f6f3e9);border:1px solid rgba(27,34,29,.06)}
+.s-final-v100 h2{margin-bottom:20px;font-size:clamp(28px,6.6vw,50px)}
+
+.sellers-v100 button:focus-visible,.sellers-v100 a:focus-visible{outline:3px solid rgba(72,112,90,.55);outline-offset:3px}
+@media(hover:hover){.s-card-v100:hover{transform:translateY(-2px);box-shadow:var(--shadow-2,0 14px 30px -18px rgba(27,34,29,.45))}.s-chip-v100:not([aria-pressed="true"]):hover{background:#e3e8d6}}
+@media(max-width:420px){.s-cta-v100 .want-v64{width:100%}.s-card-head-v100{flex-direction:column;gap:4px}}
+@media(min-width:760px){
+  .page.sellers-v100{padding:24px 28px 48px}
+  .sellers-v100>section,.s-final-v100{margin-top:72px}
+  .s-list-v100{grid-template-columns:1fr 1fr;gap:14px}
+  .s-steps-v100{grid-template-columns:repeat(3,1fr);gap:14px}
+  .s-steps-v100 li{grid-template-columns:1fr;align-content:start;padding:24px}
+  .s-steps-v100 li::before{grid-row:auto;margin-bottom:10px}
+  .s-steps-v100 b{align-self:auto}
+  .s-chips-v100{flex-wrap:wrap;overflow:visible;margin:0 0 18px;padding:0}
+  .s-final-v100{padding:72px 24px;border-radius:44px}
+}
+@media(prefers-reduced-motion:reduce){.s-card-v100,.s-chip-v100{transition:none}}
+/* Тёмный экран: крупные тёмные блоки возвращаются к своему цвету, как на остальных страницах. */
+html[data-theme-v78="dark"] .s-steps-v100 li::before,html[data-theme-v78="dark"] .s-chip-v100[aria-pressed="true"]{filter:invert(1) hue-rotate(180deg)}
+
+/* Гими 101: регистрация продавца — выбор «кто продаёт» двумя карточками. */
+.seller-type-v101{display:grid;gap:8px}
+.seller-type-v101 label{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;border:1.5px solid rgba(27,34,29,.12);background:var(--paper,#fffdf8);cursor:pointer;transition:border-color .2s var(--ease,ease),background .2s var(--ease,ease)}
+.seller-type-v101 input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--forest,#2f4a3a)}
+.seller-type-v101 span{display:grid;gap:2px}
+.seller-type-v101 b{font-size:15.5px;font-weight:720;color:var(--graphite)}
+.seller-type-v101 small{font-size:13px;color:var(--muted)}
+.seller-type-v101 label:has(input:checked){border-color:var(--forest,#2f4a3a);background:var(--mist,#eef1e6)}
+.seller-type-v101 label:focus-within{outline:3px solid rgba(72,112,90,.45);outline-offset:2px}
+.seller-form-v101 .seller-error-v101{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fbe9e4;color:#8a2f1f}
+.seller-form-v101 .seller-error-v101[hidden]{display:none}
+.seller-form-v101 .btn+.btn{margin-top:8px}
+@media(min-width:560px){.seller-type-v101{grid-template-columns:1fr 1fr}}
+
+/* Гими 102: кнопки входа через Telegram и VK ID — видны на обеих вкладках окна входа. */
+form.auth-form-v65>.social-auth-v73{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;padding-top:16px;border-top:1px dashed #cfd3bf}
+form.auth-form-v65>.social-auth-v73>span{grid-column:1 / -1;flex:none;font-size:13.5px;color:var(--muted);text-align:center}
+.social-btn-v102{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:16px;background:var(--paper,#fffdf8);border:1px solid rgba(47,74,58,.18);color:var(--graphite);font-size:15px;font-weight:700;transition:background .2s var(--ease,ease),border-color .2s var(--ease,ease),transform .2s var(--ease,ease)}
+.social-mark-v102{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a);font-style:normal;font-size:12.5px;font-weight:800;letter-spacing:-.02em}
+.social-btn-v102 em{position:absolute;top:-8px;right:8px;padding:2px 8px;border-radius:999px;background:#ece8da;color:#6f6a55;font-style:normal;font-size:11px;font-weight:700}
+.social-btn-v102[data-soon-v102]{color:#5f6b60}
+.social-btn-v102[data-soon-v102] .social-mark-v102{background:#ece8da;color:#7a745e}
+.social-btn-v102:focus-visible{outline:3px solid rgba(72,112,90,.55);outline-offset:2px}
+.social-btn-v102:active{transform:scale(.98)}
+.social-btn-v102:disabled{opacity:.6}
+@media(hover:hover){.social-btn-v102:not([data-soon-v102]):hover{background:#fff;border-color:rgba(47,74,58,.4)}}
+@media(max-width:340px){form.auth-form-v65>.social-auth-v73{grid-template-columns:1fr}}
+

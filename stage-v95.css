@@ -1,0 +1,16 @@
+/* Гими 95 — живая сцена на главной: настоящие желания вместо примера. */
+.stage-v64[data-live-v95] .stage-inner-v64{cursor:pointer;outline:0}
+.stage-v64[data-live-v95] .stage-inner-v64:focus-visible .fc-wish-v64{box-shadow:0 0 0 3px rgba(72,112,90,.55),var(--shadow-3)}
+.stage-v64 .fc-v64{transition:opacity .3s var(--ease,ease)}
+.stage-v64.swap-v95 .fc-v64{opacity:0}
+/* Настоящие названия бывают длинными: не больше двух строк в карточке желания и одной в маленьких. */
+.stage-v64[data-live-v95] .fc-wish-v64 b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.stage-v64[data-live-v95] .fc-offer-v64 :is(b,span,small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-v64[data-live-v95] .fc-offer-v64 span{display:block}
+.stage-v64[data-live-v95] .fc-wish-v64 .tag-v64{margin-right:10px}
+.open-v95{display:inline-block;margin-top:9px;font-size:12.5px;font-weight:700;color:var(--forest,#2f4a3a);text-decoration:underline;text-decoration-color:rgba(47,74,58,.35);text-underline-offset:3px}
+@media(hover:hover){.stage-v64[data-live-v95] .stage-inner-v64:hover .open-v95{text-decoration-color:currentColor}}
+
+/* Гими 98: строка о правах внизу главной, ведёт в раздел соглашения «Права на сервис». */
+.foot-v64 a.foot-copy-v98{color:#7a8477;font-weight:500;font-size:12.5px;padding:4px 0}
+.foot-v64 a.foot-copy-v98:hover{color:var(--forest);text-decoration:underline;text-underline-offset:4px}

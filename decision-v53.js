@@ -6,10 +6,10 @@ function comparisonOverviewV53(request,selected){
 }
 function publicationTipsV53(values){
  const definitions=requestFieldDefinitions(values.category||''),has=key=>definitions.some(([k])=>k===key),tips=[];
- if(has('model')&&!String(values.model||'').trim())tips.push({field:'detail_model',text:'Укажите модель, если ищете конкретную. Можно оставить свободный выбор.'});
- if(has('condition')&&!values.condition)tips.push({field:'detail_condition',text:'Уточните состояние: новое, б/у или любой вариант.'});
- if(has('delivery')&&!values.delivery)tips.push({field:'detail_delivery',text:'Выберите способ получения, если это важно.'});
- if(!String(values.description||'').trim())tips.push({field:'description',text:'Добавьте важные пожелания к товару или результату работы.'});
+ if(has('model')&&!String(values.model||'').trim())tips.push({field:'detail_model',text:'Укажи модель, если ищете конкретную. Можно оставить свободный выбор.'});
+ if(has('condition')&&!values.condition)tips.push({field:'detail_condition',text:'Уточни состояние: новое, б/у или любой вариант.'});
+ if(has('delivery')&&!values.delivery)tips.push({field:'detail_delivery',text:'Выбери способ получения, если это важно.'});
+ if(!String(values.description||'').trim())tips.push({field:'description',text:'Добавь важные пожелания к товару или результату работы.'});
  if(!values.photos)tips.push({field:'photo',text:'Можно добавить фото-пример, чтобы продавец лучше понял запрос.'});
  return tips;
 }
@@ -18,11 +18,15 @@ function focusWishFieldV53(form,name){if(!form)return;const field=name==='photo'
 function attentionRowsV53(actions,notices,calls=[]){const rows=[],seen=new Set();for(const x of actions){if(!x?.id||!actionLabelsV33[x.kind])continue;const key=x.kind+':'+x.id;if(seen.has(key))continue;seen.add(key);rows.push({source:'action',kind:x.kind,id:x.id,title:x.title,label:actionLabelsV33[x.kind]})}for(const c of calls){if(!c?.id||!['direct','offer'].includes(c.kind))continue;rows.push({source:'call',call:c,title:c.peer_name||'Пользователь',label:'Пропущенный звонок'})}for(const n of notices){if(!noticeNeedsReplyV36(n))continue;const key='notice:'+(n.qa_event||n.auction_event||n.request_event||n.title)+':'+(n.offer_id||n.request_id||n.id);if(seen.has(key))continue;seen.add(key);rows.push({source:'notice',notice:n,title:n.body||n.title,label:n.title})}return rows}
 async function renderAttentionV53(tools){
  let host=$('attentionV53');if(!host){host=document.createElement('section');host.id='attentionV53';host.className='attention-v53';host.setAttribute('data-workspace-private','');tools.before(host)}const sequence=++attentionSequenceV53,stamp=accountStampV29();host.hidden=!user;if(!user){host.replaceChildren();return}if(mode!=='activity')return;
- host.innerHTML='<b>Требует внимания</b><p class="small muted" role="status">Проверяем события и действия…</p>';
+ // Гими 97: блок виден, только когда есть на что ответить; пока идёт проверка, прежнее содержимое остаётся на месте.
+ if(!host.dataset.readyV97)host.hidden=true;
  const results=await Promise.allSettled([outcomesRpcV33('actions',{offset:0}),loadNotifications(),attentionCallsRpcV53('list',{offset:0})]);
  if(sequence!==attentionSequenceV53||!accountCurrentV29(stamp)||!host.isConnected||mode!=='activity')return;
  const actions=results[0].status==='fulfilled'&&Array.isArray(results[0].value?.rows)?results[0].value:null,noticeOK=results[1].status==='fulfilled',calls=results[2].status==='fulfilled'&&Array.isArray(results[2].value?.rows)?results[2].value:null,rows=attentionRowsV53(actions?.rows||[],noticeOK?notifications:[],calls?.rows||[]),partial=!actions||!noticeOK||!calls;
- host.innerHTML=`<div class="row between"><b>Требует внимания</b><button type="button" class="mini-link" onclick="renderAttentionV53($('activityToolsV34'))">Обновить</button></div>${partial?'<p class="small" role="alert">Часть событий не загрузилась. Повторите обновление.</p>':''}${rows.slice(0,5).map((x,i)=>`<article><strong>${esc(x.label)}</strong><span class="small muted">${esc(x.title||'')}</span>${x.source==='call'?attentionCallButtonsV53(x.call):x.source==='notice'?notificationActionMarkup(x.notice):`<button type="button" class="mini-link" data-attention-action-v53="${i}">Открыть</button>`}</article>`).join('')||(!partial?'<p class="small muted">В проверенных событиях и действиях нет ожидающих ответа.</p>':'')}<div class="attention-links-v53"><button type="button" class="mini-link" onclick="openMyActionsV33()">Все действия</button><button type="button" class="mini-link" onclick="openNotifications()">Уведомления</button><button type="button" class="mini-link" onclick="openAttentionCallsV53()">Пропущенные звонки</button></div><p class="small muted">Показано до 5 пунктов из последних 50 уведомлений, первой страницы действий и 20 непросмотренных вызовов.</p>`;
+ host.dataset.readyV97='1';
+ if(!rows.length&&!partial){host.hidden=true;host.replaceChildren();return}
+ host.hidden=false;const extra=rows.length-5,missed=(calls?.rows||[]).length;
+ host.innerHTML=`<div class="row between"><b>${rows.length?'Ждут твоего ответа <span class="attention-count-v97">'+rows.length+'</span>':'Не всё загрузилось'}</b>${partial?`<button type="button" class="mini-link" onclick="renderAttentionV53($('activityToolsV34'))">Повторить</button>`:''}</div>${partial?'<p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>':''}${rows.slice(0,5).map((x,i)=>`<article><strong>${esc(x.label)}</strong><span class="small muted">${esc(x.title||'')}</span>${x.source==='call'?attentionCallButtonsV53(x.call):x.source==='notice'?notificationActionMarkup(x.notice):`<button type="button" class="mini-link" data-attention-action-v53="${i}">Открыть</button>`}</article>`).join('')}${extra>0||missed?`<div class="attention-links-v53">${extra>0?`<button type="button" class="mini-link" onclick="openMyActionsV33()">Ещё ${extra} — все действия</button>`:''}${missed?'<button type="button" class="mini-link" onclick="openAttentionCallsV53()">Пропущенные звонки</button>':''}</div>`:''}`;
  for(const button of host.querySelectorAll('[data-attention-action-v53]'))button.onclick=()=>{if(!accountCurrentV29(stamp))return;const x=rows[Number(button.dataset.attentionActionV53)];if(x.kind==='chat')return openDirectChatV237(x.id);if(['date','due'].includes(x.kind))return openDealScheduleV32(x.id);return openDealFlow(x.id)};
 }
 function captureComparisonV53(host){return [...host.querySelectorAll('details')].map(d=>d.open)}

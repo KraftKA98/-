@@ -36,7 +36,7 @@ async function loadSavedSellerIds(force=false){
 }
 async function setSavedSeller(id,desired,expectedOwner=null){
  if(!requireAuth())return;syncSavedSellerIdentity();const state=savedSellerState,owner=user.id;
- if(expectedOwner!==null&&expectedOwner!==owner)return toast('Аккаунт изменился. Нажмите кнопку ещё раз');
+ if(expectedOwner!==null&&expectedOwner!==owner)return toast('Аккаунт изменился. Нажми кнопку ещё раз');
  if(id===owner)return toast('Свой профиль сохранять не нужно');if(state.busy.has(id))return;
  state.busy.add(id);updateSavedSellerButtons();
  try{
@@ -73,12 +73,12 @@ function filterSavedSellerList(){
 function moreSavedSellers(){savedSellerState.visible+=30;renderSavedSellers()}
 function renderSavedSellers(){
  const host=$('savedSellerList'),status=$('savedSellerStatus'),more=$('savedSellerMore');if(!host||!status||!more)return;
- if(!user){host.innerHTML='<div class="empty">Войдите, чтобы видеть избранных продавцов.</div><button class="btn block" onclick="openAuth()">Войти</button>';status.textContent='';more.innerHTML='';return}
+ if(!user){host.innerHTML='<div class="empty">Войди, чтобы видеть избранных продавцов.</div><button class="btn block" onclick="openAuth()">Войти</button>';status.textContent='';more.innerHTML='';return}
  if($('savedSellerSearch')&&$('savedSellerSearch').value!==savedSellerState.query)$('savedSellerSearch').value=savedSellerState.query;
  if($('savedSellerSort'))$('savedSellerSort').value=savedSellerState.sort;
  const rows=filteredSavedSellers(savedSellerState.rows,savedSellerState.query,savedSellerState.sort);
  status.textContent=savedSellerState.loading?'Обновляем список…':savedSellerState.error?'Не удалось обновить список: '+savedSellerState.error:`Сохранено ${savedSellerState.rows.length} из 200 · найдено ${rows.length}`;
- host.innerHTML=rows.length?rows.slice(0,savedSellerState.visible).map(savedSellerCard).join(''):savedSellerState.loading?'<div class="loader">Загружаем продавцов…</div>':savedSellerState.error?'<button class="btn ghost" onclick="loadSavedSellers()">Повторить</button>':savedSellerState.rows.length?'<div class="empty">По этому имени или городу продавцов не найдено.</div>':'<div class="empty">Избранных продавцов пока нет. Сохраните продавца из профиля или предложения.</div>';
+ host.innerHTML=rows.length?rows.slice(0,savedSellerState.visible).map(savedSellerCard).join(''):savedSellerState.loading?'<div class="loader">Загружаем продавцов…</div>':savedSellerState.error?'<button class="btn ghost" onclick="loadSavedSellers()">Повторить</button>':savedSellerState.rows.length?'<div class="empty">По этому имени или городу продавцов не найдено.</div>':'<div class="empty">Избранных продавцов пока нет. Сохрани продавца из профиля или предложения.</div>';
  more.innerHTML=rows.length>savedSellerState.visible?'<button class="btn ghost block" onclick="moreSavedSellers()">Показать ещё</button>':'';updateSavedSellerButtons();
 }
 async function loadSavedSellers(){

@@ -1,0 +1,10 @@
+/* Гими 78 — тёмный экран. Светлая тема остаётся основной; тёмная получается из неё обращением яркости
+   с сохранением оттенков, поэтому действует сразу на все экраны. Фото и видео возвращаются к исходному виду. */
+html[data-theme-v78="dark"]{background:#0f1512;filter:invert(1) hue-rotate(180deg) contrast(.92) brightness(1.04);color-scheme:dark}
+html[data-theme-v78="dark"] :is(img,video,canvas,picture,iframe,[style*="background-image"]){filter:invert(1) hue-rotate(180deg)}
+html[data-theme-v78="dark"] :is(picture,[style*="background-image"]) :is(img,video){filter:none}
+/* Тени на тёмном фоне превращаются в свечение — приглушаем их. */
+html[data-theme-v78="dark"] :is(.card,.wish-card,.bottom,.modal,.map-v76,.btn,.field){box-shadow:none}
+html[data-theme-v78="dark"] .card{border-color:rgba(27,34,29,.14)}
+#themeToggleV78 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#themeToggleV78[aria-pressed="true"]{background:var(--moss);color:var(--forest)}

@@ -1,23 +1,25 @@
-/* Гими 73 — вход через Telegram и VK ID. Кнопки появляются только когда в config.js заполнены
-   telegramBotId и/или vkAppId, а на сервере заданы ключи провайдеров. До этого файл ничего не меняет. */
+/* Гими 73 — вход через Telegram и VK ID. Вход работает, когда в config.js заполнены telegramBotId и/или vkAppId,
+   а на сервере заданы ключи провайдеров.
+   Гими 102: кнопки видны в окне входа всегда, на обеих вкладках. Пока способ не подключён, на кнопке стоит «скоро»
+   и нажатие честно об этом говорит. Значки — нейтральные метки в цветах сайта, не логотипы сервисов. */
 (() => {
   const cfg = () => window.HOCHU_CONFIG || {};
   const telegramId = () => String(cfg().telegramBotId || '').trim();
   const vkId = () => String(cfg().vkAppId || '').trim();
   const endpoint = () => String(cfg().supabaseUrl || '').replace(/\/$/, '') + '/functions/v1/gimi-social-login-v73';
-  const MESSAGES = { not_configured: 'Этот способ входа ещё не подключён', bad_signature: 'Не удалось подтвердить вход. Попробуйте ещё раз', expired: 'Вход устарел. Попробуйте ещё раз', vk_exchange_failed: 'VK не подтвердил вход. Попробуйте ещё раз' };
+  const MESSAGES = { not_configured: 'Этот способ входа ещё не подключён', bad_signature: 'Не удалось подтвердить вход. Попробуй ещё раз', expired: 'Вход устарел. Попробуй ещё раз', vk_exchange_failed: 'VK не подтвердил вход. Попробуй ещё раз' };
   const VK_KEY = 'gimi-vk-login-v73', CONSENT_KEY = 'gimi-consent-v73';
   const random = length => { const bytes = crypto.getRandomValues(new Uint8Array(length)); return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, length); };
 
   async function finish(provider, data) {
     const response = await fetch(endpoint(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, data }) });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.token_hash) throw new Error(MESSAGES[result.error] || 'Не удалось войти. Попробуйте позже');
+    if (!response.ok || !result.token_hash) throw new Error(MESSAGES[result.error] || 'Не удалось войти. Попробуй позже');
     const { error } = await db.auth.verifyOtp({ token_hash: result.token_hash, type: 'magiclink' });
-    if (error) throw new Error('Не удалось открыть сессию. Попробуйте ещё раз');
+    if (error) throw new Error('Не удалось открыть сессию. Попробуй ещё раз');
     try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* хранилище недоступно */ }
     if (document.getElementById('overlay').classList.contains('show')) closeModal();
-    toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гими' : 'Вы вошли в Гими');
+    toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гими' : 'Вход в Гими выполнен');
     await refreshAll();
   }
 
@@ -37,7 +39,7 @@
   }
   function loginTelegram() {
     /* Окно Telegram открывается только из обработчика нажатия, поэтому скрипт загружается заранее. */
-    if (!window.Telegram?.Login) { loadTelegram().catch(() => {}); throw new Error('Telegram ещё загружается. Нажмите ещё раз'); }
+    if (!window.Telegram?.Login) { loadTelegram().catch(() => {}); throw new Error('Telegram ещё загружается. Нажми ещё раз'); }
     return new Promise((resolve, reject) => {
       window.Telegram.Login.auth({ bot_id: telegramId(), request_access: true }, user => {
         if (!user) return reject(new Error('Вход через Telegram отменён'));
@@ -63,7 +65,7 @@
     let saved = null;
     try { saved = JSON.parse(sessionStorage.getItem(VK_KEY) || 'null'); sessionStorage.removeItem(VK_KEY); } catch { /* хранилище недоступно */ }
     history.replaceState(history.state, '', redirectUri());
-    if (!saved || saved.state !== state || Date.now() - saved.at > 600000) return toast('Вход через VK не завершён. Попробуйте ещё раз');
+    if (!saved || saved.state !== state || Date.now() - saved.at > 600000) return toast('Вход через VK не завершён. Попробуй ещё раз');
     for (let tries = 0; tries < 40 && !(typeof db !== 'undefined' && db); tries += 1) await new Promise(resolve => setTimeout(resolve, 150));
     try { await finish('vk', { code, state, device_id: device, code_verifier: saved.verifier, redirect_uri: redirectUri() }); }
     catch (error) { toast(String(error.message || error)); }
@@ -74,23 +76,31 @@
   openAuth = function () {
     const result = openAuthBase.apply(this, arguments);
     const box = document.querySelector('#modal .auth-new-v65');
-    if (!box || !(telegramId() || vkId()) || box.querySelector('.social-auth-v73')) return result;
+    const form = box?.closest('form');
+    if (!box || !form || form.querySelector('.social-auth-v73')) return result;
     let agreed = false;
     try { agreed = localStorage.getItem(CONSENT_KEY) === '1'; } catch { /* хранилище недоступно */ }
     if (agreed) for (const field of box.querySelectorAll('input[type=checkbox]')) field.checked = true;
     const row = document.createElement('div');
     row.className = 'social-auth-v73';
-    row.innerHTML = '<span>Войти или создать аккаунт через</span>' + (telegramId() ? '<button type="button" class="btn" data-social-v73="telegram">Telegram</button>' : '') + (vkId() ? '<button type="button" class="btn" data-social-v73="vk">VK ID</button>' : '');
-    box.querySelector('button[value=signup]')?.after(row);
+    const button = (provider, mark, label, ready) => `<button type="button" class="social-btn-v102" data-social-v73="${provider}"${ready ? '' : ' data-soon-v102'}><i class="social-mark-v102" aria-hidden="true">${mark}</i><span>${label}</span>${ready ? '' : '<em>скоро</em>'}</button>`;
+    row.innerHTML = '<span>Или без пароля — через</span>' + button('telegram', 'Tg', 'Telegram', !!telegramId()) + button('vk', 'VK', 'VK ID', !!vkId());
+    form.append(row);
     if (telegramId()) loadTelegram().catch(() => {});
     return result;
   };
   document.addEventListener('click', async event => {
     const button = event.target.closest?.('[data-social-v73]');
     if (!button) return;
+    if (button.hasAttribute('data-soon-v102')) return toast('Вход через ' + (button.dataset.socialV73 === 'telegram' ? 'Telegram' : 'VK ID') + ' скоро заработает. Пока войди по почте.');
     const form = button.closest('form');
     const missing = form && [form.elements.consent_terms, form.elements.consent].find(field => field && !field.checked);
-    if (missing) { toast(missing.name === 'consent' ? 'Отметьте согласие на обработку персональных данных' : 'Примите соглашение и правила площадки'); return missing.focus(); }
+    if (missing) {
+      /* Согласия лежат на вкладке регистрации: если она скрыта, сначала показываем её. */
+      if (form.dataset.authV77 === 'login') form.querySelector('[data-auth-tab-v77="signup"]')?.click();
+      toast(missing.name === 'consent' ? 'Отметь согласие на обработку персональных данных' : 'Прими соглашение и правила площадки');
+      return missing.focus();
+    }
     button.disabled = true;
     try { await (button.dataset.socialV73 === 'telegram' ? loginTelegram() : loginVk()); }
     catch (error) { toast(String(error.message || error)); }
