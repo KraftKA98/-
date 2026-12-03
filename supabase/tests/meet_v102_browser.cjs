@@ -221,7 +221,11 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await openCard(org, id);
     await press(org, '[data-meet-form-v101="propose"]');
     check('в форме условий поле «Срок сбора группы»', /Срок сбора группы/.test(await modalText(org)));
-    await fillTerms(org, { days: 3, deadlineDays: 2, address: 'ул. Ленина, 5, манеж', price: 500, note: 'Манишки есть' });
+    // Сценарий про «в названии суббота, а встреча в воскресенье» не должен зависеть от дня запуска теста:
+    // берём ближайшее (не раньше чем через 3 дня) воскресенье по времени Екатеринбурга, в котором работает страница.
+    const ekbDay = offset => new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Yekaterinburg' }).format(new Date(new Date(Date.now() + offset * 86400000).setMinutes(0, 0, 0)));
+    let sunday = 3; while (ekbDay(sunday) !== 'Sun') sunday += 1;
+    await fillTerms(org, { days: sunday, deadlineDays: sunday - 1, address: 'ул. Ленина, 5, манеж', price: 500, note: 'Манишки есть' });
     await press(org, '.meet-form-v101 [type=submit]');
     await openCard(author, id);
     const offerId = admin(`select id from gimi_meet_private.proposals where meet_id = ${q(id)}`);

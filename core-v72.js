@@ -126,27 +126,9 @@
       const body = more.querySelector('.more-body-v72');
       for (const button of secondary) { button.classList.add('btn', 'ghost', 'block'); button.classList.remove('mini-link'); body.append(button); }
     }
-    /* «Хочу то же» — на чужом желании. */
-    if (wish && user && wish.buyer_id !== user.id && !host.querySelector('[data-same-v72]')) {
-      const same = document.createElement('button');
-      same.type = 'button';
-      same.className = 'btn ghost block same-v72';
-      same.dataset.sameV72 = id;
-      same.textContent = 'Хочу то же';
-      const anchor = host.querySelector('.more-v72') || host.lastElementChild;
-      anchor.before(same);
-    }
+    /* Кнопку «Хочу то же» заменила «Хочу такое же» (same-v108.js): без копирования чужого названия дословно и чужого бюджета. */
   }
   function scheduleTidy() { clearTimeout(tidyTimer); tidyTimer = setTimeout(tidyWish, 160); }
-  document.addEventListener('click', event => {
-    const same = event.target.closest?.('[data-same-v72]');
-    if (!same) return;
-    const wish = requests.find(item => item.id === same.dataset.sameV72);
-    if (!wish) return;
-    openRequestBase({ title: wish.title, category: wish.category, city: (typeof profile !== 'undefined' && profile?.city) || wish.city, budget: wish.budget });
-    toast('Создаём такое же желание — проверь город и бюджет');
-  });
-
   /* ---------- 4. Заголовки и кнопки без эмодзи ---------- */
   const EMOJI = /^(?:[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}️‍]|[◎▦♥♡☰↻＋])+\s*/u;
   const KEEP = /^[←→×⋯✓›‹➤]/;
