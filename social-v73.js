@@ -84,6 +84,8 @@
     const row = document.createElement('div');
     row.className = 'social-auth-v73';
     const button = (provider, mark, label, ready) => `<button type="button" class="social-btn-v102" data-social-v73="${provider}"${ready ? '' : ' data-soon-v102'}><i class="social-mark-v102" aria-hidden="true">${mark}</i><span>${label}</span>${ready ? '' : '<em>скоро</em>'}</button>`;
+    /* Гими 113: пока ни один способ не подключён, заглушки «скоро» не показываем. */
+    if (!telegramId() && !vkId()) return result;
     row.innerHTML = '<span>Или без пароля — через</span>' + button('telegram', 'Tg', 'Telegram', !!telegramId()) + button('vk', 'VK', 'VK ID', !!vkId());
     form.append(row);
     if (telegramId()) loadTelegram().catch(() => {});
