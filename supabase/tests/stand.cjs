@@ -200,7 +200,7 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
     }
   });
   st.open = async (suffix = '') => {
-    const page = await ctx.newPage(); page.on('dialog', d => d.accept()); page.on('pageerror', e => st.pageErrors.push(e.message.slice(0, 200)));
+    const page = await ctx.newPage(); page.on('dialog', d => d.accept()); page.on('pageerror', e => st.pageErrors.push((e.stack || e.message).split('\n').slice(0, 5).join(' | ').slice(0, 700) + ' @ ' + page.url().slice(0, 80)));
     await page.goto(origin + suffix, { waitUntil: 'load' });
     await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(1800); return page;
