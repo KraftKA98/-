@@ -4607,10 +4607,12 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     return result;
   }
   const host = id => document.querySelector(`#modal [data-delivery-v117="${id}"]`);
+  /* «из 1 участника», «от 21 участника», но «из 2 участников», «от 11 участников». */
+  const membersOf = n => { const v = Math.abs(Number(n) || 0); return `${v} ${v % 10 === 1 && v % 100 !== 11 ? 'участника' : 'участников'}`; };
   const campaign = id => typeof crowdV200 !== 'undefined' ? crowdV200.find(item => item.id === id) : null;
   function unitPrices(id, sellerId) {
     const bids = (campaign(id)?.bids || []).filter(bid => bid.seller_id === sellerId).sort((a, b) => Number(a.min_buyers) - Number(b.min_buyers));
-    return bids.map(bid => `${rub(bid.unit_price)} за штуку от ${Number(bid.min_buyers)} участников`);
+    return bids.map(bid => `${rub(bid.unit_price)} за штуку от ${membersOf(bid.min_buyers)}`);
   }
 
   /* ---------- Отрисовка ---------- */
@@ -4646,7 +4648,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     } else if (s.role === 'guest') html += '<p class="small muted">Способ получения выбирают участники группы после входа и вступления.</p>';
     else if (s.is_seller) html += '<p class="small muted">Способ получения выбирают участники. Вам как продавцу видно, сколько человек выбрали каждый вариант.</p>';
     else html += '<p class="small muted">Способ получения выбирают участники группы. Вступление в группу само ничего не выбирает.</p>';
-    html += `<p class="small delivery-counts-v117">Сейчас из ${total} участников: в общей точке — ${Number(c.pickup) || 0}, индивидуально — ${Number(c.individual) || 0}, не определились — ${Number(c.undecided) || 0}.</p>`;
+    html += `<p class="small delivery-counts-v117">Сейчас из ${membersOf(total)}: в общей точке — ${Number(c.pickup) || 0}, индивидуально — ${Number(c.individual) || 0}, не определились — ${Number(c.undecided) || 0}.</p>`;
     return html + '</div>';
   }
   function stateMarkup(s, t) {
