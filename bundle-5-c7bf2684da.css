@@ -1411,3 +1411,37 @@ form.auth-form-v65[data-phone-v114="on"]>:not(.auth-tabs-v77):not(.phone-pane-v1
 .avail-select-v119{margin-top:10px;overflow-wrap:anywhere}
 @media (max-width:380px){.avail-dates-row-v119{grid-template-columns:minmax(0,1fr)}}
 
+/* features-v120.css */
+/* Гими 120 — ответственный сотрудник магазина по сделке: блок в сделке, назначение, кабинет команды,
+   задачи и диалог сотрудника. На телефоне всё в одну колонку, кнопки переносятся. */
+.team-v120{margin:10px 0;padding:10px 12px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;min-width:0;line-height:1.4;overflow-wrap:anywhere}
+.team-v120[hidden]{display:none}
+.team-v120 p{margin:4px 0 0}
+.team-actions-v120{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;min-width:0}
+.team-actions-v120 .btn{flex:1 1 160px;min-width:0;min-height:44px;white-space:normal}
+.team-main-v120{flex-direction:column}
+.team-main-v120 .btn{flex:none}
+.team-tasks-v120{border:0;padding:0;margin:12px 0;min-width:0}
+.team-task-v120{display:flex;align-items:flex-start;gap:10px;padding:10px 0;min-width:0;cursor:pointer}
+.team-task-v120 input{flex:none;width:22px;height:22px;margin-top:2px}
+.team-task-v120 span{min-width:0;overflow-wrap:anywhere}
+.team-right-v120{display:flex;align-items:flex-start;gap:10px;margin:8px 0}
+.team-deal-v120,.team-member-v120{overflow-wrap:anywhere}
+.team-deal-v120 p,.team-member-v120 p{margin:4px 0}
+.team-off-v120{color:#b3261e;font-weight:600}
+.team-facts-v120{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:12px 0}
+.team-facts-v120>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;min-width:0}
+.team-facts-v120 dt{color:#5d6b5f}
+.team-facts-v120 dd{margin:0;font-weight:600;min-width:0;overflow-wrap:anywhere;text-align:right}
+.team-terms-v120{margin:8px 0}
+.team-terms-v120 p{white-space:pre-wrap;overflow-wrap:anywhere}
+.team-chat-list-v120{max-height:min(52vh,460px);overflow-y:auto;margin:8px 0;min-width:0}
+.team-author-v120{font-size:.78rem;font-weight:600;opacity:.75;margin-bottom:2px;overflow-wrap:anywhere}
+.team-time-v120{margin-top:2px;font-size:.72rem}
+.team-chat-v120 .team-composer-v120{position:static;display:flex;flex-wrap:nowrap;align-items:flex-end;gap:8px;max-height:none;overflow:visible;margin-top:8px;padding:0;background:none}
+.team-chat-v120 .team-composer-v120[hidden]{display:none}
+.team-chat-v120 .team-composer-v120 textarea.field{flex:1 1 auto;width:auto;min-width:0;margin:0;resize:none;min-height:47px;height:auto;max-height:160px;line-height:1.4;padding:12px}
+.team-chat-v120 .team-composer-v120>.btn{flex:none;min-height:47px;min-width:47px;margin:0;align-self:flex-end}
+.team-history-title-v120{display:block;margin:12px 0 4px}
+.team-hub-v120{border-color:#cfe1cf}
+
