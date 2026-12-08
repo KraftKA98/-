@@ -119,7 +119,7 @@ async function submitRequestEditor(event){
     record.description=requestDescription(values,record.category);validateRequestRecord(record,state.original);if(!state.editing){record.quantity=Number(values.get('quantity')||1);if(!Number.isInteger(record.quantity)||record.quantity<1||record.quantity>10000)throw Error('Количество — от 1 до 10 000 целых единиц');record.valid_for_days=Number(values.get('valid_for_days')||30);if(![7,14,30,90].includes(record.valid_for_days))throw Error('Проверь срок актуальности')}
     state.busy=true;if(typeof beginSubmitV52==='function')feedback=beginSubmitV52(form,'Сохраняем…');for(const [control] of controlStates)control.disabled=true;
     if(!state.editing){
-      const {error}=await db.from('requests').insert({...record,image_paths:[]});
+      const {error}=await db.from('requests').insert({...record,image_paths:[],...(typeof wishAltInsertV117==='function'?wishAltInsertV117(form):{})});
       if(error)throw error;
       createdNow=true;if(typeof deleteLocalDraftV52==='function')deleteLocalDraftV52('wish',actor);state.editing=true;state.original={...record,...(typeof requestLifetimeCreatedFields==='function'?requestLifetimeCreatedFields(record.valid_for_days):{}),image_paths:[],revision:0,status:'open',is_hidden:false,created_at:new Date().toISOString()};
     }

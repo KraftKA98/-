@@ -1119,7 +1119,7 @@ async function submitRequestEditor(event){
     record.description=requestDescription(values,record.category);validateRequestRecord(record,state.original);if(!state.editing){record.quantity=Number(values.get('quantity')||1);if(!Number.isInteger(record.quantity)||record.quantity<1||record.quantity>10000)throw Error('Количество — от 1 до 10 000 целых единиц');record.valid_for_days=Number(values.get('valid_for_days')||30);if(![7,14,30,90].includes(record.valid_for_days))throw Error('Проверь срок актуальности')}
     state.busy=true;if(typeof beginSubmitV52==='function')feedback=beginSubmitV52(form,'Сохраняем…');for(const [control] of controlStates)control.disabled=true;
     if(!state.editing){
-      const {error}=await db.from('requests').insert({...record,image_paths:[]});
+      const {error}=await db.from('requests').insert({...record,image_paths:[],...(typeof wishAltInsertV117==='function'?wishAltInsertV117(form):{})});
       if(error)throw error;
       createdNow=true;if(typeof deleteLocalDraftV52==='function')deleteLocalDraftV52('wish',actor);state.editing=true;state.original={...record,...(typeof requestLifetimeCreatedFields==='function'?requestLifetimeCreatedFields(record.valid_for_days):{}),image_paths:[],revision:0,status:'open',is_hidden:false,created_at:new Date().toISOString()};
     }
@@ -5242,7 +5242,7 @@ async function sendOfferWithPhotosV54(event,id){
  let state=form.offerMediaV54;if(!state){state=form.offerMediaV54={files:Array.from(form.querySelector('[name=photos]').files||[]).map(offerPhotoEntryV54),id:null,busy:false};offerMediaFormsV54.add(form)}
  const controls=[...form.elements].map(el=>[el,el.disabled]),feedback=beginSubmitV52(form,state.id?'Догружаем фото…':'Отправляем…');state.busy=true;controls.forEach(([el])=>el.disabled=true);
  try{
-  if(!state.id){if(myOfferForRequest(id))throw Error('Предложение уже отправлено. Открой чат');if(state.files.length>5)throw Error('Можно добавить до пяти фотографий');state.files.forEach(p=>validateImage(p.file,5));const f=new FormData();for(const [el]of controls)if(el.name&&el.type!=='file')f.set(el.name,el.value);const{data,error}=await db.from('offers').insert({request_id:id,seller_id:actor,price:Number(f.get('price')),valid_until:typeof offerExpiryValueV55==='function'?offerExpiryValueV55(form):null,description:offerDescription(f,requests.find(r=>r.id===id)?.category)}).select('id').single();if(error)throw error;state.id=data.id}
+  if(!state.id){if(myOfferForRequest(id))throw Error('Предложение уже отправлено. Открой чат');if(state.files.length>5)throw Error('Можно добавить до пяти фотографий');state.files.forEach(p=>validateImage(p.file,5));const f=new FormData();for(const [el]of controls)if(el.name&&el.type!=='file')f.set(el.name,el.value);const{data,error}=await db.from('offers').insert({request_id:id,seller_id:actor,price:Number(f.get('price')),valid_until:typeof offerExpiryValueV55==='function'?offerExpiryValueV55(form):null,description:offerDescription(f,requests.find(r=>r.id===id)?.category),...(typeof offerAltInsertV117==='function'?offerAltInsertV117(form):{})}).select('id').single();if(error)throw error;state.id=data.id}
   if(!accountCurrentV29(stamp)||!form.isConnected)return;
   let failed=0;
   for(const p of state.files){if(p.attached||p.skip)continue;p.path ||=actor+'/'+state.id+'/'+crypto.randomUUID()+'.'+imageExt(p.file);try{

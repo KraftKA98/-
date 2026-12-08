@@ -4032,3 +4032,1043 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
   }, 300);
 })();
 
+;
+/* alt-v117.js */
+/* Гими v117 — «Готов рассмотреть альтернативу».
+   Покупатель по желанию отмечает, какие отличия готов рассмотреть; продавец может честно пометить
+   предложение как альтернативу и описать отличия. Выбор хранится на сервере (requests.alt_options/alt_note,
+   offers.is_alternative/alternative_diff). Разрешение рассмотреть альтернативу — не согласие на другие условия:
+   покупатель видит отличия в списке, в сравнении и перед выбором продавца и решает сам.
+   Старые желания и предложения без этих полей работают как раньше. */
+(() => {
+  'use strict';
+  const OPTIONS = [['color', 'Другой цвет'], ['model', 'Другая модель'], ['brand', 'Другой бренд'], ['used', 'Б/у вместо нового'], ['custom', 'Свой вариант']];
+  const LABEL = Object.fromEntries(OPTIONS);
+  const ORDER = OPTIONS.map(([key]) => key);
+  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const say = text => { if (typeof toast === 'function') toast(text); };
+  const wishAlt = new Map();      // id желания → { options, note, at }
+  const wishKnown = new Map();    // id желания → то, что точно сохранено на сервере (строкой)
+  const offerAlt = new Map();     // id предложения → { alt, diff }
+  const offerLoaded = new Map();  // id желания → когда читали отметки предложений
+  const keyOf = value => JSON.stringify([value.options, value.note]);
+  const normal = (options, note) => {
+    const picked = ORDER.filter(key => (options || []).includes(key));
+    return { options: picked, note: picked.includes('custom') ? String(note || '').trim().replace(/\s+/g, ' ') : '' };
+  };
+  const listText = value => value.options.map(key => key === 'custom' ? (value.note ? '«' + value.note + '»' : LABEL.custom) : LABEL[key].toLowerCase()).join(', ');
+
+  /* ---------- Желание: блок в форме ---------- */
+  function formValue(form) {
+    const options = [...form.querySelectorAll('input[name="alt_v117"]:checked')].map(input => input.value);
+    return normal(options, form.elements.alt_note_v117?.value);
+  }
+  function syncNote(form) {
+    const custom = form.querySelector('input[name="alt_v117"][value="custom"]')?.checked, wrap = form.querySelector('[data-alt-note-v117]'), field = form.elements.alt_note_v117;
+    if (!wrap || !field) return;
+    wrap.hidden = !custom; field.required = !!custom; field.disabled = !custom;
+    if (custom) field.minLength = 3;
+  }
+  function fillForm(form, value) {
+    for (const input of form.querySelectorAll('input[name="alt_v117"]')) input.checked = value.options.includes(input.value);
+    if (form.elements.alt_note_v117) form.elements.alt_note_v117.value = value.note || '';
+    syncNote(form);
+  }
+  function addWishFields(form) {
+    if (!form || form.querySelector('[data-alt-v117]')) return;
+    const box = document.createElement('fieldset');
+    box.className = 'alt-v117'; box.dataset.altV117 = '';
+    box.innerHTML = `<legend>Готов рассмотреть альтернативу <span class="small muted">— необязательно</span></legend>
+      <div class="alt-chips-v117">${OPTIONS.map(([key, label]) => `<label class="alt-chip-v117"><input type="checkbox" name="alt_v117" value="${key}"><span>${label}</span></label>`).join('')}</div>
+      <label class="alt-note-v117" data-alt-note-v117 hidden><span class="fieldlabel">Свой вариант</span><input class="field" name="alt_note_v117" maxlength="200" disabled placeholder="Например, подойдёт модель прошлого года"></label>
+      <p class="small muted">Продавцы смогут предложить такой вариант и опишут отличия. Это не согласие на другие условия — по каждому предложению решаете вы.</p>`;
+    box.addEventListener('change', () => syncNote(form));
+    const step = form.querySelector('[data-wizard-step-v59="2"]');
+    if (step) (step.querySelector('.wizard-actions-v59') || step.lastElementChild)?.before(box);
+    else {
+      /* Форма редактирования: блок должен быть виден сразу, а не внутри свёрнутого раздела. */
+      let anchor = form.querySelector('.sharing-options-v49') || form.querySelector('button[type=submit]') || form.lastElementChild;
+      while (anchor?.parentElement && anchor.parentElement !== form) anchor = anchor.parentElement;
+      anchor?.before(box);
+    }
+    if (!box.isConnected) form.append(box);
+  }
+  const wishPending = new Map();
+  function loadWish(id, fresh = false) {
+    const cached = wishAlt.get(id);
+    if (cached && !fresh && Date.now() - cached.at < 60000) return Promise.resolve(cached);
+    if (wishPending.has(id)) return wishPending.get(id);
+    const task = (async () => {
+      const { data, error } = await db.from('requests').select('id,alt_options,alt_note').eq('id', id).maybeSingle();
+      if (error) throw error;
+      const value = { ...normal(data?.alt_options, data?.alt_note), at: Date.now() };
+      wishAlt.set(id, value);
+      return value;
+    })().finally(() => wishPending.delete(id));
+    wishPending.set(id, task);
+    return task;
+  }
+  if (typeof openRequestEditor === 'function') {
+    const base = openRequestEditor;
+    openRequestEditor = function (id) {
+      const result = base.apply(this, arguments);
+      try {
+        const form = document.querySelector('#modal form'), state = typeof requestEditorState !== 'undefined' ? requestEditorState : null;
+        if (form?.elements.title && form.elements.budget && state) {
+          addWishFields(form);
+          if (state.editing && state.id) {
+            const editing = state.id, actor = user?.id;
+            loadWish(editing, true).then(value => {
+              if (requestEditorState !== state || user?.id !== actor || !form.isConnected) return;
+              wishKnown.set(editing, keyOf(value)); fillForm(form, value);
+            }).catch(() => { wishKnown.delete(editing); });
+          }
+        }
+      } catch (error) { console.warn('alt-v117: форма', error); }
+      return result;
+    };
+  }
+  /* Новое желание: поля уходят в ту же вставку, что и остальные. Если ничего не выбрано — запрос прежний. */
+  window.wishAltInsertV117 = function (form) {
+    try {
+      const state = typeof requestEditorState !== 'undefined' ? requestEditorState : null;
+      if (!form?.querySelector('[data-alt-v117]') || !state) return {};
+      const value = formValue(form);
+      if (value.options.includes('custom') && value.note.length < 3) throw Error('Опишите свой вариант альтернативы: от 3 до 200 символов');
+      wishKnown.set(state.id, keyOf(value));
+      return value.options.length ? { alt_options: value.options, alt_note: value.note } : {};
+    } catch (error) { if (/Опишите свой вариант/.test(error.message)) throw error; return {}; }
+  };
+  /* Редактирование: после основного сохранения отдельным серверным вызовом, только если выбор изменился. */
+  if (typeof saveCreationSharingV49 === 'function') {
+    const base = saveCreationSharingV49;
+    saveCreationSharingV49 = async function (id, values, actor) {
+      const warning = await base.apply(this, arguments);
+      try {
+        if (user?.id !== actor || !document.querySelector('#modal form [data-alt-v117]')) return warning;
+        const value = normal(values.getAll('alt_v117'), values.get('alt_note_v117'));
+        if (wishKnown.get(id) === keyOf(value)) return warning;
+        const { data, error } = await db.rpc('gimi_request_alternatives_v117', { p_request_id: id, p_options: value.options, p_note: value.note });
+        if (error) throw error;
+        const stored = normal(data?.alt_options, data?.alt_note);
+        wishKnown.set(id, keyOf(stored)); wishAlt.set(id, { ...stored, at: Date.now() });
+        return warning;
+      } catch (error) {
+        const text = 'Желание сохранено, но выбор альтернатив не записан: ' + (error?.message || 'нет связи') + '. Откройте редактирование и сохраните ещё раз.';
+        return warning ? warning + ' ' + text : text;
+      }
+    };
+  }
+  /* Предпросмотр перед публикацией: показать выбранное. */
+  if (typeof submitRequestEditor === 'function') {
+    const base = submitRequestEditor;
+    submitRequestEditor = async function (event) {
+      const result = await base.apply(this, arguments);
+      try {
+        const preview = typeof wishPreviewV42 !== 'undefined' ? wishPreviewV42 : null, form = event?.target;
+        if (preview?.form === form && preview.box && !preview.box.querySelector('[data-alt-preview-v117]')) {
+          const value = formValue(form);
+          if (value.options.length) {
+            const line = document.createElement('p');
+            line.className = 'small'; line.dataset.altPreviewV117 = '';
+            line.textContent = 'Готов рассмотреть альтернативу: ' + listText(value) + '. Это не согласие на другие условия.';
+            (preview.box.querySelector('article.card') || preview.box).append(line);
+          }
+        }
+      } catch {}
+      return result;
+    };
+  }
+
+  /* ---------- Желание: блок в подробной карточке ---------- */
+  function wishBlock(id, value) {
+    const request = typeof requests !== 'undefined' ? requests.find(item => item.id === id) : null, mine = !!user && request?.buyer_id === user.id;
+    const box = document.createElement('section');
+    box.className = 'alt-view-v117'; box.dataset.altViewV117 = id;
+    box.innerHTML = `<b>Готов рассмотреть альтернативу</b><div class="alt-chips-v117">${value.options.filter(key => key !== 'custom').map(key => `<span class="chip">${LABEL[key]}</span>`).join('')}${value.options.includes('custom') ? '<span class="chip">Свой вариант</span>' : ''}</div>${value.note ? `<p class="small alt-note-text-v117">Свой вариант: ${safe(value.note)}</p>` : ''}<p class="small muted">${mine ? 'Продавцы могут предложить такой вариант и обязаны описать отличия. Это не согласие на другие условия — вы решаете по каждому предложению.' : 'Покупатель готов посмотреть такой вариант. Это не согласие на другие условия: опишите отличия, решение останется за покупателем.'}</p>`;
+    return box;
+  }
+  async function decorateWish(id) {
+    const host = document.getElementById('modal');
+    if (!host || !id || typeof viewCurrentV50 === 'undefined' || viewCurrentV50?.key !== 'request:' + id) return;
+    let value;
+    try { value = await loadWish(id); } catch { return; }
+    if (typeof viewCurrentV50 === 'undefined' || viewCurrentV50?.key !== 'request:' + id) return;
+    const old = host.querySelector('[data-alt-view-v117]');
+    if (!value.options.length) { old?.remove(); return; }
+    if (old && old.dataset.altState === keyOf(value)) return;
+    const box = wishBlock(id, value); box.dataset.altState = keyOf(value);
+    if (old) { old.replaceWith(box); return; }
+    const anchor = host.querySelector('.request-actions-v49') || host.querySelector('#requestOffers')?.previousElementSibling;
+    if (anchor) anchor.before(box); else host.append(box);
+  }
+
+  /* ---------- Предложение продавца: отметка альтернативы ---------- */
+  function syncOffer(form) {
+    const on = !!form.elements.alt_offer_v117?.checked, wrap = form.querySelector('[data-alt-diff-v117]'), field = form.elements.alt_diff_v117;
+    if (!wrap || !field) return;
+    wrap.hidden = !on; field.required = on; field.disabled = !on;
+  }
+  function addOfferFields(id) {
+    const form = document.querySelector('#modal form');
+    if (!form?.elements.price || !form.elements.description || form.querySelector('[data-alt-offer-v117]')) return;
+    if (!/sendOffer/.test(form.getAttribute('onsubmit') || '')) return;
+    const box = document.createElement('fieldset');
+    box.className = 'alt-v117 alt-offer-v117'; box.dataset.altOfferV117 = id;
+    box.innerHTML = `<label class="growth-check alt-offer-check-v117"><input type="checkbox" name="alt_offer_v117"> Это альтернатива — предложение отличается от желания</label>
+      <p class="small muted" data-alt-hint-v117>Отметьте, если предлагаете другой цвет, модель, бренд, состояние или иной вариант. Покупатель увидит отличия и решит сам.</p>
+      <label class="alt-diff-v117" data-alt-diff-v117 hidden><span class="fieldlabel">Чем отличается от желания</span><textarea class="field" name="alt_diff_v117" minlength="5" maxlength="500" disabled placeholder="Например: модель 2023 года вместо 2024, цвет чёрный вместо белого"></textarea><span class="small muted">Конкретно и по пунктам: что именно не так, как просил покупатель.</span></label>`;
+    box.addEventListener('change', () => syncOffer(form));
+    const anchor = form.elements.description.closest('.fieldset') || form.elements.description;
+    anchor.after(box);
+    loadWish(id).then(value => {
+      const hint = box.querySelector('[data-alt-hint-v117]');
+      if (!hint || !box.isConnected) return;
+      hint.textContent = value.options.length
+        ? 'Покупатель готов рассмотреть: ' + listText(value) + '. Это не согласие заранее: опишите отличия, решение останется за покупателем.'
+        : 'Покупатель не отмечал готовность к альтернативам. Если ваш вариант отличается — отметьте это и опишите отличия: покупатель решит сам.';
+    }).catch(() => {});
+  }
+  if (typeof openOffer === 'function') {
+    const base = openOffer;
+    openOffer = function (id) {
+      const result = base.apply(this, arguments);
+      try { addOfferFields(id); } catch {}
+      setTimeout(() => { try { addOfferFields(id); } catch {} }, 300);
+      return result;
+    };
+  }
+  /* Поля уходят в ту же вставку, что и остальное предложение. Без отметки запрос прежний. */
+  window.offerAltInsertV117 = function (form) {
+    if (!form?.elements?.alt_offer_v117?.checked) return {};
+    const diff = String(form.elements.alt_diff_v117?.value || '').trim().replace(/[ \t]+/g, ' ');
+    if (diff.length < 5 || diff.length > 500) throw Error('Опишите, чем предложение отличается от желания: от 5 до 500 символов');
+    return { is_alternative: true, alternative_diff: diff };
+  };
+
+  /* ---------- Покупатель: отличия в списке, сравнении и перед выбором ---------- */
+  async function loadOffers(requestId, fresh = false) {
+    if (!user || !requestId) return false;
+    if (!fresh && Date.now() - (offerLoaded.get(requestId) || 0) < 30000) return false;
+    offerLoaded.set(requestId, Date.now());
+    const { data, error } = await db.from('offers').select('id,is_alternative,alternative_diff').eq('request_id', requestId);
+    if (error) { offerLoaded.delete(requestId); return false; }
+    let changed = false;
+    for (const row of data || []) {
+      const next = { alt: !!row.is_alternative, diff: row.alternative_diff || '' }, prev = offerAlt.get(row.id);
+      if (!prev || prev.alt !== next.alt || prev.diff !== next.diff) { changed = changed || next.alt || !!prev?.alt; offerAlt.set(row.id, next); }
+    }
+    return changed;
+  }
+  const altOf = offer => { const item = offer && offerAlt.get(offer.id); return item?.alt ? item : null; };
+  const flag = item => `<div class="alt-offer-flag-v117" data-alt-flag-v117><span class="chip">Альтернатива</span><p><b>Отличия от желания:</b> ${safe(item.diff)}</p></div>`;
+  if (typeof compactOfferCardV34 === 'function') {
+    const base = compactOfferCardV34;
+    compactOfferCardV34 = function (offer) {
+      const html = base.apply(this, arguments), item = altOf(offer);
+      if (!item || typeof html !== 'string') return html;
+      try {
+        const template = document.createElement('template'); template.innerHTML = html;
+        const card = template.content.firstElementChild; if (!card) return html;
+        const mark = document.createElement('template'); mark.innerHTML = flag(item);
+        const brief = card.querySelector('.offer-brief-v59');
+        if (brief) brief.after(mark.content.firstElementChild); else card.prepend(mark.content.firstElementChild);
+        return card.outerHTML;
+      } catch { return html; }
+    };
+  }
+  if (typeof drawDetailedRequestOffers === 'function') {
+    const base = drawDetailedRequestOffers;
+    drawDetailedRequestOffers = function (id, target) {
+      const result = base.apply(this, arguments);
+      loadOffers(id).then(changed => {
+        const host = target || document.getElementById('requestOffers');
+        if (changed && host?.isConnected && host.dataset.requestId === id) base.call(this, id, host);
+      }).catch(() => {});
+      return result;
+    };
+  }
+  if (typeof detailedOfferComparisonMarkup === 'function') {
+    const base = detailedOfferComparisonMarkup;
+    detailedOfferComparisonMarkup = function (request, selected) {
+      let html = base.apply(this, arguments);
+      try {
+        if (!Array.isArray(selected) || !selected.some(altOf) || typeof html !== 'string') return html;
+        const name = (offer, index) => (typeof offerReputation === 'function' && offerReputation(offer)?.name) || 'Продавец ' + (index + 1);
+        const summary = `<section class="alt-compare-v117" data-alt-compare-v117><b>Отличия от желания</b><ul>${selected.map((offer, index) => { const item = altOf(offer); return `<li><span>${safe(name(offer, index))}</span> — ${item ? '<span class="chip">Альтернатива</span> ' + safe(item.diff) : 'продавец не отмечал отличий'}</li>`; }).join('')}</ul><p class="small muted">Готовность рассмотреть альтернативу не означает согласия на неё: сравните отличия и решите сами.</p></section>`;
+        const row = `<tr class="alt-compare-row-v117"><th scope="row">Отличия от желания</th>${selected.map(offer => { const item = altOf(offer); return `<td>${item ? '<span class="chip">Альтернатива</span><br>' + safe(item.diff) : 'Не отмечены'}</td>`; }).join('')}</tr>`;
+        html = html.includes('<details class="comparison-expanded-v53">') ? html.replace('<details class="comparison-expanded-v53">', summary + '<details class="comparison-expanded-v53">') : summary + html;
+        return html.replace('<tbody>', '<tbody>' + row);
+      } catch { return html; }
+    };
+  }
+  if (typeof openDetailedOfferComparison === 'function') {
+    const base = openDetailedOfferComparison;
+    openDetailedOfferComparison = async function () {
+      try { if (typeof comparisonRequestId !== 'undefined' && comparisonRequestId) await loadOffers(comparisonRequestId); } catch {}
+      return base.apply(this, arguments);
+    };
+  }
+  /* Перед выбором продавца: отличия показаны явно, выбор — осознанное согласие именно на этот вариант. */
+  if (typeof selectionSummaryV58 === 'function') {
+    const base = selectionSummaryV58;
+    selectionSummaryV58 = function (offer, request) {
+      const html = base.apply(this, arguments), item = altOf(offer);
+      if (item) return html + `<p class="notice small alt-select-v117" data-alt-select-v117><b>Это альтернатива.</b> Отличия от вашего желания: ${safe(item.diff)}<br>Выбирая этого продавца, вы соглашаетесь именно на такой вариант. Если он не подходит — уточните в чате или выберите другое предложение.</p>`;
+      if (offer?.id && request?.id && !offerAlt.has(offer.id)) {
+        loadOffers(request.id, true).then(() => {
+          const found = altOf(offer), host = document.querySelector('#modal .selection-summary-v58');
+          if (found && host && !document.querySelector('#modal [data-alt-select-v117]') && viewCurrentV50?.key === 'selection:' + offer.id) host.insertAdjacentHTML('afterend', `<p class="notice small alt-select-v117" data-alt-select-v117><b>Это альтернатива.</b> Отличия от вашего желания: ${safe(found.diff)}<br>Выбирая этого продавца, вы соглашаетесь именно на такой вариант. Если он не подходит — уточните в чате или выберите другое предложение.</p>`);
+        }).catch(() => {});
+      }
+      return html;
+    };
+  }
+
+  if (typeof showRequest === 'function') {
+    const base = showRequest;
+    showRequest = function (id) {
+      const result = base.apply(this, arguments);
+      for (const delay of [0, 320, 900]) setTimeout(() => { decorateWish(id).catch(() => {}); }, delay);
+      return result;
+    };
+  }
+  /* Смена аккаунта: чужие отметки предложений не должны остаться в памяти. */
+  let lastUser = null;
+  setInterval(() => { const now = typeof user !== 'undefined' && user ? user.id : null; if (now !== lastUser) { lastUser = now; offerAlt.clear(); offerLoaded.clear(); wishKnown.clear(); } }, 1500);
+  window.gimiAltV117 = { loadWish, loadOffers, altOf };
+})();
+
+;
+/* close-v117.js */
+/* Гими v117 — итоги закрытого желания.
+   При самостоятельном закрытии автор может (не обязан) назвать причину. Причина хранится на сервере отдельно
+   от статуса и ничего не делает со сделкой, отзывами и рейтингом. Истечение срока, выбор продавца и удаление
+   учитываются сервером отдельно — причину автора им не приписываем. История закрытий сохраняется при повторном
+   открытии. Владельцу площадки — компактная сводка причин за период. */
+(() => {
+  'use strict';
+  const REASONS = [['bought_here', 'Купил здесь'], ['found_elsewhere', 'Нашёл вне Гими'], ['changed_mind', 'Передумал'], ['offers_unfit', 'Не подошли предложения'], ['other', 'Другое']];
+  const LABEL = Object.fromEntries(REASONS);
+  const KIND = { self: 'закрыто вами', expired: 'закрыто по истечении срока', deal: 'закрыто выбором продавца', deleted: 'удалено', system: 'закрыто площадкой' };
+  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const say = text => { if (typeof toast === 'function') toast(text); };
+  const day = value => { const date = new Date(value); return Number.isFinite(date.getTime()) ? date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.?$/, '') : ''; };
+  const missing = error => error?.code === 'PGRST202' || /Could not find the function|function .* does not exist/i.test(error?.message || '');
+  const outcomes = new Map(); // id желания → { items, deal_id, at }
+  let baseToggle = null;
+
+  const pending = new Map();
+  /* mark — состояние желания на момент чтения (статус и наличие сделки): изменилось — читаем заново. */
+  function loadOutcomes(id, fresh = false, mark = '') {
+    const cached = outcomes.get(id);
+    if (cached && !fresh && cached.mark === mark && Date.now() - cached.at < 20000) return Promise.resolve(cached);
+    if (pending.has(id)) return pending.get(id);
+    const task = (async () => {
+      const { data, error } = await db.rpc('gimi_request_outcomes_v117', { p_request_id: id });
+      if (error) throw error;
+      const value = { items: Array.isArray(data?.items) ? data.items : [], deal_id: data?.deal_id || null, at: Date.now(), mark };
+      outcomes.set(id, value);
+      return value;
+    })().finally(() => pending.delete(id));
+    pending.set(id, task);
+    return task;
+  }
+
+  /* ---------- Диалог причины ---------- */
+  function openDialog(id, onlyReason = false, current = null) {
+    if (typeof requireAuth === 'function' && !requireAuth()) return;
+    const request = typeof requests !== 'undefined' ? requests.find(item => item.id === id) : null;
+    if (!request || request.buyer_id !== user?.id) return say('Закрыть можно только своё желание');
+    const deal = typeof deals !== 'undefined' ? deals.find(item => item.request_id === id) : null;
+    const offerCount = typeof offers !== 'undefined' ? offers.filter(item => item.request_id === id).length : 0;
+    if (typeof enterViewV50 === 'function') enterViewV50('close-reason:' + id, () => openDialog(id, onlyReason, current));
+    modal({
+      title: onlyReason ? 'Причина закрытия' : 'Закрыть желание',
+      body: `<section class="close-v117" data-close-v117="${safe(id)}"><p class="muted">${safe(request.title)}</p>
+        <form data-close-form-v117 novalidate>
+          <fieldset class="close-reasons-v117"><legend>${onlyReason ? 'Почему желание закрыто?' : 'Почему закрываете?'} <span class="small muted">— можно не отвечать</span></legend>
+            ${REASONS.map(([key, label]) => `<label class="close-reason-v117"><input type="radio" name="reason" value="${key}"${current?.reason === key ? ' checked' : ''}><span>${label}</span></label>`).join('')}
+          </fieldset>
+          <label class="close-comment-v117" data-close-comment-v117 hidden><span class="fieldlabel">Комментарий — необязательно</span><textarea class="field" name="comment" maxlength="300" placeholder="Что произошло? Комментарий увидите вы и администрация Гими.">${safe(current?.comment || '')}</textarea></label>
+          <div class="close-hint-v117" data-close-hint-v117 hidden></div>
+          <p class="small muted">Ответ помогает улучшать Гими. Он не меняет сделки, отзывы и рейтинг. Желание можно открыть снова — история закрытий сохранится.</p>
+          <p class="notice" role="alert" data-close-error-v117 hidden></p>
+          <button class="btn block" type="submit" data-main-action-v51 data-close-send-v117 disabled>${onlyReason ? 'Сохранить причину' : 'Закрыть с этой причиной'}</button>
+          ${onlyReason ? '' : '<button class="btn ghost block" type="button" data-close-skip-v117>Закрыть без ответа</button>'}
+          <button class="btn ghost block" type="button" data-close-cancel-v117>${onlyReason ? 'Назад' : 'Не закрывать'}</button>
+        </form></section>`
+    });
+    const form = document.querySelector('#modal [data-close-form-v117]');
+    if (!form) return;
+    const send = form.querySelector('[data-close-send-v117]'), hint = form.querySelector('[data-close-hint-v117]'), comment = form.querySelector('[data-close-comment-v117]');
+    const sync = () => {
+      const reason = form.elements.reason.value;
+      send.disabled = !reason; comment.hidden = reason !== 'other';
+      if (reason === 'bought_here') {
+        hint.hidden = false;
+        hint.innerHTML = deal
+          ? `<p class="notice small">У этого желания уже есть сделка. Ответ её не завершает — этапы сделки проходят в её карточке.</p><button class="btn ghost block" type="button" data-close-deal-v117>Перейти к сделке</button>`
+          : offerCount
+            ? `<p class="notice small">Ответ «Купил здесь» — только для статистики: он не оформляет и не завершает сделку и не создаёт отзыв. Чтобы покупка прошла через Гими, выберите предложение продавца — желание закроется само, а этапы сделки появятся в карточке.</p><button class="btn ghost block" type="button" data-close-offers-v117>К предложениям продавцов (${offerCount})</button>`
+            : '<p class="notice small">Ответ «Купил здесь» — только для статистики: сделку он не оформляет и не завершает, отзыв не создаёт.</p>';
+      } else { hint.hidden = true; hint.innerHTML = ''; }
+    };
+    form.addEventListener('change', sync); sync();
+    form.addEventListener('click', event => {
+      const target = event.target.closest('button'); if (!target) return;
+      if (target.matches('[data-close-cancel-v117]')) { if (typeof arrowBackV50 === 'function') arrowBackV50(); else closeModal(); }
+      else if (target.matches('[data-close-skip-v117]')) void submit(id, form, null, onlyReason);
+      else if (target.matches('[data-close-deal-v117]') && deal && typeof showDeal === 'function') showDeal(deal.id);
+      else if (target.matches('[data-close-offers-v117]') && typeof showRequest === 'function') { showRequest(id); setTimeout(() => { try { if (typeof scrollToOffersV51 === 'function') scrollToOffersV51(); } catch {} }, 400); }
+    });
+    form.addEventListener('submit', event => { event.preventDefault(); const reason = form.elements.reason.value; if (reason) void submit(id, form, reason, onlyReason); });
+  }
+
+  let busy = false;
+  async function submit(id, form, reason, onlyReason) {
+    if (busy) return;
+    const stamp = typeof accountStampV29 === 'function' ? accountStampV29() : null, alive = () => typeof accountCurrentV29 !== 'function' || accountCurrentV29(stamp);
+    const errorBox = form.querySelector('[data-close-error-v117]'), buttons = [...form.querySelectorAll('button')], states = buttons.map(button => button.disabled);
+    const comment = reason === 'other' ? String(form.elements.comment.value || '').trim() : '';
+    busy = true; errorBox.hidden = true; buttons.forEach(button => { button.disabled = true; });
+    try {
+      const { data, error } = await db.rpc('gimi_request_close_v117', { p_request_id: id, p_reason: reason, p_comment: comment || null });
+      if (error) {
+        /* Сервер без новой функции (откат): закрываем прежним способом, без причины. */
+        if (missing(error) && !onlyReason && baseToggle) { busy = false; return baseToggle(id, 'closed'); }
+        throw error;
+      }
+      if (!alive()) return;
+      outcomes.delete(id);
+      closeModal();
+      if (typeof refreshAll === 'function') await refreshAll();
+      if (!alive()) return;
+      if (onlyReason) { say(data?.reason_saved ? 'Причина сохранена' : 'Причина не сохранена: желание закрыто не вами'); if (typeof showRequest === 'function') showRequest(id); return; }
+      say(reason && data?.reason_saved === false ? 'Желание закрыто' : reason ? 'Желание закрыто, причина сохранена' : 'Желание закрыто');
+      if (data?.deal_id && typeof showDeal === 'function') showDeal(data.deal_id);
+    } catch (error) {
+      if (!alive() || !form.isConnected) return;
+      errorBox.hidden = false;
+      errorBox.textContent = 'Не удалось сохранить: ' + (error?.message && !/fetch|network|load failed/i.test(error.message) ? error.message : 'нет связи с сервером') + '. Повторите — второго закрытия не будет.';
+      buttons.forEach((button, index) => { button.disabled = states[index]; });
+    } finally { busy = false; }
+  }
+
+  if (typeof toggleStatus === 'function') {
+    baseToggle = toggleStatus;
+    toggleStatus = function (id, status) {
+      if (status !== 'closed') return baseToggle.apply(this, arguments);
+      return openDialog(id, false);
+    };
+  }
+
+  /* ---------- Карточка желания: итог и история (только автору) ---------- */
+  function line(item) {
+    const parts = [day(item.closed_at) + ' — ' + (KIND[item.kind] || 'закрыто')];
+    if (item.kind === 'self') parts.push(item.reason ? 'причина: ' + LABEL[item.reason].toLowerCase() + (item.comment ? ' («' + item.comment + '»)' : '') : 'без ответа о причине');
+    if (item.reopened_at) parts.push('открыто снова ' + day(item.reopened_at));
+    return parts.join(' · ');
+  }
+  async function decorateWish(id) {
+    const host = document.getElementById('modal');
+    const current = () => typeof viewCurrentV50 !== 'undefined' && viewCurrentV50?.key === 'request:' + id;
+    const request = typeof requests !== 'undefined' ? requests.find(item => item.id === id) : null;
+    if (!host || !request || !user || request.buyer_id !== user.id || !current()) return;
+    let value;
+    const hasDeal = typeof deals !== 'undefined' && deals.some(item => item.request_id === id);
+    try { value = await loadOutcomes(id, false, request.status + (hasDeal ? ':deal' : '')); } catch { return; }
+    if (!current()) return;
+    const old = host.querySelector('[data-close-view-v117]');
+    if (!value.items.length) { old?.remove(); return; }
+    const state = JSON.stringify([value.items, request.status]);
+    if (old?.dataset.closeState === state) return;
+    const last = value.items[0], open = request.status === 'open', active = !open && !last.reopened_at ? last : null;
+    const deal = typeof deals !== 'undefined' ? deals.find(item => item.request_id === id) : null;
+    const box = document.createElement('section');
+    box.className = 'close-view-v117'; box.dataset.closeViewV117 = id; box.dataset.closeState = state;
+    let html = '';
+    if (active) {
+      html += `<b>Итог желания</b><p class="small">${safe(active.kind === 'self' ? 'Вы закрыли желание ' + day(active.closed_at) + '. ' + (active.reason ? 'Причина: ' + LABEL[active.reason].toLowerCase() + (active.comment ? ' — «' + active.comment + '»' : '') + '.' : 'Причина не указана.') : active.kind === 'expired' ? 'Желание закрылось по истечении срока ' + day(active.closed_at) + '.' : active.kind === 'deal' ? 'Желание закрыто выбором продавца ' + day(active.closed_at) + '.' : 'Желание закрыто ' + day(active.closed_at) + '.')}</p>`;
+      if (active.kind === 'self') html += `<button class="btn ghost" type="button" data-close-edit-v117>${active.reason ? 'Изменить причину' : 'Указать причину'}</button>`;
+      if (active.kind === 'deal' && deal) html += '<button class="btn ghost" type="button" data-close-deal-v117>Перейти к сделке</button>';
+    }
+    const past = active ? value.items.slice(1) : value.items;
+    if (past.length) html += `<details class="close-history-v117"><summary>История закрытий · ${past.length}</summary><ul>${past.map(item => `<li>${safe(line(item))}</li>`).join('')}</ul></details>`;
+    if (!html) { old?.remove(); return; }
+    box.innerHTML = html;
+    box.addEventListener('click', event => {
+      const target = event.target.closest('button'); if (!target) return;
+      if (target.matches('[data-close-edit-v117]')) openDialog(id, true, active);
+      else if (target.matches('[data-close-deal-v117]') && deal && typeof showDeal === 'function') showDeal(deal.id);
+    });
+    if (old) { old.replaceWith(box); return; }
+    const anchor = host.querySelector('.request-actions-v49') || host.querySelector('#requestOffers')?.previousElementSibling;
+    if (anchor) anchor.before(box); else host.append(box);
+  }
+  if (typeof showRequest === 'function') {
+    const base = showRequest;
+    showRequest = function (id) {
+      const result = base.apply(this, arguments);
+      for (const delay of [0, 360, 950]) setTimeout(() => { decorateWish(id).catch(() => {}); }, delay);
+      return result;
+    };
+  }
+
+  /* ---------- Владелец площадки: сводка причин за период ---------- */
+  const iso = date => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  function statsMarkup(data, comments) {
+    const number = value => Number(value || 0).toLocaleString('ru-RU'), self = Number(data.self_total || 0);
+    const share = value => self ? ' · ' + Math.round(Number(value || 0) * 100 / self) + '%' : '';
+    const rows = [...REASONS.map(([key, label]) => [label, data.reasons?.[key]]), ['Без ответа', data.reasons?.none]];
+    return `<p class="small muted">Период: ${safe(day(data.from))} — ${safe(day(data.to))}. Всего закрытий: ${number(data.total)}.</p>
+      <table class="close-table-v117"><caption>Автор закрыл сам · ${number(self)}</caption><tbody>${rows.map(([label, value]) => `<tr><th scope="row">${label}</th><td>${number(value)}${share(value)}</td></tr>`).join('')}</tbody></table>
+      <table class="close-table-v117"><caption>Другие закрытия — причина автора к ним не относится</caption><tbody>
+        <tr><th scope="row">Истёк срок</th><td>${number(data.kinds?.expired)}</td></tr>
+        <tr><th scope="row">Выбран продавец</th><td>${number(data.kinds?.deal)}</td></tr>
+        <tr><th scope="row">Удалено открытым</th><td>${number(data.kinds?.deleted)}</td></tr>
+        <tr><th scope="row">Закрыто площадкой</th><td>${number(data.kinds?.system)}</td></tr>
+        <tr><th scope="row">Открыто снова</th><td>${number(data.reopened)}</td></tr></tbody></table>
+      ${Array.isArray(comments) && comments.length ? `<details class="close-comments-v117"><summary>Комментарии к «Другое» · ${comments.length}</summary><ul>${comments.map(item => `<li><span class="small muted">${safe(day(item.closed_at))}</span> ${safe(item.comment)}</li>`).join('')}</ul></details>` : ''}
+      <p class="small muted">Сводка без имён и ссылок на желания. Даты — по времени Екатеринбурга.</p>`;
+  }
+  async function loadStats(box) {
+    const body = box.querySelector('[data-close-stats-body-v117]'), from = box.querySelector('[name=close_from_v117]').value, to = box.querySelector('[name=close_to_v117]').value;
+    const stamp = typeof accountStampV29 === 'function' ? accountStampV29() : null;
+    body.innerHTML = '<div class="loader">Загружаем сводку…</div>';
+    try {
+      const [stats, comments] = await Promise.all([
+        db.rpc('gimi_owner_close_stats_v117', { p_from: from || null, p_to: to || null }),
+        db.rpc('gimi_close_comments_v117', { p_from: from || null, p_to: to || null })
+      ]);
+      if ((typeof accountCurrentV29 === 'function' && !accountCurrentV29(stamp)) || !body.isConnected) return;
+      if (stats.error) throw stats.error;
+      body.innerHTML = statsMarkup(stats.data || {}, comments.error ? [] : comments.data);
+    } catch (error) {
+      if (!body.isConnected) return;
+      if (missing(error)) { box.remove(); return; } /* сервер без функции сводки (откат): блок не показываем */
+      body.innerHTML = `<p class="notice small" role="alert">Сводка не загрузилась: ${safe(error?.message || 'нет связи')}</p><button class="btn ghost" type="button" data-close-stats-retry-v117>Повторить</button>`;
+    }
+  }
+  function addStats() {
+    const host = document.getElementById('ownerAnalytics');
+    if (!host || host.querySelector('[data-close-stats-v117]') || (typeof isOwner !== 'undefined' && !isOwner)) return;
+    const today = new Date(), start = new Date(today.getTime() - 29 * 86400000);
+    const box = document.createElement('section');
+    box.className = 'card close-stats-v117'; box.dataset.closeStatsV117 = '';
+    box.innerHTML = `<h3>Причины закрытия желаний</h3>
+      <form class="close-period-v117" data-close-period-v117><label>С<input class="field" type="date" name="close_from_v117" value="${iso(start)}" max="${iso(today)}"></label><label>По<input class="field" type="date" name="close_to_v117" value="${iso(today)}" max="${iso(today)}"></label><button class="btn ghost" type="submit">Показать</button></form>
+      <div class="close-presets-v117" role="group" aria-label="Быстрый выбор периода"><button class="mini-link" type="button" data-close-days-v117="7">7 дней</button><button class="mini-link" type="button" data-close-days-v117="30">30 дней</button><button class="mini-link" type="button" data-close-days-v117="90">90 дней</button></div>
+      <div data-close-stats-body-v117></div>`;
+    box.addEventListener('submit', event => { event.preventDefault(); void loadStats(box); });
+    box.addEventListener('click', event => {
+      const preset = event.target.closest('[data-close-days-v117]');
+      if (preset) { const now = new Date(); box.querySelector('[name=close_to_v117]').value = iso(now); box.querySelector('[name=close_from_v117]').value = iso(new Date(now.getTime() - (Number(preset.dataset.closeDaysV117) - 1) * 86400000)); void loadStats(box); }
+      else if (event.target.closest('[data-close-stats-retry-v117]')) void loadStats(box);
+    });
+    host.append(box);
+    void loadStats(box);
+  }
+  if (typeof loadOwnerAnalytics === 'function') {
+    const base = loadOwnerAnalytics;
+    loadOwnerAnalytics = async function () {
+      const result = await base.apply(this, arguments);
+      try { addStats(); } catch (error) { console.warn('close-v117: сводка', error); }
+      return result;
+    };
+  }
+  window.gimiCloseV117 = { openDialog, loadOutcomes };
+})();
+
+;
+/* delivery-v117.js */
+/* Гими v117 — получение и доставка в совместных покупках.
+   Участник сам выбирает: индивидуальная доставка, общая точка или «пока не определился». Организатор может
+   предложить общую точку; открыто показывается только район или ориентир, точное место — тем, кому оно нужно
+   (решает сервер). Продавец отдельно указывает стоимость индивидуальной доставки, общую стоимость доставки
+   в точку, правило её деления и условия получения. Неизвестная стоимость показывается как «не указана».
+   Изменение цены, места или числа получателей снимает подтверждение затронутых участников.
+   Всё это — договорённость о доставке: заказ и оплата так не оформляются. */
+(() => {
+  'use strict';
+  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const say = text => { if (typeof toast === 'function') toast(text); };
+  const rub = value => typeof money === 'function' ? money(value) : Number(value).toLocaleString('ru-RU') + ' ₽';
+  const cost = value => value === null || value === undefined ? null : Number(value) === 0 ? 'бесплатно' : rub(value);
+  const people = n => { const a = n % 10, b = n % 100; return n + ' ' + (a === 1 && b !== 11 ? 'получатель' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'получателя' : 'получателей'); };
+  const peopleAt = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'получателе' : 'получателях'); /* «при 3 получателях» */
+  const METHODS = [['individual', 'Индивидуальная доставка', 'Товар привезут лично вам. Стоимость — за каждого участника отдельно.'], ['pickup', 'Получение в общей точке', 'Заберёте в месте, которое предложил организатор. Стоимость доставки в точку делится между получателями.'], ['undecided', 'Пока не определился', 'Можно выбрать позже — пока вы не учитываетесь ни в одном расчёте.']];
+  const view = new Map(); // id группы → последнее состояние с сервера
+  let open = { id: null, form: null };
+
+  async function call(action, data) {
+    const { data: result, error } = await db.rpc('gimi_crowd_delivery_v117', { p_action: action, p_data: data });
+    if (error) throw error;
+    return result;
+  }
+  const host = id => document.querySelector(`#modal [data-delivery-v117="${id}"]`);
+  const campaign = id => typeof crowdV200 !== 'undefined' ? crowdV200.find(item => item.id === id) : null;
+  function unitPrices(id, sellerId) {
+    const bids = (campaign(id)?.bids || []).filter(bid => bid.seller_id === sellerId).sort((a, b) => Number(a.min_buyers) - Number(b.min_buyers));
+    return bids.map(bid => `${rub(bid.unit_price)} за штуку от ${Number(bid.min_buyers)} участников`);
+  }
+
+  /* ---------- Отрисовка ---------- */
+  function pointMarkup(s) {
+    const p = s.point, creator = s.is_creator, form = open.form === 'point';
+    let html = '<div class="delivery-block-v117"><h4>Общая точка получения</h4>';
+    if (p) {
+      html += `<p><b>${safe(p.area)}</b></p>`;
+      html += p.place_visible
+        ? `<p class="delivery-place-v117"><span class="small muted">Точное место — видно только вам${creator ? ', участникам, выбравшим точку, и продавцу после открытия сделки' : ' и тем, кому оно нужно'}:</span><br>${safe(p.place)}</p>`
+        : `<p class="small muted">Точное место увидят участники, выбравшие эту точку, и продавец после открытия сделки группы.</p>`;
+    } else html += `<p class="small muted">${creator ? 'Вы можете предложить место, где участники заберут товар вместе. Выбирать его или нет — каждый решает сам.' : 'Организатор пока не предложил общую точку.'}</p>`;
+    if (creator && s.editable) {
+      if (form) html += `<form class="delivery-form-v117" data-delivery-point-form-v117>
+          <label><span class="fieldlabel">Район или ориентир — увидят все</span><input class="field" name="area" required minlength="3" maxlength="120" value="${safe(p?.area || '')}" placeholder="Например: ТЦ «Гринвич», центр"></label>
+          <label><span class="fieldlabel">Точное место — увидят только выбравшие точку и продавец</span><textarea class="field" name="place" required minlength="3" maxlength="300" placeholder="Например: вход №3, у стойки информации">${safe(p?.place || '')}</textarea></label>
+          <p class="small muted">Выбирайте общественное место: пункт выдачи, торговый центр, станцию метро. Домашние адреса и телефоны не указывайте.${p ? ' Если изменить место, участникам придётся подтвердить выбор заново, а продавцам — заново указать стоимость.' : ''}</p>
+          <p class="notice small" role="alert" data-delivery-error-v117 hidden></p>
+          <div class="delivery-actions-v117"><button class="btn" type="submit">${p ? 'Сохранить место' : 'Предложить точку'}</button><button class="btn ghost" type="button" data-delivery-cancel-v117>Отмена</button></div></form>`;
+      else html += `<div class="delivery-actions-v117"><button class="btn ghost" type="button" data-delivery-open-v117="point">${p ? 'Изменить место' : 'Предложить общую точку'}</button>${p ? '<button class="btn ghost" type="button" data-delivery-clear-v117>Убрать точку</button>' : ''}</div>`;
+    }
+    return html + '</div>';
+  }
+  function choiceMarkup(s) {
+    const c = s.counts || {}, total = Number(s.members) || 0;
+    let html = '<div class="delivery-block-v117"><h4>Способ получения</h4>';
+    if (s.is_member && s.my) {
+      if (s.my.point_stale) html += `<div class="notice small"><b>Место получения изменилось.</b> Проверьте новое место выше и подтвердите выбор точки заново — или выберите другой способ.${s.editable && s.point ? '<br><button class="btn" type="button" data-delivery-choose-v117="pickup">Подтвердить новую точку</button>' : ''}</div>`;
+      html += `<div class="delivery-methods-v117" role="radiogroup" aria-label="Мой способ получения">${METHODS.map(([key, label, note]) => {
+        const off = !s.editable || (key === 'pickup' && !s.point), on = s.my.method === key && !(key === 'pickup' && s.my.point_stale);
+        return `<button type="button" class="delivery-method-v117${on ? ' is-on' : ''}" role="radio" aria-checked="${on}" data-delivery-choose-v117="${key}"${off ? ' disabled' : ''}><b>${label}</b><span class="small">${key === 'pickup' && !s.point ? 'Станет доступно, когда организатор предложит точку.' : note}</span></button>`;
+      }).join('')}</div>`;
+    } else if (s.role === 'guest') html += '<p class="small muted">Способ получения выбирают участники группы после входа и вступления.</p>';
+    else if (s.is_seller) html += '<p class="small muted">Способ получения выбирают участники. Вам как продавцу видно, сколько человек выбрали каждый вариант.</p>';
+    else html += '<p class="small muted">Способ получения выбирают участники группы. Вступление в группу само ничего не выбирает.</p>';
+    html += `<p class="small delivery-counts-v117">Сейчас из ${total} участников: в общей точке — ${Number(c.pickup) || 0}, индивидуально — ${Number(c.individual) || 0}, не определились — ${Number(c.undecided) || 0}.</p>`;
+    return html + '</div>';
+  }
+  function stateMarkup(s, t) {
+    const st = t.my_state; if (!s.is_member || !st) return '';
+    const mine = st.method === 'individual' ? 'индивидуальная доставка' : st.method === 'pickup' ? 'общая точка' : '';
+    const was = st.confirmed_method ? (st.confirmed_amount === null || st.confirmed_amount === undefined ? 'условия продавца' : rub(st.confirmed_amount)) + (st.confirmed_method === 'pickup' && st.confirmed_recipients ? ' при ' + peopleAt(Number(st.confirmed_recipients)) : '') : '';
+    if (st.confirmed) return `<div class="delivery-state-v117 is-ok"><b>Вы подтвердили условия:</b> ${safe(mine)}${st.amount !== null && st.amount !== undefined ? ' — ' + (Number(st.amount) === 0 ? 'бесплатно' : rub(st.amount) + ' с вас') : ' — сумма по условиям продавца'}.${s.editable ? ` <button class="mini-link" type="button" data-delivery-unconfirm-v117="${safe(t.seller_id)}">Отменить подтверждение</button>` : ''}</div>`;
+    let html = '';
+    if (st.stale) html += `<div class="notice small"><b>Условия изменились после вашего подтверждения</b>${was ? ' (подтверждали: ' + safe(was) + ')' : ''}. Прежнее подтверждение не действует — проверьте условия и подтвердите заново.</div>`;
+    if (st.method === 'undecided') return html + '<p class="small muted">Чтобы подтвердить условия этого продавца, сначала выберите способ получения.</p>';
+    if (st.point_stale) return html + '<p class="small muted">Сначала подтвердите выбор новой точки получения.</p>';
+    if (!st.fingerprint) return html + `<p class="small muted">Подтвердить пока нельзя: продавец не указал стоимость для вашего способа (${safe(mine)}).</p>`;
+    if (!s.editable) return html;
+    const sum = st.amount === null || st.amount === undefined ? 'сумма по условиям продавца' : Number(st.amount) === 0 ? 'бесплатно' : rub(st.amount) + ' с вас';
+    return html + `<div class="delivery-state-v117"><p class="small">Ваш способ: ${safe(mine)} — <b>${safe(sum)}</b>${st.method === 'pickup' && st.recipients ? ' при ' + peopleAt(Number(st.recipients)) : ''}.</p><button class="btn" type="button" data-delivery-confirm-v117="${safe(t.seller_id)}" data-fingerprint="${safe(st.fingerprint)}">${st.stale ? 'Подтвердить условия заново' : 'Подтвердить условия доставки'}</button><p class="small muted">Подтверждение — согласие с условиями доставки, а не заказ и не оплата.</p></div>`;
+  }
+  function termMarkup(s, t, index) {
+    const prices = unitPrices(s.campaign_id, t.seller_id), n = Number(t.recipients) || 0;
+    const ind = cost(t.individual_cost), grp = cost(t.group_cost);
+    let group;
+    if (grp === null) group = '<span class="delivery-unknown-v117">не указана</span>';
+    else if (t.group_quote_stale) group = `<span class="delivery-unknown-v117">${safe(grp)} — указана для прежней точки, продавец должен назвать стоимость заново</span>`;
+    else group = `<b>${safe(grp)}</b>${Number(t.group_cost) > 0 ? ' за всю группу' : ''}`;
+    let split = '';
+    if (grp !== null && !t.group_quote_stale && Number(t.group_cost) > 0) {
+      if (t.split_rule === 'custom') split = `<dt>Как делится</dt><dd>${safe(t.split_note)}<br><span class="small muted">Сумму на участника рассчитывает продавец по этому правилу.</span></dd>`;
+      else split = `<dt>Как делится</dt><dd>Поровну между получателями в общей точке.<br>${t.per_recipient !== null && t.per_recipient !== undefined ? `Сейчас ${people(n)} → <b>${rub(t.per_recipient)} с участника</b>. Сумма изменится, если изменится число получателей.` : '<span class="small muted">Сумма на участника появится, когда участники выберут общую точку.</span>'}</dd>`;
+    }
+    return `<article class="card delivery-term-v117" data-delivery-term-v117="${safe(t.seller_id)}">
+      <b>${t.mine ? 'Ваши условия доставки' : 'Условия продавца ' + (index + 1)}</b>
+      <dl class="delivery-dl-v117">
+        <dt>Цена товара</dt><dd>${prices.length ? prices.map(safe).join('<br>') : '<span class="small muted">см. предложения продавцов ниже</span>'}<br><span class="small muted">Доставка в цену товара не входит.</span></dd>
+        <dt>Индивидуальная доставка</dt><dd>${ind === null ? '<span class="delivery-unknown-v117">не указана</span>' : `<b>${safe(ind)}</b>${Number(t.individual_cost) > 0 ? ' за каждого участника' : ''}`}</dd>
+        <dt>Доставка в общую точку</dt><dd>${group}</dd>
+        ${split}
+        <dt>Срок и условия получения</dt><dd>${t.receive_terms ? safe(t.receive_terms).replace(/\n/g, '<br>') : '<span class="delivery-unknown-v117">не указаны</span>'}</dd>
+      </dl>
+      ${t.confirmed_count !== null && t.confirmed_count !== undefined ? `<p class="small muted">Действующих подтверждений участников: ${Number(t.confirmed_count)}.</p>` : ''}
+      ${stateMarkup(s, t)}
+    </article>`;
+  }
+  function sellerFormMarkup(s) {
+    const t = (s.terms || []).find(item => item.mine) || {}, hasPoint = !!s.point;
+    const value = x => x === null || x === undefined ? '' : String(x);
+    return `<form class="delivery-form-v117" data-delivery-terms-form-v117>
+      <label><span class="fieldlabel">Индивидуальная доставка, ₽ за участника</span><input class="field" name="individual_cost" inputmode="decimal" maxlength="10" value="${safe(value(t.individual_cost))}" placeholder="Пусто — не указана, 0 — бесплатно"></label>
+      <label><span class="fieldlabel">Доставка в общую точку, ₽ за всю группу</span><input class="field" name="group_cost" inputmode="decimal" maxlength="11" value="${hasPoint && !t.group_quote_stale ? safe(value(t.group_cost)) : ''}" ${hasPoint ? '' : 'disabled'} placeholder="${hasPoint ? 'Пусто — не указана, 0 — бесплатно' : 'Организатор ещё не предложил точку'}"></label>
+      <fieldset class="delivery-split-v117"><legend class="fieldlabel">Как делится общая стоимость</legend>
+        <label class="growth-check"><input type="radio" name="split_rule" value="equal"${t.split_rule === 'custom' ? '' : ' checked'}> Поровну между получателями в точке</label>
+        <label class="growth-check"><input type="radio" name="split_rule" value="custom"${t.split_rule === 'custom' ? ' checked' : ''}> Иначе — опишу правило</label>
+        <input class="field" name="split_note" maxlength="300" value="${safe(t.split_note || '')}" placeholder="Например: организатор платит половину, остальное поровну"${t.split_rule === 'custom' ? '' : ' hidden'}>
+      </fieldset>
+      <label><span class="fieldlabel">Срок и условия получения</span><textarea class="field" name="receive_terms" maxlength="500" placeholder="Когда отправите, сколько товар ждёт в точке, что нужно при получении">${safe(t.receive_terms || '')}</textarea></label>
+      <p class="small muted">Пустая стоимость показывается участникам как «не указана», а не как ноль. Изменение стоимости или условий снимает подтверждения участников, которых оно касается. Телефоны и ссылки не указывайте.</p>
+      <p class="notice small" role="alert" data-delivery-error-v117 hidden></p>
+      <div class="delivery-actions-v117"><button class="btn" type="submit">Сохранить условия</button><button class="btn ghost" type="button" data-delivery-cancel-v117>Отмена</button></div></form>`;
+  }
+  function render(id) {
+    const box = host(id), s = view.get(id); if (!box || !s) return;
+    const terms = s.terms || [], mineTerms = terms.find(t => t.mine);
+    let html = `<h3>Получение и доставка</h3><p class="notice small">${safe(s.notice || 'Договорённость о доставке не оформляет заказ и оплату.')}</p>`;
+    html += pointMarkup(s) + choiceMarkup(s);
+    html += '<div class="delivery-block-v117"><h4>Стоимость и условия доставки</h4><p class="small muted">Три разные суммы: цена товара за штуку, доставка за одного участника и доставка за всю группу.</p>';
+    html += terms.length ? terms.map((t, index) => termMarkup(s, t, index)).join('') : '<p class="small muted">Продавцы ещё не указали условия доставки. Пока стоимость неизвестна — она не равна нулю.</p>';
+    if (s.is_seller && s.editable) html += open.form === 'terms' ? sellerFormMarkup(s) : `<div class="delivery-actions-v117"><button class="btn ghost" type="button" data-delivery-open-v117="terms">${mineTerms ? 'Изменить мои условия доставки' : 'Указать условия доставки'}</button></div>`;
+    html += '</div>';
+    if (!s.editable) html += '<p class="small muted">Сбор завершён — условия получения больше не меняются.</p>';
+    html += '<button class="mini-link" type="button" data-delivery-refresh-v117>Обновить условия получения</button>';
+    box.innerHTML = html; box.dataset.loaded = '1';
+  }
+  function fail(box, error, retry = true) {
+    const text = error?.message && !/fetch|network|load failed/i.test(error.message) ? error.message : 'нет связи с сервером';
+    box.innerHTML = `<h3>Получение и доставка</h3><p class="notice small" role="alert">Не удалось загрузить условия получения: ${safe(text)}</p>${retry ? '<button class="btn ghost" type="button" data-delivery-refresh-v117>Повторить</button>' : ''}`;
+  }
+  async function load(id) {
+    const box = host(id); if (!box) return;
+    try {
+      const s = await call('get', { campaign_id: id });
+      /* Пустой ответ вместо условий: раздел не показываем, остальная карточка работает как раньше. */
+      if (!s) { host(id)?.remove(); return; }
+      view.set(id, s); if (host(id)) render(id);
+    }
+    catch (error) {
+      const now = host(id); if (!now) return;
+      /* Сервер без функции доставки (откат серверной части): раздел просто не показываем. */
+      if (error?.code === 'PGRST202' || /Could not find the function|function .* does not exist/i.test(error?.message || '')) { now.remove(); return; }
+      fail(now, error);
+    }
+  }
+  let busy = false;
+  async function act(id, action, data, done, form = null) {
+    if (busy) return;
+    if (typeof requireAuth === 'function' && !requireAuth()) return;
+    const box = host(id), buttons = box ? [...box.querySelectorAll('button')] : [], states = buttons.map(button => button.disabled);
+    const errorBox = form?.querySelector('[data-delivery-error-v117]');
+    busy = true; buttons.forEach(button => { button.disabled = true; }); if (errorBox) errorBox.hidden = true;
+    try {
+      const s = await call(action, { campaign_id: id, ...data });
+      if (!s) throw new Error('Сервер вернул пустой ответ. Повторите попытку.');
+      view.set(id, s); if (form) open = { id, form: null };
+      if (host(id)) render(id);
+      if (done) say(typeof done === 'function' ? done(s) : done);
+    } catch (error) {
+      const text = error?.message && !/fetch|network|load failed/i.test(error.message) ? error.message : 'Нет связи с сервером. Повторите — действие не задвоится.';
+      if (errorBox && errorBox.isConnected) { errorBox.hidden = false; errorBox.textContent = text; }
+      say(text);
+      buttons.forEach((button, index) => { if (button.isConnected) button.disabled = states[index]; });
+      /* Условия могли измениться, пока человек смотрел на экран: показываем актуальные. */
+      if (error?.code === '40001' || /изменились|изменилось/i.test(error?.message || '')) { busy = false; await load(id); }
+    } finally { busy = false; }
+  }
+
+  /* ---------- События ---------- */
+  document.addEventListener('click', event => {
+    const box = event.target.closest?.('[data-delivery-v117]'); if (!box) return;
+    const id = box.dataset.deliveryV117, target = event.target.closest('button'); if (!target) return;
+    if (target.matches('[data-delivery-refresh-v117]')) { box.innerHTML = '<h3>Получение и доставка</h3><div class="loader">Загружаем условия получения…</div>'; void load(id); }
+    else if (target.matches('[data-delivery-open-v117]')) { open = { id, form: target.dataset.deliveryOpenV117 }; render(id); box.querySelector('form input, form textarea')?.focus(); }
+    else if (target.matches('[data-delivery-cancel-v117]')) { open = { id, form: null }; render(id); }
+    else if (target.matches('[data-delivery-choose-v117]')) {
+      const method = target.dataset.deliveryChooseV117;
+      void act(id, 'choose', { method }, method === 'pickup' ? 'Вы выбрали общую точку. Это не заказ и не оплата.' : method === 'individual' ? 'Вы выбрали индивидуальную доставку. Это не заказ и не оплата.' : 'Способ получения пока не выбран');
+    }
+    else if (target.matches('[data-delivery-clear-v117]')) { if (confirm('Убрать общую точку? Участники, выбравшие её, вернутся к «пока не определился».')) void act(id, 'point_clear', {}, 'Общая точка убрана'); }
+    else if (target.matches('[data-delivery-confirm-v117]')) void act(id, 'confirm', { seller_id: target.dataset.deliveryConfirmV117, fingerprint: target.dataset.fingerprint }, 'Условия доставки подтверждены. Это не заказ и не оплата.');
+    else if (target.matches('[data-delivery-unconfirm-v117]')) void act(id, 'unconfirm', { seller_id: target.dataset.deliveryUnconfirmV117 }, 'Подтверждение отменено');
+  });
+  document.addEventListener('change', event => {
+    const form = event.target.closest?.('[data-delivery-terms-form-v117]'); if (!form || event.target.name !== 'split_rule') return;
+    form.elements.split_note.hidden = form.elements.split_rule.value !== 'custom';
+  });
+  document.addEventListener('submit', event => {
+    const form = event.target.closest?.('[data-delivery-point-form-v117], [data-delivery-terms-form-v117]'); if (!form) return;
+    event.preventDefault();
+    const box = form.closest('[data-delivery-v117]'), id = box?.dataset.deliveryV117; if (!id) return;
+    const f = new FormData(form), text = name => String(f.get(name) || '').trim();
+    if (form.matches('[data-delivery-point-form-v117]')) {
+      if (!form.reportValidity()) return;
+      void act(id, 'point_set', { area: text('area'), place: text('place') }, s => s.changed ? 'Общая точка сохранена' : 'Точка уже сохранена — изменений нет', form);
+    } else {
+      const number = name => text(name).replace(/\s+/g, '').replace(',', '.');
+      const rule = f.get('split_rule') === 'custom' ? 'custom' : 'equal';
+      void act(id, 'terms_set', { individual_cost: number('individual_cost'), group_cost: form.elements.group_cost.disabled ? '' : number('group_cost'), split_rule: rule, split_note: rule === 'custom' ? text('split_note') : '', receive_terms: text('receive_terms') }, s => s.changed ? 'Условия доставки сохранены' : 'Условия уже сохранены — изменений нет', form);
+    }
+  });
+
+  if (typeof showCrowdV200 === 'function') {
+    const base = showCrowdV200;
+    showCrowdV200 = function (id) {
+      const result = base.apply(this, arguments);
+      try {
+        const detail = document.querySelector('#modal .crowd-detail-v52');
+        if (detail && campaign(id) && !host(id)) {
+          const box = document.createElement('section');
+          box.className = 'crowd-delivery-v117'; box.dataset.deliveryV117 = id;
+          box.innerHTML = '<h3>Получение и доставка</h3><div class="loader">Загружаем условия получения…</div>';
+          const anchor = detail.querySelector('.crowd-terms-v52');
+          if (anchor) anchor.before(box); else detail.append(box);
+          if (open.id !== id) open = { id, form: null };
+          void load(id);
+        }
+      } catch (error) { console.warn('delivery-v117', error); }
+      return result;
+    };
+  }
+  window.gimiDeliveryV117 = { load, view };
+})();
+
+;
+/* match-v117.js */
+/* Гими v117 — объединение похожих желаний.
+   После заполнения желания (в проверке перед публикацией) и в карточке своего желания показываются подходящие
+   открытые совместные покупки и похожие желания — с объяснением простыми словами. Подбор делает сервер
+   по категории, бренду, модели, характеристикам, городу или доставке и разрешённым альтернативам, без внешних
+   сервисов. Никто не объединяется автоматически: вступить, создать группу или остаться с отдельным желанием
+   человек решает сам; приглашённый автор принимает приглашение только своим ответом. Группа создаётся прежней
+   формой и прежней серверной функцией: та же квота, а ключ создания закреплён за желанием на сервере, поэтому
+   повтор запроса не создаёт вторую группу. */
+(() => {
+  'use strict';
+  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const say = text => { if (typeof toast === 'function') toast(text); };
+  const rub = value => typeof money === 'function' ? money(value) : Number(value).toLocaleString('ru-RU') + ' ₽';
+  const day = value => { const date = new Date(value); return Number.isFinite(date.getTime()) ? date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : ''; };
+  const DISMISS = 'gimi-match-separate-v117';
+  const ERRORS = [[/Group full/i, 'Группа уже набрана'], [/Group closed|Group not open/i, 'Набор в группу завершён'], [/Seller who bid/i, 'Вы участвуете в этой группе как продавец'], [/Account suspended/i, 'Аккаунт ограничен'], [/Login required/i, 'Войдите в аккаунт'], [/Daily group limit/i, 'За сутки можно создать не больше трёх групп']];
+  const message = error => { const text = error?.message || ''; if (!text || /fetch|network|load failed/i.test(text)) return 'Нет связи с сервером. Повторите — действие не задвоится.'; return ERRORS.find(([pattern]) => pattern.test(text))?.[1] || text; };
+  const cache = new Map(); // id желания → { data, at }
+  const current = id => typeof viewCurrentV50 !== 'undefined' && viewCurrentV50?.key === 'request:' + id;
+
+  async function rpc(action, data) {
+    const { data: result, error } = await db.rpc('gimi_wish_match_v117', { p_action: action, p_data: data });
+    if (error) throw error;
+    /* Пустой ответ — не данные: вызывающий код обрабатывает это как обычную ошибку запроса. */
+    if (result == null) throw new Error('Сервер вернул пустой ответ. Повторите попытку.');
+    return result;
+  }
+  const dismissed = () => { try { return JSON.parse(localStorage.getItem(DISMISS) || '{}') || {}; } catch { return {}; } };
+  const setDismissed = (id, on) => { try { const map = dismissed(); if (on) map[id] = Date.now(); else delete map[id]; const keys = Object.keys(map).sort((a, b) => map[b] - map[a]).slice(0, 100); localStorage.setItem(DISMISS, JSON.stringify(Object.fromEntries(keys.map(key => [key, map[key]])))); } catch {} };
+  const crowdLink = id => { const url = new URL(location.href.split('#')[0]); url.search = '?crowd=' + id; return url.toString(); };
+
+  /* ---------- Общая разметка ---------- */
+  const reasons = list => Array.isArray(list) && list.length ? `<p class="small match-why-v117"><span class="muted">Почему подходит:</span> ${list.map(safe).join('; ')}.</p>` : '';
+  const groupMeta = g => [g.city, `${Number(g.members) || 0} из ${Number(g.target_size) || 0} участников`, g.ends_at ? 'сбор до ' + day(g.ends_at) : '', g.wanted_price ? 'желаемая цена ' + rub(g.wanted_price) + ' за штуку' : ''].filter(Boolean).map(safe).join(' · ');
+  function groupCard(g, draft) {
+    const view = draft ? `<a class="btn ghost" href="${safe(crowdLink(g.id))}" target="_blank" rel="noopener">Посмотреть группу</a>` : `<button class="btn ghost" type="button" data-match-view-group-v117="${safe(g.id)}">Посмотреть группу</button>`;
+    const join = g.creator ? '<span class="chip">Вы организатор</span>' : g.joined ? '<span class="chip green">Вы уже участвуете</span>' : `<button class="btn" type="button" data-match-join-v117="${safe(g.id)}" data-title="${safe(g.title)}">Присоединиться</button>`;
+    return `<article class="card match-card-v117"><span class="chip">Совместная покупка</span><b>${safe(g.title)}</b><p class="small muted">${groupMeta(g)}</p>${reasons(g.reasons)}<div class="match-actions-v117">${view}${join}</div></article>`;
+  }
+  function wishCard(w, draft, myGroup) {
+    let action = '';
+    if (!draft) {
+      action = `<button class="btn ghost" type="button" data-match-view-wish-v117="${safe(w.id)}">Посмотреть желание</button>`;
+      if (myGroup?.open) action += w.invited ? '<span class="chip">Приглашение отправлено</span>' : `<button class="btn ghost" type="button" data-match-invite-v117="${safe(w.id)}">Пригласить в мою группу</button>`;
+    }
+    return `<article class="card match-card-v117"><span class="chip">Похожее желание</span><b>${safe(w.title)}</b><p class="small muted">${safe(w.city)}${w.budget ? ' · бюджет до ' + safe(rub(w.budget)) : ''}</p>${reasons(w.reasons)}${action ? `<div class="match-actions-v117">${action}</div>` : ''}</article>`;
+  }
+
+  /* ---------- Карточка своего желания ---------- */
+  function wishMarkup(id, data) {
+    const groups = data.groups || [], wishes = data.wishes || [], invites = data.invites || [], mine = data.my_group, hidden = !!dismissed()[id];
+    let html = '<h3>Купить вместе</h3>';
+    for (const invite of invites) html += `<article class="card match-card-v117 match-invite-v117"><span class="chip green">Приглашение</span><b>Вас приглашают в совместную покупку «${safe(invite.group.title)}»</b><p class="small muted">${groupMeta(invite.group)}</p><p class="small">Решение за вами. Желание останется вашим и не изменится, даже если вы вступите в группу.</p><div class="match-actions-v117"><button class="btn ghost" type="button" data-match-view-group-v117="${safe(invite.group.id)}">Посмотреть группу</button><button class="btn" type="button" data-match-accept-v117="${safe(invite.id)}">Принять приглашение</button><button class="btn ghost" type="button" data-match-decline-v117="${safe(invite.id)}">Отклонить</button></div></article>`;
+    if (mine) html += `<article class="card match-card-v117"><span class="chip">Ваша группа</span><b>${safe(mine.title)}</b><p class="small muted">Создана на основе этого желания · ${Number(mine.members) || 0} из ${Number(mine.target_size) || 0} участников · ${mine.open ? 'набор открыт' : 'набор завершён'}</p><div class="match-actions-v117"><button class="btn ghost" type="button" data-match-view-group-v117="${safe(mine.id)}">Открыть мою группу</button></div></article>`;
+    if (!data.active) return html + (invites.length || mine ? '' : '<p class="small muted">Подбор доступен для открытого желания без выбранного продавца.</p>');
+    if (hidden) return html + `<p class="small muted">Вы решили продолжить с отдельным желанием — варианты объединения скрыты.</p><button class="mini-link" type="button" data-match-show-v117>Показать варианты объединения</button>`;
+    if (groups.length) html += `<p class="small muted">Подходящие открытые совместные покупки:</p>${groups.map(g => groupCard(g, false)).join('')}`;
+    if (wishes.length) html += `<p class="small muted">Похожие желания других покупателей${mine?.open ? ' — их авторов можно пригласить в вашу группу' : ''}:</p>${wishes.map(w => wishCard(w, false, mine)).join('')}`;
+    if (!groups.length && !wishes.length) html += '<p class="small muted">Похожих совместных покупок и желаний пока нет. Можно собрать группу самому — вместе продавцы дают цену ниже.</p>';
+    html += '<div class="match-actions-v117 match-main-actions-v117">';
+    if (!mine?.open) html += '<button class="btn ghost" type="button" data-match-create-v117>Создать совместную покупку на основе желания</button>';
+    html += '<button class="btn ghost" type="button" data-match-separate-v117>Продолжить с отдельным желанием</button></div>';
+    html += '<p class="small muted">Никто не объединяется автоматически. Это желание остаётся вашим и открытым, пока вы сами не решите иначе. Подбор не расходует публикации.</p>';
+    return html;
+  }
+  const pending = new Map();
+  /* mark — состояние желания на момент чтения (статус и наличие сделки): изменилось — читаем заново. */
+  function loadWish(id, fresh = false, mark = '') {
+    const cached = cache.get(id);
+    if (cached && !fresh && cached.mark === mark && Date.now() - cached.at < 20000) return Promise.resolve(cached.data);
+    if (pending.has(id)) return pending.get(id);
+    const task = (async () => {
+      const data = await rpc('suggest', { request_id: id });
+      cache.set(id, { data, at: Date.now(), mark });
+      return data;
+    })().finally(() => pending.delete(id));
+    pending.set(id, task);
+    return task;
+  }
+  async function decorateWish(id, fresh = false) {
+    const host = document.getElementById('modal'), request = typeof requests !== 'undefined' ? requests.find(item => item.id === id) : null;
+    if (!host || !request || !user || request.buyer_id !== user.id || !current(id)) return;
+    let data;
+    const hasDeal = typeof deals !== 'undefined' && deals.some(item => item.request_id === id);
+    try { data = await loadWish(id, fresh, request.status + (hasDeal ? ':deal' : '')); } catch { return; }
+    if (!current(id)) return;
+    const old = host.querySelector('[data-match-v117]');
+    const worth = data.active || (data.invites || []).length || data.my_group;
+    if (!worth) { old?.remove(); return; }
+    const state = JSON.stringify([data, !!dismissed()[id]]);
+    if (old?.dataset.matchState === state) return;
+    const box = document.createElement('section');
+    box.className = 'match-v117'; box.dataset.matchV117 = id; box.dataset.matchState = state;
+    box.innerHTML = wishMarkup(id, data);
+    if (old) { old.replaceWith(box); return; }
+    const anchor = host.querySelector('.request-actions-v49') || host.querySelector('#requestOffers')?.previousElementSibling;
+    if (anchor) anchor.before(box); else host.append(box);
+  }
+  async function openWish(id) {
+    try {
+      if (typeof requests !== 'undefined' && !requests.some(item => item.id === id)) {
+        const { data, error } = await db.from('requests').select('id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity').eq('id', id).maybeSingle();
+        if (error) throw error;
+        if (!data || data.is_hidden) return say('Это желание уже недоступно');
+        requests.push(data);
+      }
+      showRequest(id);
+    } catch (error) { say(message(error)); }
+  }
+
+  /* ---------- Действия ---------- */
+  let busy = false;
+  async function guarded(button, work) {
+    if (busy) return;
+    if (typeof requireAuth === 'function' && !requireAuth()) return;
+    const stamp = typeof accountStampV29 === 'function' ? accountStampV29() : null;
+    busy = true; if (button) button.disabled = true;
+    try { await work(() => typeof accountCurrentV29 !== 'function' || accountCurrentV29(stamp)); }
+    catch (error) { say(message(error)); }
+    finally { busy = false; if (button?.isConnected) button.disabled = false; }
+  }
+  function joinGroup(button, groupId, wishId) {
+    const title = button.dataset.title || 'группе';
+    if (!confirm(`Присоединиться к совместной покупке «${title}»?\n\nЭто сбор интереса, а не заказ и не оплата. Ваше желание останется открытым и вашим.`)) return;
+    return guarded(button, async alive => {
+      const { error } = await db.rpc('hochu_crowd_membership_v200', { p_campaign_id: groupId, p_join: true });
+      if (error) throw error;
+      if (!alive()) return;
+      try { if (typeof crowdHomeTimeV43 !== 'undefined') crowdHomeTimeV43 = 0; } catch {}
+      say('Вы присоединились к группе. Желание осталось открытым — решать, что с ним делать, вам.');
+      if (wishId) { cache.delete(wishId); await decorateWish(wishId, true); }
+      else { const card = button.closest('.match-card-v117'); if (card) button.outerHTML = '<span class="chip green">Вы уже участвуете</span>'; }
+    });
+  }
+  function fillCrowdForm(prefill, token, note) {
+    if (typeof newCrowdV200 !== 'function') return;
+    newCrowdV200();
+    const form = document.getElementById('crowdFormV43');
+    if (!form) return;
+    try { if (token && typeof crowdDraftV43 !== 'undefined' && crowdDraftV43) crowdDraftV43.token = token; } catch {}
+    const set = (field, value) => { if (field && value !== undefined && value !== null) { field.value = value; field.dispatchEvent(new Event('input', { bubbles: true })); } };
+    set(form.elements.title, String(prefill.title || '').slice(0, 120));
+    try {
+      const group = typeof categoryGroup === 'function' ? categoryGroup(prefill.category) : null, parent = form.elements.categoryParent, child = form.elements.categoryChild;
+      if (group && parent) { parent.value = group[1]; changeCategoryPicker(parent, true); if (group[1] !== prefill.category && child) { child.value = prefill.category; changeCategoryPicker(child, false); } }
+    } catch {}
+    set(form.elements.city, String(prefill.city || '').slice(0, 100));
+    /* Личные условия покупателя (способ получения, сроки) в описание группы не переносим. */
+    let brand = '';
+    const lines = String(prefill.description || '').split(/\r?\n/).filter(line => { if (/^(Получение|Желаемый срок|Срок покупки|Дата выбора срока):/.test(line)) return false; const match = line.match(/^Бренд \/ марка:\s*(.+)$/); if (match && form.elements.detail_brand) { brand = match[1].trim(); return false; } return true; });
+    if (brand) set(form.elements.detail_brand, brand);
+    set(form.elements.description, lines.join('\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 900));
+    form.dispatchEvent(new Event('change', { bubbles: true }));
+    const banner = document.createElement('p');
+    banner.className = 'notice small'; banner.dataset.matchBannerV117 = '';
+    banner.textContent = note;
+    form.prepend(banner);
+  }
+  function createFromWish(button, id) {
+    return guarded(button, async alive => {
+      const result = await rpc('group_token', { request_id: id });
+      if (!alive()) return;
+      if (result.existing) { say('По этому желанию уже есть ваша группа — открываем её'); if (typeof openCrowdV43 === 'function') await openCrowdV43(result.campaign_id); return; }
+      cache.delete(id);
+      fillCrowdForm(result.prefill || {}, result.token, 'Группа создаётся на основе вашего желания. Проверьте данные перед публикацией. Желание останется открытым и вашим; группа учитывается в месячном лимите как обычная публикация — один раз.');
+    });
+  }
+  function invite(button, wishId, targetId) {
+    const mine = cache.get(wishId)?.data?.my_group;
+    if (!mine?.open) return say('Сначала создайте совместную покупку на основе желания');
+    if (!confirm('Отправить автору этого желания приглашение в вашу группу?\n\nОн получит уведомление и сам решит, вступать или нет.')) return;
+    return guarded(button, async alive => {
+      const result = await rpc('invite', { campaign_id: mine.id, request_id: targetId });
+      if (!alive()) return;
+      say(result.status === 'member' ? 'Этот человек уже участвует в вашей группе' : result.status === 'declined' ? 'Автор уже отклонил приглашение в эту группу' : result.already ? 'Приглашение уже отправлено' : 'Приглашение отправлено. Автор решит сам.');
+      cache.delete(wishId); await decorateWish(wishId, true);
+    });
+  }
+  function respond(button, wishId, inviteId, accept) {
+    if (accept && !confirm('Принять приглашение и вступить в группу?\n\nЭто сбор интереса, а не заказ и не оплата. Ваше желание останется открытым и вашим.')) return;
+    return guarded(button, async alive => {
+      const result = await rpc('respond', { invite_id: inviteId, accept });
+      if (!alive()) return;
+      try { if (typeof crowdHomeTimeV43 !== 'undefined') crowdHomeTimeV43 = 0; } catch {}
+      say(result.status === 'accepted' ? 'Вы вступили в группу. Желание осталось открытым.' : 'Приглашение отклонено');
+      cache.delete(wishId); await decorateWish(wishId, true);
+    });
+  }
+  document.addEventListener('click', event => {
+    const target = event.target.closest?.('button'); if (!target) return;
+    const box = target.closest('[data-match-v117]'), draft = target.closest('[data-match-draft-v117]');
+    if (!box && !draft) return;
+    const wishId = box?.dataset.matchV117 || null;
+    if (target.dataset.matchViewGroupV117) { if (typeof openCrowdV43 === 'function') void openCrowdV43(target.dataset.matchViewGroupV117); }
+    else if (target.dataset.matchViewWishV117) void openWish(target.dataset.matchViewWishV117);
+    else if (target.dataset.matchJoinV117) void joinGroup(target, target.dataset.matchJoinV117, wishId);
+    else if (target.dataset.matchInviteV117 && wishId) void invite(target, wishId, target.dataset.matchInviteV117);
+    else if (target.dataset.matchAcceptV117 && wishId) void respond(target, wishId, target.dataset.matchAcceptV117, true);
+    else if (target.dataset.matchDeclineV117 && wishId) void respond(target, wishId, target.dataset.matchDeclineV117, false);
+    else if (target.matches('[data-match-create-v117]') && wishId) void createFromWish(target, wishId);
+    else if (target.matches('[data-match-separate-v117]')) {
+      if (wishId) { setDismissed(wishId, true); void decorateWish(wishId); say('Хорошо, желание остаётся отдельным'); }
+      else if (draft) { draft.remove(); document.getElementById('wishPublishConfirmV42')?.focus(); }
+    }
+    else if (target.matches('[data-match-show-v117]') && wishId) { setDismissed(wishId, false); void decorateWish(wishId); }
+    else if (target.matches('[data-match-crowd-draft-v117]') && draft) {
+      const prefill = draft.matchDraftV117;
+      if (!prefill || !confirm('Открыть форму совместной покупки с этими данными?\n\nЧерновик желания сохранится на этом устройстве. Ничего не опубликуется, пока вы не подтвердите.')) return;
+      fillCrowdForm(prefill, null, 'Данные перенесены из черновика желания. Проверьте их перед публикацией группы. Само желание не опубликовано — черновик сохранён на этом устройстве.');
+    }
+  });
+
+  /* ---------- Проверка перед публикацией: подбор по черновику ---------- */
+  async function suggestDraft(form, preview) {
+    const f = new FormData(form), category = String(f.get('category') || '');
+    let description = '';
+    try { description = typeof requestDescription === 'function' ? requestDescription(f, category) : String(f.get('description') || ''); } catch { return; }
+    const draft = { title: String(f.get('title') || '').trim(), category, city: String(f.get('city') || '').trim(), description, alt_options: f.getAll('alt_v117') };
+    if (draft.title.length < 4 || !draft.category || !draft.city) return;
+    let data;
+    try { data = await rpc('suggest', draft); } catch { return; }
+    const box = preview.box;
+    if (typeof wishPreviewV42 === 'undefined' || wishPreviewV42 !== preview || !box?.isConnected || box.querySelector('[data-match-draft-v117]')) return;
+    const groups = data.groups || [], wishes = data.wishes || [];
+    if (!groups.length && !wishes.length) return;
+    const section = document.createElement('section');
+    section.className = 'match-v117 match-draft-v117'; section.dataset.matchDraftV117 = '';
+    section.matchDraftV117 = draft;
+    section.innerHTML = `<h3>Похожее уже ищут</h3><p class="small muted">Подсказка перед публикацией. Она ничего не публикует и не расходует лимит.</p>${groups.map(g => groupCard(g, true)).join('')}${wishes.length ? `<p class="small muted">Похожие желания других покупателей:</p>${wishes.map(w => wishCard(w, true)).join('')}` : ''}<div class="match-actions-v117 match-main-actions-v117"><button class="btn ghost" type="button" data-match-crowd-draft-v117>Создать совместную покупку вместо желания</button><button class="btn ghost" type="button" data-match-separate-v117>Продолжить с отдельным желанием</button></div><p class="small muted">Никто не объединяется автоматически. После публикации желания можно создать группу на его основе и пригласить авторов похожих желаний — каждый решает сам.</p>`;
+    (box.querySelector('.preview-actions-v42') || box.lastElementChild).before(section);
+  }
+  if (typeof submitRequestEditor === 'function') {
+    const base = submitRequestEditor;
+    submitRequestEditor = async function (event) {
+      const result = await base.apply(this, arguments);
+      try {
+        const preview = typeof wishPreviewV42 !== 'undefined' ? wishPreviewV42 : null;
+        if (user && preview?.form === event?.target && preview.box && !preview.box.querySelector('[data-match-draft-v117]')) void suggestDraft(event.target, preview);
+      } catch {}
+      return result;
+    };
+  }
+  if (typeof showRequest === 'function') {
+    const base = showRequest;
+    showRequest = function (id) {
+      const result = base.apply(this, arguments);
+      for (const delay of [0, 340, 920]) setTimeout(() => { decorateWish(id).catch(() => {}); }, delay);
+      return result;
+    };
+  }
+  let lastUser = null;
+  setInterval(() => { const now = typeof user !== 'undefined' && user ? user.id : null; if (now !== lastUser) { lastUser = now; cache.clear(); } }, 1500);
+  window.gimiMatchV117 = { loadWish, decorateWish };
+})();
+

@@ -1254,3 +1254,111 @@ form.auth-form-v65[data-phone-v114="on"]>:not(.auth-tabs-v77):not(.phone-pane-v1
 .phone-more-v114 button[disabled]{opacity:.6;text-decoration:none;cursor:default}
 .phone-pane-v114 button[data-phone-send-v114][disabled]{opacity:.5;cursor:not-allowed}
 
+/* features-v117.css */
+/* Гими 117 — альтернативы, доставка в совместных покупках, объединение желаний, итоги закрытия.
+   Блоки встроены в существующие экраны: те же карточки, кнопки и отступы; на телефоне всё в одну колонку. */
+
+/* ---------- 1. Альтернативы ---------- */
+.alt-v117{margin:14px 0;padding:12px;border:1px solid #dfe4d6;border-radius:14px;min-width:0;background:#fafbf7}
+.alt-v117 legend{float:left;width:100%;padding:0;margin:0 0 10px;font-weight:650;line-height:1.3}
+.alt-v117 legend+*{clear:both}
+.alt-v117 legend .small{font-weight:400}
+.alt-v117 p{margin:8px 0 0;line-height:1.4}
+.alt-chips-v117{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.alt-chip-v117{position:relative;display:inline-flex;min-width:0;max-width:100%;cursor:pointer}
+.alt-chip-v117 input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.alt-chip-v117 span{display:inline-block;padding:8px 12px;border:1px solid #cfd6c4;border-radius:999px;background:#fff;line-height:1.25;overflow-wrap:anywhere}
+.alt-chip-v117 input:checked+span{background:#2f5a3d;border-color:#2f5a3d;color:#fff}
+.alt-chip-v117 input:focus-visible+span{outline:2px solid #2f5a3d;outline-offset:2px}
+.alt-note-v117,.alt-diff-v117{display:block;margin-top:10px}
+.alt-note-v117[hidden],.alt-diff-v117[hidden]{display:none}
+.alt-offer-check-v117{display:flex;gap:8px;align-items:flex-start;line-height:1.35}
+.alt-view-v117{margin:12px 0;padding:12px;border:1px solid #dfe4d6;border-radius:14px;background:#fafbf7;min-width:0}
+.alt-view-v117 .alt-chips-v117{margin-top:8px}
+.alt-view-v117 p{margin:8px 0 0;line-height:1.4;overflow-wrap:anywhere}
+.alt-offer-flag-v117{margin:8px 0;padding:10px 12px;border-radius:12px;background:#fff6e0;border:1px solid #ecd9a6;min-width:0}
+.alt-offer-flag-v117 p{margin:6px 0 0;line-height:1.4;overflow-wrap:anywhere}
+.alt-compare-v117{margin:12px 0;padding:12px;border-radius:14px;background:#fff6e0;border:1px solid #ecd9a6;min-width:0}
+.alt-compare-v117 ul{margin:8px 0 0;padding-left:18px}
+.alt-compare-v117 li{margin:6px 0;line-height:1.4;overflow-wrap:anywhere}
+.alt-compare-v117 li>span:first-child{font-weight:650}
+.alt-compare-row-v117 td{overflow-wrap:anywhere}
+.alt-select-v117{overflow-wrap:anywhere;line-height:1.45}
+
+/* ---------- 4. Итоги закрытого желания ---------- */
+.close-v117 form{display:flex;flex-direction:column;gap:10px;min-width:0}
+.close-reasons-v117{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.close-reasons-v117 legend{padding:0;margin-bottom:8px;font-weight:650;line-height:1.3}
+.close-reasons-v117 legend .small{font-weight:400}
+.close-reason-v117{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid #dfe4d6;border-radius:12px;background:#fff;cursor:pointer;line-height:1.3;min-width:0}
+.close-reason-v117 input{flex:none;width:18px;height:18px;margin:0}
+.close-reason-v117:has(input:checked){border-color:#2f5a3d;background:#eef3e4}
+.close-comment-v117{display:block}
+.close-comment-v117[hidden],.close-hint-v117[hidden]{display:none}
+.close-hint-v117 .notice{margin:0 0 8px}
+.close-view-v117{margin:12px 0;padding:12px;border:1px solid #dfe4d6;border-radius:14px;background:#fafbf7;min-width:0}
+.close-view-v117 p{margin:6px 0 8px;line-height:1.4;overflow-wrap:anywhere}
+.close-history-v117{margin-top:8px}
+.close-history-v117 ul,.close-comments-v117 ul{margin:8px 0 0;padding-left:18px}
+.close-history-v117 li,.close-comments-v117 li{margin:6px 0;line-height:1.4;overflow-wrap:anywhere}
+.close-stats-v117{margin-top:14px;min-width:0}
+.close-stats-v117 h3{margin:0 0 10px}
+.close-period-v117{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.close-period-v117 label{display:flex;flex-direction:column;gap:4px;flex:1 1 130px;min-width:0;font-size:13px;color:#5d665f}
+.close-period-v117 .field{min-width:0}
+.close-presets-v117{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}
+.close-table-v117{width:100%;border-collapse:collapse;margin:10px 0}
+.close-table-v117 caption{text-align:left;font-weight:650;padding-bottom:6px;line-height:1.3}
+.close-table-v117 th{text-align:left;font-weight:400;padding:6px 8px 6px 0;border-top:1px solid #e6e9df}
+.close-table-v117 td{text-align:right;padding:6px 0;border-top:1px solid #e6e9df;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---------- 2. Доставка в совместных покупках ---------- */
+.crowd-delivery-v117{margin:14px 0;padding:12px;border:1px solid #dfe4d6;border-radius:14px;background:#fafbf7;min-width:0}
+.crowd-delivery-v117 h3{margin:0 0 8px}
+.crowd-delivery-v117 h4{margin:0 0 6px;font-size:15px}
+.crowd-delivery-v117 p{line-height:1.4;overflow-wrap:anywhere}
+.delivery-block-v117{margin-top:12px;padding-top:12px;border-top:1px solid #e6e9df;min-width:0}
+.delivery-block-v117>p{margin:6px 0}
+.delivery-place-v117{padding:10px 12px;border-radius:12px;background:#eef3e4}
+.delivery-actions-v117{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.delivery-actions-v117 .btn{flex:1 1 180px;min-width:0;white-space:normal}
+.delivery-methods-v117{display:flex;flex-direction:column;gap:8px}
+.delivery-method-v117{display:flex;flex-direction:column;gap:4px;width:100%;padding:12px;border:1px solid #cfd6c4;border-radius:12px;background:#fff;color:inherit;text-align:left;line-height:1.35;cursor:pointer;min-width:0}
+.delivery-method-v117 span{color:#5d665f;overflow-wrap:anywhere}
+.delivery-method-v117.is-on{border-color:#2f5a3d;background:#eef3e4;box-shadow:inset 0 0 0 1px #2f5a3d}
+.delivery-method-v117:disabled{opacity:.6;cursor:default}
+.delivery-counts-v117{color:#5d665f}
+.delivery-term-v117{margin:8px 0;min-width:0}
+.delivery-dl-v117{display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:6px 12px;margin:8px 0}
+.delivery-dl-v117 dt{color:#5d665f;line-height:1.35;overflow-wrap:anywhere}
+.delivery-dl-v117 dd{margin:0;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.delivery-unknown-v117{color:#8a6d1f;font-weight:650}
+.delivery-state-v117{margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #dfe4d6;line-height:1.4}
+.delivery-state-v117.is-ok{background:#eef3e4;border-color:#c9d8b4}
+.delivery-state-v117 p{margin:0 0 8px}
+.delivery-state-v117 .btn{width:100%;white-space:normal}
+.delivery-form-v117{display:flex;flex-direction:column;gap:10px;margin-top:10px;min-width:0}
+.delivery-form-v117 label{display:block;min-width:0}
+.delivery-form-v117 p{margin:0}
+.delivery-split-v117{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.delivery-split-v117 .growth-check{display:flex;gap:8px;align-items:flex-start;line-height:1.35}
+
+/* ---------- 3. Объединение похожих желаний ---------- */
+.match-v117{margin:12px 0;padding:12px;border:1px solid #dfe4d6;border-radius:14px;background:#fafbf7;min-width:0}
+.match-v117 h3{margin:0 0 8px}
+.match-v117>p{margin:8px 0;line-height:1.4}
+.match-card-v117{display:flex;flex-direction:column;gap:6px;margin:8px 0;min-width:0}
+.match-card-v117>.chip{align-self:flex-start}
+.match-card-v117 b{line-height:1.3;overflow-wrap:anywhere}
+.match-card-v117 p{margin:0;line-height:1.4;overflow-wrap:anywhere}
+.match-invite-v117{border-color:#c9d8b4;background:#f3f8ea}
+.match-actions-v117{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.match-actions-v117 .btn{flex:1 1 170px;min-width:0;white-space:normal;text-align:center;text-decoration:none}
+.match-main-actions-v117{margin-top:10px}
+.match-draft-v117{margin:14px 0}
+@media (max-width:520px){
+  .delivery-dl-v117{grid-template-columns:1fr;gap:2px 0}
+  .delivery-dl-v117 dd{margin-bottom:8px}
+  .match-actions-v117 .btn,.delivery-actions-v117 .btn{flex-basis:100%}
+}
+

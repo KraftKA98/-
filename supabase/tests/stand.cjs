@@ -207,4 +207,4 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
   };
   return st;
 }
-module.exports = { serve, openBrowser, addUser, people, admin, runAs, q, ROOT };
+module.exports = { serve, openBrowser, addUser, people, admin, runAs, rpc, q, ROOT };
