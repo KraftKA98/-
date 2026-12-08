@@ -36,6 +36,10 @@ window.HOCHU_CONFIG = {
   vkAppId: '',
   // Вход по SMS-коду. Включать (true) только после подключения SMS-агрегатора в Supabase Auth —
   // см. supabase/functions/gimi-sms-hook-v114/README.md. Пока false, кнопка «Получить код» неактивна.
-  phoneAuth: false
+  phoneAuth: false,
+  // Серверная проверка фото (функция gimi-image-check-v116): после загрузки файл проверяется и очищается на сервере.
+  // Если функция недоступна, загрузка проходит как раньше. Выключить: false. Порядок включения и отката —
+  // supabase/functions/gimi-image-check-v116/README.md.
+  imageCheck: true
 };
 

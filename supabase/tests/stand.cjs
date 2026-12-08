@@ -118,13 +118,19 @@ function rest(who, method, table, params, body, prefer) {
 
 /* ---------- Сервер сайта ---------- */
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+/* Заголовки безопасности для проверки на стенде: STAND_CSP=report|enforce берёт политику из deploy/regru/csp.txt. */
+function extraHeaders() {
+  const mode = process.env.STAND_CSP; if (!mode) return {};
+  const policy = fs.readFileSync(path.join(ROOT, 'deploy/regru/csp.txt'), 'utf8').split('\n').filter(line => line.trim() && !line.startsWith('#')).join(' ').replace(/\s+/g, ' ').replace('upgrade-insecure-requests;', '').trim();
+  return { [mode === 'enforce' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only']: policy, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY' };
+}
 function serve(port, base = '/') {
   const server = http.createServer((req, res) => {
     let url = decodeURIComponent(req.url.split('?')[0]);
     if (base !== '/' && !url.startsWith(base)) { res.writeHead(404); return res.end('not found'); }
     url = '/' + url.slice(base.length);
     const file = path.join(ROOT, url.replace(/\/$/, '/index.html'));
-    fs.readFile(file, (error, data) => { if (error) { res.writeHead(404); return res.end('not found'); } res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' }); res.end(data); });
+    fs.readFile(file, (error, data) => { if (error) { res.writeHead(404); return res.end('not found'); } res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', ...(path.extname(file) === '.html' ? extraHeaders() : { 'X-Content-Type-Options': 'nosniff' }) }); res.end(data); });
   });
   return new Promise(resolve => server.listen(port, () => resolve(server)));
 }
@@ -147,9 +153,12 @@ function session(who) {
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 /* Один «браузер»: телефон или компьютер. origin — адрес, с которого открыт сайт (для проверки базового пути). */
-async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false } = {}) {
-  const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']), serviceWorkers: 'block', locale: 'ru-RU', timezoneId: 'Asia/Yekaterinburg', permissions: ['clipboard-read', 'clipboard-write'] });
+async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false, context = {} } = {}) {
+  const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']), serviceWorkers: 'block', locale: 'ru-RU', timezoneId: 'Asia/Yekaterinburg', permissions: ['clipboard-read', 'clipboard-write'], ...context });
   const st = { ctx, who: startAs, confirmEmail, log: [], errors: [], unhandled: [], pageErrors: [], writes: [], origin };
+  /* Нарушения политики безопасности содержимого складываем в общий журнал (STAND_CSP_LOG), если он задан. */
+  if (process.env.STAND_CSP) { await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.log('CSPV ' + JSON.stringify({ d: e.effectiveDirective, u: String(e.blockedURI).slice(0, 120), s: String(e.sourceFile || '').split('/').pop().slice(0, 60), l: e.lineNumber, m: e.disposition, x: String(e.sample || '').slice(0, 60) }))));
+    ctx.on('console', m => { const t = m.text(); if (t.startsWith('CSPV ') && process.env.STAND_CSP_LOG) fs.appendFileSync(process.env.STAND_CSP_LOG, t.slice(5) + '\n'); }); }
   if (startAs) await ctx.addInitScript(v => { try { if (!sessionStorage.getItem('stand-init')) { sessionStorage.setItem('stand-init', '1'); localStorage.setItem('sb-vpgzqrwjttyasympoxjm-auth-token', v); } } catch {} }, JSON.stringify(session(startAs)));
   await ctx.routeWebSocket(/supabase\.co/, () => { /* realtime на стенде не подключается */ });
   await ctx.route(HOST + '/**', async route => {
@@ -188,7 +197,11 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
       if (p.startsWith('/storage/v1/')) {
         if (method === 'GET') return route.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: PNG });
         if (/\/object\/sign\//.test(p)) return json(200, { signedURL: '/object/public/' + p.split('/object/sign/')[1] });
-        st.log.push('STORAGE ' + method); return json(200, { Key: 'stand', Id: 'stand' });
+        st.log.push('STORAGE ' + method);
+        /* Загрузка: записываем объект в storage.objects стенда от имени вошедшего, чтобы серверные проверки пути и наличия файла работали как на рабочем проекте. */
+        const up = p.match(/^\/storage\/v1\/object\/([^/]+)\/(.+)$/);
+        if (up && method === 'POST' && st.who && !['sign', 'public', 'list', 'move', 'copy'].includes(up[1])) admin(`insert into storage.objects (bucket_id, name, owner) values (${q(up[1])}, ${q(decodeURIComponent(up[2]))}, ${q(st.who.id)}) on conflict do nothing`);
+        return json(200, { Key: 'stand', Id: 'stand' });
       }
       if (p.startsWith('/functions/v1/')) return json(200, /payments/.test(p) ? { enabled: false, test: false, message: 'Оплата пока не подключена.' } : {});
       st.unhandled.push(method + ' ' + p); return json(404, { message: 'stand: not handled' });
@@ -200,7 +213,7 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
     }
   });
   st.open = async (suffix = '') => {
-    const page = await ctx.newPage(); page.on('dialog', d => d.accept()); page.on('pageerror', e => st.pageErrors.push(e.message.slice(0, 200)));
+    const page = await ctx.newPage(); page.on('dialog', d => d.accept()); page.on('pageerror', e => st.pageErrors.push((e.stack || e.message).split('\n').slice(0, 5).join(' | ').slice(0, 700) + ' @ ' + page.url().slice(0, 80)));
     await page.goto(origin + suffix, { waitUntil: 'load' });
     await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(1800); return page;

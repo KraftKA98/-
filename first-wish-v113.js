@@ -95,6 +95,7 @@
     const signup = event?.submitter?.value === 'signup';
     const email = signup ? String(new FormData(event.target).get('email') || '') : '';
     const result = await authSubmitBase.apply(this, arguments);
+    if (signedIn()) actedHere = true; /* вход выполнен в этой вкладке */
     const draft = read();
     /* Окно закрылось, но входа нет: Supabase ждёт подтверждения почты. */
     if (signup && draft && !signedIn() && !overlayOpen()) {
@@ -112,12 +113,16 @@
   };
 
   /* ---------- После входа возвращаем человека в черновик ---------- */
+  /* v116: после подтверждения почты вход «видят» все открытые вкладки сайта. Черновик открывает та, где человек вошёл
+     (вкладка из письма или вкладка с формой входа); остальные ждут несколько секунд и не перехватывают его. */
+  let actedHere = /[#&]access_token=/.test(location.hash);
   let lastUser = null, timer = 0;
   async function restore(expected, tries = 0) {
     clearTimeout(timer);
     if (!signedIn() || user.id !== expected) return;
     const draft = read();
     if (!draft) return;
+    if ((!actedHere && tries < 8) || document.visibilityState === 'hidden') { timer = setTimeout(() => restore(expected, tries + 1), 500); return; }
     if (draft.wait && draft.wait !== await emailMark(user.email)) { blocked = draft.title; drop(); return; } /* черновик ждал другой аккаунт */
     if (!signedIn() || user.id !== expected) return;
     let sameWaiting = false;

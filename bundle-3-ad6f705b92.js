@@ -976,11 +976,72 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     }
   }
   window.gimiShrinkImageV70 = shrinkImage;
+  /* Гими 115: в хранилище фото уходит только то, что браузер смог открыть как картинку, и только пересохранённым
+     через canvas (JPEG/PNG/WebP). Повреждённый файл или текст с расширением .jpg не загружается. */
+  const NOT_PHOTO = 'Файл не открывается как фото. Выбери снимок в формате JPEG, PNG или WebP.';
+  async function safeImage(file) {
+    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw Error(NOT_PHOTO);
+    if (typeof createImageBitmap !== 'function') return file; /* очень старый браузер: остаётся проверка типа и размера */
+    let bitmap;
+    try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw Error(NOT_PHOTO); }
+    try {
+      if (!bitmap.width || !bitmap.height || bitmap.width * bitmap.height > 60e6) throw Error(NOT_PHOTO);
+      const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, file.type, 0.82));
+      /* Браузер открыл файл как картинку, но не умеет сохранять в этом формате (например, WebP в Safari):
+         отправляем исходный файл — это настоящее изображение, а метаданные уберёт серверная проверка. */
+      if (!blob || blob.type !== file.type) return file;
+      return new File([blob], file.name, { type: file.type, lastModified: file.lastModified });
+    } finally { bitmap.close?.(); }
+  }
+  window.gimiSafeImageV115 = safeImage;
   if (typeof uploadFileV54 === 'function') {
     const uploadBase = uploadFileV54;
     uploadFileV54 = async function (bucket, path, file, ...rest) {
-      const prepared = SHRINK_BUCKETS.has(bucket) ? await shrinkImage(file) : file;
-      return uploadBase.call(this, bucket, path, prepared, ...rest);
+      if (!SHRINK_BUCKETS.has(bucket)) return uploadBase.call(this, bucket, path, file, ...rest);
+      let prepared;
+      try { prepared = await safeImage(file); } catch (error) { return { data: null, error }; }
+      const uploaded = await uploadBase.call(this, bucket, path, prepared, ...rest);
+      /* Гими 116: серверная проверка содержимого. Включается флагом imageCheck в config.js после выкладки функции. */
+      if (uploaded?.error || !window.HOCHU_CONFIG?.imageCheck || typeof db === 'undefined' || !db?.functions) return uploaded;
+      /* Отказ — только когда сервер сам отклонил файл (422) или сказал, что файл чужой либо пропал (403, 404).
+         Если проверка недоступна (нет связи, сбой или обновление функции), фото остаётся загруженным, как до её появления:
+         обязательной её делает отдельный серверный флаг, и тогда непроверенное фото не даст привязать сама база. */
+      try {
+        const { data, error } = await db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } });
+        if (!error) return data?.ok === false && data?.code ? { data: null, error: Error(data.message || 'Фото не прошло проверку. Попробуй другой файл') } : uploaded;
+        const response = error.context, status = Number(response?.status) || 0;
+        if (![403, 404, 422].includes(status)) return uploaded;
+        let info = null;
+        try { info = await response.clone().json(); } catch { /* ответ без тела */ }
+        /* 403 и 404 считаем отказом только с ответом самой функции: если функции нет на сервере, шлюз тоже отвечает 404. */
+        if (status !== 422 && !(info?.ok === false && ['forbidden', 'not_found'].includes(info.code))) return uploaded;
+        return { data: null, error: Error(info?.message || 'Фото не прошло проверку. Попробуй другой файл') };
+      } catch { return uploaded; }
+    };
+  }
+  /* Проверка сразу при выборе фото в желании: неподходящий файл убираем и объясняем почему. */
+  if (typeof addRequestPhotos === 'function') {
+    const addBase = addRequestPhotos;
+    addRequestPhotos = function (input) {
+      const state = typeof requestEditorState !== 'undefined' ? requestEditorState : null, before = new Set(state?.files || []);
+      const result = addBase.apply(this, arguments);
+      if (state && typeof createImageBitmap === 'function') for (const item of state.files.filter(entry => !before.has(entry))) {
+        createImageBitmap(item.file).then(bitmap => bitmap.close?.(), () => {
+          if (requestEditorState !== state) return;
+          const index = state.files.indexOf(item);
+          if (index < 0) return;
+          state.files.splice(index, 1);
+          try { URL.revokeObjectURL(item.url); } catch { /* уже освобождён */ }
+          if (typeof renderRequestPhotoDraft === 'function') renderRequestPhotoDraft();
+          toast('«' + String(item.file.name).slice(0, 40) + '»: ' + NOT_PHOTO);
+        });
+      }
+      return result;
     };
   }
 
@@ -3635,6 +3696,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
     const signup = event?.submitter?.value === 'signup';
     const email = signup ? String(new FormData(event.target).get('email') || '') : '';
     const result = await authSubmitBase.apply(this, arguments);
+    if (signedIn()) actedHere = true; /* вход выполнен в этой вкладке */
     const draft = read();
     /* Окно закрылось, но входа нет: Supabase ждёт подтверждения почты. */
     if (signup && draft && !signedIn() && !overlayOpen()) {
@@ -3652,12 +3714,16 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
   };
 
   /* ---------- После входа возвращаем человека в черновик ---------- */
+  /* v116: после подтверждения почты вход «видят» все открытые вкладки сайта. Черновик открывает та, где человек вошёл
+     (вкладка из письма или вкладка с формой входа); остальные ждут несколько секунд и не перехватывают его. */
+  let actedHere = /[#&]access_token=/.test(location.hash);
   let lastUser = null, timer = 0;
   async function restore(expected, tries = 0) {
     clearTimeout(timer);
     if (!signedIn() || user.id !== expected) return;
     const draft = read();
     if (!draft) return;
+    if ((!actedHere && tries < 8) || document.visibilityState === 'hidden') { timer = setTimeout(() => restore(expected, tries + 1), 500); return; }
     if (draft.wait && draft.wait !== await emailMark(user.email)) { blocked = draft.title; drop(); return; } /* черновик ждал другой аккаунт */
     if (!signedIn() || user.id !== expected) return;
     let sameWaiting = false;
@@ -4030,6 +4096,29 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     clearTimeout(timer);
     if (id) restore(id);
   }, 300);
+})();
+
+;
+/* launch-v116.js */
+/* Гими 116 — честные пустые состояния ленты: пока желания не загрузились, не предлагаем «Создать такое желание»,
+   а показываем загрузку; если база не ответила — сообщение об ошибке с повтором. */
+(() => {
+  'use strict';
+  if (typeof emptyWishMarkup !== 'function' || typeof loadReadableRequestsV29 !== 'function') return;
+  let loaded = false;
+  const loadBase = loadReadableRequestsV29;
+  loadReadableRequestsV29 = async function () {
+    const rows = await loadBase.apply(this, arguments);
+    if (rows) loaded = true;
+    return rows;
+  };
+  const failed = () => { try { return typeof feedLoadErrorV601 !== 'undefined' && !!feedLoadErrorV601; } catch { return false; } };
+  const emptyBase = emptyWishMarkup;
+  emptyWishMarkup = function () {
+    if (loaded && !failed()) return emptyBase.apply(this, arguments);
+    if (failed()) return '<div class="empty" data-feed-state-v116="error" role="status"><h3>Не удалось загрузить желания</h3><p>Проверь соединение и повтори попытку — созданные желания никуда не делись.</p><div class="row" style="justify-content:center"><button class="btn" type="button" onclick="refreshAll()">Повторить</button></div></div>';
+    return '<div class="empty" data-feed-state-v116="loading" role="status"><h3>Загружаем желания…</h3><p>Обычно это занимает пару секунд.</p></div>';
+  };
 })();
 
 ;
