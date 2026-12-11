@@ -58,4 +58,4 @@ form button[type=submit][aria-disabled=true]{opacity:.55}
 p.empty+.why-v121{margin-top:12px}
 
 /* Раздел предложений получает фокус программно после перехода к нему — без рамки вокруг всего раздела. */
-#requestOffers[tabindex="-1"]:focus { outline: none; }
+[data-offers-head-v121]:focus { outline: none; }

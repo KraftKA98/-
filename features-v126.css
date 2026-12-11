@@ -1,0 +1,108 @@
+/* Гими 126 — раздел «Идеи для Гими»: список, карточка идеи, форма, жалоба, блок администрации.
+   На телефоне всё в одну колонку, длинные слова переносятся, кнопки не уже 44 пикселей по высоте. */
+.profile-shortcuts [data-ideas-entry-v126]{grid-column:1/-1}
+.ideas-guest-v126{margin-top:12px;overflow-wrap:anywhere}
+.ideas-guest-v126 h3{margin:0 0 6px}
+.ideas-guest-v126 p{margin:0 0 10px}
+.ideas-v126,.idea-view-v126,.idea-form-v126{min-width:0;overflow-wrap:anywhere}
+.ideas-v126>p:first-child,.idea-view-v126>p{line-height:1.45}
+
+/* Поиск, сортировка, фильтр */
+.ideas-search-v126{display:flex;align-items:stretch;gap:8px;margin:14px 0 8px;min-width:0}
+.ideas-search-v126 .field{flex:1 1 auto;width:auto;min-width:0;margin:0}
+.ideas-search-v126 .btn{flex:none;margin:0;min-height:44px;white-space:nowrap}
+.ideas-filters-v126{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.ideas-filters-v126 .fieldset{display:block;margin:0;min-width:0}
+.ideas-filters-v126 select.field{width:100%;min-width:0;margin:0}
+.ideas-scope-v126{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 4px;padding:5px;border-radius:14px;background:#eaf0e6;min-width:0}
+.ideas-scope-v126[hidden]{display:none}
+.ideas-scope-v126 .btn{flex:1 1 120px;min-width:0;min-height:44px;margin:0;padding:10px 8px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:#506655;font-size:14px;white-space:normal}
+.ideas-scope-v126 .btn[aria-pressed=true]{background:#fff;color:#2c503a;font-weight:700;box-shadow:0 1px 4px #2744300d}
+.ideas-count-v126{margin:10px 0 0}
+.ideas-count-v126:empty{display:none}
+.ideas-list-v126{min-width:0;outline:none}
+.ideas-list-v126[aria-busy=true]{opacity:.6}
+.ideas-pager-v126{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px;min-width:0}
+.ideas-pager-v126[hidden]{display:none}
+.ideas-pager-v126 .btn{flex:none;margin:0;min-height:44px}
+.ideas-pager-v126 .small{flex:1 1 auto;min-width:0;text-align:center}
+
+/* Карточка в списке */
+.idea-card-v126{display:block;margin:10px 0;padding:14px;min-width:0;text-align:left}
+.idea-card-v126 h3{margin:8px 0 6px;font-size:1.05rem;line-height:1.3}
+.idea-card-v126 p{margin:0 0 6px}
+.idea-chips-v126{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.idea-chips-v126 .chip{position:static;margin:0;max-width:100%}
+.idea-status-v126[data-status=reviewing]{background:#f6ecd4;color:#6b4e12}
+.idea-status-v126[data-status=in_progress]{background:#dde9f1;color:#274a63}
+.idea-flag-v126{background:#f7e6df;color:#9a3a2a}
+.idea-title-v126{display:inline;padding:0;margin:0;border:0;background:none;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere;white-space:normal}
+.idea-title-v126:hover{text-decoration:underline}
+.idea-title-v126:focus-visible,.idea-heading-v126:focus-visible{outline:2px solid var(--forest,#2f4a3a);outline-offset:3px;border-radius:4px}
+.idea-heading-v126:focus{outline:none}
+.idea-text-v126{white-space:pre-wrap;line-height:1.45;color:var(--ink,#1b221d)}
+.idea-replied-v126{color:#2f5a3d;font-weight:600}
+.idea-bar-v126{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;min-width:0}
+.idea-bar-v126 .btn{flex:0 1 auto;min-width:0;min-height:44px;margin:0;white-space:normal}
+.idea-votes-v126{flex:1 1 90px;min-width:0;font-size:.95rem;color:var(--muted,#5f6b60)}
+.idea-votes-v126 b{font-size:1.15rem;color:var(--ink,#1b221d)}
+.idea-vote-v126::before{content:'▲';display:inline-block;margin-right:7px;font-size:.8em}
+.idea-vote-v126[aria-pressed=true]{background:#dfead2;border-color:#b9cfa6;color:#2f5a3d}
+.idea-vote-v126[aria-pressed=true]::before{content:'✓';font-size:1em;font-weight:700}
+.idea-vote-v126[aria-busy=true]{opacity:.6;pointer-events:none}
+.idea-note-v126{margin:6px 0 0;color:#2f5a3d}
+.idea-note-v126:empty{display:none}
+.idea-note-v126.bad{color:#b3261e;font-weight:600}
+
+/* Страница идеи */
+.idea-view-v126 h3{margin:10px 0 4px;font-size:1.2rem;line-height:1.3}
+.idea-full-v126{white-space:pre-wrap;line-height:1.5;margin:10px 0}
+.idea-release-v126{margin:10px 0;padding:10px 12px;border-radius:12px;background:#e5f0e1;color:#2f5a3d}
+.idea-reply-v126{margin:12px 0;padding:12px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;min-width:0}
+.idea-reply-v126 p{margin:6px 0 0}
+.idea-reply-text-v126{white-space:pre-wrap;line-height:1.5}
+.idea-bar-main-v126{margin:14px 0 0}
+.idea-own-v126{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-width:0}
+.idea-own-v126 .btn{flex:1 1 140px;min-width:0;min-height:44px;margin:0;white-space:normal}
+.idea-report-link-v126{display:inline-block;min-height:44px;margin:6px 0;padding:10px 0;text-align:left}
+.idea-report-v126{margin:4px 0 12px;padding:12px;border:1px solid var(--line,#e0dfd2);border-radius:12px;min-width:0}
+.idea-report-v126[hidden]{display:none}
+.idea-report-v126 fieldset{border:0;padding:0;margin:0 0 8px;min-width:0}
+.idea-reason-v126{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.idea-reason-v126 input{flex:none;width:22px;height:22px;margin:0}
+.idea-reason-v126 span{min-width:0}
+.idea-view-v126 .notice[hidden],.idea-form-v126 .notice[hidden]{display:none}
+
+/* Блок администрации */
+.idea-admin-v126{margin:16px 0;padding:12px;border:1px dashed #b9c4b4;border-radius:12px;background:#fbfaf4;min-width:0}
+.idea-admin-v126 h3{margin:0 0 8px;font-size:1.05rem}
+.idea-admin-v126 h4{margin:14px 0 6px}
+.idea-admin-v126 .fieldset{display:block;min-width:0}
+.idea-admin-v126 .fieldset[hidden]{display:none}
+.idea-admin-v126 .field{width:100%;min-width:0}
+.idea-report-row-v126{margin:6px 0;line-height:1.4}
+.idea-events-v126{margin:12px 0 6px}
+.idea-events-v126 summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.idea-service-v126{word-break:break-all}
+.idea-admin-v126 form .btn.warn[type=submit]{background:#f7e6df;color:#9a3a2a;box-shadow:none;border:1px solid #e9c9bd}
+
+/* Форма идеи */
+.idea-form-v126 .fieldset{display:block;min-width:0}
+.idea-form-v126 .field{width:100%;min-width:0}
+.idea-form-v126 textarea.field{min-height:140px;resize:vertical;line-height:1.45}
+.idea-form-v126 [aria-invalid=true]{border-color:#b3261e;box-shadow:0 0 0 1px #b3261e}
+.idea-counter-v126{display:block;margin:4px 0 0;text-align:right}
+.idea-similar-v126{margin:4px 0 12px;padding:10px 12px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;min-width:0}
+.idea-similar-v126[hidden]{display:none}
+.idea-similar-v126 p{margin:0 0 6px}
+.idea-similar-v126 .idea-card-v126,.idea-form-v126 .notice .idea-card-v126{margin:8px 0 0;padding:10px 12px}
+.idea-form-v126 .notice p{margin:0 0 8px}
+.idea-form-v126 .notice .btn{min-height:44px;margin:0}
+.idea-form-v126 form>.btn+.btn{margin-top:8px}
+.auth-ideas-v126,.auth-ideas-lead-v126{overflow-wrap:anywhere}
+
+@media (max-width:359px){
+  .ideas-filters-v126{grid-template-columns:minmax(0,1fr)}
+  .ideas-search-v126 .btn{padding-left:12px;padding-right:12px}
+  .idea-bar-v126 .btn{flex:1 1 120px}
+}

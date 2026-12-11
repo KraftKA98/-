@@ -189,11 +189,17 @@
   }
   /* Кнопка перехода к предложениям стоит вверху карточки. Прежний механизм удобства держит на экране элемент с фокусом,
      поэтому фокус переносится на сам раздел предложений — иначе прокрутка возвращается к кнопке. */
+  /* Переход к предложениям. Фокус ставится на заголовок раздела, а не на сам список: список бывает выше экрана,
+     и тогда при любом изменении видимой области (панель браузера, клавиатура) окно докручивалось бы до его конца. */
   function toOffers() {
-    const node = document.getElementById('requestOffers'); if (!node) return false;
-    if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
-    safe(() => node.focus({ preventScroll: true }), null);
-    return safe(() => { scrollToOffersV51(); return true; }, false);
+    const node = document.getElementById('requestOffers'), host = document.getElementById('modal'); if (!node || !host) return false;
+    let head = node.previousElementSibling;
+    while (head && !/^H[1-6]$/.test(head.tagName)) head = head.previousElementSibling;
+    if (!head) { safe(() => document.activeElement?.blur?.(), null); return safe(() => { scrollToOffersV51(); return true; }, false); }
+    head.setAttribute('tabindex', '-1'); head.setAttribute('data-offers-head-v121', '');
+    safe(() => head.focus({ preventScroll: true }), null);
+    host.scrollTop += head.getBoundingClientRect().top - host.getBoundingClientRect().top - 24;
+    return true;
   }
   function run(kind, id, source) {
     const call = (name, ...args) => safe(() => { const fn = window[name]; if (typeof fn === 'function') return fn(...args), true; return false; }, false);

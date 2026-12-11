@@ -1,0 +1,55 @@
+/* Гими 124 — голосовые сообщения (скорость и место остановки) и отметка «Предложение обновлено».
+   Телефон 320–430 px: всё в одну колонку, кнопки не меньше 44 px, длинные тексты переносятся. */
+
+/* ── Голосовые сообщения: блок под плеером. Свой светлый фон — читается и в «своих» (тёмных), и в чужих сообщениях. ── */
+.voice-tools-v124{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0;max-width:100%;margin-top:2px;padding:8px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;color:#1f2a22;font-size:14px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.voice-tools-v124 [hidden]{display:none}
+.voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]{flex:none;min-width:58px;min-height:44px;margin:0;padding:6px 10px;border:1px solid #2f5a3d;border-radius:12px;background:#fff;color:#2f5a3d;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]:focus-visible,.voice-tools-v124.voice-tools-v124 .btn.voice-go-v124:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px}
+.voice-actions-v124{display:contents}
+.voice-tools-v124.voice-tools-v124 .btn.voice-go-v124{flex:1 1 150px;min-width:0;min-height:44px;margin:0;padding:8px 12px;border:1px solid #2f5a3d;border-radius:12px;background:#2f5a3d;color:#fff;font-size:14px;font-weight:600;text-align:center;white-space:normal}
+.voice-tools-v124.voice-tools-v124 .voice-status-v124{flex:1 1 120px;min-width:0;color:#33473a}
+.voice-tools-v124 .voice-status-v124:empty{display:none}
+.voice-tools-v124.voice-tools-v124 .voice-alert-v124{flex:1 1 100%;margin:0;color:#b3261e;font-weight:600}
+.voice-tools-v124.voice-tools-v124 .voice-hint-v124{flex:1 1 100%;margin:0;color:#56655a;font-size:13px}
+
+/* ── «Предложение обновлено»: отметка и раскрываемое «Было → Стало» ── */
+.upd-v124{margin:10px 0;min-width:0;max-width:100%;line-height:1.4;overflow-wrap:anywhere}
+.upd-v124[hidden],.upd-v124 [hidden]{display:none}
+.upd-head-v124{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;min-width:0}
+.upd-chip-v124{display:inline-block;padding:5px 10px;border:1px solid #ecd9a6;border-radius:20px;background:#fff1d6;color:#6b4300;font-size:12px;font-weight:700;line-height:1.25;white-space:normal}
+.upd-when-v124{color:#5d6b5f;font-size:13px}
+.upd-name-v124{flex:1 1 100%;min-width:0}
+.upd-live-v124{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:#fff6e0;border:1px solid #ecd9a6;color:#6b4300;font-size:14px}
+.upd-v124 button.upd-toggle-v124{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:8px 2px;border:0;background:none;color:#2f5a3d;font:inherit;font-size:14px;font-weight:600;text-align:left;text-decoration:underline;white-space:normal;cursor:pointer}
+.upd-v124 button.upd-toggle-v124::after{content:"▾";text-decoration:none;display:inline-block}
+.upd-v124 button.upd-toggle-v124[aria-expanded="true"]::after{content:"▴"}
+.upd-v124 button.upd-toggle-v124:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px;border-radius:8px}
+.upd-body-v124{margin-top:4px;padding:10px 12px;border:1px solid #ecd9a6;border-radius:12px;background:#fffaf0;min-width:0}
+.upd-body-v124>p{margin:8px 0 0;font-size:14px}
+.upd-body-v124>p:first-child{margin-top:0}
+.upd-list-v124{display:grid;gap:10px;margin:0;min-width:0}
+.upd-list-v124>div{min-width:0}
+.upd-list-v124 dt{margin:0 0 4px;color:#4c5a4f;font-size:13px;font-weight:600}
+.upd-list-v124 dd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:0;min-width:0}
+.upd-was-v124,.upd-now-v124{display:block;min-width:0;max-height:30vh;padding:6px 8px;border-radius:8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-y:auto}
+.upd-was-v124{background:#f1efe8;color:#55574f}
+.upd-now-v124{background:#e9f4ea;color:#1f3a28;font-weight:600}
+.upd-tag-v124{display:block;margin-bottom:2px;color:#5d6257;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.upd-note-v124{color:#56655a}
+.upd-offer-v124{margin:0 0 12px;min-width:0}
+.upd-offer-v124:last-of-type{margin-bottom:0}
+.upd-offer-v124>h4{margin:0 0 6px;font-size:14px;line-height:1.35}
+.upd-activity-v124{padding:8px 10px;border:1px solid #ecd9a6;border-radius:12px;background:#fffaf0}
+.upd-activity-v124 .upd-body-v124{border:0;padding:6px 0 0;background:none}
+.upd-activity-v124 .btn{min-height:44px;margin-top:10px;white-space:normal}
+.upd-compare-v124{margin:0 0 12px;padding:12px;border:1px solid #ecd9a6;border-radius:14px;background:#fffaf0}
+.upd-compare-v124>b{display:block;margin-bottom:6px}
+.upd-compare-v124 .upd-v124{margin:8px 0 0}
+.upd-compare-row-v124 .upd-chip-v124{font-size:11px}
+.upd-select-v124 ul{margin:6px 0 0;padding-left:18px}
+.upd-select-v124 li{margin:3px 0;overflow-wrap:anywhere}
+.upd-error-v124{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.upd-error-v124 .mini-link{min-height:44px;margin:0;padding:8px 2px;font-size:14px}
+.upd-focus-v124{outline:2px solid #c58a12;outline-offset:2px;border-radius:16px}
+@media(max-width:430px){.upd-list-v124 dd{grid-template-columns:minmax(0,1fr)}}

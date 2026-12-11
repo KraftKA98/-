@@ -1506,5 +1506,341 @@ form button[type=submit][aria-disabled=true]{opacity:.55}
 p.empty+.why-v121{margin-top:12px}
 
 /* Раздел предложений получает фокус программно после перехода к нему — без рамки вокруг всего раздела. */
-#requestOffers[tabindex="-1"]:focus { outline: none; }
+[data-offers-head-v121]:focus { outline: none; }
+
+/* features-v123.css */
+/* Гими 123 — «Помощь по сделке» и текст голосового сообщения.
+   На телефоне всё в одну колонку, длинные названия и слова переносятся, кнопки не уже 44 px по высоте. */
+
+/* --- Помощь по сделке: блок в карточке сделки --- */
+.deal-help-v123{margin:12px 0;padding:10px 12px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;min-width:0;line-height:1.4;overflow-wrap:anywhere}
+.deal-help-v123[hidden]{display:none}
+.deal-help-v123 p{margin:4px 0 0}
+.deal-help-v123 .btn{margin-top:8px;min-height:44px;white-space:normal}
+.deal-help-v123 .chip{vertical-align:baseline}
+/* Заголовок карточки сделки с очень длинным словом в названии растягивал окно вместе с новым блоком */
+#dealFlowPanel h3,.team-deal-view-v120 h3{overflow-wrap:anywhere}
+
+/* --- Форма обращения --- */
+.help-form-v123{min-width:0;overflow-wrap:anywhere}
+.help-form-v123 form{display:block;min-width:0}
+.help-form-v123 select.field,.help-form-v123 textarea.field{max-width:100%}
+.help-form-v123 select.field{text-overflow:ellipsis}
+.help-form-v123 textarea.field{resize:vertical;min-height:120px;line-height:1.4}
+.help-form-v123 .btn{min-height:47px;margin-top:8px;white-space:normal}
+.help-form-v123 .notice{margin:10px 0}
+.help-form-v123 .notice[hidden]{display:none}
+.help-ticket-v123{overflow-wrap:anywhere}
+.help-ticket-v123 .row{flex-wrap:wrap}
+.help-ticket-v123 p{margin:6px 0 0}
+
+/* --- Сведения о сделке: в форме и в обращении --- */
+.help-facts-v123{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:10px 0;padding:10px 12px;border:1px solid #e8e9ef;border-radius:12px;background:#fbfbfd}
+.help-facts-v123>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;min-width:0}
+.help-facts-v123 dt{color:#5d6b5f;flex:none}
+.help-facts-v123 dd{margin:0;font-weight:600;min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:right}
+.help-context-v123{margin:10px 0;padding:10px 12px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;min-width:0;line-height:1.4;overflow-wrap:anywhere}
+.help-context-v123 .help-facts-v123{background:#fff;border-color:#d5e0d6}
+.help-context-v123 p{margin:6px 0 0}
+.help-context-v123 .btn{margin-top:8px;min-height:44px}
+.help-label-v123{margin:4px 0;color:#3f5a45;overflow-wrap:anywhere}
+
+/* --- Текст голосового сообщения: свой блок под проигрывателем, сам проигрыватель не трогаем --- */
+.voice-text-v123{margin:6px 0 2px;min-width:0;max-width:100%;line-height:1.4;overflow-wrap:anywhere}
+.voice-text-v123[hidden]{display:none}
+.voice-text-v123 .mini-link{min-height:44px;padding:8px 0;background:none;text-align:left;white-space:normal}
+.voice-text-v123 p{margin:4px 0 0}
+.voice-text-body-v123{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e8e9ef;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:40vh;overflow-y:auto}
+.voice-text-note-v123{color:#5d6b5f}
+.voice-text-state-v123{color:#735f32}
+.voice-text-actions-v123{display:flex;flex-wrap:wrap;gap:4px 14px;min-width:0}
+.voice-text-consent-v123{margin:6px 0 0;padding:8px 10px;border-radius:10px;border:1px solid #e8d9ab;background:#fff9e8;color:#735f32}
+.voice-text-consent-v123 .btn{margin-top:8px;min-height:44px;white-space:normal;width:100%}
+
+/* features-v124.css */
+/* Гими 124 — голосовые сообщения (скорость и место остановки) и отметка «Предложение обновлено».
+   Телефон 320–430 px: всё в одну колонку, кнопки не меньше 44 px, длинные тексты переносятся. */
+
+/* ── Голосовые сообщения: блок под плеером. Свой светлый фон — читается и в «своих» (тёмных), и в чужих сообщениях. ── */
+.voice-tools-v124{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0;max-width:100%;margin-top:2px;padding:8px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;color:#1f2a22;font-size:14px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.voice-tools-v124 [hidden]{display:none}
+.voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]{flex:none;min-width:58px;min-height:44px;margin:0;padding:6px 10px;border:1px solid #2f5a3d;border-radius:12px;background:#fff;color:#2f5a3d;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]:focus-visible,.voice-tools-v124.voice-tools-v124 .btn.voice-go-v124:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px}
+.voice-actions-v124{display:contents}
+.voice-tools-v124.voice-tools-v124 .btn.voice-go-v124{flex:1 1 150px;min-width:0;min-height:44px;margin:0;padding:8px 12px;border:1px solid #2f5a3d;border-radius:12px;background:#2f5a3d;color:#fff;font-size:14px;font-weight:600;text-align:center;white-space:normal}
+.voice-tools-v124.voice-tools-v124 .voice-status-v124{flex:1 1 120px;min-width:0;color:#33473a}
+.voice-tools-v124 .voice-status-v124:empty{display:none}
+.voice-tools-v124.voice-tools-v124 .voice-alert-v124{flex:1 1 100%;margin:0;color:#b3261e;font-weight:600}
+.voice-tools-v124.voice-tools-v124 .voice-hint-v124{flex:1 1 100%;margin:0;color:#56655a;font-size:13px}
+
+/* ── «Предложение обновлено»: отметка и раскрываемое «Было → Стало» ── */
+.upd-v124{margin:10px 0;min-width:0;max-width:100%;line-height:1.4;overflow-wrap:anywhere}
+.upd-v124[hidden],.upd-v124 [hidden]{display:none}
+.upd-head-v124{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;min-width:0}
+.upd-chip-v124{display:inline-block;padding:5px 10px;border:1px solid #ecd9a6;border-radius:20px;background:#fff1d6;color:#6b4300;font-size:12px;font-weight:700;line-height:1.25;white-space:normal}
+.upd-when-v124{color:#5d6b5f;font-size:13px}
+.upd-name-v124{flex:1 1 100%;min-width:0}
+.upd-live-v124{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:#fff6e0;border:1px solid #ecd9a6;color:#6b4300;font-size:14px}
+.upd-v124 button.upd-toggle-v124{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:8px 2px;border:0;background:none;color:#2f5a3d;font:inherit;font-size:14px;font-weight:600;text-align:left;text-decoration:underline;white-space:normal;cursor:pointer}
+.upd-v124 button.upd-toggle-v124::after{content:"▾";text-decoration:none;display:inline-block}
+.upd-v124 button.upd-toggle-v124[aria-expanded="true"]::after{content:"▴"}
+.upd-v124 button.upd-toggle-v124:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px;border-radius:8px}
+.upd-body-v124{margin-top:4px;padding:10px 12px;border:1px solid #ecd9a6;border-radius:12px;background:#fffaf0;min-width:0}
+.upd-body-v124>p{margin:8px 0 0;font-size:14px}
+.upd-body-v124>p:first-child{margin-top:0}
+.upd-list-v124{display:grid;gap:10px;margin:0;min-width:0}
+.upd-list-v124>div{min-width:0}
+.upd-list-v124 dt{margin:0 0 4px;color:#4c5a4f;font-size:13px;font-weight:600}
+.upd-list-v124 dd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:0;min-width:0}
+.upd-was-v124,.upd-now-v124{display:block;min-width:0;max-height:30vh;padding:6px 8px;border-radius:8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-y:auto}
+.upd-was-v124{background:#f1efe8;color:#55574f}
+.upd-now-v124{background:#e9f4ea;color:#1f3a28;font-weight:600}
+.upd-tag-v124{display:block;margin-bottom:2px;color:#5d6257;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.upd-note-v124{color:#56655a}
+.upd-offer-v124{margin:0 0 12px;min-width:0}
+.upd-offer-v124:last-of-type{margin-bottom:0}
+.upd-offer-v124>h4{margin:0 0 6px;font-size:14px;line-height:1.35}
+.upd-activity-v124{padding:8px 10px;border:1px solid #ecd9a6;border-radius:12px;background:#fffaf0}
+.upd-activity-v124 .upd-body-v124{border:0;padding:6px 0 0;background:none}
+.upd-activity-v124 .btn{min-height:44px;margin-top:10px;white-space:normal}
+.upd-compare-v124{margin:0 0 12px;padding:12px;border:1px solid #ecd9a6;border-radius:14px;background:#fffaf0}
+.upd-compare-v124>b{display:block;margin-bottom:6px}
+.upd-compare-v124 .upd-v124{margin:8px 0 0}
+.upd-compare-row-v124 .upd-chip-v124{font-size:11px}
+.upd-select-v124 ul{margin:6px 0 0;padding-left:18px}
+.upd-select-v124 li{margin:3px 0;overflow-wrap:anywhere}
+.upd-error-v124{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.upd-error-v124 .mini-link{min-height:44px;margin:0;padding:8px 2px;font-size:14px}
+.upd-focus-v124{outline:2px solid #c58a12;outline-offset:2px;border-radius:16px}
+@media(max-width:430px){.upd-list-v124 dd{grid-template-columns:minmax(0,1fr)}}
+
+/* features-v125.css */
+/* Гими 125 — «Ответить на несколько»: выбор входящих сообщений, ответы под цитатами, показ структурированного ответа.
+   На телефоне всё в одну колонку; длинные тексты переносятся; кнопки не уже 44 px. */
+
+/* Структурированный ответ внутри сообщения */
+.multi-v125{white-space:normal;min-width:0;max-width:100%}
+.multi-head-v125{font-weight:650;font-size:14px;margin:0 0 6px}
+.multi-list-v125{list-style:none;margin:0;padding:0;display:grid;gap:10px;min-width:0}
+.multi-list-v125>li{min-width:0}
+.multi-list-v125 .multi-quote-v125,.multi-items-v125 .multi-quote-v125{margin:0 0 4px;color:#26352f;max-width:100%}
+.multi-answer-v125{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.multi-arrow-v125{opacity:.7}
+.multi-gone-v125{margin:0 0 4px;padding:6px 8px;border-left:3px solid #b9b7a8;border-radius:6px;background:#ffffff66;font-size:14px;font-style:italic;white-space:normal}
+.bubble:not(.other) .multi-gone-v125{background:#ffffff22}
+.multi-sr-v125{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* Режим выбора */
+.multi-pick-v125{display:flex;align-items:center;gap:8px;min-height:44px;margin:-4px 0 4px;font-size:14px;font-weight:600;white-space:normal;cursor:pointer}
+.multi-pick-v125 input{flex:none;width:22px;height:22px;margin:0;accent-color:#345e47}
+.multi-pick-v125.multi-full-v125{opacity:.55}
+.multi-on-v125[data-multi-step-v125="select"] .bubble.multi-picked-v125{outline:2px solid #345e47;outline-offset:1px}
+.multi-on-v125[data-multi-step-v125="select"] .bubble:not(.other),.multi-on-v125[data-multi-step-v125="select"] .missed-call-v41{opacity:.55}
+.multi-on-v125 .message-actions-v54,.multi-on-v125 .chat-new-v37{display:none!important}
+.multi-on-v125 form.chat-composer,.multi-on-v125 .multi-start-v125,.multi-on-v125 [data-voice-start-v55]{display:none!important}
+.multi-on-v125[data-multi-step-v125="edit"] .chat-scroll,.multi-on-v125[data-multi-step-v125="edit"] .chat-pins-v54,.multi-on-v125[data-multi-step-v125="edit"] .team-chat-list-v120,.multi-on-v125[data-multi-step-v125="edit"] .presence-v41,.multi-on-v125[data-multi-step-v125="edit"] .phone-contact-v39{display:none!important}
+
+.multi-bar-v125{flex:0 0 auto;margin:8px 0 0;padding:10px 12px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;min-width:0;overflow-wrap:anywhere}
+.multi-bar-text-v125{margin:0;display:grid;gap:2px;line-height:1.4}
+.multi-bar-text-v125 b:focus{outline:none}
+.multi-note-v125{margin:6px 0 0;font-size:14px;line-height:1.4;color:#a1303d}
+.multi-note-v125[hidden],.multi-error-v125[hidden]{display:none}
+.multi-actions-v125{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;min-width:0}
+.multi-actions-v125 .btn{flex:1 1 130px;min-width:0;min-height:44px;margin:0;white-space:normal}
+.multi-start-v125{display:inline-flex;align-items:center;min-height:44px;margin:4px 0 0;padding:8px 0}
+
+/* Неотправленный ответ */
+.multi-resume-v125{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:8px 0 0;padding:8px 12px;border:1px solid #e4d9bd;border-radius:12px;background:#f8f1dc;color:#5f4d22;font-size:14px;line-height:1.4;min-width:0}
+.multi-resume-v125>span{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.multi-resume-v125>div{display:flex;flex-wrap:wrap;gap:4px 16px}
+.multi-resume-v125 .mini-link{min-height:44px;margin:0;padding:8px 0;display:inline-flex;align-items:center}
+
+/* Ответы под цитатами */
+.multi-edit-v125{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:8px 0 0;min-width:0}
+.multi-title-v125{margin:0 0 4px;font-size:17px;line-height:1.3}
+.multi-title-v125:focus{outline:none}
+.multi-rules-v125{margin:0 0 10px;line-height:1.45}
+.multi-items-v125{list-style:none;margin:0;padding:0;display:grid;gap:14px;min-width:0}
+.multi-items-v125>li{min-width:0;padding:10px;border:1px solid #dfe4d9;border-radius:14px;background:#fffdf8}
+.multi-items-v125 textarea.field{display:block;width:100%;min-height:64px;max-height:180px;resize:vertical;line-height:1.4;margin:6px 0 0;font-size:16px}
+.multi-items-v125 textarea.field[aria-invalid="true"]{border-color:#b3261e;box-shadow:0 0 0 1px #b3261e}
+.multi-items-v125 .field-error-v54[hidden]{display:none}
+.multi-foot-v125{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-top:4px;min-width:0}
+.multi-foot-v125 .mini-link{min-height:44px;margin:0;padding:8px 0;display:inline-flex;align-items:center}
+.multi-end-v125{margin-top:10px;padding:8px 0 2px;background:var(--milk-2,#fbf9f2);border-top:1px solid #e3e6dc}
+.multi-end-v125 [data-multi-send-v125]{flex:1 1 100%}
+/* Кнопка отправки остаётся на виду только там, где хватает высоты; на низком экране и при открытой клавиатуре она в конце формы и не закрывает ответы */
+@media (min-height:760px){.multi-end-v125{position:sticky;bottom:0}}
+.multi-total-v125{margin:0;line-height:1.4}
+.multi-total-v125.multi-over-v125{color:#a1303d;font-weight:600}
+.multi-error-v125{margin:8px 0 0;overflow-wrap:anywhere}
+.multi-error-v125:focus{outline:2px solid #a1303d;outline-offset:2px}
+.multi-sent-v125{opacity:.75;font-size:14px;white-space:normal}
+@media (min-width:700px){.multi-actions-v125 .btn,.multi-end-v125 [data-multi-send-v125]{flex:0 1 auto}}
+
+/* features-v126.css */
+/* Гими 126 — раздел «Идеи для Гими»: список, карточка идеи, форма, жалоба, блок администрации.
+   На телефоне всё в одну колонку, длинные слова переносятся, кнопки не уже 44 пикселей по высоте. */
+.profile-shortcuts [data-ideas-entry-v126]{grid-column:1/-1}
+.ideas-guest-v126{margin-top:12px;overflow-wrap:anywhere}
+.ideas-guest-v126 h3{margin:0 0 6px}
+.ideas-guest-v126 p{margin:0 0 10px}
+.ideas-v126,.idea-view-v126,.idea-form-v126{min-width:0;overflow-wrap:anywhere}
+.ideas-v126>p:first-child,.idea-view-v126>p{line-height:1.45}
+
+/* Поиск, сортировка, фильтр */
+.ideas-search-v126{display:flex;align-items:stretch;gap:8px;margin:14px 0 8px;min-width:0}
+.ideas-search-v126 .field{flex:1 1 auto;width:auto;min-width:0;margin:0}
+.ideas-search-v126 .btn{flex:none;margin:0;min-height:44px;white-space:nowrap}
+.ideas-filters-v126{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.ideas-filters-v126 .fieldset{display:block;margin:0;min-width:0}
+.ideas-filters-v126 select.field{width:100%;min-width:0;margin:0}
+.ideas-scope-v126{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 4px;padding:5px;border-radius:14px;background:#eaf0e6;min-width:0}
+.ideas-scope-v126[hidden]{display:none}
+.ideas-scope-v126 .btn{flex:1 1 120px;min-width:0;min-height:44px;margin:0;padding:10px 8px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:#506655;font-size:14px;white-space:normal}
+.ideas-scope-v126 .btn[aria-pressed=true]{background:#fff;color:#2c503a;font-weight:700;box-shadow:0 1px 4px #2744300d}
+.ideas-count-v126{margin:10px 0 0}
+.ideas-count-v126:empty{display:none}
+.ideas-list-v126{min-width:0;outline:none}
+.ideas-list-v126[aria-busy=true]{opacity:.6}
+.ideas-pager-v126{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px;min-width:0}
+.ideas-pager-v126[hidden]{display:none}
+.ideas-pager-v126 .btn{flex:none;margin:0;min-height:44px}
+.ideas-pager-v126 .small{flex:1 1 auto;min-width:0;text-align:center}
+
+/* Карточка в списке */
+.idea-card-v126{display:block;margin:10px 0;padding:14px;min-width:0;text-align:left}
+.idea-card-v126 h3{margin:8px 0 6px;font-size:1.05rem;line-height:1.3}
+.idea-card-v126 p{margin:0 0 6px}
+.idea-chips-v126{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.idea-chips-v126 .chip{position:static;margin:0;max-width:100%}
+.idea-status-v126[data-status=reviewing]{background:#f6ecd4;color:#6b4e12}
+.idea-status-v126[data-status=in_progress]{background:#dde9f1;color:#274a63}
+.idea-flag-v126{background:#f7e6df;color:#9a3a2a}
+.idea-title-v126{display:inline;padding:0;margin:0;border:0;background:none;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere;white-space:normal}
+.idea-title-v126:hover{text-decoration:underline}
+.idea-title-v126:focus-visible,.idea-heading-v126:focus-visible{outline:2px solid var(--forest,#2f4a3a);outline-offset:3px;border-radius:4px}
+.idea-heading-v126:focus{outline:none}
+.idea-text-v126{white-space:pre-wrap;line-height:1.45;color:var(--ink,#1b221d)}
+.idea-replied-v126{color:#2f5a3d;font-weight:600}
+.idea-bar-v126{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;min-width:0}
+.idea-bar-v126 .btn{flex:0 1 auto;min-width:0;min-height:44px;margin:0;white-space:normal}
+.idea-votes-v126{flex:1 1 90px;min-width:0;font-size:.95rem;color:var(--muted,#5f6b60)}
+.idea-votes-v126 b{font-size:1.15rem;color:var(--ink,#1b221d)}
+.idea-vote-v126::before{content:'▲';display:inline-block;margin-right:7px;font-size:.8em}
+.idea-vote-v126[aria-pressed=true]{background:#dfead2;border-color:#b9cfa6;color:#2f5a3d}
+.idea-vote-v126[aria-pressed=true]::before{content:'✓';font-size:1em;font-weight:700}
+.idea-vote-v126[aria-busy=true]{opacity:.6;pointer-events:none}
+.idea-note-v126{margin:6px 0 0;color:#2f5a3d}
+.idea-note-v126:empty{display:none}
+.idea-note-v126.bad{color:#b3261e;font-weight:600}
+
+/* Страница идеи */
+.idea-view-v126 h3{margin:10px 0 4px;font-size:1.2rem;line-height:1.3}
+.idea-full-v126{white-space:pre-wrap;line-height:1.5;margin:10px 0}
+.idea-release-v126{margin:10px 0;padding:10px 12px;border-radius:12px;background:#e5f0e1;color:#2f5a3d}
+.idea-reply-v126{margin:12px 0;padding:12px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;min-width:0}
+.idea-reply-v126 p{margin:6px 0 0}
+.idea-reply-text-v126{white-space:pre-wrap;line-height:1.5}
+.idea-bar-main-v126{margin:14px 0 0}
+.idea-own-v126{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-width:0}
+.idea-own-v126 .btn{flex:1 1 140px;min-width:0;min-height:44px;margin:0;white-space:normal}
+.idea-report-link-v126{display:inline-block;min-height:44px;margin:6px 0;padding:10px 0;text-align:left}
+.idea-report-v126{margin:4px 0 12px;padding:12px;border:1px solid var(--line,#e0dfd2);border-radius:12px;min-width:0}
+.idea-report-v126[hidden]{display:none}
+.idea-report-v126 fieldset{border:0;padding:0;margin:0 0 8px;min-width:0}
+.idea-reason-v126{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.idea-reason-v126 input{flex:none;width:22px;height:22px;margin:0}
+.idea-reason-v126 span{min-width:0}
+.idea-view-v126 .notice[hidden],.idea-form-v126 .notice[hidden]{display:none}
+
+/* Блок администрации */
+.idea-admin-v126{margin:16px 0;padding:12px;border:1px dashed #b9c4b4;border-radius:12px;background:#fbfaf4;min-width:0}
+.idea-admin-v126 h3{margin:0 0 8px;font-size:1.05rem}
+.idea-admin-v126 h4{margin:14px 0 6px}
+.idea-admin-v126 .fieldset{display:block;min-width:0}
+.idea-admin-v126 .fieldset[hidden]{display:none}
+.idea-admin-v126 .field{width:100%;min-width:0}
+.idea-report-row-v126{margin:6px 0;line-height:1.4}
+.idea-events-v126{margin:12px 0 6px}
+.idea-events-v126 summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.idea-service-v126{word-break:break-all}
+.idea-admin-v126 form .btn.warn[type=submit]{background:#f7e6df;color:#9a3a2a;box-shadow:none;border:1px solid #e9c9bd}
+
+/* Форма идеи */
+.idea-form-v126 .fieldset{display:block;min-width:0}
+.idea-form-v126 .field{width:100%;min-width:0}
+.idea-form-v126 textarea.field{min-height:140px;resize:vertical;line-height:1.45}
+.idea-form-v126 [aria-invalid=true]{border-color:#b3261e;box-shadow:0 0 0 1px #b3261e}
+.idea-counter-v126{display:block;margin:4px 0 0;text-align:right}
+.idea-similar-v126{margin:4px 0 12px;padding:10px 12px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;min-width:0}
+.idea-similar-v126[hidden]{display:none}
+.idea-similar-v126 p{margin:0 0 6px}
+.idea-similar-v126 .idea-card-v126,.idea-form-v126 .notice .idea-card-v126{margin:8px 0 0;padding:10px 12px}
+.idea-form-v126 .notice p{margin:0 0 8px}
+.idea-form-v126 .notice .btn{min-height:44px;margin:0}
+.idea-form-v126 form>.btn+.btn{margin-top:8px}
+.auth-ideas-v126,.auth-ideas-lead-v126{overflow-wrap:anywhere}
+
+@media (max-width:359px){
+  .ideas-filters-v126{grid-template-columns:minmax(0,1fr)}
+  .ideas-search-v126 .btn{padding-left:12px;padding-right:12px}
+  .idea-bar-v126 .btn{flex:1 1 120px}
+}
+
+/* upload-v127.css */
+/* Гими 127 — состояние загрузки каждого вложения в форме сообщения и в форме предложения.
+   Телефон 320–430 px: строка вложения в одну колонку с миниатюрой, кнопки не меньше 44 px, длинные названия переносятся. */
+
+/* ── Панель вложений в форме сообщения ── */
+.chat-composer > .upload-tray-v127{flex:1 1 100%;width:100%;min-width:0;display:grid;gap:6px;margin:0}
+.upload-tray-v127 [hidden]{display:none}
+.upload-list-v127{list-style:none;margin:0;padding:0;display:grid;gap:6px;min-width:0}
+.upload-item-v127{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px;align-items:start;min-width:0;padding:8px;border:1px solid #d5e0d6;border-radius:12px;background:#f6f9f4;color:#1f2a22;font-size:14px;line-height:1.35}
+.upload-item-v127:focus{outline:none}
+.upload-item-v127:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px}
+.upload-item-v127[data-upload-state-v127="failed"]{border-color:#e2b9b5;background:#fdf3f2}
+.upload-item-v127[data-upload-state-v127="cancelled"]{border-color:#dcd9cc;background:#f7f6f1}
+.upload-item-v127[data-upload-state-v127="ready"]{border-color:#b9d3bd;background:#eef6ee}
+.upload-thumb-v127{grid-row:1 / span 2;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#e7efe0;font-size:22px;overflow:hidden}
+.upload-thumb-v127 img{width:100%;height:100%;object-fit:cover;display:block}
+.upload-main-v127{display:grid;gap:2px;min-width:0}
+.upload-name-v127{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:0;font-weight:600;overflow-wrap:anywhere;word-break:break-word}
+.upload-meta-v127{min-width:0;color:#33473a;overflow-wrap:anywhere}
+.upload-meta-v127 b{font-weight:600;color:#1f2a22}
+.upload-item-v127[data-upload-state-v127="failed"] .upload-meta-v127 b{color:#a1303d}
+.upload-item-v127 progress,.upload-photo-v127 progress{display:block;width:100%;height:8px;margin-top:2px;accent-color:#617e68}
+.upload-reason-v127{display:block;min-width:0;color:#56655a;font-size:13px;overflow-wrap:anywhere}
+.upload-item-v127[data-upload-state-v127="failed"] .upload-reason-v127{color:#8a2a35}
+.upload-actions-v127{grid-column:2;display:flex;flex-wrap:wrap;gap:6px 8px;min-width:0}
+.upload-actions-v127:empty{display:none}
+.upload-tray-v127 button.upload-act-v127,.upload-photo-v127 button.upload-act-v127{flex:none;min-width:44px;min-height:44px;margin:0;padding:8px 12px;border:1px solid #2f5a3d;border-radius:12px;background:#fff;color:#2f5a3d;font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
+.upload-tray-v127 button.upload-act-v127[data-upload-act-v127="retry"],.upload-photo-v127 button.upload-act-v127[data-upload-photo-retry-v127]{background:#2f5a3d;color:#fff}
+.upload-tray-v127 button.upload-act-v127:focus-visible,.upload-photo-v127 button.upload-act-v127:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px}
+.upload-tray-v127 button.upload-act-v127:disabled,.upload-photo-v127 button.upload-act-v127:disabled{opacity:.55;cursor:default}
+.upload-alert-v127{margin:0;padding:8px 10px;border-radius:10px;background:#fbeeee;color:#a1303d;font-size:14px;overflow-wrap:anywhere}
+.upload-notice-v127{display:grid;gap:6px;min-width:0;padding:8px 10px;border:1px solid #e3d9b8;border-radius:12px;background:#fbf7e8;color:#3d3a2a;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.upload-notice-v127 p{margin:0}
+.upload-notice-v127 .upload-actions-v127{grid-column:auto}
+/* Текст для экранного чтеца: на экране не виден, место не занимает. */
+.upload-live-v127{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+/* Пока вложение показано строкой, прежняя подпись и «Убрать» рядом с «Прикрепить» не дублируются. */
+.chat-composer.has-upload-v127 > .dm-attachment-row [data-chat-file-label],.chat-composer.has-upload-v127 > .dm-attachment-row [data-chat-file-remove]{display:none}
+/* Выбор файла с клавиатуры: поле невидимо, но получает фокус; рамка фокуса — на кнопке «Прикрепить». */
+.chat-composer > .dm-attachment-row label{position:relative;min-height:44px;display:inline-flex;align-items:center}
+.chat-composer > .dm-attachment-row label input[type=file]{display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;font-size:0}
+.chat-composer > .dm-attachment-row label:focus-within{outline:3px solid #1b7f8c;outline-offset:-3px}
+
+/* ── Фото в форме предложения: состояние каждого файла ── */
+.upload-photo-v127{min-width:0}
+.upload-photo-v127 figcaption{display:grid;gap:2px;min-width:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.upload-photo-v127[data-upload-photo-v127="failed"] figcaption b{color:#a1303d}
+.upload-photo-v127[data-upload-photo-v127="failed"] .upload-reason-v127{color:#8a2a35}
+.upload-photo-v127 button.upload-act-v127{margin-top:4px}
+
+@media (max-width:359px){
+  .upload-item-v127{grid-template-columns:36px minmax(0,1fr);gap:4px 8px;padding:6px}
+  .upload-thumb-v127{width:36px;height:36px;font-size:18px}
+  .upload-tray-v127 button.upload-act-v127{padding:8px 10px}
+}
 

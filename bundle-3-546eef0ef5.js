@@ -6839,11 +6839,17 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
   }
   /* Кнопка перехода к предложениям стоит вверху карточки. Прежний механизм удобства держит на экране элемент с фокусом,
      поэтому фокус переносится на сам раздел предложений — иначе прокрутка возвращается к кнопке. */
+  /* Переход к предложениям. Фокус ставится на заголовок раздела, а не на сам список: список бывает выше экрана,
+     и тогда при любом изменении видимой области (панель браузера, клавиатура) окно докручивалось бы до его конца. */
   function toOffers() {
-    const node = document.getElementById('requestOffers'); if (!node) return false;
-    if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
-    safe(() => node.focus({ preventScroll: true }), null);
-    return safe(() => { scrollToOffersV51(); return true; }, false);
+    const node = document.getElementById('requestOffers'), host = document.getElementById('modal'); if (!node || !host) return false;
+    let head = node.previousElementSibling;
+    while (head && !/^H[1-6]$/.test(head.tagName)) head = head.previousElementSibling;
+    if (!head) { safe(() => document.activeElement?.blur?.(), null); return safe(() => { scrollToOffersV51(); return true; }, false); }
+    head.setAttribute('tabindex', '-1'); head.setAttribute('data-offers-head-v121', '');
+    safe(() => head.focus({ preventScroll: true }), null);
+    host.scrollTop += head.getBoundingClientRect().top - host.getBoundingClientRect().top - 24;
+    return true;
   }
   function run(kind, id, source) {
     const call = (name, ...args) => safe(() => { const fn = window[name]; if (typeof fn === 'function') return fn(...args), true; return false; }, false);
@@ -7155,4 +7161,3341 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
   root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);
+
+;
+/* help-v123.js */
+/* Гими v123 — «Помощь по сделке».
+   В карточке сделки (у покупателя, продавца и назначенного сотрудника магазина) появляется блок «Помощь по сделке».
+   Обращение уходит в обычную очередь поддержки: тот же номер «Гими-00000», те же статусы, ответы и уведомления.
+   Номер сделки, название, этап и роль подставляет сервер (gimi_deal_help_v123) — клиент передаёт только
+   идентификатор сделки, тему, текст и версию сайта. Открытие формы ничего не отправляет; отправка — отдельной кнопкой.
+   Если по сделке у пользователя уже есть открытое обращение, показывается оно. Переписка, документы, телефон
+   и платёжные сведения к обращению не прикладываются.
+   Пока серверное обновление не установлено, блок не показывается и остаётся прежняя ссылка «Сообщить о проблеме». */
+(() => {
+  'use strict';
+  if (typeof modal !== 'function' || typeof db === 'undefined') return;
+  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const say = text => { if (typeof toast === 'function') toast(text); };
+  const me = () => typeof user !== 'undefined' && user ? user.id : null;
+  const stampNow = () => typeof accountStampV29 === 'function' ? accountStampV29() : String(me());
+  const current = stamp => typeof accountCurrentV29 === 'function' ? accountCurrentV29(stamp) : stamp === String(me());
+  const STATUS = typeof supportStatusesV30 !== 'undefined' ? supportStatusesV30 : { new: 'Новое', in_progress: 'В работе', waiting: 'Ждём ответа', resolved: 'Решено', closed: 'Закрыто' };
+  const ROLE = { buyer: 'покупатель', seller: 'продавец', employee: 'сотрудник магазина' };
+  const TOPICS = [['terms', 'Проблема с условиями'], ['delivery', 'Доставка или получение'], ['mismatch', 'Товар или работа не соответствует договорённостям'], ['person', 'Проблема с участником'], ['technical', 'Техническая ошибка'], ['other', 'Другое']];
+  const DRAFT = 'gimi_deal_help_v123:', DRAFT_TTL = 7 * 24 * 3600 * 1000;
+  const states = new Map();   // id сделки → { stamp, data } — что сервер сообщил о сделке и открытом обращении
+  let unavailable = false, versionText = '';
+  const missing = error => ['PGRST202', '42883', '3F000'].includes(error?.code) || /Could not find the function|does not exist/i.test(error?.message || '');
+  const offline = error => /Failed to fetch|NetworkError|Load failed|network|fetch/i.test(String(error?.message || '')) && !error?.code;
+  const reason = error => {
+    if (offline(error)) return 'Нет связи с сервером. Проверьте интернет и повторите — повтор безопасен, второе обращение не появится.';
+    const text = String(error?.message || '');
+    return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повторите попытку.';
+  };
+  const number = n => typeof ticketNumberV30 === 'function' ? ticketNumberV30(n) : 'Гими-' + String(n).padStart(5, '0');
+  const stageName = stage => (typeof dealStageLabels !== 'undefined' && dealStageLabels[stage]) || stage || 'этап уточняется';
+  const roleText = deal => (ROLE[deal?.role] || 'участник') + (deal?.role === 'employee' && deal.shop_name ? ' «' + deal.shop_name + '»' : '');
+  const moment = iso => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
+  const back = () => typeof arrowBackV50 === 'function' ? arrowBackV50() : closeModal();
+  const view = (key, reopen) => { if (typeof enterViewV50 === 'function') enterViewV50(key, reopen); };
+  const newId = () => crypto.randomUUID();
+
+  async function rpc(action, data = {}) {
+    const { data: result, error } = await db.rpc('gimi_deal_help_v123', { p_action: action, p_data: data });
+    if (error) { if (missing(error)) unavailable = true; throw error; }
+    if (result == null) throw new Error('Сервер вернул пустой ответ. Повторите попытку.');
+    return result;
+  }
+
+  /* ---------- Версия сайта: имя кеша приложения (его меняют при каждом выпуске) и метка сборки ---------- */
+  async function siteVersion() {
+    if (versionText) return versionText;
+    let release = '';
+    try {
+      if (window.caches?.keys) {
+        const names = (await caches.keys()).filter(name => /^hochu-pwa-/.test(name)).sort();
+        const match = (names.pop() || '').match(/^hochu-pwa-(\d{8})-(.+)$/);
+        if (match) release = `${match[2]} (${match[1]})`;
+      }
+    } catch { /* кеш приложения недоступен — останется метка сборки */ }
+    const build = [...document.querySelectorAll('script[src]')].map(node => (node.getAttribute('src').match(/bundle-\d+-([0-9a-f]{10})\.js/) || [])[1]).filter(Boolean).pop() || '';
+    versionText = [release, build ? 'сборка ' + build : ''].filter(Boolean).join(' ') || 'не определена';
+    return versionText;
+  }
+
+  /* ---------- Черновик формы: только на этом устройстве, отдельно для каждого аккаунта и сделки ---------- */
+  const draftKey = (uid, deal) => DRAFT + uid + ':' + deal;
+  const memory = new Map();
+  function readDraft(uid, deal) {
+    const key = draftKey(uid, deal);
+    let draft = memory.get(key) || null;
+    try { const raw = localStorage.getItem(key); if (raw) draft = JSON.parse(raw); } catch { /* хранилище недоступно — черновик живёт в памяти вкладки */ }
+    if (!draft || typeof draft !== 'object' || !/^[0-9a-f-]{36}$/i.test(draft.id || '') || Date.now() - Number(draft.at) > DRAFT_TTL) return null;
+    return { id: draft.id, topic: String(draft.topic || ''), body: String(draft.body || '').slice(0, 4000), at: Number(draft.at) };
+  }
+  function writeDraft(uid, deal, draft) {
+    const key = draftKey(uid, deal);
+    memory.set(key, draft);
+    try { localStorage.setItem(key, JSON.stringify(draft)); } catch { /* останется в памяти вкладки */ }
+  }
+  function dropDraft(uid, deal) {
+    const key = draftKey(uid, deal);
+    memory.delete(key);
+    try { localStorage.removeItem(key); } catch { /* нечего удалять */ }
+  }
+
+  /* ---------- Блок в карточке сделки ---------- */
+  const slotMarkup = id => `<section class="deal-help-v123" data-deal-help-v123="${safe(id)}" aria-label="Помощь по сделке">${slotInner(null)}</section>`;
+  function slotInner(state) {
+    const open = state?.open;
+    if (open) {
+      return `<b>Помощь по сделке</b><p class="small">Открыто обращение <b>${safe(number(open.number))}</b> <span class="chip">${safe(STATUS[open.status] || open.status)}</span></p><p class="small muted">Тема: ${safe(open.topic_title || '')}. Ответ поддержки придёт в уведомления.</p><button type="button" class="btn ghost block" data-help-act="ticket" data-help-ticket="${safe(open.id)}">Открыть обращение</button>`;
+    }
+    return '<b>Помощь по сделке</b><p class="small muted">Если что-то пошло не так, напишите в поддержку Гими. Номер сделки, название и этап подставятся сами.</p><button type="button" class="btn ghost block" data-help-act="open">Помощь по сделке</button>';
+  }
+  function paint(id) {
+    const entry = states.get(id), state = entry && current(entry.stamp) ? entry.data : null;
+    for (const slot of document.querySelectorAll(`[data-deal-help-v123="${CSS.escape(id)}"]`)) {
+      const focused = slot.contains(document.activeElement) ? document.activeElement.dataset.helpAct : '';
+      slot.innerHTML = slotInner(state); slot.hidden = false;
+      if (focused) slot.querySelector('[data-help-act]')?.focus({ preventScroll: true });
+    }
+  }
+  /* Сервер ещё без обновления: убираем блок и возвращаем прежнюю ссылку «Сообщить о проблеме». */
+  function fallBack() {
+    for (const slot of document.querySelectorAll('[data-deal-help-v123]')) {
+      const id = slot.dataset.dealHelpV123, panel = slot.closest('#dealFlowPanel');
+      slot.remove();
+      if (panel && legacyButton) { try { legacyButton('deal', id, panel); } catch { /* прежней ссылки нет */ } }
+    }
+  }
+  async function loadState(id) {
+    if (unavailable || !me() || !id) return null;
+    const stamp = stampNow();
+    try {
+      const data = await rpc('state', { deal_id: id });
+      if (!current(stamp)) return null;
+      states.set(id, { stamp, data }); paint(id);
+      return data;
+    } catch (error) {
+      if (!current(stamp)) return null;
+      if (unavailable) fallBack();
+      else if (error?.code === '42501') for (const slot of document.querySelectorAll(`[data-deal-help-v123="${CSS.escape(id)}"]`)) slot.hidden = true;
+      return null;
+    }
+  }
+  if (typeof dealFlowMarkup === 'function') {
+    const base = dealFlowMarkup;
+    dealFlowMarkup = function (s) {
+      const html = base.apply(this, arguments);
+      try {
+        if (!s?.deal_id || unavailable || typeof html !== 'string' || !me()) return html;
+        const id = s.deal_id;
+        setTimeout(() => { if (states.has(id)) paint(id); loadState(id); }, 0);
+        return html + slotMarkup(s.deal_id);
+      } catch { return html; }
+    };
+  }
+  /* Прежняя ссылка «Сообщить о проблеме» в сделке заменена блоком; в желаниях и совместных покупках она остаётся. */
+  let legacyButton = null;
+  if (typeof supportButtonV61 === 'function') {
+    legacyButton = supportButtonV61;
+    supportButtonV61 = function (kind, id, host) {
+      if (kind === 'deal' && !unavailable && host?.querySelector?.('[data-deal-help-v123]')) return;
+      return legacyButton.apply(this, arguments);
+    };
+  }
+  /* Карточка сделки у назначенного сотрудника магазина (v120): тот же блок перед кнопкой «Назад». */
+  function scanEmployeeView() {
+    if (unavailable || !me()) return;
+    const host = document.querySelector('#overlay.show #modal [data-team-deal-v120]');
+    if (!host || host.querySelector('[data-deal-help-v123]') || host.querySelector('.loader') || !host.querySelector('h3')) return;
+    let key = '';
+    try { key = viewCurrentV50?.key || ''; } catch { return; }
+    if (!key.startsWith('team-deal:')) return;
+    const id = key.slice('team-deal:'.length), anchor = [...host.querySelectorAll('[data-team-back]')].pop();
+    const holder = document.createElement('div'); holder.innerHTML = slotMarkup(id);
+    const slot = holder.firstElementChild;
+    if (anchor) anchor.before(slot); else host.append(slot);
+    if (states.has(id)) paint(id);
+    loadState(id);
+  }
+  const modalHost = document.getElementById('modal');
+  if (modalHost && typeof MutationObserver === 'function') {
+    let queued = false;
+    new MutationObserver(() => { if (queued) return; queued = true; setTimeout(() => { queued = false; try { scanEmployeeView(); } catch { /* блок появится при следующем обновлении окна */ } }, 0); }).observe(modalHost, { childList: true, subtree: true });
+  }
+
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('[data-help-act]');
+    if (!button || button.disabled) return;
+    const id = button.closest('[data-deal-help-v123]')?.dataset.dealHelpV123;
+    event.preventDefault();
+    if (button.dataset.helpAct === 'ticket') return openTicket(button.dataset.helpTicket, id);
+    if (id) openHelp(id);
+  });
+
+  /* «Назад» из формы и из обращения возвращает в карточку сделки, из которой их открыли. */
+  function reopenDeal(id) { view('deal-flow:' + id, () => reopenDeal(id)); return openDealFlow(id); }
+  function rememberDeal(id) {
+    try {
+      if (typeof enterViewV50 !== 'function' || viewRestoringV50 || !id || typeof openDealFlow !== 'function') return;
+      if (document.querySelector(`#overlay.show #dealFlowPanel [data-deal-help-v123="${CSS.escape(id)}"]`) && viewCurrentV50?.key !== 'deal-flow:' + id) {
+        enterViewV50('deal-flow:' + id, () => reopenDeal(id));
+        if (typeof viewModalOpenedV50 === 'function') viewModalOpenedV50();   /* окно сделки уже открыто */
+      }
+    } catch { /* без истории переходов «Назад» просто закроет окно */ }
+  }
+  /* После отправки форма больше не нужна в истории переходов: «Назад» из обращения ведёт сразу в сделку. */
+  function forgetForm(id) {
+    try { if (Array.isArray(viewFramesV50)) viewFramesV50 = viewFramesV50.filter(frame => frame.key !== 'deal-help:' + id); } catch { /* история переходов недоступна */ }
+  }
+  function openTicket(ticketId, dealId) {
+    if (!ticketId || typeof openSupportTicketV30 !== 'function') return;
+    rememberDeal(dealId);
+    return openSupportTicketV30(ticketId);
+  }
+  function bindBack(host) { host?.querySelectorAll('[data-help-back]').forEach(button => button.addEventListener('click', () => back())); }
+
+  /* ---------- Форма ---------- */
+  function drawExisting(host, id, ticket, found) {
+    host.innerHTML = `<p class="notice" role="status">${found ? 'По этой сделке у вас уже есть открытое обращение — новое не создано.' : 'По этой сделке у вас уже открыто обращение.'} Продолжите в нём: так поддержка увидит всю историю.</p>
+      <article class="card help-ticket-v123"><div class="row between"><b>${safe(number(ticket.number))}</b><span class="chip">${safe(STATUS[ticket.status] || ticket.status)}</span></div><p class="small muted">Тема: ${safe(ticket.topic_title || '')}${ticket.created_at ? ' · создано ' + safe(moment(ticket.created_at)) : ''}</p></article>
+      <button class="btn block" type="button" data-help-go data-main-action-v51>Открыть обращение</button>
+      <button class="btn ghost block" type="button" data-help-back>Назад</button>`;
+    bindBack(host);
+    host.querySelector('[data-help-go]').addEventListener('click', () => openTicket(ticket.id, id));
+  }
+  function drawForm(host, id, state, stamp, version) {
+    const uid = me(), deal = state.deal, topics = Array.isArray(state.topics) && state.topics.length ? state.topics : TOPICS;
+    const min = Number(state.body_min) || 10, max = Number(state.body_max) || 4000;
+    let draft = readDraft(uid, id) || { id: newId(), topic: '', body: '', at: Date.now() };
+    host.innerHTML = `<dl class="help-facts-v123" aria-label="Что будет приложено к обращению">
+        <div><dt>Сделка</dt><dd>№ ${safe(deal.ref)}</dd></div>
+        <div><dt>Название</dt><dd>${safe(deal.title)}</dd></div>
+        <div><dt>Этап</dt><dd>${safe(stageName(deal.stage))}</dd></div>
+        <div><dt>Ваша роль</dt><dd>${safe(roleText(deal))}</dd></div>
+        <div><dt>Версия сайта</dt><dd>${safe(version)}</dd></div></dl>
+      <p class="small muted">Эти сведения приложатся к обращению сами. Переписка, документы, телефон и платёжные сведения не прикладываются — если они важны, опишите нужное своими словами.</p>
+      <form data-help-form novalidate>
+        <label class="fieldset" style="display:block"><span class="fieldlabel">Тема</span><select class="field" name="topic" required>
+          <option value="" ${draft.topic ? '' : 'selected'} disabled>Выберите тему</option>${topics.map(([value, title]) => `<option value="${safe(value)}" ${draft.topic === value ? 'selected' : ''}>${safe(title)}</option>`).join('')}</select></label>
+        <label class="fieldset" style="display:block"><span class="fieldlabel">Что произошло и какой результат нужен</span><textarea class="field" name="body" rows="5" minlength="${min}" maxlength="${max}" required placeholder="Опишите ситуацию своими словами"></textarea></label>
+        <p class="small muted">Не отправляйте пароли, коды из SMS, данные карты и документы. Черновик хранится только на этом устройстве.</p>
+        <p class="notice" role="alert" data-help-error hidden></p>
+        <button class="btn block" type="submit" data-main-action-v51>Отправить обращение</button>
+        <button class="btn ghost block" type="button" data-help-back>Назад</button></form>`;
+    bindBack(host);
+    const form = host.querySelector('form'), topic = form.elements.topic, body = form.elements.body, error = form.querySelector('[data-help-error]'), submit = form.querySelector('[type=submit]');
+    body.value = draft.body;
+    const remember = () => { if (!current(stamp)) return; draft = { ...draft, topic: topic.value, body: body.value, at: Date.now() }; writeDraft(uid, id, draft); };
+    const clearMark = field => { const note = document.getElementById(field.dataset.errorV54 || ''); if (note) note.textContent = ''; field.removeAttribute('aria-invalid'); };
+    topic.addEventListener('change', () => { clearMark(topic); remember(); });
+    body.addEventListener('input', () => { clearMark(body); remember(); });
+    const complain = (field, message) => { if (typeof fieldErrorV54 === 'function') fieldErrorV54(field, message); else { error.textContent = message; error.hidden = false; } field.focus(); };
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (form.dataset.busy || !current(stamp)) return;
+      error.hidden = true;
+      const text = body.value.trim();
+      if (!topic.value) return complain(topic, 'Выберите тему обращения');
+      if (text.length < min) return complain(body, `Опишите, что произошло: не меньше ${min} символов`);
+      if (text.length > max) return complain(body, `Не больше ${max} символов`);
+      remember();
+      form.dataset.busy = '1'; submit.disabled = true; submit.textContent = 'Отправляем…';
+      let label = 'Отправить обращение';
+      try {
+        let result = null;
+        /* Метка обращения одна на черновик: повтор после сбоя связи или двойное нажатие вернут то же обращение. */
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          result = await rpc('create', { deal_id: id, id: draft.id, topic: topic.value, body: text, site_version: version });
+          /* Метка осталась от давнего обращения, которое уже решено: отправляем как новое. */
+          if (result.repeat && ['resolved', 'closed'].includes(result.ticket?.status) && attempt === 0) { draft = { ...draft, id: newId() }; writeDraft(uid, id, draft); continue; }
+          break;
+        }
+        dropDraft(uid, id);
+        if (!current(stamp)) return;
+        states.delete(id); loadState(id);
+        const ticket = result.ticket;
+        if (!host.isConnected) { say(`Обращение ${number(ticket.number)} ${result.created ? 'создано' : 'уже открыто'}`); return; }
+        if (result.existing) return drawExisting(host, id, ticket, true);
+        say(result.created ? `Обращение ${number(ticket.number)} создано. Ответ придёт в уведомления` : `Обращение ${number(ticket.number)} уже создано`);
+        const opening = openTicket(ticket.id, null);
+        forgetForm(id);
+        await opening;
+      } catch (problem) {
+        if (!current(stamp) || !form.isConnected) return;
+        error.textContent = reason(problem) + (offline(problem) ? ' Текст сохранён.' : '');
+        error.hidden = false;
+        if (offline(problem)) label = 'Повторить отправку';
+        if (problem?.code === '42501') { states.delete(id); }
+      } finally {
+        delete form.dataset.busy;
+        if (submit.isConnected) { submit.disabled = false; submit.textContent = label; }
+      }
+    });
+  }
+  async function openHelp(id) {
+    if (typeof requireAuth === 'function' && !requireAuth()) return;
+    const stamp = stampNow();
+    rememberDeal(id);
+    view('deal-help:' + id, () => openHelp(id));
+    modal({ title: '🛟 Помощь по сделке', body: '<section class="help-form-v123" data-help-form-v123 data-workspace-private><p class="loader">Загрузка…</p></section>' });
+    const host = document.querySelector('#modal [data-help-form-v123]');
+    let state, version;
+    try { [state, version] = await Promise.all([rpc('state', { deal_id: id }), siteVersion()]); }
+    catch (error) {
+      if (!current(stamp) || !host?.isConnected) return;
+      const gone = error?.code === '42501';
+      host.innerHTML = `<p class="notice" role="alert">${safe(unavailable ? 'Серверное обновление ещё не установлено. Напишите в поддержку из профиля.' : gone ? 'Сделка недоступна: помощь по ней могут запросить её участники и назначенный сотрудник магазина.' : reason(error))}</p>${gone || unavailable ? '' : '<button class="btn block" type="button" data-help-retry>Повторить</button>'}<button class="btn ghost block" type="button" data-help-back>Назад</button>`;
+      bindBack(host);
+      host.querySelector('[data-help-retry]')?.addEventListener('click', () => openHelp(id));
+      if (unavailable) fallBack();
+      return;
+    }
+    if (!current(stamp) || !host?.isConnected) return;
+    states.set(id, { stamp, data: state }); paint(id);
+    if (state.open) return drawExisting(host, id, state.open, false);
+    drawForm(host, id, state, stamp, version);
+  }
+
+  /* ---------- Очередь поддержки: сделка, тема и автор в обращении и в списке ---------- */
+  function contextMarkup(deal) {
+    const rows = [['Сделка', '№ ' + deal.ref + (deal.removed ? ' · удалена' : '')], ['Название', deal.title], ['Тема', deal.topic_title]];
+    if (deal.staff) rows.push(['Автор', (deal.author_name || 'Пользователь') + ' · ' + roleText(deal)]); else rows.push(['Ваша роль', roleText(deal)]);
+    rows.push(['Этап при обращении', stageName(deal.stage_then)]);
+    if (deal.stage_now) rows.push(['Этап сейчас', stageName(deal.stage_now)]);
+    if (deal.staff && deal.buyer_name) rows.push(['Участники', 'покупатель — ' + deal.buyer_name + '; продавец — ' + deal.seller_name]);
+    if (deal.site_version) rows.push(['Версия сайта', deal.site_version]);
+    if (deal.staff && deal.id) rows.push(['Идентификатор сделки', deal.id]);
+    return `<b>Обращение по сделке</b><dl class="help-facts-v123">${rows.map(([name, value]) => `<div><dt>${safe(name)}</dt><dd>${safe(value)}</dd></div>`).join('')}</dl><p class="small muted">Переписка, документы, телефон и платёжные сведения к обращению не прикладываются.</p>${!deal.staff && deal.accessible && deal.id ? '<button type="button" class="btn ghost block" data-help-deal>Открыть сделку</button>' : ''}`;
+  }
+  async function decorateTicket(id, result) {
+    const host = result?.host;
+    if (unavailable || !host?.isConnected || !me() || host.querySelector('[data-help-context-v123]')) return;
+    if (result.data?.ticket && result.data.ticket.category !== 'deal') return;
+    const stamp = stampNow(), info = await rpc('ticket', { id });
+    if (!current(stamp) || !host.isConnected || !info.deal || host.querySelector('[data-help-context-v123]')) return;
+    const card = document.createElement('section');
+    card.className = 'help-context-v123'; card.dataset.helpContextV123 = ''; card.setAttribute('aria-label', 'Сделка, к которой относится обращение');
+    card.innerHTML = contextMarkup(info.deal);
+    const thread = host.querySelector('.support-thread');
+    if (thread) thread.before(card); else host.prepend(card);
+    card.querySelector('[data-help-deal]')?.addEventListener('click', () => {
+      if (info.deal.role === 'employee') return window.gimiTeamV120?.openDeal?.(info.deal.id);
+      if (typeof openArchivedDeal === 'function') return openArchivedDeal(info.deal.id);
+      if (typeof openDealFlow === 'function') return openDealFlow(info.deal.id);
+    });
+  }
+  async function decorateList(result) {
+    const host = result?.host, items = result?.data?.items;
+    if (unavailable || !host?.isConnected || !me() || !Array.isArray(items)) return;
+    const ids = items.filter(item => item.category === 'deal').map(item => item.id);
+    if (!ids.length) return;
+    const stamp = stampNow(), data = await rpc('labels', { ids });
+    if (!current(stamp) || !host.isConnected) return;
+    const cards = [...host.querySelectorAll('article.support-ticket')];
+    if (cards.length !== items.length) return;
+    for (const label of data.items || []) {
+      const card = cards[items.findIndex(item => item.id === label.ticket_id)];
+      if (!card || card.querySelector('[data-help-label-v123]')) continue;
+      const line = document.createElement('p');
+      line.className = 'small help-label-v123'; line.dataset.helpLabelV123 = '';
+      line.textContent = `Сделка № ${label.ref} · «${label.title}»` + (label.author_name ? ` · автор: ${label.author_name} (${roleText(label)})` : '');
+      (card.querySelector('h3') || card.firstElementChild).after(line);
+    }
+  }
+  if (typeof openSupportTicketV30 === 'function') {
+    const base = openSupportTicketV30;
+    openSupportTicketV30 = async function (id) {
+      const result = await base.apply(this, arguments);
+      try { await decorateTicket(id, result); } catch { /* обращение показано без сведений о сделке */ }
+      return result;
+    };
+  }
+  if (typeof openSupportV30 === 'function') {
+    const base = openSupportV30;
+    openSupportV30 = async function () {
+      const result = await base.apply(this, arguments);
+      try { await decorateList(result); } catch { /* список показан без подписей */ }
+      return result;
+    };
+  }
+
+  window.gimiDealHelpV123 = { open: openHelp, state: id => { const entry = states.get(id); return entry && current(entry.stamp) ? entry.data : null; }, version: siteVersion, get unavailable() { return unavailable; } };
+})();
+
+;
+/* voice-v124.js */
+/* Гими v124 — голосовые сообщения: скорость 1× / 1,5× / 2× и продолжение с места остановки.
+   Плеер остаётся прежним (voice-v55.js: кнопка «Загрузить запись» и обычный <audio>). Этот файл добавляет рядом
+   переключатель скорости, запоминает место остановки и восстанавливает плеер после истёкшей ссылки.
+   • Место остановки и выбранная скорость хранятся только на этом устройстве, отдельно для аккаунта;
+     ключ — id сообщения, а не временная ссылка на файл. Данные другого аккаунта не читаются.
+   • Звук сам не запускается: «Продолжить с 0:42» и «Слушать сначала» срабатывают только по нажатию.
+   • Доступ к записи по-прежнему проверяет сервер (voice_meta и подписанная ссылка): сохранённое место ничего не открывает.
+     Если запись удалена или недоступна, сохранённое место стирается.
+   • Если хранилище браузера недоступно, место остановки помнится до закрытия вкладки. */
+(() => {
+  'use strict';
+  if (typeof playVoiceMessageV55 !== 'function' || typeof loadVoiceMessagesV55 !== 'function') return;
+
+  const SPEEDS = [1, 1.5, 2];
+  const STORE = 'gimi_voice_v124:';          // + id аккаунта
+  const LIMIT = 200;                         // не больше стольких сообщений на аккаунт
+  const TTL = 60 * 24 * 3600 * 1000;         // место остановки хранится не дольше 60 дней
+  const SAVE_EVERY = 4000;                   // при воспроизведении — раз в 4 секунды; ещё при паузе, перемотке и закрытии
+  const LINK_SECONDS = 120;                  // срок подписанной ссылки — как в voice-v55.js
+  const BUCKET = 'hochu-voice-v55';
+  const me = () => (typeof user !== 'undefined' && user ? user.id : null);
+  const clock = seconds => { const n = Math.max(0, Math.floor(Number(seconds) || 0)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
+  const speedText = rate => String(rate).replace('.', ',') + '×';
+  const nearEnd = (t, d) => d > 0 && t >= d - Math.min(1.5, d * 0.15);
+
+  /* ---------- Хранилище устройства: отдельная запись на аккаунт ---------- */
+  const memory = new Map();
+  let disk = null;
+  function diskOk() {
+    if (disk !== null) return disk;
+    try { const probe = STORE + 'probe'; localStorage.setItem(probe, '1'); localStorage.removeItem(probe); disk = true; } catch { disk = false; }
+    return disk;
+  }
+  const blank = () => ({ v: 1, rate: 1, items: {} });
+  function tidy(raw) {
+    const out = blank(), now = Date.now(), rows = [];
+    if (!raw || typeof raw !== 'object') return out;
+    if (SPEEDS.includes(raw.rate)) out.rate = raw.rate;
+    for (const [id, e] of Object.entries(raw.items && typeof raw.items === 'object' ? raw.items : {})) {
+      if (!/^[0-9a-f-]{36}$/i.test(id) || !e || typeof e !== 'object') continue;
+      const t = Number(e.t), d = Number(e.d), at = Number(e.at);
+      if (!Number.isFinite(t) || t < 0 || t > 10800 || !Number.isFinite(at) || at > now + 86400000 || now - at > TTL) continue;
+      rows.push([id, { t, d: Number.isFinite(d) && d > 0 ? d : 0, at, done: e.done ? 1 : 0, c: typeof e.c === 'string' ? e.c.slice(0, 60) : '' }]);
+    }
+    rows.sort((a, b) => b[1].at - a[1].at);
+    for (const [id, e] of rows.slice(0, LIMIT)) out.items[id] = e;
+    return out;
+  }
+  function load(owner) {
+    if (!owner) return blank();
+    if (diskOk()) {
+      let text = null;
+      try { text = localStorage.getItem(STORE + owner); } catch { disk = false; return tidy(memory.get(owner)); }
+      try { return tidy(JSON.parse(text || 'null')); } catch { return blank(); }
+    }
+    return tidy(memory.get(owner));
+  }
+  function store(owner, data) {
+    if (!owner) return;
+    const clean = tidy(data);
+    if (diskOk()) { try { localStorage.setItem(STORE + owner, JSON.stringify(clean)); return; } catch { disk = false; } }
+    memory.set(owner, clean);
+  }
+  /* Перед записью данные читаются заново: правки из другой вкладки не теряются. */
+  const update = (owner, change) => { if (!owner) return; const data = load(owner); change(data); store(owner, data); };
+  const entry = (owner, id) => (owner && id ? load(owner).items[id] || null : null);
+  const remember = (owner, id, e) => update(owner, data => { if (e) data.items[id] = e; else delete data.items[id]; });
+  const rateOf = owner => (owner ? load(owner).rate : 1);
+  /* Можно ли предложить «Продолжить»: число, не начало, не за пределами длительности, не самый конец. */
+  function resumable(e, known) {
+    if (!e || e.done || !(e.t >= 1)) return false;
+    const d = known || e.d || 0;
+    return !(d > 0 && (e.t > d + 1.5 || nearEnd(e.t, d)));
+  }
+  function finished(e, known) {
+    if (!e) return false;
+    if (e.done) return true;
+    const d = known || e.d || 0;
+    return d > 0 && e.t <= d + 1.5 && nearEnd(e.t, d);
+  }
+
+  /* ---------- Сведения о записях (ответ voice_meta) и стирание недоступного ---------- */
+  const meta = new Map();          // «аккаунт|сообщение» → строка voice_meta
+  const cellNotes = new WeakMap(); // ячейка без плеера → сообщение об ошибке загрузки
+  const players = new Map();       // «переписка|сообщение» → плеер
+  const intents = new WeakMap();   // ячейка → что сделать, когда прежний код загрузит запись
+  const pkey = (s, id) => s.key + '|' + id;
+  const alive = s => { try { return !!s && (typeof validChatV37 === 'function' ? validChatV37(s) : !!s.host?.isConnected); } catch { return false; } };
+  const stale = p => players.get(p.key) !== p || me() !== p.owner || !alive(p.s);
+  function forget(owner, id, s) {
+    if (entry(owner, id)) remember(owner, id, null);
+    const p = s ? players.get(pkey(s, id)) : null;
+    if (p) { p.state = 'gone'; p.touched = false; try { p.audio.pause(); } catch {} }
+  }
+  if (typeof tradeRpcV55 === 'function') {
+    const base = tradeRpcV55;
+    tradeRpcV55 = async function (action, data) {
+      if (action !== 'voice_meta') return base.apply(this, arguments);
+      const owner = me(), chat = data ? data.kind + ':' + data.context_id : '';
+      let rows;
+      try { rows = await base.apply(this, arguments); }
+      catch (error) {
+        /* Переписка стала недоступна: сохранённые места остановки этой переписки больше не нужны. */
+        if (owner && me() === owner && error?.code === '42501') update(owner, state => { for (const [id, e] of Object.entries(state.items)) if (e.c === chat) delete state.items[id]; });
+        throw error;
+      }
+      try {
+        if (owner && me() === owner && Array.isArray(rows)) {
+          const got = new Set();
+          for (const row of rows) if (row?.message_id) { got.add(row.message_id); meta.set(owner + '|' + row.message_id, row); }
+          const s = typeof messageWindowsV29 !== 'undefined' ? messageWindowsV29.get(chat) : null;
+          /* Сообщение есть, а записи к нему сервер не отдал (удалена или закрыта): место остановки стираем. */
+          for (const id of Array.isArray(data?.ids) ? data.ids : []) if (!got.has(id)) { meta.delete(owner + '|' + id); forget(owner, id, s); }
+        }
+      } catch { /* учёт не должен мешать загрузке переписки */ }
+      return rows;
+    };
+  }
+
+  /* ---------- Плеер ---------- */
+  const duration = p => (Number.isFinite(p.audio.duration) && p.audio.duration > 0 ? p.audio.duration : p.row?.duration_ms > 0 ? p.row.duration_ms / 1000 : 0);
+  /* Значок «▶» с кнопки сайт снимает сам (design-v56.js заменяет его рисованным), поэтому узнаём кнопку по словам. */
+  const isLoader = node => node.tagName === 'BUTTON' && !node.dataset.voiceActV124 && /^(?:▶\s*)?(?:Загрузить запись|Повторить загрузку записи)/.test(node.textContent.trim());
+  const isSize = node => node.tagName === 'SPAN' && /^\d+\sКБ$/.test(node.textContent.trim());
+  const loaderOf = cell => [...cell.children].find(isLoader) || null;
+  const audioOf = cell => [...cell.children].find(node => node.tagName === 'AUDIO') || null;
+  function stateOf(cell) {
+    const host = cell?.closest?.('#chatMessages, #directMessagesV237');
+    if (!host || typeof messageWindowsV29 === 'undefined') return null;
+    const direct = host.id === 'directMessagesV237', s = messageWindowsV29.get((direct ? 'direct:' : 'offer:') + (direct ? host.dataset.chatId : host.dataset.offerId));
+    return s && s.host === host && alive(s) ? s : null;
+  }
+  function visibleChat() {
+    if (!document.getElementById('overlay')?.classList.contains('show')) return null;
+    const host = document.querySelector('#modal #directMessagesV237, #modal #chatMessages');
+    return host ? stateOf(host) : null;
+  }
+  function setRate(p) {
+    const rate = rateOf(p.owner);
+    try { p.audio.defaultPlaybackRate = rate; if (p.audio.playbackRate !== rate) p.audio.playbackRate = rate; } catch {}
+  }
+  function unmute(p) { if (p.unmute) { p.unmute = false; clearTimeout(p.unmuteTimer); try { p.audio.muted = false; } catch {} } }
+  /* Точное место берём у самого плеера, если он в порядке: событие о ходе записи приходит раз в четверть секунды. */
+  function sample(p) {
+    const audio = p.audio;
+    if (p.done || p.state !== 'ready' || audio.seeking || audio.readyState < 1 || audio.error) return;
+    const t = audio.currentTime;
+    if (Number.isFinite(t) && t >= 0) p.last = t;
+  }
+  function save(p, force) {
+    if (!p.touched || p.pending || p.state === 'gone') return;
+    if (!force && Date.now() - p.savedAt < SAVE_EVERY) return;
+    sample(p);
+    const d = duration(p), t = Math.max(0, Number(p.last) || 0), at = Date.now();
+    p.savedAt = at;
+    if (p.done || nearEnd(t, d)) remember(p.owner, p.id, { t: 0, d, at, done: 1, c: p.s.key });
+    else if (t < 1) remember(p.owner, p.id, null);
+    else remember(p.owner, p.id, { t: Math.round(t * 10) / 10, d, at, done: 0, c: p.s.key });
+  }
+  function retire(p) {
+    try { save(p, true); } catch {}
+    players.delete(p.key);
+    unmute(p);
+    try { if (!p.audio.paused) p.audio.pause(); } catch {}
+  }
+  const shutdown = () => { for (const p of [...players.values()]) retire(p); };
+  function start(p) {
+    let result;
+    try { result = p.audio.play(); } catch (error) { result = Promise.reject(error); }
+    if (result && typeof result.catch === 'function') result.catch(error => {
+      if (stale(p) || error?.name !== 'NotAllowedError') return;
+      unmute(p);
+      p.note = p.last >= 1 ? `Нажмите ▶ в плеере — запись продолжится с ${clock(p.last)}` : 'Нажмите ▶ в плеере, чтобы начать прослушивание';
+      paint(p);
+    });
+  }
+  /* Место выставляется только после того, как браузер узнал длительность записи; значение проверяется ещё раз. */
+  function applyPending(p) {
+    const pend = p.pending;
+    if (!pend) return;
+    p.pending = null;
+    const audio = p.audio, d = duration(p);
+    let t = Number(pend.t), offerRestart = false;
+    if (!Number.isFinite(t) || t < 0 || (d > 0 ? t > d + 1.5 : t > 10800)) { t = 0; if (entry(p.owner, p.id)) remember(p.owner, p.id, null); }
+    else if (t > 0 && nearEnd(t, d)) { t = 0; offerRestart = true; }
+    try { if (Math.abs((audio.currentTime || 0) - t) > 0.25) audio.currentTime = t; } catch {}
+    p.last = t;
+    unmute(p);
+    if (offerRestart) {
+      p.done = true; p.touched = false;
+      remember(p.owner, p.id, { t: 0, d, at: Date.now(), done: 1, c: p.s.key });
+      try { if (!audio.paused) audio.pause(); } catch {}
+    } else if (pend.play && audio.paused) start(p);
+    paint(p);
+  }
+  function hushOthers(p) {
+    for (const other of players.values()) if (other !== p) { try { if (!other.audio.paused) other.audio.pause(); } catch {} }
+    for (const audio of document.querySelectorAll('#modal audio')) if (audio !== p.audio) { try { if (!audio.paused) audio.pause(); } catch {} }
+  }
+  function bind(p) {
+    const audio = p.audio;
+    const on = (name, handler) => audio.addEventListener(name, () => { if (players.get(p.key) !== p) return; try { handler(); } catch {} });
+    on('loadedmetadata', () => { p.tries = 0; if (p.state === 'refresh') p.state = 'ready'; setRate(p); applyPending(p); paint(p); });
+    on('play', () => { p.playing = true; p.touched = true; p.done = false; p.note = ''; if (p.state === 'error') p.state = 'ready'; hushOthers(p); paint(p); });
+    on('playing', () => { p.tries = 0; });
+    /* Пауза из-за того, что переписку перерисовали (узел вынут из страницы), паузой пользователя не считается. */
+    on('pause', () => { if (!audio.isConnected) return; p.playing = false; save(p, true); paint(p); });
+    on('ended', () => { p.playing = false; p.done = true; p.last = 0; p.touched = true; save(p, true); paint(p); });
+    /* Перемотка, которую оборвала ошибка загрузки, не теряется: после новой ссылки запись встанет туда, куда перематывали. */
+    on('seeking', () => { if (!p.pending) p.target = audio.currentTime; });
+    on('seeked', () => { p.target = null; if (p.pending) return; p.last = audio.currentTime || 0; p.touched = true; if (p.done && !nearEnd(p.last, duration(p))) p.done = false; save(p, true); paint(p); });
+    on('timeupdate', () => { if (audio.seeking || audio.readyState < 1 || p.pending) return; p.last = audio.currentTime || 0; if (p.playing) save(p, false); });
+    on('ratechange', () => {
+      /* Скорость сменили в меню самого плеера: запоминаем её так же, как выбранную кнопкой. */
+      const rate = audio.playbackRate;
+      if (SPEEDS.includes(rate) && rate !== rateOf(p.owner) && me() === p.owner) { update(p.owner, data => { data.rate = rate; }); syncRate(); }
+      paint(p);
+    });
+  }
+  function adopt(row, cell, s, audio, intent) {
+    const owner = me(), key = pkey(s, row.message_id), old = players.get(key);
+    if (old && old.audio === audio) return old;
+    if (old) retire(old);
+    const p = { key, id: row.message_id, row, s, owner, audio, playing: false, touched: false, done: false, last: 0, savedAt: 0, issued: Date.now(), state: 'ready', pending: null, target: null, tries: 0, attempts: [], note: '', message: '', missing: 0 };
+    players.set(key, p);
+    cellNotes.delete(cell);
+    bind(p); setRate(p);
+    const saved = entry(owner, p.id);
+    if (intent === 'resume' && resumable(saved, row.duration_ms / 1000)) p.pending = { t: saved.t, play: true };
+    else if (intent === 'restart' || intent === 'resume') p.pending = { t: 0, play: true };
+    if (p.pending && audio.readyState >= 1) applyPending(p);
+    paint(p);
+    return p;
+  }
+
+  /* ---------- Истёкшая ссылка и ошибки загрузки ---------- */
+  const signedUrl = path => db.storage.from(BUCKET).createSignedUrl(path, LINK_SECONDS);
+  const missing = error => { const code = String(error?.statusCode || error?.status || ''); return ['400', '403', '404'].includes(code) || /not.?found|не найден|unauthorized|row-level/i.test(String(error?.message || '')); };
+  /* Проверка свежей ссылки: файл на месте («ok»), удалён или закрыт («gone»), не дошли до сервера («down»). */
+  async function probe(url) {
+    const stop = typeof AbortController === 'function' ? new AbortController() : null;
+    try {
+      const response = await fetch(url, { cache: 'no-store', signal: stop?.signal });
+      const status = response.status, ok = response.ok;
+      try { stop?.abort(); } catch {}
+      return ok ? 'ok' : [400, 403, 404, 410].includes(status) ? 'gone' : 'down';
+    } catch { return 'down'; }
+  }
+  function broken(p, message) { p.state = 'error'; p.message = message; paint(p); }
+  function lost(p) {
+    remember(p.owner, p.id, null);
+    p.state = 'gone'; p.touched = false; p.pending = null;
+    try { p.audio.pause(); p.audio.hidden = true; } catch {}
+    paint(p);
+  }
+  const OFFLINE = 'Не удалось загрузить запись. Проверьте соединение и нажмите «Повторить» — место остановки и скорость сохранены.';
+  async function recover(p, manual) {
+    if (p.recovering || stale(p) || p.state === 'gone') return;
+    const audio = p.audio, code = audio.error ? audio.error.code : 0, now = Date.now(), young = now - p.issued < 100000;
+    const resume = manual ? !!p.resume : (p.playing || !!(p.pending && p.pending.play));
+    if (!p.pending && Number.isFinite(p.target) && p.target >= 0) { p.last = p.target; p.touched = true; if (p.done && !nearEnd(p.last, duration(p))) p.done = false; }
+    p.target = null;
+    const at = p.pending ? p.pending.t : p.last;
+    unmute(p);
+    if (p.touched && !p.pending) save(p, true);
+    p.resume = resume; p.playing = false; p.pending = null; p.note = '';
+    if (manual) { p.tries = 0; p.attempts = []; }
+    p.attempts = p.attempts.filter(time => now - time < 60000);
+    if (!manual && p.attempts.length >= 3) return broken(p, OFFLINE);
+    p.attempts.push(now);
+    p.recovering = true; p.state = 'refresh'; paint(p);
+    try {
+      const { data, error } = await signedUrl(p.row.path);
+      if (stale(p)) return;
+      if (error || !data?.signedUrl) return missing(error) ? lost(p) : broken(p, OFFLINE);
+      const reach = await probe(data.signedUrl);
+      if (stale(p)) return;
+      if (reach === 'gone') return lost(p);
+      if (reach !== 'ok') return broken(p, OFFLINE);
+      /* Ссылка была свежей и файл доступен, а браузер его не понял: формат не поддерживается — прежнее «Скачать запись». */
+      const type = p.row.mime || '', unplayable = !!type && typeof audio.canPlayType === 'function' && audio.canPlayType(type) === '';
+      if (!manual && young && (code === 3 || code === 4) && (unplayable || p.tries >= 1)) {
+        const cell = audio.parentElement;
+        players.delete(p.key);
+        if (cell && typeof baseError === 'function') baseError(p.row, cell, p.s);
+        return;
+      }
+      p.tries += 1;
+      p.issued = Date.now(); p.pending = { t: at, play: resume };
+      audio.src = data.signedUrl; setRate(p);
+      try { audio.load(); } catch {}
+    } catch { if (!stale(p)) broken(p, OFFLINE); }
+    finally { p.recovering = false; }
+  }
+  const baseError = typeof voicePlaybackErrorV55 === 'function' ? voicePlaybackErrorV55 : null;
+  if (baseError) {
+    voicePlaybackErrorV55 = function (row, cell, s) {
+      const p = s && row ? players.get(pkey(s, row.message_id)) : null;
+      if (p && !stale(p)) { recover(p, false); return; }
+      return baseError.apply(this, arguments);
+    };
+  }
+
+  /* ---------- Загрузка записи прежним кодом; здесь — только то, что после неё ---------- */
+  const basePlay = playVoiceMessageV55;
+  playVoiceMessageV55 = async function (row, cell, s) {
+    const intent = intents.get(cell) || null, owner = me();
+    intents.delete(cell);
+    const result = await basePlay.apply(this, arguments);
+    try {
+      if (!row || !cell?.isConnected || me() !== owner || !alive(s)) return result;
+      const audio = audioOf(cell);
+      if (audio) { adopt(row, cell, s, audio, intent); decorate(s); return result; }
+      /* Ссылку получить не удалось. Выясняем, запись недоступна или просто нет связи. */
+      const { error } = await signedUrl(row.path).catch(problem => ({ error: problem }));
+      if (!cell.isConnected || me() !== owner || !alive(s)) return result;
+      if (error && missing(error)) { forget(owner, row.message_id, s); cellNotes.set(cell, { gone: true }); }
+      else cellNotes.set(cell, { alert: 'Не удалось загрузить запись. Проверьте соединение и повторите — место остановки сохранено.' });
+      decorate(s);
+    } catch { /* прежний плеер остаётся как есть */ }
+    return result;
+  };
+
+  /* ---------- Кнопки рядом с плеером ---------- */
+  function toolsOf(cell) {
+    let box = [...cell.children].find(node => node.dataset && 'voiceToolsV124' in node.dataset);
+    if (box) return box;
+    box = document.createElement('div');
+    box.className = 'voice-tools-v124'; box.dataset.voiceToolsV124 = '';
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Скорость и место остановки голосового сообщения');
+    box.innerHTML = '<button type="button" class="voice-speed-v124" data-voice-act-v124="speed"></button><span class="voice-actions-v124" data-voice-part-v124="actions"></span><span class="voice-status-v124" data-voice-part-v124="status" role="status"></span><p class="voice-alert-v124" data-voice-part-v124="alert" role="alert" hidden></p><p class="voice-hint-v124" data-voice-part-v124="hint" hidden></p>';
+    cell.append(box);
+    return box;
+  }
+  const HINT = 'Место остановки запоминается только на этом устройстве.';
+  const HINT_TAB = 'Хранилище браузера недоступно: место остановки запомнится до закрытия этой вкладки.';
+  const actionButton = (act, text) => `<button type="button" class="btn ghost voice-go-v124" data-voice-act-v124="${act}">${text}</button>`;
+  function draw(cell, s) {
+    const id = cell.dataset.voiceMessageV55, owner = me(), p = players.get(pkey(s, id)) || null, note = cellNotes.get(cell) || null;
+    const box = toolsOf(cell), part = name => box.querySelector(`[data-voice-part-v124="${name}"]`);
+    const saved = entry(owner, id), row = meta.get(owner + '|' + id), known = row ? row.duration_ms / 1000 : 0;
+    let actions = '', status = '', alert = '', hint = false, speed = true;
+    if (p && p.state === 'gone' || note?.gone) { alert = 'Запись недоступна: сообщение удалено или доступ к нему закрыт.'; speed = false; }
+    else if (p && p.state === 'error') { alert = p.message; actions = actionButton('retry', 'Повторить'); }
+    else if (p && p.state === 'refresh') status = 'Обновляем ссылку на запись…';
+    else if (!p) {
+      if (note?.alert) alert = note.alert;
+      if (finished(saved, known)) { actions = actionButton('restart', 'Слушать сначала'); status = 'Прослушано'; hint = true; }
+      else if (resumable(saved, known)) { actions = actionButton('resume', 'Продолжить с ' + clock(saved.t)); hint = true; }
+    } else {
+      const t = p.audio.currentTime || 0, d = duration(p);
+      if (p.note) { status = p.note; hint = true; }
+      else if (p.done) { actions = actionButton('restart', 'Слушать сначала'); status = 'Прослушано'; hint = true; }
+      else if (!p.touched && !p.pending && finished(saved, d)) { actions = actionButton('restart', 'Слушать сначала'); status = 'Прослушано'; hint = true; }
+      else if (!p.touched && !p.pending && resumable(saved, d)) { actions = actionButton('resume', 'Продолжить с ' + clock(saved.t)); hint = true; }
+      else if (p.touched && p.audio.paused && !p.playing && t >= 1) { status = 'Пауза на ' + clock(t); hint = true; }
+    }
+    const rate = p && p.state !== 'gone' && Number.isFinite(p.audio.playbackRate) && p.audio.playbackRate > 0 ? p.audio.playbackRate : rateOf(owner);
+    const next = SPEEDS[(SPEEDS.indexOf(rate) + 1) % SPEEDS.length] || 1;
+    const button = box.querySelector('[data-voice-act-v124="speed"]');
+    const label = `Скорость воспроизведения: ${speedText(rate)}. Нажмите, чтобы включить ${speedText(next)}`;
+    if (button.textContent !== speedText(rate)) button.textContent = speedText(rate);
+    if (button.getAttribute('aria-label') !== label) { button.setAttribute('aria-label', label); button.title = 'Скорость воспроизведения'; }
+    if (button.hidden !== !speed) button.hidden = !speed;
+    const set = (name, html, text) => {
+      const node = part(name);
+      if (text) { if (node.textContent !== html) node.textContent = html; } else if (node.dataset.html !== html) { node.dataset.html = html; node.innerHTML = html; }
+      if ('hidden' in node && name !== 'actions' && name !== 'status') node.hidden = !html;
+    };
+    set('actions', actions, false); set('status', status, true); set('alert', alert, true);
+    set('hint', hint ? (diskOk() ? HINT : HINT_TAB) : '', true);
+  }
+  function paint(p) {
+    const cell = p.audio.parentElement;
+    if (cell && cell.dataset && cell.dataset.voiceMessageV55 === p.id && !stale(p)) draw(cell, p.s);
+  }
+  /* Прежний код перерисовал ячейку (новые сообщения, обновление списка): возвращаем тот же плеер на место,
+     чтобы прослушивание не обрывалось и место не терялось. */
+  function reattach(p, cell) {
+    for (const node of [...cell.children]) if (isLoader(node) || isSize(node)) node.remove();
+    cell.prepend(p.audio);
+    p.missing = 0;
+    if (p.playing) start(p);
+  }
+  function decorate(s) {
+    if (!alive(s)) return;
+    const owner = me();
+    for (const cell of s.host.querySelectorAll('[data-voice-message-v55]')) {
+      const id = cell.dataset.voiceMessageV55;
+      let p = players.get(pkey(s, id)) || null;
+      if (p && (p.s !== s || p.owner !== owner)) { retire(p); p = null; }
+      if (p && !p.audio.isConnected) reattach(p, cell);
+      const audio = audioOf(cell);
+      if (!audio && !loaderOf(cell)) { [...cell.children].find(node => node.dataset && 'voiceToolsV124' in node.dataset)?.remove(); continue; }
+      if (audio && (!p || p.audio !== audio)) { const row = meta.get(owner + '|' + id); if (row) p = adopt(row, cell, s, audio, null); }
+      draw(cell, s);
+    }
+    /* Вся история загружена, а сообщения с сохранённым местом в ней нет: оно удалено — запись о нём стираем. */
+    if (s.moreKnown && !s.more && owner) {
+      const ids = new Set(s.rows.map(m => m.id)), gone = Object.entries(load(owner).items).filter(([id, e]) => e.c === s.key && !ids.has(id)).map(([id]) => id);
+      if (gone.length) update(owner, data => { for (const id of gone) delete data.items[id]; });
+    }
+  }
+  const baseLoad = loadVoiceMessagesV55;
+  loadVoiceMessagesV55 = async function (s) {
+    try {
+      /* После перерисовки списка ячейки пустые, а прежний код обновляет их не чаще раза в 30 секунд: просим обновить сразу. */
+      const owner = me();
+      if (alive(s) && [...s.host.querySelectorAll('[data-voice-message-v55]')].some(cell => !cell.firstElementChild && meta.has(owner + '|' + cell.dataset.voiceMessageV55))) s.voiceAtV55 = 0;
+      decorate(s);
+    } catch {}
+    const result = await baseLoad.apply(this, arguments);
+    try { decorate(s); } catch {}
+    return result;
+  };
+
+  function syncRate() {
+    for (const p of players.values()) setRate(p);
+    const s = visibleChat();
+    if (s) for (const cell of s.host.querySelectorAll('[data-voice-message-v55]')) if (audioOf(cell) || loaderOf(cell)) draw(cell, s);
+  }
+  function go(p, act) {
+    const saved = entry(p.owner, p.id);
+    p.note = '';
+    if (act === 'restart') p.done = false;
+    p.pending = { t: act === 'resume' && resumable(saved, duration(p)) ? saved.t : 0, play: true };
+    if (p.audio.readyState >= 1) applyPending(p);
+    else {
+      /* Нажатие пользователя: запускаем сразу (так требуют телефоны), место выставится, когда придут данные о записи. */
+      if (!p.audio.muted && p.pending.t > 0) { p.audio.muted = true; p.unmute = true; clearTimeout(p.unmuteTimer); p.unmuteTimer = setTimeout(() => unmute(p), 4000); }
+      start(p);
+    }
+    try { p.audio.focus({ preventScroll: true }); } catch {}
+  }
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('[data-voice-act-v124]');
+    if (!button || button.disabled) return;
+    const cell = button.closest('[data-voice-message-v55]'), s = stateOf(cell);
+    if (!cell || !s) return;
+    event.preventDefault();
+    const act = button.dataset.voiceActV124, p = players.get(pkey(s, cell.dataset.voiceMessageV55)) || null, owner = me();
+    if (act === 'speed') {
+      const current = p && Number.isFinite(p.audio.playbackRate) ? p.audio.playbackRate : rateOf(owner);
+      const next = SPEEDS[(SPEEDS.indexOf(current) + 1) % SPEEDS.length] || 1;
+      update(owner, data => { data.rate = next; });
+      syncRate();
+      return;
+    }
+    if (act === 'retry') { if (p) recover(p, true); return; }
+    if (act !== 'resume' && act !== 'restart') return;
+    if (p && p.audio.isConnected && p.state !== 'gone') return go(p, act);
+    const loader = loaderOf(cell);
+    if (!loader || loader.disabled) return;
+    intents.set(cell, act); cellNotes.delete(cell);
+    loader.click();
+  });
+  /* Одновременно звучит одно: чужой звук на странице (предпрослушивание записи, звонок) ставит голосовые на паузу. */
+  document.addEventListener('play', event => {
+    const target = event.target;
+    if (!target || typeof target.pause !== 'function') return;
+    for (const p of players.values()) if (p.audio === target) return;
+    for (const p of players.values()) { try { if (!p.audio.paused) p.audio.pause(); } catch {} }
+  }, true);
+
+  /* ---------- Закрытие переписки, страницы и смена аккаунта ---------- */
+  if (typeof cleanupChatV37 === 'function') {
+    const base = cleanupChatV37;
+    cleanupChatV37 = function () { try { shutdown(); } catch {} return base.apply(this, arguments); };
+  }
+  const flush = () => { for (const p of players.values()) { try { save(p, true); } catch {} } };
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  let lastOwner = me();
+  setInterval(() => {
+    try {
+      const owner = me();
+      if (owner !== lastOwner) { lastOwner = owner; shutdown(); meta.clear(); }
+      const s = visibleChat();
+      for (const p of [...players.values()]) {
+        if (p.owner !== owner || p.s !== s) { retire(p); continue; }
+        if (!p.audio.isConnected) { p.missing += 1; if (p.missing > 4) retire(p); continue; }
+        if (p.playing) save(p, false);
+      }
+      if (s) decorate(s);
+    } catch { /* следующая проверка — через секунду */ }
+  }, 1000);
+
+  window.gimiVoiceV124 = { speeds: SPEEDS.slice(), get persistent() { return diskOk(); }, entry: id => entry(me(), id), rate: () => rateOf(me()) };
+})();
+
+;
+/* updated-v124.js */
+/* Гими v124 — отметка «Предложение обновлено» и раскрываемое «Было → Стало».
+   Покупатель видит, какие предложения продавцы изменили после того, как он открывал их в последний раз:
+   в списке предложений желания, в «Моих делах» и в сравнении. Номер версии, снимки условий и отметку «просмотрено»
+   ведёт сервер (gimi_offer_updates_v124); здесь только показ и подтверждение просмотра.
+   • Получение отметок просмотром не считается. Просмотром считается карточка предложения (или сравнение),
+     которая действительно была на экране с актуальными условиями: серверу передаётся номер именно той версии,
+     которая показана. Более новая версия остаётся непросмотренной.
+   • Отметка, с которой покупатель открыл желание, остаётся на экране до его закрытия — чтобы «Было → Стало»
+     можно было прочитать; при следующем открытии её уже нет.
+   • Если продавец изменил условия, пока покупатель смотрит, карточка обновляется и получает отметку;
+     такое изменение подтверждается только действием покупателя (раскрыл «Было → Стало») или следующим открытием.
+   • Условия уже выбранной сделки берутся из её собственного снимка и от правок предложения не зависят.
+
+   ПЕРЕЧЕНЬ ЗНАЧИМЫХ УСЛОВИЙ на сайте — таблица FIELDS ниже (на сервере — gimi_v124_private.terms()).
+   Новое условие = одна запись в FIELDS; условие без записи всё равно попадёт в «Было → Стало» под своим ключом. */
+(() => {
+  'use strict';
+  const safe = value => (typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])));
+  const say = text => { if (typeof toast === 'function') toast(text); };
+  const me = () => (typeof user !== 'undefined' && user ? user.id : null);
+  const FN = 'gimi_offer_updates_v124';
+  const POLL = 20000;          // пока открыто желание или сравнение — раз в 20 секунд проверяем, не изменились ли условия
+  const MARKS_EVERY = 30000;   // отметки для «Моих дел» — не чаще раза в 30 секунд
+  const TICK = 500, DWELL = 2; // карточка считается показанной, если была на экране две проверки подряд (около секунды)
+  const missing = error => ['PGRST202', '42883'].includes(error?.code) || /Could not find the function|does not exist/i.test(error?.message || '');
+  const blank = value => value == null || value === '';
+  const eq = (a, b) => (blank(a) ? null : String(a)) === (blank(b) ? null : String(b));
+  const norm = text => String(text ?? '').replace(/\r\n/g, '\n').trim();
+  const stamp = iso => (blank(iso) ? null : Date.parse(iso));
+  const when = iso => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? String(iso) : date.toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  const rub = value => (typeof money === 'function' ? money(value) : Number(value).toLocaleString('ru-RU') + ' ₽');
+  const offerById = id => (typeof offers !== 'undefined' ? offers.find(o => o.id === id) : null) || null;
+  const mineWish = id => { const request = typeof requests !== 'undefined' ? requests.find(r => r.id === id) : null; return !!request && !!me() && request.buyer_id === me(); };
+  const overlayOpen = () => !!document.getElementById('overlay')?.classList.contains('show');
+  const tradeMeta = id => (typeof tradeOfferMetaV55 !== 'undefined' ? tradeOfferMetaV55.get(id) : null);
+  const sellerName = offer => (offer && typeof offerReputation === 'function' && offerReputation(offer)?.name) || 'Продавец';
+
+  /* ═════════ ПЕРЕЧЕНЬ ЗНАЧИМЫХ УСЛОВИЙ (единственное место на сайте) ═════════
+     keys   — ключи снимка условий, как их отдаёт сервер (gimi_v124_private.terms);
+     label  — подпись строки в «Было → Стало»; text(снимок) — значение словами; none — что писать, если значения нет.
+     Сверка «на экране показано то же, что в снимке» (без неё просмотр не подтверждается):
+       row    — одноимённое свойство строки offers[] (для одного ключа); при расхождении строка перечитывается с сервера;
+       shown(offer) → [значение для каждого ключа] из данных другого модуля, reload(requestId, ids) — как их перечитать;
+       put(offer, снимок) — записать значение из снимка прямо в данные страницы;
+       same(показано, в снимке) — своё сравнение (по умолчанию — как строки, пустые значения равны).
+     Запись без row/shown не сверяется: условие видно только в «Было → Стало».
+     Пример нового условия, если оно хранится столбцом public.offers.price_unit:
+       { keys: ['price_unit'], label: 'Единица цены', none: 'не указана', text: t => t.price_unit || '', row: 'price_unit' }
+     Строки вида «Метка: значение» внутри описания предложения разбираются сами — для них запись не нужна. */
+  const AVAIL = { in_stock: 'В наличии', to_order: 'Под заказ', expected: 'Сейчас нет, ожидается' };
+  const period = (from, to) => { const api = window.gimiAvailabilityV119; return api?.period ? api.period(from, to) : [from, to].filter(Boolean).join(' — '); };
+  const availShown = offer => { const api = window.gimiAvailabilityV119; if (!api || api.unavailable) return undefined; return api.state(offer.id) || {}; };
+  const reloadAvailability = requestId => window.gimiAvailabilityV119.loadRequest(requestId);
+  const reloadAlternative = requestId => window.gimiAltV117.loadOffers(requestId, true);
+  async function reloadPhotos(requestId, ids) {
+    const owner = me(), { data, error } = await db.from('offer_images').select('id,offer_id,path,created_at').in('offer_id', ids).order('created_at');
+    if (error) throw error;
+    if (me() === owner && typeof offerImages !== 'undefined') offerImages = [...offerImages.filter(i => !ids.includes(i.offer_id)), ...(data || [])];
+  }
+  const FIELDS = [
+    { keys: ['price'], label: 'Цена продавца', none: 'не указана', text: t => (blank(t.price) ? '' : rub(t.price)),
+      row: 'price', same: (shown, snap) => Number(shown) === Number(snap) },
+    { keys: ['valid_until'], label: 'Цена действует до', none: 'без срока', text: t => (blank(t.valid_until) ? '' : when(t.valid_until)),
+      shown: offer => [offer.valid_until || tradeMeta(offer.id)?.valid_until], same: (shown, snap) => stamp(shown) === stamp(snap),
+      put: (offer, t) => { offer.valid_until = t.valid_until ?? null; const meta = tradeMeta(offer.id); if (meta) meta.valid_until = t.valid_until ?? null; } },
+    { keys: ['availability', 'expected_from', 'expected_to'], label: 'Наличие', none: 'не указано',
+      text: t => (blank(t.availability) ? '' : t.availability === 'expected' ? `${AVAIL.expected}: ${period(t.expected_from, t.expected_to) || 'срок не указан'}` : AVAIL[t.availability] || String(t.availability)),
+      shown: offer => { const a = availShown(offer); return a && [a.status, a.expected_from, a.expected_to]; }, reload: reloadAvailability },
+    { keys: ['availability_note'], label: 'Комментарий о наличии', none: 'нет', text: t => String(t.availability_note || ''),
+      shown: offer => { const a = availShown(offer); return a && [a.note]; }, reload: reloadAvailability },
+    { keys: ['alternative'], label: 'Отличия от желания', none: 'не отмечены',
+      text: t => (blank(t.alternative) ? '' : t.alternative === 'да' ? 'Альтернатива, отличия не описаны' : String(t.alternative)),
+      shown: offer => { const api = window.gimiAltV117; if (!api) return undefined; const item = api.altOf(offer); return [item ? String(item.diff || '').trim() || 'да' : null]; },
+      same: (shown, snap) => eq(shown, blank(snap) ? null : String(snap).trim()), reload: reloadAlternative },
+    { keys: ['photos'], label: 'Фото', none: 'нет', text: t => (Number(t.photos) > 0 ? String(Number(t.photos)) + ' шт.' : ''),
+      shown: offer => (typeof offerImages === 'undefined' ? undefined : [offerImages.filter(i => i.offer_id === offer.id).length || null]), reload: reloadPhotos },
+    /* Описание: строки условий («Состояние товара: …», «Получение товара: …», «Гарантия: …») показываются по отдельности, текст продавца — отдельной строкой. */
+    { keys: ['description'], label: 'Описание продавца', none: 'нет', split: true, row: 'description', same: (shown, snap) => norm(shown) === norm(snap) }
+  ];
+  /* ═════════ конец перечня ═════════ */
+
+  /* ---------- «Было → Стало» по двум снимкам ---------- */
+  function parseDescription(text) {
+    const source = norm(text), terms = new Map();
+    if (!source.startsWith('Условия предложения:\n')) return { terms, rest: source };
+    const cut = source.indexOf('\n\n'), block = cut < 0 ? source : source.slice(0, cut);
+    for (const line of block.split('\n').slice(1)) { const at = line.indexOf(': '); if (at > 0) terms.set(line.slice(0, at).trim(), line.slice(at + 2).trim()); else if (line.trim()) terms.set(line.trim(), 'да'); }
+    return { terms, rest: cut < 0 ? '' : source.slice(cut + 2).trim() };
+  }
+  function descriptionRows(field, was, now) {
+    const a = parseDescription(was.description), b = parseDescription(now.description), out = [];
+    /* Точные данные о наличии показаны своей строкой: одноимённую строку из текста описания не повторяем. */
+    const exact = !blank(was.availability) || !blank(now.availability);
+    for (const label of new Set([...b.terms.keys(), ...a.terms.keys()])) {
+      if (label === 'Наличие' && exact) continue;
+      if (!eq(a.terms.get(label), b.terms.get(label))) out.push({ label, was: a.terms.get(label) || 'не указано', now: b.terms.get(label) || 'не указано' });
+    }
+    if (a.rest !== b.rest) out.push({ label: field.label, was: a.rest || field.none, now: b.rest || field.none });
+    return out;
+  }
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  function rows(was, now) {
+    const a = was || {}, b = now || {}, out = [], used = new Set();
+    for (const field of FIELDS) {
+      field.keys.forEach(key => used.add(key));
+      if (field.keys.every(key => same(a[key], b[key]))) continue;
+      if (field.split) { out.push(...descriptionRows(field, a, b)); continue; }
+      const before = field.text(a) || field.none, after = field.text(b) || field.none;
+      if (before !== after) out.push({ label: field.label, was: before, now: after });
+    }
+    /* Условие, которого ещё нет в перечне: показываем как есть, чтобы изменение не осталось незамеченным. */
+    for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      if (used.has(key) || same(a[key], b[key])) continue;
+      const show = value => (blank(value) ? 'не указано' : typeof value === 'object' ? JSON.stringify(value) : String(value));
+      out.push({ label: key, was: show(a[key]), now: show(b[key]) });
+    }
+    return out;
+  }
+  function diffMarkup(was, now) {
+    if (was == null) return '<p>Показать, что именно изменилось, не можем: прежние условия не сохранились. Актуальные условия — в самом предложении.</p>';
+    const list = rows(was, now);
+    if (!list.length) return '<p>Продавец обновил предложение. Актуальные условия — в самом предложении.</p>';
+    return `<dl class="upd-list-v124">${list.map(row => `<div><dt>${safe(row.label)}</dt><dd><span class="upd-was-v124"><span class="upd-tag-v124">Было</span>${safe(row.was)}</span><span class="upd-now-v124"><span class="upd-tag-v124">Стало</span>${safe(row.now)}</span></dd></div>`).join('')}</dl>`;
+  }
+
+  /* ---------- Состояние ---------- */
+  const srv = new Map();        // предложение → последняя запись сервера { revision, seen_revision, updated, changed_at, was, now, request_id }
+  const sticky = new Map();     // предложение → { was }: отметка, показанная в текущем просмотре желания (держится до его закрытия)
+  const live = new Set();       // предложения, изменённые, пока покупатель смотрел: подтверждаются только его действием
+  const verified = new Map();   // предложение → версия, с которой сверены показанные данные
+  const displayed = new Map();  // предложение → версия, которая точно была на экране в этом просмотре
+  const dwell = new Map();      // предложение → { rev, n }: сколько проверок подряд карточка на экране
+  const opened = new Set();     // раскрытые «Было → Стало»: id предложения или «wish:<id желания>»
+  const wishMarks = new Map();  // желание → отметки для «Моих дел»
+  const stateBusy = new Map(), seenQueue = new Map(), seenSent = new Map();
+  let unavailable = false, lastUser = null, session = null, marksAt = 0, marksBusy = false, seenTimer = null, seenBusy = false, seenBlocked = false, seenRetryAt = 0, seenDelay = 5000;
+  /* Смена аккаунта: чужие отметки, версии и очередь подтверждений не остаются в памяти и не попадают на экран. */
+  function fresh() {
+    const now = me();
+    if (now === lastUser) return;
+    lastUser = now; session = null;
+    for (const store of [srv, sticky, live, verified, displayed, dwell, opened, wishMarks, stateBusy, seenQueue, seenSent]) store.clear();
+    clearTimeout(seenTimer); marksAt = 0; seenBlocked = false; seenRetryAt = 0; seenDelay = 5000;
+    for (const host of document.querySelectorAll('[data-upd-v124],[data-upd-wish-v124],[data-upd-error-v124],[data-upd-select-v124]')) host.remove();
+    for (const node of document.querySelectorAll('[data-upd-compare-v124],.upd-compare-row-v124')) node.hidden = true;
+  }
+  async function rpc(action, data) {
+    const { data: result, error } = await db.rpc(FN, { p_action: action, p_data: data || {} });
+    if (error) throw error;
+    if (result == null) throw new Error('Сервер вернул пустой ответ. Повторите попытку.');
+    return result;
+  }
+  function switchOff() {
+    unavailable = true; session = null;
+    for (const host of document.querySelectorAll('[data-upd-v124],[data-upd-wish-v124],[data-upd-error-v124],[data-upd-compare-v124],.upd-compare-row-v124')) host.hidden = true;
+  }
+
+  /* ---------- Отметка на экране ---------- */
+  function markOf(id) {
+    const item = srv.get(id), kept = sticky.get(id);
+    if (!item || !kept || !session || item.request_id !== session.request) return null;
+    if (kept.was != null && !rows(kept.was, item.now).length) return null;   // условия вернулись к тем, что покупатель уже видел
+    return { offer_id: id, revision: item.revision, was: kept.was, now: item.now, changed_at: item.changed_at, live: live.has(id) };
+  }
+  function inner(id, mark, place) {
+    const offer = offerById(id), open = opened.has(id), bodyId = `upd-${place}-${id}`;
+    const chosen = typeof deals !== 'undefined' && deals.some(d => d.offer_id === id);
+    return `<p class="upd-head-v124">${place === 'compare' ? `<b class="upd-name-v124">${safe(sellerName(offer))}</b>` : ''}<span class="upd-chip-v124">Предложение обновлено</span>${mark.changed_at ? `<span class="upd-when-v124">изменено ${safe(when(mark.changed_at))}</span>` : ''}</p>`
+      + (mark.live ? '<p class="upd-live-v124">Продавец изменил условия, пока вы смотрели. На экране уже новые условия — раскройте «Было → Стало», чтобы сравнить.</p>' : '')
+      + `<button type="button" class="upd-toggle-v124" data-upd-toggle-v124="${safe(id)}" aria-expanded="${open}" aria-controls="${bodyId}" aria-label="Что изменилось: было и стало">Было → Стало</button>`
+      + `<div class="upd-body-v124" id="${bodyId}"${open ? '' : ' hidden'}>${diffMarkup(mark.was, mark.now)}${chosen ? '<p class="upd-note-v124">Сделка идёт на условиях, согласованных при выборе продавца: эта правка их не меняет.</p>' : ''}</div>`;
+  }
+  const sign = text => { let hash = 5381; for (let i = 0; i < text.length; i++) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0; return String(hash); };
+  function hostMarkup(id, place) {
+    const mark = markOf(id), html = mark ? inner(id, mark, place) : '';
+    return `<div class="upd-v124" data-upd-v124="${safe(id)}" data-upd-place="${place}" data-upd-rev="${verified.get(id) || ''}" data-upd-sig="${sign(html)}"${mark ? '' : ' hidden'}>${html}</div>`;
+  }
+  const cellMarkup = id => (markOf(id) ? '<span class="upd-chip-v124">Обновлено</span>' : 'Без изменений');
+  function refill(host, html) {
+    const signature = sign(html);
+    if (host.dataset.updSig === signature) return;
+    const focused = host.contains(document.activeElement) ? document.activeElement : null, focusKey = focused?.dataset?.updToggleV124 || '';
+    host.dataset.updSig = signature; host.innerHTML = html;
+    if (focusKey) host.querySelector(`[data-upd-toggle-v124="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+  }
+  function paint() {
+    for (const host of document.querySelectorAll('[data-upd-v124]')) {
+      const id = host.dataset.updV124, mark = markOf(id);
+      host.dataset.updRev = String(verified.get(id) || '');
+      refill(host, mark ? inner(id, mark, host.dataset.updPlace || 'card') : '');
+      host.hidden = !mark;
+    }
+    for (const cell of document.querySelectorAll('[data-upd-cell-v124]')) { const html = cellMarkup(cell.dataset.updCellV124); if (cell.innerHTML !== html) cell.innerHTML = html; }
+    for (const section of document.querySelectorAll('[data-upd-compare-v124]')) {
+      const any = [...section.querySelectorAll('[data-upd-v124]')].some(host => !host.hidden);
+      section.hidden = !any;
+      const row = section.parentElement?.querySelector('.upd-compare-row-v124'); if (row) row.hidden = !any;
+    }
+  }
+
+  /* ---------- Сверка: на экране то же, что в снимке сервера ---------- */
+  function mismatches(offer, now) {
+    const out = [];
+    for (const field of FIELDS) {
+      let shown;
+      try { shown = field.row ? [offer[field.row]] : field.shown ? field.shown(offer) : undefined; } catch { shown = undefined; }
+      if (!shown) continue;                                  // сверить нечем: условие видно только в «Было → Стало»
+      const equal = field.same || eq;
+      if (!field.keys.every((key, index) => equal(shown[index], now[key]))) out.push(field);
+    }
+    return out;
+  }
+  async function refetchRows(ids, who) {
+    const columns = [...new Set(['id', 'request_id', 'seller_id', 'price', 'description', 'created_at', 'valid_until', ...FIELDS.map(field => field.row).filter(Boolean)])].join(',');
+    const { data, error } = await db.from('offers').select(columns).in('id', ids);
+    if (error || me() !== who) return false;
+    let changed = false;
+    for (const row of data || []) { const offer = offerById(row.id); if (offer) { Object.assign(offer, row); changed = true; } }
+    return changed;
+  }
+  /* Данные страницы приводятся к снимку сервера; версия считается сверенной, только когда расхождений не осталось. */
+  async function sync(requestId, items, who) {
+    const pairs = () => items.map(item => [item, offerById(item.offer_id)]).filter(pair => pair[1]);
+    const rowIds = new Set(), reloads = new Map();
+    let changed = false, unsettled = false;
+    for (const [item, offer] of pairs()) for (const field of mismatches(offer, item.now || {})) {
+      if (field.row) rowIds.add(offer.id);
+      else if (field.reload) { if (!reloads.has(field.reload)) reloads.set(field.reload, new Set()); reloads.get(field.reload).add(offer.id); }
+    }
+    if (rowIds.size) { try { changed = (await refetchRows([...rowIds], who)) || changed; } catch {} if (me() !== who) return null; }
+    for (const [reload, ids] of reloads) { try { await reload(requestId, [...ids]); changed = true; } catch {} if (me() !== who) return null; }
+    for (const [item, offer] of pairs()) {
+      const now = item.now || {};
+      for (const field of mismatches(offer, now)) if (field.put) { try { field.put(offer, now); changed = true; } catch {} }
+      if (srv.get(item.offer_id) !== item) continue;        // пока сверяли, пришла более новая версия
+      if (mismatches(offer, now).length) { if ((verified.get(item.offer_id) || 0) >= item.revision) verified.delete(item.offer_id); unsettled = true; }
+      else verified.set(item.offer_id, item.revision);
+    }
+    return { changed, unsettled };
+  }
+  function redraw(requestId) {
+    if (!overlayOpen()) return;
+    const sheet = document.getElementById('modal'), list = document.getElementById('requestOffers');
+    if (sheet && list?.isConnected && sheet.contains(list) && list.dataset.requestId === requestId && typeof drawDetailedRequestOffers === 'function') {
+      const top = sheet.scrollTop, focusKey = list.contains(document.activeElement) ? document.activeElement.dataset?.updToggleV124 || '' : '';
+      drawDetailedRequestOffers(requestId, list);
+      sheet.scrollTop = top;
+      if (focusKey) list.querySelector(`[data-upd-toggle-v124="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+    }
+    const comparison = document.getElementById('offerComparisonDetails');
+    if (sheet && comparison?.isConnected && sheet.contains(comparison) && typeof comparisonRequestId !== 'undefined' && comparisonRequestId === requestId && typeof detailedOfferComparisonMarkup === 'function') {
+      const request = requests.find(r => r.id === requestId), selected = offers.filter(o => o.request_id === requestId && comparisonOfferIds.has(o.id));
+      if (request && selected.length) {
+        const expanded = typeof captureComparisonV53 === 'function' ? captureComparisonV53(comparison) : [], horizontal = comparison.querySelector('.offer-comparison-scroll')?.scrollLeft || 0, vertical = sheet.scrollTop;
+        comparison.innerHTML = detailedOfferComparisonMarkup(request, selected);
+        const panel = comparison.querySelector('[data-auction-panel]');
+        if (panel && typeof auctionPanelContent === 'function' && typeof cachedAuction === 'function') panel.innerHTML = auctionPanelContent(request, cachedAuction(requestId));
+        const scroll = comparison.querySelector('.offer-comparison-scroll'); if (scroll) scroll.scrollLeft = horizontal;
+        if (typeof restoreComparisonV53 === 'function') restoreComparisonV53(comparison, expanded);
+        sheet.scrollTop = vertical;
+        if (typeof loadOfferGallery === 'function') for (const offer of selected) loadOfferGallery(offer.id);
+        if (typeof updateAuctionControls === 'function') updateAuctionControls(requestId);
+      }
+    }
+  }
+  function errorNote(requestId, show) {
+    const sheet = document.getElementById('modal'), list = document.getElementById('requestOffers'), existing = sheet?.querySelector('[data-upd-error-v124]');
+    const here = !!sheet && !!list?.isConnected && sheet.contains(list) && list.dataset.requestId === requestId;
+    if (!show) { if (existing && here) existing.remove(); return; }
+    if (!here || existing || !overlayOpen() || !(typeof offers !== 'undefined' && offers.some(o => o.request_id === requestId))) return;
+    list.insertAdjacentHTML('beforebegin', '<p class="notice small upd-error-v124" data-upd-error-v124 role="alert"><span>Не удалось проверить, менялись ли предложения. Проверьте соединение.</span><button type="button" class="mini-link" data-upd-retry-v124>Повторить</button></p>');
+  }
+
+  /* ---------- Версии предложений одного желания ---------- */
+  function loadState(requestId, options = {}) {
+    fresh();
+    if (!me() || unavailable || !requestId || typeof db === 'undefined' || !db) return Promise.resolve(false);
+    if (stateBusy.has(requestId)) return stateBusy.get(requestId);
+    const who = me();
+    if (session?.request === requestId) session.stateAt = Date.now();
+    const job = (async () => {
+      try {
+        const result = await rpc('state', { request_id: requestId });
+        if (me() !== who) return false;
+        const inSession = session?.request === requestId, taken = [];
+        let arrived = false;
+        for (const item of result.items || []) {
+          if (!item?.offer_id || !(item.revision >= 1)) continue;
+          const id = item.offer_id, prev = srv.get(id);
+          if (prev && prev.revision > item.revision) continue;                      // ответ старее уже известного
+          /* Подтверждение просмотра могло прийти позже, чем сервер собрал этот ответ: известное не понижаем. */
+          if (prev && (prev.seen_revision || 0) > (item.seen_revision || 0)) { item.seen_revision = prev.seen_revision; if (item.seen_revision >= item.revision) item.updated = false; }
+          item.request_id = item.request_id || requestId;
+          srv.set(id, item); taken.push(item);
+          if (!inSession) continue;
+          const newer = !!prev && item.revision > prev.revision;
+          if (newer && (displayed.get(id) || 0) >= 1) {
+            /* Покупатель уже видел прежнюю версию в этом просмотре: изменение пришло у него на глазах. */
+            if (!sticky.has(id)) sticky.set(id, { was: prev.now || null });
+            live.add(id); opened.delete(id); arrived = true;   // «Было → Стало» сворачивается: раскрыв его снова, покупатель подтверждает, что видел новое изменение
+          } else if (item.updated && !sticky.has(id)) sticky.set(id, { was: item.was ?? null });
+        }
+        const outcome = await sync(requestId, taken, who);
+        if (!outcome || me() !== who) return false;
+        if (outcome.changed) redraw(requestId);
+        paint(); errorNote(requestId, false);
+        if (arrived) say('Продавец изменил предложение. Условия на экране обновлены');
+        /* Данные на экране новее снимка (продавец правит прямо сейчас): запросим версии ещё раз. */
+        if (outcome.unsettled && session?.request === requestId && (session.resync = (session.resync || 0) + 1) <= 3) setTimeout(() => { if (session?.request === requestId) loadState(requestId); }, 1500);
+        return true;
+      } catch (error) {
+        if (me() !== who) return false;
+        if (missing(error)) { switchOff(); return false; }
+        if (options.user) errorNote(requestId, true);
+        return false;
+      } finally { if (stateBusy.get(requestId) === job) stateBusy.delete(requestId); }
+    })();
+    stateBusy.set(requestId, job);
+    return job;
+  }
+
+  /* ---------- Подтверждение просмотра ---------- */
+  function queueSeen(id, revision) {
+    if (seenBlocked || unavailable || !revision || Date.now() < seenRetryAt) return;
+    const item = srv.get(id);
+    if (!item || (item.seen_revision || 0) >= revision || revision > item.revision) return;
+    if ((seenQueue.get(id) || 0) >= revision || (seenSent.get(id) || 0) >= revision) return;
+    seenQueue.set(id, revision);
+    clearTimeout(seenTimer); seenTimer = setTimeout(flushSeen, 120);
+  }
+  async function flushSeen() {
+    if (seenBusy || !seenQueue.size) return;
+    const who = me();
+    if (!who || typeof db === 'undefined' || !db) { seenQueue.clear(); return; }
+    const batch = [...seenQueue].slice(0, 50).map(([offer_id, revision]) => ({ offer_id, revision }));
+    for (const row of batch) { seenQueue.delete(row.offer_id); seenSent.set(row.offer_id, row.revision); }
+    seenBusy = true;
+    let again = null;
+    try {
+      const result = await rpc('seen', { items: batch });
+      if (me() !== who) return;
+      seenDelay = 5000;
+      for (const row of result.items || []) {
+        const item = srv.get(row.offer_id); if (!item) continue;
+        item.seen_revision = Math.max(item.seen_revision || 0, row.seen_revision || 0);
+        if (item.seen_revision >= item.revision) item.updated = false;
+        if (row.revision > item.revision) again = item.request_id;              // пока подтверждали, продавец изменил условия ещё раз
+        for (const [wish, list] of wishMarks) {
+          const rest = list.filter(mark => mark.offer_id !== row.offer_id || mark.revision > item.seen_revision);
+          if (rest.length !== list.length) { if (rest.length) wishMarks.set(wish, rest); else wishMarks.delete(wish); }
+        }
+      }
+      paintActivity();
+    } catch (error) {
+      if (me() !== who) return;
+      for (const row of batch) if (seenSent.get(row.offer_id) === row.revision) seenSent.delete(row.offer_id);
+      if (missing(error)) { switchOff(); return; }
+      if (error?.code === '42501') { seenBlocked = true; return; }               // аккаунту это действие недоступно: отметки остаются
+      /* Нет связи или версия устарела: отметка остаётся, подтверждение повторится позже само. */
+      seenRetryAt = Date.now() + seenDelay; seenDelay = Math.min(seenDelay * 2, 60000);
+      if (['22023', 'P0002'].includes(error?.code)) again = session?.request || null;
+    } finally {
+      seenBusy = false;
+      if (me() === who) {
+        if (again && session?.request === again) loadState(again);
+        if (seenQueue.size) { clearTimeout(seenTimer); seenTimer = setTimeout(flushSeen, 120); }
+      }
+    }
+  }
+
+  /* ---------- Просмотр желания: начало, конец, что сейчас на экране ---------- */
+  function enter(requestId) {
+    fresh();
+    if (unavailable || !mineWish(requestId)) return false;
+    if (session?.request !== requestId) { finish(false); session = { request: requestId, stateAt: 0, resync: 0 }; }
+    return true;
+  }
+  function finish(reload = true) {
+    if (!session) return;
+    session = null;
+    sticky.clear(); live.clear(); dwell.clear(); displayed.clear();
+    for (const key of [...opened]) if (!key.startsWith('wish:')) opened.delete(key);
+    paint();
+    if (reload) Promise.resolve(flushSeen()).catch(() => {}).finally(() => { loadMarks(true); });
+  }
+  /* Содержимое свёрнутого блока <details> браузер не рисует, хотя размеры у него есть: такое на экране не считается. */
+  const folded = node => { for (let fold = node.parentElement?.closest('details'); fold; fold = fold.parentElement?.closest('details')) if (!fold.open && !fold.querySelector(':scope > summary')?.contains(node)) return true; return false; };
+  function onScreen(node) {
+    if (!node?.isConnected || folded(node)) return false;
+    const box = node.getBoundingClientRect(), sheet = document.getElementById('modal')?.getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0) return false;
+    const top = Math.max(0, sheet ? sheet.top : 0), bottom = Math.min(innerHeight, sheet ? sheet.bottom : innerHeight);
+    return Math.min(box.bottom, bottom) - Math.max(box.top, top) >= Math.min(box.height * 0.6, 200);
+  }
+  /* Что в карточке показывает актуальные условия: краткий блок (цена, срок, получение), иначе — итог, иначе — сама карточка. */
+  const cardFace = card => card.querySelector(':scope > .offer-brief-v59') || [...card.querySelectorAll('.offer-summary-v50')].find(node => !folded(node)) || card;
+  function watched(requestId) {
+    const out = [], sheet = document.getElementById('modal');
+    if (!sheet) return out;
+    const list = document.getElementById('requestOffers');
+    if (list?.isConnected && sheet.contains(list) && list.dataset.requestId === requestId) {
+      for (const host of list.querySelectorAll('[data-upd-v124]')) { const card = host.closest('[data-offer-id]'); if (card) out.push([host.dataset.updV124, host, cardFace(card), host.hidden ? null : host.querySelector('.upd-body-v124:not([hidden])')]); }
+    }
+    const comparison = document.getElementById('offerComparisonDetails');
+    if (comparison?.isConnected && sheet.contains(comparison) && typeof comparisonRequestId !== 'undefined' && comparisonRequestId === requestId) {
+      for (const host of comparison.querySelectorAll('[data-upd-v124]')) out.push([host.dataset.updV124, host, host.hidden ? comparison : host, null]);
+    }
+    return out;
+  }
+  setInterval(() => {
+    try {
+      fresh();
+      if (!session) return;
+      if (!overlayOpen()) { finish(); return; }
+      const current = session, visible = document.visibilityState === 'visible', items = visible ? watched(current.request) : [], here = new Set();
+      for (const [id, host, face, diff] of items) {
+        const revision = Number(host.dataset.updRev) || 0;
+        /* Актуальные условия на экране: краткий блок карточки либо раскрытое «Было → Стало» (в нём есть «Стало»). */
+        if (!revision || !(onScreen(face) || (diff && onScreen(diff)))) continue;
+        here.add(id);
+        const seen = dwell.get(id);
+        if (!seen || seen.rev !== revision) { dwell.set(id, { rev: revision, n: 1 }); continue; }
+        if (++seen.n < DWELL) continue;
+        if ((displayed.get(id) || 0) < revision) displayed.set(id, revision);
+        if (!live.has(id)) queueSeen(id, revision);
+      }
+      for (const id of [...dwell.keys()]) if (!here.has(id)) dwell.delete(id);
+      if (visible && items.length && Date.now() - current.stateAt >= POLL) loadState(current.request);
+    } catch { /* следующая проверка — через полсекунды */ }
+  }, TICK);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') { dwell.clear(); return; }
+    try {
+      if (session && overlayOpen() && Date.now() - session.stateAt > 3000 && watched(session.request).length) loadState(session.request);
+      else if (!overlayOpen()) loadMarksIfShown();
+    } catch {}
+  });
+
+  /* ---------- Карточка предложения ---------- */
+  if (typeof compactOfferCardV34 === 'function') {
+    const base = compactOfferCardV34;
+    compactOfferCardV34 = function (offer, request, deal, mine) {
+      const html = base.apply(this, arguments);
+      try {
+        fresh();
+        if (!offer?.id || typeof html !== 'string' || unavailable || !me() || !mine || request?.buyer_id !== me()) return html;
+        const template = document.createElement('template'); template.innerHTML = html;
+        const card = template.content.firstElementChild; if (!card) return html;
+        const block = document.createElement('template'); block.innerHTML = hostMarkup(offer.id, 'card');
+        /* Отметка — над кратким блоком карточки: она должна быть видна сразу, а не внутри свёрнутых подробностей. */
+        const anchor = card.querySelector(':scope > .offer-brief-v59') || card.querySelector(':scope > .offer-summary-v50');
+        if (anchor) anchor.before(block.content.firstElementChild); else card.prepend(block.content.firstElementChild);
+        return card.outerHTML;
+      } catch { return html; }
+    };
+  }
+  if (typeof showRequest === 'function') {
+    const base = showRequest;
+    showRequest = function (id) {
+      const result = base.apply(this, arguments);
+      try { if (enter(id)) loadState(id, { user: true }); } catch {}
+      return result;
+    };
+  }
+  if (typeof closeModal === 'function') {
+    const base = closeModal;
+    closeModal = function () {
+      const result = base.apply(this, arguments);
+      try { if (session && !overlayOpen()) finish(); } catch {}
+      return result;
+    };
+  }
+
+  /* ---------- Сравнение и сводка перед выбором ---------- */
+  if (typeof detailedOfferComparisonMarkup === 'function') {
+    const base = detailedOfferComparisonMarkup;
+    detailedOfferComparisonMarkup = function (request, selected) {
+      const html = base.apply(this, arguments);
+      try {
+        fresh();
+        if (!Array.isArray(selected) || typeof html !== 'string' || unavailable || !me() || request?.buyer_id !== me()) return html;
+        const any = selected.some(offer => markOf(offer.id));
+        const section = `<section class="upd-compare-v124" data-upd-compare-v124 aria-label="Обновлённые предложения"${any ? '' : ' hidden'}><b>Продавцы изменили условия</b>${selected.map(offer => hostMarkup(offer.id, 'compare')).join('')}</section>`;
+        const row = `<tr class="upd-compare-row-v124"${any ? '' : ' hidden'}><th scope="row">Обновления</th>${selected.map(offer => `<td data-upd-cell-v124="${safe(offer.id)}">${cellMarkup(offer.id)}</td>`).join('')}</tr>`;
+        const full = section + html;
+        return full.includes('<tbody>') ? full.replace('<tbody>', '<tbody>' + row) : full;
+      } catch { return html; }
+    };
+  }
+  if (typeof openDetailedOfferComparison === 'function') {
+    const base = openDetailedOfferComparison;
+    openDetailedOfferComparison = async function () {
+      try {
+        const id = typeof comparisonRequestId !== 'undefined' ? comparisonRequestId : null;
+        /* Сравнение открывается с актуальными версиями; если сервер отвечает долго, не задерживаем — отметки дорисуются. */
+        if (id && enter(id)) await Promise.race([loadState(id), new Promise(done => setTimeout(done, 1500))]);
+      } catch {}
+      return base.apply(this, arguments);
+    };
+  }
+  const brief = text => { const value = String(text); return value.length > 140 ? value.slice(0, 137).trimEnd() + '…' : value; };
+  if (typeof selectionSummaryV58 === 'function') {
+    const base = selectionSummaryV58;
+    selectionSummaryV58 = function (offer) {
+      const html = base.apply(this, arguments);
+      try {
+        fresh();
+        if (!offer?.id || typeof html !== 'string' || unavailable || !me()) return html;
+        const mark = markOf(offer.id); if (!mark) return html;
+        const list = mark.was == null ? [] : rows(mark.was, mark.now);
+        return html + `<div class="notice small upd-select-v124" data-upd-select-v124="${safe(offer.id)}"><b>Продавец обновил это предложение.</b> ${list.length ? `Изменилось:<ul>${list.map(row => `<li>${safe(row.label)}: ${safe(brief(row.was))} → <b>${safe(brief(row.now))}</b></li>`).join('')}</ul>` : 'Проверьте условия перед выбором.'}</div>`;
+      } catch { return html; }
+    };
+  }
+
+  /* ---------- «Мои дела»: отметка на карточке своего желания ---------- */
+  function activityMarkup(requestId, items) {
+    const key = 'wish:' + requestId, open = opened.has(key), bodyId = 'upd-wish-' + requestId;
+    return `<p class="upd-head-v124"><span class="upd-chip-v124">${items.length === 1 ? 'Предложение обновлено' : 'Обновлено предложений: ' + items.length}</span></p>`
+      + `<button type="button" class="upd-toggle-v124" data-upd-toggle-v124="${safe(key)}" aria-expanded="${open}" aria-controls="${bodyId}" aria-label="Что изменилось: было и стало">Было → Стало</button>`
+      + `<div class="upd-body-v124" id="${bodyId}"${open ? '' : ' hidden'}>${items.map(item => `<section class="upd-offer-v124"><h4>${safe(sellerName(offerById(item.offer_id)))}${blank(item.now?.price) ? '' : ' · ' + safe(rub(item.now.price))}${item.changed_at ? ` · <span class="upd-when-v124">изменено ${safe(when(item.changed_at))}</span>` : ''}</h4>${diffMarkup(item.was, item.now)}</section>`).join('')}`
+      + `<p class="upd-note-v124">Отметка снимется, когда вы откроете предложения и увидите актуальные условия.</p><button type="button" class="btn ghost block" data-upd-open-v124="${safe(requestId)}">Открыть предложения</button></div>`;
+  }
+  function paintActivity() {
+    const host = document.getElementById('activityContent'); if (!host) return;
+    for (const card of host.querySelectorAll('article.wish-card[data-wish-id]')) {
+      const id = card.dataset.wishId, items = unavailable || !mineWish(id) ? [] : wishMarks.get(id) || [];
+      let box = [...card.children].find(node => node.dataset && 'updWishV124' in node.dataset) || null;
+      if (!items.length) { box?.remove(); continue; }
+      if (!box) {
+        box = document.createElement('div'); box.className = 'upd-v124 upd-activity-v124'; box.dataset.updWishV124 = id;
+        const anchor = card.querySelector('[data-wish-activity]'), footer = card.querySelector('.wish-footer');
+        if (anchor) anchor.after(box); else if (footer) footer.before(box); else card.append(box);
+      }
+      refill(box, activityMarkup(id, items));
+    }
+  }
+  const activityShown = () => !!document.querySelector('#activity.page.active #activityContent article.wish-card[data-wish-id]');
+  function loadMarksIfShown() { if (activityShown()) loadMarks(false); }
+  async function loadMarks(force) {
+    fresh();
+    if (!me() || unavailable || typeof db === 'undefined' || !db) return;
+    if (marksBusy || (!force && Date.now() - marksAt < MARKS_EVERY)) return;
+    marksBusy = true; marksAt = Date.now();
+    const who = me();
+    try {
+      const result = await rpc('marks');
+      if (me() !== who) return;
+      wishMarks.clear();
+      for (const item of result.items || []) {
+        if (!item?.offer_id || !item.request_id) continue;
+        const known = srv.get(item.offer_id);
+        if (known && (known.seen_revision || 0) >= item.revision) continue;      // уже подтверждено в этом сеансе
+        if (!wishMarks.has(item.request_id)) wishMarks.set(item.request_id, []);
+        wishMarks.get(item.request_id).push(item);
+      }
+      paintActivity();
+      /* Имена продавцов для заголовков подгружаются существующим механизмом. */
+      const named = [...wishMarks.values()].flat().map(item => offerById(item.offer_id)).filter(offer => offer && !(typeof offerReputation === 'function' && offerReputation(offer)));
+      if (named.length && typeof loadOfferReputations === 'function') loadOfferReputations(named).then(() => { if (me() === who) paintActivity(); }).catch(() => {});
+    } catch (error) {
+      if (me() !== who) return;
+      if (missing(error)) switchOff();
+      else marksAt = Date.now() - MARKS_EVERY + 5000;                            // нет связи: повторим при следующем показе, не раньше чем через 5 секунд
+    } finally { marksBusy = false; }
+  }
+  function watchActivity() {
+    const host = document.getElementById('activityContent');
+    if (!host || host.dataset.updWatchV124) return;
+    host.dataset.updWatchV124 = '1';
+    let timer = null;
+    new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => { try { fresh(); paintActivity(); loadMarksIfShown(); } catch {} }, 30); }).observe(host, { childList: true });
+    try { paintActivity(); loadMarksIfShown(); } catch {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchActivity); else watchActivity();
+  setInterval(() => { try { fresh(); if (document.visibilityState === 'visible' && !overlayOpen()) loadMarksIfShown(); } catch {} }, 5000);
+
+  /* ---------- Нажатия ---------- */
+  document.addEventListener('click', event => {
+    const target = event.target.closest?.('[data-upd-toggle-v124],[data-upd-open-v124],[data-upd-retry-v124]');
+    if (!target) return;
+    event.preventDefault();
+    if (target.dataset.updRetryV124 !== undefined) { if (session) { target.disabled = true; loadState(session.request, { user: true }).finally(() => { if (target.isConnected) target.disabled = false; }); } return; }
+    if (target.dataset.updOpenV124) {
+      const id = target.dataset.updOpenV124;
+      if (typeof showRequest !== 'function') return;
+      showRequest(id);
+      /* Сразу к предложениям: сначала к списку, затем — к первой обновлённой карточке, когда она отрисуется. */
+      setTimeout(() => { try { if (session?.request === id && typeof scrollToOffersV51 === 'function') scrollToOffersV51(); } catch {} }, 350);
+      setTimeout(() => {
+        try {
+          const card = session?.request === id ? document.querySelector('#modal #requestOffers [data-upd-v124]:not([hidden])')?.closest('[data-offer-id]') : null;
+          if (card) { card.classList.add('upd-focus-v124'); card.scrollIntoView({ block: 'start' }); }
+        } catch {}
+      }, 1300);
+      return;
+    }
+    const key = target.dataset.updToggleV124, open = !opened.has(key);
+    if (open) opened.add(key); else opened.delete(key);
+    if (key.startsWith('wish:')) { paintActivity(); return; }
+    /* Покупатель сам раскрыл изменение, пришедшее у него на глазах: теперь показанную версию можно подтвердить. */
+    if (open && live.delete(key)) queueSeen(key, displayed.get(key) || 0);
+    paint();
+  });
+
+  window.gimiOfferUpdatesV124 = {
+    fields: FIELDS, rows, loadMarks, loadState,
+    mark: id => { fresh(); return markOf(id); },
+    state: id => { fresh(); return srv.get(id) || null; },
+    marks: () => { fresh(); return [...wishMarks.values()].flat(); },
+    get unavailable() { return unavailable; }
+  };
+})();
+
+;
+/* multireply-v125.js */
+/* Гими v125 — «Ответить на несколько».
+   В личном чате, в переписке по предложению и в диалоге сделки у сотрудника магазина (v120) человек отмечает
+   до 10 входящих сообщений, видит их короткие цитаты, пишет ответ под каждой и отправляет ОДНО сообщение.
+   • Права, принадлежность сообщений переписке, «входящее/не входящее», количество и длину проверяет сервер
+     (gimi_multi_reply_v125); здесь только показ и сбор ответов. Сообщение создаётся прежним путём отправки и
+     считается одним в лимитах частоты.
+   • Цитата не хранится: сервер читает её из исходного сообщения при показе. Если исходное сообщение удалено,
+     вместо цитаты — «Исходное сообщение удалено», ответ остаётся.
+   • Только текст: файлы и голосовые отправляются обычным сообщением (об этом сказано в форме ответов).
+   • Ответы до отправки сохраняются на этом устройстве отдельно для аккаунта и переписки (до 7 дней); при выходе
+     из аккаунта и при входе в другой аккаунт они стираются. Метка отправки хранится вместе с черновиком:
+     повтор после сбоя связи и после перезагрузки страницы не создаёт второе сообщение.
+   • Обычная отправка, одиночный ответ и разметка сообщений не переписываются: модуль дорисовывает своё рядом.
+   • Пока серверная функция не установлена (или после отката), действие не показывается, а уже отправленные
+     ответы видны обычным текстом. */
+(() => {
+  'use strict';
+  if (typeof currentVisibleChatV54 !== 'function' || typeof accountStampV29 !== 'function' || typeof accountCurrentV29 !== 'function') return;
+
+  const RPC = 'gimi_multi_reply_v125';
+  const STORE = 'gimi_multi_v125:';            // + id аккаунта
+  const OWNER = 'gimi_multi_v125_owner';       // чей черновик лежит на устройстве
+  const TTL = 7 * 24 * 3600 * 1000, MAX_CHATS = 20, QUOTE = 180;
+  const limits = { items: 10, answer: 600, total: 1800 };
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const HEAD = /^Ответ на \d{1,2} сообщени[еяй]:\s*1\) /;
+
+  const me = () => (typeof user !== 'undefined' && user ? user.id : null);
+  const say = text => { if (typeof toast === 'function') toast(text); };
+  const plural = (n, one, few, many) => { const v = Math.abs(n) % 100, d = v % 10; return v >= 11 && v <= 14 ? many : d === 1 ? one : d >= 2 && d <= 4 ? few : many; };
+  const msgWord = n => plural(n, 'сообщение', 'сообщения', 'сообщений');
+  const chars = text => [...String(text || '')].length;
+  const norm = text => String(text || '').replace(/\r\n?/g, '\n').replace(/^[ \t\n]+|[ \t\n]+$/g, '');
+  const brief = (text, max = QUOTE) => { const list = [...String(text || '').replace(/\s+/g, ' ').trim()]; return list.length > max ? list.slice(0, max).join('').trimEnd() + '…' : list.join(''); };
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) { if (v === false || v == null) continue; if (k === 'class') el.className = v; else el.setAttribute(k, v === true ? '' : v); }
+    for (const kid of kids) if (kid != null) el.append(kid);
+    return el;
+  };
+  const missing = error => ['PGRST202', '42883'].includes(error?.code) || /Could not find the function|does not exist/i.test(error?.message || '');
+  const offline = error => { const text = String(error?.message || error || ''); return /Failed to fetch|NetworkError|Load failed|network|ERR_|timeout|aborted/i.test(text) || (!error?.code && !/[а-яё]/i.test(text)); };
+  async function rpc(action, data) {
+    const { data: result, error } = await db.rpc(RPC, { p_action: action, p_data: data });
+    if (error) throw error;
+    return result;
+  }
+
+  /* ---------- Хранилище устройства: отдельная запись на аккаунт, внутри — по переписке ---------- */
+  const memory = new Map();
+  const readRaw = key => { try { return localStorage.getItem(key); } catch { return memory.get(key) ?? null; } };
+  const writeRaw = (key, value) => { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value); memory.delete(key); } catch { if (value == null) memory.delete(key); else memory.set(key, value); } };
+  function tidyDraft(raw) {
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.items)) return null;
+    const at = Number(raw.at), now = Date.now();
+    if (!Number.isFinite(at) || now - at > TTL || at - now > 86400000) return null;
+    const seen = new Set(), items = [];
+    for (const it of raw.items) {
+      if (!it || typeof it !== 'object' || !UUID.test(it.id) || seen.has(it.id) || items.length >= limits.items) continue;
+      seen.add(it.id);
+      items.push({ id: it.id, quote: typeof it.q === 'string' ? it.q.slice(0, 400) : '', answer: typeof it.a === 'string' ? it.a.slice(0, 4000) : '', bad: false });
+    }
+    if (!items.length) return null;
+    return { at, items, token: UUID.test(raw.token) ? raw.token : null, sig: typeof raw.sig === 'string' ? raw.sig : null };
+  }
+  function loadAll(owner) {
+    if (!owner) return {};
+    try { const data = JSON.parse(readRaw(STORE + owner) || 'null'); return data && data.v === 1 && data.chats && typeof data.chats === 'object' ? data.chats : {}; } catch { return {}; }
+  }
+  function storeAll(owner, chats) {
+    if (!owner) return;
+    const rows = Object.entries(chats).filter(([, d]) => d && Array.isArray(d.items) && d.items.length).sort((a, b) => Number(b[1].at) - Number(a[1].at)).slice(0, MAX_CHATS);
+    writeRaw(STORE + owner, rows.length ? JSON.stringify({ v: 1, chats: Object.fromEntries(rows) }) : null);
+  }
+  const getDraft = (owner, key) => tidyDraft(loadAll(owner)[key]);
+  function putDraft(owner, key, state) {
+    if (!owner || !key) return;
+    const chats = loadAll(owner);
+    if (!state || !state.items.length) delete chats[key];
+    else chats[key] = { at: Date.now(), token: state.token || null, sig: state.sig || null, items: state.items.map(i => ({ id: i.id, q: i.bad ? '' : i.quote, a: i.answer })) };
+    storeAll(owner, chats);
+  }
+  const purge = owner => { if (owner) writeRaw(STORE + owner, null); };
+
+  /* ---------- Текущая переписка на экране ---------- */
+  function context() {
+    const modal = document.getElementById('modal');
+    if (!modal || !document.getElementById('overlay')?.classList.contains('show') || !me()) return null;
+    let s = null;
+    try { s = currentVisibleChatV54(); } catch { s = null; }
+    if (s && s.host?.isConnected) {
+      const form = modal.querySelector('form.chat-composer');
+      if (!form) return null;
+      return { key: s.kind + ':' + s.id, api: { kind: s.kind, context_id: s.id }, kind: s.kind, id: s.id, s, team: false, modal, list: s.host, form,
+        sel: '.bubble[data-chat-message-v37]', idOf: el => el.dataset.chatMessageV37 };
+    }
+    const box = modal.querySelector('[data-team-chat-v120]');
+    if (box) {
+      const deal = box.dataset.teamChatV120, list = box.querySelector('[data-team-chat-list]'), form = box.querySelector('form.chat-composer');
+      if (!UUID.test(deal || '') || !list || !form || form.hidden) return null;
+      return { key: 'team:' + deal, api: { kind: 'offer', deal_id: deal }, kind: 'offer', id: deal, s: null, team: true, modal, list, form,
+        sel: '.bubble[data-team-message]', idOf: el => el.dataset.teamMessage };
+    }
+    return null;
+  }
+  const bubbles = ctx => [...ctx.list.querySelectorAll(ctx.sel)].filter(el => UUID.test(ctx.idOf(el) || ''));
+  const incoming = el => el.classList.contains('other');
+  const ownText = el => { let text = ''; for (const node of el.childNodes) if (node.nodeType === 3) text += node.nodeValue; return text.trim(); };
+  function bodyOf(ctx, el) {
+    const id = ctx.idOf(el), row = ctx.s?.rows?.find(r => r.id === id);
+    if (row && typeof row.body === 'string') return row.body;
+    const block = el.querySelector(':scope > .multi-v125');
+    return block ? block.dataset.fallbackV125 || '' : ownText(el) || 'Вложение';
+  }
+
+  /* ---------- Показ структурированных ответов ---------- */
+  const metas = new Map();   // ключ переписки → { stamp, map, sig, at, busy, again }
+  let off = false, ready = false, probing = null, probeStamp = null;
+  function probe() {
+    const stamp = accountStampV29();
+    if (off || ready && probeStamp === stamp || probing) return;
+    probing = rpc('limits', {}).then(data => {
+      if (!accountCurrentV29(stamp)) return;
+      for (const key of ['items', 'answer', 'total']) if (Number.isInteger(data?.[key]) && data[key] > 0) limits[key] = data[key];
+      ready = true; probeStamp = stamp;
+    }).catch(error => { if (missing(error)) off = true; }).finally(() => { probing = null; schedule(); });
+  }
+  function ensureMeta(ctx) {
+    if (off || !ready) return;
+    const stamp = accountStampV29(), ids = [], wanted = [];
+    let redrawn = false;
+    let meta = metas.get(ctx.key);
+    for (const el of bubbles(ctx)) {
+      const id = ctx.idOf(el); ids.push(id);
+      if (el.querySelector(':scope > .multi-v125')) wanted.push(id);
+      else if (HEAD.test(ownText(el))) { wanted.push(id); if (meta?.map.has(id)) redrawn = true; }   /* список перерисован (обновление переписки) */
+    }
+    if (!meta || meta.stamp !== stamp) { meta = { stamp, map: new Map(), sig: '', at: 0, busy: false, again: false }; metas.set(ctx.key, meta); }
+    if (meta.list !== ctx.list) { meta.list = ctx.list; meta.at = 0; }   /* переписку открыли заново — цитаты сверяем сразу */
+    if (!wanted.length) return;
+    const sig = ids.join(',');
+    if (meta.busy) { if (meta.sig !== sig) meta.again = true; return; }
+    if (meta.sig === sig && Date.now() - meta.at < (redrawn ? 5000 : 30000)) {
+      if (redrawn && !meta.timer) meta.timer = setTimeout(() => { meta.timer = null; meta.at = 0; schedule(); }, 5000 - (Date.now() - meta.at));
+      return;
+    }
+    meta.busy = true; meta.sig = sig; meta.at = Date.now();
+    rpc('meta', { ...ctx.api, ids: wanted.slice(-200) }).then(data => {
+      if (!accountCurrentV29(stamp) || metas.get(ctx.key) !== meta) return;
+      const got = new Map((data?.messages || []).map(m => [m.message_id, Array.isArray(m.items) ? m.items : []]));
+      for (const id of wanted.slice(-200)) { if (got.has(id) && got.get(id).length) meta.map.set(id, got.get(id)); else meta.map.delete(id); }
+    }).catch(error => {
+      if (missing(error)) off = true;
+      meta.at = Date.now() - 24000;   /* следующая попытка не раньше чем через несколько секунд */
+    }).finally(() => { meta.busy = false; if (meta.again) { meta.again = false; meta.at = 0; } schedule(); });
+  }
+  function buildBlock(items, fallback) {
+    const n = items.length, list = h('ol', { class: 'multi-list-v125' });
+    for (const it of items) {
+      const quote = it.source
+        ? h('blockquote', { class: 'message-quote-v54 multi-quote-v125' }, h('span', { class: 'multi-sr-v125' }, 'Сообщение: '), String(it.source.body || 'Вложение') + (it.source.long ? '…' : ''))
+        : h('p', { class: 'multi-gone-v125' }, 'Исходное сообщение удалено');
+      list.append(h('li', {}, quote, h('p', { class: 'multi-answer-v125' }, h('span', { class: 'multi-arrow-v125', 'aria-hidden': 'true' }, '↳ '), h('span', { class: 'multi-sr-v125' }, 'Ответ: '), String(it.answer || ''))));
+    }
+    const block = h('div', { class: 'multi-v125', role: 'group', 'aria-label': 'Ответ на ' + n + ' ' + msgWord(n) }, h('div', { class: 'multi-head-v125' }, 'Ответ на ' + n + ' ' + msgWord(n)), list);
+    block.dataset.sigV125 = items.map(it => it.source ? it.source.id : '-').join(',');
+    block.dataset.fallbackV125 = fallback;
+    return block;
+  }
+  function paintStructure(ctx) {
+    const meta = metas.get(ctx.key);
+    if (!meta || !meta.map.size || meta.stamp !== accountStampV29()) return;
+    for (const el of bubbles(ctx)) {
+      const items = meta.map.get(ctx.idOf(el));
+      if (!items) continue;
+      const have = el.querySelector(':scope > .multi-v125'), sig = items.map(it => it.source ? it.source.id : '-').join(',');
+      if (have) { if (have.dataset.sigV125 !== sig) have.replaceWith(buildBlock(items, have.dataset.fallbackV125 || '')); continue; }
+      const texts = [...el.childNodes].filter(node => node.nodeType === 3 && node.nodeValue.trim());
+      if (!texts.length) continue;
+      texts[0].before(buildBlock(items, texts.map(t => t.nodeValue).join('').trim()));
+      for (const node of texts) node.remove();
+    }
+  }
+
+  /* ---------- Режим выбора и ответов ---------- */
+  let mode = null;   // { key, stamp, owner, step: 'select' | 'edit', items: [{ id, quote, answer, bad }], stash, token, sig, busy, note, opener, focus }
+  let saveTimer = null;
+  const persist = () => { clearTimeout(saveTimer); saveTimer = null; if (mode && accountCurrentV29(mode.stamp)) putDraft(mode.owner, mode.key, mode); };
+  const persistSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 350); };
+  const composerBusy = ctx => (typeof hasVoiceDraftV55 === 'function' && hasVoiceDraftV55(ctx.form)) || (typeof chatDraftV30 !== 'undefined' && chatDraftV30 && chatDraftV30.form === ctx.form);
+
+  function start(ctx, { pick = null, draft = null, opener = null } = {}) {
+    if (!ctx || off || !ready) return;
+    if (typeof requireAuth === 'function' && !requireAuth()) return;
+    if (composerBusy(ctx)) return say('Сначала отправь или убери выбранный файл или запись голоса');
+    for (const menu of ctx.modal.querySelectorAll('.chat-menu-v37[open]')) menu.open = false;
+    if (ctx.s?.searchOpen && typeof closeChatSearchV37 === 'function') closeChatSearchV37(ctx.kind, ctx.id);
+    const saved = draft || getDraft(me(), ctx.key);
+    const pane = paneOf(ctx), bottom = ctx.s ? !!ctx.s.followBottom : pane.scrollHeight - pane.scrollTop - pane.clientHeight < 60;
+    mode = { key: ctx.key, stamp: accountStampV29(), owner: me(), step: 'select', items: saved ? saved.items : [], stash: {}, token: saved?.token || null, sig: saved?.sig || null, busy: false, note: '', opener, focus: 'bar', scroll: pane.scrollTop };
+    if (pick) toggle(ctx, pick, true);
+    if (draft && mode.items.length) { order(ctx); mode.step = 'edit'; mode.focus = 'answer'; verify(ctx); }
+    persist(); paint();
+    /* Панель выбора выше поля сообщения: если человек был внизу переписки, последние сообщения остаются видны. */
+    if (mode && mode.step === 'select' && bottom) pane.scrollTop = pane.scrollHeight;
+  }
+  /* Окно со списком сообщений: у обычной переписки прокручивается обёртка, у диалога сотрудника — сам список. */
+  const paneOf = ctx => ctx.s?.scroller || ctx.list;
+  /* Пока идёт выбор, переписка не «прилипает» к последнему сообщению: иначе список сдвигается под пальцем в момент нажатия. */
+  const freeze = ctx => { if (mode && mode.step === 'select' && ctx?.s && ctx.s.followBottom) ctx.s.followBottom = false; };
+  const thaw = ctx => { if (ctx?.s && typeof chatAtBottomV37 === 'function') { try { ctx.s.followBottom = chatAtBottomV37(ctx.s); } catch { /* состояние переписки сменилось */ } } };
+  function toggle(ctx, id, on) {
+    if (!mode || mode.busy || !UUID.test(id)) return false;
+    const at = mode.items.findIndex(i => i.id === id);
+    if (on === undefined) on = at < 0;
+    if (!on) { if (at >= 0) { mode.stash[id] = mode.items[at].answer; mode.items.splice(at, 1); } mode.note = ''; return true; }
+    if (at >= 0) return true;
+    if (mode.items.length >= limits.items) {
+      mode.note = 'Можно выбрать не больше ' + limits.items + ' сообщений: ответ уходит одним сообщением. Сними отметку с одного из выбранных или отправь этот ответ и начни следующий.';
+      return false;
+    }
+    const el = bubbles(ctx).find(node => ctx.idOf(node) === id);
+    if (!el || !incoming(el)) { mode.note = 'Ответить так можно только на входящие сообщения.'; return false; }
+    mode.items.push({ id, quote: brief(bodyOf(ctx, el)), answer: mode.stash[id] || '', bad: false });
+    mode.note = '';
+    return true;
+  }
+  function order(ctx) {
+    const index = new Map(bubbles(ctx).map((el, n) => [ctx.idOf(el), n]));
+    mode.items = mode.items.map((item, n) => ({ item, n, at: index.has(item.id) ? index.get(item.id) : -1 })).sort((a, b) => a.at - b.at || a.n - b.n).map(x => x.item);
+  }
+  /* Сервер подтверждает, что выбранные сообщения ещё можно цитировать; недоступные помечаются до отправки. */
+  function verify(ctx) {
+    const m = mode; if (!m || !m.items.length) return;
+    rpc('check', { ...ctx.api, ids: m.items.map(i => i.id) }).then(data => {
+      if (mode !== m || !accountCurrentV29(m.stamp)) return;
+      const bad = new Set(data?.bad || []); let changed = false;
+      for (const item of m.items) { const now = bad.has(item.id); if (item.bad !== now) { item.bad = now; if (now) item.quote = ''; changed = true; } }
+      if (changed) { persist(); schedule(); }
+    }).catch(() => { /* отправку всё равно проверит сервер */ });
+  }
+  function toEdit(ctx) {
+    if (!mode || mode.busy) return;
+    if (!mode.items.length) { mode.note = 'Отметь хотя бы одно входящее сообщение.'; return paint(); }
+    order(ctx); mode.scroll = paneOf(ctx).scrollTop; mode.step = 'edit'; mode.note = ''; mode.focus = 'answer'; mode.error = '';
+    verify(ctx); persist(); paint();
+  }
+  function toSelect() {
+    if (!mode || mode.busy) return;
+    mode.step = 'select'; mode.note = ''; mode.focus = 'bar'; persist(); paint();
+    const ctx = context(); if (ctx && mode) { freeze(ctx); paneOf(ctx).scrollTop = mode.scroll || 0; }
+  }
+  function leave({ drop = false, focus = true } = {}) {
+    if (!mode || mode.busy) return;
+    const m = mode; clearTimeout(saveTimer); saveTimer = null;
+    if (drop || !m.items.length) putDraft(m.owner, m.key, null); else putDraft(m.owner, m.key, m);
+    mode = null; paint();
+    { const ctx = context(); if (ctx && ctx.key === m.key) { if (m.step === 'edit') paneOf(ctx).scrollTop = m.scroll || 0; thaw(ctx); } }
+    if (focus) { const ctx = context(), target = m.opener?.isConnected && m.opener.offsetParent ? m.opener : ctx?.form?.elements?.body; try { target?.focus({ preventScroll: true }); } catch { /* нечего фокусировать */ } }
+  }
+  function cancel() {
+    if (!mode || mode.busy) return;
+    if (mode.items.some(i => norm(i.answer)) && !confirm('Удалить набранные ответы?')) return;
+    leave({ drop: true });
+  }
+  function stepBack() { if (!mode || mode.busy) return; if (mode.step === 'edit') toSelect(); else leave(); }
+
+  function problems() {
+    const list = []; let total = 0;
+    mode.items.forEach((item, n) => {
+      const text = norm(item.answer), size = chars(text); total += size;
+      if (item.bad) list.push({ n, text: 'Это сообщение удалено или недоступно — убери его из ответа.' });
+      else if (!size) list.push({ n, text: 'Напиши ответ или убери это сообщение.' });
+      else if (size > limits.answer) list.push({ n, text: 'Ответ длиннее на ' + (size - limits.answer) + ' ' + plural(size - limits.answer, 'символ', 'символа', 'символов') + '. Предел — ' + limits.answer + '.' });
+    });
+    return { list, total, over: Math.max(0, total - limits.total) };
+  }
+  async function send(ctx) {
+    const m = mode; if (!m || m.busy || m.step !== 'edit') return;
+    const state = problems();
+    m.touched = true;
+    if (state.list.length || state.over) { m.error = state.list.length ? 'Проверь отмеченные ответы.' : 'Все ответы вместе длиннее на ' + state.over + ' ' + plural(state.over, 'символ', 'символа', 'символов') + ': они уходят одним сообщением до ' + limits.total + ' символов. Сократи текст или убери одно из сообщений.'; m.focus = state.list.length ? 'bad' : 'error'; return paint(); }
+    const items = m.items.map(i => ({ id: i.id, answer: norm(i.answer) }));
+    if (typeof approveMessageText === 'function' && !approveMessageText(items.map(i => i.answer).join('\n'))) return;
+    /* Метка отправки живёт вместе с черновиком: тот же текст после сбоя уходит с той же меткой. */
+    const sig = JSON.stringify(items);
+    if (m.sig !== sig || !m.token) { m.sig = sig; m.token = crypto.randomUUID(); }
+    persist();
+    m.busy = true; m.error = ''; paint();
+    try {
+      await rpc('send', { ...ctx.api, token: m.token, items });
+      if (!accountCurrentV29(m.stamp)) return;
+      putDraft(m.owner, m.key, null);
+      if (mode === m) { m.busy = false; mode = null; paint(); say('Ответ на ' + items.length + ' ' + msgWord(items.length) + ' отправлен одним сообщением'); }
+      const now = context();
+      if (now && now.key === m.key) {
+        if (now.s) { if (typeof followChatAfterSendV37 === 'function') followChatAfterSendV37(now.kind, now.id); if (typeof reloadChatAfterSendV94 === 'function') reloadChatAfterSendV94(now.kind, now.id); try { now.form.elements.body?.focus({ preventScroll: true }); } catch { /* поле недоступно */ } }
+        else { const note = h('div', { class: 'bubble multi-sent-v125', role: 'status' }, 'Ответ на ' + items.length + ' ' + msgWord(items.length) + ' отправлен. Он появится в переписке через несколько секунд.'); now.list.append(note); now.list.scrollTop = now.list.scrollHeight; }
+      }
+      schedule();
+    } catch (error) {
+      if (!accountCurrentV29(m.stamp)) return;
+      const text = String(error?.message || '');
+      let shown;
+      if (missing(error)) { off = true; shown = 'Ответ на несколько сообщений сейчас недоступен. Ответы сохранены на этом устройстве.'; }
+      else if (offline(error)) shown = 'Нет связи с сервером. Ответы сохранены. Нажми «Повторить отправку» — второе сообщение не появится.';
+      else if (/выбранные сообщения недоступны/i.test(text)) { shown = 'Часть выбранных сообщений удалена или недоступна — они отмечены. Убери их и отправь снова.'; if (mode === m) verify(ctx); }
+      else if (/другим содержимым/i.test(text)) { m.token = null; m.sig = null; shown = 'Похоже, этот ответ уже был отправлен раньше. Обнови переписку и проверь; если его нет — отправь снова.'; }
+      else if (/Слишком много|limit exceeded|лимит/i.test(text)) shown = 'Слишком много сообщений за короткое время. Ответы сохранены — повтори отправку позже.';
+      else if (/Переписка недоступна|ограничена|ограничено|Назначение снято|не назначена/i.test(text)) shown = (/[а-яё]/i.test(text) ? text : 'Переписка недоступна') + '. Ответы сохранены на этом устройстве.';
+      else shown = (/[а-яё]/i.test(text) ? text.replace(/\.$/, '') : 'Не удалось отправить') + '. Ответы сохранены — можно повторить.';
+      m.error = shown; m.failed = true; m.focus = 'error';
+      persist();
+    } finally { m.busy = false; if (mode === m) paint(); }
+  }
+
+  /* ---------- Отрисовка (повторный вызов ничего не меняет, если всё уже на месте) ---------- */
+  const setText = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+  const setAttr = (el, name, value) => { if (!el) return; if (value == null || value === false) { if (el.hasAttribute(name)) el.removeAttribute(name); } else if (el.getAttribute(name) !== String(value)) el.setAttribute(name, String(value)); };
+  function paintEntries(ctx) {
+    if (ctx.team) {
+      if (!ctx.form.parentElement.querySelector(':scope > [data-multi-start-v125]')) ctx.form.before(h('button', { type: 'button', class: 'mini-link multi-start-v125', 'data-multi-start-v125': true, 'data-multi-ui-v125': true }, 'Ответить на несколько'));
+    } else {
+      const menu = ctx.modal.querySelector('.chat-menu-v37 > div');
+      if (menu && !menu.querySelector('[data-multi-start-v125]')) menu.prepend(h('button', { type: 'button', class: 'btn ghost block', 'data-multi-start-v125': true, 'data-multi-ui-v125': true }, 'Ответить на несколько'));
+      for (const el of bubbles(ctx)) {
+        const row = el.querySelector(':scope > .message-actions-v54');
+        if (row && incoming(el) && !row.querySelector('[data-multi-choose-v125]')) row.append(h('button', { type: 'button', class: 'mini-link', 'data-multi-choose-v125': ctx.idOf(el), 'aria-label': 'Выбрать это сообщение, чтобы ответить на несколько сразу', title: 'Ответить на несколько сообщений' }, 'Выбрать'));
+      }
+    }
+    /* Неотправленный ответ: напоминание над полем сообщения. */
+    const draft = mode ? null : getDraft(me(), ctx.key);
+    let banner = ctx.form.parentElement.querySelector(':scope > [data-multi-resume-v125]');
+    if (!draft) { banner?.remove(); return; }
+    const n = draft.items.length, text = 'Не отправлен ответ на ' + n + ' ' + msgWord(n) + '. Он сохранён на этом устройстве.';
+    if (!banner) {
+      banner = h('section', { class: 'multi-resume-v125', 'data-multi-resume-v125': true, 'data-multi-ui-v125': true, role: 'status' }, h('span', {}),
+        h('div', {}, h('button', { type: 'button', class: 'mini-link', 'data-multi-continue-v125': true }, 'Продолжить'), h('button', { type: 'button', class: 'mini-link', 'data-multi-drop-v125': true, 'aria-label': 'Удалить неотправленный ответ на несколько сообщений' }, 'Удалить')));
+      ctx.form.before(banner);
+    }
+    setText(banner.firstElementChild, text);
+  }
+  function paintPicks(ctx, on) {
+    const full = !!mode && mode.items.length >= limits.items;
+    for (const el of bubbles(ctx)) {
+      let pick = el.querySelector(':scope > .multi-pick-v125');
+      if (!on || !incoming(el)) { pick?.remove(); if (el.classList.contains('multi-picked-v125')) el.classList.remove('multi-picked-v125'); continue; }
+      const id = ctx.idOf(el), at = mode.items.findIndex(i => i.id === id);
+      if (!pick) {
+        const box = h('input', { type: 'checkbox', 'data-multi-pick-v125': id, 'aria-label': 'Выбрать сообщение: «' + brief(bodyOf(ctx, el), 60) + '»' });
+        pick = h('label', { class: 'multi-pick-v125', 'data-multi-ui-v125': true }, box, h('span', {}));
+        el.prepend(pick);
+      }
+      const box = pick.firstElementChild;
+      if (box.checked !== at >= 0) box.checked = at >= 0;
+      setAttr(box, 'aria-disabled', at < 0 && full ? 'true' : null);
+      setText(pick.lastElementChild, at >= 0 ? 'Выбрано' : 'Выбрать');
+      pick.classList.toggle('multi-full-v125', at < 0 && full);
+      el.classList.toggle('multi-picked-v125', at >= 0);
+    }
+  }
+  function paintBar(ctx) {
+    let bar = ctx.form.parentElement.querySelector(':scope > [data-multi-bar-v125]');
+    if (!mode || mode.step !== 'select') { bar?.remove(); return; }
+    if (!bar) {
+      bar = h('section', { class: 'multi-bar-v125', 'data-multi-bar-v125': true, 'data-multi-ui-v125': true, role: 'region', 'aria-label': 'Ответить на несколько сообщений' },
+        h('p', { class: 'multi-bar-text-v125' }, h('b', { 'data-multi-count-v125': true, role: 'status', tabindex: '-1' }), h('span', { class: 'small muted' }, 'Отметь входящие сообщения — под каждым можно написать свой ответ. Всё уйдёт одним сообщением.')),
+        h('p', { class: 'multi-note-v125', 'data-multi-note-v125': true, role: 'alert', hidden: true }),
+        h('div', { class: 'multi-actions-v125' }, h('button', { type: 'button', class: 'btn', 'data-multi-next-v125': true }, 'Написать ответы'), h('button', { type: 'button', class: 'btn ghost', 'data-multi-cancel-v125': true }, 'Отмена')));
+      ctx.form.before(bar);
+    }
+    const n = mode.items.length;
+    setText(bar.querySelector('[data-multi-count-v125]'), 'Выбрано ' + n + ' из ' + limits.items + (n >= limits.items ? ' — это предел для одного ответа' : ''));
+    const note = bar.querySelector('[data-multi-note-v125]');
+    setText(note, mode.note || ''); if (note.hidden !== !mode.note) note.hidden = !mode.note;
+    if (mode.focus === 'bar') { mode.focus = null; try { bar.querySelector('[data-multi-count-v125]').focus({ preventScroll: true }); } catch { /* фокус недоступен */ } }
+  }
+  function buildEditor(ctx) {
+    const list = h('ol', { class: 'multi-items-v125' }), n = mode.items.length;
+    mode.items.forEach((item, at) => {
+      const id = 'multi-answer-v125-' + at;
+      const area = h('textarea', { class: 'field', rows: '2', id, maxlength: '4000', 'data-multi-answer-v125': item.id, placeholder: 'Ответ…', 'aria-label': 'Ответ на сообщение ' + (at + 1) + ' из ' + n + (item.quote ? ': «' + brief(item.quote, 60) + '»' : ''), 'aria-describedby': id + '-len ' + id + '-err' });
+      area.value = item.answer;
+      list.append(h('li', { 'data-multi-item-v125': item.id },
+        item.bad ? h('p', { class: 'multi-gone-v125' }, 'Сообщение удалено или недоступно') : h('blockquote', { class: 'message-quote-v54 multi-quote-v125' }, item.quote || 'Сообщение'),
+        area,
+        h('span', { class: 'field-error-v54', id: id + '-err', role: 'alert', hidden: true }),
+        h('div', { class: 'multi-foot-v125' }, h('span', { class: 'small muted', id: id + '-len', 'data-multi-len-v125': true }), h('button', { type: 'button', class: 'mini-link', 'data-multi-remove-v125': item.id, 'aria-label': 'Убрать сообщение ' + (at + 1) + ' из ответа' }, 'Убрать'))));
+    });
+    const box = h('form', { class: 'multi-edit-v125', 'data-multi-edit-v125': true, 'data-multi-ui-v125': true, novalidate: true, 'aria-label': 'Ответы на выбранные сообщения' },
+      h('h3', { class: 'multi-title-v125', tabindex: '-1' }, 'Ответ на ' + n + ' ' + msgWord(n)),
+      h('p', { class: 'small muted multi-rules-v125' }, 'До ' + limits.items + ' сообщений. Каждый ответ — до ' + limits.answer + ' символов, все вместе — до ' + limits.total + ': получится одно сообщение. Только текст; файл или голосовое отправь обычным сообщением.'),
+      list,
+      h('div', { class: 'multi-end-v125' },
+        h('p', { class: 'small multi-total-v125', 'data-multi-total-v125': true, role: 'status' }),
+        h('p', { class: 'notice submit-error-v52 multi-error-v125', 'data-multi-error-v125': true, role: 'alert', tabindex: '-1', hidden: true }),
+        h('div', { class: 'multi-actions-v125' }, h('button', { type: 'submit', class: 'btn', 'data-multi-send-v125': true }, 'Отправить одним сообщением'), h('button', { type: 'button', class: 'btn ghost', 'data-multi-back-v125': true }, 'Выбрать ещё'), h('button', { type: 'button', class: 'btn ghost', 'data-multi-cancel-v125': true }, 'Отмена'))));
+    box.dataset.sigV125 = mode.items.map(i => i.id + (i.bad ? '!' : '')).join(',');
+    return box;
+  }
+  function grow(area) { if (!area?.isConnected) return; area.style.height = 'auto'; area.style.height = Math.min(180, Math.max(64, area.scrollHeight + 2)) + 'px'; }
+  function paintEditor(ctx) {
+    let box = ctx.form.parentElement.querySelector(':scope > [data-multi-edit-v125]');
+    if (!mode || mode.step !== 'edit') { box?.remove(); return; }
+    const sig = mode.items.map(i => i.id + (i.bad ? '!' : '')).join(',');
+    if (!box || box.dataset.sigV125 !== sig) {
+      const active = document.activeElement?.dataset?.multiAnswerV125 || null, fresh = buildEditor(ctx);
+      if (box) box.replaceWith(fresh); else ctx.form.before(fresh);
+      box = fresh;
+      for (const area of box.querySelectorAll('textarea')) grow(area);
+      if (active && !mode.focus) { const again = [...box.querySelectorAll('textarea')].find(a => a.dataset.multiAnswerV125 === active); try { again?.focus({ preventScroll: true }); } catch { /* поле пропало */ } }
+    }
+    const state = problems(), areas = [...box.querySelectorAll('textarea[data-multi-answer-v125]')];
+    areas.forEach((area, at) => {
+      const item = mode.items[at]; if (!item) return;
+      const size = chars(norm(area.value)), over = size > limits.answer, issue = state.list.find(p => p.n === at), show = !!issue && (item.bad || over || mode.touched);
+      setText(box.querySelector('#' + area.id + '-len'), size + ' из ' + limits.answer);
+      const err = box.querySelector('#' + area.id + '-err');
+      setText(err, show ? issue.text : ''); if (err.hidden === show) err.hidden = !show;
+      setAttr(area, 'aria-invalid', show ? 'true' : null);
+      if (area.disabled !== !!mode.busy) area.disabled = !!mode.busy;
+    });
+    const total = box.querySelector('[data-multi-total-v125]');
+    setText(total, state.over ? 'Всего ' + state.total + ' из ' + limits.total + ' символов — длиннее на ' + state.over + '. Сократи ответы или убери одно из сообщений.' : 'Всего ' + state.total + ' из ' + limits.total + ' символов');
+    total.classList.toggle('multi-over-v125', !!state.over);
+    const error = box.querySelector('[data-multi-error-v125]');
+    setText(error, mode.error || ''); if (error.hidden !== !mode.error) error.hidden = !mode.error;
+    const sendButton = box.querySelector('[data-multi-send-v125]');
+    setText(sendButton, mode.busy ? 'Отправляем…' : mode.failed ? 'Повторить отправку' : 'Отправить одним сообщением');
+    for (const button of box.querySelectorAll('button')) if (button.disabled !== !!mode.busy) button.disabled = !!mode.busy;
+    setAttr(box, 'aria-busy', mode.busy ? 'true' : null);
+    if (mode.focus && !mode.busy) {
+      const what = mode.focus; mode.focus = null;
+      const target = what === 'error' ? error : what === 'bad' ? areas[state.list[0]?.n] : areas.find(a => !norm(a.value)) || areas[0] || box.querySelector('.multi-title-v125');
+      try { target?.focus({ preventScroll: false }); } catch { /* фокус недоступен */ }
+    }
+  }
+  function clearUi() {
+    const modal = document.getElementById('modal'); if (!modal) return;
+    for (const el of modal.querySelectorAll('[data-multi-bar-v125],[data-multi-edit-v125],.multi-pick-v125,[data-multi-resume-v125],.multi-start-v125')) el.remove();
+    for (const el of modal.querySelectorAll('.multi-picked-v125')) el.classList.remove('multi-picked-v125');
+    if (modal.classList.contains('multi-on-v125')) modal.classList.remove('multi-on-v125');
+    if (modal.dataset.multiStepV125) delete modal.dataset.multiStepV125;
+  }
+  let scheduled = false, painting = false;
+  function schedule() { if (scheduled) return; scheduled = true; Promise.resolve().then(paint); }
+  function paint() {
+    scheduled = false;
+    if (painting) return; painting = true;
+    try {
+      const ctx = context();
+      if (mode && (!ctx || ctx.key !== mode.key || !accountCurrentV29(mode.stamp))) { if (mode.busy) { /* запрос завершится сам; черновик уже сохранён */ } clearTimeout(saveTimer); saveTimer = null; mode = null; }
+      if (!ctx) return clearUi();
+      probe(); ensureMeta(ctx); paintStructure(ctx);
+      if (off || !ready) { clearUi(); for (const el of ctx.modal.querySelectorAll('[data-multi-start-v125],[data-multi-choose-v125]')) el.remove(); return; }
+      paintEntries(ctx);
+      if (ctx.modal.classList.contains('multi-on-v125') !== !!mode) ctx.modal.classList.toggle('multi-on-v125', !!mode);
+      if (mode) { if (ctx.modal.dataset.multiStepV125 !== mode.step) ctx.modal.dataset.multiStepV125 = mode.step; } else if (ctx.modal.dataset.multiStepV125) delete ctx.modal.dataset.multiStepV125;
+      freeze(ctx);
+      paintPicks(ctx, !!mode && mode.step === 'select');
+      paintBar(ctx); paintEditor(ctx);
+    } catch (error) { if (typeof console !== 'undefined') console.warn('gimi v125', error); }
+    finally { painting = false; }
+  }
+
+  /* ---------- События ---------- */
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null; if (!target) return;
+    const hit = selector => target.closest(selector);
+    let el;
+    if ((el = hit('[data-multi-start-v125]'))) { event.preventDefault(); const ctx = context(); if (ctx) start(ctx, { opener: ctx.team ? el : ctx.modal.querySelector('.chat-menu-v37 > summary') }); return; }
+    if ((el = hit('[data-multi-choose-v125]'))) { event.preventDefault(); const ctx = context(); if (ctx) { const id = el.dataset.multiChooseV125; start(ctx, { pick: id }); if (mode) { mode.focus = null; const box = [...ctx.list.querySelectorAll('[data-multi-pick-v125]')].find(b => b.dataset.multiPickV125 === id); try { box?.focus({ preventScroll: true }); } catch { /* фокус недоступен */ } } } return; }
+    if (hit('[data-multi-continue-v125]')) { event.preventDefault(); const ctx = context(), draft = ctx && getDraft(me(), ctx.key); if (ctx && draft) start(ctx, { draft }); return; }
+    if (hit('[data-multi-drop-v125]')) { event.preventDefault(); const ctx = context(); if (ctx && confirm('Удалить неотправленный ответ?')) { putDraft(me(), ctx.key, null); paint(); try { ctx.form.elements.body?.focus({ preventScroll: true }); } catch { /* поле недоступно */ } } return; }
+    if (!mode) return;
+    if ((el = hit('[data-multi-pick-v125]'))) {
+      const ctx = context(); if (!ctx || ctx.key !== mode.key) return;
+      const ok = toggle(ctx, el.dataset.multiPickV125, el.checked);
+      if (!ok) event.preventDefault();
+      persist(); schedule(); return;
+    }
+    if (hit('[data-multi-next-v125]')) { event.preventDefault(); const ctx = context(); if (ctx) toEdit(ctx); return; }
+    if (hit('[data-multi-back-v125]')) { event.preventDefault(); toSelect(); return; }
+    if (hit('[data-multi-cancel-v125]')) { event.preventDefault(); cancel(); return; }
+    if ((el = hit('[data-multi-remove-v125]'))) {
+      event.preventDefault(); if (mode.busy) return;
+      const ctx = context(), id = el.dataset.multiRemoveV125, at = mode.items.findIndex(i => i.id === id);
+      if (at < 0 || !ctx) return;
+      if (norm(mode.items[at].answer) && !confirm('Убрать сообщение вместе с набранным ответом?')) return;
+      toggle(ctx, id, false);
+      if (!mode.items.length) { mode.step = 'select'; mode.focus = 'bar'; mode.note = 'Выбранных сообщений не осталось. Отметь входящие сообщения заново или нажми «Отмена».'; }
+      else mode.focus = 'answer';
+      mode.error = ''; persist(); paint();
+    }
+  });
+  document.addEventListener('input', event => {
+    const area = event.target;
+    if (!mode || !(area instanceof HTMLTextAreaElement) || !area.dataset.multiAnswerV125) return;
+    const item = mode.items.find(i => i.id === area.dataset.multiAnswerV125); if (!item) return;
+    item.answer = area.value; mode.failed = false;
+    if (mode.error) mode.error = '';
+    grow(area); persistSoon(); schedule();
+  });
+  document.addEventListener('submit', event => {
+    if (!(event.target instanceof HTMLFormElement) || !event.target.matches('[data-multi-edit-v125]')) return;
+    event.preventDefault(); const ctx = context(); if (ctx && mode && ctx.key === mode.key) void send(ctx);
+  });
+  document.addEventListener('keydown', event => {
+    if (!mode) return;
+    if (event.key === 'Escape') {
+      if (document.querySelector('.chat-menu-v37[open],.catalog-menu-v37[open]')) return;
+      const ctx = context(); if (!ctx || ctx.key !== mode.key) return;
+      event.preventDefault(); event.stopPropagation(); stepBack(); return;
+    }
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && event.target instanceof HTMLTextAreaElement && event.target.dataset.multiAnswerV125) { event.preventDefault(); event.target.form?.requestSubmit(); }
+  }, true);
+  /* Фокус на отметке или на «Выбрать» не должен прокручивать переписку к последнему сообщению (это делает общий обработчик фокуса). */
+  document.addEventListener('focusin', event => {
+    const target = event.target instanceof Element ? event.target : null; if (!target) return;
+    if (mode && mode.step === 'select') { if (target.closest('#modal')) freeze(context()); return; }
+    if (!mode && target.matches('[data-multi-choose-v125]')) {
+      const ctx = context(), s = ctx?.s; if (!s || !s.followBottom) return;
+      s.followBottom = false; setTimeout(() => { if (!mode) thaw(ctx); }, 0);
+    }
+  }, true);
+  window.addEventListener('pagehide', persist);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
+
+  /* «Назад» в шапке диалога: сначала выходим из режима, переписка остаётся открытой. */
+  if (typeof arrowBackV50 === 'function') {
+    const base = arrowBackV50;
+    arrowBackV50 = function () {
+      if (mode && !mode.busy) { const ctx = context(); if (ctx && ctx.key === mode.key) { stepBack(); return Promise.resolve(); } }
+      return base.apply(this, arguments);
+    };
+  }
+
+  /* Смена аккаунта и выход: режим закрывается, черновики прежнего аккаунта стираются с устройства. */
+  function accountChanged(before, after) {
+    if (before === after) return;
+    clearTimeout(saveTimer); saveTimer = null; mode = null; metas.clear(); ready = false; probeStamp = null;
+    if (before) purge(before);
+    const last = readRaw(OWNER);
+    if (after) { if (last && last !== after) purge(last); writeRaw(OWNER, after); }
+    else if (before) { if (last && last !== before) purge(last); writeRaw(OWNER, null); }
+    clearUi(); schedule();
+  }
+  if (typeof setAccountV29 === 'function') {
+    const base = setAccountV29;
+    setAccountV29 = function () {
+      const before = me(), result = base.apply(this, arguments);
+      try { accountChanged(before, me()); } catch { /* хранилище недоступно */ }
+      return result;
+    };
+  }
+  try { const now = me(), last = readRaw(OWNER); if (now) { if (last && last !== now) purge(last); writeRaw(OWNER, now); } } catch { /* хранилище недоступно */ }
+
+  /* Следим за окном переписки: список сообщений перерисовывается целиком, свои элементы возвращаем на место. */
+  function watch() {
+    const modal = document.getElementById('modal'), overlay = document.getElementById('overlay');
+    if (!modal || !overlay) return;
+    new MutationObserver(schedule).observe(modal, { childList: true, subtree: true });
+    new MutationObserver(schedule).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(schedule).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    schedule();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+
+  window.gimiMultiReplyV125 = { limits: () => ({ ...limits }), active: () => (mode ? mode.step : null) };
+})();
+
+;
+/* ideas-v126.js */
+/* Гими v126 — раздел «Идеи для Гими»: предложения пользователей по развитию площадки.
+   Вход — кнопка в профиле. Опубликованные идеи читают все посетители; предложить идею, проголосовать,
+   снять голос и пожаловаться может вошедший пользователь. Статус и официальный ответ меняет администрация.
+   Права, ограничения частоты, проверку текста и подсчёт голосов выполняет сервер (gimi_ideas_v126);
+   здесь только показ и отправка. Идеи и голоса не расходуют лимит желаний. */
+(() => {
+  'use strict';
+  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const say = text => { if (typeof toast === 'function') toast(text); };
+  const me = () => typeof user !== 'undefined' && user ? user.id : null;
+  const stampNow = () => typeof accountStampV29 === 'function' ? accountStampV29() : String(me());
+  const overlayOpen = () => !!document.getElementById('overlay')?.classList.contains('show');
+  const STATUS = { new: 'Новое', reviewing: 'Рассматриваем', in_progress: 'В работе', done: 'Готово' };
+  const REASONS = [['spam', 'Спам или реклама'], ['personal', 'Личные данные'], ['abuse', 'Оскорбления'], ['other', 'Другое']];
+  const REASON = Object.fromEntries(REASONS);
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const RETURN_KEY = 'gimi_ideas_return_v126', DRAFT_KEY = 'gimi_idea_draft_v126:', PAGE = 10;
+  const NO_PROMISE = 'Число голосов показывает интерес, но не означает обещанного срока: решение о реализации принимает команда Гими.';
+  let rules = { ideas_per_day: 3, votes_per_hour: 60, reports_per_day: 5, title_min: 5, title_max: 120, description_min: 20, description_max: 2000 };
+  let filters = { q: '', sort: 'new', status: '', scope: 'all', offset: 0 };
+  let unavailable = false, lastUser = me(), seenUser = me(), listSeq = 0, returnTimer = 0, opener = null, focusCard = '';
+
+  const missing = error => ['PGRST202', '42883', '3F000'].includes(error?.code) || /Could not find the function|does not exist/i.test(error?.message || '');
+  const offline = error => /Failed to fetch|NetworkError|Load failed|network|timeout|fetch/i.test(String(error?.message || ''));
+  const gone = error => /Идея недоступна|Идея не найдена/.test(String(error?.message || ''));
+  const reason = error => {
+    const text = String(error?.message || '');
+    if (missing(error)) return 'Раздел идей ещё не подключён на сервере. Попробуйте позже.';
+    if (offline(error)) return 'Нет связи с сервером. Проверьте интернет и повторите — повтор безопасен.';
+    return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повторите попытку.';
+  };
+  const plural = (n, one, few, many) => { const v = Math.abs(Number(n) || 0), t = v % 100; return t >= 11 && t <= 14 ? many : v % 10 === 1 ? one : v % 10 >= 2 && v % 10 <= 4 ? few : many; };
+  const votesText = n => `${Number(n) || 0} ${plural(n, 'голос', 'голоса', 'голосов')}`;
+  const day = iso => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }); };
+  const moment = iso => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
+  const short = (text, max = 60) => { const value = String(text || '').replace(/\s+/g, ' ').trim(); return value.length > max ? value.slice(0, max - 1).trimEnd() + '…' : value; };
+  const back = () => typeof arrowBackV50 === 'function' ? arrowBackV50() : closeModal();
+  const view = (key, reopen) => { try { if (typeof enterViewV50 === 'function') enterViewV50(key, reopen); } catch { /* без истории переходов */ } };
+  const cameFrom = key => { try { return typeof viewFramesV50 !== 'undefined' && viewFramesV50.at(-1)?.key === key; } catch { return false; } };
+  const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+
+  /* Смена аккаунта: списки «мои» и служебные не переносятся к другому пользователю. */
+  function fresh() {
+    const now = me();
+    if (now === lastUser) return false;
+    lastUser = now; listSeq += 1;
+    filters = { ...filters, scope: 'all', offset: 0 };
+    return true;
+  }
+
+  async function rpc(action, data = {}) {
+    if (typeof db === 'undefined' || !db) throw new Error('Подключение недоступно. Обновите страницу.');
+    let timer;
+    const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), 20000); });
+    let answer;
+    try { answer = await Promise.race([db.rpc('gimi_ideas_v126', { p_action: action, p_data: data }), late]); } finally { clearTimeout(timer); }
+    const { data: result, error } = answer || {};
+    if (error) { if (missing(error)) unavailable = true; throw error; }
+    if (result == null) throw new Error('Сервер вернул пустой ответ. Повторите попытку.');
+    return result;
+  }
+
+  /* ---------- Разметка идеи ---------- */
+  const statusChip = idea => `<span class="chip idea-status-v126${idea.status === 'done' ? ' green' : ''}" data-status="${safe(idea.status)}">${safe(STATUS[idea.status] || idea.status)}</span>`;
+  const flags = idea => (idea.hidden ? '<span class="chip idea-flag-v126">Скрыта модератором</span>' : '') + (Number(idea.reports_new) > 0 ? `<span class="chip idea-flag-v126">Жалобы: ${Number(idea.reports_new)}</span>` : '');
+  const voteLabel = on => `<span class="idea-vote-text-v126">${on ? 'Снять голос' : 'Поддержать'}</span>`;
+  function voteButton(idea) {
+    const on = !!idea.voted;
+    return `<button type="button" class="btn ghost idea-vote-v126" data-idea-vote="${safe(idea.id)}" data-title="${safe(short(idea.title))}" aria-pressed="${on}" aria-label="${safe((on ? 'Снять голос с идеи «' : 'Поддержать идею «') + short(idea.title) + '»')}">${voteLabel(on)}</button>`;
+  }
+  const votesMark = idea => `<span class="idea-votes-v126" data-idea-votes="${safe(idea.id)}"><b>${Number(idea.votes) || 0}</b> ${plural(idea.votes, 'голос', 'голоса', 'голосов')}</span>`;
+  const byline = idea => `${idea.mine ? 'Ваша идея' : safe(idea.author || 'Пользователь Гими')} · ${safe(day(idea.created_at))}${idea.edited_at ? ' · изменено' : ''}`;
+  function cardMarkup(idea, compact = false) {
+    return `<article class="card idea-card-v126" data-idea-card-v126="${safe(idea.id)}">
+      <div class="idea-chips-v126">${statusChip(idea)}${flags(idea)}</div>
+      <h3><button type="button" class="idea-title-v126" data-idea-open="${safe(idea.id)}">${safe(idea.title)}</button></h3>
+      ${compact ? '' : `<p class="idea-text-v126">${safe(idea.description)}</p>`}
+      ${idea.reply ? '<p class="small idea-replied-v126">Есть ответ администрации</p>' : ''}
+      <p class="small muted">${byline(idea)}</p>
+      <div class="idea-bar-v126">${votesMark(idea)}${idea.hidden ? '' : voteButton(idea)}${compact ? '' : `<button type="button" class="btn ghost idea-more-v126" data-idea-open="${safe(idea.id)}" aria-label="${safe('Открыть идею «' + short(idea.title) + '»')}">Подробнее</button>`}</div>
+      <p class="small idea-note-v126" role="status" data-idea-note="${safe(idea.id)}"></p>
+    </article>`;
+  }
+  function paintVote(id, voted, votes) {
+    for (const button of document.querySelectorAll(`#modal [data-idea-vote="${CSS.escape(id)}"]`)) {
+      const title = button.dataset.title || '';
+      button.setAttribute('aria-pressed', String(!!voted));
+      const text = button.querySelector('.idea-vote-text-v126');
+      if (text) text.textContent = voted ? 'Снять голос' : 'Поддержать'; else button.innerHTML = voteLabel(!!voted);
+      button.setAttribute('aria-label', (voted ? 'Снять голос с идеи «' : 'Поддержать идею «') + title + '»');
+    }
+    for (const mark of document.querySelectorAll(`#modal [data-idea-votes="${CSS.escape(id)}"]`)) mark.innerHTML = `<b>${Number(votes) || 0}</b> ${plural(votes, 'голос', 'голоса', 'голосов')}`;
+  }
+  function note(id, text, bad = false) {
+    const nodes = document.querySelectorAll(`#modal [data-idea-note="${CSS.escape(id)}"]`);
+    for (const node of nodes) { node.textContent = text; node.classList.toggle('bad', !!bad); node.setAttribute('role', bad ? 'alert' : 'status'); }
+    if (!nodes.length && text) say(text);
+  }
+
+  /* ---------- Вход по требованию: гость возвращается к начатому действию ---------- */
+  function needLogin(intent) {
+    try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ kind: intent.kind, id: intent.id || '', at: Date.now() })); } catch { /* хранилище недоступно: после входа раздел откроется вручную */ }
+    if (typeof openAuth !== 'function') return;
+    view('auth:ideas', () => openAuth());
+    openAuth();
+    const lead = document.querySelector('#modal .auth-lead-v65');
+    if (!lead) return;
+    /* Окно входа обращается на «ты» — подсказка в нём написана так же. */
+    lead.textContent = intent.kind === 'vote' ? 'Войди, чтобы поддержать идею' + (intent.title ? ' «' + intent.title + '»' : '')
+      : intent.kind === 'report' ? 'Войди, чтобы пожаловаться на идею' : 'Войди, чтобы предложить идею';
+    lead.classList.add('auth-ideas-lead-v126');
+    lead.parentNode.querySelector('.auth-ideas-v126')?.remove();
+    const hint = document.createElement('p'); hint.className = 'auth-draft-v113 auth-ideas-v126';
+    hint.textContent = intent.kind === 'create' ? 'После входа откроется форма идеи.' : intent.kind === 'report' ? 'После входа откроется эта идея и форма жалобы.' : 'После входа откроется эта идея — останется нажать «Поддержать».';
+    lead.after(hint);
+  }
+  function readReturn() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(RETURN_KEY) || 'null');
+      if (!saved || !['vote', 'create', 'report'].includes(saved.kind) || Date.now() - Number(saved.at) > 30 * 60000 || (saved.kind !== 'create' && !UUID.test(String(saved.id)))) { sessionStorage.removeItem(RETURN_KEY); return null; }
+      return saved;
+    } catch { return null; }
+  }
+  const dropReturn = () => { try { sessionStorage.removeItem(RETURN_KEY); } catch { /* хранилище недоступно */ } };
+  const waiting = key => { try { return !!localStorage.getItem(key); } catch { return false; } };
+  async function restore(expected, tries = 0) {
+    clearTimeout(returnTimer);
+    if (me() !== expected) return;
+    const saved = readReturn();
+    if (!saved) return;
+    const again = () => { if (tries < 60) returnTimer = setTimeout(() => restore(expected, tries + 1), 500); else dropReturn(); };
+    const ready = typeof profile !== 'undefined' && profile && profile.id === expected;
+    /* Черновик желания и возврат в карточку желания открываются первыми; идеи — после них. */
+    if (document.visibilityState === 'hidden' || overlayOpen() || (!ready && tries < 16)) return again();
+    if (tries < 40 && ['gimi_first_wish_v113', 'gimi_same_return_v108', 'gimi_offer_return_v115'].some(waiting)) return again();
+    dropReturn();
+    if (saved.kind === 'create') return openForm();
+    return openIdea(saved.id, { after: saved.kind });
+  }
+
+  /* ---------- Список ---------- */
+  function shellMarkup() {
+    const option = (value, label, current) => `<option value="${value}" ${current === value ? 'selected' : ''}>${label}</option>`;
+    return `<p class="small muted">Предложите, что улучшить в Гими, и поддержите идеи других. ${NO_PROMISE}</p>
+      <button type="button" class="btn block" data-ideas-new data-main-action-v51>Предложить идею</button>
+      <form class="ideas-search-v126" role="search" data-ideas-search novalidate>
+        <input class="field" type="search" name="q" maxlength="100" placeholder="Поиск по идеям" aria-label="Поиск по идеям" value="${safe(filters.q)}" autocomplete="off">
+        <button class="btn ghost" type="button" data-ideas-find>Найти</button>
+      </form>
+      <div class="ideas-filters-v126">
+        <label class="fieldset"><span class="fieldlabel">Сортировка</span><select class="field" name="sort" data-ideas-sort>${option('new', 'Сначала новые', filters.sort)}${option('votes', 'По числу голосов', filters.sort)}</select></label>
+        <label class="fieldset"><span class="fieldlabel">Статус</span><select class="field" name="status" data-ideas-status>${option('', 'Все статусы', filters.status)}${Object.entries(STATUS).map(([value, label]) => option(value, label, filters.status)).join('')}</select></label>
+      </div>
+      <div class="ideas-scope-v126" role="group" aria-label="Какие идеи показать" data-ideas-scopes></div>
+      <p class="small muted ideas-count-v126" role="status" data-ideas-count></p>
+      <div class="ideas-list-v126" data-ideas-list aria-live="polite"><p class="loader">Загрузка…</p></div>
+      <div class="ideas-pager-v126" data-ideas-pager hidden></div>`;
+  }
+  function scopesMarkup(data) {
+    const item = (scope, label) => `<button type="button" class="btn ghost" data-ideas-scope="${scope}" aria-pressed="${filters.scope === scope}">${label}</button>`;
+    let html = '';
+    if (data.signed_in) html += item('all', 'Все идеи') + item('mine', `Мои идеи${Number(data.mine_total) ? ' · ' + Number(data.mine_total) : ''}`);
+    if (data.admin) html += item('reported', `Жалобы${Number(data.reports_new) ? ' · ' + Number(data.reports_new) : ''}`) + item('hidden', `Скрытые${Number(data.hidden_total) ? ' · ' + Number(data.hidden_total) : ''}`);
+    return html;
+  }
+  async function loadList(host, focusList = false) {
+    const list = host.querySelector('[data-ideas-list]'), pager = host.querySelector('[data-ideas-pager]'), count = host.querySelector('[data-ideas-count]'), scopes = host.querySelector('[data-ideas-scopes]');
+    const stamp = stampNow(), seq = ++listSeq, asked = { ...filters };
+    list.setAttribute('aria-busy', 'true');
+    let data;
+    try { data = await rpc('list', { q: asked.q, sort: asked.sort, status: asked.status, scope: asked.scope, offset: asked.offset, limit: PAGE }); }
+    catch (error) {
+      if (stamp !== stampNow() || seq !== listSeq || !host.isConnected) return;
+      list.removeAttribute('aria-busy'); pager.hidden = true; count.textContent = '';
+      list.innerHTML = `<p class="notice" role="alert">${safe(reason(error))}</p>${missing(error) ? '' : '<button type="button" class="btn block" data-ideas-retry>Повторить</button>'}`;
+      return;
+    }
+    if (stamp !== stampNow() || seq !== listSeq || !host.isConnected) return;
+    list.removeAttribute('aria-busy');
+    if (data.rules) rules = { ...rules, ...data.rules };
+    const total = Number(data.total) || 0, items = data.items || [];
+    if (!items.length && total > 0 && asked.offset > 0) { filters.offset = Math.max(0, (Math.ceil(total / PAGE) - 1) * PAGE); return loadList(host, focusList); }
+    scopes.innerHTML = scopesMarkup(data); scopes.hidden = !scopes.innerHTML;
+    const filtered = !!(asked.q || asked.status);
+    count.textContent = data.short_query ? 'Для поиска введите хотя бы два символа.' : total ? `${asked.scope === 'mine' ? 'Ваших идей' : filtered ? 'Найдено идей' : 'Идей'}: ${total}` : '';
+    list.innerHTML = items.map(idea => cardMarkup(idea)).join('') || `<p class="empty">${data.short_query ? 'Слишком короткий запрос.' : asked.scope === 'mine' ? (filtered ? 'Среди ваших идей таких нет.' : 'Вы пока не предлагали идей.') : asked.scope === 'reported' ? 'Новых жалоб нет.' : asked.scope === 'hidden' ? 'Скрытых идей нет.' : filtered ? 'По этому запросу идей нет. Измените поиск или предложите свою идею.' : 'Идей пока нет. Предложите первую.'}</p>`;
+    const from = total ? asked.offset + 1 : 0, to = Math.min(total, asked.offset + items.length);
+    pager.hidden = total <= PAGE;
+    pager.innerHTML = `<button type="button" class="btn ghost" data-ideas-page="${Math.max(0, asked.offset - PAGE)}" ${asked.offset > 0 ? '' : 'disabled'} aria-label="Предыдущая страница идей">← Назад</button><span class="small" data-ideas-range>${from}–${to} из ${total}</span><button type="button" class="btn ghost" data-ideas-page="${asked.offset + PAGE}" ${to < total ? '' : 'disabled'} aria-label="Следующая страница идей">Дальше →</button>`;
+    if (focusList) { list.setAttribute('tabindex', '-1'); list.focus({ preventScroll: true }); host.querySelector('[data-ideas-search]')?.scrollIntoView({ block: 'start' }); }
+    else if (focusCard) list.querySelector(`[data-idea-card-v126="${CSS.escape(focusCard)}"] .idea-title-v126`)?.focus({ preventScroll: true });
+    focusCard = '';
+  }
+  function openList() {
+    fresh();
+    if (!overlayOpen()) { const active = document.activeElement; opener = active && active !== document.body && typeof active.focus === 'function' ? active : null; }
+    view('ideas', () => openList());
+    modal({ title: 'Идеи для Гими', body: '<section class="ideas-v126" data-ideas-v126></section>' });
+    const host = document.querySelector('#modal [data-ideas-v126]');
+    if (!host) return;
+    host.innerHTML = shellMarkup();
+    const reload = (focusList = false) => loadList(host, focusList);
+    const search = host.querySelector('[data-ideas-search]');
+    const find = () => { filters.q = String(search.elements.q.value || '').trim(); filters.offset = 0; return reload(); };
+    search.addEventListener('submit', event => { event.preventDefault(); find(); });
+    host.querySelector('[data-ideas-search] [name=q]').addEventListener('search', event => { if (!event.target.value && filters.q) { filters.q = ''; filters.offset = 0; reload(); } });
+    host.querySelector('[data-ideas-sort]').addEventListener('change', event => { filters.sort = event.target.value === 'votes' ? 'votes' : 'new'; filters.offset = 0; reload(); });
+    host.querySelector('[data-ideas-status]').addEventListener('change', event => { filters.status = STATUS[event.target.value] ? event.target.value : ''; filters.offset = 0; reload(); });
+    host.addEventListener('click', event => {
+      const target = event.target.closest('button'); if (!target || !host.contains(target)) return;
+      if (target.dataset.ideasScope) { filters.scope = target.dataset.ideasScope; filters.offset = 0; return reload(); }
+      if (target.dataset.ideasPage !== undefined && !target.disabled) { filters.offset = Math.max(0, Number(target.dataset.ideasPage) || 0); return reload(true); }
+      if (target.hasAttribute('data-ideas-retry')) return reload();
+      if (target.hasAttribute('data-ideas-find')) return find();
+      if (target.hasAttribute('data-ideas-new')) return me() ? openForm() : needLogin({ kind: 'create' });
+      if (target.dataset.ideaOpen) { focusCard = target.dataset.ideaOpen; return openIdea(target.dataset.ideaOpen); }
+      if (target.dataset.ideaVote) return vote(target);
+    });
+    return reload();
+  }
+
+  /* ---------- Голос ---------- */
+  async function vote(button) {
+    const id = button.dataset.ideaVote;
+    if (!me()) return needLogin({ kind: 'vote', id, title: button.dataset.title || '' });
+    if (button.dataset.busy) return;
+    const on = button.getAttribute('aria-pressed') !== 'true', stamp = stampNow();
+    button.dataset.busy = '1'; button.setAttribute('aria-busy', 'true'); note(id, '');
+    try {
+      const result = await rpc('vote', { id, on });
+      if (stamp !== stampNow()) return;
+      paintVote(id, result.voted, result.votes);
+      note(id, result.voted ? `Голос учтён. Всего: ${votesText(result.votes)}.` : `Голос снят. Всего: ${votesText(result.votes)}.`);
+    } catch (error) {
+      if (stamp !== stampNow()) return;
+      note(id, gone(error) ? 'Идея недоступна: её скрыли или удалили.' : offline(error) ? 'Голос не сохранён: нет связи. Нажмите ещё раз — повтор безопасен.' : reason(error), true);
+    } finally {
+      delete button.dataset.busy; button.removeAttribute('aria-busy');
+    }
+  }
+
+  /* ---------- Карточка идеи ---------- */
+  function adminMarkup(idea, data) {
+    const reports = data.reports || [], events = data.events || [], unresolved = reports.filter(r => r.status === 'new');
+    const eventText = e => e.kind === 'created' ? 'Идея отправлена' : e.kind === 'edited' ? 'Автор изменил текст' : e.kind === 'status' ? `Статус: ${STATUS[e.from] || e.from} → ${STATUS[e.to] || e.to}` : e.kind === 'reply' ? 'Изменён официальный ответ' : e.kind === 'hidden' ? `Идея скрыта: ${e.note || ''}` : e.kind === 'unhidden' ? 'Идея возвращена в список' : e.kind === 'reports_dismissed' ? `Жалобы отклонены: ${e.note || ''}` : e.kind;
+    return `<section class="idea-admin-v126" aria-label="Управление идеей" data-idea-admin>
+      <h3>Управление · администрация</h3>
+      <form data-idea-admin-form novalidate>
+        <label class="fieldset"><span class="fieldlabel">Статус</span><select class="field" name="status">${Object.entries(STATUS).map(([value, label]) => `<option value="${value}" ${idea.status === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+        <label class="fieldset"><span class="fieldlabel">Официальный ответ — увидят все посетители</span><textarea class="field" name="reply" rows="4" maxlength="2000">${safe(idea.reply || '')}</textarea></label>
+        <label class="fieldset" data-idea-release ${idea.status === 'done' ? '' : 'hidden'}><span class="fieldlabel">Версия сайта или пояснение о выпущенном изменении — необязательно</span><input class="field" name="release_note" maxlength="300" value="${safe(idea.release_note || '')}" placeholder="Например: v126 или «Доступно в профиле»" autocomplete="off"></label>
+        <p class="small muted">Автор получит уведомление на сайте со ссылкой на идею.</p>
+        <p class="notice" role="alert" data-idea-admin-error hidden></p>
+        <button class="btn block" type="submit">Сохранить статус и ответ</button>
+      </form>
+      <h4>Жалобы${reports.length ? ' · ' + reports.length : ''}</h4>
+      ${reports.map(r => `<p class="small idea-report-row-v126"><b>${safe(REASON[r.reason] || r.reason)}</b>${r.details ? ' — ' + safe(r.details) : ''}<br><span class="muted">${safe(moment(r.created_at))} · ${r.status === 'new' ? 'новая' : r.status === 'hidden' ? 'идея скрыта' : 'отклонена'}</span></p>`).join('') || '<p class="small muted">Жалоб нет.</p>'}
+      ${unresolved.length ? '<button type="button" class="btn ghost block" data-idea-dismiss>Отклонить новые жалобы</button>' : ''}
+      ${idea.hidden
+        ? `<p class="notice small">Идея скрыта${idea.hidden_at ? ' ' + safe(moment(idea.hidden_at)) : ''}. Причина: ${safe(idea.hidden_reason || '')}</p><button type="button" class="btn ghost block" data-idea-unhide>Вернуть идею в список</button>`
+        : `<form data-idea-hide-form novalidate><label class="fieldset"><span class="fieldlabel">Причина скрытия — её увидит автор</span><input class="field" name="reason" maxlength="300" autocomplete="off"></label><button class="btn warn block" type="submit">Скрыть идею</button></form>`}
+      <p class="notice" role="alert" data-idea-moderation-error hidden></p>
+      <details class="idea-events-v126"><summary>История изменений</summary>${events.map(e => `<p class="small">${safe(eventText(e))}<br><span class="muted">${safe(moment(e.at))}${e.by_admin ? ' · администрация' : ''}</span></p>`).join('') || '<p class="small muted">Записей нет.</p>'}</details>
+      <p class="small muted idea-service-v126">Служебно, видно только администрации: автор ${safe(idea.author_id || '')}</p>
+    </section>`;
+  }
+  function ideaMarkup(data) {
+    const idea = data.idea;
+    const ownerNote = idea.mine ? (idea.hidden ? '' : idea.can_edit
+      ? '<p class="small muted">Изменить или убрать идею можно, пока у неё статус «Новое» и нет ответа администрации.</p>'
+      : '<p class="small muted">Администрация уже рассматривает идею или ответила на неё: текст больше не меняется.</p>') : '';
+    return `<div class="idea-chips-v126">${statusChip(idea)}${flags(idea)}</div>
+      <h3 class="idea-heading-v126" tabindex="-1">${safe(idea.title)}</h3>
+      <p class="small muted">№ ${Number(idea.number) || ''} · ${byline(idea)}${idea.edited_at ? ' ' + safe(day(idea.edited_at)) : ''}</p>
+      ${idea.hidden ? `<p class="notice" role="status">${idea.mine ? 'Идея скрыта модератором и не видна другим посетителям.' : 'Идея скрыта и не видна посетителям.'} Причина: ${safe(idea.hidden_reason || 'не указана')}</p>` : ''}
+      <p class="idea-full-v126">${safe(idea.description)}</p>
+      ${idea.status === 'done' && idea.release_note ? `<p class="idea-release-v126"><b>Выпущено:</b> ${safe(idea.release_note)}</p>` : ''}
+      ${idea.reply ? `<section class="idea-reply-v126" aria-label="Ответ администрации"><b>Ответ администрации</b><p class="idea-reply-text-v126">${safe(idea.reply)}</p>${idea.replied_at ? `<p class="small muted">${safe(day(idea.replied_at))}</p>` : ''}</section>` : ''}
+      <div class="idea-bar-v126 idea-bar-main-v126">${votesMark(idea)}${idea.hidden ? '' : voteButton(idea)}</div>
+      <p class="small idea-note-v126" role="status" data-idea-note="${safe(idea.id)}"></p>
+      <p class="small muted">${NO_PROMISE}</p>
+      ${ownerNote}
+      ${idea.mine && (idea.can_edit || idea.can_delete) ? `<div class="idea-own-v126">${idea.can_edit ? '<button type="button" class="btn ghost" data-idea-edit>Изменить</button>' : ''}${idea.can_delete ? '<button type="button" class="btn ghost" data-idea-delete>Убрать идею</button>' : ''}</div>` : ''}
+      ${!idea.mine && !idea.hidden ? (idea.reported
+        ? '<p class="small muted" data-idea-reported>Вы пожаловались на эту идею. Модератор рассмотрит жалобу.</p>'
+        : `<button type="button" class="mini-link idea-report-link-v126" data-idea-report aria-expanded="false">Пожаловаться на идею</button>
+           <form class="idea-report-v126" data-idea-report-form hidden novalidate>
+             <fieldset><legend class="fieldlabel">Что не так с идеей</legend>${REASONS.map(([value, label]) => `<label class="idea-reason-v126"><input type="radio" name="reason" value="${value}"><span>${label}</span></label>`).join('')}</fieldset>
+             <label class="fieldset"><span class="fieldlabel">Пояснение — необязательно</span><textarea class="field" name="details" rows="2" maxlength="500"></textarea></label>
+             <p class="small muted">Жалобу увидит только модератор. Не больше ${Number(rules.reports_per_day) || 5} жалоб в сутки.</p>
+             <p class="notice" role="alert" data-idea-report-error hidden></p>
+             <button class="btn block" type="submit">Отправить жалобу</button>
+           </form>`) : ''}
+      ${data.admin ? adminMarkup(idea, data) : ''}
+      <button type="button" class="btn ghost block" data-ideas-back>К списку идей</button>`;
+  }
+  const toList = () => cameFrom('ideas') ? back() : openList();
+  function drawIdea(host, data, opts = {}) {
+    const idea = data.idea, id = idea.id;
+    host.innerHTML = ideaMarkup(data);
+    const flash = (selector, text) => { const box = host.querySelector(selector); if (box) { box.textContent = text; box.hidden = !text; } };
+    const reload = hint => loadIdea(host, id, hint ? { message: hint } : {});
+    if (opts.message) note(id, opts.message);
+
+    host.onclick = async event => {
+      const target = event.target.closest('button'); if (!target || !host.contains(target)) return;
+      if (target.dataset.ideaVote) return vote(target);
+      if (target.hasAttribute('data-ideas-back')) return toList();
+      if (target.hasAttribute('data-idea-edit')) return openForm(id);
+      if (target.hasAttribute('data-idea-report')) {
+        if (!me()) return needLogin({ kind: 'report', id });
+        const form = host.querySelector('[data-idea-report-form]'), open = form.hidden;
+        form.hidden = !open; target.setAttribute('aria-expanded', String(open));
+        if (open) form.querySelector('input[name=reason]')?.focus();
+        return;
+      }
+      if (target.hasAttribute('data-idea-delete')) {
+        if (target.dataset.armed !== '1') {
+          target.dataset.armed = '1'; target.textContent = 'Подтвердить: убрать идею';
+          setTimeout(() => { if (target.isConnected && target.dataset.armed === '1') { delete target.dataset.armed; target.textContent = 'Убрать идею'; } }, 7000);
+          return;
+        }
+        if (target.dataset.busy) return;
+        const stamp = stampNow(); target.dataset.busy = '1';
+        try {
+          await rpc('delete', { id });
+          if (stamp !== stampNow()) return;
+          dropDraft(id); say('Идея убрана');
+          return toList();
+        } catch (error) {
+          if (stamp !== stampNow() || !host.isConnected) return;
+          delete target.dataset.busy; delete target.dataset.armed; target.textContent = 'Убрать идею';
+          note(id, reason(error), true);
+        }
+        return;
+      }
+      if (target.hasAttribute('data-idea-dismiss') || target.hasAttribute('data-idea-unhide')) {
+        if (target.dataset.busy) return;
+        const stamp = stampNow(), unhide = target.hasAttribute('data-idea-unhide'); target.dataset.busy = '1'; flash('[data-idea-moderation-error]', '');
+        try {
+          if (unhide) await rpc('admin_hide', { id, hidden: false }); else await rpc('admin_dismiss', { id });
+          if (stamp !== stampNow() || !host.isConnected) return;
+          return reload(unhide ? 'Идея снова видна всем посетителям.' : 'Жалобы отклонены.');
+        } catch (error) {
+          if (stamp !== stampNow() || !host.isConnected) return;
+          delete target.dataset.busy; flash('[data-idea-moderation-error]', reason(error));
+        }
+      }
+    };
+
+    const report = host.querySelector('[data-idea-report-form]');
+    report?.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (report.dataset.busy) return;
+      const values = new FormData(report), why = String(values.get('reason') || ''), details = String(values.get('details') || '').trim();
+      if (!why) return flash('[data-idea-report-error]', 'Выберите причину жалобы.');
+      if (why === 'other' && details.length < 5) return flash('[data-idea-report-error]', 'Для причины «Другое» коротко опишите, что не так.');
+      const stamp = stampNow(), submit = report.querySelector('[type=submit]');
+      report.dataset.busy = '1'; submit.disabled = true; flash('[data-idea-report-error]', '');
+      try {
+        await rpc('report', { id, reason: why, details });
+        if (stamp !== stampNow() || !host.isConnected) return;
+        return reload('Жалоба отправлена. Модератор её рассмотрит.');
+      } catch (error) {
+        if (stamp !== stampNow() || !host.isConnected) return;
+        delete report.dataset.busy; submit.disabled = false;
+        flash('[data-idea-report-error]', gone(error) ? 'Идея уже недоступна: её скрыли или удалили.' : reason(error));
+      }
+    });
+
+    const admin = host.querySelector('[data-idea-admin-form]');
+    if (admin) {
+      admin.elements.status.addEventListener('change', () => { host.querySelector('[data-idea-release]').hidden = admin.elements.status.value !== 'done'; });
+      admin.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (admin.dataset.busy) return;
+        const stamp = stampNow(), submit = admin.querySelector('[type=submit]'), status = admin.elements.status.value;
+        admin.dataset.busy = '1'; submit.disabled = true; flash('[data-idea-admin-error]', '');
+        try {
+          const result = await rpc('admin_set', { id, status, reply: admin.elements.reply.value, release_note: status === 'done' ? admin.elements.release_note.value : '', revision: idea.revision });
+          if (stamp !== stampNow() || !host.isConnected) return;
+          return reload(result.changed ? 'Сохранено. Автор получит уведомление.' : 'Изменений нет.');
+        } catch (error) {
+          if (stamp !== stampNow() || !host.isConnected) return;
+          delete admin.dataset.busy; submit.disabled = false;
+          flash('[data-idea-admin-error]', reason(error) + (error?.code === '40001' ? '' : ' Текст ответа сохранён в поле.'));
+        }
+      });
+    }
+    const hide = host.querySelector('[data-idea-hide-form]');
+    hide?.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (hide.dataset.busy) return;
+      const why = hide.elements.reason.value.trim();
+      if (why.length < 4) { flash('[data-idea-moderation-error]', 'Укажите причину скрытия: её увидит автор.'); hide.elements.reason.focus(); return; }
+      const stamp = stampNow(), submit = hide.querySelector('[type=submit]');
+      hide.dataset.busy = '1'; submit.disabled = true; flash('[data-idea-moderation-error]', '');
+      try {
+        await rpc('admin_hide', { id, hidden: true, reason: why });
+        if (stamp !== stampNow() || !host.isConnected) return;
+        return reload('Идея скрыта. Автор получит уведомление с причиной.');
+      } catch (error) {
+        if (stamp !== stampNow() || !host.isConnected) return;
+        delete hide.dataset.busy; submit.disabled = false; flash('[data-idea-moderation-error]', reason(error));
+      }
+    });
+
+    /* Возврат после входа: голос человек отдаёт сам, форма жалобы только открывается. */
+    const reportLink = host.querySelector('[data-idea-report]');
+    if (opts.after === 'vote') { note(id, idea.voted ? 'Вы вошли. Эту идею вы уже поддержали.' : 'Вы вошли. Нажмите «Поддержать», чтобы отдать голос.'); host.querySelector('[data-idea-vote]')?.focus(); }
+    else if (opts.after === 'report' && reportLink && me()) reportLink.click();
+    else if (opts.focus !== false) host.querySelector('.idea-heading-v126')?.focus({ preventScroll: true });
+  }
+  async function loadIdea(host, id, opts = {}) {
+    const stamp = stampNow();
+    let data;
+    try { data = await rpc('get', { id }); }
+    catch (error) {
+      if (stamp !== stampNow() || !host.isConnected) return;
+      const lost = gone(error);
+      host.innerHTML = `<p class="notice" role="alert">${safe(lost ? 'Идея недоступна: её скрыли или удалили.' : reason(error))}</p>${lost || missing(error) ? '' : '<button type="button" class="btn block" data-idea-retry>Повторить</button>'}<button type="button" class="btn ghost block" data-ideas-back>К списку идей</button>`;
+      host.onclick = event => { const target = event.target.closest('button'); if (!target) return; if (target.hasAttribute('data-idea-retry')) { host.innerHTML = '<p class="loader">Загрузка…</p>'; return loadIdea(host, id, opts); } if (target.hasAttribute('data-ideas-back')) return toList(); };
+      return;
+    }
+    if (stamp !== stampNow() || !host.isConnected) return;
+    drawIdea(host, data, opts);
+  }
+  function openIdea(id, opts = {}) {
+    fresh();
+    if (!UUID.test(String(id))) return;
+    view('idea:' + id, () => openIdea(id, { focus: false }));
+    modal({ title: 'Идея', body: `<section class="idea-view-v126" data-idea-view-v126="${safe(id)}"><p class="loader">Загрузка…</p></section>` });
+    const host = document.querySelector('#modal [data-idea-view-v126]');
+    if (!host) return;
+    return loadIdea(host, id, opts);
+  }
+
+  /* ---------- Черновик на устройстве: отдельно для каждого аккаунта ---------- */
+  const draftKey = id => DRAFT_KEY + me() + (id ? ':' + id : '');
+  function readDraft(id) {
+    try { const saved = JSON.parse(localStorage.getItem(draftKey(id)) || 'null'); return saved && typeof saved.title === 'string' && typeof saved.description === 'string' ? saved : null; } catch { return null; }
+  }
+  function writeDraft(id, draft) { try { localStorage.setItem(draftKey(id), JSON.stringify({ ...draft, at: Date.now() })); } catch { /* текст остаётся в форме */ } }
+  function dropDraft(id) { try { localStorage.removeItem(draftKey(id)); } catch { /* хранилище недоступно */ } }
+
+  /* ---------- Форма: новая идея и правка ---------- */
+  async function openForm(id = null) {
+    if (typeof requireAuth === 'function' ? !requireAuth() : !me()) return;
+    fresh();
+    view('idea-form:' + (id || 'new'), () => openForm(id));
+    modal({ title: id ? 'Изменить идею' : 'Новая идея', body: '<section class="idea-form-v126" data-idea-form-host-v126><p class="loader">Загрузка…</p></section>' });
+    const host = document.querySelector('#modal [data-idea-form-host-v126]'), stamp = stampNow();
+    if (!host) return;
+    let idea = null;
+    if (id) {
+      try { idea = (await rpc('get', { id })).idea; }
+      catch (error) {
+        if (stamp !== stampNow() || !host.isConnected) return;
+        host.innerHTML = `<p class="notice" role="alert">${safe(gone(error) ? 'Идея недоступна: её скрыли или удалили.' : reason(error))}</p><button type="button" class="btn ghost block" data-idea-form-back>Назад</button>`;
+        host.querySelector('[data-idea-form-back]').addEventListener('click', () => back());
+        return;
+      }
+      if (stamp !== stampNow() || !host.isConnected) return;
+      if (!idea.mine || !idea.can_edit) {
+        dropDraft(id);
+        host.innerHTML = `<p class="notice" role="alert">${idea.mine ? 'Администрация уже рассматривает идею или ответила на неё: текст больше не меняется.' : 'Изменить идею может только её автор.'}</p><button type="button" class="btn ghost block" data-idea-form-back>Назад</button>`;
+        host.querySelector('[data-idea-form-back]').addEventListener('click', () => back());
+        return;
+      }
+    }
+    const saved = readDraft(id);
+    const state = { token: saved?.token || '', sig: saved?.sig || '', shownFor: '', shown: [], ackFor: '' };
+    const start = saved && (!id || saved.revision === idea.revision) ? saved : idea ? { title: idea.title, description: idea.description } : { title: '', description: '' };
+    const name = typeof profile !== 'undefined' && profile?.display_name ? String(profile.display_name).trim() : '';
+    host.innerHTML = `<form data-idea-form-v126 novalidate>
+        <p class="notice small" data-idea-public-note>Название и описание увидят все посетители Гими, в том числе без входа.${name ? ` Рядом будет имя из вашего профиля: «${safe(name)}».` : ' Рядом будет имя из вашего профиля.'} Почта и телефон не показываются. Не пишите в тексте телефоны, адреса почты, ссылки и чужие личные данные — такую идею сервер не примет.</p>
+        ${saved && !id ? '<p class="small muted" role="status" data-idea-draft-note>Восстановлен несохранённый текст с этого устройства.</p>' : ''}
+        <label class="fieldset"><span class="fieldlabel">Название</span><input class="field" name="title" maxlength="${Number(rules.title_max) || 120}" required autocomplete="off" placeholder="Коротко: что улучшить" value="${safe(start.title)}"><span class="small muted idea-counter-v126" data-idea-count="title"></span></label>
+        <div class="idea-similar-v126" data-idea-similar aria-live="polite" hidden></div>
+        <label class="fieldset"><span class="fieldlabel">Описание</span><textarea class="field" name="description" rows="6" maxlength="${Number(rules.description_max) || 2000}" required placeholder="Что изменить и чем это поможет">${safe(start.description)}</textarea><span class="small muted idea-counter-v126" data-idea-count="description"></span></label>
+        <p class="small muted">${id ? 'Изменить идею можно, пока у неё статус «Новое» и нет ответа администрации.' : `Не больше ${Number(rules.ideas_per_day) || 3} идей в сутки. Идеи и голоса не расходуют лимит желаний.`} ${NO_PROMISE}</p>
+        <div class="notice" role="alert" data-idea-error hidden></div>
+        <button class="btn block" type="submit" data-main-action-v51>${id ? 'Сохранить изменения' : 'Отправить идею'}</button>
+        <button class="btn ghost block" type="button" data-idea-form-back>Назад</button>
+      </form>`;
+    const form = host.querySelector('form'), errorBox = form.querySelector('[data-idea-error]'), similarBox = form.querySelector('[data-idea-similar]'), submit = form.querySelector('[type=submit]');
+    const label = submit.textContent, title = () => form.elements.title.value.replace(/\s+/g, ' ').trim(), description = () => form.elements.description.value.trim();
+    const fail = (html, focusBox = true) => { errorBox.innerHTML = html; errorBox.hidden = !html; if (html && focusBox) errorBox.scrollIntoView({ block: 'nearest' }); };
+    const counters = () => {
+      for (const [field, min, max] of [['title', Number(rules.title_min) || 5, Number(rules.title_max) || 120], ['description', Number(rules.description_min) || 20, Number(rules.description_max) || 2000]]) {
+        const length = (field === 'title' ? title() : description()).length;
+        form.querySelector(`[data-idea-count="${field}"]`).textContent = length < min ? `${length} из ${max} · минимум ${min}` : `${length} из ${max}`;
+      }
+    };
+    let saveTimer = 0, similarTimer = 0, similarSeq = 0;
+    const keep = () => { if (stamp !== stampNow()) return; const draft = { title: form.elements.title.value, description: form.elements.description.value, token: state.token, sig: state.sig }; if (id) draft.revision = idea.revision; if (!id && !draft.title.trim() && !draft.description.trim()) dropDraft(id); else writeDraft(id, draft); };
+    const similarMarkup = (items, ask) => `<p class="idea-similar-title-v126"><b>${ask ? 'Похожие идеи уже есть' : 'Возможно, такая идея уже есть'}</b></p><p class="small muted">Если ваша идея о том же — поддержите существующую: так у неё будет больше голосов.</p>${items.map(item => cardMarkup(item, true)).join('')}`;
+    async function findSimilar() {
+      const text = title(), seq = ++similarSeq;
+      /* Короткое название и правка без смены названия: похожие идеи не предлагаются. */
+      if (text.length < 4 || (id && text === idea.title)) { state.shownFor = text; state.shown = []; similarBox.hidden = true; similarBox.innerHTML = ''; return []; }
+      const data = await rpc('similar', id ? { title: text, id } : { title: text });
+      if (stamp !== stampNow() || !form.isConnected || seq !== similarSeq) return null;
+      state.shownFor = text; state.shown = data.items || [];
+      similarBox.hidden = !state.shown.length; similarBox.innerHTML = state.shown.length ? similarMarkup(state.shown, state.ackFor === text) : '';
+      return state.shown;
+    }
+    form.addEventListener('input', event => {
+      counters(); clearTimeout(saveTimer); saveTimer = setTimeout(keep, 400);
+      if (event.target === form.elements.title) {
+        if (state.ackFor && state.ackFor !== title()) { state.ackFor = ''; submit.textContent = label; }
+        clearTimeout(similarTimer); similarTimer = setTimeout(() => { findSimilar().catch(() => { /* подбор повторится при отправке */ }); }, 600);
+      }
+    });
+    form.addEventListener('click', event => {
+      const target = event.target.closest('button'); if (!target) return;
+      if (target.hasAttribute('data-idea-form-back')) { keep(); return back(); }
+      if (target.dataset.ideaVote) return vote(target);
+      if (target.dataset.ideaOpen) { keep(); return openIdea(target.dataset.ideaOpen); }
+      if (target.hasAttribute('data-idea-resend')) return form.requestSubmit ? form.requestSubmit(submit) : submit.click();
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (form.dataset.busy) return;
+      const text = title(), body = description();
+      for (const field of [form.elements.title, form.elements.description]) field.removeAttribute('aria-invalid');
+      const invalid = (field, message) => { field.setAttribute('aria-invalid', 'true'); fail(safe(message)); field.focus(); };
+      if (text.length < (Number(rules.title_min) || 5)) return invalid(form.elements.title, `Название — от ${Number(rules.title_min) || 5} до ${Number(rules.title_max) || 120} символов.`);
+      if (body.length < (Number(rules.description_min) || 20)) return invalid(form.elements.description, `Описание — от ${Number(rules.description_min) || 20} до ${Number(rules.description_max) || 2000} символов: что изменить и чем это поможет.`);
+      clearTimeout(saveTimer); clearTimeout(similarTimer);
+      form.dataset.busy = '1'; submit.disabled = true; submit.textContent = 'Отправляем…'; fail('');
+      const release = (text = label) => { delete form.dataset.busy; if (submit.isConnected) { submit.disabled = false; submit.textContent = text; } };
+      try {
+        /* Перед отправкой показываем похожие идеи; отправка — вторым нажатием. */
+        if (state.ackFor !== text) {
+          const items = state.shownFor === text ? state.shown : await findSimilar();
+          if (stamp !== stampNow() || !form.isConnected) return;
+          if (items === null) return release();
+          if (items.length) {
+            state.ackFor = text; similarBox.hidden = false; similarBox.innerHTML = similarMarkup(items, true);
+            release(id ? 'Всё равно сохранить' : 'Всё равно отправить мою идею');
+            similarBox.scrollIntoView({ block: 'start' }); similarBox.querySelector('button')?.focus({ preventScroll: true });
+            return;
+          }
+        }
+        /* Повтор того же текста уходит с той же меткой: вторая идея не появится. */
+        const sig = text + '\n' + body;
+        if (!state.token || state.sig !== sig) { state.token = uuid(); state.sig = sig; }
+        keep();
+        const result = id ? await rpc('update', { id, title: text, description: body, revision: idea.revision }) : await rpc('create', { token: state.token, title: text, description: body });
+        if (stamp !== stampNow()) return;
+        if (result.reason === 'duplicate') {
+          const other = result.existing || {};
+          release(state.ackFor === text ? (id ? 'Всё равно сохранить' : 'Всё равно отправить мою идею') : label);
+          if (!form.isConnected) return;
+          fail(`<p>${other.mine ? 'Вы уже предлагали идею с таким названием.' : 'Идея с таким названием уже есть — поддержите её вместо новой.'}</p>${cardMarkup(other, true)}`);
+          return;
+        }
+        dropDraft(id);
+        say(id ? (result.changed ? 'Изменения сохранены' : 'Изменений нет') : 'Идея опубликована');
+        const opened = id || result.idea?.id;
+        if (form.isConnected && overlayOpen()) await back();
+        if (stamp !== stampNow()) return;
+        if (!id && opened) return openIdea(opened, { message: 'Идея опубликована. Её видят все посетители.' });
+      } catch (error) {
+        if (stamp !== stampNow() || !form.isConnected) return;
+        release(state.ackFor === text ? (id ? 'Всё равно сохранить' : 'Всё равно отправить мою идею') : label);
+        if (error?.code === '40001' || gone(error)) dropDraft(id);
+        fail(`<p>${safe(reason(error))}${offline(error) ? ' Текст сохранён в форме.' : ''}</p>${offline(error) ? '<button type="button" class="btn ghost" data-idea-resend>Повторить</button>' : ''}`);
+      }
+    });
+    counters();
+    if (start.title.trim().length >= 4) findSimilar().catch(() => { /* подбор повторится при отправке */ });
+    form.elements.title.focus({ preventScroll: true });
+  }
+
+  /* ---------- Уведомления ---------- */
+  async function markRead(noticeId) {
+    try {
+      if (noticeId && typeof db !== 'undefined' && db) await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', noticeId).is('read_at', null);
+      if (typeof notifications !== 'undefined') { const row = notifications.find(n => n.id === noticeId); if (row && !row.read_at) row.read_at = new Date().toISOString(); }
+      if (typeof updateBadge === 'function') updateBadge();
+    } catch { /* отметка прочтения повторится при следующем открытии */ }
+  }
+  async function openNotice(noticeId) {
+    if (typeof requireAuth === 'function' ? !requireAuth() : !me()) return;
+    const stamp = stampNow();
+    try {
+      const target = await rpc('notice_target', { id: noticeId });
+      if (stamp !== stampNow()) return;
+      await markRead(noticeId);
+      if (stamp !== stampNow()) return;
+      if (!target.idea_id) return say('Эта идея уже недоступна');
+      /* Идея открыта из окна уведомлений: стрелка «назад» вернёт в него. */
+      if (overlayOpen() && document.querySelector('#modal #noticePanelV36') && typeof openNotifications === 'function') {
+        const reopen = () => { view('notices:ideas', reopen); return openNotifications(); };
+        view('notices:ideas', reopen);
+      }
+      return openIdea(target.idea_id);
+    } catch (error) { if (stamp === stampNow()) say(reason(error)); }
+  }
+  if (typeof notificationActionMarkup === 'function') {
+    const base = notificationActionMarkup;
+    notificationActionMarkup = function (notice) {
+      if (notice && !notice.offer_id && !notice.request_id && /^Идеи для Гими/.test(notice.title || '')) return `<button class="btn ghost" onclick="gimiIdeasV126.openNotice('${safe(notice.id)}')">Открыть идею</button>`;
+      return base.apply(this, arguments);
+    };
+  }
+
+  /* ---------- Вход в раздел: профиль (основное место) ---------- */
+  const ENTRY = 'Идеи для Гими';
+  if (typeof compactProfileV30 === 'function') {
+    const base = compactProfileV30;
+    compactProfileV30 = function (btn) {
+      const html = base.apply(this, arguments);
+      try {
+        if (typeof html !== 'string' || html.includes('data-ideas-entry-v126')) return html;
+        const mine = btn(ENTRY, 'gimiIdeasV126.open()').replace('<button ', '<button data-ideas-entry-v126 ');
+        const at = html.indexOf('</div>');
+        return html.startsWith('<div class="profile-shortcuts">') && at > 0 ? html.slice(0, at) + mine + html.slice(at) : mine + html;
+      } catch { return html; }
+    };
+  }
+  /* Гость: в профиле нет кабинета, но опубликованные идеи можно читать без входа. */
+  if (typeof renderProfile === 'function') {
+    const base = renderProfile;
+    renderProfile = function () {
+      const result = base.apply(this, arguments);
+      try {
+        const host = document.getElementById('profileContent');
+        if (host && !me() && typeof configured !== 'undefined' && configured && !host.querySelector('[data-ideas-guest-v126]')) {
+          host.insertAdjacentHTML('beforeend', `<div class="card ideas-guest-v126" data-ideas-guest-v126><h3>Идеи для Гими</h3><p class="muted">Посмотрите, что предлагают улучшить другие. Читать можно без входа; чтобы предложить идею или проголосовать, понадобится аккаунт.</p><button type="button" class="btn ghost block" data-ideas-entry-v126 onclick="gimiIdeasV126.open()">${ENTRY}</button></div>`);
+        }
+      } catch { /* профиль без дополнительной кнопки */ }
+      return result;
+    };
+  }
+  /* В поддержке — только указатель на раздел: предложения по развитию собираются в одном месте. */
+  if (typeof openSupportV30 === 'function') {
+    const base = openSupportV30;
+    openSupportV30 = async function (staff) {
+      const result = await base.apply(this, arguments);
+      try {
+        const host = result?.host;
+        if (host?.isConnected && !staff && me() === result.actor && !host.querySelector('[data-ideas-pointer-v126]')) {
+          const link = document.createElement('button'); link.type = 'button'; link.className = 'mini-link'; link.dataset.ideasPointerV126 = '';
+          link.textContent = 'Есть предложение, как улучшить Гими? Раздел «Идеи для Гими»';
+          link.addEventListener('click', () => openList());
+          host.append(link);
+        }
+      } catch { /* поддержка без указателя */ }
+      return result;
+    };
+  }
+
+  setInterval(() => {
+    const now = me();
+    fresh();
+    if (now === seenUser) return;
+    const before = seenUser; seenUser = now;
+    clearTimeout(returnTimer);
+    if (now && !before) restore(now); else if (now) dropReturn();
+  }, 300);
+
+  /* Окно закрыто — фокус возвращается на кнопку, с которой открыли раздел. */
+  const overlay = document.getElementById('overlay');
+  if (overlay && typeof MutationObserver === 'function') new MutationObserver(() => {
+    if (overlayOpen() || !opener) return;
+    /* Профиль мог перерисоваться: тогда берётся новая кнопка входа в раздел. */
+    const button = opener.isConnected ? opener : opener.hasAttribute('data-ideas-entry-v126') ? document.querySelector('[data-ideas-entry-v126]') : null; opener = null;
+    if (button && button.isConnected && button.offsetParent !== null) button.focus({ preventScroll: true });
+  }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+
+  window.gimiIdeasV126 = { open: openList, openIdea, openForm, openNotice, get unavailable() { return unavailable; } };
+})();
+
+;
+/* upload-v127.js */
+/* Гими 127 — состояние загрузки каждого вложения и повтор только неудавшейся загрузки.
+   Где работает: файл в личном чате (один на сообщение, как и раньше), голосовое сообщение в личном чате и в переписке
+   по предложению, фото в форме предложения (до пяти файлов — место, где несколько файлов уже предусмотрено).
+   Что видно по каждому вложению: название, размер, предпросмотр (для фото), состояние и доступные действия.
+   Состояния: «Ожидает загрузки» → «Загружается» (настоящий прогресс передачи; без процента, если браузер его не сообщает) →
+   «Данные переданы — хранилище сохраняет файл» → «Файл загружен — сохраняем сообщение» → сообщение в переписке.
+   При сбое: «Не удалось загрузить» с причиной («Повторить» / «Убрать»), «Отменено» («Повторить» / «Убрать»),
+   «Готов к отправке» — файл уже в хранилище, а сообщение не сохранилось (повторная отправка файл заново не загружает).
+   Прежняя логика не переписана: модуль оборачивает общую загрузку uploadFileV54, отправку sendChatComfortV54 и вызовы
+   сохранения сообщения. Форматы, размеры, число файлов, пути, проверки сервера и защита от дублей — прежние.
+   • Загрузка идёт запросом с ключом входа самого пользователя (как и раньше); секретных ключей на странице нет.
+   • Отмена, «Убрать», закрытие переписки, выход и смена аккаунта прерывают запрос; поздний ответ ничего не меняет.
+   • На устройстве (в хранилище вкладки, отдельно для аккаунта) лежит только отметка о неотправленном вложении:
+     название, размер и путь. После перезагрузки по ней показывается честное «выбери файл заново».
+   • В аналитику и журналы не попадают ни содержимое, ни названия файлов, ни ключи, ни ссылки. */
+(() => {
+  'use strict';
+  if (typeof uploadFileV54 !== 'function' || typeof sendChatComfortV54 !== 'function' || typeof accountStampV29 !== 'function' || typeof db === 'undefined' || !document.getElementById('modal')) return;
+
+  const FILES = 'hochu-chat-files-v30', VOICE = 'hochu-voice-v55', PHOTOS = 'hochu-offer-images';
+  const KEY = 'gimi_upload_v127:', MARK_TTL = 24 * 3600 * 1000;
+  const STALL_MS = 60000, ANSWER_MS = 90000;
+  const items = new Set(), byDraft = new WeakMap();
+  let counter = 0;
+
+  /* ---------- Тексты ---------- */
+  const T = {
+    waiting: 'Ожидает загрузки', waitingHint: 'Загрузка начнётся при отправке сообщения.',
+    uploading: 'Загружается', checking: 'Проверяем, сохранился ли файл…',
+    stored: 'Данные переданы — хранилище сохраняет файл…', saving: 'Файл загружен — сохраняем сообщение…',
+    ready: 'Готов к отправке', failed: 'Не удалось загрузить', cancelled: 'Отменено',
+    readyHint: 'Файл уже в хранилище. Нажми «Отправить» — повторно он загружаться не будет.',
+    existedHint: 'Файл уже был в хранилище — повторная передача не понадобилась. Нажми «Отправить».',
+    cancelledHint: 'Загрузка остановлена. Вложение осталось в сообщении: можно повторить или убрать.',
+    network: 'Нет соединения с интернетом. Проверь связь и нажми «Повторить».',
+    stalled: 'Сеть не отвечает: передача остановилась. Проверь связь и нажми «Повторить».',
+    cancel: 'Загрузка отменена',
+    session: 'Вход в аккаунт истёк. Войди заново и повтори загрузку.',
+    sessionNet: 'Не удалось подтвердить вход: нет связи. Проверь интернет и нажми «Повторить».',
+    denied: 'Нет доступа: переписка недоступна, аккаунт ограничен или достигнут предел числа файлов.',
+    tooBig: 'Файл больше допустимого размера.', badType: 'Формат файла не поддерживается.',
+    rate: 'Слишком много загрузок подряд. Подожди минуту и нажми «Повторить».'
+  };
+  const short = (text, max = 60) => { const s = String(text || '').replace(/\s+/g, ' ').trim(); return s.length > max ? s.slice(0, max - 1).trimEnd() + '…' : s; };
+  const sizeText = bytes => { const n = Number(bytes) || 0; return n >= 1048576 ? (Math.round(n / 104857.6) / 10).toLocaleString('ru-RU') + ' МБ' : Math.max(1, Math.ceil(n / 1024)) + ' КБ'; };
+  const quoted = item => item.kind === 'voice' ? 'Голосовое сообщение' : 'Файл «' + short(item.name, 40) + '»';
+  const sentence = text => { const s = String(text || '').trim(); return !s || /[.!?…»]$/.test(s) ? s : s + '.'; };
+  const lostAnswer = error => /failed to fetch|networkerror|load failed|network request failed|fetch/i.test(String(error?.message || error || '')) || navigator.onLine === false;
+
+  /* ---------- Отметка о неотправленном вложении (хранилище вкладки, отдельно для аккаунта) ---------- */
+  function marks(actor) { try { const data = JSON.parse(sessionStorage.getItem(KEY + actor) || '{}'); return data && typeof data === 'object' && !Array.isArray(data) ? data : {}; } catch { return {}; } }
+  function writeMarks(actor, data) { try { if (Object.keys(data).length) sessionStorage.setItem(KEY + actor, JSON.stringify(data)); else sessionStorage.removeItem(KEY + actor); } catch { /* хранилище недоступно: после перезагрузки пояснения не будет */ } }
+  function saveMark(item) {
+    if (!item.actor || !item.chatId || item.dead) return;
+    const data = marks(item.actor);
+    data[item.chatKind + ':' + item.chatId] = { kind: item.kind, name: short(item.name, 120), size: item.size, stage: item.state, path: item.attempted ? item.path || null : null, at: Date.now() };
+    writeMarks(item.actor, data);
+  }
+  function dropMark(actor, chatKey) { if (!actor) return; const data = marks(actor); if (chatKey in data) { delete data[chatKey]; writeMarks(actor, data); } }
+
+  /* ---------- Панель вложений в форме сообщения ---------- */
+  const chatOf = form => { const s = typeof currentVisibleChatV54 === 'function' ? currentVisibleChatV54() : null; return s && form && form.isConnected && form.closest('#modal') ? s : null; };
+  const keepBottom = () => { try { const s = typeof currentVisibleChatV54 === 'function' ? currentVisibleChatV54() : null; if (s?.followBottom && typeof positionChatV37 === 'function') positionChatV37(s, null, true); } catch { /* положение переписки не критично */ } };
+  function trayOf(form, create = true) {
+    let tray = form.querySelector(':scope > [data-upload-tray-v127]');
+    if (tray || !create) return tray;
+    tray = document.createElement('section');
+    tray.dataset.uploadTrayV127 = ''; tray.className = 'upload-tray-v127'; tray.setAttribute('aria-label', 'Вложения к сообщению');
+    tray.innerHTML = '<p class="upload-alert-v127" data-upload-alert-v127 role="alert" hidden></p><div class="upload-notice-v127" data-upload-notice-v127 role="status" hidden></div><ul class="upload-list-v127" data-upload-list-v127></ul><p class="upload-live-v127" data-upload-live-v127 role="status" aria-live="polite"></p>';
+    const anchor = form.querySelector(':scope > .dm-attachment-row') || form.querySelector(':scope > [data-voice-panel-v55]') || form.querySelector(':scope > [data-reply-draft-v54]');
+    if (anchor) anchor.after(tray); else form.prepend(tray);
+    return tray;
+  }
+  function tidyTray(form) {
+    const tray = form?.isConnected ? trayOf(form, false) : null; if (!tray) return;
+    const has = !!tray.querySelector('[data-upload-item-v127]');
+    form.classList.toggle('has-upload-v127', has);
+    tray.querySelector('[data-upload-list-v127]').hidden = !has;
+  }
+  /* Объявления для экранного чтеца: только смена состояния, не чаще одного раза в 0,4 с; проценты не объявляются. */
+  function announce(form, text) {
+    const live = form?.isConnected ? trayOf(form).querySelector('[data-upload-live-v127]') : null; if (!live) return;
+    clearTimeout(live.timerV127); live.timerV127 = setTimeout(() => { if (live.isConnected) live.textContent = text; }, 400);
+  }
+  function alertPick(form, text) {
+    const note = trayOf(form, !!text)?.querySelector('[data-upload-alert-v127]'); if (!note) return;
+    note.textContent = text || ''; note.hidden = !text; keepBottom();
+  }
+
+  function build(item) {
+    const row = document.createElement('li');
+    row.className = 'upload-item-v127'; row.dataset.uploadItemV127 = item.id; row.dataset.uploadKindV127 = item.kind; row.tabIndex = -1;
+    const thumb = document.createElement('span'); thumb.className = 'upload-thumb-v127'; thumb.setAttribute('aria-hidden', 'true');
+    if (item.previewUrl) { const img = document.createElement('img'); img.alt = ''; img.src = item.previewUrl; thumb.append(img); } else thumb.textContent = item.kind === 'voice' ? '🎤' : '📄';
+    const main = document.createElement('span'); main.className = 'upload-main-v127';
+    const name = document.createElement('span'); name.className = 'upload-name-v127'; name.dataset.uploadNameV127 = ''; name.textContent = item.name; name.title = item.name;
+    const meta = document.createElement('span'); meta.className = 'upload-meta-v127';
+    meta.innerHTML = '<span data-upload-size-v127></span> · <b data-upload-status-v127></b> <span data-upload-percent-v127 aria-hidden="true"></span>';
+    meta.querySelector('[data-upload-size-v127]').textContent = sizeText(item.size);
+    const bar = document.createElement('progress'); bar.dataset.uploadBarV127 = ''; bar.max = 100; bar.hidden = true; bar.setAttribute('aria-label', 'Загрузка: ' + short(item.name, 60));
+    const reason = document.createElement('span'); reason.className = 'upload-reason-v127'; reason.dataset.uploadReasonV127 = '';
+    main.append(name, meta, bar, reason);
+    const actions = document.createElement('span'); actions.className = 'upload-actions-v127'; actions.dataset.uploadActionsV127 = '';
+    row.append(thumb, main, actions);
+    item.row = row;
+    trayOf(item.form).querySelector('[data-upload-list-v127]').append(row);
+  }
+  const ACTIONS = { cancel: ['Отменить', 'Отменить загрузку: '], retry: ['Повторить', 'Повторить загрузку: '], remove: ['Убрать', 'Убрать из сообщения: '] };
+  function actionsFor(item) {
+    if (item.state === 'uploading' || item.state === 'stored') return ['cancel'];
+    if (item.state === 'failed' || item.state === 'cancelled') return ['retry', 'remove'];
+    if (item.state === 'saving') return [];
+    /* У голосового до отправки своя кнопка «Удалить запись» в панели записи; «Убрать» здесь — после сбоя. */
+    return item.kind === 'voice' && !item.note ? [] : ['remove'];
+  }
+  function paint(item) {
+    const row = item.row; if (!row || item.dead) return;
+    const state = item.state, percent = state === 'uploading' && item.total ? Math.min(100, Math.floor(item.loaded / item.total * 100)) : null;
+    if (row.dataset.uploadStateV127 !== state || item.repaint) {
+      const inside = row.contains(document.activeElement);
+      row.dataset.uploadStateV127 = state; item.repaint = false;
+      row.querySelector('[data-upload-status-v127]').textContent = state === 'uploading' ? (item.checking ? T.checking : T.uploading + (item.total ? '' : '…')) : T[state];
+      const hint = state === 'waiting' ? T.waitingHint : state === 'failed' ? sentence(item.reason) : state === 'cancelled' ? T.cancelledHint : state === 'ready' ? item.note || T.readyHint : '';
+      const reason = row.querySelector('[data-upload-reason-v127]'); reason.textContent = hint; reason.hidden = !hint;
+      const host = row.querySelector('[data-upload-actions-v127]'); host.replaceChildren();
+      /* Кнопки создаются заново при каждой смене состояния: прежняя отправка отключает все кнопки формы на время запроса. */
+      for (const act of actionsFor(item)) {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'mini-link upload-act-v127'; button.dataset.uploadActV127 = act;
+        button.textContent = ACTIONS[act][0]; button.setAttribute('aria-label', ACTIONS[act][1] + (item.kind === 'voice' ? 'голосовое сообщение' : short(item.name, 60)));
+        host.append(button);
+      }
+      /* Фокус не перехватывается: возвращаем его в строку, только если он уже был в ней и кнопка под ним исчезла. */
+      if (inside && !row.contains(document.activeElement)) (host.querySelector('button') || row).focus({ preventScroll: true });
+      keepBottom();
+    }
+    const bar = row.querySelector('[data-upload-bar-v127]'), busy = state === 'uploading' || state === 'stored' || state === 'saving';
+    bar.hidden = !busy;
+    if (busy) { if (percent === null) bar.removeAttribute('value'); else bar.value = percent; }
+    row.querySelector('[data-upload-percent-v127]').textContent = percent === null ? '' : percent + '%';
+  }
+  function setState(item, state, extra = {}) {
+    if (item.dead) return;
+    const changed = item.state !== state;
+    Object.assign(item, { checking: false, note: '', reason: '' }, extra, { state });
+    if (state !== 'uploading') { item.loaded = 0; item.total = 0; }
+    item.repaint = true; paint(item); saveMark(item);
+    if (!changed && state !== 'ready') return;
+    if (state === 'uploading' && !item.checking) announce(item.form, quoted(item) + ': загрузка началась.');
+    else if (state === 'failed') announce(item.form, quoted(item) + ': не удалось загрузить. ' + sentence(item.reason) + ' Можно повторить или убрать.');
+    else if (state === 'cancelled') announce(item.form, quoted(item) + ': загрузка отменена.');
+    else if (state === 'ready' && item.note) announce(item.form, quoted(item) + ': ' + item.note);
+  }
+  function progress(item, loaded, total) {
+    if (item.dead || item.state !== 'uploading') return;
+    item.loaded = loaded || 0; item.total = total || 0;
+    const now = performance.now(); if (now - (item.paintedAt || 0) < 120 && item.loaded < item.total) return;
+    item.paintedAt = now; if (item.total && !item.percentShown) { item.percentShown = true; item.repaint = true; }
+    paint(item);
+  }
+
+  /* ---------- Появление и уход вложения ---------- */
+  function adopt(kind, draft, form, file, name, context) {
+    if (!draft || !form?.isConnected || !file) return null;
+    let item = byDraft.get(draft);
+    if (item && !item.dead) return item;
+    item = { id: 'u' + (++counter), kind, draft, form, file, name, size: file.size, bucket: kind === 'voice' ? VOICE : FILES, state: 'waiting', loaded: 0, total: 0, gen: 0,
+      stamp: accountStampV29(), actor: typeof user !== 'undefined' && user ? user.id : null, chatKind: context?.kind || null, chatId: context?.id || null,
+      path: draft.path || null, attempted: false, promise: null, abort: null, dead: false, previewUrl: null };
+    if (kind === 'file' && /^image\//.test(draft.mime || '')) { try { item.previewUrl = URL.createObjectURL(file); } catch { /* без предпросмотра */ } }
+    items.add(item); byDraft.set(draft, item);
+    alertPick(form, ''); hideNotice(form);
+    build(item); setState(item, 'waiting'); tidyTray(form);
+    return item;
+  }
+  function dispose(item, why) {
+    if (!item || item.dead) return;
+    const flying = item.promise, form = item.form;
+    item.dead = true; items.delete(item); item.gen++;
+    if (item.abort) item.abort('removed');
+    if (item.previewUrl) { try { URL.revokeObjectURL(item.previewUrl); } catch { /* уже освобождён */ } item.previewUrl = null; }
+    dropMark(item.actor, item.chatKind + ':' + item.chatId);
+    const inside = item.row?.contains(document.activeElement);
+    item.row?.remove(); item.row = null;
+    if (form?.isConnected) {
+      tidyTray(form); keepBottom();
+      if (why === 'sent') announce(form, item.kind === 'voice' ? 'Голосовое сообщение отправлено.' : 'Сообщение с файлом «' + short(item.name, 40) + '» отправлено.');
+      else if (why === 'removed') announce(form, quoted(item) + ': убрано из сообщения.');
+      if (inside) (item.kind === 'voice' ? form.querySelector('[data-voice-start-v55]') : form.elements.attachment)?.focus?.({ preventScroll: true });
+    }
+    /* Запрос прерван, но хранилище могло успеть сохранить файл: убираем его, если он не привязан к сообщению (это проверяет сервер). */
+    if (flying && why !== 'sent' && item.path) flying.finally(() => { if (accountCurrentV29(item.stamp)) void db.storage.from(item.bucket).remove([item.path]).catch(() => {}); });
+  }
+  const usable = item => !!item && !item.dead && accountCurrentV29(item.stamp) && item.form.isConnected && (item.kind === 'voice' ? typeof voiceDraftV55 !== 'undefined' && voiceDraftV55 === item.draft : typeof chatDraftV30 !== 'undefined' && chatDraftV30 === item.draft);
+  const itemsOf = form => [...items].filter(item => item.form === form && !item.dead);
+
+  /* ---------- Передача файла в хранилище: настоящий прогресс, отмена, истёкший вход ---------- */
+  function reasonOf(status, info) {
+    const message = String(info?.message || info?.error || '').trim(), code = String(info?.statusCode || info?.code || status);
+    if (status === 413 || code === '413' || /exceeded the maximum allowed size|payload too large/i.test(message)) return T.tooBig;
+    if (status === 415 || code === '415' || /mime type .* is not supported|invalid_mime_type/i.test(message)) return T.badType;
+    if (/слишком много/i.test(message) || status === 429) return T.rate;
+    if (/row-level security|not authorized|unauthorized|access denied/i.test(message) || status === 403 || status === 401) return T.denied;
+    if (/[а-яё]/i.test(message)) return short(message, 160);
+    return 'Хранилище не приняло файл (код ' + status + '). Повтори попытку позже.';
+  }
+  const expired = (status, info) => [400, 401, 403].includes(status) && /jwt expired|"exp" claim|token is expired|invalid jwt|jwt malformed|invalid token/i.test(String(info?.message || '') + ' ' + String(info?.error || ''));
+  const exists = (status, info) => (status === 409 || String(info?.statusCode) === '409') && /already exists|duplicate/i.test(String(info?.message || '') + ' ' + String(info?.error || ''));
+  function transfer(item, bucket, path, mime) {
+    const gen = ++item.gen;
+    return new Promise(resolve => {
+      let settled = false, xhr = null, watchdog = 0, refreshed = false;
+      const done = result => { if (settled) return; settled = true; clearTimeout(watchdog); item.abort = null; resolve(result); };
+      const fail = (text, flags) => done({ data: null, error: Object.assign(Error(text), flags || {}) });
+      const arm = ms => { clearTimeout(watchdog); watchdog = setTimeout(() => { const active = xhr; fail(T.stalled, { stalledV127: true }); try { active?.abort(); } catch { /* запрос уже завершён */ } }, ms); };
+      item.abort = () => { const active = xhr; fail(T.cancel, { cancelledV127: true }); try { active?.abort(); } catch { /* запрос уже завершён */ } };
+      const live = () => !settled && item.gen === gen && !item.dead;
+      const start = async () => {
+        let token = '';
+        try {
+          const session = await db.auth.getSession();
+          if (!live()) return;
+          if (session.error) throw session.error;
+          token = session.data?.session?.access_token || '';
+        } catch (error) { return fail(lostAnswer(error) ? T.sessionNet : T.session, { authV127: true }); }
+        if (!token || !accountCurrentV29(item.stamp)) return fail(T.session, { authV127: true });
+        const config = window.HOCHU_CONFIG;
+        xhr = new XMLHttpRequest();
+        xhr.open('POST', config.supabaseUrl.replace(/\/$/, '') + '/storage/v1/object/' + encodeURIComponent(bucket) + '/' + path.split('/').map(encodeURIComponent).join('/'));
+        xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+        xhr.setRequestHeader('apikey', config.supabaseKey);
+        xhr.setRequestHeader('Content-Type', mime);
+        xhr.setRequestHeader('x-upsert', 'false');
+        xhr.upload.onprogress = event => { if (!live()) return; arm(STALL_MS); progress(item, event.lengthComputable ? event.loaded : 0, event.lengthComputable ? event.total : 0); };
+        xhr.upload.onload = () => { if (!live()) return; arm(ANSWER_MS); setState(item, 'stored'); };
+        xhr.onload = async () => {
+          if (!live()) return;
+          const status = xhr.status; let info = null;
+          try { info = JSON.parse(xhr.responseText); } catch { /* ответ без тела */ }
+          if (status >= 200 && status < 300) return done({ data: { path }, error: null });
+          /* Файл по этому пути уже лежит: значит, прошлая попытка дошла до хранилища, а ответ потерялся. Повторно не передаём. */
+          if (exists(status, info)) return done({ data: { path }, error: null, existedV127: true });
+          if (expired(status, info) && !refreshed) {
+            refreshed = true; clearTimeout(watchdog);
+            try {
+              const fresh = await db.auth.refreshSession();
+              if (!live()) return;
+              if (!fresh.error && fresh.data?.session && accountCurrentV29(item.stamp)) { setState(item, 'uploading'); return start(); }
+              return fail(lostAnswer(fresh.error) ? T.sessionNet : T.session, { authV127: true });
+            } catch (error) { return fail(lostAnswer(error) ? T.sessionNet : T.session, { authV127: true }); }
+          }
+          fail(expired(status, info) ? T.session : reasonOf(status, info), { statusV127: status });
+        };
+        xhr.onerror = () => fail(T.network, { networkV127: true });
+        xhr.onabort = () => fail(T.cancel, { cancelledV127: true });
+        arm(STALL_MS);
+        xhr.send(item.file);
+      };
+      start();
+    });
+  }
+  function runUpload(item, bucket, path, mime) {
+    if (item.promise) return item.promise; /* вторая загрузка того же файла не начинается: ждём уже идущую */
+    item.bucket = bucket; item.path = path; item.attempted = true; item.percentShown = false;
+    setState(item, 'uploading');
+    const promise = transfer(item, bucket, path, mime).then(result => {
+      if (item.promise === promise) item.promise = null;
+      if (item.dead) return result;
+      if (!result.error) setState(item, 'ready', result.existedV127 ? { note: T.existedHint } : {});
+      else if (result.error.cancelledV127) setState(item, 'cancelled');
+      else setState(item, 'failed', { reason: result.error.message });
+      return result;
+    });
+    item.promise = promise;
+    return promise;
+  }
+
+  /* ---------- Действия в строке вложения ---------- */
+  function pathFor(item) {
+    const d = item.draft;
+    if (item.kind === 'voice') { d.path ||= item.actor + '/' + d.kind + '/' + d.id + '/' + crypto.randomUUID() + '.' + d.format.ext; return d.path; }
+    d.path ||= item.actor + '/' + item.chatId + '/' + crypto.randomUUID() + '.' + d.ext; return d.path;
+  }
+  const mimeFor = item => item.kind === 'voice' ? item.draft.format.mime : item.draft.mime;
+  const sendingNow = item => item.kind === 'voice' ? !!item.draft.busy : !!item.draft.sending;
+  /* «Повторить»: загружается только этот файл. Сообщение не отправляется — оно уйдёт по кнопке отправки, уже без загрузки. */
+  function retry(item) {
+    if (!usable(item) || item.promise || sendingNow(item) || !item.actor || !item.chatId) return;
+    const d = item.draft, path = pathFor(item), tried = item.kind === 'voice' ? !!d.attempted : !!d.uploadAttempted, gen = ++item.gen;
+    const job = (async () => {
+      if (tried) {
+        /* Прошлая попытка могла дойти до хранилища: сначала проверяем, чтобы не передавать файл второй раз. */
+        item.path = path; item.attempted = true; item.abort = () => { item.gen++; setState(item, 'cancelled'); };
+        setState(item, 'uploading', { checking: true });
+        let probe;
+        try { probe = await db.storage.from(item.bucket).createSignedUrl(path, 30); } catch (error) { probe = { error }; }
+        if (item.dead || item.gen !== gen) return { data: null, error: Object.assign(Error(T.cancel), { cancelledV127: true }) };
+        item.abort = null;
+        if (!probe.error) { d.uploaded = true; item.promise = null; setState(item, 'ready', { note: T.existedHint }); return { data: { path }, error: null }; }
+      }
+      if (item.kind === 'voice') d.attempted = true; else d.uploadAttempted = true;
+      item.promise = null;
+      const result = await runUpload(item, item.bucket, path, mimeFor(item));
+      if (!result.error && !item.dead) d.uploaded = true;
+      return result;
+    })();
+    if (tried) { item.promise = job; job.finally(() => { if (item.promise === job) item.promise = null; }); }
+    return job;
+  }
+  function cancel(item) {
+    if (!item || item.dead || !item.abort) return;
+    item.abort('cancel');
+  }
+  function remove(item) {
+    if (!item || item.dead) return;
+    const form = item.form, chat = item.unsure && item.chatKind ? [item.chatKind, item.chatId] : null;
+    if (item.kind === 'voice') { if (typeof cleanupVoiceV55 === 'function' && voiceDraftV55 === item.draft) cleanupVoiceV55(); else dispose(item, 'removed'); }
+    else if (typeof removeChatFileV30 === 'function' && chatDraftV30 === item.draft) removeChatFileV30(form); else dispose(item, 'removed');
+    /* Ответ о сохранении сообщения не пришёл: оно могло сохраниться. Обновляем переписку, чтобы показать, как есть на самом деле. */
+    if (chat && typeof reloadChatAfterSendV94 === 'function') { try { reloadChatAfterSendV94(chat[0], chat[1]); } catch { /* переписка обновится позже */ } }
+  }
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('[data-upload-act-v127]'); if (!button || button.disabled) return;
+    const row = button.closest('[data-upload-item-v127]'), item = [...items].find(entry => entry.row === row);
+    if (!item) return;
+    event.preventDefault();
+    if (button.dataset.uploadActV127 === 'cancel') cancel(item);
+    else if (button.dataset.uploadActV127 === 'retry') void retry(item);
+    else remove(item);
+  });
+
+  /* ---------- Обёртки прежней логики ---------- */
+  /* Общая загрузка: для вложения сообщения — своя передача с прогрессом и отменой; для остальных форм — прежняя. */
+  const uploadBase = uploadFileV54;
+  uploadFileV54 = function (bucket, path, file, form, mime) {
+    const item = (bucket === FILES || bucket === VOICE) && typeof XMLHttpRequest !== 'undefined' ? itemsOf(form).find(entry => entry.file === file) : null;
+    if (!item) return photoUpload(this, arguments) || uploadBase.apply(this, arguments);
+    return runUpload(item, bucket, path, mime || file.type || 'application/octet-stream');
+  };
+  /* Прежняя строка прогресса формы: для вложения сообщения её заменяет строка вложения. */
+  if (typeof showUploadProgressV54 === 'function') {
+    const progressBase = showUploadProgressV54;
+    showUploadProgressV54 = function (form, name, loaded, total, state) {
+      const item = form ? itemsOf(form).find(entry => entry.file?.name === name) : null;
+      if (!item) { photoProgress(form, name, loaded, total, state); return progressBase.apply(this, arguments); }
+      /* Прежняя отправка проверила хранилище после потерянного ответа и нашла файл: он уже загружен. */
+      if (state === 'done' && item.state !== 'saving' && !item.promise) setState(item, 'ready', { note: T.existedHint });
+    };
+  }
+  /* Предпросмотр выбранного файла: вместо прежней плашки — строка вложения с состоянием. */
+  if (typeof showChatPreviewV54 === 'function') {
+    const previewBase = showChatPreviewV54;
+    showChatPreviewV54 = function (draft) {
+      const form = draft?.form, chat = form ? chatOf(form) : null;
+      if (!chat || chat.kind !== 'direct' || !draft.file) return previewBase.apply(this, arguments);
+      form.querySelector('[data-attachment-preview-v54]')?.remove();
+      adopt('file', draft, form, draft.file, draft.name || draft.file.name, chat);
+    };
+  }
+  /* Выбор файла: понятная причина отказа (формат, размер, пустой файл) — до прежней общей проверки. */
+  if (typeof chooseChatFileV30 === 'function') {
+    const chooseBase = chooseChatFileV30;
+    chooseChatFileV30 = function (input) {
+      const form = input?.form, file = input?.files?.[0];
+      if (form && file && !(typeof hasVoiceDraftV55 === 'function' && hasVoiceDraftV55(form))) {
+        const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
+        const why = typeof chatFileTypesV30 !== 'undefined' && !chatFileTypesV30[ext] ? 'формат не поддерживается. Можно прикрепить JPG, PNG, WebP, PDF, TXT, DOCX, XLSX или ZIP'
+          : !file.size ? 'файл пустой' : file.size > 10485760 ? 'размер ' + sizeText(file.size) + ' — больше допустимых 10 МБ' : '';
+        if (why) { input.value = ''; alertPick(form, 'Файл «' + short(file.name, 60) + '» не добавлен: ' + why + '.'); return; }
+        alertPick(form, '');
+      }
+      return chooseBase.apply(this, arguments);
+    };
+  }
+  if (typeof discardChatDraftV30 === 'function') {
+    const discardBase = discardChatDraftV30;
+    discardChatDraftV30 = function () {
+      const item = typeof chatDraftV30 !== 'undefined' && chatDraftV30 ? byDraft.get(chatDraftV30) : null;
+      const result = discardBase.apply(this, arguments);
+      if (item) dispose(item, 'removed');
+      return result;
+    };
+  }
+  /* Голосовое: строка вложения появляется, когда запись готова; уходит вместе с записью. */
+  if (typeof voicePanelV55 === 'function') {
+    const panelBase = voicePanelV55;
+    voicePanelV55 = function (d) {
+      const result = panelBase.apply(this, arguments);
+      try { if (d && d.phase === 'ready' && d.file && d.form?.isConnected && voiceDraftV55 === d) adopt('voice', d, d.form, d.file, 'Голосовое сообщение · ' + voiceFormatV55(d.duration), { kind: d.kind, id: d.id }); } catch { /* строка вложения не обязательна для записи */ }
+      return result;
+    };
+  }
+  if (typeof cleanupVoiceV55 === 'function') {
+    const cleanupBase = cleanupVoiceV55;
+    cleanupVoiceV55 = function () {
+      const d = typeof voiceDraftV55 !== 'undefined' ? voiceDraftV55 : null, item = d ? byDraft.get(d) : null;
+      const result = cleanupBase.apply(this, arguments);
+      if (item) dispose(item, d.sent ? 'sent' : 'removed');
+      return result;
+    };
+  }
+  /* Сохранение сообщения — отдельный этап после передачи файла: показываем его и запоминаем причину сбоя. */
+  async function saving(item, call) {
+    setState(item, 'saving'); item.saved = false; item.saveError = null;
+    try { const result = await call(); item.saved = true; return result; } catch (error) { item.saveError = error || Error('Не удалось сохранить сообщение'); throw error; }
+  }
+  if (typeof comfortRpcV54 === 'function') {
+    const comfortBase = comfortRpcV54;
+    comfortRpcV54 = function (action, data) {
+      const item = action === 'send' && data?.path ? [...items].find(entry => entry.kind === 'file' && entry.path === data.path && !entry.dead) : null;
+      return item ? saving(item, () => comfortBase.apply(this, arguments)) : comfortBase.apply(this, arguments);
+    };
+  }
+  if (typeof tradeRpcV55 === 'function') {
+    const tradeBase = tradeRpcV55;
+    tradeRpcV55 = function (action, data) {
+      const item = action === 'voice_send' && data?.path ? [...items].find(entry => entry.kind === 'voice' && entry.path === data.path && !entry.dead) : null;
+      return item ? saving(item, () => tradeBase.apply(this, arguments)) : tradeBase.apply(this, arguments);
+    };
+  }
+  /* Отправка: прежний обработчик вызывается как есть; после него строка вложения показывает, на каком этапе остановилось. */
+  const sendBase = sendChatComfortV54;
+  sendChatComfortV54 = function (event, kind, id) {
+    const form = event?.currentTarget?.matches?.('form') ? event.currentTarget : event?.target;
+    const item = form?.matches?.('form') ? itemsOf(form)[0] : null;
+    /* Отправка уже идёт (двойное нажатие): прежний обработчик сам отклонит повтор; состояние вложения не трогаем. */
+    if (!item || sendingNow(item)) return sendBase.apply(this, arguments);
+    const button = form.querySelector('button[type="submit"],button:not([type])');
+    if (button && !form.querySelector('[data-submit-feedback-v52]') && !button.disabled) { if (!button.getAttribute('aria-label')) button.setAttribute('aria-label', 'Отправить сообщение'); item.sendLabel = button.innerHTML; }
+    item.saved = false; item.saveError = null; item.note = '';
+    const done = () => afterSend(item, form, button);
+    let result;
+    try { result = sendBase.apply(this, arguments); } catch (error) { done(); throw error; }
+    return Promise.resolve(result).finally(done);
+  };
+  function afterSend(item, form, button) {
+    if (item.dead) return;
+    if (item.saved) return dispose(item, 'sent');
+    const d = item.draft, explained = !!item.saveError || item.state === 'failed' || item.state === 'cancelled';
+    if (explained && form.isConnected) {
+      /* Что случилось и что делать, сказано в строке вложения: общее красное сообщение формы не дублируется,
+         кнопка отправки остаётся прежней (форма на телефоне не растёт). Отмена — вообще не ошибка. */
+      form.querySelector('[data-submit-feedback-v52]')?.remove();
+      if (button?.isConnected && item.sendLabel != null) button.innerHTML = item.sendLabel;
+    }
+    if (item.saveError) {
+      /* Файл в хранилище, сообщение не сохранено. Если ответа не было, оно могло сохраниться: повтор не создаст дубль. */
+      item.unsure = lostAnswer(item.saveError);
+      const why = item.unsure ? 'Ответ сервера не получен: сообщение могло сохраниться. Нажми «Отправить» ещё раз — дубля не будет, файл повторно не загружается.'
+        : 'Сообщение не сохранено: ' + sentence(short(item.saveError.message || 'сервер отклонил запрос', 160)) + ' Файл уже в хранилище — при повторной отправке он не загружается заново.';
+      return setState(item, 'ready', { note: why });
+    }
+    if (item.state === 'saving' || item.state === 'stored' || item.state === 'uploading' && !item.promise) setState(item, d.uploaded ? 'ready' : 'waiting');
+  }
+
+  /* ---------- После перезагрузки: честное пояснение вместо «восстановления» ---------- */
+  /* Отметка могла попасть в другую вкладку вместе с её копией (вкладку продублировали), пока вложение ещё ждёт отправки
+     в исходной. Перед очисткой спрашиваем остальные вкладки: если вложение там живо, здесь ничего не трогаем. */
+  let channel = null;
+  try { channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('gimi_upload_v127') : null; } catch { channel = null; }
+  if (channel) channel.onmessage = event => { const path = event.data?.ask; if (path && [...items].some(item => !item.dead && item.path === path)) channel.postMessage({ alive: path }); };
+  function heldElsewhere(path) {
+    if (!channel || !path) return Promise.resolve(false);
+    return new Promise(resolve => {
+      const done = value => { channel.removeEventListener('message', listen); clearTimeout(timer); resolve(value); };
+      const listen = event => { if (event.data?.alive === path) done(true); };
+      const timer = setTimeout(() => done(false), 300);
+      channel.addEventListener('message', listen);
+      channel.postMessage({ ask: path });
+    });
+  }
+  function hideNotice(form) { const note = trayOf(form, false)?.querySelector('[data-upload-notice-v127]'); if (note) { note.hidden = true; note.replaceChildren(); } }
+  function showNotice(form, mark, verdict) {
+    const note = trayOf(form).querySelector('[data-upload-notice-v127]'), voice = mark.kind === 'voice', name = short(mark.name, 60);
+    const text = document.createElement('p');
+    text.textContent = verdict === 'unknown'
+      ? (voice ? 'Не удалось проверить, отправлено ли голосовое сообщение.' : 'Не удалось проверить, отправлен ли файл «' + name + '».') + ' Обнови переписку: если сообщения нет, ' + (voice ? 'запиши голосовое заново.' : 'выбери файл заново.')
+      : voice ? 'Голосовое сообщение не отправлено. После перезагрузки страницы запись недоступна — запиши её заново.'
+        : 'Файл «' + name + '» (' + sizeText(mark.size) + ') не отправлен. После перезагрузки страницы браузер не отдаёт выбранный файл — выбери его заново.';
+    note.replaceChildren(text);
+    const actions = document.createElement('span'); actions.className = 'upload-actions-v127';
+    if (!voice && form.elements.attachment) { const pick = document.createElement('button'); pick.type = 'button'; pick.className = 'mini-link upload-act-v127'; pick.textContent = 'Выбрать файл'; pick.onclick = () => form.elements.attachment.click(); actions.append(pick); }
+    const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'mini-link upload-act-v127'; ok.textContent = 'Понятно'; ok.setAttribute('aria-label', 'Скрыть сообщение о неотправленном вложении');
+    ok.onclick = () => { const inside = note.contains(document.activeElement); hideNotice(form); if (inside) form.elements.body?.focus({ preventScroll: true }); keepBottom(); };
+    actions.append(ok); note.append(actions); note.hidden = false; keepBottom();
+  }
+  async function recall(form) {
+    const chat = chatOf(form), actor = typeof user !== 'undefined' && user ? user.id : null;
+    if (!chat || !actor || form.dataset.uploadRecallV127) return;
+    form.dataset.uploadRecallV127 = '1';
+    const key = chat.kind + ':' + chat.id, mark = marks(actor)[key];
+    if (!mark) return;
+    dropMark(actor, key);
+    if (!(Date.now() - Number(mark.at) < MARK_TTL) || itemsOf(form).length) return;
+    const stamp = accountStampV29(), bucket = mark.kind === 'voice' ? VOICE : FILES;
+    let verdict = 'lost';
+    if (mark.path && typeof mark.path === 'string' && mark.path.startsWith(actor + '/')) {
+      if (await heldElsewhere(mark.path)) return;
+      /* Удаляется только файл, который не привязан к сообщению и принадлежит этому аккаунту, — это проверяет сервер.
+         Если удалять нечего, а файл есть, значит, сообщение сохранилось: пояснение не нужно. */
+      try {
+        const gone = await db.storage.from(bucket).remove([mark.path]);
+        if (gone.error) verdict = 'unknown';
+        else if (!(gone.data || []).length) { const probe = await db.storage.from(bucket).createSignedUrl(mark.path, 30); verdict = !probe.error ? 'sent' : /not.?found|does not exist|404/i.test(String(probe.error.message || '') + String(probe.error.statusCode || probe.error.status || '')) ? 'lost' : 'unknown'; }
+      } catch { verdict = 'unknown'; }
+    }
+    if (!accountCurrentV29(stamp) || !form.isConnected || itemsOf(form).length) return;
+    if (verdict === 'sent') { if (typeof reloadChatAfterSendV94 === 'function') { try { reloadChatAfterSendV94(chat.kind, chat.id); } catch { /* переписка обновится позже */ } } return; }
+    showNotice(form, mark, verdict);
+  }
+
+  /* ---------- Фото в форме предложения: несколько файлов. Состояние каждого и «Повторить» только для неудавшегося. ---------- */
+  const photoEntry = (form, file) => form?.offerMediaV54?.files?.find(entry => entry.file === file) || null;
+  function photoState(state, p) {
+    if (p.skip) return ['skipped', 'Пропущено', ''];
+    if (p.attached) return ['done', 'Загружено', ''];
+    if (p.activeV127) return ['uploading', p.activeV127.phase === 'check' ? 'Данные переданы — файл проверяется…' : 'Загружается' + (p.activeV127.total ? '' : '…'), ''];
+    if (p.attachingV127) return ['saving', 'Файл загружен — прикрепляем к предложению…', ''];
+    if (p.error) return ['failed', p.uploaded ? 'Не удалось прикрепить' : 'Не удалось загрузить', (/[а-яё]/i.test(p.error) ? sentence(short(p.error, 160)) : 'Хранилище не приняло файл. Повтори попытку.') + (state.id ? ' Остальные фото не пострадали.' : '')];
+    return ['waiting', p.uploaded ? 'Готов к отправке' : 'Ожидает загрузки', ''];
+  }
+  function decoratePhotos(form) {
+    const state = form?.offerMediaV54, host = form?.querySelector('[data-offer-photo-preview-v54]'); if (!state || !host) return;
+    const figures = [...host.querySelectorAll(':scope > figure')];
+    state.files.forEach((p, index) => {
+      const figure = figures[index], caption = figure?.querySelector('figcaption'); if (!caption) return;
+      const [code, label, hint] = photoState(state, p), percent = p.activeV127?.total && p.activeV127.phase !== 'check' ? Math.min(100, Math.floor(p.activeV127.loaded / p.activeV127.total * 100)) : null;
+      figure.classList.add('upload-photo-v127'); figure.dataset.uploadPhotoV127 = code;
+      caption.replaceChildren();
+      const name = document.createElement('span'); name.className = 'upload-name-v127'; name.textContent = p.file.name; name.title = p.file.name;
+      const meta = document.createElement('span'); meta.className = 'upload-meta-v127';
+      const size = document.createElement('span'); size.textContent = sizeText(p.file.size);
+      const status = document.createElement('b'); status.dataset.uploadStatusV127 = ''; status.textContent = label;
+      meta.append(size, ' · ', status);
+      if (percent !== null) { const shown = document.createElement('span'); shown.setAttribute('aria-hidden', 'true'); shown.textContent = ' ' + percent + '%'; meta.append(shown); }
+      caption.append(name, meta);
+      if (code === 'uploading') { const bar = document.createElement('progress'); bar.max = 100; if (percent !== null) bar.value = percent; bar.setAttribute('aria-label', 'Загрузка: ' + short(p.file.name, 60)); caption.append(bar); }
+      if (hint) { const reason = document.createElement('span'); reason.className = 'upload-reason-v127'; reason.textContent = hint; caption.append(reason); }
+      figure.querySelector('[data-upload-photo-retry-v127]')?.remove();
+      if (code === 'failed' && state.id) {
+        const again = document.createElement('button'); again.type = 'button'; again.className = 'mini-link upload-act-v127'; again.dataset.uploadPhotoRetryV127 = '';
+        again.textContent = 'Повторить'; again.setAttribute('aria-label', 'Повторить загрузку: ' + short(p.file.name, 60)); again.disabled = !!state.busy;
+        again.onclick = () => void retryPhoto(form, p);
+        caption.after(again);
+      }
+    });
+  }
+  if (typeof renderOfferPhotosV54 === 'function') {
+    const renderBase = renderOfferPhotosV54;
+    renderOfferPhotosV54 = function (form) {
+      const index = [...(form?.querySelectorAll('[data-offer-photo-preview-v54] > figure') || [])].findIndex(figure => figure.contains(document.activeElement));
+      const result = renderBase.apply(this, arguments);
+      try { decoratePhotos(form); if (index >= 0) form.querySelectorAll('[data-offer-photo-preview-v54] > figure')[index]?.querySelector('button:not([disabled])')?.focus({ preventScroll: true }); } catch { /* прежний вид подписей остаётся */ }
+      return result;
+    };
+  }
+  /* Загрузку фото ведёт прежняя общая логика (сжатие, проверка содержимого); здесь — только отметка, какое фото сейчас передаётся. */
+  function photoUpload(self, args) {
+    const [bucket, , file, form] = args, p = bucket === PHOTOS ? photoEntry(form, file) : null;
+    if (!p) return null;
+    p.activeV127 = { loaded: 0, total: 0, phase: 'send' }; decoratePhotos(form);
+    return Promise.resolve(uploadBase.apply(self, args)).finally(() => { p.activeV127 = null; if (form.isConnected) decoratePhotos(form); });
+  }
+  function photoProgress(form, name, loaded, total, state) {
+    const p = form?.offerMediaV54?.files?.find(entry => entry.activeV127 && entry.file.name === name); if (!p) return;
+    const done = state === 'done' || !!total && loaded >= total;
+    Object.assign(p.activeV127, { loaded, total, phase: done ? 'check' : 'send' });
+    const now = performance.now(); if (!done && now - (p.paintedV127 || 0) < 120) return;
+    p.paintedV127 = now; decoratePhotos(form);
+  }
+  /* «Повторить» у одного фото: загружается и прикрепляется только оно — так же, как это делает прежняя отправка формы. */
+  async function retryPhoto(form, p) {
+    const state = form.offerMediaV54;
+    if (!state?.id || state.busy || p.attached || p.skip || !state.files.includes(p) || typeof requireAuth !== 'function' || !requireAuth()) return;
+    const stamp = accountStampV29(), actor = user.id, controls = [...form.elements].map(el => [el, el.disabled]);
+    state.busy = true; controls.forEach(([el]) => { el.disabled = true; }); p.error = ''; form.setAttribute('aria-busy', 'true'); renderOfferPhotosV54(form);
+    try {
+      p.path ||= actor + '/' + state.id + '/' + crypto.randomUUID() + '.' + imageExt(p.file);
+      if (!p.uploaded) {
+        const result = await uploadFileV54(PHOTOS, p.path, p.file, form);
+        if (result.error) { const probe = await db.storage.from(PHOTOS).createSignedUrl(p.path, 30); if (probe.error) throw result.error; }
+        p.uploaded = true;
+      }
+      if (!accountCurrentV29(stamp) || !form.isConnected) return;
+      p.attachingV127 = true; decoratePhotos(form);
+      const existing = await db.from('offer_images').select('id').eq('offer_id', state.id).eq('path', p.path).maybeSingle();
+      if (existing.error) throw existing.error;
+      if (!existing.data) { const saved = await db.from('offer_images').insert({ offer_id: state.id, path: p.path }); if (saved.error) throw saved.error; }
+      p.attached = true; p.error = '';
+    } catch (error) { p.error = error?.message || 'Не загрузилось фото'; }
+    finally {
+      p.attachingV127 = false; state.busy = false; form.removeAttribute('aria-busy');
+      controls.forEach(([el, disabled]) => { if (el.isConnected) el.disabled = disabled; });
+      if (accountCurrentV29(stamp) && form.isConnected) {
+        form.querySelector('[data-upload-progress-v54]')?.remove();
+        renderOfferPhotosV54(form);
+        /* Все фото на месте — форму завершает прежняя отправка: загружать ей уже нечего. */
+        if (state.files.every(entry => entry.attached || entry.skip) && !state.sent) form.requestSubmit();
+      }
+    }
+  }
+
+  /* ---------- Появление формы сообщения ---------- */
+  function watch() {
+    const form = document.querySelector('#overlay.show #modal.chat-modal form.chat-composer');
+    if (form && !form.dataset.uploadRecallV127) void recall(form);
+  }
+  new MutationObserver(watch).observe(document.getElementById('modal'), { childList: true, attributes: true, attributeFilter: ['class'] });
+  watch();
+
+  window.gimiUploadV127 = { pending: form => itemsOf(form).length, states: form => itemsOf(form).map(item => item.state) };
+})();
 
