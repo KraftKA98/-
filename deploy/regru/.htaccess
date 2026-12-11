@@ -1,0 +1,47 @@
+# ГИМИ — настройки хостинга REG.RU (Apache) для гими.рф (xn--c1akap.xn--p1ai).
+# Файл кладётся в корень сайта рядом с index.html. Пока домен выключен, этот файл ничего не меняет.
+# Порядок включения — в deploy/regru/README.md. Политика CSP продублирована в csp.txt (её проверяют тесты).
+
+AddDefaultCharset utf-8
+Options -Indexes
+
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType font/woff2 .woff2
+  AddType text/javascript .js .mjs
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Только HTTPS и один адрес без www.
+  RewriteCond %{HTTPS} !=on [OR]
+  RewriteCond %{HTTP_HOST} ^www\. [NC]
+  RewriteRule ^ https://xn--c1akap.xn--p1ai%{REQUEST_URI} [R=301,L]
+  # Служебное содержимое репозитория наружу не отдаём (лучше его вообще не загружать на хостинг).
+  RewriteRule ^(supabase|deploy|audit|node_modules|\.git)(/|$) - [F,L]
+  RewriteRule (^|/)\.(?!well-known/) - [F,L]
+  RewriteRule \.(md|sql|sh|cjs|mjs|py|log|map)$ - [F,L]
+  RewriteRule ^(index\.src\.html|build\.mjs|package(-lock)?\.json)$ - [F,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Шаг 1 (первые дни после включения домена): политика только сообщает о нарушениях в консоль браузера.
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://vpgzqrwjttyasympoxjm.supabase.co; media-src 'self' blob: https://vpgzqrwjttyasympoxjm.supabase.co; font-src 'self' data:; connect-src 'self' https://vpgzqrwjttyasympoxjm.supabase.co wss://vpgzqrwjttyasympoxjm.supabase.co; frame-src https://oauth.telegram.org; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+  # Шаг 2 (когда в консоли нет нарушений): замените в строке выше имя заголовка на Content-Security-Policy.
+
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "microphone=(self), camera=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+  # HSTS включайте после того, как сертификат выпущен и сайт неделю работает по HTTPS; затем срок можно поднять до 31536000.
+  # Header always set Strict-Transport-Security "max-age=86400"
+
+  # Сборочные файлы с хэшем в имени не меняются — кэшируем надолго; страницу и service worker всегда перепроверяем.
+  <FilesMatch "^bundle-\d+-[0-9a-f]+\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "^(index\.html|offline\.html|consent\.html|sw\.js|pwa\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

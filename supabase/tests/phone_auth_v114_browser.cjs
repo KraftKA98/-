@@ -195,12 +195,21 @@ const signedIn = page => page.evaluate(() => typeof user !== 'undefined' && !!us
 
     console.log('6. Возврат к черновику желания после входа по телефону');
     { const s = await openCtx(browser), p = s.page, D = '+79994445566';
-      await p.fill('#wishInputV64', 'Диван в гостиную'); await p.evaluate(() => document.getElementById('wishBarV64').requestSubmit()); await p.waitForTimeout(900);
-      check('экран входа объясняет причину и содержит вкладку «По телефону»', (await modalText(p)).includes('желание “Диван в гостиную”') && await p.locator(M + ' [data-auth-tab-v114]').count() === 1);
+      /* v121: гость сначала заполняет форму желания; вход предлагается только при публикации (полный путь — draft_v121_browser.cjs). */
+      const F = M + ' form';
+      await p.fill('#wishInputV64', 'Диван в гостиную'); await p.evaluate(() => document.getElementById('wishBarV64').requestSubmit());
+      await p.waitForSelector(F + ' [name=title]', { timeout: 15000 }); await p.waitForTimeout(900);
+      check('гостю открыта форма желания, а не экран входа', await p.evaluate(() => document.querySelector('.overlay.show .modal form')?.elements.title?.value) === 'Диван в гостиную' && !(await modalText(p)).includes('Вход в Гими'), await modalText(p));
+      await p.evaluate(() => { const f = document.querySelector('.overlay.show form'); for (const name of ['categoryParent', 'categoryChild']) { const s = f.elements[name]; if (s && !s.value) { const o = [...s.options].find(o => o.value); if (o) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); } } } });
+      await p.waitForTimeout(200);
+      if (!await p.locator(F + ' [name=budget]').isVisible()) { const b = p.locator(F + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); await b.scrollIntoViewIfNeeded(); await b.click(); await p.waitForTimeout(500); }
+      await p.fill(F + ' [name=city]', 'Екатеринбург'); await p.fill(F + ' [name=budget]', '30000'); await p.waitForTimeout(700);
+      { const b = p.locator(F + ' [type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click(); await p.waitForTimeout(900); }
+      check('экран входа объясняет причину и содержит вкладку «По телефону»', (await modalText(p)).includes('опубликовать желание «Диван в гостиную»') && await p.locator(M + ' [data-auth-tab-v114]').count() === 1, await modalText(p));
       await p.click(M + ' [data-auth-tab-v114]'); await typePhone(p, '9994445566'); await agree(p); await p.click(M + ' [data-phone-send-v114]'); await p.waitForSelector('#authCodeV114:visible');
       await p.fill('#authCodeV114', lastCode(D)); await p.keyboard.press('Enter');
       await p.waitForSelector(M + ' form [name=title]', { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(900);
-      check('после входа по телефону открыт черновик с тем же текстом; ничего не опубликовано', await p.evaluate(() => document.querySelector('.overlay.show .modal form')?.elements.title?.value) === 'Диван в гостиную' && s.posts === 0, await modalText(p));
+      check('после входа по телефону открыт черновик с тем же текстом и полями; ничего не опубликовано', await p.evaluate(() => { const f = document.querySelector('.overlay.show .modal form'); return !!f && f.elements.title?.value === 'Диван в гостиную' && f.elements.city?.value === 'Екатеринбург' && f.elements.budget?.value === '30000'; }) && s.posts === 0, await modalText(p));
       await s.ctx.close(); }
     check('ошибок на страницах нет', problems.length === 0, problems);
   } catch (error) { failed += 1; console.log('FAIL  сценарий прерван — ' + error.message.split('\n')[0]); }

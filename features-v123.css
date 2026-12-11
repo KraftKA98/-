@@ -1,0 +1,47 @@
+/* Гими 123 — «Помощь по сделке» и текст голосового сообщения.
+   На телефоне всё в одну колонку, длинные названия и слова переносятся, кнопки не уже 44 px по высоте. */
+
+/* --- Помощь по сделке: блок в карточке сделки --- */
+.deal-help-v123{margin:12px 0;padding:10px 12px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;min-width:0;line-height:1.4;overflow-wrap:anywhere}
+.deal-help-v123[hidden]{display:none}
+.deal-help-v123 p{margin:4px 0 0}
+.deal-help-v123 .btn{margin-top:8px;min-height:44px;white-space:normal}
+.deal-help-v123 .chip{vertical-align:baseline}
+/* Заголовок карточки сделки с очень длинным словом в названии растягивал окно вместе с новым блоком */
+#dealFlowPanel h3,.team-deal-view-v120 h3{overflow-wrap:anywhere}
+
+/* --- Форма обращения --- */
+.help-form-v123{min-width:0;overflow-wrap:anywhere}
+.help-form-v123 form{display:block;min-width:0}
+.help-form-v123 select.field,.help-form-v123 textarea.field{max-width:100%}
+.help-form-v123 select.field{text-overflow:ellipsis}
+.help-form-v123 textarea.field{resize:vertical;min-height:120px;line-height:1.4}
+.help-form-v123 .btn{min-height:47px;margin-top:8px;white-space:normal}
+.help-form-v123 .notice{margin:10px 0}
+.help-form-v123 .notice[hidden]{display:none}
+.help-ticket-v123{overflow-wrap:anywhere}
+.help-ticket-v123 .row{flex-wrap:wrap}
+.help-ticket-v123 p{margin:6px 0 0}
+
+/* --- Сведения о сделке: в форме и в обращении --- */
+.help-facts-v123{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:10px 0;padding:10px 12px;border:1px solid #e8e9ef;border-radius:12px;background:#fbfbfd}
+.help-facts-v123>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;min-width:0}
+.help-facts-v123 dt{color:#5d6b5f;flex:none}
+.help-facts-v123 dd{margin:0;font-weight:600;min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:right}
+.help-context-v123{margin:10px 0;padding:10px 12px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;min-width:0;line-height:1.4;overflow-wrap:anywhere}
+.help-context-v123 .help-facts-v123{background:#fff;border-color:#d5e0d6}
+.help-context-v123 p{margin:6px 0 0}
+.help-context-v123 .btn{margin-top:8px;min-height:44px}
+.help-label-v123{margin:4px 0;color:#3f5a45;overflow-wrap:anywhere}
+
+/* --- Текст голосового сообщения: свой блок под проигрывателем, сам проигрыватель не трогаем --- */
+.voice-text-v123{margin:6px 0 2px;min-width:0;max-width:100%;line-height:1.4;overflow-wrap:anywhere}
+.voice-text-v123[hidden]{display:none}
+.voice-text-v123 .mini-link{min-height:44px;padding:8px 0;background:none;text-align:left;white-space:normal}
+.voice-text-v123 p{margin:4px 0 0}
+.voice-text-body-v123{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e8e9ef;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:40vh;overflow-y:auto}
+.voice-text-note-v123{color:#5d6b5f}
+.voice-text-state-v123{color:#735f32}
+.voice-text-actions-v123{display:flex;flex-wrap:wrap;gap:4px 14px;min-width:0}
+.voice-text-consent-v123{margin:6px 0 0;padding:8px 10px;border-radius:10px;border:1px solid #e8d9ab;background:#fff9e8;color:#735f32}
+.voice-text-consent-v123 .btn{margin-top:8px;min-height:44px;white-space:normal;width:100%}

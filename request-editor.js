@@ -84,7 +84,8 @@ function requestEditPrefill(request){
   return {...result,brand,details,description:blocks.slice(1).join('\n\n')};
 }
 function openRequestEditor(id=null,prefill={}){
-  if(!requireAuth())return;
+  // Гими 121: новое желание можно заполнить без входа — вход понадобится перед публикацией (draft-v121.js).
+  if((!configured||id||!window.gimiGuestWishV121)&&!requireAuth())return;
   if(requestEditorState?.busy)return toast('Дождись сохранения');
   const original=id?requests.find(request=>request.id===id):null;
   if(id&&!editableWish(original))return toast('Редактировать можно своё активное желание до выбора продавца');
@@ -92,13 +93,13 @@ function openRequestEditor(id=null,prefill={}){
   let body=requestFormMarkup(values);
   if(original)body='<p class="small muted">Изменения увидят продавцы. Полученные предложения сохранятся со своими прежними условиями.</p>'+body.replace('Опубликовать желание','Сохранить изменения');
   enterViewV50('editor:'+(id||'new'),()=>openRequestEditor(id,prefill));modal({title:original?'Редактировать желание':'Новое желание',body});
-  requestEditorState={id:original?.id||crypto.randomUUID(),original,revision:original?.revision||0,editing:!!original,keep:requestPhotoPaths(original),files:[],busy:false,actorV54:user.id};
+  requestEditorState={id:original?.id||crypto.randomUUID(),original,revision:original?.revision||0,editing:!!original,keep:requestPhotoPaths(original),files:[],busy:false,actorV54:user?.id||null};
   const form=$('modal').querySelector('form');
   if(original&&!isKnownCategory(original.category)){
     const option=new Option(original.category,original.category,true,true);form.elements.categoryParent.add(option);form.elements.category.value=original.category;
   }
   for(const [key,value] of Object.entries(values.details||{})){const field=form.elements['detail_'+key];if(field)field.value=value}
-  refreshRequestBudget(form);renderRequestPhotoDraft();if(typeof socialBindDraft==='function')socialBindDraft(form);if(typeof bindWishGuidanceV32==='function')bindWishGuidanceV32(form);if(typeof simplifyWishFormV36==='function')simplifyWishFormV36(form);addSharingFieldsV49(form,original?.id||null);if(!original&&typeof bindLocalDraftV52==='function')bindLocalDraftV52(form,'wish',Object.values(prefill).some(Boolean));
+  refreshRequestBudget(form);renderRequestPhotoDraft();if(user&&typeof socialBindDraft==='function')socialBindDraft(form);if(typeof bindWishGuidanceV32==='function')bindWishGuidanceV32(form);if(typeof simplifyWishFormV36==='function')simplifyWishFormV36(form);addSharingFieldsV49(form,original?.id||null);if(!original&&typeof bindLocalDraftV52==='function')bindLocalDraftV52(form,'wish',Object.values(prefill).some(Boolean));
 }
 function validateRequestRecord(record,original){
   if(!isKnownCategory(record.category)&&record.category!==original?.category)throw Error('Выбери категорию');
@@ -107,6 +108,9 @@ function validateRequestRecord(record,original){
 async function removeUnreferencedRequestPhotos(paths){
   if(!paths.length)return;
   try{const {error}=await db.storage.from('hochu-request-images').remove(paths);if(error)console.warn('Некоторые удалённые фото ещё находятся в хранилище')}catch(error){console.warn('Удаление файлов временно недоступно')}
+}
+async function requestCreatedBeforeV121(id,actor){
+  try{const {data,error}=await db.from('requests').select('id').eq('id',id).eq('buyer_id',actor).maybeSingle();return !error&&data?.id===id&&user?.id===actor}catch{return false}
 }
 async function submitRequestEditor(event){
   event.preventDefault();if(!requireAuth())return;
@@ -119,8 +123,9 @@ async function submitRequestEditor(event){
     record.description=requestDescription(values,record.category);validateRequestRecord(record,state.original);if(!state.editing){record.quantity=Number(values.get('quantity')||1);if(!Number.isInteger(record.quantity)||record.quantity<1||record.quantity>10000)throw Error('Количество — от 1 до 10 000 целых единиц');record.valid_for_days=Number(values.get('valid_for_days')||30);if(![7,14,30,90].includes(record.valid_for_days))throw Error('Проверь срок актуальности')}
     state.busy=true;if(typeof beginSubmitV52==='function')feedback=beginSubmitV52(form,'Сохраняем…');for(const [control] of controlStates)control.disabled=true;
     if(!state.editing){
-      const {error}=await db.from('requests').insert({...record,image_paths:[]});
-      if(error)throw error;
+      const {error}=await db.from('requests').insert({...record,image_paths:[],...(typeof wishAltInsertV117==='function'?wishAltInsertV117(form):{})});
+      // Гими 121: повтор после потери ответа — желание с этим номером уже создано этим же аккаунтом, второго не будет.
+      if(error&&!(error.code==='23505'&&await requestCreatedBeforeV121(record.id,actor)))throw error;
       createdNow=true;if(typeof deleteLocalDraftV52==='function')deleteLocalDraftV52('wish',actor);state.editing=true;state.original={...record,...(typeof requestLifetimeCreatedFields==='function'?requestLifetimeCreatedFields(record.valid_for_days):{}),image_paths:[],revision:0,status:'open',is_hidden:false,created_at:new Date().toISOString()};
     }
     let failed=0;

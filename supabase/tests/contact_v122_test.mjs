@@ -1,0 +1,243 @@
+// Серверные проверки v122 («Связаться»): функция public.gimi_contact_v122 — какие способы связи доступны и почему нет.
+// Закрытый стенд: копия структуры рабочей базы без данных пользователей.
+// Запуск: STAND_DB=gimi_v122a node supabase/tests/contact_v122_test.mjs
+// Роли: гость, покупатель, продавец, посторонний, заблокированная пара, ограниченный аккаунт, сотрудник магазина
+// (назначенный с перепиской, назначенный без переписки, неназначенный, снятый). Каждая причина сверяется с ответом
+// настоящей функции действия (звонок, номер, личный чат, сообщение).
+import { execFile, execFileSync } from 'node:child_process';
+const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: process.env.STAND_DB || 'gimi_v122a' };
+const q = text => "'" + String(text).replace(/'/g, "''") + "'";
+const args = sql => ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql];
+const admin = sql => execFileSync('psql', args(sql), { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const as = uid => uid ? `set role authenticated; select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: uid, role: 'authenticated' }))}, false);` : `set role anon; select set_config('request.jwt.claims', '{"role":"anon"}', false);`;
+const fail = e => ({ error: String(e.stderr || e).replace(/^.*?ERROR:\s*/s, '').split('\n')[0] });
+const parse = out => { const last = out.split('\n').filter(Boolean).pop(); try { return JSON.parse(last); } catch { return last; } };
+const run = (uid, sql) => { try { return parse(admin(`${as(uid)} ${sql};`)); } catch (e) { return fail(e); } };
+const together = calls => Promise.all(calls.map(([uid, sql]) => new Promise(resolve => execFile('psql', args(`${as(uid)} select pg_sleep(0.15); ${sql};`), { env, encoding: 'utf8' }, (error, stdout, stderr) => resolve(error ? fail({ stderr }) : parse(stdout.trim()))))));
+const J = value => q(JSON.stringify(value)) + '::jsonb';
+let passed = 0, failed = 0;
+const check = (name, ok, detail = '') => { if (ok) { passed += 1; console.log('  ok  ' + name); } else { failed += 1; console.log('FAIL  ' + name + ' — ' + JSON.stringify(detail).slice(0, 700)); } };
+const section = name => console.log('\n— ' + name);
+const calm = () => admin('truncate gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); /* только стенд: посев не должен упираться в ограничение частоты */
+
+const stamp = Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+const user = name => { const id = admin(`insert into auth.users (email) values (${q('v122-' + name + '-' + stamp + '@test.local')}) returning id`); admin(`insert into public.profiles (id, display_name, city) values (${q(id)}, ${q('Тест ' + name)}, 'Екатеринбург') on conflict (id) do update set display_name = excluded.display_name`); return id; };
+const contact = (uid, kind, id) => run(uid, `select public.gimi_contact_v122(${q(kind)}, ${q(id)})`);
+const calls = (uid, action, data = {}) => run(uid, `select public.hochu_calls_v38(${q(action)}, ${J(data)})`);
+const phone = (uid, action, data = {}) => run(uid, `select public.hochu_phone_v39(${q(action)}, ${J(data)})`);
+const openDirect = (uid, other) => run(uid, `select to_jsonb(public.hochu_direct_chat_open_v237(${q(other)}::uuid)::text)`);
+const team = (uid, action, data = {}) => run(uid, `select public.gimi_deal_team_v120(${q(action)}, ${J(data)})`);
+const social = (uid, action, data = {}) => run(uid, `select public.hochu_social_v27(${q(action)}, ${J(data)})`);
+const wish = (uid, title) => { calm(); return run(uid, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(uid)}, ${q(title)}, 'Нужен новый, с гарантией и чеком', ${q('Техника v122 ' + stamp)}, 'Екатеринбург', 70000) returning to_jsonb(id)`); };
+const TERMS = 'Новый, гарантия год, самовывоз из магазина';
+const offer = (uid, request) => run(uid, `insert into public.offers (request_id, seller_id, price, description) values (${q(request)}, ${q(uid)}, 65000, ${q(TERMS)}) returning to_jsonb(id)`);
+const choose = (uid, offerId) => run(uid, `select to_jsonb(public.gimi_select_offer_v58(${q(offerId)}::uuid, 65000, ${q(TERMS)})::text)`);
+const dealOf = request => admin(`select id from public.deals where request_id = ${q(request)}`);
+const say = (uid, offerId, body) => run(uid, `insert into public.messages (offer_id, sender_id, body) values (${q(offerId)}, ${q(uid)}, ${q(body)}) returning to_jsonb(id)`);
+const license = uid => admin(`insert into hochu_social_private.licenses (user_id, plan, valid_until, reason) values (${q(uid)}, 'business', now() + interval '30 days', 'Проверка командных функций на стенде') on conflict (user_id) do update set plan = 'business', valid_until = excluded.valid_until`);
+const shop = (uid, name) => admin(`insert into hochu_growth_private.shops (owner_id, name, url, city) values (${q(uid)}, ${q(name)}, ${q('https://example.test/' + stamp)}, 'Екатеринбург') returning id`);
+const block = (a, b) => admin(`insert into hochu_workspace_private.blocks (owner_id, other_id) values (${q(a)}, ${q(b)}) on conflict do nothing`);
+const unblock = (a, b) => admin(`delete from hochu_workspace_private.blocks where owner_id = ${q(a)} and other_id = ${q(b)}`);
+const suspend = uid => admin(`insert into public.hochu_suspensions (user_id, reason) values (${q(uid)}, 'Проверка ограничения на стенде') on conflict do nothing`);
+const release = uid => admin(`delete from public.hochu_suspensions where user_id = ${q(uid)}`);
+const SDP = 'v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n';
+const uuid = () => admin('select gen_random_uuid()');
+const startCall = (uid, kind, ctx) => { const id = uuid(); return { id, result: calls(uid, 'start', { id, token: uuid(), kind, context_id: ctx, sdp: SDP }) }; };
+const endCalls = () => admin(`update hochu_calls_private.calls set state = 'ended', ended_at = clock_timestamp() where state in ('ringing', 'accepted'); delete from hochu_calls_private.slots`);
+const forgetCalls = uid => admin(`delete from hochu_calls_private.calls where caller_id = ${q(uid)}`);
+const total = () => admin(`select (select count(*) from public.hochu_direct_chats_v237) || '|' || (select count(*) from hochu_calls_private.calls) || '|' || (select count(*) from hochu_calls_private.slots) || '|' || (select count(*) from public.messages) || '|' || (select count(*) from public.notifications) || '|' || (select coalesce(sum(used), 0) from gimi_launch_private.rate_windows) || '|' || (select count(*) from hochu_calls_private.preferences) || '|' || (select count(*) from public.hochu_direct_messages_v237)`);
+const NUMBER = '+79995550142';
+const noNumber = value => !JSON.stringify(value).includes('9995550142') && !/\+7\d{6}/.test(JSON.stringify(value));
+const denied = r => /не участник|недоступ|permission denied|ограничен/.test(r?.error || '');
+
+(async () => {
+  const [buyer, seller, stranger, other, limited, owner, m1, m2, m3] = ['buyer', 'seller', 'stranger', 'other', 'limited', 'owner', 'm1', 'm2', 'm3'].map(user);
+  const W = wish(buyer, 'Ноутбук v122 ' + stamp), O = offer(seller, W);
+  const W2 = wish(buyer, 'Телефон v122 ' + stamp), O2 = offer(seller, W2); choose(buyer, O2); const D2 = dealOf(W2);
+  if (!D2) throw Error('сделка не создана');
+
+  section('Подпись и права');
+  check('функция только для чтения (STABLE), с правами владельца и пустым search_path', admin(`select provolatile::text || '|' || prosecdef::text || '|' || coalesce(array_to_string(proconfig, ','), '') from pg_proc where oid = 'public.gimi_contact_v122(text, text)'::regprocedure`) === 's|true|search_path=""');
+  check('гостю функция недоступна', /permission denied/.test(contact(null, 'user', seller).error || ''), contact(null, 'user', seller));
+  check('права: выполнять может только вошедший пользователь', admin(`select has_function_privilege('anon', 'public.gimi_contact_v122(text, text)', 'execute')::text || '|' || has_function_privilege('authenticated', 'public.gimi_contact_v122(text, text)', 'execute')::text`) === 'false|true');
+  check('некорректный вид карточки отклоняется', /Некорректный запрос/.test(contact(buyer, 'phone', O).error || ''));
+  check('некорректный идентификатор отклоняется', /Некорректный запрос/.test(contact(buyer, 'offer', "x' or 1=1 --").error || '') && /Некорректный запрос/.test(run(buyer, `select public.gimi_contact_v122('offer', null)`).error || ''));
+
+  section('Участники переписки по предложению и сделке');
+  let r = contact(buyer, 'offer', O);
+  check('покупатель: переписка по предложению, сообщение и звонок доступны', r.ok && r.role === 'buyer' && r.thread.kind === 'offer' && r.thread.id === O && r.message.available && r.call.available, r);
+  check('покупатель видит имя продавца, номера в ответе нет, телефон не указан', r.peer_name === 'Тест seller' && r.phone.available === false && r.phone.reason === 'phone_missing' && noNumber(r), r);
+  check('причина «номер не указан» совпадает с ответом функции номера', phone(buyer, 'contact', { kind: 'offer', context_id: O }).status === 'missing');
+  r = contact(seller, 'offer', O);
+  check('продавец (вторая сторона): та же переписка, собеседник — покупатель', r.ok && r.role === 'seller' && r.thread.id === O && r.peer_name === 'Тест buyer' && r.message.available && r.call.available, r);
+  r = contact(buyer, 'deal', D2);
+  check('сделка: покупатель попадает в переписку выбранного предложения', r.ok && r.role === 'buyer' && r.thread.kind === 'offer' && r.thread.id === O2, r);
+  r = contact(seller, 'deal', D2);
+  check('сделка: продавец попадает в ту же переписку', r.ok && r.role === 'seller' && r.thread.id === O2, r);
+  check('посторонний: чужое предложение — отказ', denied(contact(stranger, 'offer', O)) && /42501|не участник/.test(contact(stranger, 'offer', O).error), contact(stranger, 'offer', O));
+  check('посторонний: чужая сделка — отказ', denied(contact(stranger, 'deal', D2)));
+  check('несуществующие предложение и сделка отвечают так же, как чужие', contact(stranger, 'offer', uuid()).error === contact(stranger, 'offer', O).error && contact(stranger, 'deal', uuid()).error === contact(stranger, 'deal', D2).error);
+  check('идентификатор сделки в виде «предложение» и наоборот не подходит', denied(contact(buyer, 'offer', D2)) && denied(contact(buyer, 'deal', O2)));
+
+  section('Желание');
+  r = contact(stranger, 'request', W);
+  check('посторонний у открытого желания: новый личный диалог с покупателем, звонок и номер — после начала переписки', r.ok && r.role === 'user' && r.thread.kind === 'direct' && r.thread.id === null && r.message.available && r.message.new_dialog === true && r.call.reason === 'need_dialog' && r.phone.reason === 'need_dialog' && !r.note, r);
+  r = contact(seller, 'request', W);
+  check('продавец с предложением: переписка по своему предложению, без нового диалога', r.ok && r.role === 'seller' && r.thread.kind === 'offer' && r.thread.id === O && r.message.available && !r.message.new_dialog, r);
+  check('автор своего желания: связываться не с кем', contact(buyer, 'request', W).ok === false && contact(buyer, 'request', W).reason === 'self');
+  admin(`update public.requests set is_hidden = true where id = ${q(W)}`);
+  r = contact(stranger, 'request', W);
+  check('скрытое желание: постороннему — «недоступно», покупатель не раскрывается', r.ok === false && r.reason === 'wish_unavailable' && !r.peer_name && !r.thread, r);
+  check('несуществующее желание отвечает так же, как скрытое', JSON.stringify(contact(stranger, 'request', uuid())) === JSON.stringify(r));
+  r = contact(seller, 'request', W);
+  check('скрытое желание: продавец с предложением сохраняет свою переписку', r.ok && r.thread.kind === 'offer' && r.thread.id === O, r);
+  admin(`update public.requests set is_hidden = false where id = ${q(W)}`);
+  r = contact(stranger, 'request', W2);
+  check('закрытое желание (продавец выбран): пометка «закрыто», написать покупателю можно в личный чат', r.ok && r.note === 'wish_closed' && r.thread.kind === 'direct' && r.message.available, [r, admin(`select status from public.requests where id = ${q(W2)}`)]);
+
+  section('Карточка пользователя и существующий диалог');
+  check('самому себе — отказ с причиной', contact(buyer, 'user', buyer).reason === 'self');
+  check('несуществующий пользователь — «недоступен»', contact(buyer, 'user', uuid()).reason === 'user_unavailable');
+  r = contact(stranger, 'user', seller);
+  check('нового диалога ещё нет: написать можно, звонок и номер — после начала переписки', r.ok && r.thread.id === null && r.message.new_dialog === true && r.call.reason === 'need_dialog' && r.phone.reason === 'need_dialog', r);
+  const before = total();
+  for (let i = 0; i < 5; i += 1) { contact(stranger, 'user', seller); contact(buyer, 'offer', O); contact(stranger, 'request', W); contact(seller, 'deal', D2); }
+  check('только чтение: 20 обращений не создали диалогов, вызовов, сообщений, уведомлений и не тронули счётчики частоты', total() === before, [before, total()]);
+  const chat1 = openDirect(stranger, seller), chat2 = openDirect(stranger, seller), chat3 = openDirect(seller, stranger);
+  check('повторное открытие личного чата возвращает тот же диалог (и со стороны собеседника)', /^[0-9a-f-]{36}$/.test(chat1) && chat1 === chat2 && chat1 === chat3, [chat1, chat2, chat3]);
+  const racers = await together([[other, `select to_jsonb(public.hochu_direct_chat_open_v237(${q(seller)}::uuid)::text)`], [seller, `select to_jsonb(public.hochu_direct_chat_open_v237(${q(other)}::uuid)::text)`], [other, `select to_jsonb(public.hochu_direct_chat_open_v237(${q(seller)}::uuid)::text)`]]);
+  check('одновременное открытие с двух сторон и двойное нажатие создают один диалог', new Set(racers).size === 1 && admin(`select count(*) from public.hochu_direct_chats_v237 where user_low = least(${q(other)}::uuid, ${q(seller)}::uuid) and user_high = greatest(${q(other)}::uuid, ${q(seller)}::uuid)`) === '1', racers);
+  r = contact(stranger, 'user', seller);
+  check('существующий диалог: возвращается его идентификатор, новый не предлагается, звонок доступен', r.ok && r.thread.kind === 'direct' && r.thread.id === chat1 && r.message.available && !r.message.new_dialog && r.call.available, r);
+  check('желание того же покупателя: после начала личной переписки используется существующий диалог', (() => { const c = openDirect(stranger, buyer), x = contact(stranger, 'request', W); return x.thread.id === c && !x.message.new_dialog; })());
+  r = contact(seller, 'chat', chat1);
+  check('открытый личный чат: собеседник определяется по чату, ответ тот же, что по карточке пользователя', r.ok && r.thread.kind === 'direct' && r.thread.id === chat1 && r.peer_id === stranger && r.peer_name === 'Тест stranger' && r.message.available && r.call.available, r);
+  check('чужой и несуществующий личный чат — одинаковый отказ', denied(contact(buyer, 'chat', chat1)) && contact(buyer, 'chat', chat1).error === contact(buyer, 'chat', uuid()).error, contact(buyer, 'chat', chat1));
+  check('чужой личный чат: прямой запрос номера и звонка отклоняется сервером', /недоступ/.test(phone(buyer, 'contact', { kind: 'direct', context_id: chat1 }).error || '') && /недоступ/.test(startCall(buyer, 'direct', chat1).result.error || ''));
+
+  section('Телефон: скрытый, отсутствующий, доступный');
+  phone(seller, 'save', { phone: NUMBER, hidden: true });
+  r = contact(buyer, 'offer', O);
+  check('скрытый номер: «скрыт», номера в ответе нет', r.phone.available === false && r.phone.reason === 'phone_hidden' && noNumber(r), r);
+  check('причина «скрыт» совпадает с ответом функции номера (и там номера нет)', (() => { const x = phone(buyer, 'contact', { kind: 'offer', context_id: O }); return x.status === 'hidden' && noNumber(x); })());
+  phone(seller, 'save', { phone: NUMBER, hidden: false });
+  r = contact(buyer, 'offer', O);
+  check('открытый номер: «можно запросить», но сам номер функция способов связи не возвращает', r.phone.available === true && noNumber(r), r);
+  check('номер получает только участник переписки и только отдельным явным запросом', phone(buyer, 'contact', { kind: 'offer', context_id: O }).phone === NUMBER);
+  check('посторонний не получает номер ни через способы связи, ни прямым запросом', denied(contact(stranger, 'offer', O)) && /недоступ/.test(phone(stranger, 'contact', { kind: 'offer', context_id: O }).error || '') && noNumber(contact(other, 'user', seller)));
+  r = contact(stranger, 'user', seller);
+  check('участник личного диалога видит, что номер можно запросить; без диалога — нет', r.phone.available === true && noNumber(r) && contact(limited, 'user', seller).phone.reason === 'need_dialog', r);
+  check('в личном диалоге номер отдаёт прежняя функция', phone(stranger, 'contact', { kind: 'direct', context_id: chat1 }).phone === NUMBER);
+  check('по всем видам карточек ответ не содержит номера', [contact(buyer, 'deal', D2), contact(buyer, 'user', seller), contact(stranger, 'request', W), contact(seller, 'offer', O)].every(noNumber));
+
+  section('Блокировка пары');
+  block(buyer, seller);
+  r = contact(buyer, 'offer', O);
+  check('блокировка: в переписке по предложению писать нельзя (читать можно), звонок и номер закрыты', r.ok && r.message.available === false && r.message.reason === 'blocked' && r.message.can_read === true && r.call.reason === 'blocked' && r.phone.reason === 'blocked' && noNumber(r), r);
+  r = contact(seller, 'offer', O);
+  check('блокировка действует в обе стороны', r.message.reason === 'blocked' && r.call.reason === 'blocked' && r.phone.reason === 'blocked', r);
+  check('совпадает с настоящими проверками: сообщение, звонок и номер сервер отклоняет', /ограничено/.test(say(buyer, O, 'Проверка').error || '') && /недоступен/.test(startCall(buyer, 'offer', O).result.error || '') && /недоступен/.test(phone(buyer, 'contact', { kind: 'offer', context_id: O }).error || ''));
+  r = contact(buyer, 'user', seller);
+  check('блокировка: новый личный диалог недоступен', r.message.available === false && r.message.reason === 'blocked' && r.call.available === false, r);
+  check('совпадает с настоящей проверкой: личный чат заблокированной пары не создаётся', /ограничено/.test(openDirect(buyer, seller).error || '') && admin(`select count(*) from public.hochu_direct_chats_v237 where user_low = least(${q(buyer)}::uuid, ${q(seller)}::uuid) and user_high = greatest(${q(buyer)}::uuid, ${q(seller)}::uuid)`) === '0');
+  block(stranger, seller);
+  r = contact(stranger, 'user', seller);
+  check('блокировка при существующем личном диалоге: писать, звонить и узнавать номер нельзя', r.thread.id === chat1 && r.message.reason === 'blocked' && r.call.reason === 'blocked' && r.phone.reason === 'blocked', r);
+  check('совпадает с настоящей проверкой: сообщение в личный чат отклоняется', /ограничено/.test(run(stranger, `select to_jsonb(public.hochu_direct_send_v237(${q(chat1)}::uuid, 'Проверка')::text)`).error || ''));
+  unblock(buyer, seller); unblock(stranger, seller);
+  check('после снятия блокировки способы связи возвращаются', contact(buyer, 'offer', O).message.available && contact(buyer, 'offer', O).call.available);
+
+  section('Ограниченный аккаунт');
+  openDirect(limited, seller);
+  suspend(limited);
+  check('ограниченный аккаунт: способы связи не выдаются', /ограничен/.test(contact(limited, 'user', seller).error || ''), contact(limited, 'user', seller));
+  r = contact(seller, 'user', limited);
+  check('собеседник ограничен: личный чат, звонок и номер недоступны', r.ok && r.message.reason === 'peer_restricted' && r.call.reason === 'peer_restricted' && r.phone.reason === 'peer_restricted', r);
+  check('совпадает с настоящей проверкой личного чата', /заблокирован/.test(openDirect(seller, limited).error || ''));
+  release(limited);
+  suspend(seller);
+  r = contact(buyer, 'offer', O);
+  check('продавец ограничен: переписка по предложению остаётся, звонок и номер закрыты', r.message.available && r.call.reason === 'peer_restricted' && r.phone.reason === 'peer_restricted' && noNumber(r), r);
+  calm();
+  check('совпадает с настоящими проверками: сообщение проходит, звонок и номер — нет', /^[0-9a-f-]{36}$/.test(String(say(buyer, O, 'Здравствуйте'))) && /недоступен/.test(startCall(buyer, 'offer', O).result.error || '') && /недоступен/.test(phone(buyer, 'contact', { kind: 'offer', context_id: O }).error || ''));
+  release(seller);
+
+  section('Звонок через сайт: входящие отключены, занят, лимиты');
+  calls(seller, 'preferences', { incoming: false });
+  r = contact(buyer, 'offer', O);
+  check('входящие отключены у собеседника: звонок недоступен, сообщение и номер — по-прежнему', r.call.available === false && r.call.reason === 'incoming_off' && r.message.available && r.phone.available, r);
+  check('совпадает с настоящей проверкой звонка', /отключил входящие/.test(startCall(buyer, 'offer', O).result.error || ''));
+  check('свои отключённые входящие исходящему звонку не мешают', contact(seller, 'offer', O).call.available === true);
+  calls(seller, 'preferences', { incoming: true });
+  calm(); forgetCalls(buyer);
+  const live = startCall(buyer, 'offer', O);
+  check('звонок начат прежней функцией', live.result.state === 'ringing', live.result);
+  r = contact(stranger, 'user', seller);
+  check('собеседник уже в звонке: «занят»', r.call.available === false && r.call.reason === 'busy', r);
+  check('сам в звонке: по другой карточке тоже «занят»', contact(buyer, 'deal', D2).call.reason === 'busy');
+  check('совпадает с настоящей проверкой звонка', /уже участвуете/.test(startCall(stranger, 'direct', chat1).result.error || ''));
+  admin(`update hochu_calls_private.calls set created_at = clock_timestamp() - interval '2 minutes' where id = ${q(live.id)}`);
+  check('оставшийся без ответа вызов старше 45 секунд занятостью не считается', contact(stranger, 'user', seller).call.available === true);
+  calm();
+  const afterStale = startCall(stranger, 'direct', chat1);
+  check('совпадает с настоящей проверкой: сервер снимает устаревший вызов и начинает новый', afterStale.result.state === 'ringing', afterStale.result);
+  endCalls(); forgetCalls(stranger); forgetCalls(buyer); calm();
+  for (let i = 0; i < 5; i += 1) admin(`insert into hochu_calls_private.calls (id, caller_id, callee_id, kind, context_id, state, caller_token, created_at, ended_at) values (gen_random_uuid(), ${q(buyer)}, ${q(seller)}, 'offer', ${q(O)}, 'ended', gen_random_uuid(), clock_timestamp() - interval '${i + 1} minutes', clock_timestamp())`);
+  calm();
+  r = contact(buyer, 'offer', O);
+  check('лимит 5 звонков за 10 минут: звонок недоступен, названо время, когда можно повторить', r.call.available === false && r.call.reason === 'call_limit' && Date.parse(r.call.retry_at) > Date.now() + 4 * 60000 && Date.parse(r.call.retry_at) < Date.now() + 6 * 60000 && r.message.available, r);
+  check('совпадает с настоящей проверкой звонка', /Слишком много звонков/.test(startCall(buyer, 'offer', O).result.error || ''));
+  check('лимит считается по звонящему: собеседник звонить может', contact(seller, 'offer', O).call.available === true);
+  forgetCalls(buyer); calm();
+  admin(`insert into gimi_launch_private.rate_windows (actor, kind, window_at, seconds, used) values (${q(buyer)}, 'call', to_timestamp(floor(extract(epoch from clock_timestamp()) / 3600) * 3600), 3600, 15)`);
+  r = contact(buyer, 'offer', O);
+  check('общий ограничитель частоты вызовов (в час): звонок недоступен с временем повтора', r.call.reason === 'call_limit' && Date.parse(r.call.retry_at) > Date.now(), r);
+  check('совпадает с настоящей проверкой звонка', /Слишком много действий/.test(startCall(buyer, 'offer', O).result.error || ''));
+  calm(); endCalls(); forgetCalls(buyer);
+  check('после окончания ограничений звонок снова доступен', contact(buyer, 'offer', O).call.available === true);
+
+  section('Лимит новых диалогов');
+  const fresh = user('fresh'), crowd = Array.from({ length: 10 }, (_, i) => user('c' + i));
+  for (const c of crowd.slice(0, 9)) openDirect(fresh, c);
+  check('девять новых диалогов за сутки: десятый ещё доступен', contact(fresh, 'user', crowd[9]).message.new_dialog === true);
+  openDirect(fresh, crowd[9]);
+  r = contact(fresh, 'user', seller);
+  check('десять новых диалогов за сутки: новый недоступен, названо время повтора', r.ok && r.message.available === false && r.message.reason === 'dialog_limit' && Date.parse(r.message.retry_at) > Date.now() + 23 * 3600000, r);
+  check('совпадает с настоящей проверкой личного чата', /Лимит новых диалогов/.test(openDirect(fresh, seller).error || ''));
+  r = contact(fresh, 'user', crowd[0]);
+  check('лимит не мешает уже существующим диалогам', r.message.available === true && !r.message.new_dialog && r.thread.id !== null && openDirect(fresh, crowd[0]) === r.thread.id, r);
+  r = contact(fresh, 'request', W);
+  check('лимит действует и для связи с покупателем из карточки желания', r.message.reason === 'dialog_limit', r);
+
+  section('Сотрудник магазина (v120)');
+  license(owner); const S = shop(owner, 'Техномир ' + stamp);
+  for (const m of [m1, m2, m3]) { social(owner, 'team_invite', { shop_id: S, user_id: m, role: 'manager' }); social(m, 'team_accept', { shop_id: S, accept: true }); }
+  const W3 = wish(buyer, 'Монитор v122 ' + stamp), O3 = offer(owner, W3); choose(buyer, O3); const D3 = dealOf(W3);
+  const W4 = wish(buyer, 'Клавиатура v122 ' + stamp), O4 = offer(owner, W4); choose(buyer, O4); const D4 = dealOf(W4);
+  calm();
+  const a1 = team(owner, 'assign', { deal_id: D3, employee_id: m1, tasks: ['chat', 'prepare'] }), a2 = team(owner, 'assign', { deal_id: D4, employee_id: m2, tasks: ['prepare'] });
+  check('сотрудники назначены на сделки', !a1.error && !a2.error, [a1, a2]);
+  r = contact(m1, 'deal', D3);
+  check('назначенный сотрудник с перепиской: написать можно, звонок и номер — только у владельца магазина', r.ok && r.role === 'staff' && r.thread.kind === 'team' && r.thread.id === D3 && r.message.available && r.call.available === false && r.call.reason === 'staff_only_chat' && r.phone.reason === 'staff_only_chat' && noNumber(r), r);
+  check('по идентификатору предложения сотрудник получает тот же ответ', JSON.stringify(contact(m1, 'offer', O3)) === JSON.stringify({ ...r, kind: 'offer' }), contact(m1, 'offer', O3));
+  check('совпадает с настоящими проверками: сообщение сотрудника проходит, звонок и номер покупателя — нет', !team(m1, 'chat_send', { deal_id: D3, body: 'Заказ собираем', client_id: uuid() }).error && /недоступен/.test(startCall(m1, 'offer', O3).result.error || '') && /недоступен/.test(phone(m1, 'contact', { kind: 'offer', context_id: O3 }).error || ''));
+  r = contact(m2, 'deal', D4);
+  check('назначенный без задачи «переписка»: написать нельзя, причина названа', r.ok && r.role === 'staff' && r.message.available === false && r.message.reason === 'staff_no_chat', r);
+  check('совпадает с настоящей проверкой переписки сотрудника', /не назначена/.test(team(m2, 'chat_send', { deal_id: D4, body: 'Проверка', client_id: uuid() }).error || ''));
+  check('неназначенный сотрудник той же команды — отказ', denied(contact(m3, 'deal', D3)) && denied(contact(m3, 'offer', O3)));
+  check('сотрудник не получает доступ к чужой сделке магазина', denied(contact(m1, 'deal', D4)) && denied(contact(m2, 'deal', D3)));
+  phone(buyer, 'save', { phone: '+79995550143', hidden: false });
+  check('даже открытый номер покупателя сотруднику не предлагается', contact(m1, 'deal', D3).phone.available === false && contact(owner, 'deal', D3).phone.available === true);
+  block(buyer, owner);
+  check('блокировка покупателя и магазина закрывает переписку сотрудника', contact(m1, 'deal', D3).message.reason === 'blocked' && /ограничена/.test(team(m1, 'chat_send', { deal_id: D3, body: 'Проверка', client_id: uuid() }).error || ''));
+  unblock(buyer, owner);
+  team(owner, 'unassign', { deal_id: D3 });
+  check('снятый сотрудник — отказ', denied(contact(m1, 'deal', D3)), contact(m1, 'deal', D3));
+  r = contact(owner, 'deal', D3);
+  check('владелец магазина — обычный продавец: сообщение, звонок, номер покупателя по правилам переписки', r.role === 'seller' && r.message.available && r.call.available && r.phone.available && noNumber(r), r);
+  r = contact(buyer, 'deal', D4);
+  check('покупатель при назначенном сотруднике связывается с магазином в той же переписке', r.role === 'buyer' && r.thread.id === O4 && r.message.available, r);
+
+  console.log(`\nИтого: ${passed} пройдено, ${failed} не пройдено`);
+  process.exit(failed ? 1 : 0);
+})().catch(error => { console.error('Тест прерван:', error); process.exit(1); });

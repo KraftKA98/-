@@ -1,0 +1,551 @@
+/* Гими 122 — краткая сводка перед подтверждением.
+   1. Выбор продавца: прежняя сводка (openSelectionV58 / selectionSummaryV58 / confirmSelectionV58) расширена —
+      товар и продавец, количество и единица цены, базовая стоимость, доставка и дополнительные услуги отдельно,
+      итог или прямо названные неуточнённые расходы, срок и получение, «что подтверждается сейчас» и «что дальше».
+      Открытие сводки ничего не подтверждает. Сервер (gimi_selection_v122) сверяет версию условий целиком:
+      если что-то изменилось, пока сводка была открыта, показывается «было → стало» и нужно подтвердить заново.
+      Повтор после потерянного ответа второй сделки не создаёт.
+   2. Сделка: блок «Условия сделки» (цена и её единица), предложение продавца изменить условия и экран покупателя
+      «Проверьте новые условия» с кнопкой «Принять новые условия» (gimi_deal_terms_v122).
+      Шаг «Подтвердить согласованные условия» открывает сводку и сверяет версию условий.
+   Пока серверная часть не установлена, выбор и этапы сделки работают по-прежнему. */
+(() => {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  const U = window.gimiPriceUnitV122;
+  if (!U) return;
+
+  const NBSP = ' ';
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tpl = html => { const t = document.createElement('template'); t.innerHTML = html; return t; };
+  const me = () => (typeof user !== 'undefined' && user ? user.id : null);
+  const list = name => { try { return name === 'offers' ? offers : name === 'requests' ? requests : deals; } catch { return []; } };
+  const quantityOf = request => { try { return typeof quantityForV55 === 'function' ? quantityForV55(request) : Number(request?.quantity) || 1; } catch { return 1; } };
+  const isGoods = category => { try { return !!offerGoodsCategory(category); } catch { return false; } };
+  const when = iso => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; };
+  const day = text => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(text || '')); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
+  const stamp = () => { try { return accountStampV29(); } catch { return String(me()); } };
+  const current = value => { try { return accountCurrentV29(value); } catch { return value === String(me()); } };
+  const view = (key, open) => { try { if (typeof enterViewV50 === 'function') enterViewV50(key, open); } catch {} };
+  const say = text => { try { toast(text); } catch {} };
+  const uuid = () => { try { if (crypto.randomUUID) return crypto.randomUUID(); } catch {} const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`; };
+
+  /* ---------- Сервер ---------- */
+  let unavailable = false;                                     // серверная часть ещё не установлена — прежнее поведение
+  const missing = error => ['PGRST202', '42883', '3F000'].includes(String(error?.code || '')) || Number(error?.status) === 404 || /could not find the function/i.test(String(error?.message || ''));
+  const offline = error => !error?.code && !error?.status;
+  const stale = error => String(error?.code || '') === '40001';
+  async function call(fn, action, data) {
+    let answer;
+    try { answer = await db.rpc(fn, { p_action: action, p_data: data }); } catch (error) { throw { message: String(error?.message || error), code: '' }; }
+    if (answer.error) { if (answer.status && !answer.error.status) answer.error.status = answer.status; throw answer.error; }
+    return answer.data;
+  }
+  const explain = (error, retrySafe) => offline(error)
+    ? 'Нет связи с сервером: запрос не отправлен или ответ не дошёл.' + (retrySafe ? ' Повторите — действие не выполнится дважды.' : ' Проверьте интернет и повторите.')
+    : missing(error) ? 'Серверное обновление ещё не установлено. Обратитесь к владельцу сайта.' : String(error?.message || 'Не удалось выполнить действие');
+
+  /* ---------- Общие строки сводки ---------- */
+  const availabilityText = a => !a || !a.status ? null : a.status === 'in_stock' ? 'в наличии' : a.status === 'to_order' ? 'под заказ' : a.status === 'expected' ? 'сейчас нет, ожидается ' + ([day(a.from), day(a.to)].filter(Boolean).filter((x, i, all) => all.indexOf(x) === i).join(' — ') || 'дата уточняется') : 'наличие уточняется';
+  function look(terms, category, quantity) {
+    const info = U.parse(terms.price, terms.description);
+    if (!info.declared) info.lot = quantity > 1 ? quantity : null;
+    const goods = isGoods(category), ship = U.shipping(terms.description), total = U.totals(info, ship, { goods });
+    const known = info.declared && !info.error;
+    return { info, goods, ship, total, known, clear: known || !!info.lot };   // clear: понятно, за что названа сумма
+  }
+  const shipText = v => v.ship.state === 'pickup' ? 'самовывоз · 0' + NBSP + '₽' : v.ship.state === 'free' ? 'бесплатно' : v.ship.state === 'fixed' ? U.rub(v.ship.kop) : 'не уточнена';
+  function termRows(terms, category, quantity) {
+    const v = look(terms, category, quantity), i = v.info, offer = { price: terms.price, description: terms.description || '' };
+    const term = fn => { try { return fn(); } catch { return 'Нужно уточнить'; } };
+    const rows = [
+      ['quantity', 'Количество и единица цены', `${safe(U.countText(i, quantity))} · ${v.known ? 'цена ' + safe(i.label) : v.clear ? 'цена за всё количество' : safe(U.UNKNOWN.toLowerCase())}`],
+      ['base', i.open ? 'Базовая стоимость — ставка' : i.estimated ? 'Базовая стоимость — предполагаемая' : 'Базовая стоимость', i.open
+        ? `${safe(U.rub(i.rateKop))} за час<small>сумма не определена: часы не согласованы</small>`
+        : `${safe(U.rub(i.baseKop))}${v.known && i.unit !== 'job' && !(i.count === 1) ? `<small>${safe(U.calcText(i))}</small>` : v.known ? `<small>${safe(i.label)}</small>` : ''}`]
+    ];
+    if (v.known && i.kit) rows.push(['kit', 'Состав комплекта', safe(i.kit)]);
+    if (v.goods) rows.push(['shipping', 'Доставка', safe(shipText(v))]);
+    if (i.extras !== null && i.extras !== undefined) rows.push(['extras', 'Дополнительные услуги', `${safe(i.extras)}<small>${i.extrasKop === null || i.extrasKop === undefined ? 'стоимость не уточнена' : safe(U.rub(i.extrasKop))}</small>`]);
+    rows.push(['total', 'Итого', v.total.totalKop !== null
+      ? `<b>${safe(U.rub(v.total.totalKop))}</b>${i.estimated ? '<small>предполагаемая сумма: зависит от фактических часов</small>' : ''}`
+      : `<b>не определён</b><small>не уточнено: ${safe(v.total.unknown.join(', '))}${v.total.knownKop && !i.open ? ' · известная часть: ' + safe(U.rub(v.total.knownKop)) : ''}</small>`]);
+    rows.push(['term', v.goods ? 'Срок передачи' : 'Срок выполнения', safe(term(() => offerDaysTextV33(offer)))]);
+    rows.push(['handover', 'Получение', safe(v.goods ? term(() => offerDeliveryText(offer)) : 'Выполнение работы по согласованным условиям')]);
+    if (terms.availability) rows.push(['availability', 'Наличие', safe(availabilityText(terms.availability))]);
+    if (terms.valid_until) rows.push(['valid', 'Цена действует до', safe(when(terms.valid_until))]);
+    return { view: v, html: `<dl class="summary-list-v122">${rows.map(([key, label, value]) => `<div data-sum-row-v122="${key}"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>` };
+  }
+  /* У версии из памяти страницы (local) сведений о наличии нет — берём их из серверной версии, чтобы не показывать мнимое отличие. */
+  const forDiff = (terms, server = null) => ({ price: terms.price, description: terms.description || '', quantity: terms.quantity, validUntil: when(terms.valid_until) || '', availability: availabilityText((terms.local && server ? server : terms).availability) || 'не указано' });
+  function diffMarkup(before, after, category, quantity, caption) {
+    const rows = U.diff(before, after, { goods: isGoods(category), quantity });
+    if (!rows.length) return '';
+    return `<table class="summary-diff-v122" data-summary-diff-v122><caption>${safe(caption)}</caption><thead><tr><th scope="col">Условие</th><th scope="col">Было</th><th scope="col">Стало</th></tr></thead><tbody>${rows.map(row => `<tr><th scope="row">${safe(row.label)}</th><td><del>${safe(row.was)}</del></td><td><ins>${safe(row.now)}</ins></td></tr>`).join('')}</tbody></table>`;
+  }
+  const unknownNotes = (v, offerId, buyer) => [
+    !v.clear ? `<p class="notice small" data-summary-unit-unknown-v122><b>${safe(U.UNKNOWN)}.</b> Продавец не указал, за что названа сумма — за штуку, комплект, час или всю работу.${buyer && offerId ? ` <button type="button" class="mini-link" onclick="clarifyOffer('${safe(offerId)}')">Уточнить у продавца</button>` : ''}</p>` : '',
+    v.info.open ? '<p class="notice small" data-summary-hours-v122><b>Итоговая сумма не определена.</b> Указана ставка за час, количество часов не согласовано — фиксированной стоимости пока нет.</p>' : '',
+    v.total.unknown.filter(x => x !== 'количество часов').length ? `<p class="notice small" data-summary-unknown-v122><b>Не входит в итог:</b> ${safe(v.total.unknown.filter(x => x !== 'количество часов').join(', '))}. Эти расходы не уточнены и могут увеличить сумму.</p>` : ''
+  ].join('');
+  const alertBox = (host, text, extra = '') => { if (!host) return; host.hidden = !text; host.innerHTML = text ? `<span>${safe(text)}</span>${extra}` : ''; if (text) { host.tabIndex = -1; try { host.focus({ preventScroll: false }); } catch {} } };
+
+  /* ══════════════════ Выбор продавца ══════════════════ */
+  let sel = null;   // { id, chat, stamp, shown, state, was, renewed, loading, failed, busy }
+  const localVersion = (o, r) => { let until = o.valid_until || null; try { until = until || tradeOfferMetaV55.get(o.id)?.valid_until || null; } catch {} return { local: true, price: o.price, description: o.description || '', quantity: quantityOf(r), valid_until: until }; };
+  const sameVersion = (a, b, full) => U.kop(Number(a.price).toFixed(2)) === U.kop(Number(b.price).toFixed(2)) && (a.description || '') === (b.description || '') && Number(a.quantity) === Number(b.quantity)
+    && Math.floor((Date.parse(a.valid_until || '') || 0) / 1000) === Math.floor((Date.parse(b.valid_until || '') || 0) / 1000) && (!full || JSON.stringify(a.availability || null) === JSON.stringify(b.availability || null));
+  function localBlockers(o) { let reason = ''; try { reason = offerUnavailableV55(o) || ''; } catch {} return reason ? [{ code: 'local', text: reason, next: /отклонен/i.test(reason) ? 'offer' : 'chat' }] : []; }
+  const blockersOf = (ctx, o) => ctx?.state ? ctx.state.blockers || [] : localBlockers(o);
+  function blockerMarkup(b, o, r, ctx) {
+    const next = b.next === 'chat' ? `<button type="button" class="mini-link" onclick="openChat('${safe(o.id)}')">Написать продавцу</button>`
+      : b.next === 'deal' && ctx?.state?.deal_id ? `<button type="button" class="mini-link" onclick="openDealFlow('${safe(ctx.state.deal_id)}')">Открыть сделку</button>`
+      : b.next === 'offer' ? '<button type="button" class="mini-link" onclick="arrowBackV50()">Вернуться к предложению</button>'
+      : `<button type="button" class="mini-link" onclick="showRequest('${safe(r.id)}')">Открыть желание</button>`;
+    return `<p class="summary-block-v122" role="alert" data-summary-blocker-v122="${safe(b.code)}"><b>Выбрать сейчас нельзя.</b> ${safe(b.text)} ${next}</p>`;
+  }
+  function selectionInner(o, r) {
+    const ctx = sel && sel.id === o.id ? sel : null, n = quantityOf(r);
+    const terms = ctx?.shown || localVersion(o, r), built = termRows(terms, r.category, n), v = built.view;
+    const blockers = blockersOf(ctx, o);
+    const changed = ctx?.was ? diffMarkup(forDiff(ctx.was, terms), forDiff(terms), r.category, n, 'Что изменилось') : '';
+    let status = '';
+    try { if (typeof offerStatusMarkupV55 === 'function') status = offerStatusMarkupV55({ ...o, price: terms.price, description: terms.description, valid_until: terms.valid_until || o.valid_until }); } catch {}
+    const goods = v.goods, loose = !v.clear || v.total.totalKop === null;
+    return `<h3 id="summaryTitleV122">${safe(r.title)}</h3>
+      ${ctx?.state ? `<p class="small muted" data-summary-seller-v122>Продавец: ${safe(ctx.state.seller_name)}</p>` : ctx && !ctx.failed && !unavailable ? '<p class="small muted" data-summary-seller-v122>Продавец: имя загружается…</p>' : ''}
+      ${ctx?.was ? `<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>${ctx.renewed ? 'Условия изменились, пока сводка была открыта.' : 'Условия предложения изменились с момента, когда вы его открыли.'}</b> Ничего не подтверждено. Проверьте, что стало, и подтвердите заново.${changed || '<p class="small">Изменились срок действия цены или наличие — проверьте строки ниже.</p>'}</div>` : ''}
+      ${blockers.map(b => blockerMarkup(b, o, r, ctx)).join('')}
+      ${built.html}
+      ${unknownNotes(v, o.id, true)}
+      ${status}
+      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Вы выбираете этого продавца и условия из этой сводки. Желание закроется для новых предложений; остальные продавцы увидят, что выбрано другое предложение.</p><p class="small muted">Оплата и получение этим шагом не подтверждаются.${loose ? ' Неуточнённые условия остаются открытыми — их нужно согласовать до передачи.' : ''}</p></div>
+      <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>${loose ? 'Уточните недостающее в чате: продавец оформит уточнение в сделке, а вы увидите «было → стало» и примете его или отклоните.' : 'Откроется сделка и переписка с продавцом.'}</li><li>Обе стороны подтверждают согласованные условия.</li><li>${goods ? 'Продавец передаёт товар, вы подтверждаете получение.' : 'Продавец выполняет работу, вы принимаете результат.'}</li></ol></div>
+      <p class="small muted" role="status" data-summary-load-v122>${ctx && !ctx.state && !ctx.failed && !unavailable ? 'Сверяем условия с сервером…' : ''}</p>`;
+  }
+  if (typeof selectionSummaryV58 === 'function') {
+    const base = selectionSummaryV58;
+    selectionSummaryV58 = function (o, r) {
+      const html = base.apply(this, arguments);
+      try {
+        const t = tpl(html), section = t.content.querySelector('section.selection-summary-v58');
+        if (!section || !o?.id || !r) return html;
+        section.classList.add('summary-v122'); section.dataset.summaryV122 = o.id; section.setAttribute('aria-labelledby', 'summaryTitleV122');
+        section.innerHTML = selectionInner(o, r);
+        return t.innerHTML;
+      } catch (error) { console.warn('Гими 122: сводка выбора', error); return html; }
+    };
+  }
+  function redrawSelection(ctx) {
+    if (sel !== ctx) return;
+    const o = list('offers').find(x => x.id === ctx.id), r = list('requests').find(x => x.id === o?.request_id);
+    const section = document.querySelector(`.overlay.show #modal section[data-summary-v122="${CSS.escape(ctx.id)}"]`);
+    if (!o || !r || !section) return;
+    section.innerHTML = selectionInner(o, r);
+    const button = document.querySelector('.overlay.show #modal [data-select-confirm-v122]'), blocked = blockersOf(ctx, o).length > 0;
+    if (button) {
+      button.textContent = ctx.failed ? 'Повторить сверку условий' : ctx.was ? 'Выбрать продавца на новых условиях' : 'Выбрать продавца';
+      if (!ctx.busy) button.disabled = blocked;
+      blocked ? button.setAttribute('aria-describedby', 'summaryTitleV122') : button.removeAttribute('aria-describedby');
+    }
+    alertBox(document.querySelector('.overlay.show #modal [data-summary-error-v122]'), ctx.failed || '');
+    try { U.refresh(); } catch {}
+  }
+  /* Принять ответ сервера: запомнить показанную версию; если она отличается от прежней — показать «было → стало». */
+  function takeState(ctx, state, renewed) {
+    const o = list('offers').find(x => x.id === ctx.id), r = list('requests').find(x => x.id === o?.request_id);
+    const before = ctx.shown || (o && r ? localVersion(o, r) : null), now = state.version;
+    if (before && !sameVersion(before, now, !!ctx.shown)) { ctx.was = before; ctx.renewed = renewed; }
+    ctx.state = state; ctx.shown = now; ctx.failed = '';
+    if (o) { o.price = Number(now.price); o.description = now.description; }   // остальные экраны покажут те же условия
+  }
+  function loadSelection(ctx) {
+    ctx.failed = '';
+    ctx.loading = call('gimi_selection_v122', 'terms', { offer_id: ctx.id }).then(state => {
+      if (sel !== ctx || !current(ctx.stamp)) return;
+      takeState(ctx, state, false);
+    }).catch(error => {
+      if (sel !== ctx) return;
+      if (missing(error)) unavailable = true; else ctx.failed = 'Не удалось сверить условия с сервером. ' + explain(error, false);
+    }).then(() => redrawSelection(ctx));
+    return ctx.loading;
+  }
+  if (typeof openSelectionV58 === 'function' && typeof confirmSelectionV58 === 'function') {
+    const baseConfirm = confirmSelectionV58;
+    openSelectionV58 = function (id, chat = false) {
+      if (!requireAuth()) return;
+      const o = list('offers').find(x => x.id === id), r = list('requests').find(x => x.id === o?.request_id);
+      if (!o || r?.buyer_id !== me()) return say('Выбор доступен покупателю');
+      if (list('deals').some(d => d.request_id === r.id)) return say('Продавец уже выбран');
+      const ctx = sel = { id, chat: !!chat, stamp: stamp(), shown: null, state: null, was: null, renewed: false, failed: '', busy: false, loading: null };
+      try { selectionSnapshotV58 = { id, price: o.price, description: o.description || '', stamp: ctx.stamp }; } catch {}
+      view('selection:' + id, () => openSelectionV58(id, chat));
+      modal({ title: 'Проверьте условия перед выбором', body: selectionSummaryV58(o, r) + `<div class="summary-actions-v122" data-summary-actions-v122>
+        <p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
+        <button class="btn block" type="button" data-main-action-v51 data-select-confirm-v122 onclick="confirmSelectionV58('${safe(id)}',${!!chat},this)"${localBlockers(o).length ? ' disabled' : ''}>Выбрать продавца</button>
+        <button class="btn ghost block" type="button" onclick="openChat('${safe(id)}')">Уточнить в чате</button>
+        <button class="btn ghost block" type="button" data-summary-back-v122 onclick="arrowBackV50()">Вернуться к предложению</button></div>` });
+      if (!unavailable) loadSelection(ctx);
+    };
+    confirmSelectionV58 = async function (id, chat, button) {
+      const ctx = sel;
+      if (!ctx || ctx.id !== id) return baseConfirm.apply(this, arguments);
+      if (ctx.busy || button?.disabled) return;
+      if (!current(ctx.stamp)) return say('Аккаунт изменился. Откройте сводку заново.');
+      const error = document.querySelector('.overlay.show #modal [data-summary-error-v122]');
+      ctx.busy = true; button.disabled = true; button.setAttribute('aria-busy', 'true'); alertBox(error, '');
+      let legacy = false;
+      try {
+        if (ctx.failed && !unavailable) { await loadSelection(ctx); if (!unavailable) return; }   // сверка повторена: сначала показать условия
+        const seen = ctx.was;
+        await ctx.loading;
+        if (sel !== ctx || !current(ctx.stamp)) return;
+        if (unavailable) { legacy = true; return; }
+        if (!ctx.shown || ctx.failed || ctx.was !== seen) return;   // условия оказались другими — сначала их нужно увидеть
+        const o = list('offers').find(x => x.id === id), r = list('requests').find(x => x.id === o?.request_id);
+        if (ctx.state.blockers?.length) return;
+        const result = await call('gimi_selection_v122', 'select', { offer_id: id, expected: ctx.shown });
+        if (sel !== ctx || !current(ctx.stamp)) return;
+        if (result.ok) {
+          sel = null;
+          if (chat) { await refreshAll(); await openChat(id); say('Продавец выбран!'); }
+          else { closeModal(); await refreshAll(); if (r) showRequest(r.id); say('Продавец выбран! Договорись об условиях в чате.'); }
+          return;
+        }
+        takeState(ctx, result, true);                         // условия изменились: ничего не выбрано, нужна новая проверка
+        redrawSelection(ctx);
+        document.querySelector('.overlay.show #modal [data-summary-changed-v122]')?.scrollIntoView({ block: 'nearest' });
+      } catch (problem) {
+        if (sel !== ctx) return;
+        if (String(problem?.code) === '23505') { try { await refreshAll(); } catch {} alertBox(error, 'Продавец по этому желанию уже выбран.', ` <button type="button" class="mini-link" onclick="closeModal();showRequest('${safe(list('offers').find(x => x.id === id)?.request_id || '')}')">Открыть желание</button>`); }
+        else alertBox(error, offline(problem) ? 'Нет связи с сервером: выбор не отправлен или ответ не дошёл. Нажмите «Выбрать продавца» ещё раз — вторая сделка не появится.' : 'Не удалось выбрать продавца: ' + explain(problem, true));
+      } finally {
+        ctx.busy = false;
+        if (button.isConnected) { button.removeAttribute('aria-busy'); button.disabled = false; }
+        if (legacy) { sel = null; await baseConfirm.call(this, id, chat, button); }
+        else if (sel === ctx && button.isConnected) { const o = list('offers').find(x => x.id === id); button.disabled = !!o && blockersOf(ctx, o).length > 0; }
+      }
+    };
+  }
+
+  /* ══════════════════ Условия сделки ══════════════════ */
+  const dealStates = new Map();   // deal_id → состояние с сервера
+  const M = '.overlay.show #modal';
+  const dealOf = id => list('deals').find(d => d.id === id) || null;
+  const dealTerms = s => ({ price: s.price, description: s.description || '', quantity: s.quantity });
+  const pendingOld = s => ({ price: s.pending.old_price, description: s.pending.old_description || '', quantity: s.quantity });
+  const pendingNew = s => ({ price: s.pending.new_price, description: s.pending.new_description || '', quantity: s.quantity });
+  function keep(state) {
+    if (!state?.deal_id) return state;
+    dealStates.set(state.deal_id, state);
+    const d = dealOf(state.deal_id);
+    if (d && (d.offer_price == null || U.kop(Number(d.offer_price).toFixed(2)) !== U.kop(Number(state.price).toFixed(2)) || (d.offer_description ?? '') !== (state.description ?? ''))) { d.offer_price = Number(state.price); d.offer_description = state.description; try { U.refresh(); } catch {} }
+    return state;
+  }
+  async function dealGet(id) { return keep(await call('gimi_deal_terms_v122', 'get', { deal_id: id })); }
+  /* Для подписи возле суммы в переписке: действуют условия сделки, а не исходное предложение. */
+  function termsForOffer(offerId) {
+    const d = list('deals').find(x => x.offer_id === offerId), o = list('offers').find(x => x.id === offerId);
+    if (!d || d.offer_price == null) return null;
+    const changed = !!o && (U.kop(Number(d.offer_price).toFixed(2)) !== U.kop(Number(o.price).toFixed(2)) || (d.offer_description ?? '') !== (o.description ?? ''));
+    return { price: d.offer_price, description: d.offer_description || '', changed };
+  }
+  const historyLabel = { accepted: 'принято покупателем', declined: 'отклонено покупателем', withdrawn: 'отозвано продавцом' };
+  function dealTermsMarkup(s) {
+    const built = termRows(dealTerms(s), s.category, s.quantity), v = built.view, p = s.pending, id = safe(s.deal_id);
+    let pending = '';
+    if (p && s.role === 'buyer') pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="buyer"><b>Продавец предлагает изменить условия.</b> Они начнут действовать только после вашего согласия.${p.comment ? `<p class="small">Комментарий продавца: ${safe(p.comment)}</p>` : ''}<button type="button" class="btn block" data-deal-review-v122 onclick="gimiSummaryV122.review('${id}')">Проверить изменения</button></div>`;
+    else if (p) pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="${safe(s.role)}"><b>${p.mine ? 'Вы предложили изменить условия.' : 'Продавец предложил изменить условия.'}</b> Ждём ответа покупателя — до его согласия действуют прежние условия.${diffMarkup(pendingOld(s), pendingNew(s), s.category, s.quantity, 'Предложенные изменения')}${s.role === 'seller' ? `<button type="button" class="btn ghost block" data-deal-withdraw-v122 onclick="gimiSummaryV122.withdraw('${id}',this)">Отозвать предложение</button>` : ''}</div>`;
+    const history = (s.history || []).length ? `<details class="deal-terms-history-v122"><summary>История изменений условий</summary><ol>${s.history.map(h => `<li><b>${safe(when(h.created_at))}</b> — ${safe(historyLabel[h.status] || h.status)}${h.comment ? `<br><span class="small muted">Комментарий: ${safe(h.comment)}</span>` : ''}${diffMarkup({ price: h.old_price, description: h.old_description, quantity: s.quantity }, { price: h.new_price, description: h.new_description, quantity: s.quantity }, s.category, s.quantity, 'Было и стало')}</li>`).join('')}</ol></details>` : '';
+    return `<h3>Условия сделки${s.revision > 1 ? ` <span class="chip">версия ${Number(s.revision)}</span>` : ''}</h3>
+      ${built.html}${unknownNotes(v, s.offer_id, false)}
+      ${pending}
+      ${s.can_propose ? `<button type="button" class="btn ghost block" data-deal-propose-v122 onclick="gimiSummaryV122.propose('${id}')">${v.known ? 'Изменить условия сделки' : 'Уточнить единицу цены и условия'}</button><p class="small muted">Новые условия начнут действовать только после согласия покупателя.</p>` : ''}
+      ${s.role === 'buyer' && !p && s.open && (!v.clear || v.total.totalKop === null) ? `<p class="small" data-deal-ask-v122>Чтобы зафиксировать недостающее, попросите продавца уточнить условия: вы увидите «было → стало» и сможете принять их или отклонить. <button type="button" class="mini-link" onclick="openChat('${safe(s.offer_id)}')">Написать продавцу</button></p>` : ''}
+      ${s.role === 'staff' ? '<p class="small muted" data-deal-staff-v122>Условия согласуют покупатель и продавец. Вам они доступны для просмотра.</p>' : ''}
+      ${history}`;
+  }
+  async function loadDealTerms(host) {
+    const id = host.dataset.dealTermsV122, actor = me();
+    host.dataset.loadedV122 = '1';
+    try {
+      const state = await dealGet(id);
+      if (me() !== actor || !host.isConnected) return;
+      host.innerHTML = dealTermsMarkup(state);
+    } catch (error) {
+      if (me() !== actor || !host.isConnected) return;
+      if (missing(error)) { unavailable = true; host.remove(); return; }
+      host.innerHTML = `<h3>Условия сделки</h3><p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" onclick="gimiSummaryV122.reload(this)">Повторить</button>`;
+    }
+  }
+  const termsBlock = id => `<section class="deal-terms-v122" data-deal-terms-v122="${safe(id)}" aria-label="Условия сделки"><h3>Условия сделки</h3><p class="small muted" role="status">Загружаем условия…</p></section>`;
+  if (typeof dealFlowMarkup === 'function') {
+    const base = dealFlowMarkup;
+    dealFlowMarkup = function (s) {
+      const html = base.apply(this, arguments);
+      try {
+        if (unavailable || !s?.deal_id) return html;
+        const block = termsBlock(s.deal_id);
+        const t = tpl(html), anchor = t.content.querySelector('[data-handover-v55]');
+        if (anchor) anchor.insertAdjacentHTML('afterend', block); else t.content.prepend(tpl(block).content);
+        return t.innerHTML;
+      } catch { return html; }
+    };
+  }
+  let queued = false;
+  new MutationObserver(() => {
+    if (queued) return; queued = true;
+    requestAnimationFrame(() => {
+      queued = false; if (unavailable || !me()) return;
+      /* Назначенный сотрудник магазина (v120) смотрит сделку на своём экране: условия показываются и там — только для просмотра. */
+      try {
+        const team = document.querySelector('.overlay.show #modal [data-team-deal-v120]'), facts = team?.querySelector('.team-facts-v120'), key = typeof viewCurrentV50 !== 'undefined' ? String(viewCurrentV50?.key || '') : '';
+        if (facts && key.startsWith('team-deal:') && !team.querySelector('[data-deal-terms-v122]')) facts.insertAdjacentHTML('afterend', termsBlock(key.slice(10)));
+      } catch {}
+      for (const host of document.querySelectorAll('#dealFlowPanel [data-deal-terms-v122]:not([data-loaded-v122]), #modal [data-team-deal-v120] [data-deal-terms-v122]:not([data-loaded-v122])')) void loadDealTerms(host);
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  const reopenDeal = id => { try { return openDealFlow(id); } catch {} };
+
+  /* ---------- Продавец: предложить новые условия ---------- */
+  const draft = { key: null, deal: null };
+  function proposeMarkup(s) {
+    const i = U.parse(s.price, s.description), known = i.declared && !i.error, goods = isGoods(s.category), ship = U.shipping(s.description), id = safe(s.deal_id);
+    const rate = known && i.unit !== 'job' ? U.moneyText(i.rateKop) : known ? U.moneyText(i.priceKop) : '';
+    const option = (value, label, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${label}</option>`;
+    return `<form class="terms-form-v122" data-terms-form-v122="${id}" novalidate>
+      <p class="small muted">Сейчас действует: ${safe(known ? U.calcText(i) : U.rub(i.priceKop) + ' · ' + U.unitText(i))}. Покупатель увидит «было → стало» и решит, принять ли изменения.</p>
+      <label class="fieldset"><span class="fieldlabel">Цена указана</span><select class="field" name="terms_unit" required>${known ? '' : '<option value="" selected disabled>Выберите единицу цены</option>'}${Object.entries(U.UNITS).map(([code, label]) => option(code, label, known && i.unit === code)).join('')}</select></label>
+      <label class="fieldset"><span class="fieldlabel" data-terms-price-label-v122>Цена, ₽</span><input class="field" name="price_unit" type="number" inputmode="decimal" min="0.01" max="1000000000" step="0.01" required value="${safe(rate)}"></label>
+      <p class="small muted" data-terms-row-v122="piece" hidden>Количество по сделке: ${Number(s.quantity) || 1}${NBSP}шт. — сумма считается автоматически.</p>
+      <label class="fieldset" data-terms-row-v122="count" hidden><span class="fieldlabel">Количество комплектов</span><input class="field" name="terms_count" type="number" inputmode="numeric" min="1" max="10000" step="1" value="${known && i.unit === 'kit' ? i.count : 1}"></label>
+      <label class="fieldset" data-terms-row-v122="kit" hidden><span class="fieldlabel">Состав комплекта</span><input class="field" name="terms_kit" maxlength="300" value="${safe(known && i.kit ? i.kit : '')}"></label>
+      <label class="fieldset" data-terms-row-v122="hours" hidden><span class="fieldlabel">Согласовано часов — пусто, если ещё не согласовано</span><input class="field" name="terms_hours" type="number" inputmode="decimal" min="0.5" max="10000" step="0.5" value="${known && i.hours !== null ? i.hours : ''}"></label>
+      <label class="fieldset"><span class="fieldlabel">Дополнительные услуги — необязательно</span><input class="field" name="terms_extras" maxlength="200" value="${safe(i.extras ?? '')}"></label>
+      <label class="fieldset"><span class="fieldlabel">Стоимость дополнительных услуг, ₽ — пусто, если не уточнена</span><input class="field" name="price_extras" type="number" inputmode="decimal" min="0" max="1000000000" step="0.01" value="${i.extrasKop === null || i.extrasKop === undefined ? '' : safe(U.moneyText(i.extrasKop))}"></label>
+      ${goods ? `<label class="fieldset"><span class="fieldlabel">Получение товара</span><select class="field" name="terms_delivery">${ship.delivery && ['Самовывоз', 'Доставка', 'Самовывоз и доставка'].includes(ship.delivery) ? '' : option('', 'не менять', true)}${['Самовывоз', 'Доставка', 'Самовывоз и доставка'].map(x => option(x, x, ship.delivery === x)).join('')}</select></label>
+      <label class="fieldset" data-terms-row-v122="shipping" hidden><span class="fieldlabel">Оплата доставки</span><select class="field" name="terms_shipping">${option('unknown', 'по договорённости — стоимость не уточнена', !['free', 'fixed'].includes(ship.state))}${option('free', 'бесплатно', ship.state === 'free')}${option('fixed', 'фиксированная стоимость', ship.state === 'fixed')}</select></label>
+      <label class="fieldset" data-terms-row-v122="shipping_cost" hidden><span class="fieldlabel">Стоимость доставки, ₽</span><input class="field" name="price_shipping" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="${ship.state === 'fixed' ? ship.kop / 100 : ''}"></label>` : ''}
+      <label class="fieldset"><span class="fieldlabel">Комментарий для покупателя — необязательно</span><input class="field" name="terms_comment" maxlength="300" placeholder="Например: уточнили количество часов"></label>
+      <p class="unit-total-v122" role="status" aria-live="polite" data-terms-preview-v122></p>
+      <p class="qa-error" role="alert" data-terms-error-v122 hidden></p>
+      <button class="btn block" type="submit" data-main-action-v51 data-terms-send-v122>Отправить покупателю на согласование</button>
+      <button class="btn ghost block" type="button" onclick="openDealFlow('${id}')">Вернуться к сделке</button></form>`;
+  }
+  function readTerms(form, s) {
+    const el = form.elements, unit = el.terms_unit.value, goods = !!el.terms_delivery;
+    const plan = U.compose({ unit, unitPrice: el.price_unit.value, count: el.terms_count.value, hours: el.terms_hours.value, kit: el.terms_kit.value, quantity: Number(s.quantity) || 1, extras: el.terms_extras.value, extrasCost: el.price_extras.value });
+    if (plan.error) return { plan };
+    const terms = { unit, extras: String(el.terms_extras.value || '').trim() || null };
+    if (unit === 'job') terms.total = U.moneyText(plan.priceKop); else terms.unit_price = U.moneyText(plan.rateKop);
+    if (unit === 'kit') { terms.count = String(plan.count); terms.kit = String(el.terms_kit.value).trim(); }
+    if (unit === 'hour') terms.hours = plan.hours === null ? '' : String(plan.hours);
+    if (terms.extras && plan.extrasKop !== null && plan.extrasKop !== undefined) terms.extras_cost = U.moneyText(plan.extrasKop);
+    if (goods && el.terms_delivery.value) {
+      terms.delivery = el.terms_delivery.value;
+      if (terms.delivery !== 'Самовывоз') {
+        terms.shipping = el.terms_shipping.value;
+        if (terms.shipping === 'fixed') {
+          const cost = String(el.price_shipping.value || '').trim();
+          if (!/^\d{1,10}$/.test(cost) || Number(cost) > 1000000000) return { plan: { error: 'Стоимость доставки — целое число рублей от 0 до 1 000 000 000', field: 'shipping' } };
+          terms.shipping_cost = cost;
+        }
+      }
+    }
+    return { plan, terms };
+  }
+  function syncTerms(form, s) {
+    const el = form.elements, unit = el.terms_unit.value, delivery = el.terms_delivery?.value || '';
+    const on = { piece: unit === 'piece', count: unit === 'kit', kit: unit === 'kit', hours: unit === 'hour', shipping: !!delivery && delivery !== 'Самовывоз', shipping_cost: !!delivery && delivery !== 'Самовывоз' && el.terms_shipping?.value === 'fixed' };
+    for (const row of form.querySelectorAll('[data-terms-row-v122]')) { row.hidden = !on[row.dataset.termsRowV122]; const input = row.querySelector('input,select'); if (input) input.disabled = row.hidden; }
+    form.querySelector('[data-terms-price-label-v122]').textContent = { piece: 'Цена за штуку, ₽', kit: 'Цена за комплект, ₽', hour: 'Ставка за час, ₽', job: 'Цена за всю работу, ₽' }[unit] || 'Цена, ₽';
+    const { plan } = readTerms(form, s), preview = form.querySelector('[data-terms-preview-v122]');
+    const text = plan.error ? (String(el.price_unit.value || '').trim() && unit && plan.field !== 'price' ? plan.error : '')
+      : plan.open ? 'Итоговая сумма не определена: часы не согласованы. Покупатель увидит ставку за час.'
+      : `Базовая стоимость: ${U.rub(plan.priceKop)}${unit === 'hour' ? ' — предполагаемая сумма' : ''}. Доставка и дополнительные услуги показываются отдельно.`;
+    if (preview.textContent !== text) preview.textContent = text;
+    preview.classList.toggle('bad', !!plan.error && !!text);
+  }
+  async function propose(id) {
+    if (!me()) return;
+    view('deal-terms:' + id, () => propose(id));
+    modal({ title: 'Изменить условия сделки', body: `<section id="termsHostV122" class="loader" data-workspace-private>Загрузка…</section>` });
+    const host = document.getElementById('termsHostV122'), actor = me();
+    let s;
+    try { s = await dealGet(id); } catch (error) { if (host.isConnected && me() === actor) host.innerHTML = `<p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" onclick="gimiSummaryV122.propose('${safe(id)}')">Повторить</button>`; return; }
+    if (!host.isConnected || me() !== actor) return;
+    host.className = '';
+    if (!s.can_propose) { host.innerHTML = `<p class="notice">${s.pending ? 'Покупатель ещё не ответил на прежнее предложение. Отзовите его, чтобы отправить новое.' : s.role !== 'seller' ? 'Изменить условия предлагает продавец.' : 'На этом этапе условия уже не меняются.'}</p><button type="button" class="btn ghost block" onclick="openDealFlow('${safe(id)}')">Вернуться к сделке</button>`; return; }
+    if (draft.deal !== id || !draft.key) { draft.deal = id; draft.key = uuid(); }
+    host.innerHTML = proposeMarkup(s);
+    const form = host.querySelector('form'), error = form.querySelector('[data-terms-error-v122]'), button = form.querySelector('[data-terms-send-v122]');
+    const sync = () => { try { syncTerms(form, s); } catch {} };
+    form.addEventListener('input', sync); form.addEventListener('change', sync); sync();
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (form.dataset.busy) return;
+      const { plan, terms } = readTerms(form, s);
+      if (plan.error) { alertBox(error, plan.error); const field = form.elements[{ unit: 'terms_unit', price: 'price_unit', count: 'terms_count', kit: 'terms_kit', hours: 'terms_hours', extras: 'terms_extras', extrasCost: 'price_extras', shipping: 'price_shipping' }[plan.field] || 'price_unit']; try { field.setAttribute('aria-invalid', 'true'); field.focus(); } catch {} return; }
+      for (const field of form.querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
+      form.dataset.busy = '1'; button.disabled = true; button.setAttribute('aria-busy', 'true'); alertBox(error, '');
+      try {
+        keep(await call('gimi_deal_terms_v122', 'propose', { deal_id: id, revision: s.revision, key: draft.key, terms, comment: String(form.elements.terms_comment.value || '').trim() }));
+        if (me() !== actor) return;
+        draft.key = null;
+        say('Отправлено покупателю. Условия изменятся только после его согласия.');
+        reopenDeal(id);
+      } catch (problem) {
+        if (me() !== actor || !form.isConnected) return;
+        alertBox(error, explain(problem, true), stale(problem) ? ` <button type="button" class="mini-link" onclick="gimiSummaryV122.propose('${safe(id)}')">Открыть условия заново</button>` : '');
+      } finally { delete form.dataset.busy; if (button.isConnected) { button.disabled = false; button.removeAttribute('aria-busy'); } }
+    });
+  }
+  async function withdraw(id, button) {
+    const s = dealStates.get(id), actor = me();
+    if (!s?.pending || button.disabled) return;
+    button.disabled = true;
+    try { keep(await call('gimi_deal_terms_v122', 'withdraw', { deal_id: id, change_id: s.pending.id })); if (me() === actor) { say('Предложение отозвано. Действуют прежние условия.'); reopenDeal(id); } }
+    catch (error) { if (me() === actor) { say(explain(error, true)); if (stale(error)) reopenDeal(id); } }
+    finally { if (button.isConnected) button.disabled = false; }
+  }
+
+  /* ---------- Покупатель: «Проверьте новые условия» ---------- */
+  let rev = null;   // { id, stamp, state, renewed, busy }
+  function reviewMarkup(s, renewed) {
+    const id = safe(s.deal_id), p = s.pending;
+    if (!p) return `<section class="selection-summary-v58 summary-v122" data-terms-review-v122="${id}"><h3>${safe(s.title)}</h3><p class="notice" role="alert" data-terms-gone-v122>${renewed ? 'Пока сводка была открыта, продавец отозвал предложение или условия уже обновились. ' : ''}Сейчас нет изменений, которые ждут вашего ответа.</p>${termRows(dealTerms(s), s.category, s.quantity).html}</section><button type="button" class="btn block" onclick="openDealFlow('${id}')">Вернуться к сделке</button>`;
+    const built = termRows(pendingNew(s), s.category, s.quantity), v = built.view, goods = v.goods;
+    const loose = !v.clear || v.total.totalKop === null;
+    return `<section class="selection-summary-v58 summary-v122" data-terms-review-v122="${id}" aria-labelledby="summaryTitleV122">
+      <h3 id="summaryTitleV122">${safe(s.title)}</h3>
+      <p class="small muted" data-summary-seller-v122>Продавец: ${safe(s.seller_name)}</p>
+      ${renewed ? '<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>Условия изменились, пока сводка была открыта.</b> Ничего не принято. Проверьте их заново.</div>' : ''}
+      ${p.comment ? `<p class="small" data-terms-comment-v122>Комментарий продавца: ${safe(p.comment)}</p>` : ''}
+      ${diffMarkup(pendingOld(s), pendingNew(s), s.category, s.quantity, 'Что меняется: было → стало') || '<p class="small">Меняется описание условий — сверьте строки ниже.</p>'}
+      <h4>Условия после принятия</h4>
+      ${built.html}${unknownNotes(v, s.offer_id, false)}
+      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Вы принимаете новые условия сделки: они заменят прежние для обеих сторон.</p><p class="small muted">Этап сделки не меняется. Оплата и получение этим шагом не подтверждаются.</p></div>
+      <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>Сделка продолжится на новых условиях, прежние сохранятся в истории изменений.</li><li>${loose ? 'Неуточнённые расходы остаются открытыми — их можно зафиксировать следующим изменением.' : s.buyer_agreed && s.seller_agreed ? (goods ? 'Продавец передаёт товар, вы подтверждаете получение.' : 'Продавец выполняет работу, вы принимаете результат.') : 'Обе стороны подтверждают согласованные условия.'}</li></ol></div>
+    </section>
+    <div class="summary-actions-v122"><p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
+      <button class="btn block" type="button" data-main-action-v51 data-terms-accept-v122 onclick="gimiSummaryV122.decide('accept',this)"${s.can_decide ? '' : ' disabled'}>Принять новые условия</button>
+      <button class="btn ghost block" type="button" data-terms-decline-v122 onclick="gimiSummaryV122.decide('decline',this)"${s.can_decide ? '' : ' disabled'}>Отклонить — оставить прежние</button>
+      <button class="btn ghost block" type="button" onclick="openChat('${safe(s.offer_id)}')">Уточнить в чате</button>
+      <button class="btn ghost block" type="button" onclick="openDealFlow('${id}')">Вернуться к сделке</button></div>`;
+  }
+  async function review(id) {
+    if (!me()) return;
+    const ctx = rev = { id, stamp: stamp(), state: null, busy: false };
+    view('deal-review:' + id, () => review(id));
+    modal({ title: 'Проверьте новые условия', body: '<div id="reviewHostV122" class="loader" data-workspace-private>Загрузка…</div>' });
+    const host = document.getElementById('reviewHostV122');
+    try { ctx.state = await dealGet(id); }
+    catch (error) { if (rev === ctx && host.isConnected) { host.className = ''; host.innerHTML = `<p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" onclick="gimiSummaryV122.review('${safe(id)}')">Повторить</button>`; } return; }
+    if (rev !== ctx || !host.isConnected || !current(ctx.stamp)) return;
+    host.className = ''; host.innerHTML = reviewMarkup(ctx.state, false);
+  }
+  async function decide(action, button) {
+    const ctx = rev, host = document.getElementById('reviewHostV122');
+    if (!ctx?.state?.pending || ctx.busy || button.disabled || !host) return;
+    if (!current(ctx.stamp)) return say('Аккаунт изменился. Откройте сделку заново.');
+    const error = host.querySelector('[data-summary-error-v122]'), s = ctx.state, id = ctx.id;
+    ctx.busy = true; for (const b of host.querySelectorAll('[data-terms-accept-v122],[data-terms-decline-v122]')) b.disabled = true; button.setAttribute('aria-busy', 'true'); alertBox(error, '');
+    try {
+      keep(await call('gimi_deal_terms_v122', action, { deal_id: id, change_id: s.pending.id, revision: s.revision }));
+      if (rev !== ctx || !current(ctx.stamp)) return;
+      rev = null;
+      say(action === 'accept' ? 'Новые условия приняты.' : 'Изменение отклонено. Действуют прежние условия.');
+      reopenDeal(id);
+    } catch (problem) {
+      if (rev !== ctx || !host.isConnected) return;
+      if (stale(problem)) {                                    // условия или предложение изменились: показать заново, ничего не принято
+        try { ctx.state = await dealGet(id); if (rev === ctx && host.isConnected) { const same = ctx.state.pending && ctx.state.pending.id === s.pending.id && ctx.state.revision === s.revision; host.innerHTML = reviewMarkup(ctx.state, !same); if (same) alertBox(host.querySelector('[data-summary-error-v122]'), explain(problem, true)); } }
+        catch (again) { alertBox(error, explain(again, true)); }
+      } else alertBox(error, offline(problem) ? `Нет связи с сервером: ответ не отправлен или не дошёл. Нажмите кнопку ещё раз — дважды действие не выполнится.` : explain(problem, true));
+    } finally {
+      ctx.busy = false;
+      if (button.isConnected) button.removeAttribute('aria-busy');
+      if (rev === ctx && host.isConnected) for (const b of host.querySelectorAll('[data-terms-accept-v122],[data-terms-decline-v122]')) b.disabled = !ctx.state?.can_decide;
+    }
+  }
+
+  /* ---------- «Подтвердить согласованные условия»: сводка и сверка версии ---------- */
+  let agr = null;   // { id, stamp, state, busy }
+  function agreeMarkup(s, renewed) {
+    const id = safe(s.deal_id), built = termRows(dealTerms(s), s.category, s.quantity), v = built.view, mineAgreed = s.role === 'buyer' ? s.buyer_agreed : s.seller_agreed;
+    const loose = !v.clear || v.total.totalKop === null, other = s.role === 'buyer' ? 'продавец' : 'покупатель', otherAgreed = s.role === 'buyer' ? s.seller_agreed : s.buyer_agreed;
+    const block = s.pending ? `<p class="summary-block-v122" role="alert" data-summary-blocker-v122="pending"><b>Подтвердить сейчас нельзя.</b> ${s.role === 'buyer' ? 'Продавец предложил изменить условия — сначала ответьте на это предложение.' : 'Покупатель ещё не ответил на предложенное изменение условий.'} ${s.role === 'buyer' ? `<button type="button" class="mini-link" onclick="gimiSummaryV122.review('${id}')">Проверить изменения</button>` : `<button type="button" class="mini-link" onclick="openDealFlow('${id}')">Вернуться к сделке</button>`}</p>`
+      : !s.open || s.stage !== 'selected' || mineAgreed ? `<p class="summary-block-v122" role="status" data-summary-blocker-v122="done">${mineAgreed ? 'Вы уже подтвердили эти условия.' : 'На этом этапе подтверждение условий не требуется.'}</p>` : '';
+    return `<section class="selection-summary-v58 summary-v122" data-terms-agree-v122="${id}" aria-labelledby="summaryTitleV122">
+      <h3 id="summaryTitleV122">${safe(s.title)}</h3>
+      <p class="small muted" data-summary-seller-v122>Продавец: ${safe(s.seller_name)}</p>
+      ${renewed ? '<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>Условия сделки изменились, пока сводка была открыта.</b> Ничего не подтверждено. Проверьте их заново.</div>' : ''}
+      ${block}${built.html}${unknownNotes(v, s.offer_id, s.role === 'buyer')}
+      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Вы подтверждаете, что согласны с условиями сделки из этой сводки${s.revision > 1 ? ` (версия ${Number(s.revision)})` : ''}.</p><p class="small muted">Оплата и получение этим шагом не подтверждаются.${loose ? ' В условиях есть неуточнённое — лучше зафиксировать это до подтверждения.' : ''}</p></div>
+      <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>${otherAgreed ? 'Условия будут согласованы обеими сторонами.' : `Свои условия должен подтвердить и ${other}.`}</li><li>${v.goods ? 'Затем продавец передаёт товар, покупатель подтверждает получение.' : 'Затем продавец выполняет работу, покупатель принимает результат.'}</li></ol></div>
+    </section>
+    <div class="summary-actions-v122"><p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
+      <button class="btn block" type="button" data-main-action-v51 data-terms-agree-confirm-v122 onclick="gimiSummaryV122.agree(this)"${block ? ' disabled' : ''}>Подтвердить условия</button>
+      <button class="btn ghost block" type="button" onclick="openChat('${safe(s.offer_id)}')">Уточнить в чате</button>
+      <button class="btn ghost block" type="button" onclick="openDealFlow('${id}')">Вернуться к сделке</button></div>`;
+  }
+  function openAgree(state) {
+    const id = state.deal_id, ctx = agr = { id, stamp: stamp(), state, busy: false };
+    view('deal-agree:' + id, async () => { try { openAgree(await dealGet(id)); } catch { reopenDeal(id); } });
+    modal({ title: 'Проверьте условия перед подтверждением', body: `<div id="agreeHostV122" data-workspace-private>${agreeMarkup(ctx.state, false)}</div>` });
+  }
+  async function agree(button) {
+    const ctx = agr, host = document.getElementById('agreeHostV122');
+    if (!ctx || ctx.busy || button.disabled || !host) return;
+    if (!current(ctx.stamp)) return say('Аккаунт изменился. Откройте сделку заново.');
+    const error = host.querySelector('[data-summary-error-v122]'), s = ctx.state, id = ctx.id;
+    ctx.busy = true; button.disabled = true; button.setAttribute('aria-busy', 'true'); alertBox(error, '');
+    try {
+      keep(await call('gimi_deal_terms_v122', 'agree', { deal_id: id, revision: s.revision, flow_revision: s.flow_revision }));
+      if (agr !== ctx || !current(ctx.stamp)) return;
+      agr = null;
+      say('Условия подтверждены.');
+      reopenDeal(id);
+    } catch (problem) {
+      if (agr !== ctx || !host.isConnected) return;
+      if (offline(problem)) { alertBox(error, 'Нет связи с сервером: подтверждение не отправлено или ответ не дошёл. Нажмите кнопку ещё раз — дважды оно не сохранится.'); return; }
+      try {                                                    // этап или условия изменились: показать актуальное, ничего не подтверждено
+        const fresh = await dealGet(id);
+        if (agr !== ctx || !host.isConnected) return;
+        const renewed = fresh.revision !== s.revision || U.kop(Number(fresh.price).toFixed(2)) !== U.kop(Number(s.price).toFixed(2)) || fresh.description !== s.description || !!fresh.pending !== !!s.pending;
+        ctx.state = fresh; host.innerHTML = agreeMarkup(fresh, renewed);
+        if (!renewed) alertBox(host.querySelector('[data-summary-error-v122]'), explain(problem, true));
+      } catch (again) { alertBox(error, explain(again, true)); }
+    } finally {
+      ctx.busy = false;
+      const now = host.isConnected ? host.querySelector('[data-terms-agree-confirm-v122]') : null;
+      if (button.isConnected) { button.removeAttribute('aria-busy'); button.disabled = false; }
+      if (now && agr === ctx) now.disabled = !!host.querySelector('[data-summary-blocker-v122]');
+    }
+  }
+  if (typeof updateDealFlow === 'function') {
+    const base = updateDealFlow;
+    updateDealFlow = function (id, step, revision, button) {
+      if (step !== 'agree' || unavailable || !me()) return base.apply(this, arguments);
+      if (button?.disabled) return;
+      const self = this, args = arguments, actor = me();
+      if (button) button.disabled = true;
+      return dealGet(id).then(state => { if (button?.isConnected) button.disabled = false; if (me() === actor) openAgree(state); }, error => {
+        if (button?.isConnected) button.disabled = false;
+        if (me() !== actor) return;
+        if (missing(error)) { unavailable = true; return base.apply(self, args); }
+        say(explain(error, false));
+      });
+    };
+  }
+  /* Уведомление «Продавец предложил изменить условия сделки» требует ответа покупателя. */
+  if (typeof noticeNeedsReplyV36 === 'function') {
+    const base = noticeNeedsReplyV36;
+    noticeNeedsReplyV36 = function (n) { return base.apply(this, arguments) || (!!n && !n.read_at && n.title === 'Продавец предложил изменить условия сделки'); };
+  }
+
+  window.gimiSummaryV122 = {
+    termsForOffer, propose, withdraw, review, decide, agree,
+    reload(button) { const host = button?.closest('[data-deal-terms-v122]'); if (host) { host.innerHTML = '<h3>Условия сделки</h3><p class="small muted" role="status">Загружаем условия…</p>'; void loadDealTerms(host); } }
+  };
+})();

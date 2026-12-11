@@ -1,0 +1,62 @@
+/* Гими 125 — «Ответить на несколько»: выбор входящих сообщений, ответы под цитатами, показ структурированного ответа.
+   На телефоне всё в одну колонку; длинные тексты переносятся; кнопки не уже 44 px. */
+
+/* Структурированный ответ внутри сообщения */
+.multi-v125{white-space:normal;min-width:0;max-width:100%}
+.multi-head-v125{font-weight:650;font-size:14px;margin:0 0 6px}
+.multi-list-v125{list-style:none;margin:0;padding:0;display:grid;gap:10px;min-width:0}
+.multi-list-v125>li{min-width:0}
+.multi-list-v125 .multi-quote-v125,.multi-items-v125 .multi-quote-v125{margin:0 0 4px;color:#26352f;max-width:100%}
+.multi-answer-v125{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.multi-arrow-v125{opacity:.7}
+.multi-gone-v125{margin:0 0 4px;padding:6px 8px;border-left:3px solid #b9b7a8;border-radius:6px;background:#ffffff66;font-size:14px;font-style:italic;white-space:normal}
+.bubble:not(.other) .multi-gone-v125{background:#ffffff22}
+.multi-sr-v125{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* Режим выбора */
+.multi-pick-v125{display:flex;align-items:center;gap:8px;min-height:44px;margin:-4px 0 4px;font-size:14px;font-weight:600;white-space:normal;cursor:pointer}
+.multi-pick-v125 input{flex:none;width:22px;height:22px;margin:0;accent-color:#345e47}
+.multi-pick-v125.multi-full-v125{opacity:.55}
+.multi-on-v125[data-multi-step-v125="select"] .bubble.multi-picked-v125{outline:2px solid #345e47;outline-offset:1px}
+.multi-on-v125[data-multi-step-v125="select"] .bubble:not(.other),.multi-on-v125[data-multi-step-v125="select"] .missed-call-v41{opacity:.55}
+.multi-on-v125 .message-actions-v54,.multi-on-v125 .chat-new-v37{display:none!important}
+.multi-on-v125 form.chat-composer,.multi-on-v125 .multi-start-v125,.multi-on-v125 [data-voice-start-v55]{display:none!important}
+.multi-on-v125[data-multi-step-v125="edit"] .chat-scroll,.multi-on-v125[data-multi-step-v125="edit"] .chat-pins-v54,.multi-on-v125[data-multi-step-v125="edit"] .team-chat-list-v120,.multi-on-v125[data-multi-step-v125="edit"] .presence-v41,.multi-on-v125[data-multi-step-v125="edit"] .phone-contact-v39{display:none!important}
+
+.multi-bar-v125{flex:0 0 auto;margin:8px 0 0;padding:10px 12px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;min-width:0;overflow-wrap:anywhere}
+.multi-bar-text-v125{margin:0;display:grid;gap:2px;line-height:1.4}
+.multi-bar-text-v125 b:focus{outline:none}
+.multi-note-v125{margin:6px 0 0;font-size:14px;line-height:1.4;color:#a1303d}
+.multi-note-v125[hidden],.multi-error-v125[hidden]{display:none}
+.multi-actions-v125{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;min-width:0}
+.multi-actions-v125 .btn{flex:1 1 130px;min-width:0;min-height:44px;margin:0;white-space:normal}
+.multi-start-v125{display:inline-flex;align-items:center;min-height:44px;margin:4px 0 0;padding:8px 0}
+
+/* Неотправленный ответ */
+.multi-resume-v125{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:8px 0 0;padding:8px 12px;border:1px solid #e4d9bd;border-radius:12px;background:#f8f1dc;color:#5f4d22;font-size:14px;line-height:1.4;min-width:0}
+.multi-resume-v125>span{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.multi-resume-v125>div{display:flex;flex-wrap:wrap;gap:4px 16px}
+.multi-resume-v125 .mini-link{min-height:44px;margin:0;padding:8px 0;display:inline-flex;align-items:center}
+
+/* Ответы под цитатами */
+.multi-edit-v125{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:8px 0 0;min-width:0}
+.multi-title-v125{margin:0 0 4px;font-size:17px;line-height:1.3}
+.multi-title-v125:focus{outline:none}
+.multi-rules-v125{margin:0 0 10px;line-height:1.45}
+.multi-items-v125{list-style:none;margin:0;padding:0;display:grid;gap:14px;min-width:0}
+.multi-items-v125>li{min-width:0;padding:10px;border:1px solid #dfe4d9;border-radius:14px;background:#fffdf8}
+.multi-items-v125 textarea.field{display:block;width:100%;min-height:64px;max-height:180px;resize:vertical;line-height:1.4;margin:6px 0 0;font-size:16px}
+.multi-items-v125 textarea.field[aria-invalid="true"]{border-color:#b3261e;box-shadow:0 0 0 1px #b3261e}
+.multi-items-v125 .field-error-v54[hidden]{display:none}
+.multi-foot-v125{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-top:4px;min-width:0}
+.multi-foot-v125 .mini-link{min-height:44px;margin:0;padding:8px 0;display:inline-flex;align-items:center}
+.multi-end-v125{margin-top:10px;padding:8px 0 2px;background:var(--milk-2,#fbf9f2);border-top:1px solid #e3e6dc}
+.multi-end-v125 [data-multi-send-v125]{flex:1 1 100%}
+/* Кнопка отправки остаётся на виду только там, где хватает высоты; на низком экране и при открытой клавиатуре она в конце формы и не закрывает ответы */
+@media (min-height:760px){.multi-end-v125{position:sticky;bottom:0}}
+.multi-total-v125{margin:0;line-height:1.4}
+.multi-total-v125.multi-over-v125{color:#a1303d;font-weight:600}
+.multi-error-v125{margin:8px 0 0;overflow-wrap:anywhere}
+.multi-error-v125:focus{outline:2px solid #a1303d;outline-offset:2px}
+.multi-sent-v125{opacity:.75;font-size:14px;white-space:normal}
+@media (min-width:700px){.multi-actions-v125 .btn,.multi-end-v125 [data-multi-send-v125]{flex:0 1 auto}}

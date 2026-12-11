@@ -1,0 +1,54 @@
+/* Гими 127 — состояние загрузки каждого вложения в форме сообщения и в форме предложения.
+   Телефон 320–430 px: строка вложения в одну колонку с миниатюрой, кнопки не меньше 44 px, длинные названия переносятся. */
+
+/* ── Панель вложений в форме сообщения ── */
+.chat-composer > .upload-tray-v127{flex:1 1 100%;width:100%;min-width:0;display:grid;gap:6px;margin:0}
+.upload-tray-v127 [hidden]{display:none}
+.upload-list-v127{list-style:none;margin:0;padding:0;display:grid;gap:6px;min-width:0}
+.upload-item-v127{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px;align-items:start;min-width:0;padding:8px;border:1px solid #d5e0d6;border-radius:12px;background:#f6f9f4;color:#1f2a22;font-size:14px;line-height:1.35}
+.upload-item-v127:focus{outline:none}
+.upload-item-v127:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px}
+.upload-item-v127[data-upload-state-v127="failed"]{border-color:#e2b9b5;background:#fdf3f2}
+.upload-item-v127[data-upload-state-v127="cancelled"]{border-color:#dcd9cc;background:#f7f6f1}
+.upload-item-v127[data-upload-state-v127="ready"]{border-color:#b9d3bd;background:#eef6ee}
+.upload-thumb-v127{grid-row:1 / span 2;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#e7efe0;font-size:22px;overflow:hidden}
+.upload-thumb-v127 img{width:100%;height:100%;object-fit:cover;display:block}
+.upload-main-v127{display:grid;gap:2px;min-width:0}
+.upload-name-v127{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:0;font-weight:600;overflow-wrap:anywhere;word-break:break-word}
+.upload-meta-v127{min-width:0;color:#33473a;overflow-wrap:anywhere}
+.upload-meta-v127 b{font-weight:600;color:#1f2a22}
+.upload-item-v127[data-upload-state-v127="failed"] .upload-meta-v127 b{color:#a1303d}
+.upload-item-v127 progress,.upload-photo-v127 progress{display:block;width:100%;height:8px;margin-top:2px;accent-color:#617e68}
+.upload-reason-v127{display:block;min-width:0;color:#56655a;font-size:13px;overflow-wrap:anywhere}
+.upload-item-v127[data-upload-state-v127="failed"] .upload-reason-v127{color:#8a2a35}
+.upload-actions-v127{grid-column:2;display:flex;flex-wrap:wrap;gap:6px 8px;min-width:0}
+.upload-actions-v127:empty{display:none}
+.upload-tray-v127 button.upload-act-v127,.upload-photo-v127 button.upload-act-v127{flex:none;min-width:44px;min-height:44px;margin:0;padding:8px 12px;border:1px solid #2f5a3d;border-radius:12px;background:#fff;color:#2f5a3d;font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
+.upload-tray-v127 button.upload-act-v127[data-upload-act-v127="retry"],.upload-photo-v127 button.upload-act-v127[data-upload-photo-retry-v127]{background:#2f5a3d;color:#fff}
+.upload-tray-v127 button.upload-act-v127:focus-visible,.upload-photo-v127 button.upload-act-v127:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px}
+.upload-tray-v127 button.upload-act-v127:disabled,.upload-photo-v127 button.upload-act-v127:disabled{opacity:.55;cursor:default}
+.upload-alert-v127{margin:0;padding:8px 10px;border-radius:10px;background:#fbeeee;color:#a1303d;font-size:14px;overflow-wrap:anywhere}
+.upload-notice-v127{display:grid;gap:6px;min-width:0;padding:8px 10px;border:1px solid #e3d9b8;border-radius:12px;background:#fbf7e8;color:#3d3a2a;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.upload-notice-v127 p{margin:0}
+.upload-notice-v127 .upload-actions-v127{grid-column:auto}
+/* Текст для экранного чтеца: на экране не виден, место не занимает. */
+.upload-live-v127{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+/* Пока вложение показано строкой, прежняя подпись и «Убрать» рядом с «Прикрепить» не дублируются. */
+.chat-composer.has-upload-v127 > .dm-attachment-row [data-chat-file-label],.chat-composer.has-upload-v127 > .dm-attachment-row [data-chat-file-remove]{display:none}
+/* Выбор файла с клавиатуры: поле невидимо, но получает фокус; рамка фокуса — на кнопке «Прикрепить». */
+.chat-composer > .dm-attachment-row label{position:relative;min-height:44px;display:inline-flex;align-items:center}
+.chat-composer > .dm-attachment-row label input[type=file]{display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;font-size:0}
+.chat-composer > .dm-attachment-row label:focus-within{outline:3px solid #1b7f8c;outline-offset:-3px}
+
+/* ── Фото в форме предложения: состояние каждого файла ── */
+.upload-photo-v127{min-width:0}
+.upload-photo-v127 figcaption{display:grid;gap:2px;min-width:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.upload-photo-v127[data-upload-photo-v127="failed"] figcaption b{color:#a1303d}
+.upload-photo-v127[data-upload-photo-v127="failed"] .upload-reason-v127{color:#8a2a35}
+.upload-photo-v127 button.upload-act-v127{margin-top:4px}
+
+@media (max-width:359px){
+  .upload-item-v127{grid-template-columns:36px minmax(0,1fr);gap:4px 8px;padding:6px}
+  .upload-thumb-v127{width:36px;height:36px;font-size:18px}
+  .upload-tray-v127 button.upload-act-v127{padding:8px 10px}
+}

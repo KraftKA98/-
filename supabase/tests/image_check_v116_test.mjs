@@ -1,0 +1,46 @@
+// Правила серверной проверки фото на стенде (gimi_full): отметка, привязка к версии файла, права. Запуск: node supabase/tests/image_check_v116_test.mjs
+import { q, admin, run, mkUser } from './roles_v116_lib.mjs';
+let passed = 0, failed = 0;
+const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + JSON.stringify(detail).slice(0, 300))); };
+const service = sql => { try { return { ok: true, out: admin(`set role service_role; ${sql};`) }; } catch (e) { return { ok: false, err: String(e.stderr || e).replace(/^.*?ERROR:\s*/s, '').split('\n')[0] }; } };
+const flag = on => admin(`update gimi_private.image_check_config_v116 set required = ${on}`);
+const A = mkUser('imgbuyer'), B = mkUser('imgseller');
+const wish = () => run(A, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(A)},'Ищу кресло для проверки фото','описание','Электроника','Екатеринбург',5000) returning id`).out.split('\n')[0];
+const uuid = () => admin('select gen_random_uuid()');
+const put = (bucket, name, owner) => admin(`insert into storage.objects (bucket_id, name, owner) values (${q(bucket)}, ${q(name)}, ${q(owner)}) returning id`);
+const attach = (rid, path) => run(A, `select public.hochu_request_edit_v240(${q(rid)}, (select revision from public.requests where id=${q(rid)}), 'Ищу кресло для проверки фото', 'описание', 'Электроника', 'Екатеринбург', 5000, array[${q(path)}])`);
+try {
+  flag(false);
+  const r0 = wish(), p0 = `${A}/${r0}/${uuid()}.jpg`; put('hochu-request-images', p0, A);
+  check('проверка выключена: фото привязывается как раньше', attach(r0, p0).ok, attach(r0, p0));
+  flag(true);
+  const r1 = wish(), p1 = `${A}/${r1}/${uuid()}.jpg`; put('hochu-request-images', p1, A);
+  const denied = attach(r1, p1);
+  check('проверка включена: фото без отметки привязать нельзя', !denied.ok && /не прошла проверку/.test(denied.err), denied);
+  check('обычный аккаунт и гость не могут сами поставить отметку', !run(A, `select public.gimi_image_checked_v116('hochu-request-images', ${q(p1)}, 10, 10, 100)`).ok && !run(null, `select public.gimi_image_checked_v116('hochu-request-images', ${q(p1)}, 10, 10, 100)`).ok);
+  check('обычный аккаунт не читает и не меняет таблицы проверки', !run(A, 'select count(*) from gimi_private.image_checks_v116').ok && !run(A, 'update gimi_private.image_check_config_v116 set required = false').ok);
+  check('отметку для несуществующего файла поставить нельзя', !service(`select public.gimi_image_checked_v116('hochu-request-images', '${A}/${r1}/${uuid()}.jpg', 10, 10, 100)`).ok);
+  check('недопустимые размеры в отметке отклоняются', !service(`select public.gimi_image_checked_v116('hochu-request-images', ${q(p1)}, 0, 10, 100)`).ok && !service(`select public.gimi_image_checked_v116('hochu-request-images', ${q(p1)}, 10, 9000, 100)`).ok);
+  const mark = service(`select public.gimi_image_checked_v116('hochu-request-images', ${q(p1)}, 640, 480, 12345)`);
+  check('серверная функция ставит отметку', mark.ok, mark);
+  const ok = attach(r1, p1);
+  check('после отметки фото привязывается', ok.ok && admin(`select image_paths[1] from public.requests where id=${q(r1)}`) === p1, ok);
+  const r2 = wish(), p2 = `${A}/${r2}/${uuid()}.png`; put('hochu-request-images', p2, A); service(`select public.gimi_image_checked_v116('hochu-request-images', ${q(p2)}, 64, 48, 999)`);
+  admin(`delete from storage.objects where bucket_id='hochu-request-images' and name=${q(p2)}`); put('hochu-request-images', p2, A);
+  const swapped = attach(r2, p2);
+  check('файл подменён после проверки (удалён и загружен заново): отметка не действует', !swapped.ok && /не прошла проверку/.test(swapped.err), swapped);
+  const p3 = `${A}/${r2}/${uuid()}.png`; put('hochu-request-images', p3, A); service(`select public.gimi_image_checked_v116('hochu-request-images', ${q(p3)}, 64, 48, 999)`);
+  admin(`update storage.objects set version = 'changed', updated_at = now() + interval '1 second' where bucket_id='hochu-request-images' and name=${q(p3)}`);
+  check('файл перезаписан после проверки (новая версия): отметка не действует', !attach(r2, p3).ok);
+  const offer = run(B, `insert into public.offers (request_id,seller_id,price,description) values (${q(r1)},${q(B)},4000,'Есть кресло, фото приложу') returning id`).out.split('\n')[0];
+  const cols = admin(`select string_agg(column_name, ',') from information_schema.columns where table_schema='public' and table_name='offer_images'`);
+  const op = `${B}/${offer}/${uuid()}.jpg`; put('hochu-offer-images', op, B);
+  const addOffer = () => run(B, `insert into public.offer_images (offer_id, path${/seller_id/.test(cols) ? ', seller_id' : ''}) values (${q(offer)}, ${q(op)}${/seller_id/.test(cols) ? ', ' + q(B) : ''}) returning id`);
+  const od = addOffer();
+  check('фото предложения без отметки привязать нельзя', !od.ok && /не прошла проверку/.test(od.err), od);
+  service(`select public.gimi_image_checked_v116('hochu-offer-images', ${q(op)}, 640, 480, 2222)`);
+  const oo = addOffer(); check('фото предложения с отметкой привязывается', oo.ok, oo);
+  const C = mkUser('imgplain'); const plain = run(C, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(C)},'Ищу стол без фото','описание','Электроника','Екатеринбург',5000) returning id`);
+  check('желание без фото публикуется при включённой проверке', plain.ok, plain);
+} finally { flag(false); }
+console.log(`\nИтого: пройдено ${passed}, не пройдено ${failed}`); process.exit(failed ? 1 : 0);

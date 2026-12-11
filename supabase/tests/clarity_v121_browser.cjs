@@ -1,0 +1,317 @@
+// Гими v121 в браузере: понятные статусы ожидания, первый экран карточки, причины недоступных действий.
+// Кнопками, на изолированном стенде (stand.cjs): покупатель, продавец, второй продавец, посторонний, гость.
+// Запуск: STAND_DB=gimi_v121 MODE=m|s|l|d node supabase/tests/clarity_v121_browser.cjs [папка для скриншотов]   (ONLY=1,2,3,4 — выбрать разделы)
+//   m — телефон 390, s — телефон 320×568, l — телефон 430, d — компьютер 1440.
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const S = require('./stand.cjs'), { admin, q } = S;
+const PORT = 8220, BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
+const MODE = process.env.MODE || 'm', ONLY = (process.env.ONLY || '1,2,3,4').split(',');
+const SIZE = { m: { tag: 'телефон 390', context: { deviceScaleFactor: 1 } }, s: { tag: 'телефон 320', context: { viewport: { width: 320, height: 568 }, deviceScaleFactor: 1 } }, l: { tag: 'телефон 430', context: { viewport: { width: 430, height: 932 }, deviceScaleFactor: 1 } }, d: { tag: 'компьютер', desktop: true, context: {} } }[MODE];
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+let passed = 0, failed = 0;
+const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + SIZE.tag + ' · ' + name + (ok ? '' : ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 700))); };
+const M = '.overlay.show .modal';
+const one = sql => admin(sql);
+const calm = () => { try { admin('truncate gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); } catch {} }; /* только стенд */
+const PICKUP = 'Условия предложения:\nПолучение товара: Самовывоз\n\nНовый, гарантия год', FREE = 'Новый, гарантия год, привезу сам';
+const seedWish = (who, title, f = {}) => { calm(); const d = { title, description: 'Нужен новый, с гарантией и чеком. Цвет чёрный, память 256 ГБ.', category: 'Электроника', city: 'Екатеринбург', budget: 70000, ...f }, c = Object.keys(d); return S.runAs(who, `insert into public.requests (buyer_id, ${c.join(', ')}) values (${q(who.id)}, ${c.map(k => q(d[k])).join(', ')}) returning id`).trim(); };
+const seedOffer = (who, wish, text = PICKUP, price = 65000) => S.runAs(who, `insert into public.offers (request_id, seller_id, price, description) values (${q(wish)}, ${q(who.id)}, ${price}, ${q(text)}) returning id`).trim();
+const say = (who, offer, text) => S.runAs(who, `insert into public.messages (offer_id, sender_id, body) values (${q(offer)}, ${q(who.id)}, ${q(text)}) returning id`);
+const makeDeal = (buyer, seller, title, text = PICKUP) => { const wish = seedWish(buyer, title), offer = seedOffer(seller, wish, text); S.rpc(buyer, 'gimi_select_offer_v58', { p_offer_id: offer, p_expected_price: 65000, p_expected_description: text }); const deal = one(`select id from public.deals where request_id = ${q(wish)}`); if (!deal) throw Error('сделка не создана'); return { wish, offer, deal, title }; };
+const stepAs = (who, deal, step) => S.rpc(who, 'hochu_workspace_v25', { p_action: 'deal_step', p_data: { deal_id: deal, step, revision: Number(one(`select revision from hochu_workspace_private.flow where deal_id = ${q(deal)}`)) } });
+const press = async (page, selector, wait = 700) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
+const ready = page => page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db && requests.length > 0, null, { timeout: 30000 }).catch(() => {});
+const open = async (browser, who) => { const st = await S.openBrowser(browser, { desktop: !!SIZE.desktop, origin: ORIGIN, startAs: who, context: SIZE.context }); const page = await st.ctx.newPage(); await page.goto(ORIGIN); await ready(page); await page.waitForTimeout(1500); return { st, page }; };
+const reload = async page => { await page.reload({ waitUntil: 'load' }); await ready(page); await page.waitForTimeout(1500); };
+const fresh = async page => { await page.evaluate(() => window.gimiStatesV121.refresh()); await page.waitForTimeout(500); };
+const noScroll = page => page.evaluate(() => { const m = document.querySelector('.overlay.show .modal'); return document.documentElement.scrollWidth <= window.innerWidth + 1 && (!m || m.scrollWidth <= m.clientWidth + 1); });
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${MODE}-${name}.png`) }); };
+const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
+const txt = (page, sel) => page.evaluate(s => (document.querySelector(s)?.innerText || '').replace(/ /g, ' ').replace(/\s*\n+\s*/g, ' / ').trim(), sel);
+const closeAll = page => page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); });
+const openWish = async (page, id) => { await closeAll(page); await page.evaluate(id => showRequest(id), id); await page.waitForTimeout(2200); };
+const tab = async (page, mode, extra = '') => { await closeAll(page); await page.evaluate(([mode, extra]) => { navigate('activity'); activityMode = mode; if (extra) (0, eval)(extra); renderActivity(); }, [mode, extra]); await page.waitForTimeout(1800); };
+/* Подписи статуса на всех поверхностях для одной сделки/желания. */
+const cardChip = (page, wish) => txt(page, `#activityContent article.wish-card[data-wish-id="${wish}"] .wish-top .chip`);
+const dealsChip = (page, deal) => page.evaluate(id => { const b = document.querySelector(`#activityContent button[onclick="openArchivedDeal('${id}')"]`), c = b && b.parentElement; return c ? (c.querySelector('.chip')?.textContent || '') + '|' + (c.querySelector('.state-who-v121')?.textContent || '') : ''; }, deal);
+const blockOf = (page, sel) => page.evaluate(sel => { const b = document.querySelector(sel); return b ? { chip: b.querySelector('.state-chip-v121')?.textContent || '', who: b.querySelector('.state-who-v121')?.textContent || '', hint: b.querySelector('.state-hint-v121')?.textContent || '', action: [...b.querySelectorAll('.state-action-v121 > *')].filter(x => !x.hidden).map(x => x.innerText.trim()).join(' + '), aria: b.querySelector('.state-chip-v121')?.getAttribute('aria-label') || '' } : null; }, sel);
+const surfaces = async (page, d, role) => {
+  const out = {};
+  if (role === 'buyer') { await tab(page, 'requests', 'activityArchiveV34 = true'); out.card = await cardChip(page, d.wish); } /* после выбора продавца желание закрыто для новых предложений и лежит в архиве желаний */
+  await tab(page, 'deals', `activityRoleV34 = '${role}'; activityArchiveV34 = ${d.archive ? 'true' : 'false'}`); out.list = (await dealsChip(page, d.deal)).split('|')[0];
+  await closeAll(page); await page.evaluate(id => openDealFlow(id), d.deal); await page.waitForTimeout(2600); out.dialog = (await blockOf(page, '#dealFlowPanel > .deal-state-v121') || {}).chip;
+  if (role === 'buyer') { await openWish(page, d.wish); out.detail = (await blockOf(page, M + ' aside.next-step-v58') || {}).chip; }
+  await closeAll(page); return out;
+};
+const same = (out, label) => Object.values(out).every(v => v === label);
+
+/* ====================== 1. Статусы желания и предложения, первый экран ====================== */
+async function wishes(browser) {
+  const n = Date.now() % 100000, buyer = S.addUser('clb' + n), seller = S.addUser('cls' + n), seller2 = S.addUser('clt' + n), stranger = S.addUser('clx' + n);
+  console.log(`\n=== 1. ЖЕЛАНИЯ И ПРЕДЛОЖЕНИЯ · ${SIZE.tag.toUpperCase()} ===`);
+  const LONG = 'Смартфон Samsung Galaxy S24 Ultra 512 ГБ титановый серый, новый, с гарантией производителя и чеком ' + n;
+  const wA = seedWish(buyer, 'Наушники Sony WH-1000XM5 ' + n), wB = seedWish(buyer, LONG), wP = seedWish(buyer, 'Часы с фото ' + n);
+  const o1 = seedOffer(seller, wB), o2 = seedOffer(seller2, wB, FREE, 63000);
+  let photo = true; try { admin(`update public.requests set image_paths = array[${q(buyer.id + '/' + wP + '-1.jpg')}] where id = ${q(wP)}`); } catch (e) { photo = false; console.log('  (фото на стенде посеять не удалось: ' + e.message.slice(0, 120) + ')'); }
+  const b = await open(browser, buyer), p = b.page;
+  await tab(p, 'requests');
+  check('«Мои дела»: желание без предложений — «Ждём предложений»', await cardChip(p, wA) === 'Ждём предложений', await cardChip(p, wA));
+  check('«Мои дела»: желание с предложениями — «Выберите предложение», кнопка называет действие', await cardChip(p, wB) === 'Выберите предложение' && await txt(p, `#activityContent article.wish-card[data-wish-id="${wB}"] .wish-footer > button.btn.block`) === 'Смотреть предложения · 2', [await cardChip(p, wB), await txt(p, `#activityContent article.wish-card[data-wish-id="${wB}"] .wish-footer > button.btn.block`)]);
+  check('подпись статуса доступна экранному чтецу вместе с тем, чей шаг', (await p.getAttribute(`#activityContent article.wish-card[data-wish-id="${wB}"] .wish-top .chip`, 'aria-label')) === 'Статус: Выберите предложение. Ваш шаг');
+  check('«Мои дела» с длинным названием без горизонтальной прокрутки', await noScroll(p));
+  await shot(p, '1-activity');
+  // желание без предложений
+  await openWish(p, wA); let blk = await blockOf(p, M + ' aside.next-step-v58');
+  check('карточка желания без предложений: «Ждём предложений», шаг продавцов, действие — поделиться', blk && blk.chip === 'Ждём предложений' && blk.who === 'Шаг продавцов' && blk.action === 'Поделиться желанием', blk);
+  check('кнопка «Смотреть предложения» не занимает первый экран, пока предложений нет (остаётся в карточке скрытой)', await p.evaluate(() => { const x = document.querySelector('.overlay.show .modal button.wish-next-v51'); return !!x && x.hidden; }));
+  check('в строке «категория · город» не осталось прежнего слова о состоянии', !/Активна|Закрыта/.test(await txt(p, M + ' aside.next-step-v58 + p.muted.small')), await txt(p, M + ' aside.next-step-v58 + p.muted.small'));
+  // желание с предложениями: первый экран
+  await openWish(p, wB); blk = await blockOf(p, M + ' aside.next-step-v58');
+  check('карточка желания с предложениями: «Выберите предложение», ваш шаг, главное действие — «Смотреть предложения · 2»', blk && blk.chip === 'Выберите предложение' && blk.who === 'Ваш шаг' && blk.action === 'Смотреть предложения · 2' && /Сравните условия/.test(blk.hint), blk);
+  const first = await p.evaluate(() => { const m = document.querySelector('.overlay.show .modal'), b = m.querySelector('aside.next-step-v58 button.wish-next-v51'), price = m.querySelector('.request-price-v49'), title = m.querySelector('.modalhead h2'); const h = window.innerHeight; return { button: !!b && b.getBoundingClientRect().bottom <= h, title: !!title && title.getBoundingClientRect().top >= 0, priceTop: price ? Math.round(price.getBoundingClientRect().top) : null, h }; });
+  check('первый экран карточки: название, статус и главное действие видны без прокрутки', first.button && first.title, first);
+  check('бюджет с пояснением виден на первом экране или сразу под главным действием', first.priceTop !== null && first.priceTop < first.h + 140 && /Бюджет/.test(await p.evaluate(() => { const x = document.querySelector('.overlay.show .modal .request-price-v49'); return (x.previousElementSibling?.textContent || '') + getComputedStyle(x, '::before').content + x.textContent + (x.querySelector('.price') ? getComputedStyle(x.querySelector('.price'), '::before').content : ''); })), first);
+  check('срок актуальности свёрнут в раскрывающийся блок и не потерян', await p.evaluate(() => { const f = document.querySelector('.overlay.show .modal details.fold-v121[data-fold-v121="lifetime"]'); return !!f && !f.open && !!f.querySelector('section.request-lifetime-panel button') && /Актуально/.test(f.querySelector('summary').textContent); }));
+  await press(p, M + ' details.fold-v121[data-fold-v121="lifetime"] > summary', 300);
+  check('раскрытый блок срока: кнопка «Подтвердить / продлить» доступна', await p.locator(M + ' details.fold-v121[data-fold-v121="lifetime"] section.request-lifetime-panel button').first().isVisible());
+  check('карточка желания с длинным названием без горизонтальной прокрутки', await noScroll(p));
+  await shot(p, '1-wish-first');
+  await press(p, M + ' aside.next-step-v58 button.wish-next-v51', 900);
+  const led = await p.evaluate(() => { const o = document.getElementById('requestOffers'), m = document.querySelector('.overlay.show .modal'); const r = o.getBoundingClientRect(); return { top: Math.round(r.top), scroll: Math.round(m.scrollTop), h: window.innerHeight }; });
+  check('главное действие ведёт к предложениям и фокус переходит на раздел предложений', led.top < led.h && led.top > -60 && led.scroll > 100 && await p.evaluate(() => document.activeElement?.hasAttribute('data-offers-head-v121') && document.activeElement.nextElementSibling !== null), led);
+  await p.waitForTimeout(1200);
+  { const kept = await p.evaluate(() => { const o = document.getElementById('requestOffers'), m = document.querySelector('.overlay.show .modal'); const r = o.getBoundingClientRect(); return { top: Math.round(r.top), scroll: Math.round(m.scrollTop), h: window.innerHeight, focus: (document.activeElement?.id || document.activeElement?.tagName || '') + '.' + (document.activeElement?.className || '') }; });
+    check('прокрутка к предложениям не возвращается назад', kept.top < kept.h && kept.top > -60, { led, kept });
+    /* Изменение видимой области (панель браузера на телефоне, клавиатура) не должно уводить окно к концу длинного списка. */
+    await p.evaluate(() => { window.dispatchEvent(new Event('resize')); window.visualViewport?.dispatchEvent(new Event('resize')); window.visualViewport?.dispatchEvent(new Event('scroll')); }); await p.waitForTimeout(400);
+    const after = await p.evaluate(() => { const r = document.getElementById('requestOffers').getBoundingClientRect(); return { top: Math.round(r.top), scroll: Math.round(document.querySelector('.overlay.show .modal').scrollTop), h: window.innerHeight }; });
+    check('после изменения видимой области раздел предложений остаётся на месте', after.top < after.h && after.top > -60 && Math.abs(after.scroll - kept.scroll) < 8, { kept, after }); }
+  // карточки предложений
+  const cardInfo = id => p.evaluate(id => { const c = document.querySelector(`.overlay.show .modal #requestOffers article.detailed-offer[data-offer-id="${id}"]`); if (!c) return null; const kids = [...c.children], idx = sel => kids.findIndex(k => k.matches(sel)); const fold = c.querySelector(':scope > details.offer-more-v121'); return { state: c.querySelector(':scope > .offer-state-v121 .state-chip-v121')?.textContent || '', who: c.querySelector(':scope > .offer-state-v121 .state-who-v121')?.textContent || '', primary: idx('.card-primary-v34'), financial: idx('details.offer-financial-v59'), brief: idx('.offer-brief-v59'), fold: !!fold && !fold.open, inFold: fold ? [...fold.children].filter(k => k.tagName !== 'SUMMARY').length : 0, history: !!fold && !!fold.querySelector('button[onclick^="openOfferHistoryV54("]'), loose: kids.filter(k => k.matches('.fit-reason-v54, .fit-summary-v41, details.offer-fit')).length, primaryText: c.querySelector(':scope > .card-primary-v34')?.innerText.trim() || '', height: Math.round(c.getBoundingClientRect().height), primaryOffset: Math.round((c.querySelector(':scope > .card-primary-v34')?.getBoundingClientRect().bottom || 0) - c.getBoundingClientRect().top) }; }, id);
+  let c1 = await cardInfo(o1), c2 = await cardInfo(o2);
+  check('предложение: статус «Ждёт вашего решения», ваш шаг', c1 && c1.state === 'Ждёт вашего решения' && c1.who === 'Ваш шаг' && c2.state === 'Ждёт вашего решения', [c1, c2]);
+  check('предложение: «Выбрать продавца» стоит сразу после сути, цены и наличия — до раскрывающихся подробностей', c1.primaryText === 'Выбрать продавца' && c1.brief >= 0 && c1.brief < c1.primary && c1.primary < c1.financial, c1);
+  check('предложение: существенные условия (что предлагается, итоговая стоимость с доставкой, срок) видны до кнопки выбора', await p.evaluate(id => { const c = document.querySelector(`.overlay.show .modal article.detailed-offer[data-offer-id="${id}"]`), brief = c.querySelector('.offer-brief-v59'), pr = c.querySelector(':scope > .card-primary-v34'); return /Что предлагается/.test(brief.innerText) && /Итоговая стоимость/.test(brief.innerText) && /Срок/.test(brief.innerText) && brief.getBoundingClientRect().bottom <= pr.getBoundingClientRect().top + 1; }, o2));
+  check('предложение: сверка с желанием, заметка и история убраны в один раскрывающийся блок и сохранены', c1.fold && c1.inFold >= 3 && c1.history && c1.loose === 0, c1);
+  check('предложение: главное действие поднялось ближе к началу карточки', c1.primaryOffset > 0 && c1.primaryOffset < c1.height * 0.8, c1);
+  await press(p, `${M} article.detailed-offer[data-offer-id="${o1}"] > details.offer-more-v121 > summary`, 300);
+  await press(p, `${M} article.detailed-offer[data-offer-id="${o1}"] > details.offer-more-v121 button[onclick^="openOfferHistoryV54("]`, 1500);
+  check('действие из раскрытого блока работает (история условий открылась)', /Истори/.test(await txt(p, M + ' .modalhead h2')), await txt(p, M + ' .modalhead h2'));
+  await press(p, '.overlay.show .back-arrow-v50', 1500);
+  check('«назад» возвращает в карточку желания', (await txt(p, M + ' .modalhead h2')).includes('Samsung Galaxy'), await txt(p, M + ' .modalhead h2'));
+  // вопрос покупателя → «Продавец готовит ответ»
+  say(buyer, o1, 'Есть ли чек?'); await fresh(p); await openWish(p, wB);
+  c1 = await cardInfo(o1); c2 = await cardInfo(o2); blk = await blockOf(p, M + ' aside.next-step-v58');
+  check('после вопроса покупателя: предложение — «Продавец готовит ответ», шаг продавца; второе не изменилось', c1.state === 'Продавец готовит ответ' && c1.who === 'Шаг продавца' && c2.state === 'Ждёт вашего решения', [c1, c2]);
+  check('в карточке желания пояснение упоминает ожидаемый ответ', /По 1 из 2 продавец готовит ответ/.test(blk.hint), blk);
+  if (photo) { await openWish(p, wP); check('желание с фото: фото на первом экране', await p.evaluate(() => { const m = document.querySelector('.overlay.show .modal'), g = m.querySelector('.request-photos, [data-request-photos], .photo-grid, .request-gallery, img'); return !!g && g.getBoundingClientRect().top < window.innerHeight; }), await p.evaluate(() => document.querySelector('.overlay.show .modal')?.innerHTML.match(/class="[^"]*(photo|gallery)[^"]*"/g)?.slice(0, 5))); await shot(p, '1-wish-photo'); }
+  check('покупатель: ошибок страницы нет', pageErrs(b.st).length === 0, pageErrs(b.st)); await b.st.ctx.close();
+
+  // продавец
+  const s = await open(browser, seller), sp = s.page;
+  await openWish(sp, wB); blk = await blockOf(sp, M + ' aside.next-step-v58');
+  check('продавец (покупатель написал): «Покупатель ждёт ответа», ваш шаг, действие — открыть переписку', blk && blk.chip === 'Покупатель ждёт ответа' && blk.who === 'Ваш шаг' && blk.action === 'Открыть переписку', blk);
+  await press(sp, M + ' aside.next-step-v58 [data-state-action-v121]', 1800);
+  check('действие рядом со статусом открывает переписку', await sp.evaluate(() => !!document.querySelector('.overlay.show .chat-composer, .overlay.show textarea[name=body]')), await txt(sp, M + ' .modalhead h2'));
+  await press(sp, '.overlay.show .back-arrow-v50', 1500);
+  check('«назад» из переписки возвращает к желанию', (await txt(sp, M + ' .modalhead h2')).includes('Samsung Galaxy'), await txt(sp, M + ' .modalhead h2'));
+  await tab(sp, 'offers');
+  check('«Мои дела» → предложения: тот же статус в карточке предложения', await txt(sp, `#activityContent article.detailed-offer[data-offer-id="${o1}"] > .offer-state-v121 .state-chip-v121`) === 'Покупатель ждёт ответа', await txt(sp, `#activityContent article.detailed-offer[data-offer-id="${o1}"] > .offer-state-v121`));
+  check('«Мои дела» → предложения без горизонтальной прокрутки', await noScroll(sp));
+  say(seller, o1, 'Да, чек есть'); await fresh(sp); await openWish(sp, wB); blk = await blockOf(sp, M + ' aside.next-step-v58');
+  check('после ответа продавца: «Покупатель выбирает», шаг покупателя', blk.chip === 'Покупатель выбирает' && blk.who === 'Шаг покупателя', blk);
+  check('продавец: ошибок страницы нет', pageErrs(s.st).length === 0, pageErrs(s.st)); await s.st.ctx.close();
+
+  // посторонний и гость
+  const x = await open(browser, stranger), xp = x.page;
+  await openWish(xp, wA); blk = await blockOf(xp, M + ' aside.next-step-v58');
+  check('посторонний продавец: «Ищет предложения», главное действие — существующая кнопка «Предложить вариант» наверху', blk && blk.chip === 'Ищет предложения' && /Предложить/.test(blk.action) && await xp.evaluate(() => !!document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > button[onclick^="openOffer("]')) && await xp.evaluate(() => document.querySelectorAll('.overlay.show .modal button[onclick^="openOffer("]').length === 1), blk);
+  check('посторонний: главное действие на первом экране', await xp.evaluate(() => document.querySelector('.overlay.show .modal aside.next-step-v58 button[onclick^="openOffer("]').getBoundingClientRect().bottom <= window.innerHeight));
+  await press(xp, M + ' aside.next-step-v58 button[onclick^="openOffer("]', 1500);
+  check('перенесённая кнопка открывает форму предложения', await xp.evaluate(() => !!document.querySelector('.overlay.show .modal form [name=price]')));
+  await press(xp, '.overlay.show .back-arrow-v50', 1500);
+  check('«назад» из формы предложения возвращает в карточку желания со статусом', (await blockOf(xp, M + ' aside.next-step-v58') || {}).chip === 'Ищет предложения');
+  check('посторонний: чужих состояний нет (сервер вернул пустые списки)', await xp.evaluate(async () => { const { data } = await db.rpc('gimi_states_v121'); return data.deals.length === 0 && data.offers.length === 0; }));
+  check('посторонний: ошибок страницы нет', pageErrs(x.st).length === 0, pageErrs(x.st)); await x.st.ctx.close();
+  const g = await open(browser, null), gp = g.page;
+  await gp.evaluate(() => navigate('catalog')); await gp.waitForTimeout(1500);
+  check('гость: в каталоге желание «Ищет предложения», запросов состояний без входа нет', await gp.evaluate(id => document.querySelector(`article.wish-card[data-wish-id="${id}"] .wish-top .chip`)?.textContent === 'Ищет предложения', wA) && !g.st.log.some(l => /gimi_states_v121/.test(JSON.stringify(l))), g.st.log.filter(l => /gimi_states/.test(JSON.stringify(l))).slice(0, 2));
+  await openWish(gp, wA); blk = await blockOf(gp, M + ' aside.next-step-v58');
+  check('гость: в карточке статус и подсказка войти', blk && blk.chip === 'Ищет предложения' && /Войдите/.test(blk.hint), blk);
+  check('гость: ошибок страницы нет', pageErrs(g.st).length === 0, pageErrs(g.st)); await g.st.ctx.close();
+}
+
+/* ====================== 2. Сделка: один статус на всех экранах, причины ====================== */
+async function dealsFlow(browser) {
+  const n = Date.now() % 100000, buyer = S.addUser('cdb' + n), seller = S.addUser('cds' + n);
+  console.log(`\n=== 2. СДЕЛКА · ${SIZE.tag.toUpperCase()} ===`);
+  const A = makeDeal(buyer, seller, 'Робот-пылесос Roborock ' + n), U = makeDeal(buyer, seller, 'Игровая приставка ' + n, FREE);
+  const b = await open(browser, buyer), s = await open(browser, seller), p = b.page, sp = s.page;
+  let ob = await surfaces(p, A, 'buyer'), os = await surfaces(sp, A, 'seller');
+  check('сделка создана: у покупателя везде «Требуется подтверждение условий» (карточка, список сделок, сделка, желание)', same(ob, 'Требуется подтверждение условий'), ob);
+  check('у продавца — то же в списке сделок и в сделке', same(os, 'Требуется подтверждение условий'), os);
+  await tab(p, 'requests', 'activityArchiveV34 = true');
+  check('сделка без известной доставки: «Нужно согласовать доставку»', await cardChip(p, U.wish) === 'Нужно согласовать доставку', await cardChip(p, U.wish));
+  await openWish(p, U.wish); let blk = await blockOf(p, M + ' aside.next-step-v58');
+  check('в карточке желания со сделкой без доставки: нужны обе стороны; действие — «Открыть переписку»; кнопка сделки осталась в карточке', blk.chip === 'Нужно согласовать доставку' && blk.who === 'Нужны обе стороны' && blk.action === 'Открыть переписку' && await p.evaluate(() => !!document.querySelector('.overlay.show .modal button[onclick^="showDeal("]')), blk);
+  await openWish(p, A.wish); blk = await blockOf(p, M + ' aside.next-step-v58');
+  check('в карточке желания со сделкой: главное действие — существующая кнопка сделки, перенесённая к статусу (новая кнопка не создаётся)', blk.chip === 'Требуется подтверждение условий' && blk.who === 'Ваш шаг' && await p.evaluate(() => !!document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > button[onclick^="showDeal("]') && !document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > [data-state-action-v121]')), blk);
+  await press(p, M + ' aside.next-step-v58 .state-action-v121 > button[onclick^="showDeal("]', 2600);
+  check('перенесённая кнопка открывает сделку', await p.evaluate(() => !!document.querySelector('.overlay.show #dealFlowPanel .deal-next-v36')));
+  // сделка: статус и следующий шаг вверху
+  await closeAll(p); await p.evaluate(id => openDealFlow(id), A.deal); await p.waitForTimeout(2600);
+  const top = await p.evaluate(() => { const panel = document.getElementById('dealFlowPanel'), k = [...panel.children]; const btn = panel.querySelector('.deal-next-v36 button'); return { first: k[0]?.className || '', second: k[1]?.className || '', button: btn ? btn.innerText.trim() : '', onScreen: !!btn && btn.getBoundingClientRect().bottom <= window.innerHeight, stage: panel.querySelector(':scope > span.chip:not(.state-chip-v121)')?.textContent || '' }; });
+  check('сделка: статус и «Следующий шаг» с главным действием — вверху, на первом экране', /deal-state-v121/.test(top.first) && /deal-next-v36/.test(top.second) && /Подтвердить/.test(top.button) && top.onScreen, top);
+  check('прежняя метка этапа сохранена и подписана как этап', /^Этап: /.test(top.stage), top);
+  check('сделка без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-deal-selected');
+  // покупатель подтверждает кнопкой
+  await press(p, '#dealFlowPanel .deal-next-v36 button', 2600);
+  await p.waitForFunction(() => document.querySelector('#dealFlowPanel > .deal-state-v121 .state-chip-v121')?.textContent === 'Продавец подтверждает условия', null, { timeout: 9000 }).catch(() => {});
+  blk = await blockOf(p, '#dealFlowPanel > .deal-state-v121');
+  check('после подтверждения кнопкой статус в открытой сделке обновился сам: «Продавец подтверждает условия», шаг продавца', blk && blk.chip === 'Продавец подтверждает условия' && blk.who === 'Шаг продавца', blk);
+  let why = await p.evaluate(() => { const w = document.querySelector('#dealFlowPanel > .deal-state-v121 .blocked-v121'); if (!w) return null; const btn = w.querySelector('button[disabled]'), note = document.getElementById(btn.getAttribute('aria-describedby')); return { button: btn.innerText.trim(), note: note?.innerText.replace(/\s+/g, ' ').trim() || '', role: note?.getAttribute('role'), next: w.querySelector('.why-next-v121')?.innerText.trim() || '', visible: note ? getComputedStyle(note).display !== 'none' && note.getBoundingClientRect().height > 0 : false }; });
+  check('недоступное «Подтвердить получение товара»: причина текстом рядом и следующий шаг', why && why.button === 'Подтвердить получение товара' && /Пока недоступно: требуется подтверждение условий продавцом/.test(why.note) && why.next === 'Открыть условия' && why.role === 'note' && why.visible, why);
+  await press(p, '#dealFlowPanel .blocked-v121 .why-next-v121', 600);
+  check('«Открыть условия» раскрывает условия выбранного предложения', await p.evaluate(() => { const d = document.querySelector('#dealFlowPanel .handover-v55 details'); return !!d && d.open && d.getBoundingClientRect().top < window.innerHeight; }));
+  ob = await surfaces(p, A, 'buyer'); await fresh(sp); os = await surfaces(sp, A, 'seller');
+  check('покупатель подтвердил: у него везде «Продавец подтверждает условия»', same(ob, 'Продавец подтверждает условия'), ob);
+  check('у продавца везде «Требуется подтверждение условий» (его шаг)', same(os, 'Требуется подтверждение условий'), os);
+  stepAs(seller, A.deal, 'agree'); await fresh(p); await fresh(sp); ob = await surfaces(p, A, 'buyer'); os = await surfaces(sp, A, 'seller');
+  check('условия согласованы: покупателю везде «Продавец готовит заказ»', same(ob, 'Продавец готовит заказ'), ob);
+  check('продавцу везде «Подготовьте заказ к передаче»', same(os, 'Подготовьте заказ к передаче'), os);
+  await p.evaluate(id => openDealFlow(id), A.deal); await p.waitForTimeout(2600);
+  why = await p.evaluate(() => { const w = document.querySelector('#dealFlowPanel > .deal-state-v121 .blocked-v121'); return w ? { note: w.querySelector('.why-v121')?.innerText.replace(/\s+/g, ' ').trim(), next: w.querySelector('.why-next-v121')?.innerText.trim() } : null; });
+  check('причина недоступного получения совпадает с этапом: «продавец готовит заказ» → «Открыть переписку»', why && /продавец готовит заказ/.test(why.note) && why.next === 'Открыть переписку', why);
+  await press(p, '#dealFlowPanel .blocked-v121 .why-next-v121', 1800);
+  check('следующий шаг открывает переписку по сделке', await p.evaluate(() => !!document.querySelector('.overlay.show .chat-composer, .overlay.show textarea[name=body]')));
+  await press(p, '.overlay.show .back-arrow-v50', 1800);
+  check('«назад» из переписки возвращает в сделку', await p.evaluate(() => !!document.querySelector('.overlay.show #dealFlowPanel')), await txt(p, M + ' .modalhead h2'));
+  // ожидаемое поступление по условиям сделки
+  admin(`insert into gimi_v119_private.deal_terms (deal_id, status, expected_from, expected_to, term_revision) values (${q(A.deal)}, 'expected', gimi_v119_private.today() + 4, gimi_v119_private.today() + 8, 1) on conflict (deal_id) do update set status = 'expected', expected_from = excluded.expected_from, expected_to = excluded.expected_to`);
+  await fresh(p); await tab(p, 'requests', 'activityArchiveV34 = true');
+  check('ожидаемое поступление по сделке: «Ожидаем поступление товара»', await cardChip(p, A.wish) === 'Ожидаем поступление товара', await cardChip(p, A.wish));
+  admin(`update gimi_v119_private.deal_terms set expected_from = gimi_v119_private.today() - 6, expected_to = gimi_v119_private.today() - 2 where deal_id = ${q(A.deal)}`);
+  await fresh(p); await tab(p, 'requests', 'activityArchiveV34 = true');
+  check('срок поступления прошёл: «Срок поступления требует уточнения»', await cardChip(p, A.wish) === 'Срок поступления требует уточнения', await cardChip(p, A.wish));
+  admin(`delete from gimi_v119_private.deal_terms where deal_id = ${q(A.deal)}`);
+  stepAs(seller, A.deal, 'ready'); await fresh(p); await fresh(sp); ob = await surfaces(p, A, 'buyer'); os = await surfaces(sp, A, 'seller');
+  check('заказ готов: покупателю «Заказ готов к передаче», продавцу «Ждём подтверждения получения»', same(ob, 'Заказ готов к передаче') && same(os, 'Ждём подтверждения получения'), [ob, os]);
+  // уведомления
+  await closeAll(p); await p.evaluate(() => openNotifications()); await p.waitForTimeout(2500);
+  const notes = await p.evaluate(() => [...document.querySelectorAll('#notificationsList > details.notice-group-v36 > summary')].map(x => x.innerText.replace(/\s+/g, ' ').trim()));
+  await p.evaluate(() => setNoticeTabV36(noticeTabV36 === 'reply' ? 'other' : 'reply')); await p.waitForTimeout(700);
+  const notes2 = await p.evaluate(() => [...document.querySelectorAll('#notificationsList > details.notice-group-v36 > summary')].map(x => x.innerText.replace(/\s+/g, ' ').trim()));
+  const all = [...notes, ...notes2];
+  check('уведомления: у группы событий желания тот же статус, что в карточке', all.some(t => t.includes('Roborock') && t.includes('Заказ готов к передаче')) && all.some(t => t.includes('приставка') && t.includes('Нужно согласовать доставку')), all);
+  check('уведомления без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-notices');
+  stepAs(buyer, A.deal, 'received'); await fresh(p); await fresh(sp); ob = await surfaces(p, A, 'buyer'); os = await surfaces(sp, A, 'seller');
+  check('получение подтверждено: покупателю «Завершите сделку», продавцу «Покупатель завершает сделку»', same(ob, 'Завершите сделку') && same(os, 'Покупатель завершает сделку'), [ob, os]);
+  stepAs(buyer, A.deal, 'complete'); await reload(p); await reload(sp);
+  ob = await surfaces(p, { ...A, archive: true }, 'buyer'); os = await surfaces(sp, { ...A, archive: true }, 'seller');
+  check('сделка завершена: «Сделка завершена» у обоих (в архиве)', Object.values(ob).filter(Boolean).every(v => v === 'Сделка завершена') && ob.list === 'Сделка завершена' && os.list === 'Сделка завершена', [ob, os]);
+  // сбой чтения состояний и неизвестный этап
+  await p.route('**/rest/v1/rpc/gimi_states_v121', route => route.abort());
+  await reload(p); await tab(p, 'requests', 'activityArchiveV34 = true');
+  check('состояния не загрузились: остаётся прежняя общая подпись, ошибок нет', await cardChip(p, U.wish) === 'Продавец выбран' && pageErrs(b.st).length === 0, [await cardChip(p, U.wish), pageErrs(b.st)]);
+  await p.unroute('**/rest/v1/rpc/gimi_states_v121');
+  const real = await p.evaluate(() => db.rpc('gimi_states_v121').then(r => r.data));
+  for (const d of real.deals) if (d.deal_id === U.deal) d.stage = 'новый этап';
+  await p.route('**/rest/v1/rpc/gimi_states_v121', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(real) }));
+  await fresh(p); await tab(p, 'requests', 'activityArchiveV34 = true');
+  check('неизвестный этап: нейтральное «Условия требуют уточнения»', await cardChip(p, U.wish) === 'Условия требуют уточнения', await cardChip(p, U.wish));
+  await p.unroute('**/rest/v1/rpc/gimi_states_v121'); await fresh(p); await tab(p, 'requests', 'activityArchiveV34 = true');
+  check('после восстановления чтения статус снова точный', await cardChip(p, U.wish) === 'Нужно согласовать доставку', await cardChip(p, U.wish));
+  // смена аккаунта: состояния прежнего пользователя не остаются
+  await p.evaluate(() => signOut()); await p.waitForTimeout(1500);
+  check('после выхода состояния прежнего аккаунта очищены', await p.evaluate(id => !window.gimiStatesV121.row(id) && !window.gimiStatesV121.loaded(), U.deal));
+  check('покупатель и продавец: ошибок страницы нет', pageErrs(b.st).length === 0 && pageErrs(s.st).length === 0, [pageErrs(b.st), pageErrs(s.st)]);
+  await b.st.ctx.close(); await s.st.ctx.close();
+}
+
+/* ====================== 3. Причины недоступных действий ====================== */
+async function reasons(browser) {
+  const n = Date.now() % 100000, buyer = S.addUser('crb' + n), seller = S.addUser('crs' + n), lonely = S.addUser('crl' + n), stranger = S.addUser('crx' + n);
+  console.log(`\n=== 3. ПРИЧИНЫ НЕДОСТУПНЫХ ДЕЙСТВИЙ · ${SIZE.tag.toUpperCase()} ===`);
+  const w1 = seedWish(buyer, 'Ноутбук для учёбы ' + n); seedOffer(seller, w1); const w2 = seedWish(lonely, 'Велосипед горный ' + n);
+  const b = await open(browser, buyer), p = b.page;
+  await tab(p, 'deals', "activityRoleV34 = 'buyer'; activityArchiveV34 = false");
+  let why = await p.evaluate(() => { const w = document.querySelector('#activityContent .why-v121'); return w ? { text: w.querySelector('.why-text-v121').textContent, next: w.querySelector('.why-next-v121')?.textContent || '' } : null; });
+  check('раздел сделок пуст: «Сначала выберите предложение» и переход к предложениям', why && /Сначала выберите предложение/.test(why.text) && why.next === 'Открыть предложения', why);
+  await press(p, '#activityContent .why-next-v121', 2600);
+  check('«Открыть предложения» открывает желание с предложениями', await p.evaluate(() => !!document.querySelector('.overlay.show .modal #requestOffers article.detailed-offer')) && (await txt(p, M + ' .modalhead h2')).includes('Ноутбук'));
+  // лимит публикаций
+  admin(`insert into gimi_buyer_private.publications (user_id, kind, item_id, created_at) select ${q(buyer.id)}, 'wish', gen_random_uuid(), clock_timestamp() from generate_series(1, 30)`);
+  await closeAll(p); await p.evaluate(() => openRequest()); await p.waitForTimeout(2500);
+  const quota = await p.evaluate(() => { const f = document.querySelector('.overlay.show .modal form'), n = f?.querySelector('.quota-why-v121'); const sub = f ? [...f.querySelectorAll('button[type=submit]')] : []; return { box: f?.querySelector('.buyer-quota-v58 strong')?.textContent || '', note: n?.innerText.replace(/\s+/g, ' ').trim() || '', next: n?.querySelector('.why-next-v121')?.textContent || '', aria: sub.map(x => x.getAttribute('aria-disabled') + '/' + x.getAttribute('aria-describedby')), noteId: n?.querySelector('.why-v121')?.id }; });
+  check('лимит исчерпан: рядом с формой причина «Лимит публикаций исчерпан» и шаг «Сведения о лимите»', /^Использовано 31 из 30/.test(quota.box) && /Лимит публикаций исчерпан/.test(quota.note) && quota.next === 'Сведения о лимите' && quota.noteId === 'quotaWhyV121', quota);
+  check('кнопка отправки связана с причиной для экранного чтеца', quota.aria.length > 0 && quota.aria.every(a => a === 'true/quotaWhyV121'), quota);
+  const before = Number(one(`select count(*) from public.requests where buyer_id = ${q(buyer.id)}`));
+  const writes = b.st.writes.length;
+  await p.evaluate(() => { const f = document.querySelector('.overlay.show .modal form'); f.elements.title.value = 'Желание сверх лимита'; f.requestSubmit ? f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) : null; }); await p.waitForTimeout(900);
+  check('отправка при исчерпанном лимите не уходит на сервер, причина названа', Number(one(`select count(*) from public.requests where buyer_id = ${q(buyer.id)}`)) === before && b.st.writes.length === writes && /Лимит публикаций.*исчерпан/.test(await p.evaluate(() => document.getElementById('toast')?.innerText || '')), await p.evaluate(() => document.getElementById('toast')?.innerText || ''));
+  await press(p, M + ' .quota-why-v121 .why-next-v121', 500);
+  check('«Сведения о лимите» переводит к блоку лимита', await p.evaluate(() => document.activeElement?.classList.contains('buyer-quota-v58')));
+  admin(`delete from gimi_buyer_private.publications where user_id = ${q(buyer.id)} and kind = 'wish' and item_id not in (select id from public.requests)`);
+  await press(p, M + ' .quota-why-v121 [data-state-action-v121^="quota-retry"]', 1800);
+  check('после появления свободных публикаций «Проверить снова» снимает причину и ограничение', await p.evaluate(() => { const f = document.querySelector('.overlay.show .modal form'); return !f.querySelector('.quota-why-v121') && ![...f.querySelectorAll('button[type=submit]')].some(x => x.getAttribute('aria-disabled') === 'true'); }), await txt(p, M + ' .buyer-quota-v58 strong'));
+  check('форма желания с причиной без горизонтальной прокрутки', await noScroll(p));
+  check('покупатель: ошибок страницы нет', pageErrs(b.st).length === 0, pageErrs(b.st)); await b.st.ctx.close();
+  const l = await open(browser, lonely), lp = l.page;
+  await tab(lp, 'deals', "activityRoleV34 = 'buyer'; activityArchiveV34 = false");
+  why = await lp.evaluate(() => { const w = document.querySelector('#activityContent .why-v121'); return w ? { text: w.querySelector('.why-text-v121').textContent, next: w.querySelector('.why-next-v121')?.textContent || '' } : null; });
+  check('сделок нет и предложений ещё нет: «ждём предложений» и переход к своим желаниям', why && /ждём предложений/.test(why.text) && why.next === 'Мои желания', why);
+  await press(lp, '#activityContent .why-next-v121', 1500);
+  check('«Мои желания» открывает вкладку желаний', await lp.evaluate(id => !!document.querySelector(`#activityContent article.wish-card[data-wish-id="${id}"]`), w2));
+  await lp.evaluate(() => openBuyerSubscriptionV58()); await lp.waitForTimeout(2500);
+  const sub = await lp.evaluate(() => { const btn = document.querySelector('.overlay.show .modal button[onclick^="createBuyerOrderV58("]'); if (!btn) return null; const note = btn.nextElementSibling; return { disabled: btn.disabled, note: note?.classList.contains('disabled-note-v54') ? note.textContent : '', step: note?.nextElementSibling?.classList.contains('why-step-v121') ? note.nextElementSibling.textContent : '' }; });
+  check('недоступное оформление подписки объяснено рядом с кнопкой, есть следующий шаг', !!sub && sub.disabled && /сейчас недоступно/.test(sub.note) && sub.step === 'Написать в поддержку', sub);
+  check('причина совпадает с настоящей проверкой: сервер сообщает, что подписка не подключается', await lp.evaluate(async () => { const { data } = await db.rpc('gimi_buyer_v58', { p_action: 'quota' }); return !!data && !data.plan_enabled; }), await lp.evaluate(async () => JSON.stringify((await db.rpc('gimi_buyer_v58', { p_action: 'quota' })).data).slice(0, 300)));
+  await press(lp, M + ' .why-step-v121', 1800);
+  check('«Написать в поддержку» открывает обращение в поддержку', /оддержк/.test(await txt(lp, M + ' .modalhead h2')), await txt(lp, M + ' .modalhead h2'));
+  check('второй покупатель: ошибок страницы нет', pageErrs(l.st).length === 0, pageErrs(l.st)); await l.st.ctx.close();
+}
+
+/* ====================== 4. Совместные покупки ====================== */
+async function crowd(browser) {
+  const n = Date.now() % 100000, owner = S.addUser('cgo' + n), seller = S.addUser('cgs' + n), stranger = S.addUser('cgx' + n);
+  console.log(`\n=== 4. СОВМЕСТНЫЕ ПОКУПКИ · ${SIZE.tag.toUpperCase()} ===`);
+  const uuid = () => one('select gen_random_uuid()');
+  const group = title => { calm(); return S.rpc(owner, 'hochu_crowd_v43', { p_action: 'create', p_data: { token: uuid(), title, category: 'Электроника', city: 'Екатеринбург', description: 'Бренд / марка: Apple\nМодель: iPhone 15\nВстроенная память: 256 ГБ', target: 6, days: 14, wanted_price: null, image_paths: [] } }).id; };
+  const g1 = group('iPhone 15 256 ГБ для всех ' + n), g2 = group('Закрытая группа на наушники ' + n), g3 = group('Группа с предложением продавца и очень длинным названием для проверки переноса ' + n);
+  S.rpc(seller, 'hochu_crowd_bid_v200', { p_campaign_id: g3, p_min_buyers: 3, p_unit_price: 58000, p_details: 'Опт от трёх штук' });
+  admin(`set session_replication_role = replica; update public.hochu_crowd_campaigns_v200 set ends_at = now() - interval '1 hour' where id = ${q(g2)}; set session_replication_role = origin`);
+  const x = await open(browser, stranger), p = x.page;
+  await p.evaluate(() => navigate('crowd')); await p.waitForTimeout(2500);
+  const chip = id => p.evaluate(id => document.querySelector(`article.crowd-card-v44[data-crowd-card-v43="${id}"] > .crowd-state-v121 .state-chip-v121`)?.textContent || '', id);
+  check('список групп: без предложений — «Ждём предложений продавцов»; с предложением — «Группа набирается»', await chip(g1) === 'Ждём предложений продавцов' && await chip(g3) === 'Группа набирается', [await chip(g1), await chip(g3)]);
+  check('список групп без горизонтальной прокрутки', await noScroll(p));
+  await p.evaluate(id => openCrowdV43(id), g3); await p.waitForTimeout(2800);
+  let info = await p.evaluate(() => { const d = document.querySelector('.overlay.show .modal section.crowd-detail-v52'), k = [...d.children], i = sel => k.findIndex(x => x.matches(sel)); const join = d.querySelector(':scope > button[onclick^="changeCrowdV200("]'); return { first: k[0].className, chip: d.querySelector('.crowd-block-v121 .state-chip-v121')?.textContent, who: d.querySelector('.crowd-block-v121 .state-who-v121')?.textContent, prices: i('.crowd-prices-v44'), join: i('button[onclick^="changeCrowdV200("]'), specs: i('section.request-details-v51'), joinText: join?.innerText.trim(), joinOnScreen: !!join && join.getBoundingClientRect().bottom <= window.innerHeight + 220 }; });
+  check('группа: статус вверху («Группа набирается», шаг участников)', /crowd-block-v121/.test(info.first) && info.chip === 'Группа набирается' && info.who === 'Шаг участников', info);
+  check('группа: цена — до главного действия, характеристики — после него', info.prices >= 0 && info.prices < info.join && info.join < info.specs && /Присоединиться/.test(info.joinText), info);
+  check('группа с длинным названием без горизонтальной прокрутки', await noScroll(p)); await shot(p, '4-crowd');
+  await closeAll(p); await p.evaluate(id => openCrowdV43(id), g2); await p.waitForTimeout(2800);
+  info = await p.evaluate(() => { const d = document.querySelector('.overlay.show .modal section.crowd-detail-v52'), w = d.querySelector('.crowd-block-v121 .blocked-v121'); const btn = w?.querySelector('button[disabled]'); return { chip: d.querySelector('.crowd-block-v121 .state-chip-v121')?.textContent, button: btn?.innerText.trim(), note: w?.querySelector('.why-text-v121')?.textContent, next: w?.querySelector('.why-next-v121')?.textContent, described: btn ? !!document.getElementById(btn.getAttribute('aria-describedby')) : false, realJoin: !!d.querySelector(':scope > button[onclick^="changeCrowdV200("]') }; });
+  check('закрытая группа: недоступное «Присоединиться» с причиной «Группа закрыта для новых участников» и шагом «Смотреть другие группы»', info.chip === 'Группа закрыта для новых участников' && info.button === 'Присоединиться' && /закрыта для новых участников/.test(info.note) && info.next === 'Смотреть другие группы' && info.described && !info.realJoin, info);
+  check('причина совпадает с настоящей проверкой: сервер тоже не даёт присоединиться', (() => { try { S.rpc(stranger, 'hochu_crowd_membership_v200', { p_campaign_id: g2, p_join: true }); return false; } catch { return true; } })());
+  await press(p, M + ' .crowd-block-v121 .why-next-v121', 1500);
+  check('«Смотреть другие группы» закрывает карточку и показывает список групп', await p.evaluate(() => !document.querySelector('.overlay.show') && !!document.querySelector('article.crowd-card-v44')));
+  check('посторонний: ошибок страницы нет', pageErrs(x.st).length === 0, pageErrs(x.st)); await x.st.ctx.close();
+  const o = await open(browser, owner), op = o.page;
+  await op.evaluate(() => navigate('crowd')); await op.waitForTimeout(2000); await op.evaluate(id => openCrowdV43(id), g2); await op.waitForTimeout(2800);
+  check('организатор закрытой группы: статус есть, недоступной кнопки присоединения нет', await op.evaluate(() => { const d = document.querySelector('.overlay.show .modal section.crowd-detail-v52'); return d.querySelector('.crowd-block-v121 .state-chip-v121')?.textContent === 'Группа закрыта для новых участников' && !d.querySelector('.blocked-v121'); }));
+  check('организатор: ошибок страницы нет', pageErrs(o.st).length === 0, pageErrs(o.st)); await o.st.ctx.close();
+}
+
+(async () => {
+  const server = await S.serve(PORT, BASE), browser = await chromium.launch();
+  try {
+    if (ONLY.includes('1')) await wishes(browser);
+    if (ONLY.includes('2')) await dealsFlow(browser);
+    if (ONLY.includes('3')) await reasons(browser);
+    if (ONLY.includes('4')) await crowd(browser);
+  } catch (e) { failed++; console.log('FAIL  исключение: ' + (e.stack || e).toString().slice(0, 900)); }
+  await browser.close(); server.close();
+  console.log(`\nИтого: ${passed} пройдено, ${failed} не пройдено`); process.exit(failed ? 1 : 0);
+})();

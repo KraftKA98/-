@@ -1,4 +1,5 @@
-// Первое желание гостя: текст переживает вход, регистрацию, обновление страницы; публикует человек сам. Телефон и компьютер, локальная тестовая база.
+// Первое желание: гостю открывается форма без входа (v121), до входа ничего не публикуется; вошедший публикует сам. Телефон и компьютер, локальная тестовая база.
+// Полный путь гостя с v121 — в draft_v121_browser.cjs.
 // Запуск: node supabase/tests/first_wish_v113_browser.cjs [папка для скриншотов]
 const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -122,104 +123,27 @@ async function publish(page, { budget, title }) {
   await new Promise(r => server.listen(PORT, r));
   const browser = await chromium.launch();
   try {
+    // С v121 гостю сразу открывается форма желания, а вход нужен только перед публикацией.
+    // Полный путь гостя (вход, регистрация с подтверждением почты, фото, сбой хранилища, конфликт черновиков, смена аккаунта)
+    // проверяет draft_v121_browser.cjs; здесь — короткая проверка, что прежние гарантии v113 сохранились.
     for (const desktop of [false, true]) {
-      const tag = desktop ? 'компьютер' : 'телефон', who = desktop ? 'g2' : 'g1', pre = desktop ? 'd' : 'm';
-      console.log(`${desktop ? 2 : 1}. Гость (${tag}): пример → «Хочу» → вход → черновик → публикация`);
+      const tag = desktop ? 'компьютер' : 'телефон', pre = desktop ? 'd' : 'm';
+      console.log(`${desktop ? 2 : 1}. Гость (${tag}): пример → «Хочу» → форма желания без входа`);
       const s = await openCtx(browser, desktop), p = s.page, before = total();
-      await p.click('.wish-hints-v64 button:has-text("Диван в гостиную")'); await want(p);
+      await p.click('.wish-hints-v64 button:has-text("Диван в гостиную")'); await want(p); await waitForm(p);
       const text = await modalText(p);
-      check(`${tag}: открылся экран входа с пояснением про желание`, /Вход в Гими/.test(text) && text.includes('Войди, чтобы опубликовать желание “Диван в гостиную”'), text);
-      check(`${tag}: сказано, что черновик сохранён и публикует человек сам`, /Черновик сохранён в этом браузере/.test(text) && /публикуешь ты сам/.test(text));
+      check(`${tag}: гостю открыта форма нового желания с выбранным текстом, а не экран входа`, /Новое желание/.test(text) && !/Вход в Гими/.test(text) && (await values(p))?.title === 'Диван в гостиную', text.slice(0, 200));
+      check(`${tag}: сказано, что вход понадобится только перед публикацией`, /понадобится только перед публикацией/.test(text), text.slice(-300));
       check(`${tag}: заглушек Telegram и VK «скоро» нет`, await p.locator('.overlay.show [data-social-v73]').count() === 0 && !/скоро/i.test(text), text);
-      check(`${tag}: экран входа помещается по ширине`, await p.evaluate(() => { const m = document.querySelector('.overlay.show .modal'), b = m.getBoundingClientRect(); return [...m.querySelectorAll('*')].every(e => { const r = e.getBoundingClientRect(); return !r.width || (r.left >= b.left - 1 && r.right <= b.right + 1); }); }));
-      await shot(p, pre + '-01-auth');
-      check(`${tag}: черновик лежит в браузере, в адресе его нет`, (await stored(p))?.title === 'Диван в гостиную' && !/диван|%D0/i.test(decodeURIComponent(p.url())), p.url());
-      await login(p, who, 'wrong-password'); await p.waitForTimeout(1500);
-      check(`${tag}: неверный пароль — понятная ошибка, окно входа на месте, черновик цел`, /Вход в Гими/.test(await modalText(p)) && (await stored(p))?.title === 'Диван в гостиную' && (await toastText(p)).length > 3, await toastText(p));
-      await p.evaluate(() => closeModal()); await p.waitForTimeout(400);
-      check(`${tag}: закрытие входа не стёрло черновик, текст остался в строке`, (await stored(p))?.title === 'Диван в гостиную' && await hero(p) === 'Диван в гостиную');
-      await reload(p);
-      check(`${tag}: после обновления страницы текст на месте`, await hero(p) === 'Диван в гостиную' && (await stored(p))?.title === 'Диван в гостиную', await hero(p));
+      check(`${tag}: форма помещается по ширине`, await p.evaluate(() => { const m = document.querySelector('.overlay.show .modal'); return document.documentElement.scrollWidth <= innerWidth + 1 && m.scrollWidth <= m.clientWidth + 1; }));
+      await shot(p, pre + '-01-guest-form');
+      check(`${tag}: в адресе текста желания нет`, !/диван|%D0/i.test(decodeURIComponent(p.url())), p.url());
       check(`${tag}: до входа ничего не опубликовано`, total() === before && s.posts === 0);
       const leak = s.sent.filter(x => /Диван в гостиную/i.test(x));
       check(`${tag}: текст черновика не уходил на сервер (адреса, журнал, аналитика)`, leak.length === 0, leak.slice(0, 2));
-      await want(p); await login(p, who); await waitForm(p);
-      const v = await values(p);
-      check(`${tag}: после входа открыта обычная форма нового желания с тем же текстом`, /Новое желание/.test(await modalText(p)) && v?.title === 'Диван в гостиную', await modalText(p));
-      check(`${tag}: автоматической публикации нет`, total() === before && s.posts === 0);
-      check(`${tag}: гостевой черновик передан в форму и убран из общего хранилища`, await stored(p) === null);
-      await shot(p, pre + '-02-draft');
-      await p.waitForTimeout(2500);
-      check(`${tag}: форма открылась один раз и осталась (нет второго окна поверх)`, (await values(p))?.title === 'Диван в гостиную' && await p.locator('.overlay.show .modal form [name=title]').count() === 1);
-      await publish(p, { budget: 30000, title: 'Диван в гостиную, серый' });
-      const mine = rows(`r.buyer_id = ${q(people[who])}`);
-      check(`${tag}: человек отредактировал и опубликовал сам — одно желание, двойное нажатие без дубля`, mine.length === 1 && s.posts === 1 && mine[0]?.title === 'Диван в гостиную, серый' && Number(mine[0]?.budget) === 30000, { n: mine.length, posts: s.posts, t: await modalText(p) });
-      await shot(p, pre + '-03-published');
-      await reload(p);
-      check(`${tag}: после публикации черновик очищен — форма сама не открывается, строка пустая`, await values(p) === null && await hero(p) === '' && await stored(p) === null, { v: await values(p), h: await hero(p) });
       await s.ctx.close();
     }
-
-    console.log('3. Свой длинный текст и регистрация с подтверждением почты (компьютер)');
-    { const s = await openCtx(browser, true), p = s.page, before = total(); s.confirm = true;
-      const long = 'Ищу большой угловой диван в гостиную серого цвета с ящиком для белья и раскладным механизмом еврокнижка до пятидесяти тысяч';
-      await p.fill('#wishInputV64', long); await want(p);
-      const kept = long.slice(0, 120), text = await modalText(p), shown = (text.match(/желание “([^”]*)”/) || [])[1] || '';
-      check('длинный текст показан коротким превью с многоточием', shown.length <= 60 && shown.endsWith('…') && kept.startsWith(shown.slice(0, -1).trim()), shown);
-      await p.click('.overlay.show [data-auth-tab-v77="signup"]');
-      await p.fill('.overlay.show input[name=email]', 'b1@test.local'); await p.fill('.overlay.show input[name=password]', 'secret-password');
-      for (const n of ['consent_terms', 'consent']) await p.check(`.overlay.show input[name=${n}]`);
-      await p.click('.overlay.show button[type=submit][value=signup]'); await p.waitForTimeout(1500);
-      const note = await modalText(p);
-      check('после регистрации объяснено: подтверди почту в этом же браузере, перенос на другое устройство не обещан', /Подтверди почту/.test(note) && /на этом же устройстве и в этом же браузере/.test(note) && /На другом устройстве или в другом браузере черновика не будет/.test(note), note);
-      check('в пояснении нет адреса почты, черновик сохранён', !/b1@test/.test(note) && (await stored(p))?.title === kept && !!(await stored(p))?.wait && !/b1@test/.test(JSON.stringify(await stored(p))));
-      await shot(p, 'd-04-confirm-note');
-      const token = fakeSession('b1');
-      const tab = await s.open(`#access_token=${token.access_token}&refresh_token=${token.refresh_token}&expires_in=86400&expires_at=${token.expires_at}&token_type=bearer&type=signup`);
-      await waitForm(tab);
-      check('ссылка из письма в новой вкладке того же браузера: открыт черновик с прежним текстом', (await values(tab))?.title === kept && /Новое желание/.test(await modalText(tab)), await modalText(tab));
-      check('после подтверждения почты ничего не опубликовано само', total() === before && s.posts === 0);
-      check('в адресе новой вкладки нет текста черновика', !/диван/i.test(decodeURIComponent(tab.url())));
-      await tab.evaluate(() => closeModal()); await tab.waitForTimeout(600);
-      check('человек закрыл черновик без публикации — желание не создано', total() === before);
-      await s.ctx.close(); }
-
-    console.log('4. Смена аккаунта');
-    { const s = await openCtx(browser, false), p = s.page; s.confirm = true;
-      await p.fill('#wishInputV64', 'Подарок маме на юбилей'); await want(p);
-      await p.click('.overlay.show [data-auth-tab-v77="signup"]');
-      await p.fill('.overlay.show input[name=email]', 'b2@test.local'); await p.fill('.overlay.show input[name=password]', 'secret-password');
-      for (const n of ['consent_terms', 'consent']) await p.check(`.overlay.show input[name=${n}]`);
-      await p.click('.overlay.show button[type=submit][value=signup]'); await p.waitForTimeout(1200);
-      await p.evaluate(() => closeModal()); await p.waitForTimeout(300);
-      await p.evaluate(() => openAuth()); await p.waitForTimeout(500); await login(p, 'b3'); await p.waitForTimeout(4000);
-      check('черновик ждал другой аккаунт: вошедшему пользователю он не показан и удалён', await values(p) === null && await stored(p) === null && !/Подарок маме/.test(await modalText(p)), await modalText(p));
-      await s.ctx.close(); }
-    { const s = await openCtx(browser, true), p = s.page;
-      await p.fill('#wishInputV64', 'Велосипед горный'); await want(p); await login(p, 'b1'); await waitForm(p);
-      check('аккаунт А получил свой черновик', (await values(p))?.title === 'Велосипед горный');
-      await p.evaluate(() => closeModal()); await p.waitForTimeout(500);
-      await p.evaluate(() => signOut()); await p.waitForTimeout(2500);
-      check('после выхода текст прежнего пользователя не лежит в общем черновике и строке', await stored(p) === null && !/Велосипед/.test(await hero(p) || ''), await hero(p));
-      await p.evaluate(() => openAuth()); await p.waitForTimeout(500);
-      check('экран входа после выхода — обычный, без чужого желания', !/Велосипед/.test(await modalText(p)), await modalText(p));
-      await login(p, 'b2'); await p.waitForTimeout(4000);
-      check('аккаунту Б черновик аккаунта А не показан', await values(p) === null && !/Велосипед/.test(await modalText(p) + (await hero(p) || '')), await modalText(p));
-      await s.ctx.close(); }
-
-    console.log('5. Уже выбранные поля и обычное создание');
-    { const s = await openCtx(browser, false), p = s.page;
-      await p.evaluate(() => openRequest({ title: 'Кресло-качалка', category: 'Диваны и кресла', city: 'Казань', budget: 7000 })); await p.waitForTimeout(700);
-      check('гость с выбранными полями: вход объясняет причину', (await modalText(p)).includes('желание “Кресло-качалка”'));
-      await login(p, 'b3'); await waitForm(p);
-      const v = await values(p);
-      check('категория, город и бюджет вернулись в форму', v?.title === 'Кресло-качалка' && v?.category === 'Диваны и кресла' && v?.city === 'Казань' && String(v?.budget).replace(/\D/g, '') === '7000', v);
-      await s.ctx.close(); }
-    { const s = await openCtx(browser, false), p = s.page;
-      await p.evaluate(() => wantV64()); await p.waitForTimeout(400); await p.evaluate(() => openRequest()); await p.waitForTimeout(600);
-      const text = await modalText(p);
-      check('гость без текста: обычный экран входа, черновик не создаётся', /Войди, чтобы публиковать желания/.test(text) && await stored(p) === null, text);
-      await s.ctx.close(); }
+    console.log('3. Обычное создание вошедшим пользователем');
     for (const desktop of [false, true]) { const s = await openCtx(browser, desktop, 'author'), p = s.page, before = total();
       await p.fill('#wishInputV64', 'Диван для дачи'); await want(p); await waitForm(p);
       check(`вошедший (${desktop ? 'компьютер' : 'телефон'}): форма открывается сразу, как раньше, гостевой черновик не создаётся`, (await values(p))?.title === 'Диван для дачи' && await stored(p) === null, await modalText(p));

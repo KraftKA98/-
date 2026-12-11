@@ -1,0 +1,18 @@
+# Политика безопасности содержимого для гими.рф. Одна директива на строку; строки с # — пояснения.
+# Скрипты: свой сайт, библиотека Supabase с jsDelivr, виджет входа Telegram. 'unsafe-inline' нужен, потому что
+# страница построена на встроенных обработчиках onclick; посторонние источники скриптов при этом всё равно закрыты.
+default-src 'self';
+script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://telegram.org;
+style-src 'self' 'unsafe-inline';
+img-src 'self' data: blob: https://vpgzqrwjttyasympoxjm.supabase.co;
+media-src 'self' blob: https://vpgzqrwjttyasympoxjm.supabase.co;
+font-src 'self' data:;
+connect-src 'self' https://vpgzqrwjttyasympoxjm.supabase.co wss://vpgzqrwjttyasympoxjm.supabase.co;
+frame-src https://oauth.telegram.org;
+worker-src 'self';
+manifest-src 'self';
+object-src 'none';
+base-uri 'self';
+form-action 'self';
+frame-ancestors 'none';
+upgrade-insecure-requests;

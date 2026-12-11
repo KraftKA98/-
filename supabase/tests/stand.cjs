@@ -118,13 +118,19 @@ function rest(who, method, table, params, body, prefer) {
 
 /* ---------- Сервер сайта ---------- */
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+/* Заголовки безопасности для проверки на стенде: STAND_CSP=report|enforce берёт политику из deploy/regru/csp.txt. */
+function extraHeaders() {
+  const mode = process.env.STAND_CSP; if (!mode) return {};
+  const policy = fs.readFileSync(path.join(ROOT, 'deploy/regru/csp.txt'), 'utf8').split('\n').filter(line => line.trim() && !line.startsWith('#')).join(' ').replace(/\s+/g, ' ').replace('upgrade-insecure-requests;', '').trim();
+  return { [mode === 'enforce' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only']: policy, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY' };
+}
 function serve(port, base = '/') {
   const server = http.createServer((req, res) => {
     let url = decodeURIComponent(req.url.split('?')[0]);
     if (base !== '/' && !url.startsWith(base)) { res.writeHead(404); return res.end('not found'); }
     url = '/' + url.slice(base.length);
     const file = path.join(ROOT, url.replace(/\/$/, '/index.html'));
-    fs.readFile(file, (error, data) => { if (error) { res.writeHead(404); return res.end('not found'); } res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' }); res.end(data); });
+    fs.readFile(file, (error, data) => { if (error) { res.writeHead(404); return res.end('not found'); } res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', ...(path.extname(file) === '.html' ? extraHeaders() : { 'X-Content-Type-Options': 'nosniff' }) }); res.end(data); });
   });
   return new Promise(resolve => server.listen(port, () => resolve(server)));
 }
@@ -141,15 +147,18 @@ function addUser(name, { moderator = false, city = 'Екатеринбург' } 
 }
 function session(who) {
   const exp = Math.floor(Date.now() / 1000) + 86400;
-  const user = { id: who.id, aud: 'authenticated', role: 'authenticated', email: who.email, email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
+  const user = { id: who.id, aud: 'authenticated', role: 'authenticated', email: who.email, email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: who.meta || {}, created_at: '2026-01-01T00:00:00Z' };
   return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: who.id, role: 'authenticated', exp, email: who.email })}.stand`, token_type: 'bearer', expires_in: 86400, expires_at: exp, refresh_token: 'stand-' + who.name, user };
 }
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 /* Один «браузер»: телефон или компьютер. origin — адрес, с которого открыт сайт (для проверки базового пути). */
-async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false } = {}) {
-  const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']), serviceWorkers: 'block', locale: 'ru-RU', timezoneId: 'Asia/Yekaterinburg', permissions: ['clipboard-read', 'clipboard-write'] });
+async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false, context = {} } = {}) {
+  const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']), serviceWorkers: 'block', locale: 'ru-RU', timezoneId: 'Asia/Yekaterinburg', permissions: ['clipboard-read', 'clipboard-write'], ...context });
   const st = { ctx, who: startAs, confirmEmail, log: [], errors: [], unhandled: [], pageErrors: [], writes: [], origin };
+  /* Нарушения политики безопасности содержимого складываем в общий журнал (STAND_CSP_LOG), если он задан. */
+  if (process.env.STAND_CSP) { await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.log('CSPV ' + JSON.stringify({ d: e.effectiveDirective, u: String(e.blockedURI).slice(0, 120), s: String(e.sourceFile || '').split('/').pop().slice(0, 60), l: e.lineNumber, m: e.disposition, x: String(e.sample || '').slice(0, 60) }))));
+    ctx.on('console', m => { const t = m.text(); if (t.startsWith('CSPV ') && process.env.STAND_CSP_LOG) fs.appendFileSync(process.env.STAND_CSP_LOG, t.slice(5) + '\n'); }); }
   if (startAs) await ctx.addInitScript(v => { try { if (!sessionStorage.getItem('stand-init')) { sessionStorage.setItem('stand-init', '1'); localStorage.setItem('sb-vpgzqrwjttyasympoxjm-auth-token', v); } } catch {} }, JSON.stringify(session(startAs)));
   await ctx.routeWebSocket(/supabase\.co/, () => { /* realtime на стенде не подключается */ });
   await ctx.route(HOST + '/**', async route => {
@@ -163,7 +172,7 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
         const byEmail = email => Object.values(people).find(x => x.email === String(email || '').trim().toLowerCase());
         if (p === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password') { const who = byEmail(body.email); if (!who || body.password === 'wrong-password') return json(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }); st.who = who; return json(200, session(who)); }
         if (p === '/auth/v1/token') return st.who ? json(200, session(st.who)) : json(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' });
-        if (p === '/auth/v1/signup') { const who = byEmail(body.email) || addUser(String(body.email).split('@')[0]); if (st.confirmEmail) return json(200, { id: who.id, aud: 'authenticated', role: 'authenticated', email: who.email, confirmation_sent_at: new Date().toISOString(), app_metadata: { provider: 'email' }, user_metadata: {}, identities: [{}], created_at: new Date().toISOString() }); st.who = who; return json(200, session(who)); }
+        if (p === '/auth/v1/signup') { const who = byEmail(body.email) || addUser(String(body.email).split('@')[0]); if (body.data && typeof body.data === 'object') who.meta = { ...(who.meta || {}), ...body.data }; /* данные регистрации (user_metadata) */ if (st.confirmEmail) return json(200, { id: who.id, aud: 'authenticated', role: 'authenticated', email: who.email, confirmation_sent_at: new Date().toISOString(), app_metadata: { provider: 'email' }, user_metadata: who.meta || {}, identities: [{}], created_at: new Date().toISOString() }); st.who = who; return json(200, session(who)); }
         if (p === '/auth/v1/logout') { st.who = null; return route.fulfill({ status: 204, headers: cors }); }
         if (p === '/auth/v1/user') { try { const sub = JSON.parse(Buffer.from((request.headers().authorization || '').split('.')[1], 'base64url').toString()).sub, who = Object.values(people).find(x => x.id === sub); if (who) { if (!st.who) st.who = who; return json(200, session(who).user); } } catch {} return json(401, { msg: 'no session' }); }
         return json(200, {});
@@ -188,7 +197,11 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
       if (p.startsWith('/storage/v1/')) {
         if (method === 'GET') return route.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: PNG });
         if (/\/object\/sign\//.test(p)) return json(200, { signedURL: '/object/public/' + p.split('/object/sign/')[1] });
-        st.log.push('STORAGE ' + method); return json(200, { Key: 'stand', Id: 'stand' });
+        st.log.push('STORAGE ' + method);
+        /* Загрузка: записываем объект в storage.objects стенда от имени вошедшего, чтобы серверные проверки пути и наличия файла работали как на рабочем проекте. */
+        const up = p.match(/^\/storage\/v1\/object\/([^/]+)\/(.+)$/);
+        if (up && method === 'POST' && st.who && !['sign', 'public', 'list', 'move', 'copy'].includes(up[1])) admin(`insert into storage.objects (bucket_id, name, owner) values (${q(up[1])}, ${q(decodeURIComponent(up[2]))}, ${q(st.who.id)}) on conflict do nothing`);
+        return json(200, { Key: 'stand', Id: 'stand' });
       }
       if (p.startsWith('/functions/v1/')) return json(200, /payments/.test(p) ? { enabled: false, test: false, message: 'Оплата пока не подключена.' } : {});
       st.unhandled.push(method + ' ' + p); return json(404, { message: 'stand: not handled' });
@@ -207,4 +220,4 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
   };
   return st;
 }
-module.exports = { serve, openBrowser, addUser, people, admin, runAs, q, ROOT };
+module.exports = { serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };
