@@ -437,7 +437,10 @@ async function featureDelivery(browser, desktop) {
   check(`${tag}: форма продавца помещается по ширине`, fitOk(await fits(b)), await fits(b));
   await b.fill(TF + ' [name=individual_cost]', '-5');
   await press(b, TF + ' button[type=submit]', 1400);
-  check(`${tag}: отрицательная стоимость отклонена сервером, ошибка в форме`, count('gimi_v117_private.delivery_terms', `campaign_id = ${q(cid)}`) === 0 && (await blockText(b, TF + ' [data-delivery-error-v117]')).length > 5, await blockText(b, TF + ' [data-delivery-error-v117]'));
+  /* v121: отрицательная сумма останавливается единым разбором ещё в поле (причина под ним); отказ сервера проверяет features_v117_test.mjs. */
+  { const why = await b.evaluate(sel => { const i = document.querySelector(sel); const h = i?.dataset.moneyHintV121 ? document.getElementById(i.dataset.moneyHintV121) : null; return ((h?.textContent || '') + ' ' + (i?.validationMessage || '')).trim(); }, TF + ' [name=individual_cost]');
+    const serverNote = await blockText(b, TF + ' [data-delivery-error-v117]');
+    check(`${tag}: отрицательная стоимость не сохраняется, причина показана в форме`, count('gimi_v117_private.delivery_terms', `campaign_id = ${q(cid)}`) === 0 && (/не может быть отрицательной/.test(why) || serverNote.length > 5), why + ' | ' + serverNote); }
   const longTerms = 'Отправка в течение трёх рабочих дней после того, как группа подтвердит сделку. Товар ждёт в точке пять дней, при получении нужен код из уведомления. ' + 'Оченьдлинноесловобезпробеловчтобыпроверитьпереносстрокнателефоне'.repeat(2);
   await b.fill(TF + ' [name=individual_cost]', '350'); await b.fill(TF + ' [name=group_cost]', '1 200'); await b.fill(TF + ' [name=receive_terms]', longTerms);
   await press(b, TF + ' button[type=submit]', 1800);

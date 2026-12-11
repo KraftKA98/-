@@ -6040,3 +6040,1119 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
   window.gimiTeamV120 = { openTasks, openDeal, openBoard, openAssign, state: id => { fresh(); return states.get(id) || null; }, get unavailable() { return unavailable; } };
 })();
 
+;
+/* money-v121.js */
+/* Гими v121 — единый разбор денежных сумм.
+   Поля цены и бюджета принимают привычную запись: 40000, 40 000 (в том числе с неразрывным и узким пробелом),
+   40000 ₽, 40 000 руб., а там, где допустимы копейки, — 40000,50 и 40000.50.
+   Отрицательные, неоднозначные и нераспознаваемые значения отклоняются с объяснением — сумма молча не меняется.
+   Диапазон и точность каждого поля берутся из его прежних атрибутов (min, max, step). Сервер проверяет значение независимо.
+   Под полем показывается однозначная итоговая сумма. Расчёты — в целых копейках, без дробной арифметики. */
+(() => {
+  'use strict';
+  const GROUP = '[\\u0020\\u00A0\\u202F\\u2009\\u2007]';          // пробел, неразрывный, узкий неразрывный, тонкий, цифровой
+  const CURRENCY = new RegExp('(?:' + GROUP + ')*(?:₽|руб(?:лей|ля|ль)?\\.?|р\\.?|rub\\.?)$', 'i');
+  const SPACE = new RegExp(GROUP, 'g'), SPLIT = new RegExp(GROUP + '+');
+  const NBSP = ' ';
+  const bad = error => ({ ok: false, empty: false, error });
+
+  /* Текст атрибута (min/max) → копейки. Атрибуты пишет код сайта, поэтому допускается обычная запись числа. */
+  function attrMinor(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.round(number * 100) : null;
+  }
+  /* Копейки → «40 000 ₽» или «40 000,50 ₽». */
+  function format(minor) {
+    if (minor === null || minor === undefined || !Number.isFinite(Number(minor))) return '';
+    const value = Math.round(Number(minor)), rub = Math.trunc(value / 100), kop = Math.abs(value % 100);
+    return String(rub).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP) + (kop ? ',' + String(kop).padStart(2, '0') : '') + NBSP + '₽';
+  }
+  /* Разбор суммы. decimals: 0 — только рубли, 2 — допустимы копейки. min/max — в копейках или null. */
+  function parse(raw, { decimals = 0, min = null, max = null, required = false } = {}) {
+    let text = String(raw ?? '').replace(/[−‒–—]/g, '-').replace(/^[\s    ]+|[\s    ]+$/g, '');
+    if (!text) return required ? { ok: false, empty: true, error: 'Укажите сумму' } : { ok: true, empty: true, value: '', minor: null, text: '' };
+    text = text.replace(CURRENCY, '').replace(/^₽/, '').replace(/^[\s    ]+|[\s    ]+$/g, '');
+    if (!text) return bad('Укажите сумму цифрами, например 40 000');
+    if (text.startsWith('-')) return bad('Сумма не может быть отрицательной');
+    if (text.startsWith('+')) return bad('Уберите знак «+» перед суммой');
+    if (!new RegExp('^(?:[0-9.,]|' + GROUP + ')+$').test(text)) return bad('Сумму нужно указать цифрами, например 40 000. Слова и сокращения вроде «тыс.» не распознаются');
+    const marks = text.match(/[.,]/g) || [];
+    if (marks.length > 1) return bad('Лишний разделитель: оставьте одну запятую перед копейками, а тысячи отделяйте пробелом');
+    let whole = text, cents = '';
+    if (marks.length === 1) {
+      [whole, cents] = text.split(/[.,]/);
+      whole = whole.replace(/[\s    ]+$/, '');
+      if (!whole) return bad('Перед запятой нужна сумма в рублях');
+      if (!/^\d+$/.test(cents)) return bad('После запятой укажите копейки — одну или две цифры');
+      if (cents.length === 3 && /^\d{1,3}$/.test(whole)) return bad(`Непонятно: это ${format(Number(whole + cents) * 100)} или ${whole},${cents}? Напишите тысячи без точки и запятой: ${whole}${NBSP}${cents}`);
+      if (cents.length > 2) return bad('Копейки — не больше двух цифр после запятой');
+    }
+    let digits = whole;
+    if (SPACE.test(whole)) {
+      SPACE.lastIndex = 0;
+      const groups = whole.split(SPLIT);
+      if (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(part => !/^\d{3}$/.test(part))) return bad('Проверьте пробелы: тысячи отделяются по три цифры, например 40 000');
+      digits = groups.join('');
+    }
+    SPACE.lastIndex = 0;
+    if (!/^\d+$/.test(digits)) return bad('Сумму нужно указать цифрами, например 40 000');
+    digits = digits.replace(/^0+(?=\d)/, '');
+    if (digits.length > 12) return bad('Слишком большая сумма');
+    const kop = Number((cents + '00').slice(0, 2)), minor = Number(digits) * 100 + kop;
+    const value = kop ? `${digits}.${String(kop).padStart(2, '0')}` : digits;
+    const out = error => ({ ok: false, empty: false, error, value, minor });   // запись понятна, но сумма не подходит полю
+    if (!decimals && kop) return out('В этом поле сумма указывается без копеек — целыми рублями');
+    if (min !== null && minor < min) return out(minor === 0 ? 'Сумма должна быть больше нуля' : `Сумма — не меньше ${format(min)}`);
+    if (max !== null && minor > max) return out(`Сумма — не больше ${format(max)}`);
+    return { ok: true, empty: false, value, minor, text: format(minor) };
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { parse, format, attrMinor };
+  if (typeof document === 'undefined') return;
+
+  /* ---------- Какие поля считаются денежными ---------- */
+  const NAMES = new Set(['budget', 'price', 'wanted_price', 'offer_shipping_cost', 'amount', 'threshold', 'min_budget', 'max_budget']);
+  const TEXT_FIELDS = { individual_cost: { min: 0, max: 100000000, decimals: 2 }, group_cost: { min: 0, max: 1000000000, decimals: 2 } };   // доставка совместной покупки: уже текстовые поля
+  const PASTE_ONLY = new Set(['homeMinV231', 'homeMaxV231', 'catalogMinV2321', 'catalogMaxV2321']);                                        // фильтры цены: остаются числовыми, понимают вставку
+  const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const typed = input => native.get.call(input);                                                                                           // то, что человек видит в поле
+  function moneyField(input) {
+    if (!(input instanceof HTMLInputElement)) return false;
+    if (input.dataset.moneyV121) return true;
+    const name = input.name || '';
+    if (TEXT_FIELDS[name] && input.type === 'text' && input.getAttribute('inputmode') === 'decimal') return true;
+    if (input.type !== 'number' || PASTE_ONLY.has(input.id)) return false;
+    if (NAMES.has(name) || name.startsWith('price_')) return true;
+    if (name === 'step' && input.getAttribute('step') === '0.01' && input.getAttribute('min') === '0.01') return true;                    // минимальный шаг торгов
+    if ((name === 'min' || name === 'max') && input.getAttribute('inputmode') === 'decimal') return true;                                  // диапазон бюджета в подписке продавца
+    return false;
+  }
+  function options(input) {
+    const fixed = TEXT_FIELDS[input.name] && !input.hasAttribute('min') ? TEXT_FIELDS[input.name] : null;
+    if (fixed) return { decimals: fixed.decimals, min: fixed.min, max: fixed.max, required: input.required };
+    return { decimals: /\./.test(input.getAttribute('step') || '') ? 2 : 0, min: attrMinor(input.getAttribute('min')), max: attrMinor(input.getAttribute('max')), required: input.required };
+  }
+  let serial = 0;
+  function hintOf(input) {
+    let hint = input.dataset.moneyHintV121 ? document.getElementById(input.dataset.moneyHintV121) : null;
+    if (hint?.isConnected && hint.parentElement === input.parentElement) return hint;
+    hint?.remove();
+    hint = document.createElement('span');
+    hint.className = 'money-hint-v121'; hint.id = 'moneyHintV121-' + (++serial); hint.setAttribute('role', 'status');
+    input.dataset.moneyHintV121 = hint.id;
+    const described = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && !id.startsWith('moneyHintV121-'));
+    input.setAttribute('aria-describedby', [...described, hint.id].join(' '));
+    input.insertAdjacentElement('afterend', hint);
+    return hint;
+  }
+  /* Поле становится текстовым: в нём можно набрать и вставить «40 000 ₽». Набранное не переписывается.
+     Остальной код сайта читает из поля уже распознанное число («40000» или «40000.50»), а при непонятной записи — пусто,
+     как это было у числового поля. Так сумма не может молча превратиться в другую. */
+  function upgrade(input) {
+    if (input.dataset.moneyV121) return;
+    input.dataset.moneyV121 = '1';
+    if (input.type === 'number') {
+      const value = typed(input);
+      input.type = 'text';
+      if (value && typed(input) !== value) native.set.call(input, value);
+    }
+    input.setAttribute('inputmode', options(input).decimals ? 'decimal' : 'numeric');
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('maxlength', '24');
+    Object.defineProperty(input, 'value', {
+      configurable: true, enumerable: true,
+      get() { const result = parse(typed(this), { decimals: 2 }); return result.value ?? ''; },
+      set(next) { native.set.call(this, next === null || next === undefined ? '' : String(next)); check(this); }
+    });
+    check(input);
+  }
+  /* Проверка поля: подсказка с итоговой суммой или причина отказа. Набранный текст не меняется. */
+  function check(input) {
+    const result = parse(typed(input), options(input)), hint = hintOf(input);
+    if (input.disabled) { input.setCustomValidity(''); input.removeAttribute('aria-invalid'); hint.textContent = ''; hint.classList.remove('bad'); return result; }
+    const wrong = !result.ok && !result.empty;
+    input.setCustomValidity(wrong ? result.error : '');
+    if (wrong) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+    /* Если под полем уже есть общая строка ошибки формы, причина показывается в ней — без повтора. */
+    const shared = input.dataset.errorV54 ? document.getElementById(input.dataset.errorV54) : null;
+    if (shared && !result.empty) { const note = wrong ? result.error : ''; if (shared.textContent !== note) shared.textContent = note; }
+    hint.classList.toggle('bad', wrong && !shared);
+    const text = wrong ? (shared ? '' : result.error) : result.empty ? '' : 'Сумма: ' + result.text;
+    if (hint.textContent !== text) hint.textContent = text;
+    return result;
+  }
+  const fields = (root = document) => [...root.querySelectorAll('input[data-money-v121]')];
+  const wrongField = root => fields(root).find(input => { if (input.disabled) return false; const result = check(input); return !result.ok && !result.empty; }) || null;
+  function report(form, input) {
+    try {
+      if (typeof focusWishFieldV53 === 'function' && form?.elements?.title && form.elements.city && input.name) focusWishFieldV53(form, input.name);
+      for (let fold = input.closest('details'); fold; fold = fold.parentElement?.closest('details')) fold.open = true;
+      input.focus(); input.scrollIntoView({ block: 'center' });
+      if (typeof toast === 'function') toast(input.validationMessage || 'Проверьте сумму');
+    } catch {}
+  }
+  function scan(root = document) {
+    for (const input of root.querySelectorAll?.('input') || []) if (!input.dataset.moneyV121 && moneyField(input)) upgrade(input);
+  }
+
+  document.addEventListener('input', event => { if (event.target?.dataset?.moneyV121) check(event.target); }, true);
+  document.addEventListener('change', event => { if (event.target?.dataset?.moneyV121) check(event.target); }, true);
+  /* Данные формы: в них попадает распознанное число, а не набранный текст. */
+  const formDataEvents = typeof FormDataEvent === 'function';
+  document.addEventListener('formdata', event => {
+    const form = event.target; if (!(form instanceof HTMLFormElement)) return;
+    for (const input of fields(form)) if (input.name && !input.disabled && event.formData.has(input.name)) event.formData.set(input.name, input.value);
+  }, true);
+  /* Старые браузеры без события formdata: распознанная сумма записывается в поле перед нажатием кнопки. */
+  const settle = root => { for (const input of fields(root)) { const value = input.value; if (value && typed(input) !== value) native.set.call(input, value); } };
+  /* Нераспознанная сумма не отправляется: главная кнопка формы объясняет, что исправить. */
+  document.addEventListener('click', event => {
+    const button = event.target?.closest?.('button, input[type=button], input[type=submit]');
+    if (!button || button.disabled) return;
+    const form = button.form || button.closest('form'); if (!form) return;
+    if (button.type !== 'submit') {
+      const main = button.matches('[data-main-action-v51], .btn:not(.ghost):not(.warn):not(.tab):not(.chip)') && !/^\s*(назад|отмена|отменить|закрыть|вернуться)/i.test(button.textContent || '');
+      if (main) {
+        const input = wrongField(form);
+        if (input) { event.preventDefault(); event.stopImmediatePropagation(); report(form, input); return; }
+      }
+    }
+    if (!formDataEvents) settle(form);
+  }, true);
+  document.addEventListener('submit', event => {
+    const form = event.target; if (!(form instanceof HTMLFormElement)) return;
+    const input = wrongField(form);
+    if (input) { event.preventDefault(); event.stopImmediatePropagation(); report(form, input); return; }
+    if (!formDataEvents) settle(form);
+  }, true);
+  /* Фильтры цены остаются числовыми полями; вставка «40 000 ₽» в них распознаётся тем же разбором. */
+  document.addEventListener('paste', event => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !PASTE_ONLY.has(input.id)) return;
+    const result = parse(event.clipboardData?.getData('text') ?? '', { decimals: 0, min: 0, max: null });
+    if (!result.ok || result.empty) return;
+    event.preventDefault();
+    input.value = result.value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, true);
+
+  let queued = false;
+  const queue = () => { if (queued) return; queued = true; queueMicrotask(() => { queued = false; scan(); }); };
+  /* Новые формы подхватываются сразу; изменение ограничений поля (шаг и максимум во время торгов) сразу отражается в подсказке. */
+  new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === 'childList') { if (record.addedNodes.length) queue(); continue; }
+      const input = record.target;
+      if (input?.dataset?.moneyV121) check(input); else if (record.attributeName === 'type') queue();
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'step', 'min', 'max', 'disabled', 'required', 'data-error-v54'] });   // data-error-v54: под полем появилась общая строка ошибки формы — причина остаётся только в ней
+  scan();
+  window.gimiMoneyV121 = { parse, format, check, scan, typed };
+})();
+
+;
+/* draft-v121.js */
+/* Гими 121 — желание можно начать до входа.
+   Гость заполняет обычную форму желания: поля и выбранные фото сохраняются только на этом устройстве.
+   Перед публикацией предлагаем войти или зарегистрироваться; после входа открывается та же заполненная форма —
+   её проверяет и публикует сам человек отдельным нажатием, лимит публикаций проверяет сервер.
+   Черновик, начатый до входа, не подменяет молча черновик аккаунта и не показывается другому аккаунту,
+   если ждёт подтверждения почты. Хранится 3 дня; удаляется после перехода в аккаунт или по кнопке. */
+(() => {
+  'use strict';
+  if (typeof openRequestEditor !== 'function' || typeof openAuth !== 'function') return;
+  const KEY = 'gimi_guest_wish_v121', FIRST_KEY = 'gimi_first_wish_v113', NOTE_KEY = 'gimi_wish_draft_note_v121_', TTL = 72 * 3600 * 1000, META = 'wish_draft_v121';
+  const signedIn = () => typeof user !== 'undefined' && !!user;
+  const overlayOpen = () => !!document.getElementById('overlay')?.classList.contains('show');
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const short = title => { const text = String(title || '').replace(/\s+/g, ' ').trim(); return text.length > 60 ? text.slice(0, 57).trimEnd() + '…' : text; };
+  const named = draft => short(draft?.fields?.title) ? '«' + short(draft.fields.title) + '»' : 'без названия';
+  const when = stamp => { try { return new Date(stamp).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+  const say = text => { if (typeof toast === 'function') toast(text); };
+  async function emailMark(email) {
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gimi121:' + String(email || '').trim().toLowerCase()));
+      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+    } catch { return ''; }
+  }
+
+  /* ---------- Хранение на устройстве; при недоступном хранилище черновик живёт в памяти вкладки ---------- */
+  let memory = null, memoryFiles = [], storageFailed = false, photosFailed = false;
+  const valid = draft => !!draft && draft.v === 1 && typeof draft.id === 'string' && /^[0-9a-f-]{36}$/i.test(draft.id) && draft.fields && typeof draft.fields === 'object'
+    && Date.now() - Number(draft.updated) < TTL && Date.now() - Number(draft.updated) > -60000;
+  function read() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) { const draft = JSON.parse(raw); if (valid(draft)) return draft; localStorage.removeItem(KEY); forgetPhotos(); }
+    } catch { /* хранилище недоступно */ }
+    return valid(memory) ? memory : null;
+  }
+  function write(draft) {
+    memory = draft;
+    try { localStorage.setItem(KEY, JSON.stringify(draft)); storageFailed = false; return true; } catch { storageFailed = true; return false; }
+  }
+  function forgetPhotos() {
+    memoryFiles = [];
+    try { if (typeof queueDraftMediaV54 === 'function') void queueDraftMediaV54(KEY, () => draftMediaTransactionV54('readwrite', store => store.delete(KEY))).catch(() => {}); } catch { /* нет хранилища фото */ }
+  }
+  function drop() { memory = null; live = ''; try { localStorage.removeItem(KEY); } catch { /* хранилище недоступно */ } forgetPhotos(); }
+  let photoSignature = '';
+  function savePhotos(id, files) {
+    memoryFiles = files.slice();
+    const signature = JSON.stringify([id, files.map(f => [f.name, f.size, f.lastModified])]);
+    if (signature === photoSignature) return Promise.resolve(!photosFailed);
+    photoSignature = signature;
+    if (typeof queueDraftMediaV54 !== 'function') { photosFailed = files.length > 0; return Promise.resolve(!photosFailed); }
+    return queueDraftMediaV54(KEY, () => draftMediaTransactionV54('readwrite', store => files.length ? store.put({ key: KEY, id, files, updated: Date.now() }) : store.delete(KEY)))
+      .then(() => { photosFailed = false; return true; }, () => { photosFailed = files.length > 0; if (photoSignature === signature) photoSignature = ''; return false; });
+  }
+  async function loadPhotos(id) {
+    try {
+      await (typeof draftMediaQueuesV54 !== 'undefined' && draftMediaQueuesV54.get(KEY) || Promise.resolve());
+      const record = await draftMediaTransactionV54('readonly', store => store.get(KEY));
+      if (record?.id === id && Array.isArray(record.files)) return record.files.filter(f => f instanceof Blob && f.size > 0);
+    } catch { /* фото остались только в памяти вкладки */ }
+    return memory?.id === id ? memoryFiles.slice() : [];
+  }
+
+  /* ---------- Форма гостя ---------- */
+  let live = '';      // черновик, который заполняется в этой вкладке прямо сейчас: его возвращаем в форму без вопросов
+  let bound = null;   // { form, state, status, paused, timer, initial }
+  const currentForm = () => document.querySelector('#modal form');
+  const stateFiles = state => { try { return (typeof orderedRequestItemsV54 === 'function' ? orderedRequestItemsV54(state).filter(x => x.kind === 'new').map(x => x.item.file) : (state.files || []).map(x => x.file)).filter(Boolean); } catch { return []; } };
+  function statusText(binding, text) { if (binding?.status?.isConnected && binding.status.textContent !== text) binding.status.textContent = text; }
+  function savedNote(binding, okPhotos = true) {
+    const photos = stateFiles(binding.state).length;
+    if (storageFailed) return 'Сохранить черновик на устройстве не получилось (так бывает в приватном режиме). Не закрывай и не обновляй эту вкладку: войди в ней — форма останется заполненной.';
+    if (photos && !okPhotos) return 'Текст черновика сохранён на этом устройстве, а фото сохранить не удалось: после обновления страницы их нужно будет выбрать заново.';
+    return (photos ? 'Черновик и фото сохранены' : 'Черновик сохранён') + ' на этом устройстве. Войти или зарегистрироваться понадобится только перед публикацией.';
+  }
+  function save(binding) {
+    if (!binding || binding !== bound || binding.paused || signedIn() || !binding.form.isConnected || requestEditorState !== binding.state) return;
+    const fields = draftFieldsV52(binding.form), files = stateFiles(binding.state);
+    if (!live && JSON.stringify(fields) === binding.initial && !files.length) return;   // в форме ещё ничего не меняли
+    live = binding.state.id;
+    const previous = read();
+    write({ v: 1, id: binding.state.id, fields, updated: Date.now(), wait: previous?.id === binding.state.id ? previous.wait || '' : '', photos: files.length });
+    statusText(binding, savedNote(binding));
+    void savePhotos(binding.state.id, files).then(ok => { if (binding === bound) statusText(binding, savedNote(binding, ok)); });
+  }
+  async function fill(binding, draft) {
+    const { form, state } = binding;
+    const files = await loadPhotos(draft.id);
+    if (binding !== bound || !form.isConnected || requestEditorState !== state) return false;
+    const fields = draft.fields, picker = form.querySelector('.category-picker');
+    if (picker && typeof isKnownCategory === 'function' && isKnownCategory(fields.category)) {
+      picker.outerHTML = categoryPicker(fields.category);
+      const current = form.querySelector('.category-picker');
+      if (typeof refreshRequestFields === 'function') refreshRequestFields(current);
+      if (typeof refreshGenericBrandFields === 'function') refreshGenericBrandFields(current);
+    }
+    for (const [name, value] of Object.entries(fields)) {
+      const el = form.elements.namedItem(name);
+      if (!el || ['category', 'categoryParent', 'categoryChild'].includes(name) || el.type === 'file' || el instanceof RadioNodeList) continue;
+      if (el.type === 'checkbox') el.checked = value === true; else el.value = String(value ?? '');
+    }
+    state.id = draft.id;
+    for (const item of state.files) URL.revokeObjectURL(item.url);
+    state.files = files.map(file => ({ file, url: URL.createObjectURL(file) }));
+    if (typeof renderRequestPhotoDraft === 'function') renderRequestPhotoDraft();
+    if (typeof refreshRequestBudget === 'function') refreshRequestBudget(form);
+    memoryFiles = files.slice(); photoSignature = JSON.stringify([draft.id, files.map(f => [f.name, f.size, f.lastModified])]);
+    live = draft.id; binding.paused = false;
+    form.dispatchEvent(new Event('input', { bubbles: true }));
+    return { photos: files.length, lost: Math.max(0, Number(draft.photos || 0) - files.length) };
+  }
+  /* Служебная заметка о сохранении: вместе с остальными заметками формы (их место выбирает оформление формы). */
+  function statusBox(form) {
+    const box = document.createElement('section');
+    box.className = 'draft-recovery-v52 guest-draft-v121'; box.setAttribute('aria-label', 'Черновик');
+    const status = document.createElement('p'); status.className = 'small muted'; status.setAttribute('role', 'status');
+    box.append(status);
+    const notes = form.querySelector('.form-notes-v87');
+    if (notes) notes.append(box); else form.prepend(box);
+    return status;
+  }
+  /* Вопрос о найденном черновике: всегда наверху формы, на любом шаге. */
+  function askBox(form, text, onResume, onDiscard) {
+    const box = document.createElement('section');
+    box.className = 'guest-ask-v121'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Найден черновик желания');
+    const note = document.createElement('p'); note.textContent = text;
+    const actions = document.createElement('div'); actions.className = 'draft-actions-v52';
+    const resume = document.createElement('button'); resume.type = 'button'; resume.className = 'btn ghost'; resume.textContent = 'Продолжить черновик'; resume.dataset.guestResumeV121 = '';
+    const discard = document.createElement('button'); discard.type = 'button'; discard.className = 'mini-link'; discard.textContent = 'Удалить черновик'; discard.dataset.guestDiscardV121 = '';
+    resume.onclick = async () => { resume.disabled = true; try { await onResume(box); } finally { resume.disabled = false; } };
+    discard.onclick = () => onDiscard(box);
+    actions.append(resume, discard); box.append(note, actions);
+    const anchor = form.querySelector(':scope > .wizard-progress-v59');
+    if (anchor) anchor.after(box); else form.prepend(box);
+    return box;
+  }
+  function bindGuest(prefill) {
+    const form = currentForm(), state = requestEditorState;
+    if (!form || !state || state.editing || !form.elements.title || form.querySelector('.guest-draft-v121')) return;
+    try { localStorage.removeItem(FIRST_KEY); localStorage.removeItem('gimi-pending-wish-v66'); } catch { /* хранилище недоступно */ }   // прежние короткие заметки о тексте заменены полным черновиком
+    const status = statusBox(form);
+    const binding = bound = { form, state, status, paused: false, initial: '' };
+    const stored = read(), hasPrefill = Object.values(prefill || {}).some(Boolean);
+    const pristine = JSON.stringify(draftFieldsV52(form));
+    binding.initial = hasPrefill ? '' : pristine;
+    status.textContent = 'Желание можно заполнить без входа. Войти или зарегистрироваться понадобится только перед публикацией — форма сохранится на этом устройстве.';
+    if (stored && stored.id === live) {
+      /* Возврат в форму в этой же вкладке (например, с экрана входа): продолжаем без вопросов. */
+      void fill(binding, stored).then(result => { if (result) statusText(binding, savedNote(binding)); });
+    } else if (stored) {
+      /* На устройстве уже есть черновик: молча не заменяем. Пока человек не выбрал, новый текст не сохраняется. */
+      binding.paused = true;
+      const different = hasPrefill && String(prefill.title || '').trim() !== String(stored.fields.title || '').trim();
+      askBox(form, `На этом устройстве есть черновик желания ${named(stored)} от ${when(stored.updated)}` + (stored.photos ? ', с фото' : '') + '. '
+        + (different ? 'Новый текст пока не сохраняется, чтобы не стереть прежний: выбери, что сделать с черновиком.' : 'Продолжить его или начать заново?'), async box => {
+        const result = await fill(binding, stored);
+        if (!result) return;
+        box.remove();
+        const text = 'Черновик восстановлен' + (result.photos ? ' вместе с фото' : '') + (result.lost ? '. Фото восстановить не удалось — выбери их заново' : '') + '. Проверь поля перед публикацией.';
+        statusText(binding, text); say(text);
+      }, box => {
+        drop(); box.remove(); binding.paused = false;
+        statusText(binding, 'Черновик удалён. Можно заполнить желание заново.'); say('Черновик удалён');
+        if (hasPrefill) save(binding);
+      });
+    } else if (hasPrefill) save(binding);
+    const queue = () => { clearTimeout(binding.timer); binding.timer = setTimeout(() => save(binding), 300); };
+    form.addEventListener('input', queue); form.addEventListener('change', queue);
+    /* Фото обрабатываются не мгновенно: сверяем состав раз в секунду, пока форма открыта. */
+    binding.poll = setInterval(() => { if (binding !== bound || !form.isConnected) { clearInterval(binding.poll); return; } if (!binding.paused && live === state.id && stateFiles(state).length !== memoryFiles.length) save(binding); }, 1000);
+  }
+  /* Вошедший пользователь открыл форму, а на устройстве остался черновик, начатый до входа. */
+  function offerDeviceDraft() {
+    const form = currentForm(), state = requestEditorState, stored = read();
+    if (!form || !state || state.editing || !stored || !form.elements.title || form.querySelector('.guest-ask-v121') || stored.wait && stored.wait !== userMark) return;
+    const own = typeof readLocalDraftV52 === 'function' ? readLocalDraftV52('wish', user.id) : null, actor = user.id;
+    askBox(form, `На этом устройстве есть черновик желания ${named(stored)}, начатый до входа (${when(stored.updated)}).` + (own && own.id !== stored.id ? ' Если продолжить его, он заменит сохранённый черновик этого аккаунта.' : ''), async box => {
+      if (user?.id !== actor || !form.isConnected) return;
+      if (own && own.id !== stored.id && typeof socialRpc === 'function') socialRpc('draft_delete', { id: own.id }).catch(() => {});
+      if (await adopt(stored, actor, form)) box.remove();
+    }, box => { drop(); box.remove(); say('Черновик удалён'); });
+  }
+  /* Строка желания на главной по-старому сама открывает форму с введённым текстом сразу после входа.
+     Теперь этот текст уже лежит в полном черновике: повторное открытие формы только с названием не нужно
+     (а если черновик ждёт другой аккаунт — и недопустимо). */
+  let heroTitle = '', skipHero = null;
+  const openEditorBase = openRequestEditor;
+  openRequestEditor = function (id = null, prefill = {}) {
+    const asked = String(prefill?.title || '').trim();
+    if (!id && signedIn() && skipHero && asked && asked === skipHero.title && Date.now() < skipHero.until && !adopting) { skipHero = null; return; }
+    if (!id && !signedIn() && asked) heroTitle = asked;
+    const result = openEditorBase.apply(this, arguments);
+    try { if (!id && !signedIn()) bindGuest(prefill); else if (!id && signedIn() && !adopting) offerDeviceDraft(); } catch (error) { console.warn('Черновик до входа недоступен'); }
+    return result;
+  };
+
+  /* ---------- Публикация гостем: сначала вход ---------- */
+  document.addEventListener('submit', event => {
+    const binding = bound;
+    if (!binding || event.target !== binding.form || signedIn()) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    const form = binding.form;
+    if (binding.paused) { form.querySelector('.guest-ask-v121')?.scrollIntoView({ block: 'center' }); form.querySelector('[data-guest-resume-v121]')?.focus(); return say('Сначала выбери: продолжить прежний черновик или удалить его'); }
+    const invalid = [...form.elements].find(el => el.willValidate && !el.checkValidity());
+    if (invalid) { try { if (typeof focusWishFieldV53 === 'function' && invalid.name) focusWishFieldV53(form, invalid.name); } catch { /* поле найдёт сам браузер */ } invalid.reportValidity(); return; }
+    clearTimeout(binding.timer); live = binding.state.id; save(binding);
+    /* Экран входа — отдельный шаг: «Назад» возвращает в заполненную форму. */
+    try { if (typeof enterViewV50 === 'function') enterViewV50('auth:wish', () => openAuth()); } catch { /* без истории переходов */ }
+    openAuth();
+  }, true);
+  window.addEventListener('pagehide', () => { if (bound && !signedIn()) { clearTimeout(bound.timer); save(bound); } });
+
+  /* Экран входа объясняет, зачем он открылся и что будет с формой. */
+  function paintLead() {
+    const draft = signedIn() ? null : read();
+    const lead = document.querySelector('#modal .auth-lead-v65');
+    if (!draft || !lead || lead.dataset.guestWishV121) return;
+    lead.dataset.guestWishV121 = '1';
+    lead.textContent = short(draft.fields.title) ? 'Войди или зарегистрируйся, чтобы опубликовать желание ' + named(draft) : 'Войди или зарегистрируйся, чтобы опубликовать желание';
+    document.querySelector('#modal .auth-draft-v113')?.remove();
+    const note = document.createElement('p'); note.className = 'auth-draft-v113 auth-draft-v121';
+    note.textContent = storageFailed
+      ? 'Сохранить черновик на устройстве не получилось. Войди в этой же вкладке и не обновляй страницу — форма останется заполненной. При регистрации с подтверждением почты желание придётся ввести заново.'
+      : (draft.photos ? 'Заполненная форма и фото сохранены' : 'Заполненная форма сохранена') + ' на этом устройстве. После входа откроем её — проверишь и опубликуешь сам.' + (photosFailed ? ' Фото сохранить не удалось: после обновления страницы их нужно выбрать заново.' : '');
+    lead.after(note);
+  }
+  const openAuthBase = openAuth;
+  openAuth = function () { const result = openAuthBase.apply(this, arguments); try { paintLead(); } catch { /* экран входа без пояснения */ } return result; };
+
+  /* Регистрация: отмечаем в аккаунте, что на устройстве остался черновик (только дата, без текста),
+     а если нужна почта — привязываем черновик к этому адресу, чтобы он не открылся другому аккаунту. */
+  const authSubmitBase = authSubmit;
+  /* Вход «видят» все открытые вкладки сайта. Черновик сам открывает только та, где человек вошёл:
+     вкладка из письма (в адресе был ключ входа) или вкладка, где только что был открыт экран входа. */
+  let hashLogin = /[#&]access_token=/.test(location.hash), authSeenAt = 0, actedHere = false;
+  authSubmit = async function (event) {
+    authSeenAt = Date.now();
+    const signup = event?.submitter?.value === 'signup', draft = signup ? read() : null;
+    const email = signup ? String(new FormData(event.target).get('email') || '') : '';
+    let unpatch = null;
+    if (draft && typeof db !== 'undefined' && db?.auth?.signUp) {
+      const auth = db.auth, base = auth.signUp, own = Object.prototype.hasOwnProperty.call(auth, 'signUp');
+      auth.signUp = function (credentials) { return base.call(this, { ...credentials, options: { ...(credentials?.options || {}), data: { ...(credentials?.options?.data || {}), [META]: new Date().toISOString() } } }); };
+      unpatch = () => { if (own) auth.signUp = base; else delete auth.signUp; };
+    }
+    let result;
+    try { result = await authSubmitBase.apply(this, arguments); } finally { unpatch?.(); }
+    authSeenAt = Date.now();
+    const waiting = read();
+    if (signup && waiting && !signedIn() && !overlayOpen()) {
+      write({ ...waiting, wait: await emailMark(email), updated: Date.now() });
+      modal({
+        title: 'Подтверди почту',
+        body: `<p>Мы отправили письмо со ссылкой для подтверждения.</p>
+<p>Черновик желания ${safe(named(waiting))}${storageFailed ? ' сохранить на устройстве не получилось: после подтверждения почты желание нужно будет ввести заново.' : (waiting.photos && !photosFailed ? ' и фото сохранены' : ' сохранён') + ' на этом устройстве. Открой ссылку из письма <strong>на этом же устройстве и в этом же браузере</strong> — форма откроется заполненной, а публиковать её будешь ты.'}</p>
+<p class="small muted">Если открыть письмо на другом устройстве или в другом браузере, черновика там не будет: он останется здесь и будет ждать 3 дня. Войди здесь — и он откроется.</p>
+<button class="btn block" type="button" onclick="closeModal()">Понятно</button>`
+      });
+    }
+    return result;
+  };
+
+  /* ---------- После входа ---------- */
+  let adopting = false, userMark = '', lastUser = null, timer = 0;
+  /* Черновик переходит в аккаунт: дальше работает обычный черновик аккаунта на этом устройстве. */
+  async function adopt(draft, actor, openForm = null) {
+    if (adopting || !signedIn() || user.id !== actor) return false;
+    adopting = true;
+    try {
+      const files = await loadPhotos(draft.id);
+      if (!signedIn() || user.id !== actor) return false;
+      const key = draftKeyV52('wish', actor), saved = { kind: 'wish', actor, id: draft.id, fields: draft.fields, updated: draft.updated };
+      try { localStorage.setItem(key, JSON.stringify(saved)); } catch { /* останется в памяти вкладки */ }
+      localDraftPhotosV52.set(key, files);
+      try { if (typeof queueDraftMediaV54 === 'function') await queueDraftMediaV54(key, () => draftMediaTransactionV54('readwrite', store => files.length ? store.put({ key, id: draft.id, files, updated: Date.now() }) : store.delete(key))); } catch { /* фото остались в памяти вкладки */ }
+      if (!signedIn() || user.id !== actor) return false;
+      let form = openForm;
+      if (!form?.isConnected) { openRequestEditor(null, {}); form = currentForm(); }
+      const binding = localDraftBindingsV52.get('wish');
+      if (!form?.elements?.title || !binding || binding.form !== form) return false;
+      const restored = await restoreLocalDraftV52(binding, 'wish', saved);
+      if (restored === false) return false;
+      for (const node of form.querySelectorAll('.draft-actions-v52, .guest-draft-v121, .guest-ask-v121')) node.remove();
+      drop();
+      const lost = Math.max(0, Number(draft.photos || 0) - files.length);
+      binding.status.textContent = 'Черновик, начатый до входа, восстановлен' + (files.length ? ' вместе с фото' : '') + (lost ? '. Фото восстановить не удалось — выбери их заново' : '') + '. Проверь его и опубликуй, когда будешь готов.';
+      say('Черновик восстановлен. Проверь его и опубликуй, когда будешь готов');
+      return true;
+    } finally { adopting = false; }
+  }
+  function conflict(draft, own, actor) {
+    modal({
+      title: 'Два черновика желания',
+      body: `<div class="draft-conflict-v121"><p>В этом аккаунте на устройстве уже сохранён черновик ${safe(named(own))} (${safe(when(own.updated))}).</p>
+<p>До входа здесь начато новое желание ${safe(named(draft))} (${safe(when(draft.updated))}).</p>
+<p class="small muted">На устройстве хранится один черновик желания для аккаунта. Ничего не заменено — выбери, какой оставить.</p>
+<button class="btn block" type="button" data-conflict-v121="new">Продолжить новое — прежний черновик удалить</button>
+<button class="btn ghost block" type="button" data-conflict-v121="old">Оставить прежний — новое удалить</button>
+<button class="btn ghost block" type="button" data-conflict-v121="later">Решить позже</button></div>`
+    });
+    const host = document.querySelector('#modal .draft-conflict-v121');
+    host?.addEventListener('click', async event => {
+      const choice = event.target.closest('[data-conflict-v121]')?.dataset.conflictV121;
+      if (!choice || !signedIn() || user.id !== actor) return;
+      for (const button of host.querySelectorAll('button')) button.disabled = true;
+      if (choice === 'new') {
+        if (typeof socialRpc === 'function' && own.id !== draft.id) socialRpc('draft_delete', { id: own.id }).catch(() => {});
+        closeModal(); await adopt(draft, actor);
+      } else if (choice === 'old') { drop(); closeModal(); openRequestEditor(null, {}); say('Оставлен прежний черновик. Нажми «Продолжить черновик», чтобы открыть его'); }
+      else { closeModal(); say('Оба черновика на месте. Новый предложим, когда откроешь форму желания'); }
+    });
+  }
+  function seenHere(actor) { try { const stamp = user.user_metadata?.[META]; if (stamp) localStorage.setItem(NOTE_KEY + actor, stamp); } catch { /* хранилище недоступно */ } }
+  /* Письмо открыли на другом устройстве: объясняем, где остался черновик. */
+  function explainOtherDevice(actor) {
+    try {
+      const stamp = user.user_metadata?.[META], age = Date.now() - Date.parse(stamp);
+      if (!stamp || !(age >= 0 && age < TTL) || localStorage.getItem(NOTE_KEY + actor) === stamp) return;
+      if (typeof requests !== 'undefined' && requests.some(r => r.buyer_id === actor)) return;          // желание уже опубликовано
+      if (typeof readLocalDraftV52 === 'function' && readLocalDraftV52('wish', actor)) return;           // черновик уже в этом аккаунте на этом устройстве
+      localStorage.setItem(NOTE_KEY + actor, stamp);
+      modal({
+        title: 'Черновик остался на другом устройстве',
+        body: `<p>Перед регистрацией ты начал заполнять желание. Его черновик сохранён только на том устройстве и в том браузере, где ты его заполнял, — сюда он не передаётся.</p>
+<p>Открой сайт там и войди в этот аккаунт: форма откроется заполненной. Черновик ждёт 3 дня.</p>
+<p class="small muted">Здесь желание можно создать заново.</p>
+<button class="btn block" type="button" onclick="closeModal();openRequest()">Создать желание здесь</button>
+<button class="btn ghost block" type="button" onclick="closeModal()">Понятно</button>`
+      });
+    } catch { /* без пояснения */ }
+  }
+  async function afterLogin(expected, tries = 0) {
+    clearTimeout(timer);
+    if (!signedIn() || user.id !== expected) return;
+    const again = () => { if (tries < 1200) timer = setTimeout(() => afterLogin(expected, tries + 1), 500); };
+    userMark = userMark || await emailMark(user.email);
+    if (!signedIn() || user.id !== expected) return;
+    const draft = read();
+    const profileReady = typeof profile !== 'undefined' && profile && profile.id === expected;
+    if (!draft || draft.wait && draft.wait !== userMark) {
+      /* Своего черновика на этом устройстве нет (или он ждёт другой аккаунт и этому не показывается). */
+      if (!draft && user.user_metadata?.[META]) { if (overlayOpen() || !profileReady || document.visibilityState === 'hidden') return again(); explainOtherDevice(expected); }
+      return;
+    }
+    seenHere(expected);                                                                       // черновик на этом устройстве: пояснение про другое устройство здесь не нужно
+    if (!actedHere) return;                                                                   // вошли не в этой вкладке или черновик давний: предложим кнопкой, сами не открываем
+    if (document.visibilityState === 'hidden') return again();                                // вкладка в фоне подождёт: черновик откроет та, на которую смотрит человек
+    if (overlayOpen() || (!profileReady && tries < 12) || typeof requestEditorState !== 'undefined' && requestEditorState?.busy) return again();
+    const own = typeof readLocalDraftV52 === 'function' ? readLocalDraftV52('wish', expected) : null;
+    if (own && own.id !== draft.id) return conflict(draft, own, expected);
+    if (!await adopt(draft, expected) && signedIn() && user.id === expected && read()) again();
+  }
+  /* ---------- Главная: напоминание о черновике с действиями «Продолжить» и «Удалить черновик» ---------- */
+  let barSignature = '';
+  function paintBar() {
+    const anchor = document.getElementById('wishBarV64');
+    if (!anchor) return;
+    const draft = read(), mine = draft && (!signedIn() ? true : !draft.wait || draft.wait === userMark);
+    const editing = !!(bound && bound.form.isConnected && overlayOpen()) || adopting;
+    const signature = mine && !editing ? [signedIn() ? user.id : 'guest', draft.id, draft.updated].join('|') : '';
+    let bar = document.getElementById('guestDraftBarV121');
+    if (signature === barSignature && (!!bar === !!signature)) return;
+    barSignature = signature;
+    if (!signature) { bar?.remove(); return; }
+    if (!bar) {
+      bar = document.createElement('section'); bar.id = 'guestDraftBarV121'; bar.className = 'guest-bar-v121'; bar.setAttribute('aria-label', 'Черновик желания');
+      bar.innerHTML = '<p></p><div><button type="button" class="btn ghost" data-guest-bar-v121="resume">Продолжить</button><button type="button" class="mini-link" data-guest-bar-v121="discard">Удалить черновик</button></div>';
+      bar.addEventListener('click', event => {
+        const action = event.target.closest('[data-guest-bar-v121]')?.dataset.guestBarV121, stored = read();
+        if (!action || !stored) return;
+        if (action === 'discard') { drop(); say('Черновик удалён'); return paintBar(); }
+        if (!signedIn()) { live = stored.id; openRequestEditor(null, {}); return; }
+        const actor = user.id, own = typeof readLocalDraftV52 === 'function' ? readLocalDraftV52('wish', actor) : null;
+        if (own && own.id !== stored.id) conflict(stored, own, actor); else void adopt(stored, actor);
+      });
+      anchor.after(bar);   // сразу под строкой желания — на первом экране
+    }
+    bar.querySelector('p').textContent = `Черновик желания ${named(draft)}${draft.photos ? ' с фото' : ''} сохранён на этом устройстве` + (signedIn() ? ' — он начат до входа.' : '.');
+  }
+  setInterval(() => {
+    const id = signedIn() ? user.id : null;
+    if (!id && overlayOpen() && document.querySelector('#modal .auth-lead-v65, #modal .auth-form-v65')) authSeenAt = Date.now();
+    if (id !== lastUser) {
+      lastUser = id; userMark = ''; clearTimeout(timer);
+      actedHere = !!id && (hashLogin || Date.now() - authSeenAt < 8000); if (id) hashLogin = false;
+      skipHero = id && heroTitle ? { title: heroTitle, until: Date.now() + 20000 } : null; heroTitle = '';
+      if (id) { bound = null; void afterLogin(id); }
+    }
+    try { paintBar(); } catch { /* главная без напоминания */ }
+  }, 300);
+
+  window.gimiGuestWishV121 = { read, drop };
+})();
+
+;
+/* clarity-v121.js */
+/* Гими v121 — понятные статусы ожидания, первый экран карточки и причины недоступных действий.
+
+   1. Статусы. Одна таблица соответствия «состояние на сервере → подпись и чей следующий шаг» для желания,
+      предложения, сделки и совместной покупки. Этап сделки, подтверждения сторон, наличие и то, кто написал
+      последним, приходят одним чтением public.gimi_states_v121() (только свои записи). Одна и та же подпись
+      показывается в карточке, в «Моих делах», в сделке и в уведомлениях. Если данных недостаточно —
+      нейтральное «Условия требуют уточнения»; пока данные не получены, остаётся прежняя общая подпись.
+   2. Первый экран. Вверху карточки — статус и главное действие; второстепенное (сверка с желанием, заметки,
+      история, срок актуальности) убрано в раскрывающиеся блоки. Ничего не удаляется: существующие кнопки и
+      блоки переносятся целиком, вместе со своими обработчиками.
+   3. Причины. Рядом с недоступным действием — краткая причина и следующий шаг (текстом, не подсказкой при
+      наведении). Причина берётся из тех же данных, по которым действие недоступно. Серверные проверки
+      остаются прежними: модуль только объясняет. */
+(function (root) {
+  'use strict';
+
+  const WHO = { you: 'Ваш шаг', seller: 'Шаг продавца', buyer: 'Шаг покупателя', sellers: 'Шаг продавцов', both: 'Нужны обе стороны', members: 'Шаг участников', none: '' };
+  const make = (key, label, who, hint, action, tone) => ({ key, label, who, whoText: WHO[who] || '', hint: hint || '', action: action || null, tone: tone || (who === 'you' ? 'act' : who === 'none' ? 'done' : 'wait') });
+
+  /* ---------- Сделка: чистая функция (её же проверяет supabase/tests/states_v121_unit.mjs) ---------- */
+  /* d — строка gimi_states_v121().deals; ctx: { deliveryUnknown, service, period } — то, что известно из снимка условий. */
+  function dealState(d, ctx) {
+    ctx = ctx || {};
+    const buyer = d.role === 'buyer', other = buyer ? 'seller' : 'buyer';
+    const open = { kind: 'deal', id: d.deal_id, label: 'Открыть сделку' }, chat = { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' };
+    const stage = d.status === 'cancelled' ? 'cancelled' : d.status === 'completed' ? 'completed' : d.stage;
+    switch (stage) {
+      case 'cancelled': return make('deal_cancelled', 'Сделка отменена', 'none', 'Причина и подробности сохранены в истории сделки.', open, 'stop');
+      case 'completed': return make('deal_completed', 'Сделка завершена', 'none', buyer ? 'Можно оставить отзыв продавцу.' : 'История сделки сохранена.', open, 'done');
+      case 'selected': {
+        const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
+        if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату передачи. Подтвердите её или предложите другую.', open);
+        if (!mine && ctx.deliveryUnknown) return make('deal_delivery', 'Нужно согласовать доставку', 'both', 'Способ и стоимость получения не указаны. Договоритесь в переписке, затем подтвердите условия в сделке.', chat, 'act');
+        if (!mine) return make('deal_confirm', 'Требуется подтверждение условий', 'you', 'Проверьте цену, получение и срок, затем подтвердите условия в сделке.', open);
+        if (!theirs) return make('deal_wait_confirm', buyer ? 'Продавец подтверждает условия' : 'Покупатель подтверждает условия', other, 'Вы подтвердили условия. Осталось подтверждение второй стороны.', chat);
+        return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Откройте сделку, чтобы увидеть текущий этап.', open, 'unclear');
+      }
+      case 'agreed':
+        if (d.availability === 'expected' && d.overdue) return make('deal_arrival_overdue', 'Срок поступления требует уточнения', buyer ? 'seller' : 'you', buyer ? 'Ожидаемая дата поступления прошла. Спросите продавца о новом сроке.' : 'Ожидаемая дата поступления прошла. Сообщите покупателю новый срок.', chat);
+        if (d.availability === 'expected') return make('deal_arrival', 'Ожидаем поступление товара', buyer ? 'seller' : 'you', (ctx.period ? 'Продавец ожидает поступление: ' + ctx.period + '. ' : '') + (buyer ? 'Продавец сообщит, когда заказ будет готов.' : 'Отметьте в сделке, когда заказ будет готов.'), buyer ? chat : open);
+        if (ctx.service) return buyer ? make('deal_work_wait', 'Ждём начала работы', 'seller', 'Условия согласованы. Продавец отметит начало работы.', chat) : make('deal_work_start', 'Отметьте начало работы', 'you', 'Условия согласованы. Отметьте в сделке, когда начнёте работу.', open);
+        return buyer ? make('deal_prepare', 'Продавец готовит заказ', 'seller', 'Условия согласованы. Продавец сообщит, когда заказ будет готов к передаче или отправлен.', chat) : make('deal_prepare_you', 'Подготовьте заказ к передаче', 'you', 'Условия согласованы. Отметьте в сделке, когда заказ готов или отправлен.', open);
+      case 'ready': return buyer ? make('deal_receive', 'Заказ готов к передаче', 'you', 'Получите заказ, проверьте его и подтвердите получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Вы отметили, что заказ готов. Покупатель подтвердит получение.', chat);
+      case 'shipped': return buyer ? make('deal_receive', 'Заказ отправлен', 'you', 'После получения проверьте заказ и подтвердите получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Вы отметили отправку. Покупатель подтвердит получение.', chat);
+      case 'started': return buyer ? make('deal_work', 'Продавец выполняет работу', 'seller', 'Продавец отметит, когда работа будет выполнена.', chat) : make('deal_work_you', 'Отметьте выполнение работы', 'you', 'Когда работа будет готова, отметьте это в сделке.', open);
+      case 'work_done': return buyer ? make('deal_check', 'Проверьте результат работы', 'you', 'Продавец отметил выполнение. Проверьте результат и подтвердите его в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Вы отметили выполнение работы. Покупатель проверит результат.', chat);
+      case 'received': return buyer ? make('deal_finish', 'Завершите сделку', 'you', 'Получение подтверждено. Завершите сделку — после этого можно оставить отзыв.', open) : make('deal_wait_finish', 'Покупатель завершает сделку', 'buyer', 'Получение подтверждено. Осталось завершение сделки покупателем.', chat);
+      default: return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Не удалось определить этап сделки. Откройте её, чтобы увидеть подробности.', open, 'unclear');
+    }
+  }
+
+  /* Какое своё действие у участника следующее, но пока недоступно, и почему (для блока причин в сделке). */
+  function dealBlocked(d, ctx) {
+    ctx = ctx || {};
+    const buyer = d.role === 'buyer';
+    if (d.status === 'cancelled' || d.status === 'completed') return null;
+    if (d.stage === 'selected') {
+      const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
+      if (!mine || theirs) return null;
+      return { label: buyer ? (ctx.service ? 'Подтвердить выполнение работы' : 'Подтвердить получение товара') : (ctx.service ? 'Работа начата' : 'Готов к передаче'), reason: 'Требуется подтверждение условий ' + (buyer ? 'продавцом' : 'покупателем'), next: { kind: 'terms', id: d.deal_id, label: 'Открыть условия' } };
+    }
+    if (!buyer) return null;
+    if (d.stage === 'agreed') return { label: ctx.service ? 'Подтвердить выполнение работы' : 'Подтвердить получение товара', reason: d.availability === 'expected' ? (d.overdue ? 'Срок поступления требует уточнения' : 'Ожидаем поступление товара') : (ctx.service ? 'Продавец ещё не начал работу' : 'Продавец готовит заказ'), next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
+    if (d.stage === 'started') return { label: 'Подтвердить выполнение работы', reason: 'Продавец выполняет работу', next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
+    return null;
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = { dealState, dealBlocked, WHO };
+  if (typeof document === 'undefined') return;
+
+  /* ---------- Состояния с сервера ---------- */
+  const TTL = 25000;
+  const st = { actor: null, at: 0, ok: false, deals: new Map(), offers: new Map(), loading: null, serial: 0 };
+  const safe = (fn, fallback) => { try { const v = fn(); return v === undefined ? fallback : v; } catch { return fallback; } };
+  const me = () => safe(() => (user ? user.id : null), null);
+  const list = name => safe(() => (name === 'requests' ? requests : name === 'offers' ? offers : name === 'deals' ? deals : name === 'crowd' ? crowdV200 : notifications) || [], []);
+  const html = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+  function reset(actor) { st.actor = actor; st.at = 0; st.ok = false; st.deals = new Map(); st.offers = new Map(); st.serial++; st.loading = null; }
+  function load(force) {
+    const actor = me();
+    if (st.actor !== actor) reset(actor);
+    if (!actor || safe(() => !db, true)) return null;
+    if (!force && st.at && Date.now() - st.at < TTL) return null;
+    if (st.loading) return st.loading;
+    const serial = st.serial;
+    st.loading = (async () => {
+      let fine = false;
+      try {
+        const { data, error } = await db.rpc('gimi_states_v121');
+        if (me() !== actor || serial !== st.serial) return;
+        if (error) throw error;
+        const dealsMap = new Map(), offersMap = new Map();
+        for (const d of (data && data.deals) || []) dealsMap.set(d.deal_id, d);
+        for (const o of (data && data.offers) || []) offersMap.set(o.offer_id, o);
+        st.deals = dealsMap; st.offers = offersMap; st.ok = true; fine = true;
+      } catch { /* Статусы остаются в прежнем общем виде; следующая попытка — чуть позже. */ }
+      finally {
+        if (me() === actor && serial === st.serial) { st.at = fine ? Date.now() : Date.now() - TTL + 9000; st.loading = null; schedule(); }
+      }
+    })();
+    return st.loading;
+  }
+  const stale = (delay = 0) => { st.at = Math.min(st.at, Date.now() - TTL + delay); };
+
+  /* ---------- Желание, предложение, совместная покупка ---------- */
+  const requestOf = id => list('requests').find(r => r.id === id) || null;
+  const localDeal = requestId => list('deals').find(d => d.request_id === requestId) || null;
+  const expired = r => safe(() => requestLifetimeExpired(r), false);
+  const period = (from, to) => (from ? safe(() => window.gimiAvailabilityV119.period(from, to || from), '') : '');
+  function dealContext(local, request) {
+    const goods = request ? safe(() => offerGoodsCategory(request.category), null) : null;
+    const unknown = !!local && local.offer_description != null && goods === true && safe(() => offerShippingCost({ description: local.offer_description, price: local.offer_price }) === null, false);
+    return { deliveryUnknown: unknown, service: goods === false };
+  }
+  function dealStateFor(local, request) {
+    const uid = me(), participant = !!uid && (local.buyer_id === uid || local.seller_id === uid), row = st.deals.get(local.id);
+    const open = participant ? { kind: 'deal', id: local.id, label: 'Открыть сделку' } : null;
+    if (participant && row) { const ctx = dealContext(local, request); ctx.period = period(row.expected_from, row.expected_to); return dealState(row, ctx); }
+    if (local.status === 'completed') return make('deal_completed', 'Сделка завершена', 'none', '', open, 'done');
+    if (local.status === 'cancelled') return make('deal_cancelled', 'Сделка отменена', 'none', '', open, 'stop');
+    if (!participant) return make('wish_chosen', 'Продавец выбран', 'none', '', null, 'done');
+    return st.ok ? make('deal_unclear', 'Условия требуют уточнения', 'none', 'Откройте сделку, чтобы увидеть текущий этап.', open, 'unclear') : null;
+  }
+  function offerState(o, request) {
+    const uid = me(); request = request || requestOf(o.request_id);
+    const seller = !!uid && o.seller_id === uid, buyer = !!uid && !!request && request.buyer_id === uid;
+    if (!seller && !buyer) return null;
+    const local = localDeal(o.request_id);
+    if (local) return local.offer_id === o.id ? dealStateFor(local, request) : make('offer_other', 'Выбрано другое предложение', 'none', seller ? 'Покупатель выбрал другого продавца.' : '', null, 'stop');
+    if (request && (request.status !== 'open' || request.is_hidden)) return make('wish_closed', 'Желание закрыто', 'none', '', null, 'stop');
+    const chat = { kind: 'chat', id: o.id, label: 'Открыть переписку' }, card = { kind: 'wish', id: o.request_id, label: 'Открыть предложение' };
+    if (o.valid_until && Date.parse(o.valid_until) <= Date.now()) return seller ? make('offer_expired', 'Срок предложения истёк', 'you', 'Обновите условия, если предложение ещё в силе.', card) : make('offer_expired', 'Срок предложения истёк', 'seller', 'Уточните у продавца, в силе ли условия.', chat);
+    const row = st.offers.get(o.id);
+    if (!row) return st.ok ? make('offer_unclear', 'Условия требуют уточнения', 'none', 'Откройте переписку, чтобы уточнить условия.', chat, 'unclear') : null;
+    const when = period(row.expected_from, row.expected_to), expected = row.availability === 'expected';
+    if (seller) {
+      if (row.last_from === 'buyer') return make('offer_answer', 'Покупатель ждёт ответа', 'you', 'Покупатель написал вам. Ответьте в переписке.', chat);
+      if (expected && row.overdue) return make('offer_arrival_overdue', 'Срок поступления требует уточнения', 'you', 'Ожидаемая дата поступления прошла. Укажите новый срок или наличие.', card);
+      if (expected) return make('offer_arrival', 'Ожидаем поступление товара', 'you', (when ? 'Ожидается: ' + when + '. ' : '') + (row.wait_answer === 'wait' ? 'Покупатель готов подождать.' : row.wait_answer === 'sooner' ? 'Покупателю нужно раньше.' : 'Отметьте поступление, когда товар придёт.'), card, 'wait');
+      return make('offer_wait_buyer', 'Покупатель выбирает', 'buyer', 'Предложение отправлено. Вопросы покупателя появятся в переписке.', chat);
+    }
+    if (row.last_from === 'buyer') return make('offer_wait_seller', 'Продавец готовит ответ', 'seller', 'Вы написали продавцу. Ответ появится в переписке и уведомлениях.', chat);
+    if (expected && row.overdue) return make('offer_arrival_overdue', 'Срок поступления требует уточнения', 'seller', 'Ожидаемая дата поступления прошла. Спросите продавца о новом сроке.', chat);
+    if (expected) return make('offer_arrival', 'Ожидаем поступление товара', 'seller', when ? 'Продавец ожидает поступление: ' + when + '.' : 'Продавец сообщит, когда товар поступит.', chat);
+    return make('offer_decide', 'Ждёт вашего решения', 'you', 'Сравните условия и выберите продавца или задайте вопрос.', null);
+  }
+  function wishState(r) {
+    const uid = me(), mine = !!uid && r.buyer_id === uid;
+    if (r.is_hidden) return make('wish_hidden', 'Скрыто модератором', 'none', '', null, 'stop');
+    const local = localDeal(r.id);
+    if (local) return dealStateFor(local, r);
+    if (r.status !== 'open') return make('wish_closed', 'Желание закрыто', 'none', mine ? 'История желания сохранена.' : '', null, 'stop');
+    if (expired(r)) return mine ? make('wish_expired', 'Срок актуальности истёк', 'you', 'Подтвердите желание, если покупка ещё нужна.', { kind: 'lifetime', id: r.id, label: 'Подтвердить или продлить' }) : make('wish_expired', 'Срок актуальности истёк', 'buyer', '', null, 'stop');
+    const own = list('offers').filter(o => o.request_id === r.id);
+    if (mine) {
+      if (!own.length) return make('wish_wait_offers', 'Ждём предложений', 'sellers', 'Продавцы видят желание в каталоге. Новые предложения появятся в уведомлениях.', { kind: 'share', id: r.id, label: 'Поделиться желанием' });
+      const asked = own.filter(o => (st.offers.get(o.id) || {}).last_from === 'buyer').length;
+      return make('wish_choose', 'Выберите предложение', 'you', 'Сравните условия и уточните доставку перед выбором продавца.' + (asked ? ' По ' + asked + ' из ' + own.length + ' продавец готовит ответ на ваш вопрос.' : ''), { kind: 'offers', id: r.id, label: 'Смотреть предложения · ' + own.length });
+    }
+    const my = uid ? own.find(o => o.seller_id === uid) : null;
+    if (my) return offerState(my, r);
+    return make('wish_open', 'Ищет предложения', 'sellers', uid ? 'Проверьте характеристики и предложите свой вариант.' : 'Войдите, чтобы предложить свой вариант.', { kind: 'offer', id: r.id, label: 'Предложить вариант' }, 'open');
+  }
+  function crowdState(c) {
+    const active = c.status === 'open' && new Date(c.ends_at) > new Date(), member = !!(c.joined || c.creator);
+    const members = Math.max(0, Number(c.members) || 0), target = Math.max(1, Number(c.target_size) || 1);
+    if (!active) return make('crowd_closed', 'Группа закрыта для новых участников', 'none', member ? 'Набор завершён. Условия и предложения продавцов сохранены ниже.' : 'Набор в эту группу завершён.', member ? null : { kind: 'crowds', id: c.id, label: 'Смотреть другие группы' }, 'stop');
+    const pricing = safe(() => crowdPricingV201(c), null), bids = pricing ? pricing.bids || [] : [], next = pricing ? pricing.next : null;
+    const join = member ? { kind: 'invite', id: c.id, label: 'Пригласить участников' } : null;
+    if (!bids.length) return make('crowd_wait_bids', 'Ждём предложений продавцов', 'sellers', 'Участников: ' + members + ' из ' + target + '. Продавцы предложат цену за штуку при нужном числе покупателей.', join);
+    if (pricing && pricing.best != null) return make('crowd_price', 'Порог цены достигнут', 'sellers', 'Набралось участников для цены продавца. Присоединение не оформляет покупку — подтверждение идёт отдельно.', join, 'wait');
+    return make('crowd_gather', 'Группа набирается', 'members', 'Участников: ' + members + ' из ' + target + '.' + (next && Number(next.missing) > 0 ? ' До цены продавца не хватает: ' + Number(next.missing) + '.' : ''), join);
+  }
+
+  /* ---------- Действия рядом со статусом и «следующий шаг» у причины ---------- */
+  /* Окно сделки не числится в истории переходов: перед уходом из него в переписку запоминаем его,
+     чтобы «Назад» вернул в сделку, а не на страницу под ней. Ключ общий с другими модулями сделки. */
+  function reopenDeal(id) { safe(() => enterViewV50('deal-flow:' + id, () => reopenDeal(id)), null); return safe(() => openDealFlow(id), null); }
+  function rememberDeal(source) {
+    safe(() => {
+      const panel = source && source.closest && source.closest('#dealFlowPanel'); if (!panel || typeof enterViewV50 !== 'function' || viewRestoringV50) return;
+      const probe = panel.querySelector('[onclick^="openDealScheduleV32("]'), id = probe && (probe.getAttribute('onclick').match(UUID) || [])[0]; if (!id) return;
+      if (viewCurrentV50 && viewCurrentV50.key === 'deal-flow:' + id) return;
+      enterViewV50('deal-flow:' + id, () => reopenDeal(id));
+      if (typeof viewModalOpenedV50 === 'function') viewModalOpenedV50();
+    }, null);
+  }
+  /* Кнопка перехода к предложениям стоит вверху карточки. Прежний механизм удобства держит на экране элемент с фокусом,
+     поэтому фокус переносится на сам раздел предложений — иначе прокрутка возвращается к кнопке. */
+  function toOffers() {
+    const node = document.getElementById('requestOffers'); if (!node) return false;
+    if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
+    safe(() => node.focus({ preventScroll: true }), null);
+    return safe(() => { scrollToOffersV51(); return true; }, false);
+  }
+  function run(kind, id, source) {
+    const call = (name, ...args) => safe(() => { const fn = window[name]; if (typeof fn === 'function') return fn(...args), true; return false; }, false);
+    if (kind === 'deal') return call('showDeal', id);
+    if (kind === 'chat') { rememberDeal(source); return call('openChat', id); }
+    if (kind === 'wish') return call('showRequest', id);
+    if (kind === 'offer') return call('openOffer', id);
+    if (kind === 'share') return call('shareWish', id);
+    if (kind === 'lifetime') return call('openRequestLifetime', id);
+    if (kind === 'invite') return call('inviteCrowdV44', id);
+    if (kind === 'support') return call('openSupportV30');
+    if (kind === 'mywishes') return safe(() => { activityMode = 'requests'; renderActivity(); return true; }, false);
+    if (kind === 'crowds') return safe(() => { if (document.querySelector('.overlay.show')) closeModal(); navigate('crowd'); return true; }, false);
+    if (kind === 'offers') {
+      if (document.getElementById('requestOffers') && safe(() => viewCurrentV50.key === 'request:' + id, false)) return toOffers();
+      call('showRequest', id); setTimeout(toOffers, 900); return true;
+    }
+    if (kind === 'terms') {
+      const panel = document.getElementById('dealFlowPanel'), fold = panel && panel.querySelector('.handover-v55 details');
+      if (fold) { fold.open = true; fold.scrollIntoView({ block: 'center' }); const s = fold.querySelector('summary'); if (s) s.focus({ preventScroll: true }); return true; }
+      return call('showDeal', id);
+    }
+    if (kind === 'quota') {
+      const box = source && source.closest('form') && source.closest('form').querySelector('.buyer-quota-v58');
+      if (box) { box.scrollIntoView({ block: 'center' }); box.setAttribute('tabindex', '-1'); box.focus({ preventScroll: true }); return true; }
+      return call('openBuyerSubscriptionV58');
+    }
+    if (kind === 'quota-retry') { const box = source && source.closest('form') && source.closest('form').querySelector('.buyer-quota-v58'); if (box) call('loadQuotaIntoV58', box); return true; }
+    return false;
+  }
+  document.addEventListener('click', event => {
+    const button = event.target.closest ? event.target.closest('[data-state-action-v121]') : null;
+    if (button) { event.preventDefault(); const [kind, id] = button.dataset.stateActionV121.split(':'); run(kind, id, button); return; }
+    if (event.target.closest && event.target.closest('.state-action-v121 > button.wish-next-v51')) setTimeout(toOffers, 0); /* после собственного обработчика кнопки */
+    if (event.target.closest && event.target.closest('button, .btn')) stale(1500); /* после действия пользователя состояния перечитываются */
+  }, true);
+
+  /* ---------- Отрисовка статуса ---------- */
+  const chipLabel = s => 'Статус: ' + s.label + (s.whoText ? '. ' + s.whoText : '');
+  function setChip(chip, s) {
+    if (chip.dataset.stateV121 === s.key && chip.textContent === s.label && chip.dataset.tone === s.tone) return;
+    chip.textContent = s.label; chip.dataset.stateV121 = s.key; chip.dataset.tone = s.tone; chip.classList.add('state-chip-v121'); chip.setAttribute('aria-label', chipLabel(s));
+  }
+  const chipHtml = s => `<span class="chip state-chip-v121" data-state-v121="${html(s.key)}" data-tone="${html(s.tone)}" aria-label="${html(chipLabel(s))}">${html(s.label)}</span>`;
+  const whoHtml = s => (s.whoText ? `<span class="state-who-v121" data-who-v121="${html(s.who)}">${html(s.whoText)}</span>` : '');
+  const actionHtml = (a, ghost) => (a ? `<button type="button" class="btn ${ghost ? 'ghost ' : ''}block" data-state-action-v121="${html(a.kind)}:${html(a.id)}">${html(a.label)}</button>` : '');
+  const whyHtml = (reason, next, id) => `<p class="why-v121" role="note"${id ? ` id="${html(id)}"` : ''}><span class="why-text-v121">${html(reason)}</span>${next ? ` <button type="button" class="mini-link why-next-v121" data-state-action-v121="${html(next.kind)}:${html(next.id || '')}">${html(next.label)}</button>` : ''}</p>`;
+  /* Блок статуса: подпись, чей шаг, пояснение, место для главного действия. Перерисовывается только при изменении. */
+  function fillBlock(block, s, extra) {
+    const sign = [s.key, s.label, s.who, s.hint, s.action ? s.action.kind + s.action.label : '', extra || ''].join('|');
+    if (block.dataset.signV121 === sign) {
+      /* Прежний код дописывает свой текст в первый абзац блока после загрузки предложений — возвращаем пояснение статуса. */
+      const hint = block.querySelector(':scope > .state-hint-v121'); if (hint && hint.textContent !== s.hint) hint.textContent = s.hint;
+      return false;
+    }
+    for (const node of block.querySelectorAll('[data-adopted-v121]')) block.after(node);
+    block.dataset.signV121 = sign; block.dataset.stateV121 = s.key; block.classList.add('state-block-v121');
+    block.innerHTML = `<div class="state-row-v121">${chipHtml(s)}${whoHtml(s)}</div>${s.hint ? `<p class="state-hint-v121">${html(s.hint)}</p>` : ''}<div class="state-action-v121"></div>${extra || ''}`;
+    return true;
+  }
+  const adopt = (block, node) => { const slot = block.querySelector('.state-action-v121'); if (slot && node && node.parentElement !== slot) { node.dataset.adoptedV121 = '1'; slot.append(node); } };
+  const overlay = () => document.querySelector('.overlay.show .modal') || null;
+  const viewKey = () => safe(() => String(viewCurrentV50.key || ''), '');
+
+  /* ---------- 1. Карточки желаний в лентах и «Моих делах» ---------- */
+  function paintWishCards() {
+    for (const card of document.querySelectorAll('article.wish-card[data-wish-id]')) {
+      const r = requestOf(card.dataset.wishId); if (!r) continue;
+      const s = wishState(r), chip = card.querySelector('.wish-top .chip'); if (!s || !chip) continue;
+      setChip(chip, s);
+      const button = card.querySelector('.wish-footer > button.btn.block');
+      if (button && s.key === 'wish_choose' && button.textContent !== s.action.label) button.textContent = s.action.label;
+    }
+  }
+
+  /* ---------- 2. Карточка желания: статус и главное действие вверху ---------- */
+  function paintWishDetail() {
+    const modalNode = overlay(), key = viewKey(); if (!modalNode || !key.startsWith('request:')) return;
+    const block = modalNode.querySelector('aside.next-step-v58'); if (!block) return;
+    const r = requestOf(key.slice(8)); if (!r) return;
+    const s = wishState(r); if (!s) return;
+    const mine = r.buyer_id === me(), a = s.action;
+    fillBlock(block, s);
+    const slot = block.querySelector('.state-action-v121');
+    /* Главное действие — существующая кнопка карточки, перенесённая наверх; новой кнопки нет, если есть прежняя. */
+    let existing = null;
+    if (a && a.kind === 'offers') { existing = modalNode.querySelector('button.wish-next-v51'); if (existing && existing.textContent !== a.label) existing.textContent = a.label; }
+    else if (a && a.kind === 'offer') existing = modalNode.querySelector('button[onclick^="openOffer("]');
+    else if (a && a.kind === 'deal') existing = modalNode.querySelector('button[onclick^="showDeal("]');
+    if (existing) adopt(block, existing);
+    const own = slot.querySelector('[data-state-action-v121]');
+    if (a && !existing && !own) slot.insertAdjacentHTML('beforeend', actionHtml(a, a.kind === 'share'));
+    if (existing && own) own.remove();
+    /* Пока предложений нет, кнопка «Смотреть предложения» не нужна: она остаётся в карточке, но не занимает первый экран. */
+    const nextButton = modalNode.querySelector('button.wish-next-v51');
+    if (nextButton && mine) { const hide = s.key === 'wish_wait_offers'; if (nextButton.hidden !== hide) nextButton.hidden = hide; }
+    foldLifetime(modalNode, r, s, mine);
+    /* В строке «категория · город» оставалось прежнее общее слово о состоянии («Активна», «Продавец выбран») — статус теперь один, выше. */
+    const meta = block.nextElementSibling, tail = meta && meta.matches('p.muted.small') ? meta.lastChild : null;
+    if (tail && tail.nodeType === 3) { const cut = tail.textContent.replace(/\s*·\s*(Активна|Закрыта|Продавец выбран|Сделка завершена|Сделка отменена|Срок актуальности истёк)\s*$/, ''); if (cut !== tail.textContent) tail.textContent = cut; }
+  }
+  /* Срок актуальности — настройка: сворачивается, пока до конца срока больше трёх дней. */
+  function foldLifetime(modalNode, r, s, mine) {
+    const panel = modalNode.querySelector('section.request-lifetime-panel'); if (!panel || !mine) return;
+    const left = r.expires_at ? (Date.parse(r.expires_at) - Date.now()) / 86400000 : null, calm = s.key !== 'wish_expired' && left != null && left > 3;
+    const fold = panel.parentElement && panel.parentElement.matches('details.fold-v121') ? panel.parentElement : null;
+    if (!calm) { if (fold) { fold.before(panel); fold.remove(); } return; }
+    if (fold) return;
+    const title = (panel.querySelector('b') || {}).textContent || 'Срок актуальности';
+    const wrap = document.createElement('details'); wrap.className = 'fold-v121'; wrap.dataset.foldV121 = 'lifetime';
+    wrap.innerHTML = `<summary><span>Срок актуальности</span><small>${html(title)}</small></summary>`;
+    panel.before(wrap); wrap.append(panel);
+  }
+
+  /* ---------- 3. Карточка предложения: статус, главное действие выше, второстепенное — в блоке ---------- */
+  const SECONDARY = node => node.matches('.fit-reason-v54, .fit-summary-v41, details.offer-fit, button.mini-link[onclick^="openOfferHistoryV54("]') || (node.tagName === 'DIV' && !!node.querySelector(':scope > .trade-offer-tools-v55'));
+  function paintOfferCards() {
+    for (const card of document.querySelectorAll('article.detailed-offer[data-offer-id]')) {
+      const o = list('offers').find(x => x.id === card.dataset.offerId); if (!o) continue;
+      const s = offerState(o);
+      let line = card.querySelector(':scope > .offer-state-v121');
+      if (s) {
+        const sign = s.key + '|' + s.label + '|' + s.who;
+        if (!line) { line = document.createElement('p'); line.className = 'offer-state-v121'; const rank = card.querySelector(':scope > .offer-rank-v41'); if (rank) rank.after(line); else card.prepend(line); }
+        if (line.dataset.signV121 !== sign) { line.dataset.signV121 = sign; line.innerHTML = chipHtml(s) + whoHtml(s); line.title = s.hint; }
+      } else if (line) line.remove();
+      const anchor = card.querySelector(':scope > details.offer-financial-v59'), primary = card.querySelector(':scope > .card-primary-v34');
+      if (anchor && primary && primary.children.length && primary.nextElementSibling !== anchor) anchor.before(primary);
+      const extra = [...card.children].filter(SECONDARY);
+      if (extra.length) {
+        let fold = card.querySelector(':scope > details.offer-more-v121');
+        if (!fold) { fold = document.createElement('details'); fold.className = 'fold-v121 offer-more-v121'; fold.innerHTML = '<summary><span>Сверка с желанием, заметка и история</span></summary>'; card.append(fold); }
+        for (const node of extra) fold.append(node);
+      }
+    }
+  }
+
+  /* ---------- 4. «Мои дела» → сделки ---------- */
+  function paintDealsList() {
+    const host = document.getElementById('activityContent'); if (!host || safe(() => activityMode !== 'deals', true)) return;
+    for (const button of host.querySelectorAll('article.card > button[onclick^="openArchivedDeal("]')) {
+      const id = (button.getAttribute('onclick').match(UUID) || [])[0], card = button.parentElement, chip = card.querySelector(':scope > .chip'); if (!id || !chip) continue;
+      const row = st.deals.get(id), local = list('deals').find(d => d.id === id);
+      let s = null;
+      if (row) { const request = requestOf(row.request_id), ctx = dealContext(local, request); ctx.period = period(row.expected_from, row.expected_to); s = dealState(row, ctx); }
+      else if (st.ok && chip.textContent.trim() === 'В работе') s = make('deal_unclear', 'Условия требуют уточнения', 'none', '', null, 'unclear');
+      if (!s) continue;
+      setChip(chip, s);
+      let who = card.querySelector(':scope > .state-who-v121');
+      if (s.whoText) { if (!who) { who = document.createElement('span'); who.className = 'state-who-v121'; chip.after(who); } if (who.textContent !== s.whoText) { who.textContent = s.whoText; who.dataset.whoV121 = s.who; } }
+      else if (who) who.remove();
+    }
+    /* Раздел пуст, потому что продавец ещё не выбран: причина и следующий шаг. */
+    const empty = host.querySelector(':scope > p.empty');
+    if (empty && !host.querySelector('.why-v121') && safe(() => !activityArchiveV34 && activityRoleV34 === 'buyer', false)) {
+      const uid = me(), mine = list('requests').filter(r => r.buyer_id === uid && r.status === 'open' && !r.is_hidden && !localDeal(r.id) && !expired(r));
+      const withOffers = mine.find(r => list('offers').some(o => o.request_id === r.id));
+      if (withOffers) empty.insertAdjacentHTML('afterend', whyHtml('Сначала выберите предложение — после выбора продавца здесь появится сделка.', { kind: 'offers', id: withOffers.id, label: 'Открыть предложения' }));
+      else if (mine.length) empty.insertAdjacentHTML('afterend', whyHtml('Сделка появится после выбора продавца. Пока ждём предложений по вашим желаниям.', { kind: 'mywishes', id: '', label: 'Мои желания' }));
+    }
+  }
+
+  /* ---------- 5. Сделка: статус и следующий шаг вверху, причина недоступного действия ---------- */
+  function paintDealDialog() {
+    const panel = document.getElementById('dealFlowPanel'); if (!panel || panel.classList.contains('loader')) return;
+    const next = panel.querySelector('section.deal-next-v36'), probe = panel.querySelector('[onclick^="openDealScheduleV32("]'); if (!next || !probe) return;
+    const id = (probe.getAttribute('onclick').match(UUID) || [])[0], row = id && st.deals.get(id);
+    let block = panel.querySelector(':scope > section.deal-state-v121');
+    if (!row) { if (block && !st.loading) block.remove(); return; }
+    const local = list('deals').find(d => d.id === id), request = requestOf(row.request_id), ctx = dealContext(local, request); ctx.period = period(row.expected_from, row.expected_to);
+    /* Этап на экране мог обновиться раньше, чем перечитаны состояния: тогда ждём свежих данных. */
+    const shown = (panel.dataset.flowRevision || '') + '|' + next.textContent.length;
+    if (panel.dataset.seenV121 && panel.dataset.seenV121 !== shown) stale();
+    panel.dataset.seenV121 = shown;
+    const s = dealState(row, ctx), blocked = dealBlocked(row, ctx);
+    if (!block) { block = document.createElement('section'); block.className = 'deal-state-v121'; panel.prepend(block); }
+    const why = blocked ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="dealWhyV121">${html(blocked.label)}</button>${whyHtml('Пока недоступно: ' + blocked.reason.charAt(0).toLowerCase() + blocked.reason.slice(1) + '.', blocked.next, 'dealWhyV121')}</div>` : '';
+    fillBlock(block, { ...s, action: null }, why);
+    if (block.nextElementSibling !== next) block.after(next);
+    const stageChip = panel.querySelector(':scope > span.chip:not(.state-chip-v121)');
+    if (stageChip && !stageChip.dataset.stageV121) { stageChip.dataset.stageV121 = '1'; stageChip.textContent = 'Этап: ' + stageChip.textContent; }
+  }
+
+  /* ---------- 6. Уведомления: статус желания в заголовке группы ---------- */
+  function paintNotifications() {
+    const host = document.getElementById('noticePanelV36'); if (!host) return;
+    const nodes = host.querySelectorAll('#notificationsList > details.notice-group-v36'); if (!nodes.length) return;
+    const groups = safe(() => noticeGroupsV36(notifications).sort((a, b) => Number(b.needs) - Number(a.needs) || Date.parse(b.rows[0].created_at) - Date.parse(a.rows[0].created_at)), []);
+    const tab = safe(() => noticeTabV36, 'reply'), shown = groups.filter(g => (tab === 'reply' ? g.needs : !g.needs));
+    if (shown.length !== nodes.length) return;
+    shown.forEach((group, index) => {
+      const summary = nodes[index].querySelector(':scope > summary'), r = group.rid ? requestOf(group.rid) : null; if (!summary) return;
+      const uid = me(), involved = r && uid && (r.buyer_id === uid || !!localDeal(r.id) || list('offers').some(o => o.request_id === r.id && o.seller_id === uid));
+      const s = involved ? wishState(r) : null; let chip = summary.querySelector('.state-chip-v121');
+      if (!s) { if (chip) chip.remove(); return; }
+      if (!chip) { chip = document.createElement('span'); chip.className = 'chip state-chip-v121'; summary.append(' ', chip); }
+      setChip(chip, s);
+    });
+  }
+
+  /* ---------- 7. Совместные покупки ---------- */
+  function paintCrowd() {
+    for (const card of document.querySelectorAll('article.crowd-card-v44[data-crowd-card-v43]')) {
+      const c = list('crowd').find(x => x.id === card.dataset.crowdCardV43), title = card.querySelector(':scope > h3'); if (!c || !title) continue;
+      const s = crowdState(c); let line = card.querySelector(':scope > .crowd-state-v121');
+      if (!line) { line = document.createElement('p'); line.className = 'crowd-state-v121'; title.after(line); }
+      if (line.dataset.signV121 !== s.key + s.label) { line.dataset.signV121 = s.key + s.label; line.innerHTML = chipHtml(s); }
+    }
+    const modalNode = overlay(), key = viewKey(); if (!modalNode || !key.startsWith('crowd:')) return;
+    const detail = modalNode.querySelector('section.crowd-detail-v52'), c = list('crowd').find(x => x.id === key.slice(6)); if (!detail || !c) return;
+    const s = crowdState(c), member = !!(c.joined || c.creator);
+    let block = detail.querySelector(':scope > .crowd-block-v121');
+    if (!block) { block = document.createElement('div'); block.className = 'crowd-block-v121'; detail.prepend(block); }
+    const closed = s.key === 'crowd_closed' && !member;
+    const why = closed ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="crowdWhyV121">Присоединиться</button>${whyHtml('Группа закрыта для новых участников.', s.action, 'crowdWhyV121')}</div>` : '';
+    fillBlock(block, { ...s, action: null }, why);
+    /* Главное действие — сразу после цены и набора; характеристики — ниже него. */
+    const join = detail.querySelector(':scope > button[onclick^="changeCrowdV200("]'), progress = detail.querySelector(':scope > section.crowd-progress-v52'), specs = detail.querySelector(':scope > section.request-details-v51');
+    const pivot = join || progress;
+    if (specs && pivot && (pivot.compareDocumentPosition(specs) & Node.DOCUMENT_POSITION_PRECEDING)) pivot.after(specs);
+  }
+
+  /* ---------- 8. Причины недоступных действий ---------- */
+  /* Лимит публикаций: данные — из блока лимита в форме (их вернул сервер); окончательно проверяет сервер при публикации. */
+  /* Остаток публикаций берётся из ответа сервера, которым заполнен блок лимита (метка добавляется при отрисовке блока);
+     если метки нет — из его текста: «Использовано N из M … Осталось K» либо прежнее «K из M публикаций осталось». */
+  safe(() => {
+    const base = quotaMarkupV58; if (typeof base !== 'function' || base.v121) return;
+    const wrapped = function (data) { const out = base.apply(this, arguments), left = Number(data && data.remaining), limit = Number(data && data.limit); return Number.isFinite(left) && Number.isFinite(limit) ? out + `<span hidden data-quota-left-v121="${left}" data-quota-limit-v121="${limit}"></span>` : out; };
+    wrapped.v121 = true; quotaMarkupV58 = wrapped;
+  }, null);
+  function quotaState(form) {
+    const box = form.querySelector('.buyer-quota-v58'); if (!box) return null;
+    const mark = box.querySelector('[data-quota-left-v121]');
+    if (mark) return { left: Number(mark.dataset.quotaLeftV121), limit: Number(mark.dataset.quotaLimitV121) };
+    const strong = box.querySelector('strong'), text = strong ? strong.textContent || '' : '';
+    let match = /^\s*Использовано\s+(\d+)\s+из\s+(\d+)/.exec(text);
+    if (match) { const rest = /Осталось\s+(\d+)/.exec(box.textContent || ''); return { left: rest ? Number(rest[1]) : Math.max(0, Number(match[2]) - Number(match[1])), limit: Number(match[2]) }; }
+    match = /^\s*(\d+)\s+из\s+(\d+)\s+публикаци/.exec(text);
+    return match ? { left: Number(match[1]), limit: Number(match[2]) } : null;
+  }
+  function paintQuota() {
+    const modalNode = overlay(), form = modalNode && modalNode.querySelector('form'), box = form && form.querySelector('.buyer-quota-v58');
+    if (!form || !box) return;
+    const quota = quotaState(form), out = !!quota && quota.left <= 0;
+    let note = form.querySelector('.quota-why-v121');
+    if (out && !note) {
+      box.insertAdjacentHTML('afterend', `<div class="quota-why-v121">${whyHtml('Лимит публикаций исчерпан. Опубликовать не получится, пока не начнётся новый период или не подключена подписка.', { kind: 'quota', id: '', label: 'Сведения о лимите' }, 'quotaWhyV121')}<button type="button" class="mini-link" data-state-action-v121="quota-retry:">Проверить снова</button></div>`);
+    } else if (!out && note) note.remove();
+    for (const button of form.querySelectorAll('button[type=submit], .wizard-actions-v59 button[data-main-action-v51]')) {
+      if (out) { if (button.getAttribute('aria-describedby') !== 'quotaWhyV121') button.setAttribute('aria-describedby', 'quotaWhyV121'); if (button.type === 'submit' && button.getAttribute('aria-disabled') !== 'true') button.setAttribute('aria-disabled', 'true'); }
+      else if (button.getAttribute('aria-describedby') === 'quotaWhyV121') { button.removeAttribute('aria-describedby'); button.removeAttribute('aria-disabled'); }
+    }
+  }
+  document.addEventListener('submit', event => {
+    const form = event.target; if (!form || !form.querySelector || !form.querySelector('.quota-why-v121')) return;
+    const quota = quotaState(form); if (!quota || quota.left > 0) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    const note = form.querySelector('.quota-why-v121'); note.scrollIntoView({ block: 'center' });
+    safe(() => toast('Лимит публикаций исчерпан. Подробности — в сведениях о лимите.'), null);
+  }, true);
+
+  /* Причины для существующих недоступных кнопок без пояснения; текст показывает общий механизм (.disabled-note-v54). */
+  const REASONS = [
+    { test: b => /^createBuyerOrderV58\(/.test(b.getAttribute('onclick') || ''), reason: b => (/уже активна/i.test(b.textContent) ? 'Подписка уже действует: новая понадобится, когда закончатся публикации или срок.' : 'Оформление подписки сейчас недоступно.'), next: b => (/уже активна/i.test(b.textContent) ? null : { kind: 'support', id: '', label: 'Написать в поддержку' }) },
+    { test: b => !!b.dataset.compareCountV58, label: () => 'Сравнить: отметьте минимум два предложения' },
+    { test: b => /^socialDo\(this,'react'/.test(b.getAttribute('onclick') || ''), label: b => b.textContent.trim() + ': свою запись оценить нельзя' },
+    { test: b => /Page|page|offset/.test(b.getAttribute('onclick') || '') && /←|Назад/.test(b.textContent), label: () => 'Назад: это первая страница' },
+    { test: b => /Page|page|offset/.test(b.getAttribute('onclick') || '') && /→|Дальше/.test(b.textContent), label: () => 'Дальше: это последняя страница' },
+  ];
+  function paintDisabled() {
+    for (const button of document.querySelectorAll('button:disabled')) {
+      if (button.dataset.whyV121 || button.closest('.blocked-v121')) continue;
+      const rule = REASONS.find(r => safe(() => r.test(button), false)); if (!rule) continue;
+      button.dataset.whyV121 = '1';
+      if (rule.label) { button.setAttribute('aria-label', rule.label(button)); continue; }
+      button.dataset.disabledReasonV54 = rule.reason(button);
+      const next = rule.next ? rule.next(button) : null; if (next) button.dataset.disabledNextV121 = next.kind + ':' + (next.id || '') + '|' + next.label;
+      /* Общий механизм пояснений следит только за появлением кнопок и атрибутом disabled — показываем причину сразу. */
+      safe(() => enhanceDisabledV54(button.parentElement || document), null);
+    }
+    for (const button of document.querySelectorAll('button[data-why-v121]:not(:disabled)')) { delete button.dataset.whyV121; if (button.dataset.disabledNextV121 !== undefined) delete button.dataset.disabledNextV121; }
+    /* «Следующий шаг» рядом с общей причиной: отдельная кнопка после пояснения. */
+    for (const link of document.querySelectorAll('.why-step-v121')) { const note = link.previousElementSibling, button = note && note.previousElementSibling; if (!note || !note.classList.contains('disabled-note-v54') || !button || !button.disabled || !button.dataset.disabledNextV121) link.remove(); }
+    for (const button of document.querySelectorAll('button:disabled[data-disabled-next-v121]')) {
+      const note = button.nextElementSibling; if (!note || !note.classList.contains('disabled-note-v54')) continue;
+      if (note.nextElementSibling && note.nextElementSibling.classList.contains('why-step-v121')) continue;
+      const [action, label] = button.dataset.disabledNextV121.split('|');
+      note.insertAdjacentHTML('afterend', `<button type="button" class="mini-link why-step-v121" data-state-action-v121="${html(action)}">${html(label)}</button>`);
+    }
+  }
+
+  /* ---------- Запуск ---------- */
+  let queued = false;
+  function paint() {
+    queued = false;
+    if (st.actor !== me()) reset(me()); /* выход или смена аккаунта: состояния прежнего пользователя не используются */
+    if (me()) load(false);
+    for (const step of [paintWishCards, paintWishDetail, paintOfferCards, paintDealsList, paintDealDialog, paintNotifications, paintCrowd, paintQuota, paintDisabled]) safe(step, null);
+  }
+  function schedule() { if (queued) return; queued = true; requestAnimationFrame(paint); }
+  function start() {
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'class'] });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { stale(); schedule(); } });
+    setInterval(() => { if (document.visibilityState === 'visible' && me()) { if (st.actor !== me()) reset(me()); schedule(); } }, 15000);
+    schedule();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else setTimeout(start, 0);
+
+  root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
+})(typeof window !== 'undefined' ? window : globalThis);
+

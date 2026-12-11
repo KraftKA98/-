@@ -147,7 +147,7 @@ function addUser(name, { moderator = false, city = 'Екатеринбург' } 
 }
 function session(who) {
   const exp = Math.floor(Date.now() / 1000) + 86400;
-  const user = { id: who.id, aud: 'authenticated', role: 'authenticated', email: who.email, email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
+  const user = { id: who.id, aud: 'authenticated', role: 'authenticated', email: who.email, email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: who.meta || {}, created_at: '2026-01-01T00:00:00Z' };
   return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: who.id, role: 'authenticated', exp, email: who.email })}.stand`, token_type: 'bearer', expires_in: 86400, expires_at: exp, refresh_token: 'stand-' + who.name, user };
 }
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -172,7 +172,7 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
         const byEmail = email => Object.values(people).find(x => x.email === String(email || '').trim().toLowerCase());
         if (p === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password') { const who = byEmail(body.email); if (!who || body.password === 'wrong-password') return json(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }); st.who = who; return json(200, session(who)); }
         if (p === '/auth/v1/token') return st.who ? json(200, session(st.who)) : json(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' });
-        if (p === '/auth/v1/signup') { const who = byEmail(body.email) || addUser(String(body.email).split('@')[0]); if (st.confirmEmail) return json(200, { id: who.id, aud: 'authenticated', role: 'authenticated', email: who.email, confirmation_sent_at: new Date().toISOString(), app_metadata: { provider: 'email' }, user_metadata: {}, identities: [{}], created_at: new Date().toISOString() }); st.who = who; return json(200, session(who)); }
+        if (p === '/auth/v1/signup') { const who = byEmail(body.email) || addUser(String(body.email).split('@')[0]); if (body.data && typeof body.data === 'object') who.meta = { ...(who.meta || {}), ...body.data }; /* данные регистрации (user_metadata) */ if (st.confirmEmail) return json(200, { id: who.id, aud: 'authenticated', role: 'authenticated', email: who.email, confirmation_sent_at: new Date().toISOString(), app_metadata: { provider: 'email' }, user_metadata: who.meta || {}, identities: [{}], created_at: new Date().toISOString() }); st.who = who; return json(200, session(who)); }
         if (p === '/auth/v1/logout') { st.who = null; return route.fulfill({ status: 204, headers: cors }); }
         if (p === '/auth/v1/user') { try { const sub = JSON.parse(Buffer.from((request.headers().authorization || '').split('.')[1], 'base64url').toString()).sub, who = Object.values(people).find(x => x.id === sub); if (who) { if (!st.who) st.who = who; return json(200, session(who).user); } } catch {} return json(401, { msg: 'no session' }); }
         return json(200, {});
@@ -220,4 +220,4 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
   };
   return st;
 }
-module.exports = { serve, openBrowser, addUser, people, admin, runAs, rpc, q, ROOT };
+module.exports = { serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };
