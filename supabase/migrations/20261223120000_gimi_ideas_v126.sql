@@ -131,7 +131,7 @@ $$;
 create or replace function gimi_v126_private.plain(p_text text)
 returns text language sql immutable set search_path = '' as $$
   select regexp_replace(replace(replace(coalesce(p_text, ''), E'\r\n', E'\n'), E'\r', E'\n'),
-    '[\u0001-\u0008\u000B\u000C\u000E-\u001F\u007F­​-‏‪-‮⁠-⁤﻿]', '', 'g')
+    '[\u0001-\u0008\u000B\u000C\u000E-\u001F\u007F\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]', '', 'g')
 $$;
 
 -- Одна строка: название, причина, пояснение.
@@ -143,7 +143,7 @@ $$;
 -- Многострочный текст: описание, официальный ответ.
 create or replace function gimi_v126_private.clean_text(p_text text)
 returns text language sql immutable set search_path = '' as $$
-  select btrim(regexp_replace(regexp_replace(regexp_replace(gimi_v126_private.plain(p_text), '[ \t ]+', ' ', 'g'), ' ?\n ?', E'\n', 'g'), '\n{3,}', E'\n\n', 'g'), E' \n')
+  select btrim(regexp_replace(regexp_replace(regexp_replace(gimi_v126_private.plain(p_text), '[ \t\u00A0]+', ' ', 'g'), ' ?\n ?', E'\n', 'g'), '\n{3,}', E'\n\n', 'g'), E' \n')
 $$;
 
 create or replace function gimi_v126_private.norm(p_text text)

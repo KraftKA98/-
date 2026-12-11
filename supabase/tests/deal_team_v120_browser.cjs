@@ -18,6 +18,14 @@ const shot = async (page, name, sel = '') => { if (!SHOTS) return; if (sel) awai
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const one = sql => admin(sql);
 const press = async (page, selector, wait = 700) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
+/* С v122 кнопка переписки сделки — «Связаться» с меню: диалог открывает пункт «Написать сообщение». Без модуля v122 диалог открывается сразу. */
+const teamChat = async (page, wait = 1800) => {
+  await press(page, `${M} [data-team-chat]`, 300);
+  const item = '.contact-pop-v122 [data-contact-act-v122="message"]';
+  await page.waitForFunction(sel => !!document.querySelector(sel) || !!document.querySelector('.overlay.show .modal [data-team-chat-v120]'), item, { timeout: 12000 }).catch(() => {});
+  if (await page.locator(item).count()) await page.locator(item).click({ timeout: 8000 });
+  await page.waitForTimeout(wait);
+};
 const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
 const calm = () => { try { admin('truncate gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); } catch {} }; /* только стенд: посев данных не должен упираться в ограничение частоты */
 const call = (who, name, action, data = {}) => { try { return S.rpc(who, name, { p_action: action, p_data: data }); } catch (e) { return { error: e.message, code: e.code }; } };
@@ -153,7 +161,7 @@ async function flow(browser, mode) {
   await press(e, `${M} [data-team-open="${A.deal}"]`, 2000);
 
   console.log('  — переписка от имени магазина');
-  await press(e, `${M} [data-team-chat]`, 1800);
+  await teamChat(e, 1800);
   check(`${tag}: сотрудник открыл диалог сделки, указано, что он пишет от имени магазина`, await e.locator(`${M} [data-team-chat-v120]`).count() === 1 && (await modalText(e)).includes(`Вы пишете от имени магазина «${shopName}»`), await modalText(e));
   const msg1 = `Здравствуйте! Заказ собираем ${n}`, msg2 = `Будет готов завтра к обеду ${n}`;
   await e.fill(`${M} [data-team-chat-form] [name=body]`, msg1);
@@ -183,7 +191,7 @@ async function flow(browser, mode) {
   check(`${tag}: ответственный за переписку получил уведомление о сообщении покупателя`, notices(anna, 'Новое сообщение по сделке') === 1);
   await e.evaluate(() => arrowBackV50()); await e.waitForTimeout(1800);
   check(`${tag}: «Назад» из диалога возвращает сотрудника в сделку`, await e.locator(`${M} [data-team-deal-v120]`).count() === 1 && await e.locator(`${M} [data-team-chat-v120]`).count() === 0, await modalText(e));
-  await press(e, `${M} [data-team-chat]`, 2000);
+  await teamChat(e, 2000);
   check(`${tag}: сотрудник видит ответ покупателя`, (await blockText(e, `${M} [data-team-chat-list]`)).includes(reply) && /Покупатель/.test(await blockText(e, `${M} [data-team-chat-list]`)));
   /* Владелец видит, кто писал. */
   await reload(o);
@@ -232,7 +240,7 @@ async function flow(browser, mode) {
 
   console.log('  — замена ответственного: доступ прежнего заканчивается сразу');
   await e.evaluate(id => gimiTeamV120.openDeal(id), A.deal); await e.waitForTimeout(1800);
-  await press(e, `${M} [data-team-chat]`, 1800);   /* у прежнего сотрудника открыт диалог */
+  await teamChat(e, 1800);   /* у прежнего сотрудника открыт диалог */
   await openDeal(o, A.deal);
   await press(o, blockOf(A.deal) + ' [data-team-act=assign]', 1400);
   check(`${tag}: в форме замены подставлены текущий сотрудник и его задачи`, (await o.locator(`${M} [data-team-form-v120] [name=employee] option:checked`).innerText()) === workA && await o.locator(`${M} [data-team-form-v120] [name=task][value=chat]`).isChecked() && !await o.locator(`${M} [data-team-form-v120] [name=task][value=handout]`).isChecked());
@@ -268,7 +276,7 @@ async function flow(browser, mode) {
   await press(b, `${M} [data-team-step=shipped]`, 400); await press(b, `${M} [data-team-step=shipped]`, 2600);
   check(`${tag}: выдача отмечена, автор события — сотрудник, в истории есть запись`, stage(A.deal) === 'shipped' && one(`select actor_id from hochu_workspace_private.events where deal_id = ${q(A.deal)} and stage = 'shipped'`) === boris.id && count('gimi_v120_private.history', `deal_id = ${q(A.deal)} and kind = 'handed'`) === 1, stage(A.deal));
   check(`${tag}: подтверждение получения остаётся только у покупателя`, !!team(boris, 'step', { deal_id: A.deal, step: 'received', revision: 99 }).error && !!stepAs(boris, A.deal, 'received').error && !!stepAs(owner, A.deal, 'received').error && stage(A.deal) === 'shipped');
-  await press(b, `${M} [data-team-chat]`, 1800);
+  await teamChat(b, 1800);
   check(`${tag}: новый ответственный видит прежнюю переписку сделки`, (await blockText(b, `${M} [data-team-chat-list]`)).includes(msg1) && (await blockText(b, `${M} [data-team-chat-list]`)).includes(reply));
   const back0 = notices(owner, 'Сделка вернулась к вам');
   const removed = social(owner, 'team_remove', { shop_id: shop, user_id: boris.id });
