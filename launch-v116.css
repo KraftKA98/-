@@ -1,6 +1,6 @@
 /* Гими 116 — точечные правки вёрстки на узких экранах. */
 /* Ссылки подвала на телефоне переносятся, а не вылезают за края. */
-@media (max-width:520px){.foot-links-v75{flex-wrap:wrap;row-gap:2px;max-width:100%}}
+@media (max-width:700px){.foot-links-v75{flex-wrap:wrap;row-gap:2px;max-width:100%}}
 /* Заголовок каталога и кнопка «Создать желание» не наезжают друг на друга на экранах 360px и уже. */
 @media (max-width:380px){#catalog .row.between:has(> .title-v76){flex-wrap:wrap;row-gap:8px}#catalog .row.between > .title-v76{flex:0 0 auto}}
 /* Длинное имя в ссылке-кнопке обрезается многоточием, а не посередине буквы. */
