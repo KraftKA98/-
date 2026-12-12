@@ -43,6 +43,8 @@ mark{background:var(--mark);color:inherit;padding:0 3px;border-radius:4px}
 .to-top[hidden]{display:none}
 .print-only{display:none}
 .draft-note{margin:0 0 16px}
+.meta.previous{margin-top:-2px}
+.meta.previous a{color:var(--link)}
 
 /* Оглавление раздела */
 .hub-lead{font-size:17px;margin:0 0 22px;max-width:62ch}
