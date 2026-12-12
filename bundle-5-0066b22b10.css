@@ -655,7 +655,7 @@ html[data-motion-v64="off"] .request-cover{animation:none!important}
 .push-offer-v72 .btn{background:#f4f1e8;color:#22382b;min-height:42px;flex:none}
 .push-offer-close-v72{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);color:#f4f1e8;font-size:20px}
 
-/* ---------- 73: вход через Telegram и VK ---------- */
+/* ---------- 73: вход через VK ID ---------- */
 .social-auth-v73{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding-top:14px;border-top:1px dashed #cfd3bf}
 .social-auth-v73>span{flex:1 1 100%;font-size:13.5px;color:var(--muted)}
 .social-auth-v73 .btn{flex:1 1 130px;background:var(--paper);color:var(--graphite);border:1px solid rgba(47,74,58,.18)}
@@ -1040,8 +1040,8 @@ html[data-theme-v78="dark"] .s-steps-v100 li::before,html[data-theme-v78="dark"]
 .seller-form-v101 .btn+.btn{margin-top:8px}
 @media(min-width:560px){.seller-type-v101{grid-template-columns:1fr 1fr}}
 
-/* Гимми 102: кнопки входа через Telegram и VK ID — видны на обеих вкладках окна входа. */
-form.auth-form-v65>.social-auth-v73{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;padding-top:16px;border-top:1px dashed #cfd3bf}
+/* Гимми 102: кнопка входа через VK ID — видны на обеих вкладках окна входа. */
+form.auth-form-v65>.social-auth-v73{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:18px;padding-top:16px;border-top:1px dashed #cfd3bf}
 form.auth-form-v65>.social-auth-v73>span{grid-column:1 / -1;flex:none;font-size:13.5px;color:var(--muted);text-align:center}
 .social-btn-v102{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:16px;background:var(--paper,#fffdf8);border:1px solid rgba(47,74,58,.18);color:var(--graphite);font-size:15px;font-weight:700;transition:background .2s var(--ease,ease),border-color .2s var(--ease,ease),transform .2s var(--ease,ease)}
 .social-mark-v102{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a);font-style:normal;font-size:12.5px;font-weight:800;letter-spacing:-.02em}

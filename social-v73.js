@@ -1,13 +1,9 @@
-/* Гимми 73 — вход через Telegram и VK ID. Вход работает, когда в config.js заполнены telegramBotId и/или vkAppId,
-   а на сервере заданы ключи провайдеров.
-   Гимми 102: кнопки видны в окне входа всегда, на обеих вкладках. Пока способ не подключён, на кнопке стоит «скоро»
-   и нажатие честно об этом говорит. Значки — нейтральные метки в цветах сайта, не логотипы сервисов. */
+/* Вход через VK ID. Кнопка появляется только после настройки vkAppId и серверных ключей. */
 (() => {
   const cfg = () => window.HOCHU_CONFIG || {};
-  const telegramId = () => String(cfg().telegramBotId || '').trim();
   const vkId = () => String(cfg().vkAppId || '').trim();
   const endpoint = () => String(cfg().supabaseUrl || '').replace(/\/$/, '') + '/functions/v1/gimi-social-login-v73';
-  const MESSAGES = { not_configured: 'Этот способ входа ещё не подключён', bad_signature: 'Не удалось подтвердить вход. Попробуй ещё раз', expired: 'Вход устарел. Попробуй ещё раз', vk_exchange_failed: 'VK не подтвердил вход. Попробуй ещё раз' };
+  const MESSAGES = { not_configured: 'Вход через VK ID ещё не подключён', vk_exchange_failed: 'VK не подтвердил вход. Попробуй ещё раз' };
   const VK_KEY = 'gimi-vk-login-v73', CONSENT_KEY = 'gimi-consent-v73';
   const random = length => { const bytes = crypto.getRandomValues(new Uint8Array(length)); return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, length); };
 
@@ -21,31 +17,6 @@
     if (document.getElementById('overlay').classList.contains('show')) closeModal();
     toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гимми' : 'Вход в Гимми выполнен');
     await refreshAll();
-  }
-
-  /* ---------- Telegram ---------- */
-  let telegramReady = null;
-  function loadTelegram() {
-    if (window.Telegram?.Login) return Promise.resolve();
-    telegramReady ||= new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://telegram.org/js/telegram-widget.js?22';
-      script.async = true;
-      script.onload = resolve;
-      script.onerror = () => { telegramReady = null; reject(new Error('Не удалось связаться с Telegram')); };
-      document.head.append(script);
-    });
-    return telegramReady;
-  }
-  function loginTelegram() {
-    /* Окно Telegram открывается только из обработчика нажатия, поэтому скрипт загружается заранее. */
-    if (!window.Telegram?.Login) { loadTelegram().catch(() => {}); throw new Error('Telegram ещё загружается. Нажми ещё раз'); }
-    return new Promise((resolve, reject) => {
-      window.Telegram.Login.auth({ bot_id: telegramId(), request_access: true }, user => {
-        if (!user) return reject(new Error('Вход через Telegram отменён'));
-        finish('telegram', Object.fromEntries(Object.entries(user).map(([key, value]) => [key, String(value)]))).then(resolve, reject);
-      });
-    });
   }
 
   /* ---------- VK ID: OAuth 2.1 с PKCE ---------- */
@@ -85,16 +56,15 @@
     row.className = 'social-auth-v73';
     const button = (provider, mark, label, ready) => `<button type="button" class="social-btn-v102" data-social-v73="${provider}"${ready ? '' : ' data-soon-v102'}><i class="social-mark-v102" aria-hidden="true">${mark}</i><span>${label}</span>${ready ? '' : '<em>скоро</em>'}</button>`;
     /* Гимми 113: пока ни один способ не подключён, заглушки «скоро» не показываем. */
-    if (!telegramId() && !vkId()) return result;
-    row.innerHTML = '<span>Или без пароля — через</span>' + button('telegram', 'Tg', 'Telegram', !!telegramId()) + button('vk', 'VK', 'VK ID', !!vkId());
+    if (!vkId()) return result;
+    row.innerHTML = '<span>Или без пароля — через</span>' + button('vk', 'VK', 'VK ID', true);
     form.append(row);
-    if (telegramId()) loadTelegram().catch(() => {});
     return result;
   };
   document.addEventListener('click', async event => {
     const button = event.target.closest?.('[data-social-v73]');
-    if (!button) return;
-    if (button.hasAttribute('data-soon-v102')) return toast('Вход через ' + (button.dataset.socialV73 === 'telegram' ? 'Telegram' : 'VK ID') + ' скоро заработает. Пока войди по почте.');
+    if (!button || button.dataset.socialV73 !== 'vk') return;
+    if (!vkId()) return toast('Вход через VK ID пока не подключён. Войди по почте.');
     const form = button.closest('form');
     const missing = form && [form.elements.consent_terms, form.elements.consent].find(field => field && !field.checked);
     if (missing) {
@@ -104,7 +74,7 @@
       return missing.focus();
     }
     button.disabled = true;
-    try { await (button.dataset.socialV73 === 'telegram' ? loginTelegram() : loginVk()); }
+    try { await loginVk(); }
     catch (error) { toast(String(error.message || error)); }
     finally { button.disabled = false; }
   });

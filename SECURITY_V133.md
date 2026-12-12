@@ -26,6 +26,6 @@ Validation:
 - Edge handler tests with mocked Auth and database; no real account deletion.
 - Focused DOM tests for intent creation, wrong-account rejection, separate confirmation and upload retries.
 - Chromium guest navigation at 320, 390 and 1440 px; iframe tests with and without sandbox/scripts.
-- A physical iPhone and real Telegram/VK/SMS provider flows require a separate check when those providers are connected.
+- A physical iPhone and real VK/SMS provider flows require a separate check when those providers are connected.
 
 Rollback for an incident must be coordinated: reverting the client while avatar validation remains mandatory will reject old unchecked avatar uploads. Do not weaken RLS or expose service_role to solve upload failures. Keep the new image lease RPCs deployed while the new sanitizer is serving traffic.

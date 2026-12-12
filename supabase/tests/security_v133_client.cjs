@@ -34,7 +34,7 @@ async function app(email=''){
  form.elements.confirmation.value='УДАЛИТЬ';form.elements.understood.checked=true;form.dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();
  check('explicit confirmation sends exactly one request',a.ops.filter(p=>p.op==='begin_reauthenticated').length===1);
  check('receipt saved and intent cleared',!!w.localStorage.getItem('hochu_deletion_receipt_v31')&&!w.sessionStorage.getItem('gimi_delete_intent_v133'));a.close();
- a=await app('tg1@login.xn--c1akap.xn--p1ai');w=a.w;w.openAccountDeletionV31();check('Telegram account does not demand nonexistent password',!w.document.querySelector('[name=password]'));a.close();
+ a=await app('vk1@login.xn--c1akap.xn--p1ai');w=a.w;w.openAccountDeletionV31();check('external account does not demand nonexistent password',!w.document.querySelector('[name=password]'));a.close();
  a=await app('fixture@example.invalid');w=a.w;w.openAccountDeletionV31();check('email/password deletion retained',!!w.document.querySelector('[name=password]'));a.close();
  // Actual photo wrapper with controlled transfer and validation responses.
  const dom=new JSDOM('',{url:'https://gimi.invalid/',runScripts:'outside-only'});w=dom.window;

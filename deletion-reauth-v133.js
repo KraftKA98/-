@@ -87,7 +87,7 @@
     if (password) baseOpen();
     else modal({ title: 'Удаление аккаунта', body: '<p class="notice">Для удаления сначала подтвердите, что аккаунт принадлежит вам. После нового входа потребуется отдельное подтверждение удаления.</p>' });
     const box = document.createElement('section'); box.className = 'card';
-    box.innerHTML = `<p class="small muted">${password ? 'Вошли без пароля? ' : ''}Подтвердите новый вход тем же способом: по телефону, через Telegram или VK. Вход в другой аккаунт не подтвердит удаление.</p><button type="button" class="btn ghost block" data-delete-start-v133>Подтвердить вход${password ? ' вместо пароля' : ''}</button>`;
+    box.innerHTML = `<p class="small muted">${password ? 'Вошли без пароля? ' : ''}Подтвердите новый вход тем же способом: по телефону или через VK ID. Вход в другой аккаунт не подтвердит удаление.</p><button type="button" class="btn ghost block" data-delete-start-v133>Подтвердить вход${password ? ' вместо пароля' : ''}</button>`;
     $('modal').append(box);
   };
   const baseAuth = openAuth;
