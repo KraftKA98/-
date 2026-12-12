@@ -584,7 +584,7 @@
       try {
         const info = infoOf(offer, request), t = tpl(html), card = t.content.firstElementChild, cell = card?.querySelector('.offer-brief-v59')?.children[1], strong = cell?.querySelector('strong');
         if (!strong) return html;
-        strong.insertAdjacentHTML('afterend', `<small class="unit-v122" data-unit-v122="${info.declared && !info.error ? info.unit : info.lot ? 'lot' : 'unknown'}">${safe(nearText(info))}</small>`);
+        strong.insertAdjacentHTML('afterend', `<small class="unit-v122" data-unit-v122="${info.declared && !info.error ? info.unit : info.lot ? 'lot' : 'unknown'}">${safe(info.declared && !info.error ? nearText(info) : info.lot ? unitText(info) : 'Не указано, за что цена')}</small>`);
         if (info.declared && !info.error) for (const small of cell.querySelectorAll('small:not(.unit-v122)')) if (/^За всё количество:/.test(small.textContent)) small.remove();
         return t.innerHTML;
       } catch { return html; }
@@ -675,7 +675,7 @@
       const modalNode = document.querySelector('.overlay.show #modal');
       if (modalNode) {
         const id = modalNode.querySelector('#requestOffers')?.dataset.requestId, price = modalNode.querySelector('.request-price-v49 .price'), request = id && rows.find(r => r.id === id);
-        if (price && request) { const unit = wishUnit(request.description, quantityOf(request)); note(price, 'wish', unit.label, wishKind(unit), 'afterend'); }
+        if (price && request) { const unit = wishUnit(request.description, quantityOf(request)); note(price, 'wish', unit.declared ? unit.label : 'Не указано, за что бюджет', wishKind(unit), 'afterend'); }
         for (const node of modalNode.querySelectorAll('.chat-offer-summary [data-auction-offer-price]')) {
           const offer = list.find(o => o.id === node.dataset.auctionOfferPrice); if (!offer) continue;
           const agreed = dealTerms(offer), info = agreed ? parse(agreed.price, agreed.description) : infoOf(offer);

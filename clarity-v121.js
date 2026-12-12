@@ -139,7 +139,7 @@
       if (row.last_from === 'buyer') return make('offer_answer', 'Покупатель ждёт ответа', 'you', 'Покупатель написал вам. Ответьте в переписке.', chat);
       if (expected && row.overdue) return make('offer_arrival_overdue', 'Срок поступления требует уточнения', 'you', 'Ожидаемая дата поступления прошла. Укажите новый срок или наличие.', card);
       if (expected) return make('offer_arrival', 'Ожидаем поступление товара', 'you', (when ? 'Ожидается: ' + when + '. ' : '') + (row.wait_answer === 'wait' ? 'Покупатель готов подождать.' : row.wait_answer === 'sooner' ? 'Покупателю нужно раньше.' : 'Отметьте поступление, когда товар придёт.'), card, 'wait');
-      return make('offer_wait_buyer', 'Покупатель выбирает', 'buyer', 'Предложение отправлено. Вопросы покупателя появятся в переписке.', chat);
+      return make('offer_wait_buyer', 'Ждём решения покупателя', 'buyer', 'Предложение отправлено. Если будут вопросы, покупатель напишет в чат.', chat);
     }
     if (row.last_from === 'buyer') return make('offer_wait_seller', 'Продавец готовит ответ', 'seller', 'Вы написали продавцу. Ответ появится в переписке и уведомлениях.', chat);
     if (expected && row.overdue) return make('offer_arrival_overdue', 'Срок поступления требует уточнения', 'seller', 'Ожидаемая дата поступления прошла. Спросите продавца о новом сроке.', chat);
@@ -238,13 +238,13 @@
   }, true);
 
   /* ---------- Отрисовка статуса ---------- */
-  const chipLabel = s => 'Статус: ' + s.label + (s.whoText ? '. ' + s.whoText : '');
+  const chipLabel = s => 'Статус: ' + s.label + (s.whoText && s.key !== 'offer_wait_buyer' ? '. ' + s.whoText : '');
   function setChip(chip, s) {
     if (chip.dataset.stateV121 === s.key && chip.textContent === s.label && chip.dataset.tone === s.tone) return;
     chip.textContent = s.label; chip.dataset.stateV121 = s.key; chip.dataset.tone = s.tone; chip.classList.add('state-chip-v121'); chip.setAttribute('aria-label', chipLabel(s));
   }
   const chipHtml = s => `<span class="chip state-chip-v121" data-state-v121="${html(s.key)}" data-tone="${html(s.tone)}" aria-label="${html(chipLabel(s))}">${html(s.label)}</span>`;
-  const whoHtml = s => (s.whoText ? `<span class="state-who-v121" data-who-v121="${html(s.who)}">${html(s.whoText)}</span>` : '');
+  const whoHtml = s => (s.whoText && s.key !== 'offer_wait_buyer' ? `<span class="state-who-v121" data-who-v121="${html(s.who)}">${html(s.whoText)}</span>` : '');
   const actionHtml = (a, ghost) => (a ? `<button type="button" class="btn ${ghost ? 'ghost ' : ''}block" data-state-action-v121="${html(a.kind)}:${html(a.id)}">${html(a.label)}</button>` : '');
   const whyHtml = (reason, next, id) => `<p class="why-v121" role="note"${id ? ` id="${html(id)}"` : ''}><span class="why-text-v121">${html(reason)}</span>${next ? ` <button type="button" class="mini-link why-next-v121" data-state-action-v121="${html(next.kind)}:${html(next.id || '')}">${html(next.label)}</button>` : ''}</p>`;
   /* Блок статуса: подпись, чей шаг, пояснение, место для главного действия. Перерисовывается только при изменении. */

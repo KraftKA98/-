@@ -3,7 +3,15 @@ const priorOffersV33=new Map();let priorTimerV33=null,priorStampV33=null;
 async function outcomesRpcV33(action,data={}){const{data:result,error}=await db.rpc('hochu_outcomes_v33',{p_action:action,p_data:data});if(error)throw error;return result}
 function resetOutcomesV33(){priorOffersV33.clear();clearTimeout(priorTimerV33);priorStampV33=null;document.querySelectorAll('[data-prior-v33]').forEach(n=>n.remove())}
 function offerDaysV33(o){const v=offerTerms(o).handover_days;return v==null?null:Number(v)}
-function offerDaysTextV33(o){const t=offerTerms(o),days=offerDaysV33(o);return [days==null?'':days===0?'Сегодня (по словам продавца)':'В течение '+days+' дн. (по словам продавца)',t.handover].filter(Boolean).join(' · ')||'Нужно уточнить'}
+function offerDaysTextV33(o){
+ const t=offerTerms(o), days=offerDaysV33(o), handover=String(t.handover||'').trim();
+ const today=days===0||/^сегодня$/iu.test(handover);
+ const sent=new Date(o.updated_at||o.created_at||NaN), now=new Date();
+ if(today&&(!Number.isFinite(sent.getTime())||sent.toDateString()!==now.toDateString()))return 'Уточнить у продавца';
+ if(today)return /^сегодня$/iu.test(handover)||!handover?'Сегодня, по словам продавца':'Сегодня · '+handover;
+ const lead=days==null?'':'В течение '+days+' дн.';
+ return [...new Set([lead,handover].filter(Boolean))].join(' · ')||'Уточнить у продавца';
+}
 function offerTotalV33(o){const r=requests.find(r=>r.id===o.request_id);if(!r)return null;const shipping=offerGoodsCategory(r.category)?offerShippingCost(o):0;return shipping==null?null:Number(o.price)+shipping}
 function offerSortValueV33(o,sort){return (sort==='days'?offerDaysV33(o):offerTotalV33(o))??Infinity}
 function offerBadgesV33(o){const rows=offers.filter(x=>x.request_id===o.request_id),t=offerTerms(o),known=offerTotalV33(o),days=offerDaysV33(o),badges=[];

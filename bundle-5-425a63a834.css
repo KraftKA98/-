@@ -1508,6 +1508,18 @@ p.empty+.why-v121{margin-top:12px}
 /* Раздел предложений получает фокус программно после перехода к нему — без рамки вокруг всего раздела. */
 [data-offers-head-v121]:focus { outline: none; }
 
+/* Wish details: avoid repeating the same contact affordance below the status. */
+#modal:has(.next-step-v58 [data-state-action-v121^="chat:"]) .request-actions-v49 > button[onclick^="openBuyerChatV50("],
+#modal:has(.next-step-v58 [data-state-action-v121^="chat:"]) #requestOffers .detailed-offer:has(.offer-state-v121 [data-state-v121="offer_wait_buyer"]) .card-primary-v34:has(>button[onclick^="openChat("]){display:none!important}
+#modal:has(.next-step-v58 [data-state-action-v121^="chat:"]) .request-actions-v49{position:static;margin:8px 0;padding:0;background:none;box-shadow:none}
+#modal .auction-summary-v132>summary{display:flex;gap:12px;align-items:center;justify-content:space-between;cursor:pointer;font-weight:700}
+#modal .auction-summary-v132>summary>span::before{content:"▸";margin-inline-end:7px}
+#modal .auction-summary-v132[open]>summary>span::before{content:"▾"}
+#modal .auction-summary-v132>summary>strong{white-space:nowrap}
+#modal [data-question-ask] button[type="submit"]{background:transparent;color:var(--deep,#284438);border:1px solid currentColor;box-shadow:none}
+#modal .wish-offers-v132{margin-block-start:16px}
+#modal .request-price-v49 .unit-near-v122{font-size:.8rem;white-space:normal}
+
 /* contact-v122.css */
 /* Гимми 122 — кнопка «Связаться» и компактное меню способов связи. */
 .contact-btn-v122::after{content:"▾";display:inline-block;margin-left:6px;font-size:.8em;line-height:1;opacity:.75}
