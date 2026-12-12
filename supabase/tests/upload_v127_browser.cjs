@@ -247,7 +247,8 @@ async function flow(browser, mode) {
   check(`${tag}: передача шла с ключом входа пользователя в заголовке, без перезаписи и без ключей в адресе`, store.posts[0].bearer && store.posts[0].upsert === 'false' && !store.posts[0].secretInUrl && store.posts[0].who === a.name, store.posts[0]);
   check(`${tag}: путь файла — в папке отправителя и этого чата`, store.posts[0].name.startsWith(a.id + '/' + chat + '/') && /\.zip$/.test(store.posts[0].name), store.posts[0].name);
   check(`${tag}: в переписке появилось сообщение с файлом`, await until(() => p.evaluate(name => [...document.querySelectorAll('.overlay.show .dm-file b')].some(el => el.textContent.includes(name)), BIG.name), 9000));
-  check(`${tag}: объявлено об отправке`, /Сообщение с файлом «Архив с документами\.zip» отправлено\./.test((await view(p)).live) || w.live.some(t => /отправлено/.test(t)), [(await view(p)).live, w.live]);
+  /* Объявление ставится с задержкой 400 мс (чтобы чтец не перебивал сам себя), поэтому ждём его, а не читаем область сразу. */
+  check(`${tag}: объявлено об отправке`, w.live.some(t => /отправлено/.test(t)) || await until(async () => /Сообщение с файлом «Архив с документами\.zip» отправлено\./.test((await view(p)).live), 3000), [(await view(p)).live, w.live]);
 
   console.log('  — клавиатура');
   await p.focus(PICK);
