@@ -92,3 +92,5 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
   .offer-brief-v59>div:nth-child(2){grid-template-columns:minmax(0,1fr)}
   .offer-brief-v59 .offer-quick-v51{grid-column:1;grid-row:auto;align-self:start;justify-self:start}
 }
+/* v129: длинные слова в узких ячейках таблицы «было → стало» переносятся по слогам, а не рвутся посреди слова. */
+.summary-diff-v122 th,.summary-diff-v122 td{-webkit-hyphens:auto;hyphens:auto}
