@@ -401,6 +401,8 @@ async function neighbours(browser) {
   const stepButton = `${M} #dealFlowPanel button[onclick*="updateDealFlow"]`;
   const had = await p.locator(stepButton).count();
   if (had) { await press(p, stepButton, 2600); }
+  // v122: перед подтверждением условий открывается сводка — подтверждаем её главной кнопкой (без v122 строка ничего не делает)
+  if (await p.locator('[data-terms-agree-confirm-v122]').count()) await press(p, '[data-terms-agree-confirm-v122]', 2600);
   check('после шага сделки карточка перерисована, блок помощи остался один', had > 0 && await p.locator(`${M} #dealFlowPanel [data-deal-help-v123]`).count() === 1 && await p.locator(`${M} #dealFlowPanel [data-support-v61]`).count() === 0, [had, await modalText(p)]);
   await openForm(p, D.deal);
   check('в форме показан текущий этап сделки, взятый с сервера', (await blockText(p, FORM)).includes('Этап / ' + await p.evaluate(id => dealStageLabels[gimiDealHelpV123.state(id).deal.stage], D.deal)) && one(`select stage from hochu_workspace_private.flow where deal_id = ${q(D.deal)}`) === await p.evaluate(id => gimiDealHelpV123.state(id).deal.stage, D.deal));

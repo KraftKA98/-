@@ -82,3 +82,13 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
   .summary-diff-v122{font-size:12px}
   .summary-diff-v122 th,.summary-diff-v122 td{padding:5px 5px}
 }
+
+/* ── Карточка предложения на широком экране ──
+   Три столбца краткой сводки делают столбец «Итоговая стоимость» узким; значки «сохранить» и «поделиться»
+   стояли сбоку от суммы и оставляли тексту около 50 px — сумма и пометка о единице цены рвались по слогам.
+   Столбцу стоимости даётся больше места, значки переносятся под сумму. Телефона это не касается. */
+@media(min-width:600px){
+  .offer-brief-v59{grid-template-columns:minmax(0,1.1fr) minmax(0,1.25fr) minmax(0,.85fr)}
+  .offer-brief-v59>div:nth-child(2){grid-template-columns:minmax(0,1fr)}
+  .offer-brief-v59 .offer-quick-v51{grid-column:1;grid-row:auto;align-self:start;justify-self:start}
+}
