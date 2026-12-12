@@ -655,7 +655,7 @@ html[data-motion-v64="off"] .request-cover{animation:none!important}
 /* ---------- 74: логотип «Точка притяжения» (v131: буква G — облачко сообщения, надпись gimmi) ---------- */
 header .brand{gap:9px;color:#171c19;letter-spacing:0}
 .brand-g-v74{width:36px;height:36px;flex:none}
-.brand-word-v74{height:25px;width:auto;flex:none;margin-top:5px}
+.brand-word-v74{height:16px;width:auto;flex:none;margin-top:1px}
 header button.brand:hover .brand-g-v74 circle{transform-origin:60px 60px;animation:brand-dot-v74 .9s var(--ease)}
 @keyframes brand-dot-v74{40%{transform:scale(1.35)}}
 
