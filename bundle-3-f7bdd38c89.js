@@ -8192,6 +8192,19 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       } catch { return html; }
     };
   }
+  /* Текст предложения в карточке: строки единицы и состава цены уже показаны отдельно (подпись у суммы и «Цена, доставка и другие условия»),
+     поэтому в описании их не повторяем — иначе в «Что предлагается» попадает служебный блок целиком. Свободный текст и прежние условия не меняются. */
+  if (typeof offerDescriptionMarkupV51 === 'function') {
+    const base = offerDescriptionMarkupV51, labels = Object.values(L);
+    offerDescriptionMarkupV51 = function (offer, category) {
+      try {
+        if (offer && block(offer.description).some(x => labels.some(label => x.startsWith(label + ':')))) {
+          return base.call(this, { ...offer, description: setLines(offer.description, labels.map(label => [label, null])) }, category);
+        }
+      } catch {}
+      return base.apply(this, arguments);
+    };
+  }
   if (typeof compactOfferCardV34 === 'function') {
     const base = compactOfferCardV34;
     compactOfferCardV34 = function (offer, request) {
