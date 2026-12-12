@@ -1,0 +1,22 @@
+{
+  "terms": {
+    "file": "pdf/gimi-polzovatelskoe-soglashenie-2026-12-03.pdf",
+    "revision": "2026-12-03",
+    "text": "6d18ac6819c4b755"
+  },
+  "rules": {
+    "file": "pdf/gimi-pravila-ploshchadki-2026-12-03.pdf",
+    "revision": "2026-12-03",
+    "text": "b95af0f60276118c"
+  },
+  "privacy": {
+    "file": "pdf/gimi-politika-personalnyh-dannyh-2026-12-01.pdf",
+    "revision": "2026-12-01",
+    "text": "20b0c37d13ca06ba"
+  },
+  "consent": {
+    "file": "pdf/gimi-soglasie-na-obrabotku-dannyh-2026-12-01.pdf",
+    "revision": "2026-12-01",
+    "text": "1bdb2e6c30dccc6c"
+  }
+}

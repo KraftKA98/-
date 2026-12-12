@@ -1,0 +1,145 @@
+// Раздел «Документы и правила»: страницы документов, оглавление раздела и PDF собираются из одного текста.
+//   Текст документов — docs-src/<имя>.html (только содержимое: абзацы и разделы), сведения о редакциях — docs-src/docs.json.
+//   node build-docs.mjs          — пересобрать страницы (terms.html, rules.html, privacy.html, consent.html, docs.html)
+//   node build-docs.mjs --pdf    — пересобрать страницы и PDF (нужен Playwright с Chromium, как для проверок в supabase/tests)
+//   node build-docs.mjs --check  — ничего не писать; ошибка, если страницы или PDF не соответствуют тексту в docs-src
+//   --src <папка> --out <папка>   — собрать из другой папки с текстами в другую папку (так готовятся черновики на согласование:
+//                                    они лежат вне репозитория, в docs.json у них "draft": true, на страницах и в PDF стоит пометка «Черновик»)
+// PDF печатается с той же страницы, что видит посетитель (печатные стили docs.css), поэтому текст в PDF и на сайте один.
+// Отпечаток текста, из которого собран PDF, хранится в pdf/manifest.json: если текст изменился, а PDF нет — сборка сообщит об этом.
+import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync, cpSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { dirname, join, extname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const argv = process.argv.slice(2), args = new Set(argv), option = name => argv.includes(name) ? resolve(argv[argv.indexOf(name) + 1]) : null;
+const SRC = option('--src') || join(ROOT, 'docs-src'), OUT = option('--out') || ROOT;
+const cfg = JSON.parse(readFileSync(join(SRC, 'docs.json'), 'utf8'));
+if (OUT !== ROOT) { mkdirSync(OUT, { recursive: true }); for (const name of ['docs.css', 'docs.js', 'fonts', 'icon']) cpSync(join(ROOT, name), join(OUT, name), { recursive: true }); }
+const DRAFT = cfg.draft ? '<style>@media print{mark{background:#fff1a8!important}}</style><div class="note draft-note"><b>Черновик на согласование.</b> Документ не опубликован и не действует.</div>' : '';
+const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const sha = text => createHash('sha256').update(text).digest('hex').slice(0, 16);
+/* Имя файла — латиницей и с датой редакции: так оно одинаково сохраняется на iPhone, Android и компьютере. */
+const pdfPath = doc => `pdf/gimi-${doc.pdf}-${doc.revision}.pdf`;
+const manifestFile = join(OUT, 'pdf/manifest.json');
+const manifest = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, 'utf8')) : {};
+const css = readFileSync(join(ROOT, 'docs.css'), 'utf8');
+
+/* Разделы документа: у каждого заголовка есть якорь. Прежние якоря (#rights, #meet, #rec) не меняются. */
+function sections(doc) {
+  const source = readFileSync(join(SRC, `${doc.slug}.html`), 'utf8').trim();
+  const list = [], used = new Set();
+  const body = source.replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/g, (all, attrs = '', inner) => {
+    const text = inner.replace(/<[^>]+>/g, '').trim(), number = (text.match(/^(\d+)\./) || [])[1];
+    let id = (attrs.match(/\sid="([^"]+)"/) || [])[1] || (number && doc.anchors?.[number]) || (number ? 's' + number : 's' + (list.length + 1));
+    if (used.has(id)) throw Error(`${doc.slug}: якорь «${id}» повторяется`);
+    used.add(id); list.push({ id, text, html: inner });
+    return `<h2 id="${id}">${inner}</h2>`;
+  });
+  return { source, body, list };
+}
+const fingerprint = (doc, body) => sha(JSON.stringify([doc.title, doc.revisionText, body, css]));
+
+function pdfInfo(doc) {
+  const file = join(OUT, pdfPath(doc));
+  if (!existsSync(file)) return null;
+  const raw = readFileSync(file), pages = (raw.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g) || []).length, kb = Math.max(1, Math.round(statSync(file).size / 1024));
+  return { pages, kb };
+}
+
+const ICON_PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+const head = (title, description) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><link rel="icon" href="./icon/icon-192.png"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="stylesheet" href="./docs.css"><script src="./docs.js"></script></head>`;
+const top = `<div class="doc-top"><a class="back" href="./">← Вернуться в Гими</a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
+const tabs = current => `<nav class="docs" aria-label="Документы"><a href="./${cfg.hub.file}"${current === 'hub' ? ' aria-current="page"' : ''}>Все документы</a>${cfg.docs.map(d => `<a href="./${d.slug}.html"${current === d.slug ? ' aria-current="page"' : ''}>${esc(d.nav)}</a>`).join('')}</nav>`;
+const pdfButton = doc => { const info = pdfInfo(doc); return info ? `<a class="pdf" href="./${pdfPath(doc)}" download type="application/pdf">${ICON_PDF}Скачать PDF</a><span class="pdf-note">PDF · ${info.pages} стр. · ${info.kb} КБ</span>` : ''; };
+
+function docPage(doc) {
+  const { body, list } = sections(doc);
+  const toc = `<details class="toc" aria-label="Оглавление"><summary>Оглавление <span>· ${list.length} ${list.length % 10 === 1 && list.length !== 11 ? 'раздел' : [2, 3, 4].includes(list.length % 10) && ![12, 13, 14].includes(list.length) ? 'раздела' : 'разделов'}</span></summary><ol>${list.map(s => `<li><a href="#${s.id}">${s.html}</a></li>`).join('')}</ol></details>`;
+  const button = pdfButton(doc);
+  return `${head(`${doc.title} — Гими`, doc.description)}<body><div class="wrap with-toc">${top}
+${tabs(doc.slug)}
+<header><h1>${esc(doc.title)}</h1><p class="meta">${esc(doc.revisionText)}</p>${DRAFT}${cfg.draft ? '' : `<p class="print-only">Гими · ${esc(cfg.site + doc.slug + '.html')}</p>`}${button ? `<p class="doc-actions">${button}</p>` : ''}</header>
+${toc}
+<article>
+${body}
+</article>
+<footer class="doc-foot"><a href="./${cfg.hub.file}">Все документы и правила</a></footer>
+<button type="button" class="to-top" id="docTop" aria-label="Наверх" title="Наверх" hidden>↑</button>
+</div></body></html>
+`;
+}
+
+function hubPage() {
+  const card = doc => {
+    const button = pdfButton(doc);
+    return `<section class="hub-card" id="${doc.slug}"><h3><a href="./${doc.slug}.html">${esc(doc.title)}</a></h3><p class="meta">${esc(doc.revisionText)}</p><p>${esc(doc.about)}</p><div class="hub-actions"><a class="read" href="./${doc.slug}.html">Читать</a>${button}</div>${doc.hubSections ? `<ul class="hub-sections" aria-label="Разделы документа">${doc.hubSections.map(s => `<li><a href="./${doc.slug}.html${s.href}"><b>${esc(s.label)}</b><small>${esc(doc.title)}, ${esc(s.note)}</small></a></li>`).join('')}</ul>` : ''}</section>`;
+  };
+  return `${head(`${cfg.hub.title} — Гими`, cfg.hub.description)}<body><div class="wrap">${top}
+${tabs('hub')}
+<header><h1>${esc(cfg.hub.title)}</h1>${DRAFT}<p class="hub-lead">${esc(cfg.hub.lead)}</p></header>
+${cfg.groups.map(g => `<section class="hub-group"><h2>${esc(g.title)}</h2>${g.slugs.map(slug => card(cfg.docs.find(d => d.slug === slug))).join('')}</section>`).join('\n')}
+${cfg.hub.help ? `<section class="hub-group"><h2>${esc(cfg.hub.help.title)}</h2><div class="hub-card"><p>${cfg.hub.help.html}</p></div></section>` : ''}
+<button type="button" class="to-top" id="docTop" aria-label="Наверх" title="Наверх" hidden>↑</button>
+</div></body></html>
+`;
+}
+
+async function makePdfs() {
+  const { chromium } = createRequire(import.meta.url)('playwright');
+  const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png' };
+  mkdirSync(join(OUT, 'pdf'), { recursive: true });
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ locale: 'ru-RU' });
+    /* Страница открывается по своему настоящему адресу, а файлы берутся с диска: ссылки в PDF получаются полными и рабочими. */
+    await context.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (!route.request().url().startsWith(cfg.site)) return route.abort();
+      const file = join(OUT, decodeURIComponent(url.pathname.slice(new URL(cfg.site).pathname.length)) || 'index.html');
+      return existsSync(file) ? route.fulfill({ body: readFileSync(file), contentType: types[extname(file)] || 'application/octet-stream' }) : route.fulfill({ status: 404, body: '' });
+    });
+    for (const doc of cfg.docs) {
+      const page = await context.newPage();
+      await page.goto(cfg.site + doc.slug + '.html');
+      await page.emulateMedia({ media: 'print' });
+      await page.evaluate(async () => { document.documentElement.removeAttribute('data-theme'); const toc = document.querySelector('details.toc'); if (toc) toc.open = true; await document.fonts.ready; });
+      const foot = `<div style="width:100%;padding:0 16mm;font:8px sans-serif;color:#555;display:flex;justify-content:space-between"><span>${cfg.draft ? 'ЧЕРНОВИК, НЕ ДЕЙСТВУЕТ · ' : ''}Гими — ${esc(doc.title)}. ${esc(doc.revisionText)}</span><span>стр. <span class="pageNumber"></span> из <span class="totalPages"></span></span></div>`;
+      await page.pdf({ path: join(OUT, pdfPath(doc)), format: 'A4', printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: foot, margin: { top: '16mm', bottom: '18mm', left: '18mm', right: '16mm' }, tagged: true, outline: true });
+      await page.close();
+      manifest[doc.slug] = { file: pdfPath(doc), revision: doc.revision, text: fingerprint(doc, sections(doc).body) };
+      console.log(`PDF: ${pdfPath(doc)}`);
+    }
+  } finally { await browser.close(); }
+  writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
+}
+
+function writePages() {
+  for (const doc of cfg.docs) writeFileSync(join(OUT, doc.slug + '.html'), docPage(doc));
+  writeFileSync(join(OUT, cfg.hub.file), hubPage());
+}
+function problems() {
+  const out = [];
+  for (const doc of cfg.docs) {
+    const { body } = sections(doc), entry = manifest[doc.slug];
+    if (!existsSync(join(OUT, pdfPath(doc)))) out.push(`${doc.slug}: нет файла ${pdfPath(doc)} — запустите node build-docs.mjs --pdf`);
+    else if (!entry || entry.file !== pdfPath(doc) || entry.text !== fingerprint(doc, body)) out.push(`${doc.slug}: PDF собран из другого текста или оформления — запустите node build-docs.mjs --pdf`);
+    if (!existsSync(join(OUT, doc.slug + '.html')) || readFileSync(join(OUT, doc.slug + '.html'), 'utf8') !== docPage(doc)) out.push(`${doc.slug}: страница ${doc.slug}.html не соответствует тексту в docs-src — запустите node build-docs.mjs`);
+  }
+  if (!existsSync(join(OUT, cfg.hub.file)) || readFileSync(join(OUT, cfg.hub.file), 'utf8') !== hubPage()) out.push(`оглавление ${cfg.hub.file} устарело — запустите node build-docs.mjs`);
+  return out;
+}
+
+if (args.has('--check')) {
+  const list = problems();
+  if (list.length) { console.error(list.join('\n')); process.exit(1); }
+  console.log('Документы: страницы и PDF соответствуют тексту в docs-src.');
+} else {
+  writePages();                       /* страницы нужны до печати: PDF печатается с них */
+  if (args.has('--pdf')) { await makePdfs(); writePages(); }   /* вторая запись — с размером и числом страниц PDF у кнопки */
+  const list = problems();
+  console.log(`Документы: ${cfg.docs.length} страницы и ${cfg.hub.file}` + (list.length ? '\nВнимание:\n' + list.join('\n') : ''));
+  if (list.length && args.has('--pdf')) process.exit(1);
+}
