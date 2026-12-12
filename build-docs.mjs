@@ -52,6 +52,8 @@ function pdfInfo(doc) {
 const ICON_PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
 const head = (title, description) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><link rel="icon" href="./icon/icon-192.png"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="stylesheet" href="./docs.css"><script src="./docs.js"></script></head>`;
 const top = `<div class="doc-top"><a class="back" href="./">← Вернуться в Гими</a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
+/* Прежняя редакция остаётся доступной, пока новая не вступила в силу: ссылка на её PDF рядом с датой. */
+const previous = doc => doc.previous ? `<p class="meta previous">${esc(doc.previous.text)} — <a href="./${doc.previous.pdf}" type="application/pdf">PDF</a></p>` : '';
 const tabs = current => `<nav class="docs" aria-label="Документы"><a href="./${cfg.hub.file}"${current === 'hub' ? ' aria-current="page"' : ''}>Все документы</a>${cfg.docs.map(d => `<a href="./${d.slug}.html"${current === d.slug ? ' aria-current="page"' : ''}>${esc(d.nav)}</a>`).join('')}</nav>`;
 const pdfButton = doc => { const info = pdfInfo(doc); return info ? `<a class="pdf" href="./${pdfPath(doc)}" download type="application/pdf">${ICON_PDF}Скачать PDF</a><span class="pdf-note">PDF · ${info.pages} стр. · ${info.kb} КБ</span>` : ''; };
 
@@ -61,7 +63,7 @@ function docPage(doc) {
   const button = pdfButton(doc);
   return `${head(`${doc.title} — Гими`, doc.description)}<body><div class="wrap with-toc">${top}
 ${tabs(doc.slug)}
-<header><h1>${esc(doc.title)}</h1><p class="meta">${esc(doc.revisionText)}</p>${DRAFT}${cfg.draft ? '' : `<p class="print-only">Гими · ${esc(cfg.site + doc.slug + '.html')}</p>`}${button ? `<p class="doc-actions">${button}</p>` : ''}</header>
+<header><h1>${esc(doc.title)}</h1><p class="meta">${esc(doc.revisionText)}</p>${previous(doc)}${DRAFT}${cfg.draft ? '' : `<p class="print-only">Гими · ${esc(cfg.site + doc.slug + '.html')}</p>`}${button ? `<p class="doc-actions">${button}</p>` : ''}</header>
 ${toc}
 <article>
 ${body}
@@ -75,7 +77,7 @@ ${body}
 function hubPage() {
   const card = doc => {
     const button = pdfButton(doc);
-    return `<section class="hub-card" id="${doc.slug}"><h3><a href="./${doc.slug}.html">${esc(doc.title)}</a></h3><p class="meta">${esc(doc.revisionText)}</p><p>${esc(doc.about)}</p><div class="hub-actions"><a class="read" href="./${doc.slug}.html">Читать</a>${button}</div>${doc.hubSections ? `<ul class="hub-sections" aria-label="Разделы документа">${doc.hubSections.map(s => `<li><a href="./${doc.slug}.html${s.href}"><b>${esc(s.label)}</b><small>${esc(doc.title)}, ${esc(s.note)}</small></a></li>`).join('')}</ul>` : ''}</section>`;
+    return `<section class="hub-card" id="${doc.slug}"><h3><a href="./${doc.slug}.html">${esc(doc.title)}</a></h3><p class="meta">${esc(doc.revisionText)}</p>${previous(doc)}<p>${esc(doc.about)}</p><div class="hub-actions"><a class="read" href="./${doc.slug}.html">Читать</a>${button}</div>${doc.hubSections ? `<ul class="hub-sections" aria-label="Разделы документа">${doc.hubSections.map(s => `<li><a href="./${doc.slug}.html${s.href}"><b>${esc(s.label)}</b><small>${esc(doc.title)}, ${esc(s.note)}</small></a></li>`).join('')}</ul>` : ''}</section>`;
   };
   return `${head(`${cfg.hub.title} — Гими`, cfg.hub.description)}<body><div class="wrap">${top}
 ${tabs('hub')}
