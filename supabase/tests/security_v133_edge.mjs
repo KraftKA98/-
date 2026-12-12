@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { verifiedSessionId, statusToken } from '../functions/hochu-delete-account-v31/reauth-core.mjs';
+const A='00000000-0000-4000-a000-000000000001', B='00000000-0000-4000-a000-000000000002', SID='00000000-0000-4000-a000-000000000012';
+const J='00000000-0000-4000-a000-000000000099', INT='00000000-0000-4000-a000-000000000088';
+const jwt = claims => 'header.'+Buffer.from(JSON.stringify(claims)).toString('base64url')+'.signature';
+let handler, calls=[], current={id:A,phone:'+79990000000'}, verified=true, authOk=true, count=0;
+const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
+const context={Request,Response,URL,JSON,crypto,atob,TextEncoder,AbortSignal,verifiedSessionId,statusToken,
+ Deno:{env:{get:k=>({SUPABASE_URL:'https://db.invalid',SUPABASE_ANON_KEY:'anon-test',SUPABASE_SERVICE_ROLE_KEY:'service-test'}[k])},serve:h=>handler=h},
+ EdgeRuntime:{waitUntil:()=>{}},
+ fetch:async(url,options={})=>{
+  const body=options.body?JSON.parse(options.body):{};calls.push({url,body});
+  if(url.endsWith('/auth/v1/user'))return response(authOk?current:{error:'unauthorized'},authOk?200:401);
+  if(url.includes('/auth/v1/token?'))return response({user:current,access_token:'temporary-test'});
+  if(url.endsWith('/auth/v1/logout?scope=local'))return response({});
+  if(url.endsWith('/rpc/gimi_delete_reauth_v133')){
+   if(!verified)return response({code:'42501'},403);
+   if(body.p_action==='create')return response({id:INT,expires_at:new Date(Date.now()+600000).toISOString()});
+   if(body.p_action==='check')return response({verified:true});
+   return response({id:J});
+  }
+  if(url.endsWith('/rpc/hochu_delete_worker_v31'))return response(body.p_action==='claim'?null:{id:J});
+  throw Error('Unexpected URL');
+ }};
+const code=fs.readFileSync(new URL('../functions/hochu-delete-account-v31/index.ts',import.meta.url),'utf8').replace(/^import .*?;\s*$/m,'');
+vm.runInNewContext(code,context);
+async function call(body,token=jwt({session_id:SID})) {
+ calls=[];return handler(new Request('https://edge.invalid/',{method:'POST',headers:token?{Authorization:'Bearer '+token}:{},body:JSON.stringify(body)}));
+}
+function check(name,condition){assert(condition,name);console.log('ok '+name);count++;}
+check('session id decoder fails closed',verifiedSessionId('bad')===null);
+check('status token deterministic and intent-bound',(await statusToken('a'.repeat(64)))===(await statusToken('a'.repeat(64)))&&(await statusToken('a'.repeat(64)))!==(await statusToken('b'.repeat(64))));
+let r=await call({op:'challenge'},null);check('challenge requires authorization',r.status===401);
+authOk=false;r=await call({op:'challenge'});check('Auth rejection precedes decoding and RPC',r.status===401&&!calls.some(c=>c.url.includes('/rpc/')));authOk=true;
+r=await call({op:'challenge'},jwt({iat:Date.now()}));check('JWT without live session id rejected',r.status===403);
+r=await call({op:'challenge',user_id:B});let d=await r.json();check('phone-only user can create intent',r.status===200&&/^[a-f0-9]{64}$/.test(d.token));
+check('caller cannot choose deletion victim',calls.find(c=>c.url.includes('gimi_delete_reauth')).body.p_data.user_id===A);
+check('challenge does not enqueue deletion',!calls.some(c=>c.body.p_action==='begin'));
+r=await call({op:'begin_reauthenticated',id:INT,token:d.token});check('explicit final confirmation required',r.status===400&&!calls.some(c=>c.body.p_action==='begin'));
+r=await call({op:'check_reauth',id:INT,token:'wrong'});check('malformed intent rejected',r.status===400);
+verified=false;r=await call({op:'begin_reauthenticated',id:INT,token:d.token,confirmation:'УДАЛИТЬ'});check('database proof failure cannot queue deletion',r.status===403&&!calls.some(c=>c.url.includes('hochu_delete_worker')));verified=true;
+r=await call({op:'check_reauth',id:INT,token:d.token});check('proof check is non-destructive',r.status===200&&(await r.json()).verified===true&&!calls.some(c=>c.body.p_action==='begin'));
+r=await call({op:'begin_reauthenticated',id:INT,token:d.token,confirmation:'УДАЛИТЬ'});let receipt=await r.json();check('fresh phone login receives deletion receipt',r.status===200&&receipt.accepted===true&&receipt.id===J&&receipt.token===await statusToken(d.token));
+r=await call({op:'begin',password:'test-password',confirmation:'УДАЛИТЬ'});check('phone-only account offered passwordless path',r.status===400);
+current={id:A,email:'fixture@example.invalid'};
+r=await call({op:'begin',password:'test-password',confirmation:'УДАЛИТЬ'});check('existing password reauthentication still supported',r.status===200&&(await r.json()).accepted===true&&calls.some(c=>c.url.includes('/auth/v1/token?')));
+console.log(`Passed ${count} Edge checks; no real network or accounts used`);

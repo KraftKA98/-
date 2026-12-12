@@ -1,11 +1,11 @@
 /* Increment VERSION whenever the application files change. Private/API data is never cached. */
-const VERSION = 'hochu-pwa-20261228-gimmi-v132-profile1';
+const VERSION = 'gimi-pwa-security-v133-20261212';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS)));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('hochu-pwa-') && key !== VERSION).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => (key.startsWith('hochu-pwa-') || key.startsWith('gimi-pwa-')) && key !== VERSION).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
   const request = event.request;

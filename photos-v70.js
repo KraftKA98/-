@@ -22,7 +22,7 @@
     }, 400);
   }
   /* ---------- Сжатие фото перед отправкой: длинная сторона до 1600 px ---------- */
-  const SHRINK_BUCKETS = new Set(['hochu-request-images', 'hochu-offer-images', 'hochu-crowd-images-v43']);
+  const SHRINK_BUCKETS = new Set(['hochu-request-images', 'hochu-offer-images', 'hochu-crowd-images-v43', 'hochu-avatars']);
   async function shrinkImage(file, max = 1600, quality = 0.82) {
     if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || typeof createImageBitmap !== 'function') return file;
     let bitmap;
@@ -67,29 +67,42 @@
     } finally { bitmap.close?.(); }
   }
   window.gimiSafeImageV115 = safeImage;
+  window.gimiVerifyPhotoV133 = async (bucket, path, actor = typeof user !== 'undefined' ? user?.id : null) => {
+    if (!actor || !SHRINK_BUCKETS.has(bucket)) return { error: Error('Фотография недоступна') };
+    try {
+      const { data, error } = await db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } });
+      if (typeof user === 'undefined' || user?.id !== actor) return { error: Error('Аккаунт изменился. Войдите заново') };
+      if (!error && data?.ok === true) return { gimiVerifiedV133: true };
+      let info = data;
+      try { if (error?.context) info = await error.context.clone().json(); } catch { /* no response body */ }
+      const status = Number(error?.context?.status) || 0;
+      return { rejected: [403, 404, 422].includes(status) && info?.ok === false,
+        error: Error(info?.message || 'Не удалось проверить фотографию. Повторите загрузку — файл передавать заново не нужно.') };
+    } catch { return { error: Error('Не удалось проверить фотографию. Проверьте соединение и повторите загрузку.') }; }
+  };
   if (typeof uploadFileV54 === 'function') {
     const uploadBase = uploadFileV54;
+    const pending = new Map();
     uploadFileV54 = async function (bucket, path, file, ...rest) {
       if (!SHRINK_BUCKETS.has(bucket)) return uploadBase.call(this, bucket, path, file, ...rest);
-      let prepared;
-      try { prepared = await safeImage(file); } catch (error) { return { data: null, error }; }
-      const uploaded = await uploadBase.call(this, bucket, path, prepared, ...rest);
-      /* Гимми 116: серверная проверка содержимого. Включается флагом imageCheck в config.js после выкладки функции. */
-      if (uploaded?.error || !window.HOCHU_CONFIG?.imageCheck || typeof db === 'undefined' || !db?.functions) return uploaded;
-      /* Отказ — только когда сервер сам отклонил файл (422) или сказал, что файл чужой либо пропал (403, 404).
-         Если проверка недоступна (нет связи, сбой или обновление функции), фото остаётся загруженным, как до её появления:
-         обязательной её делает отдельный серверный флаг, и тогда непроверенное фото не даст привязать сама база. */
-      try {
-        const { data, error } = await db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } });
-        if (!error) return data?.ok === false && data?.code ? { data: null, error: Error(data.message || 'Фото не прошло проверку. Попробуй другой файл') } : uploaded;
-        const response = error.context, status = Number(response?.status) || 0;
-        if (![403, 404, 422].includes(status)) return uploaded;
-        let info = null;
-        try { info = await response.clone().json(); } catch { /* ответ без тела */ }
-        /* 403 и 404 считаем отказом только с ответом самой функции: если функции нет на сервере, шлюз тоже отвечает 404. */
-        if (status !== 422 && !(info?.ok === false && ['forbidden', 'not_found'].includes(info.code))) return uploaded;
-        return { data: null, error: Error(info?.message || 'Фото не прошло проверку. Попробуй другой файл') };
-      } catch { return uploaded; }
+      const actor = typeof user !== 'undefined' ? user?.id : null;
+      if (!actor || typeof db === 'undefined' || !db?.functions) return { error: Error('Войдите, чтобы загрузить фотографию') };
+      // Keep a successful transfer while a transient check is retried; never upload it twice.
+      const key = actor + ':' + bucket + ':' + path;
+      for (const k of pending.keys()) if (!k.startsWith(actor + ':')) pending.delete(k);
+      let staged = pending.get(key);
+      if (staged && staged.file !== file) return { error: Error('Добавьте фотографию заново') };
+      if (!staged) {
+        let prepared;
+        try { prepared = await safeImage(file); } catch (error) { return { error }; }
+        const uploaded = await uploadBase.call(this, bucket, path, prepared, ...rest);
+        if (uploaded?.error) return uploaded;
+        staged = { file, uploaded }; pending.set(key, staged);
+        if (pending.size > 20) pending.delete(pending.keys().next().value);
+      }
+      const checked = await window.gimiVerifyPhotoV133(bucket, path, actor);
+      if (checked.error) { if (checked.rejected) pending.delete(key); return checked; }
+      pending.delete(key); return { ...staged.uploaded, gimiVerifiedV133: true };
     };
   }
   /* Проверка сразу при выборе фото в желании: неподходящий файл убираем и объясняем почему. */

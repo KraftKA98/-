@@ -577,7 +577,7 @@
       p.path ||= actor + '/' + state.id + '/' + crypto.randomUUID() + '.' + imageExt(p.file);
       if (!p.uploaded) {
         const result = await uploadFileV54(PHOTOS, p.path, p.file, form);
-        if (result.error) { const probe = await db.storage.from(PHOTOS).createSignedUrl(p.path, 30); if (probe.error) throw result.error; }
+        if (result.error) { const probe = await db.storage.from(PHOTOS).createSignedUrl(p.path, 30); if (probe.error) throw result.error; const verified = await window.gimiVerifyPhotoV133(PHOTOS, p.path); if (verified.error) throw verified.error; }
         p.uploaded = true;
       }
       if (!accountCurrentV29(stamp) || !form.isConnected) return;

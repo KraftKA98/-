@@ -45,6 +45,12 @@ Deno.serve(async (request) => {
   if (!BUCKETS.has(bucket) || !PATH.test(path) || path.includes("..") || path.includes("//")) return reply({ ok: false, code: "bad_request" }, 400);
   if (!path.startsWith(auth.user.id + "/")) return reply({ ok: false, code: "forbidden", message: "Это не ваш файл" }, 403);
 
+  const lockToken = crypto.randomUUID();
+  const { data: locked, error: lockError } = await admin.rpc('gimi_image_lock_v133', { p_bucket: bucket, p_name: path, p_token: lockToken });
+  if (lockError) return reply({ ok: false, code: 'store', message: 'Проверка фото временно недоступна. Повторите попытку.' }, 503);
+  if (!locked) return reply({ ok: false, code: 'busy', message: 'Фотография уже проверяется. Повторите попытку.' }, 409);
+  try {
+
   const { data: file, error: readError } = await admin.storage.from(bucket).download(path);
   if (readError || !file) return reply({ ok: false, code: "not_found", message: "Файл не найден" }, 404);
   const reject = async (code: string) => {
@@ -62,7 +68,10 @@ Deno.serve(async (request) => {
   // Перезаписываем всегда: тип содержимого объекта выставляет сервер, а не клиент.
   const { error: writeError } = await admin.storage.from(bucket).upload(path, clean.bytes, { contentType: clean.type, upsert: true, cacheControl: "31536000" });
   if (writeError) return reply({ ok: false, code: "store", message: "Не удалось сохранить фото. Попробуйте ещё раз" }, 500);
-  const { error: markError } = await admin.rpc("gimi_image_checked_v116", { p_bucket: bucket, p_name: path, p_width: clean.width, p_height: clean.height, p_bytes: clean.bytes.length });
+  const { error: markError } = await admin.rpc("gimi_image_mark_v133", { p_bucket: bucket, p_name: path, p_token: lockToken, p_width: clean.width, p_height: clean.height, p_bytes: clean.bytes.length });
   if (markError) return reply({ ok: false, code: "store", message: "Не удалось сохранить фото. Попробуйте ещё раз" }, 500);
   return reply({ ok: true, width: clean.width, height: clean.height, type: clean.type });
+  } finally {
+    await admin.rpc('gimi_image_lock_v133', { p_bucket: bucket, p_name: path, p_token: lockToken, p_release: true });
+  }
 });

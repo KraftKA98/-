@@ -51,7 +51,7 @@ async function sendOfferWithPhotosV54(event,id){
   if(!accountCurrentV29(stamp)||!form.isConnected)return;
   let failed=0;
   for(const p of state.files){if(p.attached||p.skip)continue;p.path ||=actor+'/'+state.id+'/'+crypto.randomUUID()+'.'+imageExt(p.file);try{
-   if(!p.uploaded){const result=await uploadFileV54('hochu-offer-images',p.path,p.file,form);if(result.error){const probe=await db.storage.from('hochu-offer-images').createSignedUrl(p.path,30);if(probe.error)throw result.error;showUploadProgressV54(form,p.file.name,p.file.size,p.file.size,'done')}p.uploaded=true}
+   if(!p.uploaded){const result=await uploadFileV54('hochu-offer-images',p.path,p.file,form);if(result.error){const probe=await db.storage.from('hochu-offer-images').createSignedUrl(p.path,30);if(probe.error)throw result.error;const verified=await window.gimiVerifyPhotoV133('hochu-offer-images',p.path);if(verified.error)throw verified.error;showUploadProgressV54(form,p.file.name,p.file.size,p.file.size,'done')}p.uploaded=true}
    if(!accountCurrentV29(stamp)||!form.isConnected)return;
    const existing=await db.from('offer_images').select('id').eq('offer_id',state.id).eq('path',p.path).maybeSingle();if(existing.error)throw existing.error;if(!existing.data){const result=await db.from('offer_images').insert({offer_id:state.id,path:p.path});if(result.error)throw result.error}p.attached=true;p.error='';
   }catch(e){p.error=e.message||'Не загрузилось фото';failed++}renderOfferPhotosV54(form)}

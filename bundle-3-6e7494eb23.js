@@ -954,7 +954,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     }, 400);
   }
   /* ---------- Сжатие фото перед отправкой: длинная сторона до 1600 px ---------- */
-  const SHRINK_BUCKETS = new Set(['hochu-request-images', 'hochu-offer-images', 'hochu-crowd-images-v43']);
+  const SHRINK_BUCKETS = new Set(['hochu-request-images', 'hochu-offer-images', 'hochu-crowd-images-v43', 'hochu-avatars']);
   async function shrinkImage(file, max = 1600, quality = 0.82) {
     if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || typeof createImageBitmap !== 'function') return file;
     let bitmap;
@@ -999,29 +999,42 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     } finally { bitmap.close?.(); }
   }
   window.gimiSafeImageV115 = safeImage;
+  window.gimiVerifyPhotoV133 = async (bucket, path, actor = typeof user !== 'undefined' ? user?.id : null) => {
+    if (!actor || !SHRINK_BUCKETS.has(bucket)) return { error: Error('Фотография недоступна') };
+    try {
+      const { data, error } = await db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } });
+      if (typeof user === 'undefined' || user?.id !== actor) return { error: Error('Аккаунт изменился. Войдите заново') };
+      if (!error && data?.ok === true) return { gimiVerifiedV133: true };
+      let info = data;
+      try { if (error?.context) info = await error.context.clone().json(); } catch { /* no response body */ }
+      const status = Number(error?.context?.status) || 0;
+      return { rejected: [403, 404, 422].includes(status) && info?.ok === false,
+        error: Error(info?.message || 'Не удалось проверить фотографию. Повторите загрузку — файл передавать заново не нужно.') };
+    } catch { return { error: Error('Не удалось проверить фотографию. Проверьте соединение и повторите загрузку.') }; }
+  };
   if (typeof uploadFileV54 === 'function') {
     const uploadBase = uploadFileV54;
+    const pending = new Map();
     uploadFileV54 = async function (bucket, path, file, ...rest) {
       if (!SHRINK_BUCKETS.has(bucket)) return uploadBase.call(this, bucket, path, file, ...rest);
-      let prepared;
-      try { prepared = await safeImage(file); } catch (error) { return { data: null, error }; }
-      const uploaded = await uploadBase.call(this, bucket, path, prepared, ...rest);
-      /* Гимми 116: серверная проверка содержимого. Включается флагом imageCheck в config.js после выкладки функции. */
-      if (uploaded?.error || !window.HOCHU_CONFIG?.imageCheck || typeof db === 'undefined' || !db?.functions) return uploaded;
-      /* Отказ — только когда сервер сам отклонил файл (422) или сказал, что файл чужой либо пропал (403, 404).
-         Если проверка недоступна (нет связи, сбой или обновление функции), фото остаётся загруженным, как до её появления:
-         обязательной её делает отдельный серверный флаг, и тогда непроверенное фото не даст привязать сама база. */
-      try {
-        const { data, error } = await db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } });
-        if (!error) return data?.ok === false && data?.code ? { data: null, error: Error(data.message || 'Фото не прошло проверку. Попробуй другой файл') } : uploaded;
-        const response = error.context, status = Number(response?.status) || 0;
-        if (![403, 404, 422].includes(status)) return uploaded;
-        let info = null;
-        try { info = await response.clone().json(); } catch { /* ответ без тела */ }
-        /* 403 и 404 считаем отказом только с ответом самой функции: если функции нет на сервере, шлюз тоже отвечает 404. */
-        if (status !== 422 && !(info?.ok === false && ['forbidden', 'not_found'].includes(info.code))) return uploaded;
-        return { data: null, error: Error(info?.message || 'Фото не прошло проверку. Попробуй другой файл') };
-      } catch { return uploaded; }
+      const actor = typeof user !== 'undefined' ? user?.id : null;
+      if (!actor || typeof db === 'undefined' || !db?.functions) return { error: Error('Войдите, чтобы загрузить фотографию') };
+      // Keep a successful transfer while a transient check is retried; never upload it twice.
+      const key = actor + ':' + bucket + ':' + path;
+      for (const k of pending.keys()) if (!k.startsWith(actor + ':')) pending.delete(k);
+      let staged = pending.get(key);
+      if (staged && staged.file !== file) return { error: Error('Добавьте фотографию заново') };
+      if (!staged) {
+        let prepared;
+        try { prepared = await safeImage(file); } catch (error) { return { error }; }
+        const uploaded = await uploadBase.call(this, bucket, path, prepared, ...rest);
+        if (uploaded?.error) return uploaded;
+        staged = { file, uploaded }; pending.set(key, staged);
+        if (pending.size > 20) pending.delete(pending.keys().next().value);
+      }
+      const checked = await window.gimiVerifyPhotoV133(bucket, path, actor);
+      if (checked.error) { if (checked.rejected) pending.delete(key); return checked; }
+      pending.delete(key); return { ...staged.uploaded, gimiVerifiedV133: true };
     };
   }
   /* Проверка сразу при выборе фото в желании: неподходящий файл убираем и объясняем почему. */
@@ -12184,7 +12197,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       p.path ||= actor + '/' + state.id + '/' + crypto.randomUUID() + '.' + imageExt(p.file);
       if (!p.uploaded) {
         const result = await uploadFileV54(PHOTOS, p.path, p.file, form);
-        if (result.error) { const probe = await db.storage.from(PHOTOS).createSignedUrl(p.path, 30); if (probe.error) throw result.error; }
+        if (result.error) { const probe = await db.storage.from(PHOTOS).createSignedUrl(p.path, 30); if (probe.error) throw result.error; const verified = await window.gimiVerifyPhotoV133(PHOTOS, p.path); if (verified.error) throw verified.error; }
         p.uploaded = true;
       }
       if (!accountCurrentV29(stamp) || !form.isConnected) return;
@@ -12215,5 +12228,122 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
   watch();
 
   window.gimiUploadV127 = { pending: form => itemsOf(form).length, states: form => itemsOf(form).map(item => item.state) };
+})();
+
+;
+/* deletion-reauth-v133.js */
+/* Passwordless deletion: intent -> sign out locally -> fresh login -> explicit final confirmation. */
+(() => {
+  'use strict';
+  const KEY = 'gimi_delete_intent_v133';
+  const uuid = x => typeof x === 'string' && /^[a-f0-9-]{36}$/i.test(x);
+  let proof = null, checking = false, checkedSession = '', starting = false;
+  const sessionId = token => {
+    try { const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(atob(part + '='.repeat((4 - part.length % 4) % 4))).session_id || ''; } catch { return ''; }
+  };
+  function pending() {
+    try {
+      const p = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+      if (!p || !uuid(p.id) || !uuid(p.owner) || !/^[a-f0-9]{64}$/.test(p.token || '') || !Number.isFinite(Date.parse(p.expires_at))) return null;
+      if (Date.parse(p.expires_at) <= Date.now()) { clear(); return null; }
+      return p;
+    } catch { return null; }
+  }
+  function clear() { proof = null; checkedSession = ''; try { sessionStorage.removeItem(KEY); } catch { /* no storage */ } }
+  function confirmedForm() {
+    if (!proof || proof.owner !== user?.id) return;
+    modal({ title: 'Удаление аккаунта', body: `<section data-delete-confirm-v133><p class="notice">Вход подтверждён. Удаление необратимо: аккаунт, связанные объявления, файлы и переписки будут удалены. Другие участники могут потерять связанную историю.</p><form data-delete-final-v133><label class="fieldset"><span class="fieldlabel">Введите слово УДАЛИТЬ</span><input class="field" name="confirmation" required autocomplete="off" pattern="УДАЛИТЬ"></label><label class="growth-check"><input type="checkbox" name="understood" required> Понимаю последствия и хочу навсегда удалить аккаунт</label><p role="alert" class="small"></p><button type="submit" class="btn warn block">Удалить аккаунт навсегда</button></form><button type="button" class="btn ghost block" data-delete-cancel-v133>Отмена</button></section>` });
+    $('modal').querySelector('form').onsubmit = submit;
+  }
+  async function resume() {
+    const p = pending();
+    if (!p || !user || p.owner !== user.id || checking || proof) return false;
+    checking = true;
+    try {
+      const { data } = await db.auth.getSession();
+      const sid = sessionId(data?.session?.access_token || '');
+      if (!sid || sid === p.original_session || sid === checkedSession || user?.id !== p.owner) return false;
+      checkedSession = sid;
+      const result = await deletionInvokeV31({ op: 'check_reauth', id: p.id, token: p.token });
+      if (result?.verified === true && user?.id === p.owner && pending()?.id === p.id) { proof = p; confirmedForm(); return true; }
+    } catch (error) { if (user?.id === p.owner) toast(error.message); }
+    finally { checking = false; }
+    return false;
+  }
+  async function start(button) {
+    if (starting || !requireAuth()) return;
+    starting = true; button.disabled = true;
+    const owner = user.id;
+    try {
+      const { data } = await db.auth.getSession();
+      const original = sessionId(data?.session?.access_token || '');
+      const challenge = await deletionInvokeV31({ op: 'challenge' });
+      if (user?.id !== owner || !uuid(challenge?.id) || !/^[a-f0-9]{64}$/.test(challenge.token || '') || !original) throw Error('Не удалось начать подтверждение. Повторите попытку.');
+      const p = { ...challenge, owner, original_session: original };
+      // Never sign out until the intent can survive the provider redirect.
+      sessionStorage.setItem(KEY, JSON.stringify(p));
+      proof = null; checkedSession = '';
+      const { error } = await db.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+      setAccountV29(null); closeModal(); openAuth();
+      $('modal').querySelector('[data-auth-tab-v77="login"]')?.click();
+      toast('Войдите в тот же аккаунт. Затем подтвердите удаление.');
+    } catch (error) { toast(error.message || 'Не удалось начать подтверждение. Разрешите хранение данных для этого сайта.'); }
+    finally { starting = false; if (button.isConnected) button.disabled = false; }
+  }
+  async function submit(event) {
+    event.preventDefault();
+    const form = event.currentTarget, button = form.querySelector('[type=submit]'), p = proof;
+    if (!p || p.owner !== user?.id || button.disabled || !form.reportValidity()) return;
+    const f = new FormData(form);
+    if (f.get('confirmation') !== 'УДАЛИТЬ' || f.get('understood') !== 'on') return;
+    button.disabled = true;
+    try {
+      const result = await deletionInvokeV31({ op: 'begin_reauthenticated', id: p.id, token: p.token, confirmation: 'УДАЛИТЬ' });
+      if (user?.id !== p.owner || !form.isConnected) return;
+      if (!result?.accepted || !uuid(result.id) || !/^[a-f0-9]{64}$/.test(result.token || '')) throw Error('Не удалось получить подтверждение удаления.');
+      deletionReceiptV31 = { id: result.id, token: result.token };
+      try {
+        for (const key of Object.keys(localStorage)) if (key.includes(p.owner)) localStorage.removeItem(key);
+        localStorage.setItem('hochu_deletion_receipt_v31', JSON.stringify(deletionReceiptV31));
+      } catch { /* Receipt remains in memory. */ }
+      clear(); setAccountV29(null);
+      try { await db.auth.signOut({ scope: 'local' }); } catch { /* The server may already have revoked it. */ }
+      openDeletionProgressV31();
+    } catch (error) { if (form.isConnected) form.querySelector('[role=alert]').textContent = error.message; }
+    finally { if (button.isConnected) button.disabled = false; }
+  }
+  const baseOpen = openAccountDeletionV31;
+  openAccountDeletionV31 = function () {
+    if (!requireAuth()) return;
+    if (proof?.owner === user.id) return confirmedForm();
+    const password = user.email && !/@login\.xn--c1akap\.xn--p1ai$/i.test(user.email);
+    if (password) baseOpen();
+    else modal({ title: 'Удаление аккаунта', body: '<p class="notice">Для удаления сначала подтвердите, что аккаунт принадлежит вам. После нового входа потребуется отдельное подтверждение удаления.</p>' });
+    const box = document.createElement('section'); box.className = 'card';
+    box.innerHTML = `<p class="small muted">${password ? 'Вошли без пароля? ' : ''}Подтвердите новый вход тем же способом: по телефону, через Telegram или VK. Вход в другой аккаунт не подтвердит удаление.</p><button type="button" class="btn ghost block" data-delete-start-v133>Подтвердить вход${password ? ' вместо пароля' : ''}</button>`;
+    $('modal').append(box);
+  };
+  const baseAuth = openAuth;
+  openAuth = function () {
+    const result = baseAuth.apply(this, arguments);
+    if (pending()) {
+      const notice = document.createElement('section'); notice.className = 'notice';
+      notice.innerHTML = '<p>Подтверждение удаления: войдите в тот же аккаунт. Сам вход ничего не удаляет.</p><button type="button" class="mini-link" data-delete-cancel-v133>Отменить удаление</button>';
+      $('modal').append(notice);
+    }
+    return result;
+  };
+  const baseRefresh = refreshAll;
+  refreshAll = function () {
+    return Promise.resolve(baseRefresh.apply(this, arguments)).then(async result => { if (pending()) await resume(); return result; });
+  };
+  const baseLanding = deletionLandingV31;
+  deletionLandingV31 = function () { if (baseLanding()) return true; if (pending()?.owner === user?.id && user) { void resume(); return true; } return false; };
+  document.addEventListener('click', event => {
+    const startButton = event.target.closest?.('[data-delete-start-v133]');
+    if (startButton) void start(startButton);
+    if (event.target.closest?.('[data-delete-cancel-v133]')) { clear(); closeModal(); }
+  });
 })();
 
