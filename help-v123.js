@@ -1,6 +1,6 @@
 /* Гимми v123 — «Помощь по сделке».
    В карточке сделки (у покупателя, продавца и назначенного сотрудника магазина) появляется блок «Помощь по сделке».
-   Обращение уходит в обычную очередь поддержки: тот же номер «Гими-00000», те же статусы, ответы и уведомления.
+   Обращение уходит в обычную очередь поддержки: тот же номер «Гимми-00000», те же статусы, ответы и уведомления.
    Номер сделки, название, этап и роль подставляет сервер (gimi_deal_help_v123) — клиент передаёт только
    идентификатор сделки, тему, текст и версию сайта. Открытие формы ничего не отправляет; отправка — отдельной кнопкой.
    Если по сделке у пользователя уже есть открытое обращение, показывается оно. Переписка, документы, телефон
@@ -27,7 +27,7 @@
     const text = String(error?.message || '');
     return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повторите попытку.';
   };
-  const number = n => typeof ticketNumberV30 === 'function' ? ticketNumberV30(n) : 'Гими-' + String(n).padStart(5, '0');
+  const number = n => typeof ticketNumberV30 === 'function' ? ticketNumberV30(n) : 'Гимми-' + String(n).padStart(5, '0');
   const stageName = stage => (typeof dealStageLabels !== 'undefined' && dealStageLabels[stage]) || stage || 'этап уточняется';
   const roleText = deal => (ROLE[deal?.role] || 'участник') + (deal?.role === 'employee' && deal.shop_name ? ' «' + deal.shop_name + '»' : '');
   const moment = iso => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };

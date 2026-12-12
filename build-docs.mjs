@@ -50,7 +50,7 @@ function pdfInfo(doc) {
 }
 
 const ICON_PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
-const head = (title, description) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><link rel="icon" href="./icon/icon-192.png"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="stylesheet" href="./docs.css"><script src="./docs.js"></script></head>`;
+const head = (title, description) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><link rel="icon" href="./icon/favicon.svg" type="image/svg+xml"><link rel="icon" href="./icon/icon-192.png" sizes="192x192"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="stylesheet" href="./docs.css"><script src="./docs.js"></script></head>`;
 const top = `<div class="doc-top"><a class="back" href="./">← Вернуться в Гимми</a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
 /* Прежняя редакция остаётся доступной, пока новая не вступила в силу: ссылка на её PDF рядом с датой. */
 const previous = doc => doc.previous ? `<p class="meta previous">${esc(doc.previous.text)} — <a href="./${doc.previous.pdf}" type="application/pdf">PDF</a></p>` : '';

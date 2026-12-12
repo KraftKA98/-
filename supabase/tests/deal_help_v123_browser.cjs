@@ -34,7 +34,7 @@ const license = who => admin(`insert into hochu_social_private.licenses (user_id
 const makeShop = (who, name) => admin(`insert into hochu_growth_private.shops (owner_id, name, url, city) values (${q(who.id)}, ${q(name)}, ${q('https://example.test/' + Date.now())}, 'Екатеринбург') returning id`);
 const tickets = who => count('hochu_service_private.tickets', `owner_id = ${q(who.id)}`);
 const dealTickets = (who, deal) => count('gimi_v123_private.deal_tickets', `owner_id = ${q(who.id)} and deal_id = ${q(deal)}`);
-const numberOf = id => 'Гими-' + String(one(`select number from hochu_service_private.tickets where id = ${q(id)}`)).padStart(5, '0');
+const numberOf = id => 'Гимми-' + String(one(`select number from hochu_service_private.tickets where id = ${q(id)}`)).padStart(5, '0');
 const lastTicket = (who, deal) => one(`select ticket_id from gimi_v123_private.deal_tickets where owner_id = ${q(who.id)} and deal_id = ${q(deal)} order by created_at desc limit 1`);
 const uuid = () => require('crypto').randomUUID();
 const reload = async page => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(1800); };
@@ -139,7 +139,7 @@ async function flow(browser, mode) {
   check(`${tag}: к обращению приложен только текст пользователя — без переписки, условий, цены и контактов`, one(`select body from hochu_service_private.replies where ticket_id = ${q(t1)}`) === LONG && !/65000|гарантия год|@test\.local|\+7/.test(text));
   text = await blockText(u, CARD);
   check(`${tag}: в обращении видны сделка, тема, роль, этап и версия сайта`, /Обращение по сделке/.test(text) && text.includes('№ ' + A.ref) && text.includes(A.title) && /Тема \/ Доставка или получение/.test(text) && /Ваша роль \/ покупатель/.test(text) && text.includes('Этап при обращении / ' + stageLabel) && /Версия сайта \/ .*сборка/.test(text) && /Открыть сделку/.test(text), text);
-  check(`${tag}: тема обращения в очереди — «Сделка №… · тема», статус «Новое», номер в прежнем виде`, (await modalText(u)).includes(`Сделка ${A.ref} · Доставка или получение`) && /Гими-\d{5}/.test(num1) && one(`select status || '|' || category from hochu_service_private.tickets where id = ${q(t1)}`) === 'new|deal');
+  check(`${tag}: тема обращения в очереди — «Сделка №… · тема», статус «Новое», номер в прежнем виде`, (await modalText(u)).includes(`Сделка ${A.ref} · Доставка или получение`) && /Гимми-\d{5}/.test(num1) && one(`select status || '|' || category from hochu_service_private.tickets where id = ${q(t1)}`) === 'new|deal');
   check(`${tag}: обращение со сведениями о сделке помещается по ширине`, fitOk(await fits(u)), await fits(u));
   check(`${tag}: черновик после отправки удалён с устройства`, await u.evaluate(([uid, deal]) => localStorage.getItem('gimi_deal_help_v123:' + uid + ':' + deal) === null, [buyer.id, A.deal]));
   await shot(u, `${pre}-04-ticket-context`, CARD);
@@ -236,7 +236,7 @@ async function flow(browser, mode) {
   const O = await open(owner), o = await O.open();
   await openDeal(o, A.deal);
   text = await blockText(o, slotOf(A.deal));
-  check(`${tag}: продавец видит свой блок помощи; чужое обращение покупателя ему не показывается`, await o.locator(`${slotOf(A.deal)} [data-help-act=open]`).count() === 1 && !text.includes('Гими-') && await o.locator(`${M} #dealFlowPanel [data-team-v120]`).count() === 1, text);
+  check(`${tag}: продавец видит свой блок помощи; чужое обращение покупателя ему не показывается`, await o.locator(`${slotOf(A.deal)} [data-help-act=open]`).count() === 1 && !text.includes('Гимми-') && await o.locator(`${M} #dealFlowPanel [data-team-v120]`).count() === 1, text);
   await openForm(o, A.deal);
   text = await blockText(o, FORM);
   check(`${tag}: продавцу в форму подставлена роль «продавец»`, /Ваша роль \/ продавец/.test(text) && text.includes('№ ' + A.ref) && await o.locator(`${FORM} form`).count() === 1 && tickets(owner) === 0, text);
@@ -249,7 +249,7 @@ async function flow(browser, mode) {
   await e.evaluate(id => gimiTeamV120.openDeal(id), A.deal);
   await e.waitForSelector(`${M} [data-team-deal-v120] [data-deal-help-v123] [data-help-act]`, { timeout: 12000 }).catch(() => {}); await e.waitForTimeout(500);
   text = await blockText(e, slotOf(A.deal));
-  check(`${tag}: назначенный сотрудник видит блок помощи в своей карточке сделки`, /Помощь по сделке/.test(text) && await e.locator(`${M} [data-team-deal-v120] ${`[data-deal-help-v123="${A.deal}"]`} [data-help-act=open]`).count() === 1 && !text.includes('Гими-'), text || await modalText(e));
+  check(`${tag}: назначенный сотрудник видит блок помощи в своей карточке сделки`, /Помощь по сделке/.test(text) && await e.locator(`${M} [data-team-deal-v120] ${`[data-deal-help-v123="${A.deal}"]`} [data-help-act=open]`).count() === 1 && !text.includes('Гимми-'), text || await modalText(e));
   check(`${tag}: блок в карточке сотрудника помещается по ширине`, fitOk(await fits(e)), await fits(e));
   await shot(e, `${pre}-10-employee-block`, slotOf(A.deal));
   await openForm(e, A.deal);
@@ -331,7 +331,7 @@ async function accounts(browser) {
   check('обращение, отправленное до смены аккаунта, создано один раз и принадлежит покупателю', dealTickets(buyer, A.deal) === 1 && tickets(seller) === 0);
   await openDeal(p, A.deal);
   let text = await blockText(p, slotOf(A.deal));
-  check('продавец на том же устройстве видит свой блок без обращения покупателя', await p.locator(`${slotOf(A.deal)} [data-help-act=open]`).count() === 1 && !text.includes('Гими-'), text);
+  check('продавец на том же устройстве видит свой блок без обращения покупателя', await p.locator(`${slotOf(A.deal)} [data-help-act=open]`).count() === 1 && !text.includes('Гимми-'), text);
   await openForm(p, A.deal);
   check('и пустую форму: чужой черновик не подставляется', await p.inputValue(`${FORM} [name=body]`) === '' && await p.inputValue(`${FORM} [name=topic]`) === '' && /Ваша роль \/ продавец/.test(await blockText(p, FORM)));
   await fill(p, 'terms', 'Черновик продавца на общем устройстве.');
@@ -345,7 +345,7 @@ async function accounts(browser) {
   await p.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), buyer.email); await p.waitForTimeout(2600);
   await openDeal(p, A.deal);
   text = await blockText(p, slotOf(A.deal));
-  check('покупатель после возвращения видит своё открытое обращение, а не черновик продавца', /Открыто обращение Гими-\d{5}/.test(text) && await p.evaluate(([uid, deal]) => localStorage.getItem('gimi_deal_help_v123:' + uid + ':' + deal) === null, [buyer.id, A.deal]) && await p.evaluate(([uid, deal]) => /Черновик продавца/.test(localStorage.getItem('gimi_deal_help_v123:' + uid + ':' + deal) || ''), [seller.id, A.deal]), text);
+  check('покупатель после возвращения видит своё открытое обращение, а не черновик продавца', /Открыто обращение Гимми-\d{5}/.test(text) && await p.evaluate(([uid, deal]) => localStorage.getItem('gimi_deal_help_v123:' + uid + ':' + deal) === null, [buyer.id, A.deal]) && await p.evaluate(([uid, deal]) => /Черновик продавца/.test(localStorage.getItem('gimi_deal_help_v123:' + uid + ':' + deal) || ''), [seller.id, A.deal]), text);
   /* Сервер отвечает ошибкой при загрузке формы: понятное сообщение и «Повторить». */
   const B = makeDeal(buyer, seller, `Вторая сделка ${n}`); calm();
   await openDeal(p, B.deal);

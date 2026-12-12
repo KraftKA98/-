@@ -123,7 +123,7 @@ admin(`insert into public.hochu_admins (user_id) values (${q(op)}), (${q(op2)}) 
   const c2 = help(buyer, 'create', { deal_id: A.deal, id: id2, topic: 'mismatch', body: 'Пришёл не тот цвет, договаривались на серый.' });
   check('после решения можно создать новое обращение по той же сделке', c2.created === true && c2.ticket.id === id2 && c2.ticket.number > plain.number, c2);
   const reopen = support(buyer, 'ticket_status', { id: id1, status: 'in_progress' });
-  check('старое обращение нельзя открыть снова, пока по сделке открыто другое: понятный отказ', new RegExp('По этой сделке уже открыто обращение Гими-' + String(c2.ticket.number).padStart(5, '0')).test(reopen.error || '') && admin(`select status from hochu_service_private.tickets where id = ${q(id1)}`) === 'resolved', reopen);
+  check('старое обращение нельзя открыть снова, пока по сделке открыто другое: понятный отказ', new RegExp('По этой сделке уже открыто обращение Гимми-' + String(c2.ticket.number).padStart(5, '0')).test(reopen.error || '') && admin(`select status from hochu_service_private.tickets where id = ${q(id1)}`) === 'resolved', reopen);
   check('ответ в решённое обращение (он открывает его снова) при открытом втором тоже отклоняется, сообщение не добавлено', /По этой сделке уже открыто обращение/.test(support(buyer, 'ticket_reply', { id: id1, body: 'Ещё вопрос по старому обращению.' }).error || '') && count('hochu_service_private.replies', `ticket_id = ${q(id1)}`) === 3);
   check('оператор тоже не может открыть второе обращение по той же сделке', /По этой сделке уже открыто обращение/.test(support(op, 'ticket_status', { id: id1, status: 'in_progress' }).error || ''));
   support(buyer, 'ticket_status', { id: id2, status: 'closed' });
