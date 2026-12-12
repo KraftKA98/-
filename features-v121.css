@@ -1,4 +1,4 @@
-/* Гими 121 — подсказка под полем суммы: итоговая сумма или причина, по которой запись не принята. */
+/* Гимми 121 — подсказка под полем суммы: итоговая сумма или причина, по которой запись не принята. */
 .money-hint-v121{display:block;flex:0 0 100%;width:100%;min-width:0;margin:4px 0 0;font-size:13px;line-height:1.35;font-weight:400;color:#5b665d;overflow-wrap:anywhere;text-align:left}
 .money-hint-v121:empty{display:none}
 .money-hint-v121.bad{color:#b3261e;font-weight:600}

@@ -1,4 +1,4 @@
-/* Гими 100 — страница для продавцов. Те же цвета, шрифты и скругления, что на главной. */
+/* Гимми 100 — страница для продавцов. Те же цвета, шрифты и скругления, что на главной. */
 .page.sellers-v100{padding:6px 16px 28px;max-width:1080px;margin:0 auto}
 .sellers-v100 h2{margin:0 0 14px;font-size:clamp(24px,5.6vw,38px);line-height:1.05;letter-spacing:-.04em;font-weight:760;color:var(--graphite)}
 .sellers-v100 em{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.02em;color:var(--forest)}
@@ -67,7 +67,7 @@
 /* Тёмный экран: крупные тёмные блоки возвращаются к своему цвету, как на остальных страницах. */
 html[data-theme-v78="dark"] .s-steps-v100 li::before,html[data-theme-v78="dark"] .s-chip-v100[aria-pressed="true"]{filter:invert(1) hue-rotate(180deg)}
 
-/* Гими 101: регистрация продавца — выбор «кто продаёт» двумя карточками. */
+/* Гимми 101: регистрация продавца — выбор «кто продаёт» двумя карточками. */
 .seller-type-v101{display:grid;gap:8px}
 .seller-type-v101 label{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;border:1.5px solid rgba(27,34,29,.12);background:var(--paper,#fffdf8);cursor:pointer;transition:border-color .2s var(--ease,ease),background .2s var(--ease,ease)}
 .seller-type-v101 input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--forest,#2f4a3a)}
@@ -81,7 +81,7 @@ html[data-theme-v78="dark"] .s-steps-v100 li::before,html[data-theme-v78="dark"]
 .seller-form-v101 .btn+.btn{margin-top:8px}
 @media(min-width:560px){.seller-type-v101{grid-template-columns:1fr 1fr}}
 
-/* Гими 102: кнопки входа через Telegram и VK ID — видны на обеих вкладках окна входа. */
+/* Гимми 102: кнопки входа через Telegram и VK ID — видны на обеих вкладках окна входа. */
 form.auth-form-v65>.social-auth-v73{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;padding-top:16px;border-top:1px dashed #cfd3bf}
 form.auth-form-v65>.social-auth-v73>span{grid-column:1 / -1;flex:none;font-size:13.5px;color:var(--muted);text-align:center}
 .social-btn-v102{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:16px;background:var(--paper,#fffdf8);border:1px solid rgba(47,74,58,.18);color:var(--graphite);font-size:15px;font-weight:700;transition:background .2s var(--ease,ease),border-color .2s var(--ease,ease),transform .2s var(--ease,ease)}

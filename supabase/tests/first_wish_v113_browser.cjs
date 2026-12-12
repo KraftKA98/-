@@ -132,7 +132,7 @@ async function publish(page, { budget, title }) {
       const s = await openCtx(browser, desktop), p = s.page, before = total();
       await p.click('.wish-hints-v64 button:has-text("Диван в гостиную")'); await want(p); await waitForm(p);
       const text = await modalText(p);
-      check(`${tag}: гостю открыта форма нового желания с выбранным текстом, а не экран входа`, /Новое желание/.test(text) && !/Вход в Гими/.test(text) && (await values(p))?.title === 'Диван в гостиную', text.slice(0, 200));
+      check(`${tag}: гостю открыта форма нового желания с выбранным текстом, а не экран входа`, /Новое желание/.test(text) && !/Вход в Гимми/.test(text) && (await values(p))?.title === 'Диван в гостиную', text.slice(0, 200));
       check(`${tag}: сказано, что вход понадобится только перед публикацией`, /понадобится только перед публикацией/.test(text), text.slice(-300));
       check(`${tag}: заглушек Telegram и VK «скоро» нет`, await p.locator('.overlay.show [data-social-v73]').count() === 0 && !/скоро/i.test(text), text);
       check(`${tag}: форма помещается по ширине`, await p.evaluate(() => { const m = document.querySelector('.overlay.show .modal'); return document.documentElement.scrollWidth <= innerWidth + 1 && m.scrollWidth <= m.clientWidth + 1; }));

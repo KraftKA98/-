@@ -1,4 +1,4 @@
-/* Гими 101–102 — раздел «Идём вместе»: люди сами собирают компанию на занятие.
+/* Гимми 101–102 — раздел «Идём вместе»: люди сами собирают компанию на занятие.
    «Мне интересно» — бесплатная отметка. Место занимает только аванс, который подтвердил провайдер оплаты.
    Суммы, места, резерв, удержания, возвраты, права и сроки считает сервер; здесь только показ. */
 (() => {
@@ -469,7 +469,7 @@ ${paid ? `<div class="meet-sum-v101"><div><span>Сейчас — аванс 30%<
 <fieldset class="meet-consent-v101"><legend>Подтвердите перед ${reserve ? 'вступлением в резерв' : 'записью'}</legend>
 <label><input type="checkbox" name="adult"><span>Подтверждаю, что мне исполнилось 18 лет</span></label>
 <label><input type="checkbox" name="rules"><span>Я прочитал(а) и принимаю правила участия</span></label>
-<p class="small"><a href="./rules.html#meet" target="_blank" rel="noopener">Правила участия</a> — редакция от ${esc(rulesDate(d.rules_version || ''))}.</p><p class="small">Отметка о возрасте — ваше заявление: Гими не проверяет документы.</p></fieldset>
+<p class="small"><a href="./rules.html#meet" target="_blank" rel="noopener">Правила участия</a> — редакция от ${esc(rulesDate(d.rules_version || ''))}.</p><p class="small">Отметка о возрасте — ваше заявление: Гимми не проверяет документы.</p></fieldset>
 ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый режим.</strong> Настоящая оплата не подключена: на следующем шаге откроется имитация платёжной страницы, деньги не списываются.</p>' : ''}
 <button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="${reserve ? 'reserve' : 'pay_start'}" data-id="${id}">${paid ? `Перейти к оплате · ${cash(t.deposit)}` : reserve ? 'Встать в резерв' : 'Участвую · бесплатно'}</button>
 <button type="button" class="btn ghost block" data-meet-back-v101="${id}">Вернуться</button></div>`
@@ -546,7 +546,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
     const start = t ? new Date(t.starts_at) : new Date(now.getTime() + 3 * 86400000), dead = t ? new Date(t.confirm_deadline) : new Date(now.getTime() + 2 * 86400000), badDead = !!t?.deadline_invalid;
     if (!t) { start.setMinutes(0, 0, 0); dead.setMinutes(0, 0, 0); }
     return `<form class="meet-form-v101" data-meet-submit-v101="${kind}" data-id="${d.id}" novalidate>
-<p class="notice small">${kind === 'change' ? 'Если изменить время, адрес или цену, занятые места не перенесутся автоматически: каждый оплативший сам примет новые условия или вернёт аванс полностью.' : d.is_author ? 'Вы назначаете условия сами — они сразу станут условиями встречи, и участники смогут занять место авансом 30% от цены.' : 'Автор увидит ваше предложение и сможет его выбрать. Контакты в карточке не показываются — связь через чат Гими.'}</p>
+<p class="notice small">${kind === 'change' ? 'Если изменить время, адрес или цену, занятые места не перенесутся автоматически: каждый оплативший сам примет новые условия или вернёт аванс полностью.' : d.is_author ? 'Вы назначаете условия сами — они сразу станут условиями встречи, и участники смогут занять место авансом 30% от цены.' : 'Автор увидит ваше предложение и сможет его выбрать. Контакты в карточке не показываются — связь через чат Гимми.'}</p>
 <div class="fieldset"><label class="fieldlabel" for="meetStartInV101">Дата и время встречи</label><input class="field" id="meetStartInV101" name="starts_at" type="datetime-local" required value="${localInput(start)}" min="${localInput(now)}"></div>
 <div class="fieldset"><label class="fieldlabel" for="meetAddrInV101">Адрес</label><input class="field" id="meetAddrInV101" name="address" required minlength="4" maxlength="300" value="${esc(t?.address || '')}" placeholder="Улица, дом, название площадки"></div>
 <div class="fieldset"><label class="fieldlabel" for="meetPriceInV101">Цена с человека, ₽</label><input class="field" id="meetPriceInV101" name="price" type="number" inputmode="numeric" min="0" max="1000000" required value="${t ? Number(t.price) : d.budget != null ? Number(d.budget) : ''}" placeholder="600"></div>
@@ -617,7 +617,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
   /* ---------- Ссылка на желание ---------- */
   function link(id) { const url = new URL(location.href); url.search = ''; url.hash = ''; url.searchParams.set('meet', id); return url.href; }
   async function share(id) {
-    const url = link(id), title = 'Идём вместе — Гими: ' + (state.detail?.title || '');
+    const url = link(id), title = 'Идём вместе — Гимми: ' + (state.detail?.title || '');
     try {
       if (navigator.share) await navigator.share({ title, url });
       else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); }

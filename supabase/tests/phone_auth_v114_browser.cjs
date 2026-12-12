@@ -199,7 +199,7 @@ const signedIn = page => page.evaluate(() => typeof user !== 'undefined' && !!us
       const F = M + ' form';
       await p.fill('#wishInputV64', 'Диван в гостиную'); await p.evaluate(() => document.getElementById('wishBarV64').requestSubmit());
       await p.waitForSelector(F + ' [name=title]', { timeout: 15000 }); await p.waitForTimeout(900);
-      check('гостю открыта форма желания, а не экран входа', await p.evaluate(() => document.querySelector('.overlay.show .modal form')?.elements.title?.value) === 'Диван в гостиную' && !(await modalText(p)).includes('Вход в Гими'), await modalText(p));
+      check('гостю открыта форма желания, а не экран входа', await p.evaluate(() => document.querySelector('.overlay.show .modal form')?.elements.title?.value) === 'Диван в гостиную' && !(await modalText(p)).includes('Вход в Гимми'), await modalText(p));
       await p.evaluate(() => { const f = document.querySelector('.overlay.show form'); for (const name of ['categoryParent', 'categoryChild']) { const s = f.elements[name]; if (s && !s.value) { const o = [...s.options].find(o => o.value); if (o) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); } } } });
       await p.waitForTimeout(200);
       if (!await p.locator(F + ' [name=budget]').isVisible()) { const b = p.locator(F + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); await b.scrollIntoViewIfNeeded(); await b.click(); await p.waitForTimeout(500); }

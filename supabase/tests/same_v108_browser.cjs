@@ -115,7 +115,7 @@ async function goSellers(page) { await page.evaluate(() => { if (document.queryS
     await guest.locator('.overlay.show [data-same-v108]').scrollIntoViewIfNeeded(); await shot(guest, 'm-01-button');
     const before = total();
     await guest.click('.overlay.show [data-same-v108]'); await guest.waitForTimeout(900);
-    check('гостю предложен вход, ничего не создано', /Вход в Гими/.test(await modalText(guest)) && total() === before);
+    check('гостю предложен вход, ничего не создано', /Вход в Гимми/.test(await modalText(guest)) && total() === before);
     await guest.fill('.overlay.show input[name=email]', 'g1@test.local'); await guest.fill('.overlay.show input[name=password]', 'secret-password');
     await guest.click('.overlay.show button[type=submit][value=login]');
     await guest.waitForSelector('.overlay.show .modal form [name=budget]', { timeout: 20000 }).catch(() => {});

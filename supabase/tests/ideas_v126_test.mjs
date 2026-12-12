@@ -1,4 +1,4 @@
-// Серверные проверки v126 (раздел «Идеи для Гими») на закрытом стенде: копия структуры рабочей базы без данных пользователей.
+// Серверные проверки v126 (раздел «Идеи для Гимми») на закрытом стенде: копия структуры рабочей базы без данных пользователей.
 // Запуск: STAND_DB=gimi_v126 node supabase/tests/ideas_v126_test.mjs
 // Роли: гость, автор идеи, другой пользователь, посторонний, администрация, ограниченный аккаунт, удаляемые аккаунты.
 // Все вызовы — напрямую к функции public.gimi_ideas_v126 от имени роли, как это делает PostgREST; гонки — параллельными соединениями.
@@ -35,7 +35,7 @@ const counter = id => num(`select votes_count from gimi_v126_private.ideas where
 const consistent = () => num(`select count(*) from gimi_v126_private.ideas i where i.votes_count <> (select count(*) from gimi_v126_private.votes v where v.idea_id = i.id)`) === 0;
 const used = (uid, kind) => num(`select coalesce(sum(used), 0) from gimi_launch_private.rate_windows where actor = ${q(uid)} and kind = ${q(kind)}`);
 const fill = (uid, kind, seconds, cap) => admin(`insert into gimi_launch_private.rate_windows (actor, kind, window_at, seconds, used) values (${q(uid)}, ${q(kind)}, to_timestamp(floor(extract(epoch from clock_timestamp()) / ${seconds}) * ${seconds}), ${seconds}, ${cap}) on conflict (actor, kind, seconds, window_at) do update set used = excluded.used`);
-const notes = (uid, like = 'Идеи для Гими%') => JSON.parse(admin(`select coalesce(jsonb_agg(to_jsonb(n) order by n.created_at), '[]'::jsonb) from public.notifications n where recipient_id = ${q(uid)} and title like ${q(like)}`));
+const notes = (uid, like = 'Идеи для Гимми%') => JSON.parse(admin(`select coalesce(jsonb_agg(to_jsonb(n) order by n.created_at), '[]'::jsonb) from public.notifications n where recipient_id = ${q(uid)} and title like ${q(like)}`));
 const needLogin = r => r?.code === '42501' && /Войдите/.test(r.error || '');
 const forbidden = r => r?.code === '42501';
 const gone = r => /Идея недоступна/.test(r?.error || '');
@@ -150,13 +150,13 @@ const crowd = Array.from({ length: 8 }, (_, n) => user('crowd' + n));
   check('другому пользователю тоже не отдаются идентификатор автора, жалобы и журнал', !userText.includes(author) && !/author_id|reports_new|"reports"|"events"/.test(userText));
   admin(`update public.profiles set display_name = 'Пользователь' where id = ${q(nameless)}`);
   const N1 = seed(nameless, `Идея автора без имени ${mark}`);
-  check('имя по умолчанию заменяется на «Пользователь Гими»', api(null, 'get', { id: N1.id }).idea.author === 'Пользователь Гими');
+  check('имя по умолчанию заменяется на «Пользователь Гимми»', api(null, 'get', { id: N1.id }).idea.author === 'Пользователь Гимми');
   admin(`update public.profiles set display_name = '+7 912 345-67-89' where id = ${q(nameless)}`);
-  check('имя, похожее на телефон, не показывается', api(null, 'get', { id: N1.id }).idea.author === 'Пользователь Гими');
+  check('имя, похожее на телефон, не показывается', api(null, 'get', { id: N1.id }).idea.author === 'Пользователь Гимми');
   admin(`update public.profiles set display_name = 'ivan@example.ru' where id = ${q(nameless)}`);
-  check('имя, похожее на почту, не показывается', api(other, 'get', { id: N1.id }).idea.author === 'Пользователь Гими');
+  check('имя, похожее на почту, не показывается', api(other, 'get', { id: N1.id }).idea.author === 'Пользователь Гимми');
   admin(`update public.profiles set display_name = '   ' where id = ${q(nameless)}`);
-  check('пустое имя заменяется на «Пользователь Гими»', api(null, 'list', { q: 'без имени ' + mark }).items[0]?.author === 'Пользователь Гими');
+  check('пустое имя заменяется на «Пользователь Гимми»', api(null, 'list', { q: 'без имени ' + mark }).items[0]?.author === 'Пользователь Гимми');
   check('несуществующая идея и некорректный идентификатор: «недоступна»', gone(api(null, 'get', { id: randomUUID() })) && gone(api(other, 'get', { id: 'abc' })) && gone(api(other, 'get', {})));
 
   // ───────────────────────── 5. Голоса ─────────────────────────
@@ -276,13 +276,13 @@ const crowd = Array.from({ length: 8 }, (_, n) => user('crowd' + n));
   for (const uid of [author, other, outsider]) check(`пользователь не меняет статус и ответ (${uid === author ? 'автор' : uid === other ? 'другой пользователь' : 'посторонний'})`, /только администрации/.test(api(uid, 'admin_set', { id: I1, status: 'done', reply: 'Сам себе ответил' }).error || '') && row(I1).status === 'new' && row(I1).admin_reply === null);
   const s1 = api(mod, 'admin_set', { id: I1, status: 'reviewing', revision: row(I1).revision });
   const n1 = notes(author);
-  check('администрация переводит идею в «Рассматриваем»; автор получает уведомление', s1.changed === true && s1.idea.status === 'reviewing' && !!s1.idea.status_changed_at && n1.length === 1 && n1[0].title === 'Идеи для Гими · статус изменён' && n1[0].body.includes(T1) && n1[0].body.includes('«Рассматриваем»') && n1[0].read_at === null && n1[0].offer_id === null && n1[0].request_id === null, [s1, n1]);
+  check('администрация переводит идею в «Рассматриваем»; автор получает уведомление', s1.changed === true && s1.idea.status === 'reviewing' && !!s1.idea.status_changed_at && n1.length === 1 && n1[0].title === 'Идеи для Гимми · статус изменён' && n1[0].body.includes(T1) && n1[0].body.includes('«Рассматриваем»') && n1[0].read_at === null && n1[0].offer_id === null && n1[0].request_id === null, [s1, n1]);
   const target = api(author, 'notice_target', { id: n1[0].id });
   check('уведомление ведёт к идее только получателя', target.idea_id === I1 && api(other, 'notice_target', { id: n1[0].id }).idea_id === null && api(author, 'notice_target', { id: randomUUID() }).idea_id === null, target);
   const s2 = api(mod, 'admin_set', { id: I1, status: 'reviewing', reply: 'Идея интересная, изучаем.\n\nВернёмся с ответом.' });
   const n2 = notes(author);
   check('официальный ответ сохранён и виден всем; непрочитанное уведомление обновлено, а не продублировано', s2.changed === true && s2.idea.reply === 'Идея интересная, изучаем.\n\nВернёмся с ответом.' && !!s2.idea.replied_at && api(null, 'get', { id: I1 }).idea.reply === s2.idea.reply
-    && n2.length === 1 && n2[0].id === n1[0].id && n2[0].title === 'Идеи для Гими · ответ администрации' && n2[0].body.includes('Есть ответ администрации'), n2);
+    && n2.length === 1 && n2[0].id === n1[0].id && n2[0].title === 'Идеи для Гимми · ответ администрации' && n2[0].body.includes('Есть ответ администрации'), n2);
   const s3 = api(mod, 'admin_set', { id: I1, status: 'reviewing', reply: 'Идея интересная, изучаем.\n\nВернёмся с ответом.' });
   check('повтор без изменений ничего не меняет и не шлёт уведомление', s3.changed === false && row(I1).revision === s2.idea.revision && notes(author).length === 1 && notes(author)[0].created_at === n2[0].created_at);
   admin(`update public.notifications set read_at = now() where id = ${q(n1[0].id)}`);
@@ -291,7 +291,7 @@ const crowd = Array.from({ length: 8 }, (_, n) => user('crowd' + n));
   const s5 = api(mod2, 'admin_set', { id: I1, status: 'done', reply: 'Сделали: тёмная тема включается в настройках.', release_note: '  v126, раздел «Настройки»  ', revision: s4.idea.revision });
   const n5 = notes(author);
   check('«В работе» → «Готово» с версией сайта; после прочтения приходит новое уведомление', s4.idea.status === 'in_progress' && s5.idea.status === 'done' && s5.idea.release_note === 'v126, раздел «Настройки»' && api(null, 'get', { id: I1 }).idea.release_note === 'v126, раздел «Настройки»'
-    && n5.length === 2 && n5[1].read_at === null && n5[1].title === 'Идеи для Гими · статус изменён' && n5[1].body.includes('«Готово»') && n5[1].body.includes('Выпущено: v126, раздел «Настройки».') && api(author, 'notice_target', { id: n5[1].id }).idea_id === I1, [s5, n5]);
+    && n5.length === 2 && n5[1].read_at === null && n5[1].title === 'Идеи для Гимми · статус изменён' && n5[1].body.includes('«Готово»') && n5[1].body.includes('Выпущено: v126, раздел «Настройки».') && api(author, 'notice_target', { id: n5[1].id }).idea_id === I1, [s5, n5]);
   const staleSet = api(mod, 'admin_set', { id: I1, status: 'new', revision: s4.idea.revision });
   check('изменение по устаревшей версии карточки отклоняется', staleSet.code === '40001' && row(I1).status === 'done', staleSet);
   const s6 = api(mod, 'admin_set', { id: I1, status: 'in_progress', reply: s5.idea.reply });
@@ -306,7 +306,7 @@ const crowd = Array.from({ length: 8 }, (_, n) => user('crowd' + n));
   api(mod, 'admin_set', { id: M.id, status: 'done', reply: 'Сделано.' });
   check('администратор не получает уведомление о собственной идее', notes(mod).length === 0);
   api(mod2, 'admin_set', { id: M.id, status: 'done', reply: 'Сделано и выпущено.', release_note: 'v126' });
-  check('а об изменении другим администратором — получает', notes(mod).length === 1 && notes(mod)[0].title === 'Идеи для Гими · ответ администрации');
+  check('а об изменении другим администратором — получает', notes(mod).length === 1 && notes(mod)[0].title === 'Идеи для Гимми · ответ администрации');
   admin(`delete from public.hochu_admins where user_id = ${q(mod2)}`);
   check('снятые права администратора перестают действовать сразу', forbidden(api(mod2, 'admin_set', { id: I1, status: 'new' })) && api(mod2, 'get', { id: I1 }).admin === false && api(mod2, 'get', { id: I1 }).idea.author_id === undefined);
   admin(`insert into public.hochu_admins (user_id) values (${q(mod2)}) on conflict do nothing`);
@@ -335,7 +335,7 @@ const crowd = Array.from({ length: 8 }, (_, n) => user('crowd' + n));
   const hid = api(mod, 'admin_hide', { id: I2, hidden: true, reason: 'Реклама стороннего сервиса' });
   const nh = notes(author);
   check('модератор скрывает идею: жалобы закрыты, автору пришло уведомление с причиной', hid.changed === true && hid.idea.hidden === true && num(`select count(*) from gimi_v126_private.reports where idea_id = ${q(I2)} and status = 'hidden'`) === 2
-    && nh.length === 1 && nh[0].title === 'Идеи для Гими · идея скрыта' && nh[0].body.includes('Реклама стороннего сервиса') && api(author, 'notice_target', { id: nh[0].id }).idea_id === I2, [hid, nh]);
+    && nh.length === 1 && nh[0].title === 'Идеи для Гимми · идея скрыта' && nh[0].body.includes('Реклама стороннего сервиса') && api(author, 'notice_target', { id: nh[0].id }).idea_id === I2, [hid, nh]);
   check('скрытая идея не видна гостю и другим пользователям: список, карточка, поиск, похожие', gone(api(null, 'get', { id: I2 })) && gone(api(other, 'get', { id: I2 })) && !api(null, 'list', { q: mark, limit: 30 }).items.some(x => x.id === I2)
     && !api(other, 'list', { q: mark, limit: 30 }).items.some(x => x.id === I2) && !api(other, 'similar', { title: T2 }).items.some(x => x.id === I2));
   check('за скрытую идею нельзя голосовать, снять голос и пожаловаться', gone(api(outsider, 'vote', { id: I2, on: true })) && gone(api(third, 'vote', { id: I2, on: false })) && gone(api(outsider, 'report', { id: I2, reason: 'spam' })) && counter(I2) === votesOf(I2));
@@ -348,7 +348,7 @@ const crowd = Array.from({ length: 8 }, (_, n) => user('crowd' + n));
   admin(`update public.notifications set read_at = now() where recipient_id = ${q(author)}`);
   const shown = api(mod, 'admin_hide', { id: I2, hidden: false });
   check('модератор возвращает идею: она снова видна, автор уведомлён, голоса на месте', shown.changed === true && shown.idea.hidden === false && api(null, 'get', { id: I2 }).idea.id === I2 && api(null, 'get', { id: I2 }).idea.votes === votesOf(I2)
-    && notes(author).some(n => n.title === 'Идеи для Гими · идея снова опубликована' && n.read_at === null) && api(mod, 'admin_hide', { id: I2, hidden: false }).changed === false, shown);
+    && notes(author).some(n => n.title === 'Идеи для Гимми · идея снова опубликована' && n.read_at === null) && api(mod, 'admin_hide', { id: I2, hidden: false }).changed === false, shown);
   check('версия идеи выросла при скрытии и возврате', row(I2).revision === H.revision + 2);
   calm();
   const D = seed(third, `Идея с отклоняемой жалобой ${mark}`);
@@ -409,7 +409,7 @@ const crowd = Array.from({ length: 8 }, (_, n) => user('crowd' + n));
   section('13. Квота желаний и существующие объекты');
   check('лимит желаний автора после всех действий не изменился', Number(quota(author).used) === Number(quotaBefore.used) && Number(quota(author).limit) === Number(quotaBefore.limit));
   check('раздел не создаёт желаний, предложений и сообщений', [author, other, third, outsider, mod].every(uid => num(`select (select count(*) from public.requests where buyer_id = ${q(uid)}) + (select count(*) from public.offers where seller_id = ${q(uid)}) + (select count(*) from public.messages where sender_id = ${q(uid)})`) === 0));
-  check('уведомления раздела — обычные уведомления без привязки к желанию и предложению', num(`select count(*) from public.notifications where title like 'Идеи для Гими%' and (offer_id is not null or request_id is not null)`) === 0
+  check('уведомления раздела — обычные уведомления без привязки к желанию и предложению', num(`select count(*) from public.notifications where title like 'Идеи для Гимми%' and (offer_id is not null or request_id is not null)`) === 0
     && num(`select count(*) from gimi_v126_private.notices x where not exists (select 1 from public.notifications n where n.id = x.notification_id)`) === 0);
   calm();
 

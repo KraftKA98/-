@@ -1,6 +1,6 @@
-/* Гими 73 — вход через Telegram и VK ID. Вход работает, когда в config.js заполнены telegramBotId и/или vkAppId,
+/* Гимми 73 — вход через Telegram и VK ID. Вход работает, когда в config.js заполнены telegramBotId и/или vkAppId,
    а на сервере заданы ключи провайдеров.
-   Гими 102: кнопки видны в окне входа всегда, на обеих вкладках. Пока способ не подключён, на кнопке стоит «скоро»
+   Гимми 102: кнопки видны в окне входа всегда, на обеих вкладках. Пока способ не подключён, на кнопке стоит «скоро»
    и нажатие честно об этом говорит. Значки — нейтральные метки в цветах сайта, не логотипы сервисов. */
 (() => {
   const cfg = () => window.HOCHU_CONFIG || {};
@@ -19,7 +19,7 @@
     if (error) throw new Error('Не удалось открыть сессию. Попробуй ещё раз');
     try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* хранилище недоступно */ }
     if (document.getElementById('overlay').classList.contains('show')) closeModal();
-    toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гими' : 'Вход в Гими выполнен');
+    toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гимми' : 'Вход в Гимми выполнен');
     await refreshAll();
   }
 
@@ -84,7 +84,7 @@
     const row = document.createElement('div');
     row.className = 'social-auth-v73';
     const button = (provider, mark, label, ready) => `<button type="button" class="social-btn-v102" data-social-v73="${provider}"${ready ? '' : ' data-soon-v102'}><i class="social-mark-v102" aria-hidden="true">${mark}</i><span>${label}</span>${ready ? '' : '<em>скоро</em>'}</button>`;
-    /* Гими 113: пока ни один способ не подключён, заглушки «скоро» не показываем. */
+    /* Гимми 113: пока ни один способ не подключён, заглушки «скоро» не показываем. */
     if (!telegramId() && !vkId()) return result;
     row.innerHTML = '<span>Или без пароля — через</span>' + button('telegram', 'Tg', 'Telegram', !!telegramId()) + button('vk', 'VK', 'VK ID', !!vkId());
     form.append(row);

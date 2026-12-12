@@ -1,4 +1,4 @@
-/* Гими 101 — раздел «Идём вместе». Те же цвета, шрифты и скругления, что на главной и в каталоге. */
+/* Гимми 101 — раздел «Идём вместе». Те же цвета, шрифты и скругления, что на главной и в каталоге. */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .page.meet-v101{padding-bottom:28px}
 .meet-head-v101{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px;margin:8px 0 18px}

@@ -1,4 +1,4 @@
-/* Гими v123 — текст голосового сообщения: «Показать текст».
+/* Гимми v123 — текст голосового сообщения: «Показать текст».
    Под проигрывателем голосового (voice-v55.js) добавляется отдельный блок с кнопкой; сам проигрыватель и соседние
    элементы управления не трогаются. Текст запрашивается только по явному нажатию.
    • Страница передаёт серверу только вид переписки и идентификатор сообщения — без ссылок и путей к файлу.
@@ -69,7 +69,7 @@
   const button = (act, text, cls = 'mini-link') => `<button type="button" class="${cls}" data-voice-text-act="${act}">${text}</button>`;
   const whereText = provider => provider?.external
     ? `в сервис распознавания речи «${safe(provider.title)}»${provider.where ? ' (' + safe(provider.where) + ')' : ''}`
-    : `на распознавание на серверах Гими${provider?.where ? ' (' + safe(provider.where) + ')' : ''}`;
+    : `на распознавание на серверах Гимми${provider?.where ? ' (' + safe(provider.where) + ')' : ''}`;
   const OFF = {
     disabled: 'Распознавание речи сейчас выключено. Запись никуда не отправлялась — её можно прослушать как обычно.',
     default: 'Распознавание речи на сайте ещё не подключено. Запись никуда не отправлялась — её можно прослушать как обычно.'
@@ -78,7 +78,7 @@
     const state = text => `<p class="small voice-text-state-v123" role="status">${text}</p>`;
     switch (item?.phase) {
       case 'loading': return state('Проверяем…');
-      case 'consent': return `<div class="small voice-text-consent-v123" role="group" aria-label="Согласие на распознавание"><p>Чтобы получить текст, запись будет отправлена ${whereText(item.provider)}. Готовый текст сохранится в Гими и будет виден участникам этой переписки.</p>${button('agree', 'Отправить на распознавание', 'btn ghost')}${button('hide', 'Не отправлять')}</div>`;
+      case 'consent': return `<div class="small voice-text-consent-v123" role="group" aria-label="Согласие на распознавание"><p>Чтобы получить текст, запись будет отправлена ${whereText(item.provider)}. Готовый текст сохранится в Гимми и будет виден участникам этой переписки.</p>${button('agree', 'Отправить на распознавание', 'btn ghost')}${button('hide', 'Не отправлять')}</div>`;
       case 'pending': return state('Текст готовится… Обычно это занимает до минуты.') + `<div class="voice-text-actions-v123">${button('hide', 'Скрыть')}</div>`;
       case 'ready': return `<p class="voice-text-body-v123" lang="${safe(item.language || 'ru')}">${item.text ? safe(item.text) : '<span class="muted">Речь в записи не распознана.</span>'}</p><p class="small voice-text-note-v123">Распознано автоматически${item.providerTitle ? ' · ' + safe(item.providerTitle) : ''}. Возможны неточности — сверяйте важное с записью.</p><div class="voice-text-actions-v123">${button('hide', 'Скрыть текст')}</div>`;
       case 'failed': return state(item.retry ? 'Не удалось получить текст.' : 'Не удалось получить текст. Попробуйте позже.') + `<div class="voice-text-actions-v123">${item.retry ? button('retry', 'Повторить') : ''}${button('hide', 'Скрыть')}</div>`;

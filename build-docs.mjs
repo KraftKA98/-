@@ -51,7 +51,7 @@ function pdfInfo(doc) {
 
 const ICON_PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
 const head = (title, description) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><link rel="icon" href="./icon/icon-192.png"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="stylesheet" href="./docs.css"><script src="./docs.js"></script></head>`;
-const top = `<div class="doc-top"><a class="back" href="./">← Вернуться в Гими</a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
+const top = `<div class="doc-top"><a class="back" href="./">← Вернуться в Гимми</a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
 /* Прежняя редакция остаётся доступной, пока новая не вступила в силу: ссылка на её PDF рядом с датой. */
 const previous = doc => doc.previous ? `<p class="meta previous">${esc(doc.previous.text)} — <a href="./${doc.previous.pdf}" type="application/pdf">PDF</a></p>` : '';
 const tabs = current => `<nav class="docs" aria-label="Документы"><a href="./${cfg.hub.file}"${current === 'hub' ? ' aria-current="page"' : ''}>Все документы</a>${cfg.docs.map(d => `<a href="./${d.slug}.html"${current === d.slug ? ' aria-current="page"' : ''}>${esc(d.nav)}</a>`).join('')}</nav>`;
@@ -61,9 +61,9 @@ function docPage(doc) {
   const { body, list } = sections(doc);
   const toc = `<details class="toc" aria-label="Оглавление"><summary>Оглавление <span>· ${list.length} ${list.length % 10 === 1 && list.length !== 11 ? 'раздел' : [2, 3, 4].includes(list.length % 10) && ![12, 13, 14].includes(list.length) ? 'раздела' : 'разделов'}</span></summary><ol>${list.map(s => `<li><a href="#${s.id}">${s.html}</a></li>`).join('')}</ol></details>`;
   const button = pdfButton(doc);
-  return `${head(`${doc.title} — Гими`, doc.description)}<body><div class="wrap with-toc">${top}
+  return `${head(`${doc.title} — Гимми`, doc.description)}<body><div class="wrap with-toc">${top}
 ${tabs(doc.slug)}
-<header><h1>${esc(doc.title)}</h1><p class="meta">${esc(doc.revisionText)}</p>${previous(doc)}${DRAFT}${cfg.draft ? '' : `<p class="print-only">Гими · ${esc(cfg.site + doc.slug + '.html')}</p>`}${button ? `<p class="doc-actions">${button}</p>` : ''}</header>
+<header><h1>${esc(doc.title)}</h1><p class="meta">${esc(doc.revisionText)}</p>${previous(doc)}${DRAFT}${cfg.draft ? '' : `<p class="print-only">Гимми · ${esc(cfg.site + doc.slug + '.html')}</p>`}${button ? `<p class="doc-actions">${button}</p>` : ''}</header>
 ${toc}
 <article>
 ${body}
@@ -79,7 +79,7 @@ function hubPage() {
     const button = pdfButton(doc);
     return `<section class="hub-card" id="${doc.slug}"><h3><a href="./${doc.slug}.html">${esc(doc.title)}</a></h3><p class="meta">${esc(doc.revisionText)}</p>${previous(doc)}<p>${esc(doc.about)}</p><div class="hub-actions"><a class="read" href="./${doc.slug}.html">Читать</a>${button}</div>${doc.hubSections ? `<ul class="hub-sections" aria-label="Разделы документа">${doc.hubSections.map(s => `<li><a href="./${doc.slug}.html${s.href}"><b>${esc(s.label)}</b><small>${esc(doc.title)}, ${esc(s.note)}</small></a></li>`).join('')}</ul>` : ''}</section>`;
   };
-  return `${head(`${cfg.hub.title} — Гими`, cfg.hub.description)}<body><div class="wrap">${top}
+  return `${head(`${cfg.hub.title} — Гимми`, cfg.hub.description)}<body><div class="wrap">${top}
 ${tabs('hub')}
 <header><h1>${esc(cfg.hub.title)}</h1>${DRAFT}<p class="hub-lead">${esc(cfg.hub.lead)}</p></header>
 ${cfg.groups.map(g => `<section class="hub-group"><h2>${esc(g.title)}</h2>${g.slugs.map(slug => card(cfg.docs.find(d => d.slug === slug))).join('')}</section>`).join('\n')}
@@ -108,7 +108,7 @@ async function makePdfs() {
       await page.goto(cfg.site + doc.slug + '.html');
       await page.emulateMedia({ media: 'print' });
       await page.evaluate(async () => { document.documentElement.removeAttribute('data-theme'); const toc = document.querySelector('details.toc'); if (toc) toc.open = true; await document.fonts.ready; });
-      const foot = `<div style="width:100%;padding:0 16mm;font:8px sans-serif;color:#555;display:flex;justify-content:space-between"><span>${cfg.draft ? 'ЧЕРНОВИК, НЕ ДЕЙСТВУЕТ · ' : ''}Гими — ${esc(doc.title)}. ${esc(doc.revisionText)}</span><span>стр. <span class="pageNumber"></span> из <span class="totalPages"></span></span></div>`;
+      const foot = `<div style="width:100%;padding:0 16mm;font:8px sans-serif;color:#555;display:flex;justify-content:space-between"><span>${cfg.draft ? 'ЧЕРНОВИК, НЕ ДЕЙСТВУЕТ · ' : ''}Гимми — ${esc(doc.title)}. ${esc(doc.revisionText)}</span><span>стр. <span class="pageNumber"></span> из <span class="totalPages"></span></span></div>`;
       await page.pdf({ path: join(OUT, pdfPath(doc)), format: 'A4', printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: foot, margin: { top: '16mm', bottom: '18mm', left: '18mm', right: '16mm' }, tagged: true, outline: true });
       await page.close();
       manifest[doc.slug] = { file: pdfPath(doc), revision: doc.revision, text: fingerprint(doc, sections(doc).body) };

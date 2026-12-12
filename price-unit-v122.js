@@ -1,4 +1,4 @@
-/* Гими 122 — понятная единица цены: за штуку, за комплект, за час, за всю работу.
+/* Гимми 122 — понятная единица цены: за штуку, за комплект, за час, за всю работу.
    Где хранится. Предложение — строками в блоке «Условия предложения:» описания (как остальные условия):
      «Единица цены: …», «Цена за единицу, ₽: …», «Количество единиц: …», «Согласовано часов: …», «Состав комплекта: …»,
      «Дополнительные услуги: …», «Стоимость дополнительных услуг, ₽: …».
@@ -364,7 +364,7 @@
     const base = openOffer;
     openOffer = function (id) {
       const result = base.apply(this, arguments);
-      try { mountOfferForm(id); } catch (error) { console.warn('Гими 122: форма единицы цены не подключена', error); }
+      try { mountOfferForm(id); } catch (error) { console.warn('Гимми 122: форма единицы цены не подключена', error); }
       return result;
     };
   }
@@ -689,7 +689,7 @@
         const info = infoOf(offer);
         note(line, 'offer', ' · ' + nearText(info), info.declared && !info.error ? info.unit : info.lot ? 'lot' : 'unknown');
       }
-    } catch (error) { console.warn('Гими 122: подписи единицы цены', error); }
+    } catch (error) { console.warn('Гимми 122: подписи единицы цены', error); }
   }
   let queued = false;
   const queue = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; decorate(); }); };

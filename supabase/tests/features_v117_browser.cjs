@@ -1,4 +1,4 @@
-// Гими v117 в браузере: альтернативы, доставка в совместных покупках, объединение желаний, итоги закрытия.
+// Гимми v117 в браузере: альтернативы, доставка в совместных покупках, объединение желаний, итоги закрытия.
 // Кнопками, на изолированном стенде (stand.cjs): телефон и компьютер; гость, автор, продавец, участник, посторонний, владелец.
 // Запуск: STAND_DB=gimi_v117 node supabase/tests/features_v117_browser.cjs [папка для скриншотов]   (ONLY=1,4 — выбрать разделы)
 const { chromium } = require('playwright');
@@ -204,7 +204,7 @@ async function featureClose(browser, desktop) {
 
   await clickClose(w1);
   const dlg = await modalText(a);
-  check(`${tag}: «Закрыть желание» открывает выбор причины с пятью вариантами`, ['Купил здесь', 'Нашёл вне Гими', 'Передумал', 'Не подошли предложения', 'Другое', 'можно не отвечать', 'Закрыть без ответа', 'Не закрывать'].every(t => dlg.includes(t)) && status(w1) === 'open', dlg.slice(0, 500));
+  check(`${tag}: «Закрыть желание» открывает выбор причины с пятью вариантами`, ['Купил здесь', 'Нашёл вне Гимми', 'Передумал', 'Не подошли предложения', 'Другое', 'можно не отвечать', 'Закрыть без ответа', 'Не закрывать'].every(t => dlg.includes(t)) && status(w1) === 'open', dlg.slice(0, 500));
   check(`${tag}: пока причина не выбрана, «Закрыть с этой причиной» недоступна, комментарий скрыт`, await a.locator(M + ' [data-close-send-v117]').isDisabled() && !await a.locator(M + ' [name=comment]').isVisible());
   await shot(a, pre + '-01-dialog');
   check(`${tag}: окно причины помещается по ширине даже с длинным названием`, fitOk(await fits(a)), await fits(a));
@@ -329,7 +329,7 @@ async function featureClose(browser, desktop) {
   const stats = await blockText(o, '[data-close-stats-v117]');
   const expected = JSON.parse(admin(`select to_jsonb(s) from (select count(*) filter (where kind = 'self') as self, count(*) filter (where kind = 'self' and reason is null) as none, count(*) filter (where reason = 'bought_here') as bought, count(*) filter (where kind = 'expired') as expired, count(*) filter (where kind = 'deal') as deal, count(*) filter (where kind = 'deleted') as deleted, count(*) as total from gimi_v117_private.closures where closed_at > now() - interval '25 days') s`));
   const cell = label => o.evaluate(l => [...document.querySelectorAll('[data-close-stats-v117] tr')].find(r => r.querySelector('th')?.innerText.trim() === l)?.querySelector('td')?.innerText.trim() || '', label);
-  check(`${tag}: владелец видит компактную сводку причин за период, включая закрытия без ответа`, /Причины закрытия желаний/.test(stats) && ['Купил здесь', 'Нашёл вне Гими', 'Передумал', 'Не подошли предложения', 'Другое', 'Без ответа', 'Истёк срок', 'Выбран продавец', 'Удалено открытым', 'Открыто снова'].every(t => stats.includes(t)) && parseInt(await cell('Без ответа'), 10) === expected.none && parseInt(await cell('Купил здесь'), 10) === expected.bought && parseInt(await cell('Истёк срок'), 10) === expected.expired && parseInt(await cell('Выбран продавец'), 10) === expected.deal && parseInt(await cell('Удалено открытым'), 10) === expected.deleted && stats.includes(`Всего закрытий: ${expected.total}`), { stats: stats.slice(0, 700), expected, none: await cell('Без ответа') });
+  check(`${tag}: владелец видит компактную сводку причин за период, включая закрытия без ответа`, /Причины закрытия желаний/.test(stats) && ['Купил здесь', 'Нашёл вне Гимми', 'Передумал', 'Не подошли предложения', 'Другое', 'Без ответа', 'Истёк срок', 'Выбран продавец', 'Удалено открытым', 'Открыто снова'].every(t => stats.includes(t)) && parseInt(await cell('Без ответа'), 10) === expected.none && parseInt(await cell('Купил здесь'), 10) === expected.bought && parseInt(await cell('Истёк срок'), 10) === expected.expired && parseInt(await cell('Выбран продавец'), 10) === expected.deal && parseInt(await cell('Удалено открытым'), 10) === expected.deleted && stats.includes(`Всего закрытий: ${expected.total}`), { stats: stats.slice(0, 700), expected, none: await cell('Без ответа') });
   check(`${tag}: в сводке нет имён, названий желаний и почты`, !stats.includes('Диван') && !stats.includes('Тест ') && !stats.includes('@') && !stats.includes(buyer.id));
   await o.evaluate(() => document.querySelectorAll('[data-close-stats-v117] details').forEach(d => { d.open = true; })); await o.waitForTimeout(200);
   check(`${tag}: комментарии к «Другое» владельцу доступны отдельным списком`, (await blockText(o, '[data-close-stats-v117] .close-comments-v117')).includes('Нашёл у знакомых'), await blockText(o, '[data-close-stats-v117]'));

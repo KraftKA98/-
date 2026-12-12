@@ -1,4 +1,4 @@
-/* Гими 64 — интерактив премиального интерфейса. Данные, права и обработчики остаются в прежних файлах. */
+/* Гимми 64 — интерактив премиального интерфейса. Данные, права и обработчики остаются в прежних файлах. */
 (() => {
   const root = document.documentElement;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -233,7 +233,7 @@
   /* Логотип: на главную и к началу страницы. */
   window.goHomeV68 = () => {
     const smooth = motionOn() ? 'smooth' : 'auto';
-    if (typeof mode !== 'undefined' && mode !== 'home') { try { navigate('home'); } catch (error) { console.warn('Гими: переход на главную', error); } }
+    if (typeof mode !== 'undefined' && mode !== 'home') { try { navigate('home'); } catch (error) { console.warn('Гимми: переход на главную', error); } }
     setTimeout(() => scrollTo({ top: 0, behavior: smooth }), 60);
   };
 

@@ -1,4 +1,4 @@
-/* Гими 87 — удобство форм, компактные вкладки, доводка тёмного экрана. */
+/* Гимми 87 — удобство форм, компактные вкладки, доводка тёмного экрана. */
 
 /* ---------- Форма желания: служебные заметки внизу, спокойным текстом ---------- */
 .form-notes-v87{margin-top:18px;padding-top:12px;border-top:1px dashed #dcdccd;display:grid;gap:6px}
@@ -53,10 +53,10 @@ html[data-theme-v78="dark"] .story-v64{box-shadow:none}
   .overlay>.modal{max-height:min(calc(100dvh - 10px - env(safe-area-inset-top)),calc(var(--viewport-height-v54,100dvh) - 14px))}
 }
 
-/* Гими 94: сообщение видно сразу после «Отправить»; пока сервер не подтвердил — чуть бледнее. */
+/* Гимми 94: сообщение видно сразу после «Отправить»; пока сервер не подтвердил — чуть бледнее. */
 .bubble.pending-v94{opacity:.62;white-space:pre-wrap;transition:opacity .25s var(--ease,ease)}
 .bubble.pending-v94.sent-v94{opacity:1}
 
-/* Гими 97: «Ждут твоего ответа» виден, только когда есть на что ответить. */
+/* Гимми 97: «Ждут твоего ответа» виден, только когда есть на что ответить. */
 .attention-v53[hidden]{display:none!important}
 .attention-count-v97{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--forest,#2f4a3a);color:#fff;font-size:12.5px;font-weight:750;vertical-align:1px}

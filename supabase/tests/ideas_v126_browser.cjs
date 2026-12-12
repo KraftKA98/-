@@ -1,4 +1,4 @@
-// Гими v126 в браузере: раздел «Идеи для Гими».
+// Гимми v126 в браузере: раздел «Идеи для Гимми».
 // Кнопками, на изолированном стенде (stand.cjs): телефон 390, 320 и 430 пикселей, компьютер 1440.
 // Гость (чтение, вход по требованию и возврат к действию) → автор (похожие идеи, отказ проверки, двойное нажатие, потеря ответа, лимит)
 // → голоса (повтор, потеря ответа, смена аккаунта), поиск, сортировка, фильтр, страницы, стрелка «назад»
@@ -88,11 +88,11 @@ async function flow(browser, mode) {
     const st = await open(), page = await st.open(''); await ready(page);
     await profile(page);
     const guestCard = await page.evaluate(() => document.querySelector('#profileContent [data-ideas-guest-v126]')?.innerText || '');
-    check(`${tag}: гость видит вход в раздел в профиле`, /Идеи для Гими/.test(guestCard) && /Читать можно без входа/.test(guestCard), guestCard);
+    check(`${tag}: гость видит вход в раздел в профиле`, /Идеи для Гимми/.test(guestCard) && /Читать можно без входа/.test(guestCard), guestCard);
     await layout(page, `${tag}: профиль гостя`, `${pre}-1-guest-profile`);
     await enter(page);
     const text = await modalText(page), html = await modalHtml(page);
-    check(`${tag}: гость читает список: идеи, статус, ответ администрации, имя автора`, /Идеи для Гими/.test(text) && text.includes(T) && text.includes('Рассматриваем') && text.includes('Есть ответ администрации') && text.includes('Тест ' + a.name) && text.includes('1 голос'), text);
+    check(`${tag}: гость читает список: идеи, статус, ответ администрации, имя автора`, /Идеи для Гимми/.test(text) && text.includes(T) && text.includes('Рассматриваем') && text.includes('Есть ответ администрации') && text.includes('Тест ' + a.name) && text.includes('1 голос'), text);
     check(`${tag}: в списке есть пояснение, что голоса — не обещание срока`, NO_PROMISE.test(text));
     check(`${tag}: гостю не отдаются идентификаторы авторов и служебные списки`, !html.includes(a.id) && await page.evaluate(() => document.querySelector('.overlay.show [data-ideas-scopes]').hidden));
     await layout(page, `${tag}: список идей (гость, длинное слово в названии)`, `${pre}-1-guest-list`);
@@ -138,12 +138,12 @@ async function flow(browser, mode) {
     const other = seed(b, T, 'Хочется получать напоминание, когда по желанию пришло новое предложение, чтобы не пропускать ответы продавцов.');
     const st = await open({ startAs: a }), page = await st.open(''); await ready(page);
     await profile(page);
-    check(`${tag}: вход в раздел — кнопка в профиле рядом с остальными разделами`, await page.evaluate(() => { const b = document.querySelector('#profileContent .profile-shortcuts [data-ideas-entry-v126]'); return !!b && b.innerText.trim() === 'Идеи для Гими' && b.getBoundingClientRect().height >= 44; }));
+    check(`${tag}: вход в раздел — кнопка в профиле рядом с остальными разделами`, await page.evaluate(() => { const b = document.querySelector('#profileContent .profile-shortcuts [data-ideas-entry-v126]'); return !!b && b.innerText.trim() === 'Идеи для Гимми' && b.getBoundingClientRect().height >= 44; }));
     await layout(page, `${tag}: профиль с кнопкой раздела`, `${pre}-2-profile`);
     await enter(page);
     await page.locator(`${M} [data-ideas-new]`).click(); await formReady(page);
     const formText = await modalText(page);
-    check(`${tag}: перед отправкой сказано, что текст увидят все, и что идеи не расходуют лимит желаний`, /Название и описание увидят все посетители Гими, в том числе без входа/.test(formText) && formText.includes('«Тест ' + a.name + '»') && /Почта и телефон не показываются/.test(formText)
+    check(`${tag}: перед отправкой сказано, что текст увидят все, и что идеи не расходуют лимит желаний`, /Название и описание увидят все посетители Гимми, в том числе без входа/.test(formText) && formText.includes('«Тест ' + a.name + '»') && /Почта и телефон не показываются/.test(formText)
       && /Не больше 3 идей в сутки\. Идеи и голоса не расходуют лимит желаний/.test(formText) && NO_PROMISE.test(formText), formText);
     await fillIdea(page, 'Мало', 'Коротко'); await send(page); await page.waitForTimeout(400);
     const short = await values(page);
@@ -419,18 +419,18 @@ async function flow(browser, mode) {
     await us.ctx.close();
     /* автор: уведомление ведёт к идее */
     const as = await open({ startAs: a }), authorPage = await as.open(''); await ready(authorPage);
-    const unread = num(`select count(*) from public.notifications where recipient_id = ${q(a.id)} and title like 'Идеи для Гими%' and read_at is null`);
+    const unread = num(`select count(*) from public.notifications where recipient_id = ${q(a.id)} and title like 'Идеи для Гимми%' and read_at is null`);
     await authorPage.evaluate(() => openNotifications()); await authorPage.waitForSelector('#noticePanelV36 #notificationsList', { timeout: 15000 }).catch(() => {}); await authorPage.waitForTimeout(600);
     let button = authorPage.locator('#noticePanelV36 button', { hasText: 'Открыть идею' });
     if (!await button.count()) { await authorPage.locator('#noticePanelV36 .notice-tabs-v36 button[aria-pressed=false]').click(); await authorPage.waitForTimeout(400); button = authorPage.locator('#noticePanelV36 button', { hasText: 'Открыть идею' }); }
     const noticeText = await modalText(authorPage);
-    check(`${tag}: автор получил одно уведомление об идее с кнопкой «Открыть идею»`, unread === 1 && (await button.count()) === 1 && /Идеи для Гими · идея снова опубликована/.test(noticeText), [unread, noticeText]);
+    check(`${tag}: автор получил одно уведомление об идее с кнопкой «Открыть идею»`, unread === 1 && (await button.count()) === 1 && /Идеи для Гимми · идея снова опубликована/.test(noticeText), [unread, noticeText]);
     await layout(authorPage, `${tag}: уведомление об идее`, `${pre}-5-notice`);
     await button.first().click(); await ideaReady(authorPage, P.id);
     const opened = await modalText(authorPage);
     check(`${tag}: уведомление открывает идею со статусом и ответом и отмечается прочитанным`, opened.includes(P.title) && opened.includes('Готово') && opened.includes('Сделали: теперь это есть в профиле.') && /текст больше не меняется/.test(opened)
       && await authorPage.evaluate(() => !document.querySelector('.overlay.show [data-idea-edit], .overlay.show [data-idea-delete], .overlay.show [data-idea-admin]'))
-      && num(`select count(*) from public.notifications where recipient_id = ${q(a.id)} and title like 'Идеи для Гими%' and read_at is null`) === 0, opened);
+      && num(`select count(*) from public.notifications where recipient_id = ${q(a.id)} and title like 'Идеи для Гимми%' and read_at is null`) === 0, opened);
     await layout(authorPage, `${tag}: идея с ответом администрации у автора`, `${pre}-5-author-idea`);
     await back(authorPage); await authorPage.waitForTimeout(600);
     check(`${tag}: стрелка «назад» из идеи возвращает к уведомлениям`, await authorPage.evaluate(() => !!document.querySelector('.overlay.show #noticePanelV36')));

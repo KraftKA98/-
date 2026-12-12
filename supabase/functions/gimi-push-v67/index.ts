@@ -1,4 +1,4 @@
-// Гими: отправка web-push. Вызывается только базой данных (триггер уведомлений) с общим секретом.
+// Гимми: отправка web-push. Вызывается только базой данных (триггер уведомлений) с общим секретом.
 // Функция не хранит ключей: подписки и ключи подписи приходят в теле запроса от базы.
 // Развёрнута в проекте Supabase с verify_jwt = false; доступ проверяет gimi_push_hook_v67.
 import webpush from "npm:web-push@3.6.7";
@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
   if (!subs.length || !data.vapid?.public || !data.vapid?.private) return json({ sent: 0 });
   webpush.setVapidDetails("https://kraftka98.github.io/-/", data.vapid.public, data.vapid.private);
   const payload = JSON.stringify({
-    title: String(data.title || "Гими").slice(0, 120),
+    title: String(data.title || "Гимми").slice(0, 120),
     body: String(data.body || "").slice(0, 300),
     tag: data.tag ? String(data.tag).slice(0, 60) : undefined,
   });

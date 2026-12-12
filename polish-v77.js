@@ -1,4 +1,4 @@
-/* Гими 77 — шлифовка интерфейса: карточки без фото, понятная карточка желания, вкладки входа,
+/* Гимми 77 — шлифовка интерфейса: карточки без фото, понятная карточка желания, вкладки входа,
    линейные значки категорий, инициалы вместо значка профиля, метка «Будь первым», автообновление.
    Слой только дорабатывает уже отрисованную разметку: данные, права и обработчики остаются прежними. */
 (() => {
@@ -168,7 +168,7 @@
 
   /* ---------- Свой профиль: буква или фото в кнопке шапки и в личном кабинете ---------- */
   const meButton = document.getElementById('headerProfileV43'), meIcon = meButton ? meButton.innerHTML : '';
-  /* Гими 103: слова после чисел на главной согласуются с числом — «1 активное желание», «24 категории». */
+  /* Гимми 103: слова после чисел на главной согласуются с числом — «1 активное желание», «24 категории». */
   function paintCounts() {
     const form = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
     const set = (id, key, one, few, many) => {
@@ -256,7 +256,7 @@
       signup.classList.toggle('primary-v56', kind === 'signup'); signup.classList.toggle('ghost', kind !== 'signup');
       if (password) password.autocomplete = kind === 'signup' ? 'new-password' : 'current-password';
       const heading = document.querySelector('#modal .modalhead h2');
-      if (heading && /Гими$/.test(heading.textContent)) heading.textContent = kind === 'signup' ? 'Регистрация в Гими' : 'Вход в Гими';
+      if (heading && /Гимми$/.test(heading.textContent)) heading.textContent = kind === 'signup' ? 'Регистрация в Гимми' : 'Вход в Гимми';
     };
     tabs.addEventListener('click', event => { const tab = event.target.closest('[data-auth-tab-v77]'); if (tab) set(tab.dataset.authTabV77); });
     set('login');
@@ -270,7 +270,7 @@
     try { paintCovers(root); paintIcons(root); paintFirst(root); paintAvatars(root); paintMe(); paintCounts(); paintDetails(root); paintAuth(); } catch (error) { console.warn('polish-v77', error); }
   }
   const schedule = records => {
-    /* Гими 94: изменение внутри открытого окна проверяется только в нём; без записей — вся страница. */
+    /* Гимми 94: изменение внутри открытого окна проверяется только в нём; без записей — вся страница. */
     scope = records && typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, scope) : document;
     if (scope && !queued) { queued = true; requestAnimationFrame(run); }
   };

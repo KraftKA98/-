@@ -1,7 +1,7 @@
 /* gimi-v57.js */
-// Gimi usability: keep state per account and never queue payments/messages offline.
+// Gimmi usability: keep state per account and never queue payments/messages offline.
 let populationChannelV57=null,populationStampV57=null,populationDataV57=null,populationBusyV57=false,populationLiveV57=false,undoV57=null;
-function populationMarkupV57(){return '<section class="population-v57" aria-label="Сообщество Гими"><h3>Сообщество Гими</h3><div><p><strong data-population-users-v57>—</strong><span>Пользователей</span></p><p><strong data-population-sellers-v57>—</strong><span>Продавцов</span></p></div><p class="small muted" data-population-status-v57 role="status">Получаем данные…</p><details><summary>Как считаем</summary><p>Пользователи — зарегистрированные аккаунты без блокировки и запроса удаления. Продавцы — пользователи с предложением или активным магазином. Это общее число, не число людей онлайн.</p></details><button class="mini-link" type="button" onclick="loadPopulationV57()">Обновить счётчики</button></section>'}
+function populationMarkupV57(){return '<section class="population-v57" aria-label="Сообщество Гимми"><h3>Сообщество Гимми</h3><div><p><strong data-population-users-v57>—</strong><span>Пользователей</span></p><p><strong data-population-sellers-v57>—</strong><span>Продавцов</span></p></div><p class="small muted" data-population-status-v57 role="status">Получаем данные…</p><details><summary>Как считаем</summary><p>Пользователи — зарегистрированные аккаунты без блокировки и запроса удаления. Продавцы — пользователи с предложением или активным магазином. Это общее число, не число людей онлайн.</p></details><button class="mini-link" type="button" onclick="loadPopulationV57()">Обновить счётчики</button></section>'}
 function paintPopulationV57(){const host=document.querySelector('.population-v57');if(!host)return;for(const[key,value]of [['users',populationDataV57?.users_count],['sellers',populationDataV57?.sellers_count]])host.querySelector('[data-population-'+key+'-v57]').textContent=Number.isSafeInteger(Number(value))&&value!=null?Number(value).toLocaleString('ru-RU'):'—';host.querySelector('[data-population-status-v57]').textContent=navigator.onLine===false?'Нет сети · значения могут быть неактуальны':populationDataV57?(populationLiveV57?'Обновляются при изменении данных':'Последние полученные данные · обновляем каждые 30 секунд'):populationBusyV57?'Получаем данные…':'Не удалось получить значения. Попробуй обновить.'}
 async function loadPopulationV57(){if(!user||!db||populationBusyV57||navigator.onLine===false)return;const stamp=accountStampV29();populationBusyV57=stamp;try{const{data,error}=await db.from('gimi_population_v57').select('users_count,sellers_count,updated_at').eq('id',true).single();if(error)throw error;if(!accountCurrentV29(stamp))return;if(data&&Number.isSafeInteger(Number(data.users_count))&&Number.isSafeInteger(Number(data.sellers_count))){if(!populationDataV57||Date.parse(data.updated_at)>=Date.parse(populationDataV57.updated_at))populationDataV57=data}}catch{if(accountCurrentV29(stamp))populationLiveV57=false}finally{if(populationBusyV57===stamp)populationBusyV57=false;if(accountCurrentV29(stamp))paintPopulationV57()}}
 function stopPopulationV57(){const channel=populationChannelV57;populationChannelV57=null;populationStampV57=null;populationDataV57=null;populationBusyV57=false;populationLiveV57=false;if(channel&&db?.removeChannel)void Promise.resolve(db.removeChannel(channel)).catch(()=>{})}
@@ -205,7 +205,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* history-v63.js */
-/* Гими 63.0 — системная кнопка «Назад» (браузер, жест Android, PWA) возвращает на предыдущий экран приложения. */
+/* Гимми 63.0 — системная кнопка «Назад» (браузер, жест Android, PWA) возвращает на предыдущий экран приложения. */
 (() => {
   if (!window.history?.pushState) return;
   const KEY = 'gimiBackV63';
@@ -265,7 +265,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     try {
       await goBack();
     } catch (error) {
-      console.warn('Гими: не удалось вернуться назад', error);
+      console.warn('Гимми: не удалось вернуться назад', error);
     } finally {
       handling = false;
       schedule();
@@ -278,7 +278,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* premium-v64.js */
-/* Гими 64 — интерактив премиального интерфейса. Данные, права и обработчики остаются в прежних файлах. */
+/* Гимми 64 — интерактив премиального интерфейса. Данные, права и обработчики остаются в прежних файлах. */
 (() => {
   const root = document.documentElement;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -513,7 +513,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   /* Логотип: на главную и к началу страницы. */
   window.goHomeV68 = () => {
     const smooth = motionOn() ? 'smooth' : 'auto';
-    if (typeof mode !== 'undefined' && mode !== 'home') { try { navigate('home'); } catch (error) { console.warn('Гими: переход на главную', error); } }
+    if (typeof mode !== 'undefined' && mode !== 'home') { try { navigate('home'); } catch (error) { console.warn('Гимми: переход на главную', error); } }
     setTimeout(() => scrollTo({ top: 0, behavior: smooth }), 60);
   };
 
@@ -617,20 +617,20 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* launch-v65.js */
-/* Гими 65 — вход и согласие, прямые ссылки на желания, лента для гостей. Права и данные проверяет сервер, как и раньше. */
+/* Гимми 65 — вход и согласие, прямые ссылки на желания, лента для гостей. Права и данные проверяет сервер, как и раньше. */
 (() => {
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   /* ---------- Вход и регистрация ---------- */
   openAuth = function () {
     modal({
-      title: 'Вход в Гими',
+      title: 'Вход в Гимми',
       body: `<p class="auth-lead-v65">Войди, чтобы публиковать желания, получать предложения продавцов и переписываться.</p>
 <form onsubmit="authSubmit(event)" class="auth-form-v65">
 <div class="fieldset"><label class="fieldlabel" for="authEmailV65">Электронная почта</label><input class="field" id="authEmailV65" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="name@example.ru"></div>
 <div class="fieldset"><label class="fieldlabel" for="authPasswordV65">Пароль</label><input class="field" id="authPasswordV65" name="password" type="password" minlength="6" required autocomplete="current-password" placeholder="Не короче 6 символов"></div>
 <button class="btn block" type="submit" name="action" value="login" data-main-action-v51>Войти</button>
-<div class="auth-new-v65"><p><strong>Впервые в Гими?</strong> Введи почту и придумай пароль выше — мы пришлём письмо для подтверждения.</p>
+<div class="auth-new-v65"><p><strong>Впервые в Гимми?</strong> Введи почту и придумай пароль выше — мы пришлём письмо для подтверждения.</p>
 <label class="auth-consent-v65"><input type="checkbox" name="consent_terms"><span>Принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="./rules.html" target="_blank" rel="noopener">правила площадки</a>; мне исполнилось 18 лет</span></label>
 <label class="auth-consent-v65"><input type="checkbox" name="consent"><span>Даю <a href="./consent.html" target="_blank" rel="noopener">согласие на обработку персональных данных</a> и ознакомлен с <a href="./privacy.html" target="_blank" rel="noopener">политикой их обработки</a></span></label>
 <button class="btn ghost block" type="submit" name="action" value="signup">Создать аккаунт</button></div>
@@ -664,7 +664,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   shareWish = async function (id) {
     const wish = requests.find(item => item.id === id);
     const link = wishLink(id);
-    const title = wish?.title ? 'Желание в Гими: ' + wish.title : 'Желание в Гими';
+    const title = wish?.title ? 'Желание в Гимми: ' + wish.title : 'Желание в Гимми';
     try {
       if (navigator.share) await navigator.share({ title, url: link });
       else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); }
@@ -702,7 +702,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     if (user) return loadSocialBase.apply(this, arguments);
     const host = $('socialContent');
     if (!host) return;
-    host.innerHTML = `<section class="guest-v65"><h3>Лента сообщества</h3><p>Здесь покупатели и продавцы делятся находками, отзывами и историями сделок. Читать и публиковать могут участники Гими.</p><ul><li>Публикации и Stories по твоим интересам</li><li>Сообщества по категориям</li><li>Реакции и обсуждения желаний</li></ul><button class="btn block" type="button" data-main-action-v51 onclick="openAuth()">Войти или создать аккаунт</button><button class="btn ghost block" type="button" onclick="navigate('catalog')">Смотреть желания без входа</button></section>`;
+    host.innerHTML = `<section class="guest-v65"><h3>Лента сообщества</h3><p>Здесь покупатели и продавцы делятся находками, отзывами и историями сделок. Читать и публиковать могут участники Гимми.</p><ul><li>Публикации и Stories по твоим интересам</li><li>Сообщества по категориям</li><li>Реакции и обсуждения желаний</li></ul><button class="btn block" type="button" data-main-action-v51 onclick="openAuth()">Войти или создать аккаунт</button><button class="btn ghost block" type="button" onclick="navigate('catalog')">Смотреть желания без входа</button></section>`;
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openLinkedWish); else openLinkedWish();
@@ -710,7 +710,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* focus-v66.js */
-/* Гими 66 — режим фокуса: на виду остаётся ядро (желания, предложения, чат, сделки).
+/* Гимми 66 — режим фокуса: на виду остаётся ядро (желания, предложения, чат, сделки).
    Соцлента, звонки и тарифы не удалены: код и данные на месте, скрыты только входы в них.
    Чтобы вернуть раздел, поставь false у нужного ключа. */
 (() => {
@@ -752,7 +752,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* push-v67.js */
-/* Гими 67 — уведомления на устройство. Подписка хранится на сервере и привязана к аккаунту. */
+/* Гимми 67 — уведомления на устройство. Подписка хранится на сервере и привязана к аккаунту. */
 (() => {
   const VAPID_PUBLIC = 'BFiF8Krb3vtmPlPanpvZRKiMfxV4LklDEI_34SohbNyPR2hiZy-CegNY8ZxJJuzwh_qopVCbEm6wpQmAS9lW44o';
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -786,12 +786,12 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   }
 
   const TEXT = {
-    'ios-install': ['Уведомления на iPhone', 'Сначала добавь Гими на экран «Домой»: в Safari нажми «Поделиться», затем «На экран „Домой“». Открой Гими с иконки и вернись сюда.'],
+    'ios-install': ['Уведомления на iPhone', 'Сначала добавь Гимми на экран «Домой»: в Safari нажми «Поделиться», затем «На экран „Домой“». Открой Гимми с иконки и вернись сюда.'],
     unsupported: ['Уведомления на устройство', 'Этот браузер не поддерживает уведомления сайта. Новые события видны в колокольчике.'],
-    denied: ['Уведомления запрещены', 'Разреши уведомления для Гими в настройках устройства, затем открой это окно снова.'],
-    off: ['Уведомления на этом устройстве', 'Сообщим о новом предложении продавца и о сообщении, даже когда Гими закрыт.'],
+    denied: ['Уведомления запрещены', 'Разреши уведомления для Гимми в настройках устройства, затем открой это окно снова.'],
+    off: ['Уведомления на этом устройстве', 'Сообщим о новом предложении продавца и о сообщении, даже когда Гимми закрыт.'],
     stale: ['Уведомления на этом устройстве', 'Устройство привязано к другому аккаунту. Включи уведомления заново.'],
-    on: ['Уведомления включены', 'Это устройство получает уведомления Гими.']
+    on: ['Уведомления включены', 'Это устройство получает уведомления Гимми.']
   };
   async function renderRow() {
     const row = document.getElementById('pushRowV67');
@@ -834,7 +834,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     bar.setAttribute('role', 'status');
     bar.innerHTML = kind === 'off'
       ? '<div><strong>Сообщить о первом предложении?</strong><span>Пришлём уведомление, когда продавец ответит.</span></div><button type="button" class="btn" data-push-offer-v72="yes">Включить</button><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Не сейчас">×</button>'
-      : '<div><strong>Не пропусти предложения</strong><span>Добавь Гими на экран «Домой» — тогда сможем присылать уведомления.</span></div><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
+      : '<div><strong>Не пропусти предложения</strong><span>Добавь Гимми на экран «Домой» — тогда сможем присылать уведомления.</span></div><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
     document.body.append(bar);
     setTimeout(() => bar.remove(), 20000);
   };
@@ -875,7 +875,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* view-v69.js */
-/* Гими 69 — вид ленты: плитка по две карточки (по умолчанию) или список. Выбор общий для главной и каталога и запоминается на устройстве. */
+/* Гимми 69 — вид ленты: плитка по две карточки (по умолчанию) или список. Выбор общий для главной и каталога и запоминается на устройстве. */
 (() => {
   const KEY = 'gimi-catalog-view-v69';
   const read = () => { try { return localStorage.getItem(KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } };
@@ -930,7 +930,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* photos-v70.js */
-/* Гими 70 — быстрые фото в ленте.
+/* Гимми 70 — быстрые фото в ленте.
    1) Обложка берёт уже подписанную ссылку сразу, без второго запроса за «уменьшенной копией».
    2) Подписанные ссылки запоминаются на устройстве до истечения срока: при повторном открытии фото
       показываются без запроса ссылок, а браузер может взять сам файл из своего кэша. */
@@ -976,7 +976,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     }
   }
   window.gimiShrinkImageV70 = shrinkImage;
-  /* Гими 115: в хранилище фото уходит только то, что браузер смог открыть как картинку, и только пересохранённым
+  /* Гимми 115: в хранилище фото уходит только то, что браузер смог открыть как картинку, и только пересохранённым
      через canvas (JPEG/PNG/WebP). Повреждённый файл или текст с расширением .jpg не загружается. */
   const NOT_PHOTO = 'Файл не открывается как фото. Выбери снимок в формате JPEG, PNG или WebP.';
   async function safeImage(file) {
@@ -1006,7 +1006,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
       let prepared;
       try { prepared = await safeImage(file); } catch (error) { return { data: null, error }; }
       const uploaded = await uploadBase.call(this, bucket, path, prepared, ...rest);
-      /* Гими 116: серверная проверка содержимого. Включается флагом imageCheck в config.js после выкладки функции. */
+      /* Гимми 116: серверная проверка содержимого. Включается флагом imageCheck в config.js после выкладки функции. */
       if (uploaded?.error || !window.HOCHU_CONFIG?.imageCheck || typeof db === 'undefined' || !db?.functions) return uploaded;
       /* Отказ — только когда сервер сам отклонил файл (422) или сказал, что файл чужой либо пропал (403, 404).
          Если проверка недоступна (нет связи, сбой или обновление функции), фото остаётся загруженным, как до её появления:
@@ -1113,7 +1113,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* core-v72.js */
-/* Гими 72 — умный разбор желания, порядок на экране желания, «Хочу то же», экономия, страница для продавцов, значки без эмодзи. */
+/* Гимми 72 — умный разбор желания, порядок на экране желания, «Хочу то же», экономия, страница для продавцов, значки без эмодзи. */
 (() => {
   const esc72 = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const money72 = value => new Intl.NumberFormat('ru-RU').format(Math.round(value)) + ' ₽';
@@ -1320,7 +1320,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   }
   function init() {
     sync();
-    /* Гими 94: изменение внутри открытого окна проверяется только в нём. */
+    /* Гимми 94: изменение внутри открытого окна проверяется только в нём. */
     new MutationObserver(records => {
       syncScope = typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, syncScope) : document;
       if (syncScope && !syncTimer) syncTimer = setTimeout(sync, 140);
@@ -1331,9 +1331,9 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* social-v73.js */
-/* Гими 73 — вход через Telegram и VK ID. Вход работает, когда в config.js заполнены telegramBotId и/или vkAppId,
+/* Гимми 73 — вход через Telegram и VK ID. Вход работает, когда в config.js заполнены telegramBotId и/или vkAppId,
    а на сервере заданы ключи провайдеров.
-   Гими 102: кнопки видны в окне входа всегда, на обеих вкладках. Пока способ не подключён, на кнопке стоит «скоро»
+   Гимми 102: кнопки видны в окне входа всегда, на обеих вкладках. Пока способ не подключён, на кнопке стоит «скоро»
    и нажатие честно об этом говорит. Значки — нейтральные метки в цветах сайта, не логотипы сервисов. */
 (() => {
   const cfg = () => window.HOCHU_CONFIG || {};
@@ -1352,7 +1352,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     if (error) throw new Error('Не удалось открыть сессию. Попробуй ещё раз');
     try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* хранилище недоступно */ }
     if (document.getElementById('overlay').classList.contains('show')) closeModal();
-    toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гими' : 'Вход в Гими выполнен');
+    toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гимми' : 'Вход в Гимми выполнен');
     await refreshAll();
   }
 
@@ -1417,7 +1417,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     const row = document.createElement('div');
     row.className = 'social-auth-v73';
     const button = (provider, mark, label, ready) => `<button type="button" class="social-btn-v102" data-social-v73="${provider}"${ready ? '' : ' data-soon-v102'}><i class="social-mark-v102" aria-hidden="true">${mark}</i><span>${label}</span>${ready ? '' : '<em>скоро</em>'}</button>`;
-    /* Гими 113: пока ни один способ не подключён, заглушки «скоро» не показываем. */
+    /* Гимми 113: пока ни один способ не подключён, заглушки «скоро» не показываем. */
     if (!telegramId() && !vkId()) return result;
     row.innerHTML = '<span>Или без пароля — через</span>' + button('telegram', 'Tg', 'Telegram', !!telegramId()) + button('vk', 'VK', 'VK ID', !!vkId());
     form.append(row);
@@ -1447,7 +1447,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* catalog-v76.js */
-/* Гими 76 — интерактивный каталог: быстрые подборки, карта спроса, кольцо откликов и плавная перестройка карточек.
+/* Гимми 76 — интерактивный каталог: быстрые подборки, карта спроса, кольцо откликов и плавная перестройка карточек.
    Слой поверх прежних файлов: данные, права, фильтры и обработчики остаются прежними. Число предложений берётся
    тем же запросом, что и подпись «N предложений» на карточке (hochu_guidance_v32 → activity). */
 (() => {
@@ -1632,7 +1632,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* polish-v77.js */
-/* Гими 77 — шлифовка интерфейса: карточки без фото, понятная карточка желания, вкладки входа,
+/* Гимми 77 — шлифовка интерфейса: карточки без фото, понятная карточка желания, вкладки входа,
    линейные значки категорий, инициалы вместо значка профиля, метка «Будь первым», автообновление.
    Слой только дорабатывает уже отрисованную разметку: данные, права и обработчики остаются прежними. */
 (() => {
@@ -1802,7 +1802,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
   /* ---------- Свой профиль: буква или фото в кнопке шапки и в личном кабинете ---------- */
   const meButton = document.getElementById('headerProfileV43'), meIcon = meButton ? meButton.innerHTML : '';
-  /* Гими 103: слова после чисел на главной согласуются с числом — «1 активное желание», «24 категории». */
+  /* Гимми 103: слова после чисел на главной согласуются с числом — «1 активное желание», «24 категории». */
   function paintCounts() {
     const form = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
     const set = (id, key, one, few, many) => {
@@ -1890,7 +1890,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
       signup.classList.toggle('primary-v56', kind === 'signup'); signup.classList.toggle('ghost', kind !== 'signup');
       if (password) password.autocomplete = kind === 'signup' ? 'new-password' : 'current-password';
       const heading = document.querySelector('#modal .modalhead h2');
-      if (heading && /Гими$/.test(heading.textContent)) heading.textContent = kind === 'signup' ? 'Регистрация в Гими' : 'Вход в Гими';
+      if (heading && /Гимми$/.test(heading.textContent)) heading.textContent = kind === 'signup' ? 'Регистрация в Гимми' : 'Вход в Гимми';
     };
     tabs.addEventListener('click', event => { const tab = event.target.closest('[data-auth-tab-v77]'); if (tab) set(tab.dataset.authTabV77); });
     set('login');
@@ -1904,7 +1904,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     try { paintCovers(root); paintIcons(root); paintFirst(root); paintAvatars(root); paintMe(); paintCounts(); paintDetails(root); paintAuth(); } catch (error) { console.warn('polish-v77', error); }
   }
   const schedule = records => {
-    /* Гими 94: изменение внутри открытого окна проверяется только в нём; без записей — вся страница. */
+    /* Гимми 94: изменение внутри открытого окна проверяется только в нём; без записей — вся страница. */
     scope = records && typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, scope) : document;
     if (scope && !queued) { queued = true; requestAnimationFrame(run); }
   };
@@ -1935,7 +1935,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* theme-v78.js */
-/* Гими 78 — кнопка «Тёмный экран» в шапке. Выбор хранится на устройстве; если хранилище недоступно, действует до перезагрузки. */
+/* Гимми 78 — кнопка «Тёмный экран» в шапке. Выбор хранится на устройстве; если хранилище недоступно, действует до перезагрузки. */
 (() => {
   const KEY = 'gimi-theme-v78', root = document.documentElement, host = document.querySelector('.app > header > .row');
   if (!host) return;
@@ -1961,7 +1961,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* ux-v87.js */
-/* Гими 87 — удобство форм и понятные тексты. Слой дорабатывает уже отрисованную разметку:
+/* Гимми 87 — удобство форм и понятные тексты. Слой дорабатывает уже отрисованную разметку:
    данные, права и обработчики остаются прежними. */
 (() => {
   if (!document.body) return;
@@ -2048,7 +2048,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   schedule();
 })();
 
-/* Гими 89 — клавиатура на телефоне.
+/* Гимми 89 — клавиатура на телефоне.
    1. Пока открыто окно формы, страница под ним закреплена: iPhone не может прокрутить её при появлении
       клавиатуры и утащить окно вверх вместе с ней.
    2. После нажатия на поле размер окна пересчитывается ещё несколько раз (iPhone сообщает о клавиатуре
@@ -2131,7 +2131,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* flow-v91.js */
-/* Гими 91 — два главных пути: покупатель публикует желание, продавец отвечает.
+/* Гимми 91 — два главных пути: покупатель публикует желание, продавец отвечает.
    Слой переставляет и дополняет уже отрисованные формы; данные и обработчики остаются прежними. */
 (() => {
   if (!document.body) return;
@@ -2192,7 +2192,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* stage-v95.js */
-/* Гими 95 — на главной вместо выдуманного примера показываются настоящие желания.
+/* Гимми 95 — на главной вместо выдуманного примера показываются настоящие желания.
    Покупателю и гостю — свежие желания, на которые уже отвечают продавцы; продавцу — те, у которых истекает срок.
    Карточка меняется раз в минуту, по нажатию открывается само желание. Чужие цены не показываются: их видит только автор.
    Хватает одного желания, свои тоже считаются; прежняя демонстрация остаётся, только когда открытых желаний нет совсем.
@@ -2291,7 +2291,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
     fill(cards.o3, el('small', 'Где нужно'), el('b', city || 'Любой город'), el('span', String(row.category || 'Категория не указана')));
 
-    tag.textContent = seller && row.expires_at ? 'Срок истекает' : 'Сейчас на Гими';
+    tag.textContent = seller && row.expires_at ? 'Срок истекает' : 'Сейчас на Гимми';
     stage.dataset.liveV95 = '1'; state.id = row.id;
     stage.removeAttribute('aria-hidden');
     inner.setAttribute('role', 'link'); inner.tabIndex = 0; inner.setAttribute('aria-label', 'Открыть желание: ' + title);
@@ -2331,7 +2331,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* sellers-v100.js */
-/* Гими 100 — отдельный вход для продавцов.
+/* Гимми 100 — отдельный вход для продавцов.
    Страница внутри сайта (адрес …/#prodavcam и …/prodavcam/), которая говорит с продавцом: настоящие желания
    по категориям, три шага, условия и одна кнопка — выбрать категории и получать желания.
    Аккаунт общий, данные только читаются; подписки создаются прежним окном сайта. */
@@ -2494,7 +2494,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     else if (location.hash !== HASH && isOpen()) navigate('home');
   });
 
-  /* ---------- Регистрация продавца (Гими 101) ----------
+  /* ---------- Регистрация продавца (Гимми 101) ----------
      Аккаунт тот же, что у покупателя; отличается разговор: окно открывается сразу на регистрации и говорит с продавцом,
      а после первого входа продавец называет себя, город и тип — и только потом выбирает категории. */
   const clearIntent = () => { try { localStorage.removeItem(INTENT); } catch { /* хранилище недоступно */ } };
@@ -2643,7 +2643,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
 ;
 /* meet-v101.js */
-/* Гими 101–102 — раздел «Идём вместе»: люди сами собирают компанию на занятие.
+/* Гимми 101–102 — раздел «Идём вместе»: люди сами собирают компанию на занятие.
    «Мне интересно» — бесплатная отметка. Место занимает только аванс, который подтвердил провайдер оплаты.
    Суммы, места, резерв, удержания, возвраты, права и сроки считает сервер; здесь только показ. */
 (() => {
@@ -3114,7 +3114,7 @@ ${paid ? `<div class="meet-sum-v101"><div><span>Сейчас — аванс 30%<
 <fieldset class="meet-consent-v101"><legend>Подтвердите перед ${reserve ? 'вступлением в резерв' : 'записью'}</legend>
 <label><input type="checkbox" name="adult"><span>Подтверждаю, что мне исполнилось 18 лет</span></label>
 <label><input type="checkbox" name="rules"><span>Я прочитал(а) и принимаю правила участия</span></label>
-<p class="small"><a href="./rules.html#meet" target="_blank" rel="noopener">Правила участия</a> — редакция от ${esc(rulesDate(d.rules_version || ''))}.</p><p class="small">Отметка о возрасте — ваше заявление: Гими не проверяет документы.</p></fieldset>
+<p class="small"><a href="./rules.html#meet" target="_blank" rel="noopener">Правила участия</a> — редакция от ${esc(rulesDate(d.rules_version || ''))}.</p><p class="small">Отметка о возрасте — ваше заявление: Гимми не проверяет документы.</p></fieldset>
 ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый режим.</strong> Настоящая оплата не подключена: на следующем шаге откроется имитация платёжной страницы, деньги не списываются.</p>' : ''}
 <button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="${reserve ? 'reserve' : 'pay_start'}" data-id="${id}">${paid ? `Перейти к оплате · ${cash(t.deposit)}` : reserve ? 'Встать в резерв' : 'Участвую · бесплатно'}</button>
 <button type="button" class="btn ghost block" data-meet-back-v101="${id}">Вернуться</button></div>`
@@ -3191,7 +3191,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
     const start = t ? new Date(t.starts_at) : new Date(now.getTime() + 3 * 86400000), dead = t ? new Date(t.confirm_deadline) : new Date(now.getTime() + 2 * 86400000), badDead = !!t?.deadline_invalid;
     if (!t) { start.setMinutes(0, 0, 0); dead.setMinutes(0, 0, 0); }
     return `<form class="meet-form-v101" data-meet-submit-v101="${kind}" data-id="${d.id}" novalidate>
-<p class="notice small">${kind === 'change' ? 'Если изменить время, адрес или цену, занятые места не перенесутся автоматически: каждый оплативший сам примет новые условия или вернёт аванс полностью.' : d.is_author ? 'Вы назначаете условия сами — они сразу станут условиями встречи, и участники смогут занять место авансом 30% от цены.' : 'Автор увидит ваше предложение и сможет его выбрать. Контакты в карточке не показываются — связь через чат Гими.'}</p>
+<p class="notice small">${kind === 'change' ? 'Если изменить время, адрес или цену, занятые места не перенесутся автоматически: каждый оплативший сам примет новые условия или вернёт аванс полностью.' : d.is_author ? 'Вы назначаете условия сами — они сразу станут условиями встречи, и участники смогут занять место авансом 30% от цены.' : 'Автор увидит ваше предложение и сможет его выбрать. Контакты в карточке не показываются — связь через чат Гимми.'}</p>
 <div class="fieldset"><label class="fieldlabel" for="meetStartInV101">Дата и время встречи</label><input class="field" id="meetStartInV101" name="starts_at" type="datetime-local" required value="${localInput(start)}" min="${localInput(now)}"></div>
 <div class="fieldset"><label class="fieldlabel" for="meetAddrInV101">Адрес</label><input class="field" id="meetAddrInV101" name="address" required minlength="4" maxlength="300" value="${esc(t?.address || '')}" placeholder="Улица, дом, название площадки"></div>
 <div class="fieldset"><label class="fieldlabel" for="meetPriceInV101">Цена с человека, ₽</label><input class="field" id="meetPriceInV101" name="price" type="number" inputmode="numeric" min="0" max="1000000" required value="${t ? Number(t.price) : d.budget != null ? Number(d.budget) : ''}" placeholder="600"></div>
@@ -3262,7 +3262,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
   /* ---------- Ссылка на желание ---------- */
   function link(id) { const url = new URL(location.href); url.search = ''; url.hash = ''; url.searchParams.set('meet', id); return url.href; }
   async function share(id) {
-    const url = link(id), title = 'Идём вместе — Гими: ' + (state.detail?.title || '');
+    const url = link(id), title = 'Идём вместе — Гимми: ' + (state.detail?.title || '');
     try {
       if (navigator.share) await navigator.share({ title, url });
       else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); }
@@ -3407,7 +3407,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
 
 ;
 /* same-v108.js */
-/* Гими 108 — «Хочу такое же» для обычных желаний покупателей.
+/* Гимми 108 — «Хочу такое же» для обычных желаний покупателей.
    Кнопка открывает обычную форму нового желания с категорией и нейтральным названием.
    Описание, фото, контакты, адрес, город, бюджет и данные автора не копируются. Публикует человек сам. */
 (() => {
@@ -3599,7 +3599,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
 
 ;
 /* first-wish-v113.js */
-/* Гими 113 — первое желание гостя переживает вход и регистрацию.
+/* Гимми 113 — первое желание гостя переживает вход и регистрацию.
    Текст и выбранные поля лежат только в этом браузере (localStorage): не в адресе, не в журналах, не на сервере.
    После входа открывается обычная форма нового желания; публикует человек сам. */
 (() => {
@@ -3763,7 +3763,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
 
 ;
 /* phone-auth-v114.js */
-/* Гими 114 — вход и регистрация по номеру телефона с одноразовым SMS-кодом.
+/* Гимми 114 — вход и регистрация по номеру телефона с одноразовым SMS-кодом.
    Код создаёт, проверяет и гасит Supabase Auth (signInWithOtp / verifyOtp); браузер кода не знает.
    Пока в config.js нет phoneAuth: true, кнопка «Получить код» неактивна и запросов на сервер нет.
    Номер и код не пишутся в адрес, журнал и аналитику. */
@@ -3888,7 +3888,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
       clearInterval(state.tick);
       state.step = 'phone'; state.phone = ''; state.sentAt = 0;
       closeModal();
-      toast('Вход в Гими выполнен');
+      toast('Вход в Гимми выполнен');
       await refreshAll();
     } catch (error) {
       busy(false, button);
@@ -3939,7 +3939,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       if (!active) return;
       for (const other of tabs.querySelectorAll('[data-auth-tab-v77]')) other.setAttribute('aria-selected', 'false');
       const heading = document.querySelector('#modal .modalhead h2');
-      if (heading && /Гими$/.test(heading.textContent)) heading.textContent = 'Вход в Гими';
+      if (heading && /Гимми$/.test(heading.textContent)) heading.textContent = 'Вход в Гимми';
       /* Код уже отправлен и ещё действует — возвращаем на ввод кода. */
       const alive = state.phone && state.sentAt && Date.now() - state.sentAt < seconds('phoneOtpSeconds', 300) * 1000;
       show(alive && enabled() ? 'code' : 'phone');
@@ -3972,7 +3972,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* offer-return-v115.js */
-/* Гими 115 — продавец, пришедший по ссылке на желание, после входа возвращается в ту же карточку.
+/* Гимми 115 — продавец, пришедший по ссылке на желание, после входа возвращается в ту же карточку.
    Запоминается только идентификатор желания (в этом браузере, не в адресе). Предложение отправляет человек сам. */
 (() => {
   'use strict';
@@ -4100,7 +4100,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* launch-v116.js */
-/* Гими 116 — честные пустые состояния ленты: пока желания не загрузились, не предлагаем «Создать такое желание»,
+/* Гимми 116 — честные пустые состояния ленты: пока желания не загрузились, не предлагаем «Создать такое желание»,
    а показываем загрузку; если база не ответила — сообщение об ошибке с повтором. */
 (() => {
   'use strict';
@@ -4123,7 +4123,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* alt-v117.js */
-/* Гими v117 — «Готов рассмотреть альтернативу».
+/* Гимми v117 — «Готов рассмотреть альтернативу».
    Покупатель по желанию отмечает, какие отличия готов рассмотреть; продавец может честно пометить
    предложение как альтернативу и описать отличия. Выбор хранится на сервере (requests.alt_options/alt_note,
    offers.is_alternative/alternative_diff). Разрешение рассмотреть альтернативу — не согласие на другие условия:
@@ -4430,14 +4430,14 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* close-v117.js */
-/* Гими v117 — итоги закрытого желания.
+/* Гимми v117 — итоги закрытого желания.
    При самостоятельном закрытии автор может (не обязан) назвать причину. Причина хранится на сервере отдельно
    от статуса и ничего не делает со сделкой, отзывами и рейтингом. Истечение срока, выбор продавца и удаление
    учитываются сервером отдельно — причину автора им не приписываем. История закрытий сохраняется при повторном
    открытии. Владельцу площадки — компактная сводка причин за период. */
 (() => {
   'use strict';
-  const REASONS = [['bought_here', 'Купил здесь'], ['found_elsewhere', 'Нашёл вне Гими'], ['changed_mind', 'Передумал'], ['offers_unfit', 'Не подошли предложения'], ['other', 'Другое']];
+  const REASONS = [['bought_here', 'Купил здесь'], ['found_elsewhere', 'Нашёл вне Гимми'], ['changed_mind', 'Передумал'], ['offers_unfit', 'Не подошли предложения'], ['other', 'Другое']];
   const LABEL = Object.fromEntries(REASONS);
   const KIND = { self: 'закрыто вами', expired: 'закрыто по истечении срока', deal: 'закрыто выбором продавца', deleted: 'удалено', system: 'закрыто площадкой' };
   const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -4479,9 +4479,9 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
           <fieldset class="close-reasons-v117"><legend>${onlyReason ? 'Почему желание закрыто?' : 'Почему закрываете?'} <span class="small muted">— можно не отвечать</span></legend>
             ${REASONS.map(([key, label]) => `<label class="close-reason-v117"><input type="radio" name="reason" value="${key}"${current?.reason === key ? ' checked' : ''}><span>${label}</span></label>`).join('')}
           </fieldset>
-          <label class="close-comment-v117" data-close-comment-v117 hidden><span class="fieldlabel">Комментарий — необязательно</span><textarea class="field" name="comment" maxlength="300" placeholder="Что произошло? Комментарий увидите вы и администрация Гими.">${safe(current?.comment || '')}</textarea></label>
+          <label class="close-comment-v117" data-close-comment-v117 hidden><span class="fieldlabel">Комментарий — необязательно</span><textarea class="field" name="comment" maxlength="300" placeholder="Что произошло? Комментарий увидите вы и администрация Гимми.">${safe(current?.comment || '')}</textarea></label>
           <div class="close-hint-v117" data-close-hint-v117 hidden></div>
-          <p class="small muted">Ответ помогает улучшать Гими. Он не меняет сделки, отзывы и рейтинг. Желание можно открыть снова — история закрытий сохранится.</p>
+          <p class="small muted">Ответ помогает улучшать Гимми. Он не меняет сделки, отзывы и рейтинг. Желание можно открыть снова — история закрытий сохранится.</p>
           <p class="notice" role="alert" data-close-error-v117 hidden></p>
           <button class="btn block" type="submit" data-main-action-v51 data-close-send-v117 disabled>${onlyReason ? 'Сохранить причину' : 'Закрыть с этой причиной'}</button>
           ${onlyReason ? '' : '<button class="btn ghost block" type="button" data-close-skip-v117>Закрыть без ответа</button>'}
@@ -4499,7 +4499,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
         hint.innerHTML = deal
           ? `<p class="notice small">У этого желания уже есть сделка. Ответ её не завершает — этапы сделки проходят в её карточке.</p><button class="btn ghost block" type="button" data-close-deal-v117>Перейти к сделке</button>`
           : offerCount
-            ? `<p class="notice small">Ответ «Купил здесь» — только для статистики: он не оформляет и не завершает сделку и не создаёт отзыв. Чтобы покупка прошла через Гими, выберите предложение продавца — желание закроется само, а этапы сделки появятся в карточке.</p><button class="btn ghost block" type="button" data-close-offers-v117>К предложениям продавцов (${offerCount})</button>`
+            ? `<p class="notice small">Ответ «Купил здесь» — только для статистики: он не оформляет и не завершает сделку и не создаёт отзыв. Чтобы покупка прошла через Гимми, выберите предложение продавца — желание закроется само, а этапы сделки появятся в карточке.</p><button class="btn ghost block" type="button" data-close-offers-v117>К предложениям продавцов (${offerCount})</button>`
             : '<p class="notice small">Ответ «Купил здесь» — только для статистики: сделку он не оформляет и не завершает, отзыв не создаёт.</p>';
       } else { hint.hidden = true; hint.innerHTML = ''; }
     };
@@ -4671,7 +4671,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* delivery-v117.js */
-/* Гими v117 — получение и доставка в совместных покупках.
+/* Гимми v117 — получение и доставка в совместных покупках.
    Участник сам выбирает: индивидуальная доставка, общая точка или «пока не определился». Организатор может
    предложить общую точку; открыто показывается только район или ориентир, точное место — тем, кому оно нужно
    (решает сервер). Продавец отдельно указывает стоимость индивидуальной доставки, общую стоимость доставки
@@ -4908,7 +4908,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* match-v117.js */
-/* Гими v117 — объединение похожих желаний.
+/* Гимми v117 — объединение похожих желаний.
    После заполнения желания (в проверке перед публикацией) и в карточке своего желания показываются подходящие
    открытые совместные покупки и похожие желания — с объяснением простыми словами. Подбор делает сервер
    по категории, бренду, модели, характеристикам, городу или доставке и разрешённым альтернативам, без внешних
@@ -5165,7 +5165,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* availability-v119.js */
-/* Гими v119 — наличие в предложении: «В наличии», «Под заказ», «Сейчас нет, ожидается».
+/* Гимми v119 — наличие в предложении: «В наличии», «Под заказ», «Сейчас нет, ожидается».
    Продавец указывает предполагаемую дату или период поступления товара к себе и комментарий, может обновить срок
    или отметить поступление. Покупатель отвечает «Готов ждать» или «Нужен раньше» — это не выбор продавца.
    Данные и проверки на сервере (gimi_offer_availability_v119); здесь только показ и отправка.
@@ -5600,7 +5600,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* team-v120.js */
-/* Гими v120 — ответственный сотрудник магазина по сделке.
+/* Гимми v120 — ответственный сотрудник магазина по сделке.
    Владелец магазина (или менеджер с правом назначать) закрепляет за сделкой менеджера команды и его задачи:
    переписка, подготовка, выдача заказа. Покупатель видит «Ваш заказ ведёт …». Сотрудник видит свои задачи,
    пишет в диалоге сделки от имени магазина и отмечает подготовку и выдачу — только то, что ему назначено.
@@ -6042,7 +6042,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* money-v121.js */
-/* Гими v121 — единый разбор денежных сумм.
+/* Гимми v121 — единый разбор денежных сумм.
    Поля цены и бюджета принимают привычную запись: 40000, 40 000 (в том числе с неразрывным и узким пробелом),
    40000 ₽, 40 000 руб., а там, где допустимы копейки, — 40000,50 и 40000.50.
    Отрицательные, неоднозначные и нераспознаваемые значения отклоняются с объяснением — сумма молча не меняется.
@@ -6252,7 +6252,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* draft-v121.js */
-/* Гими 121 — желание можно начать до входа.
+/* Гимми 121 — желание можно начать до входа.
    Гость заполняет обычную форму желания: поля и выбранные фото сохраняются только на этом устройстве.
    Перед публикацией предлагаем войти или зарегистрироваться; после входа открывается та же заполненная форма —
    её проверяет и публикует сам человек отдельным нажатием, лимит публикаций проверяет сервер.
@@ -6648,7 +6648,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* clarity-v121.js */
-/* Гими v121 — понятные статусы ожидания, первый экран карточки и причины недоступных действий.
+/* Гимми v121 — понятные статусы ожидания, первый экран карточки и причины недоступных действий.
 
    1. Статусы. Одна таблица соответствия «состояние на сервере → подпись и чей следующий шаг» для желания,
       предложения, сделки и совместной покупки. Этап сделки, подтверждения сторон, наличие и то, кто написал
@@ -7164,7 +7164,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* contact-v122.js */
-/* Гими 122 — одна кнопка «Связаться».
+/* Гимми 122 — одна кнопка «Связаться».
    Действия связи с конкретным пользователем (карточки пользователей, желания, предложения, сделки, шапка чата)
    собраны в одну кнопку с компактным меню: написать сообщение, позвонить через сайт, позвонить по телефону.
    Что доступно и почему нет — решает сервер (public.gimi_contact_v122, только чтение, без номера телефона).
@@ -7626,7 +7626,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* price-unit-v122.js */
-/* Гими 122 — понятная единица цены: за штуку, за комплект, за час, за всю работу.
+/* Гимми 122 — понятная единица цены: за штуку, за комплект, за час, за всю работу.
    Где хранится. Предложение — строками в блоке «Условия предложения:» описания (как остальные условия):
      «Единица цены: …», «Цена за единицу, ₽: …», «Количество единиц: …», «Согласовано часов: …», «Состав комплекта: …»,
      «Дополнительные услуги: …», «Стоимость дополнительных услуг, ₽: …».
@@ -7992,7 +7992,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     const base = openOffer;
     openOffer = function (id) {
       const result = base.apply(this, arguments);
-      try { mountOfferForm(id); } catch (error) { console.warn('Гими 122: форма единицы цены не подключена', error); }
+      try { mountOfferForm(id); } catch (error) { console.warn('Гимми 122: форма единицы цены не подключена', error); }
       return result;
     };
   }
@@ -8317,7 +8317,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
         const info = infoOf(offer);
         note(line, 'offer', ' · ' + nearText(info), info.declared && !info.error ? info.unit : info.lot ? 'lot' : 'unknown');
       }
-    } catch (error) { console.warn('Гими 122: подписи единицы цены', error); }
+    } catch (error) { console.warn('Гимми 122: подписи единицы цены', error); }
   }
   let queued = false;
   const queue = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; decorate(); }); };
@@ -8328,7 +8328,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* summary-v122.js */
-/* Гими 122 — краткая сводка перед подтверждением.
+/* Гимми 122 — краткая сводка перед подтверждением.
    1. Выбор продавца: прежняя сводка (openSelectionV58 / selectionSummaryV58 / confirmSelectionV58) расширена —
       товар и продавец, количество и единица цены, базовая стоимость, доставка и дополнительные услуги отдельно,
       итог или прямо названные неуточнённые расходы, срок и получение, «что подтверждается сейчас» и «что дальше».
@@ -8463,7 +8463,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
         section.classList.add('summary-v122'); section.dataset.summaryV122 = o.id; section.setAttribute('aria-labelledby', 'summaryTitleV122');
         section.innerHTML = selectionInner(o, r);
         return t.innerHTML;
-      } catch (error) { console.warn('Гими 122: сводка выбора', error); return html; }
+      } catch (error) { console.warn('Гимми 122: сводка выбора', error); return html; }
     };
   }
   function redrawSelection(ctx) {
@@ -8882,7 +8882,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* help-v123.js */
-/* Гими v123 — «Помощь по сделке».
+/* Гимми v123 — «Помощь по сделке».
    В карточке сделки (у покупателя, продавца и назначенного сотрудника магазина) появляется блок «Помощь по сделке».
    Обращение уходит в обычную очередь поддержки: тот же номер «Гими-00000», те же статусы, ответы и уведомления.
    Номер сделки, название, этап и роль подставляет сервер (gimi_deal_help_v123) — клиент передаёт только
@@ -8970,7 +8970,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     if (open) {
       return `<b>Помощь по сделке</b><p class="small">Открыто обращение <b>${safe(number(open.number))}</b> <span class="chip">${safe(STATUS[open.status] || open.status)}</span></p><p class="small muted">Тема: ${safe(open.topic_title || '')}. Ответ поддержки придёт в уведомления.</p><button type="button" class="btn ghost block" data-help-act="ticket" data-help-ticket="${safe(open.id)}">Открыть обращение</button>`;
     }
-    return '<b>Помощь по сделке</b><p class="small muted">Если что-то пошло не так, напишите в поддержку Гими. Номер сделки, название и этап подставятся сами.</p><button type="button" class="btn ghost block" data-help-act="open">Помощь по сделке</button>';
+    return '<b>Помощь по сделке</b><p class="small muted">Если что-то пошло не так, напишите в поддержку Гимми. Номер сделки, название и этап подставятся сами.</p><button type="button" class="btn ghost block" data-help-act="open">Помощь по сделке</button>';
   }
   function paint(id) {
     const entry = states.get(id), state = entry && current(entry.stamp) ? entry.data : null;
@@ -9246,7 +9246,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* voice-v124.js */
-/* Гими v124 — голосовые сообщения: скорость 1× / 1,5× / 2× и продолжение с места остановки.
+/* Гимми v124 — голосовые сообщения: скорость 1× / 1,5× / 2× и продолжение с места остановки.
    Плеер остаётся прежним (voice-v55.js: кнопка «Загрузить запись» и обычный <audio>). Этот файл добавляет рядом
    переключатель скорости, запоминает место остановки и восстанавливает плеер после истёкшей ссылки.
    • Место остановки и выбранная скорость хранятся только на этом устройстве, отдельно для аккаунта;
@@ -9738,7 +9738,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* updated-v124.js */
-/* Гими v124 — отметка «Предложение обновлено» и раскрываемое «Было → Стало».
+/* Гимми v124 — отметка «Предложение обновлено» и раскрываемое «Было → Стало».
    Покупатель видит, какие предложения продавцы изменили после того, как он открывал их в последний раз:
    в списке предложений желания, в «Моих делах» и в сравнении. Номер версии, снимки условий и отметку «просмотрено»
    ведёт сервер (gimi_offer_updates_v124); здесь только показ и подтверждение просмотра.
@@ -10354,7 +10354,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* multireply-v125.js */
-/* Гими v125 — «Ответить на несколько».
+/* Гимми v125 — «Ответить на несколько».
    В личном чате, в переписке по предложению и в диалоге сделки у сотрудника магазина (v120) человек отмечает
    до 10 входящих сообщений, видит их короткие цитаты, пишет ответ под каждой и отправляет ОДНО сообщение.
    • Права, принадлежность сообщений переписке, «входящее/не входящее», количество и длину проверяет сервер
@@ -10927,7 +10927,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* ideas-v126.js */
-/* Гими v126 — раздел «Идеи для Гими»: предложения пользователей по развитию площадки.
+/* Гимми v126 — раздел «Идеи для Гимми»: предложения пользователей по развитию площадки.
    Вход — кнопка в профиле. Опубликованные идеи читают все посетители; предложить идею, проголосовать,
    снять голос и пожаловаться может вошедший пользователь. Статус и официальный ответ меняет администрация.
    Права, ограничения частоты, проверку текста и подсчёт голосов выполняет сервер (gimi_ideas_v126);
@@ -10944,7 +10944,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
   const REASON = Object.fromEntries(REASONS);
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const RETURN_KEY = 'gimi_ideas_return_v126', DRAFT_KEY = 'gimi_idea_draft_v126:', PAGE = 10;
-  const NO_PROMISE = 'Число голосов показывает интерес, но не означает обещанного срока: решение о реализации принимает команда Гими.';
+  const NO_PROMISE = 'Число голосов показывает интерес, но не означает обещанного срока: решение о реализации принимает команда Гимми.';
   let rules = { ideas_per_day: 3, votes_per_hour: 60, reports_per_day: 5, title_min: 5, title_max: 120, description_min: 20, description_max: 2000 };
   let filters = { q: '', sort: 'new', status: '', scope: 'all', offset: 0 };
   let unavailable = false, lastUser = me(), seenUser = me(), listSeq = 0, returnTimer = 0, opener = null, focusCard = '';
@@ -10998,7 +10998,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     return `<button type="button" class="btn ghost idea-vote-v126" data-idea-vote="${safe(idea.id)}" data-title="${safe(short(idea.title))}" aria-pressed="${on}" aria-label="${safe((on ? 'Снять голос с идеи «' : 'Поддержать идею «') + short(idea.title) + '»')}">${voteLabel(on)}</button>`;
   }
   const votesMark = idea => `<span class="idea-votes-v126" data-idea-votes="${safe(idea.id)}"><b>${Number(idea.votes) || 0}</b> ${plural(idea.votes, 'голос', 'голоса', 'голосов')}</span>`;
-  const byline = idea => `${idea.mine ? 'Ваша идея' : safe(idea.author || 'Пользователь Гими')} · ${safe(day(idea.created_at))}${idea.edited_at ? ' · изменено' : ''}`;
+  const byline = idea => `${idea.mine ? 'Ваша идея' : safe(idea.author || 'Пользователь Гимми')} · ${safe(day(idea.created_at))}${idea.edited_at ? ' · изменено' : ''}`;
   function cardMarkup(idea, compact = false) {
     return `<article class="card idea-card-v126" data-idea-card-v126="${safe(idea.id)}">
       <div class="idea-chips-v126">${statusChip(idea)}${flags(idea)}</div>
@@ -11070,7 +11070,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
   /* ---------- Список ---------- */
   function shellMarkup() {
     const option = (value, label, current) => `<option value="${value}" ${current === value ? 'selected' : ''}>${label}</option>`;
-    return `<p class="small muted">Предложите, что улучшить в Гими, и поддержите идеи других. ${NO_PROMISE}</p>
+    return `<p class="small muted">Предложите, что улучшить в Гимми, и поддержите идеи других. ${NO_PROMISE}</p>
       <button type="button" class="btn block" data-ideas-new data-main-action-v51>Предложить идею</button>
       <form class="ideas-search-v126" role="search" data-ideas-search novalidate>
         <input class="field" type="search" name="q" maxlength="100" placeholder="Поиск по идеям" aria-label="Поиск по идеям" value="${safe(filters.q)}" autocomplete="off">
@@ -11124,7 +11124,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     fresh();
     if (!overlayOpen()) { const active = document.activeElement; opener = active && active !== document.body && typeof active.focus === 'function' ? active : null; }
     view('ideas', () => openList());
-    modal({ title: 'Идеи для Гими', body: '<section class="ideas-v126" data-ideas-v126></section>' });
+    modal({ title: 'Идеи для Гимми', body: '<section class="ideas-v126" data-ideas-v126></section>' });
     const host = document.querySelector('#modal [data-ideas-v126]');
     if (!host) return;
     host.innerHTML = shellMarkup();
@@ -11402,7 +11402,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     const start = saved && (!id || saved.revision === idea.revision) ? saved : idea ? { title: idea.title, description: idea.description } : { title: '', description: '' };
     const name = typeof profile !== 'undefined' && profile?.display_name ? String(profile.display_name).trim() : '';
     host.innerHTML = `<form data-idea-form-v126 novalidate>
-        <p class="notice small" data-idea-public-note>Название и описание увидят все посетители Гими, в том числе без входа.${name ? ` Рядом будет имя из вашего профиля: «${safe(name)}».` : ' Рядом будет имя из вашего профиля.'} Почта и телефон не показываются. Не пишите в тексте телефоны, адреса почты, ссылки и чужие личные данные — такую идею сервер не примет.</p>
+        <p class="notice small" data-idea-public-note>Название и описание увидят все посетители Гимми, в том числе без входа.${name ? ` Рядом будет имя из вашего профиля: «${safe(name)}».` : ' Рядом будет имя из вашего профиля.'} Почта и телефон не показываются. Не пишите в тексте телефоны, адреса почты, ссылки и чужие личные данные — такую идею сервер не примет.</p>
         ${saved && !id ? '<p class="small muted" role="status" data-idea-draft-note>Восстановлен несохранённый текст с этого устройства.</p>' : ''}
         <label class="fieldset"><span class="fieldlabel">Название</span><input class="field" name="title" maxlength="${Number(rules.title_max) || 120}" required autocomplete="off" placeholder="Коротко: что улучшить" value="${safe(start.title)}"><span class="small muted idea-counter-v126" data-idea-count="title"></span></label>
         <div class="idea-similar-v126" data-idea-similar aria-live="polite" hidden></div>
@@ -11531,13 +11531,13 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
   if (typeof notificationActionMarkup === 'function') {
     const base = notificationActionMarkup;
     notificationActionMarkup = function (notice) {
-      if (notice && !notice.offer_id && !notice.request_id && /^Идеи для Гими/.test(notice.title || '')) return `<button class="btn ghost" onclick="gimiIdeasV126.openNotice('${safe(notice.id)}')">Открыть идею</button>`;
+      if (notice && !notice.offer_id && !notice.request_id && /^Идеи для Гимм?и/.test(notice.title || '')) return `<button class="btn ghost" onclick="gimiIdeasV126.openNotice('${safe(notice.id)}')">Открыть идею</button>`;
       return base.apply(this, arguments);
     };
   }
 
   /* ---------- Вход в раздел: профиль (основное место) ---------- */
-  const ENTRY = 'Идеи для Гими';
+  const ENTRY = 'Идеи для Гимми';
   if (typeof compactProfileV30 === 'function') {
     const base = compactProfileV30;
     compactProfileV30 = function (btn) {
@@ -11558,7 +11558,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       try {
         const host = document.getElementById('profileContent');
         if (host && !me() && typeof configured !== 'undefined' && configured && !host.querySelector('[data-ideas-guest-v126]')) {
-          host.insertAdjacentHTML('beforeend', `<div class="card ideas-guest-v126" data-ideas-guest-v126><h3>Идеи для Гими</h3><p class="muted">Посмотрите, что предлагают улучшить другие. Читать можно без входа; чтобы предложить идею или проголосовать, понадобится аккаунт.</p><button type="button" class="btn ghost block" data-ideas-entry-v126 onclick="gimiIdeasV126.open()">${ENTRY}</button></div>`);
+          host.insertAdjacentHTML('beforeend', `<div class="card ideas-guest-v126" data-ideas-guest-v126><h3>Идеи для Гимми</h3><p class="muted">Посмотрите, что предлагают улучшить другие. Читать можно без входа; чтобы предложить идею или проголосовать, понадобится аккаунт.</p><button type="button" class="btn ghost block" data-ideas-entry-v126 onclick="gimiIdeasV126.open()">${ENTRY}</button></div>`);
         }
       } catch { /* профиль без дополнительной кнопки */ }
       return result;
@@ -11573,7 +11573,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
         const host = result?.host;
         if (host?.isConnected && !staff && me() === result.actor && !host.querySelector('[data-ideas-pointer-v126]')) {
           const link = document.createElement('button'); link.type = 'button'; link.className = 'mini-link'; link.dataset.ideasPointerV126 = '';
-          link.textContent = 'Есть предложение, как улучшить Гими? Раздел «Идеи для Гими»';
+          link.textContent = 'Есть предложение, как улучшить Гимми? Раздел «Идеи для Гимми»';
           link.addEventListener('click', () => openList());
           host.append(link);
         }
@@ -11605,7 +11605,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* upload-v127.js */
-/* Гими 127 — состояние загрузки каждого вложения и повтор только неудавшейся загрузки.
+/* Гимми 127 — состояние загрузки каждого вложения и повтор только неудавшейся загрузки.
    Где работает: файл в личном чате (один на сообщение, как и раньше), голосовое сообщение в личном чате и в переписке
    по предложению, фото в форме предложения (до пяти файлов — место, где несколько файлов уже предусмотрено).
    Что видно по каждому вложению: название, размер, предпросмотр (для фото), состояние и доступные действия.

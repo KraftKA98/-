@@ -163,7 +163,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('пустая лента: нет ни одной карточки', await guest.locator('[data-meet-card-v101]').count() === 0);
     check('в разделе сказано про аванс 30% и 18+', /аванс 30%/.test(await pageText(guest)) && /только пользователи 18\+/.test(await pageText(guest)), await pageText(guest));
     await guest.click('.meet-head-v101 [data-meet-new-v101]'); await guest.waitForTimeout(500);
-    check('гостю при создании предлагается вход', /Вход в Гими/.test(await modalText(guest)));
+    check('гостю при создании предлагается вход', /Вход в Гимми/.test(await modalText(guest)));
     await guest.evaluate(() => closeModal());
 
     console.log('2. Автор создаёт футбол');
@@ -196,7 +196,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await openCard(guest, id);
     check('гость видит «Мне интересно», без имён и контактов', /Мне интересно/.test(await modalText(guest)) && !/79990000000|test\.local|Кто занял место/.test(await modalText(guest)));
     await press(guest, '[data-meet-act-v101="interest"]');
-    check('гостю при нажатии «Мне интересно» предлагается вход', /Вход в Гими/.test(await modalText(guest)));
+    check('гостю при нажатии «Мне интересно» предлагается вход', /Вход в Гимми/.test(await modalText(guest)));
     await guest.evaluate(() => closeModal());
     const players = {};
     for (const name of ['p1', 'p2', 'p3', 'p4']) {
@@ -299,7 +299,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('перед оплатой показаны правила возврата', /Когда аванс вернётся полностью/.test(sheet) && /группа не набралась/.test(sheet) && /площадка не подтвердила бронь/.test(sheet), sheet);
     const boxes = await p1.evaluate(() => [...document.querySelectorAll('.overlay.show [data-meet-pay-v101] input[type=checkbox]')].map(b => ({ name: b.name, on: b.checked, text: b.closest('label').innerText.trim() })));
     check('две отдельные галочки, обе изначально пустые', boxes.length === 2 && boxes.every(b => !b.on) && boxes[0].text === 'Подтверждаю, что мне исполнилось 18 лет' && boxes[1].text === 'Я прочитал(а) и принимаю правила участия', boxes);
-    check('рядом ссылка на действующие правила и их редакция; галочка не выдаётся за проверку возраста', await p1.locator('.overlay.show .meet-consent-v101 a[href="./rules.html#meet"]').count() === 1 && /редакция от 3 декабря 2026/.test(sheet) && /Гими не проверяет документы/.test(sheet), sheet);
+    check('рядом ссылка на действующие правила и их редакция; галочка не выдаётся за проверку возраста', await p1.locator('.overlay.show .meet-consent-v101 a[href="./rules.html#meet"]').count() === 1 && /редакция от 3 декабря 2026/.test(sheet) && /Гимми не проверяет документы/.test(sheet), sheet);
     await press(p1, '[data-meet-pay-v101] [data-meet-act-v101="pay_start"]');
     check('без галочек оплата не начинается', /Отметьте, что вам исполнилось 18 лет/.test(await toastText(p1)) && count('payments', '1=1') === '0' && await p1.locator('.overlay.show [data-meet-pay-v101]').count() === 1);
     await p1.check('.overlay.show [data-meet-pay-v101] input[name=adult]');
@@ -576,7 +576,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
       check(`${tag}: карточка по ссылке без вылезающих блоков`, (await audit(visitor)).length === 0, await audit(visitor));
       await shot(visitor, (desktop ? 'd' : 'm') + '-20-guest-link');
       await press(visitor, desktop ? '[data-meet-act-v101="interest"]' : '[data-meet-form-v101="pay"]');
-      check(`${tag}: для «${desktop ? 'Мне интересно' : 'Участвую'}» гостю предложен вход`, /Вход в Гими/.test(await modalText(visitor)));
+      check(`${tag}: для «${desktop ? 'Мне интересно' : 'Участвую'}» гостю предложен вход`, /Вход в Гимми/.test(await modalText(visitor)));
       await visitor.fill('.overlay.show input[name=email]', who + '@test.local');
       await visitor.fill('.overlay.show input[name=password]', 'secret-password');
       await visitor.click('.overlay.show button[type=submit][value=login]');
@@ -715,7 +715,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await nextGuest.waitForSelector(`.overlay.show [data-meet-detail-v101="${fullMeet}"]`, { timeout: 20000 }).catch(() => {});
     check('гость видит кнопку в карточке', await nextGuest.locator('.overlay.show [data-meet-next-v101="on"]').count() === 1);
     await press(nextGuest, '[data-meet-next-v101="on"]');
-    check('гостю для подписки предложен вход', /Вход в Гими/.test(await modalText(nextGuest)));
+    check('гостю для подписки предложен вход', /Вход в Гимми/.test(await modalText(nextGuest)));
     await nextGuest.fill('.overlay.show input[name=email]', 'next1@test.local');
     await nextGuest.fill('.overlay.show input[name=password]', 'secret-password');
     await nextGuest.click('.overlay.show button[type=submit][value=login]');
@@ -741,7 +741,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await waiter.waitForTimeout(1200);
     if (!await waiter.locator('.overlay.show [data-meet-notice-v101]').count()) { await waiter.evaluate(() => setNoticeTabV36(noticeTabV36 === 'reply' ? 'other' : 'reply')); await waiter.waitForTimeout(400); }
     const noticeText = await modalText(waiter);
-    check('уведомление в общем списке уведомлений Гими, с кнопкой «Открыть встречу»', /Идём вместе: новый сбор/.test(noticeText) && /Футбол в среду на новом поле/.test(noticeText) && await waiter.locator('.overlay.show [data-meet-notice-v101]').count() === 1, noticeText);
+    check('уведомление в общем списке уведомлений Гимми, с кнопкой «Открыть встречу»', /Идём вместе: новый сбор/.test(noticeText) && /Футбол в среду на новом поле/.test(noticeText) && await waiter.locator('.overlay.show [data-meet-notice-v101]').count() === 1, noticeText);
     await shot(waiter, 'm-32-next-notice');
     await press(waiter, '[data-meet-notice-v101]');
     await waiter.waitForSelector(`.overlay.show [data-meet-detail-v101="${fresh}"]`, { timeout: 15000 }).catch(() => {});

@@ -1,4 +1,4 @@
-/* Гими 72 — умный разбор желания, порядок на экране желания, «Хочу то же», экономия, страница для продавцов, значки без эмодзи. */
+/* Гимми 72 — умный разбор желания, порядок на экране желания, «Хочу то же», экономия, страница для продавцов, значки без эмодзи. */
 (() => {
   const esc72 = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const money72 = value => new Intl.NumberFormat('ru-RU').format(Math.round(value)) + ' ₽';
@@ -205,7 +205,7 @@
   }
   function init() {
     sync();
-    /* Гими 94: изменение внутри открытого окна проверяется только в нём. */
+    /* Гимми 94: изменение внутри открытого окна проверяется только в нём. */
     new MutationObserver(records => {
       syncScope = typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, syncScope) : document;
       if (syncScope && !syncTimer) syncTimer = setTimeout(sync, 140);

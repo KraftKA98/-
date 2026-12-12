@@ -37,5 +37,5 @@ check('агрегатор недоступен: ошибка, без паден�
 calls.length = 0;
 r = await handleHook({ ...signed(good), env: { GIMI_SMS_HOOK_SECRET: SECRET, GIMI_SMS_PROVIDER: 'smsc', GIMI_SMSC_LOGIN: 'l', GIMI_SMSC_PASSWORD: 'p' }, fetcher: fetcher(() => ({ id: 1, cnt: 1 })), now: NOW });
 check('второй агрегатор (smsc): запрос уходит на его адрес', r.status === 200 && calls[0]?.url.startsWith('https://smsc.ru/'), r);
-check('текст SMS и маска номера', smsText('123456') === 'Гими: код входа 123456. Никому его не сообщайте.' && maskPhone('+79991234567') === '+7•••••••67');
+check('текст SMS и маска номера', smsText('123456') === 'Гимми: код входа 123456. Никому его не сообщайте.' && maskPhone('+79991234567') === '+7•••••••67');
 console.log(`\nИтого: пройдено ${passed}, не пройдено ${failed}`); process.exit(failed ? 1 : 0);

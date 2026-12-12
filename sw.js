@@ -1,5 +1,5 @@
 /* Increment VERSION whenever the application files change. Private/API data is never cached. */
-const VERSION = 'hochu-pwa-20261227-gimi-v130';
+const VERSION = 'hochu-pwa-20261228-gimmi-v131';
 const ASSETS = ['./offline.html', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS)));
@@ -35,7 +35,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(data.title || 'Гими', {
+  event.waitUntil(self.registration.showNotification(data.title || 'Гимми', {
     body: data.body || '',
     icon: './icon/icon-192.png',
     badge: './icon/icon-192.png',

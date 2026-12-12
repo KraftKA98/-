@@ -1,4 +1,4 @@
-// Гими 118: поведение сайта при серверной проверке фото (функция gimi-image-check-v116).
+// Гимми 118: поведение сайта при серверной проверке фото (функция gimi-image-check-v116).
 // Отказ сервера по содержимому отменяет загрузку; недоступность проверки загрузку не блокирует.
 // Запуск: STAND_DB=gimi_v117 node supabase/tests/image_check_client_v118_browser.cjs
 const { chromium } = require('playwright');

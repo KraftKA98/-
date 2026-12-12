@@ -1,4 +1,4 @@
-/* Гими 78 — тёмный экран. Светлая тема остаётся основной; тёмная получается из неё обращением яркости
+/* Гимми 78 — тёмный экран. Светлая тема остаётся основной; тёмная получается из неё обращением яркости
    с сохранением оттенков, поэтому действует сразу на все экраны. Фото и видео возвращаются к исходному виду. */
 html[data-theme-v78="dark"]{background:#0f1512;filter:invert(1) hue-rotate(180deg) contrast(.92) brightness(1.04);color-scheme:dark}
 html[data-theme-v78="dark"] :is(img,video,canvas,picture,iframe,[style*="background-image"]){filter:invert(1) hue-rotate(180deg)}

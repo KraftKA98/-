@@ -1,4 +1,4 @@
-/* Гими 64 — премиальная дизайн-система. Только внешний вид: обработчики, данные и права остаются в прежних файлах. */
+/* Гимми 64 — премиальная дизайн-система. Только внешний вид: обработчики, данные и права остаются в прежних файлах. */
 
 /* ---------- Шрифты ---------- */
 @font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:swap;src:url("./fonts/manrope-cyrillic-wght-normal.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -465,7 +465,7 @@ html[data-motion-v64="off"] .request-cover{animation:none!important}
 .social-auth-v73>span{flex:1 1 100%;font-size:13.5px;color:var(--muted)}
 .social-auth-v73 .btn{flex:1 1 130px;background:var(--paper);color:var(--graphite);border:1px solid rgba(47,74,58,.18)}
 
-/* ---------- 74: логотип «Точка притяжения» ---------- */
+/* ---------- 74: логотип «Точка притяжения» (v131: буква G — облачко сообщения, надпись gimmi) ---------- */
 header .brand{gap:9px;color:#171c19;letter-spacing:0}
 .brand-g-v74{width:36px;height:36px;flex:none}
 .brand-word-v74{height:25px;width:auto;flex:none;margin-top:5px}

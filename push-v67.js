@@ -1,4 +1,4 @@
-/* Гими 67 — уведомления на устройство. Подписка хранится на сервере и привязана к аккаунту. */
+/* Гимми 67 — уведомления на устройство. Подписка хранится на сервере и привязана к аккаунту. */
 (() => {
   const VAPID_PUBLIC = 'BFiF8Krb3vtmPlPanpvZRKiMfxV4LklDEI_34SohbNyPR2hiZy-CegNY8ZxJJuzwh_qopVCbEm6wpQmAS9lW44o';
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -32,12 +32,12 @@
   }
 
   const TEXT = {
-    'ios-install': ['Уведомления на iPhone', 'Сначала добавь Гими на экран «Домой»: в Safari нажми «Поделиться», затем «На экран „Домой“». Открой Гими с иконки и вернись сюда.'],
+    'ios-install': ['Уведомления на iPhone', 'Сначала добавь Гимми на экран «Домой»: в Safari нажми «Поделиться», затем «На экран „Домой“». Открой Гимми с иконки и вернись сюда.'],
     unsupported: ['Уведомления на устройство', 'Этот браузер не поддерживает уведомления сайта. Новые события видны в колокольчике.'],
-    denied: ['Уведомления запрещены', 'Разреши уведомления для Гими в настройках устройства, затем открой это окно снова.'],
-    off: ['Уведомления на этом устройстве', 'Сообщим о новом предложении продавца и о сообщении, даже когда Гими закрыт.'],
+    denied: ['Уведомления запрещены', 'Разреши уведомления для Гимми в настройках устройства, затем открой это окно снова.'],
+    off: ['Уведомления на этом устройстве', 'Сообщим о новом предложении продавца и о сообщении, даже когда Гимми закрыт.'],
     stale: ['Уведомления на этом устройстве', 'Устройство привязано к другому аккаунту. Включи уведомления заново.'],
-    on: ['Уведомления включены', 'Это устройство получает уведомления Гими.']
+    on: ['Уведомления включены', 'Это устройство получает уведомления Гимми.']
   };
   async function renderRow() {
     const row = document.getElementById('pushRowV67');
@@ -80,7 +80,7 @@
     bar.setAttribute('role', 'status');
     bar.innerHTML = kind === 'off'
       ? '<div><strong>Сообщить о первом предложении?</strong><span>Пришлём уведомление, когда продавец ответит.</span></div><button type="button" class="btn" data-push-offer-v72="yes">Включить</button><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Не сейчас">×</button>'
-      : '<div><strong>Не пропусти предложения</strong><span>Добавь Гими на экран «Домой» — тогда сможем присылать уведомления.</span></div><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
+      : '<div><strong>Не пропусти предложения</strong><span>Добавь Гимми на экран «Домой» — тогда сможем присылать уведомления.</span></div><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
     document.body.append(bar);
     setTimeout(() => bar.remove(), 20000);
   };

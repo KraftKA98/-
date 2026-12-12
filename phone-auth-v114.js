@@ -1,4 +1,4 @@
-/* Гими 114 — вход и регистрация по номеру телефона с одноразовым SMS-кодом.
+/* Гимми 114 — вход и регистрация по номеру телефона с одноразовым SMS-кодом.
    Код создаёт, проверяет и гасит Supabase Auth (signInWithOtp / verifyOtp); браузер кода не знает.
    Пока в config.js нет phoneAuth: true, кнопка «Получить код» неактивна и запросов на сервер нет.
    Номер и код не пишутся в адрес, журнал и аналитику. */
@@ -123,7 +123,7 @@
       clearInterval(state.tick);
       state.step = 'phone'; state.phone = ''; state.sentAt = 0;
       closeModal();
-      toast('Вход в Гими выполнен');
+      toast('Вход в Гимми выполнен');
       await refreshAll();
     } catch (error) {
       busy(false, button);
@@ -174,7 +174,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       if (!active) return;
       for (const other of tabs.querySelectorAll('[data-auth-tab-v77]')) other.setAttribute('aria-selected', 'false');
       const heading = document.querySelector('#modal .modalhead h2');
-      if (heading && /Гими$/.test(heading.textContent)) heading.textContent = 'Вход в Гими';
+      if (heading && /Гимми$/.test(heading.textContent)) heading.textContent = 'Вход в Гимми';
       /* Код уже отправлен и ещё действует — возвращаем на ввод кода. */
       const alive = state.phone && state.sentAt && Date.now() - state.sentAt < seconds('phoneOtpSeconds', 300) * 1000;
       show(alive && enabled() ? 'code' : 'phone');

@@ -84,7 +84,7 @@ function requestEditPrefill(request){
   return {...result,brand,details,description:blocks.slice(1).join('\n\n')};
 }
 function openRequestEditor(id=null,prefill={}){
-  // Гими 121: новое желание можно заполнить без входа — вход понадобится перед публикацией (draft-v121.js).
+  // Гимми 121: новое желание можно заполнить без входа — вход понадобится перед публикацией (draft-v121.js).
   if((!configured||id||!window.gimiGuestWishV121)&&!requireAuth())return;
   if(requestEditorState?.busy)return toast('Дождись сохранения');
   const original=id?requests.find(request=>request.id===id):null;
@@ -124,7 +124,7 @@ async function submitRequestEditor(event){
     state.busy=true;if(typeof beginSubmitV52==='function')feedback=beginSubmitV52(form,'Сохраняем…');for(const [control] of controlStates)control.disabled=true;
     if(!state.editing){
       const {error}=await db.from('requests').insert({...record,image_paths:[],...(typeof wishAltInsertV117==='function'?wishAltInsertV117(form):{})});
-      // Гими 121: повтор после потери ответа — желание с этим номером уже создано этим же аккаунтом, второго не будет.
+      // Гимми 121: повтор после потери ответа — желание с этим номером уже создано этим же аккаунтом, второго не будет.
       if(error&&!(error.code==='23505'&&await requestCreatedBeforeV121(record.id,actor)))throw error;
       createdNow=true;if(typeof deleteLocalDraftV52==='function')deleteLocalDraftV52('wish',actor);state.editing=true;state.original={...record,...(typeof requestLifetimeCreatedFields==='function'?requestLifetimeCreatedFields(record.valid_for_days):{}),image_paths:[],revision:0,status:'open',is_hidden:false,created_at:new Date().toISOString()};
     }

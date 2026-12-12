@@ -1,4 +1,4 @@
-// Гими v121 в браузере: желание можно начать до входа.
+// Гимми v121 в браузере: желание можно начать до входа.
 // Кнопками, на изолированном стенде (stand.cjs): телефон 390 и 320 пикселей, компьютер.
 // Гость → вход → восстановление → публикация; регистрация с подтверждением почты и возврат по ссылке; другое устройство;
 // недоступное хранилище; фото; перезагрузка; конфликт черновиков; смена аккаунта на одном устройстве; повтор после потери ответа.
@@ -75,7 +75,7 @@ async function flow(browser, mode) {
     const title = 'Ноутбук для учёбы и работы';
     await want(page, title); await waitForm(page);
     let text = await modalText(page);
-    check(`${tag}: гостю открывается форма желания, а не экран входа`, /Новое желание/.test(text) && !/Вход в Гими/.test(text) && (await values(page))?.title === title, text.slice(0, 200));
+    check(`${tag}: гостю открывается форма желания, а не экран входа`, /Новое желание/.test(text) && !/Вход в Гимми/.test(text) && (await values(page))?.title === title, text.slice(0, 200));
     check(`${tag}: в форме сказано, что вход понадобится только перед публикацией`, /Войти или зарегистрироваться понадобится только перед публикацией/.test(text), text.slice(-400));
     check(`${tag}: форма гостя помещается по ширине`, await fits(page), await wide(page));
     await fillWish(page, { photo: true, description: 'Нужен лёгкий, с хорошей батареей' });
@@ -109,7 +109,7 @@ async function flow(browser, mode) {
     // Публикация гостем → вход.
     await submit(page);
     text = await modalText(page);
-    check(`${tag}: при публикации гостю предлагают войти или зарегистрироваться и объясняют, что форма сохранена`, /Вход в Гими/.test(text) && text.includes('опубликовать желание «' + title + '»') && /форма и фото сохранены на этом устройстве/.test(text) && /проверишь и опубликуешь сам/.test(text), text.slice(0, 400));
+    check(`${tag}: при публикации гостю предлагают войти или зарегистрироваться и объясняют, что форма сохранена`, /Вход в Гимми/.test(text) && text.includes('опубликовать желание «' + title + '»') && /форма и фото сохранены на этом устройстве/.test(text) && /проверишь и опубликуешь сам/.test(text), text.slice(0, 400));
     check(`${tag}: экран входа помещается по ширине`, await fits(page), await wide(page));
     await shot(page, `${pre}-04-auth`);
     // Назад с экрана входа — форма с теми же данными.
@@ -221,7 +221,7 @@ async function flow(browser, mode) {
     check(`${tag}: человек предупреждён, что сохранить на устройстве не получилось и вкладку закрывать нельзя`, /Сохранить черновик на устройстве не получилось/.test(text) && /Не закрывай и не обновляй эту вкладку/.test(text) && (await stored(page)) === null, text.slice(-500));
     await submit(page);
     text = await modalText(page);
-    check(`${tag}: экран входа повторяет предупреждение`, /Вход в Гими/.test(text) && /Сохранить черновик на устройстве не получилось/.test(text) && /в этой же вкладке/.test(text), text.slice(0, 500));
+    check(`${tag}: экран входа повторяет предупреждение`, /Вход в Гимми/.test(text) && /Сохранить черновик на устройстве не получилось/.test(text) && /в этой же вкладке/.test(text), text.slice(0, 500));
     await shot(page, `${pre}-10-storage-auth`);
     await login(page, c);
     await page.waitForFunction(() => !!document.querySelector('.overlay.show .modal form [name=title]') && typeof user !== 'undefined' && !!user, null, { timeout: 15000 }).catch(() => {});
@@ -328,7 +328,7 @@ async function flow(browser, mode) {
     const st = await open(), page = await st.open(''); await ready(page);
     await want(page, 'Смартфон'); await waitForm(page); await fillWish(page, { budget: null });
     await submit(page);
-    check(`${tag}: без бюджета экран входа не открывается — сначала нужно заполнить форму`, /Новое желание/.test(await modalText(page)) && !/Вход в Гими/.test(await modalText(page)));
+    check(`${tag}: без бюджета экран входа не открывается — сначала нужно заполнить форму`, /Новое желание/.test(await modalText(page)) && !/Вход в Гимми/.test(await modalText(page)));
     await page.fill(form + ' [name=budget]', '40.000'); await page.waitForTimeout(300);
     await submit(page);
     let text = await modalText(page);
@@ -344,7 +344,7 @@ async function flow(browser, mode) {
     check(`${tag}: открытая и закрытая без правок форма не оставляет черновика`, (await stored(page)) === null && (await bar(page)) === '');
     // Чужое желание гость по-прежнему редактировать не может.
     const any = admin('select id from public.requests order by created_at desc limit 1');
-    if (any) { await page.evaluate(id => openRequestEditor(id), any); await page.waitForTimeout(700); check(`${tag}: правка существующего желания гостю по-прежнему недоступна — открывается вход`, /Вход в Гими/.test(await modalText(page)), await modalText(page)); await page.evaluate(() => closeModal()); }
+    if (any) { await page.evaluate(id => openRequestEditor(id), any); await page.waitForTimeout(700); check(`${tag}: правка существующего желания гостю по-прежнему недоступна — открывается вход`, /Вход в Гимми/.test(await modalText(page)), await modalText(page)); await page.evaluate(() => closeModal()); }
     check(`${tag}: гость ничего не записал на сервер, ошибок страницы нет`, st.writes.length === 0 && pageErrs(st).length === 0, [st.writes, pageErrs(st)]);
     await st.ctx.close();
   }

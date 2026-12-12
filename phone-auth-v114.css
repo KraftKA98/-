@@ -1,4 +1,4 @@
-/* Гими 114 — вкладка «По телефону» в окне входа */
+/* Гимми 114 — вкладка «По телефону» в окне входа */
 .auth-tabs-v114 button{font-size:14px;padding:0 6px;line-height:1.15}
 @media (max-width:380px){.auth-tabs-v114 button{font-size:13px;padding:0 3px}}
 form.auth-form-v65[data-phone-v114="on"]>:not(.auth-tabs-v77):not(.phone-pane-v114){display:none!important}

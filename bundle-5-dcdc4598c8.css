@@ -185,7 +185,7 @@ header .line-icon-v56{margin:0;width:22px;height:22px}.home-path-v32 .home-line-
 .crowd-card-v44{padding:16px;display:grid;gap:10px}.crowd-card-v44 h3,.crowd-card-v44 p{margin:0}.crowd-card-v44 .crowd-prices-v44{padding:12px}.crowd-card-v44 .crowd-prices-v44 dl{margin:8px 0 0}.crowd-card-v44 .crowd-prices-v44 dl>div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.crowd-card-v44 .crowd-prices-v44 dd{margin:0;font-weight:600}.crowd-card-v44 .crowd-next-v44{margin-top:8px}.crowd-card-v44 .crowd-progress-v52{margin:0;padding:12px}.crowd-card-v44 .crowd-progress-v52>div{display:grid;gap:5px}.crowd-card-v44 .crowd-progress-v52 progress{width:100%;height:9px}.crowd-card-v44 .crowd-cover-v44 img{max-height:160px;object-fit:cover}.participation-v61{color:#345e47;font-weight:600;margin:0 0 12px}.support-context-v61{display:block;margin:20px auto 4px;padding:10px;min-height:44px;color:#86605a}#profileContent>.population-v57{margin:24px 0 8px;background:#f3f6ef;padding:16px}#profileContent>.population-v57 strong{font-size:23px}#profileContent>.population-v57>div p{background:#fff;padding:12px}#profileContent>.population-v57 h3{font-size:16px}#profileContent>.buyer-quota-v58,#profileContent>.reminder-preferences-v59{border-radius:18px;margin-top:14px;padding:16px}#profileContent .profile-shortcuts{gap:8px}#profileContent .profile-group{margin-top:10px}
 
 /* premium-v64.css */
-/* Гими 64 — премиальная дизайн-система. Только внешний вид: обработчики, данные и права остаются в прежних файлах. */
+/* Гимми 64 — премиальная дизайн-система. Только внешний вид: обработчики, данные и права остаются в прежних файлах. */
 
 /* ---------- Шрифты ---------- */
 @font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:swap;src:url("./fonts/manrope-cyrillic-wght-normal.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -652,7 +652,7 @@ html[data-motion-v64="off"] .request-cover{animation:none!important}
 .social-auth-v73>span{flex:1 1 100%;font-size:13.5px;color:var(--muted)}
 .social-auth-v73 .btn{flex:1 1 130px;background:var(--paper);color:var(--graphite);border:1px solid rgba(47,74,58,.18)}
 
-/* ---------- 74: логотип «Точка притяжения» ---------- */
+/* ---------- 74: логотип «Точка притяжения» (v131: буква G — облачко сообщения, надпись gimmi) ---------- */
 header .brand{gap:9px;color:#171c19;letter-spacing:0}
 .brand-g-v74{width:36px;height:36px;flex:none}
 .brand-word-v74{height:25px;width:auto;flex:none;margin-top:5px}
@@ -674,7 +674,7 @@ header button.brand:hover .brand-g-v74 circle{transform-origin:60px 60px;animati
 @media(max-width:350px){.hero-v64 h1{font-size:38px}.wishbar-v64 input{font-size:16px;padding-left:10px}.want-v64{padding:0 16px}}
 
 /* catalog-v76.css */
-/* Гими 76 — интерактивный каталог: быстрые подборки, карта спроса, кольцо откликов. Только внешний вид новых частей. */
+/* Гимми 76 — интерактивный каталог: быстрые подборки, карта спроса, кольцо откликов. Только внешний вид новых частей. */
 
 /* ---------- Заголовок каталога ---------- */
 .title-v76{font-size:clamp(28px,4vw,44px);line-height:1;letter-spacing:-.05em;font-weight:780}
@@ -726,7 +726,7 @@ header button.brand:hover .brand-g-v74 circle{transform-origin:60px 60px;animati
 @media(prefers-reduced-motion:reduce){.map-v76{animation:none}.chip-v76,.pill-v76,.map-cell-v76 i,.ring-v76 .fill{transition:none}}
 
 /* polish-v77.css */
-/* Гими 77 — шлифовка интерфейса. Только внешний вид; логика — в polish-v77.js. */
+/* Гимми 77 — шлифовка интерфейса. Только внешний вид; логика — в polish-v77.js. */
 
 /* ---------- Линейные значки категорий ---------- */
 .cat-icon-v77{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -828,7 +828,7 @@ html[data-motion-v64="off"] .ticker-track-v64{flex-wrap:nowrap;white-space:nowra
 }
 
 /* theme-v78.css */
-/* Гими 78 — тёмный экран. Светлая тема остаётся основной; тёмная получается из неё обращением яркости
+/* Гимми 78 — тёмный экран. Светлая тема остаётся основной; тёмная получается из неё обращением яркости
    с сохранением оттенков, поэтому действует сразу на все экраны. Фото и видео возвращаются к исходному виду. */
 html[data-theme-v78="dark"]{background:#0f1512;filter:invert(1) hue-rotate(180deg) contrast(.92) brightness(1.04);color-scheme:dark}
 html[data-theme-v78="dark"] :is(img,video,canvas,picture,iframe,[style*="background-image"]){filter:invert(1) hue-rotate(180deg)}
@@ -840,7 +840,7 @@ html[data-theme-v78="dark"] .card{border-color:rgba(27,34,29,.14)}
 #themeToggleV78[aria-pressed="true"]{background:var(--moss);color:var(--forest)}
 
 /* ux-v87.css */
-/* Гими 87 — удобство форм, компактные вкладки, доводка тёмного экрана. */
+/* Гимми 87 — удобство форм, компактные вкладки, доводка тёмного экрана. */
 
 /* ---------- Форма желания: служебные заметки внизу, спокойным текстом ---------- */
 .form-notes-v87{margin-top:18px;padding-top:12px;border-top:1px dashed #dcdccd;display:grid;gap:6px}
@@ -895,16 +895,16 @@ html[data-theme-v78="dark"] .story-v64{box-shadow:none}
   .overlay>.modal{max-height:min(calc(100dvh - 10px - env(safe-area-inset-top)),calc(var(--viewport-height-v54,100dvh) - 14px))}
 }
 
-/* Гими 94: сообщение видно сразу после «Отправить»; пока сервер не подтвердил — чуть бледнее. */
+/* Гимми 94: сообщение видно сразу после «Отправить»; пока сервер не подтвердил — чуть бледнее. */
 .bubble.pending-v94{opacity:.62;white-space:pre-wrap;transition:opacity .25s var(--ease,ease)}
 .bubble.pending-v94.sent-v94{opacity:1}
 
-/* Гими 97: «Ждут твоего ответа» виден, только когда есть на что ответить. */
+/* Гимми 97: «Ждут твоего ответа» виден, только когда есть на что ответить. */
 .attention-v53[hidden]{display:none!important}
 .attention-count-v97{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--forest,#2f4a3a);color:#fff;font-size:12.5px;font-weight:750;vertical-align:1px}
 
 /* flow-v91.css */
-/* Гими 91 — главное действие всегда под рукой: кнопки «Далее», «Предложить вариант» и «Отправить»
+/* Гимми 91 — главное действие всегда под рукой: кнопки «Далее», «Предложить вариант» и «Отправить»
    закреплены у нижнего края окна, пока человек листает форму или карточку. */
 
 /* ---------- Быстрый выбор суммы ---------- */
@@ -931,7 +931,7 @@ html[data-theme-v78="dark"] .story-v64{box-shadow:none}
 }
 
 /* stage-v95.css */
-/* Гими 95 — живая сцена на главной: настоящие желания вместо примера. */
+/* Гимми 95 — живая сцена на главной: настоящие желания вместо примера. */
 .stage-v64[data-live-v95] .stage-inner-v64{cursor:pointer;outline:0}
 .stage-v64[data-live-v95] .stage-inner-v64:focus-visible .fc-wish-v64{box-shadow:0 0 0 3px rgba(72,112,90,.55),var(--shadow-3)}
 .stage-v64 .fc-v64{transition:opacity .3s var(--ease,ease)}
@@ -944,12 +944,12 @@ html[data-theme-v78="dark"] .story-v64{box-shadow:none}
 .open-v95{display:inline-block;margin-top:9px;font-size:12.5px;font-weight:700;color:var(--forest,#2f4a3a);text-decoration:underline;text-decoration-color:rgba(47,74,58,.35);text-underline-offset:3px}
 @media(hover:hover){.stage-v64[data-live-v95] .stage-inner-v64:hover .open-v95{text-decoration-color:currentColor}}
 
-/* Гими 98: строка о правах внизу главной, ведёт в раздел соглашения «Права на сервис». */
+/* Гимми 98: строка о правах внизу главной, ведёт в раздел соглашения «Права на сервис». */
 .foot-v64 a.foot-copy-v98{color:#7a8477;font-weight:500;font-size:12.5px;padding:4px 0}
 .foot-v64 a.foot-copy-v98:hover{color:var(--forest);text-decoration:underline;text-underline-offset:4px}
 
 /* sellers-v100.css */
-/* Гими 100 — страница для продавцов. Те же цвета, шрифты и скругления, что на главной. */
+/* Гимми 100 — страница для продавцов. Те же цвета, шрифты и скругления, что на главной. */
 .page.sellers-v100{padding:6px 16px 28px;max-width:1080px;margin:0 auto}
 .sellers-v100 h2{margin:0 0 14px;font-size:clamp(24px,5.6vw,38px);line-height:1.05;letter-spacing:-.04em;font-weight:760;color:var(--graphite)}
 .sellers-v100 em{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.02em;color:var(--forest)}
@@ -1018,7 +1018,7 @@ html[data-theme-v78="dark"] .story-v64{box-shadow:none}
 /* Тёмный экран: крупные тёмные блоки возвращаются к своему цвету, как на остальных страницах. */
 html[data-theme-v78="dark"] .s-steps-v100 li::before,html[data-theme-v78="dark"] .s-chip-v100[aria-pressed="true"]{filter:invert(1) hue-rotate(180deg)}
 
-/* Гими 101: регистрация продавца — выбор «кто продаёт» двумя карточками. */
+/* Гимми 101: регистрация продавца — выбор «кто продаёт» двумя карточками. */
 .seller-type-v101{display:grid;gap:8px}
 .seller-type-v101 label{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;border:1.5px solid rgba(27,34,29,.12);background:var(--paper,#fffdf8);cursor:pointer;transition:border-color .2s var(--ease,ease),background .2s var(--ease,ease)}
 .seller-type-v101 input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--forest,#2f4a3a)}
@@ -1032,7 +1032,7 @@ html[data-theme-v78="dark"] .s-steps-v100 li::before,html[data-theme-v78="dark"]
 .seller-form-v101 .btn+.btn{margin-top:8px}
 @media(min-width:560px){.seller-type-v101{grid-template-columns:1fr 1fr}}
 
-/* Гими 102: кнопки входа через Telegram и VK ID — видны на обеих вкладках окна входа. */
+/* Гимми 102: кнопки входа через Telegram и VK ID — видны на обеих вкладках окна входа. */
 form.auth-form-v65>.social-auth-v73{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;padding-top:16px;border-top:1px dashed #cfd3bf}
 form.auth-form-v65>.social-auth-v73>span{grid-column:1 / -1;flex:none;font-size:13.5px;color:var(--muted);text-align:center}
 .social-btn-v102{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:16px;background:var(--paper,#fffdf8);border:1px solid rgba(47,74,58,.18);color:var(--graphite);font-size:15px;font-weight:700;transition:background .2s var(--ease,ease),border-color .2s var(--ease,ease),transform .2s var(--ease,ease)}
@@ -1047,7 +1047,7 @@ form.auth-form-v65>.social-auth-v73>span{grid-column:1 / -1;flex:none;font-size:
 @media(max-width:340px){form.auth-form-v65>.social-auth-v73{grid-template-columns:1fr}}
 
 /* meet-v101.css */
-/* Гими 101 — раздел «Идём вместе». Те же цвета, шрифты и скругления, что на главной и в каталоге. */
+/* Гимми 101 — раздел «Идём вместе». Те же цвета, шрифты и скругления, что на главной и в каталоге. */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .page.meet-v101{padding-bottom:28px}
 .meet-head-v101{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px;margin:8px 0 18px}
@@ -1226,7 +1226,7 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 .meet-next-v101 .meet-hint-v101{margin:0}
 
 /* same-v108.css */
-/* Гими 108 — «Хочу такое же» */
+/* Гимми 108 — «Хочу такое же» */
 .same-box-v108{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid #dfe4d6;min-width:0}
 .same-box-v108 p{margin:0;line-height:1.4}
 .same-count-v108{padding:8px 10px;border-radius:12px;background:#eef3e4;color:#2f5a3d;font-weight:650}
@@ -1235,12 +1235,12 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 .same-badge-v108{display:inline-block;padding:2px 8px;border-radius:999px;background:#eef3e4;color:#2f5a3d;font-weight:650;white-space:normal}
 
 /* first-wish-v113.css */
-/* Гими 113 — пояснение о черновике на экране входа */
+/* Гимми 113 — пояснение о черновике на экране входа */
 .auth-draft-v113{margin:-4px 0 14px;font-size:13.5px;line-height:1.4;color:var(--muted,#6b7468)}
 #modal .auth-lead-v65[data-first-wish-v113]{overflow-wrap:anywhere}
 
 /* phone-auth-v114.css */
-/* Гими 114 — вкладка «По телефону» в окне входа */
+/* Гимми 114 — вкладка «По телефону» в окне входа */
 .auth-tabs-v114 button{font-size:14px;padding:0 6px;line-height:1.15}
 @media (max-width:380px){.auth-tabs-v114 button{font-size:13px;padding:0 3px}}
 form.auth-form-v65[data-phone-v114="on"]>:not(.auth-tabs-v77):not(.phone-pane-v114){display:none!important}
@@ -1255,7 +1255,7 @@ form.auth-form-v65[data-phone-v114="on"]>:not(.auth-tabs-v77):not(.phone-pane-v1
 .phone-pane-v114 button[data-phone-send-v114][disabled]{opacity:.5;cursor:not-allowed}
 
 /* launch-v116.css */
-/* Гими 116 — точечные правки вёрстки на узких экранах. */
+/* Гимми 116 — точечные правки вёрстки на узких экранах. */
 /* Ссылки подвала на телефоне переносятся, а не вылезают за края. */
 @media (max-width:700px){.foot-links-v75{flex-wrap:wrap;row-gap:2px;max-width:100%}}
 /* Заголовок каталога и кнопка «Создать желание» не наезжают друг на друга на экранах 360px и уже. */
@@ -1266,7 +1266,7 @@ form.auth-form-v65[data-phone-v114="on"]>:not(.auth-tabs-v77):not(.phone-pane-v1
 @media (max-width:1023px){html{scroll-padding-bottom:calc(var(--dock-h,68px) + 28px + env(safe-area-inset-bottom))}}
 
 /* features-v117.css */
-/* Гими 117 — альтернативы, доставка в совместных покупках, объединение желаний, итоги закрытия.
+/* Гимми 117 — альтернативы, доставка в совместных покупках, объединение желаний, итоги закрытия.
    Блоки встроены в существующие экраны: те же карточки, кнопки и отступы; на телефоне всё в одну колонку. */
 
 /* ---------- 1. Альтернативы ---------- */
@@ -1374,7 +1374,7 @@ form.auth-form-v65[data-phone-v114="on"]>:not(.auth-tabs-v77):not(.phone-pane-v1
 }
 
 /* features-v119.css */
-/* Гими 119 — наличие в предложении («сейчас нет, ожидается»). Блок встроен в карточку предложения,
+/* Гимми 119 — наличие в предложении («сейчас нет, ожидается»). Блок встроен в карточку предложения,
    сравнение и сводку перед выбором; на телефоне всё в одну колонку, кнопки переносятся. */
 .avail-v119{margin:8px 0;padding:10px 12px;border:1px solid #dfe4d6;border-radius:12px;background:#fafbf7;min-width:0;line-height:1.4;overflow-wrap:anywhere}
 .avail-v119[hidden]{display:none}
@@ -1412,7 +1412,7 @@ form.auth-form-v65[data-phone-v114="on"]>:not(.auth-tabs-v77):not(.phone-pane-v1
 @media (max-width:380px){.avail-dates-row-v119{grid-template-columns:minmax(0,1fr)}}
 
 /* features-v120.css */
-/* Гими 120 — ответственный сотрудник магазина по сделке: блок в сделке, назначение, кабинет команды,
+/* Гимми 120 — ответственный сотрудник магазина по сделке: блок в сделке, назначение, кабинет команды,
    задачи и диалог сотрудника. На телефоне всё в одну колонку, кнопки переносятся. */
 .team-v120{margin:10px 0;padding:10px 12px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;min-width:0;line-height:1.4;overflow-wrap:anywhere}
 .team-v120[hidden]{display:none}
@@ -1446,7 +1446,7 @@ form.auth-form-v65[data-phone-v114="on"]>:not(.auth-tabs-v77):not(.phone-pane-v1
 .team-hub-v120{border-color:#cfe1cf}
 
 /* features-v121.css */
-/* Гими 121 — подсказка под полем суммы: итоговая сумма или причина, по которой запись не принята. */
+/* Гимми 121 — подсказка под полем суммы: итоговая сумма или причина, по которой запись не принята. */
 .money-hint-v121{display:block;flex:0 0 100%;width:100%;min-width:0;margin:4px 0 0;font-size:13px;line-height:1.35;font-weight:400;color:#5b665d;overflow-wrap:anywhere;text-align:left}
 .money-hint-v121:empty{display:none}
 .money-hint-v121.bad{color:#b3261e;font-weight:600}
@@ -1509,7 +1509,7 @@ p.empty+.why-v121{margin-top:12px}
 [data-offers-head-v121]:focus { outline: none; }
 
 /* contact-v122.css */
-/* Гими 122 — кнопка «Связаться» и компактное меню способов связи. */
+/* Гимми 122 — кнопка «Связаться» и компактное меню способов связи. */
 .contact-btn-v122::after{content:"▾";display:inline-block;margin-left:6px;font-size:.8em;line-height:1;opacity:.75}
 .contact-btn-v122[aria-expanded=true]::after{transform:rotate(180deg)}
 .contact-btn-v122.btn{white-space:normal;height:auto;min-height:44px}
@@ -1554,7 +1554,7 @@ p.empty+.why-v121{margin-top:12px}
 @media (max-width:360px){.chat-thread-heading-v36 .contact-chat-btn-v122{padding:8px 10px;margin:0 -4px;font-size:13px}.chat-thread-heading-v36 .contact-chat-btn-v122::after{margin-left:4px}}
 
 /* price-v122.css */
-/* Гими 122 — единица цены и сводка перед подтверждением. */
+/* Гимми 122 — единица цены и сводка перед подтверждением. */
 
 /* ── Форма предложения: за что указана цена ── */
 .unit-form-v122{display:grid;gap:4px;min-width:0;margin:0 0 6px}
@@ -1652,7 +1652,7 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .summary-diff-v122 th,.summary-diff-v122 td{-webkit-hyphens:auto;hyphens:auto}
 
 /* features-v123.css */
-/* Гими 123 — «Помощь по сделке» и текст голосового сообщения.
+/* Гимми 123 — «Помощь по сделке» и текст голосового сообщения.
    На телефоне всё в одну колонку, длинные названия и слова переносятся, кнопки не уже 44 px по высоте. */
 
 /* --- Помощь по сделке: блок в карточке сделки --- */
@@ -1701,7 +1701,7 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .voice-text-consent-v123 .btn{margin-top:8px;min-height:44px;white-space:normal;width:100%}
 
 /* features-v124.css */
-/* Гими 124 — голосовые сообщения (скорость и место остановки) и отметка «Предложение обновлено».
+/* Гимми 124 — голосовые сообщения (скорость и место остановки) и отметка «Предложение обновлено».
    Телефон 320–430 px: всё в одну колонку, кнопки не меньше 44 px, длинные тексты переносятся. */
 
 /* ── Голосовые сообщения: блок под плеером. Свой светлый фон — читается и в «своих» (тёмных), и в чужих сообщениях. ── */
@@ -1758,7 +1758,7 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 @media(max-width:430px){.upd-list-v124 dd{grid-template-columns:minmax(0,1fr)}}
 
 /* features-v125.css */
-/* Гими 125 — «Ответить на несколько»: выбор входящих сообщений, ответы под цитатами, показ структурированного ответа.
+/* Гимми 125 — «Ответить на несколько»: выбор входящих сообщений, ответы под цитатами, показ структурированного ответа.
    На телефоне всё в одну колонку; длинные тексты переносятся; кнопки не уже 44 px. */
 
 /* Структурированный ответ внутри сообщения */
@@ -1822,7 +1822,7 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 @media (min-width:700px){.multi-actions-v125 .btn,.multi-end-v125 [data-multi-send-v125]{flex:0 1 auto}}
 
 /* features-v126.css */
-/* Гими 126 — раздел «Идеи для Гими»: список, карточка идеи, форма, жалоба, блок администрации.
+/* Гимми 126 — раздел «Идеи для Гимми»: список, карточка идеи, форма, жалоба, блок администрации.
    На телефоне всё в одну колонку, длинные слова переносятся, кнопки не уже 44 пикселей по высоте. */
 .profile-shortcuts [data-ideas-entry-v126]{grid-column:1/-1}
 .ideas-guest-v126{margin-top:12px;overflow-wrap:anywhere}
@@ -1932,7 +1932,7 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 }
 
 /* upload-v127.css */
-/* Гими 127 — состояние загрузки каждого вложения в форме сообщения и в форме предложения.
+/* Гимми 127 — состояние загрузки каждого вложения в форме сообщения и в форме предложения.
    Телефон 320–430 px: строка вложения в одну колонку с миниатюрой, кнопки не меньше 44 px, длинные названия переносятся. */
 
 /* ── Панель вложений в форме сообщения ── */

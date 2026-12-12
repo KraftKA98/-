@@ -1,4 +1,4 @@
-/* Гими v126 — раздел «Идеи для Гими»: предложения пользователей по развитию площадки.
+/* Гимми v126 — раздел «Идеи для Гимми»: предложения пользователей по развитию площадки.
    Вход — кнопка в профиле. Опубликованные идеи читают все посетители; предложить идею, проголосовать,
    снять голос и пожаловаться может вошедший пользователь. Статус и официальный ответ меняет администрация.
    Права, ограничения частоты, проверку текста и подсчёт голосов выполняет сервер (gimi_ideas_v126);
@@ -15,7 +15,7 @@
   const REASON = Object.fromEntries(REASONS);
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const RETURN_KEY = 'gimi_ideas_return_v126', DRAFT_KEY = 'gimi_idea_draft_v126:', PAGE = 10;
-  const NO_PROMISE = 'Число голосов показывает интерес, но не означает обещанного срока: решение о реализации принимает команда Гими.';
+  const NO_PROMISE = 'Число голосов показывает интерес, но не означает обещанного срока: решение о реализации принимает команда Гимми.';
   let rules = { ideas_per_day: 3, votes_per_hour: 60, reports_per_day: 5, title_min: 5, title_max: 120, description_min: 20, description_max: 2000 };
   let filters = { q: '', sort: 'new', status: '', scope: 'all', offset: 0 };
   let unavailable = false, lastUser = me(), seenUser = me(), listSeq = 0, returnTimer = 0, opener = null, focusCard = '';
@@ -69,7 +69,7 @@
     return `<button type="button" class="btn ghost idea-vote-v126" data-idea-vote="${safe(idea.id)}" data-title="${safe(short(idea.title))}" aria-pressed="${on}" aria-label="${safe((on ? 'Снять голос с идеи «' : 'Поддержать идею «') + short(idea.title) + '»')}">${voteLabel(on)}</button>`;
   }
   const votesMark = idea => `<span class="idea-votes-v126" data-idea-votes="${safe(idea.id)}"><b>${Number(idea.votes) || 0}</b> ${plural(idea.votes, 'голос', 'голоса', 'голосов')}</span>`;
-  const byline = idea => `${idea.mine ? 'Ваша идея' : safe(idea.author || 'Пользователь Гими')} · ${safe(day(idea.created_at))}${idea.edited_at ? ' · изменено' : ''}`;
+  const byline = idea => `${idea.mine ? 'Ваша идея' : safe(idea.author || 'Пользователь Гимми')} · ${safe(day(idea.created_at))}${idea.edited_at ? ' · изменено' : ''}`;
   function cardMarkup(idea, compact = false) {
     return `<article class="card idea-card-v126" data-idea-card-v126="${safe(idea.id)}">
       <div class="idea-chips-v126">${statusChip(idea)}${flags(idea)}</div>
@@ -141,7 +141,7 @@
   /* ---------- Список ---------- */
   function shellMarkup() {
     const option = (value, label, current) => `<option value="${value}" ${current === value ? 'selected' : ''}>${label}</option>`;
-    return `<p class="small muted">Предложите, что улучшить в Гими, и поддержите идеи других. ${NO_PROMISE}</p>
+    return `<p class="small muted">Предложите, что улучшить в Гимми, и поддержите идеи других. ${NO_PROMISE}</p>
       <button type="button" class="btn block" data-ideas-new data-main-action-v51>Предложить идею</button>
       <form class="ideas-search-v126" role="search" data-ideas-search novalidate>
         <input class="field" type="search" name="q" maxlength="100" placeholder="Поиск по идеям" aria-label="Поиск по идеям" value="${safe(filters.q)}" autocomplete="off">
@@ -195,7 +195,7 @@
     fresh();
     if (!overlayOpen()) { const active = document.activeElement; opener = active && active !== document.body && typeof active.focus === 'function' ? active : null; }
     view('ideas', () => openList());
-    modal({ title: 'Идеи для Гими', body: '<section class="ideas-v126" data-ideas-v126></section>' });
+    modal({ title: 'Идеи для Гимми', body: '<section class="ideas-v126" data-ideas-v126></section>' });
     const host = document.querySelector('#modal [data-ideas-v126]');
     if (!host) return;
     host.innerHTML = shellMarkup();
@@ -473,7 +473,7 @@
     const start = saved && (!id || saved.revision === idea.revision) ? saved : idea ? { title: idea.title, description: idea.description } : { title: '', description: '' };
     const name = typeof profile !== 'undefined' && profile?.display_name ? String(profile.display_name).trim() : '';
     host.innerHTML = `<form data-idea-form-v126 novalidate>
-        <p class="notice small" data-idea-public-note>Название и описание увидят все посетители Гими, в том числе без входа.${name ? ` Рядом будет имя из вашего профиля: «${safe(name)}».` : ' Рядом будет имя из вашего профиля.'} Почта и телефон не показываются. Не пишите в тексте телефоны, адреса почты, ссылки и чужие личные данные — такую идею сервер не примет.</p>
+        <p class="notice small" data-idea-public-note>Название и описание увидят все посетители Гимми, в том числе без входа.${name ? ` Рядом будет имя из вашего профиля: «${safe(name)}».` : ' Рядом будет имя из вашего профиля.'} Почта и телефон не показываются. Не пишите в тексте телефоны, адреса почты, ссылки и чужие личные данные — такую идею сервер не примет.</p>
         ${saved && !id ? '<p class="small muted" role="status" data-idea-draft-note>Восстановлен несохранённый текст с этого устройства.</p>' : ''}
         <label class="fieldset"><span class="fieldlabel">Название</span><input class="field" name="title" maxlength="${Number(rules.title_max) || 120}" required autocomplete="off" placeholder="Коротко: что улучшить" value="${safe(start.title)}"><span class="small muted idea-counter-v126" data-idea-count="title"></span></label>
         <div class="idea-similar-v126" data-idea-similar aria-live="polite" hidden></div>
@@ -602,13 +602,13 @@
   if (typeof notificationActionMarkup === 'function') {
     const base = notificationActionMarkup;
     notificationActionMarkup = function (notice) {
-      if (notice && !notice.offer_id && !notice.request_id && /^Идеи для Гими/.test(notice.title || '')) return `<button class="btn ghost" onclick="gimiIdeasV126.openNotice('${safe(notice.id)}')">Открыть идею</button>`;
+      if (notice && !notice.offer_id && !notice.request_id && /^Идеи для Гимм?и/.test(notice.title || '')) return `<button class="btn ghost" onclick="gimiIdeasV126.openNotice('${safe(notice.id)}')">Открыть идею</button>`;
       return base.apply(this, arguments);
     };
   }
 
   /* ---------- Вход в раздел: профиль (основное место) ---------- */
-  const ENTRY = 'Идеи для Гими';
+  const ENTRY = 'Идеи для Гимми';
   if (typeof compactProfileV30 === 'function') {
     const base = compactProfileV30;
     compactProfileV30 = function (btn) {
@@ -629,7 +629,7 @@
       try {
         const host = document.getElementById('profileContent');
         if (host && !me() && typeof configured !== 'undefined' && configured && !host.querySelector('[data-ideas-guest-v126]')) {
-          host.insertAdjacentHTML('beforeend', `<div class="card ideas-guest-v126" data-ideas-guest-v126><h3>Идеи для Гими</h3><p class="muted">Посмотрите, что предлагают улучшить другие. Читать можно без входа; чтобы предложить идею или проголосовать, понадобится аккаунт.</p><button type="button" class="btn ghost block" data-ideas-entry-v126 onclick="gimiIdeasV126.open()">${ENTRY}</button></div>`);
+          host.insertAdjacentHTML('beforeend', `<div class="card ideas-guest-v126" data-ideas-guest-v126><h3>Идеи для Гимми</h3><p class="muted">Посмотрите, что предлагают улучшить другие. Читать можно без входа; чтобы предложить идею или проголосовать, понадобится аккаунт.</p><button type="button" class="btn ghost block" data-ideas-entry-v126 onclick="gimiIdeasV126.open()">${ENTRY}</button></div>`);
         }
       } catch { /* профиль без дополнительной кнопки */ }
       return result;
@@ -644,7 +644,7 @@
         const host = result?.host;
         if (host?.isConnected && !staff && me() === result.actor && !host.querySelector('[data-ideas-pointer-v126]')) {
           const link = document.createElement('button'); link.type = 'button'; link.className = 'mini-link'; link.dataset.ideasPointerV126 = '';
-          link.textContent = 'Есть предложение, как улучшить Гими? Раздел «Идеи для Гими»';
+          link.textContent = 'Есть предложение, как улучшить Гимми? Раздел «Идеи для Гимми»';
           link.addEventListener('click', () => openList());
           host.append(link);
         }

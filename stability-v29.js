@@ -27,7 +27,7 @@ function recoveryLandingV29(){if(recoveryNoticeV29)return true;const q=new URLSe
 
 async function loadChatWindowV29(kind,id,options={}){return typeof loadChatHistoryV37==='function'?loadChatHistoryV37(kind,id,options):loadChatWindowLegacyV29(kind,id,options)}
 
-// GIMI v60.1: one auth bootstrap and one feed refresh per account; bounded retries.
+// GIMMI v60.1: one auth bootstrap and one feed refresh per account; bounded retries.
 const loadTimingV601={page:12000,refresh:25000,retry:800};
 let authObservedV601=false,authBootstrapV601=null,authWakeV601=null,authRefreshTimerV601=null,refreshFlightV601=null,feedLoadErrorV601=null;
 function loadDeadlineV601(task,ms,onTimeout){let timer;return Promise.race([Promise.resolve(task),new Promise((_,reject)=>{timer=setTimeout(()=>{if(onTimeout)onTimeout();const e=Error('Превышено время ожидания загрузки');e.name='LoadTimeoutError';reject(e)},ms)})]).finally(()=>clearTimeout(timer))}

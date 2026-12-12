@@ -1,4 +1,4 @@
-/* Гими 122 — краткая сводка перед подтверждением.
+/* Гимми 122 — краткая сводка перед подтверждением.
    1. Выбор продавца: прежняя сводка (openSelectionV58 / selectionSummaryV58 / confirmSelectionV58) расширена —
       товар и продавец, количество и единица цены, базовая стоимость, доставка и дополнительные услуги отдельно,
       итог или прямо названные неуточнённые расходы, срок и получение, «что подтверждается сейчас» и «что дальше».
@@ -133,7 +133,7 @@
         section.classList.add('summary-v122'); section.dataset.summaryV122 = o.id; section.setAttribute('aria-labelledby', 'summaryTitleV122');
         section.innerHTML = selectionInner(o, r);
         return t.innerHTML;
-      } catch (error) { console.warn('Гими 122: сводка выбора', error); return html; }
+      } catch (error) { console.warn('Гимми 122: сводка выбора', error); return html; }
     };
   }
   function redrawSelection(ctx) {

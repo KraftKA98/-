@@ -1,4 +1,4 @@
-/* Гими v123 — «Помощь по сделке».
+/* Гимми v123 — «Помощь по сделке».
    В карточке сделки (у покупателя, продавца и назначенного сотрудника магазина) появляется блок «Помощь по сделке».
    Обращение уходит в обычную очередь поддержки: тот же номер «Гими-00000», те же статусы, ответы и уведомления.
    Номер сделки, название, этап и роль подставляет сервер (gimi_deal_help_v123) — клиент передаёт только
@@ -86,7 +86,7 @@
     if (open) {
       return `<b>Помощь по сделке</b><p class="small">Открыто обращение <b>${safe(number(open.number))}</b> <span class="chip">${safe(STATUS[open.status] || open.status)}</span></p><p class="small muted">Тема: ${safe(open.topic_title || '')}. Ответ поддержки придёт в уведомления.</p><button type="button" class="btn ghost block" data-help-act="ticket" data-help-ticket="${safe(open.id)}">Открыть обращение</button>`;
     }
-    return '<b>Помощь по сделке</b><p class="small muted">Если что-то пошло не так, напишите в поддержку Гими. Номер сделки, название и этап подставятся сами.</p><button type="button" class="btn ghost block" data-help-act="open">Помощь по сделке</button>';
+    return '<b>Помощь по сделке</b><p class="small muted">Если что-то пошло не так, напишите в поддержку Гимми. Номер сделки, название и этап подставятся сами.</p><button type="button" class="btn ghost block" data-help-act="open">Помощь по сделке</button>';
   }
   function paint(id) {
     const entry = states.get(id), state = entry && current(entry.stamp) ? entry.data : null;

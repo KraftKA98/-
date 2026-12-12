@@ -5,7 +5,7 @@ export function normalizePhone(value) {
   return /^79\d{9}$/.test(d) ? '+' + d : null; // только мобильные номера России
 }
 export const maskPhone = phone => String(phone || '').replace(/^(\+?7)\d+(\d{2})$/, '$1•••••••$2');
-export const smsText = otp => `Гими: код входа ${otp}. Никому его не сообщайте.`;
+export const smsText = otp => `Гимми: код входа ${otp}. Никому его не сообщайте.`;
 
 const b64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 function safeEqual(a, b) { if (a.length !== b.length) return false; let diff = 0; for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i); return diff === 0; }

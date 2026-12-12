@@ -62,7 +62,7 @@ const noisy = st => [...new Set(st.errors)].filter(e => !/42501/.test(e));
       check(`${tag}: запомнен только идентификатор желания, в адресе его нет`, await b.evaluate(() => { const v = JSON.parse(localStorage.getItem('gimi_offer_return_v115') || 'null'); return !!v && Object.keys(v).sort().join() === 'at,id,wait'; }) && !b.url().includes(wish));
       await shot(b, pre + '-03-auth');
       await login(b, seller, 'wrong-password'); await b.waitForTimeout(1200);
-      check(`${tag}: неверный пароль — окно входа на месте, возврат не потерян`, /Вход в Гими/.test(await modalText(b)) && await b.evaluate(() => !!localStorage.getItem('gimi_offer_return_v115')));
+      check(`${tag}: неверный пароль — окно входа на месте, возврат не потерян`, /Вход в Гимми/.test(await modalText(b)) && await b.evaluate(() => !!localStorage.getItem('gimi_offer_return_v115')));
       await login(b, seller);
       await b.waitForSelector(form + ' [name=price]', { timeout: 20000 }).catch(() => {}); await b.waitForTimeout(700);
       const offerForm = await modalText(b);

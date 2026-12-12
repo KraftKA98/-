@@ -1,4 +1,4 @@
-/* Гими 63.0 — системная кнопка «Назад» (браузер, жест Android, PWA) возвращает на предыдущий экран приложения. */
+/* Гимми 63.0 — системная кнопка «Назад» (браузер, жест Android, PWA) возвращает на предыдущий экран приложения. */
 (() => {
   if (!window.history?.pushState) return;
   const KEY = 'gimiBackV63';
@@ -58,7 +58,7 @@
     try {
       await goBack();
     } catch (error) {
-      console.warn('Гими: не удалось вернуться назад', error);
+      console.warn('Гимми: не удалось вернуться назад', error);
     } finally {
       handling = false;
       schedule();

@@ -1,4 +1,4 @@
-/* Гими 122 — кнопка «Связаться» и компактное меню способов связи. */
+/* Гимми 122 — кнопка «Связаться» и компактное меню способов связи. */
 .contact-btn-v122::after{content:"▾";display:inline-block;margin-left:6px;font-size:.8em;line-height:1;opacity:.75}
 .contact-btn-v122[aria-expanded=true]::after{transform:rotate(180deg)}
 .contact-btn-v122.btn{white-space:normal;height:auto;min-height:44px}
