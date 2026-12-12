@@ -1,0 +1,240 @@
+// Гими v122-B в браузере: понятная единица цены — формы предложения и желания, показ в списках, карточке, сравнении, переписке.
+// Кнопками и полями, на изолированном стенде (stand.cjs): покупатель и продавцы. До рабочего проекта не доходит ни один запрос.
+// Запуск: STAND_DB=gimi_v122b MODE=m|s|l|d node supabase/tests/price_unit_v122_browser.cjs [папка для скриншотов]   (ONLY=1,2,3 — выбрать разделы)
+//   m — телефон 390, s — телефон 320×568, l — телефон 430, d — компьютер 1440.
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const S = require('./stand.cjs'), { admin, q } = S;
+const PORT = 8960, BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
+const MODE = process.env.MODE || 'm', ONLY = (process.env.ONLY || '1,2,3').split(',');
+const SIZE = { m: { tag: 'телефон 390', context: { deviceScaleFactor: 1 } }, s: { tag: 'телефон 320', context: { viewport: { width: 320, height: 568 }, deviceScaleFactor: 1 } }, l: { tag: 'телефон 430', context: { viewport: { width: 430, height: 932 }, deviceScaleFactor: 1 } }, d: { tag: 'компьютер', desktop: true, context: {} } }[MODE];
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+let passed = 0, failed = 0;
+const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + SIZE.tag + ' · ' + name + (ok ? '' : ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 700))); };
+const M = '.overlay.show .modal';
+const one = sql => admin(sql);
+const calm = () => { try { admin('truncate gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); } catch {} }; /* только стенд */
+const T = (lines, free = 'Новый, гарантия год') => 'Условия предложения:\n' + lines.join('\n') + (free ? '\n\n' + free : '');
+const seedWish = (who, title, f = {}) => { calm(); const d = { title, description: 'Нужен новый, с гарантией и чеком', category: 'Электроника', city: 'Екатеринбург', budget: 70000, ...f }, c = Object.keys(d); return S.runAs(who, `insert into public.requests (buyer_id, ${c.join(', ')}) values (${q(who.id)}, ${c.map(k => q(d[k])).join(', ')}) returning id`).trim(); };
+const seedOffer = (who, wish, price, text) => { calm(); return S.runAs(who, `insert into public.offers (request_id, seller_id, price, description) values (${q(wish)}, ${q(who.id)}, ${price}, ${q(text)}) returning id`).trim(); };
+const offerOf = (wish, who) => { const row = one(`select jsonb_build_object('price', price::text, 'description', description) from public.offers where request_id = ${q(wish)} and seller_id = ${q(who.id)}`); return row ? JSON.parse(row) : null; };
+const press = async (page, selector, wait = 700) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
+const ready = page => page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db && requests.length > 0, null, { timeout: 30000 }).catch(() => {});
+const open = async (browser, who) => { const st = await S.openBrowser(browser, { desktop: !!SIZE.desktop, origin: ORIGIN, startAs: who, context: SIZE.context }); const page = await st.ctx.newPage(); await page.goto(ORIGIN); await ready(page); await page.waitForTimeout(1500); return { st, page }; };
+const reload = async page => { await page.reload({ waitUntil: 'load' }); await ready(page); await page.waitForTimeout(1500); };
+const noScroll = page => page.evaluate(() => { const m = document.querySelector('.overlay.show .modal'); return document.documentElement.scrollWidth <= window.innerWidth + 1 && (!m || m.scrollWidth <= m.clientWidth + 1); });
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${MODE}-${name}.png`) }); };
+const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
+const txt = (page, sel) => page.evaluate(s => (document.querySelector(s)?.innerText || '').replace(/[  ]/g, ' ').replace(/\s*\n+\s*/g, ' / ').trim(), sel);
+const all = (page, sel) => page.evaluate(s => [...document.querySelectorAll(s)].map(x => (x.textContent || '').replace(/[  ]/g, ' ').trim()), sel);
+const closeAll = page => page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); });
+const openWish = async (page, id) => { await closeAll(page); await page.evaluate(id => showRequest(id), id); await page.waitForTimeout(2300); };
+const openForm = async (page, wish) => { await closeAll(page); await page.evaluate(id => openOffer(id), wish); await page.waitForSelector(M + ' [data-unit-form-v122]', { timeout: 8000 }); await page.waitForTimeout(1500); };
+const fill = async (page, name, value) => { const el = page.locator(`${M} form [name=${name}]`).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.fill(value); await page.waitForTimeout(250); };
+const total = page => txt(page, M + ' [data-unit-total-v122]');
+const send = async (page, wait = 3500) => { await press(page, M + ' form[onsubmit*="sendOffer"] button[type=submit], ' + M + ' form[onsubmit*="sendOffer"] button.btn.block:not([type=button])', wait); };
+const rpcUrl = name => `**/rest/v1/${name}*`;
+
+/* ====================== 1. Форма предложения: каждая единица цены ====================== */
+async function offerForm(browser) {
+  const n = Date.now() % 100000, buyer = S.addUser('pub' + n), sellers = ['a', 'b', 'c', 'd', 'e', 'f'].map(x => S.addUser('pus' + x + n));
+  console.log(`\n=== 1. ФОРМА ПРЕДЛОЖЕНИЯ · ${SIZE.tag.toUpperCase()} ===`);
+  const wGoods = seedWish(buyer, 'Смартфоны для офиса ' + n, { quantity: 3, description: 'Бюджет указан за штуку\n\nНужны новые, с гарантией' });
+  const wWork = seedWish(buyer, 'Настройка сети в офисе ' + n, { category: 'Услуги', budget: 20000, description: 'Нужно настроить сеть и роутер' });
+  const pages = [];
+  const as = async who => { const x = await open(browser, who); pages.push(x); return x; };
+
+  // за штуку
+  let { page: p, st } = await as(sellers[0]);
+  await openForm(p, wGoods);
+  check('в форме есть выбор «Цена указана» с четырьмя единицами', (await all(p, M + ' [name=offer_unit] option')).sort().join('|') === 'за всю работу|за комплект|за час|за штуку', await all(p, M + ' [name=offer_unit] option'));
+  check('для товара с бюджетом «за штуку» по умолчанию выбрано «за штуку», подпись поля — «Цена за штуку, ₽»', await p.inputValue(M + ' [name=offer_unit]') === 'piece' && /Цена за штуку, ₽/.test(await txt(p, M + ' form')), await p.inputValue(M + ' [name=offer_unit]'));
+  check('выбор единицы подписан и доступен с клавиатуры', await p.evaluate(() => { const s = document.querySelector('.overlay.show [name=offer_unit]'); s.focus(); return document.activeElement === s && !!s.closest('label')?.querySelector('.fieldlabel') && s.getAttribute('aria-describedby') === 'unitTotalV122' && document.getElementById('unitTotalV122').getAttribute('role') === 'status'; }));
+  await fill(p, 'price', '1500,50');
+  check('цена за штуку × количество из желания считается сразу: 1 500,50 × 3 = 4 501,50 ₽', /Итого за 3 шт\.: 4 501,50 ₽ без доставки/.test(await total(p)) && /указан за 3 шт\./.test(await total(p)), await total(p));
+  check('быстрые суммы «в бюджет» скрыты, когда цена умножается на количество', await p.evaluate(() => [...document.querySelectorAll('.overlay.show .quick-v91[aria-label="Быстрый выбор цены"]')].every(x => x.hidden)));
+  check('форма без горизонтальной прокрутки', await noScroll(p)); await shot(p, '1-piece');
+  await fill(p, 'description', 'Новые телефоны, гарантия год');
+  await send(p);
+  let o = offerOf(wGoods, sellers[0]);
+  check('отправлено: сумма за всё 4501.50, в условиях — единица, цена за единицу и количество', !!o && o.price === '4501.50' && /Единица цены: за штуку\nЦена за единицу, ₽: 1500\.50\nКоличество единиц: 3/.test(o.description) && /Новые телефоны, гарантия год$/.test(o.description), o);
+
+  // ноль, пусто, лишние копейки, комплект без состава
+  ({ page: p, st } = await as(sellers[1]));
+  await openForm(p, wGoods);
+  await fill(p, 'description', 'Комплекты с чехлом и стеклом');
+  await fill(p, 'price', '0'); await send(p, 1200);
+  check('нулевая цена не отправляется', offerOf(wGoods, sellers[1]) === null && await p.locator(M + ' [data-unit-form-v122]').count() === 1);
+  await fill(p, 'price', '10,555'); await send(p, 1200);
+  check('три знака копеек не отправляются', offerOf(wGoods, sellers[1]) === null);
+  await p.selectOption(M + ' [name=offer_unit]', 'kit'); await p.waitForTimeout(300);
+  check('для комплекта появляются количество комплектов и состав, подпись — «Цена за комплект, ₽»', await p.isVisible(M + ' [name=offer_unit_count]') && await p.isVisible(M + ' [name=offer_unit_kit]') && !(await p.isVisible(M + ' [name=offer_unit_hours]')) && /Цена за комплект, ₽/.test(await txt(p, M + ' form')));
+  await fill(p, 'price', '2000'); await fill(p, 'offer_unit_count', '2'); await send(p, 1200);
+  check('комплект без состава не отправляется, причина показана', offerOf(wGoods, sellers[1]) === null && /состав комплекта/i.test(await txt(p, M + ' form') + await txt(p, '#toast')), await txt(p, '#toast'));
+  await fill(p, 'offer_unit_kit', 'телефон, чехол, защитное стекло');
+  check('комплекты: 2 000 × 2 комплекта = 4 000 ₽', /2 000 ₽ × 2 комплекта = 4 000 ₽ без доставки/.test(await total(p)), await total(p));
+  await p.evaluate(() => { document.querySelector('.overlay.show .unit-extras-v122').open = true; });
+  await fill(p, 'offer_extras', 'подъём на этаж'); await fill(p, 'price_extras', '300');
+  await shot(p, '1-kit'); check('форма комплекта без горизонтальной прокрутки', await noScroll(p));
+  await send(p);
+  o = offerOf(wGoods, sellers[1]);
+  check('комплект отправлен: 4000 за всё, состав и доп. услуга — отдельными строками', !!o && o.price === '4000.00' && /Единица цены: за комплект\nЦена за единицу, ₽: 2000\nКоличество единиц: 2\nСостав комплекта: телефон, чехол, защитное стекло\nДополнительные услуги: подъём на этаж\nСтоимость дополнительных услуг, ₽: 300/.test(o.description), o);
+
+  // за час без часов
+  ({ page: p, st } = await as(sellers[2]));
+  await openForm(p, wWork);
+  check('для услуги по умолчанию «за всю работу»', await p.inputValue(M + ' [name=offer_unit]') === 'job' && /Цена за всю работу, ₽/.test(await txt(p, M + ' form')));
+  await p.selectOption(M + ' [name=offer_unit]', 'hour'); await p.waitForTimeout(300);
+  await fill(p, 'price', '1200'); await fill(p, 'description', 'Настрою сеть и роутер');
+  check('за час без часов: «Итоговая сумма не определена», подпись — «Ставка за час, ₽»', /Итоговая сумма не определена: часы не согласованы/.test(await total(p)) && /Ставка за час, ₽/.test(await txt(p, M + ' form')), await total(p));
+  await send(p);
+  o = offerOf(wWork, sellers[2]);
+  check('отправлено: сумма равна ставке, строки «Согласовано часов» нет', !!o && o.price === '1200.00' && /Единица цены: за час\nЦена за единицу, ₽: 1200/.test(o.description) && !/Согласовано часов/.test(o.description), o);
+
+  // за час с часами + потеря связи: введённая ставка возвращается в поле
+  ({ page: p, st } = await as(sellers[3]));
+  await openForm(p, wWork);
+  await p.selectOption(M + ' [name=offer_unit]', 'hour'); await p.waitForTimeout(300);
+  await fill(p, 'price', '1200'); await fill(p, 'offer_unit_hours', '2,5'.replace(',', '.')); await fill(p, 'description', 'Настрою сеть за вечер');
+  check('за час с часами: ставка × часы — предполагаемая сумма 3 000 ₽', /Предполагаемая сумма: 1 200 ₽ × 2,5 ч = 3 000 ₽/.test(await total(p)), await total(p));
+  let dropped = false; const drop = async route => { if (dropped || route.request().method() !== 'POST') return route.fallback(); dropped = true; await route.abort('internetdisconnected'); };
+  await p.route(rpcUrl('rpc/gimi_offer_send_v119'), drop); await p.route(rpcUrl('offers'), drop);
+  await send(p, 3000);
+  check('сбой связи: предложение не записано, в поле осталась введённая ставка, а не сумма за всё', dropped && offerOf(wWork, sellers[3]) === null && /^1\s?200$/.test((await p.evaluate(() => window.gimiMoneyV121 ? window.gimiMoneyV121.typed(document.querySelector('.overlay.show form [name=price]')) : document.querySelector('.overlay.show form [name=price]').value)).replace(/[  ]/g, ' ').trim()), [dropped, await p.evaluate(() => document.querySelector('.overlay.show form [name=price]')?.value)]);
+  await p.unroute(rpcUrl('rpc/gimi_offer_send_v119'), drop); await p.unroute(rpcUrl('offers'), drop);
+  if (await p.locator(M + ' form[onsubmit*="sendOffer"]').count()) await send(p);
+  o = offerOf(wWork, sellers[3]);
+  check('повтор после сбоя: одно предложение, 1200 × 2,5 = 3000 без повторного умножения', !!o && o.price === '3000.00' && /Цена за единицу, ₽: 1200\nСогласовано часов: 2\.5/.test(o.description) && one(`select count(*) from public.offers where request_id = ${q(wWork)} and seller_id = ${q(sellers[3].id)}`) === '1', o);
+
+  // за всю работу
+  ({ page: p, st } = await as(sellers[4]));
+  await openForm(p, wWork);
+  await fill(p, 'price', '9000'); await fill(p, 'description', 'Сделаю под ключ');
+  check('за всю работу: сумма как есть', /Вся работа: 9 000 ₽/.test(await total(p)), await total(p));
+  await send(p);
+  o = offerOf(wWork, sellers[4]);
+  check('отправлено: «Единица цены: за всю работу», цены за единицу нет', !!o && o.price === '9000.00' && /Единица цены: за всю работу/.test(o.description) && !/Цена за единицу/.test(o.description), o);
+  for (const x of pages) check(`страница без ошибок (${pages.indexOf(x) + 1})`, pageErrs(x.st).length === 0, pageErrs(x.st));
+  for (const x of pages) await x.st.ctx.close();
+  return { buyer, sellers, wGoods, wWork };
+}
+
+/* ====================== 2. Показ: списки, карточка, сравнение, переписка ====================== */
+async function display(browser, seeded) {
+  const n = Date.now() % 100000, buyer = S.addUser('pvb' + n), s1 = S.addUser('pvs' + n), s2 = S.addUser('pvt' + n), s3 = S.addUser('pvu' + n);
+  console.log(`\n=== 2. ПОКАЗ ЕДИНИЦЫ ЦЕНЫ · ${SIZE.tag.toUpperCase()} ===`);
+  const wA = seedWish(buyer, 'Мониторы 27 дюймов ' + n, { quantity: 3, description: 'Бюджет указан за штуку\n\nНужны новые' });
+  const wOld = seedWish(buyer, 'Старое желание без единицы ' + n, { budget: 5000 });
+  const wHour = seedWish(buyer, 'Репетитор по математике ' + n, { category: 'Услуги', budget: 1500, description: 'Бюджет указан за час\n\nНужен репетитор' });
+  const P = T(['Единица цены: за штуку', 'Цена за единицу, ₽: 21000.50', 'Количество единиц: 3', 'Получение товара: Доставка', 'Оплата доставки: По договорённости', 'Дополнительные услуги: настройка', 'Стоимость дополнительных услуг, ₽: 300']);
+  const K = T(['Единица цены: за комплект', 'Цена за единицу, ₽: 30000', 'Количество единиц: 2', 'Состав комплекта: монитор и кронштейн', 'Получение товара: Самовывоз']);
+  const oP = seedOffer(s1, wA, 63001.50, P), oK = seedOffer(s2, wA, 60000, K), oL = seedOffer(s3, wA, 64000, 'Три монитора, привезу сам');
+  const oOld = seedOffer(s1, wOld, 4500, 'Отдам за 4500, почти новый');
+  const oH = seedOffer(s1, wHour, 1200, T(['Единица цены: за час', 'Цена за единицу, ₽: 1200'], 'Занимаюсь с 5 по 11 класс'));
+  const { st, page: p } = await open(browser, buyer);
+  // карточки желаний
+  await p.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); }); await p.waitForTimeout(1500);
+  const near = id => txt(p, `.wish-card[data-wish-id="${id}"] .wish-budget [data-unit-near-v122]`);
+  check('карточка желания: бюджет «за 3 шт.» (единица — штука, количество 3)', await near(wA) === 'за 3 шт.', await near(wA));
+  check('карточка желания без единицы: «Единица цены требует уточнения»', await near(wOld) === 'Единица цены требует уточнения', await near(wOld));
+  check('карточка желания с бюджетом за час: «за час»', await near(wHour) === 'за час', await near(wHour));
+  check('список без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-cards');
+  // карточка желания и предложения
+  await openWish(p, wA);
+  check('в карточке желания возле бюджета — единица, пометка вынесена отдельной строкой', await txt(p, M + ' .request-price-v49 [data-unit-near-v122], ' + M + ' .request-price-v49 ~ [data-unit-near-v122]') === 'за 3 шт.' && (await all(p, M + ' [data-unit-note-v122]')).join('') === 'Бюджет указан за штуку', [await all(p, M + ' [data-unit-near-v122]'), await all(p, M + ' [data-unit-note-v122]')]);
+  const cardUnit = id => p.evaluate(id => { const x = document.querySelector(`.overlay.show [data-offer-id="${id}"] .unit-v122`); return x ? x.dataset.unitV122 + '|' + x.textContent.replace(/[  ]/g, ' ') : ''; }, id);
+  check('предложение за штуку: рядом с суммой расчёт «21 000,50 ₽ за штуку × 3 шт. = 63 001,50 ₽»', await cardUnit(oP) === 'piece|21 000,50 ₽ за штуку × 3 шт. = 63 001,50 ₽', await cardUnit(oP));
+  check('предложение за комплект: «30 000 ₽ за комплект × 2 комплекта = 60 000 ₽»', await cardUnit(oK) === 'kit|30 000 ₽ за комплект × 2 комплекта = 60 000 ₽', await cardUnit(oK));
+  check('старое предложение при количестве 3: «за 3 шт.» — из уже имеющихся данных', await cardUnit(oL) === 'lot|за 3 шт.', await cardUnit(oL));
+  check('сумма предложения нигде не умножена повторно', await p.evaluate(id => /63[  ]001,50|63[  ]301,50/.test(document.querySelector(`.overlay.show [data-offer-id="${id}"] .offer-brief-v59`).textContent) && !/189[  ]004/.test(document.querySelector(`.overlay.show [data-offer-id="${id}"]`).textContent), oP));
+  const rows = await p.evaluate(id => [...document.querySelectorAll(`.overlay.show [data-offer-id="${id}"] .unit-row-v122`)].map(x => (x.querySelector('dt').textContent + ': ' + x.querySelector('dd').textContent).replace(/[  ]/g, ' ')), oP);   // блок свёрнут в «подробнее»: читаем текст разметки
+  check('в сводке условий предложения: единица, расчёт и доп. услуги отдельными строками', rows.some(x => /Единица цены: за штуку/.test(x)) && rows.some(x => /Расчёт цены: 21 000,50 ₽ за штуку × 3 шт\./.test(x)) && rows.some(x => /Дополнительные услуги: настройка · 300 ₽/.test(x)), rows);
+  check('состав комплекта показан в условиях предложения', (await p.evaluate(id => [...document.querySelectorAll(`.overlay.show [data-offer-id="${id}"] .unit-row-v122`)].map(x => x.textContent).join(' | '), oK)).includes('монитор и кронштейн'));
+  check('неизвестная доставка не прибавлена к цене и названа отдельно', await p.evaluate(id => { const t = document.querySelector(`.overlay.show [data-offer-id="${id}"]`).textContent; return /уточнить/i.test(t) && !/с доставкой/.test(document.querySelector(`.overlay.show [data-offer-id="${id}"] .offer-brief-v59`).children[1].querySelector('strong').textContent); }, oP));
+  check('карточка желания с предложениями без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-offers');
+  // сравнение
+  await p.evaluate(ids => { comparisonRequestId = ids[0]; comparisonOfferIds = new Set(ids.slice(1)); return openOfferComparison(); }, [wA, oP, oK, oL]); await p.waitForTimeout(2500);
+  const cmp = await txt(p, M);
+  check('сравнение: строка «Единица цены» для каждого предложения', /Единица цены/.test(cmp) && /21 000,50 ₽ за штуку × 3 шт\. = 63 001,50 ₽/.test(cmp) && /30 000 ₽ за комплект × 2 комплекта = 60 000 ₽ · состав: монитор и кронштейн/.test(cmp) && /за 3 шт\./.test(cmp), cmp.slice(0, 900));
+  check('сравнение: доп. услуги отдельной строкой', /Дополнительные услуги/.test(cmp) && /настройка · 300 ₽/.test(cmp));
+  check('сравнение без горизонтальной прокрутки страницы', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)); await shot(p, '2-compare');
+  // старое предложение, количество 1
+  await openWish(p, wOld);
+  check('старое предложение без единицы: «Единица цены требует уточнения», без догадок по тексту', await cardUnit(oOld) === 'unknown|Единица цены требует уточнения' && (await p.evaluate(id => [...document.querySelectorAll(`.overlay.show [data-offer-id="${id}"] dd[data-unit-v122]`)].map(x => x.dataset.unitV122 + '|' + x.textContent).join(''), oOld)) === 'unknown|Единица цены требует уточнения', await cardUnit(oOld));
+  // ставка за час
+  await openWish(p, wHour);
+  check('ставка за час без часов: показана ставка, а не фиксированная стоимость', await cardUnit(oH) === 'hour|1 200 ₽ за час · количество часов не согласовано' && /Ставка 1 200 ₽ за час · итог зависит от часов|Ставка за час/.test(await p.evaluate(id => document.querySelector(`.overlay.show [data-offer-id="${id}"]`).textContent.replace(/[  ]/g, ' '), oH)), await cardUnit(oH));
+  check('сверка с бюджетом за час идёт по ставке', await p.evaluate(ids => { const r = requests.find(x => x.id === ids[0]), o = offers.find(x => x.id === ids[1]); const c = offerFit(r, o).checks.find(c => /Ставка за час/.test(c.label)); return !!c && c.state === 'match'; }, [wHour, oH]));
+  await shot(p, '2-hour');
+  // переписка и список переписок
+  await closeAll(p); await p.evaluate(id => openChat(id), oP); await p.waitForTimeout(2600);
+  check('в переписке возле суммы — тот же расчёт', (await txt(p, M + ' .chat-offer-summary [data-unit-near-v122]')) === '21 000,50 ₽ за штуку × 3 шт. = 63 001,50 ₽', await txt(p, M + ' .chat-offer-summary'));
+  check('переписка без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-chat');
+  await closeAll(p); await p.evaluate(id => openChat(id), oOld); await p.waitForTimeout(2600);
+  check('в переписке по старому предложению — «Единица цены требует уточнения»', (await txt(p, M + ' .chat-offer-summary [data-unit-near-v122]')) === 'Единица цены требует уточнения');
+  S.runAs(s1, `insert into public.messages (offer_id, sender_id, body) values (${q(oP)}, ${q(s1.id)}, 'Здравствуйте, готов привезти') returning id`);
+  await closeAll(p); await p.evaluate(async () => { await refreshAll(); navigate('inbox'); }); await p.waitForTimeout(2200);
+  const inbox = await all(p, '#chatList [data-unit-near-v122]');
+  check('в списке переписок возле суммы есть единица', inbox.length === 0 ? (await p.locator('#chatList .card[onclick^="openChat("]').count()) === 0 : inbox.some(x => /за штуку × 3 шт\./.test(x) || /Единица цены требует уточнения/.test(x)), inbox);
+  if (!inbox.length) console.log('    (на стенде список переписок пуст — подпись в нём проверена только при наличии карточек)');
+  // «Вместе»: цена за штуку и сумма на всех
+  const crowd = await p.evaluate(() => { if (typeof crowdPricePanelV44 !== 'function') return null; const c = { id: 'x', best_price: 1000, members: 3, price_tiers: [], tiers: [] }; let full = '', brief = ''; try { full = crowdPricePanelV44(c, true); brief = crowdPricePanelV44(c, false); } catch (e) { return 'ошибка: ' + e.message; } const t = document.createElement('div'); t.innerHTML = full; return { note: t.querySelector('[data-unit-crowd-v122]')?.textContent.replace(/[  ]/g, ' ') || '', brief: brief.includes('unit-crowd-v122') }; });
+  check('«Вместе»: цена за штуку для каждого и сумма на всех участников показаны раздельно', crowd && typeof crowd === 'object' ? /за штуку — одинаковая для каждого участника/.test(crowd.note) && /1 000 ₽ × 3 = 3 000 ₽/.test(crowd.note) && crowd.brief === false : false, crowd);
+  check('страница без ошибок', pageErrs(st).length === 0, pageErrs(st));
+  await st.ctx.close();
+
+  // продавец видит единицу бюджета в желании и в своей форме
+  const { st: st2, page: sp } = await open(browser, s2);
+  await openWish(sp, wHour);
+  check('продавец видит в желании пометку «Бюджет указан за час»', (await all(sp, M + ' [data-unit-note-v122]')).join('') === 'Бюджет указан за час' && (await all(sp, M + ' [data-unit-near-v122="wish"]')).includes('за час'), await all(sp, M + ' [data-unit-near-v122]'));
+  await openForm(sp, wHour);
+  check('в форме предложения по желанию «за час» единица уже выбрана — «за час»', await sp.inputValue(M + ' [name=offer_unit]') === 'hour' && /указан за час/.test(await total(sp)), await total(sp));
+  check('страница продавца без ошибок', pageErrs(st2).length === 0, pageErrs(st2));
+  await st2.ctx.close();
+  void seeded;
+}
+
+/* ====================== 3. Форма желания ====================== */
+async function wishForm(browser) {
+  const n = Date.now() % 100000, buyer = S.addUser('pwb' + n);
+  console.log(`\n=== 3. ФОРМА ЖЕЛАНИЯ · ${SIZE.tag.toUpperCase()} ===`);
+  const wEdit = seedWish(buyer, 'Чехлы для телефонов ' + n, { quantity: 4, description: 'Бюджет указан за штуку\n\nНужны чехлы для телефонов' });
+  const wLegacy = seedWish(buyer, 'Старое желание ' + n, { description: 'Нужен хороший, не очень дорогой' });
+  const { st, page: p } = await open(browser, buyer);
+  await p.evaluate(() => openRequestEditor()); await p.waitForTimeout(1800);
+  const unitBox = M + ' form [data-unit-wish-v122]';
+  check('в новом желании есть выбор «Бюджет указан» с четырьмя единицами', (await all(p, unitBox + ' option')).sort().join('|') === 'за всю работу|за комплект|за час|за штуку' && await p.getAttribute(unitBox + ' select', 'aria-label') === 'За что указан бюджет', await all(p, unitBox + ' option'));
+  const made = await p.evaluate(() => { const f = new FormData(); f.set('budget_unit', 'kit'); f.set('description', 'Нужны наборы'); const a = requestDescription(f, 'Электроника'); f.set('budget_unit', ''); const b = requestDescription(f, 'Электроника'); return [a, b]; });
+  check('выбранная единица записывается пометкой в описание, без выбора описание прежнее', /^(.*\n)?Бюджет указан за комплект\n\nНужны наборы$/s.test(made[0]) && made[1] === 'Нужны наборы', made);
+  check('новая форма без горизонтальной прокрутки', await noScroll(p)); await shot(p, '3-new');
+  await closeAll(p);
+  // редактирование: единица подставлена, пометка не попадает в текст
+  await p.evaluate(id => openRequestEditor(id), wEdit); await p.waitForTimeout(2000);
+  check('при редактировании единица подставлена в выбор, а в тексте описания пометки нет', await p.inputValue(M + ' form [name=budget_unit]') === 'piece' && !/Бюджет указан/.test(await p.inputValue(M + ' form [name=description]')), [await p.inputValue(M + ' form [name=budget_unit]'), await p.inputValue(M + ' form [name=description]')]);
+  await p.selectOption(M + ' form [name=budget_unit]', 'kit'); await p.waitForTimeout(500);
+  check('подпись бюджета называет единицу и количество', /Общий бюджет за 4 комплекта, ₽|Бюджет за комплект до, ₽/.test(await txt(p, M + ' form [data-budget-label]')), await txt(p, M + ' form [data-budget-label]'));
+  await shot(p, '3-edit');
+  await p.evaluate(() => document.querySelector('.overlay.show .modal form').requestSubmit()); await p.waitForTimeout(4500);
+  const saved = one(`select description from public.requests where id = ${q(wEdit)}`);
+  check('сохранено: пометка заменена на «Бюджет указан за комплект», текст не изменился, пометка одна', /Бюджет указан за комплект/.test(saved) && !/Бюджет указан за штуку/.test(saved) && /Нужны чехлы для телефонов$/.test(saved) && saved.match(/Бюджет указан/g).length === 1, saved);
+  await closeAll(p);
+  // старое желание: единица не подставляется догадкой
+  await p.evaluate(id => openRequestEditor(id), wLegacy); await p.waitForTimeout(2000);
+  check('старое желание: в выборе «не указано», единица не угадывается', await p.inputValue(M + ' form [name=budget_unit]') === '' && /не указано/.test((await all(p, M + ' form [name=budget_unit] option')).join('|')));
+  await closeAll(p);
+  check('страница без ошибок', pageErrs(st).length === 0, pageErrs(st));
+  await st.ctx.close();
+}
+
+(async () => {
+  const server = await S.serve(PORT, BASE), browser = await chromium.launch();
+  try {
+    let seeded = null;
+    if (ONLY.includes('1')) seeded = await offerForm(browser);
+    if (ONLY.includes('2')) await display(browser, seeded);
+    if (ONLY.includes('3')) await wishForm(browser);
+  } catch (error) { failed++; console.log('FAIL  ' + SIZE.tag + ' · тест прерван — ' + (error.stack || error).toString().slice(0, 900)); }
+  await browser.close(); server.close();
+  console.log(`\nИтого: ${passed} пройдено, ${failed} не пройдено`);
+  process.exit(failed ? 1 : 0);
+})();

@@ -7163,6 +7163,1711 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
+/* contact-v122.js */
+/* Гими 122 — одна кнопка «Связаться».
+   Действия связи с конкретным пользователем (карточки пользователей, желания, предложения, сделки, шапка чата)
+   собраны в одну кнопку с компактным меню: написать сообщение, позвонить через сайт, позвонить по телефону.
+   Что доступно и почему нет — решает сервер (public.gimi_contact_v122, только чтение, без номера телефона).
+   Сами действия выполняют прежние функции: openChat, hochu_direct_chat_open_v237, startCallV38, hochu_phone_v39.
+   Номер телефона запрашивается только после явного выбора «Позвонить по телефону», живёт только в открытом меню
+   и удаляется из страницы при закрытии меню, выходе и смене аккаунта. В хранилища устройства он не пишется. */
+(() => {
+  'use strict';
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const RETURN_KEY = 'gimi_contact_return_v122', RETURN_TTL = 2 * 3600 * 1000;
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const signedIn = () => typeof user !== 'undefined' && !!user;
+  const stampNow = () => typeof accountStampV29 === 'function' ? accountStampV29() : (signedIn() ? user.id : 'guest');
+  const overlayOpen = () => !!document.getElementById('overlay')?.classList.contains('show');
+  const say = text => { if (typeof toast === 'function') toast(text); };
+  const offline = error => !error?.code && /Failed to fetch|NetworkError|Load failed|network|fetch/i.test(String(error?.message || error || ''));
+  const missing = error => ['PGRST202', '42883'].includes(error?.code) || /Could not find the function|does not exist/i.test(error?.message || '');
+  const russian = text => /[а-яё]/i.test(String(text || ''));
+  const when = iso => {
+    const date = new Date(iso); if (Number.isNaN(date.getTime())) return '';
+    const time = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    return date.toDateString() === new Date().toDateString() ? time : date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ', ' + time;
+  };
+
+  /* ---------- Какие существующие кнопки становятся кнопкой «Связаться» ---------- */
+  /* Прежний обработчик кнопки остаётся на месте: он выполняет «Написать сообщение», если сервер ещё не обновлён. */
+  const CALLS = [
+    [/^\s*(?:return\s+)?openChat\('([0-9a-f-]{36})'\)\s*;?\s*$/i, 'offer'],
+    [/^\s*(?:return\s+)?(?:startDirectSellerV237|contactSellerV236)\('([0-9a-f-]{36})'\)\s*;?\s*$/i, 'user'],
+    [/^\s*(?:return\s+)?openBuyerChatV50\('([0-9a-f-]{36})'\)\s*;?\s*$/i, 'request']
+  ];
+  const LABELS = {
+    'переписка': ['Связаться', ''], 'открыть чат': ['Связаться', ''], 'написать': ['Связаться', ''],
+    'чат с покупателем': ['Связаться', 'Связаться с покупателем'], 'написать пользователю': ['Связаться', 'Связаться с пользователем'],
+    'написать автору': ['Связаться с автором', ''], 'написать помощнику': ['Связаться с помощником', ''],
+    'обсудить в чате': ['Связаться', 'Связаться с помощником'], 'написать участнику сделки': ['Связаться', 'Связаться с участником сделки'],
+    'переписка по сделке': ['Связаться', 'Связаться с участником сделки'], 'переписка по опубликованному предложению': ['Связаться', 'Связаться с покупателем'],
+    'переписка с покупателем': ['Связаться с покупателем', '']
+  };
+  const seen = new WeakSet();
+  const plainText = button => {
+    const text = [...button.childNodes].filter(n => !(n.nodeType === 1 && n.classList.contains('action-icon'))).map(n => n.textContent).join('');
+    return (text.trim() ? text : button.getAttribute('aria-label') || '').replace(/^[^A-Za-zА-Яа-яЁё]+/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  };
+  function convert(button, kind, id) {
+    const label = LABELS[plainText(button)];
+    if (!label || !UUID.test(id)) return;
+    button.dataset.contactV122 = kind + ':' + id;
+    button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false');
+    button.classList.add('contact-btn-v122');
+    if (button.classList.contains('card-icon-v45')) { button.classList.remove('card-icon-v45'); button.classList.add('btn', 'ghost'); }
+    for (const node of [...button.childNodes]) if (!(node.nodeType === 1 && node.classList.contains('action-icon'))) node.remove();
+    button.append(label[0]);
+    if (label[1]) button.setAttribute('aria-label', label[1]); else button.removeAttribute('aria-label');
+    button.title = 'Выбрать способ связи';
+  }
+  function scan() {
+    for (const button of document.querySelectorAll('button[onclick]')) {
+      if (seen.has(button)) continue; seen.add(button);
+      const code = button.getAttribute('onclick') || '';
+      for (const [pattern, kind] of CALLS) { const found = code.match(pattern); if (found) { convert(button, kind, found[1]); break; } }
+    }
+    for (const button of document.querySelectorAll('button[data-meet-chat-v101]')) {
+      if (seen.has(button)) continue; seen.add(button);
+      convert(button, 'user', button.dataset.meetChatV101);
+    }
+    for (const button of document.querySelectorAll('[data-team-deal-v120] button[data-team-chat]')) {
+      if (seen.has(button)) continue; seen.add(button);
+      const key = typeof viewCurrentV50 !== 'undefined' && viewCurrentV50 ? String(viewCurrentV50.key || '') : '';
+      if (key.startsWith('team-deal:')) convert(button, 'deal', key.slice(10));
+    }
+    /* Открытое меню переезжает на перерисованную кнопку той же карточки или закрывается вместе с ней. */
+    if (menu && !menu.trigger.isConnected) {
+      const again = [...document.querySelectorAll('[data-contact-v122]')].find(b => b.dataset.contactV122 === menu.key && b.offsetParent !== null);
+      if (again) { menu.trigger = again; again.setAttribute('aria-expanded', 'true'); again.setAttribute('aria-controls', 'contactMenuV122'); place(); } else close(false);
+    }
+  }
+  let queued = false;
+  const schedule = () => { if (queued) return; queued = true; queueMicrotask(() => { queued = false; try { scan(); } catch { /* разметка соседнего модуля изменилась — кнопка остаётся прежней */ } }); };
+
+  /* Шапка открытой переписки: вместо значка звонка и отдельной панели — та же кнопка «Связаться». */
+  if (typeof callButtonV38 === 'function') {
+    callButtonV38 = function (kind, id) {
+      return `<button type="button" class="contact-btn-v122 contact-chat-btn-v122" data-contact-v122="${kind === 'direct' ? 'chat' : 'offer'}:${safe(id)}" data-contact-place-v122="chat" aria-haspopup="menu" aria-expanded="false" title="Выбрать способ связи">Связаться</button>`;
+    };
+  }
+  if (typeof phoneButtonV39 === 'function') phoneButtonV39 = function () { return ''; };
+
+  /* ---------- Меню ---------- */
+  let menu = null, bypass = null, token = 0;
+  const TEXT = {
+    message: {
+      blocked: 'Написать нельзя: один из вас ограничил общение с другим.',
+      peer_restricted: 'Аккаунт пользователя ограничен — написать ему сейчас нельзя.',
+      dialog_limit: 'Лимит новых диалогов — 10 за 24 часа.',
+      staff_no_chat: 'Переписка не входит в ваши задачи по этой сделке. Её ведёт владелец магазина.'
+    },
+    call: {
+      need_dialog: 'Доступно участникам переписки. Сначала напишите сообщение.',
+      blocked: 'Недоступно: один из вас ограничил общение с другим.',
+      peer_restricted: 'Недоступно: аккаунт пользователя ограничен.',
+      incoming_off: 'Пользователь отключил входящие звонки. Напишите ему сообщение.',
+      busy: 'Вы или собеседник уже в звонке. Повторите позже.',
+      call_limit: 'Слишком много звонков подряд.',
+      staff_only_chat: 'Звонить покупателю может только владелец магазина.',
+      browser: 'Для звонка нужен современный браузер и защищённое соединение.'
+    },
+    phone: {
+      need_dialog: 'Номер виден только участникам переписки. Сначала напишите сообщение.',
+      blocked: 'Недоступно: один из вас ограничил общение с другим.',
+      peer_restricted: 'Недоступно: аккаунт пользователя ограничен.',
+      phone_hidden: 'Пользователь скрыл номер телефона.',
+      phone_missing: 'Пользователь не указал номер телефона.',
+      staff_only_chat: 'Номер покупателя доступен только владельцу магазина.'
+    }
+  };
+  const NAMES = { message: 'Написать сообщение', call: 'Позвонить через сайт', phone: 'Позвонить по телефону' };
+  const GLYPH = { message: '💬', call: '🎧', phone: '📞' };
+  const callReady = () => !!(window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.RTCPeerConnection);
+
+  function item(way, state) {
+    if (state?.available) return `<button type="button" role="menuitem" tabindex="-1" class="contact-item-v122" data-contact-act-v122="${way}"><span class="contact-glyph-v122" aria-hidden="true">${GLYPH[way]}</span><span class="contact-text-v122"><b>${NAMES[way]}</b>${state.hint ? `<small>${safe(state.hint)}</small>` : ''}</span></button>`;
+    let why = TEXT[way][state?.reason] || 'Сейчас недоступно.';
+    if (state?.retry_at && when(state.retry_at)) why += ' Повторить можно после ' + when(state.retry_at) + '.';
+    return `<div role="menuitem" aria-disabled="true" tabindex="-1" class="contact-item-v122 contact-off-v122" data-contact-off-v122="${way}"><span class="contact-glyph-v122" aria-hidden="true">${GLYPH[way]}</span><span class="contact-text-v122"><b>${NAMES[way]}</b><small>${safe(why)}</small></span></div>`;
+  }
+  const step = (name, label) => `<button type="button" role="menuitem" tabindex="-1" class="contact-step-v122" data-contact-step-v122="${name}">${safe(label)}</button>`;
+  const items = () => menu ? [...menu.list.querySelectorAll('[role=menuitem]')] : [];
+  const status = text => { if (menu) { menu.status.textContent = text || ''; menu.status.hidden = !text; } };
+
+  function place() {
+    if (!menu) return;
+    const { wrap, pop, trigger } = menu, sheet = window.matchMedia('(max-width: 560px)').matches;
+    wrap.classList.toggle('contact-sheet-v122', sheet);
+    const vv = window.visualViewport;
+    /* Экранная клавиатура: лист поднимается над ней и не выше видимой части экрана. */
+    wrap.style.setProperty('--contact-kb-v122', (vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0) + 'px');
+    wrap.style.setProperty('--contact-vh-v122', (vv ? vv.height : window.innerHeight) + 'px');
+    if (sheet) { pop.style.left = pop.style.top = ''; return; }
+    const box = trigger.getBoundingClientRect(), width = pop.offsetWidth, height = pop.offsetHeight;
+    let left = Math.min(Math.max(8, box.left), window.innerWidth - width - 8), top = box.bottom + 6;
+    if (top + height > window.innerHeight - 8) top = Math.max(8, box.top - height - 6);
+    pop.style.left = Math.max(8, left) + 'px'; pop.style.top = top + 'px';
+  }
+
+  function close(returnFocus = true) {
+    if (!menu) return;
+    const { wrap, trigger } = menu; menu = null; token += 1;
+    wrap.remove(); /* вместе с меню из страницы уходит показанный номер телефона */
+    if (trigger.isConnected) { trigger.setAttribute('aria-expanded', 'false'); trigger.removeAttribute('aria-controls'); if (returnFocus) try { trigger.focus({ preventScroll: true }); } catch { /* кнопка скрыта */ } }
+  }
+
+  function open(trigger, options = {}) {
+    close(false);
+    const [kind, id] = String(trigger.dataset.contactV122 || '').split(':');
+    if (!UUID.test(id || '')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'contact-wrap-v122'; wrap.dataset.contactMenuV122 = ''; wrap.dataset.workspacePrivate = '';
+    wrap.innerHTML = `<div class="contact-backdrop-v122" data-contact-close-v122></div><section class="contact-pop-v122"><p class="contact-head-v122" id="contactHeadV122">Связаться</p><p class="contact-note-v122" hidden></p><div class="contact-list-v122" role="menu" id="contactMenuV122" aria-labelledby="contactHeadV122" tabindex="-1"></div><p class="contact-status-v122" role="status" aria-live="polite" hidden></p><button type="button" class="btn ghost block contact-close-v122" data-contact-close-v122>Закрыть</button></section>`;
+    document.body.append(wrap);
+    menu = { wrap, pop: wrap.querySelector('.contact-pop-v122'), head: wrap.querySelector('.contact-head-v122'), note: wrap.querySelector('.contact-note-v122'), list: wrap.querySelector('[role=menu]'), status: wrap.querySelector('[role=status]'),
+      trigger, key: trigger.dataset.contactV122, kind, id, place: trigger.dataset.contactPlaceV122 || '', stamp: stampNow(), token: ++token, data: null, fallback: false, busy: false, openedAt: Date.now(), after: options.after || '' };
+    trigger.setAttribute('aria-expanded', 'true'); trigger.setAttribute('aria-controls', 'contactMenuV122');
+    wrap.addEventListener('click', onMenuClick);
+    wrap.addEventListener('keydown', onMenuKey);
+    place();
+    try { menu.list.focus({ preventScroll: true }); } catch { /* фокус недоступен */ }
+    if (!signedIn()) return drawGuest();
+    load();
+  }
+
+  const alive = (mine) => !!menu && menu.token === mine && menu.stamp === stampNow();
+  function focusFirst(preferred) {
+    const list = items(), target = (preferred && menu.list.querySelector(`[data-contact-act-v122="${preferred}"], [data-contact-off-v122="${preferred}"]`)) || list.find(el => el.tagName !== 'DIV') || list[0] || menu.list;
+    try { target.focus({ preventScroll: true }); } catch { /* фокус недоступен */ }
+  }
+
+  function drawGuest() {
+    menu.note.textContent = 'Войдите, чтобы написать или позвонить. После входа вернём вас к этой карточке.'; menu.note.hidden = false;
+    menu.list.innerHTML = `<button type="button" role="menuitem" tabindex="-1" class="contact-item-v122" data-contact-guest-v122="message"><span class="contact-glyph-v122" aria-hidden="true">${GLYPH.message}</span><span class="contact-text-v122"><b>${NAMES.message}</b><small>Нужен вход</small></span></button><button type="button" role="menuitem" tabindex="-1" class="contact-item-v122" data-contact-guest-v122="call"><span class="contact-glyph-v122" aria-hidden="true">${GLYPH.call}</span><span class="contact-text-v122"><b>${NAMES.call}</b><small>Нужен вход</small></span></button>`;
+    place(); focusFirst();
+  }
+
+  async function load(preferred) {
+    const mine = menu.token; menu.data = null; menu.fallback = false;
+    menu.list.setAttribute('aria-busy', 'true'); menu.list.innerHTML = ''; menu.note.hidden = true;
+    status('Проверяем доступные способы связи…'); place();
+    let data = null, error = null;
+    try { ({ data, error } = await db.rpc('gimi_contact_v122', { p_kind: menu.kind, p_id: menu.id })); } catch (problem) { error = problem; }
+    if (!alive(mine)) return;
+    menu.list.removeAttribute('aria-busy'); status('');
+    if (error && missing(error)) return drawFallback();
+    if (error) return drawProblem(error);
+    draw(data, preferred);
+  }
+
+  function draw(data, preferred) {
+    menu.data = data;
+    if (!data?.ok) {
+      const why = { self: 'Это ваша карточка — связываться здесь не с кем.', user_unavailable: 'Пользователь недоступен: профиль удалён или скрыт.', wish_unavailable: 'Желание скрыто или недоступно — связаться по нему нельзя.' }[data?.reason] || 'Связь по этой карточке сейчас недоступна.';
+      menu.list.innerHTML = `<div role="menuitem" aria-disabled="true" tabindex="-1" class="contact-item-v122 contact-off-v122"><span class="contact-text-v122"><small>${safe(why)}</small></span></div>${data?.reason === 'wish_unavailable' ? step('catalog', 'Смотреть другие желания') : ''}`;
+      place(); return focusFirst();
+    }
+    menu.head.textContent = 'Связаться: ' + (data.peer_name || 'пользователь');
+    const note = data.role === 'staff' ? 'Вы пишете от имени магазина. Контакты покупателя сотруднику не показываются.' : data.note === 'wish_closed' ? 'Желание уже закрыто. Сообщение уйдёт покупателю в личный чат.' : '';
+    menu.note.textContent = note; menu.note.hidden = !note;
+    const message = { ...data.message }, call = { ...data.call }, phone = { ...data.phone };
+    if (menu.place === 'chat' && message.available) message.hint = 'Поле сообщения — внизу переписки';
+    else if (message.available && message.new_dialog) message.hint = 'Откроется новый личный диалог';
+    if (call.available && !callReady()) { call.available = false; call.reason = 'browser'; }
+    let html = item('message', message);
+    if (!message.available && message.can_read) html += step('read', 'Открыть переписку для чтения');
+    if (!message.available && message.reason === 'dialog_limit') html += step('inbox', 'Открыть мои чаты');
+    html += item('call', call);
+    if (!call.available && call.reason === 'busy' && typeof callV38 !== 'undefined' && callV38) html += step('panel', 'Показать текущий звонок');
+    if (!call.available && ['busy', 'call_limit'].includes(call.reason)) html += step('refresh', 'Проверить ещё раз');
+    html += item('phone', phone);
+    if (data.role !== 'staff' && typeof openCommunicationV40 === 'function') html += step('settings', 'Мои настройки связи и приватности');
+    menu.list.innerHTML = html;
+    place(); focusFirst(preferred || menu.after);
+    if (menu.after) {
+      const chosen = menu.after; menu.after = '';
+      if (chosen === 'message' && message.available) return void actMessage();
+      status(chosen === 'call' && call.available ? 'Вы вошли. Чтобы начать звонок, нажмите «Позвонить через сайт».' : 'Вы вошли. Выберите доступный способ связи.');
+      place();
+    }
+  }
+
+  /* Сервер ещё не обновлён: остаются прежние действия, решение по каждому принимают прежние серверные функции. */
+  function drawFallback() {
+    menu.fallback = true;
+    const thread = menu.kind === 'offer' ? { kind: 'offer', id: menu.id } : menu.kind === 'chat' ? { kind: 'direct', id: menu.id } : null;
+    menu.data = { ok: true, thread, message: { available: true }, call: { available: !!thread }, phone: { available: !!thread } };
+    let html = item('message', { available: true });
+    if (thread) html += item('call', callReady() ? { available: true } : { available: false, reason: 'browser' }) + item('phone', { available: true });
+    menu.list.innerHTML = html; place(); focusFirst();
+  }
+
+  function drawProblem(error, retry = 'refresh') {
+    const net = offline(error);
+    const text = net ? 'Нет связи с сервером. Проверьте интернет и повторите.' : russian(error?.message) ? error.message : 'Не удалось проверить способы связи. Повторите попытку.';
+    const denied = error?.code === '42501';
+    menu.list.innerHTML = `<div role="menuitem" aria-disabled="true" tabindex="-1" class="contact-item-v122 contact-off-v122" data-contact-problem-v122><span class="contact-text-v122"><small>${safe(text)}</small></span></div>${denied ? (/ограничен/.test(text) && typeof openSupportV30 === 'function' ? step('support', 'Написать в поддержку') : '') : step(retry, 'Повторить')}`;
+    place(); focusFirst();
+    const again = menu.list.querySelector('[data-contact-step-v122]'); if (again) try { again.focus({ preventScroll: true }); } catch { /* фокус недоступен */ }
+  }
+
+  /* Прежнее действие кнопки (то, что она делала до объединения). */
+  function original(button) { bypass = button; try { button.click(); } finally { bypass = null; } }
+
+  async function actMessage() {
+    if (!menu || menu.busy) return;
+    const { data, trigger, place: where } = menu, thread = data?.thread;
+    if (where === 'chat') {
+      close(false);
+      const field = document.querySelector('.overlay.show .chat-composer textarea');
+      if (field) try { field.focus(); } catch { /* поле скрыто */ }
+      return;
+    }
+    if (menu.fallback || !thread || thread.kind === 'team') { close(false); return original(trigger); }
+    if (thread.kind === 'offer') { close(false); return typeof openChat === 'function' ? openChat(thread.id) : original(trigger); }
+    if (thread.id) { close(false); return typeof openDirectChatV237 === 'function' ? openDirectChatV237(thread.id) : original(trigger); }
+    /* Нового диалога ещё нет. Повтор после обрыва связи безопасен: сервер вернёт уже созданный диалог пары. */
+    const mine = menu.token; menu.busy = true; status('Открываем диалог…');
+    let chat = null, error = null;
+    try { ({ data: chat, error } = await db.rpc('hochu_direct_chat_open_v237', { p_other: data.peer_id })); } catch (problem) { error = problem; }
+    if (!alive(mine)) return;
+    menu.busy = false; status('');
+    if (error) {
+      if (offline(error)) return drawProblem(error, 'message');
+      /* Отказ сервера (лимит, блокировка): показываем его причину и обновляем доступные способы. */
+      await load('message'); if (alive(mine) && russian(error.message)) { status(error.message); place(); }
+      return;
+    }
+    close(false);
+    if (typeof openDirectChatV237 === 'function') openDirectChatV237(chat);
+  }
+
+  function actCall() {
+    if (!menu || menu.busy) return;
+    const thread = menu.data?.thread;
+    if (!thread?.id || !['offer', 'direct'].includes(thread.kind) || typeof startCallV38 !== 'function') return;
+    close(false);
+    startCallV38(thread.kind, thread.id); /* панель звонка и управление им — прежние */
+  }
+
+  async function actPhone() {
+    if (!menu || menu.busy) return;
+    const thread = menu.data?.thread;
+    if (!thread?.id || !['offer', 'direct'].includes(thread.kind)) return;
+    const mine = menu.token; menu.busy = true; status('Запрашиваем номер…');
+    let data = null, error = null;
+    try { ({ data, error } = await db.rpc('hochu_phone_v39', { p_action: 'contact', p_data: { kind: thread.kind, context_id: thread.id } })); } catch (problem) { error = problem; }
+    if (!alive(mine)) return;
+    menu.busy = false; status('');
+    const slot = menu.list.querySelector('[data-contact-act-v122="phone"]');
+    if (error) {
+      if (offline(error)) { status('Нет связи с сервером. Номер не получен — нажмите «Позвонить по телефону» ещё раз.'); place(); return; }
+      return load('phone');
+    }
+    if (data?.status === 'available' && /^\+[1-9]\d{7,14}$/.test(data.phone || '')) {
+      /* Номер существует только в этом узле открытого меню. */
+      const link = document.createElement('a');
+      link.className = 'contact-item-v122 contact-tel-v122'; link.setAttribute('role', 'menuitem'); link.tabIndex = -1; link.href = 'tel:' + data.phone; link.dataset.contactNumberV122 = '';
+      link.innerHTML = `<span class="contact-glyph-v122" aria-hidden="true">${GLYPH.phone}</span><span class="contact-text-v122"><b>Позвонить ${safe(data.phone)}</b><small>Обычный звонок через оператора. Номер исчезнет после закрытия меню.</small></span>`;
+      if (slot) slot.replaceWith(link); else menu.list.append(link);
+      place(); try { link.focus({ preventScroll: true }); } catch { /* фокус недоступен */ }
+      return;
+    }
+    if (menu.data) menu.data.phone = { available: false, reason: data?.status === 'hidden' ? 'phone_hidden' : 'phone_missing' };
+    if (slot) { slot.insertAdjacentHTML('afterend', item('phone', menu.data.phone)); slot.remove(); }
+    place(); focusFirst('phone');
+  }
+
+  function actStep(name) {
+    if (!menu || menu.busy) return;
+    const thread = menu.data?.thread;
+    if (name === 'refresh') return void load('call');
+    if (name === 'message') return void actMessage();
+    close(false);
+    if (name === 'read' && thread?.kind === 'offer' && typeof openChat === 'function') return openChat(thread.id);
+    if (name === 'inbox' && typeof navigate === 'function') return navigate('inbox');
+    if (name === 'catalog' && typeof navigate === 'function') { if (overlayOpen() && typeof closeModal === 'function') closeModal(); return navigate('catalog'); }
+    if (name === 'settings' && typeof openCommunicationV40 === 'function') return openCommunicationV40();
+    if (name === 'support' && typeof openSupportV30 === 'function') return openSupportV30();
+    if (name === 'panel') document.getElementById('callPanelV38')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function onMenuClick(event) {
+    if (!menu) return;
+    const shut = event.target.closest('[data-contact-close-v122]');
+    if (shut) { if (shut.classList.contains('contact-backdrop-v122') && Date.now() - menu.openedAt < 400) return; /* второе касание двойного нажатия попадает в подложку */ return close(true); }
+    const el = event.target.closest('[data-contact-act-v122], [data-contact-step-v122], [data-contact-guest-v122]');
+    if (!el || !menu.wrap.contains(el)) return;
+    if (el.dataset.contactGuestV122) return guestChoice(el.dataset.contactGuestV122);
+    if (el.dataset.contactStepV122) return actStep(el.dataset.contactStepV122);
+    const way = el.dataset.contactActV122;
+    if (way === 'message') return void actMessage();
+    if (way === 'call') return actCall();
+    if (way === 'phone') return void actPhone();
+  }
+  function onMenuKey(event) {
+    if (!menu) return;
+    const list = items(), at = list.indexOf(document.activeElement);
+    const go = index => { event.preventDefault(); const el = list[(index + list.length) % list.length]; if (el) el.focus({ preventScroll: true }); };
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); return close(true); }
+    if (event.key === 'Tab') { event.preventDefault(); return close(true); }
+    if (!list.length) return;
+    if (event.key === 'ArrowDown') return go(at + 1);
+    if (event.key === 'ArrowUp') return go(at < 0 ? list.length - 1 : at - 1);
+    if (event.key === 'Home') return go(0);
+    if (event.key === 'End') return go(list.length - 1);
+    if ((event.key === 'Enter' || event.key === ' ') && document.activeElement?.getAttribute('aria-disabled') === 'true') event.preventDefault();
+  }
+
+  /* Нажатие на кнопку «Связаться»: перехватываем раньше прежнего обработчика. */
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('[data-contact-v122]');
+    if (!button || button === bypass) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (menu && menu.trigger === button) { if (Date.now() - menu.openedAt > 350) close(true); return; } /* двойное нажатие не закрывает только что открытое меню */
+    open(button);
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' && !menu && event.target?.matches?.('[data-contact-v122]')) { event.preventDefault(); open(event.target); }
+    else if (event.key === 'Escape' && menu) { event.preventDefault(); event.stopPropagation(); close(true); }
+  }, true);
+  /* Нажатие вне меню на компьютере закрывает его (на телефоне нажатие принимает затемнённая подложка). */
+  document.addEventListener('pointerdown', event => {
+    if (!menu || menu.wrap.contains(event.target) || event.target.closest?.('[data-contact-v122]') === menu.trigger) return;
+    close(false);
+  }, true);
+  window.addEventListener('resize', place);
+  window.addEventListener('scroll', () => { if (menu && !menu.wrap.classList.contains('contact-sheet-v122')) place(); }, true);
+  window.visualViewport?.addEventListener('resize', place);
+  window.visualViewport?.addEventListener('scroll', place);
+  window.addEventListener('popstate', () => close(false));
+  window.addEventListener('pagehide', () => close(false));
+
+  /* Кнопка «назад» (стрелка в окне и системная) сначала закрывает меню. */
+  if (typeof arrowBackV50 === 'function') {
+    const backBase = arrowBackV50;
+    arrowBackV50 = function () { if (menu) { close(true); return; } return backBase.apply(this, arguments); };
+  }
+  /* Выход и смена аккаунта: меню и показанный номер убираются сразу, ответы прежнего аккаунта не применяются. */
+  if (typeof setAccountV29 === 'function') {
+    const accountBase = setAccountV29;
+    setAccountV29 = function (next) { if ((next?.id || null) !== (signedIn() ? user.id : null)) close(false); return accountBase.apply(this, arguments); };
+  }
+
+  /* ---------- Гость: вход с возвращением к выбранному действию ---------- */
+  /* Запоминаются только вид карточки, её идентификатор и выбранное действие — на этом устройстве, на два часа. */
+  function readReturn() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(RETURN_KEY) || 'null'); if (!saved) return null;
+      const age = Date.now() - Number(saved.at);
+      if (!UUID.test(String(saved.id)) || !['user', 'request'].includes(saved.kind) || !['message', 'call'].includes(saved.act) || !(age >= -60000 && age < RETURN_TTL)) { localStorage.removeItem(RETURN_KEY); return null; }
+      return saved;
+    } catch { return null; }
+  }
+  const dropReturn = () => { try { localStorage.removeItem(RETURN_KEY); } catch { /* хранилище недоступно */ } };
+  function guestChoice(act) {
+    const { kind, id } = menu, view = typeof viewCurrentV50 !== 'undefined' && viewCurrentV50 ? String(viewCurrentV50.key || '') : '';
+    close(false);
+    if (['user', 'request'].includes(kind)) {
+      try { localStorage.setItem(RETURN_KEY, JSON.stringify({ kind, id, act, view: view.split(':')[0], at: Date.now() })); localStorage.removeItem('gimi_offer_return_v115'); /* возвращаемся к последнему выбранному действию */ } catch { /* хранилище недоступно: вход без возвращения */ }
+    }
+    if (typeof openAuth !== 'function') return;
+    openAuth();
+    const lead = document.querySelector('#modal .auth-lead-v65');
+    if (lead) {
+      lead.textContent = act === 'call' ? 'Войдите, чтобы позвонить пользователю через сайт' : 'Войдите, чтобы написать пользователю';
+      let note = lead.parentNode.querySelector('.auth-draft-v113');
+      if (!note) { note = document.createElement('p'); note.className = 'auth-draft-v113'; lead.after(note); }
+      note.dataset.contactReturnV122 = '';
+      note.textContent = 'После входа вернём вас к этой карточке и выбранному способу связи. При регистрации с подтверждением почты откройте ссылку из письма в этом же браузере.';
+    }
+  }
+  let restoreTimer = 0;
+  function restore(expected, tries = 0) {
+    clearTimeout(restoreTimer);
+    if (!signedIn() || user.id !== expected) return;
+    const saved = readReturn(); if (!saved) return;
+    const again = () => { if (tries < 80) restoreTimer = setTimeout(() => restore(expected, tries + 1), 500); else dropReturn(); };
+    const ready = typeof profile !== 'undefined' && profile && profile.id === expected && typeof requests !== 'undefined';
+    if (document.visibilityState === 'hidden' || overlayOpen() || (!ready && tries < 24)) return again();
+    dropReturn();
+    if (saved.kind === 'request') {
+      const wish = requests.find(r => r.id === saved.id);
+      if (!wish || wish.is_hidden) { if (typeof window.gimiWishGoneV115 === 'function') window.gimiWishGoneV115(); else say('Желание скрыто или недоступно'); return; }
+      if (wish.buyer_id === user.id) { if (typeof showRequest === 'function') showRequest(saved.id); return; }
+      if (typeof showRequest === 'function') showRequest(saved.id);
+    } else if (saved.id === user.id) return;
+    else if (saved.view === 'user' && typeof openUserPage === 'function') openUserPage(saved.id);
+    else if (typeof showSeller === 'function') showSeller(saved.id);
+    /* Карточка дорисовывается после ответа сервера: ждём её кнопку «Связаться» и открываем то же меню. */
+    const key = saved.kind + ':' + saved.id; let waits = 0;
+    const find = () => {
+      if (!signedIn() || user.id !== expected) return;
+      const button = [...document.querySelectorAll('.overlay.show [data-contact-v122]')].find(b => b.dataset.contactV122 === key && b.offsetParent !== null);
+      if (button) { button.scrollIntoView({ block: 'nearest' }); return open(button, { after: saved.act }); }
+      if (++waits < 40) restoreTimer = setTimeout(find, 300);
+    };
+    restoreTimer = setTimeout(find, 300);
+  }
+
+  let lastStamp = stampNow(), lastUser = signedIn() ? user.id : null;
+  setInterval(() => {
+    const now = stampNow(), id = signedIn() ? user.id : null;
+    if (now !== lastStamp) { lastStamp = now; if (menu && menu.stamp !== now) close(false); }
+    if (id !== lastUser) { lastUser = id; clearTimeout(restoreTimer); if (id) restore(id); }
+  }, 300);
+  if (lastUser) restore(lastUser);
+
+  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  schedule();
+  window.gimiContactV122 = { open: button => open(button), close: () => close(false), scan, isOpen: () => !!menu };
+})();
+
+;
+/* price-unit-v122.js */
+/* Гими 122 — понятная единица цены: за штуку, за комплект, за час, за всю работу.
+   Где хранится. Предложение — строками в блоке «Условия предложения:» описания (как остальные условия):
+     «Единица цены: …», «Цена за единицу, ₽: …», «Количество единиц: …», «Согласовано часов: …», «Состав комплекта: …»,
+     «Дополнительные услуги: …», «Стоимость дополнительных услуг, ₽: …».
+   Желание — пометкой «Бюджет указан за …» в первом блоке описания (рядом с прежними «за месяц» и «за сутки»).
+   Сумма предложения (offers.price) и бюджет желания (requests.budget), как и раньше, указаны ЗА ВСЁ количество:
+   цена за единицу × количество считается один раз — при заполнении формы, сервер сверяет равенство в копейках.
+   При показе сумма ни на что не умножается: рядом с ней выводится единица и расчёт из сохранённых строк.
+   Старые записи без этих строк не дополняются догадками: «Единица цены требует уточнения».
+   Чистые функции расчёта (CORE) работают без браузера: require('./price-unit-v122.js'). */
+(() => {
+  'use strict';
+
+  /* ══════════════════ Расчёты без браузера ══════════════════ */
+  const UNITS = { piece: 'за штуку', kit: 'за комплект', hour: 'за час', job: 'за всю работу' };
+  const CODES = Object.fromEntries(Object.entries(UNITS).map(([code, label]) => [label, code]));
+  const L = { unit: 'Единица цены', rate: 'Цена за единицу, ₽', count: 'Количество единиц', hours: 'Согласовано часов', kit: 'Состав комплекта', extras: 'Дополнительные услуги', extrasCost: 'Стоимость дополнительных услуг, ₽' };
+  const UNKNOWN = 'Единица цены требует уточнения';
+  const NBSP = ' ';
+  const MAX = 100000000000;                                   // 1 000 000 000 ₽ в копейках
+  const WISH_NOTES = { 'Бюджет указан за штуку': 'piece', 'Бюджет указан за комплект': 'kit', 'Бюджет указан за час': 'hour', 'Бюджет указан за всю работу': 'job' };
+  const OLD_NOTES = { 'Бюджет указан за месяц': 'за месяц', 'Бюджет указан за сутки': 'за сутки', 'Зарплата указана за месяц': 'в месяц' };
+
+  /* «1500», «1500.5», «1500.50» → копейки; иначе null. Число из базы (65000, '65000.00') тоже подходит. */
+  function kop(value) {
+    const text = String(value ?? '').trim();
+    if (!/^\d{1,10}(\.\d{1,2})?$/.test(text)) return null;
+    const [whole, cents = ''] = text.split('.');
+    return Number(whole) * 100 + Number((cents + '00').slice(0, 2));
+  }
+  const moneyText = minor => String(Math.trunc(minor / 100)) + (minor % 100 ? '.' + String(minor % 100).padStart(2, '0') : '');
+  function rub(minor) {
+    if (minor === null || minor === undefined || !Number.isFinite(Number(minor))) return '';
+    const value = Math.round(Number(minor)), whole = Math.trunc(value / 100), cents = Math.abs(value % 100);
+    return String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP) + (cents ? ',' + String(cents).padStart(2, '0') : '') + NBSP + '₽';
+  }
+  const hoursText = hours => String(hours).replace('.', ',') + NBSP + 'ч';
+  const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many; };
+  const normal = text => String(text ?? '').replace(/\r\n/g, '\n');
+  function block(description) {
+    const text = normal(description);
+    return text.startsWith('Условия предложения:\n') ? text.split('\n\n')[0].split('\n') : [];
+  }
+  function line(lines, label) {
+    const found = lines.find(x => x.startsWith(label + ':'));
+    return found === undefined ? null : found.slice(label.length + 1).trim();
+  }
+
+  /* Единица и состав цены. Повторяет серверную gimi_v122_private.unit(): те же правила и те же сообщения. */
+  function parse(price, description, quantity = null) {
+    const lines = block(description), get = label => line(lines, label);
+    const unit = get(L.unit), rate = get(L.rate), count = get(L.count), hours = get(L.hours), kit = get(L.kit), extras = get(L.extras), extrasCost = get(L.extrasCost);
+    const priceKop = kop(typeof price === 'number' ? price.toFixed(2) : price) ?? 0;
+    let error = null, rateKop = null, extrasKop, baseKop = null, n = null, h = null;
+    for (const label of Object.values(L)) if (lines.filter(x => x.startsWith(label + ':')).length > 1) error = `Условие «${label}» указано дважды`;
+    if (extras !== null) extrasKop = null;                       // услуги названы, стоимость пока неизвестна
+    if (!error && extrasCost !== null) {
+      extrasKop = kop(extrasCost);
+      if (extras === null) error = 'Опишите дополнительные услуги, для которых указана стоимость';
+      else if (extrasKop === null || extrasKop > MAX) error = 'Стоимость дополнительных услуг — от 0 до 1 000 000 000 ₽, копейки — не больше двух знаков';
+    }
+    if (!error && extras !== null && (extras.length < 3 || extras.length > 200)) error = 'Дополнительные услуги — от 3 до 200 символов';
+    const wide = Number.isInteger(quantity) && quantity > 1 ? quantity : null;
+    if (unit === null) {
+      if (!error && [rate, count, hours, kit].some(x => x !== null)) error = 'Укажите единицу цены: за штуку, за комплект, за час или за всю работу';
+      return { declared: false, unit: null, label: null, priceKop, baseKop: priceKop, rateKop: null, count: null, hours: null, kit: null, extras, extrasKop, estimated: false, open: false, lot: wide, error };
+    }
+    const code = CODES[unit] || null;
+    if (!error && !code) error = 'Единица цены — за штуку, за комплект, за час или за всю работу';
+    if (!error && code !== 'job') {
+      rateKop = kop(rate);
+      if (rate === null || rate === '') error = 'Укажите цену за единицу';
+      else if (rateKop === null) error = 'Цена за единицу — число, копейки — не больше двух знаков';
+      else if (rateKop < 1) error = 'Цена за единицу должна быть больше нуля';
+      else if (rateKop > MAX) error = 'Цена за единицу — не больше 1 000 000 000 ₽';
+    }
+    if (!error && (code === 'piece' || code === 'kit')) {
+      if (hours !== null) error = 'Часы указываются только для цены за час';
+      else if (count === null || !/^\d{1,5}$/.test(count) || Number(count) < 1 || Number(count) > 10000) error = 'Количество единиц — целое число от 1 до 10 000';
+      else {
+        n = Number(count);
+        if (code === 'piece' && kit !== null) error = 'Состав комплекта указывается только для цены за комплект';
+        else if (code === 'piece' && quantity !== null && n !== quantity) error = 'Количество штук должно совпадать с количеством в желании: ' + quantity;
+        else if (code === 'kit' && (kit === null || kit.length < 3 || kit.length > 300)) error = 'Опишите состав комплекта — от 3 до 300 символов';
+        else {
+          baseKop = rateKop * n;
+          if (baseKop !== priceKop) error = `Стоимость не сходится: ${moneyText(rateKop)} ₽ × ${n} = ${moneyText(baseKop)} ₽, а указано ${moneyText(priceKop)} ₽`;
+        }
+      }
+    } else if (!error && code === 'hour') {
+      if (count !== null || kit !== null) error = 'Для цены за час укажите только ставку и, если они согласованы, часы';
+      else if (hours === null) { if (rateKop !== priceKop) error = 'Пока часы не согласованы, сумма предложения равна ставке за час'; }
+      else if (!/^\d{1,5}(\.[05])?$/.test(hours) || Number(hours) < 0.5 || Number(hours) > 10000) error = 'Часы — от 0,5 до 10 000 с шагом 0,5';
+      else {
+        h = Number(hours);
+        const halves = Math.round(h * 2);
+        if ((rateKop * halves) % 2) error = 'Ставка × часы должна давать сумму в целых копейках';
+        else {
+          baseKop = rateKop * halves / 2;
+          if (baseKop !== priceKop) error = `Стоимость не сходится: ${moneyText(rateKop)} ₽ × ${hours} ч = ${moneyText(baseKop)} ₽, а указано ${moneyText(priceKop)} ₽`;
+        }
+      }
+    } else if (!error && code === 'job') {
+      if ([rate, count, hours, kit].some(x => x !== null)) error = 'Для цены за всю работу указывается только общая сумма';
+      else baseKop = priceKop;
+    }
+    const open = code === 'hour' && h === null;
+    return { declared: true, unit: code, label: unit, priceKop, baseKop: open ? null : baseKop ?? priceKop, rateKop, count: n, hours: h, kit, extras, extrasKop, estimated: code === 'hour' && h !== null, open, lot: null, error };
+  }
+
+  /* Из заполненной формы — сумма за всё и строки условий. Здесь (и только здесь) цена за единицу умножается на количество. */
+  function compose({ unit, unitPrice, count, hours, kit, quantity = 1, extras = '', extrasCost = '' } = {}) {
+    const fail = (field, error) => ({ error, field });
+    if (!UNITS[unit]) return fail('unit', 'Выберите, за что указана цена');
+    const rateKop = kop(unitPrice);
+    if (String(unitPrice ?? '').trim() === '') return fail('price', 'Укажите цену');
+    if (rateKop === null) return fail('price', 'Цена — число, копейки — не больше двух знаков');
+    if (rateKop < 1) return fail('price', 'Цена должна быть больше нуля');
+    if (rateKop > MAX) return fail('price', 'Цена — не больше 1 000 000 000 ₽');
+    const lines = [[L.unit, UNITS[unit]]];
+    let priceKop = rateKop, n = null, h = null;
+    if (unit === 'piece' || unit === 'kit') {
+      n = unit === 'piece' ? Number(quantity) : Number(String(count ?? '').trim());
+      if (!Number.isInteger(n) || n < 1 || n > 10000 || (unit === 'kit' && !/^\d{1,5}$/.test(String(count ?? '').trim()))) return fail('count', unit === 'kit' ? 'Количество комплектов — целое число от 1 до 10 000' : 'Количество — целое число от 1 до 10 000');
+      priceKop = rateKop * n;
+      lines.push([L.rate, moneyText(rateKop)], [L.count, String(n)]);
+      if (unit === 'kit') {
+        const text = String(kit ?? '').trim();
+        if (text.length < 3 || text.length > 300 || /[\r\n]/.test(text)) return fail('kit', 'Опишите состав комплекта — одна строка от 3 до 300 символов');
+        lines.push([L.kit, text]);
+      }
+    } else if (unit === 'hour') {
+      lines.push([L.rate, moneyText(rateKop)]);
+      const raw = String(hours ?? '').trim().replace(',', '.');
+      if (raw !== '') {
+        if (!/^\d{1,5}(\.[05]0*)?$/.test(raw) || Number(raw) < 0.5 || Number(raw) > 10000) return fail('hours', 'Часы — от 0,5 до 10 000 с шагом 0,5');
+        h = Number(raw);
+        const halves = Math.round(h * 2);
+        if ((rateKop * halves) % 2) return fail('hours', 'Ставка × часы должна давать сумму в целых копейках');
+        priceKop = rateKop * halves / 2;
+        lines.push([L.hours, String(h)]);
+      }
+    }
+    if (priceKop > MAX) return fail('price', 'Итоговая сумма — не больше 1 000 000 000 ₽');
+    const more = String(extras ?? '').trim(), cost = String(extrasCost ?? '').trim();
+    let extrasKop;
+    if (more) {
+      if (more.length < 3 || more.length > 200 || /[\r\n]/.test(more)) return fail('extras', 'Дополнительные услуги — одна строка от 3 до 200 символов');
+      lines.push([L.extras, more]);
+      extrasKop = null;
+      if (cost !== '') {
+        extrasKop = kop(cost);
+        if (extrasKop === null || extrasKop > MAX) return fail('extrasCost', 'Стоимость дополнительных услуг — от 0 до 1 000 000 000 ₽, копейки — не больше двух знаков');
+        lines.push([L.extrasCost, moneyText(extrasKop)]);
+      }
+    } else if (cost !== '') return fail('extras', 'Опишите дополнительные услуги, для которых указана стоимость');
+    return { unit, rateKop, priceKop, count: n, hours: h, lines, open: unit === 'hour' && h === null, extrasKop, price: moneyText(priceKop) };
+  }
+
+  /* Вписать строки в блок условий описания (свободный текст не меняется). value === null убирает строку. */
+  function setLines(description, pairs) {
+    const text = normal(description), has = text.startsWith('Условия предложения:\n');
+    const head = has ? text.split('\n\n')[0] : '', body = has ? text.slice(head.length).replace(/^\n+|\n+$/g, '') : text;
+    const out = [], seen = new Set();
+    for (const x of has ? head.split('\n').slice(1) : []) {
+      const pair = pairs.find(([label]) => x.startsWith(label + ':'));
+      if (!pair) { out.push(x); continue; }
+      if (!seen.has(pair[0]) && typeof pair[1] === 'string') out.push(pair[0] + ': ' + pair[1]);
+      seen.add(pair[0]);
+    }
+    for (const [label, value] of pairs) if (!seen.has(label) && typeof value === 'string') { out.push(label + ': ' + value); seen.add(label); }
+    return out.length ? 'Условия предложения:\n' + out.join('\n') + (body ? '\n\n' + body : '') : body;
+  }
+
+  /* Доставка по строкам условий — те же правила, что у offerShippingCost(). */
+  function shipping(description) {
+    const lines = block(description), delivery = line(lines, 'Получение товара'), pay = line(lines, 'Оплата доставки'), cost = line(lines, 'Стоимость доставки, ₽');
+    if (!delivery) return { state: 'unset', kop: null, delivery: null };
+    if (delivery === 'Самовывоз') return { state: 'pickup', kop: 0, delivery };
+    if (!delivery.toLowerCase().includes('доставка')) return { state: 'unset', kop: null, delivery };
+    if (pay === 'Бесплатно') return { state: 'free', kop: 0, delivery };
+    if (pay === 'Фиксированная стоимость' && cost !== null && /^\d{1,10}$/.test(cost)) return { state: 'fixed', kop: Number(cost) * 100, delivery };
+    return { state: 'unknown', kop: null, delivery };
+  }
+
+  /* Итог: базовая стоимость, отдельно известные доставка и услуги, отдельно — что не уточнено. Сумма не умножается на количество. */
+  function totals(info, ship, { goods = true } = {}) {
+    const unknown = [];
+    const baseKop = info.open ? null : info.baseKop;
+    if (info.open) unknown.push('количество часов');
+    let shippingKop = 0;
+    if (goods) { if (ship.kop === null) { shippingKop = null; unknown.push('стоимость доставки'); } else shippingKop = ship.kop; }
+    let extrasKop = 0;
+    if (info.extras !== null && info.extras !== undefined) { if (info.extrasKop === null || info.extrasKop === undefined) { extrasKop = null; unknown.push('стоимость дополнительных услуг'); } else extrasKop = info.extrasKop; }
+    const knownKop = (baseKop ?? 0) + (shippingKop ?? 0) + (extrasKop ?? 0);
+    return { baseKop, shippingKop, extrasKop, unknown, knownKop, totalKop: unknown.length ? null : knownKop };
+  }
+
+  /* Короткая подпись возле суммы. */
+  function unitText(info) {
+    if (info.declared && !info.error) return info.label;
+    if (!info.declared && info.lot) return `за ${info.lot}${NBSP}шт.`;
+    return UNKNOWN;
+  }
+  /* Расчёт базовой стоимости словами: «1 500 ₽ за штуку × 3 шт. = 4 500 ₽». */
+  function calcText(info) {
+    if (!info.declared || info.error) return info.lot ? `за всё количество: ${info.lot}${NBSP}шт.` : UNKNOWN;
+    if (info.unit === 'job') return 'за всю работу';
+    if (info.unit === 'hour') return info.open ? `${rub(info.rateKop)} за час · количество часов не согласовано` : `${rub(info.rateKop)} за час × ${hoursText(info.hours)} = ${rub(info.baseKop)} · предполагаемая сумма`;
+    const what = info.unit === 'piece' ? 'шт.' : plural(info.count, 'комплект', 'комплекта', 'комплектов');
+    return info.count === 1 ? `${rub(info.rateKop)} ${info.label}` : `${rub(info.rateKop)} ${info.label} × ${info.count}${NBSP}${what} = ${rub(info.baseKop)}`;
+  }
+  /* Количество словами. */
+  function countText(info, quantity = 1) {
+    if (info.declared && !info.error) {
+      if (info.unit === 'piece') return `${info.count}${NBSP}шт.`;
+      if (info.unit === 'kit') return `${info.count}${NBSP}${plural(info.count, 'комплект', 'комплекта', 'комплектов')}`;
+      if (info.unit === 'hour') return info.open ? 'часы не согласованы' : hoursText(info.hours);
+      return 'вся работа';
+    }
+    return quantity > 1 ? `${quantity}${NBSP}шт.` : 'не уточнено';
+  }
+
+  /* Единица бюджета желания. own — пометка этой версии; old — прежние пометки («за месяц», «за сутки»). */
+  function wishUnit(description, quantity = 1) {
+    const lines = normal(description).split('\n\n')[0].split('\n');
+    const own = lines.find(x => WISH_NOTES[x]), old = lines.find(x => OLD_NOTES[x]);
+    const n = Number.isInteger(quantity) && quantity >= 1 ? quantity : 1;
+    if (own) {
+      const code = WISH_NOTES[own];
+      const label = code === 'piece' ? (n > 1 ? `за ${n}${NBSP}шт.` : UNITS.piece) : code === 'kit' ? (n > 1 ? `за ${n}${NBSP}${plural(n, 'комплект', 'комплекта', 'комплектов')}` : UNITS.kit) : UNITS[code];
+      return { code, declared: true, own: true, label, note: own };
+    }
+    if (old) return { code: 'period', declared: true, own: false, label: OLD_NOTES[old], note: old };
+    if (n > 1) return { code: 'lot', declared: true, own: false, label: `за ${n}${NBSP}шт.`, note: null };
+    return { code: null, declared: false, own: false, label: UNKNOWN, note: null };
+  }
+  /* Убрать пометку единицы из описания желания (null) или поставить нужную. Свободный текст не меняется. */
+  function setWishNote(description, code) {
+    const blocks = normal(description).split('\n\n');
+    const first = blocks[0].split('\n').filter(x => !WISH_NOTES[x]);
+    const hadNote = first.length !== blocks[0].split('\n').length;
+    const structured = hadNote || first.some(x => OLD_NOTES[x] || /^[^:\n]{2,40}: \S/.test(x));
+    const note = code && UNITS[code] ? 'Бюджет указан ' + UNITS[code] : null;
+    let rest = blocks.slice(1), head = first.filter(x => x !== '' || first.length > 1);
+    if (!structured) { rest = [blocks[0], ...rest].filter((x, i) => i > 0 || x !== ''); head = []; }
+    if (note) head = [...head, note];
+    return [head.join('\n'), ...rest].filter((x, i) => i > 0 || x !== '').join('\n\n');
+  }
+
+  /* «Было → стало» по двум наборам условий. Возвращает только изменившиеся строки. */
+  function diff(before, after, { goods = true, quantity = 1 } = {}) {
+    const a = parse(before.price, before.description), b = parse(after.price, after.description);
+    const sa = shipping(before.description), sb = shipping(after.description);
+    const ta = totals(a, sa, { goods }), tb = totals(b, sb, { goods });
+    const ship = s => s.state === 'pickup' ? 'самовывоз' : s.state === 'free' ? 'бесплатно' : s.state === 'fixed' ? rub(s.kop) : 'нужно согласовать';
+    const extra = i => i.extras === null || i.extras === undefined ? 'нет' : i.extras + ' · ' + (i.extrasKop === null || i.extrasKop === undefined ? 'стоимость уточняется' : rub(i.extrasKop));
+    const total = t => t.totalKop === null ? 'не определён: ' + t.unknown.join(', ') : rub(t.totalKop);
+    const term = (text, label) => line(block(text), label) || 'не указано';
+    const rows = [
+      ['Единица цены', unitText(a), unitText(b)],
+      ['Количество', countText(a, before.quantity ?? quantity), countText(b, after.quantity ?? quantity)],
+      ['Расчёт цены', calcText(a), calcText(b)],
+      ['Базовая стоимость', a.open ? 'ставка ' + rub(a.rateKop) + ' за час' : rub(a.baseKop), b.open ? 'ставка ' + rub(b.rateKop) + ' за час' : rub(b.baseKop)],
+      ['Состав комплекта', a.kit || 'нет', b.kit || 'нет'],
+      ...(goods ? [['Доставка', ship(sa), ship(sb)]] : []),
+      ['Дополнительные услуги', extra(a), extra(b)],
+      ['Итого', total(ta), total(tb)],
+      ['Получение', term(before.description, 'Получение товара'), term(after.description, 'Получение товара')],
+      ['Срок передачи', term(before.description, 'Срок передачи'), term(after.description, 'Срок передачи')],
+      ['Наличие', before.availability ?? term(before.description, 'Наличие'), after.availability ?? term(after.description, 'Наличие')],
+      ['Цена действует до', before.validUntil || 'без срока', after.validUntil || 'без срока']
+    ];
+    return rows.filter(([, was, now]) => was !== now).map(([label, was, now]) => ({ label, was, now }));
+  }
+
+  const CORE = { UNITS, LABELS: L, UNKNOWN, kop, moneyText, rub, hoursText, block, line, parse, compose, setLines, shipping, totals, unitText, calcText, countText, wishUnit, setWishNote, diff };
+  if (typeof module !== 'undefined' && module.exports) module.exports = CORE;
+  if (typeof document === 'undefined') return;
+  window.gimiPriceUnitV122 = CORE;
+
+  /* ══════════════════ Сайт ══════════════════ */
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tpl = html => { const t = document.createElement('template'); t.innerHTML = html; return t; };
+  const requestOf = offer => (typeof requests !== 'undefined' ? requests : []).find(r => r.id === offer?.request_id) || null;
+  const quantityOf = request => { try { return typeof quantityForV55 === 'function' ? quantityForV55(request) : Number(request?.quantity) || 1; } catch { return 1; } };
+  const isService = category => { try { return category === 'Услуги' || categoryGroup(category)?.[1] === 'Услуги'; } catch { return false; } };
+  const isGoods = category => { try { return !!offerGoodsCategory(category); } catch { return false; } };
+  const infoOf = (offer, request = requestOf(offer)) => { const info = parse(offer?.price, offer?.description); if (!info.declared) info.lot = quantityOf(request) > 1 ? quantityOf(request) : null; return info; };
+  CORE.infoOf = infoOf;
+  /* Подпись возле суммы предложения: расчёт для новых записей, для старых — единица или «требует уточнения». */
+  const nearText = info => info.declared && !info.error ? calcText(info) : unitText(info);
+
+  /* ---------- Форма предложения ---------- */
+  const typedPrice = input => { try { return window.gimiMoneyV121 ? window.gimiMoneyV121.typed(input) : input.value; } catch { return input.value; } };
+  const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  function unitFormMarkup(request) {
+    const wish = wishUnit(request?.description, quantityOf(request));
+    const preset = wish.own ? wish.code : isService(request?.category) ? 'job' : 'piece';
+    const order = isService(request?.category) ? ['job', 'hour', 'piece', 'kit'] : ['piece', 'kit', 'job', 'hour'];
+    return `<section class="unit-form-v122" data-unit-form-v122 aria-label="Единица цены">
+      <label class="fieldset"><span class="fieldlabel">Цена указана</span><select class="field" name="offer_unit" data-unit-select-v122 aria-describedby="unitTotalV122">${order.map(code => `<option value="${code}"${code === preset ? ' selected' : ''}>${UNITS[code]}</option>`).join('')}</select></label>
+      <label class="fieldset" data-unit-row-v122="count" hidden><span class="fieldlabel">Количество комплектов</span><input class="field" name="offer_unit_count" type="number" inputmode="numeric" min="1" max="10000" step="1" value="1" disabled></label>
+      <label class="fieldset" data-unit-row-v122="kit" hidden><span class="fieldlabel">Состав комплекта</span><input class="field" name="offer_unit_kit" maxlength="300" placeholder="Например: телефон, чехол, зарядное устройство" disabled></label>
+      <label class="fieldset" data-unit-row-v122="hours" hidden><span class="fieldlabel">Количество часов — если уже согласовано</span><input class="field" name="offer_unit_hours" type="number" inputmode="decimal" min="0.5" max="10000" step="0.5" placeholder="Пусто — часы пока не согласованы" disabled><span class="small muted">Без часов покупатель увидит ставку, а не итоговую сумму.</span></label>
+      <p class="unit-total-v122" id="unitTotalV122" data-unit-total-v122 role="status" aria-live="polite"></p>
+      <details class="unit-extras-v122"><summary>Дополнительные услуги и расходы</summary>
+        <label class="fieldset"><span class="fieldlabel">Что предлагается дополнительно — необязательно</span><input class="field" name="offer_extras" maxlength="200" placeholder="Например: подъём на этаж, установка"></label>
+        <label class="fieldset"><span class="fieldlabel">Стоимость дополнительных услуг, ₽</span><input class="field" name="price_extras" type="number" min="0" max="1000000000" step="0.01"><span class="small muted">Показывается отдельно от цены. Пусто — стоимость уточняется и в итог не входит.</span></label>
+      </details>
+    </section>`;
+  }
+  function readPlan(form, request) {
+    const el = form.elements, unit = el.offer_unit?.value;
+    return compose({ unit, unitPrice: el.price?.value, count: el.offer_unit_count?.value, hours: el.offer_unit_hours?.value, kit: el.offer_unit_kit?.value, quantity: quantityOf(request), extras: el.offer_extras?.value, extrasCost: el.price_extras?.value });
+  }
+  function syncOfferForm(form) {
+    const box = form?.querySelector('[data-unit-form-v122]'); if (!box) return;
+    const request = (typeof requests !== 'undefined' ? requests : []).find(r => r.id === form.dataset.unitRequestV122) || null;
+    const unit = form.elements.offer_unit.value, n = quantityOf(request), price = form.elements.price;
+    for (const row of box.querySelectorAll('[data-unit-row-v122]')) {
+      const on = (row.dataset.unitRowV122 === 'hours' && unit === 'hour') || (unit === 'kit' && row.dataset.unitRowV122 !== 'hours');
+      row.hidden = !on; row.querySelector('input').disabled = !on; row.querySelector('input').required = on && row.dataset.unitRowV122 !== 'hours';
+    }
+    const label = price?.closest('.fieldset')?.querySelector('.fieldlabel');
+    const caption = { piece: 'Цена за штуку, ₽', kit: 'Цена за комплект, ₽', hour: 'Ставка за час, ₽', job: 'Цена за всю работу, ₽' }[unit];
+    if (label && label.textContent !== caption) label.textContent = caption;
+    if (price) { if (price.getAttribute('step') !== '0.01') price.setAttribute('step', '0.01'); if (price.getAttribute('min') !== '0.01') price.setAttribute('min', '0.01'); }
+    const status = box.querySelector('[data-unit-total-v122]'), plan = readPlan(form, request), wish = wishUnit(request?.description, n);
+    let text = '', bad = false;
+    if (plan.error) { if (String(form.elements.price?.value || typedPrice(form.elements.price) || '').trim() !== '' && plan.field !== 'price') { text = plan.error; bad = true; } }
+    else if (unit === 'piece') text = n > 1 ? `Итого за ${n}${NBSP}шт.: ${rub(plan.priceKop)} без доставки` : `Итого за 1${NBSP}шт.: ${rub(plan.priceKop)} без доставки`;
+    else if (unit === 'kit') text = `${rub(plan.rateKop)} × ${plan.count}${NBSP}${plural(plan.count, 'комплект', 'комплекта', 'комплектов')} = ${rub(plan.priceKop)} без доставки`;
+    else if (unit === 'hour') text = plan.open ? 'Итоговая сумма не определена: часы не согласованы. Покупатель увидит ставку за час.' : `Предполагаемая сумма: ${rub(plan.rateKop)} × ${hoursText(plan.hours)} = ${rub(plan.priceKop)}`;
+    else text = `Вся работа: ${rub(plan.priceKop)}`;
+    const limit = kop(price?.getAttribute('max'));
+    if (!plan.error && limit !== null && limit < MAX && plan.priceKop > limit) { text = `Итого ${rub(plan.priceKop)} — выше допустимого: не больше ${rub(limit)} за всё.`; bad = true; }
+    const budget = request && wish.declared ? `Бюджет покупателя (${rub(kop(Number(request.budget).toFixed(2)))}) указан ${wish.label}.` : '';
+    const full = [text, budget].filter(Boolean).join(' ');
+    if (status.textContent !== full) status.textContent = full;
+    status.classList.toggle('bad', bad);
+    /* Быстрые суммы «в бюджет» считаются от бюджета за всё: при цене за единицу с множителем они вводили бы в заблуждение. */
+    /* Расчёт — сразу под суммой и быстрыми кнопками, где бы другие модули ни разместили остальные поля. */
+    const quick = form.querySelector('.quick-v91[aria-label="Быстрый выбор цены"]'), holder = price?.closest('.fieldset'), after = quick && holder && quick.parentElement === holder.parentElement ? quick : holder;
+    if (after && after.nextElementSibling !== box) after.after(box);
+    const multiplied = (unit === 'piece' && n > 1) || (unit === 'kit' && Number(form.elements.offer_unit_count.value) > 1) || (unit === 'hour' && wish.code !== 'hour');
+    for (const row of form.querySelectorAll('.quick-v91[aria-label="Быстрый выбор цены"]')) if (row.hidden !== multiplied) row.hidden = multiplied;
+  }
+  function mountOfferForm(id) {
+    const form = document.querySelector('#modal form[onsubmit*="sendOffer"]');
+    if (!form || form.querySelector('[data-unit-form-v122]')) return;
+    const price = form.querySelector('[name=price]'), anchor = price?.closest('.fieldset'); if (!anchor) return;
+    const request = (typeof requests !== 'undefined' ? requests : []).find(r => r.id === id) || null;
+    form.dataset.unitRequestV122 = id;
+    anchor.insertAdjacentHTML('afterend', unitFormMarkup(request));
+    const box = form.querySelector('[data-unit-form-v122]');
+    anchor.before(box.querySelector('label'));                    // выбор единицы — прямо над суммой
+    form.addEventListener('input', () => syncOfferForm(form));
+    form.addEventListener('change', () => syncOfferForm(form));
+    syncOfferForm(form);
+    for (const delay of [300, 1200]) setTimeout(() => { if (form.isConnected) syncOfferForm(form); }, delay);   // кнопки быстрых сумм и условия торгов появляются позже
+  }
+  if (typeof openOffer === 'function') {
+    const base = openOffer;
+    openOffer = function (id) {
+      const result = base.apply(this, arguments);
+      try { mountOfferForm(id); } catch (error) { console.warn('Гими 122: форма единицы цены не подключена', error); }
+      return result;
+    };
+  }
+  let activePlan = null;                                          // расчёт отправляемой формы: его строки попадут в описание
+  if (typeof offerDescription === 'function') {
+    const base = offerDescription;
+    offerDescription = function (formData, category) {
+      const text = base.apply(this, arguments);
+      if (!activePlan) return text;
+      const out = setLines(text, activePlan.lines);
+      if (out.length > 2000) throw Error('Сократи описание и условия: вместе допускается 2000 символов');
+      return out;
+    };
+  }
+  function planError(form, plan) {
+    const map = { unit: 'offer_unit', price: 'price', count: 'offer_unit_count', kit: 'offer_unit_kit', hours: 'offer_unit_hours', extras: 'offer_extras', extrasCost: 'price_extras' };
+    const field = form.elements[map[plan.field] || 'price'];
+    try {
+      for (let fold = field?.closest('details'); fold; fold = fold.parentElement?.closest('details')) fold.open = true;
+      if (field && typeof fieldErrorV54 === 'function') fieldErrorV54(field, plan.error);
+      field?.focus();
+    } catch {}
+    if (typeof toast === 'function') toast(plan.error);
+  }
+  if (typeof sendOfferWithPhotosV54 === 'function') {
+    const base = sendOfferWithPhotosV54;
+    sendOfferWithPhotosV54 = async function (event, id) {
+      const form = event?.target;
+      if (!form?.querySelector?.('[data-unit-form-v122]') || form.offerMediaV54?.id) return base.apply(this, arguments);
+      const request = (typeof requests !== 'undefined' ? requests : []).find(r => r.id === id) || null, price = form.elements.price;
+      if (!form.checkValidity()) return base.apply(this, arguments);        // прежняя проверка обязательных полей покажет, что заполнить
+      const plan = readPlan(form, request);
+      if (plan.error) { event.preventDefault(); planError(form, plan); return; }
+      const typed = typedPrice(price), swap = plan.priceKop !== plan.rateKop;
+      activePlan = plan;
+      /* Сайт отправляет сумму из поля цены. На время отправки в нём — сумма за всё; после ошибки возвращается введённая цена за единицу. */
+      if (swap) price.value = plan.price;
+      try { return await base.apply(this, arguments); }
+      finally {
+        activePlan = null;
+        if (swap && form.isConnected && price.isConnected) { nativeValue.set.call(price, typed); try { window.gimiMoneyV121?.check(price); } catch {} }
+        if (form.isConnected) syncOfferForm(form);
+      }
+    };
+  }
+
+  /* ---------- Форма желания ---------- */
+  const noteBlocked = (category, intent) => { try { return categoryGroup(category)?.[1] === 'Работа' || ['Снять на длительный срок', 'Снять посуточно'].includes(intent || ''); } catch { return false; } };
+  if (typeof requestFormMarkup === 'function') {
+    const base = requestFormMarkup;
+    requestFormMarkup = function (prefill = {}) {
+      const html = base.apply(this, arguments);
+      try {
+        const chosen = UNITS[prefill.priceUnitV122] ? prefill.priceUnitV122 : '', legacy = !!prefill.id && !chosen;
+        const select = `<span class="unit-wish-v122" data-unit-wish-v122><span class="small muted">Бюджет указан</span><select class="field" name="budget_unit" aria-label="За что указан бюджет"${chosen || legacy ? ' data-unit-touched-v122="1"' : ''}>${legacy ? '<option value="" selected>не указано</option>' : ''}${Object.entries(UNITS).map(([code, label]) => `<option value="${code}"${code === chosen ? ' selected' : ''}>${label}</option>`).join('')}</select></span>`;
+        return html.replace(/(<input class="field" type="number"[^>]*name="budget"[^>]*>)/, '$1' + select);
+      } catch { return html; }
+    };
+  }
+  if (typeof requestEditPrefill === 'function') {
+    const base = requestEditPrefill;
+    requestEditPrefill = function (request) {
+      const unit = wishUnit(request?.description, 1);
+      if (!unit.own) return base.apply(this, arguments);
+      const result = base.call(this, { ...request, description: setWishNote(request.description, null) });
+      result.priceUnitV122 = unit.code;
+      return result;
+    };
+  }
+  if (typeof requestDescription === 'function') {
+    const base = requestDescription;
+    requestDescription = function (formData, category) {
+      const text = base.apply(this, arguments);
+      const code = String(formData?.get?.('budget_unit') || '');
+      if (!UNITS[code] || noteBlocked(category, String(formData.get('detail_intent') || ''))) return text;
+      const copy = new FormData();
+      for (const [key, value] of formData) if (key !== 'description') copy.append(key, value);
+      const head = base.call(this, copy, category), free = String(formData.get('description') || '').trim();
+      const out = [[head, 'Бюджет указан ' + UNITS[code]].filter(Boolean).join('\n'), free].filter(Boolean).join('\n\n');
+      if (out.length > 2000) throw Error('Сократи подробности: вместе с характеристиками допускается 2000 символов');
+      return out;
+    };
+  }
+  function syncWishForm(form) {
+    const box = form?.querySelector?.('[data-unit-wish-v122]'), select = form?.elements?.budget_unit; if (!box || !select) return;
+    const category = form.elements.category?.value || '', blocked = noteBlocked(category, form.elements.detail_intent?.value);
+    box.hidden = blocked; select.disabled = blocked;
+    if (blocked) return;
+    if (!select.dataset.unitTouchedV122) { const preset = isService(category) ? 'job' : 'piece'; if (select.value !== preset) select.value = preset; }
+    const n = form.elements.quantity && !form.elements.quantity.disabled ? Number(form.elements.quantity.value) || 1 : 1, label = form.querySelector('[data-budget-label]');
+    const caption = { piece: n > 1 ? `Общий бюджет за ${n} шт., ₽` : 'Бюджет за штуку до, ₽', kit: n > 1 ? `Общий бюджет за ${n} ${plural(n, 'комплект', 'комплекта', 'комплектов')}, ₽` : 'Бюджет за комплект до, ₽', hour: 'Бюджет за час до, ₽', job: 'Бюджет за всю работу до, ₽' }[select.value];
+    if (label && caption && label.textContent !== caption) label.textContent = caption;
+  }
+  if (typeof refreshRequestBudget === 'function') {
+    const base = refreshRequestBudget;
+    refreshRequestBudget = function (form) {
+      const result = base.apply(this, arguments);
+      try { syncWishForm(form); } catch {}
+      return result;
+    };
+  }
+  document.addEventListener('change', event => {
+    const select = event.target;
+    if (select?.name !== 'budget_unit' || !select.closest('[data-unit-wish-v122]')) return;
+    select.dataset.unitTouchedV122 = '1';
+    if (select.form && typeof refreshRequestBudget === 'function') refreshRequestBudget(select.form);
+  });
+  document.addEventListener('input', event => { const form = event.target?.form; if (form?.elements?.budget_unit && event.target.name === 'quantity') setTimeout(() => { try { syncWishForm(form); } catch {} }, 0); });
+  /* Пометка единицы в карточке желания выводится отдельной строкой, как прежние «Бюджет указан за месяц». */
+  if (typeof requestDetailsMarkupV51 === 'function') {
+    const base = requestDetailsMarkupV51;
+    requestDetailsMarkupV51 = function (request) {
+      const unit = wishUnit(request?.description, quantityOf(request));
+      if (!unit.own) return base.apply(this, arguments);
+      const html = base.call(this, { ...request, description: setWishNote(request.description, null) });
+      const note = `<p class="budget-note-v51" data-unit-note-v122>${safe(unit.note)}</p>`;
+      return /<section class="request-details-v51"[^>]*>/.test(html) ? html.replace(/(<section class="request-details-v51"[^>]*>)/, '$1' + note) : note + html.replace('<p class="small muted">Без описания</p>', '');
+    };
+  }
+  if (typeof quantityMarkupV55 === 'function') {
+    const base = quantityMarkupV55;
+    quantityMarkupV55 = function (request, price = null) {
+      const html = base.apply(this, arguments);
+      try {
+        if (!html) return html;
+        if (price !== null) { const offer = (typeof offers !== 'undefined' ? offers : []).find(o => o.request_id === request?.id && Number(o.price) === Number(price)); if (offer && parse(offer.price, offer.description).declared) return ''; }   // у предложения с единицей расчёт показан точно, производное «за единицу» не нужно
+        else if (wishUnit(request?.description, 1).code === 'kit') return html.replace('шт.', plural(quantityOf(request), 'комплект', 'комплекта', 'комплектов')).replace('за единицу', 'за комплект');
+      } catch {}
+      return html;
+    };
+  }
+
+  /* ---------- Показ: итог, сверка с желанием, сортировка ---------- */
+  if (typeof offerTotalText === 'function') {
+    const base = offerTotalText;
+    offerTotalText = function (offer, category = '') {
+      try {
+        const info = parse(offer?.price, offer?.description);
+        if (info.error || (!info.declared && (info.extras === null || info.extras === undefined))) return base.apply(this, arguments);
+        if (info.open) return `Ставка ${rub(info.rateKop)} за час · итог зависит от часов`;
+        const goods = !category || isGoods(category), ship = shipping(offer.description), t = totals(info, ship, { goods });
+        if (goods && t.shippingKop === null) return base.apply(this, arguments);
+        const tail = [goods ? (ship.state === 'pickup' ? 'самовывоз' : 'с доставкой') : '', t.extrasKop ? 'с доп. услугами' : '', info.estimated ? 'предполагаемая сумма' : ''].filter(Boolean).join(' · ');
+        return rub(t.knownKop) + (tail ? ' · ' + tail : '') + (t.extrasKop === null ? ' · доп. услуги уточняются' : '');
+      } catch { return base.apply(this, arguments); }
+    };
+  }
+  if (typeof offerTotalV33 === 'function') {
+    const base = offerTotalV33;
+    offerTotalV33 = function (offer) {
+      try { const info = parse(offer?.price, offer?.description); if (info.declared && !info.error && info.open) return null; } catch {}
+      return base.apply(this, arguments);
+    };
+  }
+  if (typeof offerFit === 'function') {
+    const base = offerFit;
+    offerFit = function (request, offer) {
+      const fit = base.apply(this, arguments);
+      try {
+        const info = parse(offer?.price, offer?.description), wish = wishUnit(request?.description, quantityOf(request));
+        const hourly = info.declared && !info.error && info.unit === 'hour', check = fit.checks.find(c => c.label === 'Цена продавца');
+        if (check && (hourly || wish.code === 'hour')) {
+          if (hourly && wish.code === 'hour') { check.label = 'Ставка за час'; check.actual = moneyText(info.rateKop); check.state = info.rateKop <= (kop(Number(request.budget).toFixed(2)) ?? 0) ? 'match' : 'mismatch'; }
+          else if (!(hourly && !info.open && wish.code !== 'hour')) { check.label = hourly ? 'Цена — ставка за час, итог' : 'Цена и бюджет в разных единицах, сравнение'; check.actual = ''; check.state = 'unknown'; }
+          fit.mismatch = fit.checks.some(c => c.state === 'mismatch'); fit.unknown = fit.checks.some(c => c.state === 'unknown');
+        }
+      } catch {}
+      return fit;
+    };
+  }
+
+  /* ---------- Показ: карточка предложения и сводка условий ---------- */
+  function unitRows(info) {
+    const rows = [['Единица цены', unitText(info)]];
+    if (info.declared && !info.error) {
+      if (info.unit !== 'job') rows.push(['Расчёт цены', calcText(info)]);
+      if (info.kit) rows.push(['Состав комплекта', info.kit]);
+    }
+    if (info.extras !== null && info.extras !== undefined) rows.push(['Дополнительные услуги', info.extras + ' · ' + (info.extrasKop === null || info.extrasKop === undefined ? 'стоимость уточняется' : rub(info.extrasKop))]);
+    return rows;
+  }
+  if (typeof offerSummaryV50 === 'function') {
+    const base = offerSummaryV50;
+    offerSummaryV50 = function (offer, category) {
+      const html = base.apply(this, arguments);
+      try {
+        const info = infoOf(offer), t = tpl(html), box = t.content.querySelector('.offer-summary-v50'), list = box?.querySelector('dl'); if (!list) return html;
+        list.insertAdjacentHTML('afterbegin', unitRows(info).map(([label, value]) => `<div class="unit-row-v122"><dt>${safe(label)}</dt><dd${label === 'Единица цены' ? ` data-unit-v122="${info.declared && !info.error ? info.unit : 'unknown'}"` : ''}>${safe(value)}</dd></div>`).join(''));
+        const total = box.querySelector('.offer-summary-total-v50 > div');
+        if (total && info.declared && !info.error) {
+          const goods = isGoods(category), tt = totals(info, shipping(offer.description), { goods });
+          if (info.open) { total.querySelector('span').textContent = 'Ставка за час'; total.querySelector('strong').textContent = rub(info.rateKop); box.insertAdjacentHTML('beforeend', '<p class="small muted">Итоговая сумма не определена: количество часов не согласовано.</p>'); }
+          else if (info.estimated && !goods) total.querySelector('span').textContent = 'Предполагаемая сумма';
+          if (!info.open && tt.extrasKop) { total.querySelector('strong').textContent = rub(tt.knownKop); total.querySelector('span').textContent += ' и доп. услугами'; }
+        }
+        return t.innerHTML;
+      } catch { return html; }
+    };
+  }
+  if (typeof compactOfferCardV34 === 'function') {
+    const base = compactOfferCardV34;
+    compactOfferCardV34 = function (offer, request) {
+      const html = base.apply(this, arguments);
+      try {
+        const info = infoOf(offer, request), t = tpl(html), card = t.content.firstElementChild, cell = card?.querySelector('.offer-brief-v59')?.children[1], strong = cell?.querySelector('strong');
+        if (!strong) return html;
+        strong.insertAdjacentHTML('afterend', `<small class="unit-v122" data-unit-v122="${info.declared && !info.error ? info.unit : info.lot ? 'lot' : 'unknown'}">${safe(nearText(info))}</small>`);
+        if (info.declared && !info.error) for (const small of cell.querySelectorAll('small:not(.unit-v122)')) if (/^За всё количество:/.test(small.textContent)) small.remove();
+        return t.innerHTML;
+      } catch { return html; }
+    };
+  }
+
+  /* ---------- Показ: сравнение предложений ---------- */
+  const compareCell = offer => { const info = infoOf(offer); return info.declared && !info.error ? calcText(info) + (info.kit ? ' · состав: ' + info.kit : '') : unitText(info); };
+  const extrasCell = offer => { const info = infoOf(offer); return info.extras === null || info.extras === undefined ? 'нет' : info.extras + ' · ' + (info.extrasKop === null || info.extrasKop === undefined ? 'стоимость уточняется' : rub(info.extrasKop)); };
+  if (typeof comparisonRowsV54 === 'function') {
+    const base = comparisonRowsV54;
+    comparisonRowsV54 = function (request, selected) {
+      const rows = base.apply(this, arguments);
+      try {
+        const per = rows.find(row => row.label === 'Товар за единицу без доставки');
+        if (per) per.values = per.values.map((value, i) => { const info = infoOf(selected[i], request); return !info.declared || info.error ? value : info.unit === 'piece' ? rub(info.rateKop) : 'см. единицу цены'; });
+        const at = Math.max(0, rows.findIndex(row => row.label === 'Цена предложения')) + 1;
+        const add = [{ label: 'Единица цены', values: selected.map(compareCell) }];
+        if (selected.some(o => { const i = infoOf(o, request); return i.extras !== null && i.extras !== undefined; })) add.push({ label: 'Дополнительные услуги', values: selected.map(extrasCell) });
+        rows.splice(at, 0, ...add);
+      } catch {}
+      return rows;
+    };
+  }
+  if (typeof detailedOfferComparisonMarkup === 'function') {
+    const base = detailedOfferComparisonMarkup;
+    detailedOfferComparisonMarkup = function (request, selected) {
+      const html = base.apply(this, arguments);
+      try {
+        const row = `<tr class="unit-compare-row-v122"><th scope="row">Единица цены</th>${selected.map(o => `<td>${safe(compareCell(o))}</td>`).join('')}</tr>`;
+        return html.replace(/(<tr class="[^"]*"><th scope="row">Цена продавца<\/th>(?:<td>.*?<\/td>)+<\/tr>)/s, '$1' + row);
+      } catch { return html; }
+    };
+  }
+
+  /* ---------- Показ: совместные покупки — цена за штуку и сумма на всех ---------- */
+  if (typeof crowdPricePanelV44 === 'function') {
+    const base = crowdPricePanelV44;
+    crowdPricePanelV44 = function (c, full = false) {
+      const html = base.apply(this, arguments);
+      try {
+        if (!full) return html;
+        const best = c.best_price != null ? Number(c.best_price) : crowdPricingV201(c).best, members = Math.max(0, Number(c.members) || 0), each = best != null ? kop(Number(best).toFixed(2)) : null;
+        const note = each !== null && members > 0
+          ? `Цена указана за штуку — одинаковая для каждого участника. Сейчас участников: ${members}; на всех: ${rub(each)} × ${members} = ${rub(each * members)} без доставки.`
+          : 'Цены в совместной покупке указаны за штуку — для каждого участника.';
+        const t = tpl(html), box = t.content.querySelector('.crowd-prices-v44'); if (!box) return html;
+        box.insertAdjacentHTML('beforeend', `<p class="small muted unit-crowd-v122" data-unit-crowd-v122>${safe(note)}</p>`);
+        return t.innerHTML;
+      } catch { return html; }
+    };
+  }
+
+  /* ---------- Показ: вопрос продавцу о неуказанной единице ---------- */
+  if (typeof clarifyOffer === 'function') {
+    const base = clarifyOffer;
+    clarifyOffer = async function (id) {
+      const result = await base.apply(this, arguments);
+      try {
+        const offer = (typeof offers !== 'undefined' ? offers : []).find(o => o.id === id), input = document.querySelector('.overlay.show #modal .chat-composer [name=body]');
+        if (offer && input && document.getElementById('chatMessages')?.dataset.offerId === id && !infoOf(offer).declared && /^Здравствуйте! Подскажи, пожалуйста, /.test(input.value) && !/за что указана цена/.test(input.value)) {
+          const ask = 'за что указана цена — за штуку, комплект, час или всю работу';
+          input.value = input.value.includes('подробности твоего предложения') ? input.value.replace('подробности твоего предложения', ask) : input.value.replace(/\.$/, ', а также ' + ask + '.');
+        }
+      } catch {}
+      return result;
+    };
+  }
+
+  /* ---------- Показ: подписи возле сумм в списках, переписке и карточках желаний ---------- */
+  const note = (host, key, text, kind, where = 'beforeend') => {
+    let node = host.parentElement?.querySelector(`:scope > [data-unit-near-v122="${key}"]`) || host.querySelector(`:scope > [data-unit-near-v122="${key}"]`);
+    if (!node) { node = document.createElement('span'); node.className = 'unit-near-v122'; node.dataset.unitNearV122 = key; where === 'afterend' ? host.after(node) : host.append(node); }
+    if (node.textContent !== text) node.textContent = text;
+    if (node.dataset.unitV122 !== kind) node.dataset.unitV122 = kind;
+  };
+  const wishKind = unit => unit.declared ? unit.code : 'unknown';
+  /* Условия выбранной сделки (если их уже загрузил модуль сводки): в переписке показываются они, а не исходное предложение. */
+  const dealTerms = offer => { try { return window.gimiSummaryV122?.termsForOffer(offer.id) || null; } catch { return null; } };
+  function decorate() {
+    try {
+      const rows = typeof requests !== 'undefined' ? requests : [], list = typeof offers !== 'undefined' ? offers : [];
+      for (const card of document.querySelectorAll('.wish-card[data-wish-id] .wish-budget')) {
+        const request = rows.find(r => r.id === card.closest('[data-wish-id]').dataset.wishId); if (!request) continue;
+        const unit = wishUnit(request.description, quantityOf(request));
+        note(card, 'wish', unit.label, wishKind(unit));
+      }
+      const modalNode = document.querySelector('.overlay.show #modal');
+      if (modalNode) {
+        const id = modalNode.querySelector('#requestOffers')?.dataset.requestId, price = modalNode.querySelector('.request-price-v49 .price'), request = id && rows.find(r => r.id === id);
+        if (price && request) { const unit = wishUnit(request.description, quantityOf(request)); note(price, 'wish', unit.label, wishKind(unit), 'afterend'); }
+        for (const node of modalNode.querySelectorAll('.chat-offer-summary [data-auction-offer-price]')) {
+          const offer = list.find(o => o.id === node.dataset.auctionOfferPrice); if (!offer) continue;
+          const agreed = dealTerms(offer), info = agreed ? parse(agreed.price, agreed.description) : infoOf(offer);
+          if (!info.declared && !agreed) info.lot = quantityOf(requestOf(offer)) > 1 ? quantityOf(requestOf(offer)) : null;
+          const text = (agreed && agreed.changed ? `По условиям сделки: ${info.open ? 'ставка ' + rub(info.rateKop) : rub(info.priceKop)} · ` : '') + nearText(info);
+          note(node, 'offer', text, info.declared && !info.error ? info.unit : info.lot ? 'lot' : 'unknown', 'afterend');
+        }
+      }
+      for (const card of document.querySelectorAll('#chatList .card[onclick^="openChat("]')) {
+        const id = card.getAttribute('onclick').match(/openChat\('([^']+)'/)?.[1], offer = list.find(o => o.id === id), line = card.querySelector('p.muted.small'); if (!offer || !line) continue;
+        const info = infoOf(offer);
+        note(line, 'offer', ' · ' + nearText(info), info.declared && !info.error ? info.unit : info.lot ? 'lot' : 'unknown');
+      }
+    } catch (error) { console.warn('Гими 122: подписи единицы цены', error); }
+  }
+  let queued = false;
+  const queue = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; decorate(); }); };
+  new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true });
+  CORE.refresh = queue;
+  queue();
+})();
+
+;
+/* summary-v122.js */
+/* Гими 122 — краткая сводка перед подтверждением.
+   1. Выбор продавца: прежняя сводка (openSelectionV58 / selectionSummaryV58 / confirmSelectionV58) расширена —
+      товар и продавец, количество и единица цены, базовая стоимость, доставка и дополнительные услуги отдельно,
+      итог или прямо названные неуточнённые расходы, срок и получение, «что подтверждается сейчас» и «что дальше».
+      Открытие сводки ничего не подтверждает. Сервер (gimi_selection_v122) сверяет версию условий целиком:
+      если что-то изменилось, пока сводка была открыта, показывается «было → стало» и нужно подтвердить заново.
+      Повтор после потерянного ответа второй сделки не создаёт.
+   2. Сделка: блок «Условия сделки» (цена и её единица), предложение продавца изменить условия и экран покупателя
+      «Проверьте новые условия» с кнопкой «Принять новые условия» (gimi_deal_terms_v122).
+      Шаг «Подтвердить согласованные условия» открывает сводку и сверяет версию условий.
+   Пока серверная часть не установлена, выбор и этапы сделки работают по-прежнему. */
+(() => {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  const U = window.gimiPriceUnitV122;
+  if (!U) return;
+
+  const NBSP = ' ';
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tpl = html => { const t = document.createElement('template'); t.innerHTML = html; return t; };
+  const me = () => (typeof user !== 'undefined' && user ? user.id : null);
+  const list = name => { try { return name === 'offers' ? offers : name === 'requests' ? requests : deals; } catch { return []; } };
+  const quantityOf = request => { try { return typeof quantityForV55 === 'function' ? quantityForV55(request) : Number(request?.quantity) || 1; } catch { return 1; } };
+  const isGoods = category => { try { return !!offerGoodsCategory(category); } catch { return false; } };
+  const when = iso => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; };
+  const day = text => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(text || '')); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
+  const stamp = () => { try { return accountStampV29(); } catch { return String(me()); } };
+  const current = value => { try { return accountCurrentV29(value); } catch { return value === String(me()); } };
+  const view = (key, open) => { try { if (typeof enterViewV50 === 'function') enterViewV50(key, open); } catch {} };
+  const say = text => { try { toast(text); } catch {} };
+  const uuid = () => { try { if (crypto.randomUUID) return crypto.randomUUID(); } catch {} const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`; };
+
+  /* ---------- Сервер ---------- */
+  let unavailable = false;                                     // серверная часть ещё не установлена — прежнее поведение
+  const missing = error => ['PGRST202', '42883', '3F000'].includes(String(error?.code || '')) || Number(error?.status) === 404 || /could not find the function/i.test(String(error?.message || ''));
+  const offline = error => !error?.code && !error?.status;
+  const stale = error => String(error?.code || '') === '40001';
+  async function call(fn, action, data) {
+    let answer;
+    try { answer = await db.rpc(fn, { p_action: action, p_data: data }); } catch (error) { throw { message: String(error?.message || error), code: '' }; }
+    if (answer.error) { if (answer.status && !answer.error.status) answer.error.status = answer.status; throw answer.error; }
+    return answer.data;
+  }
+  const explain = (error, retrySafe) => offline(error)
+    ? 'Нет связи с сервером: запрос не отправлен или ответ не дошёл.' + (retrySafe ? ' Повторите — действие не выполнится дважды.' : ' Проверьте интернет и повторите.')
+    : missing(error) ? 'Серверное обновление ещё не установлено. Обратитесь к владельцу сайта.' : String(error?.message || 'Не удалось выполнить действие');
+
+  /* ---------- Общие строки сводки ---------- */
+  const availabilityText = a => !a || !a.status ? null : a.status === 'in_stock' ? 'в наличии' : a.status === 'to_order' ? 'под заказ' : a.status === 'expected' ? 'сейчас нет, ожидается ' + ([day(a.from), day(a.to)].filter(Boolean).filter((x, i, all) => all.indexOf(x) === i).join(' — ') || 'дата уточняется') : 'наличие уточняется';
+  function look(terms, category, quantity) {
+    const info = U.parse(terms.price, terms.description);
+    if (!info.declared) info.lot = quantity > 1 ? quantity : null;
+    const goods = isGoods(category), ship = U.shipping(terms.description), total = U.totals(info, ship, { goods });
+    const known = info.declared && !info.error;
+    return { info, goods, ship, total, known, clear: known || !!info.lot };   // clear: понятно, за что названа сумма
+  }
+  const shipText = v => v.ship.state === 'pickup' ? 'самовывоз · 0' + NBSP + '₽' : v.ship.state === 'free' ? 'бесплатно' : v.ship.state === 'fixed' ? U.rub(v.ship.kop) : 'не уточнена';
+  function termRows(terms, category, quantity) {
+    const v = look(terms, category, quantity), i = v.info, offer = { price: terms.price, description: terms.description || '' };
+    const term = fn => { try { return fn(); } catch { return 'Нужно уточнить'; } };
+    const rows = [
+      ['quantity', 'Количество и единица цены', `${safe(U.countText(i, quantity))} · ${v.known ? 'цена ' + safe(i.label) : v.clear ? 'цена за всё количество' : safe(U.UNKNOWN.toLowerCase())}`],
+      ['base', i.open ? 'Базовая стоимость — ставка' : i.estimated ? 'Базовая стоимость — предполагаемая' : 'Базовая стоимость', i.open
+        ? `${safe(U.rub(i.rateKop))} за час<small>сумма не определена: часы не согласованы</small>`
+        : `${safe(U.rub(i.baseKop))}${v.known && i.unit !== 'job' && !(i.count === 1) ? `<small>${safe(U.calcText(i))}</small>` : v.known ? `<small>${safe(i.label)}</small>` : ''}`]
+    ];
+    if (v.known && i.kit) rows.push(['kit', 'Состав комплекта', safe(i.kit)]);
+    if (v.goods) rows.push(['shipping', 'Доставка', safe(shipText(v))]);
+    if (i.extras !== null && i.extras !== undefined) rows.push(['extras', 'Дополнительные услуги', `${safe(i.extras)}<small>${i.extrasKop === null || i.extrasKop === undefined ? 'стоимость не уточнена' : safe(U.rub(i.extrasKop))}</small>`]);
+    rows.push(['total', 'Итого', v.total.totalKop !== null
+      ? `<b>${safe(U.rub(v.total.totalKop))}</b>${i.estimated ? '<small>предполагаемая сумма: зависит от фактических часов</small>' : ''}`
+      : `<b>не определён</b><small>не уточнено: ${safe(v.total.unknown.join(', '))}${v.total.knownKop && !i.open ? ' · известная часть: ' + safe(U.rub(v.total.knownKop)) : ''}</small>`]);
+    rows.push(['term', v.goods ? 'Срок передачи' : 'Срок выполнения', safe(term(() => offerDaysTextV33(offer)))]);
+    rows.push(['handover', 'Получение', safe(v.goods ? term(() => offerDeliveryText(offer)) : 'Выполнение работы по согласованным условиям')]);
+    if (terms.availability) rows.push(['availability', 'Наличие', safe(availabilityText(terms.availability))]);
+    if (terms.valid_until) rows.push(['valid', 'Цена действует до', safe(when(terms.valid_until))]);
+    return { view: v, html: `<dl class="summary-list-v122">${rows.map(([key, label, value]) => `<div data-sum-row-v122="${key}"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>` };
+  }
+  /* У версии из памяти страницы (local) сведений о наличии нет — берём их из серверной версии, чтобы не показывать мнимое отличие. */
+  const forDiff = (terms, server = null) => ({ price: terms.price, description: terms.description || '', quantity: terms.quantity, validUntil: when(terms.valid_until) || '', availability: availabilityText((terms.local && server ? server : terms).availability) || 'не указано' });
+  function diffMarkup(before, after, category, quantity, caption) {
+    const rows = U.diff(before, after, { goods: isGoods(category), quantity });
+    if (!rows.length) return '';
+    return `<table class="summary-diff-v122" data-summary-diff-v122><caption>${safe(caption)}</caption><thead><tr><th scope="col">Условие</th><th scope="col">Было</th><th scope="col">Стало</th></tr></thead><tbody>${rows.map(row => `<tr><th scope="row">${safe(row.label)}</th><td><del>${safe(row.was)}</del></td><td><ins>${safe(row.now)}</ins></td></tr>`).join('')}</tbody></table>`;
+  }
+  const unknownNotes = (v, offerId, buyer) => [
+    !v.clear ? `<p class="notice small" data-summary-unit-unknown-v122><b>${safe(U.UNKNOWN)}.</b> Продавец не указал, за что названа сумма — за штуку, комплект, час или всю работу.${buyer && offerId ? ` <button type="button" class="mini-link" onclick="clarifyOffer('${safe(offerId)}')">Уточнить у продавца</button>` : ''}</p>` : '',
+    v.info.open ? '<p class="notice small" data-summary-hours-v122><b>Итоговая сумма не определена.</b> Указана ставка за час, количество часов не согласовано — фиксированной стоимости пока нет.</p>' : '',
+    v.total.unknown.filter(x => x !== 'количество часов').length ? `<p class="notice small" data-summary-unknown-v122><b>Не входит в итог:</b> ${safe(v.total.unknown.filter(x => x !== 'количество часов').join(', '))}. Эти расходы не уточнены и могут увеличить сумму.</p>` : ''
+  ].join('');
+  const alertBox = (host, text, extra = '') => { if (!host) return; host.hidden = !text; host.innerHTML = text ? `<span>${safe(text)}</span>${extra}` : ''; if (text) { host.tabIndex = -1; try { host.focus({ preventScroll: false }); } catch {} } };
+
+  /* ══════════════════ Выбор продавца ══════════════════ */
+  let sel = null;   // { id, chat, stamp, shown, state, was, renewed, loading, failed, busy }
+  const localVersion = (o, r) => { let until = o.valid_until || null; try { until = until || tradeOfferMetaV55.get(o.id)?.valid_until || null; } catch {} return { local: true, price: o.price, description: o.description || '', quantity: quantityOf(r), valid_until: until }; };
+  const sameVersion = (a, b, full) => U.kop(Number(a.price).toFixed(2)) === U.kop(Number(b.price).toFixed(2)) && (a.description || '') === (b.description || '') && Number(a.quantity) === Number(b.quantity)
+    && Math.floor((Date.parse(a.valid_until || '') || 0) / 1000) === Math.floor((Date.parse(b.valid_until || '') || 0) / 1000) && (!full || JSON.stringify(a.availability || null) === JSON.stringify(b.availability || null));
+  function localBlockers(o) { let reason = ''; try { reason = offerUnavailableV55(o) || ''; } catch {} return reason ? [{ code: 'local', text: reason, next: /отклонен/i.test(reason) ? 'offer' : 'chat' }] : []; }
+  const blockersOf = (ctx, o) => ctx?.state ? ctx.state.blockers || [] : localBlockers(o);
+  function blockerMarkup(b, o, r, ctx) {
+    const next = b.next === 'chat' ? `<button type="button" class="mini-link" onclick="openChat('${safe(o.id)}')">Написать продавцу</button>`
+      : b.next === 'deal' && ctx?.state?.deal_id ? `<button type="button" class="mini-link" onclick="openDealFlow('${safe(ctx.state.deal_id)}')">Открыть сделку</button>`
+      : b.next === 'offer' ? '<button type="button" class="mini-link" onclick="arrowBackV50()">Вернуться к предложению</button>'
+      : `<button type="button" class="mini-link" onclick="showRequest('${safe(r.id)}')">Открыть желание</button>`;
+    return `<p class="summary-block-v122" role="alert" data-summary-blocker-v122="${safe(b.code)}"><b>Выбрать сейчас нельзя.</b> ${safe(b.text)} ${next}</p>`;
+  }
+  function selectionInner(o, r) {
+    const ctx = sel && sel.id === o.id ? sel : null, n = quantityOf(r);
+    const terms = ctx?.shown || localVersion(o, r), built = termRows(terms, r.category, n), v = built.view;
+    const blockers = blockersOf(ctx, o);
+    const changed = ctx?.was ? diffMarkup(forDiff(ctx.was, terms), forDiff(terms), r.category, n, 'Что изменилось') : '';
+    let status = '';
+    try { if (typeof offerStatusMarkupV55 === 'function') status = offerStatusMarkupV55({ ...o, price: terms.price, description: terms.description, valid_until: terms.valid_until || o.valid_until }); } catch {}
+    const goods = v.goods, loose = !v.clear || v.total.totalKop === null;
+    return `<h3 id="summaryTitleV122">${safe(r.title)}</h3>
+      ${ctx?.state ? `<p class="small muted" data-summary-seller-v122>Продавец: ${safe(ctx.state.seller_name)}</p>` : ctx && !ctx.failed && !unavailable ? '<p class="small muted" data-summary-seller-v122>Продавец: имя загружается…</p>' : ''}
+      ${ctx?.was ? `<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>${ctx.renewed ? 'Условия изменились, пока сводка была открыта.' : 'Условия предложения изменились с момента, когда вы его открыли.'}</b> Ничего не подтверждено. Проверьте, что стало, и подтвердите заново.${changed || '<p class="small">Изменились срок действия цены или наличие — проверьте строки ниже.</p>'}</div>` : ''}
+      ${blockers.map(b => blockerMarkup(b, o, r, ctx)).join('')}
+      ${built.html}
+      ${unknownNotes(v, o.id, true)}
+      ${status}
+      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Вы выбираете этого продавца и условия из этой сводки. Желание закроется для новых предложений; остальные продавцы увидят, что выбрано другое предложение.</p><p class="small muted">Оплата и получение этим шагом не подтверждаются.${loose ? ' Неуточнённые условия остаются открытыми — их нужно согласовать до передачи.' : ''}</p></div>
+      <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>${loose ? 'Уточните недостающее в чате: продавец оформит уточнение в сделке, а вы увидите «было → стало» и примете его или отклоните.' : 'Откроется сделка и переписка с продавцом.'}</li><li>Обе стороны подтверждают согласованные условия.</li><li>${goods ? 'Продавец передаёт товар, вы подтверждаете получение.' : 'Продавец выполняет работу, вы принимаете результат.'}</li></ol></div>
+      <p class="small muted" role="status" data-summary-load-v122>${ctx && !ctx.state && !ctx.failed && !unavailable ? 'Сверяем условия с сервером…' : ''}</p>`;
+  }
+  if (typeof selectionSummaryV58 === 'function') {
+    const base = selectionSummaryV58;
+    selectionSummaryV58 = function (o, r) {
+      const html = base.apply(this, arguments);
+      try {
+        const t = tpl(html), section = t.content.querySelector('section.selection-summary-v58');
+        if (!section || !o?.id || !r) return html;
+        section.classList.add('summary-v122'); section.dataset.summaryV122 = o.id; section.setAttribute('aria-labelledby', 'summaryTitleV122');
+        section.innerHTML = selectionInner(o, r);
+        return t.innerHTML;
+      } catch (error) { console.warn('Гими 122: сводка выбора', error); return html; }
+    };
+  }
+  function redrawSelection(ctx) {
+    if (sel !== ctx) return;
+    const o = list('offers').find(x => x.id === ctx.id), r = list('requests').find(x => x.id === o?.request_id);
+    const section = document.querySelector(`.overlay.show #modal section[data-summary-v122="${CSS.escape(ctx.id)}"]`);
+    if (!o || !r || !section) return;
+    section.innerHTML = selectionInner(o, r);
+    const button = document.querySelector('.overlay.show #modal [data-select-confirm-v122]'), blocked = blockersOf(ctx, o).length > 0;
+    if (button) {
+      button.textContent = ctx.failed ? 'Повторить сверку условий' : ctx.was ? 'Выбрать продавца на новых условиях' : 'Выбрать продавца';
+      if (!ctx.busy) button.disabled = blocked;
+      blocked ? button.setAttribute('aria-describedby', 'summaryTitleV122') : button.removeAttribute('aria-describedby');
+    }
+    alertBox(document.querySelector('.overlay.show #modal [data-summary-error-v122]'), ctx.failed || '');
+    try { U.refresh(); } catch {}
+  }
+  /* Принять ответ сервера: запомнить показанную версию; если она отличается от прежней — показать «было → стало». */
+  function takeState(ctx, state, renewed) {
+    const o = list('offers').find(x => x.id === ctx.id), r = list('requests').find(x => x.id === o?.request_id);
+    const before = ctx.shown || (o && r ? localVersion(o, r) : null), now = state.version;
+    if (before && !sameVersion(before, now, !!ctx.shown)) { ctx.was = before; ctx.renewed = renewed; }
+    ctx.state = state; ctx.shown = now; ctx.failed = '';
+    if (o) { o.price = Number(now.price); o.description = now.description; }   // остальные экраны покажут те же условия
+  }
+  function loadSelection(ctx) {
+    ctx.failed = '';
+    ctx.loading = call('gimi_selection_v122', 'terms', { offer_id: ctx.id }).then(state => {
+      if (sel !== ctx || !current(ctx.stamp)) return;
+      takeState(ctx, state, false);
+    }).catch(error => {
+      if (sel !== ctx) return;
+      if (missing(error)) unavailable = true; else ctx.failed = 'Не удалось сверить условия с сервером. ' + explain(error, false);
+    }).then(() => redrawSelection(ctx));
+    return ctx.loading;
+  }
+  if (typeof openSelectionV58 === 'function' && typeof confirmSelectionV58 === 'function') {
+    const baseConfirm = confirmSelectionV58;
+    openSelectionV58 = function (id, chat = false) {
+      if (!requireAuth()) return;
+      const o = list('offers').find(x => x.id === id), r = list('requests').find(x => x.id === o?.request_id);
+      if (!o || r?.buyer_id !== me()) return say('Выбор доступен покупателю');
+      if (list('deals').some(d => d.request_id === r.id)) return say('Продавец уже выбран');
+      const ctx = sel = { id, chat: !!chat, stamp: stamp(), shown: null, state: null, was: null, renewed: false, failed: '', busy: false, loading: null };
+      try { selectionSnapshotV58 = { id, price: o.price, description: o.description || '', stamp: ctx.stamp }; } catch {}
+      view('selection:' + id, () => openSelectionV58(id, chat));
+      modal({ title: 'Проверьте условия перед выбором', body: selectionSummaryV58(o, r) + `<div class="summary-actions-v122" data-summary-actions-v122>
+        <p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
+        <button class="btn block" type="button" data-main-action-v51 data-select-confirm-v122 onclick="confirmSelectionV58('${safe(id)}',${!!chat},this)"${localBlockers(o).length ? ' disabled' : ''}>Выбрать продавца</button>
+        <button class="btn ghost block" type="button" onclick="openChat('${safe(id)}')">Уточнить в чате</button>
+        <button class="btn ghost block" type="button" data-summary-back-v122 onclick="arrowBackV50()">Вернуться к предложению</button></div>` });
+      if (!unavailable) loadSelection(ctx);
+    };
+    confirmSelectionV58 = async function (id, chat, button) {
+      const ctx = sel;
+      if (!ctx || ctx.id !== id) return baseConfirm.apply(this, arguments);
+      if (ctx.busy || button?.disabled) return;
+      if (!current(ctx.stamp)) return say('Аккаунт изменился. Откройте сводку заново.');
+      const error = document.querySelector('.overlay.show #modal [data-summary-error-v122]');
+      ctx.busy = true; button.disabled = true; button.setAttribute('aria-busy', 'true'); alertBox(error, '');
+      let legacy = false;
+      try {
+        if (ctx.failed && !unavailable) { await loadSelection(ctx); if (!unavailable) return; }   // сверка повторена: сначала показать условия
+        const seen = ctx.was;
+        await ctx.loading;
+        if (sel !== ctx || !current(ctx.stamp)) return;
+        if (unavailable) { legacy = true; return; }
+        if (!ctx.shown || ctx.failed || ctx.was !== seen) return;   // условия оказались другими — сначала их нужно увидеть
+        const o = list('offers').find(x => x.id === id), r = list('requests').find(x => x.id === o?.request_id);
+        if (ctx.state.blockers?.length) return;
+        const result = await call('gimi_selection_v122', 'select', { offer_id: id, expected: ctx.shown });
+        if (sel !== ctx || !current(ctx.stamp)) return;
+        if (result.ok) {
+          sel = null;
+          if (chat) { await refreshAll(); await openChat(id); say('Продавец выбран!'); }
+          else { closeModal(); await refreshAll(); if (r) showRequest(r.id); say('Продавец выбран! Договорись об условиях в чате.'); }
+          return;
+        }
+        takeState(ctx, result, true);                         // условия изменились: ничего не выбрано, нужна новая проверка
+        redrawSelection(ctx);
+        document.querySelector('.overlay.show #modal [data-summary-changed-v122]')?.scrollIntoView({ block: 'nearest' });
+      } catch (problem) {
+        if (sel !== ctx) return;
+        if (String(problem?.code) === '23505') { try { await refreshAll(); } catch {} alertBox(error, 'Продавец по этому желанию уже выбран.', ` <button type="button" class="mini-link" onclick="closeModal();showRequest('${safe(list('offers').find(x => x.id === id)?.request_id || '')}')">Открыть желание</button>`); }
+        else alertBox(error, offline(problem) ? 'Нет связи с сервером: выбор не отправлен или ответ не дошёл. Нажмите «Выбрать продавца» ещё раз — вторая сделка не появится.' : 'Не удалось выбрать продавца: ' + explain(problem, true));
+      } finally {
+        ctx.busy = false;
+        if (button.isConnected) { button.removeAttribute('aria-busy'); button.disabled = false; }
+        if (legacy) { sel = null; await baseConfirm.call(this, id, chat, button); }
+        else if (sel === ctx && button.isConnected) { const o = list('offers').find(x => x.id === id); button.disabled = !!o && blockersOf(ctx, o).length > 0; }
+      }
+    };
+  }
+
+  /* ══════════════════ Условия сделки ══════════════════ */
+  const dealStates = new Map();   // deal_id → состояние с сервера
+  const M = '.overlay.show #modal';
+  const dealOf = id => list('deals').find(d => d.id === id) || null;
+  const dealTerms = s => ({ price: s.price, description: s.description || '', quantity: s.quantity });
+  const pendingOld = s => ({ price: s.pending.old_price, description: s.pending.old_description || '', quantity: s.quantity });
+  const pendingNew = s => ({ price: s.pending.new_price, description: s.pending.new_description || '', quantity: s.quantity });
+  function keep(state) {
+    if (!state?.deal_id) return state;
+    dealStates.set(state.deal_id, state);
+    const d = dealOf(state.deal_id);
+    if (d && (d.offer_price == null || U.kop(Number(d.offer_price).toFixed(2)) !== U.kop(Number(state.price).toFixed(2)) || (d.offer_description ?? '') !== (state.description ?? ''))) { d.offer_price = Number(state.price); d.offer_description = state.description; try { U.refresh(); } catch {} }
+    return state;
+  }
+  async function dealGet(id) { return keep(await call('gimi_deal_terms_v122', 'get', { deal_id: id })); }
+  /* Для подписи возле суммы в переписке: действуют условия сделки, а не исходное предложение. */
+  function termsForOffer(offerId) {
+    const d = list('deals').find(x => x.offer_id === offerId), o = list('offers').find(x => x.id === offerId);
+    if (!d || d.offer_price == null) return null;
+    const changed = !!o && (U.kop(Number(d.offer_price).toFixed(2)) !== U.kop(Number(o.price).toFixed(2)) || (d.offer_description ?? '') !== (o.description ?? ''));
+    return { price: d.offer_price, description: d.offer_description || '', changed };
+  }
+  const historyLabel = { accepted: 'принято покупателем', declined: 'отклонено покупателем', withdrawn: 'отозвано продавцом' };
+  function dealTermsMarkup(s) {
+    const built = termRows(dealTerms(s), s.category, s.quantity), v = built.view, p = s.pending, id = safe(s.deal_id);
+    let pending = '';
+    if (p && s.role === 'buyer') pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="buyer"><b>Продавец предлагает изменить условия.</b> Они начнут действовать только после вашего согласия.${p.comment ? `<p class="small">Комментарий продавца: ${safe(p.comment)}</p>` : ''}<button type="button" class="btn block" data-deal-review-v122 onclick="gimiSummaryV122.review('${id}')">Проверить изменения</button></div>`;
+    else if (p) pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="${safe(s.role)}"><b>${p.mine ? 'Вы предложили изменить условия.' : 'Продавец предложил изменить условия.'}</b> Ждём ответа покупателя — до его согласия действуют прежние условия.${diffMarkup(pendingOld(s), pendingNew(s), s.category, s.quantity, 'Предложенные изменения')}${s.role === 'seller' ? `<button type="button" class="btn ghost block" data-deal-withdraw-v122 onclick="gimiSummaryV122.withdraw('${id}',this)">Отозвать предложение</button>` : ''}</div>`;
+    const history = (s.history || []).length ? `<details class="deal-terms-history-v122"><summary>История изменений условий</summary><ol>${s.history.map(h => `<li><b>${safe(when(h.created_at))}</b> — ${safe(historyLabel[h.status] || h.status)}${h.comment ? `<br><span class="small muted">Комментарий: ${safe(h.comment)}</span>` : ''}${diffMarkup({ price: h.old_price, description: h.old_description, quantity: s.quantity }, { price: h.new_price, description: h.new_description, quantity: s.quantity }, s.category, s.quantity, 'Было и стало')}</li>`).join('')}</ol></details>` : '';
+    return `<h3>Условия сделки${s.revision > 1 ? ` <span class="chip">версия ${Number(s.revision)}</span>` : ''}</h3>
+      ${built.html}${unknownNotes(v, s.offer_id, false)}
+      ${pending}
+      ${s.can_propose ? `<button type="button" class="btn ghost block" data-deal-propose-v122 onclick="gimiSummaryV122.propose('${id}')">${v.known ? 'Изменить условия сделки' : 'Уточнить единицу цены и условия'}</button><p class="small muted">Новые условия начнут действовать только после согласия покупателя.</p>` : ''}
+      ${s.role === 'buyer' && !p && s.open && (!v.clear || v.total.totalKop === null) ? `<p class="small" data-deal-ask-v122>Чтобы зафиксировать недостающее, попросите продавца уточнить условия: вы увидите «было → стало» и сможете принять их или отклонить. <button type="button" class="mini-link" onclick="openChat('${safe(s.offer_id)}')">Написать продавцу</button></p>` : ''}
+      ${s.role === 'staff' ? '<p class="small muted" data-deal-staff-v122>Условия согласуют покупатель и продавец. Вам они доступны для просмотра.</p>' : ''}
+      ${history}`;
+  }
+  async function loadDealTerms(host) {
+    const id = host.dataset.dealTermsV122, actor = me();
+    host.dataset.loadedV122 = '1';
+    try {
+      const state = await dealGet(id);
+      if (me() !== actor || !host.isConnected) return;
+      host.innerHTML = dealTermsMarkup(state);
+    } catch (error) {
+      if (me() !== actor || !host.isConnected) return;
+      if (missing(error)) { unavailable = true; host.remove(); return; }
+      host.innerHTML = `<h3>Условия сделки</h3><p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" onclick="gimiSummaryV122.reload(this)">Повторить</button>`;
+    }
+  }
+  const termsBlock = id => `<section class="deal-terms-v122" data-deal-terms-v122="${safe(id)}" aria-label="Условия сделки"><h3>Условия сделки</h3><p class="small muted" role="status">Загружаем условия…</p></section>`;
+  if (typeof dealFlowMarkup === 'function') {
+    const base = dealFlowMarkup;
+    dealFlowMarkup = function (s) {
+      const html = base.apply(this, arguments);
+      try {
+        if (unavailable || !s?.deal_id) return html;
+        const block = termsBlock(s.deal_id);
+        const t = tpl(html), anchor = t.content.querySelector('[data-handover-v55]');
+        if (anchor) anchor.insertAdjacentHTML('afterend', block); else t.content.prepend(tpl(block).content);
+        return t.innerHTML;
+      } catch { return html; }
+    };
+  }
+  let queued = false;
+  new MutationObserver(() => {
+    if (queued) return; queued = true;
+    requestAnimationFrame(() => {
+      queued = false; if (unavailable || !me()) return;
+      /* Назначенный сотрудник магазина (v120) смотрит сделку на своём экране: условия показываются и там — только для просмотра. */
+      try {
+        const team = document.querySelector('.overlay.show #modal [data-team-deal-v120]'), facts = team?.querySelector('.team-facts-v120'), key = typeof viewCurrentV50 !== 'undefined' ? String(viewCurrentV50?.key || '') : '';
+        if (facts && key.startsWith('team-deal:') && !team.querySelector('[data-deal-terms-v122]')) facts.insertAdjacentHTML('afterend', termsBlock(key.slice(10)));
+      } catch {}
+      for (const host of document.querySelectorAll('#dealFlowPanel [data-deal-terms-v122]:not([data-loaded-v122]), #modal [data-team-deal-v120] [data-deal-terms-v122]:not([data-loaded-v122])')) void loadDealTerms(host);
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  const reopenDeal = id => { try { return openDealFlow(id); } catch {} };
+
+  /* ---------- Продавец: предложить новые условия ---------- */
+  const draft = { key: null, deal: null };
+  function proposeMarkup(s) {
+    const i = U.parse(s.price, s.description), known = i.declared && !i.error, goods = isGoods(s.category), ship = U.shipping(s.description), id = safe(s.deal_id);
+    const rate = known && i.unit !== 'job' ? U.moneyText(i.rateKop) : known ? U.moneyText(i.priceKop) : '';
+    const option = (value, label, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${label}</option>`;
+    return `<form class="terms-form-v122" data-terms-form-v122="${id}" novalidate>
+      <p class="small muted">Сейчас действует: ${safe(known ? U.calcText(i) : U.rub(i.priceKop) + ' · ' + U.unitText(i))}. Покупатель увидит «было → стало» и решит, принять ли изменения.</p>
+      <label class="fieldset"><span class="fieldlabel">Цена указана</span><select class="field" name="terms_unit" required>${known ? '' : '<option value="" selected disabled>Выберите единицу цены</option>'}${Object.entries(U.UNITS).map(([code, label]) => option(code, label, known && i.unit === code)).join('')}</select></label>
+      <label class="fieldset"><span class="fieldlabel" data-terms-price-label-v122>Цена, ₽</span><input class="field" name="price_unit" type="number" inputmode="decimal" min="0.01" max="1000000000" step="0.01" required value="${safe(rate)}"></label>
+      <p class="small muted" data-terms-row-v122="piece" hidden>Количество по сделке: ${Number(s.quantity) || 1}${NBSP}шт. — сумма считается автоматически.</p>
+      <label class="fieldset" data-terms-row-v122="count" hidden><span class="fieldlabel">Количество комплектов</span><input class="field" name="terms_count" type="number" inputmode="numeric" min="1" max="10000" step="1" value="${known && i.unit === 'kit' ? i.count : 1}"></label>
+      <label class="fieldset" data-terms-row-v122="kit" hidden><span class="fieldlabel">Состав комплекта</span><input class="field" name="terms_kit" maxlength="300" value="${safe(known && i.kit ? i.kit : '')}"></label>
+      <label class="fieldset" data-terms-row-v122="hours" hidden><span class="fieldlabel">Согласовано часов — пусто, если ещё не согласовано</span><input class="field" name="terms_hours" type="number" inputmode="decimal" min="0.5" max="10000" step="0.5" value="${known && i.hours !== null ? i.hours : ''}"></label>
+      <label class="fieldset"><span class="fieldlabel">Дополнительные услуги — необязательно</span><input class="field" name="terms_extras" maxlength="200" value="${safe(i.extras ?? '')}"></label>
+      <label class="fieldset"><span class="fieldlabel">Стоимость дополнительных услуг, ₽ — пусто, если не уточнена</span><input class="field" name="price_extras" type="number" inputmode="decimal" min="0" max="1000000000" step="0.01" value="${i.extrasKop === null || i.extrasKop === undefined ? '' : safe(U.moneyText(i.extrasKop))}"></label>
+      ${goods ? `<label class="fieldset"><span class="fieldlabel">Получение товара</span><select class="field" name="terms_delivery">${ship.delivery && ['Самовывоз', 'Доставка', 'Самовывоз и доставка'].includes(ship.delivery) ? '' : option('', 'не менять', true)}${['Самовывоз', 'Доставка', 'Самовывоз и доставка'].map(x => option(x, x, ship.delivery === x)).join('')}</select></label>
+      <label class="fieldset" data-terms-row-v122="shipping" hidden><span class="fieldlabel">Оплата доставки</span><select class="field" name="terms_shipping">${option('unknown', 'по договорённости — стоимость не уточнена', !['free', 'fixed'].includes(ship.state))}${option('free', 'бесплатно', ship.state === 'free')}${option('fixed', 'фиксированная стоимость', ship.state === 'fixed')}</select></label>
+      <label class="fieldset" data-terms-row-v122="shipping_cost" hidden><span class="fieldlabel">Стоимость доставки, ₽</span><input class="field" name="price_shipping" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="${ship.state === 'fixed' ? ship.kop / 100 : ''}"></label>` : ''}
+      <label class="fieldset"><span class="fieldlabel">Комментарий для покупателя — необязательно</span><input class="field" name="terms_comment" maxlength="300" placeholder="Например: уточнили количество часов"></label>
+      <p class="unit-total-v122" role="status" aria-live="polite" data-terms-preview-v122></p>
+      <p class="qa-error" role="alert" data-terms-error-v122 hidden></p>
+      <button class="btn block" type="submit" data-main-action-v51 data-terms-send-v122>Отправить покупателю на согласование</button>
+      <button class="btn ghost block" type="button" onclick="openDealFlow('${id}')">Вернуться к сделке</button></form>`;
+  }
+  function readTerms(form, s) {
+    const el = form.elements, unit = el.terms_unit.value, goods = !!el.terms_delivery;
+    const plan = U.compose({ unit, unitPrice: el.price_unit.value, count: el.terms_count.value, hours: el.terms_hours.value, kit: el.terms_kit.value, quantity: Number(s.quantity) || 1, extras: el.terms_extras.value, extrasCost: el.price_extras.value });
+    if (plan.error) return { plan };
+    const terms = { unit, extras: String(el.terms_extras.value || '').trim() || null };
+    if (unit === 'job') terms.total = U.moneyText(plan.priceKop); else terms.unit_price = U.moneyText(plan.rateKop);
+    if (unit === 'kit') { terms.count = String(plan.count); terms.kit = String(el.terms_kit.value).trim(); }
+    if (unit === 'hour') terms.hours = plan.hours === null ? '' : String(plan.hours);
+    if (terms.extras && plan.extrasKop !== null && plan.extrasKop !== undefined) terms.extras_cost = U.moneyText(plan.extrasKop);
+    if (goods && el.terms_delivery.value) {
+      terms.delivery = el.terms_delivery.value;
+      if (terms.delivery !== 'Самовывоз') {
+        terms.shipping = el.terms_shipping.value;
+        if (terms.shipping === 'fixed') {
+          const cost = String(el.price_shipping.value || '').trim();
+          if (!/^\d{1,10}$/.test(cost) || Number(cost) > 1000000000) return { plan: { error: 'Стоимость доставки — целое число рублей от 0 до 1 000 000 000', field: 'shipping' } };
+          terms.shipping_cost = cost;
+        }
+      }
+    }
+    return { plan, terms };
+  }
+  function syncTerms(form, s) {
+    const el = form.elements, unit = el.terms_unit.value, delivery = el.terms_delivery?.value || '';
+    const on = { piece: unit === 'piece', count: unit === 'kit', kit: unit === 'kit', hours: unit === 'hour', shipping: !!delivery && delivery !== 'Самовывоз', shipping_cost: !!delivery && delivery !== 'Самовывоз' && el.terms_shipping?.value === 'fixed' };
+    for (const row of form.querySelectorAll('[data-terms-row-v122]')) { row.hidden = !on[row.dataset.termsRowV122]; const input = row.querySelector('input,select'); if (input) input.disabled = row.hidden; }
+    form.querySelector('[data-terms-price-label-v122]').textContent = { piece: 'Цена за штуку, ₽', kit: 'Цена за комплект, ₽', hour: 'Ставка за час, ₽', job: 'Цена за всю работу, ₽' }[unit] || 'Цена, ₽';
+    const { plan } = readTerms(form, s), preview = form.querySelector('[data-terms-preview-v122]');
+    const text = plan.error ? (String(el.price_unit.value || '').trim() && unit && plan.field !== 'price' ? plan.error : '')
+      : plan.open ? 'Итоговая сумма не определена: часы не согласованы. Покупатель увидит ставку за час.'
+      : `Базовая стоимость: ${U.rub(plan.priceKop)}${unit === 'hour' ? ' — предполагаемая сумма' : ''}. Доставка и дополнительные услуги показываются отдельно.`;
+    if (preview.textContent !== text) preview.textContent = text;
+    preview.classList.toggle('bad', !!plan.error && !!text);
+  }
+  async function propose(id) {
+    if (!me()) return;
+    view('deal-terms:' + id, () => propose(id));
+    modal({ title: 'Изменить условия сделки', body: `<section id="termsHostV122" class="loader" data-workspace-private>Загрузка…</section>` });
+    const host = document.getElementById('termsHostV122'), actor = me();
+    let s;
+    try { s = await dealGet(id); } catch (error) { if (host.isConnected && me() === actor) host.innerHTML = `<p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" onclick="gimiSummaryV122.propose('${safe(id)}')">Повторить</button>`; return; }
+    if (!host.isConnected || me() !== actor) return;
+    host.className = '';
+    if (!s.can_propose) { host.innerHTML = `<p class="notice">${s.pending ? 'Покупатель ещё не ответил на прежнее предложение. Отзовите его, чтобы отправить новое.' : s.role !== 'seller' ? 'Изменить условия предлагает продавец.' : 'На этом этапе условия уже не меняются.'}</p><button type="button" class="btn ghost block" onclick="openDealFlow('${safe(id)}')">Вернуться к сделке</button>`; return; }
+    if (draft.deal !== id || !draft.key) { draft.deal = id; draft.key = uuid(); }
+    host.innerHTML = proposeMarkup(s);
+    const form = host.querySelector('form'), error = form.querySelector('[data-terms-error-v122]'), button = form.querySelector('[data-terms-send-v122]');
+    const sync = () => { try { syncTerms(form, s); } catch {} };
+    form.addEventListener('input', sync); form.addEventListener('change', sync); sync();
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (form.dataset.busy) return;
+      const { plan, terms } = readTerms(form, s);
+      if (plan.error) { alertBox(error, plan.error); const field = form.elements[{ unit: 'terms_unit', price: 'price_unit', count: 'terms_count', kit: 'terms_kit', hours: 'terms_hours', extras: 'terms_extras', extrasCost: 'price_extras', shipping: 'price_shipping' }[plan.field] || 'price_unit']; try { field.setAttribute('aria-invalid', 'true'); field.focus(); } catch {} return; }
+      for (const field of form.querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
+      form.dataset.busy = '1'; button.disabled = true; button.setAttribute('aria-busy', 'true'); alertBox(error, '');
+      try {
+        keep(await call('gimi_deal_terms_v122', 'propose', { deal_id: id, revision: s.revision, key: draft.key, terms, comment: String(form.elements.terms_comment.value || '').trim() }));
+        if (me() !== actor) return;
+        draft.key = null;
+        say('Отправлено покупателю. Условия изменятся только после его согласия.');
+        reopenDeal(id);
+      } catch (problem) {
+        if (me() !== actor || !form.isConnected) return;
+        alertBox(error, explain(problem, true), stale(problem) ? ` <button type="button" class="mini-link" onclick="gimiSummaryV122.propose('${safe(id)}')">Открыть условия заново</button>` : '');
+      } finally { delete form.dataset.busy; if (button.isConnected) { button.disabled = false; button.removeAttribute('aria-busy'); } }
+    });
+  }
+  async function withdraw(id, button) {
+    const s = dealStates.get(id), actor = me();
+    if (!s?.pending || button.disabled) return;
+    button.disabled = true;
+    try { keep(await call('gimi_deal_terms_v122', 'withdraw', { deal_id: id, change_id: s.pending.id })); if (me() === actor) { say('Предложение отозвано. Действуют прежние условия.'); reopenDeal(id); } }
+    catch (error) { if (me() === actor) { say(explain(error, true)); if (stale(error)) reopenDeal(id); } }
+    finally { if (button.isConnected) button.disabled = false; }
+  }
+
+  /* ---------- Покупатель: «Проверьте новые условия» ---------- */
+  let rev = null;   // { id, stamp, state, renewed, busy }
+  function reviewMarkup(s, renewed) {
+    const id = safe(s.deal_id), p = s.pending;
+    if (!p) return `<section class="selection-summary-v58 summary-v122" data-terms-review-v122="${id}"><h3>${safe(s.title)}</h3><p class="notice" role="alert" data-terms-gone-v122>${renewed ? 'Пока сводка была открыта, продавец отозвал предложение или условия уже обновились. ' : ''}Сейчас нет изменений, которые ждут вашего ответа.</p>${termRows(dealTerms(s), s.category, s.quantity).html}</section><button type="button" class="btn block" onclick="openDealFlow('${id}')">Вернуться к сделке</button>`;
+    const built = termRows(pendingNew(s), s.category, s.quantity), v = built.view, goods = v.goods;
+    const loose = !v.clear || v.total.totalKop === null;
+    return `<section class="selection-summary-v58 summary-v122" data-terms-review-v122="${id}" aria-labelledby="summaryTitleV122">
+      <h3 id="summaryTitleV122">${safe(s.title)}</h3>
+      <p class="small muted" data-summary-seller-v122>Продавец: ${safe(s.seller_name)}</p>
+      ${renewed ? '<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>Условия изменились, пока сводка была открыта.</b> Ничего не принято. Проверьте их заново.</div>' : ''}
+      ${p.comment ? `<p class="small" data-terms-comment-v122>Комментарий продавца: ${safe(p.comment)}</p>` : ''}
+      ${diffMarkup(pendingOld(s), pendingNew(s), s.category, s.quantity, 'Что меняется: было → стало') || '<p class="small">Меняется описание условий — сверьте строки ниже.</p>'}
+      <h4>Условия после принятия</h4>
+      ${built.html}${unknownNotes(v, s.offer_id, false)}
+      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Вы принимаете новые условия сделки: они заменят прежние для обеих сторон.</p><p class="small muted">Этап сделки не меняется. Оплата и получение этим шагом не подтверждаются.</p></div>
+      <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>Сделка продолжится на новых условиях, прежние сохранятся в истории изменений.</li><li>${loose ? 'Неуточнённые расходы остаются открытыми — их можно зафиксировать следующим изменением.' : s.buyer_agreed && s.seller_agreed ? (goods ? 'Продавец передаёт товар, вы подтверждаете получение.' : 'Продавец выполняет работу, вы принимаете результат.') : 'Обе стороны подтверждают согласованные условия.'}</li></ol></div>
+    </section>
+    <div class="summary-actions-v122"><p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
+      <button class="btn block" type="button" data-main-action-v51 data-terms-accept-v122 onclick="gimiSummaryV122.decide('accept',this)"${s.can_decide ? '' : ' disabled'}>Принять новые условия</button>
+      <button class="btn ghost block" type="button" data-terms-decline-v122 onclick="gimiSummaryV122.decide('decline',this)"${s.can_decide ? '' : ' disabled'}>Отклонить — оставить прежние</button>
+      <button class="btn ghost block" type="button" onclick="openChat('${safe(s.offer_id)}')">Уточнить в чате</button>
+      <button class="btn ghost block" type="button" onclick="openDealFlow('${id}')">Вернуться к сделке</button></div>`;
+  }
+  async function review(id) {
+    if (!me()) return;
+    const ctx = rev = { id, stamp: stamp(), state: null, busy: false };
+    view('deal-review:' + id, () => review(id));
+    modal({ title: 'Проверьте новые условия', body: '<div id="reviewHostV122" class="loader" data-workspace-private>Загрузка…</div>' });
+    const host = document.getElementById('reviewHostV122');
+    try { ctx.state = await dealGet(id); }
+    catch (error) { if (rev === ctx && host.isConnected) { host.className = ''; host.innerHTML = `<p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" onclick="gimiSummaryV122.review('${safe(id)}')">Повторить</button>`; } return; }
+    if (rev !== ctx || !host.isConnected || !current(ctx.stamp)) return;
+    host.className = ''; host.innerHTML = reviewMarkup(ctx.state, false);
+  }
+  async function decide(action, button) {
+    const ctx = rev, host = document.getElementById('reviewHostV122');
+    if (!ctx?.state?.pending || ctx.busy || button.disabled || !host) return;
+    if (!current(ctx.stamp)) return say('Аккаунт изменился. Откройте сделку заново.');
+    const error = host.querySelector('[data-summary-error-v122]'), s = ctx.state, id = ctx.id;
+    ctx.busy = true; for (const b of host.querySelectorAll('[data-terms-accept-v122],[data-terms-decline-v122]')) b.disabled = true; button.setAttribute('aria-busy', 'true'); alertBox(error, '');
+    try {
+      keep(await call('gimi_deal_terms_v122', action, { deal_id: id, change_id: s.pending.id, revision: s.revision }));
+      if (rev !== ctx || !current(ctx.stamp)) return;
+      rev = null;
+      say(action === 'accept' ? 'Новые условия приняты.' : 'Изменение отклонено. Действуют прежние условия.');
+      reopenDeal(id);
+    } catch (problem) {
+      if (rev !== ctx || !host.isConnected) return;
+      if (stale(problem)) {                                    // условия или предложение изменились: показать заново, ничего не принято
+        try { ctx.state = await dealGet(id); if (rev === ctx && host.isConnected) { const same = ctx.state.pending && ctx.state.pending.id === s.pending.id && ctx.state.revision === s.revision; host.innerHTML = reviewMarkup(ctx.state, !same); if (same) alertBox(host.querySelector('[data-summary-error-v122]'), explain(problem, true)); } }
+        catch (again) { alertBox(error, explain(again, true)); }
+      } else alertBox(error, offline(problem) ? `Нет связи с сервером: ответ не отправлен или не дошёл. Нажмите кнопку ещё раз — дважды действие не выполнится.` : explain(problem, true));
+    } finally {
+      ctx.busy = false;
+      if (button.isConnected) button.removeAttribute('aria-busy');
+      if (rev === ctx && host.isConnected) for (const b of host.querySelectorAll('[data-terms-accept-v122],[data-terms-decline-v122]')) b.disabled = !ctx.state?.can_decide;
+    }
+  }
+
+  /* ---------- «Подтвердить согласованные условия»: сводка и сверка версии ---------- */
+  let agr = null;   // { id, stamp, state, busy }
+  function agreeMarkup(s, renewed) {
+    const id = safe(s.deal_id), built = termRows(dealTerms(s), s.category, s.quantity), v = built.view, mineAgreed = s.role === 'buyer' ? s.buyer_agreed : s.seller_agreed;
+    const loose = !v.clear || v.total.totalKop === null, other = s.role === 'buyer' ? 'продавец' : 'покупатель', otherAgreed = s.role === 'buyer' ? s.seller_agreed : s.buyer_agreed;
+    const block = s.pending ? `<p class="summary-block-v122" role="alert" data-summary-blocker-v122="pending"><b>Подтвердить сейчас нельзя.</b> ${s.role === 'buyer' ? 'Продавец предложил изменить условия — сначала ответьте на это предложение.' : 'Покупатель ещё не ответил на предложенное изменение условий.'} ${s.role === 'buyer' ? `<button type="button" class="mini-link" onclick="gimiSummaryV122.review('${id}')">Проверить изменения</button>` : `<button type="button" class="mini-link" onclick="openDealFlow('${id}')">Вернуться к сделке</button>`}</p>`
+      : !s.open || s.stage !== 'selected' || mineAgreed ? `<p class="summary-block-v122" role="status" data-summary-blocker-v122="done">${mineAgreed ? 'Вы уже подтвердили эти условия.' : 'На этом этапе подтверждение условий не требуется.'}</p>` : '';
+    return `<section class="selection-summary-v58 summary-v122" data-terms-agree-v122="${id}" aria-labelledby="summaryTitleV122">
+      <h3 id="summaryTitleV122">${safe(s.title)}</h3>
+      <p class="small muted" data-summary-seller-v122>Продавец: ${safe(s.seller_name)}</p>
+      ${renewed ? '<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>Условия сделки изменились, пока сводка была открыта.</b> Ничего не подтверждено. Проверьте их заново.</div>' : ''}
+      ${block}${built.html}${unknownNotes(v, s.offer_id, s.role === 'buyer')}
+      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Вы подтверждаете, что согласны с условиями сделки из этой сводки${s.revision > 1 ? ` (версия ${Number(s.revision)})` : ''}.</p><p class="small muted">Оплата и получение этим шагом не подтверждаются.${loose ? ' В условиях есть неуточнённое — лучше зафиксировать это до подтверждения.' : ''}</p></div>
+      <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>${otherAgreed ? 'Условия будут согласованы обеими сторонами.' : `Свои условия должен подтвердить и ${other}.`}</li><li>${v.goods ? 'Затем продавец передаёт товар, покупатель подтверждает получение.' : 'Затем продавец выполняет работу, покупатель принимает результат.'}</li></ol></div>
+    </section>
+    <div class="summary-actions-v122"><p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
+      <button class="btn block" type="button" data-main-action-v51 data-terms-agree-confirm-v122 onclick="gimiSummaryV122.agree(this)"${block ? ' disabled' : ''}>Подтвердить условия</button>
+      <button class="btn ghost block" type="button" onclick="openChat('${safe(s.offer_id)}')">Уточнить в чате</button>
+      <button class="btn ghost block" type="button" onclick="openDealFlow('${id}')">Вернуться к сделке</button></div>`;
+  }
+  function openAgree(state) {
+    const id = state.deal_id, ctx = agr = { id, stamp: stamp(), state, busy: false };
+    view('deal-agree:' + id, async () => { try { openAgree(await dealGet(id)); } catch { reopenDeal(id); } });
+    modal({ title: 'Проверьте условия перед подтверждением', body: `<div id="agreeHostV122" data-workspace-private>${agreeMarkup(ctx.state, false)}</div>` });
+  }
+  async function agree(button) {
+    const ctx = agr, host = document.getElementById('agreeHostV122');
+    if (!ctx || ctx.busy || button.disabled || !host) return;
+    if (!current(ctx.stamp)) return say('Аккаунт изменился. Откройте сделку заново.');
+    const error = host.querySelector('[data-summary-error-v122]'), s = ctx.state, id = ctx.id;
+    ctx.busy = true; button.disabled = true; button.setAttribute('aria-busy', 'true'); alertBox(error, '');
+    try {
+      keep(await call('gimi_deal_terms_v122', 'agree', { deal_id: id, revision: s.revision, flow_revision: s.flow_revision }));
+      if (agr !== ctx || !current(ctx.stamp)) return;
+      agr = null;
+      say('Условия подтверждены.');
+      reopenDeal(id);
+    } catch (problem) {
+      if (agr !== ctx || !host.isConnected) return;
+      if (offline(problem)) { alertBox(error, 'Нет связи с сервером: подтверждение не отправлено или ответ не дошёл. Нажмите кнопку ещё раз — дважды оно не сохранится.'); return; }
+      try {                                                    // этап или условия изменились: показать актуальное, ничего не подтверждено
+        const fresh = await dealGet(id);
+        if (agr !== ctx || !host.isConnected) return;
+        const renewed = fresh.revision !== s.revision || U.kop(Number(fresh.price).toFixed(2)) !== U.kop(Number(s.price).toFixed(2)) || fresh.description !== s.description || !!fresh.pending !== !!s.pending;
+        ctx.state = fresh; host.innerHTML = agreeMarkup(fresh, renewed);
+        if (!renewed) alertBox(host.querySelector('[data-summary-error-v122]'), explain(problem, true));
+      } catch (again) { alertBox(error, explain(again, true)); }
+    } finally {
+      ctx.busy = false;
+      const now = host.isConnected ? host.querySelector('[data-terms-agree-confirm-v122]') : null;
+      if (button.isConnected) { button.removeAttribute('aria-busy'); button.disabled = false; }
+      if (now && agr === ctx) now.disabled = !!host.querySelector('[data-summary-blocker-v122]');
+    }
+  }
+  if (typeof updateDealFlow === 'function') {
+    const base = updateDealFlow;
+    updateDealFlow = function (id, step, revision, button) {
+      if (step !== 'agree' || unavailable || !me()) return base.apply(this, arguments);
+      if (button?.disabled) return;
+      const self = this, args = arguments, actor = me();
+      if (button) button.disabled = true;
+      return dealGet(id).then(state => { if (button?.isConnected) button.disabled = false; if (me() === actor) openAgree(state); }, error => {
+        if (button?.isConnected) button.disabled = false;
+        if (me() !== actor) return;
+        if (missing(error)) { unavailable = true; return base.apply(self, args); }
+        say(explain(error, false));
+      });
+    };
+  }
+  /* Уведомление «Продавец предложил изменить условия сделки» требует ответа покупателя. */
+  if (typeof noticeNeedsReplyV36 === 'function') {
+    const base = noticeNeedsReplyV36;
+    noticeNeedsReplyV36 = function (n) { return base.apply(this, arguments) || (!!n && !n.read_at && n.title === 'Продавец предложил изменить условия сделки'); };
+  }
+
+  window.gimiSummaryV122 = {
+    termsForOffer, propose, withdraw, review, decide, agree,
+    reload(button) { const host = button?.closest('[data-deal-terms-v122]'); if (host) { host.innerHTML = '<h3>Условия сделки</h3><p class="small muted" role="status">Загружаем условия…</p>'; void loadDealTerms(host); } }
+  };
+})();
+
+;
 /* help-v123.js */
 /* Гими v123 — «Помощь по сделке».
    В карточке сделки (у покупателя, продавца и назначенного сотрудника магазина) появляется блок «Помощь по сделке».

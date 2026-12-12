@@ -149,7 +149,7 @@ async function goSellers(page) { await page.evaluate(() => { if (document.queryS
     check('на единственной производной карточке пометки нет', cards.find(c => c.id === mine[0].id)?.badge === '', cards);
     await openWish(seller, mine[0].id);
     const sellerView = await modalText(seller);
-    check('продавец открывает отдельный запрос: свой бюджет, свой чат, без данных исходного автора', /Угловой диван/.test(sellerView) && /40\s?000/.test(sellerView) && /Чат с покупателем/.test(sellerView) && !/912|Малышев|Ольг/.test(sellerView), sellerView);
+    check('продавец открывает отдельный запрос: свой бюджет, свой чат, без данных исходного автора', /Угловой диван/.test(sellerView) && /40\s?000/.test(sellerView) && /Связаться/.test(sellerView) && !/912|Малышев|Ольг/.test(sellerView), sellerView);
 
     console.log('3. Вошедший покупатель (компьютер) и второй гость: пересчёт');
     const b1 = await openAs(browser, 'b1', true, '', 'Екатеринбург');
@@ -196,7 +196,7 @@ async function goSellers(page) { await page.evaluate(() => { if (document.queryS
     await reload(seller); await goSellers(seller); cards = await sellerCards(seller);
     check('исходное желание закрыли: отдельные запросы остались в ленте продавца и открываются', !cards.some(c => c.id === src) && cards.some(c => c.id === mine[0].id) && cards.some(c => c.id === other.id), cards);
     await openWish(seller, other.id);
-    check('отдельный запрос после закрытия исходного работает: карточка и чат на месте', /61\s?000/.test(await modalText(seller)) && /Чат с покупателем/.test(await modalText(seller)), await modalText(seller));
+    check('отдельный запрос после закрытия исходного работает: карточка и чат на месте', /61\s?000/.test(await modalText(seller)) && /Связаться/.test(await modalText(seller)), await modalText(seller));
 
     console.log('4. Личные данные в названии, обычное создание, закрытые желания');
     const g2 = await openAs(browser, null, true, 'g2', 'Пермь');

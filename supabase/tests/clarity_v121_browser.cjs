@@ -167,6 +167,8 @@ async function dealsFlow(browser) {
   check('сделка без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-deal-selected');
   // покупатель подтверждает кнопкой
   await press(p, '#dealFlowPanel .deal-next-v36 button', 2600);
+  // v122: перед подтверждением условий открывается сводка — подтверждаем её главной кнопкой (без v122 строки ниже ничего не делают)
+  if (await p.locator('[data-terms-agree-confirm-v122]').count()) await press(p, '[data-terms-agree-confirm-v122]', 2600);
   await p.waitForFunction(() => document.querySelector('#dealFlowPanel > .deal-state-v121 .state-chip-v121')?.textContent === 'Продавец подтверждает условия', null, { timeout: 9000 }).catch(() => {});
   blk = await blockOf(p, '#dealFlowPanel > .deal-state-v121');
   check('после подтверждения кнопкой статус в открытой сделке обновился сам: «Продавец подтверждает условия», шаг продавца', blk && blk.chip === 'Продавец подтверждает условия' && blk.who === 'Шаг продавца', blk);
