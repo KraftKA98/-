@@ -90,9 +90,10 @@ with sync_playwright() as p:
  form.locator('[data-upload-act-v127=remove]').click();assert not form.locator('.upload-item-v127').count()
  results.append('single attachment picker, compact preview above input, removal works')
  for width,height in [(320,844),(390,844),(430,844),(390,420)]:
-  page.set_viewport_size({'width':width,'height':height});text.focus();page.wait_for_timeout(120)
-  v=page.evaluate('''()=>{const f=document.querySelector('.chat-input-row-v137'),r=f.getBoundingClientRect();return{fits:document.documentElement.scrollWidth<=innerWidth&&f.scrollWidth<=f.clientWidth,bottom:r.bottom,viewport:visualViewport?.height||innerHeight}}''')
-  assert v['fits'] and v['bottom']<=v['viewport']+1,(width,height,v)
+  page.set_viewport_size({'width':width,'height':height});text.focus()
+  page.wait_for_function('''()=>{const r=document.querySelector('.chat-input-row-v137').getBoundingClientRect();return r.bottom<=(visualViewport?.height||innerHeight)+(visualViewport?.offsetTop||0)+1}''',timeout=3000)
+  v=page.evaluate('''()=>{const f=document.querySelector('.chat-input-row-v137'),r=f.getBoundingClientRect();return{fits:document.documentElement.scrollWidth<=innerWidth&&f.scrollWidth<=f.clientWidth,bottom:r.bottom,viewport:visualViewport?.height||innerHeight,top:visualViewport?.offsetTop||0}}''')
+  assert v['fits'] and v['bottom']<=v['viewport']+v['top']+1,(width,height,v)
  page.set_viewport_size({'width':390,'height':844});text.evaluate('e=>e.style.fontSize="32px"');text.fill('Крупный шрифт и несколько строк сообщения')
  assert form.locator('.chat-input-row-v137').evaluate('e=>e.scrollWidth<=e.clientWidth')
  text.evaluate('e=>e.style.fontSize=""')
