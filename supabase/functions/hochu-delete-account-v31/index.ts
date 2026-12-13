@@ -25,6 +25,11 @@ Deno.serve(async req=>{
   if(!['challenge','check_reauth','begin_reauthenticated','begin'].includes(body.op))return json({error:'Неизвестное действие'},400);
   const authorization=req.headers.get('authorization')||'';if(!authorization.startsWith('Bearer '))return json({error:'Войдите заново'},401);
   const userResult=await fetch(base+'/auth/v1/user',{headers:{apikey:anon,authorization},signal:AbortSignal.timeout(10000)});if(!userResult.ok)return json({error:'Сессия истекла. Войдите заново.'},401);const current=await userResult.json();if(!current.id)return json({error:'Войдите заново'},401);
+  // v144: при включённой двухфакторной защите удаление начинается и подтверждается только после входа с кодом.
+  if(body.op!=='check_reauth'){
+   const mfa=await fetch(base+'/rest/v1/rpc/gimi_mfa_status_v144',{method:'POST',headers:{apikey:anon,authorization,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(10000)});
+   const level=mfa.ok?await mfa.json():null;if(level?.ok!==true)return json({error:'Для удаления аккаунта нужен код двухфакторной защиты. Войдите заново и введите код из приложения.',mfa_required:true},403);
+  }
   if(body.op!=='begin'){
    const sessionId=verifiedSessionId(authorization.slice(7));if(!sessionId)return json({error:'Войдите заново, чтобы подтвердить удаление'},403);
    const token=body.op==='challenge'?Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join(''):body.token;
