@@ -1,4 +1,5 @@
 import { pipeline, env } from './transformers-3.8.1.min.js';
+import { assessSpeech } from './quality-v137.js';
 
 // Only public, pinned model files are fetched. Voice samples never leave this worker/device.
 const MODEL = 'onnx-community/whisper-tiny';
@@ -28,13 +29,16 @@ self.onmessage = async ({ data }) => {
   const id = data.id, files = new Map();
   const post = (type, extra = {}) => self.postMessage({ type, id, ...extra });
   try {
+    const quality=assessSpeech(data.samples);
+    if(!quality.speech){post('done',{text:''});return;}
+    if(quality.peak>0&&quality.peak<0.2){const gain=Math.min(20,0.8/quality.peak);for(let i=0;i<data.samples.length;i++)data.samples[i]*=gain;}
     if (!recognizer) {
       post('progress', { phase: 'model', loaded: 0 });
       recognizer = await pipeline('automatic-speech-recognition', MODEL, {
         revision: REVISION, device: 'wasm', dtype: 'q8',
         progress_callback: event => {
           if (event.file && Number.isFinite(event.loaded)) files.set(event.file, event.loaded);
-          post('progress', { phase: 'model', loaded: [...files.values()].reduce((a, b) => a + b, 0) });
+          post('progress', { phase: 'model', loaded: [...files.values()].reduce((a, b) => a + b, 0), fileLoaded:event.loaded, fileTotal:event.total });
         },
       });
     }

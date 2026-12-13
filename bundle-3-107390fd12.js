@@ -9440,7 +9440,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     /* Перемотка, которую оборвала ошибка загрузки, не теряется: после новой ссылки запись встанет туда, куда перематывали. */
     on('seeking', () => { if (!p.pending) p.target = audio.currentTime; });
     on('seeked', () => { p.target = null; if (p.pending) return; p.last = audio.currentTime || 0; p.touched = true; if (p.done && !nearEnd(p.last, duration(p))) p.done = false; save(p, true); paint(p); });
-    on('timeupdate', () => { if (audio.seeking || audio.readyState < 1 || p.pending) return; p.last = audio.currentTime || 0; if (p.playing) save(p, false); });
+    on('timeupdate', () => { if (audio.seeking || audio.readyState < 1 || p.pending) return; p.last = audio.currentTime || 0; if (p.playing) save(p, false); paint(p); });
     on('ratechange', () => {
       /* Скорость сменили в меню самого плеера: запоминаем её так же, как выбранную кнопкой. */
       const rate = audio.playbackRate;
@@ -9561,6 +9561,9 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Скорость и место остановки голосового сообщения');
     box.innerHTML = '<button type="button" class="voice-speed-v124" data-voice-act-v124="speed"></button><span class="voice-actions-v124" data-voice-part-v124="actions"></span><span class="voice-status-v124" data-voice-part-v124="status" role="status"></span><details class="voice-info-v136" hidden><summary aria-label="Как сохраняется место остановки" title="Как сохраняется место остановки"><span aria-hidden="true">ⓘ</span></summary><p class="voice-hint-v124" data-voice-part-v124="hint"></p></details><p class="voice-alert-v124" data-voice-part-v124="alert" role="alert" hidden></p>';
     cell.append(box);
+    const main = document.createElement('div'); main.className = 'voice-main-v137';
+    main.innerHTML = '<button type="button" class="voice-play-v137" data-voice-act-v124="toggle" aria-label="Воспроизвести запись"></button><input type="range" class="voice-seek-v137" min="0" max="100" value="0" step="0.1" aria-label="Позиция в голосовом сообщении"><output class="voice-time-v137" aria-hidden="true"></output>';
+    main.append(box.querySelector('[data-voice-act-v124="speed"]'));box.prepend(main);
     return box;
   }
   const HINT = 'Место остановки запоминается только на этом устройстве.';
@@ -9587,6 +9590,22 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       else if (p.touched && p.audio.paused && !p.playing && t >= 1) { status = 'Пауза на ' + clock(t); hint = true; }
     }
     const rate = p && p.state !== 'gone' && Number.isFinite(p.audio.playbackRate) && p.audio.playbackRate > 0 ? p.audio.playbackRate : rateOf(owner);
+    const custom = box.querySelector('.voice-main-v137'), toggle = custom.querySelector('button'), seek = custom.querySelector('input');
+    cell.classList.add('voice-enhanced-v137');
+    const playing = !!p && !p.audio.paused && !p.done, seconds = p ? duration(p) : known;
+    const time = p ? p.audio.currentTime || 0 : saved?.done ? 0 : saved?.t || 0;
+    const playLabel = playing ? 'Пауза' : 'Воспроизвести запись';
+    if (toggle.getAttribute('aria-label') !== playLabel) {
+      toggle.setAttribute('aria-label', playLabel);
+      toggle.innerHTML = playing ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>';
+    }
+    toggle.disabled = !speed || p?.state === 'refresh' || !!loaderOf(cell)?.disabled;
+    seek.disabled = !p || p.state !== 'ready' || !(seconds > 0);
+    seek.max = String(seconds || 1);
+    if (document.activeElement !== seek) seek.value = String(Math.min(time, seconds || 0));
+    seek.setAttribute('aria-valuetext',clock(time)+' из '+clock(seconds));
+    const timeLabel = clock(time)+' / '+clock(seconds);
+    const output = custom.querySelector('output');if(output.textContent!==timeLabel)output.textContent=timeLabel;
     const next = SPEEDS[(SPEEDS.indexOf(rate) + 1) % SPEEDS.length] || 1;
     const button = box.querySelector('[data-voice-act-v124="speed"]');
     const label = `Скорость воспроизведения: ${speedText(rate)}. Нажмите, чтобы включить ${speedText(next)}`;
@@ -9625,7 +9644,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       if (p && (p.s !== s || p.owner !== owner)) { retire(p); p = null; }
       if (p && !p.audio.isConnected) reattach(p, cell);
       const audio = audioOf(cell);
-      if (!audio && !loaderOf(cell)) { [...cell.children].find(node => node.dataset && 'voiceToolsV124' in node.dataset)?.remove(); continue; }
+      if (!audio && !loaderOf(cell)) { cell.classList.remove('voice-enhanced-v137');[...cell.children].find(node => node.dataset && 'voiceToolsV124' in node.dataset)?.remove(); continue; }
       if (audio && (!p || p.audio !== audio)) { const row = meta.get(owner + '|' + id); if (row) p = adopt(row, cell, s, audio, null); }
       draw(cell, s);
     }
@@ -9673,6 +9692,18 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     if (!cell || !s) return;
     event.preventDefault();
     const act = button.dataset.voiceActV124, p = players.get(pkey(s, cell.dataset.voiceMessageV55)) || null, owner = me();
+    if (act === 'toggle') {
+      if (p && p.state === 'error') { recover(p,true); return; }
+      if (p && p.state === 'ready') {
+        if (!p.audio.paused) p.audio.pause();
+        else if (p.done) go(p,'restart');
+        else if (!p.touched && resumable(entry(owner,p.id),duration(p))) go(p,'resume');
+        else start(p);
+      } else {
+        const loader=loaderOf(cell);if(loader&&!loader.disabled){intents.set(cell,'resume');loader.click();}
+      }
+      return;
+    }
     if (act === 'speed') {
       const current = p && Number.isFinite(p.audio.playbackRate) ? p.audio.playbackRate : rateOf(owner);
       const next = SPEEDS[(SPEEDS.indexOf(current) + 1) % SPEEDS.length] || 1;
@@ -9687,6 +9718,13 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     if (!loader || loader.disabled) return;
     intents.set(cell, act); cellNotes.delete(cell);
     loader.click();
+  });
+  document.addEventListener('input',event=>{
+    if(!event.target.matches?.('.voice-seek-v137'))return;
+    const cell=event.target.closest('[data-voice-message-v55]'),s=stateOf(cell),p=s&&players.get(pkey(s,cell.dataset.voiceMessageV55));
+    if(!p||stale(p)||p.state!=='ready')return;
+    const value=Number(event.target.value);if(Number.isFinite(value))p.audio.currentTime=Math.max(0,Math.min(value,duration(p)));
+    paint(p);
   });
   /* Одновременно звучит одно: чужой звук на странице (предпрослушивание записи, звонок) ставит голосовые на паузу. */
   document.addEventListener('play', event => {
@@ -12334,6 +12372,9 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
   const chat = id => getChatStateV37('direct', id);
   const alive = s => !!s && s.kind === 'direct' && validChatV37(s);
   const current = job => active === job && !job.cancelled && accountCurrentV29(job.stamp) && alive(job.chat);
+  async function bounded(work) {
+    let timer;try{return await Promise.race([work(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(Error('read_timeout'),{code:'network_timeout'})),30000);})]);}finally{clearTimeout(timer);}
+  }
   try { agreed = localStorage.getItem(ACCEPT) === '1'; } catch { /* consent can stay in memory */ }
   function cancel() {
     const job = active; active = null;
@@ -12366,11 +12407,16 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       const actions = (...buttons) => { const row=document.createElement('div');row.className='voice-text-actions-v123';row.append(...buttons);box.append(row); };
       if (!state) { box.append(control('show','Показать текст')); continue; }
       if (state.phase === 'intro') {
-        note('Запись распознаётся на вашем устройстве и не отправляется стороннему сервису. При первом запуске загрузятся файлы модели — около 70 МБ. На телефоне распознавание может занять несколько минут.');
+        note('Распознавание на вашем устройстве. При первом запуске загрузится около 70 МБ. Модель сохраняется в браузере; если Safari очистит хранилище, потребуется повторная загрузка. На телефоне обработка может занять несколько минут.');
         actions(control('agree','Распознать'),control('hide','Не сейчас'));continue;
       }
       if (state.phase === 'ready') {
-        note(state.text || 'Речь в записи не распознана.','voice-text-body-v123');
+        const body=note(state.text || 'Не удалось разобрать речь. Прослушайте запись.','voice-text-body-v123');
+        body.classList.toggle('voice-collapsed-v137',!state.expanded);
+        if(state.text){
+          const expand=control('expand',state.expanded?'Свернуть':'Развернуть');expand.setAttribute('aria-expanded',String(!!state.expanded));box.append(expand);
+          requestAnimationFrame(()=>{if(expand.isConnected&&!state.expanded)expand.hidden=body.scrollHeight<=body.clientHeight+1;});
+        }
         note('Автоматическая расшифровка · возможны ошибки.');
         actions(...(state.text?[control('copy','Копировать')]:[]),control('hide','Скрыть'));
         if(visible){s.followBottom=false;requestAnimationFrame(()=>{if(alive(s)&&box.isConnected)box.scrollIntoView({block:'nearest'});});}
@@ -12380,6 +12426,8 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
         note(state.message,'voice-text-state-v123');actions(control('show','Повторить'),control('hide','Скрыть'));continue;
       }
       const p = note(state.message || 'Готовим запись…','voice-text-state-v123');p.setAttribute('role','status');
+      const progress=document.createElement('progress');progress.className='voice-progress-v137';progress.setAttribute('aria-label',state.percent==null?'Подготовка расшифровки':'Загрузка текущего файла модели');
+      if(state.percent!=null){progress.max=100;progress.value=state.percent;}box.append(progress);
       box.append(control('cancel','Отменить'));
     }
   }
@@ -12430,6 +12478,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
   loadVoiceMessagesV55=async function(s){const result=await baseLoad.apply(this,arguments);decorate(s);return result;};
   function message(error) {
     if(error?.code==='timeout')return 'Распознавание заняло слишком долго. Повторите попытку или попробуйте более короткую запись.';
+    if(error?.code==='network_timeout')return 'Загрузка заняла слишком долго. Проверьте соединение и повторите.';
     if(error?.code==='42501'||error?.code==='gone')return 'Запись недоступна. Обновите переписку.';
     if(error?.code==='duration')return 'Распознаются записи длительностью до трёх минут.';
     if(error?.code==='unsupported_browser')return 'Для расшифровки нужен современный браузер с поддержкой WebAssembly и Web Audio.';
@@ -12444,7 +12493,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     const job={chat:s,id,key:key(s.id,id),stamp:stamp(),cancelled:false};active=job;
     set(s,id,{phase:'pending',message:'Проверяем доступ к записи…'});
     try {
-      const rows=await tradeRpcV55('voice_meta',{kind:'direct',context_id:s.id,ids:[id]});
+      const rows=await bounded(()=>tradeRpcV55('voice_meta',{kind:'direct',context_id:s.id,ids:[id]}));
       if(!current(job))return;
       const row=rows.find(r=>r.message_id===id);
       if(!row)throw Object.assign(Error('gone'),{code:'gone'});
@@ -12454,11 +12503,11 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       agreed=true;try{localStorage.setItem(ACCEPT,'1');}catch{/* no persistent transcript data */}
       if(!['audio/webm','audio/ogg','audio/mp4'].includes(row.mime)||Number(row.size)>10485760||!(Number(row.duration_ms)>0)||Number(row.duration_ms)>180000)throw Object.assign(Error('duration'),{code:'duration'});
       set(s,id,{phase:'pending',message:'Загружаем запись…'});
-      const {data:blob,error}=await db.storage.from('hochu-voice-v55').download(row.path);
+      const {data:blob,error}=await bounded(()=>db.storage.from('hochu-voice-v55').download(row.path,undefined,{cache:'no-store'}));
       if(!current(job))return;
       if(error)throw error;
       if(!blob||blob.size<1||blob.size>10485760)throw Error('invalid_file');
-      modulePromise ||= import('./stt/client-v135.js').catch(error=>{modulePromise=null;throw error;});
+      modulePromise ||= import('./stt/client-v135.js?v=137').catch(error=>{modulePromise=null;throw error;});
       const module=await modulePromise;if(!current(job))return;
       set(s,id,{phase:'pending',message:'Готовим запись…'});
       const samples=await module.decodeVoice(await blob.arrayBuffer());
@@ -12466,12 +12515,13 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       client ||= new module.LocalSpeechClient();
       const text=await client.transcribe(samples,p=>{
         if(!current(job))return;
-        const message=p.phase==='model'?'Загружаем модель распознавания'+(p.loaded>0?' · '+Math.round(p.loaded/1048576)+' МБ':'')+'…':'Распознаём запись…'+(p.chunks>0?' Обработано частей: '+p.chunks:'');
-        set(s,id,{phase:'pending',message});
+        const percent=p.phase==='model'&&Number.isFinite(p.fileTotal)&&p.fileTotal>0&&p.fileLoaded>=0&&p.fileLoaded<=p.fileTotal?Math.round(p.fileLoaded/p.fileTotal*100):null;
+        const message=p.phase==='model'?'Загружаем модель'+(percent!=null?' · текущий файл '+percent+'%':p.loaded>0?' · '+Math.round(p.loaded/1048576)+' МБ':'')+'…':'Распознаём запись…'+(p.chunks>0?' Обработано частей: '+p.chunks:'');
+        set(s,id,{phase:'pending',message,percent});
       });
       if(!current(job))return;
       // Recheck after processing: a removed message or revoked chat must not reveal a stale result.
-      const fresh=await tradeRpcV55('voice_meta',{kind:'direct',context_id:s.id,ids:[id]});
+      const fresh=await bounded(()=>tradeRpcV55('voice_meta',{kind:'direct',context_id:s.id,ids:[id]}));
       if(!current(job))return;
       if(!fresh.some(r=>r.message_id===id))throw Object.assign(Error('gone'),{code:'gone'});
       texts.set(job.key,text);if(texts.size>30)texts.delete(texts.keys().next().value);
@@ -12487,6 +12537,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     event.preventDefault();const action=button.dataset.transcriptActV135;
     if(action==='cancel'){cancel();return;}
     if(action==='hide'){states.delete(key(s.id,id));draw(s,id);return;}
+    if(action==='expand'){const state=states.get(key(s.id,id));if(state?.phase==='ready')set(s,id,{...state,expanded:!state.expanded});return;}
     if(action==='copy'){
       const text=states.get(key(s.id,id))?.text;
       if(text){if(!navigator.clipboard?.writeText)return toast('Выделите текст и скопируйте его вручную.');navigator.clipboard.writeText(text).then(()=>toast('Текст скопирован')).catch(()=>toast('Не удалось скопировать. Выделите текст вручную.'));}return;
@@ -12505,5 +12556,64 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       if(active&&!alive(active.chat))cancel();
     },60);
   }).observe(document.getElementById('modal'),{childList:true,subtree:true});
+})();
+
+;
+/* chat-v137.js */
+/* Chat rendering keeps existing voice DOM nodes connected while new rows arrive. */
+function patchChatRowsV137(s,html){
+  const template=document.createElement('template');template.innerHTML=html;
+  const previous=new Map([...s.host.querySelectorAll(':scope > [data-chat-message-v37]')].map(n=>[n.dataset.chatMessageV37,n]));
+  const bodies=new Map(s.rows.map(r=>[r.id,r.body]));
+  const nodes=[...template.content.childNodes].map(fresh=>{
+    const id=fresh.dataset?.chatMessageV37,old=previous.get(id);
+    if(!old||s.bodiesV137?.has(id)&&s.bodiesV137.get(id)!==bodies.get(id))return fresh;
+    for(const selector of [':scope > .small.muted',':scope > .dm-message-state-v238']){
+      const a=old.querySelector(selector),b=fresh.querySelector(selector);
+      if(a&&b&&a.textContent!==b.textContent)a.textContent=b.textContent;
+    }
+    return old;
+  });
+  const keep=new Set(nodes);for(const n of [...s.host.childNodes])if(!keep.has(n))n.remove();
+  let cursor=s.host.firstChild;for(const n of nodes){if(n!==cursor)s.host.insertBefore(n,cursor);cursor=n.nextSibling;}
+  s.bodiesV137=bodies;
+}
+
+(() => {
+  'use strict';
+  function composer(){return document.querySelector('#modal.chat-modal .chat-composer');}
+  function decorate(){
+    const form=composer();if(!form)return;
+    let row=form.querySelector('.chat-input-row-v137');
+    if(!row){row=document.createElement('div');row.className='chat-input-row-v137';form.append(row);}
+    for(const el of [...form.children])if(el!==row&&el.matches('.dm-attachment-row,textarea[name=body],button[type=submit],.voice-start-v55'))row.append(el);
+    for(const button of form.querySelectorAll('[data-upload-act-v127="remove"]'))if(button.textContent!=='×'){button.title=button.getAttribute('aria-label')||'Убрать вложение';button.textContent='×';}
+    row.classList.toggle('chat-input-offer-v137',!row.querySelector('.dm-attachment-row'));
+    const attachment=row.querySelector('.dm-attachment-row label');
+    if(attachment){attachment.title='Прикрепить фото или файл до 10 МБ';attachment.querySelector('input')?.setAttribute('aria-label','Выбрать фото или файл до 10 МБ');}
+    let note=form.querySelector('[data-chat-network-v137]');
+    if(!note){note=document.createElement('p');note.dataset.chatNetworkV137='';note.className='chat-network-v137';note.setAttribute('role','status');note.hidden=true;form.prepend(note);}
+    if(navigator.onLine===false){const message='Нет соединения. Текст и выбранное вложение сохранены до закрытия чата.';if(note.textContent!==message)note.textContent=message;note.hidden=false;note.dataset.offline='1';}
+    else if(note.dataset.offline==='1'){note.textContent='Соединение восстановлено. Можно повторить отправку.';delete note.dataset.offline;}
+  }
+  const baseFail=failSubmitV52;
+  failSubmitV52=function(form,message){
+    const result=baseFail.apply(this,arguments);
+    if(form?.matches('.chat-composer')){
+      let button=form.querySelector('[data-chat-retry-v137]');
+      if(!button){button=document.createElement('button');button.type='button';button.className='mini-link chat-retry-v137';button.dataset.chatRetryV137='';button.textContent='Повторить отправку';button.onclick=()=>form.requestSubmit();form.append(button);}
+    }
+    return result;
+  };
+  const baseSend=sendChatComfortV54;
+  sendChatComfortV54=async function(event){
+    const form=event.currentTarget?.matches?.('form')?event.currentTarget:event.target;
+    if(navigator.onLine===false){event.preventDefault();decorate();failSubmitV52(form,'Нет соединения. Повторите отправку после восстановления сети.');return;}
+    form?.querySelector('[data-chat-retry-v137]')?.remove();
+    return baseSend.apply(this,arguments);
+  };
+  let queued=false;
+  new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;decorate();});}).observe(document.getElementById('modal'),{childList:true,subtree:true});
+  addEventListener('online',decorate);addEventListener('offline',decorate);
 })();
 

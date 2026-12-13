@@ -9,7 +9,7 @@ export class LocalSpeechClient {
     if (this.active) return Promise.reject(Error('busy'));
     clearTimeout(this.idle);
     if (!this.worker) {
-      this.worker = new Worker(new URL('./worker-v135.js', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./worker-v135.js?v=137', import.meta.url), { type: 'module' });
       this.worker.onmessage = ({ data }) => {
         const job = this.active;
         if (!job || data?.id !== job.id) return;

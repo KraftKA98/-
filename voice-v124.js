@@ -209,7 +209,7 @@
     /* Перемотка, которую оборвала ошибка загрузки, не теряется: после новой ссылки запись встанет туда, куда перематывали. */
     on('seeking', () => { if (!p.pending) p.target = audio.currentTime; });
     on('seeked', () => { p.target = null; if (p.pending) return; p.last = audio.currentTime || 0; p.touched = true; if (p.done && !nearEnd(p.last, duration(p))) p.done = false; save(p, true); paint(p); });
-    on('timeupdate', () => { if (audio.seeking || audio.readyState < 1 || p.pending) return; p.last = audio.currentTime || 0; if (p.playing) save(p, false); });
+    on('timeupdate', () => { if (audio.seeking || audio.readyState < 1 || p.pending) return; p.last = audio.currentTime || 0; if (p.playing) save(p, false); paint(p); });
     on('ratechange', () => {
       /* Скорость сменили в меню самого плеера: запоминаем её так же, как выбранную кнопкой. */
       const rate = audio.playbackRate;
@@ -330,6 +330,9 @@
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Скорость и место остановки голосового сообщения');
     box.innerHTML = '<button type="button" class="voice-speed-v124" data-voice-act-v124="speed"></button><span class="voice-actions-v124" data-voice-part-v124="actions"></span><span class="voice-status-v124" data-voice-part-v124="status" role="status"></span><details class="voice-info-v136" hidden><summary aria-label="Как сохраняется место остановки" title="Как сохраняется место остановки"><span aria-hidden="true">ⓘ</span></summary><p class="voice-hint-v124" data-voice-part-v124="hint"></p></details><p class="voice-alert-v124" data-voice-part-v124="alert" role="alert" hidden></p>';
     cell.append(box);
+    const main = document.createElement('div'); main.className = 'voice-main-v137';
+    main.innerHTML = '<button type="button" class="voice-play-v137" data-voice-act-v124="toggle" aria-label="Воспроизвести запись"></button><input type="range" class="voice-seek-v137" min="0" max="100" value="0" step="0.1" aria-label="Позиция в голосовом сообщении"><output class="voice-time-v137" aria-hidden="true"></output>';
+    main.append(box.querySelector('[data-voice-act-v124="speed"]'));box.prepend(main);
     return box;
   }
   const HINT = 'Место остановки запоминается только на этом устройстве.';
@@ -356,6 +359,22 @@
       else if (p.touched && p.audio.paused && !p.playing && t >= 1) { status = 'Пауза на ' + clock(t); hint = true; }
     }
     const rate = p && p.state !== 'gone' && Number.isFinite(p.audio.playbackRate) && p.audio.playbackRate > 0 ? p.audio.playbackRate : rateOf(owner);
+    const custom = box.querySelector('.voice-main-v137'), toggle = custom.querySelector('button'), seek = custom.querySelector('input');
+    cell.classList.add('voice-enhanced-v137');
+    const playing = !!p && !p.audio.paused && !p.done, seconds = p ? duration(p) : known;
+    const time = p ? p.audio.currentTime || 0 : saved?.done ? 0 : saved?.t || 0;
+    const playLabel = playing ? 'Пауза' : 'Воспроизвести запись';
+    if (toggle.getAttribute('aria-label') !== playLabel) {
+      toggle.setAttribute('aria-label', playLabel);
+      toggle.innerHTML = playing ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>';
+    }
+    toggle.disabled = !speed || p?.state === 'refresh' || !!loaderOf(cell)?.disabled;
+    seek.disabled = !p || p.state !== 'ready' || !(seconds > 0);
+    seek.max = String(seconds || 1);
+    if (document.activeElement !== seek) seek.value = String(Math.min(time, seconds || 0));
+    seek.setAttribute('aria-valuetext',clock(time)+' из '+clock(seconds));
+    const timeLabel = clock(time)+' / '+clock(seconds);
+    const output = custom.querySelector('output');if(output.textContent!==timeLabel)output.textContent=timeLabel;
     const next = SPEEDS[(SPEEDS.indexOf(rate) + 1) % SPEEDS.length] || 1;
     const button = box.querySelector('[data-voice-act-v124="speed"]');
     const label = `Скорость воспроизведения: ${speedText(rate)}. Нажмите, чтобы включить ${speedText(next)}`;
@@ -394,7 +413,7 @@
       if (p && (p.s !== s || p.owner !== owner)) { retire(p); p = null; }
       if (p && !p.audio.isConnected) reattach(p, cell);
       const audio = audioOf(cell);
-      if (!audio && !loaderOf(cell)) { [...cell.children].find(node => node.dataset && 'voiceToolsV124' in node.dataset)?.remove(); continue; }
+      if (!audio && !loaderOf(cell)) { cell.classList.remove('voice-enhanced-v137');[...cell.children].find(node => node.dataset && 'voiceToolsV124' in node.dataset)?.remove(); continue; }
       if (audio && (!p || p.audio !== audio)) { const row = meta.get(owner + '|' + id); if (row) p = adopt(row, cell, s, audio, null); }
       draw(cell, s);
     }
@@ -442,6 +461,18 @@
     if (!cell || !s) return;
     event.preventDefault();
     const act = button.dataset.voiceActV124, p = players.get(pkey(s, cell.dataset.voiceMessageV55)) || null, owner = me();
+    if (act === 'toggle') {
+      if (p && p.state === 'error') { recover(p,true); return; }
+      if (p && p.state === 'ready') {
+        if (!p.audio.paused) p.audio.pause();
+        else if (p.done) go(p,'restart');
+        else if (!p.touched && resumable(entry(owner,p.id),duration(p))) go(p,'resume');
+        else start(p);
+      } else {
+        const loader=loaderOf(cell);if(loader&&!loader.disabled){intents.set(cell,'resume');loader.click();}
+      }
+      return;
+    }
     if (act === 'speed') {
       const current = p && Number.isFinite(p.audio.playbackRate) ? p.audio.playbackRate : rateOf(owner);
       const next = SPEEDS[(SPEEDS.indexOf(current) + 1) % SPEEDS.length] || 1;
@@ -456,6 +487,13 @@
     if (!loader || loader.disabled) return;
     intents.set(cell, act); cellNotes.delete(cell);
     loader.click();
+  });
+  document.addEventListener('input',event=>{
+    if(!event.target.matches?.('.voice-seek-v137'))return;
+    const cell=event.target.closest('[data-voice-message-v55]'),s=stateOf(cell),p=s&&players.get(pkey(s,cell.dataset.voiceMessageV55));
+    if(!p||stale(p)||p.state!=='ready')return;
+    const value=Number(event.target.value);if(Number.isFinite(value))p.audio.currentTime=Math.max(0,Math.min(value,duration(p)));
+    paint(p);
   });
   /* Одновременно звучит одно: чужой звук на странице (предпрослушивание записи, звонок) ставит голосовые на паузу. */
   document.addEventListener('play', event => {

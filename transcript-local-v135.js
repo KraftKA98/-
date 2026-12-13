@@ -10,6 +10,9 @@
   const chat = id => getChatStateV37('direct', id);
   const alive = s => !!s && s.kind === 'direct' && validChatV37(s);
   const current = job => active === job && !job.cancelled && accountCurrentV29(job.stamp) && alive(job.chat);
+  async function bounded(work) {
+    let timer;try{return await Promise.race([work(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(Error('read_timeout'),{code:'network_timeout'})),30000);})]);}finally{clearTimeout(timer);}
+  }
   try { agreed = localStorage.getItem(ACCEPT) === '1'; } catch { /* consent can stay in memory */ }
   function cancel() {
     const job = active; active = null;
@@ -42,11 +45,16 @@
       const actions = (...buttons) => { const row=document.createElement('div');row.className='voice-text-actions-v123';row.append(...buttons);box.append(row); };
       if (!state) { box.append(control('show','Показать текст')); continue; }
       if (state.phase === 'intro') {
-        note('Запись распознаётся на вашем устройстве и не отправляется стороннему сервису. При первом запуске загрузятся файлы модели — около 70 МБ. На телефоне распознавание может занять несколько минут.');
+        note('Распознавание на вашем устройстве. При первом запуске загрузится около 70 МБ. Модель сохраняется в браузере; если Safari очистит хранилище, потребуется повторная загрузка. На телефоне обработка может занять несколько минут.');
         actions(control('agree','Распознать'),control('hide','Не сейчас'));continue;
       }
       if (state.phase === 'ready') {
-        note(state.text || 'Речь в записи не распознана.','voice-text-body-v123');
+        const body=note(state.text || 'Не удалось разобрать речь. Прослушайте запись.','voice-text-body-v123');
+        body.classList.toggle('voice-collapsed-v137',!state.expanded);
+        if(state.text){
+          const expand=control('expand',state.expanded?'Свернуть':'Развернуть');expand.setAttribute('aria-expanded',String(!!state.expanded));box.append(expand);
+          requestAnimationFrame(()=>{if(expand.isConnected&&!state.expanded)expand.hidden=body.scrollHeight<=body.clientHeight+1;});
+        }
         note('Автоматическая расшифровка · возможны ошибки.');
         actions(...(state.text?[control('copy','Копировать')]:[]),control('hide','Скрыть'));
         if(visible){s.followBottom=false;requestAnimationFrame(()=>{if(alive(s)&&box.isConnected)box.scrollIntoView({block:'nearest'});});}
@@ -56,6 +64,8 @@
         note(state.message,'voice-text-state-v123');actions(control('show','Повторить'),control('hide','Скрыть'));continue;
       }
       const p = note(state.message || 'Готовим запись…','voice-text-state-v123');p.setAttribute('role','status');
+      const progress=document.createElement('progress');progress.className='voice-progress-v137';progress.setAttribute('aria-label',state.percent==null?'Подготовка расшифровки':'Загрузка текущего файла модели');
+      if(state.percent!=null){progress.max=100;progress.value=state.percent;}box.append(progress);
       box.append(control('cancel','Отменить'));
     }
   }
@@ -106,6 +116,7 @@
   loadVoiceMessagesV55=async function(s){const result=await baseLoad.apply(this,arguments);decorate(s);return result;};
   function message(error) {
     if(error?.code==='timeout')return 'Распознавание заняло слишком долго. Повторите попытку или попробуйте более короткую запись.';
+    if(error?.code==='network_timeout')return 'Загрузка заняла слишком долго. Проверьте соединение и повторите.';
     if(error?.code==='42501'||error?.code==='gone')return 'Запись недоступна. Обновите переписку.';
     if(error?.code==='duration')return 'Распознаются записи длительностью до трёх минут.';
     if(error?.code==='unsupported_browser')return 'Для расшифровки нужен современный браузер с поддержкой WebAssembly и Web Audio.';
@@ -120,7 +131,7 @@
     const job={chat:s,id,key:key(s.id,id),stamp:stamp(),cancelled:false};active=job;
     set(s,id,{phase:'pending',message:'Проверяем доступ к записи…'});
     try {
-      const rows=await tradeRpcV55('voice_meta',{kind:'direct',context_id:s.id,ids:[id]});
+      const rows=await bounded(()=>tradeRpcV55('voice_meta',{kind:'direct',context_id:s.id,ids:[id]}));
       if(!current(job))return;
       const row=rows.find(r=>r.message_id===id);
       if(!row)throw Object.assign(Error('gone'),{code:'gone'});
@@ -130,11 +141,11 @@
       agreed=true;try{localStorage.setItem(ACCEPT,'1');}catch{/* no persistent transcript data */}
       if(!['audio/webm','audio/ogg','audio/mp4'].includes(row.mime)||Number(row.size)>10485760||!(Number(row.duration_ms)>0)||Number(row.duration_ms)>180000)throw Object.assign(Error('duration'),{code:'duration'});
       set(s,id,{phase:'pending',message:'Загружаем запись…'});
-      const {data:blob,error}=await db.storage.from('hochu-voice-v55').download(row.path);
+      const {data:blob,error}=await bounded(()=>db.storage.from('hochu-voice-v55').download(row.path,undefined,{cache:'no-store'}));
       if(!current(job))return;
       if(error)throw error;
       if(!blob||blob.size<1||blob.size>10485760)throw Error('invalid_file');
-      modulePromise ||= import('./stt/client-v135.js').catch(error=>{modulePromise=null;throw error;});
+      modulePromise ||= import('./stt/client-v135.js?v=137').catch(error=>{modulePromise=null;throw error;});
       const module=await modulePromise;if(!current(job))return;
       set(s,id,{phase:'pending',message:'Готовим запись…'});
       const samples=await module.decodeVoice(await blob.arrayBuffer());
@@ -142,12 +153,13 @@
       client ||= new module.LocalSpeechClient();
       const text=await client.transcribe(samples,p=>{
         if(!current(job))return;
-        const message=p.phase==='model'?'Загружаем модель распознавания'+(p.loaded>0?' · '+Math.round(p.loaded/1048576)+' МБ':'')+'…':'Распознаём запись…'+(p.chunks>0?' Обработано частей: '+p.chunks:'');
-        set(s,id,{phase:'pending',message});
+        const percent=p.phase==='model'&&Number.isFinite(p.fileTotal)&&p.fileTotal>0&&p.fileLoaded>=0&&p.fileLoaded<=p.fileTotal?Math.round(p.fileLoaded/p.fileTotal*100):null;
+        const message=p.phase==='model'?'Загружаем модель'+(percent!=null?' · текущий файл '+percent+'%':p.loaded>0?' · '+Math.round(p.loaded/1048576)+' МБ':'')+'…':'Распознаём запись…'+(p.chunks>0?' Обработано частей: '+p.chunks:'');
+        set(s,id,{phase:'pending',message,percent});
       });
       if(!current(job))return;
       // Recheck after processing: a removed message or revoked chat must not reveal a stale result.
-      const fresh=await tradeRpcV55('voice_meta',{kind:'direct',context_id:s.id,ids:[id]});
+      const fresh=await bounded(()=>tradeRpcV55('voice_meta',{kind:'direct',context_id:s.id,ids:[id]}));
       if(!current(job))return;
       if(!fresh.some(r=>r.message_id===id))throw Object.assign(Error('gone'),{code:'gone'});
       texts.set(job.key,text);if(texts.size>30)texts.delete(texts.keys().next().value);
@@ -163,6 +175,7 @@
     event.preventDefault();const action=button.dataset.transcriptActV135;
     if(action==='cancel'){cancel();return;}
     if(action==='hide'){states.delete(key(s.id,id));draw(s,id);return;}
+    if(action==='expand'){const state=states.get(key(s.id,id));if(state?.phase==='ready')set(s,id,{...state,expanded:!state.expanded});return;}
     if(action==='copy'){
       const text=states.get(key(s.id,id))?.text;
       if(text){if(!navigator.clipboard?.writeText)return toast('Выделите текст и скопируйте его вручную.');navigator.clipboard.writeText(text).then(()=>toast('Текст скопирован')).catch(()=>toast('Не удалось скопировать. Выделите текст вручную.'));}return;
