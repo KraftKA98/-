@@ -1,8 +1,23 @@
 // Сборка Гимми: склеивает подключённые подряд локальные скрипты и стили в общие файлы.
 // Источник правок — index.src.html и отдельные файлы *.js / *.css. После любой правки: node build.mjs
-// Порядок файлов сохраняется; код не изменяется и не минифицируется, поэтому поведение остаётся прежним.
+// Порядок файлов сохраняется. Гимми 142: каждый файл сжимается (esbuild): убираются пробелы и комментарии, укорачиваются
+// только внутренние имена функций. Имена верхнего уровня (общие функции и переменные, которые зовут другие файлы и
+// обработчики onclick) не меняются, поэтому поведение остаётся прежним. Нужен один раз: npm install.
+//   node build.mjs --no-minify   — собрать без сжатия (для отладки: в браузере будет исходный текст)
 import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+const MINIFY = !process.argv.includes('--no-minify');
+let esbuild = null;
+if (MINIFY) {
+  try { esbuild = await import('esbuild'); }
+  catch { console.error('Не найден esbuild. Выполните один раз: npm install  (или соберите без сжатия: node build.mjs --no-minify)'); process.exit(1); }
+}
+/* Сжатие одного файла. Формат не задаётся: файл остаётся обычным скриптом, имена верхнего уровня сохраняются. */
+function shrink(kind, text, file) {
+  if (!esbuild) return text;
+  try { return esbuild.transformSync(text, { loader: kind, minify: true, charset: 'utf8', legalComments: 'none', sourcefile: file }).code.trimEnd(); }
+  catch (error) { console.error(`Не удалось сжать ${file}: ${error.message}`); process.exit(1); }
+}
 
 // Адрес сайта. При переезде на свой домен измените только эту строку и запустите сборку заново:
 // адрес попадёт в теги превью, а для своего домена сборка создаст файл CNAME, который нужен GitHub Pages.
@@ -20,7 +35,7 @@ for (const file of readdirSync('.')) if (/^bundle-\d+-[0-9a-f]{10}\.(js|css)$/.t
 let count = 0;
 const stats = [];
 function bundle(kind, files) {
-  const body = files.map(file => `/* ${file} */\n` + readFileSync(file, 'utf8').replace(/^\uFEFF/, '')).join(kind === 'js' ? '\n;\n' : '\n');
+  const body = files.map(file => `/* ${file} */\n` + shrink(kind, readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), file)).join(kind === 'js' ? '\n;\n' : '\n');
   const hash = createHash('sha256').update(body).digest('hex').slice(0, 10);
   const name = `bundle-${++count}-${hash}.${kind}`;
   writeFileSync(name, body + '\n');
@@ -38,6 +53,11 @@ html = html.replace(styleRun, block => `<link rel="stylesheet" href="./${bundle(
    порядок и момент выполнения не меняются. */
 const preloads = [...html.matchAll(/<script src="(\.\/bundle-\d+-[0-9a-f]{10}\.js)"><\/script>/g)].map(match => `<link rel="preload" as="script" href="${match[1]}">`).join('');
 html = html.replace('</head>', preloads + '</head>');
+/* Встроенные скрипты и стили страницы сжимаются так же (кроме данных application/ld+json). */
+if (esbuild) {
+  html = html.replace(/<script>([\s\S]*?)<\/script>/g, (all, code) => code.trim() ? `<script>${shrink('js', code, 'index.src.html <script>')}</script>` : all);
+  html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() ? `<style>${shrink('css', code, 'index.src.html <style>')}</style>` : all);
+}
 /* Файлы для поисковых систем: адрес берётся из SITE. */
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
 /* Гимми 140: полную карту сайта (со страницами желаний и категорий) пишет build-seo.mjs; здесь — только запасная, если файла нет. */

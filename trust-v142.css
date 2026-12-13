@@ -1,0 +1,7 @@
+/* Гимми 142 — цифры на главной под примерами желаний. */
+.trust-v142{display:flex;flex-wrap:wrap;gap:10px 28px;margin:26px 0 0;max-width:600px}
+.trust-v142[hidden]{display:none}
+.trust-v142 div{display:flex;flex-direction:column-reverse;min-width:0}
+.trust-v142 dd{margin:0;font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:var(--graphite,#1b221d);font-variant-numeric:tabular-nums}
+.trust-v142 dt{font-size:13px;font-weight:600;color:#4c584d;margin-top:2px}
+@media (max-width:520px){.trust-v142{gap:10px 20px;margin:20px 0 14px}.trust-v142 dd{font-size:26px}}

@@ -1,0 +1,41 @@
+name: Gimmi SEO pages v140
+
+# Раз в 20 минут пересобирает страницы желаний и категорий (wish/, category/, sitemap.xml) из открытых желаний.
+# Коммит появляется только когда желания изменились. Секреты не нужны: используется публичный ключ из config.js.
+on:
+  schedule:
+    - cron: '7,27,47 * * * *'  # GitHub Actions использует UTC; задержки возможны
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gimmi-seo-pages-v140
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build pages
+        run: node build-seo.mjs
+      - name: Commit if changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -A wish category sitemap.xml
+          if git diff --cached --quiet; then echo 'Изменений нет'; exit 0; fi
+          git -c user.name='gimmi-pages' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Страницы желаний и категорий: обновление по расписанию'
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase origin main
+          done
+          exit 1
