@@ -9559,13 +9559,13 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     box = document.createElement('div');
     box.className = 'voice-tools-v124'; box.dataset.voiceToolsV124 = '';
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Скорость и место остановки голосового сообщения');
-    box.innerHTML = '<button type="button" class="voice-speed-v124" data-voice-act-v124="speed"></button><span class="voice-actions-v124" data-voice-part-v124="actions"></span><span class="voice-status-v124" data-voice-part-v124="status" role="status"></span><p class="voice-alert-v124" data-voice-part-v124="alert" role="alert" hidden></p><p class="voice-hint-v124" data-voice-part-v124="hint" hidden></p>';
+    box.innerHTML = '<button type="button" class="voice-speed-v124" data-voice-act-v124="speed"></button><span class="voice-actions-v124" data-voice-part-v124="actions"></span><span class="voice-status-v124" data-voice-part-v124="status" role="status"></span><details class="voice-info-v136" hidden><summary aria-label="Как сохраняется место остановки" title="Как сохраняется место остановки"><span aria-hidden="true">ⓘ</span></summary><p class="voice-hint-v124" data-voice-part-v124="hint"></p></details><p class="voice-alert-v124" data-voice-part-v124="alert" role="alert" hidden></p>';
     cell.append(box);
     return box;
   }
   const HINT = 'Место остановки запоминается только на этом устройстве.';
   const HINT_TAB = 'Хранилище браузера недоступно: место остановки запомнится до закрытия этой вкладки.';
-  const actionButton = (act, text) => `<button type="button" class="btn ghost voice-go-v124" data-voice-act-v124="${act}">${text}</button>`;
+  const actionButton = (act, text) => `<button type="button" class="btn ghost voice-go-v124" data-voice-act-v124="${act}" aria-label="${text}" title="${text}">${act === 'restart' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg>' : text}</button>`;
   function draw(cell, s) {
     const id = cell.dataset.voiceMessageV55, owner = me(), p = players.get(pkey(s, id)) || null, note = cellNotes.get(cell) || null;
     const box = toolsOf(cell), part = name => box.querySelector(`[data-voice-part-v124="${name}"]`);
@@ -9600,6 +9600,9 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     };
     set('actions', actions, false); set('status', status, true); set('alert', alert, true);
     set('hint', hint ? (diskOk() ? HINT : HINT_TAB) : '', true);
+    const info = box.querySelector('.voice-info-v136');
+    if (info.hidden !== !hint) info.hidden = !hint;
+    if (!hint && info.open) info.open = false;
   }
   function paint(p) {
     const cell = p.audio.parentElement;
@@ -12368,8 +12371,8 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       }
       if (state.phase === 'ready') {
         note(state.text || 'Речь в записи не распознана.','voice-text-body-v123');
-        note('Распознано автоматически. Возможны неточности — сверяйте важное с записью.');
-        actions(...(state.text?[control('copy','Копировать текст')]:[]),control('hide','Скрыть текст'));
+        note('Автоматическая расшифровка · возможны ошибки.');
+        actions(...(state.text?[control('copy','Копировать')]:[]),control('hide','Скрыть'));
         if(visible){s.followBottom=false;requestAnimationFrame(()=>{if(alive(s)&&box.isConnected)box.scrollIntoView({block:'nearest'});});}
         continue;
       }

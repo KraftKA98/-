@@ -47,8 +47,8 @@
       }
       if (state.phase === 'ready') {
         note(state.text || 'Речь в записи не распознана.','voice-text-body-v123');
-        note('Распознано автоматически. Возможны неточности — сверяйте важное с записью.');
-        actions(...(state.text?[control('copy','Копировать текст')]:[]),control('hide','Скрыть текст'));
+        note('Автоматическая расшифровка · возможны ошибки.');
+        actions(...(state.text?[control('copy','Копировать')]:[]),control('hide','Скрыть'));
         if(visible){s.followBottom=false;requestAnimationFrame(()=>{if(alive(s)&&box.isConnected)box.scrollIntoView({block:'nearest'});});}
         continue;
       }

@@ -12,6 +12,7 @@ results=[]
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
  c=b.new_context(viewport={'width':390,'height':844},reduced_motion='reduce');pg=c.new_page();errors=[];posts=[]
+ c.grant_permissions(['clipboard-read','clipboard-write'])
  pg.on('pageerror',lambda e:errors.append(str(e)))
  pg.on('request',lambda r:posts.append(r.url.split('?')[0]) if r.method not in ['GET','HEAD'] else None)
  pg.route('**/stt/test-ru.*',lambda route:route.fulfill(path=str(FIX/('test-ru.'+route.request.url.split('.')[-1])),content_type={'mp4':'audio/mp4','webm':'audio/webm','ogg':'audio/ogg'}[route.request.url.split('.')[-1]]))
@@ -27,11 +28,23 @@ with sync_playwright() as p:
     return{data:args.p_data.ids.map(id=>({message_id:id,path:A+'/direct/'+C+'/fixture.m4a',mime:'audio/mp4',duration_ms:4700,size:42000})),error:null};
    }
    return {data:[],error:null};
-  },storage:{from:()=>({download:async()=>{window.__downloads++;return{data:await(await fetch('./stt/test-ru.mp4')).blob(),error:null}}})},auth:{getSession:async()=>({data:{session:null}})}};
-  modal({title:'Личный чат · тест',body:'<div id="directMessagesV237" class="chat" data-chat-id="'+C+'" data-workspace-private><div class="bubble other" data-chat-message-v37="00000000-0000-4000-a000-000000000101"><div data-voice-message-v55="00000000-0000-4000-a000-000000000101"></div></div><div class="bubble other" data-chat-message-v37="00000000-0000-4000-a000-000000000102"><div data-voice-message-v55="00000000-0000-4000-a000-000000000102"></div></div></div>'});
+  },storage:{from:()=>({download:async()=>{window.__downloads++;return{data:await(await fetch('./stt/test-ru.mp4')).blob(),error:null}},createSignedUrl:async()=>({data:{signedUrl:new URL('./stt/test-ru.mp4',location.href).href},error:null})})},auth:{getSession:async()=>({data:{session:null}})}};
+  localStorage.setItem('gimi_voice_v124:'+A,JSON.stringify({v:1,rate:1,items:{'00000000-0000-4000-a000-000000000101':{t:0,d:4.7,at:Date.now(),done:1,c:'direct:'+C}}}));
+  modal({title:'Личный чат · тест',body:'<div id="directMessagesV237" class="chat" data-chat-id="'+C+'" data-workspace-private><div class="bubble" data-chat-message-v37="00000000-0000-4000-a000-000000000101">🎤 Голосовое сообщение<div data-voice-message-v55="00000000-0000-4000-a000-000000000101"></div></div><div class="bubble other" data-chat-message-v37="00000000-0000-4000-a000-000000000102">🎤 Голосовое сообщение<div data-voice-message-v55="00000000-0000-4000-a000-000000000102"></div></div></div>'});
+  document.getElementById('modal').classList.add('chat-modal');
   const s=getChatStateV37('direct',C);s.rows=[{id:'00000000-0000-4000-a000-000000000101'},{id:'00000000-0000-4000-a000-000000000102'}];await loadVoiceMessagesV55(s);
  }''')
  box=pg.locator('[data-transcript-local-v135="'+M+'"]');box.wait_for()
+ tools=pg.locator('[data-voice-message-v55="'+M+'"] .voice-tools-v124')
+ assert tools.locator('[data-voice-act-v124=restart]').get_attribute('aria-label')=='Слушать сначала'
+ assert not tools.locator('[data-voice-part-v124=hint]').is_visible()
+ tools.locator('summary').click()
+ assert 'только на этом устройстве' in tools.locator('[data-voice-part-v124=hint]').inner_text()
+ tools.locator('summary').click()
+ for rate in ['1,5×','2×','1×']:
+  tools.locator('[data-voice-act-v124=speed]').click()
+  assert tools.locator('[data-voice-act-v124=speed]').inner_text()==rate
+ results.append('compact restart has an accessible label; device hint opens on tap; all three speeds work')
  box.locator('[data-transcript-act-v135=show]').click();pg.wait_for_timeout(150)
  assert '70 МБ' in box.inner_text();assert pg.evaluate('window.__downloads')==0
  results.append('first tap explains local processing and model download; no voice fetched yet')
@@ -40,13 +53,39 @@ with sync_playwright() as p:
  text=box.locator('.voice-text-body-v123').inner_text()
  assert 'доставк' in text.lower() and ('15' in text or 'пятнадцать' in text.lower()),text
  results.append({'actualRussianTranscript':text})
- for width in [320,390,1440]:
+ box.locator('[data-transcript-act-v135=copy]').click()
+ assert pg.evaluate('navigator.clipboard.readText()')==text
+ results.append('copy button writes the complete recognized text to the clipboard')
+ for width in [320,390,430,1440]:
   pg.set_viewport_size({'width':width,'height':844})
   assert pg.evaluate("document.documentElement.scrollWidth<=innerWidth")
   assert box.evaluate('e=>e.scrollWidth<=e.clientWidth'),width
-  results.append({'transcriptWidth':width,'fits':True})
+  for outgoing in [True,False]:
+   box.evaluate('(e,outgoing)=>e.closest(".bubble").classList.toggle("other",!outgoing)',outgoing)
+   colors=box.locator('.voice-text-body-v123').evaluate('''e=>{
+    const css=getComputedStyle(e),rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number);
+    const lum=c=>rgb(c).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+    const a=lum(css.color),b=lum(css.backgroundColor);
+    return{color:css.color,fill:css.webkitTextFillColor,contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+   }''')
+   assert colors['contrast']>=4.5,(width,outgoing,colors)
+   assert colors['fill']==colors['color'],colors
+   for button in tools.locator('button,summary').all():
+    if button.is_visible():
+     rect=button.bounding_box();assert rect['width']>=44 and rect['height']>=44,rect
+   height=tools.bounding_box()['height'];assert height<=96,(width,height)
+   assert tools.evaluate('e=>e.scrollWidth<=e.clientWidth'),width
+   results.append({'transcriptWidth':width,'outgoing':outgoing,'contrast':round(colors['contrast'],2),'toolbarHeight':height,'fits':True})
+ box.evaluate('e=>e.closest(".bubble").classList.remove("other")')
  pg.set_viewport_size({'width':390,'height':844})
- if os.environ.get('GIMI_STT_SCREENSHOT'):pg.screenshot(path=os.environ['GIMI_STT_SCREENSHOT'])
+ tools.locator('[data-voice-act-v124=restart]').click()
+ audio=pg.locator('[data-voice-message-v55="'+M+'"] audio')
+ pg.wait_for_function('''id=>{const a=document.querySelector('[data-voice-message-v55="'+id+'"] audio');return a&&a.currentTime>0&&!a.paused}''',arg=M)
+ audio.evaluate('a=>a.pause()')
+ if os.environ.get('GIMI_STT_SCREENSHOT'):
+  box.evaluate('e=>e.closest(".bubble").scrollIntoView({block:"center"})')
+  pg.screenshot(path=os.environ['GIMI_STT_SCREENSHOT'])
+ results.append('compact replay control still loads the recording and plays it from the start')
  downloads=pg.evaluate('window.__downloads');meta=pg.evaluate('window.__metaCalls')
  box.locator('[data-transcript-act-v135=hide]').click();box.locator('[data-transcript-act-v135=show]').click()
  box.locator('[data-transcript-act-v135=copy]').wait_for();assert pg.evaluate('window.__downloads')==downloads

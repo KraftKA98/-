@@ -77,7 +77,7 @@ const view = (page, id) => page.evaluate(sel => {
   const a = c.querySelector(':scope > audio'), t = c.querySelector('[data-voice-tools-v124]'), text = s => (t?.querySelector(s)?.innerText || '').trim(), speed = t?.querySelector('[data-voice-act-v124="speed"]');
   return { audio: !!a, paused: a ? a.paused : null, time: a ? a.currentTime : null, rate: a ? a.playbackRate : null, duration: a ? String(a.duration) : null, src: a ? a.currentSrc || a.src : '', muted: a ? a.muted : null,
     loader: [...c.children].find(n => n.tagName === 'BUTTON' && !n.dataset.voiceActV124)?.innerText || '', tools: !!t, speed: speed && !speed.hidden ? speed.innerText.trim() : '', label: speed?.getAttribute('aria-label') || '',
-    actions: [...(t?.querySelectorAll('.voice-actions-v124 button') || [])].map(b => b.innerText.trim()), status: text('[data-voice-part-v124="status"]'), alert: text('[data-voice-part-v124="alert"]'), hint: text('[data-voice-part-v124="hint"]') };
+    actions: [...(t?.querySelectorAll('.voice-actions-v124 button') || [])].map(b => b.getAttribute('aria-label') || b.innerText.trim()), status: text('[data-voice-part-v124="status"]'), alert: text('[data-voice-part-v124="alert"]'), hint: text('[data-voice-part-v124="hint"]') };
 }, cell(id));
 const saved = (page, who) => page.evaluate(key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return 'bad'; } }, 'gimi_voice_v124:' + who.id);
 const audioDo = (page, id, code) => page.evaluate(([sel, code]) => { const a = document.querySelector(sel + ' > audio'); return a ? new Function('a', code)(a) : 'нет плеера'; }, [cell(id), code]);
@@ -89,12 +89,20 @@ const fits = page => page.evaluate(() => {
   return { page: document.documentElement.scrollWidth <= innerWidth + 1, modal: !m || m.scrollWidth <= m.clientWidth + 1, wide, small };
 });
 const fitOk = f => f.page && f.modal && !f.wide.length && !f.small.length;
-/* Контраст текста на собственном фоне блока (WCAG): блок должен читаться и в «своём» тёмном сообщении. */
+/* Контраст текста (WCAG), включая прозрачную панель и фон родительского сообщения. */
 const contrast = (page, id) => page.evaluate(sel => {
   const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const box = document.querySelector(sel + ' [data-voice-tools-v124]'), bg = getComputedStyle(box).backgroundColor, out = {};
-  for (const el of box.querySelectorAll('button, [data-voice-part-v124]')) { if (el.offsetParent === null || !el.innerText.trim()) continue; const cs = getComputedStyle(el), own = cs.backgroundColor; out[el.className.split(' ').pop()] = Math.round(ratio(cs.color, /rgba?\(0, 0, 0, 0\)|transparent/.test(own) ? bg : own) * 10) / 10; }
+  const box = document.querySelector(sel + ' [data-voice-tools-v124]'), out = {};
+  const surfaces = el => {
+    for (let p = el; p; p = p.parentElement) {
+      const cs = getComputedStyle(p), gradient = cs.backgroundImage.match(/rgba?\([^)]+\)/g);
+      if (gradient?.length) return gradient;
+      if (!/rgba?\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) return [cs.backgroundColor];
+    }
+    return ['rgb(255, 255, 255)'];
+  };
+  for (const el of box.querySelectorAll('button, [data-voice-part-v124]')) { if (el.offsetParent === null || !el.innerText.trim()) continue; out[el.className.split(' ').pop()] = Math.round(Math.min(...surfaces(el).map(bg => ratio(getComputedStyle(el).color, bg))) * 10) / 10; }
   return out;
 }, cell(id));
 

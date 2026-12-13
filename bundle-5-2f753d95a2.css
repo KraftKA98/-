@@ -1709,14 +1709,20 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .help-label-v123{margin:4px 0;color:#3f5a45;overflow-wrap:anywhere}
 
 /* --- Текст голосового сообщения: свой блок под проигрывателем, сам проигрыватель не трогаем --- */
-.voice-text-v123{margin:6px 0 2px;min-width:0;max-width:100%;line-height:1.4;overflow-wrap:anywhere}
+.voice-text-v123{margin:2px 0;min-width:0;max-width:100%;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
 .voice-text-v123[hidden]{display:none}
 .voice-text-v123 .mini-link{min-height:44px;padding:8px 0;background:none;text-align:left;white-space:normal}
 .voice-text-v123 p{margin:4px 0 0}
 .voice-text-body-v123{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e8e9ef;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:40vh;overflow-y:auto}
+/* The outgoing bubble lightens .small. The transcript has its own light surface,
+   so it must also set its own foreground (including Safari text selection). */
+.bubble .voice-text-v123 .voice-text-body-v123{background:#f5f8f3;color:#20372b;-webkit-text-fill-color:#20372b;font-size:15px;line-height:1.5;text-align:left;user-select:text;-webkit-user-select:text}
+.bubble .voice-text-v123 .voice-text-body-v123::selection{background:#cfdcbd;color:#20372b;-webkit-text-fill-color:#20372b}
 .voice-text-note-v123{color:#5d6b5f}
 .voice-text-state-v123{color:#735f32}
 .voice-text-actions-v123{display:flex;flex-wrap:wrap;gap:4px 14px;min-width:0}
+.voice-local-v135 .voice-text-note-v123{font-size:12px;line-height:1.4}
+.voice-local-v135 .voice-text-actions-v123{gap:0 16px}
 .voice-text-consent-v123{margin:6px 0 0;padding:8px 10px;border-radius:10px;border:1px solid #e8d9ab;background:#fff9e8;color:#735f32}
 .voice-text-consent-v123 .btn{margin-top:8px;min-height:44px;white-space:normal;width:100%}
 
@@ -1724,17 +1730,25 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 /* Гимми 124 — голосовые сообщения (скорость и место остановки) и отметка «Предложение обновлено».
    Телефон 320–430 px: всё в одну колонку, кнопки не меньше 44 px, длинные тексты переносятся. */
 
-/* ── Голосовые сообщения: блок под плеером. Свой светлый фон — читается и в «своих» (тёмных), и в чужих сообщениях. ── */
-.voice-tools-v124{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0;max-width:100%;margin-top:2px;padding:8px;border:1px solid #d5e0d6;border-radius:12px;background:#f3f8f3;color:#1f2a22;font-size:14px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+/* ── v136: compact controls, with device-storage details available on demand. ── */
+.voice-tools-v124{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;max-width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font-size:13px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .voice-tools-v124 [hidden]{display:none}
-.voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]{flex:none;min-width:58px;min-height:44px;margin:0;padding:6px 10px;border:1px solid #2f5a3d;border-radius:12px;background:#fff;color:#2f5a3d;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]{flex:none;min-width:44px;min-height:44px;margin:0;padding:6px 8px;border:1px solid #d5e0d6;border-radius:10px;background:#f3f8f3;color:#2f5a3d;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 .voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]:focus-visible,.voice-tools-v124.voice-tools-v124 .btn.voice-go-v124:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px}
 .voice-actions-v124{display:contents}
-.voice-tools-v124.voice-tools-v124 .btn.voice-go-v124{flex:1 1 150px;min-width:0;min-height:44px;margin:0;padding:8px 12px;border:1px solid #2f5a3d;border-radius:12px;background:#2f5a3d;color:#fff;font-size:14px;font-weight:600;text-align:center;white-space:normal}
-.voice-tools-v124.voice-tools-v124 .voice-status-v124{flex:1 1 120px;min-width:0;color:#33473a}
+.voice-tools-v124.voice-tools-v124 .btn.voice-go-v124{flex:0 1 auto;min-width:44px;min-height:44px;margin:0;padding:6px 8px;border:1px solid #d5e0d6;border-radius:10px;background:#f3f8f3;color:#2f5a3d;font-size:13px;font-weight:600;text-align:center;white-space:normal}
+.voice-tools-v124 .voice-go-v124 svg{display:block;width:20px;height:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.voice-tools-v124.voice-tools-v124 .voice-status-v124{flex:1 1 60px;min-width:0;color:inherit;font-size:12px}
 .voice-tools-v124 .voice-status-v124:empty{display:none}
-.voice-tools-v124.voice-tools-v124 .voice-alert-v124{flex:1 1 100%;margin:0;color:#b3261e;font-weight:600}
-.voice-tools-v124.voice-tools-v124 .voice-hint-v124{flex:1 1 100%;margin:0;color:#56655a;font-size:13px}
+.voice-tools-v124.voice-tools-v124 .voice-alert-v124{flex:1 1 100%;margin:0;padding:8px;border-radius:8px;background:#fff1ed;color:#9b241f;font-weight:600}
+.voice-info-v136{position:relative;flex:0 0 44px;margin:0}
+.voice-info-v136>summary{display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;padding:0;border-radius:10px;list-style:none;cursor:pointer;color:inherit;font-size:18px}
+.voice-info-v136>summary::-webkit-details-marker{display:none}
+.voice-info-v136>summary:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px}
+.voice-info-v136[open]>summary{background:#ffffff22}
+.voice-info-v136[open]{display:grid;grid-template-columns:minmax(0,1fr) 44px;flex:1 1 100%;gap:6px}
+.voice-info-v136[open]>summary{grid-column:2;grid-row:1}
+.voice-tools-v124.voice-tools-v124 .voice-hint-v124{grid-column:1;grid-row:1;min-width:0;margin:0;padding:10px;border:1px solid #d5e0d6;border-radius:10px;background:#f3f8f3;color:#33473a;font-size:12px}
 
 /* ── «Предложение обновлено»: отметка и раскрываемое «Было → Стало» ── */
 .upd-v124{margin:10px 0;min-width:0;max-width:100%;line-height:1.4;overflow-wrap:anywhere}
