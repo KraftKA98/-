@@ -43,3 +43,13 @@ dl.facts dd{margin:0;overflow-wrap:anywhere}
 footer{max-width:860px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:14px}
 footer a{color:var(--muted)}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1512;--ink:#e6ebe3;--muted:#9aa79c;--main:#a9d1b4;--card:#161e19;--line:#2b362e;--chip:#1f2a23}.btn{color:#0f1512}.top .logo svg g{fill:#e6ebe3}.top .logo svg .b{fill:#a9d1b4}}
+/* Гимми 145 — корпоративные заказы и страница «Для бизнеса». */
+.corp,.list a span.corp{display:inline-block;background:var(--main);color:var(--bg);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;margin:0 0 8px}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));counter-reset:s}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--main);color:var(--bg);font-weight:800;margin-bottom:8px}
+.steps b,.what b{display:block;font-size:17px}
+.steps span,.what small{display:block;color:var(--muted);font-size:14px;margin-top:4px}
+.what{margin:0;padding:0;list-style:none;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.what li{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.what li>span{font-size:26px;display:block}

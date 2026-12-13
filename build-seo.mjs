@@ -50,7 +50,9 @@ function page({ path, depth, title, description, image, body, ld, noindex }) {
 }
 const catPath = c => `category/${slug(c.name)}/`;
 const wishPath = w => `wish/${w.id}/`;
-const wishCard = (w, up) => `<li><a href="${up}${wishPath(w)}"><b>${esc(w.title)}</b><span>${esc(w.city)} · ${esc(w.category)}</span><strong>до ${esc(rub(w.budget))}</strong></a></li>`;
+/* Корпоративные заказы (Гимми 145): обычные желания с пометкой. Наружу — только количество и срок. */
+const corpMark = w => w.corp ? `<span class="corp">🏢 Корпоративный заказ · ${Number(w.corp.quantity).toLocaleString('ru-RU').replace(/\u00a0|\u202f/g, ' ')} шт.</span>` : '';
+const wishCard = (w, up) => `<li><a href="${up}${wishPath(w)}">${corpMark(w)}<b>${esc(w.title)}</b><span>${esc(w.city)} · ${esc(w.category)}</span><strong>до ${esc(rub(w.budget))}</strong></a></li>`;
 
 function wishPage(w) {
   const cat = parentOf(w.category), d = describe(w.description), img = Array.isArray(w.image_paths) && w.image_paths[0] ? photo(w.image_paths[0]) : null;
@@ -60,7 +62,7 @@ function wishPage(w) {
   const description = cut(`Покупатель ищет: ${w.title}. ${w.city}, бюджет до ${rub(w.budget)}. ${d.facts.map(([k, v]) => `${k}: ${v}`).join('. ')} Предложите свой вариант и цену на Гимми.`, 250);
   const app = `../../?wish=${w.id}`;
   const body = `<p class="crumbs"><a href="../../">Гимми</a> › <a href="../../${catPath(cat)}">${esc(cat.name)}</a>${cat.name !== w.category ? ' › ' + esc(w.category) : ''}</p>
-<article class="card wish">${img ? `<img class="photo" src="${esc(img)}" alt="${esc(w.title)}" loading="lazy">` : ''}<div><h1>${esc(w.title)}</h1><p class="price">до ${esc(rub(w.budget))}<small>бюджет покупателя${n ? ` за ${n} шт.` : ''}</small></p><ul class="meta"><li>${esc(w.city)}</li><li>${esc(w.category)}</li>${until ? `<li>актуально до ${esc(until)}</li>` : ''}</ul>${d.facts.length ? `<dl class="facts">${d.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${d.free ? `<p class="text">${esc(d.free)}</p>` : ''}<div class="actions"><a class="btn" href="${app}">Предложить свой вариант</a><a class="btn ghost" href="${app}">Хочу такое же</a></div><p class="hint">Продаёте такое? Откройте желание в Гимми и отправьте покупателю цену и условия. Ищете то же самое — создайте своё желание в один шаг.</p></div></article>`;
+<article class="card wish">${img ? `<img class="photo" src="${esc(img)}" alt="${esc(w.title)}" loading="lazy">` : ''}<div>${corpMark(w)}<h1>${esc(w.title)}</h1><p class="price">до ${esc(rub(w.budget))}<small>бюджет покупателя${n ? ` за ${n} шт.` : ''}</small></p><ul class="meta"><li>${esc(w.city)}</li><li>${esc(w.category)}</li>${until ? `<li>актуально до ${esc(until)}</li>` : ''}${w.corp ? `<li>нужно к ${esc(new Date(w.corp.need_by + 'T00:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }))}</li>` : ''}</ul>${d.facts.length ? `<dl class="facts">${d.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${d.free ? `<p class="text">${esc(d.free)}</p>` : ''}<div class="actions"><a class="btn" href="${app}">Предложить свой вариант</a><a class="btn ghost" href="${app}">Хочу такое же</a></div><p class="hint">Продаёте такое? Откройте желание в Гимми и отправьте покупателю цену и условия. Ищете то же самое — создайте своё желание в один шаг.</p></div></article>`;
   const ld = { '@context': 'https://schema.org', '@type': 'Demand', name: w.title, url: SITE + wishPath(w), areaServed: w.city, itemOffered: { '@type': 'Product', name: w.title, category: w.category, ...(img ? { image: img } : {}) }, priceSpecification: { '@type': 'PriceSpecification', maxPrice: Number(w.budget) || 0, priceCurrency: 'RUB' }, ...(w.expires_at ? { validThrough: w.expires_at } : {}) };
   return page({ path: wishPath(w), depth: 2, title, description, image: img, body, ld });
 }
@@ -88,7 +90,23 @@ async function load() {
     if (!r.ok) throw Error(`Не удалось получить желания: ${r.status} ${await r.text()}`);
     const part = await r.json(); rows.push(...part); if (part.length < 1000) break;
   }
-  return rows.filter(w => UUID.test(w.id) && String(w.title || '').trim() && String(w.city || '').trim());
+  const corp = await fetch(`${supabaseUrl}/rest/v1/rpc/gimi_corp_list_v145`, { method: 'POST', headers: { apikey: supabaseKey, 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(30000) });
+  if (!corp.ok) throw Error(`Не удалось получить корпоративные заказы: ${corp.status} ${await corp.text()}`);
+  const marks = new Map((await corp.json() || []).filter(c => Number(c.quantity) >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(c.need_by)).map(c => [c.id, { quantity: Number(c.quantity), need_by: c.need_by }]));
+  return rows.filter(w => UUID.test(w.id) && String(w.title || '').trim() && String(w.city || '').trim()).map(w => marks.has(w.id) ? { ...w, corp: marks.get(w.id) } : w);
+}
+
+/* Лендинг для компаний: biznesu/. Кнопка ведёт в форму желания с включённым «Покупаю для компании». */
+function businessPage() {
+  const go = '../?business=1';
+  const what = [['🎁', 'Подарки сотрудникам', 'Наборы к Новому году, 23 Февраля и 8 Марта, детские подарки'], ['👕', 'Мерч с логотипом', 'Футболки, худи, кружки, ежедневники, ручки'], ['🗂️', 'Канцелярия', 'Бумага, папки, расходники для офиса'], ['💻', 'Техника для офиса', 'Ноутбуки, мониторы, принтеры, телефоны'], ['🍽️', 'Кейтеринг', 'Фуршеты, кофе-брейки, обеды в офис'], ['🧰', 'Услуги', 'Уборка, ремонт, перевозки, полиграфия']];
+  const body = `<p class="crumbs"><a href="../">Гимми</a> › Для бизнеса</p><h1>Закупки для компании: опишите задачу — поставщики предложат цены</h1><p class="lead">Гимми — маркетплейс наоборот. Вы не обзваниваете поставщиков и не собираете коммерческие предложения по почте: публикуете заказ, а продавцы сами присылают цену за штуку, сроки и условия по документам. Размещение бесплатное.</p>
+<div class="actions"><a class="btn" href="${go}">Разместить заказ</a></div>
+<h2>Как это работает</h2><ol class="steps"><li><b>Опишите заказ</b><span>Что нужно, сколько штук, бюджет за штуку или на весь заказ и к какой дате. Приложите техзадание и логотип.</span></li><li><b>Получите предложения</b><span>Поставщики отвечают ценой за штуку, сроком изготовления и доставки, пишут, работают ли с НДС и нанесут ли логотип.</span></li><li><b>Сравните и выберите</b><span>Все предложения — в одной таблице: итог, НДС, срок, образец, рейтинг продавца. Таблицу можно скачать и отправить руководителю.</span></li></ol>
+<h2>Что можно заказать</h2><ul class="what">${what.map(([i, t, d]) => `<li><span aria-hidden="true">${i}</span><b>${t}</b><small>${d}</small></li>`).join('')}</ul>
+<h2>Документы и НДС</h2><p class="lead">В заказе вы отмечаете, что нужен счёт, закрывающие документы (УПД) и цена с НДС или без. Поставщик в ответе указывает, с НДС его цена или нет. ИНН и контактное лицо вашей компании видят только поставщики, которые откликнулись; название компании можно скрыть до отклика.</p><p class="hint">Гимми не является стороной сделки и не принимает оплату за товар: договор, счёт и закрывающие документы оформляют напрямую покупатель и поставщик.</p>
+<div class="actions"><a class="btn" href="${go}">Разместить заказ</a><a class="btn ghost" href="../prodavcam/">Я поставщик</a></div>`;
+  return page({ path: 'biznesu/', depth: 1, title: 'Закупки для бизнеса: подарки сотрудникам, мерч, техника — поставщики предложат цены | Гимми', description: 'Опишите заказ для компании: количество, бюджет, срок, счёт и НДС. Поставщики сами пришлют цены за штуку и сроки. Сравнение предложений в одной таблице. Размещение бесплатное.', image: SITE + 'icon/og-biznesu.png', body });
 }
 
 const wishes = await load();
@@ -96,7 +114,8 @@ const files = new Map();
 for (const w of wishes) files.set(wishPath(w) + 'index.html', wishPage(w));
 for (const c of TREE) files.set(catPath(c) + 'index.html', categoryPage(c, wishes));
 files.set('category/index.html', categoryIndex(wishes));
-const STATIC = ['', 'prodavcam/', 'docs.html', 'terms.html', 'posting-rules.html', 'prohibited.html', 'rules.html', 'privacy.html', 'consent.html', 'category/'];
+files.set('biznesu/index.html', businessPage());
+const STATIC = ['', 'prodavcam/', 'biznesu/', 'docs.html', 'terms.html', 'posting-rules.html', 'prohibited.html', 'rules.html', 'privacy.html', 'consent.html', 'category/'];
 files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc></url>`), ...TREE.map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc><lastmod>${String(w.created_at).slice(0, 10)}</lastmod></url>`)].join('\n')}\n</urlset>\n`);
 
 /* Что лежит сейчас: страницы закрытых и скрытых желаний удаляются. */
