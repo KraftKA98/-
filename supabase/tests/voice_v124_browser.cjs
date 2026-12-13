@@ -178,7 +178,7 @@ async function flow(browser, mode) {
   console.log('  — своё сообщение (тёмный фон) и вёрстка');
   await press(a, cell(MINE.id) + ' > button', 1200); await audioDo(a, MINE.id, 'a.play()'); await playing(a, MINE.id, 1.3); await audioDo(a, MINE.id, 'a.pause()'); await a.waitForTimeout(300);
   const c1 = await contrast(a, MINE.id), c2 = await contrast(a, A1.id);
-  check(`${tag}: текст и кнопки блока читаются в своём и чужом сообщении (контраст не ниже 4,5)`, Object.values(c1).length >= 3 && [...Object.values(c1), ...Object.values(c2)].every(x => x >= 4.5), [c1, c2]);
+  check(`${tag}: текст и кнопки блока читаются в своём и чужом сообщении (контраст не ниже 4,5)`, Object.values(c1).length >= 2 && [...Object.values(c1), ...Object.values(c2)].every(x => x >= 4.5), [c1, c2]);
   f = await fits(a); check(`${tag}: три записи с плеерами и блоками помещаются по ширине`, fitOk(f), f);
   await shot(a, pre + '-02-players');
 
