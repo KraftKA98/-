@@ -106,15 +106,14 @@ function createWishFromSearch(source){
   const title=$(home?'homeFeedSearch':'search')?.value.trim()||'';
   const category=home?homeCategorySelectedV232:catalogFilterV2321.category;
   const city=home?$('homeCityV231')?.value.trim():catalogFilterV2321.city;
-  if(!requireAuth())return;
   openRequest({title,category,city,brand:home?homeBrandFilter:catalogFilterV2321.brand,details:{model:home?homeModelFilter:catalogFilterV2321.model||''}});
 }
 function resetEmptySearch(source){
   if(source==='home'){resetHomeFiltersV231();return}
-  $('search').value='';Object.assign(catalogFilterV2321,{category:'',city:'',brand:'',model:'',min:'',max:'',sort:'new'});renderCatalog();
+  clearCatalogSearchV57();
 }
 function emptyWishMarkup(source){
-  return `<div class="empty"><h3>Такого желания пока нет</h3><p>Расскажи, что ищете, — продавцы смогут предложить варианты.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" onclick="createWishFromSearch('${source}')">Создать такое желание</button><button class="btn ghost" onclick="resetEmptySearch('${source}')">Сбросить фильтры</button></div></div>`;
+  return `<div class="empty"><h3>Совпадений нет</h3><p>Расскажи, что ищешь, — продавцы смогут предложить варианты.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" onclick="createWishFromSearch('${source}')">Создать из поиска</button><button class="btn ghost" onclick="resetEmptySearch('${source}')">Сбросить фильтры</button></div></div>`;
 }
 let comparisonRequestId=null,comparisonOfferIds=new Set();
 function toggleOfferComparison(input){

@@ -1,5 +1,5 @@
 /* Increment VERSION whenever the application files change. Private/API data is never cached. */
-const VERSION = 'gimi-pwa-chat-v137-20261213';
+const VERSION = 'gimi-pwa-v138-20261213';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS)));
@@ -40,14 +40,21 @@ self.addEventListener('push', event => {
     icon: './icon/icon-192.png',
     badge: './icon/icon-192.png',
     tag: data.tag || undefined,
-    data: { url: './' }
+    data: { notice: data.tag || '' }
   }));
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const target = new URL('./', self.registration.scope).href;
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const client of list) if (client.url.startsWith(self.registration.scope) && 'focus' in client) return client.focus();
-    return self.clients.openWindow(target);
+  const id=event.notification.data?.notice || event.notification.tag || '';
+  const valid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
+  const target=new URL('./',self.registration.scope);
+  event.waitUntil(self.clients.matchAll({type:'window'}).then(list=>{
+    const tab=list.find(c=>[target.pathname,target.pathname+'index.html'].includes(new URL(c.url).pathname));
+    if(tab){
+      if(valid)tab.postMessage({type:'gimi-notice',id});
+      return tab.focus();
+    }
+    if(valid)target.searchParams.set('notice',id);
+    return self.clients.openWindow(target.href);
   }));
 });

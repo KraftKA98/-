@@ -1,0 +1,239 @@
+// The initial 40 rows are shared by the home feed and catalog. Extra account
+// rows and direct links remain accessible without leaking into either page.
+const requestFieldsV138='id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity';
+let initialV138=null;
+const pagesV138=new Map();
+function resetPagesV138(){
+  for(const page of pagesV138.values())cancelPageV138(page);
+  pagesV138.clear();
+  for(const preview of previewsV138.values())cancelPageV138(preview);
+  previewsV138.clear();
+  initialV138=null;
+  auctionFeedSequence++;
+  auctionFeedLoading=false;
+  auctionFeedError='';
+  auctionFeedSummaries.clear();
+  auctionFeedSeen.clear();
+  auctionFeedLatest.clear();
+}
+function cancelPageV138(page){
+  clearTimeout(page.timer);
+  page.controller?.abort();
+}
+async function pageQueryV138(q,controller=new AbortController()){
+  if(typeof q.abortSignal==='function')q=q.abortSignal(controller.signal);
+  const res=await loadDeadlineV601(q,loadTimingV601.page,()=>controller.abort());
+  if(res.error)throw res.error;
+  return res;
+}
+async function firstRequestsV138(valid){
+  if(!valid())return null;
+  const {data,count}=await pageQueryV138(db.from('requests').select(requestFieldsV138,{count:'exact'})
+    .eq('status','open').eq('is_hidden',false).is('expired_at',null).or('expires_at.is.null,expires_at.gt.now')
+    .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40));
+  if(!valid())return null;
+  resetPagesV138();
+  initialV138={ids:(data||[]).map(r=>r.id),total:count??data?.length??0};
+  return data||[];
+}
+function remoteV138(){return initialV138 && initialV138.total>initialV138.ids.length}
+function totalWishesV138(){
+  if(!remoteV138())return publicRequests().length;
+  const unfiltered=pagesV138.get('home');
+  if(unfiltered?.total!=null && !unfiltered.product && !unfiltered.filter.terms.length && !unfiltered.filter.categories.length && !unfiltered.filter.min && !unfiltered.filter.max && !unfiltered.filter.city && !unfiltered.filter.auction)
+    return unfiltered.total;
+  const knownHidden=requests.filter(r=>r.status==='open'&&!r.is_hidden&&requestIsCurrent(r)&&!workspaceRequestVisible(r)).length;
+  return Math.max(0,initialV138.total-knownHidden);
+}
+function mergeRowsV138(rows){
+  const known=new Map(requests.map((r,i)=>[r.id,i]));
+  for(const r of rows){
+    const i=known.get(r.id);
+    if(i==null){known.set(r.id,requests.length);requests.push(r)}
+    else if((r.revision||0)>=(requests[i].revision||0))requests[i]=r;
+  }
+}
+async function includeRequestsV138(ids,valid){
+  const known=new Set(requests.map(r=>r.id));
+  const pending=[...new Set(ids)].filter(id=>uuidV138.test(id)&&!known.has(id));
+  for(let i=0;i<pending.length && valid();i+=80){
+    const {data}=await pageQueryV138(db.from('requests').select(requestFieldsV138).in('id',pending.slice(i,i+80)));
+    if(valid())mergeRowsV138(data||[]);
+  }
+}
+async function accountRequestsV138(valid){
+  if(!user)return;
+  const buyer=user.id;
+  let cursor=null;
+  while(valid()){
+    let q=db.from('requests').select(requestFieldsV138).eq('buyer_id',buyer)
+      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(200);
+    if(cursor)q=q.or(cursorBeforeV29(cursor));
+    const {data}=await pageQueryV138(q);
+    if(!valid())return;
+    mergeRowsV138(data||[]);
+    if(!data||data.length<200)break;
+    if(cursor?.id===data.at(-1).id)throw Error('Не удалось продолжить загрузку личных желаний.');
+    cursor=data.at(-1);
+  }
+}
+async function openMissingWishV138(id){
+  if(!uuidV138.test(id))return;
+  const stamp=accountStampV29(),view=viewCurrentV50;
+  const valid=()=>accountCurrentV29(stamp)&&viewCurrentV50===view;
+  try{
+    await includeRequestsV138([id],valid);
+    if(!valid())return;
+    if(requests.some(r=>r.id===id))return showRequest(id);
+    toast('Желание недоступно.');
+  }catch{if(valid())toast('Не удалось загрузить желание. Попробуйте ещё раз.')}
+}
+function filterPayloadV138(source,f){
+  const group=categoryGroup(f.category);
+  const categories=f.category?[f.category,...(f.category===group?.[1]?group[2]:[])]:[];
+  const smartState=source==='catalog'?window.smartV138?.():null;
+  const {smart=[],band=null,comp=null,map=false}=smartState||{};
+  const query=directoryNormalize(f.query), canonical=directoryNormalize(queryCanonicalV58(query)),brand=canonicalBrand(query);
+  const aliases=query && directoryNormalize(brand)!==query?[brand,...(brandAliases[brand]||[])].map(directoryNormalize):[];
+  return {terms:canonical.split(' ').filter(Boolean),aliases,categories,city:directoryNormalize(f.city),
+    min:f.min||'',max:f.max||'',sort:f.sort,smart,band:map?null:band,comp:map?null:comp,map,
+    counts:map||comp!=null||smart.includes('zero'),auction:!!auctionFeedFilters[source]?.only,
+    soon:!!auctionFeedFilters[source]?.soon,hidden:[...workspaceHidden],blocked:[...workspaceBlocks]};
+}
+async function addProductFilterV138(filter,f){
+  const kind=modelCategoryKind(f.category);
+  if(f.model && kind)await lazyScriptV138(kind+'-model-data.js').catch(()=>{});
+  const exact=!!(f.model&&modelRecord(f.category,f.brand,f.model));
+  const brand=canonicalBrand(f.brand);
+  const brands=brand?[brand,...(brandAliases[brand]||[])].map(directoryNormalize).sort((a,b)=>b.length-a.length):[];
+  const details=Object.fromEntries(Object.entries(f.details||{}).filter(([,v])=>v).map(([k,v])=>[k,directoryNormalize(v)]));
+  if(details.createdSince)filter.since=details.createdSince+'T00:00:00Z';
+  filter.product={brands,details,model:directoryNormalize(f.model),exact,
+    modelKey:exact?modelKeyForBrand(f.model,f.brand):modelSearchKey(f.model)};
+}
+function remoteResultsV138(source){
+  if(!requestsReadyV138||!initialV138)return null;
+  if(!remoteV138()&&!auctionFeedFilters[source].only){
+    const previous=pagesV138.get(source);
+    if(previous){cancelPageV138(previous);pagesV138.delete(source)}
+    return null;
+  }
+  const f=filterStateV54(source),filter=filterPayloadV138(source,f);
+  const key=JSON.stringify([filter,f.brand,f.model,f.details]);
+  let page=pagesV138.get(source);
+  if(page?.key===key)return page;
+  if(mode!==source)return null;
+  if(page)cancelPageV138(page);
+  const product=!!(f.brand||f.model||Object.values(f.details||{}).some(Boolean));
+  const base=!product && !filter.terms.length&&!filter.categories.length&&!filter.city&&!filter.min&&!filter.max
+    &&(!filter.sort||filter.sort==='new')&&!filter.smart.length&&filter.band==null&&!filter.counts
+    &&!filter.auction&&!filter.hidden.length&&!filter.blocked.length;
+  page={source,key,filter,f,product,ids:base?[...initialV138.ids]:[],total:base?initialV138.total:null,
+    offset:base?initialV138.ids.length:0,stamp:accountStampV29(),busy:!base,failed:false,controller:new AbortController()};
+  pagesV138.set(source,page);
+  if(!base)page.timer=setTimeout(()=>fetchNextV138(page),filter.terms.length?260:0);
+  return page;
+}
+function pageRowsV138(page,rows){
+  if(!page)return rows;
+  const pool=new Map(rows.map(r=>[r.id,r]));
+  return page.ids.map(id=>pool.get(id)).filter(Boolean);
+}
+function pageRepaintV138(source){
+  if(source==='home'){
+    renderHomeFeed();
+    $('countRequests').textContent=totalWishesV138()+crowdHomeV43.length;
+  }
+  else renderCatalog();
+}
+async function fetchNextV138(page,reload=false){
+  const {source,stamp,filter,f,product}=page;
+  const current=()=>pagesV138.get(source)===page&&accountCurrentV29(stamp);
+  if(!current()||page.fetching)return;
+  page.busy=page.fetching=true;
+  page.failed=false;
+  if(page.controller.signal.aborted)page.controller=new AbortController();
+  try{
+    if(product)await addProductFilterV138(filter,f);
+    if(!current())return;
+    const offset=reload?0:page.offset;
+    const {data}=await pageQueryV138(db.rpc('gimi_catalog_v138',{p_filter:filter,p_offset:offset}),page.controller);
+    if(!current())return;
+    if(!Array.isArray(data?.items)||!Number.isInteger(data.total)||(!data.items.length&&offset<data.total))throw Error();
+    for(const a of data.activity||[])wishActivityV32.set(a.request_id,{...a,fetched:Date.now()});
+    mergeRowsV138(data.items);
+    for(const s of data.auctions||[]){
+      rememberAuctionSummary(s);
+      auctionFeedSeen.set(s.request_id,Date.now());
+    }
+    page.ids=[...new Set([...(reload?[]:page.ids),...data.items.map(r=>r.id)])];
+    page.offset=offset+data.items.length;
+    page.total=data.total;
+    page.cells=data.cells;
+  }catch{if(current()){page.failed=true;page.retryReload=reload}}
+  finally{
+    page.fetching=page.busy=false;
+    if(current())pageRepaintV138(source);
+  }
+}
+function loadingPageV138(page){
+  if(!page)return '';
+  if(page.failed)return '<div class="empty page-more-v138">Не удалось загрузить желания. <button class="btn ghost" onclick="retryPageV138(\''+page.source+'\')">Повторить</button></div>';
+  return page.busy?'<div role="status" class="empty page-more-v138">Загружаем желания…</div>':'';
+}
+function retryPageV138(source){
+  const page=pagesV138.get(source);
+  if(page && !page.busy){void fetchNextV138(page,!!page.retryReload);pageRepaintV138(source)}
+}
+function morePageV138(source,limit){
+  const page=pagesV138.get(source);
+  if(!page||page.busy||page.failed||page.offset>=page.total||page.ids.length>=limit)return;
+  void fetchNextV138(page);
+}
+const moreObserverV138=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries)if(isIntersecting && target.isConnected && target.closest('.page.active') &&
+    !target.disabled && !$('overlay').classList.contains('show')){
+    moreObserverV138.unobserve(target);
+    target.click();
+  }
+},{rootMargin:'0px 0px 220px'}):null;
+const moreButtonsV138=new Map();
+function observeMoreV138(host){
+  if(!moreObserverV138)return;
+  const old=moreButtonsV138.get(host);
+  if(old)moreObserverV138.unobserve(old);
+  const button=host.querySelector('[data-page-more-v138]');
+  if(button){moreButtonsV138.set(host,button);moreObserverV138.observe(button)}
+  else moreButtonsV138.delete(host);
+}
+
+// The filter sheet can preview a draft different from the applied filters.
+const previewsV138=new Map();
+function previewCountV138(source,f,button,note){
+  const previous=previewsV138.get(source);
+  if(previous)cancelPageV138(previous);
+  const stamp=accountStampV29(),entry={controller:new AbortController()};
+  const current=()=>previewsV138.get(source)===entry && accountCurrentV29(stamp) &&
+    button.isConnected && !button.disabled && !button.closest('[hidden]') &&
+    (source==='home'||catalogKindV60==='wishes') && JSON.stringify(f)===JSON.stringify(filterStateV54(source,true));
+  previewsV138.set(source,entry);
+  button.textContent='Показать результаты';
+  note.textContent='Ищем по всем открытым желаниям…';
+  entry.timer=setTimeout(async()=>{
+    if(!current())return;
+    try{
+      const filter=filterPayloadV138(source,f);
+      await addProductFilterV138(filter,f);
+      if(!current())return;
+      const {data}=await pageQueryV138(db.rpc('gimi_catalog_v138',{p_filter:filter,p_offset:0}),entry.controller);
+      if(!current())return;
+      const groups=source==='home'&&!filter.auction?crowdHomeV43.filter(c=>
+        categoryMatches(c.category,f.category)&&cityMatchesRequest(c.city,f.city)&&
+        requestSearchMatches(c,f.query)&&brandMatchesRequest(c,f.brand)&&modelMatchesRequest(c,f.model,f.brand)&&
+        (!f.min||c.wanted_price!=null&&c.wanted_price>=Number(f.min))&&
+        (!f.max||c.wanted_price!=null&&c.wanted_price<=Number(f.max))).length:0;
+      button.textContent='Показать '+countWordV37(data.total+groups,'желание','желания','желаний');
+      note.textContent='Количество обновляется при изменении фильтров.';
+    }catch{if(current())note.textContent='Количество уточним при открытии списка.'}
+  },300);
+}

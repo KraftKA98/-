@@ -1,0 +1,268 @@
+async function startAdminPanelV138(){
+ const stamp=accountStampV29();
+ const el=$('adminContent');if(!el)return;
+ if(!user||!isAdmin){el.innerHTML='<div class="notice">Нет доступа к панели. Назначь свой UUID администратором через SQL Editor.</div>';return}
+ el.innerHTML='<div class="empty">Загрузка модерации…</div>';
+ try{
+  const [a,b]=await Promise.all([db.from('hochu_reports').select('id,reporter_id,target_type,target_id,reason,details,status,created_at').order('created_at',{ascending:false}).limit(100),db.rpc('hochu_admin_suspensions_v10')]);
+  if(!accountCurrentV29(stamp)||!el.isConnected)return;if(a.error)throw a.error;if(b.error)throw b.error;adminReports=a.data||[];adminSuspensions=b.data||[];
+  // Состояние самой заявки отдельно от статуса жалобы. Читаем актуальные данные из Supabase.
+  const requestIds=[...new Set(adminReports.filter(r=>r.target_type==='request').map(r=>r.target_id))];
+  adminReportRequestStates=new Map();
+  if(requestIds.length){
+   const rs=await db.from('requests').select('id,is_hidden').in('id',requestIds);
+   if(!accountCurrentV29(stamp)||!el.isConnected)return;if(rs.error)throw rs.error;
+   for(const row of rs.data||[])adminReportRequestStates.set(row.id,!!row.is_hidden);
+  }
+  renderAdminPanel();
+  if(adminSection==='requests')await loadAdminRequests();
+  if(adminSection==='audit')await loadAdminAudit();
+ }catch(err){if(!accountCurrentV29(stamp)||!el.isConnected)return;el.innerHTML='<div class="notice">Ошибка: '+esc(err.message)+'</div>'}
+}
+function adminReportCard(r){
+ const isRequest=r.target_type==='request';
+ const known=isRequest&&adminReportRequestStates.has(r.target_id);
+ const hidden=known&&adminReportRequestStates.get(r.target_id);
+ const complaintStatus=r.status==='new'?'Открыта':r.status==='resolved'?'Рассмотрена':'Отклонена';
+ const requestStatus=!known?'Недоступна':hidden?'🙈 Скрыта':'👁️ Видима';
+ const requestActions=isRequest?`<button class="btn ghost" onclick="adminViewRequest('${r.target_id}')">Открыть желание</button>${known?(hidden?`<button class="btn gray" onclick="adminAction('show_request','${r.target_id}')">Вернуть заявку</button>`:`<button class="btn warn" onclick="adminAction('hide_request','${r.target_id}')">Скрыть заявку</button>`):'<span class="muted small">Статус заявки недоступен, действие отключено</span>'}<button class="btn ghost" onclick="adminRequestHistory('${r.target_id}')">🕓 История желания</button>`:`<button class="btn ghost" onclick="showSeller('${r.target_id}')">Профиль</button><button class="btn warn" onclick="adminSuspend('${r.target_id}')">Ограничить</button>`;
+ return `<div class="card"><div class="row between" style="flex-wrap:wrap"><b>${esc(reasons[r.reason]||r.reason)}</b><span class="chip">Жалоба: ${complaintStatus}</span></div>
+ ${isRequest?`<p><span class="chip ${known&&!hidden?'green':''}">Заявка: ${requestStatus}</span></p>`:''}
+ <p class="muted small">${isRequest?'Заявка':'Продавец'} · ${esc(r.target_id)}<br>${new Date(r.created_at).toLocaleString('ru-RU')}</p>
+ <p>${esc(r.details||'Без комментария')}</p>
+ <div class="row" style="flex-wrap:wrap">${requestActions}${r.status==='new'?`<button class="btn gray" onclick="adminAction('resolve_report','${r.id}')">Рассмотрено</button><button class="btn gray" onclick="adminAction('dismiss_report','${r.id}')">Отклонить</button>`:''}</div></div>`;
+}
+function renderAdminPanel(){
+ const el=$('adminContent'),open=adminReports.filter(r=>r.status==='new');
+ el.innerHTML=`${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection==='reports'?'block':'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">Статус жалобы и видимость заявки отображаются отдельно. Скрытие заявки не закрывает жалобу автоматически.</p></div><h2>Жалобы</h2>${adminReports.length?adminReports.map(adminReportCard).join(''):'<div class="empty">Жалоб пока нет</div>'}<h2>Ограниченные аккаунты</h2>${adminSuspensions.length?adminSuspensions.map(s=>`<div class="card"><p class="small">${esc(s.user_id)}</p><b>${esc(s.reason)}</b><p><button class="btn ghost" onclick="adminAction('unsuspend_user','${s.user_id}')">Снять ограничение</button></p></div>`).join(''):'<div class="empty">Нет ограниченных аккаунтов</div>'}</div><div id="adminRequestsSection" style="display:${adminSection==='requests'?'block':'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection==='audit'?'block':'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection==='verification'?'block':'none'}">${verificationAdminMarkup()}</div>`;
+}
+async function adminViewRequest(id){
+ let r=requests.find(x=>x.id===id);
+ if(!r){const {data,error}=await db.from('requests').select('id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity').eq('id',id).maybeSingle();if(error||!data)return toast('Желание недоступно');r=data}
+ if(!requests.some(x=>x.id===id))requests.unshift(r);
+ showRequest(id);
+}
+async function adminSuspend(id){if(!isAdmin)return;const reason=prompt('Причина блокировки (минимум 4 символа):','Нарушение правил платформы');if(reason===null)return;await adminAction('suspend_user',id,reason)}
+async function adminAction(action,id,reason=''){
+ if(!isAdmin||!user)return toast('Недостаточно прав');
+ if(action==='hide_request'||action==='show_request'){
+  return openAdminRequestConfirm(action,id);
+ }
+ if(!confirm('Подтвердить действие модерации?'))return;
+ return adminExecuteAction(action,id,reason);
+}
+async function adminExecuteAction(action,id,reason=''){
+ if(!isAdmin||!user)return toast('Недостаточно прав');
+ const key='admin:'+action+':'+id;
+ if(!startAction(key))return false;
+ try{
+  const {error}=await db.rpc('hochu_admin_action_v10',{p_action:action,p_target:id,p_reason:reason});
+  if(error)throw error;
+  closeModal();toast('Действие выполнено');
+  await refreshAll();await loadAdminPanel();
+  return true;
+ }catch(err){toast('Ошибка модерации: '+(err.message||err));return false}
+ finally{endAction(key)}
+}
+async function openAdminRequestConfirm(action,id){
+ if(!isAdmin||!user)return toast('Недостаточно прав');
+ const key='admin:lookup:'+id;
+ if(!startAction(key))return;
+ let r;
+ try{
+  const {data,error}=await db.from('requests').select('id,title,is_hidden').eq('id',id).maybeSingle();
+  if(error)throw error;
+  if(!data)throw new Error('Желание не найдено');
+  r=data;
+ }catch(err){toast('Не удалось прочитать заявку: '+err.message);return}
+ finally{endAction(key)}
+ const hiding=action==='hide_request';
+ if(Boolean(r.is_hidden)===hiding){toast(hiding?'Заявка уже скрыта':'Заявка уже видима');return}
+ modal({title:hiding?'🙈 Скрыть заявку':'👁️ Вернуть заявку',body:`
+ <div class="notice" style="margin:12px 0">${hiding?'Заявка будет скрыта от остальных пользователей.':'Заявка снова станет видимой в соответствии с её статусом.'}</div>
+ <div class="card admin-meta"><b>${esc(r.title)}</b><p class="muted small">ID: ${esc(r.id)}</p></div>
+ <form onsubmit="adminRequestConfirmSubmit(event,'${action}','${r.id}')">
+ <label class="fieldlabel" for="adminModerationReason">${hiding?'Причина скрытия — обязательно (8–500 символов)':'Причина восстановления — по желанию'}</label>
+ <textarea id="adminModerationReason" class="field" maxlength="500" ${hiding?'minlength="8" required':''} rows="3" placeholder="${hiding?'Укажи конкретное нарушение правил':'Например, нарушение не подтвердилось'}" oninput="adminUpdateReasonCounter()"></textarea>
+ <div id="adminReasonCounter" class="admin-reason-counter">0 / 500</div>
+ <label class="admin-confirm-label"><input id="adminConfirmCheck" type="checkbox" required><span>Подтверждаю действие с заявкой <b>${esc(r.title)}</b></span></label>
+ <button class="btn block ${hiding?'warn':''}" type="submit" id="adminConfirmSubmit">${hiding?'Подтвердить скрытие':'Подтвердить восстановление'}</button>
+ <button class="btn gray block" type="button" style="margin-top:9px" onclick="closeModal()">Отмена</button>
+ </form>`});
+}
+function adminUpdateReasonCounter(){
+ const el=$('adminReasonCounter'),value=$('adminModerationReason')?.value||'';
+ if(el)el.textContent=value.trim().length+' / 500';
+}
+async function adminRequestConfirmSubmit(event,action,id){
+ event.preventDefault();
+ if(!user||!isAdmin)return;
+ const reason=String($('adminModerationReason')?.value||'').trim();
+ if(action==='hide_request'&&(reason.length<8||reason.length>500))return toast('Причина скрытия: 8–500 символов');
+ if(!$('adminConfirmCheck')?.checked)return toast('Подтверди действие');
+ const button=$('adminConfirmSubmit');if(button)button.disabled=true;
+ const ok=await adminExecuteAction(action,id,reason);
+ if(!ok&&button)button.disabled=false;
+}
+async function adminRequestHistory(id){
+ if(!user||!isAdmin)return toast('Недостаточно прав');
+ const r=adminRequestItems.find(x=>x.id===id)||requests.find(x=>x.id===id);
+ modal({title:'🕓 История желания',body:`<p class="muted small admin-meta">${esc(r?.title||id)}</p><div id="adminRequestHistoryBody" class="loader">Загрузка истории…</div>`});
+ try{
+  const {data,error}=await db.rpc('hochu_admin_request_history_v163',{p_request_id:id});
+  if(error)throw error;
+  const el=$('adminRequestHistoryBody');if(!el)return;
+  el.className='';
+  el.innerHTML=(data||[]).length?(data||[]).map(item=>`<div class="card">
+   <b>${item.action==='hide_request'?'🙈 Заявка скрыта':'👁️ Заявка восстановлена'}</b>
+   <p class="small muted admin-meta">${esc(new Date(item.created_at).toLocaleString('ru-RU'))}<br>Модератор: ${esc(item.admin_id)}</p>
+   ${item.details?.reason?`<p class="admin-meta"><b>Причина:</b> ${esc(item.details.reason)}</p>`:''}
+   </div>`).join(''):'<div class="empty">Действий по заявке пока нет</div>';
+ }catch(err){const el=$('adminRequestHistoryBody');if(el){el.className='notice';el.textContent='Не удалось получить историю: '+err.message}}
+}
+
+
+
+// Гимми v16.1 — поиск заявок и защищённый журнал администратора.
+function adminSectionTabs(){
+ const tabs=[['reports','⚑ Жалобы'],['requests','📋 Заявки'],['audit','🕓 История'],['verification','🏢 Верификация']];
+ return `<div class="row" style="flex-wrap:wrap;margin:12px 0">${tabs.map(([id,label])=>`<button class="btn ${adminSection===id?'':'ghost'}" onclick="adminSwitchSection('${id}')">${label}</button>`).join('')}</div>`;
+}
+function adminSwitchSection(section){
+ if(!isAdmin||!['reports','requests','audit','verification'].includes(section))return;
+ adminSection=section;
+ renderAdminPanel();
+ if(section==='requests')loadAdminRequests();if(section==='verification')loadVerificationQueue();
+ if(section==='audit')loadAdminAudit();
+}
+function adminRequestsMarkup(){
+ return `<h2>Управление заявками</h2><p class="muted small">Поиск по названию или точному UUID заявки / покупателя. Скрытые заявки выделены отдельно. Все изменения проверяет Supabase.</p>
+ <form onsubmit="adminRequestSearch(event)" class="card" style="margin-bottom:12px">
+ <label class="fieldlabel">Название или UUID заявки / покупателя</label>
+ <input id="adminRequestSearch" class="field" maxlength="120" placeholder="Например, Тест антиспама" value="${esc(adminRequestQuery)}">
+ <label class="fieldlabel" style="display:block;margin-top:10px">Статус</label>
+ <select id="adminRequestStatus" class="field">
+ <option value="all" ${adminRequestStatus==='all'?'selected':''}>Любой статус</option>
+ <option value="open" ${adminRequestStatus==='open'?'selected':''}>Активные</option>
+ <option value="closed" ${adminRequestStatus==='closed'?'selected':''}>Закрытые</option>
+ <option value="completed" ${adminRequestStatus==='completed'?'selected':''}>Завершённые</option>
+ <option value="hidden" ${adminRequestStatus==='hidden'?'selected':''}>Скрытые модератором</option>
+ </select>
+ <button class="btn block" type="submit" style="margin-top:12px">🔎 Найти желания</button></form>
+ <div id="adminRequestResults"><div class="empty">Загрузка…</div></div>`;
+}
+function adminRequestSearch(e){
+ e.preventDefault();
+ adminRequestQuery=String($('adminRequestSearch')?.value||'').trim().slice(0,120);
+ adminRequestStatus=String($('adminRequestStatus')?.value||'all');
+ adminRequestOffset=0;
+ loadAdminRequests();
+}
+function adminRequestCard(r){
+ const hidden=!!r.is_hidden;
+ const statusLabel={open:'Активна',closed:'Закрыта',completed:'Завершена'}[r.status]||r.status;
+ const stamp=r.created_at?new Date(r.created_at).toLocaleString('ru-RU'):'';
+ return `<div class="card"><div class="row between"><b style="overflow-wrap:anywhere">${esc(r.title)}</b><span class="chip">${hidden?'🙈 Скрыта':esc(statusLabel)}</span></div>
+ <p class="muted small" style="overflow-wrap:anywhere">${esc(r.id)}<br>Покупатель: ${esc(r.buyer_id)}<br>${esc(r.category||'')} · ${esc(r.city||'')} · ${esc(stamp)}</p>
+ <div class="admin-actions"><button class="btn ghost" onclick="adminViewRequest('${r.id}')">Открыть</button>
+ <button class="btn ghost" onclick="adminRequestHistory('${r.id}')">🕓 История</button>
+ ${hidden?`<button class="btn gray" onclick="adminAction('show_request','${r.id}')">Вернуть заявку</button>`:`<button class="btn warn" onclick="adminAction('hide_request','${r.id}')">Скрыть заявку</button>`}</div></div>`;
+}
+async function loadAdminRequests(more=false){
+ const stamp=accountStampV29();
+ if(!user||!isAdmin||adminSection!=='requests')return;
+ const el=$('adminRequestResults');if(!el)return;
+ if(!more){adminRequestItems=[];adminRequestOffset=0;el.innerHTML='<div class="empty">Идёт поиск…</div>'}
+ try{
+  let q=db.from('requests').select('id,buyer_id,title,category,city,status,is_hidden,created_at')
+    .order('created_at',{ascending:false}).range(adminRequestOffset,adminRequestOffset+49);
+  if(adminRequestStatus==='hidden')q=q.eq('is_hidden',true);
+  else if(adminRequestStatus!=='all')q=q.eq('status',adminRequestStatus);
+  if(adminRequestQuery){
+   const val=adminRequestQuery;
+   const isUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+   if(isUuid)q=q.or(`id.eq.${val},buyer_id.eq.${val}`);
+   else q=q.ilike('title','%'+val.replace(/[%_]/g,'')+'%');
+  }
+  const {data,error}=await q;if(!accountCurrentV29(stamp)||!el.isConnected)return;if(error)throw error;
+  adminRequestItems=more?[...adminRequestItems,...(data||[])]:data||[];
+  adminRequestOffset+=data?.length||0;
+  adminRequestHasMore=(data||[]).length===50;
+  const view=$('adminRequestResults');if(!view)return;
+  view.innerHTML=adminRequestItems.length?`<p class="muted small">Загружено: ${adminRequestItems.length}</p>${adminRequestItems.map(adminRequestCard).join('')}${adminRequestHasMore?'<button class="btn ghost block" onclick="loadAdminRequests(true)">Показать ещё 50</button>':''}`:'<div class="empty">Заявки не найдены</div>';
+ }catch(err){if(!accountCurrentV29(stamp)||!el.isConnected)return;const view=$('adminRequestResults');if(view)view.innerHTML=`<div class="notice">Ошибка поиска: ${esc(err.message)}</div>`;}
+}
+function adminAuditMarkup(){
+ return `<h2>История модерации</h2><p class="muted small">Последние 100 успешных административных действий, полученные через защищённую RPC-функцию.</p>
+ <button class="btn ghost" onclick="loadAdminAudit()">↻ Обновить историю</button><div id="adminAuditResults" style="margin-top:12px"><div class="empty">Загрузка…</div></div>`;
+}
+async function loadAdminAudit(){
+ const stamp=accountStampV29();
+ if(!user||!isAdmin||adminSection!=='audit')return;
+ const el=$('adminAuditResults');if(!el)return;
+ el.innerHTML='<div class="empty">Загрузка истории…</div>';
+ try{
+  const {data,error}=await db.rpc('hochu_admin_audit_list_v161');if(!accountCurrentV29(stamp)||!el.isConnected)return;if(error)throw error;
+  adminAuditEvents=data||[];
+  el.innerHTML=adminAuditEvents.length?adminAuditEvents.map(item=>`<div class="card">
+  <b>${esc(item.action)}</b><p class="muted small" style="overflow-wrap:anywhere">${new Date(item.created_at).toLocaleString('ru-RU')}<br>Администратор: ${esc(item.admin_id)}<br>Объект: ${esc(item.target_id||'—')}</p>
+  ${item.details&&Object.keys(item.details).length?`<p class="small" style="overflow-wrap:anywhere">${esc(JSON.stringify(item.details))}</p>`:''}</div>`).join(''):'<div class="empty">История пока пуста</div>';
+ }catch(err){if(!accountCurrentV29(stamp)||!el.isConnected)return;el.innerHTML=`<div class="notice">Не удалось прочитать журнал: ${esc(err.message)}. Сначала установи SQL v16.1.</div>`}
+}
+
+async function startOwnerPanelV138(){
+ const stamp=accountStampV29();
+ const el=$('ownerContent');if(!el)return;
+ if(!user||!isOwner){el.innerHTML='<div class="empty">Доступ только владельцу</div>';return}
+ el.innerHTML='<div class="loader">Загружаем статистику…</div>';
+ try{
+  const [dash,people]=await Promise.all([db.rpc('hochu_owner_dashboard_v11'),db.rpc('hochu_owner_users_v12')]);
+  if(!accountCurrentV29(stamp)||!el.isConnected)return;if(dash.error)throw dash.error;if(people.error)throw people.error;
+  const d=dash.data||{};ownerUsers=people.data||[];
+  const count=x=>Number(x||0).toLocaleString('ru-RU');
+  const metrics=[['👥 Пользователи',d.users],['📋 Заявки',d.requests],['🛍️ Предложения',d.offers],['🤝 Сделки',d.deals],['🚩 Открытые жалобы',d.open_reports],['🛡️ Модераторы',d.moderators]];
+  el.innerHTML='<div class="owner-grid">'+metrics.map(([label,n])=>`<div class="card" style="margin:0"><div class="muted small">${esc(label)}</div><div style="font-size:26px;font-weight:850;margin-top:7px">${count(n)}</div></div>`).join('')+'</div>'+
+  '<div id="ownerAnalytics"></div><button class="btn ghost block" style="margin:12px 0" onclick="openOwnerProStatsV193()">⭐ PRO · Статистика подписок</button><h2>👥 Управление пользователями</h2><input id="ownerUserSearch" class="field" placeholder="Поиск по email, имени или UID" oninput="ownerSearch=this.value;renderOwnerUsers()" value="'+esc(ownerSearch)+'"><div id="ownerUsersList"></div>'+
+  '<p class="notice">🔐 v15: ограничение кнопок в браузере не заменяет серверные проверки. Перед публичным запуском проверь SQL-аудит RLS, доступы RPC и Storage. Отчёт не изменяет данные.</p>';
+  renderOwnerUsers();
+  await loadOwnerAnalytics();
+ }catch(e){if(!accountCurrentV29(stamp)||!el.isConnected)return;el.innerHTML=`<div class="notice">Ошибка панели владельца: ${esc(e.message)}. Сначала выполни SQL-файл обновления в Supabase.</div>`}
+}
+
+// Гимми v13 — только агрегированная аналитика, через проверку роли владельца на сервере.
+async function loadOwnerAnalytics(){
+ const stamp=accountStampV29();
+ const host=$('ownerAnalytics');if(!host)return;
+ host.innerHTML='<div class="loader">Загрузка аналитики…</div>';
+ try{
+  const {data:d,error}=await db.rpc('hochu_owner_analytics_v13');if(!accountCurrentV29(stamp)||!host.isConnected)return;if(error)throw error;
+  const num=x=>Number(x||0).toLocaleString('ru-RU');
+  const rub=x=>num(x)+' ₽';
+  const cards=[['Регистрации сегодня',num(d.users_today)],['Регистрации за 7 дней',num(d.users_7d)],['Регистрации за 30 дней',num(d.users_30d)],['Заявки за 30 дней',num(d.requests_30d)],['Предложения за 30 дней',num(d.offers_30d)],['Завершённые сделки',num(d.completed_deals)],['Конверсия заявок в завершённые сделки',num(d.conversion_percent)+'%'],['Расчётный оборот завершённых сделок',rub(d.completed_value)]];
+  const daily=Array.isArray(d.daily)?d.daily:[];const cats=Array.isArray(d.categories)?d.categories:[];
+  const max=Math.max(1,...daily.map(x=>Number(x.requests||0)),...daily.map(x=>Number(x.users||0)));
+  const maxCat=Math.max(1,...cats.map(x=>Number(x.requests||0)));
+  host.innerHTML='<h2>📊 Аналитика маркетплейса</h2><div class="owner-grid">'+cards.map(([k,v])=>'<div class="card" style="margin:0"><div class="muted small">'+esc(k)+'</div><div style="font-size:23px;font-weight:800;margin-top:8px;overflow-wrap:anywhere">'+esc(v)+'</div></div>').join('')+'</div>'+
+   '<h2>📈 Последние 14 дней</h2><div class="card"><p class="small muted">Фиолетовый — заявки, голубой — регистрации. Шкала общая.</p><div style="display:flex;gap:5px;align-items:end;height:150px;overflow-x:auto">'+daily.map(x=>'<div style="flex:1;min-width:24px;text-align:center"><div style="height:115px;display:flex;align-items:end;justify-content:center;gap:2px"><div title="Заявки: '+num(x.requests)+'" style="width:9px;height:'+Math.max(2,Math.round(Number(x.requests||0)/max*110))+'px;background:#6554d7;border-radius:3px 3px 0 0"></div><div title="Регистрации: '+num(x.users)+'" style="width:9px;height:'+Math.max(2,Math.round(Number(x.users||0)/max*110))+'px;background:#63b6ee;border-radius:3px 3px 0 0"></div></div><div class="muted" style="font-size:9px">'+esc(x.day)+'</div></div>').join('')+'</div></div>'+
+   '<h2>🏷️ Категории по количеству заявок</h2><div class="card">'+(cats.length?cats.map(x=>'<div style="margin:12px 0"><div class="row between"><span>'+esc(x.category)+'</span><b>'+num(x.requests)+'</b></div><div style="background:#efedfa;border-radius:8px;height:9px;margin-top:5px"><div style="height:9px;border-radius:8px;background:#6554d7;width:'+Math.round(Number(x.requests||0)/maxCat*100)+'%"></div></div></div>').join(''):'<p class="muted">Пока нет заявок</p>')+'</div>'+
+   '<p class="notice">Оборот рассчитан по ценам выбранных предложений в завершённых сделках. Платежи не проверяются. Конверсия = завершённые сделки / все созданные заявки; это не конверсия уникальных покупателей.</p>';
+ }catch(e){if(!accountCurrentV29(stamp)||!host.isConnected)return;host.innerHTML='<div class="notice">Аналитика v13 недоступна: '+esc(e.message)+'. Выполни SQL-обновление v13 в Supabase.</div>'}
+}
+
+function renderOwnerUsers(){
+ const host=$('ownerUsersList');if(!host)return;
+ const q=ownerSearch.trim().toLowerCase();const matches=ownerUsers.filter(u=>[u.email,u.display_name,u.user_id].some(v=>String(v||'').toLowerCase().includes(q)));
+ host.innerHTML='<p class="small muted">Найдено: '+matches.length+' (максимум 500 последних пользователей)</p>'+(matches.length?matches.map(u=>`<div class="card"><b>${esc(u.display_name||'Без имени')}</b><p class="small muted" style="overflow-wrap:anywhere">${esc(u.email||'Email не указан')}<br>${esc(u.user_id)}</p><div class="row" style="flex-wrap:wrap"><span class="chip">${u.is_owner?'👑 Владелец':u.is_admin?'🛡️ Модератор':'Пользователь'}</span><span class="chip ${u.is_suspended?'':'green'}">${u.is_suspended?'Ограничен':'Активен'}</span></div><p class="small muted">Заявок: ${Number(u.requests_count||0)} · Откликов: ${Number(u.offers_count||0)} · Сделок: ${Number(u.deals_count||0)}</p><div class="row" style="flex-wrap:wrap;margin-top:10px">${u.is_owner?'':`<button class="btn ${u.is_suspended?'ghost':'warn'}" onclick="ownerToggleSuspension('${u.user_id}',${u.is_suspended})">${u.is_suspended?'Разблокировать':'Ограничить'}</button><button class="btn gray" onclick="ownerToggleModerator('${u.user_id}',${u.is_admin})">${u.is_admin?'Снять модератора':'Назначить модератором'}</button>`}</div></div>`).join(''):'<div class="empty">Пользователи не найдены</div>');
+}
+async function ownerToggleSuspension(id,suspended){
+ if(!isOwner||id===user?.id)return;
+ const reason=suspended?'':prompt('Причина ограничения (минимум 4 символа)','Нарушение правил платформы');
+ if(reason===null||(!suspended&&reason.trim().length<4))return;
+ if(!confirm(suspended?'Снять ограничение с пользователя?':'Ограничить пользователя?'))return;
+ try{const {error}=await db.rpc('hochu_owner_user_action_v12',{p_action:suspended?'unsuspend':'suspend',p_user_id:id,p_reason:reason});if(error)throw error;toast('Изменение сохранено');await loadOwnerPanel()}catch(e){toast('Ошибка: '+e.message)}
+}
+async function ownerToggleModerator(id,isModerator){
+ if(!isOwner||id===user?.id)return;
+ if(!confirm(isModerator?'Снять права модератора?':'Назначить модератором?'))return;
+ try{const {error}=await db.rpc('hochu_owner_user_action_v12',{p_action:isModerator?'remove_admin':'add_admin',p_user_id:id,p_reason:''});if(error)throw error;toast('Права обновлены');await refreshAll();await loadOwnerPanel()}catch(e){toast('Ошибка: '+e.message)}
+}

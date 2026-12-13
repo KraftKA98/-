@@ -6,6 +6,12 @@
   if (!page || !list || typeof renderCatalog !== 'function' || typeof visibleCatalogRequests !== 'function' || typeof catalogMarkupV62 !== 'function' || typeof wishActivityV32 === 'undefined') return;
 
   const state = { smart: new Set(), band: null, comp: null, map: false, rows: [], loading: false, failedAt: 0 };
+  window.resetSmartV138 = () => {
+    state.smart.clear();
+    state.band = state.comp = null;
+    state.map = false;
+  };
+  window.smartV138 = () => ({ smart: [...state.smart], band: state.band, comp: state.comp, map: state.map });
   const BANDS = [[0, 10000, 'до 10 тыс.'], [10000, 30000, '10–30 тыс.'], [30000, 70000, '30–70 тыс.'], [70000, 150000, '70–150 тыс.'], [150000, Infinity, 'от 150 тыс.']];
   const COMPS = [['Без предложений', n => n === 0], ['1–4 предложения', n => n > 0 && n < 5], ['5 и больше', n => n >= 5]];
   const offerCount = row => { const s = wishActivityV32.get(row.id); return s && !s.unavailable ? Math.max(0, Number(s.offer_count) || 0) : null; };
@@ -72,7 +78,13 @@
     if (!state.map || !wishesKind()) return;
     const cells = COMPS.map(() => BANDS.map(() => 0));
     let unknown = 0;
-    for (const row of state.rows) { const n = offerCount(row); if (n == null) { unknown++; continue; } cells[COMPS.findIndex(c => c[1](n))][bandOf(row)]++; }
+    const page=pagesV138.get('catalog');
+    if(page?.filter.map && (page.failed||page.busy)){panel.innerHTML=loadingPageV138(page);return}
+    if(page?.filter.map && page.cells)for(const item of page.cells){
+      if(item.comp==null)unknown+=item.n;
+      else cells[item.comp][item.price_band]=item.n;
+    }
+    else for (const row of state.rows) { const n = offerCount(row); if (n == null) { unknown++; continue; } cells[COMPS.findIndex(c => c[1](n))][bandOf(row)]++; }
     const top = Math.max(1, ...cells.flat());
     panel.innerHTML = `<p class="small muted">Каждый круг — группа желаний под текущие фильтры: чем он больше, тем больше желаний. Янтарный ряд — желания, на которые ещё никто не ответил. Нажмите на круг, чтобы открыть группу.${unknown ? ' Ещё считаем: ' + unknown + '.' : ''}</p><div class="map-grid-v76">`
       + COMPS.map((comp, ci) => `<span class="map-axis-v76 map-axis-y-v76">${comp[0]}</span>` + BANDS.map((band, bi) => { const n = cells[ci][bi], size = n ? 30 + Math.sqrt(n / top) * 62 : 0; return `<button type="button" class="map-cell-v76${ci === 0 ? ' zero' : ''}" data-cell-v76="${bi},${ci}" ${n ? '' : 'disabled'} aria-label="${comp[0]}, бюджет ${band[2]}: ${words(n, 'желание', 'желания', 'желаний')}"><i style="width:${size}%;height:${size}%">${n || ''}</i></button>`; }).join('')).join('')
@@ -80,7 +92,7 @@
   }
 
   /* ---------- Число предложений для всех желаний под фильтрами (а не только видимых на экране) ---------- */
-  function pending() { return baseVisible().filter(row => { const s = wishActivityV32.get(row.id); return !s || Date.now() - s.fetched > 300000; }).map(row => row.id).slice(0, 600); }
+  function pending() { if(remoteV138())return [];return baseVisible().filter(row => { const s = wishActivityV32.get(row.id); return !s || Date.now() - s.fetched > 300000; }).map(row => row.id).slice(0, 600); }
   async function ensureCounts() {
     if (!needCounts() || state.loading || typeof db === 'undefined' || !db || typeof guidanceRpcV32 !== 'function') return;
     if (state.failedAt && Date.now() - state.failedAt < 60000) return;

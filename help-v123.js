@@ -42,19 +42,11 @@
     return result;
   }
 
-  /* ---------- Версия сайта: имя кеша приложения (его меняют при каждом выпуске) и метка сборки ---------- */
+  /* ---------- Версия сайта и отпечаток сборки ---------- */
   async function siteVersion() {
     if (versionText) return versionText;
-    let release = '';
-    try {
-      if (window.caches?.keys) {
-        const names = (await caches.keys()).filter(name => /^hochu-pwa-/.test(name)).sort();
-        const match = (names.pop() || '').match(/^hochu-pwa-(\d{8})-(.+)$/);
-        if (match) release = `${match[2]} (${match[1]})`;
-      }
-    } catch { /* кеш приложения недоступен — останется метка сборки */ }
     const build = [...document.querySelectorAll('script[src]')].map(node => (node.getAttribute('src').match(/bundle-\d+-([0-9a-f]{10})\.js/) || [])[1]).filter(Boolean).pop() || '';
-    versionText = [release, build ? 'сборка ' + build : ''].filter(Boolean).join(' ') || 'не определена';
+    versionText = ['138.0.0', build ? 'сборка ' + build : ''].filter(Boolean).join(' ') || 'не определена';
     return versionText;
   }
 

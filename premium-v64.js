@@ -78,6 +78,7 @@
     if (typeof mode !== 'undefined' && mode === 'home') {
       const input = document.getElementById('wishInputV64');
       const text = input?.value.trim() || '';
+      if (text) return window.submitWishBarV64({ preventDefault() {} });
       if (!text && input && input.getBoundingClientRect().bottom < 0) {
         input.scrollIntoView({ behavior: motionOn() ? 'smooth' : 'auto', block: 'center' });
         setTimeout(() => input.focus({ preventScroll: true }), motionOn() ? 500 : 0);

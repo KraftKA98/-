@@ -614,24 +614,19 @@ function descriptionWithBrand(formData,category,limit=2000){
 }
 
 ;
-/* car-model-data.js */
-// Derived from gor3a/vehicle-makes-models, ODbL 1.0. See MODEL_CATALOG_SOURCES.md.
-const carModelDirectory = {"AC":{"Ace":["Ace (1993–1996)"],"Aceca":["Aceca (1998–2000)"],"Frua":["Frua Coupe (1966–1973)","Frua Convertible (1966–1971)"]},"Acura":{"ADX":["ADX (2024–н.в.)"],"CL":["CL (2001–2004)","CL (1997–2001)"],"CSX":["CSX (2009–2011)","CSX (2005–2009)"],"EL":["EL (1997–2000)"],"ILX":["ILX (2018–2022)","ILX (2016–2018)","ILX (2014–2016)","ILX (2012–2014)"],"Integra":["Integra Sedan (2023–н.в.)","Integra Sedan (2022–н.в.)","Integra Sedan (1994–2001)","Integra Sedan (1989–1993)","Integra Sedan (1986–1989)","Integra Coupe (1994–2001)","Integra Coupe (1989–1994)","Integra Coupe (1986–1989)"],"Legend":["Legend Coupe (1990–1995)","Legend Coupe (1987–1990)","Legend (1990–1996)","Legend (1986–1991)"],"MDX":["MDX (2024–н.в.)","MDX (2021–2024)","MDX (2018–2021)","MDX (2016–2021)","MDX (2013–2016)","MDX (2010–2013)","MDX (2006–2009)","MDX (2004–2006)","MDX (2001–2004)"],"NSX":["NSX (2016–2022)","NSX (2001–2005)","NSX (1991–2001)"],"RDX":["RDX (2021–н.в.)","RDX (2018–2021)","RDX (2015–2018)","RDX (2012–2015)","RDX (2006–2011)"],"RL":["RL (2008–2012)","RL (2004–2008)"],"RLX":["RLX (2017–2020)","RLX (2013–2017)"],"RSX":["RSX (2005–2006)","RSX (2002–2005)"],"RSX TYPE-S":["RSX TYPE-S (2005–2006)"],"SLX":["SLX (1997–1999)","SLX (1996–1997)"],"TL":["TL (2008–2014)","TL (2003–2008)","TL (1999–2003)","TL (1995–1998)"],"TLX":["TLX (2020–2024)","TLX (2015–2020)"],"TSX":["TSX (2010–2014)","TSX (2008–2014)","TSX (2003–2008)"],"ZDX":["ZDX (2023–н.в.)","ZDX (2009–2013)"]},"Aion":{"Aistaland GT7":[],"GAC Aion i60":[],"GAC Aion RT":[],"Hyptec A800":[],"Hyptec GT":[],"Hyptec HL":[],"Hyptec HT":[],"Hyptec SSR":[],"LX":[],"N60":[],"V":[],"Y":[]},"AITO":{"M5":[],"M6":[],"M7":[],"M8":[],"M9":[]},"Aiways":{"U5":["U5 (2020–н.в.)"],"U5 / /":["U5 / / (2021–н.в.)"],"U6":["U6 (2022–н.в.)"]},"Aixam":{"300":["300 (2000–н.в.)"],"400":["400 (1997–н.в.)"],"A 300":["A 300 (1998–н.в.)"],"A 540":["A 540 (1992–н.в.)"],"A.721":["A.721 (2006–н.в.)"],"A.741":["A.741 (2005–н.в.)"],"A400":["A400 (1996–н.в.)"],"C0":["C0 (1999–н.в.)"],"C3":["C3 (2000–н.в.)"],"City":[],"E2":["E2 (2003–н.в.)"],"E3":["E3 (2003–н.в.)"],"E4":["E4 (2002–н.в.)"],"E6":["E6 (2002–н.в.)"],"K":["K (2008–н.в.)"],"K2":["K2 (2007–н.в.)"],"M12RS":["M12RS (2018–н.в.)"],"MEGA":["MEGA (1996–н.в.)"],"Méga Monte Carlo":[],"MEGA MULTITRUCK":["MEGA MULTITRUCK (2003–н.в.)"],"Mega Track":[],"MW12":["MW12 (2014–н.в.)"],"N":["N (2007–н.в.)"],"S10":["S10 (2023–н.в.)"],"S10-2":["S10-2 (2026–н.в.)"],"S8":["S8 (2010–н.в.)"],"S9":["S9 (2016–н.в.)"],"SCOUTY":["SCOUTY (2005–н.в.)"]},"Alfa Romeo":{"145":["145 (1994–2000)"],"146":["146 (1995–2000)"],"147":["147 5 Doors (2005–2009)","147 5 Doors (2000–2005)","147 3 Doors (2005–2009)","147 3 Doors (2003–2005)","147 3 Doors (2000–2005)"],"155":["155 (1992–1998)"],"156":["156 (2003–2005)","156 (2001–2005)","156 (1997–2003)"],"156 Sportwagon":["156 Sportwagon (2003–2005)","156 Sportwagon (2002–2005)","156 Sportwagon (2000–2003)"],"159":["159 (2005–2011)"],"159 Sportwagon":["159 Sportwagon (2006–2011)"],"164":["164 (1988–1998)"],"166":["166 (2003–2007)","166 (1996–2003)"],"2000":["2000 (1971–1977)"],"33":["33 (1990–1994)","33 (1984–1990)","33 (1983–1989)"],"33 Sport":["33 Sport Wagon (1988–1994)"],"4C":["4C Spider (2015–2020)","4C (2013–2020)"],"6":["6 (1983–1986)","6 (1979–1983)"],"75":["75 (1985–1992)"],"8C":["8C (2008–2010)","8C (2007–2009)","8C (1936–1939)","8C (1931–1935)"],"Alfasud":["Alfasud (1980–1983)","Alfasud (1977–1980)","Alfasud (1972–1977)"],"Alfasud Giardinetta":["Alfasud Giardinetta (1978–1981)","Alfasud Giardinetta (1975–1978)"],"Alfasud Sprint":["Alfasud Sprint (1976–1983)"],"Alfasud Ti":["Alfasud Ti (1980–1983)","Alfasud Ti (1978–1980)","Alfasud Ti (1973–1977)"],"Alfetta":["Alfetta (1979–1984)","Alfetta (1976–1982)","Alfetta (1974–1980)","Alfetta (1972–1979)"],"Arna":["Arna (1983–1987)"],"Brera":["Brera (2005–2010)"],"Crosswagon Q4":["Crosswagon Q4 (2004–2007)"],"Giulia":["Giulia (2022–н.в.)","Giulia (2016–2022)","Giulia (1965–1972)","Giulia (1962–1978)"],"Giulia GTA":["Giulia GTA (2020–н.в.)"],"Giulia Quadrifoglio":["Giulia Quadrifoglio (2016–2022)"],"Giulia Veloce":["Giulia Veloce (2016–2022)"],"Giulietta":["Giulietta (2016–2020)","Giulietta (2010–2016)","Giulietta (1955–1965)","Giulietta (1955–1964)","Giulietta (1954–1965)"],"Giulietta Quadrifoglio Verde":["Giulietta Quadrifoglio Verde (2011–2016)"],"GT":["GT (2003–2010)"],"GTV":["GTV (2003–2005)","GTV (1995–2003)"],"Junior":["Junior (2025–н.в.)","Junior (2024–н.в.)"],"MiTo":["MiTo (2016–2018)","MiTo (2013–2016)","MiTo (2008–2013)"],"MiTo Quadrifoglio Verde":["MiTo Quadrifoglio Verde (2013–2016)","MiTo Quadrifoglio Verde (2009–2013)"],"MiTo Veloce":["MiTo Veloce (2016–2018)"],"Montreal":["Montreal (1970–1977)"],"Spider":["Spider (2006–2010)","Spider (2003–2006)","Spider (1995–2003)","Spider (1990–1993)","Spider (1983–1990)","Spider (1970–1983)"],"Sprint":["Sprint (1983–1989)","Sprint (1976–1983)"],"Stelvio":["Stelvio (2022–н.в.)","Stelvio (2017–2022)"],"Stelvio Quadrifoglio":["Stelvio Quadrifoglio (2017–2023)"],"Tonale":["Tonale (2025–н.в.)","Tonale (2022–2025)"]},"Alpina":{"B10":["B10 (1990–н.в.)"],"B10 (E39)":[],"B10 3,3":["B10 3,3 (1999–н.в.)"],"B10 3.2":["B10 3.2 (1998–н.в.)"],"B10 Bi-Turbo":[],"B10 V8":["B10 V8 (1997–н.в.)"],"B10 V8 TOURING":["B10 V8 TOURING (1999–н.в.)"],"B12":[],"B3":["B3 (1999–н.в.)"],"B3 (E30)":[],"B3 (F30)":[],"B3 3,3":["B3 3,3 (1999–н.в.)"],"B3 3,4":["B3 3,4 (2003–н.в.)"],"B3 3.0":["B3 3.0 (1994–н.в.)"],"B3 3.3":["B3 3.3 (1999–н.в.)"],"B3 3.3 TOURING ALL":["B3 3.3 TOURING ALL (2002–н.в.)"],"B3 BITURBO":["B3 BITURBO (2007–н.в.)"],"B3 BITURBO ALLRAD":["B3 BITURBO ALLRAD (2013–н.в.)"],"B3 BITURBO TOURING":["B3 BITURBO TOURING (2010–н.в.)"],"B3 BITURBO TOURING ALLRAD":["B3 BITURBO TOURING ALLRAD (2015–н.в.)"],"B3 GT TOURING":["B3 GT TOURING (2025–н.в.)"],"B3 GT3":["B3 GT3 (2013–н.в.)"],"B3 Limousine":["B3 Limousine (2020–н.в.)"],"B3 S":["B3 S (2010–н.в.)"],"B3 S  BITURBO CABRIO":["B3 S  BITURBO CABRIO (2010–н.в.)"],"B3 S BITURBO":["B3 S BITURBO (2010–н.в.)"],"B3 S BITURBO ALLRAD":["B3 S BITURBO ALLRAD (2011–н.в.)"],"B3 S BITURBO TOURIN":["B3 S BITURBO TOURIN (2014–н.в.)"],"B3 S BITURBO TOURING":["B3 S BITURBO TOURING (2010–н.в.)"],"B3 S BITURBO TOURING ALLRAD":["B3 S BITURBO TOURING ALLRAD (2011–н.в.)"],"B3 TOURING":["B3 TOURING (2001–н.в.)"],"B4":["B4 (2014–н.в.)"],"B4 BITURBO":["B4 BITURBO (2014–н.в.)"],"B4 BITURBO CABRIO":["B4 BITURBO CABRIO (2014–н.в.)"],"B4 BITURBO COUPE":["B4 BITURBO COUPE (2014–н.в.)"],"B4 BITURBO COUPE AL":["B4 BITURBO COUPE AL (2015–н.в.)"],"B4 BITURBO COUPE ALLRAD":["B4 BITURBO COUPE ALLRAD (2015–н.в.)"],"B4 GRAN COUP?":["B4 GRAN COUP? (2022–н.в.)"],"B4 GRAN COUPE":["B4 GRAN COUPE (2021–н.в.)"],"B4 S BITURBO":["B4 S BITURBO (2017–н.в.)"],"B4 S BITURBO CABRIO":["B4 S BITURBO CABRIO (2018–н.в.)"],"B4 S BITURBO COUPE":["B4 S BITURBO COUPE (2019–н.в.)"],"B4 S BITURBO COUPE ALLRA":["B4 S BITURBO COUPE ALLRA (2018–н.в.)"],"B4 S BITURBO COUPÉ ALLRA":["B4 S BITURBO COUPÉ ALLRA (2020–н.в.)"],"B4 S BITURBO COUPE ALLRAD":["B4 S BITURBO COUPE ALLRAD (2017–н.в.)"],"B5":["B5 (2005–н.в.)"],"B5 (E60)":[],"B5 ALLRAD":["B5 ALLRAD (2021–н.в.)"],"B5 BITURBO":["B5 BITURBO (2010–н.в.)"],"B5 BITURBO AL":["B5 BITURBO AL (2019–н.в.)"],"B5 BITURBO ALLRAD":["B5 BITURBO ALLRAD (2017–н.в.)"],"B5 BITURBO ALLRAD (M3)":["B5 BITURBO ALLRAD (M3) (2020–н.в.)"],"B5 BITURBO ALLRAD M3":["B5 BITURBO ALLRAD M3 (2019–н.в.)"],"B5 BITURBO TO":["B5 BITURBO TO (2011–н.в.)"],"B5 BITURBO Touring Allrad":["B5 BITURBO Touring Allrad (2018–н.в.)"],"B5 BITURBO TOURING ALLRAD (M3)":["B5 BITURBO TOURING ALLRAD (M3) (2020–н.в.)"],"B5 BITURBO TOURING ALLRAD M3":["B5 BITURBO TOURING ALLRAD M3 (2019–н.в.)"],"B5 TOURING":["B5 TOURING (2006–н.в.)"],"B5 TOURING AL":["B5 TOURING AL (2021–н.в.)"],"B5 TOURING ALLRAD":["B5 TOURING ALLRAD (2020–н.в.)"],"B5S":["B5S (2007–н.в.)"],"B6":["B6 (2015–н.в.)"],"B6 (F06)":[],"B6 2.8":["B6 2.8 (1979–н.в.)"],"B6 BITURBO":["B6 BITURBO (2012–н.в.)"],"B6 BITURBO GRAN COUPE ALLRAD":["B6 BITURBO GRAN COUPE ALLRAD (2014–н.в.)"],"B7":["B7 (2006–н.в.)"],"B7 BITURBO":["B7 BITURBO (2010–н.в.)"],"B7 BITURBO ALL":["B7 BITURBO ALL (2016–н.в.)"],"B7 BITURBO ALLRAD":["B7 BITURBO ALLRAD (2011–н.в.)"],"B8":["B8 (2021–н.в.)"],"BMWALPINAB3GT3":["BMWALPINAB3GT3 (2012–н.в.)"],"BMWALPINAB3SBITURBO":["BMWALPINAB3SBITURBO (2011–н.в.)"],"BMWALPINAB5BITURBO":["BMWALPINAB5BITURBO (2011–н.в.)"],"BMWALPINAB6BITURBO":["BMWALPINAB6BITURBO (2012–н.в.)"],"BMWALPINAB7BITURBO":["BMWALPINAB7BITURBO (2011–н.в.)"],"BMWALPINAD3BITURBO":["BMWALPINAD3BITURBO (2011–н.в.)"],"BMWALPINAD5BITURBO":["BMWALPINAD5BITURBO (2012–н.в.)"],"D3":["D3 (2006–н.в.)"],"D3 (F31)":[],"D3 BITTURBO":["D3 BITTURBO (2019–н.в.)"],"D3 BITURBO":["D3 BITURBO (2009–н.в.)"],"D3 BITURBO TO":["D3 BITURBO TO (2016–н.в.)"],"D3 BITURBO TOURING":["D3 BITURBO TOURING (2010–н.в.)"],"D3 BITURBO TOURING ALLRAD":["D3 BITURBO TOURING ALLRAD (2015–н.в.)"],"D3 S":["D3 S (2021–н.в.)"],"D3 S LIMOUSINE":["D3 S LIMOUSINE (2020–н.в.)"],"D3 S TOURING":["D3 S TOURING (2020–н.в.)"],"D3 TOURING":["D3 TOURING (2014–н.в.)"],"D4":["D4 (2015–н.в.)"],"D4 BITURBO":["D4 BITURBO (2014–н.в.)"],"D4 BITURBO COUPE":["D4 BITURBO COUPE (2015–н.в.)"],"D4 S":["D4 S (2022–н.в.)"],"D4 S GRAN COUPE":["D4 S GRAN COUPE (2021–н.в.)"],"D5":["D5 (2012–н.в.)"],"D5 BITURBO":["D5 BITURBO (2011–н.в.)"],"D5 BITURBO TO":["D5 BITURBO TO (2015–н.в.)"],"D5 BITURBO TOURING":["D5 BITURBO TOURING (2012–н.в.)"],"D5 S":["D5 S (2017–н.в.)"],"D5 S ALLRAD":["D5 S ALLRAD (2019–н.в.)"],"D5 S TOU.ALLR":["D5 S TOU.ALLR (2021–н.в.)"],"D5 S TOU.ALLR.":["D5 S TOU.ALLR. (2022–н.в.)"],"D5 S TOUR":["D5 S TOUR (2022–н.в.)"],"D5 S TOURING":["D5 S TOURING (2018–н.в.)"],"D5 S TOURING ALLRAD":["D5 S TOURING ALLRAD (2018–н.в.)"],"ROADSTER S":["ROADSTER S (2004–н.в.)"],"ROADSTER V8":["ROADSTER V8 (2002–н.в.)"],"unknown":["unknown (2012–н.в.)"],"XB7":["XB7 (2020–н.в.)"],"XD3":["XD3 (2014–н.в.)"],"XD3 (F25)":[],"XD3 BITURBO":["XD3 BITURBO (2013–н.в.)"],"XD4":["XD4 (2019–н.в.)"]},"Alpine":{"A110":["A110 (2024–н.в.)","A110 (2023–н.в.)","A110 (2021–н.в.)","A110 (2017–2021)","A110 (1962–1977)"],"A110S":["A110S (2021–н.в.)","A110S (2019–2021)"],"A290":["A290 (2024–н.в.)"],"A390":["A390 (2025–н.в.)"]},"Arcfox":{"Alpha S":["Alpha S (2024–н.в.)"],"Alpha T":["Alpha T (2024–н.в.)"]},"Ariel":{"Atom":["Atom (2011–2012)","Atom (2008–2013)","Atom (2003–2008)","Atom (1999–2002)"],"Nomad":["Nomad (2015–2024)"]},"ARO":{"10 Series":["10 Series (1980–2004)"],"24 Series":["24 Series (1991–2006)","24 Series (1972–1991)"],"M Series":["M Series (1963–1975)","M Series (1959–1963)"]},"Artega":{"GT":["GT (2010–2012)"],"Scalo":["Scalo (2015–2017)"]},"Aston Martin":{"Cygnet":["Cygnet (2011–2013)"],"DB AR1":["DB AR1 (2003–2004)"],"DB11":["DB11 (2018–2021)","DB11 (2016–2023)"],"DB11 Volante":["DB11 Volante (2018–2023)"],"DB12":["DB12 (2023–н.в.)"],"DB12 Volante":["DB12 Volante (2023–н.в.)"],"DB6":["DB6 (1965–1970)"],"DB6 Volante":["DB6 Volante (1965–1970)"],"DB7":["DB7 (2003–2004)","DB7 (2003–2003)","DB7 (1999–2003)","DB7 (1993–1999)"],"DB7 Volante":["DB7 Volante (1999–2003)","DB7 Volante (1996–1999)"],"DB9":["DB9 (2014–2015)","DB9 (2013–2016)","DB9 (2010–2012)","DB9 (2004–2010)"],"DB9 Volante":["DB9 Volante (2013–2015)","DB9 Volante (2010–2012)","DB9 Volante (2004–2010)"],"DBS":["DBS (2023–н.в.)","DBS (2019–2024)","DBS (2018–2024)","DBS (2008–2012)","DBS (1967–1972)"],"DBS Volante":["DBS Volante (2009–2012)"],"DBX":["DBX (2025–н.в.)","DBX (2022–2024)","DBX (2020–н.в.)"],"Lagonda":["Lagonda (1986–1989)","Lagonda (1976–1986)"],"One-77":["One-77 (2009–2012)"],"Rapide":["Rapide (2010–2013)"],"Rapide AMR":["Rapide AMR (2017–2020)"],"Rapide E":["Rapide E (2019–2019)"],"Rapide S":["Rapide S (2013–2018)"],"V12 Speedster":["V12 Speedster (2020–2022)"],"V12 Vantage":["V12 Vantage (2022–н.в.)","V12 Vantage (2018–2018)","V12 Vantage (2013–2018)","V12 Vantage (2009–2013)"],"V12 Vantage AMR":["V12 Vantage AMR (2017–2019)"],"V12 Vantage S":["V12 Vantage S Roadster (2014–2018)"],"V12 Zagato":["V12 Zagato (2012–2013)"],"V8 Vantage":["V8 Vantage (2024–н.в.)","V8 Vantage (2019–2020)","V8 Vantage (2018–2024)","V8 Vantage (2014–2014)","V8 Vantage (2010–2014)","V8 Vantage (2008–2017)","V8 Vantage (2005–2008)","V8 Vantage (1999–2000)","V8 Vantage (1996–2000)","V8 Vantage (1993–1998)","V8 Vantage (1977–1989)","V8 Vantage (1973–1978)"],"V8 Vantage S":["V8 Vantage S Roadster (2011–2017)","V8 Vantage S (2011–2017)"],"V8 Volante":["V8 Volante (2010–2014)","V8 Volante (2008–2012)","V8 Volante (2006–2008)","V8 Volante (1998–2000)","V8 Volante (1978–1989)"],"Valhalla":["Valhalla (2022–н.в.)"],"Vanquish":["Vanquish (2024–н.в.)","Vanquish (2012–2018)","Vanquish (2001–2006)"],"Vanquish S":["Vanquish S (2016–2018)","Vanquish S (2004–2007)"],"Vanquish Volante":["Vanquish Volante (2025–н.в.)","Vanquish Volante (2013–2018)"],"Vantage":["Vantage Roadster (2020–н.в.)"],"Vantage GT12":["Vantage GT12 (2015–2016)"],"Vantage GT8":["Vantage GT8 (2016–2017)"],"Virage":["Virage (2011–2012)","Virage (1988–1995)"],"Virage Volante":["Virage Volante (2011–2012)","Virage Volante (1992–1996)"],"Vulcan":["Vulcan (2015–2016)"]},"Audi":{"100":["100 Coupe (1970–1976)","100 Coupe (1969–1976)"],"100/ 200":["100/ 200 (1991–1994)","100/ 200 (1984–1991)","100/ 200 (1982–1991)","100/ 200 (1976–1982)","100/ 200 (1968–1976)"],"100/ 200 Avant":["100/ 200 Avant (1991–1994)","100/ 200 Avant (1985–1991)","100/ 200 Avant (1983–1991)"],"80 Avant RS2":["80 Avant RS2 (1994–1996)"],"80 Avant S2":["80 Avant S2 (1993–1995)"],"80 S2":["80 S2 (1993–1995)"],"80/ 90":["80/ 90 (1986–1995)","80/ 90 (1984–1987)"],"80/ 90 Avant":["80/ 90 Avant (1991–1995)"],"90":["90 (1987–1991)"],"A1":["A1 Sportback (2012–2015)","A1 (2019–2022)","A1 (2018–2026)","A1 (2015–2018)","A1 (2010–2018)"],"A1 Quattro":["A1 Quattro (2012–2013)"],"A2":["A2 (1999–2005)"],"A2 e-tron":["A2 e-tron (2026–н.в.)"],"A3":["A3 Sportback (2024–н.в.)","A3 Sportback (2020–2024)","A3 Sportback (2016–2020)","A3 Sportback (2013–2016)","A3 Sportback (2012–2016)","A3 Sportback (2008–2011)","A3 Sportback (2004–2008)","A3 Sportback (1999–2003)","A3 Sedan (2024–н.в.)","A3 Sedan (2020–2024)","A3 Sedan (2016–2020)","A3 Sedan (2013–2016)","A3 Cabriolet (2016–2020)","A3 Cabriolet (2013–2016)","A3 Cabriolet (2008–2013)","A3 (2016–2017)","A3 (2012–2016)","A3 (2008–2012)","A3 (2005–2008)","A3 (2003–2005)","A3 (1996–2003)"],"A3 allstreet":["A3 allstreet (2024–н.в.)"],"A4":["A4 Cabriolet (2005–2008)","A4 Cabriolet (2002–2005)","A4 (2019–2025)","A4 (2018–2019)","A4 (2016–2018)","A4 (2012–2016)","A4 (2007–2012)","A4 (2004–2007)","A4 (2001–2004)","A4 (1994–2001)"],"A4 Allroad":["A4 Allroad (2019–2025)","A4 Allroad (2012–2016)","A4 Allroad (2009–2011)"],"A4 Avant":["A4 Avant (2019–2025)","A4 Avant (2018–2019)","A4 Avant (2016–2018)","A4 Avant (2012–2016)","A4 Avant (2008–2012)","A4 Avant (2004–2007)","A4 Avant (2001–2004)","A4 Avant (1996–2001)"],"A4 DTM Edition":["A4 DTM Edition (2005–2007)"],"A5":["A5 Sportback (2019–2024)","A5 Sportback (2016–2019)","A5 Sportback (2011–2016)","A5 Sportback (2009–2011)","A5 Sedan (2024–н.в.)","A5 Coupe (2016–2024)","A5 Coupe (2011–2016)","A5 Coupe (2007–2011)","A5 Cabriolet (2012–2017)","A5 Cabriolet (2009–2012)"],"A5 Avant":["A5 Avant (2024–н.в.)"],"A6":["A6 Sportback (2024–н.в.)","A6 (2025–н.в.)","A6 (2018–2025)","A6 (2014–2018)","A6 (2011–2014)","A6 (2008–2011)","A6 (2005–2008)","A6 (2001–2004)","A6 (1997–2001)","A6 (1994–1997)"],"A6 allroad":["A6 allroad (2026–н.в.)","A6 allroad (2019–2026)","A6 allroad (2012–2019)"],"A6 Allroad SUV":["A6 Allroad SUV (2006–2011)","A6 Allroad SUV (2000–2006)"],"A6 Avant":["A6 Avant (2025–н.в.)","A6 Avant (2018–2025)","A6 Avant (2014–2018)","A6 Avant (2011–2014)","A6 Avant (2008–2011)","A6 Avant (2005–2008)","A6 Avant (2001–2004)","A6 Avant (1998–2001)","A6 Avant (1994–1997)"],"A7":["A7 (2017–2025)","A7 (2014–2017)","A7 (2010–2014)"],"A8":["A8 (D2) (1999–2002)","A8 (2021–н.в.)","A8 (2017–2022)","A8 (2013–2017)","A8 (2010–2013)","A8 (2005–2009)","A8 (2003–2005)","A8 (1994–1999)"],"Cabriolet":["Cabriolet (1991–2000)"],"Coupe":["Coupe (1991–1996)","Coupe (1981–1988)"],"Coupe S2":["Coupe S2 (1990–1996)"],"e-tron":["e-tron Sportback (2019–н.в.)","e-tron (2024–н.в.)","e-tron (2019–2025)"],"e-tron GT":["e-tron GT (2024–н.в.)","e-tron GT (2021–н.в.)"],"E5":["E5 Sportback (2025–н.в.)"],"Nuvolari":["Nuvolari (2026–н.в.)"],"Q2":["Q2 (2020–н.в.)","Q2 (2016–2020)"],"Q3":["Q3 Sportback (2025–н.в.)","Q3 Sportback (2019–2025)","Q3 (2025–н.в.)","Q3 (2018–2025)","Q3 (2016–2018)","Q3 (2015–2017)","Q3 (2011–2015)"],"Q4":["Q4 Sportback (2026–н.в.)","Q4 Sportback (2021–2026)"],"Q4 e-tron":["Q4 e-tron (2026–н.в.)","Q4 e-tron (2021–2026)"],"Q5":["Q5 Sportback (2024–н.в.)","Q5 Sportback (2020–2024)","Q5 (2024–н.в.)","Q5 (2020–2024)","Q5 (2018–2020)","Q5 (2016–2020)","Q5 (2012–2016)","Q5 (2008–2012)"],"Q6":["Q6 Sportback (2024–н.в.)","Q6 (2024–н.в.)"],"Q7":["Q7 (2026–н.в.)","Q7 (2024–2026)","Q7 (2019–2024)","Q7 (2015–2019)","Q7 (2009–2015)","Q7 (2006–2009)"],"Q8":["Q8 Sportback (2023–н.в.)","Q8 (2023–н.в.)","Q8 (2018–2023)"],"Q8 e-tron":["Q8 e-tron (2022–н.в.)"],"Q9":["Q9 (2026–н.в.)"],"Quattro":["Quattro (1980–1991)"],"R8":["R8 Spyder (2021–2024)","R8 Spyder (2018–2024)","R8 Spyder (2017–2024)","R8 Spyder (2017–2018)","R8 Spyder (2016–2018)","R8 Spyder (2011–2013)","R8 Spyder (2010–2016)","R8 (2021–н.в.)","R8 (2018–2024)","R8 (2017–2021)","R8 (2015–2018)","R8 (2012–2015)","R8 (2008–2012)","R8 (2007–2012)"],"R8 GT":["R8 GT Spyder (2011–2013)","R8 GT (2022–2024)","R8 GT (2010–2013)"],"RS 3":["RS 3 Sportback (2024–н.в.)","RS 3 Sportback (2021–2024)","RS 3 Sportback (2017–2021)","RS 3 Sportback (2015–2017)","RS 3 Sportback (2010–2012)","RS 3 Sedan (2024–н.в.)","RS 3 Sedan (2021–2024)","RS 3 Sedan (2016–2020)"],"RS 4":["RS 4 Cabriolet (2006–2009)","RS 4 (2005–2008)"],"RS 4 Avant":["RS 4 Avant (2019–2025)","RS 4 Avant (2017–2019)","RS 4 Avant (2012–2015)","RS 4 Avant (2006–2008)","RS 4 Avant (2000–2001)"],"RS 5":["RS5 Sportback (2019–н.в.)","RS5 Sportback (2018–2019)","RS5 Sedan (2026–н.в.)","RS5 Cabriolet (2013–2015)","RS 5 (2019–2024)","RS 5 (2017–2019)","RS 5 (2010–2017)"],"RS Q3":["RS Q3 (2013–2015)"],"RS Q8":["RS Q8 (2019–н.в.)"],"RS5 Avant":["RS5 Avant (2026–н.в.)"],"RS6":["RS6 (2008–2010)","RS6 (2002–2004)"],"RS6 Avant":["RS6 Avant (2022–н.в.)","RS6 Avant (2019–2025)","RS6 Avant (2013–2019)","RS6 Avant (2008–2012)","RS6 Avant (2004–2008)","RS6 Avant (2002–2004)"],"RS7":["RS7 Sportback (2022–н.в.)","RS7 Sportback (2019–н.в.)","RS7 Sportback (2013–2019)"],"S1":["S1 Sportback (2014–2018)","S1 (2014–2018)"],"S3":["S3 Sportback (2024–н.в.)","S3 Sportback (2020–2024)","S3 Sportback (2016–2020)","S3 Sportback (2013–2016)","S3 Sportback (2008–2012)","S3 Sedan (2024–н.в.)","S3 Sedan (2020–2024)","S3 Sedan (2016–2020)","S3 Sedan (2013–2016)","S3 Cabriolet (2016–2020)","S3 Cabriolet (2014–2016)","S3 (2016–2020)","S3 (2013–2016)","S3 (2008–2012)","S3 (2006–2008)","S3 (2001–2003)","S3 (1999–2001)"],"S4":["S4 Cabriolet (2006–2008)","S4 Cabriolet (2003–2005)","S4 (2019–2023)","S4 (2016–2019)","S4 (2012–2016)","S4 (2008–2012)","S4 (2005–2007)","S4 (2003–2004)","S4 (1997–2001)"],"S4 Avant":["S4 Avant (2019–2023)","S4 Avant (2016–2019)","S4 Avant (2012–2016)","S4 Avant (2008–2012)","S4 Avant (2006–2007)","S4 Avant (2003–2004)","S4 Avant (1997–2001)"],"S5":["S5 Sportback (2020–2024)","S5 Sportback (2016–2020)","S5 Sportback (2011–2016)","S5 Sportback (2010–2011)","S5 Cabriolet (2020–2024)","S5 Cabriolet (2017–2020)","S5 Cabriolet (2012–2016)","S5 Cabriolet (2009–2012)","S5 (2024–н.в.)","S5 (2016–2024)","S5 (2012–2016)","S5 (2007–2012)"],"S5 Avant":["S5 Avant (2024–н.в.)"],"S6":["S6 (2019–2025)","S6 (2014–2019)","S6 (2012–2014)","S6 (2008–2011)","S6 (2006–2008)","S6 (1999–2004)","S6 (1994–1997)"],"S6 Avant":["S6 Avant (2024–н.в.)","S6 Avant (2019–2025)","S6 Avant (2014–2019)","S6 Avant (2012–2014)","S6 Avant (2008–2011)","S6 Avant (2006–2008)","S6 Avant (1999–2004)","S6 Avant (1994–1997)"],"S7":["S7 Sportback (2019–2025)","S7 Sportback (2014–2017)","S7 Sportback (2011–2014)"],"S8":["S8 (2021–н.в.)","S8 (2019–2021)","S8 (2013–2019)","S8 (2012–2013)","S8 (2006–2011)","S8 (1999–2003)","S8 (1996–1999)"],"S8 Plus":["S8 Plus (2015–2019)"],"SQ2":["SQ2 (2020–н.в.)","SQ2 (2018–2020)"],"SQ5":["SQ5 Sportback (2024–н.в.)","SQ5 Sportback (2020–2024)","SQ5 (2024–н.в.)","SQ5 (2020–2024)","SQ5 (2017–2020)","SQ5 (2013–2017)"],"SQ6":["SQ6 Sportback (2024–н.в.)","SQ6 (2024–н.в.)"],"SQ7":["SQ7 (2026–н.в.)","SQ7 (2024–2026)","SQ7 (2019–2024)","SQ7 (2016–2019)"],"SQ8":["SQ8 (2023–н.в.)","SQ8 (2019–2023)"],"SQ8 e-tron":["SQ8 e-tron (2023–н.в.)"],"SQ9":["SQ9 (2026–н.в.)"],"TT":["TT Roadster (2020–2023)","TT Roadster (2018–2023)","TT Roadster (2014–2018)","TT Roadster (2008–2014)","TT Roadster (2007–2014)","TT Roadster (1999–2006)","TT Coupe (2020–2023)","TT Coupe (2018–2023)","TT Coupe (2014–2018)","TT Coupe (2008–2014)","TT Coupe (2006–2014)","TT Coupe (2005–2006)","TT Coupe (1998–2006)"],"TT RS":["TT RS Roadster (2019–2023)","TT RS Roadster (2016–2019)","TT RS Roadster (2013–2014)","TT RS Roadster (2009–2014)","TT RS Coupe (2019–2023)","TT RS Coupe (2016–2019)","TT RS Coupe (2012–2016)","TT RS Coupe (2009–2014)"],"V8":["V8 (1988–1994)"]},"Aurus":{"Senat":["Senat (2018–н.в.)"]},"Austin":{"10":["10 (1931–н.в.)"],"100-6":[],"1100":["1100 (1964–н.в.)"],"1100 GLIDER":["1100 GLIDER (1969–н.в.)"],"1300 GLIDER":["1300 GLIDER (1968–н.в.)"],"1300 GT":["1300 GT (1970–н.в.)"],"1750 MAXI":["1750 MAXI (1972–н.в.)"],"1800 BALANZA":["1800 BALANZA (1961–н.в.)"],"2200":[],"3000":[],"3000 MK II":["3000 MK II (1961–н.в.)"],"3000 MK III":["3000 MK III (1964–н.в.)"],"3000 MKI":[],"7":["7 (1928–н.в.)"],"A 30":["A 30 (1952–н.в.)"],"A 35":["A 35 (1956–н.в.)"],"A 40":["A 40 (1951–н.в.)"],"A 60":["A 60 (1962–н.в.)"],"A110 WESTMINSTER":[],"A30":["A30 (1952–н.в.)"],"A30 SEVEN":["A30 SEVEN (1953–н.в.)"],"A35":["A35 (1955–н.в.)"],"A40":["A40 (1948–н.в.)"],"A40 SOMERSET":["A40 SOMERSET (1952–н.в.)"],"A55 CAMBRIDGE":["A55 CAMBRIDGE (1957–н.в.)"],"ALLEGRO 1100":[],"ALLEGRO 1300 SUPER":[],"CHAMP":["CHAMP (1948–н.в.)"],"CLUBMAN ESTATE":["CLUBMAN ESTATE (1979–н.в.)"],"COOPER MK 11":[],"COOPER S":["COOPER S (1964–н.в.)"],"EIGHT":["EIGHT (1935–н.в.)"],"FX4":["FX4 (1968–н.в.)"],"FX4D":[],"GIPSY":["GIPSY (1963–н.в.)"],"HACKNEY":["HACKNEY (1959–н.в.)"],"HEALEY":["HEALEY (1954–н.в.)"],"HEALEY 100":["HEALEY 100 (1953–н.в.)"],"HEALEY 100-4":["HEALEY 100-4 (1954–н.в.)"],"HEALEY 100-6":["HEALEY 100-6 (1956–н.в.)"],"HEALEY 100/6":["HEALEY 100/6 (1956–н.в.)"],"HEALEY 3000":["HEALEY 3000 (1957–н.в.)"],"HEALEY 3000 MK 11":["HEALEY 3000 MK 11 (1959–н.в.)"],"HEALEY 3000 MK 111":["HEALEY 3000 MK 111 (1964–н.в.)"],"HEALEY 3000 MK I":["HEALEY 3000 MK I (1959–н.в.)"],"HEALEY 3000 MK II":["HEALEY 3000 MK II (1959–н.в.)"],"HEALEY 3000 MK III":["HEALEY 3000 MK III (1964–н.в.)"],"HEALEY 3000 MK3":["HEALEY 3000 MK3 (1964–н.в.)"],"HEALEY 3000 MKII":["HEALEY 3000 MKII (1962–н.в.)"],"HEALEY 3000 MKIII":["HEALEY 3000 MKIII (1964–н.в.)"],"HEALEY MK III":[],"HEALEY SPRITE":["HEALEY SPRITE (1958–н.в.)"],"HEALEY SPRITE MK 1":["HEALEY SPRITE MK 1 (1958–н.в.)"],"HEALEY SPRITE MK 11":["HEALEY SPRITE MK 11 (1961–н.в.)"],"HEALEY SPRITE MK 11 1100":["HEALEY SPRITE MK 11 1100 (1963–н.в.)"],"HEALEY SPRITE MK 1V":["HEALEY SPRITE MK 1V (1966–н.в.)"],"HEALEY SPRITE MK I":[],"HEALEY SPRITE MK II":[],"HEALEY SPRITE MK III":["HEALEY SPRITE MK III (1964–н.в.)"],"HEALEY SPRITE MK IV":["HEALEY SPRITE MK IV (1967–н.в.)"],"HEALY":["HEALY (1954–н.в.)"],"HEALY 100-6":["HEALY 100-6 (1957–н.в.)"],"HEALY 3000":["HEALY 3000 (1960–н.в.)"],"HEALY 3000 MK II":["HEALY 3000 MK II (1962–н.в.)"],"HEALY 3000 MK III":["HEALY 3000 MK III (1964–н.в.)"],"HEALY 3000 MK3":[],"HEALY 3000 MKIII":["HEALY 3000 MKIII (1964–н.в.)"],"HEALY MK III":["HEALY MK III (1965–н.в.)"],"HEALY SPRITE":["HEALY SPRITE (1951–н.в.)"],"JEEP":["JEEP (1956–н.в.)"],"K2":["K2 (1940–н.в.)"],"MAESTRO":["MAESTRO (1984–н.в.)"],"MAESTRO LE":["MAESTRO LE (1983–н.в.)"],"MAESTRO SPECIAL":["MAESTRO SPECIAL (1984–н.в.)"],"MAXI 1750 HL":["MAXI 1750 HL (1977–н.в.)"],"METRO 1.3 K9":["METRO 1.3 K9 (1989–н.в.)"],"METRO 1.3 S6":["METRO 1.3 S6 (1989–н.в.)"],"METRO 1.3 SURF S6":["METRO 1.3 SURF S6 (1986–н.в.)"],"METRO LS":["METRO LS (1985–н.в.)"],"METRO SURF":["METRO SURF (1984–н.в.)"],"METRO VAN":["METRO VAN (1984–н.в.)"],"MINI":["MINI (1963–н.в.)"],"MINI 1000":["MINI 1000 (1969–н.в.)"],"MINI 1000 ESTATE":["MINI 1000 ESTATE (1968–н.в.)"],"MINI 850":["MINI 850 (1963–н.в.)"],"MINI CLUBMAN":["MINI CLUBMAN (1970–н.в.)"],"MINI COOPER":["MINI COOPER (1965–н.в.)"],"MINI COOPER S":["MINI COOPER S (1964–н.в.)"],"MINI METRO L":[],"MINI MK II":["MINI MK II (1985–н.в.)"],"MINI MOKE":["MINI MOKE (1964–н.в.)"],"MK III":[],"MOKE":["MOKE (1963–н.в.)"],"MOKE S6":["MOKE S6 (1987–н.в.)"],"ROVER MOKE":["ROVER MOKE (2010–н.в.)"],"SALOON":["SALOON (1930–н.в.)"],"SEVEN":["SEVEN (1925–н.в.)"],"SEVEN 1000":[],"SEVEN 850":["SEVEN 850 (1968–н.в.)"],"SEVEN BROOKLANDS":["SEVEN BROOKLANDS (1934–н.в.)"],"SEVEN COOPER":["SEVEN COOPER (1961–н.в.)"],"SEVEN COUNTRYMAN":["SEVEN COUNTRYMAN (1961–н.в.)"],"SPRITE":["SPRITE (1958–н.в.)"],"TAXI":["TAXI (1955–н.в.)"],"TEN":["TEN (1932–н.в.)"]},"Autobianchi":{"A112":[],"A112 Abarth":[],"A112 Runabout":[],"Bianchina":[],"Y10":[]},"Avatr":{"06":[],"07":[],"11":[],"12":[]},"BAC":{"Mono":[]},"BAIC":{"MOTOR BJ60":["MOTOR BJ60 (2023–н.в.)"]},"BAW":{"212 T01":[],"BAIC B40":[],"Beijing Auto E-Series":[],"Beijing BJ 210":[],"Beijing BJ750":[],"Beijing CB4":[],"Beijing Leichi":[],"Beijing Luling":[],"Dongfanghong BJ760":[],"Foton SUP VII":[],"Jinggangshan":[],"Luba":[],"PONY":[],"Qishi":[],"Ruisheng Wangpai M7":[],"Weijun":[],"Weiwang 205":[],"Weiwang 306":[],"Weiwang 307":[],"Weiwang M20":[],"Weiwang M50F":[],"Yuanbao":[],"Yusheng":[]},"Bentley":{"Arnage":["Arnage (2005–2009)","Arnage (2002–2005)","Arnage (1999–2002)"],"Azure":["Azure (2008–2011)","Azure (2006–2009)","Azure (1995–2002)"],"Batur":["Batur Convertible (2024–н.в.)"],"Bentayga":["Bentayga (2021–н.в.)","Bentayga (2020–н.в.)","Bentayga (2018–2020)","Bentayga (2015–2020)"],"Bentayga Speed":["Bentayga Speed (2025–н.в.)","Bentayga Speed (2020–2025)","Bentayga Speed (2019–2020)"],"Brooklands":["Brooklands (2007–2011)"],"Continental":["Continental (2007–2013)","Continental (2003–2010)","Continental (1996–2002)","Continental (1991–2003)","Continental (1952–1955)"],"Continental Flying Spur":["Continental Flying Spur (2009–2013)","Continental Flying Spur (2005–2013)"],"Continental GT":["Continental GT (2026–н.в.)","Continental GT (2024–н.в.)","Continental GT (2021–н.в.)","Continental GT (2021–2024)","Continental GT (2019–2024)","Continental GT (2017–2024)","Continental GT (2017–2018)","Continental GT (2015–2017)","Continental GT (2013–2015)","Continental GT (2011–2013)"],"Continental GTC":["Continental GTC (2026–н.в.)","Continental GTC (2024–н.в.)","Continental GTC (2018–2024)","Continental GTC (2017–2018)","Continental GTC (2015–2018)","Continental GTC (2012–2015)","Continental GTC (2011–2013)","Continental GTC (2009–2013)","Continental GTC (2006–2009)"],"Flying Spur":["Flying Spur (2026–н.в.)","Flying Spur (2024–н.в.)","Flying Spur (2014–2019)"],"Mulliner":["Mulliner (2022–2023)","Mulliner (2020–2021)"],"Mulsanne":["Mulsanne (2016–2020)","Mulsanne (2009–2016)"],"State Limousine":[],"T1":["T1 (1965–1976)"],"T2":["T2 (1977–1980)"]},"Bertone":{".":[". (2011–н.в.)"],"Arnolt-Bristol":[],"Blitz":[],"FREECLEMBER":["FREECLEMBER (2013–н.в.)"],"Freeclimber":[],"Freeclimber 2":[],"GB110":[],"Genesis":[],"RITMO CABRIO":["RITMO CABRIO (1982–н.в.)"],"RITMO CABRIO 100S":["RITMO CABRIO 100S (1986–н.в.)"],"X 1-9":["X 1-9 (1981–н.в.)"],"X 1/9 K6":["X 1/9 K6 (1984–н.в.)"]},"Bestune":{"B70":[],"T55":[],"T77":[],"T99":[]},"BMW":{"1 Series":["1 Series Sedan (2017–2023)","1 Series Coupe (2010–2013)","1 Series Coupe (2007–2010)","1 Series Cabriolet (2010–2013)","1 Series Cabriolet (2008–2010)","1 Series 3 doors (2017–2019)","1 Series 3 doors (2015–2017)","1 Series 3 doors (2012–2015)","1 Series 3 doors (2007–2011)","1 Series (2024–н.в.)","1 Series (2019–2024)","1 Series (2017–2019)","1 Series (2015–2017)","1 Series (2011–2015)","1 Series (2007–2011)","1 Series (2004–2007)"],"1 Series M":["1 Series M Coupe (2010–2012)"],"1500/1600":["1500/1600 (1966–1975)","1500/1600 (1962–1966)"],"2 Series":["2 Series Coupe (2021–н.в.)","2 Series Coupe (2017–2021)","2 Series Coupe (2013–2017)","2 Series Convertible (2017–2021)","2 Series Convertible (2014–2017)"],"2 Series Active Tourer":["2 Series Active Tourer (2021–н.в.)","2 Series Active Tourer (2018–2021)","2 Series Active Tourer (2014–2018)"],"2 Series Gran":["2 Series Gran Coupe (2024–н.в.)","2 Series Gran Coupe (2019–2024)"],"2 Series Gran Tourer":["2 Series Gran Tourer (2018–2021)","2 Series Gran Tourer (2015–2018)"],"2002":["2002 (1973–1975)","2002 (1968–1975)"],"2800 CS":["2800 CS (1968–1971)"],"3 Series":["3 Series Touring (2024–н.в.)","3 Series Touring (2022–2024)","3 Series Touring (2019–2022)","3 Series Touring (2016–2019)","3 Series Touring (2012–2016)","3 Series Touring (2008–2012)","3 Series Touring (2005–2008)","3 Series Touring (2001–2005)","3 Series Touring (1999–2001)","3 Series Touring (1988–1993)","3 Series Sedan (2024–н.в.)","3 Series Sedan (2022–2024)","3 Series Sedan (2018–2022)","3 Series Sedan (2016–2018)","3 Series Sedan (2012–2016)","3 Series Sedan (2008–2011)","3 Series Sedan (2005–2008)","3 Series Sedan (2002–2005)","3 Series Sedan (1998–2002)","3 Series Sedan (1991–1998)","3 Series Sedan (1982–1992)","3 Series Coupe (2010–2013)","3 Series Coupe (2006–2010)","3 Series Coupe (2003–2006)","3 Series Coupe (1999–2003)","3 Series Coupe (1992–1998)","3 Series Coupe (1982–1992)","3 Series Coupe (1975–1983)","3 Series  Cabriolet (2010–2013)","3 Series  Cabriolet (2007–2010)","3 Series  Cabriolet (2003–2007)","3 Series  Cabriolet (2000–2003)","3 Series  Cabriolet (1993–1999)","3 Series  Cabriolet (1986–1993)"],"3 Series Compact":["3 Series Compact (2001–2005)","3 Series Compact (1994–2000)"],"3 Series Gran Turismo":["3 Series Gran Turismo (2016–2020)","3 Series Gran Turismo (2013–2016)"],"3.0 CSi":["3.0 CSi (1971–1975)"],"3.0 CSL":["3.0 CSL (1971–1975)"],"4 Series":["4 Series Coupe (2024–н.в.)","4 Series Coupe (2020–2024)","4 Series Coupe (2018–2020)","4 Series Coupe (2013–2018)","4 Series Convertible (2024–н.в.)","4 Series Convertible (2020–2024)","4 Series Convertible (2018–2020)","4 Series Convertible (2014–2018)"],"4 Series Gran":["4 Series Gran Coupe (2024–н.в.)","4 Series Gran Coupe (2021–2024)","4 Series Gran Coupe (2018–2021)","4 Series Gran Coupe (2014–2018)"],"5 Series":["5 Series Touring (2024–н.в.)","5 Series Touring (2020–2024)","5 Series Touring (2017–2020)","5 Series Touring (2013–2017)","5 Series Touring (2010–2013)","5 Series Touring (2007–2010)","5 Series Touring (2004–2007)","5 Series Touring (1997–2000)","5 Series Touring (1992–1997)","5 Series Sedan (2023–н.в.)","5 Series Sedan (2020–н.в.)","5 Series Sedan (2016–2020)","5 Series Sedan (2013–2017)","5 Series Sedan (2009–2013)","5 Series Sedan (2007–2009)","5 Series Sedan (2003–2007)","5 Series Sedan (2000–2003)","5 Series Sedan (1995–2000)","5 Series Sedan (1988–1995)","5 Series Sedan (1981–1988)","5 Series Sedan (1972–1981)"],"5 Series Gran Turismo":["5 Series Gran Turismo (2013–2017)","5 Series Gran Turismo (2009–2013)"],"6 Series":["6 Series Coupe (2015–2018)","6 Series Coupe (2011–2015)","6 Series Coupe (2007–2011)","6 Series Coupe (2003–2007)","6 Series Coupe (1978–1989)","6 Series Coupe (1976–1979)","6 Series Convertible (2015–2018)","6 Series Convertible (2012–2015)","6 Series Convertible (2007–2010)","6 Series Convertible (2004–2007)"],"6 Series Gran":["6 Series Gran Coupe (2015–2018)","6 Series Gran Coupe (2012–2015)"],"6 Series Gran Turismo":["6 Series Gran Turismo (2020–н.в.)","6 Series Gran Turismo (2017–2020)"],"7 Series":["7 Series (2026–н.в.)","7 Series (2022–н.в.)","7 Series (2019–2022)","7 Series (2016–2019)","7 Series (2012–2016)","7 Series (2008–2012)","7 Series (2005–2007)","7 Series (2001–2005)","7 Series (1998–2001)","7 Series (1997–2001)","7 Series (1994–1998)","7 Series (1986–1994)","7 Series (1977–1986)"],"8 Series":["8 Series Coupe (2022–н.в.)","8 Series Coupe (2018–2022)","8 Series Convertible (2022–н.в.)","8 Series Convertible (2018–2022)","8 Series (1989–1999)"],"8 Series Gran":["8 Series Gran Coupe (2019–2022)"],"i3":["i3 Sedan (2026–н.в.)","i3 (2017–2022)","i3 (2013–2017)"],"i4":["i4 (2024–н.в.)","i4 (2021–2024)"],"i5":["i5 Touring (2024–н.в.)","i5 (2023–н.в.)"],"i7":["i7 (2026–н.в.)","i7 (2022–н.в.)"],"i8":["i8 Roadster (2018–2020)","i8 (2018–2020)","i8 (2014–2018)"],"iX":["iX (2025–н.в.)","iX (2021–2025)"],"iX M":["iX M (2022–2025)"],"iX1":["iX1 (2022–н.в.)"],"iX2":["iX2 (2023–н.в.)"],"iX3":["iX3 (2025–н.в.)","iX3 (2020–2025)"],"iX5":["iX5 (2026–н.в.)"],"M1":["M1 (1978–1981)"],"M2":["M2 (2024–н.в.)","M2 (2022–2024)","M2 (2018–2021)","M2 (2015–2018)"],"M2 CS":["M2 CS (2025–н.в.)","M2 CS (2019–2020)"],"M3":["M3 Touring (2024–н.в.)","M3 Touring (2022–2024)","M3 Sedan (2024–н.в.)","M3 Sedan (2023–н.в.)","M3 Sedan (2020–2024)","M3 Sedan (2017–2018)","M3 Sedan (2014–2018)","M3 Sedan (2008–2011)","M3 Sedan (1994–1998)","M3 Coupe (2010–2013)","M3 Coupe (2010–2011)","M3 Coupe (2007–2011)","M3 Coupe (2000–2006)","M3 Coupe (1992–1998)","M3 Coupe (1986–1992)","M3 Cabriolet (2008–2013)","M3 Cabriolet (2001–2007)","M3 Cabriolet (1994–1999)"],"M3 CS":["M3 CS Touring (2025–н.в.)"],"M4":["M4 Convertible (2024–н.в.)","M4 Convertible (2021–2024)","M4 Convertible (2014–2020)","M4 (2024–н.в.)","M4 (2022–н.в.)","M4 (2020–2024)","M4 (2014–2020)"],"M4 CS":["M4 CS (2024–н.в.)","M4 CS (2017–2024)"],"M4 GTS":["M4 GTS (2015–2016)"],"M5":["M5 Touring (2024–н.в.)","M5 Touring (2007–2010)","M5 Touring (1992–1996)","M5 (2024–н.в.)","M5 (2021–н.в.)","M5 (2020–2023)","M5 (2018–2020)","M5 (2017–2020)","M5 (2013–2017)","M5 (2011–2013)","M5 (2005–2010)","M5 (1998–2004)","M5 (1988–1995)","M5 (1985–1988)","M5 (1979–1981)"],"M6":["M6 Coupe (2014–2018)","M6 Coupe (2012–2014)","M6 Coupe (2005–2010)","M6 Coupe (1984–1989)"],"M6 Cabrio":["M6 Cabrio (2014–2018)","M6 Cabrio (2012–2014)","M6 Cabrio (2006–2010)"],"M6 Gran":["M6 Gran Coupe (2013–2018)"],"M8":["M8 Coupe (2022–н.в.)","M8 Coupe (2019–2022)","M8 Convertible (2022–н.в.)","M8 Convertible (2019–2022)"],"M8 Gran":["M8 Gran Coupe (2022–н.в.)"],"X1":["X1 (2022–н.в.)","X1 (2019–2022)","X1 (2016–2019)","X1 (2012–2015)","X1 (2009–2012)"],"X2":["X2 (2023–н.в.)","X2 (2018–2023)"],"X3":["X3 (2024–н.в.)","X3 (2021–2024)","X3 (2017–2021)","X3 (2014–2017)","X3 (2010–2013)","X3 (2007–2010)","X3 (2004–2007)"],"X3 M":["X3 M (2021–н.в.)","X3 M (2019–2024)"],"X4":["X4 (2021–н.в.)","X4 (2018–2021)","X4 (2014–2018)"],"X4 M":["X4 M (2021–н.в.)","X4 M (2019–2025)"],"X5":["X5 (2026–н.в.)","X5 (2023–2026)","X5 (2018–2023)","X5 (2014–2018)","X5 (2010–2014)","X5 (2007–2009)","X5 (2003–2007)","X5 (2000–2003)"],"X5 M":["X5 M (2023–н.в.)","X5 M (2019–2023)","X5 M (2014–2018)","X5 M (2009–2014)"],"X6":["X6 (2023–н.в.)","X6 (2019–2023)","X6 (2014–2019)","X6 (2010–2014)","X6 (2008–2009)"],"X6 M":["X6 M (2023–н.в.)","X6 M (2019–2023)","X6 M (2014–2018)","X6 M (2009–2014)"],"X7":["X7 (2022–н.в.)","X7 (2018–2022)"],"XM":["XM (2022–н.в.)"],"Z1":["Z1 (1988–1991)"],"Z3":["Z3 Roadster (1997–2002)","Z3 Roadster (1996–2003)","Z3 Coupe (1998–2002)"],"Z4":["Z4 Roadster (2024–н.в.)","Z4 Roadster (2013–2016)","Z4 Roadster (2009–2013)","Z4 Roadster (2006–2009)","Z4 Roadster (2002–2006)","Z4 Coupe (2006–2009)"],"Z8":["Z8 (2000–2003)"]},"Bollinger":{"B1":[],"B2":[]},"Borgward":{"BX7":["BX7 (2016–2021)"]},"Brabham":{"BT18":[]},"Brilliance":{"H230":[],"H330":[],"H530":[],"V3":[],"V5":[],"V7":[]},"Bristol":{"411":["411 (1972–1974)"],"412":["412 (1975–1978)"],"603":["603 (1982–1994)","603 (1976–1982)"],"Blenheim":["Blenheim (2004–2011)","Blenheim (2002–2011)","Blenheim (1999–2011)","Blenheim (1998–1999)","Blenheim (1994–1998)"],"Bullet":["Bullet (2017–2017)"],"Fighter":["Fighter (2006–2011)","Fighter (2002–2011)"],"Series 6":["Series 6 (2010–2011)"]},"Bufori":{"CS8":["CS8 (2025–н.в.)"],"Geneva":["Geneva (2010–н.в.)"],"La Joya":["La Joya (2004–н.в.)"]},"Bugatti":{"Bolide":["Bolide (2022–н.в.)"],"Brouillard":["Brouillard (2025–н.в.)"],"Centodieci":["Centodieci (2019–2022)"],"Chiron":["Chiron (2020–н.в.)","Chiron (2018–2024)","Chiron (2016–2022)"],"Destrier":[],"Divo":["Divo (2018–2021)"],"EB 110":["EB 110 (1992–1995)","EB 110 (1991–1995)"],"La Voiture Noire":["La Voiture Noire (2019–2019)"],"Mistral":["Mistral (2022–н.в.)"],"Tourbillon":["Tourbillon (2024–н.в.)"],"Type 5":[],"Type 64":[],"Veyron":["Veyron (2012–2015)","Veyron (2010–2011)","Veyron (2009–2015)","Veyron (2005–2011)"]},"Buick":{"Cascada":["Cascada (2016–2019)"],"Century":["Century (1996–2005)","Century (1989–1996)","Century (1939–1942)"],"Enclave":["Enclave (2024–н.в.)","Enclave (2021–2024)","Enclave (2017–2021)","Enclave (2012–2017)","Enclave (2007–2012)"],"Encore":["Encore (2023–н.в.)","Encore (2019–2023)","Encore (2016–2019)","Encore (2013–2016)"],"Envision":["Envision (2023–н.в.)","Envision (2020–2023)","Envision (2018–2020)","Envision (2014–2018)"],"Envista":["Envista (2023–н.в.)"],"Gran Sport":["Gran Sport (1970–1971)"],"LaCrosse":["LaCrosse (2017–2019)","LaCrosse (2016–2019)","LaCrosse (2009–2016)","LaCrosse (2004–2009)"],"LeSabre":["LeSabre (1999–2005)","LeSabre (1991–1999)"],"Lucerne":["Lucerne (2005–2011)"],"Model 26":[],"Model 27":[],"Model 32":[],"Model 33":[],"Model 38":[],"Model 39":[],"Model 41":[],"Model C":[],"Park Avenue":["Park Avenue (1997–2005)","Park Avenue (1991–1996)"],"Rainier":["Rainier (2003–2007)"],"Reatta":["Reatta (1988–1991)"],"Regal":["Regal Sportback (2017–2020)","Regal (2017–2019)","Regal (2013–2017)","Regal (2012–2013)","Regal (2010–2013)","Regal (1997–2004)","Regal (1988–1996)"],"Rendezvous":["Rendezvous (2002–2007)"],"Riviera":["Riviera (1986–1993)","Riviera (1963–1965)"],"Skylark":["Skylark (1991–1997)","Skylark (1953–1954)"],"Terraza":["Terraza (2005–2007)"],"Verano":["Verano (2012–2017)"]},"BYD":{"ATTO 2":["ATTO 2 (2025–н.в.)"],"ATTO 3":["ATTO 3 (2025–н.в.)","ATTO 3 (2022–2025)"],"DOLPHIN":["DOLPHIN (2026–н.в.)","DOLPHIN (2025–н.в.)"],"Sealion 7":["Sealion 7 (2024–н.в.)"],"Shark":["Shark (2026–н.в.)"]},"Cadillac":{"Allante":["Allante (1987–1993)"],"ATS":["ATS Coupe (2014–2019)","ATS (2012–2019)"],"ATS-V":["ATS-V Coupe (2015–2019)","ATS-V (2015–2019)"],"BLS":["BLS Wagon (2007–2010)","BLS (2006–2010)"],"Brougham":["Brougham (1992–1996)"],"Catera":["Catera (1997–2001)"],"Celestiq":["Celestiq (2023–н.в.)"],"CT4":["CT4 (2019–н.в.)"],"CT4-V":["CT4-V (2021–н.в.)","CT4-V (2019–н.в.)"],"CT5":["CT5 (2023–н.в.)","CT5 (2019–2023)"],"CT5-V":["CT5-V (2024–н.в.)","CT5-V (2021–2024)","CT5-V (2019–2024)"],"CT6":["CT6 (2018–2020)","CT6 (2016–2023)"],"CTS":["CTS Coupe (2011–2014)","CTS (2013–2019)","CTS (2007–2013)","CTS (2002–2007)"],"CTS Sport":["CTS Sport Wagon (2009–2014)"],"CTS V-Series":["CTS V-Series (2015–2019)","CTS V-Series (2008–2015)","CTS V-Series (2003–2007)"],"CTS-V":["CTS-V Coupe (2012–2015)"],"CTS-V Sport":["CTS-V Sport Wagon (2010–2014)"],"DeVille":["DeVille (1999–2005)","DeVille (1994–1999)"],"DTS":["DTS (2008–2011)","DTS (2005–2007)"],"Eldorado":["Eldorado (1991–2003)","Eldorado (1971–1978)","Eldorado (1967–1970)","Eldorado (1959–1966)","Eldorado (1957–1959)"],"ELR":["ELR (2014–2016)"],"Escalade":["Escalade (2024–н.в.)","Escalade (2023–н.в.)","Escalade (2022–2024)","Escalade (2020–2024)","Escalade (2014–2020)","Escalade (2006–2013)","Escalade (2000–2006)"],"Escalade ESV":["Escalade ESV (2020–2024)","Escalade ESV (2014–2020)","Escalade ESV (2006–2013)","Escalade ESV (2002–2006)"],"Escalade EXT":["Escalade EXT (2006–2013)","Escalade EXT (2001–2006)"],"Escalade IQL":["Escalade IQL (2025–н.в.)"],"Lyriq":["Lyriq (2022–н.в.)"],"Lyriq-V":["Lyriq-V (2025–н.в.)"],"Optiq":["Optiq (2023–н.в.)"],"Optiq-V":["Optiq-V (2025–н.в.)"],"Seville":["Seville (1998–2004)","Seville (1992–1997)"],"SRX":["SRX (2009–2016)","SRX (2005–2009)","SRX (2004–2009)"],"STS":["STS (2007–2010)","STS (2006–2007)","STS (2004–2007)"],"Vistiq":["Vistiq (2023–н.в.)"],"XLR":["XLR (2008–2009)","XLR (2005–2007)","XLR (2003–2007)"],"XLR V-Series":["XLR V-Series (2008–2009)"],"XT4":["XT4 (2023–2025)","XT4 (2018–2023)"],"XT5":["XT5 (2019–2024)","XT5 (2016–2019)"],"XT6":[],"XTS":["XTS (2017–2019)","XTS (2013–2017)"]},"Callaway":{"C12":[]},"Caterham":{"Classic":["Classic (2000–2005)"],"CSR":["CSR (2005–2024)"],"Roadsport":["Roadsport (2007–2009)"],"Seven 160":["Seven 160 (2013–н.в.)"],"Seven 620":["Seven 620 (2013–н.в.)"],"Superlight":["Superlight (2013–н.в.)"],"Supersport":["Supersport (2012–н.в.)"],"The Super Seven 1600":["The Super Seven 1600 (2020–н.в.)"]},"Changan":{"Alsvin":[],"CS15":[],"CS35":[],"CS55":[],"CS75":[],"CS85":[],"CS95":[],"Eado":[],"Hunter":[],"UNI-K":[],"UNI-T":[],"UNI-V":[]},"Chery":{"TIGGO 7":["TIGGO 7 (2024–н.в.)"],"TIGGO 8":["TIGGO 8 (2025–н.в.)","TIGGO 8 (2022–2025)"],"TIGGO 9":["TIGGO 9 (2025–н.в.)"]},"Chevrolet":{"Agile":["Agile (2013–2016)","Agile (2009–2013)"],"Astro":["Astro (1994–2005)"],"Avalanche":["Avalanche (2006–2013)","Avalanche (2001–2006)"],"Aveo / Kalos":["Aveo / Kalos Sedan (2011–2016)","Aveo / Kalos Sedan (2005–2011)","Aveo / Kalos Sedan (2004–2006)","Aveo / Kalos 5 Doors (2008–2011)","Aveo / Kalos 5 Doors (2005–2007)","Aveo / Kalos 5 Doors (2002–2007)","Aveo / Kalos 3 Doors (2008–2011)","Aveo / Kalos 3 Doors (2004–2007)"],"Blazer":["Blazer (2022–н.в.)","Blazer (2019–2022)","Blazer (1995–2005)"],"Bolt":["Bolt (2025–н.в.)","Bolt (2021–2025)","Bolt (2021–2023)","Bolt (2016–2021)"],"Camaro":["Camaro Convertible (2018–2023)","Camaro Convertible (2016–2018)","Camaro Convertible (2013–2015)","Camaro Convertible (2012–2016)","Camaro Convertible (2011–2013)","Camaro Convertible (1984–1990)","Camaro (2018–2023)","Camaro (2016–2018)","Camaro (2013–2016)","Camaro (2013–2015)","Camaro (2012–2015)","Camaro (2010–2013)","Camaro (2009–2013)","Camaro (1997–2002)","Camaro (1993–2002)","Camaro (1982–1992)","Camaro (1977–1981)","Camaro (1974–1974)","Camaro (1971–1972)","Camaro (1970–1981)","Camaro (1967–1970)","Camaro (1967–1969)","Camaro (1967–1968)"],"Captiva":["Captiva (2011–2016)","Captiva (2006–2011)"],"Cavalier":["Cavalier (2003–2005)","Cavalier (1995–2000)","Cavalier (1994–2003)"],"Celta":["Celta (2000–2015)"],"Chevelle":["Chevelle (1969–1977)","Chevelle (1963–1967)"],"Classic":["Classic (2002–2016)"],"Cobalt":["Cobalt Sedan (2011–2020)","Cobalt Sedan (2008–2010)","Cobalt Sedan (2004–2007)","Cobalt Coupe (2005–2007)","Cobalt Coupe (2004–2007)"],"Colorado":["Colorado Extended Cab (2015–2022)","Colorado Extended Cab (2009–2012)","Colorado Extended Cab (2003–2008)","Colorado Double Cab (2023–н.в.)","Colorado Double Cab (2015–2022)","Colorado Double Cab (2009–2012)","Colorado Double Cab (2003–2008)"],"Colorado Regular Cab":["Colorado Regular Cab (2009–2012)","Colorado Regular Cab (2003–2008)"],"Corvette":["Corvette Coupe (2023–н.в.)","Corvette Coupe (2019–н.в.)","Corvette Coupe (2013–2019)","Corvette Coupe (2008–2013)","Corvette Coupe (2004–2008)","Corvette Coupe (2002–2004)","Corvette Coupe (1997–2004)","Corvette Coupe (1983–1996)","Corvette Coupe (1969–1982)","Corvette Coupe (1967–1982)","Corvette Coupe (1962–1967)","Corvette Coupe (1956–1968)","Corvette Convertible (2023–н.в.)","Corvette Convertible (2013–2019)","Corvette Convertible (2012–2013)","Corvette Convertible (2009–2013)","Corvette Convertible (2008–2013)","Corvette Convertible (2004–2008)","Corvette Convertible (1998–2004)","Corvette Convertible (1984–1996)","Corvette Convertible (1958–1962)","Corvette Convertible (1955–1956)","Corvette Convertible (1953–1955)"],"Corvette E-Ray":[],"Corvette Grand Sport":["Corvette Grand Sport (2026–н.в.)"],"Corvette Grand Sport X":[],"Corvette Z06":["Corvette Z06 Convertible (2014–2019)","Corvette Z06 (2021–н.в.)","Corvette Z06 (2014–2019)","Corvette Z06 (2008–2013)"],"Corvette ZR1":["Corvette ZR1 Convertible (2026–н.в.)","Corvette ZR1 Convertible (2024–н.в.)","Corvette ZR1 (2024–н.в.)","Corvette ZR1 (2018–2024)","Corvette ZR1 (2008–2013)"],"Cruze":["Cruze Wagon (2012–2014)","Cruze - 5 doors (2018–2019)","Cruze - 5 doors (2017–2018)","Cruze - 5 doors (2011–2014)","Cruze (2018–2019)","Cruze (2016–2018)","Cruze (2009–2016)"],"Epica":["Epica (2006–2011)"],"Equinox":["Equinox (2024–н.в.)","Equinox (2022–н.в.)","Equinox (2020–2024)","Equinox (2017–2020)","Equinox (2009–2017)","Equinox (2004–2009)"],"Evanda":["Evanda (2004–2006)"],"Express":["Express (2008–н.в.)","Express (2002–2007)","Express (1995–2002)"],"HHR":["HHR (2007–2011)","HHR (2006–2011)","HHR (2005–2011)"],"Impala":["Impala Coupe (1965–1970)","Impala Convertible (1958–1959)","Impala (2013–2020)","Impala (2005–2012)","Impala (2003–2005)","Impala (1999–2005)","Impala (1966–1970)"],"Malibu":["Malibu (2018–2024)","Malibu (2016–2018)","Malibu (2013–2016)","Malibu (2012–2016)","Malibu (2008–2012)","Malibu (2005–2008)","Malibu (2003–2007)","Malibu (1996–2003)"],"Malibu Maxx":["Malibu Maxx (2005–2008)","Malibu Maxx (2003–2008)"],"Matiz / Spark":["Matiz / Spark (2018–2022)","Matiz / Spark (2016–2018)","Matiz / Spark (2009–2016)","Matiz / Spark (2005–2009)","Matiz / Spark (2000–2005)"],"Monte Carlo":["Monte Carlo (2005–2007)"],"Nubira / Lacetti":["Nubira / Lacetti (2004–2009)","Nubira / Lacetti (2002–2004)"],"Onix":["Onix (2012–2019)"],"Orlando":["Orlando (2010–2018)"],"Prisma":["Prisma (2013–2016)"],"S-10":["S-10 (2000–2004)","S-10 (1997–2003)"],"Silverado":["Silverado (2023–н.в.)","Silverado (2018–2022)","Silverado (2013–2019)","Silverado (2013–2018)"],"Silverado 1500":["Silverado 1500 (2026–н.в.)","Silverado 1500 (2021–2023)","Silverado 1500 (2013–2018)","Silverado 1500 (2008–2012)"],"Silverado 2500HD":["Silverado 2500HD (2023–н.в.)","Silverado 2500HD (2008–2013)","Silverado 2500HD (2007–2013)"],"Silverado 3500HD":["Silverado 3500HD (2008–2013)"],"Silverado Hybrid":["Silverado Hybrid (2008–2013)"],"Sonic":["Sonic Sedan (2016–2020)","Sonic Sedan (2011–2016)","Sonic Hatchback (2011–2016)"],"Sonic RS":["Sonic RS (2012–2020)"],"Spark EV":["Spark EV (2013–2016)"],"Spin":["Spin (2012–2018)"],"SS":["SS (2016–2017)","SS (2013–2016)"],"SSR":["SSR (2003–2006)"],"Suburban":["Suburban (2023–н.в.)","Suburban (2020–2023)","Suburban (2018–2020)","Suburban (2014–2020)","Suburban (2006–2013)","Suburban (1999–2006)"],"Tacuma":["Tacuma (2004–2008)"],"Tahoe":["Tahoe (2023–н.в.)","Tahoe (2020–2023)","Tahoe (2014–2020)","Tahoe (2008–2014)","Tahoe (2006–2013)","Tahoe (1991–1999)"],"Tracker":["Tracker (2013–2017)","Tracker (1999–2004)"],"TrailBlazer":["TrailBlazer (2023–н.в.)","TrailBlazer (2012–2016)","TrailBlazer (2008–2012)","TrailBlazer (2005–2008)","TrailBlazer (2002–2006)","TrailBlazer (2000–2008)"],"Traverse":["Traverse (2023–н.в.)","Traverse (2020–2024)","Traverse (2017–2020)","Traverse (2012–2017)","Traverse (2008–2012)"],"Trax":["Trax (2022–н.в.)","Trax (2017–2019)","Trax (2013–2017)"],"Uplander":["Uplander (2004–2009)"],"Venture":["Venture (1996–2005)"],"Volt":["Volt (2016–2019)","Volt (2011–2016)"]},"Chrysler":{"200":["200 Convertible (2011–2014)","200 (2014–2016)","200 (2011–2014)"],"300":["300 (2015–2022)","300 (2011–2023)","300 (2011–2015)"],"300C":["300C Touring (2006–2010)","300C Touring (2004–2010)","300C (2022–н.в.)","300C (2005–2010)","300C (2004–2010)","300C (1957–1959)","300C (1957–1957)"],"300M":["300M (1998–2004)"],"Aspen":["Aspen (2006–2009)"],"Concorde":["Concorde (1998–2004)","Concorde (1993–1997)"],"Crossfire":["Crossfire Roadster (2007–2008)","Crossfire Roadster (2004–2007)","Crossfire Roadster (2004–2006)","Crossfire (2007–2008)","Crossfire (2004–2006)","Crossfire (2003–2006)"],"Daytona":["Daytona (1992–1993)"],"Grand Voyager":["Grand Voyager (AS) (2008–2015)"],"LeBaron":["LeBaron (1982–1988)"],"New Yorker":["New Yorker (1995–1997)","New Yorker (1955–1961)"],"Pacifica":["Pacifica (2026–н.в.)","Pacifica (2020–2025)","Pacifica (2016–2020)","Pacifica (2003–2006)"],"PT Cruiser":["PT Cruiser Convertible (2006–2008)","PT Cruiser Convertible (2004–2006)","PT Cruiser (2006–2010)","PT Cruiser (2000–2006)"],"Saratoga":["Saratoga (1989–1995)"],"Sebring":["Sebring Sedan (2006–2010)","Sebring Sedan (2003–2006)","Sebring Sedan (2001–2003)","Sebring Coupe (2003–2006)","Sebring Coupe (2000–2003)","Sebring Convertible (2007–2010)","Sebring Convertible (2003–2007)","Sebring Convertible (2001–2003)"],"Town & Country":["Town & Country (2007–2016)","Town & Country (2004–2007)","Town & Country (2000–2003)"],"Voyager":["Voyager (2000–2003)"]},"Citroën":{"CITROEN 2CV":["CITROEN 2CV (1949–1990)"],"CITROEN AMI":["CITROEN AMI (2020–н.в.)"],"CITROEN AX":["CITROEN AX 5 Doors (1991–1998)","CITROEN AX 5 Doors (1988–1991)","CITROEN AX 3 Doors (1991–1998)","CITROEN AX 3 Doors (1986–1991)"],"CITROEN Axel":["CITROEN Axel (1985–1989)"],"CITROEN Berlingo":["CITROEN Berlingo (2023–н.в.)","CITROEN Berlingo (2018–2023)","CITROEN Berlingo (2015–2018)","CITROEN Berlingo (2012–2015)","CITROEN Berlingo (2008–2012)","CITROEN Berlingo (2006–2008)","CITROEN Berlingo (2002–2008)","CITROEN Berlingo (1996–2002)"],"CITROEN BX":["CITROEN BX (1989–1993)","CITROEN BX (1986–1989)","CITROEN BX (1983–1986)"],"CITROEN BX Break":["CITROEN BX Break (1989–1994)","CITROEN BX Break (1985–1989)"],"CITROEN C-Crosser":["CITROEN C-Crosser (2007–2012)"],"CITROEN C-Elysee":["CITROEN C-Elysee (2013–2016)"],"CITROEN C-Zero":["CITROEN C-Zero (2010–2020)"],"CITROEN C1":["CITROEN C1 5 Doors (2014–2022)","CITROEN C1 5 Doors (2012–2014)","CITROEN C1 5 Doors (2009–2012)","CITROEN C1 5 Doors (2005–2009)","CITROEN C1 3 Doors (2014–2022)","CITROEN C1 3 Doors (2012–2014)","CITROEN C1 3 Doors (2009–2012)","CITROEN C1 3 Doors (2005–2009)"],"CITROEN C2":["CITROEN C2 (2008–2010)","CITROEN C2 (2003–2009)"],"CITROEN C3":["CITROEN C3 (2023–н.в.)","CITROEN C3 (2019–2023)","CITROEN C3 (2016–2019)","CITROEN C3 (2013–2016)","CITROEN C3 (2009–2013)","CITROEN C3 (2005–2009)","CITROEN C3 (2002–2005)"],"CITROEN C3 Aircross":["CITROEN C3 Aircross (2024–н.в.)","CITROEN C3 Aircross (2021–2024)","CITROEN C3 Aircross (2017–2021)"],"CITROEN C3 Picasso":["CITROEN C3 Picasso (2013–2017)","CITROEN C3 Picasso (2008–2013)"],"CITROEN C3 Pluriel":["CITROEN C3 Pluriel (2003–2010)"],"CITROEN C4":["CITROEN C4 Sedan (2007–2012)","CITROEN C4 Hatchback (2010–2013)","CITROEN C4 Hatchback (2008–2010)","CITROEN C4 Hatchback (2004–2008)","CITROEN C4 Coupe (2008–2010)","CITROEN C4 Coupe (2004–2008)","CITROEN C4 (2024–н.в.)","CITROEN C4 (2022–2024)","CITROEN C4 (2020–2024)"],"CITROEN C4 Aircross":["CITROEN C4 Aircross (2012–2017)"],"CITROEN C4 Cactus":["CITROEN C4 Cactus (2018–2020)","CITROEN C4 Cactus (2014–2018)"],"CITROEN C4 Picasso":["CITROEN C4 Picasso (2016–2018)","CITROEN C4 Picasso (2013–2016)","CITROEN C4 Picasso (2010–2013)","CITROEN C4 Picasso (2007–2010)"],"CITROEN C5":["CITROEN C5 Sedan (2010–2017)","CITROEN C5 Sedan (2008–2011)","CITROEN C5 Liftback (2004–2008)","CITROEN C5 Liftback (2001–2004)","CITROEN C5 Estate (2010–2019)","CITROEN C5 Estate (2008–2010)","CITROEN C5 Estate (2004–2008)","CITROEN C5 Estate (2001–2004)"],"CITROEN C5 Aircross":["CITROEN C5 Aircross (2025–н.в.)","CITROEN C5 Aircross (2022–2025)","CITROEN C5 Aircross (2018–2021)"],"CITROEN C5 Crosstourer":["CITROEN C5 Crosstourer (2014–2019)"],"CITROEN C5 X":["CITROEN C5 X (2021–н.в.)"],"CITROEN C6":["CITROEN C6 (2005–2012)"],"CITROEN C8":["CITROEN C8 (2008–2014)","CITROEN C8 (2002–2008)"],"CITROEN CX":["CITROEN CX (1985–1989)","CITROEN CX (1982–1985)","CITROEN CX (1974–1982)"],"CITROEN CX Break":["CITROEN CX Break (1985–1991)","CITROEN CX Break (1982–1985)","CITROEN CX Break (1976–1982)"],"CITROEN DS":["CITROEN DS (1974–1976)","CITROEN DS (1973–1975)","CITROEN DS (1968–1975)","CITROEN DS (1968–1971)","CITROEN DS (1958–1973)","CITROEN DS (1955–1975)"],"CITROEN DS3":["CITROEN DS3 (2009–2014)"],"CITROEN DS4":["CITROEN DS4 (2010–2014)"],"CITROEN DS5":["CITROEN DS5 (2011–2018)"],"CITROEN Dyane":["CITROEN Dyane (1969–1983)"],"CITROEN E-Mehari":["CITROEN E-Mehari (2018–2019)","CITROEN E-Mehari (2016–2018)"],"CITROEN Evasion":["CITROEN Evasion (1998–2002)","CITROEN Evasion (1994–1998)"],"CITROEN Grand C4 Picasso":["CITROEN Grand C4 Picasso (2016–2018)","CITROEN Grand C4 Picasso (2013–2016)","CITROEN Grand C4 Picasso (2006–2013)"],"CITROEN GSA":["CITROEN GSA (1979–1986)"],"CITROEN LNA":["CITROEN LNA (1978–1984)"],"CITROEN Nemo":["CITROEN Nemo (2008–2015)"],"CITROEN Saxo":["CITROEN Saxo 5 doors (1998–2002)","CITROEN Saxo 5 doors (1996–1998)","CITROEN Saxo 3 doors (1998–2003)","CITROEN Saxo 3 doors (1996–1999)"],"CITROEN SM":["CITROEN SM (1970–1975)"],"CITROEN Visa":["CITROEN Visa (1981–1988)","CITROEN Visa (1978–1981)"],"CITROEN Visa Decouvrable":["CITROEN Visa Decouvrable (1984–1985)"],"CITROEN Xantia":["CITROEN Xantia (1998–2001)","CITROEN Xantia (1993–1998)"],"CITROEN Xantia Break":["CITROEN Xantia Break (1998–2001)","CITROEN Xantia Break (1995–1998)"],"CITROEN XM":["CITROEN XM (1997–2000)","CITROEN XM (1994–1997)","CITROEN XM (1989–1994)"],"CITROEN XM Break":["CITROEN XM Break (1997–2000)","CITROEN XM Break (1994–1997)","CITROEN XM Break (1992–1994)"],"CITROEN Xsara":["CITROEN Xsara Coupe (2000–2003)","CITROEN Xsara Coupe (1998–2000)","CITROEN Xsara (2000–2004)","CITROEN Xsara (1997–2000)"],"CITROEN Xsara Break":["CITROEN Xsara Break (2000–2005)"],"CITROEN Xsara Picasso":["CITROEN Xsara Picasso (2004–2012)","CITROEN Xsara Picasso (1999–2004)"],"CITROEN ZX":["CITROEN ZX 5 Doors (1996–1997)","CITROEN ZX 5 Doors (1994–1996)","CITROEN ZX 5 Doors (1991–1994)","CITROEN ZX 3 Doors (1996–1997)","CITROEN ZX 3 Doors (1994–1996)","CITROEN ZX 3 Doors (1992–1994)"],"CITROEN ZX Break":["CITROEN ZX Break (1996–1998)","CITROEN ZX Break (1994–1996)"]},"Cupra":{"Ateca":["Ateca (2018–2020)"],"Born":["Born (2026–н.в.)","Born (2021–2026)"],"Formentor":["Formentor (2024–н.в.)","Formentor (2020–2024)"],"Leon":["Leon (2024–н.в.)","Leon (2020–2024)"],"Leon Sportstourer":["Leon Sportstourer (2024–н.в.)","Leon Sportstourer (2020–2024)"],"Raval":["Raval (2026–н.в.)"],"Tavascan":["Tavascan (2023–н.в.)"],"Terramar":["Terramar (2024–н.в.)"]},"Dacia":{"1100":["1100 (1968–1971)"],"1300":["1300 (1969–1979)"],"1300 Break":["1300 Break (1972–1980)"],"1310":["1310 (1999–2005)","1310 (1994–1999)","1310 (1984–1990)","1310 (1979–1984)"],"1310 Break":["1310 Break (1999–2004)","1310 Break (1994–1999)","1310 Break (1984–1990)","1310 Break (1980–1984)"],"1310/1410 Sport":["1310/1410 Sport (1981–1992)"],"1320":["1320 (1988–1991)"],"1325":["1325 (1990–1996)"],"500":["500 (1985–1992)"],"Bigster":["Bigster (2024–н.в.)"],"Dokker":["Dokker (2012–2021)"],"Dokker Van":["Dokker Van (2012–2021)"],"Duster":["Duster (2023–н.в.)","Duster (2021–2023)","Duster (2017–2021)","Duster (2013–2017)","Duster (2010–2013)"],"Duster Pick-Up":["Duster Pick-Up (2020–н.в.)"],"JOGGER":["JOGGER (2026–н.в.)","JOGGER (2022–2026)","JOGGER (2020–2022)"],"Lodgy":["Lodgy (2012–2022)"],"Logan":["Logan (2020–н.в.)","Logan (2016–2020)","Logan (2012–2016)","Logan (2008–2012)","Logan (2004–2008)"],"Logan MCV":["Logan MCV (2016–2020)","Logan MCV (2013–2016)","Logan MCV (2008–2012)","Logan MCV (2006–2008)"],"Logan MCV Stepway":["Logan MCV Stepway (2017–2020)"],"Logan Pick-Up":["Logan Pick-Up (2007–2012)"],"Logan Van":["Logan Van (2007–2012)"],"Nova":["Nova (1995–1999)"],"Sandero":["Sandero (2020–н.в.)","Sandero (2016–2020)","Sandero (2012–2016)","Sandero (2008–2012)"],"Sandero Stepway":["Sandero Stepway (2026–н.в.)","Sandero Stepway (2020–2026)","Sandero Stepway (2016–2020)","Sandero Stepway (2012–2016)","Sandero Stepway (2009–2012)"],"Solenza":["Solenza (2003–2005)"],"Spring":["Spring (2026–н.в.)","Spring (2024–2026)","Spring (2021–н.в.)","Spring (2021–2024)"],"Striker":["Striker (2026–н.в.)"],"SuperNova":["SuperNova (1999–2003)"]},"Daewoo":{"Cielo":["Cielo Hatchback 5 Doors (1994–1997)","Cielo Hatchback 3 Doors (1994–1997)","Cielo (1994–1997)"],"Damas II":["Damas II (2003–2011)"],"Espero":["Espero (1990–1997)"],"G2X":["G2X (2006–2009)"],"Gentra":["Gentra (2005–2011)"],"Lacetti":["Lacetti Wagon (2003–2006)","Lacetti 5 doors (2003–2011)","Lacetti (2002–2009)"],"Lanos":["Lanos Hatchback 5 Doors (1996–2002)","Lanos Hatchback 3 Doors (1996–2002)","Lanos (1996–2002)"],"Leganza":["Leganza (1997–2002)"],"Magnus":["Magnus (2002–2006)"],"Matiz":["Matiz (2005–2009)","Matiz (2001–2005)","Matiz (1998–2007)"],"Nubira":["Nubira Hatchback (2000–2004)","Nubira Hatchback (1997–1999)","Nubira Estate (2000–2003)","Nubira Estate (1997–2000)","Nubira (2000–2003)","Nubira (1997–1999)"],"Statesman":["Statesman (2003–2006)"],"Tacuma":["Tacuma (2004–2008)","Tacuma (2000–2004)"],"Tico":["Tico (1991–2001)"],"Tosca":["Tosca (2006–2015)"],"Winstorm":["Winstorm (2006–2011)"]},"Daihatsu":{"Altis":["Altis (2012–2017)","Altis (2006–2010)","Altis (2001–2006)","Altis (2000–2001)"],"Applause":["Applause (1997–2000)","Applause (1989–1992)"],"Ayla":["Ayla (2013–2017)"],"Copen":["Copen (2004–2012)"],"Cuore":["Cuore (2007–2009)"],"Feroza Hardtop":["Feroza Hardtop (1994–1998)","Feroza Hardtop (1991–1994)"],"Feroza Softtop":["Feroza Softtop (1995–1998)"],"Gran Move":["Gran Move (1999–2002)","Gran Move (1996–1999)"],"Materia":["Materia (2007–2010)"],"Move":["Move (1999–2002)","Move (1997–1999)"],"Rocky":["Rocky Wagon (1988–1994)"],"Rocky Hardtop":["Rocky Hardtop (1988–1994)"],"Sirion":["Sirion (2010–2018)","Sirion (2001–2004)","Sirion (1998–2002)"],"Sirion 2":["Sirion 2 (2005–2008)"],"Terios":["Terios (2006–2017)","Terios (2000–2005)","Terios (1997–2000)"],"Trevis":["Trevis (2004–2009)"],"Valera":["Valera (1996–2001)"]},"Daimler":{"2.5 L V 8":["2.5 L V 8 (1963–н.в.)"],"250":[],"250 V8":["250 V8 (1965–н.в.)"],"3.6":["3.6 (1987–н.в.)"],"3.6 K6":["3.6 K6 (1987–н.в.)"],"4.0 E2":["4.0 E2 (1992–н.в.)"],"4.0 U9":["4.0 U9 (1989–н.в.)"],"BSA Light Six":[],"Conquest":[],"Consort":[],"Critchley Light car":[],"DK400":[],"DOUBLE SIX":["DOUBLE SIX (1973–н.в.)"],"DOUBLE SIX E2":["DOUBLE SIX E2 (1993–н.в.)"],"DOUBLE SIX K6":["DOUBLE SIX K6 (1987–н.в.)"],"DOUBLE SIX LWB":["DOUBLE SIX LWB (1995–н.в.)"],"DOUBLE SIX U9":["DOUBLE SIX U9 (1987–н.в.)"],"DOUBLE SIX VAN DEN PLAS":["DOUBLE SIX VAN DEN PLAS (1973–н.в.)"],"DOUBLE SIX VANDEN PLAS":["DOUBLE SIX VANDEN PLAS (1973–н.в.)"],"DR450":[],"DS420":[],"EIGHT":["EIGHT (1997–н.в.)"],"Fifteen":[],"HEARSE":["HEARSE (1971–н.в.)"],"Lanchester Eighteen 15/18":[],"Lanchester Fourteen":[],"Lanchester Light Six":[],"LIMOUSINE":["LIMOUSINE (1939–н.в.)"],"Majestic":[],"Majestic Major":[],"New Fifteen":[],"Regency":[],"SIX":["SIX (1995–н.в.)"],"SIX LWB":["SIX LWB (1995–н.в.)"],"SOVEREIGN":["SOVEREIGN (1967–н.в.)"],"SOVEREIGN 4.2":["SOVEREIGN 4.2 (1967–н.в.)"],"SOVEREIGN 4.2 L":["SOVEREIGN 4.2 L (1974–н.в.)"],"SP 250":["SP 250 (1959–н.в.)"],"SP250":[],"SPRINTER":["SPRINTER (2010–н.в.)"],"Super Eight":[],"SUPER V8":["SUPER V8 (1997–н.в.)"],"Twenty-Two":[],"V8":["V8 (1997–н.в.)"],"V8  250":["V8  250 (1963–н.в.)"],"V8 250 SALOON":[]},"Datsun":{"GO":["GO (2018–2022)","GO (2013–2018)"],"GO+":["GO+ (2013–2018)"],"Mi-Do":["Mi-Do (2014–2020)"],"on-Do":["on-Do (2014–2020)"]},"De Tomaso":{"DEAUVILLE":["DEAUVILLE (1975–н.в.)"],"Guarà":[],"Longchamp":[],"LONGCHAMP 2+2":["LONGCHAMP 2+2 (1975–н.в.)"],"Mangusta":[],"P72":[],"P900":[],"PANTERA":["PANTERA (1971–н.в.)"],"PANTERA GTS":["PANTERA GTS (1972–н.в.)"],"Vallelunga":[]},"Deepal":{"G318":[],"S05":["S05 (2026–н.в.)"],"S07":[],"S09":[],"S7":[],"SL03":[]},"Denza":{"D9":[],"N7":[],"N8":[],"Z":[],"Z9":[]},"DeSoto":{"Adventurer":[],"Airflow":[],"Airstream":[],"CF-Serie":[],"CK-Serie":[],"Custom":[],"Deluxe":[],"Diplomat":[],"Firedome":[],"Fireflite":[],"Firesweep":[],"K-Serie":[],"Powermaster":[],"Series S":[],"Suburban":[]},"DFSK":{"0901":["0901 (2020–н.в.)"],"580":["580 (2018–н.в.)"],"580 LPG":["580 LPG (2021–н.в.)"],"AT-IX5 SFG15TA-LVZ":["AT-IX5 SFG15TA-LVZ (2020–н.в.)"],"C-SERIE":[],"C32":["C32 (2016–н.в.)"],"C35":["C35 (2016–н.в.)"],"C37":[],"Dongfeng Fengguang 330":[],"Dongfeng Fengguang 360":[],"Dongfeng Fengguang S560":[],"DXK6471AS3H":["DXK6471AS3H (2020–н.в.)"],"DXK6471ASH":["DXK6471ASH (2020–н.в.)"],"E5":["E5 (2024–н.в.)"],"FEGON 500":["FEGON 500 (2022–н.в.)"],"FEGON 580":["FEGON 580 (2022–н.в.)"],"FENGON":["FENGON (2020–н.в.)"],"FENGON 5":["FENGON 5 (2021–н.в.)"],"FENGON 500":["FENGON 500 (2021–н.в.)"],"Fengon 580":["Fengon 580 (2021–н.в.)"],"FENGON 7":["FENGON 7 (2022–н.в.)"],"Fengon ix5":[],"Fengon ix7":[],"FENGON LPG":["FENGON LPG (2021–н.в.)"],"Fengon Mini EV":[],"Fengon5":["Fengon5 (2021–н.в.)"],"FENGON500":["FENGON500 (2021–н.в.)"],"GLORY 580":["GLORY 580 (2020–н.в.)"],"IS5":["IS5 (2020–н.в.)"],"IX5":["IX5 (2020–н.в.)"],"K-SERIE":[],"K-Series":[],"K01":["K01 (2011–н.в.)"],"K01H":["K01H (2014–н.в.)"],"KUGA":["KUGA (2020–н.в.)"],"MINI TRUCK":["MINI TRUCK (2012–н.в.)"],"MOTOR CO LTD":["MOTOR CO LTD (2020–н.в.)"],"SERES":["SERES (2021–н.в.)"],"SERES 2":["SERES 2 (2021–н.в.)"],"SERES 3":["SERES 3 (2020–н.в.)"],"SERES 3 /":["SERES 3 / (2021–н.в.)"],"SERES-3":["SERES-3 (2021–н.в.)"],"SERES3":["SERES3 (2021–н.в.)"],"V22":["V22 (2014–н.в.)"],"V25":["V25 (2012–н.в.)"],"V27":["V27 (2013–н.в.)"],"V27 4X4":["V27 4X4 (2014–н.в.)"]},"DMC":{"DeLorean DMC-12":["DeLorean DMC-12 (1981–1983)"]},"Dodge":{"Aries":["Aries Coupe (1981–1989)"],"Avenger":["Avenger (2010–2014)","Avenger (2007–2010)"],"Caliber":["Caliber (2006–2011)"],"Caliber SRT4":["Caliber SRT4 (2007–2009)"],"Caravan":["Caravan (2007–2014)","Caravan (2001–2007)","Caravan (1995–2001)","Caravan (1987–1990)","Caravan (1983–1990)"],"Challenger":["Challenger (2014–2023)","Challenger (2010–2015)","Challenger (2008–2010)","Challenger (1969–1974)"],"Challenger SRT":["Challenger SRT (2023–н.в.)","Challenger SRT (2017–2019)","Challenger SRT (2015–2023)","Challenger SRT (2009–2013)"],"Charger":["Charger (2024–н.в.)","Charger (2015–2023)","Charger (2010–2015)","Charger (2005–2010)","Charger (1981–1987)","Charger (1974–1978)","Charger (1971–1972)","Charger (1969–1970)","Charger (1969–1969)","Charger (1968–1970)","Charger (1966–1968)"],"Charger SRT":["Charger SRT (2019–2023)","Charger SRT (2015–2019)","Charger SRT (2012–2015)","Charger SRT (2006–2010)"],"Dakota":["Dakota (1996–2004)"],"Dakota Club Cab":["Dakota Club Cab (2004–2011)"],"Dakota Quad Cab":["Dakota Quad Cab (2004–2011)"],"Dart":["Dart (2012–2014)"],"Durango":["Durango (2020–н.в.)","Durango (2013–2020)","Durango (2004–2009)","Durango (1997–2003)"],"Durango SRT":["Durango SRT (2020–н.в.)","Durango SRT (2017–2020)"],"Hornet":["Hornet (2022–н.в.)"],"Journey":["Journey (2014–2020)","Journey (2011–2014)","Journey (2008–2011)"],"Magnum":["Magnum (2007–2008)","Magnum (2004–2007)"],"Magnum SRT8":["Magnum SRT8 (2007–2008)","Magnum SRT8 (2005–2007)"],"Neon":["Neon (2003–2005)","Neon (1999–2002)","Neon (1994–1998)"],"Nitro":["Nitro (2006–2012)"],"Ram":["Ram (2009–2013)","Ram (1993–2002)"],"Stratus":["Stratus Coupe (2001–2005)","Stratus (2001–2005)","Stratus (1994–2000)"],"Viper":["Viper (2012–2017)","Viper (2007–2010)","Viper (2005–2007)","Viper (2003–2007)","Viper (1996–2002)","Viper (1991–2002)"]},"Dongfeng":{"AX7":[],"Fengon 500":[],"Fengon 580":[],"Rich 6":[],"T5 Evo":[]},"Donkervoort":{"D8":["D8 (1993–2012)"],"P24":["P24 (2026–н.в.)"]},"DR":{"MOTOR dr cityCROSS":["MOTOR dr cityCROSS (2013–2016)"],"MOTOR dr1":["MOTOR dr1 (2009–2014)"],"MOTOR dr2":["MOTOR dr2 (2010–2014)"],"MOTOR dr5":["MOTOR dr5 (2007–2020)"]},"DS":{"AUTOMOBILES DS 3":["AUTOMOBILES DS 3 (2023–н.в.)","AUTOMOBILES DS 3 (2016–2018)","AUTOMOBILES DS 3 (2014–2016)"],"AUTOMOBILES DS 3 Cabrio":["AUTOMOBILES DS 3 Cabrio (2016–2018)","AUTOMOBILES DS 3 Cabrio (2013–2016)"],"AUTOMOBILES DS 3 Crossback":["AUTOMOBILES DS 3 Crossback (2018–2022)"],"AUTOMOBILES DS 4":["AUTOMOBILES DS 4 (2025–н.в.)","AUTOMOBILES DS 4 (2021–2025)"],"AUTOMOBILES DS 5":["AUTOMOBILES DS 5 (2016–2018)"],"AUTOMOBILES DS 5LS":["AUTOMOBILES DS 5LS (2014–2018)"],"AUTOMOBILES DS 7":["AUTOMOBILES DS 7 (2026–н.в.)","AUTOMOBILES DS 7 (2022–2026)","AUTOMOBILES DS 7 (2017–2022)"],"AUTOMOBILES DS 9":["AUTOMOBILES DS 9 (2020–н.в.)"],"AUTOMOBILES DS N8":["AUTOMOBILES DS N8 (2024–н.в.)"]},"e.GO":{"E.WAVE X":["E.WAVE X (2022–н.в.)"],"LIFE":["LIFE (2019–н.в.)"],"LIFE FIRST EDITION":["LIFE FIRST EDITION (2019–н.в.)"]},"Eagle":{"Premier":["Premier (1987–1993)"],"Summit":["Summit Wagon (1992–1996)","Summit (1993–1996)"],"Talon":["Talon (1995–1998)"]},"El Nasr":{"128":[],"1300":[],"133":[],"1500":[],"Dogan":[],"Florida":[],"Nasr Jeep":[],"Polonez":[],"Shahin":[]},"EMC":{"WAVE 3 GPL":["WAVE 3 GPL (2022–н.в.)"]},"EVO":{"4":[],"5":[],"6":[],"7":[]},"FAW":{"Bestune B50":[],"Bestune Pony":[],"Bestune T33":[],"Bestune T77":[],"BESTUNE T77 PRO":["BESTUNE T77 PRO (2021–н.в.)"],"BESTUNE T77 PRO PREMIUM":["BESTUNE T77 PRO PREMIUM (2021–н.в.)"],"Bestune T99":[],"Besturn B30":[],"Besturn B90":[],"Besturn X40":[],"Besturn X80":[],"Dongfanghong BJ760":[],"Dongfeng CA71":[],"E-HS9":["E-HS9 (2022–н.в.)"],"EHS9":["EHS9 (2021–н.в.)"],"Hongqi 774":[],"Hongqi CA7180 series":[],"Hongqi CA72":[],"Hongqi CA7228":[],"Hongqi CA7460":[],"Hongqi CA770":[],"Hongqi CA771":[],"Hongqi CA773":[],"Hongqi E-QM5":[],"Hongqi EH7":[],"HONGQI EHS7":[],"Hongqi Guoya":[],"Hongqi H7":[],"Hongqi H9":[],"Hongqi HQ3":[],"Hongqi HQ9":[],"Hongqi HQE":[],"Hongqi HS5":[],"Hongqi L5":[],"Hongqi LS5":[],"Hongqi LS7":[],"Hongqi Tiangong 08":[],"Jiefang CA-30":[],"Junpai A50":[],"Junpai A70":[],"Junpai CX65":[],"Junpai D60":[],"Junpai D80":[],"Senia R9":[],"Senya R7":[],"Senya S80":[],"SiTech DEV1":[],"Toyota Corolla EX":[],"Xiali N5":[],"Xiali N7":[]},"Ferrari":{"12Cilindri":["12Cilindri Spider (2024–н.в.)","12Cilindri (2024–н.в.)"],"288 GTO/F40/F50/Enzo/LaFerrari":["288 GTO/F40/F50/Enzo/LaFerrari (2013–2015)","288 GTO/F40/F50/Enzo/LaFerrari (2002–2004)","288 GTO/F40/F50/Enzo/LaFerrari (1995–1997)","288 GTO/F40/F50/Enzo/LaFerrari (1987–1992)","288 GTO/F40/F50/Enzo/LaFerrari (1984–1986)"],"296 GTB":["296 GTB (2022–н.в.)"],"296 GTS":["296 GTS (2022–н.в.)"],"296 Speciale":["296 Speciale (2025–н.в.)"],"308 GTB/GTS":["308 GTB/GTS (1982–1985)","308 GTB/GTS (1980–1983)","308 GTB/GTS (1980–1982)","308 GTB/GTS (1977–1980)","308 GTB/GTS (1975–1980)"],"328 GTB/GTS":["328 GTB/GTS (1985–1989)"],"348":["348 Spider (1993–1995)","348 (1993–1994)","348 (1989–1993)"],"360":["360 Spider (2000–2005)"],"360 Challenge Stradale":["360 Challenge Stradale (2003–2005)"],"360 Modena":["360 Modena (1999–2004)"],"365":["365 (1969–1974)","365 (1968–1974)"],"365GT4 BB/ 512BB/ 512 BBi":["365GT4 BB/ 512BB/ 512 BBi (1973–1984)"],"400":["400 (1985–1989)","400 (1979–1985)","400 (1976–1979)"],"456 GT":["456 GT (1998–2003)","456 GT (1992–1997)"],"458":["458 Spider (2011–2015)"],"458 Italia":["458 Italia (2009–2015)"],"458 Speciale":["458 Speciale (2013–2015)"],"458 Speciale A":["458 Speciale A (2014–2015)"],"488":["488 Spider (2016–2019)"],"488 GTB":["488 GTB (2015–2019)"],"488 Pista":["488 Pista (2018–2020)"],"550 Barchetta/575M Superamerica":["550 Barchetta/575M Superamerica (2005–2006)","550 Barchetta/575M Superamerica (2000–2002)"],"550/575M Maranello":["550/575M Maranello (2002–2006)","550/575M Maranello (1996–2002)"],"599":["599 (2010–2012)","599 (2006–2012)"],"612 Scaglietti":["612 Scaglietti (2004–2011)"],"812":["812 (2019–2024)","812 (2017–2024)"],"Amalfi":["Amalfi Spider (2026–н.в.)","Amalfi (2025–н.в.)"],"California T":["California T (2014–2017)"],"CZ26":["CZ26 (2026–н.в.)"],"Daytona":["Daytona (2021–н.в.)"],"Dino":["Dino (1975–1980)","Dino (1973–1980)","Dino (1969–1974)","Dino (1968–1969)"],"F12 Berlinetta":["F12 Berlinetta (2012–2015)"],"F12 TRS":["F12 TRS (2014–2014)"],"F12tdf":["F12tdf (2015–2017)"],"F149 California":["F149 California (2012–2017)","F149 California (2008–2011)"],"F355":["F355 Spider (1995–1999)","F355 (1995–1999)","F355 (1994–1999)"],"F430":["F430 Spider (2005–2009)","F430 (2007–2009)","F430 (2004–2009)"],"F60 America":["F60 America (2014–2016)"],"F8":["F8 (2019–2023)"],"F80":["F80 (2024–н.в.)"],"FF":["FF (2011–2016)"],"FXX":["FXX (2005–2007)"],"GTC4Lusso":["GTC4Lusso (2016–2020)"],"GTC4Lusso T":["GTC4Lusso T (2016–2020)"],"LaFerrari":["LaFerrari (2016–2018)"],"Luce":["Luce (2026–н.в.)"],"Mondial":["Mondial Cabriolet (1989–1993)","Mondial Cabriolet (1985–1988)","Mondial Cabriolet (1983–1985)","Mondial (1989–1993)","Mondial (1985–1989)","Mondial (1982–1985)","Mondial (1980–1982)"],"Monza":["Monza (2018–2022)"],"Portofino":["Portofino (2020–н.в.)","Portofino (2017–2020)"],"Purosangue":["Purosangue (2022–н.в.)"],"Roma":["Roma Convertible (2023–н.в.)","Roma (2019–2024)"],"Scuderia":["Scuderia Spider (2008–2009)"],"SF90":["SF90 (2023–н.в.)","SF90 (2020–н.в.)","SF90 (2019–2022)"],"Testarossa":["Testarossa Spider (2025–н.в.)"],"Testarossa/512 TR/512M":["Testarossa/512 TR/512M (2025–н.в.)","Testarossa/512 TR/512M (1994–1996)","Testarossa/512 TR/512M (1992–1994)","Testarossa/512 TR/512M (1984–1991)"]},"Fiat":{"124":["124 Spider (2018–2020)","124 Spider (2017–2021)","124 Spider (2016–2019)","124 Spider (1972–1983)","124 Spider (1969–1972)","124 Spider (1966–1969)","124 Coupe (1972–1976)","124 Coupe (1969–1972)","124 Coupe (1967–1969)"],"124 Familiale":["124 Familiale (1966–1970)"],"124 Saloon":["124 Saloon (1968–1974)","124 Saloon (1966–1974)"],"125":["125 (1970–1972)","125 (1967–1972)"],"126":["126 (1972–2000)"],"127":["127 (1977–1981)","127 (1971–1977)"],"127 Panorama":["127 Panorama (1980–1983)"],"128":["128 Coupe (1972–1974)"],"128 Saloon":["128 Saloon (1969–1976)"],"130":["130 Coupe (1971–1972)"],"130 Limousine":["130 Limousine (1969–1976)"],"131":["131 4 doors (1978–1981)","131 4 doors (1974–1978)"],"132":["132 (1972–1981)"],"3 1/2 HP":[],"500":["500 (2020–н.в.)","500 (2015–2024)","500 (2015–2023)","500 (2009–2015)","500 (2007–2015)","500 (1972–1975)","500 (1968–1972)","500 (1965–1972)","500 (1960–1969)","500 (1957–1960)"],"500 3+1":["500 3+1 (2020–н.в.)"],"500 Abarth":["500 Abarth (2021–н.в.)","500 Abarth (2016–2021)","500 Abarth (2014–2020)","500 Abarth (2012–2016)","500 Abarth (2012–2015)","500 Abarth (2010–2016)","500 Abarth (2009–2016)","500 Abarth (2009–2010)","500 Abarth (2008–2024)"],"500 K / Giardiniera":["500 K / Giardiniera (1960–1977)"],"500e":["500e (2013–2020)"],"500L":["500L (2012–2017)"],"500L Living":["500L Living (2013–2022)"],"500L Trekking":["500L Trekking (2013–2017)"],"500L Urban":["500L Urban (2017–2022)"],"500X":["500X (2018–2024)","500X (2015–2018)"],"600":["600 (2023–н.в.)","600 (2005–2007)","600 (1955–1969)"],"850":["850 Spider (1965–1968)","850 Coupe (1968–1971)","850 Coupe (1965–1968)","850 (1964–1971)"],"Albea / Siena":["Albea / Siena (2005–2012)","Albea / Siena (2002–2005)"],"Argenta":["Argenta (1983–1985)","Argenta (1981–1983)"],"Argo":[],"Barchetta":["Barchetta (2003–2005)","Barchetta (1995–2003)"],"Brava":["Brava (1995–2001)"],"Bravo":["Bravo (2007–2010)","Bravo (1995–2001)"],"Campagnola":["Campagnola (1974–1979)","Campagnola (1955–1968)"],"Cinquecento":["Cinquecento (1991–1998)"],"Coupe":["Coupe (1994–2000)"],"Croma":["Croma (2005–2011)","Croma (1991–1996)","Croma (1986–1991)"],"Dino":["Dino Spider (1969–1972)","Dino Spider (1967–1969)","Dino Coupe (1967–1972)"],"Doblo":["Doblo (2015–2022)","Doblo (2010–2015)","Doblo (2005–2010)","Doblo (2001–2004)"],"Freemont":["Freemont (2015–2018)","Freemont (2011–2015)"],"Fullback":["Fullback (2016–2019)"],"Grande Panda":["Grande Panda (2024–н.в.)"],"Grande Punto / Punto Evo":["Grande Punto / Punto Evo 5 Doors (2009–2012)","Grande Punto / Punto Evo 5 Doors (2005–2009)","Grande Punto / Punto Evo 3 Doors (2009–2012)","Grande Punto / Punto Evo 3 Doors (2007–2010)","Grande Punto / Punto Evo 3 Doors (2005–2009)"],"Idea":["Idea (2010–2016)","Idea (2003–2010)"],"Linea":["Linea (2006–2015)"],"Marea":["Marea (1996–2002)"],"Marea Weekend":["Marea Weekend (1996–2002)"],"Mille":["Mille (1983–2013)"],"Multipla":["Multipla (2004–2010)","Multipla (1998–2004)"],"Palio":["Palio (2011–2016)"],"Palio Weekend":["Palio Weekend (2012–2019)"],"Panda":["Panda (2011–2024)","Panda (2006–2011)","Panda (2003–2011)","Panda (1986–2002)","Panda (1981–1986)"],"Panda 4X4":["Panda 4X4 (2012–2023)","Panda 4X4 (2003–2012)","Panda 4X4 (1986–1992)"],"Panda City Cross":["Panda City Cross (2017–2020)"],"Panda Cross":["Panda Cross (2014–2017)"],"Punto":["Punto 5 Doors (2012–2018)","Punto 5 Doors (2003–2005)","Punto 5 Doors (1999–2003)","Punto 5 Doors (1994–1999)","Punto 3 Doors (2012–2018)","Punto 3 Doors (2003–2005)","Punto 3 Doors (1999–2003)","Punto 3 Doors (1994–1999)"],"Punto Cabrio":["Punto Cabrio (1994–1999)"],"Qubo":["Qubo (2008–2019)"],"Regata":["Regata (1984–1989)"],"Regata Weekend":["Regata Weekend (1986–1989)"],"Ritmo":["Ritmo (1978–1982)"],"Sedici":["Sedici (2009–2014)","Sedici (2006–2009)"],"Seicento":["Seicento (2004–2006)","Seicento (1998–2001)"],"Stilo":["Stilo 5 Doors (2004–2007)","Stilo 5 Doors (2001–2006)","Stilo 3 Doors (2004–2007)","Stilo 3 Doors (2001–2006)","Stilo 3 Doors (2001–2004)"],"Stilo Multi":["Stilo Multi Wagon (2006–2010)","Stilo Multi Wagon (2003–2006)"],"Tempra":["Tempra (1990–1998)"],"Tempra SW":["Tempra SW (1990–1998)"],"Tipo":["Tipo 5 Doors (2016–2021)","Tipo 5 Doors (1993–1995)","Tipo 5 Doors (1988–1993)","Tipo 3 Doors (1993–1995)","Tipo (2015–н.в.)"],"Tipo Cross":["Tipo Cross (2020–н.в.)"],"Tipo Station":["Tipo Station Wagon (2016–2021)"],"Topolino":["Topolino (2023–н.в.)","Topolino (1936–1948)"],"Ulysse":["Ulysse (2002–2007)","Ulysse (1999–2002)","Ulysse (1994–1999)"],"Uno":["Uno 5 Doors (1989–1994)","Uno 5 Doors (1983–1989)","Uno 3 Doors (1989–1994)","Uno 3 Doors (1983–1989)","Uno (2010–2021)"],"Viaggio":["Viaggio (2013–2017)"],"X1/9":["X1/9 (1972–1989)"]},"Fisker":{"Karma":["Karma (2011–2012)"],"Ocean":["Ocean (2021–н.в.)"]},"Ford":{"B-Max":["B-Max (2012–2017)"],"Bronco":["Bronco (2022–н.в.)","Bronco (2020–н.в.)","Bronco (1992–1996)","Bronco (1987–1991)","Bronco (1980–1986)","Bronco (1978–1979)","Bronco (1966–1977)"],"C-Max":["C-Max (2014–2019)","C-Max (2010–2014)","C-Max (2007–2010)","C-Max (2003–2007)"],"Capri":["Capri (1978–1986)","Capri (1969–1974)"],"Capri SUV":["Capri SUV (2024–н.в.)"],"Contour/Mondeo":["Contour/Mondeo (1997–2000)"],"Corsair":["Corsair (1964–1970)"],"Cortina":["Cortina (1976–1979)","Cortina (1970–1976)","Cortina (1966–1970)","Cortina (1962–1966)"],"Cougar":["Cougar (1998–2001)"],"Crown Victoria":["Crown Victoria (1998–2007)"],"E-Tourneo":["E-Tourneo (2023–н.в.)"],"Econovan":["Econovan (1999–2005)"],"EcoSport":["EcoSport (2017–2022)","EcoSport (2013–2017)","EcoSport (2004–2012)"],"Edge":["Edge (2018–2023)","Edge (2015–2018)","Edge (2010–2014)","Edge (2006–2009)"],"Edge ST":["Edge ST (2018–2024)"],"Escape":["Escape (2022–н.в.)","Escape (2019–2022)","Escape (2016–2019)","Escape (2012–2016)","Escape (2008–2011)","Escape (2007–2008)","Escape (2000–2006)"],"Escort":["Escort Wagon (1995–2000)","Escort 5 Doors (1995–2000)","Escort 5 Doors (1992–1995)","Escort 5 Doors (1990–1992)","Escort 4 Doors (1995–2000)","Escort 4 Doors (1993–1995)","Escort 3 Doors (1995–2000)","Escort 3 Doors (1990–1992)","Escort 3 Doors (1980–1986)"],"Escort Cabrio":["Escort Cabrio (1995–1998)","Escort Cabrio (1993–1995)"],"Escort Clipper":["Escort Clipper (1991–1992)"],"Everest":["Everest (2022–н.в.)","Everest (2018–2022)","Everest (2015–2018)","Everest (2007–2015)","Everest (2003–2007)"],"Excursion":["Excursion (2000–2005)"],"Expedition":["Expedition (2024–н.в.)","Expedition (2021–2024)","Expedition (2017–2021)","Expedition (2014–2017)","Expedition (2006–2013)","Expedition (2002–2006)","Expedition (1996–2002)"],"Explorer":["Explorer (2024–н.в.)","Explorer (2019–2024)","Explorer (2015–2019)","Explorer (2010–2015)","Explorer (2005–2009)","Explorer (2000–2005)"],"Explorer Electric":["Explorer Electric (2023–н.в.)"],"Explorer Sport":["Explorer Sport (2001–2005)"],"Explorer Sport Trac":["Explorer Sport Trac (2006–2010)","Explorer Sport Trac (2002–2005)"],"F-150 Raptor":["F-150 Raptor (2021–н.в.)","F-150 Raptor (2017–2021)","F-150 Raptor (2009–2013)"],"F-150 Regular Cab":["F-150 Regular Cab (2012–2014)","F-150 Regular Cab (2009–2012)","F-150 Regular Cab (2004–2008)","F-150 Regular Cab (1996–2004)"],"F-150 Super Cab":["F-150 Super Cab (2022–н.в.)","F-150 Super Cab (2012–2014)","F-150 Super Cab (2009–2012)","F-150 Super Cab (2004–2008)","F-150 Super Cab (2001–2004)"],"F-150 Super Crew":["F-150 Super Crew (2020–н.в.)","F-150 Super Crew (2018–2020)","F-150 Super Crew (2014–2018)","F-150 Super Crew (2009–2013)","F-150 Super Crew (2004–2008)","F-150 Super Crew (2001–2004)"],"Fiesta":["Fiesta Sedan (2011–2017)","Fiesta 5 Doors (2021–н.в.)","Fiesta 5 Doors (2018–2023)","Fiesta 5 Doors (2017–2021)","Fiesta 5 Doors (2013–2017)","Fiesta 5 Doors (2008–2012)","Fiesta 5 Doors (2005–2008)","Fiesta 5 Doors (2002–2005)","Fiesta 5 Doors (1999–2002)","Fiesta 5 Doors (1995–1999)","Fiesta 5 Doors (1989–1995)","Fiesta 3 Doors (2017–2022)","Fiesta 3 Doors (2013–2017)","Fiesta 3 Doors (2008–2012)","Fiesta 3 Doors (2005–2008)","Fiesta 3 Doors (2003–2005)","Fiesta 3 Doors (1999–2002)","Fiesta 3 Doors (1993–1995)","Fiesta 3 Doors (1989–1994)","Fiesta 3 Doors (1986–1989)","Fiesta 3 Doors (1983–1986)","Fiesta 3 Doors (1976–1983)"],"Fiesta ST":["Fiesta ST (2018–2021)","Fiesta ST (2016–2018)","Fiesta ST (2012–2016)"],"Figo":["Figo (2018–н.в.)","Figo (2015–2018)","Figo (2012–2015)","Figo (2010–2012)"],"Five Hundred":["Five Hundred (2004–2007)"],"Flex":["Flex (2012–2019)","Flex (2009–2012)"],"Focus CC":["Focus CC (2008–2011)","Focus CC (2006–2008)"],"Focus RS":["Focus RS (2016–2018)","Focus RS (2008–2011)","Focus RS (2002–2003)"],"Focus ST":["Focus ST Wagon (2012–2014)","Focus ST 5 doors (2021–н.в.)","Focus ST 5 doors (2019–2021)","Focus ST 5 doors (2014–2018)","Focus ST 5 doors (2012–2014)"],"Focus US":["Focus Wagon (2021–н.в.)","Focus Wagon (2018–2021)","Focus Wagon (2014–2018)","Focus Wagon (2011–2014)","Focus Wagon (2008–2010)","Focus Wagon (2005–2008)","Focus Wagon (2001–2005)","Focus Wagon (1999–2001)","Focus US (2007–2010)","Focus Sedan (2014–2018)","Focus Sedan (2011–2014)","Focus Sedan (2008–2010)","Focus Sedan (2005–2007)","Focus Sedan (2001–2005)","Focus Sedan (1999–2001)","Focus 5 Doors (2021–н.в.)","Focus 5 Doors (2018–2021)","Focus 5 Doors (2014–2018)","Focus 5 Doors (2011–2014)","Focus 5 Doors (2008–2011)","Focus 5 Doors (2008–2010)","Focus 5 Doors (2005–2007)","Focus 5 Doors (2004–2008)","Focus 5 Doors (2001–2005)","Focus 5 Doors (1998–2001)","Focus 3 Doors (2008–2011)","Focus 3 Doors (2004–2008)","Focus 3 Doors (2004–2007)","Focus 3 Doors (2001–2005)","Focus 3 Doors (1998–2001)"],"Freestar":["Freestar (2003–2007)"],"Freestyle":["Freestyle (2004–2007)"],"Fusion European":["Fusion European (2005–2012)","Fusion European (2002–2005)"],"Fusion North American":["Fusion North American (2018–2020)","Fusion North American (2016–2020)","Fusion North American (2016–2018)","Fusion North American (2012–2016)","Fusion North American (2008–2012)","Fusion North American (2005–2008)"],"Galaxy":["Galaxy (2019–2022)","Galaxy (2016–2019)","Galaxy (2006–2016)","Galaxy (2000–2006)","Galaxy (1995–2000)"],"Grand C-MAX":["Grand C-MAX (2011–2015)"],"GT":["GT (2019–2022)","GT (2017–2019)","GT (2004–2006)"],"Ka":["Ka (2008–2015)","Ka (1997–2008)"],"Ka+":["Ka+ (2018–2019)","Ka+ (2016–2018)"],"Ka+ Active":["Ka+ Active (2018–2019)"],"Kuga":["Kuga (2024–н.в.)","Kuga (2019–2024)","Kuga (2016–2019)","Kuga (2012–2016)","Kuga (2008–2012)"],"Maverick":["Maverick (2021–н.в.)"],"Maverick LWB":["Maverick LWB (1996–1998)","Maverick LWB (1993–1996)"],"Maverick SWB":["Maverick SWB (1996–1998)","Maverick SWB (1993–1996)"],"Mondeo":["Mondeo Wagon (2019–2022)","Mondeo Wagon (2015–2018)","Mondeo Wagon (2007–2014)","Mondeo Wagon (2005–2007)","Mondeo Wagon (2003–2005)","Mondeo Wagon (2000–2003)","Mondeo Wagon (1996–2000)","Mondeo Wagon (1993–1996)","Mondeo Sedan (2015–2018)","Mondeo Sedan (2007–2015)","Mondeo Sedan (2005–2007)","Mondeo Sedan (2003–2005)","Mondeo Sedan (2000–2003)","Mondeo Sedan (1993–1996)","Mondeo Hatchback (2014–2018)","Mondeo Hatchback (2010–2014)","Mondeo Hatchback (2007–2010)","Mondeo Hatchback (2005–2007)","Mondeo Hatchback (2003–2005)","Mondeo Hatchback (2000–2003)","Mondeo Hatchback (1996–2000)","Mondeo Hatchback (1993–1996)"],"Mustang":["Mustang Convertible (2023–н.в.)","Mustang Convertible (2017–2023)","Mustang Convertible (2014–2017)","Mustang Convertible (2012–2014)","Mustang Convertible (2009–2013)","Mustang Convertible (2009–2012)","Mustang Convertible (2004–2008)","Mustang Convertible (1998–2004)","Mustang Convertible (1964–1973)","Mustang (2023–н.в.)","Mustang (2019–2022)","Mustang (2019–2020)","Mustang (2017–2023)","Mustang (2015–2020)","Mustang (2014–2017)","Mustang (2012–2015)","Mustang (2009–2013)","Mustang (2009–2012)","Mustang (2004–2008)","Mustang (1998–2004)","Mustang (1978–1993)","Mustang (1972–1973)","Mustang (1969–1973)","Mustang (1965–1968)","Mustang (1965–1966)","Mustang (1964–1966)"],"Mustang Mach 1":["Mustang Mach 1 (2020–н.в.)"],"Mustang MACH-E":["Mustang MACH-E (2021–н.в.)","Mustang MACH-E (2020–н.в.)"],"Orion":["Orion (1990–1993)"],"Pinto":["Pinto (1971–1980)"],"Probe":["Probe (1994–1998)"],"Puma":["Puma (2019–2024)","Puma (1998–2002)"],"Puma ST":["Puma ST (2020–н.в.)"],"Ranger":["Ranger Double Cab (2023–н.в.)","Ranger Double Cab (2022–н.в.)","Ranger Double Cab (2021–н.в.)","Ranger Double Cab (2018–2021)","Ranger Double Cab (2015–2018)","Ranger Double Cab (2011–2015)"],"Ranger Regular Cab":["Ranger Regular Cab (2015–2017)","Ranger Regular Cab (2011–2015)","Ranger Regular Cab (2008–2011)","Ranger Regular Cab (2000–2005)"],"Ranger Super Cab":["Ranger Super Cab (2015–2017)","Ranger Super Cab (2011–2015)","Ranger Super Cab (2008–2011)","Ranger Super Cab (2000–2005)"],"Ranger Tremor":["Ranger Tremor (2023–н.в.)"],"Ranger Wildtrak":["Ranger Wildtrak (2023–н.в.)"],"Raptor Ranger":["Raptor Ranger (2018–2022)"],"S-Max":["S-Max (2019–2023)","S-Max (2015–2019)","S-Max (2006–2014)"],"Scorpio":["Scorpio Wagon (1994–1997)","Scorpio Wagon (1992–1994)","Scorpio Sedan (1994–1997)","Scorpio Sedan (1992–1994)","Scorpio Sedan (1990–1992)"],"Sierra":["Sierra Sedan (1990–1993)","Sierra 5 Doors (1990–1993)","Sierra 3 Doors (1990–1993)"],"SportKa":["SportKa (2003–2008)"],"StreetKa":["StreetKa (2003–2006)"],"Super Duty":["Super Duty (2021–н.в.)"],"Taurus":["Taurus Wagon (1999–2007)","Taurus Wagon (1995–1999)","Taurus (2012–2019)","Taurus (2009–2013)","Taurus (2007–2009)","Taurus (1999–2007)","Taurus (1995–1999)"],"Taurus SHO":["Taurus SHO (2009–2019)"],"Taurus X":["Taurus X (2007–2009)"],"Territory":["Territory (2018–2022)"],"Thunderbird":["Thunderbird (2001–2005)","Thunderbird (1989–1997)","Thunderbird (1983–1988)","Thunderbird (1980–1982)","Thunderbird (1977–1979)","Thunderbird (1972–1976)","Thunderbird (1955–1977)"],"Tourneo":["Tourneo (2018–2023)","Tourneo (2017–2024)","Tourneo (2013–2018)","Tourneo (2009–2013)","Tourneo (2007–2009)","Tourneo (2003–2007)"],"Transit Connect":["Transit Connect Wagon (2018–2023)"],"Transit Custom":["Transit Custom (2019–2023)"],"Wildtrak":["Wildtrak (2021–н.в.)","Wildtrak (2019–2021)"],"Windstar":["Windstar (1998–2004)"],"Zodiac":["Zodiac (1966–1972)","Zodiac (1962–1966)"]},"Foton":{"Sauvana":[],"Tunland":[],"View":[]},"FSO":{"125":["125 (1968–1978)"],"Polonez":["Polonez (1978–1985)"],"Polonez Atu":["Polonez Atu (1993–2003)"],"Polonez Caro":["Polonez Caro (1991–2002)"],"Polonez Kombi":["Polonez Kombi (1999–2002)"],"Prima":["Prima (1988–1996)"]},"GAC":{"Aion S":[],"Aion V":[],"Aion Y":[],"Emkoo":[],"Emzoom":[],"GA4":[],"GA6":[],"GN6":[],"GS3":[],"GS4":[],"GS8":[]},"ГАЗ":{"Gazelle":[],"Sobol":[],"Volga":[]},"Geely":{"CK":["CK (2005–2016)"],"Emgrand EC7":["Emgrand EC7 (2009–2014)"],"Galaxy":["Galaxy (2023–н.в.)"],"Galaxy M9":[],"LC":["LC (2011–2016)","LC (2009–2017)"],"MK":["MK (2010–2014)","MK (2006–2014)"]},"Genesis":{"G70":["G70 (2021–н.в.)","G70 (2017–2021)"],"G70 Shooting Brake":["G70 Shooting Brake (2021–н.в.)"],"G80":["G80 (2020–н.в.)","G80 (2016–2019)"],"G90":["G90 (2022–н.в.)","G90 (2019–2022)","G90 (2016–2019)"],"GV60":["GV60 (2022–н.в.)"],"GV70":["GV70 (2024–н.в.)","GV70 (2020–2024)"],"GV80":["GV80 (2023–н.в.)"],"GV90":["GV90 (2026–н.в.)"]},"Geo":{"Chevrolet Prizm":[],"Metro":["Metro (1989–н.в.)"],"Metro LSI":["Metro LSI (1989–н.в.)"],"Metro LSI Convertible":["Metro LSI Convertible (1990–н.в.)"],"Metro XFI":["Metro XFI (1990–н.в.)"],"Prizm":["Prizm (1989–н.в.)"],"Spectrum":["Spectrum (1989–н.в.)"],"Storm":["Storm (1990–н.в.)"],"Tracker 4WD":["Tracker 4WD (1990–н.в.)"],"Tracker Convertible 2WD":["Tracker Convertible 2WD (1991–н.в.)"],"Tracker Convertible 4WD":["Tracker Convertible 4WD (1989–н.в.)"],"Tracker Convertible 4x4":["Tracker Convertible 4x4 (1996–н.в.)"],"Tracker Hardtop 4WD":["Tracker Hardtop 4WD (1989–н.в.)"],"Tracker Van 2WD":["Tracker Van 2WD (1996–н.в.)"],"Tracker Van 4WD":["Tracker Van 4WD (1992–н.в.)"],"Tracker Van 4x4":["Tracker Van 4x4 (1996–н.в.)"]},"Geometry":{"A":[],"E":[],"M6":[]},"Ginetta":{"F400":[],"G15":[],"G32":[],"G4":[],"G40":[],"G50":[],"G55":[],"G56":[],"G60":[],"unknown":["unknown (2011–н.в.)"]},"GMC":{"Acadia":["Acadia (2019–2023)","Acadia (2016–2019)","Acadia (2012–2016)","Acadia (2007–2012)"],"Canyon":["Canyon Double Cab (2004–2013)","Canyon Crew Cab (2014–2021)","Canyon Crew Cab (2004–2013)"],"CANYON AT4":["CANYON AT4 (2022–н.в.)"],"CANYON AT4X":["CANYON AT4X (2022–н.в.)"],"CANYON DENALI":["CANYON DENALI (2022–н.в.)"],"Canyon Regular Cab":["Canyon Regular Cab (2004–2013)"],"Envoy":["Envoy (2008–2009)","Envoy (2001–2007)"],"Envoy XL":["Envoy XL (2001–2006)"],"Envoy XUV":["Envoy XUV (2003–2005)"],"Hummer EV":["Hummer EV (2021–н.в.)"],"Hummer EV SUV":["Hummer EV SUV (2023–н.в.)"],"Jimmy":["Jimmy 5 Doors (1997–2001)","Jimmy 3 Doors (1997–2001)"],"Safari":["Safari (1994–2005)"],"Savana":["Savana (2013–н.в.)","Savana (2013–2015)","Savana (2003–2007)","Savana (1995–2002)"],"Sierra 1500":["Sierra 1500 (2023–2026)","Sierra 1500 (2022–н.в.)","Sierra 1500 (2022–2026)","Sierra 1500 (2018–2022)","Sierra 1500 (2018–2021)","Sierra 1500 (2013–2018)","Sierra 1500 (2008–2013)","Sierra 1500 (2007–2013)"],"Sierra 2500HD":["Sierra 2500HD (2019–2022)","Sierra 2500HD (2014–2019)","Sierra 2500HD (2008–2013)"],"Sierra 3500HD":["Sierra 3500HD (2013–2019)","Sierra 3500HD (2008–2013)"],"Terrain":["Terrain (2024–н.в.)","Terrain (2021–2024)","Terrain (2017–2021)","Terrain (2016–2017)","Terrain (2009–2016)"],"Typhoon":["Typhoon (1992–1993)"],"Yukon":["Yukon (2024–н.в.)","Yukon (2020–н.в.)","Yukon (2014–2020)","Yukon (2008–2014)","Yukon (1999–2006)"],"Yukon XL":["Yukon XL (2020–н.в.)","Yukon XL (2014–2020)","Yukon XL (2008–2013)","Yukon XL (1999–2006)"]},"Gordon Murray Automotive":{"T.33":["T.33 (2022–н.в.)"],"T.50":["T.50 (2022–н.в.)"]},"Great Wall":{"Poer":[],"Steed":[],"Voleex C30":[],"Wingle":[]},"GTA":{"Motor Spano":["Motor Spano (2012–2015)"]},"Haval":{"Dargo":[],"F7":[],"F7x":[],"H2":[],"H6":[],"H9":[],"Jolion":[]},"Hennessey":{"Venom F5":[],"Venom F5 Revolution":[],"Venom GT":[],"Viper Venom 1000 Twin Turbo":[]},"Hindustan Motors":{"Ambassador":["Ambassador (1959–2014)"],"Pushpak/Trekker":["Pushpak/Trekker (1999–2014)"],"RTV/Ranger":["RTV/Ranger (1998–2014)"]},"Hispano-Suiza":{"Hispano-Suiza Alfonso XIII":[],"Hispano-Suiza Carmen":[],"Hispano-Suiza H6":[],"Hispano-Suiza J12":[],"Hispano-Suiza K6":[],"Hispano-Suiza V10 Supercharged":[]},"Holden":{"Adventra":["Adventra (2003–2007)"],"Astra":["Astra 5 Doors (2005–2009)","Astra 3 Doors (2004–2009)"],"Astra Caravan":["Astra Caravan (2003–2009)"],"Astra TwinTop":["Astra TwinTop (2007–2009)"],"Barina":["Barina Sedan (2012–2018)","Barina Sedan (2006–2011)","Barina 5 Doors (2016–2018)","Barina 5 Doors (2011–2016)","Barina 5 Doors (2005–2011)","Barina 5 Doors (2001–2005)","Barina 3 Doors (2005–2011)","Barina 3 Doors (2000–2005)"],"Barina RS":["Barina RS (2013–2016)"],"Barina Spark":["Barina Spark (2010–2016)"],"Caprice/Statesman":["Caprice/Statesman (2010–2017)","Caprice/Statesman (2006–2010)","Caprice/Statesman (2003–2006)","Caprice/Statesman (1999–2003)"],"Captiva":["Captiva (2016–2018)","Captiva (2011–2016)","Captiva (2006–2011)"],"Captiva MaXX":["Captiva MaXX (2006–2011)"],"Combo":["Combo (2002–2012)"],"Commodore":["Commodore Wagon (2015–2017)","Commodore Wagon (2013–2015)","Commodore Wagon (2003–2006)","Commodore Wagon (1997–2002)","Commodore Sedan (2018–2020)","Commodore Sedan (2015–2017)","Commodore Sedan (2013–2015)","Commodore Sedan (2006–2013)","Commodore Sedan (2004–2006)","Commodore Sedan (1997–2002)"],"Crewman":["Crewman (2003–2007)"],"Cruze Mk I":["Cruze Mk I (2002–2005)"],"Cruze Mk II":["Cruze Mk II (2008–2016)"],"Drover":["Drover (1985–1987)"],"Drover Deluxe":["Drover Deluxe (1985–1987)"],"Epica":["Epica (2007–2011)"],"Frontera MX":["Frontera MX (1997–2003)"],"HJ":["HJ (1974–1976)"],"HZ":["HZ (1977–1980)"],"Jackaroo":["Jackaroo (1998–2002)"],"Malibu":["Malibu (2013–2016)"],"Monaro":["Monaro (2001–2006)"],"Rodeo":["Rodeo (2003–2008)","Rodeo (2003–2007)","Rodeo (1996–2002)"],"Statesman":["Statesman (2006–2010)","Statesman (1999–2006)"],"Tigra":["Tigra (2005–2009)"],"Trax":["Trax (2016–2020)","Trax (2013–2016)"],"Ute":["Ute (2015–2017)","Ute (2013–2015)","Ute (2007–2013)","Ute (2003–2007)"],"Vectra":["Vectra Sedan (2002–2005)","Vectra Sedan (1995–2002)","Vectra Liftback (2002–2005)","Vectra Liftback (1995–2002)"],"Zafira":["Zafira (1999–2005)"]},"Honda":{"1300":["1300 Sedan (1969–1973)","1300 Coupe (1970–1973)"],"Accord":["Accord Coupe (2015–2016)","Accord Coupe (2012–2015)","Accord Coupe (2007–2012)","Accord Coupe (2006–2007)","Accord Coupe (2003–2005)","Accord Coupe (1998–2002)","Accord Coupe (1994–1998)","Accord 3 Doors (1981–1985)","Accord 3 Doors (1976–1981)","Accord (2022–н.в.)","Accord (2020–2022)","Accord (2017–2020)","Accord (2015–2017)","Accord (2012–2015)","Accord (2008–2012)","Accord (2005–2007)","Accord (2002–2005)","Accord (1997–2002)","Accord (1996–1998)","Accord (1993–1996)","Accord (1989–1993)","Accord (1981–1985)"],"Accord Crosstour":["Accord Crosstour (2013–2016)","Accord Crosstour (2009–2013)"],"Accord Euro":["Accord Euro (2008–2010)","Accord Euro (2006–2008)","Accord Euro (2003–2006)","Accord Euro (2001–2003)","Accord Euro (1999–2001)","Accord Euro (1998–2005)"],"Accord Tourer":["Accord Tourer (2011–2012)","Accord Tourer (2008–2011)","Accord Tourer (2005–2008)","Accord Tourer (2003–2005)","Accord Tourer (1993–1994)"],"Accord Type R":["Accord Type R (1998–2005)"],"Airwave":["Airwave (2005–2010)"],"Avancier":["Avancier (1999–2003)"],"Beat":["Beat (1991–1996)"],"Civic":["Civic Sedan US (2008–2012)","Civic Sedan US (2007–2008)","Civic Sedan US (2005–2008)","Civic Sedan (2022–н.в.)","Civic Sedan (2021–2024)","Civic Sedan (2018–2021)","Civic Sedan (2016–2018)","Civic Sedan (2012–2016)","Civic Sedan (2006–2008)","Civic Sedan (2003–2005)","Civic Sedan (2000–2003)","Civic Sedan (1995–2000)","Civic Sedan (1991–1996)","Civic Sedan (1987–1991)","Civic Coupe (2018–2020)","Civic Coupe (2016–2018)","Civic Coupe (2015–2016)","Civic Coupe (2012–2015)","Civic Coupe (2008–2011)","Civic Coupe (2006–2008)","Civic Coupe (2005–2008)","Civic Coupe (2001–2005)","Civic Coupe (1996–2001)","Civic Coupe (1994–1996)","Civic 5 Doors (2021–н.в.)","Civic 5 Doors (2019–2021)","Civic 5 Doors (2016–2019)","Civic 5 Doors (2015–2016)","Civic 5 Doors (2012–2015)","Civic 5 Doors (2008–2011)","Civic 5 Doors (2005–2008)","Civic 5 Doors (2003–2005)","Civic 5 Doors (2001–2003)","Civic 5 Doors (1997–2001)","Civic 5 Doors (1995–1997)","Civic 3 Doors (2008–2011)","Civic 3 Doors (2005–2008)","Civic 3 Doors (2003–2005)","Civic 3 Doors (2001–2003)","Civic 3 Doors (1995–2000)","Civic 3 Doors (1991–1995)","Civic 3 Doors (1987–1991)","Civic 3 Doors (1983–1987)","Civic 3 Doors (1982–1983)","Civic 3 Doors (1979–1982)","Civic 3 Doors (1972–1979)"],"Civic Aero Deck":["Civic Aero Deck (1998–2001)"],"Civic CRX":["Civic CRX (1988–1993)","Civic CRX (1983–1987)"],"Civic Shuttle":["Civic Shuttle (1987–1993)"],"Civic Si Sedan US":["Civic Si Sedan US (2024–н.в.)"],"Civic Tourer":["Civic Tourer (2013–2017)"],"Civic Type-R":["Civic Type-R (2022–н.в.)","Civic Type-R (2016–2020)","Civic Type-R (2015–2016)","Civic Type-R (2009–2010)","Civic Type-R (2008–2010)","Civic Type-R (2006–2007)","Civic Type-R (2001–2005)"],"Clarity":["Clarity (2007–2014)"],"Concerto":["Concerto (1990–1994)"],"CR-V":["CR-V (2023–н.в.)","CR-V (2022–н.в.)","CR-V (2019–2022)","CR-V (2016–2019)","CR-V (2014–2016)","CR-V (2011–2014)","CR-V (2010–2011)","CR-V (2007–2009)","CR-V (2004–2007)","CR-V (2002–2004)","CR-V (1996–2001)"],"CR-Z":["CR-Z (2010–2016)"],"CRX Del Sol":["CRX Del Sol (1992–1997)"],"e":["e (2020–н.в.)"],"e:Ny1":["e:Ny1 (2023–н.в.)"],"Element":["Element (2003–2011)"],"Fit EV":["Fit EV (2012–2014)"],"FR-V / Edix":["FR-V / Edix (2007–2011)","FR-V / Edix (2004–2007)"],"HR-V":["HR-V 5 Doors (2025–н.в.)","HR-V 5 Doors (2022–2025)","HR-V 5 Doors (2021–2022)","HR-V 5 Doors (2018–2021)","HR-V 5 Doors (2014–2018)","HR-V 5 Doors (2001–2006)","HR-V 5 Doors (1999–2001)","HR-V 3 Doors (2001–2006)","HR-V 3 Doors (1999–2001)"],"Insight":["Insight (2018–2022)","Insight (2012–2014)","Insight (2008–2012)","Insight (1999–2006)"],"Jazz / City":["Jazz / City (1983–1986)"],"Jazz / Fit":["Jazz / Fit (2020–н.в.)","Jazz / Fit (2017–2020)","Jazz / Fit (2013–2017)","Jazz / Fit (2008–2013)","Jazz / Fit (2004–2008)","Jazz / Fit (2002–2004)"],"Legend":["Legend Sedan (2014–2017)","Legend Sedan (2009–2012)","Legend Sedan (2004–2008)","Legend Sedan (1996–2005)","Legend Sedan (1991–1996)","Legend Sedan (1987–1991)","Legend Coupe (1991–1996)","Legend Coupe (1988–1991)"],"Logo / Fit":["Logo / Fit (1996–2001)"],"MDX":["MDX (2003–2006)"],"Mobilio":["Mobilio (2004–2008)","Mobilio (2001–2004)"],"N360":["N360 (1967–1972)"],"N600":["N600 (1969–1972)"],"NSX":["NSX (2016–2021)","NSX (2002–2005)","NSX (1997–2002)","NSX (1991–1997)"],"Odyssey":["Odyssey (2024–н.в.)","Odyssey (2020–2024)","Odyssey (2017–2020)","Odyssey (2011–2017)","Odyssey (2008–2011)","Odyssey (2005–2008)"],"Passport":["Passport (2024–н.в.)","Passport (2023–н.в.)","Passport (2018–2023)"],"Pilot":["Pilot (2025–н.в.)","Pilot (2022–2025)","Pilot (2018–2022)","Pilot (2015–2018)","Pilot (2009–2016)"],"Prelude":["Prelude (2025–н.в.)","Prelude (1996–2000)","Prelude (1992–1996)","Prelude (1987–1992)","Prelude (1983–1987)","Prelude (1979–1982)"],"Prologue":["Prologue (2023–н.в.)"],"Ridgeline":["Ridgeline (2016–2020)","Ridgeline (2009–2014)","Ridgeline (2005–2009)"],"S2000":["S2000 (1999–2009)"],"S660":["S660 (2015–2022)"],"S800":["S800 (1966–1970)"],"S800C":["S800C (1966–1970)"],"Shuttle":["Shuttle (1998–2001)","Shuttle (1995–1998)"],"Stream":["Stream (2006–2009)","Stream (2003–2006)","Stream (2000–2003)"],"Super-N":["Super-N (2026–н.в.)"],"That's":["That's (2002–2007)"],"ZR-V":["ZR-V (2023–н.в.)"]},"Hongqi":{"E-HS9":[],"H5":[],"H9":[],"HS5":[],"HS7":[]},"Hummer":{"H1 2 Door Hardtop":["H1 2 Door Hardtop (1992–2006)"],"H1 4 Door":["H1 4 Door Wagon (1992–2006)"],"H1 4 Door Hardtop":["H1 4 Door Hardtop (1992–2006)"],"H1 4 Door Opentop":["H1 4 Door Opentop (1992–2006)"],"H2":["H2 (2002–2009)"],"H2 SUT":["H2 SUT (2004–2009)"],"H3":["H3 (2005–2010)"],"H3 Alpha":["H3 Alpha (2007–2010)"]},"Hyundai":{"Accent":["Accent Sedan (2017–2023)","Accent Sedan (2011–2017)","Accent Sedan (2006–2011)","Accent Sedan (2003–2006)","Accent Sedan (1999–2003)","Accent 5 Doors (2011–2017)","Accent 5 Doors (1999–2003)","Accent 3 Doors (2006–2011)","Accent 3 Doors (2003–2006)","Accent 3 Doors (1999–2003)"],"Atos":["Atos (2005–2008)","Atos (2003–2005)"],"Atos Multi":["Atos Multi (1998–2003)"],"Atos Spirit":["Atos Spirit (1999–2003)"],"Bayon":["Bayon (2024–н.в.)","Bayon (2021–2024)"],"Coupe / Tiburon":["Coupe / Tiburon (2007–2009)","Coupe / Tiburon (2004–2007)","Coupe / Tiburon (2001–2004)","Coupe / Tiburon (1999–2001)","Coupe / Tiburon (1996–1999)"],"Elantra":["Elantra Touring (2009–2012)","Elantra Sedan (2023–н.в.)","Elantra Sedan (2020–2023)","Elantra Sedan (2016–2018)","Elantra Sedan (2014–2016)","Elantra Sedan (2010–2014)","Elantra Sedan (2006–2010)","Elantra Sedan (2003–2006)","Elantra Sedan (2000–2003)","Elantra Coupe (2012–2014)","Elantra 5 Doors (2012–2015)","Elantra 5 Doors (2003–2006)","Elantra 5 Doors (2000–2003)"],"Elantra GT":["Elantra GT (2017–2020)","Elantra GT (2015–2017)","Elantra GT (2012–2015)"],"Elantra N":["Elantra N (2023–н.в.)"],"Equus":["Equus (2013–2016)","Equus (2010–2013)"],"Excel":["Excel Sedan (1998–2000)","Excel Sedan (1994–1998)","Excel Sedan (1989–1994)","Excel 5 Doors (1998–2000)","Excel 5 Doors (1994–1998)","Excel 3 Doors (1998–2000)","Excel 3 Doors (1994–1998)"],"Genesis":["Genesis Coupe (2013–2016)","Genesis Coupe (2008–2013)","Genesis (2014–2016)","Genesis (2008–2014)"],"Getz":["Getz 5 Doors (2005–2011)","Getz 5 Doors (2002–2005)","Getz 3 Doors (2005–2011)","Getz 3 Doors (2002–2005)"],"Grandeur / Azera":["Grandeur / Azera (2022–н.в.)","Grandeur / Azera (2012–2016)","Grandeur / Azera (2005–2011)"],"i10":["i10 (2023–н.в.)","i10 (2019–2023)","i10 (2016–2019)","i10 (2014–2016)","i10 (2013–2014)","i10 (2008–2013)"],"i20":["i20 Coupe (2015–2018)","i20 (2023–н.в.)","i20 (2020–2023)","i20 (2018–2020)","i20 (2014–2018)","i20 (2009–2014)"],"i20 Active":["i20 Active (2018–2020)","i20 Active (2015–2018)"],"i20 N":["i20 N (2020–н.в.)"],"i30":["i30 Fastback (2024–н.в.)","i30 Fastback (2019–2024)","i30 Fastback (2017–2019)","i30 Estate (2024–н.в.)","i30 Estate (2020–2024)","i30 Estate (2018–2020)","i30 Estate (2017–2019)","i30 Estate (2012–2017)","i30 Estate (2008–2012)","i30 Coupe (2012–2015)","i30 (2024–н.в.)","i30 (2020–2024)","i30 (2018–2020)","i30 (2016–2018)","i30 (2012–2015)","i30 (2007–2011)"],"i30 N":["i30 N (2020–н.в.)","i30 N (2017–2020)"],"i40":["i40 wagon (2018–2020)","i40 wagon (2012–2018)","i40 (2011–2018)"],"i800 / H-1":["i800 / H-1 (2008–2018)"],"Ioniq":["Ioniq (2021–н.в.)","Ioniq (2019–2022)","Ioniq (2016–2019)"],"Ioniq 3":["Ioniq 3 (2026–н.в.)"],"Ioniq 5":["Ioniq 5 (2023–н.в.)"],"Ioniq 6":["Ioniq 6 (2022–н.в.)"],"Ioniq 9":["Ioniq 9 (2024–н.в.)"],"ix20":["ix20 (2015–2019)","ix20 (2010–2015)"],"ix35 / Tucson":["ix35 / Tucson (2023–н.в.)","ix35 / Tucson (2021–2023)","ix35 / Tucson (2020–2023)","ix35 / Tucson (2018–2020)","ix35 / Tucson (2016–2018)","ix35 / Tucson (2013–2015)","ix35 / Tucson (2009–2013)","ix35 / Tucson (2004–2009)"],"ix55 / Veracruz":["ix55 / Veracruz (2009–2012)"],"Kona":["Kona (2023–н.в.)","Kona (2021–2022)","Kona (2017–2020)"],"Kona Electric":["Kona Electric (2023–н.в.)","Kona Electric (2021–2023)","Kona Electric (2020–2021)","Kona Electric (2018–2020)"],"Kona N":["Kona N (2021–2023)"],"Lantra":["Lantra Wagon (1999–2001)","Lantra Wagon (1995–1998)","Lantra (1998–2000)","Lantra (1995–1998)","Lantra (1993–1995)","Lantra (1991–1993)"],"Matrix":["Matrix (2001–2010)"],"Mistra":["Mistra (2014–2017)"],"NEXO":["NEXO (2025–н.в.)","NEXO (2018–2025)"],"Palisade":["Palisade (2025–н.в.)","Palisade (2022–2025)","Palisade (2019–2022)"],"Pony":["Pony 5 Doors (1989–1994)","Pony 3 Doors (1989–1994)"],"Santa Cruz":["Santa Cruz (2024–н.в.)","Santa Cruz (2021–2024)"],"Santa Fe":["Santa Fe (2023–н.в.)","Santa Fe (2020–2023)","Santa Fe (2018–2020)","Santa Fe (2016–2018)","Santa Fe (2012–2016)","Santa Fe (2009–2012)","Santa Fe (2006–2009)","Santa Fe (2004–2006)","Santa Fe (2000–2004)"],"Satellite":["Satellite (1997–2000)"],"Scoupe":["Scoupe (1992–1996)","Scoupe (1990–1992)"],"Sonata":["Sonata (2023–н.в.)","Sonata (2019–2023)","Sonata (2017–2019)","Sonata (2014–2017)","Sonata (2009–2014)","Sonata (2008–2009)","Sonata (2004–2008)","Sonata (2001–2004)","Sonata (1998–2001)","Sonata (1996–1998)","Sonata (1993–1996)","Sonata (1989–1993)"],"Sonata Hybrid":["Sonata Hybrid (2017–2019)","Sonata Hybrid (2015–2017)","Sonata Hybrid (2010–2014)"],"Staria":["Staria (2021–н.в.)"],"Terracan":["Terracan (2004–2007)","Terracan (2001–2004)"],"Trajet":["Trajet (2004–2008)","Trajet (2000–2004)"],"Veloster":["Veloster (2018–2021)","Veloster (2018–2020)","Veloster (2011–2018)"],"Venue":["Venue (2019–н.в.)"],"XG":["XG (2003–2005)","XG (1999–2003)"]},"INEOS":{"Grenadier":["Grenadier (2022–н.в.)"]},"Infiniti":{"EX":["EX (2013–2014)","EX (2007–2013)"],"FX":["FX (2008–2013)","FX (2002–2008)"],"G":["G Sedan (2013–2014)","G Sedan (2011–2013)","G Sedan (2008–2011)","G Coupe (2011–2013)","G Coupe (2008–2013)","G Convertible (2012–2013)","G Convertible (2009–2013)"],"G20":["G20 (1999–2002)","G20 (1991–1996)"],"G35":["G35 Coupe (2002–2007)","G35 (2006–2008)","G35 (2001–2006)"],"I":["I (1999–2004)","I (1995–1999)"],"J":["J (1993–1997)"],"JX":["JX (2012–2014)"],"M":["M Sedan (2010–2013)","M Sedan (2005–2010)","M Sedan (2003–2005)","M Coupe (1990–1992)","M Convertible (1990–1992)"],"Q":["Q (2001–2006)","Q (1996–2000)","Q (1989–1996)"],"Q40":["Q40 (2014–2015)"],"Q50":["Q50 (2018–2024)","Q50 (2016–2018)","Q50 (2013–2016)"],"Q60":["Q60 Convertible (2013–2015)","Q60 (2018–2022)","Q60 (2016–2018)","Q60 (2014–2016)","Q60 (2013–2015)"],"Q70":["Q70 (2018–2019)","Q70 (2013–2018)"],"QX":["QX (2010–2014)","QX (2004–2010)","QX (2001–2003)","QX (1997–2001)"],"QX30":["QX30 (2017–2019)","QX30 (2015–2017)"],"QX50":["QX50 (2020–н.в.)","QX50 (2018–2020)","QX50 (2016–2017)","QX50 (2013–2016)"],"QX55":["QX55 (2021–н.в.)"],"QX60":["QX60 (2025–н.в.)","QX60 (2021–2025)","QX60 (2016–2021)","QX60 (2013–2016)"],"QX65":["QX65 (2026–н.в.)"],"QX70":["QX70 (2017–2019)","QX70 (2013–2017)"],"QX80":["QX80 (2024–н.в.)","QX80 (2021–2024)","QX80 (2018–2021)","QX80 (2014–2017)"]},"Invicta":{"Black Prince":[]},"Iran Khodro":{"Dena":[],"Paykan":[],"Runna":[],"Samand":[],"Soren":[],"Tara":[]},"Isdera":{"Autobahnkurier 116i":[],"Commendatore 112i":[],"Commendatore GT":[],"Imperator 108i":[],"Spyder":[]},"Isuzu":{"117":["117 Coupe (1968–1981)"],"Amigo":["Amigo 3 Doors (1997–2003)"],"Amigo Cabrio":["Amigo Cabrio (1998–2003)"],"Ascender":["Ascender (2001–2008)"],"Axiom":["Axiom (2001–2004)"],"Hombre":["Hombre Crew Cab (1995–2000)"],"i-Series":["i-Series (2005–2009)"],"MU-7":["MU-7 (2004–2013)"],"Rodeo / D-Max":["Rodeo / D-Max (2016–2019)","Rodeo / D-Max (2015–2019)","Rodeo / D-Max (2012–2015)","Rodeo / D-Max (2002–2011)"],"Trooper":["Trooper 5 Doors (1998–2002)","Trooper 3 Doors (1998–2002)"]},"JAC":{"J7":[],"S2":[],"S3":[],"S4":[],"S7":[],"Sunray":[],"T6":[],"T8":[]},"JAECOO":{"7 PHEV":["7 PHEV (2025–н.в.)"],"J7 PHEV":["J7 PHEV (2025–н.в.)"],"J8 PHEV":["J8 PHEV (2026–н.в.)"],"JAECOO5 EV":[],"JAECOO5 HYBRID":["JAECOO5 HYBRID (2026–н.в.)"],"JAECOO7":["JAECOO7 (2025–н.в.)"],"JAECOO7 PHEV":["JAECOO7 PHEV (2025–н.в.)"],"JAECOO8 PHEV":["JAECOO8 PHEV (2025–н.в.)"]},"Jaguar":{"E-Pace":["E-Pace (2017–2024)"],"F-Pace":["F-Pace (2020–н.в.)","F-Pace (2015–2020)"],"F-Pace SVR":["F-Pace SVR (2020–н.в.)","F-Pace SVR (2018–2020)"],"F-Type":["F-Type Coupe (2020–н.в.)","F-Type Coupe (2017–2020)","F-Type Coupe (2014–2017)","F-Type Convertible (2020–н.в.)","F-Type Convertible (2017–2020)","F-Type Convertible (2013–2017)"],"F-Type SVR":["F-Type SVR Coupe (2017–2020)","F-Type SVR Coupe (2016–2020)","F-Type SVR (2016–2020)","F-Type SVR (2016–2017)"],"I-Pace":["I-Pace (2018–2024)"],"S-Type":["S-Type (2004–2007)","S-Type (1999–2002)"],"S-Type R":["S-Type R (2004–2007)","S-Type R (2002–2004)"],"X-Type":["X-Type Estate (2004–2009)","X-Type (2001–2009)"],"XE":["XE (2019–2024)","XE (2018–2024)","XE (2015–2019)"],"XE SV":["XE SV (2017–2019)"],"XF":["XF (2020–н.в.)","XF (2015–2020)","XF (2012–2015)","XF (2011–2015)","XF (2008–2012)"],"XF Sportbrake":["XF Sportbrake (2020–н.в.)","XF Sportbrake (2017–2020)","XF Sportbrake (2012–2015)"],"XFR":["XFR (2009–2011)"],"XJ":["XJ (2012–2019)","XJ (2009–2012)","XJ (2007–2009)","XJ (2003–2007)","XJ (1997–2003)","XJ (1994–1997)","XJ (1986–1994)","XJ (1979–1992)"],"XJ220":["XJ220 (1992–1994)"],"XJR":["XJR (2017–2019)","XJR (2013–2017)","XJR (2007–2010)","XJR (2003–2007)","XJR (1997–2003)","XJR (1994–1997)","XJR (1990–1992)"],"XK":["XK Convertible (2010–2014)","XK Convertible (2006–2009)","XK Convertible (2002–2006)","XK Convertible (1996–2002)","XK (2010–2014)","XK (2006–2009)","XK (2002–2006)","XK (1996–2002)"],"XKR":["XKR Convertible (2011–2014)","XKR Convertible (2009–2014)","XKR Convertible (2006–2008)","XKR Convertible (2002–2006)","XKR Convertible (1998–2002)","XKR (2011–2014)","XKR (2009–2014)","XKR (2008–2010)","XKR (2006–2008)","XKR (2002–2006)","XKR (1998–2002)"]},"Jeep":{"Avenger":["Avenger (2022–н.в.)"],"Cherokee":["Cherokee (2025–н.в.)","Cherokee (2018–2023)","Cherokee (2013–2018)"],"Cherokee/Liberty":["Cherokee/Liberty (2007–2012)","Cherokee/Liberty (2004–2007)","Cherokee/Liberty (2001–2005)","Cherokee/Liberty (1997–2001)","Cherokee/Liberty (1984–1997)"],"Commander":["Commander (2008–2010)","Commander (2005–2007)"],"Compass":["Compass (2025–н.в.)","Compass (2021–2025)","Compass (2019–2021)","Compass (2016–2019)","Compass (2011–2016)","Compass (2006–2011)"],"Gladiator":["Gladiator (2023–н.в.)","Gladiator (2020–2023)"],"Grand Cherokee":["Grand Cherokee (2021–н.в.)","Grand Cherokee (2020–н.в.)","Grand Cherokee (2018–2021)","Grand Cherokee (2013–2020)","Grand Cherokee (2012–2014)","Grand Cherokee (2010–2013)","Grand Cherokee (2006–2010)","Grand Cherokee (2005–2010)","Grand Cherokee (2003–2005)","Grand Cherokee (1999–2003)","Grand Cherokee (1992–1999)"],"Patriot":["Patriot (2007–2014)"],"Recon":["Recon (2025–н.в.)"],"Renegade":["Renegade (2018–2022)","Renegade (2014–2018)"],"Wagoneer":["Wagoneer (2025–н.в.)","Wagoneer (2024–2025)","Wagoneer (2021–2025)","Wagoneer (1962–1991)"],"Wrangler":["Wrangler (2023–н.в.)","Wrangler (2021–2023)","Wrangler (2018–2024)","Wrangler (2006–2018)","Wrangler (1996–2006)","Wrangler (1986–1996)"],"Wrangler Rubicon":["Wrangler Rubicon (2023–н.в.)"],"Wrangler Unlimited":["Wrangler Unlimited (2017–2024)","Wrangler Unlimited (2011–2018)","Wrangler Unlimited (2006–2012)","Wrangler Unlimited (2006–2010)","Wrangler Unlimited (2004–2006)"]},"Jetour":{"Dashing":[],"T2":[],"X70":[],"X90":[]},"Karma":{"Revero GT":["Revero GT (2019–н.в.)"],"Revero GTS":["Revero GTS (2019–н.в.)"]},"KGM":{"Actyon":["Actyon (2024–н.в.)"],"Korando":["Korando (2023–н.в.)"],"Musso":["Musso (2025–н.в.)"],"Rexton":["Rexton (2023–н.в.)"],"Tivoli":["Tivoli (2023–н.в.)"],"Torres":["Torres (2023–н.в.)"]},"Kia":{"Borrego / Mohave":["Borrego / Mohave (2009–2013)"],"Carens":["Carens (2016–2018)","Carens (2013–2016)","Carens (2008–2013)","Carens (2002–2006)","Carens (2000–2002)"],"Carnival / Sedona":["Carnival / Sedona (2024–н.в.)","Carnival / Sedona (2021–2024)","Carnival / Sedona (2018–2021)","Carnival / Sedona (2015–2018)","Carnival / Sedona (2006–2015)","Carnival / Sedona (2005–2014)","Carnival / Sedona (2002–2006)"],"cee'd":["cee'd (2018–2021)","cee'd (2015–2018)","cee'd (2012–2018)","cee'd (2009–2012)","cee'd (2007–2009)"],"cee'd SW":["cee'd SW (2012–2018)","cee'd SW (2007–2012)"],"Ceed":["Ceed (2021–н.в.)","Ceed (2018–2021)"],"Cerato / Spectra":["Cerato / Spectra (2007–2009)","Cerato / Spectra (2004–2007)"],"Cerato/Forte":["Cerato/Forte (2013–2018)"],"EV2":["EV2 (2026–н.в.)"],"EV3":["EV3 (2026–н.в.)","EV3 (2024–2026)"],"EV4":["EV4 Hatchback (2025–н.в.)","EV4 (2025–н.в.)"],"EV5":["EV5 (2025–н.в.)","EV5 (2023–2025)"],"EV6":["EV6 (2021–н.в.)"],"EV9":["EV9 (2024–н.в.)","EV9 (2023–н.в.)"],"Forte":["Forte (2021–н.в.)","Forte (2018–2021)","Forte (2016–2018)","Forte (2013–2016)","Forte (2009–2013)"],"Forte 5 Door":["Forte 5 Door (2016–2018)","Forte 5 Door (2013–2016)","Forte 5 Door (2010–2012)"],"Forte Koup":["Forte Koup (2013–2016)","Forte Koup (2009–2013)"],"Joice":["Joice (1999–2003)"],"K4":["K4 Hatchback (2025–н.в.)"],"K4 Sportswagon":["K4 Sportswagon (2026–н.в.)"],"K5":["K5 (2024–н.в.)","K5 (2019–2024)"],"K7 / Cadenza":["K7 / Cadenza (2016–2019)","K7 / Cadenza (2013–2016)"],"K9":["K9 (2018–2021)","K9 (2012–2018)"],"Niro":["Niro (2026–н.в.)","Niro (2022–2026)","Niro (2019–2022)","Niro (2018–2021)","Niro (2016–2019)"],"Opirus / Amanti":["Opirus / Amanti (2007–2010)","Opirus / Amanti (2003–2007)"],"Optima / Magentis":["Optima / Magentis (2020–н.в.)","Optima / Magentis (2018–2020)","Optima / Magentis (2016–2019)","Optima / Magentis (2010–2016)","Optima / Magentis (2008–2010)","Optima / Magentis (2006–2008)","Optima / Magentis (2003–2006)","Optima / Magentis (2001–2003)"],"Optima Sportswagon":["Optima Sportswagon (2018–2019)","Optima Sportswagon (2016–2018)"],"Picanto":["Picanto (2023–н.в.)","Picanto (2020–2023)","Picanto (2017–2020)","Picanto (2015–2017)","Picanto (2011–2015)","Picanto (2007–2011)","Picanto (2004–2007)"],"Picanto X-Line":["Picanto X-Line (2017–2020)"],"Pro cee'd":["Pro cee'd (2018–2025)","Pro cee'd (2013–2018)","Pro cee'd (2007–2013)"],"pro_cee’d GT":["pro_cee’d GT (2013–2018)"],"PV5":["PV5 (2026–н.в.)"],"Rio":["Rio Sedan (2011–2016)","Rio Sedan (2009–2011)","Rio Sedan (2005–2008)","Rio Hatchback (2020–н.в.)","Rio Hatchback (2016–2018)","Rio Hatchback (2012–2016)","Rio Hatchback (2011–2016)","Rio Hatchback (2009–2011)","Rio Hatchback (2005–2008)"],"Rondo":["Rondo (2013–2016)","Rondo (2008–2013)"],"Seltos":["Seltos (2026–н.в.)","Seltos (2022–2025)","Seltos (2019–2022)"],"Shuma":["Shuma (2001–2004)","Shuma (1998–2001)"],"Sorento":["Sorento (2020–н.в.)","Sorento (2018–2020)","Sorento (2017–2020)","Sorento (2014–2017)","Sorento (2009–2014)","Sorento (2006–2009)","Sorento (2002–2006)"],"Soul":["Soul (2022–н.в.)","Soul (2018–2022)","Soul (2012–2018)","Soul (2008–2013)"],"Sportage":["Sportage (2025–н.в.)","Sportage (2022–2025)","Sportage (2021–н.в.)","Sportage (2018–2021)","Sportage (2015–2018)","Sportage (2013–2015)","Sportage (2010–2013)","Sportage (2008–2010)","Sportage (2004–2007)"],"Stinger":["Stinger (2021–н.в.)","Stinger (2017–2021)"],"Stonic":["Stonic (2017–2025)"],"Stonic GT-Line":["Stonic GT-Line (2020–н.в.)"],"Syros":["Syros (2024–н.в.)"],"Tasman":["Tasman (2024–н.в.)"],"Telluride":["Telluride (2025–н.в.)","Telluride (2022–2025)","Telluride (2019–2022)"],"Venga":["Venga (2014–2019)","Venga (2009–2014)"],"XCeed":["XCeed (2026–н.в.)","XCeed (2022–2026)","XCeed (2019–2022)"]},"Koenigsegg":{"Agera":["Agera (2015–2016)","Agera (2013–2014)","Agera (2011–2014)","Agera (2010–2014)"],"CC8S":["CC8S (2002–2005)"],"CCGT":[],"CCR":["CCR (2004–2006)"],"CCX":["CCX (2006–2010)"],"CCXR":["CCXR (2007–2010)"],"Gemera":["Gemera (2020–н.в.)"],"Jesko":["Jesko (2019–н.в.)"],"One:1":["One:1 (2014–2015)"],"Regera":["Regera (2015–2022)"],"Sadairs Spear":["Sadairs Spear (2025–н.в.)"]},"KTM":{"X-Bow":["X-Bow (2013–н.в.)","X-Bow (2012–н.в.)","X-Bow (2011–2016)","X-Bow (2008–2011)"]},"LADA":{"110":["110 (1998–2008)"],"111":["111 (1998–2008)"],"112":["112 (1999–2008)"],"Kalina":["Kalina Sedan (2006–2012)","Kalina Hatchback (2007–2013)"],"Niva":["Niva (1976–2021)"],"Nova":["Nova (1981–1994)"],"Nova Combi":["Nova Combi (1985–1998)"],"Priora":["Priora (2008–2018)"],"Samara":["Samara Sedan (1984–2004)","Samara 3 Doors (1986–1999)"]},"Lamborghini":{"350 GTS":[],"Aventador":["Aventador Roadster (2022–н.в.)","Aventador Roadster (2019–2020)","Aventador Roadster (2017–2021)","Aventador Roadster (2015–2017)","Aventador Roadster (2012–2016)","Aventador (2022–н.в.)","Aventador (2018–2022)","Aventador (2017–2021)","Aventador (2015–2017)","Aventador (2011–2016)"],"Centenario":["Centenario Roadster (2016–2017)","Centenario (2016–2017)"],"Countach":["Countach (1989–1990)","Countach (1985–1989)","Countach (1973–1981)"],"Diablo":["Diablo Roadster (1999–2000)","Diablo Roadster (1996–1999)","Diablo (2000–2001)","Diablo (1996–1999)","Diablo (1994–1995)","Diablo (1993–1999)","Diablo (1990–1999)"],"Espada":["Espada (1968–1976)"],"Fenomeno":["Fenomeno Roadster (2026–н.в.)"],"Gallardo":["Gallardo Spyder (2012–2013)","Gallardo Spyder (2010–2013)","Gallardo Spyder (2008–2013)","Gallardo Spyder (2006–2008)","Gallardo (2013–2014)","Gallardo (2012–2013)","Gallardo (2011–2013)","Gallardo (2010–2013)","Gallardo (2009–2013)","Gallardo (2008–2012)","Gallardo (2007–2008)","Gallardo (2005–2006)","Gallardo (2003–2008)"],"Huracan":["Huracan Spyder (2019–2023)","Huracan Spyder (2018–2019)","Huracan Spyder (2016–2019)","Huracan Spyder (2015–2019)","Huracan (2022–н.в.)","Huracan (2022–2024)","Huracan (2020–2024)","Huracan (2019–н.в.)","Huracan (2019–2023)","Huracan (2017–2019)","Huracan (2016–2019)","Huracan (2014–2019)"],"Jalpa":["Jalpa (1981–1988)"],"Jarama":["Jarama (1970–1976)"],"LM 002":["LM 002 (1986–1993)"],"Miura":["Miura (1971–1987)","Miura (1966–1973)"],"Murcielago":["Murcielago Roadster (2007–2010)","Murcielago Roadster (2004–2007)","Murcielago (2009–2010)","Murcielago (2006–2010)","Murcielago (2001–2006)"],"Reventon":["Reventon (2008–2009)"],"Revuelto":["Revuelto (2026–н.в.)","Revuelto (2023–н.в.)"],"Sian":["Sian Roadster (2020–н.в.)","Sian (2019–2022)"],"Silhouette":["Silhouette (1976–1979)"],"Temerario":["Temerario (2024–н.в.)"],"Urraco":["Urraco (1972–1979)"],"Urus":["Urus (2024–н.в.)","Urus (2022–н.в.)","Urus (2018–2022)"],"Veneno":["Veneno Roadster (2014–2014)","Veneno (2013–2014)"]},"Lancia":{"2000":["2000 Coupe (1971–1974)"],"A112":["A112 (1982–1986)"],"A112 Abarth":["A112 Abarth (1984–1986)"],"Beta":["Beta Spider (1973–1982)","Beta Coupe (1973–1984)","Beta (1975–1982)","Beta (1909–1909)"],"Beta Montecarlo":["Beta Montecarlo (1974–1979)"],"Dedra":["Dedra (1995–1999)","Dedra (1990–1994)"],"Dedra Station":["Dedra Station Wagon (1994–1998)"],"Delta":["Delta (2013–2014)","Delta (2008–2013)","Delta (1993–1998)","Delta (1979–1983)"],"Delta HPE":["Delta HPE (1995–1998)"],"Flaminia":["Flaminia Sedan (1963–1970)","Flaminia Coupe (1958–1967)"],"Flavia":["Flavia Sedan (1967–1970)","Flavia Sedan (1960–1963)","Flavia Convertible (2013–2015)","Flavia Convertible (1960–1967)"],"Fulvia Berlina":["Fulvia Berlina (1969–1972)","Fulvia Berlina (1963–1964)"],"Gamma":["Gamma Coupe (1976–1980)","Gamma (1976–1980)"],"Kappa":["Kappa Coupe (1997–2000)","Kappa (1995–2000)"],"Kappa SW":["Kappa SW (1996–2000)"],"Lybra":["Lybra (1999–2005)"],"Lybra SW":["Lybra SW (1999–2005)"],"Musa":["Musa (2003–2012)"],"Phedra":["Phedra (2002–2010)"],"Prisma":["Prisma (1983–1990)"],"Stratos":["Stratos (1973–1975)"],"Thema":["Thema (2011–2014)","Thema (1992–1995)","Thema (1988–1992)","Thema (1984–1988)"],"Thesis":["Thesis (2001–2009)"],"Trevi":["Trevi (1981–1985)"],"Voyager":["Voyager (2011–2015)"],"Ypsilon":["Ypsilon (2024–н.в.)","Ypsilon (2021–н.в.)","Ypsilon (2015–2018)","Ypsilon (2011–2015)","Ypsilon (2010–2011)","Ypsilon (2006–2011)","Ypsilon (2003–2006)"],"Zeta":["Zeta (1994–2001)"]},"Land Rover":{"Defender 110":["Defender 110 (2019–2025)","Defender 110 (2012–2016)","Defender 110 (2007–2012)","Defender 110 (1991–2007)"],"Defender 130":["Defender 130 (2022–н.в.)"],"Defender 90":["Defender 90 (2019–2025)","Defender 90 (2018–2019)","Defender 90 (2012–2016)","Defender 90 (2007–2012)","Defender 90 (1991–2007)"],"Defender Octa":["Defender Octa (2024–н.в.)"],"Discovery":["Discovery (2017–2021)","Discovery (2013–2016)","Discovery (2009–2013)","Discovery (2004–2009)","Discovery (2002–2004)","Discovery (1999–2002)","Discovery (1994–1999)","Discovery (1990–1994)"],"Discovery Sport":["Discovery Sport (2019–н.в.)","Discovery Sport (2014–2019)"],"Discovery SVX":["Discovery SVX (2018–2020)"],"Freelander":["Freelander (2009–2014)","Freelander (2006–2009)","Freelander (2003–2007)","Freelander (2000–2003)","Freelander (1998–2000)"],"Range Rover":["Range Rover 3 Doors (1988–1993)","Range Rover (2026–н.в.)","Range Rover (2021–н.в.)","Range Rover (2017–2021)","Range Rover (2013–2017)","Range Rover (2009–2012)","Range Rover (2005–2009)","Range Rover (2002–2005)","Range Rover (1994–2002)","Range Rover (1988–1994)"],"Range Rover Evoque":["Range Rover Evoque Convertible (2016–2018)","Range Rover Evoque (2023–н.в.)","Range Rover Evoque (2018–2023)","Range Rover Evoque (2015–2018)","Range Rover Evoque (2011–2015)"],"Range Rover L":["Range Rover L (2014–2021)"],"Range Rover PHEV":["Range Rover PHEV (2017–2022)","Range Rover PHEV (2013–2017)"],"Range Rover Sport":["Range Rover Sport (2023–н.в.)","Range Rover Sport (2022–н.в.)","Range Rover Sport (2019–2022)","Range Rover Sport (2017–2022)","Range Rover Sport (2013–2017)","Range Rover Sport (2009–2013)","Range Rover Sport (2005–2009)"],"Range Rover Sport PHEV":["Range Rover Sport PHEV (2017–2022)"],"Range Rover Sport SVR":["Range Rover Sport SVR (2017–2022)","Range Rover Sport SVR (2015–2017)"],"Range Rover Velar":["Range Rover Velar (2017–2023)"]},"Leapmotor":{"C01":[],"C10":[],"C11":[],"T03":[]},"Lexus":{"CT":["CT (2017–2022)","CT (2014–2017)","CT (2011–2014)"],"ES":["ES (2025–н.в.)","ES (2023–2025)","ES (2021–2023)","ES (2018–2021)","ES (2016–2018)","ES (2012–2015)","ES (2006–2012)","ES (2002–2006)"],"GS":["GS (2015–2020)","GS (2012–2015)","GS (2008–2011)","GS (2005–2008)","GS (2000–2005)","GS (1997–2000)","GS (1993–1997)"],"GS F":["GS F (2015–2020)"],"GX":["GX (2023–н.в.)","GX (2019–2023)","GX (2013–2019)","GX (2010–2013)","GX (2003–2009)"],"HS":["HS (2009–2013)"],"IS":["IS (2025–н.в.)","IS (2020–н.в.)","IS (2016–2020)","IS (2013–2016)","IS (2012–2014)","IS (2009–2013)","IS (2008–2012)","IS (2005–2012)","IS (2001–2005)","IS (1998–2005)"],"LBX":["LBX (2023–н.в.)"],"LC":["LC (2021–н.в.)","LC (2016–2025)"],"LFA":["LFA (2010–2013)"],"LM":["LM (2023–н.в.)"],"LS":["LS (2020–н.в.)","LS (2017–2020)","LS (2012–2017)","LS (2009–2012)","LS (2006–2009)","LS (2003–2006)","LS (2000–2003)","LS (1997–2000)","LS (1995–1997)","LS (1989–1995)"],"LX":["LX (2021–н.в.)","LX (2015–2021)","LX (2012–2015)","LX (2008–2012)","LX (1997–2007)","LX (1996–1997)"],"NX":["NX (2021–2026)","NX (2017–2021)","NX (2014–2017)"],"RC":["RC (2018–2025)","RC (2014–2018)"],"RC F":["RC F (2014–2025)"],"RX":["RX (2022–н.в.)","RX (2019–2022)","RX (2016–2019)","RX (2012–2016)","RX (2008–2012)","RX (2004–2008)","RX (1998–2003)"],"RZ":["RZ (2025–н.в.)","RZ (2022–2025)"],"SC":["SC (2005–2010)","SC (2001–2005)","SC (1991–2000)"],"TX":["TX (2023–н.в.)"],"TZ":["TZ (2026–н.в.)"],"UX":["UX (2020–2022)","UX (2018–2023)"]},"Li Auto":{"L6":[],"L7":[],"L8":[],"L9":[],"Li One":[],"Mega":[]},"Lightyear":{"Lightyear 0":["Lightyear 0 (2022–н.в.)"],"Lightyear 2":["Lightyear 2 (2023–н.в.)"]},"Ligier":{"162 AMBRA":["162 AMBRA (1995–н.в.)"],"BE UP":["BE UP (2002–н.в.)"],"Easymile EZ10":[],"IXO":["IXO (2010–н.в.)"],"IXO DCI":["IXO DCI (2010–н.в.)"],"JS 162":["JS 162 (1997–н.в.)"],"JS2":[],"JS2 R":[],"JS20":["JS20 (2000–н.в.)"],"JS28FD":["JS28FD (2004–н.в.)"],"JS30":["JS30 (2005–н.в.)"],"JS4":[],"JS50":["JS50 (2013–н.в.)"],"JS50 DCI":["JS50 DCI (2013–н.в.)"],"JS50L":["JS50L (2014–н.в.)"],"JS60":["JS60 (2020–н.в.)"],"JSRC":["JSRC (2013–н.в.)"],"MYLI":["MYLI (2023–н.в.)"],"N/A":["N/A (2014–н.в.)"],"NOVA":["NOVA (2001–н.в.)"],"OPTIMAX":["OPTIMAX (2009–н.в.)"],"OPTIMAX DCI":["OPTIMAX DCI (2010–н.в.)"],"PRIMA":["PRIMA (1993–н.в.)"],"X-TOO":[],"XTOO":["XTOO (2008–н.в.)"],"XTOO MAX":["XTOO MAX (2006–н.в.)"],"XTOO R":["XTOO R (2008–н.в.)"],"XTOO R DCI":["XTOO R DCI (2008–н.в.)"],"XTOO RS":["XTOO RS (2009–н.в.)"],"XTOO RS DCI":["XTOO RS DCI (2009–н.в.)"],"XTOO S":["XTOO S (2009–н.в.)"]},"Lincoln":{"Aviator":["Aviator (2024–н.в.)","Aviator (2019–2024)","Aviator (2002–2005)"],"Continental":["Continental (2016–2020)","Continental (1994–2002)","Continental (1988–1995)","Continental (1982–1987)","Continental (1980–1981)","Continental (1970–1979)","Continental (1961–1969)","Continental (1958–1960)"],"Corsair":["Corsair (2022–н.в.)","Corsair (2019–2022)"],"LS":["LS (1999–2006)"],"Mark LT":["Mark LT (2009–2014)","Mark LT (2005–2008)"],"MKC":["MKC (2018–2019)","MKC (2014–2018)"],"MKS":["MKS (2011–2016)","MKS (2008–2011)"],"MKT":["MKT (2012–2019)","MKT (2009–2012)"],"MKX":["MKX (2015–2018)","MKX (2011–2015)","MKX (2006–2010)"],"MKZ":["MKZ (2016–2020)","MKZ (2012–2016)","MKZ (2010–2013)","MKZ (2006–2010)"],"Nautilus":["Nautilus (2023–н.в.)","Nautilus (2020–2023)","Nautilus (2017–2020)"],"Navigator":["Navigator (2017–2024)","Navigator (2014–2018)","Navigator (2006–2014)","Navigator (2002–2006)","Navigator (1998–2003)"],"Navigator L":["Navigator L (2017–2024)","Navigator L (2014–2017)","Navigator L (2006–2014)"],"Town Car":["Town Car (2007–2011)","Town Car (2002–2006)","Town Car (1998–2003)"],"Zephyr":["Zephyr Fastback (1936–1942)","Zephyr (2021–н.в.)","Zephyr (2005–2007)"]},"Lister":{"Storm":[]},"Lotus":{"2 Eleven":["2 Eleven (2007–2015)"],"3 Eleven":["3 Eleven (2018–2018)"],"Elan":["Elan (1989–1994)","Elan (1962–1973)"],"Eletre":["Eletre (2022–н.в.)"],"Elise":["Elise (2021–2021)","Elise (2016–2017)","Elise (2010–2021)","Elise (2008–2010)","Elise (2001–2007)","Elise (1997–2001)"],"Elite":["Elite (1973–1983)","Elite (1957–1963)"],"Emeya":["Emeya (2023–н.в.)"],"Emira":["Emira (2021–2024)"],"Esprit":["Esprit (1976–2004)"],"Europa":["Europa (2006–2010)","Europa (1965–1975)"],"Evija":["Evija (2020–н.в.)"],"Evora":["Evora (2019–2021)","Evora (2018–2021)","Evora (2017–2018)","Evora (2016–2018)","Evora (2015–2018)","Evora (2008–2014)"],"Excel":["Excel (1982–1992)"],"Exige":["Exige (2021–2021)","Exige (2017–2021)","Exige (2012–2021)","Exige (2008–2012)","Exige (2004–2007)","Exige (2000–2003)"]},"Lucid":{"Motors Air":["Motors Air (2021–н.в.)"],"Motors Gravity":["Motors Gravity (2023–н.в.)"]},"Lynk & Co":{"01":[],"02":[],"03":[],"05":[],"06":[],"09":[]},"Mahindra":{"Bolero":["Bolero (2011–2020)"],"Scorpio / GOA":["Scorpio / GOA (2002–2014)"],"Thar":["Thar (2010–2020)"],"Verito":["Verito (2012–2019)"]},"Marussia":{"B1":["B1 (2010–2010)"],"B2":["B2 (2010–2014)"]},"Maruti":{"800":["800 (2000–2014)"],"Alto":["Alto (2000–2014)"],"Baleno":["Baleno (2000–2007)"],"Ciaz":["Ciaz (2014–2017)"],"Esteem":["Esteem (1995–2000)"],"Gipsy":["Gipsy (1985–2019)"],"Swift":["Swift (2006–2010)"],"Wagon R":["Wagon R (2005–2009)"],"Zen":["Zen (2006–2009)"]},"Maserati":{"Bora":["Bora (1971–1978)"],"Coupe":["Coupe (2002–2004)","Coupe (1998–2002)"],"Ghibli":["Ghibli (2020–н.в.)","Ghibli (2017–2020)","Ghibli (2013–2017)","Ghibli (1967–1974)"],"GranCabrio":["GranCabrio (2024–н.в.)","GranCabrio (2017–2020)","GranCabrio (2010–2017)"],"GranSport":["GranSport (2004–2007)"],"GranTurismo":["GranTurismo (2022–н.в.)","GranTurismo (2017–2019)","GranTurismo (2011–2017)","GranTurismo (2008–2012)","GranTurismo (2007–2019)"],"Grecale":["Grecale (2023–н.в.)","Grecale (2022–н.в.)"],"Grecale Trofeo":["Grecale Trofeo (2022–н.в.)"],"GT2 Stradale":["GT2 Stradale (2024–н.в.)"],"Indy":["Indy (1969–1974)"],"Levante":["Levante (2020–н.в.)","Levante (2018–2020)","Levante (2016–2021)"],"MC 12":["MC 12 (2004–2005)"],"MC20":["MC20 (2022–н.в.)","MC20 (2020–н.в.)"],"MCPura":["MCPura (2025–н.в.)"],"MCPura Cielo":["MCPura Cielo (2025–н.в.)"],"Merak":["Merak (1974–1982)"],"Quattroporte":["Quattroporte (2020–н.в.)","Quattroporte (2016–2023)","Quattroporte (2013–2016)","Quattroporte (2008–2012)","Quattroporte (2003–2012)","Quattroporte (1994–2000)","Quattroporte (1976–1990)","Quattroporte (1974–1978)","Quattroporte (1963–1969)"],"Quattroporte Sport GT S":["Quattroporte Sport GT S (2009–2013)"],"Spyder":["Spyder (2006–2007)","Spyder (2001–2006)"]},"Maxus":{"D60":[],"D90":[],"DELIVER 9":["DELIVER 9 (2020–н.в.)"],"E DELIVER 7":[],"E-DELIVER 3":["E-DELIVER 3 (2020–н.в.)"],"E-DELIVER 9":[],"ED60":["ED60 (2022–н.в.)"],"eDELIVER":["eDELIVER (2022–н.в.)"],"EDELIVER 5":[],"EDELIVER 7":[],"EDELIVER 9":["EDELIVER 9 (2021–н.в.)"],"EDELIVER3":[],"EDELIVER7":[],"EG50":["EG50 (2022–н.в.)"],"EG51":["EG51 (2022–н.в.)"],"EG52":["EG52 (2022–н.в.)"],"EG53":["EG53 (2022–н.в.)"],"EG54":["EG54 (2022–н.в.)"],"EG55":["EG55 (2022–н.в.)"],"EG56":["EG56 (2022–н.в.)"],"EG57":["EG57 (2022–н.в.)"],"EG58":["EG58 (2022–н.в.)"],"EG59":["EG59 (2022–н.в.)"],"EG60":["EG60 (2022–н.в.)"],"EG61":["EG61 (2022–н.в.)"],"EG62":["EG62 (2022–н.в.)"],"EG63":["EG63 (2022–н.в.)"],"EG64":["EG64 (2022–н.в.)"],"EG65":["EG65 (2022–н.в.)"],"Einiq 5":["Einiq 5 (2022–н.в.)"],"ETERRON9":[],"EUINIQ 5":["EUINIQ 5 (2021–н.в.)"],"EUNIQ":["EUNIQ (2021–н.в.)"],"EUNIQ 5":["EUNIQ 5 (2020–н.в.)"],"EUNIQ 6":["EUNIQ 6 (2022–н.в.)"],"EV30":[],"EV80":["EV80 (2017–н.в.)"],"G10":[],"G20":[],"G50":[],"G70":[],"G90":[],"MAXUS EDELIVER3":[],"Mifa 7":[],"MIFA 9":["MIFA 9 (2022–н.в.)"],"T60":[],"T90":[],"T90 EV":[],"V70":[],"V80":[],"V90":[]},"Maybach":{"57":["57 (2009–2012)","57 (2006–2012)","57 (2002–2012)"],"62":["62 (2009–2012)","62 (2006–2012)","62 (2002–2012)"],"Landaulet":["Landaulet (2008–2012)"]},"Mazda":{"121":["121 (1991–1998)","121 (1987–1991)"],"2 / Demio":["2 / Demio - Sedan (2008–2014)","2 / Demio - 3 doors (2007–2014)","2 / Demio (2023–н.в.)","2 / Demio (2019–2023)","2 / Demio (2014–2019)","2 / Demio (2007–2014)","2 / Demio (2002–2007)"],"3 / Axela":["3 / Axela Sedan (2018–н.в.)","3 / Axela Sedan (2016–2018)","3 / Axela Sedan (2013–2016)","3 / Axela Sedan (2009–2013)","3 / Axela Sedan (2004–2009)","3 / Axela Hatchback (2018–н.в.)","3 / Axela Hatchback (2016–2018)","3 / Axela Hatchback (2013–2016)","3 / Axela Hatchback (2009–2013)","3 / Axela Hatchback (2004–2009)"],"3 MPS / MAZDASPEED 3":["3 MPS / MAZDASPEED 3 (2009–2013)","3 MPS / MAZDASPEED 3 (2006–2009)"],"323":["323 Sedan (1989–1991)","323 Hatchback (1994–1998)","323 Hatchback (1994–1997)","323 Hatchback (1989–1994)"],"323 Station":["323 Station Wagon (1986–1994)"],"5 / Premacy":["5 / Premacy (2010–2013)","5 / Premacy (2008–2010)","5 / Premacy (2005–2008)"],"6 / Atenza":["6 / Atenza Wagon (2015–2018)","6 / Atenza Wagon (2013–2015)","6 / Atenza Wagon (2007–2012)","6 / Atenza Wagon (2005–2007)","6 / Atenza Wagon (2002–2005)","6 / Atenza Sedan (2018–2019)","6 / Atenza Sedan (2015–2018)","6 / Atenza Sedan (2013–2015)","6 / Atenza Sedan (2007–2013)","6 / Atenza Sedan (2006–2007)","6 / Atenza Sedan (2005–2007)","6 / Atenza Sedan (2002–2005)","6 / Atenza Hatchback (2007–2013)","6 / Atenza Hatchback (2002–2005)"],"626":["626 Sedan (1997–2002)","626 Sedan (1991–1997)","626 Sedan (1988–1991)","626 Hatchback (1997–2002)","626 Hatchback (1991–1998)","626 Hatchback (1988–1991)"],"626 Station":["626 Station Wagon (1988–1991)"],"6e":["6e (2025–н.в.)"],"B Series / Bravo Dual Cab":["B Series / Bravo Dual Cab (1999–2006)"],"B Series / Bravo Freestyle Cab":["B Series / Bravo Freestyle Cab (1999–2006)"],"Biante":["Biante (2008–2018)"],"BT-50":["BT-50 (2018–2020)","BT-50 (2015–2018)","BT-50 (2011–2015)","BT-50 (2006–2011)"],"CX-3":["CX-3 (2018–2025)","CX-3 (2015–2018)"],"CX-30":["CX-30 (2019–н.в.)"],"CX-5":["CX-5 (2025–н.в.)","CX-5 (2016–2025)","CX-5 (2015–2017)","CX-5 (2012–2017)"],"CX-50":["CX-50 (2021–н.в.)"],"CX-60":["CX-60 (2022–н.в.)"],"CX-6e":["CX-6e (2026–н.в.)"],"CX-7":["CX-7 (2009–2012)","CX-7 (2007–2009)"],"CX-70":["CX-70 (2024–н.в.)"],"CX-8":["CX-8 (2017–2023)"],"CX-80":["CX-80 (2024–н.в.)"],"CX-9":["CX-9 (2016–2024)","CX-9 (2013–2016)","CX-9 (2009–2012)","CX-9 (2007–2009)"],"CX-90":["CX-90 (2023–н.в.)"],"Flair":["Flair (2012–2017)"],"Flairwagon":["Flairwagon (2012–2013)"],"MX-3":["MX-3 (1991–1998)"],"MX-30":["MX-30 (2023–н.в.)","MX-30 (2019–2023)"],"MX-5 / Miata":["MX-5 / Miata (2016–н.в.)","MX-5 / Miata (2015–2019)","MX-5 / Miata (2012–2015)","MX-5 / Miata (2008–2012)","MX-5 / Miata (2005–2008)","MX-5 / Miata (2004–2005)","MX-5 / Miata (1998–2005)","MX-5 / Miata (1989–1998)"],"MX-6":["MX-6 (1992–1997)"],"RX-7":["RX-7 (1992–2002)","RX-7 (1985–1992)","RX-7 (1978–1985)","RX-7 (1971–1978)","RX-7 (1970–1978)"],"RX-8":["RX-8 (2008–2012)","RX-8 (2003–2008)"],"Tribute":["Tribute (2008–2011)","Tribute (2007–2008)","Tribute (2001–2007)"],"Verisa":["Verisa (2004–2015)"],"Xedos 6":["Xedos 6 (1992–1999)"],"Xedos 9":["Xedos 9 (2001–2002)","Xedos 9 (1993–2001)"]},"McLaren":{"12C GT Sprint":["12C GT Sprint (2013–2014)"],"540C":["540C (2015–2021)"],"570GT":["570GT (2016–2021)"],"570S":["570S Spider (2017–2021)","570S (2015–2021)"],"600LT":["600LT (2018–2020)"],"620R":["620R (2019–2021)"],"650S":["650S Spider (2014–2017)","650S (2014–2017)"],"675LT":["675LT Spider (2016–2017)","675LT (2015–2017)"],"720S":["720S (2018–2023)","720S (2017–2023)"],"750S":["750S (2023–н.в.)"],"765LT":["765LT (2020–н.в.)"],"Artura":["Artura (2024–н.в.)","Artura (2021–н.в.)"],"Elva":["Elva (2020–н.в.)"],"F1":["F1 (1993–1998)"],"F1 GT":[],"F1 LM":[],"GT":["GT (2019–2023)"],"GTS":["GTS (2023–н.в.)"],"MP4-12C":["MP4-12C Spider (2012–2015)","MP4-12C (2011–2014)"],"P1":["P1 (2013–2015)"],"Senna":["Senna (2018–2020)"],"Speedtail":["Speedtail (2018–н.в.)"],"W1":["W1 (2026–н.в.)"]},"Mercedes-AMG":{"A-Class":["A-Class (2019–2023)","A-Class (2018–2023)","A-Class (2015–2018)"],"C-Class":["C-Class Wagon (2022–н.в.)","C-Class Wagon (2015–2018)","C-CLASS COUPE (2018–2021)","C-CLASS COUPE (2016–2018)"],"C-CLASS":["C-CLASS Cabriolet (2016–2018)","C-CLASS (2022–н.в.)","C-CLASS (2018–2022)","C-CLASS (2015–2018)"],"C-CLASS T-MODELL":["C-CLASS T-MODELL (2018–2021)"],"CLA 45 Shooting Brake":["CLA 45 Shooting Brake (2026–н.в.)"],"CLA Shooting brake":["CLA Shooting brake (2023–н.в.)","CLA Shooting brake (2019–2023)","CLA Shooting brake (2015–2019)"],"CLA-Class":["CLA-Class (2023–н.в.)","CLA-Class (2019–2023)","CLA-Class (2016–2019)"],"CLE":["CLE Coupe (2023–н.в.)","CLE Cabriolet (2024–н.в.)"],"CLS-Class":["CLS-Class (2021–н.в.)","CLS-Class (2018–2021)"],"E-Class":["E-Class Estate (2024–н.в.)","E-Class Coupe (2020–2024)","E-Class Coupe (2018–2020)","E-Class Cabriolet (2020–2023)","E-Class Cabriolet (2018–2020)","E-Class (2024–н.в.)","E-Class (2020–2024)","E-Class (2020–2023)","E-Class (2018–2020)","E-Class (2017–2020)","E-Class (2016–2020)","E-Class (2016–2018)"],"EQE":["EQE (2022–н.в.)"],"EQE SUV":["EQE SUV (2022–н.в.)"],"EQS":["EQS (2021–н.в.)"],"G 63":["G 63 (2024–н.в.)","G 63 (2018–2024)"],"GLA":["GLA (2023–н.в.)","GLA (2020–2023)","GLA (2017–2020)","GLA (2014–2017)"],"GLB":["GLB (2023–н.в.)","GLB (2019–2023)"],"GLC":["GLC  Coupe (2026–н.в.)","GLC  Coupe (2023–н.в.)","GLC  Coupe (2019–2023)","GLC  Coupe (2019–2022)","GLC  Coupe (2017–2019)","GLC  Coupe (2016–2019)"],"GLC-Class":["GLC-Class (2023–н.в.)","GLC-Class (2019–2022)","GLC-Class (2017–2019)","GLC-Class (2016–2019)"],"GLE":["GLE (2026–н.в.)","GLE (2023–н.в.)","GLE (2019–2023)","GLE (2016–2019)","GLE (2015–2018)","GLE  Coupe (2026–н.в.)","GLE  Coupe (2023–н.в.)","GLE  Coupe (2019–2023)","GLE  Coupe (2015–2019)","GLE  Coupe (2015–2016)"],"GLS- Class":["GLS- Class (2026–н.в.)","GLS- Class (2023–н.в.)","GLS- Class (2016–2023)"],"GT":["GT Roadster (2020–2023)","GT Roadster (2019–2021)","GT Roadster (2018–2021)","GT Roadster (2018–2020)","GT Roadster (2016–2018)","GT Coupe (2024–н.в.)","GT Coupe (2023–н.в.)","GT Coupe (2020–2023)","GT Coupe (2019–2020)","GT Coupe (2017–2022)","GT Coupe (2017–2021)","GT Coupe (2017–2020)","GT Coupe (2017–2018)","GT Coupe (2016–2018)","GT Coupe (2015–2017)"],"GT 4-DOOR":["GT 4-DOOR COUPE (2026–н.в.)","GT 4-DOOR COUPE (2023–н.в.)","GT 4-DOOR COUPE (2020–2023)","GT 4-DOOR COUPE (2018–н.в.)","GT 4-DOOR COUPE (2018–2025)","GT 4-DOOR COUPE (2018–2020)"],"ONE":["ONE (2022–н.в.)"],"S-Class":["S-Class Coupe (2017–2021)","S-Class Cabriolet (2017–2021)","S-Class Cabriolet (2016–2017)","S-Class (2023–н.в.)","S-Class (2017–2020)"],"SL-Class":["SL-Class (2023–н.в.)","SL-Class (2021–н.в.)"],"SLC":["SLC (2016–2020)"]},"Mercedes-Benz":{"MERCEDES BENZ A-Class":["MERCEDES BENZ A-Class Sedan (2018–2023)","MERCEDES BENZ A-Class Sedan (2018–2022)"],"MERCEDES BENZ A-Klasse":["MERCEDES BENZ A-Klasse Coupe (2008–2012)","MERCEDES BENZ A-Klasse Coupe (2004–2007)","MERCEDES BENZ A-Klasse (2022–н.в.)","MERCEDES BENZ A-Klasse (2018–2022)","MERCEDES BENZ A-Klasse (2015–2018)","MERCEDES BENZ A-Klasse (2012–2015)","MERCEDES BENZ A-Klasse (2008–2012)","MERCEDES BENZ A-Klasse (2004–2007)","MERCEDES BENZ A-Klasse (2001–2004)","MERCEDES BENZ A-Klasse (1997–2001)"],"MERCEDES BENZ A-Klasse AMG":["MERCEDES BENZ A-Klasse AMG (2013–2015)"],"MERCEDES BENZ A-Klasse Saloon":["MERCEDES BENZ A-Klasse Saloon (2022–н.в.)"],"MERCEDES BENZ B-Klasse":["MERCEDES BENZ B-Klasse (2022–н.в.)","MERCEDES BENZ B-Klasse (2018–2022)","MERCEDES BENZ B-Klasse (2014–2018)","MERCEDES BENZ B-Klasse (2011–2014)","MERCEDES BENZ B-Klasse (2008–2011)","MERCEDES BENZ B-Klasse (2005–2008)"],"MERCEDES BENZ C-Class":["MERCEDES BENZ C-Class Cabriolet (2018–2022)","MERCEDES BENZ C-Class Cabriolet (2016–2018)"],"MERCEDES BENZ C-Class EV":["MERCEDES BENZ C-Class EV (2026–н.в.)"],"MERCEDES BENZ C-Klasse":["MERCEDES BENZ C-Klasse Coupe (2016–2018)","MERCEDES BENZ C-Klasse Coupe (2011–2013)"],"MERCEDES BENZ C-Klasse All-Terrain":["MERCEDES BENZ C-Klasse All-Terrain (2021–н.в.)"],"MERCEDES BENZ C-Klasse AMG":["MERCEDES BENZ C-Klasse AMG (2014–2015)","MERCEDES BENZ C-Klasse AMG (2011–2014)","MERCEDES BENZ C-Klasse AMG (2007–2011)","MERCEDES BENZ C-Klasse AMG (2004–2007)","MERCEDES BENZ C-Klasse AMG (2000–2004)","MERCEDES BENZ C-Klasse AMG (1997–2000)","MERCEDES BENZ C-Klasse AMG (1993–1997)","MERCEDES BENZ C-Klasse AMG (1990–1991)","MERCEDES BENZ C-Klasse AMG (1984–1988)"],"MERCEDES BENZ C-Klasse and predecessors":["MERCEDES BENZ C-Klasse and predecessors (2026–н.в.)","MERCEDES BENZ C-Klasse and predecessors (2021–н.в.)","MERCEDES BENZ C-Klasse and predecessors (2018–2021)","MERCEDES BENZ C-Klasse and predecessors (2014–2018)","MERCEDES BENZ C-Klasse and predecessors (2011–2013)","MERCEDES BENZ C-Klasse and predecessors (2007–2011)","MERCEDES BENZ C-Klasse and predecessors (2004–2007)","MERCEDES BENZ C-Klasse and predecessors (2000–2004)","MERCEDES BENZ C-Klasse and predecessors (1997–2000)","MERCEDES BENZ C-Klasse and predecessors (1993–1997)","MERCEDES BENZ C-Klasse and predecessors (1982–1993)"],"MERCEDES BENZ C-Klasse Coupe AMG":["MERCEDES BENZ C-Klasse Coupe AMG (2011–2016)","MERCEDES BENZ C-Klasse Coupe AMG (2011–2014)"],"MERCEDES BENZ C-Klasse SportCoupe AMG":["MERCEDES BENZ C-Klasse SportCoupe AMG (2002–2004)"],"MERCEDES BENZ C-Klasse SportCoupe/CLC":["MERCEDES BENZ C-Klasse SportCoupe/CLC (2008–2011)","MERCEDES BENZ C-Klasse SportCoupe/CLC (2004–2007)","MERCEDES BENZ C-Klasse SportCoupe/CLC (2000–2004)"],"MERCEDES BENZ C-Klasse T-Modell":["MERCEDES BENZ C-Klasse T-Modell (2021–н.в.)","MERCEDES BENZ C-Klasse T-Modell (2018–2021)","MERCEDES BENZ C-Klasse T-Modell (2015–2017)","MERCEDES BENZ C-Klasse T-Modell (2014–2021)","MERCEDES BENZ C-Klasse T-Modell (2014–2018)","MERCEDES BENZ C-Klasse T-Modell (2011–2014)","MERCEDES BENZ C-Klasse T-Modell (2007–2011)","MERCEDES BENZ C-Klasse T-Modell (2004–2007)","MERCEDES BENZ C-Klasse T-Modell (2001–2004)","MERCEDES BENZ C-Klasse T-Modell (1997–2000)","MERCEDES BENZ C-Klasse T-Modell (1996–1997)"],"MERCEDES BENZ C-Klasse T-Modell AMG":["MERCEDES BENZ C-Klasse T-Modell AMG (2004–2007)"],"MERCEDES BENZ Citan":["MERCEDES BENZ Citan (2021–н.в.)"],"MERCEDES BENZ CL AMG":["MERCEDES BENZ CL AMG (2011–2013)","MERCEDES BENZ CL AMG (2010–2014)","MERCEDES BENZ CL AMG (2007–2012)","MERCEDES BENZ CL AMG (2007–2007)","MERCEDES BENZ CL AMG (2003–2006)","MERCEDES BENZ CL AMG (2002–2006)","MERCEDES BENZ CL AMG (2000–2002)","MERCEDES BENZ CL AMG (2000–2000)"],"MERCEDES BENZ CL-Klasse and predecessors":["MERCEDES BENZ CL-Klasse and predecessors (2010–2014)","MERCEDES BENZ CL-Klasse and predecessors (2006–2010)","MERCEDES BENZ CL-Klasse and predecessors (2002–2006)","MERCEDES BENZ CL-Klasse and predecessors (1999–2002)","MERCEDES BENZ CL-Klasse and predecessors (1996–1998)","MERCEDES BENZ CL-Klasse and predecessors (1992–1996)","MERCEDES BENZ CL-Klasse and predecessors (1981–1992)","MERCEDES BENZ CL-Klasse and predecessors (1972–1981)","MERCEDES BENZ CL-Klasse and predecessors (1965–1965)","MERCEDES BENZ CL-Klasse and predecessors (1961–1971)","MERCEDES BENZ CL-Klasse and predecessors (1956–1960)","MERCEDES BENZ CL-Klasse and predecessors (1952–1958)","MERCEDES BENZ CL-Klasse and predecessors (1952–1957)"],"MERCEDES BENZ CLA 45":["MERCEDES BENZ CLA 45 (2013–2016)"],"MERCEDES BENZ CLA Klasse":["MERCEDES BENZ CLA Klasse (2025–н.в.)","MERCEDES BENZ CLA Klasse (2023–н.в.)","MERCEDES BENZ CLA Klasse (2019–2023)","MERCEDES BENZ CLA Klasse (2016–2018)","MERCEDES BENZ CLA Klasse (2013–2016)"],"MERCEDES BENZ CLA Shooting Brake":["MERCEDES BENZ CLA Shooting Brake (2025–н.в.)","MERCEDES BENZ CLA Shooting Brake (2023–н.в.)","MERCEDES BENZ CLA Shooting Brake (2019–2023)","MERCEDES BENZ CLA Shooting Brake (2015–2019)"],"MERCEDES BENZ CLE":["MERCEDES BENZ CLE Coupe (2023–н.в.)","MERCEDES BENZ CLE Cabriolet (2023–н.в.)"],"MERCEDES BENZ CLK AMG":["MERCEDES BENZ CLK AMG (2007–2009)","MERCEDES BENZ CLK AMG (2006–2009)","MERCEDES BENZ CLK AMG (2006–2006)","MERCEDES BENZ CLK AMG (2004–2004)","MERCEDES BENZ CLK AMG (2003–2006)","MERCEDES BENZ CLK AMG (1999–2002)"],"MERCEDES BENZ CLK AMG Cabrio":["MERCEDES BENZ CLK AMG Cabrio (2006–2009)","MERCEDES BENZ CLK AMG Cabrio (2003–2006)","MERCEDES BENZ CLK AMG Cabrio (2000–2003)"],"MERCEDES BENZ CLK GTR":["MERCEDES BENZ CLK GTR (1998–1999)"],"MERCEDES BENZ CLS AMG":["MERCEDES BENZ CLS AMG (2014–2018)","MERCEDES BENZ CLS AMG (2011–2014)","MERCEDES BENZ CLS AMG (2006–2010)","MERCEDES BENZ CLS AMG (2004–2006)"],"MERCEDES BENZ CLS Shooting Brake":["MERCEDES BENZ CLS Shooting Brake (2014–2017)","MERCEDES BENZ CLS Shooting Brake (2012–2017)","MERCEDES BENZ CLS Shooting Brake (2012–2014)"],"MERCEDES BENZ CLS Shooting Brake AMG":["MERCEDES BENZ CLS Shooting Brake AMG (2014–2018)"],"MERCEDES BENZ CLS-Klasse":["MERCEDES BENZ CLS-Klasse (2021–н.в.)","MERCEDES BENZ CLS-Klasse (2018–2021)","MERCEDES BENZ CLS-Klasse (2014–2018)","MERCEDES BENZ CLS-Klasse (2010–2014)","MERCEDES BENZ CLS-Klasse (2008–2010)","MERCEDES BENZ CLS-Klasse (2004–2006)"],"MERCEDES BENZ E-Class T-Modell All-Terrain":["MERCEDES BENZ E-Class T-Modell All-Terrain (2023–н.в.)","MERCEDES BENZ E-Class T-Modell All-Terrain (2020–2023)","MERCEDES BENZ E-Class T-Modell All-Terrain (2017–2020)"],"MERCEDES BENZ E-Klasse AMG":["MERCEDES BENZ E-Klasse AMG (2013–2016)","MERCEDES BENZ E-Klasse AMG (2009–2012)","MERCEDES BENZ E-Klasse AMG (2006–2009)","MERCEDES BENZ E-Klasse AMG (2002–2006)","MERCEDES BENZ E-Klasse AMG (1997–2002)","MERCEDES BENZ E-Klasse AMG (1996–1997)"],"MERCEDES BENZ E-Klasse and predecessors":["MERCEDES BENZ E-Klasse and predecessors (2023–н.в.)","MERCEDES BENZ E-Klasse and predecessors (2020–2023)","MERCEDES BENZ E-Klasse and predecessors (2016–2020)","MERCEDES BENZ E-Klasse and predecessors (2013–2016)","MERCEDES BENZ E-Klasse and predecessors (2009–2012)","MERCEDES BENZ E-Klasse and predecessors (2006–2009)","MERCEDES BENZ E-Klasse and predecessors (2002–2006)","MERCEDES BENZ E-Klasse and predecessors (1999–2002)","MERCEDES BENZ E-Klasse and predecessors (1995–1999)","MERCEDES BENZ E-Klasse and predecessors (1993–1995)","MERCEDES BENZ E-Klasse and predecessors (1991–1993)","MERCEDES BENZ E-Klasse and predecessors (1985–1993)","MERCEDES BENZ E-Klasse and predecessors (1977–1985)","MERCEDES BENZ E-Klasse and predecessors (1975–1985)","MERCEDES BENZ E-Klasse and predecessors (1968–1976)","MERCEDES BENZ E-Klasse and predecessors (1965–1968)","MERCEDES BENZ E-Klasse and predecessors (1961–1965)","MERCEDES BENZ E-Klasse and predecessors (1953–1962)","MERCEDES BENZ E-Klasse and predecessors (1949–1951)","MERCEDES BENZ E-Klasse and predecessors (1946–1955)"],"MERCEDES BENZ E-Klasse Cabriolet and predecessors":["MERCEDES BENZ E-Klasse Cabriolet and predecessors (2020–2024)","MERCEDES BENZ E-Klasse Cabriolet and predecessors (2016–2020)","MERCEDES BENZ E-Klasse Cabriolet and predecessors (2013–2016)","MERCEDES BENZ E-Klasse Cabriolet and predecessors (2010–2012)","MERCEDES BENZ E-Klasse Cabriolet and predecessors (2005–2009)","MERCEDES BENZ E-Klasse Cabriolet and predecessors (2003–2005)","MERCEDES BENZ E-Klasse Cabriolet and predecessors (1998–2000)","MERCEDES BENZ E-Klasse Cabriolet and predecessors (1993–1997)","MERCEDES BENZ E-Klasse Cabriolet and predecessors (1992–1995)"],"MERCEDES BENZ E-Klasse Coupe and predecessors":["MERCEDES BENZ E-Klasse Coupe and predecessors (2016–2020)","MERCEDES BENZ E-Klasse Coupe and predecessors (2013–2016)","MERCEDES BENZ E-Klasse Coupe and predecessors (2009–2012)","MERCEDES BENZ E-Klasse Coupe and predecessors (2005–2009)","MERCEDES BENZ E-Klasse Coupe and predecessors (2002–2006)","MERCEDES BENZ E-Klasse Coupe and predecessors (1999–2002)","MERCEDES BENZ E-Klasse Coupe and predecessors (1997–1999)","MERCEDES BENZ E-Klasse Coupe and predecessors (1993–1995)","MERCEDES BENZ E-Klasse Coupe and predecessors (1987–1993)","MERCEDES BENZ E-Klasse Coupe and predecessors (1977–1985)","MERCEDES BENZ E-Klasse Coupe and predecessors (1969–1977)"],"MERCEDES BENZ E-Klasse T-Modell":["MERCEDES BENZ E-Klasse T-Modell (2016–2020)","MERCEDES BENZ E-Klasse T-Modell (2013–2016)","MERCEDES BENZ E-Klasse T-Modell (2009–2012)","MERCEDES BENZ E-Klasse T-Modell (2006–2009)","MERCEDES BENZ E-Klasse T-Modell (2003–2006)","MERCEDES BENZ E-Klasse T-Modell (1999–2003)","MERCEDES BENZ E-Klasse T-Modell (1996–1999)","MERCEDES BENZ E-Klasse T-Modell (1993–1995)","MERCEDES BENZ E-Klasse T-Modell (1986–1993)","MERCEDES BENZ E-Klasse T-Modell (1978–1986)","MERCEDES BENZ E-Klasse T-Modell (1965–1968)"],"MERCEDES BENZ E-Klasse T-Modell AMG":["MERCEDES BENZ E-Klasse T-Modell AMG (2013–2017)","MERCEDES BENZ E-Klasse T-Modell AMG (2009–2012)","MERCEDES BENZ E-Klasse T-Modell AMG (2006–2009)","MERCEDES BENZ E-Klasse T-Modell AMG (2004–2006)"],"MERCEDES BENZ EQA":["MERCEDES BENZ EQA (2023–н.в.)","MERCEDES BENZ EQA (2021–2023)"],"MERCEDES BENZ EQB":["MERCEDES BENZ EQB (2023–н.в.)","MERCEDES BENZ EQB (2021–2023)"],"MERCEDES BENZ EQC":["MERCEDES BENZ EQC (2019–2023)"],"MERCEDES BENZ EQE":["MERCEDES BENZ EQE (2021–н.в.)"],"MERCEDES BENZ EQE SUV":["MERCEDES BENZ EQE SUV (2022–н.в.)"],"MERCEDES BENZ EQS":["MERCEDES BENZ EQS (2026–н.в.)","MERCEDES BENZ EQS (2024–2026)","MERCEDES BENZ EQS (2021–2024)"],"MERCEDES BENZ EQS SUV":["MERCEDES BENZ EQS SUV (2022–н.в.)"],"MERCEDES BENZ EQS SUV Maybach":["MERCEDES BENZ EQS SUV Maybach (2023–н.в.)"],"MERCEDES BENZ EQT":["MERCEDES BENZ EQT (2023–н.в.)"],"MERCEDES BENZ EQV":["MERCEDES BENZ EQV (2019–2023)"],"MERCEDES BENZ G-Klasse":["MERCEDES BENZ G-Klasse Cabriolet (2012–2013)","MERCEDES BENZ G-Klasse Cabriolet (2007–2012)","MERCEDES BENZ G-Klasse Cabriolet (2001–2008)","MERCEDES BENZ G-Klasse Cabriolet (1990–2000)","MERCEDES BENZ G-Klasse Cabriolet (1979–1992)","MERCEDES BENZ G-Klasse (2024–н.в.)","MERCEDES BENZ G-Klasse (2018–2024)","MERCEDES BENZ G-Klasse (2016–2018)","MERCEDES BENZ G-Klasse (2015–2018)","MERCEDES BENZ G-Klasse (2012–2018)","MERCEDES BENZ G-Klasse (2008–2012)","MERCEDES BENZ G-Klasse (2007–2008)","MERCEDES BENZ G-Klasse (2000–2007)","MERCEDES BENZ G-Klasse (1989–2000)","MERCEDES BENZ G-Klasse (1979–2001)"],"MERCEDES BENZ G-Klasse AMG":["MERCEDES BENZ G-Klasse AMG (2013–2015)","MERCEDES BENZ G-Klasse AMG (2012–2018)","MERCEDES BENZ G-Klasse AMG (2012–2017)","MERCEDES BENZ G-Klasse AMG (2008–2012)","MERCEDES BENZ G-Klasse AMG (2006–2008)","MERCEDES BENZ G-Klasse AMG (2004–2006)","MERCEDES BENZ G-Klasse AMG (1999–2004)"],"MERCEDES BENZ G-Klasse Kurz":["MERCEDES BENZ G-Klasse Kurz (2000–2012)","MERCEDES BENZ G-Klasse Kurz (1990–2000)","MERCEDES BENZ G-Klasse Kurz (1979–2001)"],"MERCEDES BENZ GL-Klasse":["MERCEDES BENZ GL-Klasse (2012–2016)","MERCEDES BENZ GL-Klasse (2009–2012)","MERCEDES BENZ GL-Klasse (2006–2009)"],"MERCEDES BENZ GL-Klasse AMG":["MERCEDES BENZ GL-Klasse AMG (2012–2016)"],"MERCEDES BENZ GLA":["MERCEDES BENZ GLA (2026–н.в.)","MERCEDES BENZ GLA (2023–н.в.)","MERCEDES BENZ GLA (2020–2023)","MERCEDES BENZ GLA (2017–2020)","MERCEDES BENZ GLA (2013–2017)"],"MERCEDES BENZ GLB":["MERCEDES BENZ GLB (2025–н.в.)","MERCEDES BENZ GLB (2023–2025)","MERCEDES BENZ GLB (2019–2023)"],"MERCEDES BENZ GLC Class":["MERCEDES BENZ GLC Class Coupe (2023–н.в.)","MERCEDES BENZ GLC Class Coupe (2019–2023)","MERCEDES BENZ GLC Class Coupe (2016–2019)","MERCEDES BENZ GLC Class (2025–н.в.)","MERCEDES BENZ GLC Class (2022–н.в.)","MERCEDES BENZ GLC Class (2019–2022)","MERCEDES BENZ GLC Class (2015–2019)"],"MERCEDES BENZ GLE-Class":["MERCEDES BENZ GLE-Class Coupe (2026–н.в.)","MERCEDES BENZ GLE-Class Coupe (2023–2026)","MERCEDES BENZ GLE-Class Coupe (2019–2023)","MERCEDES BENZ GLE-Class Coupe (2015–2019)","MERCEDES BENZ GLE-Class (2026–н.в.)","MERCEDES BENZ GLE-Class (2023–2026)","MERCEDES BENZ GLE-Class (2018–2023)","MERCEDES BENZ GLE-Class (2015–2019)"],"MERCEDES BENZ GLK-Klasse":["MERCEDES BENZ GLK-Klasse (2012–2016)","MERCEDES BENZ GLK-Klasse (2008–2012)"],"MERCEDES BENZ GLS Maybach":["MERCEDES BENZ GLS Maybach (2026–н.в.)","MERCEDES BENZ GLS Maybach (2023–н.в.)","MERCEDES BENZ GLS Maybach (2020–2023)"],"MERCEDES BENZ GLS-Class":["MERCEDES BENZ GLS-Class (2026–н.в.)","MERCEDES BENZ GLS-Class (2023–2026)","MERCEDES BENZ GLS-Class (2019–2023)","MERCEDES BENZ GLS-Class (2016–2019)"],"MERCEDES BENZ Laundalet":["MERCEDES BENZ Laundalet (1965–1981)","MERCEDES BENZ Laundalet (1960–1961)"],"MERCEDES BENZ M-Klasse":["MERCEDES BENZ M-Klasse (2011–2015)","MERCEDES BENZ M-Klasse (2008–2011)","MERCEDES BENZ M-Klasse (2005–2008)","MERCEDES BENZ M-Klasse (2001–2005)","MERCEDES BENZ M-Klasse (1997–2001)"],"MERCEDES BENZ M-Klasse AMG":["MERCEDES BENZ M-Klasse AMG (2011–2015)","MERCEDES BENZ M-Klasse AMG (2008–2011)","MERCEDES BENZ M-Klasse AMG (2005–2007)","MERCEDES BENZ M-Klasse AMG (2002–2005)","MERCEDES BENZ M-Klasse AMG (1999–2002)"],"MERCEDES BENZ Maybach EQS SUV":["MERCEDES BENZ Maybach EQS SUV (2023–н.в.)"],"MERCEDES BENZ Pullman":["MERCEDES BENZ Pullman (2018–2020)","MERCEDES BENZ Pullman (2015–2018)","MERCEDES BENZ Pullman (2001–2002)","MERCEDES BENZ Pullman (1995–2000)","MERCEDES BENZ Pullman (1967–1981)","MERCEDES BENZ Pullman (1965–1981)","MERCEDES BENZ Pullman (1964–1981)","MERCEDES BENZ Pullman (1960–1961)","MERCEDES BENZ Pullman (1938–1943)","MERCEDES BENZ Pullman (1937–1942)","MERCEDES BENZ Pullman (1937–1941)","MERCEDES BENZ Pullman (1934–1936)","MERCEDES BENZ Pullman (1933–1937)","MERCEDES BENZ Pullman (1930–1938)"],"MERCEDES BENZ R-Klasse":["MERCEDES BENZ R-Klasse (2010–2013)","MERCEDES BENZ R-Klasse (2005–2010)"],"MERCEDES BENZ R-Klasse AMG":["MERCEDES BENZ R-Klasse AMG (2006–2008)"],"MERCEDES BENZ R-Klasse Lang":["MERCEDES BENZ R-Klasse Lang (2010–2013)","MERCEDES BENZ R-Klasse Lang (2005–2010)"],"MERCEDES BENZ S-Class":["MERCEDES BENZ S-Class Cabriolet (2017–2020)","MERCEDES BENZ S-Class Cabriolet (2016–2017)","MERCEDES BENZ S-Class Cabriolet (1952–1958)"],"MERCEDES BENZ S-Class Coupe AMG":["MERCEDES BENZ S-Class Coupe AMG (2014–2017)"],"MERCEDES BENZ S-Class Maybach":["MERCEDES BENZ S-Class Maybach (2026–н.в.)","MERCEDES BENZ S-Class Maybach (2023–н.в.)","MERCEDES BENZ S-Class Maybach (2020–2026)","MERCEDES BENZ S-Class Maybach (2018–2020)","MERCEDES BENZ S-Class Maybach (2015–2018)"],"MERCEDES BENZ S-Klasse":["MERCEDES BENZ S-Klasse Coupe (2017–2020)","MERCEDES BENZ S-Klasse Coupe (2014–2017)"],"MERCEDES BENZ S-Klasse AMG":["MERCEDES BENZ S-Klasse AMG (2013–2017)","MERCEDES BENZ S-Klasse AMG (2010–2013)","MERCEDES BENZ S-Klasse AMG (2006–2009)","MERCEDES BENZ S-Klasse AMG (2004–2006)","MERCEDES BENZ S-Klasse AMG (2002–2005)","MERCEDES BENZ S-Klasse AMG (2001–2001)","MERCEDES BENZ S-Klasse AMG (1999–2002)"],"MERCEDES BENZ S-Klasse and predecessors":["MERCEDES BENZ S-Klasse and predecessors (2026–н.в.)","MERCEDES BENZ S-Klasse and predecessors (2020–2025)","MERCEDES BENZ S-Klasse and predecessors (2017–2020)","MERCEDES BENZ S-Klasse and predecessors (2013–2017)","MERCEDES BENZ S-Klasse and predecessors (2009–2013)","MERCEDES BENZ S-Klasse and predecessors (2005–2009)","MERCEDES BENZ S-Klasse and predecessors (2002–2005)","MERCEDES BENZ S-Klasse and predecessors (1998–2002)","MERCEDES BENZ S-Klasse and predecessors (1994–1998)","MERCEDES BENZ S-Klasse and predecessors (1991–1994)","MERCEDES BENZ S-Klasse and predecessors (1979–1991)","MERCEDES BENZ S-Klasse and predecessors (1972–1980)","MERCEDES BENZ S-Klasse and predecessors (1967–1972)","MERCEDES BENZ S-Klasse and predecessors (1965–1972)","MERCEDES BENZ S-Klasse and predecessors (1964–1981)","MERCEDES BENZ S-Klasse and predecessors (1959–1968)","MERCEDES BENZ S-Klasse and predecessors (1958–1962)","MERCEDES BENZ S-Klasse and predecessors (1957–1962)","MERCEDES BENZ S-Klasse and predecessors (1954–1959)","MERCEDES BENZ S-Klasse and predecessors (1952–1956)","MERCEDES BENZ S-Klasse and predecessors (1951–1957)","MERCEDES BENZ S-Klasse and predecessors (1951–1954)"],"MERCEDES BENZ SL AMG":["MERCEDES BENZ SL AMG (2016–2019)","MERCEDES BENZ SL AMG (2016–2018)","MERCEDES BENZ SL AMG (2012–2016)","MERCEDES BENZ SL AMG (2008–2012)","MERCEDES BENZ SL AMG (2008–2011)","MERCEDES BENZ SL AMG (2006–2008)","MERCEDES BENZ SL AMG (2004–2006)","MERCEDES BENZ SL AMG (2002–2006)","MERCEDES BENZ SL AMG (1999–2001)"],"MERCEDES BENZ SL Monogram Maybach":["MERCEDES BENZ SL Monogram Maybach (2025–н.в.)"],"MERCEDES BENZ SL-Klasse":["MERCEDES BENZ SL-Klasse (2016–2020)","MERCEDES BENZ SL-Klasse (2012–2016)","MERCEDES BENZ SL-Klasse (2008–2011)","MERCEDES BENZ SL-Klasse (2006–2008)","MERCEDES BENZ SL-Klasse (2001–2006)","MERCEDES BENZ SL-Klasse (1998–2001)","MERCEDES BENZ SL-Klasse (1995–1998)","MERCEDES BENZ SL-Klasse (1989–1995)","MERCEDES BENZ SL-Klasse (1971–1989)","MERCEDES BENZ SL-Klasse (1963–1971)","MERCEDES BENZ SL-Klasse (1958–1963)","MERCEDES BENZ SL-Klasse (1957–1963)","MERCEDES BENZ SL-Klasse (1954–1957)"],"MERCEDES BENZ SLC-Class":["MERCEDES BENZ SLC-Class (2016–2020)"],"MERCEDES BENZ SLK AMG":["MERCEDES BENZ SLK AMG (2012–2016)","MERCEDES BENZ SLK AMG (2008–2011)","MERCEDES BENZ SLK AMG (2006–2008)","MERCEDES BENZ SLK AMG (2004–2008)","MERCEDES BENZ SLK AMG (2000–2004)"],"MERCEDES BENZ SLK-Klasse":["MERCEDES BENZ SLK-Klasse (2011–2016)","MERCEDES BENZ SLK-Klasse (2008–2011)","MERCEDES BENZ SLK-Klasse (2000–2004)","MERCEDES BENZ SLK-Klasse (1996–2000)","MERCEDES BENZ SLK-Klasse (1955–1963)"],"MERCEDES BENZ SLR McLaren":["MERCEDES BENZ SLR McLaren (2009–2009)","MERCEDES BENZ SLR McLaren (2007–2009)","MERCEDES BENZ SLR McLaren (2006–2007)","MERCEDES BENZ SLR McLaren (2003–2007)"],"MERCEDES BENZ SLS AMG":["MERCEDES BENZ SLS AMG (2013–2014)","MERCEDES BENZ SLS AMG (2012–2014)","MERCEDES BENZ SLS AMG (2011–2014)","MERCEDES BENZ SLS AMG (2010–2015)"],"MERCEDES BENZ T-Class":["MERCEDES BENZ T-Class (2022–н.в.)"],"MERCEDES BENZ V-Class and predecessors":["MERCEDES BENZ V-Class and predecessors (2019–2023)","MERCEDES BENZ V-Class and predecessors (2014–2019)","MERCEDES BENZ V-Class and predecessors (1996–2003)"],"MERCEDES BENZ VANEO":["MERCEDES BENZ VANEO (2002–2006)"],"MERCEDES BENZ VIANO":["MERCEDES BENZ VIANO (2010–2014)","MERCEDES BENZ VIANO (2003–2010)"],"MERCEDES BENZ Vito":["MERCEDES BENZ Vito (2020–н.в.)"],"MERCEDES BENZ VLE":["MERCEDES BENZ VLE (2026–н.в.)"],"MERCEDES BENZ X-Class":["MERCEDES BENZ X-Class (2017–2020)"]},"Mercury":{"Cougar":["Cougar (1998–2002)"],"Grand Marquis":["Grand Marquis (2008–2011)","Grand Marquis (2002–2007)"],"Marauder":["Marauder (2003–2004)"],"Mariner":["Mariner (2008–2011)","Mariner (2007–2008)","Mariner (2004–2007)"],"Milan":["Milan (2009–2011)","Milan (2005–2008)"],"Montego":["Montego (2004–2007)"],"Monterey":["Monterey (2004–2006)"],"Mountaineer":["Mountaineer (2006–2010)"],"Sable":["Sable (2007–2009)"],"Villager":["Villager (1998–2002)","Villager (1992–1998)"]},"MG":{"F/ TF":["F/ TF (2002–2005)","F/ TF (1995–2001)"],"GS":["GS (2015–2019)"],"HS":["HS (2019–2024)"],"IM5":["IM5 (2025–н.в.)"],"IM6":["IM6 (2025–н.в.)"],"Marvel R":["Marvel R (2021–н.в.)"],"MG 3":["MG 3 (2024–н.в.)","MG 3 (2013–2018)"],"MG 4":["MG 4 (2023–н.в.)","MG 4 (2022–н.в.)"],"MG 5":["MG 5 (2021–н.в.)"],"MG 6":["MG 6 (2011–2016)"],"S5 EV":["S5 EV (2025–н.в.)"],"U9":["U9 (2025–н.в.)"],"XPower":["XPower (2004–2005)"],"ZR":["ZR 5 Doors (2004–2005)","ZR 5 Doors (2001–2004)","ZR 3 Doors (2004–2005)","ZR 3 Doors (2001–2004)"],"ZS":["ZS Sedan (2004–2005)","ZS Sedan (2001–2004)","ZS Hatchback (2004–2005)","ZS Hatchback (2002–2004)","ZS (2021–н.в.)","ZS (2017–2021)"],"ZT":["ZT (2004–2005)","ZT (2001–2004)"],"ZT-T":["ZT-T (2004–2005)","ZT-T (2001–2004)"]},"MINI":{"Aceman":["Aceman (2024–н.в.)"],"Classic":["Classic (2024–н.в.)","Classic (2021–2024)","Classic (1997–2000)"],"Clubman":["Clubman (2019–2023)","Clubman (2015–2019)","Clubman (2007–2015)"],"Clubvan":["Clubvan (2012–2014)"],"Convertible":["Convertible (2022–н.в.)","Convertible (2021–н.в.)","Convertible (2018–2021)","Convertible (2015–2018)","Convertible (2009–2015)","Convertible (2004–2009)"],"Countryman":["Countryman (2023–н.в.)","Countryman (2020–2023)","Countryman (2016–2020)","Countryman (2014–2016)","Countryman (2010–2014)"],"Coupe":["Coupe (2011–2015)"],"Hatch":["Hatch (2023–н.в.)","Hatch (2021–н.в.)","Hatch (2019–н.в.)","Hatch (2018–2021)","Hatch (2014–2018)","Hatch (2006–2014)","Hatch (2001–2006)","Hatch (1997–2000)"],"Paceman":["Paceman (2013–2016)"],"Roadster":["Roadster (2011–2015)"]},"Mitsubishi":{"3000 GT":["3000 GT (1994–2001)","3000 GT (1994–1999)","3000 GT (1990–1994)","3000 GT (1990–1993)"],"ASX / RVR / Outlander Sport":["ASX / RVR / Outlander Sport (2023–н.в.)","ASX / RVR / Outlander Sport (2019–2023)","ASX / RVR / Outlander Sport (2016–2019)","ASX / RVR / Outlander Sport (2012–2016)","ASX / RVR / Outlander Sport (2010–2012)"],"Attrage":["Attrage (2013–2024)"],"Carisma":["Carisma Sedan (1995–2004)"],"Colt":["Colt 5 Doors (2023–н.в.)","Colt 5 Doors (2008–2012)","Colt 5 Doors (2004–2008)","Colt 3 Doors (2008–2012)","Colt 3 Doors (2005–2008)","Colt 3 Doors (2004–2008)","Colt 3 Doors (1996–2004)","Colt 3 Doors (1992–1996)","Colt 3 Doors (1988–1992)"],"Colt CZC":["Colt CZC (2006–2012)"],"Eclipse":["Eclipse Spyder (2009–2012)","Eclipse Spyder (2006–2009)","Eclipse Spyder (2000–2005)","Eclipse Sportback (2026–н.в.)","Eclipse (2009–2012)","Eclipse (2005–2009)","Eclipse (2000–2005)","Eclipse (1995–1999)","Eclipse (1989–1994)"],"Eclipse Cross":["Eclipse Cross (2025–н.в.)","Eclipse Cross (2021–2025)","Eclipse Cross (2017–2021)"],"Endeavor":["Endeavor (2002–2007)"],"Galant":["Galant (2008–2012)","Galant (2004–2008)","Galant (1997–2004)","Galant (1993–1997)","Galant (1988–1993)"],"Galant Station":["Galant Station Wagon (1997–2001)"],"Grandis":["Grandis (2005–2011)"],"i-MiEV":["i-MiEV (2009–2021)"],"L 200":["L 200 (2015–2019)","L 200 (2005–2015)","L 200 (1995–2005)"],"L300":["L300 (1986–1994)"],"Lancer":["Lancer Hatchback (2008–2017)","Lancer Hatchback (2008–2011)","Lancer Hatchback (1988–1993)","Lancer (2016–2017)","Lancer (2008–2011)","Lancer (2007–2015)","Lancer (2003–2007)","Lancer (2000–2003)","Lancer (1992–1996)","Lancer (1988–1993)"],"Lancer Combi":["Lancer Combi (2003–2006)","Lancer Combi (1992–2001)","Lancer Combi (1988–1992)"],"Lancer Evolution":["Lancer Evolution (2007–2016)","Lancer Evolution (2005–2007)","Lancer Evolution (2003–2005)","Lancer Evolution (2000–2003)","Lancer Evolution (1999–2000)","Lancer Evolution (1998–1999)","Lancer Evolution (1996–1998)","Lancer Evolution (1995–1996)","Lancer Evolution (1994–1995)","Lancer Evolution (1992–1994)"],"Mirage":["Mirage (2019–2024)","Mirage (2016–2019)","Mirage (2012–2016)"],"Mirage G4":["Mirage G4 (2016–2019)","Mirage G4 (2013–2016)"],"Outlander / Airtrek":["Outlander / Airtrek (2021–н.в.)","Outlander / Airtrek (2016–2021)","Outlander / Airtrek (2012–2016)","Outlander / Airtrek (2007–2011)","Outlander / Airtrek (2003–2007)"],"Pajero":["Pajero 5 Doors (2006–2009)","Pajero 5 Doors (2004–2008)","Pajero 5 Doors (1999–2003)","Pajero 5 Doors (1992–1997)","Pajero 5 Doors (1986–1990)","Pajero 5 Doors (1983–1991)","Pajero 3 Doors (2006–2009)","Pajero 3 Doors (2003–2006)","Pajero 3 Doors (1999–2003)","Pajero 3 Doors (1992–1997)","Pajero 3 Doors (1982–1991)"],"Pajero Pinin / Shogun Pinin / Montero iO":["Pajero Pinin / Shogun Pinin / Montero iO (2001–2005)","Pajero Pinin / Shogun Pinin / Montero iO (1998–2007)"],"Raider":["Raider Double Cab (2005–2009)","Raider Crew Cab (2005–2009)"],"Sigma":["Sigma (1991–1996)"],"Space Runner":["Space Runner (1991–1999)"],"Space Star":["Space Star (2013–2017)","Space Star (2002–2006)"],"Starion":["Starion (1982–1991)"]},"Mitsuoka":{"Buddy":[],"Galue":[],"Himiko":[],"K-4":[],"Le-Seyde":[],"Like":[],"MC-1":[],"Nouera":[],"Nouera 6-02 Wagon":[],"Orochi":[],"Ray":[],"Rock Star":[],"Ryoga":[],"Viewt":[]},"Morgan":{"3 wheeler":["3 wheeler (2011–2021)"],"4/4 2 Seater":["4/4 2 Seater (2008–н.в.)"],"4/4 4 Seater":["4/4 4 Seater (2006–2011)"],"Aero":["Aero Coupe (2012–2016)"],"Aero 8":["Aero 8 (2015–2018)","Aero 8 (2008–2009)","Aero 8 (2004–2008)","Aero 8 (2001–2004)"],"Aero SuperSports":["Aero SuperSports (2009–2016)"],"AeroMax":["AeroMax (2005–2011)"],"Midsummer":[],"Plus 4":["Plus 4 (2022–н.в.)","Plus 4 (2020–2022)","Plus 4 (2006–2020)","Plus 4 (2005–2020)"],"Plus 8":["Plus 8 (2012–2018)"],"Plus Six":["Plus Six (2022–н.в.)","Plus Six (2019–2022)"],"Roadster":["Roadster (2006–2019)","Roadster (2004–2019)"]},"Morris":{"1/4 TON VAN":["1/4 TON VAN (1966–н.в.)"],"10/4":["10/4 (1933–н.в.)"],"1000 TRAVELLER":["1000 TRAVELLER (1968–н.в.)"],"1100":["1100 (1952–н.в.)"],"1300":["1300 (1968–н.в.)"],"1300 GT":["1300 GT (1970–н.в.)"],"250 JU":[],"8":["8 (1934–н.в.)"],"850":["850 (1960–н.в.)"],"Austin Metro":[],"Big Six":[],"Commercial J-type":[],"Commercial J4":[],"Commercial PV Van":[],"COOPER":["COOPER (1966–н.в.)"],"Cowley":[],"EIGHT":["EIGHT (1932–н.в.)"],"Eighteen":[],"Fifteen":[],"Fourteen":[],"Isis":[],"Ital":[],"J2":[],"LD Van":[],"M 8":["M 8 (1930–н.в.)"],"M8":["M8 (1935–н.в.)"],"Major":[],"Major 6":[],"Marina":[],"MINI":["MINI (1961–н.в.)"],"MINI 1000":["MINI 1000 (1968–н.в.)"],"MINI 850":["MINI 850 (1965–н.в.)"],"MINI CLUBMAN":["MINI CLUBMAN (1970–н.в.)"],"MINI COOPER":["MINI COOPER (1962–н.в.)"],"MINI COOPER S":["MINI COOPER S (1963–н.в.)"],"MINI MOKE":["MINI MOKE (1965–н.в.)"],"MINOR":["MINOR (1928–1934)"],"MINOR 1000":["MINOR 1000 (1951–н.в.)"],"MINOR 1000 COMB.":["MINOR 1000 COMB. (1958–н.в.)"],"MINOR 1000 CONVERTIBLE":[],"MINOR 1000 ESTATE":[],"MINOR 1000 SALOON":[],"MINOR 1000 TOURER":["MINOR 1000 TOURER (1956–н.в.)"],"MINOR 1000 TRAVELLER":["MINOR 1000 TRAVELLER (1957–н.в.)"],"MINOR SALOON":["MINOR SALOON (1931–н.в.)"],"MINOR TOURER":["MINOR TOURER (1932–н.в.)"],"MINOR TRAVELLER":["MINOR TRAVELLER (1955–н.в.)"],"MINOR VAN":["MINOR VAN (1960–н.в.)"],"OXFORD":["OXFORD (1928–н.в.)"],"Oxford bullnose":[],"Oxford Empire models":[],"Oxford Farina":[],"Oxford flatnose":[],"Oxford series II":[],"Oxford series III":[],"OXFORD SERIES VI":["OXFORD SERIES VI (1953–н.в.)"],"Oxford Six":[],"SALOON":["SALOON (1935–н.в.)"],"Six":[],"Six MS":[],"Sixteen":[],"TEN":["TEN (1932–н.в.)"],"TRAVELLER":["TRAVELLER (1956–н.в.)"],"Twelve":[]},"Москвич":{"2140":[],"2141":[],"3":[],"412":[]},"NIO":{"EC6":["EC6 (2020–н.в.)"],"EP9":["EP9 (2016–2019)"],"ES6":["ES6 (2018–2023)"],"ES8":["ES8 (2018–2020)"],"ET7":["ET7 (2020–н.в.)"]},"Nissan":{"100 NX":["100 NX (1991–1996)"],"200 SX":["200 SX (1994–2000)","200 SX (1989–1994)"],"300 ZX":["300 ZX (1990–1996)","300 ZX (1984–1989)"],"350Z":["350Z Roadster (2008–2009)","350Z Roadster (2005–2007)","350Z (2006–2008)","350Z (2002–2005)"],"370Z":["370Z Roadster (2012–2020)","370Z Roadster (2009–2012)","370Z (2012–2020)","370Z (2008–2012)"],"370Z Nismo":["370Z Nismo (2014–2021)","370Z Nismo (2013–2014)","370Z Nismo (2009–2012)"],"Almera / Pulsar":["Almera / Pulsar Sedan (2011–2019)","Almera / Pulsar Sedan (2000–2007)","Almera / Pulsar Sedan (1995–2000)","Almera / Pulsar 5 Doors (2014–2018)","Almera / Pulsar 5 Doors (2002–2007)","Almera / Pulsar 5 Doors (2000–2002)","Almera / Pulsar 5 Doors (1995–2000)","Almera / Pulsar 3 Doors (2002–2007)","Almera / Pulsar 3 Doors (2000–2002)","Almera / Pulsar 3 Doors (1995–2000)"],"Almera Tino":["Almera Tino (2000–2006)"],"Altima":["Altima (2022–н.в.)","Altima (2018–2022)","Altima (2012–2018)","Altima (2012–2013)","Altima (2007–2012)","Altima (2002–2006)","Altima (1998–2002)"],"Ariya":["Ariya (2024–н.в.)","Ariya (2020–н.в.)"],"Armada":["Armada (2025–н.в.)","Armada (2024–н.в.)","Armada (2020–2024)","Armada (2016–2020)","Armada (2008–2016)","Armada (2003–2008)"],"Bluebird":["Bluebird Sedan (1986–1990)","Bluebird Hatchback (1986–1990)"],"Bluebird Traveller":["Bluebird Traveller (1986–1990)"],"Cube":["Cube (2008–2019)"],"Elgrand":["Elgrand (2025–н.в.)"],"Grand Livina":["Grand Livina (2006–2013)"],"GT-R":["GT-R (2023–н.в.)","GT-R (2016–2022)","GT-R (2011–2016)","GT-R (2007–2011)","GT-R (1999–2002)","GT-R (1995–1998)","GT-R (1993–1994)","GT-R (1989–1994)","GT-R (1972–1973)","GT-R (1971–1972)","GT-R (1969–1972)"],"GT-R Nismo":["GT-R Nismo (2023–н.в.)","GT-R Nismo (2019–2022)","GT-R Nismo (2014–2016)"],"Juke":["Juke (2019–н.в.)","Juke (2010–2019)"],"Juke EV":["Juke EV (2026–н.в.)"],"Juke Nismo":["Juke Nismo (2013–2017)"],"Kicks":["Kicks (2024–н.в.)","Kicks (2020–2024)","Kicks (2016–2020)"],"Leaf":["Leaf (2025–н.в.)","Leaf (2022–2025)","Leaf (2017–2022)","Leaf (2010–2017)"],"Liberty":["Liberty (1999–2004)"],"Maxima":["Maxima (2018–2023)","Maxima (2016–2018)","Maxima (2009–2016)","Maxima (2004–2009)","Maxima (2000–2004)","Maxima (1995–2000)","Maxima (1989–1995)"],"Micra":["Micra 5 Doors (2025–н.в.)","Micra 5 Doors (2017–2020)","Micra 5 Doors (2013–2017)","Micra 5 Doors (2010–2013)","Micra 5 Doors (2007–2010)","Micra 5 Doors (2005–2007)","Micra 5 Doors (2003–2005)","Micra 5 Doors (2000–2003)","Micra 5 Doors (1998–2000)","Micra 5 Doors (1992–1998)","Micra 5 Doors (1989–1992)","Micra 3 Doors (2005–2007)","Micra 3 Doors (2003–2005)","Micra 3 Doors (2000–2003)","Micra 3 Doors (1998–2000)","Micra 3 Doors (1992–1998)","Micra 3 Doors (1989–1992)","Micra 3 Doors (1982–1989)"],"Micra C+C":["Micra C+C (2005–2008)"],"Murano":["Murano (2024–н.в.)","Murano (2018–2024)","Murano (2015–2018)","Murano (2008–2015)","Murano (2003–2007)"],"Murano CrossCabriolet":["Murano CrossCabriolet (2011–2014)"],"N7":["N7 (2024–н.в.)"],"Navara / Frontier":["Navara / Frontier King Cab (2019–2025)","Navara / Frontier King Cab (2018–2019)","Navara / Frontier King Cab (2015–2020)","Navara / Frontier King Cab (2009–2018)","Navara / Frontier King Cab (2005–2015)","Navara / Frontier Double Cab (2021–н.в.)","Navara / Frontier Double Cab (2019–2021)","Navara / Frontier Double Cab (2015–2020)","Navara / Frontier Double Cab (2005–2015)"],"Note":["Note (2017–2019)","Note (2013–2017)","Note (2008–2012)","Note (2005–2008)"],"NP300":["NP300 (2008–2015)","NP300 (2008–2014)"],"NV":["NV (2009–2019)"],"Pathfinder":["Pathfinder (2025–н.в.)","Pathfinder (2021–2025)","Pathfinder (2016–2021)","Pathfinder (2012–2016)","Pathfinder (2007–2012)","Pathfinder (2005–2007)","Pathfinder (2001–2005)"],"Patrol LWB":["Patrol LWB (2024–н.в.)","Patrol LWB (2014–2019)","Patrol LWB (2010–2014)","Patrol LWB (2004–2010)","Patrol LWB (1998–2004)","Patrol LWB (1988–1998)"],"Patrol SWB":["Patrol SWB (2004–2010)","Patrol SWB (1998–2004)","Patrol SWB (1988–1998)"],"Pixo":["Pixo (2009–2013)"],"Platina":["Platina (2006–2010)"],"Prairie":["Prairie (1989–1996)"],"Primera":["Primera Sedan (2002–2008)","Primera Sedan (1999–2002)","Primera Sedan (1996–1999)","Primera Sedan (1994–1996)","Primera Sedan (1990–1993)","Primera Hatchback (2002–2007)","Primera Hatchback (1999–2002)","Primera Hatchback (1996–1999)","Primera Hatchback (1994–1996)","Primera Hatchback (1990–1993)"],"Primera Break":["Primera Break (2002–2007)","Primera Break (1999–2002)","Primera Break (1998–1999)","Primera Break (1990–1997)"],"Qashqai":["Qashqai (2024–н.в.)","Qashqai (2021–2024)","Qashqai (2018–2021)","Qashqai (2013–2018)","Qashqai (2010–2013)","Qashqai (2007–2010)"],"Quest":["Quest (2011–2017)","Quest (2009–2011)","Quest (2004–2008)"],"Rogue":["Rogue (2023–н.в.)","Rogue (2020–2023)","Rogue (2019–2022)","Rogue (2016–2020)","Rogue (2013–2016)","Rogue (2007–2014)"],"Sakura":["Sakura (2022–н.в.)"],"Sentra":["Sentra (2025–н.в.)","Sentra (2023–2025)","Sentra (2019–2023)","Sentra (2015–2019)","Sentra (2012–2015)","Sentra (2006–2012)","Sentra (2004–2006)","Sentra (2000–2006)"],"Serena":["Serena (2016–2022)","Serena (2010–2016)","Serena (2005–2010)","Serena (1999–2012)","Serena (1991–2001)"],"Skyline":["Skyline (2006–2010)","Skyline (2002–2007)","Skyline (2001–2006)"],"Sunny":["Sunny Sedan (1993–1995)","Sunny Hatchback (1993–1995)","Sunny 3 Doors (1993–1995)","Sunny (2010–2019)"],"Sunny Traveller":["Sunny Traveller (1993–1996)"],"Teana":["Teana (2009–2013)","Teana (2003–2009)"],"Terrano":["Terrano 5 Doors (2013–2019)","Terrano 5 Doors (2002–2005)","Terrano 5 Doors (2000–2002)","Terrano 5 Doors (1996–2000)","Terrano 5 Doors (1993–1996)","Terrano 5 Doors (1990–1993)","Terrano 3 Doors (2002–2006)","Terrano 3 Doors (2000–2002)","Terrano 3 Doors (1996–2000)","Terrano 3 Doors (1993–1996)","Terrano 3 Doors (1988–1993)"],"Tiida / Versa":["Tiida / Versa Sedan (2022–н.в.)","Tiida / Versa Sedan (2019–2022)","Tiida / Versa Sedan (2011–2019)","Tiida / Versa Sedan (2006–2011)","Tiida / Versa (2006–2018)"],"Titan":["Titan King Cab (2009–2015)","Titan King Cab (2004–2009)","Titan Crew Cab (2019–2024)","Titan Crew Cab (2016–2019)","Titan Crew Cab (2015–2019)","Titan Crew Cab (2004–2015)"],"X-Trail":["X-Trail (2026–н.в.)","X-Trail (2022–2026)","X-Trail (2017–2022)","X-Trail (2014–2017)","X-Trail (2007–2013)","X-Trail (2003–2007)","X-Trail (2001–2003)"],"XTerra":["XTerra (2009–2015)","XTerra (2005–2008)","XTerra (2002–2005)"],"Z Nismo":["Z Nismo (2023–н.в.)","Z Nismo (2021–н.в.)"]},"Noble":{"M10":[],"M12":[],"M14":[],"M15":[],"M400":[],"M500":[],"M600":["M600 (2014–н.в.)"]},"Oldsmobile":{"442":["442 Convertible (1970–1971)"],"Alero":["Alero sedan (1999–2004)","Alero coupe (1999–2004)"],"Aurora":["Aurora (2000–2003)","Aurora (1994–1999)"],"Bravada":["Bravada (2001–2004)"],"Intrigue":["Intrigue (1997–2002)"],"Silhouette":["Silhouette (1996–2004)"],"Toronado":["Toronado (1985–1992)","Toronado (1979–1985)","Toronado (1971–1978)","Toronado (1966–1970)"]},"OMODA":{"7":["7 (2026–н.в.)"]},"Opel":{"Adam":["Adam (2013–2019)"],"Adam Rocks":["Adam Rocks (2013–2019)"],"Agila":["Agila (2008–2015)","Agila (2003–2007)","Agila (2000–2003)"],"Ampera":["Ampera (2016–2019)","Ampera (2011–2015)"],"Antara":["Antara (2010–2017)","Antara (2007–2010)"],"Astra":["Astra Sedan (2012–2015)","Astra Sedan (2007–2009)","Astra Sedan (1998–2004)","Astra Sedan (1994–1998)","Astra Sedan (1992–1994)","Astra Coupe (2000–2006)","Astra Cabriolet (2001–2006)","Astra Cabriolet (1995–1999)","Astra Cabriolet (1993–1994)","Astra 5 Doors (2026–н.в.)","Astra 5 Doors (2022–2026)","Astra 5 Doors (2021–2025)","Astra 5 Doors (2019–2021)","Astra 5 Doors (2015–2019)","Astra 5 Doors (2009–2015)","Astra 5 Doors (2007–2009)","Astra 5 Doors (2004–2007)","Astra 5 Doors (1998–2004)","Astra 5 Doors (1994–1998)","Astra 5 Doors (1991–1994)","Astra 3 Doors (2005–2009)","Astra 3 Doors (1998–2004)","Astra 3 Doors (1994–1998)","Astra 3 Doors (1991–1994)"],"Astra Caravan":["Astra Caravan (2004–2011)","Astra Caravan (2002–2004)","Astra Caravan (1998–2004)","Astra Caravan (1994–1998)"],"Astra GTC":["Astra GTC (2011–2018)"],"Astra OPC":["Astra OPC (2013–2018)","Astra OPC (2005–2009)","Astra OPC (2000–2004)"],"Astra Sports Tourer":["Astra Sports Tourer (2022–н.в.)","Astra Sports Tourer (2021–н.в.)","Astra Sports Tourer (2019–2021)","Astra Sports Tourer (2015–2019)","Astra Sports Tourer (2010–2015)"],"Astra Twin Top /":["Astra Twin Top / Cabriolet (2006–2011)"],"Calibra":["Calibra (1989–1997)"],"Cascada":["Cascada (2013–2019)"],"Combo":["Combo (2018–2023)","Combo (2011–2018)","Combo (2001–2011)"],"Corsa":["Corsa 5 Doors (2023–н.в.)","Corsa 5 Doors (2019–2023)","Corsa 5 Doors (2014–2019)","Corsa 5 Doors (2010–2014)","Corsa 5 Doors (2006–2010)","Corsa 5 Doors (2003–2006)","Corsa 5 Doors (2000–2003)","Corsa 5 Doors (1997–2000)","Corsa 5 Doors (1993–1997)","Corsa 3 Doors (2014–2019)","Corsa 3 Doors (2010–2014)","Corsa 3 Doors (2006–2010)","Corsa 3 Doors (2003–2006)","Corsa 3 Doors (2000–2003)","Corsa 3 Doors (1997–2000)","Corsa 3 Doors (1993–1997)"],"Corsa GSE":["Corsa GSE (2026–н.в.)"],"Corsa OPC":["Corsa OPC (2015–2019)","Corsa OPC (2007–2015)"],"Crossland":["Crossland (2020–н.в.)","Crossland (2017–2020)"],"Frontera":["Frontera (2024–н.в.)","Frontera (1998–2004)","Frontera (1995–1998)","Frontera (1993–1995)","Frontera (1992–1995)"],"Grandland":["Grandland (2024–н.в.)","Grandland (2021–2024)","Grandland (2017–2021)"],"GT":["GT (2007–2009)","GT (1968–1973)"],"Insignia":["Insignia (2019–2022)","Insignia (2017–2019)","Insignia (2013–2017)","Insignia (2008–2013)"],"Insignia Country Tourer":["Insignia Country Tourer (2013–2017)"],"Insignia GSi":["Insignia GSi (2017–2020)"],"Insignia OPC":["Insignia OPC (2009–2013)"],"Insignia Sports Tourer":["Insignia Sports Tourer (2017–2020)","Insignia Sports Tourer (2009–2013)"],"Insignia Sports Tourer GSi":["Insignia Sports Tourer GSi (2017–2020)"],"Insignia Sports Tourer OPC":["Insignia Sports Tourer OPC (2013–2017)","Insignia Sports Tourer OPC (2009–2013)"],"Kadett":["Kadett Sedan (1985–1991)","Kadett Cabriolet (1987–1993)","Kadett 5 Doors (1984–1991)","Kadett 3 Doors (1984–1991)"],"Kadett Caravan":["Kadett Caravan (1984–1991)"],"Karl":["Karl (2015–2019)"],"Manta":["Manta (1975–1989)"],"Meriva":["Meriva (2014–2017)","Meriva (2010–2014)","Meriva (2006–2009)","Meriva (2005–2010)","Meriva (2003–2005)"],"Mokka":["Mokka (2024–н.в.)","Mokka (2020–н.в.)","Mokka (2016–2020)","Mokka (2012–2016)"],"Monterey":["Monterey (1992–1998)"],"Monza":["Monza (1983–1987)"],"Omega":["Omega Sedan (1999–2003)","Omega Sedan (1994–1999)","Omega Sedan (1986–1994)"],"Omega Caravan":["Omega Caravan (1999–2003)","Omega Caravan (1994–1999)","Omega Caravan (1986–1994)"],"Rekord":["Rekord Sedan (1982–1986)","Rekord Sedan (1977–1982)"],"Rekord Caravan":["Rekord Caravan (1982–1986)","Rekord Caravan (1977–1982)"],"Rocks-e":["Rocks-e (2021–н.в.)"],"Senator":["Senator (1987–1993)","Senator (1983–1987)"],"Signum":["Signum (2005–2008)","Signum (2003–2005)"],"Sintra":["Sintra (1997–1999)"],"Speedster":["Speedster (2001–2005)"],"Tigra":["Tigra (2005–2009)","Tigra (1994–2000)"],"Vectra":["Vectra Sedan (2005–2008)","Vectra Sedan (2002–2005)","Vectra Sedan (1999–2002)","Vectra Sedan (1995–1999)","Vectra Sedan (1992–1995)","Vectra Sedan (1988–1992)","Vectra Hatchback (2005–2008)","Vectra Hatchback (2002–2005)","Vectra Hatchback (1999–2002)","Vectra Hatchback (1995–1999)","Vectra Hatchback (1992–1995)","Vectra Hatchback (1988–1992)"],"Vectra Caravan":["Vectra Caravan (2005–2008)","Vectra Caravan (2002–2005)","Vectra Caravan (1999–2002)","Vectra Caravan (1996–1999)"],"Vectra OPC":["Vectra OPC (2005–2008)"],"Zafira":["Zafira (2019–н.в.)","Zafira (2016–2019)","Zafira (2011–2016)","Zafira (2008–2014)","Zafira (2006–2008)","Zafira (2005–2009)","Zafira (2003–2005)","Zafira (2001–2005)","Zafira (1999–2003)"]},"ORA":{"Black Cat":[],"Funky Cat":[],"Good Cat":[],"Lightning Cat":[]},"Pagani":{"Huayra":["Huayra Roadster (2019–2022)","Huayra Roadster (2017–2019)","Huayra (2012–2018)"],"Imola":["Imola (2020–н.в.)"],"Utopia":["Utopia (2022–н.в.)"],"Zonda":["Zonda Roadster (2003–2006)"],"Zonda Cinque":["Zonda Cinque Roadster (2009–2010)","Zonda Cinque (2008–2009)"],"Zonda F":["Zonda F Roadster (2006–2009)","Zonda F (2005–2010)"],"Zonda S":["Zonda S (2002–2006)"]},"Panoz":{"Avezzano":["Avezzano (2017–н.в.)"],"Esperante":["Esperante (1999–2007)"],"Esperante GT":["Esperante GT (2000–2007)"],"Esperante GTLM":["Esperante GTLM (2003–2007)"],"Roadster":["Roadster (1992–1995)"]},"Perodua":{"Alza":["Alza (2018–2022)","Alza (2014–2018)","Alza (2009–2014)"],"Aruz":["Aruz (2019–н.в.)"],"Axia":["Axia (2019–2023)","Axia (2017–2019)","Axia (2014–2017)"],"Bezza":["Bezza (2019–2025)","Bezza (2016–2019)"],"Myvi":["Myvi (2015–2017)"]},"Peugeot":{"1007":["1007 (2007–2009)"],"104":["104 (1972–1988)"],"106":["106 (1996–2003)","106 (1993–1996)","106 (1991–1996)"],"107":["107 5 Doors (2008–2014)","107 5 Doors (2005–2008)","107 3 Doors (2008–2014)","107 3 Doors (2005–2008)"],"108":["108 (2014–2022)"],"2008":["2008 (2023–н.в.)","2008 (2019–2023)","2008 (2016–2019)","2008 (2013–2016)"],"205":["205 (1986–1994)","205 (1984–1998)","205 (1984–1994)","205 (1984–1985)","205 (1983–1998)"],"206":["206 Sedan (2006–2012)","206 5 Doors (2002–2010)","206 5 Doors (1998–2002)","206 3 Doors (2003–2006)","206 3 Doors (2002–2010)","206 3 Doors (1998–2002)"],"206 CC":["206 CC (2001–2007)"],"206 SW":["206 SW (2002–2007)"],"206+":["206+ 5 Doors (2009–2012)","206+ 3 Doors (2009–2013)"],"207":["207 5 Doors (2009–2012)","207 5 Doors (2006–2009)","207 3 Doors (2009–2012)","207 3 Doors (2007–2009)","207 3 Doors (2006–2009)"],"207 CC":["207 CC (2009–2014)","207 CC (2007–2009)"],"207 SW":["207 SW (2008–2012)","207 SW (2007–2012)"],"208":["208 5 doors (2023–н.в.)","208 5 doors (2019–2023)","208 5 doors (2015–2019)","208 5 doors (2012–2015)","208 3 doors (2015–2018)","208 3 doors (2012–2015)"],"208 GTI":["208 GTI (2015–2018)","208 GTI (2013–2015)"],"208 XY":["208 XY (2013–2015)"],"3008":["3008 (2023–н.в.)","3008 (2020–2024)","3008 (2016–2020)","3008 (2013–2016)","3008 (2009–2013)"],"301":["301 (2017–н.в.)","301 (2012–2016)"],"306":["306 (1997–2003)","306 (1997–2002)","306 (1997–2001)","306 (1996–2000)","306 (1994–1997)","306 (1993–1997)"],"307":["307 Sedan (2006–2008)","307 5 Doors (2005–2008)","307 5 Doors (2001–2005)","307 3 Doors (2005–2008)","307 3 Doors (2001–2005)"],"307 CC":["307 CC (2005–2008)","307 CC (2003–2005)"],"307 SW":["307 SW (2005–2008)","307 SW (2002–2005)"],"308":["308 5 Doors (2025–н.в.)","308 5 Doors (2021–2025)","308 5 Doors (2017–2021)","308 5 Doors (2017–2020)","308 5 Doors (2015–2017)","308 5 Doors (2014–2017)","308 5 Doors (2013–2017)","308 5 Doors (2008–2013)","308 3 Doors (2008–2013)"],"308 CC":["308 CC (2011–2015)","308 CC (2008–2011)"],"308 SW":["308 SW (2025–н.в.)","308 SW (2021–2025)","308 SW (2017–2021)","308 SW (2017–2020)","308 SW (2014–2017)","308 SW (2008–2013)"],"4007":["4007 (2007–2012)"],"4008":["4008 (2012–2017)"],"405":["405 (1988–1996)","405 (1987–1996)"],"406":["406 Coupe (2003–2004)","406 Coupe (1997–2003)","406 (1999–2004)","406 (1995–1999)"],"406 Break":["406 Break (1999–2004)","406 Break (1996–1999)"],"407":["407 Coupe (2005–2008)","407 (2004–2010)"],"407 SW":["407 SW (2004–2010)"],"408":["408 Sedan (2010–2014)","408 Fastback (2026–н.в.)","408 Fastback (2022–2025)"],"5008":["5008 (2024–н.в.)","5008 (2020–2025)","5008 (2016–2020)","5008 (2013–2016)","5008 (2009–2013)"],"504":["504 (1974–1982)","504 (1973–1982)","504 (1968–1982)"],"505":["505 (1982–1992)","505 (1979–1992)"],"508":["508 (2023–н.в.)","508 (2020–н.в.)","508 (2018–2023)","508 (2014–2018)","508 (2010–2014)"],"508 RXH":["508 RXH (2014–2018)","508 RXH (2011–2014)"],"508 SW":["508 SW (2023–н.в.)","508 SW (2020–н.в.)","508 SW (2018–2023)","508 SW (2014–2018)","508 SW (2010–2014)"],"604":["604 (1975–1986)"],"605":["605 (1994–1999)","605 (1989–1994)"],"607":["607 (2005–2010)","607 (2000–2005)"],"806":["806 (1998–2002)","806 (1994–1998)"],"807":["807 (2002–2008)"],"Hoggar":["Hoggar (2010–2014)"],"iOn":["iOn (2010–2012)"],"Landtrek":["Landtrek (2020–н.в.)"],"Partner Combi":["Partner Combi (2002–2008)"],"Pick Up":["Pick Up (2017–2020)"],"RCZ":["RCZ (2013–2015)","RCZ (2009–2013)"],"RCZ R":["RCZ R (2013–2015)"],"RIFTER":["RIFTER (2018–2023)"],"Tepee":["Tepee (2008–2017)","Tepee (2008–2012)","Tepee (2007–2012)"],"Traveller":["Traveller (2016–н.в.)"]},"Pininfarina":{"B95":["B95 (2023–н.в.)"],"Battista":["Battista (2019–2025)"]},"Plymouth":{"ACCLAIM":["ACCLAIM (1988–1994)"],"BREEZE":["BREEZE (1995–2000)"],"LASER":["LASER (1989–1994)"],"NEON":["NEON SEDAN (1994–1999)","NEON COUPE (1994–1999)"],"Valiant":["Valiant (1967–1973)"],"VOYAGER":["VOYAGER (1995–2000)","VOYAGER (1990–1995)","VOYAGER (1984–1990)"]},"Polaris":{"D BAT 400 4X4":[],"GENERAL":["GENERAL (2019–н.в.)"],"HAWKEYE":[],"HAWKEYE 300 E":["HAWKEYE 300 E (2005–н.в.)"],"MAGNUM":[],"OUTLAW":["OUTLAW (2006–н.в.)"],"OUTLAW 525":["OUTLAW 525 (2007–н.в.)"],"OUTLAW 525 S":["OUTLAW 525 S (2008–н.в.)"],"PHOENIX":[],"PHOENIX 200 QUAD":["PHOENIX 200 QUAD (2005–н.в.)"],"PHOENIX 200E":["PHOENIX 200E (2008–н.в.)"],"PREDATOR 500":["PREDATOR 500 (2004–н.в.)"],"PREDATOR 500E":["PREDATOR 500E (2005–н.в.)"],"RANGER":["RANGER (2003–н.в.)"],"RANGER 1000":["RANGER 1000 (2009–н.в.)"],"RANGER 400":["RANGER 400 (2009–н.в.)"],"RANGER 500":["RANGER 500 (2026–н.в.)"],"RANGER 500 4X4":[],"RANGER 570":["RANGER 570 (2015–н.в.)"],"RANGER 570 MS E":["RANGER 570 MS E (2018–н.в.)"],"RANGER 900":[],"RANGER CREW 1000":["RANGER CREW 1000 (2017–н.в.)"],"RANGER DIESEL":["RANGER DIESEL (2020–н.в.)"],"RANGER DIESEL 1000":["RANGER DIESEL 1000 (2014–н.в.)"],"RANGER EV":["RANGER EV (2002–н.в.)"],"RANGER EV E":[],"RANGER EV KINETIC":[],"RANGER RZR":["RANGER RZR (2008–н.в.)"],"RANGER RZR 900 S":["RANGER RZR 900 S (2016–н.в.)"],"RANGER RZR PRO XP":["RANGER RZR PRO XP (2020–н.в.)"],"RANGER RZR S 1000":["RANGER RZR S 1000 (2019–н.в.)"],"RANGER RZR TURBO R":["RANGER RZR TURBO R (2022–н.в.)"],"RANGER RZR XP 1000":["RANGER RZR XP 1000 (2014–н.в.)"],"RANGER RZR XP 1000 TURBO":["RANGER RZR XP 1000 TURBO (2014–н.в.)"],"RANGER SP 570":["RANGER SP 570 (2025–н.в.)"],"RANGER XP":[],"RANGER XP 1000":["RANGER XP 1000 (2018–н.в.)"],"RAZOR 570":["RAZOR 570 (2018–н.в.)"],"RZR":["RZR (2015–н.в.)"],"RZR 570 E":["RZR 570 E (2012–н.в.)"],"RZR XP":[],"SAWTOOTH":[],"SAWTOOTH 200 QUAD":["SAWTOOTH 200 QUAD (2006–н.в.)"],"SCRAMBLER 1000":["SCRAMBLER 1000 (2015–н.в.)"],"SCRAMBLER 1000 S":["SCRAMBLER 1000 S (2020–н.в.)"],"SCRAMBLER 500 E":["SCRAMBLER 500 E (2008–н.в.)"],"SCRAMBLER XP 1000 S":["SCRAMBLER XP 1000 S (2022–н.в.)"],"SCRAMBLER XP 850 H.O":["SCRAMBLER XP 850 H.O (2013–н.в.)"],"SCRAMBLER XP1000 ESP":["SCRAMBLER XP1000 ESP (2014–н.в.)"],"Slingshot":[],"SPORT 400":["SPORT 400 (1997–н.в.)"],"SPORTSMAN":["SPORTSMAN (1998–н.в.)"],"SPORTSMAN  1000 S":["SPORTSMAN  1000 S (2020–н.в.)"],"SPORTSMAN 1000":["SPORTSMAN 1000 (2012–н.в.)"],"SPORTSMAN 500":["SPORTSMAN 500 (1994–н.в.)"],"SPORTSMAN 500 E":["SPORTSMAN 500 E (2005–н.в.)"],"SPORTSMAN 570":["SPORTSMAN 570 (2014–н.в.)"],"SPORTSMAN 570 (EPS)":["SPORTSMAN 570 (EPS) (2022–н.в.)"],"SPORTSMAN 570 EPS":["SPORTSMAN 570 EPS (2014–н.в.)"],"SPORTSMAN 800":["SPORTSMAN 800 (2006–н.в.)"],"SPORTSMAN 800 E":["SPORTSMAN 800 E (2006–н.в.)"],"SPORTSMAN 800 E/5":["SPORTSMAN 800 E/5 (2006–н.в.)"],"SPORTSMAN 850 E":["SPORTSMAN 850 E (2009–н.в.)"],"SPORTSMAN ACE":["SPORTSMAN ACE (2014–н.в.)"],"SPORTSMAN FOREST 500":["SPORTSMAN FOREST 500 (2011–н.в.)"],"SPORTSMAN FOREST 570":["SPORTSMAN FOREST 570 (2013–н.в.)"],"SPORTSMAN FOREST 800":["SPORTSMAN FOREST 800 (2012–н.в.)"],"SPORTSMAN FOREST 850":["SPORTSMAN FOREST 850 (2011–н.в.)"],"SPORTSMAN XP 1000 S":["SPORTSMAN XP 1000 S (2022–н.в.)"],"TRAIL BOSS 330 E":["TRAIL BOSS 330 E (2005–н.в.)"]},"Polestar":{"1":["1 (2019–2022)"],"2":["2 (2023–н.в.)","2 (2019–2023)"],"3":["3 (2022–н.в.)"],"4":["4 (2023–н.в.)"],"5":["5 (2025–н.в.)"]},"Pontiac":{"Aztek":["Aztek (2000–2005)"],"Bonneville":["Bonneville (2004–2005)","Bonneville (2000–2003)","Bonneville (1961–1964)","Bonneville (1959–1960)","Bonneville (1958–1958)"],"Fiero":["Fiero (1985–1988)"],"Firebird":["Firebird (2000–2002)","Firebird (1995–1997)","Firebird (1994–1997)","Firebird (1990–1994)","Firebird (1982–1992)","Firebird (1970–1978)","Firebird (1967–1969)"],"G3":["G3 (2009–2011)"],"G5":["G5 (2007–2010)","G5 (2004–2010)"],"G6":["G6 Coupe (2008–2010)","G6 Convertible (2008–2010)","G6 (2008–2010)","G6 (2006–2008)","G6 (2004–2008)"],"G8":["G8 (2007–2009)"],"Grand Am":["Grand Am (1998–2005)"],"Grand Prix":["Grand Prix (2003–2008)","Grand Prix (1997–2004)","Grand Prix (1996–2003)","Grand Prix (1990–1994)","Grand Prix (1990–1992)"],"GTO":["GTO (2003–2006)","GTO (1970–1974)","GTO (1968–1970)","GTO (1967–1968)","GTO (1965–1968)","GTO (1964–1965)"],"Montana":["Montana (2005–2009)","Montana (2000–2005)"],"Solstice":["Solstice (2008–2009)","Solstice (2005–2009)"],"Sunfire":["Sunfire Sedan (1999–2002)","Sunfire Sedan (1994–1999)","Sunfire Coupe (2001–2005)","Sunfire Coupe (2000–2002)"],"Sunfire Cabrio":["Sunfire Cabrio (1994–1999)"],"Torrent":["Torrent (2005–2009)"],"Trans Sport":["Trans Sport (1990–1996)"],"Vibe":["Vibe (2008–2010)","Vibe (2003–2007)","Vibe (2002–2010)"]},"Porsche":{"718":["718 Spyder (2023–н.в.)","718 Spyder (2019–2023)"],"718 Boxster":["718 Boxster (2018–2025)","718 Boxster (2016–н.в.)"],"718 Boxster GTS":["718 Boxster GTS (2019–н.в.)","718 Boxster GTS (2017–н.в.)"],"718 Boxster S":["718 Boxster S (2016–н.в.)"],"718 Cayman":["718 Cayman (2018–2025)","718 Cayman (2016–н.в.)"],"718 Cayman GT4":["718 Cayman GT4 (2021–н.в.)","718 Cayman GT4 (2019–2023)","718 Cayman GT4 (2015–2019)"],"718 Cayman GTS":["718 Cayman GTS (2019–н.в.)","718 Cayman GTS (2017–н.в.)"],"718 Cayman S":["718 Cayman S (2016–н.в.)"],"911 Carrera":["911 Carrera Cabriolet (2024–н.в.)","911 Carrera Cabriolet (2019–2024)","911 Carrera Cabriolet (2015–2019)","911 Carrera Cabriolet (2012–2015)","911 Carrera Cabriolet (2008–2012)","911 Carrera Cabriolet (2005–2008)","911 Carrera Cabriolet (1998–2001)","911 Carrera Cabriolet (1994–1997)","911 Carrera Cabriolet (1989–1993)","911 Carrera Cabriolet (1983–1989)","911 Carrera (2015–2019)","911 Carrera (2012–2015)","911 Carrera (2008–2012)","911 Carrera (2004–2008)","911 Carrera (2001–2004)","911 Carrera (1997–2001)","911 Carrera (1993–1997)","911 Carrera (1989–1993)","911 Carrera (1973–1989)","911 Carrera (1965–1969)","911 Carrera (1964–1973)"],"911 Carrera 4":["911 Carrera 4 Cabriolet (2012–2016)","911 Carrera 4 Cabriolet (2008–2011)","911 Carrera 4 Cabriolet (2005–2008)","911 Carrera 4 Cabriolet (2001–2004)","911 Carrera 4 Cabriolet (1998–2001)","911 Carrera 4 (2012–2015)","911 Carrera 4 (2008–2012)","911 Carrera 4 (2005–2008)","911 Carrera 4 (2001–2005)","911 Carrera 4 (1998–2001)","911 Carrera 4 (1994–1997)","911 Carrera 4 (1988–1993)"],"911 Carrera 4 GTS":["911 Carrera 4 GTS Cabriolet (2014–2018)","911 Carrera 4 GTS (2024–н.в.)","911 Carrera 4 GTS (2021–2024)","911 Carrera 4 GTS (2014–2018)"],"911 Carrera 4S":["911 Carrera 4S Cabriolet (2018–2025)","911 Carrera 4S Cabriolet (2012–2018)","911 Carrera 4S Cabriolet (2008–2012)","911 Carrera 4S Cabriolet (2005–2008)","911 Carrera 4S Cabriolet (2003–2005)","911 Carrera 4S (2018–2025)","911 Carrera 4S (2012–2018)","911 Carrera 4S (2008–2012)","911 Carrera 4S (2005–2008)","911 Carrera 4S (2001–2005)","911 Carrera 4S (1995–1998)"],"911 Carrera GTS":["911 Carrera GTS Cabriolet (2014–2016)","911 Carrera GTS Cabriolet (2010–2011)","911 Carrera GTS (2014–2021)","911 Carrera GTS (2010–2011)"],"911 Carrera RS":["911 Carrera RS (1995–1996)","911 Carrera RS (1993–1994)","911 Carrera RS (1991–1992)","911 Carrera RS (1972–1973)"],"911 Carrera S":["911 Carrera S Cabriolet (2015–2018)","911 Carrera S Cabriolet (2012–2015)","911 Carrera S Cabriolet (2008–2011)","911 Carrera S Cabriolet (2005–2008)","911 Carrera S (2019–2024)","911 Carrera S (2015–2019)","911 Carrera S (2012–2015)","911 Carrera S (2008–2011)","911 Carrera S (2004–2008)","911 Carrera S (1995–1997)"],"911 Carrera T":["911 Carrera T (2022–н.в.)","911 Carrera T (2017–2022)"],"911 GT2":["911 GT2 (2007–2009)","911 GT2 (2001–2006)","911 GT2 (1995–1997)"],"911 GT2 RS":["911 GT2 RS (2017–2019)","911 GT2 RS (2010–2012)"],"911 GT3":["911 GT3 (2024–н.в.)","911 GT3 (2022–н.в.)","911 GT3 (2021–2024)","911 GT3 (2017–2021)","911 GT3 (2013–2017)","911 GT3 (2009–2011)","911 GT3 (2006–2009)","911 GT3 (2003–2006)","911 GT3 (1999–2001)"],"911 GT3 RS":["911 GT3 RS (2018–2019)","911 GT3 RS (2016–2018)","911 GT3 RS (2011–2013)","911 GT3 RS (2009–2011)","911 GT3 RS (2006–2009)","911 GT3 RS (2004–2006)"],"911 GT3 S-C":[],"911 R":["911 R (2016–2019)"],"911 Sport Classic":["911 Sport Classic (2010–2012)"],"911 Targa":["911 Targa (1995–1997)","911 Targa (1989–1993)","911 Targa (1974–1989)","911 Targa (1967–1973)"],"911 Targa 4":["911 Targa 4 (2020–н.в.)","911 Targa 4 (2016–2020)","911 Targa 4 (2014–2016)","911 Targa 4 (2008–2013)","911 Targa 4 (2006–2008)"],"911 Targa 4 GTS":["911 Targa 4 GTS (2021–н.в.)","911 Targa 4 GTS (2015–2021)"],"911 Targa 4S":["911 Targa 4S (2020–н.в.)","911 Targa 4S (2014–2020)","911 Targa 4S (2008–2013)","911 Targa 4S (2006–2008)"],"911 Turbo":["911 Turbo Cabriolet (2016–2020)","911 Turbo Cabriolet (2013–2016)","911 Turbo Cabriolet (2009–2011)","911 Turbo Cabriolet (2007–2009)","911 Turbo Cabriolet (2004–2007)","911 Turbo Cabriolet (1987–1989)","911 Turbo (2020–н.в.)","911 Turbo (2016–2020)","911 Turbo (2013–2016)","911 Turbo (2009–2011)","911 Turbo (2006–2009)","911 Turbo (2000–2006)","911 Turbo (1995–1997)","911 Turbo (1990–1995)","911 Turbo (1981–1989)","911 Turbo (1977–1989)","911 Turbo (1974–1977)"],"911 Turbo S":["911 Turbo S Cabriolet (2025–н.в.)","911 Turbo S Cabriolet (2020–2025)","911 Turbo S Cabriolet (2016–2020)","911 Turbo S Cabriolet (2013–2016)","911 Turbo S Cabriolet (2010–2011)","911 Turbo S Cabriolet (2004–2006)","911 Turbo S (2025–н.в.)","911 Turbo S (2020–2025)","911 Turbo S (2016–2020)","911 Turbo S (2013–2016)","911 Turbo S (2010–2011)","911 Turbo S (2004–2005)"],"918":["918 (2013–2015)"],"928":["928 (1978–1982)"],"928 GT":["928 GT (1989–1991)"],"928 GTS":["928 GTS (1992–1995)"],"928 S":["928 S (1986–1991)","928 S (1980–1986)"],"944":["944 (1981–1990)"],"944 S":["944 S (1988–1991)","944 S (1986–1988)"],"944 Turbo":["944 Turbo (1985–1990)"],"959":["959 (1987–1988)"],"968":["968 Cabriolet (1991–1995)","968 (1992–1995)","968 (1991–1995)"],"968 Turbo S":["968 Turbo S (1993–1994)"],"Boxster":["Boxster Spyder (2015–2019)","Boxster Spyder (2009–2011)","Boxster (2012–2016)","Boxster (2008–2011)","Boxster (2004–2008)","Boxster (2002–2005)","Boxster (1996–2002)"],"Boxster S":["Boxster S (2012–2016)","Boxster S (2008–2011)","Boxster S (2004–2008)","Boxster S (2002–2005)","Boxster S (1999–2002)"],"Carrera GT":["Carrera GT (2003–2006)"],"Cayenne":["Cayenne Coupe (2023–н.в.)","Cayenne Coupe (2019–2023)","Cayenne (2023–н.в.)","Cayenne (2018–2023)","Cayenne (2017–2023)","Cayenne (2015–2017)","Cayenne (2010–2015)","Cayenne (2007–2009)","Cayenne (2002–2007)"],"Cayenne Diesel":["Cayenne Diesel (2014–2017)","Cayenne Diesel (2010–2014)","Cayenne Diesel (2008–2010)"],"Cayenne Electric":["Cayenne Electric (2026–н.в.)"],"Cayenne GTS":["Cayenne GTS Coupe (2020–н.в.)","Cayenne GTS (2024–н.в.)","Cayenne GTS (2020–2024)","Cayenne GTS (2014–2018)","Cayenne GTS (2012–2014)","Cayenne GTS (2008–2010)"],"Cayenne S":["Cayenne S (2023–н.в.)","Cayenne S (2017–2023)","Cayenne S (2014–2017)","Cayenne S (2010–2014)","Cayenne S (2007–2009)","Cayenne S (2002–2007)"],"Cayenne S Diesel":["Cayenne S Diesel (2014–2017)","Cayenne S Diesel (2012–2014)"],"Cayenne S E-Hybrid":["Cayenne S E-Hybrid (2014–2019)"],"Cayenne S Electric":["Cayenne S Electric (2026–н.в.)"],"Cayenne S Hybrid":["Cayenne S Hybrid (2010–2014)"],"Cayenne S TransSyberia":["Cayenne S TransSyberia (2009–2011)"],"Cayenne Turbo":["Cayenne Turbo Coupe (2019–2023)","Cayenne Turbo (2017–2023)","Cayenne Turbo (2014–2017)","Cayenne Turbo (2010–2014)","Cayenne Turbo (2007–2009)","Cayenne Turbo (2002–2007)"],"Cayenne Turbo E-Hybrid":["Cayenne Turbo E-Hybrid Coupe (2023–н.в.)","Cayenne Turbo E-Hybrid (2023–н.в.)"],"Cayenne Turbo Electric":["Cayenne Turbo Electric (2026–н.в.)"],"Cayenne Turbo S":["Cayenne Turbo S (2015–2017)","Cayenne Turbo S (2012–2014)","Cayenne Turbo S (2008–2009)","Cayenne Turbo S (2006–2007)"],"Cayenne Turbo S E-Hybrid":["Cayenne Turbo S E-Hybrid (2019–2023)"],"Cayman":["Cayman (2012–2016)","Cayman (2009–2012)","Cayman (2006–2009)"],"Cayman R":["Cayman R (2010–2011)"],"Cayman S":["Cayman S (2012–2016)","Cayman S (2009–2012)","Cayman S (2005–2008)"],"Macan":["Macan (2018–2024)","Macan (2014–2018)"],"Macan 4 Electric":["Macan 4 Electric (2024–н.в.)"],"Macan GTS":["Macan GTS (2025–н.в.)","Macan GTS (2021–2025)","Macan GTS (2019–2021)","Macan GTS (2015–2019)"],"Macan S":["Macan S (2021–н.в.)","Macan S (2018–2021)","Macan S (2014–2018)"],"Macan S Diesel":["Macan S Diesel (2014–2018)"],"Macan T":["Macan T (2022–н.в.)"],"Macan Turbo":["Macan Turbo (2019–2021)","Macan Turbo (2014–2019)"],"Macan Turbo Electric":["Macan Turbo Electric (2024–н.в.)"],"Panamera":["Panamera (2020–2023)","Panamera (2016–2020)","Panamera (2013–2016)","Panamera (2009–2013)"],"Panamera 4":["Panamera 4 (2023–н.в.)","Panamera 4 (2020–2023)","Panamera 4 (2016–2020)","Panamera 4 (2013–2016)","Panamera 4 (2009–2013)"],"Panamera 4 E-Hybrid":["Panamera 4 E-Hybrid (2016–2020)"],"Panamera 4 E-Hybrid Sport Turismo":["Panamera 4 E-Hybrid Sport Turismo (2017–2020)"],"Panamera 4 Sport Turismo":["Panamera 4 Sport Turismo (2017–2020)"],"Panamera 4S":["Panamera 4S (2016–2020)","Panamera 4S (2013–2016)","Panamera 4S (2009–2013)"],"Panamera 4S Diesel":["Panamera 4S Diesel (2016–2020)"],"Panamera 4S Diesel Sport Turismo":["Panamera 4S Diesel Sport Turismo (2017–2020)"],"Panamera 4S E-Hybrid":["Panamera 4S E-Hybrid (2020–н.в.)"],"Panamera 4S Sport Turismo":["Panamera 4S Sport Turismo (2017–2020)"],"Panamera Diesel":["Panamera Diesel (2013–2016)","Panamera Diesel (2011–2013)"],"Panamera GTS":["Panamera GTS (2020–н.в.)","Panamera GTS (2018–2020)","Panamera GTS (2013–2016)","Panamera GTS (2011–2013)"],"Panamera GTS Sport Turismo":["Panamera GTS Sport Turismo (2020–н.в.)","Panamera GTS Sport Turismo (2018–2020)"],"Panamera S":["Panamera S (2013–2016)","Panamera S (2009–2013)"],"Panamera S E-Hybrid":["Panamera S E-Hybrid (2013–2016)"],"Panamera S Hybrid":["Panamera S Hybrid (2011–2013)"],"Panamera Turbo":["Panamera Turbo (2016–2020)","Panamera Turbo (2013–2016)","Panamera Turbo (2009–2013)"],"Panamera Turbo E Hybrid":["Panamera Turbo E Hybrid (2023–н.в.)"],"Panamera Turbo S":["Panamera Turbo S (2020–н.в.)","Panamera Turbo S (2013–2016)","Panamera Turbo S (2011–2013)"],"Panamera Turbo S E-Hybrid":["Panamera Turbo S E-Hybrid (2017–2020)"],"Panamera Turbo S E-Hybrid Sport Turismo":["Panamera Turbo S E-Hybrid Sport Turismo (2017–2023)"],"Panamera Turbo S Sport Turismo":["Panamera Turbo S Sport Turismo (2020–н.в.)"],"Panamera Turbo Sport Turismo":["Panamera Turbo Sport Turismo (2017–2020)"],"Speedster":["Speedster (2019–2019)"],"Taycan":["Taycan (2024–н.в.)","Taycan (2021–2024)","Taycan (2019–2024)"],"Taycan Cross Turismo":["Taycan Cross Turismo (2024–н.в.)","Taycan Cross Turismo (2021–2024)"],"Taycan GTS":["Taycan GTS (2024–н.в.)","Taycan GTS (2021–2024)"],"Taycan GTS Sport Turismo":["Taycan GTS Sport Turismo (2021–н.в.)"],"Taycan Sport Turismo":["Taycan Sport Turismo (2024–н.в.)"],"Taycan Turbo":["Taycan Turbo (2024–н.в.)","Taycan Turbo (2019–2024)"]},"Praga":{"Alfa":[],"AV":[],"Baby":[],"Bohema":[],"Charon":[],"Grand":[],"IV":[],"Lady":[],"Mignon":[],"Piccolo":[],"R1":[],"R1R":[],"S5T":[],"Super Piccolo":[],"T-6":[],"T-7":[],"T-8":[],"UV 80":[]},"Proton":{"Arena / Jumbuck":["Arena / Jumbuck (2002–2011)"],"Ertiga":["Ertiga (2016–2018)"],"Exora":["Exora (2012–2019)","Exora (2009–2012)"],"Gen-2":["Gen-2 (2004–2013)"],"Inspira":["Inspira (2010–2015)"],"Iriz":["Iriz (2014–2017)"],"Perdana":["Perdana (2016–2020)"],"Persona":["Persona (2016–2019)","Persona (2007–2016)"],"Preve":["Preve (2011–2018)"],"Saga":["Saga (2016–2019)","Saga (2011–2016)"],"Satria Neo":["Satria Neo (2006–2015)"],"Savvy":["Savvy (2005–2012)"],"Suprima S":["Suprima S (2013–2019)"],"Waja / Impian":["Waja / Impian (2001–2011)"]},"Puma":{"GTB":[],"GTE 1600 S":[]},"Qoros":{"3":["3 (2015–2020)","3 (2014–2020)","3 (2013–2020)"],"5":["5 (2016–2020)"]},"RAM":{"Trucks 1500":["Trucks 1500 (2026–н.в.)","Trucks 1500 (2024–н.в.)","Trucks 1500 (2023–н.в.)","Trucks 1500 (2020–2025)","Trucks 1500 (2018–н.в.)","Trucks 1500 (2015–2024)","Trucks 1500 (2015–2018)","Trucks 1500 (2013–2015)"],"Trucks 2500":["Trucks 2500 (2016–2025)","Trucks 2500 (2013–2016)"],"Trucks 3500":["Trucks 3500 (2016–2025)","Trucks 3500 (2013–2016)"]},"Reliant":{"CLI":["CLI (2011–н.в.)"],"Fox":[],"FW11":[],"KITTEN":[],"KITTEN ESTATE":["KITTEN ESTATE (1977–н.в.)"],"MEGANE":["MEGANE (2011–н.в.)"],"Rebel":[],"Regal":[],"REGAL 3/30":["REGAL 3/30 (1969–н.в.)"],"Regent":[],"Rialto":[],"RIALTO GLS":["RIALTO GLS (1983–н.в.)"],"RIALTO LX":["RIALTO LX (1995–н.в.)"],"ROBIN":["ROBIN (1974–н.в.)"],"ROBIN 850":["ROBIN 850 (1976–н.в.)"],"ROBIN 850 VAN":[],"Sabre":[],"SCIMITAR":["SCIMITAR (1966–н.в.)"],"SCIMITAR 1800 TI":["SCIMITAR 1800 TI (1987–н.в.)"],"SCIMITAR GTE":["SCIMITAR GTE (1969–н.в.)"],"SCIMITAR GTE AUTOMATIC":["SCIMITAR GTE AUTOMATIC (1970–н.в.)"],"SCIMITAR GTE OVERDRIVE":["SCIMITAR GTE OVERDRIVE (1970–н.в.)"],"SCIMITAR SABRE 1.4":["SCIMITAR SABRE 1.4 (1994–н.в.)"],"Scimitar SS1":[],"TW9":[]},"Renault":{"11":["11 (1983–1986)"],"12":["12 (1970–1974)","12 (1969–1980)"],"14":["14 (1976–1983)"],"16":["16 (1965–1980)"],"18":["18 (1979–1984)","18 (1978–1984)"],"19":["19 (1992–1996)","19 (1992–1995)","19 (1989–1992)","19 (1988–1992)"],"20":["20 (1975–1984)"],"21":["21 (1989–1994)","21 (1987–1989)","21 (1986–1989)"],"25":["25 (1988–1992)","25 (1984–1988)"],"30":["30 (1979–1984)"],"4 E-Tech":["4 E-Tech (2025–н.в.)"],"5":["5 (1980–1984)","5 (1972–1984)"],"5 E-Tech":["5 E-Tech (2024–н.в.)"],"8":["8 (1964–1970)","8 (1962–1971)"],"9":["9 (1986–1988)","9 (1981–1986)"],"Alaskan":["Alaskan (2016–2025)"],"Alpine":["Alpine (1991–1994)","Alpine (1977–1985)"],"Arkana":["Arkana (2023–н.в.)","Arkana (2021–2023)","Arkana (2019–2023)"],"Austral":["Austral (2025–н.в.)","Austral (2022–2025)"],"Avantime":["Avantime (2001–2003)"],"Boreal":["Boreal (2025–н.в.)"],"Captur":["Captur (2024–н.в.)","Captur (2019–2024)","Captur (2017–2019)","Captur (2013–2017)"],"City K-ZE":["City K-ZE (2019–н.в.)"],"Clio":["Clio Estate (2016–2019)","Clio Estate (2013–2016)","Clio Estate (2009–2012)","Clio 5 Doors (2025–н.в.)","Clio 5 Doors (2023–2025)","Clio 5 Doors (2019–2023)","Clio 5 Doors (2016–2019)","Clio 5 Doors (2013–2016)","Clio 5 Doors (2012–2016)","Clio 5 Doors (2009–2012)","Clio 5 Doors (2006–2009)","Clio 5 Doors (2001–2006)","Clio 5 Doors (1990–1996)","Clio 3 Doors (2009–2013)","Clio 3 Doors (2009–2012)","Clio 3 Doors (2006–2009)","Clio 3 Doors (2003–2005)","Clio 3 Doors (2001–2006)","Clio 3 Doors (2001–2005)","Clio 3 Doors (1993–1996)","Clio 3 Doors (1990–1996)"],"Clio RS":["Clio RS (2013–2016)"],"Clio Symbol / Thalia":["Clio Symbol / Thalia (2008–2013)","Clio Symbol / Thalia (2002–2006)","Clio Symbol / Thalia (2000–2002)"],"Duster OROCH":["Duster OROCH (2015–2022)"],"Espace":["Espace (2025–н.в.)","Espace (2023–2025)","Espace (2019–2023)","Espace (2014–2019)","Espace (2006–2014)","Espace (2002–2006)","Espace (1998–2002)","Espace (1997–2002)","Espace (1991–1997)","Espace (1985–1991)"],"Filante":["Filante (2026–н.в.)"],"Fluence":["Fluence (2013–2016)","Fluence (2009–2014)","Fluence (2009–2012)"],"Fuego":["Fuego (1980–1985)"],"Grand Kangoo":["Grand Kangoo (2023–н.в.)"],"Grand Modus":["Grand Modus (2008–2012)"],"Grand Scenic":["Grand Scenic (2016–2022)","Grand Scenic (2013–2016)","Grand Scenic (2009–2013)","Grand Scenic (2006–2009)","Grand Scenic (2003–2006)"],"Kadjar":["Kadjar (2018–2020)","Kadjar (2015–2018)"],"Kangoo":["Kangoo (2020–н.в.)","Kangoo (2008–2020)","Kangoo (2006–2013)","Kangoo (2005–2008)","Kangoo (2003–2005)","Kangoo (2001–2003)","Kangoo (1997–2003)"],"Kardian":["Kardian (2023–н.в.)"],"Kiger":["Kiger (2025–н.в.)","Kiger (2021–2025)"],"Koleos":["Koleos (2019–2025)","Koleos (2016–2019)","Koleos (2013–2017)","Koleos (2011–2013)","Koleos (2007–2011)"],"Kwid":["Kwid (2015–2019)"],"Laguna":["Laguna Estate (2010–2016)","Laguna Estate (2007–2010)","Laguna Estate (2005–2007)","Laguna Estate (2001–2005)","Laguna Estate (1998–2001)","Laguna Estate (1995–1998)","Laguna Coupe (2008–2015)","Laguna (2010–2016)","Laguna (2007–2010)","Laguna (2005–2007)","Laguna (2001–2005)","Laguna (1998–2001)","Laguna (1994–1998)"],"Latitude":["Latitude (2010–2015)"],"Logan":["Logan (2014–2022)"],"Megane":["Megane Sedan (2020–н.в.)","Megane Sedan (2016–2020)","Megane Sedan (2006–2009)","Megane Sedan (2003–2006)","Megane Sedan (1999–2003)","Megane Sedan (1996–1999)","Megane Estate (2020–2024)","Megane Estate (2016–2021)","Megane Estate (2016–2020)","Megane Estate (2014–2016)","Megane Estate (2009–2014)","Megane Estate (2006–2009)","Megane Estate (2003–2006)","Megane Estate (1999–2003)","Megane Coupe (2014–2017)","Megane Coupe (2013–2015)","Megane Coupe (2010–2013)","Megane Coupe (2009–2013)","Megane Coupe (2008–2015)","Megane Coupe (2006–2009)","Megane Coupe (2006–2008)","Megane Coupe (2004–2006)","Megane Coupe (2002–2006)","Megane Coupe (1999–2002)","Megane Coupe (1996–1999)","Megane Cabriolet (2014–2016)","Megane Cabriolet (2010–2013)","Megane Cabriolet (2006–2010)","Megane Cabriolet (2003–2006)","Megane Cabriolet (1999–2003)","Megane Cabriolet (1997–1999)","Megane 5 Doors (2020–н.в.)","Megane 5 Doors (2018–2020)","Megane 5 Doors (2017–2020)","Megane 5 Doors (2015–2020)","Megane 5 Doors (2014–2015)","Megane 5 Doors (2013–2015)","Megane 5 Doors (2008–2014)","Megane 5 Doors (2006–2009)","Megane 5 Doors (2006–2008)","Megane 5 Doors (2004–2006)","Megane 5 Doors (2002–2006)","Megane 5 Doors (1999–2002)","Megane 5 Doors (1996–1999)"],"Megane E-Tech":["Megane E-Tech (2026–н.в.)","Megane E-Tech (2021–2026)"],"Modus":["Modus (2008–2012)","Modus (2005–2008)"],"Niagara":["Niagara (2026–н.в.)"],"Pulse":["Pulse (2011–2017)"],"Rafale":["Rafale (2023–н.в.)"],"Safrane":["Safrane (1996–2000)","Safrane (1992–1996)"],"Sandero":["Sandero (2019–2025)","Sandero (2007–2012)"],"Sandero GT":["Sandero GT (2012–2015)"],"Scala":["Scala (2012–2017)"],"Scenic":["Scenic (2023–н.в.)","Scenic (2016–2022)","Scenic (2012–2016)","Scenic (2009–2013)","Scenic (2003–2009)","Scenic (2000–2003)","Scenic (1999–2003)","Scenic (1995–1999)"],"SCENIC XMOD":["SCENIC XMOD (2013–2016)"],"Spider":["Spider (1996–1998)"],"Symbioz":["Symbioz (2024–н.в.)"],"Talisman":["Talisman Estate (2019–2022)","Talisman Estate (2016–2019)","Talisman (2019–2022)","Talisman (2016–2019)"],"Triber":["Triber (2019–2025)"],"Twingo":["Twingo (2025–н.в.)","Twingo (2019–2024)","Twingo (2016–2019)","Twingo (2014–2024)","Twingo (2011–2014)","Twingo (2007–2012)","Twingo (2007–2011)"],"Twingo RS":["Twingo RS (2011–2013)","Twingo RS (2008–2011)"],"Twizy":["Twizy (2012–2023)"],"Vel Satis":["Vel Satis (2005–2009)","Vel Satis (2002–2005)"],"Wind":["Wind (2010–2013)"],"ZOE":["ZOE (2019–2024)","ZOE (2013–2019)"]},"Rimac":{"Nevera":["Nevera (2024–н.в.)","Nevera (2021–н.в.)"]},"Rivian":{"R1S":["R1S (2021–н.в.)"],"R1T":["R1T (2021–н.в.)"],"R2":["R2 (2024–н.в.)"],"R3":[],"R3X":[]},"Rolls-Royce":{"Arcadia":[],"Camargue":["Camargue (1975–1986)"],"Corniche":["Corniche (2000–2003)","Corniche (1971–1996)"],"Cullinan":["Cullinan (2024–н.в.)","Cullinan (2018–2024)"],"Dawn":["Dawn (2016–2023)"],"Flying Spur":["Flying Spur (1994–1995)"],"Ghost":["Ghost (2020–н.в.)","Ghost (2014–2020)","Ghost (2009–2014)"],"La Rose Noire":["La Rose Noire (2023–н.в.)"],"Park Ward":["Park Ward (2000–2002)","Park Ward (1995–1998)"],"Phantom":["Phantom (2017–2022)","Phantom (2012–2017)","Phantom (2012–2016)","Phantom (2009–2012)","Phantom (2008–2012)","Phantom (2007–2016)","Phantom (2005–2009)","Phantom (2003–2009)","Phantom (1936–1939)","Phantom (1930–1936)","Phantom (1929–1936)","Phantom (1925–1931)"],"Silver Dawn":["Silver Dawn (1996–1999)","Silver Dawn (1949–1955)"],"Silver Seraph":["Silver Seraph (1998–2002)"],"Silver Shadow":["Silver Shadow Coupe (1977–1982)","Silver Shadow (1965–1980)"],"Silver Spirit":["Silver Spirit (1993–1998)","Silver Spirit (1989–1993)","Silver Spirit (1980–1989)"],"Silver Spur":["Silver Spur (1995–1998)"],"Spectre":["Spectre (2025–н.в.)","Spectre (2022–н.в.)"],"Wraith":["Wraith (2013–2023)"]},"Rover":{"100 Cabrio":["100 Cabrio (1994–2000)"]},"RUF":{"BERGMEISTER":["BERGMEISTER (2022–н.в.)"],"BTR":[],"BTR2":[],"CTR":[],"CTR ANNIVERSARY":["CTR ANNIVERSARY (2021–н.в.)"],"CTR2":[],"CTR3":[],"Dakara":[],"Ehra":[],"eRuf Model A":[],"RCT":[],"RGT":[],"RK Coupe":[],"Rt 12":[],"RT12 R":["RT12 R (2021–н.в.)"],"RTR":[],"RTurbo":[],"SCR":["SCR (2020–н.в.)"],"SCR 2018":[],"TURBO FLORIO":["TURBO FLORIO (2022–н.в.)"],"Turbo R":[]},"Saab":{"9-2X":["9-2X (2004–2006)"],"9-3":["9-3 Coupe (1998–2002)","9-3 Convertible (2009–2012)","9-3 Convertible (2003–2009)","9-3 Convertible (2003–2008)","9-3 Convertible (1999–2003)","9-3 Convertible (1998–2003)"],"9-3 Aero":["9-3 Aero (2014–2014)"],"9-3 Sport":["9-3 Sport Sedan (2009–2012)","9-3 Sport Sedan (2008–2012)","9-3 Sport Sedan (2003–2008)","9-3 Sport Sedan (1998–2002)"],"9-3 SportCombi":["9-3 SportCombi (2009–2012)","9-3 SportCombi (2004–2008)"],"9-3X":["9-3X (2009–2012)"],"9-5":["9-5 (2010–2012)","9-5 (2005–2009)","9-5 (2001–2005)","9-5 (1997–2001)"],"9-5 SportCombi":["9-5 SportCombi (2005–2009)","9-5 SportCombi (2001–2005)","9-5 SportCombi (1998–2001)"],"9-7X":["9-7X (2008–2009)","9-7X (2005–2008)"],"90":["90 (1984–1987)"],"900":["900 (1994–1998)"],"900 Cabrio":["900 Cabrio (1994–1998)","900 Cabrio (1986–1994)"],"9000":["9000 (1994–1997)","9000 (1991–1998)"]},"Saipa":{"Pride":[],"Quick":[],"Saba":[],"Saina":[],"Shahin":[],"Tiba":[]},"Saleen":{"S7":["S7 (2000–2004)"],"S7TT":["S7TT (2005–2006)"]},"Samsung":{"SM 3":["SM 3 (2002–2013)"],"SM 5":["SM 5 (2004–2010)","SM 5 (1998–2004)"],"SM 7":["SM 7 (2005–2011)"]},"Santana":{"300 - 350":["300 - 350 (2005–2011)"],"PS 10 Pickup":["PS 10 Pickup (2003–2008)"],"PS 10 Plus":["PS 10 Plus (2002–2006)"],"PS 10 Shortline":["PS 10 Shortline (2006–2008)"]},"Saturn":{"Astra":["Astra (2008–2010)","Astra (2007–2010)"],"Aura":["Aura (2006–2009)"],"Ion":["Ion Sedan (2003–2007)"],"Ion Quad":["Ion Quad Coupe (2003–2007)"],"Outlook":["Outlook (2006–2010)"],"Relay":["Relay (2004–2007)"],"Sky":["Sky (2006–2009)"],"Vue":["Vue (2007–2010)","Vue (2005–2007)","Vue (2001–2005)"]},"SCG":{"003":[],"004":[],"Boot":[]},"Scion":{"FR-S":["FR-S (2013–2016)"],"iA":["iA (2016–2017)"],"iM":["iM (2016–2017)"],"iQ":["iQ (2011–2016)"],"tC":["tC (2013–2016)","tC (2003–2010)"],"xA":["xA (2003–2006)"],"xB":["xB (2007–2015)","xB (2003–2007)"],"xD":["xD (2007–2014)"]},"Scout":{"MOTORS Terra":[],"MOTORS Traveler":[]},"SEAT":{"Alhambra":["Alhambra (2010–2020)","Alhambra (2000–2010)","Alhambra (1996–2000)"],"Altea":["Altea (2009–2015)","Altea (2007–2009)","Altea (2006–2009)","Altea (2004–2009)"],"Arona":["Arona (2025–н.в.)","Arona (2021–2025)","Arona (2017–2021)"],"Arosa":["Arosa (2001–2004)","Arosa (1997–2001)"],"Ateca":["Ateca (2020–н.в.)","Ateca (2016–2020)"],"Cordoba":["Cordoba (2003–2009)","Cordoba (1999–2003)","Cordoba (1996–1999)"],"Cordoba Cupra":["Cordoba Cupra (2000–2003)"],"Cordoba SX":["Cordoba SX (1999–2003)","Cordoba SX (1996–1999)"],"Cordoba Vario":["Cordoba Vario (1999–2003)","Cordoba Vario (1996–1999)"],"Exeo":["Exeo (2008–2013)"],"Exeo ST":["Exeo ST (2009–2013)"],"Ibiza":["Ibiza 5 Doors (2025–н.в.)","Ibiza 5 Doors (2021–2025)","Ibiza 5 Doors (2017–2021)","Ibiza 5 Doors (2008–2017)","Ibiza 5 Doors (2006–2008)","Ibiza 5 Doors (2002–2006)","Ibiza 5 Doors (1999–2002)","Ibiza 5 Doors (1996–1999)","Ibiza 5 Doors (1993–1996)","Ibiza 3 Doors (2008–2017)","Ibiza 3 Doors (2006–2008)","Ibiza 3 Doors (2002–2006)","Ibiza 3 Doors (1999–2002)","Ibiza 3 Doors (1996–1999)","Ibiza 3 Doors (1993–1996)","Ibiza (2017–2021)"],"Ibiza Bocanegra":["Ibiza Bocanegra (2009–2017)"],"Ibiza Cupra":["Ibiza Cupra (2012–2017)","Ibiza Cupra (2009–2012)","Ibiza Cupra (2006–2009)","Ibiza Cupra (1999–2001)","Ibiza Cupra (1996–1999)"],"Ibiza FR":["Ibiza FR (2009–2017)"],"Ibiza ST":["Ibiza ST (2010–2017)"],"Leon":["Leon (2020–н.в.)","Leon (2012–2020)","Leon (2009–2012)","Leon (2005–2009)","Leon (2000–2006)"],"Leon Cupra":["Leon Cupra (2013–2018)","Leon Cupra (2006–2012)","Leon Cupra (2001–2002)"],"Leon Cupra R":["Leon Cupra R (2017–2018)","Leon Cupra R (2009–2012)","Leon Cupra R (2002–2005)"],"Leon FR / Topsport":["Leon FR / Topsport (2006–2012)","Leon FR / Topsport (2002–2005)"],"Leon SC":["Leon SC (2017–2020)","Leon SC (2013–2017)"],"Leon ST":["Leon ST Estate (2020–н.в.)","Leon ST Estate (2013–2020)"],"Leon ST Cupra":["Leon ST Cupra (2015–2020)"],"Leon X-Perience":["Leon X-Perience (2014–2017)"],"Malaga":["Malaga (1985–1992)"],"Marbella":["Marbella (1986–1998)"],"Mii":["Mii (2019–2021)","Mii (2012–2019)","Mii (2011–2019)"],"Tarraco":["Tarraco (2018–2024)"],"Toledo":["Toledo (2012–2018)","Toledo (2004–2009)","Toledo (1999–2004)","Toledo (1995–1999)","Toledo (1991–1995)"]},"Seres":{"3":["3 (2020–н.в.)"],"5":["5 (2023–н.в.)"],"7":[],"DFSK":["DFSK (2020–н.в.)"],"N/A":[]},"Škoda":{"SKODA 100 series":["SKODA 100 series (1970–1982)","SKODA 100 series (1969–1977)"],"SKODA Citigo":["SKODA Citigo (2019–2020)","SKODA Citigo (2017–2020)","SKODA Citigo (2017–2019)","SKODA Citigo (2012–2017)","SKODA Citigo (2011–2017)"],"SKODA Elroq":["SKODA Elroq (2024–н.в.)"],"SKODA Elroq RS":["SKODA Elroq RS (2025–н.в.)"],"SKODA Enyaq":["SKODA Enyaq Coupe (2025–н.в.)","SKODA Enyaq Coupe (2022–н.в.)","SKODA Enyaq (2025–н.в.)","SKODA Enyaq (2020–н.в.)"],"SKODA Enyaq Coupe RS":["SKODA Enyaq Coupe RS (2025–н.в.)"],"SKODA Enyaq RS":["SKODA Enyaq RS (2025–н.в.)"],"SKODA Epiq":["SKODA Epiq (2026–н.в.)"],"SKODA Fabia":["SKODA Fabia Sedan (2001–2006)","SKODA Fabia (2021–н.в.)","SKODA Fabia (2018–2021)","SKODA Fabia (2014–2018)","SKODA Fabia (2007–2014)","SKODA Fabia (2000–2007)"],"SKODA Fabia Combi":["SKODA Fabia Combi (2018–2021)","SKODA Fabia Combi (2014–2018)","SKODA Fabia Combi (2008–2014)","SKODA Fabia Combi (2000–2007)"],"SKODA Fabia Combi RS":["SKODA Fabia Combi RS (2010–2014)"],"SKODA Fabia RS":["SKODA Fabia RS (2010–2014)","SKODA Fabia RS (2003–2007)"],"SKODA Favorit":["SKODA Favorit Estate (1991–1994)","SKODA Favorit (1989–1995)"],"SKODA Felicia":["SKODA Felicia (1995–2001)"],"SKODA Felicia Combi":["SKODA Felicia Combi (1995–2001)"],"SKODA Kamiq":["SKODA Kamiq (2023–н.в.)","SKODA Kamiq (2019–2023)","SKODA Kamiq (2018–2023)"],"SKODA Karoq":["SKODA Karoq (2021–н.в.)","SKODA Karoq (2017–2021)"],"SKODA Kodiaq":["SKODA Kodiaq (2023–н.в.)","SKODA Kodiaq (2021–2023)","SKODA Kodiaq (2018–2024)","SKODA Kodiaq (2016–2021)"],"SKODA Kodiaq RS":["SKODA Kodiaq RS (2025–н.в.)","SKODA Kodiaq RS (2018–2021)"],"SKODA Kushaq":["SKODA Kushaq (2026–н.в.)","SKODA Kushaq (2021–2026)"],"SKODA Kylaq":["SKODA Kylaq (2024–н.в.)"],"SKODA Octavia":["SKODA Octavia (2024–н.в.)","SKODA Octavia (2019–2024)","SKODA Octavia (2017–2019)","SKODA Octavia (2013–2017)","SKODA Octavia (2008–2012)","SKODA Octavia (2004–2008)","SKODA Octavia (1997–2004)"],"SKODA Octavia Combi":["SKODA Octavia Combi (2024–н.в.)","SKODA Octavia Combi (2019–2024)","SKODA Octavia Combi (2017–2019)","SKODA Octavia Combi (2013–2017)","SKODA Octavia Combi (2008–2013)","SKODA Octavia Combi (2004–2008)","SKODA Octavia Combi (1997–2004)"],"SKODA Octavia Combi 4x4":["SKODA Octavia Combi 4x4 (2017–2020)","SKODA Octavia Combi 4x4 (2013–2017)","SKODA Octavia Combi 4x4 (2009–2013)"],"SKODA Octavia Combi RS":["SKODA Octavia Combi RS (2025–н.в.)","SKODA Octavia Combi RS (2019–2025)","SKODA Octavia Combi RS (2017–2019)","SKODA Octavia Combi RS (2014–2017)","SKODA Octavia Combi RS (2005–2008)","SKODA Octavia Combi RS (2002–2004)"],"SKODA Octavia RS":["SKODA Octavia RS (2025–н.в.)","SKODA Octavia RS (2019–2025)","SKODA Octavia RS (2016–2019)","SKODA Octavia RS (2014–2016)","SKODA Octavia RS (2005–2008)","SKODA Octavia RS (2001–2004)"],"SKODA Octavia Scout":["SKODA Octavia Scout (2020–н.в.)","SKODA Octavia Scout (2017–2020)","SKODA Octavia Scout (2014–2017)","SKODA Octavia Scout (2009–2013)","SKODA Octavia Scout (2006–2008)"],"SKODA Peaq":["SKODA Peaq (2026–н.в.)"],"SKODA Rapid":["SKODA Rapid (2012–2017)","SKODA Rapid (2011–2021)"],"SKODA Rapid Spaceback":["SKODA Rapid Spaceback (2013–2019)"],"SKODA Roomster":["SKODA Roomster (2010–2015)","SKODA Roomster (2006–2010)"],"SKODA Scala":["SKODA Scala (2023–н.в.)","SKODA Scala (2018–2023)"],"SKODA Slavia":["SKODA Slavia (2026–н.в.)","SKODA Slavia (2021–2026)"],"SKODA Superb":["SKODA Superb (2023–н.в.)","SKODA Superb (2019–2023)","SKODA Superb (2015–2019)","SKODA Superb (2013–2015)","SKODA Superb (2008–2013)","SKODA Superb (2006–2008)","SKODA Superb (2002–2006)"],"SKODA Superb Combi / Scout":["SKODA Superb Combi / Scout (2023–н.в.)","SKODA Superb Combi / Scout (2019–2023)","SKODA Superb Combi / Scout (2015–2019)","SKODA Superb Combi / Scout (2013–2015)","SKODA Superb Combi / Scout (2009–2013)"],"SKODA Yeti":["SKODA Yeti (2013–2017)","SKODA Yeti (2009–2013)"]},"Smart":{"1":["1 (2022–н.в.)"],"3":["3 (2023–н.в.)"],"5":["5 (2024–н.в.)"],"crossblade":["crossblade (2002–2003)"],"Electric Drive":["Electric Drive (2016–2021)","Electric Drive (2016–2020)","Electric Drive (2012–2017)"],"forfour":["forfour (2019–2021)","forfour (2014–2019)","forfour (2003–2006)"],"forfour Brabus":["forfour Brabus (2005–2006)"],"fortwo":["fortwo (2019–2024)","fortwo (2014–2019)","fortwo (2012–2014)","fortwo (2007–2012)","fortwo (2003–2007)","fortwo (1998–2002)"],"fortwo Brabus":["fortwo Brabus (2012–2019)","fortwo Brabus (2007–2012)","fortwo Brabus (2003–2007)"],"fortwo Cabrio":["fortwo Cabrio (2019–2024)","fortwo Cabrio (2016–2019)","fortwo Cabrio (2012–2016)","fortwo Cabrio (2010–2012)","fortwo Cabrio (2007–2010)","fortwo Cabrio (2004–2007)","fortwo Cabrio (2000–2004)"],"fortwo Cabrio Brabus":["fortwo Cabrio Brabus (2012–2014)","fortwo Cabrio Brabus (2007–2012)","fortwo Cabrio Brabus (2003–2007)"],"Roadster":["Roadster Coupe (2003–2006)","Roadster (2002–2005)"],"Roadster Brabus":[],"Roadster Coupe Brabus":[]},"Speranza":{"A113":[],"A213":[],"A516":[],"A620":[],"Envy":[],"M11":[],"M12":[],"Tiggo":[]},"Spyker":{"C12 LaTurbie":["C12 LaTurbie (2006–2006)"],"C8":["C8 Spyder (2000–2009)"],"C8 Double 12 S":["C8 Double 12 S (2002–2007)"],"C8 Laviolette":["C8 Laviolette (2001–2009)"],"C8 Preliator":["C8 Preliator (2016–2016)"]},"SsangYong":{"Actyon":["Actyon (2006–2011)"],"Chairman":["Chairman (2008–2017)","Chairman (2004–2007)"],"Korando":["Korando (2019–2023)","Korando (2017–2019)","Korando (2013–2017)","Korando (2010–2013)","Korando (1997–2007)"],"Kyron":["Kyron (2004–2014)"],"Musso":["Musso (2018–2023)","Musso (1998–2005)"],"Musso Sports":["Musso Sports (1998–2005)"],"Rexton":["Rexton (2021–н.в.)","Rexton (2018–2021)","Rexton (2006–2018)","Rexton (2001–2006)"],"Rodius":["Rodius (2004–2013)"],"Tivoli":["Tivoli (2019–2023)","Tivoli (2015–2019)"],"Tivoli XLV":["Tivoli XLV (2016–2023)"]},"Subaru":{"360":["360 (1958–1971)"],"Ascent":["Ascent (2022–н.в.)","Ascent (2019–2022)"],"Baja":["Baja (2003–2006)"],"BRZ":["BRZ (2021–н.в.)","BRZ (2016–2021)","BRZ (2012–2016)"],"Crosstrek":["Crosstrek (2025–н.в.)","Crosstrek (2023–н.в.)","Crosstrek (2020–2023)","Crosstrek (2017–2020)","Crosstrek (2015–2017)"],"Exiga Liberty":["Exiga Liberty (2008–2018)"],"Forester":["Forester (2025–н.в.)","Forester (2024–н.в.)","Forester (2018–2023)","Forester (2013–2018)","Forester (2008–2013)","Forester (2005–2008)","Forester (2002–2005)","Forester (2000–2002)","Forester (1997–2000)"],"Getaway":["Getaway (2026–н.в.)"],"Impreza":["Impreza (2022–н.в.)","Impreza (2020–н.в.)","Impreza (2020–2022)","Impreza (2016–2022)","Impreza (2016–2020)","Impreza (2012–2016)","Impreza (2007–2011)","Impreza (2005–2007)","Impreza (2003–2005)","Impreza (2000–2003)","Impreza (1998–2000)","Impreza (1993–1998)"],"Impreza WRX STi":["Impreza WRX STi (2008–2014)","Impreza WRX STi (2005–2007)","Impreza WRX STi (2003–2005)","Impreza WRX STi (2001–2003)","Impreza WRX STi (1998–2000)"],"Justy":["Justy (2008–2016)","Justy (2004–2007)","Justy (1997–2003)","Justy (1996–2003)","Justy (1989–1996)"],"Legacy":["Legacy Wagon (2009–2014)","Legacy Wagon (2006–2008)","Legacy Wagon (2003–2006)","Legacy Wagon (2002–2003)","Legacy Wagon (1998–2002)","Legacy (2022–н.в.)","Legacy (2019–2022)","Legacy (2014–2019)","Legacy (2009–2014)","Legacy (2008–2009)","Legacy (2006–2007)","Legacy (2003–2006)","Legacy (2002–2003)","Legacy (1999–2002)"],"Levorg":["Levorg (2014–2019)"],"Liberty":["Liberty (2008–2015)"],"Mini Jumbo":["Mini Jumbo (1988–1992)","Mini Jumbo (1988–1991)"],"Outback":["Outback (2025–н.в.)","Outback (2022–2025)","Outback (2019–2022)","Outback (2014–2019)","Outback (2009–2014)","Outback (2005–2009)","Outback (2003–2006)","Outback (2002–2003)","Outback (1998–2002)"],"Outback Wilderness":["Outback Wilderness (2025–н.в.)","Outback Wilderness (2023–2025)"],"R1":["R1 (2005–2010)"],"R2":["R2 (2003–2010)","R2 (1969–1972)"],"Solterra":["Solterra (2025–н.в.)","Solterra (2021–2025)"],"Stella":["Stella (2006–2011)"],"SVX":["SVX (1992–1997)"],"Trailseeker":["Trailseeker (2026–н.в.)"],"Trezia":["Trezia (2010–2014)"],"Tribeca":["Tribeca (2007–2013)","Tribeca (2005–2007)"],"Uncharted":["Uncharted (2025–н.в.)"],"Vivio":["Vivio (1992–2000)"],"WRX":["WRX (2021–н.в.)","WRX (2018–2019)","WRX (2014–2021)","WRX (2014–2018)"],"XV":["XV (2012–2015)"]},"Suzuki":{"Across":["Across (2026–н.в.)","Across (2020–2026)"],"Aerio / Liana":["Aerio / Liana Sedan (2001–2007)","Aerio / Liana Hatchback (2001–2007)"],"Alto":["Alto (2009–2013)","Alto (2002–2006)"],"APV":["APV (2004–2009)"],"Baleno":["Baleno (2016–2019)"],"Equator":["Equator (2009–2012)"],"Ertiga":["Ertiga (2012–2015)"],"Escudo / Grand Vitara":["Escudo / Grand Vitara 5 Doors (2008–2014)","Escudo / Grand Vitara 5 Doors (2005–2007)","Escudo / Grand Vitara 5 Doors (1998–2005)","Escudo / Grand Vitara 5 Doors (1991–1994)","Escudo / Grand Vitara 3 Doors (2008–2019)"],"Escudo / Vitara":["Escudo / Vitara 3 Doors (2005–2008)","Escudo / Vitara 3 Doors (1989–1998)"],"Forenza":["Forenza Wagon (2004–2008)","Forenza Sedan (2004–2008)"],"Ignis":["Ignis (2019–2024)","Ignis (2016–2019)","Ignis (2003–2008)","Ignis (2003–2006)","Ignis (2000–2003)"],"Jimny":["Jimny (2023–н.в.)","Jimny (2018–2022)","Jimny (2012–2018)","Jimny (2005–2012)","Jimny (2005–2011)"],"Kizashi":["Kizashi (2009–2016)"],"Reno":["Reno (2004–2008)"],"S-Cross":["S-Cross (2021–н.в.)"],"Splash":["Splash (2011–2014)","Splash (2007–2011)"],"Swace":["Swace (2020–н.в.)"],"Swift":["Swift Sedan (1991–1996)","Swift Cabriolet (1992–1995)","Swift 5 Doors (2023–н.в.)","Swift 5 Doors (2020–2023)","Swift 5 Doors (2017–2020)","Swift 5 Doors (2014–2017)","Swift 5 Doors (2010–2014)","Swift 5 Doors (2005–2009)","Swift 5 Doors (1996–2002)","Swift 5 Doors (1991–1996)","Swift 3 Doors (2014–2017)","Swift 3 Doors (2010–2014)","Swift 3 Doors (2005–2009)","Swift 3 Doors (1996–2003)","Swift 3 Doors (1991–1996)"],"SX4":["SX4 Sedan (2006–2014)"],"SX4 Crossover":["SX4 Crossover (2016–2021)","SX4 Crossover (2013–2016)","SX4 Crossover (2006–2013)"],"Verona":["Verona (2004–2006)"],"Vitara":["Vitara (2018–н.в.)","Vitara (2014–2018)"],"Wagon R":["Wagon R (2003–2007)","Wagon R (2000–2003)","Wagon R (1997–2000)"],"X90":["X90 (1996–1997)"],"XL7":["XL7 (2007–2009)","XL7 (2004–2006)"]},"SWM":{"G01":["G01 (2021–н.в.)"],"G01F":["G01F (2021–н.в.)"],"GRAN MILANO":["GRAN MILANO (2016–н.в.)"],"RS300R":["RS300R (2016–н.в.)"],"RS500R":["RS500R (2016–н.в.)"],"RS650R":["RS650R (2015–н.в.)"],"SILVER VASE":["SILVER VASE (2016–н.в.)"],"SM650":["SM650 (2015–н.в.)"],"SUPERDUAL T":["SUPERDUAL T (2018–н.в.)"],"URBAN 525":["URBAN 525 (2026–н.в.)"],"X7":[]},"Talbot":{"10/23 HP":[],"1100 FOURGONNETTE":["1100 FOURGONNETTE (1981–н.в.)"],"1510":[],"8/18HP":[],"Chrysler 180":[],"Chrysler Sunbeam":[],"Express":[],"HORIZON":["HORIZON (1981–н.в.)"],"HORIZON 1.1 LS":["HORIZON 1.1 LS (1981–н.в.)"],"HORIZON 1.3 LS":[],"HORIZON 1.5 GL":[],"Matra Rancho":[],"SAMBA":["SAMBA (1983–н.в.)"],"SAMBA CABRIOLET":["SAMBA CABRIOLET (1982–н.в.)"],"SAMBA GL":[],"SAMBA LS":[],"SAMBA RALLYE":["SAMBA RALLYE (1984–н.в.)"],"SIMCA 1100 FOURGONNETTE":[],"Simca 1100 Simca 1200":[],"SIMCA SUNBEAM 1.6 TI":[],"SIMCA SUNBEAM LOTUS":[],"Solara":[],"SOLARA 1.6 GLS":["SOLARA 1.6 GLS (1981–н.в.)"],"SOLARA 1.6 LS":[],"SOLARA 1.6 SX":["SOLARA 1.6 SX (1980–н.в.)"],"Tagora":[],"TAGORA 2.2 GLS":["TAGORA 2.2 GLS (1981–н.в.)"]},"Tank":{"Tank 300":[],"Tank 400":[],"Tank 500":[],"Tank 700":[]},"Tata":{"MOTORS Altroz":["MOTORS Altroz (2019–н.в.)"],"MOTORS Aria":["MOTORS Aria (2010–2017)"],"MOTORS Harrier":["MOTORS Harrier (2018–2023)"],"MOTORS Indica":["MOTORS Indica (2008–2015)","MOTORS Indica (1998–2007)"],"MOTORS Indigo":["MOTORS Indigo (2009–2016)","MOTORS Indigo (2008–2016)","MOTORS Indigo (2002–2009)"],"MOTORS Indigo SW":["MOTORS Indigo SW (2004–2009)"],"MOTORS Nano":["MOTORS Nano (2008–2018)"],"MOTORS Nexon":["MOTORS Nexon (2017–2023)"],"MOTORS Safari":["MOTORS Safari (2012–2020)","MOTORS Safari (2005–2010)"],"MOTORS Sumo":["MOTORS Sumo (2008–2011)"],"MOTORS Telcoline":["MOTORS Telcoline Double Cab (1988–2005)"]},"Tatra":{"107":[],"11":[],"12":[],"128":[],"13":[],"141":[],"15":[],"17":[],"2-603":["2-603 (1969–н.в.)"],"201":[],"22":[],"26":[],"30":[],"31":[],"43":[],"52":[],"54":[],"57":[],"57A":[],"600":[],"601 Monte Carlo":[],"602":[],"603":["603 (1959–н.в.)"],"603 B5":[],"604":[],"605":[],"607":[],"613":[],"613-2":[],"613-3":[],"613-4":[],"623":[],"70":[],"700":[],"75":[],"77":[],"80":[],"805":[],"81":[],"810":[],"816":[],"82":[],"85":[],"87":[],"8P6R33":["8P6R33 (2019–н.в.)"],"8P6R43":["8P6R43 (2019–н.в.)"],"8P6R53":["8P6R53 (2019–н.в.)"],"90":[],"97":[],"Baghira":[],"Beta":[],"Eccora Sport V8":[],"NW Elektromobil":[],"PHOENIX":[],"Prezident":[],"T2-603":["T2-603 (1965–н.в.)"],"V 855":[],"V570":[]},"Tesla":{"Cybertruck":["Cybertruck (2021–н.в.)"],"Model 3":["Model 3 (2023–н.в.)","Model 3 (2017–2023)"],"Model S":["Model S (2021–н.в.)","Model S (2019–2021)","Model S (2016–2019)","Model S (2012–2016)"],"Model X":["Model X (2023–н.в.)","Model X (2021–2023)","Model X (2015–2021)"],"Model Y":["Model Y (2024–н.в.)","Model Y (2019–2024)"],"Roadster":["Roadster (2018–н.в.)","Roadster (2009–2012)","Roadster (2008–2012)"]},"Togg":{"T10F":["T10F (2024–н.в.)"],"T10X":["T10X (2022–н.в.)"]},"Toyota":{"4Runner":["4Runner (2024–н.в.)","4Runner (2013–2024)","4Runner (2009–2013)","4Runner (2003–2009)","4Runner (1990–1995)"],"Agya":["Agya (2012–2017)"],"Alphard":["Alphard (2002–2007)"],"Aqua":["Aqua (2021–н.в.)"],"Aurion":["Aurion (2012–2017)","Aurion (2006–2012)"],"Auris":["Auris Touring (2013–2015)","Auris 5 Doors (2018–2023)","Auris 5 Doors (2015–2018)","Auris 5 Doors (2013–2015)","Auris 5 Doors (2010–2012)","Auris 5 Doors (2006–2010)","Auris 3 Doors (2006–2010)"],"Avalon":["Avalon (2019–2022)","Avalon (2018–2019)","Avalon (2015–2018)","Avalon (2012–2015)","Avalon (2005–2012)"],"Avensis":["Avensis Wagon (2015–2018)","Avensis Wagon (2009–2015)","Avensis Wagon (2006–2008)","Avensis Wagon (2003–2006)","Avensis Wagon (2000–2003)","Avensis Wagon (1997–2000)","Avensis Liftback (2009–2011)","Avensis Liftback (2006–2008)","Avensis Liftback (2003–2006)","Avensis Liftback (1997–2003)","Avensis (2015–2018)","Avensis (2011–2015)","Avensis (2009–2011)","Avensis (2006–2008)","Avensis (2003–2006)","Avensis (2000–2003)","Avensis (1997–2000)"],"Avensis Verso":["Avensis Verso (2003–2006)","Avensis Verso (2001–2003)"],"Aygo":["Aygo 5 Doors (2018–2022)","Aygo 5 Doors (2014–2018)","Aygo 5 Doors (2005–2008)","Aygo 3 Doors (2009–2014)","Aygo 3 Doors (2005–2008)"],"Aygo X":["Aygo X (2025–н.в.)","Aygo X (2021–2025)"],"bZ":["bZ (US) (2026–н.в.)"],"bZ4X":["bZ4X Touring (2025–н.в.)","bZ4X (2025–н.в.)","bZ4X (2022–2025)"],"C-HR":["C-HR (2025–н.в.)","C-HR (2023–н.в.)","C-HR (2019–2023)","C-HR (2016–2019)"],"Camry":["Camry (2023–н.в.)","Camry (2021–2023)","Camry (2020–н.в.)","Camry (2019–2020)","Camry (2017–2020)","Camry (2014–2017)","Camry (2011–2014)","Camry (2009–2014)","Camry (2007–2011)","Camry (2004–2009)","Camry (2001–2004)","Camry (1997–2001)","Camry (1991–1996)","Camry (1987–1991)","Camry (1983–1987)"],"Celica":["Celica Convertible (1995–1999)","Celica Convertible (1991–1994)","Celica (2002–2006)","Celica (1999–2002)","Celica (1994–1999)","Celica (1990–1994)"],"Century":["Century Sedan (2023–н.в.)"],"Century SUV":["Century SUV (2023–н.в.)"],"Corolla":["Corolla Wagon (2004–2007)","Corolla Wagon (2002–2004)","Corolla Wagon (2000–2002)","Corolla Wagon (1997–2000)","Corolla Touring (2022–н.в.)","Corolla Touring (2018–2022)","Corolla Sedan (2022–н.в.)","Corolla Sedan (2020–2022)","Corolla Sedan (2019–2022)","Corolla Sedan (2016–2019)","Corolla Sedan (2013–2016)","Corolla Sedan (2010–2013)","Corolla Sedan (2007–2009)","Corolla Sedan (2004–2007)","Corolla Sedan (2002–2008)","Corolla Sedan (2002–2004)","Corolla Sedan (2000–2002)","Corolla Sedan (1997–2000)","Corolla Sedan (1992–1997)","Corolla Liftback (1992–1997)","Corolla Liftback (1987–1992)","Corolla 5 Doors (2004–2007)","Corolla 5 Doors (2002–2004)","Corolla 5 Doors (2000–2002)","Corolla 5 Doors (1997–2000)","Corolla 5 Doors (1992–1997)","Corolla 5 Doors (1987–1992)","Corolla 3 Doors (2004–2007)","Corolla 3 Doors (2002–2004)","Corolla 3 Doors (2000–2002)","Corolla 3 Doors (1997–2000)","Corolla 3 Doors (1992–1997)","Corolla 3 Doors (1987–1992)","Corolla (US) (2018–2023)","Corolla (US) (2013–2016)","Corolla (2016–2018)","Corolla (2014–2020)"],"Corolla Cross":["Corolla Cross (US) (2023–н.в.)","Corolla Cross (US) (2021–н.в.)","Corolla Cross (2025–н.в.)","Corolla Cross (2022–н.в.)","Corolla Cross (2020–2022)"],"Corolla Verso":["Corolla Verso (2007–2009)","Corolla Verso (2004–2007)","Corolla Verso (2002–2004)"],"Crown":["Crown Estate (2025–н.в.)","Crown (2024–н.в.)","Crown (1979–1983)"],"Crown SUV":["Crown SUV (2025–н.в.)","Crown SUV (2022–н.в.)"],"Etios":["Etios (2010–2022)"],"Etios Liva":["Etios Liva (2011–2020)"],"FJ Cruiser":["FJ Cruiser (2011–2016)","FJ Cruiser (2006–2010)"],"Fortuner":["Fortuner (2020–н.в.)","Fortuner (2015–2020)","Fortuner (2011–2015)"],"GR 86":["GR 86 (2021–н.в.)"],"GR Corolla":["GR Corolla (2025–н.в.)","GR Corolla (2022–2025)"],"GR Supra":["GR Supra (2022–н.в.)"],"GR Yaris":["GR Yaris (2024–н.в.)","GR Yaris (2020–2024)"],"Grand Highlander":["Grand Highlander (2025–н.в.)","Grand Highlander (2023–2025)"],"GT 86":["GT 86 (2016–2021)","GT 86 (2012–2016)"],"Harrier":["Harrier (2014–2020)"],"Highlander / Kluger":["Highlander / Kluger (2026–н.в.)","Highlander / Kluger (2019–н.в.)","Highlander / Kluger (2016–2018)","Highlander / Kluger (2013–2016)","Highlander / Kluger (2007–2013)","Highlander / Kluger (2001–2006)"],"Hilux":["Hilux Single Cab (2015–2018)","Hilux Single Cab (2011–2015)","Hilux Double Cab (2025–н.в.)","Hilux Double Cab (2020–2025)","Hilux Double Cab (2017–2020)","Hilux Double Cab (2015–2018)","Hilux Double Cab (2011–2015)","Hilux (2006–2015)","Hilux (2005–2011)"],"Hilux Extra Cab":["Hilux Extra Cab (2015–2017)","Hilux Extra Cab (2011–2015)"],"Innova":["Innova (2011–2013)"],"iQ":["iQ (2008–2015)"],"Land Cruiser / Prado":["Land Cruiser / Prado (2024–н.в.)","Land Cruiser / Prado (2023–н.в.)","Land Cruiser / Prado (2017–2020)","Land Cruiser / Prado (2013–2017)","Land Cruiser / Prado (2009–2013)","Land Cruiser / Prado (2003–2009)","Land Cruiser / Prado (1996–2001)"],"Land Cruiser V8 and predecessors":["Land Cruiser V8 and predecessors (2015–2021)","Land Cruiser V8 and predecessors (2011–2015)","Land Cruiser V8 and predecessors (2007–2011)","Land Cruiser V8 and predecessors (2002–2007)","Land Cruiser V8 and predecessors (1998–2002)","Land Cruiser V8 and predecessors (1989–1992)","Land Cruiser V8 and predecessors (1984–2007)","Land Cruiser V8 and predecessors (1984–1990)"],"Matrix":["Matrix (2009–2014)","Matrix (2003–2009)"],"Mirai":["Mirai (2021–н.в.)","Mirai (2015–2021)"],"MR2":["MR2 Cabriolet (2002–2005)","MR2 Cabriolet (2000–2002)","MR2 (1990–1999)","MR2 (1985–1990)"],"Paseo":["Paseo (1996–2000)"],"Picnic":["Picnic (1996–2001)"],"Previa / Estima":["Previa / Estima (2007–2016)","Previa / Estima (2003–2005)","Previa / Estima (2000–2003)","Previa / Estima (1992–1998)"],"Prius":["Prius (2022–н.в.)","Prius (2018–2022)","Prius (2015–2018)","Prius (2011–2016)","Prius (2009–2011)","Prius (2006–2009)","Prius (2003–2006)","Prius (1997–2004)"],"Prius C":["Prius C (Aqua) (2017–2021)","Prius C (Aqua) (2015–2017)","Prius C (Aqua) (2012–2015)"],"Prius Prime":["Prius Prime (2016–2022)"],"Prius v/Prius+":["Prius v/Prius+ (2015–2021)","Prius v/Prius+ (2011–2015)"],"RAV4":["RAV4 5 Doors (2025–н.в.)","RAV4 5 Doors (2018–2025)","RAV4 5 Doors (2015–2018)","RAV4 5 Doors (2013–2015)","RAV4 5 Doors (2010–2015)","RAV4 5 Doors (2008–2010)","RAV4 5 Doors (2006–2008)","RAV4 5 Doors (2003–2006)","RAV4 5 Doors (2000–2003)","RAV4 3 Doors (2003–2006)","RAV4 3 Doors (2000–2003)"],"Rukus":["Rukus (2007–2015)"],"Sequoia":["Sequoia (2022–н.в.)","Sequoia (2019–2022)","Sequoia (2017–2022)","Sequoia (2007–2017)","Sequoia (2000–2007)"],"Sienna":["Sienna (2025–н.в.)","Sienna (2020–2025)","Sienna (2017–2020)","Sienna (2014–2017)","Sienna (2010–2014)","Sienna (2004–2009)","Sienna (1998–2003)"],"Solara":["Solara Convertible (2004–2008)"],"Starlet":["Starlet 5 Doors (1996–1999)","Starlet 5 Doors (1990–1996)","Starlet 3 Doors (1996–1999)","Starlet 3 Doors (1989–1996)","Starlet 3 Doors (1984–1989)"],"Supra":["Supra (2019–2026)","Supra (1993–2002)"],"Tacoma":["Tacoma (2023–н.в.)","Tacoma (2019–2023)","Tacoma (2015–2019)","Tacoma (2011–2015)","Tacoma (2005–2011)"],"Tundra":["Tundra (2021–н.в.)","Tundra (2017–2021)","Tundra (2013–2017)","Tundra (2006–2013)","Tundra (1999–2003)"],"Urban Cruiser":["Urban Cruiser (2025–н.в.)","Urban Cruiser (2009–2014)"],"Venza":["Venza (2020–н.в.)","Venza (2012–2017)","Venza (2009–2012)"],"Verso":["Verso (2013–2018)","Verso (2009–2013)"],"VERSO-S":["VERSO-S (2010–2017)"],"Vios":["Vios (2013–2017)"],"Yaris":["Yaris Sedan (2018–2020)","Yaris Sedan (2016–2018)","Yaris Hatchback (2019–2020)","Yaris Hatchback (2013–2017)","Yaris 5 Doors (2024–н.в.)","Yaris 5 Doors (2019–2024)","Yaris 5 Doors (2017–2019)","Yaris 5 Doors (2014–2017)","Yaris 5 Doors (2011–2014)","Yaris 5 Doors (2008–2011)","Yaris 5 Doors (2006–2008)","Yaris 5 Doors (2003–2005)","Yaris 5 Doors (1999–2003)","Yaris 3 Doors (2017–2020)","Yaris 3 Doors (2014–2017)","Yaris 3 Doors (2011–2014)","Yaris 3 Doors (2008–2011)","Yaris 3 Doors (2006–2008)","Yaris 3 Doors (2003–2005)","Yaris 3 Doors (1999–2003)"],"Yaris Cross":["Yaris Cross (2023–2026)","Yaris Cross (2020–2023)"],"Yaris TS":["Yaris TS 5 Doors (2007–2010)","Yaris TS 3 Doors (2007–2010)"],"Yaris Verso":["Yaris Verso (2003–2007)","Yaris Verso (1999–2003)"]},"Trabant":{"1.1":[],"601":[]},"TVR":{"\"Wedge Series\"":["\"Wedge Series\" (1983–1987)"],"Cerbera":["Cerbera (2000–2004)","Cerbera (1996–2000)"],"Chimaera":["Chimaera (1992–2001)"],"Griffith":["Griffith (2017–2017)","Griffith (1992–2002)"],"Sagaris":["Sagaris (2004–2006)"],"T350":["T350 (2002–2006)"],"Tamora":["Tamora (2002–2006)"],"Tuscan":["Tuscan (2001–2005)"],"Tuscan R/ T 440R/T 400R/ Typhon":["Tuscan R/ T 440R/T 400R/ Typhon (2000–2006)"],"Tuscan S":["Tuscan S Convertible (2005–2006)","Tuscan S (2005–2006)","Tuscan S (2001–2005)"]},"УАЗ":{"452":[],"469":[],"Hunter":[],"Patriot":[]},"Vauxhall":{"Agila":["Agila (2008–2015)","Agila (2000–2007)"],"Antara":["Antara (2010–2015)","Antara (2007–2010)"],"Astra":["Astra Hatchback (2022–н.в.)","Astra Hatchback (2019–2021)","Astra Hatchback (2015–2019)","Astra Hatchback (2011–2015)","Astra Hatchback (2009–2015)","Astra Hatchback (2004–2009)","Astra Estate (2022–н.в.)","Astra Estate (2021–н.в.)","Astra Estate (2019–2021)","Astra Estate (2015–2019)","Astra Estate (2012–2015)","Astra Estate (2010–2012)","Astra Estate (2004–2011)"],"Astra Sport Hatch":["Astra Sport Hatch (2004–2010)"],"Astra Twin Top":["Astra Twin Top (2007–2010)"],"Astra VXR":["Astra VXR (2012–2015)","Astra VXR (2005–2009)"],"Corsa":["Corsa 5 Doors (2019–2023)","Corsa 5 Doors (2014–2019)","Corsa 5 Doors (2006–2014)","Corsa 5 Doors (2001–2006)","Corsa 3 Doors (2014–2019)","Corsa 3 Doors (2006–2014)","Corsa 3 Doors (2001–2006)"],"Corsa GSE":["Corsa GSE (2026–н.в.)"],"Corsa VXR":["Corsa VXR (2011–2013)"],"Crossland X":["Crossland X (2017–2018)"],"Grandland":["Grandland (2024–н.в.)","Grandland (2023–н.в.)","Grandland (2021–2024)"],"Insignia":["Insignia Sedan (2013–2017)","Insignia Sedan (2008–2013)","Insignia Hatchback (2013–2017)","Insignia Hatchback (2008–2013)"],"Insignia Country Tourer":["Insignia Country Tourer (2013–2017)"],"Insignia Sports Tourer":["Insignia Sports Tourer (2013–2017)","Insignia Sports Tourer (2009–2013)"],"Insignia VXR":["Insignia VXR Sedan (2012–2017)"],"Insignia VXR Sports Tourer":["Insignia VXR Sports Tourer (2010–2019)"],"Meriva":["Meriva (2014–2017)","Meriva (2010–2014)","Meriva (2003–2010)"],"Meriva VXR":["Meriva VXR (2003–2009)"],"Mokka":["Mokka (2012–2016)"],"Mokka X":["Mokka X (2016–2019)"],"Monaro":["Monaro (2001–2007)"],"Monaro VXR":["Monaro VXR (2005–2007)"],"Signum":["Signum (2005–2008)"],"Tigra Twin Top":["Tigra Twin Top (2004–2009)"],"Vectra":["Vectra Hatchback (2005–2008)","Vectra Estate (2005–2008)"],"Vectra Estate VXR":["Vectra Estate VXR (2005–2008)"],"Vectra Saloon":["Vectra Saloon (2005–2008)"],"Vectra VXR":["Vectra VXR (2005–2008)"],"Viva":["Viva (2015–2019)"],"VX 220":["VX 220 (2000–2005)"],"VXR8":["VXR8 (2017–2017)","VXR8 (2013–2017)","VXR8 (2008–2013)"],"Zafira":["Zafira (2016–2018)","Zafira (2011–2016)","Zafira (2005–2011)"],"Zafira VXR":["Zafira VXR (2005–2010)"]},"Venturi":{"400":[],"600 LM":[],"America":[],"Atlantique":[],"Fétish":[]},"VinFast":{"VF 8":["VF 8 (2022–н.в.)"],"VF 9":["VF 9 (2022–н.в.)"]},"Volkswagen":{"Amarok":["Amarok (2022–н.в.)","Amarok (2016–2020)","Amarok (2011–2016)","Amarok (2009–2016)"],"Ameo":["Ameo (2016–2020)"],"Arteon":["Arteon (2022–н.в.)","Arteon (2020–н.в.)","Arteon (2017–2020)"],"Arteon Shooting Brake":["Arteon Shooting Brake (2020–н.в.)"],"Atlas":["Atlas (2026–н.в.)","Atlas (2023–2026)","Atlas (2020–2023)","Atlas (2017–2019)"],"Atlas Cross Sport":["Atlas Cross Sport (2026–н.в.)","Atlas Cross Sport (2023–2026)","Atlas Cross Sport (2019–2024)"],"Beetle":["Beetle (2016–2019)","Beetle (2013–2014)","Beetle (2011–2016)","Beetle (2005–2010)","Beetle (2001–2003)","Beetle (1998–2005)","Beetle (1945–2003)"],"Beetle Cabrio":["Beetle Cabrio (2016–2019)","Beetle Cabrio (2013–2016)","Beetle Cabrio (2005–2010)","Beetle Cabrio (2003–2005)"],"Caddy":["Caddy (2020–2025)","Caddy (2010–2016)","Caddy (2005–2010)"],"CC":["CC (2012–2017)"],"Corrado":["Corrado (1989–1995)"],"Cross UP!":["Cross UP! (2016–2019)","Cross UP! (2013–2016)"],"Derby":["Derby (1977–1981)"],"e-Golf":["e-Golf (2016–2021)","e-Golf (2014–2016)"],"e-UP!":["e-UP! (2019–2023)","e-UP! (2013–2019)"],"Eos":["Eos (2011–2016)","Eos (2006–2011)"],"Fox":["Fox (2005–2009)"],"Gol":["Gol (2012–2016)","Gol (2008–2014)"],"Golf":["Golf 5 Doors (2024–н.в.)","Golf 5 Doors (2019–2024)","Golf 5 Doors (2017–2019)","Golf 5 Doors (2012–2017)","Golf 5 Doors (2010–2014)","Golf 5 Doors (2008–2012)","Golf 5 Doors (2007–2010)","Golf 5 Doors (2003–2008)","Golf 5 Doors (1997–2003)","Golf 5 Doors (1992–1997)","Golf 5 Doors (1983–1992)","Golf 5 Doors (1974–1983)","Golf 3 Doors (2017–2019)","Golf 3 Doors (2012–2017)","Golf 3 Doors (2008–2012)","Golf 3 Doors (2003–2008)","Golf 3 Doors (1997–2003)","Golf 3 Doors (1991–1997)","Golf 3 Doors (1983–1992)","Golf 3 Doors (1974–1983)"],"Golf Alltrack":["Golf Alltrack (2020–н.в.)","Golf Alltrack (2017–2020)","Golf Alltrack (2014–2017)"],"Golf Cabrio":["Golf Cabrio (2015–2016)","Golf Cabrio (2011–2015)","Golf Cabrio (1998–2002)","Golf Cabrio (1993–1998)"],"Golf GTD Variant":["Golf GTD Variant (2015–2021)"],"Golf GTI / GTD / GTE":["Golf GTI / GTD / GTE (2025–н.в.)","Golf GTI / GTD / GTE (2024–н.в.)","Golf GTI / GTD / GTE (2020–2024)","Golf GTI / GTD / GTE (2017–2020)","Golf GTI / GTD / GTE (2014–2017)","Golf GTI / GTD / GTE (2013–2017)","Golf GTI / GTD / GTE (2009–2013)","Golf GTI / GTD / GTE (2008–2013)","Golf GTI / GTD / GTE (2004–2008)","Golf GTI / GTD / GTE (1992–1997)","Golf GTI / GTD / GTE (1984–1992)","Golf GTI / GTD / GTE (1976–1983)"],"Golf GTI cabrio":["Golf GTI cabrio (2012–2015)"],"Golf Plus":["Golf Plus (2008–2013)","Golf Plus (2005–2008)"],"Golf R":["Golf R (2024–н.в.)","Golf R (2021–2024)","Golf R (2017–2021)","Golf R (2013–2017)","Golf R (2009–2013)","Golf R (2005–2008)","Golf R (2002–2004)"],"Golf R Cabrio":["Golf R Cabrio (2013–2017)"],"Golf R Variant":["Golf R Variant (2024–н.в.)","Golf R Variant (2021–2024)","Golf R Variant (2017–2021)","Golf R Variant (2015–2017)"],"Golf Sportsvan":["Golf Sportsvan (2017–2020)","Golf Sportsvan (2014–2017)"],"Golf Variant":["Golf Variant (2024–н.в.)","Golf Variant (2020–2024)","Golf Variant (2017–2020)","Golf Variant (2013–2017)","Golf Variant (2009–2013)","Golf Variant (2007–2014)","Golf Variant (1999–2006)","Golf Variant (1993–1999)"],"ID. Buzz":["ID. Buzz (2023–н.в.)"],"ID. California Cruise":[],"ID.3":["ID.3 (2026–н.в.)","ID.3 (2023–н.в.)","ID.3 (2020–2023)"],"ID.3 GTX":["ID.3 GTX (2024–н.в.)"],"ID.4":["ID.4 (2021–н.в.)","ID.4 (2020–н.в.)"],"ID.5":["ID.5 (2021–н.в.)"],"ID.5 GTX":["ID.5 GTX (2021–н.в.)"],"ID.7":["ID.7 (2023–н.в.)"],"ID.7 GTX":["ID.7 GTX (2024–н.в.)"],"ID.7 GTX Tourer":["ID.7 GTX Tourer (2024–н.в.)"],"ID.7 Tourer":["ID.7 Tourer (2024–н.в.)"],"ID.Cross":["ID.Cross (2026–н.в.)"],"ID.Polo GTI":["ID.Polo GTI (2026–н.в.)"],"Jetta / Vento / Bora":["Jetta / Vento / Bora (2024–н.в.)","Jetta / Vento / Bora (2021–2024)","Jetta / Vento / Bora (2018–2021)","Jetta / Vento / Bora (2014–2018)","Jetta / Vento / Bora (2010–2014)","Jetta / Vento / Bora (2008–2013)","Jetta / Vento / Bora (2005–2011)","Jetta / Vento / Bora (1999–2004)","Jetta / Vento / Bora (1998–2005)","Jetta / Vento / Bora (1992–1998)"],"Jetta GLI":["Jetta GLI (2024–н.в.)","Jetta GLI (2021–2024)"],"Lavida":["Lavida (China) (2008–2012)"],"Lupo":["Lupo (2002–2005)","Lupo (1999–2005)","Lupo (1998–2005)"],"Multivan":["Multivan (2021–н.в.)","Multivan (2019–2021)","Multivan (2015–2019)","Multivan (2003–2015)"],"Nivus":["Nivus (2020–н.в.)"],"Passat":["Passat Hatchback (1981–1987)","Passat 3 Doors (1973–1981)","Passat (2019–2022)","Passat (2014–2019)","Passat (2012–2019)","Passat (2010–2014)","Passat (2009–2011)","Passat (2005–2010)","Passat (2000–2005)","Passat (1996–2000)","Passat (1993–1996)","Passat (1988–1993)","Passat (1981–1988)"],"Passat Alltrack":["Passat Alltrack (2019–2023)","Passat Alltrack (2015–2019)","Passat Alltrack (2012–2015)"],"Passat GTE":["Passat GTE (2019–2022)","Passat GTE (2015–2019)"],"Passat R":["Passat R (2008–2010)"],"Passat Variant":["Passat Variant (2023–н.в.)","Passat Variant (2019–2023)","Passat Variant (2014–2019)","Passat Variant (2010–2014)","Passat Variant (2005–2010)","Passat Variant (2000–2005)","Passat Variant (1997–2000)","Passat Variant (1993–1997)","Passat Variant (1988–1993)","Passat Variant (1981–1988)","Passat Variant (1974–1981)"],"Passat Variant GTE":["Passat Variant GTE (2019–2023)","Passat Variant GTE (2015–2019)"],"Phaeton":["Phaeton (2010–2016)","Phaeton (2004–2009)","Phaeton (2002–2009)"],"Pointer":["Pointer (1994–1996)"],"Polo":["Polo Sedan (2010–2022)","Polo Sedan (1996–1998)","Polo Coupe (1982–1990)","Polo 5 Doors (2021–н.в.)","Polo 5 Doors (2017–2021)","Polo 5 Doors (2014–2017)","Polo 5 Doors (2010–2017)","Polo 5 Doors (2009–2014)","Polo 5 Doors (2006–2009)","Polo 5 Doors (2005–2008)","Polo 5 Doors (2004–2005)","Polo 5 Doors (2001–2005)","Polo 5 Doors (1999–2001)","Polo 5 Doors (1994–1999)","Polo 3 Doors (2014–2017)","Polo 3 Doors (2009–2014)","Polo 3 Doors (2005–2008)","Polo 3 Doors (2001–2005)","Polo 3 Doors (1999–2001)","Polo 3 Doors (1994–1999)","Polo 3 Doors (1990–1994)","Polo 3 Doors (1981–1994)","Polo 3 Doors (1975–1981)"],"Polo BlueGT":["Polo BlueGT (2013–2019)"],"Polo GTI":["Polo GTI (2021–н.в.)","Polo GTI (2017–2021)","Polo GTI (2014–2017)","Polo GTI (2010–2014)","Polo GTI (2005–2008)"],"Polo Variant":["Polo Variant (2000–2001)","Polo Variant (1997–2000)"],"Routan":["Routan (2008–2013)"],"Santana":["Santana (1982–1985)"],"Scirocco":["Scirocco (2014–2018)","Scirocco (2008–2014)","Scirocco (1981–1991)","Scirocco (1977–1981)"],"Scirocco R":["Scirocco R (2014–2018)","Scirocco R (2009–2014)"],"Sharan":["Sharan (2010–2022)","Sharan (2000–2010)","Sharan (1996–2000)"],"T-Cross":["T-Cross (2023–н.в.)","T-Cross (2018–2023)"],"T-Roc":["T-Roc Cabriolet (2019–2021)","T-Roc (2025–н.в.)","T-Roc (2021–2025)","T-Roc (2017–2021)"],"T-Roc R":["T-Roc R (2019–2021)"],"Taigo":["Taigo (2021–н.в.)"],"Taos":["Taos (2024–н.в.)"],"Tayron":["Tayron (2025–н.в.)"],"Tiguan":["Tiguan (US) (2021–2023)","Tiguan (2023–н.в.)","Tiguan (2020–н.в.)","Tiguan (2016–2020)","Tiguan (2011–2016)","Tiguan (2008–2011)"],"Tiguan Allspace":["Tiguan Allspace (2021–н.в.)","Tiguan Allspace (2017–2020)"],"Touareg":["Touareg (2023–н.в.)","Touareg (2018–2023)","Touareg (2014–2019)","Touareg (2010–2014)","Touareg (2007–2010)","Touareg (2002–2007)"],"Touareg R":["Touareg R (2023–н.в.)","Touareg R (2020–2023)"],"Touran":["Touran (2015–н.в.)","Touran (2011–2015)","Touran (2010–2015)","Touran (2007–2010)","Touran (2006–2010)","Touran (2003–2006)"],"Transporter Kombi":["Transporter Kombi (2015–2024)"],"up!":["up! (2016–2023)","up! (2012–2016)"],"up! GTI":["up! GTI (2018–2023)"],"Vento":["Vento (2010–2019)"],"XL1":["XL1 (2013–2016)"]},"Volvo":{"142":["142 (1967–1974)"],"144":["144 (1966–1974)"],"145":["145 (1967–1974)"],"244":["244 (1975–1990)"],"245":["245 (1975–1990)"],"262":["262 (1977–1981)"],"264":["264 (1980–1982)"],"265":["265 (1980–1982)"],"343":["343 (1976–1982)"],"345":["345 (1979–1982)"],"440":["440 (1993–1996)","440 (1988–1993)"],"460":["460 (1993–1996)","460 (1990–1993)"],"480":["480 (1986–1995)"],"66":["66 (1975–1981)"],"760":["760 Estate (1985–1990)","760 (1982–1990)"],"780":["780 (1986–1990)"],"850":["850 Estate (1994–1996)","850 Estate (1993–1997)","850 (1994–1996)","850 (1992–1997)"],"940":["940 Estate (1990–1998)","940 (1990–1997)"],"960":["960 Estate (1994–1997)","960 (1994–1997)","960 (1990–1994)"],"C30":["C30 (2009–2013)","C30 (2006–2009)"],"C40":["C40 (2022–н.в.)","C40 (2021–н.в.)"],"C70":["C70 Coupe (1996–2002)","C70 Convertible (1999–2005)","C70 (2005–2013)"],"EC40":[],"EM90":["EM90 (2023–н.в.)"],"ES90":["ES90 (2025–н.в.)"],"EX30":["EX30 (2023–н.в.)"],"EX30 Cross Country":["EX30 Cross Country (2025–н.в.)"],"EX40":[],"EX60":["EX60 (2026–н.в.)"],"EX60 Cross Country":["EX60 Cross Country (2026–н.в.)"],"EX90":["EX90 (2022–н.в.)"],"P1800":["P1800 (1961–1973)"],"S40":["S40 (2007–2012)","S40 (2004–2007)","S40 (2000–2004)","S40 (1996–2000)"],"S60":["S60 (2018–2024)","S60 (2013–2018)","S60 (2010–2013)","S60 (2008–2010)","S60 (2004–2007)","S60 (2003–2004)","S60 (2000–2004)"],"S60 Cross Country":["S60 Cross Country (2015–2018)"],"S60 Polestar":["S60 Polestar (2017–2018)","S60 Polestar (2014–2017)"],"S70":["S70 (1997–2000)","S70 (1997–1999)"],"S80":["S80 (2009–2016)","S80 (2006–2008)","S80 (2003–2006)","S80 (1998–2003)"],"S90":["S90 (2025–н.в.)","S90 (2019–2025)","S90 (2016–2019)","S90 (1997–1998)"],"V40":["V40 (2016–2019)","V40 (2012–2016)","V40 (2000–2004)","V40 (1996–2000)"],"V40 Cross Country":["V40 Cross Country (2016–2019)","V40 Cross Country (2012–2016)"],"V50":["V50 (2007–2011)","V50 (2004–2007)"],"V60":["V60 (2018–н.в.)","V60 (2014–2018)","V60 (2010–2013)"],"V60 Cross Country":["V60 Cross Country (2018–н.в.)","V60 Cross Country (2015–2018)"],"V60 Polestar":["V60 Polestar (2017–2018)","V60 Polestar (2013–2018)"],"V70":["V70 (2007–2016)","V70 (2004–2007)","V70 (2003–2004)","V70 (2000–2004)","V70 (1997–2000)","V70 (1997–1999)"],"V90":["V90 (2019–2025)","V90 (2016–2019)","V90 (1997–1998)"],"V90 Cross Country":["V90 Cross Country (2019–2025)","V90 Cross Country (2016–2019)"],"XC40":["XC40 (2022–2026)","XC40 (2019–2022)","XC40 (2017–2023)"],"XC60":["XC60 (2025–н.в.)","XC60 (2021–2025)","XC60 (2017–2021)","XC60 (2013–2017)","XC60 (2008–2013)"],"XC60 Polestar":["XC60 Polestar (2018–2021)"],"XC70":["XC70 (2025–н.в.)","XC70 (2007–2016)","XC70 (2004–2007)","XC70 (2000–2004)"],"XC90":["XC90 (2024–н.в.)","XC90 (2019–2024)","XC90 (2014–2019)","XC90 (2007–2014)","XC90 (2002–2006)"]},"W Motors":{"Fenyr SuperSport":[],"Lykan HyperSport":[]},"Wartburg":{"1.3":[],"353":[]},"Westfield":{"2,0 ZETEC SPORT":["2,0 ZETEC SPORT (2010–н.в.)"],"2.0 ZETEC SPORT":["2.0 ZETEC SPORT (2009–н.в.)"],"CONVERTIBLE":["CONVERTIBLE (1987–н.в.)"],"Megabusa":[],"N/A":["N/A (2011–н.в.)"],"Non renseignÃš":["Non renseignÃš (2010–н.в.)"],"Non renseignÚ":["Non renseignÚ (2010–н.в.)"],"SE":["SE (1977–н.в.)"],"SE K6":["SE K6 (1990–н.в.)"],"SE-I K6":["SE-I K6 (1989–н.в.)"],"SE-I WIDE K6":["SE-I WIDE K6 (1990–н.в.)"],"SEI":["SEI (1990–н.в.)"],"SEight":[],"SEIW":["SEIW (1990–н.в.)"],"SEVEN":["SEVEN (1987–н.в.)"],"SPORTS":["SPORTS (1979–н.в.)"],"SPORTTURBO":["SPORTTURBO (2015–н.в.)"],"unknown":["unknown (2010–н.в.)"],"XI":[],"XTR2":[]},"Wiesmann":{"GT MF4":["GT MF4 (2010–2013)","GT MF4 (2003–2010)"],"GT MF4-CS":[],"GT MF4-S":["GT MF4-S (2010–2014)"],"GT MF5":["GT MF5 (2011–н.в.)","GT MF5 (2008–2011)"],"MF4":["MF4 Roadster (2010–2013)","MF4 Roadster (2009–2010)"],"MF4-S":["MF4-S Roadster (2010–2013)"],"MF5":["MF5 Roadster (2012–н.в.)","MF5 Roadster (2009–2010)"]},"Wuling":{"Air EV":[],"Bingo":[],"Hongguang":[],"Hongguang Mini EV":[]},"Xiaomi":{"SU7":["SU7 (2024–н.в.)"]},"XPeng":{"G3":["G3 (2021–н.в.)","G3 (2018–2021)"],"G6":["G6 (2023–н.в.)"],"G9":["G9 (2021–н.в.)"],"P5":["P5 (2021–н.в.)"],"P7":["P7 (2020–н.в.)"]},"Yangwang":{"U8":[]},"Yugo":{"45":[],"55":[],"GV":[],"Tempo":[]},"Zastava":{"101":[],"128":[],"750":[],"Florida":[],"Koral":[]},"Zeekr":{"001":["001 (2025–н.в.)"],"7GT":["7GT (2026–н.в.)"],"7X":["7X (2024–н.в.)"],"X":["X (2023–н.в.)"]},"Zender":{"Escape 6":[],"Fact 4":[],"Fact 4 BiTurbo":[],"Progetto 5":[],"Straight 8":[],"Thirty 7":[]},"Zenvo":{"Aurora":["Aurora (2023–н.в.)"],"ST1":["ST1 (2009–2017)"],"TS1":["TS1 (2017–2017)"],"TSR-S":["TSR-S (2018–н.в.)"]}};
-
-;
-/* phone-model-data.js */
-// Data from TechAPI; derived subset, CC-BY-SA 4.0. See MODEL_CATALOG_SOURCES.md.
-const phoneModelDirectory = {"Apple":{"iPhone SE (1st generation)":{"storage":[16,32,64,128],"ram":[2],"sources":["https://en.wikipedia.org/wiki/IPhone_SE_(1st_generation)","https://support.apple.com/iphone-se-1st-generation"]},"iPhone 7":{"storage":[32,128,256],"ram":[2],"sources":["https://en.wikipedia.org/wiki/IPhone_7","https://support.apple.com/iphone-7"]},"iPhone 7 Plus":{"storage":[32,128,256],"ram":[3],"sources":["https://en.wikipedia.org/wiki/IPhone_7","https://support.apple.com/iphone-7-plus"]},"iPhone 14 Plus":{"storage":[128,256,512],"ram":[6],"sources":["https://www.apple.com/iphone-14-plus/specs/","https://en.wikipedia.org/wiki/IPhone_14"]},"iPhone 14":{"storage":[128,256,512],"ram":[6],"sources":["https://www.apple.com/iphone-14/specs/","https://en.wikipedia.org/wiki/IPhone_14"]},"iPhone SE (3rd generation)":{"storage":[64,128,256],"ram":[4],"sources":["https://www.apple.com/iphone-se/specs/","https://en.wikipedia.org/wiki/IPhone_SE_(3rd_generation)"]},"iPhone 14 Pro":{"storage":[128,256,512,1024],"ram":[6],"sources":["https://www.apple.com/iphone-14-pro/specs/","https://en.wikipedia.org/wiki/IPhone_14_Pro"]},"iPhone 14 Pro Max":{"storage":[128,256,512,1024],"ram":[6],"sources":["https://www.apple.com/iphone-14-pro/specs/","https://en.wikipedia.org/wiki/iPhone_14_Pro"]},"iPhone 6s":{"storage":[16,32,64,128],"ram":[2],"sources":["https://en.wikipedia.org/wiki/IPhone_6s","https://support.apple.com/iphone-6s"]},"iPhone 6s Plus":{"storage":[16,32,64,128],"ram":[2],"sources":["https://en.wikipedia.org/wiki/IPhone_6s","https://support.apple.com/iphone-6s-plus"]},"iPhone 16 Pro":{"storage":[128,256,512,1024],"ram":[8],"sources":["https://www.apple.com/iphone-16-pro/specs/","https://en.wikipedia.org/wiki/IPhone_16_Pro"]},"iPhone 16":{"storage":[128,256,512],"ram":[8],"sources":["https://www.apple.com/iphone-16/specs/","https://en.wikipedia.org/wiki/IPhone_16"]},"iPhone 16 Pro Max":{"storage":[256,512,1024],"ram":[8],"sources":["https://www.apple.com/iphone-16-pro/specs/","https://en.wikipedia.org/wiki/IPhone_16_Pro"]},"iPhone 16 Plus":{"storage":[128,256,512],"ram":[8],"sources":["https://www.apple.com/iphone-16/specs/","https://en.wikipedia.org/wiki/IPhone_16"]},"iPhone 5c":{"storage":[8,16,32],"ram":[1],"sources":["https://en.wikipedia.org/wiki/IPhone_5c","https://support.apple.com/iphone-5c"]},"iPhone 5s":{"storage":[16,32,64],"ram":[1],"sources":["https://en.wikipedia.org/wiki/IPhone_5s","https://support.apple.com/iphone-5s"]},"iPhone 11 Pro":{"storage":[64,256,512],"ram":[4],"sources":["https://www.apple.com/iphone-11-pro/specs/","https://en.wikipedia.org/wiki/IPhone_11_Pro"]},"iPhone 11":{"storage":[64,128,256],"ram":[4],"sources":["https://www.apple.com/iphone-11/specs/","https://en.wikipedia.org/wiki/IPhone_11"]},"iPhone 11 Pro Max":{"storage":[64,256,512],"ram":[4],"sources":["https://www.apple.com/iphone-11-pro/specs/","https://en.wikipedia.org/wiki/IPhone_11_Pro"]},"iPhone 5":{"storage":[16,32,64],"ram":[1],"sources":["https://en.wikipedia.org/wiki/IPhone_5","https://support.apple.com/iphone-5"]},"iPhone 6 Plus":{"storage":[16,64,128],"ram":[1],"sources":["https://en.wikipedia.org/wiki/IPhone_6","https://support.apple.com/iphone-6-plus"]},"iPhone 6":{"storage":[16,32,64,128],"ram":[1],"sources":["https://en.wikipedia.org/wiki/IPhone_6","https://support.apple.com/iphone-6"]},"iPhone 17":{"storage":[256,512],"ram":[8],"sources":["https://www.apple.com/iphone-17/specs/","https://en.wikipedia.org/wiki/IPhone_17"]},"iPhone 16e":{"storage":[128,256,512],"ram":[8],"sources":["https://en.wikipedia.org/wiki/IPhone_16e","https://www.apple.com/iphone-16e/specs/"]},"iPhone Air":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.apple.com/iphone-air/specs/","https://en.wikipedia.org/wiki/IPhone_Air"]},"iPhone 17 Pro Max":{"storage":[256,512,1024,2048],"ram":[12],"sources":["https://www.apple.com/iphone-17-pro/specs/","https://en.wikipedia.org/wiki/IPhone_17_Pro"]},"iPhone 17 Pro":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.apple.com/iphone-17-pro/specs/","https://en.wikipedia.org/wiki/IPhone_17_Pro"]},"iPhone XS Max":{"storage":[64,256,512],"ram":[4],"sources":["https://en.wikipedia.org/wiki/IPhone_XS","https://support.apple.com/iphone-xs-max"]},"iPhone XR":{"storage":[64,128,256],"ram":[3],"sources":["https://www.apple.com/iphone-xr/specs/","https://en.wikipedia.org/wiki/IPhone_XR"]},"iPhone XS":{"storage":[64,256,512],"ram":[4],"sources":["https://www.apple.com/iphone-xs/specs/","https://en.wikipedia.org/wiki/IPhone_XS"]},"iPhone 15":{"storage":[128,256,512],"ram":[6],"sources":["https://www.apple.com/iphone-15/specs/","https://en.wikipedia.org/wiki/IPhone_15"]},"iPhone 15 Pro":{"storage":[128,256,512,1024],"ram":[8],"sources":["https://www.apple.com/iphone-15-pro/specs/","https://en.wikipedia.org/wiki/IPhone_15_Pro"]},"iPhone 15 Plus":{"storage":[128,256,512],"ram":[6],"sources":["https://www.apple.com/iphone-15/specs/","https://en.wikipedia.org/wiki/iPhone_15"]},"iPhone 15 Pro Max":{"storage":[256,512,1024],"ram":[8],"sources":["https://www.apple.com/iphone-15-pro/specs/","https://en.wikipedia.org/wiki/IPhone_15_Pro"]},"iPhone 13":{"storage":[128,256,512],"ram":[4],"sources":["https://www.apple.com/iphone-13/specs/","https://en.wikipedia.org/wiki/IPhone_13"]},"iPhone 13 Pro":{"storage":[128,256,512,1024],"ram":[6],"sources":["https://www.apple.com/iphone-13-pro/specs/","https://en.wikipedia.org/wiki/IPhone_13_Pro"]},"iPhone 13 Pro Max":{"storage":[128,256,512,1024],"ram":[6],"sources":["https://www.apple.com/iphone-13-pro/specs/","https://en.wikipedia.org/wiki/iPhone_13_Pro"]},"iPhone 13 mini":{"storage":[128,256,512],"ram":[4],"sources":["https://www.apple.com/iphone-13/specs/","https://en.wikipedia.org/wiki/iPhone_13"]},"iPhone 12 mini":{"storage":[64,128,256],"ram":[4],"sources":["https://www.apple.com/iphone-12/specs/","https://en.wikipedia.org/wiki/iPhone_12"]},"iPhone 12":{"storage":[64,128,256],"ram":[4],"sources":["https://www.apple.com/iphone-12/specs/","https://en.wikipedia.org/wiki/IPhone_12"]},"iPhone 12 Pro":{"storage":[128,256,512],"ram":[6],"sources":["https://www.apple.com/iphone-12-pro/specs/","https://en.wikipedia.org/wiki/iPhone_12_Pro"]},"iPhone 12 Pro Max":{"storage":[128,256,512],"ram":[6],"sources":["https://www.apple.com/iphone-12-pro/specs/","https://en.wikipedia.org/wiki/IPhone_12_Pro_Max"]},"iPhone SE (2nd generation)":{"storage":[64,128,256],"ram":[3],"sources":["https://www.apple.com/iphone-se/specs/","https://en.wikipedia.org/wiki/IPhone_SE_(2nd_generation)"]},"iPhone 8":{"storage":[64,128,256],"ram":[2],"sources":["https://en.wikipedia.org/wiki/IPhone_8","https://support.apple.com/iphone-8"]},"iPhone X":{"storage":[64,256],"ram":[3],"sources":["https://en.wikipedia.org/wiki/IPhone_X","https://support.apple.com/iphone-x"]},"iPhone 8 Plus":{"storage":[64,128,256],"ram":[3],"sources":["https://en.wikipedia.org/wiki/IPhone_8","https://support.apple.com/iphone-8-plus"]},"iPhone 17e":{"storage":[256,512],"ram":[8],"sources":["https://en.wikipedia.org/wiki/IPhone_17e","https://www.apple.com/iphone-17e/specs/"]}},"Samsung":{"Galaxy S7 Edge":{"storage":[32,64,128],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S7","https://www.samsung.com/global/galaxy/galaxy-s7-edge/specs/"]},"Galaxy S7":{"storage":[32,64,128],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S7","https://www.samsung.com/global/galaxy/galaxy-s7/specs/"]},"Galaxy A53":{"storage":[128,256],"ram":[6],"sources":["https://www.samsung.com/global/galaxy/galaxy-a53/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_A53"]},"Galaxy Z Fold4":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-z-fold4/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Fold4"]},"Galaxy A73":{"storage":[128,256],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-a73/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_A73"]},"Galaxy Z Flip4":{"storage":[128,256,512],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-z-flip4/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Flip4"]},"Galaxy S22 Ultra":{"storage":[128,256,512,1024],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-s22-ultra/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S22"]},"Galaxy S21 FE":{"storage":[128,256],"ram":[6],"sources":["https://www.samsung.com/global/galaxy/galaxy-s21-fe/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S21_FE"]},"Galaxy S22":{"storage":[128,256],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-s22/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S22"]},"Galaxy S22+":{"storage":[128,256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S22","https://www.samsung.com/global/galaxy/galaxy-s22/specs/"]},"Galaxy S6 Edge":{"storage":[32,64,128],"ram":[3],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S6","https://www.samsung.com/global/galaxy/galaxy-s6-edge/"]},"Galaxy S6":{"storage":[32,64,128],"ram":[3],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S6","https://www.samsung.com/global/galaxy/galaxy-s6/"]},"Galaxy A55 5G":{"storage":[128,256],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-a55/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_A55"]},"Galaxy S24 Ultra":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-s24-ultra/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S24_Ultra"]},"Galaxy S24":{"storage":[128,256],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-s24/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S24"]},"Galaxy Z Fold6":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-z-fold6/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Fold_6"]},"Galaxy A06":{"storage":[64,128],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A06","https://www.samsung.com/global/galaxy/galaxy-a06/specs/"]},"Galaxy A35 5G":{"storage":[128,256],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-a35/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_A35"]},"Galaxy S24 FE":{"storage":[128,256,512],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-s24-fe/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S24_FE"]},"Galaxy Z Flip6":{"storage":[256,512],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-z-flip6/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Flip_6"]},"Galaxy A16 5G":{"storage":[128,256],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A16","https://www.samsung.com/global/galaxy/galaxy-a16/specs/"]},"Galaxy S24+":{"storage":[256,512],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-s24/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S24"]},"Galaxy Note 3":{"storage":[16,32,64],"ram":[3],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Note_3","https://www.samsung.com/global/galaxy/galaxy-note3/"]},"Galaxy S4":{"storage":[16,32,64],"ram":[2],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S4","https://www.samsung.com/global/galaxy/galaxy-s4/"]},"Galaxy S10+":{"storage":[128,512,1024],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-s10/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S10"]},"Galaxy A80":{"storage":[128],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A80","https://www.samsung.com/global/galaxy/galaxy-a80/specs/"]},"Galaxy Note 10+":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Note_10","https://www.samsung.com/global/galaxy/galaxy-note10plus/specs/"]},"Galaxy A51":{"storage":[64,128,256],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A51","https://www.samsung.com/global/galaxy/galaxy-a51/specs/"]},"Galaxy Fold":{"storage":[512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Fold","https://www.samsung.com/global/galaxy/galaxy-fold/"]},"Galaxy S10":{"storage":[128,512],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-s10/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S10"]},"Galaxy Note 10":{"storage":[256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Note_10","https://www.samsung.com/global/galaxy/galaxy-note10/specs/"]},"Galaxy A50":{"storage":[64,128],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A50","https://www.samsung.com/global/galaxy/galaxy-a50/specs/"]},"Galaxy S10e":{"storage":[128,256],"ram":[6],"sources":["https://www.samsung.com/global/galaxy/galaxy-s10e/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S10"]},"Galaxy S III":{"storage":[16,32,64],"ram":[1],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S_III","https://www.samsung.com/global/galaxy/galaxy-s3/"]},"Galaxy Note II":{"storage":[16,32,64],"ram":[2],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Note_II","https://www.samsung.com/global/galaxy/galaxy-note2/","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Galaxy S5":{"storage":[16,32],"ram":[2],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S5","https://www.samsung.com/global/galaxy/galaxy-s5/"]},"Galaxy Note 4":{"storage":[32],"ram":[3],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Note_4","https://www.samsung.com/global/galaxy/galaxy-note4/specs/"]},"Galaxy Z Fold 7":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-z-fold7/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Fold_7"]},"Galaxy S25 Edge":{"storage":[256,512],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-s25-edge/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S25_Edge"]},"Galaxy A26 5G":{"storage":[128,256],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A26","https://www.samsung.com/global/galaxy/galaxy-a26/specs/"]},"Galaxy S25+":{"storage":[256,512],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-s25/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S25"]},"Galaxy S25":{"storage":[128,256,512],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-s25/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S25"]},"Galaxy S25 Ultra":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-s25-ultra/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S25_Ultra"]},"Galaxy S25 FE":{"storage":[128,256,512],"ram":[8],"sources":["https://www.gsmarena.com/samsung_galaxy_s25_fe_5g-14042.php","https://www.samsung.com/us/smartphones/galaxy-s25-fe/"]},"Galaxy A56":{"storage":[128,256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A56","https://www.samsung.com/global/galaxy/galaxy-a56/specs/"]},"Galaxy A36":{"storage":[128,256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A36","https://www.samsung.com/global/galaxy/galaxy-a36/specs/"]},"Galaxy Z Flip 7":{"storage":[256,512],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-z-flip7/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Flip_7"]},"Galaxy Note 9":{"storage":[128,512],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Note_9","https://www.samsung.com/global/galaxy/galaxy-note9/specs/"]},"Galaxy S9":{"storage":[64,128,256],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S9","https://www.samsung.com/global/galaxy/galaxy-s9/specs/"]},"Galaxy S9+":{"storage":[64,128,256],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S9","https://www.samsung.com/global/galaxy/galaxy-s9plus/specs/"]},"Galaxy A34":{"storage":[128,256],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-a34/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_A34"]},"Galaxy A15 5G":{"storage":[128,256],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A15","https://www.samsung.com/global/galaxy/galaxy-a15/specs/"]},"Galaxy S23 Ultra":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-s23-ultra/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S23_Ultra"]},"Galaxy A05":{"storage":[64,128],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A05","https://www.samsung.com/global/galaxy/galaxy-a05/specs/"]},"Galaxy S23":{"storage":[128,256],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-s23/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S23"]},"Galaxy Z Flip5":{"storage":[256,512],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-z-flip5/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Flip5"]},"Galaxy S23 FE":{"storage":[128,256],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-s23-fe/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S23_FE"]},"Galaxy Z Fold5":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-z-fold5/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Fold5"]},"Galaxy M34":{"storage":[128,256],"ram":[8],"sources":["https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m34-5g-dark-blue-128gb-sm-m346bdbdins/","https://en.wikipedia.org/wiki/Samsung_Galaxy_M34"]},"Galaxy A54 5G":{"storage":[128,256],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-a54/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_A54"]},"Galaxy A52 5G":{"storage":[128,256],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A52","https://www.samsung.com/global/galaxy/galaxy-a52-5g/specs/"]},"Galaxy Z Fold3":{"storage":[256,512],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-z-fold3/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Fold3"]},"Galaxy A72":{"storage":[128,256],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A72","https://www.samsung.com/global/galaxy/galaxy-a72/specs/"]},"Galaxy S21 5G":{"storage":[128,256],"ram":[8],"sources":["https://www.samsung.com/global/galaxy/galaxy-s21-5g/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S21"]},"Galaxy Z Flip 3":{"storage":[128,256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Flip_3","https://www.samsung.com/global/galaxy/galaxy-z-flip3-5g/"]},"Galaxy S21 Ultra":{"storage":[128,256,512],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-s21-ultra-5g/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S21"]},"Galaxy S21+":{"storage":[128,256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S21","https://www.samsung.com/global/galaxy/galaxy-s21-5g/"]},"Galaxy Note":{"storage":[16,32],"ram":[1],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Note","https://www.samsung.com/global/galaxy/galaxy-note/"]},"Galaxy S II":{"storage":[16,32],"ram":[1],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S_II","https://www.samsung.com/global/galaxy/galaxy-s2/"]},"Galaxy Z Flip":{"storage":[256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Flip","https://www.samsung.com/global/galaxy/galaxy-z-flip/"]},"Galaxy Note 20 Ultra":{"storage":[128,256,512],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-note20-ultra/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_Note_20"]},"Galaxy A12":{"storage":[32,64,128],"ram":[3],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A12","https://www.samsung.com/global/galaxy/galaxy-a12/specs/"]},"Galaxy Note 20":{"storage":[128,256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Note_20","https://www.samsung.com/global/galaxy/galaxy-note20/specs/"]},"Galaxy S20 FE":{"storage":[128,256],"ram":[6],"sources":["https://www.samsung.com/global/galaxy/galaxy-s20-fe/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S20_FE"]},"Galaxy S20+":{"storage":[128,512],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-s20/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S20"]},"Galaxy S20 Ultra":{"storage":[128,256,512],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-s20-ultra/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S20"]},"Galaxy Z Fold 2":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Fold_2","https://www.samsung.com/global/galaxy/galaxy-z-fold2/"]},"Galaxy A71":{"storage":[128],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_A71","https://www.samsung.com/global/galaxy/galaxy-a71/specs/"]},"Galaxy S20":{"storage":[128],"ram":[12],"sources":["https://www.samsung.com/global/galaxy/galaxy-s20/specs/","https://en.wikipedia.org/wiki/Samsung_Galaxy_S20"]},"Galaxy Z Flip 5G":{"storage":[256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Z_Flip","https://www.samsung.com/global/galaxy/galaxy-z-flip-5g/"]},"Galaxy S8":{"storage":[64],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S8","https://www.samsung.com/global/galaxy/galaxy-s8/specs/"]},"Galaxy S8+":{"storage":[64,128],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S8","https://www.samsung.com/global/galaxy/galaxy-s8plus/specs/"]},"Galaxy Note 8":{"storage":[64,128,256],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_Note_8","https://www.samsung.com/global/galaxy/galaxy-note8/specs/"]},"Galaxy S26 Ultra":{"storage":[256,512,1024],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S26","https://www.samsung.com/global/galaxy/galaxy-s26-ultra/specs/"]},"Galaxy A57 5G":{"storage":[128,256],"ram":[8],"sources":["https://news.samsung.com/global/samsung-unveils-galaxy-a57-5g-and-galaxy-a37-5g-packing-pro-level-features-at-awesome-price","https://www.samsung.com/global/galaxy/galaxy-a57/specs/","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Galaxy S26":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S26","https://www.samsung.com/global/galaxy/galaxy-s26/specs/"]},"Galaxy S26+":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Samsung_Galaxy_S26","https://www.samsung.com/global/galaxy/galaxy-s26-plus/specs/"]},"Galaxy A37 5G":{"storage":[128,256],"ram":[6],"sources":["https://news.samsung.com/global/samsung-unveils-galaxy-a57-5g-and-galaxy-a37-5g-packing-pro-level-features-at-awesome-price","https://www.samsung.com/global/galaxy/galaxy-a37/specs/","https://storage.googleapis.com/play_public/supported_devices.csv"]}},"Xiaomi":{"Xiaomi Mi 5":{"storage":[32,64,128],"ram":[3],"sources":["https://en.wikipedia.org/wiki/Xiaomi_Mi_5","https://www.mi.com/global/mi5/specs/","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Xiaomi 12T Pro":{"storage":[256],"ram":[12],"sources":["https://www.mi.com/global/product/xiaomi-12t-pro","https://en.wikipedia.org/wiki/Xiaomi_12T_series"]},"Redmi Note 12 Pro+":{"storage":[128,256],"ram":[8],"sources":["https://www.mi.com/global/product/redmi-note-12-pro-plus","https://en.wikipedia.org/wiki/Redmi_Note_12_series"]},"Xiaomi 12S Ultra":{"storage":[256,512],"ram":[12],"sources":["https://www.mi.com/global/product/xiaomi-12s-ultra","https://en.wikipedia.org/wiki/Xiaomi_12S_series"]},"Redmi Note 12 Pro":{"storage":[128,256],"ram":[8],"sources":["https://www.mi.com/global/product/redmi-note-12-pro","https://en.wikipedia.org/wiki/Redmi_Note_12_series"]},"Xiaomi 14":{"storage":[256,512],"ram":[12],"sources":["https://www.mi.com/global/product/xiaomi14-global","https://en.wikipedia.org/wiki/Xiaomi_14"]},"Xiaomi 14T Pro":{"storage":[256,512,1024],"ram":[12.0],"sources":["https://www.kaggle.com/datasets/abdulmalik1518/mobiles-dataset-2025","https://en.wikipedia.org/wiki/Xiaomi_14T","https://www.mi.com/global/product/xiaomi-14t-pro/specs"]},"Xiaomi 15":{"storage":[256,512],"ram":[12],"sources":["https://www.mi.com/global/product/xiaomi-15/specs/","https://en.wikipedia.org/wiki/Xiaomi_15"]},"Xiaomi 15 Pro":{"storage":[256,512,1024],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Xiaomi_15","https://www.mi.com/global/product/xiaomi-15-pro/specs"]},"Xiaomi 14 Ultra":{"storage":[256,512,1024],"ram":[16],"sources":["https://www.mi.com/global/product/xiaomi14ultra","https://en.wikipedia.org/wiki/Xiaomi_14_Ultra"]},"Xiaomi 14T":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Xiaomi_14T","https://www.mi.com/global/product/xiaomi-14t/specs"]},"Xiaomi Mi 9":{"storage":[64,128],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Xiaomi_Mi_9","https://www.mi.com/global/mi9/specs/","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Xiaomi 15 Ultra":{"storage":[256,512,1024],"ram":[16],"sources":["https://www.mi.com/global/product/xiaomi15ultra","https://en.wikipedia.org/wiki/Xiaomi_15_Ultra"]},"Xiaomi 17 Pro Max":{"storage":[256,512,1024],"ram":[16],"sources":["https://en.wikipedia.org/wiki/Xiaomi_17","https://www.mi.com/global/product/xiaomi-17-pro-max/specs","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Xiaomi 17":{"storage":[256,512,1024],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Xiaomi_17","https://www.mi.com/global/product/xiaomi-17/specs"]},"Xiaomi 17 Pro":{"storage":[256,512,1024],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Xiaomi_17","https://www.mi.com/global/product/xiaomi-17-pro/specs"]},"Xiaomi Mi 8":{"storage":[64,128],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Xiaomi_Mi_8","https://www.mi.com/global/mi8/specs/","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Xiaomi 13 Pro":{"storage":[128,256,512],"ram":[12],"sources":["https://www.mi.com/global/product/xiaomi-13-pro","https://en.wikipedia.org/wiki/Xiaomi_13_Pro"]},"Xiaomi 13T Pro":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.mi.com/global/product/xiaomi-13t-pro","https://en.wikipedia.org/wiki/Xiaomi_13T_Pro"]},"Redmi Note 13 Pro+":{"storage":[256,512],"ram":[12],"sources":["https://www.mi.com/global/product/redmi-note-13-pro-plus","https://en.wikipedia.org/wiki/Redmi_Note_13"]},"Redmi 13C":{"storage":[128,256],"ram":[8],"sources":["https://www.mi.com/global/product/redmi-13c","https://en.wikipedia.org/wiki/Redmi_13C"]},"Redmi Note 13 Pro":{"storage":[128,256,512],"ram":[8],"sources":["https://www.mi.com/global/product/redmi-note-13-pro","https://en.wikipedia.org/wiki/Redmi_Note_13"]},"Xiaomi 13":{"storage":[128,256],"ram":[8],"sources":["https://www.mi.com/global/product/xiaomi-13","https://en.wikipedia.org/wiki/Xiaomi_13"]},"Xiaomi 12X":{"storage":[128,256],"ram":[12],"sources":["https://www.mi.com/global/product/xiaomi-12x","https://en.wikipedia.org/wiki/Xiaomi_12_series"]},"Xiaomi 11 Lite 5G NE":{"storage":[128,256],"ram":[8],"sources":["https://www.mi.com/global/product/xiaomi-11-lite-5g-ne","https://en.wikipedia.org/wiki/Xiaomi_Mi_11_Lite"]},"Xiaomi 12":{"storage":[128,256],"ram":[12],"sources":["https://www.mi.com/global/product/xiaomi-12","https://en.wikipedia.org/wiki/Xiaomi_12_series"]},"Xiaomi 12 Pro":{"storage":[256],"ram":[12],"sources":["https://www.mi.com/global/product/xiaomi-12-pro","https://en.wikipedia.org/wiki/Xiaomi_12_series"]},"Xiaomi Mi 11 Ultra":{"storage":[256,512],"ram":[12],"sources":["https://www.mi.com/global/product/mi-11-ultra","https://en.wikipedia.org/wiki/Xiaomi_Mi_11_series"]},"Xiaomi 11T Pro":{"storage":[256],"ram":[12],"sources":["https://www.mi.com/global/product/xiaomi-11t-pro","https://en.wikipedia.org/wiki/Xiaomi_11T_series"]},"Xiaomi Mi 10":{"storage":[128,256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Xiaomi_Mi_10","https://www.mi.com/global/mi-10/specs/"]},"Xiaomi Mi 10 Pro":{"storage":[256,512],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Xiaomi_Mi_10","https://www.mi.com/global/mi-10-pro/specs/","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Xiaomi Mi 10 Ultra":{"storage":[128,256,512],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Xiaomi_Mi_10","https://www.mi.com/global/mi-10-ultra/specs/"]},"Xiaomi Mi 6":{"storage":[4,6,64,128],"ram":[6],"sources":["https://www.kaggle.com/datasets/msainani/gsmarena-mobile-devices","https://en.wikipedia.org/wiki/Xiaomi_Mi_6","https://www.mi.com/global/mi6/specs/","https://storage.googleapis.com/play_public/supported_devices.csv"]}},"POCO":{"POCO F4":{"storage":[128,256],"ram":[8],"sources":["https://www.mi.com/global/product/poco-f4","https://en.wikipedia.org/wiki/POCO_F4"]},"POCO X4 Pro 5G":{"storage":[128,256],"ram":[8],"sources":["https://www.mi.com/global/product/poco-x4-pro","https://en.wikipedia.org/wiki/POCO_X4_Pro"]},"POCO X6":{"storage":[256],"ram":[8],"sources":["https://www.mi.com/global/product/poco-x6","https://en.wikipedia.org/wiki/POCO_X6"]},"POCO F6":{"storage":[256,512],"ram":[12],"sources":["https://www.mi.com/global/product/poco-f6","https://en.wikipedia.org/wiki/Poco_F6"]},"POCO X7 Pro":{"storage":[256,512],"ram":[8],"sources":["https://en.wikipedia.org/wiki/POCO_X7","https://www.mi.com/global/product/poco-x7-pro/specs"]},"POCO F7 Pro":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/POCO_F7","https://www.mi.com/global/product/poco-f7-pro/specs"]},"POCO F7 Ultra":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/POCO_F7","https://www.mi.com/global/product/poco-f7-ultra/specs"]},"POCO F5":{"storage":[256,512],"ram":[8],"sources":["https://en.wikipedia.org/wiki/POCO_F5","https://www.mi.com/global/product/poco-f5/specs"]},"POCO F5 Pro":{"storage":[256],"ram":[12],"sources":["https://www.mi.com/global/product/poco-f5-pro","https://en.wikipedia.org/wiki/POCO_F5_Pro"]},"POCO X5 Pro":{"storage":[128,256],"ram":[8],"sources":["https://www.mi.com/global/product/poco-x5-pro","https://en.wikipedia.org/wiki/POCO_X5_series"]},"POCO F3":{"storage":[128,256],"ram":[8],"sources":["https://www.mi.com/global/product/poco-f3","https://en.wikipedia.org/wiki/POCO_F3"]}},"Honor":{"HONOR Magic4 Pro":{"storage":[256,512],"ram":[12],"sources":["https://www.hihonor.com/global/phones/honor-magic4-pro/","https://en.wikipedia.org/wiki/Honor_Magic4_Pro"]},"HONOR Magic7 Pro":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.honor.com/global/phones/honor-magic7-pro/","https://en.wikipedia.org/wiki/Honor_Magic7_Pro"]},"HONOR Magic6 Pro":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.honor.com/global/phones/honor-magic6-pro/","https://en.wikipedia.org/wiki/Honor_Magic6_Pro","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Honor Magic V3":{"storage":[],"ram":[12],"sources":["https://www.kaggle.com/datasets/abdulmalik1518/mobiles-dataset-2025","https://en.wikipedia.org/wiki/Honor_Magic_V3","https://www.honor.com/global/phones/honor-magic-v3/specs/","https://www.phonearena.com/phones/Honor-Magic-V3_id12406"]},"HONOR 200 Pro":{"storage":[256,512],"ram":[12],"sources":["https://www.honor.com/global/phones/honor-200-pro/","https://en.wikipedia.org/wiki/Honor_200_Pro","https://storage.googleapis.com/play_public/supported_devices.csv"]},"HONOR Magic V2":{"storage":[],"ram":[12],"sources":["https://www.kaggle.com/datasets/abdulmalik1518/mobiles-dataset-2025","https://www.hihonor.com/global/phones/honor-magic-v2/","https://en.wikipedia.org/wiki/Honor_Magic_V2"]},"HONOR X9b":{"storage":[256],"ram":[12],"sources":["https://www.hihonor.com/global/phones/honor-x9b/","https://en.wikipedia.org/wiki/Honor_X9b","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Honor Magic8 Pro":{"storage":[256,512,1024],"ram":[16],"sources":["https://www.honor.com/global/phones/honor-magic8-pro/spec/","https://www.gsmarena.com/honor_magic8_pro_5g-14231.php"]},"Honor Magic8":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.honor.com/global/phones/honor-magic8/specs/","https://www.gsmarena.com/honor_magic8-14230.php"]},"HONOR Magic5 Pro":{"storage":[256,512],"ram":[12],"sources":["https://www.honor.com/global/phones/honor-magic5-pro/","https://en.wikipedia.org/wiki/Honor_Magic5_Pro"]},"HONOR 90":{"storage":[],"ram":[12],"sources":["https://www.kaggle.com/datasets/abdulmalik1518/mobiles-dataset-2025","https://www.hihonor.com/global/phones/honor-90/","https://en.wikipedia.org/wiki/Honor_90","https://storage.googleapis.com/play_public/supported_devices.csv"]}},"Huawei":{"Huawei Mate 50 Pro":{"storage":[256,512],"ram":[8],"sources":["https://consumer.huawei.com/en/phones/mate50-pro/specs/","https://en.wikipedia.org/wiki/Huawei_Mate_50_Pro"]},"Huawei Pura 70 Ultra":{"storage":[512,1024],"ram":[16],"sources":["https://consumer.huawei.com/en/phones/pura70ultra/specs/","https://en.wikipedia.org/wiki/Huawei_Pura_70_Ultra"]},"Huawei Mate XT Ultimate":{"storage":[256,512,1024],"ram":[16],"sources":["https://en.wikipedia.org/wiki/Huawei_Mate_XT","https://consumer.huawei.com/cn/phones/mate-xt-ultimate-design/"]},"Huawei P30 Pro":{"storage":[6,8,128,512],"ram":[8],"sources":["https://www.kaggle.com/datasets/msainani/gsmarena-mobile-devices","https://en.wikipedia.org/wiki/Huawei_P30_Pro","https://consumer.huawei.com/en/phones/p30-pro/specs/"]},"Huawei Mate 30 Pro":{"storage":[8,128,256],"ram":[8],"sources":["https://www.kaggle.com/datasets/msainani/gsmarena-mobile-devices","https://en.wikipedia.org/wiki/Huawei_Mate_30_Pro","https://consumer.huawei.com/en/phones/mate30-pro-5g/specs/"]},"Huawei Mate 20 Pro":{"storage":[128,256],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Huawei_Mate_20_Pro","https://consumer.huawei.com/en/phones/mate20-pro/specs/"]},"Huawei P20 Pro":{"storage":[128,256],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Huawei_P20_Pro","https://consumer.huawei.com/en/phones/p20-pro/specs/"]},"Huawei P60 Pro":{"storage":[256,512],"ram":[8],"sources":["https://consumer.huawei.com/en/phones/p60-pro/specs/","https://en.wikipedia.org/wiki/Huawei_P60_Pro"]},"Huawei Mate 60 Pro":{"storage":[256,512,1024],"ram":[12],"sources":["https://consumer.huawei.com/en/phones/mate60pro/specs/","https://en.wikipedia.org/wiki/Huawei_Mate_60_Pro"]},"Huawei Mate X3":{"storage":[256,512,1024],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Huawei_Mate_X3","https://consumer.huawei.com/en/phones/mate-x3/specs/"]},"Huawei Mate X5":{"storage":[256,512,1024],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Huawei_Mate_X5","https://consumer.huawei.com/en/phones/mate-x5/specs/"]},"Huawei nova 12 Pro":{"storage":[256,512],"ram":[12],"sources":["https://consumer.huawei.com/en/phones/nova12-pro/","https://en.wikipedia.org/wiki/Huawei_nova_12_Pro"]},"Huawei P50 Pro":{"storage":[256,512],"ram":[8],"sources":["https://consumer.huawei.com/en/phones/p50-pro/","https://en.wikipedia.org/wiki/Huawei_P50_Pro"]},"Huawei Mate 40 Pro":{"storage":[128,256],"ram":[8],"sources":["https://consumer.huawei.com/en/phones/mate40-pro/specs/","https://en.wikipedia.org/wiki/Huawei_Mate_40_Pro"]},"Huawei P40 Pro":{"storage":[128,256,512],"ram":[8],"sources":["https://consumer.huawei.com/en/phones/p40-pro/specs/","https://en.wikipedia.org/wiki/Huawei_P40_Pro"]}},"realme":{"realme 10 Pro+":{"storage":[128,256],"ram":[12],"sources":["https://www.realme.com/global/realme-10-pro-plus","https://en.wikipedia.org/wiki/Realme_10_Pro%2B"]},"realme GT 2 Pro":{"storage":[128,256],"ram":[12],"sources":["https://www.realme.com/global/realme-gt2-pro","https://en.wikipedia.org/wiki/Realme_GT_2_Pro"]},"realme GT 6":{"storage":[256,512],"ram":[12],"sources":["https://www.realme.com/global/realme-gt6","https://en.wikipedia.org/wiki/Realme_GT_6"]},"realme 12 Pro+":{"storage":[256,512],"ram":[12],"sources":["https://www.realme.com/global/realme-12-pro-plus","https://en.wikipedia.org/wiki/Realme_12_Pro%2B","https://storage.googleapis.com/play_public/supported_devices.csv"]},"realme GT 7 Pro":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.realme.com/global/realme-gt7-pro","https://en.wikipedia.org/wiki/Realme_GT_7_Pro","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Realme GT 8 Pro":{"storage":[256,512,1024],"ram":[16],"sources":["https://www.realme.com/global/realme-gt-8-pro","https://www.gsmarena.com/realme_gt8_pro_5g_(china)-14245.php"]},"realme GT 5 Pro":{"storage":[256,512,1024],"ram":[16],"sources":["https://www.realme.com/global/realme-gt5-pro","https://en.wikipedia.org/wiki/Realme_GT_5_Pro"]},"realme GT Neo 5":{"storage":[256,1024],"ram":[16],"sources":["https://www.realme.com/global/realme-gt-neo5","https://en.wikipedia.org/wiki/Realme_GT_Neo_5"]},"Realme GT 3":{"storage":[256,512,1024],"ram":[16],"sources":["https://en.wikipedia.org/wiki/Realme_GT_3","https://www.realme.com/global/realme-gt3/specs"]},"realme C55":{"storage":[128,256],"ram":[8],"sources":["https://www.realme.com/global/realme-c55","https://en.wikipedia.org/wiki/Realme_C55"]}},"OPPO":{"OPPO Find X5 Pro":{"storage":[256],"ram":[12],"sources":["https://www.oppo.com/en/smartphones/series-find-x/find-x5-pro/specs/","https://en.wikipedia.org/wiki/Oppo_Find_X5_Pro"]},"OPPO Find X7 Ultra":{"storage":[256,512],"ram":[16],"sources":["https://www.kaggle.com/datasets/abdulmalik1518/mobiles-dataset-2025","https://www.oppo.com/en/smartphones/series-find-x/find-x7-ultra/specs/","https://en.wikipedia.org/wiki/Oppo_Find_X7_Ultra"]},"OPPO Find X8 Pro":{"storage":[256],"ram":[12],"sources":["https://www.kaggle.com/datasets/abdulmalik1518/mobiles-dataset-2025","https://www.oppo.com/en/smartphones/series-find-x/find-x8-pro/specs/","https://en.wikipedia.org/wiki/Oppo_Find_X8_Pro","https://www.gsmarena.com/oppo_find_x8_pro-13467.php"]},"Oppo Find X9 Pro":{"storage":[256,512,1024],"ram":[16],"sources":["https://en.wikipedia.org/wiki/Oppo_Find_X9","https://www.oppo.com/en/smartphones/series-find-x/find-x9-pro/specs/"]},"Oppo Find X9":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Oppo_Find_X9","https://www.oppo.com/en/smartphones/series-find-x/find-x9/specs/"]},"Oppo Find N5":{"storage":[256,512,1024],"ram":[16],"sources":["https://en.wikipedia.org/wiki/Oppo_Find_N5","https://www.oppo.com/en/smartphones/series-find-n/find-n5/specs/"]},"Oppo Find N3 Flip":{"storage":[256],"ram":[12],"sources":["https://www.kaggle.com/datasets/abdulmalik1518/mobiles-dataset-2025","https://en.wikipedia.org/wiki/Oppo_Find_N3_Flip","https://www.oppo.com/en/smartphones/series-find-n/find-n3-flip/specs/"]},"OPPO Find X6 Pro":{"storage":[256,512],"ram":[12],"sources":["https://www.oppo.com/en/smartphones/series-find-x/find-x6-pro/specs/","https://en.wikipedia.org/wiki/Oppo_Find_X6_Pro"]},"OPPO Reno 10 Pro":{"storage":[256],"ram":[12],"sources":["https://www.oppo.com/en/smartphones/series-reno/reno10-pro/specs/","https://en.wikipedia.org/wiki/Oppo_Reno10_Pro"]},"OPPO Find N3":{"storage":[256,512],"ram":[12],"sources":["https://www.oppo.com/en/smartphones/series-find-n/find-n3/specs/","https://en.wikipedia.org/wiki/Oppo_Find_N3"]},"OPPO Reno 11 Pro":{"storage":[256,512],"ram":[12],"sources":["https://www.oppo.com/en/smartphones/series-reno/reno11-pro/specs/","https://en.wikipedia.org/wiki/Oppo_Reno_11"]},"Oppo Find X9 Ultra":{"storage":[512,1024],"ram":[16],"sources":["https://www.oppo.com/en/smartphones/series-find-x/find-x9-ultra/","https://www.gsmarena.com/oppo_find_x9_ultra_5g-14548.php","https://storage.googleapis.com/play_public/supported_devices.csv"]}},"vivo":{"vivo X90 Pro":{"storage":[256,512],"ram":[12],"sources":["https://www.vivo.com/en/products/x90pro","https://en.wikipedia.org/wiki/Vivo_X90_Pro"]},"vivo X90":{"storage":[256],"ram":[12],"sources":["https://www.vivo.com/en/products/x90","https://en.wikipedia.org/wiki/Vivo_X90"]},"vivo X80 Pro":{"storage":[256,512],"ram":[12],"sources":["https://www.vivo.com/en/products/x80pro","https://en.wikipedia.org/wiki/Vivo_X80_Pro","https://storage.googleapis.com/play_public/supported_devices.csv"]},"vivo X200 Pro":{"storage":[256,512],"ram":[16],"sources":["https://www.kaggle.com/datasets/abdulmalik1518/mobiles-dataset-2025","https://www.vivo.com/en/products/x200pro","https://en.wikipedia.org/wiki/Vivo_X200"]},"vivo X200":{"storage":[256,512],"ram":[12],"sources":["https://www.vivo.com/en/products/x200","https://en.wikipedia.org/wiki/Vivo_X200"]},"vivo V30 Pro":{"storage":[256,512],"ram":[12],"sources":["https://www.vivo.com/en/products/v30pro","https://en.wikipedia.org/wiki/Vivo_V30","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Vivo X Fold 3 Pro":{"storage":[256,512,1024],"ram":[16],"sources":["https://en.wikipedia.org/wiki/Vivo_X_Fold_3","https://www.vivo.com/global/product/x-fold-3-pro/specs"]},"Vivo X300":{"storage":[256,512,1024],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Vivo_X300","https://www.vivo.com/global/product/x300/specs"]},"Vivo X300 Pro":{"storage":[256,512,1024],"ram":[16],"sources":["https://en.wikipedia.org/wiki/Vivo_X300_Pro","https://www.vivo.com/global/product/x300-pro/specs"]},"vivo X100":{"storage":[256,512],"ram":[12],"sources":["https://www.vivo.com/en/products/x100","https://en.wikipedia.org/wiki/Vivo_X100"]},"vivo X100 Pro":{"storage":[256,512,1024],"ram":[16],"sources":["https://www.vivo.com/en/products/x100pro","https://en.wikipedia.org/wiki/Vivo_X100_Pro"]},"vivo V29":{"storage":[128,256],"ram":[8],"sources":["https://www.vivo.com/en/products/v29","https://en.wikipedia.org/wiki/Vivo_V29","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Vivo X300s":{"storage":[256,512,1024],"ram":[12],"sources":["https://www.vivo.com/global/product/x300s/specs","https://www.gsmarena.com/vivo_x300s_5g-14557.php"]},"Vivo X300 Ultra":{"storage":[256,512,1024],"ram":[16],"sources":["https://www.vivo.com/global/product/x300-ultra/specs","https://www.gsmarena.com/vivo_x300_ultra_5g-14388.php","https://storage.googleapis.com/play_public/supported_devices.csv"]}},"OnePlus":{"OnePlus 3":{"storage":[64],"ram":[6],"sources":["https://en.wikipedia.org/wiki/OnePlus_3","https://www.oneplus.com/oneplus-3/specs"]},"OnePlus 3T":{"storage":[6,128],"ram":[6],"sources":["https://www.kaggle.com/datasets/msainani/gsmarena-mobile-devices","https://en.wikipedia.org/wiki/OnePlus_3T","https://www.oneplus.com/oneplus-3t/specs"]},"OnePlus 10 Pro":{"storage":[128,256,512],"ram":[12],"sources":["https://www.oneplus.com/us/oneplus-10-pro/specs","https://en.wikipedia.org/wiki/OnePlus_10_Pro"]},"OnePlus 10T":{"storage":[128,256],"ram":[16],"sources":["https://www.oneplus.com/global/10t/specs","https://en.wikipedia.org/wiki/OnePlus_10T"]},"OnePlus 2":{"storage":[16,64],"ram":[4],"sources":["https://en.wikipedia.org/wiki/OnePlus_2","https://www.oneplus.com/oneplus-2/specs"]},"OnePlus 12":{"storage":[256,512],"ram":[16],"sources":["https://www.oneplus.com/global/oneplus-12/specs","https://en.wikipedia.org/wiki/OnePlus_12"]},"OnePlus 12R":{"storage":[128,256],"ram":[16],"sources":["https://www.oneplus.com/global/oneplus-12r/specs","https://en.wikipedia.org/wiki/OnePlus_12R"]},"OnePlus 7":{"storage":[128,256],"ram":[6],"sources":["https://en.wikipedia.org/wiki/OnePlus_7","https://www.oneplus.com/oneplus-7/specs"]},"OnePlus 7 Pro":{"storage":[128,256],"ram":[6],"sources":["https://en.wikipedia.org/wiki/OnePlus_7","https://www.oneplus.com/oneplus-7-pro/specs"]},"OnePlus One":{"storage":[16,64],"ram":[3],"sources":["https://en.wikipedia.org/wiki/OnePlus_One","https://www.oneplus.com/oneplus-one/specs"]},"OnePlus 15":{"storage":[256,512,1024],"ram":[16],"sources":["https://www.oneplus.com/oneplus-15/specs","https://www.gsmarena.com/oneplus_15_5g-14206.php","https://storage.googleapis.com/play_public/supported_devices.csv"]},"OnePlus 13R":{"storage":[128,256,512],"ram":[12],"sources":["https://www.oneplus.com/global/oneplus-13r/specs","https://en.wikipedia.org/wiki/OnePlus_13R","https://storage.googleapis.com/play_public/supported_devices.csv"]},"OnePlus 13s":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/OnePlus_13s","https://www.oneplus.com/oneplus-13s/specs","https://storage.googleapis.com/play_public/supported_devices.csv"]},"OnePlus 13":{"storage":[256,512],"ram":[12],"sources":["https://www.oneplus.com/global/oneplus-13/specs","https://en.wikipedia.org/wiki/OnePlus_13","https://storage.googleapis.com/play_public/supported_devices.csv"]},"OnePlus 6":{"storage":[64,128,256],"ram":[6],"sources":["https://en.wikipedia.org/wiki/OnePlus_6","https://www.oneplus.com/oneplus-6/specs"]},"OnePlus 6T":{"storage":[128,256],"ram":[6],"sources":["https://en.wikipedia.org/wiki/OnePlus_6T","https://www.oneplus.com/oneplus-6t/specs"]},"OnePlus 11":{"storage":[128,256],"ram":[16],"sources":["https://www.oneplus.com/us/oneplus-11/specs","https://en.wikipedia.org/wiki/OnePlus_11"]},"OnePlus 11R":{"storage":[256],"ram":[16],"sources":["https://www.oneplus.com/global/11r/specs","https://en.wikipedia.org/wiki/OnePlus_11R"]},"OnePlus 9 Pro":{"storage":[256],"ram":[12],"sources":["https://www.oneplus.com/global/9-pro/specs","https://en.wikipedia.org/wiki/OnePlus_9_series"]},"OnePlus 9":{"storage":[128,256],"ram":[12],"sources":["https://www.oneplus.com/global/9/specs","https://en.wikipedia.org/wiki/OnePlus_9_series"]},"OnePlus 8T":{"storage":[128,256],"ram":[12],"sources":["https://www.oneplus.com/global/8t/specs","https://en.wikipedia.org/wiki/OnePlus_8T"]},"OnePlus 8 Pro":{"storage":[256],"ram":[12],"sources":["https://www.oneplus.com/global/8-pro/specs","https://en.wikipedia.org/wiki/OnePlus_8_series"]},"OnePlus 5":{"storage":[64,128],"ram":[6],"sources":["https://en.wikipedia.org/wiki/OnePlus_5","https://www.oneplus.com/oneplus-5/specs"]},"OnePlus 5T":{"storage":[64,128],"ram":[6],"sources":["https://en.wikipedia.org/wiki/OnePlus_5T","https://www.oneplus.com/oneplus-5t/specs"]}},"Google":{"Pixel XL":{"storage":[32,128],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Pixel_(1st_generation)","https://store.google.com/product/pixel_xl_specs"]},"Pixel":{"storage":[32,128],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Pixel_(1st_generation)","https://store.google.com/product/pixel_specs"]},"Pixel 6a":{"storage":[128],"ram":[6],"sources":["https://store.google.com/us/product/pixel_6a_specs","https://en.wikipedia.org/wiki/Pixel_6a"]},"Pixel 7 Pro":{"storage":[128,256,512],"ram":[12],"sources":["https://store.google.com/product/pixel_7_pro_specs","https://en.wikipedia.org/wiki/Pixel_7"]},"Pixel 7":{"storage":[128,256],"ram":[8],"sources":["https://store.google.com/us/product/pixel_7_specs","https://en.wikipedia.org/wiki/Pixel_7"]},"Pixel 9":{"storage":[128,256],"ram":[12],"sources":["https://store.google.com/product/pixel_9_specs","https://en.wikipedia.org/wiki/Pixel_9","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Google Pixel 9 Pro Fold":{"storage":[256,512],"ram":[16],"sources":["https://store.google.com/product/pixel_9_pro_fold_specs","https://en.wikipedia.org/wiki/Pixel_9","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Pixel 8a":{"storage":[128,256],"ram":[8],"sources":["https://store.google.com/product/pixel_8a_specs","https://en.wikipedia.org/wiki/Pixel_8a","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Pixel 9 Pro XL":{"storage":[128,256,512,1024],"ram":[16],"sources":["https://store.google.com/product/pixel_9_pro_specs","https://en.wikipedia.org/wiki/Pixel_9","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Pixel 9 Pro":{"storage":[128,256,512,1024],"ram":[16],"sources":["https://store.google.com/product/pixel_9_pro_specs","https://en.wikipedia.org/wiki/Pixel_9_Pro","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Pixel 4":{"storage":[64,128],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Pixel_4","https://store.google.com/product/pixel_4_specs"]},"Pixel 4 XL":{"storage":[64,128],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Pixel_4","https://store.google.com/product/pixel_4_xl_specs"]},"Pixel 10 Pro Fold":{"storage":[256,512,1024],"ram":[16],"sources":["https://store.google.com/product/pixel_10_pro_fold_specs","https://en.wikipedia.org/wiki/Pixel_10_Pro_Fold","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Pixel 10 Pro XL":{"storage":[256,512,1024],"ram":[16],"sources":["https://store.google.com/product/pixel_10_pro_xl_specs","https://en.wikipedia.org/wiki/Pixel_10_Pro","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Pixel 10":{"storage":[128,256],"ram":[12],"sources":["https://store.google.com/product/pixel_10_specs","https://en.wikipedia.org/wiki/Pixel_10","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Pixel 10 Pro":{"storage":[128,256,512,1024],"ram":[16],"sources":["https://store.google.com/product/pixel_10_pro_specs","https://en.wikipedia.org/wiki/Pixel_10_Pro","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Google Pixel 9a":{"storage":[128,256],"ram":[8],"sources":["https://store.google.com/product/pixel_9a_specs","https://en.wikipedia.org/wiki/Pixel_9a","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Pixel 3":{"storage":[64,128],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Pixel_3","https://store.google.com/product/pixel_3_specs"]},"Pixel 3 XL":{"storage":[64,128],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Pixel_3","https://store.google.com/product/pixel_3_xl_specs"]},"Pixel 7a":{"storage":[128],"ram":[8],"sources":["https://store.google.com/us/product/pixel_7a_specs","https://en.wikipedia.org/wiki/Pixel_7a","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Pixel 8 Pro":{"storage":[128,256,512,1024],"ram":[12],"sources":["https://store.google.com/product/pixel_8_pro_specs","https://en.wikipedia.org/wiki/Pixel_8","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Pixel 8":{"storage":[128,256],"ram":[8],"sources":["https://store.google.com/product/pixel_8_specs","https://en.wikipedia.org/wiki/Pixel_8","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Google Pixel Fold":{"storage":[256,512],"ram":[12],"sources":["https://store.google.com/product/pixel_fold_specs","https://en.wikipedia.org/wiki/Pixel_Fold"]},"Pixel 6":{"storage":[128,256],"ram":[8],"sources":["https://store.google.com/us/product/pixel_6_specs","https://en.wikipedia.org/wiki/Pixel_6"]},"Pixel 6 Pro":{"storage":[128,256,512],"ram":[12],"sources":["https://store.google.com/us/product/pixel_6_pro_specs","https://en.wikipedia.org/wiki/Pixel_6_Pro"]},"Pixel 5a":{"storage":[128],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Pixel_5a","https://store.google.com/product/pixel_5a_specs","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Google Pixel 4a (5G)":{"storage":[128],"ram":[6],"sources":["https://store.google.com/product/pixel_4a_5g_specs","https://en.wikipedia.org/wiki/Pixel_4a","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Google Pixel 5":{"storage":[128],"ram":[8],"sources":["https://store.google.com/product/pixel_5_specs","https://en.wikipedia.org/wiki/Pixel_5"]},"Pixel 4a":{"storage":[128],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Pixel_4a","https://store.google.com/product/pixel_4a_specs","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Pixel 2":{"storage":[64,128],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Pixel_2","https://store.google.com/product/pixel_2_specs"]},"Pixel 2 XL":{"storage":[64,128],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Pixel_2","https://store.google.com/product/pixel_2_xl_specs"]},"Pixel 10a":{"storage":[128,256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Pixel_10a","https://store.google.com/product/pixel_10a_specs","https://storage.googleapis.com/play_public/supported_devices.csv"]}},"Nothing":{"Nothing Phone (1)":{"storage":[128,256],"ram":[8],"sources":["https://nothing.tech/products/phone-1","https://en.wikipedia.org/wiki/Nothing_Phone_(1)"]},"Nothing Phone (2a)":{"storage":[128,256],"ram":[8],"sources":["https://nothing.tech/products/phone-2a","https://en.wikipedia.org/wiki/Nothing_Phone_(2a)"]},"Nothing Phone (3)":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Nothing_Phone_(3)","https://nothing.tech/products/phone-3","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Nothing Phone (2)":{"storage":[128,256,512],"ram":[12],"sources":["https://nothing.tech/products/phone-2","https://en.wikipedia.org/wiki/Nothing_Phone_(2)"]}},"Motorola":{"Motorola Edge 30 Ultra":{"storage":[256],"ram":[12],"sources":["https://www.motorola.com/us/smartphones-motorola-edge-30-ultra/p","https://en.wikipedia.org/wiki/Motorola_Edge_30_Ultra","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Motorola Edge 50 Ultra":{"storage":[512],"ram":[12],"sources":["https://www.kaggle.com/datasets/abdulmalik1518/mobiles-dataset-2025","https://www.motorola.com/us/smartphones/edge-50-ultra","https://en.wikipedia.org/wiki/Motorola_Edge_50_Ultra","https://www.gsmarena.com/motorola_edge_50_ultra-12919.php","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Motorola Razr 50 Ultra":{"storage":[256,512],"ram":[12],"sources":["https://www.motorola.com/us/smartphones/razr-50-ultra","https://en.wikipedia.org/wiki/Motorola_Razr_50_Ultra","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Motorola Edge 50 Pro":{"storage":[128,256],"ram":[12],"sources":["https://www.kaggle.com/datasets/abdulmalik1518/mobiles-dataset-2025","https://www.motorola.com/us/smartphones-motorola-edge-50-pro/p","https://en.wikipedia.org/wiki/Motorola_Edge_50_Pro","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Motorola Edge 60 Pro":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Motorola_Edge_60_Pro","https://www.motorola.com/us/smartphones-motorola-edge-60-pro/p","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Motorola Razr 40 Ultra":{"storage":[256],"ram":[8],"sources":["https://www.motorola.com/us/smartphones-motorola-razr-40-ultra/p","https://en.wikipedia.org/wiki/Motorola_Razr_40_Ultra","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Motorola Edge 40 Pro":{"storage":[256],"ram":[12],"sources":["https://www.motorola.com/us/smartphones-motorola-edge-series/motorola-edge-40-pro/p","https://en.wikipedia.org/wiki/Motorola_Edge_40_Pro","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Moto G84 5G":{"storage":[256],"ram":[12],"sources":["https://www.motorola.com/us/smartphones-moto-g-series/moto-g84-5g/p","https://en.wikipedia.org/wiki/Motorola_Moto_G84"]},"Motorola Razr 5G":{"storage":[256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Motorola_Razr_5G","https://www.motorola.com/us/smartphones-razr-5g/p","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Motorola Razr (2019)":{"storage":[128],"ram":[6],"sources":["https://en.wikipedia.org/wiki/Motorola_Razr_(2019)","https://www.motorola.com/us/smartphones-razr/p"]}},"Sony":{"Sony Xperia 5 IV":{"storage":[128],"ram":[8],"sources":["https://www.kaggle.com/datasets/abdulmalik1518/mobiles-dataset-2025","https://www.sony.com/en/articles/xperia-5-iv","https://en.wikipedia.org/wiki/Sony_Xperia_5_IV"]},"Sony Xperia 1 IV":{"storage":[256],"ram":[12],"sources":["https://www.kaggle.com/datasets/abdulmalik1518/mobiles-dataset-2025","https://www.sony.com/en/articles/xperia-1-iv","https://en.wikipedia.org/wiki/Sony_Xperia_1_IV"]},"Sony Xperia Z5":{"storage":[3,32],"ram":[3],"sources":["https://www.kaggle.com/datasets/msainani/gsmarena-mobile-devices","https://en.wikipedia.org/wiki/Sony_Xperia_Z5","https://www.sony.com/electronics/mobile-phones/xperia-z5"]},"Xperia 10 VI":{"storage":[128],"ram":[8],"sources":["https://www.sony.com/en/articles/xperia-10-vi-specifications","https://en.wikipedia.org/wiki/Sony_Xperia_10_VI"]},"Xperia 1 VI":{"storage":[256,512],"ram":[12],"sources":["https://www.sony.com/en/articles/xperia-1-vi-specifications","https://en.wikipedia.org/wiki/Sony_Xperia_1_VI"]},"Sony Xperia Z":{"storage":[2,16],"ram":[2],"sources":["https://www.kaggle.com/datasets/msainani/gsmarena-mobile-devices","https://en.wikipedia.org/wiki/Sony_Xperia_Z","https://www.sony.com/electronics/mobile-phones/xperia-z","https://www.gsmarena.com/sony_xperia_z-5204.php"]},"Sony Xperia Z1":{"storage":[16],"ram":[2],"sources":["https://en.wikipedia.org/wiki/Sony_Xperia_Z1","https://www.sony.com/electronics/mobile-phones/xperia-z1"]},"Sony Xperia Z2":{"storage":[3,16],"ram":[3],"sources":["https://www.kaggle.com/datasets/msainani/gsmarena-mobile-devices","https://en.wikipedia.org/wiki/Sony_Xperia_Z2","https://www.sony.com/electronics/mobile-phones/xperia-z2"]},"Sony Xperia Z3":{"storage":[16,32],"ram":[3],"sources":["https://en.wikipedia.org/wiki/Sony_Xperia_Z3","https://www.sony.com/electronics/mobile-phones/xperia-z3"]},"Sony Xperia 1 VII":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Sony_Xperia_1_VII","https://www.sony.com/electronics/mobile-phones/xperia-1-vii","https://storage.googleapis.com/play_public/supported_devices.csv"]},"Sony Xperia XZ2":{"storage":[64],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Sony_Xperia_XZ2","https://www.sony.com/electronics/mobile-phones/xperia-xz2"]},"Sony Xperia XZ3":{"storage":[64],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Sony_Xperia_XZ3","https://www.sony.com/electronics/mobile-phones/xperia-xz3"]},"Xperia 1 V":{"storage":[256],"ram":[12],"sources":["https://www.sony.com/en/articles/xperia-1-v-specifications","https://en.wikipedia.org/wiki/Sony_Xperia_1_V"]},"Xperia 5 V":{"storage":[128,256],"ram":[8],"sources":["https://www.sony.com/en/articles/xperia-5-v-specifications","https://en.wikipedia.org/wiki/Sony_Xperia_5_V"]},"Sony Xperia Pro-I":{"storage":[512],"ram":[12],"sources":["https://www.sony.com/en/articles/xperia-pro-i","https://en.wikipedia.org/wiki/Sony_Xperia_Pro-I"]},"Sony Xperia 1 III":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/Sony_Xperia_1_III","https://www.sony.com/electronics/mobile-phones/xperia-1-iii"]},"Sony Xperia 5 III":{"storage":[128,256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Sony_Xperia_5_III","https://www.sony.com/electronics/mobile-phones/xperia-5-iii"]},"Sony Xperia 5 II":{"storage":[128,256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Sony_Xperia_5_II","https://www.sony.com/electronics/mobile-phones/xperia-5-ii"]},"Sony Xperia 1 II":{"storage":[128,256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Sony_Xperia_1_II","https://www.sony.com/electronics/mobile-phones/xperia-1-ii"]},"Sony Xperia XZ1":{"storage":[64],"ram":[4],"sources":["https://en.wikipedia.org/wiki/Sony_Xperia_XZ1","https://www.sony.com/electronics/mobile-phones/xperia-xz1","https://storage.googleapis.com/play_public/supported_devices.csv"]}},"ASUS":{"ASUS ROG Phone 6":{"storage":[256,512],"ram":[16],"sources":["https://rog.asus.com/phones/rog-phone-6-model/","https://en.wikipedia.org/wiki/Asus_ROG_Phone_6"]},"ASUS Zenfone 9":{"storage":[128,256],"ram":[8],"sources":["https://www.asus.com/mobile-handhelds/phones/zenfone/asus-zenfone-9/","https://en.wikipedia.org/wiki/Asus_Zenfone_9"]},"ASUS Zenfone 11 Ultra":{"storage":[256,512],"ram":[12],"sources":["https://www.asus.com/phones/zenfone/zenfone-11-ultra/","https://en.wikipedia.org/wiki/Asus_Zenfone_11_Ultra"]},"ASUS ROG Phone 9":{"storage":[256,512],"ram":[12],"sources":["https://en.wikipedia.org/wiki/ASUS_ROG_Phone_9","https://rog.asus.com/phones/rog-phone-9/","https://storage.googleapis.com/play_public/supported_devices.csv"]},"ASUS ROG Phone 9 Pro":{"storage":[512,1024],"ram":[16],"sources":["https://en.wikipedia.org/wiki/ASUS_ROG_Phone_9","https://rog.asus.com/phones/rog-phone-9-pro/","https://storage.googleapis.com/play_public/supported_devices.csv"]},"ASUS ROG Phone 8 Pro":{"storage":[512,1024],"ram":[24],"sources":["https://www.asus.com/phones/rog-phone/rog-phone-8-pro/","https://en.wikipedia.org/wiki/Asus_ROG_Phone_8_Pro"]},"ASUS ROG Phone 7":{"storage":[256,512],"ram":[16],"sources":["https://rog.asus.com/phones/rog-phone-7-model/","https://en.wikipedia.org/wiki/Asus_ROG_Phone_7"]},"ASUS Zenfone 10":{"storage":[128,256,512],"ram":[8],"sources":["https://www.asus.com/phones/zenfone/zenfone-10/","https://en.wikipedia.org/wiki/Asus_Zenfone_10"]},"ASUS ROG Phone 5":{"storage":[128,256],"ram":[12],"sources":["https://en.wikipedia.org/wiki/ASUS_ROG_Phone_5","https://rog.asus.com/phones/rog-phone-5/"]},"ASUS ZenFone 8":{"storage":[128,256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Asus_Zenfone_8","https://www.asus.com/phone/zenfone-8/"]},"ASUS ZenFone 7 Pro":{"storage":[256],"ram":[8],"sources":["https://en.wikipedia.org/wiki/Asus_Zenfone_7","https://www.asus.com/phone/zenfone-7-pro/"]},"ASUS ROG Phone 10 Pro Edition":{"storage":[1024],"ram":[24],"sources":["https://rog.asus.com/phones/rog-phone-10/","https://us.smartprix.com/mobiles/asus-rog-phone-10-pro-edition-ppd13rgjsvgo"]}}};
+/* model-keys-v138.js */
+const carMakesV138=["AC","Acura","Aion","AITO","Aiways","Aixam","Alfa Romeo","Alpina","Alpine","Arcfox","Ariel","ARO","Artega","Aston Martin","Audi","Aurus","Austin","Autobianchi","Avatr","BAC","BAIC","BAW","Bentley","Bertone","Bestune","BMW","Bollinger","Borgward","Brabham","Brilliance","Bristol","Bufori","Bugatti","Buick","BYD","Cadillac","Callaway","Caterham","Changan","Chery","Chevrolet","Chrysler","Citroën","Cupra","Dacia","Daewoo","Daihatsu","Daimler","Datsun","De Tomaso","Deepal","Denza","DeSoto","DFSK","DMC","Dodge","Dongfeng","Donkervoort","DR","DS","e.GO","Eagle","El Nasr","EMC","EVO","FAW","Ferrari","Fiat","Fisker","Ford","Foton","FSO","GAC","ГАЗ","Geely","Genesis","Geo","Geometry","Ginetta","GMC","Gordon Murray Automotive","Great Wall","GTA","Haval","Hennessey","Hindustan Motors","Hispano-Suiza","Holden","Honda","Hongqi","Hummer","Hyundai","INEOS","Infiniti","Invicta","Iran Khodro","Isdera","Isuzu","JAC","JAECOO","Jaguar","Jeep","Jetour","Karma","KGM","Kia","Koenigsegg","KTM","LADA","Lamborghini","Lancia","Land Rover","Leapmotor","Lexus","Li Auto","Lightyear","Ligier","Lincoln","Lister","Lotus","Lucid","Lynk & Co","Mahindra","Marussia","Maruti","Maserati","Maxus","Maybach","Mazda","McLaren","Mercedes-AMG","Mercedes-Benz","Mercury","MG","MINI","Mitsubishi","Mitsuoka","Morgan","Morris","Москвич","NIO","Nissan","Noble","Oldsmobile","OMODA","Opel","ORA","Pagani","Panoz","Perodua","Peugeot","Pininfarina","Plymouth","Polaris","Polestar","Pontiac","Porsche","Praga","Proton","Puma","Qoros","RAM","Reliant","Renault","Rimac","Rivian","Rolls-Royce","Rover","RUF","Saab","Saipa","Saleen","Samsung","Santana","Saturn","SCG","Scion","Scout","SEAT","Seres","Škoda","Smart","Speranza","Spyker","SsangYong","Subaru","Suzuki","SWM","Talbot","Tank","Tata","Tatra","Tesla","Togg","Toyota","Trabant","TVR","УАЗ","Vauxhall","Venturi","VinFast","Volkswagen","Volvo","W Motors","Wartburg","Westfield","Wiesmann","Wuling","Xiaomi","XPeng","Yangwang","Yugo","Zastava","Zeekr","Zender","Zenvo"];
+const phoneMakesV138=["Apple","Samsung","Xiaomi","POCO","Honor","Huawei","realme","OPPO","vivo","OnePlus","Google","Nothing","Motorola","Sony","ASUS"];
 
 ;
 /* model-picker.js */
-// Data is loaded before this module; brand normalization is available at runtime.
-categoryBrands['Авто']=[...new Set([...categoryBrands['Авто'],...Object.keys(carModelDirectory)])];
-subcategoryBrands['Легковые автомобили']=[...new Set([...subcategoryBrands['Легковые автомобили'],...Object.keys(carModelDirectory).filter(brand=>!commercialOrMotorcycleMakes.has(brand))])];
+// Only brand names are needed at boot.
+categoryBrands['Авто']=[...new Set([...categoryBrands['Авто'],...carMakesV138])];
+subcategoryBrands['Легковые автомобили']=[...new Set([...subcategoryBrands['Легковые автомобили'],...carMakesV138.filter(brand=>!commercialOrMotorcycleMakes.has(brand))])];
 subcategoryBrands['Аренда транспорта']=subcategoryBrands['Легковые автомобили'];
-subcategoryBrands['Телефоны и аксессуары']=[...new Set([...subcategoryBrands['Телефоны и аксессуары'],...Object.keys(phoneModelDirectory)])];
-categoryBrands['Электроника']=[...new Set([...categoryBrands['Электроника'],...Object.keys(phoneModelDirectory)])];
-for(const brand of Object.keys(phoneModelDirectory)){const record=productBrandByName.get(brand);if(record&&!record.groups.includes('Электроника'))record.groups.push('Электроника')}
+subcategoryBrands['Телефоны и аксессуары']=[...new Set([...subcategoryBrands['Телефоны и аксессуары'],...phoneMakesV138])];
+categoryBrands['Электроника']=[...new Set([...categoryBrands['Электроника'],...phoneMakesV138])];
+for(const brand of phoneMakesV138){const record=productBrandByName.get(brand);if(record&&!record.groups.includes('Электроника'))record.groups.push('Электроника')}
 function isCarModelCategory(category){return ['Авто','Легковые автомобили','Аренда транспорта'].includes(category)}
 function isPhoneModelCategory(category){return category==='Телефоны и аксессуары'}
 function modelCategoryKind(category){return isCarModelCategory(category)?'car':isPhoneModelCategory(category)?'phone':''}
@@ -639,7 +634,7 @@ function modelSearchKey(value){
   return directoryNormalize(value).replace(/галакси/g,'galaxy').replace(/айфон/g,'iphone').replace(/редми/g,'redmi').replace(/поко/g,'poco').replace(/камри/g,'camry').replace(/королла/g,'corolla').replace(/гранта/g,'granta').replace(/солярис/g,'solaris').replace(/лансер/g,'lancer').replace(/цивик/g,'civic').replace(/\+/g,'plus').replace(/[^\p{L}\p{N}]/gu,'');
 }
 function modelsForBrand(category,brand){
-  const directory=isCarModelCategory(category)?carModelDirectory:isPhoneModelCategory(category)?phoneModelDirectory:null;
+  const directory=isCarModelCategory(category)&&typeof carModelDirectory!=='undefined'?carModelDirectory:isPhoneModelCategory(category)&&typeof phoneModelDirectory!=='undefined'?phoneModelDirectory:null;
   if(!directory||!String(brand||'').trim())return {};
   const canonical=canonicalBrand(brand);
   const key=Object.keys(directory).find(name=>canonicalBrand(name)===canonical);
@@ -827,7 +822,27 @@ function attachDirectory(input){
     input.value=chosen.value;close();
     input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));close();
   }
+  let pendingDraw=0;
   function draw(showAll=false){
+    const current=++pendingDraw;
+    const modelKind=!city && modelCategoryKind(directoryCategory(input));
+    if(modelKind && !modelsReadyV138(modelKind)){
+      const wait=lazyScriptV138(modelKind+'-model-data.js');
+      if(!brand){
+        list.hidden=false;results=[];active=-1;
+        input.setAttribute('aria-expanded','true');
+        list.innerHTML='<div class="directory-hint" role="status">Загружаем справочник…</div>';
+        const activeDraw=()=>current===pendingDraw && input.isConnected && document.activeElement===input && !list.hidden;
+        wait.then(()=>{
+          if(!modelsReadyV138(modelKind))throw Error();
+          if(activeDraw())draw(showAll);
+        }).catch(()=>{
+          if(activeDraw())list.innerHTML='<div class="directory-hint" role="status">Справочник недоступен. Введите значение вручную или откройте список ещё раз.</div>';
+        });
+        return;
+      }
+      wait.catch(()=>{});
+    }
     const query=showAll===true?'':input.value;
     results=city?searchCities(query):brand?searchBrands(query,directoryCategory(input)):searchModelField(input,query);active=-1;
     const summary=!city?`<div class="directory-summary" role="presentation">${brand?(directoryNormalize(query)?'Найдено брендов':'Все бренды'):kind==='model'?'Модели':kind==='generation'?'Поколения':'Варианты памяти'}: ${results.length} · можно прокручивать</div>`:'';
@@ -978,15 +993,14 @@ function createWishFromSearch(source){
   const title=$(home?'homeFeedSearch':'search')?.value.trim()||'';
   const category=home?homeCategorySelectedV232:catalogFilterV2321.category;
   const city=home?$('homeCityV231')?.value.trim():catalogFilterV2321.city;
-  if(!requireAuth())return;
   openRequest({title,category,city,brand:home?homeBrandFilter:catalogFilterV2321.brand,details:{model:home?homeModelFilter:catalogFilterV2321.model||''}});
 }
 function resetEmptySearch(source){
   if(source==='home'){resetHomeFiltersV231();return}
-  $('search').value='';Object.assign(catalogFilterV2321,{category:'',city:'',brand:'',model:'',min:'',max:'',sort:'new'});renderCatalog();
+  clearCatalogSearchV57();
 }
 function emptyWishMarkup(source){
-  return `<div class="empty"><h3>Такого желания пока нет</h3><p>Расскажи, что ищете, — продавцы смогут предложить варианты.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" onclick="createWishFromSearch('${source}')">Создать такое желание</button><button class="btn ghost" onclick="resetEmptySearch('${source}')">Сбросить фильтры</button></div></div>`;
+  return `<div class="empty"><h3>Совпадений нет</h3><p>Расскажи, что ищешь, — продавцы смогут предложить варианты.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" onclick="createWishFromSearch('${source}')">Создать из поиска</button><button class="btn ghost" onclick="resetEmptySearch('${source}')">Сбросить фильтры</button></div></div>`;
 }
 let comparisonRequestId=null,comparisonOfferIds=new Set();
 function toggleOfferComparison(input){
@@ -1580,7 +1594,22 @@ setInterval(()=>{
 const auctionFeedSummaries=new Map(),auctionFeedSeen=new Map(),auctionFeedLatest=new Map();
 const auctionFeedFilters={home:{only:false,soon:false},catalog:{only:false,soon:false}};
 let auctionFeedTimer=null,auctionFeedLoading=false,auctionFeedError='',auctionFeedSequence=0;
-function auctionPublicIds(){return [...new Set(requests.filter(r=>r.status==='open'&&!r.is_hidden&&requestIsCurrent(r)).map(r=>r.id))]}
+function auctionPublicIds(){
+ const result=new Set();
+ if(typeof mode==='undefined'||!['home','catalog'].includes(mode)||document.visibilityState==='hidden')return [];
+ for(const node of document.querySelectorAll('.page.active [data-wish-id]')){
+  const rect=node.getBoundingClientRect();
+  if(rect.height && rect.bottom>=-100 && rect.top<=innerHeight+100)result.add(node.dataset.wishId);
+ }
+ for(const [id,summary] of auctionFeedSummaries)if(auctionFeedPhase(summary)==='active')result.add(id);
+ return [...result];
+}
+let scrollAuctionsV138=0;
+window.addEventListener('scroll',()=>{
+ if(typeof mode==='undefined'||scrollAuctionsV138 || !['home','catalog'].includes(mode))return;
+ scrollAuctionsV138=setTimeout(()=>{scrollAuctionsV138=0;scheduleAuctionFeedLoad()},150);
+},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleAuctionFeedLoad()});
 function auctionFeedPhase(summary){return summary?.status==='active'&&auctionRemaining(summary)>0?'active':summary?.status==='active'?'ended':summary?.status||'none'}
 function rememberAuctionSummary(state){
  const request=requests.find(r=>r.id===state.request_id),previous=auctionFeedSummaries.get(state.request_id),latest=auctionFeedLatest.get(state.request_id);
@@ -1608,24 +1637,34 @@ function renderAuctionFeedControls(source){
 }
 function auctionFeedEmptyMarkup(source){
  if(!auctionFeedFilters[source]?.only)return emptyWishMarkup(source);
- if(auctionFeedLoading||(!auctionFeedError&&auctionPublicIds().some(id=>!auctionFeedSeen.has(id))))return '<div class="loader">Загружаем торги…</div>';
+ if(!requestsReadyV138)return '<div class="loader">Загружаем торги…</div>';
  return `<div class="empty"><p>${auctionFeedError?'Не удалось загрузить торги.':'Активных торгов по этим условиям в текущей ленте пока нет.'}</p><button class="btn ghost" onclick="clearAuctionFeedFilters('${source}')">Показать все желания</button>${auctionFeedError?'<button class="btn ghost" onclick="loadAuctionFeed(true)">Повторить</button>':''}</div>`;
 }
 function scheduleAuctionFeedLoad(){if(auctionFeedTimer!==null)return;auctionFeedTimer=setTimeout(()=>{auctionFeedTimer=null;loadAuctionFeed(false)},0)}
 function redrawAuctionFeeds(){renderHomeFeed();renderCatalog()}
 async function loadAuctionFeed(force=false){
- if(!db||auctionFeedLoading)return;const ids=auctionPublicIds().filter(id=>force||Date.now()-(auctionFeedSeen.get(id)||0)>15000);if(!ids.length)return;
+ if(!db||auctionFeedLoading||!requestsReadyV138)return;const ids=auctionPublicIds().filter(id=>force||Date.now()-(auctionFeedSeen.get(id)||0)>15000);if(!ids.length)return;
  const sequence=++auctionFeedSequence;auctionFeedLoading=true;auctionFeedError='';renderAuctionFeedControls('home');renderAuctionFeedControls('catalog');
- let failed=false;
+ let changed=false;
  try{
   for(let i=0;i<ids.length;i+=200){
    const batch=ids.slice(i,i+200),startedAt=Date.now(),{data,error}=await db.rpc('hochu_auction_feed_v245',{p_request_ids:batch});if(error)throw error;if(!Array.isArray(data))throw Error('Некорректная сводка торгов');
    if(sequence!==auctionFeedSequence)return;
    const byId=new Map(data.filter(s=>batch.includes(s.request_id)&&['active','ended'].includes(s.status)).map(s=>[s.request_id,s]));
-   for(const id of batch){const previous=auctionFeedSummaries.get(id),next=byId.get(id);if(next)rememberAuctionSummary(next);else if(!previous||previous.receivedAt<=startedAt)auctionFeedSummaries.delete(id);auctionFeedSeen.set(id,Date.now())}
+   for(const id of batch){
+     const previous=auctionFeedSummaries.get(id),next=byId.get(id);
+     if(next)rememberAuctionSummary(next);
+     else if(!previous||previous.receivedAt<=startedAt)auctionFeedSummaries.delete(id);
+     const updated=auctionFeedSummaries.get(id);
+     if(['status','best_price','offer_count','min_step','ends_at'].some(k=>previous?.[k]!==updated?.[k]))changed=true;
+     auctionFeedSeen.set(id,Date.now());
+   }
   }
- }catch(error){failed=true;auctionFeedError=error.message||'Ошибка загрузки';for(const id of ids)auctionFeedSeen.set(id,Date.now())}
- finally{if(sequence===auctionFeedSequence){auctionFeedLoading=false;redrawAuctionFeeds();if(failed)renderAuctionFeedControls('home')}}
+ }catch(error){auctionFeedError=error.message||'Ошибка загрузки';for(const id of ids)auctionFeedSeen.set(id,Date.now())}
+ finally{if(sequence===auctionFeedSequence){auctionFeedLoading=false;
+   if(changed)redrawAuctionFeeds();
+   else{renderAuctionFeedControls('home');renderAuctionFeedControls('catalog')}
+   if(auctionPublicIds().some(id=>!auctionFeedSeen.has(id)))scheduleAuctionFeedLoad();}}
 }
 const myAuctionLabels={all:'Все',leading:'Лидирую',outbid:'Цену перебили',ended:'Завершены',paused:'Приостановлены',selected:'Выбрали продавца'};
 let myAuctionView={owner:null,filter:'all',offset:0,rows:[],counts:{},total:0,hasMore:false,loaded:false,loading:false,error:'',sequence:0};
@@ -1685,7 +1724,12 @@ setInterval(()=>{
 },1000);
 setInterval(()=>{
  if(document.visibilityState!=='visible'||!db)return;
- if(mode==='home'||mode==='catalog')loadAuctionFeed(true);
+ if(mode==='home'||(mode==='catalog'&&catalogKindV60==='wishes')){
+   const page=pagesV138.get(mode);
+   if(auctionFeedFilters[mode].only && page && !page.busy && !page.failed && page.offset<=40){
+      void fetchNextV138(page,true);
+   }else loadAuctionFeed(true);
+ }
  if(mode==='my-auctions'&&user&&!myAuctionView.loading)loadMyAuctions();
 },15000);
 
@@ -2057,14 +2101,6 @@ async function restoreHiddenRequest(id,button){return workspaceBusy(button,async
 async function openDiscoveryPreferences(){if(!requireAuth())return;const actor=user.id;modal({title:'Настройки подборки',body:'<section id="discoveryPrefsV25" data-workspace-private>Загрузка…</section>'});const host=$('discoveryPrefsV25');try{const p=await workspaceRpc('preferences_get');if(user?.id!==actor||!host.isConnected)return;host.innerHTML=`<form id="discoveryPrefsFormV25"><label class="fieldlabel">Категории (можно выбрать несколько)</label><div class="workspace-categories">${categoryTree.map(([,name])=>`<label><input type="checkbox" name="category" value="${esc(name)}" ${p.categories.includes(name)?'checked':''}> ${esc(name)}</label>`).join('')}</div><label class="fieldlabel">Города через запятую</label><input class="field" name="cities" maxlength="3000" value="${esc(p.cities.join(', '))}" placeholder="Москва, Казань"><label class="fieldlabel">Бренды через запятую</label><input class="field" name="brands" maxlength="3000" value="${esc(p.brands.join(', '))}" placeholder="Samsung, Apple"><p class="small muted">Пустой список означает любые значения. До 30 значений в списке. Бренд сравнивается с заполненной характеристикой желания.</p><p class="qa-error" role="alert"></p><button class="btn block" type="submit">Сохранить и показать подборку</button></form>`;$('discoveryPrefsFormV25').addEventListener('submit',e=>workspaceAction(e,async(owner,form)=>{const f=new FormData(form),split=key=>String(f.get(key)||'').split(',').map(x=>x.trim()).filter(Boolean);await workspaceRpc('preferences_set',{categories:f.getAll('category'),cities:split('cities'),brands:split('brands').map(canonicalBrand)});if(user?.id===owner&&form.isConnected)openDiscovery()}))}catch(e){if(user?.id===actor&&host.isConnected)host.textContent=workspaceError(e)}}
 
 ;
-/* seller-tools.js */
-async function openSellerStatistics(){if(!requireAuth())return;const actor=user.id;modal({title:'Статистика продавца',body:'<section id="sellerStatsV25" data-workspace-private>Загрузка…</section>'});const host=$('sellerStatsV25');try{const s=await workspaceRpc('stats');if(user?.id!==actor||!host.isConnected)return;const rows=[['Отправлено предложений',s.offers],['Предложение выбрано',s.selected],['В работе',s.active],['Завершено',s.completed],['Отменено',s.cancelled],['Отзывы',s.reviews],['Средняя оценка',s.average_rating??'—'],['Доля выбранных предложений',s.offers?Math.round(s.selected/s.offers*100)+'%':'—']];host.innerHTML='<div class="workspace-grid">'+rows.map(([label,value])=>`<div class="card"><b>${esc(String(value))}</b><p class="small muted">${esc(label)}</p></div>`).join('')+'</div><p class="small muted">За всё время по твоему аккаунту, включая записи за пределами загруженной ленты. Выбранные предложения включают позднее отменённые сделки.</p>'}catch(e){if(user?.id===actor&&host.isConnected)host.textContent=workspaceError(e)}}
-async function openReplyTemplates(target=null){if(!requireAuth())return;const actor=user.id;if(target&&!target.draft){const form=$('modal').querySelector('form');if(form)target.draft=[...form.elements].filter(f=>f.name).map(f=>({name:f.name,value:f.value,type:f.type,files:f.type==='file'?f.files:null}))}modal({title:'Шаблоны ответов',body:'<section id="replyTemplatesV25" data-workspace-private>Загрузка…</section>'});const host=$('replyTemplatesV25');try{const rows=await workspaceRpc('templates_get');if(user?.id!==actor||!host.isConnected)return;host.innerHTML=`<p class="small muted">Личные шаблоны синхронизируются с аккаунтом. До 20 шаблонов. Шаблон не отправляется автоматически.</p><div id="templateRowsV25"></div><form id="templateSaveFormV25"><label class="fieldlabel">Название</label><input class="field" name="title" maxlength="80" required><label class="fieldlabel">Текст</label><textarea class="field" name="body" minlength="4" maxlength="1500" required></textarea><p role="alert" class="qa-error"></p><button class="btn block" type="submit">Сохранить новый шаблон</button></form>`;const list=$('templateRowsV25');for(const t of rows){const card=document.createElement('article');card.className='card';card.innerHTML=`<b>${esc(t.title)}</b><p class="qa-text">${esc(t.body)}</p><div class="row"><button type="button" class="btn ghost" data-use-template>Использовать</button><button type="button" class="btn gray" data-delete-template>Удалить</button></div>`;card.querySelector('[data-use-template]').onclick=()=>useReplyTemplate(t.body,target,actor);card.querySelector('[data-delete-template]').onclick=event=>workspaceBusy(event.currentTarget,async owner=>{await workspaceRpc('templates_delete',{id:t.id});if(user?.id===owner&&card.isConnected)card.remove()});list.append(card)}$('templateSaveFormV25').addEventListener('submit',e=>workspaceAction(e,async(owner,form)=>{const f=new FormData(form);await workspaceRpc('templates_save',{title:f.get('title'),body:f.get('body')});if(user?.id===owner&&form.isConnected)openReplyTemplates(target)}))}catch(e){if(user?.id===actor&&host.isConnected)host.textContent=workspaceError(e)}}
-async function useReplyTemplate(body,target,actor){if(user?.id!==actor)return;if(!target){try{await navigator.clipboard.writeText(body);toast('Шаблон скопирован')}catch{modal({title:'Текст шаблона',body:`<textarea class="field" readonly>${esc(body)}</textarea>`})}return}if(target.kind==='offer')openOffer(target.id);else if(target.kind==='chat')await openChat(target.id);else if(target.kind==='direct')await openDirectChatV237(target.id);if(user?.id!==actor)return;const restoredForm=$('modal').querySelector('form');if(restoredForm&&target.draft){for(const saved of target.draft){const input=restoredForm.elements.namedItem(saved.name);if(!input)continue;if(saved.type==='file'){if(saved.files?.length)input.files=saved.files}else input.value=saved.value}if(target.kind==='offer'){syncOfferTermFields(restoredForm);const photos=restoredForm.querySelector('[name=photos]');if(photos?.files.length)previewPhotoCount(photos)}}const field=$('modal').querySelector('[name="'+(target.kind==='offer'?'description':'body')+'"]');if(field){field.value=body;field.focus();if(target.kind!=='offer')updateLinkWarning(field)}}
-function templateButtonMarkup(kind,id){return `<button class="btn ghost" type="button" onclick="openReplyTemplates({kind:'${kind}',id:'${id}'})">Шаблоны ответа</button>`}
-async function openPrivateFloor(id){if(!requireAuth())return;const actor=user.id;modal({title:'Личный предел цены',body:'<section id="privateFloorV25" data-workspace-private>Загрузка…</section>'});const host=$('privateFloorV25');try{const data=await workspaceRpc('floor_get',{offer_id:id});if(user?.id!==actor||!host.isConnected)return;host.innerHTML=`<form id="privateFloorFormV25"><label class="fieldlabel">Ниже этой цены запрещать твои ставки, ₽</label><input class="field" type="number" name="amount" min="1" max="1000000000" step="0.01" value="${esc(data.amount??'')}"><p class="small muted">Предел виден только тебе. Он не делает ставки автоматически. Пустое поле снимает ограничение. Установить предел выше текущей цены нельзя.</p><p role="alert" class="qa-error"></p><button class="btn block" type="submit">Сохранить предел</button><button type="button" class="btn ghost block" onclick="openChat('${id}')">Вернуться в переписку</button></form>`;$('privateFloorFormV25').addEventListener('submit',e=>workspaceAction(e,async(owner,form)=>{await workspaceRpc('floor_set',{offer_id:id,amount:new FormData(form).get('amount')||null});if(user?.id===owner&&form.isConnected)toast('Личный предел цены сохранён')}))}catch(e){if(user?.id===actor&&host.isConnected)host.textContent=workspaceError(e)}}
-
-;
 /* growth-core.js */
 // v26 private feature views. Every async response is bound to its viewer and DOM host.
 async function growthRpc(action,data={}){const {data:result,error}=await db.rpc('hochu_growth_v26',{p_action:action,p_data:data});if(error)throw error;return result}
@@ -2163,7 +2199,7 @@ async function shareSocialProfile(id){const u=new URL(location.href);u.search=''
 ;
 /* personal-tools.js */
 let socialDraftContext=null,socialIdentity=null;
-function syncSocialIdentity(){const actor=user?.id||null;if(actor===socialIdentity)return;socialIdentity=actor;clearTimeout(socialDraftTimer);socialDraftContext=null;window.businessImportPreview=null;const page=$('socialContent');if(page)page.innerHTML='';if(actor){const localIds=[...favorites];socialRpc('favorites').then(async ids=>{if(user?.id!==actor||!Array.isArray(ids))return;const merged=new Set(ids);for(const id of localIds){if(user?.id!==actor)return;if(merged.has(id))continue;try{await socialRpc('favorite_set',{id,saved:true});merged.add(id)}catch{}}if(user?.id!==actor)return;favorites=merged;localStorage.setItem('hochu_favorites_'+actor,JSON.stringify([...favorites]));renderHomeFeed();renderCatalog();renderActivity()}).catch(()=>{})}}
+function syncSocialIdentity(){const actor=user?.id||null;if(actor===socialIdentity)return;socialIdentity=actor;clearTimeout(socialDraftTimer);socialDraftContext=null;window.businessImportPreview=null;const page=$('socialContent');if(page)page.innerHTML='';if(actor){const localIds=[...favorites];socialRpc('favorites').then(async ids=>{if(user?.id!==actor||!Array.isArray(ids))return;const merged=new Set(ids);for(const id of localIds){if(user?.id!==actor)return;if(merged.has(id))continue;try{await socialRpc('favorite_set',{id,saved:true});merged.add(id)}catch{}}if(user?.id!==actor)return;favorites=merged;await includeRequestsV138([...merged],()=>user?.id===actor);if(user?.id!==actor)return;localStorage.setItem('hochu_favorites_'+actor,JSON.stringify([...favorites]));renderHomeFeed();renderCatalog();renderActivity()}).catch(()=>{})}}
 function socialBindDraft(form){if(!form||requestEditorState?.editing)return;if(form.dataset.socialDraftBound){if(socialDraftContext?.form===form)socialDraftContext.id=requestEditorState.id;return}form.dataset.socialDraftBound='1';const actor=user.id,id=requestEditorState.id;socialDraftContext={actor,id,form,data:null};const note=document.createElement('p');note.id='socialDraftStatus';note.className='small muted';note.textContent='Текст черновика сохраняется в аккаунте. Фото черновика сохраняются только на этом устройстве.';form.prepend(note);const changed=()=>{if(user?.id!==actor||!form.isConnected)return;socialDraftContext={actor,id:requestEditorState?.id||id,form,data:Object.fromEntries([...new FormData(form)].filter(([key,value])=>typeof value==='string'))};clearTimeout(socialDraftTimer);socialDraftTimer=setTimeout(socialFlushDraft,1000)};form.addEventListener('input',changed);form.addEventListener('change',changed)}
 async function socialFlushDraft(){clearTimeout(socialDraftTimer);const c=socialDraftContext;if(!c?.data||user?.id!==c.actor)return;try{await socialRpc('draft_save',{id:c.id,data:c.data});if(user?.id===c.actor&&c.form.isConnected){const el=c.form.querySelector('#socialDraftStatus');if(el)el.textContent='Текст черновика сохранён в аккаунте. Фотографии сохраняются отдельно на этом устройстве.'}}catch(e){if(c.form.isConnected&&user?.id===c.actor){const el=c.form.querySelector('#socialDraftStatus');if(el)el.textContent='Черновик не сохранён: '+workspaceError(e)}}}
 function socialDraftPublished(id){if(socialDraftContext?.id===id){clearTimeout(socialDraftTimer);socialDraftContext=null;socialRpc('draft_delete',{id}).catch(()=>{})}}
@@ -2268,15 +2304,19 @@ let accountEpochV29=0,refreshSequenceV29=0,recoverySessionV29=null,recoveryNotic
 const messageWindowsV29=new Map();
 function accountStampV29(){return accountEpochV29+':'+(user?.id||'guest')}
 function accountCurrentV29(stamp){return stamp===accountStampV29()}
-function setAccountV29(next){const id=next?.id||null;if(id===(user?.id||null)){user=next;return}if(typeof resetViewNavigationV50==='function')resetViewNavigationV50();if(typeof resetCrowdFavoritesV45==='function')resetCrowdFavoritesV45();if(typeof resetCrowdV43==='function')resetCrowdV43();if(typeof resetCallsV38==='function')resetCallsV38();discardChatDraftV30();accountEpochV29++;refreshSequenceV29++;user=next;profile=null;isAdmin=false;isOwner=false;requests=[];offers=[];offerImages=[];deals=[];reviews=[];notifications=[];subscriptions=[];matchingRequests=[];ownerUsers=[];ownerSearch='';adminReports=[];adminSuspensions=[];adminReportRequestStates=new Map();adminAuditEvents=[];adminRequestItems=[];adminSection='reports';directInboxV237=[];dmLastChatV237=null;dmInboxBusyV237=false;dmMessagesBusyV237=false;if(typeof cleanupChatV37==='function')cleanupChatV37();messageWindowsV29.clear();if(typeof wishActivityV32!=='undefined')wishActivityV32.clear();if(typeof resetOutcomesV33==='function')resetOutcomesV33();if(typeof resetNavigationV34==='function')resetNavigationV34();if(typeof resetTariffV35==='function')resetTariffV35();if(typeof resetClarityV36==='function')resetClarityV36();for(const el of document.querySelectorAll('[data-wish-activity]'))el.textContent='Сведения о предложениях обновляются…';recoverySessionV29=null;pendingActions.clear();requestPhotoCache.clear();aiMatchResults.clear();if(requestEditorState){requestEditorState.busy=false;clearRequestEditor()}$('overlay')?.classList.remove('show');if($('modal'))$('modal').innerHTML='';for(const el of document.querySelectorAll('[data-workspace-private],#chatList,#directChatListV237,#profileContent,#activityContent,#notificationsList,#ownerContent,#adminContent'))el.innerHTML='';try{favorites=new Set(JSON.parse(localStorage.getItem('hochu_favorites_'+(id||'guest'))||'[]'))}catch{favorites=new Set()}updateBadge();updateDirectBadgeV238()}
+function setAccountV29(next){const id=next?.id||null;if(id===(user?.id||null)){user=next;return}if(typeof resetViewNavigationV50==='function')resetViewNavigationV50();if(typeof resetCrowdFavoritesV45==='function')resetCrowdFavoritesV45();if(typeof resetCrowdV43==='function')resetCrowdV43();if(typeof resetCallsV38==='function')resetCallsV38();discardChatDraftV30();resetDataV138();accountEpochV29++;refreshSequenceV29++;user=next;profile=null;isAdmin=false;isOwner=false;requests=[];offers=[];offerImages=[];deals=[];reviews=[];notifications=[];subscriptions=[];matchingRequests=[];ownerUsers=[];ownerSearch='';adminReports=[];adminSuspensions=[];adminReportRequestStates=new Map();adminAuditEvents=[];adminRequestItems=[];adminSection='reports';directInboxV237=[];dmLastChatV237=null;dmInboxBusyV237=false;dmMessagesBusyV237=false;if(typeof cleanupChatV37==='function')cleanupChatV37();messageWindowsV29.clear();if(typeof wishActivityV32!=='undefined')wishActivityV32.clear();if(typeof resetOutcomesV33==='function')resetOutcomesV33();if(typeof resetNavigationV34==='function')resetNavigationV34();if(typeof resetTariffV35==='function')resetTariffV35();if(typeof resetClarityV36==='function')resetClarityV36();for(const el of document.querySelectorAll('[data-wish-activity]'))el.textContent='Сведения о предложениях обновляются…';recoverySessionV29=null;pendingActions.clear();requestPhotoCache.clear();aiMatchResults.clear();if(requestEditorState){requestEditorState.busy=false;clearRequestEditor()}$('overlay')?.classList.remove('show');if($('modal'))$('modal').innerHTML='';for(const el of document.querySelectorAll('[data-workspace-private],#chatList,#directChatListV237,#profileContent,#activityContent,#notificationsList,#ownerContent,#adminContent'))el.innerHTML='';try{favorites=new Set(JSON.parse(localStorage.getItem('hochu_favorites_'+(id||'guest'))||'[]'))}catch{favorites=new Set()}updateBadge();updateDirectBadgeV238()}
 function cursorBeforeV29(row){if(!row||!/^[a-f\d-]{36}$/i.test(row.id)||!/^[\dT:.+ Z-]{10,50}$/.test(row.created_at))throw Error('Некорректная граница страницы');return 'created_at.lt.'+row.created_at+',and(created_at.eq.'+row.created_at+',id.lt.'+row.id+')'}
-async function loadReadableRequestsV29(valid=()=>true){const all=new Map();let cursor=null;for(;;){if(!valid())return null;let q=db.from('requests').select('id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(500);if(cursor)q=q.or(cursorBeforeV29(cursor));const controller=typeof AbortController!=='undefined'?new AbortController():null;if(controller&&typeof q.abortSignal==='function')q=q.abortSignal(controller.signal);const {data,error}=await loadDeadlineV601(q,loadTimingV601.page,()=>controller?.abort());if(!valid())return null;if(error)throw error;const rows=data||[];if(!rows.length)return [...all.values()];let added=0;for(const row of rows){if(!all.has(row.id))added++;all.set(row.id,row)}if(!added)throw Error('Не удалось продолжить загрузку желаний. Обнови страницу.');cursor=rows[rows.length-1];const count=$('homeFeedCountV231');if(count)count.textContent='Загружаем желания…';// Continue until an empty page, including servers whose row cap is below 500.
-}}
+async function loadReadableRequestsV29(valid=()=>true){return firstRequestsV138(valid)}
 async function loadChatWindowLegacyV29(kind,id,{older=false,silent=false}={}){if(!user)return;const stamp=accountStampV29(),actor=user.id,key=kind+':'+id,host=$(kind==='direct'?'directMessagesV237':'chatMessages');if(!host||host.dataset[kind==='direct'?'chatId':'offerId']!==id)return;let state=messageWindowsV29.get(key);if(!state||state.stamp!==stamp||state.host!==host){state={stamp,host,rows:[],busy:false,more:true};messageWindowsV29.set(key,state)}if(state.busy||older&&!state.more)return;state.busy=true;const beforeHeight=host.scrollHeight,beforeTop=host.scrollTop;try{let query=db.from(kind==='direct'?'hochu_direct_messages_v237':'messages').select(kind==='direct'?'id,sender_id,body,created_at,read_at':'id,sender_id,body,created_at').eq(kind==='direct'?'chat_id':'offer_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(50);if(older&&state.rows.length)query=query.or(cursorBeforeV29(state.rows[0]));const {data,error}=await query;if(!accountCurrentV29(stamp)||!host.isConnected||messageWindowsV29.get(key)!==state)return;if(error)throw error;const incoming=data||[];const overlap=incoming.some(x=>state.rows.some(y=>y.id===x.id));if(!older&&(!incoming.length||state.rows.length&&!overlap))state.rows=[];const merged=new Map(state.rows.map(x=>[x.id,x]));for(const row of incoming)merged.set(row.id,row);state.rows=[...merged.values()].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)||a.id.localeCompare(b.id));if(older||!state.rows.length||state.rows.length===incoming.length)state.more=incoming.length>0;const signature=state.rows.map(x=>x.id+':'+(x.read_at||'')).join('|')+':'+state.more;if(silent&&host.dataset.messageState===signature){if(kind==='direct'&&host.dataset.filesReady!=='1')loadChatFilesV30(id,host,state.rows,stamp);return;}host.dataset.messageState=signature;host.innerHTML=(state.more?`<button class="btn ghost block" onclick="loadChatWindowV29('${kind}','${id}',{older:true})">Загрузить более ранние сообщения</button>`:'')+(state.rows.length?state.rows.map(m=>`<div class="bubble ${m.sender_id===actor?'':'other'}">${esc(m.body)}${kind==='direct'?`<div data-dm-files="${m.id}"></div>`:''}<div class="small muted">${esc(new Date(m.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</div>${kind==='direct'&&m.sender_id===actor?`<div class="dm-message-state-v238">${m.read_at?'✓✓ Прочитано':'✓ Отправлено'}</div>`:''}</div>`).join(''):'<div class="empty">Напиши первое сообщение</div>');if(kind==='direct'){host.dataset.filesReady='0';loadChatFilesV30(id,host,state.rows,stamp)}if(older)host.scrollTop=host.scrollHeight-beforeHeight+beforeTop;else host.scrollTop=host.scrollHeight;if(kind==='direct'&&!older&&incoming.some(x=>x.sender_id!==actor&&!x.read_at)){const {error}=await db.rpc('hochu_direct_mark_read_v237',{p_chat:id});if(!accountCurrentV29(stamp))return;if(!error)dmRefreshBadgeV237()}}catch(e){if(accountCurrentV29(stamp)&&host.isConnected&&!silent)toast('Ошибка истории: '+workspaceError(e))}finally{state.busy=false}}
 function openPasswordRecoveryV29(){if(!db)return toast('Подключение недоступно');modal({title:'🔑 Восстановление пароля',body:`<p class="small muted">Введи email, указанный при регистрации.</p><form onsubmit="sendPasswordRecoveryV29(event)"><label class="fieldlabel">Email</label><input class="field" name="email" type="email" autocomplete="email" maxlength="254" required><p role="alert" class="notice small" hidden></p><button class="btn block" type="submit">Отправить письмо</button></form>`})}
 async function sendPasswordRecoveryV29(e){e.preventDefault();const form=e.currentTarget,button=form.querySelector('button');if(button.disabled)return;button.disabled=true;const stamp=accountStampV29();try{const url=new URL(location.href);url.search='?recovery=1';url.hash='';const {error}=await db.auth.resetPasswordForEmail(new FormData(form).get('email').trim(),{redirectTo:url.href});if(!accountCurrentV29(stamp)||!form.isConnected)return;if(error)throw error;modal({title:'📨 Проверь почту',body:'<p class="notice">Если аккаунт с таким email существует, на него придёт письмо со ссылкой для смены пароля. Проверь также папку «Спам». Ссылка действует ограниченное время.</p><button class="btn ghost block" onclick="openAuth()">Вернуться ко входу</button>'})}catch(error){if(form.isConnected&&accountCurrentV29(stamp)){const el=form.querySelector('[role=alert]');el.hidden=false;el.textContent='Не удалось отправить письмо. Попробуй позже; возможно, действует ограничение частоты запросов.'}}finally{if(button.isConnected)button.disabled=false}}
 function openNewPasswordV29(){const stamp=accountStampV29();if(!user||recoverySessionV29!==stamp){modal({title:'🔑 Ссылка восстановления',body:'<p class="notice">Ссылка недействительна, истекла или уже использована. Запроси новое письмо.</p><button class="btn block" onclick="openPasswordRecoveryV29()">Запросить новую ссылку</button>'});return}modal({title:'🔑 Новый пароль',body:`<form onsubmit="saveNewPasswordV29(event)"><label class="fieldlabel">Новый пароль — от 8 символов</label><input class="field" type="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required><label class="fieldlabel">Повтори пароль</label><input class="field" type="password" name="confirm" minlength="8" maxlength="128" autocomplete="new-password" required><p role="alert" class="notice small" hidden></p><button class="btn block" type="submit">Сохранить новый пароль</button></form>`})}
-async function saveNewPasswordV29(e){e.preventDefault();const form=e.currentTarget,button=form.querySelector('button'),stamp=accountStampV29();if(button.disabled)return;const f=new FormData(form),password=f.get('password');const alert=message=>{const el=form.querySelector('[role=alert]');if(el){el.hidden=false;el.textContent=message}};if(!user||recoverySessionV29!==stamp)return alert('Открой действующую ссылку из письма.');if(password.length<8||password.length>128||password!==f.get('confirm'))return alert('Пароли должны совпадать и содержать 8–128 символов.');button.disabled=true;try{const {error}=await db.auth.updateUser({password});if(!accountCurrentV29(stamp)||!form.isConnected)return;if(error)throw error;recoverySessionV29=null;const clean=new URL(location.href);clean.searchParams.delete('recovery');clean.hash='';history.replaceState(null,'',clean);modal({title:'✅ Пароль изменён',body:'<p class="notice">Новый пароль сохранён. Используй его при следующем входе.</p><button class="btn block" onclick="closeModal();navigate(\'profile\')">Открыть профиль</button>'})}catch(error){if(accountCurrentV29(stamp)&&form.isConnected)alert('Не удалось изменить пароль. Проверь срок действия ссылки и требования к паролю.')}finally{if(button.isConnected)button.disabled=false}}
+async function saveNewPasswordV29(e){e.preventDefault();const form=e.currentTarget,button=form.querySelector('button'),stamp=accountStampV29();if(button.disabled)return;const f=new FormData(form),password=f.get('password');const alert=message=>{const el=form.querySelector('[role=alert]');if(el){el.hidden=false;el.textContent=message}};if(!user||recoverySessionV29!==stamp)return alert('Открой действующую ссылку из письма.');if(password.length<8||password.length>128||password!==f.get('confirm'))return alert('Пароли должны совпадать и содержать 8–128 символов.');button.disabled=true;try{
+ const warning=await passwordWarningV138(password);
+ if(!accountCurrentV29(stamp)||recoverySessionV29!==stamp||!form.isConnected||!$('overlay').classList.contains('show'))return;
+ if(warning)return alert(warning);
+ if(form.elements.password.value!==password||form.elements.confirm.value!==password)return alert('Проверьте введённый пароль и повторите попытку.');
+ const {error}=await db.auth.updateUser({password});if(!accountCurrentV29(stamp)||!form.isConnected)return;if(error)throw error;recoverySessionV29=null;const clean=new URL(location.href);clean.searchParams.delete('recovery');clean.hash='';history.replaceState(null,'',clean);modal({title:'✅ Пароль изменён',body:'<p class="notice">Новый пароль сохранён. Используй его при следующем входе.</p><button class="btn block" onclick="closeModal();navigate(\'profile\')">Открыть профиль</button>'})}catch(error){if(accountCurrentV29(stamp)&&form.isConnected)alert('Не удалось изменить пароль. Проверь срок действия ссылки и требования к паролю.')}finally{if(button.isConnected)button.disabled=false}}
 function handleAuthV29(event,session){
  // Never await Supabase inside its auth callback (including Safari token refresh).
  const before=accountStampV29(),wasRecovery=!!recoverySessionV29;
@@ -2307,7 +2347,7 @@ async function resolveAuthV601(){
 }
 function showLoadFailureV601(message,bootstrap=false){
  feedLoadErrorV601={message,bootstrap};
- for(const id of ['homeRequests','catalogRequests']){const host=$(id);if(!host)continue;host.querySelectorAll(':scope > .loader').forEach(n=>n.remove());host.querySelector('[data-load-failure-v601]')?.remove();const panel=document.createElement('div');panel.className='notice';panel.dataset.loadFailureV601='true';panel.setAttribute('role','status');const text=document.createElement('p');text.textContent=message;const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent='Повторить';b.onclick=()=>bootstrap?location.reload():refreshAll();panel.append(text,b);const check=document.createElement('button');check.type='button';check.className='mini-link';check.textContent='Проверка подключения';check.onclick=()=>{if(typeof openConnectionCheckV62==='function')openConnectionCheckV62()};panel.append(check);host.prepend(panel)}
+ for(const id of ['homeRequests','catalogRequests']){const host=$(id);if(!host)continue;host.querySelectorAll(':scope > .loader,:scope > [data-feed-state-v116]').forEach(n=>n.remove());host.querySelector('[data-load-failure-v601]')?.remove();const panel=document.createElement('div');panel.className='notice';panel.dataset.loadFailureV601='true';panel.setAttribute('role','status');const text=document.createElement('p');text.textContent=message;const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent='Повторить';b.onclick=()=>bootstrap?location.reload():refreshAll();panel.append(text,b);const check=document.createElement('button');check.type='button';check.className='mini-link';check.textContent='Проверка подключения';check.onclick=()=>{if(typeof openConnectionCheckV62==='function')openConnectionCheckV62()};panel.append(check);host.prepend(panel)}
  const count=$('homeFeedCountV231');if(count)count.textContent=requests.length?'Показаны ранее загруженные желания':'Не удалось загрузить желания';
 }
 function clearLoadFailureV601(){feedLoadErrorV601=null;document.querySelectorAll('[data-load-failure-v601]').forEach(n=>n.remove())}
@@ -2349,9 +2389,9 @@ async function serviceRpcV30(action,data={}){const {data:result,error}=await db.
 function serviceSubmitV30(event,action,values,after){return workspaceAction(event,async(actor,form)=>{const stamp=accountStampV29(),result=await serviceRpcV30(action,values(new FormData(form)));if(accountCurrentV29(stamp)&&form.isConnected)await after?.(result)})}
 function serviceDoV30(button,action,data,after){return workspaceBusy(button,async()=>{const stamp=accountStampV29();await serviceRpcV30(action,data);if(accountCurrentV29(stamp)&&button.isConnected)await after?.()})}
 function ticketNumberV30(n){return 'Гимми-'+String(n).padStart(5,'0')}
-function openSupportV30(staff=false,offset=0,status=''){return growthView(staff?'🛟 Очередь поддержки':'🛟 Поддержка',()=>serviceRpcV30(staff?'support_queue':'tickets',{offset,status}),s=>`<p class="small muted">${staff?'Обращения пользователей. Отвечай от имени поддержки; изменение статуса сохраняется в истории.':'Задай вопрос и следи за ответом по номеру обращения. Это переписка внутри сайта; срок ответа пока не установлен.'}</p>${!staff?'<button class="btn block" onclick="openSupportCreateV30()">Новое обращение</button>':''}<label class="fieldset"><span class="fieldlabel">Статус</span><select class="field" onchange="openSupportV30(${staff},0,this.value)"><option value="">Все статусы</option>${Object.entries(supportStatusesV30).map(([v,l])=>`<option value="${v}" ${status===v?'selected':''}>${l}</option>`).join('')}</select></label>${s.items.map(t=>`<article class="card support-ticket"><div class="row between"><b>${esc(ticketNumberV30(t.number))}</b><span class="chip">${esc(supportStatusesV30[t.status])}</span></div><h3>${esc(t.subject)}</h3><p class="small muted">${esc(supportCategoriesV30[t.category])} · ${esc(new Date(t.updated_at).toLocaleString('ru-RU'))}</p><button class="btn ghost block" onclick="openSupportTicketV30('${t.id}')">Открыть обращение</button></article>`).join('')||'<p class="empty">Обращений с таким статусом нет.</p>'}<div class="row between"><button class="btn ghost" ${offset?'':'disabled'} onclick="openSupportV30(${staff},${Math.max(0,offset-30)},'${status}')">Назад</button><button class="btn ghost" ${s.items.length===30?'':'disabled'} onclick="openSupportV30(${staff},${offset+30},'${status}')">Дальше</button></div>${!staff&&s.staff?'<button class="btn ghost block" onclick="openSupportV30(true)">Очередь поддержки</button>':''}`)}
+function openSupportV30(staff=false,offset=0,status=''){supportListV138={staff,offset,status,stamp:accountStampV29()};return growthView(staff?'🛟 Очередь поддержки':'🛟 Поддержка',()=>serviceRpcV30(staff?'support_queue':'tickets',{offset,status}),s=>`<p class="small muted">${staff?'Обращения пользователей. Отвечай от имени поддержки; изменение статуса сохраняется в истории.':'Задай вопрос и следи за ответом по номеру обращения. Это переписка внутри сайта; срок ответа пока не установлен.'}</p>${!staff?'<button class="btn block" onclick="openSupportCreateV30()">Новое обращение</button>':''}<label class="fieldset"><span class="fieldlabel">Статус</span><select class="field" onchange="openSupportV30(${staff},0,this.value)"><option value="">Все статусы</option>${Object.entries(supportStatusesV30).map(([v,l])=>`<option value="${v}" ${status===v?'selected':''}>${l}</option>`).join('')}</select></label>${s.items.map(t=>`<article class="card support-ticket"><div class="row between"><b>${esc(ticketNumberV30(t.number))}</b><span class="chip">${esc(supportStatusesV30[t.status])}</span></div><h3>${esc(t.subject)}</h3><p class="small muted">${esc(supportCategoriesV30[t.category])} · ${esc(new Date(t.updated_at).toLocaleString('ru-RU'))}</p><button class="btn ghost block" onclick="rememberSupportV138('${t.id}');openSupportTicketV30('${t.id}')">Открыть обращение</button></article>`).join('')||'<p class="empty">Обращений с таким статусом нет.</p>'}<div class="row between"><button class="btn ghost" ${offset?'':'disabled'} onclick="openSupportV30(${staff},${Math.max(0,offset-30)},'${status}')">Назад</button><button class="btn ghost" ${s.items.length===30?'':'disabled'} onclick="openSupportV30(${staff},${offset+30},'${status}')">Дальше</button></div>${!staff&&s.staff?'<button class="btn ghost block" onclick="openSupportV30(true)">Очередь поддержки</button>':''}`)}
 function openSupportCreateV30(){if(!requireAuth())return;modal({title:'🛟 Новое обращение',body:`<p class="notice small">Опиши проблему и нужный результат. Не отправляй пароли, коды из SMS, данные карты и документы.</p><form onsubmit="serviceSubmitV30(event,'ticket_create',f=>({id:f.get('id'),subject:f.get('subject'),category:f.get('category'),body:f.get('body')}),t=>openSupportTicketV30(t.id))"><input type="hidden" name="id" value="${crypto.randomUUID()}">${growthField('Тема','subject','text','minlength="4" maxlength="120" required')}<select class="field" name="category" aria-label="Тема обращения">${Object.entries(supportCategoriesV30).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>${growthField('Что произошло','body','textarea','minlength="10" maxlength="4000" required')}${growthAlert()}<button class="btn block" type="submit">Создать обращение</button></form>`})}
-function openSupportTicketV30(id){return growthView('🛟 Обращение',()=>serviceRpcV30('ticket_get',{id}),s=>{const t=s.ticket;return `<div class="row between"><b>${esc(ticketNumberV30(t.number))}</b><span class="chip">${esc(supportStatusesV30[t.status])}</span></div><h3>${esc(t.subject)}</h3><p class="small muted">${esc(supportCategoriesV30[t.category])}</p><div class="support-thread">${s.replies.map(r=>`<article class="support-reply ${r.staff?'from-support':''}"><b>${r.staff?'🛟 Поддержка':'👤 Автор обращения'}</b><p class="qa-text">${esc(r.body)}</p><span class="small muted">${esc(new Date(r.created_at).toLocaleString('ru-RU'))}</span></article>`).join('')}</div>${t.status!=='closed'?`<form onsubmit="serviceSubmitV30(event,'ticket_reply',f=>({id:'${id}',body:f.get('body')}),()=>openSupportTicketV30('${id}'))">${growthField(s.staff?'Ответ поддержки':'Твой ответ','body','textarea','minlength="2" maxlength="4000" required')}${growthAlert()}<button class="btn block" type="submit">Отправить ответ</button></form>`:''}${s.staff?`<form onsubmit="serviceSubmitV30(event,'ticket_status',f=>({id:'${id}',status:f.get('status')}),()=>openSupportTicketV30('${id}'))"><label class="fieldset"><span class="fieldlabel">Изменить статус</span><select class="field" name="status">${Object.entries(supportStatusesV30).map(([v,l])=>`<option value="${v}" ${t.status===v?'selected':''}>${l}</option>`).join('')}</select></label>${growthAlert()}<button class="btn ghost block" type="submit">Сохранить статус</button></form>`:`<button class="btn gray block" onclick="serviceDoV30(this,'ticket_status',{id:'${id}',status:'${t.status==='closed'||t.status==='resolved'?'in_progress':'closed'}'},()=>openSupportTicketV30('${id}'))">${t.status==='closed'||t.status==='resolved'?'Открыть обращение снова':'Закрыть обращение'}</button>`}<details><summary>История статусов</summary>${s.events.map(e=>`<p class="small">${esc(supportStatusesV30[e.status])} · ${esc(new Date(e.created_at).toLocaleString('ru-RU'))}</p>`).join('')}</details><button class="btn ghost block" onclick="openSupportV30(${s.staff})">К списку обращений</button>`})}
+function openSupportTicketV30(id){return growthView('🛟 Обращение',()=>serviceRpcV30('ticket_get',{id}),s=>{const t=s.ticket;return `<div class="row between"><b>${esc(ticketNumberV30(t.number))}</b><span class="chip">${esc(supportStatusesV30[t.status])}</span></div><h3>${esc(t.subject)}</h3><p class="small muted">${esc(supportCategoriesV30[t.category])}</p><div class="support-thread">${s.replies.map(r=>`<article class="support-reply ${r.staff?'from-support':''}"><b>${r.staff?'🛟 Поддержка':'👤 Автор обращения'}</b><p class="qa-text">${esc(r.body)}</p><span class="small muted">${esc(new Date(r.created_at).toLocaleString('ru-RU'))}</span></article>`).join('')}</div>${t.status!=='closed'?`<form onsubmit="serviceSubmitV30(event,'ticket_reply',f=>({id:'${id}',body:f.get('body')}),()=>openSupportTicketV30('${id}'))">${growthField(s.staff?'Ответ поддержки':'Твой ответ','body','textarea','minlength="2" maxlength="4000" required')}${growthAlert()}<button class="btn block" type="submit">Отправить ответ</button></form>`:''}${s.staff?`<form onsubmit="serviceSubmitV30(event,'ticket_status',f=>({id:'${id}',status:f.get('status')}),()=>openSupportTicketV30('${id}'))"><label class="fieldset"><span class="fieldlabel">Изменить статус</span><select class="field" name="status">${Object.entries(supportStatusesV30).map(([v,l])=>`<option value="${v}" ${t.status===v?'selected':''}>${l}</option>`).join('')}</select></label>${growthAlert()}<button class="btn ghost block" type="submit">Сохранить статус</button></form>`:`<button class="btn gray block" onclick="serviceDoV30(this,'ticket_status',{id:'${id}',status:'${t.status==='closed'||t.status==='resolved'?'in_progress':'closed'}'},()=>openSupportTicketV30('${id}'))">${t.status==='closed'||t.status==='resolved'?'Открыть обращение снова':'Закрыть обращение'}</button>`}<details><summary>История статусов</summary>${s.events.map(e=>`<p class="small">${esc(supportStatusesV30[e.status])} · ${esc(new Date(e.created_at).toLocaleString('ru-RU'))}</p>`).join('')}</details><button class="btn ghost block" onclick="backToSupportV138(${s.staff},'${t.id}')">К списку обращений</button>`})}
 
 ;
 /* chat-files-v30.js */
@@ -2711,2306 +2751,6 @@ showIntroV32=function(){showIntroBaseV42();document.querySelector('.how-entry-v4
 function toggleHowV42(){if($('homeIntroV32')?.hidden)openIntroV32();else finishIntroV32()}
 
 ;
-/* qrcode-generator-1.4.4.js */
-//---------------------------------------------------------------------
-//
-// QR Code Generator for JavaScript
-//
-// Copyright (c) 2009 Kazuhiko Arase
-//
-// URL: http://www.d-project.com/
-//
-// Licensed under the MIT license:
-//  http://www.opensource.org/licenses/mit-license.php
-//
-// The word 'QR Code' is registered trademark of
-// DENSO WAVE INCORPORATED
-//  http://www.denso-wave.com/qrcode/faqpatent-e.html
-//
-//---------------------------------------------------------------------
-
-var qrcode = function() {
-
-  //---------------------------------------------------------------------
-  // qrcode
-  //---------------------------------------------------------------------
-
-  /**
-   * qrcode
-   * @param typeNumber 1 to 40
-   * @param errorCorrectionLevel 'L','M','Q','H'
-   */
-  var qrcode = function(typeNumber, errorCorrectionLevel) {
-
-    var PAD0 = 0xEC;
-    var PAD1 = 0x11;
-
-    var _typeNumber = typeNumber;
-    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
-    var _modules = null;
-    var _moduleCount = 0;
-    var _dataCache = null;
-    var _dataList = [];
-
-    var _this = {};
-
-    var makeImpl = function(test, maskPattern) {
-
-      _moduleCount = _typeNumber * 4 + 17;
-      _modules = function(moduleCount) {
-        var modules = new Array(moduleCount);
-        for (var row = 0; row < moduleCount; row += 1) {
-          modules[row] = new Array(moduleCount);
-          for (var col = 0; col < moduleCount; col += 1) {
-            modules[row][col] = null;
-          }
-        }
-        return modules;
-      }(_moduleCount);
-
-      setupPositionProbePattern(0, 0);
-      setupPositionProbePattern(_moduleCount - 7, 0);
-      setupPositionProbePattern(0, _moduleCount - 7);
-      setupPositionAdjustPattern();
-      setupTimingPattern();
-      setupTypeInfo(test, maskPattern);
-
-      if (_typeNumber >= 7) {
-        setupTypeNumber(test);
-      }
-
-      if (_dataCache == null) {
-        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
-      }
-
-      mapData(_dataCache, maskPattern);
-    };
-
-    var setupPositionProbePattern = function(row, col) {
-
-      for (var r = -1; r <= 7; r += 1) {
-
-        if (row + r <= -1 || _moduleCount <= row + r) continue;
-
-        for (var c = -1; c <= 7; c += 1) {
-
-          if (col + c <= -1 || _moduleCount <= col + c) continue;
-
-          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
-              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
-              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
-            _modules[row + r][col + c] = true;
-          } else {
-            _modules[row + r][col + c] = false;
-          }
-        }
-      }
-    };
-
-    var getBestMaskPattern = function() {
-
-      var minLostPoint = 0;
-      var pattern = 0;
-
-      for (var i = 0; i < 8; i += 1) {
-
-        makeImpl(true, i);
-
-        var lostPoint = QRUtil.getLostPoint(_this);
-
-        if (i == 0 || minLostPoint > lostPoint) {
-          minLostPoint = lostPoint;
-          pattern = i;
-        }
-      }
-
-      return pattern;
-    };
-
-    var setupTimingPattern = function() {
-
-      for (var r = 8; r < _moduleCount - 8; r += 1) {
-        if (_modules[r][6] != null) {
-          continue;
-        }
-        _modules[r][6] = (r % 2 == 0);
-      }
-
-      for (var c = 8; c < _moduleCount - 8; c += 1) {
-        if (_modules[6][c] != null) {
-          continue;
-        }
-        _modules[6][c] = (c % 2 == 0);
-      }
-    };
-
-    var setupPositionAdjustPattern = function() {
-
-      var pos = QRUtil.getPatternPosition(_typeNumber);
-
-      for (var i = 0; i < pos.length; i += 1) {
-
-        for (var j = 0; j < pos.length; j += 1) {
-
-          var row = pos[i];
-          var col = pos[j];
-
-          if (_modules[row][col] != null) {
-            continue;
-          }
-
-          for (var r = -2; r <= 2; r += 1) {
-
-            for (var c = -2; c <= 2; c += 1) {
-
-              if (r == -2 || r == 2 || c == -2 || c == 2
-                  || (r == 0 && c == 0) ) {
-                _modules[row + r][col + c] = true;
-              } else {
-                _modules[row + r][col + c] = false;
-              }
-            }
-          }
-        }
-      }
-    };
-
-    var setupTypeNumber = function(test) {
-
-      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
-
-      for (var i = 0; i < 18; i += 1) {
-        var mod = (!test && ( (bits >> i) & 1) == 1);
-        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
-      }
-
-      for (var i = 0; i < 18; i += 1) {
-        var mod = (!test && ( (bits >> i) & 1) == 1);
-        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
-      }
-    };
-
-    var setupTypeInfo = function(test, maskPattern) {
-
-      var data = (_errorCorrectionLevel << 3) | maskPattern;
-      var bits = QRUtil.getBCHTypeInfo(data);
-
-      // vertical
-      for (var i = 0; i < 15; i += 1) {
-
-        var mod = (!test && ( (bits >> i) & 1) == 1);
-
-        if (i < 6) {
-          _modules[i][8] = mod;
-        } else if (i < 8) {
-          _modules[i + 1][8] = mod;
-        } else {
-          _modules[_moduleCount - 15 + i][8] = mod;
-        }
-      }
-
-      // horizontal
-      for (var i = 0; i < 15; i += 1) {
-
-        var mod = (!test && ( (bits >> i) & 1) == 1);
-
-        if (i < 8) {
-          _modules[8][_moduleCount - i - 1] = mod;
-        } else if (i < 9) {
-          _modules[8][15 - i - 1 + 1] = mod;
-        } else {
-          _modules[8][15 - i - 1] = mod;
-        }
-      }
-
-      // fixed module
-      _modules[_moduleCount - 8][8] = (!test);
-    };
-
-    var mapData = function(data, maskPattern) {
-
-      var inc = -1;
-      var row = _moduleCount - 1;
-      var bitIndex = 7;
-      var byteIndex = 0;
-      var maskFunc = QRUtil.getMaskFunction(maskPattern);
-
-      for (var col = _moduleCount - 1; col > 0; col -= 2) {
-
-        if (col == 6) col -= 1;
-
-        while (true) {
-
-          for (var c = 0; c < 2; c += 1) {
-
-            if (_modules[row][col - c] == null) {
-
-              var dark = false;
-
-              if (byteIndex < data.length) {
-                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
-              }
-
-              var mask = maskFunc(row, col - c);
-
-              if (mask) {
-                dark = !dark;
-              }
-
-              _modules[row][col - c] = dark;
-              bitIndex -= 1;
-
-              if (bitIndex == -1) {
-                byteIndex += 1;
-                bitIndex = 7;
-              }
-            }
-          }
-
-          row += inc;
-
-          if (row < 0 || _moduleCount <= row) {
-            row -= inc;
-            inc = -inc;
-            break;
-          }
-        }
-      }
-    };
-
-    var createBytes = function(buffer, rsBlocks) {
-
-      var offset = 0;
-
-      var maxDcCount = 0;
-      var maxEcCount = 0;
-
-      var dcdata = new Array(rsBlocks.length);
-      var ecdata = new Array(rsBlocks.length);
-
-      for (var r = 0; r < rsBlocks.length; r += 1) {
-
-        var dcCount = rsBlocks[r].dataCount;
-        var ecCount = rsBlocks[r].totalCount - dcCount;
-
-        maxDcCount = Math.max(maxDcCount, dcCount);
-        maxEcCount = Math.max(maxEcCount, ecCount);
-
-        dcdata[r] = new Array(dcCount);
-
-        for (var i = 0; i < dcdata[r].length; i += 1) {
-          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
-        }
-        offset += dcCount;
-
-        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
-        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
-
-        var modPoly = rawPoly.mod(rsPoly);
-        ecdata[r] = new Array(rsPoly.getLength() - 1);
-        for (var i = 0; i < ecdata[r].length; i += 1) {
-          var modIndex = i + modPoly.getLength() - ecdata[r].length;
-          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
-        }
-      }
-
-      var totalCodeCount = 0;
-      for (var i = 0; i < rsBlocks.length; i += 1) {
-        totalCodeCount += rsBlocks[i].totalCount;
-      }
-
-      var data = new Array(totalCodeCount);
-      var index = 0;
-
-      for (var i = 0; i < maxDcCount; i += 1) {
-        for (var r = 0; r < rsBlocks.length; r += 1) {
-          if (i < dcdata[r].length) {
-            data[index] = dcdata[r][i];
-            index += 1;
-          }
-        }
-      }
-
-      for (var i = 0; i < maxEcCount; i += 1) {
-        for (var r = 0; r < rsBlocks.length; r += 1) {
-          if (i < ecdata[r].length) {
-            data[index] = ecdata[r][i];
-            index += 1;
-          }
-        }
-      }
-
-      return data;
-    };
-
-    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
-
-      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
-
-      var buffer = qrBitBuffer();
-
-      for (var i = 0; i < dataList.length; i += 1) {
-        var data = dataList[i];
-        buffer.put(data.getMode(), 4);
-        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
-        data.write(buffer);
-      }
-
-      // calc num max data.
-      var totalDataCount = 0;
-      for (var i = 0; i < rsBlocks.length; i += 1) {
-        totalDataCount += rsBlocks[i].dataCount;
-      }
-
-      if (buffer.getLengthInBits() > totalDataCount * 8) {
-        throw 'code length overflow. ('
-          + buffer.getLengthInBits()
-          + '>'
-          + totalDataCount * 8
-          + ')';
-      }
-
-      // end code
-      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
-        buffer.put(0, 4);
-      }
-
-      // padding
-      while (buffer.getLengthInBits() % 8 != 0) {
-        buffer.putBit(false);
-      }
-
-      // padding
-      while (true) {
-
-        if (buffer.getLengthInBits() >= totalDataCount * 8) {
-          break;
-        }
-        buffer.put(PAD0, 8);
-
-        if (buffer.getLengthInBits() >= totalDataCount * 8) {
-          break;
-        }
-        buffer.put(PAD1, 8);
-      }
-
-      return createBytes(buffer, rsBlocks);
-    };
-
-    _this.addData = function(data, mode) {
-
-      mode = mode || 'Byte';
-
-      var newData = null;
-
-      switch(mode) {
-      case 'Numeric' :
-        newData = qrNumber(data);
-        break;
-      case 'Alphanumeric' :
-        newData = qrAlphaNum(data);
-        break;
-      case 'Byte' :
-        newData = qr8BitByte(data);
-        break;
-      case 'Kanji' :
-        newData = qrKanji(data);
-        break;
-      default :
-        throw 'mode:' + mode;
-      }
-
-      _dataList.push(newData);
-      _dataCache = null;
-    };
-
-    _this.isDark = function(row, col) {
-      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
-        throw row + ',' + col;
-      }
-      return _modules[row][col];
-    };
-
-    _this.getModuleCount = function() {
-      return _moduleCount;
-    };
-
-    _this.make = function() {
-      if (_typeNumber < 1) {
-        var typeNumber = 1;
-
-        for (; typeNumber < 40; typeNumber++) {
-          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
-          var buffer = qrBitBuffer();
-
-          for (var i = 0; i < _dataList.length; i++) {
-            var data = _dataList[i];
-            buffer.put(data.getMode(), 4);
-            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
-            data.write(buffer);
-          }
-
-          var totalDataCount = 0;
-          for (var i = 0; i < rsBlocks.length; i++) {
-            totalDataCount += rsBlocks[i].dataCount;
-          }
-
-          if (buffer.getLengthInBits() <= totalDataCount * 8) {
-            break;
-          }
-        }
-
-        _typeNumber = typeNumber;
-      }
-
-      makeImpl(false, getBestMaskPattern() );
-    };
-
-    _this.createTableTag = function(cellSize, margin) {
-
-      cellSize = cellSize || 2;
-      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
-
-      var qrHtml = '';
-
-      qrHtml += '<table style="';
-      qrHtml += ' border-width: 0px; border-style: none;';
-      qrHtml += ' border-collapse: collapse;';
-      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
-      qrHtml += '">';
-      qrHtml += '<tbody>';
-
-      for (var r = 0; r < _this.getModuleCount(); r += 1) {
-
-        qrHtml += '<tr>';
-
-        for (var c = 0; c < _this.getModuleCount(); c += 1) {
-          qrHtml += '<td style="';
-          qrHtml += ' border-width: 0px; border-style: none;';
-          qrHtml += ' border-collapse: collapse;';
-          qrHtml += ' padding: 0px; margin: 0px;';
-          qrHtml += ' width: ' + cellSize + 'px;';
-          qrHtml += ' height: ' + cellSize + 'px;';
-          qrHtml += ' background-color: ';
-          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
-          qrHtml += ';';
-          qrHtml += '"/>';
-        }
-
-        qrHtml += '</tr>';
-      }
-
-      qrHtml += '</tbody>';
-      qrHtml += '</table>';
-
-      return qrHtml;
-    };
-
-    _this.createSvgTag = function(cellSize, margin, alt, title) {
-
-      var opts = {};
-      if (typeof arguments[0] == 'object') {
-        // Called by options.
-        opts = arguments[0];
-        // overwrite cellSize and margin.
-        cellSize = opts.cellSize;
-        margin = opts.margin;
-        alt = opts.alt;
-        title = opts.title;
-      }
-
-      cellSize = cellSize || 2;
-      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
-
-      // Compose alt property surrogate
-      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
-      alt.text = alt.text || null;
-      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
-
-      // Compose title property surrogate
-      title = (typeof title === 'string') ? {text: title} : title || {};
-      title.text = title.text || null;
-      title.id = (title.text) ? title.id || 'qrcode-title' : null;
-
-      var size = _this.getModuleCount() * cellSize + margin * 2;
-      var c, mc, r, mr, qrSvg='', rect;
-
-      rect = 'l' + cellSize + ',0 0,' + cellSize +
-        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
-
-      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
-      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
-      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
-      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
-      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
-          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
-      qrSvg += '>';
-      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
-          escapeXml(title.text) + '</title>' : '';
-      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
-          escapeXml(alt.text) + '</description>' : '';
-      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
-      qrSvg += '<path d="';
-
-      for (r = 0; r < _this.getModuleCount(); r += 1) {
-        mr = r * cellSize + margin;
-        for (c = 0; c < _this.getModuleCount(); c += 1) {
-          if (_this.isDark(r, c) ) {
-            mc = c*cellSize+margin;
-            qrSvg += 'M' + mc + ',' + mr + rect;
-          }
-        }
-      }
-
-      qrSvg += '" stroke="transparent" fill="black"/>';
-      qrSvg += '</svg>';
-
-      return qrSvg;
-    };
-
-    _this.createDataURL = function(cellSize, margin) {
-
-      cellSize = cellSize || 2;
-      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
-
-      var size = _this.getModuleCount() * cellSize + margin * 2;
-      var min = margin;
-      var max = size - margin;
-
-      return createDataURL(size, size, function(x, y) {
-        if (min <= x && x < max && min <= y && y < max) {
-          var c = Math.floor( (x - min) / cellSize);
-          var r = Math.floor( (y - min) / cellSize);
-          return _this.isDark(r, c)? 0 : 1;
-        } else {
-          return 1;
-        }
-      } );
-    };
-
-    _this.createImgTag = function(cellSize, margin, alt) {
-
-      cellSize = cellSize || 2;
-      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
-
-      var size = _this.getModuleCount() * cellSize + margin * 2;
-
-      var img = '';
-      img += '<img';
-      img += '\u0020src="';
-      img += _this.createDataURL(cellSize, margin);
-      img += '"';
-      img += '\u0020width="';
-      img += size;
-      img += '"';
-      img += '\u0020height="';
-      img += size;
-      img += '"';
-      if (alt) {
-        img += '\u0020alt="';
-        img += escapeXml(alt);
-        img += '"';
-      }
-      img += '/>';
-
-      return img;
-    };
-
-    var escapeXml = function(s) {
-      var escaped = '';
-      for (var i = 0; i < s.length; i += 1) {
-        var c = s.charAt(i);
-        switch(c) {
-        case '<': escaped += '&lt;'; break;
-        case '>': escaped += '&gt;'; break;
-        case '&': escaped += '&amp;'; break;
-        case '"': escaped += '&quot;'; break;
-        default : escaped += c; break;
-        }
-      }
-      return escaped;
-    };
-
-    var _createHalfASCII = function(margin) {
-      var cellSize = 1;
-      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
-
-      var size = _this.getModuleCount() * cellSize + margin * 2;
-      var min = margin;
-      var max = size - margin;
-
-      var y, x, r1, r2, p;
-
-      var blocks = {
-        '██': '█',
-        '█ ': '▀',
-        ' █': '▄',
-        '  ': ' '
-      };
-
-      var blocksLastLineNoMargin = {
-        '██': '▀',
-        '█ ': '▀',
-        ' █': ' ',
-        '  ': ' '
-      };
-
-      var ascii = '';
-      for (y = 0; y < size; y += 2) {
-        r1 = Math.floor((y - min) / cellSize);
-        r2 = Math.floor((y + 1 - min) / cellSize);
-        for (x = 0; x < size; x += 1) {
-          p = '█';
-
-          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
-            p = ' ';
-          }
-
-          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
-            p += ' ';
-          }
-          else {
-            p += '█';
-          }
-
-          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
-          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
-        }
-
-        ascii += '\n';
-      }
-
-      if (size % 2 && margin > 0) {
-        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
-      }
-
-      return ascii.substring(0, ascii.length-1);
-    };
-
-    _this.createASCII = function(cellSize, margin) {
-      cellSize = cellSize || 1;
-
-      if (cellSize < 2) {
-        return _createHalfASCII(margin);
-      }
-
-      cellSize -= 1;
-      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
-
-      var size = _this.getModuleCount() * cellSize + margin * 2;
-      var min = margin;
-      var max = size - margin;
-
-      var y, x, r, p;
-
-      var white = Array(cellSize+1).join('██');
-      var black = Array(cellSize+1).join('  ');
-
-      var ascii = '';
-      var line = '';
-      for (y = 0; y < size; y += 1) {
-        r = Math.floor( (y - min) / cellSize);
-        line = '';
-        for (x = 0; x < size; x += 1) {
-          p = 1;
-
-          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
-            p = 0;
-          }
-
-          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
-          line += p ? white : black;
-        }
-
-        for (r = 0; r < cellSize; r += 1) {
-          ascii += line + '\n';
-        }
-      }
-
-      return ascii.substring(0, ascii.length-1);
-    };
-
-    _this.renderTo2dContext = function(context, cellSize) {
-      cellSize = cellSize || 2;
-      var length = _this.getModuleCount();
-      for (var row = 0; row < length; row++) {
-        for (var col = 0; col < length; col++) {
-          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
-          context.fillRect(row * cellSize, col * cellSize, cellSize, cellSize);
-        }
-      }
-    }
-
-    return _this;
-  };
-
-  //---------------------------------------------------------------------
-  // qrcode.stringToBytes
-  //---------------------------------------------------------------------
-
-  qrcode.stringToBytesFuncs = {
-    'default' : function(s) {
-      var bytes = [];
-      for (var i = 0; i < s.length; i += 1) {
-        var c = s.charCodeAt(i);
-        bytes.push(c & 0xff);
-      }
-      return bytes;
-    }
-  };
-
-  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
-
-  //---------------------------------------------------------------------
-  // qrcode.createStringToBytes
-  //---------------------------------------------------------------------
-
-  /**
-   * @param unicodeData base64 string of byte array.
-   * [16bit Unicode],[16bit Bytes], ...
-   * @param numChars
-   */
-  qrcode.createStringToBytes = function(unicodeData, numChars) {
-
-    // create conversion map.
-
-    var unicodeMap = function() {
-
-      var bin = base64DecodeInputStream(unicodeData);
-      var read = function() {
-        var b = bin.read();
-        if (b == -1) throw 'eof';
-        return b;
-      };
-
-      var count = 0;
-      var unicodeMap = {};
-      while (true) {
-        var b0 = bin.read();
-        if (b0 == -1) break;
-        var b1 = read();
-        var b2 = read();
-        var b3 = read();
-        var k = String.fromCharCode( (b0 << 8) | b1);
-        var v = (b2 << 8) | b3;
-        unicodeMap[k] = v;
-        count += 1;
-      }
-      if (count != numChars) {
-        throw count + ' != ' + numChars;
-      }
-
-      return unicodeMap;
-    }();
-
-    var unknownChar = '?'.charCodeAt(0);
-
-    return function(s) {
-      var bytes = [];
-      for (var i = 0; i < s.length; i += 1) {
-        var c = s.charCodeAt(i);
-        if (c < 128) {
-          bytes.push(c);
-        } else {
-          var b = unicodeMap[s.charAt(i)];
-          if (typeof b == 'number') {
-            if ( (b & 0xff) == b) {
-              // 1byte
-              bytes.push(b);
-            } else {
-              // 2bytes
-              bytes.push(b >>> 8);
-              bytes.push(b & 0xff);
-            }
-          } else {
-            bytes.push(unknownChar);
-          }
-        }
-      }
-      return bytes;
-    };
-  };
-
-  //---------------------------------------------------------------------
-  // QRMode
-  //---------------------------------------------------------------------
-
-  var QRMode = {
-    MODE_NUMBER :    1 << 0,
-    MODE_ALPHA_NUM : 1 << 1,
-    MODE_8BIT_BYTE : 1 << 2,
-    MODE_KANJI :     1 << 3
-  };
-
-  //---------------------------------------------------------------------
-  // QRErrorCorrectionLevel
-  //---------------------------------------------------------------------
-
-  var QRErrorCorrectionLevel = {
-    L : 1,
-    M : 0,
-    Q : 3,
-    H : 2
-  };
-
-  //---------------------------------------------------------------------
-  // QRMaskPattern
-  //---------------------------------------------------------------------
-
-  var QRMaskPattern = {
-    PATTERN000 : 0,
-    PATTERN001 : 1,
-    PATTERN010 : 2,
-    PATTERN011 : 3,
-    PATTERN100 : 4,
-    PATTERN101 : 5,
-    PATTERN110 : 6,
-    PATTERN111 : 7
-  };
-
-  //---------------------------------------------------------------------
-  // QRUtil
-  //---------------------------------------------------------------------
-
-  var QRUtil = function() {
-
-    var PATTERN_POSITION_TABLE = [
-      [],
-      [6, 18],
-      [6, 22],
-      [6, 26],
-      [6, 30],
-      [6, 34],
-      [6, 22, 38],
-      [6, 24, 42],
-      [6, 26, 46],
-      [6, 28, 50],
-      [6, 30, 54],
-      [6, 32, 58],
-      [6, 34, 62],
-      [6, 26, 46, 66],
-      [6, 26, 48, 70],
-      [6, 26, 50, 74],
-      [6, 30, 54, 78],
-      [6, 30, 56, 82],
-      [6, 30, 58, 86],
-      [6, 34, 62, 90],
-      [6, 28, 50, 72, 94],
-      [6, 26, 50, 74, 98],
-      [6, 30, 54, 78, 102],
-      [6, 28, 54, 80, 106],
-      [6, 32, 58, 84, 110],
-      [6, 30, 58, 86, 114],
-      [6, 34, 62, 90, 118],
-      [6, 26, 50, 74, 98, 122],
-      [6, 30, 54, 78, 102, 126],
-      [6, 26, 52, 78, 104, 130],
-      [6, 30, 56, 82, 108, 134],
-      [6, 34, 60, 86, 112, 138],
-      [6, 30, 58, 86, 114, 142],
-      [6, 34, 62, 90, 118, 146],
-      [6, 30, 54, 78, 102, 126, 150],
-      [6, 24, 50, 76, 102, 128, 154],
-      [6, 28, 54, 80, 106, 132, 158],
-      [6, 32, 58, 84, 110, 136, 162],
-      [6, 26, 54, 82, 110, 138, 166],
-      [6, 30, 58, 86, 114, 142, 170]
-    ];
-    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
-    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
-    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
-
-    var _this = {};
-
-    var getBCHDigit = function(data) {
-      var digit = 0;
-      while (data != 0) {
-        digit += 1;
-        data >>>= 1;
-      }
-      return digit;
-    };
-
-    _this.getBCHTypeInfo = function(data) {
-      var d = data << 10;
-      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
-        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
-      }
-      return ( (data << 10) | d) ^ G15_MASK;
-    };
-
-    _this.getBCHTypeNumber = function(data) {
-      var d = data << 12;
-      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
-        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
-      }
-      return (data << 12) | d;
-    };
-
-    _this.getPatternPosition = function(typeNumber) {
-      return PATTERN_POSITION_TABLE[typeNumber - 1];
-    };
-
-    _this.getMaskFunction = function(maskPattern) {
-
-      switch (maskPattern) {
-
-      case QRMaskPattern.PATTERN000 :
-        return function(i, j) { return (i + j) % 2 == 0; };
-      case QRMaskPattern.PATTERN001 :
-        return function(i, j) { return i % 2 == 0; };
-      case QRMaskPattern.PATTERN010 :
-        return function(i, j) { return j % 3 == 0; };
-      case QRMaskPattern.PATTERN011 :
-        return function(i, j) { return (i + j) % 3 == 0; };
-      case QRMaskPattern.PATTERN100 :
-        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
-      case QRMaskPattern.PATTERN101 :
-        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
-      case QRMaskPattern.PATTERN110 :
-        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
-      case QRMaskPattern.PATTERN111 :
-        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
-
-      default :
-        throw 'bad maskPattern:' + maskPattern;
-      }
-    };
-
-    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
-      var a = qrPolynomial([1], 0);
-      for (var i = 0; i < errorCorrectLength; i += 1) {
-        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
-      }
-      return a;
-    };
-
-    _this.getLengthInBits = function(mode, type) {
-
-      if (1 <= type && type < 10) {
-
-        // 1 - 9
-
-        switch(mode) {
-        case QRMode.MODE_NUMBER    : return 10;
-        case QRMode.MODE_ALPHA_NUM : return 9;
-        case QRMode.MODE_8BIT_BYTE : return 8;
-        case QRMode.MODE_KANJI     : return 8;
-        default :
-          throw 'mode:' + mode;
-        }
-
-      } else if (type < 27) {
-
-        // 10 - 26
-
-        switch(mode) {
-        case QRMode.MODE_NUMBER    : return 12;
-        case QRMode.MODE_ALPHA_NUM : return 11;
-        case QRMode.MODE_8BIT_BYTE : return 16;
-        case QRMode.MODE_KANJI     : return 10;
-        default :
-          throw 'mode:' + mode;
-        }
-
-      } else if (type < 41) {
-
-        // 27 - 40
-
-        switch(mode) {
-        case QRMode.MODE_NUMBER    : return 14;
-        case QRMode.MODE_ALPHA_NUM : return 13;
-        case QRMode.MODE_8BIT_BYTE : return 16;
-        case QRMode.MODE_KANJI     : return 12;
-        default :
-          throw 'mode:' + mode;
-        }
-
-      } else {
-        throw 'type:' + type;
-      }
-    };
-
-    _this.getLostPoint = function(qrcode) {
-
-      var moduleCount = qrcode.getModuleCount();
-
-      var lostPoint = 0;
-
-      // LEVEL1
-
-      for (var row = 0; row < moduleCount; row += 1) {
-        for (var col = 0; col < moduleCount; col += 1) {
-
-          var sameCount = 0;
-          var dark = qrcode.isDark(row, col);
-
-          for (var r = -1; r <= 1; r += 1) {
-
-            if (row + r < 0 || moduleCount <= row + r) {
-              continue;
-            }
-
-            for (var c = -1; c <= 1; c += 1) {
-
-              if (col + c < 0 || moduleCount <= col + c) {
-                continue;
-              }
-
-              if (r == 0 && c == 0) {
-                continue;
-              }
-
-              if (dark == qrcode.isDark(row + r, col + c) ) {
-                sameCount += 1;
-              }
-            }
-          }
-
-          if (sameCount > 5) {
-            lostPoint += (3 + sameCount - 5);
-          }
-        }
-      };
-
-      // LEVEL2
-
-      for (var row = 0; row < moduleCount - 1; row += 1) {
-        for (var col = 0; col < moduleCount - 1; col += 1) {
-          var count = 0;
-          if (qrcode.isDark(row, col) ) count += 1;
-          if (qrcode.isDark(row + 1, col) ) count += 1;
-          if (qrcode.isDark(row, col + 1) ) count += 1;
-          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
-          if (count == 0 || count == 4) {
-            lostPoint += 3;
-          }
-        }
-      }
-
-      // LEVEL3
-
-      for (var row = 0; row < moduleCount; row += 1) {
-        for (var col = 0; col < moduleCount - 6; col += 1) {
-          if (qrcode.isDark(row, col)
-              && !qrcode.isDark(row, col + 1)
-              &&  qrcode.isDark(row, col + 2)
-              &&  qrcode.isDark(row, col + 3)
-              &&  qrcode.isDark(row, col + 4)
-              && !qrcode.isDark(row, col + 5)
-              &&  qrcode.isDark(row, col + 6) ) {
-            lostPoint += 40;
-          }
-        }
-      }
-
-      for (var col = 0; col < moduleCount; col += 1) {
-        for (var row = 0; row < moduleCount - 6; row += 1) {
-          if (qrcode.isDark(row, col)
-              && !qrcode.isDark(row + 1, col)
-              &&  qrcode.isDark(row + 2, col)
-              &&  qrcode.isDark(row + 3, col)
-              &&  qrcode.isDark(row + 4, col)
-              && !qrcode.isDark(row + 5, col)
-              &&  qrcode.isDark(row + 6, col) ) {
-            lostPoint += 40;
-          }
-        }
-      }
-
-      // LEVEL4
-
-      var darkCount = 0;
-
-      for (var col = 0; col < moduleCount; col += 1) {
-        for (var row = 0; row < moduleCount; row += 1) {
-          if (qrcode.isDark(row, col) ) {
-            darkCount += 1;
-          }
-        }
-      }
-
-      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
-      lostPoint += ratio * 10;
-
-      return lostPoint;
-    };
-
-    return _this;
-  }();
-
-  //---------------------------------------------------------------------
-  // QRMath
-  //---------------------------------------------------------------------
-
-  var QRMath = function() {
-
-    var EXP_TABLE = new Array(256);
-    var LOG_TABLE = new Array(256);
-
-    // initialize tables
-    for (var i = 0; i < 8; i += 1) {
-      EXP_TABLE[i] = 1 << i;
-    }
-    for (var i = 8; i < 256; i += 1) {
-      EXP_TABLE[i] = EXP_TABLE[i - 4]
-        ^ EXP_TABLE[i - 5]
-        ^ EXP_TABLE[i - 6]
-        ^ EXP_TABLE[i - 8];
-    }
-    for (var i = 0; i < 255; i += 1) {
-      LOG_TABLE[EXP_TABLE[i] ] = i;
-    }
-
-    var _this = {};
-
-    _this.glog = function(n) {
-
-      if (n < 1) {
-        throw 'glog(' + n + ')';
-      }
-
-      return LOG_TABLE[n];
-    };
-
-    _this.gexp = function(n) {
-
-      while (n < 0) {
-        n += 255;
-      }
-
-      while (n >= 256) {
-        n -= 255;
-      }
-
-      return EXP_TABLE[n];
-    };
-
-    return _this;
-  }();
-
-  //---------------------------------------------------------------------
-  // qrPolynomial
-  //---------------------------------------------------------------------
-
-  function qrPolynomial(num, shift) {
-
-    if (typeof num.length == 'undefined') {
-      throw num.length + '/' + shift;
-    }
-
-    var _num = function() {
-      var offset = 0;
-      while (offset < num.length && num[offset] == 0) {
-        offset += 1;
-      }
-      var _num = new Array(num.length - offset + shift);
-      for (var i = 0; i < num.length - offset; i += 1) {
-        _num[i] = num[i + offset];
-      }
-      return _num;
-    }();
-
-    var _this = {};
-
-    _this.getAt = function(index) {
-      return _num[index];
-    };
-
-    _this.getLength = function() {
-      return _num.length;
-    };
-
-    _this.multiply = function(e) {
-
-      var num = new Array(_this.getLength() + e.getLength() - 1);
-
-      for (var i = 0; i < _this.getLength(); i += 1) {
-        for (var j = 0; j < e.getLength(); j += 1) {
-          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
-        }
-      }
-
-      return qrPolynomial(num, 0);
-    };
-
-    _this.mod = function(e) {
-
-      if (_this.getLength() - e.getLength() < 0) {
-        return _this;
-      }
-
-      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
-
-      var num = new Array(_this.getLength() );
-      for (var i = 0; i < _this.getLength(); i += 1) {
-        num[i] = _this.getAt(i);
-      }
-
-      for (var i = 0; i < e.getLength(); i += 1) {
-        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
-      }
-
-      // recursive call
-      return qrPolynomial(num, 0).mod(e);
-    };
-
-    return _this;
-  };
-
-  //---------------------------------------------------------------------
-  // QRRSBlock
-  //---------------------------------------------------------------------
-
-  var QRRSBlock = function() {
-
-    var RS_BLOCK_TABLE = [
-
-      // L
-      // M
-      // Q
-      // H
-
-      // 1
-      [1, 26, 19],
-      [1, 26, 16],
-      [1, 26, 13],
-      [1, 26, 9],
-
-      // 2
-      [1, 44, 34],
-      [1, 44, 28],
-      [1, 44, 22],
-      [1, 44, 16],
-
-      // 3
-      [1, 70, 55],
-      [1, 70, 44],
-      [2, 35, 17],
-      [2, 35, 13],
-
-      // 4
-      [1, 100, 80],
-      [2, 50, 32],
-      [2, 50, 24],
-      [4, 25, 9],
-
-      // 5
-      [1, 134, 108],
-      [2, 67, 43],
-      [2, 33, 15, 2, 34, 16],
-      [2, 33, 11, 2, 34, 12],
-
-      // 6
-      [2, 86, 68],
-      [4, 43, 27],
-      [4, 43, 19],
-      [4, 43, 15],
-
-      // 7
-      [2, 98, 78],
-      [4, 49, 31],
-      [2, 32, 14, 4, 33, 15],
-      [4, 39, 13, 1, 40, 14],
-
-      // 8
-      [2, 121, 97],
-      [2, 60, 38, 2, 61, 39],
-      [4, 40, 18, 2, 41, 19],
-      [4, 40, 14, 2, 41, 15],
-
-      // 9
-      [2, 146, 116],
-      [3, 58, 36, 2, 59, 37],
-      [4, 36, 16, 4, 37, 17],
-      [4, 36, 12, 4, 37, 13],
-
-      // 10
-      [2, 86, 68, 2, 87, 69],
-      [4, 69, 43, 1, 70, 44],
-      [6, 43, 19, 2, 44, 20],
-      [6, 43, 15, 2, 44, 16],
-
-      // 11
-      [4, 101, 81],
-      [1, 80, 50, 4, 81, 51],
-      [4, 50, 22, 4, 51, 23],
-      [3, 36, 12, 8, 37, 13],
-
-      // 12
-      [2, 116, 92, 2, 117, 93],
-      [6, 58, 36, 2, 59, 37],
-      [4, 46, 20, 6, 47, 21],
-      [7, 42, 14, 4, 43, 15],
-
-      // 13
-      [4, 133, 107],
-      [8, 59, 37, 1, 60, 38],
-      [8, 44, 20, 4, 45, 21],
-      [12, 33, 11, 4, 34, 12],
-
-      // 14
-      [3, 145, 115, 1, 146, 116],
-      [4, 64, 40, 5, 65, 41],
-      [11, 36, 16, 5, 37, 17],
-      [11, 36, 12, 5, 37, 13],
-
-      // 15
-      [5, 109, 87, 1, 110, 88],
-      [5, 65, 41, 5, 66, 42],
-      [5, 54, 24, 7, 55, 25],
-      [11, 36, 12, 7, 37, 13],
-
-      // 16
-      [5, 122, 98, 1, 123, 99],
-      [7, 73, 45, 3, 74, 46],
-      [15, 43, 19, 2, 44, 20],
-      [3, 45, 15, 13, 46, 16],
-
-      // 17
-      [1, 135, 107, 5, 136, 108],
-      [10, 74, 46, 1, 75, 47],
-      [1, 50, 22, 15, 51, 23],
-      [2, 42, 14, 17, 43, 15],
-
-      // 18
-      [5, 150, 120, 1, 151, 121],
-      [9, 69, 43, 4, 70, 44],
-      [17, 50, 22, 1, 51, 23],
-      [2, 42, 14, 19, 43, 15],
-
-      // 19
-      [3, 141, 113, 4, 142, 114],
-      [3, 70, 44, 11, 71, 45],
-      [17, 47, 21, 4, 48, 22],
-      [9, 39, 13, 16, 40, 14],
-
-      // 20
-      [3, 135, 107, 5, 136, 108],
-      [3, 67, 41, 13, 68, 42],
-      [15, 54, 24, 5, 55, 25],
-      [15, 43, 15, 10, 44, 16],
-
-      // 21
-      [4, 144, 116, 4, 145, 117],
-      [17, 68, 42],
-      [17, 50, 22, 6, 51, 23],
-      [19, 46, 16, 6, 47, 17],
-
-      // 22
-      [2, 139, 111, 7, 140, 112],
-      [17, 74, 46],
-      [7, 54, 24, 16, 55, 25],
-      [34, 37, 13],
-
-      // 23
-      [4, 151, 121, 5, 152, 122],
-      [4, 75, 47, 14, 76, 48],
-      [11, 54, 24, 14, 55, 25],
-      [16, 45, 15, 14, 46, 16],
-
-      // 24
-      [6, 147, 117, 4, 148, 118],
-      [6, 73, 45, 14, 74, 46],
-      [11, 54, 24, 16, 55, 25],
-      [30, 46, 16, 2, 47, 17],
-
-      // 25
-      [8, 132, 106, 4, 133, 107],
-      [8, 75, 47, 13, 76, 48],
-      [7, 54, 24, 22, 55, 25],
-      [22, 45, 15, 13, 46, 16],
-
-      // 26
-      [10, 142, 114, 2, 143, 115],
-      [19, 74, 46, 4, 75, 47],
-      [28, 50, 22, 6, 51, 23],
-      [33, 46, 16, 4, 47, 17],
-
-      // 27
-      [8, 152, 122, 4, 153, 123],
-      [22, 73, 45, 3, 74, 46],
-      [8, 53, 23, 26, 54, 24],
-      [12, 45, 15, 28, 46, 16],
-
-      // 28
-      [3, 147, 117, 10, 148, 118],
-      [3, 73, 45, 23, 74, 46],
-      [4, 54, 24, 31, 55, 25],
-      [11, 45, 15, 31, 46, 16],
-
-      // 29
-      [7, 146, 116, 7, 147, 117],
-      [21, 73, 45, 7, 74, 46],
-      [1, 53, 23, 37, 54, 24],
-      [19, 45, 15, 26, 46, 16],
-
-      // 30
-      [5, 145, 115, 10, 146, 116],
-      [19, 75, 47, 10, 76, 48],
-      [15, 54, 24, 25, 55, 25],
-      [23, 45, 15, 25, 46, 16],
-
-      // 31
-      [13, 145, 115, 3, 146, 116],
-      [2, 74, 46, 29, 75, 47],
-      [42, 54, 24, 1, 55, 25],
-      [23, 45, 15, 28, 46, 16],
-
-      // 32
-      [17, 145, 115],
-      [10, 74, 46, 23, 75, 47],
-      [10, 54, 24, 35, 55, 25],
-      [19, 45, 15, 35, 46, 16],
-
-      // 33
-      [17, 145, 115, 1, 146, 116],
-      [14, 74, 46, 21, 75, 47],
-      [29, 54, 24, 19, 55, 25],
-      [11, 45, 15, 46, 46, 16],
-
-      // 34
-      [13, 145, 115, 6, 146, 116],
-      [14, 74, 46, 23, 75, 47],
-      [44, 54, 24, 7, 55, 25],
-      [59, 46, 16, 1, 47, 17],
-
-      // 35
-      [12, 151, 121, 7, 152, 122],
-      [12, 75, 47, 26, 76, 48],
-      [39, 54, 24, 14, 55, 25],
-      [22, 45, 15, 41, 46, 16],
-
-      // 36
-      [6, 151, 121, 14, 152, 122],
-      [6, 75, 47, 34, 76, 48],
-      [46, 54, 24, 10, 55, 25],
-      [2, 45, 15, 64, 46, 16],
-
-      // 37
-      [17, 152, 122, 4, 153, 123],
-      [29, 74, 46, 14, 75, 47],
-      [49, 54, 24, 10, 55, 25],
-      [24, 45, 15, 46, 46, 16],
-
-      // 38
-      [4, 152, 122, 18, 153, 123],
-      [13, 74, 46, 32, 75, 47],
-      [48, 54, 24, 14, 55, 25],
-      [42, 45, 15, 32, 46, 16],
-
-      // 39
-      [20, 147, 117, 4, 148, 118],
-      [40, 75, 47, 7, 76, 48],
-      [43, 54, 24, 22, 55, 25],
-      [10, 45, 15, 67, 46, 16],
-
-      // 40
-      [19, 148, 118, 6, 149, 119],
-      [18, 75, 47, 31, 76, 48],
-      [34, 54, 24, 34, 55, 25],
-      [20, 45, 15, 61, 46, 16]
-    ];
-
-    var qrRSBlock = function(totalCount, dataCount) {
-      var _this = {};
-      _this.totalCount = totalCount;
-      _this.dataCount = dataCount;
-      return _this;
-    };
-
-    var _this = {};
-
-    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
-
-      switch(errorCorrectionLevel) {
-      case QRErrorCorrectionLevel.L :
-        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
-      case QRErrorCorrectionLevel.M :
-        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
-      case QRErrorCorrectionLevel.Q :
-        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
-      case QRErrorCorrectionLevel.H :
-        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
-      default :
-        return undefined;
-      }
-    };
-
-    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
-
-      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
-
-      if (typeof rsBlock == 'undefined') {
-        throw 'bad rs block @ typeNumber:' + typeNumber +
-            '/errorCorrectionLevel:' + errorCorrectionLevel;
-      }
-
-      var length = rsBlock.length / 3;
-
-      var list = [];
-
-      for (var i = 0; i < length; i += 1) {
-
-        var count = rsBlock[i * 3 + 0];
-        var totalCount = rsBlock[i * 3 + 1];
-        var dataCount = rsBlock[i * 3 + 2];
-
-        for (var j = 0; j < count; j += 1) {
-          list.push(qrRSBlock(totalCount, dataCount) );
-        }
-      }
-
-      return list;
-    };
-
-    return _this;
-  }();
-
-  //---------------------------------------------------------------------
-  // qrBitBuffer
-  //---------------------------------------------------------------------
-
-  var qrBitBuffer = function() {
-
-    var _buffer = [];
-    var _length = 0;
-
-    var _this = {};
-
-    _this.getBuffer = function() {
-      return _buffer;
-    };
-
-    _this.getAt = function(index) {
-      var bufIndex = Math.floor(index / 8);
-      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
-    };
-
-    _this.put = function(num, length) {
-      for (var i = 0; i < length; i += 1) {
-        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
-      }
-    };
-
-    _this.getLengthInBits = function() {
-      return _length;
-    };
-
-    _this.putBit = function(bit) {
-
-      var bufIndex = Math.floor(_length / 8);
-      if (_buffer.length <= bufIndex) {
-        _buffer.push(0);
-      }
-
-      if (bit) {
-        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
-      }
-
-      _length += 1;
-    };
-
-    return _this;
-  };
-
-  //---------------------------------------------------------------------
-  // qrNumber
-  //---------------------------------------------------------------------
-
-  var qrNumber = function(data) {
-
-    var _mode = QRMode.MODE_NUMBER;
-    var _data = data;
-
-    var _this = {};
-
-    _this.getMode = function() {
-      return _mode;
-    };
-
-    _this.getLength = function(buffer) {
-      return _data.length;
-    };
-
-    _this.write = function(buffer) {
-
-      var data = _data;
-
-      var i = 0;
-
-      while (i + 2 < data.length) {
-        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
-        i += 3;
-      }
-
-      if (i < data.length) {
-        if (data.length - i == 1) {
-          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
-        } else if (data.length - i == 2) {
-          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
-        }
-      }
-    };
-
-    var strToNum = function(s) {
-      var num = 0;
-      for (var i = 0; i < s.length; i += 1) {
-        num = num * 10 + chatToNum(s.charAt(i) );
-      }
-      return num;
-    };
-
-    var chatToNum = function(c) {
-      if ('0' <= c && c <= '9') {
-        return c.charCodeAt(0) - '0'.charCodeAt(0);
-      }
-      throw 'illegal char :' + c;
-    };
-
-    return _this;
-  };
-
-  //---------------------------------------------------------------------
-  // qrAlphaNum
-  //---------------------------------------------------------------------
-
-  var qrAlphaNum = function(data) {
-
-    var _mode = QRMode.MODE_ALPHA_NUM;
-    var _data = data;
-
-    var _this = {};
-
-    _this.getMode = function() {
-      return _mode;
-    };
-
-    _this.getLength = function(buffer) {
-      return _data.length;
-    };
-
-    _this.write = function(buffer) {
-
-      var s = _data;
-
-      var i = 0;
-
-      while (i + 1 < s.length) {
-        buffer.put(
-          getCode(s.charAt(i) ) * 45 +
-          getCode(s.charAt(i + 1) ), 11);
-        i += 2;
-      }
-
-      if (i < s.length) {
-        buffer.put(getCode(s.charAt(i) ), 6);
-      }
-    };
-
-    var getCode = function(c) {
-
-      if ('0' <= c && c <= '9') {
-        return c.charCodeAt(0) - '0'.charCodeAt(0);
-      } else if ('A' <= c && c <= 'Z') {
-        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
-      } else {
-        switch (c) {
-        case ' ' : return 36;
-        case '$' : return 37;
-        case '%' : return 38;
-        case '*' : return 39;
-        case '+' : return 40;
-        case '-' : return 41;
-        case '.' : return 42;
-        case '/' : return 43;
-        case ':' : return 44;
-        default :
-          throw 'illegal char :' + c;
-        }
-      }
-    };
-
-    return _this;
-  };
-
-  //---------------------------------------------------------------------
-  // qr8BitByte
-  //---------------------------------------------------------------------
-
-  var qr8BitByte = function(data) {
-
-    var _mode = QRMode.MODE_8BIT_BYTE;
-    var _data = data;
-    var _bytes = qrcode.stringToBytes(data);
-
-    var _this = {};
-
-    _this.getMode = function() {
-      return _mode;
-    };
-
-    _this.getLength = function(buffer) {
-      return _bytes.length;
-    };
-
-    _this.write = function(buffer) {
-      for (var i = 0; i < _bytes.length; i += 1) {
-        buffer.put(_bytes[i], 8);
-      }
-    };
-
-    return _this;
-  };
-
-  //---------------------------------------------------------------------
-  // qrKanji
-  //---------------------------------------------------------------------
-
-  var qrKanji = function(data) {
-
-    var _mode = QRMode.MODE_KANJI;
-    var _data = data;
-
-    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
-    if (!stringToBytes) {
-      throw 'sjis not supported.';
-    }
-    !function(c, code) {
-      // self test for sjis support.
-      var test = stringToBytes(c);
-      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
-        throw 'sjis not supported.';
-      }
-    }('\u53cb', 0x9746);
-
-    var _bytes = stringToBytes(data);
-
-    var _this = {};
-
-    _this.getMode = function() {
-      return _mode;
-    };
-
-    _this.getLength = function(buffer) {
-      return ~~(_bytes.length / 2);
-    };
-
-    _this.write = function(buffer) {
-
-      var data = _bytes;
-
-      var i = 0;
-
-      while (i + 1 < data.length) {
-
-        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
-
-        if (0x8140 <= c && c <= 0x9FFC) {
-          c -= 0x8140;
-        } else if (0xE040 <= c && c <= 0xEBBF) {
-          c -= 0xC140;
-        } else {
-          throw 'illegal char at ' + (i + 1) + '/' + c;
-        }
-
-        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
-
-        buffer.put(c, 13);
-
-        i += 2;
-      }
-
-      if (i < data.length) {
-        throw 'illegal char at ' + (i + 1);
-      }
-    };
-
-    return _this;
-  };
-
-  //=====================================================================
-  // GIF Support etc.
-  //
-
-  //---------------------------------------------------------------------
-  // byteArrayOutputStream
-  //---------------------------------------------------------------------
-
-  var byteArrayOutputStream = function() {
-
-    var _bytes = [];
-
-    var _this = {};
-
-    _this.writeByte = function(b) {
-      _bytes.push(b & 0xff);
-    };
-
-    _this.writeShort = function(i) {
-      _this.writeByte(i);
-      _this.writeByte(i >>> 8);
-    };
-
-    _this.writeBytes = function(b, off, len) {
-      off = off || 0;
-      len = len || b.length;
-      for (var i = 0; i < len; i += 1) {
-        _this.writeByte(b[i + off]);
-      }
-    };
-
-    _this.writeString = function(s) {
-      for (var i = 0; i < s.length; i += 1) {
-        _this.writeByte(s.charCodeAt(i) );
-      }
-    };
-
-    _this.toByteArray = function() {
-      return _bytes;
-    };
-
-    _this.toString = function() {
-      var s = '';
-      s += '[';
-      for (var i = 0; i < _bytes.length; i += 1) {
-        if (i > 0) {
-          s += ',';
-        }
-        s += _bytes[i];
-      }
-      s += ']';
-      return s;
-    };
-
-    return _this;
-  };
-
-  //---------------------------------------------------------------------
-  // base64EncodeOutputStream
-  //---------------------------------------------------------------------
-
-  var base64EncodeOutputStream = function() {
-
-    var _buffer = 0;
-    var _buflen = 0;
-    var _length = 0;
-    var _base64 = '';
-
-    var _this = {};
-
-    var writeEncoded = function(b) {
-      _base64 += String.fromCharCode(encode(b & 0x3f) );
-    };
-
-    var encode = function(n) {
-      if (n < 0) {
-        // error.
-      } else if (n < 26) {
-        return 0x41 + n;
-      } else if (n < 52) {
-        return 0x61 + (n - 26);
-      } else if (n < 62) {
-        return 0x30 + (n - 52);
-      } else if (n == 62) {
-        return 0x2b;
-      } else if (n == 63) {
-        return 0x2f;
-      }
-      throw 'n:' + n;
-    };
-
-    _this.writeByte = function(n) {
-
-      _buffer = (_buffer << 8) | (n & 0xff);
-      _buflen += 8;
-      _length += 1;
-
-      while (_buflen >= 6) {
-        writeEncoded(_buffer >>> (_buflen - 6) );
-        _buflen -= 6;
-      }
-    };
-
-    _this.flush = function() {
-
-      if (_buflen > 0) {
-        writeEncoded(_buffer << (6 - _buflen) );
-        _buffer = 0;
-        _buflen = 0;
-      }
-
-      if (_length % 3 != 0) {
-        // padding
-        var padlen = 3 - _length % 3;
-        for (var i = 0; i < padlen; i += 1) {
-          _base64 += '=';
-        }
-      }
-    };
-
-    _this.toString = function() {
-      return _base64;
-    };
-
-    return _this;
-  };
-
-  //---------------------------------------------------------------------
-  // base64DecodeInputStream
-  //---------------------------------------------------------------------
-
-  var base64DecodeInputStream = function(str) {
-
-    var _str = str;
-    var _pos = 0;
-    var _buffer = 0;
-    var _buflen = 0;
-
-    var _this = {};
-
-    _this.read = function() {
-
-      while (_buflen < 8) {
-
-        if (_pos >= _str.length) {
-          if (_buflen == 0) {
-            return -1;
-          }
-          throw 'unexpected end of file./' + _buflen;
-        }
-
-        var c = _str.charAt(_pos);
-        _pos += 1;
-
-        if (c == '=') {
-          _buflen = 0;
-          return -1;
-        } else if (c.match(/^\s$/) ) {
-          // ignore if whitespace.
-          continue;
-        }
-
-        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
-        _buflen += 6;
-      }
-
-      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
-      _buflen -= 8;
-      return n;
-    };
-
-    var decode = function(c) {
-      if (0x41 <= c && c <= 0x5a) {
-        return c - 0x41;
-      } else if (0x61 <= c && c <= 0x7a) {
-        return c - 0x61 + 26;
-      } else if (0x30 <= c && c <= 0x39) {
-        return c - 0x30 + 52;
-      } else if (c == 0x2b) {
-        return 62;
-      } else if (c == 0x2f) {
-        return 63;
-      } else {
-        throw 'c:' + c;
-      }
-    };
-
-    return _this;
-  };
-
-  //---------------------------------------------------------------------
-  // gifImage (B/W)
-  //---------------------------------------------------------------------
-
-  var gifImage = function(width, height) {
-
-    var _width = width;
-    var _height = height;
-    var _data = new Array(width * height);
-
-    var _this = {};
-
-    _this.setPixel = function(x, y, pixel) {
-      _data[y * _width + x] = pixel;
-    };
-
-    _this.write = function(out) {
-
-      //---------------------------------
-      // GIF Signature
-
-      out.writeString('GIF87a');
-
-      //---------------------------------
-      // Screen Descriptor
-
-      out.writeShort(_width);
-      out.writeShort(_height);
-
-      out.writeByte(0x80); // 2bit
-      out.writeByte(0);
-      out.writeByte(0);
-
-      //---------------------------------
-      // Global Color Map
-
-      // black
-      out.writeByte(0x00);
-      out.writeByte(0x00);
-      out.writeByte(0x00);
-
-      // white
-      out.writeByte(0xff);
-      out.writeByte(0xff);
-      out.writeByte(0xff);
-
-      //---------------------------------
-      // Image Descriptor
-
-      out.writeString(',');
-      out.writeShort(0);
-      out.writeShort(0);
-      out.writeShort(_width);
-      out.writeShort(_height);
-      out.writeByte(0);
-
-      //---------------------------------
-      // Local Color Map
-
-      //---------------------------------
-      // Raster Data
-
-      var lzwMinCodeSize = 2;
-      var raster = getLZWRaster(lzwMinCodeSize);
-
-      out.writeByte(lzwMinCodeSize);
-
-      var offset = 0;
-
-      while (raster.length - offset > 255) {
-        out.writeByte(255);
-        out.writeBytes(raster, offset, 255);
-        offset += 255;
-      }
-
-      out.writeByte(raster.length - offset);
-      out.writeBytes(raster, offset, raster.length - offset);
-      out.writeByte(0x00);
-
-      //---------------------------------
-      // GIF Terminator
-      out.writeString(';');
-    };
-
-    var bitOutputStream = function(out) {
-
-      var _out = out;
-      var _bitLength = 0;
-      var _bitBuffer = 0;
-
-      var _this = {};
-
-      _this.write = function(data, length) {
-
-        if ( (data >>> length) != 0) {
-          throw 'length over';
-        }
-
-        while (_bitLength + length >= 8) {
-          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
-          length -= (8 - _bitLength);
-          data >>>= (8 - _bitLength);
-          _bitBuffer = 0;
-          _bitLength = 0;
-        }
-
-        _bitBuffer = (data << _bitLength) | _bitBuffer;
-        _bitLength = _bitLength + length;
-      };
-
-      _this.flush = function() {
-        if (_bitLength > 0) {
-          _out.writeByte(_bitBuffer);
-        }
-      };
-
-      return _this;
-    };
-
-    var getLZWRaster = function(lzwMinCodeSize) {
-
-      var clearCode = 1 << lzwMinCodeSize;
-      var endCode = (1 << lzwMinCodeSize) + 1;
-      var bitLength = lzwMinCodeSize + 1;
-
-      // Setup LZWTable
-      var table = lzwTable();
-
-      for (var i = 0; i < clearCode; i += 1) {
-        table.add(String.fromCharCode(i) );
-      }
-      table.add(String.fromCharCode(clearCode) );
-      table.add(String.fromCharCode(endCode) );
-
-      var byteOut = byteArrayOutputStream();
-      var bitOut = bitOutputStream(byteOut);
-
-      // clear code
-      bitOut.write(clearCode, bitLength);
-
-      var dataIndex = 0;
-
-      var s = String.fromCharCode(_data[dataIndex]);
-      dataIndex += 1;
-
-      while (dataIndex < _data.length) {
-
-        var c = String.fromCharCode(_data[dataIndex]);
-        dataIndex += 1;
-
-        if (table.contains(s + c) ) {
-
-          s = s + c;
-
-        } else {
-
-          bitOut.write(table.indexOf(s), bitLength);
-
-          if (table.size() < 0xfff) {
-
-            if (table.size() == (1 << bitLength) ) {
-              bitLength += 1;
-            }
-
-            table.add(s + c);
-          }
-
-          s = c;
-        }
-      }
-
-      bitOut.write(table.indexOf(s), bitLength);
-
-      // end code
-      bitOut.write(endCode, bitLength);
-
-      bitOut.flush();
-
-      return byteOut.toByteArray();
-    };
-
-    var lzwTable = function() {
-
-      var _map = {};
-      var _size = 0;
-
-      var _this = {};
-
-      _this.add = function(key) {
-        if (_this.contains(key) ) {
-          throw 'dup key:' + key;
-        }
-        _map[key] = _size;
-        _size += 1;
-      };
-
-      _this.size = function() {
-        return _size;
-      };
-
-      _this.indexOf = function(key) {
-        return _map[key];
-      };
-
-      _this.contains = function(key) {
-        return typeof _map[key] != 'undefined';
-      };
-
-      return _this;
-    };
-
-    return _this;
-  };
-
-  var createDataURL = function(width, height, getPixel) {
-    var gif = gifImage(width, height);
-    for (var y = 0; y < height; y += 1) {
-      for (var x = 0; x < width; x += 1) {
-        gif.setPixel(x, y, getPixel(x, y) );
-      }
-    }
-
-    var b = byteArrayOutputStream();
-    gif.write(b);
-
-    var base64 = base64EncodeOutputStream();
-    var bytes = b.toByteArray();
-    for (var i = 0; i < bytes.length; i += 1) {
-      base64.writeByte(bytes[i]);
-    }
-    base64.flush();
-
-    return 'data:image/gif;base64,' + base64;
-  };
-
-  //---------------------------------------------------------------------
-  // returns qrcode function.
-
-  return qrcode;
-}();
-
-// multibyte support
-!function() {
-
-  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
-    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
-    function toUTF8Array(str) {
-      var utf8 = [];
-      for (var i=0; i < str.length; i++) {
-        var charcode = str.charCodeAt(i);
-        if (charcode < 0x80) utf8.push(charcode);
-        else if (charcode < 0x800) {
-          utf8.push(0xc0 | (charcode >> 6),
-              0x80 | (charcode & 0x3f));
-        }
-        else if (charcode < 0xd800 || charcode >= 0xe000) {
-          utf8.push(0xe0 | (charcode >> 12),
-              0x80 | ((charcode>>6) & 0x3f),
-              0x80 | (charcode & 0x3f));
-        }
-        // surrogate pair
-        else {
-          i++;
-          // UTF-16 encodes 0x10000-0x10FFFF by
-          // subtracting 0x10000 and splitting the
-          // 20 bits of 0x0-0xFFFFF into two halves
-          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
-            | (str.charCodeAt(i) & 0x3ff));
-          utf8.push(0xf0 | (charcode >>18),
-              0x80 | ((charcode>>12) & 0x3f),
-              0x80 | ((charcode>>6) & 0x3f),
-              0x80 | (charcode & 0x3f));
-        }
-      }
-      return utf8;
-    }
-    return toUTF8Array(s);
-  };
-
-}();
-
-(function (factory) {
-  if (typeof define === 'function' && define.amd) {
-      define([], factory);
-  } else if (typeof exports === 'object') {
-      module.exports = factory();
-  }
-}(function () {
-    return qrcode;
-}));
-
-;
 /* crowd-media-v43.js */
 // Crowd media remains private until its campaign is published. All writes use the server API.
 let crowdDraftV43=null,crowdHomeV43=[],crowdHomeTimeV43=0,crowdHomeBusyV43=false,crowdEpochV43=0;
@@ -5027,13 +2767,13 @@ function crowdExtrasV43(c){return `${c.wanted_price!=null?`<p class="crowd-price
 async function queueCrowdPhotosV43(host){if(!host)return;const epoch=crowdEpochV43;await Promise.all([...host.querySelectorAll('[data-crowd-photo-v43]')].map(async node=>{const path=node.dataset.crowdPhotoV43;try{const r=await db.storage.from(crowdBucketV43).createSignedUrl(path,300);if(epoch!==crowdEpochV43||!node.isConnected)return;if(r.error)throw r.error;const link=document.createElement('a');link.href=r.data.signedUrl;link.target='_blank';link.rel='noopener';const img=document.createElement('img');if(typeof setCrowdCoverV58!=='function')img.src=r.data.signedUrl;img.alt='Фотография товара';img.loading='lazy';link.append(img);node.replaceChildren(link);if(typeof setCrowdCoverV58==='function')void setCrowdCoverV58(img,path,r.data.signedUrl)}catch{if(node.isConnected)node.textContent='Фото недоступно'}}))}
 function crowdCardV43(c){syncCrowdFavoritesV45();const active=c.status==='open'&&new Date(c.ends_at)>new Date();return `<article class="card crowd-card-v44" data-crowd-card-v43="${esc(c.id)}"><div class="row between"><span class="chip ${active?'green':''}">👥 Совместная покупка${c.creator?' · Ты организатор':c.joined?' · Ты участвуешь':''} · ${active?'Набор открыт':'Завершено'}</span></div>${crowdPhotosV44(c,true)||'<div class="empty-cover-v56" aria-label="Объявление без фотографии"><span aria-hidden="true">▧</span>Без фото</div>'}<h3>${esc(c.title)}</h3><p class="small muted"><i class="ic-pin-v65" aria-hidden="true"></i>${esc(c.city)} · ${esc(c.category)}</p>${crowdPricePanelV44(c)}${typeof crowdProgressV52==='function'?crowdProgressV52(c):`<p class="small crowd-members-v44">👥 ${Number(c.members)||0} из ${Number(c.target_size)||0} участников</p>`}<button class="btn block" onclick="openCrowdV43('${c.id}')">Открыть группу</button></article>`}
 async function openCrowdV43(id){const stamp=accountStampV29();enterViewV50('crowd:'+id,()=>openCrowdV43(id));try{const c=await crowdRpcV43('detail',{id});if(!accountCurrentV29(stamp)||viewCurrentV50?.key!=='crowd:'+id)return;crowdV200=crowdV200.filter(x=>x.id!==id);crowdV200.push(c);showCrowdV200(id)}catch(e){if(accountCurrentV29(stamp)){navigationFailedOpenV50('crowd:'+id);toast(e.message||'Не удалось открыть группу')}}}
-async function loadCrowdHomeV43(){if(!configured||!db||crowdHomeBusyV43||Date.now()-crowdHomeTimeV43<60000)return;const epoch=crowdEpochV43;crowdHomeBusyV43=true;crowdHomeTimeV43=Date.now();try{let rows=[],offset=0;for(;;){const r=await crowdRpcV43('feed',{offset});if(epoch!==crowdEpochV43||!Array.isArray(r?.items))return;rows.push(...r.items);if(!r.more||!r.items.length)break;offset+=r.items.length}crowdHomeV43=[...new Map(rows.map(c=>[c.id,c])).values()];renderHomeFeed();$('countRequests').textContent=publicRequests().length+crowdHomeV43.length;void queueCrowdPhotosV43($('homeRequests'))}catch(e){console.warn('Не удалось обновить коллективные запросы',e.message)}finally{if(epoch===crowdEpochV43)crowdHomeBusyV43=false}}
+async function loadCrowdHomeV43(){if(!configured||!db||crowdHomeBusyV43||Date.now()-crowdHomeTimeV43<60000)return;const epoch=crowdEpochV43;crowdHomeBusyV43=true;crowdHomeTimeV43=Date.now();try{let rows=[],offset=0;for(;;){const r=await crowdRpcV43('feed',{offset});if(epoch!==crowdEpochV43||!Array.isArray(r?.items))return;rows.push(...r.items);if(!r.more||!r.items.length)break;offset+=r.items.length}crowdHomeV43=[...new Map(rows.map(c=>[c.id,c])).values()];renderHomeFeed();$('countRequests').textContent=totalWishesV138()+crowdHomeV43.length;void queueCrowdPhotosV43($('homeRequests'))}catch(e){console.warn('Не удалось обновить коллективные запросы',e.message)}finally{if(epoch===crowdEpochV43)crowdHomeBusyV43=false}}
 async function loadMyCrowdV43(host,serial){const stamp=accountStampV29(),offset=activityPageV34;host.innerHTML='<p class="loader">Загружаем твои группы…</p>';try{const r=await crowdRpcV43('my',{archive:activityArchiveV34,offset});if(!accountCurrentV29(stamp)||serial!==activitySequenceV34||activityMode!=='crowd')return;if(!Array.isArray(r?.items))throw Error('Не удалось загрузить группы');host.innerHTML='<button class="btn ghost block" onclick="newCrowdV200()">👥 Создать группу</button>'+ (r.items.map(crowdCardV43).join('')||'<p class="empty">В этом разделе пока нет твоих групп</p>')+`<div class="row">${offset?'<button class="btn ghost" onclick="pageCrowdV43(-30)">Назад</button>':''}${r.more?'<button class="btn ghost" onclick="pageCrowdV43(30)">Далее</button>':''}</div>`;void queueCrowdPhotosV43(host)}catch(e){if(accountCurrentV29(stamp)&&serial===activitySequenceV34)host.innerHTML=`<p role="alert">${esc(e.message||e)}</p><button class="btn ghost" onclick="renderActivity()">Повторить</button>`}}
 function pageCrowdV43(step){activityPageV34=Math.max(0,activityPageV34+step);renderActivity()}
 
 function crowdPhotosV44(c,compact=false){const paths=Array.isArray(c.image_paths)?c.image_paths:[];if(!paths.length)return '';return `<div class="crowd-photos-v43 ${compact?'crowd-cover-v44':''}">${(compact?paths.slice(0,1):paths).map(path=>`<span data-crowd-photo-v43="${esc(path)}">Загрузка фото…</span>`).join('')}${compact&&paths.length>1?`<button class="crowd-photo-more-v44" onclick="openCrowdV43('${c.id}')" aria-label="Все фотографии: ${paths.length}">+${paths.length-1} фото</button>`:''}</div>`}
 function crowdPricePanelV44(c,full=false){const pricing=crowdPricingV201(c),best=c.best_price!=null?Number(c.best_price):pricing.best;const next=Object.prototype.hasOwnProperty.call(c,'next_discount')?c.next_discount:pricing.next;const active=c.status==='open'&&new Date(c.ends_at)>new Date();const missing=next?Number(next.missing):0;return `<div class="crowd-prices-v44"><div class="wish-price-row-v49 crowd-primary-price-v49"><div><small>Желаемая цена</small><strong>${c.wanted_price!=null?money(c.wanted_price)+'/шт.':'Не указана'}</strong></div>${quickCardActionsV45('crowd',c.id,crowdSavedV45.has(c.id))}</div><dl><div><dt>${best!=null?(active?'Цена продавца за штуку':'Цена по предложениям продавцов'):active?'Предложение продавца':'Предложения продавцов'}</dt><dd>${best!=null?money(best)+'/шт.':active?(next?'Цена пока недоступна':'Предложения пока нет'):pricing.bids?.length?'Нет доступной цены':'Предложений не было'}</dd></div></dl>${active&&next?`<p class="crowd-next-v44">Ещё <b>${missing} ${crowdPeopleWordV201(missing)}</b> до цены <b>${money(next.unit_price)}/шт.</b></p>${full?`<progress max="${Number(next.min_buyers)}" value="${Math.min(Number(c.members)||0,Number(next.min_buyers))}" aria-label="Участники до следующей цены"></progress>`:''}${full&&best!=null?`<p class="small muted">Возможная экономия: ${money(best-Number(next.unit_price))}/шт. от доступной цены</p>`:''}`:active&&full?'<p class="small muted">Следующей скидки пока нет</p>':''}${full?'<details class="information-v51"><summary>Как считается цена</summary><p class="small muted">Желаемая цена — ориентир покупателя. Цена продавца доступна при достижении указанного числа участников. Участие в группе не оформляет покупку.</p></details>':''}</div>`}
-async function inviteCrowdV44(id){const stamp=accountStampV29();enterViewV50('crowd-invite:'+id,()=>inviteCrowdV44(id));let c=crowdV200.find(x=>x.id===id)||crowdHomeV43.find(x=>x.id===id);try{if(!c)c=await crowdRpcV43('detail',{id});if(!accountCurrentV29(stamp)||viewCurrentV50?.key!=='crowd-invite:'+id)return;const url=crowdInviteUrlV201(id);let qr='';try{const code=qrcode(0,'M');code.addData(url);code.make();qr=code.createSvgTag({cellSize:5,margin:20,scalable:true})}catch{qr='<p class="notice">Не удалось построить QR-код. Используй ссылку ниже.</p>'}document.querySelectorAll('.card-menu-v34[open]').forEach(menu=>menu.open=false);modal({title:'Пригласить в группу',body:`<h3>${esc(c.title)}</h3><p class="small muted">Отправь ссылку или покажи QR-код. Ссылка открывает группу без автоматического присоединения.</p><div class="crowd-qr-v44" role="img" aria-label="QR-код приглашения в группу">${qr}</div><label class="fieldlabel">Ссылка на группу<input id="crowdInviteLinkV44" class="field" readonly value="${esc(url)}" onclick="this.select()"></label><p id="crowdInviteStatusV44" class="small" role="status"></p><div class="crowd-invite-actions-v44"><button class="btn" onclick="copyCrowdLinkV44('${id}',this)">Скопировать ссылку</button>${navigator.share?`<button class="btn ghost" onclick="nativeShareCrowdV44('${id}')">Поделиться</button>`:''}</div><button class="btn ghost block" onclick="openCrowdV43('${id}')">Вернуться к группе</button>`})}catch(e){if(accountCurrentV29(stamp)){navigationFailedOpenV50('crowd-invite:'+id);toast(e.message||'Не удалось открыть приглашение')}}}
+async function inviteCrowdV44(id){const stamp=accountStampV29();enterViewV50('crowd-invite:'+id,()=>inviteCrowdV44(id));let c=crowdV200.find(x=>x.id===id)||crowdHomeV43.find(x=>x.id===id);try{if(!c)c=await crowdRpcV43('detail',{id});if(!accountCurrentV29(stamp)||viewCurrentV50?.key!=='crowd-invite:'+id)return;const url=crowdInviteUrlV201(id);let qr='';try{await lazyScriptV138('qrcode-generator-1.4.4.js');const code=qrcode(0,'M');code.addData(url);code.make();qr=code.createSvgTag({cellSize:5,margin:20,scalable:true})}catch{qr='<p class="notice">Не удалось построить QR-код. Используй ссылку ниже.</p>'}if(!accountCurrentV29(stamp)||viewCurrentV50?.key!=='crowd-invite:'+id)return;document.querySelectorAll('.card-menu-v34[open]').forEach(menu=>menu.open=false);modal({title:'Пригласить в группу',body:`<h3>${esc(c.title)}</h3><p class="small muted">Отправь ссылку или покажи QR-код. Ссылка открывает группу без автоматического присоединения.</p><div class="crowd-qr-v44" role="img" aria-label="QR-код приглашения в группу">${qr}</div><label class="fieldlabel">Ссылка на группу<input id="crowdInviteLinkV44" class="field" readonly value="${esc(url)}" onclick="this.select()"></label><p id="crowdInviteStatusV44" class="small" role="status"></p><div class="crowd-invite-actions-v44"><button class="btn" onclick="copyCrowdLinkV44('${id}',this)">Скопировать ссылку</button>${navigator.share?`<button class="btn ghost" onclick="nativeShareCrowdV44('${id}')">Поделиться</button>`:''}</div><button class="btn ghost block" onclick="openCrowdV43('${id}')">Вернуться к группе</button>`})}catch(e){if(accountCurrentV29(stamp)){navigationFailedOpenV50('crowd-invite:'+id);toast(e.message||'Не удалось открыть приглашение')}}}
 async function copyCrowdLinkV44(id,button){const url=crowdInviteUrlV201(id);try{if(!navigator.clipboard?.writeText)throw Error('Недоступен буфер обмена');await navigator.clipboard.writeText(url);if(button?.isConnected){button.textContent='✓ Ссылка скопирована';button.setAttribute('aria-label','Ссылка скопирована')}const status=$('crowdInviteStatusV44');if(status)status.textContent='Ссылка скопирована';toast('Ссылка на группу скопирована')}catch{const input=$('crowdInviteLinkV44');if(input){input.focus();input.select();$('crowdInviteStatusV44').textContent='Выдели и скопируй ссылку вручную'}else await inviteCrowdV44(id)}}
 async function nativeShareCrowdV44(id){try{await navigator.share({title:'Гимми · Коллективная покупка',text:'Присоединяйся к группе в Гимми',url:crowdInviteUrlV201(id)})}catch(e){if(e.name!=='AbortError')toast('Не удалось поделиться. Скопируй ссылку.')}}
 
@@ -5168,19 +2908,19 @@ async function renderAttentionV53(tools){
  let host=$('attentionV53');if(!host){host=document.createElement('section');host.id='attentionV53';host.className='attention-v53';host.setAttribute('data-workspace-private','');tools.before(host)}const sequence=++attentionSequenceV53,stamp=accountStampV29();host.hidden=!user;if(!user){host.replaceChildren();return}if(mode!=='activity')return;
  // Гимми 97: блок виден, только когда есть на что ответить; пока идёт проверка, прежнее содержимое остаётся на месте.
  if(!host.dataset.readyV97)host.hidden=true;
- const results=await Promise.allSettled([outcomesRpcV33('actions',{offset:0}),loadNotifications(),attentionCallsRpcV53('list',{offset:0})]);
+ const results=await attentionReadV138(()=>Promise.allSettled([outcomesRpcV33('actions',{offset:0}),loadNotifications(),attentionCallsRpcV53('list',{offset:0})]));
  if(sequence!==attentionSequenceV53||!accountCurrentV29(stamp)||!host.isConnected||mode!=='activity')return;
  const actions=results[0].status==='fulfilled'&&Array.isArray(results[0].value?.rows)?results[0].value:null,noticeOK=results[1].status==='fulfilled',calls=results[2].status==='fulfilled'&&Array.isArray(results[2].value?.rows)?results[2].value:null,rows=attentionRowsV53(actions?.rows||[],noticeOK?notifications:[],calls?.rows||[]),partial=!actions||!noticeOK||!calls;
  host.dataset.readyV97='1';
  if(!rows.length&&!partial){host.hidden=true;host.replaceChildren();return}
  host.hidden=false;const extra=rows.length-5,missed=(calls?.rows||[]).length;
- host.innerHTML=`<div class="row between"><b>${rows.length?'Ждут твоего ответа <span class="attention-count-v97">'+rows.length+'</span>':'Не всё загрузилось'}</b>${partial?`<button type="button" class="mini-link" onclick="renderAttentionV53($('activityToolsV34'))">Повторить</button>`:''}</div>${partial?'<p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>':''}${rows.slice(0,5).map((x,i)=>`<article><strong>${esc(x.label)}</strong><span class="small muted">${esc(x.title||'')}</span>${x.source==='call'?attentionCallButtonsV53(x.call):x.source==='notice'?notificationActionMarkup(x.notice):`<button type="button" class="mini-link" data-attention-action-v53="${i}">Открыть</button>`}</article>`).join('')}${extra>0||missed?`<div class="attention-links-v53">${extra>0?`<button type="button" class="mini-link" onclick="openMyActionsV33()">Ещё ${extra} — все действия</button>`:''}${missed?'<button type="button" class="mini-link" onclick="openAttentionCallsV53()">Пропущенные звонки</button>':''}</div>`:''}`;
+ host.innerHTML=`<div class="row between"><b>${rows.length?'Ждут твоего ответа <span class="attention-count-v97">'+rows.length+'</span>':'Не всё загрузилось'}</b>${partial?`<button type="button" class="mini-link" onclick="attentionCacheV138=null;renderAttentionV53($('activityToolsV34'))">Повторить</button>`:''}</div>${partial?'<p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>':''}${rows.slice(0,5).map((x,i)=>`<article><strong>${esc(x.label)}</strong><span class="small muted">${esc(x.title||'')}</span>${x.source==='call'?attentionCallButtonsV53(x.call):x.source==='notice'?notificationActionMarkup(x.notice):`<button type="button" class="mini-link" data-attention-action-v53="${i}">Открыть</button>`}</article>`).join('')}${extra>0||missed?`<div class="attention-links-v53">${extra>0?`<button type="button" class="mini-link" onclick="openMyActionsV33()">Ещё ${extra} — все действия</button>`:''}${missed?'<button type="button" class="mini-link" onclick="openAttentionCallsV53()">Пропущенные звонки</button>':''}</div>`:''}`;
  for(const button of host.querySelectorAll('[data-attention-action-v53]'))button.onclick=()=>{if(!accountCurrentV29(stamp))return;const x=rows[Number(button.dataset.attentionActionV53)];if(x.kind==='chat')return openDirectChatV237(x.id);if(['date','due'].includes(x.kind))return openDealScheduleV32(x.id);return openDealFlow(x.id)};
 }
 function captureComparisonV53(host){return [...host.querySelectorAll('details')].map(d=>d.open)}
 function restoreComparisonV53(host,state){[...host.querySelectorAll('details')].forEach((d,i)=>{if(i<state.length)d.open=state[i]})}
 
-async function attentionCallsRpcV53(action,data={}){const r=await db.rpc('hochu_attention_calls_v53',{p_action:action,p_data:data});if(r.error)throw r.error;return r.data}
+async function attentionCallsRpcV53(action,data={}){if(action!=='list')attentionCacheV138=null;const r=await db.rpc('hochu_attention_calls_v53',{p_action:action,p_data:data});if(r.error)throw r.error;return r.data}
 function attentionCallButtonsV53(c,offset=null){return `<div class="attention-call-actions-v53"><button type="button" class="mini-link" onclick="openAttentionCallV53('${c.kind}','${c.context_id}')">В чат</button><button type="button" class="mini-link" aria-label="Отметить вызов просмотренным" onclick="markAttentionCallV53('${c.id}',this,${offset})">✓ Просмотрено</button></div>`}
 function openAttentionCallV53(kind,id){if(!requireAuth())return;if(kind==='direct')return openDirectChatV237(id);if(kind==='offer')return openChat(id)}
 async function markAttentionCallV53(id,button,offset=null){if(!requireAuth()||button.disabled)return;const stamp=accountStampV29();button.disabled=true;try{await attentionCallsRpcV53('seen',{id});if(!accountCurrentV29(stamp)||!button.isConnected)return;if(offset!==null)return openAttentionCallsV53(offset);return renderAttentionV53($('activityToolsV34'))}catch(e){if(accountCurrentV29(stamp))toast(e.message||'Не удалось отметить вызов')}finally{if(button.isConnected)button.disabled=false}}
@@ -5294,7 +3034,9 @@ function filterStateV54(source,preview=false){
 }
 function filterRangeValidV54(f){return ['min','max'].every(k=>f[k]===''||Number.isFinite(Number(f[k]))&&Number(f[k])>=0)&&(f.min===''||f.max===''||Number(f.min)<=Number(f.max))&&validDetailFilters(f.details||{})}
 function countFilterResultsV54(source,f){if(!filterRangeValidV54(f))return null;const items=source==='home'?[...publicRequests(),...crowdHomeV43.map(c=>({...c,budget:c.wanted_price}))]:visibleCatalogRequests();return items.filter(r=>categoryMatches(r.category,f.category)&&brandMatchesRequest(r,f.brand)&&modelMatchesRequest(r,f.model,f.brand)&&requestSearchMatches(r,String(f.query||'').trim().toLocaleLowerCase('ru'))&&cityMatchesRequest(r.city,f.city)&&matchesDetailFilter(r,f.details||{})&&(f.min===''||r.budget!=null&&Number(r.budget)>=Number(f.min))&&(f.max===''||r.budget!=null&&Number(r.budget)<=Number(f.max))&&auctionFeedMatches(r,source)).length}
-function updateFilterPreviewV54(source){const overlay=$(source==='home'?'homeFiltersV231':'catalogFilterOverlayV2321');if(!overlay||overlay.hidden)return;const f=filterStateV54(source,true),numbers=[...overlay.querySelectorAll('input[type=number]')];for(const field of numbers){if(!field.validity.valid)fieldErrorV54(field);else clearFieldErrorV54(field)}const rangeBad=f.min!==''&&f.max!==''&&Number(f.min)>Number(f.max);if(rangeBad){const maxField=$(source==='home'?'homeMaxV231':'catalogMaxV2321');fieldErrorV54(maxField,'Цена до должна быть не меньше цены от')}const count=numbers.some(field=>!field.validity.valid)?null:countFilterResultsV54(source,f),button=overlay.querySelector('.mobile-filter-footer .btn:last-child');if(button){button.textContent=count===null?'Проверь диапазон':'Показать '+countWordV37(count,'желание','желания','желаний');button.disabled=count===null;button.title=count===null?'Минимальная цена не должна превышать максимальную. Проверь числовые характеристики.':''}let note=overlay.querySelector('[data-filter-coverage-v54]');if(!note){note=document.createElement('p');note.dataset.filterCoverageV54='';note.className='small muted filter-coverage-v54';overlay.querySelector('.mobile-filter-footer').before(note)}note.textContent='По текущему загруженному списку. Количество обновится при поступлении новых объявлений.'}
+function updateFilterPreviewV54(source){const overlay=$(source==='home'?'homeFiltersV231':'catalogFilterOverlayV2321');if(!overlay||overlay.hidden)return;const f=filterStateV54(source,true),numbers=[...overlay.querySelectorAll('input[type=number]')];for(const field of numbers){if(!field.validity.valid)fieldErrorV54(field);else clearFieldErrorV54(field)}const rangeBad=f.min!==''&&f.max!==''&&Number(f.min)>Number(f.max);if(rangeBad){const maxField=$(source==='home'?'homeMaxV231':'catalogMaxV2321');fieldErrorV54(maxField,'Цена до должна быть не меньше цены от')}const count=numbers.some(field=>!field.validity.valid)?null:countFilterResultsV54(source,f),button=overlay.querySelector('.mobile-filter-footer .btn:last-child');if(button){button.textContent=count===null?'Проверь диапазон':'Показать '+countWordV37(count,'желание','желания','желаний');button.disabled=count===null;button.title=count===null?'Минимальная цена не должна превышать максимальную. Проверь числовые характеристики.':''}let note=overlay.querySelector('[data-filter-coverage-v54]');if(!note){note=document.createElement('p');note.dataset.filterCoverageV54='';note.className='small muted filter-coverage-v54';overlay.querySelector('.mobile-filter-footer').before(note)}note.textContent='По текущему загруженному списку. Количество обновится при поступлении новых объявлений.';
+ if(button && count!==null && remoteV138() && (source==='home'||catalogKindV60==='wishes'))previewCountV138(source,f,button,note);
+}
 function filterChipsV54(source){const f=filterStateV54(source),rows=[];for(const[key,label]of[['query','Поиск'],['category','Категория'],['city','Город'],['brand','Бренд'],['model','Модель']])if(f[key])rows.push({key,label:label+': '+f[key]});if(f.min!==''||f.max!=='')rows.push({key:'budget',label:'Цена '+(f.min!==''?'от '+money(f.min):'')+(f.max!==''?' до '+money(f.max):'')});for(const[key,value]of Object.entries(f.details||{}))if(value!==''&&value!=null&&typeof value!=='object')rows.push({key:'detail:'+key,label:({condition:'Состояние',gearbox:'Коробка передач',storage:'Память',size:'Размер',yearMin:'Год от',yearMax:'Год до',mileageMax:'Пробег до',createdSince:'Опубликовано с',requestStatus:'Статус'}[key]||'Характеристика')+': '+value});for(const[key,label]of[['only','Активные торги'],['soon','До конца торгов менее суток']])if(auctionFeedFilters[source][key])rows.push({key:'auction:'+key,label});return rows}
 function renderFilterChipsV54(source){const anchor=$(source==='home'?'homeFeedCountV231':'catalogFilterSummary');if(!anchor)return;let host=$(source+'AppliedFiltersV54');if(!host){host=document.createElement('div');host.id=source+'AppliedFiltersV54';host.className='applied-filters-v54';host.setAttribute('aria-label','Применённые фильтры');anchor.after(host)}host.replaceChildren();for(const item of filterChipsV54(source)){const b=document.createElement('button');b.type='button';b.textContent=item.label+' ×';b.setAttribute('aria-label','Убрать фильтр '+item.label);b.onclick=()=>removeFilterV54(source,item.key);host.append(b)}updateFilterPreviewV54(source)}
 function removeFilterV54(source,key){
@@ -5480,7 +3222,434 @@ function closePhotoViewerV56(){const s=photoStateV56;if(!s)return;photoStateV56=
 document.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;const target=e.target.closest?.('.request-cover,.request-photo-gallery a,.crowd-photos-v43 a,.photo-grid a');if(!target||e.target.closest('button'))return;e.preventDefault();showPhotoGroupV56(target)},true);
 document.addEventListener('keydown',e=>{const s=photoStateV56;if(!s)return;if(e.key==='Escape'){e.preventDefault();closePhotoViewerV56()}else if(e.key==='ArrowLeft'){e.preventDefault();movePhotoV56(-1)}else if(e.key==='ArrowRight'){e.preventDefault();movePhotoV56(1)}else if(e.key==='Tab'){const focusable=[...s.host.querySelectorAll('button:not(:disabled)')],first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
 const resetDesignBaseV56=resetViewNavigationV50;resetViewNavigationV50=function(){closePhotoViewerV56();return resetDesignBaseV56()};
-const settingsBaseV56=openProfileSettingsV36;openProfileSettingsV36=function(){if(!user)return settingsBaseV56();enterViewV50('settings',()=>openProfileSettingsV36());settingsBaseV56();const note=document.createElement('p');note.className='version-v56';note.textContent='Гимми · версия 62.0.0';$('modal').append(note)};
+const settingsBaseV56=openProfileSettingsV36;openProfileSettingsV36=function(){if(!user)return settingsBaseV56();enterViewV50('settings',()=>openProfileSettingsV36());settingsBaseV56();const note=document.createElement('p');note.className='version-v56';note.textContent='Гимми · версия 138.0.0';$('modal').append(note)};
 let designQueuedV56=false,designScopeV94=null;new MutationObserver(records=>{if(records.every(r=>r.target.closest?.('.action-icon,.tab-count-v56')))return;designScopeV94=mutationScopeV94(records,designScopeV94);if(!designScopeV94||designQueuedV56)return;designQueuedV56=true;queueMicrotask(()=>{const root=designScopeV94||document;designQueuedV56=false;designScopeV94=null;enhanceDesignV56(root)})}).observe(document.body,{childList:true,subtree:true});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>enhanceDesignV56(),{once:true});else enhanceDesignV56();
+
+;
+/* data-v138.js */
+// Short-lived state is scoped to one account. Only simultaneous profile reads are shared.
+let requestsReadyV138=false, crowdFinishedV138=false, attentionCacheV138=null;
+const profileLoadsV138=new Map();
+function resetDataV138() {
+  requestsReadyV138=false;
+  profileLoadsV138.clear();
+  attentionCacheV138=null;
+  crowdFinishedV138=false;
+  resetPagesV138();
+  catalogWindowsV62.clear();
+  resetAlertsV138();
+  window.resetSmartV138?.();
+}
+function profileReadV138(key,load) {
+  if (profileLoadsV138.has(key)) return profileLoadsV138.get(key);
+  const work=load().finally(()=>{ if (profileLoadsV138.get(key)===work) profileLoadsV138.delete(key); });
+  profileLoadsV138.set(key,work);
+  return work;
+}
+function attentionReadV138(load) {
+  const stamp=accountStampV29(), old=attentionCacheV138;
+  if (old?.stamp===stamp && old.until>Date.now()) return old.work;
+  const entry={stamp,until:Date.now()+12000,work:load()};
+  attentionCacheV138=entry;
+  entry.work.then(results=>{if(results.some(x=>x.status==='rejected'))entry.until=0});
+  return entry.work;
+}
+function resetCatalogExtrasV138(){
+  window.resetSmartV138?.();
+  auctionFeedFilters.catalog.only=auctionFeedFilters.catalog.soon=false;
+  catalogWindowsV62.clear();
+}
+function renderCrowdGroupsV138() {
+  const host=$('crowdList');
+  if (!host) return;
+  const open=[],closed=[],now=Date.now();
+  for(const c of crowdV200) (c.status==='open' && Date.parse(c.ends_at)>now ? open : closed).push(c);
+  const rows=crowdFinishedV138?closed:open;
+  const tab=(archive,label,count)=>`<button type="button" class="btn ghost" aria-pressed="${crowdFinishedV138===archive}" onclick="crowdFinishedV138=${archive};renderCrowdV200()">${label} <span>${count}</span></button>`;
+  const tabs=`<div class="crowd-tabs-v138" role="group" aria-label="Статус совместной покупки">${tab(false,'Набор открыт',open.length)}${tab(true,'Завершённые',closed.length)}</div>`;
+  host.innerHTML=tabs+(rows.length ? rows.map(crowdCardV43).join('') :
+    crowdFinishedV138?'<div class="empty">Завершённых групп пока нет.</div>':
+      '<div class="empty">Сейчас нет открытых групп. Создайте свою, чтобы пригласить участников.</div>');
+  queueCrowdPhotosV43(host);
+}
+
+// Pwned Passwords range protocol. Only the five-character prefix leaves the browser.
+// Never apply this to login, OTP, reauthentication or account deletion.
+async function passwordWarningV138(password) {
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),9000);
+  try{
+    const digest=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(password));
+    const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+    const response=await fetch(cfg.supabaseUrl+'/functions/v1/gimi-password-range-v138',{
+      method:'POST',headers:{apikey:cfg.supabaseKey,'Content-Type':'text/plain'},
+      cache:'no-store',referrerPolicy:'no-referrer',credentials:'omit',
+      signal:controller.signal,body:hash.slice(0,5)
+    });
+    if(!response.ok)throw Error();
+    const rows=(await response.text()).trim().split(/\r?\n/);
+    if(!rows.length || rows.some(line=>!/^[0-9A-F]{35}:\d+$/i.test(line)))throw Error();
+    const leaked=rows.some(line=>line.slice(0,35).toUpperCase()===hash.slice(5) && Number(line.slice(36))>0);
+    return leaked?'Этот пароль встречался в утечках. Придумайте другой, уникальный пароль.':'';
+  }catch{return 'Проверка пароля временно недоступна. Повторите попытку через минуту.'}
+  finally{clearTimeout(timer)}
+}
+
+const noticeFieldsV138='id,title,body,offer_id,request_id,read_at,created_at,auction_event,request_event,question_id,qa_event';
+const uuidV138=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+let noticeCursorV138=null,unreadExtraV138=0,noticeMoreV138=false,noticeLoadV138=null,noticeSeqV138=0;
+function resetAlertsV138(){
+  noticeSeqV138++;
+  noticeCursorV138=null; unreadExtraV138=0; noticeMoreV138=false; noticeLoadV138=null;
+}
+async function loadAlertsV138(older=false) {
+  if(!user){notifications=[];resetAlertsV138();updateBadge();return}
+  if(noticeLoadV138) {
+    if(!older || noticeLoadV138.older)return noticeLoadV138.promise;
+    const oldStamp=accountStampV29();
+    await noticeLoadV138.promise;
+    if(!accountCurrentV29(oldStamp)||!noticeMoreV138)return;
+    return loadAlertsV138(true);
+  }
+  const stamp=accountStampV29(), actor=user.id, seq=++noticeSeqV138;
+  const entry={older};
+  const load=async()=>{
+    let q=db.from('notifications').select(noticeFieldsV138).eq('recipient_id',actor)
+      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(51);
+    if(older && noticeCursorV138)q=q.or(cursorBeforeV29(noticeCursorV138));
+    const [rows,unread]=await Promise.all([q,
+      db.from('notifications').select('id',{count:'exact',head:true}).eq('recipient_id',actor).is('read_at',null)
+    ]);
+    if(!accountCurrentV29(stamp)||seq!==noticeSeqV138)return;
+    if(rows.error||unread.error)throw rows.error||unread.error;
+    const page=rows.data||[];
+    noticeMoreV138=page.length>50;
+    const rowsToShow=page.slice(0,50);
+    noticeCursorV138=rowsToShow.at(-1)||null;
+    const byId=new Map((older?notifications:[]).map(n=>[n.id,n]));
+    for(const n of rowsToShow)byId.set(n.id,n);
+    notifications=[...byId.values()].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)||b.id.localeCompare(a.id));
+    const count=notifications.filter(n=>!n.read_at).length;
+    unreadExtraV138=Math.max(0,(unread.count??count)-count);
+    updateBadge();
+  };
+  noticeLoadV138=entry;
+  entry.promise=load().finally(()=>{if(noticeLoadV138===entry)noticeLoadV138=null});
+  return entry.promise;
+}
+async function olderAlertsV138(button) {
+  const stamp=accountStampV29(),top=$('modal').scrollTop;
+  button.disabled=true;
+  try{
+    await loadAlertsV138(true);
+    if(!accountCurrentV29(stamp)||!button.isConnected)return;
+    renderNotificationsV36();$('modal').scrollTop=top;
+  }catch{if(button.isConnected)toast('Не удалось загрузить события. Повторите попытку.')}
+  finally{button.disabled=false}
+}
+async function readAllAlertsV138(){
+  if(!user||!startAction('alerts:all'))return;
+  const stamp=accountStampV29(),panel=$('noticePanelV36');
+  try{
+    const {error}=await db.from('notifications').update({read_at:new Date().toISOString()})
+      .eq('recipient_id',user.id).is('read_at',null);
+    if(error)throw error;
+    if(!accountCurrentV29(stamp))return;
+    resetAlertsV138();attentionCacheV138=null;
+    await loadNotifications();
+    if(accountCurrentV29(stamp)&&panel?.isConnected){
+      noticeTabV36='other';renderNotificationsV36();
+      if(mode==='activity')renderActivity();
+    }
+  }catch{if(accountCurrentV29(stamp))toast('Не удалось отметить уведомления. Обновите список.')}
+  finally{endAction('alerts:all')}
+}
+
+const scriptsV138=new Map();
+function modelsReadyV138(kind){
+  return kind==='phone'?typeof phoneModelDirectory!=='undefined':typeof carModelDirectory!=='undefined';
+}
+function lazyScriptV138(file){
+  if(!['qrcode-generator-1.4.4.js','admin-tools-v138.js','phone-model-data.js','car-model-data.js','seller-tools.js'].includes(file))
+    return Promise.reject(new Error('Неизвестный раздел'));
+  if(!scriptsV138.has(file)){
+    const work=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='./'+file+'?v=138';
+      script.onload=()=>resolve();
+      script.onerror=()=>{script.remove();scriptsV138.delete(file);reject(Error('Проверьте интернет и повторите загрузку.'))};
+      document.head.append(script);
+    });
+    scriptsV138.set(file,work);
+  }
+  // Leave a slow script in flight, so retry cannot declare a global constant twice.
+  return loadDeadlineV601(scriptsV138.get(file),12000);
+}
+async function panelV138(section){
+  const host=$(section+'Content'), stamp=accountStampV29();
+  if(!host || !user || !(section==='owner'?isOwner:isAdmin))return;
+  host.innerHTML='<div class="loader">Загрузка раздела…</div>';
+  try{
+    await lazyScriptV138('admin-tools-v138.js');
+    if(accountCurrentV29(stamp)&&host.isConnected&&mode===section)
+      return section==='owner'?startOwnerPanelV138():startAdminPanelV138();
+  }catch{
+    if(accountCurrentV29(stamp)&&host.isConnected)host.innerHTML='<div class="empty">Раздел не загрузился. <button class="btn ghost" onclick="'+(section==='owner'?'loadOwnerPanel':'loadAdminPanel')+'()">Повторить</button></div>';
+  }
+}
+
+function templateButtonMarkup(kind,id){return `<button class="btn ghost" type="button" onclick="openReplyTemplates({kind:'${kind}',id:'${id}'})">Шаблоны ответа</button>`}
+async function sellerToolV138(action,...args){
+  if(!requireAuth())return;
+  const stamp=accountStampV29(),view=viewCurrentV50,head=$('modal').firstElementChild;
+  try{await lazyScriptV138('seller-tools.js')}
+  catch{if(accountCurrentV29(stamp))toast('Не удалось загрузить раздел. Нажмите ещё раз.');return}
+  if(!accountCurrentV29(stamp)||view!==viewCurrentV50||head!==$('modal').firstElementChild)return;
+  return {stats:openSellerStatisticsV138,templates:openReplyTemplatesV138,floor:openPrivateFloorV138}[action](...args);
+}
+function openSellerStatistics(){return sellerToolV138('stats')}
+function openReplyTemplates(target){return sellerToolV138('templates',target)}
+function openPrivateFloor(id){return sellerToolV138('floor',id)}
+
+;
+/* pages-v138.js */
+// The initial 40 rows are shared by the home feed and catalog. Extra account
+// rows and direct links remain accessible without leaking into either page.
+const requestFieldsV138='id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity';
+let initialV138=null;
+const pagesV138=new Map();
+function resetPagesV138(){
+  for(const page of pagesV138.values())cancelPageV138(page);
+  pagesV138.clear();
+  for(const preview of previewsV138.values())cancelPageV138(preview);
+  previewsV138.clear();
+  initialV138=null;
+  auctionFeedSequence++;
+  auctionFeedLoading=false;
+  auctionFeedError='';
+  auctionFeedSummaries.clear();
+  auctionFeedSeen.clear();
+  auctionFeedLatest.clear();
+}
+function cancelPageV138(page){
+  clearTimeout(page.timer);
+  page.controller?.abort();
+}
+async function pageQueryV138(q,controller=new AbortController()){
+  if(typeof q.abortSignal==='function')q=q.abortSignal(controller.signal);
+  const res=await loadDeadlineV601(q,loadTimingV601.page,()=>controller.abort());
+  if(res.error)throw res.error;
+  return res;
+}
+async function firstRequestsV138(valid){
+  if(!valid())return null;
+  const {data,count}=await pageQueryV138(db.from('requests').select(requestFieldsV138,{count:'exact'})
+    .eq('status','open').eq('is_hidden',false).is('expired_at',null).or('expires_at.is.null,expires_at.gt.now')
+    .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40));
+  if(!valid())return null;
+  resetPagesV138();
+  initialV138={ids:(data||[]).map(r=>r.id),total:count??data?.length??0};
+  return data||[];
+}
+function remoteV138(){return initialV138 && initialV138.total>initialV138.ids.length}
+function totalWishesV138(){
+  if(!remoteV138())return publicRequests().length;
+  const unfiltered=pagesV138.get('home');
+  if(unfiltered?.total!=null && !unfiltered.product && !unfiltered.filter.terms.length && !unfiltered.filter.categories.length && !unfiltered.filter.min && !unfiltered.filter.max && !unfiltered.filter.city && !unfiltered.filter.auction)
+    return unfiltered.total;
+  const knownHidden=requests.filter(r=>r.status==='open'&&!r.is_hidden&&requestIsCurrent(r)&&!workspaceRequestVisible(r)).length;
+  return Math.max(0,initialV138.total-knownHidden);
+}
+function mergeRowsV138(rows){
+  const known=new Map(requests.map((r,i)=>[r.id,i]));
+  for(const r of rows){
+    const i=known.get(r.id);
+    if(i==null){known.set(r.id,requests.length);requests.push(r)}
+    else if((r.revision||0)>=(requests[i].revision||0))requests[i]=r;
+  }
+}
+async function includeRequestsV138(ids,valid){
+  const known=new Set(requests.map(r=>r.id));
+  const pending=[...new Set(ids)].filter(id=>uuidV138.test(id)&&!known.has(id));
+  for(let i=0;i<pending.length && valid();i+=80){
+    const {data}=await pageQueryV138(db.from('requests').select(requestFieldsV138).in('id',pending.slice(i,i+80)));
+    if(valid())mergeRowsV138(data||[]);
+  }
+}
+async function accountRequestsV138(valid){
+  if(!user)return;
+  const buyer=user.id;
+  let cursor=null;
+  while(valid()){
+    let q=db.from('requests').select(requestFieldsV138).eq('buyer_id',buyer)
+      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(200);
+    if(cursor)q=q.or(cursorBeforeV29(cursor));
+    const {data}=await pageQueryV138(q);
+    if(!valid())return;
+    mergeRowsV138(data||[]);
+    if(!data||data.length<200)break;
+    if(cursor?.id===data.at(-1).id)throw Error('Не удалось продолжить загрузку личных желаний.');
+    cursor=data.at(-1);
+  }
+}
+async function openMissingWishV138(id){
+  if(!uuidV138.test(id))return;
+  const stamp=accountStampV29(),view=viewCurrentV50;
+  const valid=()=>accountCurrentV29(stamp)&&viewCurrentV50===view;
+  try{
+    await includeRequestsV138([id],valid);
+    if(!valid())return;
+    if(requests.some(r=>r.id===id))return showRequest(id);
+    toast('Желание недоступно.');
+  }catch{if(valid())toast('Не удалось загрузить желание. Попробуйте ещё раз.')}
+}
+function filterPayloadV138(source,f){
+  const group=categoryGroup(f.category);
+  const categories=f.category?[f.category,...(f.category===group?.[1]?group[2]:[])]:[];
+  const smartState=source==='catalog'?window.smartV138?.():null;
+  const {smart=[],band=null,comp=null,map=false}=smartState||{};
+  const query=directoryNormalize(f.query), canonical=directoryNormalize(queryCanonicalV58(query)),brand=canonicalBrand(query);
+  const aliases=query && directoryNormalize(brand)!==query?[brand,...(brandAliases[brand]||[])].map(directoryNormalize):[];
+  return {terms:canonical.split(' ').filter(Boolean),aliases,categories,city:directoryNormalize(f.city),
+    min:f.min||'',max:f.max||'',sort:f.sort,smart,band:map?null:band,comp:map?null:comp,map,
+    counts:map||comp!=null||smart.includes('zero'),auction:!!auctionFeedFilters[source]?.only,
+    soon:!!auctionFeedFilters[source]?.soon,hidden:[...workspaceHidden],blocked:[...workspaceBlocks]};
+}
+async function addProductFilterV138(filter,f){
+  const kind=modelCategoryKind(f.category);
+  if(f.model && kind)await lazyScriptV138(kind+'-model-data.js').catch(()=>{});
+  const exact=!!(f.model&&modelRecord(f.category,f.brand,f.model));
+  const brand=canonicalBrand(f.brand);
+  const brands=brand?[brand,...(brandAliases[brand]||[])].map(directoryNormalize).sort((a,b)=>b.length-a.length):[];
+  const details=Object.fromEntries(Object.entries(f.details||{}).filter(([,v])=>v).map(([k,v])=>[k,directoryNormalize(v)]));
+  if(details.createdSince)filter.since=details.createdSince+'T00:00:00Z';
+  filter.product={brands,details,model:directoryNormalize(f.model),exact,
+    modelKey:exact?modelKeyForBrand(f.model,f.brand):modelSearchKey(f.model)};
+}
+function remoteResultsV138(source){
+  if(!requestsReadyV138||!initialV138)return null;
+  if(!remoteV138()&&!auctionFeedFilters[source].only){
+    const previous=pagesV138.get(source);
+    if(previous){cancelPageV138(previous);pagesV138.delete(source)}
+    return null;
+  }
+  const f=filterStateV54(source),filter=filterPayloadV138(source,f);
+  const key=JSON.stringify([filter,f.brand,f.model,f.details]);
+  let page=pagesV138.get(source);
+  if(page?.key===key)return page;
+  if(mode!==source)return null;
+  if(page)cancelPageV138(page);
+  const product=!!(f.brand||f.model||Object.values(f.details||{}).some(Boolean));
+  const base=!product && !filter.terms.length&&!filter.categories.length&&!filter.city&&!filter.min&&!filter.max
+    &&(!filter.sort||filter.sort==='new')&&!filter.smart.length&&filter.band==null&&!filter.counts
+    &&!filter.auction&&!filter.hidden.length&&!filter.blocked.length;
+  page={source,key,filter,f,product,ids:base?[...initialV138.ids]:[],total:base?initialV138.total:null,
+    offset:base?initialV138.ids.length:0,stamp:accountStampV29(),busy:!base,failed:false,controller:new AbortController()};
+  pagesV138.set(source,page);
+  if(!base)page.timer=setTimeout(()=>fetchNextV138(page),filter.terms.length?260:0);
+  return page;
+}
+function pageRowsV138(page,rows){
+  if(!page)return rows;
+  const pool=new Map(rows.map(r=>[r.id,r]));
+  return page.ids.map(id=>pool.get(id)).filter(Boolean);
+}
+function pageRepaintV138(source){
+  if(source==='home'){
+    renderHomeFeed();
+    $('countRequests').textContent=totalWishesV138()+crowdHomeV43.length;
+  }
+  else renderCatalog();
+}
+async function fetchNextV138(page,reload=false){
+  const {source,stamp,filter,f,product}=page;
+  const current=()=>pagesV138.get(source)===page&&accountCurrentV29(stamp);
+  if(!current()||page.fetching)return;
+  page.busy=page.fetching=true;
+  page.failed=false;
+  if(page.controller.signal.aborted)page.controller=new AbortController();
+  try{
+    if(product)await addProductFilterV138(filter,f);
+    if(!current())return;
+    const offset=reload?0:page.offset;
+    const {data}=await pageQueryV138(db.rpc('gimi_catalog_v138',{p_filter:filter,p_offset:offset}),page.controller);
+    if(!current())return;
+    if(!Array.isArray(data?.items)||!Number.isInteger(data.total)||(!data.items.length&&offset<data.total))throw Error();
+    for(const a of data.activity||[])wishActivityV32.set(a.request_id,{...a,fetched:Date.now()});
+    mergeRowsV138(data.items);
+    for(const s of data.auctions||[]){
+      rememberAuctionSummary(s);
+      auctionFeedSeen.set(s.request_id,Date.now());
+    }
+    page.ids=[...new Set([...(reload?[]:page.ids),...data.items.map(r=>r.id)])];
+    page.offset=offset+data.items.length;
+    page.total=data.total;
+    page.cells=data.cells;
+  }catch{if(current()){page.failed=true;page.retryReload=reload}}
+  finally{
+    page.fetching=page.busy=false;
+    if(current())pageRepaintV138(source);
+  }
+}
+function loadingPageV138(page){
+  if(!page)return '';
+  if(page.failed)return '<div class="empty page-more-v138">Не удалось загрузить желания. <button class="btn ghost" onclick="retryPageV138(\''+page.source+'\')">Повторить</button></div>';
+  return page.busy?'<div role="status" class="empty page-more-v138">Загружаем желания…</div>':'';
+}
+function retryPageV138(source){
+  const page=pagesV138.get(source);
+  if(page && !page.busy){void fetchNextV138(page,!!page.retryReload);pageRepaintV138(source)}
+}
+function morePageV138(source,limit){
+  const page=pagesV138.get(source);
+  if(!page||page.busy||page.failed||page.offset>=page.total||page.ids.length>=limit)return;
+  void fetchNextV138(page);
+}
+const moreObserverV138=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries)if(isIntersecting && target.isConnected && target.closest('.page.active') &&
+    !target.disabled && !$('overlay').classList.contains('show')){
+    moreObserverV138.unobserve(target);
+    target.click();
+  }
+},{rootMargin:'0px 0px 220px'}):null;
+const moreButtonsV138=new Map();
+function observeMoreV138(host){
+  if(!moreObserverV138)return;
+  const old=moreButtonsV138.get(host);
+  if(old)moreObserverV138.unobserve(old);
+  const button=host.querySelector('[data-page-more-v138]');
+  if(button){moreButtonsV138.set(host,button);moreObserverV138.observe(button)}
+  else moreButtonsV138.delete(host);
+}
+
+// The filter sheet can preview a draft different from the applied filters.
+const previewsV138=new Map();
+function previewCountV138(source,f,button,note){
+  const previous=previewsV138.get(source);
+  if(previous)cancelPageV138(previous);
+  const stamp=accountStampV29(),entry={controller:new AbortController()};
+  const current=()=>previewsV138.get(source)===entry && accountCurrentV29(stamp) &&
+    button.isConnected && !button.disabled && !button.closest('[hidden]') &&
+    (source==='home'||catalogKindV60==='wishes') && JSON.stringify(f)===JSON.stringify(filterStateV54(source,true));
+  previewsV138.set(source,entry);
+  button.textContent='Показать результаты';
+  note.textContent='Ищем по всем открытым желаниям…';
+  entry.timer=setTimeout(async()=>{
+    if(!current())return;
+    try{
+      const filter=filterPayloadV138(source,f);
+      await addProductFilterV138(filter,f);
+      if(!current())return;
+      const {data}=await pageQueryV138(db.rpc('gimi_catalog_v138',{p_filter:filter,p_offset:0}),entry.controller);
+      if(!current())return;
+      const groups=source==='home'&&!filter.auction?crowdHomeV43.filter(c=>
+        categoryMatches(c.category,f.category)&&cityMatchesRequest(c.city,f.city)&&
+        requestSearchMatches(c,f.query)&&brandMatchesRequest(c,f.brand)&&modelMatchesRequest(c,f.model,f.brand)&&
+        (!f.min||c.wanted_price!=null&&c.wanted_price>=Number(f.min))&&
+        (!f.max||c.wanted_price!=null&&c.wanted_price<=Number(f.max))).length:0;
+      button.textContent='Показать '+countWordV37(data.total+groups,'желание','желания','желаний');
+      note.textContent='Количество обновляется при изменении фильтров.';
+    }catch{if(current())note.textContent='Количество уточним при открытии списка.'}
+  },300);
+}
 

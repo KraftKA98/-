@@ -71,16 +71,63 @@
 
   const el = (name, text, className) => { const node = document.createElement(name); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
 
+  // On large feeds, category totals and the six examples are independent of
+  // which pages the visitor has already scrolled through in the catalog.
+  let summarySource=null;
+  const sections=new Map();
+  function sellerSection(category) {
+    if(!remoteV138())return null;
+    const source=initialV138;
+    const stamp=accountStampV29();
+    const key=JSON.stringify([category,...workspaceHidden,...workspaceBlocks]);
+    if(source!==summarySource){sections.clear();summarySource=source}
+    if(sections.has(key))return sections.get(key);
+    const entry={busy:true};
+    sections.set(key,entry);
+    const filter=filterPayloadV138('sellers',{category,query:'',sort:'new'});
+    filter.seller=true;
+    const current=()=>source===initialV138 && accountCurrentV29(stamp) && sections.get(key)===entry;
+    pageQueryV138(db.rpc('gimi_catalog_v138',{p_filter:filter,p_offset:0})).then(({data})=>{
+      if(!current())return;
+      if(!data?.summary || !Array.isArray(data.items))throw Error();
+      entry.data=data;
+      mergeRowsV138(data.items);
+    }).catch(()=>{if(current())entry.failed=true}).finally(()=>{
+      entry.busy=false;
+      if(current()&&isOpen())render();
+    });
+    return entry;
+  }
+
   function render() {
     if (!isOpen()) return;
-    const list = open().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    const all=sellerSection('');
+    const host=$q('[data-s-list-v100]');
+    const more=$q('[data-s-more-v100]');
+    const stats=$q('[data-s-stats-v100]');
+    const chips=$q('[data-s-chips-v100]');
+    const loading=entry=>{
+      if(!entry?.busy && !entry?.failed)return false;
+      more.hidden=true;
+      if(entry.busy)host.textContent='Загружаем желания…';
+      else{
+        const retry=el('button','Повторить','btn ghost');
+        retry.type='button';
+        retry.onclick=()=>{sections.clear();render()};
+        host.replaceChildren(el('span','Не удалось загрузить желания. '),retry);
+      }
+      return true;
+    };
+    if(loading(all)){stats.hidden=chips.hidden=true;return}
+    const summary=all?.data?.summary;
+    const list=all?.data?.items||open().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    const countAll=all?.data?.total??list.length;
 
     /* Сводка показывается, только когда желаний достаточно, чтобы цифры убеждали, а не отпугивали. */
-    const stats = $q('[data-s-stats-v100]');
-    if (list.length >= STATS_FROM) {
-      const cities = new Set(list.map(row => String(row.city || '').trim()).filter(Boolean)).size;
-      const total = list.reduce((sum, row) => sum + (Number(row.budget) || 0), 0);
-      stats.textContent = list.length + ' ' + plural(list.length, 'открытое желание', 'открытых желания', 'открытых желаний')
+    if (countAll >= STATS_FROM) {
+      const cities = summary?.cities ?? new Set(list.map(row => String(row.city || '').trim()).filter(Boolean)).size;
+      const total = summary?.budget ?? list.reduce((sum, row) => sum + (Number(row.budget) || 0), 0);
+      stats.textContent = countAll + ' ' + plural(countAll, 'открытое желание', 'открытых желания', 'открытых желаний')
         + (cities > 1 ? ' · ' + cities + ' ' + plural(cities, 'город', 'города', 'городов') : '')
         + (total > 0 ? ' · общий бюджет ' + total.toLocaleString('ru-RU') + ' ₽' : '');
       stats.hidden = false;
@@ -88,24 +135,28 @@
 
     /* Категории — только те, где есть желания, по убыванию числа. */
     const groups = new Map();
-    for (const row of list) { const key = parent(row) || 'Другое'; groups.set(key, (groups.get(key) || 0) + 1); }
+    if(summary)for(const [category,n] of Object.entries(summary.categories||{})){
+      const key=parent({category})||'Другое';
+      groups.set(key,(groups.get(key)||0)+n);
+    }
+    else for (const row of list) { const key = parent(row) || 'Другое'; groups.set(key, (groups.get(key) || 0) + 1); }
     if (state.category && !groups.has(state.category)) state.category = '';
-    const chips = $q('[data-s-chips-v100]');
     const chip = (key, label, n) => { const b = el('button', null, 's-chip-v100'); b.type = 'button'; b.dataset.sCatV100 = key; b.setAttribute('aria-pressed', String(state.category === key)); b.append(el('span', label), el('i', String(n))); return b; };
-    chips.replaceChildren(...(groups.size > 1 ? [chip('', 'Все', list.length), ...[...groups].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([key, n]) => chip(key, key, n))] : []));
+    chips.replaceChildren(...(groups.size > 1 ? [chip('', 'Все', countAll), ...[...groups].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([key, n]) => chip(key, key, n))] : []));
     chips.hidden = groups.size <= 1;
 
-    const shown = (state.category ? list.filter(row => (parent(row) || 'Другое') === state.category) : list);
-    const host = $q('[data-s-list-v100]');
+    const selected=state.category?sellerSection(state.category):all;
+    if(loading(selected))return;
+    const shown = selected?.data?.items || (state.category ? list.filter(row => (parent(row) || 'Другое') === state.category) : list);
     if (!shown.length) {
       const empty = el('div', null, 's-empty-v100');
       empty.append(el('b', 'Открытых желаний пока нет'), el('span', 'Выбери категории — мы покажем желание, как только покупатель его опубликует.'));
       host.replaceChildren(empty);
     } else host.replaceChildren(...shown.slice(0, SHOW).map(card));
 
-    const more = $q('[data-s-more-v100]');
-    more.hidden = shown.length <= SHOW;
-    more.textContent = 'Все ' + shown.length + ' ' + plural(shown.length, 'желание', 'желания', 'желаний') + ' в каталоге';
+    const available=selected?.data?.total??shown.length;
+    more.hidden = available <= SHOW;
+    more.textContent = 'Все ' + available + ' ' + plural(available, 'желание', 'желания', 'желаний') + ' в каталоге';
     void loadCounts(shown.slice(0, SHOW));
   }
 
@@ -285,7 +336,12 @@
     const target = event.target.closest('button');
     if (!target) return;
     if (target.matches('[data-s-start-v100]')) return start();
-    if (target.matches('[data-s-catalog-v100]')) return typeof navigate === 'function' && navigate('catalog');
+    if (target.matches('[data-s-catalog-v100]')) {
+      catalogKindV60 = 'wishes';
+      try { sessionStorage.setItem(catalogKindKeyV60(), 'wishes'); } catch {}
+      clearCatalogSearchV57(target.hasAttribute('data-s-more-v100') ? state.category : '');
+      return navigate('catalog');
+    }
     if (target.dataset.sCatV100 != null) { state.category = target.dataset.sCatV100; return render(); }
     if (target.dataset.sWishV100 && typeof showRequest === 'function') return showRequest(target.dataset.sWishV100);
   });

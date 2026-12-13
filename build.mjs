@@ -7,6 +7,12 @@ import { createHash } from 'node:crypto';
 // Адрес сайта. При переезде на свой домен измените только эту строку и запустите сборку заново:
 // адрес попадёт в теги превью, а для своего домена сборка создаст файл CNAME, который нужен GitHub Pages.
 const SITE = 'https://kraftka98.github.io/-/';
+// Brand selectors need only the names. Load the model lists on first use.
+writeFileSync('model-keys-v138.js', ['car','phone'].map(kind => {
+  const src = readFileSync(kind + '-model-data.js', 'utf8');
+  const data = JSON.parse(src.slice(src.indexOf(' = ') + 3).trim().replace(/;$/, ''));
+  return 'const ' + kind + 'MakesV138=' + JSON.stringify(Object.keys(data)) + ';\n';
+}).join(''));
 const source = readFileSync('index.src.html', 'utf8').replaceAll('%SITE%', SITE);
 const host = new URL(SITE).hostname; // для кириллического домена здесь уже punycode
 if (!host.endsWith('.github.io')) writeFileSync('CNAME', host + '\n');

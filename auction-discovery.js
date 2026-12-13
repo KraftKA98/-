@@ -2,7 +2,22 @@
 const auctionFeedSummaries=new Map(),auctionFeedSeen=new Map(),auctionFeedLatest=new Map();
 const auctionFeedFilters={home:{only:false,soon:false},catalog:{only:false,soon:false}};
 let auctionFeedTimer=null,auctionFeedLoading=false,auctionFeedError='',auctionFeedSequence=0;
-function auctionPublicIds(){return [...new Set(requests.filter(r=>r.status==='open'&&!r.is_hidden&&requestIsCurrent(r)).map(r=>r.id))]}
+function auctionPublicIds(){
+ const result=new Set();
+ if(typeof mode==='undefined'||!['home','catalog'].includes(mode)||document.visibilityState==='hidden')return [];
+ for(const node of document.querySelectorAll('.page.active [data-wish-id]')){
+  const rect=node.getBoundingClientRect();
+  if(rect.height && rect.bottom>=-100 && rect.top<=innerHeight+100)result.add(node.dataset.wishId);
+ }
+ for(const [id,summary] of auctionFeedSummaries)if(auctionFeedPhase(summary)==='active')result.add(id);
+ return [...result];
+}
+let scrollAuctionsV138=0;
+window.addEventListener('scroll',()=>{
+ if(typeof mode==='undefined'||scrollAuctionsV138 || !['home','catalog'].includes(mode))return;
+ scrollAuctionsV138=setTimeout(()=>{scrollAuctionsV138=0;scheduleAuctionFeedLoad()},150);
+},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleAuctionFeedLoad()});
 function auctionFeedPhase(summary){return summary?.status==='active'&&auctionRemaining(summary)>0?'active':summary?.status==='active'?'ended':summary?.status||'none'}
 function rememberAuctionSummary(state){
  const request=requests.find(r=>r.id===state.request_id),previous=auctionFeedSummaries.get(state.request_id),latest=auctionFeedLatest.get(state.request_id);
@@ -30,24 +45,34 @@ function renderAuctionFeedControls(source){
 }
 function auctionFeedEmptyMarkup(source){
  if(!auctionFeedFilters[source]?.only)return emptyWishMarkup(source);
- if(auctionFeedLoading||(!auctionFeedError&&auctionPublicIds().some(id=>!auctionFeedSeen.has(id))))return '<div class="loader">Загружаем торги…</div>';
+ if(!requestsReadyV138)return '<div class="loader">Загружаем торги…</div>';
  return `<div class="empty"><p>${auctionFeedError?'Не удалось загрузить торги.':'Активных торгов по этим условиям в текущей ленте пока нет.'}</p><button class="btn ghost" onclick="clearAuctionFeedFilters('${source}')">Показать все желания</button>${auctionFeedError?'<button class="btn ghost" onclick="loadAuctionFeed(true)">Повторить</button>':''}</div>`;
 }
 function scheduleAuctionFeedLoad(){if(auctionFeedTimer!==null)return;auctionFeedTimer=setTimeout(()=>{auctionFeedTimer=null;loadAuctionFeed(false)},0)}
 function redrawAuctionFeeds(){renderHomeFeed();renderCatalog()}
 async function loadAuctionFeed(force=false){
- if(!db||auctionFeedLoading)return;const ids=auctionPublicIds().filter(id=>force||Date.now()-(auctionFeedSeen.get(id)||0)>15000);if(!ids.length)return;
+ if(!db||auctionFeedLoading||!requestsReadyV138)return;const ids=auctionPublicIds().filter(id=>force||Date.now()-(auctionFeedSeen.get(id)||0)>15000);if(!ids.length)return;
  const sequence=++auctionFeedSequence;auctionFeedLoading=true;auctionFeedError='';renderAuctionFeedControls('home');renderAuctionFeedControls('catalog');
- let failed=false;
+ let changed=false;
  try{
   for(let i=0;i<ids.length;i+=200){
    const batch=ids.slice(i,i+200),startedAt=Date.now(),{data,error}=await db.rpc('hochu_auction_feed_v245',{p_request_ids:batch});if(error)throw error;if(!Array.isArray(data))throw Error('Некорректная сводка торгов');
    if(sequence!==auctionFeedSequence)return;
    const byId=new Map(data.filter(s=>batch.includes(s.request_id)&&['active','ended'].includes(s.status)).map(s=>[s.request_id,s]));
-   for(const id of batch){const previous=auctionFeedSummaries.get(id),next=byId.get(id);if(next)rememberAuctionSummary(next);else if(!previous||previous.receivedAt<=startedAt)auctionFeedSummaries.delete(id);auctionFeedSeen.set(id,Date.now())}
+   for(const id of batch){
+     const previous=auctionFeedSummaries.get(id),next=byId.get(id);
+     if(next)rememberAuctionSummary(next);
+     else if(!previous||previous.receivedAt<=startedAt)auctionFeedSummaries.delete(id);
+     const updated=auctionFeedSummaries.get(id);
+     if(['status','best_price','offer_count','min_step','ends_at'].some(k=>previous?.[k]!==updated?.[k]))changed=true;
+     auctionFeedSeen.set(id,Date.now());
+   }
   }
- }catch(error){failed=true;auctionFeedError=error.message||'Ошибка загрузки';for(const id of ids)auctionFeedSeen.set(id,Date.now())}
- finally{if(sequence===auctionFeedSequence){auctionFeedLoading=false;redrawAuctionFeeds();if(failed)renderAuctionFeedControls('home')}}
+ }catch(error){auctionFeedError=error.message||'Ошибка загрузки';for(const id of ids)auctionFeedSeen.set(id,Date.now())}
+ finally{if(sequence===auctionFeedSequence){auctionFeedLoading=false;
+   if(changed)redrawAuctionFeeds();
+   else{renderAuctionFeedControls('home');renderAuctionFeedControls('catalog')}
+   if(auctionPublicIds().some(id=>!auctionFeedSeen.has(id)))scheduleAuctionFeedLoad();}}
 }
 const myAuctionLabels={all:'Все',leading:'Лидирую',outbid:'Цену перебили',ended:'Завершены',paused:'Приостановлены',selected:'Выбрали продавца'};
 let myAuctionView={owner:null,filter:'all',offset:0,rows:[],counts:{},total:0,hasMore:false,loaded:false,loading:false,error:'',sequence:0};
@@ -107,6 +132,11 @@ setInterval(()=>{
 },1000);
 setInterval(()=>{
  if(document.visibilityState!=='visible'||!db)return;
- if(mode==='home'||mode==='catalog')loadAuctionFeed(true);
+ if(mode==='home'||(mode==='catalog'&&catalogKindV60==='wishes')){
+   const page=pagesV138.get(mode);
+   if(auctionFeedFilters[mode].only && page && !page.busy && !page.failed && page.offset<=40){
+      void fetchNextV138(page,true);
+   }else loadAuctionFeed(true);
+ }
  if(mode==='my-auctions'&&user&&!myAuctionView.loading)loadMyAuctions();
 },15000);

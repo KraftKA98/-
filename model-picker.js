@@ -1,10 +1,10 @@
-// Data is loaded before this module; brand normalization is available at runtime.
-categoryBrands['Авто']=[...new Set([...categoryBrands['Авто'],...Object.keys(carModelDirectory)])];
-subcategoryBrands['Легковые автомобили']=[...new Set([...subcategoryBrands['Легковые автомобили'],...Object.keys(carModelDirectory).filter(brand=>!commercialOrMotorcycleMakes.has(brand))])];
+// Only brand names are needed at boot.
+categoryBrands['Авто']=[...new Set([...categoryBrands['Авто'],...carMakesV138])];
+subcategoryBrands['Легковые автомобили']=[...new Set([...subcategoryBrands['Легковые автомобили'],...carMakesV138.filter(brand=>!commercialOrMotorcycleMakes.has(brand))])];
 subcategoryBrands['Аренда транспорта']=subcategoryBrands['Легковые автомобили'];
-subcategoryBrands['Телефоны и аксессуары']=[...new Set([...subcategoryBrands['Телефоны и аксессуары'],...Object.keys(phoneModelDirectory)])];
-categoryBrands['Электроника']=[...new Set([...categoryBrands['Электроника'],...Object.keys(phoneModelDirectory)])];
-for(const brand of Object.keys(phoneModelDirectory)){const record=productBrandByName.get(brand);if(record&&!record.groups.includes('Электроника'))record.groups.push('Электроника')}
+subcategoryBrands['Телефоны и аксессуары']=[...new Set([...subcategoryBrands['Телефоны и аксессуары'],...phoneMakesV138])];
+categoryBrands['Электроника']=[...new Set([...categoryBrands['Электроника'],...phoneMakesV138])];
+for(const brand of phoneMakesV138){const record=productBrandByName.get(brand);if(record&&!record.groups.includes('Электроника'))record.groups.push('Электроника')}
 function isCarModelCategory(category){return ['Авто','Легковые автомобили','Аренда транспорта'].includes(category)}
 function isPhoneModelCategory(category){return category==='Телефоны и аксессуары'}
 function modelCategoryKind(category){return isCarModelCategory(category)?'car':isPhoneModelCategory(category)?'phone':''}
@@ -12,7 +12,7 @@ function modelSearchKey(value){
   return directoryNormalize(value).replace(/галакси/g,'galaxy').replace(/айфон/g,'iphone').replace(/редми/g,'redmi').replace(/поко/g,'poco').replace(/камри/g,'camry').replace(/королла/g,'corolla').replace(/гранта/g,'granta').replace(/солярис/g,'solaris').replace(/лансер/g,'lancer').replace(/цивик/g,'civic').replace(/\+/g,'plus').replace(/[^\p{L}\p{N}]/gu,'');
 }
 function modelsForBrand(category,brand){
-  const directory=isCarModelCategory(category)?carModelDirectory:isPhoneModelCategory(category)?phoneModelDirectory:null;
+  const directory=isCarModelCategory(category)&&typeof carModelDirectory!=='undefined'?carModelDirectory:isPhoneModelCategory(category)&&typeof phoneModelDirectory!=='undefined'?phoneModelDirectory:null;
   if(!directory||!String(brand||'').trim())return {};
   const canonical=canonicalBrand(brand);
   const key=Object.keys(directory).find(name=>canonicalBrand(name)===canonical);

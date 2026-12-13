@@ -85,7 +85,27 @@ function attachDirectory(input){
     input.value=chosen.value;close();
     input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));close();
   }
+  let pendingDraw=0;
   function draw(showAll=false){
+    const current=++pendingDraw;
+    const modelKind=!city && modelCategoryKind(directoryCategory(input));
+    if(modelKind && !modelsReadyV138(modelKind)){
+      const wait=lazyScriptV138(modelKind+'-model-data.js');
+      if(!brand){
+        list.hidden=false;results=[];active=-1;
+        input.setAttribute('aria-expanded','true');
+        list.innerHTML='<div class="directory-hint" role="status">Загружаем справочник…</div>';
+        const activeDraw=()=>current===pendingDraw && input.isConnected && document.activeElement===input && !list.hidden;
+        wait.then(()=>{
+          if(!modelsReadyV138(modelKind))throw Error();
+          if(activeDraw())draw(showAll);
+        }).catch(()=>{
+          if(activeDraw())list.innerHTML='<div class="directory-hint" role="status">Справочник недоступен. Введите значение вручную или откройте список ещё раз.</div>';
+        });
+        return;
+      }
+      wait.catch(()=>{});
+    }
     const query=showAll===true?'':input.value;
     results=city?searchCities(query):brand?searchBrands(query,directoryCategory(input)):searchModelField(input,query);active=-1;
     const summary=!city?`<div class="directory-summary" role="presentation">${brand?(directoryNormalize(query)?'Найдено брендов':'Все бренды'):kind==='model'?'Модели':kind==='generation'?'Поколения':'Варианты памяти'}: ${results.length} · можно прокручивать</div>`:'';

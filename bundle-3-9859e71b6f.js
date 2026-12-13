@@ -20,7 +20,7 @@ const crowdFavoriteBaseV57=toggleCrowdFavoriteV45;toggleCrowdFavoriteV45=async f
 const hideBaseV57=hideDiscoveryRequest;hideDiscoveryRequest=async function(id,button){const stamp=accountStampV29(),hidden=workspaceHidden.has(id);await hideBaseV57(id,button);if(!hidden&&accountCurrentV29(stamp)&&workspaceHidden.has(id))offerUndoV57('Желание скрыто',async()=>{await workspaceRpc('hide_set',{request_id:id,hidden:false});if(!accountCurrentV29(stamp))return;workspaceHidden.delete(id);renderHomeFeed();renderCatalog();renderMatches()})};
 function retryConnectionV57(){if(navigator.onLine===false)return toast('Подключись к интернету и повтори');return refreshAll()}
 function updateConnectionV57(){let host=$('connectionV57');if(!host){host=document.createElement('aside');host.id='connectionV57';host.className='connection-v57';host.setAttribute('role','status');document.querySelector('header').after(host)}host.hidden=navigator.onLine!==false;if(!host.hidden)host.innerHTML='<span>Нет интернета. Показаны ранее загруженные данные.</span><button type="button" class="mini-link" onclick="retryConnectionV57()">Повторить</button>';paintPopulationV57()}
-function enhanceEmptyV57(){for(const empty of document.querySelectorAll('#homeRequests>.empty,#catalogRequests>.empty,#activityContent>.empty,#crowdList>.empty')){if(empty.dataset.guidedV57)continue;empty.dataset.guidedV57='true';if(empty.querySelector('button,a'))continue;const where=empty.closest('.page')?.id;const hint=document.createElement('p');hint.className='small muted';hint.textContent=where==='home'||where==='catalog'?'Попробуй изменить условия поиска или опубликовать своё желание.':'Здесь появятся твои объявления и сохранённые варианты.';const button=document.createElement('button');button.type='button';button.className='btn ghost';if(where==='home'||where==='catalog'){button.textContent='Сбросить поиск';button.onclick=()=>where==='home'?resetHomeFiltersV231():clearCatalogSearchV57()}else{button.textContent=where==='crowd'?'Создать группу':'Открыть каталог';button.onclick=()=>where==='crowd'?newCrowdV200():navigate('catalog')}empty.append(hint,button)}}
+function enhanceEmptyV57(){for(const empty of document.querySelectorAll('#homeRequests>.empty,#catalogRequests>.empty,#activityContent>.empty,#crowdList>.empty')){if(empty.dataset.guidedV57||empty.dataset.feedStateV116||empty.closest("#crowdList")||empty.classList.contains('page-more-v138'))continue;empty.dataset.guidedV57='true';if(empty.querySelector('button,a'))continue;const where=empty.closest('.page')?.id;const hint=document.createElement('p');hint.className='small muted';hint.textContent=where==='home'||where==='catalog'?'Попробуй изменить условия поиска или опубликовать своё желание.':'Здесь появятся твои объявления и сохранённые варианты.';const button=document.createElement('button');button.type='button';button.className='btn ghost';if(where==='home'||where==='catalog'){button.textContent='Сбросить поиск';button.onclick=()=>where==='home'?resetHomeFiltersV231():clearCatalogSearchV57()}else{button.textContent=where==='crowd'?'Создать группу':'Открыть каталог';button.onclick=()=>where==='crowd'?newCrowdV200():navigate('catalog')}empty.append(hint,button)}}
 window.addEventListener('offline',updateConnectionV57);window.addEventListener('online',()=>{updateConnectionV57();void loadPopulationV57();toast('Соединение восстановлено. Можно обновить данные.')});window.addEventListener('pagehide',()=>{rememberPageV36(mode);saveContextV57()});
 setInterval(()=>{if(user&&mode==='profile'&&document.visibilityState==='visible')void loadPopulationV57()},30000);
 let emptyQueuedV57=false;new MutationObserver(records=>{if(records.every(r=>r.target.closest?.('.population-v57,.undo-v57,#connectionV57')))return;if(emptyQueuedV57)return;emptyQueuedV57=true;queueMicrotask(()=>{emptyQueuedV57=false;enhanceEmptyV57()})}).observe(document.body,{subtree:true,childList:true});
@@ -29,7 +29,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 let feedFailedV57=false;const connectionBaseV57=updateConnectionV57;updateConnectionV57=function(){connectionBaseV57();if(feedFailedV57&&navigator.onLine!==false){const host=$('connectionV57');host.hidden=false;host.innerHTML='<span>Не удалось обновить. Показаны последние загруженные данные.</span><button class="mini-link" type="button" onclick="retryConnectionV57()">Повторить</button>'}};function feedFailureV57(){feedFailedV57=true;updateConnectionV57()}function feedHealthyV57(){feedFailedV57=false;updateConnectionV57()}
 
-function clearCatalogSearchV57(){Object.assign(catalogFilterV2321,{category:'',city:'',brand:'',model:'',min:'',max:'',sort:'new',details:{}});if($('search'))$('search').value='';auctionFeedFilters.catalog.only=false;auctionFeedFilters.catalog.soon=false;renderCatalog()}
+function clearCatalogSearchV57(category=""){resetCatalogExtrasV138();Object.assign(catalogFilterV2321,{category,city:'',brand:'',model:'',min:'',max:'',sort:'new',details:{}});if($('search'))$('search').value='';auctionFeedFilters.catalog.only=false;auctionFeedFilters.catalog.soon=false;renderCatalog()}
 
 const specsBaseV57=compactSpecsV5101;compactSpecsV5101=function(rows){const seen=new Set();return specsBaseV57(rows.filter(([label,value])=>{const key=String(label).trim().toLocaleLowerCase('ru')+'\u0000'+String(value).trim().toLocaleLowerCase('ru');if(seen.has(key))return false;seen.add(key);return true}))};
 
@@ -39,7 +39,7 @@ function clearContextFieldsV57(){for(const id of ['homeFeedSearch','homeCityV231
 /* decision-v58.js */
 // Search and decision helpers use the same listings, selection RPC and permission checks.
 function queryCanonicalV58(value){return String(value||'').replace(/айфон(?:ы|а|ов)?/gi,'iPhone ').replace(/самсун[гк]/gi,'Samsung').replace(/сяоми|ксяоми/gi,'Xiaomi').replace(/эпп?л/gi,'Apple').replace(/\s+/g,' ').trim()}
-const searchBaseV58=requestSearchMatches;requestSearchMatches=function(r,q){const canonical=queryCanonicalV58(q);if(searchBaseV58(r,canonical))return true;const tokens=directoryNormalize(canonical).split(' ').filter(Boolean),text=directoryNormalize([r.title,r.description,r.category,r.city].join(' '));return tokens.length>1&&tokens.every(t=>text.includes(t))};
+const searchBaseV58=requestSearchMatches;requestSearchMatches=function(r,q){const canonical=queryCanonicalV58(q);if(searchBaseV58(r,q)||searchBaseV58(r,canonical))return true;const tokens=directoryNormalize(canonical).split(' ').filter(Boolean),text=directoryNormalize(queryCanonicalV58([r.title,r.description,r.category,r.city].join(' ')));return tokens.length>0&&tokens.every(t=>text.includes(t))};
 function oneTypoV58(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,errors=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++errors>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++}return errors+(i<a.length||j<b.length?1:0)<=1}
 function suggestionsV58(query){const key=directoryNormalize(query);if(!key)return[];const values=[],seen=new Set(),add=(value,kind)=>{const id=kind+':'+directoryNormalize(value);if(!seen.has(id)){seen.add(id);values.push({value,kind})}};const canonical=queryCanonicalV58(query);if(directoryNormalize(canonical)!==key)add(canonical,'query');for(const [,parent,children]of categoryTree)for(const value of[parent,...children])if(directoryNormalize(value).includes(key))add(value,'category');for(const brand of searchBrands(query,'',4))add(brand,'brand');const models=[...new Set(requests.map(r=>offerField(r.description,'Модель')).filter(Boolean))];for(const model of models)if(directoryNormalize(model).includes(directoryNormalize(canonical)))add(model,'model');if(!values.length&&key.length>=4)for(const term of ['iPhone','Samsung','Xiaomi','Canon','ноутбук','телефон',...models])if(oneTypoV58(key,directoryNormalize(term)))add(term,'query');return values.slice(0,6)}
 function bindSearchV58(input,source){if(!input||input.dataset.smartV58)return;input.dataset.smartV58='true';const wrapper=document.createElement('div');wrapper.className='smart-search-v58';input.before(wrapper);wrapper.append(input);const list=document.createElement('div');list.className='search-suggestions-v58';list.id=input.id+'SuggestionsV58';list.setAttribute('role','listbox');list.hidden=true;wrapper.append(list);input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls',list.id);input.setAttribute('aria-expanded','false');input.autocomplete='off';let rows=[],selected=-1;
@@ -75,10 +75,10 @@ function fallbackPreviewV58(image){const cached=thumbnailCacheV58.get('hochu-off
 /* buyer-v58.js */
 async function buyerRpcV58(action='quota'){const{data,error}=await db.rpc('gimi_buyer_v58',{p_action:action});if(error)throw error;return data}
 function quotaMarkupV58(s){return `<strong>${Number(s.remaining)} из ${Number(s.limit)} публикаций осталось</strong><p>${s.plan==='paid'?'Подписка · 25 публикаций на 30 дней':'Бесплатно · '+Number(s.limit)+' публикаций в календарный месяц'}</p><p>Покупки, «Вместе» и бесплатная помощь считаются вместе. Закрытие и удаление не возвращают лимит; редактирование не расходует его.</p><p>Период до ${esc(new Date(s.period_end).toLocaleString('ru-RU',{timeZone:'Asia/Yekaterinburg',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))} · Екатеринбург</p>`}
-async function loadQuotaIntoV58(host){if(!host||!user)return;const stamp=accountStampV29();host.textContent='Проверяем доступные публикации…';try{const s=await buyerRpcV58();if(!accountCurrentV29(stamp)||!host.isConnected)return;if(!s||!Number.isFinite(Number(s.remaining)))throw Error('Данные недоступны');host.innerHTML=quotaMarkupV58(s)+`<button type="button" class="btn ghost" onclick="openBuyerSubscriptionV58()">${s.plan==='paid'?'Моя подписка':'Подписка покупателя · 199 ₽'}</button>`}catch{if(accountCurrentV29(stamp)&&host.isConnected)host.innerHTML='<p>Не удалось получить лимит. При публикации сервер проверит доступные места.</p><button type="button" class="mini-link" onclick="loadQuotaIntoV58(this.parentElement)">Повторить</button>'}}
+async function loadQuotaIntoV58(host){if(!host||!user)return;const stamp=accountStampV29();host.textContent='Проверяем доступные публикации…';try{const s=await profileReadV138('quota',buyerRpcV58);if(!accountCurrentV29(stamp)||!host.isConnected)return;if(!s||!Number.isFinite(Number(s.remaining)))throw Error('Данные недоступны');host.innerHTML=quotaMarkupV58(s)+`<button type="button" class="btn ghost" onclick="openBuyerSubscriptionV58()">${s.plan==='paid'?'Моя подписка':'Подписка покупателя · 199 ₽'}</button>`}catch{if(accountCurrentV29(stamp)&&host.isConnected)host.innerHTML='<p>Не удалось получить лимит. При публикации сервер проверит доступные места.</p><button type="button" class="mini-link" onclick="loadQuotaIntoV58(this.parentElement)">Повторить</button>'}}
 function attachQuotaV58(){if(!user)return;const form=$('modal')?.querySelector('form');if(!form||!form.elements.title||!form.elements.city||form.querySelector('.buyer-quota-v58'))return;const box=document.createElement('aside');box.className='buyer-quota-v58';form.prepend(box);void loadQuotaIntoV58(box)}
 for(const name of ['openRequestEditor','newCrowdV200','openKindnessCreate']){const original=window[name];window[name]=function(...args){const result=original(...args);if(name!=='openRequestEditor'||!args[0])attachQuotaV58();return result}}
-const profileBaseV58=renderProfile;renderProfile=function(){const result=profileBaseV58();if(user&&configured&&$('profileContent')){const box=document.createElement('section');box.className='buyer-quota-v58';box.setAttribute('aria-label','Мой лимит публикаций');$('profileContent').append(box);void loadQuotaIntoV58(box)}return result};
+const profileBaseV58=renderProfile;renderProfile=function(){const result=profileBaseV58();if(user&&mode==='profile'&&configured&&$('profileContent')){const box=document.createElement('section');box.className='buyer-quota-v58';box.setAttribute('aria-label','Мой лимит публикаций');$('profileContent').append(box);void loadQuotaIntoV58(box)}return result};
 async function openBuyerSubscriptionV58(){if(!requireAuth())return;const stamp=accountStampV29();enterViewV50('buyer-subscription',()=>openBuyerSubscriptionV58());modal({title:'Подписка покупателя',body:'<section id="buyerSubscriptionV58" data-workspace-private>Загрузка…</section>'});const host=$('buyerSubscriptionV58');try{const[s,billing]=await Promise.all([buyerRpcV58(),paymentCallV35('status').catch(()=>({enabled:false}))]);if(!accountCurrentV29(stamp)||!host.isConnected)return;host.innerHTML=`<div class="buyer-quota-v58">${quotaMarkupV58(s)}</div><h3>199 ₽ · 25 новых публикаций на 30 дней</h3><p>Без автопродления и автоматических списаний. Все три типа объявлений используют общий лимит.</p><p class="small muted">Подключение выполняется после проверки реальной оплаты владельцем площадки.</p><p class="small muted">25 публикаций считаются с момента подключения оплаченной подписки. Во время подписки бесплатный лимит не используется. После окончания снова действует бесплатный календарный месяц. Неиспользованные платные публикации не переносятся.</p>${billing.enabled?'<p class="small muted">Заказ и условия подключения будут показаны до оплаты.</p>':'<p class="notice">Приём оплаты пока не подключён. Можно оставить заявку; деньги сейчас не списываются.</p>'}<button type="button" class="btn block" data-main-action-v51 onclick="createBuyerOrderV58(this)" ${!s.plan_enabled||s.plan==='paid'&&s.remaining>0?'disabled':''}>${s.plan==='paid'&&s.remaining>0?'Подписка уже активна':billing.enabled?'Оформить подписку за 199 ₽':'Оставить заявку на подписку'}</button><button type="button" class="btn ghost block" onclick="openBuyerOrdersV58()">Мои заказы и оплаты</button>`}catch(e){if(accountCurrentV29(stamp)&&host.isConnected)host.textContent=e.message||'Не удалось получить подписку'}}
 async function createBuyerOrderV58(button){return workspaceBusy(button,async actor=>{const data=await buyerRpcV58('order');if(user?.id===actor)await openTariffOrderV35(data.id)})}
 async function openBuyerOrdersV58(){if(!requireAuth())return;const stamp=accountStampV29();enterViewV50('buyer-orders',()=>openBuyerOrdersV58());modal({title:'Заказы подписки',body:'<section id="buyerOrdersV58">Загрузка…</section>'});const host=$('buyerOrdersV58');try{const s=await tariffRpcV35('load');if(!accountCurrentV29(stamp)||!host.isConnected)return;const orders=s.orders.filter(o=>o.snapshot?.lines?.some(l=>l.code==='buyer_month'));host.innerHTML=orders.map(o=>`<article class="card"><b>${esc(tariffStatusesV35[o.status]||o.status)}</b><p>199 ₽ · 25 публикаций на 30 дней</p><button type="button" class="btn ghost" onclick="openTariffOrderV35('${o.id}')">Открыть заказ</button></article>`).join('')||'<p class="empty">Заказов подписки пока нет.</p>'}catch(e){if(accountCurrentV29(stamp)&&host.isConnected)host.textContent=e.message}}
@@ -90,8 +90,8 @@ const tariffBaseV58=tariffRpcV35;tariffRpcV35=async function(action,data={}){con
 async function journeyRpcV59(action,data={}){const r=await db.rpc('gimi_journey_v59',{p_action:action,p_data:data});if(r.error)throw r.error;return r.data}
 const buyerBaseV59=buyerRpcV58;buyerRpcV58=function(action='quota'){return action==='quota'?journeyRpcV59('quota'):buyerBaseV59(action)};
 quotaMarkupV58=function(s){const b=s.by_kind,valid=b&&['wish','crowd','kindness'].every(k=>Number.isSafeInteger(Number(b[k]))&&Number(b[k])>=0)&&Number(b.wish)+Number(b.crowd)+Number(b.kindness)===Number(s.used),date=new Date(s.period_end).toLocaleString('ru-RU',{timeZone:'Asia/Yekaterinburg',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});return `<strong>Использовано ${Number(s.used)} из ${Number(s.limit)}</strong><p>Осталось ${Number(s.remaining)} публикаций · ${s.plan==='paid'?'подписка':'бесплатно'}</p>${valid?`<dl class="quota-breakdown-v59"><div><dt>Покупки</dt><dd>${Number(b.wish)}</dd></div><div><dt>Совместные покупки</dt><dd>${Number(b.crowd)}</dd></div><div><dt>Помощь</dt><dd>${Number(b.kindness)}</dd></div></dl>`:'<p class="small muted">Подробная разбивка пока недоступна.</p>'}<p>${s.plan==='paid'?'Пакет действует до':'Бесплатный лимит обновится'} ${esc(date)} · Екатеринбург</p>${s.remaining>0&&s.remaining<=2?`<p class="quota-warning-v59" role="status">Осталось ${Number(s.remaining)} ${Number(s.remaining)===1?'место':'места'}. Можно сохранить черновик и опубликовать позже.</p>`:s.remaining===0?'<p class="quota-warning-v59">Свободных мест нет. Черновики и работа с уже опубликованными записями доступны.</p>':''}<p class="small muted">Покупки, «Совместные покупки» и бесплатная помощь используют общий лимит. Закрытие и удаление не возвращают место, редактирование его не расходует.</p>`};
-async function loadReminderPreferencesV59(host){const stamp=accountStampV29();try{const s=await journeyRpcV59('preferences');if(typeof s?.enabled!=='boolean')throw Error('Настройка недоступна');if(!accountCurrentV29(stamp)||!host.isConnected)return;host.innerHTML=`<label><input type="checkbox" ${s.enabled?'checked':''}> Напоминать о незавершённой сделке</label><p class="small muted">В колокольчике сайта — одно уведомление на сделку после трёх суток без смены этапа. Напоминания о согласованной дате остаются отдельными.</p><p role="status"></p>`;const input=host.querySelector('input');input.onchange=async()=>{input.disabled=true;try{await journeyRpcV59('preferences_set',{enabled:input.checked});if(accountCurrentV29(stamp)&&host.isConnected)host.querySelector('[role=status]').textContent='Настройка сохранена'}catch(e){if(accountCurrentV29(stamp)&&host.isConnected){input.checked=!input.checked;host.querySelector('[role=status]').textContent=e.message||'Не удалось сохранить'}}finally{if(input.isConnected)input.disabled=false}}}catch{if(accountCurrentV29(stamp)&&host.isConnected){host.textContent='Не удалось получить настройку напоминаний. ';const b=document.createElement('button');b.type='button';b.className='mini-link';b.textContent='Повторить';b.onclick=()=>loadReminderPreferencesV59(host);host.append(b)}}}
-const profileBaseV59=renderProfile;renderProfile=function(){const result=profileBaseV59();if(user&&configured){const host=document.createElement('section');host.className='reminder-preferences-v59';host.setAttribute('aria-label','Напоминания о сделках');host.textContent='Получаем настройку напоминаний…';$('profileContent').append(host);void loadReminderPreferencesV59(host)}return result};
+async function loadReminderPreferencesV59(host){const stamp=accountStampV29();try{const s=await profileReadV138('preferences',()=>journeyRpcV59('preferences'));if(typeof s?.enabled!=='boolean')throw Error('Настройка недоступна');if(!accountCurrentV29(stamp)||!host.isConnected)return;host.innerHTML=`<label><input type="checkbox" ${s.enabled?'checked':''}> Напоминать о незавершённой сделке</label><p class="small muted">В колокольчике сайта — одно уведомление на сделку после трёх суток без смены этапа. Напоминания о согласованной дате остаются отдельными.</p><p role="status"></p>`;const input=host.querySelector('input');input.onchange=async()=>{input.disabled=true;try{await journeyRpcV59('preferences_set',{enabled:input.checked});if(accountCurrentV29(stamp)&&host.isConnected)host.querySelector('[role=status]').textContent='Настройка сохранена'}catch(e){if(accountCurrentV29(stamp)&&host.isConnected){input.checked=!input.checked;host.querySelector('[role=status]').textContent=e.message||'Не удалось сохранить'}}finally{if(input.isConnected)input.disabled=false}}}catch{if(accountCurrentV29(stamp)&&host.isConnected){host.textContent='Не удалось получить настройку напоминаний. ';const b=document.createElement('button');b.type='button';b.className='mini-link';b.textContent='Повторить';b.onclick=()=>loadReminderPreferencesV59(host);host.append(b)}}}
+const profileBaseV59=renderProfile;renderProfile=function(){const result=profileBaseV59();if(user&&configured&&mode==='profile'){const host=document.createElement('section');host.className='reminder-preferences-v59';host.setAttribute('aria-label','Напоминания о сделках');host.textContent='Получаем настройку напоминаний…';$('profileContent').append(host);void loadReminderPreferencesV59(host)}return result};
 const needsReplyBaseV59=noticeNeedsReplyV36;noticeNeedsReplyV36=n=>!n.read_at&&n.title==='Сделка ждёт следующего шага'||needsReplyBaseV59(n);
 let draftViewV59=false,draftSequenceV59=0;const accountDraftsV59=new Map();
 function helpKeyV59(){return 'gimi_help_draft_v59_'+user.id}
@@ -177,7 +177,7 @@ const catalogChoicesBaseV61=drawCatalogFilterChoicesV2321;
 drawCatalogFilterChoicesV2321=function(){catalogChoicesBaseV61();if(catalogKindV60!=='crowd'||!catalogDraftV2321)return;const host=$('catalogSortChoicesV2321');for(const [value,label]of [['ending','Скоро завершатся'],['collected','Почти собраны']]){const b=document.createElement('button');b.type='button';b.dataset.sort=value;b.textContent=label;b.classList.toggle('selected',catalogDraftV2321.sort===value);b.setAttribute('aria-pressed',String(catalogDraftV2321.sort===value));b.onclick=()=>chooseCatalogSortV2321(value);host.append(b)}};
 const catalogKindsBaseV61=prepareCatalogKindsV60;
 prepareCatalogKindsV60=function(){catalogKindsBaseV61();const b=$('catalogKindsV60')?.querySelectorAll('button')[1];if(b){b.textContent='Совместные покупки';b.setAttribute('aria-label','Совместные покупки — совместные покупки')}if(catalogKindV60==='wishes'&&['ending','collected'].includes(catalogFilterV2321.sort))catalogFilterV2321.sort='new'};
-function supportContextV61(kind,id){if(!requireAuth())return;openSupportCreateV30();const form=$('modal').querySelector('form');if(!form)return;const names={request:'Желание',crowd:'Совместная покупка',deal:'Сделка'};form.elements.namedItem('subject').value='Проблема: '+(names[kind]||'Объявление');form.elements.namedItem('body').value=(names[kind]||'Объявление')+': '+String(id)+'\nВерсия сайта: 62.0.0\n\nЧто произошло: ';form.elements.namedItem('body').focus()}
+function supportContextV61(kind,id){if(!requireAuth())return;openSupportCreateV30();const form=$('modal').querySelector('form');if(!form)return;const names={request:'Желание',crowd:'Совместная покупка',deal:'Сделка'};form.elements.namedItem('subject').value='Проблема: '+(names[kind]||'Объявление');form.elements.namedItem('body').value=(names[kind]||'Объявление')+': '+String(id)+'\nВерсия сайта: 138.0.0\n\nЧто произошло: ';form.elements.namedItem('body').focus()}
 function supportButtonV61(kind,id,host){if(!host||host.querySelector('[data-support-v61]'))return;const b=document.createElement('button');b.type='button';b.className='mini-link support-context-v61';b.dataset.supportV61='true';b.textContent='Сообщить о проблеме';b.onclick=()=>supportContextV61(kind,id);host.append(b)}
 const requestBaseV61=showRequest;showRequest=function(id){const result=requestBaseV61.apply(this,arguments);supportButtonV61('request',id,$('modal'));return result};
 const crowdBaseV61=showCrowdV200;showCrowdV200=function(id){const result=crowdBaseV61.apply(this,arguments);const host=$('modal').querySelector('.crowd-detail-v52'),c=crowdV200.find(x=>x.id===id);if(host&&c){const status=document.createElement('p');status.className='participation-v61';status.textContent=c.creator?'Ты организатор':c.joined?'Ты участвуешь':'Вместе — совместные покупки';host.prepend(status);supportButtonV61('crowd',id,host)}return result};
@@ -188,14 +188,14 @@ const profileBaseV61=renderProfile;renderProfile=function(){const result=profile
 ;
 /* launch-v62.js */
 async function launchRpcV62(action,data={}){if(action==='notification_target'&&!await launchServerAvailableV62())return notificationTargetFallbackV62(data.id);if(action==='summary'&&!await launchServerAvailableV62())throw Error('Серверная диагностика ещё не подключена');const r=await loadDeadlineV601(db.rpc('gimi_launch_v62',{p_action:action,p_data:data}),12000);if(r.error)throw r.error;return r.data}
-async function openConnectionCheckV62(){const stamp=accountStampV29();enterViewV50('connection-check-v62',()=>openConnectionCheckV62());modal({title:'Проверка подключения',body:'<section id="connectionCheckV62" role="status">Проверяем доступ к желаниям…</section>'});const host=$('connectionCheckV62'),started=performance.now();try{let q=db.from('requests').select('id').limit(1);const controller=typeof AbortController==='undefined'?null:new AbortController();if(controller&&q.abortSignal)q=q.abortSignal(controller.signal);const r=await loadDeadlineV601(q,12000,()=>controller?.abort());if(!accountCurrentV29(stamp)||!host.isConnected)return;if(r.error)throw r.error;host.textContent='Сервер ответил за '+Math.round(performance.now()-started)+' мс. Версия сайта: 62.0.0. '+(user?'Вход в аккаунт выполнен.':'Гостевой режим.')}catch{if(!accountCurrentV29(stamp)||!host.isConnected)return;host.textContent='Сервер не ответил вовремя. Проверь интернет и повтори попытку. ';const retry=document.createElement('button');retry.type='button';retry.className='btn ghost';retry.textContent='Повторить';retry.onclick=openConnectionCheckV62;host.append(retry)}if(!host.isConnected)return;const report=document.createElement('button');report.type='button';report.className='btn ghost block';report.textContent='Скачать технический отчёт';report.onclick=downloadDiagnosticV62;host.append(report);if(user){const help=document.createElement('button');help.type='button';help.className='mini-link';help.textContent='Написать в поддержку';help.onclick=()=>{openSupportCreateV30();const form=$('modal').querySelector('form');if(form){form.elements.subject.value='Проблема с подключением';form.elements.body.value='Версия: 62.0.0\nРежим: '+(user?'вход выполнен':'гость')+'\nКоды ошибок: '+(diagnosticLocalV62.map(x=>x.code).join(', ')||'не зарегистрированы')+'\n\nЧто произошло: '}};host.append(help)}}
-function downloadDiagnosticV62(){const report={version:'62.0.0',online:navigator.onLine!==false,events:diagnosticLocalV62};const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gimi-diagnostics-62.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function openConnectionCheckV62(){const stamp=accountStampV29();enterViewV50('connection-check-v62',()=>openConnectionCheckV62());modal({title:'Проверка подключения',body:'<section id="connectionCheckV62" role="status">Проверяем доступ к желаниям…</section>'});const host=$('connectionCheckV62'),started=performance.now();try{let q=db.from('requests').select('id').limit(1);const controller=typeof AbortController==='undefined'?null:new AbortController();if(controller&&q.abortSignal)q=q.abortSignal(controller.signal);const r=await loadDeadlineV601(q,12000,()=>controller?.abort());if(!accountCurrentV29(stamp)||!host.isConnected)return;if(r.error)throw r.error;host.textContent='Сервер ответил за '+Math.round(performance.now()-started)+' мс. Версия сайта: 138.0.0. '+(user?'Вход в аккаунт выполнен.':'Гостевой режим.')}catch{if(!accountCurrentV29(stamp)||!host.isConnected)return;host.textContent='Сервер не ответил вовремя. Проверь интернет и повтори попытку. ';const retry=document.createElement('button');retry.type='button';retry.className='btn ghost';retry.textContent='Повторить';retry.onclick=openConnectionCheckV62;host.append(retry)}if(!host.isConnected)return;const report=document.createElement('button');report.type='button';report.className='btn ghost block';report.textContent='Скачать технический отчёт';report.onclick=downloadDiagnosticV62;host.append(report);if(user){const help=document.createElement('button');help.type='button';help.className='mini-link';help.textContent='Написать в поддержку';help.onclick=()=>{openSupportCreateV30();const form=$('modal').querySelector('form');if(form){form.elements.subject.value='Проблема с подключением';form.elements.body.value='Версия: 138.0.0\nРежим: '+(user?'вход выполнен':'гость')+'\nКоды ошибок: '+(diagnosticLocalV62.map(x=>x.code).join(', ')||'не зарегистрированы')+'\n\nЧто произошло: '}};host.append(help)}}
+function downloadDiagnosticV62(){const report={version:'138.0.0',online:navigator.onLine!==false,events:diagnosticLocalV62};const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gimi-diagnostics-62.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 async function openLaunchStatusV62(){if(!requireAuth())return;const stamp=accountStampV29();enterViewV50('launch-status-v62',()=>openLaunchStatusV62());modal({title:'Состояние сайта',body:'<section id="launchStatusV62">Получаем технические события…</section>'});const host=$('launchStatusV62');try{const s=await launchRpcV62('summary');if(!accountCurrentV29(stamp)||!host.isConnected)return;host.innerHTML='<p class="small muted">Обезличенные технические события за 24 часа. Сбор выборочный: до 5 событий на открытие сайта, до 30 в минуту и 1000 в сутки на сервере. Отсутствие событий не означает отсутствие ошибок.</p>'+((s.errors||[]).map(x=>`<article class="card"><b>${esc(x.code)} · ${Number(x.hits)} событий</b><p class="small muted">${esc(x.phase)} · ${esc(x.agent)} · ${esc(x.version)}</p></article>`).join('')||'<p>За последние сутки событий не зарегистрировано.</p>')}catch{if(host.isConnected&&accountCurrentV29(stamp)){host.textContent=launchServerReadyV62===false?'Серверная диагностика ещё не подключена. Локальный технический отчёт доступен в проверке подключения. ':'Не удалось получить диагностику. ';const b=document.createElement('button');b.className='btn ghost';b.textContent='Повторить';b.onclick=async()=>{await launchServerAvailableV62(true);openLaunchStatusV62()};host.append(b)}}}
 const settingsBaseV62=openProfileSettingsV36;openProfileSettingsV36=function(){const r=settingsBaseV62();if(!user)return r;const host=$('modal'),b=document.createElement('button');b.type='button';b.className='btn ghost block';b.textContent='Проверка подключения';b.onclick=openConnectionCheckV62;host.append(b);if(isAdmin||isOwner){const status=b.cloneNode(true);status.textContent='Состояние сайта';status.onclick=openLaunchStatusV62;host.append(status)}return r};
 // Notice repetition is folded, never discarded or marked read automatically.
 function noticeClustersV62(rows){const groups=new Map();for(const n of rows){const key=JSON.stringify([n.title,n.offer_id||'',n.request_id||'',n.question_id||'',n.qa_event||'',n.auction_event||'',n.request_event||'']);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(n)}return [...groups.values()].map(items=>items.sort((a,b)=>Number(!b.read_at)-Number(!a.read_at)||Date.parse(b.created_at)-Date.parse(a.created_at)))}
 function noticeEntryV62(n){return `<article class="card notif ${n.read_at?'read':''}"><b>${esc(n.title)}</b><p class="small muted">${esc(n.body)} · ${esc(new Date(n.created_at).toLocaleString('ru-RU'))}</p>${notificationActionMarkup(n)}</article>`}
-renderNotificationsV36=function(){const host=$('noticePanelV36');if(!host)return;const groups=noticeGroupsV36(notifications).sort((a,b)=>Number(b.needs)-Number(a.needs)||Date.parse(b.rows[0].created_at)-Date.parse(a.rows[0].created_at)),reply=groups.filter(g=>g.needs),other=groups.filter(g=>!g.needs),shown=noticeTabV36==='reply'?reply:other;host.innerHTML=`<div class="notice-tabs-v36" role="group" aria-label="Тип уведомлений"><button class="btn ${noticeTabV36==='reply'?'':'ghost'}" onclick="setNoticeTabV36('reply')" aria-pressed="${noticeTabV36==='reply'}">Нужен ответ (${reply.length})</button><button class="btn ${noticeTabV36==='other'?'':'ghost'}" onclick="setNoticeTabV36('other')" aria-pressed="${noticeTabV36==='other'}">Остальные (${other.length})</button></div><p class="small muted">Показаны последние 50 событий.</p><button class="btn ghost block" onclick="markAllRead()">Отметить всё прочитанным</button><div id="notificationsList">${shown.map(g=>`<details class="notice-group-v36" ${g.needs||g.rows.length===1?'open':''}><summary>${esc(requests.find(r=>r.id===g.rid)?.title||g.rows[0].title)} <span class="chip">${g.rows.filter(n=>!n.read_at).length} новых · ${g.rows.length} событий</span></summary>${noticeClustersV62(g.rows).map(items=>noticeEntryV62(items[0])+(items.length>1?`<details class="notice-repeats-v62"><summary>Ещё ${items.length-1} событий</summary>${items.slice(1).map(noticeEntryV62).join('')}</details>`:'')).join('')}</details>`).join('')||'<p class="empty">В этом разделе событий нет.</p>'}</div><button class="btn ghost block" onclick="openSavedSearches()">Сохранённые поиски</button>`};
+renderNotificationsV36=function(){const host=$('noticePanelV36');if(!host)return;const groups=noticeGroupsV36(notifications).sort((a,b)=>Number(b.needs)-Number(a.needs)||Date.parse(b.rows[0].created_at)-Date.parse(a.rows[0].created_at)),reply=groups.filter(g=>g.needs),other=groups.filter(g=>!g.needs),shown=noticeTabV36==='reply'?reply:other;host.innerHTML=`<p class="small muted">13 декабря обновили <a href="./privacy.html#s5" target="_blank" rel="noopener">политику обработки данных</a>. Уточнили, где хранятся голосовые сообщения и как проверяются пароли.</p><div class="notice-tabs-v36" role="group" aria-label="Тип уведомлений"><button class="btn ${noticeTabV36==='reply'?'':'ghost'}" onclick="setNoticeTabV36('reply')" aria-pressed="${noticeTabV36==='reply'}">Нужен ответ (${reply.length})</button><button class="btn ${noticeTabV36==='other'?'':'ghost'}" onclick="setNoticeTabV36('other')" aria-pressed="${noticeTabV36==='other'}">Остальные (${other.length})</button></div><p class="small muted">Загружено событий · ${notifications.length}</p><button class="btn ghost block" onclick="markAllRead()">Отметить всё прочитанным</button><div id="notificationsList">${shown.map(g=>`<details class="notice-group-v36" ${g.needs||g.rows.length===1?'open':''}><summary>${esc(requests.find(r=>r.id===g.rid)?.title||g.rows[0].title)} <span class="chip">${g.rows.filter(n=>!n.read_at).length} новых · ${g.rows.length} событий</span></summary>${noticeClustersV62(g.rows).map(items=>noticeEntryV62(items[0])+(items.length>1?`<details class="notice-repeats-v62"><summary>Ещё ${items.length-1} событий</summary>${items.slice(1).map(noticeEntryV62).join('')}</details>`:'')).join('')}</details>`).join('')||'<p class="empty">В этом разделе событий нет.</p>'}</div>${noticeMoreV138?'<button type="button" class="btn ghost block" onclick="olderAlertsV138(this)">Показать ещё</button>':''}<button class="btn ghost block" onclick="openSavedSearches()">Сохранённые поиски</button>`};
 const noticeActionBaseV62=notificationActionMarkup;notificationActionMarkup=function(n){if(/^Поддержка.*№/.test(n.title||'')||n.offer_id&&(['Сделка ждёт следующего шага','Наступил согласованный срок сделки','Напоминание о сроке сделки'].includes(n.title)||(n.title||'').startsWith('Срок сделки')))return `<button class="btn ghost" onclick="openNoticeTargetV62('${n.id}')">${(n.title||'').startsWith('Поддержка')?'Открыть обращение':'Открыть этапы сделки'}</button>`;return noticeActionBaseV62(n)};
 async function openNoticeTargetV62(id){if(!requireAuth()||!startAction('notice62:'+id))return;const stamp=accountStampV29(),actor=user.id;try{const t=await launchRpcV62('notification_target',{id});if(!accountCurrentV29(stamp))return;if(t.kind==='support')await openSupportTicketV30(t.id);else if(t.kind==='support_list')return openSupportV30();else if(t.kind==='deal')await openDealFlow(t.id);else return toast('Это событие уже недоступно');if(!accountCurrentV29(stamp))return;const r=await loadDeadlineV601(db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',actor),12000);if(r.error)throw r.error;if(accountCurrentV29(stamp)){const n=notifications.find(n=>n.id===id);if(n)n.read_at=new Date().toISOString();updateBadge()}}catch{if(accountCurrentV29(stamp))toast('Не удалось открыть событие. Повтори попытку.')}finally{endAction('notice62:'+id)}}
 
@@ -358,6 +358,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     if (typeof mode !== 'undefined' && mode === 'home') {
       const input = document.getElementById('wishInputV64');
       const text = input?.value.trim() || '';
+      if (text) return window.submitWishBarV64({ preventDefault() {} });
       if (!text && input && input.getBoundingClientRect().bottom < 0) {
         input.scrollIntoView({ behavior: motionOn() ? 'smooth' : 'auto', block: 'center' });
         setTimeout(() => input.focus({ preventScroll: true }), motionOn() ? 500 : 0);
@@ -680,12 +681,14 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     clean.searchParams.delete('wish');
     history.replaceState(history.state, '', clean.pathname + clean.search + clean.hash);
     /* Ждём первую загрузку ленты, затем при необходимости дозагружаем само желание. */
-    for (let tries = 0; tries < 40 && !(db && requests.length); tries += 1) await new Promise(resolve => setTimeout(resolve, 250));
+    for (let tries = 0; tries < 40 && !(db && requestsReadyV138); tries += 1) await new Promise(resolve => setTimeout(resolve, 250));
     if (!db) return;
     if (!requests.some(item => item.id === id)) {
       try {
-        const { data } = await db.from('requests').select('*').eq('id', id).maybeSingle();
-        if (data && !data.is_hidden) requests.push(data);
+        const stamp=accountStampV29();
+        const { data } = await db.from('requests').select(requestFieldsV138).eq('id', id).maybeSingle();
+        if(!accountCurrentV29(stamp))return;
+        if (data && !data.is_hidden) mergeRowsV138([data]);
       } catch { /* покажем понятное сообщение ниже */ }
     }
     if (requests.some(item => item.id === id)) { navigate('catalog'); showRequest(id); }
@@ -1438,6 +1441,12 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   if (!page || !list || typeof renderCatalog !== 'function' || typeof visibleCatalogRequests !== 'function' || typeof catalogMarkupV62 !== 'function' || typeof wishActivityV32 === 'undefined') return;
 
   const state = { smart: new Set(), band: null, comp: null, map: false, rows: [], loading: false, failedAt: 0 };
+  window.resetSmartV138 = () => {
+    state.smart.clear();
+    state.band = state.comp = null;
+    state.map = false;
+  };
+  window.smartV138 = () => ({ smart: [...state.smart], band: state.band, comp: state.comp, map: state.map });
   const BANDS = [[0, 10000, 'до 10 тыс.'], [10000, 30000, '10–30 тыс.'], [30000, 70000, '30–70 тыс.'], [70000, 150000, '70–150 тыс.'], [150000, Infinity, 'от 150 тыс.']];
   const COMPS = [['Без предложений', n => n === 0], ['1–4 предложения', n => n > 0 && n < 5], ['5 и больше', n => n >= 5]];
   const offerCount = row => { const s = wishActivityV32.get(row.id); return s && !s.unavailable ? Math.max(0, Number(s.offer_count) || 0) : null; };
@@ -1504,7 +1513,13 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     if (!state.map || !wishesKind()) return;
     const cells = COMPS.map(() => BANDS.map(() => 0));
     let unknown = 0;
-    for (const row of state.rows) { const n = offerCount(row); if (n == null) { unknown++; continue; } cells[COMPS.findIndex(c => c[1](n))][bandOf(row)]++; }
+    const page=pagesV138.get('catalog');
+    if(page?.filter.map && (page.failed||page.busy)){panel.innerHTML=loadingPageV138(page);return}
+    if(page?.filter.map && page.cells)for(const item of page.cells){
+      if(item.comp==null)unknown+=item.n;
+      else cells[item.comp][item.price_band]=item.n;
+    }
+    else for (const row of state.rows) { const n = offerCount(row); if (n == null) { unknown++; continue; } cells[COMPS.findIndex(c => c[1](n))][bandOf(row)]++; }
     const top = Math.max(1, ...cells.flat());
     panel.innerHTML = `<p class="small muted">Каждый круг — группа желаний под текущие фильтры: чем он больше, тем больше желаний. Янтарный ряд — желания, на которые ещё никто не ответил. Нажмите на круг, чтобы открыть группу.${unknown ? ' Ещё считаем: ' + unknown + '.' : ''}</p><div class="map-grid-v76">`
       + COMPS.map((comp, ci) => `<span class="map-axis-v76 map-axis-y-v76">${comp[0]}</span>` + BANDS.map((band, bi) => { const n = cells[ci][bi], size = n ? 30 + Math.sqrt(n / top) * 62 : 0; return `<button type="button" class="map-cell-v76${ci === 0 ? ' zero' : ''}" data-cell-v76="${bi},${ci}" ${n ? '' : 'disabled'} aria-label="${comp[0]}, бюджет ${band[2]}: ${words(n, 'желание', 'желания', 'желаний')}"><i style="width:${size}%;height:${size}%">${n || ''}</i></button>`; }).join('')).join('')
@@ -1512,7 +1527,7 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
   }
 
   /* ---------- Число предложений для всех желаний под фильтрами (а не только видимых на экране) ---------- */
-  function pending() { return baseVisible().filter(row => { const s = wishActivityV32.get(row.id); return !s || Date.now() - s.fetched > 300000; }).map(row => row.id).slice(0, 600); }
+  function pending() { if(remoteV138())return [];return baseVisible().filter(row => { const s = wishActivityV32.get(row.id); return !s || Date.now() - s.fetched > 300000; }).map(row => row.id).slice(0, 600); }
   async function ensureCounts() {
     if (!needCounts() || state.loading || typeof db === 'undefined' || !db || typeof guidanceRpcV32 !== 'function') return;
     if (state.failedAt && Date.now() - state.failedAt < 60000) return;
@@ -2387,16 +2402,63 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
   const el = (name, text, className) => { const node = document.createElement(name); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
 
+  // On large feeds, category totals and the six examples are independent of
+  // which pages the visitor has already scrolled through in the catalog.
+  let summarySource=null;
+  const sections=new Map();
+  function sellerSection(category) {
+    if(!remoteV138())return null;
+    const source=initialV138;
+    const stamp=accountStampV29();
+    const key=JSON.stringify([category,...workspaceHidden,...workspaceBlocks]);
+    if(source!==summarySource){sections.clear();summarySource=source}
+    if(sections.has(key))return sections.get(key);
+    const entry={busy:true};
+    sections.set(key,entry);
+    const filter=filterPayloadV138('sellers',{category,query:'',sort:'new'});
+    filter.seller=true;
+    const current=()=>source===initialV138 && accountCurrentV29(stamp) && sections.get(key)===entry;
+    pageQueryV138(db.rpc('gimi_catalog_v138',{p_filter:filter,p_offset:0})).then(({data})=>{
+      if(!current())return;
+      if(!data?.summary || !Array.isArray(data.items))throw Error();
+      entry.data=data;
+      mergeRowsV138(data.items);
+    }).catch(()=>{if(current())entry.failed=true}).finally(()=>{
+      entry.busy=false;
+      if(current()&&isOpen())render();
+    });
+    return entry;
+  }
+
   function render() {
     if (!isOpen()) return;
-    const list = open().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    const all=sellerSection('');
+    const host=$q('[data-s-list-v100]');
+    const more=$q('[data-s-more-v100]');
+    const stats=$q('[data-s-stats-v100]');
+    const chips=$q('[data-s-chips-v100]');
+    const loading=entry=>{
+      if(!entry?.busy && !entry?.failed)return false;
+      more.hidden=true;
+      if(entry.busy)host.textContent='Загружаем желания…';
+      else{
+        const retry=el('button','Повторить','btn ghost');
+        retry.type='button';
+        retry.onclick=()=>{sections.clear();render()};
+        host.replaceChildren(el('span','Не удалось загрузить желания. '),retry);
+      }
+      return true;
+    };
+    if(loading(all)){stats.hidden=chips.hidden=true;return}
+    const summary=all?.data?.summary;
+    const list=all?.data?.items||open().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    const countAll=all?.data?.total??list.length;
 
     /* Сводка показывается, только когда желаний достаточно, чтобы цифры убеждали, а не отпугивали. */
-    const stats = $q('[data-s-stats-v100]');
-    if (list.length >= STATS_FROM) {
-      const cities = new Set(list.map(row => String(row.city || '').trim()).filter(Boolean)).size;
-      const total = list.reduce((sum, row) => sum + (Number(row.budget) || 0), 0);
-      stats.textContent = list.length + ' ' + plural(list.length, 'открытое желание', 'открытых желания', 'открытых желаний')
+    if (countAll >= STATS_FROM) {
+      const cities = summary?.cities ?? new Set(list.map(row => String(row.city || '').trim()).filter(Boolean)).size;
+      const total = summary?.budget ?? list.reduce((sum, row) => sum + (Number(row.budget) || 0), 0);
+      stats.textContent = countAll + ' ' + plural(countAll, 'открытое желание', 'открытых желания', 'открытых желаний')
         + (cities > 1 ? ' · ' + cities + ' ' + plural(cities, 'город', 'города', 'городов') : '')
         + (total > 0 ? ' · общий бюджет ' + total.toLocaleString('ru-RU') + ' ₽' : '');
       stats.hidden = false;
@@ -2404,24 +2466,28 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
 
     /* Категории — только те, где есть желания, по убыванию числа. */
     const groups = new Map();
-    for (const row of list) { const key = parent(row) || 'Другое'; groups.set(key, (groups.get(key) || 0) + 1); }
+    if(summary)for(const [category,n] of Object.entries(summary.categories||{})){
+      const key=parent({category})||'Другое';
+      groups.set(key,(groups.get(key)||0)+n);
+    }
+    else for (const row of list) { const key = parent(row) || 'Другое'; groups.set(key, (groups.get(key) || 0) + 1); }
     if (state.category && !groups.has(state.category)) state.category = '';
-    const chips = $q('[data-s-chips-v100]');
     const chip = (key, label, n) => { const b = el('button', null, 's-chip-v100'); b.type = 'button'; b.dataset.sCatV100 = key; b.setAttribute('aria-pressed', String(state.category === key)); b.append(el('span', label), el('i', String(n))); return b; };
-    chips.replaceChildren(...(groups.size > 1 ? [chip('', 'Все', list.length), ...[...groups].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([key, n]) => chip(key, key, n))] : []));
+    chips.replaceChildren(...(groups.size > 1 ? [chip('', 'Все', countAll), ...[...groups].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([key, n]) => chip(key, key, n))] : []));
     chips.hidden = groups.size <= 1;
 
-    const shown = (state.category ? list.filter(row => (parent(row) || 'Другое') === state.category) : list);
-    const host = $q('[data-s-list-v100]');
+    const selected=state.category?sellerSection(state.category):all;
+    if(loading(selected))return;
+    const shown = selected?.data?.items || (state.category ? list.filter(row => (parent(row) || 'Другое') === state.category) : list);
     if (!shown.length) {
       const empty = el('div', null, 's-empty-v100');
       empty.append(el('b', 'Открытых желаний пока нет'), el('span', 'Выбери категории — мы покажем желание, как только покупатель его опубликует.'));
       host.replaceChildren(empty);
     } else host.replaceChildren(...shown.slice(0, SHOW).map(card));
 
-    const more = $q('[data-s-more-v100]');
-    more.hidden = shown.length <= SHOW;
-    more.textContent = 'Все ' + shown.length + ' ' + plural(shown.length, 'желание', 'желания', 'желаний') + ' в каталоге';
+    const available=selected?.data?.total??shown.length;
+    more.hidden = available <= SHOW;
+    more.textContent = 'Все ' + available + ' ' + plural(available, 'желание', 'желания', 'желаний') + ' в каталоге';
     void loadCounts(shown.slice(0, SHOW));
   }
 
@@ -2601,7 +2667,12 @@ const supportBaseV62=openSupportV30;openSupportV30=async function(...args){const
     const target = event.target.closest('button');
     if (!target) return;
     if (target.matches('[data-s-start-v100]')) return start();
-    if (target.matches('[data-s-catalog-v100]')) return typeof navigate === 'function' && navigate('catalog');
+    if (target.matches('[data-s-catalog-v100]')) {
+      catalogKindV60 = 'wishes';
+      try { sessionStorage.setItem(catalogKindKeyV60(), 'wishes'); } catch {}
+      clearCatalogSearchV57(target.hasAttribute('data-s-more-v100') ? state.category : '');
+      return navigate('catalog');
+    }
     if (target.dataset.sCatV100 != null) { state.category = target.dataset.sCatV100; return render(); }
     if (target.dataset.sWishV100 && typeof showRequest === 'function') return showRequest(target.dataset.sWishV100);
   });
@@ -4083,23 +4154,12 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
 
 ;
 /* launch-v116.js */
-/* Гимми 116 — честные пустые состояния ленты: пока желания не загрузились, не предлагаем «Создать такое желание»,
-   а показываем загрузку; если база не ответила — сообщение об ошибке с повтором. */
+// The first request may finish before this script runs. Its state belongs to the data loader.
 (() => {
-  'use strict';
-  if (typeof emptyWishMarkup !== 'function' || typeof loadReadableRequestsV29 !== 'function') return;
-  let loaded = false;
-  const loadBase = loadReadableRequestsV29;
-  loadReadableRequestsV29 = async function () {
-    const rows = await loadBase.apply(this, arguments);
-    if (rows) loaded = true;
-    return rows;
-  };
-  const failed = () => { try { return typeof feedLoadErrorV601 !== 'undefined' && !!feedLoadErrorV601; } catch { return false; } };
-  const emptyBase = emptyWishMarkup;
-  emptyWishMarkup = function () {
-    if (loaded && !failed()) return emptyBase.apply(this, arguments);
-    if (failed()) return '<div class="empty" data-feed-state-v116="error" role="status"><h3>Не удалось загрузить желания</h3><p>Проверь соединение и повтори попытку — созданные желания никуда не делись.</p><div class="row" style="justify-content:center"><button class="btn" type="button" onclick="refreshAll()">Повторить</button></div></div>';
+  const empty = emptyWishMarkup;
+  emptyWishMarkup = function (...args) {
+    if (feedLoadErrorV601) return ''; // showLoadFailureV601 owns the single retry panel
+    if (requestsReadyV138) return empty.apply(this, args);
     return '<div class="empty" data-feed-state-v116="loading" role="status"><h3>Загружаем желания…</h3><p>Обычно это занимает пару секунд.</p></div>';
   };
 })();
@@ -8909,19 +8969,11 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     return result;
   }
 
-  /* ---------- Версия сайта: имя кеша приложения (его меняют при каждом выпуске) и метка сборки ---------- */
+  /* ---------- Версия сайта и отпечаток сборки ---------- */
   async function siteVersion() {
     if (versionText) return versionText;
-    let release = '';
-    try {
-      if (window.caches?.keys) {
-        const names = (await caches.keys()).filter(name => /^hochu-pwa-/.test(name)).sort();
-        const match = (names.pop() || '').match(/^hochu-pwa-(\d{8})-(.+)$/);
-        if (match) release = `${match[2]} (${match[1]})`;
-      }
-    } catch { /* кеш приложения недоступен — останется метка сборки */ }
     const build = [...document.querySelectorAll('script[src]')].map(node => (node.getAttribute('src').match(/bundle-\d+-([0-9a-f]{10})\.js/) || [])[1]).filter(Boolean).pop() || '';
-    versionText = [release, build ? 'сборка ' + build : ''].filter(Boolean).join(' ') || 'не определена';
+    versionText = ['138.0.0', build ? 'сборка ' + build : ''].filter(Boolean).join(' ') || 'не определена';
     return versionText;
   }
 
@@ -12615,5 +12667,122 @@ function patchChatRowsV137(s,html){
   let queued=false;
   new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;decorate();});}).observe(document.getElementById('modal'),{childList:true,subtree:true});
   addEventListener('online',decorate);addEventListener('offline',decorate);
+})();
+
+;
+/* ux-v138.js */
+// The modal is reused across views. Keep the original opener for the whole stack.
+(() => {
+  const overlay = $('overlay'), dialog = $('modal');
+  let opener = null, wishId = null;
+  const control = 'button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),a[href],summary,[tabindex]';
+  const focus = el => el?.focus({preventScroll:true});
+  const visible = el => el.tabIndex >= 0 && el.getClientRects().length > 0 &&
+    !el.closest('[hidden],[inert]') && getComputedStyle(el).visibility !== 'hidden';
+  const base = modal;
+  modal = function (...args) {
+    if (!overlay.classList.contains('show')) {
+      opener = document.activeElement;
+      wishId = viewCurrentV50?.key?.startsWith('request:') ? viewCurrentV50.key.slice(8) : null;
+      if(wishId && (!opener || opener===document.body))
+        opener = document.querySelector('.page.active [data-wish-id="'+CSS.escape(wishId)+'"]');
+    }
+    const result = base.apply(this,args);
+    if (overlay.classList.contains('show') && !dialog.contains(document.activeElement)) focus(dialog);
+    return result;
+  };
+  new MutationObserver(() => {
+    if (overlay.classList.contains('show')) return;
+    const target=opener,id=wishId;
+    opener=wishId=null;
+    requestAnimationFrame(()=>{
+      if(overlay.classList.contains('show')||!(document.activeElement===document.body||dialog.contains(document.activeElement)))return;
+      if(target?.isConnected && visible(target))focus(target);
+      else if(id)focus(document.querySelector('.page.active [data-wish-id="'+CSS.escape(id)+'"]'));
+    });
+  }).observe(overlay,{attributeFilter:['class']});
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || !overlay.classList.contains('show')) return;
+    if (event.key === 'Escape') {
+      // Never discard an unsent edit, an active chat, or a nested popup.
+      if (!viewCurrentV50?.key?.startsWith('request:') ||
+          dialog.querySelector('form,[aria-expanded="true"],[role="dialog"],details[open]') ||
+          document.querySelector('dialog[open],.photo-viewer.show')) return;
+      event.preventDefault();
+      closeModal();
+    }
+    if (event.key !== 'Tab' || event.metaKey || event.altKey || event.ctrlKey) return;
+    const items = Array.from(dialog.querySelectorAll(control)).filter(visible);
+    const i = items.indexOf(document.activeElement);
+    if (i < 0 || (event.shiftKey ? i === 0 : i === items.length-1)) {
+      event.preventDefault();
+      focus((event.shiftKey ? items.at(-1) : items[0]) || dialog);
+    }
+  });
+})();
+
+let supportListV138 = null, supportBackV138 = null;
+function rememberSupportV138(id) {
+  supportBackV138 = {...supportListV138, id, top:$('modal').scrollTop};
+}
+async function backToSupportV138(staff,id) {
+  const saved = supportBackV138;
+  if (saved?.id !== id || !accountCurrentV29(saved.stamp)) return openSupportV30(staff);
+  const result = await openSupportV30(saved.staff,saved.offset,saved.status);
+  if (result?.host?.isConnected && accountCurrentV29(saved.stamp)) $('modal').scrollTop = saved.top;
+}
+
+// Existing push service sets the notification UUID as its tag. Resolve it using
+// the current account's RLS; never navigate to a URL supplied in the push.
+(() => {
+  let pending=null, busy=false;
+  async function follow() {
+    if(busy||!pending||!db||!requestsReadyV138)return;
+    if(!user){ if(!$('overlay').classList.contains('show'))openAuth(); return; }
+    const id=pending, stamp=accountStampV29();
+    pending=null;busy=true;
+    try {
+      const {data:n,error}=await db.from('notifications').select(noticeFieldsV138)
+        .eq('recipient_id',user.id).eq('id',id).maybeSingle();
+      if(!accountCurrentV29(stamp))return;
+      if(error||!n)return toast('Уведомление недоступно для этого аккаунта.');
+      if(n.offer_id && !offers.some(o=>o.id===n.offer_id))await refreshAll();
+      if(!accountCurrentV29(stamp))return;
+      if(!notifications.some(x=>x.id===id)){
+        notifications.push(n);
+        if(!n.read_at)unreadExtraV138=Math.max(0,unreadExtraV138-1);
+      }
+      const offer=offers.find(x=>x.id===n.offer_id);
+      if(offer&&/^Новое предложение/.test(n.title)){
+        return await gimiAvailOpenV119(offer.request_id,offer.id,id);
+      }
+      // Use the same typed handlers as the bell (offer chat, auction, Q&A, team, support).
+      const container=document.createElement('div');
+      container.innerHTML=notificationActionMarkup(n);
+      const action=container.querySelector('button');
+      if(action)action.click();else await openNotificationsV36();
+    }catch{if(accountCurrentV29(stamp))toast('Не удалось открыть событие. Проверьте уведомления.')}
+    finally{busy=false;if(pending)void follow()}
+  }
+  function receive(id){
+    if(!uuidV138.test(id||''))return;
+    pending=id;
+    if(refreshFlightV601)refreshFlightV601.promise.then(follow,()=>{});
+    else void follow();
+  }
+  navigator.serviceWorker?.addEventListener('message',event=>{
+    if(event.data?.type==='gimi-notice') receive(event.data.id);
+  });
+  const url=new URL(location.href),id=url.searchParams.get('notice');
+  if(id){
+    url.searchParams.delete('notice');history.replaceState(history.state,'',url);
+    receive(id);
+  }
+  const base=refreshAll;
+  refreshAll=async function(...args){
+    const result=await base.apply(this,args);
+    if(pending && user && result!==false)void follow();
+    return result;
+  };
 })();
 

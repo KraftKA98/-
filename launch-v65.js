@@ -61,12 +61,14 @@
     clean.searchParams.delete('wish');
     history.replaceState(history.state, '', clean.pathname + clean.search + clean.hash);
     /* Ждём первую загрузку ленты, затем при необходимости дозагружаем само желание. */
-    for (let tries = 0; tries < 40 && !(db && requests.length); tries += 1) await new Promise(resolve => setTimeout(resolve, 250));
+    for (let tries = 0; tries < 40 && !(db && requestsReadyV138); tries += 1) await new Promise(resolve => setTimeout(resolve, 250));
     if (!db) return;
     if (!requests.some(item => item.id === id)) {
       try {
-        const { data } = await db.from('requests').select('*').eq('id', id).maybeSingle();
-        if (data && !data.is_hidden) requests.push(data);
+        const stamp=accountStampV29();
+        const { data } = await db.from('requests').select(requestFieldsV138).eq('id', id).maybeSingle();
+        if(!accountCurrentV29(stamp))return;
+        if (data && !data.is_hidden) mergeRowsV138([data]);
       } catch { /* покажем понятное сообщение ниже */ }
     }
     if (requests.some(item => item.id === id)) { navigate('catalog'); showRequest(id); }
