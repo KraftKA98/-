@@ -8341,6 +8341,8 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       for (const card of document.querySelectorAll('.wish-card[data-wish-id] .wish-budget')) {
         const request = rows.find(r => r.id === card.closest('[data-wish-id]').dataset.wishId); if (!request) continue;
         const unit = wishUnit(request.description, quantityOf(request));
+        /* Чужое желание без единицы (старая запись): в ленте пометку не показываем — она нужна автору и внутри желания. */
+        if (!unit.declared && request.buyer_id !== (typeof user !== 'undefined' && user ? user.id : null)) { card.querySelector(':scope > [data-unit-near-v122="wish"]')?.remove(); continue; }
         note(card, 'wish', unit.label, wishKind(unit));
       }
       const modalNode = document.querySelector('.overlay.show #modal');
