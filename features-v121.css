@@ -71,3 +71,6 @@ p.empty+.why-v121{margin-top:12px}
 #modal [data-question-ask] button[type="submit"]{background:transparent;color:var(--deep,#284438);border:1px solid currentColor;box-shadow:none}
 #modal .wish-offers-v132{margin-block-start:16px}
 #modal .request-price-v49 .unit-near-v122{font-size:.8rem;white-space:normal}
+/* Гимми 141: «Поделиться желанием» внизу карточки желания. */
+.share-bottom-v141{margin:18px 0 4px}
+.share-bottom-v141>.btn{width:100%;white-space:normal;height:auto;min-height:47px}

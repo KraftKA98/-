@@ -63,7 +63,7 @@ async function wishes(browser) {
   await shot(p, '1-activity');
   // желание без предложений
   await openWish(p, wA); let blk = await blockOf(p, M + ' aside.next-step-v58');
-  check('карточка желания без предложений: «Ждём предложений», шаг продавцов, действие — поделиться', blk && blk.chip === 'Ждём предложений' && blk.who === 'Шаг продавцов' && blk.action === 'Поделиться желанием', blk);
+  check('карточка желания без предложений: «Ждём предложений», шаг продавцов; «Поделиться желанием» — внизу карточки, не в блоке статуса', blk && blk.chip === 'Ждём предложений' && blk.who === 'Шаг продавцов' && !blk.action && (await txt(p, M + ' [data-share-bottom-v141] [data-state-action-v121^="share:"]')) === 'Поделиться желанием', blk);
   check('кнопка «Смотреть предложения» не занимает первый экран, пока предложений нет (остаётся в карточке скрытой)', await p.evaluate(() => { const x = document.querySelector('.overlay.show .modal button.wish-next-v51'); return !!x && x.hidden; }));
   check('в строке «категория · город» не осталось прежнего слова о состоянии', !/Активна|Закрыта/.test(await txt(p, M + ' aside.next-step-v58 + p.muted.small')), await txt(p, M + ' aside.next-step-v58 + p.muted.small'));
   // желание с предложениями: первый экран

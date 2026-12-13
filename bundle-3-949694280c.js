@@ -6983,7 +6983,15 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
     else if (a && a.kind === 'deal') existing = modalNode.querySelector('button[onclick^="showDeal("]');
     if (existing) adopt(block, existing);
     const own = slot.querySelector('[data-state-action-v121]');
-    if (a && !existing && !own) slot.insertAdjacentHTML('beforeend', actionHtml(a, a.kind === 'share'));
+    /* Гимми 141: «Поделиться желанием» — не срочное действие, поэтому кнопка стоит в самом низу карточки, а не над ценой. */
+    const share = a && a.kind === 'share' && !existing, low = modalNode.querySelector('[data-share-bottom-v141]');
+    if (share) {
+      if (own) own.remove();
+      if (!low) { const box = document.createElement('div'); box.className = 'share-bottom-v141'; box.dataset.shareBottomV141 = ''; box.innerHTML = actionHtml(a, true); block.parentElement.append(box); }
+    } else {
+      if (low) low.remove();
+      if (a && !existing && !own) slot.insertAdjacentHTML('beforeend', actionHtml(a, false));
+    }
     if (existing && own) own.remove();
     /* Пока предложений нет, кнопка «Смотреть предложения» не нужна: она остаётся в карточке, но не занимает первый экран. */
     const nextButton = modalNode.querySelector('button.wish-next-v51');
