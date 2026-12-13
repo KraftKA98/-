@@ -1671,6 +1671,11 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 /* v129: длинные слова в узких ячейках таблицы «было → стало» переносятся по слогам, а не рвутся посреди слова. */
 .summary-diff-v122 th,.summary-diff-v122 td{-webkit-hyphens:auto;hyphens:auto}
 
+/* verified-v140.css */
+/* Гимми 140 — значок проверенной компании рядом с именем продавца. */
+.verified-v140{display:inline-flex;align-items:center;gap:4px;margin:2px 0 2px 6px;padding:2px 8px 2px 6px;border-radius:999px;background:#e3ead7;color:#2f4a3a;font-size:12px;font-weight:700;line-height:1.4;white-space:nowrap;vertical-align:middle}
+.verified-v140 svg{flex:none}
+
 /* features-v123.css */
 /* Гимми 123 — «Помощь по сделке» и текст голосового сообщения.
    На телефоне всё в одну колонку, длинные названия и слова переносятся, кнопки не уже 44 px по высоте. */

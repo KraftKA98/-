@@ -44,7 +44,7 @@ const noisy = st => [...new Set(st.errors)].filter(e => !/42501/.test(e));
       await a.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, wish); await a.waitForTimeout(900);
       await press(a, M + ' [onclick*="shareWish"]');
       const link = desktop ? await a.evaluate(() => navigator.clipboard.readText()) : await a.evaluate(() => window.__shared[0]?.url || '');
-      check(`${tag}: «Поделиться» ${desktop ? 'копирует' : 'передаёт в системное меню'} обычную ссылку сайта с ?wish=<id> и текущим базовым путём`, link === `${ORIGIN}?wish=${wish}` || link === `${ORIGIN}index.html?wish=${wish}`, link);
+      check(`${tag}: «Поделиться» ${desktop ? 'копирует' : 'передаёт в системное меню'} ссылку на страницу желания wish/<id>/ от текущего базового пути`, link === `${ORIGIN}wish/${wish}/`, link);
       check(`${tag}: в ссылке нет старого домена, адреса сервера и личных данных`, !/supabase|functions\/v1|hochu-share|github\.io|@|buyer/.test(link), link);
       await shot(a, pre + '-01-share');
 

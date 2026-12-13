@@ -34,13 +34,12 @@
     return authSubmitBase.apply(this, arguments);
   };
 
-  /* ---------- Ссылка на желание ведёт прямо в приложение ---------- */
+  /* ---------- Ссылка на желание ----------
+     Гимми 140: ведёт на отдельную страницу желания wish/<id>/ (собирает build-seo.mjs) — у неё своё превью в мессенджерах:
+     название, цена, город и фото. Кнопка на странице открывает желание в приложении. Пока страница нового желания
+     не собрана, по этому же адресу 404.html сразу открывает желание в приложении. */
   function wishLink(id) {
-    const url = new URL(location.href);
-    url.search = '';
-    url.hash = '';
-    url.searchParams.set('wish', id);
-    return url.href;
+    return new URL('wish/' + encodeURIComponent(id) + '/', location.origin + location.pathname.replace(/[^/]*$/, '')).href;
   }
   shareWish = async function (id) {
     const wish = requests.find(item => item.id === id);

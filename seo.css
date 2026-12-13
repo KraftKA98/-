@@ -1,0 +1,45 @@
+/* Гимми 140 — общий стиль публичных страниц желаний и категорий (собираются build-seo.mjs). */
+@font-face{font-family:"Manrope";font-weight:200 800;font-display:swap;src:url("./fonts/manrope-cyrillic-wght-normal.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Manrope";font-weight:200 800;font-display:swap;src:url("./fonts/manrope-latin-wght-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20BD}
+:root{--bg:#f4f1e8;--ink:#1b221d;--muted:#5f6b60;--main:#2f4a3a;--soft:#86a58c;--gold:#c9a25a;--card:#fffdf8;--line:#e0dfd2;--chip:#e3ead7}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Manrope",system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--main)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:860px;margin:0 auto;padding:18px 20px}
+.top .logo{display:flex;align-items:center}
+.top .logo svg{height:30px;width:auto;display:block}
+.top .open{font-weight:700;text-decoration:none;white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding:8px 20px 56px}
+.crumbs{font-size:14px;color:var(--muted);margin:0 0 14px;overflow-wrap:anywhere}
+.crumbs a{color:var(--muted)}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.12;letter-spacing:-.02em;margin:0 0 12px;overflow-wrap:anywhere}
+h2{font-size:22px;margin:36px 0 12px}
+.lead{color:var(--muted);margin:0 0 20px;max-width:60ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 10px 30px rgba(47,74,58,.06)}
+.wish{display:grid;gap:20px}
+.wish .photo{width:100%;max-height:420px;object-fit:cover;border-radius:16px;display:block;background:var(--chip)}
+.price{font-size:30px;font-weight:800;letter-spacing:-.01em;margin:0}
+.price small{display:block;font-size:14px;font-weight:500;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.meta li{background:var(--chip);color:var(--main);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+dl.facts{margin:18px 0 0;display:grid;gap:8px}
+dl.facts div{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:12px;border-top:1px solid var(--line);padding-top:8px}
+dl.facts dt{color:var(--muted)}
+dl.facts dd{margin:0;overflow-wrap:anywhere}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;margin:16px 0 0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{display:inline-block;background:var(--main);color:#fff;border-radius:16px;padding:14px 22px;font-weight:700;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--main);border:1.5px solid var(--main)}
+.hint{font-size:14px;color:var(--muted);margin:12px 0 0}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.list a{display:block;height:100%;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.list b{display:block;font-size:17px;overflow-wrap:anywhere}
+.list span{display:block;color:var(--muted);font-size:14px;margin-top:4px}
+.list strong{display:block;margin-top:8px;font-size:18px}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.cats a{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;text-decoration:none;font-weight:600;font-size:14px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:18px;padding:22px;color:var(--muted)}
+footer{max-width:860px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:14px}
+footer a{color:var(--muted)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1512;--ink:#e6ebe3;--muted:#9aa79c;--main:#a9d1b4;--card:#161e19;--line:#2b362e;--chip:#1f2a23}.btn{color:#0f1512}.top .logo svg g{fill:#e6ebe3}.top .logo svg .b{fill:#a9d1b4}}
