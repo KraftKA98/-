@@ -9,7 +9,7 @@
 import { call } from './http-core.mjs';
 
 const money = v => Math.round(Number(v) || 0);
-const rub = v => (Number(v) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }).replace(/ | /g, ' ') + ' ₽';
+const rub = v => (Number(v) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }).split(String.fromCharCode(160)).join(' ') + ' ₽';
 const short = id => String(id || '').replace(/-/g, '').slice(0, 8);
 export function leadTitle(p) { return `ГИММИ: ${String(p.title || 'Желание').slice(0, 180)} · №${short(p.ref_id)}`; }
 export function leadText(p) {
