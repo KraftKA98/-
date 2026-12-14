@@ -41,7 +41,9 @@ export function parseOffer(head, body) {
   const url = httpUrl(tag(body, 'url')), picture = httpUrl(tag(body, 'picture'));
   const category = tag(body, 'categoryId').slice(0, 64);
   if (!id || !name || !url || !(price > 0) || price > 1e9 || !['RUR', 'RUB'].includes(currency)) return null;
-  return { id, name, price: Math.round(price * 100) / 100, currency: 'RUB', url, picture, category };
+  const out = { id, name, price: Math.round(price * 100) / 100, currency: 'RUB', url, picture, category };
+  if (count !== '' && Number(count) > 0) out.stock = Math.min(Math.floor(Number(count)), 999999999); // ГИММИ 151: остаток
+  return out;
 }
 
 // Кодировка из объявления XML (часто windows-1251).
