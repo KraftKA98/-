@@ -1,25 +1,13 @@
-/* Гимми 142 — цифры на главной под строкой желания: сколько желаний сейчас, сколько исполнено, сколько продавцов.
-   «Сейчас» — то же число, что в строке над заголовком (его считает лента). «Исполнено» и «продавцов» приходят
-   одной функцией gimi_trust_stats_v142 и запоминаются на 10 минут. Пока чисел нет, блок скрыт — выдуманных значений нет. */
+/* The feed updates countRequests directly. Cache the two independent totals for ten minutes. */
 (() => {
   'use strict';
   const KEY = 'gimi_trust_v142', TTL = 600000;
-  const form = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
   const fmt = n => Number(n).toLocaleString('ru-RU');
   let stats = null, asked = false;
   try { const saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (saved && Date.now() - saved.at < TTL) stats = saved; } catch { /* нет сохранённого */ }
   function paint() {
-    const box = document.getElementById('trustV142'); if (!box) return;
-    const now = Number(document.getElementById('countRequests')?.textContent);
-    if (!stats || !Number.isFinite(now)) return;
-    const rows = [
-      [now, form(now, 'желание сейчас', 'желания сейчас', 'желаний сейчас')],
-      [stats.done, form(stats.done, 'желание исполнено', 'желания исполнено', 'желаний исполнено')],
-      [stats.sellers, form(stats.sellers, 'продавец', 'продавца', 'продавцов')],
-    ];
-    const html = rows.map(([n, word]) => `<div><dt>${word}</dt><dd>${fmt(n)}</dd></div>`).join('');
-    if (box.dataset.sign !== html) { box.innerHTML = html; box.dataset.sign = html; }
-    if (box.hidden) box.hidden = false;
+    document.getElementById('doneV142').textContent = fmt(stats.done);
+    document.getElementById('sellersV142').textContent = fmt(stats.sellers);
   }
   async function load() {
     if (stats || asked || typeof db === 'undefined' || !db) return;
@@ -35,9 +23,12 @@
     } catch { setTimeout(() => { asked = false; }, 60000); }
   }
   function start() {
+    if (!document.getElementById('trustV142')) return;
+    if (stats) return paint();
     const count = document.getElementById('countRequests');
-    if (count) new MutationObserver(() => { void load(); paint(); }).observe(count, { childList: true, characterData: true, subtree: true });
-    let tries = 0; const timer = setInterval(() => { void load(); paint(); if (stats || ++tries > 40) clearInterval(timer); }, 500);
+    const observer = new MutationObserver(() => { if (stats) observer.disconnect(); else void load(); });
+    observer.observe(count, { childList: true });
+    void load();
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
 })();

@@ -22,7 +22,18 @@ with sync_playwright() as p:
     page.goto(BASE,timeout=30000)
     page.wait_for_function('requestsReadyV138 && requests.length===40')
     page.wait_for_timeout(500)
-    assert page.locator('.paths-v149 button').count()==4
+    assert page.locator('.paths-v149 .home-path-v32').count()==4
+    assert page.locator('.paths-v149 .action-seller').count()==1
+    assert page.locator('#corpBannerV145').count()==0
+    assert page.locator('#trustV142 dd').count()==3
+    assert page.evaluate("""() => {
+      const rect = s => document.querySelector(s).getBoundingClientRect();
+      return rect('#trustV142').bottom <= rect('#heroV64 h1').top &&
+        rect('.home-paths-v32 [data-corp-open-v145]').bottom < rect('.seller-entry-v35 button').top;
+    }""")
+    page.locator('.home-paths-v32 [data-corp-open-v145]').click()
+    page.wait_for_function("document.querySelector('#modal [name=corp_on]')?.checked")
+    page.evaluate('closeModal()')
     assert not page.locator('#kindness').count()
     assert page.evaluate('''()=>['айфон 18 про','iphone18pro','iphne18pro'].every(q=>requestSearchMatches({title:'iPhone 18pro'},q))''')
     assert page.evaluate(r"""()=>!urgentV149({description:'Срок покупки: Сегодня\nДата выбора срока: 2020-01-01'})&&urgentV149({description:'Срок покупки: Сегодня\nДата выбора срока: '+dayV149()})""")

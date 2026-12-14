@@ -67,7 +67,7 @@ if (typeof document !== 'undefined') (() => {
   async function loadSettings(force = false) {
     if (!ready()) return settings;
     if (settings && !force && Date.now() - settingsAt < 600000) return settings;
-    try { const { data, error } = await db.rpc('gimi_corp_settings_v145'); if (!error && data) { settings = data; settingsAt = Date.now(); } } catch { /* без настроек баннер и подсказки просто не показываются */ }
+    try { const { data, error } = await db.rpc('gimi_corp_settings_v145'); if (!error && data) { settings = data; settingsAt = Date.now(); } } catch { /* без настроек акцент и подсказки просто не показываются */ }
     return settings;
   }
   async function loadCorp(ids = null) {
@@ -575,7 +575,7 @@ if (typeof document !== 'undefined') (() => {
     if (!requireAuth() || !isOwner) return toast('Доступ только владельцу');
     const s = await loadSettings(true) || {};
     modal({ title: '🏢 Корпоративные заказы: настройки', body: `<form data-corp-admin-form-v145 data-workspace-private>
-      <fieldset class="fieldset corp-set-v145"><legend class="fieldlabel">Новогодний баннер на главной</legend><label class="fieldset"><span class="fieldlabel">Показывать по дату включительно (время Екатеринбурга)</span><input class="field" type="date" name="banner_until" value="${esc(s.banner_until || '')}" required></label></fieldset>
+      <fieldset class="fieldset corp-set-v145"><legend class="fieldlabel">Подсветка иконки «Закупки для бизнеса»</legend><label class="fieldset"><span class="fieldlabel">Выделять до даты включительно (время Екатеринбурга)</span><input class="field" type="date" name="banner_until" value="${esc(s.banner_until || '')}" required></label></fieldset>
       <fieldset class="fieldset corp-set-v145"><legend class="fieldlabel">Автозаполнение компании по ИНН (DaData)</legend>${check('inn_lookup', 'Ключ DaData добавлен в секреты функции — включить автозаполнение')}</fieldset>
       <fieldset class="fieldset corp-set-v145"><legend class="fieldlabel">Крупные заказы</legend>${check('min_enabled', 'На заказы от этой суммы откликаются только проверенные продавцы и продавцы с тарифом')}<label class="fieldset"><span class="fieldlabel">Минимальная сумма заказа, ₽</span><input class="field" type="number" name="min_amount" min="1" max="1000000000" step="1" value="${Number(s.min_sum?.amount || 300000)}" required></label><p class="small muted">Выключено — откликаться могут все продавцы.</p></fieldset>
       <p role="alert" class="small"></p><button type="submit" class="btn block">Сохранить</button></form>` });
@@ -583,16 +583,9 @@ if (typeof document !== 'undefined') (() => {
   }
   window.openCorpAdminV145 = openAdmin;
 
-  /* ── 6. Баннер, пункт «Для бизнеса», встраивание в существующие экраны ── */
-  function banner() {
-    const home = document.getElementById('home'); if (!home) return;
-    const old = document.getElementById('corpBannerV145'), until = settings?.banner_until;
-    let closed = false; try { closed = localStorage.getItem('gimi_corp_banner_v145') === until; } catch { /* без хранилища баннер покажется снова */ }
-    if (!until || !C.bannerActive(until) || closed) { old?.remove(); return; }
-    if (old) return;
-    const box = document.createElement('aside'); box.id = 'corpBannerV145'; box.className = 'corp-banner-v145';
-    box.innerHTML = '<div><b>🎁 Подарки сотрудникам и партнёрам</b><p>Опиши задачу — поставщики предложат цены. Счёт, НДС, логотип и упаковка — в одном заказе.</p><button type="button" class="btn" data-corp-open-v145>Разместить заказ</button></div><button type="button" class="corp-banner-close-v145" aria-label="Закрыть баннер" data-corp-banner-close-v145>×</button>';
-    (document.getElementById('heroV64') || home.firstElementChild).after(box);
+  /* Keep the business entry available year-round. The seasonal date only controls its accent. */
+  function highlightBusiness() {
+    document.querySelector('.home-paths-v32 [data-corp-open-v145]')?.classList.toggle('corp-highlight', C.bannerActive(settings?.banner_until));
   }
   function decorate() {
     filterBar();
@@ -613,7 +606,7 @@ if (typeof document !== 'undefined') (() => {
     if (compareHost && typeof comparisonRequestId !== 'undefined' && info(comparisonRequestId) && !modalBox.querySelector('[data-corp-compare-v145]')) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost block'; b.dataset.corpCompareV145 = comparisonRequestId; b.textContent = '📊 Таблица для компании: цена за шт., НДС, сроки'; compareHost.before(b);
     }
-    banner();
+    highlightBusiness();
   }
   const baseSettingsMenu = typeof openProfileSettingsV36 === 'function' ? openProfileSettingsV36 : null;
   if (baseSettingsMenu) openProfileSettingsV36 = function () {
@@ -631,7 +624,6 @@ if (typeof document !== 'undefined') (() => {
     if (t.closest?.('[data-corp-orders-v145]')) { void openOrders(); return; }
     if (t.closest?.('[data-corp-seller-v145]')) { void openSellerB2b(); return; }
     if (t.closest?.('[data-corp-admin-v145]')) { void openAdmin(); return; }
-    if (t.closest?.('[data-corp-banner-close-v145]')) { try { localStorage.setItem('gimi_corp_banner_v145', settings?.banner_until || ''); } catch { /* no storage */ } document.getElementById('corpBannerV145')?.remove(); }
   });
   document.addEventListener('submit', async event => {
     const form = event.target;
@@ -641,7 +633,7 @@ if (typeof document !== 'undefined') (() => {
       catch (error) { alert.textContent = error.message || 'Не удалось сохранить'; } finally { if (button.isConnected) button.disabled = false; }
     } else if (form.matches?.('[data-corp-admin-form-v145]')) {
       event.preventDefault(); const button = form.querySelector('[type=submit]'), alert = form.querySelector('[role=alert]'), el = form.elements; if (button.disabled) return; button.disabled = true;
-      try { const { data, error } = await db.rpc('gimi_corp_settings_set_v145', { p_data: { banner_until: el.banner_until.value, inn_lookup: el.inn_lookup.checked, min_sum: { enabled: el.min_enabled.checked, amount: Number(el.min_amount.value) } } }); if (error) throw error; settings = data; settingsAt = Date.now(); toast('Настройки сохранены'); alert.textContent = ''; banner(); }
+      try { const { data, error } = await db.rpc('gimi_corp_settings_set_v145', { p_data: { banner_until: el.banner_until.value, inn_lookup: el.inn_lookup.checked, min_sum: { enabled: el.min_enabled.checked, amount: Number(el.min_amount.value) } } }); if (error) throw error; settings = data; settingsAt = Date.now(); toast('Настройки сохранены'); alert.textContent = ''; highlightBusiness(); }
       catch (error) { alert.textContent = error.message || 'Не удалось сохранить'; } finally { if (button.isConnected) button.disabled = false; }
     }
   });

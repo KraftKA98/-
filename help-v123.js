@@ -46,7 +46,7 @@
   async function siteVersion() {
     if (versionText) return versionText;
     const build = [...document.querySelectorAll('script[src]')].map(node => (node.getAttribute('src').match(/bundle-\d+-([0-9a-f]{10})\.js/) || [])[1]).filter(Boolean).pop() || '';
-    versionText = ['149.0.0', build ? 'сборка ' + build : ''].filter(Boolean).join(' ') || 'не определена';
+    versionText = ['150.0.0', build ? 'сборка ' + build : ''].filter(Boolean).join(' ') || 'не определена';
     return versionText;
   }
 

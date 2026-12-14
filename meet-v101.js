@@ -723,7 +723,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
     tile.type = 'button'; tile.className = 'home-path-v32 meet-entry-v101'; tile.dataset.meetEntryV101 = ''; tile.dataset.lineV56 = 'meet';
     tile.innerHTML = `<span class="home-line-v56 line-icon-v56">${icon('other')}</span><strong>Идём вместе</strong><small>Найти компанию</small>`;
     tile.onclick = () => navigate('meet');
-    paths.append(tile);
+    paths.insertBefore(tile, paths.querySelector('[data-corp-open-v145]'));
   }
   if (typeof sectionsV40 !== 'undefined' && Array.isArray(sectionsV40) && !sectionsV40.some(item => item[0] === 'meet')) {
     const at = sectionsV40.findIndex(item => item[0] === 'crowd');
