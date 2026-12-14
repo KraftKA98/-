@@ -1,0 +1,47 @@
+name: Deploy Pages v151
+
+# ГИММИ 151 (CL-056): публикация сайта только после успешного «CI v151» на ветке main.
+# Работает, когда в настройках репозитория Settings → Pages → Build and deployment → Source выбрано «GitHub Actions».
+# Пока там выбрано «Deploy from a branch», GitHub публикует main сам, а этот workflow ничего не делает (проверка ниже).
+on:
+  workflow_run:
+    workflows: ['CI v151']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Что опубликовать (ветка, тег или commit). По умолчанию — main.'
+        required: false
+        default: main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-v151
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Автоматически — только если все обязательные проверки прошли.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event.workflow_run.head_sha }}
+      - name: 'Содержимое сайта — как при публикации из ветки, весь репозиторий без служебных папок'
+        run: |
+          mkdir -p ../site && rsync -a --exclude .git --exclude .github --exclude node_modules ./ ../site/
+          touch ../site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: ../site }
+      - id: deployment
+        uses: actions/deploy-pages@v4

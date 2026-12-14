@@ -1,0 +1,42 @@
+// ГИММИ 151 (CL-056): проверки сборки для CI.
+// 1) index.html собран из текущих исходников (node build.mjs не меняет файлы).
+// 2) Все локальные скрипты/стили/страницы, на которые ссылается index.html, существуют; JS-файлы синтаксически корректны.
+// 3) Бюджет стартовой загрузки (gzip): JS/CSS/HTML не больше порогов из scripts/ci/budget-v151.json.
+// Запуск: node scripts/ci/check-site-v151.mjs [--no-rebuild]
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { gzipSync } from 'node:zlib';
+
+const problems = [];
+const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+
+if (!process.argv.includes('--no-rebuild')) {
+  run('node', ['build.mjs']);
+  const status = run('git', ['status', '--porcelain', '--', 'index.html', '.']).split('\n').filter(l => /index\.html|bundle-\d+-/.test(l));
+  if (status.length) problems.push('Сборка в репозитории устарела: после node build.mjs изменились файлы:\n  ' + status.join('\n  ') + '\n  Выполните node build.mjs и закоммитьте результат.');
+}
+
+const html = readFileSync('index.html', 'utf8');
+const refs = [...new Set([...html.matchAll(/(?:src|href)="\.\/([^"?#]+)/g)].map(m => decodeURIComponent(m[1])))].filter(f => !/^(?:wish|category)\//.test(f) || existsSync(f));
+for (const f of refs) if (!existsSync(f.replace(/\/$/, '/index.html'))) problems.push('index.html ссылается на отсутствующий файл: ' + f);
+
+for (const f of readdirSync('.').filter(x => x.endsWith('.js'))) {
+  try { run('node', ['--check', f]); } catch (e) { problems.push(`Синтаксическая ошибка в ${f}: ${String(e.stderr).split('\n').slice(0, 4).join(' ')}`); }
+}
+for (const dir of ['scripts', 'scripts/ci', 'supabase/tests']) if (existsSync(dir)) for (const f of readdirSync(dir).filter(x => /\.(mjs|cjs)$/.test(x))) {
+  try { run('node', ['--check', `${dir}/${f}`]); } catch (e) { problems.push(`Синтаксическая ошибка в ${dir}/${f}: ${String(e.stderr).split('\n').slice(0, 4).join(' ')}`); }
+}
+
+const budget = JSON.parse(readFileSync('scripts/ci/budget-v151.json', 'utf8'));
+const start = [...new Set([...html.matchAll(/(?:<script src|<link rel="stylesheet" href)="\.\/([\w.-]+\.(?:js|css))/g)].map(m => m[1]))];
+let js = 0, css = 0;
+for (const f of start) { const g = gzipSync(readFileSync(f)).length; if (f.endsWith('.js')) js += g; else css += g; }
+const htmlGz = gzipSync(html).length;
+const kb = n => (n / 1024).toFixed(1) + ' КБ';
+console.log(`Стартовая загрузка (gzip): JS ${kb(js)} (бюджет ${kb(budget.jsGz)}), CSS ${kb(css)} (бюджет ${kb(budget.cssGz)}), HTML ${kb(htmlGz)} (бюджет ${kb(budget.htmlGz)})`);
+if (js > budget.jsGz) problems.push(`JS стартовой загрузки ${kb(js)} больше бюджета ${kb(budget.jsGz)} — вынесите редкие экраны в ленивую загрузку (lazyScriptV138).`);
+if (css > budget.cssGz) problems.push(`CSS стартовой загрузки ${kb(css)} больше бюджета ${kb(budget.cssGz)}.`);
+if (htmlGz > budget.htmlGz) problems.push(`index.html ${kb(htmlGz)} больше бюджета ${kb(budget.htmlGz)}.`);
+
+if (problems.length) { console.error('Проверка сайта не пройдена:\n- ' + problems.join('\n- ')); process.exit(1); }
+console.log(`ok: ${refs.length} ссылок index.html на месте, синтаксис JS корректен, бюджет соблюдён`);

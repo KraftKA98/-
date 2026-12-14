@@ -1,0 +1,49 @@
+name: Rollback v151
+
+# ГИММИ 151 (CL-056): быстрый возврат сайта к стабильной версии без переписывания истории.
+# Actions → Rollback v151 → Run workflow → target (по умолчанию резервная ветка backup/v150.1-2026-12-14).
+# Создаёт в main новый commit, у которого содержимое файлов = содержимое target. История сохраняется,
+# откат можно отменить таким же запуском с другим target. База данных этим НЕ откатывается —
+# для неё обратные миграции в supabase/rollback/ (порядок — в RELEASE_V151.md).
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Ветка, тег или commit стабильной версии'
+        required: true
+        default: backup/v150.1-2026-12-14
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: rollback-v151
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Вернуть файлы к target
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          git fetch origin "$TARGET" 2>/dev/null || true
+          REV=$(git rev-parse --verify "origin/$TARGET" 2>/dev/null || git rev-parse --verify "$TARGET")
+          git rm -r -q --cached . && git clean -fdq -e .git
+          git checkout "$REV" -- .
+          # Папку .github оставляем текущей: токен Actions не может менять workflow, а откат не должен удалить сам себя.
+          git rm -r -q --cached .github 2>/dev/null || true; rm -rf .github; git checkout HEAD -- .github
+          git add -A
+          if git diff --cached --quiet; then echo "main уже совпадает с $TARGET"; exit 0; fi
+          git -c user.name='gimmi-rollback' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Откат сайта к $TARGET ($REV)"
+          git push origin HEAD:main
+      - name: Запросить сборку GitHub Pages (для публикации из ветки)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Запрос сборки не принят — Pages опубликует main при следующем событии"
