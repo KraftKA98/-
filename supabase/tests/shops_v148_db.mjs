@@ -15,6 +15,7 @@ psql('postgres', 'drop database if exists gimi_shops_test'); psql('postgres', 'c
 const DB = 'gimi_shops_test';
 file(DB, join(here, 'shops_v148_stubs.sql'));
 file(DB, join(root, 'supabase/migrations/20270106120000_gimmi_shops_v148.sql'));
+file(DB, join(root, 'supabase/migrations/20270106120500_gimmi_shops_cats_v148.sql'));
 const cats = [], offers = []; const p = createParser({ onCategory: c => cats.push(c), onOffer: o => offers.push(o) });
 p.push(readFileSync(join(here, 'fixtures/shops-v148/test-feed.xml'))); p.end();
 const J = v => "'" + JSON.stringify(v).replace(/'/g, "''") + "'::jsonb";
