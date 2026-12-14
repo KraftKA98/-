@@ -1,0 +1,403 @@
+/* ГИММИ 152 — каталог желаний: вкладки «Лента · Карта спроса · Созвездия» внутри раздела «Каталог».
+   Карточка как в макете: фото справа, бюджет и срок, число предложений, шанс сделки с объяснением, «Хочу то же».
+   Слой поверх прежних модулей: фильтры, поиск, подборки, избранное, переходы, права и данные остаются прежними.
+   Шанс и карта считаются на сервере (gimmi_catalog_v152) только по настоящим желаниям; людей и контакты не показывают. */
+(() => {
+  if (window.catalogFeedV152) return;
+  const page = document.getElementById('catalog'), list = document.getElementById('catalogRequests');
+  if (!page || !list || typeof renderCatalog !== 'function' || typeof catalogMarkupV62 !== 'function') return;
+
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const h = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
+  const hash = text => { let x = 5381; for (let i = 0; i < text.length; i++) x = (x * 33 + text.charCodeAt(i)) | 0; return String(x >>> 0); };
+  const words = (n, one, few, many) => n + ' ' + plural(n, one, few, many);
+  const rub = n => Math.round(Number(n) || 0).toLocaleString('ru-RU').split(String.fromCharCode(160)).join(' ') + ' ₽';
+  const signedIn = () => typeof user !== 'undefined' && !!user;
+  const me = () => (signedIn() ? user.id : null);
+  const dbReady = () => typeof db !== 'undefined' && !!db;
+  const onCatalog = () => typeof mode === 'undefined' || mode === 'catalog';
+  const wishesKind = () => typeof catalogKindV60 === 'undefined' || catalogKindV60 === 'wishes';
+  const store = (key, value) => { try { if (value == null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, value); } catch { /* хранилище недоступно */ } };
+  const stored = key => { try { return sessionStorage.getItem(key); } catch { return null; } };
+  const I = {
+    feed: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+    map: '<path d="M12 3l7 4v8l-7 4-7-4V7z"/><path d="M12 11l7-4M12 11v8M12 11L5 7"/>',
+    stars: '<path d="M6.5 7.5l9-2.2M7 8.4l7.6 7.2M13.2 17.2l-6.4.7"/><circle cx="6" cy="7.4" r="2.1"/><circle cx="17.2" cy="5" r="1.6"/><circle cx="15.6" cy="16.4" r="2.6"/><circle cx="5.6" cy="18" r="1.4"/>',
+    down: '<path d="M6 9l6 6 6-6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A9.6 9.6 0 0 1 12 5c5 0 9 5 9 7a10.8 10.8 0 0 1-2.6 3.4M6.3 6.3C4.2 7.7 3 9.8 3 12c0 2 4 7 9 7a9.5 9.5 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    check: '<path d="M5 12l5 5 9-10"/>'
+  };
+  const ic = (name, cls = 'ic-v152') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${I[name]}</svg>`;
+  const TABS = [['feed', 'Лента', 'feed', 'Лента'], ['map', 'Карта спроса', 'map', 'Карта'], ['stars', 'Созвездия', 'stars', 'Созвездия']];
+
+  const S = {
+    tab: ['feed', 'map', 'stars'].includes(stored('gimmi-catalog-tab-v152')) ? stored('gimmi-catalog-tab-v152') : 'feed',
+    sort: stored('gimmi-catalog-sort-v152') === 'chance' ? 'chance' : 'default',
+    rows: [], cards: new Map(), same: new Map(), open: new Set(), loading: false, failedAt: 0,
+    map: { days: 7, city: '', data: null, key: '', busy: false, failed: '', at: 0 },
+    stars: { list: null, key: '', busy: false, failed: '', at: 0 }
+  };
+  let ready = false;
+  const info = id => S.cards.get(id)?.info || null;
+  const chanceOf = row => { const x = info(row.id); return x && row.buyer_id !== me() ? Number(x.chance) : null; };
+
+  /* ---------- Разметка раздела: вкладки, заголовок ленты, панель карты и созвездий ---------- */
+  const tabs = document.createElement('div');
+  tabs.id = 'catalogTabsV152'; tabs.className = 'ctabs-v152';
+  tabs.innerHTML = `<div class="ctabs-in-v152" role="group" aria-label="Вид каталога">${TABS.map(([key, label, icon, short]) => `<button type="button" data-tab-v152="${key}" aria-pressed="false" aria-label="${label}">${ic(icon)}<span class="long-v152" aria-hidden="true">${label}</span><span class="short-v152" aria-hidden="true">${short}</span></button>`).join('')}</div>`;
+  const kinds = document.getElementById('catalogKindsV60');
+  (kinds || page.querySelector(':scope > .row') || page.firstElementChild).after(tabs);
+  const pane = document.createElement('section');
+  pane.id = 'catalogPaneV152'; pane.className = 'cpane-v152'; pane.hidden = true;
+  tabs.after(pane);
+  const head = document.createElement('div');
+  head.id = 'catalogFeedHeadV152'; head.className = 'fhead-v152';
+  (page.querySelector('.view-row-v69') || document.getElementById('catalogFilterSummary') || list).before(head);
+
+  /* Карточки в ленте каталога идут одной колонкой на телефоне и двумя на широком экране; прежний выбор «плитка/список»
+     сохраняется и снова действует в разделе «Вместе» и на главной. */
+  const savedView = () => { try { return localStorage.getItem('gimi-catalog-view-v69') === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } };
+
+  function paintFrame() {
+    const on = wishesKind();
+    tabs.hidden = !on;
+    if (!on) {
+      delete page.dataset.tabV152; pane.hidden = true; head.hidden = true;
+      if (list.dataset.viewV69 !== savedView() && list.dataset.v152View) list.dataset.viewV69 = savedView();
+      delete list.dataset.v152View;
+      return false;
+    }
+    page.dataset.tabV152 = S.tab;
+    list.dataset.v152View = '1';
+    if (list.dataset.viewV69 !== 'list') list.dataset.viewV69 = 'list';
+    for (const b of tabs.querySelectorAll('[data-tab-v152]')) b.setAttribute('aria-pressed', String(b.dataset.tabV152 === S.tab));
+    pane.hidden = S.tab === 'feed';
+    head.hidden = S.tab !== 'feed';
+    return true;
+  }
+
+  /* ---------- Карточка желания ---------- */
+  function ago(iso) {
+    const t = Date.parse(iso); if (!Number.isFinite(t)) return '';
+    const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    if (m < 1) return 'только что';
+    if (m < 60) return m + ' мин назад';
+    const hrs = Math.round(m / 60); if (hrs < 24) return hrs + ' ч назад';
+    const d = Math.round(hrs / 24); if (d < 31) return words(d, 'день', 'дня', 'дней') + ' назад';
+    return new Date(t).toLocaleDateString('ru-RU');
+  }
+  const shortDate = day => { const d = new Date(day + (day.length === 10 ? 'T12:00:00' : '')); return Number.isFinite(+d) ? d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '') : ''; };
+  function statusOf(r) {
+    const deal = (typeof deals !== 'undefined' && Array.isArray(deals) ? deals : []).find(d => d.request_id === r.id);
+    if (r.is_hidden) return 'Скрыта модератором';
+    if (deal) return deal.status === 'completed' ? 'Сделка завершена' : deal.status === 'cancelled' ? 'Сделка отменена' : 'Продавец выбран';
+    if (typeof requestLifetimeExpired === 'function' && requestLifetimeExpired(r)) return 'Срок актуальности истёк';
+    return r.status === 'closed' ? 'Закрыта' : '';
+  }
+  function termFact(r) {
+    const end = typeof purchaseEndV149 === 'function' ? purchaseEndV149(r) : '';
+    if (end) {
+      const today = typeof dayV149 === 'function' ? dayV149() : new Date().toISOString().slice(0, 10);
+      return ['Срок', end < today ? 'прошёл' : end === today ? 'сегодня' : 'до ' + shortDate(end)];
+    }
+    if (r.expires_at) return ['Актуально', 'до ' + shortDate(r.expires_at)];
+    return null;
+  }
+  const showsSame = x => x && (x.derived ? x.n >= 2 : x.n >= 1);
+  function sameFact(r) {
+    const x = S.same.get(r.id);
+    if (!showsSame(x)) return '';
+    return `<div title="Отдельные активные запросы, созданные кнопкой «Хочу то же» с этой карточки"><span class="lbl-v152">Хотят то же</span><b>${Number(x.n)}</b></div>`;
+  }
+  function ring(p) {
+    const c = 2 * Math.PI * 12, v = Math.max(0, Math.min(100, p));
+    return `<svg class="ring-v152" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" class="tr"/><circle cx="16" cy="16" r="12" class="fl" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}"/></svg>`;
+  }
+  function dyn(r) {
+    const mine = r.buyer_id === me(), x = info(r.id), cached = S.cards.has(r.id);
+    const offered = !mine && typeof myOfferForRequest === 'function' && signedIn() && !!myOfferForRequest(r.id);
+    if (mine) return '';
+    if (!x) {
+      if (cached) return '';
+      return `<div class="wmid-v152"><span class="wslots-v152 muted">${S.failedAt ? 'Сведения о предложениях сейчас недоступны' : 'Считаем предложения…'}</span></div>`;
+    }
+    const n = Math.max(0, Number(x.offers) || 0);
+    const slots = mine ? (n ? `Предложений: <b>${n}</b>` : 'Предложений пока нет')
+      : offered ? `${ic('check')}Ты уже предложил цену · всего предложений: <b>${n}</b>`
+      : n ? `Предложений: <b>${n}</b> · твоё будет ${n + 1}-м` : 'Предложений пока нет — <b>твоё будет первым</b>';
+    let chance = '';
+    if (!mine && Number.isFinite(Number(x.chance))) {
+      const ch = Math.round(Number(x.chance)), factors = Array.isArray(x.factors) ? x.factors : [];
+      chance = `<details class="wchance-v152" data-chance-v152="${h(r.id)}"${S.open.has(r.id) ? ' open' : ''}><summary aria-label="Шанс сделки ${ch}%. Почему такая оценка">${ring(ch)}<span>Шанс <b>${ch}%</b></span><span class="why-l-v152">почему</span>${ic('down')}</summary>`
+        + `<div class="why-v152"><p class="small muted">Начинаем с 50% и учитываем признаки желания:</p>${factors.length ? factors.map(f => { const w = Math.round(Number(f.w) || 0); return `<div class="wf-v152${w < 0 ? ' neg' : ''}"><span class="l">${h(f.t)}</span><span class="bar"><i style="width:${Math.min(100, Math.abs(w) / 15 * 100).toFixed(0)}%"></i></span><b>${w > 0 ? '+' : '−'}${Math.abs(w)}</b></div>`; }).join('') : '<p class="small">Особых признаков нет — средняя оценка.</p>'}<p class="fn">Оценка по признакам желания, а не гарантия сделки. Итог — от 5 до 95%.</p></div></details>`;
+    }
+    return `<div class="wmid-v152"><span class="wslots-v152">${slots}</span>${chance}</div>`;
+  }
+  function actions(r) {
+    const mine = r.buyer_id === me(), id = h(r.id);
+    if (mine) return `<div class="wacts-v152"><button type="button" class="btn primary-v152" onclick="showRequest('${id}')">Открыть желание</button><span class="wicons-v152">%ICONS%</span></div>`;
+    const open = r.status === 'open' && !r.is_hidden && (typeof requestIsCurrent !== 'function' || requestIsCurrent(r));
+    const offered = signedIn() && typeof myOfferForRequest === 'function' && !!myOfferForRequest(r.id);
+    const first = !open ? `<button type="button" class="btn ghost" onclick="showRequest('${id}')">Подробнее</button>`
+      : offered ? `<button type="button" class="btn ghost" onclick="showRequest('${id}')">Моё предложение</button>`
+      : `<button type="button" class="btn primary-v152" onclick="${signedIn() && typeof quickV149 === 'function' ? 'quickV149' : 'openOffer'}('${id}')">Предложить</button>`;
+    const later = open && !offered && signedIn() && typeof laterV149 === 'function'
+      ? `<button type="button" class="btn ghost icon-v152" aria-label="Напомнить позже" title="Напомнить позже" onclick="laterV149('${id}')">${ic('clock')}</button>` : '';
+    const same = open ? `<button type="button" class="btn ghost" data-same-v108="${id}">${ic('plus')}Хочу то же</button>` : '';
+    const hide = `<button type="button" class="btn ghost hide-v152" aria-label="Скрыть это желание из ленты" title="Скрыть из ленты" onclick="${signedIn() && typeof hideDiscoveryRequest === 'function' ? `hideDiscoveryRequest('${id}',this)` : 'requireAuth()'}">${ic('eyeoff')}<span>Скрыть</span></button>`;
+    return `<div class="wacts-v152">${first}${same}<span class="wicons-v152">${later}${hide}%ICONS%</span></div>`;
+  }
+  const actsOf = r => actions(r).replace('%ICONS%', typeof wishMenuV34 === 'function' ? wishMenuV34(r) : '');
+  function cardV152(r) {
+    const id = h(r.id), mine = r.buyer_id === me(), status = statusOf(r), term = termFact(r);
+    const many = typeof quantityForV55 === 'function' && quantityForV55(r) > 1;
+    const tags = [
+      typeof urgentV149 === 'function' && urgentV149(r) ? '<span class="tag-v152 hot">Срочно</span>' : '',
+      typeof quantityMarkupV55 === 'function' ? quantityMarkupV55(r) : '',
+      typeof auctionFeedBadgeMarkup === 'function' ? auctionFeedBadgeMarkup(r) : ''
+    ].join('');
+    return `<article class="card wish-card wcard-v152" data-wish-id="${id}">`
+      + `<div class="wish-top wtop-v152"><span class="pill-v152">${h(r.category || 'Другое')}</span><span class="where-v152">${h(r.city || 'Город не указан')}</span><span class="ago-v152">${h(ago(r.created_at))}</span>${mine ? '<span class="chip">Моё</span>' : ''}${status ? `<span class="chip">${h(status)}</span>` : ''}</div>`
+      + `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" onclick="showRequest('${id}')">${h(r.title)}</button></h3>`
+      + `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b></div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div></div>`
+      + `<div class="wphoto-v152">${typeof requestPhotosMarkup === 'function' ? requestPhotosMarkup(r, true) : ''}</div></div>`
+      + (tags ? `<div class="wtags-v152">${tags}</div>` : '')
+      + (html => `<div data-wdyn-v152="${id}" data-sig="${hash(html)}">${html}</div>`)(dyn(r))
+      + (mine && typeof wishActivityMarkupV32 === 'function' ? wishActivityMarkupV32(r) : '')
+      + (acts => `<div data-wact-v152="${id}" data-sig="${hash(acts)}">${acts}</div></article>`)(actsOf(r));
+  }
+
+  /* ---------- Подмена карточки и порядок «по шансу» только в ленте желаний каталога ---------- */
+  const baseMarkup = catalogMarkupV62;
+  catalogMarkupV62 = function (rows, kind) {
+    if (kind !== 'wishes' || !wishesKind() || !ready) return baseMarkup.apply(this, arguments);
+    S.rows = rows;
+    const out = S.sort === 'chance' ? rows.map((row, i) => [row, i]).sort((a, b) => (chanceOf(b[0]) ?? -1) - (chanceOf(a[0]) ?? -1) || a[1] - b[1]).map(x => x[0]) : rows;
+    return baseMarkup.call(this, out, kind, cardV152);
+  };
+
+  /* ---------- Данные карточек: число предложений, шанс и «Хочу то же» ---------- */
+  async function ensureCards() {
+    if (S.loading || !dbReady() || !onCatalog() || S.tab !== 'feed' || !wishesKind()) return;
+    if (S.failedAt && Date.now() - S.failedAt < 60000) return;
+    const now = Date.now();
+    const need = S.rows.slice(0, 600).map(r => r.id).filter(id => UUID.test(String(id)) && (!S.cards.has(id) || now - S.cards.get(id).at > 120000));
+    if (!need.length) return;
+    S.loading = true;
+    let changed = false;
+    try {
+      for (let i = 0; i < need.length; i += 100) {
+        const batch = need.slice(i, i + 100);
+        const [cards, same] = await Promise.all([
+          db.rpc('gimmi_catalog_v152', { p_action: 'cards', p_data: { ids: batch } }),
+          db.rpc('gimi_same_counts_v108', { p_ids: batch }).then(x => x, () => ({ error: true }))
+        ]);
+        if (cards.error) throw cards.error;
+        const at = Date.now();
+        for (const id of batch) S.cards.set(id, { info: cards.data?.[id] || null, at });
+        if (!same.error) for (const id of batch) S.same.set(id, same.data?.[id] || null);
+        changed = true;
+      }
+      S.failedAt = 0;
+    } catch { S.failedAt = Date.now(); }
+    finally { S.loading = false; }
+    if (!onCatalog() || !wishesKind()) return;
+    if (changed && S.sort === 'chance') renderCatalog(); else { paintDyn(); paintHead(); }
+  }
+  function paintDyn() {
+    const rows = new Map(S.rows.map(r => [r.id, r]));
+    for (const card of list.querySelectorAll(':scope > .wcard-v152[data-wish-id]')) {
+      const r = rows.get(card.dataset.wishId); if (!r) continue;
+      const box = card.querySelector('[data-wdyn-v152]'), html = dyn(r), dsig = hash(html);
+      if (box && box.dataset.sig !== dsig) { box.innerHTML = html; box.dataset.sig = dsig; }
+      const acts = card.querySelector('[data-wact-v152]'), ah = actsOf(r), sig = hash(ah);
+      if (acts && acts.dataset.sig !== sig && !acts.contains(document.activeElement)) { acts.innerHTML = ah; acts.dataset.sig = sig; }
+      const same = card.querySelector('[data-wsame-v152]'), fact = sameFact(r);
+      if (same && same.innerHTML !== fact) same.innerHTML = fact;
+    }
+  }
+  function paintHead() {
+    if (S.tab !== 'feed') return;
+    const rows = S.rows, others = rows.filter(r => r.buyer_id !== me());
+    const known = others.map(r => info(r.id)).filter(Boolean);
+    const zero = known.filter(x => Number(x.offers) === 0).length;
+    const avg = known.length ? Math.round(known.reduce((s, x) => s + Number(x.chance || 0), 0) / known.length) : null;
+    const v76 = page.dataset.mapV76 === '1';
+    const sub = !rows.length ? 'Под эти условия желаний нет' : [words(rows.length, 'желание', 'желания', 'желаний') + (rows.length > 600 ? ' (считаем первые 600)' : ''), known.length ? 'без предложений ' + zero : '', avg != null ? 'средний шанс ' + avg + '%' : ''].filter(Boolean).join(' · ');
+    const html = `<div><h3>${v76 ? 'Бюджет × конкуренция' : S.sort === 'chance' ? 'Лента по шансу сделки' : 'Лента желаний'}</h3><p class="small muted">${h(sub)}</p></div>`
+      + (v76 ? '<button type="button" class="btn ghost" data-v76-off-v152>Показать карточки</button>'
+        : `<label class="fsort-v152"><span class="small muted">Порядок</span><select class="field" data-sort-v152 aria-label="Порядок желаний в ленте"><option value="default"${S.sort === 'default' ? ' selected' : ''}>Как в фильтрах</option><option value="chance"${S.sort === 'chance' ? ' selected' : ''}>Сначала высокий шанс</option></select></label>`);
+    if (head.dataset.sig !== html) { head.innerHTML = html; head.dataset.sig = html; }
+  }
+
+  /* ---------- Карта спроса: соты-категории в выбранном городе за период ---------- */
+  async function loadMap(force) {
+    const key = S.map.days + '|' + S.map.city.toLocaleLowerCase('ru');
+    if (!dbReady() || S.map.busy || (!force && S.map.key === key && S.map.data && Date.now() - S.map.at < 60000)) return;
+    S.map.busy = true; S.map.failed = ''; paintMap();
+    try {
+      const { data, error } = await db.rpc('gimmi_catalog_v152', { p_action: 'map', p_data: { days: S.map.days, city: S.map.city } });
+      if (error) throw error;
+      S.map.data = data; S.map.key = key; S.map.at = Date.now();
+    } catch { S.map.failed = 'Карта спроса сейчас недоступна. Проверь интернет и повтори.'; }
+    finally { S.map.busy = false; }
+    paintMap();
+  }
+  function hexes(cats) {
+    const width = Math.min(820, pane.clientWidth || page.clientWidth || 360), cols = width < 440 ? 2 : width < 720 ? 3 : 4, top = Math.max(1, ...cats.map(c => Number(c.n) || 0));
+    const rows = [];
+    for (let i = 0; i < cats.length; i += cols) rows.push(cats.slice(i, i + cols));
+    return `<div class="hex-v152" style="--cols:${cols}">${rows.map((row, ri) => `<div class="hexrow-v152${ri % 2 ? ' odd' : ''}">${row.map(c => {
+      const n = Number(c.n) || 0, p = Math.round(18 + 72 * n / top), free = Number(c.no_offers) || 0;
+      const label = `${c.category}: ${words(n, 'желание', 'желания', 'желаний')}${free ? ', без предложений ' + free : ''}${c.budget ? ', средний бюджет ' + rub(c.budget) : ''}. Показать в ленте`;
+      return `<button type="button" class="hexcell-v152${p > 55 ? ' dark' : ''}" style="--p:${p}%" data-hex-v152="${h(c.category)}" aria-label="${h(label)}" title="${h(label)}"><span class="hc-name">${h(c.category)}</span><b>${n}</b>${c.budget ? `<span class="hc-sub">~${h(rub(c.budget))}</span>` : ''}${free ? `<i class="hc-free" aria-hidden="true">${free}</i>` : ''}</button>`;
+    }).join('')}</div>`).join('')}</div>`;
+  }
+  function paintMap() {
+    if (S.tab !== 'map') return;
+    const d = S.map.data, days = [[1, 'Сегодня'], [7, '7 дней'], [30, '30 дней']];
+    const cities = d && Array.isArray(d.cities) ? d.cities : [];
+    const scope = S.map.city ? `в городе ${S.map.city}` : 'во всех городах';
+    let body;
+    if (S.map.failed) body = `<div class="empty"><p>${h(S.map.failed)}</p><button type="button" class="btn ghost" data-map-retry-v152>Повторить</button></div>`;
+    else if (!d) body = '<div class="mskel-v152" aria-busy="true"><span></span><span></span><span></span></div>';
+    else if (!d.cats?.length) body = `<div class="empty"><p>За этот период ${h(scope)} новых открытых желаний нет.</p><p class="small muted">Попробуй период подлиннее или другой город.</p></div>`;
+    else body = `<p class="msum-v152"><b>${words(Number(d.total) || 0, 'желание', 'желания', 'желаний')}</b> ${h(scope)} · без предложений <b>${Number(d.no_offers) || 0}</b></p>${hexes(d.cats)}<p class="small muted mlegend-v152"><span class="lg-cell"></span> темнее — больше желаний · <span class="lg-free">N</span> ещё без предложений · ~ средний бюджет. Нажми на соту — лента покажет эту категорию.</p>`;
+    pane.innerHTML = `<div class="phead-v152"><h3>Карта спроса</h3><p class="small muted">Что ищут покупатели прямо сейчас: только открытые желания, только числа — без имён и контактов.</p></div>`
+      + `<div class="mchips-v152" role="group" aria-label="Период">${days.map(([v, l]) => `<button type="button" class="chip-v152" data-days-v152="${v}" aria-pressed="${S.map.days === v}">${l}</button>`).join('')}</div>`
+      + `<div class="mchips-v152 scroll" role="group" aria-label="Город"><button type="button" class="chip-v152" data-city-v152="" aria-pressed="${!S.map.city}">Все города</button>${cities.map(c => `<button type="button" class="chip-v152" data-city-v152="${h(c.city)}" aria-pressed="${S.map.city.toLocaleLowerCase('ru') === String(c.city).toLocaleLowerCase('ru')}">${h(c.city)} <span class="muted">${Number(c.n) || 0}</span></button>`).join('')}${S.map.city && !cities.some(c => String(c.city).toLocaleLowerCase('ru') === S.map.city.toLocaleLowerCase('ru')) ? `<button type="button" class="chip-v152" data-city-v152="${h(S.map.city)}" aria-pressed="true">${h(S.map.city)}</button>` : ''}</div>`
+      + `<div class="mbody-v152" aria-live="polite" aria-busy="${S.map.busy}">${body}</div>`
+      + (page.querySelector('[data-map-v76]') ? '<button type="button" class="btn ghost block mv76-v152" data-v76-on-v152>Другой разрез: бюджет × конкуренция</button>' : '');
+  }
+
+  /* ---------- Созвездия: группы покупателей, которым выгоднее купить вместе ---------- */
+  const STATUS = { collecting: 'Сбор участников', offer: 'Есть предложение', threshold: 'Порог достигнут', confirming: 'Подтверждение', completed: 'Завершено', expired: 'Истекло' };
+  async function loadStars(force) {
+    const S2 = S.stars, city = typeof catalogFilterV2321 !== 'undefined' ? String(catalogFilterV2321.city || '').trim() : '';
+    const key = me() + '|' + city;
+    if (!signedIn() || !window.starsV151 || S2.busy || (!force && S2.key === key && S2.list && Date.now() - S2.at < 60000)) return;
+    S2.busy = true; S2.failed = ''; paintStars();
+    try {
+      const [list, screens] = await Promise.all([window.starsV151.call('demand', city ? { city } : {}), window.starsV151.screens().catch(() => null)]);
+      if (key !== me() + '|' + city) return;
+      S2.list = Array.isArray(list) ? list : []; S2.sky = screens?.sky || null; S2.key = key; S2.city = city; S2.at = Date.now();
+    } catch (e) { S2.failed = e?.message && /[а-яё]/i.test(e.message) ? e.message : 'Созвездия сейчас недоступны. Проверь интернет и повтори.'; }
+    finally { S2.busy = false; }
+    paintStars();
+  }
+  function starCard(x) {
+    const st = x.stats || {}, sky = S.stars.sky, active = Number(st.active) || 0, people = Number(st.participants) || 0;
+    const pic = sky ? sky(x.id, { active, pending: Number(st.pending) || 0, interested: Math.max(0, (Number(st.interested) || 0) - people), w: 240, h: 96, label: words(people, 'участник', 'участника', 'участников') }) : '';
+    return `<article class="card scard-v152">${pic ? `<div class="ssky-v152">${pic}</div>` : ''}<div class="sbody-v152"><span class="small muted">${h(STATUS[x.status] || '')}${x.place ? ' · ' + h(x.place) : ''}</span><h4>${h(x.title)}</h4>`
+      + `<p class="small muted">${words(people, 'участник', 'участника', 'участников')}${st.units_interested ? ' · ' + Number(st.units_interested) + ' шт. в спросе' : ''}${st.budget_min ? ` · бюджеты ${h(rub(st.budget_min))}–${h(rub(st.budget_max))}` : ''}</p>`
+      + (x.my_offer ? `<p class="small"><b>Твоё предложение:</b> ${x.my_offer.current_price != null ? 'сейчас ' + h(rub(x.my_offer.current_price)) : 'ступень ещё не набрана'}</p>` : '')
+      + `<button type="button" class="btn ghost block" data-sv151-open="${h(x.id)}">Открыть</button></div></article>`;
+  }
+  function paintStars() {
+    if (S.tab !== 'stars') return;
+    const S2 = S.stars, intro = `<div class="phead-v152"><h3>Созвездия</h3><p class="small muted">Покупатели с похожими желаниями объединяются — продавец даёт цену ниже за объём, и всем выходит дешевле. Чем больше участников, тем ниже ступень цены.</p></div>`;
+    if (!signedIn()) {
+      pane.innerHTML = intro + '<div class="empty sguest-v152"><p>Войди, чтобы видеть группы покупателей, присоединяться к ним и делать групповые предложения.</p><button type="button" class="btn" data-stars-login-v152>Войти</button></div>';
+      return;
+    }
+    if (!window.starsV151) { pane.innerHTML = intro + '<div class="empty"><p>Раздел созвездий сейчас недоступен.</p></div>'; return; }
+    let body;
+    if (S2.failed) body = `<div class="empty"><p>${h(S2.failed)}</p><button type="button" class="btn ghost" data-stars-retry-v152>Повторить</button></div>`;
+    else if (!S2.list) body = '<div class="mskel-v152" aria-busy="true"><span></span><span></span></div>';
+    else if (!S2.list.length) body = `<div class="empty"><p>Сейчас нет открытых созвездий${S2.city ? ' в городе ' + h(S2.city) : ''}.</p><p class="small muted">Созвездие появляется, когда хотя бы трое покупателей ищут похожий товар в одном городе или регионе с похожим бюджетом.</p></div>`;
+    else body = `<p class="small muted">Только числа: участники, объём и округлённые бюджеты — без имён и ссылок на желания.${S2.city ? ' Город из фильтров: ' + h(S2.city) + '.' : ''}</p><div class="scards-v152">${S2.list.map(starCard).join('')}</div>`;
+    pane.innerHTML = intro + `<div class="sacts-v152"><button type="button" class="btn ghost" data-stars-mine-v152>Мои созвездия</button></div><div aria-live="polite" aria-busy="${S2.busy}">${body}</div>`;
+  }
+
+  /* ---------- Каталог: прежняя отрисовка + вкладки ---------- */
+  const baseRender = renderCatalog;
+  renderCatalog = function () {
+    const out = baseRender.apply(this, arguments);
+    if (!ready) return out;
+    try {
+      if (paintFrame()) {
+        if (S.tab === 'feed') { paintHead(); void ensureCards(); }
+        else if (S.tab === 'map') { paintMap(); if (onCatalog()) void loadMap(); }
+        else { paintStars(); if (onCatalog()) void loadStars(); }
+      }
+    } catch (e) { if (typeof console !== 'undefined') console.warn('catalog v152', e); }
+    return out;
+  };
+  function setTab(tab) {
+    if (!TABS.some(t => t[0] === tab)) return;
+    S.tab = tab; store('gimmi-catalog-tab-v152', tab);
+    renderCatalog();
+    if (tab !== 'feed') pane.scrollIntoView?.({ block: 'nearest' });
+  }
+
+  /* ---------- Действия ---------- */
+  page.addEventListener('click', event => {
+    const t = event.target.closest?.('button[data-tab-v152],[data-days-v152],[data-city-v152],[data-hex-v152],[data-map-retry-v152],[data-stars-retry-v152],[data-stars-login-v152],[data-stars-mine-v152],[data-v76-on-v152],[data-v76-off-v152]');
+    if (!t || !page.contains(t)) return;
+    if (t.dataset.tabV152) {
+      if (t.dataset.tabV152 === 'feed' && S.tab === 'feed' && page.dataset.mapV76 === '1') page.querySelector('[data-map-v76]')?.click();
+      return setTab(t.dataset.tabV152);
+    }
+    if (t.dataset.daysV152) { S.map.days = Number(t.dataset.daysV152) || 7; return void loadMap(); }
+    if (t.matches('[data-city-v152]')) { S.map.city = t.dataset.cityV152 || ''; return void loadMap(); }
+    if (t.matches('[data-map-retry-v152]')) return void loadMap(true);
+    if (t.matches('[data-stars-retry-v152]')) return void loadStars(true);
+    if (t.matches('[data-stars-login-v152]')) { if (typeof requireAuth === 'function') requireAuth(); return; }
+    if (t.matches('[data-stars-mine-v152]')) return void window.starsV151?.openMine?.();
+    if (t.matches('[data-v76-on-v152]')) { S.tab = 'feed'; store('gimmi-catalog-tab-v152', 'feed'); if (page.dataset.mapV76 !== '1') page.querySelector('[data-map-v76]')?.click(); else renderCatalog(); return; }
+    if (t.matches('[data-v76-off-v152]')) { page.querySelector('[data-map-v76]')?.click(); return; }
+    if (t.dataset.hexV152 != null && typeof catalogFilterV2321 !== 'undefined') {
+      const f = catalogFilterV2321;
+      f.category = t.dataset.hexV152; f.brand = ''; f.model = ''; f.details = {};
+      if (S.map.city) f.city = S.map.city;
+      if (typeof toast === 'function') toast(`Лента: ${t.dataset.hexV152}${S.map.city ? ', ' + S.map.city : ''}. Условие можно убрать в фильтрах.`);
+      setTab('feed');
+      list.scrollIntoView?.({ block: 'start' });
+    }
+  });
+  page.addEventListener('change', event => {
+    const sel = event.target.closest?.('[data-sort-v152]');
+    if (!sel) return;
+    S.sort = sel.value === 'chance' ? 'chance' : 'default';
+    store('gimmi-catalog-sort-v152', S.sort === 'chance' ? 'chance' : null);
+    renderCatalog();
+  });
+  list.addEventListener('toggle', event => {
+    const d = event.target; if (!d.matches?.('[data-chance-v152]')) return;
+    if (d.open) S.open.add(d.dataset.chanceV152); else S.open.delete(d.dataset.chanceV152);
+  }, true);
+  /* Нажатие на свободное место карточки открывает желание — как раньше в плитке. */
+  list.addEventListener('click', event => {
+    if (event.defaultPrevented) return;
+    const card = event.target.closest?.('.wcard-v152[data-wish-id]');
+    if (!card || event.target.closest('button,a,input,select,textarea,label,details,summary')) return;
+    if (typeof showRequest === 'function') showRequest(card.dataset.wishId);
+  });
+  list.addEventListener('keydown', event => {
+    const card = event.target;
+    if (event.key === 'Enter' && card.matches?.('.wcard-v152[data-wish-id]') && typeof showRequest === 'function') { event.preventDefault(); showRequest(card.dataset.wishId); }
+  });
+  /* Предложения продавца приходят своим запросом и могут прийти позже ленты: тогда обновляем строку и кнопки карточек. */
+  let offersRef = null;
+  setInterval(() => {
+    if (!ready || document.hidden || !onCatalog() || S.tab !== 'feed' || typeof offers === 'undefined' || offers === offersRef) return;
+    offersRef = offers; paintDyn();
+  }, 1500);
+  /* Ширина влияет на число сот в ряду. */
+  let resizeTimer = 0;
+  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (S.tab === 'map' && onCatalog()) paintMap(); }, 200); });
+
+  /* ---------- Запуск: ждём стили (они приходят отдельным файлом без блокировки), затем перерисовываем каталог ---------- */
+  const styled = () => getComputedStyle(page).getPropertyValue('--catalog-v152').trim() === '1';
+  const started = Date.now();
+  function start() {
+    if (!styled() && Date.now() - started < 8000) return void setTimeout(start, 120);
+    ready = true;
+    window.catalogFeedV152 = { tab: () => S.tab, setTab, state: () => ({ tab: S.tab, sort: S.sort, cards: S.cards.size, failedAt: S.failedAt }), refresh: () => { S.cards.clear(); S.same.clear(); S.map.data = null; S.stars.list = null; renderCatalog(); } };
+    renderCatalog();
+  }
+  start();
+})();
