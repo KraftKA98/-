@@ -331,7 +331,7 @@
       } finally { delete form.dataset.busy; if (submit.isConnected) submit.disabled = false; }
     });
     load(false);
-    chatTimer = setInterval(() => load(true), 10000);
+    chatTimer = setInterval(() => { if (!document.hidden) load(true); }, 10000);   // ГИММИ 151: скрытая вкладка не опрашивает
   }
 
   /* ---------- Обычный диалог: подпись сообщений сотрудников ---------- */
