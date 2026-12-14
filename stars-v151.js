@@ -1,1 +1,204 @@
-// ГИММИ 151: модуль stars (заполняется в рамках реализации пунктов аудита).
+/* ГИММИ 151 · CL-017 «Созвездия» и CL-022 «Групповые предложения» — лёгкая часть, грузится со страницей.
+   Здесь только: плашки на карточках своих желаний, ссылка #star/<id>, пункты меню и раздел в кабинете продавца.
+   Сами экраны (страница созвездия, спрос для продавцов, форма предложения со ступенями) — в stars-screens-v151.js,
+   он загружается при первом открытии. Данные — только через public.gimmi_stars_v151 (права проверяет сервер). */
+(() => {
+  'use strict';
+  if (window.starsV151) return;
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const safe = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const signedIn = () => typeof user !== 'undefined' && !!user;
+  const ready = () => typeof db !== 'undefined' && !!db;
+  const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
+  const rub = n => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽';
+  const ICON = '<svg class="sv151-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 7.5l9-2.2M7 8.4l7.6 7.2M13.2 17.2l-6.4.7"/><circle cx="6" cy="7.4" r="2.1"/><circle cx="17.2" cy="5" r="1.6"/><circle cx="15.6" cy="16.4" r="2.6"/><circle cx="5.6" cy="18" r="1.4"/></svg>';
+
+  /* ---------- Ленивая загрузка экранов ---------- */
+  let screensWork = null;
+  function screens() {
+    if (window.starsScreensV151) return Promise.resolve(window.starsScreensV151);
+    if (!screensWork) screensWork = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = './stars-screens-v151.js?v=151';
+      script.onload = () => window.starsScreensV151 ? resolve(window.starsScreensV151) : reject(new Error('Раздел не загрузился'));
+      script.onerror = () => { script.remove(); screensWork = null; reject(new Error('Проверь интернет и повтори.')); };
+      document.head.append(script);
+    });
+    return screensWork;
+  }
+  async function call(action, data = {}) {
+    const { data: out, error } = await db.rpc('gimmi_stars_v151', { p_action: action, p_data: data });
+    if (error) throw error;
+    return out;
+  }
+  function guest(id) {
+    if (typeof modal !== 'function') return;
+    modal({ title: '✨ Созвездие', body: `<section class="sv151-guest"><div class="sv151-guest-sky" aria-hidden="true">${ICON}</div><h3>Покупатели объединяются, чтобы купить выгоднее</h3><p class="muted">Созвездие собирает людей с похожими желаниями. Продавцы видят только число участников и общий объём — и делают групповое предложение со ступенями цены.</p><p class="small muted">Войди, чтобы увидеть, подходит ли тебе это созвездие. Присоединиться можно только со своим желанием.</p><button type="button" class="btn block" data-sv151-login="${safe(id)}">Войти</button></section>` });
+  }
+  async function open(id) {
+    if (!UUID.test(String(id || ''))) return typeof toast === 'function' && toast('Ссылка на созвездие повреждена');
+    if (!signedIn()) { try { sessionStorage.setItem('gimmi-star-v151', id); } catch {} return guest(id); }
+    try { (await screens()).openStar(id); } catch (e) { if (typeof toast === 'function') toast(e.message || 'Не удалось открыть созвездие'); }
+  }
+  async function openMine() { if (typeof requireAuth === 'function' && !requireAuth()) return; try { (await screens()).openMine(); } catch (e) { toast(e.message || 'Ошибка'); } }
+  async function openDemand() { if (typeof requireAuth === 'function' && !requireAuth()) return; try { (await screens()).openDemand(); } catch (e) { toast(e.message || 'Ошибка'); } }
+
+  /* ---------- Плашки на своих желаниях ---------- */
+  const cache = new Map();
+  let timer = 0, loading = false;
+  const own = id => signedIn() && Array.isArray(typeof requests !== 'undefined' ? requests : null) && requests.some(r => r.id === id && r.buyer_id === user.id && r.status === 'open');
+  function text(info) {
+    const st = info.stats || {}, n = Number(st.participants) || 0, more = Math.max(0, (Number(st.interested) || 0) - 1);
+    if (info.role === 'member') return `В созвездии «${info.title}» · ${n} ${plural(n, 'участник', 'участника', 'участников')}`;
+    if (info.role === 'pending') return `В созвездии «${info.title}» · участие ждёт подтверждения`;
+    return `Ещё ${more} ${plural(more, 'покупатель хочет', 'покупателя хотят', 'покупателей хотят')} то же — объединиться?`;
+  }
+  function plaque(id, info) {
+    const price = info.best_price != null ? `<span class="sv151-plaque-price">от ${safe(rub(info.best_price))} в группе</span>` : (Number(info.offers) ? '<span class="sv151-plaque-price">есть групповое предложение</span>' : '');
+    return `<button type="button" class="sv151-plaque" data-sv151-plaque="${safe(id)}" data-sv151-open="${safe(info.star_id)}" data-role="${safe(info.role)}">${ICON}<span class="sv151-plaque-text">${safe(text(info))}</span>${price}</button>`;
+  }
+  function paint() {
+    if (!signedIn()) { document.querySelectorAll('[data-sv151-plaque],[data-sv151-box]').forEach(n => n.remove()); return; }
+    for (const card of document.querySelectorAll('[data-wish-id]')) {
+      const id = card.dataset.wishId, info = cache.get(id)?.info, old = card.querySelector(':scope [data-sv151-plaque]');
+      if (!info) { old?.remove(); continue; }
+      const html = plaque(id, info);
+      if (old && old.outerHTML === html) continue;
+      const tpl = document.createElement('template'); tpl.innerHTML = html;
+      if (old) old.replaceWith(tpl.content.firstElementChild);
+      else (card.querySelector('.wish-meta') || card.querySelector('h3') || card.firstElementChild)?.insertAdjacentElement('afterend', tpl.content.firstElementChild);
+    }
+    const box = document.querySelector('#modal [data-sv151-box]');
+    if (box) {
+      const id = box.dataset.sv151Box, info = cache.get(id)?.info;
+      if (!info) { box.hidden = true; return; }
+      box.hidden = false;
+      const st = info.stats || {}, n = Number(st.participants) || 0, interested = Number(st.interested) || 0;
+      const lead = info.role === 'member' ? 'Ты в созвездии' : info.role === 'pending' ? 'Участие ждёт подтверждения' : 'Можно купить вместе';
+      const price = info.best_price != null ? ` Лучшая цена в группе сейчас — ${safe(rub(info.best_price))} за штуку.` : Number(info.offers) ? ' Продавец уже сделал групповое предложение — цена снижается по ступеням.' : '';
+      const body = info.role === 'candidate'
+        ? `Ещё ${Math.max(0, interested - 1)} ${plural(Math.max(0, interested - 1), 'покупатель ищет', 'покупателя ищут', 'покупателей ищут')} «${safe(info.title)}».${price || ' Объединитесь добровольно — продавцы увидят только число участников и сделают групповое предложение со ступенями цены.'}`
+        : `${n} ${plural(n, 'участник', 'участника', 'участников')} · «${safe(info.title)}».` + price;
+      box.innerHTML = `<div class="sv151-box-head">${ICON}<b>${safe(lead)}</b></div><p class="small">${body}</p><button type="button" class="btn ${info.role === 'candidate' ? '' : 'ghost'} block" data-sv151-open="${safe(info.star_id)}">${info.role === 'candidate' ? 'Посмотреть и присоединиться' : 'Открыть созвездие'}</button>`;
+    }
+  }
+  async function fill() {
+    if (loading || !ready() || !signedIn()) { paint(); return; }
+    const ids = [...new Set([...document.querySelectorAll('[data-wish-id]')].map(n => n.dataset.wishId).concat([document.querySelector('#modal [data-sv151-box]')?.dataset.sv151Box]))]
+      .filter(id => UUID.test(String(id)) && own(id));
+    const need = ids.filter(id => { const c = cache.get(id); return !c || Date.now() - c.at > 60000; }).slice(0, 100);
+    if (need.length) {
+      loading = true;
+      try {
+        const data = await call('for_requests', { ids: need });
+        const at = Date.now();
+        for (const id of need) cache.set(id, { info: data?.[id] || null, at });
+      } catch { for (const id of need) cache.set(id, { info: null, at: Date.now() - 45000 }); }
+      finally { loading = false; }
+    }
+    paint();
+  }
+  const schedule = (delay = 300) => { clearTimeout(timer); timer = setTimeout(() => void fill(), delay); };
+
+  /* Блок в открытом своём желании. */
+  function addBox(id) {
+    const box = document.getElementById('modal');
+    if (!box || !own(id) || box.querySelector('[data-sv151-box]')) return;
+    const wrap = document.createElement('section');
+    wrap.className = 'sv151-box'; wrap.dataset.sv151Box = id; wrap.hidden = true; wrap.setAttribute('aria-live', 'polite');
+    const anchor = box.querySelector('.request-price-v49');
+    if (anchor) anchor.insertAdjacentElement('afterend', wrap); else (box.querySelector('.modalhead') || box.firstElementChild)?.insertAdjacentElement('afterend', wrap);
+    schedule(50);
+  }
+  if (typeof showRequest === 'function' && !showRequest.starsV151) {
+    const base = showRequest;
+    showRequest = function (id) {
+      const result = base.apply(this, arguments);
+      try { addBox(id); } catch {}
+      for (const delay of [280, 750]) setTimeout(() => { try { addBox(id); } catch {} }, delay);
+      return result;
+    };
+    showRequest.starsV151 = true;
+  }
+  new MutationObserver(records => {
+    if (records.some(r => [...r.addedNodes].some(n => n.nodeType === 1 && (n.matches?.('[data-wish-id]') || n.querySelector?.('[data-wish-id]'))))) schedule();
+  }).observe(document.body, { childList: true, subtree: true });
+
+  /* ---------- Клики ---------- */
+  document.addEventListener('click', event => {
+    const target = event.target.closest('[data-sv151-open],[data-sv151-login]');
+    if (!target) return;
+    event.preventDefault(); event.stopPropagation();
+    if (target.dataset.sv151Login) { if (typeof closeModal === 'function') closeModal(); if (typeof openAuth === 'function') openAuth(); return; }
+    void open(target.dataset.sv151Open);
+  }, true);
+
+  /* ---------- Ссылка #star/<id> ---------- */
+  const hashId = () => (location.hash.match(/^#star\/([0-9a-f-]{36})$/i) || [])[1] || null;
+  let hashTries = 0;
+  function fromHash() {
+    const id = hashId(); if (!id) return;
+    if (!ready() || (!signedIn() && hashTries < 12)) { hashTries += 1; return void setTimeout(fromHash, 400); }
+    hashTries = 0;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    void open(id);
+  }
+  window.addEventListener('hashchange', fromHash);
+  setTimeout(fromHash, 300);
+  /* Гость вошёл со страницы созвездия — возвращаем его туда. */
+  let was = signedIn();
+  setInterval(() => {
+    const now = signedIn();
+    if (now && !was) {
+      cache.clear(); schedule(600);
+      let id = null; try { id = sessionStorage.getItem('gimmi-star-v151'); sessionStorage.removeItem('gimmi-star-v151'); } catch {}
+      if (id && UUID.test(id)) setTimeout(() => void open(id), 900);
+    }
+    if (!now && was) cache.clear();
+    was = now;
+  }, 700);
+
+  /* ---------- Меню профиля и кабинет продавца ---------- */
+  if (typeof fullProfileMenuV36 === 'function' && !fullProfileMenuV36.starsV151) {
+    const base = fullProfileMenuV36;
+    fullProfileMenuV36 = function (btn) {
+      let html = base.apply(this, arguments);
+      try {
+        const add = (group, label, action) => {
+          const at = html.indexOf(`data-profile-group="${group}"`); if (at < 0) return;
+          const grid = html.indexOf('<div class="profile-menu-grid">', at); if (grid < 0) return;
+          const pos = grid + '<div class="profile-menu-grid">'.length;
+          html = html.slice(0, pos) + btn(label, action) + html.slice(pos);
+          html = html.replace(new RegExp(`(data-profile-group="${group.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">[^<]*<span class="profile-group-count">)(\\d+)`), (m, a, n) => a + (Number(n) + 1));
+        };
+        add('🛍️ Покупки', '✨ Мои созвездия', 'starsV151.openMine()');
+        add('🎯 Продажи', '✨ Созвездия · коллективный спрос', 'starsV151.openDemand()');
+      } catch {}
+      return html;
+    };
+    fullProfileMenuV36.starsV151 = true;
+  }
+  /* «Толпой»: под сделками продавца — его групповые предложения в созвездиях. */
+  if (typeof crowdLoadSellerDashboardV216 === 'function' && !crowdLoadSellerDashboardV216.starsV151) {
+    const base = crowdLoadSellerDashboardV216;
+    crowdLoadSellerDashboardV216 = async function () {
+      const result = await base.apply(this, arguments);
+      try {
+        const host = document.getElementById('crowdSellerDashboardV216');
+        if (!host || !signedIn()) { document.getElementById('starsSellerV151')?.remove(); return result; }
+        let box = document.getElementById('starsSellerV151');
+        if (!box) { box = document.createElement('section'); box.id = 'starsSellerV151'; box.className = 'sv151-seller-host'; host.insertAdjacentElement('afterend', box); }
+        const list = await call('my_offers');
+        if (!Array.isArray(list) || !list.length) {
+          box.innerHTML = `<div class="card sv151-seller-teaser"><div class="row between"><b>${ICON} Групповые предложения</b></div><p class="small muted">Созвездия — покупатели с похожими желаниями. Продавцам видно только число участников, объём и диапазон бюджетов.</p><button type="button" class="btn ghost block" onclick="starsV151.openDemand()">Коллективный спрос</button></div>`;
+          return result;
+        }
+        (await screens()).sellerDashboard(box, list);
+      } catch {}
+      return result;
+    };
+    crowdLoadSellerDashboardV216.starsV151 = true;
+  }
+
+  window.starsV151 = { open, openMine, openDemand, call, screens, refresh: () => { cache.clear(); schedule(0); }, ICON };
+})();
