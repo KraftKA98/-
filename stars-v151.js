@@ -154,7 +154,9 @@
   let repaint = 0;
   const lost = r => r.target.nodeType === 1 && (r.target.closest?.('[data-wish-id]') || [...r.removedNodes].some(n => n.nodeType === 1 && n.matches?.('[data-sv151-plaque]')));
   new MutationObserver(records => {
-    if (records.some(r => [...r.addedNodes].some(n => n.nodeType === 1 && (n.matches?.('[data-wish-id]') || n.querySelector?.('[data-wish-id]'))))) schedule();
+    // Новые карточки: плашку из кэша ставим сразу (до отрисовки кадра), иначе после каждой перерисовки списка
+    // карточка 300 мс оставалась без плашки (мигание); свежие данные догружаются отдельно.
+    if (records.some(r => [...r.addedNodes].some(n => n.nodeType === 1 && (n.matches?.('[data-wish-id]') || n.querySelector?.('[data-wish-id]'))))) { if (cache.size) paint(); schedule(); }
     else if (!repaint && cache.size && records.some(lost)) repaint = requestAnimationFrame(() => { repaint = 0; paint(); });
   }).observe(document.body, { childList: true, subtree: true });
 
