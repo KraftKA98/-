@@ -322,7 +322,8 @@ export async function handleAlice({ body, db, env = {}, log = () => {} }) {
     const short = command.split(' ').length <= 3;
     if (short && RE.exit.test(command) && !(state.step === 'confirm' && RE.yes.test(command))) return ok(reply(body, { text: T.bye, state: {}, end: true }));
 
-    const touch = await db.rpc('gimi_alice_touch_v146', { p_user_id: ids.user, p_app_id: ids.app });
+    const touchArgs = { p_user_id: ids.user, p_app_id: ids.app };
+    const touch = await db.rpc('gimi_alice_touch_v146', touchArgs).catch(() => db.rpc('gimi_alice_touch_v146', touchArgs));
     if (touch?.limited) return ok(reply(body, { text: T.busy, state }));
     if (RE.unlink.test(command)) {
       if (!touch?.linked) return ok(reply(body, { text: T.notLinkedUnlink, state: {} }));

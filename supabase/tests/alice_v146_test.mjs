@@ -56,11 +56,12 @@ check('сумма читается с пробелами', rub(20000) === '20 00
 
 // ---------- Диалог на подставной базе
 function fakeDb() {
-  const s = { links: new Map(), codes: new Map(), wishes: [], calls: [], limit: false, fail: false, publishReason: '' , profileCity: '' };
+  const s = { failOnce: false, links: new Map(), codes: new Map(), wishes: [], calls: [], limit: false, fail: false, publishReason: '' , profileCity: '' };
   const key = a => a.p_user_id || a.p_app_id;
   return { s, async rpc(name, a) {
     s.calls.push(name);
     if (s.fail) throw new Error('db down');
+    if (s.failOnce) { s.failOnce = false; throw new Error('db slow'); }
     if (name === 'gimi_alice_touch_v146') return s.limit ? { limited: true, linked: false } : { limited: false, linked: s.links.has(a.p_user_id) || s.links.has(a.p_app_id), city: s.profileCity };
     if (name === 'gimi_alice_code_v146') { const code = String(100000 + s.codes.size * 7919 + 381527).slice(-6); s.codes.set(code, key(a)); return { ok: true, code }; }
     if (name === 'gimi_alice_unlink_voice_v146') { s.links.delete(a.p_user_id); s.links.delete(a.p_app_id); return { ok: true }; }
@@ -156,6 +157,7 @@ check('после отвязки снова просит привязать и �
 db = fakeDb(); r = await run(db, '', {}, { user: '', isNew: true });
 check('без входа в Яндекс работает по идентификатору приложения', valid(r) && [...db.s.codes.values()][0] === 'A'.repeat(64));
 db.s.limit = true; r = await run(db, 'хочу купить шины', {}); check('слишком частые запросы: вежливая просьба подождать', r.json.response.text === TEXTS.busy); db.s.limit = false;
+db.s.failOnce = true; r = await run(db, 'хочу купить шины', {}); check('разовая заминка базы: запрос повторяется, пользователь её не замечает', r.json.response.text !== TEXTS.fail, r.json.response.text);
 db.s.fail = true; r = await run(db, 'хочу купить шины', { step: 'city', d: { t: 'Шины', k: 'Шины и диски', b: 0, c: '', n: '' } });
 check('сбой базы: вежливая фраза, код 200, черновик сохранён', valid(r) && r.json.response.text === TEXTS.fail && r.json.session_state.step === 'city'); db.s.fail = false;
 r = await handleAlice({ body: { nonsense: true }, db, env: {} }); check('мусор вместо запроса: 400', r.status === 400);
