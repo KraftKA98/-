@@ -1,6 +1,6 @@
 // ГИММИ 151 · safety: правила чата в браузере (safety-v151.js) совпадают с серверной проверкой (gimmi_v151_safety.scan).
 // Берёт правила, контрольные фразы и фразы из safety_v151_test.sql со стенда и сравнивает нормализацию и срабатывания.
-//   PGHOST=127.0.0.1 PGPORT=54329 PGUSER=postgres STAND_DB=gimi_safety node supabase/tests/safety_v151_rules.mjs
+//   PGHOST=127.0.0.1 PGPORT=54329 PGUSER=postgres STAND_DB=gimi_safety node supabase/tests/safety_v151_dbtest.mjs
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import vm from 'node:vm';
