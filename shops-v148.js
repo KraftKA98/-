@@ -42,7 +42,8 @@
   }
   function markup(data, id, folded) {
     const ads = [...new Map(data.items.map(i => [i.advertiser + '|' + i.erid, i])).values()];
-    const head = `<div class="shops-head-v148"><h3>Пока продавцы думают — похожее в магазинах</h3><span class="shops-ad-v148">Реклама</span>
+    // В свёрнутом виде заголовок и «Реклама» уже в строке сворачивания — внутри остаётся только «i».
+    const head = `<div class="shops-head-v148">${folded ? '<span class="small muted shops-head-note-v148">О рекламе</span>' : '<h3>Пока продавцы думают — похожее в магазинах</h3><span class="shops-ad-v148">Реклама</span>'}
       <button type="button" class="shops-info-v148" data-shops-act="info" aria-expanded="false" aria-label="О рекламе">i</button></div>
       <p class="shops-about-v148" hidden>${ads.map(i => E(core.adInfo(i))).join('<br>')}</p>`;
     const body = `<p class="small muted shops-lead-v148">${folded ? 'Это подобрали, пока ждали откликов. Цены и наличие — на сайте магазина.' : 'Откликов пока нет — вот что есть в магазинах под твоё желание. Цены и наличие — на сайте магазина.'}</p>
