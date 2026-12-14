@@ -27,3 +27,5 @@
 .photo-admin-filter-v147{gap:12px;flex-wrap:wrap;margin:8px 0 12px}
 .photo-admin-filter-v147 label{display:grid;gap:4px;flex:1;min-width:200px}
 .photo-admin-check-v147{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px}
+/* Цветной кружок не инвертируем в тёмной теме — как картинки сайта, иначе жёлтый становится коричневым. */
+html[data-theme-v78="dark"] .photo-mark-icon-v147{filter:invert(1) hue-rotate(180deg)}

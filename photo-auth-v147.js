@@ -161,7 +161,7 @@
       view.replace ? '<button type="button" class="btn ghost" data-pm-act="replace">Заменить фото</button>' : '',
       view.report ? '<button type="button" class="mini-link" data-pm-act="report">Пожаловаться</button>' : '',
     ].join('');
-    return `<button type="button" class="photo-mark-head-v147" data-pm-act="toggle" aria-expanded="false"><span aria-hidden="true">${view.icon}</span><b>${E(view.title)}</b><i aria-hidden="true">?</i><span class="sr-only-v147">Что это значит</span></button>` +
+    return `<button type="button" class="photo-mark-head-v147" data-pm-act="toggle" aria-expanded="false"><span class="photo-mark-icon-v147" aria-hidden="true">${view.icon}</span><b>${E(view.title)}</b><i aria-hidden="true">?</i><span class="sr-only-v147">Что это значит</span></button>` +
       `<p class="photo-mark-text-v147">${E(view.text)}</p><p class="photo-mark-why-v147" hidden>${E(view.why)}</p>${actions ? `<div class="photo-mark-actions-v147">${actions}</div>` : ''}`;
   }
   async function ask(id, button) {
@@ -203,7 +203,7 @@
     const view = core.view({ level, kind: '' }, true); if (!view) return;
     const box = document.createElement('aside'); box.id = 'photoHintV147'; box.className = 'photo-hint-v147 tone-' + view.tone; box.setAttribute('role', 'status');
     box.dataset.photoHintOfferV147 = id; box.dataset.pathV147 = path;
-    box.innerHTML = `<p><span aria-hidden="true">${view.icon}</span> ${E(view.text)}</p><div class="photo-mark-actions-v147"><button type="button" class="btn" data-pm-act="replace">Заменить фото</button><button type="button" class="btn ghost" data-pm-act="close-hint">Понятно</button></div>`;
+    box.innerHTML = `<p><span class="photo-mark-icon-v147" aria-hidden="true">${view.icon}</span> ${E(view.text)}</p><div class="photo-mark-actions-v147"><button type="button" class="btn" data-pm-act="replace">Заменить фото</button><button type="button" class="btn ghost" data-pm-act="close-hint">Понятно</button></div>`;
     document.body.append(box);
   }
   document.addEventListener('click', event => {
