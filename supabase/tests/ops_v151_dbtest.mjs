@@ -1,6 +1,6 @@
 // ГИММИ 151 (CL-053, CL-054): проверки диспетчера фоновых задачи и миграции 122000 на тестовой базе (стенд).
 //   PGHOST=127.0.0.1 PGPORT=54329 PGUSER=postgres supabase/tests/ci/make-stand.sh gimi_ops
-//   STAND_DB=gimi_ops node supabase/tests/ops_v151_test.mjs
+//   STAND_DB=gimi_ops node supabase/tests/ops_v151_dbtest.mjs
 // Почти все проверки идут в транзакции с откатом (заглушки-счётчики вместо настоящих функций задач); проверка
 // «зависшей» задачи использует настоящий обрыв сеанса и после себя убирает свои объекты.
 import assert from 'node:assert/strict';

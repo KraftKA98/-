@@ -5,7 +5,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const S = require('./stand.cjs'), { admin, q } = S;
-const PORT = 8706, ORIGIN = `http://localhost:${PORT}/`, SHOTS = process.argv[2] || '';
+const PORT = Number(process.env.PORT || 8706), ORIGIN = `http://localhost:${PORT}/`, SHOTS = process.argv[2] || '';
 const SIZES = (process.env.SIZES || 'm,d').split(','), THEMES = (process.env.THEMES || 'light,dark').split(',');
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let passed = 0, failed = 0, tag = '';
