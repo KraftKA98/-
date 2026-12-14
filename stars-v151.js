@@ -45,7 +45,7 @@
 
   /* ---------- Плашки на своих желаниях ---------- */
   const cache = new Map();
-  let timer = 0, loading = false;
+  let timer = 0, loading = false, again = false;
   const own = id => signedIn() && Array.isArray(typeof requests !== 'undefined' ? requests : null) && requests.some(r => r.id === id && r.buyer_id === user.id && r.status === 'open');
   function text(info) {
     const st = info.stats || {}, n = Number(st.participants) || 0, more = Math.max(0, (Number(st.interested) || 0) - 1);
@@ -83,7 +83,11 @@
     }
   }
   async function fill() {
-    if (loading || !ready() || !signedIn()) { paint(); return; }
+    if (loading || !ready() || !signedIn()) {
+      // Карточки могли появиться, пока шёл прошлый запрос (или до готовности клиента): проверить их чуть позже, а не пропустить.
+      if (signedIn()) again = true;
+      paint(); if (!loading && again) { again = false; schedule(500); } return;
+    }
     const ids = [...new Set([...document.querySelectorAll('[data-wish-id]')].map(n => n.dataset.wishId).concat([document.querySelector('#modal [data-sv151-box]')?.dataset.sv151Box]))]
       .filter(id => UUID.test(String(id)) && own(id));
     const need = ids.filter(id => { const c = cache.get(id); return !c || Date.now() - c.at > 60000; }).slice(0, 100);
@@ -94,7 +98,7 @@
         const at = Date.now();
         for (const id of need) cache.set(id, { info: data?.[id] || null, at });
       } catch { for (const id of need) cache.set(id, { info: null, at: Date.now() - 45000 }); }
-      finally { loading = false; }
+      finally { loading = false; if (again) { again = false; schedule(50); } }
     }
     paint();
   }
