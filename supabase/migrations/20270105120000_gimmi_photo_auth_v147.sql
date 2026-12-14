@@ -24,7 +24,7 @@ create table gimi_v147_private.prints (
   owner_id uuid not null,
   hash text not null check (hash ~ '^[0-9a-f]{16}$'),
   bands integer[] not null,          -- 8 частей отпечатка по 8 бит: номер_части*256 + значение
-  sig text not null check (sig ~ '^[0-9a-f]{256}$'),
+  sig text not null check (char_length(sig) = 256 and sig ~ '^[0-9a-f]+$'),
   source text not null default 'server' check (source in ('server', 'client')),
   created_at timestamptz not null default now(),
   unique (bucket, path)
@@ -84,13 +84,13 @@ $$;
 revoke all on function gimi_v147_private.hamming(text, text) from public, anon, authenticated;
 
 -- Функция проверки: сохранить отпечаток и вернуть похожие фото ДРУГИХ владельцев (подтверждает совпадение сама функция по подписи).
-create function public.gimi_photo_print_v147(p_bucket text, p_path text, p_hash text, p_sig text, p_source text default 'server') returns jsonb
+create function public.gimi_photo_print_v147(p_bucket text, p_path text, p_hash text, p_sig text, p_source text default 'server', p_web boolean default true) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare v_owner uuid; v_offer uuid; v_set gimi_v147_private.settings; v_bands integer[]; v_cands jsonb; v_web text := 'off'; v_pages jsonb; v_n integer;
   v_today date := (now() at time zone 'Asia/Yekaterinburg')::date; v_condition text := '';
 begin
   perform gimi_v147_private.service_only();
-  if p_bucket not in ('hochu-offer-images', 'hochu-request-images') or p_hash !~ '^[0-9a-f]{16}$' or p_sig !~ '^[0-9a-f]{256}$' then return jsonb_build_object('ok', false, 'reason', 'bad_input'); end if;
+  if p_bucket not in ('hochu-offer-images', 'hochu-request-images') or p_hash !~ '^[0-9a-f]{16}$' or char_length(p_sig) <> 256 or p_sig !~ '^[0-9a-f]+$' then return jsonb_build_object('ok', false, 'reason', 'bad_input'); end if;
   if not exists (select 1 from storage.objects where bucket_id = p_bucket and name = p_path) then return jsonb_build_object('ok', false, 'reason', 'not_found'); end if;
   v_owner := split_part(p_path, '/', 1)::uuid;
   select * into v_set from gimi_v147_private.settings;
@@ -109,7 +109,7 @@ begin
                 when o.description ~* 'Состояние:\s*нов' or r.description ~* 'Состояние:\s*нов' then 'new' else '' end
       into v_condition from public.offers o join public.requests r on r.id = o.request_id where o.id = v_offer;
     -- Слой 2: только первое фото отклика, только когда включён, и не чаще дневного лимита. Результат по тому же отпечатку берётся из памяти.
-    if v_set.layer2 and v_offer is not null and not exists (select 1 from gimi_v147_private.marks m where m.offer_id = v_offer and m.path <> p_path and m.level in ('ads', 'web', 'own')) then
+    if v_set.layer2 and p_web and v_offer is not null and not exists (select 1 from gimi_v147_private.marks m where m.offer_id = v_offer and m.path <> p_path and m.level in ('ads', 'web', 'own')) then
       select pages into v_pages from gimi_v147_private.web_cache where hash = p_hash and checked_at > now() - interval '90 days';
       if found then v_web := 'cached';
       else
@@ -215,8 +215,8 @@ begin
     'can_save', public.hochu_is_owner_v11());
 end $$;
 
-revoke all on function public.gimi_photo_print_v147(text, text, text, text, text), public.gimi_photo_mark_v147(text, text, text, text, jsonb, jsonb, text, boolean), public.gimi_photo_pending_v147(text, integer) from public, anon, authenticated;
-grant execute on function public.gimi_photo_print_v147(text, text, text, text, text), public.gimi_photo_mark_v147(text, text, text, text, jsonb, jsonb, text, boolean), public.gimi_photo_pending_v147(text, integer) to service_role;
+revoke all on function public.gimi_photo_print_v147(text, text, text, text, text, boolean), public.gimi_photo_mark_v147(text, text, text, text, jsonb, jsonb, text, boolean), public.gimi_photo_pending_v147(text, integer) from public, anon, authenticated;
+grant execute on function public.gimi_photo_print_v147(text, text, text, text, text, boolean), public.gimi_photo_mark_v147(text, text, text, text, jsonb, jsonb, text, boolean), public.gimi_photo_pending_v147(text, integer) to service_role;
 revoke all on function public.gimi_photo_marks_v147(text[]), public.gimi_photo_admin_v147(text, jsonb) from public, anon;
 grant execute on function public.gimi_photo_marks_v147(text[]), public.gimi_photo_admin_v147(text, jsonb) to authenticated;
 

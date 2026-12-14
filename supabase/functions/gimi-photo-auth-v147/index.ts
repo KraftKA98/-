@@ -29,7 +29,7 @@ async function download(bucket: string, path: string) {
 }
 // Декодирование в пиксели: JPEG — jpeg-js (BSD-3), PNG — fast-png (MIT). Обе библиотеки — чистый JavaScript.
 function decode(bytes: Uint8Array, format: string) {
-  if (format === "jpeg") return jpeg.decode(bytes, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: 30, maxMemoryUsageInMB: 160, tolerantDecoding: true });
+  if (format === "jpeg") return jpeg.decode(bytes, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: 40, maxMemoryUsageInMB: 400, tolerantDecoding: true });
   const png = decodePng(bytes), ch = png.channels, n = png.width * png.height, out = new Uint8Array(n * 4), depth = png.depth === 16 ? 257 : 1, src = png.data as ArrayLike<number>;
   for (let i = 0; i < n; i++) {
     if (png.palette) { const c = png.palette[src[i]] || [0, 0, 0]; out[i * 4] = c[0]; out[i * 4 + 1] = c[1]; out[i * 4 + 2] = c[2]; out[i * 4 + 3] = c[3] ?? 255; continue; }

@@ -1,6 +1,6 @@
 -- Откат ГИМИ v147 (проверка подлинности фото). Отпечатки и пометки удаляются.
 select cron.unschedule('gimi-photo-sweep-v147') where exists (select 1 from cron.job where jobname = 'gimi-photo-sweep-v147');
-drop function if exists public.gimi_photo_print_v147(text, text, text, text, text);
+drop function if exists public.gimi_photo_print_v147(text, text, text, text, text, boolean);
 drop function if exists public.gimi_photo_mark_v147(text, text, text, text, jsonb, jsonb, text, boolean);
 drop function if exists public.gimi_photo_pending_v147(text, integer);
 drop function if exists public.gimi_photo_marks_v147(text[]);

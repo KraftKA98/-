@@ -148,7 +148,7 @@ export async function runCheck({ bucket, path, bytes, clientPrint = null, db, en
   try { print = printOf(bytes, decode); } catch (e) { log('decode: ' + (e?.message || e)); }
   if (print?.flat) return { ok: true, level: null, reason: 'flat' };
   if (!validPrint(print)) { if (sniffFormat(bytes) === 'webp' && validPrint(clientPrint)) { print = { hash: clientPrint.hash, sig: clientPrint.sig }; source = 'client'; } else return { ok: true, level: null, reason: 'format' }; }
-  const r = await db.rpc('gimi_photo_print_v147', { p_bucket: bucket, p_path: path, p_hash: print.hash, p_sig: print.sig, p_source: source });
+  const r = await db.rpc('gimi_photo_print_v147', { p_bucket: bucket, p_path: path, p_hash: print.hash, p_sig: print.sig, p_source: source, p_web: !!(env && env.YANDEX_SEARCH_API_KEY && env.YANDEX_FOLDER_ID) });
   if (!r?.ok) return { ok: true, level: null, reason: r?.reason || 'store' };
   const min = Number(r.min_similarity) || 0.93;
   let best = null;
