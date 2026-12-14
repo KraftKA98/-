@@ -63,7 +63,7 @@
   function legend(st, ghost) {
     const item = (cls, text) => `<span class="sv151-leg"><i class="${cls}" aria-hidden="true"></i>${text}</span>`;
     const interestOnly = Math.max(0, (st.interested || 0) - (st.participants || 0));
-    return `<div class="sv151-legend">${item('is-active', `${st.active || 0} в созвездии`)}${st.pending ? item('is-pending', `${st.pending} ждут подтверждения`) : ''}${interestOnly ? item('is-interest', `${interestOnly} ${plural(interestOnly, 'хочет', 'хотят', 'хотят')} то же`) : ''}${ghost ? item('is-ghost', `${ghost} до следующей ступени`) : ''}</div>`;
+    return `<div class="sv151-legend">${item('is-active', `${st.active || 0} в группе`)}${st.pending ? item('is-pending', `${st.pending} ждут подтверждения`) : ''}${interestOnly ? item('is-interest', `${interestOnly} ${plural(interestOnly, 'хочет', 'хотят', 'хотят')} то же`) : ''}${ghost ? item('is-ghost', `${ghost} до следующей ступени`) : ''}</div>`;
   }
 
   /* ---------- Таймер ---------- */
@@ -127,16 +127,16 @@
     const me = d.me || {}, active = ['collecting', 'offer', 'threshold'].includes(d.status);
     if (me.role === 'member' || me.role === 'pending') {
       const wait = me.role === 'pending' ? `<p class="notice small">Твоё участие учитывается в счётчике, но начнёт двигать ступень цены через ${me.new_account_hours} ч после регистрации аккаунта — так мы защищаем группу от фиктивных участников. Подтвердим автоматически.</p>` : '';
-      return `<section class="sv151-me is-member"><h3>Ты в созвездии</h3>${wait}<p class="small muted">Участвует твоё желание — продавцы его не видят, только общее число.</p>${active ? '<button type="button" class="btn ghost block" data-sv151-act="leave">Выйти из созвездия</button><p class="small muted">До подтверждения выход без последствий.</p>' : ''}</section>`;
+      return `<section class="sv151-me is-member"><h3>Ты в группе</h3>${wait}<p class="small muted">Участвует твоё желание — продавцы его не видят, только общее число.</p>${active ? '<button type="button" class="btn ghost block" data-sv151-act="leave">Выйти из группы</button><p class="small muted">До подтверждения выход без последствий.</p>' : ''}</section>`;
     }
     if (me.role === 'seller' || !me.can_join) return '';
     const fit = me.fit || [];
     if (fit.length) {
       const opts = fit.map((w, i) => `<label class="sv151-wish"><input type="radio" name="request_id" value="${safe(w.id)}" ${i === 0 ? 'checked' : ''}><span><b>${safe(w.title)}</b><small>${safe(w.city)} · до ${rub(w.unit_budget)} за шт.${w.quantity > 1 ? ` · ${w.quantity} шт.` : ''}</small></span></label>`).join('');
-      return `<form class="sv151-me" data-sv151-join><h3>Твоё желание подходит</h3><p class="small muted">Участие добровольное. Присоединяется твоё желание — его увидят только как одну из точек созвездия.</p>${opts}<button type="submit" class="btn block">Присоединиться</button></form>`;
+      return `<form class="sv151-me" data-sv151-join><h3>Твоё желание подходит</h3><p class="small muted">Участие добровольное. Присоединяется твоё желание — его увидят только как одну из точек группы.</p>${opts}<button type="submit" class="btn block">Присоединиться</button></form>`;
     }
     const sb = me.suggest_budget || {};
-    return `<form class="sv151-me" data-sv151-join data-new><h3>Хочешь так же?</h3><p class="small muted">Присоединиться можно только со своим желанием. Создадим его здесь — с названием и условиями созвездия и твоим бюджетом.</p><div class="sv151-grid2"><label class="fieldset"><span class="fieldlabel">Бюджет за штуку, ₽</span><input class="field" name="budget" type="number" inputmode="numeric" min="1" step="1" required value="${sb.max ? Math.round(sb.max) : ''}"></label><label class="fieldset"><span class="fieldlabel">Количество, шт.</span><input class="field" name="quantity" type="number" inputmode="numeric" min="1" max="100" step="1" value="1" required></label></div><p class="small muted">Участники рассчитывают примерно на ${sb.min ? num(sb.min) + '–' + rub(sb.max) : 'похожий бюджет'} за штуку.</p><button type="submit" class="btn block">Создать желание и присоединиться</button></form>`;
+    return `<form class="sv151-me" data-sv151-join data-new><h3>Хочешь так же?</h3><p class="small muted">Присоединиться можно только со своим желанием. Создадим его здесь — с названием и условиями группы и твоим бюджетом.</p><div class="sv151-grid2"><label class="fieldset"><span class="fieldlabel">Бюджет за штуку, ₽</span><input class="field" name="budget" type="number" inputmode="numeric" min="1" step="1" required value="${sb.max ? Math.round(sb.max) : ''}"></label><label class="fieldset"><span class="fieldlabel">Количество, шт.</span><input class="field" name="quantity" type="number" inputmode="numeric" min="1" max="100" step="1" value="1" required></label></div><p class="small muted">Участники рассчитывают примерно на ${sb.min ? num(sb.min) + '–' + rub(sb.max) : 'похожий бюджет'} за штуку.</p><button type="submit" class="btn block">Создать желание и присоединиться</button></form>`;
   }
   function sellerBlock(d) {
     const me = d.me || {}; if (!me.can_offer || d.offers.some(o => o.mine)) return '';
@@ -146,18 +146,18 @@
     const st = d.stats || {}, offers = d.offers || [];
     const best = offers.filter(o => !o.mine || d.offers_visible).reduce((m, o) => (!m || (o.next && (!m.next || o.next.need < m.next.need))) ? o : m, null);
     const ghost = d.offers_visible && best?.next ? Math.min(best.next.need, 20) : 0;
-    const label = `Созвездие: ${people(st.participants || 0)}, ещё ${Math.max(0, (st.interested || 0) - (st.participants || 0))} с похожим желанием`;
+    const label = `Группа: ${people(st.participants || 0)}, ещё ${Math.max(0, (st.interested || 0) - (st.participants || 0))} с похожим желанием`;
     const chips = [d.category, d.place, COND[d.condition] || '', d.memory ? 'Память ' + d.memory : '', d.deadline ? 'купить до ' + new Date(d.deadline).toLocaleDateString('ru-RU') : ''].filter(Boolean);
     const hidden = !d.offers_visible && !offers.length && d.offers_count ? `<p class="notice small">${d.offers_count} ${plural(d.offers_count, 'групповое предложение', 'групповых предложения', 'групповых предложений')}: цены видят только участники с подходящим желанием.</p>` : '';
     const offersHtml = offers.length ? offers.map(o => offerCard(o, d)).join('') : (d.offers_visible ? '<p class="sv151-empty">Пока ни одного группового предложения. Экономию покажем только по реальным ступеням продавца — без прогнозов.</p>' : '');
     return `<section class="sv151-page" data-star="${safe(d.id)}">
-      <header class="sv151-hero"><span class="sv151-kicker">✨ Созвездие · ${safe(STATUS[d.status]?.[0] || '')}</span><h3 class="sv151-title">${safe(d.title)}</h3><div class="sv151-chips">${chips.map(c => `<span class="chip">${safe(c)}</span>`).join('')}</div>
+      <header class="sv151-hero"><span class="sv151-kicker">✨ Вместе дешевле · ${safe(STATUS[d.status]?.[0] || '')}</span><h3 class="sv151-title">${safe(d.title)}</h3><div class="sv151-chips">${chips.map(c => `<span class="chip">${safe(c)}</span>`).join('')}</div>
       <div class="sv151-skywrap">${sky(d.id, { active: st.active || 0, pending: st.pending || 0, interested: Math.max(0, (st.interested || 0) - (st.participants || 0)), ghost, label })}</div>${legend(st, ghost)}</header>
       ${steps(d.status)}<p class="small muted sv151-status-text">${safe(STATUS[d.status]?.[1] || '')}</p>
       ${facts(d)}${dealPanel(d)}${buyerBlock(d)}
       ${offers.length || d.offers_visible ? `<section class="sv151-offers"><h3>Цены для группы</h3>${offersHtml}</section>` : ''}${hidden}${sellerBlock(d)}
-      <details class="sv151-rules"><summary>Условия участия</summary><p>${safe(d.rules)}</p><p class="small muted">Созвездие собирает система по похожим желаниям: категория, товар, бренд и модель, характеристики, состояние, город или регион с доставкой, бюджет и срок. Участвуют только вошедшие активные аккаунты, у каждого — своё открытое желание. Новые аккаунты учитываются, но двигают ступень цены через ${safe(d.me?.new_account_hours || 48)} ч.</p></details>
-      <div class="sv151-share"><button type="button" class="btn ghost block" data-sv151-act="share">Поделиться ссылкой</button><p class="small muted">По ссылке созвездие откроется после входа; цены увидят только те, у кого есть подходящее желание.</p></div>
+      <details class="sv151-rules"><summary>Условия участия</summary><p>${safe(d.rules)}</p><p class="small muted">Группу собирает система по похожим желаниям: категория, товар, бренд и модель, характеристики, состояние, город или регион с доставкой, бюджет и срок. Участвуют только вошедшие активные аккаунты, у каждого — своё открытое желание. Новые аккаунты учитываются, но двигают ступень цены через ${safe(d.me?.new_account_hours || 48)} ч.</p></details>
+      <div class="sv151-share"><button type="button" class="btn ghost block" data-sv151-act="share">Поделиться ссылкой</button><p class="small muted">По ссылке группа откроется после входа; цены увидят только те, у кого есть подходящее желание.</p></div>
     </section>`;
   }
 
@@ -173,7 +173,7 @@
   }
   function openStar(id) {
     view('star:' + id, () => openStar(id));
-    show('✨ Созвездие', `<div data-sv151-host="${safe(id)}"></div>`);
+    show('✨ Вместе дешевле', `<div data-sv151-host="${safe(id)}"></div>`);
     void load(id);
   }
   async function act(fn, done) {
@@ -237,11 +237,11 @@
   }
   async function openMine() {
     view('stars-mine', () => openMine());
-    show('✨ Мои созвездия', '<div data-sv151-list><div class="sv151-skeleton" aria-busy="true"><span></span><span></span></div></div>');
+    show('✨ Мои группы «Вместе дешевле»', '<div data-sv151-list><div class="sv151-skeleton" aria-busy="true"><span></span><span></span></div></div>');
     try {
       const list = await S.call('mine'); const host = document.querySelector('#modal [data-sv151-list]'); if (!host) return;
-      host.innerHTML = Array.isArray(list) && list.length ? `<p class="small muted">Созвездия, куда подходят твои желания. Участие добровольное: присоединяйся там, где хочешь купить вместе.</p><div class="sv151-cards">${list.map(x => miniCard(x, `<p class="small">${x.role === 'member' ? 'Ты участвуешь' : x.role === 'pending' ? 'Участие ждёт подтверждения' : 'Твоё желание подходит'}${x.best_price != null ? ` · в группе от ${rub(x.best_price)}` : ''}</p>`)).join('')}</div>`
-        : `<div class="sv151-emptystate">${S.ICON}<h3>Пока нет созвездий</h3><p class="small muted">Когда у твоего желания найдутся ещё хотя бы двое покупателей с похожим желанием, мы предложим объединиться — уведомлением и плашкой в карточке желания.</p></div>`;
+      host.innerHTML = Array.isArray(list) && list.length ? `<p class="small muted">Группы «Вместе дешевле», куда подходят твои желания. Участие добровольное: присоединяйся там, где хочешь купить вместе.</p><div class="sv151-cards">${list.map(x => miniCard(x, `<p class="small">${x.role === 'member' ? 'Ты участвуешь' : x.role === 'pending' ? 'Участие ждёт подтверждения' : 'Твоё желание подходит'}${x.best_price != null ? ` · в группе от ${rub(x.best_price)}` : ''}</p>`)).join('')}</div>`
+        : `<div class="sv151-emptystate">${S.ICON}<h3>Пока нет групп</h3><p class="small muted">Когда у твоего желания найдутся ещё хотя бы двое покупателей с похожим желанием, мы предложим объединиться — уведомлением и плашкой в карточке желания.</p></div>`;
     } catch (e) { const host = document.querySelector('#modal [data-sv151-list]'); if (host) host.innerHTML = `<div class="empty">${safe(errText(e))}</div>`; }
   }
   async function openDemand(filter = {}) {
@@ -250,12 +250,12 @@
     try {
       const list = await S.call('demand', filter); const host = document.querySelector('#modal [data-sv151-list]'); if (!host) return;
       host.innerHTML = Array.isArray(list) && list.length ? `<p class="small muted">Группы покупателей с похожими желаниями. Только числа: участники, объём, округлённый диапазон бюджетов и место — без имён и ссылок на желания.</p><div class="sv151-cards">${list.map(x => miniCard(x, x.my_offer ? `<p class="small"><b>Твоё предложение:</b> ${x.my_offer.current_price != null ? 'сейчас ' + rub(x.my_offer.current_price) : 'ступень не набрана'}</p>` : '')).join('')}</div>`
-        : `<div class="sv151-emptystate">${S.ICON}<h3>Сейчас нет созвездий</h3><p class="small muted">Созвездие появляется, когда хотя бы три покупателя ищут один и тот же товар в одном городе или регионе с похожим бюджетом.</p></div>`;
+        : `<div class="sv151-emptystate">${S.ICON}<h3>Сейчас нет групп</h3><p class="small muted">Группа появляется, когда хотя бы три покупателя ищут один и тот же товар в одном городе или регионе с похожим бюджетом.</p></div>`;
     } catch (e) { const host = document.querySelector('#modal [data-sv151-list]'); if (host) host.innerHTML = `<div class="empty">${safe(errText(e))}</div>`; }
   }
   function sellerDashboard(box, list) {
     const active = list.filter(x => x.offer?.status === 'active');
-    box.innerHTML = `<div class="card sv151-dash"><div class="row between"><b>${S.ICON} Групповые предложения в созвездиях</b><span class="chip">${active.length}</span></div><p class="small muted">Заполнение группы, текущая ступень и подтверждение. Управление — на странице созвездия.</p>${list.slice(0, 20).map(x => {
+    box.innerHTML = `<div class="card sv151-dash"><div class="row between"><b>${S.ICON} Групповые предложения «Вместе дешевле»</b><span class="chip">${active.length}</span></div><p class="small muted">Заполнение группы, текущая ступень и подтверждение. Управление — на странице группы.</p>${list.slice(0, 20).map(x => {
       const o = x.offer || {}, st = x.stats || {}, members = Number(o.members) || 0;
       return `<div class="sv151-dash-row"><div><b>${safe(x.title)}</b><p class="small muted">${safe(STATUS[x.status]?.[0] || '')} · ${people(members)} из ${o.max_buyers} · ${o.current_price != null ? 'сейчас ' + rub(o.current_price) : 'до первой ступени: ' + (o.next ? people(o.next.need) : '—')}${o.status !== 'active' ? ' · ' + (o.status === 'withdrawn' ? 'отозвано' : 'истекло') : ''}</p><div class="sv151-fill"><span style="width:${Math.min(100, members / (o.max_buyers || 1) * 100).toFixed(1)}%"></span></div>${x.deal ? `<p class="small">Подтвердили ${Number(x.deal.confirmed_count) || 0} из ${Number(st.active) || 0}</p>` : ''}</div><button type="button" class="btn ghost" data-sv151-open="${safe(x.id)}">Открыть</button></div>`;
     }).join('')}<button type="button" class="btn ghost block" onclick="starsV151.openDemand()">Весь коллективный спрос</button></div>`;
@@ -275,14 +275,14 @@
     const a = b.dataset.sv151Act;
     if (a === 'reload') return void load(b.closest('[data-sv151-host]')?.dataset.sv151Host);
     if (!id) return;
-    if (a === 'leave') { if (!confirm('Выйти из созвездия? Твоё желание останется активным.')) return; return void act(() => S.call('leave', { id }), 'Ты вышел из созвездия'); }
+    if (a === 'leave') { if (!confirm('Выйти из группы? Твоё желание останется активным.')) return; return void act(() => S.call('leave', { id }), 'Ты вышел из группы'); }
     if (a === 'offer') return offerForm(d, null);
     if (a === 'edit') return offerForm(d, d.offers.find(o => o.id === b.dataset.offerId));
     if (a === 'withdraw') { if (!confirm('Отозвать групповое предложение? Участники получат уведомление.')) return; return void act(() => S.call('withdraw', { offer_id: b.dataset.offerId }), 'Предложение отозвано'); }
     if (a === 'open_deal') return void act(() => S.call('open_deal', { offer_id: b.dataset.offerId }), 'Подтверждение открыто: у участников 48 часов');
     if (a === 'share') {
-      const url = location.origin + location.pathname + '#star/' + id, text = `Созвездие ГИММИ: «${d.title}» — покупаем вместе`;
-      if (navigator.share) return void navigator.share({ title: 'Созвездие ГИММИ', text, url }).catch(() => {});
+      const url = location.origin + location.pathname + '#star/' + id, text = `ГИММИ · Вместе дешевле: «${d.title}» — покупаем вместе`;
+      if (navigator.share) return void navigator.share({ title: 'ГИММИ · Вместе дешевле', text, url }).catch(() => {});
       return void navigator.clipboard?.writeText(url).then(() => toastSafe('Ссылка скопирована'), () => toastSafe(url));
     }
   });
@@ -298,7 +298,7 @@
       const f = new FormData(form);
       const data = form.hasAttribute('data-new') ? { id, new_wish: { budget: Number(f.get('budget')), quantity: Number(f.get('quantity') || 1) } } : { id, request_id: f.get('request_id') };
       if (form.hasAttribute('data-new') && !(Number(f.get('budget')) > 0)) return toastSafe('Укажи бюджет за штуку');
-      return void act(() => S.call('join', data), form.hasAttribute('data-new') ? 'Желание создано, ты в созвездии' : 'Ты в созвездии');
+      return void act(() => S.call('join', data), form.hasAttribute('data-new') ? 'Желание создано, ты в группе' : 'Ты в группе');
     }
     if (form.matches('#modal [data-sv151-offer]')) {
       event.preventDefault(); const o = readOffer(form);

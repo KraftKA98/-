@@ -1,10 +1,10 @@
-/* ГИММИ 152 — вкладки каталога «Лента · Карта спроса · Созвездия». Здесь только загрузчик: основной код
+/* ГИММИ 152 — вкладки каталога «Лента · Карта спроса · Вместе дешевле». Здесь только загрузчик: основной код
    (catalog-feed-v152.js) приходит отдельно — когда открывают каталог или когда браузер свободен. */
 (() => {
   let work = null;
   const load = () => work || (work = new Promise((ok, fail) => {
     const s = document.createElement('script');
-    s.src = './catalog-feed-v152.js?v=152.3';
+    s.src = './catalog-feed-v152.js?v=152.4';
     s.onload = ok;
     s.onerror = () => { s.remove(); work = null; fail(); };
     document.head.append(s);

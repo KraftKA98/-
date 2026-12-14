@@ -84,7 +84,7 @@ async function clean(tag, st, page) {
       check('созвездие нарисовано (SVG с подписью для чтецов)', await page.evaluate(() => !!document.querySelector('#modal svg.sv151-sky[aria-label]')));
       await page.locator(`${M} form[data-sv151-join] [type=submit]`).click();
       await page.waitForSelector(`${M} .sv151-me.is-member`, { timeout: 10000 }).catch(() => {});
-      check('после «Присоединиться» — «Ты в созвездии» и кнопка выхода', /Ты в созвездии/.test(await text(page, `${M} .sv151-me`)) && await page.locator(`${M} [data-sv151-act="leave"]`).count() === 1);
+      check('после «Присоединиться» — «Ты в группе» и кнопка выхода', /Ты в группе/.test(await text(page, `${M} .sv151-me`)) && await page.locator(`${M} [data-sv151-act="leave"]`).count() === 1);
       check('в базе участие активно и попало в участники «Толпой»', admin(`select count(*) from gimmi_v151_stars.members m join gimmi_v151_stars.stars s on s.id = m.star_id join public.hochu_crowd_members_v200 c on c.campaign_id = s.campaign_id and c.buyer_id = m.buyer_id where m.star_id = ${q(star)} and m.buyer_id = ${q(b1.id)} and m.status = 'active'`) === '1');
       await page.waitForTimeout(3600); /* подсказка «Ты в созвездии» исчезает; снимок — с созвездием сверху */
       await page.evaluate(() => { const m = document.querySelector('.overlay.show .modal'); if (m) m.scrollTop = 0; document.querySelector('#modal .sv151-hero')?.scrollIntoView({ block: 'start' }); });
@@ -136,7 +136,7 @@ async function clean(tag, st, page) {
       const mine = await text(page, `${M} .sv151-offer.is-mine`);
       check('предложение опубликовано: ступени, экономия, заполнение и запас', /27 000/.test(mine) && /25 000/.test(mine) && /−3 000/.test(mine) && /−5 000/.test(mine) && /12/.test(mine), mine.slice(0, 500));
       check('в базе: 2 ступени = 2 ставки «Толпой»', admin(`select count(*) from gimmi_v151_stars.offer_tiers t join gimmi_v151_stars.offers o on o.id = t.offer_id where o.star_id = ${q(star)} and o.seller_id = ${q(s1.id)} and t.active and t.bid_id is not null`) === '2');
-      check('уведомление участникам о групповом предложении', admin(`select count(*) from public.notifications where recipient_id in (${q(b1.id)}, ${q(b2.id)}) and title like '✨ Созвездие · Групповое предложение%'`) === '2');
+      check('уведомление участникам о групповом предложении', admin(`select count(*) from public.notifications where recipient_id in (${q(b1.id)}, ${q(b2.id)}) and title like '✨ Вместе дешевле · Групповое предложение%'`) === '2');
       await clean('продавец 1280 тёмная', st, page);
       await st.ctx.close();
     }

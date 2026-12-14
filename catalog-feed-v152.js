@@ -310,18 +310,18 @@
   }
   function paintStars() {
     if (S.tab !== 'stars') return;
-    const S2 = S.stars, intro = `<div class="phead-v152"><h3>Вместе дешевле</h3><p class="small muted">Покупатели с похожими желаниями объединяются в группу (созвездие) — продавец даёт цену ниже за объём, и всем выходит дешевле. Чем больше участников, тем ниже ступень цены.</p></div>`;
+    const S2 = S.stars, intro = `<div class="phead-v152"><h3>Вместе дешевле</h3><p class="small muted">Покупатели с похожими желаниями объединяются в группу — продавец даёт цену ниже за объём, и всем выходит дешевле. Чем больше участников, тем ниже ступень цены.</p></div>`;
     if (!signedIn()) {
       pane.innerHTML = intro + '<div class="empty sguest-v152"><p>Войди, чтобы видеть группы покупателей, присоединяться к ним и делать групповые предложения.</p><button type="button" class="btn" data-stars-login-v152>Войти</button></div>';
       return;
     }
-    if (!window.starsV151) { pane.innerHTML = intro + '<div class="empty"><p>Раздел созвездий сейчас недоступен.</p></div>'; return; }
+    if (!window.starsV151) { pane.innerHTML = intro + '<div class="empty"><p>Раздел «Вместе дешевле» сейчас недоступен.</p></div>'; return; }
     let body;
     if (S2.failed) body = `<div class="empty"><p>${h(S2.failed)}</p><button type="button" class="btn ghost" data-stars-retry-v152>Повторить</button></div>`;
     else if (!S2.list) body = '<div class="mskel-v152" aria-busy="true"><span></span><span></span></div>';
-    else if (!S2.list.length) body = `<div class="empty"><p>Сейчас нет открытых созвездий${S2.city ? ' в городе ' + h(S2.city) : ''}.</p><p class="small muted">Созвездие появляется, когда хотя бы трое покупателей ищут похожий товар в одном городе или регионе с похожим бюджетом.</p></div>`;
+    else if (!S2.list.length) body = `<div class="empty"><p>Сейчас нет открытых групп${S2.city ? ' в городе ' + h(S2.city) : ''}.</p><p class="small muted">Группа появляется, когда хотя бы трое покупателей ищут похожий товар в одном городе или регионе с похожим бюджетом.</p></div>`;
     else body = `<p class="small muted">Только числа: участники, объём и округлённые бюджеты — без имён и ссылок на желания.${S2.city ? ' Город из фильтров: ' + h(S2.city) + '.' : ''}</p><div class="scards-v152">${S2.list.map(starCard).join('')}</div>`;
-    pane.innerHTML = intro + `<div class="sacts-v152"><button type="button" class="btn ghost" data-stars-mine-v152>Мои созвездия</button></div><div aria-live="polite" aria-busy="${S2.busy}">${body}</div>`;
+    pane.innerHTML = intro + `<div class="sacts-v152"><button type="button" class="btn ghost" data-stars-mine-v152>Мои группы</button></div><div aria-live="polite" aria-busy="${S2.busy}">${body}</div>`;
   }
 
   /* ---------- Каталог: прежняя отрисовка + вкладки ---------- */

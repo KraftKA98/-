@@ -19,7 +19,7 @@
     if (window.starsScreensV151) return Promise.resolve(window.starsScreensV151);
     if (!screensWork) screensWork = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = './stars-screens-v151.js?v=151';
+      script.src = './stars-screens-v151.js?v=152.4';
       script.onload = () => window.starsScreensV151 ? resolve(window.starsScreensV151) : reject(new Error('Раздел не загрузился'));
       script.onerror = () => { script.remove(); screensWork = null; reject(new Error('Проверь интернет и повтори.')); };
       document.head.append(script);
@@ -33,12 +33,12 @@
   }
   function guest(id) {
     if (typeof modal !== 'function') return;
-    modal({ title: '✨ Созвездие', body: `<section class="sv151-guest"><div class="sv151-guest-sky" aria-hidden="true">${ICON}</div><h3>Покупатели объединяются, чтобы купить выгоднее</h3><p class="muted">Созвездие собирает людей с похожими желаниями. Продавцы видят только число участников и общий объём — и делают групповое предложение со ступенями цены.</p><p class="small muted">Войди, чтобы увидеть, подходит ли тебе это созвездие. Присоединиться можно только со своим желанием.</p><button type="button" class="btn block" data-sv151-login="${safe(id)}">Войти</button></section>` });
+    modal({ title: '✨ Вместе дешевле', body: `<section class="sv151-guest"><div class="sv151-guest-sky" aria-hidden="true">${ICON}</div><h3>Покупатели объединяются, чтобы купить выгоднее</h3><p class="muted">Группа «Вместе дешевле» собирает людей с похожими желаниями. Продавцы видят только число участников и общий объём — и делают групповое предложение со ступенями цены.</p><p class="small muted">Войди, чтобы увидеть, подходит ли тебе эта группа. Присоединиться можно только со своим желанием.</p><button type="button" class="btn block" data-sv151-login="${safe(id)}">Войти</button></section>` });
   }
   async function open(id) {
-    if (!UUID.test(String(id || ''))) return typeof toast === 'function' && toast('Ссылка на созвездие повреждена');
+    if (!UUID.test(String(id || ''))) return typeof toast === 'function' && toast('Ссылка на группу повреждена');
     if (!signedIn()) { try { sessionStorage.setItem('gimmi-star-v151', id); } catch {} return guest(id); }
-    try { (await screens()).openStar(id); } catch (e) { if (typeof toast === 'function') toast(e.message || 'Не удалось открыть созвездие'); }
+    try { (await screens()).openStar(id); } catch (e) { if (typeof toast === 'function') toast(e.message || 'Не удалось открыть группу'); }
   }
   async function openMine() { if (typeof requireAuth === 'function' && !requireAuth()) return; try { (await screens()).openMine(); } catch (e) { toast(e.message || 'Ошибка'); } }
   async function openDemand() { if (typeof requireAuth === 'function' && !requireAuth()) return; try { (await screens()).openDemand(); } catch (e) { toast(e.message || 'Ошибка'); } }
@@ -51,8 +51,8 @@
   const own = id => signedIn() && Array.isArray(typeof requests !== 'undefined' ? requests : null) && requests.some(r => r.id === id && r.buyer_id === user.id && r.status === 'open');
   function text(info) {
     const st = info.stats || {}, n = Number(st.participants) || 0, more = Math.max(0, (Number(st.interested) || 0) - 1);
-    if (info.role === 'member') return `В созвездии «${info.title}» · ${n} ${plural(n, 'участник', 'участника', 'участников')}`;
-    if (info.role === 'pending') return `В созвездии «${info.title}» · участие ждёт подтверждения`;
+    if (info.role === 'member') return `В группе «${info.title}» · ${n} ${plural(n, 'участник', 'участника', 'участников')}`;
+    if (info.role === 'pending') return `В группе «${info.title}» · участие ждёт подтверждения`;
     return `Ещё ${more} ${plural(more, 'покупатель хочет', 'покупателя хотят', 'покупателей хотят')} то же — объединиться?`;
   }
   function plaque(id, info) {
@@ -78,12 +78,12 @@
       if (!info) { box.hidden = true; return; }
       box.hidden = false;
       const st = info.stats || {}, n = Number(st.participants) || 0, interested = Number(st.interested) || 0;
-      const lead = info.role === 'member' ? 'Ты в созвездии' : info.role === 'pending' ? 'Участие ждёт подтверждения' : 'Можно купить вместе';
+      const lead = info.role === 'member' ? 'Ты в группе' : info.role === 'pending' ? 'Участие ждёт подтверждения' : 'Можно купить вместе';
       const price = info.best_price != null ? ` Лучшая цена в группе сейчас — ${safe(rub(info.best_price))} за штуку.` : Number(info.offers) ? ' Продавец уже сделал групповое предложение — цена снижается по ступеням.' : '';
       const body = info.role === 'candidate'
         ? `Ещё ${Math.max(0, interested - 1)} ${plural(Math.max(0, interested - 1), 'покупатель ищет', 'покупателя ищут', 'покупателей ищут')} «${safe(info.title)}».${price || ' Объединитесь добровольно — продавцы увидят только число участников и сделают групповое предложение со ступенями цены.'}`
         : `${n} ${plural(n, 'участник', 'участника', 'участников')} · «${safe(info.title)}».` + price;
-      box.innerHTML = `<div class="sv151-box-head">${ICON}<b>${safe(lead)}</b></div><p class="small">${body}</p><button type="button" class="btn ${info.role === 'candidate' ? '' : 'ghost'} block" data-sv151-open="${safe(info.star_id)}">${info.role === 'candidate' ? 'Посмотреть и присоединиться' : 'Открыть созвездие'}</button>`;
+      box.innerHTML = `<div class="sv151-box-head">${ICON}<b>${safe(lead)}</b></div><p class="small">${body}</p><button type="button" class="btn ${info.role === 'candidate' ? '' : 'ghost'} block" data-sv151-open="${safe(info.star_id)}">${info.role === 'candidate' ? 'Посмотреть и присоединиться' : 'Открыть группу'}</button>`;
     }
   }
   async function fill() {
@@ -207,8 +207,8 @@
           html = html.slice(0, pos) + btn(label, action) + html.slice(pos);
           html = html.replace(new RegExp(`(data-profile-group="${group.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">[^<]*<span class="profile-group-count">)(\\d+)`), (m, a, n) => a + (Number(n) + 1));
         };
-        add('🛍️ Покупки', '✨ Мои созвездия', 'starsV151.openMine()');
-        add('🎯 Продажи', '✨ Созвездия · коллективный спрос', 'starsV151.openDemand()');
+        add('🛍️ Покупки', '✨ Мои группы «Вместе дешевле»', 'starsV151.openMine()');
+        add('🎯 Продажи', '✨ Вместе дешевле · коллективный спрос', 'starsV151.openDemand()');
       } catch {}
       return html;
     };
@@ -226,7 +226,7 @@
         if (!box) { box = document.createElement('section'); box.id = 'starsSellerV151'; box.className = 'sv151-seller-host'; host.insertAdjacentElement('afterend', box); }
         const list = await call('my_offers');
         if (!Array.isArray(list) || !list.length) {
-          box.innerHTML = `<div class="card sv151-seller-teaser"><div class="row between"><b>${ICON} Групповые предложения</b></div><p class="small muted">Созвездия — покупатели с похожими желаниями. Продавцам видно только число участников, объём и диапазон бюджетов.</p><button type="button" class="btn ghost block" onclick="starsV151.openDemand()">Коллективный спрос</button></div>`;
+          box.innerHTML = `<div class="card sv151-seller-teaser"><div class="row between"><b>${ICON} Групповые предложения</b></div><p class="small muted">«Вместе дешевле» — группы покупателей с похожими желаниями. Продавцам видно только число участников, объём и диапазон бюджетов.</p><button type="button" class="btn ghost block" onclick="starsV151.openDemand()">Коллективный спрос</button></div>`;
           return result;
         }
         (await screens()).sellerDashboard(box, list);

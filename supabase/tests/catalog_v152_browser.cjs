@@ -174,7 +174,7 @@ async function clean(tag, st, page) {
       await page.locator('#catalogTabsV152 [data-tab-v152="stars"]').click();
       await page.waitForSelector('#catalogPaneV152 [aria-busy="false"]', { timeout: 10000 }).catch(() => {});
       const stars = await text(page, '#catalogPaneV152');
-      check('созвездия для вошедшего: список или честное «Сейчас нет созвездий» и «Мои созвездия»', (/Сейчас нет открытых созвездий/.test(stars) || await page.locator('#catalogPaneV152 .scard-v152').count() > 0) && await page.locator('[data-stars-mine-v152]').count() === 1, stars);
+      check('«Вместе дешевле» для вошедшего: список или честное «Сейчас нет открытых групп» и «Мои группы»', !/озвезд/i.test(stars) && (/Сейчас нет открытых групп/.test(stars) || await page.locator('#catalogPaneV152 .scard-v152').count() > 0) && await page.locator('[data-stars-mine-v152]').count() === 1, stars);
       await shot(page, '6-seller-stars-1280');
       await page.locator('#catalogTabsV152 [data-tab-v152="feed"]').click();
       await page.waitForTimeout(400);
@@ -215,6 +215,23 @@ async function clean(tag, st, page) {
       await page.locator('#catalogTabsV152 [data-tab-v152="feed"]').click();
       await page.waitForTimeout(300);
       check('после карты лента: панель карты исчезла', await page.evaluate(() => getComputedStyle(document.getElementById('catalogPaneV152')).display === 'none'));
+      /* Главная на 360: «Совместные покупки» и другие плитки — без переноса внутри слова (на iPhone был «покуп-ки») */
+      await page.evaluate(() => navigate('home'));
+      await page.waitForTimeout(700);
+      const tiles = await page.evaluate(() => [...document.querySelectorAll('#home .paths-v149 button strong')].map(el => {
+        const split = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) for (const m of n.data.matchAll(/[^\s]+/g)) {
+          const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+          const tops = new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top)));
+          if (tops.size > 1) split.push(m[0]);
+        }
+        return { t: el.textContent.trim(), hy: getComputedStyle(el).hyphens || getComputedStyle(el).webkitHyphens, split };
+      }));
+      check('главная 360: слова в плитках не разрываются, автоперенос выключен', tiles.some(x => /Совместные покупки/.test(x.t)) && tiles.every(x => x.hy === 'manual' && !x.split.length), tiles);
+      await page.evaluate(() => navigate('catalog'));
+      await page.waitForFunction(() => document.querySelectorAll('#catalogRequests > .wcard-v152').length > 0, null, { timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(500);
       await page.locator(`${card(w1)} .wtitle-v152`).click();
       await page.waitForTimeout(800);
       check('нажатие на название открывает желание', await page.evaluate(() => document.getElementById('overlay')?.classList.contains('show')));

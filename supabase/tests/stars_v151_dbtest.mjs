@@ -49,7 +49,7 @@ check('несовместимые (б/у, Москва без доставки, 
 const camp = admin(`select campaign_id from gimmi_v151_stars.stars where id = ${q(star)}`);
 check('кампания «Толпой» создана служебной записью, без участников', admin(`select creator_id from public.hochu_crowd_campaigns_v200 where id = ${q(camp)}`) === owner && count('public.hochu_crowd_members_v200', `campaign_id = ${q(camp)}`) === 0);
 check('лимит публикаций покупателей не тронут кампанией', count('gimi_buyer_private.publications', `item_id = ${q(camp)}`) === 0);
-check('уведомление «Можно купить вместе» трём покупателям', [b1, b2, b3].every(b => notes(b, '✨ Созвездие · Можно купить вместе') === 1) && notes(b4, '✨%') === 0);
+check('уведомление «Можно купить вместе» трём покупателям', [b1, b2, b3].every(b => notes(b, '✨ Вместе дешевле · Можно купить вместе') === 1) && notes(b4, '✨%') === 0);
 check('условие созвездия — новое', admin(`select condition from gimmi_v151_stars.stars where id = ${q(star)}`) === 'new');
 const again = run(null, `select 1`); void again;
 admin(`select gimmi_v151_stars.detect(${q(CAT)}, false)`);
@@ -102,7 +102,7 @@ check('кандидат присоединился', j.me?.role === 'member' && 
 j = st(b1, 'join', { id: star, request_id: w1 });
 check('повтор не создаёт второе участие', count('gimmi_v151_stars.members', `star_id = ${q(star)} and buyer_id = ${q(b1)}`) === 1 && count('public.hochu_crowd_members_v200', `campaign_id = ${q(camp)}`) === 1);
 const direct = run(b4, `select public.hochu_crowd_membership_v200(${q(camp)}, true)`);
-check('прямое вступление через «Толпой» без желания отклонено', /созвезди/i.test(direct.error || ''), direct);
+check('прямое вступление через «Толпой» без желания отклонено', /группе «Вместе дешевле»/.test(direct.error || ''), direct);
 check('без подходящего желания — отказ', /желание/i.test(st(b4, 'join', { id: star }).error || ''));
 check('чужое/неподходящее желание (б/у) — отказ', !!st(b4, 'join', { id: star, request_id: w4 }).error);
 check('чужое желание другого покупателя — отказ', !!st(b4, 'join', { id: star, request_id: w2 }).error);
@@ -131,7 +131,7 @@ check('участник не может сделать предложение', 
 const of = st(s1, 'offer', { id: star, base_price: 90000, tiers: [{ min: 3, price: 80000 }, { min: 5, price: 76000 }], max_buyers: 10, stock: 10, days: 7, details: 'Официальная гарантия' });
 check('предложение создано: две ступени = две заявки «Толпой»', !of.error && count('public.hochu_crowd_bids_v200', `campaign_id = ${q(camp)} and seller_id = ${q(s1)}`) === 2, of);
 check('сработало прежнее уведомление «Новая доступная цена» (один раз)', notes(b1, '👥 ТОЛПОЙ · Новая доступная цена') === before + 1, notes(b1, '👥%'));
-check('уведомление о групповом предложении — участникам и кандидатам', notes(b2, '✨ Созвездие · Групповое предложение') === 1 && notes(fresh, '✨ Созвездие · Групповое предложение') === 1);
+check('уведомление о групповом предложении — участникам и кандидатам', notes(b2, '✨ Вместе дешевле · Групповое предложение') === 1 && notes(fresh, '✨ Вместе дешевле · Групповое предложение') === 1);
 const bd = st(b1, 'detail', { id: star });
 const o1 = bd.offers?.[0] || {};
 check('участник видит лестницу цен', bd.offers_visible === true && o1.tiers?.length === 2 && o1.tiers[0].reached === true && o1.tiers[1].reached === false, bd.offers);
@@ -165,7 +165,7 @@ const offerId = of2.offers?.find(x => x.mine)?.id;
 const od = st(s1, 'open_deal', { offer_id: offerId });
 check('продавец открыл подтверждение', od.status === 'confirming' && count('public.hochu_crowd_deals_v210', `campaign_id = ${q(camp)} and status = 'confirming'`) === 1, od);
 check('зафиксированы только активные участники (новый аккаунт — нет)', count('public.hochu_crowd_deal_buyers_v214 b join public.hochu_crowd_deals_v210 d on d.id = b.deal_id', `d.campaign_id = ${q(camp)}`) === 4);
-check('участникам пришло «Подтверди покупку»', [b1, b2, b3, b4].every(b => notes(b, '✨ Созвездие · Подтверди покупку') === 1) && notes(fresh, '✨ Созвездие · Подтверди покупку') === 0);
+check('участникам пришло «Подтверди покупку»', [b1, b2, b3, b4].every(b => notes(b, '✨ Вместе дешевле · Подтверди покупку') === 1) && notes(fresh, '✨ Вместе дешевле · Подтверди покупку') === 0);
 check('выйти во время подтверждения нельзя (только «Отказаться»)', /Отказаться/.test(st(b1, 'leave', { id: star }).error || ''));
 check('отозвать предложение во время подтверждения нельзя', !!st(s1, 'withdraw', { offer_id: offerId }).error);
 const dealId = admin(`select id from public.hochu_crowd_deals_v210 where campaign_id = ${q(camp)} and status = 'confirming'`);
@@ -184,7 +184,7 @@ check('новый аккаунт в ожидании', hf.me?.role === 'pending'
 admin(`update auth.users set created_at = now() - interval '3 days' where id = ${q(fresh)}`);
 admin(`select gimmi_v151_stars.maintain()`);
 const camp3 = admin(`select campaign_id from gimmi_v151_stars.stars where id = ${q(star3)}`);
-check('после 48 часов задача переводит участие в активное', count('public.hochu_crowd_members_v200', `campaign_id = ${q(camp3)} and buyer_id = ${q(fresh)}`) === 1 && notes(fresh, '✨ Участие в созвездии подтверждено') === 1);
+check('после 48 часов задача переводит участие в активное', count('public.hochu_crowd_members_v200', `campaign_id = ${q(camp3)} and buyer_id = ${q(fresh)}`) === 1 && notes(fresh, '✨ Вместе дешевле · Участие подтверждено') === 1);
 calm(); st(b1, 'join', { id: star3, request_id: h[0] });
 admin(`update public.requests set status = 'closed' where id = ${q(h[0])}`);
 admin(`select gimmi_v151_stars.maintain()`);
@@ -192,7 +192,7 @@ check('желание закрыто → участник выходит авт�
 admin(`update public.hochu_crowd_campaigns_v200 set ends_at = now() - interval '1 minute' where id = ${q(camp3)}`);
 admin(`select gimmi_v151_stars.maintain()`);
 check('срок истёк → созвездие закрыто, статус «истекло»', admin(`select status from gimmi_v151_stars.stars where id = ${q(star3)}`) === 'closed' && st(fresh, 'detail', { id: star3 }).status === 'expired');
-check('участникам — уведомление об истечении', notes(fresh, '✨ Созвездие завершилось') === 1);
+check('участникам — уведомление об истечении', notes(fresh, '✨ Вместе дешевле · Группа закрыта') === 1);
 admin(`select gimmi_v151_stars.detect(${q(CAT3)}, false)`);
 check('пауза: истёкшие желания не собираются сразу в новое созвездие', count('gimmi_v151_stars.stars', `category = ${q(CAT3)} and status = 'open'`) === 0);
 
