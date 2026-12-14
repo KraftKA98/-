@@ -23,9 +23,9 @@
   const missing = error => ['PGRST202', '42883', '3F000'].includes(error?.code) || /Could not find the function|does not exist/i.test(error?.message || '');
   const offline = error => /Failed to fetch|NetworkError|Load failed|network|fetch/i.test(String(error?.message || '')) && !error?.code;
   const reason = error => {
-    if (offline(error)) return 'Нет связи с сервером. Проверьте интернет и повторите — повтор безопасен, второе обращение не появится.';
+    if (offline(error)) return 'Нет связи с сервером. Проверь интернет и повтори — повтор безопасен, второе обращение не появится.';
     const text = String(error?.message || '');
-    return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повторите попытку.';
+    return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повтори попытку.';
   };
   const number = n => typeof ticketNumberV30 === 'function' ? ticketNumberV30(n) : 'Гимми-' + String(n).padStart(5, '0');
   const stageName = stage => (typeof dealStageLabels !== 'undefined' && dealStageLabels[stage]) || stage || 'этап уточняется';
@@ -38,7 +38,7 @@
   async function rpc(action, data = {}) {
     const { data: result, error } = await db.rpc('gimi_deal_help_v123', { p_action: action, p_data: data });
     if (error) { if (missing(error)) unavailable = true; throw error; }
-    if (result == null) throw new Error('Сервер вернул пустой ответ. Повторите попытку.');
+    if (result == null) throw new Error('Сервер вернул пустой ответ. Повтори попытку.');
     return result;
   }
 
@@ -46,7 +46,7 @@
   async function siteVersion() {
     if (versionText) return versionText;
     const build = [...document.querySelectorAll('script[src]')].map(node => (node.getAttribute('src').match(/bundle-\d+-([0-9a-f]{10})\.js/) || [])[1]).filter(Boolean).pop() || '';
-    versionText = ['138.0.0', build ? 'сборка ' + build : ''].filter(Boolean).join(' ') || 'не определена';
+    versionText = ['149.0.0', build ? 'сборка ' + build : ''].filter(Boolean).join(' ') || 'не определена';
     return versionText;
   }
 
@@ -78,7 +78,7 @@
     if (open) {
       return `<b>Помощь по сделке</b><p class="small">Открыто обращение <b>${safe(number(open.number))}</b> <span class="chip">${safe(STATUS[open.status] || open.status)}</span></p><p class="small muted">Тема: ${safe(open.topic_title || '')}. Ответ поддержки придёт в уведомления.</p><button type="button" class="btn ghost block" data-help-act="ticket" data-help-ticket="${safe(open.id)}">Открыть обращение</button>`;
     }
-    return '<b>Помощь по сделке</b><p class="small muted">Если что-то пошло не так, напишите в поддержку Гимми. Номер сделки, название и этап подставятся сами.</p><button type="button" class="btn ghost block" data-help-act="open">Помощь по сделке</button>';
+    return '<b>Помощь по сделке</b><p class="small muted">Если что-то пошло не так, напиши в поддержку Гимми. Номер сделки, название и этап подставятся сами.</p><button type="button" class="btn ghost block" data-help-act="open">Помощь по сделке</button>';
   }
   function paint(id) {
     const entry = states.get(id), state = entry && current(entry.stamp) ? entry.data : null;
@@ -186,7 +186,7 @@
 
   /* ---------- Форма ---------- */
   function drawExisting(host, id, ticket, found) {
-    host.innerHTML = `<p class="notice" role="status">${found ? 'По этой сделке у вас уже есть открытое обращение — новое не создано.' : 'По этой сделке у вас уже открыто обращение.'} Продолжите в нём: так поддержка увидит всю историю.</p>
+    host.innerHTML = `<p class="notice" role="status">${found ? 'По этой сделке у тебя уже есть открытое обращение — новое не создано.' : 'По этой сделке у тебя уже открыто обращение.'} Продолжи в нём: так поддержка увидит всю историю.</p>
       <article class="card help-ticket-v123"><div class="row between"><b>${safe(number(ticket.number))}</b><span class="chip">${safe(STATUS[ticket.status] || ticket.status)}</span></div><p class="small muted">Тема: ${safe(ticket.topic_title || '')}${ticket.created_at ? ' · создано ' + safe(moment(ticket.created_at)) : ''}</p></article>
       <button class="btn block" type="button" data-help-go data-main-action-v51>Открыть обращение</button>
       <button class="btn ghost block" type="button" data-help-back>Назад</button>`;
@@ -201,14 +201,14 @@
         <div><dt>Сделка</dt><dd>№ ${safe(deal.ref)}</dd></div>
         <div><dt>Название</dt><dd>${safe(deal.title)}</dd></div>
         <div><dt>Этап</dt><dd>${safe(stageName(deal.stage))}</dd></div>
-        <div><dt>Ваша роль</dt><dd>${safe(roleText(deal))}</dd></div>
+        <div><dt>Твоя роль</dt><dd>${safe(roleText(deal))}</dd></div>
         <div><dt>Версия сайта</dt><dd>${safe(version)}</dd></div></dl>
-      <p class="small muted">Эти сведения приложатся к обращению сами. Переписка, документы, телефон и платёжные сведения не прикладываются — если они важны, опишите нужное своими словами.</p>
+      <p class="small muted">Эти сведения приложатся к обращению сами. Переписка, документы, телефон и платёжные сведения не прикладываются — если они важны, опиши нужное своими словами.</p>
       <form data-help-form novalidate>
         <label class="fieldset" style="display:block"><span class="fieldlabel">Тема</span><select class="field" name="topic" required>
-          <option value="" ${draft.topic ? '' : 'selected'} disabled>Выберите тему</option>${topics.map(([value, title]) => `<option value="${safe(value)}" ${draft.topic === value ? 'selected' : ''}>${safe(title)}</option>`).join('')}</select></label>
-        <label class="fieldset" style="display:block"><span class="fieldlabel">Что произошло и какой результат нужен</span><textarea class="field" name="body" rows="5" minlength="${min}" maxlength="${max}" required placeholder="Опишите ситуацию своими словами"></textarea></label>
-        <p class="small muted">Не отправляйте пароли, коды из SMS, данные карты и документы. Черновик хранится только на этом устройстве.</p>
+          <option value="" ${draft.topic ? '' : 'selected'} disabled>Выбери тему</option>${topics.map(([value, title]) => `<option value="${safe(value)}" ${draft.topic === value ? 'selected' : ''}>${safe(title)}</option>`).join('')}</select></label>
+        <label class="fieldset" style="display:block"><span class="fieldlabel">Что произошло и какой результат нужен</span><textarea class="field" name="body" rows="5" minlength="${min}" maxlength="${max}" required placeholder="Опиши ситуацию своими словами"></textarea></label>
+        <p class="small muted">Не отправляй пароли, коды из SMS, данные карты и документы. Черновик хранится только на этом устройстве.</p>
         <p class="notice" role="alert" data-help-error hidden></p>
         <button class="btn block" type="submit" data-main-action-v51>Отправить обращение</button>
         <button class="btn ghost block" type="button" data-help-back>Назад</button></form>`;
@@ -225,8 +225,8 @@
       if (form.dataset.busy || !current(stamp)) return;
       error.hidden = true;
       const text = body.value.trim();
-      if (!topic.value) return complain(topic, 'Выберите тему обращения');
-      if (text.length < min) return complain(body, `Опишите, что произошло: не меньше ${min} символов`);
+      if (!topic.value) return complain(topic, 'Выбери тему обращения');
+      if (text.length < min) return complain(body, `Опиши, что произошло: не меньше ${min} символов`);
       if (text.length > max) return complain(body, `Не больше ${max} символов`);
       remember();
       form.dataset.busy = '1'; submit.disabled = true; submit.textContent = 'Отправляем…';
@@ -274,7 +274,7 @@
     catch (error) {
       if (!current(stamp) || !host?.isConnected) return;
       const gone = error?.code === '42501';
-      host.innerHTML = `<p class="notice" role="alert">${safe(unavailable ? 'Серверное обновление ещё не установлено. Напишите в поддержку из профиля.' : gone ? 'Сделка недоступна: помощь по ней могут запросить её участники и назначенный сотрудник магазина.' : reason(error))}</p>${gone || unavailable ? '' : '<button class="btn block" type="button" data-help-retry>Повторить</button>'}<button class="btn ghost block" type="button" data-help-back>Назад</button>`;
+      host.innerHTML = `<p class="notice" role="alert">${safe(unavailable ? 'Серверное обновление ещё не установлено. Напиши в поддержку из профиля.' : gone ? 'Сделка недоступна: помощь по ней могут запросить её участники и назначенный сотрудник магазина.' : reason(error))}</p>${gone || unavailable ? '' : '<button class="btn block" type="button" data-help-retry>Повторить</button>'}<button class="btn ghost block" type="button" data-help-back>Назад</button>`;
       bindBack(host);
       host.querySelector('[data-help-retry]')?.addEventListener('click', () => openHelp(id));
       if (unavailable) fallBack();
@@ -289,7 +289,7 @@
   /* ---------- Очередь поддержки: сделка, тема и автор в обращении и в списке ---------- */
   function contextMarkup(deal) {
     const rows = [['Сделка', '№ ' + deal.ref + (deal.removed ? ' · удалена' : '')], ['Название', deal.title], ['Тема', deal.topic_title]];
-    if (deal.staff) rows.push(['Автор', (deal.author_name || 'Пользователь') + ' · ' + roleText(deal)]); else rows.push(['Ваша роль', roleText(deal)]);
+    if (deal.staff) rows.push(['Автор', (deal.author_name || 'Пользователь') + ' · ' + roleText(deal)]); else rows.push(['Твоя роль', roleText(deal)]);
     rows.push(['Этап при обращении', stageName(deal.stage_then)]);
     if (deal.stage_now) rows.push(['Этап сейчас', stageName(deal.stage_now)]);
     if (deal.staff && deal.buyer_name) rows.push(['Участники', 'покупатель — ' + deal.buyer_name + '; продавец — ' + deal.seller_name]);

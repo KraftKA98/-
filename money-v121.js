@@ -27,9 +27,9 @@
   /* Разбор суммы. decimals: 0 — только рубли, 2 — допустимы копейки. min/max — в копейках или null. */
   function parse(raw, { decimals = 0, min = null, max = null, required = false } = {}) {
     let text = String(raw ?? '').replace(/[−‒–—]/g, '-').replace(/^[\s    ]+|[\s    ]+$/g, '');
-    if (!text) return required ? { ok: false, empty: true, error: 'Укажите сумму' } : { ok: true, empty: true, value: '', minor: null, text: '' };
+    if (!text) return required ? { ok: false, empty: true, error: 'Укажи сумму' } : { ok: true, empty: true, value: '', minor: null, text: '' };
     text = text.replace(CURRENCY, '').replace(/^₽/, '').replace(/^[\s    ]+|[\s    ]+$/g, '');
-    if (!text) return bad('Укажите сумму цифрами, например 40 000');
+    if (!text) return bad('Укажи сумму цифрами, например 40 000');
     if (text.startsWith('-')) return bad('Сумма не может быть отрицательной');
     if (text.startsWith('+')) return bad('Уберите знак «+» перед суммой');
     if (!new RegExp('^(?:[0-9.,]|' + GROUP + ')+$').test(text)) return bad('Сумму нужно указать цифрами, например 40 000. Слова и сокращения вроде «тыс.» не распознаются');
@@ -40,15 +40,15 @@
       [whole, cents] = text.split(/[.,]/);
       whole = whole.replace(/[\s    ]+$/, '');
       if (!whole) return bad('Перед запятой нужна сумма в рублях');
-      if (!/^\d+$/.test(cents)) return bad('После запятой укажите копейки — одну или две цифры');
-      if (cents.length === 3 && /^\d{1,3}$/.test(whole)) return bad(`Непонятно: это ${format(Number(whole + cents) * 100)} или ${whole},${cents}? Напишите тысячи без точки и запятой: ${whole}${NBSP}${cents}`);
+      if (!/^\d+$/.test(cents)) return bad('После запятой укажи копейки — одну или две цифры');
+      if (cents.length === 3 && /^\d{1,3}$/.test(whole)) return bad(`Непонятно: это ${format(Number(whole + cents) * 100)} или ${whole},${cents}? Напиши тысячи без точки и запятой: ${whole}${NBSP}${cents}`);
       if (cents.length > 2) return bad('Копейки — не больше двух цифр после запятой');
     }
     let digits = whole;
     if (SPACE.test(whole)) {
       SPACE.lastIndex = 0;
       const groups = whole.split(SPLIT);
-      if (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(part => !/^\d{3}$/.test(part))) return bad('Проверьте пробелы: тысячи отделяются по три цифры, например 40 000');
+      if (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(part => !/^\d{3}$/.test(part))) return bad('Проверь пробелы: тысячи отделяются по три цифры, например 40 000');
       digits = groups.join('');
     }
     SPACE.lastIndex = 0;
@@ -144,7 +144,7 @@
       if (typeof focusWishFieldV53 === 'function' && form?.elements?.title && form.elements.city && input.name) focusWishFieldV53(form, input.name);
       for (let fold = input.closest('details'); fold; fold = fold.parentElement?.closest('details')) fold.open = true;
       input.focus(); input.scrollIntoView({ block: 'center' });
-      if (typeof toast === 'function') toast(input.validationMessage || 'Проверьте сумму');
+      if (typeof toast === 'function') toast(input.validationMessage || 'Проверь сумму');
     } catch {}
   }
   function scan(root = document) {

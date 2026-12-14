@@ -18,7 +18,7 @@
   const bandOf = row => { const b = Number(row.budget) || 0; return BANDS.findIndex(([from, to]) => b >= from && b < to); };
   const SMART = {
     zero: ['Без конкуренции', row => offerCount(row) === 0],
-    urgent: ['Срочные', row => /^Срок покупки: (Сегодня|На этой неделе)/.test(String(row.description || ''))],
+    urgent: ['Срочные', row => urgentV149(row)],
     day: ['За сутки', row => Date.now() - Date.parse(row.created_at) < 864e5],
     big: ['От 100 000 ₽', row => Number(row.budget) >= 100000]
   };
@@ -86,7 +86,7 @@
     }
     else for (const row of state.rows) { const n = offerCount(row); if (n == null) { unknown++; continue; } cells[COMPS.findIndex(c => c[1](n))][bandOf(row)]++; }
     const top = Math.max(1, ...cells.flat());
-    panel.innerHTML = `<p class="small muted">Каждый круг — группа желаний под текущие фильтры: чем он больше, тем больше желаний. Янтарный ряд — желания, на которые ещё никто не ответил. Нажмите на круг, чтобы открыть группу.${unknown ? ' Ещё считаем: ' + unknown + '.' : ''}</p><div class="map-grid-v76">`
+    panel.innerHTML = `<p class="small muted">Каждый круг — группа желаний под текущие фильтры: чем он больше, тем больше желаний. Янтарный ряд — желания, на которые ещё никто не ответил. Нажми на круг, чтобы открыть группу.${unknown ? ' Ещё считаем: ' + unknown + '.' : ''}</p><div class="map-grid-v76">`
       + COMPS.map((comp, ci) => `<span class="map-axis-v76 map-axis-y-v76">${comp[0]}</span>` + BANDS.map((band, bi) => { const n = cells[ci][bi], size = n ? 30 + Math.sqrt(n / top) * 62 : 0; return `<button type="button" class="map-cell-v76${ci === 0 ? ' zero' : ''}" data-cell-v76="${bi},${ci}" ${n ? '' : 'disabled'} aria-label="${comp[0]}, бюджет ${band[2]}: ${words(n, 'желание', 'желания', 'желаний')}"><i style="width:${size}%;height:${size}%">${n || ''}</i></button>`; }).join('')).join('')
       + '<span></span>' + BANDS.map(band => `<span class="map-axis-v76">${band[2]}</span>`).join('') + '</div>';
   }
@@ -149,21 +149,19 @@
   };
 
   /* ---------- Кольцо откликов на карточке ---------- */
-  const LENGTH = 2 * Math.PI * 17;
+
   function paintRings() {
     for (const card of document.querySelectorAll(cardSelector)) {
       const n = offerCount({ id: card.dataset.wishId });
       let ring = card.querySelector(':scope > .ring-v76');
       if (n == null) { ring?.remove(); continue; }
-      if (!ring) { ring = document.createElement('span'); ring.className = 'ring-v76'; ring.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><circle class="fill" cx="20" cy="20" r="17" stroke-dasharray="0 ' + LENGTH.toFixed(1) + '"/></svg><b></b>'; card.append(ring); }
+      if (!ring) { ring = document.createElement('span'); ring.className = 'ring-v76'; ring.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 17a9 9 0 1 1 4 3l-6 1z"/><path d="M8 10h8M8 14h5"/></svg><b></b>'; card.append(ring); }
       if (ring.dataset.count === String(n)) continue;
       ring.dataset.count = n;
       ring.classList.toggle('zero', n === 0);
       ring.setAttribute('role', 'img');
       ring.setAttribute('aria-label', n ? words(n, 'предложение', 'предложения', 'предложений') : 'Пока нет предложений');
       ring.querySelector('b').textContent = n > 99 ? '99+' : n;
-      const fill = ring.querySelector('.fill'), dash = (Math.min(n, 10) / 10 * LENGTH).toFixed(1) + ' ' + LENGTH.toFixed(1);
-      requestAnimationFrame(() => fill.setAttribute('stroke-dasharray', dash));
     }
   }
   if (typeof renderWishActivityV32 === 'function') {

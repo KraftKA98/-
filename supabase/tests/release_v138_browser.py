@@ -82,7 +82,7 @@ def backend(route):
     elif path in ('signup','user','token'):problems.append('unexpected auth write');reply({})
     else:reply([])
 
-with sync_playwright() as p:
+def run_release_checks(p):
     browser=getattr(p,ENGINE).launch(**({'executable_path':'/usr/bin/chromium','args':['--no-sandbox']} if ENGINE=='chromium' else {}))
     context=browser.new_context(is_mobile=True,has_touch=True,viewport={'width':390,'height':844},locale='ru-RU',reduced_motion='reduce',service_workers='block')
     page=context.new_page()
@@ -217,3 +217,7 @@ with sync_playwright() as p:
     assert not problems,problems
     print(ENGINE,'60 unread, 50+10, mark all, no page errors',flush=True)
     context.close();browser.close()
+
+if __name__=='__main__':
+    with sync_playwright() as p:
+        run_release_checks(p)

@@ -68,7 +68,7 @@
   function left(row) {
     const ms = Date.parse(row.expires_at) - now();
     if (ms < 86400000) return 'Меньше суток';
-    const days = Math.ceil(ms / 86400000); return days + ' ' + plural(days, 'день', 'дня', 'дней');
+    const days = remainingV149(row.expires_at); return days + ' ' + plural(days, 'день', 'дня', 'дней');
   }
 
   function showDemo() {

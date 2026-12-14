@@ -25,9 +25,9 @@
   const gone = error => /Идея недоступна|Идея не найдена/.test(String(error?.message || ''));
   const reason = error => {
     const text = String(error?.message || '');
-    if (missing(error)) return 'Раздел идей ещё не подключён на сервере. Попробуйте позже.';
-    if (offline(error)) return 'Нет связи с сервером. Проверьте интернет и повторите — повтор безопасен.';
-    return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повторите попытку.';
+    if (missing(error)) return 'Раздел идей ещё не подключён на сервере. Попробуй позже.';
+    if (offline(error)) return 'Нет связи с сервером. Проверь интернет и повтори — повтор безопасен.';
+    return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повтори попытку.';
   };
   const plural = (n, one, few, many) => { const v = Math.abs(Number(n) || 0), t = v % 100; return t >= 11 && t <= 14 ? many : v % 10 === 1 ? one : v % 10 >= 2 && v % 10 <= 4 ? few : many; };
   const votesText = n => `${Number(n) || 0} ${plural(n, 'голос', 'голоса', 'голосов')}`;
@@ -49,14 +49,14 @@
   }
 
   async function rpc(action, data = {}) {
-    if (typeof db === 'undefined' || !db) throw new Error('Подключение недоступно. Обновите страницу.');
+    if (typeof db === 'undefined' || !db) throw new Error('Подключение недоступно. Обнови страницу.');
     let timer;
     const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), 20000); });
     let answer;
     try { answer = await Promise.race([db.rpc('gimi_ideas_v126', { p_action: action, p_data: data }), late]); } finally { clearTimeout(timer); }
     const { data: result, error } = answer || {};
     if (error) { if (missing(error)) unavailable = true; throw error; }
-    if (result == null) throw new Error('Сервер вернул пустой ответ. Повторите попытку.');
+    if (result == null) throw new Error('Сервер вернул пустой ответ. Повтори попытку.');
     return result;
   }
 
@@ -69,7 +69,7 @@
     return `<button type="button" class="btn ghost idea-vote-v126" data-idea-vote="${safe(idea.id)}" data-title="${safe(short(idea.title))}" aria-pressed="${on}" aria-label="${safe((on ? 'Снять голос с идеи «' : 'Поддержать идею «') + short(idea.title) + '»')}">${voteLabel(on)}</button>`;
   }
   const votesMark = idea => `<span class="idea-votes-v126" data-idea-votes="${safe(idea.id)}"><b>${Number(idea.votes) || 0}</b> ${plural(idea.votes, 'голос', 'голоса', 'голосов')}</span>`;
-  const byline = idea => `${idea.mine ? 'Ваша идея' : safe(idea.author || 'Пользователь Гимми')} · ${safe(day(idea.created_at))}${idea.edited_at ? ' · изменено' : ''}`;
+  const byline = idea => `${idea.mine ? 'Твоя идея' : safe(idea.author || 'Пользователь Гимми')} · ${safe(day(idea.created_at))}${idea.edited_at ? ' · изменено' : ''}`;
   function cardMarkup(idea, compact = false) {
     return `<article class="card idea-card-v126" data-idea-card-v126="${safe(idea.id)}">
       <div class="idea-chips-v126">${statusChip(idea)}${flags(idea)}</div>
@@ -141,7 +141,7 @@
   /* ---------- Список ---------- */
   function shellMarkup() {
     const option = (value, label, current) => `<option value="${value}" ${current === value ? 'selected' : ''}>${label}</option>`;
-    return `<p class="small muted">Предложите, что улучшить в Гимми, и поддержите идеи других. ${NO_PROMISE}</p>
+    return `<p class="small muted">Предложи, что улучшить в Гимми, и поддержи идеи других. ${NO_PROMISE}</p>
       <button type="button" class="btn block" data-ideas-new data-main-action-v51>Предложить идею</button>
       <form class="ideas-search-v126" role="search" data-ideas-search novalidate>
         <input class="field" type="search" name="q" maxlength="100" placeholder="Поиск по идеям" aria-label="Поиск по идеям" value="${safe(filters.q)}" autocomplete="off">
@@ -182,8 +182,8 @@
     if (!items.length && total > 0 && asked.offset > 0) { filters.offset = Math.max(0, (Math.ceil(total / PAGE) - 1) * PAGE); return loadList(host, focusList); }
     scopes.innerHTML = scopesMarkup(data); scopes.hidden = !scopes.innerHTML;
     const filtered = !!(asked.q || asked.status);
-    count.textContent = data.short_query ? 'Для поиска введите хотя бы два символа.' : total ? `${asked.scope === 'mine' ? 'Ваших идей' : filtered ? 'Найдено идей' : 'Идей'}: ${total}` : '';
-    list.innerHTML = items.map(idea => cardMarkup(idea)).join('') || `<p class="empty">${data.short_query ? 'Слишком короткий запрос.' : asked.scope === 'mine' ? (filtered ? 'Среди ваших идей таких нет.' : 'Вы пока не предлагали идей.') : asked.scope === 'reported' ? 'Новых жалоб нет.' : asked.scope === 'hidden' ? 'Скрытых идей нет.' : filtered ? 'По этому запросу идей нет. Измените поиск или предложите свою идею.' : 'Идей пока нет. Предложите первую.'}</p>`;
+    count.textContent = data.short_query ? 'Для поиска введи хотя бы два символа.' : total ? `${asked.scope === 'mine' ? 'Твоих идей' : filtered ? 'Найдено идей' : 'Идей'}: ${total}` : '';
+    list.innerHTML = items.map(idea => cardMarkup(idea)).join('') || `<p class="empty">${data.short_query ? 'Слишком короткий запрос.' : asked.scope === 'mine' ? (filtered ? 'Среди твоих идей таких нет.' : 'У тебя пока нет идей.') : asked.scope === 'reported' ? 'Новых жалоб нет.' : asked.scope === 'hidden' ? 'Скрытых идей нет.' : filtered ? 'По этому запросу идей нет. Измени поиск или предложи свою идею.' : 'Идей пока нет. Предложи первую.'}</p>`;
     const from = total ? asked.offset + 1 : 0, to = Math.min(total, asked.offset + items.length);
     pager.hidden = total <= PAGE;
     pager.innerHTML = `<button type="button" class="btn ghost" data-ideas-page="${Math.max(0, asked.offset - PAGE)}" ${asked.offset > 0 ? '' : 'disabled'} aria-label="Предыдущая страница идей">← Назад</button><span class="small" data-ideas-range>${from}–${to} из ${total}</span><button type="button" class="btn ghost" data-ideas-page="${asked.offset + PAGE}" ${to < total ? '' : 'disabled'} aria-label="Следующая страница идей">Дальше →</button>`;
@@ -233,7 +233,7 @@
       note(id, result.voted ? `Голос учтён. Всего: ${votesText(result.votes)}.` : `Голос снят. Всего: ${votesText(result.votes)}.`);
     } catch (error) {
       if (stamp !== stampNow()) return;
-      note(id, gone(error) ? 'Идея недоступна: её скрыли или удалили.' : offline(error) ? 'Голос не сохранён: нет связи. Нажмите ещё раз — повтор безопасен.' : reason(error), true);
+      note(id, gone(error) ? 'Идея недоступна: её скрыли или удалили.' : offline(error) ? 'Голос не сохранён: нет связи. Нажми ещё раз — повтор безопасен.' : reason(error), true);
     } finally {
       delete button.dataset.busy; button.removeAttribute('aria-busy');
     }
@@ -282,7 +282,7 @@
       ${ownerNote}
       ${idea.mine && (idea.can_edit || idea.can_delete) ? `<div class="idea-own-v126">${idea.can_edit ? '<button type="button" class="btn ghost" data-idea-edit>Изменить</button>' : ''}${idea.can_delete ? '<button type="button" class="btn ghost" data-idea-delete>Убрать идею</button>' : ''}</div>` : ''}
       ${!idea.mine && !idea.hidden ? (idea.reported
-        ? '<p class="small muted" data-idea-reported>Вы пожаловались на эту идею. Модератор рассмотрит жалобу.</p>'
+        ? '<p class="small muted" data-idea-reported>Жалоба отправлена. Модератор рассмотрит жалобу.</p>'
         : `<button type="button" class="mini-link idea-report-link-v126" data-idea-report aria-expanded="false">Пожаловаться на идею</button>
            <form class="idea-report-v126" data-idea-report-form hidden novalidate>
              <fieldset><legend class="fieldlabel">Что не так с идеей</legend>${REASONS.map(([value, label]) => `<label class="idea-reason-v126"><input type="radio" name="reason" value="${value}"><span>${label}</span></label>`).join('')}</fieldset>
@@ -353,8 +353,8 @@
       event.preventDefault();
       if (report.dataset.busy) return;
       const values = new FormData(report), why = String(values.get('reason') || ''), details = String(values.get('details') || '').trim();
-      if (!why) return flash('[data-idea-report-error]', 'Выберите причину жалобы.');
-      if (why === 'other' && details.length < 5) return flash('[data-idea-report-error]', 'Для причины «Другое» коротко опишите, что не так.');
+      if (!why) return flash('[data-idea-report-error]', 'Выбери причину жалобы.');
+      if (why === 'other' && details.length < 5) return flash('[data-idea-report-error]', 'Для причины «Другое» коротко опиши, что не так.');
       const stamp = stampNow(), submit = report.querySelector('[type=submit]');
       report.dataset.busy = '1'; submit.disabled = true; flash('[data-idea-report-error]', '');
       try {
@@ -392,7 +392,7 @@
       event.preventDefault();
       if (hide.dataset.busy) return;
       const why = hide.elements.reason.value.trim();
-      if (why.length < 4) { flash('[data-idea-moderation-error]', 'Укажите причину скрытия: её увидит автор.'); hide.elements.reason.focus(); return; }
+      if (why.length < 4) { flash('[data-idea-moderation-error]', 'Укажи причину скрытия: её увидит автор.'); hide.elements.reason.focus(); return; }
       const stamp = stampNow(), submit = hide.querySelector('[type=submit]');
       hide.dataset.busy = '1'; submit.disabled = true; flash('[data-idea-moderation-error]', '');
       try {
@@ -407,7 +407,7 @@
 
     /* Возврат после входа: голос человек отдаёт сам, форма жалобы только открывается. */
     const reportLink = host.querySelector('[data-idea-report]');
-    if (opts.after === 'vote') { note(id, idea.voted ? 'Вы вошли. Эту идею вы уже поддержали.' : 'Вы вошли. Нажмите «Поддержать», чтобы отдать голос.'); host.querySelector('[data-idea-vote]')?.focus(); }
+    if (opts.after === 'vote') { note(id, idea.voted ? 'Вход выполнен. Твой голос уже учтён.' : 'Вход выполнен. Нажми «Поддержать», чтобы отдать голос.'); host.querySelector('[data-idea-vote]')?.focus(); }
     else if (opts.after === 'report' && reportLink && me()) reportLink.click();
     else if (opts.focus !== false) host.querySelector('.idea-heading-v126')?.focus({ preventScroll: true });
   }
@@ -473,7 +473,7 @@
     const start = saved && (!id || saved.revision === idea.revision) ? saved : idea ? { title: idea.title, description: idea.description } : { title: '', description: '' };
     const name = typeof profile !== 'undefined' && profile?.display_name ? String(profile.display_name).trim() : '';
     host.innerHTML = `<form data-idea-form-v126 novalidate>
-        <p class="notice small" data-idea-public-note>Название и описание увидят все посетители Гимми, в том числе без входа.${name ? ` Рядом будет имя из вашего профиля: «${safe(name)}».` : ' Рядом будет имя из вашего профиля.'} Почта и телефон не показываются. Не пишите в тексте телефоны, адреса почты, ссылки и чужие личные данные — такую идею сервер не примет.</p>
+        <p class="notice small" data-idea-public-note>Название и описание увидят все посетители Гимми, в том числе без входа.${name ? ` Рядом будет имя из твоего профиля: «${safe(name)}».` : ' Рядом будет имя из твоего профиля.'} Почта и телефон не показываются. Не пиши в тексте телефоны, адреса почты, ссылки и чужие личные данные — такую идею сервер не примет.</p>
         ${saved && !id ? '<p class="small muted" role="status" data-idea-draft-note>Восстановлен несохранённый текст с этого устройства.</p>' : ''}
         <label class="fieldset"><span class="fieldlabel">Название</span><input class="field" name="title" maxlength="${Number(rules.title_max) || 120}" required autocomplete="off" placeholder="Коротко: что улучшить" value="${safe(start.title)}"><span class="small muted idea-counter-v126" data-idea-count="title"></span></label>
         <div class="idea-similar-v126" data-idea-similar aria-live="polite" hidden></div>
@@ -494,7 +494,7 @@
     };
     let saveTimer = 0, similarTimer = 0, similarSeq = 0;
     const keep = () => { if (stamp !== stampNow()) return; const draft = { title: form.elements.title.value, description: form.elements.description.value, token: state.token, sig: state.sig }; if (id) draft.revision = idea.revision; if (!id && !draft.title.trim() && !draft.description.trim()) dropDraft(id); else writeDraft(id, draft); };
-    const similarMarkup = (items, ask) => `<p class="idea-similar-title-v126"><b>${ask ? 'Похожие идеи уже есть' : 'Возможно, такая идея уже есть'}</b></p><p class="small muted">Если ваша идея о том же — поддержите существующую: так у неё будет больше голосов.</p>${items.map(item => cardMarkup(item, true)).join('')}`;
+    const similarMarkup = (items, ask) => `<p class="idea-similar-title-v126"><b>${ask ? 'Похожие идеи уже есть' : 'Возможно, такая идея уже есть'}</b></p><p class="small muted">Если твоя идея о том же — поддержи существующую: так у неё будет больше голосов.</p>${items.map(item => cardMarkup(item, true)).join('')}`;
     async function findSimilar() {
       const text = title(), seq = ++similarSeq;
       /* Короткое название и правка без смены названия: похожие идеи не предлагаются. */
@@ -553,7 +553,7 @@
           const other = result.existing || {};
           release(state.ackFor === text ? (id ? 'Всё равно сохранить' : 'Всё равно отправить мою идею') : label);
           if (!form.isConnected) return;
-          fail(`<p>${other.mine ? 'Вы уже предлагали идею с таким названием.' : 'Идея с таким названием уже есть — поддержите её вместо новой.'}</p>${cardMarkup(other, true)}`);
+          fail(`<p>${other.mine ? 'У тебя уже есть идею с таким названием.' : 'Идея с таким названием уже есть — поддержи её вместо новой.'}</p>${cardMarkup(other, true)}`);
           return;
         }
         dropDraft(id);

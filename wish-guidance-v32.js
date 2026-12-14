@@ -1,6 +1,7 @@
 let guidanceStampV32=null,guidanceBusyV32=false,guidanceTimerV32=null,introStepV32=0;
 const wishActivityV32=new Map();
-async function guidanceRpcV32(action,data={}){const {data:result,error}=await db.rpc('hochu_guidance_v32',{p_action:action,p_data:data});if(error)throw error;return result}
+function guidanceRpcV32(action,data={}){return action==="activity"&&data.ids?sharedActivityV149(data):guidanceReadV32(action,data)}
+async function guidanceReadV32(action,data={}){const {data:result,error}=await db.rpc('hochu_guidance_v32',{p_action:action,p_data:data});if(error)throw error;return result}
 function syncGuidanceIdentityV32(){const stamp=accountStampV29();if(stamp===guidanceStampV32)return;guidanceStampV32=stamp;wishActivityV32.clear();guidanceBusyV32=false;clearTimeout(guidanceTimerV32)}
 function wishActivityMarkupV32(r){return `<div class="wish-activity-v32" data-wish-activity="${r.id}" aria-live="polite">Загружаем сведения о предложениях…</div>`}
 function scheduleWishActivityV32(){clearTimeout(guidanceTimerV32);guidanceTimerV32=setTimeout(loadWishActivityV32,150)}

@@ -11,7 +11,9 @@ function catalogMarkupV62(rows,kind,card){
   const total=page?.total??rows.length;
   const more=loadingPageV138(page)||(total>state.limit?
     `<div class="empty page-more-v138"><p>Показано ${Math.min(state.limit,rows.length)} из ${total}</p><button class="btn ghost" type="button" ${kind==='wishes'?'data-page-more-v138':''} onclick="moreCatalogV62('${kind}')">Показать ещё</button></div>`:'');
-  return rows.slice(0,state.limit).map(card).join('')+more;
+  const shown=rows.slice(0,state.limit);
+  if(kind==='wishes')return paintWindowV149(shown,state,card,more);
+  return shown.map(card).join('')+more;
 }
 function moreCatalogV62(kind){
   if(kind!==catalogKindV60)return;

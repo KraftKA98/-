@@ -13,8 +13,8 @@
   const rub = value => typeof money === 'function' ? money(value) : Number(value).toLocaleString('ru-RU') + ' ₽';
   const day = value => { const date = new Date(value); return Number.isFinite(date.getTime()) ? date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : ''; };
   const DISMISS = 'gimi-match-separate-v117';
-  const ERRORS = [[/Group full/i, 'Группа уже набрана'], [/Group closed|Group not open/i, 'Набор в группу завершён'], [/Seller who bid/i, 'Вы участвуете в этой группе как продавец'], [/Account suspended/i, 'Аккаунт ограничен'], [/Login required/i, 'Войдите в аккаунт'], [/Daily group limit/i, 'За сутки можно создать не больше трёх групп']];
-  const message = error => { const text = error?.message || ''; if (!text || /fetch|network|load failed/i.test(text)) return 'Нет связи с сервером. Повторите — действие не задвоится.'; return ERRORS.find(([pattern]) => pattern.test(text))?.[1] || text; };
+  const ERRORS = [[/Group full/i, 'Группа уже набрана'], [/Group closed|Group not open/i, 'Набор в группу завершён'], [/Seller who bid/i, 'Ты участвуешь в этой группе как продавец'], [/Account suspended/i, 'Аккаунт ограничен'], [/Login required/i, 'Войди в аккаунт'], [/Daily group limit/i, 'За сутки можно создать не больше трёх групп']];
+  const message = error => { const text = error?.message || ''; if (!text || /fetch|network|load failed/i.test(text)) return 'Нет связи с сервером. Повтори — действие не задвоится.'; return ERRORS.find(([pattern]) => pattern.test(text))?.[1] || text; };
   const cache = new Map(); // id желания → { data, at }
   const current = id => typeof viewCurrentV50 !== 'undefined' && viewCurrentV50?.key === 'request:' + id;
 
@@ -22,7 +22,7 @@
     const { data: result, error } = await db.rpc('gimi_wish_match_v117', { p_action: action, p_data: data });
     if (error) throw error;
     /* Пустой ответ — не данные: вызывающий код обрабатывает это как обычную ошибку запроса. */
-    if (result == null) throw new Error('Сервер вернул пустой ответ. Повторите попытку.');
+    if (result == null) throw new Error('Сервер вернул пустой ответ. Повтори попытку.');
     return result;
   }
   const dismissed = () => { try { return JSON.parse(localStorage.getItem(DISMISS) || '{}') || {}; } catch { return {}; } };
@@ -34,7 +34,7 @@
   const groupMeta = g => [g.city, `${Number(g.members) || 0} из ${Number(g.target_size) || 0} участников`, g.ends_at ? 'сбор до ' + day(g.ends_at) : '', g.wanted_price ? 'желаемая цена ' + rub(g.wanted_price) + ' за штуку' : ''].filter(Boolean).map(safe).join(' · ');
   function groupCard(g, draft) {
     const view = draft ? `<a class="btn ghost" href="${safe(crowdLink(g.id))}" target="_blank" rel="noopener">Посмотреть группу</a>` : `<button class="btn ghost" type="button" data-match-view-group-v117="${safe(g.id)}">Посмотреть группу</button>`;
-    const join = g.creator ? '<span class="chip">Вы организатор</span>' : g.joined ? '<span class="chip green">Вы уже участвуете</span>' : `<button class="btn" type="button" data-match-join-v117="${safe(g.id)}" data-title="${safe(g.title)}">Присоединиться</button>`;
+    const join = g.creator ? '<span class="chip">Ты организатор</span>' : g.joined ? '<span class="chip green">Ты уже участвуешь</span>' : `<button class="btn" type="button" data-match-join-v117="${safe(g.id)}" data-title="${safe(g.title)}">Присоединиться</button>`;
     return `<article class="card match-card-v117"><span class="chip">Совместная покупка</span><b>${safe(g.title)}</b><p class="small muted">${groupMeta(g)}</p>${reasons(g.reasons)}<div class="match-actions-v117">${view}${join}</div></article>`;
   }
   function wishCard(w, draft, myGroup) {
@@ -50,17 +50,17 @@
   function wishMarkup(id, data) {
     const groups = data.groups || [], wishes = data.wishes || [], invites = data.invites || [], mine = data.my_group, hidden = !!dismissed()[id];
     let html = '<h3>Купить вместе</h3>';
-    for (const invite of invites) html += `<article class="card match-card-v117 match-invite-v117"><span class="chip green">Приглашение</span><b>Вас приглашают в совместную покупку «${safe(invite.group.title)}»</b><p class="small muted">${groupMeta(invite.group)}</p><p class="small">Решение за вами. Желание останется вашим и не изменится, даже если вы вступите в группу.</p><div class="match-actions-v117"><button class="btn ghost" type="button" data-match-view-group-v117="${safe(invite.group.id)}">Посмотреть группу</button><button class="btn" type="button" data-match-accept-v117="${safe(invite.id)}">Принять приглашение</button><button class="btn ghost" type="button" data-match-decline-v117="${safe(invite.id)}">Отклонить</button></div></article>`;
-    if (mine) html += `<article class="card match-card-v117"><span class="chip">Ваша группа</span><b>${safe(mine.title)}</b><p class="small muted">Создана на основе этого желания · ${Number(mine.members) || 0} из ${Number(mine.target_size) || 0} участников · ${mine.open ? 'набор открыт' : 'набор завершён'}</p><div class="match-actions-v117"><button class="btn ghost" type="button" data-match-view-group-v117="${safe(mine.id)}">Открыть мою группу</button></div></article>`;
+    for (const invite of invites) html += `<article class="card match-card-v117 match-invite-v117"><span class="chip green">Приглашение</span><b>Тебя приглашают в совместную покупку «${safe(invite.group.title)}»</b><p class="small muted">${groupMeta(invite.group)}</p><p class="small">Решение за вами. Желание останется твоим и не изменится, даже если ты вступишь в группу.</p><div class="match-actions-v117"><button class="btn ghost" type="button" data-match-view-group-v117="${safe(invite.group.id)}">Посмотреть группу</button><button class="btn" type="button" data-match-accept-v117="${safe(invite.id)}">Принять приглашение</button><button class="btn ghost" type="button" data-match-decline-v117="${safe(invite.id)}">Отклонить</button></div></article>`;
+    if (mine) html += `<article class="card match-card-v117"><span class="chip">Твоя группа</span><b>${safe(mine.title)}</b><p class="small muted">Создана на основе этого желания · ${Number(mine.members) || 0} из ${Number(mine.target_size) || 0} участников · ${mine.open ? 'набор открыт' : 'набор завершён'}</p><div class="match-actions-v117"><button class="btn ghost" type="button" data-match-view-group-v117="${safe(mine.id)}">Открыть мою группу</button></div></article>`;
     if (!data.active) return html + (invites.length || mine ? '' : '<p class="small muted">Подбор доступен для открытого желания без выбранного продавца.</p>');
-    if (hidden) return html + `<p class="small muted">Вы решили продолжить с отдельным желанием — варианты объединения скрыты.</p><button class="mini-link" type="button" data-match-show-v117>Показать варианты объединения</button>`;
+    if (hidden) return html + `<p class="small muted">Твой выбор — продолжить с отдельным желанием — варианты объединения скрыты.</p><button class="mini-link" type="button" data-match-show-v117>Показать варианты объединения</button>`;
     if (groups.length) html += `<p class="small muted">Подходящие открытые совместные покупки:</p>${groups.map(g => groupCard(g, false)).join('')}`;
-    if (wishes.length) html += `<p class="small muted">Похожие желания других покупателей${mine?.open ? ' — их авторов можно пригласить в вашу группу' : ''}:</p>${wishes.map(w => wishCard(w, false, mine)).join('')}`;
+    if (wishes.length) html += `<p class="small muted">Похожие желания других покупателей${mine?.open ? ' — их авторов можно пригласить в твою группу' : ''}:</p>${wishes.map(w => wishCard(w, false, mine)).join('')}`;
     if (!groups.length && !wishes.length) html += '<p class="small muted">Похожих совместных покупок и желаний пока нет. Можно собрать группу самому — вместе продавцы дают цену ниже.</p>';
     html += '<div class="match-actions-v117 match-main-actions-v117">';
     if (!mine?.open) html += '<button class="btn ghost" type="button" data-match-create-v117>Создать совместную покупку на основе желания</button>';
     html += '<button class="btn ghost" type="button" data-match-separate-v117>Продолжить с отдельным желанием</button></div>';
-    html += '<p class="small muted">Никто не объединяется автоматически. Это желание остаётся вашим и открытым, пока вы сами не решите иначе. Подбор не расходует публикации.</p>';
+    html += '<p class="small muted">Никто не объединяется автоматически. Это желание остаётся твоим и открытым, пока ты не решишь иначе. Подбор не расходует публикации.</p>';
     return html;
   }
   const pending = new Map();
@@ -121,15 +121,15 @@
   }
   function joinGroup(button, groupId, wishId) {
     const title = button.dataset.title || 'группе';
-    if (!confirm(`Присоединиться к совместной покупке «${title}»?\n\nЭто сбор интереса, а не заказ и не оплата. Ваше желание останется открытым и вашим.`)) return;
+    if (!confirm(`Присоединиться к совместной покупке «${title}»?\n\nЭто сбор интереса, а не заказ и не оплата. Твоё желание останется открытым и твоим.`)) return;
     return guarded(button, async alive => {
       const { error } = await db.rpc('hochu_crowd_membership_v200', { p_campaign_id: groupId, p_join: true });
       if (error) throw error;
       if (!alive()) return;
       try { if (typeof crowdHomeTimeV43 !== 'undefined') crowdHomeTimeV43 = 0; } catch {}
-      say('Вы присоединились к группе. Желание осталось открытым — решать, что с ним делать, вам.');
+      say('Теперь ты в группе. Желание осталось открытым — решать, что с ним делать, тебе.');
       if (wishId) { cache.delete(wishId); await decorateWish(wishId, true); }
-      else { const card = button.closest('.match-card-v117'); if (card) button.outerHTML = '<span class="chip green">Вы уже участвуете</span>'; }
+      else { const card = button.closest('.match-card-v117'); if (card) button.outerHTML = '<span class="chip green">Ты уже участвуешь</span>'; }
     });
   }
   function fillCrowdForm(prefill, token, note) {
@@ -160,29 +160,29 @@
     return guarded(button, async alive => {
       const result = await rpc('group_token', { request_id: id });
       if (!alive()) return;
-      if (result.existing) { say('По этому желанию уже есть ваша группа — открываем её'); if (typeof openCrowdV43 === 'function') await openCrowdV43(result.campaign_id); return; }
+      if (result.existing) { say('По этому желанию уже есть твоя группа — открываем её'); if (typeof openCrowdV43 === 'function') await openCrowdV43(result.campaign_id); return; }
       cache.delete(id);
-      fillCrowdForm(result.prefill || {}, result.token, 'Группа создаётся на основе вашего желания. Проверьте данные перед публикацией. Желание останется открытым и вашим; группа учитывается в месячном лимите как обычная публикация — один раз.');
+      fillCrowdForm(result.prefill || {}, result.token, 'Группа создаётся на основе твоего желания. Проверь данные перед публикацией. Желание останется открытым и твоим; группа учитывается в месячном лимите как обычная публикация — один раз.');
     });
   }
   function invite(button, wishId, targetId) {
     const mine = cache.get(wishId)?.data?.my_group;
-    if (!mine?.open) return say('Сначала создайте совместную покупку на основе желания');
-    if (!confirm('Отправить автору этого желания приглашение в вашу группу?\n\nОн получит уведомление и сам решит, вступать или нет.')) return;
+    if (!mine?.open) return say('Сначала создай совместную покупку на основе желания');
+    if (!confirm('Отправить автору этого желания приглашение в твою группу?\n\nОн получит уведомление и сам решит, вступать или нет.')) return;
     return guarded(button, async alive => {
       const result = await rpc('invite', { campaign_id: mine.id, request_id: targetId });
       if (!alive()) return;
-      say(result.status === 'member' ? 'Этот человек уже участвует в вашей группе' : result.status === 'declined' ? 'Автор уже отклонил приглашение в эту группу' : result.already ? 'Приглашение уже отправлено' : 'Приглашение отправлено. Автор решит сам.');
+      say(result.status === 'member' ? 'Этот человек уже участвует в твоей группе' : result.status === 'declined' ? 'Автор уже отклонил приглашение в эту группу' : result.already ? 'Приглашение уже отправлено' : 'Приглашение отправлено. Автор решит сам.');
       cache.delete(wishId); await decorateWish(wishId, true);
     });
   }
   function respond(button, wishId, inviteId, accept) {
-    if (accept && !confirm('Принять приглашение и вступить в группу?\n\nЭто сбор интереса, а не заказ и не оплата. Ваше желание останется открытым и вашим.')) return;
+    if (accept && !confirm('Принять приглашение и вступить в группу?\n\nЭто сбор интереса, а не заказ и не оплата. Твоё желание останется открытым и твоим.')) return;
     return guarded(button, async alive => {
       const result = await rpc('respond', { invite_id: inviteId, accept });
       if (!alive()) return;
       try { if (typeof crowdHomeTimeV43 !== 'undefined') crowdHomeTimeV43 = 0; } catch {}
-      say(result.status === 'accepted' ? 'Вы вступили в группу. Желание осталось открытым.' : 'Приглашение отклонено');
+      say(result.status === 'accepted' ? 'Теперь ты в группе. Желание осталось открытым.' : 'Приглашение отклонено');
       cache.delete(wishId); await decorateWish(wishId, true);
     });
   }
@@ -205,8 +205,8 @@
     else if (target.matches('[data-match-show-v117]') && wishId) { setDismissed(wishId, false); void decorateWish(wishId); }
     else if (target.matches('[data-match-crowd-draft-v117]') && draft) {
       const prefill = draft.matchDraftV117;
-      if (!prefill || !confirm('Открыть форму совместной покупки с этими данными?\n\nЧерновик желания сохранится на этом устройстве. Ничего не опубликуется, пока вы не подтвердите.')) return;
-      fillCrowdForm(prefill, null, 'Данные перенесены из черновика желания. Проверьте их перед публикацией группы. Само желание не опубликовано — черновик сохранён на этом устройстве.');
+      if (!prefill || !confirm('Открыть форму совместной покупки с этими данными?\n\nЧерновик желания сохранится на этом устройстве. Ничего не опубликуется, пока ты не подтвердишь.')) return;
+      fillCrowdForm(prefill, null, 'Данные перенесены из черновика желания. Проверь их перед публикацией группы. Само желание не опубликовано — черновик сохранён на этом устройстве.');
     }
   });
 

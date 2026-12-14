@@ -13,7 +13,7 @@
   const cost = value => value === null || value === undefined ? null : Number(value) === 0 ? 'бесплатно' : rub(value);
   const people = n => { const a = n % 10, b = n % 100; return n + ' ' + (a === 1 && b !== 11 ? 'получатель' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'получателя' : 'получателей'); };
   const peopleAt = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'получателе' : 'получателях'); /* «при 3 получателях» */
-  const METHODS = [['individual', 'Индивидуальная доставка', 'Товар привезут лично вам. Стоимость — за каждого участника отдельно.'], ['pickup', 'Получение в общей точке', 'Заберёте в месте, которое предложил организатор. Стоимость доставки в точку делится между получателями.'], ['undecided', 'Пока не определился', 'Можно выбрать позже — пока вы не учитываетесь ни в одном расчёте.']];
+  const METHODS = [['individual', 'Индивидуальная доставка', 'Товар привезут лично тебе. Стоимость — за каждого участника отдельно.'], ['pickup', 'Получение в общей точке', 'Заберёте в месте, которое предложил организатор. Стоимость доставки в точку делится между получателями.'], ['undecided', 'Пока не определился', 'Можно выбрать позже — пока ты не учитываешься ни в одном расчёте.']];
   const view = new Map(); // id группы → последнее состояние с сервера
   let open = { id: null, form: null };
 
@@ -38,14 +38,14 @@
     if (p) {
       html += `<p><b>${safe(p.area)}</b></p>`;
       html += p.place_visible
-        ? `<p class="delivery-place-v117"><span class="small muted">Точное место — видно только вам${creator ? ', участникам, выбравшим точку, и продавцу после открытия сделки' : ' и тем, кому оно нужно'}:</span><br>${safe(p.place)}</p>`
+        ? `<p class="delivery-place-v117"><span class="small muted">Точное место — видно только тебе${creator ? ', участникам, выбравшим точку, и продавцу после открытия сделки' : ' и тем, кому оно нужно'}:</span><br>${safe(p.place)}</p>`
         : `<p class="small muted">Точное место увидят участники, выбравшие эту точку, и продавец после открытия сделки группы.</p>`;
-    } else html += `<p class="small muted">${creator ? 'Вы можете предложить место, где участники заберут товар вместе. Выбирать его или нет — каждый решает сам.' : 'Организатор пока не предложил общую точку.'}</p>`;
+    } else html += `<p class="small muted">${creator ? 'Ты можешь предложить место, где участники заберут товар вместе. Выбирать его или нет — каждый решает сам.' : 'Организатор пока не предложил общую точку.'}</p>`;
     if (creator && s.editable) {
       if (form) html += `<form class="delivery-form-v117" data-delivery-point-form-v117>
           <label><span class="fieldlabel">Район или ориентир — увидят все</span><input class="field" name="area" required minlength="3" maxlength="120" value="${safe(p?.area || '')}" placeholder="Например: ТЦ «Гринвич», центр"></label>
           <label><span class="fieldlabel">Точное место — увидят только выбравшие точку и продавец</span><textarea class="field" name="place" required minlength="3" maxlength="300" placeholder="Например: вход №3, у стойки информации">${safe(p?.place || '')}</textarea></label>
-          <p class="small muted">Выбирайте общественное место: пункт выдачи, торговый центр, станцию метро. Домашние адреса и телефоны не указывайте.${p ? ' Если изменить место, участникам придётся подтвердить выбор заново, а продавцам — заново указать стоимость.' : ''}</p>
+          <p class="small muted">Выбирай общественное место: пункт выдачи, торговый центр, станцию метро. Домашние адреса и телефоны не указывай.${p ? ' Если изменить место, участникам придётся подтвердить выбор заново, а продавцам — заново указать стоимость.' : ''}</p>
           <p class="notice small" role="alert" data-delivery-error-v117 hidden></p>
           <div class="delivery-actions-v117"><button class="btn" type="submit">${p ? 'Сохранить место' : 'Предложить точку'}</button><button class="btn ghost" type="button" data-delivery-cancel-v117>Отмена</button></div></form>`;
       else html += `<div class="delivery-actions-v117"><button class="btn ghost" type="button" data-delivery-open-v117="point">${p ? 'Изменить место' : 'Предложить общую точку'}</button>${p ? '<button class="btn ghost" type="button" data-delivery-clear-v117>Убрать точку</button>' : ''}</div>`;
@@ -56,13 +56,13 @@
     const c = s.counts || {}, total = Number(s.members) || 0;
     let html = '<div class="delivery-block-v117"><h4>Способ получения</h4>';
     if (s.is_member && s.my) {
-      if (s.my.point_stale) html += `<div class="notice small"><b>Место получения изменилось.</b> Проверьте новое место выше и подтвердите выбор точки заново — или выберите другой способ.${s.editable && s.point ? '<br><button class="btn" type="button" data-delivery-choose-v117="pickup">Подтвердить новую точку</button>' : ''}</div>`;
+      if (s.my.point_stale) html += `<div class="notice small"><b>Место получения изменилось.</b> Проверь новое место выше и подтверди выбор точки заново — или выбери другой способ.${s.editable && s.point ? '<br><button class="btn" type="button" data-delivery-choose-v117="pickup">Подтвердить новую точку</button>' : ''}</div>`;
       html += `<div class="delivery-methods-v117" role="radiogroup" aria-label="Мой способ получения">${METHODS.map(([key, label, note]) => {
         const off = !s.editable || (key === 'pickup' && !s.point), on = s.my.method === key && !(key === 'pickup' && s.my.point_stale);
         return `<button type="button" class="delivery-method-v117${on ? ' is-on' : ''}" role="radio" aria-checked="${on}" data-delivery-choose-v117="${key}"${off ? ' disabled' : ''}><b>${label}</b><span class="small">${key === 'pickup' && !s.point ? 'Станет доступно, когда организатор предложит точку.' : note}</span></button>`;
       }).join('')}</div>`;
     } else if (s.role === 'guest') html += '<p class="small muted">Способ получения выбирают участники группы после входа и вступления.</p>';
-    else if (s.is_seller) html += '<p class="small muted">Способ получения выбирают участники. Вам как продавцу видно, сколько человек выбрали каждый вариант.</p>';
+    else if (s.is_seller) html += '<p class="small muted">Способ получения выбирают участники. Тебе как продавцу видно, сколько человек выбрали каждый вариант.</p>';
     else html += '<p class="small muted">Способ получения выбирают участники группы. Вступление в группу само ничего не выбирает.</p>';
     html += `<p class="small delivery-counts-v117">Сейчас из ${membersOf(total)}: в общей точке — ${Number(c.pickup) || 0}, индивидуально — ${Number(c.individual) || 0}, не определились — ${Number(c.undecided) || 0}.</p>`;
     return html + '</div>';
@@ -71,15 +71,15 @@
     const st = t.my_state; if (!s.is_member || !st) return '';
     const mine = st.method === 'individual' ? 'индивидуальная доставка' : st.method === 'pickup' ? 'общая точка' : '';
     const was = st.confirmed_method ? (st.confirmed_amount === null || st.confirmed_amount === undefined ? 'условия продавца' : rub(st.confirmed_amount)) + (st.confirmed_method === 'pickup' && st.confirmed_recipients ? ' при ' + peopleAt(Number(st.confirmed_recipients)) : '') : '';
-    if (st.confirmed) return `<div class="delivery-state-v117 is-ok"><b>Вы подтвердили условия:</b> ${safe(mine)}${st.amount !== null && st.amount !== undefined ? ' — ' + (Number(st.amount) === 0 ? 'бесплатно' : rub(st.amount) + ' с вас') : ' — сумма по условиям продавца'}.${s.editable ? ` <button class="mini-link" type="button" data-delivery-unconfirm-v117="${safe(t.seller_id)}">Отменить подтверждение</button>` : ''}</div>`;
+    if (st.confirmed) return `<div class="delivery-state-v117 is-ok"><b>Условия подтверждены:</b> ${safe(mine)}${st.amount !== null && st.amount !== undefined ? ' — ' + (Number(st.amount) === 0 ? 'бесплатно' : rub(st.amount) + ' с тебя') : ' — сумма по условиям продавца'}.${s.editable ? ` <button class="mini-link" type="button" data-delivery-unconfirm-v117="${safe(t.seller_id)}">Отменить подтверждение</button>` : ''}</div>`;
     let html = '';
-    if (st.stale) html += `<div class="notice small"><b>Условия изменились после вашего подтверждения</b>${was ? ' (подтверждали: ' + safe(was) + ')' : ''}. Прежнее подтверждение не действует — проверьте условия и подтвердите заново.</div>`;
-    if (st.method === 'undecided') return html + '<p class="small muted">Чтобы подтвердить условия этого продавца, сначала выберите способ получения.</p>';
-    if (st.point_stale) return html + '<p class="small muted">Сначала подтвердите выбор новой точки получения.</p>';
-    if (!st.fingerprint) return html + `<p class="small muted">Подтвердить пока нельзя: продавец не указал стоимость для вашего способа (${safe(mine)}).</p>`;
+    if (st.stale) html += `<div class="notice small"><b>Условия изменились после твоего подтверждения</b>${was ? ' (подтверждали: ' + safe(was) + ')' : ''}. Прежнее подтверждение не действует — проверь условия и подтверди заново.</div>`;
+    if (st.method === 'undecided') return html + '<p class="small muted">Чтобы подтвердить условия этого продавца, сначала выбери способ получения.</p>';
+    if (st.point_stale) return html + '<p class="small muted">Сначала подтверди выбор новой точки получения.</p>';
+    if (!st.fingerprint) return html + `<p class="small muted">Подтвердить пока нельзя: продавец не указал стоимость для твоего способа (${safe(mine)}).</p>`;
     if (!s.editable) return html;
-    const sum = st.amount === null || st.amount === undefined ? 'сумма по условиям продавца' : Number(st.amount) === 0 ? 'бесплатно' : rub(st.amount) + ' с вас';
-    return html + `<div class="delivery-state-v117"><p class="small">Ваш способ: ${safe(mine)} — <b>${safe(sum)}</b>${st.method === 'pickup' && st.recipients ? ' при ' + peopleAt(Number(st.recipients)) : ''}.</p><button class="btn" type="button" data-delivery-confirm-v117="${safe(t.seller_id)}" data-fingerprint="${safe(st.fingerprint)}">${st.stale ? 'Подтвердить условия заново' : 'Подтвердить условия доставки'}</button><p class="small muted">Подтверждение — согласие с условиями доставки, а не заказ и не оплата.</p></div>`;
+    const sum = st.amount === null || st.amount === undefined ? 'сумма по условиям продавца' : Number(st.amount) === 0 ? 'бесплатно' : rub(st.amount) + ' с тебя';
+    return html + `<div class="delivery-state-v117"><p class="small">Твой способ: ${safe(mine)} — <b>${safe(sum)}</b>${st.method === 'pickup' && st.recipients ? ' при ' + peopleAt(Number(st.recipients)) : ''}.</p><button class="btn" type="button" data-delivery-confirm-v117="${safe(t.seller_id)}" data-fingerprint="${safe(st.fingerprint)}">${st.stale ? 'Подтвердить условия заново' : 'Подтвердить условия доставки'}</button><p class="small muted">Подтверждение — согласие с условиями доставки, а не заказ и не оплата.</p></div>`;
   }
   function termMarkup(s, t, index) {
     const prices = unitPrices(s.campaign_id, t.seller_id), n = Number(t.recipients) || 0;
@@ -94,7 +94,7 @@
       else split = `<dt>Как делится</dt><dd>Поровну между получателями в общей точке.<br>${t.per_recipient !== null && t.per_recipient !== undefined ? `Сейчас ${people(n)} → <b>${rub(t.per_recipient)} с участника</b>. Сумма изменится, если изменится число получателей.` : '<span class="small muted">Сумма на участника появится, когда участники выберут общую точку.</span>'}</dd>`;
     }
     return `<article class="card delivery-term-v117" data-delivery-term-v117="${safe(t.seller_id)}">
-      <b>${t.mine ? 'Ваши условия доставки' : 'Условия продавца ' + (index + 1)}</b>
+      <b>${t.mine ? 'Твои условия доставки' : 'Условия продавца ' + (index + 1)}</b>
       <dl class="delivery-dl-v117">
         <dt>Цена товара</dt><dd>${prices.length ? prices.map(safe).join('<br>') : '<span class="small muted">см. предложения продавцов ниже</span>'}<br><span class="small muted">Доставка в цену товара не входит.</span></dd>
         <dt>Индивидуальная доставка</dt><dd>${ind === null ? '<span class="delivery-unknown-v117">не указана</span>' : `<b>${safe(ind)}</b>${Number(t.individual_cost) > 0 ? ' за каждого участника' : ''}`}</dd>
@@ -118,7 +118,7 @@
         <input class="field" name="split_note" maxlength="300" value="${safe(t.split_note || '')}" placeholder="Например: организатор платит половину, остальное поровну"${t.split_rule === 'custom' ? '' : ' hidden'}>
       </fieldset>
       <label><span class="fieldlabel">Срок и условия получения</span><textarea class="field" name="receive_terms" maxlength="500" placeholder="Когда отправите, сколько товар ждёт в точке, что нужно при получении">${safe(t.receive_terms || '')}</textarea></label>
-      <p class="small muted">Пустая стоимость показывается участникам как «не указана», а не как ноль. Изменение стоимости или условий снимает подтверждения участников, которых оно касается. Телефоны и ссылки не указывайте.</p>
+      <p class="small muted">Пустая стоимость показывается участникам как «не указана», а не как ноль. Изменение стоимости или условий снимает подтверждения участников, которых оно касается. Телефоны и ссылки не указывай.</p>
       <p class="notice small" role="alert" data-delivery-error-v117 hidden></p>
       <div class="delivery-actions-v117"><button class="btn" type="submit">Сохранить условия</button><button class="btn ghost" type="button" data-delivery-cancel-v117>Отмена</button></div></form>`;
   }
@@ -163,12 +163,12 @@
     busy = true; buttons.forEach(button => { button.disabled = true; }); if (errorBox) errorBox.hidden = true;
     try {
       const s = await call(action, { campaign_id: id, ...data });
-      if (!s) throw new Error('Сервер вернул пустой ответ. Повторите попытку.');
+      if (!s) throw new Error('Сервер вернул пустой ответ. Повтори попытку.');
       view.set(id, s); if (form) open = { id, form: null };
       if (host(id)) render(id);
       if (done) say(typeof done === 'function' ? done(s) : done);
     } catch (error) {
-      const text = error?.message && !/fetch|network|load failed/i.test(error.message) ? error.message : 'Нет связи с сервером. Повторите — действие не задвоится.';
+      const text = error?.message && !/fetch|network|load failed/i.test(error.message) ? error.message : 'Нет связи с сервером. Повтори — действие не задвоится.';
       if (errorBox && errorBox.isConnected) { errorBox.hidden = false; errorBox.textContent = text; }
       say(text);
       buttons.forEach((button, index) => { if (button.isConnected) button.disabled = states[index]; });
@@ -186,7 +186,7 @@
     else if (target.matches('[data-delivery-cancel-v117]')) { open = { id, form: null }; render(id); }
     else if (target.matches('[data-delivery-choose-v117]')) {
       const method = target.dataset.deliveryChooseV117;
-      void act(id, 'choose', { method }, method === 'pickup' ? 'Вы выбрали общую точку. Это не заказ и не оплата.' : method === 'individual' ? 'Вы выбрали индивидуальную доставку. Это не заказ и не оплата.' : 'Способ получения пока не выбран');
+      void act(id, 'choose', { method }, method === 'pickup' ? 'Твой выбор — общую точку. Это не заказ и не оплата.' : method === 'individual' ? 'Твой выбор — индивидуальную доставку. Это не заказ и не оплата.' : 'Способ получения пока не выбран');
     }
     else if (target.matches('[data-delivery-clear-v117]')) { if (confirm('Убрать общую точку? Участники, выбравшие её, вернутся к «пока не определился».')) void act(id, 'point_clear', {}, 'Общая точка убрана'); }
     else if (target.matches('[data-delivery-confirm-v117]')) void act(id, 'confirm', { seller_id: target.dataset.deliveryConfirmV117, fingerprint: target.dataset.fingerprint }, 'Условия доставки подтверждены. Это не заказ и не оплата.');

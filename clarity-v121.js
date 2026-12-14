@@ -14,7 +14,7 @@
 (function (root) {
   'use strict';
 
-  const WHO = { you: 'Ваш шаг', seller: 'Шаг продавца', buyer: 'Шаг покупателя', sellers: 'Шаг продавцов', both: 'Нужны обе стороны', members: 'Шаг участников', none: '' };
+  const WHO = { you: 'Твой шаг', seller: 'Шаг продавца', buyer: 'Шаг покупателя', sellers: 'Шаг продавцов', both: 'Нужны обе стороны', members: 'Шаг участников', none: '' };
   const make = (key, label, who, hint, action, tone) => ({ key, label, who, whoText: WHO[who] || '', hint: hint || '', action: action || null, tone: tone || (who === 'you' ? 'act' : who === 'none' ? 'done' : 'wait') });
 
   /* ---------- Сделка: чистая функция (её же проверяет supabase/tests/states_v121_unit.mjs) ---------- */
@@ -29,23 +29,23 @@
       case 'completed': return make('deal_completed', 'Сделка завершена', 'none', buyer ? 'Можно оставить отзыв продавцу.' : 'История сделки сохранена.', open, 'done');
       case 'selected': {
         const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
-        if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату передачи. Подтвердите её или предложите другую.', open);
-        if (!mine && ctx.deliveryUnknown) return make('deal_delivery', 'Нужно согласовать доставку', 'both', 'Способ и стоимость получения не указаны. Договоритесь в переписке, затем подтвердите условия в сделке.', chat, 'act');
-        if (!mine) return make('deal_confirm', 'Требуется подтверждение условий', 'you', 'Проверьте цену, получение и срок, затем подтвердите условия в сделке.', open);
-        if (!theirs) return make('deal_wait_confirm', buyer ? 'Продавец подтверждает условия' : 'Покупатель подтверждает условия', other, 'Вы подтвердили условия. Осталось подтверждение второй стороны.', chat);
-        return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Откройте сделку, чтобы увидеть текущий этап.', open, 'unclear');
+        if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату передачи. Подтверди её или предложи другую.', open);
+        if (!mine && ctx.deliveryUnknown) return make('deal_delivery', 'Нужно согласовать доставку', 'both', 'Способ и стоимость получения не указаны. Договоритесь в переписке, затем подтверди условия в сделке.', chat, 'act');
+        if (!mine) return make('deal_confirm', 'Требуется подтверждение условий', 'you', 'Проверь цену, получение и срок, затем подтверди условия в сделке.', open);
+        if (!theirs) return make('deal_wait_confirm', buyer ? 'Продавец подтверждает условия' : 'Покупатель подтверждает условия', other, 'Условия подтверждены. Осталось подтверждение второй стороны.', chat);
+        return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Открой сделку, чтобы увидеть текущий этап.', open, 'unclear');
       }
       case 'agreed':
-        if (d.availability === 'expected' && d.overdue) return make('deal_arrival_overdue', 'Срок поступления требует уточнения', buyer ? 'seller' : 'you', buyer ? 'Ожидаемая дата поступления прошла. Спросите продавца о новом сроке.' : 'Ожидаемая дата поступления прошла. Сообщите покупателю новый срок.', chat);
-        if (d.availability === 'expected') return make('deal_arrival', 'Ожидаем поступление товара', buyer ? 'seller' : 'you', (ctx.period ? 'Продавец ожидает поступление: ' + ctx.period + '. ' : '') + (buyer ? 'Продавец сообщит, когда заказ будет готов.' : 'Отметьте в сделке, когда заказ будет готов.'), buyer ? chat : open);
-        if (ctx.service) return buyer ? make('deal_work_wait', 'Ждём начала работы', 'seller', 'Условия согласованы. Продавец отметит начало работы.', chat) : make('deal_work_start', 'Отметьте начало работы', 'you', 'Условия согласованы. Отметьте в сделке, когда начнёте работу.', open);
-        return buyer ? make('deal_prepare', 'Продавец готовит заказ', 'seller', 'Условия согласованы. Продавец сообщит, когда заказ будет готов к передаче или отправлен.', chat) : make('deal_prepare_you', 'Подготовьте заказ к передаче', 'you', 'Условия согласованы. Отметьте в сделке, когда заказ готов или отправлен.', open);
-      case 'ready': return buyer ? make('deal_receive', 'Заказ готов к передаче', 'you', 'Получите заказ, проверьте его и подтвердите получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Вы отметили, что заказ готов. Покупатель подтвердит получение.', chat);
-      case 'shipped': return buyer ? make('deal_receive', 'Заказ отправлен', 'you', 'После получения проверьте заказ и подтвердите получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Вы отметили отправку. Покупатель подтвердит получение.', chat);
-      case 'started': return buyer ? make('deal_work', 'Продавец выполняет работу', 'seller', 'Продавец отметит, когда работа будет выполнена.', chat) : make('deal_work_you', 'Отметьте выполнение работы', 'you', 'Когда работа будет готова, отметьте это в сделке.', open);
-      case 'work_done': return buyer ? make('deal_check', 'Проверьте результат работы', 'you', 'Продавец отметил выполнение. Проверьте результат и подтвердите его в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Вы отметили выполнение работы. Покупатель проверит результат.', chat);
-      case 'received': return buyer ? make('deal_finish', 'Завершите сделку', 'you', 'Получение подтверждено. Завершите сделку — после этого можно оставить отзыв.', open) : make('deal_wait_finish', 'Покупатель завершает сделку', 'buyer', 'Получение подтверждено. Осталось завершение сделки покупателем.', chat);
-      default: return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Не удалось определить этап сделки. Откройте её, чтобы увидеть подробности.', open, 'unclear');
+        if (d.availability === 'expected' && d.overdue) return make('deal_arrival_overdue', 'Срок поступления требует уточнения', buyer ? 'seller' : 'you', buyer ? 'Ожидаемая дата поступления прошла. Спроси продавца о новом сроке.' : 'Ожидаемая дата поступления прошла. Сообщи покупателю новый срок.', chat);
+        if (d.availability === 'expected') return make('deal_arrival', 'Ожидаем поступление товара', buyer ? 'seller' : 'you', (ctx.period ? 'Продавец ожидает поступление: ' + ctx.period + '. ' : '') + (buyer ? 'Продавец сообщит, когда заказ будет готов.' : 'Отметь в сделке, когда заказ будет готов.'), buyer ? chat : open);
+        if (ctx.service) return buyer ? make('deal_work_wait', 'Ждём начала работы', 'seller', 'Условия согласованы. Продавец отметит начало работы.', chat) : make('deal_work_start', 'Отметь начало работы', 'you', 'Условия согласованы. Отметь в сделке, когда начнёте работу.', open);
+        return buyer ? make('deal_prepare', 'Продавец готовит заказ', 'seller', 'Условия согласованы. Продавец сообщит, когда заказ будет готов к передаче или отправлен.', chat) : make('deal_prepare_you', 'Подготовь заказ к передаче', 'you', 'Условия согласованы. Отметь в сделке, когда заказ готов или отправлен.', open);
+      case 'ready': return buyer ? make('deal_receive', 'Заказ готов к передаче', 'you', 'Получите заказ, проверь его и подтверди получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Заказ отмечен как готовый. Покупатель подтвердит получение.', chat);
+      case 'shipped': return buyer ? make('deal_receive', 'Заказ отправлен', 'you', 'После получения проверь заказ и подтверди получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Отправка отмечена. Покупатель подтвердит получение.', chat);
+      case 'started': return buyer ? make('deal_work', 'Продавец выполняет работу', 'seller', 'Продавец отметит, когда работа будет выполнена.', chat) : make('deal_work_you', 'Отметь выполнение работы', 'you', 'Когда работа будет готова, отметь это в сделке.', open);
+      case 'work_done': return buyer ? make('deal_check', 'Проверь результат работы', 'you', 'Продавец отметил выполнение. Проверь результат и подтверди его в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Выполнение работы отмечено. Покупатель проверит результат.', chat);
+      case 'received': return buyer ? make('deal_finish', 'Заверши сделку', 'you', 'Получение подтверждено. Заверши сделку — после этого можно оставить отзыв.', open) : make('deal_wait_finish', 'Покупатель завершает сделку', 'buyer', 'Получение подтверждено. Осталось завершение сделки покупателем.', chat);
+      default: return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Не удалось определить этап сделки. Открой её, чтобы увидеть подробности.', open, 'unclear');
     }
   }
 
@@ -121,7 +121,7 @@
     if (local.status === 'completed') return make('deal_completed', 'Сделка завершена', 'none', '', open, 'done');
     if (local.status === 'cancelled') return make('deal_cancelled', 'Сделка отменена', 'none', '', open, 'stop');
     if (!participant) return make('wish_chosen', 'Продавец выбран', 'none', '', null, 'done');
-    return st.ok ? make('deal_unclear', 'Условия требуют уточнения', 'none', 'Откройте сделку, чтобы увидеть текущий этап.', open, 'unclear') : null;
+    return st.ok ? make('deal_unclear', 'Условия требуют уточнения', 'none', 'Открой сделку, чтобы увидеть текущий этап.', open, 'unclear') : null;
   }
   function offerState(o, request) {
     const uid = me(); request = request || requestOf(o.request_id);
@@ -131,20 +131,20 @@
     if (local) return local.offer_id === o.id ? dealStateFor(local, request) : make('offer_other', 'Выбрано другое предложение', 'none', seller ? 'Покупатель выбрал другого продавца.' : '', null, 'stop');
     if (request && (request.status !== 'open' || request.is_hidden)) return make('wish_closed', 'Желание закрыто', 'none', '', null, 'stop');
     const chat = { kind: 'chat', id: o.id, label: 'Открыть переписку' }, card = { kind: 'wish', id: o.request_id, label: 'Открыть предложение' };
-    if (o.valid_until && Date.parse(o.valid_until) <= Date.now()) return seller ? make('offer_expired', 'Срок предложения истёк', 'you', 'Обновите условия, если предложение ещё в силе.', card) : make('offer_expired', 'Срок предложения истёк', 'seller', 'Уточните у продавца, в силе ли условия.', chat);
+    if (o.valid_until && Date.parse(o.valid_until) <= Date.now()) return seller ? make('offer_expired', 'Срок предложения истёк', 'you', 'Обнови условия, если предложение ещё в силе.', card) : make('offer_expired', 'Срок предложения истёк', 'seller', 'Уточни у продавца, в силе ли условия.', chat);
     const row = st.offers.get(o.id);
-    if (!row) return st.ok ? make('offer_unclear', 'Условия требуют уточнения', 'none', 'Откройте переписку, чтобы уточнить условия.', chat, 'unclear') : null;
+    if (!row) return st.ok ? make('offer_unclear', 'Условия требуют уточнения', 'none', 'Открой переписку, чтобы уточнить условия.', chat, 'unclear') : null;
     const when = period(row.expected_from, row.expected_to), expected = row.availability === 'expected';
     if (seller) {
-      if (row.last_from === 'buyer') return make('offer_answer', 'Покупатель ждёт ответа', 'you', 'Покупатель написал вам. Ответьте в переписке.', chat);
-      if (expected && row.overdue) return make('offer_arrival_overdue', 'Срок поступления требует уточнения', 'you', 'Ожидаемая дата поступления прошла. Укажите новый срок или наличие.', card);
-      if (expected) return make('offer_arrival', 'Ожидаем поступление товара', 'you', (when ? 'Ожидается: ' + when + '. ' : '') + (row.wait_answer === 'wait' ? 'Покупатель готов подождать.' : row.wait_answer === 'sooner' ? 'Покупателю нужно раньше.' : 'Отметьте поступление, когда товар придёт.'), card, 'wait');
+      if (row.last_from === 'buyer') return make('offer_answer', 'Покупатель ждёт ответа', 'you', 'Покупатель написал тебе. Ответь в переписке.', chat);
+      if (expected && row.overdue) return make('offer_arrival_overdue', 'Срок поступления требует уточнения', 'you', 'Ожидаемая дата поступления прошла. Укажи новый срок или наличие.', card);
+      if (expected) return make('offer_arrival', 'Ожидаем поступление товара', 'you', (when ? 'Ожидается: ' + when + '. ' : '') + (row.wait_answer === 'wait' ? 'Покупатель готов подождать.' : row.wait_answer === 'sooner' ? 'Покупателю нужно раньше.' : 'Отметь поступление, когда товар придёт.'), card, 'wait');
       return make('offer_wait_buyer', 'Ждём решения покупателя', 'buyer', 'Предложение отправлено. Если будут вопросы, покупатель напишет в чат.', chat);
     }
-    if (row.last_from === 'buyer') return make('offer_wait_seller', 'Продавец готовит ответ', 'seller', 'Вы написали продавцу. Ответ появится в переписке и уведомлениях.', chat);
-    if (expected && row.overdue) return make('offer_arrival_overdue', 'Срок поступления требует уточнения', 'seller', 'Ожидаемая дата поступления прошла. Спросите продавца о новом сроке.', chat);
+    if (row.last_from === 'buyer') return make('offer_wait_seller', 'Продавец готовит ответ', 'seller', 'Сообщение продавцу отправлено. Ответ появится в переписке и уведомлениях.', chat);
+    if (expected && row.overdue) return make('offer_arrival_overdue', 'Срок поступления требует уточнения', 'seller', 'Ожидаемая дата поступления прошла. Спроси продавца о новом сроке.', chat);
     if (expected) return make('offer_arrival', 'Ожидаем поступление товара', 'seller', when ? 'Продавец ожидает поступление: ' + when + '.' : 'Продавец сообщит, когда товар поступит.', chat);
-    return make('offer_decide', 'Ждёт вашего решения', 'you', 'Сравните условия и выберите продавца или задайте вопрос.', null);
+    return make('offer_decide', 'Ждёт твоего решения', 'you', 'Сравни условия и выбери продавца или задай вопрос.', null);
   }
   function wishState(r) {
     const uid = me(), mine = !!uid && r.buyer_id === uid;
@@ -152,16 +152,16 @@
     const local = localDeal(r.id);
     if (local) return dealStateFor(local, r);
     if (r.status !== 'open') return make('wish_closed', 'Желание закрыто', 'none', mine ? 'История желания сохранена.' : '', null, 'stop');
-    if (expired(r)) return mine ? make('wish_expired', 'Срок актуальности истёк', 'you', 'Подтвердите желание, если покупка ещё нужна.', { kind: 'lifetime', id: r.id, label: 'Подтвердить или продлить' }) : make('wish_expired', 'Срок актуальности истёк', 'buyer', '', null, 'stop');
+    if (expired(r)) return mine ? make('wish_expired', 'Срок актуальности истёк', 'you', 'Подтверди желание, если покупка ещё нужна.', { kind: 'lifetime', id: r.id, label: 'Подтвердить или продлить' }) : make('wish_expired', 'Срок актуальности истёк', 'buyer', '', null, 'stop');
     const own = list('offers').filter(o => o.request_id === r.id);
     if (mine) {
       if (!own.length) return make('wish_wait_offers', 'Ждём предложений', 'sellers', 'Продавцы видят желание в каталоге. Новые предложения появятся в уведомлениях.', { kind: 'share', id: r.id, label: 'Поделиться желанием' });
       const asked = own.filter(o => (st.offers.get(o.id) || {}).last_from === 'buyer').length;
-      return make('wish_choose', 'Выберите предложение', 'you', 'Сравните условия и уточните доставку перед выбором продавца.' + (asked ? ' По ' + asked + ' из ' + own.length + ' продавец готовит ответ на ваш вопрос.' : ''), { kind: 'offers', id: r.id, label: 'Смотреть предложения · ' + own.length });
+      return make('wish_choose', 'Выбери предложение', 'you', 'Сравни условия и уточни доставку перед выбором продавца.' + (asked ? ' По ' + asked + ' из ' + own.length + ' продавец готовит ответ на твой вопрос.' : ''), { kind: 'offers', id: r.id, label: 'Смотреть предложения · ' + own.length });
     }
     const my = uid ? own.find(o => o.seller_id === uid) : null;
     if (my) return offerState(my, r);
-    return make('wish_open', 'Ищет предложения', 'sellers', uid ? 'Проверьте характеристики и предложите свой вариант.' : 'Войдите, чтобы предложить свой вариант.', { kind: 'offer', id: r.id, label: 'Предложить вариант' }, 'open');
+    return make('wish_open', 'Ищет предложения', 'sellers', uid ? 'Проверь характеристики и предложи свой вариант.' : 'Войди, чтобы предложить свой вариант.', { kind: 'offer', id: r.id, label: 'Предложить вариант' }, 'open');
   }
   function crowdState(c) {
     const active = c.status === 'open' && new Date(c.ends_at) > new Date(), member = !!(c.joined || c.creator);
@@ -365,8 +365,8 @@
     if (empty && !host.querySelector('.why-v121') && safe(() => !activityArchiveV34 && activityRoleV34 === 'buyer', false)) {
       const uid = me(), mine = list('requests').filter(r => r.buyer_id === uid && r.status === 'open' && !r.is_hidden && !localDeal(r.id) && !expired(r));
       const withOffers = mine.find(r => list('offers').some(o => o.request_id === r.id));
-      if (withOffers) empty.insertAdjacentHTML('afterend', whyHtml('Сначала выберите предложение — после выбора продавца здесь появится сделка.', { kind: 'offers', id: withOffers.id, label: 'Открыть предложения' }));
-      else if (mine.length) empty.insertAdjacentHTML('afterend', whyHtml('Сделка появится после выбора продавца. Пока ждём предложений по вашим желаниям.', { kind: 'mywishes', id: '', label: 'Мои желания' }));
+      if (withOffers) empty.insertAdjacentHTML('afterend', whyHtml('Сначала выбери предложение — после выбора продавца здесь появится сделка.', { kind: 'offers', id: withOffers.id, label: 'Открыть предложения' }));
+      else if (mine.length) empty.insertAdjacentHTML('afterend', whyHtml('Сделка появится после выбора продавца. Пока ждём предложений по твоим желаниям.', { kind: 'mywishes', id: '', label: 'Мои желания' }));
     }
   }
 
@@ -473,7 +473,7 @@
   /* Причины для существующих недоступных кнопок без пояснения; текст показывает общий механизм (.disabled-note-v54). */
   const REASONS = [
     { test: b => /^createBuyerOrderV58\(/.test(b.getAttribute('onclick') || ''), reason: b => (/уже активна/i.test(b.textContent) ? 'Подписка уже действует: новая понадобится, когда закончатся публикации или срок.' : 'Оформление подписки сейчас недоступно.'), next: b => (/уже активна/i.test(b.textContent) ? null : { kind: 'support', id: '', label: 'Написать в поддержку' }) },
-    { test: b => !!b.dataset.compareCountV58, label: () => 'Сравнить: отметьте минимум два предложения' },
+    { test: b => !!b.dataset.compareCountV58, label: () => 'Сравнить: отметь минимум два предложения' },
     { test: b => /^socialDo\(this,'react'/.test(b.getAttribute('onclick') || ''), label: b => b.textContent.trim() + ': свою запись оценить нельзя' },
     { test: b => /Page|page|offset/.test(b.getAttribute('onclick') || '') && /←|Назад/.test(b.textContent), label: () => 'Назад: это первая страница' },
     { test: b => /Page|page|offset/.test(b.getAttribute('onclick') || '') && /→|Дальше/.test(b.textContent), label: () => 'Дальше: это последняя страница' },

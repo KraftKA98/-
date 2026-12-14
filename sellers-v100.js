@@ -34,7 +34,7 @@
   <ol class="s-steps-v100">
     <li><b>Выбери, что продаёшь</b><span>Отметь категории и города. Подходящие желания соберутся в одном месте.</span></li>
     <li><b>Получай новые желания</b><span>Как только покупатель напишет, что ищет, ты увидишь это в своём списке и в уведомлениях.</span></li>
-    <li><b>Ответь ценой</b><span>Цена, срок и условия — в одной форме. Покупатель сравнивает предложения и выбирает, дальше вы договариваетесь в чате.</span></li>
+    <li><b>Ответь ценой</b><span>Цена, срок и условия — в одной форме. Покупатель сравнивает предложения и выбирает, дальше ты договариваешься в чате.</span></li>
   </ol>
 </section>
 <section class="s-terms-v100" aria-labelledby="sellersTermsV100">
@@ -166,7 +166,7 @@
     const meta = [String(row.city || '').trim() || 'Любой город', parent(row)].filter(Boolean).join(' · ');
     const n = count(row);
     const left = row.expires_at ? Date.parse(row.expires_at) - now() : null;
-    const term = left == null ? '' : left < DAY ? 'Меньше суток' : 'Ещё ' + Math.ceil(left / DAY) + ' ' + plural(Math.ceil(left / DAY), 'день', 'дня', 'дней');
+    const term = left == null ? '' : left < DAY ? 'Меньше суток' : 'Ещё ' + remainingV149(row.expires_at) + ' ' + plural(remainingV149(row.expires_at), 'день', 'дня', 'дней');
     const head = el('span', null, 's-card-head-v100'); head.append(el('b', String(row.title).trim()), el('strong', budget));
     const foot = el('span', null, 's-card-foot-v100');
     foot.append(el('span', meta));

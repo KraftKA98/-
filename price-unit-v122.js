@@ -56,20 +56,20 @@
     if (extras !== null) extrasKop = null;                       // услуги названы, стоимость пока неизвестна
     if (!error && extrasCost !== null) {
       extrasKop = kop(extrasCost);
-      if (extras === null) error = 'Опишите дополнительные услуги, для которых указана стоимость';
+      if (extras === null) error = 'Опиши дополнительные услуги, для которых указана стоимость';
       else if (extrasKop === null || extrasKop > MAX) error = 'Стоимость дополнительных услуг — от 0 до 1 000 000 000 ₽, копейки — не больше двух знаков';
     }
     if (!error && extras !== null && (extras.length < 3 || extras.length > 200)) error = 'Дополнительные услуги — от 3 до 200 символов';
     const wide = Number.isInteger(quantity) && quantity > 1 ? quantity : null;
     if (unit === null) {
-      if (!error && [rate, count, hours, kit].some(x => x !== null)) error = 'Укажите единицу цены: за штуку, за комплект, за час или за всю работу';
+      if (!error && [rate, count, hours, kit].some(x => x !== null)) error = 'Укажи единицу цены: за штуку, за комплект, за час или за всю работу';
       return { declared: false, unit: null, label: null, priceKop, baseKop: priceKop, rateKop: null, count: null, hours: null, kit: null, extras, extrasKop, estimated: false, open: false, lot: wide, error };
     }
     const code = CODES[unit] || null;
     if (!error && !code) error = 'Единица цены — за штуку, за комплект, за час или за всю работу';
     if (!error && code !== 'job') {
       rateKop = kop(rate);
-      if (rate === null || rate === '') error = 'Укажите цену за единицу';
+      if (rate === null || rate === '') error = 'Укажи цену за единицу';
       else if (rateKop === null) error = 'Цена за единицу — число, копейки — не больше двух знаков';
       else if (rateKop < 1) error = 'Цена за единицу должна быть больше нуля';
       else if (rateKop > MAX) error = 'Цена за единицу — не больше 1 000 000 000 ₽';
@@ -81,14 +81,14 @@
         n = Number(count);
         if (code === 'piece' && kit !== null) error = 'Состав комплекта указывается только для цены за комплект';
         else if (code === 'piece' && quantity !== null && n !== quantity) error = 'Количество штук должно совпадать с количеством в желании: ' + quantity;
-        else if (code === 'kit' && (kit === null || kit.length < 3 || kit.length > 300)) error = 'Опишите состав комплекта — от 3 до 300 символов';
+        else if (code === 'kit' && (kit === null || kit.length < 3 || kit.length > 300)) error = 'Опиши состав комплекта — от 3 до 300 символов';
         else {
           baseKop = rateKop * n;
           if (baseKop !== priceKop) error = `Стоимость не сходится: ${moneyText(rateKop)} ₽ × ${n} = ${moneyText(baseKop)} ₽, а указано ${moneyText(priceKop)} ₽`;
         }
       }
     } else if (!error && code === 'hour') {
-      if (count !== null || kit !== null) error = 'Для цены за час укажите только ставку и, если они согласованы, часы';
+      if (count !== null || kit !== null) error = 'Для цены за час укажи только ставку и, если они согласованы, часы';
       else if (hours === null) { if (rateKop !== priceKop) error = 'Пока часы не согласованы, сумма предложения равна ставке за час'; }
       else if (!/^\d{1,5}(\.[05])?$/.test(hours) || Number(hours) < 0.5 || Number(hours) > 10000) error = 'Часы — от 0,5 до 10 000 с шагом 0,5';
       else {
@@ -111,9 +111,9 @@
   /* Из заполненной формы — сумма за всё и строки условий. Здесь (и только здесь) цена за единицу умножается на количество. */
   function compose({ unit, unitPrice, count, hours, kit, quantity = 1, extras = '', extrasCost = '' } = {}) {
     const fail = (field, error) => ({ error, field });
-    if (!UNITS[unit]) return fail('unit', 'Выберите, за что указана цена');
+    if (!UNITS[unit]) return fail('unit', 'Выбери, за что указана цена');
     const rateKop = kop(unitPrice);
-    if (String(unitPrice ?? '').trim() === '') return fail('price', 'Укажите цену');
+    if (String(unitPrice ?? '').trim() === '') return fail('price', 'Укажи цену');
     if (rateKop === null) return fail('price', 'Цена — число, копейки — не больше двух знаков');
     if (rateKop < 1) return fail('price', 'Цена должна быть больше нуля');
     if (rateKop > MAX) return fail('price', 'Цена — не больше 1 000 000 000 ₽');
@@ -126,7 +126,7 @@
       lines.push([L.rate, moneyText(rateKop)], [L.count, String(n)]);
       if (unit === 'kit') {
         const text = String(kit ?? '').trim();
-        if (text.length < 3 || text.length > 300 || /[\r\n]/.test(text)) return fail('kit', 'Опишите состав комплекта — одна строка от 3 до 300 символов');
+        if (text.length < 3 || text.length > 300 || /[\r\n]/.test(text)) return fail('kit', 'Опиши состав комплекта — одна строка от 3 до 300 символов');
         lines.push([L.kit, text]);
       }
     } else if (unit === 'hour') {
@@ -153,7 +153,7 @@
         if (extrasKop === null || extrasKop > MAX) return fail('extrasCost', 'Стоимость дополнительных услуг — от 0 до 1 000 000 000 ₽, копейки — не больше двух знаков');
         lines.push([L.extrasCost, moneyText(extrasKop)]);
       }
-    } else if (cost !== '') return fail('extras', 'Опишите дополнительные услуги, для которых указана стоимость');
+    } else if (cost !== '') return fail('extras', 'Опиши дополнительные услуги, для которых указана стоимость');
     return { unit, rateKop, priceKop, count: n, hours: h, lines, open: unit === 'hour' && h === null, extrasKop, price: moneyText(priceKop) };
   }
 
@@ -671,7 +671,7 @@
         const request = rows.find(r => r.id === card.closest('[data-wish-id]').dataset.wishId); if (!request) continue;
         const unit = wishUnit(request.description, quantityOf(request));
         /* Чужое желание без единицы (старая запись): в ленте пометку не показываем — она нужна автору и внутри желания. */
-        if (!unit.declared && request.buyer_id !== (typeof user !== 'undefined' && user ? user.id : null)) { card.querySelector(':scope > [data-unit-near-v122="wish"]')?.remove(); continue; }
+        if (!unit.declared && unit.label === UNKNOWN) { card.querySelector(':scope > [data-unit-near-v122="wish"]')?.remove(); continue; }
         note(card, 'wish', unit.label, wishKind(unit));
       }
       const modalNode = document.querySelector('.overlay.show #modal');

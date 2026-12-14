@@ -94,20 +94,20 @@
       blocked: 'Написать нельзя: один из вас ограничил общение с другим.',
       peer_restricted: 'Аккаунт пользователя ограничен — написать ему сейчас нельзя.',
       dialog_limit: 'Лимит новых диалогов — 10 за 24 часа.',
-      staff_no_chat: 'Переписка не входит в ваши задачи по этой сделке. Её ведёт владелец магазина.'
+      staff_no_chat: 'Переписка не входит в твои задачи по этой сделке. Её ведёт владелец магазина.'
     },
     call: {
-      need_dialog: 'Доступно участникам переписки. Сначала напишите сообщение.',
+      need_dialog: 'Доступно участникам переписки. Сначала напиши сообщение.',
       blocked: 'Недоступно: один из вас ограничил общение с другим.',
       peer_restricted: 'Недоступно: аккаунт пользователя ограничен.',
-      incoming_off: 'Пользователь отключил входящие звонки. Напишите ему сообщение.',
-      busy: 'Вы или собеседник уже в звонке. Повторите позже.',
+      incoming_off: 'Пользователь отключил входящие звонки. Напиши ему сообщение.',
+      busy: 'Ты или собеседник уже в звонке. Повтори позже.',
       call_limit: 'Слишком много звонков подряд.',
       staff_only_chat: 'Звонить покупателю может только владелец магазина.',
       browser: 'Для звонка нужен современный браузер и защищённое соединение.'
     },
     phone: {
-      need_dialog: 'Номер виден только участникам переписки. Сначала напишите сообщение.',
+      need_dialog: 'Номер виден только участникам переписки. Сначала напиши сообщение.',
       blocked: 'Недоступно: один из вас ограничил общение с другим.',
       peer_restricted: 'Недоступно: аккаунт пользователя ограничен.',
       phone_hidden: 'Пользователь скрыл номер телефона.',
@@ -177,7 +177,7 @@
   }
 
   function drawGuest() {
-    menu.note.textContent = 'Войдите, чтобы написать или позвонить. После входа вернём вас к этой карточке.'; menu.note.hidden = false;
+    menu.note.textContent = 'Войди, чтобы написать или позвонить. После входа вернём тебя к этой карточке.'; menu.note.hidden = false;
     menu.list.innerHTML = `<button type="button" role="menuitem" tabindex="-1" class="contact-item-v122" data-contact-guest-v122="message"><span class="contact-glyph-v122" aria-hidden="true">${GLYPH.message}</span><span class="contact-text-v122"><b>${NAMES.message}</b><small>Нужен вход</small></span></button><button type="button" role="menuitem" tabindex="-1" class="contact-item-v122" data-contact-guest-v122="call"><span class="contact-glyph-v122" aria-hidden="true">${GLYPH.call}</span><span class="contact-text-v122"><b>${NAMES.call}</b><small>Нужен вход</small></span></button>`;
     place(); focusFirst();
   }
@@ -198,12 +198,12 @@
   function draw(data, preferred) {
     menu.data = data;
     if (!data?.ok) {
-      const why = { self: 'Это ваша карточка — связываться здесь не с кем.', user_unavailable: 'Пользователь недоступен: профиль удалён или скрыт.', wish_unavailable: 'Желание скрыто или недоступно — связаться по нему нельзя.' }[data?.reason] || 'Связь по этой карточке сейчас недоступна.';
+      const why = { self: 'Это твоя карточка — связываться здесь не с кем.', user_unavailable: 'Пользователь недоступен: профиль удалён или скрыт.', wish_unavailable: 'Желание скрыто или недоступно — связаться по нему нельзя.' }[data?.reason] || 'Связь по этой карточке сейчас недоступна.';
       menu.list.innerHTML = `<div role="menuitem" aria-disabled="true" tabindex="-1" class="contact-item-v122 contact-off-v122"><span class="contact-text-v122"><small>${safe(why)}</small></span></div>${data?.reason === 'wish_unavailable' ? step('catalog', 'Смотреть другие желания') : ''}`;
       place(); return focusFirst();
     }
     menu.head.textContent = 'Связаться: ' + (data.peer_name || 'пользователь');
-    const note = data.role === 'staff' ? 'Вы пишете от имени магазина. Контакты покупателя сотруднику не показываются.' : data.note === 'wish_closed' ? 'Желание уже закрыто. Сообщение уйдёт покупателю в личный чат.' : '';
+    const note = data.role === 'staff' ? 'Ты пишешь от имени магазина. Контакты покупателя сотруднику не показываются.' : data.note === 'wish_closed' ? 'Желание уже закрыто. Сообщение уйдёт покупателю в личный чат.' : '';
     menu.note.textContent = note; menu.note.hidden = !note;
     const message = { ...data.message }, call = { ...data.call }, phone = { ...data.phone };
     if (menu.place === 'chat' && message.available) message.hint = 'Поле сообщения — внизу переписки';
@@ -222,7 +222,7 @@
     if (menu.after) {
       const chosen = menu.after; menu.after = '';
       if (chosen === 'message' && message.available) return void actMessage();
-      status(chosen === 'call' && call.available ? 'Вы вошли. Чтобы начать звонок, нажмите «Позвонить через сайт».' : 'Вы вошли. Выберите доступный способ связи.');
+      status(chosen === 'call' && call.available ? 'Вход выполнен. Чтобы начать звонок, нажми «Позвонить через сайт».' : 'Вход выполнен. Выбери доступный способ связи.');
       place();
     }
   }
@@ -239,7 +239,7 @@
 
   function drawProblem(error, retry = 'refresh') {
     const net = offline(error);
-    const text = net ? 'Нет связи с сервером. Проверьте интернет и повторите.' : russian(error?.message) ? error.message : 'Не удалось проверить способы связи. Повторите попытку.';
+    const text = net ? 'Нет связи с сервером. Проверь интернет и повтори.' : russian(error?.message) ? error.message : 'Не удалось проверить способы связи. Повтори попытку.';
     const denied = error?.code === '42501';
     menu.list.innerHTML = `<div role="menuitem" aria-disabled="true" tabindex="-1" class="contact-item-v122 contact-off-v122" data-contact-problem-v122><span class="contact-text-v122"><small>${safe(text)}</small></span></div>${denied ? (/ограничен/.test(text) && typeof openSupportV30 === 'function' ? step('support', 'Написать в поддержку') : '') : step(retry, 'Повторить')}`;
     place(); focusFirst();
@@ -296,7 +296,7 @@
     menu.busy = false; status('');
     const slot = menu.list.querySelector('[data-contact-act-v122="phone"]');
     if (error) {
-      if (offline(error)) { status('Нет связи с сервером. Номер не получен — нажмите «Позвонить по телефону» ещё раз.'); place(); return; }
+      if (offline(error)) { status('Нет связи с сервером. Номер не получен — нажми «Позвонить по телефону» ещё раз.'); place(); return; }
       return load('phone');
     }
     if (data?.status === 'available' && /^\+[1-9]\d{7,14}$/.test(data.phone || '')) {
@@ -410,11 +410,11 @@
     openAuth();
     const lead = document.querySelector('#modal .auth-lead-v65');
     if (lead) {
-      lead.textContent = act === 'call' ? 'Войдите, чтобы позвонить пользователю через сайт' : 'Войдите, чтобы написать пользователю';
+      lead.textContent = act === 'call' ? 'Войди, чтобы позвонить пользователю через сайт' : 'Войди, чтобы написать пользователю';
       let note = lead.parentNode.querySelector('.auth-draft-v113');
       if (!note) { note = document.createElement('p'); note.className = 'auth-draft-v113'; lead.after(note); }
       note.dataset.contactReturnV122 = '';
-      note.textContent = 'После входа вернём вас к этой карточке и выбранному способу связи. При регистрации с подтверждением почты откройте ссылку из письма в этом же браузере.';
+      note.textContent = 'После входа вернём тебя к этой карточке и выбранному способу связи. При регистрации с подтверждением почты открой ссылку из письма в этом же браузере.';
     }
   }
   let restoreTimer = 0;

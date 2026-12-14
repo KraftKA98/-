@@ -46,7 +46,7 @@ function patchChatRowsV137(s,html){
   const baseSend=sendChatComfortV54;
   sendChatComfortV54=async function(event){
     const form=event.currentTarget?.matches?.('form')?event.currentTarget:event.target;
-    if(navigator.onLine===false){event.preventDefault();decorate();failSubmitV52(form,'Нет соединения. Повторите отправку после восстановления сети.');return;}
+    if(navigator.onLine===false){event.preventDefault();decorate();failSubmitV52(form,'Нет соединения. Повтори отправку после восстановления сети.');return;}
     form?.querySelector('[data-chat-retry-v137]')?.remove();
     return baseSend.apply(this,arguments);
   };

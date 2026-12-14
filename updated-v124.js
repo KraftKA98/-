@@ -147,7 +147,7 @@
   async function rpc(action, data) {
     const { data: result, error } = await db.rpc(FN, { p_action: action, p_data: data || {} });
     if (error) throw error;
-    if (result == null) throw new Error('Сервер вернул пустой ответ. Повторите попытку.');
+    if (result == null) throw new Error('Сервер вернул пустой ответ. Повтори попытку.');
     return result;
   }
   function switchOff() {
@@ -166,7 +166,7 @@
     const offer = offerById(id), open = opened.has(id), bodyId = `upd-${place}-${id}`;
     const chosen = typeof deals !== 'undefined' && deals.some(d => d.offer_id === id);
     return `<p class="upd-head-v124">${place === 'compare' ? `<b class="upd-name-v124">${safe(sellerName(offer))}</b>` : ''}<span class="upd-chip-v124">Предложение обновлено</span>${mark.changed_at ? `<span class="upd-when-v124">изменено ${safe(when(mark.changed_at))}</span>` : ''}</p>`
-      + (mark.live ? '<p class="upd-live-v124">Продавец изменил условия, пока вы смотрели. На экране уже новые условия — раскройте «Было → Стало», чтобы сравнить.</p>' : '')
+      + (mark.live ? '<p class="upd-live-v124">Продавец изменил условия, пока уже открывали. На экране уже новые условия — раскрой «Было → Стало», чтобы сравнить.</p>' : '')
       + `<button type="button" class="upd-toggle-v124" data-upd-toggle-v124="${safe(id)}" aria-expanded="${open}" aria-controls="${bodyId}" aria-label="Что изменилось: было и стало">Было → Стало</button>`
       + `<div class="upd-body-v124" id="${bodyId}"${open ? '' : ' hidden'}>${diffMarkup(mark.was, mark.now)}${chosen ? '<p class="upd-note-v124">Сделка идёт на условиях, согласованных при выборе продавца: эта правка их не меняет.</p>' : ''}</div>`;
   }
@@ -268,7 +268,7 @@
     const here = !!sheet && !!list?.isConnected && sheet.contains(list) && list.dataset.requestId === requestId;
     if (!show) { if (existing && here) existing.remove(); return; }
     if (!here || existing || !overlayOpen() || !(typeof offers !== 'undefined' && offers.some(o => o.request_id === requestId))) return;
-    list.insertAdjacentHTML('beforebegin', '<p class="notice small upd-error-v124" data-upd-error-v124 role="alert"><span>Не удалось проверить, менялись ли предложения. Проверьте соединение.</span><button type="button" class="mini-link" data-upd-retry-v124>Повторить</button></p>');
+    list.insertAdjacentHTML('beforebegin', '<p class="notice small upd-error-v124" data-upd-error-v124 role="alert"><span>Не удалось проверить, менялись ли предложения. Проверь соединение.</span><button type="button" class="mini-link" data-upd-retry-v124>Повторить</button></p>');
   }
 
   /* ---------- Версии предложений одного желания ---------- */
@@ -508,7 +508,7 @@
         if (!offer?.id || typeof html !== 'string' || unavailable || !me()) return html;
         const mark = markOf(offer.id); if (!mark) return html;
         const list = mark.was == null ? [] : rows(mark.was, mark.now);
-        return html + `<div class="notice small upd-select-v124" data-upd-select-v124="${safe(offer.id)}"><b>Продавец обновил это предложение.</b> ${list.length ? `Изменилось:<ul>${list.map(row => `<li>${safe(row.label)}: ${safe(brief(row.was))} → <b>${safe(brief(row.now))}</b></li>`).join('')}</ul>` : 'Проверьте условия перед выбором.'}</div>`;
+        return html + `<div class="notice small upd-select-v124" data-upd-select-v124="${safe(offer.id)}"><b>Продавец обновил это предложение.</b> ${list.length ? `Изменилось:<ul>${list.map(row => `<li>${safe(row.label)}: ${safe(brief(row.was))} → <b>${safe(brief(row.now))}</b></li>`).join('')}</ul>` : 'Проверь условия перед выбором.'}</div>`;
       } catch { return html; }
     };
   }
@@ -519,7 +519,7 @@
     return `<p class="upd-head-v124"><span class="upd-chip-v124">${items.length === 1 ? 'Предложение обновлено' : 'Обновлено предложений: ' + items.length}</span></p>`
       + `<button type="button" class="upd-toggle-v124" data-upd-toggle-v124="${safe(key)}" aria-expanded="${open}" aria-controls="${bodyId}" aria-label="Что изменилось: было и стало">Было → Стало</button>`
       + `<div class="upd-body-v124" id="${bodyId}"${open ? '' : ' hidden'}>${items.map(item => `<section class="upd-offer-v124"><h4>${safe(sellerName(offerById(item.offer_id)))}${blank(item.now?.price) ? '' : ' · ' + safe(rub(item.now.price))}${item.changed_at ? ` · <span class="upd-when-v124">изменено ${safe(when(item.changed_at))}</span>` : ''}</h4>${diffMarkup(item.was, item.now)}</section>`).join('')}`
-      + `<p class="upd-note-v124">Отметка снимется, когда вы откроете предложения и увидите актуальные условия.</p><button type="button" class="btn ghost block" data-upd-open-v124="${safe(requestId)}">Открыть предложения</button></div>`;
+      + `<p class="upd-note-v124">Отметка снимется, когда ты откроешь предложения и увидите актуальные условия.</p><button type="button" class="btn ghost block" data-upd-open-v124="${safe(requestId)}">Открыть предложения</button></div>`;
   }
   function paintActivity() {
     const host = document.getElementById('activityContent'); if (!host) return;

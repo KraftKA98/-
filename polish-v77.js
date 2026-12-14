@@ -216,11 +216,11 @@
       line.dataset.lifeV77 = '1';
       const m = line.textContent.match(/^Актуально до (\d{2})\.(\d{2})\.(\d{4}), (\d{2}):(\d{2})(?::\d{2})?$/);
       if (m) {
-        const until = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]), left = until - Date.now(), day = +m[1] + ' ' + MONTHS[+m[2] - 1];
+        const until = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]), left = (Date.parse(line.dataset.endV149)||+until) - requestLifetimeNow(), day = +m[1] + ' ' + MONTHS[+m[2] - 1];
         if (Number.isFinite(left) && left > 0) {
-          const days = Math.floor(left / 864e5);
+          const days = left<864e5?0:remainingV149(line.dataset.endV149);
           line.title = line.textContent;
-          line.textContent = days >= 1 ? `Актуально ещё ${plural(days, 'день', 'дня', 'дней')} — до ${day}` : `Актуально до конца дня, ${day}`;
+          line.textContent = days >= 1 ? `Актуально ещё ${plural(days, 'день', 'дня', 'дней')} — до ${day}` : `Осталось меньше суток · до ${day}, ${m[4]}:${m[5]}`;
         }
       }
     }

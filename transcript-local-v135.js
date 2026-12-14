@@ -45,11 +45,11 @@
       const actions = (...buttons) => { const row=document.createElement('div');row.className='voice-text-actions-v123';row.append(...buttons);box.append(row); };
       if (!state) { box.append(control('show','Показать текст')); continue; }
       if (state.phase === 'intro') {
-        note('Распознавание на вашем устройстве. При первом запуске загрузится около 70 МБ. Модель сохраняется в браузере; если Safari очистит хранилище, потребуется повторная загрузка. На телефоне обработка может занять несколько минут.');
+        note('Распознавание на твоём устройстве. При первом запуске загрузится около 70 МБ. Модель сохраняется в браузере; если Safari очистит хранилище, потребуется повторная загрузка. На телефоне обработка может занять несколько минут.');
         actions(control('agree','Распознать'),control('hide','Не сейчас'));continue;
       }
       if (state.phase === 'ready') {
-        const body=note(state.text || 'Не удалось разобрать речь. Прослушайте запись.','voice-text-body-v123');
+        const body=note(state.text || 'Не удалось разобрать речь. Прослушай запись.','voice-text-body-v123');
         body.classList.toggle('voice-collapsed-v137',!state.expanded);
         if(state.text){
           const expand=control('expand',state.expanded?'Свернуть':'Развернуть');expand.setAttribute('aria-expanded',String(!!state.expanded));box.append(expand);
@@ -115,18 +115,18 @@
   const baseLoad=loadVoiceMessagesV55;
   loadVoiceMessagesV55=async function(s){const result=await baseLoad.apply(this,arguments);decorate(s);return result;};
   function message(error) {
-    if(error?.code==='timeout')return 'Распознавание заняло слишком долго. Повторите попытку или попробуйте более короткую запись.';
-    if(error?.code==='network_timeout')return 'Загрузка заняла слишком долго. Проверьте соединение и повторите.';
-    if(error?.code==='42501'||error?.code==='gone')return 'Запись недоступна. Обновите переписку.';
+    if(error?.code==='timeout')return 'Распознавание заняло слишком долго. Повтори попытку или попробуй более короткую запись.';
+    if(error?.code==='network_timeout')return 'Загрузка заняла слишком долго. Проверь соединение и повтори.';
+    if(error?.code==='42501'||error?.code==='gone')return 'Запись недоступна. Обнови переписку.';
     if(error?.code==='duration')return 'Распознаются записи длительностью до трёх минут.';
     if(error?.code==='unsupported_browser')return 'Для расшифровки нужен современный браузер с поддержкой WebAssembly и Web Audio.';
-    if(error?.name==='EncodingError'||error?.code==='decode')return 'Браузер не смог прочитать этот формат записи. Попробуйте открыть переписку в другом браузере.';
+    if(error?.name==='EncodingError'||error?.code==='decode')return 'Браузер не смог прочитать этот формат записи. Попробуй открыть переписку в другом браузере.';
     if(navigator.onLine===false)return 'Нет соединения. Для загрузки записи и первого запуска модели нужен интернет.';
-    return 'Не удалось получить текст. Проверьте соединение и повторите. На старых устройствах может не хватать памяти.';
+    return 'Не удалось получить текст. Проверь соединение и повтори. На старых устройствах может не хватать памяти.';
   }
   async function show(s,id,accept=false) {
     if(!me()||!alive(s))return;
-    if(active)return toast('Дождитесь текущей расшифровки или нажмите «Отменить».');
+    if(active)return toast('Дождитесь текущей расшифровки или нажми «Отменить».');
     s.followBottom=false;
     const job={chat:s,id,key:key(s.id,id),stamp:stamp(),cancelled:false};active=job;
     set(s,id,{phase:'pending',message:'Проверяем доступ к записи…'});
@@ -178,7 +178,7 @@
     if(action==='expand'){const state=states.get(key(s.id,id));if(state?.phase==='ready')set(s,id,{...state,expanded:!state.expanded});return;}
     if(action==='copy'){
       const text=states.get(key(s.id,id))?.text;
-      if(text){if(!navigator.clipboard?.writeText)return toast('Выделите текст и скопируйте его вручную.');navigator.clipboard.writeText(text).then(()=>toast('Текст скопирован')).catch(()=>toast('Не удалось скопировать. Выделите текст вручную.'));}return;
+      if(text){if(!navigator.clipboard?.writeText)return toast('Выдели текст и скопируй его вручную.');navigator.clipboard.writeText(text).then(()=>toast('Текст скопирован')).catch(()=>toast('Не удалось скопировать. Выдели текст вручную.'));}return;
     }
     if(action==='show'||action==='agree')void show(s,id,action==='agree');
   });

@@ -18,7 +18,7 @@
   }
 
   /* Нейтральное название: без «ищу/куплю», города, бюджета и хвостов. Если есть намёк на личные данные — пусто. */
-  const PERSONAL = /@|https?:|www\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/\S*|\d[\d\s()+-]{8,}\d|(^|\s)(ул\.|улиц|просп|пр-т|переул|пер\.|шоссе|дом\s*\d|д\.\s*\d|кв\.|квартир|подъезд|этаж|whatsapp|ватсап|вайбер|viber|звонит|пишите|напишите|тел\.|телефон\s*\d|меня зовут|зовут\s)/i;
+  const PERSONAL = /@|https?:|www\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/\S*|\d[\d\s()+-]{8,}\d|(^|\s)(ул\.|улиц|просп|пр-т|переул|пер\.|шоссе|дом\s*\d|д\.\s*\d|кв\.|квартир|подъезд|этаж|whatsapp|ватсап|вайбер|viber|звонит|пиши|напиши|тел\.|телефон\s*\d|меня зовут|зовут\s)/i;
   const LEAD = /^(срочно[\s!,.:—-]*|очень\s+|ищу|ищем|куплю|купим|хочу\s+купить|хочу\s+заказать|хочу\s+найти|хочу|хотим|нужен|нужна|нужно|нужны|требуется|требуются|возьму|приму\s+в\s+дар|приму|закажу|подыскиваю|подбираю|интересует|необходим[аоы]?|найду|найти|купить|заказать)\s+/i;
   function neutralTitle(row) {
     let t = String(row?.title || '').replace(/\s+/g, ' ').trim();
@@ -61,14 +61,14 @@
     state.sameSourceV108 = ctx.source;
     const note = document.createElement('p');
     note.className = 'notice small same-note-v108'; note.dataset.sameNoteV108 = '';
-    note.textContent = 'Это ваш отдельный запрос: свои предложения и свой чат. Из чужой карточки взяты только категория' + (title ? ' и название' : '') + ' — описание, фото и контакты не копируются. Город и бюджет укажите сами.';
+    note.textContent = 'Это твой отдельный запрос: свои предложения и свой чат. Из чужой карточки взяты только категория' + (title ? ' и название' : '') + ' — описание, фото и контакты не копируются. Город и бюджет укажи сами.';
     form.prepend(note);
     const field = form.elements.title;
     if (field && !title) {
       field.value = '';
       const hint = document.createElement('span');
       hint.className = 'small muted same-hint-v108'; hint.dataset.sameHintV108 = '';
-      hint.textContent = 'Название не подставили, чтобы не перенести чужие личные данные. Напишите своими словами, что вы ищете.';
+      hint.textContent = 'Название не подставили, чтобы не перенести чужие личные данные. Напиши своими словами, что ты ищешь.';
       field.insertAdjacentElement('afterend', hint);
       setTimeout(() => field.focus(), 60);
     }
@@ -87,7 +87,7 @@
     if (!box || !isOther(row) || box.querySelector('[data-same-box-v108]')) return;
     const wrap = document.createElement('div');
     wrap.className = 'same-box-v108'; wrap.dataset.sameBoxV108 = id;
-    wrap.innerHTML = `<button type="button" class="btn ghost block" data-same-v108="${safe(id)}">Хочу такое же</button><p class="small muted">Создадим ваш отдельный запрос: откроется форма, вы сами укажете город и бюджет и опубликуете.</p><p class="small same-count-v108" data-same-count-v108 hidden></p>`;
+    wrap.innerHTML = `<button type="button" class="btn ghost block" data-same-v108="${safe(id)}">Хочу такое же</button><p class="small muted">Создадим твой отдельный запрос: откроется форма, ты укажешь город и бюджет и опубликуете.</p><p class="small same-count-v108" data-same-count-v108 hidden></p>`;
     const anchor = box.querySelector('.request-price-v49');
     const body = anchor?.parentElement || box.querySelector('.modal-body') || box;
     const last = [...body.children].reverse().find(node => !node.matches('.support-v61, [data-support-v61]'));

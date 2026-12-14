@@ -8,6 +8,7 @@ function resetDataV138() {
   crowdFinishedV138=false;
   resetPagesV138();
   catalogWindowsV62.clear();
+  if(typeof priorities149!=='undefined'){priorities149.clear();queue149=null;window149=null;activityReadsV149.clear()}
   resetAlertsV138();
   window.resetSmartV138?.();
 }
@@ -29,6 +30,7 @@ function resetCatalogExtrasV138(){
   window.resetSmartV138?.();
   auctionFeedFilters.catalog.only=auctionFeedFilters.catalog.soon=false;
   catalogWindowsV62.clear();
+  if(typeof priorities149!=='undefined'){priorities149.clear();queue149=null;window149=null;activityReadsV149.clear()}
 }
 function renderCrowdGroupsV138() {
   const host=$('crowdList');
@@ -40,7 +42,7 @@ function renderCrowdGroupsV138() {
   const tabs=`<div class="crowd-tabs-v138" role="group" aria-label="Статус совместной покупки">${tab(false,'Набор открыт',open.length)}${tab(true,'Завершённые',closed.length)}</div>`;
   host.innerHTML=tabs+(rows.length ? rows.map(crowdCardV43).join('') :
     crowdFinishedV138?'<div class="empty">Завершённых групп пока нет.</div>':
-      '<div class="empty">Сейчас нет открытых групп. Создайте свою, чтобы пригласить участников.</div>');
+      '<div class="empty">Сейчас нет открытых групп. Создай свою, чтобы пригласить участников.</div>');
   queueCrowdPhotosV43(host);
 }
 
@@ -61,7 +63,7 @@ async function passwordWarningV138(password) {
     if(!rows.length || rows.some(line=>!/^[0-9A-F]{35}:\d+$/i.test(line)))throw Error();
     const leaked=rows.some(line=>line.slice(0,35).toUpperCase()===hash.slice(5) && Number(line.slice(36))>0);
     return leaked?'Этот пароль встречался в утечках. Придумайте другой, уникальный пароль.':'';
-  }catch{return 'Проверка пароля временно недоступна. Повторите попытку через минуту.'}
+  }catch{return 'Проверка пароля временно недоступна. Повтори попытку через минуту.'}
   finally{clearTimeout(timer)}
 }
 
@@ -114,7 +116,7 @@ async function olderAlertsV138(button) {
     await loadAlertsV138(true);
     if(!accountCurrentV29(stamp)||!button.isConnected)return;
     renderNotificationsV36();$('modal').scrollTop=top;
-  }catch{if(button.isConnected)toast('Не удалось загрузить события. Повторите попытку.')}
+  }catch{if(button.isConnected)toast('Не удалось загрузить события. Повтори попытку.')}
   finally{button.disabled=false}
 }
 async function readAllAlertsV138(){
@@ -131,7 +133,7 @@ async function readAllAlertsV138(){
       noticeTabV36='other';renderNotificationsV36();
       if(mode==='activity')renderActivity();
     }
-  }catch{if(accountCurrentV29(stamp))toast('Не удалось отметить уведомления. Обновите список.')}
+  }catch{if(accountCurrentV29(stamp))toast('Не удалось отметить уведомления. Обнови список.')}
   finally{endAction('alerts:all')}
 }
 
@@ -147,7 +149,7 @@ function lazyScriptV138(file){
       const script=document.createElement('script');
       script.src='./'+file+'?v=138';
       script.onload=()=>resolve();
-      script.onerror=()=>{script.remove();scriptsV138.delete(file);reject(Error('Проверьте интернет и повторите загрузку.'))};
+      script.onerror=()=>{script.remove();scriptsV138.delete(file);reject(Error('Проверь интернет и повтори загрузку.'))};
       document.head.append(script);
     });
     scriptsV138.set(file,work);
@@ -173,7 +175,7 @@ async function sellerToolV138(action,...args){
   if(!requireAuth())return;
   const stamp=accountStampV29(),view=viewCurrentV50,head=$('modal').firstElementChild;
   try{await lazyScriptV138('seller-tools.js')}
-  catch{if(accountCurrentV29(stamp))toast('Не удалось загрузить раздел. Нажмите ещё раз.');return}
+  catch{if(accountCurrentV29(stamp))toast('Не удалось загрузить раздел. Нажми ещё раз.');return}
   if(!accountCurrentV29(stamp)||view!==viewCurrentV50||head!==$('modal').firstElementChild)return;
   return {stats:openSellerStatisticsV138,templates:openReplyTemplatesV138,floor:openPrivateFloorV138}[action](...args);
 }

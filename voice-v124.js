@@ -170,7 +170,7 @@
     if (result && typeof result.catch === 'function') result.catch(error => {
       if (stale(p) || error?.name !== 'NotAllowedError') return;
       unmute(p);
-      p.note = p.last >= 1 ? `Нажмите ▶ в плеере — запись продолжится с ${clock(p.last)}` : 'Нажмите ▶ в плеере, чтобы начать прослушивание';
+      p.note = p.last >= 1 ? `Нажми ▶ в плеере — запись продолжится с ${clock(p.last)}` : 'Нажми ▶ в плеере, чтобы начать прослушивание';
       paint(p);
     });
   }
@@ -253,7 +253,7 @@
     try { p.audio.pause(); p.audio.hidden = true; } catch {}
     paint(p);
   }
-  const OFFLINE = 'Не удалось загрузить запись. Проверьте соединение и нажмите «Повторить» — место остановки и скорость сохранены.';
+  const OFFLINE = 'Не удалось загрузить запись. Проверь соединение и нажми «Повторить» — место остановки и скорость сохранены.';
   async function recover(p, manual) {
     if (p.recovering || stale(p) || p.state === 'gone') return;
     const audio = p.audio, code = audio.error ? audio.error.code : 0, now = Date.now(), young = now - p.issued < 100000;
@@ -315,7 +315,7 @@
       const { error } = await signedUrl(row.path).catch(problem => ({ error: problem }));
       if (!cell.isConnected || me() !== owner || !alive(s)) return result;
       if (error && missing(error)) { forget(owner, row.message_id, s); cellNotes.set(cell, { gone: true }); }
-      else cellNotes.set(cell, { alert: 'Не удалось загрузить запись. Проверьте соединение и повторите — место остановки сохранено.' });
+      else cellNotes.set(cell, { alert: 'Не удалось загрузить запись. Проверь соединение и повтори — место остановки сохранено.' });
       decorate(s);
     } catch { /* прежний плеер остаётся как есть */ }
     return result;
@@ -377,7 +377,7 @@
     const output = custom.querySelector('output');if(output.textContent!==timeLabel)output.textContent=timeLabel;
     const next = SPEEDS[(SPEEDS.indexOf(rate) + 1) % SPEEDS.length] || 1;
     const button = box.querySelector('[data-voice-act-v124="speed"]');
-    const label = `Скорость воспроизведения: ${speedText(rate)}. Нажмите, чтобы включить ${speedText(next)}`;
+    const label = `Скорость воспроизведения: ${speedText(rate)}. Нажми, чтобы включить ${speedText(next)}`;
     if (button.textContent !== speedText(rate)) button.textContent = speedText(rate);
     if (button.getAttribute('aria-label') !== label) { button.setAttribute('aria-label', label); button.title = 'Скорость воспроизведения'; }
     if (button.hidden !== !speed) button.hidden = !speed;

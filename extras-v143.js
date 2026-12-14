@@ -82,7 +82,7 @@
   const SAFE_KEY = 'gimi_safe_folded_v143';
   const SAFE_HTML = folded => folded
     ? '<button type="button" class="mini-link" data-safe-open-v143>Как не попасться мошенникам</button>'
-    : '<b>Безопасная сделка</b><ul><li>Не переводите предоплату незнакомому продавцу — платите при получении или после проверки товара.</li><li>Никому не сообщайте коды из SMS и данные карты, даже «для подтверждения».</li><li>Договаривайтесь здесь, в переписке Гимми: так остаётся история сделки.</li><li>Что-то насторожило — пожалуйтесь на собеседника в меню чата.</li></ul><button type="button" class="mini-link" data-safe-fold-v143>Понятно, свернуть</button>';
+    : '<b>Безопасная сделка</b><ul><li>Не переводи предоплату незнакомому продавцу — платите при получении или после проверки товара.</li><li>Никому не сообщай коды из SMS и данные карты, даже «для подтверждения».</li><li>Договаривайтесь здесь, в переписке Гимми: так остаётся история сделки.</li><li>Что-то насторожило — пожалуйтесь на собеседника в меню чата.</li></ul><button type="button" class="mini-link" data-safe-fold-v143>Понятно, свернуть</button>';
   function paintSafety() {
     const box = modalNode(); if (!box) return;
     const head = box.querySelector('.chat-thread-heading-v36, .dm-chat-person'); if (!head) return;

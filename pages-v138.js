@@ -86,14 +86,14 @@ async function openMissingWishV138(id){
     if(!valid())return;
     if(requests.some(r=>r.id===id))return showRequest(id);
     toast('Желание недоступно.');
-  }catch{if(valid())toast('Не удалось загрузить желание. Попробуйте ещё раз.')}
+  }catch{if(valid())toast('Не удалось загрузить желание. Попробуй ещё раз.')}
 }
 function filterPayloadV138(source,f){
   const group=categoryGroup(f.category);
   const categories=f.category?[f.category,...(f.category===group?.[1]?group[2]:[])]:[];
   const smartState=source==='catalog'?window.smartV138?.():null;
   const {smart=[],band=null,comp=null,map=false}=smartState||{};
-  const query=directoryNormalize(f.query), canonical=directoryNormalize(queryCanonicalV58(query)),brand=canonicalBrand(query);
+  const query=directoryNormalize(f.query), canonical=searchWordsV149(query),brand=canonicalBrand(query);
   const aliases=query && directoryNormalize(brand)!==query?[brand,...(brandAliases[brand]||[])].map(directoryNormalize):[];
   return {terms:canonical.split(' ').filter(Boolean),aliases,categories,city:directoryNormalize(f.city),
     min:f.min||'',max:f.max||'',sort:f.sort,smart,band:map?null:band,comp:map?null:comp,map,
@@ -130,6 +130,10 @@ function remoteResultsV138(source){
     &&!filter.auction&&!filter.hidden.length&&!filter.blocked.length;
   page={source,key,filter,f,product,ids:base?[...initialV138.ids]:[],total:base?initialV138.total:null,
     offset:base?initialV138.ids.length:0,stamp:accountStampV29(),busy:!base,failed:false,controller:new AbortController()};
+  if(base){
+    const last=requests.find(r=>r.id===page.ids.at(-1));
+    if(last)page.cursor={id:last.id,budget:last.budget,created_at:last.created_at};
+  }
   pagesV138.set(source,page);
   if(!base)page.timer=setTimeout(()=>fetchNextV138(page),filter.terms.length?260:0);
   return page;
@@ -157,9 +161,11 @@ async function fetchNextV138(page,reload=false){
     if(product)await addProductFilterV138(filter,f);
     if(!current())return;
     const offset=reload?0:page.offset;
-    const {data}=await pageQueryV138(db.rpc('gimi_catalog_v138',{p_filter:filter,p_offset:offset}),page.controller);
+    const last=offset?page.cursor:null;
+    const query=last?{...filter,after:last}:filter;
+    const {data}=await pageQueryV138(db.rpc('gimi_catalog_v138',{p_filter:query,p_offset:offset}),page.controller);
     if(!current())return;
-    if(!Array.isArray(data?.items)||!Number.isInteger(data.total)||(!data.items.length&&offset<data.total))throw Error();
+    if(!Array.isArray(data?.items)||!Number.isInteger(data.total)||(!last&&!data.items.length&&offset<data.total))throw Error();
     for(const a of data.activity||[])wishActivityV32.set(a.request_id,{...a,fetched:Date.now()});
     mergeRowsV138(data.items);
     for(const s of data.auctions||[]){
@@ -168,7 +174,9 @@ async function fetchNextV138(page,reload=false){
     }
     page.ids=[...new Set([...(reload?[]:page.ids),...data.items.map(r=>r.id)])];
     page.offset=offset+data.items.length;
-    page.total=data.total;
+    const tail=data.items.at(-1);
+    if(tail)page.cursor={id:tail.id,budget:tail.budget,created_at:tail.created_at};
+    page.total=data.remaining==null?data.total:page.ids.length+data.remaining;
     page.cells=data.cells;
   }catch{if(current()){page.failed=true;page.retryReload=reload}}
   finally{

@@ -71,14 +71,14 @@
     if (!actor || !SHRINK_BUCKETS.has(bucket)) return { error: Error('Фотография недоступна') };
     try {
       const { data, error } = await db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } });
-      if (typeof user === 'undefined' || user?.id !== actor) return { error: Error('Аккаунт изменился. Войдите заново') };
+      if (typeof user === 'undefined' || user?.id !== actor) return { error: Error('Аккаунт изменился. Войди заново') };
       if (!error && data?.ok === true) return { gimiVerifiedV133: true };
       let info = data;
       try { if (error?.context) info = await error.context.clone().json(); } catch { /* no response body */ }
       const status = Number(error?.context?.status) || 0;
       return { rejected: [403, 404, 422].includes(status) && info?.ok === false,
-        error: Error(info?.message || 'Не удалось проверить фотографию. Повторите загрузку — файл передавать заново не нужно.') };
-    } catch { return { error: Error('Не удалось проверить фотографию. Проверьте соединение и повторите загрузку.') }; }
+        error: Error(info?.message || 'Не удалось проверить фотографию. Повтори загрузку — файл передавать заново не нужно.') };
+    } catch { return { error: Error('Не удалось проверить фотографию. Проверь соединение и повтори загрузку.') }; }
   };
   if (typeof uploadFileV54 === 'function') {
     const uploadBase = uploadFileV54;
@@ -86,7 +86,7 @@
     uploadFileV54 = async function (bucket, path, file, ...rest) {
       if (!SHRINK_BUCKETS.has(bucket)) return uploadBase.call(this, bucket, path, file, ...rest);
       const actor = typeof user !== 'undefined' ? user?.id : null;
-      if (!actor || typeof db === 'undefined' || !db?.functions) return { error: Error('Войдите, чтобы загрузить фотографию') };
+      if (!actor || typeof db === 'undefined' || !db?.functions) return { error: Error('Войди, чтобы загрузить фотографию') };
       // Keep a successful transfer while a transient check is retried; never upload it twice.
       const key = actor + ':' + bucket + ':' + path;
       for (const k of pending.keys()) if (!k.startsWith(actor + ':')) pending.delete(k);

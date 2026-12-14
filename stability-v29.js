@@ -13,7 +13,7 @@ async function saveNewPasswordV29(e){e.preventDefault();const form=e.currentTarg
  const warning=await passwordWarningV138(password);
  if(!accountCurrentV29(stamp)||recoverySessionV29!==stamp||!form.isConnected||!$('overlay').classList.contains('show'))return;
  if(warning)return alert(warning);
- if(form.elements.password.value!==password||form.elements.confirm.value!==password)return alert('Проверьте введённый пароль и повторите попытку.');
+ if(form.elements.password.value!==password||form.elements.confirm.value!==password)return alert('Проверь введённый пароль и повтори попытку.');
  const {error}=await db.auth.updateUser({password});if(!accountCurrentV29(stamp)||!form.isConnected)return;if(error)throw error;recoverySessionV29=null;const clean=new URL(location.href);clean.searchParams.delete('recovery');clean.hash='';history.replaceState(null,'',clean);modal({title:'✅ Пароль изменён',body:'<p class="notice">Новый пароль сохранён. Используй его при следующем входе.</p><button class="btn block" onclick="closeModal();navigate(\'profile\')">Открыть профиль</button>'})}catch(error){if(accountCurrentV29(stamp)&&form.isConnected)alert('Не удалось изменить пароль. Проверь срок действия ссылки и требования к паролю.')}finally{if(button.isConnected)button.disabled=false}}
 function handleAuthV29(event,session){
  // Never await Supabase inside its auth callback (including Safari token refresh).

@@ -47,7 +47,7 @@
           <fieldset class="close-reasons-v117"><legend>${onlyReason ? 'Почему желание закрыто?' : 'Почему закрываете?'} <span class="small muted">— можно не отвечать</span></legend>
             ${REASONS.map(([key, label]) => `<label class="close-reason-v117"><input type="radio" name="reason" value="${key}"${current?.reason === key ? ' checked' : ''}><span>${label}</span></label>`).join('')}
           </fieldset>
-          <label class="close-comment-v117" data-close-comment-v117 hidden><span class="fieldlabel">Комментарий — необязательно</span><textarea class="field" name="comment" maxlength="300" placeholder="Что произошло? Комментарий увидите вы и администрация Гимми.">${safe(current?.comment || '')}</textarea></label>
+          <label class="close-comment-v117" data-close-comment-v117 hidden><span class="fieldlabel">Комментарий — необязательно</span><textarea class="field" name="comment" maxlength="300" placeholder="Что произошло? Комментарий увидите ты и администрация Гимми.">${safe(current?.comment || '')}</textarea></label>
           <div class="close-hint-v117" data-close-hint-v117 hidden></div>
           <p class="small muted">Ответ помогает улучшать Гимми. Он не меняет сделки, отзывы и рейтинг. Желание можно открыть снова — история закрытий сохранится.</p>
           <p class="notice" role="alert" data-close-error-v117 hidden></p>
@@ -67,7 +67,7 @@
         hint.innerHTML = deal
           ? `<p class="notice small">У этого желания уже есть сделка. Ответ её не завершает — этапы сделки проходят в её карточке.</p><button class="btn ghost block" type="button" data-close-deal-v117>Перейти к сделке</button>`
           : offerCount
-            ? `<p class="notice small">Ответ «Купил здесь» — только для статистики: он не оформляет и не завершает сделку и не создаёт отзыв. Чтобы покупка прошла через Гимми, выберите предложение продавца — желание закроется само, а этапы сделки появятся в карточке.</p><button class="btn ghost block" type="button" data-close-offers-v117>К предложениям продавцов (${offerCount})</button>`
+            ? `<p class="notice small">Ответ «Купил здесь» — только для статистики: он не оформляет и не завершает сделку и не создаёт отзыв. Чтобы покупка прошла через Гимми, выбери предложение продавца — желание закроется само, а этапы сделки появятся в карточке.</p><button class="btn ghost block" type="button" data-close-offers-v117>К предложениям продавцов (${offerCount})</button>`
             : '<p class="notice small">Ответ «Купил здесь» — только для статистики: сделку он не оформляет и не завершает, отзыв не создаёт.</p>';
       } else { hint.hidden = true; hint.innerHTML = ''; }
     };
@@ -107,7 +107,7 @@
     } catch (error) {
       if (!alive() || !form.isConnected) return;
       errorBox.hidden = false;
-      errorBox.textContent = 'Не удалось сохранить: ' + (error?.message && !/fetch|network|load failed/i.test(error.message) ? error.message : 'нет связи с сервером') + '. Повторите — второго закрытия не будет.';
+      errorBox.textContent = 'Не удалось сохранить: ' + (error?.message && !/fetch|network|load failed/i.test(error.message) ? error.message : 'нет связи с сервером') + '. Повтори — второго закрытия не будет.';
       buttons.forEach((button, index) => { button.disabled = states[index]; });
     } finally { busy = false; }
   }
@@ -146,7 +146,7 @@
     box.className = 'close-view-v117'; box.dataset.closeViewV117 = id; box.dataset.closeState = state;
     let html = '';
     if (active) {
-      html += `<b>Итог желания</b><p class="small">${safe(active.kind === 'self' ? 'Вы закрыли желание ' + day(active.closed_at) + '. ' + (active.reason ? 'Причина: ' + LABEL[active.reason].toLowerCase() + (active.comment ? ' — «' + active.comment + '»' : '') + '.' : 'Причина не указана.') : active.kind === 'expired' ? 'Желание закрылось по истечении срока ' + day(active.closed_at) + '.' : active.kind === 'deal' ? 'Желание закрыто выбором продавца ' + day(active.closed_at) + '.' : 'Желание закрыто ' + day(active.closed_at) + '.')}</p>`;
+      html += `<b>Итог желания</b><p class="small">${safe(active.kind === 'self' ? 'Желание закрыто ' + day(active.closed_at) + '. ' + (active.reason ? 'Причина: ' + LABEL[active.reason].toLowerCase() + (active.comment ? ' — «' + active.comment + '»' : '') + '.' : 'Причина не указана.') : active.kind === 'expired' ? 'Желание закрылось по истечении срока ' + day(active.closed_at) + '.' : active.kind === 'deal' ? 'Желание закрыто выбором продавца ' + day(active.closed_at) + '.' : 'Желание закрыто ' + day(active.closed_at) + '.')}</p>`;
       if (active.kind === 'self') html += `<button class="btn ghost" type="button" data-close-edit-v117>${active.reason ? 'Изменить причину' : 'Указать причину'}</button>`;
       if (active.kind === 'deal' && deal) html += '<button class="btn ghost" type="button" data-close-deal-v117>Перейти к сделке</button>';
     }

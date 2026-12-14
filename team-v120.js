@@ -1,6 +1,6 @@
 /* Гимми v120 — ответственный сотрудник магазина по сделке.
    Владелец магазина (или менеджер с правом назначать) закрепляет за сделкой менеджера команды и его задачи:
-   переписка, подготовка, выдача заказа. Покупатель видит «Ваш заказ ведёт …». Сотрудник видит свои задачи,
+   переписка, подготовка, выдача заказа. Покупатель видит «Твой заказ ведёт …». Сотрудник видит свои задачи,
    пишет в диалоге сделки от имени магазина и отмечает подготовку и выдачу — только то, что ему назначено.
    Все права проверяет сервер (gimi_deal_team_v120); здесь только показ и отправка.
    Продавец без команды ничего нового не видит. */
@@ -12,8 +12,8 @@
   const TASKS = [['chat', 'Переписка', 'читает и пишет в диалоге этой сделки от имени магазина'], ['prepare', 'Подготовка', 'отмечает, что заказ готов к передаче или работа начата'], ['handout', 'Выдача заказа', 'отмечает, что заказ передан или работа выполнена']];
   const TASK = { chat: 'переписка', prepare: 'подготовка', handout: 'выдача заказа' };
   const STEP = { ready: 'Отметить: готов к передаче', shipped: 'Отметить: передан или отправлен', started: 'Отметить: работа начата', work_done: 'Отметить: работа выполнена' };
-  const NOTICE_TASK = new Set(['Вам назначена сделка', 'Назначение по сделке изменено', 'Новое сообщение по сделке']);
-  const NOTICE_OWNER = new Set(['Назначен ответственный по сделке', 'Ответственный по сделке снят', 'Сделка вернулась к вам', 'Сотрудник обновил этап сделки']);
+  const NOTICE_TASK = new Set(['Тебе назначена сделка', 'Назначение по сделке изменено', 'Новое сообщение по сделке']);
+  const NOTICE_OWNER = new Set(['Назначен ответственный по сделке', 'Ответственный по сделке снят', 'Сделка вернулась к тебе', 'Сотрудник обновил этап сделки']);
   const states = new Map();   // id сделки → состояние назначения
   const authors = new Map();  // id предложения → Map(id автора → имя)
   let unavailable = false, lastUser = null, chatTimer = null;
@@ -21,8 +21,8 @@
   const missing = error => ['PGRST202', '42883'].includes(error?.code) || /Could not find the function|does not exist/i.test(error?.message || '');
   const reason = error => {
     const text = String(error?.message || '');
-    if (/Failed to fetch|NetworkError|Load failed|network/i.test(text)) return 'Нет связи с сервером. Проверьте интернет и повторите — повтор безопасен.';
-    return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повторите попытку.';
+    if (/Failed to fetch|NetworkError|Load failed|network/i.test(text)) return 'Нет связи с сервером. Проверь интернет и повтори — повтор безопасен.';
+    return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повтори попытку.';
   };
   const tasksText = list => (list || []).map(key => TASK[key]).filter(Boolean).join(', ') || 'без отдельных задач';
   const moment = iso => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
@@ -33,7 +33,7 @@
   async function rpc(action, data = {}) {
     const { data: result, error } = await db.rpc('gimi_deal_team_v120', { p_action: action, p_data: data });
     if (error) { if (missing(error)) unavailable = true; throw error; }
-    if (result == null) throw new Error('Сервер вернул пустой ответ. Повторите попытку.');
+    if (result == null) throw new Error('Сервер вернул пустой ответ. Повтори попытку.');
     return result;
   }
 
@@ -42,12 +42,12 @@
     const a = state.assignment;
     if (state.role === 'buyer') {
       if (!a) return '';
-      return `<b>Ваш заказ ведёт ${safe(a.name)}</b><p class="small muted">${safe(a.role_title)}${a.shop_name ? ' «' + safe(a.shop_name) + '»' : ''} · ${safe(tasksText(a.tasks))}</p>`;
+      return `<b>Твой заказ ведёт ${safe(a.name)}</b><p class="small muted">${safe(a.role_title)}${a.shop_name ? ' «' + safe(a.shop_name) + '»' : ''} · ${safe(tasksText(a.tasks))}</p>`;
     }
     if (!state.team_available) return '';
     const head = a
-      ? `<b>Сделку ведёт ${safe(a.name)}</b><p class="small muted">${safe(tasksText(a.tasks))} · назначен ${safe(moment(a.assigned_at))}</p>${a.active ? '' : '<p class="notice small" role="status">Доступ сотрудника сейчас не действует: он вышел из команды, ограничен или сделка завершена. Сделку ведёте вы.</p>'}`
-      : '<b>Ответственный сотрудник</b><p class="small muted">Сделку ведёте вы. Можно закрепить её за менеджером команды.</p>';
+      ? `<b>Сделку ведёт ${safe(a.name)}</b><p class="small muted">${safe(tasksText(a.tasks))} · назначен ${safe(moment(a.assigned_at))}</p>${a.active ? '' : '<p class="notice small" role="status">Доступ сотрудника сейчас не действует: он вышел из команды, ограничен или сделка завершена. Сделку ведёшь ты.</p>'}`
+      : '<b>Ответственный сотрудник</b><p class="small muted">Сделку ведёшь ты. Можно закрепить её за менеджером команды.</p>';
     const actions = state.can_manage
       ? `<div class="team-actions-v120"><button type="button" class="btn ghost small" data-team-act="assign">${a ? 'Заменить или изменить задачи' : 'Назначить сотрудника'}</button>${a ? '<button type="button" class="btn ghost small" data-team-act="unassign">Снять ответственного</button>' : ''}</div>` : '';
     return head + actions;
@@ -122,7 +122,7 @@
       const state = await rpc('unassign', { deal_id: id, expected: current?.assignment?.id || 0 });
       if (me() !== who) return;
       states.set(id, state); paintDeal(id);
-      say(state.changed ? 'Ответственный снят. Сделку ведёте вы' : 'Ответственного уже нет');
+      say(state.changed ? 'Ответственный снят. Сделку ведёшь ты' : 'Ответственного уже нет');
       if (button.dataset.teamBoard) openBoard(button.dataset.teamBoard);
     } catch (error) {
       if (me() !== who) return;
@@ -149,13 +149,13 @@
     const a = state.assignment, list = state.candidates || [];
     if (!state.can_manage) { host.innerHTML = '<p class="notice" role="alert">Назначать ответственного может владелец магазина с командой или менеджер с этим правом. Сделка должна быть активной.</p><button class="btn ghost block" type="button" data-team-back>Назад</button>'; bindBack(host); return; }
     if (!list.length) {
-      host.innerHTML = `<p>В команде пока нет менеджеров, которые приняли приглашение.</p><p class="small muted">Пригласите сотрудника в разделе «Команда и показатели»: назначить можно только того, кто сам принял приглашение.</p>${typeof openBusinessHub === 'function' ? '<button class="btn block" type="button" onclick="openBusinessHub()">Открыть бизнес-инструменты</button>' : ''}<button class="btn ghost block" type="button" data-team-back>Назад</button>`;
+      host.innerHTML = `<p>В команде пока нет менеджеров, которые приняли приглашение.</p><p class="small muted">Пригласи сотрудника в разделе «Команда и показатели»: назначить можно только того, кто сам принял приглашение.</p>${typeof openBusinessHub === 'function' ? '<button class="btn block" type="button" onclick="openBusinessHub()">Открыть бизнес-инструменты</button>' : ''}<button class="btn ghost block" type="button" data-team-back>Назад</button>`;
       bindBack(host); return;
     }
     const shops = new Set(list.map(c => c.shop_id));
     host.innerHTML = `<form data-team-form-v120 novalidate>
         <label class="fieldset" style="display:block"><span class="fieldlabel">Сотрудник</span><select class="field" name="employee" required>
-          <option value="" ${a ? '' : 'selected'} disabled>Выберите менеджера</option>${list.map(c => `<option value="${safe(c.user_id)}|${safe(c.shop_id)}" ${a && a.employee_id === c.user_id && a.shop_id === c.shop_id ? 'selected' : ''}>${safe(c.name)}${shops.size > 1 ? ' · ' + safe(c.shop_name) : ''}</option>`).join('')}</select></label>
+          <option value="" ${a ? '' : 'selected'} disabled>Выбери менеджера</option>${list.map(c => `<option value="${safe(c.user_id)}|${safe(c.shop_id)}" ${a && a.employee_id === c.user_id && a.shop_id === c.shop_id ? 'selected' : ''}>${safe(c.name)}${shops.size > 1 ? ' · ' + safe(c.shop_name) : ''}</option>`).join('')}</select></label>
         <fieldset class="team-tasks-v120"><legend class="fieldlabel">Задачи — необязательно</legend>${TASKS.map(([key, title, hint]) => `<label class="team-task-v120"><input type="checkbox" name="task" value="${key}" ${a?.tasks?.includes(key) ? 'checked' : ''}><span><b>${title}</b><br><span class="small muted">${hint}</span></span></label>`).join('')}</fieldset>
         <p class="small muted">Покупатель увидит, кто ведёт его заказ. Сотрудник получит уведомление и доступ только к этой сделке и только к отмеченным задачам. Согласование условий, цена, отмена, возвраты и управление командой остаются у вас; подтверждение получения и отзыв — у покупателя.</p>
         <p class="notice" role="alert" data-team-error-v120 hidden></p>
@@ -168,7 +168,7 @@
       if (form.dataset.busy) return;
       error.hidden = true;
       const [employee, shop] = String(form.elements.employee.value || '').split('|');
-      if (!employee) { error.textContent = 'Выберите сотрудника'; error.hidden = false; return; }
+      if (!employee) { error.textContent = 'Выбери сотрудника'; error.hidden = false; return; }
       const tasks = [...form.querySelectorAll('[name=task]:checked')].map(box => box.value);
       const submit = form.querySelector('[type=submit]'), label = submit.textContent;
       form.dataset.busy = '1'; submit.disabled = true; submit.textContent = 'Сохраняем…';
@@ -236,7 +236,7 @@
     let data;
     try { data = await rpc('my'); } catch (error) { if (me() === who && host?.isConnected) { host.innerHTML = `<p class="notice" role="alert">${safe(reason(error))}</p><button class="btn ghost block" type="button" data-team-back>Назад</button>`; bindBack(host); } return; }
     if (me() !== who || !host?.isConnected) return;
-    host.innerHTML = `<p class="small muted">Здесь сделки магазина, которые закрепил за вами владелец или менеджер. Вам доступны только отмеченные задачи; остальное остаётся у владельца магазина и покупателя.</p>${(data.items || []).map(item => `<article class="card team-deal-v120"><b>${safe(item.title)}</b><p class="small muted">${safe(item.shop_name || 'Магазин')} · ${safe(stageName(item.stage))}</p><p>Задачи: ${safe(tasksText(item.tasks))}</p><button type="button" class="btn block" data-team-open="${safe(item.deal_id)}">Открыть</button></article>`).join('') || '<p class="empty">Сейчас за вами нет сделок.</p>'}<button class="btn ghost block" type="button" data-team-back>Назад</button>`;
+    host.innerHTML = `<p class="small muted">Здесь сделки магазина, которые закрепил за вами владелец или менеджер. Тебе доступны только отмеченные задачи; остальное остаётся у владельца магазина и покупателя.</p>${(data.items || []).map(item => `<article class="card team-deal-v120"><b>${safe(item.title)}</b><p class="small muted">${safe(item.shop_name || 'Магазин')} · ${safe(stageName(item.stage))}</p><p>Задачи: ${safe(tasksText(item.tasks))}</p><button type="button" class="btn block" data-team-open="${safe(item.deal_id)}">Открыть</button></article>`).join('') || '<p class="empty">Сейчас за вами нет сделок.</p>'}<button class="btn ghost block" type="button" data-team-back>Назад</button>`;
     bindBack(host);
     host.querySelectorAll('[data-team-open]').forEach(button => button.addEventListener('click', () => openDeal(button.dataset.teamOpen)));
   }
@@ -255,11 +255,11 @@
     const draw = data => {
       const price = data.price != null && typeof money === 'function' ? money(data.price) : '', avail = data.availability;
       host.innerHTML = `<h3>${safe(data.title)}</h3><span class="chip green">${safe(stageName(data.stage))}</span>
-        <dl class="team-facts-v120"><div><dt>Магазин</dt><dd>${safe(data.shop_name || '')}</dd></div><div><dt>Покупатель</dt><dd>${safe(data.buyer_name)}</dd></div><div><dt>Количество</dt><dd>${Number(data.quantity) || 1}</dd></div>${price ? `<div><dt>Согласованная цена</dt><dd>${price}</dd></div>` : ''}<div><dt>Ваши задачи</dt><dd>${safe(tasksText(data.tasks))}</dd></div></dl>
+        <dl class="team-facts-v120"><div><dt>Магазин</dt><dd>${safe(data.shop_name || '')}</dd></div><div><dt>Покупатель</dt><dd>${safe(data.buyer_name)}</dd></div><div><dt>Количество</dt><dd>${Number(data.quantity) || 1}</dd></div>${price ? `<div><dt>Согласованная цена</dt><dd>${price}</dd></div>` : ''}<div><dt>Твои задачи</dt><dd>${safe(tasksText(data.tasks))}</dd></div></dl>
         ${avail?.status === 'expected' && window.gimiAvailabilityV119 ? `<p class="notice small">При выборе продавца товара не было: ожидалось поступление ${safe(window.gimiAvailabilityV119.period(avail.expected_from, avail.expected_to))}.</p>` : ''}
         ${data.terms ? `<details class="team-terms-v120"><summary>Условия, принятые покупателем</summary><p class="qa-text">${safe(data.terms)}</p></details>` : ''}
         <div class="team-actions-v120 team-main-v120">${data.tasks.includes('chat') ? '<button type="button" class="btn block" data-team-chat>Переписка с покупателем</button>' : ''}${(data.steps || []).map(step => `<button type="button" class="btn block" data-team-step="${step}">${STEP[step] || step}</button>`).join('')}</div>
-        ${data.tasks.some(t => t !== 'chat') && !(data.steps || []).length ? `<p class="small muted">${['selected'].includes(data.stage) ? 'Отметки появятся, когда покупатель и владелец магазина согласуют условия.' : 'На этом этапе отметок для ваших задач нет.'}</p>` : ''}
+        ${data.tasks.some(t => t !== 'chat') && !(data.steps || []).length ? `<p class="small muted">${['selected'].includes(data.stage) ? 'Отметки появятся, когда покупатель и владелец магазина согласуют условия.' : 'На этом этапе отметок для твоих задач нет.'}</p>` : ''}
         <p class="small muted">Согласование условий, цена, отмена и возвраты — у владельца магазина. Подтверждение получения и отзыв — у покупателя. Контакты покупателя здесь не показываются.</p>
         <p class="notice" role="alert" data-team-error-v120 hidden></p>
         <button class="btn ghost block" type="button" data-team-back>Назад</button>`;
@@ -290,7 +290,7 @@
   function openChatFor(id, deal) {
     clearInterval(chatTimer);
     view('team-chat:' + id, () => openChatFor(id, deal));
-    modal({ title: 'Переписка по сделке', body: `<section class="team-chat-v120" data-team-chat-v120="${safe(id)}"><p class="small muted">${safe(deal?.title || '')}. Вы пишете от имени магазина${deal?.shop_name ? ' «' + safe(deal.shop_name) + '»' : ''}: покупатель видит сообщение магазина, владелец видит, что писали вы.</p>
+    modal({ title: 'Переписка по сделке', body: `<section class="team-chat-v120" data-team-chat-v120="${safe(id)}"><p class="small muted">${safe(deal?.title || '')}. Ты пишешь от имени магазина${deal?.shop_name ? ' «' + safe(deal.shop_name) + '»' : ''}: покупатель видит сообщение магазина, владелец видит, что пишешь ты.</p>
         <div class="chat team-chat-list-v120" data-team-chat-list aria-live="polite">Загрузка сообщений…</div>
         <form class="chat-composer team-composer-v120" data-team-chat-form><textarea rows="2" class="field" name="body" placeholder="Написать покупателю…" maxlength="2000" required aria-label="Сообщение покупателю"></textarea><button class="btn" type="submit" aria-label="Отправить сообщение">➤</button></form>
         <p class="notice small" role="alert" data-team-error-v120 hidden></p>
@@ -307,7 +307,7 @@
         const key = JSON.stringify(data.messages.map(m => m.id));
         if (key === shown) return;
         const stick = !shown || list.scrollHeight - list.scrollTop - list.clientHeight < 80; shown = key;
-        list.innerHTML = data.messages.map(m => `<div class="bubble ${m.side === 'store' ? '' : 'other'}" data-team-message="${safe(m.id)}">${m.side === 'store' ? `<div class="team-author-v120">${m.mine ? 'Вы' : safe(m.author || 'Магазин')}</div>` : '<div class="team-author-v120">Покупатель</div>'}${m.voice ? '<span class="small muted">🎤 Голосовое сообщение — прослушать может владелец магазина</span>' : safe(m.body)}<div class="small muted team-time-v120">${safe(moment(m.at))}</div></div>`).join('') || '<p class="small muted">Сообщений пока нет.</p>';
+        list.innerHTML = data.messages.map(m => `<div class="bubble ${m.side === 'store' ? '' : 'other'}" data-team-message="${safe(m.id)}">${m.side === 'store' ? `<div class="team-author-v120">${m.mine ? 'Ты' : safe(m.author || 'Магазин')}</div>` : '<div class="team-author-v120">Покупатель</div>'}${m.voice ? '<span class="small muted">🎤 Голосовое сообщение — прослушать может владелец магазина</span>' : safe(m.body)}<div class="small muted team-time-v120">${safe(moment(m.at))}</div></div>`).join('') || '<p class="small muted">Сообщений пока нет.</p>';
         if (stick) list.scrollTop = list.scrollHeight;
       } catch (problem) { if (!host.isConnected || me() !== who) return; if (problem?.code === '42501') stop(problem); else if (!quiet) { error.textContent = reason(problem); error.hidden = false; } }
     };

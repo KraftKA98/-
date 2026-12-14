@@ -4,17 +4,17 @@
 (() => {
   'use strict';
   const SUPPORT = 'гими@гими.рф';
-  const LOST = `Потеряли телефон или удалили приложение с кодами? Напишите с адреса почты вашего аккаунта на <b>${SUPPORT}</b> — после проверки, что аккаунт ваш, защиту отключим.`;
+  const LOST = `Потеряли телефон или удалили приложение с кодами? Напиши с адреса почты твоего аккаунта на <b>${SUPPORT}</b> — после проверки, что аккаунт твой, защиту отключим.`;
   const codeOf = form => String(new FormData(form).get('code') || '').replace(/\D/g, '');
   const text = error => {
     const m = String(error?.message || '');
-    if (error?.code === 'mfa_ip_address_mismatch' || /ip address/i.test(m)) return 'Во время проверки сменилась сеть. Введите код ещё раз.';
-    if (error?.code === 'mfa_challenge_expired') return 'Проверка устарела. Введите новый код.';
-    if (/invalid totp|invalid code|mfa_verification_failed/i.test(m) || error?.code === 'mfa_verification_failed') return 'Код не подошёл. Проверьте, что время на телефоне точное, и введите новый код.';
-    if (/rate limit|too many/i.test(m)) return 'Слишком много попыток. Подождите минуту и попробуйте снова.';
-    if (/mfa.*(disabled|not enabled)|enroll.*disabled/i.test(m)) return 'Двухфакторная защита пока не включена в настройках сервера. Напишите в поддержку.';
-    if (/aal2|insufficient_aal/i.test(m)) return 'Сначала подтвердите вход кодом из приложения.';
-    return m || 'Не удалось выполнить действие. Попробуйте ещё раз.';
+    if (error?.code === 'mfa_ip_address_mismatch' || /ip address/i.test(m)) return 'Во время проверки сменилась сеть. Введи код ещё раз.';
+    if (error?.code === 'mfa_challenge_expired') return 'Проверка устарела. Введи новый код.';
+    if (/invalid totp|invalid code|mfa_verification_failed/i.test(m) || error?.code === 'mfa_verification_failed') return 'Код не подошёл. Проверь, что время на телефоне точное, и введи новый код.';
+    if (/rate limit|too many/i.test(m)) return 'Слишком много попыток. Подождите минуту и попробуй снова.';
+    if (/mfa.*(disabled|not enabled)|enroll.*disabled/i.test(m)) return 'Двухфакторная защита пока не включена в настройках сервера. Напиши в поддержку.';
+    if (/aal2|insufficient_aal/i.test(m)) return 'Сначала подтверди вход кодом из приложения.';
+    return m || 'Не удалось выполнить действие. Попробуй ещё раз.';
   };
   // Запрос проверки и сам код уходят двумя обращениями. В мобильной сети адрес между ними может смениться — тогда повторяем.
   async function verifyCode(factorId, code) {
@@ -47,13 +47,13 @@
     } catch (error) { if (host.isConnected) host.innerHTML = `<p role="alert">${esc(text(error))}</p><button type="button" class="btn ghost block" data-mfa-open-v144>Повторить</button>`; }
   }
   const offMarkup = () => `<h3>Двухфакторная защита</h3><p class="mfa-state-v144 off">Сейчас выключена</p>
-    <p>С ней для входа нужен не только пароль, но и шестизначный код из приложения на вашем телефоне. Даже если пароль узнает посторонний, войти в аккаунт он не сможет.</p>
-    <ol class="mfa-steps-v144"><li>Установите на телефон приложение для кодов: «Яндекс Ключ», Google Authenticator или другое с поддержкой TOTP.</li><li>Нажмите «Включить защиту» и отсканируйте QR-код этим приложением.</li><li>Введите первый код из приложения — защита включится.</li></ol>
+    <p>С ней для входа нужен не только пароль, но и шестизначный код из приложения на твоём телефоне. Даже если пароль узнает посторонний, войти в аккаунт он не сможет.</p>
+    <ol class="mfa-steps-v144"><li>Установите на телефон приложение для кодов: «Яндекс Ключ», Google Authenticator или другое с поддержкой TOTP.</li><li>Нажми «Включить защиту» и отсканируй QR-код этим приложением.</li><li>Введи первый код из приложения — защита включится.</li></ol>
     <button type="button" class="btn block" data-mfa-enroll-v144>Включить защиту</button>
     <p class="small muted">Защита необязательна. Мы особенно советуем её проверенным продавцам и тем, у кого подключён платный тариф.</p>`;
   const onMarkup = () => `<h3>Двухфакторная защита</h3><p class="mfa-state-v144 on">✓ Включена</p>
-    <p>При каждом входе мы спрашиваем код из приложения на вашем телефоне. Оплата, тарифы, изменение телефона, пароля и почты, выгрузка данных и удаление аккаунта доступны только после входа с кодом.</p>
-    <details class="mfa-off-v144"><summary>Отключить защиту</summary><form data-mfa-disable-v144><p class="small">Чтобы отключить защиту, введите текущий код из приложения. После отключения для входа будет достаточно пароля.</p>${codeField('Код из приложения')}<button type="submit" class="btn warn block">Отключить защиту</button></form></details>
+    <p>При каждом входе мы спрашиваем код из приложения на твоём телефоне. Оплата, тарифы, изменение телефона, пароля и почты, выгрузка данных и удаление аккаунта доступны только после входа с кодом.</p>
+    <details class="mfa-off-v144"><summary>Отключить защиту</summary><form data-mfa-disable-v144><p class="small">Чтобы отключить защиту, введи текущий код из приложения. После отключения для входа будет достаточно пароля.</p>${codeField('Код из приложения')}<button type="submit" class="btn warn block">Отключить защиту</button></form></details>
     <p class="small muted">${LOST}</p>`;
 
   async function enroll(button) {
@@ -71,11 +71,11 @@
       try { await lazyScriptV138('qrcode-generator-1.4.4.js'); const code = qrcode(0, 'M'); code.addData(data.totp.uri); code.make(); qr = code.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { /* останется ключ текстом */ }
       const secret = String(data.totp.secret || '').replace(/(.{4})/g, '$1 ').trim();
       host.innerHTML = `<h3>Подключение защиты</h3>
-        <p><b>Шаг 1.</b> Откройте приложение для кодов и отсканируйте QR-код.</p>
+        <p><b>Шаг 1.</b> Открой приложение для кодов и отсканируй QR-код.</p>
         ${qr ? `<div class="mfa-qr-v144" role="img" aria-label="QR-код для приложения с кодами">${qr}</div>` : ''}
-        <p class="small">Не получается отсканировать? Выберите в приложении «Ввести ключ вручную» и введите:</p>
+        <p class="small">Не получается отсканировать? Выбери в приложении «Ввести ключ вручную» и введи:</p>
         <p class="mfa-secret-v144"><code>${esc(secret)}</code><button type="button" class="mini-link" data-mfa-copy-v144="${esc(data.totp.secret)}">Скопировать</button></p>
-        <form data-mfa-confirm-v144="${esc(data.id)}"><p><b>Шаг 2.</b> Введите шестизначный код, который показывает приложение.</p>${codeField('Код из приложения')}<button type="submit" class="btn block">Подтвердить и включить</button></form>
+        <form data-mfa-confirm-v144="${esc(data.id)}"><p><b>Шаг 2.</b> Введи шестизначный код, который показывает приложение.</p>${codeField('Код из приложения')}<button type="submit" class="btn block">Подтвердить и включить</button></form>
         <p class="small muted">Пока код не подтверждён, защита не включена. Ключ и QR-код никому не показывайте.</p>`;
       host.querySelector('[name=code]')?.focus();
     } catch (error) { toast(text(error)); }
@@ -84,7 +84,7 @@
   async function confirm(form) {
     const button = form.querySelector('[type=submit]'), alert = form.querySelector('[role=alert]'), code = codeOf(form), stamp = accountStampV29();
     if (button.disabled) return;
-    if (code.length !== 6) { alert.textContent = 'Введите шесть цифр кода.'; return; }
+    if (code.length !== 6) { alert.textContent = 'Введи шесть цифр кода.'; return; }
     button.disabled = true; alert.textContent = '';
     try {
       const { error } = await verifyCode(form.dataset.mfaConfirmV144, code);
@@ -100,7 +100,7 @@
   async function disable(form) {
     const button = form.querySelector('[type=submit]'), alert = form.querySelector('[role=alert]'), code = codeOf(form), stamp = accountStampV29();
     if (button.disabled) return;
-    if (code.length !== 6) { alert.textContent = 'Введите шесть цифр кода.'; return; }
+    if (code.length !== 6) { alert.textContent = 'Введи шесть цифр кода.'; return; }
     button.disabled = true; alert.textContent = '';
     try {
       const f = await factors();
@@ -127,8 +127,8 @@
     hideGate(); gateFor = user?.id || '';
     const box = document.createElement('div');
     box.id = 'mfaGateV144'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'mfaGateTitleV144');
-    box.innerHTML = `<form class="mfa-gate-card-v144" data-mfa-gate-v144="${esc(factorId)}"><h2 id="mfaGateTitleV144">Подтвердите вход</h2>
-      <p>Пароль принят. У аккаунта включена двухфакторная защита — введите шестизначный код из приложения на вашем телефоне.</p>
+    box.innerHTML = `<form class="mfa-gate-card-v144" data-mfa-gate-v144="${esc(factorId)}"><h2 id="mfaGateTitleV144">Подтверди вход</h2>
+      <p>Пароль принят. У аккаунта включена двухфакторная защита — введи шестизначный код из приложения на твоём телефоне.</p>
       ${codeField('Код из приложения')}<button type="submit" class="btn block">Войти</button>
       <button type="button" class="btn ghost block" data-mfa-signout-v144>Выйти из аккаунта</button>
       <p class="small muted">${LOST}</p></form>`;
@@ -153,7 +153,7 @@
   async function passGate(form) {
     const button = form.querySelector('[type=submit]'), alert = form.querySelector('[role=alert]'), code = codeOf(form);
     if (button.disabled) return;
-    if (code.length !== 6) { alert.textContent = 'Введите шесть цифр кода.'; return; }
+    if (code.length !== 6) { alert.textContent = 'Введи шесть цифр кода.'; return; }
     button.disabled = true; alert.textContent = '';
     try {
       const { error } = await verifyCode(form.dataset.mfaGateV144, code);
@@ -205,7 +205,7 @@
     const t = event.target;
     if (t.closest?.('[data-mfa-open-v144]')) { hideHint(); void openSecurity(); }
     const enrollButton = t.closest?.('[data-mfa-enroll-v144]'); if (enrollButton) void enroll(enrollButton);
-    const copy = t.closest?.('[data-mfa-copy-v144]'); if (copy) navigator.clipboard?.writeText(copy.dataset.mfaCopyV144).then(() => toast('Ключ скопирован'), () => toast('Не удалось скопировать — введите ключ вручную'));
+    const copy = t.closest?.('[data-mfa-copy-v144]'); if (copy) navigator.clipboard?.writeText(copy.dataset.mfaCopyV144).then(() => toast('Ключ скопирован'), () => toast('Не удалось скопировать — введи ключ вручную'));
     if (t.closest?.('[data-mfa-later-v144]')) { try { localStorage.setItem(hintKey(), '1'); } catch { /* no storage */ } hideHint(); }
     if (t.closest?.('[data-mfa-signout-v144]')) { hideGate(); void signOut(); }
   });

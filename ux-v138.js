@@ -88,7 +88,7 @@ async function backToSupportV138(staff,id) {
       container.innerHTML=notificationActionMarkup(n);
       const action=container.querySelector('button');
       if(action)action.click();else await openNotificationsV36();
-    }catch{if(accountCurrentV29(stamp))toast('Не удалось открыть событие. Проверьте уведомления.')}
+    }catch{if(accountCurrentV29(stamp))toast('Не удалось открыть событие. Проверь уведомления.')}
     finally{busy=false;if(pending)void follow()}
   }
   function receive(id){

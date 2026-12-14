@@ -61,7 +61,7 @@ wrong('0,5', { decimals: 2, min: 100, max: null }, 'не меньше');
 
 console.log('3. Пустое значение и ноль по назначению поля');
 { const r = parse('', RUB); ok('пусто в необязательном поле — допустимо и остаётся пустым', r.ok && r.empty && r.value === ''); }
-{ const r = parse('   ', { ...RUB, required: true }); ok('пусто в обязательном поле — «Укажите сумму»', !r.ok && r.empty && r.error === 'Укажите сумму'); }
+{ const r = parse('   ', { ...RUB, required: true }); ok('пусто в обязательном поле — «Укажи сумму»', !r.ok && r.empty && r.error === 'Укажи сумму'); }
 { const r = parse('0', { decimals: 0, min: 0, max: 100000000 }); ok('ноль допустим там, где поле это разрешает', r.ok && r.value === '0' && r.text === '0 ₽'); }
 { const r = parse('0', RUB); ok('ноль там, где сумма должна быть больше нуля, — отказ, а не пустое значение', !r.ok && !r.empty); }
 

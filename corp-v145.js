@@ -440,7 +440,7 @@ if (typeof document !== 'undefined') (() => {
       ${check('corp_opack', 'Сделаю подарочную упаковку')}
       <label class="fieldset"><span class="fieldlabel">Комментарий для закупщика — необязательно</span><textarea class="field" name="corp_comment" maxlength="1000" placeholder="Минимальная партия, условия оплаты, что входит в цену"></textarea></label>
       <label class="fieldset"><span class="fieldlabel">Коммерческое предложение в PDF — необязательно, до 10 МБ</span><input class="field" type="file" name="corp_kp" accept="application/pdf,.pdf"></label>
-      <p class="small muted">${v.need_invoice ? 'Покупателю нужен счёт. ' : ''}${v.vat === 'with' ? 'Нужна цена с НДС. ' : v.vat === 'without' ? 'Покупатель работает без НДС. ' : ''}${v.need_upd ? 'Нужны закрывающие документы (УПД). ' : ''}Документы и НДС — ваша с покупателем ответственность: Гимми не участвует в расчётах.</p></fieldset>`;
+      <p class="small muted">${v.need_invoice ? 'Покупателю нужен счёт. ' : ''}${v.vat === 'with' ? 'Нужна цена с НДС. ' : v.vat === 'without' ? 'Покупатель работает без НДС. ' : ''}${v.need_upd ? 'Нужны закрывающие документы (УПД). ' : ''}Документы и НДС — твоя с покупателем ответственность: Гимми не участвует в расчётах.</p></fieldset>`;
   }
   const baseOffer = openOffer;
   openOffer = function (id) {
@@ -560,8 +560,8 @@ if (typeof document !== 'undefined') (() => {
       const [{ data, error }, prof] = await Promise.all([db.rpc('gimi_corp_feed_v145'), db.rpc('gimi_corp_profile_v145', { p_action: 'get', p_data: {} })]); if (error) throw error;
       if (!accountCurrentV29(stamp) || !host.isConnected) return;
       const list = Array.isArray(data) ? data : [], mine = list.filter(x => x.offer), open = list.filter(x => !x.offer && x.status === 'open').sort((a, b) => Number(b.match) - Number(a.match));
-      const status = x => x.offer.chosen ? '✓ Вас выбрали' : x.offer.lost ? 'Выбран другой продавец' : x.status === 'open' ? 'Ждёт решения покупателя' : 'Заказ закрыт';
-      const card = x => `<article class="card corp-order-v145"><span class="corp-badge-v145">🏢 ${Number(x.quantity).toLocaleString('ru-RU')} шт. · к ${esc(dateRu(x.need_by))}</span>${x.match && !x.offer ? '<span class="chip green">Ваша категория и город</span>' : ''}<h3>${esc(x.title)}</h3><p class="small muted">${esc(x.category)} · ${esc(x.city)}</p><p>${esc(rub(Math.round(Number(x.budget) / x.quantity * 100) / 100))} за шт. · итого ${esc(rub(x.budget))}</p><div class="corp-docs-v145">${chips(x)}</div>${x.offer ? `<p><b>Мой отклик: ${esc(rub(x.offer.price))}</b> · ${status(x)}</p>` : ''}<button type="button" class="btn ${x.offer ? 'ghost' : ''} block" onclick="showRequest('${esc(x.id)}')">${x.offer ? 'Открыть заказ' : 'Посмотреть и откликнуться'}</button></article>`;
+      const status = x => x.offer.chosen ? '✓ Тебя выбрали' : x.offer.lost ? 'Выбран другой продавец' : x.status === 'open' ? 'Ждёт решения покупателя' : 'Заказ закрыт';
+      const card = x => `<article class="card corp-order-v145"><span class="corp-badge-v145">🏢 ${Number(x.quantity).toLocaleString('ru-RU')} шт. · к ${esc(dateRu(x.need_by))}</span>${x.match && !x.offer ? '<span class="chip green">Твоя категория и город</span>' : ''}<h3>${esc(x.title)}</h3><p class="small muted">${esc(x.category)} · ${esc(x.city)}</p><p>${esc(rub(Math.round(Number(x.budget) / x.quantity * 100) / 100))} за шт. · итого ${esc(rub(x.budget))}</p><div class="corp-docs-v145">${chips(x)}</div>${x.offer ? `<p><b>Мой отклик: ${esc(rub(x.offer.price))}</b> · ${status(x)}</p>` : ''}<button type="button" class="btn ${x.offer ? 'ghost' : ''} block" onclick="showRequest('${esc(x.id)}')">${x.offer ? 'Открыть заказ' : 'Посмотреть и откликнуться'}</button></article>`;
       host.setAttribute('aria-busy', 'false');
       host.innerHTML = `${prof.data?.seller?.enabled ? '' : '<p class="notice small">Чтобы получать уведомления о новых корпоративных заказах, отметь «Работаю с юрлицами».</p><button type="button" class="btn ghost block" data-corp-seller-v145>Работаю с юрлицами</button>'}
         <h3>Открытые заказы</h3>${open.map(card).join('') || '<p class="empty">Сейчас открытых корпоративных заказов нет. Мы пришлём уведомление, когда появятся.</p>'}
@@ -591,7 +591,7 @@ if (typeof document !== 'undefined') (() => {
     if (!until || !C.bannerActive(until) || closed) { old?.remove(); return; }
     if (old) return;
     const box = document.createElement('aside'); box.id = 'corpBannerV145'; box.className = 'corp-banner-v145';
-    box.innerHTML = '<div><b>🎁 Подарки сотрудникам и партнёрам</b><p>Опишите задачу — поставщики предложат цены. Счёт, НДС, логотип и упаковка — в одном заказе.</p><button type="button" class="btn" data-corp-open-v145>Разместить заказ</button></div><button type="button" class="corp-banner-close-v145" aria-label="Закрыть баннер" data-corp-banner-close-v145>×</button>';
+    box.innerHTML = '<div><b>🎁 Подарки сотрудникам и партнёрам</b><p>Опиши задачу — поставщики предложат цены. Счёт, НДС, логотип и упаковка — в одном заказе.</p><button type="button" class="btn" data-corp-open-v145>Разместить заказ</button></div><button type="button" class="corp-banner-close-v145" aria-label="Закрыть баннер" data-corp-banner-close-v145>×</button>';
     (document.getElementById('heroV64') || home.firstElementChild).after(box);
   }
   function decorate() {

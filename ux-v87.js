@@ -25,6 +25,7 @@
     const terms = modalNode()?.querySelector('form .offer-terms-form:not([data-fold-v87])');
     if (!terms || terms.closest('details')) return;
     terms.dataset.foldV87 = '1';
+    if(terms.closest('.quick149'))return;
     const fold = document.createElement('details');
     fold.className = 'terms-fold-v87';
     fold.innerHTML = '<summary>Добавить условия: наличие, доставка, гарантия</summary>';
@@ -39,12 +40,12 @@
   /* ---------- Фильтры каталога: город и бюджет — сразу после категории, быстрый выбор даты ---------- */
   function filters() {
     const details = document.getElementById('detailFiltersV25');
-    if (!details || details.dataset.orderV87) return;
+    if (!details || details.querySelector('.date-chips-v87')) return;
     const city = document.getElementById('catalogCityV2321'), budget = document.getElementById('catalogMinV2321')?.closest('.home-filter-grid');
-    if (!city || !budget || details.parentElement !== budget.parentElement) return;
+    if (!city || !budget) return;
     details.dataset.orderV87 = '1';
     const label = details.parentElement.querySelector('label[for="catalogCityV2321"]'), picker = city.closest('.directory-picker');
-    for (const node of [label, picker, budget]) if (node) details.before(node);
+    if (!details.closest("#advancedV149")) for (const node of [label, picker, budget]) if (node) details.before(node);
     const heading = details.querySelector(':scope > h3'), note = details.querySelector(':scope > p');
     if (heading) heading.textContent = 'Дополнительно';
     if (note) note.textContent = 'Желания, где эти данные не указаны, в результат не попадут.';

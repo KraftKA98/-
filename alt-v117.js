@@ -45,7 +45,7 @@
     box.innerHTML = `<legend>Готов рассмотреть альтернативу <span class="small muted">— необязательно</span></legend>
       <div class="alt-chips-v117">${OPTIONS.map(([key, label]) => `<label class="alt-chip-v117"><input type="checkbox" name="alt_v117" value="${key}"><span>${label}</span></label>`).join('')}</div>
       <label class="alt-note-v117" data-alt-note-v117 hidden><span class="fieldlabel">Свой вариант</span><input class="field" name="alt_note_v117" maxlength="200" disabled placeholder="Например, подойдёт модель прошлого года"></label>
-      <p class="small muted">Продавцы смогут предложить такой вариант и опишут отличия. Это не согласие на другие условия — по каждому предложению решаете вы.</p>`;
+      <p class="small muted">Продавцы смогут предложить такой вариант и опишут отличия. Это не согласие на другие условия — по каждому предложению решаешь ты.</p>`;
     box.addEventListener('change', () => syncNote(form));
     const step = form.querySelector('[data-wizard-step-v59="2"]');
     if (step) (step.querySelector('.wizard-actions-v59') || step.lastElementChild)?.before(box);
@@ -98,10 +98,10 @@
       const state = typeof requestEditorState !== 'undefined' ? requestEditorState : null;
       if (!form?.querySelector('[data-alt-v117]') || !state) return {};
       const value = formValue(form);
-      if (value.options.includes('custom') && value.note.length < 3) throw Error('Опишите свой вариант альтернативы: от 3 до 200 символов');
+      if (value.options.includes('custom') && value.note.length < 3) throw Error('Опиши свой вариант альтернативы: от 3 до 200 символов');
       wishKnown.set(state.id, keyOf(value));
       return value.options.length ? { alt_options: value.options, alt_note: value.note } : {};
-    } catch (error) { if (/Опишите свой вариант/.test(error.message)) throw error; return {}; }
+    } catch (error) { if (/Опиши свой вариант/.test(error.message)) throw error; return {}; }
   };
   /* Редактирование: после основного сохранения отдельным серверным вызовом, только если выбор изменился. */
   if (typeof saveCreationSharingV49 === 'function') {
@@ -118,7 +118,7 @@
         wishKnown.set(id, keyOf(stored)); wishAlt.set(id, { ...stored, at: Date.now() });
         return warning;
       } catch (error) {
-        const text = 'Желание сохранено, но выбор альтернатив не записан: ' + (error?.message || 'нет связи') + '. Откройте редактирование и сохраните ещё раз.';
+        const text = 'Желание сохранено, но выбор альтернатив не записан: ' + (error?.message || 'нет связи') + '. Открой редактирование и сохрани ещё раз.';
         return warning ? warning + ' ' + text : text;
       }
     };
@@ -149,7 +149,7 @@
     const request = typeof requests !== 'undefined' ? requests.find(item => item.id === id) : null, mine = !!user && request?.buyer_id === user.id;
     const box = document.createElement('section');
     box.className = 'alt-view-v117'; box.dataset.altViewV117 = id;
-    box.innerHTML = `<b>Готов рассмотреть альтернативу</b><div class="alt-chips-v117">${value.options.filter(key => key !== 'custom').map(key => `<span class="chip">${LABEL[key]}</span>`).join('')}${value.options.includes('custom') ? '<span class="chip">Свой вариант</span>' : ''}</div>${value.note ? `<p class="small alt-note-text-v117">Свой вариант: ${safe(value.note)}</p>` : ''}<p class="small muted">${mine ? 'Продавцы могут предложить такой вариант и обязаны описать отличия. Это не согласие на другие условия — вы решаете по каждому предложению.' : 'Покупатель готов посмотреть такой вариант. Это не согласие на другие условия: опишите отличия, решение останется за покупателем.'}</p>`;
+    box.innerHTML = `<b>Готов рассмотреть альтернативу</b><div class="alt-chips-v117">${value.options.filter(key => key !== 'custom').map(key => `<span class="chip">${LABEL[key]}</span>`).join('')}${value.options.includes('custom') ? '<span class="chip">Свой вариант</span>' : ''}</div>${value.note ? `<p class="small alt-note-text-v117">Свой вариант: ${safe(value.note)}</p>` : ''}<p class="small muted">${mine ? 'Продавцы могут предложить такой вариант и обязаны описать отличия. Это не согласие на другие условия — ты решаешь по каждому предложению.' : 'Покупатель готов посмотреть такой вариант. Это не согласие на другие условия: опиши отличия, решение останется за покупателем.'}</p>`;
     return box;
   }
   async function decorateWish(id) {
@@ -180,7 +180,7 @@
     const box = document.createElement('fieldset');
     box.className = 'alt-v117 alt-offer-v117'; box.dataset.altOfferV117 = id;
     box.innerHTML = `<label class="growth-check alt-offer-check-v117"><input type="checkbox" name="alt_offer_v117"> Это альтернатива — предложение отличается от желания</label>
-      <p class="small muted" data-alt-hint-v117>Отметьте, если предлагаете другой цвет, модель, бренд, состояние или иной вариант. Покупатель увидит отличия и решит сам.</p>
+      <p class="small muted" data-alt-hint-v117>Отметь, если предлагаете другой цвет, модель, бренд, состояние или иной вариант. Покупатель увидит отличия и решит сам.</p>
       <label class="alt-diff-v117" data-alt-diff-v117 hidden><span class="fieldlabel">Чем отличается от желания</span><textarea class="field" name="alt_diff_v117" minlength="5" maxlength="500" disabled placeholder="Например: модель 2023 года вместо 2024, цвет чёрный вместо белого"></textarea><span class="small muted">Конкретно и по пунктам: что именно не так, как просил покупатель.</span></label>`;
     box.addEventListener('change', () => syncOffer(form));
     const anchor = form.elements.description.closest('.fieldset') || form.elements.description;
@@ -189,8 +189,8 @@
       const hint = box.querySelector('[data-alt-hint-v117]');
       if (!hint || !box.isConnected) return;
       hint.textContent = value.options.length
-        ? 'Покупатель готов рассмотреть: ' + listText(value) + '. Это не согласие заранее: опишите отличия, решение останется за покупателем.'
-        : 'Покупатель не отмечал готовность к альтернативам. Если ваш вариант отличается — отметьте это и опишите отличия: покупатель решит сам.';
+        ? 'Покупатель готов рассмотреть: ' + listText(value) + '. Это не согласие заранее: опиши отличия, решение останется за покупателем.'
+        : 'Покупатель не отмечал готовность к альтернативам. Если твой вариант отличается — отметь это и опиши отличия: покупатель решит сам.';
     }).catch(() => {});
   }
   if (typeof openOffer === 'function') {
@@ -206,7 +206,7 @@
   window.offerAltInsertV117 = function (form) {
     if (!form?.elements?.alt_offer_v117?.checked) return {};
     const diff = String(form.elements.alt_diff_v117?.value || '').trim().replace(/[ \t]+/g, ' ');
-    if (diff.length < 5 || diff.length > 500) throw Error('Опишите, чем предложение отличается от желания: от 5 до 500 символов');
+    if (diff.length < 5 || diff.length > 500) throw Error('Опиши, чем предложение отличается от желания: от 5 до 500 символов');
     return { is_alternative: true, alternative_diff: diff };
   };
 
@@ -259,7 +259,7 @@
       try {
         if (!Array.isArray(selected) || !selected.some(altOf) || typeof html !== 'string') return html;
         const name = (offer, index) => (typeof offerReputation === 'function' && offerReputation(offer)?.name) || 'Продавец ' + (index + 1);
-        const summary = `<section class="alt-compare-v117" data-alt-compare-v117><b>Отличия от желания</b><ul>${selected.map((offer, index) => { const item = altOf(offer); return `<li><span>${safe(name(offer, index))}</span> — ${item ? '<span class="chip">Альтернатива</span> ' + safe(item.diff) : 'продавец не отмечал отличий'}</li>`; }).join('')}</ul><p class="small muted">Готовность рассмотреть альтернативу не означает согласия на неё: сравните отличия и решите сами.</p></section>`;
+        const summary = `<section class="alt-compare-v117" data-alt-compare-v117><b>Отличия от желания</b><ul>${selected.map((offer, index) => { const item = altOf(offer); return `<li><span>${safe(name(offer, index))}</span> — ${item ? '<span class="chip">Альтернатива</span> ' + safe(item.diff) : 'продавец не отмечал отличий'}</li>`; }).join('')}</ul><p class="small muted">Готовность рассмотреть альтернативу не означает согласия на неё: сравни отличия и реши.</p></section>`;
         const row = `<tr class="alt-compare-row-v117"><th scope="row">Отличия от желания</th>${selected.map(offer => { const item = altOf(offer); return `<td>${item ? '<span class="chip">Альтернатива</span><br>' + safe(item.diff) : 'Не отмечены'}</td>`; }).join('')}</tr>`;
         html = html.includes('<details class="comparison-expanded-v53">') ? html.replace('<details class="comparison-expanded-v53">', summary + '<details class="comparison-expanded-v53">') : summary + html;
         return html.replace('<tbody>', '<tbody>' + row);
@@ -278,11 +278,11 @@
     const base = selectionSummaryV58;
     selectionSummaryV58 = function (offer, request) {
       const html = base.apply(this, arguments), item = altOf(offer);
-      if (item) return html + `<p class="notice small alt-select-v117" data-alt-select-v117><b>Это альтернатива.</b> Отличия от вашего желания: ${safe(item.diff)}<br>Выбирая этого продавца, вы соглашаетесь именно на такой вариант. Если он не подходит — уточните в чате или выберите другое предложение.</p>`;
+      if (item) return html + `<p class="notice small alt-select-v117" data-alt-select-v117><b>Это альтернатива.</b> Отличия от твоего желания: ${safe(item.diff)}<br>Выбирая этого продавца, ты соглашаешься именно на такой вариант. Если он не подходит — уточни в чате или выбери другое предложение.</p>`;
       if (offer?.id && request?.id && !offerAlt.has(offer.id)) {
         loadOffers(request.id, true).then(() => {
           const found = altOf(offer), host = document.querySelector('#modal .selection-summary-v58');
-          if (found && host && !document.querySelector('#modal [data-alt-select-v117]') && viewCurrentV50?.key === 'selection:' + offer.id) host.insertAdjacentHTML('afterend', `<p class="notice small alt-select-v117" data-alt-select-v117><b>Это альтернатива.</b> Отличия от вашего желания: ${safe(found.diff)}<br>Выбирая этого продавца, вы соглашаетесь именно на такой вариант. Если он не подходит — уточните в чате или выберите другое предложение.</p>`);
+          if (found && host && !document.querySelector('#modal [data-alt-select-v117]') && viewCurrentV50?.key === 'selection:' + offer.id) host.insertAdjacentHTML('afterend', `<p class="notice small alt-select-v117" data-alt-select-v117><b>Это альтернатива.</b> Отличия от твоего желания: ${safe(found.diff)}<br>Выбирая этого продавца, ты соглашаешься именно на такой вариант. Если он не подходит — уточни в чате или выбери другое предложение.</p>`);
         }).catch(() => {});
       }
       return html;

@@ -39,14 +39,14 @@
   const missing = error => ['PGRST202', '42883'].includes(error?.code) || /Could not find the function|does not exist/i.test(error?.message || '');
   const reason = error => {
     const text = String(error?.message || '');
-    if (/Failed to fetch|NetworkError|Load failed|network/i.test(text)) return 'Нет связи с сервером. Проверьте интернет и повторите — повтор безопасен.';
-    return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повторите попытку.';
+    if (/Failed to fetch|NetworkError|Load failed|network/i.test(text)) return 'Нет связи с сервером. Проверь интернет и повтори — повтор безопасен.';
+    return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повтори попытку.';
   };
 
   async function rpc(action, data) {
     const { data: result, error } = await db.rpc('gimi_offer_availability_v119', { p_action: action, p_data: data });
     if (error) throw error;
-    if (result == null) throw new Error('Сервер вернул пустой ответ. Повторите попытку.');
+    if (result == null) throw new Error('Сервер вернул пустой ответ. Повтори попытку.');
     return result;
   }
   function keep(item) { if (item?.offer_id) cache.set(item.offer_id, item); return item; }
@@ -100,22 +100,22 @@
     if (item.role !== 'buyer') return '';
     const buttons = (first = 'Готов ждать') => `<div class="avail-actions-v119"><button type="button" class="btn small" data-avail-act="wait">${first}</button><button type="button" class="btn ghost small" data-avail-act="sooner">Нужен раньше</button></div>`;
     const hint = '<p class="small muted">Ответ увидит продавец. Это не выбор продавца и не покупка.</p>';
-    if (!item.active) return answer && !answer.stale ? `<p class="avail-answer-v119 small">Ваш ответ: ${answer.answer === 'wait' ? 'готов ждать' : 'нужен раньше'}.</p>` : '';
+    if (!item.active) return answer && !answer.stale ? `<p class="avail-answer-v119 small">Твой ответ: ${answer.answer === 'wait' ? 'готов ждать' : 'нужен раньше'}.</p>` : '';
     if (item.overdue) return `<p class="avail-answer-v119 small">Ответить можно будет, когда продавец уточнит дату.</p><div class="avail-actions-v119"><button type="button" class="btn ghost small" data-avail-act="chat">Спросить продавца в чате</button></div>`;
-    if (answer?.stale) return `<div class="notice small avail-changed-v119" role="status"><b>Продавец изменил срок.</b> Было: ${safe(was || 'не указано')} → стало: ${safe(now)}.<br>${answer.answer === 'wait' ? 'Вы отвечали «Готов ждать» на прежний срок. Подтвердите, что ждать по-прежнему удобно.' : 'Вы отвечали «Нужен раньше» на прежний срок. Подходит ли новый?'}</div>${buttons(answer.answer === 'wait' ? 'Подтверждаю: готов ждать' : 'Готов ждать')}${hint}`;
-    if (answer) return `<p class="avail-answer-v119 small"><b>Ваш ответ: ${answer.answer === 'wait' ? 'готов ждать' : 'нужен раньше'}.</b> Продавец его видит.</p><div class="avail-actions-v119"><button type="button" class="btn ghost small" data-avail-act="${answer.answer === 'wait' ? 'sooner' : 'wait'}">${answer.answer === 'wait' ? 'Изменить: нужен раньше' : 'Изменить: готов ждать'}</button></div>${hint}`;
-    return `<p class="avail-answer-v119 small"><b>Подходит ли вам срок?</b></p>${buttons()}${hint}`;
+    if (answer?.stale) return `<div class="notice small avail-changed-v119" role="status"><b>Продавец изменил срок.</b> Было: ${safe(was || 'не указано')} → стало: ${safe(now)}.<br>${answer.answer === 'wait' ? 'Твой ответ «Готов ждать» на прежний срок. Подтверди, что ждать по-прежнему удобно.' : 'Твой ответ «Нужен раньше» на прежний срок. Подходит ли новый?'}</div>${buttons(answer.answer === 'wait' ? 'Подтверждаю: готов ждать' : 'Готов ждать')}${hint}`;
+    if (answer) return `<p class="avail-answer-v119 small"><b>Твой ответ: ${answer.answer === 'wait' ? 'готов ждать' : 'нужен раньше'}.</b> Продавец его видит.</p><div class="avail-actions-v119"><button type="button" class="btn ghost small" data-avail-act="${answer.answer === 'wait' ? 'sooner' : 'wait'}">${answer.answer === 'wait' ? 'Изменить: нужен раньше' : 'Изменить: готов ждать'}</button></div>${hint}`;
+    return `<p class="avail-answer-v119 small"><b>Подходит ли тебе срок?</b></p>${buttons()}${hint}`;
   }
   function manageArea(item, offer) {
     if (item.role !== 'seller' || !item.active) return '';
-    const overdue = item.overdue ? '<p class="small avail-answer-v119">Обновите дату или отметьте, что товар поступил — покупатель видит, что срок требует уточнения.</p>' : '';
+    const overdue = item.overdue ? '<p class="small avail-answer-v119">Обнови дату или отметь, что товар поступил — покупатель видит, что срок требует уточнения.</p>' : '';
     return `${overdue}<div class="avail-actions-v119"><button type="button" class="btn ghost small" data-avail-act="edit">${item.status ? (item.status === 'expected' ? 'Изменить срок' : 'Изменить наличие') : 'Указать наличие'}</button>${item.status === 'expected' ? '<button type="button" class="btn small" data-avail-act="arrived">Товар поступил</button>' : ''}</div>`;
   }
   function inner(offer) {
     const item = cache.get(offer.id), fallback = textTerm(offer);
     if (!item) return `<div class="avail-head-v119"><span class="avail-dot-v119" aria-hidden="true"></span><span>Наличие: ${safe(fallback || 'уточняется')}</span></div>`;
     if (!item.status) {
-      return `<div class="avail-head-v119"><span class="avail-dot-v119" aria-hidden="true"></span><span>${fallback ? 'Наличие: ' + safe(fallback === 'Ожидается поставка' ? 'ожидается, срок уточняется' : fallback.toLowerCase()) : 'Наличие уточняется'}</span></div>${item.role === 'buyer' && item.active && !fallback ? '<p class="small muted">Продавец не указал, есть ли товар. Спросите в чате.</p>' : ''}${manageArea(item, offer)}`;
+      return `<div class="avail-head-v119"><span class="avail-dot-v119" aria-hidden="true"></span><span>${fallback ? 'Наличие: ' + safe(fallback === 'Ожидается поставка' ? 'ожидается, срок уточняется' : fallback.toLowerCase()) : 'Наличие уточняется'}</span></div>${item.role === 'buyer' && item.active && !fallback ? '<p class="small muted">Продавец не указал, есть ли товар. Спроси в чате.</p>' : ''}${manageArea(item, offer)}`;
     }
     const expected = item.status === 'expected';
     const agreed = item.agreed && (item.agreed.status !== item.status || item.agreed.expected_from !== item.expected_from || item.agreed.expected_to !== item.expected_to)
@@ -123,7 +123,7 @@
     return `<div class="avail-head-v119"><span class="avail-dot-v119" aria-hidden="true"></span><b>${LABEL[item.status]}</b>${item.status === 'in_stock' && item.arrived_at ? `<span class="small muted"> · поступил ${safe(moment(item.arrived_at))}</span>` : ''}</div>
       ${expected ? `<p class="avail-term-v119">Предполагаемая дата поступления к продавцу: <b>${safe(period(item.expected_from, item.expected_to))}</b></p>` : ''}
       ${expected && item.overdue ? '<p class="notice small avail-overdue-v119" role="status"><b>Срок поступления требует уточнения.</b> Указанная дата прошла, продавец её ещё не обновил.</p>' : ''}
-      ${expected ? '<p class="small muted">Дата предполагаемая и может измениться. Это срок поступления товара к продавцу, а не доставки вам — получение и доставка указаны в условиях предложения.</p>' : ''}
+      ${expected ? '<p class="small muted">Дата предполагаемая и может измениться. Это срок поступления товара к продавцу, а не доставки тебе — получение и доставка указаны в условиях предложения.</p>' : ''}
       ${item.note ? `<p class="avail-note-v119 small"><span class="muted">Комментарий продавца:</span> ${safe(item.note)}</p>` : ''}
       ${agreed}${answerArea(item)}${manageArea(item, offer)}
       ${item.history?.length > 1 ? '<button type="button" class="mini-link" data-avail-act="history">История наличия</button>' : ''}`;
@@ -211,7 +211,7 @@
   function fieldsMarkup(item, prefix = 'avail') {
     const status = item?.status || '';
     return `<label class="fieldset" style="display:block"><span class="fieldlabel">Наличие</span><select class="field" name="${prefix}_status" required>
-        <option value=""${status ? '' : ' selected'} disabled>Выберите</option>${Object.entries(LABEL).map(([key, label]) => `<option value="${key}"${status === key ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
+        <option value=""${status ? '' : ' selected'} disabled>Выбери</option>${Object.entries(LABEL).map(([key, label]) => `<option value="${key}"${status === key ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
       ${datesMarkup(item, prefix)}`;
   }
   function datesMarkup(item, prefix = 'avail') {
@@ -221,7 +221,7 @@
           <label class="fieldset"><span class="fieldlabel">Ожидается с</span><input class="field" type="date" name="${prefix}_from" min="${min}" value="${safe(item?.expected_from || '')}" disabled></label>
           <label class="fieldset"><span class="fieldlabel">по — необязательно</span><input class="field" type="date" name="${prefix}_to" min="${min}" value="${safe(item?.expected_to || '')}" disabled></label>
         </div>
-        <p class="small muted">Укажите предполагаемую дату или период, когда товар поступит к вам. Покупатель увидит, что дата предполагаемая. Срок доставки покупателю указывается отдельно — в условиях получения.</p>
+        <p class="small muted">Укажи предполагаемую дату или период, когда товар поступит к тебе. Покупатель увидит, что дата предполагаемая. Срок доставки покупателю указывается отдельно — в условиях получения.</p>
       </div>
       <label class="fieldset avail-note-field-v119" data-avail-note-v119 hidden><span class="fieldlabel">Комментарий о наличии — необязательно</span><input class="field" name="${prefix}_note" maxlength="300" value="${safe(item?.note || '')}" placeholder="Например: едет со склада поставщика" disabled></label>`;
   }
@@ -238,8 +238,8 @@
     const out = { status, note: value('note').replace(/\s+/g, ' ') || null };
     if (status !== 'expected') return out;
     const from = value('from'), to = value('to');
-    if (!parts(from)) throw Error('Укажите предполагаемую дату поступления');
-    if (to && !parts(to)) throw Error('Проверьте дату окончания периода');
+    if (!parts(from)) throw Error('Укажи предполагаемую дату поступления');
+    if (to && !parts(to)) throw Error('Проверь дату окончания периода');
     if (to && to < from) throw Error('Конец периода не может быть раньше начала');
     return { ...out, expected_from: from, expected_to: to && to !== from ? to : null };
   }
@@ -269,7 +269,7 @@
       if (form.dataset.busy) return;
       error.hidden = true;
       let payload;
-      try { if (!LABEL[select.value]) throw Error('Выберите наличие'); payload = readDates(form, 'avail', select.value); }
+      try { if (!LABEL[select.value]) throw Error('Выбери наличие'); payload = readDates(form, 'avail', select.value); }
       catch (problem) { error.textContent = problem.message; error.hidden = false; return; }
       const submit = form.querySelector('[type=submit]'), who = me(), current = cache.get(id);
       form.dataset.busy = '1'; submit.disabled = true; submit.textContent = 'Сохраняем…';
@@ -294,7 +294,7 @@
     if (typeof enterViewV50 === 'function') enterViewV50('availability-history:' + id, () => openHistory(id));
     modal({
       title: 'История наличия',
-      body: `<section class="avail-history-v119"><p class="small muted">Время показано по часовому поясу вашего устройства. Даты поступления — календарные, как их указал продавец.</p><ol>${(item.history || []).map(row => `<li><b>${safe(KIND[row.kind] || 'Изменение')}</b> · <span class="muted">${safe(moment(row.at))}</span><br>${safe(brief(row))}${row.note ? '<br><span class="small muted">Комментарий: ' + safe(row.note) + '</span>' : ''}</li>`).join('')}</ol>
+      body: `<section class="avail-history-v119"><p class="small muted">Время показано по часовому поясу твоего устройства. Даты поступления — календарные, как их указал продавец.</p><ol>${(item.history || []).map(row => `<li><b>${safe(KIND[row.kind] || 'Изменение')}</b> · <span class="muted">${safe(moment(row.at))}</span><br>${safe(brief(row))}${row.note ? '<br><span class="small muted">Комментарий: ' + safe(row.note) + '</span>' : ''}</li>`).join('')}</ol>
         <button class="btn ghost block" type="button" onclick="typeof arrowBackV50==='function'?arrowBackV50():closeModal()">Назад</button></section>`
     });
   }
@@ -356,7 +356,7 @@
         const row = `<tr class="avail-compare-row-v119"><th scope="row">Наличие и срок</th>${selected.map(offer => `<td data-avail-cell-v119="${safe(offer.id)}">${cellMarkup(offer)}</td>`).join('')}</tr>`;
         const name = (offer, index) => (typeof offerReputation === 'function' && offerReputation(offer)?.name) || 'Продавец ' + (index + 1);
         const summary = selected.some(offer => cache.get(offer.id)?.status === 'expected')
-          ? `<section class="avail-compare-v119"><b>Наличие</b><ul>${selected.map((offer, index) => `<li><span>${safe(name(offer, index))}</span> — <span data-avail-cell-v119="${safe(offer.id)}">${cellMarkup(offer)}</span></li>`).join('')}</ul><p class="small muted">Дата поступления предполагаемая: это срок, когда товар появится у продавца, а не срок доставки вам.</p></section>` : '';
+          ? `<section class="avail-compare-v119"><b>Наличие</b><ul>${selected.map((offer, index) => `<li><span>${safe(name(offer, index))}</span> — <span data-avail-cell-v119="${safe(offer.id)}">${cellMarkup(offer)}</span></li>`).join('')}</ul><p class="small muted">Дата поступления предполагаемая: это срок, когда товар появится у продавца, а не срок доставки тебе.</p></section>` : '';
         html = summary && html.includes('<details class="comparison-expanded-v53">') ? html.replace('<details class="comparison-expanded-v53">', summary + '<details class="comparison-expanded-v53">') : summary + html;
         /* Строка «Наличие» из текста описания заменяется точными данными. */
         const marker = '<tbody>';
@@ -375,7 +375,7 @@
     const item = cache.get(offer.id);
     if (!item?.status) return `<p class="small muted avail-select-v119" data-avail-select-v119="${safe(offer.id)}">Наличие: ${safe((textTerm(offer) || 'уточняется').toLowerCase())}.</p>`;
     if (item.status !== 'expected') return `<p class="small avail-select-v119" data-avail-select-v119="${safe(offer.id)}">Наличие: <b>${LABEL[item.status].toLowerCase()}</b>.</p>`;
-    return `<p class="notice small avail-select-v119" data-avail-select-v119="${safe(offer.id)}"><b>Товара сейчас нет.</b> Предполагаемая дата поступления к продавцу: ${safe(period(item.expected_from, item.expected_to))}.${item.overdue ? ' <b>Срок требует уточнения</b> — дата уже прошла.' : ''}<br>Дата может измениться; срок доставки вам считается отдельно. Выбирая продавца, вы соглашаетесь ждать поступления.</p>`;
+    return `<p class="notice small avail-select-v119" data-avail-select-v119="${safe(offer.id)}"><b>Товара сейчас нет.</b> Предполагаемая дата поступления к продавцу: ${safe(period(item.expected_from, item.expected_to))}.${item.overdue ? ' <b>Срок требует уточнения</b> — дата уже прошла.' : ''}<br>Дата может измениться; срок доставки тебе считается отдельно. Выбирая продавца, ты соглашаешься ждать поступления.</p>`;
   }
   if (typeof selectionSummaryV58 === 'function') {
     const base = selectionSummaryV58;

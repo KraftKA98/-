@@ -6,7 +6,7 @@
       если что-то изменилось, пока сводка была открыта, показывается «было → стало» и нужно подтвердить заново.
       Повтор после потерянного ответа второй сделки не создаёт.
    2. Сделка: блок «Условия сделки» (цена и её единица), предложение продавца изменить условия и экран покупателя
-      «Проверьте новые условия» с кнопкой «Принять новые условия» (gimi_deal_terms_v122).
+      «Проверь новые условия» с кнопкой «Принять новые условия» (gimi_deal_terms_v122).
       Шаг «Подтвердить согласованные условия» открывает сводку и сверяет версию условий.
    Пока серверная часть не установлена, выбор и этапы сделки работают по-прежнему. */
 (() => {
@@ -42,7 +42,7 @@
     return answer.data;
   }
   const explain = (error, retrySafe) => offline(error)
-    ? 'Нет связи с сервером: запрос не отправлен или ответ не дошёл.' + (retrySafe ? ' Повторите — действие не выполнится дважды.' : ' Проверьте интернет и повторите.')
+    ? 'Нет связи с сервером: запрос не отправлен или ответ не дошёл.' + (retrySafe ? ' Повтори — действие не выполнится дважды.' : ' Проверь интернет и повтори.')
     : missing(error) ? 'Серверное обновление ещё не установлено. Обратитесь к владельцу сайта.' : String(error?.message || 'Не удалось выполнить действие');
 
   /* ---------- Общие строки сводки ---------- */
@@ -114,13 +114,13 @@
     const goods = v.goods, loose = !v.clear || v.total.totalKop === null;
     return `<h3 id="summaryTitleV122">${safe(r.title)}</h3>
       ${ctx?.state ? `<p class="small muted" data-summary-seller-v122>Продавец: ${safe(ctx.state.seller_name)}</p>` : ctx && !ctx.failed && !unavailable ? '<p class="small muted" data-summary-seller-v122>Продавец: имя загружается…</p>' : ''}
-      ${ctx?.was ? `<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>${ctx.renewed ? 'Условия изменились, пока сводка была открыта.' : 'Условия предложения изменились с момента, когда вы его открыли.'}</b> Ничего не подтверждено. Проверьте, что стало, и подтвердите заново.${changed || '<p class="small">Изменились срок действия цены или наличие — проверьте строки ниже.</p>'}</div>` : ''}
+      ${ctx?.was ? `<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>${ctx.renewed ? 'Условия изменились, пока сводка была открыта.' : 'Условия предложения изменились с момента, когда ты открываешь его.'}</b> Ничего не подтверждено. Проверь, что стало, и подтверди заново.${changed || '<p class="small">Изменились срок действия цены или наличие — проверь строки ниже.</p>'}</div>` : ''}
       ${blockers.map(b => blockerMarkup(b, o, r, ctx)).join('')}
       ${built.html}
       ${unknownNotes(v, o.id, true)}
       ${status}
-      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Вы выбираете этого продавца и условия из этой сводки. Желание закроется для новых предложений; остальные продавцы увидят, что выбрано другое предложение.</p><p class="small muted">Оплата и получение этим шагом не подтверждаются.${loose ? ' Неуточнённые условия остаются открытыми — их нужно согласовать до передачи.' : ''}</p></div>
-      <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>${loose ? 'Уточните недостающее в чате: продавец оформит уточнение в сделке, а вы увидите «было → стало» и примете его или отклоните.' : 'Откроется сделка и переписка с продавцом.'}</li><li>Обе стороны подтверждают согласованные условия.</li><li>${goods ? 'Продавец передаёт товар, вы подтверждаете получение.' : 'Продавец выполняет работу, вы принимаете результат.'}</li></ol></div>
+      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Ты выбираешь этого продавца и условия из этой сводки. Желание закроется для новых предложений; остальные продавцы увидят, что выбрано другое предложение.</p><p class="small muted">Оплата и получение этим шагом не подтверждаются.${loose ? ' Неуточнённые условия остаются открытыми — их нужно согласовать до передачи.' : ''}</p></div>
+      <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>${loose ? 'Уточни недостающее в чате: продавец оформит уточнение в сделке, а ты увидишь «было → стало» и примете его или отклоните.' : 'Откроется сделка и переписка с продавцом.'}</li><li>Обе стороны подтверждают согласованные условия.</li><li>${goods ? 'Продавец передаёт товар, ты подтверждаешь получение.' : 'Продавец выполняет работу, ты принимаешь результат.'}</li></ol></div>
       <p class="small muted" role="status" data-summary-load-v122>${ctx && !ctx.state && !ctx.failed && !unavailable ? 'Сверяем условия с сервером…' : ''}</p>`;
   }
   if (typeof selectionSummaryV58 === 'function') {
@@ -180,7 +180,7 @@
       const ctx = sel = { id, chat: !!chat, stamp: stamp(), shown: null, state: null, was: null, renewed: false, failed: '', busy: false, loading: null };
       try { selectionSnapshotV58 = { id, price: o.price, description: o.description || '', stamp: ctx.stamp }; } catch {}
       view('selection:' + id, () => openSelectionV58(id, chat));
-      modal({ title: 'Проверьте условия перед выбором', body: selectionSummaryV58(o, r) + `<div class="summary-actions-v122" data-summary-actions-v122>
+      modal({ title: 'Проверь условия перед выбором', body: selectionSummaryV58(o, r) + `<div class="summary-actions-v122" data-summary-actions-v122>
         <p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
         <button class="btn block" type="button" data-main-action-v51 data-select-confirm-v122 onclick="confirmSelectionV58('${safe(id)}',${!!chat},this)"${localBlockers(o).length ? ' disabled' : ''}>Выбрать продавца</button>
         <button class="btn ghost block" type="button" onclick="openChat('${safe(id)}')">Уточнить в чате</button>
@@ -191,7 +191,7 @@
       const ctx = sel;
       if (!ctx || ctx.id !== id) return baseConfirm.apply(this, arguments);
       if (ctx.busy || button?.disabled) return;
-      if (!current(ctx.stamp)) return say('Аккаунт изменился. Откройте сводку заново.');
+      if (!current(ctx.stamp)) return say('Аккаунт изменился. Открой сводку заново.');
       const error = document.querySelector('.overlay.show #modal [data-summary-error-v122]');
       ctx.busy = true; button.disabled = true; button.setAttribute('aria-busy', 'true'); alertBox(error, '');
       let legacy = false;
@@ -218,7 +218,7 @@
       } catch (problem) {
         if (sel !== ctx) return;
         if (String(problem?.code) === '23505') { try { await refreshAll(); } catch {} alertBox(error, 'Продавец по этому желанию уже выбран.', ` <button type="button" class="mini-link" onclick="closeModal();showRequest('${safe(list('offers').find(x => x.id === id)?.request_id || '')}')">Открыть желание</button>`); }
-        else alertBox(error, offline(problem) ? 'Нет связи с сервером: выбор не отправлен или ответ не дошёл. Нажмите «Выбрать продавца» ещё раз — вторая сделка не появится.' : 'Не удалось выбрать продавца: ' + explain(problem, true));
+        else alertBox(error, offline(problem) ? 'Нет связи с сервером: выбор не отправлен или ответ не дошёл. Нажми «Выбрать продавца» ещё раз — вторая сделка не появится.' : 'Не удалось выбрать продавца: ' + explain(problem, true));
       } finally {
         ctx.busy = false;
         if (button.isConnected) { button.removeAttribute('aria-busy'); button.disabled = false; }
@@ -254,15 +254,15 @@
   function dealTermsMarkup(s) {
     const built = termRows(dealTerms(s), s.category, s.quantity), v = built.view, p = s.pending, id = safe(s.deal_id);
     let pending = '';
-    if (p && s.role === 'buyer') pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="buyer"><b>Продавец предлагает изменить условия.</b> Они начнут действовать только после вашего согласия.${p.comment ? `<p class="small">Комментарий продавца: ${safe(p.comment)}</p>` : ''}<button type="button" class="btn block" data-deal-review-v122 onclick="gimiSummaryV122.review('${id}')">Проверить изменения</button></div>`;
-    else if (p) pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="${safe(s.role)}"><b>${p.mine ? 'Вы предложили изменить условия.' : 'Продавец предложил изменить условия.'}</b> Ждём ответа покупателя — до его согласия действуют прежние условия.${diffMarkup(pendingOld(s), pendingNew(s), s.category, s.quantity, 'Предложенные изменения')}${s.role === 'seller' ? `<button type="button" class="btn ghost block" data-deal-withdraw-v122 onclick="gimiSummaryV122.withdraw('${id}',this)">Отозвать предложение</button>` : ''}</div>`;
+    if (p && s.role === 'buyer') pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="buyer"><b>Продавец предлагает изменить условия.</b> Они начнут действовать только после твоего согласия.${p.comment ? `<p class="small">Комментарий продавца: ${safe(p.comment)}</p>` : ''}<button type="button" class="btn block" data-deal-review-v122 onclick="gimiSummaryV122.review('${id}')">Проверить изменения</button></div>`;
+    else if (p) pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="${safe(s.role)}"><b>${p.mine ? 'Предложение изменить условия отправлено.' : 'Продавец предложил изменить условия.'}</b> Ждём ответа покупателя — до его согласия действуют прежние условия.${diffMarkup(pendingOld(s), pendingNew(s), s.category, s.quantity, 'Предложенные изменения')}${s.role === 'seller' ? `<button type="button" class="btn ghost block" data-deal-withdraw-v122 onclick="gimiSummaryV122.withdraw('${id}',this)">Отозвать предложение</button>` : ''}</div>`;
     const history = (s.history || []).length ? `<details class="deal-terms-history-v122"><summary>История изменений условий</summary><ol>${s.history.map(h => `<li><b>${safe(when(h.created_at))}</b> — ${safe(historyLabel[h.status] || h.status)}${h.comment ? `<br><span class="small muted">Комментарий: ${safe(h.comment)}</span>` : ''}${diffMarkup({ price: h.old_price, description: h.old_description, quantity: s.quantity }, { price: h.new_price, description: h.new_description, quantity: s.quantity }, s.category, s.quantity, 'Было и стало')}</li>`).join('')}</ol></details>` : '';
     return `<h3>Условия сделки${s.revision > 1 ? ` <span class="chip">версия ${Number(s.revision)}</span>` : ''}</h3>
       ${built.html}${unknownNotes(v, s.offer_id, false)}
       ${pending}
       ${s.can_propose ? `<button type="button" class="btn ghost block" data-deal-propose-v122 onclick="gimiSummaryV122.propose('${id}')">${v.known ? 'Изменить условия сделки' : 'Уточнить единицу цены и условия'}</button><p class="small muted">Новые условия начнут действовать только после согласия покупателя.</p>` : ''}
-      ${s.role === 'buyer' && !p && s.open && (!v.clear || v.total.totalKop === null) ? `<p class="small" data-deal-ask-v122>Чтобы зафиксировать недостающее, попросите продавца уточнить условия: вы увидите «было → стало» и сможете принять их или отклонить. <button type="button" class="mini-link" onclick="openChat('${safe(s.offer_id)}')">Написать продавцу</button></p>` : ''}
-      ${s.role === 'staff' ? '<p class="small muted" data-deal-staff-v122>Условия согласуют покупатель и продавец. Вам они доступны для просмотра.</p>' : ''}
+      ${s.role === 'buyer' && !p && s.open && (!v.clear || v.total.totalKop === null) ? `<p class="small" data-deal-ask-v122>Чтобы зафиксировать недостающее, попроси продавца уточнить условия: ты увидишь «было → стало» и сможешь принять их или отклонить. <button type="button" class="mini-link" onclick="openChat('${safe(s.offer_id)}')">Написать продавцу</button></p>` : ''}
+      ${s.role === 'staff' ? '<p class="small muted" data-deal-staff-v122>Условия согласуют покупатель и продавец. Тебе они доступны для просмотра.</p>' : ''}
       ${history}`;
   }
   async function loadDealTerms(host) {
@@ -315,7 +315,7 @@
     const option = (value, label, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${label}</option>`;
     return `<form class="terms-form-v122" data-terms-form-v122="${id}" novalidate>
       <p class="small muted">Сейчас действует: ${safe(known ? U.calcText(i) : U.rub(i.priceKop) + ' · ' + U.unitText(i))}. Покупатель увидит «было → стало» и решит, принять ли изменения.</p>
-      <label class="fieldset"><span class="fieldlabel">Цена указана</span><select class="field" name="terms_unit" required>${known ? '' : '<option value="" selected disabled>Выберите единицу цены</option>'}${Object.entries(U.UNITS).map(([code, label]) => option(code, label, known && i.unit === code)).join('')}</select></label>
+      <label class="fieldset"><span class="fieldlabel">Цена указана</span><select class="field" name="terms_unit" required>${known ? '' : '<option value="" selected disabled>Выбери единицу цены</option>'}${Object.entries(U.UNITS).map(([code, label]) => option(code, label, known && i.unit === code)).join('')}</select></label>
       <label class="fieldset"><span class="fieldlabel" data-terms-price-label-v122>Цена, ₽</span><input class="field" name="price_unit" type="number" inputmode="decimal" min="0.01" max="1000000000" step="0.01" required value="${safe(rate)}"></label>
       <p class="small muted" data-terms-row-v122="piece" hidden>Количество по сделке: ${Number(s.quantity) || 1}${NBSP}шт. — сумма считается автоматически.</p>
       <label class="fieldset" data-terms-row-v122="count" hidden><span class="fieldlabel">Количество комплектов</span><input class="field" name="terms_count" type="number" inputmode="numeric" min="1" max="10000" step="1" value="${known && i.unit === 'kit' ? i.count : 1}"></label>
@@ -409,23 +409,23 @@
     finally { if (button.isConnected) button.disabled = false; }
   }
 
-  /* ---------- Покупатель: «Проверьте новые условия» ---------- */
+  /* ---------- Покупатель: «Проверь новые условия» ---------- */
   let rev = null;   // { id, stamp, state, renewed, busy }
   function reviewMarkup(s, renewed) {
     const id = safe(s.deal_id), p = s.pending;
-    if (!p) return `<section class="selection-summary-v58 summary-v122" data-terms-review-v122="${id}"><h3>${safe(s.title)}</h3><p class="notice" role="alert" data-terms-gone-v122>${renewed ? 'Пока сводка была открыта, продавец отозвал предложение или условия уже обновились. ' : ''}Сейчас нет изменений, которые ждут вашего ответа.</p>${termRows(dealTerms(s), s.category, s.quantity).html}</section><button type="button" class="btn block" onclick="openDealFlow('${id}')">Вернуться к сделке</button>`;
+    if (!p) return `<section class="selection-summary-v58 summary-v122" data-terms-review-v122="${id}"><h3>${safe(s.title)}</h3><p class="notice" role="alert" data-terms-gone-v122>${renewed ? 'Пока сводка была открыта, продавец отозвал предложение или условия уже обновились. ' : ''}Сейчас нет изменений, которые ждут твоего ответа.</p>${termRows(dealTerms(s), s.category, s.quantity).html}</section><button type="button" class="btn block" onclick="openDealFlow('${id}')">Вернуться к сделке</button>`;
     const built = termRows(pendingNew(s), s.category, s.quantity), v = built.view, goods = v.goods;
     const loose = !v.clear || v.total.totalKop === null;
     return `<section class="selection-summary-v58 summary-v122" data-terms-review-v122="${id}" aria-labelledby="summaryTitleV122">
       <h3 id="summaryTitleV122">${safe(s.title)}</h3>
       <p class="small muted" data-summary-seller-v122>Продавец: ${safe(s.seller_name)}</p>
-      ${renewed ? '<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>Условия изменились, пока сводка была открыта.</b> Ничего не принято. Проверьте их заново.</div>' : ''}
+      ${renewed ? '<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>Условия изменились, пока сводка была открыта.</b> Ничего не принято. Проверь их заново.</div>' : ''}
       ${p.comment ? `<p class="small" data-terms-comment-v122>Комментарий продавца: ${safe(p.comment)}</p>` : ''}
-      ${diffMarkup(pendingOld(s), pendingNew(s), s.category, s.quantity, 'Что меняется: было → стало') || '<p class="small">Меняется описание условий — сверьте строки ниже.</p>'}
+      ${diffMarkup(pendingOld(s), pendingNew(s), s.category, s.quantity, 'Что меняется: было → стало') || '<p class="small">Меняется описание условий — сверь строки ниже.</p>'}
       <h4>Условия после принятия</h4>
       ${built.html}${unknownNotes(v, s.offer_id, false)}
-      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Вы принимаете новые условия сделки: они заменят прежние для обеих сторон.</p><p class="small muted">Этап сделки не меняется. Оплата и получение этим шагом не подтверждаются.</p></div>
-      <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>Сделка продолжится на новых условиях, прежние сохранятся в истории изменений.</li><li>${loose ? 'Неуточнённые расходы остаются открытыми — их можно зафиксировать следующим изменением.' : s.buyer_agreed && s.seller_agreed ? (goods ? 'Продавец передаёт товар, вы подтверждаете получение.' : 'Продавец выполняет работу, вы принимаете результат.') : 'Обе стороны подтверждают согласованные условия.'}</li></ol></div>
+      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Ты принимаешь новые условия сделки: они заменят прежние для обеих сторон.</p><p class="small muted">Этап сделки не меняется. Оплата и получение этим шагом не подтверждаются.</p></div>
+      <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>Сделка продолжится на новых условиях, прежние сохранятся в истории изменений.</li><li>${loose ? 'Неуточнённые расходы остаются открытыми — их можно зафиксировать следующим изменением.' : s.buyer_agreed && s.seller_agreed ? (goods ? 'Продавец передаёт товар, ты подтверждаешь получение.' : 'Продавец выполняет работу, ты принимаешь результат.') : 'Обе стороны подтверждают согласованные условия.'}</li></ol></div>
     </section>
     <div class="summary-actions-v122"><p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
       <button class="btn block" type="button" data-main-action-v51 data-terms-accept-v122 onclick="gimiSummaryV122.decide('accept',this)"${s.can_decide ? '' : ' disabled'}>Принять новые условия</button>
@@ -437,7 +437,7 @@
     if (!me()) return;
     const ctx = rev = { id, stamp: stamp(), state: null, busy: false };
     view('deal-review:' + id, () => review(id));
-    modal({ title: 'Проверьте новые условия', body: '<div id="reviewHostV122" class="loader" data-workspace-private>Загрузка…</div>' });
+    modal({ title: 'Проверь новые условия', body: '<div id="reviewHostV122" class="loader" data-workspace-private>Загрузка…</div>' });
     const host = document.getElementById('reviewHostV122');
     try { ctx.state = await dealGet(id); }
     catch (error) { if (rev === ctx && host.isConnected) { host.className = ''; host.innerHTML = `<p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" onclick="gimiSummaryV122.review('${safe(id)}')">Повторить</button>`; } return; }
@@ -447,7 +447,7 @@
   async function decide(action, button) {
     const ctx = rev, host = document.getElementById('reviewHostV122');
     if (!ctx?.state?.pending || ctx.busy || button.disabled || !host) return;
-    if (!current(ctx.stamp)) return say('Аккаунт изменился. Откройте сделку заново.');
+    if (!current(ctx.stamp)) return say('Аккаунт изменился. Открой сделку заново.');
     const error = host.querySelector('[data-summary-error-v122]'), s = ctx.state, id = ctx.id;
     ctx.busy = true; for (const b of host.querySelectorAll('[data-terms-accept-v122],[data-terms-decline-v122]')) b.disabled = true; button.setAttribute('aria-busy', 'true'); alertBox(error, '');
     try {
@@ -461,7 +461,7 @@
       if (stale(problem)) {                                    // условия или предложение изменились: показать заново, ничего не принято
         try { ctx.state = await dealGet(id); if (rev === ctx && host.isConnected) { const same = ctx.state.pending && ctx.state.pending.id === s.pending.id && ctx.state.revision === s.revision; host.innerHTML = reviewMarkup(ctx.state, !same); if (same) alertBox(host.querySelector('[data-summary-error-v122]'), explain(problem, true)); } }
         catch (again) { alertBox(error, explain(again, true)); }
-      } else alertBox(error, offline(problem) ? `Нет связи с сервером: ответ не отправлен или не дошёл. Нажмите кнопку ещё раз — дважды действие не выполнится.` : explain(problem, true));
+      } else alertBox(error, offline(problem) ? `Нет связи с сервером: ответ не отправлен или не дошёл. Нажми кнопку ещё раз — дважды действие не выполнится.` : explain(problem, true));
     } finally {
       ctx.busy = false;
       if (button.isConnected) button.removeAttribute('aria-busy');
@@ -474,14 +474,14 @@
   function agreeMarkup(s, renewed) {
     const id = safe(s.deal_id), built = termRows(dealTerms(s), s.category, s.quantity), v = built.view, mineAgreed = s.role === 'buyer' ? s.buyer_agreed : s.seller_agreed;
     const loose = !v.clear || v.total.totalKop === null, other = s.role === 'buyer' ? 'продавец' : 'покупатель', otherAgreed = s.role === 'buyer' ? s.seller_agreed : s.buyer_agreed;
-    const block = s.pending ? `<p class="summary-block-v122" role="alert" data-summary-blocker-v122="pending"><b>Подтвердить сейчас нельзя.</b> ${s.role === 'buyer' ? 'Продавец предложил изменить условия — сначала ответьте на это предложение.' : 'Покупатель ещё не ответил на предложенное изменение условий.'} ${s.role === 'buyer' ? `<button type="button" class="mini-link" onclick="gimiSummaryV122.review('${id}')">Проверить изменения</button>` : `<button type="button" class="mini-link" onclick="openDealFlow('${id}')">Вернуться к сделке</button>`}</p>`
-      : !s.open || s.stage !== 'selected' || mineAgreed ? `<p class="summary-block-v122" role="status" data-summary-blocker-v122="done">${mineAgreed ? 'Вы уже подтвердили эти условия.' : 'На этом этапе подтверждение условий не требуется.'}</p>` : '';
+    const block = s.pending ? `<p class="summary-block-v122" role="alert" data-summary-blocker-v122="pending"><b>Подтвердить сейчас нельзя.</b> ${s.role === 'buyer' ? 'Продавец предложил изменить условия — сначала ответь на это предложение.' : 'Покупатель ещё не ответил на предложенное изменение условий.'} ${s.role === 'buyer' ? `<button type="button" class="mini-link" onclick="gimiSummaryV122.review('${id}')">Проверить изменения</button>` : `<button type="button" class="mini-link" onclick="openDealFlow('${id}')">Вернуться к сделке</button>`}</p>`
+      : !s.open || s.stage !== 'selected' || mineAgreed ? `<p class="summary-block-v122" role="status" data-summary-blocker-v122="done">${mineAgreed ? 'Ты уже подтверждаешь эти условия.' : 'На этом этапе подтверждение условий не требуется.'}</p>` : '';
     return `<section class="selection-summary-v58 summary-v122" data-terms-agree-v122="${id}" aria-labelledby="summaryTitleV122">
       <h3 id="summaryTitleV122">${safe(s.title)}</h3>
       <p class="small muted" data-summary-seller-v122>Продавец: ${safe(s.seller_name)}</p>
-      ${renewed ? '<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>Условия сделки изменились, пока сводка была открыта.</b> Ничего не подтверждено. Проверьте их заново.</div>' : ''}
+      ${renewed ? '<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>Условия сделки изменились, пока сводка была открыта.</b> Ничего не подтверждено. Проверь их заново.</div>' : ''}
       ${block}${built.html}${unknownNotes(v, s.offer_id, s.role === 'buyer')}
-      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Вы подтверждаете, что согласны с условиями сделки из этой сводки${s.revision > 1 ? ` (версия ${Number(s.revision)})` : ''}.</p><p class="small muted">Оплата и получение этим шагом не подтверждаются.${loose ? ' В условиях есть неуточнённое — лучше зафиксировать это до подтверждения.' : ''}</p></div>
+      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Ты подтверждаешь, что согласны с условиями сделки из этой сводки${s.revision > 1 ? ` (версия ${Number(s.revision)})` : ''}.</p><p class="small muted">Оплата и получение этим шагом не подтверждаются.${loose ? ' В условиях есть неуточнённое — лучше зафиксировать это до подтверждения.' : ''}</p></div>
       <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>${otherAgreed ? 'Условия будут согласованы обеими сторонами.' : `Свои условия должен подтвердить и ${other}.`}</li><li>${v.goods ? 'Затем продавец передаёт товар, покупатель подтверждает получение.' : 'Затем продавец выполняет работу, покупатель принимает результат.'}</li></ol></div>
     </section>
     <div class="summary-actions-v122"><p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
@@ -492,12 +492,12 @@
   function openAgree(state) {
     const id = state.deal_id, ctx = agr = { id, stamp: stamp(), state, busy: false };
     view('deal-agree:' + id, async () => { try { openAgree(await dealGet(id)); } catch { reopenDeal(id); } });
-    modal({ title: 'Проверьте условия перед подтверждением', body: `<div id="agreeHostV122" data-workspace-private>${agreeMarkup(ctx.state, false)}</div>` });
+    modal({ title: 'Проверь условия перед подтверждением', body: `<div id="agreeHostV122" data-workspace-private>${agreeMarkup(ctx.state, false)}</div>` });
   }
   async function agree(button) {
     const ctx = agr, host = document.getElementById('agreeHostV122');
     if (!ctx || ctx.busy || button.disabled || !host) return;
-    if (!current(ctx.stamp)) return say('Аккаунт изменился. Откройте сделку заново.');
+    if (!current(ctx.stamp)) return say('Аккаунт изменился. Открой сделку заново.');
     const error = host.querySelector('[data-summary-error-v122]'), s = ctx.state, id = ctx.id;
     ctx.busy = true; button.disabled = true; button.setAttribute('aria-busy', 'true'); alertBox(error, '');
     try {
@@ -508,7 +508,7 @@
       reopenDeal(id);
     } catch (problem) {
       if (agr !== ctx || !host.isConnected) return;
-      if (offline(problem)) { alertBox(error, 'Нет связи с сервером: подтверждение не отправлено или ответ не дошёл. Нажмите кнопку ещё раз — дважды оно не сохранится.'); return; }
+      if (offline(problem)) { alertBox(error, 'Нет связи с сервером: подтверждение не отправлено или ответ не дошёл. Нажми кнопку ещё раз — дважды оно не сохранится.'); return; }
       try {                                                    // этап или условия изменились: показать актуальное, ничего не подтверждено
         const fresh = await dealGet(id);
         if (agr !== ctx || !host.isConnected) return;

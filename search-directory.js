@@ -100,7 +100,7 @@ function attachDirectory(input){
           if(!modelsReadyV138(modelKind))throw Error();
           if(activeDraw())draw(showAll);
         }).catch(()=>{
-          if(activeDraw())list.innerHTML='<div class="directory-hint" role="status">Справочник недоступен. Введите значение вручную или откройте список ещё раз.</div>';
+          if(activeDraw())list.innerHTML='<div class="directory-hint" role="status">Справочник недоступен. Введи значение вручную или открой список ещё раз.</div>';
         });
         return;
       }

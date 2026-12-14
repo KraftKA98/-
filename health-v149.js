@@ -1,0 +1,62 @@
+// Coarse, capped timings only. Never send request paths, search terms or chat content.
+const sampleTotals149=new Map();
+function sampleV149(task,ms,error=false){
+ try{
+  if(!db||!configured||!navigator.onLine||!Number.isFinite(ms))return;
+  const key=task+error,n=sampleTotals149.get(key)||0;
+  if(n>=3)return;
+  sampleTotals149.set(key,n+1);
+  const device=/Android/.test(navigator.userAgent)?'android':/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'ios':matchMedia('(pointer:fine)').matches?'desktop':'other';
+  setTimeout(()=>{void marketV149('sample',{task,device,ms:Math.max(0,Math.round(ms/10)*10),error}).catch(()=>{})},1500);
+ }catch{}
+}
+function timeMessagesV149(base,action){
+ return async function(...args){
+  if(args[0]!==action)return base.apply(this,args);
+  const start=performance.now();
+  try{const value=await base.apply(this,args);sampleV149('message',performance.now()-start);return value}
+  catch(error){sampleV149('message',performance.now()-start,true);throw error}
+ };
+}
+comfortRpcV54=timeMessagesV149(comfortRpcV54,'send');
+tradeRpcV55=timeMessagesV149(tradeRpcV55,'voice_send');
+if(typeof PerformanceObserver!=='undefined')try{
+ new PerformanceObserver(list=>{
+  for(const e of list.getEntries())if(e.initiatorType==='img'&&e.name.includes('/storage/v1/')&&e.duration>0)sampleV149('photo',e.duration);
+ }).observe({type:'resource',buffered:true});
+}catch{}
+document.addEventListener('error',e=>{if(e.target?.matches?.('img[data-request-photo],img[data-offer-photo]'))sampleV149('photo',0,true)},true);
+addEventListener('error',e=>{if(e.message)sampleV149('app',0,true)});
+addEventListener('unhandledrejection',()=>sampleV149('app',0,true));
+let catalogStart149=null;
+const baseNavigate149=navigate;
+navigate=function(p){
+ if(p==='catalog')catalogStart149=performance.now();
+ return baseNavigate149.apply(this,arguments);
+};
+function catalogDone149(){
+ if(catalogStart149===null||mode!=='catalog'||!requestsReadyV138||pagesV138.get('catalog')?.busy||catalogGroupBusyV60)return;
+ const start=catalogStart149;
+ catalogStart149=null;
+ requestAnimationFrame(()=>sampleV149('catalog',performance.now()-start,!!(pagesV138.get('catalog')?.failed||catalogKindV60==='crowd'&&catalogGroupErrorV60)));
+}
+new MutationObserver(catalogDone149).observe($('catalogRequests'),{childList:true});
+async function healthV149(){
+ if(!requireAuth())return;
+ modal({title:'Статистика и состояние сайта',body:'<div id="health149" role="status">Считаем показатели…</div>'});
+ const panel=$('health149');
+ const labels={ios:'iPhone и iPad',android:'Android',desktop:'Компьютеры',other:'Другие устройства',catalog:'Открытие каталога',photo:'Загрузка фото',message:'Сохранение сообщения',app:'Ошибки приложения'};
+ try{
+  const d=await marketV149('dashboard');if(!panel.isConnected)return;
+  const metrics=[
+   ['Всего желаний',d.total],['Ответ за сутки',d.mature?d.fast+' из '+d.mature:'—'],['Среднее до ответа',d.mean==null?'—':d.mean+' мин'],['Медиана до ответа',d.median==null?'—':d.median+' мин'],['Без предложений',d.zero],['Купили здесь',d.completed]];
+  panel.innerHTML=`<h3>Желания за 30 дней</h3><div class="stats149">${metrics.map(([label,n])=>`<div class="hint149"><strong>${esc(String(n))}</strong>${label}</div>`).join('')}</div>
+  <p class="small muted">Ответ за сутки считаем по желаниям старше 24 часов. Время — до первого сохранившегося предложения. Покупки — завершённые сделки или отметки «Купил здесь».</p>
+  <h4>Ждут продавца больше суток</h4>${(d.gaps||[]).map(g=>`<p>${esc(g.category)} · ${Number(g.n)}</p>`).join('')||'Нет открытых желаний без ответа'}
+  <h3>Проверки каждые 5 минут</h3>${d.health.map(x=>`<p>${esc(x.component)} · ${!x.checked?'Проверяем':Date.now()-Date.parse(x.checked)>12*60000?'Данные устарели':x.ok?'Работает':'Сбой'} <small>${x.checked?new Date(x.checked).toLocaleTimeString('ru-RU'):''}</small></p>`).join('')}
+  <p class="small muted">После двух сбоев подряд оповестим администратора в Гимми.</p>
+  <h3>Скорость за 24 часа</h3><p class="small muted">Выборочные замеры. Среднее время успешных операций и количество ошибок.</p>
+  ${['ios','android','desktop','other'].map(k=>{const rows=(d.perf||[]).filter(x=>x.device===k);return rows.length?`<div class="hint149"><b>${labels[k]}</b>${rows.map(x=>`<p>${labels[x.task]} · ${x.task==='app'?x.failed:(x.ms==null?'—':x.ms+' мс')+' · ошибок '+x.failed+' из '+x.n}</p>`).join('')}</div>`:''}).join('')||'Пока нет замеров'}
+  <button class="btn ghost block" onclick="healthV149()">Обновить</button>`;
+ }catch(e){panel.textContent='Статистика недоступна. Проверь права и подключение.'}
+}

@@ -21,7 +21,7 @@ restoreLocalDraftV52=async function(b,kind,saved){
  const fingerprint=JSON.stringify(draftFieldsV52(b.form)),state=b.state,actor=b.actor;let record;
  try{await(draftMediaQueuesV54.get(draftKeyV52(kind,actor))||Promise.resolve());record=await draftMediaTransactionV54('readonly',store=>store.get(draftKeyV52(kind,actor)))}catch{record=null}
  if(b.done||user?.id!==actor||!b.form.isConnected||(kind==='wish'?requestEditorState:crowdDraftV43)!==state)return false;
- if(JSON.stringify(draftFieldsV52(b.form))!==fingerprint){b.status.textContent='Форма изменилась. Нажмите «Продолжить черновик» ещё раз, если хотите заменить введённые поля.';return false}
+ if(JSON.stringify(draftFieldsV52(b.form))!==fingerprint){b.status.textContent='Форма изменилась. Нажми «Продолжить черновик» ещё раз, если хотите заменить введённые поля.';return false}
  if(record?.id===saved.id&&Array.isArray(record.files))localDraftPhotosV52.set(draftKeyV52(kind,actor),record.files.filter(f=>f instanceof Blob&&f.size>0));
  restoreDraftBaseV54(b,kind,saved);
  b.status.textContent='Черновик восстановлен'+(record?.files?.length?' вместе с фото.':'.')+' Проверь его перед публикацией.';

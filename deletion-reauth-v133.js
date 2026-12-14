@@ -18,7 +18,7 @@
   function clear() { proof = null; checkedSession = ''; try { sessionStorage.removeItem(KEY); } catch { /* no storage */ } }
   function confirmedForm() {
     if (!proof || proof.owner !== user?.id) return;
-    modal({ title: 'Удаление аккаунта', body: `<section data-delete-confirm-v133><p class="notice">Вход подтверждён. Удаление необратимо: аккаунт, связанные объявления, файлы и переписки будут удалены. Другие участники могут потерять связанную историю.</p><form data-delete-final-v133><label class="fieldset"><span class="fieldlabel">Введите слово УДАЛИТЬ</span><input class="field" name="confirmation" required autocomplete="off" pattern="УДАЛИТЬ"></label><label class="growth-check"><input type="checkbox" name="understood" required> Понимаю последствия и хочу навсегда удалить аккаунт</label><p role="alert" class="small"></p><button type="submit" class="btn warn block">Удалить аккаунт навсегда</button></form><button type="button" class="btn ghost block" data-delete-cancel-v133>Отмена</button></section>` });
+    modal({ title: 'Удаление аккаунта', body: `<section data-delete-confirm-v133><p class="notice">Вход подтверждён. Удаление необратимо: аккаунт, связанные объявления, файлы и переписки будут удалены. Другие участники могут потерять связанную историю.</p><form data-delete-final-v133><label class="fieldset"><span class="fieldlabel">Введи слово УДАЛИТЬ</span><input class="field" name="confirmation" required autocomplete="off" pattern="УДАЛИТЬ"></label><label class="growth-check"><input type="checkbox" name="understood" required> Понимаю последствия и хочу навсегда удалить аккаунт</label><p role="alert" class="small"></p><button type="submit" class="btn warn block">Удалить аккаунт навсегда</button></form><button type="button" class="btn ghost block" data-delete-cancel-v133>Отмена</button></section>` });
     $('modal').querySelector('form').onsubmit = submit;
   }
   async function resume() {
@@ -44,7 +44,7 @@
       const { data } = await db.auth.getSession();
       const original = sessionId(data?.session?.access_token || '');
       const challenge = await deletionInvokeV31({ op: 'challenge' });
-      if (user?.id !== owner || !uuid(challenge?.id) || !/^[a-f0-9]{64}$/.test(challenge.token || '') || !original) throw Error('Не удалось начать подтверждение. Повторите попытку.');
+      if (user?.id !== owner || !uuid(challenge?.id) || !/^[a-f0-9]{64}$/.test(challenge.token || '') || !original) throw Error('Не удалось начать подтверждение. Повтори попытку.');
       const p = { ...challenge, owner, original_session: original };
       // Never sign out until the intent can survive the provider redirect.
       sessionStorage.setItem(KEY, JSON.stringify(p));
@@ -53,8 +53,8 @@
       if (error) throw error;
       setAccountV29(null); closeModal(); openAuth();
       $('modal').querySelector('[data-auth-tab-v77="login"]')?.click();
-      toast('Войдите в тот же аккаунт. Затем подтвердите удаление.');
-    } catch (error) { toast(error.message || 'Не удалось начать подтверждение. Разрешите хранение данных для этого сайта.'); }
+      toast('Войди в тот же аккаунт. Затем подтверди удаление.');
+    } catch (error) { toast(error.message || 'Не удалось начать подтверждение. Разреши хранение данных для этого сайта.'); }
     finally { starting = false; if (button.isConnected) button.disabled = false; }
   }
   async function submit(event) {
@@ -85,9 +85,9 @@
     if (proof?.owner === user.id) return confirmedForm();
     const password = user.email && !/@login\.xn--c1akap\.xn--p1ai$/i.test(user.email);
     if (password) baseOpen();
-    else modal({ title: 'Удаление аккаунта', body: '<p class="notice">Для удаления сначала подтвердите, что аккаунт принадлежит вам. После нового входа потребуется отдельное подтверждение удаления.</p>' });
+    else modal({ title: 'Удаление аккаунта', body: '<p class="notice">Для удаления сначала подтверди, что аккаунт принадлежит тебе. После нового входа потребуется отдельное подтверждение удаления.</p>' });
     const box = document.createElement('section'); box.className = 'card';
-    box.innerHTML = `<p class="small muted">${password ? 'Вошли без пароля? ' : ''}Подтвердите новый вход тем же способом: по телефону или через VK ID. Вход в другой аккаунт не подтвердит удаление.</p><button type="button" class="btn ghost block" data-delete-start-v133>Подтвердить вход${password ? ' вместо пароля' : ''}</button>`;
+    box.innerHTML = `<p class="small muted">${password ? 'Вошли без пароля? ' : ''}Подтверди новый вход тем же способом: по телефону или через VK ID. Вход в другой аккаунт не подтвердит удаление.</p><button type="button" class="btn ghost block" data-delete-start-v133>Подтвердить вход${password ? ' вместо пароля' : ''}</button>`;
     $('modal').append(box);
   };
   const baseAuth = openAuth;
@@ -95,7 +95,7 @@
     const result = baseAuth.apply(this, arguments);
     if (pending()) {
       const notice = document.createElement('section'); notice.className = 'notice';
-      notice.innerHTML = '<p>Подтверждение удаления: войдите в тот же аккаунт. Сам вход ничего не удаляет.</p><button type="button" class="mini-link" data-delete-cancel-v133>Отменить удаление</button>';
+      notice.innerHTML = '<p>Подтверждение удаления: войди в тот же аккаунт. Сам вход ничего не удаляет.</p><button type="button" class="mini-link" data-delete-cancel-v133>Отменить удаление</button>';
       $('modal').append(notice);
     }
     return result;

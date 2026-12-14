@@ -81,10 +81,10 @@
       case 'consent': return `<div class="small voice-text-consent-v123" role="group" aria-label="Согласие на распознавание"><p>Чтобы получить текст, запись будет отправлена ${whereText(item.provider)}. Готовый текст сохранится в Гимми и будет виден участникам этой переписки.</p>${button('agree', 'Отправить на распознавание', 'btn ghost')}${button('hide', 'Не отправлять')}</div>`;
       case 'pending': return state('Текст готовится… Обычно это занимает до минуты.') + `<div class="voice-text-actions-v123">${button('hide', 'Скрыть')}</div>`;
       case 'ready': return `<p class="voice-text-body-v123" lang="${safe(item.language || 'ru')}">${item.text ? safe(item.text) : '<span class="muted">Речь в записи не распознана.</span>'}</p><p class="small voice-text-note-v123">Распознано автоматически${item.providerTitle ? ' · ' + safe(item.providerTitle) : ''}. Возможны неточности — сверяйте важное с записью.</p><div class="voice-text-actions-v123">${button('hide', 'Скрыть текст')}</div>`;
-      case 'failed': return state(item.retry ? 'Не удалось получить текст.' : 'Не удалось получить текст. Попробуйте позже.') + `<div class="voice-text-actions-v123">${item.retry ? button('retry', 'Повторить') : ''}${button('hide', 'Скрыть')}</div>`;
+      case 'failed': return state(item.retry ? 'Не удалось получить текст.' : 'Не удалось получить текст. Попробуй позже.') + `<div class="voice-text-actions-v123">${item.retry ? button('retry', 'Повторить') : ''}${button('hide', 'Скрыть')}</div>`;
       case 'unavailable': return `<p class="small voice-text-state-v123" role="status"><b>Расшифровка пока недоступна</b></p><p class="small voice-text-note-v123">${OFF[item.reason] || OFF.default}</p><div class="voice-text-actions-v123">${button('hide', 'Скрыть')}</div>`;
       case 'unsupported': return state(item.reason === 'duration' ? `Запись длиннее ${Number(item.limit) || 180} секунд — такие пока не распознаются.` : item.reason === 'size' ? 'Запись слишком большая для распознавания.' : 'Этот формат записи пока не распознаётся.') + `<div class="voice-text-actions-v123">${button('hide', 'Скрыть')}</div>`;
-      case 'limited': return state(item.reason === 'budget' ? 'На сегодня общий лимит расшифровок исчерпан. Попробуйте завтра.' : 'Слишком много расшифровок за короткое время. Попробуйте позже.') + `<div class="voice-text-actions-v123">${button('hide', 'Скрыть')}</div>`;
+      case 'limited': return state(item.reason === 'budget' ? 'На сегодня общий лимит расшифровок исчерпан. Попробуй завтра.' : 'Слишком много расшифровок за короткое время. Попробуй позже.') + `<div class="voice-text-actions-v123">${button('hide', 'Скрыть')}</div>`;
       case 'gone': return state('Запись недоступна.');
       case 'error': return state(safe(item.message || 'Не удалось получить текст.')) + `<div class="voice-text-actions-v123">${button('retry', 'Повторить')}${button('hide', 'Скрыть')}</div>`;
       default: return button('show', 'Показать текст');
@@ -118,7 +118,7 @@
   }
 
   /* ---------- Ход работы ---------- */
-  const failure = (kind, id, stamp, error) => set(kind, id, stamp, { phase: 'error', busy: false, message: error?.offline || (!error?.code && /Failed to fetch|NetworkError|Load failed/i.test(String(error?.message || ''))) ? 'Нет связи с сервером. Проверьте интернет и повторите.' : /[а-яё]/i.test(String(error?.message || '')) ? String(error.message) : 'Не удалось получить текст. Повторите попытку.' });
+  const failure = (kind, id, stamp, error) => set(kind, id, stamp, { phase: 'error', busy: false, message: error?.offline || (!error?.code && /Failed to fetch|NetworkError|Load failed/i.test(String(error?.message || ''))) ? 'Нет связи с сервером. Проверь интернет и повтори.' : /[а-яё]/i.test(String(error?.message || '')) ? String(error.message) : 'Не удалось получить текст. Повтори попытку.' });
   function apply(kind, id, stamp, got) {
     if (got.status === 'ready') { stopPoll(keyOf(stamp, kind, id)); set(kind, id, stamp, { phase: 'ready', busy: false, text: String(got.text || ''), language: got.language || '', providerTitle: got.provider_title || '' }); return true; }
     if (got.status === 'pending') { set(kind, id, stamp, { phase: 'pending', busy: false }); poll(kind, id, stamp); return true; }
@@ -136,7 +136,7 @@
       /* Текста ещё нет (или прошлая попытка не удалась): нужно распознавание. */
       const about = await info(stamp);
       if (!current(stamp)) return;
-      if (about.status === 'auth') return set(kind, id, stamp, { phase: 'error', busy: false, message: 'Сессия истекла. Войдите заново и повторите.' });
+      if (about.status === 'auth') return set(kind, id, stamp, { phase: 'error', busy: false, message: 'Сессия истекла. Войди заново и повтори.' });
       if (about.status !== 'available') return set(kind, id, stamp, { phase: 'unavailable', busy: false, reason: about.reason || '' });
       if (!force && !consented(about.provider)) return set(kind, id, stamp, { phase: 'consent', busy: false, provider: about.provider });
       remember(about.provider);
@@ -149,7 +149,7 @@
         case 'unsupported': return set(kind, id, stamp, { phase: 'unsupported', busy: false, reason: started.reason, limit: started.limit_seconds });
         case 'limited': return set(kind, id, stamp, { phase: 'limited', busy: false, reason: started.reason });
         case 'forbidden': return set(kind, id, stamp, { phase: 'gone', busy: false });
-        case 'auth': return set(kind, id, stamp, { phase: 'error', busy: false, message: 'Сессия истекла. Войдите заново и повторите.' });
+        case 'auth': return set(kind, id, stamp, { phase: 'error', busy: false, message: 'Сессия истекла. Войди заново и повтори.' });
         default: infoCache = null; return set(kind, id, stamp, { phase: 'unavailable', busy: false, reason: started.reason || '' });
       }
     } catch (error) {
