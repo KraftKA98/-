@@ -237,6 +237,8 @@ async function refreshPassV601(run){
   await includeRequestsV138([...favorites,...offers.map(o=>o.request_id),...deals.map(d=>d.request_id),...matchingRequests.map(m=>m.id||m.request_id)],valid);
   if(!valid())return;
   renderAll();renderMatches();if(mode==='my-auctions')loadMyAuctions();if(mode==='saved-sellers')loadSavedSellers();
+  /* Гимми 151: желание открыли, пока шло обновление (список предложений был пуст), — перерисовать его предложения. */
+  {const ro=$('requestOffers');if(ro?.isConnected&&ro.dataset.requestId&&typeof loadDetailedRequestOffers==='function')void loadDetailedRequestOffers(ro.dataset.requestId)}
   if(typeof feedHealthyV57==='function')feedHealthyV57();
   return true;
  }catch(err){if(!valid())return;if(retainedV57&&accountCurrentV29(retainedV57.stamp)&&retainedV57.requests.length){if(initialV138!==retainedV57.initial){resetPagesV138();initialV138=retainedV57.initial}requests=retainedV57.requests;offers=retainedV57.offers;offerImages=retainedV57.offerImages;deals=retainedV57.deals;reviews=retainedV57.reviews}renderAll();renderProfile();throw err}
