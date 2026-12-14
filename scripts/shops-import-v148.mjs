@@ -6,6 +6,7 @@
 //   node scripts/shops-import-v148.mjs --dry путь/к/фиду.xml                     — только разобрать файл и показать итог (без базы)
 // Картинки не скачиваются: сохраняется только их адрес.
 import { createParser } from './yml-v148.mjs';
+import { createCsvParser } from './csv-v151.mjs';
 import { createReadStream } from 'node:fs';
 
 const BATCH = 1000, MAX_BYTES = 2 * 1024 ** 3, FEED_TIMEOUT_MS = 40 * 60 * 1000;
@@ -23,7 +24,10 @@ export async function importFeed({ feed, source, rpc, log = console.log }) {
     stored += r.stored || 0; capped += r.capped || 0;
   };
   const queue = [];
-  const parser = createParser({ onCategory: c => cats.push(c), onOffer: o => queue.push(o) });
+  // ГИММИ 151: фид в CSV — свой разборщик с разметкой колонок из админки; выход тот же, что у YML.
+  const parser = feed.format === 'csv'
+    ? createCsvParser({ map: feed.csv_map || {}, onCategory: c => cats.push(c), onOffer: o => queue.push(o) })
+    : createParser({ onCategory: c => cats.push(c), onOffer: o => queue.push(o) });
   try {
     for await (const chunk of source) {
       bytes += chunk.length;
@@ -31,7 +35,8 @@ export async function importFeed({ feed, source, rpc, log = console.log }) {
       parser.push(chunk);
       while (queue.length) { batch.push(queue.shift()); if (batch.length >= BATCH) await flush(); }
     }
-    parser.end();
+    const fin = parser.end();
+    if (fin?.error) throw new Error('CSV: ' + fin.error);
     while (queue.length) batch.push(queue.shift());
     await flush(); await sendCats();
     const st = parser.stats();
