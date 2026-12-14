@@ -124,7 +124,12 @@
         (secondary[0].parentElement.closest('#modal > *') || secondary[0]).after(more);
       }
       const body = more.querySelector('.more-body-v72');
-      for (const button of secondary) { button.classList.add('btn', 'ghost', 'block'); button.classList.remove('mini-link'); body.append(button); }
+      for (const button of secondary) {
+        /* Гимми 152.5: раздел, нарисованный заново, приносит новую кнопку с тем же текстом — прежнюю убираем, чтобы не копились. */
+        const label = button.textContent.trim();
+        for (const old of body.querySelectorAll('button')) if (old !== button && old.textContent.trim() === label) old.remove();
+        button.classList.add('btn', 'ghost', 'block'); button.classList.remove('mini-link'); body.append(button);
+      }
     }
     /* Кнопку «Хочу то же» заменила «Хочу такое же» (same-v108.js): без копирования чужого названия дословно и чужого бюджета. */
   }

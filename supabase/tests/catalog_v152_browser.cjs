@@ -229,12 +229,31 @@ async function clean(tag, st, page) {
         return { t: el.textContent.trim(), hy: getComputedStyle(el).hyphens || getComputedStyle(el).webkitHyphens, split };
       }));
       check('главная 360: слова в плитках не разрываются, автоперенос выключен', tiles.some(x => /Совместные покупки/.test(x.t)) && tiles.every(x => x.hy === 'manual' && !x.split.length), tiles);
-      await page.evaluate(() => navigate('catalog'));
+      /* «Идём вместе»: те же плашки «Желания · Совместные покупки · Идём вместе», по ним можно вернуться */
+      await page.evaluate(() => navigate('meet'));
+      await page.waitForTimeout(600);
+      const meetKinds = await page.evaluate(() => [...document.querySelectorAll('#meet .meet-kinds-v152 button')].map(b => `${b.textContent.trim()}:${b.getAttribute('aria-pressed')}:${b.offsetHeight >= 44}`));
+      check('«Идём вместе»: плашки на месте, открыта «Идём вместе»', meetKinds.join('|') === 'Желания:false:true|Совместные покупки:false:true|Идём вместе:true:true', meetKinds);
+      await page.locator('#meet .meet-kinds-v152 [data-meet-goto-kind-v152="crowd"]').click();
+      await page.waitForTimeout(700);
+      check('«Совместные покупки» из «Идём вместе» открывает каталог совместных покупок', await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'crowd' && document.querySelector('#catalogKindsV60 button[aria-pressed="true"]')?.textContent.trim() === 'Совместные покупки'));
+      await page.evaluate(() => navigate('meet'));
+      await page.waitForTimeout(500);
+      await page.locator('#meet .meet-kinds-v152 [data-meet-goto-kind-v152="wishes"]').click();
       await page.waitForFunction(() => document.querySelectorAll('#catalogRequests > .wcard-v152').length > 0, null, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(500);
+      check('«Желания» из «Идём вместе» открывает ленту желаний с вкладками', await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'wishes' && !document.getElementById('catalogTabsV152').hidden));
       await page.locator(`${card(w1)} .wtitle-v152`).click();
       await page.waitForTimeout(800);
       check('нажатие на название открывает желание', await page.evaluate(() => document.getElementById('overlay')?.classList.contains('show')));
+      /* «Ещё действия»: без «Обновить»; повторная загрузка вопросов не добавляет кнопки */
+      await page.waitForFunction(() => !!document.querySelector('#modal [data-request-questions] h2') && !document.querySelector('#modal [data-request-questions] .loader'), null, { timeout: 15000 }).catch(() => {});
+      const menuBefore = await page.evaluate(() => [...document.querySelectorAll('#modal .more-body-v72 button')].map(b => b.textContent.trim()));
+      await page.evaluate(async () => { const id = document.querySelector('#modal [data-request-questions]')?.dataset.requestQuestions; for (let i = 0; i < 3; i++) await loadRequestQuestions(id); });
+      await page.waitForTimeout(600);
+      const menuAfter = await page.evaluate(() => [...document.querySelectorAll('#modal .more-body-v72 button')].map(b => b.textContent.trim()));
+      const refreshLeft = await page.evaluate(() => [...document.querySelectorAll('#modal button')].filter(b => /^\W*Обновить\s*$/.test(b.textContent.trim())).length);
+      check('окно желания: «Обновить» нет, «Ещё действия» не растёт после повторной загрузки', refreshLeft === 0 && menuAfter.length === menuBefore.length && new Set(menuAfter).size === menuAfter.length, { menuBefore, menuAfter, refreshLeft });
       await clean('покупатель 360 тёмная', st, page);
       await st.ctx.close();
     }

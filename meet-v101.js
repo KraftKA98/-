@@ -47,6 +47,11 @@
   page.id = 'meet'; page.className = 'page meet-v101';
   page.setAttribute('aria-labelledby', 'meetTitleV101');
   page.innerHTML = `
+<div class="catalog-kinds-v60 meet-kinds-v152" role="group" aria-label="Тип объявлений каталога">
+  <button type="button" data-meet-goto-kind-v152="wishes" aria-pressed="false">Желания</button>
+  <button type="button" data-meet-goto-kind-v152="crowd" aria-pressed="false" aria-label="Совместные покупки — купить в группе">Совместные покупки</button>
+  <button type="button" data-meet-kind-v101 aria-pressed="true" aria-current="page">Идём вместе</button>
+</div>
 <div class="meet-head-v101">
   <div><h2 id="meetTitleV101">Идём вместе</h2>
   <p class="meet-lead-v101">Позови людей на футбол, в книжный клуб или в кино. Сначала собираем группу, потом организатор подтверждает площадку.</p></div>
@@ -64,6 +69,13 @@
 <div id="meetListV101" class="meet-list-v101" aria-live="polite"></div>
 <p class="meet-foot-v101">«Мне интересно» — бесплатная отметка, не бронь. Место занимает аванс 30% от цены — когда известны место, дата, время и цена. Остаток оплачивается на месте. Участвовать могут только пользователи 18+. <a href="./rules.html#meet">Правила раздела</a></p>`;
   home.after(page);
+  /* Гимми 152.5: те же плашки, что в каталоге, — чтобы из «Идём вместе» вернуться к желаниям и совместным покупкам. */
+  page.addEventListener('click', event => {
+    const go = event.target.closest('[data-meet-goto-kind-v152]');
+    if (!go) return;
+    if (typeof setCatalogKindV60 === 'function') setCatalogKindV60(go.dataset.meetGotoKindV152);
+    navigate('catalog');
+  });
   const list = page.querySelector('#meetListV101'), citySelect = page.querySelector('#meetCityV101'), formatBar = page.querySelector('#meetFormatsV101');
 
   function client() { return typeof db !== 'undefined' && db ? db : null; }
