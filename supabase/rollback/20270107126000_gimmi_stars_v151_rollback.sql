@@ -1,7 +1,7 @@
 -- ГИММИ 151 · откат CL-017 «Созвездия» + CL-022 групповые предложения (20270107126000_gimmi_stars_v151.sql).
 -- Возвращает прежние функции «Толпой», снимает свои триггеры и удаляет свою схему gimmi_v151_stars.
--- Кампании-созвездия без сделок удаляются (участники, ступени и события цены — каскадом), кампании со сделками
--- закрываются: история сделок «Толпой» сохраняется.
+-- Кампании-созвездия не удаляются (в них участие покупателей и ступени продавцов), открытые — закрываются;
+-- история сделок «Толпой» сохраняется.
 
 do $$ begin
   if to_regclass('gimmi_ops_v151.tasks') is not null then delete from gimmi_ops_v151.tasks where name = 'stars_detect_v151'; end if;
@@ -9,8 +9,6 @@ end $$;
 
 do $$ begin
   if to_regclass('gimmi_v151_stars.stars') is not null then
-    delete from public.hochu_crowd_campaigns_v200 c using gimmi_v151_stars.stars s
-     where s.campaign_id = c.id and not exists (select 1 from public.hochu_crowd_deals_v210 d where d.campaign_id = c.id);
     update public.hochu_crowd_campaigns_v200 c set status = 'closed' from gimmi_v151_stars.stars s where s.campaign_id = c.id and c.status = 'open';
   end if;
 end $$;
@@ -129,4 +127,11 @@ AS $function$select hochu_crowd_media_private.api(p_action,p_data)$function$;
 
 
 drop function if exists public.gimmi_stars_v151(text, jsonb);
-drop schema if exists gimmi_v151_stars cascade;
+-- Данные не удаляются: схема gimmi_v151_stars переименовывается в архивную (gimmi_v151_stars_archive_<дата>), доступ клиентов к ней закрыт.
+-- Повторное применение миграции создаст новую пустую схему; данные остаются в архиве до решения владельца.
+do $$ declare a text := 'gimmi_v151_stars_archive_' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISS'); begin
+  if exists (select 1 from pg_namespace where nspname = 'gimmi_v151_stars') then
+    execute pg_catalog.format('alter schema %I rename to %I', 'gimmi_v151_stars', a);
+    execute pg_catalog.format('revoke all on schema %I from public, anon, authenticated', a);
+  end if;
+end $$;

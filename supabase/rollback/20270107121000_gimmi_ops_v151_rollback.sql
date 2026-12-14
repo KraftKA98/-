@@ -11,4 +11,11 @@ do $$ begin
   end if;
 end $$;
 drop function if exists public.gimmi_ops_admin_v151(text, jsonb);
-drop schema if exists gimmi_ops_v151 cascade;
+-- Данные не удаляются: схема gimmi_ops_v151 переименовывается в архивную (gimmi_ops_v151_archive_<дата>), доступ клиентов к ней закрыт.
+-- Повторное применение миграции создаст новую пустую схему; данные остаются в архиве до решения владельца.
+do $$ declare a text := 'gimmi_ops_v151_archive_' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISS'); begin
+  if exists (select 1 from pg_namespace where nspname = 'gimmi_ops_v151') then
+    execute pg_catalog.format('alter schema %I rename to %I', 'gimmi_ops_v151', a);
+    execute pg_catalog.format('revoke all on schema %I from public, anon, authenticated', a);
+  end if;
+end $$;

@@ -144,6 +144,13 @@ drop function if exists public.gimmi_safety_v151(text, jsonb);
 drop function if exists public.gimmi_safety_admin_v151(text, jsonb);
 drop function if exists public.gimmi_offer_visible_v151(uuid);
 drop function if exists public.gimmi_request_on_review_v151(uuid);
-drop schema if exists gimmi_v151_safety cascade;
+-- Данные не удаляются: схема gimmi_v151_safety переименовывается в архивную (gimmi_v151_safety_archive_<дата>), доступ клиентов к ней закрыт.
+-- Повторное применение миграции создаст новую пустую схему; данные остаются в архиве до решения владельца.
+do $$ declare a text := 'gimmi_v151_safety_archive_' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISS'); begin
+  if exists (select 1 from pg_namespace where nspname = 'gimmi_v151_safety') then
+    execute pg_catalog.format('alter schema %I rename to %I', 'gimmi_v151_safety', a);
+    execute pg_catalog.format('revoke all on schema %I from public, anon, authenticated', a);
+  end if;
+end $$;
 
 commit;

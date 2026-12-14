@@ -10,10 +10,8 @@ drop function if exists public.gimmi_biz_stock_hint_v151(uuid);
 drop function if exists public.gimmi_biz_svc_v151(text, jsonb);
 drop function if exists public.gimmi_partners_postback_v151(uuid, text, jsonb);
 drop function if exists public.gimmi_partners_admin_v151(text, jsonb);
--- Токены интеграций в Vault удаляются вместе с подключениями.
-do $$ begin
-  if to_regclass('vault.secrets') is not null then execute $q$delete from vault.secrets where name like 'gimmi\_biz\_v151\_%'$q$; end if;
-end $$;
+-- Токены интеграций в Vault НЕ удаляются откатом (это данные продавцов). Удалить их можно отдельно, по решению владельца:
+--   delete from vault.secrets where name like 'gimmi\_biz\_v151\_%';
 
 /* ---------- v148: функции как в 20270106120000_gimmi_shops_v148.sql ---------- */
 create or replace function gimi_v148_private.labelled(f gimi_v148_private.feeds) returns boolean language sql immutable set search_path = '' as $$
@@ -168,4 +166,11 @@ alter table gimi_v148_private.clicks drop column if exists token, drop column if
 alter table gimi_v148_private.items drop column if exists stock;
 alter table gimi_v148_private.feeds drop column if exists program_id, drop column if exists format, drop column if exists csv_map, drop column if exists cities, drop column if exists last_ok_at;
 alter table gimi_v148_private.settings drop column if exists wait_hours, drop column if exists stale_days;
-drop schema if exists gimmi_v151_biz cascade;
+-- Данные не удаляются: схема gimmi_v151_biz переименовывается в архивную (gimmi_v151_biz_archive_<дата>), доступ клиентов к ней закрыт.
+-- Повторное применение миграции создаст новую пустую схему; данные остаются в архиве до решения владельца.
+do $$ declare a text := 'gimmi_v151_biz_archive_' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISS'); begin
+  if exists (select 1 from pg_namespace where nspname = 'gimmi_v151_biz') then
+    execute pg_catalog.format('alter schema %I rename to %I', 'gimmi_v151_biz', a);
+    execute pg_catalog.format('revoke all on schema %I from public, anon, authenticated', a);
+  end if;
+end $$;
