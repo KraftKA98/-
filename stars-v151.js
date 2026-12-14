@@ -45,7 +45,9 @@
 
   /* ---------- Плашки на своих желаниях ---------- */
   const cache = new Map();
-  let timer = 0, loading = false, again = false, failures = 0;
+  let timer = 0, loading = false, again = false, failures = 0, gen = 0;
+  const nullChecks = new Map(); // id → сколько раз уже перепроверяли пустой ответ
+  const reset = () => { gen++; cache.clear(); nullChecks.clear(); };
   const own = id => signedIn() && Array.isArray(typeof requests !== 'undefined' ? requests : null) && requests.some(r => r.id === id && r.buyer_id === user.id && r.status === 'open');
   function text(info) {
     const st = info.stats || {}, n = Number(st.participants) || 0, more = Math.max(0, (Number(st.interested) || 0) - 1);
@@ -63,10 +65,12 @@
       const id = card.dataset.wishId, info = cache.get(id)?.info, old = card.querySelector(':scope [data-sv151-plaque]');
       if (!info) { old?.remove(); continue; }
       const html = plaque(id, info);
-      if (old && old.outerHTML === html) continue;
+      // Сравниваем с исходной разметкой, а не с outerHTML: браузер сериализует кавычки иначе, и плашка перерисовывалась бы снова и снова.
+      if (old && old.sv151Html === html) continue;
       const tpl = document.createElement('template'); tpl.innerHTML = html;
-      if (old) old.replaceWith(tpl.content.firstElementChild);
-      else (card.querySelector('.wish-meta') || card.querySelector('h3') || card.firstElementChild)?.insertAdjacentElement('afterend', tpl.content.firstElementChild);
+      const node = tpl.content.firstElementChild; node.sv151Html = html;
+      if (old) old.replaceWith(node);
+      else (card.querySelector('.wish-meta') || card.querySelector('h3') || card.firstElementChild)?.insertAdjacentElement('afterend', node);
     }
     const box = document.querySelector('#modal [data-sv151-box]');
     if (box) {
@@ -93,14 +97,27 @@
     const need = ids.filter(id => { const c = cache.get(id); return !c || Date.now() - c.at > 60000; }).slice(0, 100);
     if (need.length) {
       loading = true;
+      const my = gen;
       try {
         const data = await call('for_requests', { ids: need });
+        // Пока шёл запрос, сменился аккаунт или кэш сбросили: ответ относится к прежнему состоянию — не сохранять его.
+        if (my !== gen) { again = true; return; }
         const at = Date.now();
-        for (const id of need) cache.set(id, { info: data?.[id] || null, at });
+        let recheck = false;
+        for (const id of need) {
+          const info = data?.[id] || null;
+          // Пустой ответ сразу после загрузки мог прийти до того, как сессия и данные устоялись:
+          // перепроверить его дважды вскоре, а не держать пустым минуту.
+          const n = nullChecks.get(id) || 0;
+          if (!info && n < 2) { nullChecks.set(id, n + 1); cache.set(id, { info, at: at - 60000 + 4000 * (n + 1) }); recheck = true; }
+          else cache.set(id, { info, at });
+        }
         failures = 0;
+        if (recheck) setTimeout(() => schedule(0), 4000 + 50);
       } catch {
         // Ошибка (например, запрос прервала смена аккаунта при загрузке): повторить скоро и с нарастающей паузой,
         // а не ждать следующего изменения страницы — иначе плашка могла не появиться вовсе.
+        if (my !== gen) { again = true; return; }
         failures++;
         const wait = Math.min(60000, 3000 * 2 ** (failures - 1));
         for (const id of need) cache.set(id, { info: null, at: Date.now() - 60000 + wait });
@@ -132,8 +149,13 @@
     };
     showRequest.starsV151 = true;
   }
+  // Другие модули дорисовывают карточку изнутри и могут стереть плашку, не добавляя новых карточек:
+  // тогда достаточно перерисовать плашки из уже полученных данных (без запроса к серверу), раз за кадр.
+  let repaint = 0;
+  const lost = r => r.target.nodeType === 1 && (r.target.closest?.('[data-wish-id]') || [...r.removedNodes].some(n => n.nodeType === 1 && n.matches?.('[data-sv151-plaque]')));
   new MutationObserver(records => {
     if (records.some(r => [...r.addedNodes].some(n => n.nodeType === 1 && (n.matches?.('[data-wish-id]') || n.querySelector?.('[data-wish-id]'))))) schedule();
+    else if (!repaint && cache.size && records.some(lost)) repaint = requestAnimationFrame(() => { repaint = 0; paint(); });
   }).observe(document.body, { childList: true, subtree: true });
 
   /* ---------- Клики ---------- */
@@ -162,11 +184,11 @@
   setInterval(() => {
     const now = signedIn();
     if (now && !was) {
-      cache.clear(); schedule(600);
+      reset(); schedule(600);
       let id = null; try { id = sessionStorage.getItem('gimmi-star-v151'); sessionStorage.removeItem('gimmi-star-v151'); } catch {}
       if (id && UUID.test(id)) setTimeout(() => void open(id), 900);
     }
-    if (!now && was) cache.clear();
+    if (!now && was) reset();
     was = now;
   }, 700);
 
@@ -213,6 +235,6 @@
   }
 
   // Смена аккаунта (вход, выход, другой пользователь): ответы прежнего состояния не годятся.
-  document.addEventListener('gimmi:account', () => { cache.clear(); failures = 0; schedule(300); });
-  window.starsV151 = { open, openMine, openDemand, call, screens, refresh: () => { cache.clear(); schedule(0); }, ICON };
+  document.addEventListener('gimmi:account', () => { reset(); failures = 0; schedule(300); });
+  window.starsV151 = { open, openMine, openDemand, call, screens, refresh: () => { reset(); schedule(0); }, state: id => { const c = cache.get(id); return c ? { info: c.info, age: Date.now() - c.at } : null; }, ICON };
 })();

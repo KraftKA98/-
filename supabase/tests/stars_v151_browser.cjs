@@ -70,6 +70,12 @@ async function clean(tag, st, page) {
       await page.waitForSelector(`[data-wish-id="${w1}"] [data-sv151-plaque]:visible`, { timeout: 15000 }).catch(() => {});
       const plaque = await text(page, `[data-wish-id="${w1}"] [data-sv151-plaque]`);
       check('плашка «хотят то же — объединиться?» на карточке своего желания', /хотят то же|объединиться/i.test(plaque), plaque);
+      if (!plaque) console.log('  диагностика:', JSON.stringify(await page.evaluate(async id => ({
+        cards: document.querySelectorAll(`[data-wish-id="${id}"]`).length,
+        inRequests: (typeof requests !== 'undefined' && Array.isArray(requests)) ? requests.filter(r => r.id === id).map(r => ({ status: r.status, mine: r.buyer_id === user?.id })) : 'нет списка',
+        cache: window.starsV151.state(id),
+        server: await window.starsV151.call('for_requests', { ids: [id] }).then(d => !!d?.[id], e => 'ошибка ' + e.message),
+      }), w1)));
       await page.locator(`[data-wish-id="${w1}"] [data-sv151-plaque]:visible`).first().click();
       await waitStar(page);
       const t = await text(page, `${M} .sv151-page`);
