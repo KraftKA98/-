@@ -49,6 +49,11 @@ const scriptRun = /(?:<script src="\.\/[\w.-]+\.js(?:\?[^"]*)?"><\/script>\s*){2
 let html = source.replace(scriptRun, block => `<script src="./${bundle('js', [...block.matchAll(/src="\.\/([\w.-]+\.js)/g)].map(match => match[1]))}"></script>`);
 const styleRun = /(?:<link rel="stylesheet" href="\.\/[\w.-]+\.css(?:\?[^"]*)?">\s*){2,}/g;
 html = html.replace(styleRun, block => `<link rel="stylesheet" href="./${bundle('css', [...block.matchAll(/href="\.\/([\w.-]+\.css)/g)].map(match => match[1]))}">`);
+/* ГИММИ 151: стили новых разделов (доверие, аналитика желания, созвездия, «Мой спрос», голос, интеграции) не нужны
+   для первой отрисовки. Они собираются в отдельный файл, который грузится параллельно и не задерживает показ страницы:
+   media="print" → после загрузки media="all". Стоят после всех блокирующих стилей, поэтому порядок каскада тот же. */
+const lateRun = /(?:<link rel="stylesheet" media="print" data-late-v151 href="\.\/[\w.-]+\.css(?:\?[^"]*)?">\s*)+/g;
+html = html.replace(lateRun, block => `<link rel="stylesheet" media="print" onload="this.media='all'" data-late-v151 href="./${bundle('css', [...block.matchAll(/href="\.\/([\w.-]+\.css)/g)].map(match => match[1]))}">`);
 /* Скрипты стоят в конце страницы. Подсказка preload позволяет браузеру начать их загрузку сразу, вместе со стилями;
    порядок и момент выполнения не меняются. */
 const preloads = [...html.matchAll(/<script src="(\.\/bundle-\d+-[0-9a-f]{10}\.js)"><\/script>/g)].map(match => `<link rel="preload" as="script" href="${match[1]}">`).join('');
