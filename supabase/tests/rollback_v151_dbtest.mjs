@@ -19,7 +19,7 @@ execFileSync(join(root, 'supabase/tests/ci/make-stand.sh'), [DB], { env, cwd: ro
 
 const migrations = readdirSync(join(root, 'supabase/migrations')).filter(f => /^202701071\d{5}_.*_v151\.sql$/.test(f)).sort();
 const rollbacks = migrations.map(f => f.replace(/\.sql$/, '_rollback.sql')).reverse();
-check('найдено 10 миграций 151 и откат к каждой', migrations.length === 10 && rollbacks.every(f => readdirSync(join(root, 'supabase/rollback')).includes(f)), migrations.join(', '));
+check('найдено 11 миграций 151 и откат к каждой', migrations.length === 11 && rollbacks.every(f => readdirSync(join(root, 'supabase/rollback')).includes(f)), migrations.join(', '));
 
 // Данные пользователя: желание, предложение и запись раздела 151 (воронка желания).
 const buyer = sql(`insert into auth.users (email) values ('rb-buyer@stand.local') returning id`);

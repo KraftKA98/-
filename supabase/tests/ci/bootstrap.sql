@@ -23,6 +23,8 @@ create function storage.filename(name text) returns text language sql immutable 
 create function storage.extension(name text) returns text language sql immutable as $$ select reverse(split_part(reverse(name),'.',1)) $$;
 create table cron.job(jobid bigint primary key, schedule text, command text, nodename text, nodeport int, database text, username text, active boolean, jobname text);
 create function cron.schedule(text,text,text) returns bigint language sql as $$ select 0::bigint $$;
+-- Как в настоящем pg_cron: у cron.schedule две перегрузки (без имени и с именем), поэтому to_regproc('cron.schedule') = NULL.
+create function cron.schedule(text,text) returns bigint language sql as $$ select 0::bigint $$;
 create function cron.unschedule(text) returns boolean language sql as $$ select true $$;
 create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint language sql as $$ select 0::bigint $$;
 create function net.http_get(url text, params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint language sql as $$ select 0::bigint $$;

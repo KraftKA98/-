@@ -5,7 +5,7 @@
 // «зависшей» задачи использует настоящий обрыв сеанса и после себя убирает свои объекты.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -382,6 +382,31 @@ console.log('\n== 9. Оптимизация базы (122000)');
   ok('ежеминутный запрос совместных покупок может идти по новому индексу', plan.includes('gimmi_crowd_deals_due_v151'), plan.split('\n')[0]);
   const plan2 = psql(`set enable_seqscan = off; explain select * from hochu_deletion_private.jobs where stage <> 'done' and lease_until < clock_timestamp() order by created_at limit 1;`);
   ok('захват задания удаления аккаунта может идти по новому индексу', plan2.includes('gimmi_deletion_jobs_open_v151'), plan2.split('\n')[0]);
+}
+
+/* 128500: задача диспетчера ставится и тогда, когда у cron.schedule несколько вариантов (как в настоящем pg_cron).
+   На стенде pg_cron — заглушка с двумя перегрузками; внутри транзакции она записывает задачи в cron.job, затем откат. */
+{
+  const out = psql(`begin;
+    delete from cron.job where jobname = 'gimmi-dispatch-v151';
+    create or replace function cron.schedule(p_name text, p_sched text, p_cmd text) returns bigint language sql as $f$
+      delete from cron.job where jobname = p_name;
+      insert into cron.job (jobid, jobname, schedule, command, active) values ((select coalesce(max(jobid), 0) + 1 from cron.job), p_name, p_sched, p_cmd, true) returning jobid $f$;
+    create or replace function cron.unschedule(p_name text) returns boolean language sql as $f$ delete from cron.job where jobname = p_name returning true $f$;
+    select 'overloads=' || (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'cron' and p.proname = 'schedule');
+    ${MIG('migrations/20270107128500_gimmi_ops_cron_v151.sql')}
+    select 'after=' || (select string_agg(jobname || ' ' || schedule || ' ' || command, ';') from cron.job);
+    ${MIG('migrations/20270107128500_gimmi_ops_cron_v151.sql')}
+    select 'again=' || (select count(*) from cron.job);
+    ${MIG('rollback/20270107128500_gimmi_ops_cron_v151_rollback.sql')}
+    select 'rb=' || (select count(*) from cron.job);
+    rollback;`);
+  ok('128500 ставит задачу gimmi-dispatch-v151 раз в минуту при перегруженном cron.schedule', /overloads=2/.test(out) && out.includes('after=gimmi-dispatch-v151 * * * * * call gimmi_ops_v151.dispatch()'), out);
+  ok('128500: повторное применение безопасно, откат снимает задачу', /again=1(\D|$)/m.test(out) && /rb=0(\D|$)/m.test(out), out);
+  const bad = readdirSync(path.join(ROOT, 'supabase/migrations')).filter(f => /_v151\.sql$/.test(f) && f !== '20270107121000_gimmi_ops_v151.sql')
+    .concat(readdirSync(path.join(ROOT, 'supabase/rollback')).filter(f => /_v151_rollback\.sql$/.test(f)).map(f => '../rollback/' + f))
+    .filter(f => /to_regproc\(\s*'cron\./.test(MIG('migrations/' + f).replace(/--.*$/gm, '')));
+  ok('нигде, кроме уже применённой 121000, нет проверки to_regproc(\'cron.…\') (у функций pg_cron есть перегрузки)', !bad.length, bad);
 }
 
 psql(`delete from public.hochu_owners where user_id in (${[OWNER].map(q)}); delete from public.hochu_admins where user_id in (${[OWNER, ADMIN].map(q).join(',')});`);
