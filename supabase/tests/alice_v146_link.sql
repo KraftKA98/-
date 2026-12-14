@@ -4,7 +4,6 @@ begin;
 create temp table t_res(step text, ok boolean, detail text) on commit drop;
 do $$
 declare u1 uuid := gen_random_uuid(); u2 uuid := gen_random_uuid(); v jsonb; v_code text; v_err text; i integer;
-  procedure_claims text;
 begin
   insert into auth.users(instance_id, id, aud, role, email) values ('00000000-0000-0000-0000-000000000000', u1, 'authenticated', 'authenticated', 'alice-sql-1@example.invalid'), ('00000000-0000-0000-0000-000000000000', u2, 'authenticated', 'authenticated', 'alice-sql-2@example.invalid');
   -- посетитель сайта не может вызвать служебную функцию

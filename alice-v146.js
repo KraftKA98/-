@@ -6,7 +6,7 @@
     kind: k => k === 'user' ? 'Аккаунт Яндекса' : 'Устройство без входа в Яндекс',
     date: v => { const d = new Date(v); return Number.isFinite(d.getTime()) ? d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; },
     message(result) {
-      if (result && result.ok) return 'Готово! Алиса привязана. Скажите ей: «готово» — и можно диктовать желание.';
+      if (result && result.ok) return 'Готово! Алиса привязана. Скажи ей: «готово» — и можно диктовать желание.';
       if (result && result.reason === 'locked') return 'Слишком много неверных попыток. Попробуй снова через 15 минут.';
       const left = Number(result && result.left) || 0;
       return 'Код не подошёл или уже истёк. Попроси у Алисы новый код.' + (left ? ` Осталось попыток: ${left}.` : '');
