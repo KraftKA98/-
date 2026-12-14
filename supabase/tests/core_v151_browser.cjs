@@ -47,7 +47,8 @@ const hscroll = page => page.evaluate(() => document.documentElement.scrollWidth
     const sizes = kind === 'chromium' ? [['360', { viewport: { width: 360, height: 760 } }], ['390', null], ['1280', { viewport: { width: 1280, height: 860 } }]] : [['390', { viewport: { width: 390, height: 844 } }], ['1280', { viewport: { width: 1280, height: 860 } }]];
     for (const [label, ctxOpts] of sizes) {
       const desktop = label === '1280';
-      const ctxOver = { ...(ctxOpts || {}), ...(kind === 'firefox' ? { isMobile: false, hasTouch: false } : {}) };
+      // WebKit и Firefox не поддерживают разрешения буфера обмена из стенда; Firefox — режим isMobile.
+      const ctxOver = { ...(ctxOpts || {}), ...(kind !== 'chromium' ? { permissions: [] } : {}), ...(kind === 'firefox' ? { isMobile: false, hasTouch: false } : {}) };
       console.log(`=== ${kind} · ${label} ===`);
       // Гость
       const g = await S.openBrowser(browser, { desktop, origin: ORIGIN, context: ctxOver });
