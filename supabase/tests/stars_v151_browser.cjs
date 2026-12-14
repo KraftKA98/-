@@ -6,7 +6,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const S = require('./stand.cjs'), { admin, q } = S;
-const PORT = 8705, ORIGIN = `http://localhost:${PORT}/`, SHOTS = process.argv[2] || '';
+const PORT = Number(process.env.PORT || 8705), ORIGIN = `http://localhost:${PORT}/`, SHOTS = process.argv[2] || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let passed = 0, failed = 0;
 const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 600))); };

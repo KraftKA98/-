@@ -21,8 +21,14 @@ unit() {
 }
 db() {
   step "тестовая база $DB" supabase/tests/ci/make-stand.sh "$DB" || return
+  # Каждый SQL-тест и каждый node-тест с базой (*_v151_dbtest.mjs) — на чистой базе, чтобы тесты не влияли друг на друга.
   for t in $(ls supabase/tests/*_v151_test.sql 2>/dev/null); do
+    supabase/tests/ci/make-stand.sh "$DB" >/dev/null || { FAILED+=("стенд для $(basename $t)"); continue; }
     step "sql $(basename $t)" psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$t"
+  done
+  for t in $(cd supabase/tests && ls *_v151_dbtest.mjs 2>/dev/null); do
+    supabase/tests/ci/make-stand.sh "$DB" >/dev/null || { FAILED+=("стенд для $t"); continue; }
+    step "db $t" env STAND_DB="$DB" node supabase/tests/$t
   done
 }
 browser() {
@@ -31,7 +37,7 @@ browser() {
     port=$((port+1))
     # Каждый тест — на чистой базе, чтобы тесты не влияли друг на друга.
     supabase/tests/ci/make-stand.sh "$DB" >/dev/null || { FAILED+=("стенд для $t"); continue; }
-    step "browser $t" env STAND_DB="$DB" STAND_PORT=$port node supabase/tests/$t "${SHOTS_DIR:-}"
+    step "browser $t" env STAND_DB="$DB" STAND_PORT=$port PORT=$port node supabase/tests/$t "${SHOTS_DIR:-}"
   done
 }
 case "${1:-all}" in
