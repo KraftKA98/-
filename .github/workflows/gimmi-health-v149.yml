@@ -1,0 +1,35 @@
+name: Гимми — внешняя проверка доступности
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check the public page, catalog API, database and storage independently of Supabase Cron
+        shell: python
+        run: |
+          import json, re, time, urllib.request
+          base = 'https://kraftka98.github.io/-/'
+          db = 'https://vpgzqrwjttyasympoxjm.supabase.co/'
+          def check():
+              with urllib.request.urlopen(base, timeout=12) as response:
+                  if 'id="home"' not in response.read().decode():
+                      raise RuntimeError('Missing home screen')
+              with urllib.request.urlopen(base+'config.js', timeout=12) as response:
+                  key = re.search(r'supabaseKey:\s*[\x22\x27](sb_publishable_[a-zA-Z0-9_-]+)',response.read().decode())[1]
+              catalog=urllib.request.Request(db+'rest/v1/requests?select=id&status=eq.open&limit=1',headers={'apikey':key})
+              with urllib.request.urlopen(catalog, timeout=12) as response:
+                  if not isinstance(json.load(response), list):
+                      raise RuntimeError('Catalog unavailable')
+              with urllib.request.urlopen(db+'storage/v1/status', timeout=12) as response:
+                  if response.status != 200:
+                      raise RuntimeError('Storage unavailable')
+          try:
+              check()
+          except Exception:
+              time.sleep(15)
+              check()
