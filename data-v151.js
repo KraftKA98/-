@@ -12,8 +12,8 @@
        изменяющие вызовы и ответы 4xx не повторяются.
    • pollGateV151(name, normalMs, liveMs) / pollIntervalV151(normalMs, liveMs) — общий помощник для резервных опросов:
      пока Realtime в состоянии live (window.gimmiLiveV151.state), интервалы удлиняются; иначе — прежние.
-   • При смене аккаунта кэш очищается полностью; при выходе удаляются и личные ключи localStorage/sessionStorage,
-     которые создаёт сайт (токен авторизации удаляет сам supabase-js). */
+   • При смене аккаунта кэш очищается полностью; при выходе удаляются служебные «адреса возврата» после входа
+     (токен авторизации удаляет сам supabase-js). Черновики и другие данные пользователя на устройстве не удаляются. */
 (function () {
   'use strict';
   const W = typeof window !== 'undefined' ? window : globalThis;
@@ -164,20 +164,17 @@
     try { document.dispatchEvent(new CustomEvent('gimmi:data-clear', { detail: { reason: reason || '' } })); } catch { /* вне браузера */ }
   }
 
-  /* ---------- Личные ключи хранилища: удаляются при выходе ---------- */
-  const PERSONAL_KEYS = ['gimi_multi_v125_owner', 'gimi-photo-links-v70', 'gimi_offer_return_v115', 'gimi_contact_return_v122', 'gimi_ideas_return_v126', 'gimi_meet_return_v106', 'gimi_same_return_v108'];
-  const PERSONAL_PREFIXES = ['gimi_upload_v127:'];
-  const KEEP = /^(sb-|hochu_deletion_receipt_v31$|gimi_delete_intent_v133$)/;
-  function purgeStorage(uid) {
+  /* ---------- Служебные ключи хранилища: удаляются при выходе ----------
+     Удаляются только «адреса возврата» после входа (куда вернуть человека): следующему, кто войдёт на этом устройстве,
+     они не нужны. Черновики, локальное избранное, согласия, очередь загрузки фото и прочие данные пользователя
+     НЕ удаляются: они привязаны к его id и чужому аккаунту не показываются, а удаление стёрло бы его работу. */
+  const PERSONAL_KEYS = ['gimi_offer_return_v115', 'gimi_contact_return_v122', 'gimi_ideas_return_v126', 'gimi_meet_return_v106', 'gimi_same_return_v108'];
+  function purgeStorage() {
     let removed = 0;
     for (const store of [W.localStorage, W.sessionStorage]) {
       try {
         if (!store) continue;
-        const keys = []; for (let i = 0; i < store.length; i++) keys.push(store.key(i));
-        for (const key of keys) {
-          if (!key || KEEP.test(key)) continue;
-          if ((uid && key.includes(uid)) || PERSONAL_KEYS.includes(key) || PERSONAL_PREFIXES.some(p => key.startsWith(p))) { store.removeItem(key); removed++; }
-        }
+        for (const key of PERSONAL_KEYS) if (store.getItem(key) !== null) { store.removeItem(key); removed++; }
       } catch { /* хранилище недоступно */ }
     }
     counters.purgedKeys += removed;

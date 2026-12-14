@@ -147,9 +147,10 @@ function makePage({ elements = {} } = {}) {
   await wait(5);
   const left = [...ls.m.keys()].sort(), leftS = [...ss.m.keys()].sort();
   check('выход: личный кэш очищен', g.stats().entries === 0 && g.keys().length === 0);
-  check('выход: личные ключи localStorage удалены', !left.some(k => k.includes(uid)) && !left.includes('gimi-photo-links-v70') && !left.includes('gimi_offer_return_v115') && !left.includes('gimi_upload_v127:x'), left);
+  check('выход: адреса возврата после входа удалены', !left.includes('gimi_offer_return_v115'), left);
+  check('выход: данные пользователя на устройстве НЕ удалены (черновики, избранное, очередь фото, ссылки на фото)', ['hochu_favorites_' + uid, 'hochu_draft_v52_' + uid + '_wish', 'gimi_multi_v125:' + uid, 'gimi-photo-links-v70', 'gimi_upload_v127:x'].every(k => left.includes(k)), left);
   check('выход: настройки устройства, токен supabase и квитанция удаления не тронуты', ['gimi-theme-v78', 'gimi-consent-v73', 'hochu_deletion_receipt_v31', 'sb-vpgzqrwjttyasympoxjm-auth-token', 'hochu_favorites_guest'].every(k => left.includes(k)), left);
-  check('выход: sessionStorage — личное удалено, намерение удаления аккаунта сохранено', !leftS.some(k => k.includes(uid)) && leftS.includes('gimi_delete_intent_v133') && leftS.includes('gimi_trust_v142'), leftS);
+  check('выход: sessionStorage не тронут (намерение удаления аккаунта сохранено)', leftS.includes('gimi_context_v57_' + uid) && leftS.includes('gimi_delete_intent_v133') && leftS.includes('gimi_trust_v142'), leftS);
   check('выход: событие gimmi:account', accountEvents === 1);
 
   // Помощник опросов

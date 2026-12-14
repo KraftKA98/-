@@ -93,12 +93,13 @@ async function scenario(browser, cfg, n) {
   await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
 
   // Выход: кэш и личные ключи очищены, канал закрыт
-  await page.evaluate(() => { try { localStorage.setItem('hochu_draft_v52_' + user.id + '_wish', '{"t":"черновик"}'); } catch {} });
+  await page.evaluate(() => { try { localStorage.setItem('hochu_draft_v52_' + user.id + '_wish', '{"t":"черновик"}'); localStorage.setItem('gimi_offer_return_v115', '{"r":1}'); } catch {} });
   await page.evaluate(() => signOut()); await page.waitForTimeout(2500);
-  const out = await page.evaluate(id => ({ user: typeof user !== 'undefined' && user ? user.id : null, keys: gData.keys(), mine: [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter(k => k.includes(id)), live: gimmiLiveV151.state, theme: localStorage.getItem('gimi-theme-v78') }), buyer.id);
+  const out = await page.evaluate(id => ({ user: typeof user !== 'undefined' && user ? user.id : null, keys: gData.keys(), draft: localStorage.getItem('hochu_draft_v52_' + id + '_wish'), ret: localStorage.getItem('gimi_offer_return_v115'), live: gimmiLiveV151.state, theme: localStorage.getItem('gimi-theme-v78') }), buyer.id);
   check(T, 'выход: пользователь сброшен', out.user === null, out.user);
   check(T, 'выход: в кэше нет личных записей прежнего пользователя', !out.keys.some(k => k.startsWith('u|') && !k.startsWith('u|…|')) && out.keys.every(k => !k.includes(buyer.id)), out.keys);
-  check(T, 'выход: личные ключи localStorage/sessionStorage удалены', out.mine.length === 0, out.mine);
+  check(T, 'выход: адрес возврата после входа удалён', out.ret === null, out.ret);
+  check(T, 'выход: черновик пользователя на устройстве сохранён', out.draft === '{"t":"черновик"}', out.draft);
   check(T, 'выход: Realtime-канал закрыт (offline)', out.live === 'offline', out.live);
   if (cfg.dark) check(T, 'выход: настройка темы сохранена', out.theme === 'dark', out.theme);
   check(T, 'гостевая главная без горизонтальной прокрутки', await noScroll(page));
