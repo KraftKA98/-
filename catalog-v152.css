@@ -1,6 +1,8 @@
 /* ГИММИ 152 · Каталог: вкладки «Лента · Карта спроса · Созвездия» и карточка желания с фото справа.
    Тёмная тема получается обращением (theme-v78), поэтому здесь только светлые цвета палитры. */
 #catalog{--catalog-v152:1}
+/* Атрибут hidden сильнее собственных display этих блоков */
+:is(.ctabs-v152,.cpane-v152,.fhead-v152)[hidden]{display:none!important}
 .ic-v152{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 /* Вкладки: закреплены под шапкой; строка поиска встаёт сразу под ними */
@@ -15,6 +17,8 @@
 .ctabs-in-v152 button:focus-visible{outline:2px solid var(--forest,#2f4a3a);outline-offset:2px}
 #catalog[data-tab-v152] .catalog-tools-v37{top:calc(var(--header-h-v77,58px) + 62px)}
 @media (max-width:380px){.ctabs-in-v152 button{gap:5px;padding:0 6px;font-size:13px}.ctabs-in-v152 .ic-v152{width:16px;height:16px}}
+/* Узкий экран: «Лента» и «Карта» не обрезаются, «Вместе дешевле» занимает остаток и при нехватке места переносится на 2 строки */
+@media (max-width:520px){.ctabs-in-v152 button{min-width:fit-content}.ctabs-in-v152 button[data-tab-v152="stars"]{min-width:0;flex:1.6 1 auto}.ctabs-in-v152 button[data-tab-v152="stars"] .short-v152{white-space:normal;line-height:1.08;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
 
 /* На вкладках карты и созвездий остаются заголовок, переключатель «Желания / Вместе», вкладки и сама панель */
 #catalog:is([data-tab-v152="map"],[data-tab-v152="stars"])>:not(.row):not(#catalogKindsV60):not(#catalogTabsV152):not(#catalogPaneV152){display:none!important}

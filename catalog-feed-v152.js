@@ -1,4 +1,4 @@
-/* ГИММИ 152 — каталог желаний: вкладки «Лента · Карта спроса · Созвездия» внутри раздела «Каталог».
+/* ГИММИ 152 — каталог желаний: вкладки «Лента · Карта спроса · Вместе дешевле» (созвездия) внутри раздела «Каталог».
    Карточка как в макете: фото справа, бюджет и срок, число предложений, шанс сделки с объяснением, «Хочу то же».
    Слой поверх прежних модулей: фильтры, поиск, подборки, избранное, переходы, права и данные остаются прежними.
    Шанс и карта считаются на сервере (gimmi_catalog_v152) только по настоящим желаниям; людей и контакты не показывают. */
@@ -33,7 +33,7 @@
     share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'
   };
   const ic = (name, cls = 'ic-v152') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${I[name]}</svg>`;
-  const TABS = [['feed', 'Лента', 'feed', 'Лента'], ['map', 'Карта спроса', 'map', 'Карта'], ['stars', 'Созвездия', 'stars', 'Созвездия']];
+  const TABS = [['feed', 'Лента', 'feed', 'Лента'], ['map', 'Карта спроса', 'map', 'Карта'], ['stars', 'Вместе дешевле', 'stars', 'Вместе дешевле']];
 
   const S = {
     tab: ['feed', 'map', 'stars'].includes(stored('gimmi-catalog-tab-v152')) ? stored('gimmi-catalog-tab-v152') : 'feed',
@@ -77,6 +77,7 @@
     if (list.dataset.viewV69 !== 'list') list.dataset.viewV69 = 'list';
     for (const b of tabs.querySelectorAll('[data-tab-v152]')) b.setAttribute('aria-pressed', String(b.dataset.tabV152 === S.tab));
     pane.hidden = S.tab === 'feed';
+    if (pane.hidden && pane.innerHTML) pane.innerHTML = '';
     head.hidden = S.tab !== 'feed';
     return true;
   }
@@ -284,7 +285,7 @@
       + (page.querySelector('[data-map-v76]') ? '<button type="button" class="btn ghost block mv76-v152" data-v76-on-v152>Другой разрез: бюджет × конкуренция</button>' : '');
   }
 
-  /* ---------- Созвездия: группы покупателей, которым выгоднее купить вместе ---------- */
+  /* ---------- «Вместе дешевле» (созвездия): группы покупателей, которым выгоднее купить вместе ---------- */
   const STATUS = { collecting: 'Сбор участников', offer: 'Есть предложение', threshold: 'Порог достигнут', confirming: 'Подтверждение', completed: 'Завершено', expired: 'Истекло' };
   async function loadStars(force) {
     const S2 = S.stars, city = typeof catalogFilterV2321 !== 'undefined' ? String(catalogFilterV2321.city || '').trim() : '';
@@ -295,7 +296,7 @@
       const [list, screens] = await Promise.all([window.starsV151.call('demand', city ? { city } : {}), window.starsV151.screens().catch(() => null)]);
       if (key !== me() + '|' + city) return;
       S2.list = Array.isArray(list) ? list : []; S2.sky = screens?.sky || null; S2.key = key; S2.city = city; S2.at = Date.now();
-    } catch (e) { S2.failed = e?.message && /[а-яё]/i.test(e.message) ? e.message : 'Созвездия сейчас недоступны. Проверь интернет и повтори.'; }
+    } catch (e) { S2.failed = e?.message && /[а-яё]/i.test(e.message) ? e.message : 'Группы «Вместе дешевле» сейчас недоступны. Проверь интернет и повтори.'; }
     finally { S2.busy = false; }
     paintStars();
   }
@@ -309,7 +310,7 @@
   }
   function paintStars() {
     if (S.tab !== 'stars') return;
-    const S2 = S.stars, intro = `<div class="phead-v152"><h3>Созвездия</h3><p class="small muted">Покупатели с похожими желаниями объединяются — продавец даёт цену ниже за объём, и всем выходит дешевле. Чем больше участников, тем ниже ступень цены.</p></div>`;
+    const S2 = S.stars, intro = `<div class="phead-v152"><h3>Вместе дешевле</h3><p class="small muted">Покупатели с похожими желаниями объединяются в группу (созвездие) — продавец даёт цену ниже за объём, и всем выходит дешевле. Чем больше участников, тем ниже ступень цены.</p></div>`;
     if (!signedIn()) {
       pane.innerHTML = intro + '<div class="empty sguest-v152"><p>Войди, чтобы видеть группы покупателей, присоединяться к ним и делать групповые предложения.</p><button type="button" class="btn" data-stars-login-v152>Войти</button></div>';
       return;

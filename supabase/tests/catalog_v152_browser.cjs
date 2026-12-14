@@ -1,4 +1,4 @@
-// ГИММИ 152 · Каталог: вкладки «Лента · Карта спроса · Созвездия», карточка с фото справа, шанс сделки с объяснением,
+// ГИММИ 152 · Каталог: вкладки «Лента · Карта спроса · Вместе дешевле» (созвездия), карточка с фото справа, шанс сделки с объяснением,
 // «Хочу то же», «Скрыть», «Предложить». Всё — на закрытом стенде (stand.cjs) и только на данных стенда.
 // Телефон 390 и 360, компьютер 1280, светлая и тёмная тема; без ошибок на странице и без горизонтальной прокрутки.
 // Запуск: STAND_DB=gimi_ci node supabase/tests/catalog_v152_browser.cjs [папка для скриншотов]
@@ -77,7 +77,7 @@ async function clean(tag, st, page) {
     {
       const { st, page } = await open(browser, null);
       const tabs = await page.$$eval('#catalogTabsV152 [data-tab-v152]', b => b.map(x => x.getAttribute('aria-label') + ':' + x.getAttribute('aria-pressed')));
-      check('вкладки «Лента · Карта спроса · Созвездия», открыта лента', tabs.join('|') === 'Лента:true|Карта спроса:false|Созвездия:false', tabs);
+      check('вкладки «Лента · Карта спроса · Созвездия», открыта лента', tabs.join('|') === 'Лента:true|Карта спроса:false|Вместе дешевле:false', tabs);
       check('нижнее меню сайта на месте', await page.locator('.bottom .nav[data-page="catalog"]').count() > 0 || await page.locator('.nav[data-page="catalog"]').count() > 0);
       const shown = await page.$$eval('#catalogRequests > .wcard-v152', c => c.map(x => x.dataset.wishId));
       check('в ленте три настоящих желания стенда в новой карточке', ids.every(id => shown.includes(id)), shown);
@@ -178,6 +178,7 @@ async function clean(tag, st, page) {
       await shot(page, '6-seller-stars-1280');
       await page.locator('#catalogTabsV152 [data-tab-v152="feed"]').click();
       await page.waitForTimeout(400);
+      check('после «Вместе дешевле» лента: панель вкладки исчезла, карточки видны', await page.evaluate(() => getComputedStyle(document.getElementById('catalogPaneV152')).display === 'none' && !document.getElementById('catalogPaneV152').textContent.trim() && document.querySelectorAll('#catalogRequests > .wcard-v152').length > 0));
       await page.locator(`${card(w3)} [data-same-v108]`).click();
       await page.waitForTimeout(900);
       check('«Хочу то же» открывает свою форму желания с той же категорией', await page.evaluate(() => { const f = document.querySelector('#modal form'); return !!f && /Бытовая техника/.test(f.innerText + ' ' + (f.elements.category?.value || '')); }));
@@ -202,6 +203,8 @@ async function clean(tag, st, page) {
       check('чужое желание: шанс и «Хочу то же»', /Шанс \d+%/.test(other) && /Хочу то же/.test(other), other);
       const rows3 = await oneRow(page);
       check('на 360 действия тоже одной строкой', rows3.length >= 2 && rows3.every(Boolean), rows3);
+      const tabs3 = await page.evaluate(() => [...document.querySelectorAll('#catalogTabsV152 button')].map(b => { const s = [...b.querySelectorAll('span')].find(x => getComputedStyle(x).display !== 'none'); return { t: s.textContent, cut: s.scrollWidth > s.clientWidth + 1 || /…/.test(s.innerText), h: b.offsetHeight }; }));
+      check('на 360 подписи вкладок целиком (без многоточия), высота 44–48', tabs3.length === 3 && tabs3.every(x => !x.cut && x.h >= 44 && x.h <= 48), tabs3);
       const sm3 = await small(page);
       check('кнопки не меньше 44 пикселей на 360', !sm3.length, sm3);
       await shot(page, '7-buyer-feed-360-dark');
@@ -210,6 +213,8 @@ async function clean(tag, st, page) {
       check('карта на 360 без горизонтальной прокрутки', await noScroll(page));
       await shot(page, '8-buyer-map-360-dark');
       await page.locator('#catalogTabsV152 [data-tab-v152="feed"]').click();
+      await page.waitForTimeout(300);
+      check('после карты лента: панель карты исчезла', await page.evaluate(() => getComputedStyle(document.getElementById('catalogPaneV152')).display === 'none'));
       await page.locator(`${card(w1)} .wtitle-v152`).click();
       await page.waitForTimeout(800);
       check('нажатие на название открывает желание', await page.evaluate(() => document.getElementById('overlay')?.classList.contains('show')));
