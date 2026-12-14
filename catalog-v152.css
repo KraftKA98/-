@@ -96,18 +96,30 @@
 .why-v152 .fn{font-size:12px;color:var(--muted,#6a776c);border-top:1px solid var(--line,#dfe5da);padding-top:8px}
 .wcard-v152 .wish-activity-v32{margin:0;font-size:13px}
 
-/* Действия */
-.wacts-v152{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.wacts-v152 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;margin:0;width:auto;white-space:nowrap}
-.wacts-v152 .btn.block{flex:1 1 100%}
-.wacts-v152 .primary-v152{flex:1 1 auto;padding:0 22px}
-.wacts-v152 .icon-v152{width:44px;padding:0}
-.wicons-v152{display:flex;align-items:center;gap:4px;margin-left:auto}
-.wicons-v152 .quick-card-actions-v45{position:static;display:flex;gap:4px;margin:0;inset:auto}
-.wicons-v152 .card-icon-v45{position:static;width:44px;height:44px;min-height:44px}
-.wacts-v152 .hide-v152{width:44px;padding:0}
-.wacts-v152 .hide-v152 span{display:none}
-@media (min-width:520px){.wacts-v152 .primary-v152{flex:0 1 auto}.wacts-v152 .hide-v152{width:auto;padding:0 12px}.wacts-v152 .hide-v152 span{display:inline}}
+/* Действия: одна строка — главное действие, «Хочу то же» и «⋯» */
+.wacts-v152{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;min-width:0}
+.wacts-v152 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:0;padding:0 14px;margin:0;width:auto;white-space:nowrap}
+.wacts-v152 .t-v152{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.wacts-v152 .primary-v152{flex:1 1 auto}
+.wacts-v152 .same-v152{flex:0 1 auto}
+.wmore-v152{position:relative;flex:none;margin-left:auto}
+.wacts-v152 .wmore-v152>summary{width:44px;min-width:44px;padding:0;list-style:none;cursor:pointer}
+.wmore-v152>summary::-webkit-details-marker{display:none}
+.wmore-v152>summary .ic-v152{width:22px;height:22px;stroke-width:2.6}
+.wmore-v152[open]>summary{background:#e3ead7;border-color:#bccab0}
+.wmenu-v152{position:absolute;right:0;bottom:calc(100% + 8px);z-index:4;min-width:220px;display:flex;flex-direction:column;padding:6px;border-radius:18px;border:1px solid var(--line,#dfe5da);background:#fffdf8;box-shadow:0 12px 32px rgba(31,51,39,.18)}
+.wmi-v152{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--ink,#26362e);font:600 15px/1.2 inherit;text-align:left;cursor:pointer;white-space:nowrap}
+.wmi-v152:hover,.wmi-v152:focus-visible{background:#eef2e6;outline:none}
+.wmi-v152 .ic-v152{color:var(--forest,#2f4a3a)}
+@media (max-width:400px){.wacts-v152{gap:6px}.wacts-v152 .btn{padding:0 11px}.wacts-v152 .same-v152 .ic-v152{display:none}}
+
+/* Сердечко на фото */
+.wphoto-v152{position:relative}
+.wfav-v152{position:absolute;top:2px;right:2px;z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;color:var(--forest,#2f4a3a)}
+.wfav-v152 span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(255,253,248,.92);box-shadow:0 1px 4px rgba(31,51,39,.22);font-size:18px;line-height:1}
+.wfav-v152.is-saved span{color:#b54a3c}
+.wfav-v152:focus-visible{outline:none}
+.wfav-v152:focus-visible span{outline:2px solid var(--forest,#2f4a3a);outline-offset:2px}
 
 /* Панель карты и созвездий */
 .cpane-v152{display:flex;flex-direction:column;gap:12px;margin:4px 0 18px}

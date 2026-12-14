@@ -54,12 +54,14 @@ async function open(browser, who, { ctx = PHONE, dark = false } = {}) {
   return { st, page };
 }
 const card = id => `#catalogRequests > .wcard-v152[data-wish-id="${id}"]`;
+// Кнопки действий карточки стоят в одну строку (без отдельного ряда значков).
+const oneRow = page => page.evaluate(() => [...document.querySelectorAll('#catalogRequests > .wcard-v152 .wacts-v152')].filter(r => r.offsetParent).map(r => { const tops = [...r.children].filter(c => c.offsetParent).map(c => Math.round(c.getBoundingClientRect().top)); return Math.max(...tops) - Math.min(...tops) <= 2 && r.scrollWidth <= r.clientWidth + 1; }));
 const noScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 // Карточки вне экрана браузер не отрисовывает (content-visibility), поэтому сначала показываем нужную.
 const text = (page, sel) => page.evaluate(async s => { const el = document.querySelector(s); if (!el) return ''; el.scrollIntoView({ block: 'center' }); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return (el.innerText || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s*\n+\s*/g, ' / '); }, sel);
 const shot = async (page, name, top = true) => { if (!SHOTS) return; if (top) await page.evaluate(() => { const el = document.getElementById('catalogTabsV152'); scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140)); }); await page.waitForTimeout(400); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
-const small = page => page.evaluate(() => [...document.querySelectorAll('#catalog .ctabs-v152 button, #catalog .wcard-v152 .wacts-v152 .btn, #catalog .wchance-v152 > summary, #catalog .chip-v152, #catalog .hexcell-v152')]
-  .filter(b => b.offsetParent && b.offsetHeight < 44) /* размер по вёрстке: анимация появления карточки ненадолго сжимает её */.map(b => (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 30)));
+const small = page => page.evaluate(() => [...document.querySelectorAll('#catalog .ctabs-v152 button, #catalog .wcard-v152 .wacts-v152 .btn, #catalog .wchance-v152 > summary, #catalog .chip-v152, #catalog .hexcell-v152, #catalog .wfav-v152')]
+  .filter(b => b.offsetParent && (b.offsetHeight < 44 || b.offsetWidth < 44)) /* размер по вёрстке: анимация появления карточки ненадолго сжимает её */.map(b => (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 30)));
 async function clean(tag, st, page) {
   check(`${tag}: нет ошибок на странице и в консоли`, !st.pageErrors.length && !st.consoleErrors.length, [...st.pageErrors, ...st.consoleErrors]);
   check(`${tag}: нет горизонтальной прокрутки`, await noScroll(page));
@@ -90,6 +92,20 @@ async function clean(tag, st, page) {
       const geo = await page.evaluate(sel => { const c = document.querySelector(sel), ph = c.querySelector('.wphoto-v152'), tt = c.querySelector('.wtitle-v152'), img = ph?.querySelector('img'); return { right: ph && tt ? ph.getBoundingClientRect().left > tt.getBoundingClientRect().left + 40 : false, img: !!img && !img.hidden && img.naturalWidth > 0 }; }, card(w1));
       check('фото справа от названия и загружено', geo.right && geo.img, geo);
       check('без фото — заглушка «Без фото» справа', await page.locator(`${card(w3)} .wphoto-v152 .empty-cover-v56`).count() === 1);
+      const rows1 = await oneRow(page);
+      check('действия карточки — одной строкой, без отдельного ряда значков', rows1.length >= 3 && rows1.every(Boolean), rows1);
+      check('сердечко «В избранное» — на фото', await page.locator(`${card(w1)} .wphoto-v152 .wfav-v152`).count() === 1 && await page.locator(`${card(w1)} .wacts-v152 .card-icon-v45`).count() === 0);
+      await page.locator(`${card(w3)} .wmore-v152 > summary`).click();
+      const menu = await text(page, `${card(w3)} .wmenu-v152`);
+      check('«⋯» открывает «Поделиться» и «Скрыть из ленты»', /Поделиться/.test(menu) && /Скрыть из ленты/.test(menu), menu);
+      await shot(page, '1c-guest-menu-390', false);
+      await page.keyboard.press('Escape');
+      check('Esc закрывает меню', await page.locator(`${card(w3)} .wmore-v152[open]`).count() === 0);
+      await page.locator(`${card(w3)} .wfav-v152`).click();
+      await page.waitForTimeout(500);
+      check('сердечко сохраняет желание в избранное', await page.evaluate(id => favorites.has(id), w3) && await page.locator(`${card(w3)} .wfav-v152.is-saved`).count() === 1);
+      await page.locator(`${card(w3)} .wfav-v152`).click();
+      await page.waitForTimeout(400);
       const sm1 = await small(page);
       check('кнопки и вкладки не меньше 44 пикселей', !sm1.length, sm1);
       await shot(page, '1-guest-feed-390');
@@ -168,7 +184,8 @@ async function clean(tag, st, page) {
       await page.evaluate(() => closeModal());
       await page.waitForTimeout(300);
       calm();
-      await page.locator(`${card(w3)} .hide-v152`).click();
+      await page.locator(`${card(w3)} .wmore-v152 > summary`).click();
+      await page.locator(`${card(w3)} [data-hide-v152]`).click();
       await page.waitForFunction(id => !document.querySelector(`#catalogRequests > .wcard-v152[data-wish-id="${id}"]`), w3, { timeout: 10000 }).catch(() => {});
       check('«Скрыть» убирает желание из ленты этого продавца', await page.locator(card(w3)).count() === 0);
       check('в базе: скрыто только для продавца, само желание открыто', admin(`select status from public.requests where id = ${q(w3)}`) === 'open');
@@ -183,6 +200,8 @@ async function clean(tag, st, page) {
       check('своё желание: без шанса и чужих подсказок, с «Открыть желание»', !/Шанс/.test(own) && !/твоё будет/.test(own) && /Открыть желание/.test(own), own);
       const other = await text(page, card(w3));
       check('чужое желание: шанс и «Хочу то же»', /Шанс \d+%/.test(other) && /Хочу то же/.test(other), other);
+      const rows3 = await oneRow(page);
+      check('на 360 действия тоже одной строкой', rows3.length >= 2 && rows3.every(Boolean), rows3);
       const sm3 = await small(page);
       check('кнопки не меньше 44 пикселей на 360', !sm3.length, sm3);
       await shot(page, '7-buyer-feed-360-dark');

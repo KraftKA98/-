@@ -28,7 +28,9 @@
     plus: '<path d="M12 5v14M5 12h14"/>',
     eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A9.6 9.6 0 0 1 12 5c5 0 9 5 9 7a10.8 10.8 0 0 1-2.6 3.4M6.3 6.3C4.2 7.7 3 9.8 3 12c0 2 4 7 9 7a9.5 9.5 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    check: '<path d="M5 12l5 5 9-10"/>'
+    check: '<path d="M5 12l5 5 9-10"/>',
+    dots: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+    share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'
   };
   const ic = (name, cls = 'ic-v152') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${I[name]}</svg>`;
   const TABS = [['feed', 'Лента', 'feed', 'Лента'], ['map', 'Карта спроса', 'map', 'Карта'], ['stars', 'Созвездия', 'stars', 'Созвездия']];
@@ -136,21 +138,30 @@
     }
     return `<div class="wmid-v152"><span class="wslots-v152">${slots}</span>${chance}</div>`;
   }
+  /* Одна строка действий: главное действие, «Хочу то же» и «⋯» с остальным (напомнить, поделиться, скрыть). */
+  const item = (icon, label, onclick, extra = '') => `<button type="button" class="wmi-v152" role="menuitem" onclick="${onclick}"${extra}>${ic(icon)}<span>${label}</span></button>`;
+  const more = items => `<details class="wmore-v152"><summary class="btn ghost" aria-label="Ещё действия" title="Ещё действия">${ic('dots')}</summary><div class="wmenu-v152" role="menu">${items.join('')}</div></details>`;
+  const label = text => `<span class="t-v152">${text}</span>`;
   function actions(r) {
     const mine = r.buyer_id === me(), id = h(r.id);
-    if (mine) return `<div class="wacts-v152"><button type="button" class="btn primary-v152" onclick="showRequest('${id}')">Открыть желание</button><span class="wicons-v152">%ICONS%</span></div>`;
+    const share = typeof shareWish === 'function' ? item('share', 'Поделиться', `shareWish('${id}')`) : '';
+    if (mine) return `<div class="wacts-v152"><button type="button" class="btn primary-v152" onclick="showRequest('${id}')">${label('Открыть желание')}</button>${share ? more([share]) : ''}</div>`;
     const open = r.status === 'open' && !r.is_hidden && (typeof requestIsCurrent !== 'function' || requestIsCurrent(r));
     const offered = signedIn() && typeof myOfferForRequest === 'function' && !!myOfferForRequest(r.id);
-    const first = !open ? `<button type="button" class="btn ghost" onclick="showRequest('${id}')">Подробнее</button>`
-      : offered ? `<button type="button" class="btn ghost" onclick="showRequest('${id}')">Моё предложение</button>`
-      : `<button type="button" class="btn primary-v152" onclick="${signedIn() && typeof quickV149 === 'function' ? 'quickV149' : 'openOffer'}('${id}')">Предложить</button>`;
-    const later = open && !offered && signedIn() && typeof laterV149 === 'function'
-      ? `<button type="button" class="btn ghost icon-v152" aria-label="Напомнить позже" title="Напомнить позже" onclick="laterV149('${id}')">${ic('clock')}</button>` : '';
-    const same = open ? `<button type="button" class="btn ghost" data-same-v108="${id}">${ic('plus')}Хочу то же</button>` : '';
-    const hide = `<button type="button" class="btn ghost hide-v152" aria-label="Скрыть это желание из ленты" title="Скрыть из ленты" onclick="${signedIn() && typeof hideDiscoveryRequest === 'function' ? `hideDiscoveryRequest('${id}',this)` : 'requireAuth()'}">${ic('eyeoff')}<span>Скрыть</span></button>`;
-    return `<div class="wacts-v152">${first}${same}<span class="wicons-v152">${later}${hide}%ICONS%</span></div>`;
+    const first = !open ? `<button type="button" class="btn ghost" onclick="showRequest('${id}')">${label('Подробнее')}</button>`
+      : offered ? `<button type="button" class="btn ghost primary-v152" onclick="showRequest('${id}')">${label('Моё предложение')}</button>`
+      : `<button type="button" class="btn primary-v152" onclick="${signedIn() && typeof quickV149 === 'function' ? 'quickV149' : 'openOffer'}('${id}')">${label('Предложить')}</button>`;
+    const later = open && !offered && signedIn() && typeof laterV149 === 'function' ? item('clock', 'Напомнить позже', `laterV149('${id}')`) : '';
+    const same = open ? `<button type="button" class="btn ghost same-v152" data-same-v108="${id}">${ic('plus')}${label('Хочу то же')}</button>` : '';
+    const hide = item('eyeoff', 'Скрыть из ленты', signedIn() && typeof hideDiscoveryRequest === 'function' ? `hideDiscoveryRequest('${id}',this)` : 'requireAuth()', ' data-hide-v152');
+    return `<div class="wacts-v152">${first}${same}${more([later, share, hide].filter(Boolean))}</div>`;
   }
-  const actsOf = r => actions(r).replace('%ICONS%', typeof wishMenuV34 === 'function' ? wishMenuV34(r) : '');
+  const actsOf = actions;
+  /* Сердечко «В избранное» — в углу фото, как в каталогах магазинов. */
+  function heart(r) {
+    const saved = typeof favorites !== 'undefined' && favorites.has?.(r.id), id = h(r.id);
+    return `<button type="button" class="wfav-v152${saved ? ' is-saved' : ''}" data-favorite-kind-v45="wish" data-favorite-id-v45="${id}" aria-pressed="${!!saved}" aria-label="${saved ? 'Убрать из избранного' : 'В избранное'}" title="${saved ? 'Убрать из избранного' : 'В избранное'}" onclick="toggleFavoriteFromFeed('${id}')"><span aria-hidden="true">${saved ? '♥' : '♡'}</span></button>`;
+  }
   function cardV152(r) {
     const id = h(r.id), mine = r.buyer_id === me(), status = statusOf(r), term = termFact(r);
     const many = typeof quantityForV55 === 'function' && quantityForV55(r) > 1;
@@ -163,7 +174,7 @@
       + `<div class="wish-top wtop-v152"><span class="pill-v152">${h(r.category || 'Другое')}</span><span class="where-v152">${h(r.city || 'Город не указан')}</span><span class="ago-v152">${h(ago(r.created_at))}</span>${mine ? '<span class="chip">Моё</span>' : ''}${status ? `<span class="chip">${h(status)}</span>` : ''}</div>`
       + `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" onclick="showRequest('${id}')">${h(r.title)}</button></h3>`
       + `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b></div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div></div>`
-      + `<div class="wphoto-v152">${typeof requestPhotosMarkup === 'function' ? requestPhotosMarkup(r, true) : ''}</div></div>`
+      + `<div class="wphoto-v152">${typeof requestPhotosMarkup === 'function' ? requestPhotosMarkup(r, true) : ''}${typeof toggleFavoriteFromFeed === 'function' ? heart(r) : ''}</div></div>`
       + (tags ? `<div class="wtags-v152">${tags}</div>` : '')
       + (html => `<div data-wdyn-v152="${id}" data-sig="${hash(html)}">${html}</div>`)(dyn(r))
       + (mine && typeof wishActivityMarkupV32 === 'function' ? wishActivityMarkupV32(r) : '')
@@ -214,7 +225,7 @@
       const box = card.querySelector('[data-wdyn-v152]'), html = dyn(r), dsig = hash(html);
       if (box && box.dataset.sig !== dsig) { box.innerHTML = html; box.dataset.sig = dsig; }
       const acts = card.querySelector('[data-wact-v152]'), ah = actsOf(r), sig = hash(ah);
-      if (acts && acts.dataset.sig !== sig && !acts.contains(document.activeElement)) { acts.innerHTML = ah; acts.dataset.sig = sig; }
+      if (acts && acts.dataset.sig !== sig && !acts.contains(document.activeElement) && !acts.querySelector('.wmore-v152[open]')) { acts.innerHTML = ah; acts.dataset.sig = sig; }
       const same = card.querySelector('[data-wsame-v152]'), fact = sameFact(r);
       if (same && same.innerHTML !== fact) same.innerHTML = fact;
     }
@@ -369,6 +380,19 @@
     const d = event.target; if (!d.matches?.('[data-chance-v152]')) return;
     if (d.open) S.open.add(d.dataset.chanceV152); else S.open.delete(d.dataset.chanceV152);
   }, true);
+  /* Меню «⋯»: закрывается после выбора, при нажатии вне меню и по Esc; открыто только одно. */
+  document.addEventListener('click', event => {
+    for (const d of list.querySelectorAll('.wmore-v152[open]')) if (!d.contains(event.target) || event.target.closest('.wmi-v152')) d.open = false;
+  });
+  list.addEventListener('toggle', event => {
+    const d = event.target; if (!d.matches?.('.wmore-v152') || !d.open) return;
+    for (const other of list.querySelectorAll('.wmore-v152[open]')) if (other !== d) other.open = false;
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const d = list.querySelector('.wmore-v152[open]'); if (!d) return;
+    d.open = false; d.querySelector('summary')?.focus();
+  });
   /* Нажатие на свободное место карточки открывает желание — как раньше в плитке. */
   list.addEventListener('click', event => {
     if (event.defaultPrevented) return;
