@@ -485,3 +485,5 @@ header button.brand:hover .brand-g-v74 circle{transform-box:view-box;transform-o
 .hero-v64>*{min-width:0}
 .hero-v64 h1 .line-v64>span{max-width:100%}
 @media(max-width:350px){.hero-v64 h1{font-size:38px}.wishbar-v64 input{font-size:16px;padding-left:10px}.want-v64{padding:0 16px}}
+/* Гимми 151: на узких экранах повёрнутая карточка-образец выходила за край на несколько пикселей (горизонтальная прокрутка в Firefox). */
+@media(max-width:560px){.stage-v64{overflow-x:clip}}
