@@ -19201,3 +19201,10 @@ revoke all on function public.hochu_workspace_v25(p_action text, p_data jsonb) f
 -- realtime: supabase_realtime public.hochu_crowd_bids_v200
 -- realtime: supabase_realtime public.hochu_crowd_members_v200
 -- realtime: supabase_realtime_messages_publication realtime.messages
+-- Дополнение (14.12.2026, ГИММИ 151): права на отдельные столбцы, которых не было в выгрузке структуры
+-- (сверено с рабочим проектом по information_schema.column_privileges).
+grant update (read_at) on public.notifications to authenticated;
+grant update (budget, category, city, description, image_paths, status, title) on public.requests to authenticated;
+grant insert (brand, brand_keys, categories, category, city, enabled, max_budget, min_budget, model, model_keys, name, query, query_keys, user_id) on public.saved_searches to authenticated;
+grant update (enabled) on public.saved_searches to authenticated;
+grant insert (seller_id, user_id) on public.saved_sellers to authenticated;

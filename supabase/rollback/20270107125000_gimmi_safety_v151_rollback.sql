@@ -1,9 +1,19 @@
 -- Откат ГИММИ 151 · safety (CL-045 мошенничество в чатах, CL-048 запрещённые товары).
 -- Удаляются триггеры, политика, функции gimmi_*_v151 и схема gimmi_v151_safety (правила, очередь, события чатов, журнал).
 -- Четыре общие функции возвращаются к состоянию до 151.
--- Желания, скрытые проверкой, остаются скрытыми (is_hidden), так безопаснее; их можно открыть вручную.
+-- Желания, которые проверка скрыла и по которым модератор ещё не решил (pending/appealed), снова открываются:
+-- без схемы проверки их некому было бы рассмотреть, и они остались бы скрытыми навсегда.
+-- Желания, отклонённые модератором (rejected), остаются скрытыми — это решение человека.
 -- Предложения, задержанные проверкой, после отката снова видны покупателю.
 begin;
+
+do $$ begin
+  if to_regclass('gimmi_v151_safety.queue') is not null then
+    update public.requests r set is_hidden = false
+      from gimmi_v151_safety.queue q
+     where q.kind = 'request' and q.request_id = r.id and q.status in ('pending', 'appealed') and r.is_hidden;
+  end if;
+end $$;
 
 drop trigger if exists a0_gimmi_safety_v151 on public.requests;
 drop trigger if exists aa_gimmi_safety_after_v151 on public.requests;
