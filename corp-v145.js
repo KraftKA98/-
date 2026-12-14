@@ -591,7 +591,7 @@ if (typeof document !== 'undefined') (() => {
     if (!until || !C.bannerActive(until) || closed) { old?.remove(); return; }
     if (old) return;
     const box = document.createElement('aside'); box.id = 'corpBannerV145'; box.className = 'corp-banner-v145';
-    box.innerHTML = '<div><b>🎁 Подарки сотрудникам и партнёрам</b><p>Опиши задачу — поставщики сами предложат цены. Счёт, НДС, логотип и упаковка — в одном заказе.</p><button type="button" class="btn" data-corp-open-v145>Разместить заказ</button></div><button type="button" class="corp-banner-close-v145" aria-label="Закрыть баннер" data-corp-banner-close-v145>×</button>';
+    box.innerHTML = '<div><b>🎁 Подарки сотрудникам и партнёрам</b><p>Опишите задачу — поставщики предложат цены. Счёт, НДС, логотип и упаковка — в одном заказе.</p><button type="button" class="btn" data-corp-open-v145>Разместить заказ</button></div><button type="button" class="corp-banner-close-v145" aria-label="Закрыть баннер" data-corp-banner-close-v145>×</button>';
     (document.getElementById('heroV64') || home.firstElementChild).after(box);
   }
   function decorate() {
