@@ -19,8 +19,10 @@
   const say = text => { if (typeof toast === 'function') toast(text); };
   const me = () => (typeof user !== 'undefined' && user ? user.id : null);
   const FN = 'gimi_offer_updates_v124';
-  const POLL = 20000;          // пока открыто желание или сравнение — раз в 20 секунд проверяем, не изменились ли условия
-  const MARKS_EVERY = 30000;   // отметки для «Моих дел» — не чаще раза в 30 секунд
+  const POLL_BASE = 20000;     // пока открыто желание или сравнение — раз в 20 секунд проверяем, не изменились ли условия
+  const MARKS_BASE = 30000;    // отметки для «Моих дел» — не чаще раза в 30 секунд
+  /* ГИММИ 151: пока Realtime на связи, изменения предложений приходят событием — резервная проверка реже. */
+  const POLL = () => (window.pollIntervalV151 ? pollIntervalV151(POLL_BASE, 90000) : POLL_BASE), MARKS_EVERY = () => (window.pollIntervalV151 ? pollIntervalV151(MARKS_BASE, 120000) : MARKS_BASE);
   const TICK = 500, DWELL = 2; // карточка считается показанной, если была на экране две проверки подряд (около секунды)
   const missing = error => ['PGRST202', '42883'].includes(error?.code) || /Could not find the function|does not exist/i.test(error?.message || '');
   const blank = value => value == null || value === '';
@@ -425,7 +427,7 @@
         if (!live.has(id)) queueSeen(id, revision);
       }
       for (const id of [...dwell.keys()]) if (!here.has(id)) dwell.delete(id);
-      if (visible && items.length && Date.now() - current.stateAt >= POLL) loadState(current.request);
+      if (visible && items.length && Date.now() - current.stateAt >= POLL()) loadState(current.request);
     } catch { /* следующая проверка — через полсекунды */ }
   }, TICK);
   document.addEventListener('visibilitychange', () => {
@@ -540,7 +542,7 @@
   async function loadMarks(force) {
     fresh();
     if (!me() || unavailable || typeof db === 'undefined' || !db) return;
-    if (marksBusy || (!force && Date.now() - marksAt < MARKS_EVERY)) return;
+    if (marksBusy || (!force && Date.now() - marksAt < MARKS_EVERY())) return;
     marksBusy = true; marksAt = Date.now();
     const who = me();
     try {
@@ -561,7 +563,7 @@
     } catch (error) {
       if (me() !== who) return;
       if (missing(error)) switchOff();
-      else marksAt = Date.now() - MARKS_EVERY + 5000;                            // нет связи: повторим при следующем показе, не раньше чем через 5 секунд
+      else marksAt = Date.now() - MARKS_EVERY() + 5000;                            // нет связи: повторим при следующем показе, не раньше чем через 5 секунд
     } finally { marksBusy = false; }
   }
   function watchActivity() {
@@ -574,6 +576,8 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchActivity); else watchActivity();
   setInterval(() => { try { fresh(); if (document.visibilityState === 'visible' && !overlayOpen()) loadMarksIfShown(); } catch {} }, 5000);
+  /* ГИММИ 151: предложение изменилось (Realtime) — сразу проверяем условия открытого желания и отметки «Моих дел». */
+  document.addEventListener('gimmi:live', event => { try { const d = event.detail || {}; if (d.table !== 'offers' || d.type !== 'UPDATE') return; fresh(); if (session && overlayOpen() && session.request === d.row?.request_id) loadState(session.request); else if (!overlayOpen() && activityShown()) loadMarks(true); } catch {} });
 
   /* ---------- Нажатия ---------- */
   document.addEventListener('click', event => {

@@ -269,7 +269,7 @@
   let refreshedAt = Date.now();
   const quiet = () => !document.querySelector('.overlay.show') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
   function autoRefresh() {
-    if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - refreshedAt < 90000 || !quiet() || typeof refreshAll !== 'function') return;
+    if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - refreshedAt < (window.pollIntervalV151 ? pollIntervalV151(90000, 300000) : 90000) || !quiet() || typeof refreshAll !== 'function') return;
     refreshedAt = Date.now();
     try { Promise.resolve(refreshAll()).catch(() => {}); } catch { /* повтор — при следующем возвращении */ }
   }

@@ -1,1 +1,316 @@
-// ГИММИ 151: модуль data (заполняется в рамках реализации пунктов аудита).
+/* ГИММИ 151 (CL-051, CL-052): единый слой работы с данными.
+   • gData.query(key, loader, {ttl, scope:'user'|'public', tags:[], swr}) — кэш с коротким сроком жизни, объединение одинаковых
+     одновременных запросов, повтор при временных сбоях. Ключ личных данных включает id пользователя.
+   • gData.invalidate(tagOrPrefix) — сбросить записи по тегу (имя таблицы, 'requests', 'offers'…) или по началу ключа; '*' — всё.
+   • gData.clear() — полная очистка (смена аккаунта, выход). gData.stats() — счётчики для проверки.
+   • Клиент Supabase оборачивается в момент создания (window.supabase.createClient):
+     – db.rpc для белого списка ЧИТАЮЩИХ функций (все STABLE в снимке схемы v150.1 — Postgres не даёт им ничего менять)
+       кэшируется на несколько секунд и схлопывает одинаковые одновременные вызовы;
+     – любой изменяющий вызов (insert/update/delete/upsert через db.from, любая функция вне белого списка) сбрасывает кэш
+       затронутых тегов до и после ответа;
+     – чтения (GET/HEAD и функции из белого списка) повторяются при сетевой ошибке, 5xx и 429 с экспоненциальной паузой;
+       изменяющие вызовы и ответы 4xx не повторяются.
+   • pollGateV151(name, normalMs, liveMs) / pollIntervalV151(normalMs, liveMs) — общий помощник для резервных опросов:
+     пока Realtime в состоянии live (window.gimmiLiveV151.state), интервалы удлиняются; иначе — прежние.
+   • При смене аккаунта кэш очищается полностью; при выходе удаляются и личные ключи localStorage/sessionStorage,
+     которые создаёт сайт (токен авторизации удаляет сам supabase-js). */
+(function () {
+  'use strict';
+  const W = typeof window !== 'undefined' ? window : globalThis;
+  if (W.gData && W.gData.version === 151) return;
+
+  const now = () => Date.now();
+  const uidNow = () => { try { return (typeof user !== 'undefined' && user && user.id) || null; } catch { return null; } };
+
+  /* ---------- Белый список читающих функций: имя → срок жизни и теги (таблицы, от которых зависит ответ).
+     ttl: 0 — ответ не хранится, но одинаковые одновременные вызовы схлопываются, временные сбои повторяются. ---------- */
+  const READ_RPC = {
+    hochu_is_admin: { ttl: 60000, tags: ['roles'] },
+    hochu_is_owner_v11: { ttl: 60000, tags: ['roles'] },
+    hochu_direct_inbox_v237: { ttl: 5000, tags: ['hochu_direct_messages_v237', 'hochu_direct_chats_v237', 'direct'] },
+    /* Статусы сделок меняет и другая сторона (этапы сделки не приходят через Realtime): только схлопывание одновременных вызовов, без хранения. */
+    gimi_states_v121: { ttl: 0, tags: ['offers', 'deals', 'requests', 'messages', 'states'] },
+    hochu_questions_v249: { ttl: 8000, tags: ['questions', 'requests'] },
+    hochu_auction_feed_v245: { ttl: 5000, tags: ['offers', 'requests', 'auction'] },
+    hochu_my_auctions_v245: { ttl: 8000, tags: ['offers', 'requests', 'auction'] },
+    hochu_saved_sellers_v247: { ttl: 15000, tags: ['saved_sellers'] },
+    hochu_crowd_deal_status_v213: { ttl: 0, tags: ['crowd'] },
+    hochu_matching_requests_v9: { ttl: 15000, tags: ['requests', 'subscriptions'] },
+    hochu_seller_reputation_v18: { ttl: 30000, tags: ['seller_reviews', 'deals'] },
+    gimi_verified_sellers_v140: { ttl: 60000, tags: ['verification'] },
+    gimi_same_counts_v108: { ttl: 15000, tags: ['requests', 'same'] },
+    gimi_wish_views_v143: { ttl: 15000, tags: ['views'] },
+    gimi_catalog_v138: { ttl: 10000, tags: ['requests', 'offers', 'catalog'] },
+    gimi_trust_stats_v142: { ttl: 60000, tags: ['stats'] },
+    gimi_photo_marks_v147: { ttl: 60000, tags: ['offer_images', 'photos'] },
+    gimi_corp_list_v145: { ttl: 15000, tags: ['corp'] },
+    gimi_corp_feed_v145: { ttl: 15000, tags: ['corp', 'requests'] },
+    gimi_request_outcomes_v117: { ttl: 15000, tags: ['requests', 'outcomes'] },
+    hochu_verification_history_v182: { ttl: 30000, tags: ['verification'] }
+  };
+  /* Изменение таблицы затрагивает и производные теги. */
+  const TABLE_TAGS = {
+    offers: ['offers', 'states', 'auction', 'catalog'], deals: ['deals', 'states', 'seller_reviews'], requests: ['requests', 'states', 'catalog', 'auction', 'same'],
+    messages: ['messages', 'states'], offer_images: ['offer_images', 'photos'], seller_reviews: ['seller_reviews'],
+    notifications: ['notifications'], hochu_direct_messages_v237: ['direct'], hochu_direct_chats_v237: ['direct']
+  };
+  /* Действия функций с параметром p_action, которые по смыслу только читают или отмечают присутствие: кэш не сбрасывают. */
+  const QUIET_ACTIONS = new Set(['heartbeat', 'presence', 'get', 'list', 'load', 'state', 'status', 'meta', 'feed', 'stats', 'summary', 'mine', 'poll', 'sync', 'history',
+    'favorites', 'hidden_list', 'block_list', 'inbox', 'capabilities', 'sample', 'actions', 'quota', 'activity']);
+  /* Функции, чей побочный эффект не касается кэшируемых данных: часы сервера, звонки, просмотры, диагностика. */
+  const QUIET_RPC = { hochu_request_clock_v248: [], hochu_calls_v38: ['calls'], gimi_wish_view_v143: ['views'], gimi_launch_v62: [] };
+
+  /* ---------- Кэш ---------- */
+  const entries = new Map();   // полный ключ → { value, until, staleUntil, tags:Set }
+  const flights = new Map();   // полный ключ → { promise, gen, stale }
+  let gen = 0;
+  const counters = { hits: 0, misses: 0, coalesced: 0, stored: 0, invalidated: 0, retries: 0, errors: 0, clears: 0, rpcCached: 0, rpcPassed: 0, writes: 0, purgedKeys: 0 };
+  const scopeKey = (key, scope, uid) => (scope === 'public' ? 'p|' : 'u|' + (uid || 'guest') + '|') + key;
+  const plainKey = full => full.slice(full.startsWith('p|') ? 2 : full.indexOf('|', 2) + 1);
+  function cloneData(value) {
+    if (value === null || typeof value !== 'object') return value;
+    try { return typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value)); } catch { return value; }
+  }
+  /* Ответ supabase-js { data, error, count, status }: копируем только данные, чтобы правки массива у одного потребителя не задели другого. */
+  function cloneResult(value) {
+    if (value && typeof value === 'object' && !Array.isArray(value) && 'data' in value && 'error' in value) return { ...value, data: cloneData(value.data) };
+    return cloneData(value);
+  }
+  const failed = value => !!(value && typeof value === 'object' && !Array.isArray(value) && 'error' in value && value.error);
+
+  /* ---------- Ошибки ---------- */
+  const errorListeners = new Set();
+  function classify(error, status) {
+    const s = Number(status ?? error?.status ?? 0) || 0, code = String(error?.code || ''), text = String(error?.message || error || '');
+    if (error?.name === 'AbortError') return { kind: 'abort', retry: false, status: s };
+    if (s === 429) return { kind: 'rate', retry: true, status: s };
+    if (s >= 500 && s !== 501) return { kind: 'server', retry: true, status: s };
+    if (!s && (error instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network|fetch failed|ECONNRESET|timed? ?out/i.test(text)) && !code) return { kind: 'network', retry: true, status: 0 };
+    if (s === 401 || code === 'PGRST301') return { kind: 'auth', retry: false, status: s };
+    if (s === 403 || code === '42501') return { kind: 'forbidden', retry: false, status: s };
+    return { kind: s ? 'client' : 'unknown', retry: false, status: s };
+  }
+  function reportError(info) {
+    counters.errors++;
+    for (const fn of errorListeners) { try { fn(info); } catch { /* слушатель не должен ломать загрузку */ } }
+    try { document.dispatchEvent(new CustomEvent('gimmi:data-error', { detail: info })); } catch { /* вне браузера */ }
+  }
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const backoff = (attempt, base, max) => Math.min(max, base * 2 ** attempt) + Math.floor(Math.random() * base / 2);
+  const online = () => { try { return navigator.onLine !== false; } catch { return true; } };
+  /* Повтор загрузчика: результат { error } или исключение — повторяем только временные сбои. */
+  async function withRetry(loader, { retries = 2, base = 400, max = 4000, signal } = {}) {
+    for (let attempt = 0; ; attempt++) {
+      let result, thrown = null;
+      try { result = await loader(); } catch (error) { thrown = error; }
+      const problem = thrown || (failed(result) ? result.error : null);
+      if (!problem) return result;
+      const info = classify(problem, thrown ? thrown.status : result.status);
+      if (!info.retry || attempt >= retries || !online() || signal?.aborted) {
+        if (info.kind !== 'abort') reportError({ kind: info.kind, status: info.status, code: String(problem?.code || '') });
+        if (thrown) throw thrown; return result;
+      }
+      counters.retries++;
+      await sleep(backoff(attempt, base, max));
+    }
+  }
+
+  async function query(key, loader, options = {}) {
+    const scope = options.scope === 'public' ? 'public' : 'user', uid = uidNow();
+    const full = scopeKey(String(key), scope, uid), ttl = Math.max(0, Number(options.ttl ?? 15000)), tags = new Set(options.tags || []);
+    const hit = entries.get(full), t = now();
+    if (!options.force && hit) {
+      if (hit.until > t) { counters.hits++; return cloneResult(hit.value); }
+      /* Устаревшее, но ещё допустимое значение отдаём сразу и обновляем в фоне. */
+      if (hit.staleUntil > t) { counters.hits++; if (!flights.has(full)) void run(); return cloneResult(hit.value); }
+    }
+    const flight = flights.get(full);
+    if (flight && flight.gen === gen && !flight.stale && !options.force) { counters.coalesced++; return flight.promise.then(cloneResult); }
+    counters.misses++;
+    return run().then(cloneResult);
+    function run() {
+      const mine = { gen, stale: false, promise: null };
+      mine.promise = (options.retry === false ? Promise.resolve().then(loader) : withRetry(loader, options))
+        .then(value => {
+          if (ttl > 0 && mine.gen === gen && !mine.stale && !failed(value)) {
+            entries.set(full, { value, until: now() + ttl, staleUntil: options.swr ? now() + ttl + Number(options.swr) : 0, tags });
+            counters.stored++;
+          }
+          return value;
+        })
+        .finally(() => { if (flights.get(full) === mine) flights.delete(full); });
+      mine.tags = tags;
+      flights.set(full, mine);
+      return mine.promise;
+    }
+  }
+
+  /* tag — тег записи или начало ключа; '*' — всё; второй аргумент: 'user' | 'public' | undefined (оба). */
+  function invalidate(tag, scope) {
+    let count = 0;
+    const match = (full, set) => {
+      if (scope === 'user' && full.startsWith('p|')) return false;
+      if (scope === 'public' && !full.startsWith('p|')) return false;
+      return tag === '*' || set?.has(tag) || plainKey(full).startsWith(String(tag));
+    };
+    for (const [full, entry] of entries) if (match(full, entry.tags)) { entries.delete(full); count++; }
+    for (const [full, flight] of flights) if (match(full, flight.tags)) { flight.stale = true; flights.delete(full); }
+    counters.invalidated += count;
+    return count;
+  }
+  function invalidateMany(tags) { let n = 0; for (const tag of new Set(tags)) n += invalidate(tag); return n; }
+  function clear(reason) {
+    gen++; entries.clear(); flights.clear(); counters.clears++;
+    try { document.dispatchEvent(new CustomEvent('gimmi:data-clear', { detail: { reason: reason || '' } })); } catch { /* вне браузера */ }
+  }
+
+  /* ---------- Личные ключи хранилища: удаляются при выходе ---------- */
+  const PERSONAL_KEYS = ['gimi_multi_v125_owner', 'gimi-photo-links-v70', 'gimi_offer_return_v115', 'gimi_contact_return_v122', 'gimi_ideas_return_v126', 'gimi_meet_return_v106', 'gimi_same_return_v108'];
+  const PERSONAL_PREFIXES = ['gimi_upload_v127:'];
+  const KEEP = /^(sb-|hochu_deletion_receipt_v31$|gimi_delete_intent_v133$)/;
+  function purgeStorage(uid) {
+    let removed = 0;
+    for (const store of [W.localStorage, W.sessionStorage]) {
+      try {
+        if (!store) continue;
+        const keys = []; for (let i = 0; i < store.length; i++) keys.push(store.key(i));
+        for (const key of keys) {
+          if (!key || KEEP.test(key)) continue;
+          if ((uid && key.includes(uid)) || PERSONAL_KEYS.includes(key) || PERSONAL_PREFIXES.some(p => key.startsWith(p))) { store.removeItem(key); removed++; }
+        }
+      } catch { /* хранилище недоступно */ }
+    }
+    counters.purgedKeys += removed;
+    return removed;
+  }
+
+  /* ---------- Обёртка клиента Supabase ---------- */
+  function stable(value) {
+    if (value === null || typeof value !== 'object') return JSON.stringify(value ?? null);
+    if (Array.isArray(value)) return '[' + value.map(stable).join(',') + ']';
+    return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + stable(value[k])).join(',') + '}';
+  }
+  function parseBody(init) { try { return typeof init?.body === 'string' ? JSON.parse(init.body) : null; } catch { return null; } }
+  function afterWrite(isRpc, name, init) {
+    if (!isRpc) return invalidateMany(TABLE_TAGS[name] || [name]);
+    if (QUIET_RPC[name]) return invalidateMany(QUIET_RPC[name]);
+    const body = parseBody(init), action = String(body?.p_action || '');
+    if (action && QUIET_ACTIONS.has(action)) return 0;
+    return invalidate('*', 'user') + invalidateMany(['requests', 'offers', 'catalog', 'auction']);   // неизвестный побочный эффект: весь личный кэш
+  }
+  function dataFetch(inner) {
+    const wrapped = async function (input, init) {
+      const url = typeof input === 'string' ? input : String(input?.url || input || '');
+      const method = String(init?.method || input?.method || 'GET').toUpperCase();
+      const m = url.match(/\/rest\/v1\/(rpc\/)?([A-Za-z0-9_]+)/);
+      if (!m) return inner(input, init);
+      const isRpc = !!m[1], name = m[2];
+      const read = method === 'GET' || method === 'HEAD' || (isRpc && Object.prototype.hasOwnProperty.call(READ_RPC, name));
+      if (!read) {
+        counters.writes++;
+        afterWrite(isRpc, name, init);                 // до ответа: параллельное чтение не возьмёт прежнее значение из кэша
+        try { return await inner(input, init); }
+        finally { afterWrite(isRpc, name, init); }      // после ответа: сбросить то, что успели прочитать во время записи
+      }
+      const response = await withRetry(async () => {
+        const res = await inner(input, init);
+        /* Ответ с временной ошибкой превращаем в «ошибку» для повтора; последний ответ возвращаем как есть. */
+        return res && (res.status === 429 || (res.status >= 500 && res.status !== 501)) ? { error: { status: res.status }, status: res.status, res } : { res };
+      }, { signal: init?.signal || undefined });
+      return response.res;
+    };
+    wrapped.__gimmiV151 = true;
+    return wrapped;
+  }
+  function attachRpc(client) {
+    if (!client || typeof client.rpc !== 'function' || client.rpc.__gimmiV151) return client;
+    const baseRpc = client.rpc.bind(client);
+    const rpc = function (fn, args, opts) {
+      const spec = Object.prototype.hasOwnProperty.call(READ_RPC, fn) ? READ_RPC[fn] : null;
+      if (!spec || opts?.head || opts?.count || gData.enabled === false) { counters.rpcPassed++; return baseRpc(fn, args, opts); }
+      counters.rpcCached++;
+      let builder = null, promise = null;
+      const raw = () => builder || (builder = baseRpc(fn, args, opts));
+      /* Повтор уже выполняет обёртка fetch, поэтому здесь retry:false. */
+      const start = () => promise || (promise = query('rpc:' + fn + ':' + stable(args || {}), () => baseRpc(fn, args, opts), { ttl: spec.ttl, scope: 'user', tags: ['rpc', fn, ...spec.tags], retry: false }));
+      return new Proxy({}, {
+        get(_, prop) {
+          if (prop === 'then') return (ok, bad) => start().then(ok, bad);
+          if (prop === 'catch') return bad => start().catch(bad);
+          if (prop === 'finally') return fn2 => start().finally(fn2);
+          /* .single(), .abortSignal() и прочее — обычный некэшированный вызов. */
+          const b = raw(), value = b[prop];
+          return typeof value === 'function' ? value.bind(b) : value;
+        }
+      });
+    };
+    rpc.__gimmiV151 = true;
+    client.rpc = rpc;
+    return client;
+  }
+  function hookSupabase(lib) {
+    lib = lib || W.supabase;
+    if (!lib || typeof lib.createClient !== 'function' || lib.createClient.__gimmiV151) return false;
+    const base = lib.createClient;
+    const createClient = function (url, key, options) {
+      const o = { ...(options || {}) }; o.global = { ...(o.global || {}) };
+      const inner = o.global.fetch || ((...a) => W.fetch(...a));
+      o.global.fetch = inner.__gimmiV151 ? inner : dataFetch(inner);
+      return attachRpc(base.call(this, url, key, o));
+    };
+    createClient.__gimmiV151 = true;
+    try { lib.createClient = createClient; } catch { return false; }
+    return true;
+  }
+
+  /* ---------- Резервные опросы ---------- */
+  const liveNow = () => { try { return W.gimmiLiveV151?.state === 'live'; } catch { return false; } };
+  const hiddenNow = () => { try { return document.visibilityState === 'hidden'; } catch { return false; } };
+  function pollIntervalV151(normalMs, liveMs) { return liveNow() ? Math.max(normalMs, liveMs || normalMs) : normalMs; }
+  const gates = new Map();
+  /* true — пора выполнить опрос. Вызывается внутри существующего setInterval: при live пропускает лишние проходы,
+     в скрытой вкладке не пускает (кроме { hidden:'allow' }). Допуск 10% — на неточность таймеров. */
+  function pollGateV151(name, normalMs, liveMs, options) {
+    if (hiddenNow() && options?.hidden !== 'allow') return false;
+    const period = pollIntervalV151(normalMs, liveMs), last = gates.get(name) || 0, t = now();
+    if (t - last < period - Math.min(period * 0.1, 5000)) return false;
+    gates.set(name, t);
+    return true;
+  }
+
+  const gData = {
+    version: 151, enabled: true,
+    query, invalidate, invalidateMany, clear, purgeStorage, classify, withRetry,
+    onError(fn) { errorListeners.add(fn); return () => errorListeners.delete(fn); },
+    stats() { return { ...counters, entries: entries.size, inflight: flights.size, generation: gen }; },
+    keys() { return [...entries.keys()].map(k => k.replace(/^u\|[^|]+\|/, 'u|…|')); },
+    readRpc: Object.freeze(Object.keys(READ_RPC)),
+    _hook: hookSupabase, _attach: attachRpc, _fetch: dataFetch, _gates: gates
+  };
+  W.gData = gData;
+  W.pollGateV151 = pollGateV151;
+  W.pollIntervalV151 = pollIntervalV151;
+  hookSupabase();
+
+  /* ---------- Смена аккаунта и выход ---------- */
+  function onAccount(before, after) {
+    if (before === after) return;
+    clear('account');
+    gates.clear();
+    if (before && !after) { purgeStorage(before); setTimeout(() => purgeStorage(before), 0); }   // повтор — после внешних обёрток
+    try { document.dispatchEvent(new CustomEvent('gimmi:account', { detail: { signedIn: !!after } })); } catch { /* вне браузера */ }
+  }
+  gData._onAccount = onAccount;
+  if (typeof setAccountV29 === 'function' && !setAccountV29.__gimmiV151) {
+    const accountBase = setAccountV29;
+    const wrapped = function (next) {
+      const before = uidNow(), after = next?.id || null;
+      const result = accountBase.apply(this, arguments);
+      onAccount(before, after);
+      return result;
+    };
+    wrapped.__gimmiV151 = true;
+    // eslint-disable-next-line no-global-assign
+    setAccountV29 = wrapped;
+  }
+})();

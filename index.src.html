@@ -536,7 +536,7 @@ async function goFromNotification(offerId,id){
  if(!offers.some(o=>o.id===offerId))return toast('Переписка больше недоступна.');
  closeModal();openChat(offerId);
 }
-setInterval(()=>{if(db&&user&&document.visibilityState==='visible'&&!$('noticePanelV36')?.closest('.overlay.show'))loadNotifications().catch(console.warn)},60000);
+setInterval(()=>{if(db&&user&&document.visibilityState==='visible'&&!$('noticePanelV36')?.closest('.overlay.show')&&(!window.pollGateV151||pollGateV151('notices',60000,300000)))loadNotifications().catch(console.warn)},60000);
 
 
 // Гимми v18.2 — верификация бизнеса. Закрытые реквизиты читают только заявитель и модераторы через RPC.
@@ -778,7 +778,7 @@ async function sendDirectMessageV237(e,id){
 function dmStartPollingV237(){
  if(dmPollTimerV237)return;
  dmPollTimerV237=setInterval(async()=>{
-  if(!user||!db||document.hidden)return;
+  if(!user||!db||document.hidden||window.pollGateV151&&!pollGateV151('dm',12000,60000))return;
   const chat=$('directMessagesV237');
   if(chat&&$('overlay')?.classList.contains('show')){
    await loadDirectMessagesV237(chat.dataset.chatId,true);

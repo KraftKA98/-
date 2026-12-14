@@ -59,4 +59,4 @@ async function openExpiredRequestNotification(id){
  }catch(error){if(user?.id===owner)toast(error.message||'Не удалось открыть желание')}
  finally{endAction('expiry-notice:'+id)}
 }
-setInterval(()=>{if(db&&document.visibilityState==='visible'){loadRequestLifetimeClock().then(()=>{if(mode==='home'||mode==='catalog'){renderHomeFeed();renderCatalog()}})}},60000);
+setInterval(()=>{if(db&&document.visibilityState==='visible'){(window.pollGateV151&&!pollGateV151('clock',300000,300000)?Promise.resolve():loadRequestLifetimeClock()).then(()=>{if(mode==='home'||mode==='catalog'){renderHomeFeed();renderCatalog()}})}},60000);

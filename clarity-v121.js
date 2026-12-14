@@ -69,7 +69,7 @@
   if (typeof document === 'undefined') return;
 
   /* ---------- Состояния с сервера ---------- */
-  const TTL = 25000;
+  const TTL_BASE = 25000, ttl = () => (window.pollIntervalV151 ? pollIntervalV151(TTL_BASE, 120000) : TTL_BASE); /* ГИММИ 151: при live события приходят сами */
   const st = { actor: null, at: 0, ok: false, deals: new Map(), offers: new Map(), loading: null, serial: 0 };
   const safe = (fn, fallback) => { try { const v = fn(); return v === undefined ? fallback : v; } catch { return fallback; } };
   const me = () => safe(() => (user ? user.id : null), null);
@@ -82,7 +82,7 @@
     const actor = me();
     if (st.actor !== actor) reset(actor);
     if (!actor || safe(() => !db, true)) return null;
-    if (!force && st.at && Date.now() - st.at < TTL) return null;
+    if (!force && st.at && Date.now() - st.at < ttl()) return null;
     if (st.loading) return st.loading;
     const serial = st.serial;
     st.loading = (async () => {
@@ -97,12 +97,12 @@
         st.deals = dealsMap; st.offers = offersMap; st.ok = true; fine = true;
       } catch { /* Статусы остаются в прежнем общем виде; следующая попытка — чуть позже. */ }
       finally {
-        if (me() === actor && serial === st.serial) { st.at = fine ? Date.now() : Date.now() - TTL + 9000; st.loading = null; schedule(); }
+        if (me() === actor && serial === st.serial) { st.at = fine ? Date.now() : Date.now() - ttl() + 9000; st.loading = null; schedule(); }
       }
     })();
     return st.loading;
   }
-  const stale = (delay = 0) => { st.at = Math.min(st.at, Date.now() - TTL + delay); };
+  const stale = (delay = 0) => { st.at = Math.min(st.at, Date.now() - ttl() + delay); };
 
   /* ---------- Желание, предложение, совместная покупка ---------- */
   const requestOf = id => list('requests').find(r => r.id === id) || null;
@@ -505,7 +505,7 @@
   function paint() {
     queued = false;
     if (st.actor !== me()) reset(me()); /* выход или смена аккаунта: состояния прежнего пользователя не используются */
-    if (me()) load(false);
+    if (me() && document.visibilityState !== 'hidden') load(false);   /* ГИММИ 151: скрытая вкладка не опрашивает; при возвращении — stale() и загрузка */
     for (const step of [paintWishCards, paintWishDetail, paintOfferCards, paintDealsList, paintDealDialog, paintNotifications, paintCrowd, paintQuota, paintDisabled]) safe(step, null);
   }
   function schedule() { if (queued) return; queued = true; requestAnimationFrame(paint); }
