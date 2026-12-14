@@ -1,5 +1,5 @@
 /* Increment VERSION whenever the application files change. Private/API data is never cached. */
-const VERSION = 'gimi-pwa-v147-20261214';
+const VERSION = 'gimi-pwa-v148-20261214';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS)));

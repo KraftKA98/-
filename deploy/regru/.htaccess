@@ -26,7 +26,7 @@ Options -Indexes
 
 <IfModule mod_headers.c>
   # Шаг 1 (первые дни после включения домена): политика только сообщает о нарушениях в консоль браузера.
-  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://vpgzqrwjttyasympoxjm.supabase.co; media-src 'self' blob: https://vpgzqrwjttyasympoxjm.supabase.co; font-src 'self' data:; connect-src 'self' https://vpgzqrwjttyasympoxjm.supabase.co wss://vpgzqrwjttyasympoxjm.supabase.co; frame-src https://oauth.telegram.org; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://vpgzqrwjttyasympoxjm.supabase.co https:; media-src 'self' blob: https://vpgzqrwjttyasympoxjm.supabase.co; font-src 'self' data:; connect-src 'self' https://vpgzqrwjttyasympoxjm.supabase.co wss://vpgzqrwjttyasympoxjm.supabase.co; frame-src https://oauth.telegram.org; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
   # Шаг 2 (когда в консоли нет нарушений): замените в строке выше имя заголовка на Content-Security-Policy.
 
   Header always set X-Content-Type-Options "nosniff"
