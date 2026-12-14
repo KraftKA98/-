@@ -1,0 +1,107 @@
+[
+ {
+  "jobid": 1,
+  "jobname": "hochu-crowd-expire-v215",
+  "schedule": "* * * * *",
+  "command": "SELECT public.hochu_crowd_expire_batch_v215();",
+  "active": true
+ },
+ {
+  "jobid": 2,
+  "jobname": "hochu-auction-notifications-v246",
+  "schedule": "* * * * *",
+  "command": "select hochu_auction_private.process_end_notices();",
+  "active": true
+ },
+ {
+  "jobid": 3,
+  "jobname": "hochu-request-expiry-v248",
+  "schedule": "* * * * *",
+  "command": "select hochu_lifetime_private.expire_due();",
+  "active": true
+ },
+ {
+  "jobid": 4,
+  "jobname": "hochu-social-business-v27",
+  "schedule": "*/5 * * * *",
+  "command": "select hochu_social_private.tick();",
+  "active": true
+ },
+ {
+  "jobid": 5,
+  "jobname": "hochu-account-deletion-v31",
+  "schedule": "* * * * *",
+  "command": "select net.http_post(url:='https://vpgzqrwjttyasympoxjm.supabase.co/functions/v1/hochu-delete-account-v31',headers:='{\"Content-Type\":\"application/json\"}'::jsonb,body:='{\"op\":\"tick\"}'::jsonb);",
+  "active": true
+ },
+ {
+  "jobid": 6,
+  "jobname": "hochu-deletion-receipts-v31",
+  "schedule": "23 3 * * *",
+  "command": "delete from hochu_deletion_private.jobs where stage='done' and finished_at<now()-interval '30 days';",
+  "active": true
+ },
+ {
+  "jobid": 7,
+  "jobname": "hochu-deal-schedule-v32",
+  "schedule": "*/5 * * * *",
+  "command": "select hochu_guidance_private.remind();",
+  "active": true
+ },
+ {
+  "jobid": 8,
+  "jobname": "hochu-calls-clean-v38",
+  "schedule": "* * * * *",
+  "command": "select hochu_calls_private.clean();",
+  "active": true
+ },
+ {
+  "jobid": 9,
+  "jobname": "gimi-stalled-deals-v59",
+  "schedule": "*/30 * * * *",
+  "command": "select gimi_journey_private.remind();",
+  "active": true
+ },
+ {
+  "jobid": 10,
+  "jobname": "gimi-launch-clean-v62",
+  "schedule": "17 * * * *",
+  "command": "select gimi_launch_private.clean()",
+  "active": true
+ },
+ {
+  "jobid": 11,
+  "jobname": "gimi-request-expiring-v143",
+  "schedule": "*/15 * * * *",
+  "command": "select gimi_v143_private.remind_expiring();",
+  "active": true
+ },
+ {
+  "jobid": 12,
+  "jobname": "gimi-photo-sweep-v147",
+  "schedule": "*/10 * * * *",
+  "command": "select gimi_v147_private.sweep()",
+  "active": true
+ },
+ {
+  "jobid": 13,
+  "jobname": "gimi-shops-match-v148",
+  "schedule": "23 * * * *",
+  "command": "select gimi_v148_private.match(300)",
+  "active": true
+ },
+ {
+  "jobid": 18,
+  "jobname": "gimmi-watch-v149",
+  "schedule": "* * * * *",
+  "command": "select gimmi_market.tick()",
+  "active": true
+ },
+ {
+  "jobid": 19,
+  "jobname": "gimmi-health-v149",
+  "schedule": "*/5 * * * *",
+  "command": "select gimmi_market.check_site()",
+  "active": true
+ }
+]
