@@ -291,18 +291,28 @@
       say('Настройки сохранены'); adminRender(); adminThumbs();
     } catch (e) { say(e?.message || 'Не удалось сохранить'); if (button?.isConnected) button.disabled = false; }
   });
-  /* Встраиваемся в прежнюю админку обёртками: её файл не меняется. */
-  if (typeof adminSectionTabs === 'function' && typeof adminSwitchSection === 'function' && typeof renderAdminPanel === 'function') {
-    const tabsBase = adminSectionTabs, switchBase = adminSwitchSection, renderBase = renderAdminPanel;
-    adminSectionTabs = function () {
-      const html = tabsBase.apply(this, arguments), button = `<button class="btn ${adminSection === 'photos' ? '' : 'ghost'}" onclick="adminSwitchSection('photos')">🖼 Проверка фото</button>`, at = html.lastIndexOf('</div>');
-      return at < 0 ? html + button : html.slice(0, at) + button + html.slice(at);
-    };
-    renderAdminPanel = function () { const result = renderBase.apply(this, arguments); if (adminSection === 'photos' && isAdm()) { adminRender(); adminThumbs(); } return result; };
-    adminSwitchSection = function (section) {
-      if (section !== 'photos') return switchBase.apply(this, arguments);
-      if (!isAdm()) return;
-      adminSection = 'photos'; renderAdminPanel(); adminLoad();
-    };
+  /* Встраиваемся в прежнюю админку обёртками: её файл не меняется. Он подгружается только при открытии админки, поэтому ждём его появления. */
+  const tabButton = () => `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'photos' ? '' : 'ghost'}" data-photo-admin-tab-v147 onclick="adminSwitchSection('photos')">🖼 Проверка фото</button>`;
+  function installAdmin() {
+    if (typeof adminSectionTabs !== 'function' || typeof adminSwitchSection !== 'function' || typeof renderAdminPanel !== 'function') return;
+    if (!adminSectionTabs.gimiV147) {
+      const tabsBase = adminSectionTabs, switchBase = adminSwitchSection, renderBase = renderAdminPanel;
+      adminSectionTabs = function () {
+        const html = tabsBase.apply(this, arguments), at = html.lastIndexOf('</div>');
+        return at < 0 ? html + tabButton() : html.slice(0, at) + tabButton() + html.slice(at);
+      };
+      adminSectionTabs.gimiV147 = true;
+      renderAdminPanel = function () { const result = renderBase.apply(this, arguments); if (adminSection === 'photos' && isAdm()) { adminRender(); adminThumbs(); } return result; };
+      adminSwitchSection = function (section) {
+        if (section !== 'photos') return switchBase.apply(this, arguments);
+        if (!isAdm()) return;
+        adminSection = 'photos'; renderAdminPanel(); adminLoad();
+      };
+    }
+    /* Админка уже нарисована до встраивания — добавляем кнопку в её ряд вкладок. */
+    const first = document.querySelector('#adminContent button[onclick^="adminSwitchSection("]');
+    if (first && !first.parentElement.querySelector('[data-photo-admin-tab-v147]')) first.parentElement.insertAdjacentHTML('beforeend', tabButton());
   }
+  new MutationObserver(() => { if (document.getElementById('adminContent')?.querySelector('button[onclick^="adminSwitchSection("]')) installAdmin(); })
+    .observe(document.body, { childList: true, subtree: true });
 })();
