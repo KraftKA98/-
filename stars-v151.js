@@ -45,7 +45,7 @@
 
   /* ---------- Плашки на своих желаниях ---------- */
   const cache = new Map();
-  let timer = 0, loading = false, again = false;
+  let timer = 0, loading = false, again = false, failures = 0;
   const own = id => signedIn() && Array.isArray(typeof requests !== 'undefined' ? requests : null) && requests.some(r => r.id === id && r.buyer_id === user.id && r.status === 'open');
   function text(info) {
     const st = info.stats || {}, n = Number(st.participants) || 0, more = Math.max(0, (Number(st.interested) || 0) - 1);
@@ -97,7 +97,15 @@
         const data = await call('for_requests', { ids: need });
         const at = Date.now();
         for (const id of need) cache.set(id, { info: data?.[id] || null, at });
-      } catch { for (const id of need) cache.set(id, { info: null, at: Date.now() - 45000 }); }
+        failures = 0;
+      } catch {
+        // Ошибка (например, запрос прервала смена аккаунта при загрузке): повторить скоро и с нарастающей паузой,
+        // а не ждать следующего изменения страницы — иначе плашка могла не появиться вовсе.
+        failures++;
+        const wait = Math.min(60000, 3000 * 2 ** (failures - 1));
+        for (const id of need) cache.set(id, { info: null, at: Date.now() - 60000 + wait });
+        again = false; schedule(wait + 50);
+      }
       finally { loading = false; if (again) { again = false; schedule(50); } }
     }
     paint();
@@ -204,5 +212,7 @@
     crowdLoadSellerDashboardV216.starsV151 = true;
   }
 
+  // Смена аккаунта (вход, выход, другой пользователь): ответы прежнего состояния не годятся.
+  document.addEventListener('gimmi:account', () => { cache.clear(); failures = 0; schedule(300); });
   window.starsV151 = { open, openMine, openDemand, call, screens, refresh: () => { cache.clear(); schedule(0); }, ICON };
 })();
