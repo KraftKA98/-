@@ -13,6 +13,8 @@ const ok = (cond, name, extra = '') => { if (cond) { pass++; console.log('  ok  
 const sqlOk = (name, fn) => { try { fn(); ok(true, name); } catch (e) { ok(false, name, e.message); } };
 const sqlDenied = (name, fn) => { try { fn(); ok(false, name, 'запрос прошёл, а должен быть отклонён'); } catch (e) { ok(/permission|denied|violates row-level|authorization|42501|not allowed|запрещ/i.test(e.message + (e.code || '')), name, e.message); } };
 const hscroll = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+// Для диагностики: элементы, выходящие за правый край окна (самые глубокие), с классами и шириной.
+const overflowers = page => page.evaluate(() => { const W = document.documentElement.clientWidth, out = []; for (const el of document.querySelectorAll('body *')) { const r = el.getBoundingClientRect(); if (r.width && r.right > W + 0.5 && getComputedStyle(el).position !== 'fixed' && ![...el.children].some(c => c.getBoundingClientRect().right > W + 0.5)) out.push(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}.${[...el.classList].slice(0, 3).join('.')} right=${Math.round(r.right)} w=${Math.round(r.width)}`); } return out.slice(0, 6).join(' ; '); });
 
 (async () => {
   const server = await S.serve(PORT);
@@ -54,7 +56,7 @@ const hscroll = page => page.evaluate(() => document.documentElement.scrollWidth
       const g = await S.openBrowser(browser, { desktop, origin: ORIGIN, context: ctxOver });
       const gp = await g.open();
       ok(await gp.locator('body').isVisible(), `${kind} ${label}: главная открывается гостю`);
-      ok((await hscroll(gp)) <= 1, `${kind} ${label}: нет горизонтальной прокрутки (гость)`, await hscroll(gp));
+      { const h = await hscroll(gp); ok(h <= 1, `${kind} ${label}: нет горизонтальной прокрутки (гость)`, h + ' px: ' + (h > 1 ? await overflowers(gp) : '')); }
       ok(/ГИММИ|Гимми/i.test(await gp.title() + await gp.locator('body').innerText()), `${kind} ${label}: название площадки на странице`);
       if (kind === 'chromium' && label === '390') {
         // Регистрация и вход через клиент сайта (стенд эмулирует Supabase Auth)
@@ -90,7 +92,7 @@ const hscroll = page => page.evaluate(() => document.documentElement.scrollWidth
       await bp.evaluate(() => closeModal());
       for (const pageName of ['catalog', 'activity', 'profile']) {
         await bp.evaluate(p => navigate(p), pageName).catch(() => {}); await bp.waitForTimeout(700);
-        ok((await hscroll(bp)) <= 1, `${kind} ${label}: нет горизонтальной прокрутки (${pageName})`, await hscroll(bp));
+        { const h = await hscroll(bp); ok(h <= 1, `${kind} ${label}: нет горизонтальной прокрутки (${pageName})`, h + ' px: ' + (h > 1 ? await overflowers(bp) : '')); }
       }
       ok(!b.pageErrors.length, `${kind} ${label}: нет ошибок JS у покупателя`, b.pageErrors.join(' || '));
       await b.ctx.close();
