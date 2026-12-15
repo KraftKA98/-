@@ -150,7 +150,7 @@ for(const city of new Set(wishes.map(w=>w.city))){
    const path=base+(c?slug(c.name)+'/':''),up=c?'../../../../':'../../../';
    if(files.has(path+'index.html'))throw Error('Совпали адреса городов');
    const label=(c?c.name+' · ':'Что хотят купить · ')+city;
-   const description='Открытые желания покупателей · '+city+'. '+rows.slice(0,3).map(w=>w.title).join(', ')+'.';
+   const description='Открытые желания покупателей · '+(c?c.name+' · ':'')+city+'. '+rows.slice(0,3).map(w=>w.title).join(', ')+'.';
    files.set(path+'index.html',page({path,depth:c?4:3,title:label+' | ГИММИ',description,
      ld:collection(rows),body:`<p class="crumbs"><a href="${up}category/">Каталог</a> › ${c?'<a href="../">'+esc(city)+'</a> › '+esc(c.name):esc(city)}</p><h1>${esc(label)}</h1><ul class="cats">${c?'':links.join('')}</ul><ul class="list">${rows.map(w=>wishCard(w,up)).join('')}</ul><a class="btn" href="${up}prodavcam/">Предложить товар местным покупателям</a>`}));
    if(c)links.push('<li><a href="./'+slug(c.name)+'/">'+esc(c.name)+'</a></li>');
