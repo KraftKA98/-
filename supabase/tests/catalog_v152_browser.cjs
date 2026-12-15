@@ -54,6 +54,7 @@ async function open(browser, who, { ctx = PHONE, dark = false } = {}) {
   return { st, page };
 }
 const card = id => `#catalogRequests > .wcard-v152[data-wish-id="${id}"]`;
+const headRow = page => page.evaluate(() => { const hd = document.getElementById('catalogFeedHeadV152'), t = hd?.querySelector('h3'), sel = hd?.querySelector('[data-sort-v152]'), sub = hd?.querySelector('.fttl-v152 > p'); if (!t || !sel) return { ok: false }; const a = t.getBoundingClientRect(), b = sel.getBoundingClientRect(), c = sub?.getBoundingClientRect(); const mid = a.top + a.height / 2; return { ok: b.top <= mid && b.bottom >= mid && b.left > a.right && (!c || c.top >= Math.min(a.bottom, b.bottom) - 1) && b.right <= hd.getBoundingClientRect().right + 1, title: Math.round(a.top), select: Math.round(b.top), sub: c && Math.round(c.top), subText: sub?.innerText }; });
 const fullText = page => page.evaluate(() => [...document.querySelectorAll('#catalogRequests > .wcard-v152')].map(c => {
   const cut = el => !!el && (el.scrollWidth > el.clientWidth + 1 || /…/.test(el.innerText));
   const pill = c.querySelector('.wtop-v152 .pill-v152'), where = c.querySelector('.wloc-v152 .where-v152'), chips = [...c.querySelectorAll('.wtop-v152 .chip')];
@@ -99,6 +100,9 @@ async function clean(tag, st, page) {
       const geo = await page.evaluate(sel => { const c = document.querySelector(sel), ph = c.querySelector('.wphoto-v152'), tt = c.querySelector('.wtitle-v152'), img = ph?.querySelector('img'); return { right: ph && tt ? ph.getBoundingClientRect().left > tt.getBoundingClientRect().left + 40 : false, img: !!img && !img.hidden && img.naturalWidth > 0 }; }, card(w1));
       check('фото справа от названия и загружено', geo.right && geo.img, geo);
       const full390 = await fullText(page);
+      const hr390 = await headRow(page);
+      check('390: «Лента желаний» и выбор порядка в одной строке, подпись ниже', hr390.ok, hr390);
+      await page.evaluate(() => document.getElementById('catalogFeedHeadV152').scrollIntoView({ block: 'center' })); await shot(page, 'head-390', false);
       check('390: категория и город целиком — без многоточий и переносов внутри', full390.length >= 3 && full390.every(x => x.cat && x.city && !x.cut && x.lines.every(n => n === 1)) && full390.some(x => x.city === 'Екатеринбург'), full390);
       check('без фото — заглушка «Без фото» справа', await page.locator(`${card(w3)} .wphoto-v152 .empty-cover-v56`).count() === 1);
       const rows1 = await oneRow(page);
@@ -213,6 +217,9 @@ async function clean(tag, st, page) {
       const rows3 = await oneRow(page);
       check('на 360 действия тоже одной строкой', rows3.length >= 2 && rows3.every(Boolean), rows3);
       const full360 = await fullText(page);
+      const hr360 = await headRow(page);
+      check('360: «Лента желаний» и выбор порядка в одной строке, подпись ниже', hr360.ok, hr360);
+      await page.evaluate(() => document.getElementById('catalogFeedHeadV152').scrollIntoView({ block: 'center' })); await shot(page, 'head-360', false);
       check('360: категория, город и статус целиком — без многоточий и переносов внутри', full360.length >= 3 && full360.every(x => x.cat && x.city && !x.cut && x.lines.every(n => n === 1)), full360);
       const tabs3 = await page.evaluate(() => [...document.querySelectorAll('#catalogTabsV152 button')].map(b => { const s = [...b.querySelectorAll('span')].find(x => getComputedStyle(x).display !== 'none'); return { t: s.textContent, cut: s.scrollWidth > s.clientWidth + 1 || /…/.test(s.innerText), h: b.offsetHeight }; }));
       check('на 360 подписи вкладок целиком (без многоточия), высота 44–48', tabs3.length === 3 && tabs3.every(x => !x.cut && x.h >= 44 && x.h <= 48), tabs3);

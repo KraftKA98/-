@@ -26,10 +26,14 @@
 #catalog[data-tab-v152] .view-row-v69 .view-toggle-v69{display:none}
 
 /* Заголовок ленты */
-.fhead-v152{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:10px 0 2px}
-.fttl-v152{min-width:0}
+/* 152.7: заголовок и выбор порядка — в одной строке, подпись (шанс, «без предложений») — под ними на всю ширину */
+.fhead-v152{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;margin:10px 0 2px}
+.fttl-v152{display:contents}
+.fhead-v152 h3{grid-column:1;grid-row:1;min-width:0}
+.fhead-v152>:not(.fttl-v152){grid-column:2;grid-row:1}
+.fhead-v152 .fttl-v152>p{grid-column:1/-1;grid-row:2}
 .fhead-v152 h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;color:var(--ink,#26362e)}
-.fhead-v152 p{margin:2px 0 0}
+.fhead-v152 p{margin:0}
 .fsort-v152{display:flex;align-items:center;gap:8px}
 .fsort-v152 select{min-height:44px;width:auto;padding:0 34px 0 12px;border-radius:14px;font-size:15px}
 
