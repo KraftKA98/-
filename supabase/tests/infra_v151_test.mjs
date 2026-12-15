@@ -131,7 +131,7 @@ function makePage({ elements = {} } = {}) {
   check('rpc: статусы сделок (ttl 0) — одновременные схлопываются, но ответ не хранится', rpcCalls === 8, rpcCalls);
   check('rpc: цепочка (.single) — обычный вызов', single.single === true && rpcCalls === 8, rpcCalls);
   /* Белый список сверяется со снимком схемы: каждая функция объявлена STABLE (Postgres не даёт такой функции изменять данные). */
-  const baseline = readFileSync(path.join(ROOT, 'supabase/schema/baseline-v150.1.sql'), 'utf8');
+  const baseline = readFileSync(path.join(ROOT, 'supabase/schema/baseline-v150.1.sql'), 'utf8')+'\n'+src('supabase/migrations/20270108100000_gimmi_catalog_v152.sql');
   const notStable = g.readRpc.filter(name => { const m = baseline.match(new RegExp('CREATE (?:OR REPLACE )?FUNCTION "?public"?\\."?' + name + '"?\\([\\s\\S]*?AS \\$', 'i')); return !m || !/\bSTABLE\b/i.test(m[0]); });
   check('rpc: белый список — только STABLE-функции из снимка схемы', g.readRpc.length >= 15 && notStable.length === 0, notStable);
 

@@ -167,7 +167,7 @@ function detailedOfferComparisonMarkup(request,selected){
 }
 async function openDetailedOfferComparison(allowSingle=false){
  const request=requests.find(r=>r.id===comparisonRequestId);if(!user||!request||request.buyer_id!==user.id)return;
- const selected=offers.filter(o=>o.request_id===request.id&&comparisonOfferIds.has(o.id));if(selected.length<(allowSingle?1:2)||selected.length>3)return;
+ const selected=offers.filter(o=>o.request_id===request.id&&comparisonOfferIds.has(o.id)).sort((a,b)=>Number(!!offerUnavailableV55(a))-Number(!!offerUnavailableV55(b)));if(selected.length<(allowSingle?1:2)||selected.length>3)return;
  if(typeof enterViewV50==='function'){const id=request.id,ids=selected.map(o=>o.id);enterViewV50('comparison:'+id,()=>{comparisonRequestId=id;comparisonOfferIds=new Set(ids);return openDetailedOfferComparison(allowSingle)})}
  modal({title:'Сравнение предложений',body:'<div id="offerComparisonDetails"></div>'});const host=$('offerComparisonDetails');if(!host)return;
  host.innerHTML=detailedOfferComparisonMarkup(request,selected);if(typeof loadComparisonPreferredV54==='function')void loadComparisonPreferredV54(request.id);loadAuctionPanel(request.id);updateAuctionControls(request.id);$('modal').scrollTop=0;for(const o of selected)loadOfferGallery(o.id);

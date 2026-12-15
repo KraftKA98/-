@@ -148,8 +148,9 @@ if (typeof document !== 'undefined') (() => {
     if (qtyLabel) qtyLabel.classList.toggle('corp-off-v145', on);
     form.querySelector('.quick-v91')?.classList.toggle('corp-off-v145', on);
     if (!on) return;
+    if(el.corp_lines153)window.lots153?.sync(form);
     const qty = Number(el.corp_qty.value), mode = el.corp_mode.value, sum = C.budget(el.corp_amount.value, qty, mode), note = box.querySelector('[data-corp-sum-v145]');
-    note.textContent = sum ? (mode === 'unit' ? `Итого за ${qty} шт.: ${rub(sum.total)}` : `Это около ${rub(sum.unit)} за штуку`) : 'Укажи количество и сумму — посчитаем второе значение сами';
+    note.textContent = el.corp_lines153?.value.trim() ? 'Итог по всем позициям без доставки' : sum ? (mode === 'unit' ? `Итого за ${qty} шт.: ${rub(sum.total)}` : `Это около ${rub(sum.unit)} за штуку`) : 'Укажи количество и сумму — посчитаем второе значение сами';
     if (sum && el.budget) el.budget.value = String(sum.total);
     // Количество самого желания — то же, что у компании: тогда бюджет и цены откликов везде считаются «за всё количество».
     // Обычная форма выключает поле количества для услуг — у корпоративного заказа оно нужно в любой категории.
@@ -211,6 +212,21 @@ if (typeof document !== 'undefined') (() => {
     const budgetLabel = form.elements.budget.closest('label') || form.elements.budget;
     budgetLabel.after(holder);
     form.corpFilesV145 = { keep: [], add: [] };
+    if(!state?.editing){
+      const box=holder.querySelector('[data-corp-fields-v145]');
+      box.insertAdjacentHTML('afterbegin',`<details class="panel153"><summary>Несколько позиций</summary>
+        <p class="small">От 2 до 50 строк. Название, количество и цена за единицу обязательны. Через точку с запятой можно добавить единицу, категорию, характеристики, комментарий, документы и номер фото. Список видят участники площадки. Не указывай контакты.</p>
+        <textarea class="field" aria-label="Список позиций" rows="4" name="corp_lines153" placeholder="Блокнот;12;350;шт&#10;Ручка;20;95;шт"></textarea>
+        <label>Загрузить CSV или TSV без заголовка<input type="file" accept=".csv,.tsv" data-import153></label>
+        <p class="small muted">Позиции будут видны в заявке. Контакты и личные документы сюда не добавляй.</p>
+        <div data-estimate153 hidden>
+          <label class="fieldset">Доставка, ₽<input type="number" name="corp_freight153" class="field" min="0" max="1000000000" step="0.01" inputmode="decimal" placeholder="Ещё неизвестна"></label>
+          <label class="fieldset" data-rate153>Ставка НДС в цене товаров, %<input type="number" name="corp_tax153" class="field" min="0" max="100" step="0.01" inputmode="decimal" placeholder="Уточнить"></label>
+          <small>Для личного расчёта. Продавцы увидят бюджет товаров без доставки.</small>
+        </div>
+        <p class="small" data-preview153 style="white-space:pre-line" aria-live="polite"></p></details>`);
+      lazyScriptV138('lots-v153.js').then(()=>{window.lots153.bind(form);syncForm(form)}).catch(()=>{box.querySelector('[data-preview153]').textContent='Список недоступен. Открой форму повторно.'});
+    }
     const original = state?.editing ? info(state.id) : null;
     const el = form.elements;
     if (original?.full) {
@@ -220,6 +236,7 @@ if (typeof document !== 'undefined') (() => {
       el.corp_qty.readOnly = Number(state.original?.quantity) > 1;
     } else if (turnOn) el.corp_on.checked = true;
     drawFiles(form); syncForm(form);
+    form.addEventListener('restore-corp-files',()=>drawFiles(form));
     const refresh = () => queueMicrotask(() => syncForm(form));
     form.addEventListener('input', refresh); form.addEventListener('change', refresh);
     el.corp_inn.addEventListener('change', () => void lookupInn(form));
@@ -231,11 +248,11 @@ if (typeof document !== 'undefined') (() => {
         if (form.corpFilesV145.keep.length + form.corpFilesV145.add.length + files.length > 5) throw Error('Можно приложить не больше 5 файлов');
         for (const file of files) form.corpFilesV145.add.push({ file, kind: await checkFile(file, ['pdf', 'png', 'jpg', 'svg']) });
       } catch (error) { toast(error.message); }
-      drawFiles(form);
+      drawFiles(form); form.dispatchEvent(new Event('input',{bubbles:true}));
     });
     holder.addEventListener('click', event => {
       const key = event.target.closest?.('[data-corp-file-remove-v145]')?.dataset.corpFileRemoveV145; if (!key) return;
-      const [kind, at] = key.split(':'); form.corpFilesV145[kind].splice(Number(at), 1); drawFiles(form);
+      const [kind, at] = key.split(':'); form.corpFilesV145[kind].splice(Number(at), 1); drawFiles(form); form.dispatchEvent(new Event('input',{bubbles:true}));
     });
     if (el.corp_on.checked && !original) void prefillCompany(form);
   }
@@ -253,7 +270,7 @@ if (typeof document !== 'undefined') (() => {
       if (!row) return;                       // желание ещё не опубликовано (например, открыт предпросмотр)
       for (const item of p.files.add) if (!item.done) item.done = await upload(item.file, item.kind, p.id, p.actor);
       const { total, unit, ...body } = p.data;
-      const { error } = await db.rpc('gimi_corp_save_v145', { p_request: p.id, p_data: { ...body, files: [...p.files.keep, ...p.files.add.map(x => x.done)] } });
+      const { error } = await db.rpc(body.lines?'gimmi_lots_v153':'gimi_corp_save_v145', { p_request: p.id,...(body.lines?{p_action:'create'}:{}), p_data: { ...body, files: [...p.files.keep, ...p.files.add.map(x => x.done)] } });
       if (error) throw error;
       pending = null;
       await loadCorp([p.id]);
@@ -282,6 +299,10 @@ if (typeof document !== 'undefined') (() => {
       syncForm(form);
       const data = readForm(form);
       if (!data) { if (pending?.id === state.id) pending = null; return true; }
+      if(form.elements.corp_lines153?.value.trim()){
+        if(!window.lots153)throw Error('Дождись загрузки списка позиций');
+        data.lines=window.lots153.read(form.elements.corp_lines153.value).lines;
+      }
       pending = { id: state.id, actor: user?.id || null, data, files: form.corpFilesV145, saving: false };
       return true;
     } catch (error) { toast(error.message); return false; }
@@ -324,6 +345,7 @@ if (typeof document !== 'undefined') (() => {
       if (preview && !preview.querySelector('.corp-preview-v145')) {
         const d = pending.data, p = document.createElement('p'); p.className = 'corp-preview-v145';
         p.textContent = `🏢 Корпоративный заказ · ${d.quantity} шт. · ${rub(d.unit)} за шт., итого ${rub(d.total)} · нужно к ${dateRu(d.need_by)} · ${d.hide_company ? 'название компании скрыто до отклика' : d.company_name}`;
+        if(d.lines)p.textContent+=' · '+d.lines.map(x=>x[0]+' × '+x[1]).join(' · ');
         preview.querySelector('article')?.append(p);
       }
       void chase();
@@ -391,6 +413,7 @@ if (typeof document !== 'undefined') (() => {
         panel?.remove();
         const box = document.createElement('section'); box.className = 'corp-page-v145'; box.dataset.corpPageV145 = id + ':' + (v.full ? 1 : 0); box.innerHTML = pageMarkup(v, r);
         ($('modal').querySelector('.request-price-v49') || host.closest('section') || host).after(box);
+        if(user&&r.status==='open')lazyScriptV138('lots-v153.js').then(()=>window.lots153.show(box,id)).catch(()=>{});
       }
       const map = extras.get(id);
       if (v && map) for (const cardEl of host.querySelectorAll('[data-offer-id]')) {

@@ -147,7 +147,7 @@ async function round(browser, cfg, n, mod) {
     && admin(`select status from gimmi_v151_safety.queue where request_id = ${q(wishId)}`) === 'appealed');
   if (n === 4) await shot(b.page, 'wish-on-review-1280-dark');
   await b.page.evaluate(() => { closeModal(); navigate('activity'); });
-  await b.page.waitForTimeout(1200);
+  await until(b.page, id => !!document.querySelector(`article.wish-card[data-wish-id="${id}"] .safety-chip-v151`), wishId, 15000);
   const chip = await b.page.evaluate(id => document.querySelector(`article.wish-card[data-wish-id="${id}"] .safety-chip-v151`)?.textContent || '', wishId);
   check('в «Моих делах» у желания статус проверки', /Обжалование|На проверке/.test(chip), chip);
 

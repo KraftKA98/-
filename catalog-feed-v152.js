@@ -44,7 +44,7 @@
   };
   let ready = false;
   const info = id => S.cards.get(id)?.info || null;
-  const chanceOf = row => { const x = info(row.id); return x && row.buyer_id !== me() ? Number(x.chance) : null; };
+  const chanceOf = row => { const x = info(row.id); return x ? Number(x.priority) : null; };
 
   /* ---------- Разметка раздела: вкладки, заголовок ленты, панель карты и созвездий ---------- */
   const tabs = document.createElement('div');
@@ -104,7 +104,7 @@
     const end = typeof purchaseEndV149 === 'function' ? purchaseEndV149(r) : '';
     if (end) {
       const today = typeof dayV149 === 'function' ? dayV149() : new Date().toISOString().slice(0, 10);
-      return ['Срок', end < today ? 'прошёл' : end === today ? 'сегодня' : 'до ' + shortDate(end)];
+      return ['Покупка', end < today ? 'прошёл' : end === today ? 'сегодня' : 'до ' + shortDate(end)];
     }
     if (r.expires_at) return ['Актуально', 'до ' + shortDate(r.expires_at)];
     return null;
@@ -115,28 +115,27 @@
     if (!showsSame(x)) return '';
     return `<div title="Отдельные активные запросы, созданные кнопкой «Хочу то же» с этой карточки"><span class="lbl-v152">Хотят то же</span><b>${Number(x.n)}</b></div>`;
   }
-  function ring(p) {
-    const c = 2 * Math.PI * 12, v = Math.max(0, Math.min(100, p));
-    return `<svg class="ring-v152" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" class="tr"/><circle cx="16" cy="16" r="12" class="fl" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}"/></svg>`;
-  }
   function dyn(r) {
     const mine = r.buyer_id === me(), x = info(r.id), cached = S.cards.has(r.id);
     const offered = !mine && typeof myOfferForRequest === 'function' && signedIn() && !!myOfferForRequest(r.id);
     if (mine) return '';
     if (!x) {
       if (cached) return '';
-      return `<div class="wmid-v152"><span class="wslots-v152 muted">${S.failedAt ? 'Сведения о предложениях сейчас недоступны' : 'Считаем предложения…'}</span></div>`;
+      return `<div class="wmid-v152"><span class="wslots-v152 muted">${S.failedAt ? 'Сведения недоступны <button class="mini-link" data-retry153>Повторить</button>' : 'Считаем предложения…'}</span></div>`;
     }
     const n = Math.max(0, Number(x.offers) || 0);
     const slots = mine ? (n ? `Предложений: <b>${n}</b>` : 'Предложений пока нет')
       : offered ? `${ic('check')}Ты уже предложил цену · всего предложений: <b>${n}</b>`
       : n ? `Предложений: <b>${n}</b> · твоё будет ${n + 1}-м` : 'Предложений пока нет — <b>твоё будет первым</b>';
-    let chance = '';
-    if (!mine && Number.isFinite(Number(x.chance))) {
-      const ch = Math.round(Number(x.chance)), factors = Array.isArray(x.factors) ? x.factors : [];
-      chance = `<details class="wchance-v152" data-chance-v152="${h(r.id)}"${S.open.has(r.id) ? ' open' : ''}><summary aria-label="Шанс сделки ${ch}%. Почему такая оценка">${ring(ch)}<span>Шанс <b>${ch}%</b></span><span class="why-l-v152">почему</span>${ic('down')}</summary>`
-        + `<div class="why-v152"><p class="small muted">Начинаем с 50% и учитываем признаки желания:</p>${factors.length ? factors.map(f => { const w = Math.round(Number(f.w) || 0); return `<div class="wf-v152${w < 0 ? ' neg' : ''}"><span class="l">${h(f.t)}</span><span class="bar"><i style="width:${Math.min(100, Math.abs(w) / 15 * 100).toFixed(0)}%"></i></span><b>${w > 0 ? '+' : '−'}${Math.abs(w)}</b></div>`; }).join('') : '<p class="small">Особых признаков нет — средняя оценка.</p>'}<p class="fn">Оценка по признакам желания, а не гарантия сделки. Итог — от 5 до 95%.</p></div></details>`;
-    }
+    const factors = (x.factors || []).filter(f=>!String(f.t).includes('срочно') || urgentV149(r));
+    const end = purchaseEndV149(r);
+    const status = end && end < dayV149() ? 'Уточнить срок' :
+      urgentV149(r) ? 'Покупка в ближайшие дни' :
+      !n ? 'Без откликов' : Date.parse(r.created_at)>Date.now()-86400000 ? 'Новое' : 'Открыто';
+    const chance = `<details class="wchance-v152" data-chance-v152="${h(r.id)}"${S.open.has(r.id)?' open':''}>
+      <summary><b>${h(status)}</b><span class="why-l-v152">почему</span>${ic('down')}</summary>
+      <div class="why-v152">${status==='Уточнить срок'?'<p>Желаемая дата прошла. Уточни планы покупателя.</p>':''}
+      ${factors.map(f=>`<p>${h(f.t)}</p>`).join('')}<p class="fn">Признаки актуальности — не гарантия сделки.</p></div></details>`;
     return `<div class="wmid-v152"><span class="wslots-v152">${slots}</span>${chance}</div>`;
   }
   /* Одна строка действий: главное действие, «Хочу то же» и «⋯» с остальным (напомнить, поделиться, скрыть). */
@@ -176,8 +175,8 @@
       + `<div class="wish-top wtop-v152"><span class="pill-v152">${h(r.category || 'Другое')}</span>${mine ? '<span class="chip">Моё</span>' : ''}${status ? `<span class="chip">${h(status)}</span>` : ''}</div>`
       + `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" onclick="showRequest('${id}')">${h(r.title)}</button></h3>`
       + `<p class="wloc-v152"><span class="where-v152"><svg class="pin-v152" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>${h(r.city || 'Город не указан')}</span><span class="ago-v152"><svg class="clock-v152" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${h(ago(r.created_at))}</span></p>`
-      + `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b></div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div></div>`
-      + `<div class="wphoto-v152">${typeof requestPhotosMarkup === 'function' ? requestPhotosMarkup(r, true) : ''}${typeof toggleFavoriteFromFeed === 'function' ? heart(r) : ''}</div></div>`
+      + `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b></div><div class="price-tools153">${heart(r)}<button type="button" aria-label="Поделиться" onclick="shareWish('${id}')">${ic('share')}</button></div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div></div>`
+      + `<div class="wphoto-v152">${typeof requestPhotosMarkup === 'function' ? requestPhotosMarkup(r, true) : ''}</div></div>`
       + (tags ? `<div class="wtags-v152">${tags}</div>` : '')
       + (html => `<div data-wdyn-v152="${id}" data-sig="${hash(html)}">${html}</div>`)(dyn(r))
       + (mine && typeof wishActivityMarkupV32 === 'function' ? wishActivityMarkupV32(r) : '')
@@ -185,20 +184,22 @@
   }
 
   /* ---------- Подмена карточки и порядок «по шансу» только в ленте желаний каталога ---------- */
+  window.clearFeed153 = () => { S.rows = []; };
   const baseMarkup = catalogMarkupV62;
   catalogMarkupV62 = function (rows, kind) {
     if (kind !== 'wishes' || !wishesKind() || !ready) return baseMarkup.apply(this, arguments);
     S.rows = rows;
-    const out = S.sort === 'chance' ? rows.map((row, i) => [row, i]).sort((a, b) => (chanceOf(b[0]) ?? -1) - (chanceOf(a[0]) ?? -1) || a[1] - b[1]).map(x => x[0]) : rows;
+    const out = S.sort === 'chance' && !remoteV138() ? rows.map((row, i) => [row, i]).sort((a, b) => (chanceOf(b[0]) ?? -1) - (chanceOf(a[0]) ?? -1) || Date.parse(b[0].created_at)-Date.parse(a[0].created_at) || String(b[0].id).localeCompare(String(a[0].id))).map(x => x[0]) : rows;
     return baseMarkup.call(this, out, kind, cardV152);
   };
 
   /* ---------- Данные карточек: число предложений, шанс и «Хочу то же» ---------- */
   async function ensureCards() {
-    if (S.loading || !dbReady() || !onCatalog() || S.tab !== 'feed' || !wishesKind()) return;
+    if (S.loading) { S.queued=true; return; }
+    if (!dbReady() || !onCatalog() || S.tab !== 'feed' || !wishesKind()) return;
     if (S.failedAt && Date.now() - S.failedAt < 60000) return;
     const now = Date.now();
-    const need = S.rows.slice(0, 600).map(r => r.id).filter(id => UUID.test(String(id)) && (!S.cards.has(id) || now - S.cards.get(id).at > 120000));
+    const need = S.rows.map(r => r.id).filter(id => UUID.test(String(id)) && (!S.cards.has(id) || now - S.cards.get(id).at > 120000));
     if (!need.length) return;
     S.loading = true;
     let changed = false;
@@ -217,7 +218,7 @@
       }
       S.failedAt = 0;
     } catch { S.failedAt = Date.now(); }
-    finally { S.loading = false; }
+    finally { S.loading = false; if(S.queued){ S.queued=false; queueMicrotask(ensureCards); } }
     if (!onCatalog() || !wishesKind()) return;
     if (changed && S.sort === 'chance') renderCatalog(); else { paintDyn(); paintHead(); }
   }
@@ -238,27 +239,30 @@
     const rows = S.rows, others = rows.filter(r => r.buyer_id !== me());
     const known = others.map(r => info(r.id)).filter(Boolean);
     const zero = known.filter(x => Number(x.offers) === 0).length;
-    const avg = known.length ? Math.round(known.reduce((s, x) => s + Number(x.chance || 0), 0) / known.length) : null;
     const v76 = page.dataset.mapV76 === '1';
-    /* 152.7: число желаний уже есть в строке фильтров ниже — здесь только шанс и «без предложений», если такие есть. */
-    const sub = !rows.length ? 'Под эти условия желаний нет' : [avg != null ? 'средний шанс ' + avg + '%' : '', zero ? 'без предложений ' + zero : '', rows.length > 600 ? 'шанс — по первым 600' : ''].filter(Boolean).join(' · ');
+    const sub = !rows.length ? '' : zero ? 'Без предложений среди загруженных · ' + zero : '';
     const html = `<div class="fttl-v152"><h3>${v76 ? 'Бюджет × конкуренция' : 'Лента желаний'}</h3>${sub ? `<p class="small muted">${h(sub)}</p>` : ''}</div>`
       + (v76 ? '<button type="button" class="btn ghost" data-v76-off-v152>Показать карточки</button>'
-        : `<label class="fsort-v152"><span class="sr-only">Порядок</span><select class="field" data-sort-v152 aria-label="Порядок желаний в ленте"><option value="default"${S.sort === 'default' ? ' selected' : ''}>По фильтрам</option><option value="chance"${S.sort === 'chance' ? ' selected' : ''}>По шансу</option></select></label>`);
+        : `<label class="fsort-v152"><span class="sr-only">Порядок</span><select class="field" data-sort-v152 aria-label="Порядок желаний в ленте"><option value="default"${S.sort === 'default' ? ' selected' : ''}>По фильтрам</option><option value="chance"${S.sort === 'chance' ? ' selected' : ''}>По приоритету</option></select></label>`);
     if (head.dataset.sig !== html) { head.innerHTML = html; head.dataset.sig = html; }
   }
 
   /* ---------- Карта спроса: соты-категории в выбранном городе за период ---------- */
   async function loadMap(force) {
     const key = S.map.days + '|' + S.map.city.toLocaleLowerCase('ru');
-    if (!dbReady() || S.map.busy || (!force && S.map.key === key && S.map.data && Date.now() - S.map.at < 60000)) return;
-    S.map.busy = true; S.map.failed = ''; paintMap();
+    if (!dbReady() || (S.map.busy && S.map.pending === key) || (!force && S.map.key === key && S.map.data && Date.now() - S.map.at < 60000)) return;
+    S.map.controller?.abort();
+    const controller = S.map.controller = new AbortController();
+    const turn = Symbol();
+    S.map.turn = turn; S.map.pending = key; S.map.data = null; S.map.busy = true; S.map.failed = ''; paintMap();
     try {
-      const { data, error } = await db.rpc('gimmi_catalog_v152', { p_action: 'map', p_data: { days: S.map.days, city: S.map.city } });
+      const request = db.rpc('gimmi_catalog_v152', { p_action: 'map', p_data: { days: S.map.days, city: S.map.city } });
+      const { data, error } = await loadDeadlineV601(request.abortSignal(controller.signal), 15000, () => controller.abort());
       if (error) throw error;
+      if (turn !== S.map.turn) return;
       S.map.data = data; S.map.key = key; S.map.at = Date.now();
-    } catch { S.map.failed = 'Карта спроса сейчас недоступна. Проверь интернет и повтори.'; }
-    finally { S.map.busy = false; }
+    } catch { if(turn !== S.map.turn)return; S.map.failed = 'Карта спроса сейчас недоступна. Проверь интернет и повтори.'; }
+    finally { if(turn === S.map.turn) S.map.busy = false; }
     paintMap();
   }
   function hexes(cats) {
@@ -267,20 +271,20 @@
     for (let i = 0; i < cats.length; i += cols) rows.push(cats.slice(i, i + cols));
     return `<div class="hex-v152" style="--cols:${cols}">${rows.map((row, ri) => `<div class="hexrow-v152${ri % 2 ? ' odd' : ''}">${row.map(c => {
       const n = Number(c.n) || 0, p = Math.round(18 + 72 * n / top), free = Number(c.no_offers) || 0;
-      const label = `${c.category}: ${words(n, 'желание', 'желания', 'желаний')}${free ? ', без предложений ' + free : ''}${c.budget ? ', средний бюджет ' + rub(c.budget) : ''}. Показать в ленте`;
+      const label = `${c.category}: ${words(n, 'желание', 'желания', 'желаний')}${free ? ', без предложений ' + free : ''}${c.budget ? ', медианный бюджет ' + rub(c.budget) : ''}. Показать в ленте`;
       return `<button type="button" class="hexcell-v152${p > 55 ? ' dark' : ''}" style="--p:${p}%" data-hex-v152="${h(c.category)}" aria-label="${h(label)}" title="${h(label)}"><span class="hc-name">${h(c.category)}</span><b>${n}</b>${c.budget ? `<span class="hc-sub">~${h(rub(c.budget))}</span>` : ''}${free ? `<i class="hc-free" aria-hidden="true">${free}</i>` : ''}</button>`;
     }).join('')}</div>`).join('')}</div>`;
   }
   function paintMap() {
     if (S.tab !== 'map') return;
-    const d = S.map.data, days = [[1, 'Сегодня'], [7, '7 дней'], [30, '30 дней']];
+    const d = S.map.data, days = [[1, '24 часа'], [7, '7 дней'], [30, '30 дней']];
     const cities = d && Array.isArray(d.cities) ? d.cities : [];
     const scope = S.map.city ? `в городе ${S.map.city}` : 'во всех городах';
     let body;
     if (S.map.failed) body = `<div class="empty"><p>${h(S.map.failed)}</p><button type="button" class="btn ghost" data-map-retry-v152>Повторить</button></div>`;
     else if (!d) body = '<div class="mskel-v152" aria-busy="true"><span></span><span></span><span></span></div>';
     else if (!d.cats?.length) body = `<div class="empty"><p>За этот период ${h(scope)} новых открытых желаний нет.</p><p class="small muted">Попробуй период подлиннее или другой город.</p></div>`;
-    else body = `<p class="msum-v152"><b>${words(Number(d.total) || 0, 'желание', 'желания', 'желаний')}</b> ${h(scope)} · без предложений <b>${Number(d.no_offers) || 0}</b></p>${hexes(d.cats)}<p class="small muted mlegend-v152"><span class="lg-cell"></span> темнее — больше желаний · <span class="lg-free">N</span> ещё без предложений · ~ средний бюджет. Нажми на соту — лента покажет эту категорию.</p>`;
+    else body = `<p class="msum-v152"><b>${words(Number(d.total) || 0, 'желание', 'желания', 'желаний')}</b> ${h(scope)} · без предложений <b>${Number(d.no_offers) || 0}</b></p>${hexes(d.cats)}<p class="small muted mlegend-v152"><span class="lg-cell"></span> темнее — больше желаний · <span class="lg-free">N</span> ещё без предложений · ~ медианный бюджет. Нажми на соту — лента покажет эту категорию.</p>`;
     pane.innerHTML = `<div class="phead-v152"><h3>Карта спроса</h3><p class="small muted">Что ищут покупатели прямо сейчас: только открытые желания, только числа — без имён и контактов.</p></div>`
       + `<div class="mchips-v152" role="group" aria-label="Период">${days.map(([v, l]) => `<button type="button" class="chip-v152" data-days-v152="${v}" aria-pressed="${S.map.days === v}">${l}</button>`).join('')}</div>`
       + `<div class="mchips-v152 scroll" role="group" aria-label="Город"><button type="button" class="chip-v152" data-city-v152="" aria-pressed="${!S.map.city}">Все города</button>${cities.map(c => `<button type="button" class="chip-v152" data-city-v152="${h(c.city)}" aria-pressed="${S.map.city.toLocaleLowerCase('ru') === String(c.city).toLocaleLowerCase('ru')}">${h(c.city)} <span class="muted">${Number(c.n) || 0}</span></button>`).join('')}${S.map.city && !cities.some(c => String(c.city).toLocaleLowerCase('ru') === S.map.city.toLocaleLowerCase('ru')) ? `<button type="button" class="chip-v152" data-city-v152="${h(S.map.city)}" aria-pressed="true">${h(S.map.city)}</button>` : ''}</div>`
@@ -350,6 +354,7 @@
 
   /* ---------- Действия ---------- */
   page.addEventListener('click', event => {
+    if(event.target.closest?.('[data-retry153]')){S.failedAt=0;void ensureCards();return;}
     const t = event.target.closest?.('button[data-tab-v152],[data-days-v152],[data-city-v152],[data-hex-v152],[data-map-retry-v152],[data-stars-retry-v152],[data-stars-login-v152],[data-stars-mine-v152],[data-v76-on-v152],[data-v76-off-v152]');
     if (!t || !page.contains(t)) return;
     if (t.dataset.tabV152) {

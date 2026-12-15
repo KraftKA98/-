@@ -122,7 +122,9 @@
     if (was == null) return '<p>Показать, что именно изменилось, не можем: прежние условия не сохранились. Актуальные условия — в самом предложении.</p>';
     const list = rows(was, now);
     if (!list.length) return '<p>Продавец обновил предложение. Актуальные условия — в самом предложении.</p>';
-    return `<dl class="upd-list-v124">${list.map(row => `<div><dt>${safe(row.label)}</dt><dd><span class="upd-was-v124"><span class="upd-tag-v124">Было</span>${safe(row.was)}</span><span class="upd-now-v124"><span class="upd-tag-v124">Стало</span>${safe(row.now)}</span></dd></div>`).join('')}</dl>`;
+    const price = list.find(row => row.label === 'Цена продавца');
+    const summary = price ? `<p class="upd-price-v153">Цена продавца · ${safe(price.was)} → <strong>${safe(price.now)}</strong></p>` : '';
+    return `${summary}<dl class="upd-list-v124">${list.filter(r=>r!==price).map(row => `<div><dt>${safe(row.label)}</dt><dd><span class="upd-was-v124"><span class="upd-tag-v124">Было</span>${safe(row.was)}</span><span class="upd-now-v124"><span class="upd-tag-v124">Стало</span>${safe(row.now)}</span></dd></div>`).join('')}</dl>`;
   }
 
   /* ---------- Состояние ---------- */
@@ -167,7 +169,7 @@
   function inner(id, mark, place) {
     const offer = offerById(id), open = opened.has(id), bodyId = `upd-${place}-${id}`;
     const chosen = typeof deals !== 'undefined' && deals.some(d => d.offer_id === id);
-    return `<p class="upd-head-v124">${place === 'compare' ? `<b class="upd-name-v124">${safe(sellerName(offer))}</b>` : ''}<span class="upd-chip-v124">Предложение обновлено</span>${mark.changed_at ? `<span class="upd-when-v124">изменено ${safe(when(mark.changed_at))}</span>` : ''}</p>`
+    return `<p class="upd-head-v124">${place === 'compare' ? `<b class="upd-name-v124">${safe(sellerName(offer))}</b>` : ''}<span class="upd-chip-v124">Предложение обновлено</span>${Number.isInteger(mark.revision) ? `<span class="upd-when-v124">Версия ${mark.revision}</span>` : ''}${mark.changed_at ? `<span class="upd-when-v124">изменено ${safe(when(mark.changed_at))}</span>` : ''}</p>`
       + (mark.live ? '<p class="upd-live-v124">Продавец изменил условия, пока уже открывали. На экране уже новые условия — раскрой «Было → Стало», чтобы сравнить.</p>' : '')
       + `<button type="button" class="upd-toggle-v124" data-upd-toggle-v124="${safe(id)}" aria-expanded="${open}" aria-controls="${bodyId}" aria-label="Что изменилось: было и стало">Было → Стало</button>`
       + `<div class="upd-body-v124" id="${bodyId}"${open ? '' : ' hidden'}>${diffMarkup(mark.was, mark.now)}${chosen ? '<p class="upd-note-v124">Сделка идёт на условиях, согласованных при выборе продавца: эта правка их не меняет.</p>' : ''}</div>`;

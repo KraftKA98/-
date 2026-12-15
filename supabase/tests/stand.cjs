@@ -7,7 +7,7 @@ const { devices } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '../..');
 const HOST = 'https://vpgzqrwjttyasympoxjm.supabase.co';
-const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: process.env.STAND_DB || 'gimi_full' };
+const env = { ...process.env, PGHOST: process.env.PGHOST || '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: process.env.STAND_DB || 'gimi_full' };
 const q = text => "'" + String(text).replace(/'/g, "''") + "'";
 const ident = name => { if (!/^[a-z_][a-z0-9_]*$/i.test(name)) throw Object.assign(Error('bad identifier ' + name), { code: 'PGRST100' }); return '"' + name + '"'; };
 function psql(sql) {
@@ -160,6 +160,7 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
   if (process.env.STAND_CSP) { await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.log('CSPV ' + JSON.stringify({ d: e.effectiveDirective, u: String(e.blockedURI).slice(0, 120), s: String(e.sourceFile || '').split('/').pop().slice(0, 60), l: e.lineNumber, m: e.disposition, x: String(e.sample || '').slice(0, 60) }))));
     ctx.on('console', m => { const t = m.text(); if (t.startsWith('CSPV ') && process.env.STAND_CSP_LOG) fs.appendFileSync(process.env.STAND_CSP_LOG, t.slice(5) + '\n'); }); }
   if (startAs) await ctx.addInitScript(v => { try { if (!sessionStorage.getItem('stand-init')) { sessionStorage.setItem('stand-init', '1'); localStorage.setItem('sb-vpgzqrwjttyasympoxjm-auth-token', v); } } catch {} }, JSON.stringify(session(startAs)));
+  if(process.env.STAND_SUPABASE_JS) await ctx.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2",route=>route.fulfill({path:process.env.STAND_SUPABASE_JS,contentType:"application/javascript",headers:{"access-control-allow-origin":"*"}}));
   await ctx.routeWebSocket(/supabase\.co/, () => { /* realtime на стенде не подключается */ });
   await ctx.route(HOST + '/**', async route => {
     const request = route.request(), url = new URL(request.url()), method = request.method(), cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': '*' };

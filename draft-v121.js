@@ -96,7 +96,7 @@
     }
     for (const [name, value] of Object.entries(fields)) {
       const el = form.elements.namedItem(name);
-      if (!el || ['category', 'categoryParent', 'categoryChild'].includes(name) || el.type === 'file' || el instanceof RadioNodeList) continue;
+      if (!el || ['category', 'categoryParent', 'categoryChild'].includes(name) || el.type === 'file') continue;
       if (el.type === 'checkbox') el.checked = value === true; else el.value = String(value ?? '');
     }
     state.id = draft.id;

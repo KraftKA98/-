@@ -31,6 +31,7 @@ addEventListener('unhandledrejection',()=>sampleV149('app',0,true));
 let catalogStart149=null;
 const baseNavigate149=navigate;
 navigate=function(p){
+ const at153=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>window.measure153?.('View',performance.now()-at153)));
  if(p==='catalog')catalogStart149=performance.now();
  return baseNavigate149.apply(this,arguments);
 };
@@ -57,6 +58,7 @@ async function healthV149(){
   <p class="small muted">После двух сбоев подряд оповестим администратора в Гимми.</p>
   <h3>Скорость за 24 часа</h3><p class="small muted">Выборочные замеры. Среднее время успешных операций и количество ошибок.</p>
   ${['ios','android','desktop','other'].map(k=>{const rows=(d.perf||[]).filter(x=>x.device===k);return rows.length?`<div class="hint149"><b>${labels[k]}</b>${rows.map(x=>`<p>${labels[x.task]} · ${x.task==='app'?x.failed:(x.ms==null?'—':x.ms+' мс')+' · ошибок '+x.failed+' из '+x.n}</p>`).join('')}</div>`:''}).join('')||'Пока нет замеров'}
+  <details class="panel153" ontoggle="if(this.open)lazyScriptV138('account-v153.js').then(()=>report153(this.lastElementChild)).catch(()=>this.lastElementChild.textContent='Данные недоступны')"><summary>Скорость · p75 и p95</summary><div>Загрузка…</div></details>
   <button class="btn ghost block" onclick="healthV149()">Обновить</button>`;
  }catch(e){panel.textContent='Статистика недоступна. Проверь права и подключение.'}
 }

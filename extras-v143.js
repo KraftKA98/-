@@ -89,7 +89,7 @@
     if (head.parentElement.querySelector(':scope > [data-safe-v143]')) return;
     const note = document.createElement('aside');
     note.className = 'safe-v143'; note.dataset.safeV143 = ''; note.setAttribute('aria-label', 'Памятка о безопасной сделке');
-    const folded = store.get(SAFE_KEY) === '1'; note.dataset.folded = folded ? '1' : '0'; note.innerHTML = SAFE_HTML(folded);
+    const folded = store.get(SAFE_KEY) === '1' || (window.visualViewport?.height || innerHeight) < 700; note.dataset.folded = folded ? '1' : '0'; note.innerHTML = SAFE_HTML(folded);
     head.after(note);
   }
   document.addEventListener('click', event => {

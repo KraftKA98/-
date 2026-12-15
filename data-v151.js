@@ -25,6 +25,7 @@
   /* ---------- Белый список читающих функций: имя → срок жизни и теги (таблицы, от которых зависит ответ).
      ttl: 0 — ответ не хранится, но одинаковые одновременные вызовы схлопываются, временные сбои повторяются. ---------- */
   const READ_RPC = {
+    gimmi_catalog_v152: { ttl: 8000, tags: ['requests', 'offers', 'catalog'] },
     hochu_is_admin: { ttl: 60000, tags: ['roles'] },
     hochu_is_owner_v11: { ttl: 60000, tags: ['roles'] },
     hochu_direct_inbox_v237: { ttl: 5000, tags: ['hochu_direct_messages_v237', 'hochu_direct_chats_v237', 'direct'] },
@@ -82,6 +83,7 @@
   const errorListeners = new Set();
   function classify(error, status) {
     const s = Number(status ?? error?.status ?? 0) || 0, code = String(error?.code || ''), text = String(error?.message || error || '');
+    if (error?.name === 'TimeoutError') return {kind:'timeout',retry:true,status:s};
     if (error?.name === 'AbortError') return { kind: 'abort', retry: false, status: s };
     if (s === 429) return { kind: 'rate', retry: true, status: s };
     if (s >= 500 && s !== 501) return { kind: 'server', retry: true, status: s };
@@ -203,6 +205,7 @@
       if (!m) return inner(input, init);
       const isRpc = !!m[1], name = m[2];
       const read = method === 'GET' || method === 'HEAD' || (isRpc && Object.prototype.hasOwnProperty.call(READ_RPC, name));
+      if (isRpc && name === 'gimmi_pure_v153') return inner(input,init);
       if (!read) {
         counters.writes++;
         afterWrite(isRpc, name, init);                 // до ответа: параллельное чтение не возьмёт прежнее значение из кэша
@@ -210,7 +213,10 @@
         finally { afterWrite(isRpc, name, init); }      // после ответа: сбросить то, что успели прочитать во время записи
       }
       const response = await withRetry(async () => {
-        const res = await inner(input, init);
+        const signal = init?.signal || input?.signal;
+        const bounded=typeof AbortSignal!=='undefined' && AbortSignal.any && AbortSignal.timeout;
+        const res = await inner(input, bounded ? {...init,signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(12000)])} : init);
+        if(res.status>=400)W.measure153?.('APIError',1);
         /* Ответ с временной ошибкой превращаем в «ошибку» для повтора; последний ответ возвращаем как есть. */
         return res && (res.status === 429 || (res.status >= 500 && res.status !== 501)) ? { error: { status: res.status }, status: res.status, res } : { res };
       }, { signal: init?.signal || undefined });

@@ -232,11 +232,15 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
     if (mineBusy) { if (force) mineAgain = true; return mineBusy; }
     if (!force && Date.now() - mineAt < 20e3) return Promise.resolve();
     mineAt = Date.now();
+    const owner = me();
     mineBusy = rpc('mine').then(out => {
+      if (!owner || owner !== me()) return;
       const next = new Map((out || []).map(x => [x.target_id, x]));
       const fresh = [...next.values()].find(x => x.status === 'pending' && !mine.has(x.target_id) && !announced.has(x.target_id) && (mineLoaded || Date.now() - Date.parse(x.updated_at) < 120e3));
       for (const id of next.keys()) announced.add(id);
+      const moved = [...new Set([...mine.keys(), ...next.keys()])].some(id => reviewing(mine.get(id)) !== reviewing(next.get(id)));
       mine = next; mineLoaded = true; schedule();
+      if (moved && typeof mode !== 'undefined' && mode === 'activity' && activityMode === 'requests') renderActivityV34();
       /* Публикация ушла на проверку: говорим об этом вместо «Опубликовано» (после общего сообщения формы). */
       if (fresh) setTimeout(() => say(fresh.kind === 'request'
         ? 'Желание отправлено на проверку: пока его видите только вы. Результат придёт в уведомлениях.'
@@ -341,5 +345,7 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Ва�
     if (adminEl && adminEl.querySelector('button[onclick^="adminSwitchSection("]')) { let adm = false; try { adm = typeof isAdmin !== 'undefined' && !!isAdmin; } catch {} if (adm) loadAdmin(); }
   }).observe(document.body, { childList: true, subtree: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+  function reviewing(item) { return item?.kind === 'request' && ['pending','appealed'].includes(item.status); }
+  api.reviewing = id => reviewing(mine.get(id));
   api.loadMine = loadMine; api.loadRules = loadRules; api.flags = flags;
 })();

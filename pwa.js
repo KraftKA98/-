@@ -1,6 +1,6 @@
 (() => {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('PWA: регистрация недоступна', error));
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(error => console.warn('PWA: регистрация недоступна', error));
   if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
   const style = document.createElement('style');
   style.textContent = '.pwa-install{position:fixed;z-index:18;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));width:min(92vw,480px);box-sizing:border-box;background:#34473d;color:#fff;padding:16px;border-radius:18px;box-shadow:0 8px 35px #0003;font:14px system-ui}.pwa-install p{margin:8px 0 12px;line-height:1.5}.pwa-install button{background:#f4f3ed;color:#26352f;padding:11px 15px;border:0;border-radius:10px;font:inherit;cursor:pointer}.pwa-install .pwa-close{float:right;background:transparent;color:white;font-size:22px;padding:0 3px}';

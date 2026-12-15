@@ -4,7 +4,7 @@
   let work = null;
   const load = () => work || (work = new Promise((ok, fail) => {
     const s = document.createElement('script');
-    s.src = './catalog-feed-v152.js?v=152.7';
+    s.src = './catalog-feed-v152.js?v=153.0.0';
     s.onload = ok;
     s.onerror = () => { s.remove(); work = null; fail(); };
     document.head.append(s);

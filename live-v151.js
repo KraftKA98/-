@@ -94,9 +94,13 @@
   function notices() {
     later('notices', 500, () => {
       if (!me()) return;
-      /* Пока открыта панель уведомлений, её не перерисовываем (как и прежний опрос) — только счётчик. */
-      if (el('noticePanelV36')?.closest('.overlay.show')) { call('updateBadge'); return; }
-      Promise.resolve(call('loadNotifications')).finally(() => call('updateBadge'));
+      const uid = me(), panel = el('noticePanelV36');
+      Promise.resolve(call('loadNotifications')).then(() => {
+        if (uid !== me() || !panel?.isConnected || !panel.closest('.overlay.show')) return;
+        const top = el('modal')?.scrollTop;
+        call('renderNotificationsV36');
+        if (top != null && el('modal')) el('modal').scrollTop = top;
+      }).catch(() => {}).finally(() => call('updateBadge'));
     });
   }
   function direct(chatId) {

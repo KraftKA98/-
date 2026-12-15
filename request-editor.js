@@ -156,6 +156,7 @@ async function submitRequestEditor(event){
     await refreshAll();
     if(!requests.some(request=>request.id===saved.id))requests.unshift(saved);
     showRequest(saved.id);
+    if(createdNow)published153(saved);
     const message=(createdNow?'Желание опубликовано':'Изменения сохранены')+(failed?`. Не загрузилось фото: ${failed}. Их можно добавить через редактирование.`:'');
     if(failed){const notice=document.createElement('p');notice.className='notice';notice.textContent=message;$('modal').append(notice)}
     if(sharingWarning){const note=document.createElement('p');note.className='notice';note.setAttribute('role','alert');note.textContent=sharingWarning;$('modal').append(note)}
@@ -163,6 +164,7 @@ async function submitRequestEditor(event){
   }catch(error){
     if(typeof cleanRequestUploadsV54!=='function')await removeUnreferencedRequestPhotos(uploaded);
     state.busy=false;
+    window.measure153?.('PublishError',1);
     const message=(createdNow?'Желание уже опубликовано, но фото не сохранены. Повтори сохранение. ':'')+(error.message||'Не удалось сохранить');
     const host=$('requestEditorError');if(host){host.textContent=message;host.hidden=false}
     if(createdNow){const button=form.querySelector('[type="submit"]');if(button)button.textContent='Сохранить изменения'}

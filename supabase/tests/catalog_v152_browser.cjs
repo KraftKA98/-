@@ -93,7 +93,7 @@ async function clean(tag, st, page) {
       check('карточка: категория, город, бюджет', /Телефоны и аксессуары/.test(t1) && /Екатеринбург/.test(t1) && /до 98 000/.test(t1), t1);
       check('нет предложений — «твоё будет первым», у велосипеда «Предложений: 1 · твоё будет 2-м»', /твоё будет первым/.test(t1) && /Предложений: 1 · твоё будет 2-м/.test(t2), [t1, t2]);
       const ch1 = await page.locator(`${card(w1)} .wchance-v152 summary b`).textContent();
-      check('шанс на карточке совпадает с расчётом сервера', ch1 === server_cards[w1].chance + '%', [ch1, server_cards[w1].chance]);
+      check('статус на карточке совпадает с расчётом сервера', ch1 === 'Без откликов' && server_cards[w1].offers===0, [ch1, server_cards[w1].chance]);
       await page.locator(`${card(w1)} .wchance-v152 summary`).click();
       const why = await text(page, `${card(w1)} .why-v152`);
       check('«почему» раскрывает признаки и честную оговорку', /Пока нет предложений/.test(why) && /Есть фото/.test(why) && /не гарантия/.test(why), why);
@@ -107,7 +107,7 @@ async function clean(tag, st, page) {
       check('без фото — заглушка «Без фото» справа', await page.locator(`${card(w3)} .wphoto-v152 .empty-cover-v56`).count() === 1);
       const rows1 = await oneRow(page);
       check('действия карточки — одной строкой, без отдельного ряда значков', rows1.length >= 3 && rows1.every(Boolean), rows1);
-      check('сердечко «В избранное» — на фото', await page.locator(`${card(w1)} .wphoto-v152 .wfav-v152`).count() === 1 && await page.locator(`${card(w1)} .wacts-v152 .card-icon-v45`).count() === 0);
+      check('сердечко «В избранное» — рядом с ценой', await page.locator(`${card(w1)} .price-tools153 .wfav-v152`).count() === 1 && await page.locator(`${card(w1)} .wacts-v152 .card-icon-v45`).count() === 0);
       await page.locator(`${card(w3)} .wmore-v152 > summary`).click();
       const menu = await text(page, `${card(w3)} .wmenu-v152`);
       check('«⋯» открывает «Поделиться» и «Скрыть из ленты»', /Поделиться/.test(menu) && /Скрыть из ленты/.test(menu), menu);
@@ -175,9 +175,9 @@ async function clean(tag, st, page) {
       await page.selectOption('[data-sort-v152]', 'chance');
       await page.waitForTimeout(600);
       const order = await page.$$eval('#catalogRequests > .wcard-v152', c => c.map(x => x.dataset.wishId));
-      const want = [...ids].sort((a, b) => server_cards[b].chance - server_cards[a].chance);
+      const want = [...ids].sort((a, b) => server_cards[b].priority - server_cards[a].priority || ids.indexOf(b)-ids.indexOf(a));
       check('порядок «Сначала высокий шанс» совпадает с оценками сервера', JSON.stringify(order.filter(id => ids.includes(id))) === JSON.stringify(want), [order, want]);
-      check('заголовок ленты: средний шанс, число желаний — в строке фильтров (без повтора)', /3 желания/.test(await text(page, '#catalogFilterSummary')) && !/\d+ желани/.test(await text(page, '#catalogFeedHeadV152')) && /средний шанс \d+%/.test(await text(page, '#catalogFeedHeadV152')), await text(page, '#catalogFeedHeadV152'));
+      check('заголовок ленты: без процентов, число желаний — в строке фильтров (без повтора)', /3 желания/.test(await text(page, '#catalogFilterSummary')) && !/\d+ желани/.test(await text(page, '#catalogFeedHeadV152')) && /Без предложений среди загруженных/.test(await text(page, '#catalogFeedHeadV152')), await text(page, '#catalogFeedHeadV152'));
       const cols = await page.evaluate(() => getComputedStyle(document.getElementById('catalogRequests')).gridTemplateColumns.split(' ').length);
       check('на компьютере — несколько колонок карточек', cols >= 2, cols);
       await shot(page, '4-seller-feed-1280');
@@ -213,7 +213,7 @@ async function clean(tag, st, page) {
       const own = await text(page, card(w1));
       check('своё желание: без шанса и чужих подсказок, с «Открыть желание»', !/Шанс/.test(own) && !/твоё будет/.test(own) && /Открыть желание/.test(own), own);
       const other = await text(page, card(w3));
-      check('чужое желание: шанс и «Хочу то же»', /Шанс \d+%/.test(other) && /Хочу то же/.test(other), other);
+      check('чужое желание: шанс и «Хочу то же»', /Без откликов|Открыто|Новое/.test(other) && /Хочу то же/.test(other), other);
       const rows3 = await oneRow(page);
       check('на 360 действия тоже одной строкой', rows3.length >= 2 && rows3.every(Boolean), rows3);
       const full360 = await fullText(page);

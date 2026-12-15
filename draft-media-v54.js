@@ -9,11 +9,11 @@ function openDraftDatabaseV54(){
 async function draftMediaTransactionV54(mode,action){const db=await openDraftDatabaseV54();return new Promise((resolve,reject)=>{const tx=db.transaction('media',mode),request=action(tx.objectStore('media'));let result;request.onsuccess=()=>result=request.result;tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error||request.error||Error('Не удалось сохранить фото'));tx.onabort=()=>reject(tx.error||Error('Сохранение фото прервано'))})}
 function queueDraftMediaV54(key,job){const previous=draftMediaQueuesV54.get(key)||Promise.resolve();const next=previous.catch(()=>{}).then(job);draftMediaQueuesV54.set(key,next);next.finally(()=>{if(draftMediaQueuesV54.get(key)===next)draftMediaQueuesV54.delete(key)}).catch(()=>{});return next}
 function persistDraftMediaV54(kind,b){
- const state=b.state,files=(kind==='wish'?orderedRequestItemsV54(state).filter(x=>x.kind==='new').map(x=>x.item.file):state.photos.map(p=>p.file)),id=state.id||state.token,key=draftKeyV52(kind,b.actor),signature=JSON.stringify([id,files.map(f=>[f.name,f.size,f.lastModified])]);
+ const state=b.state,files=(kind==='wish'?orderedRequestItemsV54(state).filter(x=>x.kind==='new').map(x=>x.item.file):state.photos.map(p=>p.file)),id=state.id||state.token,key=draftKeyV52(kind,b.actor),docs=kind==='wish'?(b.form.corpFilesV145?.add||[]).slice():[],signature=JSON.stringify([id,docs.map(x=>[x.kind,x.file.name,x.file.size,x.file.lastModified]),files.map(f=>[f.name,f.size,f.lastModified])]);
  const show=text=>{if(!b.done&&user?.id===b.actor&&b.form.isConnected)b.status.textContent=text};
  if(draftMediaSignaturesV54.get(key)===signature){show('Текст и фото черновика сохраняются на этом устройстве.');return}
  draftMediaSignaturesV54.set(key,signature);show('Текст сохранён. Сохраняем фото на устройстве…');
- void queueDraftMediaV54(key,()=>draftMediaTransactionV54('readwrite',store=>store.put({key,id,files,updated:Date.now()}))).then(()=>{if(draftMediaSignaturesV54.get(key)===signature)show('Текст и фото черновика сохранены на этом устройстве.')}).catch(()=>{if(draftMediaSignaturesV54.get(key)===signature)draftMediaSignaturesV54.delete(key);show('Текст сохранён, но фото не удалось сохранить на устройстве. После перезагрузки выбери их заново.')});
+ void queueDraftMediaV54(key,()=>draftMediaTransactionV54('readwrite',store=>store.put({key,id,files,docs,updated:Date.now()}))).then(()=>{if(draftMediaSignaturesV54.get(key)===signature)show('Текст и фото черновика сохранены на этом устройстве.')}).catch(()=>{if(draftMediaSignaturesV54.get(key)===signature)draftMediaSignaturesV54.delete(key);show('Текст сохранён, но фото не удалось сохранить на устройстве. После перезагрузки выбери их заново.')});
 }
 function deleteDraftMediaV54(kind,actor){const key=draftKeyV52(kind,actor);draftMediaSignaturesV54.delete(key);void queueDraftMediaV54(key,()=>draftMediaTransactionV54('readwrite',store=>store.delete(key))).catch(()=>{})}
 const restoreDraftBaseV54=restoreLocalDraftV52;
@@ -23,6 +23,10 @@ restoreLocalDraftV52=async function(b,kind,saved){
  if(b.done||user?.id!==actor||!b.form.isConnected||(kind==='wish'?requestEditorState:crowdDraftV43)!==state)return false;
  if(JSON.stringify(draftFieldsV52(b.form))!==fingerprint){b.status.textContent='Форма изменилась. Нажми «Продолжить черновик» ещё раз, если хотите заменить введённые поля.';return false}
  if(record?.id===saved.id&&Array.isArray(record.files))localDraftPhotosV52.set(draftKeyV52(kind,actor),record.files.filter(f=>f instanceof Blob&&f.size>0));
+ if(kind==='wish'&&record?.id===saved.id&&Array.isArray(record.docs)&&b.form.corpFilesV145){
+   b.form.corpFilesV145.add=record.docs.filter(x=>x.file instanceof File).slice(0,5);
+   b.form.dispatchEvent(new Event('restore-corp-files'));
+ }
  restoreDraftBaseV54(b,kind,saved);
  b.status.textContent='Черновик восстановлен'+(record?.files?.length?' вместе с фото.':'.')+' Проверь его перед публикацией.';
  return true;

@@ -1,0 +1,55 @@
+// Only the local Postgres stand, same signed CDN bytes via optional STAND_SUPABASE_JS.
+const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:assert/strict');
+(async()=>{
+ const port=Number(process.env.STAND_PORT||8956), origin='http://localhost:'+port+'/', server=await S.serve(port);
+ const u=S.addUser('u153'), b=S.addUser('buyer153');
+ S.admin(`set session_replication_role=replica;insert into public.requests (buyer_id,title,description,category,city,budget,created_at,expires_at,status) values ('${b.id}','Самокат для города','Срок покупки: Сегодня\nДата выбора срока: 2000-01-01','Спорт и отдых','Екатеринбург',35000,now()-interval '2 days',now()+interval '30 days','open');set session_replication_role=origin`);
+ try{for(const kind of ['chromium','webkit','firefox']){
+  const browser=await pw[kind].launch();
+  try{
+   const st=await S.openBrowser(browser,{origin,startAs:u,context:{permissions:[],isMobile:kind!=="firefox",hasTouch:kind!=="firefox",viewport:{width:390,height:844}}});
+   const p=await st.open();
+   await p.waitForFunction(()=>!!user);await p.evaluate(()=>refreshAll());
+   await p.evaluate(()=>navigate('catalog'));
+   await p.waitForFunction(()=>document.querySelector('#catalogRequests .wchance-v152 summary b')?.textContent==='Уточнить срок');
+   assert.match(await p.textContent('#catalogRequests .wchance-v152 summary b'),/Уточнить срок/);
+   assert.ok(await p.evaluate(()=>suggestionsV58('самокат').every(v=>typeof v.value==='string' && !v.value.includes('[object'))));
+   for (const width of [320,360,375,390,393,412,430,768,1024,1366,1440,1920]){
+    await p.setViewportSize({width,height:width>760?960:844});
+    await p.waitForTimeout(100);
+    const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+    console.log(kind,width,overflow);
+    assert.ok(overflow<=1);
+   }
+   await p.setViewportSize({width:390,height:844});
+   await p.evaluate(()=>openCatalogFiltersV2321());
+   await p.keyboard.press('Shift+Tab');
+   assert.ok(await p.evaluate(()=>$('catalogFilterOverlayV2321').contains(document.activeElement)));
+   await p.keyboard.press('Escape');
+   await p.click('[data-tab-v152=map]');
+   await p.evaluate(()=>{for(const d of [1,30])document.querySelector('[data-days-v152="'+d+'"]').click()});
+   await p.waitForSelector('.msum-v152');
+   assert.equal(await p.getAttribute('[data-days-v152="30"]','aria-pressed'),'true');
+   await p.evaluate(()=>navigate('profile'));
+   await p.locator('summary').filter({hasText:'Мои достижения'}).first().click();
+   await p.waitForSelector('.achievement153');
+   assert.equal(await p.locator('.achievement153').count(),12);
+   await p.evaluate(()=>openRequestEditor(null,{corpV145:true}));
+   await p.waitForFunction(()=>window.lots153&&document.querySelector('[name=corp_lines153]'));
+   const result=await p.evaluate(()=>{
+     const form=document.querySelector('[name=corp_lines153]').form,e=form.elements;
+     e.corp_mode.value='unit';e.corp_vat.value='with';
+     const f=draftFieldsV52(form);
+     e.corp_lines153.value='Блокнот;2;150;шт\nРучка;3;50;шт';lots153.sync(form);
+     e.corp_freight153.value=50;e.corp_tax153.value=20;lots153.sync(form);
+     const preview=form.querySelector('[data-preview153]').textContent;
+     if(!preview.includes('НДС · 75 ₽')||!preview.includes('всего 500 ₽'))throw Error(preview);
+     return [f.corp_mode,f.corp_vat,e.corp_qty.value,e.corp_amount.value];
+   });
+   assert.deepEqual(result,['unit','with','5','450']);
+   assert.equal(await p.evaluate(async()=> (await parseCatalogCSV('название;цена\nРучка;150'))[0]?.title),'Ручка');
+   assert.deepEqual(st.pageErrors,[]);
+   console.log(kind,'OK');await st.ctx.close();
+  }finally{await browser.close()}
+ }}finally{server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

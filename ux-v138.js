@@ -15,6 +15,7 @@
         opener = document.querySelector('.page.active [data-wish-id="'+CSS.escape(wishId)+'"]');
     }
     const result = base.apply(this,args);
+    dialog.dataset.layout = args[0]?.layout || (dialog.querySelector('form')?'form':dialog.querySelector('.notice,.warn')?'confirm':dialog.querySelectorAll('button').length<=5?'sheet':'info');
     if (overlay.classList.contains('show') && !dialog.contains(document.activeElement)) focus(dialog);
     return result;
   };
@@ -28,7 +29,21 @@
       else if(id)focus(document.querySelector('.page.active [data-wish-id="'+CSS.escape(id)+'"]'));
     });
   }).observe(overlay,{attributeFilter:['class']});
+  const filter=$('catalogFilterOverlayV2321');
+  let origin;
+  new MutationObserver(()=>{
+    if(filter.hidden){if(origin?.isConnected)focus(origin);origin=null}
+    else {origin=document.activeElement;focus(filter.querySelector('button'))}
+  }).observe(filter,{attributeFilter:['hidden']});
   document.addEventListener('keydown', event => {
+    if (!filter.hidden && event.key==='Tab'){
+      const items=[...filter.querySelectorAll(control)].filter(visible);
+      const idx=items.indexOf(document.activeElement);
+      if(idx<0 || (event.shiftKey?idx===0:idx===items.length-1)){
+        event.preventDefault();focus(event.shiftKey?items.at(-1):items[0]);
+      }
+      return;
+    }
     if (event.defaultPrevented || event.isComposing || !overlay.classList.contains('show')) return;
     if (event.key === 'Escape') {
       // Never discard an unsent edit, an active chat, or a nested popup.

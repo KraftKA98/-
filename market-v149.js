@@ -169,7 +169,7 @@ function priorityV149(r,a){
    const total=u.totals(info,u.shipping(o.description),{goods:offerGoodsCategory(r.category)});
    const value=choice==='sum'?(info.error||!info.declared?null:total.totalKop):choice==='time'?(t.handover_days==null||t.handover_days===''?null:Number(t.handover_days)):
     choice==='exact'&&fit.checks.length>1&&!fit.unknown&&!fit.mismatch&&!o.is_alternative?0:null;
-   return {id:o.id,value:o.valid_until&&Date.parse(o.valid_until)<=Date.now()?null:value};
+   return {id:o.id,value:offerUnavailableV55(o)||o.valid_until&&Date.parse(o.valid_until)<=Date.now()?null:value};
  });
  const best=Math.min(...scores.map(s=>s.value).filter(Number.isFinite));
  const winners=new Set(scores.filter(s=>s.value===best).map(s=>s.id));
