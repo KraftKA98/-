@@ -1,0 +1,91 @@
+// ГИММИ 154.1 · Профиль: «Поддержка» и «Идеи для Гимми» — отдельным блоком в самом низу, две кнопки в ряд.
+// Chromium всегда; WebKit (Safari) и Firefox — если установлены (в CI обязательны, REQUIRE_ALL_BROWSERS=1).
+// Телефон 390 (Chromium — ещё 360 и компьютер 1280). Закрытый стенд, вошедший пользователь.
+// Запуск: STAND_DB=gimi_ci node supabase/tests/profile_v154_browser.cjs [папка для скриншотов]
+const pw = require('playwright');
+const path = require('path'), fs = require('fs');
+const S = require('./stand.cjs');
+const PORT = Number(process.env.PORT || 8717), ORIGIN = `http://localhost:${PORT}/`, SHOTS = process.argv[2] || '';
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+let passed = 0, failed = 0;
+const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 700))); };
+
+const state = page => page.evaluate(() => {
+  const panel = document.getElementById('profileContent'), foot = panel?.querySelector(':scope > .profile-help-v154');
+  const kids = panel ? [...panel.children].map(x => x.className.split(' ')[0] || x.tagName) : [];
+  const btns = foot ? [...foot.querySelectorAll('.profile-help-row-v154 > button')] : [];
+  const lines = el => { const n = [...el.childNodes].find(x => x.nodeType === 3 && x.data.trim()); if (!n) return 0; const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size; };
+  const info = btns.map(b => { const r = b.getBoundingClientRect(); return { key: b.dataset.helpV154, text: b.innerText.trim(), h: Math.round(r.height), w: Math.round(r.width), top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right), cut: b.scrollWidth > b.clientWidth + 1, lines: lines(b) }; });
+  const sc = panel?.querySelector(':scope > .profile-shortcuts');
+  return {
+    kids, last: kids[kids.length - 1], beforeLast: kids[kids.length - 2], feet: panel?.querySelectorAll('.profile-help-v154').length || 0,
+    note: foot?.querySelector('.profile-help-note-v154')?.innerText || '', info,
+    inShortcuts: sc ? [...sc.querySelectorAll('button')].filter(b => /openSupportV30/.test(b.getAttribute('onclick') || '') || b.matches('[data-ideas-entry-v126]')).length : -1,
+    shortcuts: sc ? [...sc.querySelectorAll('button')].map(b => b.innerText.trim()) : [],
+    supports: panel?.querySelectorAll('button[onclick^="openSupportV30"]').length || 0, ideas: panel?.querySelectorAll('[data-ideas-entry-v126]').length || 0,
+    width: innerWidth, scroll: document.documentElement.scrollWidth,
+    /* по-настоящему ниже на экране (а не только в разметке): верх блока ниже всех остальных частей профиля */
+    visualLast: !!foot && [...panel.children].filter(x => x !== foot && x.getBoundingClientRect().height > 0).every(x => x.getBoundingClientRect().bottom <= foot.getBoundingClientRect().top + 1)
+  };
+});
+
+async function scenario(browser, kind, tag, viewport) {
+  const mobile = kind !== 'firefox' && viewport.width < 600;
+  const who = S.addUser(`prof154${kind}${tag}`);
+  const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, context: { viewport, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile, ...(kind !== 'chromium' ? { permissions: [] } : {}) } });
+  const page = await st.open(''), T = `${kind} ${tag}`;
+  await page.evaluate(() => navigate('profile'));
+  await page.waitForFunction(() => !!document.querySelector('#profileContent > .profile-help-v154 [data-help-v154="ideas"]'), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  let s = await state(page);
+  check(`${T}: блок «Поддержка · Идеи для Гимми» — самый нижний в профиле, сразу после «Сообщества Гимми» (и на экране)`, s.last === 'profile-help-v154' && s.beforeLast === 'population-v57' && s.feet === 1 && s.visualLast, s);
+  check(`${T}: в блоке две кнопки по порядку — «Поддержка», «Идеи для Гимми»`, s.info.map(x => x.key + ':' + x.text).join('|') === 'support:Поддержка|ideas:Идеи для Гимми', s.info);
+  check(`${T}: кнопки в одну строку, одинаковой ширины, не меньше 44 px, текст целиком без переноса`, s.info.length === 2 && s.info[0].top === s.info[1].top && Math.abs(s.info[0].w - s.info[1].w) <= 1 && s.info.every(x => x.h >= 44 && !x.cut && x.lines === 1) && s.info[1].right <= s.width, s.info);
+  check(`${T}: подпись над кнопками`, /мы на связи/.test(s.note), s.note);
+  check(`${T}: в верхней сетке их больше нет, остальные разделы на месте`, s.inShortcuts === 0 && s.supports === 1 && s.ideas === 1 && ['Мои действия', 'Кабинет продавца', 'Настройки'].every(t => s.shortcuts.some(x => x.includes(t))), s);
+  check(`${T}: без горизонтальной прокрутки`, s.scroll <= s.width + 1, s);
+  if (SHOTS) {
+    await page.locator('#profileContent > .profile-help-v154').scrollIntoViewIfNeeded();
+    await page.evaluate(() => scrollBy(0, 160)); await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(SHOTS, `profile-${kind}-${tag}.png`) });
+  }
+
+  /* Перерисовка профиля и позднее добавленные блоки: порядок восстанавливается, дублей нет, зацикливания нет */
+  await page.evaluate(() => renderProfile()); await page.waitForTimeout(500);
+  await page.evaluate(() => { const d = document.createElement('div'); d.className = 'late-block-test'; document.getElementById('profileContent').append(d); }); await page.waitForTimeout(600);
+  s = await state(page);
+  const settled = await page.evaluate(() => new Promise(done => { let n = 0; const o = new MutationObserver(r => { n += r.length; }); o.observe(document.getElementById('profileContent'), { childList: true }); setTimeout(() => { o.disconnect(); done(n); }, 700); }));
+  check(`${T}: после перерисовки и позднего блока — снова внизу, без дублей, порядок устойчив`, s.last === 'profile-help-v154' && s.beforeLast === 'population-v57' && s.visualLast && s.feet === 1 && s.supports === 1 && s.ideas === 1 && settled === 0, { kids: s.kids, settled });
+
+  /* Кнопки работают как раньше */
+  await page.locator('#profileContent [data-help-v154="support"]').click(); await page.waitForTimeout(900);
+  const sup = await page.evaluate(() => document.getElementById('overlay').classList.contains('show') ? document.getElementById('modal').innerText.slice(0, 300) : '');
+  check(`${T}: «Поддержка» открывает поддержку`, /Поддержк|обращени/i.test(sup), sup);
+  await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
+  await page.locator('#profileContent [data-help-v154="ideas"]').click(); await page.waitForTimeout(900);
+  const ide = await page.evaluate(() => document.getElementById('overlay').classList.contains('show') ? document.getElementById('modal').innerText.slice(0, 300) : '');
+  check(`${T}: «Идеи для Гимми» открывает раздел идей`, /Идеи для Гимми/.test(ide), ide);
+  await page.evaluate(() => closeModal());
+  check(`${T}: нет ошибок на странице`, !st.pageErrors.length, st.pageErrors);
+  await st.ctx.close();
+}
+
+(async () => {
+  const server = await S.serve(PORT);
+  for (const [kind, type] of [['chromium', pw.chromium], ['webkit', pw.webkit], ['firefox', pw.firefox]]) {
+    let browser;
+    try { browser = await type.launch(); } catch (e) {
+      if (process.env.REQUIRE_ALL_BROWSERS === '1' || kind === 'chromium') check(`${kind}: запуск браузера`, false, e.message.split('\n')[0]);
+      else console.log(`skip  ${kind}: не установлен в этой среде`);
+      continue;
+    }
+    const sizes = kind === 'chromium' ? [['390', { width: 390, height: 844 }], ['360', { width: 360, height: 760 }], ['1280', { width: 1280, height: 900 }]] : [['390', { width: 390, height: 844 }]];
+    for (const [tag, viewport] of sizes) {
+      try { await scenario(browser, kind, tag, viewport); } catch (e) { check(`${kind} ${tag}: сценарий без исключений`, false, e.stack || e.message); }
+    }
+    await browser.close();
+  }
+  server.close();
+  console.log(`\nИтого: ${passed} пройдено, ${failed} не пройдено`);
+  process.exit(failed ? 1 : 0);
+})();

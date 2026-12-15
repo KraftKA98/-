@@ -138,7 +138,7 @@ async function flow(browser, mode) {
     const other = seed(b, T, 'Хочется получать напоминание, когда по желанию пришло новое предложение, чтобы не пропускать ответы продавцов.');
     const st = await open({ startAs: a }), page = await st.open(''); await ready(page);
     await profile(page);
-    check(`${tag}: вход в раздел — кнопка в профиле рядом с остальными разделами`, await page.evaluate(() => { const b = document.querySelector('#profileContent .profile-shortcuts [data-ideas-entry-v126]'); return !!b && b.innerText.trim() === 'Идеи для Гимми' && b.getBoundingClientRect().height >= 44; }));
+    check(`${tag}: вход в раздел — кнопка в нижнем блоке профиля рядом с «Поддержкой» (154.1)`, await page.evaluate(() => { const foot = document.querySelector('#profileContent > .profile-help-v154'), b = foot?.querySelector('[data-ideas-entry-v126]'); return !!b && foot === foot.parentElement.lastElementChild && b.innerText.trim() === 'Идеи для Гимми' && b.getBoundingClientRect().height >= 44 && !!foot.querySelector('[data-help-v154="support"]') && !document.querySelector('#profileContent .profile-shortcuts [data-ideas-entry-v126]'); }));
     await layout(page, `${tag}: профиль с кнопкой раздела`, `${pre}-2-profile`);
     await enter(page);
     await page.locator(`${M} [data-ideas-new]`).click(); await formReady(page);

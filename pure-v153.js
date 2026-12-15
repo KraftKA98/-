@@ -40,7 +40,9 @@ function account153(){
  const panel=$('profileContent');
  if(panel)new MutationObserver(()=>{
   const population=panel.querySelector(':scope > .population-v57');
-  if(population && population!==panel.lastElementChild)panel.append(population);
+  // 154.1: after the community block only the help footer («Поддержка», «Идеи для Гимми») may follow.
+  const tail=population?.nextElementSibling;
+  if(population && tail && !(tail.matches('.profile-help-v154') && tail===panel.lastElementChild))panel.append(population);
  }).observe(panel,{childList:true});
 })();
 async function progress153(host){
