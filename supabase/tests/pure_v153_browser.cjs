@@ -48,6 +48,27 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
    });
    assert.deepEqual(result,['unit','with','5','450']);
    assert.equal(await p.evaluate(async()=> (await parseCatalogCSV('название;цена\nРучка;150'))[0]?.title),'Ручка');
+   const pdf='%PDF-1.4\nlocal fixture';
+   await p.evaluate(()=>{
+     const form=document.querySelector('[name=corp_on]').form,e=form.elements;
+     e.title.value='Канцелярия';e.corp_on.checked=true;e.corp_invoice.checked=true;
+     form.dispatchEvent(new Event('input',{bubbles:true}));
+   });
+   await p.locator('[data-corp-files-v145]').setInputFiles({name:'spec.pdf',mimeType:'application/pdf',buffer:Buffer.from(pdf)});
+   await p.waitForFunction(()=>document.querySelector('[name=corp_on]').form.corpFilesV145.add.length===1);
+   await p.evaluate(()=>draftMediaQueuesV54.get(draftKeyV52('wish',user.id)));
+   await p.reload();
+   await p.waitForFunction(()=>!!user&&!!db);
+   await p.evaluate(()=>openRequestEditor());
+   await p.waitForFunction(()=>!!window.lots153&&!!document.querySelector('.draft-actions-v52 button'));
+   await p.evaluate(()=>document.querySelector('.draft-actions-v52 button').click());
+   await p.waitForFunction(()=>document.querySelector('[name=corp_on]').form.corpFilesV145.add.length===1);
+   const restored=await p.evaluate(async()=>{
+     const form=document.querySelector('[name=corp_on]').form,e=form.elements;
+     return [e.corp_vat.value,e.corp_mode.value,e.corp_amount.value,e.corp_qty.value,e.corp_invoice.checked,
+      e.corp_freight153.value,e.corp_tax153.value,await form.corpFilesV145.add[0].file.text()];
+   });
+   assert.deepEqual(restored,['with','total','450','5',true,'50','20',pdf]);
    assert.deepEqual(st.pageErrors,[]);
    console.log(kind,'OK');await st.ctx.close();
   }finally{await browser.close()}

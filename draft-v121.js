@@ -49,7 +49,7 @@
     if (signature === photoSignature) return Promise.resolve(!photosFailed);
     photoSignature = signature;
     if (typeof queueDraftMediaV54 !== 'function') { photosFailed = files.length > 0; return Promise.resolve(!photosFailed); }
-    return queueDraftMediaV54(KEY, () => draftMediaTransactionV54('readwrite', store => files.length ? store.put({ key: KEY, id, files, updated: Date.now() }) : store.delete(KEY)))
+    return queueDraftMediaV54(KEY, () => files.length ? putDraftMedia153(KEY, id, files) : draftMediaTransactionV54('readwrite', store => store.delete(KEY)))
       .then(() => { photosFailed = false; return true; }, () => { photosFailed = files.length > 0; if (photoSignature === signature) photoSignature = ''; return false; });
   }
   async function loadPhotos(id) {
@@ -272,7 +272,7 @@
       const key = draftKeyV52('wish', actor), saved = { kind: 'wish', actor, id: draft.id, fields: draft.fields, updated: draft.updated };
       try { localStorage.setItem(key, JSON.stringify(saved)); } catch { /* останется в памяти вкладки */ }
       localDraftPhotosV52.set(key, files);
-      try { if (typeof queueDraftMediaV54 === 'function') await queueDraftMediaV54(key, () => draftMediaTransactionV54('readwrite', store => files.length ? store.put({ key, id: draft.id, files, updated: Date.now() }) : store.delete(key))); } catch { /* фото остались в памяти вкладки */ }
+      try { if (typeof queueDraftMediaV54 === 'function') await queueDraftMediaV54(key, () => files.length ? putDraftMedia153(key, draft.id, files) : draftMediaTransactionV54('readwrite', store => store.delete(key))); } catch { /* фото остались в памяти вкладки */ }
       if (!signedIn() || user.id !== actor) return false;
       let form = openForm;
       if (!form?.isConnected) { openRequestEditor(null, {}); form = currentForm(); }

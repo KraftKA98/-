@@ -384,10 +384,13 @@ function renderProfile(){
  const completed=deals.filter(d=>d.seller_id===user.id&&d.status==='completed').length;
  const myReviews=reviews.filter(r=>r.seller_id===user.id);
  const avg=myReviews.length?(myReviews.reduce((sum,r)=>sum+Number(r.rating||0),0)/myReviews.length).toFixed(1):'—';
+ const openPanels153=el.profileActor153===user.id?[...el.querySelectorAll('details[data-section153][open]')].map(x=>x.dataset.section153):[];
+ el.profileActor153=user.id;
  const moreOpenV36=el.querySelector('.profile-more-v36')?.open;const expandedGroups=new Set([...el.querySelectorAll('.profile-group[open] summary')].map(x=>x.dataset.profileGroup));
  const btn=(label,action,primary=false)=>`<button class="btn ${primary?'':'ghost'} block" style="margin-top:9px" onclick="${action}">${label}</button>`;
  el.innerHTML=`<div class="card profile-hero profile-v233"><div class="row profile-v233-identity">${avatar}<div class="profile-v233-name"><h3>${esc(profile?.display_name||'Пользователь')}</h3><p class="muted small"><i class="ic-pin-v65" aria-hidden="true"></i>${esc(profile?.city||'Город не указан')}</p><span class="chip">${profile?.seller_type==='business'?'Магазин / компания':'Частное лицо'}</span></div></div><button class="profile-reviews-link-v46" onclick="showSeller(user.id)" aria-label="Открыть свой профиль и отзывы">★ ${avg} · ${myReviews.length} ${reviewWordV47(myReviews.length)} <span aria-hidden="true">→</span></button><details class="profile-summary-v36"><summary>Подробнее о профиле</summary><p class="profile-v233-about">${esc(profile?.about||'Расскажи о себе в настройках профиля.')}</p><div class="profile-v233-stats"><div><strong>${mineRequests}</strong><span>Желаний</span></div><div><strong>${mineOffers}</strong><span>Предложений</span></div><div><strong>${completed}</strong><span>Сделок продавца</span></div><button class="profile-stat-reviews-v46" onclick="showSeller(user.id)" aria-label="Открыть свои отзывы"><strong>${avg}</strong><span>Рейтинг · ${myReviews.length} отз.</span></button></div></details></div>
  ${account153()}${compactProfileV30(btn)}`;
+ for(const section of el.querySelectorAll('details[data-section153]'))if(openPanels153.includes(section.dataset.section153))section.open=true;
  if(moreOpenV36&&el.querySelector('.profile-more-v36'))el.querySelector('.profile-more-v36').open=true;for(const group of el.querySelectorAll('.profile-group'))if(expandedGroups.has(group.querySelector('summary').dataset.profileGroup))group.open=true;
 
 }
