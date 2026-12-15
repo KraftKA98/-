@@ -65,7 +65,9 @@ async function scenario(browser, kind, tag, viewport) {
   await page.locator('#profileContent [data-help-v154="ideas"]').click(); await page.waitForTimeout(900);
   const ide = await page.evaluate(() => document.getElementById('overlay').classList.contains('show') ? document.getElementById('modal').innerText.slice(0, 300) : '');
   check(`${T}: «Идеи для Гимми» открывает раздел идей`, /Идеи для Гимми/.test(ide), ide);
-  await page.evaluate(() => closeModal());
+  await page.locator('.overlay.show .back-arrow-v50').first().click(); await page.waitForTimeout(900);
+  const focusBack = await page.evaluate(() => ({ open: document.getElementById('overlay').classList.contains('show'), key: document.activeElement?.dataset?.helpV154 || document.activeElement?.tagName }));
+  check(`${T}: «назад» закрывает раздел идей, фокус снова на кнопке «Идеи для Гимми» внизу профиля`, !focusBack.open && focusBack.key === 'ideas', focusBack);
   check(`${T}: нет ошибок на странице`, !st.pageErrors.length, st.pageErrors);
   await st.ctx.close();
 }

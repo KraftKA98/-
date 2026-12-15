@@ -4,6 +4,13 @@
 (() => {
   const FOOT = 'profile-help-v154';
   function place(panel) {
+    /* Перенос узла снимает с него фокус — если фокус был на переносимой кнопке, он возвращается на неё же. */
+    const had = document.activeElement;
+    try { move(panel); } finally {
+      if (had && had !== document.body && had.isConnected && document.activeElement !== had && panel.contains(had)) had.focus({ preventScroll: true });
+    }
+  }
+  function move(panel) {
     const shortcuts = panel.querySelector(':scope > .profile-shortcuts');
     const support = shortcuts?.querySelector('button[onclick^="openSupportV30"]');
     const ideas = shortcuts?.querySelector('[data-ideas-entry-v126]');
