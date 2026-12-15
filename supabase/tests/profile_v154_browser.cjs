@@ -44,6 +44,25 @@ async function scenario(browser, kind, tag, viewport) {
   check(`${T}: подпись над кнопками`, /мы на связи/.test(s.note), s.note);
   check(`${T}: в верхней сетке их больше нет, остальные разделы на месте`, s.inShortcuts === 0 && s.supports === 1 && s.ideas === 1 && ['Мои действия', 'Кабинет продавца', 'Настройки'].every(t => s.shortcuts.some(x => x.includes(t))), s);
   check(`${T}: без горизонтальной прокрутки`, s.scroll <= s.width + 1, s);
+  /* 154.2: «Мой спрос» без повтора; разделы — компактные строки по ширине текста */
+  const grid = mode => page.evaluate(m => {
+    const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const panel = document.getElementById('profileContent');
+    const demand = [...panel.querySelectorAll('.actions153 [data-work="demand"], .profile-shortcuts [data-demand-open-v151]')].filter(vis).map(b => b.matches('[data-work]') ? 'tile' : 'grid');
+    const btns = [...panel.querySelectorAll(':scope > .profile-shortcuts > button')].filter(vis).map(b => { const r = b.getBoundingClientRect(); return { t: b.innerText.trim(), top: Math.round(r.top), h: Math.round(r.height), cut: b.scrollWidth > b.clientWidth + 1 }; });
+    const rows = {}; for (const b of btns) (rows[b.top] = rows[b.top] || []).push(b.t);
+    return { mode: m, demand, rows: Object.values(rows), btns };
+  }, mode);
+  const g1 = await grid('buyer');
+  const narrow = viewport.width < 600;
+  check(`${T}: «Покупатель» — «Мой спрос» один раз (плитка вверху), в сетке разделов повтора нет`, g1.demand.join() === 'tile', g1);
+  check(`${T}: разделы компактно — ${narrow ? 'два ряда, без кнопки-одиночки' : 'одна строка'}, кнопки не меньше 44 px, текст целиком`, g1.btns.length === 5 && g1.btns.every(b => b.h >= 44 && !b.cut) && (narrow ? g1.rows.length === 2 && g1.rows.every(r => r.length >= 2) : g1.rows.length === 1) && /Мои действия/.test(g1.rows[0].join()), g1);
+  if (SHOTS) await page.locator('#profileContent > .profile-shortcuts').screenshot({ path: path.join(SHOTS, `profile-${kind}-${tag}-grid.png`) });
+  await page.locator('#profileContent .switch154 [data-work="seller"]').click(); await page.waitForTimeout(600);
+  const g2 = await grid('seller');
+  check(`${T}: «Продавец» — плитки «Мой спрос» нет, кнопка в сетке разделов видна (раздел не теряется)`, g2.demand.join() === 'grid', g2);
+  await page.locator('#profileContent .switch154 [data-work="buyer"]').click(); await page.waitForTimeout(600);
+  check(`${T}: снова «Покупатель» — опять ровно одна кнопка «Мой спрос»`, (await grid('buyer')).demand.join() === 'tile');
   if (SHOTS) {
     await page.locator('#profileContent > .profile-help-v154').scrollIntoViewIfNeeded();
     await page.evaluate(() => scrollBy(0, 160)); await page.waitForTimeout(300);

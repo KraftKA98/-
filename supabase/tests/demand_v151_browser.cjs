@@ -199,10 +199,12 @@ async function demandFlow(browser, size, theme) {
   const { st, page } = await open(browser, B, size, theme);
   // Вход из профиля
   await page.evaluate(() => navigate('profile')); await page.waitForTimeout(900);
-  check('в профиле есть кнопка «Мой спрос»', await page.locator('#profile [data-demand-open-v151]').count() === 1);
+  /* 154.2: в режиме «Покупатель» — плитка «Мой спрос» вверху профиля, повтор в сетке разделов скрыт; видна ровно одна кнопка */
+  const demandEntry = '#profile :is(.actions153 [data-work="demand"], .profile-shortcuts [data-demand-open-v151]):visible';
+  check('в профиле есть кнопка «Мой спрос» — ровно одна видимая', await page.locator(demandEntry).count() === 1);
   const menu = await page.evaluate(() => fullProfileMenuV36((l, a) => `<button onclick="${a}">${l}</button>`).includes('openDemandV151()'));
   check('пункт «Мой спрос» в группе «Покупки» меню профиля', menu);
-  await page.click('#profile [data-demand-open-v151]'); await page.waitForTimeout(2200);
+  await page.locator(demandEntry).click(); await page.waitForTimeout(2200);
   check('маршрут #demand', await page.evaluate(() => location.hash === '#demand' && mode === 'demand'));
   const tiles = await page.evaluate(() => [...document.querySelectorAll('.dm-tile-v151')].map(t => t.querySelector('.dm-num-v151').textContent.replace(/\s/g, ' ')));
   check('сводка: потрачено 105 000 ₽, экономия 15 000 ₽, гарантии', tiles[0] === '105 000 ₽' && tiles[1] === '15 000 ₽' && Number(tiles[2]) >= 1, tiles);
