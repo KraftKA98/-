@@ -1,7 +1,7 @@
 /* Гимми 143 — пять небольших возможностей.
    1) Просмотры: автор видит в карточке своего желания, сколько разных людей его открыли. Кто смотрел — не хранится.
    2) Продление из уведомления: «Желание скоро закроется» → одна кнопка продлевает на прежний срок.
-   3) Памятка о безопасной сделке вверху переписки. Можно свернуть; свёрнутая остаётся ссылкой.
+   3) Памятка о безопасной сделке вверху переписки. При каждом открытии чата видна только ссылка.
    4) Город: выбранный в фильтре ленты город запоминается на устройстве и подставляется при следующем заходе;
       рядом с лентой видно, что фильтр включён, и его можно снять одним нажатием.
    5) Подсказка бюджета в форме желания: обычный разброс бюджетов в выбранной подкатегории (если желаний там хватает). */
@@ -79,7 +79,6 @@
   };
 
   /* ---------- 3. Памятка о безопасной сделке ---------- */
-  const SAFE_KEY = 'gimi_safe_folded_v143';
   const SAFE_HTML = folded => folded
     ? '<button type="button" class="mini-link" data-safe-open-v143>Как не попасться мошенникам</button>'
     : '<b>Безопасная сделка</b><ul><li>Не переводи предоплату незнакомому продавцу — платите при получении или после проверки товара.</li><li>Никому не сообщай коды из SMS и данные карты, даже «для подтверждения».</li><li>Договаривайтесь здесь, в переписке Гимми: так остаётся история сделки.</li><li>Что-то насторожило — пожалуйтесь на собеседника в меню чата.</li></ul><button type="button" class="mini-link" data-safe-fold-v143>Понятно, свернуть</button>';
@@ -89,14 +88,18 @@
     if (head.parentElement.querySelector(':scope > [data-safe-v143]')) return;
     const note = document.createElement('aside');
     note.className = 'safe-v143'; note.dataset.safeV143 = ''; note.setAttribute('aria-label', 'Памятка о безопасной сделке');
-    const folded = store.get(SAFE_KEY) === '1' || (window.visualViewport?.height || innerHeight) < 700; note.dataset.folded = folded ? '1' : '0'; note.innerHTML = SAFE_HTML(folded);
+    note.dataset.folded = '1';
+    note.innerHTML = SAFE_HTML(true);
     head.after(note);
   }
   document.addEventListener('click', event => {
     const fold = event.target.closest?.('[data-safe-fold-v143]'), open = event.target.closest?.('[data-safe-open-v143]');
     if (!fold && !open) return;
     const note = (fold || open).closest('[data-safe-v143]'), folded = !!fold;
-    store.set(SAFE_KEY, folded ? '1' : null); note.dataset.folded = folded ? '1' : '0'; note.innerHTML = SAFE_HTML(folded);
+    note.dataset.folded = folded ? '1' : '0';
+    note.innerHTML = SAFE_HTML(folded);
+    note.scrollTop = 0;
+    note.querySelector('button').focus({ preventScroll: true });
   });
 
   /* ---------- 4. Город ---------- */

@@ -74,7 +74,14 @@ async function round(browser, cfg, n, mod) {
   check('обычное сообщение без пометки', !info.safe);
   check('чат без горизонтальной прокрутки', await noScroll(b.page));
   await settle(b.page);
-  if (n === 1) { await b.page.locator('.overlay.show .modal [data-safe-fold-v143]').click({ timeout: 3000 }).catch(() => {}); await b.page.waitForTimeout(300); await b.page.evaluate(id => document.querySelector(`[data-chat-message-v37="${id}"]`)?.scrollIntoView({ block: 'end' }), d.bad); await b.page.waitForTimeout(400); await shot(b.page, 'chat-warning-390-light'); }
+  const note = b.page.locator(M + ' [data-safe-v143]');
+  const expand = note.locator('[data-safe-open-v143]');
+  check('общая памятка изначально свёрнута', await expand.isVisible() && !await note.locator('ul').count());
+  await expand.click({ timeout: 3000 });
+  check('по нажатию видны советы', await note.locator('ul').isVisible());
+  await note.locator('[data-safe-fold-v143]').click();
+  check('памятка снова свёрнута', await expand.isVisible() && !await note.locator('ul').count());
+  if (n === 1) { await b.page.waitForTimeout(300); await b.page.evaluate(id => document.querySelector(`[data-chat-message-v37="${id}"]`)?.scrollIntoView({ block: 'end' }), d.bad); await b.page.waitForTimeout(400); await shot(b.page, 'chat-warning-390-light'); }
   const okShown = await tap(b.page, `[data-chat-message-v37="${d.bad}"] [data-safety-act-v151="not_fraud"]`, id => !!document.querySelector(`[data-chat-message-v37="${id}"] .safety-flag-v151.tone-ok`), d.bad);
   check('после «Это не мошенничество» предупреждение свёрнуто', okShown, { toast: await b.page.evaluate(() => document.getElementById('toast')?.textContent), errors: b.st.errors.filter(e => /safety/.test(e)), log: b.st.log.filter(x => /safety/.test(x)), html: await b.page.evaluate(id => document.querySelector(`[data-chat-message-v37="${id}"]`)?.outerHTML.slice(0, 400), d.bad) });
   check('отметка получателя сохранена на сервере', admin(`select bool_and(recipient_ok) from gimmi_v151_safety.chat_events where message_id = ${q(d.bad)}`) === 't');
