@@ -64,15 +64,18 @@ async function scenario(browser, kind, tag, viewport, ids) {
   await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
 
   /* 4. Настройки: кнопки профиля по ширине окна, по центру, как соседние; версия — текущая */
-  await page.evaluate(() => openProfileSettingsV36()); await page.waitForTimeout(1200);
+  await page.evaluate(() => openProfileSettingsV36()); await page.mouse.move(1, viewport.height - 1); await page.waitForTimeout(1200);
   const set = await page.evaluate(() => {
     const ref = document.querySelector('#modal [data-corp-seller-v145]') || [...document.querySelectorAll('#modal section[data-workspace-private] > .btn.block')].find(b => b.getClientRects().length);
     const rr = ref?.getBoundingClientRect();
     const grid = [...document.querySelectorAll('#modal section[data-workspace-private] > .profile-menu-grid > .btn')].map(b => { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { t: b.innerText.trim(), l: Math.round(r.left), w: Math.round(r.width), jc: cs.justifyContent, ta: cs.textAlign }; });
-    return { ref: rr ? { l: Math.round(rr.left), w: Math.round(rr.width) } : null, grid, note: document.querySelector('#modal .version-v56')?.textContent || '' };
+    const seq = [...document.querySelectorAll('#modal section[data-workspace-private] .btn')].filter(b => b.getClientRects().length && !b.closest('.profile-footer'));
+    const gaps = seq.slice(1).map((b, i) => +(b.getBoundingClientRect().top - seq[i].getBoundingClientRect().bottom).toFixed(1));
+    return { ref: rr ? { l: Math.round(rr.left), w: Math.round(rr.width) } : null, grid, gaps, note: document.querySelector('#modal .version-v56')?.textContent || '' };
   });
   check(`${T}: настройки — «Редактировать профиль», «Чёрный список» и др. той же ширины и с того же края, что «Работа с юрлицами», текст по центру`,
     !!set.ref && set.grid.length >= 4 && set.grid.every(x => Math.abs(x.l - set.ref.l) <= 1 && Math.abs(x.w - set.ref.w) <= 1 && x.jc === 'center' && x.ta === 'center'), set);
+  check(`${T}: настройки — между кнопками одинаковые промежутки`, set.gaps.length >= 6 && Math.max(...set.gaps) - Math.min(...set.gaps) <= 1.5, set.gaps);
   check(`${T}: настройки — показана текущая версия сайта (${RELEASE})`, set.note === 'Гимми · версия ' + RELEASE, set.note);
   if (SHOTS) await page.locator('#modal').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-settings.png`) });
   await page.evaluate(() => closeModal()); await page.waitForTimeout(400);

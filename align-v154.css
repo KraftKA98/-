@@ -29,7 +29,7 @@
 .extra-sections-v40>.btn,.extra-sections-v40>.mini-link{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
 
 /* Настройки: кнопки профиля — по ширине окна и по центру, как остальные кнопки настроек. */
-#modal section[data-workspace-private]>.profile-menu-grid{padding:0;gap:8px;margin:0}
+#modal section[data-workspace-private]>.profile-menu-grid{padding:0;gap:8px;margin:8px 0}
 #modal section[data-workspace-private]>.profile-menu-grid>.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:0!important;text-align:center;font-size:inherit;padding:10px 12px;white-space:normal;overflow-wrap:normal;hyphens:manual}
 #modal section[data-workspace-private]>.profile-menu-grid>.btn>.action-icon{margin:0!important}
 #modal section[data-workspace-private]>.profile-menu-grid{grid-template-columns:minmax(0,1fr)}
