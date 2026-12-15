@@ -2,7 +2,7 @@
 // Запуск: STAND_DB=gimi_v124 node supabase/tests/offer_updated_v124_test.mjs
 // Роли: гость, покупатель, продавец, второй продавец, сотрудник магазина (назначенный, неназначенный, убранный), посторонний.
 import { execFile, execFileSync } from 'node:child_process';
-const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: process.env.STAND_DB || 'gimi_v124' };
+const env = { ...process.env, PGHOST: process.env.PGHOST || '127.0.0.1', PGPORT: process.env.PGPORT || '54329', PGUSER: 'postgres', PGDATABASE: process.env.STAND_DB || 'gimi_v124' };
 const q = text => "'" + String(text).replace(/'/g, "''") + "'";
 const args = sql => ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql];
 const admin = sql => execFileSync('psql', args(sql), { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -47,6 +47,18 @@ const [buyer, buyer2, seller, seller2, m1, m2, gone, stranger] = ['buyer', 'buye
 (async () => {
   // ───────────────────────── 1. Старые записи ─────────────────────────
   section('1. Предложения, существовавшие до установки');
+  // Local empty stands have no pre-existing offers. Create a previously viewed pair.
+  if (admin('select count(*) from public.offers') === '0') {
+    const u = user('priorBuyer'), s = user('priorSeller'), oldOffer = offer(s,wish(u,'Наушники для проверки'));
+    api(u,'seen',{offer_id:oldOffer,revision:1});
+    admin(`update gimi_v124_private.revisions set created_txid=0 where offer_id=${q(oldOffer)}`);
+  }
+  // In the stand, simulate the Storage and image checker receipts before attaching files.
+  const approved = (owner, id, names) => names.forEach(file=>admin(`
+    with obj as (insert into storage.objects (id,bucket_id,name,owner,version)
+      values (gen_random_uuid(),'hochu-offer-images',${q(owner+'/'+id+'/'+file)},${q(owner)},'v1') returning *)
+    insert into gimi_private.image_checks_v116(bucket,name,object_id,object_version,width,height,bytes)
+      select bucket_id,name,id,version,600,600,123456 from obj`));
   const old = JSON.parse(admin(`select coalesce(jsonb_agg(jsonb_build_object('offer', o.id, 'buyer', r.buyer_id, 'rev', h.revision, 'seen', v.seen_revision, 'hist', (select count(*) from gimi_v124_private.history x where x.offer_id = o.id))), '[]'::jsonb) from public.offers o join public.requests r on r.id = o.request_id left join gimi_v124_private.revisions h on h.offer_id = o.id left join gimi_v124_private.views v on v.offer_id = o.id and v.buyer_id = r.buyer_id where h.created_txid = 0`));
   check('у каждого прежнего предложения есть версия и запись журнала', old.length > 0 && old.every(x => x.rev >= 1 && x.hist >= 1), old.slice(0, 3));
   check('прежние предложения считаются просмотренными своим покупателем — ложных отметок нет', old.every(x => x.seen === x.rev) && [...new Set(old.map(x => x.buyer))].every(uid => (api(uid, 'marks').items || []).length === 0), old.slice(0, 3));
@@ -66,6 +78,7 @@ const [buyer, buyer2, seller, seller2, m1, m2, gone, stranger] = ['buyer', 'buye
   const O2 = sent.id;
   if (!O2) throw Error('предложение с наличием не отправлено: ' + JSON.stringify(sent));
   check('предложение с наличием одной операцией — одна версия, наличие в исходном снимке', (h => h?.revision === 1 && h.terms.availability === 'expected' && h.terms.expected_from === DA && h.terms.expected_to === DB && h.terms.availability_note === 'едет со склада')(head(O2)) && Number(admin(`select count(*) from gimi_v124_private.history where offer_id = ${q(O2)}`)) === 1, [sent, head(O2)]);
+  approved(seller2,O2,['a.jpg','b.jpg','c.jpg']);
   check('фото, загруженные сразу после отправки, входят в исходную версию', (() => { const r = run(seller2, `insert into public.offer_images (offer_id, path) values (${q(O2)}, ${q(seller2 + '/' + O2 + '/a.jpg')}), (${q(O2)}, ${q(seller2 + '/' + O2 + '/b.jpg')}) returning to_jsonb(id)`); const h = head(O2); return !r.error && h.revision === 1 && h.terms.photos === 2 && JSON.parse(admin(`select terms from gimi_v124_private.history where offer_id = ${q(O2)} and revision = 1`)).photos === 2; })(), head(O2));
 
   // ───────────────────────── 3. Значимые правки ─────────────────────────
@@ -156,6 +169,7 @@ const [buyer, buyer2, seller, seller2, m1, m2, gone, stranger] = ['buyer', 'buye
   edit(`update public.offers set created_at = created_at - interval '11 minutes' where id = ${q(OA)}`);
   const r0 = rev(OA); api(buyer, 'seen', { offer_id: OA, revision: r0 });
   const lowSql = (price, expected) => `select public.hochu_auction_lower_v244(${q(OA)}::uuid, ${price}, ${expected})`;
+  approved(seller,OA,['r.jpg']);
   const three = await together([[seller, lowSql(57000, 58000)], [seller, `select public.gimi_offer_availability_v119('set', ${J({ offer_id: OA, status: 'in_stock', revision: 0 })})`], [seller, `insert into public.offer_images (offer_id, path) values (${q(OA)}, ${q(seller + '/' + OA + '/r.jpg')}) returning to_jsonb(id)`]]);
   check('три одновременные значимые правки одного предложения (ставка, наличие, фото): три версии, журнал без пропусков', three.every(r => !r.error) && rev(OA) === r0 + 3 && admin(`select string_agg(revision::text, ',' order by revision) from gimi_v124_private.history where offer_id = ${q(OA)} and revision > ${r0}`) === [1, 2, 3].map(n => r0 + n).join(','), [three, { r0, now: rev(OA) }]);
   check('итоговый снимок совпадает с данными предложения', (h => Number(h.terms.price) === 57000 && h.terms.photos === 1 && h.terms.availability === 'in_stock')(head(OA)), head(OA));

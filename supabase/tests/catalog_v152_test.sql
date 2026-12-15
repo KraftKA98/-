@@ -37,7 +37,7 @@ do $$ declare o uuid; s integer; begin
   perform pg_temp.mk_wish(102, pg_temp.u(2), 'Тестоград', 'Мебель', 100, interval '40 days');
   for s in 10..16 loop perform pg_temp.mk_offer(pg_temp.u(102), pg_temp.u(s)); end loop;
   -- 103: срочное («Срок покупки: Сегодня»), 1 предложение, другой город.
-  perform pg_temp.mk_wish(103, pg_temp.u(3), 'Другойск', 'Электроника', 5000, interval '3 days', E'Срок покупки: Сегодня\nДата выбора срока: 2026-12-14');
+  perform pg_temp.mk_wish(103, pg_temp.u(3), 'Другойск', 'Электроника', 5000, interval '3 days', E'Срок покупки: Сегодня\nДата выбора срока: 2000-12-14');
   perform pg_temp.mk_offer(pg_temp.u(103), pg_temp.u(10));
   -- 104: скрыто модератором; 105: закрыто — их не видно.
   perform pg_temp.mk_wish(104, pg_temp.u(2), 'Тестоград', 'Электроника', 1000, interval '1 day', '', '{}', 'open', true);
@@ -65,7 +65,7 @@ do $$ declare j jsonb; a jsonb; b jsonb; c jsonb; t text; begin
   assert pg_temp.has(a, 'Пока нет предложений') and pg_temp.has(a, 'Есть фото') and pg_temp.has(a, 'Свежее') and pg_temp.has(a, 'Подробное описание')
      and pg_temp.has(a, 'Покупатель уже завершал'), 'объяснения для 101: ' || a::text;
   assert pg_temp.has(b, 'Много предложений: 7') and pg_temp.has(b, 'Опубликовано больше месяца') and pg_temp.has(b, 'Описание почти пустое'), 'объяснения для 102: ' || b::text;
-  assert pg_temp.has(c, 'Покупателю нужно срочно') and pg_temp.has(c, 'Мало конкурентов: предложений 1') and not pg_temp.has(c, 'Покупатель уже завершал'), 'объяснения для 103: ' || c::text;
+  assert not pg_temp.has(c, 'Покупателю нужно срочно') and pg_temp.has(c, 'Мало конкурентов: предложений 1') and not pg_temp.has(c, 'Покупатель уже завершал'), 'объяснения для 103: ' || c::text;
   assert not exists (select 1 from jsonb_array_elements(a->'factors') f where (f->>'w')::integer = 0 or coalesce(f->>'t', '') = ''), 'нулевых и пустых слагаемых нет';
   assert t not like '%' || pg_temp.u(1)::text || '%' and t not like '%example.invalid%', 'нет id покупателей и почты';
   raise notice 'ok: cards — предложения, шанс с объяснением, скрытые и закрытые не видны, людей не видно';

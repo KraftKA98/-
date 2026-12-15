@@ -19,6 +19,8 @@ $P -d $DB -f supabase/tests/ci/reference-data.sql >/dev/null
 # Миграции новее снимка (имя файла > последней миграции в снимке)
 for f in $(ls supabase/migrations/*.sql | sort); do
   v=$(basename $f | cut -d_ -f1)
+  if [[ "$f" == *_pure_v153.sql ]]; then continue; fi
   if [[ "$v" > "20270106121000" ]]; then echo "миграция $(basename $f)"; $P -d $DB -f "$f" >/dev/null; fi
 done
+for f in supabase/migrations/*_pure_v153.sql; do $P -1 -d "$DB" -f "$f" >/dev/null; done
 echo "стенд $DB готов"

@@ -35,3 +35,6 @@ alter table realtime.messages enable row level security;
 create function realtime.topic() returns text language sql stable as $$ select current_setting('realtime.topic', true) $$;
 create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void language sql as $$ select $$;
 create schema if not exists supabase_migrations; create table supabase_migrations.schema_migrations(version text primary key, statements text[], name text, created_by text, idempotency_key text, rollback text[]);
+
+-- Mirror the hosted API roles for the auth.uid stub on this isolated stand.
+grant usage on schema auth to anon, authenticated;
