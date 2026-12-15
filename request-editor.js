@@ -95,6 +95,7 @@ function openRequestEditor(id=null,prefill={}){
   enterViewV50('editor:'+(id||'new'),()=>openRequestEditor(id,prefill));modal({title:original?'Редактировать желание':'Новое желание',body});
   requestEditorState={id:original?.id||crypto.randomUUID(),original,revision:original?.revision||0,editing:!!original,keep:requestPhotoPaths(original),files:[],busy:false,actorV54:user?.id||null};
   const form=$('modal').querySelector('form');
+  if(!original)window.suggestWishCategory?.(form);
   if(original&&!isKnownCategory(original.category)){
     const option=new Option(original.category,original.category,true,true);form.elements.categoryParent.add(option);form.elements.category.value=original.category;
   }

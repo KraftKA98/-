@@ -29,8 +29,7 @@ function roles153(id,seller){
 }
 function account153(){
  if(!user)return '';
- return `<div class="actions153">${[['requests','Желания'],['offers','Предложения'],['deals','Сделки'],['favorites','Избранное'],['crowd','Вместе']].map(([id,title])=>`<button class="btn ghost" onclick="navigate('activity');setActivityV34('${id}')">${title}</button>`).join('')}</div>
- <details class="panel153" data-section153="awards" ontoggle="if(this.open)progress153(this.lastElementChild)"><summary>Мои достижения</summary><div></div></details><details class="panel153" data-section153="consent" ontoggle="if(this.open)showConsent153(this.lastElementChild)"><summary>Диагностика и согласие</summary><div></div></details>`;
+ return `${workspace.account()}<details class="panel153" data-section153="awards" ontoggle="if(this.open)progress153(this.lastElementChild)"><summary>Мои достижения</summary><div></div></details><details class="panel153" data-section153="consent" ontoggle="if(this.open)showConsent153(this.lastElementChild)"><summary>Диагностика и согласие</summary><div></div></details>`;
 }
 (()=>{
  const vp=window.visualViewport;

@@ -67,6 +67,14 @@ if (esbuild) {
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
 /* Гимми 140: полную карту сайта (со страницами желаний и категорий) пишет build-seo.mjs; здесь — только запасная, если файла нет. */
 if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'prodavcam/', 'biznesu/', 'docs.html', 'terms.html', 'posting-rules.html', 'prohibited.html', 'rules.html', 'privacy.html', 'consent.html'].map(page => `  <url><loc>${SITE}${page}</loc></url>`).join('\n')}\n</urlset>\n`);
+const build = createHash('sha256').update(html).digest('hex').slice(0,16);
+html = html.replace('</head>', '<meta name="gimmi-build" content="'+build+'"></head>');
 writeFileSync('index.html', html.replace('<!doctype html>', '<!doctype html><!-- Собрано build.mjs из index.src.html. Не править вручную. -->'));
 console.log(stats.join('\n'));
 console.log(`index.html: локальных скриптов ${(html.match(/<script src="\.\//g) || []).length}, стилей ${(html.match(/<link rel="stylesheet" href="\.\//g) || []).length} (было ${(source.match(/<script src="\.\//g) || []).length} и ${(source.match(/<link rel="stylesheet" href="\.\//g) || []).length})`);
+
+// The release commit is pinned by the release step so local/CI rebuilds are identical.
+const release = JSON.parse(readFileSync('release.json', 'utf8'));
+if (!html.includes('v' + release.version)) throw Error('Версия интерфейса отличается от release.json');
+const assets = [...html.matchAll(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)/g)].map(m=>m[0]);
+writeFileSync('version.json', JSON.stringify({...release,build,assets:[...new Set(assets)]})+'\n');

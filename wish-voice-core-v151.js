@@ -400,18 +400,9 @@
     el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
     return true;
   }
-  function setCategory(form, category) {
-    if (!category || typeof categoryGroup !== 'function') return false;
-    const g = categoryGroup(category), picker = form.querySelector('.category-picker');
-    if (!g || !picker) return false;
-    const parent = picker.querySelector('[name="categoryParent"]'); parent.value = g[1];
-    if (typeof changeCategoryPicker === 'function') changeCategoryPicker(parent, true);
-    if (g[1] !== category) { const child = picker.querySelector('[name="categoryChild"]'); if (child) { child.value = category; changeCategoryPicker(child, false); } }
-    return true;
-  }
   function fillForm(form, p) {
     setField(form, 'title', p.title);
-    setCategory(form, p.category);
+    setWishCategory(form, p.category);
     setField(form, 'budget', p.budget);
     setField(form, 'city', p.city);
     if (Number(p.quantity) > 1) setField(form, 'quantity', p.quantity);

@@ -47,14 +47,14 @@
   /* Гимми 115: в хранилище фото уходит только то, что браузер смог открыть как картинку, и только пересохранённым
      через canvas (JPEG/PNG/WebP). Повреждённый файл или текст с расширением .jpg не загружается. */
   const NOT_PHOTO = 'Файл не открывается как фото. Выбери снимок в формате JPEG, PNG или WebP.';
-  async function safeImage(file) {
+  async function safeImage(file, maxSide = 1600) {
     if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw Error(NOT_PHOTO);
     if (typeof createImageBitmap !== 'function') return file; /* очень старый браузер: остаётся проверка типа и размера */
     let bitmap;
     try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw Error(NOT_PHOTO); }
     try {
       if (!bitmap.width || !bitmap.height || bitmap.width * bitmap.height > 60e6) throw Error(NOT_PHOTO);
-      const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(bitmap.width * scale));
       canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -94,7 +94,7 @@
       if (staged && staged.file !== file) return { error: Error('Добавьте фотографию заново') };
       if (!staged) {
         let prepared;
-        try { prepared = await safeImage(file); } catch (error) { return { error }; }
+        try { prepared = await safeImage(file, bucket==='hochu-avatars'?512:1600); } catch (error) { return { error }; }
         const uploaded = await uploadBase.call(this, bucket, path, prepared, ...rest);
         if (uploaded?.error) return uploaded;
         staged = { file, uploaded }; pending.set(key, staged);

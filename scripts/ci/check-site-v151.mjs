@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 
 const problems = [];
+execFileSync(process.execPath,['scripts/ci/seo-audit.mjs'],{stdio:'inherit'});
 const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 if (!process.argv.includes('--no-rebuild')) {

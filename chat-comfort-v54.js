@@ -40,8 +40,15 @@ async function sendChatComfortV54(event,kind,id){
  // Гимми 94: текст появляется в переписке сразу, поле освобождается; при ошибке текст возвращается в поле.
  const raw=input.value,pending=!draft&&body?pendingBubbleV94(s,body):null;if(pending){input.value='';growChatTextV54(input)}
  try{const payload={kind,context_id:id,body,reply_id:reply?.id||null,token:form.sendTokenV54};
-  if(draft){draft.sending=true;draft.path ||=actor+'/'+id+'/'+crypto.randomUUID()+'.'+draft.ext;if(!draft.uploaded){if(draft.uploadAttempted){const probe=await db.storage.from('hochu-chat-files-v30').createSignedUrl(draft.path,30);if(!probe.error){draft.uploaded=true;showUploadProgressV54(form,draft.file.name,draft.file.size,draft.file.size,'done')}}if(!draft.uploaded){draft.uploadAttempted=true;const result=await uploadFileV54('hochu-chat-files-v30',draft.path,draft.file,form,draft.mime);if(result.error)throw result.error;draft.uploaded=true}}if(!accountCurrentV29(stamp)||!form.isConnected||draft.cancelled)return;Object.assign(payload,{path:draft.path,name:draft.name})}
-  await comfortRpcV54('send',payload);sent=true;if(!accountCurrentV29(stamp)||!form.isConnected||!validChatV37(s))return;
+  if(draft){draft.sending=true;
+   if(draft.mime?.startsWith('image/')&&!draft.uploadAttempted&&!draft.sanitized){
+     const clean=await window.gimiSafeImageV115(draft.file);
+     if(!accountCurrentV29(stamp)||draft.cancelled||!form.isConnected)return;
+     if(clean===draft.file||clean.type!==draft.mime)throw Error('Не удалось проверить фото. Выбери JPG или PNG.');
+     draft.file=clean;draft.sanitized=true;
+   }
+   draft.path ||=actor+'/'+id+'/'+crypto.randomUUID()+'.'+draft.ext;if(!draft.uploaded){if(draft.uploadAttempted){const probe=await db.storage.from('hochu-chat-files-v30').createSignedUrl(draft.path,30);if(!probe.error){draft.uploaded=true;showUploadProgressV54(form,draft.file.name,draft.file.size,draft.file.size,'done')}}if(!draft.uploaded){draft.uploadAttempted=true;const result=await uploadFileV54('hochu-chat-files-v30',draft.path,draft.file,form,draft.mime);if(result.error)throw result.error;draft.uploaded=true}}if(!accountCurrentV29(stamp)||!form.isConnected||draft.cancelled)return;Object.assign(payload,{path:draft.path,name:draft.name})}
+  await comfortRpcV54('send',payload);sent=true;window.gimmiDrafts?.clear(form);if(!accountCurrentV29(stamp)||!form.isConnected||!validChatV37(s))return;
   input.value='';growChatTextV54(input);s.replyV54=null;showReplyDraftV54(s,form);form.sendSignatureV54=null;form.querySelector('[data-upload-progress-v54]')?.remove();
   if(draft){clearChatPreviewV54(draft);draft.path=null;chatDraftV30=null;form.elements.attachment.value='';form.querySelector('[data-chat-file-label]').textContent='Фото или файл до 10 МБ';form.querySelector('[data-chat-file-remove]').hidden=true}
   settlePendingV94(pending);reloadChatAfterSendV94(kind,id);

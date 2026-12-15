@@ -30,7 +30,7 @@
   function syncNote(form) {
     const custom = form.querySelector('input[name="alt_v117"][value="custom"]')?.checked, wrap = form.querySelector('[data-alt-note-v117]'), field = form.elements.alt_note_v117;
     if (!wrap || !field) return;
-    wrap.hidden = !custom; field.required = !!custom; field.disabled = !custom;
+    wrap.hidden = !custom; if(wrap.nextElementSibling?.classList.contains('actions153'))wrap.nextElementSibling.hidden=!custom; field.required = !!custom; field.disabled = !custom;
     if (custom) field.minLength = 3;
   }
   function fillForm(form, value) {
@@ -44,8 +44,21 @@
     box.className = 'alt-v117'; box.dataset.altV117 = '';
     box.innerHTML = `<legend>Готов рассмотреть альтернативу <span class="small muted">— необязательно</span></legend>
       <div class="alt-chips-v117">${OPTIONS.map(([key, label]) => `<label class="alt-chip-v117"><input type="checkbox" name="alt_v117" value="${key}"><span>${label}</span></label>`).join('')}</div>
-      <label class="alt-note-v117" data-alt-note-v117 hidden><span class="fieldlabel">Свой вариант</span><input class="field" name="alt_note_v117" maxlength="200" disabled placeholder="Например, подойдёт модель прошлого года"></label>
-      <p class="small muted">Продавцы смогут предложить такой вариант и опишут отличия. Это не согласие на другие условия — по каждому предложению решаешь ты.</p>`;
+      <label class="alt-note-v117" data-alt-note-v117 hidden><span class="fieldlabel">Гибкие условия · модель, бюджет, срок, город и получение</span><input class="field" name="alt_note_v117" maxlength="200" disabled placeholder="Например, подойдёт модель прошлого года"></label>
+      <p class="small muted">Отметь только то, что можно менять. Укажи предел цены, допустимые модели или сроки в «Свой вариант». Остальные требования обязательны. Это не согласие на другие условия — по каждому предложению решаешь ты.</p>`;
+    const tools=document.createElement('div');
+    tools.className='actions153';
+    for(const key of ['Модели','Бюджет до','Срок до','Город','Получение']){
+      const chip=document.createElement('button');
+      chip.type='button';chip.className='mini-link';chip.textContent='+ '+key;
+      chip.addEventListener('click',()=>{
+        const input=form.elements.alt_note_v117;
+        const next=(input.value.trim()?input.value.trim()+'. ':'')+key+' — ';
+        if(next.length>=input.maxLength)return say('Сократи описание, чтобы добавить условие');
+        input.value=next;input.focus();input.dispatchEvent(new Event('input',{bubbles:true}));
+      });tools.append(chip);
+    }
+    tools.hidden=true;box.querySelector('[data-alt-note-v117]').after(tools);
     box.addEventListener('change', () => syncNote(form));
     const step = form.querySelector('[data-wizard-step-v59="2"]');
     if (step) (step.querySelector('.wizard-actions-v59') || step.lastElementChild)?.before(box);
@@ -181,7 +194,7 @@
     box.className = 'alt-v117 alt-offer-v117'; box.dataset.altOfferV117 = id;
     box.innerHTML = `<label class="growth-check alt-offer-check-v117"><input type="checkbox" name="alt_offer_v117"> Это альтернатива — предложение отличается от желания</label>
       <p class="small muted" data-alt-hint-v117>Отметь, если предлагаете другой цвет, модель, бренд, состояние или иной вариант. Покупатель увидит отличия и решит сам.</p>
-      <label class="alt-diff-v117" data-alt-diff-v117 hidden><span class="fieldlabel">Чем отличается от желания</span><textarea class="field" name="alt_diff_v117" minlength="5" maxlength="500" disabled placeholder="Например: модель 2023 года вместо 2024, цвет чёрный вместо белого"></textarea><span class="small muted">Конкретно и по пунктам: что именно не так, как просил покупатель.</span></label>`;
+      <label class="alt-diff-v117" data-alt-diff-v117 hidden><span class="fieldlabel">Чем отличается от желания · что совпадает, плюсы и минусы</span><textarea class="field" name="alt_diff_v117" minlength="5" maxlength="500" disabled placeholder="Например: модель 2023 года вместо 2024, цвет чёрный вместо белого"></textarea><span class="small muted">Конкретно и по пунктам: что именно не так, как просил покупатель.</span></label>`;
     box.addEventListener('change', () => syncOffer(form));
     const anchor = form.elements.description.closest('.fieldset') || form.elements.description;
     anchor.after(box);
@@ -225,6 +238,12 @@
     return changed;
   }
   const altOf = offer => { const item = offer && offerAlt.get(offer.id); return item?.alt ? item : null; };
+  const gap = (offer,request) => {
+    const budget=Number(request?.budget), price=Number(offer?.price);
+    if(!(price>0&&budget>0)||request.quantity>1)return '';
+    const diff=Math.round(budget-price);
+    return '<p class="small">'+(diff===0?'Цена равна бюджету':(diff>0?'Ниже бюджета на ':'Выше бюджета на ')+safe(money(Math.abs(diff))))+' · без дополнительных расходов на доставку</p>';
+  };
   const flag = item => `<div class="alt-offer-flag-v117" data-alt-flag-v117><span class="chip">Альтернатива</span><p><b>Отличия от желания:</b> ${safe(item.diff)}</p></div>`;
   if (typeof compactOfferCardV34 === 'function') {
     const base = compactOfferCardV34;
@@ -234,7 +253,7 @@
       try {
         const template = document.createElement('template'); template.innerHTML = html;
         const card = template.content.firstElementChild; if (!card) return html;
-        const mark = document.createElement('template'); mark.innerHTML = flag(item);
+        const mark = document.createElement('template'); mark.innerHTML = flag(item).replace('</div>',gap(offer,requests.find(r=>r.id===offer.request_id))+'</div>');
         const brief = card.querySelector('.offer-brief-v59');
         if (brief) brief.after(mark.content.firstElementChild); else card.prepend(mark.content.firstElementChild);
         return card.outerHTML;
@@ -259,7 +278,7 @@
       try {
         if (!Array.isArray(selected) || !selected.some(altOf) || typeof html !== 'string') return html;
         const name = (offer, index) => (typeof offerReputation === 'function' && offerReputation(offer)?.name) || 'Продавец ' + (index + 1);
-        const summary = `<section class="alt-compare-v117" data-alt-compare-v117><b>Отличия от желания</b><ul>${selected.map((offer, index) => { const item = altOf(offer); return `<li><span>${safe(name(offer, index))}</span> — ${item ? '<span class="chip">Альтернатива</span> ' + safe(item.diff) : 'продавец не отмечал отличий'}</li>`; }).join('')}</ul><p class="small muted">Готовность рассмотреть альтернативу не означает согласия на неё: сравни отличия и реши.</p></section>`;
+        const summary = `<section class="alt-compare-v117" data-alt-compare-v117><b>Отличия от желания</b><ul>${selected.map((offer, index) => { const item = altOf(offer); return `<li><span>${safe(name(offer, index))}</span> — ${item ? '<span class="chip">Альтернатива</span> ' + safe(item.diff)+gap(offer,request) : 'продавец не отмечал отличий'}</li>`; }).join('')}</ul><p class="small muted">Готовность рассмотреть альтернативу не означает согласия на неё: сравни отличия и реши.</p></section>`;
         const row = `<tr class="alt-compare-row-v117"><th scope="row">Отличия от желания</th>${selected.map(offer => { const item = altOf(offer); return `<td>${item ? '<span class="chip">Альтернатива</span><br>' + safe(item.diff) : 'Не отмечены'}</td>`; }).join('')}</tr>`;
         html = html.includes('<details class="comparison-expanded-v53">') ? html.replace('<details class="comparison-expanded-v53">', summary + '<details class="comparison-expanded-v53">') : summary + html;
         return html.replace('<tbody>', '<tbody>' + row);
@@ -273,16 +292,17 @@
       return base.apply(this, arguments);
     };
   }
+  const selectionNotice = item => `<p class="notice small alt-select-v117" data-alt-select-v117><b>Это альтернатива.</b> Отличия от вашего желания: ${safe(item.diff)}<br>Выбирая продавца, вы соглашаетесь именно на такой вариант. Если условия не подходят, уточните их в чате до выбора.</p>`;
   /* Перед выбором продавца: отличия показаны явно, выбор — осознанное согласие именно на этот вариант. */
   if (typeof selectionSummaryV58 === 'function') {
     const base = selectionSummaryV58;
     selectionSummaryV58 = function (offer, request) {
       const html = base.apply(this, arguments), item = altOf(offer);
-      if (item) return html + `<p class="notice small alt-select-v117" data-alt-select-v117><b>Это альтернатива.</b> Отличия от твоего желания: ${safe(item.diff)}<br>Выбирая этого продавца, ты соглашаешься именно на такой вариант. Если он не подходит — уточни в чате или выбери другое предложение.</p>`;
+      if (item) return selectionNotice(item) + html;
       if (offer?.id && request?.id && !offerAlt.has(offer.id)) {
         loadOffers(request.id, true).then(() => {
           const found = altOf(offer), host = document.querySelector('#modal .selection-summary-v58');
-          if (found && host && !document.querySelector('#modal [data-alt-select-v117]') && viewCurrentV50?.key === 'selection:' + offer.id) host.insertAdjacentHTML('afterend', `<p class="notice small alt-select-v117" data-alt-select-v117><b>Это альтернатива.</b> Отличия от твоего желания: ${safe(found.diff)}<br>Выбирая этого продавца, ты соглашаешься именно на такой вариант. Если он не подходит — уточни в чате или выбери другое предложение.</p>`);
+          if (found && host && !document.querySelector('#modal [data-alt-select-v117]') && viewCurrentV50?.key === 'selection:' + offer.id) host.insertAdjacentHTML('beforebegin', selectionNotice(found));
         }).catch(() => {});
       }
       return html;

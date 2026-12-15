@@ -222,9 +222,9 @@ async function startOwnerPanelV138(){
   const count=x=>Number(x||0).toLocaleString('ru-RU');
   const metrics=[['👥 Пользователи',d.users],['📋 Заявки',d.requests],['🛍️ Предложения',d.offers],['🤝 Сделки',d.deals],['🚩 Открытые жалобы',d.open_reports],['🛡️ Модераторы',d.moderators]];
   el.innerHTML='<div class="owner-grid">'+metrics.map(([label,n])=>`<div class="card" style="margin:0"><div class="muted small">${esc(label)}</div><div style="font-size:26px;font-weight:850;margin-top:7px">${count(n)}</div></div>`).join('')+'</div>'+
-  '<div id="ownerAnalytics"></div><button class="btn ghost block" style="margin:12px 0" onclick="openOwnerProStatsV193()">⭐ PRO · Статистика подписок</button><h2>👥 Управление пользователями</h2><input id="ownerUserSearch" class="field" placeholder="Поиск по email, имени или UID" oninput="ownerSearch=this.value;renderOwnerUsers()" value="'+esc(ownerSearch)+'"><div id="ownerUsersList"></div>'+
+  '<div id="ownerAnalytics"></div><button class="btn ghost block" style="margin:12px 0" onclick="openOwnerProStatsV193()">⭐ PRO · Статистика подписок</button><h2 id="people154">👥 Управление пользователями</h2><input id="ownerUserSearch" class="field" placeholder="Поиск по email, имени или UID" oninput="ownerSearch=this.value;renderOwnerUsers()" value="'+esc(ownerSearch)+'"><div id="ownerUsersList"></div>'+
   '<p class="notice">🔐 v15: ограничение кнопок в браузере не заменяет серверные проверки. Перед публичным запуском проверь SQL-аудит RLS, доступы RPC и Storage. Отчёт не изменяет данные.</p>';
-  renderOwnerUsers();
+  void mountControl(el,stamp);renderOwnerUsers();
   await loadOwnerAnalytics();
  }catch(e){if(!accountCurrentV29(stamp)||!el.isConnected)return;el.innerHTML=`<div class="notice">Ошибка панели владельца: ${esc(e.message)}. Сначала выполни SQL-файл обновления в Supabase.</div>`}
 }
@@ -265,4 +265,74 @@ async function ownerToggleModerator(id,isModerator){
  if(!isOwner||id===user?.id)return;
  if(!confirm(isModerator?'Снять права модератора?':'Назначить модератором?'))return;
  try{const {error}=await db.rpc('hochu_owner_user_action_v12',{p_action:isModerator?'remove_admin':'add_admin',p_user_id:id,p_reason:''});if(error)throw error;toast('Права обновлены');await refreshAll();await loadOwnerPanel()}catch(e){toast('Ошибка: '+e.message)}
+}
+
+// Mount only after the existing owner-only RPCs have succeeded.
+async function mountControl(host,stamp){
+ const card=(label,body)=>`<section class="panel153"><h3>${label}</h3>${body}</section>`;
+ const hub=document.createElement('section');
+ hub.innerHTML='<h2>ГИММИ CONTROL</h2><div class="control154">'+
+ card('Обзор','<a href="#ownerAnalytics">Аналитика и динамика</a><br><a href="#people154">Управление пользователями</a>')+
+ card('Модерация',isAdmin?workspace.action('admin','Жалобы и проверки'):'Нет прав модератора')+
+ card('Продвижение','<div data-audit154>Проверяем отчёт…</div><a href="./guide/">Открыть справочник</a><br><button type="button" class="btn ghost" data-editor154>Редактор статей</button><p>Рекламные кабинеты и поисковый трафик · источник не подключён</p>')+
+ card('Монетизация',workspace.action('pro','Подписки PRO')+'<p>Поступления на счёт · источник не подключён</p>')+
+ card('Инфраструктура',isAdmin?workspace.action('ops','Фоновые задачи'):'Нет прав модератора')+
+ card('Версия сайта','<p data-release154>Проверяем версию…</p><a href="https://github.com/KraftKA98/-/commits/main/" rel="noopener noreferrer" target="_blank">История обновлений</a>')+'</div>';
+ host.classList.remove("loader");host.prepend(hub);
+ hub.querySelector('[data-editor154]').addEventListener('click',e=>editGuide154(e.currentTarget,stamp));
+ await Promise.all(['version','seo-report'].map(async name=>{
+   const el=hub.querySelector(name==='version'?'[data-release154]':'[data-audit154]');
+   try{
+     const res=await fetch('./'+name+'.json',{cache:'no-store',signal:AbortSignal.timeout(7000)});
+     if(!res.ok)throw Error();
+     const d=await res.json();
+     if(!accountCurrentV29(stamp)||!hub.isConnected)return;
+     el.textContent=name==='version'?'v'+d.version+' · '+d.published+' · '+d.commit.slice(0,8):'В sitemap · '+d.pages+' страниц. Ошибки SEO · '+d.errors.length;
+   }catch{el.textContent='Нет данных'}
+ }));
+}
+
+// Pages is published from Git. Keep repository credentials and the commit review on GitHub.
+async function editGuide154(button,stamp){
+ if(!accountCurrentV29(stamp)||!isOwner||!button.isConnected)return;
+ button.disabled=true;
+ try{
+   const res=await fetch('./guide-source.json',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+   if(!res.ok)throw Error();
+   const articles=await res.json();
+   if(!accountCurrentV29(stamp)||!isOwner||!button.isConnected)return;
+   const labels=['Адрес на латинице','Заголовок','Краткое описание','Первый шаг','Второй шаг','Третий шаг'];
+   modal({title:'Справочник ГИММИ',body:`<form id="guideEditor154"><label>Материал<select class="field" name="article"></select></label>
+   ${labels.map((label,i)=>`<label class="fieldset">${label}${i<3?`<input class="field" name="f${i}" required maxlength="130">`:`<textarea class="field" rows="4" name="f${i}" required maxlength="2500"></textarea>`}</label>`).join('')}
+   <p>Изменения публикуются через репозиторий после проверки. Скачай исходник, проверь его и замени guide-source.json в своей ветке GitHub. На сервер ГИММИ черновик не отправляется.</p>
+   <button type="submit" class="btn">Скачать изменённый справочник</button>
+   <a href="https://github.com/KraftKA98/-/edit/main/guide-source.json" target="_blank" rel="noopener noreferrer">Открыть редактор GitHub ↗</a></form>`});
+   const form=document.getElementById('guideEditor154'),menu=form.elements.article;
+   articles.forEach((a,i)=>menu.add(new Option(a[1],String(i))));
+   menu.add(new Option('Новая статья',String(articles.length)));
+   let current=0,dirty=false;
+   function populate(){
+     const article=articles[current];
+     labels.forEach((_,i)=>{form.elements['f'+i].value=article?.[i]||''});
+     form.elements.f0.readOnly=!!article;
+     dirty=false;
+   }
+   populate();
+   form.addEventListener('input',e=>{if(e.target!==menu)dirty=true});
+   menu.addEventListener('change',()=>{
+     if(dirty&&!confirm('Перейти к другой статье без сохранения?')){menu.value=String(current);return}
+     current=Number(menu.value);populate();
+   });
+   form.addEventListener('submit',e=>{
+     e.preventDefault();
+     if(!isOwner||!accountCurrentV29(stamp))return;
+     const values=labels.map((_,i)=>form.elements['f'+i].value.trim());
+     if(!/^[a-z]+(-[a-z]+)*$/.test(values[0])||articles.some((a,i)=>i!==current&&a[0]===values[0]))return toast('Проверь уникальность и формат адреса');
+     if(values.some(v=>!v))return toast('Заполни все поля');
+     const copy=articles.slice();copy[current]=[...values,articles[current]?.[6]|| (articles[current]?'2026-12-15':new Date().toISOString().slice(0,10))];
+     const link=document.createElement('a');link.download='guide-source.json';
+     link.href=URL.createObjectURL(new Blob([JSON.stringify(copy,null,2)],{type:'application/json'}));
+     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);dirty=false;
+   });
+ }catch{toast('Не удалось открыть справочник. Повтори позже.')}finally{button.disabled=false}
 }

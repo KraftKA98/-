@@ -19,7 +19,7 @@ async function scenario(browser, kind, tag, viewport) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
   let fake = '';
-  await page.route(/index\.html\?update-v152=/, async route => {
+  await page.route(/version\.json\?update-v152=/, async route => {
     const res = await route.fetch(); let body = await res.text();
     if (fake) body = body.replace(/bundle-3-[0-9a-f]{10}\.js/g, `bundle-3-${fake}.js`);
     await route.fulfill({ response: res, body });

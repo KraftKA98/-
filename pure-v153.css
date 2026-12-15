@@ -62,3 +62,47 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 .offer-summary-v50{font-variant-numeric:tabular-nums;background:var(--mist);color:var(--ink);border-radius:16px}
 .detailed-offer .offer-summary-total-v50 strong{letter-spacing:-.025em;font-size:clamp(20px,5vw,26px)}
 .detailed-offer .offer-info-v34 summary{padding-block:10px}
+
+/* Shared controls for the workspace, role selector and owner dashboard */
+:root{--ui-font:Manrope,system-ui,sans-serif;--title-size:clamp(22px,2.4vw,32px);--fast:180ms;--ease:cubic-bezier(.2,.7,.2,1);--touch:44px}
+.switch154{display:flex;gap:var(--s1);padding:var(--s1);border-radius:var(--button-radius);background:var(--mist);margin-block:var(--s3)}
+.switch154 .btn{flex:1;min-width:0;font:700 14px var(--ui-font);padding-inline:6px}
+.app .switch154 button[aria-pressed=true],#workNav .switch154 button[aria-pressed=true]{background:var(--pine);color:white}
+.recovery154:not(:empty){display:block;font-size:12px;color:var(--secondary);margin:4px 8px}
+.recovery154 button{min-height:var(--touch)}
+.watch154,.passport154 dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s2);align-items:center}
+.passport154 dd{margin:0;text-align:right;font-weight:700;max-width:44vw}
+.qr154 svg{display:block;width:min(100%,220px);margin:16px auto;background:white}
+html[data-theme-v78=dark] .qr154 svg{filter:invert(1) hue-rotate(180deg)}
+.control154{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));margin-block:var(--s4)}
+.control154 .panel153{margin:0}
+.control154 h3{margin:0 0 var(--s2);font:750 17px var(--ui-font)}
+.control154 a{color:var(--pine);font-weight:700;display:inline-block;padding-block:10px}
+#ownerContent .owner-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:var(--s2)}
+#workNav{display:none}
+@media(min-width:1280px){
+ #workNav:not([hidden]){display:grid;gap:4px;align-content:start;position:fixed;top:94px;left:max(20px,calc(50% - 794px));width:246px;max-height:calc(100dvh - 120px);overflow:auto;background:var(--surface);padding:12px;box-shadow:var(--lift);border-radius:var(--card-radius)}
+ #workNav>.btn{justify-content:flex-start;text-align:left;min-height:var(--touch);color:var(--pine);background:transparent;border:none;box-shadow:none}
+ #workNav>.btn:hover{background:var(--mist)}
+ #workNav:not([hidden])~.page.active,#workNav:not([hidden])~.page-back-row-v50{width:min(calc(100% - 320px),1280px);max-width:none;margin-left:max(288px,calc(50% - 520px));margin-right:0}
+ .app #catalogRequests:has(>.wcard-v152){display:grid;gap:var(--s4);grid-template-columns:repeat(auto-fit,minmax(335px,1fr))}
+ #catalogRequests>:not(.wcard-v152){grid-column:1/-1}
+ #catalogRequests>.wcard-v152{margin:0}
+ #modal.chat-modal{width:min(880px,86vw);max-width:880px}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-motion-v64=off]) :is(.switch154 button,.actions153 button,.control154 a){transition:background-color var(--fast) var(--ease),color var(--fast) var(--ease)}
+ html:not([data-motion-v64=off]) :is(.overlay.show #modal,.panel153[open]>div,.actions153,.chat-composer .recovery154:not(:empty)){animation:arrive154 var(--fast) var(--ease)}
+ @keyframes arrive154{from{opacity:.55;transform:translateY(4px)}}
+}
+#owner>.row.between{flex-wrap:wrap;gap:var(--s2)}
+#owner .btn{white-space:normal;overflow-wrap:anywhere}
+#ownerContent .owner-grid>.card{min-width:0;overflow-wrap:anywhere}
+@media(max-width:640px){
+ #owner>.row.between h2{width:100%;margin:0 0 6px}
+ #owner>.row.between button{flex:1 1 120px}
+}
+.alt-v117 .actions153[hidden]{display:none}.alt-v117 .actions153 button{min-height:var(--touch)}
+#modal .passport154 .actions153{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr));gap:8px}
+#modal .passport154 .actions153 button{padding-inline:8px;word-break:normal;overflow-wrap:normal}
+#modal .passport154 .actions153 button[data-work=watch]{grid-column:1/-1}

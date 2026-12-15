@@ -1,3 +1,4 @@
+import {cover} from './scripts/preview.mjs';
 // Гимми 140 — публичные страницы для поисковиков и превью в мессенджерах.
 //   node build-seo.mjs            — собрать wish/<id>/index.html, category/<имя>/index.html и sitemap.xml
 //   node build-seo.mjs --check    — ничего не писать; код 1, если страницы устарели
@@ -46,8 +47,17 @@ function describe(text) {
 const LOGO = readFileSync(join(ROOT, 'icon/logo.svg'), 'utf8').replace(/<svg /, '<svg role="img" aria-label="Гимми" ');
 function page({ path, depth, title, description, image, body, ld, noindex }) {
   const up = '../'.repeat(depth), url = SITE + path;
-  return `<!doctype html><!-- Собрано build-seo.mjs. Не править вручную. --><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${noindex ? '<meta name="robots" content="noindex">' : ''}<link rel="canonical" href="${esc(url)}"><link rel="icon" href="${up}icon/favicon.svg" type="image/svg+xml"><link rel="icon" href="${up}icon/icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="${up}icon/icon-180.png"><meta property="og:type" content="website"><meta property="og:site_name" content="Гимми"><meta property="og:locale" content="ru_RU"><meta property="og:url" content="${esc(url)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${esc(image || SITE + 'icon/og-image.png')}"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="${up}seo.css">${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body><header class="top"><a class="logo" href="${up}" aria-label="Гимми — на главную">${LOGO}</a><a class="open" href="${up}">Открыть Гимми →</a></header><main>${body}</main><footer><p>Гимми — маркетплейс желаний: покупатель пишет, что хочет купить, продавцы предлагают варианты и цену.</p><p><a href="${up}">Главная</a> · <a href="${up}prodavcam/">Продавцам</a> · <a href="${up}docs.html">Документы и правила</a></p></footer></body></html>\n`;
+  const crumbs=[{name:'ГИММИ',item:SITE}];
+  if(depth>1)crumbs.push(path.startsWith('guide/')?{name:'Справочник',item:SITE+'guide/'}:{name:'Категории',item:SITE+'category/'});
+  crumbs.push({name:title.split('|')[0].trim(),item:url});
+  const schema={'@context':'https://schema.org','@graph':[
+    {'@type':'WebPage',name:title,url,description},
+    {'@type':'BreadcrumbList',itemListElement:crumbs.map((c,i)=>({'@type':'ListItem',position:i+1,...c}))},
+    ...(ld?[ld]:[])
+  ]};
+  return `<!doctype html><!-- Собрано build-seo.mjs. Не править вручную. --><html lang="ru"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${noindex ? '<meta name="robots" content="noindex">' : ''}<link rel="canonical" href="${esc(url)}"><link rel="icon" href="${up}icon/favicon.svg" type="image/svg+xml"><link rel="icon" href="${up}icon/icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="${up}icon/icon-180.png"><meta property="og:type" content="website"><meta property="og:site_name" content="Гимми"><meta property="og:locale" content="ru_RU"><meta property="og:url" content="${esc(url)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${esc(image || SITE + 'icon/og-image.png')}"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="${up}seo.css">${schema ? `<script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>` : ''}</head><body><header class="top"><a class="logo" href="${up}" aria-label="Гимми — на главную">${LOGO}</a><a class="open" href="${up}">Открыть Гимми →</a></header><main>${body}</main><footer><p>Гимми — маркетплейс желаний: покупатель пишет, что хочет купить, продавцы предлагают варианты и цену.</p><p><a href="${up}">Главная</a> · <a href="${up}prodavcam/">Продавцам</a> · <a href="${up}guide/">Справочник</a> · <a href="${up}docs.html">Документы и правила</a></p></footer></body></html>\n`;
 }
+const collection=rows=>({'@type':'CollectionPage',mainEntity:{'@type':'ItemList',itemListElement:rows.map((w,i)=>({'@type':'ListItem',position:i+1,url:SITE+wishPath(w),name:w.title}))}});
 const catPath = c => `category/${slug(c.name)}/`;
 const wishPath = w => `wish/${w.id}/`;
 /* Корпоративные заказы (Гимми 145): обычные желания с пометкой. Наружу — только количество и срок. */
@@ -63,8 +73,8 @@ function wishPage(w) {
   const app = `../../?wish=${w.id}`;
   const body = `<p class="crumbs"><a href="../../">Гимми</a> › <a href="../../${catPath(cat)}">${esc(cat.name)}</a>${cat.name !== w.category ? ' › ' + esc(w.category) : ''}</p>
 <article class="card wish">${img ? `<img class="photo" src="${esc(img)}" alt="${esc(w.title)}" loading="lazy">` : ''}<div>${corpMark(w)}<h1>${esc(w.title)}</h1><p class="price">до ${esc(rub(w.budget))}<small>бюджет покупателя${n ? ` за ${n} шт.` : ''}</small></p><ul class="meta"><li>${esc(w.city)}</li><li>${esc(w.category)}</li>${until ? `<li>актуально до ${esc(until)}</li>` : ''}${w.corp ? `<li>нужно к ${esc(new Date(w.corp.need_by + 'T00:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }))}</li>` : ''}</ul>${d.facts.length ? `<dl class="facts">${d.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${d.free ? `<p class="text">${esc(d.free)}</p>` : ''}<div class="actions"><a class="btn" href="${app}">Предложить свой вариант</a><a class="btn ghost" href="${app}">Хочу такое же</a></div><p class="hint">Продаёте такое? Откройте желание в Гимми и отправьте покупателю цену и условия. Ищете то же самое — создайте своё желание в один шаг.</p></div></article>`;
-  const ld = { '@context': 'https://schema.org', '@type': 'Demand', name: w.title, url: SITE + wishPath(w), areaServed: w.city, itemOffered: { '@type': 'Product', name: w.title, category: w.category, ...(img ? { image: img } : {}) }, priceSpecification: { '@type': 'PriceSpecification', maxPrice: Number(w.budget) || 0, priceCurrency: 'RUB' }, ...(w.expires_at ? { validThrough: w.expires_at } : {}) };
-  return page({ path: wishPath(w), depth: 2, title, description, image: img, body, ld });
+  const ld = { '@type': 'Demand', name: w.title, url: SITE + wishPath(w), areaServed: w.city, category:w.category, ...(Number(w.budget)>0?{priceSpecification: { '@type': 'PriceSpecification', maxPrice: Number(w.budget), priceCurrency: 'RUB' }}:{}), ...(w.expires_at ? { validThrough: w.expires_at } : {}) };
+  return page({ path: wishPath(w), depth: 2, title, description, image: SITE+wishPath(w)+"cover.png", body, ld });
 }
 function categoryPage(c, wishes) {
   const mine = wishes.filter(w => parentOf(w.category) === c);
@@ -75,11 +85,11 @@ ${mine.length ? `<ul class="list">${mine.map(w => wishCard(w, '../../')).join(''
 <div class="actions"><a class="btn" href="../../">Написать, что хочу купить</a><a class="btn ghost" href="../../prodavcam/">Я продавец</a></div>
 ${c.subs.length ? `<h2>Что входит в категорию</h2><p class="lead">${esc(c.subs.join(' · '))}</p>` : ''}
 <h2>Другие категории</h2><ul class="cats">${TREE.filter(x => x !== c).map(x => `<li><a href="../../${catPath(x)}">${esc(x.name)}</a></li>`).join('')}</ul>`;
-  return page({ path: catPath(c), depth: 2, title, description, body });
+  return page({ path: catPath(c), depth: 2, title, description, body, ld:collection(mine), noindex: !mine.length });
 }
 function categoryIndex(wishes) {
-  const body = `<p class="crumbs"><a href="../">Гимми</a> › Категории</p><h1>Категории желаний</h1><p class="lead">Выберите раздел и посмотрите, что сейчас хотят купить.</p><ul class="cats">${TREE.map(c => `<li><a href="../${catPath(c)}">${esc(c.name)}${wishes.some(w => parentOf(w.category) === c) ? ' · ' + wishes.filter(w => parentOf(w.category) === c).length : ''}</a></li>`).join('')}</ul>${wishes.length ? `<h2>Свежие желания</h2><ul class="list">${wishes.slice(0, 60).map(w => wishCard(w, '../')).join('')}</ul>` : ''}`;
-  return page({ path: 'category/', depth: 1, title: 'Категории желаний — что хотят купить | Гимми', description: 'Все категории маркетплейса желаний Гимми: электроника, авто, услуги, недвижимость и другие. Покупатели пишут, что хотят купить, продавцы предлагают цену.', body });
+  const body = `<p class="crumbs"><a href="../">Гимми</a> › Категории</p><h1>Категории желаний</h1>${cityLinks.length?'<ul class="cats">'+cityLinks.join("")+"</ul>":""}<p class="lead">Выберите раздел и посмотрите, что сейчас хотят купить.</p><ul class="cats">${TREE.map(c => `<li><a href="../${catPath(c)}">${esc(c.name)}${wishes.some(w => parentOf(w.category) === c) ? ' · ' + wishes.filter(w => parentOf(w.category) === c).length : ''}</a></li>`).join('')}</ul>${wishes.length ? `<h2>Свежие желания</h2><ul class="list">${wishes.slice(0, 60).map(w => wishCard(w, '../')).join('')}</ul>` : ''}`;
+  return page({ path: 'category/', depth: 1, ld:collection(wishes), title: 'Категории желаний — что хотят купить | Гимми', description: 'Все категории маркетплейса желаний Гимми: электроника, авто, услуги, недвижимость и другие. Покупатели пишут, что хотят купить, продавцы предлагают цену.', body });
 }
 
 async function load() {
@@ -109,20 +119,67 @@ function businessPage() {
   return page({ path: 'biznesu/', depth: 1, title: 'Закупки для бизнеса — сравните предложения поставщиков | Гимми', description: 'Опишите заказ для компании: количество, бюджет, срок, счёт и НДС. Поставщики сами пришлют цены за штуку и сроки. Сравнение предложений в одной таблице. Размещение бесплатное.', image: SITE + 'icon/og-biznesu.png', body });
 }
 
-const wishes = await load();
+const wishes = (await load()).filter(w=>![w.title,w.city,w.category].some(t=>PRIVATE.test(String(t))||/телефон для связи|звоните|паспорт|адрес:|t\.me\//i.test(t)));
 const files = new Map();
-for (const w of wishes) files.set(wishPath(w) + 'index.html', wishPage(w));
+for (const w of wishes) {
+  files.set(wishPath(w) + 'index.html', wishPage(w));
+  const url=Array.isArray(w.image_paths)&&w.image_paths[0]?photo(w.image_paths[0]):null;
+  files.set(wishPath(w)+'cover.png',await cover({title:w.title,kind:w.corp?'ЗАКУПКА ДЛЯ КОМПАНИИ':'ЖЕЛАНИЕ ПОКУПАТЕЛЯ',price:Number(w.budget)>0?'до '+rub(w.budget):'Бюджет обсуждается',subtitle:w.city+' · '+w.category,url}));
+}
+const guides = JSON.parse(readFileSync(join(ROOT,'guide-source.json'),'utf8'));
+const cards = guides.map(([id,title,summary])=>`<li><a href="./${id}/"><b>${esc(title)}</b><span>${esc(summary)}</span></a></li>`).join('');
+files.set('guide/index.html',page({path:'guide/',depth:1,title:'Справочник покупателя и продавца | ГИММИ',description:'Как опубликовать желание, сравнить ответы, оформить закупку и проверить условия сделки.',body:`<h1>Справочник ГИММИ</h1><ul class="list">${cards}</ul>`}));
+for(const [i,[id,title,summary,...steps]] of guides.entries()){
+  if(!/^[a-z]+(-[a-z]+)*$/.test(id)||steps.length<3||files.has('guide/'+id+'/index.html'))throw Error('Проверь статью '+id);
+  const published=steps.length===4?steps.pop():'2026-12-15';
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(published)||!Number.isFinite(Date.parse(published)))throw Error('Проверь дату публикации');
+  const path='guide/'+id+'/',next=guides[(i+1)%guides.length];
+  files.set(path+'index.html',page({path,depth:2,title:title+' | ГИММИ',description:summary+'. '+steps[0].split('.')[0]+'.',
+   ld:{'@type':'Article',headline:title,datePublished:published,author:{'@type':'Organization',name:'ГИММИ'},url:SITE+path},
+   body:`<p class="crumbs"><a href="../">Справочник</a> › ${esc(title)}</p><article class="guide"><h1>${esc(title)}</h1><time datetime="${published}">${new Date(published).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time><h2>${esc(summary)}</h2>${steps.map(t=>'<p>'+esc(t)+'</p>').join('')}<a href="../${next[0]}/">Далее · ${esc(next[1])} →</a></article>`}));
+}
+const cityLinks=[];
+for(const city of new Set(wishes.map(w=>w.city))){
+ const local=wishes.filter(w=>w.city===city), base='category/city/'+slug(city)+'/';
+ const enough=rows=>new Set(rows.map(r=>r.title.trim().toLowerCase())).size>=3;
+ if(!slug(city)||!enough(local))continue;
+ const links=[];
+ for(const c of [...TREE,null]){
+   const rows=c?local.filter(w=>parentOf(w.category)===c):local;
+   if(!enough(rows))continue;
+   const path=base+(c?slug(c.name)+'/':''),up=c?'../../../../':'../../../';
+   if(files.has(path+'index.html'))throw Error('Совпали адреса городов');
+   const label=(c?c.name+' · ':'Что хотят купить · ')+city;
+   const description='Открытые желания покупателей · '+city+'. '+rows.slice(0,3).map(w=>w.title).join(', ')+'.';
+   files.set(path+'index.html',page({path,depth:c?4:3,title:label+' | ГИММИ',description,
+     ld:collection(rows),body:`<p class="crumbs"><a href="${up}category/">Каталог</a> › ${c?'<a href="../">'+esc(city)+'</a> › '+esc(c.name):esc(city)}</p><h1>${esc(label)}</h1><ul class="cats">${c?'':links.join('')}</ul><ul class="list">${rows.map(w=>wishCard(w,up)).join('')}</ul><a class="btn" href="${up}prodavcam/">Предложить товар местным покупателям</a>`}));
+   if(c)links.push('<li><a href="./'+slug(c.name)+'/">'+esc(c.name)+'</a></li>');
+ }
+ cityLinks.push('<li><a href="../'+base+'">'+esc(city)+'</a></li>');
+}
+const sellerTitle='Найдите покупателей, которые уже хотят купить ваш товар';
+files.set('prodavcam/index.html',page({path:'prodavcam/',depth:1,title:sellerTitle+' | ГИММИ',description:'Узнайте, что ищут в вашем городе. Выберите покупателя, предложите цену и согласуйте условия в чате ГИММИ.',image:SITE+'prodavcam/cover.png',body:`
+<p class="crumbs"><a href="../">ГИММИ</a> › Продавцам</p><h1>${sellerTitle}</h1>
+<p class="lead">Покупатель описывает задачу, город и бюджет. Вы выбираете подходящие желания и отвечаете конкретным предложением.</p>
+<div class="actions"><a class="btn" href="../?joinSeller=1#prodavcam">Регистрация продавца</a><a class="btn ghost" href="../#prodavcam">Актуальные желания</a></div>
+<h2>Как начать</h2><ol class="steps"><li><b>Выберите спрос</b><span>Смотрите город, сроки и требования в каталоге.</span></li><li><b>Назовите цену</b><span>Опишите комплектацию, наличие, стоимость и срок доставки.</span></li><li><b>Обсудите детали</b><span>Покупатель сравнит ответы. Согласуйте условия в чате.</span></li></ol>
+<h2>Что ищут сейчас</h2>${wishes.length?'<ul class="list">'+wishes.slice(0,4).map(w=>wishCard(w,'../')).join('')+'</ul>':'<p>Пока нет открытых желаний.</p>'}
+<h2>Рабочее место продавца</h2><p>Радар помогает находить запросы, карта спроса показывает интерес по городам и категориям. В кабинете доступны переписка, предложения и статистика. <a href="../guide/tools/">Обзор инструментов</a></p>
+<h2>Условия и тарифы</h2><p>Регистрация и отправка предложений бесплатны. Комиссии с продажи нет. Дополнительные возможности PRO подключаются отдельно. Действующие цены и сроки доступны в кабинете перед подключением.</p>
+<h2>Частые вопросы</h2><details><summary>Нужен второй аккаунт?</summary><p>Нет. В профиле выберите режим продавца.</p></details><details><summary>Можно предложить замену?</summary><p>Проверьте пожелания покупателя и явно отметьте отличия. <a href="../guide/offer/">Как описать вариант</a></p></details><details><summary>Кто выбирает предложение?</summary><p>Покупатель. Отправка ответа сама по себе не означает согласия на сделку.</p></details>`}));
+files.set('prodavcam/cover.png',await cover({title:sellerTitle,kind:'ПРОДАВЦАМ',price:'Спрос в вашем городе',subtitle:'ГИММИ · предложения и сделки'}));
+
 for (const c of TREE) files.set(catPath(c) + 'index.html', categoryPage(c, wishes));
 files.set('category/index.html', categoryIndex(wishes));
 files.set('biznesu/index.html', businessPage());
 const STATIC = ['', 'prodavcam/', 'biznesu/', 'docs.html', 'terms.html', 'posting-rules.html', 'prohibited.html', 'rules.html', 'privacy.html', 'consent.html', 'category/'];
-files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc></url>`), ...TREE.map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc><lastmod>${String(w.created_at).slice(0, 10)}</lastmod></url>`)].join('\n')}\n</urlset>\n`);
+files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc></url>`), ...[...files.keys()].filter(f=>/^(guide|category\/city)\/.*index\.html$/.test(f)).map(f=>`  <url><loc>${SITE}${f.replace(/index\.html$/,'')}</loc></url>`), ...TREE.filter(c=>wishes.some(w=>parentOf(w.category)===c)).map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc><lastmod>${String(w.created_at).slice(0, 10)}</lastmod></url>`)].join('\n')}\n</urlset>\n`);
 
 /* Что лежит сейчас: страницы закрытых и скрытых желаний удаляются. */
 const walk = dir => existsSync(join(ROOT, dir)) ? readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(dir + '/' + e.name) : [dir + '/' + e.name]) : [];
-const existing = [...walk('wish'), ...walk('category')];
+const existing = [...walk('wish'), ...walk('category'),...walk('guide')];
 const stale = existing.filter(f => !files.has(f));
-const changed = [...files].filter(([f, text]) => !existsSync(join(ROOT, f)) || readFileSync(join(ROOT, f), 'utf8') !== text).map(([f]) => f);
+const changed = [...files].filter(([f, text]) => !existsSync(join(ROOT, f)) || !readFileSync(join(ROOT,f)).equals(Buffer.from(text))).map(([f]) => f);
 if (CHECK) { if (stale.length || changed.length) { console.error(`Страницы устарели: изменить ${changed.length}, удалить ${stale.length}`); process.exit(1); } console.log('Страницы актуальны'); process.exit(0); }
 for (const f of stale) rmSync(join(ROOT, f));
 for (const f of changed) { mkdirSync(dirname(join(ROOT, f)), { recursive: true }); writeFileSync(join(ROOT, f), files.get(f)); }

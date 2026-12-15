@@ -97,8 +97,11 @@
     for (const [name, value] of Object.entries(fields)) {
       const el = form.elements.namedItem(name);
       if (!el || ['category', 'categoryParent', 'categoryChild'].includes(name) || el.type === 'file') continue;
-      if (el.type === 'checkbox') el.checked = value === true; else el.value = String(value ?? '');
+      if (Array.isArray(value)) {
+        for(const input of Array.from(el))if(input.type==='checkbox')input.checked=value.includes(input.value);
+      } else if (el.type === 'checkbox') el.checked = value === true; else el.value = String(value ?? '');
     }
+    if (fields.alt_v117) form.querySelector('[name=alt_v117]')?.dispatchEvent(new Event('change',{bubbles:true}));
     state.id = draft.id;
     for (const item of state.files) URL.revokeObjectURL(item.url);
     state.files = files.map(file => ({ file, url: URL.createObjectURL(file) }));

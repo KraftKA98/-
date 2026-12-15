@@ -4,14 +4,14 @@ function requestFieldDefinitions(category){
   const group=categoryGroup(category)?.[1];
   if(group==='Недвижимость')return [
     ['intent','Что нужно','select',['Купить','Снять на длительный срок','Снять посуточно']],
-    ['district','Район или ориентир','text'],['area','Площадь от, м²','number'],
+    ['property','Тип объекта','text'],['district','Район или ориентир','text'],['area','Площадь от, м²','number'],
     ['rooms','Количество комнат','text'],['deadline','Желаемый срок','date']];
   if(group==='Работа')return [
     ['role','Твоя цель','select',['Ищу работу','Ищу сотрудника']],
     ['schedule','График','select',['Полный день','По сменам','Гибкий график','Удалённо','Подработка']],
     ['position','Должность или специализация','text'],['deadline','Желаемый срок','date']];
   if(group==='Услуги')return [
-    ['task','Что нужно сделать','text'],['location','Где выполнить','text'],
+    ['task','Что нужно сделать','text'],['scope','Объём работы','text'],['location','Где выполнить','text'],
     ['deadline','Желаемый срок','date']];
   const fields=[['condition','Состояние','select',['Новое','Б/у','Не имеет значения']],
     ['delivery','Получение','select',['Самовывоз','Доставка','Любой вариант']]];
@@ -20,8 +20,8 @@ function requestFieldDefinitions(category){
   if(['Одежда','Детские товары'].includes(group))fields.push(['size','Размер','text']);
   if(group==='Авто')fields.push(['year','Год выпуска от','number'],['mileage','Пробег до, км','number']);
   fields.push(['deadline','Желаемый срок','date']);
-  if(isCarModelCategory(category))return [['model','Модель','text'],['generation','Поколение','text'],['year','Год выпуска от','number'],['mileage','Пробег до, км','number'],['gearbox','Коробка передач','select',['Механическая','Автоматическая','Робот','Вариатор','Не имеет значения']],...fields.filter(field=>!['model','year','mileage'].includes(field[0]))];
-  if(isPhoneModelCategory(category)){fields.splice(1,0,['storage','Встроенная память','text']);for(const field of fields)if(field[0]==='specs')field[1]='Другие характеристики'}
+  if(isCarModelCategory(category))return [['model','Модель','text'],['generation','Поколение','text'],['year','Год выпуска от','number'],['mileage','Пробег до, км','number'],['engine','Двигатель','text'],['gearbox','Коробка передач','select',['Механическая','Автоматическая','Робот','Вариатор','Не имеет значения']],...fields.filter(field=>!['model','year','mileage'].includes(field[0]))];
+  if(isPhoneModelCategory(category)){fields.splice(1,0,['storage','Встроенная память','text'],['color','Цвет','text']);for(const field of fields)if(field[0]==='specs')field[1]='Другие характеристики'}
   return fields;
 }
 function requestDetailFieldMarkup([key,label,type,options],category){

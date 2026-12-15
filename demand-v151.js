@@ -10,7 +10,7 @@
     if (window.demandPageV151) return Promise.resolve(window.demandPageV151);
     if (!loading) loading = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = './' + FILE + '?v=151';
+      s.src = './' + FILE + '?v=154';
       s.onload = () => window.demandPageV151 ? resolve(window.demandPageV151) : reject(Error('Раздел не загрузился'));
       s.onerror = () => { s.remove(); loading = null; reject(Error('Проверь интернет и повтори загрузку.')); };
       document.head.append(s);

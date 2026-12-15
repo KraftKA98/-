@@ -41,10 +41,12 @@
   function wishLink(id) {
     return new URL('wish/' + encodeURIComponent(id) + '/', location.origin + location.pathname.replace(/[^/]*$/, '')).href;
   }
+  window.publicWishLink = wishLink;
   shareWish = async function (id) {
     const wish = requests.find(item => item.id === id);
+    if(!wish || wish.is_hidden || wish.status!=='open'||!requestIsCurrent(wish))return toast('Ссылка доступна только для открытого желания');
     const link = wishLink(id);
-    const title = wish?.title ? 'Желание в Гимми: ' + wish.title : 'Желание в Гимми';
+    const title = 'Желание в ГИММИ';
     try {
       if (navigator.share) await navigator.share({ title, url: link });
       else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); }

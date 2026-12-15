@@ -5,18 +5,23 @@
   'use strict';
   if (window.openWishVoiceV151) return;
   const MIC = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.6a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.7a6 6 0 0 0 5-5.9Z"/></svg>';
-  let loading = null;
-  function load() {
-    if (window.__wishVoiceCoreV151) return Promise.resolve();
-    if (!loading) {
+  let loading = null, parsing = null;
+  function parser(){
+    if(typeof window.guessWishCategoryV151==='function')return Promise.resolve();
+    if(!parsing)parsing=one('voice-parse-v151.js').catch(e=>{parsing=null;throw e});
+    return parsing;
+  }
       const one = file => new Promise((resolve, reject) => {
         const el = document.createElement('script');
-        el.src = './' + file + '?v=151';
+        el.src = './' + file + '?v=154';
         el.onload = () => resolve();
         el.onerror = () => { el.remove(); reject(new Error('Не удалось загрузить голосовой ввод. Проверь интернет и попробуй ещё раз.')); };
         document.head.append(el);
       });
-      loading = (typeof window.parseWishSpeechV151 === 'function' ? Promise.resolve() : one('voice-parse-v151.js'))
+  function load() {
+    if (window.__wishVoiceCoreV151) return Promise.resolve();
+    if (!loading) {
+      loading = parser()
         .then(() => one('wish-voice-core-v151.js'))
         .catch(e => { loading = null; throw e; });
     }
@@ -64,4 +69,32 @@
   window.openWishVoiceV151 = openVoice;
   window.closeWishVoiceV151 = () => window.__wishVoiceCoreV151?.close();
   window.preloadWishVoiceV151 = load;
+  window.suggestWishCategory = form => {
+    const title=form.elements.title, category=form.elements.category;
+    if(!title||!category)return;
+    let timer;
+    const hint=document.createElement('button');
+    hint.type='button';hint.className='mini-link';hint.hidden=true;
+    form.querySelector('.category-picker')?.before(hint);
+    hint.addEventListener('click',()=>{
+      if(category.value||!hint.dataset.category)return;
+      setWishCategory(form,hint.dataset.category);
+      category.dispatchEvent(new Event('change',{bubbles:true}));hint.hidden=true;
+    });
+    const update=()=>{
+      clearTimeout(timer);hint.hidden=true;
+      const text=title.value.trim();
+      if(category.value||text.length<4)return;
+      timer=setTimeout(async()=>{
+        if(!form.isConnected)return;
+        try{await parser()}catch{return}
+        if(category.value||text!==title.value.trim()||!form.isConnected)return;
+        const guess=window.guessWishCategoryV151(text);
+        if(guess){hint.dataset.category=guess;hint.textContent='Выбрать категорию «'+guess+'»';hint.hidden=false}
+      },350);
+    };
+    title.addEventListener('input',update);
+    form.addEventListener('change',e=>{if(e.target.closest('.category-picker'))update()});
+    update();
+  };
 })();

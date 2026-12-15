@@ -196,6 +196,17 @@
     const path = `${dealId}/${crypto.randomUUID()}.${TYPES[mime]}`, stamp = stampNow();
     const title = file.name.replace(/\.[^.]+$/, '').replace(/[\r\n]+/g, ' ').trim().slice(0, 120) || KIND[kind];
     try {
+      // Early feedback only. Storage policies and short-lived URLs remain mandatory.
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if(!stillMine(stamp))return;
+      const head = String.fromCharCode(...bytes.slice(0, 24));
+      const valid = mime==='application/pdf' ? /^%PDF-\d\.\d/.test(head)
+        : mime==='image/png' ? head.startsWith('\x89PNG\r\n\x1a\n')
+        : mime==='image/jpeg' ? head.startsWith('\xff\xd8\xff')
+        : /^....ftyp(heic|heix|hevc|hevx|mif1|msf1)/s.test(head);
+      if(!valid)return toast('Содержимое файла не соответствует формату');
+      if(mime==='application/pdf'&&/\/(JavaScript|JS|Launch|EmbeddedFile|OpenAction)\b/i.test(new TextDecoder('latin1').decode(bytes)))
+        return toast('Выбери PDF без сценариев, вложений и автоматических действий');
       const { error } = await db.storage.from(BUCKET).upload(path, file, { contentType: mime, upsert: false, cacheControl: '0' });
       if (error) throw error;
       try { await rpc('gimmi_demand_doc_add_v151', { p_deal_id: dealId, p_path: path, p_kind: kind, p_title: title }); }

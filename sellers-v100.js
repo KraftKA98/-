@@ -362,4 +362,9 @@
   if (feed) new MutationObserver(() => { if (isOpen() && !queued) queued = setTimeout(() => { queued = 0; render(); }, 400); }).observe(feed, { childList: true });
 
   if (location.hash === HASH || new URLSearchParams(location.search).has('prodavcam')) navigate('sellers');
+  const entryUrl=new URL(location.href);
+  if(entryUrl.searchParams.get('joinSeller')==='1'){
+    entryUrl.searchParams.delete('joinSeller');history.replaceState(history.state,'',entryUrl);
+    start();
+  }
 })();

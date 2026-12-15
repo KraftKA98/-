@@ -50,7 +50,7 @@ function pdfInfo(doc) {
 }
 
 const ICON_PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
-const head = (title, description) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><link rel="icon" href="./icon/favicon.svg" type="image/svg+xml"><link rel="icon" href="./icon/icon-192.png" sizes="192x192"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="stylesheet" href="./docs.css"><script src="./docs.js"></script></head>`;
+const head = (title, description, file) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><link rel="icon" href="./icon/favicon.svg" type="image/svg+xml"><link rel="icon" href="./icon/icon-192.png" sizes="192x192"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="https://kraftka98.github.io/-/${file}"><meta property="og:type" content="website"><meta property="og:url" content="https://kraftka98.github.io/-/${file}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="https://kraftka98.github.io/-/icon/og-image.png"><script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'WebPage',name:title,url:'https://kraftka98.github.io/-/'+file}).replaceAll('<','\\u003c')}</script><link rel="stylesheet" href="./docs.css"><script src="./docs.js"></script></head>`;
 const top = `<div class="doc-top"><a class="back" href="./">← Вернуться в Гимми</a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
 /* Прежняя редакция остаётся доступной, пока новая не вступила в силу: ссылка на её PDF рядом с датой. */
 const previous = doc => doc.previous ? `<p class="meta previous">${esc(doc.previous.text)} — <a href="./${doc.previous.pdf}" type="application/pdf">PDF</a></p>` : '';
@@ -61,7 +61,7 @@ function docPage(doc) {
   const { body, list } = sections(doc);
   const toc = `<details class="toc" aria-label="Оглавление"><summary>Оглавление <span>· ${list.length} ${list.length % 10 === 1 && list.length !== 11 ? 'раздел' : [2, 3, 4].includes(list.length % 10) && ![12, 13, 14].includes(list.length) ? 'раздела' : 'разделов'}</span></summary><ol>${list.map(s => `<li><a href="#${s.id}">${s.html}</a></li>`).join('')}</ol></details>`;
   const button = pdfButton(doc);
-  return `${head(`${doc.title} — Гимми`, doc.description)}<body><div class="wrap with-toc">${top}
+  return `${head(`${doc.title} — Гимми`, doc.description,doc.slug+".html")}<body><div class="wrap with-toc">${top}
 ${tabs(doc.slug)}
 <header><h1>${esc(doc.title)}</h1><p class="meta">${esc(doc.revisionText)}</p>${previous(doc)}${DRAFT}${cfg.draft ? '' : `<p class="print-only">Гимми · ${esc(cfg.site + doc.slug + '.html')}</p>`}${button ? `<p class="doc-actions">${button}</p>` : ''}</header>
 ${toc}
@@ -79,7 +79,7 @@ function hubPage() {
     const button = pdfButton(doc);
     return `<section class="hub-card" id="${doc.slug}"><h3><a href="./${doc.slug}.html">${esc(doc.title)}</a></h3><p class="meta">${esc(doc.revisionText)}</p>${previous(doc)}<p>${esc(doc.about)}</p><div class="hub-actions"><a class="read" href="./${doc.slug}.html">Читать</a>${button}</div>${doc.hubSections ? `<ul class="hub-sections" aria-label="Разделы документа">${doc.hubSections.map(s => `<li><a href="./${doc.slug}.html${s.href}"><b>${esc(s.label)}</b><small>${esc(doc.title)}, ${esc(s.note)}</small></a></li>`).join('')}</ul>` : ''}</section>`;
   };
-  return `${head(`${cfg.hub.title} — Гимми`, cfg.hub.description)}<body><div class="wrap">${top}
+  return `${head(`${cfg.hub.title} — Гимми`, cfg.hub.description,cfg.hub.file)}<body><div class="wrap">${top}
 ${tabs('hub')}
 <header><h1>${esc(cfg.hub.title)}</h1>${DRAFT}<p class="hub-lead">${esc(cfg.hub.lead)}</p></header>
 ${cfg.groups.map(g => `<section class="hub-group"><h2>${esc(g.title)}</h2>${g.slugs.map(slug => card(cfg.docs.find(d => d.slug === slug))).join('')}</section>`).join('\n')}

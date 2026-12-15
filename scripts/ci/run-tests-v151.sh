@@ -15,25 +15,25 @@ step() { local name=$1; shift; echo "::group::$name"; if "$@"; then echo "ok: $n
 unit() {
   # Существующие тесты без сети и базы + все новые *_v151_test.mjs
   for t in alice_v146_test.mjs corp_v145_test.mjs money_v121_test.mjs payments_v144_test.mjs photo_auth_v147_client_test.mjs \
-           photo_auth_v147_test.mjs push_v138_test.mjs shops_v148_test.mjs sms_hook_v114_test.mjs $(cd supabase/tests && ls *_v15[123]_test.mjs 2>/dev/null); do
+           photo_auth_v147_test.mjs push_v138_test.mjs shops_v148_test.mjs sms_hook_v114_test.mjs $(cd supabase/tests && ls *_v15[1234]_test.mjs 2>/dev/null); do
     step "unit $t" node supabase/tests/$t
   done
 }
 db() {
   step "тестовая база $DB" supabase/tests/ci/make-stand.sh "$DB" || return
   # Каждый SQL-тест и каждый node-тест с базой (*_v151_dbtest.mjs) — на чистой базе, чтобы тесты не влияли друг на друга.
-  for t in $(ls supabase/tests/*_v15[123]_test.sql 2>/dev/null); do
+  for t in $(ls supabase/tests/*_v15[1234]_test.sql 2>/dev/null); do
     supabase/tests/ci/make-stand.sh "$DB" >/dev/null || { FAILED+=("стенд для $(basename $t)"); continue; }
     step "sql $(basename $t)" psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$t"
   done
-  for t in $(cd supabase/tests && ls *_v15[123]_dbtest.mjs 2>/dev/null); do
+  for t in $(cd supabase/tests && ls *_v15[1234]_dbtest.mjs 2>/dev/null); do
     supabase/tests/ci/make-stand.sh "$DB" >/dev/null || { FAILED+=("стенд для $t"); continue; }
     step "db $t" env STAND_DB="$DB" node supabase/tests/$t
   done
 }
 browser() {
   local port=8790
-  for t in core_v151_browser.cjs $(cd supabase/tests && ls *_v15[123]_browser.cjs 2>/dev/null | grep -v '^core_v151'); do
+  for t in core_v151_browser.cjs $(cd supabase/tests && ls *_v15[1234]_browser.cjs 2>/dev/null | grep -v '^core_v151'); do
     port=$((port+1))
     # Каждый тест — на чистой базе, чтобы тесты не влияли друг на друга.
     supabase/tests/ci/make-stand.sh "$DB" >/dev/null || { FAILED+=("стенд для $t"); continue; }

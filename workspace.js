@@ -1,0 +1,99 @@
+/* Navigation and cards share the same dispatch table. A mode is never a permission. */
+const workspace = (() => {
+  const uid = /^[0-9a-f-]{36}$/i;
+  const action = (name,label,attrs='') => `<button type="button" class="btn ghost" data-work="${name}" ${attrs}>${esc(label)}</button>`;
+  const group = items => items.map(([id,label])=>action(id,label)).join('');
+  const key = name=>'gimmi/'+user.id+'/'+name;
+  const read = (name,fallback) => {try{return JSON.parse(localStorage.getItem(key(name)))??fallback}catch{return fallback}};
+  const write = (name,val) => {try{localStorage.setItem(key(name),JSON.stringify(val));return true}catch{toast('Не удалось сохранить настройку');return false}};
+  const seller = () => read('mode','buyer')==='seller';
+  const entries = () => seller() ? [['catalog','Каталог'],['matches','Радар спроса'],['offers','Мои предложения'],['deals','Сделки'],['stats','Аналитика'],['shop','Магазин'],['integrations','Интеграции'],['inbox','Чаты']] :
+    [['create','Создать желание'],['requests','Мои желания'],['offers','Предложения'],['deals','Сделки'],['favorites','Избранное'],['crowd','Вместе'],['inbox','Чаты'],['demand','Мой спрос']];
+  const switcher=()=>`<div class="switch154" role="group" aria-label="Режим кабинета">${action('buyer','Покупатель','aria-pressed="'+!seller()+'"')}${action('seller','Продавец','aria-pressed="'+seller()+'"')}</div>`;
+  const visible = r=>r && !r.is_hidden && r.status==='open' && requestIsCurrent(r);
+  const signature=r=>[r.revision,r.budget,r.expires_at,r.quantity].join('/');
+  function following(){
+    const items=read('watch',{}), daily=read('daily',false);
+    const lines=Object.keys(items).filter(id=>uid.test(id)).map(id=>{
+      const r=requests.find(x=>x.id===id);
+      return `<div class="watch154" data-watch="${id}">${visible(r)?action('show',r.title):'Недоступно'}${action('stop','Отписаться')}</div>`;
+    });
+    if(!lines.length)return '';
+    return `<details class="panel153"><summary>Отслеживаю · ${lines.length}</summary><p>Проверяем открытые желания из избранного при обновлении данных на этом устройстве.</p>${action('daily',daily?'Уведомлять раз в день':'Уведомлять об изменениях','aria-pressed="'+daily+'"')}${lines.join('')}</details>`;
+  }
+  function check(){
+    if(!user)return;
+    const items=read('watch',{}), now=Date.now();
+    if(now-read('watchTime',0)<(read('daily',false)?86400000:60000))return;
+    let count=0;
+    for(const r of requests)if(visible(r)&&favorites.has(r.id)&&Object.hasOwn(items,r.id)&&items[r.id]!==signature(r)){
+      items[r.id]=signature(r);count++;
+    }
+    if(count&&write('watch',items)){write('watchTime',now);toast('Изменились желания в избранном · '+count+' — открой «Отслеживаю» в профиле')}
+  }
+  function account(){return switcher()+'<div class="actions153">'+group(entries())+'</div>'+following()}
+  function sync(page){
+    const nav=document.getElementById('workNav');
+    if(!nav)return;
+    nav.hidden=!user||!['catalog','activity','inbox','matches','owner','admin','crowd'].includes(page);
+    if(!nav.hidden)nav.innerHTML=switcher()+group(entries())+action('profile','Профиль');
+    else nav.replaceChildren();
+  }
+  function passport(r){
+    if(!visible(r)||!uid.test(r.id))return '';
+    const parsed=requestEditPrefill(r);
+    const facts=requestFieldDefinitions(r.category).flatMap(([key,label])=>parsed.details[key]?[[label,parsed.details[key]]]:[]);
+    const watching=user&&read('watch',{})[r.id];
+    return `<details class="panel153 passport154" data-watch="${r.id}"><summary>Паспорт желания</summary>
+    <h3>${esc(r.title)}</h3><dl>${[['Категория',r.category],['Бюджет',r.budget?money(r.budget):'Обсуждается'],['Город',r.city],['Марка',parsed.brand],...facts,['Актуально до',r.expires_at&&new Date(r.expires_at).toLocaleDateString('ru-RU')]].filter(x=>x[1]).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')}</dl>
+    <p>Характеристики и условия указаны в карточке. В ссылку попадёт только адрес публичной версии.</p>
+    <div class="actions153">${action('share','Поделиться')}${action('qr','QR-код')}${user&&r.buyer_id!==user.id?action(watching?'stop':'watch',watching?'Отписаться':'Следить в избранном'):''}</div><div class="qr154"></div></details>`;
+  }
+  const routes={
+    create:()=>wantV64(),shop:()=>openSellerCabinetV36(),stats:()=>openSellerStatistics(),
+    integrations:()=>gimmiBizV151.openIntegrations(),demand:()=>openDemandV151(),
+    pro:()=>openOwnerProStatsV193(),ops:()=>{navigate('admin');adminSwitchSection('ops')}
+  };
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('button[data-work]');if(!b||b.disabled)return;
+    const op=b.dataset.work;
+    if(['home','catalog','inbox','activity','social','profile','matches','admin'].includes(op))return navigate(op);
+    if(Object.hasOwn(routes,op))return routes[op]();
+    if(['requests','offers','deals','favorites','crowd'].includes(op)){navigate('activity');return setActivityV34(op)}
+    if(['seller','buyer'].includes(op)&&user){
+      write('mode',op);sync(mode);if(mode==='profile')renderProfile();return;
+    }
+    if(op==='daily'&&user){write('daily',!read('daily',false));return renderProfile()}
+    const host=b.closest('[data-watch]'),id=host?.dataset.watch;
+    if(!uid.test(id))return;
+    const r=requests.find(x=>x.id===id);
+    if(op==='stop'&&user){
+      const items=read('watch',{});delete items[id];if(!write('watch',items))return;
+      if(host.matches('details')){b.dataset.work='watch';b.textContent='Следить в избранном'}else renderProfile();
+      return;
+    }
+    if(!visible(r))return toast('Желание больше недоступно');
+    if(op==='show')return showRequest(id);
+    if(op==='share')return shareWish(id);
+    if(op==='qr'){
+      const box=host.querySelector('.qr154');
+      if(box.childElementCount)return box.replaceChildren();
+      try{
+        await lazyScriptV138('qrcode-generator-1.4.4.js');
+        if(!host.isConnected||!visible(r))return;
+        const qr=qrcode(0,'M');qr.addData(window.publicWishLink(id));qr.make();
+        box.innerHTML=qr.createSvgTag({cellSize:4,margin:16,scalable:true});
+      }catch{toast('Не удалось создать QR-код')}
+    }
+    if(op==='watch'&&user&&r.buyer_id!==user.id){
+      const actor=user.id;b.disabled=true;
+      try{
+        if(!favorites.has(id))await socialToggleFavorite(id,false);
+        if(user?.id!==actor||!favorites.has(id))return;
+        if(!write('watch',{...read('watch',{}),[id]:signature(r)}))return;
+        b.dataset.work='stop';b.textContent='Отписаться';toast('Изменения появятся при обновлении данных на этом устройстве');
+      }finally{b.disabled=false}
+    }
+  });
+  return {account,passport,sync,check,action,group};
+})();

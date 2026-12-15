@@ -25,13 +25,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --ignore-scripts
       - name: Build pages
         run: node build-seo.mjs
+      - run: node scripts/ci/seo-audit.mjs --report
       - name: Commit if changed
         shell: bash
         run: |
           set -euo pipefail
-          git add -A wish category sitemap.xml
+          git add -A wish category guide prodavcam biznesu sitemap.xml seo-report.json
           if git diff --cached --quiet; then echo 'Изменений нет'; exit 0; fi
           git -c user.name='gimmi-pages' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Страницы желаний и категорий: обновление по расписанию'
           for attempt in 1 2 3; do

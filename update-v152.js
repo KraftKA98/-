@@ -1,8 +1,4 @@
-/* ГИММИ 152.6 — открытая вкладка узнаёт о новой версии сайта.
-   Вкладка, открытая давно (телефон держит её в памяти сутками), продолжает работать на старом коде, и исправления
-   «не видны». При возвращении на вкладку (и раз в 15 минут, пока она открыта) сверяем имена собранных файлов в
-   свежем index.html с теми, что загружены сейчас. Если они другие — показываем плашку «Обновить».
-   Сами страницу не перезагружаем: в открытом окне может быть недописанный текст. Личные данные никуда не уходят. */
+/* Манифест сборки. При недоступности сети продолжаем работу в текущей вкладке. */
 (() => {
   const NAME = /bundle-\d+-[0-9a-f]{10}\.(?:js|css)/g;
   const names = list => [...new Set(list)].sort().join(',');
@@ -16,10 +12,18 @@
     if (!force && Date.now() - checkedAt < 2 * 60 * 1000) return;
     busy = true; checkedAt = Date.now();
     try {
-      const res = await fetch('./index.html?update-v152=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' });
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+      const res = await fetch('./version.json?update-v152=' + Date.now(), { signal: controller.signal, cache: 'no-store', credentials: 'same-origin' });
       if (!res.ok) return;
-      const fresh = names((await res.text()).match(NAME) || []);
-      if (fresh && fresh !== loaded && fresh !== offered) show(fresh);
+      const {assets,build} = await res.json();
+      if(!/^[0-9a-f]{16}$/.test(build))return;
+      if (!Array.isArray(assets) || !assets.length || !assets.every(a=>typeof a==='string' && a.match(NAME)?.[0]===a)) return;
+      const fresh=build+':'+names(assets);
+      const local=document.querySelector('meta[name=gimmi-build]')?.content+':'+loaded;
+      if(fresh!==local&&fresh!==offered)show(fresh);
+      } finally {clearTimeout(timer)}
     } catch { /* нет сети — проверим при следующем возвращении */ } finally { busy = false; }
   }
 
@@ -30,7 +34,17 @@
     bar.innerHTML = '<p><b>Вышло обновление ГИММИ.</b> Обнови страницу, чтобы увидеть изменения.</p>'
       + '<button type="button" class="update-go-v152">Обновить</button>'
       + '<button type="button" class="update-later-v152" aria-label="Позже">×</button>';
-    bar.querySelector('.update-go-v152').addEventListener('click', () => location.reload());
+    bar.querySelector('.update-go-v152').addEventListener('click', async event => {
+      const button=event.currentTarget;
+      button.disabled=true;
+      try {
+        for(const type of ['wish','crowd']) flushLocalDraftV52(type);
+        if (!await window.gimmiDrafts.flush()) return;
+        if (typeof socialFlushDraft==='function') await Promise.race([socialFlushDraft(),new Promise(r=>setTimeout(r,2000))]);
+        if (document.querySelector('#overlay.show') && !confirm('Открыто окно. Несохранённые изменения могут потеряться. Обновить страницу?')) return;
+        location.reload();
+      } finally {button.disabled=false}
+    });
     bar.querySelector('.update-later-v152').addEventListener('click', () => {
       offered = fresh; try { sessionStorage.setItem('gimmi-update-v152', fresh); } catch {}
       bar.remove();

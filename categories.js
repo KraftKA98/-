@@ -293,3 +293,13 @@ function changeCategoryPicker(select,parentChanged){
   if(callback==='setHomeCategoryV232')setHomeCategoryV232(value);
   if(callback==='chooseCatalogCategoryV2321')chooseCatalogCategoryV2321(value);
 }
+
+  function setWishCategory(form, category) {
+    if (!category || typeof categoryGroup !== 'function') return false;
+    const g = categoryGroup(category), picker = form.querySelector('.category-picker');
+    if (!g || !picker) return false;
+    const parent = picker.querySelector('[name="categoryParent"]'); parent.value = g[1];
+    if (typeof changeCategoryPicker === 'function') changeCategoryPicker(parent, true);
+    if (g[1] !== category) { const child = picker.querySelector('[name="categoryChild"]'); if (child) { child.value = category; changeCategoryPicker(child, false); } }
+    return true;
+  }

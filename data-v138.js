@@ -147,7 +147,7 @@ function lazyScriptV138(file){
   if(!scriptsV138.has(file)){
     const work=new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src='./'+file+'?v=153';
+      script.src='./'+file+'?v=154';
       script.onload=()=>resolve();
       script.onerror=()=>{script.remove();scriptsV138.delete(file);reject(Error('Проверь интернет и повтори загрузку.'))};
       document.head.append(script);
