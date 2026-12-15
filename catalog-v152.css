@@ -26,20 +26,26 @@
 #catalog[data-tab-v152] .view-row-v69 .view-toggle-v69{display:none}
 
 /* Заголовок ленты */
-.fhead-v152{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin:10px 0 4px}
+.fhead-v152{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:10px 0 2px}
+.fttl-v152{min-width:0}
 .fhead-v152 h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;color:var(--ink,#26362e)}
 .fhead-v152 p{margin:2px 0 0}
 .fsort-v152{display:flex;align-items:center;gap:8px}
-.fsort-v152 select{min-height:44px;width:auto;padding:0 12px;border-radius:14px}
+.fsort-v152 select{min-height:44px;width:auto;padding:0 34px 0 12px;border-radius:14px;font-size:15px}
 
 /* Карточка */
 #catalogRequests>.wcard-v152{display:flex;flex-direction:column;gap:12px;padding:16px 16px 14px;border-radius:22px;cursor:pointer;contain-intrinsic-block-size:auto 260px;min-width:0}
 .wcard-v152>.ring-v76{display:none}
-.wtop-v152{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;flex-wrap:nowrap}
-.wtop-v152 .pill-v152{display:inline-block;line-height:26px;min-height:26px;padding:0 10px;border-radius:999px;background:#e3ead7;color:var(--forest,#2f4a3a);font-weight:700;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wtop-v152 .where-v152{color:var(--muted,#6a776c);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
-.wtop-v152 .ago-v152{margin-left:auto;color:var(--muted,#6a776c);white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
-.wtop-v152 .chip{flex:none}
+/* 152.7: верхняя строка — категория и статус целиком; при нехватке места статус переходит ниже целиком */
+.wtop-v152{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;min-width:0;font-size:13px;flex-wrap:wrap}
+.wtop-v152 .pill-v152{display:inline-block;line-height:26px;min-height:26px;padding:0 10px;border-radius:999px;background:#e3ead7;color:var(--forest,#2f4a3a);font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
+/* Под названием: город полностью и время; если не помещаются в строку — время целиком переходит ниже */
+.wloc-v152{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:4px 0 0;font-size:13.5px;line-height:1.35;color:var(--muted,#6a776c)}
+.wloc-v152 .where-v152{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:#55665a;white-space:nowrap}
+.wloc-v152 :is(.pin-v152,.clock-v152){width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.wloc-v152 .ago-v152{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* chip — без сжатия; прежние ограничения ширины (40–46%) в новой карточке не действуют */
+.wtop-v152.wish-top .chip,.wtop-v152.wish-top .state-chip-v121{flex:none;white-space:nowrap;max-width:none}
 .wtop-v152 .chip{min-height:24px;padding:2px 9px;font-size:12px}
 .whead-v152{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
 .wtxt-v152{display:flex;flex-direction:column;gap:10px;min-width:0}

@@ -54,6 +54,13 @@ async function open(browser, who, { ctx = PHONE, dark = false } = {}) {
   return { st, page };
 }
 const card = id => `#catalogRequests > .wcard-v152[data-wish-id="${id}"]`;
+const fullText = page => page.evaluate(() => [...document.querySelectorAll('#catalogRequests > .wcard-v152')].map(c => {
+  const cut = el => !!el && (el.scrollWidth > el.clientWidth + 1 || /…/.test(el.innerText));
+  const pill = c.querySelector('.wtop-v152 .pill-v152'), where = c.querySelector('.wloc-v152 .where-v152'), chips = [...c.querySelectorAll('.wtop-v152 .chip')];
+  const edge = c.getBoundingClientRect().right;
+  /* nowrap-текст не переносится; проверяем, что он и не вылезает за край карточки */
+  return { chips: chips.map(x => x.textContent), cat: pill?.textContent, city: where?.textContent, cut: cut(pill) || cut(where) || chips.some(cut), lines: [pill, where, ...chips].map(el => !!el && getComputedStyle(el).whiteSpace === 'nowrap' && el.getBoundingClientRect().right <= edge - 4 ? 1 : 0) };
+}));
 // Кнопки действий карточки стоят в одну строку (без отдельного ряда значков).
 const oneRow = page => page.evaluate(() => [...document.querySelectorAll('#catalogRequests > .wcard-v152 .wacts-v152')].filter(r => r.offsetParent).map(r => { const tops = [...r.children].filter(c => c.offsetParent).map(c => Math.round(c.getBoundingClientRect().top)); return Math.max(...tops) - Math.min(...tops) <= 2 && r.scrollWidth <= r.clientWidth + 1; }));
 const noScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
@@ -91,6 +98,8 @@ async function clean(tag, st, page) {
       check('«почему» раскрывает признаки и честную оговорку', /Пока нет предложений/.test(why) && /Есть фото/.test(why) && /не гарантия/.test(why), why);
       const geo = await page.evaluate(sel => { const c = document.querySelector(sel), ph = c.querySelector('.wphoto-v152'), tt = c.querySelector('.wtitle-v152'), img = ph?.querySelector('img'); return { right: ph && tt ? ph.getBoundingClientRect().left > tt.getBoundingClientRect().left + 40 : false, img: !!img && !img.hidden && img.naturalWidth > 0 }; }, card(w1));
       check('фото справа от названия и загружено', geo.right && geo.img, geo);
+      const full390 = await fullText(page);
+      check('390: категория и город целиком — без многоточий и переносов внутри', full390.length >= 3 && full390.every(x => x.cat && x.city && !x.cut && x.lines.every(n => n === 1)) && full390.some(x => x.city === 'Екатеринбург'), full390);
       check('без фото — заглушка «Без фото» справа', await page.locator(`${card(w3)} .wphoto-v152 .empty-cover-v56`).count() === 1);
       const rows1 = await oneRow(page);
       check('действия карточки — одной строкой, без отдельного ряда значков', rows1.length >= 3 && rows1.every(Boolean), rows1);
@@ -164,7 +173,7 @@ async function clean(tag, st, page) {
       const order = await page.$$eval('#catalogRequests > .wcard-v152', c => c.map(x => x.dataset.wishId));
       const want = [...ids].sort((a, b) => server_cards[b].chance - server_cards[a].chance);
       check('порядок «Сначала высокий шанс» совпадает с оценками сервера', JSON.stringify(order.filter(id => ids.includes(id))) === JSON.stringify(want), [order, want]);
-      check('заголовок ленты: число желаний и средний шанс', /3 желания/.test(await text(page, '#catalogFeedHeadV152')) && /средний шанс \d+%/.test(await text(page, '#catalogFeedHeadV152')), await text(page, '#catalogFeedHeadV152'));
+      check('заголовок ленты: средний шанс, число желаний — в строке фильтров (без повтора)', /3 желания/.test(await text(page, '#catalogFilterSummary')) && !/\d+ желани/.test(await text(page, '#catalogFeedHeadV152')) && /средний шанс \d+%/.test(await text(page, '#catalogFeedHeadV152')), await text(page, '#catalogFeedHeadV152'));
       const cols = await page.evaluate(() => getComputedStyle(document.getElementById('catalogRequests')).gridTemplateColumns.split(' ').length);
       check('на компьютере — несколько колонок карточек', cols >= 2, cols);
       await shot(page, '4-seller-feed-1280');
@@ -203,6 +212,8 @@ async function clean(tag, st, page) {
       check('чужое желание: шанс и «Хочу то же»', /Шанс \d+%/.test(other) && /Хочу то же/.test(other), other);
       const rows3 = await oneRow(page);
       check('на 360 действия тоже одной строкой', rows3.length >= 2 && rows3.every(Boolean), rows3);
+      const full360 = await fullText(page);
+      check('360: категория, город и статус целиком — без многоточий и переносов внутри', full360.length >= 3 && full360.every(x => x.cat && x.city && !x.cut && x.lines.every(n => n === 1)), full360);
       const tabs3 = await page.evaluate(() => [...document.querySelectorAll('#catalogTabsV152 button')].map(b => { const s = [...b.querySelectorAll('span')].find(x => getComputedStyle(x).display !== 'none'); return { t: s.textContent, cut: s.scrollWidth > s.clientWidth + 1 || /…/.test(s.innerText), h: b.offsetHeight }; }));
       check('на 360 подписи вкладок целиком (без многоточия), высота 44–48', tabs3.length === 3 && tabs3.every(x => !x.cut && x.h >= 44 && x.h <= 48), tabs3);
       const sm3 = await small(page);

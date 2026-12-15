@@ -172,8 +172,10 @@
       typeof auctionFeedBadgeMarkup === 'function' ? auctionFeedBadgeMarkup(r) : ''
     ].join('');
     return `<article class="card wish-card wcard-v152" data-wish-id="${id}">`
-      + `<div class="wish-top wtop-v152"><span class="pill-v152">${h(r.category || 'Другое')}</span><span class="where-v152">${h(r.city || 'Город не указан')}</span><span class="ago-v152">${h(ago(r.created_at))}</span>${mine ? '<span class="chip">Моё</span>' : ''}${status ? `<span class="chip">${h(status)}</span>` : ''}</div>`
+      /* 152.7: категория и город — полностью, без многоточий; статус справа (при нехватке места — целиком ниже). */
+      + `<div class="wish-top wtop-v152"><span class="pill-v152">${h(r.category || 'Другое')}</span>${mine ? '<span class="chip">Моё</span>' : ''}${status ? `<span class="chip">${h(status)}</span>` : ''}</div>`
       + `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" onclick="showRequest('${id}')">${h(r.title)}</button></h3>`
+      + `<p class="wloc-v152"><span class="where-v152"><svg class="pin-v152" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>${h(r.city || 'Город не указан')}</span><span class="ago-v152"><svg class="clock-v152" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${h(ago(r.created_at))}</span></p>`
       + `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b></div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div></div>`
       + `<div class="wphoto-v152">${typeof requestPhotosMarkup === 'function' ? requestPhotosMarkup(r, true) : ''}${typeof toggleFavoriteFromFeed === 'function' ? heart(r) : ''}</div></div>`
       + (tags ? `<div class="wtags-v152">${tags}</div>` : '')
@@ -238,10 +240,11 @@
     const zero = known.filter(x => Number(x.offers) === 0).length;
     const avg = known.length ? Math.round(known.reduce((s, x) => s + Number(x.chance || 0), 0) / known.length) : null;
     const v76 = page.dataset.mapV76 === '1';
-    const sub = !rows.length ? 'Под эти условия желаний нет' : [words(rows.length, 'желание', 'желания', 'желаний') + (rows.length > 600 ? ' (считаем первые 600)' : ''), known.length ? 'без предложений ' + zero : '', avg != null ? 'средний шанс ' + avg + '%' : ''].filter(Boolean).join(' · ');
-    const html = `<div><h3>${v76 ? 'Бюджет × конкуренция' : S.sort === 'chance' ? 'Лента по шансу сделки' : 'Лента желаний'}</h3><p class="small muted">${h(sub)}</p></div>`
+    /* 152.7: число желаний уже есть в строке фильтров ниже — здесь только шанс и «без предложений», если такие есть. */
+    const sub = !rows.length ? 'Под эти условия желаний нет' : [avg != null ? 'средний шанс ' + avg + '%' : '', zero ? 'без предложений ' + zero : '', rows.length > 600 ? 'шанс — по первым 600' : ''].filter(Boolean).join(' · ');
+    const html = `<div class="fttl-v152"><h3>${v76 ? 'Бюджет × конкуренция' : 'Лента желаний'}</h3>${sub ? `<p class="small muted">${h(sub)}</p>` : ''}</div>`
       + (v76 ? '<button type="button" class="btn ghost" data-v76-off-v152>Показать карточки</button>'
-        : `<label class="fsort-v152"><span class="small muted">Порядок</span><select class="field" data-sort-v152 aria-label="Порядок желаний в ленте"><option value="default"${S.sort === 'default' ? ' selected' : ''}>Как в фильтрах</option><option value="chance"${S.sort === 'chance' ? ' selected' : ''}>Сначала высокий шанс</option></select></label>`);
+        : `<label class="fsort-v152"><span class="sr-only">Порядок</span><select class="field" data-sort-v152 aria-label="Порядок желаний в ленте"><option value="default"${S.sort === 'default' ? ' selected' : ''}>По фильтрам</option><option value="chance"${S.sort === 'chance' ? ' selected' : ''}>По шансу</option></select></label>`);
     if (head.dataset.sig !== html) { head.innerHTML = html; head.dataset.sig = html; }
   }
 
