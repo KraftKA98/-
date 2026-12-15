@@ -191,9 +191,9 @@
     else if (focusCard) list.querySelector(`[data-idea-card-v126="${CSS.escape(focusCard)}"] .idea-title-v126`)?.focus({ preventScroll: true });
     focusCard = '';
   }
-  function openList() {
+  function openList(trigger) {
     fresh();
-    if (!overlayOpen()) { const active = document.activeElement; opener = active && active !== document.body && typeof active.focus === 'function' ? active : null; }
+    if (trigger || !overlayOpen()) { const active = trigger || document.activeElement; opener = active && active !== document.body && typeof active.focus === 'function' ? active : null; }
     view('ideas', () => openList());
     modal({ title: 'Идеи для Гимми', body: '<section class="ideas-v126" data-ideas-v126></section>' });
     const host = document.querySelector('#modal [data-ideas-v126]');

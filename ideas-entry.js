@@ -3,10 +3,31 @@
   const me = () => typeof user !== 'undefined' && user ? user.id : null;
   const safe = esc;
   const launch = method => async (...args) => {
-    const stamp=accountStampV29();
+    const stamp=accountStampV29(), active=document.activeElement;
+    const visible=()=>document.getElementById('overlay')?.classList.contains('show');
+    let loading=null;
+    if(method==='open'){
+      // Mount synchronously. Closing this view cancels its pending continuation.
+      enterViewV50('ideas',()=>window.gimiIdeasV126.open());
+      modal({title:'Идеи для Гимми',body:'<p data-ideas-loading role="status" class="loader">Загрузка идей…</p>'});
+      loading=document.querySelector('#modal [data-ideas-loading]');
+      if(!loading)return;
+    }
+    const current=()=>accountCurrentV29(stamp) && (!loading || (loading.isConnected && visible()));
     try { await lazyScriptV138('ideas-v126.js'); }
-    catch { return toast('Не удалось загрузить идеи. Повтори попытку.'); }
-    if(accountCurrentV29(stamp) && window.gimiIdeasV126!==entry)return window.gimiIdeasV126[method](...args);
+    catch {
+      if(!current())return;
+      if(!loading)return toast('Не удалось загрузить идеи. Повтори попытку.');
+      loading.classList.remove('loader');
+      loading.textContent='Не удалось загрузить идеи. ';
+      const button=document.createElement('button');
+      button.className='btn ghost';button.textContent='Повторить';
+      button.onclick=()=>window.gimiIdeasV126.open();
+      loading.append(button);
+      return;
+    }
+    if(current() && window.gimiIdeasV126!==entry)
+      return window.gimiIdeasV126[method](...(loading?[active]:args));
   };
   const entry = {open:launch('open'),openIdea:launch('openIdea'),openForm:launch('openForm'),openNotice:launch('openNotice')};
   window.gimiIdeasV126=entry;
