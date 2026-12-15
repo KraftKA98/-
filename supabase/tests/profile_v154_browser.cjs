@@ -57,6 +57,15 @@ async function scenario(browser, kind, tag, viewport) {
   const settled = await page.evaluate(() => new Promise(done => { let n = 0; const o = new MutationObserver(r => { n += r.length; }); o.observe(document.getElementById('profileContent'), { childList: true }); setTimeout(() => { o.disconnect(); done(n); }, 700); }));
   check(`${T}: после перерисовки и позднего блока — снова внизу, без дублей, порядок устойчив`, s.last === 'profile-help-v154' && s.beforeLast === 'population-v57' && s.visualLast && s.feet === 1 && s.supports === 1 && s.ideas === 1 && settled === 0, { kids: s.kids, settled });
 
+  /* Подсказка установки приложения (pwa.js, на iPhone — через 30 с) не должна закрывать нижние кнопки */
+  await page.evaluate(() => { const a = document.createElement('aside'); a.className = 'pwa-install'; a.setAttribute('aria-label', 'Установка приложения'); a.innerHTML = '<button class="pwa-close" aria-label="Закрыть">×</button><strong>Гимми — всегда под рукой</strong><p>В Safari нажми «Поделиться», затем «На экран Домой», чтобы установить приложение.</p>'; document.body.append(a); });
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(500);
+  const free = await page.evaluate(() => [...document.querySelectorAll('#profileContent > .profile-help-v154 button')].map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { key: b.dataset.helpV154, free: h === b || b.contains(h), hit: h?.className || h?.tagName }; }));
+  check(`${T}: с подсказкой «Установить приложение» кнопки внизу можно прокрутить выше неё и нажать`, free.length === 2 && free.every(x => x.free), free);
+  await page.locator('#profileContent [data-help-v154="ideas"]').click({ timeout: 5000 }).then(() => page.evaluate(() => closeModal())).catch(() => check(`${T}: нажатие «Идеи для Гимми» при подсказке`, false));
+  await page.waitForTimeout(400);
+  await page.evaluate(() => document.querySelector('body > .pwa-install')?.remove());
+
   /* Кнопки работают как раньше */
   await page.locator('#profileContent [data-help-v154="support"]').click(); await page.waitForTimeout(900);
   const sup = await page.evaluate(() => document.getElementById('overlay').classList.contains('show') ? document.getElementById('modal').innerText.slice(0, 300) : '');
