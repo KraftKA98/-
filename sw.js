@@ -1,5 +1,5 @@
 /* Increment VERSION whenever the application files change. Private/API data is never cached. */
-const VERSION = 'gimi-pwa-v154-20261215d';
+const VERSION = 'gimi-pwa-v155-20261215a';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS)));
@@ -16,12 +16,14 @@ self.addEventListener('fetch', event => {
     return;
   }
   /* Собранные файлы содержат отпечаток содержимого в имени, шрифты не меняются — берём из кэша, сеть только при первом обращении. */
-  if (/\/(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|fonts\/[\w.-]+\.woff2)$/.test(url.pathname)) {
+  if (/\/(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|fonts\/[\w.-]+\.woff2|vendor\/supabase-js-2\.119\.2\.js)$/.test(url.pathname)) {
     event.respondWith(caches.open(VERSION).then(async cache => {
       const hit = await cache.match(request);
       if (hit) return hit;
       const response = await fetch(request);
-      if (response.ok) cache.put(request, response.clone());
+      if (response.ok && !response.redirected && !/text\/html/i.test(response.headers.get('content-type') || '')) {
+        cache.put(request, response.clone()).catch(()=>{}); // quota must not block a valid response
+      }
       return response;
     }));
     return;

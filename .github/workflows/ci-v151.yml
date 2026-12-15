@@ -86,7 +86,16 @@ jobs:
         run: |
           npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium webkit firefox
+      - name: Проверка старта и навигации при недоступном API
+        run: node scripts/ci/performance-v155.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-${{ github.sha }}
+          path: perf-ci.json
+          retention-days: 30
       - name: Тесты
+        if: success() || failure()
         env:
           REQUIRE_ALL_BROWSERS: '1'
           SHOTS_DIR: shots

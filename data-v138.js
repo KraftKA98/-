@@ -142,12 +142,12 @@ function modelsReadyV138(kind){
   return kind==='phone'?typeof phoneModelDirectory!=='undefined':typeof carModelDirectory!=='undefined';
 }
 function lazyScriptV138(file){
-  if(!['seller-screens-v153.js','lots-v153.js','account-v153.js','multireply-v125.js','qrcode-generator-1.4.4.js','admin-tools-v138.js','phone-model-data.js','car-model-data.js','seller-tools.js'].includes(file))
+  if(!['ideas-v126.js','meet-v101.js','seller-screens-v153.js','lots-v153.js','account-v153.js','multireply-v125.js','qrcode-generator-1.4.4.js','admin-tools-v138.js','phone-model-data.js','car-model-data.js','seller-tools.js'].includes(file))
     return Promise.reject(new Error('Неизвестный раздел'));
   if(!scriptsV138.has(file)){
     const work=new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src='./'+file+'?v=154';
+      script.src='./'+file+'?v='+(document.querySelector('meta[name=gimmi-build]')?.content || '155');
       script.onload=()=>resolve();
       script.onerror=()=>{script.remove();scriptsV138.delete(file);reject(Error('Проверь интернет и повтори загрузку.'))};
       document.head.append(script);

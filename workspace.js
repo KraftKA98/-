@@ -35,9 +35,13 @@ const workspace = (() => {
   function sync(page){
     const nav=document.getElementById('workNav');
     if(!nav)return;
-    nav.hidden=!user||!['catalog','activity','inbox','matches','owner','admin','crowd'].includes(page);
-    if(!nav.hidden)nav.innerHTML=switcher()+group(entries())+action('profile','Профиль');
-    else nav.replaceChildren();
+    const hidden=!user||!['catalog','activity','inbox','matches','owner','admin','crowd'].includes(page);
+    if(nav.hidden!==hidden)nav.hidden=hidden;
+    if(hidden){if(nav.firstChild)nav.replaceChildren();delete nav.dataset.role;return}
+    const role=seller()?'seller':'buyer';
+    if(nav.dataset.role===role && nav.firstChild)return;
+    nav.dataset.role=role;
+    nav.innerHTML=switcher()+group(entries())+action('profile','Профиль');
   }
   function passport(r){
     if(!visible(r)||!uid.test(r.id))return '';

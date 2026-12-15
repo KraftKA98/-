@@ -2,9 +2,35 @@
 let populationChannelV57=null,populationStampV57=null,populationDataV57=null,populationBusyV57=false,populationLiveV57=false,undoV57=null;
 function populationMarkupV57(){return '<section class="population-v57" aria-label="Сообщество Гимми"><h3>Сообщество Гимми</h3><div><p><strong data-population-users-v57>—</strong><span>Пользователей</span></p><p><strong data-population-sellers-v57>—</strong><span>Продавцов</span></p></div><p class="small muted" data-population-status-v57 role="status">Получаем данные…</p><details><summary>Как считаем</summary><p>Пользователи — зарегистрированные аккаунты без блокировки и запроса удаления. Продавцы — пользователи с предложением или активным магазином. Это общее число, не число людей онлайн.</p></details><button class="mini-link" type="button" onclick="loadPopulationV57()">Обновить счётчики</button></section>'}
 function paintPopulationV57(){const host=document.querySelector('.population-v57');if(!host)return;for(const[key,value]of [['users',populationDataV57?.users_count],['sellers',populationDataV57?.sellers_count]])host.querySelector('[data-population-'+key+'-v57]').textContent=Number.isSafeInteger(Number(value))&&value!=null?Number(value).toLocaleString('ru-RU'):'—';host.querySelector('[data-population-status-v57]').textContent=navigator.onLine===false?'Нет сети · значения могут быть неактуальны':populationDataV57?(populationLiveV57?'Обновляются при изменении данных':'Последние полученные данные · обновляем каждые 30 секунд'):populationBusyV57?'Получаем данные…':'Не удалось получить значения. Попробуй обновить.'}
-async function loadPopulationV57(){if(!user||!db||populationBusyV57||navigator.onLine===false)return;const stamp=accountStampV29();populationBusyV57=stamp;try{const{data,error}=await db.from('gimi_population_v57').select('users_count,sellers_count,updated_at').eq('id',true).single();if(error)throw error;if(!accountCurrentV29(stamp))return;if(data&&Number.isSafeInteger(Number(data.users_count))&&Number.isSafeInteger(Number(data.sellers_count))){if(!populationDataV57||Date.parse(data.updated_at)>=Date.parse(populationDataV57.updated_at))populationDataV57=data}}catch{if(accountCurrentV29(stamp))populationLiveV57=false}finally{if(populationBusyV57===stamp)populationBusyV57=false;if(accountCurrentV29(stamp))paintPopulationV57()}}
+async function loadPopulationV57(){if(!user||!db||mode!=='profile'||document.hidden||populationBusyV57||navigator.onLine===false)return;const stamp=accountStampV29();populationBusyV57=stamp;try{const{data,error}=await db.from('gimi_population_v57').select('users_count,sellers_count,updated_at').eq('id',true).single();if(error)throw error;if(!accountCurrentV29(stamp))return;if(data&&Number.isSafeInteger(Number(data.users_count))&&Number.isSafeInteger(Number(data.sellers_count))){if(!populationDataV57||Date.parse(data.updated_at)>=Date.parse(populationDataV57.updated_at))populationDataV57=data}}catch{if(accountCurrentV29(stamp))populationLiveV57=false}finally{if(populationBusyV57===stamp)populationBusyV57=false;if(accountCurrentV29(stamp))paintPopulationV57()}}
 function stopPopulationV57(){const channel=populationChannelV57;populationChannelV57=null;populationStampV57=null;populationDataV57=null;populationBusyV57=false;populationLiveV57=false;if(channel&&db?.removeChannel)void Promise.resolve(db.removeChannel(channel)).catch(()=>{})}
-function startPopulationV57(){if(!user||!db)return;const stamp=accountStampV29();if(populationStampV57===stamp){paintPopulationV57();if(!populationDataV57)void loadPopulationV57();return}stopPopulationV57();populationStampV57=stamp;try{populationChannelV57=db.channel('gimi-population-v57-'+user.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'gimi_population_v57',filter:'id=eq.true'},()=>{if(accountCurrentV29(stamp))void loadPopulationV57()}).subscribe(status=>{if(!accountCurrentV29(stamp))return;populationLiveV57=status==='SUBSCRIBED';paintPopulationV57();if(populationLiveV57)void loadPopulationV57()})}catch{populationLiveV57=false}void loadPopulationV57()}
+// This counter is profile-only. Messages, offers and notices have an independent account channel.
+function startPopulationV57(){
+ if(!user||!db||mode!=='profile'||document.hidden)return;
+ const stamp=accountStampV29();
+ if(populationStampV57===stamp){paintPopulationV57();if(!populationDataV57)void loadPopulationV57();return}
+ stopPopulationV57();
+ populationStampV57=stamp;
+ try{
+  const channel=db.channel('gimi-population-v57-'+user.id);
+  populationChannelV57=channel;
+  const current=()=>populationChannelV57===channel&&accountCurrentV29(stamp);
+  channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'gimi_population_v57',filter:'id=eq.true'},()=>{
+    if(current())void loadPopulationV57()
+  }).subscribe(status=>{
+    if(!current())return;
+    populationLiveV57=status==='SUBSCRIBED';
+    paintPopulationV57();
+    if(populationLiveV57)void loadPopulationV57()
+  });
+ }catch{populationLiveV57=false}
+ void loadPopulationV57()
+}
+document.addEventListener('visibilitychange',()=>{
+ if(mode==='profile'&&!document.hidden){
+   if(!populationStampV57)startPopulationV57();else void loadPopulationV57()
+ }
+});
 const profileBaseV57=renderProfile;renderProfile=function(){const result=profileBaseV57();if(user&&configured&&$('profileContent')&&!$('profileContent').querySelector('.population-v57')){$('profileContent').insertAdjacentHTML('beforeend',populationMarkupV57());startPopulationV57();paintPopulationV57()}return result};
 function contextKeyV57(){return 'gimi_context_v57_'+(user?.id||'guest')}
 function saveContextV57(){if(typeof mode==='undefined')return;try{const positions={};for(const page of ['home','catalog','activity','crowd']){const state=pageMemoryV36.get(accountStampV29()+':'+page);if(state)positions[page]=state}sessionStorage.setItem(contextKeyV57(),JSON.stringify({at:Date.now(),home:filterStateV54('home'),catalog:filterStateV54('catalog'),positions,limit:homeFeedLimitV29,auction:auctionFeedFilters,activity:{tab:activityMode,archive:activityArchiveV34,role:activityRoleV34,offset:activityPageV34}}))}catch{/* Browsing still works without session storage. */}}

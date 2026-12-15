@@ -112,5 +112,5 @@
     finally { adminBusy = false; }
   }
   let t = 0;
-  new MutationObserver(() => { clearTimeout(t); t = setTimeout(admin, 80); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(admin, 80); }).observe(document.getElementById('adminContent'), { childList: true, subtree: true });
 })();

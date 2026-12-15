@@ -109,7 +109,7 @@ async function flow(browser, mode) {
     check(`${tag}: стрелка «назад» из окна входа возвращает к идее`, (await modalText(page)).includes('включалась по расписанию'));
     await press(page, i1.id); await authReady(page); await login(page, b); await ideaReady(page, i1.id);
     const returned = await vote(page, i1.id);
-    check(`${tag}: после входа открыта та же идея; голос сам не отдаётся, фокус на кнопке`, returned && returned.pressed === 'false' && /Вы вошли\. Нажмите «Поддержать»/.test(returned.note) && returned.focused && votesOf(i1.id) === 1, returned);
+    check(`${tag}: после входа открыта та же идея; голос сам не отдаётся, фокус на кнопке`, returned && returned.pressed === 'false' && /Вход выполнен\. Нажми «Поддержать»/.test(returned.note) && returned.focused && votesOf(i1.id) === 1, returned);
     await press(page, i1.id); await settled(page, i1.id, true);
     const voted = await vote(page, i1.id);
     check(`${tag}: вошедший поддерживает идею одним нажатием`, voted.pressed === 'true' && voted.text === 'Снять голос' && voted.votes === '2 голоса' && /Голос учтён\. Всего: 2 голоса\./.test(voted.note) && votesOf(i1.id) === 2 && counter(i1.id) === 2, voted);
@@ -160,7 +160,7 @@ async function flow(browser, mode) {
     /* точное совпадение названия: сервер не публикует вторую идею */
     await fillIdea(page, T.toLowerCase() + '!', DESC); await send(page); await page.waitForTimeout(900); await send(page); await errorShown(page, /уже есть/);
     const dup = await values(page);
-    check(`${tag}: идея с тем же названием не публикуется — показана существующая`, /Идея с таким названием уже есть — поддержите её вместо новой/.test(dup.error) && dup.error.includes(T) && titled(T) === 1 && num(`select count(*) from gimi_v126_private.ideas where author_id = ${q(a.id)}`) === 0, dup);
+    check(`${tag}: идея с тем же названием не публикуется — показана существующая`, /Идея с таким названием уже есть — поддержи её вместо новой/.test(dup.error) && dup.error.includes(T) && titled(T) === 1 && num(`select count(*) from gimi_v126_private.ideas where author_id = ${q(a.id)}`) === 0, dup);
     /* личные данные: понятный отказ, текст остаётся */
     const T1 = `Экспорт списка желаний в таблицу ${word}`, bad = 'Хочу выгружать желания в таблицу. Подробности расскажу по телефону +7 (912) 345-67-89.';
     await fillIdea(page, T1, bad); await send(page); await errorShown(page, /телефон/);
@@ -178,7 +178,7 @@ async function flow(browser, mode) {
     await page.evaluate(() => { const f = document.querySelector('.overlay.show [data-idea-form-v126]'), b = f.querySelector('[type=submit]'); b.click(); b.click(); f.requestSubmit(b); });
     await ideaReady(page); await page.waitForTimeout(500);
     const created = await modalText(page), id1 = idOf(T1);
-    check(`${tag}: двойное нажатие «Отправить» публикует одну идею и открывает её`, titled(T1) === 1 && created.includes(T1) && created.includes('Идея опубликована. Её видят все посетители.') && created.includes('Новое') && created.includes('Ваша идея')
+    check(`${tag}: двойное нажатие «Отправить» публикует одну идею и открывает её`, titled(T1) === 1 && created.includes(T1) && created.includes('Идея опубликована. Её видят все посетители.') && created.includes('Новое') && created.includes('Твоя идея')
       && await page.evaluate(id => document.querySelector('.overlay.show [data-idea-view-v126]')?.dataset.ideaViewV126 === id, id1), created);
     check(`${tag}: после публикации черновик на устройстве удалён, лимит желаний не тронут`, await page.evaluate(id => localStorage.getItem('gimi_idea_draft_v126:' + id), a.id) === null && num(`select count(*) from public.requests where buyer_id = ${q(a.id)}`) === 0);
     await layout(page, `${tag}: карточка своей идеи`, `${pre}-2-own-idea`);
@@ -212,7 +212,7 @@ async function flow(browser, mode) {
     await page.evaluate(() => gimiIdeasV126.open()); await listReady(page);
     await page.locator(`${M} [data-ideas-scope="mine"]`).click(); await listReady(page);
     const mine = await cards(page);
-    check(`${tag}: «Мои идеи» показывает три свои идеи`, mine.length === 3 && /Ваших идей: 3/.test(await countText(page)) && await page.evaluate(() => document.querySelector('.overlay.show [data-ideas-scope="mine"]').getAttribute('aria-pressed') === 'true' && document.querySelector('.overlay.show [data-ideas-scope="all"]').getAttribute('aria-pressed') === 'false'), mine);
+    check(`${tag}: «Мои идеи» показывает три свои идеи`, mine.length === 3 && /Твоих идей: 3/.test(await countText(page)) && await page.evaluate(() => document.querySelector('.overlay.show [data-ideas-scope="mine"]').getAttribute('aria-pressed') === 'true' && document.querySelector('.overlay.show [data-ideas-scope="all"]').getAttribute('aria-pressed') === 'false'), mine);
     await layout(page, `${tag}: мои идеи`, `${pre}-2-mine`);
     check(`${tag}: сценарий автора без ошибок страницы`, pageErrs(st).length === 0 && st.unhandled.length === 0, [pageErrs(st), st.unhandled]);
     await st.ctx.close();
@@ -248,7 +248,7 @@ async function flow(browser, mode) {
     await page.fill(`${M} [data-ideas-search] [name=q]`, `КВАЗИМОДО${n}`); await page.locator(`${M} [data-ideas-find]`).click(); await listReady(page);
     check(`${tag}: поиск кнопкой «Найти» — по слову из описания, без учёта регистра`, (await cards(page)).join() === list[6].id && /Найдено идей: 1/.test(await countText(page)));
     await page.fill(`${M} [data-ideas-search] [name=q]`, 'такогословаточнонет'); await page.press(`${M} [data-ideas-search] [name=q]`, 'Enter'); await listReady(page);
-    check(`${tag}: поиск клавишей «Ввод»; пустой результат объяснён`, (await cards(page)).length === 0 && /По этому запросу идей нет\. Измените поиск или предложите свою идею/.test(await modalText(page)));
+    check(`${tag}: поиск клавишей «Ввод»; пустой результат объяснён`, (await cards(page)).length === 0 && /По этому запросу идей нет\. Измени поиск или предложи свою идею/.test(await modalText(page)));
     await page.fill(`${M} [data-ideas-search] [name=q]`, ''); await page.locator(`${M} [data-ideas-find]`).click(); await listReady(page);
     check(`${tag}: очищенный поиск возвращает все идеи`, (await cards(page)).length === 10);
     /* голос */
@@ -267,7 +267,7 @@ async function flow(browser, mode) {
     const lost = await cut(page, st, 'vote', true);
     await press(page, Z); await noted(page, Z, /нет связи/);
     const afterLost = await vote(page, Z);
-    check(`${tag}: ответ на голос потерян: сказано, что повтор безопасен; голос на сервере один`, lost() && afterLost.bad && /Голос не сохранён: нет связи\. Нажмите ещё раз — повтор безопасен/.test(afterLost.note) && afterLost.pressed === 'false' && votesOf(Z) === 1, afterLost);
+    check(`${tag}: ответ на голос потерян: сказано, что повтор безопасен; голос на сервере один`, lost() && afterLost.bad && /Голос не сохранён: нет связи\. Нажми ещё раз — повтор безопасен/.test(afterLost.note) && afterLost.pressed === 'false' && votesOf(Z) === 1, afterLost);
     await press(page, Z); await settled(page, Z, true);
     const retried = await vote(page, Z);
     check(`${tag}: повторное нажатие после потери ответа не добавляет второй голос`, retried.pressed === 'true' && retried.votes === '1 голос' && votesOf(Z) === 1 && counter(Z) === 1 && !retried.bad, retried);
@@ -349,13 +349,13 @@ async function flow(browser, mode) {
     const noReason = await page.evaluate(() => document.querySelector('.overlay.show [data-idea-report-error]')?.innerText || '');
     await page.check(reportForm + ' input[value=other]'); await page.locator(reportForm + ' [type=submit]').click(); await page.waitForTimeout(300);
     const noDetails = await page.evaluate(() => document.querySelector('.overlay.show [data-idea-report-error]')?.innerText || '');
-    check(`${tag}: жалоба: без причины и без пояснения к «Другое» не отправляется`, /Выберите причину жалобы/.test(noReason) && /коротко опишите, что не так/.test(noDetails) && num(`select count(*) from gimi_v126_private.reports where idea_id = ${q(X.id)}`) === 0, [noReason, noDetails]);
+    check(`${tag}: жалоба: без причины и без пояснения к «Другое» не отправляется`, /Выбери причину жалобы/.test(noReason) && /коротко опиши, что не так/.test(noDetails) && num(`select count(*) from gimi_v126_private.reports where idea_id = ${q(X.id)}`) === 0, [noReason, noDetails]);
     await layout(page, `${tag}: форма жалобы`, `${pre}-4-report`);
     await page.check(reportForm + ' input[value=spam]'); await page.fill(reportForm + ' [name=details]', 'Похоже на рекламу');
     await page.evaluate(() => { const f = document.querySelector('.overlay.show [data-idea-report-form]'), b = f.querySelector('[type=submit]'); b.click(); b.click(); });
     await noted(page, X.id, /Жалоба отправлена/);
     const reported = await modalText(page);
-    check(`${tag}: жалоба отправлена один раз (двойное нажатие), вместо формы — отметка`, /Жалоба отправлена\. Модератор её рассмотрит/.test(reported) && /Вы пожаловались на эту идею/.test(reported) && await page.evaluate(() => !document.querySelector('.overlay.show [data-idea-report-form]'))
+    check(`${tag}: жалоба отправлена один раз (двойное нажатие), вместо формы — отметка`, /Жалоба отправлена\. Модератор её рассмотрит/.test(reported) && /Жалоба отправлена\. Модератор рассмотрит жалобу/.test(reported) && await page.evaluate(() => !document.querySelector('.overlay.show [data-idea-report-form]'))
       && admin(`select reason || '|' || details from gimi_v126_private.reports where idea_id = ${q(X.id)}`) === 'spam|Похоже на рекламу', reported);
     check(`${tag}: сценарий правки и жалобы без ошибок страницы`, pageErrs(st).length === 0 && st.unhandled.length === 0, [pageErrs(st), st.unhandled]);
     await st.ctx.close();
@@ -394,7 +394,7 @@ async function flow(browser, mode) {
     const noWhy = await page.evaluate(() => document.querySelector('.overlay.show [data-idea-moderation-error]')?.innerText || '');
     await page.fill(hideForm + ' [name=reason]', 'Реклама стороннего сервиса'); await page.locator(hideForm + ' [type=submit]').click(); await noted(page, P.id, /Идея скрыта/);
     const hidden = await modalText(page);
-    check(`${tag}: скрытие требует причину; скрытая идея помечена, голосовать за неё нельзя`, /Укажите причину скрытия/.test(noWhy) && /Идея скрыта\. Автор получит уведомление с причиной/.test(hidden) && hidden.includes('Скрыта модератором') && hidden.includes('Реклама стороннего сервиса')
+    check(`${tag}: скрытие требует причину; скрытая идея помечена, голосовать за неё нельзя`, /Укажи причину скрытия/.test(noWhy) && /Идея скрыта\. Автор получит уведомление с причиной/.test(hidden) && hidden.includes('Скрыта модератором') && hidden.includes('Реклама стороннего сервиса')
       && await page.evaluate(() => !document.querySelector('.overlay.show [data-idea-vote]') && !!document.querySelector('.overlay.show [data-idea-unhide]')) && admin(`select hidden_reason from gimi_v126_private.ideas where id = ${q(P.id)}`) === 'Реклама стороннего сервиса', [noWhy, hidden]);
     await layout(page, `${tag}: скрытая идея у администрации`, `${pre}-5-hidden`);
     /* гость и обычный пользователь не видят скрытую идею */

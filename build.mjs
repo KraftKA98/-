@@ -56,7 +56,11 @@ const lateRun = /(?:<link rel="stylesheet" media="print" data-late-v151 href="\.
 html = html.replace(lateRun, block => `<link rel="stylesheet" media="print" onload="this.media='all'" data-late-v151 href="./${bundle('css', [...block.matchAll(/href="\.\/([\w.-]+\.css)/g)].map(match => match[1]))}">`);
 /* Скрипты стоят в конце страницы. Подсказка preload позволяет браузеру начать их загрузку сразу, вместе со стилями;
    порядок и момент выполнения не меняются. */
-const preloads = [...html.matchAll(/<script src="(\.\/bundle-\d+-[0-9a-f]{10}\.js)"><\/script>/g)].map(match => `<link rel="preload" as="script" href="${match[1]}">`).join('');
+// Guard must run synchronously before any application code, even without a network.
+const guard = readFileSync('frame-guard-v133.js','utf8')+'\n'+readFileSync('startup.js','utf8');
+if (/<\/script/i.test(guard)) throw Error('Unsafe inline guard');
+html = html.replace('<script src="./frame-guard-v133.js"></script>', () => '<script>'+guard+'</script>');
+const preloads = [...html.slice(html.indexOf('<body')).matchAll(/<script src="(\.\/bundle-\d+-[0-9a-f]{10}\.js)"><\/script>/g)].map(match => `<link rel="preload" as="script" fetchpriority="low" href="${match[1]}">`).join('');
 html = html.replace('</head>', preloads + '</head>');
 /* Встроенные скрипты и стили страницы сжимаются так же (кроме данных application/ld+json). */
 if (esbuild) {
@@ -67,7 +71,11 @@ if (esbuild) {
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
 /* Гимми 140: полную карту сайта (со страницами желаний и категорий) пишет build-seo.mjs; здесь — только запасная, если файла нет. */
 if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'prodavcam/', 'biznesu/', 'docs.html', 'terms.html', 'posting-rules.html', 'prohibited.html', 'rules.html', 'privacy.html', 'consent.html'].map(page => `  <url><loc>${SITE}${page}</loc></url>`).join('\n')}\n</urlset>\n`);
-const build = createHash('sha256').update(html).digest('hex').slice(0,16);
+// Content changes in separately loaded scripts must also change the update prompt and lazy URLs.
+const digest = createHash('sha256').update(html);
+for(const name of readdirSync('.').filter(f=>f.endsWith('.js') && !f.startsWith('bundle-')).sort())
+  digest.update(name).update(readFileSync(name));
+const build = digest.digest('hex').slice(0,16);
 html = html.replace('</head>', '<meta name="gimmi-build" content="'+build+'"></head>');
 writeFileSync('index.html', html.replace('<!doctype html>', '<!doctype html><!-- Собрано build.mjs из index.src.html. Не править вручную. -->'));
 console.log(stats.join('\n'));
@@ -78,3 +86,10 @@ const release = JSON.parse(readFileSync('release.json', 'utf8'));
 if (!html.includes('v' + release.version)) throw Error('Версия интерфейса отличается от release.json');
 const assets = [...html.matchAll(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)/g)].map(m=>m[0]);
 writeFileSync('version.json', JSON.stringify({...release,build,assets:[...new Set(assets)]})+'\n');
+// Size report uses actual bytes, including the locally pinned client, not repository totals.
+const {gzipSync}=await import('node:zlib');
+const size=files=>files.reduce((n,f)=>n+gzipSync(readFileSync(f)).length,0);
+const scripts=[...html.matchAll(/<script src="\.\/([^"?]+\.js)/g)].map(m=>m[1]);
+const sheets=[...html.matchAll(/<link rel="stylesheet"[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
+const metrics={build,html:size(['index.html']),js:size(scripts),css:size(sheets)};
+writeFileSync('performance.json',JSON.stringify(metrics)+'\n');

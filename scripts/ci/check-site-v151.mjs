@@ -13,7 +13,7 @@ const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['
 
 if (!process.argv.includes('--no-rebuild')) {
   run('node', ['build.mjs']);
-  const status = run('git', ['status', '--porcelain', '--', 'index.html', '.']).split('\n').filter(l => /index\.html|bundle-\d+-/.test(l));
+  const status = run('git', ['status', '--porcelain', '--', 'index.html', '.']).split('\n').filter(l => /index\.html|performance\.json|version\.json|bundle-\d+-/.test(l));
   if (status.length) problems.push('Сборка в репозитории устарела: после node build.mjs изменились файлы:\n  ' + status.join('\n  ') + '\n  Выполните node build.mjs и закоммитьте результат.');
 }
 
@@ -38,6 +38,9 @@ for (const m of html.matchAll(/<link rel="stylesheet" media="print" onload="this
 const htmlGz = gzipSync(html).length;
 const kb = n => (n / 1024).toFixed(1) + ' КБ';
 console.log(`Стартовая загрузка (gzip): JS ${kb(js)} (бюджет ${kb(budget.jsGz)}), CSS ${kb(css)} (бюджет ${kb(budget.cssGz)}), HTML ${kb(htmlGz)} (бюджет ${kb(budget.htmlGz)})`);
+const sizes=JSON.parse(readFileSync('performance.json','utf8'));
+if(sizes.js > budget.allScriptsGz || sizes.css > budget.allStylesGz || sizes.build!==JSON.parse(readFileSync('version.json','utf8')).build)
+  problems.push('Превышен общий бюджет JS/CSS или отчёт не соответствует сборке');
 if (js > budget.jsGz) problems.push(`JS стартовой загрузки ${kb(js)} больше бюджета ${kb(budget.jsGz)} — вынесите редкие экраны в ленивую загрузку (lazyScriptV138).`);
 if (css > budget.cssGz) problems.push(`CSS стартовой загрузки ${kb(css)} больше бюджета ${kb(budget.cssGz)}.`);
 console.log(`Отложенные стили (gzip): ${kb(lateCss)} (бюджет ${kb(budget.lateCssGz)})`);

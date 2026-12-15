@@ -276,17 +276,23 @@ async function mountControl(host,stamp){
  card('Модерация',isAdmin?workspace.action('admin','Жалобы и проверки'):'Нет прав модератора')+
  card('Продвижение','<div data-audit154>Проверяем отчёт…</div><a href="./guide/">Открыть справочник</a><br><button type="button" class="btn ghost" data-editor154>Редактор статей</button><p>Рекламные кабинеты и поисковый трафик · источник не подключён</p>')+
  card('Монетизация',workspace.action('pro','Подписки PRO')+'<p>Поступления на счёт · источник не подключён</p>')+
- card('Инфраструктура',isAdmin?workspace.action('ops','Фоновые задачи'):'Нет прав модератора')+
+ card('Инфраструктура',(isAdmin?workspace.action('ops','Фоновые задачи'):'Нет прав модератора')+
+  '<p data-speed155>Проверка размера сборки…</p><a href="https://github.com/KraftKA98/-/actions/workflows/ci-v151.yml" target="_blank" rel="noopener noreferrer">Отчёты о скорости в CI</a>')+
  card('Версия сайта','<p data-release154>Проверяем версию…</p><a href="https://github.com/KraftKA98/-/commits/main/" rel="noopener noreferrer" target="_blank">История обновлений</a>')+'</div>';
  host.classList.remove("loader");host.prepend(hub);
  hub.querySelector('[data-editor154]').addEventListener('click',e=>editGuide154(e.currentTarget,stamp));
- await Promise.all(['version','seo-report'].map(async name=>{
-   const el=hub.querySelector(name==='version'?'[data-release154]':'[data-audit154]');
+ await Promise.all(['version','seo-report','performance'].map(async name=>{
+   const el=hub.querySelector(name==='performance'?'[data-speed155]':name==='version'?'[data-release154]':'[data-audit154]');
    try{
      const res=await fetch('./'+name+'.json',{cache:'no-store',signal:AbortSignal.timeout(7000)});
      if(!res.ok)throw Error();
      const d=await res.json();
      if(!accountCurrentV29(stamp)||!hub.isConnected)return;
+     if(name==='performance'){
+       if(d.build!==document.querySelector('meta[name=gimmi-build]')?.content || ![d.html,d.js,d.css].every(Number.isFinite))throw Error();
+       el.textContent='Стартовая сборка, КиБ gzip · HTML '+Math.ceil(d.html/1024)+' · JS '+Math.ceil(d.js/1024)+' · CSS '+Math.ceil(d.css/1024);
+       return;
+     }
      el.textContent=name==='version'?'v'+d.version+' · '+d.published+' · '+d.commit.slice(0,8):'В sitemap · '+d.pages+' страниц. Ошибки SEO · '+d.errors.length;
    }catch{el.textContent='Нет данных'}
  }));

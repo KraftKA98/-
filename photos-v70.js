@@ -142,17 +142,28 @@
   requestPhotoCache.clear = function () { Map.prototype.clear.call(this); restore(); };
   restore();
 
+  // One observer for all visible lists. Release detached cards after each feed render.
+  const pendingCovers = new Map();
+  const covers = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting && target.isConnected)continue;
+      const show=pendingCovers.get(target);
+      pendingCovers.delete(target);
+      covers.unobserve(target);
+      if(isIntersecting)show?.();
+    }
+  },{rootMargin:navigator.connection?.saveData?'80px':'320px'});
   if (typeof setRequestPhotoSourceV58 === 'function') {
     setRequestPhotoSourceV58 = function (image, record) {
       image.dataset.originalSrcV58 = record.url;
       const cover = image.closest('.request-cover');
-      if (!cover) { image.src = record.url; return; }
+      if (!cover) { if(image.getAttribute('src')!==record.url)image.src = record.url; return; }
       if (image.dataset.coverObservedV58 === record.url) return;
       image.dataset.coverObservedV58 = record.url;
       const show = () => { if (!image.isConnected) return; image.decoding = 'async'; image.src = record.url; image.hidden = false; };
-      if (typeof IntersectionObserver === 'undefined') return void show();
-      const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); show(); } }, { rootMargin: '600px' });
-      observer.observe(cover);
+      if (!covers) return show();
+      pendingCovers.set(cover,show);
+      covers.observe(cover);
     };
   }
   /* Запомненная ссылка перестала работать — забываем её и один раз запрашиваем новую. */
@@ -176,6 +187,10 @@
     const baseQueue = queueRequestPhotos;
     let sweep = 0;
     queueRequestPhotos = function () {
+      for(const cover of pendingCovers.keys())if(!cover.isConnected){
+        covers.unobserve(cover);
+        pendingCovers.delete(cover);
+      }
       const result = baseQueue.apply(this, arguments);
       clearTimeout(sweep);
       sweep = setTimeout(() => {

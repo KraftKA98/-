@@ -1,0 +1,68 @@
+// Profile and notice entry points are synchronous. Load the editor and voting only on intent.
+(() => {
+  const me = () => typeof user !== 'undefined' && user ? user.id : null;
+  const safe = esc;
+  const launch = method => async (...args) => {
+    const stamp=accountStampV29();
+    try { await lazyScriptV138('ideas-v126.js'); }
+    catch { return toast('Не удалось загрузить идеи. Повтори попытку.'); }
+    if(accountCurrentV29(stamp) && window.gimiIdeasV126!==entry)return window.gimiIdeasV126[method](...args);
+  };
+  const entry = {open:launch('open'),openIdea:launch('openIdea'),openForm:launch('openForm'),openNotice:launch('openNotice')};
+  window.gimiIdeasV126=entry;
+  try { if(sessionStorage.getItem('gimi_ideas_return_v126')) lazyScriptV138('ideas-v126.js').catch(()=>{}); } catch {}
+  if (typeof notificationActionMarkup === 'function') {
+    const base = notificationActionMarkup;
+    notificationActionMarkup = function (notice) {
+      if (notice && !notice.offer_id && !notice.request_id && /^Идеи для Гимм?и/.test(notice.title || '')) return `<button class="btn ghost" onclick="gimiIdeasV126.openNotice('${safe(notice.id)}')">Открыть идею</button>`;
+      return base.apply(this, arguments);
+    };
+  }
+
+  /* ---------- Вход в раздел: профиль (основное место) ---------- */
+  const ENTRY = 'Идеи для Гимми';
+  if (typeof compactProfileV30 === 'function') {
+    const base = compactProfileV30;
+    compactProfileV30 = function (btn) {
+      const html = base.apply(this, arguments);
+      try {
+        if (typeof html !== 'string' || html.includes('data-ideas-entry-v126')) return html;
+        const mine = btn(ENTRY, 'gimiIdeasV126.open()').replace('<button ', '<button data-ideas-entry-v126 ');
+        const at = html.indexOf('</div>');
+        return html.startsWith('<div class="profile-shortcuts">') && at > 0 ? html.slice(0, at) + mine + html.slice(at) : mine + html;
+      } catch { return html; }
+    };
+  }
+  /* Гость: в профиле нет кабинета, но опубликованные идеи можно читать без входа. */
+  if (typeof renderProfile === 'function') {
+    const base = renderProfile;
+    renderProfile = function () {
+      const result = base.apply(this, arguments);
+      try {
+        const host = document.getElementById('profileContent');
+        if (host && !me() && typeof configured !== 'undefined' && configured && !host.querySelector('[data-ideas-guest-v126]')) {
+          host.insertAdjacentHTML('beforeend', `<div class="card ideas-guest-v126" data-ideas-guest-v126><h3>Идеи для Гимми</h3><p class="muted">Посмотрите, что предлагают улучшить другие. Читать можно без входа; чтобы предложить идею или проголосовать, понадобится аккаунт.</p><button type="button" class="btn ghost block" data-ideas-entry-v126 onclick="gimiIdeasV126.open()">${ENTRY}</button></div>`);
+        }
+      } catch { /* профиль без дополнительной кнопки */ }
+      return result;
+    };
+  }
+  /* В поддержке — только указатель на раздел: предложения по развитию собираются в одном месте. */
+  if (typeof openSupportV30 === 'function') {
+    const base = openSupportV30;
+    openSupportV30 = async function (staff) {
+      const result = await base.apply(this, arguments);
+      try {
+        const host = result?.host;
+        if (host?.isConnected && !staff && me() === result.actor && !host.querySelector('[data-ideas-pointer-v126]')) {
+          const link = document.createElement('button'); link.type = 'button'; link.className = 'mini-link'; link.dataset.ideasPointerV126 = '';
+          link.textContent = 'Есть предложение, как улучшить Гимми? Раздел «Идеи для Гимми»';
+          link.addEventListener('click', () => window.gimiIdeasV126.open());
+          host.append(link);
+        }
+      } catch { /* поддержка без указателя */ }
+      return result;
+    };
+  }
+
+})();

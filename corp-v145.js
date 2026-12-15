@@ -70,21 +70,29 @@ if (typeof document !== 'undefined') (() => {
     try { const { data, error } = await db.rpc('gimi_corp_settings_v145'); if (!error && data) { settings = data; settingsAt = Date.now(); } } catch { /* без настроек акцент и подсказки просто не показываются */ }
     return settings;
   }
+  document.addEventListener('gimmi:account',()=>{
+    corp.clear();extras.clear();loadedFor=null;loadedAt=0;filter='';
+    settings=null;settingsAt=0;
+    schedulePaint();
+  });
   async function loadCorp(ids = null) {
+    const stamp=accountStampV29();
     if (!ready()) return;
     try {
       const { data, error } = await db.rpc('gimi_corp_list_v145', { p_ids: ids });
-      if (error) return;
+      if (error || !accountCurrentV29(stamp)) return;
       if (!ids) { for (const [id, v] of corp) if (!v.keep) corp.delete(id); }
       for (const row of Array.isArray(data) ? data : []) corp.set(row.id, ids ? { ...row, keep: true } : row);
       schedulePaint();
     } catch { /* пометки появятся при следующем обновлении */ }
   }
   async function loadExtras(requestId) {
+    const stamp=accountStampV29();
     if (!ready() || !user) return new Map();
     try {
       const { data, error } = await db.rpc('gimi_corp_offers_v145', { p_request: requestId });
       if (error) throw error;
+      if(!accountCurrentV29(stamp))return new Map();
       const map = new Map((Array.isArray(data) ? data : []).map(x => [x.offer_id, x]));
       extras.set(requestId, map); schedulePaint(); return map;
     } catch { return extras.get(requestId) || new Map(); }
@@ -390,7 +398,7 @@ if (typeof document !== 'undefined') (() => {
   function ensure(force = false) {
     if (!ready() || loading) return;
     const key = (typeof user !== 'undefined' && user?.id) || 'guest';
-    if (!force && loadedFor === key && Date.now() - loadedAt < 120000) return;
+    if (loadedFor === key && Date.now() - loadedAt < (force ? 15000 : 120000)) return;
     loading = true; loadedFor = key; loadedAt = Date.now();
     void Promise.all([loadCorp(), loadSettings()]).finally(() => { loading = false; schedulePaint(); });
   }

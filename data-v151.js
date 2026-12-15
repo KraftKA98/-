@@ -44,6 +44,7 @@
     gimi_catalog_v138: { ttl: 10000, tags: ['requests', 'offers', 'catalog'] },
     gimi_trust_stats_v142: { ttl: 60000, tags: ['stats'] },
     gimi_photo_marks_v147: { ttl: 60000, tags: ['offer_images', 'photos'] },
+    gimi_corp_settings_v145: { ttl: 15000, tags: ['corp'] },
     gimi_corp_list_v145: { ttl: 15000, tags: ['corp'] },
     gimi_corp_feed_v145: { ttl: 15000, tags: ['corp', 'requests'] },
     gimi_request_outcomes_v117: { ttl: 15000, tags: ['requests', 'outcomes'] },
@@ -135,6 +136,12 @@
       mine.promise = (options.retry === false ? Promise.resolve().then(loader) : withRetry(loader, options))
         .then(value => {
           if (ttl > 0 && mine.gen === gen && !mine.stale && !failed(value)) {
+            // Bound memory on long-running tabs with many search/filter combinations.
+            if(entries.size>=200){
+              const time=now();
+              for(const [key,entry] of entries)if(Math.max(entry.until,entry.staleUntil)<=time)entries.delete(key);
+              if(entries.size>=200)entries.delete(entries.keys().next().value);
+            }
             entries.set(full, { value, until: now() + ttl, staleUntil: options.swr ? now() + ttl + Number(options.swr) : 0, tags });
             counters.stored++;
           }

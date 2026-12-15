@@ -330,7 +330,11 @@
     if (document.getElementById('overlay')?.classList.contains('show') && document.querySelector('#modal form[onsubmit*="authSubmit"]')) return;
     void startSeller(true);
   }
-  setInterval(resume, 700);
+  document.addEventListener('gimmi:refreshed',resume);
+  window.addEventListener('pageshow',resume);
+  window.addEventListener('storage',resume);
+  const overlay=document.getElementById('overlay');
+  if(overlay)new MutationObserver(()=>{if(!overlay.classList.contains('show'))resume()}).observe(overlay,{attributeFilter:['class']});
 
   page.addEventListener('click', event => {
     const target = event.target.closest('button');

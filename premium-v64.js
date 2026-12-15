@@ -95,7 +95,7 @@
     const samples = ['ноутбук для учёбы до 60 000 ₽', 'диван в гостиную, серый', 'велосипед для города', 'кофемашину для дома', 'ремонт ванной под ключ'];
     let sample = 0, length = 0, direction = 1, pause = 0;
     setInterval(() => {
-      if (!motionOn() || document.hidden || document.activeElement === input || input.value) return;
+      if (!motionOn() || document.hidden || document.activeElement === input || input.value || (typeof mode!=='undefined' && mode!=='home')) return;
       if (pause > 0) { pause -= 1; return; }
       length += direction;
       const text = samples[sample];

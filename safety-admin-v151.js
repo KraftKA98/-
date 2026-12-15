@@ -186,5 +186,5 @@ ${st.test ? (st.test.length ? st.test.map(x => `<p class="sa-frag-v151"><b>${h(x
   }
   installAdmin();
   new MutationObserver(() => { if (document.getElementById('adminContent')?.querySelector('button[onclick^="adminSwitchSection("]:not([data-safety-admin-tab-v151])')) installAdmin(); })
-    .observe(document.body, { childList: true, subtree: true });
+    .observe(document.getElementById('adminContent'), { childList: true, subtree: true });
 })();

@@ -43,8 +43,7 @@
   const state = { rows: [], cities: [], city: '', format: '', scope: 'active', loading: false, error: '', loaded: false, seq: 0, detail: null, busy: false, timer: 0 };
 
   /* ---------- Страница: обычный раздел сайта, его открывает тот же navigate() ---------- */
-  const page = document.createElement('section');
-  page.id = 'meet'; page.className = 'page meet-v101';
+  const page = document.getElementById('meet');
   page.setAttribute('aria-labelledby', 'meetTitleV101');
   page.innerHTML = `
 <div class="catalog-kinds-v60 meet-kinds-v152" role="group" aria-label="Тип объявлений каталога">
@@ -68,7 +67,7 @@
 <div class="meet-formats-v101" id="meetFormatsV101" role="group" aria-label="Формат встречи"></div>
 <div id="meetListV101" class="meet-list-v101" aria-live="polite"></div>
 <p class="meet-foot-v101">«Мне интересно» — бесплатная отметка, не бронь. Место занимает аванс 30% от цены — когда известны место, дата, время и цена. Остаток оплачивается на месте. Участвовать могут только пользователи 18+. <a href="./rules.html#meet">Правила раздела</a></p>`;
-  home.after(page);
+
   /* Гимми 152.5: те же плашки, что в каталоге, — чтобы из «Идём вместе» вернуться к желаниям и совместным покупкам. */
   page.addEventListener('click', event => {
     const go = event.target.closest('[data-meet-goto-kind-v152]');
@@ -278,14 +277,6 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
       closeModal(); navigate('meet'); open(target.meet_id);
     } catch (error) { toast(error.message || 'Не удалось открыть встречу'); }
   }
-  if (typeof notificationActionMarkup === 'function') {
-    const noticeBase = notificationActionMarkup;
-    notificationActionMarkup = function (n) {
-      if ((n?.title || '') === 'Идём вместе: новый сбор' && UUID.test(String(n.id))) return `<button class="btn ghost" data-meet-notice-v101="${n.id}">Открыть встречу</button>`;
-      return noticeBase(n);
-    };
-  }
-
   function myActions(d) {
     const id = d.id, me = d.me || {}, t = d.terms, pay = me.payment, out = [];
     if (CLOSED.includes(d.status)) return paymentNote(pay) + '<button type="button" class="btn ghost block" data-meet-active-v101>Смотреть актуальные встречи</button>';
@@ -646,12 +637,14 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
       return saved && UUID.test(String(saved.id)) && Date.now() - Number(saved.at) < 30 * 60000 ? saved.id : null;
     } catch { return null; }
   }
-  let wasSignedIn = signedIn();
-  setInterval(() => {
+  let wasSignedIn = false;
+  function accountChanged() {
     const now = signedIn();
     if (now && !wasSignedIn) { const id = takeReturn(); if (id) setTimeout(() => { if (signedIn() && client()) { navigate('meet'); open(id); } }, 700); }
     wasSignedIn = now;
-  }, 600);
+  }
+  document.addEventListener('gimmi:refreshed',accountChanged);
+  accountChanged();
   async function openLinked() {
     const id = new URLSearchParams(location.search).get('meet');
     if (!id || !UUID.test(id)) return;
@@ -728,46 +721,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
     else if (isOpen() && !$('overlay')?.classList.contains('show')) load(true);
   }, 20000);
 
-  /* ---------- Входы в раздел: плитка на главной, «Все разделы», переключатель каталога ---------- */
-  const paths = document.querySelector('.home-paths-v32');
-  if (paths && !paths.querySelector('[data-meet-entry-v101]')) {
-    const tile = document.createElement('button');
-    tile.type = 'button'; tile.className = 'home-path-v32 meet-entry-v101'; tile.dataset.meetEntryV101 = ''; tile.dataset.lineV56 = 'meet';
-    tile.innerHTML = `<span class="home-line-v56 line-icon-v56">${icon('other')}</span><strong>Идём вместе</strong><small>Найти компанию</small>`;
-    tile.onclick = () => navigate('meet');
-    paths.insertBefore(tile, paths.querySelector('[data-corp-open-v145]'));
-  }
-  if (typeof sectionsV40 !== 'undefined' && Array.isArray(sectionsV40) && !sectionsV40.some(item => item[0] === 'meet')) {
-    const at = sectionsV40.findIndex(item => item[0] === 'crowd');
-    sectionsV40.splice(at < 0 ? sectionsV40.length : at + 1, 0, ['meet', '', 'Идём вместе']);
-  }
-  for (const bar of document.querySelectorAll('.extra-sections-v40')) {
-    if (bar.querySelector('[data-meet-entry-v101]')) continue;
-    const button = document.createElement('button');
-    button.type = 'button'; button.className = 'btn ghost'; button.dataset.meetEntryV101 = ''; button.textContent = 'Идём вместе';
-    button.onclick = () => navigate('meet');
-    (bar.querySelector('.mini-link') || bar.lastChild).before(button);
-  }
-
-  /* Каталог: рядом с «Желания» и «Вместе» — третья кнопка, ведёт в раздел «Идём вместе». */
-  if (typeof prepareCatalogKindsV60 === 'function') {
-    const baseKinds = prepareCatalogKindsV60;
-    prepareCatalogKindsV60 = function () {
-      const result = baseKinds.apply(this, arguments), bar = $('catalogKindsV60');
-      if (bar) {
-        let button = bar.querySelector('[data-meet-kind-v101]');
-        if (!button) {
-          button = document.createElement('button');
-          button.type = 'button'; button.dataset.meetKindV101 = ''; button.textContent = 'Идём вместе';
-          button.setAttribute('aria-label', 'Идём вместе — собрать компанию на встречу');
-          button.addEventListener('click', () => navigate('meet'));
-          bar.append(button);
-        }
-        button.setAttribute('aria-pressed', 'false');
-      }
-      return result;
-    };
-  }
-  window.gimiMeetV101 = { open, openCreate, reload: () => load() };
+  window.gimiMeetV101 = { open, openCreate, openNotice, reload: () => load() };
+  if(isOpen())sync();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openLinked); else openLinked();
 })();

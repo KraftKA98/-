@@ -83,7 +83,7 @@
   new MutationObserver(list => {
     for (const m of list) { if (m.target.closest?.('[data-shops-v148]')) continue; if (document.querySelector('#modal .wish-offers-v132')) { schedule(); return; } }
     if (document.querySelector('[data-shops-v148]') && !document.querySelector('#modal .wish-offers-v132')) document.querySelectorAll('[data-shops-v148]').forEach(n => n.remove());
-  }).observe(document.body, { childList: true, subtree: true });
+  }).observe(document.getElementById('modal'), { childList: true, subtree: true });
   /* ---------- Админка: «Похожее в магазинах» ---------- */
   const adm = { info: null, stats: null, days: 7, cats: null, catsFeed: '', error: '' };
   const isAdm = () => typeof isAdmin !== 'undefined' && isAdmin && me();
@@ -172,5 +172,5 @@
     if (first && !first.parentElement.querySelector('[data-shops-admin-tab-v148]')) first.parentElement.insertAdjacentHTML('beforeend', tabButton());
   }
   new MutationObserver(() => { if (document.getElementById('adminContent')?.querySelector('button[onclick^="adminSwitchSection("]')) installAdmin(); })
-    .observe(document.body, { childList: true, subtree: true });
+    .observe(document.getElementById('adminContent'), { childList: true, subtree: true });
 })();
