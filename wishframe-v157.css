@@ -1,5 +1,5 @@
 /* ГИММИ 157 — «Рамка желания»: компактная кнопка у поля «Хочу» и раскрываемая светлая карточка с демонстрацией. */
-.wf-v157{margin:-8px 0 16px;max-width:600px}
+.wf-v157{margin:-4px 0 12px;max-width:600px}
 /* Кнопка во всю ширину поля «Хочу»: мягкая шалфейная подложка, знак ГИММИ слева, стрелка справа. */
 .wf-btn-v157{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px 8px 10px;border-radius:20px;border:1px solid rgba(47,74,58,.14);background:linear-gradient(100deg,rgba(227,234,215,.78),rgba(255,253,248,.7));color:#23382c;font:inherit;font-size:16px;font-weight:720;letter-spacing:-.01em;line-height:1.2;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(27,34,29,.04),0 10px 24px -20px rgba(31,51,39,.45);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background .25s,border-color .25s,box-shadow .25s}
 .wf-btn-v157:hover{border-color:rgba(47,74,58,.26);box-shadow:0 1px 2px rgba(27,34,29,.05),0 14px 28px -20px rgba(31,51,39,.5)}

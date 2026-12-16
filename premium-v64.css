@@ -156,19 +156,19 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
 .undo-v57{bottom:calc(var(--dock-h) + 30px + env(safe-area-inset-bottom));border-radius:20px}
 
 /* ---------- Главная: первый экран ---------- */
-.hero-v64{position:relative;display:grid;gap:28px;padding:22px 4px 8px;margin:0 0 8px}
+.hero-v64{position:relative;display:grid;gap:22px;padding:4px 4px 8px;margin:0 0 8px}.hero-copy-v64{container-type:inline-size}
 .eyebrow-v64{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:7px 14px 7px 10px;border-radius:999px;background:rgba(255,253,248,.7);border:1px solid rgba(27,34,29,.07);box-shadow:var(--shadow-1);font-size:13px;font-weight:600;color:#4c584d}
 .eyebrow-v64 strong{color:var(--graphite);font-variant-numeric:tabular-nums}
 .pulse-v64{width:8px;height:8px;margin:0 4px;border-radius:50%;background:#5f9a6f;box-shadow:0 0 0 0 rgba(95,154,111,.55);animation:pulse-v64 2.4s ease-out infinite}
 @keyframes pulse-v64{70%{box-shadow:0 0 0 10px rgba(95,154,111,0)}100%{box-shadow:0 0 0 0 rgba(95,154,111,0)}}
-.hero-v64 h1{margin:0 0 18px;font-size:clamp(46px,13.2vw,104px);line-height:.94;font-weight:780;letter-spacing:-.055em;color:var(--graphite)}
+.hero-v64 h1{margin:0 0 14px;font-size:clamp(30px,calc((100vw - 40px)/8.2),96px);font-size:clamp(30px,12.1cqi,96px);line-height:.94;font-weight:780;letter-spacing:-.055em;color:var(--graphite)}
 .hero-v64 h1 em{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.03em;color:var(--forest);background:linear-gradient(100deg,#2f4a3a 10%,#7c8a52 55%,#2f4a3a 90%) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sheen-v64 7s ease-in-out infinite;padding-right:.03em;margin-right:-.03em}
 @keyframes sheen-v64{50%{background-position:100% 0}}
 .hero-v64 h1 .line-v64{display:block;overflow:hidden;padding-bottom:.08em}
 .hero-v64 h1 .line-v64>span{display:inline-block;animation:line-v64 .32s var(--ease) both}
 .hero-v64 h1 .line-v64:nth-child(2)>span{animation-delay:.05s}
 @keyframes line-v64{from{transform:translateY(5px)}}
-.lead-v64{max-width:520px;margin:0 0 24px;font-size:clamp(16px,1.5vw,19px);line-height:1.55;color:#4b564c}
+.lead-v64{max-width:520px;margin:0 0 18px;font-size:clamp(16px,1.5vw,19px);line-height:1.5;color:#4b564c}
 .wishbar-v64{position:relative;display:flex;align-items:center;gap:8px;max-width:600px;padding:8px;border-radius:28px;background:rgba(255,253,248,.82);border:1px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(27,34,29,.06),0 30px 60px -28px rgba(31,51,39,.5),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:box-shadow .3s var(--ease),transform .3s var(--ease)}
 .wishbar-v64:focus-within{box-shadow:0 0 0 2px #6f8f78,0 0 0 8px rgba(111,143,120,.16),0 34px 70px -28px rgba(31,51,39,.55);transform:translateY(-2px)}
 .wishbar-v64.shake-v64{animation:shake-v64 .4s}
@@ -181,7 +181,7 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
 @keyframes glint-v64{0%{transform:translateX(-120%)}22%,100%{transform:translateX(120%)}}
 .want-v64:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -8px 16px -8px rgba(0,0,0,.35),0 20px 34px -12px rgba(31,51,39,.95)}
 .want-v64:active{transform:scale(.95)}
-.wish-hints-v64{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;max-width:600px}
+.wish-hints-v64{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;max-width:600px}
 .wish-hints-v64 button{padding:8px 14px;border-radius:999px;background:rgba(255,253,248,.6);border:1px solid rgba(27,34,29,.09);font-size:13.5px;font-weight:600;color:#4c584d;transition:transform .25s var(--spring),background .2s,border-color .2s}
 .wish-hints-v64 button:hover{background:#fff;border-color:rgba(47,74,58,.3);transform:translateY(-2px)}
 .wish-hints-v64 button:active{transform:scale(.95)}
@@ -283,8 +283,8 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
 /* ---------- Компьютер ---------- */
 @media(min-width:900px){
   .page{padding:28px 24px}
-  .hero-v64{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:center;gap:40px;padding:38px 0 26px;min-height:min(680px,calc(100svh - 180px))}
-  .stage-v64{height:520px}
+  .hero-v64{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:center;gap:40px;padding:30px 0 22px;min-height:min(560px,calc(100svh - 180px))}
+  .stage-v64{height:480px}
   .fc-wish-v64{width:330px;top:90px;left:4%}
   .orb1-v64{width:54px;height:54px;left:36%;top:6px}
   .fc-offer-v64{width:232px}
@@ -309,7 +309,7 @@ html[data-motion-v64="off"] .ticker-track-v64{animation:none;flex-wrap:wrap;whit
 html[data-motion-v64="off"] .stage-inner-v64{transform:none}
 html[data-motion-v64="off"] .loader{animation:none!important}
 @media(prefers-reduced-motion:reduce){html:not([data-motion-v64="on"]) .ticker-track-v64{animation:none}}
-@media(max-width:380px){.hero-v64 h1{font-size:44px}.want-v64{padding:0 20px}.fc-offer-v64{width:186px}.bottom .nav{font-size:10px}}
+@media(max-width:380px){.want-v64{padding:0 20px}.fc-offer-v64{width:186px}.bottom .nav{font-size:10px}}
 
 /* ---------- 65: вход, гостевая лента, значки ---------- */
 .auth-lead-v65{margin:0 0 14px;color:var(--muted)}
@@ -434,6 +434,6 @@ header button.brand:hover .brand-g-v74 circle{transform-box:view-box;transform-o
 /* Узкие экраны (320 px): заголовок первого экрана переносится, а не раздвигает страницу */
 .hero-v64>*{min-width:0}
 .hero-v64 h1 .line-v64>span{max-width:100%}
-@media(max-width:350px){.hero-v64 h1{font-size:38px}.wishbar-v64 input{font-size:16px;padding-left:10px}.want-v64{padding:0 16px}}
+@media(max-width:350px){.wishbar-v64 input{font-size:16px;padding-left:10px}.want-v64{padding:0 16px}}
 /* Гимми 151: на узких экранах повёрнутая карточка-образец выходила за край на несколько пикселей (горизонтальная прокрутка в Firefox). */
 @media(max-width:560px){.stage-v64{overflow-x:clip}}
