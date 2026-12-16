@@ -1,0 +1,129 @@
+// ГИММИ 156: стартовая связка новых функций. Здесь только лёгкие обёртки и учёт источника визита;
+// экраны и расчёты загружаются лениво: market-v156.js (пользователям), control-v156.js (CONTROL).
+//   AUD-079 переключатели: один запрос gimmi_flags_v156 — только ключи включённых функций;
+//   AUD-080 источник: при первом визите метки utm_source/medium/campaign и домен сайта-источника (без пути и параметров)
+//           сохраняются на устройстве; после входа один раз передаются на сервер. В адрес ничего не добавляется;
+//   AUD-056/060/063/064/066/067 — подключение market-v156.js к карточкам, уведомлениям, загрузке фото и обновлению данных.
+(() => {
+  'use strict';
+  if (window.gimmiV156) return;
+  const S = window.gimmiV156 = { flags: null };
+  const me = () => (typeof user !== 'undefined' && user ? user.id : null);
+  const ready = () => { try { return !!db && (typeof configured === 'undefined' || !!configured); } catch { return false; } };
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* без памяти устройства */ } };
+  const lazy = file => typeof lazyScriptV138 === 'function' ? lazyScriptV138(file) : Promise.reject(Error('Раздел недоступен'));
+  S.market = () => lazy('market-v156.js').then(() => window.gimmiMarketV156);
+
+  /* ---------- AUD-079: переключатели ---------- */
+  let flagsWork = null, flagsFailed = 0;
+  S.loadFlags = () => {
+    if (flagsWork || !ready() || Date.now() - flagsFailed < 300000) return flagsWork || Promise.resolve(S.flags);
+    return flagsWork = (async () => {
+      try { const { data, error } = await db.rpc('gimmi_flags_v156'); if (error) throw error; S.flags = new Set(Array.isArray(data) ? data : []); }
+      catch { flagsFailed = Date.now(); flagsWork = null; }
+      return S.flags;
+    })();
+  };
+  // Пока список не получен, функция считается включённой: окончательно решает сервер (он проверяет тот же переключатель).
+  S.on = key => !S.flags || S.flags.has(key);
+
+  /* ---------- AUD-080: источник первого визита ---------- */
+  /* source-start */
+  function firstVisit(search, referrer, host) {
+    const q = new URLSearchParams(search || ''), pick = k => String(q.get(k) || '').trim().slice(0, 100) || null;
+    let ref = null;
+    try { if (referrer) { const h = new URL(referrer).hostname.toLowerCase(); if (h && h !== String(host || '').toLowerCase()) ref = h.slice(0, 120); } } catch { /* неверный адрес — без источника */ }
+    return { s: pick('utm_source'), m: pick('utm_medium'), c: pick('utm_campaign'), r: ref };
+  }
+  /* source-end */
+  S.firstVisit = firstVisit;
+  const FIRST = 'gimmi_first_visit_v156';
+  if (!read(FIRST)) write(FIRST, { ...firstVisit(location.search, document.referrer, location.hostname), at: new Date().toISOString(), sent: 0 });
+  async function countVisit() {
+    const v = read(FIRST);
+    if (!v || v.sent === true || v.sent >= 3 || !ready() || !S.on('utm_sources')) return;
+    write(FIRST, { ...v, sent: (Number(v.sent) || 0) + 1 });
+    try {
+      const { error } = await db.rpc('gimmi_visit_v156', { p_source: v.s, p_medium: v.m, p_campaign: v.c, p_ref: v.r });
+      if (!error) write(FIRST, { ...read(FIRST), sent: true });
+    } catch { /* повторим при следующем открытии, не больше трёх раз */ }
+  }
+  async function attachSource() {
+    const id = me(), v = read(FIRST), key = 'gimmi_utm_sent_v156:' + id;
+    if (!id || !v || read(key) || !S.on('utm_sources')) return;
+    try {
+      const { error } = await db.rpc('gimmi_utm_attach_v156', { p_source: v.s, p_medium: v.m, p_campaign: v.c, p_ref: v.r, p_first_at: v.at });
+      if (!error && me() === id) write(key, 1);
+    } catch { /* повторим при следующем обновлении */ }
+  }
+  const later = fn => setTimeout(() => { (window.requestIdleCallback || (f => f()))(() => { void fn(); }); }, 3500);
+  later(async () => { await S.loadFlags(); await countVisit(); });
+
+  /* ---------- После обновления данных: источник, оценка ГИММИ ---------- */
+  const NPS_CHECK = 'gimmi_nps_check_v156:';
+  function afterRefresh() {
+    const id = me(); if (!id) return;
+    void S.loadFlags().then(() => {
+      if (me() !== id) return;
+      void attachSource();
+      let list = []; try { list = Array.isArray(deals) ? deals : []; } catch { /* без сделок */ }
+      const recent = list.some(d => d && d.status === 'completed' && (d.buyer_id === id || d.seller_id === id) && Date.parse(d.completed_at) > Date.now() - 14 * 864e5);
+      if (!recent || !S.on('nps_after_deal') || Date.now() - (Number(read(NPS_CHECK + id)) || 0) < 12 * 36e5) return;
+      write(NPS_CHECK + id, Date.now());
+      setTimeout(() => { if (me() === id) S.market().then(m => m.nps()).catch(() => {}); }, 2500);
+    });
+  }
+  if (typeof refreshAll === 'function') {
+    const base = refreshAll;
+    refreshAll = async function () { const out = await base.apply(this, arguments); try { afterRefresh(); } catch { /* необязательно */ } return out; };
+  }
+  // Первая загрузка данных начинается раньше этого файла: проверяем один раз после старта (и ещё раз, если данные пришли позже).
+  for (const d of [4500, 15000]) setTimeout(() => { try { afterRefresh(); } catch { /* необязательно */ } }, d);
+
+  /* ---------- Карточка желания и профиль продавца ---------- */
+  if (typeof showRequest === 'function') {
+    const base = showRequest;
+    showRequest = function (id) {
+      const out = base.apply(this, arguments);
+      if (me() && typeof id === 'string') for (const d of [0, 400, 1100]) setTimeout(() => { S.market().then(m => m.decorate(id)).catch(() => {}); }, d);
+      return out;
+    };
+  }
+  // Время ответа продавца: значок рядом с рейтингом в карточках предложений и в профиле продавца.
+  let paintTimer = 0;
+  function scan() {
+    paintTimer = 0;
+    if (!me() || !S.on('seller_response_time')) return;
+    if (document.querySelector('[data-offer-rating]:not([data-rt156]), #modal .seller-hero-v46:not([data-rt156])')) S.market().then(m => m.paintResponse()).catch(() => {});
+  }
+  const startObserver = () => new MutationObserver(() => { if (!paintTimer && me()) paintTimer = setTimeout(scan, 400); }).observe(document.body, { childList: true, subtree: true });
+  if (document.body) startObserver(); else addEventListener('DOMContentLoaded', startObserver);
+
+  /* ---------- AUD-064: отпечаток фото предложения после загрузки ---------- */
+  if (typeof uploadFileV54 === 'function') {
+    const base = uploadFileV54;
+    uploadFileV54 = async function (bucket, path, file) {
+      const out = await base.apply(this, arguments);
+      if (bucket === 'hochu-offer-images' && out && !out.error && file && S.on('photo_dhash')) S.market().then(m => m.hashPhoto(path, file)).catch(() => {});
+      return out;
+    };
+  }
+
+  /* ---------- AUD-060: уведомление «Пока нет предложений» — три действия ---------- */
+  if (typeof notificationActionMarkup === 'function') {
+    const base = notificationActionMarkup;
+    notificationActionMarkup = function (n) {
+      if (n && n.title === 'Пока нет предложений' && /^[0-9a-f-]{36}$/i.test(String(n.request_id || '')) && !n.offer_id)
+        return `<span data-nudge-v156="${n.request_id}"><button type="button" class="btn" data-nudge-act="budget">Поднять бюджет</button><button type="button" class="btn ghost" data-nudge-act="city">Расширить город или доставку</button><button type="button" class="btn ghost" data-nudge-act="call">Позвать продавцов</button></span><button class="btn ghost" onclick="goToMatchedRequest('${n.request_id}','${n.id}')">Открыть желание</button>`;
+      return base.apply(this, arguments);
+    };
+  }
+  // Кнопки уведомления работают до загрузки market-v156.js: первый щелчок загружает раздел.
+  document.addEventListener('click', e => {
+    const b = e.target instanceof Element ? e.target.closest('[data-nudge-act]') : null;
+    if (!b || b.disabled || window.gimmiMarketV156) return;
+    const id = b.closest('[data-nudge-v156]')?.dataset.nudgeV156; if (!id) return;
+    e.preventDefault(); S.market().then(m => m.nudge(b.dataset.nudgeAct, id, b)).catch(() => {});
+  });
+})();

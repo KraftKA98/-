@@ -34,7 +34,19 @@ function adminReportCard(r){
 }
 function renderAdminPanel(){
  const el=$('adminContent'),open=adminReports.filter(r=>r.status==='new');
- el.innerHTML=`${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection==='reports'?'block':'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">Статус жалобы и видимость заявки отображаются отдельно. Скрытие заявки не закрывает жалобу автоматически.</p></div><h2>Жалобы</h2>${adminReports.length?adminReports.map(adminReportCard).join(''):'<div class="empty">Жалоб пока нет</div>'}<h2>Ограниченные аккаунты</h2>${adminSuspensions.length?adminSuspensions.map(s=>`<div class="card"><p class="small">${esc(s.user_id)}</p><b>${esc(s.reason)}</b><p><button class="btn ghost" onclick="adminAction('unsuspend_user','${s.user_id}')">Снять ограничение</button></p></div>`).join(''):'<div class="empty">Нет ограниченных аккаунтов</div>'}</div><div id="adminRequestsSection" style="display:${adminSection==='requests'?'block':'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection==='audit'?'block':'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection==='verification'?'block':'none'}">${verificationAdminMarkup()}</div>`;
+ el.innerHTML=`${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection==='reports'?'block':'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">Статус жалобы и видимость заявки отображаются отдельно. Скрытие заявки не закрывает жалобу автоматически.</p></div><h2>Жалобы</h2>${adminReports.length?adminReports.map(adminReportCard).join(''):'<div class="empty">Жалоб пока нет</div>'}<h2>Ограниченные аккаунты</h2>${adminSuspensions.length?adminSuspensions.map(s=>`<div class="card"><p class="small">${esc(s.user_id)}</p><b>${esc(s.reason)}</b><p><button class="btn ghost" onclick="adminAction('unsuspend_user','${s.user_id}')">Снять ограничение</button></p></div>`).join(''):'<div class="empty">Нет ограниченных аккаунтов</div>'}</div><div id="adminRequestsSection" style="display:${adminSection==='requests'?'block':'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection==='audit'?'block':'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection==='verification'?'block':'none'}">${verificationAdminMarkup()}</div><div id="adminControlV156" style="display:${adminSection==='control156'?'block':'none'}"></div>`;
+ if(adminSection==='control156')openControlV156($('adminControlV156'));
+}
+// ГИММИ 156: «Метрики и система» (воронка, источники, оценка ГИММИ, пользователи, фото, здоровье, переключатели) — лениво.
+function openControlV156(host,section){
+ if(!host)return;
+ host.innerHTML='<div class="loader">Загрузка раздела…</div>';
+ lazyScriptV138('control-v156.js').then(()=>{if(host.isConnected)window.gimmiControlV156.open(host,section)}).catch(()=>{if(host.isConnected)host.innerHTML='<div class="empty">Раздел не загрузился. <button type="button" class="btn ghost" onclick="openControlV156($(\'adminControlV156\'))">Повторить</button></div>'});
+}
+function showControlV156(section){
+ try{sessionStorage.setItem('gimmi_control_v156',section)}catch{}
+ if(isAdmin){adminSection='control156';if(mode==='admin')renderAdminPanel();else navigate('admin');return}
+ modal({title:'Метрики и система',body:'<div id="ownerControlV156"></div>'});openControlV156($('ownerControlV156'),section);
 }
 async function adminViewRequest(id){
  let r=requests.find(x=>x.id===id);
@@ -125,11 +137,11 @@ async function adminRequestHistory(id){
 
 // Гимми v16.1 — поиск заявок и защищённый журнал администратора.
 function adminSectionTabs(){
- const tabs=[['reports','⚑ Жалобы'],['requests','📋 Заявки'],['audit','🕓 История'],['verification','🏢 Верификация']];
+ const tabs=[['reports','⚑ Жалобы'],['requests','📋 Заявки'],['audit','🕓 История'],['verification','🏢 Верификация'],['control156','📊 Метрики и система']];
  return `<div class="row" style="flex-wrap:wrap;margin:12px 0">${tabs.map(([id,label])=>`<button class="btn ${adminSection===id?'':'ghost'}" onclick="adminSwitchSection('${id}')">${label}</button>`).join('')}</div>`;
 }
 function adminSwitchSection(section){
- if(!isAdmin||!['reports','requests','audit','verification'].includes(section))return;
+ if(!isAdmin||!['reports','requests','audit','verification','control156'].includes(section))return;
  adminSection=section;
  renderAdminPanel();
  if(section==='requests')loadAdminRequests();if(section==='verification')loadVerificationQueue();
@@ -216,13 +228,14 @@ async function startOwnerPanelV138(){
  if(!user||!isOwner){el.innerHTML='<div class="empty">Доступ только владельцу</div>';return}
  el.innerHTML='<div class="loader">Загружаем статистику…</div>';
  try{
-  const [dash,people]=await Promise.all([db.rpc('hochu_owner_dashboard_v11'),db.rpc('hochu_owner_users_v12')]);
-  if(!accountCurrentV29(stamp)||!el.isConnected)return;if(dash.error)throw dash.error;if(people.error)throw people.error;
-  const d=dash.data||{};ownerUsers=people.data||[];
+  // ГИММИ 156 (AUD-077): пользователи ищутся на сервере по страницам, а не загружаются по 500 в браузер.
+  const dash=await db.rpc('hochu_owner_dashboard_v11');
+  if(!accountCurrentV29(stamp)||!el.isConnected)return;if(dash.error)throw dash.error;
+  const d=dash.data||{};ownerUsers=[];
   const count=x=>Number(x||0).toLocaleString('ru-RU');
   const metrics=[['👥 Пользователи',d.users],['📋 Заявки',d.requests],['🛍️ Предложения',d.offers],['🤝 Сделки',d.deals],['🚩 Открытые жалобы',d.open_reports],['🛡️ Модераторы',d.moderators]];
   el.innerHTML='<div class="owner-grid">'+metrics.map(([label,n])=>`<div class="card" style="margin:0"><div class="muted small">${esc(label)}</div><div style="font-size:26px;font-weight:850;margin-top:7px">${count(n)}</div></div>`).join('')+'</div>'+
-  '<div id="ownerAnalytics"></div><button class="btn ghost block" style="margin:12px 0" onclick="openOwnerProStatsV193()">⭐ PRO · Статистика подписок</button><h2 id="people154">👥 Управление пользователями</h2><input id="ownerUserSearch" class="field" placeholder="Поиск по email, имени или UID" oninput="ownerSearch=this.value;renderOwnerUsers()" value="'+esc(ownerSearch)+'"><div id="ownerUsersList"></div>'+
+  '<div id="ownerAnalytics"></div><button class="btn ghost block" style="margin:12px 0" onclick="openOwnerProStatsV193()">⭐ PRO · Статистика подписок</button><h2 id="people154">👥 Управление пользователями</h2><div id="ownerUsersList"></div>'+
   '<p class="notice">🔐 v15: ограничение кнопок в браузере не заменяет серверные проверки. Перед публичным запуском проверь SQL-аудит RLS, доступы RPC и Storage. Отчёт не изменяет данные.</p>';
   void mountControl(el,stamp);renderOwnerUsers();
   await loadOwnerAnalytics();
@@ -251,6 +264,8 @@ async function loadOwnerAnalytics(){
 
 function renderOwnerUsers(){
  const host=$('ownerUsersList');if(!host)return;
+ // ГИММИ 156 (AUD-077): серверный поиск с карточкой пользователя (control-v156.js); прежний список — запасной вариант.
+ if(!ownerUsers.length){host.innerHTML='<div class="loader">Загрузка поиска…</div>';lazyScriptV138('control-v156.js').then(()=>{if(host.isConnected)window.gimmiControlV156.mountUsers(host)}).catch(()=>{if(host.isConnected)host.innerHTML='<div class="empty">Поиск не загрузился. <button type="button" class="btn ghost" onclick="renderOwnerUsers()">Повторить</button></div>'});return}
  const q=ownerSearch.trim().toLowerCase();const matches=ownerUsers.filter(u=>[u.email,u.display_name,u.user_id].some(v=>String(v||'').toLowerCase().includes(q)));
  host.innerHTML='<p class="small muted">Найдено: '+matches.length+' (максимум 500 последних пользователей)</p>'+(matches.length?matches.map(u=>`<div class="card"><b>${esc(u.display_name||'Без имени')}</b><p class="small muted" style="overflow-wrap:anywhere">${esc(u.email||'Email не указан')}<br>${esc(u.user_id)}</p><div class="row" style="flex-wrap:wrap"><span class="chip">${u.is_owner?'👑 Владелец':u.is_admin?'🛡️ Модератор':'Пользователь'}</span><span class="chip ${u.is_suspended?'':'green'}">${u.is_suspended?'Ограничен':'Активен'}</span></div><p class="small muted">Заявок: ${Number(u.requests_count||0)} · Откликов: ${Number(u.offers_count||0)} · Сделок: ${Number(u.deals_count||0)}</p><div class="row" style="flex-wrap:wrap;margin-top:10px">${u.is_owner?'':`<button class="btn ${u.is_suspended?'ghost':'warn'}" onclick="ownerToggleSuspension('${u.user_id}',${u.is_suspended})">${u.is_suspended?'Разблокировать':'Ограничить'}</button><button class="btn gray" onclick="ownerToggleModerator('${u.user_id}',${u.is_admin})">${u.is_admin?'Снять модератора':'Назначить модератором'}</button>`}</div></div>`).join(''):'<div class="empty">Пользователи не найдены</div>');
 }
@@ -273,6 +288,7 @@ async function mountControl(host,stamp){
  const hub=document.createElement('section');
  hub.innerHTML='<h2>ГИММИ CONTROL</h2><div class="control154">'+
  card('Обзор','<a href="#ownerAnalytics">Аналитика и динамика</a><br><a href="#people154">Управление пользователями</a>')+
+ card('Метрики и система',[['funnel','Воронка'],['sources','Источники'],['nps','Оценка ГИММИ'],['health','Здоровье системы'],['flags','Функции']].map(([k,t])=>`<button type="button" class="btn ghost" onclick="showControlV156('${k}')">${t}</button>`).join(''))+
  card('Модерация',isAdmin?workspace.action('admin','Жалобы и проверки'):'Нет прав модератора')+
  card('Продвижение','<div data-audit154>Проверяем отчёт…</div><a href="./guide/">Открыть справочник</a><br><button type="button" class="btn ghost" data-editor154>Редактор статей</button><p>Рекламные кабинеты и поисковый трафик · источник не подключён</p>')+
  card('Монетизация',workspace.action('pro','Подписки PRO')+'<p>Поступления на счёт · источник не подключён</p>')+

@@ -1,0 +1,270 @@
+// ГИММИ 156: CONTROL — метрики и система. Загружается лениво (lazyScriptV138) только администраторам и владельцу.
+// Разделы: воронка (AUD-076), источники (AUD-080), оценка ГИММИ (AUD-063), пользователи (AUD-077), совпадения фото (AUD-064),
+// здоровье системы (AUD-078), переключатели (AUD-079). Все данные считает сервер с проверкой прав; здесь только показ.
+(() => {
+  'use strict';
+  if (window.gimmiControlV156) return;
+  const E = s => (typeof esc === 'function' ? esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]));
+  const say = t => { try { if (typeof toast === 'function') toast(t); } catch { /* без уведомления */ } };
+  const num = v => Number(v || 0).toLocaleString('ru-RU');
+  const pct = (a, b) => Number(b) > 0 ? Math.round(Number(a) * 100 / Number(b)) + '%' : '—';
+  const day = v => v ? new Date(v).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : '—';
+  const when = v => v ? new Date(v).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+  const size = b => { b = Number(b) || 0; return b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' ГБ' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' МБ' : Math.max(1, Math.round(b / 1024)) + ' КБ'; };
+  const mins = m => m == null ? '—' : m < 60 ? Math.round(m) + ' мин' : m < 2880 ? (m / 60).toFixed(m < 600 ? 1 : 0) + ' ч' : Math.round(m / 1440) + ' дн';
+  const stamp = () => (typeof accountStampV29 === 'function' ? accountStampV29() : null);
+  const alive = (s, el) => (typeof accountCurrentV29 !== 'function' || accountCurrentV29(s)) && (!el || el.isConnected);
+  async function rpc(name, action, data) { const { data: d, error } = await db.rpc(name, { p_action: action, p_data: data || {} }); if (error) throw error; return d; }
+  const control = (a, d) => rpc('gimmi_control_v156', a, d), people = (a, d) => rpc('gimmi_admin_users_v156', a, d);
+
+  const css = `
+.c156{display:grid;gap:12px;min-width:0}
+.c156-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.c156-tabs .btn{min-height:40px;padding:8px 12px}
+.c156-card{padding:14px;border-radius:16px;border:1px solid var(--line,#e2ddcf);background:var(--card,#fffdf8);min-width:0;display:grid;gap:8px}
+.c156-card h3,.c156-card h4{margin:0}
+.c156-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.c156-stat{padding:10px 12px;border-radius:14px;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a);min-width:0}
+.c156-stat b{display:block;font-size:20px;line-height:1.2;overflow-wrap:anywhere}
+.c156-stat span{font-size:12.5px;opacity:.85}
+.c156-bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px}
+.c156-bar i{display:block;height:10px;border-radius:6px;background:var(--forest,#2f4a3a);opacity:.75;min-width:2px}
+.c156-bar span:first-child{overflow-wrap:anywhere}
+.c156-meter{height:12px;border-radius:7px;background:var(--milk-2,#ece8dc);overflow:hidden}
+.c156-meter i{display:block;height:100%;background:#86a58c}
+.c156-meter i.warn{background:#c9a25a}.c156-meter i.bad{background:#b5543c}
+.c156-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.c156 table{border-collapse:collapse;width:100%;font-size:13px}
+.c156 th,.c156 td{padding:6px 8px;border-bottom:1px solid var(--line,#e2ddcf);text-align:right;white-space:nowrap}
+.c156 th:first-child,.c156 td:first-child{text-align:left}
+.c156 td.wrap{white-space:normal;overflow-wrap:anywhere;text-align:left}
+.c156-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.c156-row .btn{min-height:40px;padding:8px 14px}
+.c156-note{font-size:13px;color:var(--muted,#6f6a5f)}
+.c156-chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a)}
+.c156-chip.off{background:var(--milk-2,#ece8dc);color:var(--muted,#6f6a5f)}.c156-chip.err{background:#f6e1da;color:#8a3420}
+.c156-user{display:grid;gap:6px;padding:12px;border-radius:14px;border:1px solid var(--line,#e2ddcf);background:var(--card,#fffdf8);min-width:0}
+.c156-user .muted{overflow-wrap:anywhere}
+.c156-photos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.c156-photos figure{margin:0;min-width:0}
+.c156-photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--milk-2,#ece8dc)}
+.c156-photos figcaption{font-size:12.5px;color:var(--muted,#6f6a5f);overflow-wrap:anywhere}
+.c156 ul{margin:0;padding-left:18px}
+.c156 details>summary{cursor:pointer;font-weight:700}
+`;
+  if (!document.getElementById('c156css')) { const s = document.createElement('style'); s.id = 'c156css'; s.textContent = css; document.head.append(s); }
+
+  const SECTIONS = [['funnel', 'Воронка'], ['sources', 'Источники'], ['nps', 'Оценка ГИММИ'], ['users', 'Пользователи'], ['photos', 'Совпадения фото'], ['health', 'Здоровье'], ['flags', 'Функции']];
+  const remember = s => { try { sessionStorage.setItem('gimmi_control_v156', s); } catch { /* без памяти */ } };
+  const recall = () => { try { const v = sessionStorage.getItem('gimmi_control_v156'); return SECTIONS.some(x => x[0] === v) ? v : 'funnel'; } catch { return 'funnel'; } };
+
+  function open(host, section) {
+    if (!host) return;
+    const sec = SECTIONS.some(x => x[0] === section) ? section : recall(); remember(sec);
+    host.innerHTML = `<div class="c156" data-c156="${sec}"><h2>Метрики и система</h2><div class="c156-tabs" role="tablist" aria-label="Разделы">${SECTIONS.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === sec}" class="btn ${k === sec ? '' : 'ghost'}" data-c156-tab="${k}">${t}</button>`).join('')}</div><div data-c156-body><div class="loader">Загрузка…</div></div></div>`;
+    const root = host.firstElementChild;
+    root.addEventListener('click', e => {
+      const t = e.target.closest('[data-c156-tab]'); if (t) { open(host, t.dataset.c156Tab); return; }
+      const a = e.target.closest('[data-c156-act]'); if (a && !a.disabled) void act(root, a);
+    });
+    root.addEventListener('submit', e => { const f = e.target.closest('[data-c156-form]'); if (f) { e.preventDefault(); void submit(root, f); } });
+    root.addEventListener('change', e => { const s = e.target.closest('[data-c156-period]'); if (s) void load(root, sec, { period: Number(s.value) }); });
+    void load(root, sec, {});
+  }
+  const body = root => root.querySelector('[data-c156-body]');
+  async function load(root, sec, opts) {
+    const el = body(root), s = stamp();
+    el.innerHTML = '<div class="loader">Загрузка…</div>';
+    try {
+      let html = '';
+      if (sec === 'funnel') html = funnel(await control('funnel', { weeks: opts.period || 8 }), opts.period || 8);
+      else if (sec === 'sources') html = sources(await control('sources', { days: opts.period || 90 }), opts.period || 90);
+      else if (sec === 'nps') html = nps(await control('nps', { days: opts.period || 90 }), opts.period || 90);
+      else if (sec === 'users') html = usersForm();
+      else if (sec === 'photos') html = photos(await control('photos', { status: opts.status || 'new' }), opts.status || 'new');
+      else if (sec === 'health') html = health(await control('health'));
+      else if (sec === 'flags') html = flags(await rpc('gimmi_flags_admin_v156', 'list'));
+      if (!alive(s, el)) return;
+      el.innerHTML = html;
+      if (sec === 'users') void search(root, false);
+      if (sec === 'photos') void thumbs(el);
+    } catch (err) {
+      if (!alive(s, el)) return;
+      el.innerHTML = `<div class="notice" role="alert">Раздел не загрузился: ${E(err?.message || 'нет связи')}. <button type="button" class="btn ghost" data-c156-tab="${sec}">Повторить</button></div>`;
+    }
+  }
+  const period = (value, items) => `<label class="c156-row small">Период <select class="field" data-c156-period style="width:auto">${items.map(([v, t]) => `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  const stat = (v, label) => `<div class="c156-stat"><b>${v}</b><span>${E(label)}</span></div>`;
+
+  /* ---------- AUD-076: воронка ---------- */
+  function funnel(d, weeks) {
+    const t = d.total || {}, base = Math.max(1, Number(t.visits) || 0, Number(t.wishes) || 0);
+    const steps = [['Визиты (новые устройства)', t.visits], ['Регистрации', t.signups], ['Желания', t.wishes], ['Предложение за 24 ч', t.offer24], ['Предложение за 48 ч', t.offer48], ['Выбран продавец', t.chosen], ['Сделка завершена', t.completed], ['Оставлен отзыв', t.reviewed]];
+    const rows = (d.cohorts || []).map(c => `<tr><td>${day(c.week)}</td><td>${num(c.visits)}</td><td>${num(c.signups)}</td><td>${num(c.wishes)}</td><td>${pct(c.offer24, c.mature24)}</td><td>${pct(c.offer48, c.mature48)}</td><td>${mins(c.median_mins)}</td><td>${num(c.chosen)}</td><td>${num(c.completed)}</td><td>${num(c.reviewed)}</td><td>${pct(c.repeat_buyers, c.buyers)}</td></tr>`).join('');
+    return `${period(weeks, [[4, '4 недели'], [8, '8 недель'], [12, '12 недель'], [26, 'полгода']])}
+      <div class="c156-grid">${stat(pct(t.offer24, t.mature24), 'Желаний с предложением за 24 ч')}${stat(pct(t.offer48, t.mature48), 'За 48 ч')}${stat(mins(t.median_mins), 'Медиана до первого предложения')}${stat(pct(t.repeat_buyers, t.buyers), 'Повторные покупатели')}</div>
+      <section class="c156-card" aria-label="Воронка"><h3>Воронка за период</h3>${steps.map(([k, v]) => `<div class="c156-bar"><span>${k}</span><i style="width:${Math.max(1, Math.round(Number(v || 0) * 100 / base))}%"></i><b>${num(v)}</b></div>`).join('')}
+      <p class="c156-note">Доля «за 24/48 ч» считается по желаниям старше суток / двух суток. Визиты — первые открытия сайта на устройстве, учитываются с ${d.visits_since ? day(d.visits_since) : 'выхода версии 156'}. Повторный покупатель — уже публиковал желание раньше. Только суммы, без личных данных.</p></section>
+      <section class="c156-card"><h3>Недельные когорты (по неделе публикации желания)</h3><div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Визиты</th><th>Регистрации</th><th>Желания</th><th>24 ч</th><th>48 ч</th><th>Медиана</th><th>Выбор</th><th>Сделка</th><th>Отзыв</th><th>Повторные</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }
+
+  /* ---------- AUD-080: источники ---------- */
+  function sources(d, days) {
+    const rows = (d.rows || []).map(r => `<tr><td class="wrap">${E(r.source)}${r.medium ? ' <span class="c156-note">· ' + E(r.medium) + '</span>' : ''}</td><td>${num(r.visits)}</td><td>${num(r.users)}</td><td>${num(r.wishes)}</td><td>${num(r.deals)}</td><td>${pct(r.deals, r.users)}</td></tr>`).join('');
+    const camps = (d.campaigns || []).map(c => `<li>${E(c.source)} · ${E(c.campaign)} — ${num(c.users)}</li>`).join('');
+    return `${period(days, [[30, '30 дней'], [90, '90 дней'], [365, 'год']])}
+      <section class="c156-card"><h3>Источник → пользователи → желания → сделки</h3><div class="c156-wrap"><table><thead><tr><th>Источник</th><th>Визиты</th><th>Пользователи</th><th>Желания</th><th>Сделки</th><th>Сделки на польз.</th></tr></thead><tbody>${rows || '<tr><td colspan="6">Пока нет данных</td></tr>'}</tbody></table></div>
+      <p class="c156-note">Пользователи — зарегистрированные за период; желания и завершённые сделки — их (как покупателей). «direct» — без метки и без сайта-источника, «не определён» — зарегистрировались до версии 156 или на другом устройстве. Источник берётся из меток utm_source/utm_medium/utm_campaign или домена сайта, с которого пришли.</p></section>
+      ${camps ? `<section class="c156-card"><h3>Кампании</h3><ul>${camps}</ul></section>` : ''}`;
+  }
+
+  /* ---------- AUD-063: оценка ГИММИ ---------- */
+  function nps(d, days) {
+    const scores = Array.isArray(d.scores) ? d.scores : [], max = Math.max(1, ...scores.map(Number));
+    const role = k => d.by_role?.[k] ? `${d.by_role[k].nps ?? '—'} (${num(d.by_role[k].total)})` : '—';
+    return `${period(days, [[30, '30 дней'], [90, '90 дней'], [365, 'год']])}
+      <div class="c156-grid">${stat(d.nps ?? '—', 'Индекс NPS (−100…100)')}${stat(num(d.total), 'Ответов')}${stat(pct(d.promoters, d.total), 'Сторонники (9–10)')}${stat(pct(d.detractors, d.total), 'Критики (0–6)')}${stat(num(d.dismissed), '«Не сейчас»')}</div>
+      <section class="c156-card"><h3>Оценки 0–10</h3>${scores.map((n, i) => `<div class="c156-bar"><span>${i}</span><i style="width:${Math.max(1, Math.round(Number(n) * 100 / max))}%"></i><b>${num(n)}</b></div>`).join('')}
+      <p class="c156-note">Покупатели: ${role('buyer')} · Продавцы: ${role('seller')}. Вопрос задаётся после завершённой сделки, не чаще раза в 30 дней.</p></section>
+      <section class="c156-card"><h3>Что улучшить</h3>${(d.comments || []).length ? `<ul>${d.comments.map(c => `<li><b>${Number(c.score)}</b> · ${c.role === 'seller' ? 'продавец' : 'покупатель'} · ${day(c.day)}<br>${E(c.comment)}</li>`).join('')}</ul>` : '<p class="c156-note">Пока нет комментариев</p>'}<p class="c156-note">Без имён: только оценка, роль и дата.</p></section>`;
+  }
+
+  /* ---------- AUD-077: пользователи ---------- */
+  const userState = new WeakMap();
+  function usersForm() {
+    return `<form class="c156-card" data-c156-form="search"><label class="fieldlabel" for="c156q">Имя, телефон, почта или id</label><input id="c156q" class="field" name="q" maxlength="120" autocomplete="off" placeholder="Например, Анна или +7 900 123-45-67"><div class="c156-row"><button class="btn" type="submit">Найти</button><button class="btn ghost" type="button" data-c156-act="views">Журнал просмотров</button></div><p class="c156-note">Поиск выполняется на сервере, по 20 человек. Телефон и почта показываются частично. Каждый просмотр карточки записывается в журнал: кто, кого и когда.</p></form><div data-c156-users></div>`;
+  }
+  function userCard(u, manage) {
+    return `<article class="c156-user" data-c156-user="${E(u.id)}"><div class="c156-row"><b>${E(u.display_name)}</b>${u.is_owner ? '<span class="c156-chip">Владелец</span>' : u.is_admin ? '<span class="c156-chip">Модератор</span>' : ''}<span class="c156-chip ${u.is_suspended ? 'err' : ''}">${u.is_suspended ? 'Ограничен' : 'Активен'}</span></div>
+      <p class="small muted">${E(u.city || '')}${u.city ? ' · ' : ''}с ${day(u.created_at)} · ${E(u.phone || 'телефон не указан')}${u.phone_confirmed ? ' ✓' : ''} · ${E(u.email || 'почта не указана')}<br>${E(u.id)}</p>
+      <p class="small">Желаний: ${num(u.requests_count)} · Предложений: ${num(u.offers_count)} · Сделок: ${num(u.deals_count)}</p>
+      <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(u.id)}">Карточка</button>${manage && !u.is_owner && typeof ownerToggleSuspension === 'function' ? `<button type="button" class="btn ${u.is_suspended ? 'ghost' : 'warn'}" data-c156-act="suspend" data-id="${E(u.id)}" data-on="${u.is_suspended ? 1 : 0}">${u.is_suspended ? 'Разблокировать' : 'Ограничить'}</button><button type="button" class="btn gray" data-c156-act="moder" data-id="${E(u.id)}" data-on="${u.is_admin ? 1 : 0}">${u.is_admin ? 'Снять модератора' : 'Назначить модератором'}</button>` : ''}</div><div data-c156-card></div></article>`;
+  }
+  async function search(root, more) {
+    const box = root.querySelector('[data-c156-users]'); if (!box) return;
+    const st = userState.get(root) || { q: '', items: [], offset: 0 };
+    if (!more) { st.q = String(root.querySelector('[data-c156-form] [name=q]')?.value || '').trim(); st.items = []; st.offset = 0; box.innerHTML = '<div class="loader">Ищем…</div>'; }
+    const s = stamp();
+    try {
+      const d = await people('search', { q: st.q, limit: 20, offset: st.offset });
+      if (!alive(s, box)) return;
+      st.items = st.items.concat(d.items || []); st.offset += (d.items || []).length; st.manage = !!d.can_manage; st.more = !!d.has_more; userState.set(root, st);
+      box.innerHTML = st.items.length ? `<p class="c156-note">Показано: ${st.items.length}</p>${st.items.map(u => userCard(u, st.manage)).join('')}${st.more ? '<button type="button" class="btn ghost block" data-c156-act="more">Показать ещё</button>' : ''}` : '<div class="empty">Никого не нашли</div>';
+    } catch (err) { if (alive(s, box)) box.innerHTML = `<div class="notice" role="alert">${E(err?.message || 'Поиск не удался')}</div>`; }
+  }
+  const STATUS = { open: 'активно', closed: 'закрыто', completed: 'завершено', selected: 'выбран продавец', cancelled: 'отменена' };
+  function cardMarkup(d) {
+    const c = d.counts || {}, u = d.user || {};
+    const li = (items, f) => items && items.length ? `<ul>${items.map(f).join('')}</ul>` : '<p class="c156-note">Нет</p>';
+    return `<div class="c156-card"><div class="c156-grid">${stat(num(c.requests), 'Желаний')}${stat(num(c.offers), 'Предложений')}${stat(num(c.deals_completed) + ' / ' + num(c.deals), 'Сделок завершено')}${stat(num(c.reports_against), 'Жалоб на него')}${stat(num(c.reports_by), 'Его жалоб')}</div>
+      <p class="small">Зарегистрирован ${when(u.created_at)} · последний вход ${when(u.last_sign_in_at)} · ${u.seller_type === 'business' ? 'бизнес' : 'частное лицо'}</p>
+      ${d.suspension ? `<p class="notice small">Ограничен с ${when(d.suspension.created_at)}: ${E(d.suspension.reason)}</p>` : ''}
+      <details><summary>Желания · ${num(c.requests)}</summary>${li(d.requests, r => `<li>${E(r.title)} · ${STATUS[r.status] || E(r.status)}${r.is_hidden ? ' · скрыто' : ''} · ${day(r.created_at)}${typeof adminViewRequest === 'function' ? ` <button type="button" class="mini-link" data-c156-act="wish" data-id="${E(r.id)}">Открыть</button>` : ''}</li>`)}</details>
+      <details><summary>Предложения · ${num(c.offers)}</summary>${li(d.offers, o => `<li>${E(o.request_title || 'желание')} · ${num(o.price)} ₽ · ${day(o.created_at)}</li>`)}</details>
+      <details><summary>Сделки · ${num(c.deals)}</summary>${li(d.deals, x => `<li>${x.role === 'buyer' ? 'покупатель' : 'продавец'} · ${E(x.request_title || 'желание')} · ${STATUS[x.status] || E(x.status)} · ${day(x.selected_at)}</li>`)}</details>
+      <details><summary>Жалобы · ${num(Number(c.reports_against) + Number(c.reports_by))}</summary>${li(d.reports, h => `<li>${h.direction === 'by' ? 'подал' : 'на него'} · ${E(h.reason)} · ${h.status === 'new' ? 'открыта' : h.status === 'resolved' ? 'рассмотрена' : 'отклонена'} · ${day(h.created_at)}</li>`)}</details>
+      <details><summary>Блокировки</summary>${li(d.suspension_history, a => `<li>${/unsuspend/.test(a.action) ? 'снято' : 'ограничен'} · ${when(a.created_at)}${a.reason ? ' · ' + E(a.reason) : ''}${a.admin_name ? ' · ' + E(a.admin_name) : ''}</li>`)}</details>
+      <p class="c156-note">Просмотры карточки: ${(d.views || []).map(v => E(v.admin_name || 'администратор') + ' ' + when(v.at)).join(', ') || '—'}</p></div>`;
+  }
+  async function act(root, a) {
+    const kind = a.dataset.c156Act, id = a.dataset.id;
+    if (kind === 'more') { a.disabled = true; return search(root, true); }
+    if (kind === 'card') {
+      const host = a.closest('[data-c156-user]')?.querySelector('[data-c156-card]'); if (!host) return;
+      if (host.childElementCount) { host.replaceChildren(); return; }
+      host.innerHTML = '<div class="loader">Загрузка карточки…</div>';
+      try { const d = await people('card', { id }); if (host.isConnected) host.innerHTML = cardMarkup(d); }
+      catch (err) { if (host.isConnected) host.innerHTML = `<div class="notice" role="alert">${E(err?.message || 'Карточка недоступна')}</div>`; }
+      return;
+    }
+    if (kind === 'views') {
+      const box = root.querySelector('[data-c156-users]'); if (!box) return;
+      box.innerHTML = '<div class="loader">Загрузка журнала…</div>';
+      try { const rows = await people('views'); if (box.isConnected) box.innerHTML = `<section class="c156-card"><h3>Журнал просмотров карточек</h3>${(rows || []).length ? `<div class="c156-wrap"><table><thead><tr><th>Когда</th><th>Кто смотрел</th><th>Чью карточку</th></tr></thead><tbody>${rows.map(v => `<tr><td>${when(v.at)}</td><td class="wrap">${E(v.admin_name || v.admin_id)}</td><td class="wrap">${E(v.target_name || v.target_id)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="c156-note">Пока пусто</p>'}</section>`; }
+      catch (err) { if (box.isConnected) box.innerHTML = `<div class="notice" role="alert">${E(err?.message || 'Журнал недоступен')}</div>`; }
+      return;
+    }
+    if (kind === 'wish' && typeof adminViewRequest === 'function') return adminViewRequest(id);
+    if (kind === 'suspend' && typeof ownerToggleSuspension === 'function') return ownerToggleSuspension(id, a.dataset.on === '1');
+    if (kind === 'moder' && typeof ownerToggleModerator === 'function') return ownerToggleModerator(id, a.dataset.on === '1');
+    if (kind === 'photo-status') return load(root, 'photos', { status: a.dataset.status });
+    if (kind === 'review') {
+      a.disabled = true;
+      try { await control('photo_review', { id: Number(id), status: a.dataset.status }); say(a.dataset.status === 'ok' ? 'Отмечено: не копия' : 'Отмечено: копия подтверждена'); a.closest('[data-c156-flag]')?.remove(); }
+      catch (err) { a.disabled = false; say(err?.message || 'Не удалось сохранить решение'); }
+      return;
+    }
+    if (kind === 'flag') {
+      const next = a.dataset.on !== '1';
+      if (!confirm(next ? 'Включить функцию для всех?' : 'Выключить функцию для всех?')) return;
+      a.disabled = true;
+      try { await rpc('gimmi_flags_admin_v156', 'set', { key: id, enabled: next }); say('Сохранено'); if (window.gimmiV156) { window.gimmiV156.flags = null; } load(root, 'flags', {}); }
+      catch (err) { a.disabled = false; say(err?.message || 'Не удалось сохранить'); }
+    }
+  }
+  async function submit(root, f) { if (f.dataset.c156Form === 'search') { const q = String(f.elements.q.value || '').trim(); if (q.length === 1) return say('Введите хотя бы 2 символа'); return search(root, false); } }
+
+  /* ---------- AUD-064: совпадения фото ---------- */
+  function photos(d, status) {
+    const c = d.counts || {}, tabs = [['new', 'Новые', c.new], ['ok', 'Не копия', c.ok], ['confirmed', 'Копия подтверждена', c.confirmed]];
+    const items = (d.items || []).map(f => `<article class="c156-card" data-c156-flag="${Number(f.id)}"><div class="c156-photos">
+        <figure><img alt="Фото предложения" data-c156-img="${E(f.path)}"><figcaption>${E(f.owner_name || 'Продавец')} · загружено ${f.match_older ? 'позже' : 'раньше'}</figcaption></figure>
+        <figure><img alt="Похожее фото другого продавца" data-c156-img="${E(f.match_path)}"><figcaption>${E(f.match_owner_name || 'Продавец')}</figcaption></figure></div>
+        <p class="small">Отличие: ${Number(f.distance)} из 64 · ${when(f.created_at)}</p>
+        <div class="c156-row">${f.request_id && typeof adminViewRequest === 'function' ? `<button type="button" class="btn ghost" data-c156-act="wish" data-id="${E(f.request_id)}">Желание</button>` : ''}${status === 'new' ? `<button type="button" class="btn gray" data-c156-act="review" data-status="ok" data-id="${Number(f.id)}">Не копия</button><button type="button" class="btn warn" data-c156-act="review" data-status="confirmed" data-id="${Number(f.id)}">Копия</button>` : ''}</div></article>`).join('');
+    return `<div class="c156-row">${tabs.map(([k, t, n]) => `<button type="button" class="btn ${k === status ? '' : 'ghost'}" data-c156-act="photo-status" data-status="${k}">${t} · ${num(n)}</button>`).join('')}</div>
+      <p class="c156-note">Отпечаток каждого фото предложения считается в браузере продавца при загрузке. Почти одинаковые фото разных продавцов (отличие до 6 из 64) попадают сюда. Это пометка для проверки, а не блокировка: продавец и покупатели её не видят.</p>${items || '<div class="empty">Нет пометок</div>'}`;
+  }
+  async function thumbs(el) {
+    for (const img of el.querySelectorAll('img[data-c156-img]')) {
+      try { const { data, error } = await db.storage.from('hochu-offer-images').createSignedUrl(img.dataset.c156Img, 600); if (error) throw error; if (img.isConnected) img.src = data.signedUrl; }
+      catch { img.alt = 'Фото недоступно'; }
+    }
+  }
+
+  /* ---------- AUD-078: здоровье ---------- */
+  function meter(p) { const v = Math.min(100, Number(p) || 0); return `<div class="c156-meter" role="img" aria-label="${v}%"><i class="${v >= 90 ? 'bad' : v >= 70 ? 'warn' : ''}" style="width:${Math.max(1, v)}%"></i></div>`; }
+  const LABEL = { catalog: 'Открытие каталога', photo: 'Загрузка фото', message: 'Сохранение сообщения', app: 'Ошибки приложения', ios: 'iPhone и iPad', android: 'Android', desktop: 'Компьютеры', other: 'Другие' };
+  function health(d) {
+    const cron = (d.cron || []).map(j => `<tr><td class="wrap">${E(j.name)}</td><td>${E(j.schedule || '')}</td><td>${j.active === false ? '<span class="c156-chip off">выкл.</span>' : j.last_status === 'failed' ? '<span class="c156-chip err">сбой</span>' : j.last_status ? '<span class="c156-chip">успех</span>' : '—'}</td><td>${when(j.last_ok)}</td><td>${when(j.last_fail)}</td><td>${j.runs_24h == null ? '—' : num(j.fails_24h) + ' / ' + num(j.runs_24h)}</td></tr>${j.last_error ? `<tr><td class="wrap" colspan="6"><span class="c156-note">Последняя ошибка: ${E(j.last_error)}</span></td></tr>` : ''}`).join('');
+    const errs = (d.client_errors || []).map(x => `<tr><td class="wrap">${E(x.code)}</td><td>${E(x.phase)}</td><td class="wrap">${E([x.module, x.fn].filter(Boolean).join(' · ') || '—')}</td><td>${E(x.version)}</td><td>${num(x.hits)}</td><td>${when(x.last_seen)}</td></tr>`).join('');
+    const perf = (d.perf || []).map(p => `<tr><td>${E(LABEL[p.task] || p.task)}</td><td>${E(LABEL[p.device] || p.device)}</td><td>${p.task === 'app' ? '—' : p.ms == null ? '—' : num(p.ms) + ' мс'}</td><td>${num(p.failed)} / ${num(p.n)}</td></tr>`).join('');
+    const disp = d.dispatcher ? `<p class="small">Диспетчер фоновых задач: последний проход ${when(d.dispatcher.last_tick_at)}${d.dispatcher.last_tick_ms != null ? ' · ' + num(d.dispatcher.last_tick_ms) + ' мс' : ''} · ошибок за сутки: ${num(d.dispatcher.errors_24h)}</p>` : '';
+    return `<section class="c156-card"><h3>Использование лимитов</h3>
+        <div><div class="c156-row small"><b>База данных</b> ${size(d.db_bytes)} из ${size(d.db_limit)} · ${Number(d.db_percent)}%</div>${meter(d.db_percent)}</div>
+        <div><div class="c156-row small"><b>Хранилище файлов</b> ${size(d.storage_bytes)} из ${size(d.storage_limit)} · ${Number(d.storage_percent)}%</div>${meter(d.storage_percent)}</div>
+        <p class="c156-note">Лимиты бесплатного тарифа, проверьте свой тариф. Это ориентир: база 500 МБ, хранилище 1 ГБ.</p>
+        ${(d.buckets || []).length ? `<details><summary>Файлы по разделам</summary><ul>${d.buckets.map(b => `<li>${E(b.bucket)} — ${size(b.bytes)} · ${num(b.files)} файлов</li>`).join('')}</ul></details>` : ''}</section>
+      <section class="c156-card"><h3>10 крупнейших таблиц</h3><div class="c156-wrap"><table><thead><tr><th>Таблица</th><th>Размер</th><th>Строк (оценка)</th></tr></thead><tbody>${(d.tables || []).map(t => `<tr><td class="wrap">${E(t.name)}</td><td>${size(t.bytes)}</td><td>${num(t.rows)}</td></tr>`).join('')}</tbody></table></div></section>
+      <section class="c156-card"><h3>Задания по расписанию (pg_cron)</h3>${disp}${d.cron_state !== 'ok' ? `<p class="c156-note">${d.cron_state === 'нет pg_cron' ? 'Расширение pg_cron недоступно.' : 'Журнал запусков недоступен — показан только список заданий.'}</p>` : ''}
+        ${cron ? `<div class="c156-wrap"><table><thead><tr><th>Задание</th><th>Расписание</th><th>Последний запуск</th><th>Успех</th><th>Сбой</th><th>Сбоев за сутки</th></tr></thead><tbody>${cron}</tbody></table></div>` : '<p class="c156-note">Заданий нет</p>'}</section>
+      <section class="c156-card"><h3>Ошибки в приложении за 7 дней</h3>${errs ? `<div class="c156-wrap"><table><thead><tr><th>Вид</th><th>Экран</th><th>Модуль</th><th>Версия</th><th>Раз</th><th>Последняя</th></tr></thead><tbody>${errs}</tbody></table></div>` : '<p class="c156-note">Ошибок не было</p>'}<p class="c156-note">Только категории ошибок, без текстов, адресов и пользователей.</p></section>
+      <section class="c156-card"><h3>Скорость за 24 часа</h3>${perf ? `<div class="c156-wrap"><table><thead><tr><th>Действие</th><th>Устройства</th><th>Среднее</th><th>Ошибок</th></tr></thead><tbody>${perf}</tbody></table></div>` : '<p class="c156-note">Пока нет замеров</p>'}
+        ${(d.checks || []).length ? `<p class="small">Проверки каждые 5 минут: ${d.checks.map(c => E(c.component) + ' — ' + (c.ok ? 'работает' : c.ok === false ? 'сбой' : 'нет данных')).join(' · ')}</p>` : ''}</section>`;
+  }
+
+  /* ---------- AUD-079: переключатели ---------- */
+  function flags(d) {
+    const manage = !!d.can_manage;
+    const rows = (d.flags || []).map(f => `<article class="c156-user"><div class="c156-row"><b>${E(f.description)}</b><span class="c156-chip ${f.enabled ? '' : 'off'}">${f.enabled ? 'Включено' : 'Выключено'}</span></div>
+      <p class="small muted">${E(f.key)} · изменено ${when(f.updated_at)}${f.updated_by_name ? ' · ' + E(f.updated_by_name) : ''}</p>
+      ${manage ? `<div class="c156-row"><button type="button" class="btn ${f.enabled ? 'gray' : ''}" data-c156-act="flag" data-id="${E(f.key)}" data-on="${f.enabled ? 1 : 0}">${f.enabled ? 'Выключить' : 'Включить'}</button></div>` : ''}</article>`).join('');
+    const legacy = (d.legacy || []).map(l => `<li><b>${E(l.title)}</b> — ${l.items ? l.items.map(i => E(i.title) + ': ' + (i.enabled ? 'вкл.' : 'выкл.')).join(', ') : l.total != null ? `включено ${num(l.on)} из ${num(l.total)}` : l.enabled ? 'включено' : 'выключено'}<br><span class="c156-note">${E(l.where)}</span></li>`).join('');
+    const log = (d.log || []).map(l => `<tr><td>${when(l.at)}</td><td class="wrap">${E(l.key)}</td><td>${l.enabled ? 'включил' : 'выключил'}</td><td class="wrap">${E(l.actor_name || '—')}</td><td class="wrap">${E(l.note || '')}</td></tr>`).join('');
+    return `${manage ? '' : '<p class="notice small">Менять переключатели может только владелец площадки.</p>'}${rows}
+      <section class="c156-card"><h3>Журнал изменений</h3>${log ? `<div class="c156-wrap"><table><thead><tr><th>Когда</th><th>Ключ</th><th>Действие</th><th>Кто</th><th>Заметка</th></tr></thead><tbody>${log}</tbody></table></div>` : '<p class="c156-note">Изменений пока не было</p>'}</section>
+      ${legacy ? `<section class="c156-card"><h3>Другие настройки (только просмотр)</h3><ul>${legacy}</ul><p class="c156-note">У этих функций свои настройки — меняются в своих разделах, чтобы не изменилось их поведение.</p></section>` : ''}`;
+  }
+
+  // Поиск пользователей в панели владельца (вместо загрузки 500 человек в браузер).
+  function mountUsers(host) {
+    if (!host) return;
+    host.innerHTML = `<div class="c156" data-c156="users"><div data-c156-body>${usersForm()}</div></div>`;
+    const root = host.firstElementChild;
+    root.addEventListener('click', e => { const a = e.target.closest('[data-c156-act]'); if (a && !a.disabled) void act(root, a); });
+    root.addEventListener('submit', e => { const f = e.target.closest('[data-c156-form]'); if (f) { e.preventDefault(); void submit(root, f); } });
+    void search(root, false);
+  }
+
+  window.gimmiControlV156 = { open, mountUsers, sections: SECTIONS.map(x => x[0]) };
+})();
