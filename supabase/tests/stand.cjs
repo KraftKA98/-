@@ -204,6 +204,18 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
         if (up && method === 'POST' && st.who && !['sign', 'public', 'list', 'move', 'copy'].includes(up[1])) admin(`insert into storage.objects (bucket_id, name, owner) values (${q(up[1])}, ${q(decodeURIComponent(up[2]))}, ${q(st.who.id)}) on conflict do nothing`);
         return json(200, { Key: 'stand', Id: 'stand' });
       }
+      /* ГИММИ 156: серверная проверка фото (gimi-image-check-v116) на стенде считается пройденной — как у настоящей функции для
+         корректного файла. Без этого фото не прикреплялось к желанию, и проверка «фото в карточке» не могла пройти. */
+      if (p === '/functions/v1/gimi-image-check-v116' && method === 'POST') {
+        const body = JSON.parse(request.postData() || '{}'), bucket = String(body.bucket || ''), path = String(body.path || '');
+        if (!st.who) return json(401, { ok: false, code: 'auth', message: 'Войдите, чтобы загрузить фото' });
+        if (!path.startsWith(st.who.id + '/')) return json(403, { ok: false, code: 'forbidden', message: 'Это не ваш файл' });
+        const token = crypto.randomUUID();
+        admin(`select gimi_image_lock_v133(${q(bucket)}, ${q(path)}, ${q(token)})`);
+        try { admin(`select gimi_image_mark_v133(${q(bucket)}, ${q(path)}, ${q(token)}, 48, 36, ${PNG.length})`); }
+        finally { admin(`select gimi_image_lock_v133(${q(bucket)}, ${q(path)}, ${q(token)}, true)`); }
+        return json(200, { ok: true, width: 48, height: 36, type: 'image/png' });
+      }
       if (p.startsWith('/functions/v1/')) return json(200, /payments/.test(p) ? { enabled: false, test: false, message: 'Оплата пока не подключена.' } : {});
       st.unhandled.push(method + ' ' + p); return json(404, { message: 'stand: not handled' });
     } catch (error) {
