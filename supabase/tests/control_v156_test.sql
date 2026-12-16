@@ -164,7 +164,7 @@ insert into cron.job (jobid, schedule, command, jobname, active) values (9156, '
 insert into cron.job_run_details (jobid, status, return_message, start_time, end_time) values
   (9156, 'succeeded', '1 row', now() - interval '2 minutes', now() - interval '2 minutes'), (9156, 'failed', 'ERROR: тестовый сбой', now() - interval '1 minute', now() - interval '1 minute');
 alter table gimi_launch_private.diagnostics add column if not exists module text, add column if not exists fn text;
-insert into gimi_launch_private.diagnostics (minute_at, code, phase, agent, version, hits, module, fn) values (date_trunc('minute', now()), 'js_error', 'home', 'other', '156.0.0', 3, 'market-v156.js', 'decorate');
+insert into gimi_launch_private.diagnostics (minute_at, code, phase, agent, version, hits, module, fn) values (date_trunc('minute', now()), 'js_error', 'home', 'other', '156.0.0', 3, 'market-v156', 'decorate');
 insert into gimmi_market.samples values (date_trunc('hour', now()), 'desktop', 'catalog', 4, 1, 1200);
 select pg_temp.as_user(2) \g /dev/null
 do $$ declare j jsonb; begin
@@ -173,7 +173,7 @@ do $$ declare j jsonb; begin
   assert jsonb_array_length(j -> 'tables') = 10, '10 крупнейших таблиц';
   assert j -> 'cron' @> '[{"name":"gimmi-test-v156","last_status":"failed","fails_24h":1,"runs_24h":2}]', 'задания pg_cron: ' || (j -> 'cron');
   assert (select e ->> 'last_error' from jsonb_array_elements(j -> 'cron') e where e ->> 'name' = 'gimmi-test-v156') ~ 'тестовый сбой', 'текст сбоя';
-  assert j -> 'client_errors' @> '[{"code":"js_error","module":"market-v156.js","fn":"decorate","hits":3}]', 'ошибки клиента с module/fn: ' || (j -> 'client_errors');
+  assert j -> 'client_errors' @> '[{"code":"js_error","module":"market-v156","fn":"decorate","hits":3}]', 'ошибки клиента с module/fn: ' || (j -> 'client_errors');
   assert j -> 'perf' @> '[{"task":"catalog","device":"desktop","n":4,"failed":1,"ms":400}]', 'время ответа: ' || (j -> 'perf');
   raise notice 'ok: AUD-078 размер базы, крупные таблицы, pg_cron (успех/сбой), ошибки клиента (module/fn), скорость, лимиты';
 end $$;

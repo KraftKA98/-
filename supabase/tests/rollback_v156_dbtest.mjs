@@ -1,4 +1,5 @@
 // ГИММИ 156: цикл «миграции 156 → откат в обратном порядке → повторное применение».
+// Функция главной gimmi_home_bootstrap_v156 — из другой миграции 156 (AUD-013, своя проверка отката), здесь не считается.
 // Проверяет: откаты проходят без ошибок, функции gimmi_*_v156 и политика хранилища удалены, задача диспетчера снята,
 // данные пользователей не удалены (желания остаются, данные 156 — в архивной схеме), миграции применяются снова.
 // Запуск: STAND_DB=gimi_rb156 node supabase/tests/rollback_v156_dbtest.mjs   (стенд строит make-stand.sh)
@@ -30,7 +31,7 @@ const before = sql(`select count(*) from public.requests`);
 const errors = rollbacks.map(f => [f, file(join(root, 'supabase/rollback', f))]).filter(([, e]) => e);
 check('все откаты 156 выполнены без ошибок (обратный порядок)', errors.length === 0, JSON.stringify(errors));
 check('желания не удалены', sql(`select count(*) from public.requests`) === before);
-const leftFns = sql(`select string_agg(p.oid::regprocedure::text, ', ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'gimmi\\_%v156'`);
+const leftFns = sql(`select string_agg(p.oid::regprocedure::text, ', ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'gimmi\\_%v156' and p.proname <> 'gimmi_home_bootstrap_v156'`);
 check('функции gimmi_*_v156 в public удалены', leftFns === '', leftFns);
 check('политика хранилища 156 удалена', sql(`select count(*) from pg_policies where policyname ~ 'v156'`) === '0');
 check('задача диспетчера 156 снята', sql(`select count(*) from gimmi_ops_v151.tasks where name ~ 'v156'`) === '0');
@@ -41,7 +42,7 @@ check('архив закрыт от клиентов', sql(`select has_schema_pr
 
 const again = migrations.map(f => [f, file(join(root, 'supabase/migrations', f))]).filter(([, e]) => e);
 check('миграции 156 применяются повторно', again.length === 0, JSON.stringify(again));
-check('после повторного применения функции на месте', sql(`select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'gimmi\\_%v156'`) === '13');
+check('после повторного применения функции на месте', sql(`select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'gimmi\\_%v156' and p.proname <> 'gimmi_home_bootstrap_v156'`) === '13');
 check('переключатели снова заведены', sql(`select count(*) from gimmi_v156_private.flags`) === '7');
 // Повторное применение без отката — без ошибок (идемпотентность).
 const twice = migrations.map(f => [f, file(join(root, 'supabase/migrations', f))]).filter(([, e]) => e);
