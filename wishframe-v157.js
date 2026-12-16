@@ -1,0 +1,191 @@
+/* ГИММИ 157 — «Рамка желания» (вариант №10 «GIMMI Signature»): раскрываемая демонстрация пути желания на главной.
+   Блок всегда закрыт при входе. Открывается и закрывается только кнопкой «Как работает ГИММИ?», прокрутка им не управляет.
+   Пока блок открыт — автопоказ со скоростью 1,3× по кругу; «Пауза / Продолжить» останавливает и продолжает показ.
+   При закрытии анимация и её кадры останавливаются, следующее открытие начинается с первого шага.
+   Если анимации отключены (системная настройка или переключатель сайта), показываются статичные шаги.
+   Все цены и продавцы вымышлены и подписаны «пример». Запросов к серверу блок не делает. */
+(() => {
+  const host = document.getElementById('wishFrameV157');
+  const button = document.getElementById('wishFrameBtnV157');
+  const panel = document.getElementById('wishFramePanelV157');
+  if (!host || !button || !panel) return;
+  const card = panel.querySelector('.wf-card-v157');
+  const stage = panel.querySelector('.wf-stage-v157');
+  const pauseBtn = panel.querySelector('.wf-pause-v157');
+  const steps = [...panel.querySelectorAll('.wf-steps-v157 li')];
+  const bars = [...panel.querySelectorAll('.wf-seg-v157 b')];
+  const capNum = panel.querySelector('.wf-cn-v157');
+  const capText = panel.querySelector('.wf-ct-v157');
+
+  const SPEED = 1.3, DUR = 11, HOLD = 0.2;            /* один круг: 11 с при 1× (≈ 8,5 с при 1,3×) и короткая пауза на финале */
+  const B = [0, .13, .28, .46, .64, .8, 1];            /* границы шести шагов на шкале 0…1 */
+  const CAPS = ['Покупатель публикует желание', 'Продавцы видят желание', 'Продавцы присылают предложения', 'Покупатель сравнивает цену и условия', 'Покупатель сам выбирает продавца', 'Сделка заключена'];
+  const stepOf = t => { for (let i = 0; i < 6; i++) if (t < B[i + 1]) return i; return 5; };
+
+  const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+  const seg = (t, a, b) => cl((t - a) / (b - a));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const eo = v => 1 - Math.pow(1 - v, 3);
+  const eio = v => v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
+  const back = v => { if (v <= 0) return 0; if (v >= 1) return 1; const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(v - 1, 3) + c1 * Math.pow(v - 1, 2); };
+  const rub = n => Math.round(n).toLocaleString('ru-RU').replace(/\s/g, ' ') + ' ₽';
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (parent, cls, html) => { const e = document.createElement('div'); if (cls) e.className = cls; if (html != null) e.innerHTML = html; parent.appendChild(e); return e; };
+  const sv = (parent, tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  const tf = (e, x, y, s = 1, o = 1) => { e.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`; e.style.opacity = cl(o).toFixed(3); };
+  const txt = (e, v) => { if (e && e._v !== v) { e._v = v; e.textContent = v; } };
+  const flag = (e, c, on) => { const k = '_c' + c, v = !!on; if (e[k] !== v) { e[k] = v; e.classList.toggle(c, v); } };
+
+  /* Фирменный знак: тёмная скоба — покупатель, шалфейная — продавец, золотая точка — желание. */
+  const DARK = 'M15 105V18Q15 15 18 15H78V33H33V105Z', SAGE = 'M105 15V102Q105 105 102 105H42V87H87V15Z';
+  const WORD = '<svg viewBox="-2 44 302 46" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M0 88V46h30v12H12v30Z"/><path d="M45 46h12v22.23L77 46h12v42H77V65.77L57 88H45Z"/><path d="M104 88V46h12l18 14.66L152 46h12v42h-12V63.34L134 78l-18-14.66V88Z"/><path d="M179 88V46h12l18 14.66L227 46h12v42h-12V63.34L209 78l-18-14.66V88Z"/><path d="M254 46h12v22.23L286 46h12v42h-12V65.77L266 88h-12Z"/></g></svg>';
+
+  /* Демонстрационный пример (вымышленный). Причины — только то, что видно из самих условий. */
+  const WISH = { w: 'Кофемашина для дома', city: 'Екатеринбург', budget: 45000 };
+  const OFFERS = [
+    { s: 'Продавец 1', p: 43500, why: 'дороже' },
+    { s: 'Продавец 2', p: 39990, why: 'гарантия 2 года', best: true },
+    { s: 'Продавец 3', p: 41900, why: 'гарантия 6 мес.' }];
+
+  const motionOff = () => {
+    const forced = document.documentElement.dataset.motionV64;
+    if (forced === 'on' || forced === 'off') return forced === 'off';
+    try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+  };
+
+  let x = null, T = 0, playing = false, raf = 0, last = 0, isOpen = false, still = false;
+
+  function build() {
+    stage.textContent = '';
+    const W = stage.clientWidth, H = stage.clientHeight, desk = W >= 560;
+    x = { W, H, desk };
+    x.k = desk ? 2.05 : 1.45;
+    x.c = desk ? { x: W * .33, y: H * .5 } : { x: W / 2, y: H * .41 };
+    const svg = sv(stage, 'svg', { class: 'wf-svg-v157', width: W, height: H, 'aria-hidden': 'true', focusable: 'false' });
+    x.ring = sv(svg, 'circle', { class: 'wf-ring-v157', r: 10 });
+    x.gSlot = sv(svg, 'g', {}); sv(x.gSlot, 'path', { d: SAGE, class: 'wf-slot-v157' });
+    x.gDark = sv(svg, 'g', {}); x.dark = sv(x.gDark, 'path', { d: DARK, class: 'wf-dark-v157' });
+    x.dL = x.dark.getTotalLength ? x.dark.getTotalLength() : 400; x.dark.style.strokeDasharray = x.dL;
+    x.gS = OFFERS.map(() => { const g = sv(svg, 'g', {}); sv(g, 'path', { d: SAGE, class: 'wf-sage-v157' }); return g; });
+    x.gDot = sv(svg, 'g', {}); sv(x.gDot, 'circle', { cx: 60, cy: 60, r: 10, class: 'wf-dot-v157' });
+    x.wish = mk(stage, 'wf-x-v157 wf-wish-v157', `<small>Желание · пример</small><b>${WISH.w}</b><span>${WISH.city} · до ${rub(WISH.budget)}</span>`);
+    x.wW = x.wish.offsetWidth; x.wH = x.wish.offsetHeight;
+    const tagW = desk ? 168 : Math.min(112, Math.floor(W * .32));
+    x.tags = OFFERS.map(o => { const e = mk(stage, 'wf-x-v157 wf-tag-v157' + (o.best ? ' good' : ''), `<small>${o.s}</small><b>${rub(o.p)}</b><em>${o.why}</em>`); e.style.width = tagW + 'px'; return e; });
+    x.tW = tagW;
+    x.wait = desk ? OFFERS.map((_, i) => ({ x: W * .64, y: H * (.2 + i * .3), k: x.k * .4 })) : OFFERS.map((_, i) => ({ x: W * (.18 + i * .32), y: H * .68, k: x.k * .34 }));
+    x.from = desk ? OFFERS.map((_, i) => ({ x: W + 90, y: H * (.1 + i * .4) })) : OFFERS.map((_, i) => ({ x: W * (.18 + i * .32) + (i - 1) * 40, y: H + 90 }));
+    x.order = [0, 2, 1];                                  /* в каком порядке продавцы «примеряются» к рамке */
+    const k2 = desk ? 1.45 : 1.05, wordW = desk ? 270 : Math.min(150, W * .45), gap = desk ? 22 : 14, tot = 90 * k2 + gap + wordW;
+    x.fin = { x: (W - tot) / 2 + 45 * k2, y: desk ? H * .42 : H * .36, k: k2 };
+    x.word = mk(stage, 'wf-x-v157 wf-word-v157', WORD); x.word.style.width = wordW + 'px';
+    x.wordPos = { x: (W - tot) / 2 + 90 * k2 + gap, y: x.fin.y - wordW * 46 / 302 / 2 };
+    x.finT = mk(stage, 'wf-x-v157 wf-fin-v157', `<b>Сделка заключена — <em>желание исполнено</em></b><span>Продавец 2 · пример · ${rub(39990)}</span>`);
+    x.finT.style.width = Math.min(W - 24, 420) + 'px'; x.fW = x.finT.offsetWidth;
+  }
+
+  function render(t) {
+    if (!x) return;
+    const G = (g, cx, cy, k, r = 0) => g.setAttribute('transform', `translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${k.toFixed(4)}) rotate(${r.toFixed(2)} 0 0) translate(-60 -60)`);
+    const F = eio(seg(t, .8, .92)), cx = lerp(x.c.x, x.fin.x, F), cy = lerp(x.c.y, x.fin.y, F), k = lerp(x.k, x.fin.k, F);
+    /* 1. Золотая точка — желание появляется. */
+    const dq = back(seg(t, 0, .08)), pulse = 1 + .18 * Math.sin(Math.PI * seg(t, .92, 1));
+    G(x.gDot, cx, cy, k * Math.max(.01, dq * (t < .04 ? 1.3 : 1)) * pulse); x.gDot.style.opacity = cl(dq * 3);
+    /* 2. Волна: желание видят продавцы. */
+    const rq = seg(t, .13, .3); x.ring.setAttribute('cx', cx.toFixed(1)); x.ring.setAttribute('cy', cy.toFixed(1)); x.ring.setAttribute('r', (10 * k * lerp(1, 6, eo(rq))).toFixed(1)); x.ring.style.opacity = rq > 0 && rq < 1 ? (1 - rq).toFixed(3) : 0;
+    /* Тёмная скоба покупателя прорисовывается контуром и задаёт рамку. */
+    G(x.gDark, cx, cy, k); const dr = eio(seg(t, .04, .13)); x.dark.style.strokeDashoffset = (x.dL * (1 - dr)).toFixed(1); x.dark.style.fillOpacity = seg(t, .1, .14).toFixed(3); x.dark.style.opacity = dr > 0 ? 1 : 0;
+    G(x.gSlot, cx, cy, k); x.gSlot.style.opacity = (seg(t, .3, .36) * (1 - seg(t, .72, .76))).toFixed(3);
+    /* 3–5. Предложения прилетают, «примеряются» к рамке, покупатель выбирает подходящее. */
+    const E = back(seg(t, .64, .74)), Eo = eio(seg(t, .64, .72));
+    x.gS.forEach((g, i) => {
+      const fr = x.from[i], wt = x.wait[i], fi = eio(seg(t, .14 + i * .035, .3 + i * .035));
+      let X = lerp(fr.x, wt.x, fi), Y = lerp(fr.y, wt.y, fi), K = wt.k, r = 0, o = fi > 0 ? 1 : 0;
+      const j = x.order.indexOf(i), u = seg(t, .46 + j * .06, .52 + j * .06), best = !!OFFERS[i].best;
+      let amt = best ? (u < .5 ? Math.sin(Math.PI * u) * .55 : .55) : Math.sin(Math.PI * u) * .55;
+      if (!best && u > 0 && u < 1) r = Math.sin(u * Math.PI * 6) * 5 * Math.sin(Math.PI * u);
+      if (best) amt = lerp(amt, 1, E);
+      X = lerp(X, cx, amt); Y = lerp(Y, cy, amt); K = lerp(K, k, amt);
+      if (!best) { o *= (1 - .8 * Eo) * (1 - F); K *= 1 - .1 * Eo; }
+      G(g, X, Y, K, r); g.style.opacity = o;
+      const tg = x.tags[i];
+      flag(tg, 'why', u > .15 && (best ? t < .8 : t < .64));
+      const tx = x.desk ? X + 45 * K + 12 : X - x.tW / 2, ty = x.desk ? Y - 26 : Y + 45 * K + 6;
+      tf(tg, tx, ty, 1, fi * (best ? 1 - Eo : (1 - .8 * Eo) * (1 - F)));
+    });
+    const wq = seg(t, .03, .1); tf(x.wish, cx - x.wW / 2, cy - 45 * k - x.wH - (x.desk ? 16 : 10), 1, wq * (1 - seg(t, .78, .84)));
+    /* 6. Рамка замкнулась — сделка; знак складывается в логотип ГИММИ. */
+    const wd = seg(t, .86, .96); tf(x.word, x.wordPos.x - (1 - eo(wd)) * 14, x.wordPos.y, 1, wd);
+    tf(x.finT, (x.W - x.fW) / 2, x.fin.y + 45 * x.fin.k + (x.desk ? 26 : 18), 1, seg(t, .9, 1));
+    /* Подписи шагов. */
+    const si = stepOf(t);
+    bars.forEach((b, i) => { b.style.transform = `scaleX(${still ? 1 : seg(t, B[i], B[i + 1]).toFixed(3)})`; });
+    steps.forEach((li, i) => { flag(li, 'on', !still && i === si); flag(li, 'done', !still && i < si); });
+    txt(capNum, still ? '01–06' : '0' + (si + 1));
+    txt(capText, still ? 'Желание → предложения → твой выбор' : CAPS[si]);
+    host.dataset.stepV157 = String(si + 1);
+  }
+
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+  function frame(now) {
+    raf = 0;
+    if (!isOpen || !playing) return;
+    if (!panel.offsetParent) { close(); return; }       /* главная скрыта (открыт другой раздел) — блок закрывается */
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    T += dt * SPEED / DUR;
+    if (T > 1 + HOLD) { T = 0; host.dataset.loopV157 = String((+host.dataset.loopV157 || 0) + 1); }
+    render(cl(T));
+    raf = requestAnimationFrame(frame);
+  }
+  function play() { if (raf || still || !isOpen) return; playing = true; last = performance.now(); raf = requestAnimationFrame(frame); syncPause(); }
+  function pause() { playing = false; stop(); syncPause(); }
+  function syncPause() {
+    pauseBtn.hidden = still;
+    pauseBtn.querySelector('span').textContent = playing ? 'Пауза' : 'Продолжить';
+    pauseBtn.dataset.state = playing ? 'playing' : 'paused';
+    host.dataset.playV157 = still ? 'still' : playing ? 'playing' : 'paused';
+  }
+
+  function open() {
+    isOpen = true; T = 0; host.dataset.loopV157 = '0';
+    still = motionOff();
+    card.classList.toggle('still', still);
+    panel.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    host.dataset.openV157 = 'true';
+    build();
+    render(still ? 1 : 0);
+    if (still) { playing = false; syncPause(); } else play();
+    reveal();
+  }
+  function close() {
+    isOpen = false; playing = false; stop(); T = 0;
+    panel.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    host.dataset.openV157 = 'false'; host.dataset.playV157 = 'stopped';
+    stage.textContent = ''; x = null;
+  }
+  /* Раскрытый блок, который не помещается над нижним меню, мягко подтягивается вверх — только вниз по странице, без скачка к началу. */
+  function reveal() {
+    /* Верх нижнего меню — с учётом выступающей кнопки «Хочу». */
+    let dockTop = innerHeight;
+    for (const el of document.querySelectorAll('.bottom, .bottom *')) { const r = el.getBoundingClientRect(); if (r.height && r.top < dockTop && r.bottom > innerHeight - 200) dockTop = r.top; }
+    const head = document.querySelector('header')?.getBoundingClientRect();
+    const winTop = (head && head.bottom > 0 ? head.bottom : 0) + 8, winBottom = dockTop - 8;
+    const box = card.getBoundingClientRect(), from = button.getBoundingClientRect().top;
+    let delta = 0;
+    if (box.bottom > winBottom) delta = box.bottom - from <= winBottom - winTop ? box.bottom - winBottom : box.top - winTop;
+    if (delta > 1) window.scrollBy({ top: delta, behavior: still ? 'auto' : 'smooth' });
+  }
+
+  button.addEventListener('click', () => { isOpen ? close() : open(); });
+  pauseBtn.addEventListener('click', () => { if (playing) pause(); else play(); });
+  /* Смена ширины (поворот телефона) — пересобираем сцену, не сбрасывая шаг. */
+  let rt = 0, lastW = innerWidth;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!isOpen || innerWidth === lastW) return; lastW = innerWidth; build(); render(still ? 1 : cl(T)); }, 160); });
+  /* Пользователь выключил или включил анимации переключателем сайта — применяем при следующем открытии, а открытый блок перестраиваем сразу. */
+  new MutationObserver(() => { if (isOpen && motionOff() !== still) { close(); open(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion-v64'] });
+
+  host.dataset.openV157 = 'false'; host.dataset.playV157 = 'stopped';
+  window.wishFrameV157 = { open: () => isOpen || open(), close: () => isOpen && close(), state: () => ({ open: isOpen, playing, still, T, step: stepOf(cl(T)) + 1, raf: !!raf }) };
+})();

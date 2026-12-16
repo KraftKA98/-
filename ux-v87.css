@@ -35,9 +35,8 @@
 #matchingInfo b{display:block;font-size:17px;letter-spacing:-.02em;color:var(--graphite)}
 
 /* ---------- Тёмный экран: крупные тёмно-зелёные блоки и аватары остаются тёмно-зелёными ---------- */
-html[data-theme-v78="dark"] :is(.story-v64,.seller-entry-v35>button,.ava-v77){filter:invert(1) hue-rotate(180deg)}
-html[data-theme-v78="dark"] :is(.story-v64,.ava-v77) :is(img,video,canvas){filter:none}
-html[data-theme-v78="dark"] .story-v64{box-shadow:none}
+html[data-theme-v78="dark"] :is(.seller-entry-v35>button,.ava-v77){filter:invert(1) hue-rotate(180deg)}
+html[data-theme-v78="dark"] .ava-v77 :is(img,video,canvas){filter:none}
 
 /* ---------- Клавиатура на телефоне: под окном формы не просвечивает страница ---------- */
 @media(max-width:759px){
