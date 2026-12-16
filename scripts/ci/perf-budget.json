@@ -1,4 +1,4 @@
 {
-  "mobile": {"fcp":1800,"lcp":2500,"load":4500,"cls":0.1},
-  "desktop": {"fcp":1000,"lcp":1600,"load":2100,"cls":0.1}
+  "mobile": {"fcp":1500,"lcp":2200,"load":3800,"cls":0.1},
+  "desktop": {"fcp":800,"lcp":1300,"load":1600,"cls":0.1}
 }
