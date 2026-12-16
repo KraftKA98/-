@@ -33,7 +33,7 @@ db() {
   done
   # ГИММИ 156 (AUD-009): права на проверку фото (тест возвращает число непройденных проверок).
   supabase/tests/ci/make-stand.sh "$DB" >/dev/null || FAILED+=("стенд для photo_auth_v147_rls.sql")
-  step "sql photo_auth_v147_rls.sql" bash -c "psql -X -At -F'|' -d '$DB' -f supabase/tests/photo_auth_v147_rls.sql | tail -1 | tee /dev/stderr | grep -q '^0|'"
+  step "sql photo_auth_v147_rls.sql" bash -c "psql -X -q -At -F'|' -v ON_ERROR_STOP=1 -d '$DB' -f supabase/tests/photo_auth_v147_rls.sql | grep -E '^[0-9]+[|][0-9]+[|]' | tee /dev/stderr | grep -q '^0|'"
 }
 FLAKY=()
 # ГИММИ 156 (AUD-023): браузерный тест, упавший один раз, запускается повторно на чистой базе.

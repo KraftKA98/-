@@ -107,8 +107,10 @@ console.log('\n== 2. Эквивалентность через диспетче�
     'hochu-social-business-v27': 'hochu_social_private.tick', 'hochu-account-deletion-v31': 'net.http_post', 'hochu-deletion-receipts-v31': 'hochu_deletion_private.jobs:delete', 'hochu-deal-schedule-v32': 'hochu_guidance_private.remind',
     'hochu-calls-clean-v38': 'hochu_calls_private.clean', 'gimi-stalled-deals-v59': 'gimi_journey_private.remind', 'gimi-launch-clean-v62': 'gimi_launch_private.clean', 'gimi-request-expiring-v143': 'gimi_v143_private.remind_expiring',
     'gimi-photo-sweep-v147': 'gimi_v147_private.sweep', 'gimi-shops-match-v148': 'gimi_v148_private.match', 'gimmi-watch-v149': 'gimmi_market.tick' };
+  // ГИММИ 156 (AUD-029): HTTP-пинок удаления аккаунтов — раз в 5 минут вместо каждой минуты (миграция gimmi_security_db_v156).
+  const SCHEDULE_156 = { 'hochu-account-deletion-v31': '*/5 * * * *' };
   for (const j of MIGRATED) {
-    const got = calls[target[j.jobname]] || [], want = cronMinutes(j.schedule);
+    const got = calls[target[j.jobname]] || [], want = cronMinutes(SCHEDULE_156[j.jobname] || j.schedule);
     ok(`${j.jobname} («${j.schedule}»): за сутки ${got.length} вызовов той же функции в те же минуты, что у pg_cron (${want.length})`, JSON.stringify(got) === JSON.stringify(want), { got: got.slice(0, 8), want: want.slice(0, 8) });
   }
   ok('удаление аккаунтов: тот же адрес и тело запроса net.http_post', r.http === 'https://vpgzqrwjttyasympoxjm.supabase.co/functions/v1/hochu-delete-account-v31 {"op": "tick"}', r.http);
