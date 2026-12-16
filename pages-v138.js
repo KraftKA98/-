@@ -28,6 +28,15 @@ async function pageQueryV138(q,controller=new AbortController()){
 }
 async function firstRequestsV138(valid){
   if(!valid())return null;
+  // ГИММИ 156: первая страница из стартового запроса главной (один раз за загрузку страницы, тот же аккаунт).
+  const boot=typeof homeBootV156!=='undefined'?await homeBootV156.feed(user?.id||null):null;
+  if(boot){
+    if(!valid())return null;
+    resetPagesV138();
+    initialV138={ids:boot.rows.map(r=>r.id),total:boot.total};
+    return boot.rows;
+  }
+  if(!valid())return null;
   const {data,count}=await pageQueryV138(db.from('requests').select(requestFieldsV138,{count:'exact'})
     .eq('status','open').eq('is_hidden',false).is('expired_at',null).or('expires_at.is.null,expires_at.gt.now')
     .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40));
