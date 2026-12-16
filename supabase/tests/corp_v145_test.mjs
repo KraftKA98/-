@@ -1,4 +1,4 @@
-// Гимми 145: корпоративные желания — проверки без сети: ИНН, бюджет, баннер, сравнение, CSV, безопасность SVG.
+// ГИММИ 145: корпоративные желания — проверки без сети: ИНН, бюджет, баннер, сравнение, CSV, безопасность SVG.
 //   node supabase/tests/corp_v145_test.mjs
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

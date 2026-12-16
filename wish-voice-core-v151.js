@@ -256,7 +256,7 @@
     stopAll();
     view(`${note ? `<p class="wv-note-v151">${escH(note)}</p>` : ''}<form class="wv-textform-v151" novalidate><label class="fieldlabel" for="wvTextV151">Напиши, что хочешь</label>
       <textarea class="field" id="wvTextV151" rows="3" maxlength="400" data-wv-focus placeholder="Например: хочу чёрный iPhone 15 Pro на 256 ГБ до 70 тысяч в Екатеринбурге">${escH(s.transcript)}</textarea>
-      <div class="wv-row-v151"><button type="submit" class="btn">Разобрать</button>${(SRClass() || canWhisper()) && secure() ? '<button type="button" class="btn ghost" data-wv-voice>🎙 Сказать голосом</button>' : ''}</div></form>`, 'Желание словами');
+      <div class="wv-row-v151"><button type="submit" class="btn">Разобрать</button>${(SRClass() || canWhisper()) && secure() ? '<button type="button" class="btn ghost" data-wv-voice>'+uiIcon('mic')+'Сказать голосом</button>' : ''}</div></form>`, 'Желание словами');
     const form = ui.body.querySelector('form');
     form.addEventListener('submit', e => { e.preventDefault(); const t = form.querySelector('textarea').value.trim(); if (t.length < 3) { toast('Напиши хотя бы пару слов о желании'); return; } heard(t, 'wish', true); });
     ui.body.querySelector('[data-wv-voice]')?.addEventListener('click', () => start('wish'));
@@ -432,7 +432,7 @@
     const adv = form.querySelector('#wishAdvancedV36'); if (adv) adv.open = true;
     form.querySelector('.wv-filled-v151')?.remove();
     const note = document.createElement('div'); note.className = 'wv-filled-v151'; note.setAttribute('role', 'status');
-    note.innerHTML = `<b>🎙 Заполнено по фразе</b><span>«${escH((s.transcript || p.title).slice(0, 160))}». Проверь поля — опубликуем только после твоего подтверждения.</span>`;
+    note.innerHTML = `<b>${uiIcon('mic')}Заполнено по фразе</b><span>«${escH((s.transcript || p.title).slice(0, 160))}». Проверь поля — опубликуем только после твоего подтверждения.</span>`;
     form.prepend(note);
     return true;
   }

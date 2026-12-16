@@ -133,7 +133,7 @@
         section.classList.add('summary-v122'); section.dataset.summaryV122 = o.id; section.setAttribute('aria-labelledby', 'summaryTitleV122');
         section.innerHTML = selectionInner(o, r);
         return t.innerHTML;
-      } catch (error) { console.warn('Гимми 122: сводка выбора', error); return html; }
+      } catch (error) { console.warn('ГИММИ 122: сводка выбора', error); return html; }
     };
   }
   function redrawSelection(ctx) {

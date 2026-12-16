@@ -58,7 +58,7 @@
     try {
       await goBack();
     } catch (error) {
-      console.warn('Гимми: не удалось вернуться назад', error);
+      console.warn('ГИММИ: не удалось вернуться назад', error);
     } finally {
       handling = false;
       schedule();

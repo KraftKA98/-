@@ -5,7 +5,7 @@
    открытии. Владельцу площадки — компактная сводка причин за период. */
 (() => {
   'use strict';
-  const REASONS = [['bought_here', 'Купил здесь'], ['found_elsewhere', 'Нашёл вне Гимми'], ['changed_mind', 'Передумал'], ['offers_unfit', 'Не подошли предложения'], ['other', 'Другое']];
+  const REASONS = [['bought_here', 'Купил здесь'], ['found_elsewhere', 'Нашёл вне ГИММИ'], ['changed_mind', 'Передумал'], ['offers_unfit', 'Не подошли предложения'], ['other', 'Другое']];
   const LABEL = Object.fromEntries(REASONS);
   const KIND = { self: 'закрыто вами', expired: 'закрыто по истечении срока', deal: 'закрыто выбором продавца', deleted: 'удалено', system: 'закрыто площадкой' };
   const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -47,9 +47,9 @@
           <fieldset class="close-reasons-v117"><legend>${onlyReason ? 'Почему желание закрыто?' : 'Почему закрываете?'} <span class="small muted">— можно не отвечать</span></legend>
             ${REASONS.map(([key, label]) => `<label class="close-reason-v117"><input type="radio" name="reason" value="${key}"${current?.reason === key ? ' checked' : ''}><span>${label}</span></label>`).join('')}
           </fieldset>
-          <label class="close-comment-v117" data-close-comment-v117 hidden><span class="fieldlabel">Комментарий — необязательно</span><textarea class="field" name="comment" maxlength="300" placeholder="Что произошло? Комментарий увидите ты и администрация Гимми.">${safe(current?.comment || '')}</textarea></label>
+          <label class="close-comment-v117" data-close-comment-v117 hidden><span class="fieldlabel">Комментарий — необязательно</span><textarea class="field" name="comment" maxlength="300" placeholder="Что произошло? Комментарий увидите ты и администрация ГИММИ.">${safe(current?.comment || '')}</textarea></label>
           <div class="close-hint-v117" data-close-hint-v117 hidden></div>
-          <p class="small muted">Ответ помогает улучшать Гимми. Он не меняет сделки, отзывы и рейтинг. Желание можно открыть снова — история закрытий сохранится.</p>
+          <p class="small muted">Ответ помогает улучшать ГИММИ. Он не меняет сделки, отзывы и рейтинг. Желание можно открыть снова — история закрытий сохранится.</p>
           <p class="notice" role="alert" data-close-error-v117 hidden></p>
           <button class="btn block" type="submit" data-main-action-v51 data-close-send-v117 disabled>${onlyReason ? 'Сохранить причину' : 'Закрыть с этой причиной'}</button>
           ${onlyReason ? '' : '<button class="btn ghost block" type="button" data-close-skip-v117>Закрыть без ответа</button>'}
@@ -67,7 +67,7 @@
         hint.innerHTML = deal
           ? `<p class="notice small">У этого желания уже есть сделка. Ответ её не завершает — этапы сделки проходят в её карточке.</p><button class="btn ghost block" type="button" data-close-deal-v117>Перейти к сделке</button>`
           : offerCount
-            ? `<p class="notice small">Ответ «Купил здесь» — только для статистики: он не оформляет и не завершает сделку и не создаёт отзыв. Чтобы покупка прошла через Гимми, выбери предложение продавца — желание закроется само, а этапы сделки появятся в карточке.</p><button class="btn ghost block" type="button" data-close-offers-v117>К предложениям продавцов (${offerCount})</button>`
+            ? `<p class="notice small">Ответ «Купил здесь» — только для статистики: он не оформляет и не завершает сделку и не создаёт отзыв. Чтобы покупка прошла через ГИММИ, выбери предложение продавца — желание закроется само, а этапы сделки появятся в карточке.</p><button class="btn ghost block" type="button" data-close-offers-v117>К предложениям продавцов (${offerCount})</button>`
             : '<p class="notice small">Ответ «Купил здесь» — только для статистики: сделку он не оформляет и не завершает, отзыв не создаёт.</p>';
       } else { hint.hidden = true; hint.innerHTML = ''; }
     };

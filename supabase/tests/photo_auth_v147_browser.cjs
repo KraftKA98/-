@@ -1,4 +1,4 @@
-// Гимми 147: сквозной путь проверки фото в браузере на настоящем проекте.
+// ГИММИ 147: сквозной путь проверки фото в браузере на настоящем проекте.
 // Продавец A загружает фото → продавец B загружает то же фото, пересжатое и уменьшенное → у B красная пометка и подсказка,
 // покупатель видит пометку под фото B (и не видит под фото A), жмёт «Попросить фото» → в чате появляется просьба.
 //   GIMI_BASE=https://kraftka98.github.io/-/ GIMI_PHOTO_USERS='почта1:пароль1,почта2:пароль2,почта3:пароль3' node supabase/tests/photo_auth_v147_browser.cjs
@@ -88,7 +88,7 @@ const TITLE = 'Тест v147: фотоаппарат для проверки ф�
   await buyer.evaluate(id => showRequest(id), wish);
   await until('пометка у отклика B', () => buyer.locator(`[data-photo-mark-v147="${b.offer}"]`).count(), 30000);
   const mark = buyer.locator(`[data-photo-mark-v147="${b.offer}"]`).first();
-  ok('покупатель видит красную пометку «Это фото уже использовал другой продавец на ГИМИ»', (await mark.innerText()).includes('Это фото уже использовал другой продавец на ГИМИ') && await mark.evaluate(n => n.classList.contains('tone-dup')));
+  ok('покупатель видит красную пометку «Это фото уже использовал другой продавец на ГИММИ»', (await mark.innerText()).includes('Это фото уже использовал другой продавец на ГИММИ') && await mark.evaluate(n => n.classList.contains('tone-dup')));
   ok('под фото A пометки нет (A загрузил фото первым)', !(await buyer.locator(`[data-photo-mark-v147="${a.offer}"]`).count()));
   ok('у красной пометки есть «Попросить фото» и «Пожаловаться», ссылок нет', await mark.locator('[data-pm-act=ask]').count() === 1 && await mark.locator('[data-pm-act=report]').count() === 1 && !(await mark.locator('a').count()));
   await mark.locator('[data-pm-act=toggle]').click();
@@ -96,7 +96,7 @@ const TITLE = 'Тест v147: фотоаппарат для проверки ф�
   await shot(buyer, 'buyer-mark-desktop');
   await mark.locator('[data-pm-act=ask]').click();
   const sent = await until('просьба в чате', () => buyer.evaluate(async o => (await db.from('messages').select('body').eq('offer_id', o)).data?.[0]?.body, b.offer));
-  ok('в чат ушло: «Сфотографируйте, пожалуйста, товар рядом с листком, где написано „ГИМИ“ и сегодняшняя дата»', sent === 'Сфотографируйте, пожалуйста, товар рядом с листком, где написано „ГИМИ“ и сегодняшняя дата');
+  ok('в чат ушло: «Сфотографируйте, пожалуйста, товар рядом с листком, где написано „ГИММИ“ и сегодняшняя дата»', sent === 'Сфотографируйте, пожалуйста, товар рядом с листком, где написано „ГИММИ“ и сегодняшняя дата');
   await buyer.waitForTimeout(2500);
   ok('после просьбы открылся чат с продавцом, пометка видна и в чате', await buyer.locator('#chatMessages').count() === 1 && await until('пометка в чате', () => buyer.locator('.photo-mark-v147.in-chat-v147').count(), 15000) > 0);
   await shot(buyer, 'buyer-chat');

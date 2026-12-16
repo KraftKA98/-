@@ -57,7 +57,7 @@
       <h2>Здесь будут твои покупки</h2>
       <p>Когда ты выберешь продавца по своему желанию, сделка появится здесь: сколько потрачено, подтверждённая экономия, чеки и документы, сроки гарантии с напоминаниями.</p>
       <ol class="dm-steps-v151"><li><b>Опиши желание</b> — что нужно, бюджет и город.</li><li><b>Сравни предложения</b> продавцов и выбери лучшее.</li><li><b>Храни чеки и гарантию</b> здесь — напомним, когда гарантия будет заканчиваться.</li></ol>
-      <div class="dm-actions-v151"><button class="btn primary-v56" type="button" data-dm-new>Создать желание</button>${voice ? '<button class="btn ghost" type="button" data-dm-voice>🎙 Сказать голосом</button>' : ''}</div>
+      <div class="dm-actions-v151"><button class="btn primary-v56" type="button" data-dm-new>Создать желание</button>${voice ? '<button class="btn ghost" type="button" data-dm-voice>'+uiIcon('mic')+'Сказать голосом</button>' : ''}</div>
     </div>`;
   }
   function bindEmpty(root) {
@@ -276,7 +276,7 @@
     } catch (e) { if (host.isConnected) { host.className = ''; host.textContent = errText(e); } }
   }
   function subscribeMarkup(p, open) {
-    return `<details class="dm-subs-v151"${open ? ' open' : ''}><summary>🔔 Сообщать о новых таких желаниях</summary>
+    return `<details class="dm-subs-v151"${open ? ' open' : ''}><summary>${uiIcon('bell')}Сообщать о новых таких желаниях</summary>
       <form data-dm-subscribe><label class="fieldset"><span class="fieldlabel">Что искать в желаниях</span><input class="field" name="query" maxlength="120" required value="${esc(queryFrom(p.title))}"></label>
       <label class="fieldset"><span class="fieldlabel">Город (пусто — все города)</span><input class="field" name="city" maxlength="100" value="${esc(p.city || '')}"></label>
       <p class="small muted">Категория: ${esc(p.category)}. Подписка — это обычный сохранённый поиск: уведомления придут в колокольчик, управлять ими можно в «Сохранённых поисках».</p>

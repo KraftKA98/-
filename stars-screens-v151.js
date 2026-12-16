@@ -151,7 +151,7 @@
     const hidden = !d.offers_visible && !offers.length && d.offers_count ? `<p class="notice small">${d.offers_count} ${plural(d.offers_count, 'групповое предложение', 'групповых предложения', 'групповых предложений')}: цены видят только участники с подходящим желанием.</p>` : '';
     const offersHtml = offers.length ? offers.map(o => offerCard(o, d)).join('') : (d.offers_visible ? '<p class="sv151-empty">Пока ни одного группового предложения. Экономию покажем только по реальным ступеням продавца — без прогнозов.</p>' : '');
     return `<section class="sv151-page" data-star="${safe(d.id)}">
-      <header class="sv151-hero"><span class="sv151-kicker">✨ Вместе дешевле · ${safe(STATUS[d.status]?.[0] || '')}</span><h3 class="sv151-title">${safe(d.title)}</h3><div class="sv151-chips">${chips.map(c => `<span class="chip">${safe(c)}</span>`).join('')}</div>
+      <header class="sv151-hero"><span class="sv151-kicker">${uiIcon('spark')}Вместе дешевле · ${safe(STATUS[d.status]?.[0] || '')}</span><h3 class="sv151-title">${safe(d.title)}</h3><div class="sv151-chips">${chips.map(c => `<span class="chip">${safe(c)}</span>`).join('')}</div>
       <div class="sv151-skywrap">${sky(d.id, { active: st.active || 0, pending: st.pending || 0, interested: Math.max(0, (st.interested || 0) - (st.participants || 0)), ghost, label })}</div>${legend(st, ghost)}</header>
       ${steps(d.status)}<p class="small muted sv151-status-text">${safe(STATUS[d.status]?.[1] || '')}</p>
       ${facts(d)}${dealPanel(d)}${buyerBlock(d)}

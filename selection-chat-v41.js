@@ -30,7 +30,7 @@ const missedCallsV41=new Map();
 function missedKeyV41(s){return s.stamp+':'+s.kind+':'+s.id}
 async function loadMissedV41(s){try{const r=await callRpcV38('history',{kind:s.kind,context_id:s.id});if(!validChatV37(s)||!Array.isArray(r.rows))return;missedCallsV41.set(missedKeyV41(s),r.rows.map(x=>x.call).filter(c=>c.incoming&&!c.accepted_at&&['missed','ended','failed'].includes(c.state)))}catch{}}
 function chatTimelineV41(s){return [...s.rows,...(missedCallsV41.get(missedKeyV41(s))||[]).map(c=>({...c,call_v41:true}))].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||a.id.localeCompare(b.id))}
-function missedMarkupV41(c,s){return `<div class="missed-call-v41" data-chat-message-v37="call-${c.id}"><b>☎ Пропущенный аудиозвонок</b><span class="small muted">${esc(new Date(c.created_at).toLocaleString('ru-RU'))}</span><button class="mini-link" type="button" onclick="startCallV38('${s.kind}','${s.id}')">Перезвонить через интернет</button></div>`}
+function missedMarkupV41(c,s){return `<div class="missed-call-v41" data-chat-message-v37="call-${c.id}"><b>${uiIcon('phone')}Пропущенный аудиозвонок</b><span class="small muted">${esc(new Date(c.created_at).toLocaleString('ru-RU'))}</span><button class="mini-link" type="button" onclick="startCallV38('${s.kind}','${s.id}')">Перезвонить через интернет</button></div>`}
 const loadChatBaseV41=loadChatHistoryV37;
 loadChatHistoryV37=async function(kind,id,options={}){const s=getChatStateV37(kind,id);if(s&&!s.busy)await loadMissedV41(s);return loadChatBaseV41(kind,id,options)};
 const openSearchBaseV41=openChatSearchV37,closeSearchBaseV41=closeChatSearchV37;

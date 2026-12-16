@@ -27,7 +27,7 @@
     panel.className = 'pwa-install';
     panel.setAttribute('aria-label', 'Установка приложения');
     panel.innerHTML = '<button class="pwa-close" aria-label="Закрыть">×</button>' + (ios
-      ? '<strong>Гимми — всегда под рукой</strong><p>В Safari нажми «Поделиться», затем «На экран Домой», чтобы установить приложение.</p>'
+      ? '<strong>ГИММИ — всегда под рукой</strong><p>В Safari нажми «Поделиться», затем «На экран Домой», чтобы установить приложение.</p>'
       : '<button class="pwa-accept" aria-label="Установить ГИММИ на главный экран">Установить ГИММИ</button>');
     if(!ios)panel.classList.add('pwa-compact');
     panel.querySelector('.pwa-close').onclick = () => {panel.remove();panel = null;try {localStorage.setItem('hochu-pwa-dismissed','1');} catch {}};

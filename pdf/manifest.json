@@ -2,31 +2,31 @@
   "terms": {
     "file": "pdf/gimi-polzovatelskoe-soglashenie-2026-12-14.pdf",
     "revision": "2026-12-14",
-    "text": "068476f19a601a65"
+    "text": "839502195cd91126"
   },
   "rules": {
-    "file": "pdf/gimi-pravila-ploshchadki-2026-12-14.pdf",
-    "revision": "2026-12-14",
-    "text": "7fd6ba7b51277931"
+    "file": "pdf/gimi-pravila-ploshchadki-2026-12-16.pdf",
+    "revision": "2026-12-16",
+    "text": "18afa94657eab375"
   },
   "privacy": {
-    "file": "pdf/gimi-politika-personalnyh-dannyh-2026-12-14.pdf",
-    "revision": "2026-12-14",
-    "text": "ad65c1695c6dd04f"
+    "file": "pdf/gimi-politika-personalnyh-dannyh-2026-12-16.pdf",
+    "revision": "2026-12-16",
+    "text": "30ab1468f71b07fa"
   },
   "consent": {
-    "file": "pdf/gimi-soglasie-na-obrabotku-dannyh-2026-12-01.pdf",
-    "revision": "2026-12-01",
-    "text": "2d02c5f225878c64"
+    "file": "pdf/gimi-soglasie-na-obrabotku-dannyh-2026-12-16.pdf",
+    "revision": "2026-12-16",
+    "text": "adb63a4749968270"
   },
   "posting-rules": {
     "file": "pdf/gimi-pravila-razmeshcheniya-2026-12-14.pdf",
     "revision": "2026-12-14",
-    "text": "f8957ccde6e5e6e8"
+    "text": "b6795406509f1b90"
   },
   "prohibited": {
     "file": "pdf/gimi-zapreshchennyj-kontent-2026-12-14.pdf",
     "revision": "2026-12-14",
-    "text": "dde2054b30760e6b"
+    "text": "eeed5ae81a01fe1f"
   }
 }

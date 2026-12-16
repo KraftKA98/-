@@ -97,7 +97,7 @@
 
     fill(cards.o3, el('small', 'Где нужно'), el('b', city || 'Любой город'), el('span', String(row.category || 'Категория не указана')));
 
-    tag.textContent = seller && row.expires_at ? 'Срок истекает' : 'Сейчас на Гимми';
+    tag.textContent = seller && row.expires_at ? 'Срок истекает' : 'Сейчас на ГИММИ';
     stage.dataset.liveV95 = '1'; state.id = row.id;
     stage.removeAttribute('aria-hidden');
     inner.setAttribute('role', 'link'); inner.tabIndex = 0; inner.setAttribute('aria-label', 'Открыть желание: ' + title);

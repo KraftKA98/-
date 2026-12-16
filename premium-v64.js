@@ -234,7 +234,7 @@
   /* Логотип: на главную и к началу страницы. */
   window.goHomeV68 = () => {
     const smooth = motionOn() ? 'smooth' : 'auto';
-    if (typeof mode !== 'undefined' && mode !== 'home') { try { navigate('home'); } catch (error) { console.warn('Гимми: переход на главную', error); } }
+    if (typeof mode !== 'undefined' && mode !== 'home') { try { navigate('home'); } catch (error) { console.warn('ГИММИ: переход на главную', error); } }
     setTimeout(() => scrollTo({ top: 0, behavior: smooth }), 60);
   };
 

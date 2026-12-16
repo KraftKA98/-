@@ -123,7 +123,7 @@ if (typeof document !== 'undefined') (() => {
   /* ── 1. Форма желания ───────────────────────────────────────────────── */
   const check = (name, label) => `<label class="corp-check-v145"><input type="checkbox" name="${name}"> ${label}</label>`;
   function formMarkup() {
-    return `<label class="corp-toggle-v145"><input type="checkbox" name="corp_on"><span><b>🏢 Покупаю для компании</b><small>Количество, срок, счёт и НДС — продавцы сразу увидят условия</small></span></label>
+    return `<label class="corp-toggle-v145"><input type="checkbox" name="corp_on"><span><b>${uiIcon('building')}Покупаю для компании</b><small>Количество, срок, счёт и НДС — продавцы сразу увидят условия</small></span></label>
     <div class="corp-fields-v145" data-corp-fields-v145 hidden>
       <label class="fieldset"><span class="fieldlabel">Количество, шт.</span><input class="field" type="number" name="corp_qty" min="2" max="10000" step="1" inputmode="numeric" placeholder="Например, 50"></label>
       <fieldset class="fieldset corp-set-v145"><legend class="fieldlabel">Бюджет</legend>
@@ -377,22 +377,22 @@ if (typeof document !== 'undefined') (() => {
   }
   function cardMarkup(v, r) {
     const unit = r ? Math.round(Number(r.budget) / v.quantity * 100) / 100 : null;
-    return `<span class="corp-badge-v145">🏢 Корпоративный заказ · ${Number(v.quantity).toLocaleString('ru-RU')} шт.</span><span class="corp-line-v145">к ${esc(dateRu(v.need_by))}${unit ? ` · ${esc(rub(unit))} за шт.` : ''}</span><span class="corp-docs-v145">${chips(v)}</span>`;
+    return `<span class="corp-badge-v145">${uiIcon('building')}Корпоративный заказ · ${Number(v.quantity).toLocaleString('ru-RU')} шт.</span><span class="corp-line-v145">к ${esc(dateRu(v.need_by))}${unit ? ` · ${esc(rub(unit))} за шт.` : ''}</span><span class="corp-docs-v145">${chips(v)}</span>`;
   }
   function pageMarkup(v, r) {
     const unit = Math.round(Number(r.budget) / v.quantity * 100) / 100, mine = r.buyer_id === user?.id;
     const files = v.full && Array.isArray(v.files) && v.files.length ? `<div class="corp-page-files-v145"><b>Вложения</b>${v.files.map(f => `<button type="button" class="mini-link" data-corp-download-v145="${esc(f.path)}" data-name="${esc(f.name)}">📎 ${esc(f.name)}</button>`).join('')}</div>` : '';
-    return `<p class="corp-badge-v145">🏢 Корпоративный заказ · ${Number(v.quantity).toLocaleString('ru-RU')} шт.</p>
+    return `<p class="corp-badge-v145">${uiIcon('building')}Корпоративный заказ · ${Number(v.quantity).toLocaleString('ru-RU')} шт.</p>
       <dl class="corp-dl-v145"><dt>Нужно к</dt><dd>${esc(dateRu(v.need_by))}</dd><dt>Бюджет</dt><dd>${esc(rub(unit))} за шт. · итого ${esc(rub(r.budget))}</dd>
       <dt>Компания</dt><dd>${v.company ? esc(v.company) : 'Название откроется после отклика'}</dd>
       ${v.full ? `<dt>ИНН</dt><dd>${esc(v.inn)}</dd><dt>Контакт</dt><dd>${esc(v.contact_name)}${v.contact_role ? ', ' + esc(v.contact_role) : ''}</dd>` : ''}</dl>
       <div class="corp-docs-v145">${chips(v) || '<span class="small muted">Особых требований к документам нет</span>'}</div>${files}
       ${v.full ? '' : '<p class="small muted">ИНН, контактное лицо и вложения видят продавцы, которые откликнулись.</p>'}
-      ${mine ? `<p class="small muted">${v.hide_company ? 'Название компании скрыто — его видят только откликнувшиеся продавцы. ' : ''}ИНН и контакт видят только продавцы, которые откликнулись.</p><button type="button" class="btn ghost block" data-corp-compare-v145="${esc(r.id)}">📊 Сравнение для компании</button>` : ''}`;
+      ${mine ? `<p class="small muted">${v.hide_company ? 'Название компании скрыто — его видят только откликнувшиеся продавцы. ' : ''}ИНН и контакт видят только продавцы, которые откликнулись.</p><button type="button" class="btn ghost block" data-corp-compare-v145="${esc(r.id)}">${uiIcon('chart')}Сравнение для компании</button>` : ''}`;
   }
   function offerLine(x) {
     const d = [x.make_days != null && `изготовление ${x.make_days} дн.`, x.delivery_days != null && `доставка ${x.delivery_days} дн.`].filter(Boolean).join(', ');
-    return `<span class="corp-doc-v145">${vatText(x.vat)}</span>${d ? `<span class="corp-doc-v145">${esc(d)}</span>` : ''}${x.sample ? '<span class="corp-doc-v145">Пришлю образец</span>' : ''}${x.logo ? `<span class="corp-doc-v145">Логотип${x.logo_price != null ? ' +' + esc(rub(x.logo_price)) : ''}</span>` : ''}${x.pack ? '<span class="corp-doc-v145">Упаковка</span>' : ''}${x.file ? `<button type="button" class="mini-link" data-corp-download-v145="${esc(x.file.path)}" data-name="${esc(x.file.name)}">📎 Коммерческое предложение</button>` : ''}${x.comment ? `<span class="corp-comment-v145">${esc(x.comment)}</span>` : ''}`;
+    return `<span class="corp-doc-v145">${vatText(x.vat)}</span>${d ? `<span class="corp-doc-v145">${esc(d)}</span>` : ''}${x.sample ? '<span class="corp-doc-v145">Пришлю образец</span>' : ''}${x.logo ? `<span class="corp-doc-v145">Логотип${x.logo_price != null ? ' +' + esc(rub(x.logo_price)) : ''}</span>` : ''}${x.pack ? '<span class="corp-doc-v145">Упаковка</span>' : ''}${x.file ? `<button type="button" class="mini-link" data-corp-download-v145="${esc(x.file.path)}" data-name="${esc(x.file.name)}">${uiIcon('clip')}Коммерческое предложение</button>` : ''}${x.comment ? `<span class="corp-comment-v145">${esc(x.comment)}</span>` : ''}`;
   }
   /* Сведения подгружаются сами: при первом показе, после смены аккаунта и не реже раза в две минуты. */
   // The settings affect only the seasonal accent here. Forms request them directly.
@@ -474,13 +474,13 @@ if (typeof document !== 'undefined') (() => {
     const host = document.getElementById('catalogRequests');
     if (!host || document.getElementById('corpFilterV145')) return;
     const bar = document.createElement('div'); bar.id = 'corpFilterV145'; bar.className = 'corp-filter-v145'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Кто покупает');
-    bar.innerHTML = [['', 'Все желания'], ['corp', '🏢 Только корпоративные'], ['private', 'Только частные']].map(([value, label]) => `<button type="button" class="corp-filter-btn-v145" data-corp-filter-v145="${value}" aria-pressed="${filter === value}">${label}</button>`).join('');
+    bar.innerHTML = [['', 'Все желания'], ['corp', '🏢 Только корпоративные'], ['private', 'Только частные']].map(([value, label]) => `<button type="button" class="corp-filter-btn-v145" data-corp-filter-v145="${value}" aria-pressed="${filter === value}">${uiIconLabel(label)}</button>`).join('');
     host.before(bar);
   }
 
   /* ── 3. Отклик продавца на корпоративное желание ────────────────────── */
   function offerMarkup(v) {
-    return `<fieldset class="fieldset corp-set-v145 corp-offer-form-v145" data-corp-offer-form-v145><legend class="fieldlabel">🏢 Условия для компании · ${v.quantity} шт.</legend>
+    return `<fieldset class="fieldset corp-set-v145 corp-offer-form-v145" data-corp-offer-form-v145><legend class="fieldlabel">${uiIcon('building')}Условия для компании · ${v.quantity} шт.</legend>
       <p class="small muted">Цену укажи выше — за штуку; итог за ${v.quantity} шт. посчитается сам.</p>
       <div class="corp-seg-v145"><label><input type="radio" name="corp_ovat" value="with" required> Цена с НДС</label><label><input type="radio" name="corp_ovat" value="without" required> Без НДС</label></div>
       <div class="corp-two-v145"><label class="fieldset"><span class="fieldlabel">Изготовление, дней</span><input class="field" type="number" name="corp_make" min="0" max="365" step="1" inputmode="numeric"></label><label class="fieldset"><span class="fieldlabel">Доставка, дней</span><input class="field" type="number" name="corp_delivery" min="0" max="365" step="1" inputmode="numeric"></label></div>
@@ -489,7 +489,7 @@ if (typeof document !== 'undefined') (() => {
       ${check('corp_opack', 'Сделаю подарочную упаковку')}
       <label class="fieldset"><span class="fieldlabel">Комментарий для закупщика — необязательно</span><textarea class="field" name="corp_comment" maxlength="1000" placeholder="Минимальная партия, условия оплаты, что входит в цену"></textarea></label>
       <label class="fieldset"><span class="fieldlabel">Коммерческое предложение в PDF — необязательно, до 10 МБ</span><input class="field" type="file" name="corp_kp" accept="application/pdf,.pdf"></label>
-      <p class="small muted">${v.need_invoice ? 'Покупателю нужен счёт. ' : ''}${v.vat === 'with' ? 'Нужна цена с НДС. ' : v.vat === 'without' ? 'Покупатель работает без НДС. ' : ''}${v.need_upd ? 'Нужны закрывающие документы (УПД). ' : ''}Документы и НДС — твоя с покупателем ответственность: Гимми не участвует в расчётах.</p></fieldset>`;
+      <p class="small muted">${v.need_invoice ? 'Покупателю нужен счёт. ' : ''}${v.vat === 'with' ? 'Нужна цена с НДС. ' : v.vat === 'without' ? 'Покупатель работает без НДС. ' : ''}${v.need_upd ? 'Нужны закрывающие документы (УПД). ' : ''}Документы и НДС — твоя с покупателем ответственность: ГИММИ не участвует в расчётах.</p></fieldset>`;
   }
   const baseOffer = openOffer;
   openOffer = function (id) {

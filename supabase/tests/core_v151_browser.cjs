@@ -57,7 +57,7 @@ const overflowers = page => page.evaluate(() => { const W = document.documentEle
       const gp = await g.open();
       ok(await gp.locator('body').isVisible(), `${kind} ${label}: главная открывается гостю`);
       { const h = await hscroll(gp); ok(h <= 1, `${kind} ${label}: нет горизонтальной прокрутки (гость)`, h + ' px: ' + (h > 1 ? await overflowers(gp) : '')); }
-      ok(/ГИММИ|Гимми/i.test(await gp.title() + await gp.locator('body').innerText()), `${kind} ${label}: название площадки на странице`);
+      ok(/ГИММИ/.test(await gp.title() + await gp.locator('body').innerText()), `${kind} ${label}: название площадки на странице`);
       if (kind === 'chromium' && label === '390') {
         // Регистрация и вход через клиент сайта (стенд эмулирует Supabase Auth)
         const email = 'reg' + stamp + '@test.local';

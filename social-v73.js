@@ -15,7 +15,7 @@
     if (error) throw new Error('Не удалось открыть сессию. Попробуй ещё раз');
     try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* хранилище недоступно */ }
     if (document.getElementById('overlay').classList.contains('show')) closeModal();
-    toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в Гимми' : 'Вход в Гимми выполнен');
+    toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в ГИММИ' : 'Вход в ГИММИ выполнен');
     await refreshAll();
   }
 

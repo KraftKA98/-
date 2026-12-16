@@ -1,4 +1,4 @@
-// Гимми 144: способ оплаты в запросе к ЮKassa (СБП / карта). Сеть и база не нужны: node supabase/tests/payments_v144_test.mjs
+// ГИММИ 144: способ оплаты в запросе к ЮKassa (СБП / карта). Сеть и база не нужны: node supabase/tests/payments_v144_test.mjs
 import assert from 'node:assert/strict';
 import { paymentBody, shopMethods, checkoutUrl, verifiedPayment } from '../functions/hochu-payments-v35/payment-core.mjs';
 let passed = 0; const ok = (name, cond) => { assert(cond, name); passed++; console.log('ok ' + name); };

@@ -69,7 +69,7 @@ const codeOf = text => (/Ваш код: ((?:\d ){5}\d)/.exec(text) || [])[1]?.re
   const page = await session(users[0]);
   await page.evaluate(() => navigate('profile'));
   await page.locator('#profile .profile-shortcuts [data-alice-open-v146]').click({ timeout: 15000 });
-  check('в профиле есть раздел «Алиса» с подсказкой, что сказать', /Алиса, запусти навык Гими/.test(await page.locator('#modal .alice-v146').innerText()));
+  check('в профиле есть раздел «Алиса» с подсказкой, что сказать', /Алиса, запусти навык ГИММИ/.test(await page.locator('#modal .alice-v146').innerText()));
   const wrong = code === '000000' ? '111111' : '000000';
   await page.locator('#aliceFormV146 [name=code]').fill(wrong);
   await page.locator('#aliceFormV146 button[type=submit]').click();

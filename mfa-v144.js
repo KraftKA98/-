@@ -64,7 +64,7 @@
       const f = await factors();
       if (f.verified.length) return openSecurity();
       for (const old of f.pending) await db.auth.mfa.unenroll({ factorId: old.id }); // незавершённые прошлые попытки
-      const { data, error } = await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Гимми ' + new Date().toISOString().slice(0, 19) });
+      const { data, error } = await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'ГИММИ ' + new Date().toISOString().slice(0, 19) });
       if (error) throw error;
       if (!accountCurrentV29(stamp) || !host?.isConnected) return;
       let qr = '';
@@ -180,7 +180,7 @@
     if (document.getElementById('mfaHintV144')) return;
     const card = document.createElement('aside');
     card.id = 'mfaHintV144'; card.className = 'mfa-hint-v144';
-    card.innerHTML = '<p><b>🔐 Защитите аккаунт продавца</b><br>Включите вход с кодом из приложения: посторонний не войдёт, даже если узнает пароль. Это займёт пару минут.</p><div class="row"><button type="button" class="btn" data-mfa-open-v144>Включить защиту</button><button type="button" class="btn ghost" data-mfa-later-v144>Не сейчас</button></div>';
+    card.innerHTML = '<p><b>'+uiIcon('lock')+'Защитите аккаунт продавца</b><br>Включите вход с кодом из приложения: посторонний не войдёт, даже если узнает пароль. Это займёт пару минут.</p><div class="row"><button type="button" class="btn" data-mfa-open-v144>Включить защиту</button><button type="button" class="btn ghost" data-mfa-later-v144>Не сейчас</button></div>';
     page.prepend(card);
   }
 
@@ -191,7 +191,7 @@
     const section = $('modal')?.querySelector('[data-workspace-private]');
     if (user && section && !section.querySelector('[data-mfa-open-v144]')) {
       const box = document.createElement('div'); box.className = 'security-v144';
-      box.innerHTML = '<button type="button" class="btn ghost block" data-mfa-open-v144>🔐 Безопасность: двухфакторная защита</button><button type="button" class="btn ghost block" data-export-v144>⬇️ Скачать мои данные</button>';
+      box.innerHTML = '<button type="button" class="btn ghost block" data-mfa-open-v144>'+uiIcon('lock')+'Безопасность: двухфакторная защита</button><button type="button" class="btn ghost block" data-export-v144>⬇️ Скачать мои данные</button>';
       section.prepend(box);
     }
     return result;

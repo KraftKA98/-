@@ -123,7 +123,7 @@
       clearInterval(state.tick);
       state.step = 'phone'; state.phone = ''; state.sentAt = 0;
       closeModal();
-      toast('Вход в Гимми выполнен');
+      toast('Вход в ГИММИ выполнен');
       await refreshAll();
     } catch (error) {
       busy(false, button);
@@ -174,7 +174,7 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       if (!active) return;
       for (const other of tabs.querySelectorAll('[data-auth-tab-v77]')) other.setAttribute('aria-selected', 'false');
       const heading = document.querySelector('#modal .modalhead h2');
-      if (heading && /Гимми$/.test(heading.textContent)) heading.textContent = 'Вход в Гимми';
+      if (heading && /(Гимми|ГИММИ)$/.test(heading.textContent)) heading.textContent = 'Вход в ГИММИ';
       /* Код уже отправлен и ещё действует — возвращаем на ввод кода. */
       const alive = state.phone && state.sentAt && Date.now() - state.sentAt < seconds('phoneOtpSeconds', 300) * 1000;
       show(alive && enabled() ? 'code' : 'phone');

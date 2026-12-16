@@ -158,7 +158,7 @@
     catch (e) { if (typeof toast === 'function') toast(e?.message || 'Не удалось сохранить'); }
   });
   /* Встраиваемся в админку (она подгружается по требованию), как раздел «Проверка фото». */
-  const tabButton = () => `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'shops' ? '' : 'ghost'}" data-shops-admin-tab-v148 onclick="adminSwitchSection('shops')">🛍 Магазины</button>`;
+  const tabButton = () => `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'shops' ? '' : 'ghost'}" data-shops-admin-tab-v148 onclick="adminSwitchSection('shops')">${uiIcon('bag')}Магазины</button>`;
   function installAdmin() {
     if (typeof adminSectionTabs !== 'function' || typeof adminSwitchSection !== 'function' || typeof renderAdminPanel !== 'function') return;
     if (!adminSectionTabs.gimiV148) {

@@ -76,7 +76,7 @@ async function scenario(browser, kind, tag, viewport, ids) {
   check(`${T}: настройки — «Редактировать профиль», «Чёрный список» и др. той же ширины и с того же края, что «Работа с юрлицами», текст по центру`,
     !!set.ref && set.grid.length >= 4 && set.grid.every(x => Math.abs(x.l - set.ref.l) <= 1 && Math.abs(x.w - set.ref.w) <= 1 && x.jc === 'center' && x.ta === 'center'), set);
   check(`${T}: настройки — между кнопками одинаковые промежутки`, set.gaps.length >= 6 && Math.max(...set.gaps) - Math.min(...set.gaps) <= 1.5, set.gaps);
-  check(`${T}: настройки — показана текущая версия сайта (${RELEASE})`, set.note === 'Гимми · версия ' + RELEASE, set.note);
+  check(`${T}: настройки — показана текущая версия сайта (${RELEASE})`, set.note === 'ГИММИ · версия ' + RELEASE, set.note);
   if (SHOTS) await page.locator('#modal').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-settings.png`) });
   await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
 

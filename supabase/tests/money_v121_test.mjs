@@ -1,4 +1,4 @@
-// Гимми v121 — проверка единого разбора денежных сумм (без браузера и без базы).
+// ГИММИ v121 — проверка единого разбора денежных сумм (без браузера и без базы).
 import { createRequire } from 'node:module';
 const { parse, format, attrMinor } = createRequire(import.meta.url)('../../money-v121.js');
 let pass = 0, fail = 0;
