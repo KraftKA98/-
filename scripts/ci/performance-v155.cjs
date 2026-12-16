@@ -41,7 +41,7 @@ async function run(browser,origin,mobile){
     const stats=await p.evaluate(()=>({...window.vitals,load:performance.getEntriesByType('navigation')[0].loadEventEnd,
       fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime}));
     for(const k of ['fcp','lcp','load'])assert(stats[k]>0,'Missing metric '+k);
-    assert(!files.some(f=>/\/(meet-v101|ideas-v126|catalog-feed-v152|admin-tools-v138|seller-tools|car-model-data)\.js$/.test(f)),'An optional screen entered startup');
+    assert(!files.some(f=>/\/(meet-v101|ideas-v126|catalog-feed-v152|admin-tools-v138|seller-tools|car-model-data|alice-v146)\.js$/.test(f)),'An optional screen entered startup');
     await p.evaluate(()=>navigate('catalog'));
     await p.waitForFunction(()=>!!window.catalogFeedV152,null,{timeout:10000});
     await p.evaluate(()=>{navigate('home');openRequestEditor()});
