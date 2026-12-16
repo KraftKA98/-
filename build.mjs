@@ -104,7 +104,7 @@ console.log(`index.html: локальных скриптов ${(html.match(/<scr
 
 // The release commit is pinned by the release step so local/CI rebuilds are identical.
 const release = JSON.parse(readFileSync('release.json', 'utf8'));
-if (!html.includes('v' + release.version)) throw Error('Версия интерфейса отличается от release.json');
+if (!html.includes('<meta name="gimmi-version" content="' + release.version + '">')) throw Error('Версия интерфейса отличается от release.json');
 const assets = [...html.matchAll(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)/g)].map(m=>m[0]);
 writeFileSync('version.json', JSON.stringify({...release,build,assets:[...new Set(assets)]})+'\n');
 // Size report uses actual bytes, including the locally pinned client, not repository totals.
