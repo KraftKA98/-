@@ -199,7 +199,7 @@
   }
   function bind(p) {
     const audio = p.audio;
-    const on = (name, handler) => audio.addEventListener(name, () => { if (players.get(p.key) !== p) return; try { handler(); } catch {} });
+    const on = (name, handler) => audio.addEventListener(name, () => { if (players.get(p.key) !== p) return; try { handler(); } catch (e) { reportError('caught_error', 'voice-v124', 'audioEvent', e); } });
     on('loadedmetadata', () => { p.tries = 0; if (p.state === 'refresh') p.state = 'ready'; setRate(p); applyPending(p); paint(p); });
     on('play', () => { p.playing = true; p.touched = true; p.done = false; p.note = ''; if (p.state === 'error') p.state = 'ready'; hushOthers(p); paint(p); });
     on('playing', () => { p.tries = 0; });
@@ -430,9 +430,9 @@
       const owner = me();
       if (alive(s) && [...s.host.querySelectorAll('[data-voice-message-v55]')].some(cell => !cell.firstElementChild && meta.has(owner + '|' + cell.dataset.voiceMessageV55))) s.voiceAtV55 = 0;
       decorate(s);
-    } catch {}
+    } catch (e) { reportError('caught_error', 'voice-v124', 'decorate', e); }
     const result = await baseLoad.apply(this, arguments);
-    try { decorate(s); } catch {}
+    try { decorate(s); } catch (e) { reportError('caught_error', 'voice-v124', 'decorate', e); }
     return result;
   };
 
@@ -506,7 +506,7 @@
   /* ---------- Закрытие переписки, страницы и смена аккаунта ---------- */
   if (typeof cleanupChatV37 === 'function') {
     const base = cleanupChatV37;
-    cleanupChatV37 = function () { try { shutdown(); } catch {} return base.apply(this, arguments); };
+    cleanupChatV37 = function () { try { shutdown(); } catch (e) { reportError('caught_error', 'voice-v124', 'shutdown', e); } return base.apply(this, arguments); };
   }
   const flush = () => { for (const p of players.values()) { try { save(p, true); } catch {} } };
   addEventListener('pagehide', flush);

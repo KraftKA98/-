@@ -26,7 +26,7 @@
 
   const toastSafe = m => typeof toast === 'function' && toast(m);
   const errText = e => String(e?.message || e || 'Ошибка').replace(/^.*?ERROR:\s*/, '');
-  function view(key, reopen) { if (typeof enterViewV50 === 'function') try { enterViewV50(key, reopen); } catch {} }
+  function view(key, reopen) { if (typeof enterViewV50 === 'function') try { enterViewV50(key, reopen); } catch (e) { reportError('caught_error', 'stars-screens-v151', 'view', e); } }
   function show(title, body) { modal({ title, body }); }
 
   /* ---------- Созвездие из точек-участников (SVG) ---------- */

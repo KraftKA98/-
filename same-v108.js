@@ -99,9 +99,9 @@
     const base = showRequest;
     showRequest = function (id) {
       const result = base.apply(this, arguments);
-      try { addButton(id); } catch {}
+      try { addButton(id); } catch (e) { reportError('caught_error', 'same-v108', 'addButton', e); }
       /* Экран желания перестраивается чуть позже: ставим кнопку перед «Ещё действия», где раньше была «Хочу то же». */
-      for (const delay of [260, 700]) setTimeout(() => { try { addButton(id); const box = document.querySelector('#modal [data-same-box-v108]'), more = document.querySelector('#modal .more-v72'); if (box && more && box.nextElementSibling !== more) more.before(box); } catch {} }, delay);
+      for (const delay of [260, 700]) setTimeout(() => { try { addButton(id); const box = document.querySelector('#modal [data-same-box-v108]'), more = document.querySelector('#modal .more-v72'); if (box && more && box.nextElementSibling !== more) more.before(box); } catch (e) { reportError('caught_error', 'same-v108', 'placeBox', e); } }, delay);
       return result;
     };
   }
@@ -114,7 +114,7 @@
       const result = await base.apply(this, arguments);
       if (source && wasNew && state.editing && !state.sameLinkedV108 && typeof db !== 'undefined' && db) {
         state.sameLinkedV108 = true;
-        try { await db.rpc('gimi_same_link_v108', { p_request: state.id, p_source: source }); } catch {}
+        try { await db.rpc('gimi_same_link_v108', { p_request: state.id, p_source: source }); } catch (e) { reportError('caught_error', 'same-v108', 'link', e); }
         cache.clear(); void fillCounts();
       }
       return result;
@@ -148,7 +148,7 @@
       try {
         const { data, error } = await db.rpc('gimi_same_counts_v108', { p_ids: need });
         if (!error) { const stamp = Date.now(); for (const id of need) cache.set(id, { info: data?.[id] || null, at: stamp }); }
-      } catch {} finally { loading = false; }
+      } catch (e) { reportError('caught_error', 'same-v108', 'loadCounts', e); } finally { loading = false; }
     }
     const all = typeof requests !== 'undefined' && Array.isArray(requests) ? requests : [];
     for (const node of document.querySelectorAll('[data-s-wish-v100]')) {

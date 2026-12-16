@@ -37,7 +37,7 @@
   owner=null;sent.clear();
   if(actor)setTimeout(async()=>{
     if(actor!==user?.id)return;
-    try{const s=await rpc('status');if(actor===user?.id&&s.enabled)owner=actor}catch{}
+    try{const s=await rpc('status');if(actor===user?.id&&s.enabled)owner=actor}catch(e){reportError('caught_error','metrics-v153','status',e)}
   },500);
  };
  let lcp=0,cls=0,win=0,first=0,prev=0;

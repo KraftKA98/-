@@ -405,7 +405,7 @@
       try { return await base.apply(this, arguments); }
       finally {
         activePlan = null;
-        if (swap && form.isConnected && price.isConnected) { nativeValue.set.call(price, typed); try { window.gimiMoneyV121?.check(price); } catch {} }
+        if (swap && form.isConnected && price.isConnected) { nativeValue.set.call(price, typed); try { window.gimiMoneyV121?.check(price); } catch (e) { reportError('caught_error', 'price-unit-v122', 'moneyCheck', e); } }
         if (form.isConnected) syncOfferForm(form);
       }
     };
@@ -462,7 +462,7 @@
     const base = refreshRequestBudget;
     refreshRequestBudget = function (form) {
       const result = base.apply(this, arguments);
-      try { syncWishForm(form); } catch {}
+      try { syncWishForm(form); } catch (e) { reportError('caught_error', 'price-unit-v122', 'syncWishForm', e); }
       return result;
     };
   }
@@ -472,7 +472,7 @@
     select.dataset.unitTouchedV122 = '1';
     if (select.form && typeof refreshRequestBudget === 'function') refreshRequestBudget(select.form);
   });
-  document.addEventListener('input', event => { const form = event.target?.form; if (form?.elements?.budget_unit && event.target.name === 'quantity') setTimeout(() => { try { syncWishForm(form); } catch {} }, 0); });
+  document.addEventListener('input', event => { const form = event.target?.form; if (form?.elements?.budget_unit && event.target.name === 'quantity') setTimeout(() => { try { syncWishForm(form); } catch (e) { reportError('caught_error', 'price-unit-v122', 'syncWishForm', e); } }, 0); });
   /* Пометка единицы в карточке желания выводится отдельной строкой, как прежние «Бюджет указан за месяц». */
   if (typeof requestDetailsMarkupV51 === 'function') {
     const base = requestDetailsMarkupV51;
@@ -492,7 +492,7 @@
         if (!html) return html;
         if (price !== null) { const offer = (typeof offers !== 'undefined' ? offers : []).find(o => o.request_id === request?.id && Number(o.price) === Number(price)); if (offer && parse(offer.price, offer.description).declared) return ''; }   // у предложения с единицей расчёт показан точно, производное «за единицу» не нужно
         else if (wishUnit(request?.description, 1).code === 'kit') return html.replace('шт.', plural(quantityOf(request), 'комплект', 'комплекта', 'комплектов')).replace('за единицу', 'за комплект');
-      } catch {}
+      } catch (e) { reportError('caught_error', 'price-unit-v122', 'offerPriceText', e); }
       return html;
     };
   }
@@ -515,7 +515,7 @@
   if (typeof offerTotalV33 === 'function') {
     const base = offerTotalV33;
     offerTotalV33 = function (offer) {
-      try { const info = parse(offer?.price, offer?.description); if (info.declared && !info.error && info.open) return null; } catch {}
+      try { const info = parse(offer?.price, offer?.description); if (info.declared && !info.error && info.open) return null; } catch (e) { reportError('caught_error', 'price-unit-v122', 'offerTotal', e); }
       return base.apply(this, arguments);
     };
   }
@@ -531,7 +531,7 @@
           else if (!(hourly && !info.open && wish.code !== 'hour')) { check.label = hourly ? 'Цена — ставка за час, итог' : 'Цена и бюджет в разных единицах, сравнение'; check.actual = ''; check.state = 'unknown'; }
           fit.mismatch = fit.checks.some(c => c.state === 'mismatch'); fit.unknown = fit.checks.some(c => c.state === 'unknown');
         }
-      } catch {}
+      } catch (e) { reportError('caught_error', 'price-unit-v122', 'offerFit', e); }
       return fit;
     };
   }
@@ -573,7 +573,7 @@
         if (offer && block(offer.description).some(x => labels.some(label => x.startsWith(label + ':')))) {
           return base.call(this, { ...offer, description: setLines(offer.description, labels.map(label => [label, null])) }, category);
         }
-      } catch {}
+      } catch (e) { reportError('caught_error', 'price-unit-v122', 'offerLines', e); }
       return base.apply(this, arguments);
     };
   }
@@ -605,7 +605,7 @@
         const add = [{ label: 'Единица цены', values: selected.map(compareCell) }];
         if (selected.some(o => { const i = infoOf(o, request); return i.extras !== null && i.extras !== undefined; })) add.push({ label: 'Дополнительные услуги', values: selected.map(extrasCell) });
         rows.splice(at, 0, ...add);
-      } catch {}
+      } catch (e) { reportError('caught_error', 'price-unit-v122', 'comparisonRows', e); }
       return rows;
     };
   }
@@ -649,7 +649,7 @@
           const ask = 'за что указана цена — за штуку, комплект, час или всю работу';
           input.value = input.value.includes('подробности твоего предложения') ? input.value.replace('подробности твоего предложения', ask) : input.value.replace(/\.$/, ', а также ' + ask + '.');
         }
-      } catch {}
+      } catch (e) { reportError('caught_error', 'price-unit-v122', 'askPrompt', e); }
       return result;
     };
   }

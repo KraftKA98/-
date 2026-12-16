@@ -143,8 +143,8 @@
     const base = showRequest;
     showRequest = function (id) {
       const result = base.apply(this, arguments);
-      try { addBox(id); } catch {}
-      for (const delay of [280, 750]) setTimeout(() => { try { addBox(id); } catch {} }, delay);
+      try { addBox(id); } catch (e) { reportError('caught_error', 'stars-v151', 'addBox', e); }
+      for (const delay of [280, 750]) setTimeout(() => { try { addBox(id); } catch (e) { reportError('caught_error', 'stars-v151', 'addBox', e); } }, delay);
       return result;
     };
     showRequest.starsV151 = true;
@@ -209,7 +209,7 @@
         };
         add('🛍️ Покупки', '✨ Мои группы «Вместе дешевле»', 'starsV151.openMine()');
         add('🎯 Продажи', '✨ Вместе дешевле · коллективный спрос', 'starsV151.openDemand()');
-      } catch {}
+      } catch (e) { reportError('caught_error', 'stars-v151', 'sellerMenu', e); }
       return html;
     };
     fullProfileMenuV36.starsV151 = true;
@@ -230,7 +230,7 @@
           return result;
         }
         (await screens()).sellerDashboard(box, list);
-      } catch {}
+      } catch (e) { reportError('caught_error', 'stars-v151', 'sellerDashboard', e); }
       return result;
     };
     crowdLoadSellerDashboardV216.starsV151 = true;

@@ -143,7 +143,7 @@
     try {
       const group = typeof categoryGroup === 'function' ? categoryGroup(prefill.category) : null, parent = form.elements.categoryParent, child = form.elements.categoryChild;
       if (group && parent) { parent.value = group[1]; changeCategoryPicker(parent, true); if (group[1] !== prefill.category && child) { child.value = prefill.category; changeCategoryPicker(child, false); } }
-    } catch {}
+    } catch (e) { reportError('caught_error', 'match-v117', 'prefillCrowd', e); }
     set(form.elements.city, String(prefill.city || '').slice(0, 100));
     /* Личные условия покупателя (способ получения, сроки) в описание группы не переносим. */
     let brand = '';
@@ -236,7 +236,7 @@
       try {
         const preview = typeof wishPreviewV42 !== 'undefined' ? wishPreviewV42 : null;
         if (user && preview?.form === event?.target && preview.box && !preview.box.querySelector('[data-match-draft-v117]')) void suggestDraft(event.target, preview);
-      } catch {}
+      } catch (e) { reportError('caught_error', 'match-v117', 'suggestDraft', e); }
       return result;
     };
   }
