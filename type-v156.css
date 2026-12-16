@@ -1,163 +1,64 @@
 /* ГИММИ 156 (AUD-036) · Минимальный размер текста — блокирующие стили. ФАЙЛ СОЗДАН АВТОМАТИЧЕСКИ: node scripts/type-scale-v156.mjs
    Источники (в порядке каскада): search-directory.css, request-editor.css, встроенный <style>, offer-details.css, …, ux-v138.css.
-   Правил с увеличенным размером: 175; повторённых без изменения (чтобы сохранить порядок каскада): 189.
+   Правил с увеличенным размером: 175; повторённых без изменения (чтобы сохранить порядок каскада): 165.
    Шкала: --fs-13 — мелкие подписи, --fs-14 — основной текст (tokens-v156.css). Править нужно генератор, а не этот файл. */
+/* Правила для окон и экранов, которых нет при первой отрисовке (248), — в начале type-late-v156.css. */
 .directory-option span{font-size:var(--fs-13)}
 .directory-hint{font-size:var(--fs-14)}
 .car-brand-badge{font-size:var(--fs-13)}
 .directory-summary{font-size:var(--fs-13)}
-.tag{font-size:var(--fs-13)}
 .small{font-size:var(--fs-13)}
 .fieldlabel{font-size:var(--fs-13)}
 .cat{font-size:var(--fs-13)}
 .cat span{font-size:27px}
 .chip{font-size:var(--fs-13)}
-.nav{font-size:var(--fs-13)}
 #unreadBadge{font-size:var(--fs-13)}
 #photoPreview{font-size:var(--fs-13)}
 .mini-link{font-size:var(--fs-13)}
 .match-score{font-size:var(--fs-13)}
-.admin-reason-counter{font-size:var(--fs-13)}
 .crowd-status{font-size:var(--fs-13)}
 .tag{font-size:var(--fs-13)}
 .hero p{font-size:var(--fs-14)}
 .hero .small{font-size:var(--fs-13)}
 .social-heading button{font-size:var(--fs-13)}
 .social-intro{font-size:var(--fs-14)}
-.wish-date{font-size:var(--fs-13)}
 .wish-description{font-size:var(--fs-14)}
-.wish-meta span{font-size:var(--fs-13)}
-.wish-budget small{font-size:var(--fs-13)}
-.home-cats .cat{font-size:var(--fs-13)}
-.home-cats .cat span{font-size:17px}
 .nav{font-size:var(--fs-13)}
 .home-filter-grid label{font-size:var(--fs-13)}
 .home-feed-count{font-size:var(--fs-13)}
-@media(max-width:380px){.tag{font-size:var(--fs-13)}
-.nav{font-size:var(--fs-13)}
-.home-actions .btn{font-size:var(--fs-13)}
+@media(max-width:380px){.tag,.nav,.home-actions .btn{font-size:var(--fs-13)}
 }
-.dm-inbox-meta-v238{font-size:var(--fs-13)}
-.dm-message-state-v238{font-size:var(--fs-13)}
-.dm-nav-badge{font-size:var(--fs-13)}
-.dm-chat-person{font-size:var(--fs-13)}
-.dm-chat-poll-note{font-size:var(--fs-14)}
-.profile-v233-stats span{font-size:var(--fs-13)}
-.auction-feed-tools label{font-size:13px}
-.my-auction-filters .btn{font-size:13px}
-.workspace-categories label{font-size:13px}
-.growth-map text{font-size:var(--fs-13)}
-.growth-panel .price small{font-size:var(--fs-13)}
-.plan-grid p{font-size:var(--fs-14)}
-.bottom .nav{font-size:var(--fs-13)}
-.bottom .nav{font-size:var(--fs-13)}
-.profile-group-count{font-size:var(--fs-13)}
-.profile-menu-grid .btn{font-size:14px}
-.dm-attachment-row{font-size:var(--fs-13)}
-.dm-file .btn{font-size:var(--fs-13)}
-.dm-file-note{font-size:var(--fs-14)}
-.profile-v233 .profile-v233-about{font-size:var(--fs-14)}
-.profile-v233 .profile-v233-stats span{font-size:var(--fs-13)}
 .home-path-v32 small{font-size:var(--fs-13)}
 .home-intro-v32 p{font-size:var(--fs-14)}
 .home-intro-v32 .btn{font-size:13px}
-.wish-guidance-v32 .mini-link{font-size:var(--fs-13)}
 .wish-activity-v32{font-size:var(--fs-13)}
 .wish-activity-v32 .mini-link{font-size:var(--fs-13)}
 @media(max-width:360px){.home-path-v32 strong{font-size:var(--fs-13)}
 }
-.activity-tabs-v34 .tab{font-size:var(--fs-13)}
 .seller-entry-v35 strong{font-size:16px}
 .seller-entry-v35 small{font-size:var(--fs-13)}
-.preset-card-v36 small,.preset-card-v36 span{font-size:var(--fs-13)}
 .catalog-tools-v37 .btn{font-size:13px}
-.chat-older-v37 button{font-size:var(--fs-13)}
-.call-heading-v38>span{font-size:13px}
-.call-actions-v38 .btn{font-size:13px}
-.phone-contact-v39>button{font-size:var(--fs-13)}
-.bottom .nav{font-size:var(--fs-13)}
 .extra-sections-v40 .btn{font-size:var(--fs-13)}
 .extra-sections-v40 .mini-link{font-size:var(--fs-13)}
 .wish-date{font-size:var(--fs-13)}
 .wish-top .chip{font-size:var(--fs-13)}
 .wish-meta span{font-size:var(--fs-13)}
 .wish-card .feed-auction-badge{font-size:var(--fs-13)}
-.call-choice-actions-v40 .btn{font-size:var(--fs-13)}
-@media(max-width:360px){.bottom .nav{font-size:var(--fs-13)}
-.wish-footer .btn{font-size:var(--fs-13)}
+@media(max-width:360px){.wish-footer .btn{font-size:var(--fs-13)}
 }
 .home-sections-entry-v42 strong{font-size:16px}
 .home-sections-entry-v42 small{font-size:var(--fs-13)}
-.offer-total-v41>span,.offer-total-v41>small{font-size:var(--fs-13)}
-.offer-total-v41>strong{font-size:18px}
-.fit-summary-v41{font-size:var(--fs-13)}
-.purchase-timing-v41{font-size:var(--fs-13)}
-.quick-questions-v41 .btn{font-size:var(--fs-13)}
-.presence-v41{font-size:var(--fs-13)}
-.gallery-tabs-v41 .btn{font-size:var(--fs-13)}
-.chat-gallery-v41 article{font-size:var(--fs-13)}
 .how-entry-v42 strong{font-size:14px}
 .how-entry-v42 small{font-size:var(--fs-13)}
-.wish-preview-v42 strong{font-size:23px}
 @media(max-width:420px){header .tag{font-size:var(--fs-13)}
 }
 .card-icon-v45>span{font-size:30px}
 .filter-saved-v45 .btn{font-size:14px}
-#home .social-intro{font-size:14px}
-#home .social-heading .mini-link{font-size:13px}
-#home .home-search>.btn{font-size:14px}
 #homeFeedCountV231{font-size:var(--fs-13)}
-.profile-stat-reviews-v46 strong{font-size:24px}
-.profile-stat-reviews-v46 span{font-size:var(--fs-13)}
-.activity-tabs-v34 .tab{font-size:var(--fs-13)}
-.wish-price-row-v49 .wish-budget strong{font-size:24px}
-.request-actions-v49 .card-icon-v45 span{font-size:23px}
 .crowd-primary-price-v49 small{font-size:var(--fs-13)}
 .crowd-primary-price-v49 strong{font-size:20px}
-.request-actions-v49 .btn span{font-size:inherit}
-.purchase-settings-v50 strong{font-size:15px}
-.purchase-settings-v50 small{font-size:var(--fs-13)}
-.buyer-identity-v50 small{font-size:var(--fs-13)}
-.offer-summary-total-v50>span{font-size:13px}
-.offer-summary-total-v50 strong{font-size:24px}
-.offer-summary-v50 dd{font-size:var(--fs-14)}
-.offer-summary-total-v50>div:first-child>span{font-size:13px}
-.spec-list-v51 dd{font-size:14px}
-.budget-note-v51{font-size:var(--fs-14)}
-.photo-retry-v51{font-size:var(--fs-13)}
 .crowd-cover-v44>span{font-size:var(--fs-13)}
-.crowd-photos-v43:not(.crowd-cover-v44)>span{font-size:var(--fs-13)}
-.product-line-v5101 small{font-size:var(--fs-13)}
-.product-line-v5101 strong{font-size:14px}
-.extra-specs-title-v5101{font-size:var(--fs-13)}
-.extra-specs-v5101 .spec-list-v51 dt,.extra-specs-v5101 .spec-list-v51 dd{font-size:var(--fs-13)}
-.additional-copy-v5101 summary{font-size:var(--fs-13)}
-.product-name-v5102 strong{font-size:16px}
-.crowd-detail-v52>p{font-size:14px}
-.crowd-terms-v52>summary{font-size:16px}
-.draft-recovery-v52 p{font-size:14px}
-.crowd-detail-v52 .crowd-prices-v44 dd{font-size:16px}
-.extra-specs-v5101 .spec-list-v51 dt,.extra-specs-v5101 .spec-list-v51 dd{font-size:14px}
-.extra-specs-title-v5101{font-size:14px}
-.additional-copy-v5101 summary{font-size:14px}
-.crowd-prices-v44 dt{font-size:14px}
-.comparison-overview-v53 .btn{font-size:14px}
-.attention-v53 article button{font-size:14px}
-.attention-v53>p:last-child{font-size:14px}
-@media(max-width:600px){.comparison-overview-v53 .mini-link{font-size:14px}
-}
-.photo-order-v54 .mini-link{font-size:var(--fs-13)}
-.comparison-toolbar-v54 label{font-size:16px}
 .applied-filters-v54 button{font-size:14px}
-.message-actions-v54 .mini-link{font-size:13px}
-.reply-draft-v54 button{font-size:22px}
-.message-actions-v54 .mini-link{font-size:14px}
-.offer-status-v55 p{font-size:14px}
-.trade-offer-tools-v55 button,.request-trade-tools-v55 button{font-size:14px}
-.stats-v55 span{font-size:14px}
-.voice-panel-v55 .btn{font-size:14px}
-[data-voice-message-v55] .btn{font-size:14px}
-.handover-v55 .btn{font-size:14px}
 header #unreadBadge{font-size:var(--fs-13)}
 .small,.fieldlabel,.mini-link{font-size:14px}
 .chip{font-size:13px}
@@ -169,52 +70,20 @@ header #unreadBadge{font-size:var(--fs-13)}
 .wish-budget strong,.wish-price-row-v49 .wish-budget strong,.request-price-v49 .price{font-size:26px}
 .wish-activity-v32,.quantity-v55{font-size:14px}
 .request-cover>.chip{font-size:13px}
-.crowd-progress-v52 strong{font-size:16px}
-.buyer-identity-text-v50 strong{font-size:16px}
-.buyer-identity-text-v50 small{font-size:14px}
 .request-actions-v49>.btn{font-size:14px}
-.extra-specs-title-v5101,.spec-list-v51 dt,.spec-list-v51 dd,.extra-specs-v5101 .spec-list-v51 dt,.extra-specs-v5101 .spec-list-v51 dd{font-size:14px}
-.purchase-settings-v50 small{font-size:14px}
-.information-v51,.information-v51 summary,.description-block-v51 summary{font-size:14px}
-.activity-tabs-v34 .tab{font-size:14px}
-.activity-filter-v34 .btn{font-size:14px}
 .tab-count-v56{font-size:var(--fs-13)}
-.bottom .nav{font-size:var(--fs-13)}
-.photo-viewer-v56 button{font-size:inherit}
-.photo-navigation-v56 p{font-size:14px}
-@media(max-width:360px){.wish-price-row-v49 .wish-budget strong{font-size:23px}
-.bottom .nav{font-size:var(--fs-13)}
+@media(max-width:360px){.bottom .nav{font-size:var(--fs-13)}
 }
 .home-path-v32 strong{font-size:17px}
 .home-path-v32 small{font-size:14px}
-.seller-entry-v35 .btn small{font-size:14px}
 .hero p{font-size:16px}
 .how-entry-v42 small{font-size:14px}
-.profile-menu-grid .btn{font-size:14px}
-.offer-summary-total-v50>div:first-child>span{font-size:14px}
-.offer-summary-v50 dt,.offer-summary-v50 dd,.handover-v55 dt,.handover-v55 dd{font-size:14px}
 .population-v57 strong{font-size:28px}
 .population-v57 span,.population-v57 details{font-size:14px}
 .search-suggestions-v58 button{font-size:15px}
 .search-suggestions-v58 small{font-size:var(--fs-13)}
-.next-step-v58 p{font-size:15px}
-.buyer-quota-v58 p{font-size:14px}
-.buyer-quota-v58 strong{font-size:19px}
-.quota-breakdown-v59 dt{font-size:13px}
-.quota-breakdown-v59 dd{font-size:20px}
-.reminder-preferences-v59 label{font-size:15px}
-.activity-view-v59 button{font-size:15px}
-.wizard-progress-v59 li{font-size:var(--fs-14)}
-.wizard-progress-v59 p,.wizard-preview-step-v59{font-size:14px}
-.offer-brief-v59 span,.offer-brief-v59 small{font-size:13px}
-.offer-brief-v59 strong{font-size:16px}
-.offer-brief-v59>div:nth-child(2) strong{font-size:21px}
-.offer-financial-v59>summary{font-size:14px}
-.wizard-optional-v59>summary{font-size:15px}
 .catalog-kinds-v60 button{font-size:16px}
-#profileContent>.population-v57 strong{font-size:23px}
 .bottom .nav{font-size:var(--fs-13)}
-.wish-hints-v64 button{font-size:13.5px}
 .demo-tag-v64{font-size:var(--fs-13)}
 .fc-v64 small{font-size:var(--fs-13)}
 .fc-v64 .tag-v64{font-size:var(--fs-13)}
@@ -223,8 +92,6 @@ header #unreadBadge{font-size:var(--fs-13)}
 .ticker-v64>strong{font-size:var(--fs-13)}
 .ticker-track-v64 span{font-size:15px}
 .kicker-v64{font-size:var(--fs-13)}
-.story-v64 li>span{font-size:15px}
-.story-v64 li p{font-size:15px}
 .sc-card-v64 small{font-size:var(--fs-13)}
 .sc-card-v64 span{font-size:var(--fs-13)}
 .sc-offer-v64 strong{font-size:18px}
@@ -236,150 +103,40 @@ header #unreadBadge{font-size:var(--fs-13)}
 .foot-v64 button{font-size:13px}
 .wish-budget small{font-size:var(--fs-13)}
 .wish-budget strong,.wish-price-row-v49 .wish-budget strong,.request-price-v49 .price{font-size:clamp(20px,6vw,26px)}
-.home-paths-v32 .home-path-v32 small{font-size:13px}
-#home .seller-entry-v35 .action-seller strong{font-size:17px}
-#home .seller-entry-v35 .action-seller small{font-size:13px}
 .home-cats .cat{font-size:var(--fs-13)}
-.home-cats .cat span{font-size:24px}
-@media(min-width:900px){.story-v64 li p{font-size:17px}
-.home-path-v32 strong{font-size:22px}
+@media(min-width:900px){.home-path-v32 strong{font-size:22px}
 }
 @media(max-width:380px){.bottom .nav{font-size:var(--fs-13)}
 }
-.auth-new-v65 p{font-size:14.5px}
 .want-dock-v66{font-size:var(--fs-13)}
-.push-row-v67 strong{font-size:16px}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .card>.empty-cover-v56{font-size:var(--fs-13)}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.wish-meta{font-size:var(--fs-13)}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.wish-meta span{font-size:var(--fs-13)}
-:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-budget strong,:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-price-row-v49 .wish-budget strong{font-size:17px}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .request-cover>.chip{font-size:var(--fs-13)}
-:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .crowd-card-v44>.btn{font-size:13px}
-.savings-v72 strong{font-size:22px}
-.seller-stats-v72 strong{font-size:clamp(17px,5vw,24px)}
-.seller-stats-v72 span{font-size:var(--fs-13)}
-.push-offer-v72 span{font-size:13.5px}
-.social-auth-v73>span{font-size:13.5px}
 .foot-v64 button.foot-motion-v75{font-size:var(--fs-13)}
 @media(max-width:350px){.foot-v64{font-size:var(--fs-13)}
 }
-.map-axis-v76{font-size:var(--fs-13)}
-.map-cell-v76 i{font-size:var(--fs-13)}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.first-v77{font-size:var(--fs-13)}
-.auth-tabs-v77 button{font-size:15px}
 @media(max-width:700px){#catalog>.row.between>.btn{font-size:var(--fs-13)}
 }
 @media(min-width:1024px){.bottom .nav,.bottom .want-dock-v66{font-size:14px}
 }
 .date-chips-v87 button{font-size:13.5px}
-#activity .activity-tabs-v34>.tab{font-size:14px}
-#activity #draftViewToggleV59>button{font-size:14px}
-.attention-count-v97{font-size:var(--fs-13)}
 .quick-v91 button{font-size:13.5px}
-#modal .request-actions-v49:has(>[data-main-action-v51])>.btn:not([data-main-action-v51]){font-size:13.5px}
 .open-v95{font-size:var(--fs-13)}
 .foot-v64 a.foot-copy-v98{font-size:var(--fs-13)}
-.s-chip-v100 i{font-size:var(--fs-13)}
-.s-card-head-v100 strong{font-size:15.5px}
-.s-steps-v100 span{font-size:14.5px}
-.s-terms-v100 li{font-size:15px}
-.s-note-v100{font-size:var(--fs-14)}
-.seller-type-v101 small{font-size:13px}
-form.auth-form-v65>.social-auth-v73>span{font-size:13.5px}
-.social-mark-v102{font-size:var(--fs-13)}
-.social-btn-v102 em{font-size:var(--fs-13)}
-.meet-formats-v101 .chip{font-size:14.5px}
-.meet-status-v101{font-size:var(--fs-13)}
-.meet-count-line-v101 strong{font-size:22px}
-.meet-count-line-v101 span,.meet-count-v101 small{font-size:13.5px}
-.meet-me-v101{font-size:var(--fs-13)}
-.meet-numbers-v101 strong{font-size:24px}
-.meet-numbers-v101 span{font-size:var(--fs-13)}
-.meet-terms-v101 dt{font-size:13.5px}
-.meet-terms-v101 dd{font-size:15px}
-.meet-sum-v101 strong{font-size:17px}
 @media(max-width:400px){.catalog-kinds-v60:has([data-meet-kind-v101]) button{font-size:14.5px}
 }
-.meet-stages-v101 span{font-size:var(--fs-13)}
-.meet-stages-v101 strong{font-size:14.5px}
-.meet-count-v101.is-closed small{font-size:13px}
-.meet-consent-v101 label{font-size:14.5px}
-.auth-tabs-v114 button{font-size:14px}
-@media (max-width:380px){.auth-tabs-v114 button{font-size:13px}
-}
-.phone-hint-v114{font-size:var(--fs-14)}
-.close-period-v117 label{font-size:13px}
-.team-author-v120{font-size:var(--fs-13)}
-.team-time-v120{font-size:var(--fs-13)}
-.money-hint-v121{font-size:var(--fs-14)}
 .guest-bar-v121 p{font-size:14px}
 .guest-ask-v121 p{font-size:14px}
-.fold-v121>summary{font-size:15px}
-.fold-v121>summary small{font-size:13px}
-#modal .request-price-v49 .unit-near-v122{font-size:var(--fs-13)}
-.contact-note-v122{font-size:var(--fs-14)}
-.contact-text-v122 small{font-size:13px}
-.unit-extras-v122>summary{font-size:14px}
-.unit-v122{font-size:var(--fs-13)}
-.unit-near-v122{font-size:var(--fs-13)}
-p.muted>.unit-near-v122{font-size:inherit}
-.summary-list-v122 dt{font-size:14px}
-.summary-list-v122 dd{font-size:15px}
-.summary-list-v122 dd small{font-size:var(--fs-13)}
-.summary-now-v122 p,.summary-next-v122 ol{font-size:14px}
-.summary-block-v122 .mini-link,.summary-changed-v122 .mini-link,.summary-v122 .notice .mini-link,.deal-terms-v122 .mini-link,.summary-error-v122 .mini-link{font-size:14px}
-.summary-diff-v122 thead th{font-size:var(--fs-14)}
-.deal-terms-history-v122>summary{font-size:14px}
-.deal-terms-history-v122 li{font-size:14px}
-@media (max-width:360px){.summary-diff-v122{font-size:var(--fs-13)}
-}
 .verified-v140{font-size:var(--fs-13)}
 .trust-v142{font-size:max(var(--fs-13),clamp(11px,3.1vw,13px))}
-.trust-v142 dd{font-size:1.18em}
-.corp-doc-v145{font-size:var(--fs-13)}
-.corp-table-v145 thead th{font-size:var(--fs-14)}
-.wish-card>.corp-card-v145 .corp-badge-v145{font-size:var(--fs-13)}
-.wish-card>.corp-card-v145 .corp-doc-v145{font-size:var(--fs-13)}
-.photo-mark-head-v147 i{font-size:13px}
-.photo-case-pics-v147 figcaption{font-size:var(--fs-13)}
-.shops-ad-v148{font-size:var(--fs-13)}
-.shops-about-v148{font-size:var(--fs-14)}
-.shops-shop-v148{font-size:var(--fs-13)}
-#home .paths-v149 button strong{font-size:16px}
-#home .paths-v149 button small{font-size:13px}
-@media(max-width:354px){#home .paths-v149 button strong{font-size:14px}
-#home .paths-v149 button small{font-size:var(--fs-13)}
+@media(max-width:354px){#home .paths-v149 button small{font-size:var(--fs-13)}
 }
-.fold149 summary{font-size:14px}
 .actions149 .btn{font-size:14px}
 .respond149 button{font-size:13px}
 .stats149 .hint149{font-size:var(--fs-14)}
 .stats149 strong{font-size:22px}
 @media(max-width:370px){#catalogRequests .respond149 button{font-size:var(--fs-13)}
 }
-.voice-local-v135 .voice-text-note-v123{font-size:var(--fs-14)}
-.voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]{font-size:inherit}
-.voice-tools-v124.voice-tools-v124 .btn.voice-go-v124{font-size:13px}
-.voice-tools-v124.voice-tools-v124 .voice-status-v124{font-size:var(--fs-13)}
-.voice-info-v136>summary{font-size:18px}
-.voice-tools-v124.voice-tools-v124 .voice-hint-v124{font-size:var(--fs-14)}
-.upd-chip-v124{font-size:var(--fs-13)}
-.upd-v124 button.upd-toggle-v124{font-size:14px}
-.upd-body-v124>p{font-size:14px}
-.upd-list-v124 dt{font-size:13px}
-.upd-tag-v124{font-size:var(--fs-13)}
-.upd-compare-row-v124 .upd-chip-v124{font-size:var(--fs-13)}
-.upd-error-v124 .mini-link{font-size:14px}
-.ideas-scope-v126 .btn{font-size:14px}
-.upload-tray-v127 button.upload-act-v127,.upload-photo-v127 button.upload-act-v127{font-size:14px}
-.upload-photo-v127 figcaption{font-size:13px}
-.voice-main-v137 .voice-time-v137{font-size:var(--fs-13)}
-.chat-input-row-v137 .dm-attachment-row label{font-size:21px}
-.chat-modal .attachment-preview-v54 span{font-size:var(--fs-13)}
-.chat-modal .attachment-preview-v54 button{font-size:22px}
-.chat-network-v137{font-size:var(--fs-13)}
-.chat-modal .upload-item-v127{font-size:var(--fs-13)}
-.chat-modal .upload-tray-v127 button.upload-act-v127[data-upload-act-v127="remove"]{font-size:22px}
 #crowd .crowd-tabs-v138 button{font-size:14px}
-@media(max-width:760px){#activity .activity-tabs-v34>.tab{font-size:max(var(--fs-13),clamp(12px,3.45vw,14px))!important}
-}
