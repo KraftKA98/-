@@ -1,0 +1,17 @@
+{
+  "name": "main: публикация только после CI (AUD-001)",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+  "bypass_actors": [{"actor_id": 15368, "actor_type": "Integration", "bypass_mode": "always"}],
+  "rules": [
+    {"type": "deletion"},
+    {"type": "non_fast_forward"},
+    {"type": "required_status_checks", "parameters": {"strict_required_status_checks_policy": false, "do_not_enforce_on_create": false, "required_status_checks": [
+      {"context": "Сборка, ссылки, синтаксис, бюджет размера", "integration_id": 15368},
+      {"context": "Модульные тесты", "integration_id": 15368},
+      {"context": "Тестовая база, права доступа (RLS), SQL-логика", "integration_id": 15368},
+      {"context": "Сквозные браузерные тесты (Chromium, WebKit/Safari, Firefox; телефон и компьютер)", "integration_id": 15368}
+    ]}}
+  ]
+}
