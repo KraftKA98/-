@@ -13,6 +13,7 @@ body:has(>.pwa-install) #profileContent>.profile-help-v154{margin-bottom:190px}
 /* 154.2: «Мой спрос» уже есть плиткой вверху (режим «Покупатель») — в сетке разделов его не повторяем.
    В режиме «Продавец» плитки нет, и кнопка в сетке остаётся. */
 #profileContent:has(.actions153 [data-work=demand]) .profile-shortcuts [data-demand-open-v151]{display:none!important}
+#profileContent .profile-shortcuts [data-demand-open-v151].dm-dup-v156{display:none!important}
 /* Разделы — компактными кнопками по ширине текста; каждая строка заполняется целиком */
 #profileContent>.profile-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 #profileContent>.profile-shortcuts>.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 1 auto;width:auto;min-width:0;min-height:44px;margin:0!important;padding:9px 12px;font-size:15px;line-height:1.2;white-space:nowrap;word-break:normal;overflow-wrap:normal;hyphens:manual;-webkit-hyphens:manual}
