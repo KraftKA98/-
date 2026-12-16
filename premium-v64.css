@@ -250,11 +250,6 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
 .home-feed-count{color:var(--muted)}
 .social-feed,#catalogRequests{display:grid;gap:16px}
 .social-feed>.card,#catalogRequests>.card{margin:0}
-.cta-v64{position:relative;margin:56px 0 8px;padding:44px 22px;border-radius:34px;text-align:center;background:linear-gradient(165deg,#e6ecd9,#f6f3e9);border:1px solid rgba(27,34,29,.06);overflow:hidden}
-.cta-v64 h2{margin:0 0 10px;font-size:clamp(30px,7vw,56px);line-height:1;letter-spacing:-.05em}
-.cta-v64 h2 em{font-family:var(--serif);font-weight:500;color:var(--forest)}
-.cta-v64 p{margin:0 auto 22px;max-width:420px;color:var(--muted)}
-.cta-v64 .want-v64{height:58px;padding:0 34px}
 .foot-v64{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;margin:26px 0 0;font-size:13px;color:#7a8477}
 .foot-v64 button{background:none;color:var(--forest);font-weight:650;font-size:13px;padding:8px 4px;border-bottom:1px solid rgba(47,74,58,.25)}
 
@@ -305,7 +300,6 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
   .social-feed>:not(.card),#catalogRequests>:not(.card){grid-column:1/-1}
   .home-search{max-width:640px}
   .catalog-tools-v37{max-width:760px}
-  .cta-v64{padding:84px 24px;border-radius:44px}
 }
 
 /* ---------- Экономия движения ---------- */
