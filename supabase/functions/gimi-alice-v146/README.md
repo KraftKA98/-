@@ -26,9 +26,9 @@
 
 ## Развёртывание
 
-Файлы `alice-core.mjs` и `data.mjs` при развёртывании подключаются из репозитория по адресу конкретного коммита
-(`https://raw.githubusercontent.com/KraftKA98/-/<коммит>/supabase/functions/gimi-alice-v146/alice-core.mjs`) и собираются внутрь функции —
-развёрнутый код совпадает с кодом этого коммита. Через Supabase CLI функция разворачивается обычным образом: `supabase functions deploy gimi-alice-v146 --no-verify-jwt`.
+С версии 3 (ГИММИ 156, AUD-006) функция развёрнута из своих файлов (`index.ts`, `alice-core.mjs`, `data.mjs`).
+Код не загружается с GitHub ни во время работы, ни при сборке. Отпечаток развёрнутой версии — в `../deployed.lock.json`.
+Через Supabase CLI функция разворачивается обычным образом: `supabase functions deploy gimi-alice-v146 --no-verify-jwt`.
 
 ## Проверка
 

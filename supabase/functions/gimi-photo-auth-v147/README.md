@@ -26,6 +26,6 @@
   Старые фото (старше суток) и фото желаний помечаются «тихо» — видны только в админке.
 
 ## Развёртывание
-`verify_jwt = false` (функция сама проверяет токен). Миграции: `20270105120000_gimmi_photo_auth_v147.sql`,
+`verify_jwt = false` (функция сама проверяет токен). С версии 3 (ГИММИ 156, AUD-006) развёрнута из своих файлов `index.ts` и `photo-core.mjs`: код не загружается с GitHub. Миграции: `20270105120000_gimmi_photo_auth_v147.sql`,
 `…130000_gimmi_photo_auth_fix_v147.sql`, `…140000_gimmi_photo_replace_v147.sql`; откат — `supabase/rollback/20270105120000_gimmi_photo_auth_v147.sql`.
 Тесты: `supabase/tests/photo_auth_v147_test.mjs`, `photo_auth_v147_client_test.mjs`, `photo_auth_v147_rls.sql`, `photo_auth_v147_browser.cjs`.

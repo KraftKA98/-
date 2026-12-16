@@ -5,9 +5,9 @@
   "release": "151.0.0",
   "functions": {
     "gimi-alice-v146": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "ezbr_sha256": "3bd60727a175cdbeb31287c154c2d9141fe064d0b75cd75c234463171dc94ded",
+      "ezbr_sha256": "2b64a331fb38501d875425ceeb7adb20ef07fad31ce8ee9e2fa1cad4fb088660",
       "note": "развёрнут загрузчик: импортирует код этой папки с raw.githubusercontent.com по коммиту d7c1c37 (код совпадает с репозиторием)"
     },
     "gimi-company-v145": {
@@ -36,9 +36,9 @@
       "ezbr_sha256": "9c0bd2be4ae31ba0d9af9e365943e795a8fadda693eb97a9f8e8dc761ff0fb87"
     },
     "gimi-photo-auth-v147": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "ezbr_sha256": "f2a4455d5715007516afeab2c5bc08be6cba5a831e6e1f0fe2b23f1f6d0ffc5e",
+      "ezbr_sha256": "3f561f07409d94e959ee9f7a6d0594a9aec1408ee47c24a6776228f4182b81e0",
       "note": "развёрнут загрузчик: импортирует код этой папки с raw.githubusercontent.com по коммиту b052c97 (код совпадает с репозиторием)"
     },
     "gimi-push-v67": {

@@ -63,6 +63,13 @@ html = html.replace(lateRun, block => `<link rel="stylesheet" media="print" onlo
 const guard = readFileSync('frame-guard-v133.js','utf8')+'\n'+readFileSync('startup.js','utf8');
 if (/<\/script/i.test(guard)) throw Error('Unsafe inline guard');
 html = html.replace('<script src="./frame-guard-v133.js"></script>', () => '<script>'+guard+'</script>');
+/* ГИММИ 156 (AUD-005): политика безопасности содержимого. Единственный источник — deploy/regru/csp.txt (на своём домене она уходит заголовком).
+   GitHub Pages заголовков не задаёт, поэтому политика ставится тегом meta первым элементом head. frame-ancestors в meta не действует:
+   от встраивания в чужие страницы защищает frame-guard. */
+const csp = readFileSync('deploy/regru/csp.txt', 'utf8').split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#') && !/^frame-ancestors\b/.test(line)).join(' ');
+if (!/object-src 'none'/.test(csp) || !/connect-src /.test(csp) || /["<>]/.test(csp)) throw Error('Unexpected CSP in deploy/regru/csp.txt');
+if (!html.includes('<meta charset="utf-8">')) throw Error('CSP: no <meta charset> in index.src.html');
+html = html.replace('<meta charset="utf-8">', () => '<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + csp + '">');
 const preloads = [...html.slice(html.indexOf('<body')).matchAll(/<script src="(\.\/bundle-\d+-[0-9a-f]{10}\.js)"><\/script>/g)].map(match => `<link rel="preload" as="script" fetchpriority="low" href="${match[1]}">`).join('');
 html = html.replace('</head>', preloads + '</head>');
 /* Встроенные скрипты и стили страницы сжимаются так же (кроме данных application/ld+json). */

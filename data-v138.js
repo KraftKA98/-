@@ -182,3 +182,29 @@ async function sellerToolV138(action,...args){
 function openSellerStatistics(){return sellerToolV138('stats')}
 function openReplyTemplates(target){return sellerToolV138('templates',target)}
 function openPrivateFloor(id){return sellerToolV138('floor',id)}
+
+// ГИММИ 156 (AUD-003): пароль из известных утечек не принимается и при регистрации, не только при смене пароля.
+// Серверная проверка Supabase доступна только на платном тарифе, поэтому проверка идёт в браузере
+// по тому же протоколу диапазонов: наружу уходят первые пять знаков хэша, а не пароль.
+// Если сервис проверки недоступен, регистрация не блокируется. Вход по паролю не проверяется.
+function guardSignupPasswordV156(){
+  if(typeof authSubmit!=='function'||authSubmit.leakGuardV156)return;
+  const base=authSubmit;
+  const guarded=async function(event){
+    const button=event?.submitter;
+    if(button?.value!=='signup'||!event?.target)return base.apply(this,arguments);
+    event.preventDefault();
+    if(button.disabled)return;
+    const password=String(new FormData(event.target).get('password')||'');
+    if(password.length<6)return base.apply(this,arguments);
+    button.disabled=true;
+    let warning='';
+    try{warning=await passwordWarningV138(password)}finally{button.disabled=false}
+    if(warning&&/утечк/.test(warning)){toast(warning);event.target.querySelector('[name=password]')?.focus();return}
+    return base.apply(this,arguments);
+  };
+  guarded.leakGuardV156=true;
+  authSubmit=guarded;
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',guardSignupPasswordV156,{once:true});
+else guardSignupPasswordV156();
