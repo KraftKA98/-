@@ -67,6 +67,11 @@
     } finally { bitmap.close?.(); }
   }
   window.gimiSafeImageV115 = safeImage;
+  /* ГИММИ 156 (AUD-017, частично): фото желаний, откликов и «Вместе дешевле» сохраняются с длинной стороной до 1280 px
+     (было 1600) — этого хватает для полноэкранного просмотра на телефоне и компьютере, файл меньше примерно на треть.
+     Уже загруженные фото не меняются. Превью 320 px пока не делаем: корзина открытая, и превью нужно удалять вместе с оригиналом при модерации,
+     замене фото и удалении аккаунта — это серверная часть (image-check, протоколы удаления). */
+  const PHOTO_SIDE_V156 = 1280;
   window.gimiVerifyPhotoV133 = async (bucket, path, actor = typeof user !== 'undefined' ? user?.id : null) => {
     if (!actor || !SHRINK_BUCKETS.has(bucket)) return { error: Error('Фотография недоступна') };
     try {
@@ -94,7 +99,7 @@
       if (staged && staged.file !== file) return { error: Error('Добавьте фотографию заново') };
       if (!staged) {
         let prepared;
-        try { prepared = await safeImage(file, bucket==='hochu-avatars'?512:1600); } catch (error) { return { error }; }
+        try { prepared = await safeImage(file, bucket==='hochu-avatars'?512:PHOTO_SIDE_V156); } catch (error) { return { error }; }
         const uploaded = await uploadBase.call(this, bucket, path, prepared, ...rest);
         if (uploaded?.error) return uploaded;
         staged = { file, uploaded }; pending.set(key, staged);
