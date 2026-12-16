@@ -18,9 +18,10 @@ async function closedAtStart(page, T) {
   assert.equal(await page.locator('#storyV64').count(), 0, T + ': старый блок «Путь желания» остался');
   assert(await page.locator('#wishFrameBtnV157').isVisible(), T + ': кнопки «Как работает ГИММИ?» не видно');
   assert.equal((await page.locator('#wishFrameBtnV157').innerText()).trim(), 'Как работает ГИММИ?');
-  /* Под закрытой кнопкой нет пустого места: следующий элемент первого экрана начинается сразу (не дальше обычного отступа сетки). */
-  const gap = await page.evaluate(() => { const b = document.getElementById('wishFrameBtnV157').getBoundingClientRect(); const hero = document.getElementById('heroV64').getBoundingClientRect(); const left = document.getElementById('wishFrameV157').parentElement.getBoundingClientRect(); return { afterBtn: left.bottom - b.bottom, heroTail: hero.bottom - Math.max(left.bottom, document.querySelector('#heroV64 .stage-v64').getBoundingClientRect().bottom) }; });
-  assert(gap.afterBtn < 2, T + ': под кнопкой есть пустое место ' + JSON.stringify(gap));
+  /* Кнопка — между описанием и полем «Хочу», во всю ширину поля; под закрытой кнопкой сразу поле, пустого места нет. */
+  const gap = await page.evaluate(() => { const b = document.getElementById('wishFrameBtnV157').getBoundingClientRect(), f = document.getElementById('wishBarV64').getBoundingClientRect(), lead = document.querySelector('#heroV64 .lead-v64').getBoundingClientRect(), hero = document.getElementById('heroV64').getBoundingClientRect(), left = document.getElementById('wishFrameV157').closest('#heroV64 > *').getBoundingClientRect(); return { above: b.top - lead.bottom, below: f.top - b.bottom, widthDiff: Math.abs(b.width - f.width), heroTail: hero.bottom - Math.max(left.bottom, document.querySelector('#heroV64 .stage-v64').getBoundingClientRect().bottom) }; });
+  assert(gap.above >= 8 && gap.above <= 28 && gap.below >= 8 && gap.below <= 28, T + ': кнопка не между описанием и полем ' + JSON.stringify(gap));
+  assert(gap.widthDiff <= 2, T + ': кнопка не во всю ширину поля ' + JSON.stringify(gap));
   assert(gap.heroTail < 60, T + ': под первым экраном пустое место ' + JSON.stringify(gap));
   /* Прокрутка не раскрывает блок. */
   for (const y of [300, 900, 1600, 0]) { await page.evaluate(v => scrollTo(0, v), y); await page.waitForTimeout(150); }

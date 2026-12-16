@@ -146,7 +146,15 @@
     host.dataset.playV157 = still ? 'still' : playing ? 'playing' : 'paused';
   }
 
+  /* Где раскрывается карточка: на телефоне — сразу под кнопкой, на компьютере — во всю ширину под первым экраном. */
+  const wide = matchMedia('(min-width:900px)');
+  function place() {
+    const hero = document.getElementById('heroV64'), left = host.closest('#heroV64 > *');
+    if (wide.matches && hero && left && left !== host) { if (panel.previousElementSibling !== left) left.after(panel); }
+    else if (panel.parentElement !== host) host.append(panel);
+  }
   function open() {
+    place();
     isOpen = true; T = 0; host.dataset.loopV157 = '0';
     still = motionOff();
     card.classList.toggle('still', still);
@@ -182,7 +190,7 @@
   pauseBtn.addEventListener('click', () => { if (playing) pause(); else play(); });
   /* Смена ширины (поворот телефона) — пересобираем сцену, не сбрасывая шаг. */
   let rt = 0, lastW = innerWidth;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!isOpen || innerWidth === lastW) return; lastW = innerWidth; build(); render(still ? 1 : cl(T)); }, 160); });
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!isOpen || innerWidth === lastW) return; lastW = innerWidth; place(); build(); render(still ? 1 : cl(T)); }, 160); });
   /* Пользователь выключил или включил анимации переключателем сайта — применяем при следующем открытии, а открытый блок перестраиваем сразу. */
   new MutationObserver(() => { if (isOpen && motionOff() !== still) { close(); open(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion-v64'] });
 
