@@ -35,15 +35,26 @@ async function scenario(browser, cfg, n) {
   const page = await st.ctx.newPage(); page.on('pageerror', e => st.pageErrors.push(e.message)); page.on('dialog', d => d.accept());
   await page.goto(ORIGIN, { waitUntil: 'load' }); await ready(page); await page.waitForTimeout(2500);
 
-  const base = await page.evaluate(() => ({ g: !!window.gData && gData.version, rpc: !!db.rpc.__gimmiV151, live: window.gimmiLiveV151?.state, keys: gData.keys(), stats: gData.stats(), dark: document.documentElement.dataset.themeV78 || '' }));
+  const base = await page.evaluate(() => ({ g: !!window.gData && gData.version, rpc: !!db.rpc.__gimmiV151, live: window.gimmiLiveV151?.state, dark: document.documentElement.dataset.themeV78 || '' }));
   check(T, 'слой данных подключён, db.rpc обёрнут', base.g === 151 && base.rpc, base);
   check(T, 'Realtime на стенде недоступен — состояние connecting/offline, сайт работает на опросах', ['connecting', 'offline'].includes(base.live), base.live);
-  check(T, 'кэш личных ответов ведётся по пользователю', base.keys.some(k => k.startsWith('u|…|rpc:')) && base.stats.entries > 0, base.keys);
   if (cfg.dark) check(T, 'тёмная тема включена', base.dark === 'dark', base.dark);
   const mark = st.log.length;
-  const coalesce = await page.evaluate(async id => { const r = await Promise.all([1, 2, 3].map(() => db.rpc('hochu_questions_v249', { p_request_id: id }))); const again = await db.rpc('hochu_questions_v249', { p_request_id: id }); return r.filter(x => !x.error).length + (again && !again.error ? 1 : 0); }, wish);
+  // Background writes may legitimately invalidate every startup entry.
+  // Check the specific read under test immediately after it resolves.
+  const cached = await page.evaluate(async id => {
+    const read = () => db.rpc('hochu_questions_v249', { p_request_id: id });
+    const concurrent = await Promise.all([read(), read(), read()]);
+    const again = await read();
+    return {
+      ok: [...concurrent, again].every(r => r && !r.error),
+      personal: gData.keys().some(k => k.startsWith('u|…|rpc:hochu_questions_v249:') && k.includes(id)),
+      count: gData.stats().entries
+    };
+  }, wish);
+  check(T, 'кэш личных ответов ведётся по пользователю', cached.personal && cached.count > 0, cached);
   const sent = st.log.slice(mark).filter(x => x === 'RPC hochu_questions_v249').length;
-  check(T, 'три одновременных вызова читающей функции и повтор в пределах TTL — один запрос к серверу', coalesce === 4 && sent === 1, { sent });
+  check(T, 'три одновременных вызова читающей функции и повтор в пределах TTL — один запрос к серверу', cached.ok && sent === 1, { sent });
   // Страницы без ошибок и без горизонтальной прокрутки
   for (const p of ['home', 'catalog', 'activity', 'inbox', 'profile', 'home']) {
     await page.evaluate(x => navigate(x), p); await page.waitForTimeout(900);
@@ -94,10 +105,16 @@ async function scenario(browser, cfg, n) {
 
   // Выход: кэш и личные ключи очищены, канал закрыт
   await page.evaluate(() => { try { localStorage.setItem('hochu_draft_v52_' + user.id + '_wish', '{"t":"черновик"}'); localStorage.setItem('gimi_offer_return_v115', '{"r":1}'); } catch {} });
+  // keys() masks account IDs. Use an independent marker to detect a stale private entry.
+  const seeded = await page.evaluate(async () => {
+    await gData.query('infra-signout-marker', async () => 'buyer', {scope:'user', ttl:60000});
+    return gData.keys().includes('u|…|infra-signout-marker');
+  });
+  check(T, 'до выхода в личном кэше есть контрольная запись', seeded);
   await page.evaluate(() => signOut()); await page.waitForTimeout(2500);
   const out = await page.evaluate(id => ({ user: typeof user !== 'undefined' && user ? user.id : null, keys: gData.keys(), draft: localStorage.getItem('hochu_draft_v52_' + id + '_wish'), ret: localStorage.getItem('gimi_offer_return_v115'), live: gimmiLiveV151.state, theme: localStorage.getItem('gimi-theme-v78') }), buyer.id);
   check(T, 'выход: пользователь сброшен', out.user === null, out.user);
-  check(T, 'выход: в кэше нет личных записей прежнего пользователя', !out.keys.some(k => k.startsWith('u|') && !k.startsWith('u|…|')) && out.keys.every(k => !k.includes(buyer.id)), out.keys);
+  check(T, 'выход: в кэше нет личных записей прежнего пользователя', !out.keys.includes('u|…|infra-signout-marker') && !out.keys.some(k => k.startsWith('u|') && !k.startsWith('u|…|')) && out.keys.every(k => !k.includes(buyer.id)), out.keys);
   check(T, 'выход: адрес возврата после входа удалён', out.ret === null, out.ret);
   check(T, 'выход: черновик пользователя на устройстве сохранён', out.draft === '{"t":"черновик"}', out.draft);
   check(T, 'выход: Realtime-канал закрыт (offline)', out.live === 'offline', out.live);
@@ -107,6 +124,8 @@ async function scenario(browser, cfg, n) {
   // Вход другим пользователем: чужие данные не видны из кэша
   await page.evaluate(async email => { const { error } = await db.auth.signInWithPassword({ email, password: 'stand-password' }); if (error) throw error; }, other.email);
   await page.waitForFunction(id => typeof user !== 'undefined' && user && user.id === id, other.id, { timeout: 15000 }); await page.waitForTimeout(2500);
+  const second = await page.evaluate(() => gData.query('infra-signout-marker', async () => 'other', {scope:'user'}));
+  check(T, 'другой аккаунт получает свой ответ по тому же ключу', second === 'other');
   const other2 = await page.evaluate(async () => { const r = await db.rpc('gimi_states_v121'); return { offers: offers.length, deals: deals.length, data: JSON.stringify(r.data || {}).length, live: gimmiLiveV151.state }; });
   check(T, 'вход другим пользователем: предложения и сделки прежнего не видны', other2.offers === 0 && other2.deals === 0, other2);
 
