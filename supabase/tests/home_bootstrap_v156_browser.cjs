@@ -35,7 +35,7 @@ async function visit(browser, origin, { who = null, init = null, block = false, 
       const api = names.filter(n => n !== 'rpc gimi_launch_v62');
       assert.deepEqual(api, ['rpc gimmi_home_bootstrap_v156'], 'гость: ' + names.join(', '));
       assert(await page.locator('#homeRequests .wish-card', { hasText: 'Стартовый запрос ' + stamp }).count() === 1, 'гость: желание в ленте');
-      assert.match(await page.locator('#sellersV142').textContent(), /^\d/, 'гость: счётчик продавцов');
+      assert.equal(await page.locator('#trustV142, #countRequests').count(), 0, 'гость: строки счётчиков нет (убрана в 156.1.4)');
       assert.deepEqual(st.pageErrors, []); assert.deepEqual(st.errors, []);
       await st.ctx.close(); console.log('ok  гость: один запрос на старте');
     }
@@ -69,7 +69,7 @@ async function visit(browser, origin, { who = null, init = null, block = false, 
     }
     { // 5. Нет функции на сервере: прежний путь, без ошибок
       const { st, page, names } = await visit(browser, origin, { block: true });
-      assert(names.includes('rest requests') && names.includes('rpc gimi_trust_stats_v142'), 'запасной путь: ' + names.join(', '));
+      assert(names.includes('rest requests'), 'запасной путь: ' + names.join(', '));
       assert(await page.locator('#homeRequests .wish-card', { hasText: 'Стартовый запрос ' + stamp }).count() === 1);
       assert.deepEqual(st.pageErrors, []);
       await st.ctx.close(); console.log('ok  без функции на сервере — прежние вызовы');

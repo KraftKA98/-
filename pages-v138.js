@@ -194,7 +194,7 @@ function pageRowsV138(page,rows){
 function pageRepaintV138(source){
   if(source==='home'){
     renderHomeFeed();
-    $('countRequests').textContent=totalWishesV138()+crowdHomeV43.length;
+    {const c=$('countRequests');if(c)c.textContent=totalWishesV138()+crowdHomeV43.length;}
   }
   else renderCatalog();
 }

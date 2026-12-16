@@ -130,7 +130,7 @@ header #unreadBadge{font-size:var(--fs-13)}
 .guest-bar-v121 p{font-size:14px}
 .guest-ask-v121 p{font-size:14px}
 .verified-v140{font-size:var(--fs-13)}
-.trust-v142{font-size:max(var(--fs-13),clamp(11px,3.1vw,13px))}
+
 @media(max-width:354px){#home .paths-v149 button small{font-size:var(--fs-13)}
 }
 .actions149 .btn{font-size:14px}
