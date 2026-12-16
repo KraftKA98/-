@@ -1,0 +1,56 @@
+// ГИММИ 156.2: новая сборка сразу после открытия. Если человек ещё ничего не трогал — страница один раз тихо
+// перезагружается (без повторов по кругу); если уже начал пользоваться — показывается прежняя плашка «Вышло обновление».
+// Запуск: STAND_DB=gimi_ci STAND_PORT=8792 node supabase/tests/autoupdate_v156_browser.cjs
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const S = require('./stand.cjs');
+
+async function open(browser, origin, desktop) {
+  const st = await S.openBrowser(browser, { origin, desktop });
+  const page = await st.ctx.newPage();
+  const errors = []; page.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
+  let loads = 0; page.on('load', () => { loads += 1; });
+  /* Сервер «выпустил» новую сборку: в манифесте другой файл. */
+  await page.route(/version\.json\?update-v152=/, async route => {
+    const res = await route.fetch(); const body = (await res.text()).replace(/bundle-3-[0-9a-f]{10}\.js/g, 'bundle-3-0123456789.js');
+    await route.fulfill({ response: res, body });
+  });
+  return { st, page, errors, loads: () => loads };
+}
+
+(async () => {
+  const port = Number(process.env.STAND_PORT || 9162), origin = 'http://localhost:' + port + '/';
+  const server = await S.serve(port);
+  const browser = await chromium.launch();
+  try {
+    for (const desktop of [false, true]) {
+      const T = desktop ? 'компьютер' : 'телефон';
+      /* 1. Открыл и ничего не трогает — одна тихая перезагрузка, затем плашка (по кругу не перезагружается). */
+      {
+        const o = await open(browser, origin, desktop);
+        await o.page.goto(origin, { waitUntil: 'load' });
+        await o.page.waitForTimeout(9000);
+        assert.equal(o.loads(), 2, T + ': ожидалась ровно одна тихая перезагрузка, загрузок ' + o.loads());
+        assert.equal(await o.page.locator('#updateV152').count(), 1, T + ': после перезагрузки нет плашки');
+        await o.page.waitForTimeout(3000);
+        assert.equal(o.loads(), 2, T + ': перезагрузки пошли по кругу');
+        assert.deepEqual(o.errors, []);
+        await o.st.ctx.close();
+        console.log('ok  ' + T + ': не трогал — одна тихая перезагрузка, без повторов');
+      }
+      /* 2. Уже начал пользоваться — страница не перезагружается, видна плашка «Вышло обновление». */
+      {
+        const o = await open(browser, origin, desktop);
+        await o.page.goto(origin, { waitUntil: 'load' });
+        await o.page.locator('#wishInputV64').click();
+        await o.page.waitForTimeout(6000);
+        assert.equal(o.loads(), 1, T + ': страница перезагрузилась, хотя человек уже начал пользоваться');
+        assert.equal(await o.page.locator('#updateV152').count(), 1, T + ': нет плашки «Вышло обновление»');
+        assert.deepEqual(o.errors, []);
+        await o.st.ctx.close();
+        console.log('ok  ' + T + ': начал пользоваться — без перезагрузки, плашка');
+      }
+    }
+  } finally { await browser.close(); server.close(); }
+  console.log('autoupdate_v156: все проверки пройдены');
+})().catch(e => { console.error(e); process.exit(1); });

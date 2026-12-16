@@ -22,9 +22,23 @@
       if (!Array.isArray(assets) || !assets.length || !assets.every(a=>typeof a==='string' && a.match(NAME)?.[0]===a)) return;
       const fresh=build+':'+names(assets);
       const local=document.querySelector('meta[name=gimmi-build]')?.content+':'+loaded;
-      if(fresh!==local&&fresh!==offered)show(fresh);
+      if(fresh!==local&&fresh!==offered){if(!await quiet(fresh))show(fresh)}
       } finally {clearTimeout(timer)}
     } catch { /* нет сети — проверим при следующем возвращении */ } finally { busy = false; }
+  }
+
+  /* ГИММИ 156.2: новая сборка найдена сразу после открытия, а человек ещё ничего не трогал, — тихо перезагружаем
+     один раз на эту сборку (сначала просим браузер подтянуть новый служебный скрипт). Иначе — прежняя плашка. */
+  const opened = Date.now();
+  let touched = false;
+  for (const type of ['pointerdown', 'keydown', 'input', 'touchstart', 'wheel']) addEventListener(type, () => { touched = true; }, { capture: true, passive: true, once: true });
+  async function quiet(fresh) {
+    if (touched || Date.now() - opened > 15000 || document.querySelector('#overlay.show') || document.getElementById('wishInputV64')?.value) return false;
+    try { if (sessionStorage.getItem('gimmi-autoreload-v156') === fresh) return false; sessionStorage.setItem('gimmi-autoreload-v156', fresh); } catch { return false; }
+    try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await Promise.race([reg.update(), new Promise(r => setTimeout(r, 4000))]); } catch { /* без служебного скрипта — просто перезагрузка */ }
+    if (touched) return false;
+    location.reload();
+    return true;
   }
 
   function show(fresh) {
@@ -59,4 +73,6 @@
   // ГИММИ 156: служебный скрипт открыл страницу из кэша и в фоне получил новую сборку — проверяем сразу.
   try { navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type === 'gimmi-update-v156') check(true); }); } catch { /* без служебного скрипта — по расписанию */ }
   window.updateV152 = { check: () => check(true) };
+  // ГИММИ 156.2: первая проверка — сразу после открытия, а не через несколько минут.
+  setTimeout(() => check(true), 2500);
 })();

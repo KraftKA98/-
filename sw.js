@@ -9,7 +9,7 @@
      в кэше нет — как раньше, сначала сеть;
    • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
      другие страницы — offline.html. */
-const VERSION = 'gimi-pwa-3d2007a5981bfde5';
+const VERSION = 'gimi-pwa-16fb0989775862a7';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 /* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
 const BUNDLE = /(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-2\.119\.2\.js|fonts\/[\w.-]+\.woff2)/g;
@@ -71,7 +71,9 @@ async function complete(cache, html) {
 const buildOf = html => (String(html).match(/<meta name="gimmi-build" content="([0-9a-f]{16})">/) || [])[1] || '';
 
 self.addEventListener('install', event => {
-  event.waitUntil(precache());
+  /* ГИММИ 156.2: новая версия служебного скрипта включается сразу, не дожидаясь закрытия всех вкладок, —
+     иначе на iPhone (вкладки живут неделями) прежняя оболочка открывалась бы снова и снова. */
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => (key.startsWith('hochu-pwa-') || key.startsWith('gimi-pwa-')) && key !== VERSION).map(key => caches.delete(key)))).then(() => self.clients.claim()));
@@ -100,6 +102,10 @@ async function shell(event) {
   const cache = await caches.open(VERSION);
   const cached = await cache.match(shellKey());
   const html = cached ? await cached.clone().text() : '';
+  /* Оболочка в кэше от другой сборки (фоновое обновление не успело) — сначала сеть, кэш только без сети. */
+  if (cached && buildOf(html) && 'gimi-pwa-' + buildOf(html) !== VERSION) {
+    try { return await refreshShell(event.request, null); } catch { return cached; }
+  }
   if (cached && await complete(cache, html)) {
     event.waitUntil(refreshShell(event.request, html).catch(() => {}));
     return cached;
