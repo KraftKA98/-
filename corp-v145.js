@@ -67,12 +67,13 @@ if (typeof document !== 'undefined') (() => {
   async function loadSettings(force = false) {
     if (!ready()) return settings;
     if (settings && !force && Date.now() - settingsAt < 600000) return settings;
-    try { const { data, error } = await db.rpc('gimi_corp_settings_v145'); if (!error && data) { settings = data; settingsAt = Date.now(); } } catch { /* без настроек акцент и подсказки просто не показываются */ }
+    const stamp=accountStampV29();
+    try { const { data, error } = await db.rpc('gimi_corp_settings_v145'); if (!accountCurrentV29(stamp)) return null; if (!error && data) { settings = data; settingsAt = Date.now(); } } catch { /* без настроек акцент и подсказки просто не показываются */ }
     return settings;
   }
   document.addEventListener('gimmi:account',()=>{
     corp.clear();extras.clear();loadedFor=null;loadedAt=0;filter='';
-    settings=null;settingsAt=0;
+    settings=null;settingsAt=0;bannerCheckedAt=0;
     schedulePaint();
   });
   async function loadCorp(ids = null) {
@@ -394,13 +395,30 @@ if (typeof document !== 'undefined') (() => {
     return `<span class="corp-doc-v145">${vatText(x.vat)}</span>${d ? `<span class="corp-doc-v145">${esc(d)}</span>` : ''}${x.sample ? '<span class="corp-doc-v145">Пришлю образец</span>' : ''}${x.logo ? `<span class="corp-doc-v145">Логотип${x.logo_price != null ? ' +' + esc(rub(x.logo_price)) : ''}</span>` : ''}${x.pack ? '<span class="corp-doc-v145">Упаковка</span>' : ''}${x.file ? `<button type="button" class="mini-link" data-corp-download-v145="${esc(x.file.path)}" data-name="${esc(x.file.name)}">📎 Коммерческое предложение</button>` : ''}${x.comment ? `<span class="corp-comment-v145">${esc(x.comment)}</span>` : ''}`;
   }
   /* Сведения подгружаются сами: при первом показе, после смены аккаунта и не реже раза в две минуты. */
+  // The settings affect only the seasonal accent here. Forms request them directly.
+  const businessEntry = document.querySelector('.home-paths-v32 [data-corp-open-v145]');
+  let bannerNear = !('IntersectionObserver' in window), bannerCheckedAt = 0;
+  if (businessEntry && !bannerNear) {
+    const observer = new IntersectionObserver(([entry]) => {
+      bannerNear = entry.isIntersecting;
+      if (bannerNear) schedulePaint();
+    }, {rootMargin: '120px'});
+    observer.observe(businessEntry);
+  }
   let loadedAt = 0, loading = false;
   function ensure(force = false) {
-    if (!ready() || loading) return;
+    if (!ready()) return;
+    if (businessEntry && bannerNear && Date.now()-bannerCheckedAt >= 120000) {
+      bannerCheckedAt=Date.now();
+      void loadSettings().then(highlightBusiness);
+    }
+    // A guest with an empty feed has no cards to decorate. The catalog and
+    // authenticated workflows still prepare the full corporate filter.
+    if (loading || (!user && !requests.length && mode==='home' && !document.querySelector('[data-wish-id]'))) return;
     const key = (typeof user !== 'undefined' && user?.id) || 'guest';
     if (loadedFor === key && Date.now() - loadedAt < (force ? 15000 : 120000)) return;
     loading = true; loadedFor = key; loadedAt = Date.now();
-    void Promise.all([loadCorp(), loadSettings()]).finally(() => { loading = false; schedulePaint(); });
+    void loadCorp().finally(() => { loading = false; schedulePaint(); });
   }
   function paint() {
     paintTimer = 0;
