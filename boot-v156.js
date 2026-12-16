@@ -125,13 +125,28 @@
   /* Смена аккаунта (next — id нового или null): чужие данные сбрасываются целиком. Первое определение аккаунта после
      загрузки (тот же вошедший, с чьим токеном ушёл запрос) их не сбрасывает. */
   function drop(next) {
+    if (next !== undefined) unkeep(next);
     if (next !== undefined && state && state.uid === next) return;
     state = null;
     forget();
   }
   /* Изменяющее действие: сохранённая копия устарела. Ответы этой страницы живут не дольше CLAIM_MS и выдаются один раз. */
   function forget() { try { W.sessionStorage.removeItem(KEY); } catch { /* хранилище недоступно — ожидаемо */ } }
-  W.homeBootV156 = { feed, claim, drop, forget, later, stats: () => ({ uid: state ? state.uid : undefined, fresh: !!(state && state.fresh), ready: !!(state && state.data), used: state ? [...state.used] : [] }) };
+  /* AUD-015: последняя первая страница ленты на случай запуска без сети (до 7 дней, только для того же аккаунта).
+     Это те же открытые желания, что видны в ленте; при смене аккаунта копия удаляется. */
+  const OFFLINE = 'gimmi_feed_v156', OFFLINE_MS = 7 * 86400000;
+  function keep(uid, rows, total) {
+    try { if (Array.isArray(rows) && rows.length) W.localStorage.setItem(OFFLINE, JSON.stringify({ uid: uid || null, at: Date.now(), rows: rows.slice(0, 40), total: Number(total) || rows.length })); } catch { /* нет места — без копии */ }
+  }
+  function offline(uid) {
+    try {
+      const saved = JSON.parse(W.localStorage.getItem(OFFLINE) || 'null');
+      if (saved && saved.uid === (uid || null) && Date.now() - saved.at < OFFLINE_MS && Array.isArray(saved.rows) && saved.rows.length) return { rows: saved.rows, total: Number(saved.total) || saved.rows.length, at: saved.at };
+    } catch { /* нет копии */ }
+    return null;
+  }
+  function unkeep(uid) { try { const saved = JSON.parse(W.localStorage.getItem(OFFLINE) || 'null'); if (saved && saved.uid !== (uid || null)) W.localStorage.removeItem(OFFLINE); } catch { /* нет копии */ } }
+  W.homeBootV156 = { feed, claim, drop, forget, later, keep, offline, stats: () => ({ uid: state ? state.uid : undefined, fresh: !!(state && state.fresh), ready: !!(state && state.data), used: state ? [...state.used] : [] }) };
   document.addEventListener('gimmi:refreshed', () => { if (state) state.used.add('feed'); });
   start();
 })();
