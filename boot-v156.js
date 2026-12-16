@@ -86,6 +86,7 @@
     return part && Array.isArray(part.rows) && Number.isFinite(Number(part.total)) ? { rows: part.rows, total: Number(part.total) } : null;
   }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const pageReady = () => document.readyState !== 'loading' ? Promise.resolve() : new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
   /* Ответ для вызова db.rpc(fn, args) из стартового запроса или null (тогда — обычный вызов). */
   function claim(fn, args) {
     const run = state;
@@ -116,7 +117,9 @@
     }
     if (!pick || (once && run.used.has(once))) return null;
     if (once) run.used.add(once);
-    return run.promise.then(data => {
+    // Готовый ответ отдаём не раньше, чем выполнятся все скрипты страницы: обычный вызов тоже не успел бы раньше,
+    // а модули, которые рисуют ответ, могут опираться на функции из скриптов ниже по странице.
+    return Promise.all([run.promise, pageReady()]).then(([data]) => {
       if (!data || state !== run || (!common && run.uid !== currentUid())) return null;
       const value = pick(data);
       return value === null || value === undefined ? null : { data: value, error: null, count: null, status: 200, statusText: 'OK' };
