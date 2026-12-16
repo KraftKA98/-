@@ -42,9 +42,9 @@
       "note": "развёрнут загрузчик: импортирует код этой папки с raw.githubusercontent.com по коммиту b052c97 (код совпадает с репозиторием)"
     },
     "gimi-push-v67": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "ezbr_sha256": "24aaaf0f98badbcc184fa383df481ad982a51c957afed46c57770cdbe53ca443"
+      "ezbr_sha256": "3a46f5243e740d8808e4ffd0d8df69a84db0bd43a2ae32dfbb2dd831b9aba074"
     },
     "gimi-social-login-v73": {
       "version": 2,
