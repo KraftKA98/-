@@ -6,7 +6,7 @@
    Продавец без команды ничего нового не видит. */
 (() => {
   'use strict';
-  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const safe = gimmiCore.esc;
   const say = text => { if (typeof toast === 'function') toast(text); };
   const me = () => typeof user !== 'undefined' && user ? user.id : null;
   const TASKS = [['chat', 'Переписка', 'читает и пишет в диалоге этой сделки от имени магазина'], ['prepare', 'Подготовка', 'отмечает, что заказ готов к передаче или работа начата'], ['handout', 'Выдача заказа', 'отмечает, что заказ передан или работа выполнена']];
@@ -138,7 +138,7 @@
     try {
       if (boardShop === null && typeof enterViewV50 === 'function' && !viewRestoringV50 && viewCurrentV50?.key !== 'deal-flow:' + id
           && document.querySelector(`#dealFlowPanel [data-team-v120="${CSS.escape(id)}"]`) && typeof openDealFlow === 'function') enterViewV50('deal-flow:' + id, () => openDealFlow(id));
-    } catch {}
+    } catch (e) { reportError('caught_error', 'team-v120', 'enterDeal', e); }
     view('team-assign:' + id, () => openAssign(id, boardShop));
     modal({ title: 'Ответственный сотрудник', body: '<section class="team-assign-v120" data-team-assign-v120><p class="loader">Загрузка…</p></section>' });
     const host = document.querySelector('#modal [data-team-assign-v120]'), who = me();
@@ -181,7 +181,7 @@
         if (boardShop !== null && !document.querySelector('#modal [data-team-board-v120]')) openBoard(boardShop); else paintDeal(id);
       } catch (problem) {
         if (me() !== who || !form.isConnected) return;
-        if (problem?.code === '40001') { try { states.set(id, await rpc('get', { deal_id: id })); } catch {} }
+        if (problem?.code === '40001') { try { states.set(id, await rpc('get', { deal_id: id })); } catch (e) { reportError('caught_error', 'team-v120', 'reloadState', e); } }
         error.textContent = reason(problem); error.hidden = false;
         delete form.dataset.busy; submit.disabled = false; submit.textContent = label;
       }
@@ -382,7 +382,7 @@
       if (noticeId && typeof db !== 'undefined') await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', noticeId).is('read_at', null);
       if (typeof notifications !== 'undefined') { const row = notifications.find(n => n.id === noticeId); if (row && !row.read_at) row.read_at = new Date().toISOString(); }
       if (typeof updateBadge === 'function') updateBadge();
-    } catch {}
+    } catch (e) { reportError('caught_error', 'team-v120', 'markNotice', e); }
   }
   window.gimiTeamNoticeV120 = async function (offerId, noticeId, chat) {
     const who = me();
@@ -429,7 +429,7 @@
         host.prepend(card);
         card.querySelector('[data-team-hub=tasks]')?.addEventListener('click', () => openTasks());
         card.querySelector('[data-team-hub=board]')?.addEventListener('click', () => openBoard(''));
-      } catch {}
+      } catch (e) { reportError('caught_error', 'team-v120', 'hubButtons', e); }
       return result;
     };
   }

@@ -6,7 +6,7 @@
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const signedIn = () => typeof user !== 'undefined' && !!user;
   const overlayOpen = () => !!document.getElementById('overlay')?.classList.contains('show');
-  const safe = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safe = gimmiCore.esc;
   const preview = title => { const text = String(title || '').replace(/\s+/g, ' ').trim(); return text.length > 60 ? text.slice(0, 57).trimEnd() + '…' : text; };
   function read() {
     try {

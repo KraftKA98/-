@@ -16,7 +16,7 @@
   if (!U) return;
 
   const NBSP = ' ';
-  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safe = gimmiCore.esc;
   const tpl = html => { const t = document.createElement('template'); t.innerHTML = html; return t; };
   const me = () => (typeof user !== 'undefined' && user ? user.id : null);
   const list = name => { try { return name === 'offers' ? offers : name === 'requests' ? requests : deals; } catch { return []; } };
@@ -26,7 +26,7 @@
   const day = text => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(text || '')); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
   const stamp = () => { try { return accountStampV29(); } catch { return String(me()); } };
   const current = value => { try { return accountCurrentV29(value); } catch { return value === String(me()); } };
-  const view = (key, open) => { try { if (typeof enterViewV50 === 'function') enterViewV50(key, open); } catch {} };
+  const view = (key, open) => { try { if (typeof enterViewV50 === 'function') enterViewV50(key, open); } catch (e) { reportError('caught_error', 'summary-v122', 'view', e); } };
   const say = text => { try { toast(text); } catch {} };
   const uuid = () => { try { if (crypto.randomUUID) return crypto.randomUUID(); } catch {} const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`; };
 
@@ -110,7 +110,7 @@
     const blockers = blockersOf(ctx, o);
     const changed = ctx?.was ? diffMarkup(forDiff(ctx.was, terms), forDiff(terms), r.category, n, 'Что изменилось') : '';
     let status = '';
-    try { if (typeof offerStatusMarkupV55 === 'function') status = offerStatusMarkupV55({ ...o, price: terms.price, description: terms.description, valid_until: terms.valid_until || o.valid_until }); } catch {}
+    try { if (typeof offerStatusMarkupV55 === 'function') status = offerStatusMarkupV55({ ...o, price: terms.price, description: terms.description, valid_until: terms.valid_until || o.valid_until }); } catch (e) { reportError('caught_error', 'summary-v122', 'offerStatus', e); }
     const goods = v.goods, loose = !v.clear || v.total.totalKop === null;
     return `<h3 id="summaryTitleV122">${safe(r.title)}</h3>
       ${ctx?.state ? `<p class="small muted" data-summary-seller-v122>Продавец: ${safe(ctx.state.seller_name)}</p>` : ctx && !ctx.failed && !unavailable ? '<p class="small muted" data-summary-seller-v122>Продавец: имя загружается…</p>' : ''}
@@ -149,7 +149,7 @@
       blocked ? button.setAttribute('aria-describedby', 'summaryTitleV122') : button.removeAttribute('aria-describedby');
     }
     alertBox(document.querySelector('.overlay.show #modal [data-summary-error-v122]'), ctx.failed || '');
-    try { U.refresh(); } catch {}
+    try { U.refresh(); } catch (e) { reportError('caught_error', 'summary-v122', 'refresh', e); }
   }
   /* Принять ответ сервера: запомнить показанную версию; если она отличается от прежней — показать «было → стало». */
   function takeState(ctx, state, renewed) {
@@ -217,7 +217,7 @@
         document.querySelector('.overlay.show #modal [data-summary-changed-v122]')?.scrollIntoView({ block: 'nearest' });
       } catch (problem) {
         if (sel !== ctx) return;
-        if (String(problem?.code) === '23505') { try { await refreshAll(); } catch {} alertBox(error, 'Продавец по этому желанию уже выбран.', ` <button type="button" class="mini-link" onclick="closeModal();showRequest('${safe(list('offers').find(x => x.id === id)?.request_id || '')}')">Открыть желание</button>`); }
+        if (String(problem?.code) === '23505') { try { await refreshAll(); } catch (e) { reportError('caught_error', 'summary-v122', 'refreshAll', e); } alertBox(error, 'Продавец по этому желанию уже выбран.', ` <button type="button" class="mini-link" onclick="closeModal();showRequest('${safe(list('offers').find(x => x.id === id)?.request_id || '')}')">Открыть желание</button>`); }
         else alertBox(error, offline(problem) ? 'Нет связи с сервером: выбор не отправлен или ответ не дошёл. Нажми «Выбрать продавца» ещё раз — вторая сделка не появится.' : 'Не удалось выбрать продавца: ' + explain(problem, true));
       } finally {
         ctx.busy = false;
@@ -239,7 +239,7 @@
     if (!state?.deal_id) return state;
     dealStates.set(state.deal_id, state);
     const d = dealOf(state.deal_id);
-    if (d && (d.offer_price == null || U.kop(Number(d.offer_price).toFixed(2)) !== U.kop(Number(state.price).toFixed(2)) || (d.offer_description ?? '') !== (state.description ?? ''))) { d.offer_price = Number(state.price); d.offer_description = state.description; try { U.refresh(); } catch {} }
+    if (d && (d.offer_price == null || U.kop(Number(d.offer_price).toFixed(2)) !== U.kop(Number(state.price).toFixed(2)) || (d.offer_description ?? '') !== (state.description ?? ''))) { d.offer_price = Number(state.price); d.offer_description = state.description; try { U.refresh(); } catch (e) { reportError('caught_error', 'summary-v122', 'refresh', e); } }
     return state;
   }
   async function dealGet(id) { return keep(await call('gimi_deal_terms_v122', 'get', { deal_id: id })); }
@@ -301,11 +301,11 @@
       try {
         const team = document.querySelector('.overlay.show #modal [data-team-deal-v120]'), facts = team?.querySelector('.team-facts-v120'), key = typeof viewCurrentV50 !== 'undefined' ? String(viewCurrentV50?.key || '') : '';
         if (facts && key.startsWith('team-deal:') && !team.querySelector('[data-deal-terms-v122]')) facts.insertAdjacentHTML('afterend', termsBlock(key.slice(10)));
-      } catch {}
+      } catch (e) { reportError('caught_error', 'summary-v122', 'termsBlock', e); }
       for (const host of document.querySelectorAll('#dealFlowPanel [data-deal-terms-v122]:not([data-loaded-v122]), #modal [data-team-deal-v120] [data-deal-terms-v122]:not([data-loaded-v122])')) void loadDealTerms(host);
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
-  const reopenDeal = id => { try { return openDealFlow(id); } catch {} };
+  const reopenDeal = id => { try { return openDealFlow(id); } catch (e) { reportError('caught_error', 'summary-v122', 'reopenDeal', e); } };
 
   /* ---------- Продавец: предложить новые условия ---------- */
   const draft = { key: null, deal: null };
@@ -379,7 +379,7 @@
     if (draft.deal !== id || !draft.key) { draft.deal = id; draft.key = uuid(); }
     host.innerHTML = proposeMarkup(s);
     const form = host.querySelector('form'), error = form.querySelector('[data-terms-error-v122]'), button = form.querySelector('[data-terms-send-v122]');
-    const sync = () => { try { syncTerms(form, s); } catch {} };
+    const sync = () => { try { syncTerms(form, s); } catch (e) { reportError('caught_error', 'summary-v122', 'syncTerms', e); } };
     form.addEventListener('input', sync); form.addEventListener('change', sync); sync();
     form.addEventListener('submit', async event => {
       event.preventDefault();

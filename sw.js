@@ -1,54 +1,136 @@
-/* ГИММИ 156 (AUD-027): VERSION пишет build.mjs из отпечатка сборки — вручную не менять. Личные данные и ответы API не кэшируются. */
-const VERSION = 'gimi-pwa-v155-20261216a';
-const SHELL = new URL('./', self.registration.scope).href;
+/* VERSION пишет build.mjs из отпечатка сборки (ГИММИ 156, AUD-027) — вручную не менять. Личные данные и ответы API не кэшируются.
+   ГИММИ 156 (AUD-015):
+   • при установке в кэш кладутся оболочка (index.html) и все собранные файлы из version.json — следующий запуск не ждёт сети;
+   • собранные файлы (bundle-*), шрифты, клиент Supabase и разделы, загружаемые по требованию (file.js?v=<сборка>), —
+     «сначала кэш»: в их адресе есть отпечаток содержимого или номер сборки;
+   • главная страница (оболочка) — «кэш, затем обновление в фоне»: если все её файлы есть в кэше, она открывается сразу,
+     а свежая версия загружается параллельно; когда вышла новая сборка, вкладка получает сообщение и показывает
+     прежнюю плашку «Вышло обновление» (update-v152.js, проверка по version.json). Если хоть одного файла оболочки
+     в кэше нет — как раньше, сначала сеть;
+   • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
+     другие страницы — offline.html. */
+const VERSION = 'gimi-pwa-v156-20261216a';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
-/* Без сети: главная из кэша, если в кэше есть все её собранные файлы (иначе страница сломается), а не только заглушка. */
-async function offlinePage(url) {
-  const cache = await caches.open(VERSION);
-  const fallback = () => caches.match(new URL('./offline.html', self.registration.scope));
-  if (![SHELL, SHELL + 'index.html'].includes(url.origin + url.pathname)) return fallback();
-  const shell = await cache.match(SHELL);
-  if (!shell) return fallback();
-  const html = await shell.clone().text();
-  const files = [...new Set(html.match(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-[\d.]+\.js/g) || [])];
-  for (const file of files) if (!(await cache.match(new URL('./' + file, self.registration.scope).href))) return fallback();
-  return shell;
+/* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
+const BUNDLE = /(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-2\.119\.2\.js|fonts\/[\w.-]+\.woff2)/g;
+const IMMUTABLE = /\/(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|fonts\/[\w.-]+\.woff2|vendor\/supabase-js-2\.119\.2\.js)$/;
+const LAZY = /\/[\w.-]+\.js$/;
+const at = path => new URL(path, self.registration.scope).href;
+const shellKey = () => at('./');
+const isShell = url => url.href.split(/[?#]/)[0] === shellKey() || url.href.split(/[?#]/)[0] === at('./index.html');
+const usable = response => !!response && response.ok && !response.redirected && response.type === 'basic';
+const htmlOf = response => /text\/html/i.test(response.headers.get('content-type') || '');
+const bundlesIn = html => [...new Set(String(html).match(BUNDLE) || [])];
+
+async function put(cache, url, response) {
+  try { await cache.put(url, response); } catch { /* нет места — ответ всё равно отдаём */ }
 }
+/* Загрузить в кэш файлы, которых там ещё нет. Ошибки не мешают установке и работе. */
+async function fill(cache, names) {
+  await Promise.allSettled(names.map(async name => {
+    const url = at('./' + name);
+    if (await cache.match(url)) return;
+    const response = await fetch(url, { credentials: 'same-origin' });
+    if (usable(response) && !htmlOf(response)) await put(cache, url, response);
+  }));
+}
+/* Старые собранные файлы и разделы прежних сборок больше не нужны: оставляем то, что упоминают текущая и предыдущая оболочки. */
+async function trim(cache, keep, build) {
+  const names = new Set(keep);
+  for (const request of await cache.keys()) {
+    const url = new URL(request.url);
+    const bundle = url.pathname.match(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)$/);
+    if (bundle && !names.has(bundle[0])) await cache.delete(request);
+    else if (build && /^\?v=[0-9a-f]{16}$/.test(url.search) && url.search !== '?v=' + build) await cache.delete(request);
+  }
+}
+async function precache() {
+  const cache = await caches.open(VERSION);
+  await cache.addAll(ASSETS);
+  try {
+    const [manifest, shell] = await Promise.all([
+      fetch(at('./version.json'), { cache: 'no-store', credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)),
+      fetch(shellKey(), { cache: 'no-cache', credentials: 'same-origin' })
+    ]);
+    const names = Array.isArray(manifest && manifest.assets) ? manifest.assets.filter(name => typeof name === 'string' && /^bundle-\d+-[0-9a-f]{10}\.(?:js|css)$/.test(name)) : [];
+    if (usable(shell) && htmlOf(shell)) {
+      const html = await shell.clone().text();
+      const need = bundlesIn(html);
+      await fill(cache, [...new Set([...need, ...names])]);
+      // Оболочку сохраняем, только если все её файлы уже в кэше — иначе без сети она бы не открылась.
+      if (await complete(cache, html)) await put(cache, shellKey(), shell);
+    } else await fill(cache, names);
+  } catch { /* нет сети или нет сборки — оболочка сохранится при первом открытии */ }
+}
+async function complete(cache, html) {
+  const names = bundlesIn(html);
+  if (!names.length) return false;                   // исходники без сборки: работаем как раньше
+  for (const name of names) if (!await cache.match(at('./' + name))) return false;
+  return true;
+}
+const buildOf = html => (String(html).match(/<meta name="gimmi-build" content="([0-9a-f]{16})">/) || [])[1] || '';
+
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS)));
+  event.waitUntil(precache());
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => (key.startsWith('hochu-pwa-') || key.startsWith('gimi-pwa-')) && key !== VERSION).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
+
+/* Свежая оболочка из сети: сохраняется вместе со своими файлами; о новой сборке сообщаем открытым вкладкам. */
+async function refreshShell(request, servedHtml) {
+  const response = await fetch(request, { cache: 'no-cache' });
+  if (!usable(response) || !htmlOf(response) || !isShell(new URL(response.url))) return response;
+  const copy = response.clone();
+  (async () => {
+    const cache = await caches.open(VERSION);
+    const html = await copy.clone().text();
+    await fill(cache, bundlesIn(html));
+    if (!await complete(cache, html)) return;
+    await put(cache, shellKey(), copy);
+    const build = buildOf(html), before = servedHtml === null ? '' : buildOf(servedHtml);
+    await trim(cache, [...bundlesIn(html), ...bundlesIn(servedHtml || '')], build);
+    if (servedHtml !== null && build && before && build !== before) {
+      for (const client of await self.clients.matchAll({ type: 'window' })) client.postMessage({ type: 'gimmi-update-v156', build });
+    }
+  })().catch(() => {});
+  return response;
+}
+async function shell(event) {
+  const cache = await caches.open(VERSION);
+  const cached = await cache.match(shellKey());
+  const html = cached ? await cached.clone().text() : '';
+  if (cached && await complete(cache, html)) {
+    event.waitUntil(refreshShell(event.request, html).catch(() => {}));
+    return cached;
+  }
+  try { return await refreshShell(event.request, null); }
+  catch { return cached || (await caches.match(at('./offline.html'))) || Response.error(); }
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request,{cache:"no-cache"}).then(response => {
-      /* Последняя загруженная главная — для открытия без сети. Страница одинакова для всех: личных данных в ней нет. */
-      if (response.ok && !response.redirected && [SHELL, SHELL + 'index.html'].includes(url.origin + url.pathname)) {
-        const copy = response.clone();
-        caches.open(VERSION).then(cache => cache.put(SHELL, copy)).catch(()=>{});
-      }
-      return response;
-    }).catch(() => offlinePage(url)));
+    event.respondWith(isShell(url) ? shell(event) : fetch(request, { cache: 'no-cache' }).catch(() => caches.match(at('./offline.html'))));
     return;
   }
-  /* Собранные файлы содержат отпечаток содержимого в имени, шрифты не меняются — берём из кэша, сеть только при первом обращении. */
-  if (/\/(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|fonts\/[\w.-]+\.woff2|vendor\/supabase-js-2\.119\.2\.js)$/.test(url.pathname)) {
+  /* Собранные файлы содержат отпечаток содержимого в имени, шрифты не меняются, разделы по требованию запрашиваются
+     с номером сборки — берём из кэша, сеть только при первом обращении. */
+  if (IMMUTABLE.test(url.pathname) || (LAZY.test(url.pathname) && /^\?v=[0-9a-f]{16}$/.test(url.search))) {
     event.respondWith(caches.open(VERSION).then(async cache => {
       const hit = await cache.match(request);
       if (hit) return hit;
       const response = await fetch(request);
-      if (response.ok && !response.redirected && !/text\/html/i.test(response.headers.get('content-type') || '')) {
-        cache.put(request, response.clone()).catch(()=>{}); // quota must not block a valid response
+      if (response.ok && !response.redirected && !htmlOf(response)) {
+        cache.put(request, response.clone()).catch(() => {}); // quota must not block a valid response
       }
       return response;
     }));
     return;
   }
-  if (ASSETS.some(path => url.href === new URL(path, self.registration.scope).href)) {
+  if (ASSETS.some(path => url.href === at(path))) {
     event.respondWith(caches.match(request).then(cached => cached || fetch(request)));
   }
 });
@@ -57,7 +139,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(data.title || 'ГИММИ', {
+  event.waitUntil(self.registration.showNotification(data.title || 'Гимми', {
     body: data.body || '',
     icon: './icon/icon-192.png',
     badge: './icon/icon-192.png',

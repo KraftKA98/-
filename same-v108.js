@@ -6,7 +6,7 @@
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const KEY = 'gimi_same_return_v108';
   const signedIn = () => typeof user !== 'undefined' && !!user;
-  const safe = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safe = gimmiCore.esc;
   const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
   function cityWhere(city) {
     const name = String(city || '').trim();
@@ -99,9 +99,9 @@
     const base = showRequest;
     showRequest = function (id) {
       const result = base.apply(this, arguments);
-      try { addButton(id); } catch {}
+      try { addButton(id); } catch (e) { reportError('caught_error', 'same-v108', 'addButton', e); }
       /* Экран желания перестраивается чуть позже: ставим кнопку перед «Ещё действия», где раньше была «Хочу то же». */
-      for (const delay of [260, 700]) setTimeout(() => { try { addButton(id); const box = document.querySelector('#modal [data-same-box-v108]'), more = document.querySelector('#modal .more-v72'); if (box && more && box.nextElementSibling !== more) more.before(box); } catch {} }, delay);
+      for (const delay of [260, 700]) setTimeout(() => { try { addButton(id); const box = document.querySelector('#modal [data-same-box-v108]'), more = document.querySelector('#modal .more-v72'); if (box && more && box.nextElementSibling !== more) more.before(box); } catch (e) { reportError('caught_error', 'same-v108', 'placeBox', e); } }, delay);
       return result;
     };
   }
@@ -114,7 +114,7 @@
       const result = await base.apply(this, arguments);
       if (source && wasNew && state.editing && !state.sameLinkedV108 && typeof db !== 'undefined' && db) {
         state.sameLinkedV108 = true;
-        try { await db.rpc('gimi_same_link_v108', { p_request: state.id, p_source: source }); } catch {}
+        try { await db.rpc('gimi_same_link_v108', { p_request: state.id, p_source: source }); } catch (e) { reportError('caught_error', 'same-v108', 'link', e); }
         cache.clear(); void fillCounts();
       }
       return result;
@@ -148,7 +148,7 @@
       try {
         const { data, error } = await db.rpc('gimi_same_counts_v108', { p_ids: need });
         if (!error) { const stamp = Date.now(); for (const id of need) cache.set(id, { info: data?.[id] || null, at: stamp }); }
-      } catch {} finally { loading = false; }
+      } catch (e) { reportError('caught_error', 'same-v108', 'loadCounts', e); } finally { loading = false; }
     }
     const all = typeof requests !== 'undefined' && Array.isArray(requests) ? requests : [];
     for (const node of document.querySelectorAll('[data-s-wish-v100]')) {

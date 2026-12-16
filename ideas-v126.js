@@ -5,7 +5,7 @@
    здесь только показ и отправка. Идеи и голоса не расходуют лимит желаний. */
 (() => {
   'use strict';
-  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const safe = gimmiCore.esc;
   const say = text => { if (typeof toast === 'function') toast(text); };
   const me = () => typeof user !== 'undefined' && user ? user.id : null;
   const stampNow = () => typeof accountStampV29 === 'function' ? accountStampV29() : String(me());

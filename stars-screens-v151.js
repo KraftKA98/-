@@ -6,7 +6,7 @@
   'use strict';
   if (window.starsScreensV151) return;
   const S = window.starsV151;
-  const safe = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safe = gimmiCore.esc;
   const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
   const rub = n => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽';
   const num = n => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 });
@@ -26,7 +26,7 @@
 
   const toastSafe = m => typeof toast === 'function' && toast(m);
   const errText = e => String(e?.message || e || 'Ошибка').replace(/^.*?ERROR:\s*/, '');
-  function view(key, reopen) { if (typeof enterViewV50 === 'function') try { enterViewV50(key, reopen); } catch {} }
+  function view(key, reopen) { if (typeof enterViewV50 === 'function') try { enterViewV50(key, reopen); } catch (e) { reportError('caught_error', 'stars-screens-v151', 'view', e); } }
   function show(title, body) { modal({ title, body }); }
 
   /* ---------- Созвездие из точек-участников (SVG) ---------- */

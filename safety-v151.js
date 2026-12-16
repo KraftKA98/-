@@ -184,7 +184,7 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
   }
   if (typeof patchChatRowsV137 === 'function' && !patchChatRowsV137.gimmiV151) {
     const base = patchChatRowsV137;
-    patchChatRowsV137 = keep(function (s) { const result = base.apply(this, arguments); try { if (s) states.add(s); paintBubbles(s); void loadFlags(s); } catch {} return result; }, base);
+    patchChatRowsV137 = keep(function (s) { const result = base.apply(this, arguments); try { if (s) states.add(s); paintBubbles(s); void loadFlags(s); } catch (e) { reportError('caught_error', 'safety-v151', 'patchChatRows', e); } return result; }, base);
   }
   /* Открытые переписки: после отметки перерисовываем ту, где стоит сообщение. */
   const states = new Set();
@@ -311,7 +311,7 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Ва�
   let frame = 0;
   function schedule() {
     if (frame) return;
-    frame = requestAnimationFrame(() => { frame = 0; try { paintCards(); paintDetail(); paintOffers(); } catch {} });
+    frame = requestAnimationFrame(() => { frame = 0; try { paintCards(); paintDetail(); paintOffers(); } catch (e) { reportError('caught_error', 'safety-v151', 'paint', e); } });
   }
 
   /* ---------- Подключение ---------- */
@@ -332,9 +332,7 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Ва�
   }
   function loadAdmin() {
     if (adminLoading || G.gimmiSafetyAdminV151) return; adminLoading = true;
-    const s = document.createElement('script'); s.src = './safety-admin-v151.js?v=151'; s.async = true;
-    s.onerror = () => { adminLoading = false; };
-    document.head.append(s);
+    gimmiCore.lazy('safety-admin-v151.js').catch(() => { adminLoading = false; });
   }
   let lastUser = null;
   new MutationObserver(() => {

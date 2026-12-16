@@ -5,7 +5,7 @@
    Старые предложения без данных показываются нейтрально: «Наличие уточняется». */
 (() => {
   'use strict';
-  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const safe = gimmiCore.esc;
   const say = text => { if (typeof toast === 'function') toast(text); };
   const me = () => typeof user !== 'undefined' && user ? user.id : null;
   const LABEL = { in_stock: 'В наличии', to_order: 'Под заказ', expected: 'Сейчас нет, ожидается' };
@@ -322,8 +322,8 @@
     const base = openOffer;
     openOffer = function (id) {
       const result = base.apply(this, arguments);
-      try { addOfferFields(id); } catch {}
-      setTimeout(() => { try { addOfferFields(id); } catch {} }, 320);
+      try { addOfferFields(id); } catch (e) { reportError('caught_error', 'availability-v119', 'addOfferFields', e); }
+      setTimeout(() => { try { addOfferFields(id); } catch (e) { reportError('caught_error', 'availability-v119', 'addOfferFields', e); } }, 320);
       return result;
     };
   }
@@ -367,7 +367,7 @@
   if (typeof openDetailedOfferComparison === 'function') {
     const base = openDetailedOfferComparison;
     openDetailedOfferComparison = async function () {
-      try { if (typeof comparisonRequestId !== 'undefined' && comparisonRequestId) await loadRequest(comparisonRequestId); } catch {}
+      try { if (typeof comparisonRequestId !== 'undefined' && comparisonRequestId) await loadRequest(comparisonRequestId); } catch (e) { reportError('caught_error', 'availability-v119', 'openOfferComparison', e); }
       return base.apply(this, arguments);
     };
   }
@@ -406,7 +406,7 @@
       if (noticeId && typeof db !== 'undefined') await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', noticeId).is('read_at', null);
       if (typeof notifications !== 'undefined') { const row = notifications.find(n => n.id === noticeId); if (row && !row.read_at) row.read_at = new Date().toISOString(); }
       if (typeof updateBadge === 'function') updateBadge();
-    } catch {}
+    } catch (e) { reportError('caught_error', 'availability-v119', 'markNotice', e); }
     fresh(); asked.delete(offerId); cache.delete(offerId);
     const known = typeof requests !== 'undefined' && requests.some(r => r.id === requestId);
     if (!known && typeof goToMatchedRequest === 'function') return goToMatchedRequest(requestId, noticeId);

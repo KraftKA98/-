@@ -60,7 +60,7 @@
   const QUIET_ACTIONS = new Set(['heartbeat', 'presence', 'get', 'list', 'load', 'state', 'status', 'meta', 'feed', 'stats', 'summary', 'mine', 'poll', 'sync', 'history',
     'favorites', 'hidden_list', 'block_list', 'inbox', 'capabilities', 'sample', 'actions', 'quota', 'activity']);
   /* Функции, чей побочный эффект не касается кэшируемых данных: часы сервера, звонки, просмотры, диагностика. */
-  const QUIET_RPC = { hochu_request_clock_v248: [], hochu_calls_v38: ['calls'], gimi_wish_view_v143: ['views'], gimi_launch_v62: [] };
+  const QUIET_RPC = { hochu_request_clock_v248: [], hochu_calls_v38: ['calls'], gimi_wish_view_v143: ['views'], gimi_launch_v62: [], gimmi_home_bootstrap_v156: [] };
 
   /* ---------- Кэш ---------- */
   const entries = new Map();   // полный ключ → { value, until, staleUntil, tags:Set }
@@ -197,11 +197,14 @@
     return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + stable(value[k])).join(',') + '}';
   }
   function parseBody(init) { try { return typeof init?.body === 'string' ? JSON.parse(init.body) : null; } catch { return null; } }
+  /* ГИММИ 156: изменение данных делает сохранённые стартовые данные главной устаревшими. */
+  function dropBoot() { try { W.homeBootV156?.forget(); } catch { /* стартовые данные просто не используются */ } }
   function afterWrite(isRpc, name, init) {
-    if (!isRpc) return invalidateMany(TABLE_TAGS[name] || [name]);
+    if (!isRpc) { dropBoot(); return invalidateMany(TABLE_TAGS[name] || [name]); }
     if (QUIET_RPC[name]) return invalidateMany(QUIET_RPC[name]);
     const body = parseBody(init), action = String(body?.p_action || '');
     if (action && QUIET_ACTIONS.has(action)) return 0;
+    dropBoot();
     return invalidate('*', 'user') + invalidateMany(['requests', 'offers', 'catalog', 'auction']);   // неизвестный побочный эффект: весь личный кэш
   }
   function dataFetch(inner) {
@@ -236,6 +239,26 @@
     if (!client || typeof client.rpc !== 'function' || client.rpc.__gimmiV151) return client;
     const baseRpc = client.rpc.bind(client);
     const rpc = function (fn, args, opts) {
+      /* ГИММИ 156: ответ из стартового запроса главной (boot-v156.js), если он есть для этого вызова и аккаунта;
+         иначе — обычный вызов. .single() и прочие методы построителя всегда идут обычным вызовом. */
+      const primed = !opts && W.homeBootV156 ? W.homeBootV156.claim(fn, args) : null;
+      if (primed) {
+        let fallback = null;
+        const real = () => fallback || (fallback = rpc.__plain(fn, args, opts));
+        const settled = primed.then(hit => hit || real(), () => real());
+        return new Proxy({}, {
+          get(_, prop) {
+            if (prop === 'then') return (ok, bad) => settled.then(ok, bad);
+            if (prop === 'catch') return bad => settled.catch(bad);
+            if (prop === 'finally') return fn2 => settled.finally(fn2);
+            const b = baseRpc(fn, args, opts), value = b[prop];
+            return typeof value === 'function' ? value.bind(b) : value;
+          }
+        });
+      }
+      return rpc.__plain(fn, args, opts);
+    };
+    rpc.__plain = function (fn, args, opts) {
       const spec = Object.prototype.hasOwnProperty.call(READ_RPC, fn) ? READ_RPC[fn] : null;
       if (!spec || opts?.head || opts?.count || gData.enabled === false) { counters.rpcPassed++; return baseRpc(fn, args, opts); }
       counters.rpcCached++;
@@ -305,6 +328,7 @@
   /* ---------- Смена аккаунта и выход ---------- */
   function onAccount(before, after) {
     if (before === after) return;
+    try { W.homeBootV156?.drop(after); } catch { /* стартовые данные просто не используются */ }
     clear('account');
     gates.clear();
     if (before && !after) { purgeStorage(before); setTimeout(() => purgeStorage(before), 0); }   // повтор — после внешних обёрток

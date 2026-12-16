@@ -8,13 +8,7 @@
   let loading = null;
   function load() {
     if (window.demandPageV151) return Promise.resolve(window.demandPageV151);
-    if (!loading) loading = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = './' + FILE + '?v=154';
-      s.onload = () => window.demandPageV151 ? resolve(window.demandPageV151) : reject(Error('Раздел не загрузился'));
-      s.onerror = () => { s.remove(); loading = null; reject(Error('Проверь интернет и повтори загрузку.')); };
-      document.head.append(s);
-    });
+    if (!loading) loading = gimmiCore.lazy(FILE, () => window.demandPageV151).catch(error => { loading = null; throw error; });
     return loading;
   }
 
@@ -22,7 +16,7 @@
   const home = document.getElementById('home');
   const page = document.createElement('section');
   page.id = 'demand'; page.className = 'page demand-v151'; page.setAttribute('aria-labelledby', 'demandTitleV151');
-  page.innerHTML = '<div class="dm-head-v151"><p class="dm-kicker-v151">Личный кабинет покупателя</p><h1 id="demandTitleV151">Мой спрос</h1></div><div id="demandRootV151" class="dm-root-v151" aria-busy="true"></div>';
+  page.innerHTML = '<div class="dm-head-v151"><p class="dm-kicker-v151">Личный кабинет покупателя</p><div role="heading" aria-level="2" class="dm-title-v151" id="demandTitleV151">Мой спрос</div></div><div id="demandRootV151" class="dm-root-v151" aria-busy="true"></div>';
   if (home) home.after(page);
   const isOpen = () => typeof mode !== 'undefined' && mode === 'demand';
   function skeleton() {

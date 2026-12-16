@@ -11,7 +11,7 @@
   if (typeof db === 'undefined' || !document.getElementById('modal')) return;
   const FN = 'gimi-voice-text-v123', RPC = 'gimi_voice_text_v123', CONSENT = 'gimi_voice_text_v123:';
   const POLL_MS = 3000, POLL_MAX = 100, INFO_OK_MS = 5 * 60 * 1000, INFO_OFF_MS = 60 * 1000;
-  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const safe = gimmiCore.esc;
   const me = () => typeof user !== 'undefined' && user ? user.id : null;
   const stampNow = () => typeof accountStampV29 === 'function' ? accountStampV29() : String(me());
   const current = stamp => typeof accountCurrentV29 === 'function' ? accountCurrentV29(stamp) : stamp === String(me());

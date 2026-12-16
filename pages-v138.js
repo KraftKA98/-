@@ -28,13 +28,54 @@ async function pageQueryV138(q,controller=new AbortController()){
 }
 async function firstRequestsV138(valid){
   if(!valid())return null;
-  const {data,count}=await pageQueryV138(db.from('requests').select(requestFieldsV138,{count:'exact'})
-    .eq('status','open').eq('is_hidden',false).is('expired_at',null).or('expires_at.is.null,expires_at.gt.now')
-    .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40));
+  // ГИММИ 156: первая страница из стартового запроса главной (один раз за загрузку страницы, тот же аккаунт).
+  const boot=typeof homeBootV156!=='undefined'?await homeBootV156.feed(user?.id||null):null;
+  if(boot){
+    if(!valid())return null;
+    resetPagesV138();
+    initialV138={ids:boot.rows.map(r=>r.id),total:boot.total};
+    offlineFeedV156(false);
+    homeBootV156.keep?.(user?.id||null,boot.rows,boot.total);
+    return boot.rows;
+  }
+  if(!valid())return null;
+  // ГИММИ 156 (AUD-015): без сети — последняя сохранённая лента этого же аккаунта с пометкой «нет сети».
+  const offlineCopy=()=>navigator.onLine===false&&typeof homeBootV156!=='undefined'?homeBootV156.offline?.(user?.id||null):null;
+  let data,count,saved=offlineCopy();
+  if(!saved)try{
+    ({data,count}=await pageQueryV138(db.from('requests').select(requestFieldsV138,{count:'exact'})
+      .eq('status','open').eq('is_hidden',false).is('expired_at',null).or('expires_at.is.null,expires_at.gt.now')
+      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40)));
+  }catch(error){
+    saved=error?.code?null:offlineCopy();
+    if(!saved)throw error;
+  }
+  if(saved){
+    if(!valid())return null;
+    resetPagesV138();
+    initialV138={ids:saved.rows.map(r=>r.id),total:saved.rows.length};
+    offlineFeedV156(saved.at);
+    return saved.rows;
+  }
   if(!valid())return null;
   resetPagesV138();
   initialV138={ids:(data||[]).map(r=>r.id),total:count??data?.length??0};
+  offlineFeedV156(false);
+  if(typeof homeBootV156!=='undefined')homeBootV156.keep?.(user?.id||null,data||[],initialV138.total);
   return data||[];
+}
+/* Пометка над лентой, когда она показана из сохранённой копии; при появлении сети лента обновляется сама. */
+function offlineFeedV156(at){
+  let note=document.getElementById('offlineFeedV156');
+  if(!at){note?.remove();return}
+  const host=document.getElementById('homeRequests');
+  if(!host)return;
+  if(!note){
+    note=document.createElement('p');note.id='offlineFeedV156';note.className='notice small';note.setAttribute('role','status');
+    host.before(note);
+    addEventListener('online',()=>{if(document.getElementById('offlineFeedV156')&&typeof refreshAll==='function')void refreshAll()},{once:true});
+  }
+  note.textContent='Нет сети. Показана лента, сохранённая '+new Date(at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'. Откликнуться и написать можно будет, когда связь вернётся.';
 }
 function remoteV138(){return initialV138 && initialV138.total>initialV138.ids.length}
 function totalWishesV138(){

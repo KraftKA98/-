@@ -96,6 +96,8 @@ const build = digest.digest('hex').slice(0,16);
   if (next !== sw) writeFileSync('sw.js', next);
 }
 html = html.replace('</head>', '<meta name="gimmi-build" content="'+build+'"></head>');
+// ГИММИ 156: номер выпуска для журнала ошибок (diagnostics-v62.js) — из release.json, без ручной правки скриптов.
+html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="gimmi-version" content="'+JSON.parse(readFileSync('release.json','utf8')).version+'">');
 writeFileSync('index.html', html.replace('<!doctype html>', '<!doctype html><!-- Собрано build.mjs из index.src.html. Не править вручную. -->'));
 console.log(stats.join('\n'));
 console.log(`index.html: локальных скриптов ${(html.match(/<script src="\.\//g) || []).length}, стилей ${(html.match(/<link rel="stylesheet" href="\.\//g) || []).length} (было ${(source.match(/<script src="\.\//g) || []).length} и ${(source.match(/<link rel="stylesheet" href="\.\//g) || []).length})`);

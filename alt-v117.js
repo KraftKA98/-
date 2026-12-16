@@ -9,7 +9,7 @@
   const OPTIONS = [['color', 'Другой цвет'], ['model', 'Другая модель'], ['brand', 'Другой бренд'], ['used', 'Б/у вместо нового'], ['custom', 'Свой вариант']];
   const LABEL = Object.fromEntries(OPTIONS);
   const ORDER = OPTIONS.map(([key]) => key);
-  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const safe = gimmiCore.esc;
   const say = text => { if (typeof toast === 'function') toast(text); };
   const wishAlt = new Map();      // id желания → { options, note, at }
   const wishKnown = new Map();    // id желания → то, что точно сохранено на сервере (строкой)
@@ -152,7 +152,7 @@
             (preview.box.querySelector('article.card') || preview.box).append(line);
           }
         }
-      } catch {}
+      } catch (e) { reportError('caught_error', 'alt-v117', 'previewAlt', e); }
       return result;
     };
   }
@@ -210,8 +210,8 @@
     const base = openOffer;
     openOffer = function (id) {
       const result = base.apply(this, arguments);
-      try { addOfferFields(id); } catch {}
-      setTimeout(() => { try { addOfferFields(id); } catch {} }, 300);
+      try { addOfferFields(id); } catch (e) { reportError('caught_error', 'alt-v117', 'addOfferFields', e); }
+      setTimeout(() => { try { addOfferFields(id); } catch (e) { reportError('caught_error', 'alt-v117', 'addOfferFields', e); } }, 300);
       return result;
     };
   }
@@ -288,7 +288,7 @@
   if (typeof openDetailedOfferComparison === 'function') {
     const base = openDetailedOfferComparison;
     openDetailedOfferComparison = async function () {
-      try { if (typeof comparisonRequestId !== 'undefined' && comparisonRequestId) await loadOffers(comparisonRequestId); } catch {}
+      try { if (typeof comparisonRequestId !== 'undefined' && comparisonRequestId) await loadOffers(comparisonRequestId); } catch (e) { reportError('caught_error', 'alt-v117', 'openOfferComparison', e); }
       return base.apply(this, arguments);
     };
   }

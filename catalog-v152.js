@@ -2,13 +2,7 @@
    (catalog-feed-v152.js) приходит отдельно — когда открывают каталог или при наведении на переход в него. */
 (() => {
   let work = null;
-  const load = () => work || (work = new Promise((ok, fail) => {
-    const s = document.createElement('script');
-    s.src = './catalog-feed-v152.js?v=' + (document.querySelector('meta[name=gimmi-build]')?.content || '155');
-    s.onload = ok;
-    s.onerror = () => { s.remove(); work = null; fail(); };
-    document.head.append(s);
-  }));
+  const load = () => work || (work = gimmiCore.lazy('catalog-feed-v152.js').catch(error => { work = null; throw error; }));
   window.catalogV152 = { load };
   if (typeof renderCatalog === 'function') {
     const base = renderCatalog;

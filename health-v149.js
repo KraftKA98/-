@@ -3,8 +3,10 @@ const sampleTotals149=new Map();
 function sampleV149(task,ms,error=false){
  try{
   if(!db||!configured||!navigator.onLine||!Number.isFinite(ms))return;
-  const key=task+error,n=sampleTotals149.get(key)||0;
-  if(n>=3)return;
+  // ГИММИ 156 (AUD-013): одна выборка на вид задачи за загрузку страницы (было до трёх на вид и исход): на главной —
+  // один вызов gimi_account_v149 вместо двух-трёх. Сводка по часам на сервере считает так же.
+  const key=task,n=sampleTotals149.get(key)||0;
+  if(n>=1)return;
   sampleTotals149.set(key,n+1);
   const device=/Android/.test(navigator.userAgent)?'android':/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'ios':matchMedia('(pointer:fine)').matches?'desktop':'other';
   setTimeout(()=>{void marketV149('sample',{task,device,ms:Math.max(0,Math.round(ms/10)*10),error}).catch(()=>{})},1500);

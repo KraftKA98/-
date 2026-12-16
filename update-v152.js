@@ -56,5 +56,7 @@
   addEventListener('pageshow', event => { if (event.persisted) check(true); });
   addEventListener('online', () => check());
   setInterval(() => check(), 15 * 60 * 1000);
+  // ГИММИ 156: служебный скрипт открыл страницу из кэша и в фоне получил новую сборку — проверяем сразу.
+  try { navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type === 'gimmi-update-v156') check(true); }); } catch { /* без служебного скрипта — по расписанию */ }
   window.updateV152 = { check: () => check(true) };
 })();

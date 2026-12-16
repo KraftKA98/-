@@ -9,7 +9,7 @@
   'use strict';
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const RETURN_KEY = 'gimi_contact_return_v122', RETURN_TTL = 2 * 3600 * 1000;
-  const safe = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const safe = gimmiCore.esc;
   const signedIn = () => typeof user !== 'undefined' && !!user;
   const stampNow = () => typeof accountStampV29 === 'function' ? accountStampV29() : (signedIn() ? user.id : 'guest');
   const overlayOpen = () => !!document.getElementById('overlay')?.classList.contains('show');

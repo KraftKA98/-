@@ -11,13 +11,7 @@
     if(!parsing)parsing=one('voice-parse-v151.js').catch(e=>{parsing=null;throw e});
     return parsing;
   }
-      const one = file => new Promise((resolve, reject) => {
-        const el = document.createElement('script');
-        el.src = './' + file + '?v=154';
-        el.onload = () => resolve();
-        el.onerror = () => { el.remove(); reject(new Error('Не удалось загрузить голосовой ввод. Проверь интернет и попробуй ещё раз.')); };
-        document.head.append(el);
-      });
+      const one = file => gimmiCore.lazy(file).catch(() => { throw new Error('Не удалось загрузить голосовой ввод. Проверь интернет и попробуй ещё раз.'); });
   function load() {
     if (window.__wishVoiceCoreV151) return Promise.resolve();
     if (!loading) {

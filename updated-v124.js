@@ -15,7 +15,7 @@
    Новое условие = одна запись в FIELDS; условие без записи всё равно попадёт в «Было → Стало» под своим ключом. */
 (() => {
   'use strict';
-  const safe = value => (typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])));
+  const safe = gimmiCore.esc;
   const say = text => { if (typeof toast === 'function') toast(text); };
   const me = () => (typeof user !== 'undefined' && user ? user.id : null);
   const FN = 'gimi_offer_updates_v124';
@@ -30,7 +30,7 @@
   const norm = text => String(text ?? '').replace(/\r\n/g, '\n').trim();
   const stamp = iso => (blank(iso) ? null : Date.parse(iso));
   const when = iso => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? String(iso) : date.toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
-  const rub = value => (typeof money === 'function' ? money(value) : Number(value).toLocaleString('ru-RU') + ' ₽');
+  const rub = gimmiCore.money;
   const offerById = id => (typeof offers !== 'undefined' ? offers.find(o => o.id === id) : null) || null;
   const mineWish = id => { const request = typeof requests !== 'undefined' ? requests.find(r => r.id === id) : null; return !!request && !!me() && request.buyer_id === me(); };
   const overlayOpen = () => !!document.getElementById('overlay')?.classList.contains('show');
@@ -230,11 +230,11 @@
       if (field.row) rowIds.add(offer.id);
       else if (field.reload) { if (!reloads.has(field.reload)) reloads.set(field.reload, new Set()); reloads.get(field.reload).add(offer.id); }
     }
-    if (rowIds.size) { try { changed = (await refetchRows([...rowIds], who)) || changed; } catch {} if (me() !== who) return null; }
-    for (const [reload, ids] of reloads) { try { await reload(requestId, [...ids]); changed = true; } catch {} if (me() !== who) return null; }
+    if (rowIds.size) { try { changed = (await refetchRows([...rowIds], who)) || changed; } catch (e) { reportError('caught_error', 'updated-v124', 'refetchRows', e); } if (me() !== who) return null; }
+    for (const [reload, ids] of reloads) { try { await reload(requestId, [...ids]); changed = true; } catch (e) { reportError('caught_error', 'updated-v124', 'reload', e); } if (me() !== who) return null; }
     for (const [item, offer] of pairs()) {
       const now = item.now || {};
-      for (const field of mismatches(offer, now)) if (field.put) { try { field.put(offer, now); changed = true; } catch {} }
+      for (const field of mismatches(offer, now)) if (field.put) { try { field.put(offer, now); changed = true; } catch (e) { reportError('caught_error', 'updated-v124', 'putField', e); } }
       if (srv.get(item.offer_id) !== item) continue;        // пока сверяли, пришла более новая версия
       if (mismatches(offer, now).length) { if ((verified.get(item.offer_id) || 0) >= item.revision) verified.delete(item.offer_id); unsettled = true; }
       else verified.set(item.offer_id, item.revision);
@@ -436,7 +436,7 @@
     try {
       if (session && overlayOpen() && Date.now() - session.stateAt > 3000 && watched(session.request).length) loadState(session.request);
       else if (!overlayOpen()) loadMarksIfShown();
-    } catch {}
+    } catch (e) { reportError('caught_error', 'updated-v124', 'onRefreshed', e); }
   });
 
   /* ---------- Карточка предложения ---------- */
@@ -461,7 +461,7 @@
     const base = showRequest;
     showRequest = function (id) {
       const result = base.apply(this, arguments);
-      try { if (enter(id)) loadState(id, { user: true }); } catch {}
+      try { if (enter(id)) loadState(id, { user: true }); } catch (e) { reportError('caught_error', 'updated-v124', 'showRequest', e); }
       return result;
     };
   }
@@ -469,7 +469,7 @@
     const base = closeModal;
     closeModal = function () {
       const result = base.apply(this, arguments);
-      try { if (session && !overlayOpen()) finish(); } catch {}
+      try { if (session && !overlayOpen()) finish(); } catch (e) { reportError('caught_error', 'updated-v124', 'closeModal', e); }
       return result;
     };
   }
@@ -497,7 +497,7 @@
         const id = typeof comparisonRequestId !== 'undefined' ? comparisonRequestId : null;
         /* Сравнение открывается с актуальными версиями; если сервер отвечает долго, не задерживаем — отметки дорисуются. */
         if (id && enter(id)) await Promise.race([loadState(id), new Promise(done => setTimeout(done, 1500))]);
-      } catch {}
+      } catch (e) { reportError('caught_error', 'updated-v124', 'openOfferWait', e); }
       return base.apply(this, arguments);
     };
   }
@@ -572,13 +572,13 @@
     if (!host || host.dataset.updWatchV124) return;
     host.dataset.updWatchV124 = '1';
     let timer = null;
-    new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => { try { fresh(); paintActivity(); loadMarksIfShown(); } catch {} }, 30); }).observe(host, { childList: true });
-    try { paintActivity(); loadMarksIfShown(); } catch {}
+    new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => { try { fresh(); paintActivity(); loadMarksIfShown(); } catch (e) { reportError('caught_error', 'updated-v124', 'paintActivity', e); } }, 30); }).observe(host, { childList: true });
+    try { paintActivity(); loadMarksIfShown(); } catch (e) { reportError('caught_error', 'updated-v124', 'paintActivity', e); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchActivity); else watchActivity();
-  setInterval(() => { try { fresh(); if (document.visibilityState === 'visible' && !overlayOpen()) loadMarksIfShown(); } catch {} }, 5000);
+  setInterval(() => { try { fresh(); if (document.visibilityState === 'visible' && !overlayOpen()) loadMarksIfShown(); } catch (e) { reportError('caught_error', 'updated-v124', 'poll', e); } }, 5000);
   /* ГИММИ 151: предложение изменилось (Realtime) — сразу проверяем условия открытого желания и отметки «Моих дел». */
-  document.addEventListener('gimmi:live', event => { try { const d = event.detail || {}; if (d.table !== 'offers' || d.type !== 'UPDATE') return; fresh(); if (session && overlayOpen() && session.request === d.row?.request_id) loadState(session.request); else if (!overlayOpen() && activityShown()) loadMarks(true); } catch {} });
+  document.addEventListener('gimmi:live', event => { try { const d = event.detail || {}; if (d.table !== 'offers' || d.type !== 'UPDATE') return; fresh(); if (session && overlayOpen() && session.request === d.row?.request_id) loadState(session.request); else if (!overlayOpen() && activityShown()) loadMarks(true); } catch (e) { reportError('caught_error', 'updated-v124', 'onDataChange', e); } });
 
   /* ---------- Нажатия ---------- */
   document.addEventListener('click', event => {

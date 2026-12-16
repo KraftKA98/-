@@ -85,7 +85,7 @@ async function startRequestAuction(event,id){
  }catch(error){if(form.isConnected)alert.textContent=auctionError(error)}finally{delete form.dataset.busy;if(form.isConnected)button.disabled=false}
 }
 async function openAuctionBidOrChat(offer){
- try{const state=await auctionRead(offer.request_id);if(state.status==='active'&&state.can_bid&&auctionRemaining(state)>0)return openAuctionBid(offer.id,state)}catch(error){}
+ try{const state=await auctionRead(offer.request_id);if(state.status==='active'&&state.can_bid&&auctionRemaining(state)>0)return openAuctionBid(offer.id,state)}catch(error){reportError('caught_error','auction','auctionRead',error)}
  return openChat(offer.id);
 }
 async function openAuctionBid(id,provided){

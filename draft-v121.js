@@ -10,7 +10,7 @@
   const KEY = 'gimi_guest_wish_v121', FIRST_KEY = 'gimi_first_wish_v113', NOTE_KEY = 'gimi_wish_draft_note_v121_', TTL = 72 * 3600 * 1000, META = 'wish_draft_v121';
   const signedIn = () => typeof user !== 'undefined' && !!user;
   const overlayOpen = () => !!document.getElementById('overlay')?.classList.contains('show');
-  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safe = gimmiCore.esc;
   const short = title => { const text = String(title || '').replace(/\s+/g, ' ').trim(); return text.length > 60 ? text.slice(0, 57).trimEnd() + '…' : text; };
   const named = draft => short(draft?.fields?.title) ? '«' + short(draft.fields.title) + '»' : 'без названия';
   const when = stamp => { try { return new Date(stamp).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };

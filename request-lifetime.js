@@ -16,7 +16,7 @@ function requestLifetimePanel(request){
 }
 async function loadRequestLifetimeClock(){
  if(!db||requestLifetimeClockPending)return requestLifetimeClockPending;
- requestLifetimeClockPending=Promise.resolve().then(async()=>{try{const {data,error}=await db.rpc('hochu_request_clock_v248');if(!error&&Number.isFinite(Date.parse(data)))requestLifetimeClockOffset=Date.parse(data)-Date.now()}catch(error){}finally{requestLifetimeClockPending=null}});return requestLifetimeClockPending;
+ requestLifetimeClockPending=Promise.resolve().then(async()=>{try{const {data,error}=await db.rpc('hochu_request_clock_v248');if(!error&&Number.isFinite(Date.parse(data)))requestLifetimeClockOffset=Date.parse(data)-Date.now()}catch(error){reportError('caught_error','request-lifetime','loadRequestLifetimeClock',error)}finally{requestLifetimeClockPending=null}});return requestLifetimeClockPending;
 }
 async function ensureCurrentRequestLifetime(id){
  const actor=user?.id;const {data,error}=await db.from('requests').select('id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity').eq('id',id).maybeSingle();if(error)throw error;
