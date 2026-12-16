@@ -22,7 +22,7 @@
   const home = document.getElementById('home');
   const page = document.createElement('section');
   page.id = 'demand'; page.className = 'page demand-v151'; page.setAttribute('aria-labelledby', 'demandTitleV151');
-  page.innerHTML = '<div class="dm-head-v151"><p class="dm-kicker-v151">Личный кабинет покупателя</p><h1 id="demandTitleV151">Мой спрос</h1></div><div id="demandRootV151" class="dm-root-v151" aria-busy="true"></div>';
+  page.innerHTML = '<div class="dm-head-v151"><p class="dm-kicker-v151">Личный кабинет покупателя</p><div role="heading" aria-level="2" class="dm-title-v151" id="demandTitleV151">Мой спрос</div></div><div id="demandRootV151" class="dm-root-v151" aria-busy="true"></div>';
   if (home) home.after(page);
   const isOpen = () => typeof mode !== 'undefined' && mode === 'demand';
   function skeleton() {

@@ -15,7 +15,7 @@
   page.setAttribute('aria-labelledby', 'sellersTitleV100');
   page.innerHTML = `
 <div class="s-hero-v100">
-  <h1 id="sellersTitleV100">Покупатели уже написали, что хотят купить. <em>Предложи</em> свою цену.</h1>
+  <div role="heading" aria-level="2" class="s-title-v100" id="sellersTitleV100">Покупатели уже написали, что хотят купить. <em>Предложи</em> свою цену.</div>
   <p class="s-lead-v100">Здесь не нужно выкладывать товары и ждать. Покупатель сам называет товар, бюджет и город — ты отвечаешь только на то, что можешь продать.</p>
   <div class="s-cta-v100">
     <button type="button" class="want-v64" data-s-start-v100><span>Выбрать категории и получать желания</span></button>
