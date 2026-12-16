@@ -106,7 +106,7 @@ async function signup(page, email) {
       await b2.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, wish); await b2.waitForSelector(M + ' [onclick*="shareWish"]'); await b2.locator(M + ' [onclick*="shareWish"]').first().click(); await b2.waitForTimeout(1000);
       const link = desktop ? await b2.evaluate(() => navigator.clipboard.readText()) : await b2.evaluate(() => window.__shared[0]?.url || '');
       check(`${tag}: «Поделиться» выдаёт ссылку на эту карточку на адресе стенда`, link === `${ORIGIN}wish/${wish}/`, link);
-      /* Гимми 140: ссылка ведёт на отдельную страницу желания; на стенде её нет, поэтому гость открывает желание так же, как это делает кнопка на той странице. */
+      /* ГИММИ 140: ссылка ведёт на отдельную страницу желания; на стенде её нет, поэтому гость открывает желание так же, как это делает кнопка на той странице. */
       const Sx = await context(browser, desktop), s = await Sx.open(`${ORIGIN}?wish=${wish}`); await s.waitForSelector(M + ' [onclick*="openOffer"]', { timeout: 20000 });
       const card = await modalText(s);
       check(`${tag}: чистый браузер по ссылке видит именно эту карточку, без почты покупателя`, card.includes(title) && !card.includes(buyerMail) && !/<!doctype|<html/i.test(card), card.slice(0, 200));

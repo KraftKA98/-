@@ -489,7 +489,7 @@ if (typeof document !== 'undefined') (() => {
       ${check('corp_opack', 'Сделаю подарочную упаковку')}
       <label class="fieldset"><span class="fieldlabel">Комментарий для закупщика — необязательно</span><textarea class="field" name="corp_comment" maxlength="1000" placeholder="Минимальная партия, условия оплаты, что входит в цену"></textarea></label>
       <label class="fieldset"><span class="fieldlabel">Коммерческое предложение в PDF — необязательно, до 10 МБ</span><input class="field" type="file" name="corp_kp" accept="application/pdf,.pdf"></label>
-      <p class="small muted">${v.need_invoice ? 'Покупателю нужен счёт. ' : ''}${v.vat === 'with' ? 'Нужна цена с НДС. ' : v.vat === 'without' ? 'Покупатель работает без НДС. ' : ''}${v.need_upd ? 'Нужны закрывающие документы (УПД). ' : ''}Документы и НДС — твоя с покупателем ответственность: Гимми не участвует в расчётах.</p></fieldset>`;
+      <p class="small muted">${v.need_invoice ? 'Покупателю нужен счёт. ' : ''}${v.vat === 'with' ? 'Нужна цена с НДС. ' : v.vat === 'without' ? 'Покупатель работает без НДС. ' : ''}${v.need_upd ? 'Нужны закрывающие документы (УПД). ' : ''}Документы и НДС — твоя с покупателем ответственность: ГИММИ не участвует в расчётах.</p></fieldset>`;
   }
   const baseOffer = openOffer;
   openOffer = function (id) {

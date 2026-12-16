@@ -55,7 +55,7 @@ async function healthV149(){
   <p class="small muted">Ответ за сутки считаем по желаниям старше 24 часов. Время — до первого сохранившегося предложения. Покупки — завершённые сделки или отметки «Купил здесь».</p>
   <h4>Ждут продавца больше суток</h4>${(d.gaps||[]).map(g=>`<p>${esc(g.category)} · ${Number(g.n)}</p>`).join('')||'Нет открытых желаний без ответа'}
   <h3>Проверки каждые 5 минут</h3>${d.health.map(x=>`<p>${esc(x.component)} · ${!x.checked?'Проверяем':Date.now()-Date.parse(x.checked)>12*60000?'Данные устарели':x.ok?'Работает':'Сбой'} <small>${x.checked?new Date(x.checked).toLocaleTimeString('ru-RU'):''}</small></p>`).join('')}
-  <p class="small muted">После двух сбоев подряд оповестим администратора в Гимми.</p>
+  <p class="small muted">После двух сбоев подряд оповестим администратора в ГИММИ.</p>
   <h3>Скорость за 24 часа</h3><p class="small muted">Выборочные замеры. Среднее время успешных операций и количество ошибок.</p>
   ${['ios','android','desktop','other'].map(k=>{const rows=(d.perf||[]).filter(x=>x.device===k);return rows.length?`<div class="hint149"><b>${labels[k]}</b>${rows.map(x=>`<p>${labels[x.task]} · ${x.task==='app'?x.failed:(x.ms==null?'—':x.ms+' мс')+' · ошибок '+x.failed+' из '+x.n}</p>`).join('')}</div>`:''}).join('')||'Пока нет замеров'}
   <details class="panel153" ontoggle="if(this.open)lazyScriptV138('account-v153.js').then(()=>report153(this.lastElementChild)).catch(()=>this.lastElementChild.textContent='Данные недоступны')"><summary>Скорость · p75 и p95</summary><div>Загрузка…</div></details>

@@ -364,7 +364,7 @@
     const base = openOffer;
     openOffer = function (id) {
       const result = base.apply(this, arguments);
-      try { mountOfferForm(id); } catch (error) { console.warn('Гимми 122: форма единицы цены не подключена', error); }
+      try { mountOfferForm(id); } catch (error) { console.warn('ГИММИ 122: форма единицы цены не подключена', error); }
       return result;
     };
   }
@@ -691,7 +691,7 @@
         const info = infoOf(offer);
         note(line, 'offer', ' · ' + nearText(info), info.declared && !info.error ? info.unit : info.lot ? 'lot' : 'unknown');
       }
-    } catch (error) { console.warn('Гимми 122: подписи единицы цены', error); }
+    } catch (error) { console.warn('ГИММИ 122: подписи единицы цены', error); }
   }
   let queued = false;
   const queue = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; decorate(); }); };

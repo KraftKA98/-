@@ -18,6 +18,15 @@ if (!process.argv.includes('--no-rebuild')) {
 }
 
 const html = readFileSync('index.html', 'utf8');
+/* ГИММИ 156 (AUD-034): номер версии не показывается в шапке. Версия интерфейса — в <meta name="gimmi-version">
+   (из неё её берут настройки «О приложении»); она должна совпадать с release.json. В шапке номера версии быть не должно. */
+{
+  const release = JSON.parse(readFileSync('release.json', 'utf8')).version;
+  const meta = (html.match(/<meta name="gimmi-version" content="v?([^"]+)">/) || [])[1];
+  if (meta !== release) problems.push(`Версия интерфейса (meta gimmi-version: ${meta || 'нет'}) не совпадает с release.json (${release}).`);
+  const header = (html.match(/<header>[\s\S]*?<\/header>/) || [''])[0];
+  if (/v?\d+\.\d+\.\d+/.test(header.replace(/<svg[\s\S]*?<\/svg>/g, ''))) problems.push('В шапке сайта показан номер версии — он должен быть только в настройках («О приложении») и в CONTROL.');
+}
 const refs = [...new Set([...html.matchAll(/(?:src|href)="\.\/([^"?#]+)/g)].map(m => decodeURIComponent(m[1])))].filter(f => !/^(?:wish|category)\//.test(f) || existsSync(f));
 for (const f of refs) if (!existsSync(f.replace(/\/$/, '/index.html'))) problems.push('index.html ссылается на отсутствующий файл: ' + f);
 

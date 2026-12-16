@@ -15,7 +15,7 @@
   const REASON = Object.fromEntries(REASONS);
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const RETURN_KEY = 'gimi_ideas_return_v126', DRAFT_KEY = 'gimi_idea_draft_v126:', PAGE = 10;
-  const NO_PROMISE = 'Число голосов показывает интерес, но не означает обещанного срока: решение о реализации принимает команда Гимми.';
+  const NO_PROMISE = 'Число голосов показывает интерес, но не означает обещанного срока: решение о реализации принимает команда ГИММИ.';
   let rules = { ideas_per_day: 3, votes_per_hour: 60, reports_per_day: 5, title_min: 5, title_max: 120, description_min: 20, description_max: 2000 };
   let filters = { q: '', sort: 'new', status: '', scope: 'all', offset: 0 };
   let unavailable = false, lastUser = me(), seenUser = me(), listSeq = 0, returnTimer = 0, opener = null, focusCard = '';
@@ -69,7 +69,7 @@
     return `<button type="button" class="btn ghost idea-vote-v126" data-idea-vote="${safe(idea.id)}" data-title="${safe(short(idea.title))}" aria-pressed="${on}" aria-label="${safe((on ? 'Снять голос с идеи «' : 'Поддержать идею «') + short(idea.title) + '»')}">${voteLabel(on)}</button>`;
   }
   const votesMark = idea => `<span class="idea-votes-v126" data-idea-votes="${safe(idea.id)}"><b>${Number(idea.votes) || 0}</b> ${plural(idea.votes, 'голос', 'голоса', 'голосов')}</span>`;
-  const byline = idea => `${idea.mine ? 'Твоя идея' : safe(idea.author || 'Пользователь Гимми')} · ${safe(day(idea.created_at))}${idea.edited_at ? ' · изменено' : ''}`;
+  const byline = idea => `${idea.mine ? 'Твоя идея' : safe(idea.author || 'Пользователь ГИММИ')} · ${safe(day(idea.created_at))}${idea.edited_at ? ' · изменено' : ''}`;
   function cardMarkup(idea, compact = false) {
     return `<article class="card idea-card-v126" data-idea-card-v126="${safe(idea.id)}">
       <div class="idea-chips-v126">${statusChip(idea)}${flags(idea)}</div>
@@ -141,7 +141,7 @@
   /* ---------- Список ---------- */
   function shellMarkup() {
     const option = (value, label, current) => `<option value="${value}" ${current === value ? 'selected' : ''}>${label}</option>`;
-    return `<p class="small muted">Предложи, что улучшить в Гимми, и поддержи идеи других. ${NO_PROMISE}</p>
+    return `<p class="small muted">Предложи, что улучшить в ГИММИ, и поддержи идеи других. ${NO_PROMISE}</p>
       <button type="button" class="btn block" data-ideas-new data-main-action-v51>Предложить идею</button>
       <form class="ideas-search-v126" role="search" data-ideas-search novalidate>
         <input class="field" type="search" name="q" maxlength="100" placeholder="Поиск по идеям" aria-label="Поиск по идеям" value="${safe(filters.q)}" autocomplete="off">
@@ -195,7 +195,7 @@
     fresh();
     if (trigger || !overlayOpen()) { const active = trigger || document.activeElement; opener = active && active !== document.body && typeof active.focus === 'function' ? active : null; }
     view('ideas', () => openList());
-    modal({ title: 'Идеи для Гимми', body: '<section class="ideas-v126" data-ideas-v126></section>' });
+    modal({ title: 'Идеи для ГИММИ', body: '<section class="ideas-v126" data-ideas-v126></section>' });
     const host = document.querySelector('#modal [data-ideas-v126]');
     if (!host) return;
     host.innerHTML = shellMarkup();
@@ -473,7 +473,7 @@
     const start = saved && (!id || saved.revision === idea.revision) ? saved : idea ? { title: idea.title, description: idea.description } : { title: '', description: '' };
     const name = typeof profile !== 'undefined' && profile?.display_name ? String(profile.display_name).trim() : '';
     host.innerHTML = `<form data-idea-form-v126 novalidate>
-        <p class="notice small" data-idea-public-note>Название и описание увидят все посетители Гимми, в том числе без входа.${name ? ` Рядом будет имя из твоего профиля: «${safe(name)}».` : ' Рядом будет имя из твоего профиля.'} Почта и телефон не показываются. Не пиши в тексте телефоны, адреса почты, ссылки и чужие личные данные — такую идею сервер не примет.</p>
+        <p class="notice small" data-idea-public-note>Название и описание увидят все посетители ГИММИ, в том числе без входа.${name ? ` Рядом будет имя из твоего профиля: «${safe(name)}».` : ' Рядом будет имя из твоего профиля.'} Почта и телефон не показываются. Не пиши в тексте телефоны, адреса почты, ссылки и чужие личные данные — такую идею сервер не примет.</p>
         ${saved && !id ? '<p class="small muted" role="status" data-idea-draft-note>Восстановлен несохранённый текст с этого устройства.</p>' : ''}
         <label class="fieldset"><span class="fieldlabel">Название</span><input class="field" name="title" maxlength="${Number(rules.title_max) || 120}" required autocomplete="off" placeholder="Коротко: что улучшить" value="${safe(start.title)}"><span class="small muted idea-counter-v126" data-idea-count="title"></span></label>
         <div class="idea-similar-v126" data-idea-similar aria-live="polite" hidden></div>

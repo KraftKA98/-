@@ -6,7 +6,7 @@
   const UUID = /^showSeller\('([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})'\)/i;
   const known = new Map(), waiting = new Set();
   let timer = 0, busy = false, queued = false;
-  const TITLE = 'Компания подтверждена: Гимми проверил ИНН и ОГРН продавца';
+  const TITLE = 'Компания подтверждена: ГИММИ проверил ИНН и ОГРН продавца';
   function badge() {
     const node = document.createElement('span');
     node.className = 'verified-v140'; node.dataset.verifiedV140 = ''; node.title = TITLE;

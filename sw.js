@@ -37,7 +37,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(data.title || 'Гимми', {
+  event.waitUntil(self.registration.showNotification(data.title || 'ГИММИ', {
     body: data.body || '',
     icon: './icon/icon-192.png',
     badge: './icon/icon-192.png',

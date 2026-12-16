@@ -31,7 +31,7 @@
     if (typeof requireAuth === 'function' && !requireAuth()) return;
     modal({ title: '🎙 Алиса', body: `<section class="alice-v146" data-workspace-private>
       <p>Публикуй желания голосом и узнавай про отклики — через навык Алисы на колонке или в телефоне.</p>
-      <ol class="alice-steps-v146"><li>Скажи: <b>«Алиса, запусти навык Гими»</b>.</li><li>Алиса назовёт код из шести цифр. Он действует 10 минут.</li><li>Введи код здесь.</li></ol>
+      <ol class="alice-steps-v146"><li>Скажи: <b>«Алиса, запусти навык ГИММИ»</b>.</li><li>Алиса назовёт код из шести цифр. Он действует 10 минут.</li><li>Введи код здесь.</li></ol>
       <form id="aliceFormV146" autocomplete="off"><label class="fieldset" style="display:block"><span class="fieldlabel">Код от Алисы</span><input class="field alice-code-v146" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="11" placeholder="000 000" required aria-describedby="aliceNoteV146"></label>
       <p id="aliceNoteV146" class="small" role="status" aria-live="polite"></p><button class="btn block" type="submit">Привязать</button></form>
       <div id="aliceLinksV146" class="alice-links-v146"><p class="small muted">Загрузка…</p></div>

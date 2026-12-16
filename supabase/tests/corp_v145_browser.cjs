@@ -1,4 +1,4 @@
-// Гимми 145: корпоративные желания — сквозной путь в браузере на настоящем проекте.
+// ГИММИ 145: корпоративные желания — сквозной путь в браузере на настоящем проекте.
 // Компания публикует заказ → продавец «для юрлиц» получает уведомление → два отклика → сравнение и CSV.
 // Нужны адрес сайта и три отдельных тестовых аккаунта (покупатель, продавец 1, продавец 2), без двухфакторной защиты:
 //   GIMI_BASE=https://kraftka98.github.io/-/ GIMI_CORP_USERS='почта1:пароль1,почта2:пароль2,почта3:пароль3' node supabase/tests/corp_v145_browser.cjs
@@ -83,7 +83,7 @@ const needBy = (() => { const d = new Date(Date.now() + 12 * 86400000 + 5 * 3600
   await form.locator('[name=corp_inn]').fill('7707083894');
   ok('ИНН с неверной контрольной цифрой подсвечивается', (await form.locator('[data-corp-inn-note-v145]').innerText()).includes('Проверь ИНН'));
   await form.locator('[name=corp_inn]').fill(INN);
-  await form.locator('[name=corp_company]').fill('ООО «Тест-Гимми»'); await form.locator('[name=corp_hide]').check();
+  await form.locator('[name=corp_company]').fill('ООО «Тест-ГИММИ»'); await form.locator('[name=corp_hide]').check();
   await form.locator('[name=corp_contact]').fill('Анна Тестова'); await form.locator('[name=corp_role]').fill('Офис-менеджер');
   await form.locator('[data-corp-files-v145]').setInputFiles([svgBad]);
   await buyer.waitForTimeout(400);
@@ -100,7 +100,7 @@ const needBy = (() => { const d = new Date(Date.now() + 12 * 86400000 + 5 * 3600
   const id = await until('желание опубликовано', () => buyer.evaluate(async title => (await db.from('requests').select('id').eq('buyer_id', user.id).eq('title', title).gte('created_at', new Date(Date.now() - 120000).toISOString()).order('created_at', { ascending: false }).limit(1)).data?.[0]?.id || null, TITLE), 45000, buyer);
   const own = await until('сведения компании сохранены', () => corpOf(buyer, id));
   ok('корпоративное желание создано: количество, срок, документы', own.quantity === 50 && own.need_by === needBy && own.need_invoice && own.vat === 'with' && own.need_upd && own.need_logo && own.need_pack);
-  ok('автор видит ИНН, контакт и оба вложения', own.full === true && own.inn === INN && own.contact_name === 'Анна Тестова' && own.contact_role === 'Офис-менеджер' && own.files.length === 2 && own.company === 'ООО «Тест-Гимми»');
+  ok('автор видит ИНН, контакт и оба вложения', own.full === true && own.inn === INN && own.contact_name === 'Анна Тестова' && own.contact_role === 'Офис-менеджер' && own.files.length === 2 && own.company === 'ООО «Тест-ГИММИ»');
   const row = (await buyer.evaluate(async id => (await db.from('requests').select('budget,quantity,status').eq('id', id).single()).data, id));
   // Количество в самом желании ведётся только для товарных категорий (до 10 000); для остальных оно хранится в сведениях заказа.
   ok('в самом желании: общий бюджет 75 000 ₽, количество ' + row.quantity, Number(row.budget) === 75000 && [1, 50].includes(Number(row.quantity)) && row.status === 'open');
@@ -159,7 +159,7 @@ const needBy = (() => { const d = new Date(Date.now() + 12 * 86400000 + 5 * 3600
   await respond(s1, 's1', { unit: 1600, vat: 'with', make: 5, delivery: 2, sample: true, logo: true, logoPrice: 3000, pack: true, comment: 'Оплата по счёту, 100% предоплата', file: kp });
   ok('продавец 1 отправил отклик с условиями для компании и коммерческим предложением', true);
   const after = await corpOf(s1, id);
-  ok('после отклика продавец видит ИНН, контакт, название и вложения', after.full === true && after.inn === INN && after.contact_name === 'Анна Тестова' && after.company === 'ООО «Тест-Гимми»' && after.files.length === 2);
+  ok('после отклика продавец видит ИНН, контакт, название и вложения', after.full === true && after.inn === INN && after.contact_name === 'Анна Тестова' && after.company === 'ООО «Тест-ГИММИ»' && after.files.length === 2);
   const signed = await s1.evaluate(async p => (await db.storage.from('gimi-corp-files-v145').createSignedUrl(p, 60, { download: 'logo.svg' })).data?.signedUrl || null, after.files.find(f => f.name.endsWith('.svg')).path);
   const got = signed ? await fetch(signed) : null;
   ok('после отклика вложение отдаётся по временной ссылке и только как файл для скачивания', !!got && got.ok && /attachment/i.test(got.headers.get('content-disposition') || ''));

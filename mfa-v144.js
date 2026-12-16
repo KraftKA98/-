@@ -64,7 +64,7 @@
       const f = await factors();
       if (f.verified.length) return openSecurity();
       for (const old of f.pending) await db.auth.mfa.unenroll({ factorId: old.id }); // незавершённые прошлые попытки
-      const { data, error } = await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Гимми ' + new Date().toISOString().slice(0, 19) });
+      const { data, error } = await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'ГИММИ ' + new Date().toISOString().slice(0, 19) });
       if (error) throw error;
       if (!accountCurrentV29(stamp) || !host?.isConnected) return;
       let qr = '';

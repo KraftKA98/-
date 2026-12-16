@@ -142,7 +142,7 @@ function nextV149(move=1){
 }
 const noticeMarketBase=notificationActionMarkup;
 notificationActionMarkup=function(n){
- if(['Открыт набор в группу','Напоминание об отклике','Состояние Гимми'].includes(n.title)&&uuidV138.test(n.id))
+ if(['Открыт набор в группу','Напоминание об отклике','Состояние ГИММИ','Состояние Гимми'].includes(n.title)&&uuidV138.test(n.id))
   return `<button class="btn ghost" onclick="marketNoticeV149('${n.id}')">Открыть</button>`;
  return noticeMarketBase.apply(this,arguments);
 };
@@ -156,7 +156,7 @@ async function marketNoticeV149(id){
   if(!res.error){n.read_at=new Date().toISOString();void loadNotifications()}
   if(group?.id)return openCrowdV43(group.id);
   if(n.request_id)return showRequest(n.request_id);
-  if(n.title==='Состояние Гимми')return healthV149();
+  if(/^Состояние (ГИММИ|Гимми)$/.test(n.title))return healthV149(); /* ГИММИ 156: прежние уведомления — с прежним написанием */
   toast('Объявление недоступно');
  }catch{toast('Не удалось открыть уведомление')}
 }

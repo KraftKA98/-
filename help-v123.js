@@ -27,7 +27,7 @@
     const text = String(error?.message || '');
     return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повтори попытку.';
   };
-  const number = n => typeof ticketNumberV30 === 'function' ? ticketNumberV30(n) : 'Гимми-' + String(n).padStart(5, '0');
+  const number = n => typeof ticketNumberV30 === 'function' ? ticketNumberV30(n) : 'ГИММИ-' + String(n).padStart(5, '0');
   const stageName = stage => (typeof dealStageLabels !== 'undefined' && dealStageLabels[stage]) || stage || 'этап уточняется';
   const roleText = deal => (ROLE[deal?.role] || 'участник') + (deal?.role === 'employee' && deal.shop_name ? ' «' + deal.shop_name + '»' : '');
   const moment = iso => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
@@ -78,7 +78,7 @@
     if (open) {
       return `<b>Помощь по сделке</b><p class="small">Открыто обращение <b>${safe(number(open.number))}</b> <span class="chip">${safe(STATUS[open.status] || open.status)}</span></p><p class="small muted">Тема: ${safe(open.topic_title || '')}. Ответ поддержки придёт в уведомления.</p><button type="button" class="btn ghost block" data-help-act="ticket" data-help-ticket="${safe(open.id)}">Открыть обращение</button>`;
     }
-    return '<b>Помощь по сделке</b><p class="small muted">Если что-то пошло не так, напиши в поддержку Гимми. Номер сделки, название и этап подставятся сами.</p><button type="button" class="btn ghost block" data-help-act="open">Помощь по сделке</button>';
+    return '<b>Помощь по сделке</b><p class="small muted">Если что-то пошло не так, напиши в поддержку ГИММИ. Номер сделки, название и этап подставятся сами.</p><button type="button" class="btn ghost block" data-help-act="open">Помощь по сделке</button>';
   }
   function paint(id) {
     const entry = states.get(id), state = entry && current(entry.stamp) ? entry.data : null;

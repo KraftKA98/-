@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const BUCKET = 'hochu-offer-images', WISHES = 'hochu-request-images', FN = 'gimi-photo-auth-v147';
-  const ASK = 'Сфотографируйте, пожалуйста, товар рядом с листком, где написано „ГИМИ“ и сегодняшняя дата';
+  const ASK = 'Сфотографируйте, пожалуйста, товар рядом с листком, где написано „ГИММИ“ и сегодняшняя дата';
   const RANK = { own: 1, web: 2, ads: 3, dup: 4 };
 
   /* ---------- Чистая логика (проверяется тестами) ---------- */
@@ -57,13 +57,13 @@
           why: 'Это не значит, что продавец обманывает: многие берут снимок с сайта производителя или магазина. Просто по такому фото не видно, как выглядит именно этот товар.' },
         ads: { tone: 'ads', icon: '🟠', title: 'Фото найдено в чужом объявлении', text: 'Такое же фото есть в объявлении на другом сайте. Попроси продавца сфотографировать товар сейчас.',
           why: 'Это не обязательно обман: продавец мог сам разместить то объявление. Но свежий снимок с листком и датой быстро снимет вопрос.' },
-        dup: { tone: 'dup', icon: '🔴', title: 'Это фото уже использовал другой продавец на ГИМИ', text: 'Одно и то же фото у двух разных продавцов. Попроси свежий снимок товара, прежде чем договариваться.',
+        dup: { tone: 'dup', icon: '🔴', title: 'Это фото уже использовал другой продавец на ГИММИ', text: 'Одно и то же фото у двух разных продавцов. Попроси свежий снимок товара, прежде чем договариваться.',
           why: 'Это не обязательно мошенничество: продавцы могут работать вместе или взять одно фото у поставщика. Но настоящий товар легко сфотографировать ещё раз — рядом с листком и датой.' },
       }[mark.level];
       const warn = mark.level !== 'own';
       if (mine) {
         return { ...base, ask: false, report: false, replace: warn,
-          text: !warn ? base.text : (mark.level === 'dup' ? 'Это фото уже использовал другой продавец на ГИМИ.' : 'Это фото найдено в интернете.') + ' Покупатели больше доверяют оригинальным снимкам. Добавь своё фото товара.',
+          text: !warn ? base.text : (mark.level === 'dup' ? 'Это фото уже использовал другой продавец на ГИММИ.' : 'Это фото найдено в интернете.') + ' Покупатели больше доверяют оригинальным снимкам. Добавь своё фото товара.',
           why: !warn ? base.why : 'Покупатель видит под фото такую же пометку. Загрузке она не мешает, отклик работает как обычно.' };
       }
       return { ...base, ask: warn, report: mark.level === 'dup', replace: false };
@@ -250,7 +250,7 @@
     const s = admin.info, off = s && !s.can_save ? ' disabled' : '';
     host.innerHTML = `<h2>Проверка фото</h2>${admin.error ? `<div class="notice">${E(admin.error)}</div>` : ''}${s ? `<div class="card"><b>Отпечатков: ${Number(s.prints) || 0} · открытых случаев: ${Number(s.open_cases) || 0}</b>
       <p class="small muted">Запросы к поиску Яндекса: сегодня ${Number(s.used_today) || 0} из ${Number(s.daily_limit) || 0}, за месяц ${Number(s.used_month) || 0}. Поиск в интернете ${s.layer2 ? 'включён' : 'выключен'}.</p></div>` : ''}
-      <div class="row photo-admin-filter-v147"><label class="small">Что показать <select class="field" id="photoAdminLevelV147">${opt('', 'Красные и оранжевые', admin.level)}${opt('dup', 'Красные: повтор на ГИМИ', admin.level)}${opt('ads', 'Оранжевые: чужое объявление', admin.level)}${opt('web', 'Жёлтые: есть в интернете', admin.level)}</select></label>
+      <div class="row photo-admin-filter-v147"><label class="small">Что показать <select class="field" id="photoAdminLevelV147">${opt('', 'Красные и оранжевые', admin.level)}${opt('dup', 'Красные: повтор на ГИММИ', admin.level)}${opt('ads', 'Оранжевые: чужое объявление', admin.level)}${opt('web', 'Жёлтые: есть в интернете', admin.level)}</select></label>
       <label class="small">Статус <select class="field" id="photoAdminStatusV147">${opt('', 'Все', admin.status)}${opt('new', 'Новые', admin.status)}${opt('confirmed', 'Подтверждённые', admin.status)}${opt('false_positive', 'Ложные срабатывания', admin.status)}${opt('replaced', 'Фото заменено', admin.status)}</select></label></div>
       ${admin.rows.length ? admin.rows.map(adminCase).join('') : '<div class="empty">Случаев нет</div>'}
       ${s ? `<h2>Настройки проверки</h2><form class="card" id="photoAdminFormV147">${s.can_save ? '' : '<p class="small muted">Настройки меняет владелец площадки.</p>'}

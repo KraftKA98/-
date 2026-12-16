@@ -244,7 +244,7 @@
       signup.classList.toggle('primary-v56', kind === 'signup'); signup.classList.toggle('ghost', kind !== 'signup');
       if (password) password.autocomplete = kind === 'signup' ? 'new-password' : 'current-password';
       const heading = document.querySelector('#modal .modalhead h2');
-      if (heading && /Гимми$/.test(heading.textContent)) heading.textContent = kind === 'signup' ? 'Регистрация в Гимми' : 'Вход в Гимми';
+      if (heading && /(Гимми|ГИММИ)$/.test(heading.textContent)) heading.textContent = kind === 'signup' ? 'Регистрация в ГИММИ' : 'Вход в ГИММИ';
     };
     tabs.addEventListener('click', event => { const tab = event.target.closest('[data-auth-tab-v77]'); if (tab) set(tab.dataset.authTabV77); });
     set('login');

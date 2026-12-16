@@ -1,4 +1,4 @@
-// ГИММИ 154.1 · Профиль: «Поддержка» и «Идеи для Гимми» — отдельным блоком в самом низу, две кнопки в ряд.
+// ГИММИ 154.1 · Профиль: «Поддержка» и «Идеи для ГИММИ» — отдельным блоком в самом низу, две кнопки в ряд.
 // Chromium всегда; WebKit (Safari) и Firefox — если установлены (в CI обязательны, REQUIRE_ALL_BROWSERS=1).
 // Телефон 390 (Chromium — ещё 360 и компьютер 1280). Закрытый стенд, вошедший пользователь.
 // Запуск: STAND_DB=gimi_ci node supabase/tests/profile_v154_browser.cjs [папка для скриншотов]
@@ -38,8 +38,8 @@ async function scenario(browser, kind, tag, viewport) {
   await page.waitForFunction(() => !!document.querySelector('#profileContent > .profile-help-v154 [data-help-v154="ideas"]'), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
   let s = await state(page);
-  check(`${T}: блок «Поддержка · Идеи для Гимми» — самый нижний в профиле, сразу после «Сообщества Гимми» (и на экране)`, s.last === 'profile-help-v154' && s.beforeLast === 'population-v57' && s.feet === 1 && s.visualLast, s);
-  check(`${T}: в блоке две кнопки по порядку — «Поддержка», «Идеи для Гимми»`, s.info.map(x => x.key + ':' + x.text).join('|') === 'support:Поддержка|ideas:Идеи для Гимми', s.info);
+  check(`${T}: блок «Поддержка · Идеи для ГИММИ» — самый нижний в профиле, сразу после «Сообщества ГИММИ» (и на экране)`, s.last === 'profile-help-v154' && s.beforeLast === 'population-v57' && s.feet === 1 && s.visualLast, s);
+  check(`${T}: в блоке две кнопки по порядку — «Поддержка», «Идеи для ГИММИ»`, s.info.map(x => x.key + ':' + x.text).join('|') === 'support:Поддержка|ideas:Идеи для ГИММИ', s.info);
   check(`${T}: кнопки в одну строку, одинаковой ширины, не меньше 44 px, текст целиком без переноса`, s.info.length === 2 && s.info[0].top === s.info[1].top && Math.abs(s.info[0].w - s.info[1].w) <= 1 && s.info.every(x => x.h >= 44 && !x.cut && x.lines === 1) && s.info[1].right <= s.width, s.info);
   check(`${T}: подпись над кнопками`, /мы на связи/.test(s.note), s.note);
   check(`${T}: в верхней сетке их больше нет, остальные разделы на месте`, s.inShortcuts === 0 && s.supports === 1 && s.ideas === 1 && ['Мои действия', 'Кабинет продавца', 'Настройки'].every(t => s.shortcuts.some(x => x.includes(t))), s);
@@ -77,11 +77,11 @@ async function scenario(browser, kind, tag, viewport) {
   check(`${T}: после перерисовки и позднего блока — снова внизу, без дублей, порядок устойчив`, s.last === 'profile-help-v154' && s.beforeLast === 'population-v57' && s.visualLast && s.feet === 1 && s.supports === 1 && s.ideas === 1 && settled === 0, { kids: s.kids, settled });
 
   /* Подсказка установки приложения (pwa.js, на iPhone — через 30 с) не должна закрывать нижние кнопки */
-  await page.evaluate(() => { const a = document.createElement('aside'); a.className = 'pwa-install'; a.setAttribute('aria-label', 'Установка приложения'); a.innerHTML = '<button class="pwa-close" aria-label="Закрыть">×</button><strong>Гимми — всегда под рукой</strong><p>В Safari нажми «Поделиться», затем «На экран Домой», чтобы установить приложение.</p>'; document.body.append(a); });
+  await page.evaluate(() => { const a = document.createElement('aside'); a.className = 'pwa-install'; a.setAttribute('aria-label', 'Установка приложения'); a.innerHTML = '<button class="pwa-close" aria-label="Закрыть">×</button><strong>ГИММИ — всегда под рукой</strong><p>В Safari нажми «Поделиться», затем «На экран Домой», чтобы установить приложение.</p>'; document.body.append(a); });
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(500);
   const free = await page.evaluate(() => [...document.querySelectorAll('#profileContent > .profile-help-v154 button')].map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { key: b.dataset.helpV154, free: h === b || b.contains(h), hit: h?.className || h?.tagName }; }));
   check(`${T}: с подсказкой «Установить приложение» кнопки внизу можно прокрутить выше неё и нажать`, free.length === 2 && free.every(x => x.free), free);
-  await page.locator('#profileContent [data-help-v154="ideas"]').click({ timeout: 5000 }).then(() => page.evaluate(() => closeModal())).catch(() => check(`${T}: нажатие «Идеи для Гимми» при подсказке`, false));
+  await page.locator('#profileContent [data-help-v154="ideas"]').click({ timeout: 5000 }).then(() => page.evaluate(() => closeModal())).catch(() => check(`${T}: нажатие «Идеи для ГИММИ» при подсказке`, false));
   await page.waitForTimeout(400);
   await page.evaluate(() => document.querySelector('body > .pwa-install')?.remove());
 
@@ -92,10 +92,10 @@ async function scenario(browser, kind, tag, viewport) {
   await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
   await page.locator('#profileContent [data-help-v154="ideas"]').click(); await page.waitForTimeout(900);
   const ide = await page.evaluate(() => document.getElementById('overlay').classList.contains('show') ? document.getElementById('modal').innerText.slice(0, 300) : '');
-  check(`${T}: «Идеи для Гимми» открывает раздел идей`, /Идеи для Гимми/.test(ide), ide);
+  check(`${T}: «Идеи для ГИММИ» открывает раздел идей`, /Идеи для ГИММИ/.test(ide), ide);
   await page.locator('.overlay.show .back-arrow-v50').first().click(); await page.waitForTimeout(900);
   const focusBack = await page.evaluate(() => ({ open: document.getElementById('overlay').classList.contains('show'), key: document.activeElement?.dataset?.helpV154 || document.activeElement?.tagName }));
-  check(`${T}: «назад» закрывает раздел идей, фокус снова на кнопке «Идеи для Гимми» внизу профиля`, !focusBack.open && focusBack.key === 'ideas', focusBack);
+  check(`${T}: «назад» закрывает раздел идей, фокус снова на кнопке «Идеи для ГИММИ» внизу профиля`, !focusBack.open && focusBack.key === 'ideas', focusBack);
   check(`${T}: нет ошибок на странице`, !st.pageErrors.length, st.pageErrors);
   await st.ctx.close();
 }
