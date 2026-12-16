@@ -58,11 +58,14 @@ async function scenario(browser, kind, tag, viewport) {
   check(`${T}: «Покупатель» — «Мой спрос» один раз (плитка вверху), в сетке разделов повтора нет`, g1.demand.join() === 'tile', g1);
   check(`${T}: разделы компактно — ${narrow ? 'два ряда, без кнопки-одиночки' : 'одна строка'}, кнопки не меньше 44 px, текст целиком`, g1.btns.length === 5 && g1.btns.every(b => b.h >= 44 && !b.cut) && (narrow ? g1.rows.length === 2 && g1.rows.every(r => r.length >= 2) : g1.rows.length === 1) && /Мои действия/.test(g1.rows[0].join()), g1);
   if (SHOTS) await page.locator('#profileContent > .profile-shortcuts').screenshot({ path: path.join(SHOTS, `profile-${kind}-${tag}-grid.png`) });
-  await page.locator('#profileContent .switch154 [data-work="seller"]').click(); await page.waitForTimeout(600);
-  const g2 = await grid('seller');
+  // ГИММИ 156 (AUD-023): вместо паузы 600 мс ждём перерисовку (медленный WebKit в CI не всегда успевал).
+  const settle = async (mode, want) => { let g; for (let i = 0; i < 25; i++) { g = await grid(mode); if (g.demand.join() === want) break; await page.waitForTimeout(200); } return g; };
+  await page.locator('#profileContent .switch154 [data-work="seller"]').click();
+  const g2 = await settle('seller', 'grid');
   check(`${T}: «Продавец» — плитки «Мой спрос» нет, кнопка в сетке разделов видна (раздел не теряется)`, g2.demand.join() === 'grid', g2);
-  await page.locator('#profileContent .switch154 [data-work="buyer"]').click(); await page.waitForTimeout(600);
-  check(`${T}: снова «Покупатель» — опять ровно одна кнопка «Мой спрос»`, (await grid('buyer')).demand.join() === 'tile');
+  await page.locator('#profileContent .switch154 [data-work="buyer"]').click();
+  const g3 = await settle('buyer', 'tile');
+  check(`${T}: снова «Покупатель» — опять ровно одна кнопка «Мой спрос»`, g3.demand.join() === 'tile', g3.demand);
   if (SHOTS) {
     await page.locator('#profileContent > .profile-help-v154').scrollIntoViewIfNeeded();
     await page.evaluate(() => scrollBy(0, 160)); await page.waitForTimeout(300);
