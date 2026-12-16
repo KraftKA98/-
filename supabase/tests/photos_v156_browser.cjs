@@ -31,7 +31,7 @@ const S = require('./stand.cjs');
       return out;
     }, buyer.id);
     assert.deepEqual(result.map(r => r.error), [null, null, null, null], JSON.stringify(result));
-    const dims = await page.evaluate(async list => Promise.all(list.map(async b64 => { const bmp = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b64)).blob()); return [bmp.width, bmp.height]; })), sizes.map(b => b.toString('base64')));
+    const dims = await page.evaluate(async list => Promise.all(list.map(async b64 => { const bin = atob(b64), bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0)); /* без fetch(data:): его запрещает CSP сайта (AUD-005) */ const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' })); return [bmp.width, bmp.height]; })), sizes.map(b => b.toString('base64')));
     assert.deepEqual(dims, [[1280, 853], [800, 1280], [512, 512], [800, 600]]);
     assert.deepEqual(st.pageErrors, []);
     console.log('ok  фото: 1280 px для желаний и откликов, 512 px для аватара, маленькое не увеличивается');

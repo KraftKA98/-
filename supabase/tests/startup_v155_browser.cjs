@@ -33,8 +33,11 @@ async function check(engine, origin) {
     });
     await page.waitForTimeout(1500);
     assert(await page.evaluate(()=>{
-      const doc=document.getElementById('guard-test').contentDocument;
-      return !!doc && !doc.querySelector('#home') && !doc.documentElement?.hasAttribute('data-gimi-top-v133');
+      // ГИММИ 156 (AUD-005): CSP сайта (frame-src 'none') не даёт странице встроить даже себя — фрейм заблокирован
+      // и недоступен (contentDocument = null). Иначе срабатывает frame-guard: пустая страница без приложения.
+      // Встраивание чужим сайтом (без CSP у родителя) проверяет frame_v156_browser.cjs.
+      let doc=null;try{doc=document.getElementById('guard-test').contentDocument}catch{doc=null}
+      return !doc || (!doc.querySelector('#home') && !doc.documentElement?.hasAttribute('data-gimi-top-v133'));
     }));
     console.log('ok',engine.name(),'early form and frame guard');
   } finally {await browser.close()}

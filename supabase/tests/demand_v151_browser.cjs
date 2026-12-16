@@ -31,6 +31,10 @@ function makeDeal(buyer, seller, wish, offer, price, text, complete) {
   return deal;
 }
 const B = S.addUser('buyer151'), SE = S.addUser('seller151'), S2 = S.addUser('seller151b'), S3 = S.addUser('seller151c'), X = S.addUser('stranger151'), N = S.addUser('newbie151'), V = S.addUser('voice151');
+// ГИММИ 156 (AUD-063): после завершённой сделки всплывает вопрос «Порекомендуете ГИММИ другу?» (его проверяет market_v156_browser).
+// Здесь проверяется «Мой спрос»: считаем, что участники уже ответили, чтобы карточка оценки не перекрывала кнопки.
+admin(`do $nps$ begin if to_regclass('gimmi_v156_private.nps') is not null then
+  insert into gimmi_v156_private.nps (user_id, role, score, answered_at) select u.id, 'buyer', 9, now() from auth.users u where u.id in (${[B, SE, S2, S3, X, N, V].map(u => q(u.id)).join(', ')}); end if; end $nps$`);
 // 1) iPhone: три предложения, выбрано самое дешёвое — экономия подтверждена медианой двух других
 const w1 = seedWish(B, 'iPhone 15 Pro 256 ГБ, чёрный'), o1 = seedOffer(SE, w1, 70000); seedOffer(S2, w1, 80000, 'Новый'); seedOffer(S3, w1, 90000, 'Новый');
 const d1 = makeDeal(B, SE, w1, o1, 70000, TERMS, true);
