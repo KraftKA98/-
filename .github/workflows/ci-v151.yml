@@ -14,7 +14,8 @@ permissions:
 
 concurrency:
   group: ci-v151-${{ github.ref }}
-  cancel-in-progress: true
+  # На main проверки не отменяются: по ним решается, можно ли публиковать (AUD-023).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   site:
@@ -27,6 +28,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: node scripts/ci/check-site-v151.mjs
+      - name: Список файлов сайта (AUD-007)
+        run: node scripts/ci/pages-site-v156.mjs ../site
 
   unit:
     name: Модульные тесты
@@ -100,6 +103,14 @@ jobs:
           REQUIRE_ALL_BROWSERS: '1'
           SHOTS_DIR: shots
         run: scripts/ci/run-tests-v151.sh browser
+      - name: Отчёт о нестабильных тестах (прошли со второй попытки)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flaky-tests-${{ github.sha }}
+          path: flaky-tests.txt
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Скриншоты
         if: always()
         uses: actions/upload-artifact@v4
@@ -108,6 +119,25 @@ jobs:
           path: shots
           if-no-files-found: ignore
           retention-days: 7
+
+  release-tag:
+    # ГИММИ 156 (AUD-024): точка отката кода — тег release/<версия из release.json> на коммите main, прошедшем все проверки.
+    name: Тег выпуска
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [site, unit, db, browser]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Создать тег, если его ещё нет
+        run: |
+          V=$(node -p "require('./release.json').version")
+          T="release/$V"
+          if git ls-remote --exit-code --tags origin "refs/tags/$T" >/dev/null; then echo "тег $T уже есть"; exit 0; fi
+          git tag "$T" "$GITHUB_SHA" && git push origin "refs/tags/$T"
 
   drift:
     name: Совпадение GitHub и Supabase (функции, миграции)

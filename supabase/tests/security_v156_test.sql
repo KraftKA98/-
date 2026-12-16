@@ -74,6 +74,11 @@ select t156s.probe('hochu_workspace_private.api', array['block_set','preferences
 select t156s.probe('hochu_guidance_private.api', array['propose','accept','decline','withdraw','delay'],
   '{"deal_id":"00000000-0000-4000-8000-00000000000a","at":"2030-01-01T10:00:00Z","note":"тест тест"}');
 select t156s.probe('gimmi_market.account', array['profile'], '{"user_id":"00000000-0000-4000-8000-00000000000b"}');
+-- AUD-004: остальные функции с правами владельца, которые гость может вызвать и которые что-то пишут.
+select t156s.probe('hochu_social_private.api', array['settings_set','follow','post_create','favorite_set','team_invite','storefront_set'],
+  '{"user_id":"00000000-0000-4000-8000-00000000000c","id":"00000000-0000-4000-8000-00000000000d","text":"тест"}');
+select t156s.probe('gimi_launch_private.api', array['record'], '{"code":"js_error","phase":"<script>","agent":"other","version":"1"}');
+select t156s.err($q$select hochu_growth_private.merchant(repeat('x', 67), 'products', '{}')$q$, 'anon: API магазина без верного ключа отклонён', '42501');
 reset role;
 reset request.jwt.claims;
 

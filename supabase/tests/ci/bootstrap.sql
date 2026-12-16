@@ -38,3 +38,7 @@ create schema if not exists supabase_migrations; create table supabase_migration
 
 -- Mirror the hosted API roles for the auth.uid stub on this isolated stand.
 grant usage on schema auth to anon, authenticated;
+-- ГИММИ 156: как в Supabase — роли API имеют доступ к storage.objects, а что именно можно, решают политики RLS.
+grant usage on schema storage to anon, authenticated, service_role;
+grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
+alter table storage.objects alter column id set default gen_random_uuid();

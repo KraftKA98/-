@@ -2,7 +2,8 @@ name: Deploy Pages v151
 
 # ГИММИ 151 (CL-056): публикация сайта только после успешного «CI v151» на ветке main.
 # Работает, когда в настройках репозитория Settings → Pages → Build and deployment → Source выбрано «GitHub Actions».
-# Пока там выбрано «Deploy from a branch», GitHub публикует main сам, а этот workflow ничего не делает (проверка ниже).
+# Пока там выбрано «Deploy from a branch», GitHub публикует main сам. Тогда на main пускаются только коммиты
+# с зелёным «CI v151» (защита ветки, ГИММИ 156, AUD-001), а этот workflow завершится ошибкой шага deploy — это ожидаемо.
 on:
   workflow_run:
     workflows: ['CI v151']
@@ -36,10 +37,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event.workflow_run.head_sha }}
-      - name: 'Содержимое сайта — как при публикации из ветки, весь репозиторий без служебных папок'
-        run: |
-          mkdir -p ../site && rsync -a --exclude .git --exclude .github --exclude node_modules ./ ../site/
-          touch ../site/.nojekyll
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # ГИММИ 156 (AUD-007): на сайт — только файлы из списка разрешённых (scripts/ci/pages-site-v156.mjs), без служебных папок.
+      - name: Содержимое сайта по списку разрешённых файлов
+        run: node scripts/ci/pages-site-v156.mjs ../site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: ../site }

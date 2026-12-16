@@ -1,7 +1,7 @@
 name: Rollback v151
 
 # ГИММИ 151 (CL-056): быстрый возврат сайта к стабильной версии без переписывания истории.
-# Actions → Rollback v151 → Run workflow → target (по умолчанию резервная ветка backup/v150.1-2026-12-14).
+# Actions → Rollback v151 → Run workflow → target (по умолчанию резервная ветка backup/v155.0.0-2026-12-16; теги выпусков — release/<версия>).
 # Создаёт в main новый commit, у которого содержимое файлов = содержимое target. История сохраняется,
 # откат можно отменить таким же запуском с другим target. База данных этим НЕ откатывается —
 # для неё обратные миграции в supabase/rollback/ (порядок — в RELEASE_V151.md).
@@ -11,7 +11,7 @@ on:
       target:
         description: 'Ветка, тег или commit стабильной версии'
         required: true
-        default: backup/v150.1-2026-12-14
+        default: backup/v155.0.0-2026-12-16
 
 permissions:
   contents: write

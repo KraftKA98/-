@@ -5,7 +5,7 @@ import { verifiedSessionId, statusToken } from '../functions/hochu-delete-accoun
 const A='00000000-0000-4000-a000-000000000001', B='00000000-0000-4000-a000-000000000002', SID='00000000-0000-4000-a000-000000000012';
 const J='00000000-0000-4000-a000-000000000099', INT='00000000-0000-4000-a000-000000000088';
 const jwt = claims => 'header.'+Buffer.from(JSON.stringify(claims)).toString('base64url')+'.signature';
-let handler, calls=[], current={id:A,phone:'+79990000000'}, verified=true, authOk=true, count=0;
+let handler, calls=[], current={id:A,phone:'+79990000000'}, verified=true, authOk=true, mfaOk=true, count=0;
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
 const context={Request,Response,URL,JSON,crypto,atob,TextEncoder,AbortSignal,verifiedSessionId,statusToken,
  Deno:{env:{get:k=>({SUPABASE_URL:'https://db.invalid',SUPABASE_ANON_KEY:'anon-test',SUPABASE_SERVICE_ROLE_KEY:'service-test'}[k])},serve:h=>handler=h},
@@ -13,6 +13,8 @@ const context={Request,Response,URL,JSON,crypto,atob,TextEncoder,AbortSignal,ver
  fetch:async(url,options={})=>{
   const body=options.body?JSON.parse(options.body):{};calls.push({url,body});
   if(url.endsWith('/auth/v1/user'))return response(authOk?current:{error:'unauthorized'},authOk?200:401);
+  // v144: статус двухфакторной защиты перед удалением.
+  if(url.endsWith('/rpc/gimi_mfa_status_v144'))return response({ok:mfaOk});
   if(url.includes('/auth/v1/token?'))return response({user:current,access_token:'temporary-test'});
   if(url.endsWith('/auth/v1/logout?scope=local'))return response({});
   if(url.endsWith('/rpc/gimi_delete_reauth_v133')){
@@ -35,6 +37,7 @@ check('status token deterministic and intent-bound',(await statusToken('a'.repea
 let r=await call({op:'challenge'},null);check('challenge requires authorization',r.status===401);
 authOk=false;r=await call({op:'challenge'});check('Auth rejection precedes decoding and RPC',r.status===401&&!calls.some(c=>c.url.includes('/rpc/')));authOk=true;
 r=await call({op:'challenge'},jwt({iat:Date.now()}));check('JWT without live session id rejected',r.status===403);
+mfaOk=false;r=await call({op:'challenge'});check('v144: without second factor deletion is refused before any proof',r.status===403&&(await r.json()).mfa_required===true&&!calls.some(c=>c.url.includes('gimi_delete_reauth')));mfaOk=true;
 r=await call({op:'challenge',user_id:B});let d=await r.json();check('phone-only user can create intent',r.status===200&&/^[a-f0-9]{64}$/.test(d.token));
 check('caller cannot choose deletion victim',calls.find(c=>c.url.includes('gimi_delete_reauth')).body.p_data.user_id===A);
 check('challenge does not enqueue deletion',!calls.some(c=>c.body.p_action==='begin'));
