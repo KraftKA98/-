@@ -1,8 +1,8 @@
 /* ГИММИ 152.6 — плашка «Вышло обновление» над нижним меню */
-.update-v152{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:18px;background:#2f4a3a;color:#fff;box-shadow:0 10px 30px rgba(31,51,39,.28);animation:update-in-v152 .25s ease-out}
+.update-v152{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:18px;background:var(--g-green);color:#fff;box-shadow:0 10px 30px rgba(31,51,39,.28);animation:update-in-v152 .25s ease-out}
 .update-v152 p{margin:0;flex:1;font-size:14px;line-height:1.3}
 .update-v152 button{min-height:44px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;line-height:1;cursor:pointer}
-.update-go-v152{padding:0 16px;background:#fffdf8;color:#2f4a3a}
+.update-go-v152{padding:0 16px;background:var(--g-paper);color:var(--g-green)}
 .update-later-v152{width:44px;background:transparent;color:#fff;font-size:22px!important}
 .update-v152 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @keyframes update-in-v152{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
