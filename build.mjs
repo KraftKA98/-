@@ -49,6 +49,9 @@ const scriptRun = /(?:<script src="\.\/[\w.-]+\.js(?:\?[^"]*)?"><\/script>\s*){2
 let html = source.replace(scriptRun, block => `<script src="./${bundle('js', [...block.matchAll(/src="\.\/([\w.-]+\.js)/g)].map(match => match[1]))}"></script>`);
 const styleRun = /(?:<link rel="stylesheet" href="\.\/[\w.-]+\.css(?:\?[^"]*)?">\s*){2,}/g;
 html = html.replace(styleRun, block => `<link rel="stylesheet" href="./${bundle('css', [...block.matchAll(/href="\.\/([\w.-]+\.css)/g)].map(match => match[1]))}">`);
+// Сохраняем порядок каскада. Основной блокирующий CSS запрашиваем до шрифтов.
+const mainStyle = [...html.matchAll(/<link rel="stylesheet" href="(\.\/bundle-\d+-[0-9a-f]{10}\.css)">/g)].at(-1)?.[1];
+if (mainStyle) html = html.replace('<link rel="preload" href="./fonts/', '<link rel="preload" href="'+mainStyle+'" as="style" fetchpriority="high"><link rel="preload" href="./fonts/');
 /* ГИММИ 151: стили новых разделов (доверие, аналитика желания, созвездия, «Мой спрос», голос, интеграции) не нужны
    для первой отрисовки. Они собираются в отдельный файл, который грузится параллельно и не задерживает показ страницы:
    media="print" → после загрузки media="all". Стоят после всех блокирующих стилей, поэтому порядок каскада тот же. */
