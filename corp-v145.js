@@ -58,7 +58,7 @@ if (typeof document !== 'undefined') (() => {
   const extras = new Map();         // id желания → Map(id отклика → условия)
   let loadedFor = null, settings = null, settingsAt = 0, filter = '', pending = null, offerPending = null, paintTimer = 0;
   const ready = () => typeof db !== 'undefined' && !!db;
-  const rub = n => money(Number(n));
+  const rub = gimmiCore.money;
   const dateRu = d => { const x = new Date(d + 'T00:00:00'); return Number.isNaN(+x) ? '' : x.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }); };
   const vatText = v => v === 'with' ? 'С НДС' : v === 'without' ? 'Без НДС' : '';
   const info = id => corp.get(id) || null;

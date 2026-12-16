@@ -9,7 +9,7 @@
   const OPTIONS = [['color', 'Другой цвет'], ['model', 'Другая модель'], ['brand', 'Другой бренд'], ['used', 'Б/у вместо нового'], ['custom', 'Свой вариант']];
   const LABEL = Object.fromEntries(OPTIONS);
   const ORDER = OPTIONS.map(([key]) => key);
-  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const safe = gimmiCore.esc;
   const say = text => { if (typeof toast === 'function') toast(text); };
   const wishAlt = new Map();      // id желания → { options, note, at }
   const wishKnown = new Map();    // id желания → то, что точно сохранено на сервере (строкой)

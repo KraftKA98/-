@@ -7,7 +7,7 @@
    5) Подсказка бюджета в форме желания: обычный разброс бюджетов в выбранной подкатегории (если желаний там хватает). */
 (() => {
   'use strict';
-  const safe = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safe = gimmiCore.esc;
   const form = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
   const me = () => (typeof user !== 'undefined' && user ? user.id : null);
   const ready = () => typeof db !== 'undefined' && !!db;

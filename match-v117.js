@@ -8,9 +8,9 @@
    повтор запроса не создаёт вторую группу. */
 (() => {
   'use strict';
-  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const safe = gimmiCore.esc;
   const say = text => { if (typeof toast === 'function') toast(text); };
-  const rub = value => typeof money === 'function' ? money(value) : Number(value).toLocaleString('ru-RU') + ' ₽';
+  const rub = gimmiCore.money;
   const day = value => { const date = new Date(value); return Number.isFinite(date.getTime()) ? date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : ''; };
   const DISMISS = 'gimi-match-separate-v117';
   const ERRORS = [[/Group full/i, 'Группа уже набрана'], [/Group closed|Group not open/i, 'Набор в группу завершён'], [/Seller who bid/i, 'Ты участвуешь в этой группе как продавец'], [/Account suspended/i, 'Аккаунт ограничен'], [/Login required/i, 'Войди в аккаунт'], [/Daily group limit/i, 'За сутки можно создать не больше трёх групп']];

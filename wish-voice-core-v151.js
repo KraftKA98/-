@@ -16,7 +16,7 @@
   const canWhisper = () => secure() && !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder && window.WebAssembly && window.Worker);
   const rub = n => new Intl.NumberFormat('ru-RU').format(Math.round(n)) + ' ₽';
   const dateRu = v => v ? new Date(v + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : '';
-  const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const escH = gimmiCore.esc;
   const parse = t => window.parseWishSpeechV151 ? window.parseWishSpeechV151(t) : { text: t, title: t, missing: ['budget', 'city', 'category'], specs: [], quantity: 1 };
   const ERR = {
     'not-allowed': 'Нет доступа к микрофону. Разреши микрофон для этого сайта в настройках браузера — или напиши текстом.',

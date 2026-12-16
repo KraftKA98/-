@@ -6,7 +6,7 @@
   'use strict';
   if (window.starsScreensV151) return;
   const S = window.starsV151;
-  const safe = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safe = gimmiCore.esc;
   const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
   const rub = n => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽';
   const num = n => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 });

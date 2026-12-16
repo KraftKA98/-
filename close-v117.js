@@ -8,7 +8,7 @@
   const REASONS = [['bought_here', 'Купил здесь'], ['found_elsewhere', 'Нашёл вне Гимми'], ['changed_mind', 'Передумал'], ['offers_unfit', 'Не подошли предложения'], ['other', 'Другое']];
   const LABEL = Object.fromEntries(REASONS);
   const KIND = { self: 'закрыто вами', expired: 'закрыто по истечении срока', deal: 'закрыто выбором продавца', deleted: 'удалено', system: 'закрыто площадкой' };
-  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const safe = gimmiCore.esc;
   const say = text => { if (typeof toast === 'function') toast(text); };
   const day = value => { const date = new Date(value); return Number.isFinite(date.getTime()) ? date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.?$/, '') : ''; };
   const missing = error => error?.code === 'PGRST202' || /Could not find the function|function .* does not exist/i.test(error?.message || '');

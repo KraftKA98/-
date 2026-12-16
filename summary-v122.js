@@ -16,7 +16,7 @@
   if (!U) return;
 
   const NBSP = ' ';
-  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safe = gimmiCore.esc;
   const tpl = html => { const t = document.createElement('template'); t.innerHTML = html; return t; };
   const me = () => (typeof user !== 'undefined' && user ? user.id : null);
   const list = name => { try { return name === 'offers' ? offers : name === 'requests' ? requests : deals; } catch { return []; } };

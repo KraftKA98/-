@@ -6,13 +6,7 @@
   const isAdm = () => typeof isAdmin !== 'undefined' && !!isAdmin && typeof user !== 'undefined' && !!user;
   function part() {
     if (window.gimmiOpsAdminV151) return Promise.resolve(window.gimmiOpsAdminV151);
-    if (!S.load) S.load = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = './ops-admin-v151.js?v=151';
-      s.onload = () => window.gimmiOpsAdminV151 ? resolve(window.gimmiOpsAdminV151) : reject(Error('Раздел не загрузился.'));
-      s.onerror = () => { s.remove(); S.load = null; reject(Error('Проверь интернет и повтори загрузку.')); };
-      document.head.append(s);
-    });
+    if (!S.load) S.load = gimmiCore.lazy('ops-admin-v151.js', () => window.gimmiOpsAdminV151).catch(error => { S.load = null; throw error; });
     return S.load;
   }
   function host() {

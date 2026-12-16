@@ -7,9 +7,9 @@
    Всё это — договорённость о доставке: заказ и оплата так не оформляются. */
 (() => {
   'use strict';
-  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const safe = gimmiCore.esc;
   const say = text => { if (typeof toast === 'function') toast(text); };
-  const rub = value => typeof money === 'function' ? money(value) : Number(value).toLocaleString('ru-RU') + ' ₽';
+  const rub = gimmiCore.money;
   const cost = value => value === null || value === undefined ? null : Number(value) === 0 ? 'бесплатно' : rub(value);
   const people = n => { const a = n % 10, b = n % 100; return n + ' ' + (a === 1 && b !== 11 ? 'получатель' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'получателя' : 'получателей'); };
   const peopleAt = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'получателе' : 'получателях'); /* «при 3 получателях» */

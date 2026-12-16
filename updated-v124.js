@@ -15,7 +15,7 @@
    Новое условие = одна запись в FIELDS; условие без записи всё равно попадёт в «Было → Стало» под своим ключом. */
 (() => {
   'use strict';
-  const safe = value => (typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])));
+  const safe = gimmiCore.esc;
   const say = text => { if (typeof toast === 'function') toast(text); };
   const me = () => (typeof user !== 'undefined' && user ? user.id : null);
   const FN = 'gimi_offer_updates_v124';
@@ -30,7 +30,7 @@
   const norm = text => String(text ?? '').replace(/\r\n/g, '\n').trim();
   const stamp = iso => (blank(iso) ? null : Date.parse(iso));
   const when = iso => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? String(iso) : date.toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
-  const rub = value => (typeof money === 'function' ? money(value) : Number(value).toLocaleString('ru-RU') + ' ₽');
+  const rub = gimmiCore.money;
   const offerById = id => (typeof offers !== 'undefined' ? offers.find(o => o.id === id) : null) || null;
   const mineWish = id => { const request = typeof requests !== 'undefined' ? requests.find(r => r.id === id) : null; return !!request && !!me() && request.buyer_id === me(); };
   const overlayOpen = () => !!document.getElementById('overlay')?.classList.contains('show');

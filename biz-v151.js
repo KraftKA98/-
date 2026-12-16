@@ -12,11 +12,7 @@
   const FILES = ['biz-integrations-v151.js', 'biz-partners-v151.js'], loading = new Map();
   function load(file) {
     if (!FILES.includes(file)) return Promise.reject(new Error('Неизвестный раздел'));
-    if (!loading.has(file)) loading.set(file, new Promise((resolve, reject) => {
-      const s = document.createElement('script'); s.src = './' + file + '?v=151'; s.async = true;
-      s.onload = () => resolve(); s.onerror = () => { s.remove(); loading.delete(file); reject(new Error('Проверь интернет и повтори.')); };
-      document.head.append(s);
-    }));
+    if (!loading.has(file)) loading.set(file, gimmiCore.lazy(file).catch(error => { loading.delete(file); throw error; }));
     return loading.get(file);
   }
   async function openIntegrations() {

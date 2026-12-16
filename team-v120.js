@@ -6,7 +6,7 @@
    Продавец без команды ничего нового не видит. */
 (() => {
   'use strict';
-  const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const safe = gimmiCore.esc;
   const say = text => { if (typeof toast === 'function') toast(text); };
   const me = () => typeof user !== 'undefined' && user ? user.id : null;
   const TASKS = [['chat', 'Переписка', 'читает и пишет в диалоге этой сделки от имени магазина'], ['prepare', 'Подготовка', 'отмечает, что заказ готов к передаче или работа начата'], ['handout', 'Выдача заказа', 'отмечает, что заказ передан или работа выполнена']];

@@ -280,7 +280,7 @@
   window.gimiPriceUnitV122 = CORE;
 
   /* ══════════════════ Сайт ══════════════════ */
-  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safe = gimmiCore.esc;
   const tpl = html => { const t = document.createElement('template'); t.innerHTML = html; return t; };
   const requestOf = offer => (typeof requests !== 'undefined' ? requests : []).find(r => r.id === offer?.request_id) || null;
   const quantityOf = request => { try { return typeof quantityForV55 === 'function' ? quantityForV55(request) : Number(request?.quantity) || 1; } catch { return 1; } };

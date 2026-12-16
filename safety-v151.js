@@ -332,9 +332,7 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Ва�
   }
   function loadAdmin() {
     if (adminLoading || G.gimmiSafetyAdminV151) return; adminLoading = true;
-    const s = document.createElement('script'); s.src = './safety-admin-v151.js?v=151'; s.async = true;
-    s.onerror = () => { adminLoading = false; };
-    document.head.append(s);
+    gimmiCore.lazy('safety-admin-v151.js').catch(() => { adminLoading = false; });
   }
   let lastUser = null;
   new MutationObserver(() => {

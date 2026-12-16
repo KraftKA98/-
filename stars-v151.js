@@ -6,7 +6,7 @@
   'use strict';
   if (window.starsV151) return;
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const safe = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safe = gimmiCore.esc;
   const signedIn = () => typeof user !== 'undefined' && !!user;
   const ready = () => typeof db !== 'undefined' && !!db;
   const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
@@ -17,13 +17,7 @@
   let screensWork = null;
   function screens() {
     if (window.starsScreensV151) return Promise.resolve(window.starsScreensV151);
-    if (!screensWork) screensWork = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = './stars-screens-v151.js?v=152.4';
-      script.onload = () => window.starsScreensV151 ? resolve(window.starsScreensV151) : reject(new Error('Раздел не загрузился'));
-      script.onerror = () => { script.remove(); screensWork = null; reject(new Error('Проверь интернет и повтори.')); };
-      document.head.append(script);
-    });
+    if (!screensWork) screensWork = gimmiCore.lazy('stars-screens-v151.js', () => window.starsScreensV151).catch(error => { screensWork = null; throw error; });
     return screensWork;
   }
   async function call(action, data = {}) {
