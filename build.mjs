@@ -83,9 +83,17 @@ writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xm
 if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'prodavcam/', 'biznesu/', 'docs.html', 'terms.html', 'posting-rules.html', 'prohibited.html', 'rules.html', 'privacy.html', 'consent.html'].map(page => `  <url><loc>${SITE}${page}</loc></url>`).join('\n')}\n</urlset>\n`);
 // Content changes in separately loaded scripts must also change the update prompt and lazy URLs.
 const digest = createHash('sha256').update(html);
+// sw.js входит в отпечаток без строки VERSION: её build.mjs пишет сам (ГИММИ 156, AUD-027), иначе сборка не была бы повторяемой.
+const swVersion = /const VERSION = '[^']*';/;
 for(const name of readdirSync('.').filter(f=>f.endsWith('.js') && !f.startsWith('bundle-')).sort())
-  digest.update(name).update(readFileSync(name));
+  digest.update(name).update(name === 'sw.js' ? readFileSync(name, 'utf8').replace(swVersion, '') : readFileSync(name));
 const build = digest.digest('hex').slice(0,16);
+{
+  const sw = readFileSync('sw.js', 'utf8');
+  if (!swVersion.test(sw)) throw Error('sw.js: нет строки const VERSION');
+  const next = sw.replace(swVersion, `const VERSION = 'gimi-pwa-${build}';`);
+  if (next !== sw) writeFileSync('sw.js', next);
+}
 html = html.replace('</head>', '<meta name="gimmi-build" content="'+build+'"></head>');
 writeFileSync('index.html', html.replace('<!doctype html>', '<!doctype html><!-- Собрано build.mjs из index.src.html. Не править вручную. -->'));
 console.log(stats.join('\n'));

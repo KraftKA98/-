@@ -1,6 +1,19 @@
-/* Increment VERSION whenever the application files change. Private/API data is never cached. */
+/* ГИММИ 156 (AUD-027): VERSION пишет build.mjs из отпечатка сборки — вручную не менять. Личные данные и ответы API не кэшируются. */
 const VERSION = 'gimi-pwa-v155-20261216a';
+const SHELL = new URL('./', self.registration.scope).href;
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
+/* Без сети: главная из кэша, если в кэше есть все её собранные файлы (иначе страница сломается), а не только заглушка. */
+async function offlinePage(url) {
+  const cache = await caches.open(VERSION);
+  const fallback = () => caches.match(new URL('./offline.html', self.registration.scope));
+  if (![SHELL, SHELL + 'index.html'].includes(url.origin + url.pathname)) return fallback();
+  const shell = await cache.match(SHELL);
+  if (!shell) return fallback();
+  const html = await shell.clone().text();
+  const files = [...new Set(html.match(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-[\d.]+\.js/g) || [])];
+  for (const file of files) if (!(await cache.match(new URL('./' + file, self.registration.scope).href))) return fallback();
+  return shell;
+}
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS)));
 });
@@ -12,7 +25,14 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request,{cache:"no-cache"}).catch(() => caches.match(new URL('./offline.html', self.registration.scope))));
+    event.respondWith(fetch(request,{cache:"no-cache"}).then(response => {
+      /* Последняя загруженная главная — для открытия без сети. Страница одинакова для всех: личных данных в ней нет. */
+      if (response.ok && !response.redirected && [SHELL, SHELL + 'index.html'].includes(url.origin + url.pathname)) {
+        const copy = response.clone();
+        caches.open(VERSION).then(cache => cache.put(SHELL, copy)).catch(()=>{});
+      }
+      return response;
+    }).catch(() => offlinePage(url)));
     return;
   }
   /* Собранные файлы содержат отпечаток содержимого в имени, шрифты не меняются — берём из кэша, сеть только при первом обращении. */

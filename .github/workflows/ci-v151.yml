@@ -28,6 +28,10 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: node scripts/ci/check-site-v151.mjs
+      - name: Порядок миграций (AUD-025)
+        run: |
+          git fetch -q --depth=1 origin main || true
+          node scripts/ci/migrations-order-v156.mjs origin/main
       - name: Список файлов сайта (AUD-007)
         run: node scripts/ci/pages-site-v156.mjs ../site
 
