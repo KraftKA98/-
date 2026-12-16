@@ -292,7 +292,7 @@
     } catch (e) { say(e?.message || 'Не удалось сохранить'); if (button?.isConnected) button.disabled = false; }
   });
   /* Встраиваемся в прежнюю админку обёртками: её файл не меняется. Он подгружается только при открытии админки, поэтому ждём его появления. */
-  const tabButton = () => `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'photos' ? '' : 'ghost'}" data-photo-admin-tab-v147 onclick="adminSwitchSection('photos')">🖼 Проверка фото</button>`;
+  const tabButton = () => `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'photos' ? '' : 'ghost'}" data-photo-admin-tab-v147 onclick="adminSwitchSection('photos')">${uiIcon('image')}Проверка фото</button>`;
   function installAdmin() {
     if (typeof adminSectionTabs !== 'function' || typeof adminSwitchSection !== 'function' || typeof renderAdminPanel !== 'function') return;
     if (!adminSectionTabs.gimiV147) {

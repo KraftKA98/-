@@ -31,7 +31,7 @@
     }
   }
   S.show = show;
-  const tabButton = () => `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'ops' ? '' : 'ghost'}" data-ops-admin-tab-v151 onclick="adminSwitchSection('ops')">⚙ Фоновые задачи</button>`;
+  const tabButton = () => `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'ops' ? '' : 'ghost'}" data-ops-admin-tab-v151 onclick="adminSwitchSection('ops')">${uiIcon('settings')}Фоновые задачи</button>`;
   function installAdmin() {
     if (typeof adminSectionTabs !== 'function' || typeof adminSwitchSection !== 'function' || typeof renderAdminPanel !== 'function') return;
     if (!adminSectionTabs.gimmiOpsV151) {

@@ -307,7 +307,7 @@
         const key = JSON.stringify(data.messages.map(m => m.id));
         if (key === shown) return;
         const stick = !shown || list.scrollHeight - list.scrollTop - list.clientHeight < 80; shown = key;
-        list.innerHTML = data.messages.map(m => `<div class="bubble ${m.side === 'store' ? '' : 'other'}" data-team-message="${safe(m.id)}">${m.side === 'store' ? `<div class="team-author-v120">${m.mine ? 'Ты' : safe(m.author || 'Магазин')}</div>` : '<div class="team-author-v120">Покупатель</div>'}${m.voice ? '<span class="small muted">🎤 Голосовое сообщение — прослушать может владелец магазина</span>' : safe(m.body)}<div class="small muted team-time-v120">${safe(moment(m.at))}</div></div>`).join('') || '<p class="small muted">Сообщений пока нет.</p>';
+        list.innerHTML = data.messages.map(m => `<div class="bubble ${m.side === 'store' ? '' : 'other'}" data-team-message="${safe(m.id)}">${m.side === 'store' ? `<div class="team-author-v120">${m.mine ? 'Ты' : safe(m.author || 'Магазин')}</div>` : '<div class="team-author-v120">Покупатель</div>'}${m.voice ? '<span class="small muted">'+uiIcon('mic')+'Голосовое сообщение — прослушать может владелец магазина</span>' : safe(m.body)}<div class="small muted team-time-v120">${safe(moment(m.at))}</div></div>`).join('') || '<p class="small muted">Сообщений пока нет.</p>';
         if (stick) list.scrollTop = list.scrollHeight;
       } catch (problem) { if (!host.isConnected || me() !== who) return; if (problem?.code === '42501') stop(problem); else if (!quiet) { error.textContent = reason(problem); error.hidden = false; } }
     };
