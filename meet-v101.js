@@ -344,7 +344,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
     if (!mine && ['gathering', 'terms_set'].includes(d.status) && !(d.is_author && d.terms)) {
       out.push(d.is_author
         ? `<button type="button" class="btn ${rows.length ? 'ghost' : ''} block" data-meet-form-v101="propose" data-id="${d.id}">Организую сам — назначить время и место</button>`
-        : `<div class="meet-venue-v101"><p class="small muted">Есть площадка или готовы организовать? Предложи точное время, адрес и цену — автор выберет вариант.</p><button type="button" class="btn ghost block" data-meet-form-v101="propose" data-id="${d.id}">Предложить условия</button></div>`);
+        : `<div class="meet-venue-v101"><p class="small muted">Есть площадка или готов организовать? Предложи точное время, адрес и цену — автор выберет вариант.</p><button type="button" class="btn ghost block" data-meet-form-v101="propose" data-id="${d.id}">Предложить условия</button></div>`);
     }
     return out.join('');
   }

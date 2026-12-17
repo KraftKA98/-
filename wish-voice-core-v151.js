@@ -94,7 +94,7 @@
       <p class="wv-q-v151">${escH(QUESTION[mode])}</p>
       <p class="wv-live-v151" aria-live="polite" data-wv-live>${escH(status || 'Слушаю…')}</p>
       <p class="wv-hint-v151">Например: ${escH(EXAMPLE[mode])}</p>
-      <p class="wv-hint-v151 wv-privacy-v157">Речь распознаёт сервис вашего браузера (Google или Apple). <a href="./privacy.html" target="_blank" rel="noopener">Политика</a></p>
+      <p class="wv-hint-v151 wv-privacy-v157">Речь распознаёт сервис твоего браузера (Google или Apple). <a href="./privacy.html" target="_blank" rel="noopener">Политика</a></p>
       <div class="wv-row-v151"><button type="button" class="btn" data-wv-stop data-wv-focus>Готово</button><button type="button" class="btn ghost" data-wv-text>Написать текстом</button></div>
     </div>`;
   }

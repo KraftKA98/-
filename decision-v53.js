@@ -6,7 +6,7 @@ function comparisonOverviewV53(request,selected){
 }
 function publicationTipsV53(values){
  const definitions=requestFieldDefinitions(values.category||''),has=key=>definitions.some(([k])=>k===key),tips=[];
- if(has('model')&&!String(values.model||'').trim())tips.push({field:'detail_model',text:'Укажи модель, если ищете конкретную. Можно оставить свободный выбор.'});
+ if(has('model')&&!String(values.model||'').trim())tips.push({field:'detail_model',text:'Укажи модель, если ищешь конкретную. Можно оставить свободный выбор.'});
  if(has('condition')&&!values.condition)tips.push({field:'detail_condition',text:'Уточни состояние: новое, б/у или любой вариант.'});
  if(has('delivery')&&!values.delivery)tips.push({field:'detail_delivery',text:'Выбери способ получения, если это важно.'});
  if(!String(values.description||'').trim())tips.push({field:'description',text:'Добавь важные пожелания к товару или результату работы.'});

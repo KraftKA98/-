@@ -45,7 +45,7 @@
 .auth-tabs-v77{display:flex;gap:4px;padding:4px;margin-bottom:14px;background:rgba(227,234,215,.7);border:1px solid rgba(47,74,58,.06);border-radius:18px}
 .auth-tabs-v77 button{flex:1;min-height:42px;border:0;border-radius:13px;background:none;color:#566355;font-weight:650;font-size:15px;transition:background .25s,color .25s,box-shadow .25s}
 .auth-tabs-v77 button[aria-selected="true"]{background:var(--paper);color:var(--forest);box-shadow:var(--shadow-1)}
-.auth-tabs-v77 button:focus-visible{outline:3px solid #86a58c;outline-offset:2px}
+.auth-tabs-v77 button:focus-visible{outline:3px solid #2f4a3a;outline-offset:2px}
 form[data-auth-v77="login"] .auth-new-v65{display:none}
 form[data-auth-v77="signup"] button[type=submit][value=login]{display:none}
 form[data-auth-v77="signup"]+.auth-forgot-v65{display:none}

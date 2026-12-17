@@ -64,7 +64,7 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
 .btn.primary-v56:hover:not(:disabled),.btn[data-main-action-v51]:not(.ghost):hover:not(:disabled),form .btn[type=submit]:hover:not(:disabled),.mobile-filter-footer .btn:last-child:hover{background:linear-gradient(160deg,#527c64 0,#2f4e3c 55%,#22382b 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 30px -14px rgba(31,51,39,.85)}
 .btn.warn{background:#f7e6df;color:#9a3a2a}
 .btn:disabled{background:#eceadf;color:#8a8f84;box-shadow:none}
-.btn:focus-visible,.mini-link:focus-visible,.tab:focus-visible,.cat:focus-visible,.home-path-v32:focus-visible,.nav:focus-visible,.want-v64:focus-visible,.header-want-v64:focus-visible{outline:3px solid #86a58c;outline-offset:3px}
+.btn:focus-visible,.mini-link:focus-visible,.tab:focus-visible,.cat:focus-visible,.home-path-v32:focus-visible,.nav:focus-visible,.want-v64:focus-visible,.header-want-v64:focus-visible{outline:3px solid #2f4a3a;outline-offset:3px}
 
 /* ---------- Поля ---------- */
 .field{background:rgba(255,253,248,.9);border:1px solid #d9d8c9;border-radius:16px;min-height:52px;padding:14px 16px;transition:border-color .2s,box-shadow .2s,background .2s}
@@ -194,7 +194,7 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
 .fc-v64{position:absolute;border-radius:22px;background:rgba(255,253,248,.86);border:1px solid rgba(255,255,255,.95);box-shadow:var(--shadow-3);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:16px;animation:float-v64 var(--t,8s) ease-in-out var(--fd,0s) infinite}
 @keyframes float-v64{50%{translate:0 var(--fy,-12px);rotate:var(--fr,.6deg)}}
 .fc-wish-v64{left:0;top:112px;width:min(78%,300px);transform:translateZ(40px);--t:9s}
-.fc-v64 small{display:block;font-size:11.5px;font-weight:650;color:#778272;letter-spacing:.02em}
+.fc-v64 small{display:block;font-size:11.5px;font-weight:650;color:#5f6b60;letter-spacing:.02em}
 .fc-v64 b{display:block;margin:6px 0 10px;font-size:18px;line-height:1.2;letter-spacing:-.025em;color:var(--graphite)}
 .fc-v64 .who-v64{display:flex;align-items:center;gap:9px;margin-bottom:10px}
 .fc-v64 .who-v64 i{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(150deg,#8e9c68,#5c6a3f)}
@@ -250,7 +250,7 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
 .home-feed-count{color:var(--muted)}
 .social-feed,#catalogRequests{display:grid;gap:16px}
 .social-feed>.card,#catalogRequests>.card{margin:0}
-.foot-v64{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;margin:26px 0 0;font-size:13px;color:#7a8477}
+.foot-v64{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;margin:26px 0 0;font-size:13px;color:#5f6b60}
 .foot-v64 button{background:none;color:var(--forest);font-weight:650;font-size:13px;padding:8px 4px;border-bottom:1px solid rgba(47,74,58,.25)}
 
 /* Уточнения поверх прежних слоёв */
@@ -336,7 +336,7 @@ html[data-motion-v64="off"] .loader{animation:none!important}
 .want-dock-v66 span{display:grid;place-items:center;width:50px;height:50px;margin-top:-26px;border-radius:18px;color:#fff;background:linear-gradient(160deg,#527c64,#2a4636 55%,#1b2e23);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 22px -10px rgba(31,51,39,.9),0 0 0 4px var(--milk-2);transition:transform .25s var(--spring)}
 .want-dock-v66 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .want-dock-v66:active span{transform:scale(.9) rotate(-8deg)}
-.want-dock-v66:focus-visible{outline:3px solid #86a58c;outline-offset:3px;border-radius:18px}
+.want-dock-v66:focus-visible{outline:3px solid #2f4a3a;outline-offset:3px;border-radius:18px}
 .header-want-v64{display:none!important}
 html[data-hide-social-v66] .bottom .nav[data-page="social"],
 html[data-hide-social-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="navigate('social')"],[onclick*="openSocialDiscussion"],[onclick*="openCommunities"],[onclick*="openSocialProfile"]){display:none!important}
@@ -353,7 +353,7 @@ html[data-hide-tariffs-v66] #matches .card:has(>.row [onclick*="openProPlansV19"
 /* Логотип — кнопка «на главную» */
 header button.brand{background:none;border:0;padding:4px 6px 4px 0;margin:-4px 0;cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent;transition:transform .2s var(--ease)}
 header button.brand:active{transform:scale(.96)}
-header button.brand:focus-visible{outline:3px solid #86a58c;outline-offset:3px}
+header button.brand:focus-visible{outline:3px solid #2f4a3a;outline-offset:3px}
 
 /* ---------- 69: вид каталога — список или плитка ---------- */
 .view-row-v69{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 12px}
@@ -362,7 +362,7 @@ header button.brand:focus-visible{outline:3px solid #86a58c;outline-offset:3px}
 .view-toggle-v69 button{display:grid;place-items:center;width:40px;height:36px;border-radius:11px;background:none;color:#6a776b;transition:background .2s,color .2s}
 .view-toggle-v69 button[aria-pressed="true"]{background:var(--paper);color:var(--forest);box-shadow:var(--shadow-1)}
 .view-toggle-v69 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8}
-.view-toggle-v69 button:focus-visible{outline:3px solid #86a58c;outline-offset:2px}
+.view-toggle-v69 button:focus-visible{outline:3px solid #2f4a3a;outline-offset:2px}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"]>:not(.card){grid-column:1/-1}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"]>.card{padding:10px;border-radius:20px;cursor:pointer;min-width:0}
@@ -423,7 +423,7 @@ header button.brand:hover .brand-g-v74 circle{transform-box:view-box;transform-o
 @keyframes brand-dot-v74{40%{transform:scale(1.35)}}
 
 /* ---------- 75: подвал главной ---------- */
-.foot-v64{display:grid;justify-items:center;gap:10px;margin:30px 0 0;font-size:13px;color:#7a8477}
+.foot-v64{display:grid;justify-items:center;gap:10px;margin:30px 0 0;font-size:13px;color:#5f6b60}
 .foot-links-v75{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;white-space:nowrap}
 .foot-links-v75 a,.foot-v64 a{color:var(--forest);font-weight:600;text-decoration:none;padding:6px 0}
 .foot-links-v75 a:hover{text-decoration:underline;text-underline-offset:4px}

@@ -83,7 +83,7 @@
     modal({
       title: 'Распространение персональных данных',
       body: `<form class="consent-v157" data-publicity-form-v157>
-<p>Без входа другие видят имя и город продавца, отзывы и желания без сведений об авторе. Здесь вы решаете, что ещё можно показывать всем. Изменение действует сразу и записывается в журнал согласий (есть в «Скачать мои данные»).</p>
+<p>Без входа другие видят имя и город продавца, отзывы и желания без сведений об авторе. Здесь ты решаешь, что ещё можно показывать всем. Изменение действует сразу и записывается в журнал согласий (есть в «Скачать мои данные»).</p>
 <label class="auth-consent-v65"><input type="checkbox" name="hide_photo"${state.photo_guests ? '' : ' checked'}><span>Скрыть фото профиля от гостей</span></label>
 <label class="auth-consent-v65"><input type="checkbox" name="no_seo"${state.seo ? '' : ' checked'}><span>Не показывать мои желания поисковикам (на этих страницах нет имени и фото)</span></label>
 <p class="auth-policy-v157">Подробнее — <a href="./consent.html#distribution" target="_blank" rel="noopener">Согласие, раздел «Распространение персональных данных»</a></p>
@@ -128,7 +128,7 @@
       if (seen || !user) return baseCall.apply(this, args);
       modal({
         title: 'Перед первым звонком',
-        body: `<div class="consent-v157"><p>При звонке через сайт может использоваться прямое соединение между устройствами. В этом случае собеседнику технически может стать известен IP-адрес вашего устройства.</p>
+        body: `<div class="consent-v157"><p>При звонке через сайт может использоваться прямое соединение между устройствами. В этом случае собеседнику технически может стать известен IP-адрес твоего устройства.</p>
 <p>Чтобы установить соединение, браузер обращается к серверам Google LLC и Cloudflare, Inc. Подробнее — <a href="./terms.html" target="_blank" rel="noopener">Соглашение, п. 11.5</a> и <a href="./privacy.html" target="_blank" rel="noopener">Политика</a>.</p>
 <button class="btn block" type="button" data-call-note-ok-v157>Понятно, позвонить</button>
 <button class="btn ghost block" type="button" data-call-note-no-v157>Не звонить</button></div>`

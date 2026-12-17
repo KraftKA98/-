@@ -103,7 +103,7 @@
       host.classList.toggle('safety-warn-v151', !!level); host.dataset.levelV151 = level;
       if (level) {
         host.hidden = false; const top = hits[0];
-        host.innerHTML = `<b>${h(level === 'high' ? 'Похоже на схему обмана: ' : 'Проверьте: ')}${h(top.title.toLowerCase())}.</b> ${h(top.advice || top.message)}`;
+        host.innerHTML = `<b>${h(level === 'high' ? 'Похоже на схему обмана: ' : 'Проверь: ')}${h(top.title.toLowerCase())}.</b> ${h(top.advice || top.message)}`;
         host.setAttribute('role', 'status');
       } else if (host.dataset.baseTextV151 && host.textContent !== host.dataset.baseTextV151) host.textContent = host.dataset.baseTextV151;
       return result;
@@ -117,7 +117,7 @@
       const high = scan(text).filter(x => x.severity === 'high');
       if (!high.length) return true;
       const top = high[0], more = high.length > 1 ? ` (и ещё: ${high.slice(1, 3).map(x => x.title.toLowerCase()).join(', ')})` : '';
-      return confirm(`Проверьте сообщение перед отправкой.\n\nПохоже на: ${top.title.toLowerCase()}${more}.\n${top.advice || top.message}\n\nСобеседник увидит предупреждение под этим сообщением. Отправить всё равно?`);
+      return confirm(`Проверь сообщение перед отправкой.\n\nПохоже на: ${top.title.toLowerCase()}${more}.\n${top.advice || top.message}\n\nСобеседник увидит предупреждение под этим сообщением. Отправить всё равно?`);
     }, base);
   }
 
@@ -133,7 +133,7 @@
     const titles = [...new Set(items.map(x => x.title))].slice(0, 3).map(t => h(t.toLowerCase())).join(', ');
     const top = items.find(x => x.level === 'high') || items[0], tone = f.level === 'high' ? 'high' : 'medium';
     if (other) {
-      if (f.recipient_ok) return `<div class="safety-flag-v151 tone-ok" data-safety-flag-v151="${h(id)}" role="note"><span>Вы отметили: не мошенничество.</span></div>`;
+      if (f.recipient_ok) return `<div class="safety-flag-v151 tone-ok" data-safety-flag-v151="${h(id)}" role="note"><span>Ты отметил: не мошенничество.</span></div>`;
       return `<div class="safety-flag-v151 tone-${tone}" data-safety-flag-v151="${h(id)}" role="note" aria-label="Предупреждение о сообщении">
 <b>${tone === 'high' ? 'Осторожно: похоже на схему обмана' : 'Будьте внимательны'}</b>
 <p>${h(top.message)}</p>${top.advice ? `<p class="safety-advice-v151">${h(top.advice)}</p>` : ''}
@@ -211,7 +211,7 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
     const form = event.target;
     if (form.matches && form.matches('.safety-dispute-v151')) {
       event.preventDefault(); const kind = form.dataset.kind, id = form.dataset.id, text = form.elements.text.value.trim(), alert = form.querySelector('[role=alert]'), b = form.querySelector('[type=submit]');
-      if (text.length < 5) { alert.textContent = 'Напишите хотя бы пару слов (от 5 символов)'; return; }
+      if (text.length < 5) { alert.textContent = 'Напиши хотя бы пару слов (от 5 символов)'; return; }
       b.disabled = true;
       try { await rpc('chat_feedback', { kind, id, action: 'dispute', text }); const f = flags.get(key(kind, id)); if (f) { f.disputed = true; if (f.status === 'new') f.status = 'review'; } disputes.delete(key(kind, id)); say('Пометка оспорена: модератор проверит'); repaint(); }
       catch (e) { alert.textContent = errText(e); b.disabled = false; }
@@ -271,7 +271,7 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
 <div class="safety-hold-head-v151"><span class="chip safety-chip-v151" data-tone="${tone}">${h(label)}</span></div>
 <p>${h(lead)}</p>${item.status === 'rejected' && item.reason ? `<p class="safety-reason-v151"><b>Причина:</b> ${h(item.reason)}</p>` : ''}
 ${item.status !== 'rejected' && (item.reasons || []).length ? '<p class="small muted">Что насторожило проверку:</p>' : ''}${reasonsMarkup(item)}
-${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Ваше обращение: «${h(item.appeal_text)}»</p>` : ''}${appealMarkup(item)}</section>`;
+${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Твоё обращение: «${h(item.appeal_text)}»</p>` : ''}${appealMarkup(item)}</section>`;
   }
   const sigOf = item => item.status + '|' + (item.reason || '') + '|' + (item.can_appeal ? 1 : 0) + '|' + (item.updated_at || '');
   function paintCards() {

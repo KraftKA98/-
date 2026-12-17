@@ -239,9 +239,9 @@
     try {
       const res = await rpc('gimmi_no_offer_v156', { p_action: 'call', p_data: { request_id: id } });
       const n = Number(res?.sent) || 0;
-      say(n ? `Позвали ${n} ${plural(n, 'продавца', 'продавцов', 'продавцов')}, подписанных на эту категорию` : 'Пока нет продавцов, подписанных на эту категорию и город. Попробуйте расширить условия');
+      say(n ? `Позвали ${n} ${plural(n, 'продавца', 'продавцов', 'продавцов')}, подписанных на эту категорию` : 'Пока нет продавцов, подписанных на эту категорию и город. Попробуй расширить условия');
       document.querySelectorAll(`[data-nudge-v156="${id}"] [data-nudge-act="call"]`).forEach(b => { b.disabled = true; b.textContent = 'Продавцов уже позвали'; });
-    } catch (err) { if (button) button.disabled = false; say(err?.message || 'Не удалось позвать продавцов. Проверьте связь'); }
+    } catch (err) { if (button) button.disabled = false; say(err?.message || 'Не удалось позвать продавцов. Проверь связь'); }
   }
   document.addEventListener('click', e => {
     const b = e.target instanceof Element ? e.target.closest('[data-nudge-act]') : null; if (!b || b.disabled) return;
@@ -304,7 +304,7 @@
     npsOpen = true;
     const box = document.createElement('section');
     box.className = 'v156-nps'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'npsTitleV156'); box.dataset.npsV156 = '';
-    box.innerHTML = `<h3 id="npsTitleV156">Порекомендуете ГИММИ другу?</h3><p class="small muted">Оцените от 0 до 10. Ответ увидит только команда ГИММИ.</p>
+    box.innerHTML = `<h3 id="npsTitleV156">Порекомендуешь ГИММИ другу?</h3><p class="small muted">Оцени от 0 до 10. Ответ увидит только команда ГИММИ.</p>
       <div class="v156-scale" role="radiogroup" aria-label="Оценка от 0 до 10">${Array.from({ length: 11 }, (_, i) => `<button type="button" role="radio" aria-checked="false" data-nps-score="${i}">${i}</button>`).join('')}</div>
       <div class="v156-ends"><span>Точно нет</span><span>Обязательно</span></div>
       <label class="small">Что нам улучшить? <span class="muted">(необязательно)</span><textarea class="field" maxlength="1000" data-nps-text placeholder="Например, чего не хватило"></textarea></label>

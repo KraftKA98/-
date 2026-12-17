@@ -96,7 +96,7 @@
       const key = actor + ':' + bucket + ':' + path;
       for (const k of pending.keys()) if (!k.startsWith(actor + ':')) pending.delete(k);
       let staged = pending.get(key);
-      if (staged && staged.file !== file) return { error: Error('Добавьте фотографию заново') };
+      if (staged && staged.file !== file) return { error: Error('Добавь фотографию заново') };
       if (!staged) {
         let prepared;
         try { prepared = await safeImage(file, bucket==='hochu-avatars'?512:PHOTO_SIDE_V156); } catch (error) { return { error }; }

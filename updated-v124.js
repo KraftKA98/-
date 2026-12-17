@@ -169,7 +169,7 @@
     const offer = offerById(id), open = opened.has(id), bodyId = `upd-${place}-${id}`;
     const chosen = typeof deals !== 'undefined' && deals.some(d => d.offer_id === id);
     return `<p class="upd-head-v124">${place === 'compare' ? `<b class="upd-name-v124">${safe(sellerName(offer))}</b>` : ''}<span class="upd-chip-v124">Предложение обновлено</span>${Number.isInteger(mark.revision) ? `<span class="upd-when-v124">Версия ${mark.revision}</span>` : ''}${mark.changed_at ? `<span class="upd-when-v124">изменено ${safe(when(mark.changed_at))}</span>` : ''}</p>`
-      + (mark.live ? '<p class="upd-live-v124">Продавец изменил условия, пока вы смотрели предложение. Откройте «Было → Стало», чтобы сравнить.</p>' : '')
+      + (mark.live ? '<p class="upd-live-v124">Продавец изменил условия, пока ты смотрел предложение. Открой «Было → Стало», чтобы сравнить.</p>' : '')
       + `<button type="button" class="upd-toggle-v124" data-upd-toggle-v124="${safe(id)}" aria-expanded="${open}" aria-controls="${bodyId}" aria-label="Что изменилось: было и стало">Было → Стало</button>`
       + `<div class="upd-body-v124" id="${bodyId}"${open ? '' : ' hidden'}>${diffMarkup(mark.was, mark.now)}${chosen ? '<p class="upd-note-v124">Сделка идёт на условиях, согласованных при выборе продавца: эта правка их не меняет.</p>' : ''}</div>`;
   }

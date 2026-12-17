@@ -292,7 +292,7 @@
       return base.apply(this, arguments);
     };
   }
-  const selectionNotice = item => `<p class="notice small alt-select-v117" data-alt-select-v117><b>Это альтернатива.</b> Отличия от вашего желания: ${safe(item.diff)}<br>Выбирая продавца, вы соглашаетесь именно на такой вариант. Если условия не подходят, уточните их в чате до выбора.</p>`;
+  const selectionNotice = item => `<p class="notice small alt-select-v117" data-alt-select-v117><b>Это альтернатива.</b> Отличия от твоего желания: ${safe(item.diff)}<br>Выбирая продавца, ты соглашаешься именно на такой вариант. Если условия не подходят, уточни их в чате до выбора.</p>`;
   /* Перед выбором продавца: отличия показаны явно, выбор — осознанное согласие именно на этот вариант. */
   if (typeof selectionSummaryV58 === 'function') {
     const base = selectionSummaryV58;

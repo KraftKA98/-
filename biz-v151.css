@@ -1,6 +1,6 @@
 /* ГИММИ 151 (поток biz): интеграции продавца и партнёрские программы. Тёмная тема — общая инверсия (theme-v78). */
 .biz-entry-v151{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin:12px 0;padding:12px 14px;border-radius:16px;border:1px solid #d9e3d6;background:var(--g-bg);color:var(--g-green);text-align:left}
-.biz-entry-v151:hover{border-color:var(--g-sage)}.biz-entry-v151:focus-visible{outline:3px solid var(--g-sage);outline-offset:2px}
+.biz-entry-v151:hover{border-color:var(--g-sage)}.biz-entry-v151:focus-visible{outline:3px solid #2f4a3a;outline-offset:2px}
 .biz-entry-ico-v151{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:var(--g-green);color:var(--g-bg);font-size:18px;font-weight:800}
 .biz-entry-text-v151{display:grid;gap:2px;min-width:0;flex:1}.biz-entry-text-v151 small{color:var(--g-muted);font-size:12px;overflow-wrap:anywhere}
 .biz-entry-go-v151{font-size:24px;color:var(--g-sage)}

@@ -33,6 +33,7 @@
     "consents_v157_test.sql",
     "ops_v157_test.sql",
     "dev_v157_test.sql",
+    "voice_v157_test.sql",
     "market_v156_test.sql",
     "pure_v153_test.sql",
     "safety_v151_test.sql",
