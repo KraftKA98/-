@@ -1,3 +1,6 @@
+import os as _os, sys as _sys
+if _os.environ.get('GIMMI_ALLOW_PROD') != '1':
+    _sys.exit('CL2-FIX-04: тест открывает сайт с рабочим Supabase; запуск только явно: GIMMI_ALLOW_PROD=1')
 import os,json,re
 from playwright.sync_api import sync_playwright
 BASE=os.environ.get('GIMI_TEST_SITE','http://127.0.0.1:8273/')

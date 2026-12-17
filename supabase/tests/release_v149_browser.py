@@ -1,3 +1,6 @@
+import os as _os, sys as _sys
+if _os.environ.get('GIMMI_ALLOW_PROD') != '1':
+    _sys.exit('CL2-FIX-04: тест открывает сайт с рабочим Supabase; запуск только явно: GIMMI_ALLOW_PROD=1')
 """Release 149. Uses the 10k-row local fixture, no writes outside Playwright."""
 import json
 from playwright.sync_api import sync_playwright

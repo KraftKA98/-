@@ -2,7 +2,7 @@
    Источники (в порядке каскада): trust-v151.css, insight-v151.css, safety-v151.css, stars-v151.css, demand-v151.css, wish-voice-v151.css, biz-v151.css, catalog-v152.css, update-v152.css, pure-v153.css, profile-help-v154.css, align-v154.css.
    Правил с увеличенным размером: 56; повторённых без изменения (чтобы сохранить порядок каскада): 27.
    Шкала: --fs-13 — мелкие подписи, --fs-14 — основной текст (tokens-v156.css). Править нужно генератор, а не этот файл. */
-/* 1. Отложенные правила блокирующих стилей (окна, чаты, профиль, вход, админка): 248. */
+/* 1. Отложенные правила блокирующих стилей (окна, чаты, профиль, вход, админка): 251. */
 .admin-reason-counter{font-size:var(--fs-13)}
 .dm-inbox-meta-v238{font-size:var(--fs-13)}
 .dm-message-state-v238{font-size:var(--fs-13)}
@@ -141,7 +141,6 @@
 .fc-v64 small{font-size:var(--fs-13)}
 .fc-offer-v64 span{font-size:var(--fs-13)}
 .ticker-track-v64 span{font-size:15px}
-.sc-deal-v64 small{font-size:var(--fs-13)}
 .cat span{font-size:25px}
 .foot-v64 button{font-size:13px}
 .wish-budget small{font-size:var(--fs-13)}
@@ -215,7 +214,6 @@ p.muted>.unit-near-v122{font-size:inherit}
 .deal-terms-history-v122 li{font-size:14px}
 @media (max-width:360px){.summary-diff-v122{font-size:var(--fs-13)}
 }
-
 .corp-doc-v145{font-size:var(--fs-13)}
 .corp-table-v145 thead th{font-size:var(--fs-14)}
 .wish-card>.corp-card-v145 .corp-badge-v145{font-size:var(--fs-13)}
@@ -252,6 +250,14 @@ p.muted>.unit-near-v122{font-size:inherit}
 .chat-modal .upload-tray-v127 button.upload-act-v127[data-upload-act-v127="remove"]{font-size:22px}
 @media(max-width:760px){#activity .activity-tabs-v34>.tab{font-size:max(var(--fs-13),clamp(12px,3.45vw,14px))!important}
 }
+.wf-steps-v157 li{font-size:14px}
+.wf-steps-v157 li>span{font-size:16px}
+.wf-steps-v157 li small{font-size:13px}
+.wf-wish-v157 small{font-size:13px}
+.wf-wish-v157 span{font-size:13px}
+.wf-tag-v157 small{font-size:13px}
+.wf-tag-v157 em{font-size:13px}
+.wf-fin-v157 span{font-size:13px}
 /* 2. Правила поздних файлов. */
 .trust-score-v151 small{font-size:var(--fs-13)}
 .trust-check-v151{font-size:var(--fs-13)}

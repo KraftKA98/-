@@ -244,10 +244,18 @@
   }
 
   /* ---------- AUD-079: переключатели ---------- */
+  /* CL2-FIX-13: связанные фоновые задачи и предупреждение, если флаг включён, а задача выключена. */
+  function flagTasks(f) {
+    const tasks = Array.isArray(f.tasks) ? f.tasks : [];
+    if (!tasks.length) return '';
+    const off = tasks.filter(x => !x.enabled);
+    const warn = f.enabled && off.length ? `<p class="notice small" role="status">Работает частично: флаг включён, а фоновая задача выключена (${off.map(x => E(x.name)).join(', ')}). Включается во вкладке «Фоновые задачи».</p>` : '';
+    return `${warn}<p class="c156-note">Фоновые задачи: ${tasks.map(x => `${E(x.name)} — ${x.enabled ? 'включена' : 'выключена'}, запусков ${num(x.runs || 0)}${x.last_status ? ', последний: ' + E(x.last_status) : ''}`).join('; ')}</p>`;
+  }
   function flags(d) {
     const manage = !!d.can_manage;
-    const rows = (d.flags || []).map(f => `<article class="c156-user"><div class="c156-row"><b>${E(f.description)}</b><span class="c156-chip ${f.enabled ? '' : 'off'}">${f.enabled ? 'Включено' : 'Выключено'}</span></div>
-      <p class="small muted">${E(f.key)} · изменено ${when(f.updated_at)}${f.updated_by_name ? ' · ' + E(f.updated_by_name) : ''}</p>
+    const rows = (d.flags || []).map(f => `<article class="c156-user"><div class="c156-row"><b>${E(f.description)}</b><span class="c156-chip ${f.enabled ? '' : 'off'}">${f.enabled ? ((f.tasks || []).some(x => !x.enabled) ? 'Включено частично' : 'Включено') : 'Выключено'}</span></div>
+      <p class="small muted">${E(f.key)} · изменено ${when(f.updated_at)}${f.updated_by_name ? ' · ' + E(f.updated_by_name) : ''}</p>${flagTasks(f)}
       ${manage ? `<div class="c156-row"><button type="button" class="btn ${f.enabled ? 'gray' : ''}" data-c156-act="flag" data-id="${E(f.key)}" data-on="${f.enabled ? 1 : 0}">${f.enabled ? 'Выключить' : 'Включить'}</button></div>` : ''}</article>`).join('');
     const legacy = (d.legacy || []).map(l => `<li><b>${E(l.title)}</b> — ${l.items ? l.items.map(i => E(i.title) + ': ' + (i.enabled ? 'вкл.' : 'выкл.')).join(', ') : l.total != null ? `включено ${num(l.on)} из ${num(l.total)}` : l.enabled ? 'включено' : 'выключено'}<br><span class="c156-note">${E(l.where)}</span></li>`).join('');
     const log = (d.log || []).map(l => `<tr><td>${when(l.at)}</td><td class="wrap">${E(l.key)}</td><td>${l.enabled ? 'включил' : 'выключил'}</td><td class="wrap">${E(l.actor_name || '—')}</td><td class="wrap">${E(l.note || '')}</td></tr>`).join('');

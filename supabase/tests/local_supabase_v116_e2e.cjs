@@ -1,6 +1,7 @@
 // Сквозной путь покупателя и продавца на НАСТОЯЩЕМ локальном Supabase (Docker: база, вход GoTrue, API, хранилище) с почтой в Mailpit.
 // Аккаунты вымышленные, создаются через форму регистрации; письмо подтверждения берётся из Mailpit.
 // Запуск: LOCAL_SUPABASE_DIR=/путь/к/папке/с/supabase node supabase/tests/local_supabase_v116_e2e.cjs [папка для скриншотов]
+require('./prod-guard.cjs'); // CL2-FIX-04: без GIMMI_ALLOW_PROD=1 рабочий проект недоступен
 const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), { execSync, execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '../..'), DIR = process.env.LOCAL_SUPABASE_DIR || '/var/tmp/gimi-supa', SHOTS = process.argv[2] || '';

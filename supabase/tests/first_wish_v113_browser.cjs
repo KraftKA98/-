@@ -1,6 +1,7 @@
 // Первое желание: гостю открывается форма без входа (v121), до входа ничего не публикуется; вошедший публикует сам. Телефон и компьютер, локальная тестовая база.
 // Полный путь гостя с v121 — в draft_v121_browser.cjs.
 // Запуск: node supabase/tests/first_wish_v113_browser.cjs [папка для скриншотов]
+require('./prod-guard.cjs'); // CL2-FIX-04: без GIMMI_ALLOW_PROD=1 рабочий проект недоступен
 const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');

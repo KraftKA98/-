@@ -437,3 +437,5 @@ header button.brand:hover .brand-g-v74 circle{transform-box:view-box;transform-o
 @media(max-width:350px){.wishbar-v64 input{font-size:16px;padding-left:10px}.want-v64{padding:0 16px}}
 /* Гимми 151: на узких экранах повёрнутая карточка-образец выходила за край на несколько пикселей (горизонтальная прокрутка в Firefox). */
 @media(max-width:560px){.stage-v64{overflow-x:clip}}
+/* CL2-FIX-14: на экранах уже 360 px шапка вошедшего не шире экрана — счётчик уведомлений уголком на колокольчике, плотнее отступы. */
+@media (max-width:359px){header{gap:8px}header>.row{gap:6px}header .brand{gap:8px}header .brand-word-v74{height:12.5px}header button[aria-label="Уведомления"]{position:relative}header #unreadBadge{position:absolute;top:-5px;right:-5px;margin:0;min-width:20px;height:20px;padding:0 5px;line-height:20px;border-radius:10px;box-sizing:border-box;text-align:center}}

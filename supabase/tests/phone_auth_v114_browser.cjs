@@ -1,5 +1,6 @@
 // Вход по номеру телефона: вкладка «По телефону», телефон и компьютер. Сервер авторизации имитируется, реальных SMS нет.
 // Запуск: node supabase/tests/phone_auth_v114_browser.cjs [папка для скриншотов]
+require('./prod-guard.cjs'); // CL2-FIX-04: без GIMMI_ALLOW_PROD=1 рабочий проект недоступен
 const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');

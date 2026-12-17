@@ -1,7 +1,7 @@
 // ГИММИ 151 (CL-051, CL-008, CL-052): модульные проверки data-v151.js и live-v151.js без браузера и без сети.
 // Запуск: node supabase/tests/infra_v151_test.mjs
 import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
+import { readFileSync , readdirSync} from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -131,8 +131,10 @@ function makePage({ elements = {} } = {}) {
   check('rpc: статусы сделок (ttl 0) — одновременные схлопываются, но ответ не хранится', rpcCalls === 8, rpcCalls);
   check('rpc: цепочка (.single) — обычный вызов', single.single === true && rpcCalls === 8, rpcCalls);
   /* Белый список сверяется со снимком схемы: каждая функция объявлена STABLE (Postgres не даёт такой функции изменять данные). */
-  const baseline = readFileSync(path.join(ROOT, 'supabase/schema/baseline-v150.1.sql'), 'utf8')+'\n'+src('supabase/migrations/20270108100000_gimmi_catalog_v152.sql');
-  const notStable = g.readRpc.filter(name => { const m = baseline.match(new RegExp('CREATE (?:OR REPLACE )?FUNCTION "?public"?\\."?' + name + '"?\\([\\s\\S]*?AS \\$', 'i')); return !m || !/\bSTABLE\b/i.test(m[0]); });
+  /* CL2-FIX-08: снимок схемы + все миграции по порядку; действует последнее определение функции. */
+  const migDir = path.join(ROOT, 'supabase/migrations');
+  const baseline = [readFileSync(path.join(ROOT, 'supabase/schema/baseline-v150.1.sql'), 'utf8'), ...readdirSync(migDir).filter(f => f.endsWith('.sql')).sort().map(f => readFileSync(path.join(migDir, f), 'utf8'))].join('\n');
+  const notStable = g.readRpc.filter(name => { const all = [...baseline.matchAll(new RegExp('CREATE (?:OR REPLACE )?FUNCTION "?(?:public"?\\.)?"?' + name + '"?\\s*\\([\\s\\S]*?AS \\$', 'gi'))]; const m = all[all.length - 1]; return !m || !/\bSTABLE\b/i.test(m[0]); });
   check('rpc: белый список — только STABLE-функции из снимка схемы', g.readRpc.length >= 15 && notStable.length === 0, notStable);
 
   // Выход: очистка кэша и личных ключей хранилища

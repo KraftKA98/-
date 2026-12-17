@@ -15,6 +15,11 @@ on:
         description: 'Что опубликовать (ветка, тег или commit). По умолчанию — main.'
         required: false
         default: main
+      rollback:
+        description: 'Разрешить публикацию версии ниже той, что сейчас на сайте (откат). Только вручную.'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -37,13 +42,50 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event.workflow_run.head_sha }}
+      # ГИММИ 157 (CL2-FIX-01): поздний CI старого коммита больше не публикует старую версию поверх новой.
+      # 1) Автоматически публикуется только коммит, который сейчас является вершиной main.
+      # 2) Версия на сайте не уменьшается: меньший номер — только ручным запуском с rollback = true.
+      - name: Только последняя версия main и без отката
+        id: guard
+        env:
+          AUTO: ${{ github.event_name == 'workflow_run' }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          ROLLBACK: ${{ inputs.rollback }}
+          SITE: https://kraftka98.github.io/-/version.json
+        run: |
+          go=true
+          if [ "$AUTO" = "true" ]; then
+            TIP=$(git ls-remote origin refs/heads/main | cut -f1)
+            if [ "$TIP" != "$HEAD_SHA" ]; then
+              echo "::notice::Пропуск: $HEAD_SHA уже не вершина main ($TIP). Опубликует проверка последнего коммита."
+              go=false
+            fi
+          fi
+          NEW=$(node -p "require('./release.json').version")
+          LIVE=$(curl -fsS --max-time 20 "$SITE?deploy=$(date +%s)" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).version||'')}catch{console.log('')}})" || true)
+          if [ "$go" = "true" ] && [ -n "$LIVE" ] && [ "$ROLLBACK" != "true" ]; then
+            if ! node scripts/ci/version-order-v157.mjs "$LIVE" "$NEW"; then
+              echo "::warning::Пропуск: на сайте $LIVE, а публикуется $NEW (меньше). Для отката — ручной запуск с rollback = true."
+              go=false
+            fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          echo "Сайт: ${LIVE:-неизвестно} → $NEW, публикация: $go"
       - uses: actions/setup-node@v4
+        if: steps.guard.outputs.go == 'true'
         with: { node-version: 22 }
       # ГИММИ 156 (AUD-007): на сайт — только файлы из списка разрешённых (scripts/ci/pages-site-v156.mjs), без служебных папок.
       - name: Содержимое сайта по списку разрешённых файлов
-        run: node scripts/ci/pages-site-v156.mjs ../site
+        if: steps.guard.outputs.go == 'true'
+        run: |
+          node scripts/ci/pages-site-v156.mjs ../site
+          # Какой коммит на самом деле выложен (version.json хранит закреплённый коммит сборки).
+          printf '{"commit":"%s","version":"%s","deployed":"%s","run":"%s"}\n' "$(git rev-parse HEAD)" "$(node -p "require('./release.json').version")" "$(date -u +%FT%TZ)" "$GITHUB_RUN_ID" > ../site/deploy.json
       - uses: actions/configure-pages@v5
+        if: steps.guard.outputs.go == 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.guard.outputs.go == 'true'
         with: { path: ../site }
       - id: deployment
+        if: steps.guard.outputs.go == 'true'
         uses: actions/deploy-pages@v4

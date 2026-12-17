@@ -10,24 +10,26 @@ cd "$(dirname "$0")/../.."
 export PGHOST=${PGHOST:-127.0.0.1} PGPORT=${PGPORT:-54329} PGUSER=${PGUSER:-postgres}
 DB=${STAND_DB:-gimi_ci}
 FAILED=()
+list() { node scripts/ci/tests-manifest-v157.mjs list "$1"; }
 step() { local name=$1; shift; echo "::group::$name"; if "$@"; then echo "ok: $name"; else echo "FAIL: $name"; FAILED+=("$name"); fi; echo "::endgroup::"; }
 
 unit() {
   # Существующие тесты без сети и базы + все новые *_v151_test.mjs
-  for t in alice_v146_test.mjs corp_v145_test.mjs money_v121_test.mjs payments_v144_test.mjs photo_auth_v147_client_test.mjs \
-           photo_auth_v147_test.mjs push_v138_test.mjs shops_v148_test.mjs sms_hook_v114_test.mjs \
-           security_v133_edge.mjs security_v133_client.cjs security_v133_db.cjs $(cd supabase/tests && ls *_v15[1-9]_test.mjs 2>/dev/null); do
+  # ГИММИ 157 (CL2-FIX-04): списки тестов — из манифеста supabase/tests/tests.json (маска *_v15x_* ломалась на версии 160).
+  step "манифест тестов" node scripts/ci/tests-manifest-v157.mjs check
+  step "ожидания по времени только вниз" node scripts/ci/tests-manifest-v157.mjs waits
+  for t in $(list ci_unit); do
     step "unit $t" node supabase/tests/$t
   done
 }
 db() {
   step "тестовая база $DB" supabase/tests/ci/make-stand.sh "$DB" || return
   # Каждый SQL-тест и каждый node-тест с базой (*_v151_dbtest.mjs) — на чистой базе, чтобы тесты не влияли друг на друга.
-  for t in $(ls supabase/tests/*_v15[1-9]_test.sql 2>/dev/null); do
+  for t in $(list ci_db_sql | sed 's#^#supabase/tests/#'); do
     supabase/tests/ci/make-stand.sh "$DB" >/dev/null || { FAILED+=("стенд для $(basename $t)"); continue; }
     step "sql $(basename $t)" psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$t"
   done
-  for t in roles_v116_test.mjs $(cd supabase/tests && ls *_v15[1-9]_dbtest.mjs 2>/dev/null); do
+  for t in $(list ci_db_node); do
     supabase/tests/ci/make-stand.sh "$DB" >/dev/null || { FAILED+=("стенд для $t"); continue; }
     step "db $t" env STAND_DB="$DB" node supabase/tests/$t
   done
@@ -48,7 +50,7 @@ browser_retry() { local t=$1 port=$2; shift 2
 browser() {
   local port=8790
   : > flaky-tests.txt
-  for t in core_v151_browser.cjs $(cd supabase/tests && ls *_v15[1-9]_browser.cjs 2>/dev/null | grep -v '^core_v151'); do
+  for t in $(list ci_browser); do
     port=$((port+1))
     # Каждый тест — на чистой базе, чтобы тесты не влияли друг на друга.
     step "browser $t" browser_retry "$t" $port

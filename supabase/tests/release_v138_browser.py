@@ -1,3 +1,6 @@
+import os as _os, sys as _sys
+if _os.environ.get('GIMMI_ALLOW_PROD') != '1':
+    _sys.exit('CL2-FIX-04: тест открывает сайт с рабочим Supabase; запуск только явно: GIMMI_ALLOW_PROD=1')
 """Gimmi v138. Simulate 10,000 wishes and 60 notifications, never write to production.
 Run with GIMI_TEST_SITE=http://127.0.0.1:8391/ and optionally GIMI_TEST_BROWSER=webkit.
 """

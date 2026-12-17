@@ -7,6 +7,13 @@
   let checkedAt = Date.now(), busy = false, offered = '';
   try { offered = sessionStorage.getItem('gimmi-update-v152') || ''; } catch {}
 
+  function older(next, cur) {
+    if (!next || !cur) return false;
+    const a = String(next).split('.').map(n => parseInt(n, 10) || 0), b = String(cur).split('.').map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); }
+    return false;
+  }
+
   async function check(force = false) {
     if (busy || document.visibilityState !== 'visible' || navigator.onLine === false) return;
     if (!force && Date.now() - checkedAt < 2 * 60 * 1000) return;
@@ -17,8 +24,10 @@
       try {
       const res = await fetch('./version.json?update-v152=' + Date.now(), { signal: controller.signal, cache: 'no-store', credentials: 'same-origin' });
       if (!res.ok) return;
-      const {assets,build} = await res.json();
+      const {assets,build,version} = await res.json();
       if(!/^[0-9a-f]{16}$/.test(build))return;
+      // ГИММИ 157 (CL2-FIX-01): сборка с меньшим номером версии — это откат публикации, а не обновление. Молчим.
+      if(older(version,document.querySelector('meta[name=gimmi-version]')?.content))return;
       if (!Array.isArray(assets) || !assets.length || !assets.every(a=>typeof a==='string' && a.match(NAME)?.[0]===a)) return;
       const fresh=build+':'+names(assets);
       const local=document.querySelector('meta[name=gimmi-build]')?.content+':'+loaded;

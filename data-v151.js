@@ -48,7 +48,15 @@
     gimi_corp_list_v145: { ttl: 15000, tags: ['corp'] },
     gimi_corp_feed_v145: { ttl: 15000, tags: ['corp', 'requests'] },
     gimi_request_outcomes_v117: { ttl: 15000, tags: ['requests', 'outcomes'] },
-    hochu_verification_history_v182: { ttl: 30000, tags: ['verification'] }
+    hochu_verification_history_v182: { ttl: 30000, tags: ['verification'] },
+    /* CL2-FIX-08: читающие функции (STABLE в базе), добавленные после v151. */
+    gimmi_flags_v156: { ttl: 300000, tags: ['flags'] },
+    gimmi_public_profile_v157: { ttl: 30000, tags: ['seller_reviews', 'deals'] },
+    gimmi_buyer_badges_v156: { ttl: 30000, tags: ['deals', 'seller_reviews'] },
+    gimi_budget_hint_v143: { ttl: 30000, tags: ['offers', 'requests'] },
+    gimi_mfa_status_v144: { ttl: 0, tags: ['mfa'] },
+    gimmi_demand_overview_v151: { ttl: 0, tags: ['demand'] },
+    gimmi_biz_stock_hint_v151: { ttl: 0, tags: ['biz'] }
   };
   /* Изменение таблицы затрагивает и производные теги. */
   const TABLE_TAGS = {
@@ -60,7 +68,9 @@
   const QUIET_ACTIONS = new Set(['heartbeat', 'presence', 'get', 'list', 'load', 'state', 'status', 'meta', 'feed', 'stats', 'summary', 'mine', 'poll', 'sync', 'history',
     'favorites', 'hidden_list', 'block_list', 'inbox', 'capabilities', 'sample', 'actions', 'quota', 'activity']);
   /* Функции, чей побочный эффект не касается кэшируемых данных: часы сервера, звонки, просмотры, диагностика. */
-  const QUIET_RPC = { hochu_request_clock_v248: [], hochu_calls_v38: ['calls'], gimi_wish_view_v143: ['views'], gimi_launch_v62: [], gimmi_home_bootstrap_v156: [] };
+  const QUIET_RPC = { hochu_request_clock_v248: [], hochu_calls_v38: ['calls'], gimi_wish_view_v143: ['views'], gimi_launch_v62: [], gimmi_home_bootstrap_v156: [],
+    /* CL2-FIX-08: учёт визита и UTM-метки не меняют кэшируемые данные — общий кэш не сбрасывается. */
+    gimmi_visit_v156: [], gimmi_utm_attach_v156: [] };
 
   /* ---------- Кэш ---------- */
   const entries = new Map();   // полный ключ → { value, until, staleUntil, tags:Set }

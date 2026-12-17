@@ -1,6 +1,7 @@
 // Сквозная проверка «Хочу такое же» в браузере: телефон и компьютер, локальная тестовая база.
 // Желания (таблица requests) и функции gimi_same_* / gimi_meet_* идут в локальную базу; остальное читается с сервера как гость, запись запрещена.
 // Запуск: node supabase/tests/same_v108_browser.cjs [папка для скриншотов]
+require('./prod-guard.cjs'); // CL2-FIX-04: без GIMMI_ALLOW_PROD=1 рабочий проект недоступен
 const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');

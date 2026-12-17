@@ -1,8 +1,8 @@
 /* ГИММИ 156 (AUD-036) · Минимальный размер текста — блокирующие стили. ФАЙЛ СОЗДАН АВТОМАТИЧЕСКИ: node scripts/type-scale-v156.mjs
-   Источники (в порядке каскада): search-directory.css, request-editor.css, встроенный <style>, offer-details.css, …, ux-v138.css.
-   Правил с увеличенным размером: 175; повторённых без изменения (чтобы сохранить порядок каскада): 165.
+   Источники (в порядке каскада): search-directory.css, request-editor.css, встроенный <style>, offer-details.css, …, wishframe-v157.css.
+   Правил с увеличенным размером: 169; повторённых без изменения (чтобы сохранить порядок каскада): 170.
    Шкала: --fs-13 — мелкие подписи, --fs-14 — основной текст (tokens-v156.css). Править нужно генератор, а не этот файл. */
-/* Правила для окон и экранов, которых нет при первой отрисовке (248), — в начале type-late-v156.css. */
+/* Правила для окон и экранов, которых нет при первой отрисовке (251), — в начале type-late-v156.css. */
 .directory-option span{font-size:var(--fs-13)}
 .directory-hint{font-size:var(--fs-14)}
 .car-brand-badge{font-size:var(--fs-13)}
@@ -91,12 +91,6 @@ header #unreadBadge{font-size:var(--fs-13)}
 .fc-o2-v64 em{font-size:var(--fs-13)}
 .ticker-v64>strong{font-size:var(--fs-13)}
 .ticker-track-v64 span{font-size:15px}
-.kicker-v64{font-size:var(--fs-13)}
-.sc-card-v64 small{font-size:var(--fs-13)}
-.sc-card-v64 span{font-size:var(--fs-13)}
-.sc-offer-v64 strong{font-size:18px}
-.sc-offer-v64 em{font-size:var(--fs-13)}
-.sc-deal-v64 small{font-size:var(--fs-13)}
 .home-path-v32 strong{font-size:18px}
 .cat{font-size:13px}
 .cat span{font-size:25px}
@@ -130,7 +124,6 @@ header #unreadBadge{font-size:var(--fs-13)}
 .guest-bar-v121 p{font-size:14px}
 .guest-ask-v121 p{font-size:14px}
 .verified-v140{font-size:var(--fs-13)}
-
 @media(max-width:354px){#home .paths-v149 button small{font-size:var(--fs-13)}
 }
 .actions149 .btn{font-size:14px}
@@ -140,3 +133,10 @@ header #unreadBadge{font-size:var(--fs-13)}
 @media(max-width:370px){#catalogRequests .respond149 button{font-size:var(--fs-13)}
 }
 #crowd .crowd-tabs-v138 button{font-size:14px}
+.wf-steps-v157 li>span{font-size:16px}
+.wf-steps-v157 li small{font-size:13px}
+.wf-wish-v157 small{font-size:13px}
+.wf-wish-v157 span{font-size:13px}
+.wf-tag-v157 small{font-size:13px}
+.wf-tag-v157 em{font-size:13px}
+.wf-fin-v157 span{font-size:13px}

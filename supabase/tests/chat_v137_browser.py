@@ -1,3 +1,6 @@
+import os as _os, sys as _sys
+if _os.environ.get('GIMMI_ALLOW_PROD') != '1':
+    _sys.exit('CL2-FIX-04: тест открывает сайт с рабочим Supabase; запуск только явно: GIMMI_ALLOW_PROD=1')
 """Chat UX/failure regression. Only synthetic messages, mocked RPC/storage; never live private data.
 Set GIMI_TEST_BROWSER=webkit for mobile WebKit, or GIMI_TEST_SITE for a published build.
 Real recognition is covered separately by voice_local_v135_browser.py.

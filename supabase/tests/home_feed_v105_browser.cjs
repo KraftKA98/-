@@ -1,4 +1,5 @@
 // Главная и лента желаний: обычное и медленное соединение, сбой загрузки фото. Боевая база — только чтение как гость.
+require('./prod-guard.cjs'); // CL2-FIX-04: без GIMMI_ALLOW_PROD=1 рабочий проект недоступен
 const { chromium, devices } = require('playwright');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const ROOT = process.argv[2], PORT = 8797;

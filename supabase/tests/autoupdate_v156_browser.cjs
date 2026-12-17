@@ -5,14 +5,15 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const S = require('./stand.cjs');
 
-async function open(browser, origin, desktop) {
+async function open(browser, origin, desktop, version) {
   const st = await S.openBrowser(browser, { origin, desktop });
   const page = await st.ctx.newPage();
   const errors = []; page.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
   let loads = 0; page.on('load', () => { loads += 1; });
   /* Сервер «выпустил» новую сборку: в манифесте другой файл. */
   await page.route(/version\.json\?update-v152=/, async route => {
-    const res = await route.fetch(); const body = (await res.text()).replace(/bundle-3-[0-9a-f]{10}\.js/g, 'bundle-3-0123456789.js');
+    const res = await route.fetch(); let body = (await res.text()).replace(/bundle-3-[0-9a-f]{10}\.js/g, 'bundle-3-0123456789.js');
+    if (version) body = body.replace(/"version":"[^"]*"/, '"version":"' + version + '"');
     await route.fulfill({ response: res, body });
   });
   return { st, page, errors, loads: () => loads };
@@ -49,6 +50,17 @@ async function open(browser, origin, desktop) {
         assert.deepEqual(o.errors, []);
         await o.st.ctx.close();
         console.log('ok  ' + T + ': начал пользоваться — без перезагрузки, плашка');
+      }
+      /* 3. ГИММИ 157 (CL2-FIX-01): на сервере сборка с меньшим номером (откат публикации) — ни перезагрузки, ни плашки. */
+      {
+        const o = await open(browser, origin, desktop, '1.0.0');
+        await o.page.goto(origin, { waitUntil: 'load' });
+        await o.page.waitForTimeout(7000);
+        assert.equal(o.loads(), 1, T + ': откат публикации вызвал перезагрузку');
+        assert.equal(await o.page.locator('#updateV152').count(), 0, T + ': откат публикации показан как обновление');
+        assert.deepEqual(o.errors, []);
+        await o.st.ctx.close();
+        console.log('ok  ' + T + ': меньшая версия на сервере — без перезагрузки и плашки');
       }
     }
   } finally { await browser.close(); server.close(); }

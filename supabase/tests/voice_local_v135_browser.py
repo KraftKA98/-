@@ -1,3 +1,6 @@
+import os as _os, sys as _sys
+if _os.environ.get('GIMMI_ALLOW_PROD') != '1':
+    _sys.exit('CL2-FIX-04: тест открывает сайт с рабочим Supabase; запуск только явно: GIMMI_ALLOW_PROD=1')
 """Uses synthetic/local fixtures, mocked chat access and the REAL speech model. Never reads a user's voice.
 GIMI_STT_FIXTURES=/path/with/test-ru.mp4,.webm,.ogg python ...
 GIMI_TEST_SITE can select the published site. A recording is fulfilled locally by Playwright.

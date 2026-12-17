@@ -8,6 +8,9 @@ import { mkdirSync, copyFileSync, readFileSync, writeFileSync, rmSync, existsSyn
 import { dirname, join, basename, extname } from 'node:path';
 
 const out = process.argv[2];
+// ГИММИ 157 (CL2-FIX-01): «--jekyll» пишет _config.yml со списком исключений для старой публикации «из ветки»,
+// чтобы и она не выкладывала служебные файлы, пока в настройках Pages не выбран источник «GitHub Actions».
+const jekyll = out === '--jekyll';
 if (!out) { console.error('Укажите папку: node scripts/ci/pages-site-v156.mjs ../site'); process.exit(2); }
 
 // Папки сайта целиком.
@@ -28,6 +31,18 @@ const allowed = f => {
   return ROOT_FILES.has(f) || ROOT_EXT.has(extname(f)) || /LICENSE.*\.txt$/.test(f) || /(LICENSE|SOURCES|DISCLAIMER)\.md$/.test(f);
 };
 const publish = files.filter(allowed), skipped = files.filter(f => !allowed(f));
+if (jekyll) {
+  const top = [...new Set(skipped.map(f => f.includes('/') && !DIRS.includes(f.split('/')[0]) ? f.split('/')[0] : f))].filter(f => f !== '_config.yml').sort();
+  const want = '# ГИММИ 157 (CL2-FIX-01): создано scripts/ci/pages-site-v156.mjs --jekyll, вручную не править.\n'
+    + '# Публикация «из ветки» не выкладывает служебные файлы. Основной путь — Deploy Pages v151 (Source = GitHub Actions).\n'
+    + 'exclude:\n' + top.map(f => '  - ' + JSON.stringify(f)).join('\n') + '\n';
+  const have = existsSync('_config.yml') ? readFileSync('_config.yml', 'utf8') : '';
+  if (process.argv[3] === '--check') {
+    if (have !== want) { console.error('_config.yml устарел: node scripts/ci/pages-site-v156.mjs --jekyll'); process.exit(1); }
+    console.log('_config.yml актуален: исключено ' + top.length); process.exit(0);
+  }
+  writeFileSync('_config.yml', want); console.log('_config.yml: исключено ' + top.length); process.exit(0);
+}
 
 rmSync(out, { recursive: true, force: true });
 for (const f of publish) { mkdirSync(join(out, dirname(f)), { recursive: true }); copyFileSync(f, join(out, f)); }

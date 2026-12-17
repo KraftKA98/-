@@ -3,6 +3,7 @@
 // Оплата — только тестовая имитация провайдера (gimi_meet_test_pay_v102) на локальной базе; денег и карт нет.
 // Изолированный стенд без внешних запросов. Подготовка: supabase/tests/ci/make-stand.sh gimmi_meet_test
 // Запуск: node supabase/tests/meet_v102_browser.cjs [папка для снимков]
+require('./prod-guard.cjs'); // CL2-FIX-04: без GIMMI_ALLOW_PROD=1 рабочий проект недоступен
 const { chromium, devices } = require('playwright');
 const { execFile, execFileSync } = require('node:child_process');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
