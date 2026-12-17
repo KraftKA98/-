@@ -1,32 +1,32 @@
 {
   "terms": {
-    "file": "pdf/gimi-polzovatelskoe-soglashenie-2026-12-14.pdf",
-    "revision": "2026-12-14",
-    "text": "839502195cd91126"
+    "file": "pdf/gimi-polzovatelskoe-soglashenie-2026-12-17.pdf",
+    "revision": "2026-12-17",
+    "text": "0fc9c274ac063fd0"
   },
   "rules": {
-    "file": "pdf/gimi-pravila-ploshchadki-2026-12-16.pdf",
-    "revision": "2026-12-16",
-    "text": "18afa94657eab375"
+    "file": "pdf/gimi-pravila-ploshchadki-2026-12-17.pdf",
+    "revision": "2026-12-17",
+    "text": "9d1eaa2997e61e39"
   },
   "privacy": {
-    "file": "pdf/gimi-politika-personalnyh-dannyh-2026-12-16.pdf",
-    "revision": "2026-12-16",
-    "text": "30ab1468f71b07fa"
+    "file": "pdf/gimi-politika-personalnyh-dannyh-2026-12-17.pdf",
+    "revision": "2026-12-17",
+    "text": "78d5adb94b864934"
   },
   "consent": {
-    "file": "pdf/gimi-soglasie-na-obrabotku-dannyh-2026-12-16.pdf",
-    "revision": "2026-12-16",
-    "text": "adb63a4749968270"
+    "file": "pdf/gimi-soglasie-na-obrabotku-dannyh-2026-12-17.pdf",
+    "revision": "2026-12-17",
+    "text": "70dd237b4f0f26ff"
   },
   "posting-rules": {
-    "file": "pdf/gimi-pravila-razmeshcheniya-2026-12-14.pdf",
-    "revision": "2026-12-14",
-    "text": "b6795406509f1b90"
+    "file": "pdf/gimi-pravila-razmeshcheniya-2026-12-17.pdf",
+    "revision": "2026-12-17",
+    "text": "fa61e8ff2f84ea8b"
   },
   "prohibited": {
-    "file": "pdf/gimi-zapreshchennyj-kontent-2026-12-14.pdf",
-    "revision": "2026-12-14",
-    "text": "eeed5ae81a01fe1f"
+    "file": "pdf/gimi-zapreshchennyj-kontent-2026-12-17.pdf",
+    "revision": "2026-12-17",
+    "text": "34db7d0fb6bfeb64"
   }
 }

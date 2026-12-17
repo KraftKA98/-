@@ -119,6 +119,7 @@
       const { data, error } = await db.auth.verifyOtp({ phone: state.phone, token, type: 'sms' });
       if (error) throw error;
       if (!data?.session) throw Object.assign(Error('no session'), { status: 401 });
+      await window.gimmiConsentAcceptV157?.('phone'); /* CL2-LAW-02: отметки формы — в журнал на сервере */
       busy(false, button);
       clearInterval(state.tick);
       state.step = 'phone'; state.phone = ''; state.sentAt = 0;
@@ -144,15 +145,14 @@
     tab.type = 'button'; tab.setAttribute('role', 'tab'); tab.dataset.authTabV114 = 'phone'; tab.setAttribute('aria-selected', 'false'); tab.textContent = 'По телефону';
     tabs.append(tab);
     tabs.classList.add('auth-tabs-v114');
-    let agreed = false;
-    try { agreed = localStorage.getItem(CONSENT_KEY) === '1'; } catch { /* хранилище недоступно */ }
-    const on = enabled(), checked = agreed ? ' checked' : '';
+    const on = enabled(); /* CL2-LAW-08: отметки не ставятся заранее */
     const box = document.createElement('div');
     box.className = 'phone-pane-v114'; box.dataset.phonePaneV114 = ''; box.hidden = true;
     box.innerHTML = `<div data-phone-step-v114="phone">
 <div class="fieldset"><label class="fieldlabel" for="authPhoneV114">Номер телефона</label><input class="field" id="authPhoneV114" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" value="+7 " placeholder="+7 999 123-45-67"></div>
-<label class="auth-consent-v65"><input type="checkbox" name="phone_consent_terms"${checked}><span>Принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="./rules.html" target="_blank" rel="noopener">правила площадки</a>; мне исполнилось 18 лет</span></label>
-<label class="auth-consent-v65"><input type="checkbox" name="phone_consent"${checked}><span>Даю <a href="./consent.html" target="_blank" rel="noopener">согласие на обработку персональных данных</a> и ознакомлен с <a href="./privacy.html" target="_blank" rel="noopener">политикой их обработки</a></span></label>
+<label class="auth-consent-v65"><input type="checkbox" name="phone_consent_terms"><span>Принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="./rules.html" target="_blank" rel="noopener">правила площадки</a>; мне исполнилось 18 лет</span></label>
+<label class="auth-consent-v65"><input type="checkbox" name="phone_consent"><span>Даю согласие на обработку моих персональных данных на условиях <a href="./consent.html" target="_blank" rel="noopener">Согласия</a></span></label>
+<p class="auth-policy-v157">Как мы обрабатываем данные — <a href="./privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a></p>
 <p class="phone-error-v114" role="alert" hidden></p>
 <button class="btn block primary-v56" type="button" data-phone-send-v114${on ? '' : ' disabled aria-describedby="phoneOffV114"'}>Получить код</button>
 ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер виден только тебе — в профиле его нет.</p>' : '<p class="phone-off-v114" id="phoneOffV114">Отправка SMS пока не подключена</p><p class="phone-hint-v114">Пока войди по почте — вкладки «Вход» и «Регистрация».</p>'}

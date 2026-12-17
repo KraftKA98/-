@@ -65,7 +65,7 @@ const corpMark = w => w.corp ? `<span class="corp">🏢 Корпоративны
 const wishCard = (w, up) => `<li><a href="${up}${wishPath(w)}">${corpMark(w)}<b>${esc(w.title)}</b><span>${esc(w.city)} · ${esc(w.category)}</span><strong>до ${esc(rub(w.budget))}</strong></a></li>`;
 
 function wishPage(w) {
-  const cat = parentOf(w.category), d = describe(w.description), img = Array.isArray(w.image_paths) && w.image_paths[0] ? photo(w.image_paths[0]) : null;
+  const cat = parentOf(w.category), d = describe(w.description), img = null; /* CL2-LAW-10/12: на страницах для поисковиков фото желаний не показываются (Политика, разд. 2) */
   const until = w.expires_at ? new Date(w.expires_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' }) : null;
   const n = Number(w.quantity) > 1 ? Number(w.quantity) : 0;
   const title = cut(`${w.title} — хочу купить, ${w.city}, до ${rub(w.budget)} | ГИММИ`, 110);
@@ -103,7 +103,11 @@ async function load() {
   const corp = await fetch(`${supabaseUrl}/rest/v1/rpc/gimi_corp_list_v145`, { method: 'POST', headers: { apikey: supabaseKey, 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(30000) });
   if (!corp.ok) throw Error(`Не удалось получить корпоративные заказы: ${corp.status} ${await corp.text()}`);
   const marks = new Map((await corp.json() || []).filter(c => Number(c.quantity) >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(c.need_by)).map(c => [c.id, { quantity: Number(c.quantity), need_by: c.need_by }]));
-  return rows.filter(w => UUID.test(w.id) && String(w.title || '').trim() && String(w.city || '').trim()).map(w => marks.has(w.id) ? { ...w, corp: marks.get(w.id) } : w);
+  /* CL2-LAW-10: желания авторов, запретивших показ на страницах для поисковиков, не публикуются. */
+  const hiddenRes = await fetch(`${supabaseUrl}/rest/v1/rpc/gimmi_seo_hidden_v157`, { method: 'POST', headers: { apikey: supabaseKey, 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(30000) });
+  if (!hiddenRes.ok) throw Error(`Не удалось получить запреты показа: ${hiddenRes.status} ${await hiddenRes.text()}`);
+  const hidden = new Set(await hiddenRes.json() || []);
+  return rows.filter(w => !hidden.has(w.id)).filter(w => UUID.test(w.id) && String(w.title || '').trim() && String(w.city || '').trim()).map(w => marks.has(w.id) ? { ...w, corp: marks.get(w.id) } : w);
 }
 
 /* Лендинг для компаний: biznesu/. Кнопка ведёт в форму желания с включённым «Покупаю для компании». */
@@ -123,7 +127,8 @@ const wishes = (await load()).filter(w=>![w.title,w.city,w.category].some(t=>PRI
 const files = new Map();
 for (const w of wishes) {
   files.set(wishPath(w) + 'index.html', wishPage(w));
-  const url=Array.isArray(w.image_paths)&&w.image_paths[0]?photo(w.image_paths[0]):null;
+  /* CL2-LAW-12: обложка собирается без фото покупателя — фото не попадает в git и удаляется вместе с желанием. */
+  const url=null;
   files.set(wishPath(w)+'cover.png',await cover({title:w.title,kind:w.corp?'ЗАКУПКА ДЛЯ КОМПАНИИ':'ЖЕЛАНИЕ ПОКУПАТЕЛЯ',price:Number(w.budget)>0?'до '+rub(w.budget):'Бюджет обсуждается',subtitle:w.city+' · '+w.category,url}));
 }
 const guides = JSON.parse(readFileSync(join(ROOT,'guide-source.json'),'utf8'));

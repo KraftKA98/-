@@ -13,6 +13,7 @@
     if (!response.ok || !result.token_hash) throw new Error(MESSAGES[result.error] || 'Не удалось войти. Попробуй позже');
     const { error } = await db.auth.verifyOtp({ token_hash: result.token_hash, type: 'magiclink' });
     if (error) throw new Error('Не удалось открыть сессию. Попробуй ещё раз');
+    await window.gimmiConsentAcceptV157?.('vk'); /* CL2-LAW-02: отметки формы — в журнал на сервере */
     try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* хранилище недоступно */ }
     if (document.getElementById('overlay').classList.contains('show')) closeModal();
     toast(result.is_new ? 'Аккаунт создан. Добро пожаловать в ГИММИ' : 'Вход в ГИММИ выполнен');
@@ -49,9 +50,7 @@
     const box = document.querySelector('#modal .auth-new-v65');
     const form = box?.closest('form');
     if (!box || !form || form.querySelector('.social-auth-v73')) return result;
-    let agreed = false;
-    try { agreed = localStorage.getItem(CONSENT_KEY) === '1'; } catch { /* хранилище недоступно */ }
-    if (agreed) for (const field of box.querySelectorAll('input[type=checkbox]')) field.checked = true;
+    /* CL2-LAW-08: прежнее согласие не отмечает галочки само — человек ставит их заново. */
     const row = document.createElement('div');
     row.className = 'social-auth-v73';
     const button = (provider, mark, label, ready) => `<button type="button" class="social-btn-v102" data-social-v73="${provider}"${ready ? '' : ' data-soon-v102'}><i class="social-mark-v102" aria-hidden="true">${mark}</i><span>${label}</span>${ready ? '' : '<em>скоро</em>'}</button>`;

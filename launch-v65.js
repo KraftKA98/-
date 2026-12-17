@@ -13,7 +13,8 @@
 <button class="btn block" type="submit" name="action" value="login" data-main-action-v51>Войти</button>
 <div class="auth-new-v65"><p><strong>Впервые в ГИММИ?</strong> Введи почту и придумай пароль выше — мы пришлём письмо для подтверждения.</p>
 <label class="auth-consent-v65"><input type="checkbox" name="consent_terms"><span>Принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="./rules.html" target="_blank" rel="noopener">правила площадки</a>; мне исполнилось 18 лет</span></label>
-<label class="auth-consent-v65"><input type="checkbox" name="consent"><span>Даю <a href="./consent.html" target="_blank" rel="noopener">согласие на обработку персональных данных</a> и ознакомлен с <a href="./privacy.html" target="_blank" rel="noopener">политикой их обработки</a></span></label>
+<label class="auth-consent-v65"><input type="checkbox" name="consent"><span>Даю согласие на обработку моих персональных данных на условиях <a href="./consent.html" target="_blank" rel="noopener">Согласия</a></span></label>
+<p class="auth-policy-v157">Как мы обрабатываем данные — <a href="./privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a></p>
 <button class="btn ghost block" type="submit" name="action" value="signup">Создать аккаунт</button></div>
 </form>
 <button class="mini-link auth-forgot-v65" type="button" onclick="openPasswordRecoveryV29()">Забыли пароль?</button>`

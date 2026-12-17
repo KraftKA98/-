@@ -1,0 +1,148 @@
+/* ГИММИ 157.3.0 · CL2-LAW-02, CL2-LAW-10
+   1) Если человек не принял действующие редакции документов (старый аккаунт или новая редакция) — после входа
+      показываем короткое окно «Мы обновили документы». Принятие пишется на сервере (gimmi_consent_accept_v157).
+   2) В настройках профиля — «Распространение персональных данных»: фото профиля гостям и показ желаний
+      на страницах для поисковиков. Каждое изменение пишется в журнал согласий. */
+(() => {
+  'use strict';
+  const LATER = 'gimmi-consent-later-v157';
+  const DOCS = ['terms', 'rules', 'consent', 'privacy'];
+  let checking = false, checkedFor = '';
+
+  const later = id => { try { return sessionStorage.getItem(LATER) === id; } catch { return false; } };
+  const setLater = id => { try { sessionStorage.setItem(LATER, id); } catch { /* хранилище недоступно */ } };
+
+  /* Регистрация по телефону и через VK ID: галочки поставлены в форме — фиксируем их на сервере после входа. */
+  window.gimmiConsentAcceptV157 = async source => {
+    try { await db.rpc('gimmi_consent_accept_v157', { p_docs: DOCS, p_source: source }); } catch { /* окно при следующем входе */ }
+  };
+
+  async function check() {
+    const id = user?.id;
+    if (!id || checking || checkedFor === id || later(id) || typeof db === 'undefined' || !db) return;
+    checking = true;
+    try {
+      const { data, error } = await db.rpc('gimmi_consent_status_v157');
+      if (error || user?.id !== id) return;
+      checkedFor = id;
+      if (Array.isArray(data?.pending) && data.pending.length) bar(id, data.pending);
+    } catch { /* сеть: проверим при следующем обновлении */ }
+    finally { checking = false; }
+  }
+
+  /* Не перекрываем работу окном: сверху появляется строка, окно открывается по кнопке. */
+  function bar(id, pending) {
+    if (document.querySelector('[data-consent-bar-v157]')) return;
+    const header = document.querySelector('body > header, header');
+    if (!header) return;
+    const box = document.createElement('div');
+    box.className = 'consent-bar-v157'; box.dataset.consentBarV157 = ''; box.setAttribute('role', 'status');
+    box.innerHTML = '<span>Мы обновили документы ГИММИ. Посмотрите и примите новую редакцию.</span><button type="button" class="btn" data-consent-open-v157>Посмотреть</button><button type="button" class="consent-x-v157" data-consent-later-v157 aria-label="Напомнить позже">×</button>';
+    box.querySelector('[data-consent-open-v157]').addEventListener('click', () => prompt(id, pending));
+    box.querySelector('[data-consent-later-v157]').addEventListener('click', () => { setLater(id); box.remove(); });
+    header.after(box);
+  }
+  const dropBar = () => document.querySelector('[data-consent-bar-v157]')?.remove();
+
+  function prompt(id, pending) {
+    const date = pending.map(d => d.revision).sort().pop() || '';
+    const when = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    modal({
+      title: 'Мы обновили документы',
+      body: `<form class="consent-v157" data-consent-form-v157>
+<p>Редакция${when ? ' от ' + when : ''}: соглашение, правила площадки, согласие на обработку и политика. Что изменилось — в начале каждого документа.</p>
+<label class="auth-consent-v65"><input type="checkbox" name="terms" required><span>Принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="./rules.html" target="_blank" rel="noopener">правила площадки</a>; мне исполнилось 18 лет</span></label>
+<label class="auth-consent-v65"><input type="checkbox" name="consent" required><span>Даю согласие на обработку моих персональных данных на условиях <a href="./consent.html" target="_blank" rel="noopener">Согласия</a></span></label>
+<p class="auth-policy-v157">Как мы обрабатываем данные — <a href="./privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a></p>
+<button class="btn block" type="submit">Принять</button>
+<button class="btn ghost block" type="button" data-consent-later-v157>Напомнить позже</button>
+</form>`
+    });
+    const form = document.querySelector('#modal [data-consent-form-v157]');
+    form?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = form.querySelector('[type=submit]');
+      button.disabled = true;
+      try {
+        const { error } = await db.rpc('gimmi_consent_accept_v157', { p_docs: DOCS, p_source: 'prompt' });
+        if (error) throw error;
+        if (user?.id === id) { dropBar(); closeModal(); toast('Спасибо! Документы приняты'); }
+      } catch (error) { toast(error.message || 'Не удалось сохранить. Попробуй ещё раз'); button.disabled = false; }
+    });
+    form?.querySelector('[data-consent-later-v157]')?.addEventListener('click', () => { setLater(id); dropBar(); closeModal(); });
+  }
+
+  /* ---------- Распространение персональных данных ---------- */
+  async function openPublicity() {
+    if (!requireAuth()) return;
+    const id = user.id;
+    let state = { photo_guests: false, seo: true };
+    try { const { data, error } = await db.rpc('gimmi_publicity_v157'); if (error) throw error; if (data) state = data; }
+    catch (error) { toast(error.message || 'Не удалось загрузить настройки'); return; }
+    if (user?.id !== id) return;
+    modal({
+      title: 'Распространение персональных данных',
+      body: `<form class="consent-v157" data-publicity-form-v157>
+<p>Без входа другие видят имя и город продавца, отзывы и желания без сведений об авторе. Здесь вы решаете, что ещё можно показывать всем. Изменение действует сразу и записывается в журнал согласий (есть в «Скачать мои данные»).</p>
+<label class="auth-consent-v65"><input type="checkbox" name="hide_photo"${state.photo_guests ? '' : ' checked'}><span>Скрыть фото профиля от гостей</span></label>
+<label class="auth-consent-v65"><input type="checkbox" name="no_seo"${state.seo ? '' : ' checked'}><span>Не показывать мои желания поисковикам (на этих страницах нет имени и фото)</span></label>
+<p class="auth-policy-v157">Подробнее — <a href="./consent.html#distribution" target="_blank" rel="noopener">Согласие, раздел «Распространение персональных данных»</a></p>
+<button class="btn block" type="submit">Сохранить</button>
+</form>`
+    });
+    const form = document.querySelector('#modal [data-publicity-form-v157]');
+    form?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = form.querySelector('[type=submit]');
+      button.disabled = true;
+      try {
+        const { error } = await db.rpc('gimmi_publicity_set_v157', { p_photo_guests: !form.elements.hide_photo.checked, p_seo: !form.elements.no_seo.checked });
+        if (error) throw error;
+        if (user?.id === id) { closeModal(); toast('Настройки сохранены'); }
+      } catch (error) { toast(error.message || 'Не удалось сохранить'); button.disabled = false; }
+    });
+  }
+  window.openPublicityV157 = openPublicity;
+
+  const baseSettings = openProfileSettingsV36;
+  openProfileSettingsV36 = function () {
+    const result = baseSettings.apply(this, arguments);
+    const box = document.querySelector('#modal .security-v144');
+    if (user && box && !box.querySelector('[data-publicity-open-v157]')) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'btn ghost block'; button.dataset.publicityOpenV157 = '';
+      button.textContent = '👁️ Что видно без входа';
+      box.append(button);
+    }
+    return result;
+  };
+  document.addEventListener('click', event => { if (event.target.closest?.('[data-publicity-open-v157]')) void openPublicity(); });
+
+  /* CL2-LAW-16: перед первым звонком через сайт — что видит собеседник и к каким серверам обращается браузер. */
+  const CALL_NOTE = 'gimmi-call-note-v157';
+  if (typeof startCallV38 === 'function') {
+    const baseCall = startCallV38;
+    startCallV38 = function (...args) {
+      let seen = false;
+      try { seen = localStorage.getItem(CALL_NOTE) === '1'; } catch { /* хранилище недоступно */ }
+      if (seen || !user) return baseCall.apply(this, args);
+      modal({
+        title: 'Перед первым звонком',
+        body: `<div class="consent-v157"><p>При звонке через сайт может использоваться прямое соединение между устройствами. В этом случае собеседнику технически может стать известен IP-адрес вашего устройства.</p>
+<p>Чтобы установить соединение, браузер обращается к серверам Google LLC и Cloudflare, Inc. Подробнее — <a href="./terms.html" target="_blank" rel="noopener">Соглашение, п. 11.5</a> и <a href="./privacy.html" target="_blank" rel="noopener">Политика</a>.</p>
+<button class="btn block" type="button" data-call-note-ok-v157>Понятно, позвонить</button>
+<button class="btn ghost block" type="button" data-call-note-no-v157>Не звонить</button></div>`
+      });
+      const box = document.querySelector('#modal .consent-v157');
+      box?.querySelector('[data-call-note-ok-v157]')?.addEventListener('click', () => {
+        try { localStorage.setItem(CALL_NOTE, '1'); } catch { /* хранилище недоступно */ }
+        closeModal();
+        void baseCall.apply(this, args);
+      });
+      box?.querySelector('[data-call-note-no-v157]')?.addEventListener('click', () => closeModal());
+    };
+  }
+
+  const baseRefresh = refreshAll;
+  refreshAll = function () { return Promise.resolve(baseRefresh.apply(this, arguments)).then(result => { if (!user || checkedFor && checkedFor !== user.id) { dropBar(); checkedFor = ''; } setTimeout(() => void check(), 1200); return result; }); };
+})();
