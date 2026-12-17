@@ -137,7 +137,7 @@
   html.raw = value => ({ [RAW]: true, value: String(value ?? ''), toString() { return this.value; } });
   /* CL2-DEV-06: единая запись ошибки (код, модуль, ошибка). Глобальный reportError остаётся псевдонимом. */
   // CL2-UX-13: склонение существительного после числа: plural(5, 'событие', 'события', 'событий') → «5 событий».
-  function plural(n, one, few, many) {
+  function pluralV157(n, one, few, many) {
     const a = Math.abs(Math.trunc(Number(n) || 0)), d = a % 10, h = a % 100;
     const w = d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
     return a + ' ' + w;
@@ -146,5 +146,5 @@
     try { if (typeof W.reportError === 'function') W.reportError('caught_error', String(module || 'core'), String(code || 'error'), error); } catch { /* ignore: журнал ошибок недоступен */ }
   }
 
-  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, humanError, humanText, hooks, actions, html, report, plural, version: 157 });
+  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, humanError, humanText, hooks, actions, html, report, plural: pluralV157, version: 157 });
 })();
