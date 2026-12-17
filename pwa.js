@@ -2,32 +2,52 @@
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(error => console.warn('PWA: регистрация недоступна', error));
   if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
+  // CL2-DES-13: светлая полоса 56px один раз — со второго визита; не поверх форм, переписки и окон.
   const style = document.createElement('style');
-  style.textContent = '.pwa-install{position:fixed;z-index:18;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));width:min(92vw,480px);box-sizing:border-box;background:#34473d;color:#fff;padding:16px;border-radius:18px;box-shadow:0 8px 35px #0003;font:14px system-ui}.pwa-install p{margin:8px 0 12px;line-height:1.5}.pwa-install button{background:#f4f3ed;color:#26352f;padding:11px 15px;border:0;border-radius:10px;font:inherit;cursor:pointer}.pwa-install .pwa-close{float:right;background:transparent;color:white;font-size:22px;padding:0 3px;min-width:44px;min-height:44px}.pwa-install.pwa-compact{padding:8px;width:min(92vw,320px)}.pwa-compact .pwa-accept{width:calc(100% - 48px);min-height:44px;font-weight:650}';
+  style.textContent = '.pwa-install{position:fixed;z-index:18;left:50%;transform:translateX(-50%);bottom:calc(var(--dock-h,72px) + 12px + env(safe-area-inset-bottom));width:min(92vw,480px);min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;background:#fffdf8;color:#2f4a3a;border:1px solid #dce4da;border-radius:16px;box-shadow:0 4px 18px #1b2a2014;font:14px system-ui}.pwa-install strong{flex:1;min-width:0;font-weight:650;line-height:1.3}.pwa-install p{margin:0;flex-basis:100%;line-height:1.45;color:#5f6b60}.pwa-install.pwa-open{flex-wrap:wrap;padding-bottom:12px}.pwa-install button{min-height:44px;border:0;border-radius:12px;font:inherit;cursor:pointer}.pwa-install .pwa-accept{background:#e3ead7;color:#2f4a3a;padding:0 14px;font-weight:650}.pwa-install .pwa-close{background:transparent;color:#5f6b60;font-size:22px;min-width:44px}';
   document.head.append(style);
-  let promptEvent;
-  let panel;
-  const dismissed = () => {try {return localStorage.getItem('hochu-pwa-dismissed') === '1';} catch {return false;}};
+  let promptEvent, panel, timer;
+  const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; /* ignore: хранилище недоступно (приватный режим) */ } };
+  const done = () => store('hochu-pwa-dismissed') === '1' || store('gimmi-pwa-shown-v157') === '1';
+  // Визиты считаем по сессиям вкладки: подсказка появляется не раньше второго визита.
+  let visits = Number(store('gimmi-pwa-visits-v157')) || 0;
+  try { if (!sessionStorage.getItem('gimmi-pwa-visit-v157')) { sessionStorage.setItem('gimmi-pwa-visit-v157', '1'); store('gimmi-pwa-visits-v157', String(++visits)); } } catch { /* ignore: sessionStorage недоступен */ }
+  const busy = () => {
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+    if (document.querySelector('.overlay.show, dialog[open]')) return true;
+    const page = document.querySelector('.page.active');
+    return !page || page.id === 'inbox' || !!page.querySelector('form:focus-within');
+  };
+  const hide = () => { panel?.remove(); panel = null; };
   function show(ios) {
-    if (panel || dismissed()) return;
+    if (panel || done() || visits < 2 && !promptEvent) return;
+    if (busy()) { schedule(ios, 8000); return; }
     panel = document.createElement('aside');
     panel.className = 'pwa-install';
     panel.setAttribute('aria-label', 'Установка приложения');
-    panel.innerHTML = '<button class="pwa-close" aria-label="Закрыть">×</button>' + (ios
-      ? '<strong>ГИММИ — всегда под рукой</strong><p>В Safari нажми «Поделиться», затем «На экран Домой», чтобы установить приложение.</p>'
-      : '<button class="pwa-accept" aria-label="Установить ГИММИ на главный экран">Установить ГИММИ</button>');
-    if(!ios)panel.classList.add('pwa-compact');
-    panel.querySelector('.pwa-close').onclick = () => {panel.remove();panel = null;try {localStorage.setItem('hochu-pwa-dismissed','1');} catch {}};
+    panel.innerHTML = '<strong>ГИММИ на главном экране</strong><button type="button" class="pwa-accept">' + (ios ? 'Как установить' : 'Установить') + '</button><button type="button" class="pwa-close" aria-label="Закрыть подсказку">×</button>';
+    store('gimmi-pwa-shown-v157', '1');
+    panel.querySelector('.pwa-close').addEventListener('click', () => { hide(); store('hochu-pwa-dismissed', '1'); });
     const accept = panel.querySelector('.pwa-accept');
-    if (accept) accept.onclick = async () => {
+    accept.addEventListener('click', async () => {
+      if (ios) {
+        if (panel.querySelector('p')) return;
+        panel.classList.add('pwa-open');
+        panel.insertAdjacentHTML('beforeend', '<p>В Safari нажми «Поделиться», затем «На экран Домой».</p>');
+        return;
+      }
       if (!promptEvent) return;
       accept.disabled = true;
-      try {await promptEvent.prompt();await promptEvent.userChoice;} catch (error) {console.warn('PWA: установка отменена',error);} finally {promptEvent = null;panel?.remove();panel = null;}
-    };
+      try { await promptEvent.prompt(); await promptEvent.userChoice; } catch (error) { console.warn('PWA: установка отменена', error); } finally { promptEvent = null; hide(); }
+    });
     document.body.append(panel);
   }
-  addEventListener('beforeinstallprompt', event => {event.preventDefault();promptEvent = event;show(false);});
-  addEventListener('appinstalled', () => {panel?.remove();panel = null;promptEvent = null;});
+  function schedule(ios, ms) { clearTimeout(timer); timer = setTimeout(() => show(ios), ms); }
+  // Если открыли форму или переписку — полоса уходит и больше не появляется.
+  document.addEventListener('focusin', () => { if (panel && busy()) hide(); });
+  addEventListener('beforeinstallprompt', event => { event.preventDefault(); promptEvent = event; if (visits >= 2) schedule(false, 1500); });
+  addEventListener('appinstalled', () => { hide(); promptEvent = null; store('gimmi-pwa-shown-v157', '1'); });
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (ios) setTimeout(() => show(true), 30000);
+  if (ios) schedule(true, 30000);
 })();

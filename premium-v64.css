@@ -152,7 +152,7 @@ h2{font-size:clamp(22px,2.4vw,30px);font-weight:750;letter-spacing:-.03em;line-h
 .bottom .nav:active i{transform:scale(.86)}
 .bottom .nav i svg{width:22px;height:22px;stroke-width:1.9}
 .dm-nav-badge{box-shadow:0 0 0 2px var(--milk-2)}
-.pwa-install{bottom:calc(var(--dock-h) + 30px + env(safe-area-inset-bottom));border-radius:22px;background:linear-gradient(160deg,#3f6450,#22382b)}
+
 .undo-v57{bottom:calc(var(--dock-h) + 30px + env(safe-area-inset-bottom));border-radius:20px}
 
 /* ---------- Главная: первый экран ---------- */

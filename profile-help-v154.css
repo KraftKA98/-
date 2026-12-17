@@ -9,7 +9,7 @@
 @media (max-width:340px){.profile-help-v154 .profile-help-row-v154{grid-template-columns:1fr}}
 /* Подсказка «Установить приложение» (pwa.js) висит над нижним меню: пока она на экране, под блоком — запас места,
    чтобы последние кнопки профиля можно было прокрутить выше неё. */
-body:has(>.pwa-install) #profileContent>.profile-help-v154{margin-bottom:190px}
+body:has(>.pwa-install) #profileContent>.profile-help-v154{margin-bottom:80px}
 /* 154.2: «Мой спрос» уже есть плиткой вверху (режим «Покупатель») — в сетке разделов его не повторяем.
    В режиме «Продавец» плитки нет, и кнопка в сетке остаётся. */
 #profileContent:has(.actions153 [data-work=demand]) .profile-shortcuts [data-demand-open-v151]{display:none!important}
