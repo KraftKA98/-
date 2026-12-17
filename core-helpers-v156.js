@@ -95,5 +95,50 @@
     return msg || 'Что-то пошло не так — попробуй ещё раз';
   }
 
-  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, humanError, humanText, version: 156 });
+  /* ГИММИ 157.6 (CL2-DEV-02): реестр хуков вместо новых обёрток глобальных функций.
+     hooks.on('request:shown', fn, { order }) — подписка (меньше order — раньше); hooks.run(name, ctx) — вызвать всех.
+     Ошибка одного подписчика не мешает остальным и уходит в журнал ошибок. Базовые функции вызывают run в своих точках. */
+  const hookMap = new Map();
+  const hooks = Object.freeze({
+    on(name, fn, options) {
+      if (typeof fn !== 'function') return () => {};
+      const list = hookMap.get(name) || [];
+      const item = { fn, order: Number(options?.order) || 0, module: String(options?.module || '') };
+      list.push(item); list.sort((a, b) => a.order - b.order); hookMap.set(name, list);
+      return () => { const now = hookMap.get(name) || []; const i = now.indexOf(item); if (i >= 0) now.splice(i, 1); };
+    },
+    run(name, ctx) {
+      for (const item of [...(hookMap.get(name) || [])]) {
+        try { item.fn(ctx); } catch (error) { report('hook:' + name, item.module || 'hooks', error); }
+      }
+    },
+    count(name) { return (hookMap.get(name) || []).length; }
+  });
+  /* CL2-DEV-05: делегирование событий — один слушатель на документ по атрибуту data-action вместо onclick.
+     actions.on('open-offer', (el, event) => …); разметка: <button data-action="open-offer" data-id="…">. */
+  const actionMap = new Map();
+  const actions = Object.freeze({
+    on(name, fn) { if (typeof fn === 'function') actionMap.set(String(name), fn); },
+    has(name) { return actionMap.has(String(name)); }
+  });
+  try {
+    document.addEventListener('click', event => {
+      const el = event.target?.closest?.('[data-action]');
+      if (!el) return;
+      const fn = actionMap.get(el.getAttribute('data-action'));
+      if (!fn) return;
+      try { fn(el, event); } catch (error) { report('action:' + el.getAttribute('data-action'), 'actions', error); }
+    });
+  } catch { /* вне браузера */ }
+  /* CL2-DEV-05: html`…` — шаблон с автоматическим экранированием подстановок. Готовую разметку передают как html.raw(…). */
+  const RAW = Symbol('gimmiRaw');
+  const part = v => v && v[RAW] ? v.value : Array.isArray(v) ? v.map(part).join('') : esc(v);
+  function html(strings, ...values) { let out = strings[0]; for (let i = 0; i < values.length; i++) out += part(values[i]) + strings[i + 1]; return { [RAW]: true, value: out, toString() { return out; } }; }
+  html.raw = value => ({ [RAW]: true, value: String(value ?? ''), toString() { return this.value; } });
+  /* CL2-DEV-06: единая запись ошибки (код, модуль, ошибка). Глобальный reportError остаётся псевдонимом. */
+  function report(code, module, error) {
+    try { if (typeof W.reportError === 'function') W.reportError('caught_error', String(module || 'core'), String(code || 'error'), error); } catch { /* ignore: журнал ошибок недоступен */ }
+  }
+
+  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, humanError, humanText, hooks, actions, html, report, version: 157 });
 })();

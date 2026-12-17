@@ -2,8 +2,8 @@
 name: HOCHU PRO Smart Alerts v19.2
 
 on:
-  schedule:
-    - cron: '*/15 * * * *'  # GitHub Actions использует UTC; задержки возможны
+  # ГИММИ 157.6 (CL2-DEV-01): по расписанию работает задача диспетчера базы hochu-pro-alerts-v157 (gimmi_ops_v151.tasks).
+  # Расписание GitHub срабатывало в десятки раз реже плана; здесь остаётся только ручной запуск для проверки.
   workflow_dispatch:
 
 permissions:

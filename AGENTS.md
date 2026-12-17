@@ -1,0 +1,48 @@
+# Правила работы с кодом ГИММИ
+
+Общие правила для всех исполнителей: людей, Claude, Codex и других ИИ-агентов (CL2-DEV-07). Короче и важнее всего — раздел «Нельзя».
+
+## Нельзя
+- Удалять существующий функционал, пользовательские данные и таблицы без согласования с владельцем.
+- Подменять реальные данные демонстрационными.
+- Ослаблять безопасность: RLS, права функций (`grant execute`), CSP, проверки владельца и модератора.
+- Класть в код и репозиторий секреты (сервисный ключ Supabase, токены, пароли). Публичный ключ — только в `config.js`.
+- Передавать личные данные пользователя в адресах ссылок и запросов.
+- Менять домен и DNS, подключать платные услуги.
+- Переписывать историю git (force-push, rebase опубликованных веток).
+- Название — **ГИММИ** (две «М»). Логотип и мягкую зелёную палитру не менять.
+
+## Как устроен сайт
+- Источник страницы — `index.src.html` и файлы `*.js` / `*.css` в корне. После любой правки: `node build.mjs` (собирает `bundle-*`, `index.html`, `version.json`, строку VERSION в `sw.js`). Собранные файлы коммитятся вместе с исходниками.
+- Версия — `release.json`, описание выпуска — `RELEASE_V*.md`, ход работ по аудиту — `docs/cl2-progress.md`.
+- База — Supabase, проект `vpgzqrwjttyasympoxjm`. Изменения — только миграциями `supabase/migrations/<метка>_<имя>.sql`; метка не раньше последней.
+- У каждой новой миграции — откат `supabase/rollback/<имя>_rollback.sql` или строка `-- irreversible: причина`, проверенный на стенде.
+- Фоновые задачи базы — диспетчер `gimmi_ops_v151` (таблица `tasks`), а не новые расписания pg_cron или GitHub.
+
+## Как писать новый код
+- Новое поведение после показа карточки, экрана и т. п. — подписчик `gimmiCore.hooks.on('request:shown', fn)`, а не новая обёртка глобальной функции (`showRequest = function…`).
+- Кнопки в новых шаблонах — `data-action="имя"` + `gimmiCore.actions.on('имя', fn)`, а не `onclick`.
+- Разметка из данных — `gimmiCore.html` с автоматическим экранированием или `gimmiCore.esc`.
+- Вызовы сервера — `db.rpc` (кэш и схлопывание в `data-v151.js`) или `gimmiCore.rpc` (тайм-аут, повтор).
+- Ошибки не глушить: `catch (e) { gimmiCore.report('код', 'модуль', e) }` или комментарий `/* ignore: причина */`.
+- Без новых `setInterval` и `MutationObserver` на весь документ: событие (`gimmi:account`, `gimmi:refreshed`) или наблюдатель на конкретном узле.
+- Новые SQL-функции — `security definer`, `set search_path = ''`, `revoke all … from public, anon` и явный `grant` только нужной роли.
+- Комментарии — по-русски. Тексты интерфейса — по-русски, на «ты».
+- Перед созданием модуля — проверить `docs/CAPABILITIES.md`: возможно, нужное уже есть.
+
+## Проверки перед публикацией
+Все команды запускаются из корня репозитория.
+- Задача «Сборка» в CI:
+  - `node scripts/ci/check-site-v151.mjs` — бюджеты размера; запускать после коммита;
+  - `node scripts/ci/migrations-order-v156.mjs origin/main`;
+  - `node scripts/ci/migrations-rollback-v157.mjs`;
+  - `node scripts/ci/pages-site-v156.mjs --jekyll --check`;
+  - `node scripts/type-scale-v156.mjs --check`;
+  - `node scripts/ci/tests-manifest-v157.mjs check && node scripts/ci/tests-manifest-v157.mjs waits`;
+  - `node scripts/consent-revisions-v157.mjs --check`;
+  - `node scripts/ci/arch-budget-v157.mjs` — счётчики обёрток, опросов, наблюдателей, пустых catch, `onclick`, `!important`, неподключённых модулей могут только уменьшаться.
+- Тесты:
+  - наборы: `scripts/ci/run-tests-v151.sh unit|db|browser`;
+  - стенд PostgreSQL: `supabase/tests/ci/make-stand.sh <база>`;
+  - каждый новый тест вносится в `supabase/tests/tests.json`.
+- Публикация: ветка → проверки → `main` (GitHub Pages). Откат сайта — workflow `rollback-v151`.

@@ -2,8 +2,8 @@
 name: HOCHU PRO Expiry Reminders v19.3
 
 on:
-  schedule:
-    - cron: '13 10 * * *'  # Daily 10:13 UTC; schedule may be delayed.
+  # ГИММИ 157.6 (CL2-DEV-01): по расписанию работает задача диспетчера базы hochu-pro-expiry-v157 (gimmi_ops_v151.tasks).
+  # Расписание GitHub срабатывало в десятки раз реже плана; здесь остаётся только ручной запуск для проверки.
   workflow_dispatch:
 
 permissions:

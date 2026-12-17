@@ -1,0 +1,28 @@
+# Реестр возможностей ГИММИ
+
+Перед созданием нового модуля проверьте, нет ли нужного здесь (CL2-DEV-07). Новую общую возможность — добавьте строкой.
+
+| Возможность | Модуль (клиент) | База / функции | Тест |
+|---|---|---|---|
+| Общие помощники: esc, money, rpc, lazy, ошибки | `core-helpers-v156.js` (`gimmiCore`) | — | `core_v151_browser.cjs` |
+| Хуки вместо обёрток, делегирование `data-action`, шаблон `html`, `report` | `core-helpers-v156.js` (`gimmiCore.hooks/actions/html/report`) | — | `dev_v157_test.mjs` |
+| Кэш, схлопывание запросов, сброс после записи | `data-v151.js` (`gData`) | читающие RPC — STABLE | `infra_v151_test.mjs` |
+| Стартовые данные главной одним запросом | `boot-v156.js` | `gimmi_home_bootstrap_v156` | `home_bootstrap_v156_browser.cjs` |
+| Ранняя отрисовка ленты | `feed-early-v157.js` | — | `feed_early_v157_browser.cjs` |
+| Лента без сети / при плохой связи | `pages-v138.js`, `boot-v156.js` (offline) | — | `sw_v156_browser.cjs` |
+| Сервис-воркер, обновление версии | `sw.js`, `update-v152.js` | — | `sw_v156_browser.cjs`, `autoupdate_v156_browser.cjs` |
+| Ленивая загрузка разделов и справочников | `data-v138.js` (`lazyScriptV138`) | — | `feed_early_v157_browser.cjs` (города) |
+| Фоновые задачи и очередь | — | `gimmi_ops_v151.tasks`, `jobs`, `dispatch` | `ops_v151_dbtest.mjs`, `ops_v157_test.sql` |
+| Резервные копии и сроки хранения | `backup-weekly-v156.yml`, CONTROL → «Здоровье» | `gimmi_ops_v151.backups`, `retention_rules` | `ops_v157_test.sql` |
+| Флаги функций | `gimmi-v156.js` | `gimmi_flags_v156` | `control_v156_test.sql` |
+| CONTROL (панель владельца) | `control-v156.js` | `gimmi_control_v156`, `gimmi_ops_admin_v157` | `control_v156_test.sql` |
+| Журнал ошибок и телеметрия | `diagnostics-v62.js`, `performance-v62.js` | `gimmi_diagnostics_*` | `diagnostics_v156_browser.cjs` |
+| Согласия и редакции документов | `consent-v157.js` | `gimmi_v157_private.consents`, `doc_revisions` | `consents_v157_test.sql` |
+| Видимость профиля (фото гостям, поисковики) | `consent-v157.js` | `gimmi_publicity_v157`, `gimmi_seo_hidden_v157` | `consents_v157_test.sql` |
+| Двухфакторная защита | `mfa-v144.js` | `gimi_mfa_status_v144` | `security_v157_test.sql` |
+| Безопасность чатов, жалобы | `safety-v151.js` | `gimmi_safety_v151` | `safety_v151_browser.cjs` |
+| Выгрузка своих данных | `security-v144.js` | `gimi_data_export_v144` | `consents_v157_test.sql` |
+| PRO-оповещения продавцам | — | `gimmi_ops_v151.task_pro_alerts_v157` → `hochu_pro_alert_batch_v192` | `dev_v157_test.sql` |
+| Страницы желаний для поисковиков | `build-seo.mjs`, `gimmi-seo-pages-v140.yml` | `gimmi_seo_hidden_v157` | — |
+| Замер скорости | `perf_v157_browser.cjs` | — | CI |
+| Архитектурный бюджет | `scripts/ci/arch-budget-v157.mjs` | — | CI |

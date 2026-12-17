@@ -89,5 +89,23 @@
 | PERF-11 | сделано | Перенос неизменяемых файлов из старого кэша SW. |
 | PERF-12 | сделано | .htaccess: brotli/gzip, immutable для шрифтов и библиотеки. |
 
+## B7 — 157.6.0 (разработка)
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| DEV-01 | сделано | PRO-оповещения и окончание PRO — задачи диспетчера базы (15 мин / сутки); расписания GitHub сняты. dev_v157_test.sql. Внешний монитор доступности (UptimeRobot и т. п.) — решение владельца. |
+| DEV-02 | начато | gimmiCore.hooks, showRequest → request:shown, 1 слой переведён (11 → 10). dev_v157_test.mjs. |
+| DEV-03 | частично | Кэш читающих действий (B6). Постраничные предложения/отзывы — не сделано. |
+| DEV-04 | частично | Счётчик !important в архитектурном бюджете. @layer и сведение палитры — не сделано. |
+| DEV-05 | основа | gimmiCore.actions (data-action) и gimmiCore.html; счётчик onclick. |
+| DEV-06 | основа | gimmiCore.report; счётчик пустых catch. |
+| DEV-07 | сделано | AGENTS.md, CLAUDE.md, docs/CAPABILITIES.md. |
+| DEV-08 | сделано | migrations-rollback-v157.mjs в CI. Применение миграций только из CI — нужен токен (решение владельца). |
+| DEV-09 | начато | _shared/cors.ts, edge_v157_test.mjs. Перевод функций и деплой из CI — по одной. |
+| DEV-10 | сделано | arch-budget-v157.mjs + json в CI. |
+| DEV-11 | сделано | scripts/audit/. |
+| DEV-12 | сделано | 2 модуля и supabase.sql → archive/; проверка неподключённых модулей в CI. Неиспользуемые функции не удалялись. |
+
+Нестабильный тест offer_updated_v124 (deadlock) — не разобран, перенесён.
+
 ## Дальше по порядку
-B7: DEV · B8: UX и DES · B9: SEO-09, ADM, BIZ-02, BIZ-12, NEW-04.
+B8: UX и DES · B9: SEO-09, ADM, BIZ-02, BIZ-12, NEW-04.

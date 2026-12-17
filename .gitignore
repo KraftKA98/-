@@ -1,3 +1,4 @@
 node_modules/
 .claude/
 flaky-tests.txt
+audit-out/
