@@ -9,7 +9,7 @@
      в кэше нет — как раньше, сначала сеть;
    • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
      другие страницы — offline.html. */
-const VERSION = 'gimi-pwa-ea9f9bf98c6cb0ca';
+const VERSION = 'gimi-pwa-6e6962729ed70230';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 /* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
 const BUNDLE = /(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-2\.119\.2\.js|fonts\/[\w.-]+\.woff2)/g;
@@ -30,6 +30,11 @@ async function fill(cache, names) {
   await Promise.allSettled(names.map(async name => {
     const url = at('./' + name);
     if (await cache.match(url)) return;
+    /* CL2-PERF-11: файл с отпечатком в имени не меняется — берём его из кэша прежней версии, а не из сети. */
+    if (IMMUTABLE.test(new URL(url).pathname)) {
+      const old = await caches.match(url);
+      if (usable(old)) { await put(cache, url, old); return; }
+    }
     const response = await fetch(url, { credentials: 'same-origin' });
     if (usable(response) && !htmlOf(response)) await put(cache, url, response);
   }));

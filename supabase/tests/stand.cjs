@@ -124,13 +124,16 @@ function extraHeaders() {
   const policy = fs.readFileSync(path.join(ROOT, 'deploy/regru/csp.txt'), 'utf8').split('\n').filter(line => line.trim() && !line.startsWith('#')).join(' ').replace(/\s+/g, ' ').replace('upgrade-insecure-requests;', '').trim();
   return { [mode === 'enforce' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only']: policy, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY' };
 }
-function serve(port, base = '/') {
+/* options.gzip (ГИММИ 157.5, замер скорости): текстовые файлы сжимаются, как на GitHub Pages. */
+function serve(port, base = '/', options = {}) {
   const server = http.createServer((req, res) => {
     let url = decodeURIComponent(req.url.split('?')[0]);
     if (base !== '/' && !url.startsWith(base)) { res.writeHead(404); return res.end('not found'); }
     url = '/' + url.slice(base.length);
     const file = path.join(ROOT, url.replace(/\/$/, '/index.html'));
-    fs.readFile(file, (error, data) => { if (error) { res.writeHead(404); return res.end('not found'); } res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', ...(path.extname(file) === '.html' ? extraHeaders() : { 'X-Content-Type-Options': 'nosniff' }) }); res.end(data); });
+    fs.readFile(file, (error, data) => { if (error) { res.writeHead(404); return res.end('not found'); } const headers = { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', ...(path.extname(file) === '.html' ? extraHeaders() : { 'X-Content-Type-Options': 'nosniff' }) };
+      if (options.gzip && /\.(html|js|css|json|svg|webmanifest)$/.test(file) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) { headers['Content-Encoding'] = 'gzip'; data = require('zlib').gzipSync(data, { level: 6 }); }
+      res.writeHead(200, headers); res.end(data); });
   });
   return new Promise(resolve => server.listen(port, () => resolve(server)));
 }

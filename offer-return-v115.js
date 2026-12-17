@@ -115,11 +115,14 @@
     /* Открываем форму ответа. Ничего не отправляется, пока человек сам не нажмёт кнопку. */
     setTimeout(() => { if (signedIn() && user.id === expected) openOffer(saved.id); }, 400);
   }
-  setInterval(() => {
+  /* ГИММИ 157.5 (CL2-PERF-05): смена аккаунта — по событию gimmi:account, редкий опрос остаётся страховкой. */
+  const tickV157 = () => {
     const id = signedIn() ? user.id : null;
     if (id === lastUser) return;
     lastUser = id;
     clearTimeout(timer);
     if (id) restore(id);
-  }, 300);
+  };
+  document.addEventListener('gimmi:account', () => setTimeout(tickV157, 0));
+  setInterval(tickV157, 2000);
 })();

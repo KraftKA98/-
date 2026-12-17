@@ -380,7 +380,8 @@
     }
     bar.querySelector('p').textContent = `Черновик желания ${named(draft)}${draft.photos ? ' с фото' : ''} сохранён на этом устройстве` + (signedIn() ? ' — он начат до входа.' : '.');
   }
-  setInterval(() => {
+  /* ГИММИ 157.5 (CL2-PERF-05): смена аккаунта — сразу по событию gimmi:account, опрос реже (был раз в 300 мс). */
+  const tickV157 = () => {
     const id = signedIn() ? user.id : null;
     if (!id && overlayOpen() && document.querySelector('#modal .auth-lead-v65, #modal .auth-form-v65')) authSeenAt = Date.now();
     if (id !== lastUser) {
@@ -390,7 +391,9 @@
       if (id) { bound = null; void afterLogin(id); }
     }
     try { paintBar(); } catch { /* главная без напоминания */ }
-  }, 300);
+  };
+  document.addEventListener('gimmi:account', () => setTimeout(tickV157, 0));
+  setInterval(tickV157, 1000);
 
   window.gimiGuestWishV121 = { read, drop };
 })();

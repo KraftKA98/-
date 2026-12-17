@@ -446,11 +446,14 @@
   }
 
   let lastStamp = stampNow(), lastUser = signedIn() ? user.id : null;
-  setInterval(() => {
+  /* ГИММИ 157.5 (CL2-PERF-05): смена аккаунта — по событию gimmi:account, редкий опрос остаётся страховкой. */
+  const tickV157 = () => {
     const now = stampNow(), id = signedIn() ? user.id : null;
     if (now !== lastStamp) { lastStamp = now; if (menu && menu.stamp !== now) close(false); }
     if (id !== lastUser) { lastUser = id; clearTimeout(restoreTimer); if (id) restore(id); }
-  }, 300);
+  };
+  document.addEventListener('gimmi:account', () => setTimeout(tickV157, 0));
+  setInterval(tickV157, 2000);
   if (lastUser) restore(lastUser);
 
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });

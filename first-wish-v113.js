@@ -148,7 +148,8 @@
     field.dispatchEvent(new Event('change', { bubbles: true }));
     if (typeof toast === 'function') toast('Черновик восстановлен. Проверь его и опубликуй, когда будешь готов');
   }
-  setInterval(() => {
+  /* ГИММИ 157.5 (CL2-PERF-05): смена аккаунта — по событию gimmi:account, редкий опрос остаётся страховкой. */
+  const tickV157 = () => {
     bindHero();
     const id = signedIn() ? user.id : null;
     if (id === lastUser) return;
@@ -156,6 +157,8 @@
     clearTimeout(timer);
     if (id) restore(id);
     else { const input = heroInput(), draft = read(); if (input && draft?.title && !input.value) input.value = draft.title; }
-  }, 300);
+  };
+  document.addEventListener('gimmi:account', () => setTimeout(tickV157, 0));
+  setInterval(tickV157, 1000);
   bindHero();
 })();

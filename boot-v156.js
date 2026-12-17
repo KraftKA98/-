@@ -149,7 +149,9 @@
     return null;
   }
   function unkeep(uid) { try { const saved = JSON.parse(W.localStorage.getItem(OFFLINE) || 'null'); if (saved && saved.uid !== (uid || null)) W.localStorage.removeItem(OFFLINE); } catch { /* нет копии */ } }
-  W.homeBootV156 = { feed, claim, drop, forget, later, keep, offline, stats: () => ({ uid: state ? state.uid : undefined, fresh: !!(state && state.fresh), ready: !!(state && state.data), used: state ? [...state.used] : [] }) };
+  /* ГИММИ 157.5 (CL2-PERF-01): peek() — ответ стартового запроса для ранней отрисовки ленты, ничего не расходует. */
+  const peek = () => state ? { uid: state.uid, promise: state.promise } : null;
+  W.homeBootV156 = { feed, claim, drop, forget, later, keep, offline, peek, stats: () => ({ uid: state ? state.uid : undefined, fresh: !!(state && state.fresh), ready: !!(state && state.data), used: state ? [...state.used] : [] }) };
   document.addEventListener('gimmi:refreshed', () => { if (state) state.used.add('feed'); });
   start();
 })();

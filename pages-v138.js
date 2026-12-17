@@ -40,23 +40,31 @@ async function firstRequestsV138(valid){
   }
   if(!valid())return null;
   // ГИММИ 156 (AUD-015): без сети — последняя сохранённая лента этого же аккаунта с пометкой «нет сети».
-  const offlineCopy=()=>navigator.onLine===false&&typeof homeBootV156!=='undefined'?homeBootV156.offline?.(user?.id||null):null;
-  let data,count,saved=offlineCopy();
+  // CL2-PERF-08: сохранённая копия показывается и при плохой связи — ошибка сети или нет ответа за 5 с, а не только без сети.
+  const offlineCopy=force=>(force||navigator.onLine===false)&&typeof homeBootV156!=='undefined'?homeBootV156.offline?.(user?.id||null):null;
+  let data,count,saved=offlineCopy(false),slow=false;
   if(!saved)try{
-    ({data,count}=await pageQueryV138(db.from('requests').select(requestFieldsV138,{count:'exact'})
+    const query=pageQueryV138(db.from('requests').select(requestFieldsV138,{count:'exact'})
       .eq('status','open').eq('is_hidden',false).is('expired_at',null).or('expires_at.is.null,expires_at.gt.now')
-      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40)));
+      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40));
+    const copy=offlineCopy(true);
+    const result=copy?await Promise.race([query,new Promise(done=>setTimeout(()=>done(null),5000))]):await query;
+    if(result)({data,count}=result);
+    else{saved=copy;slow=true;query.then(()=>{if(document.getElementById('offlineFeedV156'))void retryFeedV157(true)},()=>{})}
   }catch(error){
-    saved=error?.code?null:offlineCopy();
+    saved=error?.code?null:offlineCopy(true);
     if(!saved)throw error;
+    slow=navigator.onLine!==false;
   }
   if(saved){
     if(!valid())return null;
     resetPagesV138();
     initialV138={ids:saved.rows.map(r=>r.id),total:saved.rows.length};
-    offlineFeedV156(saved.at);
+    offlineFeedV156(saved.at,slow);
+    if(slow)void retryFeedV157(false);
     return saved.rows;
   }
+  retryFeedV157.step=0;
   if(!valid())return null;
   resetPagesV138();
   initialV138={ids:(data||[]).map(r=>r.id),total:count??data?.length??0};
@@ -65,7 +73,19 @@ async function firstRequestsV138(valid){
   return data||[];
 }
 /* Пометка над лентой, когда она показана из сохранённой копии; при появлении сети лента обновляется сама. */
-function offlineFeedV156(at){
+/* CL2-PERF-08: при плохой связи — повторы с растущей паузой 2, 4, 8, 16, 30, 60 с; пока вкладка скрыта, не повторяем. */
+async function retryFeedV157(now){
+  if(retryFeedV157.timer)clearTimeout(retryFeedV157.timer);
+  if(now){retryFeedV157.step=0;if(typeof refreshAll==='function')return refreshAll();return}
+  const waits=[2,4,8,16,30,60],step=Math.min(retryFeedV157.step||0,waits.length-1);
+  retryFeedV157.step=step+1;
+  retryFeedV157.timer=setTimeout(function again(){
+    if(!document.getElementById('offlineFeedV156'))return;
+    if(document.hidden){addEventListener('visibilitychange',()=>{if(!document.hidden&&document.getElementById('offlineFeedV156')&&typeof refreshAll==='function')void refreshAll()},{once:true});return}
+    if(typeof refreshAll==='function')void refreshAll();
+  },waits[step]*1000);
+}
+function offlineFeedV156(at,slow){
   let note=document.getElementById('offlineFeedV156');
   if(!at){note?.remove();return}
   const host=document.getElementById('homeRequests');
@@ -75,7 +95,7 @@ function offlineFeedV156(at){
     host.before(note);
     addEventListener('online',()=>{if(document.getElementById('offlineFeedV156')&&typeof refreshAll==='function')void refreshAll()},{once:true});
   }
-  note.textContent='Нет сети. Показана лента, сохранённая '+new Date(at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'. Откликнуться и написать можно будет, когда связь вернётся.';
+  note.textContent=(slow?'Связь плохая. ':'Нет сети. ')+'Показана лента, сохранённая '+new Date(at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'. Откликнуться и написать можно будет, когда связь вернётся.';
 }
 function remoteV138(){return initialV138 && initialV138.total>initialV138.ids.length}
 function totalWishesV138(){

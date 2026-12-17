@@ -93,16 +93,28 @@
     const input = document.getElementById('wishInputV64');
     if (!input) return;
     const samples = ['ноутбук для учёбы до 60 000 ₽', 'диван в гостиную, серый', 'велосипед для города', 'кофемашину для дома', 'ремонт ванной под ключ'];
-    let sample = 0, length = 0, direction = 1, pause = 0;
-    setInterval(() => {
+    let sample = 0, length = 0, direction = 1, pause = 0, shown = 0;
+    /* CL2-PERF-05: два примера — и подсказка остаётся спокойной; поле вне экрана подсказку не меняет. */
+    const timer = setInterval(() => {
+      if (shown >= 2) { clearInterval(timer); input.placeholder = 'Хочу ' + samples[0]; return; }
       if (!motionOn() || document.hidden || document.activeElement === input || input.value || (typeof mode!=='undefined' && mode!=='home')) return;
+      if (input.closest('[data-offscreen-v157]')) return;
       if (pause > 0) { pause -= 1; return; }
       length += direction;
       const text = samples[sample];
       input.placeholder = 'Хочу ' + text.slice(0, length) + (length < text.length ? '▍' : '');
       if (length >= text.length) { direction = -1; pause = 22; }
-      else if (length <= 0) { direction = 1; sample = (sample + 1) % samples.length; pause = 4; }
+      else if (length <= 0) { direction = 1; sample = (sample + 1) % samples.length; pause = 4; shown += 1; }
     }, 70);
+  }
+
+  /* CL2-PERF-05: бесконечные анимации первого экрана и бегущей строки замирают, когда их не видно. */
+  function pauseOffscreen() {
+    if (!('IntersectionObserver' in window)) return;
+    const watch = new IntersectionObserver(entries => {
+      for (const e of entries) { if (e.isIntersecting) delete e.target.dataset.offscreenV157; else e.target.dataset.offscreenV157 = ''; }
+    });
+    for (const el of document.querySelectorAll('#heroV64, .ticker-v64')) watch.observe(el);
   }
 
   /* ---------- 3D-сцена первого экрана ---------- */
@@ -323,6 +335,7 @@
     applyMotion();
     initHeader();
     initStage();
+    pauseOffscreen();
     initTilt();
     initMagnet();
     initSwipe();

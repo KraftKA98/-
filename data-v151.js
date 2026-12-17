@@ -58,6 +58,15 @@
     gimmi_demand_overview_v151: { ttl: 0, tags: ['demand'] },
     gimmi_biz_stock_hint_v151: { ttl: 0, tags: ['biz'] }
   };
+  /* ГИММИ 157.5 (CL2-PERF-04): действия функций с p_action, которые только читают. Одинаковые одновременные вызовы
+     идут одним запросом, ответ живёт 3 с. Любое другое действие этих функций — запись и сбрасывает личный кэш. */
+  const READ_ACTIONS = {
+    hochu_workspace_v25: new Set(['hidden_list', 'block_list', 'preferences_get', 'floor_get', 'templates_get', 'stats', 'trust']),
+    hochu_social_v27: new Set(['settings', 'plans', 'drafts', 'business_shops', 'team_get', 'team_invitations', 'storefront_get', 'rules_get', 'shop_requests', 'tasks']),
+    hochu_tools_v41: new Set(['presence_settings']),
+    gimmi_safety_v151: new Set(['mine', 'chat_rules'])
+  };
+  const readAction = (name, action) => !!(action && Object.prototype.hasOwnProperty.call(READ_ACTIONS, name) && READ_ACTIONS[name].has(action));
   /* Изменение таблицы затрагивает и производные теги. */
   const TABLE_TAGS = {
     offers: ['offers', 'states', 'auction', 'catalog'], deals: ['deals', 'states', 'seller_reviews'], requests: ['requests', 'states', 'catalog', 'auction', 'same'],
@@ -214,6 +223,7 @@
     if (QUIET_RPC[name]) return invalidateMany(QUIET_RPC[name]);
     const body = parseBody(init), action = String(body?.p_action || '');
     if (action && QUIET_ACTIONS.has(action)) return 0;
+    if (readAction(name, action)) return 0;
     dropBoot();
     return invalidate('*', 'user') + invalidateMany(['requests', 'offers', 'catalog', 'auction']);   // неизвестный побочный эффект: весь личный кэш
   }
@@ -269,7 +279,8 @@
       return rpc.__plain(fn, args, opts);
     };
     rpc.__plain = function (fn, args, opts) {
-      const spec = Object.prototype.hasOwnProperty.call(READ_RPC, fn) ? READ_RPC[fn] : null;
+      const spec = Object.prototype.hasOwnProperty.call(READ_RPC, fn) ? READ_RPC[fn]
+        : readAction(fn, args?.p_action) ? { ttl: 3000, tags: ['actions', fn + ':' + args.p_action] } : null;
       if (!spec || opts?.head || opts?.count || gData.enabled === false) { counters.rpcPassed++; return baseRpc(fn, args, opts); }
       counters.rpcCached++;
       let builder = null, promise = null;

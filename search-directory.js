@@ -1,13 +1,25 @@
 function directoryNormalize(value){return String(value||'').normalize('NFKC').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[’‘`]/g,"'").replace(/[‐‑–—]/g,'-').replace(/\s+/g,' ').trim()}
-const cityNameCounts=new Map();
-for(const [name] of russianCities){const key=directoryNormalize(name);cityNameCounts.set(key,(cityNameCounts.get(key)||0)+1)}
-const citySearchIndex=russianCities.map(([name,region,aliases])=>({
-  label:name,detail:region,value:cityNameCounts.get(directoryNormalize(name))>1?name+' ('+region+')':name,
-  nameKey:directoryNormalize(name),key:directoryNormalize([name,region,...aliases].join(' '))
-}));
+/* ГИММИ 157.5 (CL2-PERF-03): справочник городов (cities-data.js, ~73 КБ) больше не грузится на старте.
+   Он подгружается при первом обращении к полю города и в простое после показа ленты; индекс строится один раз. */
+let cityNameCounts=new Map(),citySearchIndex=null;
+function citiesReadyV157(){return typeof russianCities!=='undefined'&&Array.isArray(russianCities)}
+function loadCitiesV157(){return citiesReadyV157()?Promise.resolve(true):lazyScriptV138('cities-data.js').then(()=>citiesReadyV157())}
+function cityIndexV157(){
+  if(citySearchIndex)return citySearchIndex;
+  if(!citiesReadyV157())return [];
+  cityNameCounts=new Map();
+  for(const [name] of russianCities){const key=directoryNormalize(name);cityNameCounts.set(key,(cityNameCounts.get(key)||0)+1)}
+  citySearchIndex=russianCities.map(([name,region,aliases])=>({
+    label:name,detail:region,value:cityNameCounts.get(directoryNormalize(name))>1?name+' ('+region+')':name,
+    nameKey:directoryNormalize(name),key:directoryNormalize([name,region,...aliases].join(' '))
+  }));
+  return citySearchIndex;
+}
+(()=>{const idle=()=>{const go=()=>loadCitiesV157().catch(()=>{});typeof requestIdleCallback==='function'?requestIdleCallback(go,{timeout:8000}):setTimeout(go,3000)};
+  if(document.readyState==='complete')setTimeout(idle,4000);else addEventListener('load',()=>setTimeout(idle,4000),{once:true});})();
 function searchCities(query,limit=30){
   const key=directoryNormalize(query).replace(/[(),]/g,' ').replace(/\s+/g,' ').trim(),tokens=key.split(' ').filter(Boolean);
-  return citySearchIndex.filter(city=>tokens.every(token=>city.key.includes(token)))
+  return cityIndexV157().filter(city=>tokens.every(token=>city.key.includes(token)))
     .sort((a,b)=>(b.nameKey===key)-(a.nameKey===key)||(b.nameKey.startsWith(key))-(a.nameKey.startsWith(key))||a.label.localeCompare(b.label,'ru'))
     .slice(0,limit);
 }
@@ -88,6 +100,13 @@ function attachDirectory(input){
   let pendingDraw=0;
   function draw(showAll=false){
     const current=++pendingDraw;
+    if(city && !citiesReadyV157()){
+      list.hidden=false;results=[];active=-1;input.setAttribute('aria-expanded','true');
+      list.innerHTML='<div class="directory-hint" role="status">Загружаем справочник…</div>';
+      loadCitiesV157().then(ok=>{if(!ok)throw Error();if(current===pendingDraw&&input.isConnected&&document.activeElement===input)draw(showAll)})
+        .catch(()=>{if(current===pendingDraw&&input.isConnected&&!list.hidden)list.innerHTML='<div class="directory-hint" role="status">Справочник недоступен. Введи город вручную или открой список ещё раз.</div>'});
+      return;
+    }
     const modelKind=!city && modelCategoryKind(directoryCategory(input));
     if(modelKind && !modelsReadyV138(modelKind)){
       const wait=lazyScriptV138(modelKind+'-model-data.js');

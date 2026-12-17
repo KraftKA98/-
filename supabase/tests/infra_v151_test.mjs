@@ -130,6 +130,18 @@ function makePage({ elements = {} } = {}) {
   await Promise.all([client.rpc('gimi_states_v121'), client.rpc('gimi_states_v121')]); await client.rpc('gimi_states_v121');
   check('rpc: статусы сделок (ttl 0) — одновременные схлопываются, но ответ не хранится', rpcCalls === 8, rpcCalls);
   check('rpc: цепочка (.single) — обычный вызов', single.single === true && rpcCalls === 8, rpcCalls);
+  /* ГИММИ 157.5 (CL2-PERF-04): читающие действия функций с p_action. */
+  await Promise.all([client.rpc('hochu_workspace_v25', { p_action: 'hidden_list', p_data: {} }), client.rpc('hochu_workspace_v25', { p_action: 'hidden_list', p_data: {} })]);
+  check('rpc: читающее действие (hidden_list) — одновременные вызовы схлопываются', rpcCalls === 9, rpcCalls);
+  await client.rpc('hochu_workspace_v25', { p_action: 'hide_set', p_data: { id: 1 } }); await client.rpc('hochu_workspace_v25', { p_action: 'hide_set', p_data: { id: 1 } });
+  check('rpc: изменяющее действие той же функции не кэшируется', rpcCalls === 11, rpcCalls);
+  const fa = g._fetch(async () => ({ status: 200 }));
+  await client.rpc('hochu_social_v27', { p_action: 'settings', p_data: {} });
+  const before = g.keys().length;
+  await fa('https://x.supabase.co/rest/v1/rpc/hochu_social_v27', { method: 'POST', body: JSON.stringify({ p_action: 'settings', p_data: {} }) });
+  check('fetch: читающее действие не сбрасывает кэш', g.keys().length === before && before > 0, [before, g.keys()]);
+  await fa('https://x.supabase.co/rest/v1/rpc/hochu_social_v27', { method: 'POST', body: JSON.stringify({ p_action: 'settings_set', p_data: {} }) });
+  check('fetch: изменяющее действие сбрасывает личный кэш', !g.keys().some(k => k.startsWith('u|')), g.keys());
   /* Белый список сверяется со снимком схемы: каждая функция объявлена STABLE (Postgres не даёт такой функции изменять данные). */
   /* CL2-FIX-08: снимок схемы + все миграции по порядку; действует последнее определение функции. */
   const migDir = path.join(ROOT, 'supabase/migrations');
