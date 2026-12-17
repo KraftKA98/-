@@ -241,6 +241,21 @@ async function demandFlow(browser, size, theme) {
   await page.locator(`${card2} [data-dm-repeat]`).click(); await page.waitForTimeout(1000);
   check('«Повторить желание» открывает форму с предзаполнением', await page.evaluate(() => { const f = document.querySelector('#modal form[onsubmit*="createRequest"]'); return !!f && f.elements.title.value === 'Диван в гостиную' && f.elements.category.value === 'Диваны и кресла'; }));
   await closeAll(page); await page.waitForTimeout(300);
+  // CL2-UX-12: «Купить снова у продавца» — форма повтора, после публикации продавцу прошлой сделки приходит уведомление
+  check('кнопка «Купить снова у <продавец>» в завершённой сделке', /Купить снова у/.test(await page.locator(`${card2} [data-dm-rebuy]`).innerText().catch(() => '')));
+  await page.locator(`${card2} [data-dm-rebuy]`).click();
+  await page.waitForSelector('#modal form[onsubmit*="createRequest"]', { timeout: 5000 }).catch(() => null);
+  for (let i = 0; i < 5; i++) {
+    const before = await page.evaluate(() => { const f = document.querySelector('#modal form[onsubmit*="createRequest"]'); const s = (document.querySelector('#modal')?.innerText.match(/Шаг \d из \d/) || [''])[0]; f?.requestSubmit(); return s; });
+    const moved = await page.waitForFunction(s => /Желание опубликовано/.test(document.body.innerText) || !document.querySelector('#modal form[onsubmit*="createRequest"]') || (document.querySelector('#modal')?.innerText.match(/Шаг \d из \d/) || [''])[0] !== s, before, { timeout: 4000 }).then(() => true, () => false);
+    if (!moved || !(await page.$('#modal form[onsubmit*="createRequest"]'))) break;
+  }
+  const confirmV42 = page.locator('#wishPublishConfirmV42');
+  if (await confirmV42.count()) { await confirmV42.scrollIntoViewIfNeeded().catch(() => {}); await confirmV42.dblclick({ delay: 30 }).catch(() => {}); }
+  await page.waitForFunction(() => /Желание опубликовано/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => null);
+  await page.waitForFunction(() => /получит уведомление первым/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => null);
+  check('продавцу прошлой сделки пришло «Покупатель снова зовёт тебя»', one(`select count(*) from public.notifications where recipient_id = ${q(SE.id)} and title = 'Покупатель снова зовёт тебя' and request_id = (select id from public.requests where buyer_id = ${q(B.id)} and status = 'open' order by created_at desc limit 1)`) === '1', [one(`select count(*) from public.requests where buyer_id = ${q(B.id)} and status = 'open'`), await page.evaluate(() => [...document.querySelectorAll('.toast, [role=status], .field-error, .notice')].map(x => x.textContent.trim()).filter(Boolean).slice(-4)), st.errors.slice(-3)]);
+  await closeAll(page);
   // Продать ранее купленное
   await page.locator(`${card1} [data-dm-sell]`).click(); await page.waitForTimeout(1500);
   check('«Продать»: показано открытое желание другого покупателя', /Куплю iPhone 15 Pro 128 ГБ/.test(await page.locator('#modal').innerText()));

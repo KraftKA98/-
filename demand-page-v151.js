@@ -135,7 +135,7 @@
       ${p.status === 'cancelled' ? '' : warrantyMarkup(p)}
       <div data-dm-wedit="${p.deal_id}" hidden></div>
       ${docsMarkup(p.documents, { canUpload: p.status !== 'cancelled', role: 'buyer', dealId: p.deal_id })}
-      <footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat="${p.deal_id}">↻ Повторить желание</button>${p.status === 'completed' ? `<button type="button" class="btn ghost" data-dm-sell="${p.deal_id}">Продать</button>` : ''}<button type="button" class="btn ghost" data-dm-deal-open="${p.deal_id}">Сделка</button></footer>
+      <footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat="${p.deal_id}">↻ Повторить желание</button>${p.status === 'completed' && p.seller_name ? `<button type="button" class="btn ghost" data-dm-rebuy="${p.deal_id}">Купить снова у ${esc(p.seller_name)}</button>` : ''}${p.status === 'completed' ? `<button type="button" class="btn ghost" data-dm-sell="${p.deal_id}">Продать</button>` : ''}<button type="button" class="btn ghost" data-dm-deal-open="${p.deal_id}">Сделка</button></footer>
     </article>`;
   }
   function fulfilledMarkup(f) {
@@ -149,6 +149,7 @@
     root.querySelector('[data-dm-tab]')?.parentElement.addEventListener('keydown', e => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; state.tab = state.tab === 'purchases' ? 'fulfilled' : 'purchases'; paint(); root.querySelector(`[data-dm-tab="${state.tab}"]`)?.focus(); });
     const info = root.querySelector('[data-dm-info]');
     if (info) info.addEventListener('click', () => { const t = root.querySelector('#dmSaveHowV151'); t.hidden = !t.hidden; info.setAttribute('aria-expanded', String(!t.hidden)); });
+    root.querySelectorAll('[data-dm-rebuy]').forEach(b => b.addEventListener('click', () => { const p = state.data.purchases.find(x => x.deal_id === b.dataset.dmRebuy); if (!p) return; rebuy = { deal: p.deal_id, seller: p.seller_name, at: Date.now() }; repeatWish(p); }));
     root.querySelectorAll('[data-dm-repeat]').forEach(b => b.addEventListener('click', () => repeatWish(state.data.purchases.find(p => p.deal_id === b.dataset.dmRepeat))));
     root.querySelectorAll('[data-dm-repeat-req]').forEach(b => b.addEventListener('click', () => { const f = state.data.fulfilled.find(x => x.request_id === b.dataset.dmRepeatReq); repeatWish({ title: f.title, category: f.category, city: f.city, budget: f.budget, request_description: f.description, quantity: f.quantity }); }));
     root.querySelectorAll('[data-dm-sell]').forEach(b => b.addEventListener('click', () => openResale(state.data.purchases.find(p => p.deal_id === b.dataset.dmSell))));
@@ -239,6 +240,30 @@
     form.addEventListener('submit', e => { e.preventDefault(); save(form.elements.ends.value); });
     form.elements.ends.focus();
   }
+  /* CL2-UX-12: «Купить снова у продавца» — после публикации повторного желания зовём продавца прошлой сделки первым. */
+  let rebuy = null;
+  gimmiCore.hooks.on('request:published', async ({ id }) => {
+    const r = rebuy; rebuy = null;
+    if (!r || Date.now() - r.at > 30 * 60 * 1000) return;
+    try {
+      const res = await rpc('gimmi_rebuy_v157', { p_deal: r.deal, p_request: id });
+      if (res?.ok) toast(`${r.seller} получит уведомление первым`);
+    } catch (e) { gimmiCore.report('rebuy', 'demand-page-v151', e); toast('Желание опубликовано, но продавца позвать не удалось'); }
+  }, { module: 'demand-page-v151' });
+  // Кнопки на странице завершённой сделки (чат): данные прошлого желания читаем из базы.
+  async function repeatFromDeal(el, withSeller) {
+    const d = (typeof deals !== 'undefined' ? deals : []).find(x => x.id === el.dataset.deal);
+    if (!d) return;
+    try {
+      const { data, error } = await db.from('requests').select('title,category,city,budget,description,quantity').eq('id', d.request_id).maybeSingle();
+      if (error) throw error;
+      if (!data) return toast('Прошлое желание не найдено');
+      if (withSeller) rebuy = { deal: d.id, seller: 'Продавец', at: Date.now() };
+      repeatWish({ ...data, request_description: data.description });
+    } catch (e) { gimmiCore.report('deal-repeat', 'demand-page-v151', e); toast('Не удалось открыть повтор желания'); }
+  }
+  gimmiCore.actions.on('deal-repeat-v157', el => repeatFromDeal(el, false));
+  gimmiCore.actions.on('deal-rebuy-v157', el => repeatFromDeal(el, true));
   function repeatWish(p) {
     if (!p) return;
     let prefill = { title: p.title, category: p.category, city: p.city, budget: p.budget, quantity: p.quantity || 1, description: '' };

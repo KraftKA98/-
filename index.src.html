@@ -492,6 +492,7 @@ function chatDealActions(o,r){
   actions+=`<button class="btn" data-auction-select="${o.request_id}" onclick="selectOfferFromChat('${o.id}')">✓ Выбрать это предложение</button>`;
  }
  if(d?.offer_id===o.id){
+  if(buyer&&d.status==='completed')actions+=`<button type="button" class="btn ghost block" data-action="deal-repeat-v157" data-deal="${d.id}">↻ Повторить желание</button><button type="button" class="btn ghost block" data-action="deal-rebuy-v157" data-deal="${d.id}">Купить снова у этого продавца</button>`;
   actions+=`<button class="btn block" onclick="openDealFlow('${d.id}')">Этапы сделки и история</button><button class="btn ghost block" onclick="openDealScheduleV32('${d.id}')">${uiIcon('calendar')}Дата передачи или выполнения</button>`;
   if(buyer&&d.status==='completed'&&!review)actions+=`<button class="btn" onclick="openReview('${d.id}')">${uiIcon('star')}Оставить отзыв продавцу</button>`;
   if(review)actions+=`<div class="small muted">${uiIcon('star')}Отзыв оставлен: ${'★'.repeat(review.rating)}</div>`;
