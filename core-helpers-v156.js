@@ -74,6 +74,7 @@
     [/value too long for type[^\n]*/i, 'Слишком длинный текст'],
     [/Public seller profile not found/i, 'Профиль не найден'],
     [/Owner access required/i, 'Нужны права владельца'],
+    [/Lockout|mfa_required/i, 'Нужен вход с кодом из приложения'],
     [/canceling statement due to statement timeout/i, 'Сервер отвечает слишком долго — попробуй ещё раз'],
     [/Failed to fetch|NetworkError[^\n]*|Load failed|Network request failed/i, 'Нет связи с сервером — проверь интернет']
   ];

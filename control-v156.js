@@ -194,6 +194,14 @@
       catch (err) { a.disabled = false; say(err?.message || 'Не удалось сохранить решение'); }
       return;
     }
+    if (kind === 'mfa') { if (typeof window.openSecurityV144 === 'function') return window.openSecurityV144(); return say('Раздел защиты недоступен'); }
+    if (kind === 'signout-all') {
+      if (!confirm('Выйти из аккаунта на всех устройствах, включая это?')) return;
+      a.disabled = true;
+      try { await db.auth.signOut({ scope: 'global' }); location.reload(); }
+      catch (err) { a.disabled = false; say(err?.message || 'Не удалось выйти'); }
+      return;
+    }
     if (kind === 'flag') {
       const next = a.dataset.on !== '1';
       if (!confirm(next ? 'Включить функцию для всех?' : 'Выключить функцию для всех?')) return;
@@ -252,6 +260,16 @@
     const warn = f.enabled && off.length ? `<p class="notice small" role="status">Работает частично: флаг включён, а фоновая задача выключена (${off.map(x => E(x.name)).join(', ')}). Включается во вкладке «Фоновые задачи».</p>` : '';
     return `${warn}<p class="c156-note">Фоновые задачи: ${tasks.map(x => `${E(x.name)} — ${x.enabled ? 'включена' : 'выключена'}, запусков ${num(x.runs || 0)}${x.last_status ? ', последний: ' + E(x.last_status) : ''}`).join('; ')}</p>`;
   }
+  /* CL2-SEC-01: двухфакторная защита команды: сводка, настройка своего фактора, выход на всех устройствах. */
+  function mfaCard(m) {
+    if (!m) return '';
+    const staff = m.staff == null ? '—' : num(m.staff), prot = m.protected == null ? '—' : num(m.protected);
+    const mine = m.current_aal === 'aal2' ? 'Ты вошёл с кодом из приложения.' : 'Ты вошёл без второго фактора.';
+    return `<section class="c156-card"><h3>Защита входа команды</h3>
+      <p>Двухфакторная защита у владельцев и модераторов: <b>${prot} из ${staff}</b>. ${E(mine)}</p>
+      <p class="c156-note">${m.required ? 'CONTROL открывается только со вторым фактором, сессия — до 12 часов.' : 'Переключатель «admin_mfa_required» ниже включает обязательный второй фактор для CONTROL. Включить его можно только после входа с кодом — так доступ не потеряется.'}</p>
+      <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="mfa">Настроить защиту</button><button type="button" class="btn gray" data-c156-act="signout-all">Выйти на всех устройствах</button></div></section>`;
+  }
   function flags(d) {
     const manage = !!d.can_manage;
     const rows = (d.flags || []).map(f => `<article class="c156-user"><div class="c156-row"><b>${E(f.description)}</b><span class="c156-chip ${f.enabled ? '' : 'off'}">${f.enabled ? ((f.tasks || []).some(x => !x.enabled) ? 'Включено частично' : 'Включено') : 'Выключено'}</span></div>
@@ -259,7 +277,7 @@
       ${manage ? `<div class="c156-row"><button type="button" class="btn ${f.enabled ? 'gray' : ''}" data-c156-act="flag" data-id="${E(f.key)}" data-on="${f.enabled ? 1 : 0}">${f.enabled ? 'Выключить' : 'Включить'}</button></div>` : ''}</article>`).join('');
     const legacy = (d.legacy || []).map(l => `<li><b>${E(l.title)}</b> — ${l.items ? l.items.map(i => E(i.title) + ': ' + (i.enabled ? 'вкл.' : 'выкл.')).join(', ') : l.total != null ? `включено ${num(l.on)} из ${num(l.total)}` : l.enabled ? 'включено' : 'выключено'}<br><span class="c156-note">${E(l.where)}</span></li>`).join('');
     const log = (d.log || []).map(l => `<tr><td>${when(l.at)}</td><td class="wrap">${E(l.key)}</td><td>${l.enabled ? 'включил' : 'выключил'}</td><td class="wrap">${E(l.actor_name || '—')}</td><td class="wrap">${E(l.note || '')}</td></tr>`).join('');
-    return `${manage ? '' : '<p class="notice small">Менять переключатели может только владелец площадки.</p>'}${rows}
+    return `${mfaCard(d.mfa)}${manage ? '' : '<p class="notice small">Менять переключатели может только владелец площадки.</p>'}${rows}
       <section class="c156-card"><h3>Журнал изменений</h3>${log ? `<div class="c156-wrap"><table><thead><tr><th>Когда</th><th>Ключ</th><th>Действие</th><th>Кто</th><th>Заметка</th></tr></thead><tbody>${log}</tbody></table></div>` : '<p class="c156-note">Изменений пока не было</p>'}</section>
       ${legacy ? `<section class="c156-card"><h3>Другие настройки (только просмотр)</h3><ul>${legacy}</ul><p class="c156-note">У этих функций свои настройки — меняются в своих разделах, чтобы не изменилось их поведение.</p></section>` : ''}`;
   }

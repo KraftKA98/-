@@ -11,9 +11,9 @@
       "note": "код совпадает с репозиторием (сверка CL2, 17.12.2026)"
     },
     "gimi-company-v145": {
-      "version": 1,
+      "version": 2,
       "verify_jwt": false,
-      "ezbr_sha256": "ff7c1c327f7698212c7bbbcf145fc812d0e6c9c71b87ccd3eb738e74a4ece499"
+      "ezbr_sha256": "b7458c46a9d9c0d100d38f49e7539b8e34acc1399ff94b25fe89c3f67bb186a3"
     },
     "gimi-data-export-v144": {
       "version": 1,
@@ -26,9 +26,9 @@
       "ezbr_sha256": "ae70c3485757a583ed5ac362896d687cb4d4f7858bb1b23e7b21fe12f1549109"
     },
     "gimi-image-check-v116": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "ezbr_sha256": "e247b31e6d9e0c1417bbdaefd2ab0a6ccf857cc948883d29bf1b5b742503a612"
+      "ezbr_sha256": "a30fc13759ccca8de429ecd53cbbf5c4310428e45ad27efd3878f2644aa94bfb"
     },
     "gimi-password-range-v138": {
       "version": 1,
@@ -47,9 +47,9 @@
       "ezbr_sha256": "3a46f5243e740d8808e4ffd0d8df69a84db0bd43a2ae32dfbb2dd831b9aba074"
     },
     "gimi-social-login-v73": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "ezbr_sha256": "a0cfb04b47513363d070cb78234e051df7e4b95e2dc2861be31f837c9df72979"
+      "ezbr_sha256": "cb81a6ff3a6fdbae70838aa69d15ea4f153535e91b53b7fc1eca9699328275ea"
     },
     "gimmi-backup-v151": {
       "version": 8,
@@ -58,9 +58,9 @@
       "note": "заглушка 410. Версии 5–7 — временная выгрузка резервной копии (только чтение, одноразовый токен), после выгрузки снова заглушка (CL2-SEC-05)"
     },
     "gimmi-integrations-v151": {
-      "version": 3,
+      "version": 4,
       "verify_jwt": false,
-      "ezbr_sha256": "0fc84ad3c72ba8110fab8d345fd3d375c4f56a2266200b0e4c0ac557d5f6c708"
+      "ezbr_sha256": "d2586a4075dc0d65c740cfca795c7cbe66469122242e47f8c588b586060bcc1f"
     },
     "gimmi-partners-v151": {
       "version": 1,
