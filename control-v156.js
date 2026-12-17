@@ -82,7 +82,7 @@
       else if (sec === 'nps') html = nps(await control('nps', { days: opts.period || 90 }), opts.period || 90);
       else if (sec === 'users') html = usersForm();
       else if (sec === 'photos') html = photos(await control('photos', { status: opts.status || 'new' }), opts.status || 'new');
-      else if (sec === 'health') html = health(await control('health'));
+      else if (sec === 'health') html = health(await control('health')) + ops(await rpc('gimmi_ops_admin_v157', 'state').catch(() => null));
       else if (sec === 'flags') html = flags(await rpc('gimmi_flags_admin_v156', 'list'));
       if (!alive(s, el)) return;
       el.innerHTML = html;
@@ -202,6 +202,14 @@
       catch (err) { a.disabled = false; say(err?.message || 'Не удалось выйти'); }
       return;
     }
+    if (kind === 'retention') {
+      const next = a.dataset.on !== '1';
+      if (!confirm(next ? 'Включить автоматическое удаление по этому сроку? Записи старше срока будут удаляться каждый день. Сначала согласуйте срок с юристом.' : 'Выключить удаление по этому сроку?')) return;
+      a.disabled = true;
+      try { await rpc('gimmi_ops_admin_v157', 'rule', { key: id, enabled: next }); say('Сохранено'); load(root, 'health', {}); }
+      catch (err) { a.disabled = false; say(err?.message || 'Не удалось сохранить'); }
+      return;
+    }
     if (kind === 'flag') {
       const next = a.dataset.on !== '1';
       if (!confirm(next ? 'Включить функцию для всех?' : 'Выключить функцию для всех?')) return;
@@ -259,6 +267,20 @@
     const off = tasks.filter(x => !x.enabled);
     const warn = f.enabled && off.length ? `<p class="notice small" role="status">Работает частично: флаг включён, а фоновая задача выключена (${off.map(x => E(x.name)).join(', ')}). Включается во вкладке «Фоновые задачи».</p>` : '';
     return `${warn}<p class="c156-note">Фоновые задачи: ${tasks.map(x => `${E(x.name)} — ${x.enabled ? 'включена' : 'выключена'}, запусков ${num(x.runs || 0)}${x.last_status ? ', последний: ' + E(x.last_status) : ''}`).join('; ')}</p>`;
+  }
+  /* CL2-DB-01, CL2-DB-02: резервные копии и сроки хранения. */
+  function ops(d) {
+    if (!d) return '';
+    const age = b => b ? Math.floor((Date.now() - new Date(b.made_at).getTime()) / 86400000) : null;
+    const dbAge = age(d.last_db), mb = b => b && b.bytes != null ? (b.bytes / 1048576).toFixed(1) + ' МБ' : '';
+    const stale = dbAge == null || dbAge > 8;
+    const rc = d.last_restore_check;
+    const rules = (d.rules || []).map(r => `<tr><td class="wrap">${E(r.label)}</td><td>${num(r.keep_days)} дн.</td><td>${r.candidates == null ? '—' : num(r.candidates)}</td><td>${r.enabled ? 'удаляется' : r.deletes ? 'выключено' : 'только подсчёт'}</td><td>${d.can_manage && r.deletes ? `<button type="button" class="btn ${r.enabled ? 'gray' : 'ghost'}" data-c156-act="retention" data-id="${E(r.key)}" data-on="${r.enabled ? 1 : 0}">${r.enabled ? 'Выключить' : 'Включить'}</button>` : ''}</td></tr>`).join('');
+    return `<section class="c156-card" data-c157-ops><h3>Резервные копии</h3>
+      <p${stale ? ' class="notice small" role="alert"' : ''}>${d.last_db ? `Последняя копия базы: <b>${when(d.last_db.made_at)}</b> (${E(mb(d.last_db))}, ${dbAge} дн. назад)` : 'Копий базы ещё нет'}${stale ? ' — копия старше 8 дней или её нет: проверьте секреты SUPABASE_DB_URL и BACKUP_PASSPHRASE и запуск «Backup weekly v156».' : '. Следующая — в воскресенье.'}</p>
+      <p class="c156-note">Файлы: ${d.last_storage ? `${when(d.last_storage.made_at)}, ${E(mb(d.last_storage))}${d.last_storage.note ? ', ' + E(d.last_storage.note) : ''}` : 'копии нет (нужны секреты SUPABASE_S3_KEY_ID и SUPABASE_S3_SECRET)'}. Пробное восстановление: ${rc ? `${when(rc.made_at)} — ${rc.ok ? 'совпало с рабочей базой' : 'НЕ совпало'}` : 'ещё не проводилось'}.</p></section>
+      <section class="c156-card"><h3>Сроки хранения</h3><p class="c156-note">Каждый день считается, сколько записей старше срока. Удаление включает владелец после согласования сроков с юристом; пока правило выключено, ничего не удаляется.</p>
+      ${rules ? `<div class="c156-wrap"><table><thead><tr><th>Данные</th><th>Срок</th><th>Старше срока</th><th>Состояние</th><th></th></tr></thead><tbody>${rules}</tbody></table></div>` : ''}</section>`;
   }
   /* CL2-SEC-01: двухфакторная защита команды: сводка, настройка своего фактора, выход на всех устройствах. */
   function mfaCard(m) {

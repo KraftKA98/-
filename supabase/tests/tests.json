@@ -29,6 +29,7 @@
     "lost_offer_v157_test.sql",
     "security_v157_test.sql",
     "consents_v157_test.sql",
+    "ops_v157_test.sql",
     "market_v156_test.sql",
     "pure_v153_test.sql",
     "safety_v151_test.sql",
