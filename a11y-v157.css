@@ -1,0 +1,7 @@
+/* CL2-UX-10: доступность — ссылка «к содержимому», видимый фокус, области нажатия */
+.skip-v157{position:fixed;left:12px;top:-60px;z-index:3000;padding:12px 16px;border-radius:12px;background:#2f4a3a;color:#fff;font-weight:700;text-decoration:none;transition:top .15s}
+.skip-v157:focus,.skip-v157:focus-visible{top:12px;outline:2px solid #fff;outline-offset:2px}
+#main:focus{outline:none}
+:where(a,button,summary,select,input,textarea,[tabindex]):focus-visible{outline:2px solid #2f4a3a;outline-offset:2px}
+:where(.btn,.tab,.chip-btn,.icon-btn,nav.bottom button,nav.bottom a){min-height:44px}
+@media (prefers-reduced-motion:reduce){.skip-v157{transition:none}}
