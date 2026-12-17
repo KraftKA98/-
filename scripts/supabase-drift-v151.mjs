@@ -10,7 +10,14 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 const REF = process.env.SUPABASE_PROJECT_REF || 'vpgzqrwjttyasympoxjm';
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN || '';
 const IGNORE = new Set(['gimmi-backup-v151']); // служебная, отключена (всегда 410)
-if (!TOKEN) { console.log('skip: нет SUPABASE_ACCESS_TOKEN — сверка с Supabase не выполнялась'); process.exit(0); }
+// ГИММИ 157 (CL2-SEC-05): пропуск больше не тихий — предупреждение в сводке запуска; с переменной REQUIRE_DRIFT=1 — ошибка.
+if (!TOKEN) {
+  const msg = 'нет SUPABASE_ACCESS_TOKEN — сверка с Supabase не выполнялась. Добавьте секрет (Settings → Secrets → Actions).';
+  if (process.env.GITHUB_ACTIONS) console.log('::warning title=Сверка с Supabase пропущена::' + msg);
+  if (process.env.GITHUB_STEP_SUMMARY) { try { (await import('node:fs')).appendFileSync(process.env.GITHUB_STEP_SUMMARY, '⚠️ Сверка GitHub ↔ Supabase пропущена: ' + msg + '\n'); } catch {} }
+  if (process.env.REQUIRE_DRIFT === '1') { console.error('skip запрещён: ' + msg); process.exit(1); }
+  console.log('skip: ' + msg); process.exit(0);
+}
 
 const api = async (path, init = {}) => {
   const r = await fetch(`https://api.supabase.com/v1/projects/${REF}${path}`, { ...init, headers: { Authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json', ...(init.headers || {}) } });

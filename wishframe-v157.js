@@ -16,6 +16,14 @@
   const bars = [...panel.querySelectorAll('.wf-seg-v157 b')];
   const capNum = panel.querySelector('.wf-cn-v157');
   const capText = panel.querySelector('.wf-ct-v157');
+  /* CL2-FIX-05: на телефоне блок открывается нижним листом поверх страницы — страница не прокручивается,
+     кнопка закрытия всегда на виду, поле «Хочу» не уходит под нижнее меню. */
+  const bar = document.createElement('div'); bar.className = 'wf-sheetbar-v157';
+  bar.innerHTML = '<span class="wf-grip-v157" aria-hidden="true"></span><button type="button" class="wf-close-v157" aria-label="Закрыть «Как работает ГИММИ?»"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+  panel.prepend(bar);
+  const tryBtn = document.createElement('button'); tryBtn.type = 'button'; tryBtn.className = 'btn wf-try-v157'; tryBtn.textContent = 'Попробовать — написать желание';
+  panel.append(tryBtn);
+  const shade = document.createElement('div'); shade.className = 'wf-shade-v157'; shade.hidden = true; document.body.append(shade);
 
   const SPEED = 1.3, DUR = 11, HOLD = 0.2;            /* один круг: 11 с при 1× (≈ 8,5 с при 1,3×) и короткая пауза на финале */
   const B = [0, .13, .28, .46, .64, .8, 1];            /* границы шести шагов на шкале 0…1 */
@@ -130,7 +138,7 @@
   function frame(now) {
     raf = 0;
     if (!isOpen || !playing) return;
-    if (!panel.offsetParent) { close(); return; }       /* главная скрыта (открыт другой раздел) — блок закрывается */
+    if (!host.offsetParent) { close(); return; }       /* главная скрыта (открыт другой раздел) — блок закрывается */
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     T += dt * SPEED / DUR;
     if (T > 1 + HOLD) { T = 0; host.dataset.loopV157 = String((+host.dataset.loopV157 || 0) + 1); }
@@ -148,7 +156,10 @@
 
   /* Где раскрывается карточка: на телефоне — сразу под кнопкой, на компьютере — во всю ширину под первым экраном. */
   const wide = matchMedia('(min-width:900px)');
+  const sheet = () => !wide.matches;
   function place() {
+    panel.classList.toggle('wf-sheet-v157', sheet());
+    shade.hidden = !(isOpen && sheet());
     const hero = document.getElementById('heroV64'), left = host.closest('#heroV64 > *');
     if (wide.matches && hero && left && left !== host) { if (panel.previousElementSibling !== left) left.after(panel); }
     else if (panel.parentElement !== host) host.append(panel);
@@ -164,7 +175,8 @@
     build();
     render(still ? 1 : 0);
     if (still) { playing = false; syncPause(); } else play();
-    reveal();
+    if (sheet()) { shade.hidden = false; panel.scrollTop = 0; bar.querySelector('button').focus({ preventScroll: true }); }
+    else reveal();
   }
   function close() {
     isOpen = false; playing = false; stop(); T = 0;
@@ -172,6 +184,8 @@
     button.setAttribute('aria-expanded', 'false');
     host.dataset.openV157 = 'false'; host.dataset.playV157 = 'stopped';
     stage.textContent = ''; x = null;
+    shade.hidden = true;
+    if (panel.contains(document.activeElement)) button.focus({ preventScroll: true });
   }
   /* Раскрытый блок, который не помещается над нижним меню, мягко подтягивается вверх — только вниз по странице, без скачка к началу. */
   function reveal() {
@@ -187,10 +201,18 @@
   }
 
   button.addEventListener('click', () => { isOpen ? close() : open(); });
+  bar.querySelector('button').addEventListener('click', () => { if (isOpen) close(); });
+  shade.addEventListener('click', () => { if (isOpen) close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen && sheet()) close(); });
+  tryBtn.addEventListener('click', () => {
+    if (isOpen) close();
+    const input = document.getElementById('wishInputV64');
+    if (input) { input.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); setTimeout(() => input.focus({ preventScroll: true }), still ? 0 : 350); }
+  });
   pauseBtn.addEventListener('click', () => { if (playing) pause(); else play(); });
   /* Смена ширины (поворот телефона) — пересобираем сцену, не сбрасывая шаг. */
   let rt = 0, lastW = innerWidth;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!isOpen || innerWidth === lastW) return; lastW = innerWidth; place(); build(); render(still ? 1 : cl(T)); }, 160); });
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!isOpen || innerWidth === lastW) return; lastW = innerWidth; place(); if (!sheet()) shade.hidden = true; build(); render(still ? 1 : cl(T)); }, 160); });
   /* Пользователь выключил или включил анимации переключателем сайта — применяем при следующем открытии, а открытый блок перестраиваем сразу. */
   new MutationObserver(() => { if (isOpen && motionOff() !== still) { close(); open(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion-v64'] });
 

@@ -245,6 +245,7 @@ const PAY = { kind: 'offer', ref_id: 'dddddddd-0000-4000-8000-000000000001', tit
 /* Битрикс24 */
 {
   ok('Битрикс24: вебхук — только https, домен, /rest/<id>/<код>/', !!bitrix24.parseWebhook('https://portal.bitrix24.ru/rest/12/k3yW3bh00kCode1/') && !bitrix24.parseWebhook('http://portal.bitrix24.ru/rest/12/k3yW3bh00kCode1/') && !bitrix24.parseWebhook('https://127.0.0.1/rest/1/k3yW3bh00kCode1/') && !bitrix24.parseWebhook('https://localhost/rest/1/k3yW3bh00kCode1/') && !bitrix24.parseWebhook('https://portal.bitrix24.ru/crm/'));
+  ok('Битрикс24 (CL2-SEC-10): чужой домен отклонён, облачный портал принят', !bitrix24.parseWebhook('https://example.com/rest/12/k3yW3bh00kCode1/') && !bitrix24.parseWebhook('https://evil.bitrix24.ru.example.com/rest/12/k3yW3bh00kCode1/') && !!bitrix24.parseWebhook('https://x.bitrix24.kz/rest/12/k3yW3bh00kCode1/'));
   const v = bitrix24.validate({ webhook: 'https://Portal.Bitrix24.ru/rest/12/k3yW3bh00kCode1/crm.lead.add' });
   ok('Битрикс24: адрес нормализуется до базы вебхука, домен — в настройки', v.secret.webhook === 'https://portal.bitrix24.ru/rest/12/k3yW3bh00kCode1/' && v.config.portal === 'portal.bitrix24.ru');
   const ctx = ctxFor(v.secret, { tasks: true, responsible_id: 12 });

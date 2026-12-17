@@ -21,7 +21,7 @@ function dealProgress153(s){
  return `<div class="panel153"><b>${esc(dealStageLabels[s.stage])}</b>${steps153(['Выбор','Условия',s.service?'Работа':'Подготовка',s.service?'Результат':'Отправка','Получение','Итог'],order.indexOf(stage))}
  ${actor?'<p class="small">Следующий шаг · '+actor+'</p>':''}
  <div class="actions153">${s.request_id?`<button class="btn ghost" onclick="showRequest('${esc(s.request_id)}')">Желание</button>`:''}
- ${s.offer_id?`<button class="btn ghost" onclick="openChat('${esc(s.offer_id)}')">Чат и файлы</button>`:''}</div></div>`;
+ ${s.offer_id?`<button class="btn ghost" onclick="openChat('${esc(s.offer_id)}')">Чат</button>`:''}</div></div>`;
 }
 function roles153(id,seller){
  if(!/^[a-f0-9-]{36}$/i.test(id))return '';

@@ -5,7 +5,7 @@
 // проверку, удаляется. Успешная проверка записывается в базу (gimi_image_checked_v116) — без этой записи
 // триггеры не дадут привязать фото к желанию или предложению, когда проверка включена.
 // Секреты: только стандартные SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY из окружения функции.
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1"; // CL2-SEC-11: одна закреплённая версия во всех функциях
 import { LIMITS, messageFor, sanitizeImage } from "./image-core.mjs";
 import { selfTest } from "./selftest.mjs";
 

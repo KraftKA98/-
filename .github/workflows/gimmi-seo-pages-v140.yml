@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  pages: read
 
 concurrency:
   group: gimmi-seo-pages-v140
@@ -19,17 +20,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # ГИММИ 157 (CL2-FIX-06): когда сайт публикуется из Actions, страницы собирает «Deploy Pages v151» без коммитов — здесь пропуск.
+      - name: Нужен ли коммит страниц
+        id: mode
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          TYPE=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/pages" | python3 -c "import sys,json;print(json.load(sys.stdin).get('build_type',''))" || true)
+          echo "type=$TYPE" >> "$GITHUB_OUTPUT"
+          if [ "$TYPE" = "workflow" ]; then echo "::notice::Источник Pages — GitHub Actions: страницы собирает Deploy Pages v151."; fi
       - uses: actions/checkout@v4
+        if: steps.mode.outputs.type != 'workflow'
         with:
           ref: main
       - uses: actions/setup-node@v4
+        if: steps.mode.outputs.type != 'workflow'
         with:
           node-version: 22
-      - run: npm ci --ignore-scripts
+      - if: steps.mode.outputs.type != 'workflow'
+        run: npm ci --ignore-scripts
       - name: Build pages
+        if: steps.mode.outputs.type != 'workflow'
         run: node build-seo.mjs
-      - run: node scripts/ci/seo-audit.mjs --report
+      - if: steps.mode.outputs.type != 'workflow'
+        run: node scripts/ci/seo-audit.mjs --report
       - name: Commit if changed
+        if: steps.mode.outputs.type != 'workflow'
         shell: bash
         run: |
           set -euo pipefail

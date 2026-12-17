@@ -6,7 +6,7 @@
 // Секреты: стандартные SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY; после решения владельца — GIMI_STT_PROVIDER и
 // GIMI_STT_API_KEY (и дополнительные GIMI_STT_*, если их потребует выбранный сервис). См. README.md.
 // В журнал — только коды исхода.
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1"; // CL2-SEC-11: одна закреплённая версия во всех функциях
 import { handle } from "./voice-text-core.mjs";
 
 const ORIGINS = new Set(["https://xn--c1akap.xn--p1ai", "https://www.xn--c1akap.xn--p1ai", "https://kraftka98.github.io"]);

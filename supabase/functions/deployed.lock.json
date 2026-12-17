@@ -8,7 +8,7 @@
       "version": 3,
       "verify_jwt": false,
       "ezbr_sha256": "2b64a331fb38501d875425ceeb7adb20ef07fad31ce8ee9e2fa1cad4fb088660",
-      "note": "развёрнут загрузчик: импортирует код этой папки с raw.githubusercontent.com по коммиту d7c1c37 (код совпадает с репозиторием)"
+      "note": "код совпадает с репозиторием (сверка CL2, 17.12.2026)"
     },
     "gimi-company-v145": {
       "version": 1,
@@ -39,7 +39,7 @@
       "version": 3,
       "verify_jwt": false,
       "ezbr_sha256": "3f561f07409d94e959ee9f7a6d0594a9aec1408ee47c24a6776228f4182b81e0",
-      "note": "развёрнут загрузчик: импортирует код этой папки с raw.githubusercontent.com по коммиту b052c97 (код совпадает с репозиторием)"
+      "note": "код совпадает с репозиторием (сверка CL2, 17.12.2026)"
     },
     "gimi-push-v67": {
       "version": 3,
@@ -52,10 +52,10 @@
       "ezbr_sha256": "a0cfb04b47513363d070cb78234e051df7e4b95e2dc2861be31f837c9df72979"
     },
     "gimmi-backup-v151": {
-      "version": 4,
-      "verify_jwt": true,
-      "ezbr_sha256": "3ebd55961c79a99a06b4b2811fd2aee6e00bd964b38f6b6e1481947cf0850dde",
-      "note": "заглушка 410 после выпуска 151"
+      "version": 8,
+      "verify_jwt": false,
+      "ezbr_sha256": "2d0cf42aa6cfee0ad6f8b38748c664b2765339ea52710cd3fe1a653a57adabf2",
+      "note": "заглушка 410. Версии 5–7 — временная выгрузка резервной копии (только чтение, одноразовый токен), после выгрузки снова заглушка (CL2-SEC-05)"
     },
     "gimmi-integrations-v151": {
       "version": 3,

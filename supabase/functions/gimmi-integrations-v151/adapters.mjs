@@ -179,6 +179,7 @@ export const amocrm = {
 };
 
 /* ---------------------------------- Битрикс24 ---------------------------------- */
+const BITRIX_CLOUD = /^[a-z0-9][a-z0-9-]{0,62}\.bitrix24\.(ru|by|kz|ua|com|de|eu|es|fr|it|pl|uk|in|cn|vn|id|jp|tr|site|com\.br|com\.tr)$/i;
 export const bitrix24 = {
   // Входящий вебхук: https://<портал>/rest/<id пользователя>/<код>/ . Только https и доменное имя (не IP, не localhost).
   parseWebhook(raw) {
@@ -186,11 +187,14 @@ export const bitrix24 = {
     const m = u.pathname.match(/^\/rest\/(\d{1,10})\/([A-Za-z0-9]{8,64})\/?/);
     if (u.protocol !== 'https:' || !m || u.username || u.password || u.port) return null;
     if (!/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,24}$/i.test(u.hostname) || /^(localhost|.*\.local|.*\.internal)$/i.test(u.hostname)) return null;
+    // ГИММИ 157 (CL2-SEC-10): только облачные порталы Битрикс24 — свой домен мог бы указывать во внутреннюю сеть.
+    // Коробочный Битрикс24 на своём домене подключается после ручной проверки (через поддержку).
+    if (!BITRIX_CLOUD.test(u.hostname)) return null;
     return { url: `https://${u.hostname.toLowerCase()}/rest/${m[1]}/${m[2]}/`, portal: u.hostname.toLowerCase(), user: Number(m[1]) };
   },
   validate(secret) {
     const w = this.parseWebhook(secret?.webhook);
-    if (!w) return { error: 'Вставь адрес входящего вебхука вида https://портал.bitrix24.ru/rest/1/код/' };
+    if (!w) return { error: 'Вставь адрес входящего вебхука вида https://портал.bitrix24.ru/rest/1/код/ (облачный Битрикс24). Коробочный портал на своём домене подключаем через поддержку.' };
     return { secret: { webhook: w.url }, show: w.url, config: { portal: w.portal } };
   },
   url(ctx, method) { return ctx.secret.webhook + method + '.json'; },

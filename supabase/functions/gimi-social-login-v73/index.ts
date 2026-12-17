@@ -1,6 +1,6 @@
 // Вход через VK ID: проверка OAuth-кода, PKCE и выпуск одноразовой сессии.
 // Ключи сервера: GIMI_VK_CLIENT_ID и GIMI_VK_CLIENT_SECRET.
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1"; // CL2-SEC-11: одна закреплённая версия во всех функциях
 
 const cors = {
   "Access-Control-Allow-Origin": "*",

@@ -57,6 +57,14 @@ async function scenario(browser, origin, desktop, who) {
   await page.waitForTimeout(700);
   const covered = await page.evaluate(() => ['.wf-pause-v157', '.wf-ct-v157', '.wf-stage-v157'].filter(sel => { const el = document.querySelector('#wishFramePanelV157 ' + sel), r = el.getBoundingClientRect(); return [[.5, .5], [.1, .9], [.9, .9]].some(([fx, fy]) => { const y = r.top + r.height * fy; if (y > innerHeight) return true; const hit = document.elementFromPoint(r.left + r.width * fx, y); return !hit || !(el === hit || el.contains(hit) || hit.closest('#wishFramePanelV157')); }); }));
   assert.deepEqual(covered, [], T + ': перекрыто нижним меню или за краем экрана: ' + covered);
+  /* CL2-FIX-05: на телефоне — нижний лист: крестик и поле «Хочу» в пределах окна, страница не прокручивалась. */
+  if (!desktop) {
+    const sh = await page.evaluate(() => { const c = document.querySelector('.wf-sheet-v157 .wf-close-v157')?.getBoundingClientRect(), w = document.getElementById('wishBarV64').getBoundingClientRect(), hit = c && document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+      return { close: !!c && c.top >= 0 && c.bottom <= innerHeight && c.width >= 44 && c.height >= 44, closeHit: !!hit?.closest('.wf-close-v157'), bar: w.top >= 0 && w.bottom <= innerHeight, shade: !document.querySelector('.wf-shade-v157').hidden, focus: !!document.activeElement?.closest('.wf-close-v157') }; });
+    assert(sh.close && sh.closeHit && sh.bar && sh.shade && sh.focus, T + ': нижний лист ' + JSON.stringify(sh));
+    assert(s.scrollY <= y0 + 1, T + ': страница прокрутилась при открытии листа ' + y0 + ' → ' + s.scrollY);
+    console.log('ok  ' + T + ': нижний лист — крестик 44 px на виду, поле «Хочу» в пределах окна, фокус на крестике');
+  }
   console.log('ok  ' + T + ': открылся на месте, без скачка, без горизонтальной прокрутки, меню не перекрывает');
 
   /* Полный круг на 1,3×: шаги 1→6 по порядку, затем новый круг. */
@@ -98,7 +106,7 @@ async function scenario(browser, origin, desktop, who) {
 
   /* Закрытие останавливает кадры; повторное открытие — с первого шага. */
   await page.evaluate(() => { window.__rafV157 = 0; const raf = window.requestAnimationFrame; window.requestAnimationFrame = cb => { if (String(cb).includes('SPEED')) window.__rafV157++; return raf(cb); }; });
-  await page.locator('#wishFrameBtnV157').click();
+  await page.locator(desktop ? '#wishFrameBtnV157' : '.wf-close-v157').click();
   await page.waitForTimeout(300);
   s = await state(page);
   assert.equal(s.open, false); assert.equal(s.expanded, 'false'); assert.equal(s.hidden, true); assert.equal(s.raf, false); assert.equal(s.playing, false);
@@ -123,6 +131,17 @@ async function scenario(browser, origin, desktop, who) {
   await page.keyboard.press('Enter');
   console.log('ok  ' + T + ': кнопка работает с клавиатуры и передаёт aria-expanded');
 
+  /* CL2-FIX-05: «Попробовать — написать желание» закрывает лист и ставит фокус в поле «Хочу». */
+  if (!desktop) {
+    await page.locator('#wishFrameBtnV157').click();
+    await page.locator('.wf-sheet-v157 .wf-try-v157').click();
+    await page.waitForFunction(() => document.activeElement?.id === 'wishInputV64', null, { timeout: 3000 }).catch(() => {});
+    const tr = await page.evaluate(() => ({ open: document.getElementById('wishFrameV157').dataset.openV157, focus: document.activeElement?.id, shade: document.querySelector('.wf-shade-v157').hidden }));
+    assert(tr.open === 'false' && tr.focus === 'wishInputV64' && tr.shade, T + ': «Попробовать» ' + JSON.stringify(tr));
+    const how = await page.evaluate(() => { const h = document.querySelector('.how-block-v42'); return h ? getComputedStyle(h).display : 'нет'; });
+    assert(how === 'none' || how === 'нет', T + ': старый блок «Как это работает» виден: ' + how);
+    console.log('ok  ' + T + ': «Попробовать» закрывает лист и ставит фокус в поле «Хочу»; старого блока не видно');
+  }
   /* Уход с главной закрывает блок. */
   await page.locator('#wishFrameBtnV157').click();
   await page.evaluate(() => navigate('catalog'));

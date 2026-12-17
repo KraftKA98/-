@@ -165,4 +165,5 @@ jobs:
       - name: Сверка (нужен секрет SUPABASE_ACCESS_TOKEN; без него — пропуск с пометкой)
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REQUIRE_DRIFT: ${{ vars.REQUIRE_DRIFT }}
         run: node scripts/supabase-drift-v151.mjs

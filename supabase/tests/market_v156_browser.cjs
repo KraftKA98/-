@@ -76,7 +76,12 @@ async function userScreens(browser, size) {
   const first = await p.evaluate(() => JSON.parse(localStorage.getItem('gimmi_first_visit_v156') || 'null'));
   check(tag, 'метки первого визита сохранены на устройстве', first && first.s === 'telegram' && first.m === 'post' && first.c === 'zima', first);
   check(tag, 'адрес страницы без личных данных (метки только читаются)', !/phone|email|uid/i.test(p.url()));
-  /* Оценка ГИММИ появляется после завершённой сделки. */
+  /* CL2-FIX-02: пока открыто окно (например, форма отзыва), оценка ГИММИ не появляется поверх него. */
+  await p.evaluate(() => modal({ title: 'Оставить отзыв продавцу', body: '<p>Форма отзыва</p>' }));
+  const overModal = await p.waitForSelector('.v156-nps', { timeout: 9000 }).then(() => true).catch(() => false);
+  check(tag, 'оценка ГИММИ не появляется поверх открытого окна', !overModal);
+  await p.evaluate(() => closeModal());
+  /* Оценка ГИММИ появляется после завершённой сделки (когда экран свободен). */
   const npsShown = await p.waitForSelector('.v156-nps', { timeout: 15000 }).then(() => true).catch(() => false);
   check(tag, 'после сделки показана оценка ГИММИ 0–10', npsShown && await p.locator('.v156-nps [data-nps-score]').count() === 11);
   check(tag, 'источник визита передан на сервер после входа', one(`select coalesce(source, '') || '|' || coalesce(campaign, '') from gimmi_v156_private.user_sources where user_id = ${q(d.buyer.id)}`) === 'telegram|zima');

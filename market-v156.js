@@ -282,11 +282,25 @@
   }
 
   /* ======================= AUD-063: оценка ГИММИ ======================= */
-  let npsOpen = false;
+  let npsOpen = false, npsWait = null;
+  const busyScreen = () => !!document.querySelector('.overlay.show, #overlay.show, dialog[open]');
+  function waitFree(actor) {
+    if (npsWait) return;
+    const host = document.getElementById('overlay') || document.body;
+    npsWait = new MutationObserver(() => {
+      if (busyScreen()) return;
+      npsWait.disconnect(); npsWait = null;
+      setTimeout(() => { if (me() === actor && !busyScreen()) void nps(); }, 1200);
+    });
+    npsWait.observe(host, { attributes: true, attributeFilter: ['class', 'open'], subtree: host === document.body });
+  }
   async function nps() {
     const actor = me(); if (!actor || npsOpen || !on('nps_after_deal')) return;
+    /* CL2-FIX-02: опрос не появляется поверх открытого окна (например, формы отзыва) — ждём, пока экран освободится. */
+    if (busyScreen()) return waitFree(actor);
     const s = await rpc('gimmi_nps_v156', { p_action: 'state', p_data: {} });
     if (!s?.ask || me() !== actor || npsOpen || document.querySelector('.v156-nps')) return;
+    if (busyScreen()) return waitFree(actor);
     npsOpen = true;
     const box = document.createElement('section');
     box.className = 'v156-nps'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'npsTitleV156'); box.dataset.npsV156 = '';

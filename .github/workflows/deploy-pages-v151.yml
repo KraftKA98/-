@@ -9,6 +9,9 @@ on:
     workflows: ['CI v151']
     types: [completed]
     branches: [main]
+  # ГИММИ 157 (CL2-FIX-06): страницы новых желаний появляются без коммитов в main — публикация по расписанию собирает их сама.
+  schedule:
+    - cron: '4,19,34,49 * * * *'
   workflow_dispatch:
     inputs:
       ref:
@@ -33,7 +36,7 @@ concurrency:
 jobs:
   deploy:
     # Автоматически — только если все обязательные проверки прошли.
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -41,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event.workflow_run.head_sha }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event_name == 'schedule' && 'main' || github.event.workflow_run.head_sha }}
       # ГИММИ 157 (CL2-FIX-01): поздний CI старого коммита больше не публикует старую версию поверх новой.
       # 1) Автоматически публикуется только коммит, который сейчас является вершиной main.
       # 2) Версия на сайте не уменьшается: меньший номер — только ручным запуском с rollback = true.
@@ -49,11 +52,21 @@ jobs:
         id: guard
         env:
           AUTO: ${{ github.event_name == 'workflow_run' }}
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           ROLLBACK: ${{ inputs.rollback }}
           SITE: https://kraftka98.github.io/-/version.json
         run: |
           go=true
+          # По расписанию — только когда сайт публикуется из Actions (Settings → Pages → Source = «GitHub Actions»).
+          if [ "$EVENT" = "schedule" ]; then
+            TYPE=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/pages" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).build_type||'')}catch{console.log('')}})" || true)
+            if [ "$TYPE" != "workflow" ]; then
+              echo "::notice::Пропуск: источник Pages — «$TYPE», а не GitHub Actions. Страницы желаний обновляет Gimmi SEO pages v140."
+              go=false
+            fi
+          fi
           if [ "$AUTO" = "true" ]; then
             TIP=$(git ls-remote origin refs/heads/main | cut -f1)
             if [ "$TIP" != "$HEAD_SHA" ]; then
@@ -75,6 +88,14 @@ jobs:
         if: steps.guard.outputs.go == 'true'
         with: { node-version: 22 }
       # ГИММИ 156 (AUD-007): на сайт — только файлы из списка разрешённых (scripts/ci/pages-site-v156.mjs), без служебных папок.
+      # ГИММИ 157 (CL2-FIX-06): свежие страницы желаний и категорий собираются при каждой публикации, без коммита в main.
+      # git add только в рабочей копии раннера — чтобы список файлов сайта (git ls-files) увидел новые страницы.
+      - name: Страницы желаний и категорий
+        if: steps.guard.outputs.go == 'true'
+        run: |
+          npm ci --ignore-scripts
+          node build-seo.mjs
+          git add -A wish category guide prodavcam biznesu sitemap.xml
       - name: Содержимое сайта по списку разрешённых файлов
         if: steps.guard.outputs.go == 'true'
         run: |
