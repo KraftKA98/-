@@ -7,5 +7,6 @@
   "emptyCatches": 280,
   "inlineHandlers": 867,
   "important": 156,
-  "orphanModules": 0
+  "orphanModules": 0,
+  "emojiInTemplates": 259
 }

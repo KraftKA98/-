@@ -36,7 +36,9 @@ const now = {
   emptyCatches: count(/catch\s*(?:\([^)]*\))?\s*\{\s*\}/g),
   inlineHandlers: (index.match(/\son[a-z]+="/g) || []).length + count(/\son(?:click|input|change|submit)=\\?["']/g),
   important: css.reduce((n, f) => n + (read(f).match(/!important/g) || []).length, 0),
-  orphanModules: orphans.length
+  orphanModules: orphans.length,
+  // CL2-DES-05: эмодзи в шаблонах интерфейса (кроме словаря значков ui-icons.js и данных категорий) — только уменьшаются.
+  emojiInTemplates: sources.filter(([f]) => !/^(ui-icons|categories)\.js$/.test(f)).reduce((n, [, t]) => n + (strip(t).match(/\p{Extended_Pictographic}/gu) || []).length, 0)
 };
 
 const FILE = ROOT + 'scripts/ci/arch-budget-v157.json';
