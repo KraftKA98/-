@@ -99,3 +99,13 @@ button[onclick="openAccountDeletionV31()"]:hover{background:#fbeeec}
 }
 .settings-account-v157{margin-top:18px;padding-top:14px;border-top:1px solid #e3e9df}
 .settings-account-v157 h3{margin:0 0 8px;font-size:15px}
+/* CL2-ADM-09: последние выпуски в CONTROL. */
+.releases-v157{margin:8px 0;display:grid;gap:8px}
+.releases-v157>summary{min-height:44px;display:flex;align-items:center;font-weight:650;cursor:pointer}
+.releases-v157 article{padding:8px 0;border-top:1px solid #e3e9df}
+.releases-v157 ul{margin:4px 0 0;padding-left:18px;font-size:14px}
+/* CL2-NEW-04: «Сдам старый в зачёт» */
+.tradein-v157{display:grid;gap:8px;margin:12px 0;padding:12px 14px;border:1px solid #dce4da;border-radius:16px;background:#fffdf8}
+.tradein-v157 h3,.tradein-v157 p{margin:0}.tradein-form-v157,.tradein-est-v157{display:grid;gap:8px}
+.tradein-state-v157{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 14px}.tradein-state-v157 label{min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.tradein-pay-v157{margin:6px 0;color:#2f4a3a}

@@ -1,6 +1,6 @@
 // ГИММИ 156: CONTROL — метрики и система. Загружается лениво (lazyScriptV138) только администраторам и владельцу.
 // Разделы: воронка (AUD-076), источники (AUD-080), оценка ГИММИ (AUD-063), пользователи (AUD-077), совпадения фото (AUD-064),
-// здоровье системы (AUD-078), переключатели (AUD-079). Все данные считает сервер с проверкой прав; здесь только показ.
+// здоровье системы (AUD-078), переключатели (AUD-079); 157.9 — без предложений (CL2-ADM-02), продавцы и удержание (CL2-ADM-05). Все данные считает сервер с проверкой прав; здесь только показ.
 (() => {
   'use strict';
   if (window.gimmiControlV156) return;
@@ -15,7 +15,7 @@
   const stamp = () => (typeof accountStampV29 === 'function' ? accountStampV29() : null);
   const alive = (s, el) => (typeof accountCurrentV29 !== 'function' || accountCurrentV29(s)) && (!el || el.isConnected);
   async function rpc(name, action, data) { const { data: d, error } = await db.rpc(name, { p_action: action, p_data: data || {} }); if (error) throw error; return d; }
-  const control = (a, d) => rpc('gimmi_control_v156', a, d), people = (a, d) => rpc('gimmi_admin_users_v156', a, d);
+  const control = (a, d) => rpc('gimmi_control_v156', a, d), market = (a, d) => rpc('gimmi_control_v157', a, d), people = (a, d) => rpc('gimmi_admin_users_v156', a, d);
 
   const css = `
 .c156{display:grid;gap:12px;min-width:0}
@@ -54,7 +54,8 @@
 `;
   if (!document.getElementById('c156css')) { const s = document.createElement('style'); s.id = 'c156css'; s.textContent = css; document.head.append(s); }
 
-  const SECTIONS = [['funnel', 'Воронка'], ['sources', 'Источники'], ['nps', 'Оценка ГИММИ'], ['users', 'Пользователи'], ['photos', 'Совпадения фото'], ['health', 'Здоровье'], ['flags', 'Функции']];
+  const SECTIONS = [['funnel', 'Воронка'], ['sources', 'Источники'], ['nps', 'Оценка ГИММИ'], ['users', 'Пользователи'], ['photos', 'Совпадения фото'], ['health', 'Здоровье'], ['flags', 'Функции'],
+    /* CL2-ADM-02, 05 (157.9): ранний рынок */ ['concierge', 'Без предложений'], ['sellers', 'Продавцы'], ['retention', 'Удержание']];
   const remember = s => { try { sessionStorage.setItem('gimmi_control_v156', s); } catch { /* без памяти */ } };
   const recall = () => { try { const v = sessionStorage.getItem('gimmi_control_v156'); return SECTIONS.some(x => x[0] === v) ? v : 'funnel'; } catch { return 'funnel'; } };
 
@@ -84,6 +85,9 @@
       else if (sec === 'photos') html = photos(await control('photos', { status: opts.status || 'new' }), opts.status || 'new');
       else if (sec === 'health') html = health(await control('health')) + ops(await rpc('gimmi_ops_admin_v157', 'state').catch(() => null));
       else if (sec === 'flags') html = flags(await rpc('gimmi_flags_admin_v156', 'list'));
+      else if (sec === 'concierge') html = concierge(await market('concierge'));
+      else if (sec === 'sellers') html = sellers(await market('sellers'));
+      else if (sec === 'retention') html = retention(await market('retention'));
       if (!alive(s, el)) return;
       el.innerHTML = html;
       if (sec === 'users') void search(root, false);
@@ -212,6 +216,14 @@
       catch (err) { a.disabled = false; say(err?.message || 'Не удалось сохранить'); }
       return;
     }
+    if (kind === 'clog') {
+      const box = a.closest('[data-c157-wish]'); if (!box) return;
+      const n = Number(box.querySelector('[name=sellers]')?.value || 0), channel = box.querySelector('[name=channel]')?.value || 'other';
+      a.disabled = true;
+      try { await market('concierge_log', { request_id: id, kind: a.dataset.kind, sellers: Math.max(0, Math.min(100, Math.round(n))), channel }); say('Записано в журнал'); load(root, 'concierge', {}); }
+      catch (err) { a.disabled = false; say(err?.message || 'Не удалось записать'); }
+      return;
+    }
     if (kind === 'flag') {
       const next = a.dataset.on !== '1';
       if (!confirm(next ? 'Включить функцию для всех?' : 'Выключить функцию для всех?')) return;
@@ -304,6 +316,33 @@
     return `${mfaCard(d.mfa)}${manage ? '' : '<p class="notice small">Менять переключатели может только владелец площадки.</p>'}${rows}
       <section class="c156-card"><h3>Журнал изменений</h3>${log ? `<div class="c156-wrap"><table><thead><tr><th>Когда</th><th>Ключ</th><th>Действие</th><th>Кто</th><th>Заметка</th></tr></thead><tbody>${log}</tbody></table></div>` : '<p class="c156-note">Изменений пока не было</p>'}</section>
       ${legacy ? `<section class="c156-card"><h3>Другие настройки (только просмотр)</h3><ul>${legacy}</ul><p class="c156-note">У этих функций свои настройки — меняются в своих разделах, чтобы не изменилось их поведение.</p></section>` : ''}`;
+  }
+
+  /* ---------- CL2-ADM-02: желания без предложений (консьерж) ---------- */
+  const age = v => mins((Date.now() - new Date(v).getTime()) / 60000);
+  const CHANNELS = [['phone', 'Звонок'], ['messenger', 'Мессенджер'], ['email', 'Почта'], ['site', 'Через сайт'], ['other', 'Другое']];
+  function concierge(d) {
+    const items = d?.items || [];
+    const rows = items.map(w => `<article class="c156-user" data-c157-wish><div class="c156-row"><b>${E(w.title)}</b><span class="c156-chip ${Date.now() - new Date(w.created_at) > 7200000 ? 'err' : ''}">${age(w.created_at)} без ответа</span></div>
+      <p class="small muted">${E(w.category || 'Без категории')} · ${E(w.city || 'город не указан')} · бюджет ${w.budget != null ? num(w.budget) + ' ₽' : '—'}</p>
+      <p class="small">Просмотров: <b>${num(w.views)}</b> · подписанных продавцов в категории: <b>${num(w.subscribed)}</b> · позвали вручную: <b>${num(w.invited)}</b>${w.last_at ? ' · последняя отметка ' + when(w.last_at) : ''}</p>
+      <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="wish" data-id="${E(w.id)}">Открыть</button>
+      <label class="small">Продавцов <input class="field" name="sellers" type="number" min="0" max="100" value="1" inputmode="numeric" style="width:5em"></label>
+      <select class="field" name="channel" aria-label="Канал" style="width:auto">${CHANNELS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
+      <button type="button" class="btn" data-c156-act="clog" data-kind="invited" data-id="${E(w.id)}">Позвал продавцов</button>
+      <button type="button" class="btn gray" data-c156-act="clog" data-kind="hinted" data-id="${E(w.id)}">Подсказал покупателю</button></div></article>`).join('');
+    return `<section class="c156-card"><h3>Желания без предложений</h3><p class="c156-note">Открытые желания, на которые ещё никто не ответил, — от самых старых. Отметь, когда позвал продавцов или подсказал покупателю уточнить желание: так видно, где нужна ручная работа. Контакты продавцов в журнал не записываются.</p></section>${rows || '<p class="c156-note">Сейчас все открытые желания с предложениями</p>'}`;
+  }
+
+  /* ---------- CL2-ADM-05: продавцы, удержание, карта ниш ---------- */
+  function sellers(d) {
+    const silent = (d.silent || []).map(s => `<article class="c156-user" data-c156-user="${E(s.id)}"><div class="c156-row"><b>${E(s.name)}</b><span class="c156-note">последний ответ ${day(s.last_at)}</span><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(s.id)}">Карточка</button></div><div data-c156-card></div></article>`).join('');
+    return `<section class="c156-card"><h3>Продавцы</h3><div class="c156-grid">${stat(num(d.active_7d), 'отвечали за 7 дней')}${stat(num(d.active_30d), 'отвечали за 30 дней')}${stat(num(d.subscribed), 'подписаны на категории')}${stat(num(d.offers_7d), 'предложений за 7 дней')}${stat(mins(d.median_minutes), 'медиана первого ответа')}${stat(d.answered_2h == null ? '—' : d.answered_2h + '%', 'ответов за 2 часа')}${stat(d.win_share == null ? '—' : d.win_share + '%', 'предложений выбрано')}</div><p class="c156-note">За 30 дней; ответы на свои желания не считаются.</p></section>
+      <section class="c156-card"><h3>Перестали отвечать</h3><p class="c156-note">Отвечали раньше, но молчат больше 7 дней (до 60 дней).</p>${silent || '<p class="c156-note">Таких нет</p>'}</section>`;
+  }
+  function retention(d) {
+    const rows = (d?.cohorts || []).map(c => `<tr><td>${day(c.week)}</td><td>${num(c.users)}</td><td>${num(c.sellers)}</td><td>${c.w1}%</td><td>${c.w2}%</td><td>${c.w4}%</td><td>${c.s_w1 == null ? '—' : c.s_w1 + '% / ' + c.s_w4 + '%'}</td></tr>`).join('');
+    return `<section class="c156-card"><h3>Удержание по неделе регистрации</h3><p class="c156-note">Доля людей, которые вернулись и что-то сделали (желание, предложение или сообщение) через 1, 2 и 4 недели после регистрации. Последние недели ещё не успели «дозреть».</p>${rows ? `<div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новых</th><th>Из них продавцов</th><th>Неделя 1</th><th>Неделя 2</th><th>Неделя 4</th><th>Продавцы: 1 / 4</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="c156-note">За 10 недель регистраций не было</p>'}</section>`;
   }
 
   // Поиск пользователей в панели владельца (вместо загрузки 500 человек в браузер).

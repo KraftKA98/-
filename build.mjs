@@ -106,7 +106,23 @@ console.log(`index.html: локальных скриптов ${(html.match(/<scr
 const release = JSON.parse(readFileSync('release.json', 'utf8'));
 if (!html.includes('<meta name="gimmi-version" content="' + release.version + '">')) throw Error('Версия интерфейса отличается от release.json');
 const assets = [...html.matchAll(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)/g)].map(m=>m[0]);
-writeFileSync('version.json', JSON.stringify({...release,build,assets:[...new Set(assets)]})+'\n');
+// CL2-ADM-09: пять последних выпусков с тремя строками «что изменилось» — из RELEASE_V*.md, для CONTROL.
+const releases = (() => {
+  const out = [], cmp = (a, b) => a.split('.').map(Number).reduce((r, x, i) => r || x - Number(b.split('.')[i] || 0), 0);
+  for (const f of readdirSync('.').filter(n => /^RELEASE_V\d+.*\.md$/.test(n))) {
+    let cur = null;
+    for (const line of readFileSync(f, 'utf8').split('\n')) {
+      const h = line.match(/^#{1,2}\s+(.*?(\d+\.\d+\.\d+).*)$/);
+      if (h) { cur = { version: h[2], title: h[1].replace(/^ГИММИ\s+/, '').trim(), changes: [] }; out.push(cur); continue; }
+      if (/^#{1,2}\s/.test(line)) { cur = null; continue; }
+      const b = line.match(/^-\s+(.+)/);
+      if (cur && b && cur.changes.length < 3) cur.changes.push(b[1].replace(/`/g, '').slice(0, 160));
+    }
+  }
+  const seen = new Set();
+  return out.filter(r => !seen.has(r.version) && seen.add(r.version)).sort((a, b) => cmp(b.version, a.version)).slice(0, 5);
+})();
+writeFileSync('version.json', JSON.stringify({...release,build,assets:[...new Set(assets)],releases})+'\n');
 // Size report uses actual bytes, including the locally pinned client, not repository totals.
 const {gzipSync}=await import('node:zlib');
 const size=files=>files.reduce((n,f)=>n+gzipSync(readFileSync(f)).length,0);

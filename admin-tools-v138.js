@@ -234,12 +234,39 @@ async function startOwnerPanelV138(){
   const d=dash.data||{};ownerUsers=[];
   const count=x=>Number(x||0).toLocaleString('ru-RU');
   const metrics=[['👥 Пользователи',d.users],['📋 Заявки',d.requests],['🛍️ Предложения',d.offers],['🤝 Сделки',d.deals],['🚩 Открытые жалобы',d.open_reports],['🛡️ Модераторы',d.moderators]];
-  el.innerHTML='<div class="owner-grid">'+metrics.map(([label,n])=>`<div class="card" style="margin:0"><div class="muted small">${esc(label)}</div><div style="font-size:26px;font-weight:850;margin-top:7px">${count(n)}</div></div>`).join('')+'</div>'+
-  '<div id="ownerAnalytics"></div><button class="btn ghost block" style="margin:12px 0" onclick="openOwnerProStatsV193()">⭐ PRO · Статистика подписок</button><h2 id="people154">👥 Управление пользователями</h2><div id="ownerUsersList"></div>'+
+  // CL2-ADM-01: сверху — «Сегодня» (6 чисел) и очереди модерации; прежние блоки v11/v13 — в свёрнутой «Подробной аналитике».
+  el.innerHTML='<section class="today-v157" id="todayV157" aria-label="Сегодня"><div class="loader">Считаем…</div></section><details class="owner-more-v157 owner-details-v157"><summary>Подробная аналитика</summary><div class="owner-grid">'+metrics.map(([label,n])=>`<div class="card" style="margin:0"><div class="muted small">${esc(label)}</div><div style="font-size:26px;font-weight:850;margin-top:7px">${count(n)}</div></div>`).join('')+'</div>'+
+  '<div id="ownerAnalytics"></div><button class="btn ghost block" style="margin:12px 0" onclick="openOwnerProStatsV193()">⭐ PRO · Статистика подписок</button></details><h2 id="people154">👥 Управление пользователями</h2><div id="ownerUsersList"></div>'+
   '<p class="notice">🔐 v15: ограничение кнопок в браузере не заменяет серверные проверки. Перед публичным запуском проверь SQL-аудит RLS, доступы RPC и Storage. Отчёт не изменяет данные.</p>';
-  void mountControl(el,stamp);renderOwnerUsers();
+  void todayPanelV157(stamp);void mountControl(el,stamp);renderOwnerUsers();
   await loadOwnerAnalytics();
  }catch(e){if(!accountCurrentV29(stamp)||!el.isConnected)return;el.innerHTML=`<div class="notice">Ошибка панели владельца: ${esc(e.message)}. Сначала выполни SQL-файл обновления в Supabase.</div>`}
+}
+
+/* CL2-ADM-01: «Сегодня» — 6 чисел, каждое ведёт в свой раздел; строка «Входящие модерации» со счётчиками очередей. */
+const TODAY_GO_V157={funnel:()=>showControlV156('funnel'),concierge:()=>showControlV156('concierge'),health:()=>showControlV156('health'),admin:()=>navigate('admin'),
+ support:()=>openSupportV30(true),social:()=>openSocialModeration(),ads:()=>openCampaignReview(),cases:()=>openCaseQueue(),questions:()=>openQuestionReports()};
+gimmiCore.actions.on('today-go',el=>{try{TODAY_GO_V157[el.dataset.go]?.()}catch(e){gimmiCore.report('today-go','admin-tools-v138',e)}});
+async function todayPanelV157(stamp){
+ const host=$('todayV157');if(!host)return;
+ if(!$('todayCssV157')){const st=document.createElement('style');st.id='todayCssV157';st.textContent=`.today-v157{display:grid;gap:10px;margin:0 0 14px}.today-v157 h2{margin:0}
+.today-grid-v157{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:760px){.today-grid-v157{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.today-tile-v157{display:grid;gap:2px;text-align:left;padding:12px 14px;min-height:76px;border-radius:16px;border:1px solid #dce4da;background:#fffdf8;color:#2f4a3a;font:inherit;cursor:pointer}
+.today-tile-v157 b{font-size:24px;line-height:1.15}.today-tile-v157 span{font-size:13.5px;color:#5f6b60}.today-tile-v157.is-hot{background:#e3ead7;border-color:#86a58c}
+.today-queues-v157{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}.today-queues-v157>span{font-weight:650;color:#2f4a3a}
+.today-q-v157{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid #dce4da;background:#f4f2ea;color:#6f6a5f;font:inherit;font-size:14px;cursor:pointer}
+.today-q-v157.is-hot{background:#e3ead7;color:#2f4a3a;font-weight:700;border-color:#86a58c}`;document.head.append(st)}
+ try{
+  const d=await gimmiCore.rpc('gimmi_control_v157',{p_action:'today',p_data:{}},{module:'admin-tools-v138'});
+  if(!accountCurrentV29(stamp)||!host.isConnected)return;
+  const H=gimmiCore.html,n=x=>Number(x||0).toLocaleString('ru-RU'),q=d.queues||{};
+  const mod=['reports','support','social','ads','cases','questions'].reduce((a,k)=>a+Number(q[k]||0),0);
+  const tiles=[[`${n(d.users_today)} / ${n(d.users_7d)}`,'новых людей: сегодня / 7 дней','funnel'],[`${n(d.wishes_today)} / ${n(d.wishes_7d)}`,'новых желаний: сегодня / 7 дней','funnel'],
+   [n(d.no_offer_24h),'желаний без предложений дольше суток','concierge',d.no_offer_24h>0],[n(mod),'дел модерации','admin',mod>0],[n(d.errors_24h),'ошибок за сутки','health',d.errors_24h>0],[`${n(d.db_percent)}%`,'база от лимита 500 МБ','health',d.db_percent>=70]];
+  const queues=[['reports','Жалобы','admin'],['support','Поддержка','support'],['social','Соцраздел','social'],['ads','Реклама','ads'],['cases','Претензии','cases'],['questions','Вопросы','questions']];
+  host.innerHTML=H`<h2>Сегодня</h2><div class="today-grid-v157">${tiles.map(([v,t,go,hot])=>H`<button type="button" class="today-tile-v157${hot?' is-hot':''}" data-action="today-go" data-go="${go}"><b>${v}</b><span>${t}</span></button>`)}</div>
+   <div class="today-queues-v157" aria-label="Входящие модерации"><span>Входящие модерации:</span>${queues.map(([k,t,go])=>H`<button type="button" class="today-q-v157${Number(q[k])?' is-hot':''}" data-action="today-go" data-go="${go}">${t} ${n(q[k])}</button>`)}</div>`;
+ }catch(e){if(!host.isConnected)return;host.innerHTML='<p class="notice small">Блок «Сегодня» недоступен: '+esc(gimmiCore.humanError(e))+'</p>'}
 }
 
 // Гимми v13 — только агрегированная аналитика, через проверку роли владельца на сервере.
@@ -310,6 +337,8 @@ async function mountControl(host,stamp){
        return;
      }
      el.textContent=name==='version'?'v'+d.version+' · '+d.published+' · '+d.commit.slice(0,8):'В sitemap · '+d.pages+' страниц. Ошибки SEO · '+d.errors.length;
+     /* CL2-ADM-09: пять последних выпусков с тем, что изменилось, и ссылка на откат сайта (workflow в GitHub спросит подтверждение). */
+     if(name==='version'&&Array.isArray(d.releases)&&d.releases.length&&!hub.querySelector('[data-releases157]')){const box=document.createElement('details');box.dataset.releases157='';box.className='releases-v157';box.innerHTML='<summary>Последние выпуски</summary>'+d.releases.map(r=>gimmiCore.html`<article><b>${r.version}</b> <span>${r.title}</span><ul>${r.changes.map(c=>gimmiCore.html`<li>${c}</li>`)}</ul></article>`.toString()).join('')+'<a class="btn ghost" href="https://github.com/KraftKA98/-/actions/workflows/rollback-v151.yml" target="_blank" rel="noopener noreferrer">Откатить сайт к прошлой версии…</a><p class="small muted">Откат запускается в GitHub: выбери «Run workflow» и номер выпуска.</p>';el.after(box)}
    }catch{el.textContent='Нет данных'}
  }));
 }
