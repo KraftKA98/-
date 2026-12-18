@@ -205,7 +205,7 @@ select set_config('request.jwt.claims', json_build_object('sub', :'buyer', 'role
 set local role authenticated;
 select pg_temp.ok(exists (select 1 from public.offers where id = :'offer'), 'после одобрения покупатель видит предложение');
 reset role;
-select pg_temp.ok(exists (select 1 from public.notifications where recipient_id = :'buyer' and offer_id = :'offer' and title = 'Новое предложение по вашему желанию'), 'после одобрения покупатель получил уведомление');
+select pg_temp.ok(exists (select 1 from public.notifications where recipient_id = :'buyer' and offer_id = :'offer' and title = 'Новое предложение по твоему желанию'), 'после одобрения покупатель получил уведомление');
 
 /* ---------- 6. Чат: события, предупреждения, обратная связь ---------- */
 select set_config('request.jwt.claims', json_build_object('sub', :'seller', 'role', 'authenticated')::text, true);

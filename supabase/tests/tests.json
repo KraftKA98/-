@@ -78,6 +78,7 @@
     "ops_v151_browser.cjs",
     "perf_v157_browser.cjs",
     "pwa_v157_browser.cjs",
+    "ux_v157_browser.cjs",
     "photos_v156_browser.cjs",
     "profile_v154_browser.cjs",
     "pure_v153_browser.cjs",

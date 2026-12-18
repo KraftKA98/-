@@ -5,3 +5,9 @@
 :where(a,button,summary,select,input,textarea,[tabindex]):focus-visible{outline:2px solid #2f4a3a;outline-offset:2px}
 :where(.btn,.tab,.chip-btn,.icon-btn,nav.bottom button,nav.bottom a){min-height:44px}
 @media (prefers-reduced-motion:reduce){.skip-v157{transition:none}}
+/* CL2-UX-03: итог после отправки предложения */
+.offer-sent-v157{border:1px solid #dce4da;background:#f6f9f3;margin:0 0 12px}
+.offer-sent-head-v157{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.offer-sent-x-v157{min-width:44px;min-height:44px;border:0;background:transparent;font-size:22px;color:#5f6b60;cursor:pointer}
+.offer-sent-mini-v157{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;margin:8px 0;border-radius:12px;background:#fff;overflow-wrap:anywhere}
+.offer-sent-acts-v157{display:flex;flex-wrap:wrap;gap:8px}.offer-sent-acts-v157 .btn{flex:1 1 160px}

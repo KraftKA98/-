@@ -262,8 +262,6 @@
       repeatWish({ ...data, request_description: data.description });
     } catch (e) { gimmiCore.report('deal-repeat', 'demand-page-v151', e); toast('Не удалось открыть повтор желания'); }
   }
-  gimmiCore.actions.on('deal-repeat-v157', el => repeatFromDeal(el, false));
-  gimmiCore.actions.on('deal-rebuy-v157', el => repeatFromDeal(el, true));
   function repeatWish(p) {
     if (!p) return;
     let prefill = { title: p.title, category: p.category, city: p.city, budget: p.budget, quantity: p.quantity || 1, description: '' };
@@ -340,5 +338,5 @@
     await load();
   }
 
-  window.demandPageV151 = { render, dealDocs, _state: state };
+  window.demandPageV151 = { render, dealDocs, repeatFromDeal, _state: state };
 })();

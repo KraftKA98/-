@@ -167,7 +167,7 @@ async function featureAlt(browser, desktop) {
   check(`${tag}: «назад» из сравнения возвращает в карточку желания`, (await modalText(a)).includes(title) && await a.evaluate(id => viewCurrentV50?.key === 'request:' + id, wish), (await modalText(a)).slice(0, 200));
   await a.evaluate(id => openSelectionV58(id), offerAlt); await a.waitForTimeout(1200);
   const sel = await modalText(a);
-  check(`${tag}: перед выбором продавца отличия показаны явно — согласие даётся только самим выбором`, /Это альтернатива\. Отличия от вашего желания: /.test(sel) && sel.includes(diff) && /соглашаетесь именно на такой вариант/.test(sel) && count('public.deals', `request_id = ${q(wish)}`) === 0 && one(`select status from public.requests where id = ${q(wish)}`) === 'open', sel.slice(0, 600));
+  check(`${tag}: перед выбором продавца отличия показаны явно — согласие даётся только самим выбором`, /Это альтернатива\. Отличия от твоего желания: /.test(sel) && sel.includes(diff) && /соглашаешься именно на такой вариант/.test(sel) && count('public.deals', `request_id = ${q(wish)}`) === 0 && one(`select status from public.requests where id = ${q(wish)}`) === 'open', sel.slice(0, 600));
   await shot(a, pre + '-07-select');
   await a.evaluate(id => { closeModal(); openSelectionV58(id); }, offerPlain); await a.waitForTimeout(1000);
   check(`${tag}: у обычного предложения такого предупреждения нет`, !/Это альтернатива/.test(await modalText(a)));

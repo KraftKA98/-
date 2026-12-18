@@ -106,7 +106,7 @@ async function round(browser, cfg, n, mod) {
   const before = Number(admin(`select count(*) from public.messages where offer_id = ${q(d.offer)}`));
   await s.page.locator(`${M} .chat-composer button[aria-label="Отправить сообщение"]`).first().click();
   await s.page.waitForTimeout(1500);
-  check('перед отправкой — мягкий вопрос с объяснением', s.dialogs.some(t => /Проверьте сообщение/.test(t) && /SMS|смс/i.test(t)), s.dialogs);
+  check('перед отправкой — мягкий вопрос с объяснением', s.dialogs.some(t => /Проверь сообщение/.test(t) && /SMS|смс/i.test(t)), s.dialogs);
   check('отправка не заблокирована (после подтверждения сообщение ушло)', Number(admin(`select count(*) from public.messages where offer_id = ${q(d.offer)}`)) === before + 1);
   await s.page.locator(`${M} .chat-composer textarea[name=body]`).fill('Привезу в субботу, удобно?');
   const n0 = s.dialogs.length; await s.page.locator(`${M} .chat-composer button[aria-label="Отправить сообщение"]`).first().click(); await s.page.waitForTimeout(1200);

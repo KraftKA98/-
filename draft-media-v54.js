@@ -78,7 +78,7 @@ async function sendOfferWithPhotosV54(event,id){
    const existing=await db.from('offer_images').select('id').eq('offer_id',state.id).eq('path',p.path).maybeSingle();if(existing.error)throw existing.error;if(!existing.data){const result=await db.from('offer_images').insert({offer_id:state.id,path:p.path});if(result.error)throw result.error}p.attached=true;p.error='';
   }catch(e){p.error=e.message||'Не загрузилось фото';failed++}renderOfferPhotosV54(form)}
   if(failed)throw Error('Предложение уже отправлено. Не загрузилось фото: '+failed+'. Повторная отправка догрузит только оставшиеся файлы; цену и условия уже отправленного предложения менять нельзя.');
-  if(!accountCurrentV29(stamp)||!form.isConnected)return;state.sent=true;closeModal();await refreshAll();navigate('inbox');toast('Предложение отправлено'+(state.files.some(p=>p.skip)?' без пропущенных фото':''));
+  if(!accountCurrentV29(stamp)||!form.isConnected)return;state.sent=true;closeModal();await refreshAll();navigate('inbox');gimmiCore.hooks.run('offer:sent',{requestId:id,offerId:state.id,price:Number(form.querySelector('[name=price]')?.value)||null});toast('Предложение отправлено'+(state.files.some(p=>p.skip)?' без пропущенных фото':''));
  }catch(error){if(accountCurrentV29(stamp)&&form.isConnected){failSubmitV52(form,error.message||'Не удалось отправить');toast(error.message||'Не удалось отправить')}}
  finally{state.busy=false;endSubmitV52(feedback,!state.sent);for(const[el,disabled]of controls)if(el.isConnected)el.disabled=state.id&&el.type!=='submit'&&el.tagName!=='BUTTON'?true:disabled;renderOfferPhotosV54(form);endAction('offer:'+id)}
 }

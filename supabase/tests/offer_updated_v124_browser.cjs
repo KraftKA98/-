@@ -124,7 +124,7 @@ async function flow(browser, mode) {
   await comeBack(a);
   const liveText = await blockText(a, mark(o1));
   check(`${tag}: карточка обновилась без перезагрузки: новая цена и отметка`, /62 000 ₽/.test(await blockText(a, card(o1) + ' .offer-brief-v59')) && /Предложение обновлено/.test(liveText), liveText);
-  check(`${tag}: покупателю сказано, что условия изменились у него на глазах`, /Продавец изменил условия, пока вы смотрели/.test(liveText) && await a.evaluate(sel => document.querySelector(sel + ' [data-upd-toggle-v124]')?.getAttribute('aria-expanded') === 'false', mark(o1)), liveText);
+  check(`${tag}: покупателю сказано, что условия изменились у него на глазах`, /Продавец изменил условия, пока ты смотрел/.test(liveText) && await a.evaluate(sel => document.querySelector(sel + ' [data-upd-toggle-v124]')?.getAttribute('aria-expanded') === 'false', mark(o1)), liveText);
   await a.waitForTimeout(1600);
   check(`${tag}: новая версия сама просмотренной не считается`, rev(o1) === 3 && seen(buyer, o1) === 2, [rev(o1), seen(buyer, o1)]);
   await press(a, mark(o1) + ' [data-upd-toggle-v124]', 500);

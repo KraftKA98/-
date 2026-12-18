@@ -12,6 +12,10 @@
     return loading;
   }
 
+  /* CL2-UX-12: «Повторить желание» / «Купить снова» на странице завершённой сделки — раздел грузится по нажатию. */
+  for (const [name, seller] of [['deal-repeat-v157', false], ['deal-rebuy-v157', true]])
+    gimmiCore.actions.on(name, el => load().then(m => m.repeatFromDeal(el, seller)).catch(e => { gimmiCore.report(name, 'demand-v151', e); toast('Не удалось открыть повтор желания'); }));
+
   /* ---------- Страница ---------- */
   const home = document.getElementById('home');
   const page = document.createElement('section');
