@@ -73,14 +73,16 @@
     if (typeof user === 'undefined' || !user || document.getElementById('pushOfferV72')) return;
     try { if (Date.now() - Number(localStorage.getItem(ASK_KEY) || 0) < 14 * 86400000) return; } catch { /* хранилище недоступно */ }
     const kind = await state().catch(() => 'unsupported');
+    /* CL2-BIZ-02: «Как тебе сообщить о предложениях?» — письмо на почту включено по умолчанию, уведомление — по выбору. */
     if (kind !== 'off' && kind !== 'ios-install') return;
     const bar = document.createElement('aside');
     bar.id = 'pushOfferV72';
     bar.className = 'push-offer-v72';
     bar.setAttribute('role', 'status');
+    const mail = '<button type="button" class="btn ghost" data-push-offer-v72="mail">Письма</button>';
     bar.innerHTML = kind === 'off'
-      ? '<div><strong>Сообщить о первом предложении?</strong><span>Пришлём уведомление, когда продавец ответит.</span></div><button type="button" class="btn" data-push-offer-v72="yes">Включить</button><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Не сейчас">×</button>'
-      : '<div><strong>Не пропусти предложения</strong><span>Добавь ГИММИ на экран «Домой» — тогда сможем присылать уведомления.</span></div><button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
+      ? '<div><strong>Как сообщить о предложениях?</strong><span>Письмо на почту придёт само. Ещё можем присылать уведомление на это устройство.</span></div><button type="button" class="btn" data-push-offer-v72="yes">Уведомлять</button>' + mail + '<button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Не сейчас">×</button>'
+      : '<div><strong>Как сообщить о предложениях?</strong><span>Письмо на почту придёт само. Для уведомлений на iPhone нажми «Поделиться» → «На экран Домой» и открой ГИММИ с экрана «Домой».</span></div>' + mail + '<button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
     document.body.append(bar);
     setTimeout(() => bar.remove(), 20000);
   };
@@ -89,6 +91,7 @@
     if (!button) return;
     try { localStorage.setItem(ASK_KEY, String(Date.now())); } catch { /* хранилище недоступно */ }
     const bar = document.getElementById('pushOfferV72');
+    if (button.dataset.pushOfferV72 === 'mail' && typeof openNotificationsV36 === 'function') { bar?.remove(); return void openNotificationsV36(); }
     if (button.dataset.pushOfferV72 === 'yes') {
       button.disabled = true;
       try { await enable(); toast('Уведомления включены'); } catch (error) { toast('Не получилось: ' + String(error?.message || error)); }
@@ -105,6 +108,9 @@
       if (head && !document.getElementById('pushRowV67')) {
         head.insertAdjacentHTML('afterend', '<section id="pushRowV67" class="push-row-v67" aria-live="polite"><p class="small muted">Проверяем уведомления на устройстве…</p></section>');
         renderRow();
+        /* CL2-BIZ-02: под строкой уведомлений на устройстве — настройки писем на почту. */
+        document.getElementById('pushRowV67')?.insertAdjacentHTML('afterend', '<section id="mailPrefsV157" class="push-row-v67" aria-live="polite"></section>');
+        window.gimmiMailV157?.mount(document.getElementById('mailPrefsV157'));
       }
     }
     return result;

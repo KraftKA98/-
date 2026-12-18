@@ -15,7 +15,7 @@
   const stamp = () => (typeof accountStampV29 === 'function' ? accountStampV29() : null);
   const alive = (s, el) => (typeof accountCurrentV29 !== 'function' || accountCurrentV29(s)) && (!el || el.isConnected);
   async function rpc(name, action, data) { const { data: d, error } = await db.rpc(name, { p_action: action, p_data: data || {} }); if (error) throw error; return d; }
-  const control = (a, d) => rpc('gimmi_control_v156', a, d), market = (a, d) => rpc('gimmi_control_v157', a, d), people = (a, d) => rpc('gimmi_admin_users_v156', a, d);
+  const control = (a, d) => rpc('gimmi_control_v156', a, d), market = (a, d) => rpc('gimmi_control_v157', a, d), owner = (a, d) => rpc('gimmi_owner_v157', a, d), people = (a, d) => rpc('gimmi_admin_users_v156', a, d);
 
   const css = `
 .c156{display:grid;gap:12px;min-width:0}
@@ -41,6 +41,7 @@
 .c156-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .c156-row .btn{min-height:40px;padding:8px 14px}
 .c156-note{font-size:13px;color:var(--muted,#6f6a5f)}
+.c157-use{margin:8px 0}.c157-bar{height:8px;border-radius:999px;background:var(--moss,#e3ead7);overflow:hidden;margin-top:4px}.c157-bar i{display:block;height:100%;background:var(--forest,#2f6b4f)}.c157-tips{flex:1 1 100%}.c157-tips summary{cursor:pointer}
 .c156-chip{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a)}
 .c156-chip.off{background:var(--milk-2,#ece8dc);color:var(--muted,#6f6a5f)}.c156-chip.err{background:#f6e1da;color:#8a3420}
 .c156-user{display:grid;gap:6px;padding:12px;border-radius:14px;border:1px solid var(--line,#e2ddcf);background:var(--card,#fffdf8);min-width:0}
@@ -83,9 +84,9 @@
       else if (sec === 'nps') html = nps(await control('nps', { days: opts.period || 90 }), opts.period || 90);
       else if (sec === 'users') html = usersForm();
       else if (sec === 'photos') html = photos(await control('photos', { status: opts.status || 'new' }), opts.status || 'new');
-      else if (sec === 'health') html = health(await control('health')) + ops(await rpc('gimmi_ops_admin_v157', 'state').catch(() => null));
+      else if (sec === 'health') html = usage(await owner('usage').catch(() => null)) + health(await control('health')) + ops(await rpc('gimmi_ops_admin_v157', 'state').catch(() => null));
       else if (sec === 'flags') html = flags(await rpc('gimmi_flags_admin_v156', 'list'));
-      else if (sec === 'concierge') html = concierge(await market('concierge'));
+      else if (sec === 'concierge') html = concierge(await market('concierge'), (await owner('niche').catch(() => null))?.niche || '');
       else if (sec === 'sellers') html = sellers(await market('sellers'));
       else if (sec === 'retention') html = retention(await market('retention'));
       if (!alive(s, el)) return;
@@ -216,6 +217,12 @@
       catch (err) { a.disabled = false; say(err?.message || 'Не удалось сохранить'); }
       return;
     }
+    if (kind === 'copy') {
+      const text = a.dataset.text || '';
+      try { await navigator.clipboard.writeText(text); say('Скопировано — вставь в сообщение'); }
+      catch (err) { window.prompt('Скопируй текст', text); /* ignore: буфер обмена недоступен — показали текст для ручного копирования */ }
+      return;
+    }
     if (kind === 'clog') {
       const box = a.closest('[data-c157-wish]'); if (!box) return;
       const n = Number(box.querySelector('[name=sellers]')?.value || 0), channel = box.querySelector('[name=channel]')?.value || 'other';
@@ -232,7 +239,13 @@
       catch (err) { a.disabled = false; say(err?.message || 'Не удалось сохранить'); }
     }
   }
-  async function submit(root, f) { if (f.dataset.c156Form === 'search') { const q = String(f.elements.q.value || '').trim(); if (q.length === 1) return say('Введите хотя бы 2 символа'); return search(root, false); } }
+  async function submit(root, f) {
+    if (f.dataset.c156Form === 'niche') {
+      try { await owner('niche_set', { niche: f.elements.niche.value }); say('Пилотная ниша сохранена'); load(root, 'concierge', {}); }
+      catch (err) { say(err?.message || 'Не удалось сохранить'); }
+      return;
+    }
+    if (f.dataset.c156Form === 'search') { const q = String(f.elements.q.value || '').trim(); if (q.length === 1) return say('Введите хотя бы 2 символа'); return search(root, false); } }
 
   /* ---------- AUD-064: совпадения фото ---------- */
   function photos(d, status) {
@@ -255,6 +268,14 @@
   /* ---------- AUD-078: здоровье ---------- */
   function meter(p) { const v = Math.min(100, Number(p) || 0); return `<div class="c156-meter" role="img" aria-label="${v}%"><i class="${v >= 90 ? 'bad' : v >= 70 ? 'warn' : ''}" style="width:${Math.max(1, v)}%"></i></div>`; }
   const LABEL = { catalog: 'Открытие каталога', photo: 'Загрузка фото', message: 'Сохранение сообщения', app: 'Ошибки приложения', ios: 'iPhone и iPad', android: 'Android', desktop: 'Компьютеры', other: 'Другие' };
+  /* CL2-ADM-07: место к лимитам бесплатного тарифа и вызовы функций с сервера. */
+  function usage(u) {
+    if (!u) return '';
+    const usageBarV157 = (v, lim, t) => { const p = v == null ? null : Math.round(Number(v) * 100 / Number(lim)); return `<div class="c157-use"><div class="c156-row"><b>${t}</b><span class="c156-chip ${p >= 70 ? 'err' : ''}">${p == null ? 'нет данных' : size(v) + ' из ' + size(lim) + ' · ' + p + '%'}</span></div><div class="c157-bar"><i style="width:${Math.min(100, p || 0)}%"></i></div></div>`; };
+    return `<section class="c156-card"><h3>Лимиты бесплатного тарифа</h3>${usageBarV157(u.db_bytes, u.db_limit, 'База данных')}${usageBarV157(u.storage_bytes, u.storage_limit, 'Хранилище фото')}
+      <p class="small">Вызовы функций с сервера за последние ~6 часов: <b>${num(u.http_calls)}</b>${Number(u.http_errors) ? ` · с ошибкой: <b>${num(u.http_errors)}</b>` : ''} · ошибок фоновых задач за сутки: <b>${num(u.task_errors_24h)}</b></p>
+      <p class="c156-note">При 70% и выше раз в сутки приходит уведомление. Вызовы функций из браузера и трафик видны только в панели Supabase: <a href="https://supabase.com/dashboard/project/vpgzqrwjttyasympoxjm/usage" target="_blank" rel="noopener">Supabase → Usage</a>.</p></section>`;
+  }
   function health(d) {
     const cron = (d.cron || []).map(j => `<tr><td class="wrap">${E(j.name)}</td><td>${E(j.schedule || '')}</td><td>${j.active === false ? '<span class="c156-chip off">выкл.</span>' : j.last_status === 'failed' ? '<span class="c156-chip err">сбой</span>' : j.last_status ? '<span class="c156-chip">успех</span>' : '—'}</td><td>${when(j.last_ok)}</td><td>${when(j.last_fail)}</td><td>${j.runs_24h == null ? '—' : num(j.fails_24h) + ' / ' + num(j.runs_24h)}</td></tr>${j.last_error ? `<tr><td class="wrap" colspan="6"><span class="c156-note">Последняя ошибка: ${E(j.last_error)}</span></td></tr>` : ''}`).join('');
     const errs = (d.client_errors || []).map(x => `<tr><td class="wrap">${E(x.code)}</td><td>${E(x.phase)}</td><td class="wrap">${E([x.module, x.fn].filter(Boolean).join(' · ') || '—')}</td><td>${E(x.version)}</td><td>${num(x.hits)}</td><td>${when(x.last_seen)}</td></tr>`).join('');
@@ -321,17 +342,32 @@
   /* ---------- CL2-ADM-02: желания без предложений (консьерж) ---------- */
   const age = v => mins((Date.now() - new Date(v).getTime()) / 60000);
   const CHANNELS = [['phone', 'Звонок'], ['messenger', 'Мессенджер'], ['email', 'Почта'], ['site', 'Через сайт'], ['other', 'Другое']];
-  function concierge(d) {
-    const items = d?.items || [];
-    const rows = items.map(w => `<article class="c156-user" data-c157-wish><div class="c156-row"><b>${E(w.title)}</b><span class="c156-chip ${Date.now() - new Date(w.created_at) > 7200000 ? 'err' : ''}">${age(w.created_at)} без ответа</span></div>
+  /* CL2-ADM-02: готовые тексты для ручной работы с желанием без предложений. */
+  const SITE = 'https://kraftka98.github.io/-/';
+  const inviteText = w => `Привет! На ГИММИ покупатель ищет: «${w.title}»${w.city ? ', ' + w.city : ''}${w.budget != null ? ', бюджет до ' + num(w.budget) + ' ₽' : ''}. Если есть что предложить — ответь прямо на желание: ${SITE}?wish=${w.id}`;
+  const TIPS = [
+    ['Уточни модель', 'Продавцам проще ответить, когда понятна точная модель или артикул. Допиши в желание модель, цвет и объём памяти — и предложения придут быстрее.'],
+    ['Добавь фото', 'Добавь в желание фото или ссылку-пример того, что ищешь: так продавцы сразу поймут, о чём речь.'],
+    ['Проверь бюджет', 'Сейчас бюджет ниже средних цен в этой категории. Если готов немного поднять бюджет или рассмотреть б/у — напиши об этом в желании.'],
+    ['Шире город', 'Если доставка подходит, отметь в желании «можно из другого города» — так его увидит больше продавцов.']];
+  const inNiche = (w, niche) => !!niche && (w.category === niche || (typeof categoryGroup === 'function' && categoryGroup(w.category)?.[1] === niche));
+  function nicheForm(niche) {
+    const opts = typeof categoryTree !== 'undefined' ? categoryTree.map(([, n]) => `<option value="${E(n)}"${n === niche ? ' selected' : ''}>${E(n)}</option>`).join('') : '';
+    return `<form class="c156-row" data-c156-form="niche"><label class="small">Пилотная ниша <select class="field" name="niche" style="width:auto"><option value="">не выбрана</option>${opts}</select></label><button class="btn ghost" type="submit">Сохранить</button></form>`;
+  }
+  function concierge(d, niche) {
+    const items = (d?.items || []).slice().sort((a, b) => inNiche(b, niche) - inNiche(a, niche));
+    const rows = items.map(w => `<article class="c156-user" data-c157-wish><div class="c156-row"><b>${E(w.title)}</b>${inNiche(w, niche) ? '<span class="c156-chip">пилотная ниша</span>' : ''}<span class="c156-chip ${Date.now() - new Date(w.created_at) > 7200000 ? 'err' : ''}">${age(w.created_at)} без ответа</span></div>
       <p class="small muted">${E(w.category || 'Без категории')} · ${E(w.city || 'город не указан')} · бюджет ${w.budget != null ? num(w.budget) + ' ₽' : '—'}</p>
       <p class="small">Просмотров: <b>${num(w.views)}</b> · подписанных продавцов в категории: <b>${num(w.subscribed)}</b> · позвали вручную: <b>${num(w.invited)}</b>${w.last_at ? ' · последняя отметка ' + when(w.last_at) : ''}</p>
       <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="wish" data-id="${E(w.id)}">Открыть</button>
       <label class="small">Продавцов <input class="field" name="sellers" type="number" min="0" max="100" value="1" inputmode="numeric" style="width:5em"></label>
       <select class="field" name="channel" aria-label="Канал" style="width:auto">${CHANNELS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
       <button type="button" class="btn" data-c156-act="clog" data-kind="invited" data-id="${E(w.id)}">Позвал продавцов</button>
-      <button type="button" class="btn gray" data-c156-act="clog" data-kind="hinted" data-id="${E(w.id)}">Подсказал покупателю</button></div></article>`).join('');
-    return `<section class="c156-card"><h3>Желания без предложений</h3><p class="c156-note">Открытые желания, на которые ещё никто не ответил, — от самых старых. Отметь, когда позвал продавцов или подсказал покупателю уточнить желание: так видно, где нужна ручная работа. Контакты продавцов в журнал не записываются.</p></section>${rows || '<p class="c156-note">Сейчас все открытые желания с предложениями</p>'}`;
+      <button type="button" class="btn gray" data-c156-act="clog" data-kind="hinted" data-id="${E(w.id)}">Подсказал покупателю</button></div>
+      <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="copy" data-text="${E(inviteText(w))}">Скопировать приглашение продавцу</button>
+      <details class="c157-tips"><summary class="small">Подсказки покупателю</summary>${TIPS.map(([t, x]) => `<p class="small"><b>${E(t)}.</b> ${E(x)} <button type="button" class="btn ghost" data-c156-act="copy" data-text="${E(x)}">Скопировать</button></p>`).join('')}</details></div></article>`).join('');
+    return `<section class="c156-card"><h3>Желания без предложений</h3><p class="c156-note">Открытые желания, на которые ещё никто не ответил, — от самых старых. Отметь, когда позвал продавцов или подсказал покупателю уточнить желание: так видно, где нужна ручная работа. Контакты продавцов в журнал не записываются.</p>${nicheForm(niche)}</section>${rows || '<p class="c156-note">Сейчас все открытые желания с предложениями</p>'}`;
   }
 
   /* ---------- CL2-ADM-05: продавцы, удержание, карта ниш ---------- */

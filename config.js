@@ -13,5 +13,7 @@ window.HOCHU_CONFIG = {
   // Серверная проверка фото (функция gimi-image-check-v116): после загрузки файл проверяется и очищается на сервере.
   // Если функция недоступна, загрузка проходит как раньше. Выключить: false. Порядок включения и отката —
   // supabase/functions/gimi-image-check-v116/README.md.
-  imageCheck: true
+  imageCheck: true,
+  // Уменьшенные обложки через Supabase Image Transformations (только платный тариф). На бесплатном — false.
+  imageTransform: false
 };

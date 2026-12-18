@@ -111,7 +111,7 @@ async function flow(browser, mode) {
   const blk = blockOf(offer); await waitState(a, offer, 'expected');
   let text = await blockText(a, blk);
   check(`${tag}: покупатель видит «Сейчас нет, ожидается» и срок`, text.includes('Сейчас нет, ожидается') && text.includes('Предполагаемая дата поступления к продавцу: ' + ru(from1, to1)), text);
-  check(`${tag}: дата помечена как предполагаемая; поступление к продавцу отделено от доставки покупателю`, /Дата предполагаемая и может измениться/.test(text) && /срок поступления товара к продавцу, а не доставки вам/.test(text), text);
+  check(`${tag}: дата помечена как предполагаемая; поступление к продавцу отделено от доставки покупателю`, /Дата предполагаемая и может измениться/.test(text) && /срок поступления товара к продавцу, а не доставки (вам|тебе)/.test(text), text);
   check(`${tag}: комментарий продавца показан`, text.includes('Комментарий продавца: ' + note1), text);
   check(`${tag}: покупателю предложены «Готов ждать» и «Нужен раньше» с пояснением, что это не выбор`, await a.locator(blk + ' [data-avail-act=wait]').isVisible() && await a.locator(blk + ' [data-avail-act=sooner]').isVisible() && /Это не выбор продавца и не покупка/.test(text), text);
   check(`${tag}: строка «Наличие» из текста описания не дублирует блок`, await a.evaluate(id => ![...document.querySelectorAll(`#modal [data-offer-id="${id}"] .spec-list-v51 dt`)].some(dt => dt.textContent.trim() === 'Наличие'), offer));
@@ -146,7 +146,7 @@ async function flow(browser, mode) {
   await shotOf(b, ed, pre + '-05-editor');
   check(`${tag}: окно правки помещается по ширине`, fitOk(await fits(b)), await fits(b));
   await b.fill(ed + ' [name=avail_from]', ''); await press(b, ed + ' [type=submit]', 700);
-  check(`${tag}: правка без даты не сохраняется, причина показана в окне`, row(offer) === `expected|${from1}|${to1}|${note1}|1|1` && /Укажите предполагаемую дату поступления/.test(await blockText(b, ed + ' [data-avail-error-v119]')));
+  check(`${tag}: правка без даты не сохраняется, причина показана в окне`, row(offer) === `expected|${from1}|${to1}|${note1}|1|1` && /Укажи(те)? предполагаемую дату поступления/.test(await blockText(b, ed + ' [data-avail-error-v119]')));
   await b.fill(ed + ' [name=avail_from]', from2); await b.fill(ed + ' [name=avail_to]', '');
   undo = await loseAnswerOnce(b, B, 'gimi_offer_availability_v119', x => x.p_action === 'set'); await press(b, ed + ' [type=submit]', 1500); await undo();
   check(`${tag}: потерянный ответ при сохранении — окно осталось, названа причина`, await b.locator(ed).count() > 0 && /Нет связи с сервером/.test(await blockText(b, ed + ' [data-avail-error-v119]')), await blockText(b, ed + ' [data-avail-error-v119]'));
@@ -158,7 +158,7 @@ async function flow(browser, mode) {
   check(`${tag}: появилась ссылка «История наличия»`, await b.locator(blk + ' [data-avail-act=history]').isVisible());
   await press(b, blk + ' [data-avail-act=history]', 800);
   const hist = await modalText(b);
-  check(`${tag}: история показывает прежний и новый срок и поясняет время`, hist.includes(ru(from1, to1)) && hist.includes(ru(from2)) && /Изменён срок или наличие/.test(hist) && /Указано наличие/.test(hist) && /по часовому поясу вашего устройства/.test(hist), hist);
+  check(`${tag}: история показывает прежний и новый срок и поясняет время`, hist.includes(ru(from1, to1)) && hist.includes(ru(from2)) && /Изменён срок или наличие/.test(hist) && /Указано наличие/.test(hist) && /по часовому поясу (вашего|твоего) устройства/.test(hist), hist);
   await shotOf(b, M + ' .avail-history-v119', pre + '-06-history');
   check(`${tag}: окно истории помещается по ширине`, fitOk(await fits(b)), await fits(b));
   await b.evaluate(() => arrowBackV50()); await b.waitForTimeout(1200);
@@ -173,7 +173,7 @@ async function flow(browser, mode) {
   check(`${tag}: покупатель получил одно уведомление об изменении срока с прежним и новым значением`, await a.locator(M + ' [onclick*="gimiAvailOpenV119"]').count() === 1 && /Продавец изменил срок поступления/.test(noteText) && noteText.includes(ru(from2)), noteText.slice(0, 500));
   await press(a, M + ' [onclick*="gimiAvailOpenV119"]', 3000); await waitState(a, offer, 'expected');
   text = await blockText(a, blk);
-  check(`${tag}: по уведомлению открыто предложение; показано «было → стало» и просьба подтвердить`, text.includes('Продавец изменил срок') && text.includes(`Было: ${ru(from1, to1)} → стало: ${ru(from2)}`) && /Подтвердите, что ждать по-прежнему удобно/.test(text) && /Подтверждаю: готов ждать/.test(text), text);
+  check(`${tag}: по уведомлению открыто предложение; показано «было → стало» и просьба подтвердить`, text.includes('Продавец изменил срок') && text.includes(`Было: ${ru(from1, to1)} → стало: ${ru(from2)}`) && /Подтверди(те)?, что ждать по-прежнему удобно/.test(text) && /Подтверждаю: готов ждать/.test(text), text);
   await shotOf(a, blk, pre + '-07-buyer-changed');
   check(`${tag}: блок с изменением срока помещается по ширине`, fitOk(await fits(a)), await fits(a));
   /* Пока покупатель смотрит, продавец ещё раз меняет срок: ответ на устаревший срок сервер не принимает. */
@@ -221,14 +221,14 @@ async function flow(browser, mode) {
   await press(a, M + ' #compareOffersButton', 2000);
   const cmpRow = await blockText(a, M + ' .avail-compare-row-v119'), cmpBox = await blockText(a, M + ' .avail-compare-v119');
   check(`${tag}: в сравнении есть строка «Наличие и срок» по каждому предложению`, cmpRow.includes('Наличие и срок') && cmpRow.includes('Сейчас нет, ожидается') && cmpRow.includes('предполагаемо ' + ru(from2, day(27))) && /Уточняется/.test(cmpRow) && /В наличии/.test(cmpRow), cmpRow || (await modalText(a)).slice(0, 400));
-  check(`${tag}: над таблицей — короткая сводка наличия с пояснением про поступление и доставку`, cmpBox.includes('Сейчас нет, ожидается') && /срок, когда товар появится у продавца, а не срок доставки вам/.test(cmpBox), cmpBox);
+  check(`${tag}: над таблицей — короткая сводка наличия с пояснением про поступление и доставку`, cmpBox.includes('Сейчас нет, ожидается') && /срок, когда товар появится у продавца, а не срок доставки (вам|тебе)/.test(cmpBox), cmpBox);
   await shotOf(a, M + ' .avail-compare-v119', pre + '-09-compare');
   check(`${tag}: сводка наличия в сравнении помещается по ширине`, fitOk(await fits(a)), await fits(a));
   await a.evaluate(() => arrowBackV50()); await a.waitForTimeout(1200);
   check(`${tag}: «Назад» из сравнения возвращает к желанию`, await a.locator(blk).isVisible(), (await modalText(a)).slice(0, 200));
   await a.evaluate(id => openSelectionV58(id), offer); await a.waitForTimeout(1100);
   const selText = await blockText(a, M + ' .avail-select-v119');
-  check(`${tag}: в сводке перед выбором сказано, что товара сейчас нет, и назван предполагаемый срок`, /Товара сейчас нет/.test(selText) && selText.includes(ru(from2, day(27))) && /Выбирая продавца, вы соглашаетесь ждать поступления/.test(selText) && /срок доставки вам считается отдельно/.test(selText), selText || (await modalText(a)).slice(0, 400));
+  check(`${tag}: в сводке перед выбором сказано, что товара сейчас нет, и назван предполагаемый срок`, /Товара сейчас нет/.test(selText) && selText.includes(ru(from2, day(27))) && /Выбирая продавца, (вы соглашаетесь|ты соглашаешься) ждать поступления/.test(selText) && /срок доставки (вам|тебе) считается отдельно/.test(selText), selText || (await modalText(a)).slice(0, 400));
   await shotOf(a, M + ' .avail-select-v119', pre + '-10-selection');
   check(`${tag}: сводка выбора помещается по ширине`, fitOk(await fits(a)), await fits(a));
   check(`${tag}: открытие сводки ничего не подтверждает`, count('public.deals', `request_id = ${q(wish)}`) === 0);
@@ -246,7 +246,7 @@ async function flow(browser, mode) {
   check(`${tag}: продавец старого предложения видит «Наличие уточняется» и кнопку «Указать наличие»`, /Наличие уточняется/.test(text) && /Указать наличие/.test(text), text);
   await press(o, blockOf(offerOpen) + ' [data-avail-act=edit]', 900);
   await press(o, ed + ' [type=submit]', 600);
-  check(`${tag}: без выбора наличия сохранить нельзя`, count('gimi_v119_private.availability', `offer_id = ${q(offerOpen)}`) === 0 && /Выберите наличие/.test(await blockText(o, ed + ' [data-avail-error-v119]')));
+  check(`${tag}: без выбора наличия сохранить нельзя`, count('gimi_v119_private.availability', `offer_id = ${q(offerOpen)}`) === 0 && /Выбери(те)? наличие/.test(await blockText(o, ed + ' [data-avail-error-v119]')));
   await o.selectOption(ed + ' [name=avail_status]', 'to_order'); await o.waitForTimeout(200);
   check(`${tag}: для «Под заказ» дата не спрашивается`, !await o.locator(ed + ' [name=avail_from]').isVisible() && await o.locator(ed + ' [name=avail_note]').isVisible());
   await press(o, ed + ' [type=submit]', 1900);

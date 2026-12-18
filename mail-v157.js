@@ -1,0 +1,47 @@
+/* ГИММИ 157.10 · CL2-BIZ-02: письма на почту — настройки, отписка по ссылке, выбор после публикации желания.
+   Отправка писем начнётся после подключения почтового сервиса (CL2-BIZ-03); очередь и настройки уже работают. */
+(() => {
+  'use strict';
+  const H = gimmiCore.html;
+  const mailRpcV157 = (action, data) => gimmiCore.rpc('gimmi_mail_v157', { p_action: action, p_data: data || {} }, { module: 'mail-v157' });
+  const say = t => { if (typeof toast === 'function') toast(t); };
+  const KINDS = [['offers', 'Новые предложения по моим желаниям'], ['chosen', 'Покупатель выбрал моё предложение'], ['questions', 'Вопросы и ответы по желаниям']];
+  const NAMES = { offers: 'о новых предложениях', chosen: 'о выбранных предложениях', questions: 'о вопросах и ответах', all: 'с ГИММИ' };
+
+  // Блок настроек в окне «Уведомления».
+  async function mount(host) {
+    if (!host || typeof user === 'undefined' || !user) return;
+    host.innerHTML = '<p class="small muted">Загружаем настройки писем…</p>';
+    let p;
+    try { p = await mailRpcV157('get'); } catch (e) { gimmiCore.report('mail-get', 'mail-v157', e); host.innerHTML = ''; return; }
+    if (!host.isConnected) return;
+    host.innerHTML = String(H`<h3>Письма на почту</h3>${p?.has_email ? '' : H`<p class="small muted">К аккаунту не привязана почта — письма приходить не будут.</p>`}
+      ${KINDS.map(([k, t]) => H`<label class="growth-check"><input type="checkbox" data-mail-kind="${k}" ${p?.[k] === false ? '' : H.raw('checked')}> ${t}</label>`)}`);
+  }
+  document.addEventListener('change', async e => {
+    const box = e.target.closest?.('[data-mail-kind]');
+    if (!box) return;
+    box.disabled = true;
+    try { await mailRpcV157('set', { [box.dataset.mailKind]: box.checked }); say(box.checked ? 'Письма включены' : 'Письма отключены'); }
+    catch (err) { box.checked = !box.checked; say(gimmiCore.humanError(err)); }
+    finally { box.disabled = false; }
+  });
+
+  // Ссылка «Отписаться» из письма: ?unsubscribe=<токен>&kind=offers — работает и без входа.
+  async function unsubscribe() {
+    const q = new URLSearchParams(location.search), token = q.get('unsubscribe');
+    if (!token) return;
+    const kind = q.get('kind') || 'all';
+    q.delete('unsubscribe'); q.delete('kind');
+    try { history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) { gimmiCore.report('mail-url', 'mail-v157', e); }
+    let text;
+    try { await mailRpcV157('unsubscribe', { token, kind }); text = `Готово: письма ${NAMES[kind] || NAMES.all} больше не придут. Включить снова можно в профиле: Уведомления → Письма на почту.`; }
+    catch (e) { text = gimmiCore.humanError(e); }
+    if (typeof modal === 'function') modal({ title: 'Письма на почту', body: String(H`<p>${text}</p><button type="button" class="btn block" data-action="mail-close">Понятно</button>`) });
+    else say(text);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', unsubscribe, { once: true }); else void unsubscribe();
+
+  gimmiCore.actions.on('mail-close', () => { if (typeof closeModal === 'function') closeModal(); });
+  window.gimmiMailV157 = { mount, rpc: mailRpcV157 };
+})();

@@ -235,7 +235,7 @@ async function startOwnerPanelV138(){
   const count=x=>Number(x||0).toLocaleString('ru-RU');
   const metrics=[['👥 Пользователи',d.users],['📋 Заявки',d.requests],['🛍️ Предложения',d.offers],['🤝 Сделки',d.deals],['🚩 Открытые жалобы',d.open_reports],['🛡️ Модераторы',d.moderators]];
   // CL2-ADM-01: сверху — «Сегодня» (6 чисел) и очереди модерации; прежние блоки v11/v13 — в свёрнутой «Подробной аналитике».
-  el.innerHTML='<section class="today-v157" id="todayV157" aria-label="Сегодня"><div class="loader">Считаем…</div></section><details class="owner-more-v157 owner-details-v157"><summary>Подробная аналитика</summary><div class="owner-grid">'+metrics.map(([label,n])=>`<div class="card" style="margin:0"><div class="muted small">${esc(label)}</div><div style="font-size:26px;font-weight:850;margin-top:7px">${count(n)}</div></div>`).join('')+'</div>'+
+  el.innerHTML='<section class="today-v157" id="todayV157" aria-label="Сегодня"><div class="loader">Считаем…</div></section><details class="owner-more-v157 owner-details-v157"><summary>Подробная аналитика</summary><p class="row"><button type="button" class="btn ghost" data-action="today-go" data-go="classic">Прежнее окно статистики</button></p><div class="owner-grid">'+metrics.map(([label,n])=>`<div class="card" style="margin:0"><div class="muted small">${esc(label)}</div><div style="font-size:26px;font-weight:850;margin-top:7px">${count(n)}</div></div>`).join('')+'</div>'+
   '<div id="ownerAnalytics"></div><button class="btn ghost block" style="margin:12px 0" onclick="openOwnerProStatsV193()">⭐ PRO · Статистика подписок</button></details><h2 id="people154">👥 Управление пользователями</h2><div id="ownerUsersList"></div>'+
   '<p class="notice">🔐 v15: ограничение кнопок в браузере не заменяет серверные проверки. Перед публичным запуском проверь SQL-аудит RLS, доступы RPC и Storage. Отчёт не изменяет данные.</p>';
   void todayPanelV157(stamp);void mountControl(el,stamp);renderOwnerUsers();
@@ -244,7 +244,7 @@ async function startOwnerPanelV138(){
 }
 
 /* CL2-ADM-01: «Сегодня» — 6 чисел, каждое ведёт в свой раздел; строка «Входящие модерации» со счётчиками очередей. */
-const TODAY_GO_V157={funnel:()=>showControlV156('funnel'),concierge:()=>showControlV156('concierge'),health:()=>showControlV156('health'),admin:()=>navigate('admin'),
+const TODAY_GO_V157={funnel:()=>showControlV156('funnel'),concierge:()=>showControlV156('concierge'),health:()=>showControlV156('health'),classic:()=>healthV149(),admin:()=>navigate('admin'),
  support:()=>openSupportV30(true),social:()=>openSocialModeration(),ads:()=>openCampaignReview(),cases:()=>openCaseQueue(),questions:()=>openQuestionReports()};
 gimmiCore.actions.on('today-go',el=>{try{TODAY_GO_V157[el.dataset.go]?.()}catch(e){gimmiCore.report('today-go','admin-tools-v138',e)}});
 async function todayPanelV157(stamp){

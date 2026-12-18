@@ -98,6 +98,49 @@
       }
     } catch (err) { btn.disabled = false; say(gimmiCore.humanError(err)); }
   });
-  // Для сортировки предложений «по доплате» (offer-details.js).
-  window.gimmiTradeV157 = { pay, has: id => !!Object.keys(cache.get(id)?.estimates || {}).length && !!cache.get(id)?.mine };
+  /* 157.10: старая вещь — сразу в форме нового желания (сохраняется после публикации, подписчик request:published),
+     оценка — сразу в форме предложения (сохраняется после отправки, подписчик offer:sent). */
+  let pendingWish = null;
+  const pendingEst = new Map();
+  function newPart() {
+    return String(H`<details class="tradein-new-v157" data-trade-new><summary>Сдам старый в зачёт <span class="small muted">— необязательно</span></summary>
+      <p class="small muted">Опиши вещь, которую готов отдать в счёт оплаты: продавцы оценят её, и ты увидишь доплату по каждому предложению.</p>
+      <label class="fieldlabel">Модель<input class="field" name="trade_model" maxlength="120" placeholder="Например, iPhone 12"></label>
+      <label class="fieldlabel">Память или вариант<input class="field" name="trade_memory" maxlength="40" placeholder="128 ГБ"></label>
+      <fieldset class="tradein-state-v157"><legend>Состояние</legend>${Object.entries(STATE).map(([k, v]) => H`<label><input type="radio" name="trade_condition" value="${k}" ${k === 'good' ? H.raw('checked') : ''}> ${v}</label>`)}</fieldset>
+      <label class="fieldlabel">Что важно знать<input class="field" name="trade_note" maxlength="300" placeholder="Например, есть царапина на корпусе"></label></details>`);
+  }
+  // Значения формы запоминаются при отправке: окно закрывается раньше, чем приходит id опубликованного желания.
+  document.addEventListener('submit', e => {
+    const box = e.target.querySelector?.('[data-trade-new]');
+    if (!box) return;
+    const f = e.target.elements, model = String(f.trade_model?.value || '').trim();
+    pendingWish = model.length >= 2 ? { model, memory: String(f.trade_memory?.value || '').trim(), condition: f.trade_condition?.value || 'good', note: String(f.trade_note?.value || '').trim(), at: Date.now() } : null;
+  }, true);
+  gimmiCore.hooks.on('request:published', async ({ id, request }) => {
+    const t = pendingWish; pendingWish = null;
+    if (!t || Date.now() - t.at > 600000) return;
+    try { await tradeRpcV157('set', { request_id: id, model: t.model, memory: t.memory, condition: t.condition, note: t.note }); void show(id, request); }
+    catch (e) { gimmiCore.report('trade-new', 'tradein-v157', e); say('Желание опубликовано, но старую вещь не сохранили — добавь её на странице желания'); }
+  }, { module: 'tradein-v157' });
+  gimmiCore.hooks.on('offer:form', async ({ id, form }) => {
+    if (!form || form.querySelector('[data-trade-offer]')) return;
+    let t = cache.get(id);
+    if (!t) { try { t = await tradeRpcV157('get', { request_id: id }); } catch (e) { gimmiCore.report('trade-get', 'tradein-v157', e); return; } }
+    if (!t?.model || !form.isConnected) return;
+    const box = document.createElement('fieldset');
+    box.className = 'tradein-offer-v157'; box.dataset.tradeOffer = id;
+    box.innerHTML = String(H`<legend>Покупатель сдаёт в зачёт</legend><p class="small"><b>${t.model}</b>${t.memory ? ', ' + t.memory : ''} · состояние: ${STATE[t.condition] || t.condition}</p>${t.note ? H`<p class="small muted">${t.note}</p>` : ''}
+      <label class="fieldlabel">Твоя оценка старой вещи, ₽ — необязательно<input class="field" name="trade_est_v157" inputmode="numeric" pattern="[0-9 ]*" maxlength="12" placeholder="Например, 20000"></label>`);
+    box.addEventListener('input', () => pendingEst.set(id, String(form.elements.trade_est_v157?.value || '').replace(/\D/g, '')));
+    (form.querySelector('[type=submit]') || form.lastElementChild)?.before(box);
+  }, { module: 'tradein-v157' });
+  gimmiCore.hooks.on('offer:sent', async ({ requestId, offerId }) => {
+    const value = pendingEst.get(requestId); pendingEst.delete(requestId);
+    if (!value || !offerId) return;
+    try { await tradeRpcV157('estimate', { offer_id: offerId, value }); }
+    catch (e) { gimmiCore.report('trade-est', 'tradein-v157', e); say('Предложение отправлено, но оценку не сохранили — укажи её на странице желания'); }
+  }, { module: 'tradein-v157' });
+  // Для сортировки предложений «по доплате» (offer-details.js) и форм желания и предложения.
+  window.gimmiTradeV157 = { pay, newPart, has: id => !!Object.keys(cache.get(id)?.estimates || {}).length && !!cache.get(id)?.mine };
 })();
