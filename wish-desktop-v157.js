@@ -15,6 +15,8 @@
     for (const el of loose) (mains.has(el) ? main : side).append(el);
     if (side.parentNode !== box) box.append(side);
     if (main.parentNode !== box) box.append(main);
+    // ux-v138 размечает окно по содержимому; из-за плашек страница желания получала «confirm» (узкое окно 440 px).
+    box.dataset.layout = 'wish';
     box.classList.add('wish-2col-v157');
   }
   gimmiCore.hooks.on('request:shown', () => { try { layout(); } catch (e) { gimmiCore.report('wish-2col', 'wish-desktop-v157', e); } });

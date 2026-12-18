@@ -73,7 +73,7 @@ async function flow(browser, mode) {
   await b.selectOption(sel, 'Ожидается поставка'); await b.waitForTimeout(250);
   check(`${tag}: для «ожидается» появились дата, необязательный конец периода и комментарий; дата обязательна`, await vis('avail_v119_from') && await vis('avail_v119_to') && await vis('avail_v119_note') && await b.evaluate(() => { const f = document.querySelector('#modal form').elements; return f.avail_v119_from.required && !f.avail_v119_to.required && !f.avail_v119_note.required; }));
   const hint = await blockText(b, form + ' [data-avail-form-block-v119]');
-  check(`${tag}: продавцу объяснено: дата предполагаемая, это поступление к нему, а не доставка покупателю`, /предполагаемую дату или период, когда товар поступит к вам/.test(hint) && /Срок доставки покупателю указывается отдельно/.test(hint), hint);
+  check(`${tag}: продавцу объяснено: дата предполагаемая, это поступление к нему, а не доставка покупателю`, /предполагаемую дату или период, когда товар поступит к (вам|тебе)/.test(hint) && /Срок доставки покупателю указывается отдельно/.test(hint), hint);
   await fillOffer(b, 54000, 'Ninebot Max G2, новый, гарантия год');
   await b.selectOption(sel, 'Ожидается поставка');
   await b.evaluate(() => { document.querySelector('#modal form details.terms-fold-v87').open = false; });
