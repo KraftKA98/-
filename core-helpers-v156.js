@@ -142,9 +142,26 @@
     const w = d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
     return a + ' ' + w;
   }
+  // CL2-DES-14: фирменный значок состояния на основе рамки логотипа ГИММИ.
+  // 1 уголок — желание опубликовано, 2 — есть предложения, 3 — выбран продавец, рамка замкнута — сделка завершена;
+  // золотая точка внутри — «нужно твоё действие».
+  function statusMarkV157(stage, act) {
+    const n = Math.max(1, Math.min(4, Number(stage) || 1));
+    const c = ['M3 9V3h6', 'M15 3h6v6', 'M21 15v6h-6', 'M9 21H3v-6'];
+    const paths = c.map((d, i) => `<path d="${d}" stroke="${i < n ? (i % 2 ? '#86a58c' : '#2f4a3a') : '#d6dfd2'}"/>`).join('');
+    return `<svg class="status-mark-v157" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke-width="2.4" stroke-linecap="round">${paths}${act ? '<circle cx="12" cy="12" r="3" fill="#c9a25a" stroke="none"/>' : ''}</svg>`;
+  }
+  function stageOfV157(key) {
+    const k = String(key || '');
+    if (k === 'deal_completed') return 4;
+    if (/^(wish_closed|wish_hidden|deal_cancelled|crowd_)/.test(k)) return 0;
+    if (k === 'wish_chosen' || k.startsWith('deal_')) return 3;
+    if (k === 'wish_choose' || k === 'offer_decide' || k === 'offer_answer') return 2;
+    return 1;
+  }
   function report(code, module, error) {
     try { if (typeof W.reportError === 'function') W.reportError('caught_error', String(module || 'core'), String(code || 'error'), error); } catch { /* ignore: журнал ошибок недоступен */ }
   }
 
-  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, humanError, humanText, hooks, actions, html, report, plural: pluralV157, version: 157 });
+  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, humanError, humanText, hooks, actions, html, report, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

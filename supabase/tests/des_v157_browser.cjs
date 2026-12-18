@@ -43,6 +43,12 @@ const S = require('./stand.cjs'), pw = require('playwright');
         });
         check(`${desktop ? 'компьютер' : 'телефон'} · ${name}: в подписях нет эмодзи`, found.length === 0, found);
       }
+      if (!desktop) {
+        const mark = await p.evaluate(() => ({ s: ['wish_wait_offers', 'wish_choose', 'deal_work', 'deal_completed', 'deal_cancelled'].map(k => gimmiCore.stageOf(k)).join(','),
+          act: /<circle/.test(gimmiCore.statusMark(2, true)) && !/<circle/.test(gimmiCore.statusMark(2, false)),
+          chips: [...document.querySelectorAll('.state-chip-v121')].every(c => c.querySelector('.status-mark-v157') || !gimmiCore.stageOf(c.dataset.stateV121)) }));
+        check('DES-14: стадии 1/2/3/4, у отменённой нет значка; золотая точка только при «твоём шаге»; значок в метках состояния', mark.s === '1,2,3,4,0' && mark.act && mark.chips, mark);
+      }
       check(`${desktop ? 'компьютер' : 'телефон'}: без ошибок на странице`, st.pageErrors.length === 0, st.pageErrors.slice(-3));
       await st.ctx.close();
     }
