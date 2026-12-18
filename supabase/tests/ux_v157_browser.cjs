@@ -5,6 +5,14 @@ const S = require('./stand.cjs'), pw = require('playwright');
   const port = Number(process.env.STAND_PORT || 8958), origin = 'http://localhost:' + port + '/', server = await S.serve(port);
   const u = S.addUser('ux157'), b = S.addUser('uxb157');
   const rid = S.admin(`set session_replication_role=replica;insert into public.requests (buyer_id,title,description,category,city,budget,expires_at,status) values ('${b.id}','Кофемашина для дома','Нужна рожковая','Бытовая техника','Екатеринбург',30000,now()+interval '30 days','open') returning id;set session_replication_role=origin`).trim().split('\n').find(x => /^[0-9a-f-]{36}$/.test(x));
+  // UX-11: своё желание с двумя предложениями, продавец выбран.
+  const s1 = S.addUser('uxs1157'), s2 = S.addUser('uxs2157');
+  const ids = S.admin(`set session_replication_role=replica;
+    with r as (insert into public.requests (buyer_id,title,description,category,city,budget,expires_at,status) values ('${u.id}','Велосипед для города','Взрослый','Спорт и отдых','Екатеринбург',40000,now()+interval '30 days','open') returning id),
+    o1 as (insert into public.offers (request_id,seller_id,price,description) select id,'${s1.id}',38000,'Городской, новый' from r returning id, request_id),
+    o2 as (insert into public.offers (request_id,seller_id,price,description) select id,'${s2.id}',36000,'Складной' from r returning id),
+    d as (insert into public.deals (request_id,offer_id,buyer_id,seller_id,status,selected_at) select request_id,id,'${u.id}','${s1.id}','selected',now() from o1 returning id)
+    select (select id from r)||' '||(select id from o1)||' '||(select id from o2);set session_replication_role=origin`).trim().split('\n').find(x => / /.test(x) && /^[0-9a-f-]{36} /.test(x)).split(' ');
   const browser = await pw.chromium.launch();
   let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + JSON.stringify(extra))); if (!ok) failed++; };
   try {
@@ -13,6 +21,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll());
     // UX-10: первая клавиша Tab — ссылка «Перейти к содержимому», видимая при фокусе; ведёт в <main>.
     await p.keyboard.press('Tab');
+    await p.waitForFunction(() => document.activeElement?.className === 'skip-v157' && document.activeElement.getBoundingClientRect().top >= 0, null, { timeout: 3000 }).catch(() => null);
     const skip = await p.evaluate(() => { const a = document.activeElement; return { cls: a?.className, top: a?.getBoundingClientRect().top, main: !!document.querySelector('main#main .page') }; });
     check('Tab: ссылка «Перейти к содержимому» видна', skip.cls === 'skip-v157' && skip.top >= 0, skip);
     check('разделы внутри <main id="main">', skip.main, skip);
@@ -38,6 +47,15 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.click('#dealRepeatProbeV157');
     const filled = await p.waitForFunction(() => document.querySelector('#modal form[onsubmit*="createRequest"]')?.elements.title?.value === 'Кофемашина для дома', null, { timeout: 8000 }).then(() => true, () => false);
     check('«Повторить желание» со страницы сделки открывает заполненную форму', filled, st.errors.slice(-3));
+    await p.evaluate(() => { closeModal(); return refreshAll(); });
+    await p.evaluate(id => showRequest(id), ids[0]);
+    const chosen = await p.waitForFunction(() => document.querySelector('#requestOffers .chosen-top-v157'), null, { timeout: 8000 }).then(() => true, () => false);
+    const view = await p.evaluate(([o1, o2]) => { const vis = el => !!el && el.getClientRects().length > 0; const top = document.querySelector('#requestOffers .chosen-top-v157');
+      return { top: top?.innerText, chosen: vis(document.querySelector(`#requestOffers .detailed-offer[data-offer-id="${o1}"]`)), other: vis(document.querySelector(`#requestOffers .detailed-offer[data-offer-id="${o2}"]`)) }; }, [ids[1], ids[2]]);
+    check('после выбора: сверху «Открыть сделку» и «Написать»', chosen && /Открыть сделку/.test(view.top) && /Написать/.test(view.top) && /38\s?000/.test(view.top), view);
+    check('после выбора: выбранное видно, другое свёрнуто в «Другие предложения (1)»', view.chosen && !view.other && /Другие предложения \(1\)/.test(view.top), view);
+    await p.click('#requestOffers [data-action="chosen-more"]');
+    check('«Другие предложения» раскрывает остальные', await p.evaluate(o2 => document.querySelector(`#requestOffers .detailed-offer[data-offer-id="${o2}"]`)?.getClientRects().length > 0, ids[2]));
     check('без ошибок на странице', st.pageErrors.length === 0, st.pageErrors.slice(-3));
   } finally { await browser.close(); server.close(); }
   process.exit(failed ? 1 : 0);

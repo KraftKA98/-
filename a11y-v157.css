@@ -11,3 +11,10 @@
 .offer-sent-x-v157{min-width:44px;min-height:44px;border:0;background:transparent;font-size:22px;color:#5f6b60;cursor:pointer}
 .offer-sent-mini-v157{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;margin:8px 0;border-radius:12px;background:#fff;overflow-wrap:anywhere}
 .offer-sent-acts-v157{display:flex;flex-wrap:wrap;gap:8px}.offer-sent-acts-v157 .btn{flex:1 1 160px}
+/* CL2-UX-11: после выбора продавца остальное свёрнуто */
+#requestOffers.chosen-v157:not(.chosen-open-v157)>:not(.chosen-top-v157):not(.is-chosen-v157){display:none}
+.chosen-top-v157{border:1px solid #cfdccb;background:#f6f9f3;margin:0 0 12px}
+.chosen-kicker-v157{margin:0 0 6px;font-size:13px;font-weight:650;color:#2f4a3a}
+.chosen-mini-v157{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}
+.chosen-acts-v157{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.chosen-acts-v157 .btn{flex:1 1 140px}
+.chosen-more-v157{margin-top:8px}

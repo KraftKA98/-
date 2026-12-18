@@ -1,0 +1,47 @@
+/* ГИММИ 157.7 · CL2-UX-11: вид желания после выбора продавца.
+   Покупателю сверху — карточка выбранного предложения с «Открыть сделку» и «Написать»;
+   остальные предложения и элементы сравнения свёрнуты в «Другие предложения (N)».
+   Ничего не удаляется: всё раскрывается одной кнопкой. Отказ от сделки — в окне сделки, как раньше. */
+(() => {
+  'use strict';
+  const H = gimmiCore.html;
+  function apply(id, box) {
+    const r = (typeof requests !== 'undefined' ? requests : []).find(x => x.id === id);
+    const d = (typeof deals !== 'undefined' ? deals : []).find(x => x.request_id === id && x.status !== 'cancelled');
+    box.querySelector(':scope > .chosen-top-v157')?.remove();
+    if (!r || !d || r.buyer_id !== user?.id) { box.classList.remove('chosen-v157', 'chosen-open-v157'); return; }
+    const o = (typeof offers !== 'undefined' ? offers : []).find(x => x.id === d.offer_id);
+    const others = box.querySelectorAll('.detailed-offer:not([data-offer-id="' + CSS.escape(d.offer_id) + '"])').length;
+    const card = box.querySelector('.detailed-offer[data-offer-id="' + CSS.escape(d.offer_id) + '"]');
+    card?.classList.add('is-chosen-v157');
+    const seller = (card?.querySelector('.mini-link[onclick^="showSeller"]')?.textContent || '').replace(/\s*→\s*$/, '').trim();
+    box.classList.add('chosen-v157');
+    const top = document.createElement('section');
+    top.className = 'card chosen-top-v157';
+    top.innerHTML = H`<p class="chosen-kicker-v157">${d.status === 'completed' ? 'Сделка завершена' : 'Ты выбрал продавца'}</p>
+      <div class="chosen-mini-v157"><b>${seller && seller !== 'Профиль продавца' ? seller : 'Продавец'}</b><span>${o?.price != null ? gimmiCore.money(o.price) : ''}</span></div>
+      <div class="chosen-acts-v157"><button type="button" class="btn" data-action="chosen-deal" data-deal="${d.id}">Открыть сделку</button><button type="button" class="btn ghost" data-action="chosen-chat" data-offer="${d.offer_id}">Написать</button></div>
+      ${others ? H`<button type="button" class="btn ghost block chosen-more-v157" data-action="chosen-more" aria-expanded="false">Другие предложения (${others})</button>` : ''}`;
+    box.prepend(top);
+  }
+  gimmiCore.hooks.on('request:shown', ({ id, request }) => {
+    const box = document.getElementById('requestOffers');
+    if (!request || !box) return;
+    apply(id, box);
+    // Блок предложений перерисовывается после загрузки — следим только за ним самим.
+    const mo = new MutationObserver(() => {
+      if (!box.isConnected) return mo.disconnect();
+      if (!box.querySelector(':scope > .chosen-top-v157') && box.dataset.requestId === id) apply(id, box);
+    });
+    mo.observe(box, { childList: true });
+  }, { module: 'chosen-v157' });
+  gimmiCore.actions.on('chosen-deal', el => { if (typeof openDealFlow === 'function') openDealFlow(el.dataset.deal); });
+  gimmiCore.actions.on('chosen-chat', el => { if (typeof openChat === 'function') openChat(el.dataset.offer); });
+  gimmiCore.actions.on('chosen-more', el => {
+    const box = el.closest('#requestOffers'); if (!box) return;
+    const open = box.classList.toggle('chosen-open-v157');
+    el.setAttribute('aria-expanded', String(open));
+    if (!el.dataset.label) el.dataset.label = el.textContent;
+    el.textContent = open ? 'Свернуть другие предложения' : el.dataset.label;
+  });
+})();
