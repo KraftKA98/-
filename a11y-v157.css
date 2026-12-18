@@ -21,3 +21,8 @@
 /* CL2-UX-06: служебное в уведомлениях — одной строкой внизу */
 .notice-service-v157{margin:12px 0 0;border-top:1px solid #dce4da;padding:8px 0 0}
 .notice-service-v157>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#5f6b60;font-size:14px}
+/* CL2-DES-12: значки разделов главной — один стиль: фон #edf3ea, линия #2f4a3a; подписи не рвутся посреди слова */
+#home .home-paths-v32 .home-path-v32 .home-line-v56,#home .paths-v149 .corp-highlight .home-line-v56{color:#2f4a3a;background:#edf3ea;box-shadow:0 0 0 4px #edf3ea;border-radius:8px}
+#home .home-path-v32 strong{text-wrap:balance;hyphens:none;overflow-wrap:normal}
+@media(min-width:900px){#home .chips,.chip-row,.quick-chips-v157{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}}
+:where(a.mini-link,.switch,.toggle,[role=switch]){min-height:44px;display:inline-flex;align-items:center}

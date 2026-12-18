@@ -46,7 +46,7 @@
   if (paths && !paths.querySelector('[data-meet-entry-v101]')) {
     const tile = document.createElement('button');
     tile.type = 'button'; tile.className = 'home-path-v32 meet-entry-v101'; tile.dataset.meetEntryV101 = ''; tile.dataset.lineV56 = 'meet';
-    tile.innerHTML = `<span class="home-line-v56 line-icon-v56">${icon('other')}</span><strong>Идём вместе</strong><small>Найти компанию</small>`;
+    tile.innerHTML = `<span class="home-line-v56 line-icon-v56">${typeof lineIconV56 === 'function' ? lineIconV56('route') : icon('other')}</span><strong>Идём вместе</strong><small>Найти компанию</small>`;
     tile.onclick = () => navigate('meet');
     paths.insertBefore(tile, paths.querySelector('[data-corp-open-v145]'));
   }
