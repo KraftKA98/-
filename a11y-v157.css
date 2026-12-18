@@ -18,3 +18,6 @@
 .chosen-mini-v157{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}
 .chosen-acts-v157{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.chosen-acts-v157 .btn{flex:1 1 140px}
 .chosen-more-v157{margin-top:8px}
+/* CL2-UX-06: служебное в уведомлениях — одной строкой внизу */
+.notice-service-v157{margin:12px 0 0;border-top:1px solid #dce4da;padding:8px 0 0}
+.notice-service-v157>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#5f6b60;font-size:14px}

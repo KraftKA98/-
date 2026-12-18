@@ -56,6 +56,15 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('после выбора: выбранное видно, другое свёрнуто в «Другие предложения (1)»', view.chosen && !view.other && /Другие предложения \(1\)/.test(view.top), view);
     await p.click('#requestOffers [data-action="chosen-more"]');
     check('«Другие предложения» раскрывает остальные', await p.evaluate(o2 => document.querySelector(`#requestOffers .detailed-offer[data-offer-id="${o2}"]`)?.getClientRects().length > 0, ids[2]));
+    // UX-06: уведомления — список сверху, служебное внизу одной строкой, относительное время, склонение.
+    S.admin(`insert into public.notifications (recipient_id,title,body,created_at) values ('${u.id}','Новое сообщение','Тебе написал продавец',now()-interval '5 minutes'),('${u.id}','Новое предложение по вашему желанию','Сравните цену',now()-interval '1 day')`);
+    await p.evaluate(() => { closeModal(); openNotificationsV36(); });
+    await p.waitForFunction(() => document.querySelector('#noticePanelV36 > .notice-service-v157'), null, { timeout: 8000 }).catch(() => null);
+    const nt = await p.evaluate(() => { const panel = document.getElementById('noticePanelV36'), kids = [...panel.children]; const list = panel.querySelector('#notificationsList');
+      return { order: kids.map(k => k.id || k.className.split(' ')[0]), text: list?.innerText || '' }; });
+    check('уведомления: список выше служебного блока', nt.order.indexOf('notificationsList') > -1 && nt.order.indexOf('notificationsList') < nt.order.indexOf('notice-service-v157') && nt.order.indexOf('notificationsList') <= 1, nt.order);
+    check('уведомления: время «N мин назад» и «вчера, ЧЧ:ММ», без секунд', /\d+ мин назад/.test(nt.text) && /вчера, \d{2}:\d{2}/.test(nt.text) && !/\d{2}:\d{2}:\d{2}/.test(nt.text), nt.text.slice(0, 300));
+    check('уведомления: «1 новое», тексты на «ты»', /1 новое/.test(nt.text) && !/1 новых/.test(nt.text) && /по твоему желанию/.test(nt.text) && !/вашему/.test(nt.text), nt.text.slice(0, 300));
     check('без ошибок на странице', st.pageErrors.length === 0, st.pageErrors.slice(-3));
   } finally { await browser.close(); server.close(); }
   process.exit(failed ? 1 : 0);
