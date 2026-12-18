@@ -174,7 +174,8 @@ async function control(browser, size, people, d) {
   check(tag, 'у владельца есть вкладка «Метрики и система»', await tab.count() === 1);
   await tab.click();
   await p.waitForSelector('#adminControlV156 [data-c156-tab]', { timeout: 15000 });
-  check(tag, 'семь разделов', await p.locator('#adminControlV156 [data-c156-tab]').count() === 7);
+  // 157.9: + «Без предложений», «Продавцы», «Удержание» (CL2-ADM-02, ADM-05).
+  check(tag, 'десять разделов', await p.locator('#adminControlV156 [data-c156-tab]').count() === 10);
   const wait = sel => p.waitForSelector(sel, { timeout: 12000 }).then(() => true).catch(() => false);
   const go = async k => { await p.click(`#adminControlV156 [data-c156-tab="${k}"]`); await p.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {}); await p.waitForTimeout(300); };
   await go('funnel');
