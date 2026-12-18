@@ -74,8 +74,10 @@ const MIGRATED = CRON.filter(j => j.jobname !== 'gimmi-health-v149');
 const tasks = JSON.parse(psql(`select json_agg(json_build_object('name', t.name, 'fn', t.fn, 'every', extract(epoch from t.every), 'anchor', t.anchor_at, 'src', p.prosrc, 'cmd', t.source_command, 'enabled', t.enabled, 'priority', t.priority)) from gimmi_ops_v151.tasks t left join pg_proc p on p.oid = to_regprocedure(t.fn);`));
 const byName = Object.fromEntries(tasks.map(t => [t.name, t]));
 ok(`перенесено ${MIGRATED.length} из ${CRON.length} задач pg_cron (gimmi-health-v149 оставлена в cron как сторож)`, MIGRATED.every(j => byName[j.jobname]) && !byName['gimmi-health-v149']);
-ok('у каждой перенесённой задачи тело функции task_<имя>() дословно равно cron.job.command', MIGRATED.every(j => byName[j.jobname]?.src === j.command && byName[j.jobname]?.cmd === j.command && byName[j.jobname]?.fn === `gimmi_ops_v151.task_${j.jobname.replace(/-/g, '_')}()`),
-  MIGRATED.filter(j => byName[j.jobname]?.src !== j.command).map(j => j.jobname));
+// ГИММИ 157.9 (CL2-ADM-07): удаление аккаунтов вызывается только при незавершённой заявке — тело то же, плюс условие where exists.
+const sameBody = j => byName[j.jobname]?.src === j.command || (j.jobname === 'hochu-account-deletion-v31' && /net\.http_post\(url:='https:\/\/vpgzqrwjttyasympoxjm\.supabase\.co\/functions\/v1\/hochu-delete-account-v31'/.test(byName[j.jobname]?.src || '') && /where exists \(select 1 from hochu_deletion_private\.jobs where stage <> 'done'\)/.test(byName[j.jobname]?.src || ''));
+ok('у каждой перенесённой задачи тело функции task_<имя>() дословно равно cron.job.command (удаление аккаунтов — с условием «есть заявка», 157.9)', MIGRATED.every(j => sameBody(j) && byName[j.jobname]?.cmd === j.command && byName[j.jobname]?.fn === `gimmi_ops_v151.task_${j.jobname.replace(/-/g, '_')}()`),
+  MIGRATED.filter(j => !sameBody(j)).map(j => j.jobname));
 // Мини-разбор cron: минута и час вида «*», «*/n», «n».
 const field = (f, v) => f === '*' || (f.startsWith('*/') ? v % Number(f.slice(2)) === 0 : f.split(',').map(Number).includes(v));
 const fires = (sched, minuteOfDay) => { const [mi, h] = sched.split(' '); return field(mi, minuteOfDay % 60) && field(h, Math.floor(minuteOfDay / 60)); };
@@ -91,6 +93,7 @@ console.log('\n== 2. Эквивалентность через диспетче�
 {
   const r = tx(`${STUBS}
     insert into hochu_deletion_private.jobs (token_hash, stage, finished_at) values ('ops-test', 'done', now() - interval '40 days');
+    insert into hochu_deletion_private.jobs (token_hash, stage) values ('ops-test-pending', 'prepare');   -- 157.9: пинок уходит только при незавершённой заявке
     update gimmi_ops_v151.tasks set enabled = (source_cron is not null or name = 'gimmi-ops-cleanup-v151');
     do $d$ declare t0 timestamptz := date_trunc('day', now()) + interval '1 day'; k int; begin
       update gimmi_ops_v151.tasks set next_run_at = gimmi_ops_v151.next_slot(anchor_at, every, t0 - interval '1 microsecond'), last_status = null, fail_count = 0;
