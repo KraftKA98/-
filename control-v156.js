@@ -41,6 +41,8 @@
 .c156-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .c156-row .btn{min-height:40px;padding:8px 14px}
 .c156-note{font-size:13px;color:var(--muted,#6f6a5f)}
+.c157-uhead{display:none}.c157-urow .c157-uname{display:grid;gap:2px}.c157-uid{font-size:13px;word-break:break-all}.c157-urow>[data-c156-card]{grid-column:1/-1}
+@media (min-width:900px){.c157-uhead,.c157-urow{display:grid;grid-template-columns:minmax(220px,2.2fr) 1.1fr .8fr 1.6fr auto;gap:12px;align-items:center}.c157-uhead{padding:6px 14px;font-size:13px;font-weight:750;color:#5f6b60;border-bottom:1px solid #dce4da}.c157-urow{margin:0;border-radius:0;border-width:0 0 1px}.c157-urow .c156-row{margin:0}}
 .c157-use{margin:8px 0}.c157-bar{height:8px;border-radius:999px;background:var(--moss,#e3ead7);overflow:hidden;margin-top:4px}.c157-bar i{display:block;height:100%;background:var(--forest,#2f6b4f)}.c157-tips{flex:1 1 100%}.c157-tips summary{cursor:pointer}
 .c156-chip{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a)}
 .c156-chip.off{background:var(--milk-2,#ece8dc);color:var(--muted,#6f6a5f)}.c156-chip.err{background:#f6e1da;color:#8a3420}
@@ -141,11 +143,15 @@
   }
   /* CL2-DES-11: «Ограничить» и «Модератор» — в меню «⋯ Действия» строки пользователя, не на виду у каждой карточки;
      ограничение по-прежнему спрашивает причину и подтверждение. */
+  /* 157.11 · CL2-DES-11: строка пользователя — таблица «Имя · Роль · Дата · Активность · ⋯» на широком экране,
+     карточкой на телефоне (одна разметка, раскладка — стилями .c157-urow). */
   function userCard(u, manage) {
-    return `<article class="c156-user" data-c156-user="${E(u.id)}"><div class="c156-row"><b>${E(u.display_name)}</b>${u.is_owner ? '<span class="c156-chip">Владелец</span>' : u.is_admin ? '<span class="c156-chip">Модератор</span>' : ''}<span class="c156-chip ${u.is_suspended ? 'err' : ''}">${u.is_suspended ? 'Ограничен' : 'Активен'}</span></div>
-      <p class="small muted">${E(u.city || '')}${u.city ? ' · ' : ''}с ${day(u.created_at)} · ${E(u.phone || 'телефон не указан')}${u.phone_confirmed ? ' ✓' : ''} · ${E(u.email || 'почта не указана')}<br>${E(u.id)}</p>
-      <p class="small">Желаний: ${num(u.requests_count)} · Предложений: ${num(u.offers_count)} · Сделок: ${num(u.deals_count)}</p>
-      <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(u.id)}">Карточка</button>${manage && !u.is_owner && typeof ownerToggleSuspension === 'function' ? `<details class="c156-more"><summary>⋯ Действия</summary><div class="c156-row"><button type="button" class="btn ghost c156-danger" data-c156-act="suspend" data-id="${E(u.id)}" data-on="${u.is_suspended ? 1 : 0}">${u.is_suspended ? 'Разблокировать' : 'Ограничить'}</button><button type="button" class="btn gray" data-c156-act="moder" data-id="${E(u.id)}" data-on="${u.is_admin ? 1 : 0}">${u.is_admin ? 'Снять модератора' : 'Назначить модератором'}</button></div></details>` : ''}</div><div data-c156-card></div></article>`;
+    const role = u.is_owner ? 'Владелец' : u.is_admin ? 'Модератор' : 'Пользователь';
+    return `<article class="c156-user c157-urow" data-c156-user="${E(u.id)}"><div class="c157-cell c157-uname"><b>${E(u.display_name)}</b><small class="muted">${E(u.city || '')}${u.city ? ' · ' : ''}${E(u.phone || 'телефон не указан')}${u.phone_confirmed ? ' ✓' : ''} · ${E(u.email || 'почта не указана')}</small><small class="muted c157-uid">${E(u.id)}</small></div>
+      <div class="c157-cell"><span class="c156-chip ${u.is_owner || u.is_admin ? '' : 'off'}">${role}</span><span class="c156-chip ${u.is_suspended ? 'err' : ''}">${u.is_suspended ? 'Ограничен' : 'Активен'}</span></div>
+      <div class="c157-cell small">с ${day(u.created_at)}</div>
+      <div class="c157-cell small">Желаний: ${num(u.requests_count)} · Предложений: ${num(u.offers_count)} · Сделок: ${num(u.deals_count)}</div>
+      <div class="c156-row c157-cell"><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(u.id)}">Карточка</button>${manage && !u.is_owner && typeof ownerToggleSuspension === 'function' ? `<details class="c156-more"><summary>⋯ Действия</summary><div class="c156-row"><button type="button" class="btn ghost c156-danger" data-c156-act="suspend" data-id="${E(u.id)}" data-on="${u.is_suspended ? 1 : 0}">${u.is_suspended ? 'Разблокировать' : 'Ограничить'}</button><button type="button" class="btn gray" data-c156-act="moder" data-id="${E(u.id)}" data-on="${u.is_admin ? 1 : 0}">${u.is_admin ? 'Снять модератора' : 'Назначить модератором'}</button></div></details>` : ''}</div><div data-c156-card></div></article>`;
   }
   async function search(root, more) {
     const box = root.querySelector('[data-c156-users]'); if (!box) return;
@@ -156,7 +162,7 @@
       const d = await people('search', { q: st.q, limit: 20, offset: st.offset });
       if (!alive(s, box)) return;
       st.items = st.items.concat(d.items || []); st.offset += (d.items || []).length; st.manage = !!d.can_manage; st.more = !!d.has_more; userState.set(root, st);
-      box.innerHTML = st.items.length ? `<p class="c156-note">Показано: ${st.items.length}</p>${st.items.map(u => userCard(u, st.manage)).join('')}${st.more ? '<button type="button" class="btn ghost block" data-c156-act="more">Показать ещё</button>' : ''}` : '<div class="empty">Никого не нашли</div>';
+      box.innerHTML = st.items.length ? `<p class="c156-note">Показано: ${st.items.length}</p><div class="c157-uhead" aria-hidden="true"><span>Имя</span><span>Роль</span><span>Дата</span><span>Активность</span><span></span></div>${st.items.map(u => userCard(u, st.manage)).join('')}${st.more ? '<button type="button" class="btn ghost block" data-c156-act="more">Показать ещё</button>' : ''}` : '<div class="empty">Никого не нашли</div>';
     } catch (err) { if (alive(s, box)) box.innerHTML = `<div class="notice" role="alert">${E(err?.message || 'Поиск не удался')}</div>`; }
   }
   const STATUS = { open: 'активно', closed: 'закрыто', completed: 'завершено', selected: 'выбран продавец', cancelled: 'отменена' };

@@ -21,7 +21,7 @@
 @media (max-width:520px){.ctabs-in-v152 button{min-width:fit-content}.ctabs-in-v152 button[data-tab-v152="stars"]{min-width:0;flex:1.6 1 auto}.ctabs-in-v152 button[data-tab-v152="stars"] .short-v152{white-space:normal;line-height:1.08;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
 
 /* На вкладках карты и созвездий остаются заголовок, переключатель «Желания / Вместе», вкладки и сама панель */
-#catalog:is([data-tab-v152="map"],[data-tab-v152="stars"])>:not(.row):not(#catalogKindsV60):not(#catalogTabsV152):not(#catalogRowV157):not(#catalogPaneV152){display:none!important}
+#catalog:is([data-tab-v152="map"],[data-tab-v152="stars"])>:not(.row):not(#catalogKindsV60):not(#catalogTabsV152):not(#catalogRowV157):not(#catalogGroupsV157):not(#catalogPaneV152){display:none!important}
 /* В ленте вид задаёт новая карточка: прежний переключатель «плитка/список» скрыт только здесь */
 #catalog[data-tab-v152] .view-row-v69 .view-toggle-v69{display:none}
 
@@ -200,3 +200,16 @@
 #catalog .catrow-v157 button,#catalog .catrow-v157 button span{font-size:15px;font-weight:650;letter-spacing:0}
 .catrow-v157 .ctabs-in-v152 [data-tab-v152]{flex:none}
 .catrow-v157 .ctabs-in-v152 [data-tab-v152] .short-v152{white-space:nowrap;display:inline}
+/* 157.11 · CL2-UX-05: «Группы» — второй ряд с «Вместе дешевле», «Совместными покупками» и «Идём вместе». */
+.cgroups-v157{display:flex;gap:6px;align-items:center;margin:-4px 0 10px;overflow-x:auto;scrollbar-width:none}
+.cgroups-v157[hidden]{display:none}
+.cgroups-v157::-webkit-scrollbar{display:none}
+.cgroups-v157>button,.cgroups-v157 .catalog-kinds-v60 button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #d3dfcf;background:#fff;font-size:14px;font-weight:650;white-space:nowrap}
+.cgroups-v157 .catalog-kinds-v60{display:flex;flex:none;gap:6px;margin:0;padding:0;background:none}
+.cgroups-v157 .catalog-kinds-v60>button:first-child{display:none}
+.cgroups-v157 [aria-pressed="true"]{background:#2f4a3a;border-color:#2f4a3a;color:#fff}
+.cgroups-v157>button .long-v152{display:none}.cgroups-v157>button .short-v152{display:inline}
+.cgroups-v157>button svg{display:none}
+.fsort-slot-v157{margin-top:14px}.fsort-slot-v157[hidden]{display:none}
+.fsort-slot-v157 .fsort-v152,.fsort-slot-v157 select{display:block;width:100%}
+.fsort-slot-v157 .corp-filter-v145{flex-wrap:wrap;padding:0}

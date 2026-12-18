@@ -116,11 +116,14 @@ const needBy = (() => { const d = new Date(Date.now() + 12 * 86400000 + 5 * 3600
   await guest.waitForSelector(`#catalog [data-wish-id="${id}"] [data-corp-card-v145]`, { timeout: 20000 });
   ok('в ленте — «Корпоративный заказ · 50 шт.», срок, цена за штуку и значки документов', await guest.evaluate(id => { const t = document.querySelector(`#catalog [data-wish-id="${id}"] [data-corp-card-v145]`).textContent; return t.includes('Корпоративный заказ · 50 шт.') && t.includes('Счёт') && t.includes('С НДС') && t.includes('УПД') && t.includes('за шт.'); }, id));
   await shot(guest, 'catalog-desktop');
+  /* 157.11 · CL2-UX-05: «Кто покупает» — в окне «Фильтры» */
+  await guest.evaluate(() => openCatalogFiltersV2321());
   await guest.locator('[data-corp-filter-v145="private"]').click(); await guest.waitForTimeout(300);
   ok('фильтр «Только частные» убирает корпоративные', await guest.locator(`#catalog [data-wish-id="${id}"]`).count() === 0);
   await guest.locator('[data-corp-filter-v145="corp"]').click(); await guest.waitForTimeout(600);
   ok('фильтр «Только корпоративные» оставляет только их', await guest.locator(`#catalog [data-wish-id="${id}"]`).count() === 1 && await guest.evaluate(() => [...document.querySelectorAll('#catalogRequests [data-wish-id]')].every(c => c.querySelector('[data-corp-card-v145]'))));
   await guest.locator('[data-corp-filter-v145=""]').click();
+  await guest.evaluate(() => closeCatalogFiltersV2321());
   const s2 = await session(users[2]);
   const before = await corpOf(s2, id);
   ok('продавец без отклика не видит ИНН, контакт и вложения', !before.full && !before.inn && !before.contact_name && !(before.files || []).length && before.company === null);

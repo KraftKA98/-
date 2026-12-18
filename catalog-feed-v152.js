@@ -58,9 +58,39 @@
   const row = document.createElement('div');
   row.id = 'catalogRowV157'; row.className = 'catrow-v157';
   tabs.before(row); row.append(tabs); if (kinds) row.append(kinds);
+  /* 157.11 · CL2-UX-05: главные вкладки — «Желания · Группы · Карта». «Группы» объединяет «Вместе дешевле», «Совместные покупки»
+     и «Идём вместе»: их кнопки (прежние, с прежними обработчиками) переезжают во второй ряд, который виден, когда открыты «Группы». */
+  const groupsBtn = document.createElement('button');
+  groupsBtn.type = 'button'; groupsBtn.dataset.groupsV157 = '1'; groupsBtn.setAttribute('aria-pressed', 'false'); groupsBtn.setAttribute('aria-controls', 'catalogGroupsV157');
+  groupsBtn.setAttribute('aria-label', 'Группы: вместе дешевле, совместные покупки, идём вместе');
+  groupsBtn.innerHTML = ic('stars') + '<span class="long-v152" aria-hidden="true">Группы</span><span class="short-v152" aria-hidden="true">Группы</span>';
+  const tabsIn = tabs.querySelector('.ctabs-in-v152'), starsBtn = tabs.querySelector('[data-tab-v152="stars"]');
+  tabsIn.insertBefore(groupsBtn, tabs.querySelector('[data-tab-v152="map"]'));
+  const groups = document.createElement('div');
+  groups.id = 'catalogGroupsV157'; groups.className = 'cgroups-v157'; groups.setAttribute('role', 'group'); groups.setAttribute('aria-label', 'Группы'); groups.hidden = true;
+  row.after(groups);
+  groups.append(starsBtn); if (kinds) groups.append(kinds);
+  let groupsOpen = false;
+  const groupsActive = () => !wishesKind() || S.tab === 'stars';
+  function syncGroups() {
+    const on = groupsActive();
+    groups.hidden = !(on || groupsOpen);
+    groupsBtn.setAttribute('aria-pressed', String(on));
+    groupsBtn.setAttribute('aria-expanded', String(!groups.hidden));
+    if (!wishesKind()) for (const b of tabsIn.querySelectorAll('[data-tab-v152]')) b.setAttribute('aria-pressed', 'false');
+    starsBtn.setAttribute('aria-pressed', String(wishesKind() && S.tab === 'stars'));
+  }
+  // «Желания» и «Карта» из совместных покупок или «Идём вместе» сначала возвращают каталог желаний.
+  tabs.addEventListener('click', e => {
+    const t = e.target.closest?.('[data-tab-v152],[data-groups-v157]');
+    if (!t) return;
+    if (t === groupsBtn) { groupsOpen = true; if (!groupsActive()) starsBtn.click(); else syncGroups(); return; }
+    groupsOpen = false;
+    if (!wishesKind() && typeof setCatalogKindV60 === 'function') setCatalogKindV60('wishes');
+  }, true);
   const pane = document.createElement('section');
   pane.id = 'catalogPaneV152'; pane.className = 'cpane-v152'; pane.hidden = true;
-  row.after(pane);
+  row.after(pane); row.after(groups);
   const head = document.createElement('div');
   head.id = 'catalogFeedHeadV152'; head.className = 'fhead-v152';
   (page.querySelector('.view-row-v69') || document.getElementById('catalogFilterSummary') || list).before(head);
@@ -71,7 +101,8 @@
 
   function paintFrame() {
     const on = wishesKind();
-    tabs.hidden = !on;
+    tabs.hidden = false;
+    syncGroups();
     if (!on) {
       delete page.dataset.tabV152; pane.hidden = true; head.hidden = true;
       if (list.dataset.viewV69 !== savedView() && list.dataset.v152View) list.dataset.viewV69 = savedView();
@@ -82,6 +113,7 @@
     list.dataset.v152View = '1';
     if (list.dataset.viewV69 !== 'list') list.dataset.viewV69 = 'list';
     for (const b of tabs.querySelectorAll('[data-tab-v152]')) b.setAttribute('aria-pressed', String(b.dataset.tabV152 === S.tab));
+    syncGroups();
     pane.hidden = S.tab === 'feed';
     if (pane.hidden && pane.innerHTML) pane.innerHTML = '';
     head.hidden = S.tab !== 'feed';
@@ -247,10 +279,18 @@
     const zero = known.filter(x => Number(x.offers) === 0).length;
     const v76 = page.dataset.mapV76 === '1';
     const sub = !rows.length ? '' : zero ? 'Без предложений среди загруженных · ' + zero : '';
+    const select = `<label class="fsort-v152"><span class="sr-only">Порядок</span><select class="field" data-sort-v152 aria-label="Порядок желаний в ленте"><option value="default"${S.sort === 'default' ? ' selected' : ''}>По фильтрам</option><option value="chance"${S.sort === 'chance' ? ' selected' : ''}>По приоритету</option></select></label>`;
     const html = `<div class="fttl-v152"><h3>${v76 ? 'Бюджет × конкуренция' : 'Лента желаний'}</h3>${sub ? `<p class="small muted">${h(sub)}</p>` : ''}</div>`
-      + (v76 ? '<button type="button" class="btn ghost" data-v76-off-v152>Показать карточки</button>'
-        : `<label class="fsort-v152"><span class="sr-only">Порядок</span><select class="field" data-sort-v152 aria-label="Порядок желаний в ленте"><option value="default"${S.sort === 'default' ? ' selected' : ''}>По фильтрам</option><option value="chance"${S.sort === 'chance' ? ' selected' : ''}>По приоритету</option></select></label>`);
+      + (v76 ? '<button type="button" class="btn ghost" data-v76-off-v152>Показать карточки</button>' : sortSlot ? '' : select);
     if (head.dataset.sig !== html) { head.innerHTML = html; head.dataset.sig = html; }
+    if (sortSlot) {
+      const inner = '<div class="mobile-filter-label">Порядок ленты</div>' + select;
+      if (sortSlot.dataset.sig !== inner) { sortSlot.innerHTML = inner; sortSlot.dataset.sig = inner; }
+      // «Кто покупает» (корпоративные / частные) — тоже в окне «Фильтры».
+      const corpBar = document.getElementById('corpFilterV145');
+      if (corpBar && corpBar.parentElement !== corpSlot) corpSlot.append(corpBar);
+      corpSlot.hidden = !corpBar;
+    }
   }
 
   /* ---------- Карта спроса: соты-категории в выбранном городе за период ---------- */
@@ -384,13 +424,24 @@
       list.scrollIntoView?.({ block: 'start' });
     }
   });
-  page.addEventListener('change', event => {
+  /* 157.11 · CL2-UX-05: порядок ленты и «Кто покупает» — внутри окна «Фильтры», над лентой остаются поиск и один ряд чипов. */
+  const filterBox = document.querySelector('#catalogFilterOverlayV2321 .mobile-filter-content');
+  let sortSlot = null, corpSlot = null;
+  if (filterBox) {
+    sortSlot = document.createElement('div'); sortSlot.id = 'catalogFeedSortV157'; sortSlot.className = 'fsort-slot-v157';
+    corpSlot = document.createElement('div'); corpSlot.id = 'catalogCorpSlotV157'; corpSlot.className = 'fsort-slot-v157'; corpSlot.hidden = true;
+    corpSlot.innerHTML = '<div class="mobile-filter-label">Кто покупает</div>';
+    filterBox.append(sortSlot, corpSlot);
+    sortSlot.addEventListener('change', event => onSortV157(event));
+  }
+  page.addEventListener('change', event => onSortV157(event));
+  function onSortV157(event) {
     const sel = event.target.closest?.('[data-sort-v152]');
     if (!sel) return;
     S.sort = sel.value === 'chance' ? 'chance' : 'default';
     store('gimmi-catalog-sort-v152', S.sort === 'chance' ? 'chance' : null);
     renderCatalog();
-  });
+  }
   list.addEventListener('toggle', event => {
     const d = event.target; if (!d.matches?.('[data-chance-v152]')) return;
     if (d.open) S.open.add(d.dataset.chanceV152); else S.open.delete(d.dataset.chanceV152);

@@ -38,11 +38,13 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const bs = [...document.querySelectorAll('#catalogRowV157 button')].filter(b => b.offsetParent), r = bs.map(b => b.getBoundingClientRect().top);
       return { names: bs.map(b => b.innerText.trim()), row: r.every(t => Math.abs(t - r[0]) < 2), back: !document.getElementById('pageBackV50').hidden, create: !!document.getElementById('catalogCreateV60')?.offsetParent, rows: document.querySelectorAll('#catalog .catalog-kinds-v60, #catalog .ctabs-v152').length };
     });
-    check('каталог: один ряд — Желания, Карта, Вместе дешевле, Совместные покупки, Идём вместе', cat.names.join('|') === 'Желания|Карта|Вместе дешевле|Совместные покупки|Идём вместе' && cat.row, cat);
+    // 157.11: главные вкладки — «Желания · Группы · Карта», остальное — внутри «Групп».
+    check('каталог: один ряд — Желания, Группы, Карта', cat.names.join('|') === 'Желания|Группы|Карта' && cat.row, cat);
     check('каталог: нет стрелки «назад» и кнопки «Создать желание» в шапке', !cat.back && !cat.create, cat);
-    await p.click('#catalogRowV157 [data-meet-kind-v101]').catch(() => null);
+    await p.click('#catalogRowV157 [data-groups-v157]').catch(() => null);
+    await p.click('#catalogGroupsV157 [data-meet-kind-v101]').catch(() => null);
     await p.waitForFunction(() => mode === 'meet', null, { timeout: 5000 }).catch(() => null);
-    check('«Идём вместе» из ряда открывает свой раздел', await p.evaluate(() => mode === 'meet'));
+    check('«Идём вместе» из «Групп» открывает свой раздел', await p.evaluate(() => mode === 'meet'));
 
     // UX-08: «Мои дела» — вкладки одной строкой с короткими названиями.
     await p.click('.bottom [data-page="activity"]');
