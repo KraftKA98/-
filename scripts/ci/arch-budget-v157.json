@@ -3,10 +3,10 @@
   "globalWrappers": 484,
   "showRequestLayers": 10,
   "observersOnDocument": 31,
-  "setIntervals": 50,
+  "setIntervals": 49,
   "emptyCatches": 280,
   "inlineHandlers": 867,
   "important": 156,
   "orphanModules": 0,
-  "emojiInTemplates": 259
+  "emojiInTemplates": 257
 }

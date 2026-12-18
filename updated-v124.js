@@ -486,7 +486,8 @@
         const section = `<section class="upd-compare-v124" data-upd-compare-v124 aria-label="Обновлённые предложения"${any ? '' : ' hidden'}><b>Продавцы изменили условия</b>${selected.map(offer => hostMarkup(offer.id, 'compare')).join('')}</section>`;
         const row = `<tr class="upd-compare-row-v124"${any ? '' : ' hidden'}><th scope="row">Обновления</th>${selected.map(offer => `<td data-upd-cell-v124="${safe(offer.id)}">${cellMarkup(offer.id)}</td>`).join('')}</tr>`;
         const full = section + html;
-        return full.includes('<tbody>') ? full.replace('<tbody>', '<tbody>' + row) : full;
+        /* CL2-DES-06: цена — первой строкой сравнения, «Обновления» — сразу под ней. */
+        return full.includes('<tbody>') ? full.replace(/(<tbody>[\s\S]*?<\/tr>)/, (m) => m + row) : full;
       } catch { return html; }
     };
   }

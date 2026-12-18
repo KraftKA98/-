@@ -85,7 +85,7 @@ async function clean(tag, st, page) {
     {
       const { st, page } = await open(browser, null);
       const tabs = await page.$$eval('#catalogTabsV152 [data-tab-v152]', b => b.map(x => x.getAttribute('aria-label') + ':' + x.getAttribute('aria-pressed')));
-      check('вкладки «Лента · Карта спроса · Созвездия», открыта лента', tabs.join('|') === 'Лента:true|Карта спроса:false|Вместе дешевле:false', tabs);
+      check('вкладки «Желания · Карта спроса · Вместе дешевле», открыты желания', tabs.join('|') === 'Желания:true|Карта спроса:false|Вместе дешевле:false', tabs);
       check('нижнее меню сайта на месте', await page.locator('.bottom .nav[data-page="catalog"]').count() > 0 || await page.locator('.nav[data-page="catalog"]').count() > 0);
       const shown = await page.$$eval('#catalogRequests > .wcard-v152', c => c.map(x => x.dataset.wishId));
       check('в ленте три настоящих желания стенда в новой карточке', ids.every(id => shown.includes(id)), shown);

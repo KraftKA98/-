@@ -624,7 +624,7 @@ if (typeof document !== 'undefined') (() => {
     if (!requireAuth() || !isOwner) return toast('Доступ только владельцу');
     const s = await loadSettings(true) || {};
     modal({ title: '🏢 Корпоративные заказы: настройки', body: `<form data-corp-admin-form-v145 data-workspace-private>
-      <fieldset class="fieldset corp-set-v145"><legend class="fieldlabel">Подсветка иконки «Закупки для бизнеса»</legend><label class="fieldset"><span class="fieldlabel">Выделять до даты включительно (время Екатеринбурга)</span><input class="field" type="date" name="banner_until" value="${esc(s.banner_until || '')}" required></label></fieldset>
+      <fieldset class="fieldset corp-set-v145"><legend class="fieldlabel">Подсветка иконки «Заказ для компании»</legend><label class="fieldset"><span class="fieldlabel">Выделять до даты включительно (время Екатеринбурга)</span><input class="field" type="date" name="banner_until" value="${esc(s.banner_until || '')}" required></label></fieldset>
       <fieldset class="fieldset corp-set-v145"><legend class="fieldlabel">Автозаполнение компании по ИНН (DaData)</legend>${check('inn_lookup', 'Ключ DaData добавлен в секреты функции — включить автозаполнение')}</fieldset>
       <fieldset class="fieldset corp-set-v145"><legend class="fieldlabel">Крупные заказы</legend>${check('min_enabled', 'На заказы от этой суммы откликаются только проверенные продавцы и продавцы с тарифом')}<label class="fieldset"><span class="fieldlabel">Минимальная сумма заказа, ₽</span><input class="field" type="number" name="min_amount" min="1" max="1000000000" step="1" value="${Number(s.min_sum?.amount || 300000)}" required></label><p class="small muted">Выключено — откликаться могут все продавцы.</p></fieldset>
       <p role="alert" class="small"></p><button type="submit" class="btn block">Сохранить</button></form>` });
@@ -649,7 +649,7 @@ if (typeof document !== 'undefined') (() => {
     }
     const shortcuts = document.querySelector('#profile .profile-shortcuts');
     if (shortcuts && !shortcuts.querySelector('[data-corp-open-v145]')) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = shortcuts.querySelector('button')?.className || 'btn ghost'; b.dataset.corpOpenV145 = ''; b.textContent = '🏢 Для бизнеса'; shortcuts.append(b);
+      const b = document.createElement('button'); b.type = 'button'; b.className = shortcuts.querySelector('button')?.className || 'btn ghost'; b.dataset.corpOpenV145 = ''; b.textContent = '🏢 Заказ для компании'; shortcuts.append(b);
     }
     const compareHost = document.getElementById('offerComparisonDetails') || modalBox?.querySelector('.offer-comparison');
     if (compareHost && typeof comparisonRequestId !== 'undefined' && info(comparisonRequestId) && !modalBox.querySelector('[data-corp-compare-v145]')) {

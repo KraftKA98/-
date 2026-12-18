@@ -1,0 +1,28 @@
+/* CL2-DES-09: страница желания раскладывается на две части — «главное» (предложения продавцов и вопросы) и «сбоку»
+   (паспорт, бюджет, срок, действия). На телефоне обе части прозрачны (display: contents) и порядок прежний;
+   на широком экране предложения слева, карточка желания справа и прилипает при прокрутке (wish-desktop-v157.css в a11y-v157.css). */
+(() => {
+  const box = document.getElementById('modal');
+  if (!box) return;
+  const MAIN = ':scope > .wish-offers-v132, :scope > .request-questions';
+  function layout() {
+    if (!box.querySelector(':scope > .wish-offers-v132, :scope > .wish-main-v157')) return;
+    let side = box.querySelector(':scope > .wish-side-v157'), main = box.querySelector(':scope > .wish-main-v157');
+    if (!side) { side = document.createElement('div'); side.className = 'wish-side-v157'; }
+    if (!main) { main = document.createElement('div'); main.className = 'wish-main-v157'; }
+    const loose = [...box.children].filter((el) => el !== side && el !== main && !el.matches('.modalhead'));
+    const mains = new Set(box.querySelectorAll(MAIN));
+    for (const el of loose) (mains.has(el) ? main : side).append(el);
+    if (side.parentNode !== box) box.append(side);
+    if (main.parentNode !== box) box.append(main);
+    box.classList.add('wish-2col-v157');
+  }
+  gimmiCore.hooks.on('request:shown', () => { try { layout(); } catch (e) { gimmiCore.report('wish-2col', 'wish-desktop-v157', e); } });
+  /* Модули, дорисовывающие окно позже, добавляют блоки прямо в окно — переносим их в нужную часть. Когда окно
+     открывает другой экран, раскладку снимаем. */
+  new MutationObserver(() => {
+    if (!box.classList.contains('wish-2col-v157')) return;
+    if (!box.querySelector(':scope > .wish-side-v157')) { box.classList.remove('wish-2col-v157'); return; }
+    if ([...box.children].some((el) => !el.matches('.modalhead, .wish-side-v157, .wish-main-v157'))) layout();
+  }).observe(box, { childList: true });
+})();

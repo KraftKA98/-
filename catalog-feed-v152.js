@@ -33,7 +33,8 @@
     share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'
   };
   const ic = (name, cls = 'ic-v152') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${I[name]}</svg>`;
-  const TABS = [['feed', 'Лента', 'feed', 'Лента'], ['map', 'Карта спроса', 'map', 'Карта'], ['stars', 'Вместе дешевле', 'stars', 'Вместе дешевле']];
+  /* CL2-UX-05: «Лента» называется «Желания» — один ряд вкладок вместо двух. */
+  const TABS = [['feed', 'Желания', 'feed', 'Желания'], ['map', 'Карта спроса', 'map', 'Карта'], ['stars', 'Вместе дешевле', 'stars', 'Вместе дешевле']];
 
   const S = {
     tab: ['feed', 'map', 'stars'].includes(stored('gimmi-catalog-tab-v152')) ? stored('gimmi-catalog-tab-v152') : 'feed',
@@ -52,9 +53,14 @@
   tabs.innerHTML = `<div class="ctabs-in-v152" role="group" aria-label="Вид каталога">${TABS.map(([key, label, icon, short]) => `<button type="button" data-tab-v152="${key}" aria-pressed="false" aria-label="${label}">${ic(icon)}<span class="long-v152" aria-hidden="true">${label}</span><span class="short-v152" aria-hidden="true">${short}</span></button>`).join('')}</div>`;
   const kinds = document.getElementById('catalogKindsV60');
   (kinds || page.querySelector(':scope > .row') || page.firstElementChild).after(tabs);
+  /* CL2-UX-05: вид каталога (Желания · Карта · Вместе дешевле) и типы объявлений (Совместные покупки · Идём вместе)
+     стоят в одном прокручиваемом ряду; сами кнопки и их обработчики прежние. */
+  const row = document.createElement('div');
+  row.id = 'catalogRowV157'; row.className = 'catrow-v157';
+  tabs.before(row); row.append(tabs); if (kinds) row.append(kinds);
   const pane = document.createElement('section');
   pane.id = 'catalogPaneV152'; pane.className = 'cpane-v152'; pane.hidden = true;
-  tabs.after(pane);
+  row.after(pane);
   const head = document.createElement('div');
   head.id = 'catalogFeedHeadV152'; head.className = 'fhead-v152';
   (page.querySelector('.view-row-v69') || document.getElementById('catalogFilterSummary') || list).before(head);

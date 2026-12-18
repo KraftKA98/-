@@ -188,8 +188,8 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     const hint = admin(`select time_hint from gimi_meet_private.meets where id = ${q(id)}`);
     check('в карточке дата словами: ' + hint, /^[а-я]{2}, \d{1,2} [а-я]+/.test(hint) && (await modalText(author)).includes(hint));
     await goMeet(guest); await guest.evaluate(() => navigate('catalog')); await guest.waitForTimeout(1500);
-    const kinds = await guest.evaluate(() => { const bs = [...document.querySelectorAll('#catalogKindsV60 button')]; const r = bs.map(b => b.getBoundingClientRect()); return { names: bs.map(b => b.innerText), row: r.every(x => Math.abs(x.top - r[0].top) < 2), fits: bs.every(b => b.scrollWidth <= b.clientWidth + 1) }; });
-    check('в каталоге три кнопки: Желания, Совместные покупки, Идём вместе', kinds.names.join('|') === 'Желания|Совместные покупки|Идём вместе' && kinds.row && kinds.fits, kinds);
+    const kinds = await guest.evaluate(() => { const bs = [...document.querySelectorAll('#catalogRowV157 button')].filter(b => b.offsetParent); const r = bs.map(b => b.getBoundingClientRect()); return { names: bs.map(b => b.innerText), row: r.every(x => Math.abs(x.top - r[0].top) < 2), fits: bs.every(b => b.scrollWidth <= b.clientWidth + 1) }; });
+    check('в каталоге один ряд: Желания, Карта, Вместе дешевле, Совместные покупки, Идём вместе', kinds.names.join('|') === 'Желания|Карта|Вместе дешевле|Совместные покупки|Идём вместе' && kinds.row && kinds.fits, kinds);
     await shot(guest, 'm-00-catalog-kinds');
     await guest.click('#catalogKindsV60 [data-meet-kind-v101]'); await guest.waitForTimeout(900);
     check('кнопка каталога открывает раздел «Идём вместе»', await guest.evaluate(() => mode === 'meet'));
