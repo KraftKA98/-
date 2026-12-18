@@ -127,7 +127,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.locator('.overlay.show [data-c156-form="search"] [name=q]').fill('Техно Лавка ' + n);
     await p.locator('.overlay.show [data-c156-form="search"] [type=submit]').click();
     await p.waitForSelector('.overlay.show .c157-urow', { timeout: 15000 }).catch(() => null);
-    const tbl = await p.evaluate(() => { const h = document.querySelector('.overlay.show .c157-uhead'), r = document.querySelector('.overlay.show .c157-urow'); const cells = [...r.children].filter(c => c.matches('.c157-cell')).map(c => Math.round(c.getBoundingClientRect().top)); return { head: h && getComputedStyle(h).display, headText: h?.innerText.replace(/\s+/g, ' '), cells, oneLine: cells.length >= 5 && cells.every(t => Math.abs(t - cells[0]) < 30) }; });
+    const tbl = await p.evaluate(() => { const h = document.querySelector('.overlay.show .c157-uhead'), r = document.querySelector('.overlay.show .c157-urow'); const cells = [...r.children].filter(c => c.matches('.c157-cell')).map(c => { const b = c.getBoundingClientRect(); return Math.round(b.top + b.height / 2); }); return { head: h && getComputedStyle(h).display, headText: h?.innerText.replace(/\s+/g, ' '), cells, oneLine: cells.length >= 5 && cells.every(t => Math.abs(t - cells[0]) < 30) }; });
     check('пользователи на компьютере — таблица «Имя · Роль · Дата · Активность» с меню в строке', tbl.head === 'grid' && /Имя Роль Дата Активность/.test(tbl.headText) && tbl.oneLine, tbl);
     await st.ctx.close();
   } catch (e) { console.error(e); failed++; }
