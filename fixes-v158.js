@@ -47,3 +47,19 @@ document.addEventListener('input', event => {
   input.removeAttribute('aria-invalid');
   const note = document.getElementById('authErrorV158'); if (note) note.hidden = true;
 });
+
+// ГИММИ 158 (AUDIT-3, партия 7)
+// AUDIT-139: ярлыки установленного приложения — «Новое желание» (./?go=wish) и «Чаты» (./?go=chats).
+window.addEventListener('load', () => {
+  try {
+    const params = new URLSearchParams(location.search), go = params.get('go');
+    if (go !== 'wish' && go !== 'chats') return;
+    params.delete('go');
+    history.replaceState(history.state, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
+    if (typeof navigate !== 'function') return;
+    if (go === 'chats') { navigate('inbox'); return; }
+    navigate('home');
+    const input = document.getElementById('wishInputV64');
+    input?.scrollIntoView({ block: 'center' }); input?.focus({ preventScroll: true });
+  } catch (e) { gimmiCore.report('shortcut', 'fixes-v158', e); }
+});

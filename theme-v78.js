@@ -2,7 +2,10 @@
 (() => {
   const KEY = 'gimi-theme-v78', root = document.documentElement, host = document.querySelector('.app > header > .row');
   if (!host) return;
-  const read = () => { try { return localStorage.getItem(KEY) === 'dark'; } catch { return false; } };
+  /* ГИММИ 158 (AUDIT-091): пока человек сам не выбрал экран, он следует настройке системы. */
+  const system = window.matchMedia?.('(prefers-color-scheme: dark)');
+  const stored = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+  const read = () => { const choice = stored(); return choice ? choice === 'dark' : !!system?.matches; };
   const meta = document.querySelector('meta[name="theme-color"]'), light = meta?.content || '#f4f1e8';
   const button = document.createElement('button');
   button.type = 'button'; button.id = 'themeToggleV78'; button.className = 'btn ghost'; button.style.padding = '8px 10px';
@@ -20,4 +23,5 @@
   const profile = document.getElementById('headerProfileV43');
   if (profile && profile.parentElement === host) profile.before(button); else host.append(button);
   apply(read());
+  system?.addEventListener?.('change', () => { if (!stored()) apply(read()); });
 })();

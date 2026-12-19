@@ -28,5 +28,38 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "categories": [
+    "shopping",
+    "business",
+    "lifestyle"
+  ],
+  "shortcuts": [
+    {
+      "name": "Новое желание",
+      "short_name": "Хочу",
+      "description": "Написать, что хочешь купить",
+      "url": "./?go=wish",
+      "icons": [
+        {
+          "src": "./icon/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Чаты",
+      "short_name": "Чаты",
+      "description": "Переписки с продавцами и покупателями",
+      "url": "./?go=chats",
+      "icons": [
+        {
+          "src": "./icon/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

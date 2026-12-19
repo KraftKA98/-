@@ -130,7 +130,7 @@ console.log('\n== 3. Ошибки, повтор, уведомления');
   const r = tx(`${STUBS}
     create or replace function hochu_calls_private.clean() returns void language plpgsql as $f$ begin if current_setting('ops.fail', true) = '1' then raise exception 'сбой для проверки'; end if; insert into public.ops_test_calls (fn) values ('calls'); end $f$;
     update gimmi_ops_v151.tasks set enabled = source_cron is not null, last_status = null, fail_count = 0;
-    create temp table t0 as select date_trunc('minute', now()) + interval '1 hour' as p;
+    create temp table t0 as select date_trunc('hour', now()) + interval '1 hour 2 minutes' as p; -- ГИММИ 158: минута :02 — расписание «раз в 10 минут» даёт следующий слот ровно через 8 минут после исправления
     update gimmi_ops_v151.tasks set next_run_at = (select p from t0) where enabled;
     select set_config('ops.fail', '1', true);
     select 'n0=' || (select count(*) from public.notifications where recipient_id in (${q(OWNER)}, ${q(ADMIN)}));

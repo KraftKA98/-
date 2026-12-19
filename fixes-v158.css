@@ -60,3 +60,26 @@ label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
 
 /* AUDIT-090: под полем «Хочу» — три правдивых факта о сервисе. */
 .hero-facts-v158{margin:8px 0 0;font-size:14px;line-height:1.4;color:#5f6b60}
+
+/* ── ГИММИ 158 (AUDIT-3, партия 7: оформление) ── */
+/* AUDIT-138: планшет 600–1023 px — карточки-примеры героя не выходят за край экрана (без объёмного сдвига к зрителю). */
+@media (min-width:600px) and (max-width:1023px){
+  .fc-o1-v64{right:12px;transform:rotate(3deg)}
+  .fc-o2-v64{right:12px;transform:rotate(-2deg)}
+  .fc-o3-v64{left:12px;transform:rotate(-3deg)}
+  .fc-wish-v64{left:12px}
+}
+/* AUDIT-139: альбомная ориентация телефона с вырезом — шапка, нижнее меню и окна не уходят под вырез. */
+@media (max-width:1023px) and (orientation:landscape){
+  .app>header{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .modal{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+}
+/* AUDIT-096: на компьютере полоса «Мы обновили документы» стоит в колонке содержимого, справа от боковой панели. */
+@media (min-width:1280px){
+  body:has(#workNav:not([hidden])) .consent-bar-v157{width:min(calc(100% - 320px),1280px);max-width:none;margin-left:max(288px,calc(50% - 520px));margin-right:0}
+}
+/* AUDIT-103: пустая строка статуса активности не занимает место. */
+[data-presence-v41]:empty{display:none}
+/* AUDIT-091: в тёмном экране логотип не обращается фильтром — светлый вариант фирменных цветов. */
+html[data-theme-v78="dark"] .brand-g-v74{filter:invert(1) hue-rotate(180deg)}
+html[data-theme-v78="dark"] .brand-g-v74 path:first-child{fill:#e8ede6}
