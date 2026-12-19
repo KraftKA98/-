@@ -104,7 +104,7 @@ html[data-theme-v78="dark"] .brand-g-v74 path:first-child{fill:#e8ede6}
 .detailed-offer [data-hush-v158]{display:none}
 .ask-v158{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:8px 0;padding:8px 12px;border-radius:12px;background:#f6f3ea;color:#5d5a45;font-size:14px}
 .ask-v158 .mini-link{font-weight:650}
-.trust-chip-v151 .trust-facts-v158{flex-basis:100%;font-weight:400;color:#526e58;text-align:left;white-space:normal}
+.trust-chip-v151 .trust-facts-v158{flex-basis:100%;font-size:var(--fs-13);font-weight:400;color:#526e58;text-align:left;white-space:normal}
 .trust-chip-v151:has(.trust-facts-v158){flex-wrap:wrap;border-radius:14px;padding:6px 12px 6px 8px}
 /* AUDIT-106: первый экран продавца. */
 .seller-start-v158{display:grid;gap:10px}
