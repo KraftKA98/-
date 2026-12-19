@@ -499,7 +499,8 @@
     const overlay = byIdV159('catalogFilterOverlayV2321'), cat = byIdV159('catalog');
     const sheet = document.querySelector('#catalogFilterOverlayV2321 > .mobile-filter-sheet, #catalogSideV159 > .mobile-filter-sheet');
     if (!overlay || !cat || !sheet) return;
-    if (wideV159.matches) {
+    /* innerWidth — на случай, когда браузер сообщает о смене ширины позже (WebKit): колонка только на широком экране сейчас */
+    if (wideV159.matches && innerWidth >= 1180) {
       if (!sideV159) { sideV159 = document.createElement('aside'); sideV159.id = 'catalogSideV159'; sideV159.className = 'cside-v159'; }
       if (sideV159.parentNode !== cat) cat.prepend(sideV159);
       if (sheet.parentNode !== sideV159) {
@@ -513,7 +514,7 @@
       sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
       overlay.append(sheet);
       document.body.classList.remove('cside-on-v159');
-      catalogDraftV2321 = null;
+      if (overlay.hidden) catalogDraftV2321 = null; // окно уже открыто — черновик нужен ему
     }
   }
   wideV159.addEventListener('change', placeSideV159);
@@ -522,10 +523,10 @@
   /* Кнопка «Все категории» на главной открывает окно; на широком экране вместо окна — колонка */
   const overlayV159 = byIdV159('catalogFilterOverlayV2321');
   if (overlayV159) new MutationObserver(() => {
-    if (!overlayV159.hidden && document.body.classList.contains('cside-on-v159')) {
-      overlayV159.hidden = true; document.body.classList.remove('filter-open-v232');
-      byIdV159('catalogCityV2321')?.focus({ preventScroll: true });
-    }
+    if (overlayV159.hidden || !document.body.classList.contains('cside-on-v159')) return;
+    placeSideV159(); // экран мог уже сузиться, а событие смены ширины ещё не пришло — тогда панель возвращается в окно
+    if (document.body.classList.contains('cside-on-v159')) { overlayV159.hidden = true; document.body.classList.remove('filter-open-v232'); }
+    byIdV159('catalogCityV2321')?.focus({ preventScroll: true });
   }).observe(overlayV159, { attributes: true, attributeFilter: ['hidden'] });
 
   /* ---------- Запуск: ждём стили (они приходят отдельным файлом без блокировки), затем перерисовываем каталог ---------- */
