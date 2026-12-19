@@ -51,7 +51,7 @@
     try {
       if (navigator.share) await navigator.share({ title, url: link });
       else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); }
-      else prompt('Ссылка на желание', link);
+      else gimmiCore.ask({ title: 'Ссылка на желание', value: link, readonly: true, ok: 'Закрыть', cancel: null });
     } catch (error) {
       if (error.name !== 'AbortError') toast('Не удалось поделиться ссылкой');
     }

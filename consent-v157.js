@@ -39,14 +39,14 @@
     const box = document.createElement('div');
     box.className = 'consent-bar-v157'; box.dataset.consentBarV157 = ''; box.setAttribute('role', 'status');
     box.innerHTML = '<span>Мы обновили документы ГИММИ. Посмотри и прими новую редакцию.</span><button type="button" class="btn" data-consent-open-v157>Посмотреть</button><button type="button" class="consent-x-v157" data-consent-later-v157 aria-label="Напомнить позже">×</button>';
-    box.querySelector('[data-consent-open-v157]').addEventListener('click', () => prompt(id, pending, never));
+    box.querySelector('[data-consent-open-v157]').addEventListener('click', () => showDocsV157(id, pending, never));
     if (never) box.querySelector('[data-consent-later-v157]')?.remove();
     else box.querySelector('[data-consent-later-v157]')?.addEventListener('click', () => { setLater(id); box.remove(); });
     header.after(box);
   }
   const dropBar = () => document.querySelector('[data-consent-bar-v157]')?.remove();
 
-  function prompt(id, pending, never = false) {
+  function showDocsV157(id, pending, never = false) {
     const date = pending.map(d => d.revision).sort().pop() || '';
     const when = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     modal({

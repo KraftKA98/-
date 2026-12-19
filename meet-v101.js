@@ -624,7 +624,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
     try {
       if (navigator.share) await navigator.share({ title, url });
       else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); }
-      else prompt('Ссылка на желание', url);
+      else gimmiCore.ask({ title: 'Ссылка на желание', value: url, readonly: true, ok: 'Закрыть', cancel: null });
     } catch (error) { if (error.name !== 'AbortError') toast('Не удалось поделиться ссылкой'); }
   }
   /* После входа или регистрации возвращаем человека в ту же карточку. Только открываем её: ни отметок, ни записи, ни оплаты. */

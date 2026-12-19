@@ -97,6 +97,9 @@
   const touch = matchMedia('(pointer: coarse)').matches;
   if (overlay && touch) {
     let lockedAt = null, lockedPage = '';
+    // ГИММИ 158 (AUDIT-132): один постоянный счётчик действий человека вместо трёх новых слушателей на каждое закрытие окна.
+    let userMoved = 0;
+    for (const type of ['touchstart', 'wheel', 'keydown']) addEventListener(type, () => { userMoved++; }, { passive: true });
     const page = () => document.querySelector('.page.active')?.id || '';
     const sync = () => {
       const open = overlay.classList.contains('show'), body = document.body.style;
@@ -111,11 +114,9 @@
         /* Пока окно было открыто, страница считалась прокрученной к началу, и прежний код может
            вернуть её туда. Удерживаем место, пока человек сам не начал прокручивать. */
         const from = lockedPage;
-        let touched = false;
-        const stop = () => { touched = true; };
-        for (const type of ['touchstart', 'wheel', 'keydown']) addEventListener(type, stop, { once: true, passive: true });
+        const moved = userMoved;
         for (const delay of [180, 360, 620, 950, 1300]) setTimeout(() => {
-          if (!touched && lockedAt === null && page() === from && Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: y, behavior: 'instant' });
+          if (userMoved === moved && lockedAt === null && page() === from && Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: y, behavior: 'instant' });
         }, delay);
       }
     };

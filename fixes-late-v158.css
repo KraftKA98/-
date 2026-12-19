@@ -1,0 +1,7 @@
+/* ГИММИ 158 — поздние стили выпусков 158 (не задерживают первую отрисовку). */
+/* AUDIT-133: окно gimmiCore.ask вместо системных окон ввода и подтверждения. */
+dialog.ask-v158{border:0;border-radius:18px;padding:20px;width:min(420px,92vw);background:var(--card,#fff);color:inherit;box-shadow:0 18px 48px rgba(31,61,45,.22)}
+dialog.ask-v158::backdrop{background:rgba(20,32,25,.42)}
+dialog.ask-v158 h3{margin:0 0 8px}
+dialog.ask-v158 input,dialog.ask-v158 textarea{width:100%;box-sizing:border-box;margin:8px 0 14px}
+.ask-actions-v158{display:flex;flex-direction:row-reverse;gap:10px;flex-wrap:wrap}

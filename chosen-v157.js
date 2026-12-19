@@ -34,6 +34,8 @@
       if (!box.querySelector(':scope > .chosen-top-v157') && box.dataset.requestId === id) apply(id, box);
     });
     mo.observe(box, { childList: true });
+    // ГИММИ 158 (AUDIT-132): окно закрыли — наблюдатель больше не нужен (раньше ждал следующей перерисовки).
+    gimmiCore.hooks.once('modal:closed', () => mo.disconnect(), { module: 'chosen-v157' });
   }, { module: 'chosen-v157' });
   gimmiCore.actions.on('chosen-deal', el => { if (typeof openDealFlow === 'function') openDealFlow(el.dataset.deal); });
   gimmiCore.actions.on('chosen-chat', el => { if (typeof openChat === 'function') openChat(el.dataset.offer); });

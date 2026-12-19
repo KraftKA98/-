@@ -58,13 +58,13 @@ async function adminViewRequest(id){
  if(!requests.some(x=>x.id===id))requests.unshift(r);
  showRequest(id);
 }
-async function adminSuspend(id){if(!isAdmin)return;const reason=prompt('Причина блокировки (минимум 4 символа):','Нарушение правил платформы');if(reason===null)return;await adminAction('suspend_user',id,reason)}
+async function adminSuspend(id){if(!isAdmin)return;const reason=await gimmiCore.ask({title:'Причина блокировки',text:'Минимум 4 символа',value:'Нарушение правил платформы',ok:'Заблокировать'});if(reason===null)return;await adminAction('suspend_user',id,reason)}
 async function adminAction(action,id,reason=''){
  if(!isAdmin||!user)return toast('Недостаточно прав');
  if(action==='hide_request'||action==='show_request'){
   return openAdminRequestConfirm(action,id);
  }
- if(!confirm('Подтвердить действие модерации?'))return;
+ if(!await gimmiCore.ask({title:'Подтвердить действие модерации?',input:false,ok:'Да'}))return;
  return adminExecuteAction(action,id,reason);
 }
 async function adminExecuteAction(action,id,reason=''){
@@ -302,14 +302,14 @@ function renderOwnerUsers(){
 }
 async function ownerToggleSuspension(id,suspended){
  if(!isOwner||id===user?.id)return;
- const reason=suspended?'':prompt('Причина ограничения (минимум 4 символа)','Нарушение правил платформы');
+ const reason=suspended?'':await gimmiCore.ask({title:'Причина ограничения',text:'Минимум 4 символа',value:'Нарушение правил платформы',ok:'Ограничить'});
  if(reason===null||(!suspended&&reason.trim().length<4))return;
  if(!confirm(suspended?'Снять ограничение с пользователя?':'Ограничить пользователя?'))return;
  try{const {error}=await db.rpc('hochu_owner_user_action_v12',{p_action:suspended?'unsuspend':'suspend',p_user_id:id,p_reason:reason});if(error)throw error;toast('Изменение сохранено');await loadOwnerPanel()}catch(e){toast('Ошибка: '+e.message)}
 }
 async function ownerToggleModerator(id,isModerator){
  if(!isOwner||id===user?.id)return;
- if(!confirm(isModerator?'Снять права модератора?':'Назначить модератором?'))return;
+ if(!await gimmiCore.ask({title:isModerator?'Снять права модератора?':'Назначить модератором?',input:false,ok:'Да'}))return;
  try{const {error}=await db.rpc('hochu_owner_user_action_v12',{p_action:isModerator?'remove_admin':'add_admin',p_user_id:id,p_reason:''});if(error)throw error;toast('Права обновлены');await refreshAll();await loadOwnerPanel()}catch(e){toast('Ошибка: '+e.message)}
 }
 

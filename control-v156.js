@@ -228,7 +228,7 @@
     if (kind === 'copy') {
       const text = a.dataset.text || '';
       try { await navigator.clipboard.writeText(text); say('Скопировано — вставь в сообщение'); }
-      catch (err) { window.prompt('Скопируй текст', text); /* ignore: буфер обмена недоступен — показали текст для ручного копирования */ }
+      catch (err) { gimmiCore.ask({ title: 'Скопируй текст', value: text, readonly: true, ok: 'Закрыть', cancel: null }); /* ignore: буфер обмена недоступен — показали текст для ручного копирования */ }
       return;
     }
     if (kind === 'clog') {

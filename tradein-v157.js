@@ -64,6 +64,8 @@
     if (!box) return;
     const mo = new MutationObserver(() => { if (!box.isConnected || box.dataset.requestId !== id) return mo.disconnect(); offerLines(id); });
     mo.observe(box, { childList: true });
+    // ГИММИ 158 (AUDIT-132): окно закрыли — наблюдатель больше не нужен (раньше ждал следующей перерисовки).
+    gimmiCore.hooks.once('modal:closed', () => mo.disconnect(), { module: 'tradein-v157' });
   }, { module: 'tradein-v157' });
   const request = id => (typeof requests !== 'undefined' ? requests : []).find(r => r.id === id);
   gimmiCore.actions.on('trade-edit', el => {

@@ -32,6 +32,8 @@
     if (error || me() !== actor) return null;
     if (view && data?.show) viewed.add(id);
     cache.set(id, { at: Date.now(), data });
+    // ГИММИ 158 (AUDIT-132): не больше 100 желаний в памяти — самые старые записи уходят первыми.
+    while (cache.size > 100) cache.delete(cache.keys().next().value);
     return data;
   }
   function cards(data, id) {

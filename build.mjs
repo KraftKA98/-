@@ -12,10 +12,12 @@ if (MINIFY) {
   try { esbuild = await import('esbuild'); }
   catch { console.error('Не найден esbuild. Выполните один раз: npm install  (или соберите без сжатия: node build.mjs --no-minify)'); process.exit(1); }
 }
+/* ГИММИ 158 (AUDIT-134): поддерживаемые браузеры (docs/browsers.md). Более новый синтаксис esbuild понижает до них. */
+const TARGET = ['chrome105', 'edge105', 'safari15.4', 'firefox121', 'ios15.4'];
 /* Сжатие одного файла. Формат не задаётся: файл остаётся обычным скриптом, имена верхнего уровня сохраняются. */
 function shrink(kind, text, file) {
   if (!esbuild) return text;
-  try { return esbuild.transformSync(text, { loader: kind, minify: true, charset: 'utf8', legalComments: 'none', sourcefile: file }).code.trimEnd(); }
+  try { return esbuild.transformSync(text, { loader: kind, minify: true, charset: 'utf8', legalComments: 'none', sourcefile: file, target: TARGET }).code.trimEnd(); }
   catch (error) { console.error(`Не удалось сжать ${file}: ${error.message}`); process.exit(1); }
 }
 
@@ -28,7 +30,13 @@ writeFileSync('model-keys-v138.js', ['car','phone'].map(kind => {
   const data = JSON.parse(src.slice(src.indexOf(' = ') + 3).trim().replace(/;$/, ''));
   return 'const ' + kind + 'MakesV138=' + JSON.stringify(Object.keys(data)) + ';\n';
 }).join(''));
-const source = readFileSync('index.src.html', 'utf8').replaceAll('%SITE%', SITE);
+// ГИММИ 158 (AUDIT-135): клиент Supabase — единственный файл vendor/supabase-js-<версия>.js. Адрес и хеш SRI
+// сборка подставляет сама (%SUPABASE_JS%, %SUPABASE_SRI%): чтобы сменить версию, достаточно заменить файл.
+const vendorJs = readdirSync('vendor').filter(f => /^supabase-js-\d+\.\d+\.\d+\.js$/.test(f));
+if (vendorJs.length !== 1) { console.error('В vendor/ должен быть ровно один файл supabase-js-<версия>.js, найдено: ' + vendorJs.length); process.exit(1); }
+const SUPABASE_JS = 'vendor/' + vendorJs[0];
+const SUPABASE_SRI = 'sha384-' + createHash('sha384').update(readFileSync(SUPABASE_JS)).digest('base64');
+const source = readFileSync('index.src.html', 'utf8').replaceAll('%SITE%', SITE).replaceAll('%SUPABASE_JS%', SUPABASE_JS).replaceAll('%SUPABASE_SRI%', SUPABASE_SRI);
 const host = new URL(SITE).hostname; // для кириллического домена здесь уже punycode
 if (!host.endsWith('.github.io')) writeFileSync('CNAME', host + '\n');
 for (const file of readdirSync('.')) if (/^bundle-\d+-[0-9a-f]{10}\.(js|css)$/.test(file)) unlinkSync(file);

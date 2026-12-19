@@ -19,7 +19,9 @@ const BUDGET = { buyer: 31, seller: 28 };
     await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll());
     await p.waitForLoadState('networkidle');
     const reqs = [];
-    p.on('request', r => { const u = r.url(); if (/\/rest\/v1\//.test(u)) reqs.push(r.method() + ' ' + u.replace(/^.*\/rest\/v1\//, '') + ' ' + (r.postData() || '')); });
+    // Фоновые вызовы запуска (учёт визита и UTM, флаги, согласия — через 3,5 с после загрузки) к открытию карточки не относятся.
+    const BACKGROUND = /rpc\/(?:gimmi_visit_v156|gimmi_utm_attach_v156|gimmi_flags_v156|gimmi_consent_status_v157)\b/;
+    p.on('request', r => { const u = r.url(); if (/\/rest\/v1\//.test(u) && !BACKGROUND.test(u)) reqs.push(r.method() + ' ' + u.replace(/^.*\/rest\/v1\//, '') + ' ' + (r.postData() || '')); });
     await p.evaluate(id => showRequest(id), rid);
     await p.waitForSelector('#modal .request-detail, #modal [data-request-id], #overlay.show', { timeout: 15000 });
     await p.waitForLoadState('networkidle');

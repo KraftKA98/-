@@ -12,7 +12,7 @@
   "orphanCss": 0,
   "emptyPromiseCatch": 77,
   "consoleWarn": 24,
-  "nativeDialogs": 68,
+  "nativeDialogs": 51,
   "fastIntervals": 27,
   "helperCopies": 35,
   "emojiInTemplates": 257

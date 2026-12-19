@@ -36,7 +36,7 @@ const S = require('./stand.cjs');
       assert(names.includes(''), 'нет оболочки: ' + names.join(', '));
       for (const a of manifest.assets) assert(names.includes(a), 'нет ' + a);
       assert(names.includes('offline.html'));
-      assert(names.includes('supabase-js-2.119.2.js'), 'нет клиента Supabase');
+      assert(names.some(n => /^supabase-js-\d+\.\d+\.\d+\.js$/.test(n)), 'нет клиента Supabase');
     });
 
     const fromWorker = [], fromNet = [];

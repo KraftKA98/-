@@ -51,6 +51,8 @@
     hochu_verification_history_v182: { ttl: 30000, tags: ['verification'] },
     /* CL2-FIX-08: читающие функции (STABLE в базе), добавленные после v151. */
     gimmi_flags_v156: { ttl: 300000, tags: ['flags'] },
+    /* ГИММИ 158 (AUDIT-025): проверка согласий только читает (STABLE) — без кэша, но и без сброса чужого кэша. */
+    gimmi_consent_status_v157: { ttl: 0, tags: ['consent'] },
     gimmi_public_profile_v157: { ttl: 30000, tags: ['seller_reviews', 'deals'] },
     gimmi_buyer_badges_v156: { ttl: 30000, tags: ['deals', 'seller_reviews'] },
     gimi_budget_hint_v143: { ttl: 30000, tags: ['offers', 'requests'] },

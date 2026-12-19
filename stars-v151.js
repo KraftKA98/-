@@ -218,7 +218,11 @@
         if (!host || !signedIn()) { document.getElementById('starsSellerV151')?.remove(); return result; }
         let box = document.getElementById('starsSellerV151');
         if (!box) { box = document.createElement('section'); box.id = 'starsSellerV151'; box.className = 'sv151-seller-host'; host.insertAdjacentElement('afterend', box); }
+        // ГИММИ 158 (AUDIT-131): пока шёл запрос, аккаунт мог смениться — чужие группы не показываем.
+        const stamp = typeof accountStampV29 === 'function' ? accountStampV29() : null;
         const list = await call('my_offers');
+        if (stamp && !accountCurrentV29(stamp)) return result;
+        if (!box.isConnected) return result;
         if (!Array.isArray(list) || !list.length) {
           box.innerHTML = `<div class="card sv151-seller-teaser"><div class="row between"><b>${ICON} Групповые предложения</b></div><p class="small muted">«Вместе дешевле» — группы покупателей с похожими желаниями. Продавцам видно только число участников, объём и диапазон бюджетов.</p><button type="button" class="btn ghost block" onclick="starsV151.openDemand()">Коллективный спрос</button></div>`;
           return result;

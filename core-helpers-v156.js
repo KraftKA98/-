@@ -9,6 +9,9 @@
    gimmiCore.pages(make, { size, max }) — ГИММИ 158 (AUDIT-079): все строки запроса PostgREST частями по size (1000),
                                  без молчаливой обрезки на max_rows; make() каждый раз строит запрос с устойчивым порядком.
                                  Возвращает { data, error } как обычный запрос.
+   gimmiCore.ask({ title, text, value, input, multiline, readonly, ok, cancel }) — ГИММИ 158 (AUDIT-133): окно вместо
+                                 системных окон ввода и подтверждения. Promise: введённый текст или null (отмена); с input:false —
+                                 true/false. cancel:null — без кнопки отмены (окно «Скопируй ссылку»).
    Имена верхнего уровня (esc, money, lazyScriptV138 и обработчики onclick) остаются: они ссылаются сюда. */
 (function () {
   'use strict';
@@ -117,7 +120,9 @@
         try { item.fn(ctx); } catch (error) { report('hook:' + name, item.module || 'hooks', error); }
       }
     },
-    count(name) { return (hookMap.get(name) || []).length; }
+    count(name) { return (hookMap.get(name) || []).length; },
+    /* ГИММИ 158 (AUDIT-132): подписка на один вызов — например, снять наблюдатель при закрытии окна ('modal:closed'). */
+    once(name, fn, options) { const off = hooks.on(name, ctx => { off(); fn(ctx); }, options); return off; }
   });
   /* CL2-DEV-05: делегирование событий — один слушатель на документ по атрибуту data-action вместо onclick.
      actions.on('open-offer', (el, event) => …); разметка: <button data-action="open-offer" data-id="…">. */
@@ -180,5 +185,24 @@
     return { data, error: null };
   }
 
-  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, pages, humanError, humanText, hooks, actions, html, report, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  function ask(o = {}) {
+    const d = document.createElement('dialog'), asText = o.input !== false;
+    d.className = 'ask-v158';
+    d.innerHTML = '<form method="dialog"><h3>' + esc(o.title || '') + '</h3>' + (o.text ? '<p class="small muted">' + esc(o.text) + '</p>' : '') +
+      (asText ? (o.multiline ? '<textarea rows="4" maxlength="500"></textarea>' : '<input>') : '') +
+      '<div class="ask-actions-v158"><button class="btn" value="ok">' + esc(o.ok || 'Готово') + '</button>' +
+      (o.cancel === null ? '' : '<button class="btn ghost" value="cancel" formnovalidate>' + esc(o.cancel || 'Отмена') + '</button>') + '</div></form>';
+    const field = d.querySelector('input,textarea');
+    if (field) { field.value = String(o.value ?? ''); field.readOnly = !!o.readonly; field.setAttribute('aria-label', o.title || 'Ответ'); }
+    document.body.append(d);
+    d.showModal();
+    if (field) { field.focus(); field.select(); }
+    return new Promise(done => d.addEventListener('close', () => {
+      const ok = d.returnValue === 'ok';
+      d.remove();
+      done(asText ? (ok ? field.value : null) : ok);
+    }, { once: true }));
+  }
+
+  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();
