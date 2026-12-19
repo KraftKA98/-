@@ -90,7 +90,9 @@
   const TABLE_TAGS = {
     offers: ['offers', 'states', 'auction', 'catalog'], deals: ['deals', 'states', 'seller_reviews'], requests: ['requests', 'states', 'catalog', 'auction', 'same'],
     messages: ['messages', 'states'], offer_images: ['offer_images', 'photos'], seller_reviews: ['seller_reviews'],
-    notifications: ['notifications'], hochu_direct_messages_v237: ['direct'], hochu_direct_chats_v237: ['direct']
+    notifications: ['notifications'], hochu_direct_messages_v237: ['direct'], hochu_direct_chats_v237: ['direct'],
+    /* ГИММИ 158: подписки продавца меняют подборку «Подходящие желания» (hochu_matching_requests_v9, метка subscriptions). */
+    seller_subscriptions: ['seller_subscriptions', 'subscriptions']
   };
   /* Действия функций с параметром p_action, которые по смыслу только читают или отмечают присутствие: кэш не сбрасывают. */
   const QUIET_ACTIONS = new Set(['heartbeat', 'presence', 'get', 'list', 'load', 'state', 'status', 'meta', 'feed', 'stats', 'summary', 'mine', 'poll', 'sync', 'history',
