@@ -34,3 +34,7 @@
 #modal section[data-workspace-private]>.profile-menu-grid>.btn>.action-icon{margin:0!important}
 #modal section[data-workspace-private]>.profile-menu-grid{grid-template-columns:minmax(0,1fr)}
 @media (max-width:420px){.row.between>.btn:has(>.action-icon){min-height:40px;padding:8px 12px;font-size:16px}}
+/* 159.3: плитки профиля после единой насыщенности 750 — «Создать желание» со значком шире плитки 175 px (в Firefox обрезалось); на телефоне текст 14 px, а уже 380 px — без значка */
+@media (max-width:479px){#profileContent .actions153>.btn{padding:8px;font-size:14px}}
+@media (max-width:379px){#profileContent .actions153>.btn>.action-icon{display:none}}
+@media (max-width:339px){#profileContent .actions153>.btn{padding:8px 6px}}
