@@ -73,7 +73,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(() => openSellerMatches());
     await p.waitForFunction(() => mode === 'matches', null, { timeout: 5000 }).catch(() => null);
     const tabs = await p.$$eval('#matches .seller-tabs-v157 button', b => b.map(x => x.textContent + (x.getAttribute('aria-current') ? '*' : '')));
-    check('«Кабинет продавца»: Спрос для меня* · Мои предложения · Настройки', tabs.join('|') === 'Спрос для меня*|Мои предложения|Настройки' && (await p.textContent('#matches h2')).trim() === 'Кабинет продавца', tabs);
+    /* 159.4 · AUDIT-094: короткие подписи, чтобы вкладки помещались на 320 px; полные названия — для экранного диктора */
+    const names = await p.$$eval('#matches .seller-tabs-v157 button', b => b.map(x => x.getAttribute('aria-label') || x.textContent).join('|'));
+    check('«Кабинет продавца»: Спрос* · Предложения · Настройки (полные имена: Спрос для меня, Мои предложения)', tabs.join('|') === 'Спрос*|Предложения|Настройки' && names === 'Спрос для меня|Мои предложения|Настройки' && (await p.textContent('#matches h2')).trim() === 'Кабинет продавца', tabs);
     await p.click('#matches .seller-tabs-v157 [data-tab="settings"]');
     await p.waitForSelector('.overlay.show .seller-tabs-v157 [data-tab="settings"][aria-current="page"]', { timeout: 8000 }).catch(() => null);
     check('вкладка «Настройки» открывает окно кабинета с теми же вкладками', await p.locator('.overlay.show .seller-tabs-v157 [data-tab="settings"][aria-current="page"]').count() === 1);

@@ -30,4 +30,5 @@
 | Замер скорости | `perf_v157_browser.cjs` | — | CI |
 | Архитектурный бюджет | `scripts/ci/arch-budget-v157.mjs` | — | CI |
 | Компоненты интерфейса (кнопки, чипы, карточки, плашки, заглушки) и шкала шрифтов | `ui-kit-v159.css`, `tokens-v156.css`, каталог `design.html` | — | `type_v159_browser.cjs` |
+| Карточка желания (общий класс `g-wish--tile/row/full`, значок по категории `gimmiWishArtV159`), карточка-строка каталога, колонка фильтров на компьютере, первый экран кабинета продавца | `screens-v159.css`, `catalog-feed-v152.js`, `polish-v77.js`, `seller-home-v157.js` | — | `wish_v159_browser.cjs` |
 | Стили модуля в слое каскада | `gimmiCore.style(id, css)` | — | `type_v159_browser.cjs` |

@@ -191,8 +191,10 @@
       : `<button type="button" class="btn primary-v152" onclick="${signedIn() && typeof quickV149 === 'function' ? 'quickV149' : 'openOffer'}('${id}')">${label('Предложить')}</button>`;
     const later = open && !offered && signedIn() && typeof laterV149 === 'function' ? item('clock', 'Напомнить позже', `laterV149('${id}')`) : '';
     const same = open ? `<button type="button" class="btn ghost same-v152" data-same-v108="${id}">${ic('plus')}${label('Хочу то же')}</button>` : '';
+    /* 159.4 · AUDIT-104: на телефоне «Хочу то же» уходит в «⋯» (кнопка в строке скрыта стилями), на компьютере — наоборот. */
+    const sameItem = open ? `<button type="button" class="wmi-v152 wmi-same-v159" role="menuitem" data-same-v108="${id}">${ic('plus')}<span>Хочу то же</span></button>` : '';
     const hide = item('eyeoff', 'Скрыть из ленты', signedIn() && typeof hideDiscoveryRequest === 'function' ? `hideDiscoveryRequest('${id}',this)` : 'requireAuth()', ' data-hide-v152');
-    return `<div class="wacts-v152">${first}${same}${more([later, share, hide].filter(Boolean))}</div>`;
+    return `<div class="wacts-v152">${first}${same}${more([sameItem, later, share, hide].filter(Boolean))}</div>`;
   }
   const actsOf = actions;
   /* Сердечко «В избранное» — в углу фото, как в каталогах магазинов. */
@@ -208,7 +210,7 @@
       typeof quantityMarkupV55 === 'function' ? quantityMarkupV55(r) : '',
       typeof auctionFeedBadgeMarkup === 'function' ? auctionFeedBadgeMarkup(r) : ''
     ].join('');
-    return `<article class="card wish-card wcard-v152" data-wish-id="${id}">`
+    return `<article class="card wish-card wcard-v152 g-wish g-wish--row" data-wish-id="${id}" data-category="${h(r.category || '')}">`
       /* 152.7: категория и город — полностью, без многоточий; статус справа (при нехватке места — целиком ниже). */
       + `<div class="wish-top wtop-v152"><span class="pill-v152">${h(r.category || 'Другое')}</span>${mine ? '<span class="chip">Моё</span>' : ''}${status ? `<span class="chip">${h(status)}</span>` : ''}</div>`
       + `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" onclick="showRequest('${id}')">${h(r.title)}</button></h3>`
@@ -477,6 +479,54 @@
   /* Ширина влияет на число сот в ряду. */
   let resizeTimer = 0;
   addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (S.tab === 'map' && onCatalog()) paintMap(); }, 200); });
+
+  /* ---------- 159.4 · AUDIT-104: фильтры — левой колонкой на широком экране ----------
+     Та же панель «Фильтры желаний»: от 1180 px она переносится из окна в колонку слева от ленты и всегда открыта;
+     уже экран — возвращается в окно. Состояние фильтров общее (catalogFilterV2321), черновик колонки — его копия. */
+  const wideV159 = matchMedia('(min-width:1180px)');
+  let sideV159 = null;
+  const byIdV159 = id => document.getElementById(id);
+  function primeSideV159() {
+    try {
+      catalogDraftV2321 = { ...catalogFilterV2321, details: { ...(catalogFilterV2321.details || {}) } };
+      byIdV159('catalogCityV2321').value = catalogDraftV2321.city || '';
+      byIdV159('catalogMinV2321').value = catalogDraftV2321.min || '';
+      byIdV159('catalogMaxV2321').value = catalogDraftV2321.max || '';
+      drawCatalogFilterChoicesV2321();
+    } catch (e) { gimmiCore.report('catalog_side_prime', 'catalog-feed-v152', e); }
+  }
+  function placeSideV159() {
+    const overlay = byIdV159('catalogFilterOverlayV2321'), cat = byIdV159('catalog');
+    const sheet = document.querySelector('#catalogFilterOverlayV2321 > .mobile-filter-sheet, #catalogSideV159 > .mobile-filter-sheet');
+    if (!overlay || !cat || !sheet) return;
+    if (wideV159.matches) {
+      if (!sideV159) { sideV159 = document.createElement('aside'); sideV159.id = 'catalogSideV159'; sideV159.className = 'cside-v159'; }
+      if (sideV159.parentNode !== cat) cat.prepend(sideV159);
+      if (sheet.parentNode !== sideV159) {
+        if (!overlay.hidden) closeCatalogFiltersV2321();
+        sheet.setAttribute('role', 'region'); sheet.removeAttribute('aria-modal');
+        sideV159.append(sheet);
+      }
+      document.body.classList.add('cside-on-v159');
+      if (!catalogDraftV2321) primeSideV159();
+    } else if (sheet.parentNode === sideV159) {
+      sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
+      overlay.append(sheet);
+      document.body.classList.remove('cside-on-v159');
+      catalogDraftV2321 = null;
+    }
+  }
+  wideV159.addEventListener('change', placeSideV159);
+  /* После «Показать желания» окно закрывается и черновик сбрасывается — в колонке готовим новый */
+  gimmiCore.hooks.on('catalog:after', placeSideV159, { module: 'catalog-feed-v152' });
+  /* Кнопка «Все категории» на главной открывает окно; на широком экране вместо окна — колонка */
+  const overlayV159 = byIdV159('catalogFilterOverlayV2321');
+  if (overlayV159) new MutationObserver(() => {
+    if (!overlayV159.hidden && document.body.classList.contains('cside-on-v159')) {
+      overlayV159.hidden = true; document.body.classList.remove('filter-open-v232');
+      byIdV159('catalogCityV2321')?.focus({ preventScroll: true });
+    }
+  }).observe(overlayV159, { attributes: true, attributeFilter: ['hidden'] });
 
   /* ---------- Запуск: ждём стили (они приходят отдельным файлом без блокировки), затем перерисовываем каталог ---------- */
   const styled = () => getComputedStyle(page).getPropertyValue('--catalog-v152').trim() === '1';

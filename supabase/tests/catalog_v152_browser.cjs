@@ -193,7 +193,9 @@ async function clean(tag, st, page) {
       await page.locator('#catalogTabsV152 [data-tab-v152="feed"]').click();
       await page.waitForTimeout(400);
       check('после «Вместе дешевле» лента: панель вкладки исчезла, карточки видны', await page.evaluate(() => getComputedStyle(document.getElementById('catalogPaneV152')).display === 'none' && !document.getElementById('catalogPaneV152').textContent.trim() && document.querySelectorAll('#catalogRequests > .wcard-v152').length > 0));
-      await page.locator(`${card(w3)} [data-same-v108]`).click();
+      // 159.4 · AUDIT-104: «Хочу то же» — пункт меню «⋯» на любой ширине
+      await page.locator(`${card(w3)} .wmore-v152 > summary`).click();
+      await page.locator(`${card(w3)} .wmenu-v152 .wmi-same-v159`).click();
       await page.waitForTimeout(900);
       check('«Хочу то же» открывает свою форму желания с той же категорией', await page.evaluate(() => { const f = document.querySelector('#modal form'); return !!f && /Бытовая техника/.test(f.innerText + ' ' + (f.elements.category?.value || '')); }));
       await page.evaluate(() => closeModal());
@@ -214,7 +216,7 @@ async function clean(tag, st, page) {
       const own = await text(page, card(w1));
       check('своё желание: без шанса и чужих подсказок, с «Открыть желание»', !/Шанс/.test(own) && !/твоё будет/.test(own) && /Открыть желание/.test(own), own);
       const other = await text(page, card(w3));
-      check('чужое желание: шанс и «Хочу то же»', /Без откликов|Открыто|Новое/.test(other) && /Хочу то же/.test(other), other);
+      check('чужое желание: шанс и «Хочу то же» (159.4: в меню «⋯»)', /Без откликов|Открыто|Новое/.test(other) && await page.locator(`${card(w3)} .wmenu-v152 [data-same-v108]`).count() === 1, other);
       const rows3 = await oneRow(page);
       check('на 360 действия тоже одной строкой', rows3.length >= 2 && rows3.every(Boolean), rows3);
       const full360 = await fullText(page);

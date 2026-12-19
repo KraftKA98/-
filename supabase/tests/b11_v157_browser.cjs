@@ -109,7 +109,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.click('.bottom [data-page="activity"]');
     await p.evaluate(() => setActivityV34('offers'));
     await p.waitForSelector('#activitySellerTabsV157', { timeout: 5000 }).catch(() => null);
-    check('«Мои дела → Предложения»: вкладки кабинета продавца, текущая — «Мои предложения»', await p.evaluate(() => document.querySelector('#activitySellerTabsV157 [aria-current="page"]')?.textContent) === 'Мои предложения');
+    check('«Мои дела → Предложения»: вкладки кабинета продавца, текущая — «Мои предложения»', await p.evaluate(() => { const b = document.querySelector('#activitySellerTabsV157 [aria-current="page"]'); return b && (b.getAttribute('aria-label') || b.textContent) + '|' + b.textContent; }) === 'Мои предложения|Предложения'); // 159.4: короткая подпись, полное название — для диктора
     await p.evaluate(() => setActivityV34('requests'));
     await p.waitForFunction(() => !document.getElementById('activitySellerTabsV157'), null, { timeout: 5000 }).catch(() => null);
     check('на вкладке «Желания» вкладок кабинета нет', await p.evaluate(() => !document.getElementById('activitySellerTabsV157')));

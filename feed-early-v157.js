@@ -20,7 +20,7 @@
     const mine = !!uid && r.buyer_id === uid;
     const icon = typeof W.categoryIcon === 'function' ? W.categoryIcon(r.category) : '✨';
     const many = Number(r.quantity) > 1;
-    return '<article class="card wish-card" data-early-wish-v157="' + esc(r.id) + '"><div class="wish-top"><div class="wish-avatar" aria-hidden="true">' + esc(icon) +
+    return '<article class="card wish-card g-wish g-wish--tile" data-early-wish-v157="' + esc(r.id) + '" data-category="' + esc(r.category || '') + '"><div class="wish-top"><div class="wish-avatar" aria-hidden="true">' + esc(icon) +
       '</div><div><div class="wish-author">' + (mine ? 'Моё желание' : 'Покупатель ищет') + '</div><div class="wish-date">' + esc(date) +
       '</div></div><span class="chip green">Ищет предложения</span></div><h3>' + esc(r.title) +
       '</h3><div class="wish-meta"><span><i class="ic-pin-v65" aria-hidden="true"></i>' + esc(r.city || 'Город не указан') + '</span><span>' + esc(r.category || 'Другое') +

@@ -141,6 +141,8 @@
       const found = new Map((rows || []).map(r => [String(r.seller_id).toLowerCase(), r.median_minutes]));
       for (const id of ids) replies.set(id, { at: Date.now(), minutes: found.has(id) ? found.get(id) : null });
     } catch { for (const id of ids) replies.set(id, { at: Date.now(), minutes: null }); }
+    /* 159.4: пока шёл запрос, перерисовка могла снова поставить тех же продавцов в очередь — ответ уже есть, второй запрос не нужен */
+    for (const id of ids) waiting.delete(id);
     asking = false;
     paintResponse();
   }

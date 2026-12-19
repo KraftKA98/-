@@ -2,6 +2,7 @@
    линейные значки категорий, инициалы вместо значка профиля, метка «Будь первым», автообновление.
    Слой только дорабатывает уже отрисованную разметку: данные, права и обработчики остаются прежними. */
 (() => {
+  const W = window;
   if (typeof categoryTree === 'undefined' || !document.body) return;
 
   /* ---------- Линейные значки категорий в стиле остальных значков сайта ---------- */
@@ -42,7 +43,8 @@
       const name = emojiToName.get(node.textContent.trim());
       if (!name) continue;
       node.dataset.iconV77 = '1';
-      node.innerHTML = svg(name);
+      const card = node.classList.contains('wish-avatar') ? node.closest('[data-category]') : null;
+      node.innerHTML = card ? W.gimmiWishArtV159(card.dataset.category, card.querySelector('h3')?.textContent) : svg(name);
     }
     for (const option of root.querySelectorAll('option:not([data-icon-v77])')) {
       option.dataset.iconV77 = '1';
@@ -91,6 +93,8 @@
     [/шин[аыу]|резин[аыу]|диск[иа]|колес|колёс/, 'tire'],
     [/велосипед|самокат/, 'bike'],
     [/автомобил|машин[аую]|кроссовер|седан|toyota|bmw|kia|hyundai|lada|лада|минивэн/, 'car'],
+    /* «автокресло» — детское, а не мебель: проверяется раньше «кресла» */
+    [/коляск|автокресл/, 'stroller'],
     [/диван|кресл/, 'Мебель'],
     [/кроват|матрас/, 'bed'],
     [/шкаф|комод|гарнитур|стеллаж/, 'wardrobe'],
@@ -102,7 +106,6 @@
     [/кроссовк|ботинк|обув|туфл|сапог|кеды/, 'shoes'],
     [/сумк|рюкзак|чемодан/, 'bag'],
     [/пальто|куртк|пуховик|костюм|плать|джинс/, 'Одежда'],
-    [/коляск|автокресл/, 'stroller'],
     [/игрушк|lego|лего|конструктор/, 'Детские товары'],
     [/гитар|пианино|синтезатор|барабан/, 'Хобби и отдых'],
     [/книг|учебник/, 'book'],
@@ -114,18 +117,28 @@
     [/букет|цвет[ыо]|роз[ыау](?![а-яё])|подар|сувенир/, 'Цветы и подарки'],
     [/ремонт|уборк|переезд|перетяжк|установк/, 'Услуги']
   ];
+  /* ГИММИ 159.4 (AUDIT-092): одна карта «категория → значок» для всех карточек желания (главная, каталог, «Мои дела»,
+     кабинет продавца). Значок выбирается по категории: сначала по её названию («Велосипеды» → велосипед, «Ноутбуки» →
+     ноутбук), затем по группе. Название желания учитывается только без категории или в «Другом» — тогда у одной категории
+     везде один и тот же значок. */
   const artFor = (title, category) => {
+    const group = groupOf(category);
+    if (group && group[1] !== 'Другое') {
+      const name = String(category || '').toLowerCase();
+      for (const [pattern, key] of WORDS) if (pattern.test(name)) return ART[key] || ICONS[key];
+      return ICONS[group[1]] || ICONS['Другое'];
+    }
     const text = String(title || '').toLowerCase();
     for (const [pattern, key] of WORDS) if (pattern.test(text)) return ART[key] || ICONS[key];
-    const group = groupOf(category);
-    return ICONS[group ? group[1] : 'Другое'] || ICONS['Другое'];
+    return ICONS['Другое'];
   };
+  W.gimmiWishArtV159 = (category, title) => `<svg class="cat-icon-v77" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${artFor(title, category)}</svg>`;
   const shade = id => { let h = 0; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; };
   function paintCovers(root) {
     /* Желания и группы «Вместе» оформляются одинаково. */
     for (const cover of root.querySelectorAll(':is(.wish-card,.crowd-card-v44) .empty-cover-v56:not([data-cover-v77])')) {
       const card = cover.closest('.wish-card,.crowd-card-v44'), title = card.querySelector('h3')?.textContent;
-      let category = card.querySelector('.wish-meta span:last-child')?.textContent;
+      let category = card.dataset.category || card.querySelector('.wish-meta span:last-child')?.textContent;
       if (!category) for (const node of card.querySelectorAll('span,small,p')) { if (!node.children.length && groupOf(node.textContent)) { category = node.textContent; break; } }
       cover.dataset.coverV77 = String(shade(card.dataset.wishId || title));
       cover.innerHTML = `<svg class="cat-icon-v77 art-v81" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${artFor(title, category)}</svg>`;
