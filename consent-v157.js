@@ -25,26 +25,28 @@
       const { data, error } = await db.rpc('gimmi_consent_status_v157');
       if (error || user?.id !== id) return;
       checkedFor = id;
-      if (Array.isArray(data?.pending) && data.pending.length) bar(id, data.pending);
+      if (Array.isArray(data?.pending) && data.pending.length) bar(id, data.pending, data.never === true);
     } catch { /* сеть: проверим при следующем обновлении */ }
     finally { checking = false; }
   }
 
   /* Не перекрываем работу окном: сверху появляется строка, окно открывается по кнопке. */
-  function bar(id, pending) {
+  // ГИММИ 158 (AUDIT-049): у аккаунта без единого согласия кнопки «Позже» нет — без согласия обработка не может продолжаться.
+  function bar(id, pending, never = false) {
     if (document.querySelector('[data-consent-bar-v157]')) return;
     const header = document.querySelector('body > header, header');
     if (!header) return;
     const box = document.createElement('div');
     box.className = 'consent-bar-v157'; box.dataset.consentBarV157 = ''; box.setAttribute('role', 'status');
     box.innerHTML = '<span>Мы обновили документы ГИММИ. Посмотри и прими новую редакцию.</span><button type="button" class="btn" data-consent-open-v157>Посмотреть</button><button type="button" class="consent-x-v157" data-consent-later-v157 aria-label="Напомнить позже">×</button>';
-    box.querySelector('[data-consent-open-v157]').addEventListener('click', () => prompt(id, pending));
-    box.querySelector('[data-consent-later-v157]').addEventListener('click', () => { setLater(id); box.remove(); });
+    box.querySelector('[data-consent-open-v157]').addEventListener('click', () => prompt(id, pending, never));
+    if (never) box.querySelector('[data-consent-later-v157]')?.remove();
+    else box.querySelector('[data-consent-later-v157]')?.addEventListener('click', () => { setLater(id); box.remove(); });
     header.after(box);
   }
   const dropBar = () => document.querySelector('[data-consent-bar-v157]')?.remove();
 
-  function prompt(id, pending) {
+  function prompt(id, pending, never = false) {
     const date = pending.map(d => d.revision).sort().pop() || '';
     const when = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     modal({
@@ -69,7 +71,8 @@
         if (user?.id === id) { dropBar(); closeModal(); toast('Спасибо! Документы приняты'); }
       } catch (error) { toast(error.message || 'Не удалось сохранить. Попробуй ещё раз'); button.disabled = false; }
     });
-    form?.querySelector('[data-consent-later-v157]')?.addEventListener('click', () => { setLater(id); dropBar(); closeModal(); });
+    if (never) form?.querySelector('[data-consent-later-v157]')?.remove();
+    else form?.querySelector('[data-consent-later-v157]')?.addEventListener('click', () => { setLater(id); dropBar(); closeModal(); });
   }
 
   /* ---------- Распространение персональных данных ---------- */

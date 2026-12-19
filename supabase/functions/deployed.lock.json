@@ -52,10 +52,10 @@
       "ezbr_sha256": "a50bd6fc48159959481d38f933b02e9ffc9da1cac5dde3d7142035de5e11d11f"
     },
     "gimmi-backup-v151": {
-      "version": 8,
+      "version": 12,
       "verify_jwt": false,
-      "ezbr_sha256": "2d0cf42aa6cfee0ad6f8b38748c664b2765339ea52710cd3fe1a653a57adabf2",
-      "note": "заглушка 410. Версии 5–7 — временная выгрузка резервной копии (только чтение, одноразовый токен), после выгрузки снова заглушка (CL2-SEC-05)"
+      "ezbr_sha256": "fae61d3110c4bf44838b4adcf21a07216e84291da7e1a4520a758795e797b4b8",
+      "note": "заглушка 410. Версии 5–7, 9–11 — временная выгрузка резервной копии (только чтение, одноразовый токен), после выгрузки снова заглушка (CL2-SEC-05)"
     },
     "gimmi-integrations-v151": {
       "version": 4,
@@ -68,9 +68,9 @@
       "ezbr_sha256": "1b30de65f65ee76216430704f6f08cf6add4efb9097c68aead2c954ff79474ec"
     },
     "hochu-ai-match-v171": {
-      "version": 1,
+      "version": 2,
       "verify_jwt": true,
-      "ezbr_sha256": "13e6783a9f76a7dcd51e73a4242a856779d30ec8008d7d9b7cd035d3992b3adb"
+      "ezbr_sha256": "5169cb7541faa5bc15378d274dc5b120cff948fc537f215e86e05d8a64636120"
     },
     "hochu-call-ice-v38": {
       "version": 1,
