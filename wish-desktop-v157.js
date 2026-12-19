@@ -19,12 +19,22 @@
     box.dataset.layout = 'wish';
     box.classList.add('wish-2col-v157');
   }
-  gimmiCore.hooks.on('request:shown', () => { try { layout(); } catch (e) { gimmiCore.report('wish-2col', 'wish-desktop-v157', e); } });
+  /* ГИММИ 158 (AUDIT-097): гостю и продавцу главное — само желание: оно слева в широкой колонке, предложения и вопросы — справа.
+     У автора — как раньше: предложения слева. */
+  gimmiCore.hooks.on('request:shown', ({ request } = {}) => {
+    try {
+      layout();
+      const me = typeof user !== 'undefined' && user ? user.id : null;
+      box.classList.toggle('wish-reader-v158', !!request && request.buyer_id !== me);
+      /* ГИММИ 158 (AUDIT-036): у автора с предложениями на телефоне сначала статус, затем предложения и вопросы, всё остальное — ниже. */
+      box.classList.toggle('wish-owner-v158', !!request && !!me && request.buyer_id === me && typeof offers !== 'undefined' && offers.some((o) => o.request_id === request.id));
+    } catch (e) { gimmiCore.report('wish-2col', 'wish-desktop-v157', e); }
+  });
   /* Модули, дорисовывающие окно позже, добавляют блоки прямо в окно — переносим их в нужную часть. Когда окно
      открывает другой экран, раскладку снимаем. */
   new MutationObserver(() => {
     if (!box.classList.contains('wish-2col-v157')) return;
-    if (!box.querySelector(':scope > .wish-side-v157')) { box.classList.remove('wish-2col-v157'); return; }
+    if (!box.querySelector(':scope > .wish-side-v157')) { box.classList.remove('wish-2col-v157', 'wish-reader-v158', 'wish-owner-v158'); return; }
     if ([...box.children].some((el) => !el.matches('.modalhead, .wish-side-v157, .wish-main-v157'))) layout();
   }).observe(box, { childList: true });
 })();

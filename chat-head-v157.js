@@ -68,4 +68,35 @@
     field.focus();
   });
   new MutationObserver(() => { paint().catch((e) => gimmiCore.report('chat-head', 'chat-head-v157', e)); }).observe(box, { childList: true });
+
+  /* ГИММИ 158 (AUDIT-037): список «По предложениям» — как в мессенджере: собеседник и его роль, время,
+     желание и цена мелко, последняя реплика. Сверху — переписки с последними сообщениями. */
+  let inboxSeq = 0;
+  const when = (iso) => {
+    const d = new Date(iso); if (Number.isNaN(d.getTime())) return '';
+    const today = new Date().toDateString() === d.toDateString();
+    return d.toLocaleString('ru-RU', today ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit' });
+  };
+  gimmiCore.hooks.on('inbox:rendered', async ({ offers: list } = {}) => {
+    const host = document.getElementById('chatList');
+    if (!host || !Array.isArray(list) || !list.length || typeof user === 'undefined' || !user) return;
+    const seq = ++inboxSeq, me = user.id;
+    const { data, error } = await db.rpc('gimmi_offer_threads_v158');
+    if (error) { gimmiCore.report('inbox-threads', 'chat-head-v157', error); return; }
+    if (seq !== inboxSeq || !user || user.id !== me || !host.isConnected) return;
+    const byId = new Map((Array.isArray(data) ? data : []).map((t) => [t.offer_id, t]));
+    const shown = new Set(list.map((o) => o.id));
+    const order = [...byId.keys()].filter((id) => shown.has(id)).concat(list.map((o) => o.id).filter((id) => !byId.has(id)));
+    const rows = order.map((id) => {
+      const o = list.find((x) => x.id === id), t = byId.get(id) || {};
+      const wish = (typeof requests !== 'undefined' ? requests : []).find((r) => r.id === o.request_id);
+      const sellerSide = t.my_role ? t.my_role === 'seller' : o.seller_id === me;
+      const role = sellerSide ? 'покупатель' : 'продавец', name = t.other_name || (sellerSide ? 'Покупатель' : 'Продавец');
+      const price = typeof money === 'function' ? money(o.price) : o.price + ' ₽';
+      const last = t.last_body ? (t.last_mine ? 'Ты: ' : '') + t.last_body : 'Сообщений пока нет';
+      return gimmiCore.html`<button type="button" class="inbox-row-v158" data-action="open-offer-chat-v158" data-id="${id}"><span class="inbox-av-v158" aria-hidden="true">${name.trim().charAt(0).toUpperCase()}</span><span class="inbox-body-v158"><span class="inbox-top-v158"><b>${name}</b><span class="small muted">${role}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${when(t.last_at)}</time>` : ''}</span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span></span></button>`;
+    });
+    host.innerHTML = gimmiCore.html`<div class="inbox-list-v158">${rows}</div>`.toString();
+  });
+  gimmiCore.actions.on('open-offer-chat-v158', (el) => { if (typeof openChat === 'function') openChat(el.dataset.id); });
 })();

@@ -118,3 +118,17 @@ html[data-theme-v78="dark"] .brand-g-v74 path:first-child{fill:#e8ede6}
 .seller-start-list-v158 li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .seller-start-wish-v158{display:grid;gap:2px;flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;cursor:pointer;overflow-wrap:anywhere}
 .seller-start-list-v158 .btn{flex:none}
+/* ГИММИ 158 (AUDIT-087): «Мои покупки» и «Мои торги» в шапке «Моих дел» — одной строкой под заголовком. */
+#activity>.row.between:has(>.activity-links-v158){flex-wrap:wrap;row-gap:4px}
+.activity-links-v158{gap:8px;flex-wrap:wrap;flex-basis:100%;justify-content:flex-start;margin:0 0 8px}
+.activity-links-v158>.btn{flex:none;width:auto;white-space:nowrap}
+/* ГИММИ 158 (AUDIT-037): строка списка переписок. */
+.inbox-list-v158{display:grid;gap:8px}
+.inbox-row-v158{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px 14px;border:1px solid var(--line,#e3e8df);border-radius:16px;background:var(--card,#fffdf8);color:inherit;text-align:left;font:inherit;cursor:pointer}
+.inbox-row-v158:hover{border-color:#b9cbb5}
+.inbox-av-v158{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#e6eee3;color:#2f5a3c;font-weight:700}
+.inbox-body-v158{display:grid;gap:2px;min-width:0;flex:1}
+.inbox-top-v158{display:flex;gap:6px;align-items:baseline;min-width:0}
+.inbox-top-v158>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inbox-top-v158>time{margin-left:auto;flex:none;font-size:var(--fs-13);color:var(--muted,#6b7468)}
+.inbox-wish-v158,.inbox-last-v158{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

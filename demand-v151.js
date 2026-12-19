@@ -43,6 +43,8 @@
     navigate = function () { const r = base.apply(this, arguments); sync(); return r; };
     navigate.demandV151 = true;
   }
+  /* ГИММИ 158 (AUDIT-087): «Мой спрос» (покупки, повтор желания, гарантии) открывается и из «Моих дел». */
+  gimmiCore.actions.on('open-demand-v158', () => window.openDemandV151());
   window.openDemandV151 = () => {
     if (typeof requireAuth === 'function' && !requireAuth()) return;
     if (document.getElementById('overlay')?.classList.contains('show') && typeof closeModal === 'function') closeModal();

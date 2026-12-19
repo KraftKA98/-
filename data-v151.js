@@ -53,6 +53,8 @@
     gimmi_flags_v156: { ttl: 300000, tags: ['flags'] },
     /* ГИММИ 158 (AUDIT-025): проверка согласий только читает (STABLE) — без кэша, но и без сброса чужого кэша. */
     gimmi_consent_status_v157: { ttl: 0, tags: ['consent'] },
+    /* ГИММИ 158 (AUDIT-037): список переписок — собеседник и последняя реплика. */
+    gimmi_offer_threads_v158: { ttl: 5000, tags: ['messages', 'offers'] },
     gimmi_public_profile_v157: { ttl: 30000, tags: ['seller_reviews', 'deals'] },
     gimmi_buyer_badges_v156: { ttl: 30000, tags: ['deals', 'seller_reviews'] },
     gimi_budget_hint_v143: { ttl: 30000, tags: ['offers', 'requests'] },
