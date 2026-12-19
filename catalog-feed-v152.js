@@ -378,10 +378,9 @@
   }
 
   /* ---------- Каталог: прежняя отрисовка + вкладки ---------- */
-  const baseRender = renderCatalog;
-  renderCatalog = function () {
-    const out = baseRender.apply(this, arguments);
-    if (!ready) return out;
+  /* ГИММИ 159 (AUDIT-023): подписчик catalog:after вместо обёртки renderCatalog. */
+  gimmiCore.hooks.on('catalog:after', ctx => {
+    if (ctx.error || !ready) return;
     try {
       if (paintFrame()) {
         if (S.tab === 'feed') { paintHead(); void ensureCards(); }
@@ -389,8 +388,7 @@
         else { paintStars(); if (onCatalog()) void loadStars(); }
       }
     } catch (e) { if (typeof console !== 'undefined') console.warn('catalog v152', e); }
-    return out;
-  };
+  }, { order: 300, module: 'catalog-feed-v152' });
   function setTab(tab) {
     if (!TABS.some(t => t[0] === tab)) return;
     S.tab = tab; store('gimmi-catalog-tab-v152', tab);

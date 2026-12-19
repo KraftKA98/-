@@ -27,7 +27,9 @@ function makePage({ elements = {} } = {}) {
   vm.runInContext(`let user=null, db=null, offers=[], deals=[], requests=[], notifications=[], offerImages=[], mode='home', inboxModeV237='chats';
     function setAccountV29(next){ user = next; }`, ctx);
   for (const name of ['loadNotifications', 'updateBadge', 'dmRefreshBadgeV237', 'loadMessages', 'loadDirectMessagesV237', 'loadDirectInboxV237', 'loadDetailedRequestOffers', 'renderAll', 'includeRequestsV138']) ctx[name] = log(name);
-  vm.runInContext('function refreshAll(){ __calls.push(["refreshAll"]); return Promise.resolve(); } function showRequest(id){ __calls.push(["showRequest", id]); }', Object.assign(ctx, { __calls: calls }));
+  // ГИММИ 159 (AUDIT-023): модули подписываются на хуки gimmiCore; заглушки refreshAll/showRequest зовут их, как функции сайта.
+  vm.runInContext(readFileSync(new URL('../../core-helpers-v156.js', import.meta.url), 'utf8'), ctx);
+  vm.runInContext('async function refreshAll(){ __calls.push(["refreshAll"]); await gimmiCore.hooks.runAsync("refresh:done", { result: true }); } function showRequest(id){ __calls.push(["showRequest", id]); gimmiCore.hooks.run("request:shown", { id, request: null }); }', Object.assign(ctx, { __calls: calls }));
   return { ctx, doc, calls, run: code => vm.runInContext(code, ctx), count: name => calls.filter(c => c[0] === name).length };
 }
 

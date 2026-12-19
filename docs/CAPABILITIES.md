@@ -6,6 +6,7 @@
 |---|---|---|---|
 | Общие помощники: esc, money, rpc, lazy, ошибки | `core-helpers-v156.js` (`gimmiCore`) | — | `core_v151_browser.cjs` |
 | Хуки вместо обёрток, делегирование `data-action`, шаблон `html`, `report` | `core-helpers-v156.js` (`gimmiCore.hooks/actions/html/report`) | — | `dev_v157_test.mjs` |
+| Точки хуков ядра: `request:shown`, `refresh:done` (`runAsync`), `offer:open` / `offer:opened`, `navigate:before` / `navigate:after`, `catalog:before` / `catalog:after`, `modal:closed`; медленная сеть — `gimmiCore.slowNet()` | `index.src.html`, `core-helpers-v156.js` | — | `hooks_v159_browser.cjs` |
 | Кэш, схлопывание запросов, сброс после записи | `data-v151.js` (`gData`) | читающие RPC — STABLE | `infra_v151_test.mjs` |
 | Стартовые данные главной одним запросом | `boot-v156.js` | `gimmi_home_bootstrap_v156` | `home_bootstrap_v156_browser.cjs` |
 | Ранняя отрисовка ленты | `feed-early-v157.js` | — | `feed_early_v157_browser.cjs` |

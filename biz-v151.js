@@ -76,22 +76,17 @@
     if (text && !text.value.trim()) { text.value = `${it.name}.${it.quantity > 0 ? ' В наличии: ' + qty(it.quantity) : ''}`; text.dispatchEvent(new Event('input', { bubbles: true })); }
     say('Подставили из склада — проверь и дополни');
   });
-  if (typeof openOffer === 'function' && !openOffer.bizV151) {
-    const base = openOffer;
-    openOffer = function (id) {
-      const r = base.apply(this, arguments);
-      // Форму могут дорисовывать другие модули (и асинхронно) — несколько коротких попыток найти её и вставить подсказку.
-      let tries = 0;
-      const look = () => {
-        const form = typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? document.querySelector(`#modal form[onsubmit*="${id}"]`) : null;
-        if (form && !form.querySelector('.biz-hint-v151')) stockHint(id, form).catch(() => {});
-        if (++tries < 12) setTimeout(look, 250);
-      };
-      look();
-      return r;
+  /* ГИММИ 159 (AUDIT-023): подписчик offer:opened вместо обёртки openOffer. */
+  gimmiCore.hooks.on('offer:opened', ({ id }) => {
+    // Форму могут дорисовывать другие модули (и асинхронно) — несколько коротких попыток найти её и вставить подсказку.
+    let tries = 0;
+    const look = () => {
+      const form = typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? document.querySelector(`#modal form[onsubmit*="${id}"]`) : null;
+      if (form && !form.querySelector('.biz-hint-v151')) stockHint(id, form).catch(() => {});
+      if (++tries < 12) setTimeout(look, 250);
     };
-    openOffer.bizV151 = true;
-  }
+    look();
+  }, { order: 160, module: 'biz-v151' });
 
   /* ---------- Админка: раздел партнёров под «Похожее в магазинах» ---------- */
   let adminBusy = false;

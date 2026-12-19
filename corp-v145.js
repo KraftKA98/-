@@ -468,16 +468,11 @@ if (typeof document !== 'undefined') (() => {
   }
   function schedulePaint() { if (!paintTimer) paintTimer = setTimeout(paint, 60); }
 
-  const baseShow = showRequest;
-  showRequest = function (id) {
-    const result = baseShow.apply(this, arguments);
-    if (ready() && typeof id === 'string') {
-      const r = requests.find(x => x.id === id);
-      // Свежие сведения: после отклика продавцу открываются ИНН и контакт.
-      void loadCorp([id]).then(() => { if (info(id) && user) void loadExtras(id); });
-    }
-    return result;
-  };
+  /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest.
+     Свежие сведения: после отклика продавцу открываются ИНН и контакт. */
+  gimmiCore.hooks.on('request:shown', ({ id }) => {
+    if (ready() && typeof id === 'string') void loadCorp([id]).then(() => { if (info(id) && user) void loadExtras(id); });
+  }, { order: 160, module: 'corp-v145' });
 
   /* ── Фильтр каталога ────────────────────────────────────────────────── */
   const baseVisible = visibleCatalogRequests;
@@ -506,11 +501,10 @@ if (typeof document !== 'undefined') (() => {
       <label class="fieldset"><span class="fieldlabel">Коммерческое предложение в PDF — необязательно, до 10 МБ</span><input class="field" type="file" name="corp_kp" accept="application/pdf,.pdf"></label>
       <p class="small muted">${v.need_invoice ? 'Покупателю нужен счёт. ' : ''}${v.vat === 'with' ? 'Нужна цена с НДС. ' : v.vat === 'without' ? 'Покупатель работает без НДС. ' : ''}${v.need_upd ? 'Нужны закрывающие документы (УПД). ' : ''}Документы и НДС — твоя с покупателем ответственность: ГИММИ не участвует в расчётах.</p></fieldset>`;
   }
-  const baseOffer = openOffer;
-  openOffer = function (id) {
-    const result = baseOffer.apply(this, arguments);
+  /* ГИММИ 159 (AUDIT-023): подписчик offer:opened вместо обёртки openOffer. */
+  gimmiCore.hooks.on('offer:opened', ({ id }) => {
     const v = info(id), form = $('modal')?.querySelector('form'), price = form?.elements?.price;
-    if (!v || !price || form.querySelector('[data-corp-offer-form-v145]')) return result;
+    if (!v || !price || form.querySelector('[data-corp-offer-form-v145]')) return;
     const holder = document.createElement('div'); holder.innerHTML = offerMarkup(v);
     // Цена: штатное поле сайта «Цена за штуку» — итог за всё количество сайт считает и сохраняет сам (price-unit-v122).
     const unit = form.elements.offer_unit;
@@ -520,8 +514,7 @@ if (typeof document !== 'undefined') (() => {
     const sync = () => { form.querySelector('[data-corp-logo-price-v145]').hidden = !form.elements.corp_ologo.checked; };
     form.addEventListener('input', sync); form.addEventListener('change', sync);
     form.dataset.corpRequestV145 = id;
-    return result;
-  };
+  }, { order: 150, module: 'corp-v145' });
   const baseSend = sendOffer;
   sendOffer = async function (event, id) {
     const form = event?.target, v = info(id);
@@ -702,13 +695,8 @@ if (typeof document !== 'undefined') (() => {
     }
   });
 
-  const baseRefresh = refreshAll;
-  refreshAll = function () {
-    return Promise.resolve(baseRefresh.apply(this, arguments)).then(async result => {
-      ensure(true); void chase();
-      return result;
-    });
-  };
+  /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
+  gimmiCore.hooks.on('refresh:done', () => { ensure(true); void chase(); }, { order: 160, module: 'corp-v145' });
   new MutationObserver(schedulePaint).observe(document.documentElement, { childList: true, subtree: true });
   // Ссылка из меню, баннера и рекламы: ?business=1 сразу открывает форму с включённым переключателем.
   function landing() {

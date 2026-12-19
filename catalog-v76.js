@@ -137,16 +137,19 @@
   }
 
   /* ---------- Каталог: прежняя отрисовка + новые части ---------- */
-  const baseRender = renderCatalog;
-  renderCatalog = function () {
-    const on = wishesKind(), before = on && !list.hidden ? snapshot() : null;
+  /* ГИММИ 159 (AUDIT-023): подписчики catalog:before / catalog:after вместо обёртки renderCatalog. */
+  gimmiCore.hooks.on('catalog:before', ctx => {
+    const on = wishesKind();
+    ctx.v76 = { on, before: on && !list.hidden ? snapshot() : null };
     state.rows = []; inCatalog = on;
-    let out;
-    try { out = baseRender.apply(this, arguments); } finally { inCatalog = false; }
+  }, { order: 100, module: 'catalog-v76' });
+  gimmiCore.hooks.on('catalog:after', ctx => {
+    inCatalog = false;
+    if (ctx.error || !ctx.v76) return;
+    const { on, before } = ctx.v76;
     paintTools();
     if (on) { paintMap(); paintRings(); if (!state.map) play(before); void ensureCounts(); }
-    return out;
-  };
+  }, { order: 100, module: 'catalog-v76' });
 
   /* ---------- Кольцо откликов на карточке ---------- */
 

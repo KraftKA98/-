@@ -31,7 +31,7 @@
   // (после первой отрисовки, не раньше чем через 3 с) — к нажатию он обычно уже готов.
   let preloadAsked = false;
   function preloadSoon() {
-    if (preloadAsked) return; preloadAsked = true;
+    if (preloadAsked || gimmiCore.slowNet()) return; preloadAsked = true;
     const go = () => load().catch(() => { preloadAsked = false; });
     const idle = () => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 5000 }) : go());
     const later = () => setTimeout(idle, 3000);

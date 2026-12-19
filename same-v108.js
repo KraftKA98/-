@@ -95,16 +95,12 @@
     if (!wrap.isConnected) body.append(wrap);
     void fillCounts();
   }
-  if (typeof showRequest === 'function') {
-    const base = showRequest;
-    showRequest = function (id) {
-      const result = base.apply(this, arguments);
-      try { addButton(id); } catch (e) { reportError('caught_error', 'same-v108', 'addButton', e); }
-      /* Экран желания перестраивается чуть позже: ставим кнопку перед «Ещё действия», где раньше была «Хочу то же». */
-      for (const delay of [260, 700]) setTimeout(() => { try { addButton(id); const box = document.querySelector('#modal [data-same-box-v108]'), more = document.querySelector('#modal .more-v72'); if (box && more && box.nextElementSibling !== more) more.before(box); } catch (e) { reportError('caught_error', 'same-v108', 'placeBox', e); } }, delay);
-      return result;
-    };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest. */
+  gimmiCore.hooks.on('request:shown', ({ id }) => {
+    try { addButton(id); } catch (e) { reportError('caught_error', 'same-v108', 'addButton', e); }
+    /* Экран желания перестраивается чуть позже: ставим кнопку перед «Ещё действия», где раньше была «Хочу то же». */
+    for (const delay of [260, 700]) setTimeout(() => { try { addButton(id); const box = document.querySelector('#modal [data-same-box-v108]'), more = document.querySelector('#modal .more-v72'); if (box && more && box.nextElementSibling !== more) more.before(box); } catch (e) { reportError('caught_error', 'same-v108', 'placeBox', e); } }, delay);
+  }, { order: 110, module: 'same-v108' });
 
   /* После публикации — связать новое желание с исходной карточкой. Сама публикация идёт прежним путём. */
   function linkAfter(base) {

@@ -20,12 +20,8 @@
   }
   const entry={open:(...a)=>load('open',a),openCreate:(...a)=>load('openCreate',a),reload:()=>load()};
   window.gimiMeetV101=entry;
-  const base=navigate;
-  navigate=function(p){
-    const result=base.apply(this,arguments);
-    if(p==='meet' && window.gimiMeetV101===entry)void load();
-    return result;
-  };
+  /* ГИММИ 159 (AUDIT-023): подписчик navigate:after вместо обёртки navigate. */
+  gimmiCore.hooks.on('navigate:after',({page})=>{if(page==='meet' && window.gimiMeetV101===entry)void load()},{order:120,module:'meet-entry'});
   document.getElementById('modal')?.addEventListener('click',e=>{
     const btn=e.target.closest('[data-meet-notice-v101]');
     if(btn && !btn.disabled && window.gimiMeetV101===entry)void load('openNotice',[btn.dataset.meetNoticeV101]);

@@ -35,6 +35,9 @@ const orphanCss = css.filter(f => !referenced(f) && !build.includes(f));
 const now = {
   globalWrappers: wrappers,
   showRequestLayers: perFn.get('showRequest') || 0,
+  // ГИММИ 159 (AUDIT-023): ключевые функции расширяются только через хуки (request:shown, refresh:done, offer:open/opened,
+  // navigate:before/after, catalog:before/after) — любое присваивание им (в том числе window.X = … и X = wrapped) считается.
+  coreOverrides: count(/(?:^|[^.\w$])(?:window\.|root\.)?(?:showRequest|refreshAll|openOffer|navigate|renderCatalog)\s*=(?!=)/g),
   observersOnDocument: count(/\.observe\(\s*document(?:\.documentElement|\.body)?\s*,\s*\{[^}]*subtree\s*:\s*true/g),
   setIntervals: count(/\bsetInterval\s*\(/g),
   emptyCatches: count(/catch\s*(?:\([^)]*\))?\s*\{\s*\}/g),

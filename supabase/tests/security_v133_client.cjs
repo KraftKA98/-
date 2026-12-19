@@ -14,7 +14,9 @@ async function app(email=''){
  w.modal=({title,body})=>{w.$('modal').innerHTML='<h2>'+title+'</h2>'+body};w.closeModal=()=>{w.$('modal').innerHTML=''};
  w.openAccountDeletionV31=()=>w.modal({title:'Удаление аккаунта',body:'<form data-password><input name="password"></form>'});
  w.openAuth=()=>w.modal({title:'Вход',body:'<button data-auth-tab-v77="login">Войти</button>'});
- w.refreshAll=async()=>true;w.deletionReceiptV31=null;w.deletionLandingV31=()=>false;w.setAccountV29=v=>{w.user=v};w.openDeletionProgressV31=()=>w.modal({title:'Удаление выполняется',body:''});
+ // ГИММИ 159 (AUDIT-023): модули подписываются на хуки gimmiCore; refreshAll зовёт подписчиков refresh:done, как на сайте.
+ w.eval(fs.readFileSync(path.join(root,'core-helpers-v156.js'),'utf8'));
+ w.refreshAll=async()=>{const result=true;await w.gimmiCore.hooks.runAsync('refresh:done',{result});return result};w.deletionReceiptV31=null;w.deletionLandingV31=()=>false;w.setAccountV29=v=>{w.user=v};w.openDeletionProgressV31=()=>w.modal({title:'Удаление выполняется',body:''});
  w.db={auth:{getSession:async()=>({data:{session:{access_token:jwt(sid)}}}),signOut:async()=>{signouts++;w.user=null;return {error:null}}}};
  w.deletionInvokeV31=async p=>{ops.push(p);if(p.op==='challenge')return{id:INT,token:'a'.repeat(64),expires_at:new Date(Date.now()+600000).toISOString()};if(p.op==='check_reauth')return{verified:true};return{accepted:true,id:INT,token:'b'.repeat(64)}};
  w.eval(fs.readFileSync(path.join(root,'deletion-reauth-v133.js'),'utf8'));

@@ -318,15 +318,11 @@
     /* Черновик формы может восстановить значение позже — синхронизируем ещё раз. */
     for (const delay of [200, 700, 1500]) setTimeout(() => { if (block.isConnected) sync(); }, delay);
   }
-  if (typeof openOffer === 'function') {
-    const base = openOffer;
-    openOffer = function (id) {
-      const result = base.apply(this, arguments);
-      try { addOfferFields(id); } catch (e) { reportError('caught_error', 'availability-v119', 'addOfferFields', e); }
-      setTimeout(() => { try { addOfferFields(id); } catch (e) { reportError('caught_error', 'availability-v119', 'addOfferFields', e); } }, 320);
-      return result;
-    };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик offer:opened вместо обёртки openOffer. */
+  gimmiCore.hooks.on('offer:opened', ({ id }) => {
+    addOfferFields(id);
+    setTimeout(() => { try { addOfferFields(id); } catch (e) { reportError('caught_error', 'availability-v119', 'addOfferFields', e); } }, 320);
+  }, { order: 130, module: 'availability-v119' });
   /* Данные о наличии уходят той же операцией, что и предложение. Без выбора наличия запрос прежний. */
   window.offerAvailabilityInsertV119 = function (form) {
     if (unavailable) return null;

@@ -8,8 +8,8 @@
 
   if (HIDE.social) {
     /* Старые ссылки и уведомления, ведущие в ленту, открывают каталог. */
-    const navigateBase = navigate;
-    navigate = function (page) { return navigateBase.call(this, page === 'social' ? 'catalog' : page); };
+    /* ГИММИ 159 (AUDIT-023): подписчик navigate:before вместо обёртки navigate. */
+    gimmiCore.hooks.on('navigate:before', ctx => { if (ctx.page === 'social') ctx.page = 'catalog'; }, { order: 200, module: 'focus-v66' });
   }
 
   /* Текст желания, введённый до входа, переживает регистрацию и подтверждение почты. */

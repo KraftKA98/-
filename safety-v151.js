@@ -324,11 +324,8 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Тв�
       const wrapped = function (text) { const r = base.apply(this, arguments); if (/^(Желание опубликовано|Изменения сохранены|Предложение отправлено|Отклик отправлен)/.test(String(text))) void loadMine(true); return r; };
       try { toast = keep(wrapped, base); } catch {}
     }
-    if (typeof refreshAll === 'function' && !refreshAll.gimmiV151) {
-      const base = refreshAll;
-      const wrapped = async function () { const r = await base.apply(this, arguments); void loadMine(); void loadRules(); return r; };
-      try { refreshAll = keep(wrapped, base); } catch {}
-    }
+    /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
+    gimmiCore.hooks.on('refresh:done', () => { void loadMine(); void loadRules(); }, { order: 195, module: 'safety-v151' });
   }
   function loadAdmin() {
     if (adminLoading || G.gimmiSafetyAdminV151) return; adminLoading = true;

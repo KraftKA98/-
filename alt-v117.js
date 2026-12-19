@@ -206,15 +206,11 @@
         : 'Покупатель не отмечал готовность к альтернативам. Если твой вариант отличается — отметь это и опиши отличия: покупатель решит сам.';
     }).catch(() => {});
   }
-  if (typeof openOffer === 'function') {
-    const base = openOffer;
-    openOffer = function (id) {
-      const result = base.apply(this, arguments);
-      try { addOfferFields(id); } catch (e) { reportError('caught_error', 'alt-v117', 'addOfferFields', e); }
-      setTimeout(() => { try { addOfferFields(id); } catch (e) { reportError('caught_error', 'alt-v117', 'addOfferFields', e); } }, 300);
-      return result;
-    };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик offer:opened вместо обёртки openOffer. */
+  gimmiCore.hooks.on('offer:opened', ({ id }) => {
+    addOfferFields(id);
+    setTimeout(() => { try { addOfferFields(id); } catch (e) { reportError('caught_error', 'alt-v117', 'addOfferFields', e); } }, 300);
+  }, { order: 120, module: 'alt-v117' });
   /* Поля уходят в ту же вставку, что и остальное предложение. Без отметки запрос прежний. */
   window.offerAltInsertV117 = function (form) {
     if (!form?.elements?.alt_offer_v117?.checked) return {};
@@ -309,14 +305,10 @@
     };
   }
 
-  if (typeof showRequest === 'function') {
-    const base = showRequest;
-    showRequest = function (id) {
-      const result = base.apply(this, arguments);
-      for (const delay of [0, 320, 900]) setTimeout(() => { decorateWish(id).catch(() => {}); }, delay);
-      return result;
-    };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest. */
+  gimmiCore.hooks.on('request:shown', ({ id }) => {
+    for (const delay of [0, 320, 900]) setTimeout(() => { decorateWish(id).catch(() => {}); }, delay);
+  }, { order: 120, module: 'alt-v117' });
   /* Смена аккаунта: чужие отметки предложений не должны остаться в памяти. */
   let lastUser = null;
   setInterval(() => { const now = typeof user !== 'undefined' && user ? user.id : null; if (now !== lastUser) { lastUser = now; offerAlt.clear(); offerLoaded.clear(); wishKnown.clear(); } }, 1500);

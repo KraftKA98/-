@@ -28,12 +28,15 @@
   const waiting = key => { try { return !!localStorage.getItem(key); } catch { return false; } };
 
   /* Гость нажал «Предложить вариант»: запоминаем желание и объясняем, зачем вход. */
-  const openOfferBase = openOffer;
-  openOffer = function (id) {
-    if (signedIn() || !UUID.test(String(id))) return openOfferBase.apply(this, arguments);
+  /* ГИММИ 159 (AUDIT-023): подписчики offer:open / offer:opened вместо обёртки openOffer. */
+  gimmiCore.hooks.on('offer:open', ctx => {
+    if (signedIn() || !UUID.test(String(ctx.id))) return;
+    ctx.guestV115 = true;
+    write({ id: ctx.id, at: Date.now(), wait: '' });
+  }, { order: 110, module: 'offer-return-v115' });
+  gimmiCore.hooks.on('offer:opened', ({ id, guestV115 }) => {
+    if (!guestV115) return;
     const wish = typeof requests !== 'undefined' ? requests.find(item => item.id === id) : null;
-    write({ id, at: Date.now(), wait: '' });
-    const result = openOfferBase.apply(this, arguments);
     const lead = document.querySelector('#modal .auth-lead-v65');
     if (lead) {
       lead.dataset.offerReturnV115 = '1';
@@ -42,8 +45,7 @@
       if (!note) { note = document.createElement('p'); note.className = 'auth-draft-v113'; lead.after(note); }
       note.textContent = 'После входа вернём тебя в эту карточку. Предложение отправляешь ты сам.';
     }
-    return result;
-  };
+  }, { order: 110, module: 'offer-return-v115' });
 
   /* Регистрация с подтверждением почты: объясняем, как вернуться. */
   let actedHere = /[#&]access_token=/.test(location.hash);

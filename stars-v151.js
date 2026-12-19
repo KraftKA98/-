@@ -133,16 +133,11 @@
     if (anchor) anchor.insertAdjacentElement('afterend', wrap); else (box.querySelector('.modalhead') || box.firstElementChild)?.insertAdjacentElement('afterend', wrap);
     schedule(50);
   }
-  if (typeof showRequest === 'function' && !showRequest.starsV151) {
-    const base = showRequest;
-    showRequest = function (id) {
-      const result = base.apply(this, arguments);
-      try { addBox(id); } catch (e) { reportError('caught_error', 'stars-v151', 'addBox', e); }
-      for (const delay of [280, 750]) setTimeout(() => { try { addBox(id); } catch (e) { reportError('caught_error', 'stars-v151', 'addBox', e); } }, delay);
-      return result;
-    };
-    showRequest.starsV151 = true;
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest. */
+  gimmiCore.hooks.on('request:shown', ({ id }) => {
+    addBox(id);
+    for (const delay of [280, 750]) setTimeout(() => { try { addBox(id); } catch (e) { reportError('caught_error', 'stars-v151', 'addBox', e); } }, delay);
+  }, { order: 190, module: 'stars-v151' });
   // Другие модули дорисовывают карточку изнутри и могут стереть плашку, не добавляя новых карточек:
   // тогда достаточно перерисовать плашки из уже полученных данных (без запроса к серверу), раз за кадр.
   let repaint = 0;

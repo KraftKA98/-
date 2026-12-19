@@ -15,7 +15,8 @@ function cityIndexV157(){
   }));
   return citySearchIndex;
 }
-(()=>{const idle=()=>{const go=()=>loadCitiesV157().catch(()=>{});typeof requestIdleCallback==='function'?requestIdleCallback(go,{timeout:8000}):setTimeout(go,3000)};
+/* ГИММИ 159 (AUDIT-017): на медленной сети или в экономии трафика справочник городов грузится только при вводе города. */
+(()=>{const idle=()=>{if(gimmiCore.slowNet())return;const go=()=>loadCitiesV157().catch(()=>{});typeof requestIdleCallback==='function'?requestIdleCallback(go,{timeout:8000}):setTimeout(go,3000)};
   if(document.readyState==='complete')setTimeout(idle,4000);else addEventListener('load',()=>setTimeout(idle,4000),{once:true});})();
 function searchCities(query,limit=30){
   const key=directoryNormalize(query).replace(/[(),]/g,' ').replace(/\s+/g,' ').trim(),tokens=key.split(' ').filter(Boolean);

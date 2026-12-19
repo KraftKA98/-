@@ -709,12 +709,10 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
 
   /* ---------- Открытие раздела, обновление счётчиков ---------- */
   function sync() { if (isOpen()) { paintFilters(); load(state.loaded); } }
-  const navigateBase = navigate;
-  navigate = function () { const was = isOpen(); const result = navigateBase.apply(this, arguments); if (isOpen() && !was) { window.scrollTo(0, 0); sync(); } return result; };
-  if (typeof refreshAll === 'function') {
-    const refreshBase = refreshAll;
-    refreshAll = async function () { const result = await refreshBase.apply(this, arguments); if (isOpen()) load(true); return result; };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик navigate:after вместо обёртки navigate (from — раздел до перехода). */
+  gimmiCore.hooks.on('navigate:after', ({ from }) => { if (isOpen() && from !== 'meet') { window.scrollTo(0, 0); sync(); } }, { order: 140, module: 'meet-v101' });
+  /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
+  gimmiCore.hooks.on('refresh:done', () => { if (isOpen()) load(true); }, { order: 200, module: 'meet-v101' });
   state.timer = setInterval(() => {
     if (document.hidden || state.busy) return;
     if (state.detail && detailShown(state.detail.id)) refreshDetail();

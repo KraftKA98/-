@@ -74,22 +74,16 @@
       setTimeout(() => { if (me() === id) S.market().then(m => m.nps()).catch(() => {}); }, 2500);
     });
   }
-  if (typeof refreshAll === 'function') {
-    const base = refreshAll;
-    refreshAll = async function () { const out = await base.apply(this, arguments); try { afterRefresh(); } catch { /* необязательно */ } return out; };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
+  gimmiCore.hooks.on('refresh:done', () => afterRefresh(), { order: 170, module: 'gimmi-v156' });
   // Первая загрузка данных начинается раньше этого файла: проверяем один раз после старта (и ещё раз, если данные пришли позже).
   for (const d of [4500, 15000]) setTimeout(() => { try { afterRefresh(); } catch { /* необязательно */ } }, d);
 
   /* ---------- Карточка желания и профиль продавца ---------- */
-  if (typeof showRequest === 'function') {
-    const base = showRequest;
-    showRequest = function (id) {
-      const out = base.apply(this, arguments);
-      if (me() && typeof id === 'string') for (const d of [0, 400, 1100]) setTimeout(() => { S.market().then(m => m.decorate(id)).catch(() => {}); }, d);
-      return out;
-    };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest. */
+  gimmiCore.hooks.on('request:shown', ({ id }) => {
+    if (me() && typeof id === 'string') for (const d of [0, 400, 1100]) setTimeout(() => { S.market().then(m => m.decorate(id)).catch(() => {}); }, d);
+  }, { order: 200, module: 'gimmi-v156' });
   // Время ответа продавца: значок рядом с рейтингом в карточках предложений и в профиле продавца.
   let paintTimer = 0;
   function scan() {

@@ -38,11 +38,8 @@
       window.scrollTo(0, 0); render();
     } else if (location.hash === HASH) history.replaceState(history.state, '', location.pathname + location.search);
   }
-  if (typeof navigate === 'function' && !navigate.demandV151) {
-    const base = navigate;
-    navigate = function () { const r = base.apply(this, arguments); sync(); return r; };
-    navigate.demandV151 = true;
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик navigate:after вместо обёртки navigate. */
+  gimmiCore.hooks.on('navigate:after', () => sync(), { order: 130, module: 'demand-v151' });
   /* ГИММИ 158 (AUDIT-087): «Мой спрос» (покупки, повтор желания, гарантии) открывается и из «Моих дел». */
   gimmiCore.actions.on('open-demand-v158', () => window.openDemandV151());
   window.openDemandV151 = () => {

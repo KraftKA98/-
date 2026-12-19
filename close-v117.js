@@ -163,14 +163,10 @@
     const anchor = host.querySelector('.request-actions-v49') || host.querySelector('#requestOffers')?.previousElementSibling;
     if (anchor) anchor.before(box); else host.append(box);
   }
-  if (typeof showRequest === 'function') {
-    const base = showRequest;
-    showRequest = function (id) {
-      const result = base.apply(this, arguments);
-      for (const delay of [0, 360, 950]) setTimeout(() => { decorateWish(id).catch(() => {}); }, delay);
-      return result;
-    };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest. */
+  gimmiCore.hooks.on('request:shown', ({ id }) => {
+    for (const delay of [0, 360, 950]) setTimeout(() => { decorateWish(id).catch(() => {}); }, delay);
+  }, { order: 130, module: 'close-v117' });
 
   /* ---------- Владелец площадки: сводка причин за период ---------- */
   const iso = date => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);

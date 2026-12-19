@@ -203,10 +203,8 @@
       if (location.hash === HASH) history.replaceState(history.state, '', location.pathname + location.search);
     }
   }
-  if (typeof navigate === 'function') {
-    const base = navigate;
-    navigate = function () { const result = base.apply(this, arguments); sync(); return result; };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик navigate:after вместо обёртки navigate. */
+  gimmiCore.hooks.on('navigate:after', () => sync(), { order: 110, module: 'sellers-v100' });
   window.openSellersV100 = () => { if (!isOpen()) navigate('sellers'); };
   window.addEventListener('hashchange', () => {
     if (location.hash === HASH && !isOpen()) navigate('sellers');

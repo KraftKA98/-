@@ -17,10 +17,8 @@
   const cache = new Map(), viewed = new Set();
   let current = null, timer = 0, busy = false;
 
-  if (typeof showRequest === 'function') {
-    const base = showRequest;
-    showRequest = function (id) { current = id; const r = base.apply(this, arguments); schedule(); return r; };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest. */
+  gimmiCore.hooks.on('request:shown', ({ id }) => { current = id; schedule(); }, { order: 170, module: 'shops-v148' });
   function schedule() { clearTimeout(timer); timer = setTimeout(render, 300); }
   const hasOffers = id => typeof offers !== 'undefined' && Array.isArray(offers) && offers.some(o => o.request_id === id);
 

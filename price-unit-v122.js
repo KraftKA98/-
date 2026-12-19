@@ -360,14 +360,8 @@
     syncOfferForm(form);
     for (const delay of [300, 1200]) setTimeout(() => { if (form.isConnected) syncOfferForm(form); }, delay);   // кнопки быстрых сумм и условия торгов появляются позже
   }
-  if (typeof openOffer === 'function') {
-    const base = openOffer;
-    openOffer = function (id) {
-      const result = base.apply(this, arguments);
-      try { mountOfferForm(id); } catch (error) { console.warn('ГИММИ 122: форма единицы цены не подключена', error); }
-      return result;
-    };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик offer:opened вместо обёртки openOffer. */
+  gimmiCore.hooks.on('offer:opened', ({ id }) => mountOfferForm(id), { order: 140, module: 'price-unit-v122' });
   let activePlan = null;                                          // расчёт отправляемой формы: его строки попадут в описание
   if (typeof offerDescription === 'function') {
     const base = offerDescription;

@@ -198,8 +198,8 @@
   };
   const baseProfile = renderProfile;
   renderProfile = function () { const result = baseProfile.apply(this, arguments); void hint(); return result; };
-  const baseRefresh = refreshAll;
-  refreshAll = function () { return Promise.resolve(baseRefresh.apply(this, arguments)).then(async result => { await checkGate(); return result; }); };
+  /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll; проверка входа второго шага ожидается до следующих подписчиков. */
+  gimmiCore.hooks.on('refresh:done', () => checkGate(), { order: 150, module: 'mfa-v144' });
 
   document.addEventListener('click', event => {
     const t = event.target;

@@ -307,19 +307,11 @@
 
   /* ---------- Подключение к сайту ---------- */
   function wire() {
-    if (typeof refreshAll === 'function' && !refreshAll.__liveV151) {
-      const base = refreshAll;
-      const wrapped = async function () { try { return await base.apply(this, arguments); } finally { lastSyncAt = Date.now(); } };
-      wrapped.__liveV151 = true;
-      // eslint-disable-next-line no-global-assign
-      refreshAll = wrapped;
-    }
-    if (typeof showRequest === 'function' && !showRequest.__liveV151) {
-      const base = showRequest;
-      const wrapped = function (id) { const result = base.apply(this, arguments); try { if (me()) watchWish(String(id || '')); } catch { /* без канала желания */ } return result; };
-      wrapped.__liveV151 = true;
-      // eslint-disable-next-line no-global-assign
-      showRequest = wrapped;
+    /* ГИММИ 159 (AUDIT-023): подписчики хуков вместо обёрток refreshAll и showRequest. */
+    if (!wire.hooked) {
+      wire.hooked = true;
+      gimmiCore.hooks.on('refresh:done', () => { lastSyncAt = Date.now(); }, { order: 190, module: 'live-v151' });
+      gimmiCore.hooks.on('request:shown', ({ id }) => { if (me()) watchWish(String(id || '')); }, { order: 210, module: 'live-v151' });
     }
     const overlay = el('overlay');
     if (overlay && typeof MutationObserver === 'function') new MutationObserver(() => { if (!overlay.classList.contains('show') && wishChannel) dropWish(); }).observe(overlay, { attributes: true, attributeFilter: ['class'] });

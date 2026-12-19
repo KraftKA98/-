@@ -189,16 +189,13 @@
       if (r.buyer_id === me()) void mountFunnel(id); else void mountDecline(id);
     }, 120);
   }
-  if (typeof showRequest === 'function' && !showRequest.insightV151) {
-    const base = showRequest;
-    showRequest = function (id) { const out = base.apply(this, arguments); try { if (typeof id === 'string') track(id, 'open'); } catch { /* учёт необязателен */ } onView(); return out; };
-    showRequest.insightV151 = true;
-  }
-  if (typeof openOffer === 'function' && !openOffer.insightV151) {
-    const base = openOffer;
-    openOffer = function (id) { try { if (typeof id === 'string') track(id, 'interest'); } catch { /* учёт необязателен */ } return base.apply(this, arguments); };
-    openOffer.insightV151 = true;
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest. */
+  gimmiCore.hooks.on('request:shown', ({ id }) => {
+    try { if (typeof id === 'string') track(id, 'open'); } catch { /* учёт необязателен */ }
+    onView();
+  }, { order: 180, module: 'insight-v151' });
+  /* ГИММИ 159 (AUDIT-023): подписчик offer:open вместо обёртки openOffer. */
+  gimmiCore.hooks.on('offer:open', ({ id }) => { if (typeof id === 'string') track(id, 'interest'); }, { order: 180, module: 'insight-v151' });
   if (typeof socialToggleFavorite === 'function' && !socialToggleFavorite.insightV151) {
     const base = socialToggleFavorite;
     socialToggleFavorite = function (id) { try { if (typeof id === 'string' && typeof favorites !== 'undefined' && !favorites.has(id)) track(id, 'interest'); } catch { /* учёт необязателен */ } return base.apply(this, arguments); };

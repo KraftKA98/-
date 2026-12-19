@@ -100,10 +100,8 @@
     }
     return result;
   };
-  const baseRefresh = refreshAll;
-  refreshAll = function () {
-    return Promise.resolve(baseRefresh.apply(this, arguments)).then(async result => { if (pending()) await resume(); return result; });
-  };
+  /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll; следующие подписчики ждут возобновления удаления. */
+  gimmiCore.hooks.on('refresh:done', async () => { if (pending()) await resume(); }, { order: 130, module: 'deletion-reauth-v133' });
   const baseLanding = deletionLandingV31;
   deletionLandingV31 = function () { if (baseLanding()) return true; if (pending()?.owner === user?.id && user) { void resume(); return true; } return false; };
   document.addEventListener('click', event => {

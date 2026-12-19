@@ -240,14 +240,10 @@
       return result;
     };
   }
-  if (typeof showRequest === 'function') {
-    const base = showRequest;
-    showRequest = function (id) {
-      const result = base.apply(this, arguments);
-      for (const delay of [0, 340, 920]) setTimeout(() => { decorateWish(id).catch(() => {}); }, delay);
-      return result;
-    };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest. */
+  gimmiCore.hooks.on('request:shown', ({ id }) => {
+    for (const delay of [0, 340, 920]) setTimeout(() => { decorateWish(id).catch(() => {}); }, delay);
+  }, { order: 140, module: 'match-v117' });
   let lastUser = null;
   setInterval(() => { const now = typeof user !== 'undefined' && user ? user.id : null; if (now !== lastUser) { lastUser = now; cache.clear(); } }, 1500);
   window.gimiMatchV117 = { loadWish, decorateWish };

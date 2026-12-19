@@ -146,6 +146,6 @@
     };
   }
 
-  const baseRefresh = refreshAll;
-  refreshAll = function () { return Promise.resolve(baseRefresh.apply(this, arguments)).then(result => { if (!user || checkedFor && checkedFor !== user.id) { dropBar(); checkedFor = ''; } setTimeout(() => void check(), 1200); return result; }); };
+  /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
+  gimmiCore.hooks.on('refresh:done', () => { if (!user || checkedFor && checkedFor !== user.id) { dropBar(); checkedFor = ''; } setTimeout(() => void check(), 1200); }, { order: 180, module: 'consent-v157' });
 })();

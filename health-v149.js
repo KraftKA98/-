@@ -33,12 +33,11 @@ document.addEventListener('error',e=>{if(e.target?.matches?.('img[data-request-p
 addEventListener('error',e=>{if(e.message)sampleV149('app',0,true)});
 addEventListener('unhandledrejection',()=>sampleV149('app',0,true));
 let catalogStart149=null;
-const baseNavigate149=navigate;
-navigate=function(p){
+/* ГИММИ 159 (AUDIT-023): подписчик navigate:before вместо обёртки navigate. */
+gimmiCore.hooks.on('navigate:before',({page})=>{
  const at153=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>window.measure153?.('View',performance.now()-at153)));
- if(p==='catalog')catalogStart149=performance.now();
- return baseNavigate149.apply(this,arguments);
-};
+ if(page==='catalog')catalogStart149=performance.now();
+},{order:100,module:'health-v149'});
 function catalogDone149(){
  if(catalogStart149===null||mode!=='catalog'||!requestsReadyV138||pagesV138.get('catalog')?.busy||catalogGroupBusyV60)return;
  const start=catalogStart149;

@@ -20,7 +20,7 @@
 - Фоновые задачи базы — диспетчер `gimmi_ops_v151` (таблица `tasks`), а не новые расписания pg_cron или GitHub.
 
 ## Как писать новый код
-- Новое поведение после показа карточки, экрана и т. п. — подписчик `gimmiCore.hooks.on('request:shown', fn)`, а не новая обёртка глобальной функции (`showRequest = function…`).
+- Новое поведение после показа карточки, экрана и т. п. — подписчик `gimmiCore.hooks.on('request:shown', fn)`, а не новая обёртка глобальной функции (`showRequest = function…`). Точки ядра: `request:shown`, `refresh:done`, `offer:open`/`offer:opened`, `navigate:before`/`navigate:after`, `catalog:before`/`catalog:after`, `modal:closed`. Переопределять `showRequest`, `refreshAll`, `openOffer`, `navigate`, `renderCatalog` нельзя (счётчик `coreOverrides` = 0).
 - Кнопки в новых шаблонах — `data-action="имя"` + `gimmiCore.actions.on('имя', fn)`, а не `onclick`.
 - Разметка из данных — `gimmiCore.html` с автоматическим экранированием или `gimmiCore.esc`.
 - Вызовы сервера — `db.rpc` (кэш и схлопывание в `data-v151.js`) или `gimmiCore.rpc` (тайм-аут, повтор).

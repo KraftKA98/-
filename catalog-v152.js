@@ -4,14 +4,10 @@
   let work = null;
   const load = () => work || (work = gimmiCore.lazy('catalog-feed-v152.js').catch(error => { work = null; throw error; }));
   window.catalogV152 = { load };
-  if (typeof renderCatalog === 'function') {
-    const base = renderCatalog;
-    renderCatalog = function () {
-      const out = base.apply(this, arguments);
-      if (!window.catalogFeedV152 && typeof mode !== 'undefined' && mode === 'catalog') load().catch(() => {});
-      return out;
-    };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик catalog:after вместо обёртки renderCatalog. */
+  gimmiCore.hooks.on('catalog:after', ctx => {
+    if (!ctx.error && !window.catalogFeedV152 && typeof mode !== 'undefined' && mode === 'catalog') load().catch(() => {});
+  }, { order: 200, module: 'catalog-v152' });
   function intent(event) {
     if(!work && event.target.closest?.('[data-page="catalog"],[data-work="catalog"]'))load().catch(()=>{});
   }

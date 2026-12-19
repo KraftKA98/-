@@ -526,14 +526,8 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else setTimeout(start, 0);
   /* CL2-FIX-12: общее обновление данных (кнопка «Обновить», возврат к экрану) сбрасывает и статусы сделок — иначе
      у покупателя до 2 минут висит «Осталось подтверждение второй стороны». */
-  if (typeof root.refreshAll === 'function') {
-    const baseRefresh = root.refreshAll;
-    root.refreshAll = async function () {
-      const out = await baseRefresh.apply(this, arguments);
-      try { if (me()) { stale(); void load(true); } } catch { /* необязательно */ }
-      return out;
-    };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
+  root.gimmiCore.hooks.on('refresh:done', () => { if (me()) { stale(); void load(true); } }, { order: 120, module: 'clarity-v121' });
 
   root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);

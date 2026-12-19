@@ -122,10 +122,6 @@ async function backToSupportV138(staff,id) {
     url.searchParams.delete('notice');history.replaceState(history.state,'',url);
     receive(id);
   }
-  const base=refreshAll;
-  refreshAll=async function(...args){
-    const result=await base.apply(this,args);
-    if(pending && user && result!==false)void follow();
-    return result;
-  };
+  /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
+  gimmiCore.hooks.on('refresh:done',({result})=>{if(pending && user && result!==false)void follow()},{order:140,module:'ux-v138'});
 })();

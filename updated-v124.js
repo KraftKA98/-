@@ -457,14 +457,8 @@
       } catch { return html; }
     };
   }
-  if (typeof showRequest === 'function') {
-    const base = showRequest;
-    showRequest = function (id) {
-      const result = base.apply(this, arguments);
-      try { if (enter(id)) loadState(id, { user: true }); } catch (e) { reportError('caught_error', 'updated-v124', 'showRequest', e); }
-      return result;
-    };
-  }
+  /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest. */
+  gimmiCore.hooks.on('request:shown', ({ id }) => { if (enter(id)) loadState(id, { user: true }); }, { order: 150, module: 'updated-v124' });
   if (typeof closeModal === 'function') {
     const base = closeModal;
     closeModal = function () {

@@ -39,6 +39,9 @@
     return (typeof ready === 'function' ? work.then(() => { const value = ready(); if (!value) throw new Error('Раздел не загрузился'); return value; }) : work).catch(stale);
   }
 
+  /* ГИММИ 159 (AUDIT-017): медленная сеть или режим экономии трафика — фоновые догрузки (голос, города) не запускаются,
+     разделы грузятся только по действию человека. */
+  const slowNet = () => { const c = navigator.connection; return !!c && (c.saveData === true || /(^|-)2g$|^3g$/.test(String(c.effectiveType || ''))); };
   const network = error => !!error && !error.code && (error instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network/i.test(String(error.message || error)));
   function deadline(promise, ms) {
     let timer;
@@ -118,6 +121,13 @@
     run(name, ctx) {
       for (const item of [...(hookMap.get(name) || [])]) {
         try { item.fn(ctx); } catch (error) { report('hook:' + name, item.module || 'hooks', error); }
+      }
+    },
+    /* ГИММИ 159 (AUDIT-023): по очереди с ожиданием — для точек, где следующий шаг ждёт асинхронного подписчика
+       (после refreshAll: проверка двухфакторной защиты, возобновление удаления аккаунта). Ошибка подписчика не прерывает остальных. */
+    async runAsync(name, ctx) {
+      for (const item of [...(hookMap.get(name) || [])]) {
+        try { await item.fn(ctx); } catch (error) { report('hook:' + name, item.module || 'hooks', error); }
       }
     },
     count(name) { return (hookMap.get(name) || []).length; },
@@ -204,5 +214,5 @@
     }, { once: true }));
   }
 
-  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();
