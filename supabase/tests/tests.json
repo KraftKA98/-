@@ -36,6 +36,8 @@
     "voice_v157_test.sql",
     "rebuy_v157_test.sql",
     "security_v158_test.sql",
+    "ux_v158_test.sql",
+    "dbperf_v158_test.sql",
     "market_v156_test.sql",
     "pure_v153_test.sql",
     "safety_v151_test.sql",

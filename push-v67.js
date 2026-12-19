@@ -104,9 +104,10 @@
   modal = function (html) {
     const result = modalBase.apply(this, arguments);
     if (user && /Уведомления/.test(String(html?.title || ''))) {
-      const head = document.querySelector('#modal .modalhead');
-      if (head && !document.getElementById('pushRowV67')) {
-        head.insertAdjacentHTML('afterend', '<section id="pushRowV67" class="push-row-v67" aria-live="polite"><p class="small muted">Проверяем уведомления на устройстве…</p></section>');
+      const head = document.querySelector('#modal .modalhead'), box = document.getElementById('modal');
+      if (head && box && !document.getElementById('pushRowV67')) {
+        /* ГИММИ 158 (AUDIT-084): сначала события, настройки — внизу, в свёрнутом блоке. */
+        box.insertAdjacentHTML('beforeend', '<details class="notice-settings-v158"><summary>Настройки уведомлений</summary><section id="pushRowV67" class="push-row-v67" aria-live="polite"><p class="small muted">Проверяем уведомления на устройстве…</p></section></details>');
         renderRow();
         /* CL2-BIZ-02: под строкой уведомлений на устройстве — настройки писем на почту. */
         document.getElementById('pushRowV67')?.insertAdjacentHTML('afterend', '<section id="mailPrefsV157" class="push-row-v67" aria-live="polite"></section>');

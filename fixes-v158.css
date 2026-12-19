@@ -1,0 +1,62 @@
+/* ГИММИ 158 (AUDIT-3, партия 3): исправления сценариев. */
+
+/* AUDIT-029: оценка отзыва — пять звёзд по 44 px, без значения по умолчанию. Порядок в разметке 5…1, на экране 1…5. */
+.review-stars-v158{border:0;padding:0;margin:0 0 12px}
+.stars-v158{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}
+.stars-v158 label{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;cursor:pointer;font-size:28px;line-height:1;color:var(--line,#cfd8d2)}
+.stars-v158 input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.stars-v158 label:has(input:checked),.stars-v158 label:has(input:checked)~label{color:#e2a300}
+.stars-v158 label:has(input:focus-visible){outline:2px solid var(--green,#2f7d57);outline-offset:2px}
+
+/* AUDIT-033: «Написать» и «Выбрать продавца» рядом, одинакового веса. */
+.card-primary-v34.pair-v158{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card-primary-v34.pair-v158>.btn{margin:0;min-height:44px}
+
+/* AUDIT-038: опрос «Порекомендуешь ГИММИ?» не перекрывает открытые окна (переписку, сравнение, желание)
+   и возвращается сам после закрытия; шкала 0–10 — в одну строку на любом телефоне. */
+body:has(.overlay.show) .v156-nps,body:has(#overlay.show) .v156-nps,body:has(dialog[open]) .v156-nps{display:none}
+.v156-nps .v156-scale{grid-template-columns:repeat(11,minmax(0,1fr));gap:3px}
+.v156-nps .v156-scale button{min-height:44px}
+@media (max-width:420px){.v156-nps .v156-scale{gap:2px}.v156-nps .v156-scale button{font-size:14px;border-radius:8px}}
+
+/* AUDIT-083: «Что дальше» после публикации желания. */
+.published-v158{display:grid;gap:6px;margin:0 0 12px;padding:14px;border-radius:16px;background:var(--mint,#eef6f0);border:1px solid var(--line,#d6e5da)}
+.published-v158 strong{font-size:16px}
+.published-v158 p{margin:0}
+.published-acts-v158{display:flex;flex-wrap:wrap;gap:8px}
+.published-acts-v158 .btn{min-height:44px;margin:0}
+
+/* AUDIT-084: настройки уведомлений — под событиями, свёрнуты. */
+.notice-settings-v158{margin-top:14px;border-top:1px solid var(--line,#e2ddcf);padding-top:8px}
+.notice-settings-v158>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+
+/* AUDIT-100: подписи на светлых подложках — не ниже 4,5:1 (WCAG AA). */
+.offer-summary-v50 dl dt,.offer-summary-v50 dt{color:#5f6b60}
+.buyer-identity-v50 small{color:#5f6b60}
+.ticker-v64>strong{color:#5b6a3f}
+
+/* AUDIT-101: области нажатия — не меньше 44 px (кнопка закрытия окна, «шапки» раскрывающихся блоков, строки с флажками). */
+.modalhead .close,.modalhead .back-arrow-v50{min-width:44px;min-height:44px}
+details>summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer}
+label.growth-check{min-height:44px;align-items:center}
+label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
+
+/* AUDIT-136: поля ввода на телефоне — 16 px, иначе iOS увеличивает страницу при фокусе. */
+@media (max-width:760px){input.field,select.field,textarea.field,#homeFeedSearch,#homeCityV231,#homeMinV231,#homeMaxV231,#wishInputV64{font-size:16px}}
+
+/* AUDIT-099: ошибка входа под полем и кнопка «показать пароль». */
+.password-wrap-v158{position:relative}
+.password-wrap-v158 .field{padding-right:52px}
+.password-eye-v158{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:transparent;cursor:pointer;font-size:18px;opacity:.7}
+.password-eye-v158[aria-pressed=true]{opacity:1}
+.field-error-v158{margin:6px 0 0;color:#b3261e;font-size:14px}
+.field[aria-invalid=true]{border-color:#b3261e}
+
+/* AUDIT-146: на экранах до 360 px подписи нижнего меню не слипаются и не выходят за свою область. */
+@media (max-width:360px){
+  nav.bottom{padding-left:2px;padding-right:2px;grid-template-columns:repeat(2,minmax(0,1fr)) 52px repeat(2,minmax(0,1fr))}
+  .bottom .nav{min-width:0;letter-spacing:-.02em}
+}
+
+/* AUDIT-090: под полем «Хочу» — три правдивых факта о сервисе. */
+.hero-facts-v158{margin:8px 0 0;font-size:14px;line-height:1.4;color:#5f6b60}

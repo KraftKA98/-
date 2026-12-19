@@ -427,6 +427,7 @@
   }
 
   /* Смена аккаунта: чужие данные о наличии не остаются в памяти. */
-  setInterval(fresh, 1500);
+  document.addEventListener('gimmi:account', () => setTimeout(fresh, 0));
+  setInterval(fresh, 10000); /* ГИММИ 158 (AUDIT-027): смена аккаунта — по событию, опрос только страховка */
   window.gimiAvailabilityV119 = { want, loadRequest, period, state: id => { fresh(); return cache.get(id) || null; }, get unavailable() { return unavailable; } };
 })();

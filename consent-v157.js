@@ -37,7 +37,7 @@
     if (!header) return;
     const box = document.createElement('div');
     box.className = 'consent-bar-v157'; box.dataset.consentBarV157 = ''; box.setAttribute('role', 'status');
-    box.innerHTML = '<span>Мы обновили документы ГИММИ. Посмотрите и примите новую редакцию.</span><button type="button" class="btn" data-consent-open-v157>Посмотреть</button><button type="button" class="consent-x-v157" data-consent-later-v157 aria-label="Напомнить позже">×</button>';
+    box.innerHTML = '<span>Мы обновили документы ГИММИ. Посмотри и прими новую редакцию.</span><button type="button" class="btn" data-consent-open-v157>Посмотреть</button><button type="button" class="consent-x-v157" data-consent-later-v157 aria-label="Напомнить позже">×</button>';
     box.querySelector('[data-consent-open-v157]').addEventListener('click', () => prompt(id, pending));
     box.querySelector('[data-consent-later-v157]').addEventListener('click', () => { setLater(id); box.remove(); });
     header.after(box);

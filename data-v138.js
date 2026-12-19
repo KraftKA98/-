@@ -62,8 +62,9 @@ async function passwordWarningV138(password) {
     const rows=(await response.text()).trim().split(/\r?\n/);
     if(!rows.length || rows.some(line=>!/^[0-9A-F]{35}:\d+$/i.test(line)))throw Error();
     const leaked=rows.some(line=>line.slice(0,35).toUpperCase()===hash.slice(5) && Number(line.slice(36))>0);
-    return leaked?'Этот пароль встречался в утечках. Придумайте другой, уникальный пароль.':'';
-  }catch{return 'Проверка пароля временно недоступна. Повтори попытку через минуту.'}
+    return leaked?'Этот пароль встречался в утечках. Придумай другой, уникальный пароль.':'';
+  // ГИММИ 158 (AUDIT-028): сбой проверки не мешает регистрации — блокирует только подтверждённая утечка.
+  }catch(e){gimmiCore.report('password_check_unavailable','data-v138',e);return ''}
   finally{clearTimeout(timer)}
 }
 

@@ -2,8 +2,12 @@
 
 /* ---------- Шрифты ---------- */
 @font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:swap;src:url("./fonts/manrope-cyrillic-wght-normal.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:swap;src:url("./fonts/manrope-latin-wght-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Playfair Display";font-style:italic;font-weight:400 900;font-display:swap;src:url("./fonts/playfair-display-cyrillic-wght-italic.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:swap;src:url("./fonts/manrope-latin-wght-normal.woff2") format("woff2");unicode-range:U+0000-001F,U+0041-005A,U+0061-007A,U+007F-009F,U+00A1-00A8,U+00AA,U+00AC-00AF,U+00B1-00B6,U+00B8-00BA,U+00BC-00D6,U+00D8-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-200F,U+2015-2017,U+201F-2021,U+2023-2025,U+2027-206F,U+20AC,U+2122,U+2191,U+2193,U+2215,U+FEFF,U+FFFD}
+/* ГИММИ 158 (AUDIT-121): цифры и знаки — отдельный файл 9,9 КБ, латиница грузится только при латинских буквах на экране */
+@font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:swap;src:url("./fonts/manrope-core-v158.woff2") format("woff2");unicode-range:U+0020-0040,U+005B-0060,U+007B-007E,U+00A0,U+00A9,U+00AB,U+00B0,U+00B7,U+00BB,U+00D7,U+2010-2014,U+2018-201E,U+2022,U+2026,U+2212}
+@font-face{font-family:"Playfair Display";font-style:italic;font-weight:400 900;font-display:swap;src:url("./fonts/playfair-display-cyrillic-wght-italic.woff2") format("woff2");unicode-range:U+0301,U+0400-042F,U+0433-0434,U+0437-0438,U+043A,U+043C-043D,U+0441,U+0443-044A,U+044C-045F,U+0490-0491,U+04B0-04B1,U+2116}
+/* ГИММИ 158 (AUDIT-121): буквы заголовков «пожелай» и «твой выбор» — файл 4,1 КБ; остальной текст курсивом догружает полный файл */
+@font-face{font-family:"Playfair Display";font-style:italic;font-weight:400 900;font-display:swap;src:url("./fonts/playfair-title-v158.woff2") format("woff2");unicode-range:U+0430-0432,U+0435-0436,U+0439,U+043B,U+043E-0440,U+0442,U+044B}
 @font-face{font-family:"Playfair Display";font-style:italic;font-weight:400 900;font-display:swap;src:url("./fonts/playfair-display-latin-wght-italic.woff2") format("woff2");unicode-range:U+0000-001F,U+0041-009F,U+00A1-00FF}
 @font-face{font-family:"Playfair Display";font-style:italic;font-weight:400 900;font-display:swap;src:url("./fonts/playfair-punctuation-v155.woff2") format("woff2");unicode-range:U+0020-0040,U+00A0,U+2000-206F}
 

@@ -454,7 +454,7 @@
     if (id !== lastUser) { lastUser = id; clearTimeout(restoreTimer); if (id) restore(id); }
   };
   document.addEventListener('gimmi:account', () => setTimeout(tickV157, 0));
-  setInterval(tickV157, 2000);
+  setInterval(tickV157, 10000); /* ГИММИ 158 (AUDIT-027): смена аккаунта — по событию, опрос только страховка */
   if (lastUser) restore(lastUser);
 
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });

@@ -378,6 +378,13 @@
     const id = (probe.getAttribute('onclick').match(UUID) || [])[0], row = id && st.deals.get(id);
     let block = panel.querySelector(':scope > section.deal-state-v121');
     if (!row) { if (block && !st.loading) block.remove(); return; }
+    /* ГИММИ 158 (AUDIT-031): сводка статусов отстаёт от открытой сделки — не показываем противоречивую подсказку, перечитываем. */
+    const flowStage = panel.dataset.flowStage, flowAgreed = panel.dataset.flowAgreed;
+    if (flowStage && (row.stage !== flowStage || (flowAgreed && flowAgreed !== Boolean(row.buyer_agreed) + '|' + Boolean(row.seller_agreed)))) {
+      if (block) block.remove();
+      if (!st.loading && Date.now() - st.at > 3000) load(true);
+      return;
+    }
     const local = list('deals').find(d => d.id === id), request = requestOf(row.request_id), ctx = dealContext(local, request); ctx.period = period(row.expected_from, row.expected_to);
     /* Этап на экране мог обновиться раньше, чем перечитаны состояния: тогда ждём свежих данных. */
     const shown = (panel.dataset.flowRevision || '') + '|' + next.textContent.length;

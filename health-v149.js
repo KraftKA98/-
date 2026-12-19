@@ -9,7 +9,9 @@ function sampleV149(task,ms,error=false){
   if(n>=1)return;
   sampleTotals149.set(key,n+1);
   const device=/Android/.test(navigator.userAgent)?'android':/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'ios':matchMedia('(pointer:fine)').matches?'desktop':'other';
-  setTimeout(()=>{void marketV149('sample',{task,device,ms:Math.max(0,Math.round(ms/10)*10),error}).catch(()=>{})},1500);
+  // ГИММИ 158 (AUDIT-120): у гостя замер уходит не на первом экране, а через 12 с в простое — меньше запросов при старте.
+  const wait=typeof user!=='undefined'&&user?1500:12000;
+  setTimeout(()=>{const go=()=>{void marketV149('sample',{task,device,ms:Math.max(0,Math.round(ms/10)*10),error}).catch(()=>{})};typeof requestIdleCallback==='function'?requestIdleCallback(go,{timeout:5000}):go()},wait);
  }catch{}
 }
 function timeMessagesV149(base,action){

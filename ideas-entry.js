@@ -62,7 +62,7 @@
       try {
         const host = document.getElementById('profileContent');
         if (host && !me() && typeof configured !== 'undefined' && configured && !host.querySelector('[data-ideas-guest-v126]')) {
-          host.insertAdjacentHTML('beforeend', `<div class="card ideas-guest-v126" data-ideas-guest-v126><h3>Идеи для ГИММИ</h3><p class="muted">Посмотрите, что предлагают улучшить другие. Читать можно без входа; чтобы предложить идею или проголосовать, понадобится аккаунт.</p><button type="button" class="btn ghost block" data-ideas-entry-v126 onclick="gimiIdeasV126.open()">${ENTRY}</button></div>`);
+          host.insertAdjacentHTML('beforeend', `<div class="card ideas-guest-v126" data-ideas-guest-v126><h3>Идеи для ГИММИ</h3><p class="muted">Посмотри, что предлагают улучшить другие. Читать можно без входа; чтобы предложить идею или проголосовать, понадобится аккаунт.</p><button type="button" class="btn ghost block" data-ideas-entry-v126 onclick="gimiIdeasV126.open()">${ENTRY}</button></div>`);
         }
       } catch { /* профиль без дополнительной кнопки */ }
       return result;

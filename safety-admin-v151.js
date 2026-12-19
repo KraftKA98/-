@@ -133,7 +133,7 @@ ${st.test ? (st.test.length ? st.test.map(x => `<p class="sa-frag-v151"><b>${h(x
     if (t.dataset.saOpenV151) { adminViewRequest(t.dataset.saOpenV151); return; }
     if (t.dataset.saDecideV151) {
       const item = t.closest('[data-sa-item-v151]'), reason = (item?.querySelector('.sa-reason-v151')?.value || '').trim(), decision = t.dataset.saDecideV151;
-      if (decision === 'reject' && reason.length < 5) { say('Укажите причину отклонения — её увидит автор'); item?.querySelector('.sa-reason-v151')?.focus(); return; }
+      if (decision === 'reject' && reason.length < 5) { say('Укажи причину отклонения — её увидит автор'); item?.querySelector('.sa-reason-v151')?.focus(); return; }
       void act(t, () => rpc('decide', { id: Number(t.dataset.id), decision, reason }), decision === 'approve' ? 'Одобрено, автор получил уведомление' : 'Отклонено, автор получил уведомление');
       return;
     }

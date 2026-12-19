@@ -47,9 +47,11 @@
     if (event.defaultPrevented || event.isComposing || !overlay.classList.contains('show')) return;
     if (event.key === 'Escape') {
       // Never discard an unsent edit, an active chat, or a nested popup.
-      if (!viewCurrentV50?.key?.startsWith('request:') ||
-          dialog.querySelector('form,[aria-expanded="true"],[role="dialog"],details[open]') ||
-          document.querySelector('dialog[open],.photo-viewer.show')) return;
+      // ГИММИ 158 (AUDIT-099): окно входа тоже закрывается — в нём нечего терять.
+      const auth = dialog.querySelector('form[onsubmit^="authSubmit"]');
+      if (document.querySelector('dialog[open],.photo-viewer.show')) return;
+      if (!auth && (!viewCurrentV50?.key?.startsWith('request:') ||
+          dialog.querySelector('form,[aria-expanded="true"],[role="dialog"],details[open]'))) return;
       event.preventDefault();
       closeModal();
     }

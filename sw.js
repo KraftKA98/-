@@ -9,7 +9,7 @@
      в кэше нет — как раньше, сначала сеть;
    • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
      другие страницы — offline.html. */
-const VERSION = 'gimi-pwa-69e2f4ebc13888a1';
+const VERSION = 'gimi-pwa-460f0199f3fcf10f';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 /* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
 const BUNDLE = /(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-2\.119\.2\.js|fonts\/[\w.-]+\.woff2)/g;
@@ -134,7 +134,10 @@ self.addEventListener('fetch', event => {
       const hit = await cache.match(request);
       if (hit) return hit;
       const response = await fetch(request);
-      if (response.ok && !response.redirected && !htmlOf(response)) {
+      /* ГИММИ 158 (AUDIT-081): раздел по требованию от другой сборки (старая вкладка после выпуска) не кладём в кэш:
+         GitHub Pages отдаёт новый файл под старым номером, и он навсегда остался бы под чужим ключом. */
+      const foreign = LAZY.test(url.pathname) && url.search !== '?v=' + VERSION.slice('gimi-pwa-'.length);
+      if (!foreign && response.ok && !response.redirected && !htmlOf(response)) {
         cache.put(request, response.clone()).catch(() => {}); // quota must not block a valid response
       }
       return response;

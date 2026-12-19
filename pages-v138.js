@@ -44,7 +44,7 @@ async function firstRequestsV138(valid){
   const offlineCopy=force=>(force||navigator.onLine===false)&&typeof homeBootV156!=='undefined'?homeBootV156.offline?.(user?.id||null):null;
   let data,count,saved=offlineCopy(false),slow=false;
   if(!saved)try{
-    const query=pageQueryV138(db.from('requests').select(requestFieldsV138,{count:'exact'})
+    const query=pageQueryV138(db.from('requests').select(requestFieldsV138,{count:'estimated'})
       .eq('status','open').eq('is_hidden',false).is('expired_at',null).or('expires_at.is.null,expires_at.gt.now')
       .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40));
     const copy=offlineCopy(true);

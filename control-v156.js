@@ -251,7 +251,7 @@
       catch (err) { say(err?.message || 'Не удалось сохранить'); }
       return;
     }
-    if (f.dataset.c156Form === 'search') { const q = String(f.elements.q.value || '').trim(); if (q.length === 1) return say('Введите хотя бы 2 символа'); return search(root, false); } }
+    if (f.dataset.c156Form === 'search') { const q = String(f.elements.q.value || '').trim(); if (q.length === 1) return say('Введи хотя бы 2 символа'); return search(root, false); } }
 
   /* ---------- AUD-064: совпадения фото ---------- */
   function photos(d, status) {

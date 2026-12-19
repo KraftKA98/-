@@ -95,7 +95,7 @@ function rest(who, method, table, params, body, prefer) {
   const t = 'public.' + ident(table), w = where(params);
   if (method === 'GET' || method === 'HEAD') {
     const rows = method === 'HEAD' ? [] : JSON.parse(runAs(who, `select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) from (select ${columns(params.get('select'))} from ${t}${w}${tail(params)}) r`));
-    const count = /count=exact/.test(prefer) ? Number(runAs(who, `select count(*) from ${t}${w}`)) : null;
+    const count = /count=(exact|estimated|planned)/.test(prefer) ? Number(runAs(who, `select count(*) from ${t}${w}`)) : null;
     return { rows, count };
   }
   const returning = `returning *`, wrap = dml => `with done as (${dml} ${returning}) select coalesce(jsonb_agg(to_jsonb(d)), '[]'::jsonb) from (select ${columns(params.get('select'))} from done) d`;

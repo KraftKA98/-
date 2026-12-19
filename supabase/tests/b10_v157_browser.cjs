@@ -51,6 +51,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); openNotificationsV36(); });
     await p.waitForSelector('#mailPrefsV157 [data-mail-kind="offers"]', { timeout: 15000 }).catch(() => null);
     check('уведомления: три переключателя писем, все включены', await p.evaluate(() => [...document.querySelectorAll('#mailPrefsV157 [data-mail-kind]')].filter(x => x.checked).length) === 3);
+    await p.evaluate(() => { const d = document.querySelector('.notice-settings-v158'); if (d) d.open = true; }); // 158: настройки свёрнуты под событиями
     await p.click('#mailPrefsV157 [data-mail-kind="questions"]');
     await p.waitForFunction(() => !document.querySelector('#mailPrefsV157 [data-mail-kind="questions"]').disabled, null, { timeout: 10000 }).catch(() => null);
     check('уведомления: письма о вопросах выключены в базе', one(`select questions from gimmi_mailpref157_private.prefs where user_id=${q(buyer.id)}`) === 'f');

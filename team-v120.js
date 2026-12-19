@@ -434,6 +434,7 @@
     };
   }
 
-  setInterval(fresh, 1500);
+  document.addEventListener('gimmi:account', () => setTimeout(fresh, 0));
+  setInterval(fresh, 10000); /* ГИММИ 158 (AUDIT-027): смена аккаунта — по событию, опрос только страховка */
   window.gimiTeamV120 = { openTasks, openDeal, openBoard, openAssign, state: id => { fresh(); return states.get(id) || null; }, get unavailable() { return unavailable; } };
 })();

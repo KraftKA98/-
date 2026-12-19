@@ -76,6 +76,7 @@
   /* Действия функций с параметром p_action, которые по смыслу только читают или отмечают присутствие: кэш не сбрасывают. */
   const QUIET_ACTIONS = new Set(['heartbeat', 'presence', 'get', 'list', 'load', 'state', 'status', 'meta', 'feed', 'stats', 'summary', 'mine', 'poll', 'sync', 'history',
     'favorites', 'hidden_list', 'block_list', 'inbox', 'capabilities', 'sample', 'actions', 'quota', 'activity']);
+  const QUIET_READ_V158 = /^(?:[a-z_]+_get|get_[a-z_]+|prior|suggest|buyer_reputation|seller_reputation|list_[a-z_]+|[a-z_]+_list|check|lookup|preview|count|counts)$/;
   /* Функции, чей побочный эффект не касается кэшируемых данных: часы сервера, звонки, просмотры, диагностика. */
   const QUIET_RPC = { hochu_request_clock_v248: [], hochu_calls_v38: ['calls'], gimi_wish_view_v143: ['views'], gimi_launch_v62: [], gimmi_home_bootstrap_v156: [],
     /* CL2-FIX-08: учёт визита и UTM-метки не меняют кэшируемые данные — общий кэш не сбрасывается. */
@@ -223,6 +224,8 @@
     if (QUIET_RPC[name]) return invalidateMany(QUIET_RPC[name]);
     const body = parseBody(init), action = String(body?.p_action || '');
     if (action && QUIET_ACTIONS.has(action)) return 0;
+    /* ГИММИ 158 (AUDIT-024): чтения при открытии карточки (…_get, prior, suggest, buyer_reputation) не сбрасывают личный кэш. */
+    if (action && QUIET_READ_V158.test(action)) return 0;
     if (readAction(name, action)) return 0;
     dropBoot();
     return invalidate('*', 'user') + invalidateMany(['requests', 'offers', 'catalog', 'auction']);   // неизвестный побочный эффект: весь личный кэш

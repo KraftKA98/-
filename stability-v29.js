@@ -63,7 +63,7 @@ function refreshSingleFlightV601(){
     // Invalidate the timed-out pass before a retry; late replies cannot paint the UI.
     run.active=false;refreshSequenceV29++;
     if(attempt===0){showLoadFailureV601('Загрузка задерживается. Повторяем попытку…');await new Promise(resolve=>setTimeout(resolve,loadTimingV601.retry));if(refreshFlightV601!==run||!accountCurrentV29(run.stamp))return false;run.active=true;continue}
-    if(typeof recordDiagnosticV62==='function')recordDiagnosticV62(error.name==='LoadTimeoutError'?'feed_timeout':'feed_failure');if(typeof feedFailureV57==='function')feedFailureV57();showLoadFailureV601('Не удалось загрузить желания. Проверь соединение и повтори попытку.');return false;
+    if(typeof recordDiagnosticV62==='function')recordDiagnosticV62(error.name==='LoadTimeoutError'?'feed_timeout':'feed_failure');if(typeof feedFailureV57==='function')feedFailureV57();showLoadFailureV601(navigator.onLine===false?'Нет подключения к интернету. Проверь соединение и повтори попытку.':'ГИММИ сейчас не отвечает. Это на нашей стороне — попробуй через минуту.');/* ГИММИ 158 (AUDIT-143): сбой сервера — не совет «проверь интернет» */return false;
    }
   }
  }).finally(()=>{run.active=false;if(refreshFlightV601===run)refreshFlightV601=null});
