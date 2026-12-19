@@ -183,8 +183,8 @@ end$function$;
 
 -- ── AUDIT-058: дата регистрации ──
 revoke insert, update on public.profiles from authenticated;
-grant insert (id, display_name, city, about, seller_type) on public.profiles to authenticated;
-grant update (display_name, city, about, seller_type) on public.profiles to authenticated;
+grant insert (id, display_name, city, about, seller_type, avatar_path) on public.profiles to authenticated;
+grant update (display_name, city, about, seller_type, avatar_path) on public.profiles to authenticated;
 CREATE OR REPLACE FUNCTION public.gimmi_person_v157(p_user_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql

@@ -38,6 +38,8 @@ begin
   begin update public.profiles set created_at = '2012-01-01' where id = c; ok := false;
   exception when insufficient_privilege then ok := true; end;
   update public.profiles set display_name = 'Тест C2' where id = c;
+  -- Аватар по-прежнему меняется из профиля (колонка avatar_path разрешена).
+  if not has_column_privilege('authenticated', 'public.profiles', 'avatar_path', 'UPDATE') then raise exception 'аватар нельзя сменить'; end if;
   -- AUDIT-063: чужой профиль напрямую не читается, закрытое чужое желание — тоже.
   select count(*) into n from public.profiles;
   reset role;
