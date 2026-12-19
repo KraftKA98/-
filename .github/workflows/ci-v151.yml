@@ -112,7 +112,7 @@ jobs:
           npx playwright install --with-deps chromium webkit firefox
       - name: Проверка старта и навигации при недоступном API
         run: node scripts/ci/performance-v155.cjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: performance-${{ github.sha }}
@@ -126,7 +126,7 @@ jobs:
         run: scripts/ci/run-tests-v151.sh browser
       - name: Отчёт о нестабильных тестах (прошли со второй попытки)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: flaky-tests-${{ github.sha }}
           path: flaky-tests.txt
@@ -134,7 +134,7 @@ jobs:
           retention-days: 30
       - name: Скриншоты
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: screenshots-v151
           path: shots
