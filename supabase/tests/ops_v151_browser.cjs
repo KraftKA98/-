@@ -65,7 +65,7 @@ async function main() {
       const broken = card(p, 'ops-browser-broken');
       check(tag, 'задача с ошибкой показана первой, с текстом ошибки', (await p.locator('#adminOpsV151 [data-ops-task]').first().getAttribute('data-ops-task')) === 'ops-browser-broken'
         && (await broken.innerText()).includes('Функция задачи не найдена'));
-      check(tag, 'перенесённая задача показывает период и описание', (await card(p, 'hochu-calls-clean-v38').innerText()).includes('каждую минуту'));
+      check(tag, 'перенесённая задача показывает период и описание', (await card(p, 'hochu-calls-clean-v38').innerText()).includes('каждые 10 мин')); // 158 (AUDIT-127): очистка звонков — раз в 10 минут
       check(tag, 'очередь: невыполненное и ожидающее задания', await p.locator('#adminOpsV151 [data-ops-job]').count() >= 2);
       check(tag, 'нет горизонтальной прокрутки', await noScroll(p));
       if (SHOTS) { const f = path.join(SHOTS, `${size.desktop ? 'd1280' : 'm390'}-${dark ? 'dark' : 'light'}-owner.png`); await p.screenshot({ path: f, fullPage: false }); shots.push(f); }

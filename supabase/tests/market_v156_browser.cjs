@@ -175,7 +175,7 @@ async function control(browser, size, people, d) {
   await tab.click();
   await p.waitForSelector('#adminControlV156 [data-c156-tab]', { timeout: 15000 });
   // 157.9: + «Без предложений», «Продавцы», «Удержание» (CL2-ADM-02, ADM-05).
-  check(tag, 'десять разделов', await p.locator('#adminControlV156 [data-c156-tab]').count() === 10);
+  check(tag, 'одиннадцать разделов (158: «Рынок», AUDIT-110)', await p.locator('#adminControlV156 [data-c156-tab]').count() === 11);
   const wait = sel => p.waitForSelector(sel, { timeout: 12000 }).then(() => true).catch(() => false);
   const go = async k => { await p.click(`#adminControlV156 [data-c156-tab="${k}"]`); await p.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {}); await p.waitForTimeout(300); };
   await go('funnel');
