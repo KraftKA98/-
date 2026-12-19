@@ -148,6 +148,9 @@ function makePage({ elements = {} } = {}) {
   const baseline = [readFileSync(path.join(ROOT, 'supabase/schema/baseline-v150.1.sql'), 'utf8'), ...readdirSync(migDir).filter(f => f.endsWith('.sql')).sort().map(f => readFileSync(path.join(migDir, f), 'utf8'))].join('\n');
   const notStable = g.readRpc.filter(name => { const all = [...baseline.matchAll(new RegExp('CREATE (?:OR REPLACE )?FUNCTION "?(?:public"?\\.)?"?' + name + '"?\\s*\\([\\s\\S]*?AS \\$', 'gi'))]; const m = all[all.length - 1]; return !m || !/\bSTABLE\b/i.test(m[0]); });
   check('rpc: белый список — только STABLE-функции из снимка схемы', g.readRpc.length >= 15 && notStable.length === 0, notStable);
+  /* ГИММИ 158 (AUDIT-025): VOLATILE-чтения (пишут только служебный кэш на сервере) — закрытый перечень, новые добавлять осознанно. */
+  const SIDE = ['gimmi_wish_insight_v151', 'gimmi_trust_many_v151', 'gimmi_response_time_v156', 'hochu_auction_state_v244'];
+  check('rpc: VOLATILE-чтения — только из перечня и не в STABLE-списке', JSON.stringify([...(g.readRpcSide || [])].sort()) === JSON.stringify([...SIDE].sort()) && !SIDE.some(n => g.readRpc.includes(n)), g.readRpcSide);
 
   // Выход: очистка кэша и личных ключей хранилища
   const uid = 'cccccccc-0000-0000-0000-000000000003';

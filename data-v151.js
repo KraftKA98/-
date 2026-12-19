@@ -58,15 +58,20 @@
     gimi_budget_hint_v143: { ttl: 30000, tags: ['offers', 'requests'] },
     gimi_mfa_status_v144: { ttl: 0, tags: ['mfa'] },
     gimmi_demand_overview_v151: { ttl: 0, tags: ['demand'] },
-    gimmi_biz_stock_hint_v151: { ttl: 0, tags: ['biz'] },
-    /* ГИММИ 158 (AUDIT-025): чтения карточки желания. Функции VOLATILE только из-за служебного кэша на сервере
-       (доверие, время ответа) — данных пользователя не меняют. Раньше ответ insight сбрасывал весь личный кэш,
-       и доверие, «проверенные» и время ответа запрашивались по второму разу. */
+    gimmi_biz_stock_hint_v151: { ttl: 0, tags: ['biz'] }
+  };
+  const STABLE_RPC = Object.freeze(Object.keys(READ_RPC));
+  /* ГИММИ 158 (AUDIT-025): чтения карточки желания. В базе они VOLATILE только из-за служебного кэша на сервере
+     (доверие, время ответа) — данных пользователя не меняют. Отдельный список: тест infra_v151 сверяет READ_RPC
+     со STABLE-функциями, а этот — с перечнем в тесте. Раньше ответ insight сбрасывал весь личный кэш,
+     и доверие, «проверенные» и время ответа запрашивались по второму разу. */
+  const READ_RPC_SIDE = {
     gimmi_wish_insight_v151: { ttl: 15000, tags: ['requests', 'offers', 'views', 'insight'] },
     gimmi_trust_many_v151: { ttl: 60000, tags: ['trust', 'deals', 'seller_reviews'] },
     gimmi_response_time_v156: { ttl: 60000, tags: ['messages', 'response'] },
     hochu_auction_state_v244: { ttl: 5000, tags: ['offers', 'requests', 'auction'] }
   };
+  Object.assign(READ_RPC, READ_RPC_SIDE);
   /* ГИММИ 157.5 (CL2-PERF-04): действия функций с p_action, которые только читают. Одинаковые одновременные вызовы
      идут одним запросом, ответ живёт 3 с. Любое другое действие этих функций — запись и сбрасывает личный кэш. */
   const READ_ACTIONS = {
@@ -358,7 +363,8 @@
     onError(fn) { errorListeners.add(fn); return () => errorListeners.delete(fn); },
     stats() { return { ...counters, entries: entries.size, inflight: flights.size, generation: gen }; },
     keys() { return [...entries.keys()].map(k => k.replace(/^u\|[^|]+\|/, 'u|…|')); },
-    readRpc: Object.freeze(Object.keys(READ_RPC)),
+    readRpc: STABLE_RPC,
+    readRpcSide: Object.freeze(Object.keys(READ_RPC_SIDE)),
     _hook: hookSupabase, _attach: attachRpc, _fetch: dataFetch, _gates: gates
   };
   W.gData = gData;

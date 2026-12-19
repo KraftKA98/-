@@ -35,7 +35,9 @@ const corpRub = n => oldMoney(Number(n));
 for (const p of prices) assert.equal(core.money(p), corpRub(p));
 const main = read('index.src.html');
 assert(main.includes('const esc=gimmiCore.esc;const money=gimmiCore.money;'), 'главная использует общие esc/money');
-assert(main.indexOf('core-helpers-v156.js') < main.indexOf('<script src="./vendor/'), 'ядро подключено раньше модулей');
+// ГИММИ 158 (AUDIT-135): путь к supabase-js подставляет build.mjs (%SUPABASE_JS%).
+const sdkAt = Math.max(main.indexOf('<script src="./vendor/'), main.indexOf('<script src="./%SUPABASE_JS%"'));
+assert(sdkAt > 0 && main.indexOf('core-helpers-v156.js') < sdkAt, 'ядро подключено раньше модулей');
 
 // 2. Остальные форматтеры: сравнение с форматом главной на целых и дробных суммах
 const others = {
