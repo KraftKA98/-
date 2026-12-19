@@ -42,7 +42,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event_name == 'schedule' && 'main' || github.event.workflow_run.head_sha }}
       # ГИММИ 157 (CL2-FIX-01): поздний CI старого коммита больше не публикует старую версию поверх новой.
