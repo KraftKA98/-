@@ -106,3 +106,15 @@ html[data-theme-v78="dark"] .brand-g-v74 path:first-child{fill:#e8ede6}
 .ask-v158 .mini-link{font-weight:650}
 .trust-chip-v151 .trust-facts-v158{flex-basis:100%;font-weight:400;color:#526e58;text-align:left;white-space:normal}
 .trust-chip-v151:has(.trust-facts-v158){flex-wrap:wrap;border-radius:14px;padding:6px 12px 6px 8px}
+/* AUDIT-106: первый экран продавца. */
+.seller-start-v158{display:grid;gap:10px}
+.seller-start-cats-v158{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0}
+.seller-start-cats-v158 legend{margin-bottom:6px}
+.seller-start-cats-v158 .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer}
+.seller-start-cats-v158 .chip:has(input:checked){background:#e0ecda;border-color:#6b876c}
+.seller-start-cats-v158 .chip:has(input:disabled){opacity:.55}
+.seller-start-all-v158{display:flex;gap:8px;align-items:center;min-height:44px}
+.seller-start-list-v158{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.seller-start-list-v158 li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.seller-start-wish-v158{display:grid;gap:2px;flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;cursor:pointer;overflow-wrap:anywhere}
+.seller-start-list-v158 .btn{flex:none}

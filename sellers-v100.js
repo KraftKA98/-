@@ -313,7 +313,10 @@
   async function continueSeller() {
     if (typeof openSellerMatches !== 'function') return;
     await openSellerMatches();
-    if (typeof subscriptions !== 'undefined' && Array.isArray(subscriptions) && !subscriptions.length && typeof openSubscriptionEditor === 'function') openSubscriptionEditor();
+    if (typeof subscriptions === 'undefined' || !Array.isArray(subscriptions) || subscriptions.length) return;
+    /* ГИММИ 158 (AUDIT-106): первый экран продавца — «Что ты продаёшь и где» (разделы и город одним шагом). */
+    try { await lazyScriptV138('seller-start-v158.js'); window.gimmiSellerStartV158.open(); }
+    catch (e) { gimmiCore.report('seller-start-load', 'sellers-v100', e); if (typeof openSubscriptionEditor === 'function') openSubscriptionEditor(); }
   }
   async function startSeller(fresh) {
     clearIntent();

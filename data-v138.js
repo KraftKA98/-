@@ -143,7 +143,7 @@ function modelsReadyV138(kind){
   return kind==='phone'?typeof phoneModelDirectory!=='undefined':typeof carModelDirectory!=='undefined';
 }
 function lazyScriptV138(file){
-  if(!['ideas-v126.js','meet-v101.js','seller-screens-v153.js','lots-v153.js','account-v153.js','multireply-v125.js','qrcode-generator-1.4.4.js','admin-tools-v138.js','phone-model-data.js','car-model-data.js','cities-data.js','seller-tools.js','market-v156.js','control-v156.js','reports-v158.js'].includes(file))
+  if(!['ideas-v126.js','meet-v101.js','seller-screens-v153.js','lots-v153.js','account-v153.js','multireply-v125.js','qrcode-generator-1.4.4.js','admin-tools-v138.js','phone-model-data.js','car-model-data.js','cities-data.js','seller-tools.js','market-v156.js','control-v156.js','reports-v158.js','seller-start-v158.js'].includes(file))
     return Promise.reject(new Error('Неизвестный раздел'));
   // ГИММИ 156: загрузка — общий gimmiCore.lazy (один запрос на файл, адрес с номером сборки, повтор после ошибки).
   if(!scriptsV138.has(file)){

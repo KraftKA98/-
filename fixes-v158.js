@@ -99,3 +99,7 @@ gimmiCore.actions.on('report-block-v158', el => window.gimmiReportsV158?.block(e
 gimmiCore.actions.on('go-admin-v158', () => navigate('admin'));
 // AUDIT-088: «Спросить» в строке «Уточни у продавца» — готовый вопрос в переписке по предложению.
 gimmiCore.actions.on('offer-ask-v158', el => { try { if (el.dataset.offer) clarifyOffer(el.dataset.offer); } catch (e) { gimmiCore.report('offer-ask', 'fixes-v158', e); } });
+// AUDIT-106: экран «Что ты продаёшь и где» — переходы к желаниям и пропуск.
+gimmiCore.actions.on('seller-start-skip-v158', () => closeModal());
+gimmiCore.actions.on('seller-start-open-v158', el => { try { showRequest(el.dataset.id); } catch (e) { gimmiCore.report('seller-start-open', 'fixes-v158', e); } });
+gimmiCore.actions.on('seller-start-offer-v158', el => { try { openOffer(el.dataset.id); } catch (e) { gimmiCore.report('seller-start-offer', 'fixes-v158', e); } });
