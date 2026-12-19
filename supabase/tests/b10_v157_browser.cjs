@@ -89,6 +89,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('отписка по ссылке без входа: понятное сообщение, токен убран из адреса', /о новых предложениях больше не придут/.test(await p.evaluate(() => document.getElementById('modal')?.innerText || '')) && !/unsubscribe/.test(p.url()), p.url());
     check('отписка: письма о предложениях выключены, остальные — нет', one(`select offers::text||' '||chosen::text from gimmi_mailpref157_private.prefs where user_id=${q(buyer.id)}`) === 'false true');
     S.runAs(seller, `insert into public.offers (request_id,seller_id,price,description) select id, ${q(seller.id)}, 1000, 'Проверка письма' from public.requests where buyer_id=${q(buyer.id)} and title like 'Смартфон б10%' limit 1`);
+    S.admin(`select gimmi_outbox.drain()`); // ГИММИ 159.1 (AUDIT-076): письмо ставится заданием диспетчера
     check('после отписки письмо о предложении не ставится в очередь', one(`select count(*) from gimmi_mail157_private.outbox o join public.requests r on r.id=o.request_id where o.recipient=${q(buyer.id)} and o.kind='offers' and r.title like 'Смартфон б10%'`) === '0');
     await st.ctx.close();
 

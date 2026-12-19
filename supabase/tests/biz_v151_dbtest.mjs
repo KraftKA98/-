@@ -75,12 +75,15 @@ svc('secret_put', { id: b24.id, secret: '{"webhook":"https://p.bitrix24.ru/rest/
 svc('state', { id: b24.id, status: 'ok' });
 const REQ = by(B, `insert into public.requests(buyer_id, title, category, city, budget) values ('${B}', 'Куплю iPhone 13 128', 'Телефоны и аксессуары', 'Екатеринбург', 55000) returning id`);
 const OFF = by(S, `insert into public.offers(request_id, seller_id, price, description) values ('${REQ}', '${S}', 54990, 'Новый, в коробке') returning id`);
+psql(`select gimmi_outbox.drain()`); // ГИММИ 159.1 (AUDIT-076): выгрузка ставится заданием диспетчера
 ok('отклик продавца → одна запись в очереди Битрикс24 (МойСклад отклики не принимает)', q(null, `select string_agg(i.provider || ':' || o.kind, ',') from gimmi_v151_biz.outbox o join gimmi_v151_biz.integrations i on i.id = o.integration_id`) === 'bitrix24:offer');
 ok('повтор того же события не создаёт вторую запись (уникальность)', /duplicate key/.test(err(null, `insert into gimmi_v151_biz.outbox(integration_id, kind, ref_id) values ('${b24.id}', 'offer', '${OFF}')`)));
 const OFF2 = by(O, `insert into public.offers(request_id, seller_id, price, description) values ('${REQ}', '${O}', 53000, 'Другой продавец') returning id`);
+psql(`select gimmi_outbox.drain()`); // ГИММИ 159.1 (AUDIT-076): выгрузка ставится заданием диспетчера
 ok('отклик другого продавца в очередь этого продавца не попадает', q(null, `select count(*) from gimmi_v151_biz.outbox where ref_id = '${OFF2}'`) === '0');
 const onecPrep = svc('prepare', { user: S, provider: 'onec', config: { import: true, orders: true } }); svc('state', { id: onecPrep.id, status: 'ok' });
 const DEAL = by(B, `insert into public.deals(request_id, offer_id, buyer_id, seller_id, offer_price, offer_description) values ('${REQ}', '${OFF}', '${B}', '${S}', 54990, 'Новый, в коробке') returning id`);
+psql(`select gimmi_outbox.drain()`); // ГИММИ 159.1 (AUDIT-076): выгрузка ставится заданием диспетчера
 ok('выбор покупателя → сделка в Битрикс24, заказ в МойСклад и в 1С', q(null, `select string_agg(i.provider || ':' || o.kind, ',' order by i.provider) from gimmi_v151_biz.outbox o join gimmi_v151_biz.integrations i on i.id = o.integration_id where o.kind = 'deal'`) === 'bitrix24:deal,moysklad:deal,onec:deal');
 const oid = q(null, `select id from gimmi_v151_biz.outbox where kind = 'offer'`);
 const t1 = svc('outbox_take', { outbox: Number(oid) });
@@ -105,6 +108,7 @@ ok('сделка знает номер лида из CRM (для связи)', s
 J(S, `select public.gimmi_biz_integration_v151('pause', '{"provider":"bitrix24"}')`);
 const REQP = by(B, `insert into public.requests(buyer_id, title, category, city, budget) values ('${B}', 'Нужен чайник', 'Техника для кухни', 'Екатеринбург', 3000) returning id`);
 by(S, `insert into public.offers(request_id, seller_id, price, description) values ('${REQP}', '${S}', 1000, 'Есть в наличии, новый') returning id`);
+psql(`select gimmi_outbox.drain()`); // ГИММИ 159.1 (AUDIT-076): выгрузка ставится заданием диспетчера
 ok('на паузе новые отклики в очередь не попадают', q(null, `select count(*) from gimmi_v151_biz.outbox where kind = 'offer'`) === '1');
 ok('фоновая задача: due не берёт выключенное и приостановленное', !svc('due', {}).outbox.includes(Number(dOut)));
 

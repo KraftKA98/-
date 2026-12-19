@@ -19,6 +19,8 @@ do $$ declare a uuid; b uuid; c uuid; d uuid; r uuid; o1 uuid; o2 uuid; o3 uuid;
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform public.gimi_select_offer_v58(o1, 900, 'Предложение B');
   if not exists (select 1 from public.deals where offer_id = o1) then raise exception 'FAIL сделка не создана'; end if;
+  /* ГИММИ 159.1 (AUDIT-076): уведомления о выборе — заданием диспетчера (outbox), обрабатываем очередь сразу. */
+  perform gimmi_outbox.drain();
   select count(*) into n from public.notifications where recipient_id in (c, d) and title = 'Покупатель выбрал другое предложение';
   if n <> 2 then raise exception 'FAIL невыбранным продавцам: % уведомлений, ожидалось 2', n; end if;
   select count(*) into n from public.notifications where recipient_id = c and title = 'Покупатель выбрал другое предложение' and offer_id = o2 and request_id = r;

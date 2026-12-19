@@ -18,6 +18,7 @@
 - База — Supabase, проект `vpgzqrwjttyasympoxjm`. Изменения — только миграциями `supabase/migrations/<метка>_<имя>.sql`; метка не раньше последней.
 - У каждой новой миграции — откат `supabase/rollback/<имя>_rollback.sql` или строка `-- irreversible: причина`, проверенный на стенде.
 - Фоновые задачи базы — диспетчер `gimmi_ops_v151` (таблица `tasks`), а не новые расписания pg_cron или GitHub.
+- Рассылки, письма, выгрузки и другие побочные действия записи — не новым AFTER-триггером, а шагом в `gimmi_outbox` (`gimmi_outbox.steps` + обработчик в `gimmi_outbox.run`). В тестах очередь обрабатывается сразу: `select gimmi_outbox.drain()`.
 
 ## Как писать новый код
 - Новое поведение после показа карточки, экрана и т. п. — подписчик `gimmiCore.hooks.on('request:shown', fn)`, а не новая обёртка глобальной функции (`showRequest = function…`). Точки ядра: `request:shown`, `refresh:done`, `offer:open`/`offer:opened`, `navigate:before`/`navigate:after`, `catalog:before`/`catalog:after`, `modal:closed`. Переопределять `showRequest`, `refreshAll`, `openOffer`, `navigate`, `renderCatalog` нельзя (счётчик `coreOverrides` = 0).

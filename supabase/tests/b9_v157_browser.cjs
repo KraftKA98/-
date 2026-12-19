@@ -58,6 +58,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     check('зачёт: доплата считается для сортировки', await p.evaluate(o => gimmiTradeV157.pay(offers.find(x => x.id === o)), oid) === 65000);
     // BIZ-02: предложение поставило письмо покупателю в очередь (адреса в очереди нет).
     S.runAs(seller, `insert into public.offers (request_id,seller_id,price,description) values (${q(rid2)},${q(seller.id)},2900,'Есть экземпляр, хорошее состояние')`);
+    S.admin(`select gimmi_outbox.drain()`); // ГИММИ 159.1 (AUDIT-076): письмо ставится заданием диспетчера
     check('письма: новое предложение — письмо покупателю в очереди', one(`select count(*) from gimmi_mail157_private.outbox where recipient=${q(buyer.id)} and request_id=${q(rid2)} and kind='offers'`) === '1');
     check('письма: ссылка ведёт в желание с меткой utm_source=email', /\?wish=[0-9a-f-]{36}&utm_source=email/.test(one(`select link from gimmi_mail157_private.outbox where request_id=${q(rid2)}`)));
     S.admin(`delete from public.offers where request_id=${q(rid2)}`);

@@ -19,7 +19,9 @@ const user = (name, ageHours = 24 * 30) => {
   return id;
 };
 const CAT = 'Телефоны v151 ' + stamp;
-const wish = (uid, title, description, { city = 'Екатеринбург', budget = 80000, quantity = 1, cat = CAT } = {}) => { calm(); return run(uid, `insert into public.requests (buyer_id, title, description, category, city, budget, quantity) values (${q(uid)}, ${q(title)}, ${q(description)}, ${q(cat)}, ${q(city)}, ${budget}, ${quantity}) returning to_jsonb(id)`); };
+const wish = (uid, title, description, { city = 'Екатеринбург', budget = 80000, quantity = 1, cat = CAT } = {}) => { calm(); const r = run(uid, `insert into public.requests (buyer_id, title, description, category, city, budget, quantity) values (${q(uid)}, ${q(title)}, ${q(description)}, ${q(cat)}, ${q(city)}, ${budget}, ${quantity}) returning to_jsonb(id)`);
+  // ГИММИ 159.1 (AUDIT-076): поиск созвездий после публикации — заданием диспетчера (outbox), обрабатываем очередь сразу.
+  const id = r; admin(`select gimmi_outbox.drain()`); return id; };
 const st = (uid, action, data = {}) => run(uid, `select public.gimmi_stars_v151(${q(action)}, ${J(data)})`);
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const notes = (uid, like) => count('public.notifications', `recipient_id = ${q(uid)} and title like ${q(like)}`);

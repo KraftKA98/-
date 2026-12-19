@@ -30,6 +30,7 @@ const wish = (who, title, budget) => { calm(); return S.runAs(who, `insert into 
 const w1 = wish(b1, 'Наушники Sony WH-1000XM5', 32000);
 const w2 = wish(b2, 'Sony WH-1000XM5 новые', 30000);
 const w3 = wish(b3, 'Беспроводные Sony WH-1000XM5', 31000);
+admin(`select gimmi_outbox.drain()`); // ГИММИ 159.1 (AUDIT-076): поиск созвездий — заданием диспетчера
 const star = admin(`select s.id from gimmi_v151_stars.stars s join gimmi_v151_stars.candidates c on c.star_id = s.id where c.request_id = ${q(w3)} and s.status = 'open'`);
 check('три похожих желания — созвездие создано при публикации', /^[0-9a-f-]{36}$/.test(star), star);
 const names = [b1, b2, b3].map(b => 'Тест ' + b.name);

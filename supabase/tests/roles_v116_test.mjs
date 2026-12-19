@@ -27,6 +27,7 @@ check('продавец оставляет предложение', o1.ok, o1);
 check('нельзя оставить предложение от чужого имени', !run(C, `insert into public.offers (request_id,seller_id,price,description) values (${q(rid)},${q(B)},1,'подделка') returning id`).ok);
 check('покупатель и продавец видят предложение', run(A, `select count(*) from public.offers where id = ${q(oid)}`).out === '1' && run(B, `select count(*) from public.offers where id = ${q(oid)}`).out === '1');
 check('посторонний и гость не видят чужое предложение', run(C, `select count(*) from public.offers`).out === '0' && denied(run(null, `select count(*) from public.offers`)));
+admin(`select gimmi_outbox.drain()`); // ГИММИ 159.1 (AUDIT-076): уведомление о предложении — заданием диспетчера
 check('покупателю пришло уведомление о предложении', Number(admin(`select count(*) from public.notifications where recipient_id = ${q(A)}`)) >= 1);
 const m1 = run(B, `insert into public.messages (offer_id,sender_id,body) values (${q(oid)},${q(B)},'Здравствуйте, мой телефон в чате') returning id`);
 check('продавец пишет в чат по предложению', m1.ok, m1);
@@ -98,4 +99,4 @@ check('чужой файл нельзя удалить или заменить',
 admin(`insert into storage.objects (bucket_id, name, owner) values ('hochu-chat-files-v30', 'chat/private-file.pdf', ${q(A)}), ('hochu-offer-images', ${q(`${B}/${oid}/offer.jpg`)}, ${q(B)}), ('hochu-voice-v55', 'v/voice.webm', ${q(A)}), ('hochu-deal-evidence-v26', 'e/evidence.pdf', ${q(A)})`);
 check('закрытые бакеты (чат, фото предложений, голос, доказательства) не читаются посторонним и гостем', run(C, `select count(*) from storage.objects where bucket_id in ('hochu-chat-files-v30','hochu-offer-images','hochu-voice-v55','hochu-deal-evidence-v26')`).out === '0' && denied(run(null, `select count(*) from storage.objects where bucket_id in ('hochu-chat-files-v30','hochu-offer-images','hochu-voice-v55','hochu-deal-evidence-v26')`)));
 check('фото предложения видят только покупатель и продавец', run(A, `select count(*) from storage.objects where bucket_id = 'hochu-offer-images'`).out === '1' && run(B, `select count(*) from storage.objects where bucket_id = 'hochu-offer-images'`).out === '1');
-console.log(`\nИтого: пройдено ${passed}, не пройдено ${failed}`); if (fails.length) console.log('Не прошли: ' + fails.join(' | '));
+console.log(`\nИтого: пройдено ${passed}, не пройдено ${failed}`); if (fails.length) { console.log('Не прошли: ' + fails.join(' | ')); process.exitCode = 1; }
