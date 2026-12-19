@@ -110,6 +110,7 @@
       need_dialog: 'Номер виден только участникам переписки. Сначала напиши сообщение.',
       blocked: 'Недоступно: один из вас ограничил общение с другим.',
       peer_restricted: 'Недоступно: аккаунт пользователя ограничен.',
+      need_reply: 'Номер откроется, когда собеседник ответит тебе в этом чате.',
       phone_hidden: 'Пользователь скрыл номер телефона.',
       phone_missing: 'Пользователь не указал номер телефона.',
       staff_only_chat: 'Номер покупателя доступен только владельцу магазина.'
@@ -308,7 +309,7 @@
       place(); try { link.focus({ preventScroll: true }); } catch { /* фокус недоступен */ }
       return;
     }
-    if (menu.data) menu.data.phone = { available: false, reason: data?.status === 'hidden' ? 'phone_hidden' : 'phone_missing' };
+    if (menu.data) menu.data.phone = { available: false, reason: data?.status === 'hidden' ? 'phone_hidden' : data?.status === 'need_reply' ? 'need_reply' : 'phone_missing' };
     if (slot) { slot.insertAdjacentHTML('afterend', item('phone', menu.data.phone)); slot.remove(); }
     place(); focusFirst('phone');
   }

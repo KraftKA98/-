@@ -163,7 +163,7 @@ const needBy = (() => { const d = new Date(Date.now() + 12 * 86400000 + 5 * 3600
   ok('продавец 1 отправил отклик с условиями для компании и коммерческим предложением', true);
   const after = await corpOf(s1, id);
   ok('после отклика продавец видит ИНН, контакт, название и вложения', after.full === true && after.inn === INN && after.contact_name === 'Анна Тестова' && after.company === 'ООО «Тест-ГИММИ»' && after.files.length === 2);
-  const signed = await s1.evaluate(async p => (await db.storage.from('gimi-corp-files-v145').createSignedUrl(p, 60, { download: 'logo.svg' })).data?.signedUrl || null, after.files.find(f => f.name.endsWith('.svg')).path);
+  const signed = await s1.evaluate(async p => (await db.storage.from('gimi-corp-files-v145').createSignedUrl(p, 60, { download: 'logo.png' })).data?.signedUrl || null, after.files.find(f => f.name.endsWith('.png')).path);
   const got = signed ? await fetch(signed) : null;
   ok('после отклика вложение отдаётся по временной ссылке и только как файл для скачивания', !!got && got.ok && /attachment/i.test(got.headers.get('content-disposition') || ''));
   ok('продавец 2 по-прежнему не видит закрытые сведения', !(await corpOf(s2, id)).full);

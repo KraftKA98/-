@@ -125,9 +125,11 @@ const denied = r => /не участник|недоступ|permission denied|о
   check('открытый номер: «можно запросить», но сам номер функция способов связи не возвращает', r.phone.available === true && noNumber(r), r);
   check('номер получает только участник переписки и только отдельным явным запросом', phone(buyer, 'contact', { kind: 'offer', context_id: O }).phone === NUMBER);
   check('посторонний не получает номер ни через способы связи, ни прямым запросом', denied(contact(stranger, 'offer', O)) && /недоступ/.test(phone(stranger, 'contact', { kind: 'offer', context_id: O }).error || '') && noNumber(contact(other, 'user', seller)));
+  check('в личном диалоге номер скрыт, пока собеседник не ответил (AUDIT-057)', phone(stranger, 'contact', { kind: 'direct', context_id: chat1 }).status === 'need_reply' && contact(stranger, 'user', seller).phone.reason === 'need_reply');
+  run(seller, `select to_jsonb(public.hochu_direct_send_v237(${q(chat1)}::uuid, 'Здравствуй')::text)`);
   r = contact(stranger, 'user', seller);
   check('участник личного диалога видит, что номер можно запросить; без диалога — нет', r.phone.available === true && noNumber(r) && contact(limited, 'user', seller).phone.reason === 'need_dialog', r);
-  check('в личном диалоге номер отдаёт прежняя функция', phone(stranger, 'contact', { kind: 'direct', context_id: chat1 }).phone === NUMBER);
+  check('после ответа собеседника номер отдаёт прежняя функция', phone(stranger, 'contact', { kind: 'direct', context_id: chat1 }).phone === NUMBER);
   check('по всем видам карточек ответ не содержит номера', [contact(buyer, 'deal', D2), contact(buyer, 'user', seller), contact(stranger, 'request', W), contact(seller, 'offer', O)].every(noNumber));
 
   section('Блокировка пары');

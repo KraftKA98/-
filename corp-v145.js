@@ -112,7 +112,22 @@ if (typeof document !== 'undefined') (() => {
     if (kind === 'svg' && !C.svgSafe(await file.text())) throw Error('Этот SVG содержит скрипты или внешние ссылки. Сохрани логотип как «простой SVG» или приложи PNG / PDF.');
     return kind;
   }
+  // ГИММИ 158 (AUDIT-118): хранилище больше не принимает SVG — проверенный логотип превращаем в PNG прямо в браузере.
+  async function svgToPng(file) {
+    const url = URL.createObjectURL(new Blob([await file.text()], { type: 'image/svg+xml' }));
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const w0 = img.naturalWidth || 1024, h0 = img.naturalHeight || 1024, k = 1024 / Math.max(w0, h0);
+      const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(w0 * k)); canvas.height = Math.max(1, Math.round(h0 * k));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
+      if (!blob) throw Error('empty');
+      return new File([blob], file.name.replace(/\.svg$/i, '') + '.png', { type: 'image/png' });
+    } catch (e) { gimmiCore.report('svg_to_png', 'corp-v145', e); throw Error('Не удалось подготовить SVG-логотип. Приложи его как PNG или PDF.'); }
+    finally { URL.revokeObjectURL(url); }
+  }
   async function upload(file, kind, requestId, actor) {
+    if (kind === 'svg') { file = await svgToPng(file); kind = 'png'; }
     const path = `${actor}/${requestId}/${crypto.randomUUID()}.${kind}`;
     const types = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml' };
     const { error } = await db.storage.from(BUCKET).upload(path, file, { contentType: types[kind], upsert: false });

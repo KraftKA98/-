@@ -62,6 +62,11 @@ Deno.serve(async (req) => {
     console.error("generateLink", link.error?.message);
     return json({ error: "session_failed" }, 500);
   }
+  // ГИММИ 158 (AUDIT-119): служебный адрес мог зарегистрировать кто-то другой — входим только в аккаунт с тем же ключом VK.
+  if (link.data?.user?.app_metadata?.social_key !== identity.key) {
+    console.error("social_key mismatch");
+    return json({ error: "account_conflict" }, 409);
+  }
   if (isNew) {
     const profile = await admin.from("profiles").upsert({ id: userId, display_name: identity.name }, { onConflict: "id", ignoreDuplicates: true });
     if (profile.error) console.error("profile", profile.error.message);

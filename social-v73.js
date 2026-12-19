@@ -3,7 +3,7 @@
   const cfg = () => window.HOCHU_CONFIG || {};
   const vkId = () => String(cfg().vkAppId || '').trim();
   const endpoint = () => String(cfg().supabaseUrl || '').replace(/\/$/, '') + '/functions/v1/gimi-social-login-v73';
-  const MESSAGES = { not_configured: 'Вход через VK ID ещё не подключён', vk_exchange_failed: 'VK не подтвердил вход. Попробуй ещё раз' };
+  const MESSAGES = { not_configured: 'Вход через VK ID ещё не подключён', vk_exchange_failed: 'VK не подтвердил вход. Попробуй ещё раз', account_conflict: 'Этот вход через VK связан с другим аккаунтом. Напиши в поддержку — поможем разобраться' };
   const VK_KEY = 'gimi-vk-login-v73', CONSENT_KEY = 'gimi-consent-v73';
   const random = length => { const bytes = crypto.getRandomValues(new Uint8Array(length)); return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, length); };
 
