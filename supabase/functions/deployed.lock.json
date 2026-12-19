@@ -31,9 +31,10 @@
       "ezbr_sha256": "a30fc13759ccca8de429ecd53cbbf5c4310428e45ad27efd3878f2644aa94bfb"
     },
     "gimi-password-range-v138": {
-      "version": 1,
+      "version": 2,
       "verify_jwt": false,
-      "ezbr_sha256": "9c0bd2be4ae31ba0d9af9e365943e795a8fadda693eb97a9f8e8dc761ff0fb87"
+      "ezbr_sha256": "cc5c8ec470b241d5fc02000451f92821d3fadc3c4a2ecfda3714986f379f816e",
+      "note": "158.2.0 (AUDIT-028): CORS для гими.рф, www и GitHub Pages; выложена 19.12.2026"
     },
     "gimi-photo-auth-v147": {
       "version": 3,
