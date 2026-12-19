@@ -27,7 +27,10 @@ const BUDGET = { buyer: 31, seller: 28 };
     await p.waitForLoadState('networkidle');
     await st.ctx.close();
     const seen = new Map(); for (const r of reqs) seen.set(r, (seen.get(r) || 0) + 1);
-    return { total: reqs.length, dup: [...seen].filter(([k, v]) => v > 1 && !/hochu_tools_v41.*heartbeat/.test(k)).map(([k, v]) => v + '× ' + k.slice(0, 160)) };
+    const dup = [...seen].filter(([k, v]) => v > 1 && !/hochu_tools_v41.*heartbeat/.test(k)).map(([k, v]) => v + '× ' + k.slice(0, 160));
+    // При повторах печатаем все вызовы окна (имя и действие) — чтобы в CI было видно, какая запись сбросила кэш.
+    if (dup.length) console.log('  вызовы:', [...new Set(reqs.map(r => r.split(' ')[1].split('?')[0] + ((r.match(/"p_action":"([a-z_]+)/) || [])[1] ? ':' + r.match(/"p_action":"([a-z_]+)/)[1] : '')))].join(' '));
+    return { total: reqs.length, dup };
   }
   try {
     const b = await measure(buyer);

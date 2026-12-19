@@ -104,7 +104,9 @@
     /* CL2-FIX-08: учёт визита и UTM-метки не меняют кэшируемые данные — общий кэш не сбрасывается. */
     gimmi_visit_v156: [], gimmi_utm_attach_v156: [],
     /* ГИММИ 158 (AUDIT-025): учёт просмотра желания продавцом и показа магазинов не меняет кэшируемые данные. */
-    gimmi_wish_track_v151: ['views'], gimi_shops_for_v148: ['shops'] };
+    gimmi_wish_track_v151: ['views'], gimi_shops_for_v148: ['shops'],
+    /* Пакетный учёт показов карточек в ленте — тоже только просмотры (раньше сбрасывал весь кэш посреди открытия карточки). */
+    gimmi_wish_track_many_v151: ['views'] };
 
   /* ---------- Кэш ---------- */
   const entries = new Map();   // полный ключ → { value, until, staleUntil, tags:Set }
