@@ -13,7 +13,7 @@ name: Backup weekly v156
 # Восстановление: gpg -d gimmi-db-*.sql.gz.gpg | gunzip | psql <новая база>  (подробно — в архиве бэкапа 154/155, RESTORE.md).
 on:
   schedule:
-    - cron: '23 1 * * 0'  # воскресенье 01:23 UTC
+    - cron: '23 1 * * *'  # ГИММИ 158 (AUDIT-015): ежедневно в 01:23 UTC (было — по воскресеньям)
   workflow_dispatch:
 
 permissions:

@@ -1,7 +1,9 @@
 name: Rollback v151
 
 # ГИММИ 151 (CL-056): быстрый возврат сайта к стабильной версии без переписывания истории.
-# Actions → Rollback v151 → Run workflow → target (по умолчанию резервная ветка backup/v155.0.0-2026-12-16; теги выпусков — release/<версия>).
+# Actions → Rollback v151 → Run workflow → target. ГИММИ 158 (AUDIT-069): по умолчанию «previous» — предыдущий тег выпуска
+# release/<версия> (не тот, что сейчас на main). dry_run = true — только показать, что изменится, без коммита (учебный откат).
+# В отчёт выводятся миграции базы, которых нет в target: старому сайту они не мешают, но откатывать их — отдельно.
 # Создаёт в main новый commit, у которого содержимое файлов = содержимое target. История сохраняется,
 # откат можно отменить таким же запуском с другим target. База данных этим НЕ откатывается —
 # для неё обратные миграции в supabase/rollback/ (порядок — в RELEASE_V151.md).
@@ -9,9 +11,14 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Ветка, тег или commit стабильной версии'
+        description: 'Ветка, тег или commit стабильной версии; previous — предыдущий тег release/*'
         required: true
-        default: backup/v155.0.0-2026-12-16
+        default: previous
+      dry_run:
+        description: 'Учебный откат: только показать изменения, ничего не публиковать'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -33,8 +40,23 @@ jobs:
         env:
           TARGET: ${{ inputs.target }}
         run: |
+          START=$(date +%s)
+          if [ "$TARGET" = "previous" ]; then
+            HEADTAGS=$(git tag --points-at HEAD 'release/*')
+            TARGET=$(git tag -l 'release/*' --sort=-v:refname | grep -vxF -e "$HEADTAGS" -e '' | head -1)
+            [ -n "$TARGET" ] || { echo "::error::Нет предыдущего тега release/* — укажите target вручную (например, ветку backup/...)"; exit 1; }
+            echo "Предыдущий выпуск: $TARGET"
+          fi
           git fetch origin "$TARGET" 2>/dev/null || true
           REV=$(git rev-parse --verify "origin/$TARGET" 2>/dev/null || git rev-parse --verify "$TARGET")
+          {
+            echo "### Откат сайта к $TARGET (${REV:0:7})"
+            echo "Версия сейчас: $(node -p "require('./release.json').version" 2>/dev/null), после отката: $(git show "$REV:release.json" 2>/dev/null | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version" 2>/dev/null)"
+            echo "Миграции базы новее target (база ими НЕ откатывается; обратные — supabase/rollback/):"
+            comm -13 <(git ls-tree --name-only "$REV" supabase/migrations/ | sort) <(git ls-tree --name-only HEAD supabase/migrations/ | sort) | sed 's/^/- /'
+            echo "Файлов изменится: $(git diff --name-only HEAD "$REV" -- . ':!.github' | wc -l)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then echo "Учебный откат: ничего не опубликовано. Время подготовки: $(( $(date +%s) - START )) с" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
           git rm -r -q --cached . && git clean -fdq -e .git
           git checkout "$REV" -- .
           # Папку .github оставляем текущей: токен Actions не может менять workflow, а откат не должен удалить сам себя.
@@ -44,6 +66,7 @@ jobs:
           git -c user.name='gimmi-rollback' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Откат сайта к $TARGET ($REV)"
           git push origin HEAD:main
       - name: Запросить сборку GitHub Pages (для публикации из ветки)
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Запрос сборки не принят — Pages опубликует main при следующем событии"

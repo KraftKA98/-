@@ -32,7 +32,11 @@ const allowed = f => {
 };
 const publish = files.filter(allowed), skipped = files.filter(f => !allowed(f));
 if (jekyll) {
-  const top = [...new Set(skipped.map(f => f.includes('/') && !DIRS.includes(f.split('/')[0]) ? f.split('/')[0] : f))].filter(f => f !== '_config.yml').sort();
+  // ГИММИ 158 (AUDIT-013): Jekyll исключает всё, что НАЧИНАЕТСЯ с записи списка: «docs» убирал и docs.html, «ops» — ops-admin-v151.js,
+  // «archive» — archives-protection.js. Папки пишутся со слешем («docs/»), а проверка ниже ловит любое такое совпадение.
+  const top = [...new Set(skipped.map(f => f.includes('/') && !DIRS.includes(f.split('/')[0]) ? f.split('/')[0] + '/' : f))].filter(f => f !== '_config.yml').sort();
+  const clash = publish.filter(f => top.some(t => f.startsWith(t)));
+  if (clash.length) { console.error('Исключение Jekyll задевает файлы сайта: ' + clash.join(', ')); process.exit(1); }
   const want = '# ГИММИ 157 (CL2-FIX-01): создано scripts/ci/pages-site-v156.mjs --jekyll, вручную не править.\n'
     + '# Публикация «из ветки» не выкладывает служебные файлы. Основной путь — Deploy Pages v151 (Source = GitHub Actions).\n'
     + 'exclude:\n' + top.map(f => '  - ' + JSON.stringify(f)).join('\n') + '\n';

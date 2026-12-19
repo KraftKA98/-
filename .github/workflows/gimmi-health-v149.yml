@@ -3,13 +3,17 @@ on:
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
-permissions: {}
+# ГИММИ 158 (AUDIT-016): при сбое открывается задача (issue) — GitHub присылает владельцу письмо и push в приложении;
+# после восстановления задача закрывается сама. Проверяется и «сердцебиение» диспетчера базы (последний такт не старше 30 мин).
+permissions:
+  issues: write
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
       - name: Check the public page, catalog API, database and storage independently of Supabase Cron
+        id: check
         shell: python
         run: |
           import json, re, time, urllib.request
@@ -28,8 +32,34 @@ jobs:
               with urllib.request.urlopen(db+'storage/v1/status', timeout=12) as response:
                   if response.status != 200:
                       raise RuntimeError('Storage unavailable')
+              # ГИММИ 158 (AUDIT-016): диспетчер фоновых задач базы жив (последний такт не старше 30 минут).
+              hb=urllib.request.Request(db+'rest/v1/rpc/gimmi_heartbeat_v158',data=b'{}',method='POST',headers={'apikey':key,'Content-Type':'application/json'})
+              with urllib.request.urlopen(hb, timeout=12) as response:
+                  age=json.load(response).get('tick_age_min')
+                  if age is None or age > 30:
+                      raise RuntimeError('Dispatcher silent: %s min' % age)
           try:
               check()
           except Exception:
               time.sleep(15)
               check()
+      - name: Сбой — открыть задачу
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          T='ГИММИ недоступен (внешняя проверка)'
+          N=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$T\" in:title" --json number -q '.[0].number')
+          if [ -n "$N" ]; then gh issue comment "$N" -R "$GITHUB_REPOSITORY" -b "Снова не прошло: $RUN"
+          else gh issue create -R "$GITHUB_REPOSITORY" -t "$T" -b "Внешняя проверка не прошла дважды подряд (главная, каталог, хранилище). Подробности: $RUN
+          Задача закроется сама после первой успешной проверки."; fi
+      - name: Восстановлено — закрыть задачу
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T='ГИММИ недоступен (внешняя проверка)'
+          for N in $(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$T\" in:title" --json number -q '.[].number'); do
+            gh issue close "$N" -R "$GITHUB_REPOSITORY" -c "Проверка снова проходит: $(date -u '+%Y-%m-%d %H:%M UTC')."
+          done

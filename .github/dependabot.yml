@@ -1,0 +1,10 @@
+# ГИММИ 158 (AUDIT-068): еженедельная проверка обновлений действий GitHub Actions (безопасность цепочки поставки CI).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "CI"

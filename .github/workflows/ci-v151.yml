@@ -60,9 +60,10 @@ jobs:
 
   db:
     name: Тестовая база, права доступа (RLS), SQL-логика
-    # ГИММИ 157 (CL2-FIX-04): на рабочих ветках — быстрый набор (сборка и модульные тесты); база и браузеры —
-    # один раз на main, вручную или на pull request. Раньше каждый push проверялся полностью дважды (≈2 000 мин в неделю).
-    if: github.ref == 'refs/heads/main' || github.event_name != 'push'
+    # ГИММИ 158 (AUDIT-014): полный набор — на каждой рабочей ветке ДО выкладки. Правило защиты main пропускает
+    # только коммит, у которого все четыре проверки уже зелёные; поэтому они должны пройти на ветке, а не после публикации.
+    # Ветки резервных копий (backup/*) не проверяются. Для публичного репозитория минуты Actions бесплатны.
+    if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -84,7 +85,7 @@ jobs:
 
   browser:
     name: Сквозные браузерные тесты (Chromium, WebKit/Safari, Firefox; телефон и компьютер)
-    if: github.ref == 'refs/heads/main' || github.event_name != 'push'
+    if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:

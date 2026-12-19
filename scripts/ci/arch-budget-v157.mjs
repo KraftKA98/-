@@ -14,8 +14,10 @@ const inline = (index.match(/<script>([\s\S]*?)<\/script>/g) || []).join('\n');
 const sources = [...js.map(f => [f, read(f)]), ['index.src.html#inline', inline]];
 const strip = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 
+// ГИММИ 158 (AUDIT-129): «глобальная функция» — только объявленная с начала строки (верхний уровень классического скрипта).
+// Раньше считались и локальные rub/pick/load внутри замыканий — 484 «обёртки» вместо ≈266 настоящих.
 const declared = new Set();
-for (const [, text] of sources) for (const m of strip(text).matchAll(/(?:^|[\n;}])\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)) declared.add(m[1]);
+for (const [, text] of sources) for (const m of strip(text).matchAll(/(?:^|\n)(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)) declared.add(m[1]);
 let wrappers = 0; const perFn = new Map();
 for (const [, text] of sources) for (const m of strip(text).matchAll(/(?:^|[\s;{}(,])([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)/g)) {
   if (!declared.has(m[1])) continue;
@@ -23,10 +25,12 @@ for (const [, text] of sources) for (const m of strip(text).matchAll(/(?:^|[\s;{
 }
 const count = (re, list = sources) => list.reduce((n, [, t]) => n + (strip(t).match(re) || []).length, 0);
 const lazyList = (read('data-v138.js').match(/\[('[^\]]*\.js'[^\]]*)\]/) || ['', ''])[1];
-const build = read('build.mjs');
+const build = read('build.mjs') + (existsSync(ROOT + 'build-seo.mjs') ? read('build-seo.mjs') : '') + (existsSync(ROOT + 'build-docs.mjs') ? read('build-docs.mjs') : '');
 const referenced = f => index.includes('./' + f) || build.includes("'" + f + "'") || lazyList.includes("'" + f + "'") || readdirSync(ROOT).some(h => h.endsWith('.html') && h !== 'index.html' && read(h).includes(f))
   || sources.some(([name, t]) => name !== f && t.includes("'" + f + "'"));
 const orphans = js.filter(f => !referenced(f));
+// ГИММИ 158 (AUDIT-129): стили, которые нигде не подключены (ни в index.src.html, ни в build.mjs, ни из скриптов и страниц).
+const orphanCss = css.filter(f => !referenced(f) && !build.includes(f));
 
 const now = {
   globalWrappers: wrappers,
@@ -37,6 +41,13 @@ const now = {
   inlineHandlers: (index.match(/\son[a-z]+="/g) || []).length + count(/\son(?:click|input|change|submit)=\\?["']/g),
   important: css.reduce((n, f) => n + (read(f).match(/!important/g) || []).length, 0),
   orphanModules: orphans.length,
+  // ГИММИ 158 (AUDIT-129): новые счётчики — тоже только вниз.
+  globalFunctions: declared.size,
+  orphanCss: orphanCss.length,
+  emptyPromiseCatch: count(/\.catch\(\s*(?:\(\s*\w*\s*\)|\w+)\s*=>\s*(?:\{\s*\}|null|undefined|0|void 0)\s*\)/g),
+  consoleWarn: count(/\bconsole\.(?:warn|error)\s*\(/g),
+  nativeDialogs: count(/(?:^|[^.\w])(?:window\.)?(?:confirm|prompt|alert)\s*\(/g),
+  fastIntervals: sources.reduce((n, [, t]) => n + [...strip(t).matchAll(/\bsetInterval\s*\([\s\S]{0,400}?,\s*(\d+)\s*\)/g)].filter(m => +m[1] < 10000).length, 0),
   // CL2-DES-05: эмодзи в шаблонах интерфейса (кроме словаря значков ui-icons.js и данных категорий) — только уменьшаются.
   emojiInTemplates: sources.filter(([f]) => !/^(ui-icons|categories)\.js$/.test(f)).reduce((n, [, t]) => n + (strip(t).match(/\p{Extended_Pictographic}/gu) || []).length, 0)
 };
@@ -56,6 +67,7 @@ for (const [k, v] of Object.entries(now)) {
 }
 console.log('Архитектурный бюджет:', Object.entries(now).map(([k, v]) => `${k} ${v}/${budget[k]}`).join(', '));
 if (orphans.length) console.log('Модули без подключения:', orphans.join(', '));
+if (orphanCss.length) console.log('Стили без подключения:', orphanCss.join(', '));
 if (lower.length) console.log('Стало лучше — уменьшите порог (--write):', lower.join('; '));
 if (problems.length) {
   console.error('Бюджет превышен: ' + problems.join('; ') + '.\nНовые функции — через gimmiCore.hooks / gimmiCore.actions, ошибки — через gimmiCore.report, без новых обёрток, опросов и наблюдателей на весь документ.');
