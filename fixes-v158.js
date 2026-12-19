@@ -17,16 +17,27 @@ gimmiCore.actions.on('offer-write-v158', el => {
 });
 
 // AUDIT-083: после публикации — поле «Хочу» пустое, в окне желания блок «Что дальше» с тремя действиями.
-gimmiCore.hooks.on('request:published', ({ id }) => {
+gimmiCore.hooks.on('request:published', async ({ id }) => {
   try {
+    // Скрыто ли желание до проверки, знает только сервер: редактор передаёт черновую запись.
+    let held = false;
+    try { const { data } = await db.from('requests').select('is_hidden').eq('id', id).maybeSingle(); held = data?.is_hidden === true; }
+    catch (e) { gimmiCore.report('published-held', 'fixes-v158', e); }
     const input = document.getElementById('wishInputV64'); if (input) input.value = '';
     const modalBox = document.getElementById('modal'); if (!modalBox || modalBox.querySelector('[data-published-v158]')) return;
     const box = document.createElement('section');
     box.className = 'published-v158'; box.dataset.publishedV158 = ''; box.setAttribute('role', 'status');
     const pushAsk = typeof Notification !== 'undefined' && Notification.permission === 'default' && typeof gimiPushOfferV67 === 'function';
+    // Желание, отправленное на проверку модератору, продавцы пока не видят — и звать их рано.
+    if (held) {
+      box.innerHTML = gimmiCore.html`<strong>Желание сохранено и ждёт проверки</strong>
+      <p class="small muted">Продавцы увидят его после проверки модератором — обычно до суток. Мы пришлём уведомление.</p>
+      <div class="published-acts-v158"><button type="button" class="btn ghost" data-action="published-close-v158">Понятно</button></div>`;
+      modalBox.prepend(box); return;
+    }
     box.innerHTML = gimmiCore.html`<strong>Готово! Продавцы уже видят твоё желание</strong>
       <p class="small muted">Предложения придут сюда и в «Уведомления». Сравнить их и написать продавцу можно в этом окне.</p>
-      <div class="published-acts-v158">${pushAsk ? gimmiCore.html`<button type="button" class="btn" data-action="published-push-v158">Включить уведомления</button>` : ''}<button type="button" class="btn ghost" data-action="published-share-v158" data-id="${id}">Поделиться</button><button type="button" class="btn ghost" data-action="published-close-v158">Понятно</button></div>`;
+      <div class="published-acts-v158">${pushAsk ? gimmiCore.html`<button type="button" class="btn" data-action="published-push-v158">Включить уведомления</button>` : ''}<button type="button" class="btn ghost" data-action="published-share-v158" data-id="${id}">Поделиться</button><button type="button" class="btn ghost" data-action="invite-seller-v158" data-id="${id}">Позвать продавца</button><button type="button" class="btn ghost" data-action="published-close-v158">Понятно</button></div>`;
     modalBox.prepend(box);
   } catch (e) { gimmiCore.report('published', 'fixes-v158', e); }
 });
@@ -62,4 +73,16 @@ window.addEventListener('load', () => {
     const input = document.getElementById('wishInputV64');
     input?.scrollIntoView({ block: 'center' }); input?.focus({ preventScroll: true });
   } catch (e) { gimmiCore.report('shortcut', 'fixes-v158', e); }
+});
+
+// AUDIT-107: «Позвать продавца» — знакомому продавцу уходит ссылка на желание с приглашением ответить (без личных данных в адресе).
+gimmiCore.actions.on('invite-seller-v158', async el => {
+  const id = el.dataset.id; if (!/^[0-9a-f-]{36}$/i.test(id || '')) return;
+  const base = new URL('./', location.href); base.search = ''; base.hash = '';
+  const link = new URL('wish/' + encodeURIComponent(id) + '/', base).href;
+  const text = 'Ищу это в ГИММИ — если у тебя есть, предложи свою цену и условия:';
+  try {
+    if (navigator.share) await navigator.share({ title: 'Предложи цену в ГИММИ', text, url: link });
+    else { await navigator.clipboard.writeText(text + ' ' + link); toast('Приглашение скопировано — отправь его продавцу'); }
+  } catch (e) { if (e?.name !== 'AbortError') gimmiCore.report('invite-seller', 'fixes-v158', e); }
 });

@@ -103,6 +103,11 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     await p.waitForFunction(() => /Удержание по неделе регистрации/.test(document.querySelector('[data-c156="retention"]')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
     const ret = await p.evaluate(() => document.querySelector('[data-c156="retention"]')?.innerText || '');
     check('«Удержание»: таблица недель 1 / 2 / 4 и отдельно продавцы', /Неделя 1/.test(ret) && /Неделя 4/.test(ret) && /Продавцы: 1 \/ 4/.test(ret), ret.slice(0, 300));
+    // ГИММИ 158 (AUDIT-110): вкладка «Рынок» — North Star по неделям.
+    await p.click('[data-c156-tab="market"]');
+    await p.waitForFunction(() => /North Star/.test(document.querySelector('[data-c156="market"]')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
+    const mkt = await p.evaluate(() => document.querySelector('[data-c156="market"]')?.innerText || '');
+    check('«Рынок»: North Star и 8 недель с медианой и выбором продавца', /North Star/.test(mkt) && /Медиана до 1-го/.test(mkt) && /Выбран продавец/.test(mkt) && (mkt.match(/\n\d{1,2} [а-я]{3}/g) || []).length >= 8, mkt.slice(0, 400));
     const scroll = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('CONTROL без горизонтальной прокрутки страницы', scroll <= 1, scroll);
     await st.ctx.close();

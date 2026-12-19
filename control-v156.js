@@ -58,7 +58,8 @@
   if (!document.getElementById('c156css')) { const s = document.createElement('style'); s.id = 'c156css'; s.textContent = css; document.head.append(s); }
 
   const SECTIONS = [['funnel', 'Воронка'], ['sources', 'Источники'], ['nps', 'Оценка ГИММИ'], ['users', 'Пользователи'], ['photos', 'Совпадения фото'], ['health', 'Здоровье'], ['flags', 'Функции'],
-    /* CL2-ADM-02, 05 (157.9): ранний рынок */ ['concierge', 'Без предложений'], ['sellers', 'Продавцы'], ['retention', 'Удержание']];
+    /* CL2-ADM-02, 05 (157.9): ранний рынок */ ['concierge', 'Без предложений'], ['sellers', 'Продавцы'], ['retention', 'Удержание'],
+    /* ГИММИ 158 (AUDIT-110): North Star и ликвидность */ ['market', 'Рынок']];
   const remember = s => { try { sessionStorage.setItem('gimmi_control_v156', s); } catch { /* без памяти */ } };
   const recall = () => { try { const v = sessionStorage.getItem('gimmi_control_v156'); return SECTIONS.some(x => x[0] === v) ? v : 'funnel'; } catch { return 'funnel'; } };
 
@@ -91,6 +92,7 @@
       else if (sec === 'concierge') html = concierge(await market('concierge'), (await owner('niche').catch(() => null))?.niche || '');
       else if (sec === 'sellers') html = sellers(await market('sellers'));
       else if (sec === 'retention') html = retention(await market('retention'));
+      else if (sec === 'market') html = northStar(await db.rpc('gimmi_northstar_v158', { p_weeks: 8 }).then(({ data, error }) => { if (error) throw error; return data; }));
       if (!alive(s, el)) return;
       el.innerHTML = html;
       if (sec === 'users') void search(root, false);
@@ -381,6 +383,14 @@
     const silent = (d.silent || []).map(s => `<article class="c156-user" data-c156-user="${E(s.id)}"><div class="c156-row"><b>${E(s.name)}</b><span class="c156-note">последний ответ ${day(s.last_at)}</span><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(s.id)}">Карточка</button></div><div data-c156-card></div></article>`).join('');
     return `<section class="c156-card"><h3>Продавцы</h3><div class="c156-grid">${stat(num(d.active_7d), 'отвечали за 7 дней')}${stat(num(d.active_30d), 'отвечали за 30 дней')}${stat(num(d.subscribed), 'подписаны на категории')}${stat(num(d.offers_7d), 'предложений за 7 дней')}${stat(mins(d.median_minutes), 'медиана первого ответа')}${stat(d.answered_2h == null ? '—' : d.answered_2h + '%', 'ответов за 2 часа')}${stat(d.win_share == null ? '—' : d.win_share + '%', 'предложений выбрано')}</div><p class="c156-note">За 30 дней; ответы на свои желания не считаются.</p></section>
       <section class="c156-card"><h3>Перестали отвечать</h3><p class="c156-note">Отвечали раньше, но молчат больше 7 дней (до 60 дней).</p>${silent || '<p class="c156-note">Таких нет</p>'}</section>`;
+  }
+  // ГИММИ 158 (AUDIT-110): главная метрика — желания с предложением другого человека за 24 часа.
+  function northStar(d) {
+    const weeks = d?.weeks || [], last = weeks[weeks.length - 1] || {};
+    const min = v => v == null ? '—' : v < 60 ? v + ' мин' : Math.round(v / 6) / 10 + ' ч';
+    const pct = v => v == null ? '—' : v + '%';
+    const rows = weeks.map(w => `<tr><td>${day(w.week)}</td><td>${num(w.wishes)}</td><td><b>${num(w.answered_24h)}</b> (${pct(w.answered_pct)})</td><td>${min(w.median_first_min)}</td><td>${w.offers_per_wish == null ? '—' : String(w.offers_per_wish).replace('.', ',')}</td><td>${pct(w.chosen_pct)}</td><td>${num(w.active_sellers)}</td><td>${num(w.returning_buyers)} из ${num(w.buyers)}</td></tr>`).join('');
+    return `<section class="c156-card"><h3>North Star: желания с предложением за 24 часа</h3><p class="c156-note">Эта неделя: <b>${num(last.answered_24h)}</b> из ${num(last.wishes)} желаний получили предложение другого человека за сутки. Медиана до первого предложения — ${min(last.median_first_min)}. Неделя — с понедельника по Екатеринбургу. Скрытые желания и предложения самому себе не считаются.</p><div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Желаний</th><th>С предложением за 24 ч</th><th>Медиана до 1-го</th><th>Предложений на желание</th><th>Выбран продавец</th><th>Активные продавцы</th><th>Вернувшиеся покупатели</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   function retention(d) {
     const rows = (d?.cohorts || []).map(c => `<tr><td>${day(c.week)}</td><td>${num(c.users)}</td><td>${num(c.sellers)}</td><td>${c.w1}%</td><td>${c.w2}%</td><td>${c.w4}%</td><td>${c.s_w1 == null ? '—' : c.s_w1 + '% / ' + c.s_w4 + '%'}</td></tr>`).join('');

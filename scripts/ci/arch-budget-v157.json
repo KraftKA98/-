@@ -9,10 +9,11 @@
   "important": 156,
   "orphanModules": 0,
   "globalFunctions": 1226,
-  "orphanCss": 1,
+  "orphanCss": 0,
   "emptyPromiseCatch": 77,
   "consoleWarn": 24,
   "nativeDialogs": 68,
   "fastIntervals": 27,
+  "helperCopies": 35,
   "emojiInTemplates": 257
 }

@@ -145,6 +145,8 @@ async function round(browser, cfg, n, mod) {
   check('сообщение «отправлено на проверку»', toastText.some(t => /на проверку/.test(t)), toastText);
   const detail = await until(b.page, () => !!document.querySelector('.overlay.show .modal .safety-hold-v151 .safety-chip-v151'), null, 10000);
   check('в карточке желания — «На проверке», причина и обжалование', detail && await b.page.evaluate(() => { const x = document.querySelector('.overlay.show .modal .safety-hold-v151'); return /На проверке/.test(x.innerText) && /Пистолет|оружи/i.test(x.innerText) && !!x.querySelector('.safety-appeal-v151'); }));
+  // ГИММИ 158 (AUDIT-083, 107): блок после публикации не обещает, что продавцы уже видят желание на проверке.
+  check('после публикации спорного желания — «ждёт проверки», без «Поделиться» и «Позвать продавца»', await b.page.evaluate(() => { const x = document.querySelector('.overlay.show .modal [data-published-v158]'); return !!x && /ждёт проверки/.test(x.innerText) && !/уже видят|Позвать продавца|Поделиться/.test(x.innerText); }), await b.page.evaluate(() => document.querySelector('.overlay.show .modal [data-published-v158]')?.innerText || 'нет блока'));
   check('общий статус «Ждём предложений» скрыт, пока желание на проверке', await b.page.evaluate(() => { const a = document.querySelector('.overlay.show .modal aside.next-step-v58'); return !a || getComputedStyle(a).display === 'none'; }));
   check('карточка желания без горизонтальной прокрутки', await noScroll(b.page));
   await b.page.locator(`${M} .safety-appeal-box-v151 > summary`).click();
