@@ -16,6 +16,7 @@
 - Источник страницы — `index.src.html` и файлы `*.js` / `*.css` в корне. После любой правки: `node build.mjs` (собирает `bundle-*`, `index.html`, `version.json`, строку VERSION в `sw.js`). Собранные файлы коммитятся вместе с исходниками.
 - Версия — `release.json`, описание выпуска — `RELEASE_V*.md`, ход работ по аудиту — `docs/cl2-progress.md`.
 - База — Supabase, проект `vpgzqrwjttyasympoxjm`. Изменения — только миграциями `supabase/migrations/<метка>_<имя>.sql`; метка не раньше последней.
+- Новая схема — `gimmi_<область>` и строка в реестре `gimmi_core.modules` (область и правило удаления данных); новая функция — без суффикса `_v<номер>`. Столбец с id пользователя — в таблице, которая удаляется вместе с аккаунтом (проверка: `select * from gimmi_core.deletion_gaps()` пусто).
 - У каждой новой миграции — откат `supabase/rollback/<имя>_rollback.sql` или строка `-- irreversible: причина`, проверенный на стенде.
 - Фоновые задачи базы — диспетчер `gimmi_ops_v151` (таблица `tasks`), а не новые расписания pg_cron или GitHub.
 - Рассылки, письма, выгрузки и другие побочные действия записи — не новым AFTER-триггером, а шагом в `gimmi_outbox` (`gimmi_outbox.steps` + обработчик в `gimmi_outbox.run`). В тестах очередь обрабатывается сразу: `select gimmi_outbox.drain()`.
@@ -37,6 +38,7 @@
   - `node scripts/ci/check-site-v151.mjs` — бюджеты размера; запускать после коммита;
   - `node scripts/ci/migrations-order-v156.mjs origin/main`;
   - `node scripts/ci/migrations-rollback-v157.mjs`;
+  - `node scripts/ci/db-naming-v159.mjs` — имена новых схем и функций;
   - `node scripts/ci/pages-site-v156.mjs --jekyll --check`;
   - `node scripts/type-scale-v156.mjs --check`;
   - `node scripts/ci/tests-manifest-v157.mjs check && node scripts/ci/tests-manifest-v157.mjs waits`;

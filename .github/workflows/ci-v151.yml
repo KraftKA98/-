@@ -44,6 +44,8 @@ jobs:
         run: node scripts/consent-revisions-v157.mjs --check
       - name: Откаты новых миграций (CL2-DEV-08)
         run: node scripts/ci/migrations-rollback-v157.mjs
+      - name: Имена в базе без номеров версий (AUDIT-022)
+        run: node scripts/ci/db-naming-v159.mjs
       - name: Архитектурный бюджет — только вниз (CL2-DEV-10)
         run: node scripts/ci/arch-budget-v157.mjs
 
