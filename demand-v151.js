@@ -112,7 +112,9 @@
       shortcuts.querySelectorAll('[data-demand-open-v151]').forEach(x => x.classList.toggle('dm-dup-v156', tile));
     }
   }
-  new MutationObserver(() => { if (!timer) timer = setTimeout(paint, 150); }).observe(document.documentElement, { childList: true, subtree: true });
+  // ГИММИ 158 (AUDIT-026): кнопка «Мой спрос» — только в профиле, наблюдаем страницу профиля, а не весь документ.
+  const profilePage = document.getElementById('profile');
+  if (profilePage) new MutationObserver(() => { if (!timer) timer = setTimeout(paint, 150); }).observe(profilePage, { childList: true, subtree: true });
 
   /* ---------- Окно сделки: чеки и документы для обоих участников ---------- */
   if (typeof openDealFlow === 'function' && !openDealFlow.demandV151) {

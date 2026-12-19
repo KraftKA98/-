@@ -17,10 +17,15 @@ ERR=$(base | psql -X -q -d $DB 2>&1 | grep ERROR | grep -vE 'privilege type "mai
 if [ -n "$ERR" ]; then echo "ошибки при загрузке снимка:"; echo "$ERR" | head -20; exit 1; fi
 $P -d $DB -f supabase/tests/ci/reference-data.sql >/dev/null
 # Миграции новее снимка (имя файла > последней миграции в снимке)
+# pure_v153 (лента 153) нет в снимке, а нужные ей функции появляются в более поздних миграциях — её ставим
+# после них, но до 20270111300000_gimmi_catalog_counts_v158 (AUDIT-071), которая снова меняет ленту.
+pure() { for p in supabase/migrations/*_pure_v153.sql; do $P -1 -d "$DB" -f "$p" >/dev/null; done; PURE_DONE=1; }
+PURE_DONE=0
 for f in $(ls supabase/migrations/*.sql | sort); do
   v=$(basename $f | cut -d_ -f1)
   if [[ "$f" == *_pure_v153.sql ]]; then continue; fi
+  if [[ $PURE_DONE == 0 && ! "$v" < "20270111300000" ]]; then pure; fi
   if [[ "$v" > "20270106121000" ]]; then echo "миграция $(basename $f)"; $P -d $DB -f "$f" >/dev/null; fi
 done
-for f in supabase/migrations/*_pure_v153.sql; do $P -1 -d "$DB" -f "$f" >/dev/null; done
+if [[ $PURE_DONE == 0 ]]; then pure; fi
 echo "стенд $DB готов"

@@ -70,7 +70,9 @@
       const b = document.createElement('button'); b.type = 'button'; b.className = shortcuts.querySelector('button')?.className || 'btn ghost'; b.dataset.aliceOpenV146 = ''; b.textContent = '🎙 Алиса'; shortcuts.append(b);
     }
   }
-  new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(paint, 120); }).observe(document.documentElement, { childList: true, subtree: true });
+  // ГИММИ 158 (AUDIT-026): кнопка живёт только в профиле — наблюдаем страницу профиля, а не весь документ.
+  const profilePage = document.getElementById('profile');
+  if (profilePage) new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(paint, 120); }).observe(profilePage, { childList: true, subtree: true });
   // Ссылка из навыка (?alice=1): после входа сразу открывает раздел.
   if (new URLSearchParams(location.search).get('alice') === '1') {
     let tries = 0; const wait = setInterval(() => {

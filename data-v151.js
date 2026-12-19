@@ -56,7 +56,14 @@
     gimi_budget_hint_v143: { ttl: 30000, tags: ['offers', 'requests'] },
     gimi_mfa_status_v144: { ttl: 0, tags: ['mfa'] },
     gimmi_demand_overview_v151: { ttl: 0, tags: ['demand'] },
-    gimmi_biz_stock_hint_v151: { ttl: 0, tags: ['biz'] }
+    gimmi_biz_stock_hint_v151: { ttl: 0, tags: ['biz'] },
+    /* ГИММИ 158 (AUDIT-025): чтения карточки желания. Функции VOLATILE только из-за служебного кэша на сервере
+       (доверие, время ответа) — данных пользователя не меняют. Раньше ответ insight сбрасывал весь личный кэш,
+       и доверие, «проверенные» и время ответа запрашивались по второму разу. */
+    gimmi_wish_insight_v151: { ttl: 15000, tags: ['requests', 'offers', 'views', 'insight'] },
+    gimmi_trust_many_v151: { ttl: 60000, tags: ['trust', 'deals', 'seller_reviews'] },
+    gimmi_response_time_v156: { ttl: 60000, tags: ['messages', 'response'] },
+    hochu_auction_state_v244: { ttl: 5000, tags: ['offers', 'requests', 'auction'] }
   };
   /* ГИММИ 157.5 (CL2-PERF-04): действия функций с p_action, которые только читают. Одинаковые одновременные вызовы
      идут одним запросом, ответ живёт 3 с. Любое другое действие этих функций — запись и сбрасывает личный кэш. */
@@ -64,7 +71,10 @@
     hochu_workspace_v25: new Set(['hidden_list', 'block_list', 'preferences_get', 'floor_get', 'templates_get', 'stats', 'trust']),
     hochu_social_v27: new Set(['settings', 'plans', 'drafts', 'business_shops', 'team_get', 'team_invitations', 'storefront_get', 'rules_get', 'shop_requests', 'tasks']),
     hochu_tools_v41: new Set(['presence_settings']),
-    gimmi_safety_v151: new Set(['mine', 'chat_rules'])
+    gimmi_safety_v151: new Set(['mine', 'chat_rules']),
+    /* ГИММИ 158 (AUDIT-025): прошлые исходы продавцов в карточке желания запрашивали два слоя подряд. */
+    hochu_outcomes_v33: new Set(['prior']),
+    gimmi_choice_reason_v156: new Set(['seller'])
   };
   const readAction = (name, action) => !!(action && Object.prototype.hasOwnProperty.call(READ_ACTIONS, name) && READ_ACTIONS[name].has(action));
   /* Изменение таблицы затрагивает и производные теги. */
@@ -77,10 +87,13 @@
   const QUIET_ACTIONS = new Set(['heartbeat', 'presence', 'get', 'list', 'load', 'state', 'status', 'meta', 'feed', 'stats', 'summary', 'mine', 'poll', 'sync', 'history',
     'favorites', 'hidden_list', 'block_list', 'inbox', 'capabilities', 'sample', 'actions', 'quota', 'activity']);
   const QUIET_READ_V158 = /^(?:[a-z_]+_get|get_[a-z_]+|prior|suggest|buyer_reputation|seller_reputation|list_[a-z_]+|[a-z_]+_list|check|lookup|preview|count|counts)$/;
+  const QUIET_SEEN_V158 = { hochu_social_v27: ['social', 'history'], hochu_outcomes_v33: ['views'] };
   /* Функции, чей побочный эффект не касается кэшируемых данных: часы сервера, звонки, просмотры, диагностика. */
   const QUIET_RPC = { hochu_request_clock_v248: [], hochu_calls_v38: ['calls'], gimi_wish_view_v143: ['views'], gimi_launch_v62: [], gimmi_home_bootstrap_v156: [],
     /* CL2-FIX-08: учёт визита и UTM-метки не меняют кэшируемые данные — общий кэш не сбрасывается. */
-    gimmi_visit_v156: [], gimmi_utm_attach_v156: [] };
+    gimmi_visit_v156: [], gimmi_utm_attach_v156: [],
+    /* ГИММИ 158 (AUDIT-025): учёт просмотра желания продавцом и показа магазинов не меняет кэшируемые данные. */
+    gimmi_wish_track_v151: ['views'], gimi_shops_for_v148: ['shops'] };
 
   /* ---------- Кэш ---------- */
   const entries = new Map();   // полный ключ → { value, until, staleUntil, tags:Set }
@@ -224,6 +237,8 @@
     if (QUIET_RPC[name]) return invalidateMany(QUIET_RPC[name]);
     const body = parseBody(init), action = String(body?.p_action || '');
     if (action && QUIET_ACTIONS.has(action)) return 0;
+    /* ГИММИ 158 (AUDIT-025): «желание просмотрено» (история соцраздела, просмотры продавцов) не меняет кэшируемые данные. */
+    if (action === 'seen' && QUIET_SEEN_V158[name]) return invalidateMany(QUIET_SEEN_V158[name]);
     /* ГИММИ 158 (AUDIT-024): чтения при открытии карточки (…_get, prior, suggest, buyer_reputation) не сбрасывают личный кэш. */
     if (action && QUIET_READ_V158.test(action)) return 0;
     if (readAction(name, action)) return 0;

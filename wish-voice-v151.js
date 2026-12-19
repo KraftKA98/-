@@ -58,7 +58,9 @@
     }
   }
   let timer = 0;
-  new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(paint, 80); }).observe(document.documentElement, { childList: true, subtree: true });
+  // ГИММИ 158 (AUDIT-026): микрофон нужен только в строке «Хочу» на главной и в форме желания (окно) — наблюдаем эти два узла.
+  const later = () => { clearTimeout(timer); timer = setTimeout(paint, 80); };
+  for (const id of ['home', 'modal']) { const node = document.getElementById(id); if (node) new MutationObserver(later).observe(node, { childList: true, subtree: true }); }
   paint();
   window.openWishVoiceV151 = openVoice;
   window.closeWishVoiceV151 = () => window.__wishVoiceCoreV151?.close();

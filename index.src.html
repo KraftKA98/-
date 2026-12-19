@@ -231,9 +231,10 @@ async function refreshPassV601(run){
    await ensureProfile();if(!valid())return;
    const [check,own,r,photos,d,rev]=await Promise.all([
     db.rpc('hochu_is_admin'),db.rpc('hochu_is_owner_v11'),
-    db.from('offers').select('id,request_id,seller_id,price,description,created_at,valid_until').order('created_at',{ascending:false}),
-    db.from('offer_images').select('id,offer_id,path,created_at').order('created_at'),
-    db.from('deals').select('id,request_id,offer_id,buyer_id,seller_id,status,selected_at,completed_at,quantity,offer_price,offer_description'),
+    // ГИММИ 158 (AUDIT-079): частями по 1000 строк — у активного продавца предложения не обрезаются на max_rows.
+    gimmiCore.pages(()=>db.from('offers').select('id,request_id,seller_id,price,description,created_at,valid_until').order('created_at',{ascending:false}).order('id')),
+    gimmiCore.pages(()=>db.from('offer_images').select('id,offer_id,path,created_at').order('created_at').order('id')),
+    gimmiCore.pages(()=>db.from('deals').select('id,request_id,offer_id,buyer_id,seller_id,status,selected_at,completed_at,quantity,offer_price,offer_description').order('selected_at',{ascending:false}).order('id')),
     db.from('seller_reviews').select('id,deal_id,buyer_id,seller_id,rating,comment,created_at').order('created_at',{ascending:false}).limit(500)
    ]);
    if(!valid())return;

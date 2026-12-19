@@ -7,8 +7,10 @@
 const pw = require('playwright');
 const S = require('./stand.cjs');
 const PORT = Number(process.env.PORT || 8743), ORIGIN = `http://localhost:${PORT}/`;
-const LIMIT = { feedMs: 4000, longTasksMs: 4000, clickMs: 600 };
-const GOAL = { feedMs: 4000, longTasksMs: 600, clickMs: 300 };
+// ГИММИ 158 (AUDIT-065): пороги подтянуты к целям. В CI 19.12.2026 медианы: лента 1824–1888 мс, длинные задачи 403–633 мс,
+// отклик 166–219 мс. Лента и отклик — ровно по цели, длинные задачи — цель +50 % (разброс общих раннеров). Повышать — только решением владельца.
+const LIMIT = { feedMs: 3000, longTasksMs: 900, clickMs: 300, catalogMs: 400 };
+const GOAL = { feedMs: 3000, longTasksMs: 600, clickMs: 300 };
 let passed = 0, failed = 0;
 const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + JSON.stringify(detail).slice(0, 300))); };
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
@@ -44,6 +46,14 @@ async function once(browser) {
     requestAnimationFrame(() => setTimeout(() => res(Math.round(performance.now() - t0)), 0));
   }));
   m.modal = await page.evaluate(() => document.getElementById('overlay').classList.contains('show'));
+  /* ГИММИ 158 (AUDIT-064): отклик на «Каталог» в нижнем меню — от нажатия до следующего кадра. */
+  await page.evaluate(() => { try { closeModal(); } catch { /* окна нет */ } });
+  await page.waitForFunction(() => !document.getElementById('overlay').classList.contains('show'), null, { timeout: 10000 });
+  m.catalog = await page.evaluate(() => new Promise(res => {
+    const b = document.querySelector('nav.bottom button[data-page="catalog"]');
+    const t0 = performance.now(); b.click();
+    requestAnimationFrame(() => setTimeout(() => res(Math.round(performance.now() - t0)), 0));
+  }));
   await st.ctx.close();
   return m;
 }
@@ -56,13 +66,15 @@ async function once(browser) {
     browser = await pw.chromium.launch();
     const runs = [];
     for (let i = 0; i < 3; i++) runs.push(await once(browser));
-    const feed = median(runs.map(r => r.feed)), long = median(runs.map(r => r.long)), click = median(runs.map(r => r.click));
+    const feed = median(runs.map(r => r.feed)), long = median(runs.map(r => r.long)), click = median(runs.map(r => r.click)), catalog = median(runs.map(r => r.catalog));
     console.log('  замеры', JSON.stringify(runs));
     console.log(`  медианы: лента ${feed} мс (цель ${GOAL.feedMs}), длинные задачи ${long} мс (цель ${GOAL.longTasksMs}), отклик ${click} мс (цель ${GOAL.clickMs})`);
     check(`лента видна не позже ${LIMIT.feedMs} мс`, feed <= LIMIT.feedMs, feed);
     check(`длинные задачи после первой отрисовки не больше ${LIMIT.longTasksMs} мс`, long <= LIMIT.longTasksMs, long);
     check(`отклик на «Подробнее» не больше ${LIMIT.clickMs} мс`, click <= LIMIT.clickMs, click);
     check('карточка открылась', runs.every(r => r.modal), runs);
+    console.log(`  переход в «Каталог»: ${catalog} мс (цель ${GOAL.clickMs})`);
+    check(`отклик на «Каталог» не больше ${LIMIT.catalogMs} мс`, catalog <= LIMIT.catalogMs, catalog);
   } finally { await browser?.close(); server.close(); }
   console.log(`perf_v157: пройдено ${passed}, не пройдено ${failed}`);
   if (failed) process.exitCode = 1;

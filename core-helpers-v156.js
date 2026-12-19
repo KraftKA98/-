@@ -6,6 +6,9 @@
                                  возвращает data или бросает ошибку;
    gimmiCore.lazy(file, ready) — ленивая загрузка скрипта: один запрос на файл, адрес с номером сборки (?v=…),
                                  после ошибки можно повторить; ready() — проверка, что раздел появился.
+   gimmiCore.pages(make, { size, max }) — ГИММИ 158 (AUDIT-079): все строки запроса PostgREST частями по size (1000),
+                                 без молчаливой обрезки на max_rows; make() каждый раз строит запрос с устойчивым порядком.
+                                 Возвращает { data, error } как обычный запрос.
    Имена верхнего уровня (esc, money, lazyScriptV138 и обработчики onclick) остаются: они ссылаются сюда. */
 (function () {
   'use strict';
@@ -165,5 +168,17 @@
     try { if (typeof W.reportError === 'function') W.reportError('caught_error', String(module || 'core'), String(code || 'error'), error); } catch { /* ignore: журнал ошибок недоступен */ }
   }
 
-  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, humanError, humanText, hooks, actions, html, report, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  async function pages(make, { size = 1000, max = 20 } = {}) {
+    const data = [];
+    for (let page = 0; page < max; page++) {
+      const { data: rows, error } = await make().range(page * size, page * size + size - 1);
+      if (error) return { data: null, error };
+      data.push(...(rows || []));
+      if (!rows || rows.length < size) return { data, error: null };
+    }
+    report('pages_limit', 'core', new Error('Прочитано ' + data.length + ' строк, остальное не загружено'));
+    return { data, error: null };
+  }
+
+  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, pages, humanError, humanText, hooks, actions, html, report, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

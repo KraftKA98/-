@@ -22,7 +22,9 @@
     }
   }
   const observer = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(paint, 120); });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  // ГИММИ 158 (AUDIT-026): кнопка живёт только в профиле — наблюдаем страницу профиля, а не весь документ.
+  const profilePage = document.getElementById('profile');
+  if (profilePage) observer.observe(profilePage, { childList: true, subtree: true });
   // Ссылка из навыка: раздел сам дождётся входа и откроется.
   if (new URLSearchParams(location.search).get('alice') === '1') load().then(() => observer.disconnect(), failed);
 })();
