@@ -105,6 +105,8 @@ check('имя файла с косой чертой отклоняется', /Н
 removes(A, FILES, big); removes(A, FILES, fake); removes(A, FILES, named);
 check('настройки хранилища: закрытое, до 10 МБ, только разрешённые типы', admin(`select public::text || '|' || file_size_limit || '|' || array_length(allowed_mime_types, 1) from storage.buckets where id = ${q(FILES)}`) === 'false|10485760|8');
 calm();
+// ГИММИ 158: ограничение считается по календарной минуте — 14 загрузок не должны перейти через её границу (в CI тест падал с [14,null]).
+if (new Date().getSeconds() > 35) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, (61 - new Date().getSeconds()) * 1000);
 let accepted = 0, refused = null;
 for (let i = 0; i < 14; i++) { const r = upload(A, FILES, file(A, chat)); if (uploaded(r)) accepted++; else { refused = r; break; } }
 check('ограничение частоты: не больше 12 загрузок в минуту, тринадцатая отклоняется', accepted === 12 && /Слишком много действий/.test(refused?.error || ''), [accepted, refused]);
