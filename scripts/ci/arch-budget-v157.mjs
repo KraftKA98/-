@@ -54,6 +54,11 @@ const now = {
   // CL2-DES-05: эмодзи в шаблонах интерфейса (кроме словаря значков ui-icons.js и данных категорий) — только уменьшаются.
   // ГИММИ 158 (AUDIT-128): свои копии помощников вместо gimmiCore.money/plural/ago/esc — только уменьшаются.
   helperCopies: sources.filter(([f]) => f !== 'core-helpers-v156.js').reduce((n, [, t]) => n + (strip(t).match(/(?:\bfunction\s+|\b(?:const|let|var)\s+)(?:rub|plural|money|ago|esc|uuid)\s*(?:\(|=\s*(?:async\s*)?(?:\(|[A-Za-z_$][\w$]*\s*=>|function\b))/g) || []).length, 0),
+  // ГИММИ 159.3 (AUDIT-039, AUDIT-102): дизайн-система. Разные HEX-цвета, кегли вне шкалы и дробные, размеры шрифта в атрибутах style.
+  distinctHex: new Set([...css.map(f => read(f)), index, ...js.map(f => read(f))].flatMap(t => (t.match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g) || []).map(h => h.toLowerCase()))).size,
+  fontSizeOffScale: [...css.filter(f => !/^type(-late)?-v156\.css$/.test(f)).map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + [...t.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].filter(m => +m[1] >= 13 && ![13, 14, 16, 18, 22, 28, 40, 56].includes(+m[1])).length, 0),
+  fontSizeFractional: [...css.map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + (t.match(/font-size:\s*\d+\.\d+px/g) || []).length, 0),
+  inlineFontSize: [index, ...js.map(f => read(f))].reduce((n, t) => n + (t.match(/style=\\?["'][^"']*font-size/g) || []).length, 0),
   emojiInTemplates: sources.filter(([f]) => !/^(ui-icons|categories)\.js$/.test(f)).reduce((n, [, t]) => n + (strip(t).match(/\p{Extended_Pictographic}/gu) || []).length, 0)
 };
 

@@ -1,13 +1,13 @@
 /* Гимми 144: безопасность, выгрузка данных, способ оплаты */
 .security-v144{display:grid;gap:8px;margin-bottom:8px}
-.mfa-state-v144{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:700;font-size:13px;margin:0 0 8px}
+.mfa-state-v144{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:750;font-size:13px;margin:0 0 8px}
 .mfa-state-v144.on{background:#e3efe4;color:#2f4a3a}
 .mfa-state-v144.off{background:#f1ece0;color:#6b6250}
 .mfa-steps-v144{padding-left:20px;margin:8px 0 12px;display:grid;gap:6px}
 .mfa-qr-v144{width:min(220px,70vw);margin:8px auto;padding:8px;background:#fff;border-radius:12px;border:1px solid rgba(0,0,0,.08)}
 .mfa-qr-v144 svg{display:block;width:100%;height:auto}
 .mfa-secret-v144{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 12px}
-.mfa-secret-v144 code{font-size:15px;letter-spacing:.06em;word-break:break-all;background:rgba(0,0,0,.05);padding:6px 10px;border-radius:8px;user-select:all}
+.mfa-secret-v144 code{font-size:16px;letter-spacing:.06em;word-break:break-all;background:rgba(0,0,0,.05);padding:6px 10px;border-radius:8px;user-select:all}
 .mfa-code-v144{font-size:22px;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
 .mfa-alert-v144{color:#a33a2a;min-height:1.2em;margin:4px 0}
 .mfa-off-v144{margin:12px 0;border-top:1px solid rgba(0,0,0,.08);padding-top:10px}
@@ -21,7 +21,7 @@
 .mfa-gate-card-v144 p{margin:0}
 html.mfa-locked-v144 body{overflow:hidden}
 .pay-methods-v144{border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:10px 12px;margin:10px 0;display:grid;gap:8px}
-.pay-methods-v144 legend{font-weight:700;padding:0 6px}
+.pay-methods-v144 legend{font-weight:750;padding:0 6px}
 .pay-method-v144{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .pay-method-v144 input{margin-top:4px}
 .pay-method-v144 small{display:block;color:#6b6250}

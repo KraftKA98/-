@@ -4,7 +4,7 @@
 /* ── v136: compact controls, with device-storage details available on demand. ── */
 .voice-tools-v124{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;max-width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font-size:13px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .voice-tools-v124 [hidden]{display:none}
-.voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]{flex:none;min-width:44px;min-height:44px;margin:0;padding:6px 8px;border:1px solid #d5e0d6;border-radius:10px;background:#f3f8f3;color:#2f5a3d;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]{flex:none;min-width:44px;min-height:44px;margin:0;padding:6px 8px;border:1px solid #d5e0d6;border-radius:10px;background:#f3f8f3;color:#2f5a3d;font:inherit;font-weight:750;text-decoration:none;cursor:pointer}
 .voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]:focus-visible,.voice-tools-v124.voice-tools-v124 .btn.voice-go-v124:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px}
 .voice-actions-v124{display:contents}
 .voice-tools-v124.voice-tools-v124 .btn.voice-go-v124{flex:0 1 auto;min-width:44px;min-height:44px;margin:0;padding:6px 8px;border:1px solid #d5e0d6;border-radius:10px;background:#f3f8f3;color:#2f5a3d;font-size:13px;font-weight:600;text-align:center;white-space:normal}
@@ -25,7 +25,7 @@
 .upd-v124{margin:10px 0;min-width:0;max-width:100%;line-height:1.4;overflow-wrap:anywhere}
 .upd-v124[hidden],.upd-v124 [hidden]{display:none}
 .upd-head-v124{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;min-width:0}
-.upd-chip-v124{display:inline-block;padding:5px 10px;border:1px solid #ecd9a6;border-radius:20px;background:#fff1d6;color:#6b4300;font-size:12px;font-weight:700;line-height:1.25;white-space:normal}
+.upd-chip-v124{display:inline-block;padding:5px 10px;border:1px solid #ecd9a6;border-radius:20px;background:#fff1d6;color:#6b4300;font-size:12px;font-weight:750;line-height:1.25;white-space:normal}
 .upd-when-v124{color:#5d6b5f;font-size:13px}
 .upd-name-v124{flex:1 1 100%;min-width:0}
 .upd-live-v124{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:#fff6e0;border:1px solid #ecd9a6;color:#6b4300;font-size:14px}
@@ -43,7 +43,7 @@
 .upd-was-v124,.upd-now-v124{display:block;min-width:0;max-height:30vh;padding:6px 8px;border-radius:8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-y:auto}
 .upd-was-v124{background:#f1efe8;color:#55574f}
 .upd-now-v124{background:#e9f4ea;color:#1f3a28;font-weight:600}
-.upd-tag-v124{display:block;margin-bottom:2px;color:#5d6257;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.upd-tag-v124{display:block;margin-bottom:2px;color:#5d6257;font-size:11px;font-weight:750;letter-spacing:.03em;text-transform:uppercase}
 .upd-note-v124{color:#56655a}
 .upd-offer-v124{margin:0 0 12px;min-width:0}
 .upd-offer-v124:last-of-type{margin-bottom:0}

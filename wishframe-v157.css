@@ -1,7 +1,7 @@
 /* ГИММИ 157 — «Рамка желания»: компактная кнопка у поля «Хочу» и раскрываемая светлая карточка с демонстрацией. */
 .wf-v157{margin:-4px 0 12px;max-width:600px}
 /* Кнопка во всю ширину поля «Хочу»: мягкая шалфейная подложка, знак ГИММИ слева, стрелка справа. */
-.wf-btn-v157{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px 8px 10px;border-radius:20px;border:1px solid rgba(47,74,58,.14);background:linear-gradient(100deg,rgba(227,234,215,.78),rgba(255,253,248,.7));color:#23382c;font:inherit;font-size:16px;font-weight:720;letter-spacing:-.01em;line-height:1.2;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(27,34,29,.04),0 10px 24px -20px rgba(31,51,39,.45);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background .25s,border-color .25s,box-shadow .25s}
+.wf-btn-v157{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px 8px 10px;border-radius:20px;border:1px solid rgba(47,74,58,.14);background:linear-gradient(100deg,rgba(227,234,215,.78),rgba(255,253,248,.7));color:#23382c;font:inherit;font-size:16px;font-weight:750;letter-spacing:-.01em;line-height:1.2;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(27,34,29,.04),0 10px 24px -20px rgba(31,51,39,.45);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background .25s,border-color .25s,box-shadow .25s}
 .wf-btn-v157:hover{border-color:rgba(47,74,58,.26);box-shadow:0 1px 2px rgba(27,34,29,.05),0 14px 28px -20px rgba(31,51,39,.5)}
 .wf-mark-v157{flex:none;width:34px;height:34px;padding:7px;border-radius:12px;background:#fffdf8;box-shadow:0 0 0 1px rgba(47,74,58,.08)}
 .wf-bt-v157{flex:1;min-width:0}
@@ -18,15 +18,15 @@
 .wf-left-v157,.wf-right-v157{min-width:0}
 .wf-k-v157{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;font-size:13px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:#5f6b60}
 .wf-demo-v157{flex:none;padding:3px 9px;border-radius:99px;background:rgba(47,74,58,.08);color:#2f4a3a;font-size:13px;font-weight:750;letter-spacing:.02em;text-transform:none}
-.wf-h-v157{margin:4px 0 0;font-size:20px;line-height:1.15;font-weight:770;letter-spacing:-.03em;color:#1b221d}
-.wf-h-v157 em{font-family:var(--serif,"Playfair Display",Georgia,serif);font-style:italic;font-weight:500;color:#2f4a3a}
+.wf-h-v157{margin:4px 0 0;font-size:22px;line-height:1.15;font-weight:750;letter-spacing:-.03em;color:#1b221d}
+.wf-h-v157 em{font-family:var(--serif,"Playfair Display",Georgia,serif);font-style:italic;font-weight:600;color:#2f4a3a}
 .wf-p-v157{display:none}
 /* Шаги: на телефоне во время автопоказа — для экранных читалок, без анимаций — видимый список. */
 .wf-steps-v157{list-style:none;margin:0;padding:0}
 .wf-card-v157:not(.still) .wf-left-v157 .wf-steps-v157{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .wf-steps-v157 li{display:grid;grid-template-columns:28px 1fr;gap:0 8px;padding:8px 0;border-top:1px solid rgba(31,51,39,.1);font-size:14px;line-height:1.35;color:#5f6b60}
 .wf-steps-v157 li>span{grid-row:1/3;font-family:var(--serif,"Playfair Display",Georgia,serif);font-style:italic;font-size:16px;color:#8a7a52}
-.wf-steps-v157 li b{font-weight:700;color:#1b221d}
+.wf-steps-v157 li b{font-weight:750;color:#1b221d}
 .wf-steps-v157 li small{font-size:13px;color:#5f6b60}
 .wf-stage-v157{position:relative;height:330px;border-radius:22px;overflow:hidden;contain:layout paint;user-select:none;-webkit-user-select:none;background:radial-gradient(closest-side at 50% 42%,rgba(201,162,90,.08),transparent 70%)}
 .wf-card-v157.still .wf-stage-v157{height:280px}
@@ -37,8 +37,8 @@
 .wf-card-v157.still .wf-seg-v157{display:none}
 .wf-cap-v157{display:flex;align-items:center;gap:8px;margin-top:6px;min-height:40px;font-size:14px}
 .wf-cn-v157{flex:none;font-family:var(--serif,"Playfair Display",Georgia,serif);font-style:italic;font-size:16px;color:#8a7a52}
-.wf-ct-v157{flex:1;min-width:0;font-weight:680;color:#1b221d}
-.wf-pause-v157{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:13px;border:1px solid rgba(31,51,39,.16);background:#fffdf8;color:#1b221d;font:inherit;font-size:13px;font-weight:720;cursor:pointer;touch-action:manipulation}
+.wf-ct-v157{flex:1;min-width:0;font-weight:750;color:#1b221d}
+.wf-pause-v157{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:13px;border:1px solid rgba(31,51,39,.16);background:#fffdf8;color:#1b221d;font:inherit;font-size:13px;font-weight:750;cursor:pointer;touch-action:manipulation}
 .wf-pause-v157 svg{width:16px;height:16px;fill:currentColor}
 .wf-pause-v157[data-state="playing"] .wf-ic-v157,.wf-pause-v157[data-state="paused"] .wf-ip-v157{display:none}
 .wf-pause-v157[hidden]{display:none}
@@ -53,20 +53,20 @@
 .wf-ring-v157{fill:none;stroke:#c9a25a;stroke-width:.6}
 .wf-x-v157{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity}
 .wf-wish-v157{text-align:center;white-space:nowrap;color:#1b221d;line-height:1.3}
-.wf-wish-v157 small{display:block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5f6b60}
+.wf-wish-v157 small{display:block;font-size:13px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:#5f6b60}
 .wf-wish-v157 b{display:block;font-size:16px;letter-spacing:-.02em}
 .wf-wish-v157 span{display:block;font-size:13px;color:#5f6b60}
 .wf-tag-v157{padding:4px 6px;border-radius:12px;background:#fffdf8;border:1px solid #e6e4d8;color:#1b221d;text-align:center;line-height:1.2;box-shadow:0 10px 22px -16px rgba(0,0,0,.5)}
-.wf-tag-v157 small{display:block;font-size:13px;font-weight:650;color:#6b766a;white-space:nowrap}
+.wf-tag-v157 small{display:block;font-size:13px;font-weight:600;color:#6b766a;white-space:nowrap}
 .wf-tag-v157 b{display:block;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.wf-tag-v157 em{display:block;font-style:normal;font-size:13px;font-weight:700;color:#8a5a35;max-height:0;overflow:hidden;transition:max-height .3s}
+.wf-tag-v157 em{display:block;font-style:normal;font-size:13px;font-weight:750;color:#8a5a35;max-height:0;overflow:hidden;transition:max-height .3s}
 .wf-tag-v157.why em{max-height:56px}
 .wf-tag-v157.good em{color:#2f6b45}
 .wf-word-v157{color:#1b221d}
 .wf-word-v157 svg{display:block;width:100%;height:auto}
 .wf-fin-v157{text-align:center;color:#1b221d;line-height:1.35}
 .wf-fin-v157 b{display:block;font-size:16px;letter-spacing:-.02em}
-.wf-fin-v157 em{font-family:var(--serif,"Playfair Display",Georgia,serif);font-style:italic;font-weight:500;color:#8a6a2a}
+.wf-fin-v157 em{font-family:var(--serif,"Playfair Display",Georgia,serif);font-style:italic;font-weight:600;color:#8a6a2a}
 .wf-fin-v157 span{display:block;font-size:13px;color:#5f6b60}
 
 /* Компьютер: карточка на всю ширину под первым экраном, текст слева, сцена справа. */
@@ -80,7 +80,7 @@
   .wf-card-v157:not(.still) .wf-steps-v157 li small{display:none}
   .wf-card-v157:not(.still) .wf-steps-v157 li b{font-weight:600;color:#5f6b60}
   .wf-steps-v157 li.done b{color:#1b221d}
-  .wf-steps-v157 li.on b{font-weight:760;color:#1b221d}
+  .wf-steps-v157 li.on b{font-weight:750;color:#1b221d}
   .wf-steps-v157 li.on>span{color:#c9a25a}
   .wf-stage-v157{height:420px}
   .wf-card-v157.still .wf-stage-v157{height:360px}

@@ -25,6 +25,7 @@
 - Новое поведение после показа карточки, экрана и т. п. — подписчик `gimmiCore.hooks.on('request:shown', fn)`, а не новая обёртка глобальной функции (`showRequest = function…`). Точки ядра: `request:shown`, `refresh:done`, `offer:open`/`offer:opened`, `navigate:before`/`navigate:after`, `catalog:before`/`catalog:after`, `modal:closed`. Переопределять `showRequest`, `refreshAll`, `openOffer`, `navigate`, `renderCatalog` нельзя (счётчик `coreOverrides` = 0).
 - Кнопки в новых шаблонах — `data-action="имя"` + `gimmiCore.actions.on('имя', fn)`, а не `onclick`.
 - Разметка из данных — `gimmiCore.html` с автоматическим экранированием или `gimmiCore.esc`.
+- Оформление — компоненты `g-*` из `ui-kit-v159.css` (каталог `design.html`) и токены `tokens-v156.css`. Новые стили — в своём слое (`@layer components` или `@layer screens`), без `!important`; стили из скрипта — `gimmiCore.style(id, css)`. Размер шрифта — только ступени шкалы 13/14/16/18/22/28/40/56, насыщенность — 400/600/750; без `style="font-size…"` в шаблонах.
 - Вызовы сервера — `db.rpc` (кэш и схлопывание в `data-v151.js`) или `gimmiCore.rpc` (тайм-аут, повтор).
 - Ошибки не глушить: `catch (e) { gimmiCore.report('код', 'модуль', e) }` или комментарий `/* ignore: причина */`.
 - Без новых `setInterval` и `MutationObserver` на весь документ: событие (`gimmi:account`, `gimmi:refreshed`) или наблюдатель на конкретном узле.

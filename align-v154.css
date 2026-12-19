@@ -2,7 +2,7 @@
 
 /* Профиль: плитки разделов (покупатель и продавец) — ровная сетка, одинаковая высота, значок слева от текста. */
 #profileContent .actions153{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px;align-items:stretch}
-#profileContent .actions153>.btn{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;width:100%;min-width:0;min-height:48px;height:100%;margin:0!important;padding:8px 10px;font-size:15px;line-height:1.2;text-align:center;white-space:nowrap;word-break:normal;overflow-wrap:normal;hyphens:manual;-webkit-hyphens:manual}
+#profileContent .actions153>.btn{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;width:100%;min-width:0;min-height:48px;height:100%;margin:0!important;padding:8px 10px;font-size:16px;line-height:1.2;text-align:center;white-space:nowrap;word-break:normal;overflow-wrap:normal;hyphens:manual;-webkit-hyphens:manual}
 #profileContent .actions153>.btn>.action-icon{flex:none;margin:0!important}
 @media (min-width:700px){#profileContent .actions153{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:379px){#profileContent .actions153>.btn{font-size:14px;padding:8px 6px}}
@@ -12,7 +12,7 @@
   #activity .activity-tabs-v34>.tab:nth-child(n){grid-column:span 2!important;justify-content:center;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal;hyphens:manual;-webkit-hyphens:manual}
   #activity .activity-tabs-v34>.tab:nth-child(-n+2){grid-column:span 3!important}
 }
-@media (max-width:379px){#activity .activity-tabs-v34>.tab{font-size:12.5px!important;gap:3px!important}}
+@media (max-width:379px){#activity .activity-tabs-v34>.tab{font-size:13px!important;gap:3px!important}}
 
 /* Предложить вариант: быстрые цены переносятся на новую строку, а не уходят за край. */
 .quick-v91{flex-wrap:wrap;overflow-x:visible}
@@ -33,4 +33,4 @@
 #modal section[data-workspace-private]>.profile-menu-grid>.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:0!important;text-align:center;font-size:inherit;padding:10px 12px;white-space:normal;overflow-wrap:normal;hyphens:manual}
 #modal section[data-workspace-private]>.profile-menu-grid>.btn>.action-icon{margin:0!important}
 #modal section[data-workspace-private]>.profile-menu-grid{grid-template-columns:minmax(0,1fr)}
-@media (max-width:420px){.row.between>.btn:has(>.action-icon){min-height:40px;padding:8px 12px;font-size:15px}}
+@media (max-width:420px){.row.between>.btn:has(>.action-icon){min-height:40px;padding:8px 12px;font-size:16px}}

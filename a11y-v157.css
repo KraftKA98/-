@@ -1,5 +1,5 @@
 /* CL2-UX-10: доступность — ссылка «к содержимому», видимый фокус, области нажатия */
-.skip-v157{position:fixed;left:12px;top:-60px;z-index:3000;padding:12px 16px;border-radius:12px;background:#2f4a3a;color:#fff;font-weight:700;text-decoration:none;transition:top .15s}
+.skip-v157{position:fixed;left:12px;top:-60px;z-index:3000;padding:12px 16px;border-radius:12px;background:#2f4a3a;color:#fff;font-weight:750;text-decoration:none;transition:top .15s}
 .skip-v157:focus,.skip-v157:focus-visible{top:12px;outline:2px solid #fff;outline-offset:2px}
 #main:focus{outline:none}
 :where(a,button,summary,select,input,textarea,[tabindex]):focus-visible{outline:2px solid #2f4a3a;outline-offset:2px}
@@ -14,7 +14,7 @@
 /* CL2-UX-11: после выбора продавца остальное свёрнуто */
 #requestOffers.chosen-v157:not(.chosen-open-v157)>:not(.chosen-top-v157):not(.is-chosen-v157){display:none}
 .chosen-top-v157{border:1px solid #cfdccb;background:#f6f9f3;margin:0 0 12px}
-.chosen-kicker-v157{margin:0 0 6px;font-size:13px;font-weight:650;color:#2f4a3a}
+.chosen-kicker-v157{margin:0 0 6px;font-size:13px;font-weight:600;color:#2f4a3a}
 .chosen-mini-v157{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}
 .chosen-acts-v157{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.chosen-acts-v157 .btn{flex:1 1 140px}
 .chosen-more-v157{margin-top:8px}
@@ -33,7 +33,7 @@
 @media (max-width:640px){
   .wishbar-v64{display:flex;flex-wrap:wrap;gap:10px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
   .wishbar-v64:focus-within{box-shadow:none;transform:none}
-  .wishbar-v64 input{flex:1 1 100%;height:58px;padding:0 60px 0 18px;border:1px solid #bccab0;border-radius:20px;background:#fffdf8;font-size:17px;box-shadow:0 10px 24px -18px rgba(31,51,39,.45)}
+  .wishbar-v64 input{flex:1 1 100%;height:58px;padding:0 60px 0 18px;border:1px solid #bccab0;border-radius:20px;background:#fffdf8;font-size:18px;box-shadow:0 10px 24px -18px rgba(31,51,39,.45)}
   .wishbar-v64 input:focus{border-color:#2f4a3a;box-shadow:0 0 0 3px rgba(47,74,58,.16)}
   .wishbar-v64 input::placeholder{color:#5f6b60}
   .wishbar-v64 .wv-barmic-v151{position:absolute;top:7px;right:7px;width:44px;height:44px;border:0;background:#edf3ea}
@@ -46,7 +46,7 @@
 button[onclick="openAccountDeletionV31()"]:hover{background:#fbeeec}
 /* CL2-UX-07: вкладки «Кабинета продавца» — один ряд, как вкладки каталога. */
 .seller-tabs-v157{display:flex;gap:4px;margin:8px 0 14px;padding:4px;border-radius:999px;background:#e8eddf;overflow-x:auto;scrollbar-width:none}
-.seller-tabs-v157 button{flex:1 0 auto;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#3f5546;font:650 14.5px/1.15 inherit;white-space:nowrap;cursor:pointer}
+.seller-tabs-v157 button{flex:1 0 auto;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#3f5546;font:600 14px/1.15 inherit;white-space:nowrap;cursor:pointer}
 .seller-tabs-v157 button[aria-current="page"]{background:#fffdf8;color:#2f4a3a;box-shadow:0 1px 4px rgba(31,51,39,.14)}
 /* CL2-UX-08: «Опубликованные / Черновики» — фильтр под вкладками «Моих дел». */
 #activity .activity-view-v59{margin:10px 0 0}
@@ -55,8 +55,8 @@ button[onclick="openAccountDeletionV31()"]:hover{background:#fbeeec}
 .pgroup-title-v157[data-group="about"]{margin-top:4px}
 /* CL2-DES-07: шапка переписки — имя и роль; отправка в одной строке с полем; контраст строки статуса. */
 .chat-head-v157{display:grid;line-height:1.15;min-width:0}
-.chat-head-v157 b{font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chat-head-v157 small{font-size:13px;font-weight:550;color:#5f6b60;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-head-v157 b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-head-v157 small{font-size:13px;font-weight:600;color:#5f6b60;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chat-composer:has(>.chat-input-row-v137){position:relative}
 .chat-composer:has(>.chat-input-row-v137)>.btn.primary-v56{position:absolute;right:0;bottom:env(safe-area-inset-bottom,0px);z-index:3;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:14px;display:grid;place-items:center}
 .presence-v41{color:#5f6b60}
@@ -65,13 +65,13 @@ button[onclick="openAccountDeletionV31()"]:hover{background:#fbeeec}
 /* CL2-DES-06: карточка-вывод сравнения, строка неуказанных условий, крупный переключатель «Только различия». */
 .comparison-verdict-v157{display:grid;gap:8px;margin:0 0 12px;padding:14px 16px;border-radius:18px;background:#edf3ea;border:1px solid #d3dfcf}
 .comparison-verdict-v157 p{margin:0;display:grid;gap:2px}
-.comparison-verdict-v157 span{font-size:13px;font-weight:650;color:#5f6b60}
+.comparison-verdict-v157 span{font-size:13px;font-weight:600;color:#5f6b60}
 .comparison-verdict-v157 b{font-size:18px;color:#1f3327}
-.comparison-verdict-v157 small{font-size:13.5px;color:#2f4a3a;font-weight:600}
+.comparison-verdict-v157 small{font-size:14px;color:#2f4a3a;font-weight:600}
 .comparison-unknown-v157{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:#fffdf8;border:1px dashed #c9d5c5;font-size:14px;color:#3f5546}
-.comparison-toolbar-v54 label{min-height:44px;display:inline-flex;align-items:center;gap:10px;font-weight:650}
+.comparison-toolbar-v54 label{min-height:44px;display:inline-flex;align-items:center;gap:10px;font-weight:600}
 .comparison-toolbar-v54 input[type=checkbox]{width:22px;height:22px;accent-color:#2f4a3a}
-.comparison-overview-v53 caption{font-size:15px;line-height:1.25;white-space:nowrap}
+.comparison-overview-v53 caption{font-size:16px;line-height:1.25;white-space:nowrap}
 /* CL2-DES-09: страница желания на широком экране — две колонки. */
 .wish-side-v157,.wish-main-v157{display:contents}
 @media (min-width:1180px){
@@ -96,12 +96,12 @@ button[onclick="openAccountDeletionV31()"]:hover{background:#fbeeec}
 }
 /* CL2-DES-11: CONTROL — опасные действия в меню строки, навигация слева на широком экране, старые кнопки в «Ещё». */
 .c156-more{position:relative}
-.c156-more>summary{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:12px;border:1px solid #dce4da;background:#fffdf8;font-weight:650;cursor:pointer;list-style:none}
+.c156-more>summary{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:12px;border:1px solid #dce4da;background:#fffdf8;font-weight:600;cursor:pointer;list-style:none}
 .c156-more>summary::-webkit-details-marker{display:none}
 .c156-more[open]>.c156-row{margin-top:8px}
 .c156-danger{color:#b3261e}
 .owner-more-v157{margin:16px 0;padding:12px 14px;border:1px solid #dce4da;border-radius:16px;background:#fffdf8}
-.owner-more-v157>summary{min-height:28px;font-weight:650;cursor:pointer}
+.owner-more-v157>summary{min-height:28px;font-weight:600;cursor:pointer}
 .owner-more-v157[open]>.btn{margin-top:8px}
 @media (min-width:1024px){
   .c156{grid-template-columns:210px minmax(0,1fr);align-items:start;column-gap:20px}
@@ -111,16 +111,16 @@ button[onclick="openAccountDeletionV31()"]:hover{background:#fbeeec}
   .c156>[data-c156-body]{grid-column:2;min-width:0}
 }
 .settings-account-v157{margin-top:18px;padding-top:14px;border-top:1px solid #e3e9df}
-.settings-account-v157 h3{margin:0 0 8px;font-size:15px}
+.settings-account-v157 h3{margin:0 0 8px;font-size:16px}
 /* CL2-ADM-09: последние выпуски в CONTROL. */
 .releases-v157{margin:8px 0;display:grid;gap:8px}
-.releases-v157>summary{min-height:44px;display:flex;align-items:center;font-weight:650;cursor:pointer}
+.releases-v157>summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 .releases-v157 article{padding:8px 0;border-top:1px solid #e3e9df}
 .releases-v157 ul{margin:4px 0 0;padding-left:18px;font-size:14px}
 /* CL2-NEW-04: «Сдам старый в зачёт» */
 .tradein-v157{display:grid;gap:8px;margin:12px 0;padding:12px 14px;border:1px solid #dce4da;border-radius:16px;background:#fffdf8}
 .tradein-v157 h3,.tradein-v157 p{margin:0}.tradein-form-v157,.tradein-est-v157,.tradein-new-v157[open],.tradein-offer-v157{display:grid;gap:8px}
 .tradein-new-v157,.tradein-offer-v157{margin:10px 0;padding:10px 12px;border:1px solid #dce4da;border-radius:14px}
-.tradein-new-v157 summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700}
+.tradein-new-v157 summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:750}
 .tradein-state-v157{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 14px}.tradein-state-v157 label{min-height:44px;display:inline-flex;align-items:center;gap:6px}
 .tradein-pay-v157{margin:6px 0;color:#2f4a3a}

@@ -3,7 +3,7 @@
 .directory-options{position:relative;z-index:2;margin-top:5px;max-height:230px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #ccd8c8;border-radius:12px;background:#fff;box-shadow:0 6px 20px #233b2510}
 .directory-option{padding:11px 13px;cursor:pointer;color:#2f4937;min-height:45px}
 .directory-option+.directory-option{border-top:1px solid #eef1eb}
-.directory-option strong{display:block;font-size:14px;font-weight:650}
+.directory-option strong{display:block;font-size:14px;font-weight:600}
 .directory-option span{display:block;font-size:12px;color:#657566;margin-top:3px}
 .directory-option:hover,.directory-option[aria-selected=true]{background:#eaf0e5}
 .directory-hint{padding:10px 13px;font-size:12px;color:#667461;background:#f6f8f3}
@@ -15,6 +15,6 @@
 .wish-avatar .car-brand-badge{border:0}
 
 .product-brand-badge.is-monogram{border-style:dashed;background:#f3f6ef;color:#53684c;letter-spacing:.3px}.product-brand-badge:not(.is-monogram){background:#fff}
-.directory-browse{display:block;margin:7px 0 3px;padding:7px 10px;border:1px solid #d4dfce;border-radius:9px;background:#edf2e8;color:#36513c;font-size:13px;font-weight:650}
+.directory-browse{display:block;margin:7px 0 3px;padding:7px 10px;border:1px solid #d4dfce;border-radius:9px;background:#edf2e8;color:#36513c;font-size:13px;font-weight:600}
 .directory-picker:not([data-kind=city]) .directory-options{max-height:min(320px,45dvh);scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}
 .directory-summary{position:sticky;top:0;z-index:1;background:#f6f8f3;border-bottom:1px solid #e4eade;padding:9px 13px;color:#55694f;font-size:12px}

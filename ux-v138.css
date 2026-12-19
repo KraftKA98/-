@@ -16,8 +16,8 @@
     grid-column:span 2!important;min-width:0!important;width:100%!important;
     min-height:48px!important;height:auto!important;white-space:normal!important;
     line-height:1.25;padding:7px 3px!important;text-align:center;
-    font-size:clamp(12px,3.45vw,14px)!important;overflow-wrap:anywhere
-  }
+    font-size:13px!important;overflow-wrap:anywhere
+  }@media (min-width:406px){#activity .activity-tabs-v34>.tab{font-size:14px!important}}
   #activity .activity-tabs-v34>.tab:nth-child(n+4){grid-column:span 3!important}
 }
 #overlay .modalhead>.close, #overlay .modalhead>.back-arrow-v50,

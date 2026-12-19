@@ -42,8 +42,25 @@ if (!host.endsWith('.github.io')) writeFileSync('CNAME', host + '\n');
 for (const file of readdirSync('.')) if (/^bundle-\d+-[0-9a-f]{10}\.(js|css)$/.test(file)) unlinkSync(file);
 let count = 0;
 const stats = [];
+/* ГИММИ 159.3 (AUDIT-039): слои каскада. Порядок задан первым правилом страницы (index.src.html, frameGuardV133):
+   @layer reset, tokens, legacy, components, screens. Все прежние стили (файлы и встроенный <style>) сборка кладёт
+   в слой legacy — порядок внутри слоя тот же, поэтому прежние правила действуют как раньше. Новые компоненты
+   (ui-kit-v159.css) объявляют свой слой сами и побеждают legacy без !important и без гонки специфичности. */
+const ownLayer = text => /^\s*(?:\/\*[\s\S]*?\*\/\s*)*@layer\s/.test(text);
+const legacy = css => `@layer legacy{${css}}`;
+function cssBody(files) {
+  const parts = []; let run = [];
+  const flush = () => { if (run.length) parts.push(legacy(run.join('\n'))); run = []; };
+  for (const file of files) {
+    const text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+    const piece = `/* ${file} */\n` + shrink('css', text, file);
+    if (ownLayer(text)) { flush(); parts.push(piece); } else run.push(piece);
+  }
+  flush();
+  return parts.join('\n');
+}
 function bundle(kind, files) {
-  const body = files.map(file => `/* ${file} */\n` + shrink(kind, readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), file)).join(kind === 'js' ? '\n;\n' : '\n');
+  const body = kind === 'css' ? cssBody(files) : files.map(file => `/* ${file} */\n` + shrink(kind, readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), file)).join('\n;\n');
   const hash = createHash('sha256').update(body).digest('hex').slice(0, 10);
   const name = `bundle-${++count}-${hash}.${kind}`;
   writeFileSync(name, body + '\n');
@@ -86,6 +103,8 @@ if (esbuild) {
   html = html.replace(/<script>([\s\S]*?)<\/script>/g, (all, code) => code.trim() ? `<script>${shrink('js', code, 'index.src.html <script>')}</script>` : all);
   html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() ? `<style>${shrink('css', code, 'index.src.html <style>')}</style>` : all);
 }
+/* Встроенный <style> страницы — тоже прежние стили: в слой legacy (после сжатия, чтобы esbuild не переставлял правила). */
+html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() && !ownLayer(code) ? `<style>${legacy(code)}</style>` : all);
 /* Файлы для поисковых систем: адрес берётся из SITE. */
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
 /* Гимми 140: полную карту сайта (со страницами желаний и категорий) пишет build-seo.mjs; здесь — только запасная, если файла нет. */

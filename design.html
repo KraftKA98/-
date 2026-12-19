@@ -1,0 +1,51 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f4f1e8"><title>ГИММИ — компоненты интерфейса</title>
+<link rel="stylesheet" href="./tokens-v156.css"><link rel="stylesheet" href="./ui-kit-v159.css">
+<style>@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url(./fonts/manrope-cyrillic-wght-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@layer screens{body{margin:0;background:var(--g-bg);color:var(--g-ink);font:var(--fs-16)/var(--lh-text) Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}section{margin:0 0 40px}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}code{font-size:var(--fs-13);color:var(--g-muted)}
+.scale>*{margin:6px 0;line-height:var(--lh-title)}}</style></head>
+<body><main>
+<h1 class="g-t-28">Компоненты ГИММИ</h1>
+<p class="g-t-14">Живой каталог для разработчиков (AUDIT-039). Стили — <code>ui-kit-v159.css</code> (слой components), значения — <code>tokens-v156.css</code>. Новые экраны собираем из этих классов, старые переводим постепенно.</p>
+
+<section><h2>Шкала шрифтов</h2><div class="scale">
+<div style="font-size:var(--fs-56);font-weight:var(--fw-bold)">56 — герой на компьютере</div>
+<div style="font-size:var(--fs-40);font-weight:var(--fw-bold)">40 — герой на телефоне</div>
+<div class="g-t-28" style="font-weight:var(--fw-bold)">28 — заголовок страницы</div>
+<div class="g-t-22" style="font-weight:var(--fw-bold)">22 — заголовок раздела</div>
+<div class="g-t-18" style="font-weight:var(--fw-semi)">18 — заголовок карточки</div>
+<div class="g-t-16">16 — основной текст, кнопки, поля</div>
+<div class="g-t-14">14 — подписи и описания</div>
+<div class="g-t-13">13 — время, счётчики, метки</div>
+</div><p class="g-t-14">Насыщенности: <span style="font-weight:400">400</span> · <span style="font-weight:600">600</span> · <span style="font-weight:750">750</span>.</p></section>
+
+<section><h2>Кнопки</h2>
+<div class="row"><button class="g-btn g-btn--primary g-btn--l">Опубликовать желание</button><button class="g-btn g-btn--primary">Предложить</button><button class="g-btn g-btn--primary g-btn--s">Ответить</button></div>
+<div class="row"><button class="g-btn g-btn--secondary g-btn--l">Подробнее</button><button class="g-btn g-btn--secondary">Написать</button><button class="g-btn g-btn--secondary g-btn--s">Изменить</button></div>
+<div class="row"><button class="g-btn">Сохранить черновик</button><button class="g-btn g-btn--ghost">Отмена</button><button class="g-btn g-btn--danger">Удалить</button><button class="g-btn g-btn--primary" disabled>Недоступно</button><button class="g-icon-btn" aria-label="Ещё">⋯</button></div>
+<p class="g-t-14">Высоты: S 36, M 44 (основная), L 52. Радиус 12.</p></section>
+
+<section><h2>Чипы и значки</h2>
+<div class="row"><button class="g-chip" aria-pressed="true">Все</button><button class="g-chip" aria-pressed="false">Покупки</button><button class="g-chip" aria-pressed="false">Продажи</button><span class="g-chip g-chip--status">Ждёт ответа</span></div>
+<div class="row"><span class="g-badge">3 новых</span><span class="g-badge g-badge--warn">Срок истекает</span><span class="g-badge g-badge--danger">Жалоба</span></div></section>
+
+<section><h2>Сегменты</h2><div class="g-seg" role="tablist" style="max-width:360px"><button role="tab" aria-selected="true">Спрос</button><button role="tab" aria-selected="false">Мои ответы</button><button role="tab" aria-selected="false">Настройки</button></div></section>
+
+<section><h2>Карточки</h2><div class="grid">
+<article class="g-card"><h3 class="g-card__title">Городской велосипед для взрослого</h3><p class="g-card__meta">Велосипеды · Екатеринбург · 2 часа назад</p><div class="row"><span class="g-num-22">до 40 000 ₽</span></div><button class="g-btn g-btn--primary g-btn--block">Предложить</button></article>
+<article class="g-card g-card--flat"><h3 class="g-card__title">Карточка без тени</h3><p class="g-card__meta">Для вложенных блоков и списков</p></article>
+<div class="g-card g-card--row"><span class="g-badge">Т</span><div><div class="g-card__title">ТехноДом</div><div class="g-card__meta">72 990 ₽ · вчера</div></div><button class="g-icon-btn" aria-label="Открыть">›</button></div>
+</div></section>
+
+<section><h2>Плашки</h2>
+<div class="g-banner" role="status">Предложение отправлено. Покупатель увидит его сразу.</div><br>
+<div class="g-banner g-banner--warn" role="status">Не переводи предоплату на карту незнакомцу.</div><br>
+<div class="g-banner g-banner--danger" role="alert">Не удалось сохранить. Проверь соединение и попробуй снова.</div></section>
+
+<section><h2>Поле ввода</h2><label class="g-field" style="max-width:360px">Бюджет, ₽<input inputmode="numeric" placeholder="Например, 40 000"></label></section>
+
+<section><h2>Пустое состояние</h2><div class="g-card"><div class="g-empty"><p class="g-empty__title">Пока нет предложений</p><p class="g-empty__text">Продавцы увидят желание в каталоге. Обычно первое предложение приходит в течение дня.</p><button class="g-btn g-btn--secondary">Поделиться желанием</button></div></div></section>
+
+<section><h2>Заглушка загрузки</h2><div class="grid"><div class="g-card"><span class="g-skel" style="height:18px;width:70%"></span><br><span class="g-skel" style="height:14px"></span><br><span class="g-skel" style="height:14px;width:50%"></span></div></div></section>
+</main></body></html>

@@ -2,9 +2,9 @@
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .page.meet-v101{padding-bottom:28px}
 .meet-head-v101{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px;margin:8px 0 18px}
-.meet-head-v101 h2{margin:0 0 8px;font-size:clamp(30px,7.4vw,48px);line-height:1;letter-spacing:-.045em;font-weight:780;color:var(--graphite)}
-.meet-lead-v101{margin:0;max-width:520px;font-size:15.5px;line-height:1.5;color:#4b564c}
-.meet-lead-v101 em,.meet-entry-v101 em{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--forest)}
+.meet-head-v101 h2{margin:0 0 8px;font-size:28px;line-height:1;letter-spacing:-.045em;font-weight:750;color:var(--graphite)}@media (min-width:757px){.meet-head-v101 h2{font-size:56px}}
+.meet-lead-v101{margin:0;max-width:520px;font-size:16px;line-height:1.5;color:#4b564c}
+.meet-lead-v101 em,.meet-entry-v101 em{font-family:var(--serif);font-style:italic;font-weight:600;color:var(--forest)}
 .meet-head-v101 .btn{min-height:48px;padding:0 22px}
 
 .meet-filters-v101{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
@@ -16,7 +16,7 @@
 .meet-formats-v101{display:flex;gap:8px;margin:0 -16px 16px;padding:2px 16px 6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .meet-formats-v101::-webkit-scrollbar{display:none}
 .meet-formats-v101.in-form{flex-wrap:wrap;margin:0;padding:0;overflow:visible}
-.meet-formats-v101 .chip{display:inline-flex;flex:none;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid transparent;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.meet-formats-v101 .chip{display:inline-flex;flex:none;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid transparent;font-size:14px;cursor:pointer;white-space:nowrap}
 .meet-formats-v101 .chip[aria-pressed=true],.meet-radio-v101:has(input:checked){background:var(--forest);color:#fff}
 .meet-radio-v101 input{position:absolute;opacity:0;pointer-events:none}
 .meet-radio-v101:has(input:focus-visible){outline:3px solid #2f4a3a;outline-offset:2px}
@@ -34,8 +34,8 @@
 .meet-card-v101.is-closed{opacity:.72}
 .meet-card-v101 h3{margin:0;font-size:18px;line-height:1.25;letter-spacing:-.02em;color:var(--graphite);overflow-wrap:anywhere}
 .meet-card-top-v101{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.meet-format-v101{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:var(--forest)}
-.meet-status-v101{flex:none;padding:4px 10px;border-radius:999px;background:#ecefe2;color:#4d5b4c;font-size:12.5px;font-weight:700}
+.meet-format-v101{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:750;color:var(--forest)}
+.meet-status-v101{flex:none;padding:4px 10px;border-radius:999px;background:#ecefe2;color:#4d5b4c;font-size:13px;font-weight:750}
 .meet-status-v101[data-status=terms_set]{background:#f8f1dc;color:#6a5526}
 .meet-status-v101[data-status=group_ready],.meet-status-v101[data-status=booked]{background:var(--forest);color:#fff}
 .meet-status-v101[data-status=cancelled],.meet-status-v101[data-status=expired]{background:#f1e4df;color:#7a4335}
@@ -44,11 +44,11 @@
 .meet-count-v101{margin-top:auto}
 .meet-count-line-v101{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
 .meet-count-line-v101 strong{font-size:22px;letter-spacing:-.03em;color:var(--graphite)}
-.meet-count-line-v101 span,.meet-count-v101 small{font-size:13.5px;color:var(--muted)}
+.meet-count-line-v101 span,.meet-count-v101 small{font-size:14px;color:var(--muted)}
 .meet-count-v101 small{display:block;margin-top:6px}
 .meet-bar-v101{height:8px;border-radius:999px;background:#e6ead9;overflow:hidden}
 .meet-bar-v101 i{display:block;height:100%;border-radius:inherit;background:var(--forest);transition:width .5s var(--ease)}
-.meet-me-v101{align-self:flex-start;padding:4px 10px;border-radius:999px;background:#dfead2;color:#2f5a3d;font-size:12.5px;font-weight:700}
+.meet-me-v101{align-self:flex-start;padding:4px 10px;border-radius:999px;background:#dfead2;color:#2f5a3d;font-size:13px;font-weight:750}
 .meet-me-v101.is-alert{background:#f8f1dc;color:#6a5526}
 .meet-foot-v101{margin:22px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}
 
@@ -56,10 +56,10 @@
 .meet-detail-v101{display:flex;flex-direction:column;gap:12px}
 .meet-detail-v101>*{margin:0}
 .meet-detail-v101 h3{margin:0 0 8px;font-size:16px;color:var(--graphite)}
-.meet-desc-v101{font-size:15px;line-height:1.5;color:#3d463e;white-space:pre-line;overflow-wrap:anywhere}
+.meet-desc-v101{font-size:16px;line-height:1.5;color:#3d463e;white-space:pre-line;overflow-wrap:anywhere}
 .meet-numbers-v101{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
 .meet-numbers-v101>div{padding:12px 10px;border-radius:16px;background:#eef1e6;text-align:center}
-.meet-numbers-v101 strong{display:block;font-size:24px;line-height:1.1;letter-spacing:-.03em;color:var(--graphite)}
+.meet-numbers-v101 strong{display:block;font-size:22px;line-height:1.1;letter-spacing:-.03em;color:var(--graphite)}
 .meet-numbers-v101 span{display:block;margin-top:3px;font-size:12px;line-height:1.3;color:#566355}
 .meet-detail-v101 .notice{padding:12px 14px;font-size:14px;line-height:1.45}
 .meet-ok-v101{background:#e3ecd9!important;border-color:#c9d8bb!important;color:#2f4a3a!important}
@@ -67,26 +67,26 @@
 .meet-terms-v101,.meet-offers-v101,.meet-manage-v101{padding:14px;border:1px solid rgba(27,34,29,.08);border-radius:18px;background:var(--paper)}
 .meet-terms-v101 dl{display:grid;gap:8px;margin:0 0 8px}
 .meet-terms-v101 dl>div{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px}
-.meet-terms-v101 dt{font-size:13.5px;color:var(--muted)}
-.meet-terms-v101 dd{margin:0;font-size:15px;font-weight:650;color:var(--graphite);overflow-wrap:anywhere}
+.meet-terms-v101 dt{font-size:14px;color:var(--muted)}
+.meet-terms-v101 dd{margin:0;font-size:16px;font-weight:600;color:var(--graphite);overflow-wrap:anywhere}
 .meet-terms-v101 p,.meet-offer-v101 p{margin:0 0 6px}
 .meet-note-v101{font-size:14px;color:#3d463e}
 .meet-actions-v101{display:flex;flex-direction:column;gap:8px}
 .meet-actions-v101:empty{display:none}
 .meet-actions-v101>*{margin:0}
-.meet-mine-v101{padding:10px 12px;border-radius:14px;background:#dfead2;color:#2f5a3d;font-size:14px;font-weight:650;line-height:1.4}
+.meet-mine-v101{padding:10px 12px;border-radius:14px;background:#dfead2;color:#2f5a3d;font-size:14px;font-weight:600;line-height:1.4}
 .meet-mine-v101.is-alert{background:#f8f1dc;color:#6a5526}
 .meet-hint-v101{text-align:center}
 .meet-undo-v101,.meet-share-v101{align-self:center}
-.meet-offer-v101{padding:12px 0;border-top:1px solid rgba(27,34,29,.08);font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+.meet-offer-v101{padding:12px 0;border-top:1px solid rgba(27,34,29,.08);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 .meet-offer-v101:first-of-type{border-top:0;padding-top:0}
 .meet-offer-v101:last-child{padding-bottom:0}
 .meet-offer-actions-v101,.meet-manage-actions-v101{display:flex;flex-wrap:wrap;gap:8px}
 .meet-offer-actions-v101:empty{display:none}
 .meet-venue-v101{display:flex;flex-direction:column;gap:8px}
 .meet-venue-v101 p{margin:0}
-.meet-people-v101{margin:0 0 10px;font-size:14.5px}
-.meet-people-v101 summary{cursor:pointer;font-weight:650;color:var(--forest)}
+.meet-people-v101{margin:0 0 10px;font-size:14px}
+.meet-people-v101 summary{cursor:pointer;font-weight:600;color:var(--forest)}
 .meet-people-v101 ol{margin:8px 0 0;padding-left:22px;line-height:1.6}
 .btn.meet-danger-v101{background:transparent;border:1px solid #dcb8ac;color:#8a4433;box-shadow:none}
 .btn.block.meet-danger-v101{background:#8a4433;border-color:#8a4433;color:#fff}
@@ -110,8 +110,8 @@
 @media(prefers-reduced-motion:reduce){.meet-card-v101,.meet-bar-v101 i{transition:none}}
 html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-bar-v101 i{transition:none}
 .meet-meta-v101 li:nth-child(2)::after{content:none}
-.meet-meta-v101 li:nth-child(3){flex-basis:100%;font-weight:650;color:var(--graphite)}
-.meet-foot-v101 a{color:var(--forest);font-weight:650}
+.meet-meta-v101 li:nth-child(3){flex-basis:100%;font-weight:600;color:var(--graphite)}
+.meet-foot-v101 a{color:var(--forest);font-weight:600}
 
 /* 102 — два действия и аванс: основное «Участвую» сверху, «Мне интересно» отдельно под ним */
 .meet-join-v101,.meet-interest-v101{display:flex;flex-direction:column;gap:8px}
@@ -121,20 +121,20 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 .meet-interest-v101 .btn[aria-pressed="true"]{background:#dfead2;border-color:#b9cfa6;color:#2f5a3d}
 .meet-pay-v101,.meet-provider-v101{display:flex;flex-direction:column;gap:12px}
 .meet-pay-v101>*,.meet-provider-v101>*{margin:0}
-.meet-pay-title-v101{font-size:17px;font-weight:700;line-height:1.3;color:var(--graphite)}
+.meet-pay-title-v101{font-size:18px;font-weight:750;line-height:1.3;color:var(--graphite)}
 .meet-sum-v101{border-radius:16px;background:#eef1e6;padding:6px 14px}
-.meet-sum-v101>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;font-size:14.5px}
+.meet-sum-v101>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;font-size:14px}
 .meet-sum-v101>div+div{border-top:1px solid #dbe1cf}
-.meet-sum-v101 strong{font-size:17px;white-space:nowrap;color:var(--graphite)}
-.meet-sum-v101 .is-total span{font-weight:700}
+.meet-sum-v101 strong{font-size:18px;white-space:nowrap;color:var(--graphite)}
+.meet-sum-v101 .is-total span{font-weight:750}
 .meet-rules-v101{font-size:14px;line-height:1.5;color:#3d4a3e}
-.meet-rules-v101 h3{margin:0 0 6px;font-size:15px}
+.meet-rules-v101 h3{margin:0 0 6px;font-size:16px}
 .meet-rules-v101 ul{margin:0 0 8px;padding-left:20px}
 .meet-rules-v101 p{margin:0 0 8px}
 .meet-rules-v101 p:last-child{margin:0}
-.meet-rules-v101 a{color:var(--forest);font-weight:650}
+.meet-rules-v101 a{color:var(--forest);font-weight:600}
 .meet-test-v101{padding:10px 12px;border-radius:14px;border:2px dashed #b98a1e;background:#fff7dc;color:#5a4410;font-size:14px;line-height:1.45}
-.meet-timer-v101{text-align:center;font-size:14.5px}
+.meet-timer-v101{text-align:center;font-size:14px}
 .meet-timer-v101 strong{font-variant-numeric:tabular-nums}
 .meet-refund-v101{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;background:#f8f1dc;color:#6a5526;font-size:14px;line-height:1.45}
 .meet-refund-v101 p{margin:0}
@@ -143,13 +143,13 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 /* 103 — каталог: третья кнопка «Идём вместе» рядом с «Желания» и «Вместе» */
 .catalog-kinds-v60:has([data-meet-kind-v101]){grid-template-columns:repeat(3,minmax(0,1fr))}
 .catalog-kinds-v60:has([data-meet-kind-v101]) button{padding:10px 4px;white-space:nowrap}
-@media(max-width:400px){.catalog-kinds-v60:has([data-meet-kind-v101]) button{font-size:14.5px}}
+@media(max-width:400px){.catalog-kinds-v60:has([data-meet-kind-v101]) button{font-size:14px}}
 
 /* 105 — этапы, краткие условия у кнопки, подсказка про день, закрытые встречи */
 .meet-stages-v101{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .meet-stages-v101 li{padding:10px 12px;border-radius:14px;background:#eef1e6;border:1px solid transparent;display:flex;flex-direction:column;gap:2px}
 .meet-stages-v101 span{font-size:12px;color:#566355}
-.meet-stages-v101 strong{font-size:14.5px;line-height:1.25;color:var(--graphite)}
+.meet-stages-v101 strong{font-size:14px;line-height:1.25;color:var(--graphite)}
 .meet-stages-v101 li[data-state="now"]{background:#f8f1dc;border-color:#e6d9ae}
 .meet-stages-v101 li[data-state="done"]{background:#dfead2;border-color:#b9cfa6}
 .meet-stages-v101 li[data-state="done"] strong{color:#2f5a3d}
@@ -157,7 +157,7 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 .meet-brief-v101{margin:0;padding:10px 12px;border-radius:14px;background:#eef1e6;display:grid;gap:5px;font-size:14px}
 .meet-brief-v101>div{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px}
 .meet-brief-v101 dt{color:#566355}
-.meet-brief-v101 dd{margin:0;font-weight:650;color:var(--graphite);overflow-wrap:anywhere}
+.meet-brief-v101 dd{margin:0;font-weight:600;color:var(--graphite);overflow-wrap:anywhere}
 .meet-test-v101.is-small{padding:7px 10px;font-size:13px;text-align:center}
 .meet-dayclash-v101{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;background:#f8f1dc;color:#6a5526;font-size:14px;line-height:1.45}
 .meet-dayclash-v101 p{margin:0}
@@ -166,11 +166,11 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 
 /* 106 — подтверждения перед записью */
 .meet-consent-v101{margin:0;padding:12px;border:1px solid #cfd6c2;border-radius:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.meet-consent-v101 legend{padding:0 6px;font-size:13px;font-weight:700;color:#566355}
-.meet-consent-v101 label{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;min-height:44px;font-size:14.5px;line-height:1.35;cursor:pointer}
+.meet-consent-v101 legend{padding:0 6px;font-size:13px;font-weight:750;color:#566355}
+.meet-consent-v101 label{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;min-height:44px;font-size:14px;line-height:1.35;cursor:pointer}
 .meet-consent-v101 input[type=checkbox]{width:36px;height:36px;margin:0;padding:6px;accent-color:var(--forest)}
 .meet-consent-v101 p{margin:0;color:#566355;line-height:1.45}
-.meet-consent-v101 a{display:inline-block;padding:9px 0;color:var(--forest);font-weight:650}
+.meet-consent-v101 a{display:inline-block;padding:9px 0;color:var(--forest);font-weight:600}
 
 /* v107: «Позовите на следующую» */
 .meet-next-v101{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #dfe4d6;min-width:0}

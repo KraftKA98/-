@@ -42,7 +42,7 @@
 .voice-text-body-v123{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e8e9ef;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:40vh;overflow-y:auto}
 /* The outgoing bubble lightens .small. The transcript has its own light surface,
    so it must also set its own foreground (including Safari text selection). */
-.bubble .voice-text-v123 .voice-text-body-v123{background:#f5f8f3;color:#20372b;-webkit-text-fill-color:#20372b;font-size:15px;line-height:1.5;text-align:left;user-select:text;-webkit-user-select:text}
+.bubble .voice-text-v123 .voice-text-body-v123{background:#f5f8f3;color:#20372b;-webkit-text-fill-color:#20372b;font-size:16px;line-height:1.5;text-align:left;user-select:text;-webkit-user-select:text}
 .bubble .voice-text-v123 .voice-text-body-v123::selection{background:#cfdcbd;color:#20372b;-webkit-text-fill-color:#20372b}
 .voice-text-note-v123{color:#5d6b5f}
 .voice-text-state-v123{color:#735f32}

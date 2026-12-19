@@ -17,16 +17,16 @@
 .ops151-dot.bad{background:#b5543c;box-shadow:0 0 0 4px rgba(181,84,60,.18)}
 .ops151-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
 .ops151-stat{padding:10px 12px;border-radius:14px;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a);min-width:0}
-.ops151-stat b{display:block;font-size:20px;line-height:1.2}
-.ops151-stat span{font-size:12.5px;opacity:.85}
+.ops151-stat b{display:block;font-size:22px;line-height:1.2}
+.ops151-stat span{font-size:13px;opacity:.85}
 .ops151-list{display:grid;gap:10px}
 .ops151-task{display:grid;gap:6px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--card,#fffdf8);min-width:0;transition:box-shadow .2s var(--ease,ease)}
 .ops151-task:hover{box-shadow:var(--shadow-2,0 4px 14px rgba(0,0,0,.06))}
 .ops151-task.off{opacity:.78}
 .ops151-top{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;min-width:0}
-.ops151-title{font-weight:700;overflow-wrap:anywhere;min-width:0}
+.ops151-title{font-weight:750;overflow-wrap:anywhere;min-width:0}
 .ops151-name{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);overflow-wrap:anywhere}
-.ops151-chip{flex:none;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a);white-space:nowrap}
+.ops151-chip{flex:none;font-size:13px;font-weight:750;padding:3px 9px;border-radius:999px;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a);white-space:nowrap}
 .ops151-chip.err{background:#f6e1da;color:#8a3420}
 .ops151-chip.warn{background:#f6ecd5;color:#6a5526}
 .ops151-chip.off{background:var(--milk-2,#ece8dc);color:var(--muted)}
@@ -35,14 +35,14 @@
 .ops151-acts{display:flex;flex-wrap:wrap;gap:8px}
 .ops151-acts .btn{min-height:40px;padding:8px 14px}
 .ops151-note{font-size:13px;color:var(--muted)}
-.ops151 details>summary{cursor:pointer;font-weight:700;padding:6px 0}
-.ops151-log{display:grid;gap:4px;font-size:12.5px;color:var(--muted);margin-top:4px}
+.ops151 details>summary{cursor:pointer;font-weight:750;padding:6px 0}
+.ops151-log{display:grid;gap:4px;font-size:13px;color:var(--muted);margin-top:4px}
 .ops151-log div{overflow-wrap:anywhere}
 .ops151-skel{height:76px;border-radius:16px;background:linear-gradient(90deg,var(--milk-2,#ece8dc) 25%,var(--paper,#f4f1e8) 50%,var(--milk-2,#ece8dc) 75%);background-size:200% 100%;animation:ops151s 1.2s linear infinite}
 @keyframes ops151s{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.ops151-skel{animation:none}.ops151-task{transition:none}}
 `;
-  if (!document.getElementById('ops151css')) { const s = document.createElement('style'); s.id = 'ops151css'; s.textContent = css; document.head.append(s); }
+  gimmiCore.style('ops151css', css); // AUDIT-039: в слой legacy
 
   async function rpc(action, data) {
     const r = await db.rpc('gimmi_ops_admin_v151', { p_action: action, p_data: data || {} });

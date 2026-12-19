@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const CHECK = process.argv.includes('--check');
-const OWN = new Set(['tokens-v156.css', 'ui-v156.css', 'type-v156.css', 'type-late-v156.css']);
+const OWN = new Set(['tokens-v156.css', 'ui-v156.css', 'type-v156.css', 'type-late-v156.css', 'ui-kit-v159.css']);
 const html = readFileSync('index.src.html', 'utf8');
 const inline = [...html.slice(0, html.indexOf('</head>')).matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
 const blocking = [...html.matchAll(/<link rel="stylesheet" href="\.\/([\w.-]+\.css)(?:\?[^"]*)?">/g)].map(m => m[1]).filter(f => !OWN.has(f));

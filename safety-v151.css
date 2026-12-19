@@ -18,7 +18,7 @@
 .safety-dispute-v151 [role=alert],.safety-appeal-v151 [role=alert]{margin:6px 0 0;color:#9a2f26}
 [data-link-warning].safety-warn-v151{border:1px solid #e6d48a;background:#fdf8e1;color:var(--ink,var(--g-ink))}
 [data-link-warning].safety-warn-v151[data-level-v151=high]{border-color:#e2a09a;background:#fdecea}
-[data-link-warning].safety-warn-v151 b{font-weight:700}
+[data-link-warning].safety-warn-v151 b{font-weight:750}
 
 /* Публикация на проверке */
 .chip.safety-chip-v151{border:1px solid #e6d48a;background:#fdf8e1;color:#5d4a12}

@@ -3,7 +3,7 @@
 
 /* Структурированный ответ внутри сообщения */
 .multi-v125{white-space:normal;min-width:0;max-width:100%}
-.multi-head-v125{font-weight:650;font-size:14px;margin:0 0 6px}
+.multi-head-v125{font-weight:600;font-size:14px;margin:0 0 6px}
 .multi-list-v125{list-style:none;margin:0;padding:0;display:grid;gap:10px;min-width:0}
 .multi-list-v125>li{min-width:0}
 .multi-list-v125 .multi-quote-v125,.multi-items-v125 .multi-quote-v125{margin:0 0 4px;color:#26352f;max-width:100%}
@@ -40,7 +40,7 @@
 
 /* Ответы под цитатами */
 .multi-edit-v125{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:8px 0 0;min-width:0}
-.multi-title-v125{margin:0 0 4px;font-size:17px;line-height:1.3}
+.multi-title-v125{margin:0 0 4px;font-size:18px;line-height:1.3}
 .multi-title-v125:focus{outline:none}
 .multi-rules-v125{margin:0 0 10px;line-height:1.45}
 .multi-items-v125{list-style:none;margin:0;padding:0;display:grid;gap:14px;min-width:0}

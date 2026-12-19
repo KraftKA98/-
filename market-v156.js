@@ -20,11 +20,11 @@
   const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
 
   const css = `
-.v156-chip{display:inline-flex;align-items:center;gap:5px;margin:4px 6px 0 0;padding:3px 10px;border-radius:999px;font-size:12.5px;line-height:1.35;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a)}
+.v156-chip{display:inline-flex;align-items:center;gap:5px;margin:4px 6px 0 0;padding:3px 10px;border-radius:999px;font-size:13px;line-height:1.35;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a)}
 .v156-chip.soft{background:var(--milk-2,#ece8dc);color:var(--ink,#2b2b2b)}
 .v156-badges{display:flex;flex-wrap:wrap;align-items:center;margin:6px 0 2px}
 .v156-box{margin:12px 0;padding:14px;border-radius:16px;border:1px solid var(--line,#e2ddcf);background:var(--card,#fffdf8);display:grid;gap:8px;min-width:0}
-.v156-box b{font-size:15px}
+.v156-box b{font-size:16px}
 .v156-box p{margin:0}
 .v156-acts{display:flex;flex-wrap:wrap;gap:8px}
 .v156-acts .btn{min-height:40px;padding:8px 14px}
@@ -32,15 +32,15 @@
 .v156-pick button{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--line,#d9d3c4);background:var(--card,#fffdf8);color:inherit;font:inherit;cursor:pointer}
 .v156-pick button[aria-pressed=true]{background:var(--forest,#2f4a3a);border-color:var(--forest,#2f4a3a);color:#fff}
 .v156-nps{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;width:min(560px,calc(100vw - 20px));box-sizing:border-box;padding:16px;border-radius:18px;background:var(--card,#fffdf8);border:1px solid var(--line,#e2ddcf);box-shadow:0 10px 30px rgba(0,0,0,.16);display:grid;gap:10px;max-height:calc(100vh - 40px);overflow:auto}
-.v156-nps h3{margin:0;font-size:17px}
+.v156-nps h3{margin:0;font-size:18px}
 .v156-scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
-.v156-scale button{min-height:40px;padding:0;border-radius:10px;border:1px solid var(--line,#d9d3c4);background:var(--card,#fffdf8);color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.v156-scale button{min-height:40px;padding:0;border-radius:10px;border:1px solid var(--line,#d9d3c4);background:var(--card,#fffdf8);color:inherit;font:inherit;font-weight:750;cursor:pointer}
 .v156-scale button[aria-checked=true]{background:var(--forest,#2f4a3a);border-color:var(--forest,#2f4a3a);color:#fff}
-.v156-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted,#6f6a5f)}
+.v156-ends{display:flex;justify-content:space-between;font-size:13px;color:var(--muted,#6f6a5f)}
 .v156-nps textarea{width:100%;box-sizing:border-box;min-height:64px}
 @media (max-width:420px){.v156-scale{grid-template-columns:repeat(6,minmax(0,1fr))}}
 `;
-  if (!document.getElementById('v156css')) { const s = document.createElement('style'); s.id = 'v156css'; s.textContent = css; document.head.append(s); }
+  gimmiCore.style('v156css', css); // AUDIT-039: в слой legacy
 
   /* ======================= AUD-064: отпечаток фото (dHash) ======================= */
   /* dhash-start */

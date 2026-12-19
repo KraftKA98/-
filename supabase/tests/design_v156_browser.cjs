@@ -75,9 +75,10 @@ async function screens(browser, tag, viewport, ids, people) {
   check(`${T}: заголовок вкладки — «ГИММИ»`, /ГИММИ/.test(title) && !/Гимми|Гими\b/.test(title), title);
   const body = await gp.evaluate(() => document.body.innerText);
   check(`${T}: на главной бренд пишется только «ГИММИ»`, !/Гимми|Гими(?![а-яё])|Hochu/.test(body), (body.match(/.{0,30}(Гимми|Гими(?![а-яё])|Hochu).{0,30}/) || [])[0]);
-  const tokens = await gp.evaluate(() => { const cs = getComputedStyle(document.documentElement); return ['--g-green', '--g-ink', '--g-bg', '--g-line', '--fs-13', '--fs-14', '--fs-16', '--fs-20', '--fs-28', '--g-space-2', '--g-radius-md', '--g-shadow-1'].map(n => [n, cs.getPropertyValue(n).trim()]); });
+  const tokens = await gp.evaluate(() => { const cs = getComputedStyle(document.documentElement); return ['--g-green', '--g-ink', '--g-bg', '--g-line', '--fs-13', '--fs-14', '--fs-16', '--fs-18', '--fs-22', '--fs-28', '--fs-40', '--fs-56', '--g-space-2', '--g-radius-md', '--g-shadow-1'].map(n => [n, cs.getPropertyValue(n).trim()]); });
   check(`${T}: дизайн-токены подключены (цвета, шкала шрифтов, отступы, радиусы, тени)`, tokens.every(([, v]) => v), tokens.filter(([, v]) => !v));
-  check(`${T}: шкала шрифтов 13/14/16/20/28`, tokens.filter(([n]) => n.startsWith('--fs-')).map(([, v]) => v).join() === '13px,14px,16px,20px,28px', tokens);
+  // ГИММИ 159.3 (AUDIT-102): шкала из 7 ступеней (40/56 — герой на телефоне и компьютере).
+  check(`${T}: шкала шрифтов 13/14/16/18/22/28/40/56`, tokens.filter(([n]) => n.startsWith('--fs-')).map(([, v]) => v).join() === '13px,14px,16px,18px,22px,28px,40px,56px', tokens);
   const chrome = await emojiIn(gp, 'header button, header a, #bottomNav button, nav button, .nav button');
   check(`${T}: в шапке и меню нет эмодзи`, chrome.length === 0, chrome);
   check(`${T}: нет ошибок на странице (гость)`, !g.pageErrors.length, g.pageErrors);

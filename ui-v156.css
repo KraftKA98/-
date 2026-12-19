@@ -1,8 +1,8 @@
 /* ГИММИ 156 · Дизайн: размеры текста там, где их задаёт код (style="…" и встроенные стили разделов), линейные значки
    и блок «О приложении» в настройках. Подключается после остальных блокирующих стилей, перед type-v156.css. Значения — токены. */
 
-/* AUD-036: размеры из атрибутов style="font-size:…" в шаблонах. Атрибут сильнее любого правила, поэтому здесь !important. */
-:is([style*="font-size:9px"],[style*="font-size: 9px"],[style*="font-size:10px"],[style*="font-size: 10px"],[style*="font-size:11px"],[style*="font-size: 11px"],[style*="font-size:11.5px"],[style*="font-size:12px"],[style*="font-size: 12px"],[style*="font-size:12.5px"]){font-size:var(--fs-13)!important}
+/* ГИММИ 159.3 (AUDIT-102): подмена размеров из атрибутов style="font-size:…" через !important удалена — в шаблонах больше нет
+   style="font-size…"; размеры заданы классами шкалы (g-t-13, g-num-22, g-num-28 в ui-kit-v159.css). */
 /* Разделы CONTROL «Фоновые задачи» добавляют свои стили в конец <head>; :root повышает специфичность ровно на один класс. */
 :root .ops151-stat span,:root .ops151-chip,:root .ops151-log{font-size:var(--fs-13)}
 /* График «Последние 14 дней» в CONTROL: подписи дат стали 13 px — столбики шире, лента графика прокручивается внутри карточки. */
@@ -27,5 +27,5 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 
 /* AUD-034: «О приложении» — версия сайта в настройках */
 .about-v156{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--g-line)}
-.about-v156 h3{margin:0 0 4px;font-size:var(--fs-14);font-weight:700;color:var(--g-text)}
+.about-v156 h3{margin:0 0 4px;font-size:var(--fs-14);font-weight:750;color:var(--g-text)}
 .about-v156 .version-v56{margin:0;padding:0;border:0;font-size:var(--fs-14);color:var(--g-muted-2)}

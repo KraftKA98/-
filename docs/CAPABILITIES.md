@@ -29,3 +29,5 @@
 | Страницы желаний для поисковиков | `build-seo.mjs`, `gimmi-seo-pages-v140.yml` | `gimmi_seo_hidden_v157` | — |
 | Замер скорости | `perf_v157_browser.cjs` | — | CI |
 | Архитектурный бюджет | `scripts/ci/arch-budget-v157.mjs` | — | CI |
+| Компоненты интерфейса (кнопки, чипы, карточки, плашки, заглушки) и шкала шрифтов | `ui-kit-v159.css`, `tokens-v156.css`, каталог `design.html` | — | `type_v159_browser.cjs` |
+| Стили модуля в слое каскада | `gimmiCore.style(id, css)` | — | `type_v159_browser.cjs` |

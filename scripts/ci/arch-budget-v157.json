@@ -7,7 +7,7 @@
   "setIntervals": 49,
   "emptyCatches": 275,
   "inlineHandlers": 862,
-  "important": 156,
+  "important": 154,
   "orphanModules": 0,
   "globalFunctions": 1226,
   "orphanCss": 0,
@@ -16,5 +16,9 @@
   "nativeDialogs": 51,
   "fastIntervals": 27,
   "helperCopies": 35,
+  "distinctHex": 745,
+  "fontSizeOffScale": 8,
+  "fontSizeFractional": 0,
+  "inlineFontSize": 0,
   "emojiInTemplates": 256
 }

@@ -214,5 +214,16 @@
     }, { once: true }));
   }
 
-  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  /* ГИММИ 159.3 (AUDIT-039): стили, которые модуль добавляет сам, — в слой каскада (по умолчанию legacy, как прежние файлы).
+     Один раз на id: повторный вызов возвращает уже добавленный элемент. */
+  const style = (id, css, layer = 'legacy') => {
+    let node = id ? document.getElementById(id) : null;
+    if (node) return node;
+    node = document.createElement('style');
+    if (id) node.id = id;
+    node.textContent = `@layer ${layer}{${css}}`;
+    document.head.append(node);
+    return node;
+  };
+  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

@@ -28,7 +28,7 @@ body:has(.overlay.show) .v156-nps,body:has(#overlay.show) .v156-nps,body:has(dia
 
 /* AUDIT-084: настройки уведомлений — под событиями, свёрнуты. */
 .notice-settings-v158{margin-top:14px;border-top:1px solid var(--line,#e2ddcf);padding-top:8px}
-.notice-settings-v158>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+.notice-settings-v158>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:750}
 
 /* AUDIT-100: подписи на светлых подложках — не ниже 4,5:1 (WCAG AA). */
 .offer-summary-v50 dl dt,.offer-summary-v50 dt{color:#5f6b60}
@@ -103,7 +103,7 @@ html[data-theme-v78="dark"] .brand-g-v74 path:first-child{fill:#e8ede6}
 /* AUDIT-088: одна строка «Уточни у продавца» вместо отдельных пометок; факты нового продавца. */
 .detailed-offer [data-hush-v158]{display:none}
 .ask-v158{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:8px 0;padding:8px 12px;border-radius:12px;background:#f6f3ea;color:#5d5a45;font-size:14px}
-.ask-v158 .mini-link{font-weight:650}
+.ask-v158 .mini-link{font-weight:600}
 .trust-chip-v151 .trust-facts-v158{flex-basis:100%;font-size:var(--fs-13);font-weight:400;color:#526e58;text-align:left;white-space:normal}
 .trust-chip-v151:has(.trust-facts-v158){flex-wrap:wrap;border-radius:14px;padding:6px 12px 6px 8px}
 /* AUDIT-106: первый экран продавца. */
@@ -126,7 +126,7 @@ html[data-theme-v78="dark"] .brand-g-v74 path:first-child{fill:#e8ede6}
 .inbox-list-v158{display:grid;gap:8px}
 .inbox-row-v158{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px 14px;border:1px solid var(--line,#e3e8df);border-radius:16px;background:var(--card,#fffdf8);color:inherit;text-align:left;font:inherit;cursor:pointer}
 .inbox-row-v158:hover{border-color:#b9cbb5}
-.inbox-av-v158{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#e6eee3;color:#2f5a3c;font-weight:700}
+.inbox-av-v158{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#e6eee3;color:#2f5a3c;font-weight:750}
 .inbox-body-v158{display:grid;gap:2px;min-width:0;flex:1}
 .inbox-top-v158{display:flex;gap:6px;align-items:baseline;min-width:0}
 .inbox-top-v158>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

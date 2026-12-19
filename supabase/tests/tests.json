@@ -99,6 +99,7 @@
     "card_requests_v158_browser.cjs",
     "ask_v158_browser.cjs", "design_v158_browser.cjs",
     "hooks_v159_browser.cjs",
+    "type_v159_browser.cjs",
     "photos_v156_browser.cjs",
     "profile_v154_browser.cjs",
     "pure_v153_browser.cjs",

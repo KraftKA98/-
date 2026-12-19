@@ -14,7 +14,7 @@
 .chat-input-row-v137{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;align-items:end;gap:6px;width:100%;min-width:0;order:10;position:sticky;bottom:0;background:var(--paper,#fffdf8)}
 .chat-input-row-v137.chat-input-offer-v137{grid-template-columns:minmax(0,1fr) 44px 44px}
 .chat-input-row-v137 .dm-attachment-row{display:block;position:relative;width:44px;min-height:44px;margin:0;padding:0;flex:none}
-.chat-input-row-v137 .dm-attachment-row label{display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;padding:0;margin:0;border-radius:12px;background:#edf2e8;font-size:21px;cursor:pointer}
+.chat-input-row-v137 .dm-attachment-row label{display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;padding:0;margin:0;border-radius:12px;background:#edf2e8;font-size:22px;cursor:pointer}
 .chat-input-row-v137 .dm-attachment-row label:focus-within{outline:2px solid #1b7f8c;outline-offset:2px}
 .chat-input-row-v137 .dm-attachment-row input{position:absolute;inset:0;opacity:0;width:44px;height:44px;cursor:pointer}
 .chat-modal .chat-input-row-v137 textarea.field{font-size:16px;min-height:44px;height:44px;max-height:min(160px,24dvh);padding:10px;line-height:1.4;margin:0;min-width:0;overflow-y:auto}
