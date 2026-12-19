@@ -20,6 +20,7 @@ exclude:
   - "RELEASE_V156_1.md"
   - "RELEASE_V157.md"
   - "RELEASE_V158.md"
+  - "RELEASE_V159.md"
   - "REQUEST_LIFETIME.md"
   - "REQUEST_QUESTIONS.md"
   - "SAVED_SEARCHES.md"
