@@ -43,6 +43,7 @@
     "reports_v158_test.sql",
     "newseller_v158_test.sql",
     "sections_v158_test.sql",
+    "export_v158_test.sql",
     "market_v156_test.sql",
     "pure_v153_test.sql",
     "safety_v151_test.sql",
