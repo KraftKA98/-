@@ -2,9 +2,9 @@ async function startAdminPanelV138(){
  const stamp=accountStampV29();
  const el=$('adminContent');if(!el)return;
  if(!user||!isAdmin){el.innerHTML='<div class="notice">Нет доступа к панели. Назначь свой UUID администратором через SQL Editor.</div>';return}
- el.innerHTML='<div class="empty">Загрузка модерации…</div>';
+ el.innerHTML='<div class="empty">Загрузка модерации…</div>';adminInboxV158=null;
  try{
-  const [a,b]=await Promise.all([db.from('hochu_reports').select('id,reporter_id,target_type,target_id,reason,details,status,created_at').order('created_at',{ascending:false}).limit(100),db.rpc('hochu_admin_suspensions_v10')]);
+  const [a,b]=await Promise.all([db.from('hochu_reports').select('id,reporter_id,target_type,target_id,reason,details,status,created_at,reported_user_id,evidence').order('created_at',{ascending:false}).limit(100),db.rpc('hochu_admin_suspensions_v10')]);
   if(!accountCurrentV29(stamp)||!el.isConnected)return;if(a.error)throw a.error;if(b.error)throw b.error;adminReports=a.data||[];adminSuspensions=b.data||[];
   // Состояние самой заявки отдельно от статуса жалобы. Читаем актуальные данные из Supabase.
   const requestIds=[...new Set(adminReports.filter(r=>r.target_type==='request').map(r=>r.target_id))];
@@ -25,17 +25,21 @@ function adminReportCard(r){
  const hidden=known&&adminReportRequestStates.get(r.target_id);
  const complaintStatus=r.status==='new'?'Открыта':r.status==='resolved'?'Рассмотрена':'Отклонена';
  const requestStatus=!known?'Недоступна':hidden?'🙈 Скрыта':'👁️ Видима';
- const requestActions=isRequest?`<button class="btn ghost" onclick="adminViewRequest('${r.target_id}')">Открыть желание</button>${known?(hidden?`<button class="btn gray" onclick="adminAction('show_request','${r.target_id}')">Вернуть заявку</button>`:`<button class="btn warn" onclick="adminAction('hide_request','${r.target_id}')">Скрыть заявку</button>`):'<span class="muted small">Статус заявки недоступен, действие отключено</span>'}<button class="btn ghost" onclick="adminRequestHistory('${r.target_id}')">🕓 История желания</button>`:`<button class="btn ghost" onclick="showSeller('${r.target_id}')">Профиль</button><button class="btn warn" onclick="adminSuspend('${r.target_id}')">Ограничить</button>`;
+ const kindLabel=ADMIN_REPORT_KINDS_V158[r.target_type]||'Продавец';
+ // ГИММИ 158 (AUDIT-086): у открытой жалобы на видимое желание — «Скрыть и закрыть жалобу» одним подтверждением.
+ const hideAndClose=isRequest&&known&&!hidden&&r.status==='new';
+ const requestActions=isRequest?`<button class="btn ghost" onclick="adminViewRequest('${r.target_id}')">Открыть желание</button>${known?(hidden?`<button class="btn gray" onclick="adminAction('show_request','${r.target_id}')">Вернуть заявку</button>`:hideAndClose?gimmiCore.html`<button class="btn warn" data-action="admin-hide-close-v158" data-report="${r.id}">Скрыть и закрыть жалобу</button>`:`<button class="btn warn" onclick="adminAction('hide_request','${r.target_id}')">Скрыть заявку</button>`):'<span class="muted small">Статус заявки недоступен, действие отключено</span>'}<button class="btn ghost" onclick="adminRequestHistory('${r.target_id}')">🕓 История желания</button>`:r.target_type==='seller'?`<button class="btn ghost" onclick="showSeller('${r.target_id}')">Профиль</button><button class="btn warn" onclick="adminSuspend('${r.target_id}')">Ограничить</button>`:r.reported_user_id?gimmiCore.html`<button class="btn ghost" data-action="admin-person-v158" data-user="${r.reported_user_id}">Профиль автора</button><button class="btn warn" data-action="admin-suspend-v158" data-user="${r.reported_user_id}">Ограничить автора</button>`:'';
  return `<div class="card"><div class="row between" style="flex-wrap:wrap"><b>${esc(reasons[r.reason]||r.reason)}</b><span class="chip">Жалоба: ${complaintStatus}</span></div>
  ${isRequest?`<p><span class="chip ${known&&!hidden?'green':''}">Заявка: ${requestStatus}</span></p>`:''}
- <p class="muted small">${isRequest?'Заявка':'Продавец'} · ${esc(r.target_id)}<br>${new Date(r.created_at).toLocaleString('ru-RU')}</p>
- <p>${esc(r.details||'Без комментария')}</p>
+ <p class="muted small">${esc(kindLabel)} · ${esc(r.target_id)}<br>${new Date(r.created_at).toLocaleString('ru-RU')}${r.status==='new'?' · ждёт '+esc(adminModV158.wait(r.created_at)):''}</p>
+ <p>${esc(r.details||'Без комментария')}</p>${r.evidence?gimmiCore.html`<blockquote class="admin-evidence-v158"><span class="small muted">Текст из переписки (снят при жалобе)</span><br>${r.evidence}</blockquote>`:''}
  <div class="row" style="flex-wrap:wrap">${requestActions}${r.status==='new'?`<button class="btn gray" onclick="adminAction('resolve_report','${r.id}')">Рассмотрено</button><button class="btn gray" onclick="adminAction('dismiss_report','${r.id}')">Отклонить</button>`:''}</div></div>`;
 }
 function renderAdminPanel(){
  const el=$('adminContent'),open=adminReports.filter(r=>r.status==='new');
- el.innerHTML=`${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection==='reports'?'block':'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">Статус жалобы и видимость заявки отображаются отдельно. Скрытие заявки не закрывает жалобу автоматически.</p></div><h2>Жалобы</h2>${adminReports.length?adminReports.map(adminReportCard).join(''):'<div class="empty">Жалоб пока нет</div>'}<h2>Ограниченные аккаунты</h2>${adminSuspensions.length?adminSuspensions.map(s=>`<div class="card"><p class="small">${esc(s.user_id)}</p><b>${esc(s.reason)}</b><p><button class="btn ghost" onclick="adminAction('unsuspend_user','${s.user_id}')">Снять ограничение</button></p></div>`).join(''):'<div class="empty">Нет ограниченных аккаунтов</div>'}</div><div id="adminRequestsSection" style="display:${adminSection==='requests'?'block':'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection==='audit'?'block':'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection==='verification'?'block':'none'}">${verificationAdminMarkup()}</div><div id="adminControlV156" style="display:${adminSection==='control156'?'block':'none'}"></div>`;
+ el.innerHTML=`<section id="adminInboxV158" class="card admin-inbox-v158" aria-label="Входящие модерации">${adminModV158.inbox(adminInboxV158)}</section>${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection==='reports'?'block':'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">Статус жалобы и видимость заявки отображаются отдельно. «Скрыть и закрыть жалобу» скрывает желание и закрывает все открытые жалобы на него.</p></div><h2>Жалобы</h2>${adminModV158.filter()}${adminModV158.filtered().length?adminModV158.filtered().map(adminReportCard).join(''):'<div class="empty">Жалоб нет</div>'}<h2>Ограниченные аккаунты</h2>${adminSuspensions.length?adminSuspensions.map(s=>`<div class="card"><p class="small">${esc(s.user_id)}</p><b>${esc(s.reason)}</b><p><button class="btn ghost" onclick="adminAction('unsuspend_user','${s.user_id}')">Снять ограничение</button></p></div>`).join(''):'<div class="empty">Нет ограниченных аккаунтов</div>'}</div><div id="adminRequestsSection" style="display:${adminSection==='requests'?'block':'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection==='audit'?'block':'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection==='verification'?'block':'none'}">${verificationAdminMarkup()}</div><div id="adminControlV156" style="display:${adminSection==='control156'?'block':'none'}"></div>`;
  if(adminSection==='control156')openControlV156($('adminControlV156'));
+ if(!adminInboxV158)adminModV158.load();
 }
 // ГИММИ 156: «Метрики и система» (воронка, источники, оценка ГИММИ, пользователи, фото, здоровье, переключатели) — лениво.
 function openControlV156(host,section){
@@ -387,3 +391,63 @@ async function editGuide154(button,stamp){
    });
  }catch{toast('Не удалось открыть справочник. Повтори позже.')}finally{button.disabled=false}
 }
+
+// ГИММИ 158 (AUDIT-035, AUDIT-086): «Входящие модерации» — все очереди одним списком с числом открытых и сроком ожидания.
+const ADMIN_REPORT_KINDS_V158={request:'Заявка',seller:'Продавец',offer:'Переписка по предложению',message:'Сообщение в переписке',direct:'Личный чат',direct_message:'Сообщение в личном чате'};
+const ADMIN_QUEUES_V158=[
+ ['reports','Жалобы на желания, продавцов и переписку','admin-section-v158','reports'],
+ ['safety','Проверка желаний и предложений','admin-section-v158','safety'],
+ ['chat_safety','Сигналы из переписки','admin-section-v158','safety'],
+ ['support','Очередь поддержки','admin-queue-v158','support'],
+ ['cases','Претензии по сделкам','admin-queue-v158','cases'],
+ ['social','Жалобы социального раздела','admin-queue-v158','social'],
+ ['questions','Жалобы на вопросы','admin-queue-v158','questions'],
+ ['ads','Проверка рекламы','admin-queue-v158','ads']
+];
+let adminInboxV158=null,adminReportKindV158='open';
+const adminModV158={
+wait(at){const h=Math.max(0,(Date.now()-new Date(at).getTime())/3600000);return h<1?'меньше часа':h<48?Math.floor(h)+' ч':Math.floor(h/24)+' дн'},
+inbox(rows){
+ const byQueue=new Map((rows||[]).map(x=>[x.queue,x]));
+ const total=(rows||[]).reduce((sum,x)=>sum+Number(x.open||0),0);
+ return gimmiCore.html`<div class="row between"><b>Входящие модерации</b><span class="chip ${total?'':'green'}">${rows?(total?'Открыто: '+total:'Всё разобрано'):'Загрузка…'}</span></div>
+ <div class="admin-inbox-list-v158">${ADMIN_QUEUES_V158.map(([queue,label,action,target])=>{const x=byQueue.get(queue),n=Number(x?.open||0);
+  return gimmiCore.html`<button type="button" class="admin-inbox-row-v158 ${n?'has-open':''}" data-action="${action}" data-target="${target}"><span>${label}</span><span class="small ${n?'':'muted'}">${rows?(n?n+' · ждёт '+adminModV158.wait(x.oldest):'нет'):''}</span></button>`})}</div>`;
+},
+async load(){
+ const stamp=accountStampV29();
+ try{const {data,error}=await db.rpc('gimmi_moderation_inbox_v158');if(error)throw error;if(!accountCurrentV29(stamp))return;adminInboxV158=data||[];const box=$('adminInboxV158');if(box)box.innerHTML=String(adminModV158.inbox(adminInboxV158))}
+ catch(e){gimmiCore.report('admin-inbox','admin-tools-v138',e)}
+},
+filtered(){
+ const list=adminReportKindV158==='open'?adminReports.filter(r=>r.status==='new').sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)):adminReportKindV158==='chat'?adminReports.filter(r=>!['request','seller'].includes(r.target_type)):adminReportKindV158==='all'?adminReports:adminReports.filter(r=>r.target_type===adminReportKindV158);
+ return list;
+},
+filter(){
+ const opts=[['open','Открытые, старые сверху'],['all','Все последние'],['request','Желания'],['seller','Продавцы'],['chat','Переписка']];
+ return gimmiCore.html`<div class="admin-report-filter-v158" role="group" aria-label="Какие жалобы показать">${opts.map(([id,label])=>gimmiCore.html`<button type="button" class="btn ${adminReportKindV158===id?'':'ghost'}" data-action="admin-report-kind-v158" data-kind="${id}" aria-pressed="${adminReportKindV158===id}">${label}</button>`)}</div>`;
+}
+};
+gimmiCore.actions.on('admin-report-kind-v158',el=>{adminReportKindV158=el.dataset.kind;renderAdminPanel()});
+gimmiCore.actions.on('admin-section-v158',el=>{adminSwitchSection(el.dataset.target);document.getElementById(el.dataset.target==='safety'?'adminSafetyV151':'adminReportsSection')?.scrollIntoView({block:'start',behavior:'smooth'})});
+gimmiCore.actions.on('admin-queue-v158',el=>{
+ const open={support:()=>openSupportV30(true),cases:()=>openCaseQueue(),social:()=>openSocialModeration(),questions:()=>openQuestionReports(),ads:()=>openCampaignReview()}[el.dataset.target];
+ try{open?.()}catch(e){gimmiCore.report('admin-queue','admin-tools-v138',e)}
+});
+gimmiCore.actions.on('admin-person-v158',el=>{try{openUserPage(el.dataset.user)}catch(e){gimmiCore.report('admin-person','admin-tools-v138',e)}});
+gimmiCore.actions.on('admin-suspend-v158',el=>adminSuspend(el.dataset.user));
+gimmiCore.actions.on('admin-hide-close-v158',el=>{
+ const r=adminReports.find(x=>x.id===el.dataset.report);if(!r)return;
+ modal({title:'Скрыть и закрыть жалобу',body:gimmiCore.html`<p class="muted small">Желание будет скрыто от остальных, эта и другие открытые жалобы на него — закрыты.</p>
+ <form data-hide-close-v158="${r.id}"><label class="fieldlabel" for="adminHideCloseReason">Причина скрытия — обязательно (8–500 символов)</label>
+ <textarea id="adminHideCloseReason" class="field" name="reason" rows="3" minlength="8" maxlength="500" required>${reasons[r.reason]?'Жалоба: '+reasons[r.reason]+'. ':''}</textarea>
+ <button class="btn warn block" type="submit">Скрыть и закрыть</button><button class="btn gray block" type="button" data-action="admin-close-modal-v158">Отмена</button></form>`});
+ document.querySelector('[data-hide-close-v158]')?.addEventListener('submit',async event=>{
+  event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type=submit]'),reason=form.elements.reason.value.trim();
+  if(reason.length<8)return toast('Причина скрытия: 8–500 символов');
+  button.disabled=true;
+  try{const {error}=await db.rpc('gimmi_report_hide_close_v158',{p_report:form.dataset.hideCloseV158,p_reason:reason});if(error)throw error;closeModal();toast('Желание скрыто, жалоба закрыта');adminInboxV158=null;await loadAdminPanel()}
+  catch(e){button.disabled=false;toast('Ошибка модерации: '+(e.message||e))}
+ });
+});
+gimmiCore.actions.on('admin-close-modal-v158',()=>closeModal());

@@ -83,3 +83,26 @@ label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
 /* AUDIT-091: в тёмном экране логотип не обращается фильтром — светлый вариант фирменных цветов. */
 html[data-theme-v78="dark"] .brand-g-v74{filter:invert(1) hue-rotate(180deg)}
 html[data-theme-v78="dark"] .brand-g-v74 path:first-child{fill:#e8ede6}
+/* AUDIT-035: жалоба из переписки — компактная форма в чате. */
+.report-v158{flex:0 0 auto;display:grid;gap:8px;margin:6px 0;padding:12px;border:1px solid #e3d6c4;border-radius:14px;background:#fbf7ef;white-space:normal}
+.report-v158 p{margin:0}
+.report-reasons-v158{display:flex;flex-wrap:wrap;gap:6px}
+.report-reasons-v158 .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer}
+.report-reasons-v158 .chip:has(input:checked){background:#e0ecda;border-color:#6b876c}
+.report-acts-v158{display:flex;flex-wrap:wrap;gap:8px}
+.chat-modal .report-v158{max-height:45%;overflow-y:auto}
+/* AUDIT-086: входящие модерации и карточка жалобы. */
+.mod-entry-v158{margin:10px 0}
+.admin-inbox-v158{display:grid;gap:8px}
+.admin-inbox-list-v158{display:grid;gap:4px}
+.admin-inbox-row-v158{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:inherit;text-align:left;cursor:pointer}
+.admin-inbox-row-v158.has-open{border-color:#c9a86a;background:#fbf7ef}
+.admin-inbox-row-v158>span:last-child{flex:none}
+.admin-report-filter-v158{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.admin-evidence-v158{margin:8px 0;padding:8px 12px;border-left:3px solid #c9a86a;background:#fbf7ef;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* AUDIT-088: одна строка «Уточни у продавца» вместо отдельных пометок; факты нового продавца. */
+.detailed-offer [data-hush-v158]{display:none}
+.ask-v158{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:8px 0;padding:8px 12px;border-radius:12px;background:#f6f3ea;color:#5d5a45;font-size:14px}
+.ask-v158 .mini-link{font-weight:650}
+.trust-chip-v151 .trust-facts-v158{flex-basis:100%;font-weight:400;color:#526e58;text-align:left;white-space:normal}
+.trust-chip-v151:has(.trust-facts-v158){flex-wrap:wrap;border-radius:14px;padding:6px 12px 6px 8px}

@@ -14,7 +14,7 @@
     high: { short: 'Высокое доверие', tone: 'high' },
     good: { short: 'Хорошее доверие', tone: 'good' },
     basic: { short: 'Базовое доверие', tone: 'basic' },
-    insufficient: { short: 'Мало данных', tone: 'none' },
+    insufficient: { short: 'Новый продавец', tone: 'none' },
     warning: { short: 'Есть предупреждения', tone: 'warn' }
   };
   const GROUPS = [['verify', 'Проверки'], ['history', 'История на ГИММИ'], ['risk', 'Нарушения']];
@@ -116,7 +116,9 @@
     b.type = 'button'; b.className = 'trust-chip-v151 tone-' + lv.tone; b.dataset.trustChipV151 = id;
     b.setAttribute('aria-expanded', 'false');
     b.setAttribute('aria-label', `Доверие к продавцу: ${d.label}${d.score !== null && d.score !== undefined ? ', ' + d.score + ' из 100' : ''}. Показать, из чего складывается`);
-    b.innerHTML = `${SHIELD}<span>${E(lv.short)}</span>${d.score !== null && d.score !== undefined ? `<b>${Number(d.score)}</b>` : ''}`;
+    // ГИММИ 158 (AUDIT-088): у нового продавца вместо оценки — то, что уже известно хорошего (сервер отдаёт facts).
+    const facts = d.level === 'insufficient' && Array.isArray(d.facts) ? d.facts.filter(x => typeof x === 'string').slice(0, 3) : [];
+    b.innerHTML = `${SHIELD}<span>${E(lv.short)}</span>${d.score !== null && d.score !== undefined ? `<b>${Number(d.score)}</b>` : ''}${facts.length ? `<small class="trust-facts-v158">${facts.map(E).join(' · ')}</small>` : ''}`;
     return b;
   }
   function paintBadges() {

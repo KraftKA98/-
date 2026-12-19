@@ -69,18 +69,19 @@ async function selection(browser) {
 
   // старое предложение без единицы
   await openSummary(p, wA, oLegacy);
-  check('старое предложение (количество 3): цена за всё количество, доставка названа неуточнённой, итог не определён', /3 шт\. · цена за всё количество/.test(await row(p, 'quantity')) && /не уточнена/.test(await row(p, 'shipping')) && /не определён/.test(await row(p, 'total')) && /стоимость доставки/.test(await row(p, 'total')), [await row(p, 'quantity'), await row(p, 'total')]);
-  check('неуточнённые расходы названы прямо и не входят в итог', /Не входит в итог: стоимость доставки/.test(await txt(p, M + ' [data-summary-unknown-v122]')));
+  // ГИММИ 158 (AUDIT-145): неизвестное не повторяется в строках — «—», итог «известная часть + доставка», один блок «Уточни в чате».
+  check('старое предложение (количество 3): цена за всё количество, доставка «—», итог — известная часть + доставка', /3 шт\. · цена за всё количество/.test(await row(p, 'quantity')) && /—$/.test(await row(p, 'shipping')) && /\+ стоимость доставки/.test(await row(p, 'total')), [await row(p, 'quantity'), await row(p, 'total')]);
+  check('неуточнённые расходы названы в одном блоке «Уточни в чате»', /Уточни в чате: .*стоимость доставки/.test(await txt(p, M + ' [data-summary-ask-v158]')) && await p.locator(M + ' .notice').count() === 1);
   await closeAll(p);
   const wOld = seedWish(buyer, 'Ремонт телефона ' + n, { category: 'Услуги', budget: 5000 }), oOld = seedOffer(s2, wOld, 3000, 'Сделаю за вечер');
   const oOpen = seedOffer(s1, wOld, 1200, T(['Единица цены: за час', 'Цена за единицу, ₽: 1200'], 'Работаю по часам'));
   await p.evaluate(() => refreshAll()); await p.waitForTimeout(1500);
   await openSummary(p, wOld, oOld);
-  check('старое предложение без единицы: «Единица цены требует уточнения» и кнопка «Уточнить у продавца»', /единица цены требует уточнения/.test(await row(p, 'quantity')) && /Единица цены требует уточнения/.test(await txt(p, M + ' [data-summary-unit-unknown-v122]')) && await p.locator(M + ' [data-summary-unit-unknown-v122] button[onclick^="clarifyOffer("]').count() === 1, await row(p, 'quantity'));
+  check('старое предложение без единицы: в блоке «Уточни в чате» — за что названа цена и кнопка «Спросить продавца»', /—$/.test(await row(p, 'quantity')) && /за что названа цена/.test(await txt(p, M + ' [data-summary-ask-v158]')) && await p.locator(M + ' [data-summary-ask-v158] [data-action="offer-ask-v158"]').count() === 1, await row(p, 'quantity'));
   check('в «Что дальше» предложено перейти к уточнению', /Уточните недостающее в чате/.test(await txt(p, M + ' [data-summary-next-v122]')));
   await shot(p, '1-legacy');
   await openSummary(p, wOld, oOpen);
-  check('ставка за час без часов: итог не определён и не выдаётся за фиксированную стоимость', /1 200 ₽ за час/.test(await row(p, 'base')) && /не определён/.test(await row(p, 'total')) && /количество часов/.test(await row(p, 'total')) && /Итоговая сумма не определена/.test(await txt(p, M + ' [data-summary-hours-v122]')), [await row(p, 'base'), await row(p, 'total')]);
+  check('ставка за час без часов: итог не определён и не выдаётся за фиксированную стоимость', /1 200 ₽ за час/.test(await row(p, 'base')) && /не определён/.test(await row(p, 'total')) && /количество часов/.test(await row(p, 'total')) && /количество часов/.test(await txt(p, M + ' [data-summary-ask-v158]')), [await row(p, 'base'), await row(p, 'total')]);
   await closeAll(p);
 
   // цена изменилась, пока сводка была открыта

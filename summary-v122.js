@@ -55,26 +55,33 @@
     return { info, goods, ship, total, known, clear: known || !!info.lot };   // clear: понятно, за что названа сумма
   }
   const shipText = v => v.ship.state === 'pickup' ? 'самовывоз · 0' + NBSP + '₽' : v.ship.state === 'free' ? 'бесплатно' : v.ship.state === 'fixed' ? U.rub(v.ship.kop) : 'не уточнена';
-  function termRows(terms, category, quantity) {
+  /* calm (ГИММИ 158, AUDIT-145): в окне выбора неизвестное не повторяется в каждой строке — строка показывает «—»,
+     а всё, что нужно уточнить, собрано в один список (ask) под сводкой. Итог — известная часть «+ что добавится». */
+  const VAGUE = /^(Уточнить у продавца|Нужно уточнить)$/;
+  function termRows(terms, category, quantity, calm = false) {
     const v = look(terms, category, quantity), i = v.info, offer = { price: terms.price, description: terms.description || '' };
     const term = fn => { try { return fn(); } catch { return 'Нужно уточнить'; } };
+    const ask = [], dash = '<span class="sum-ask-v158" aria-label="уточни в чате">—</span>';
     const rows = [
-      ['quantity', 'Количество и единица цены', `${safe(U.countText(i, quantity))} · ${v.known ? 'цена ' + safe(i.label) : v.clear ? 'цена за всё количество' : safe(U.UNKNOWN.toLowerCase())}`],
+      ['quantity', 'Количество и единица цены', calm && !v.clear ? (ask.push('за что названа цена'), dash) : `${safe(U.countText(i, quantity))} · ${v.known ? 'цена ' + safe(i.label) : v.clear ? 'цена за всё количество' : safe(U.UNKNOWN.toLowerCase())}`],
       ['base', i.open ? 'Базовая стоимость — ставка' : i.estimated ? 'Базовая стоимость — предполагаемая' : 'Базовая стоимость', i.open
         ? `${safe(U.rub(i.rateKop))} за час<small>сумма не определена: часы не согласованы</small>`
         : `${safe(U.rub(i.baseKop))}${v.known && i.unit !== 'job' && !(i.count === 1) ? `<small>${safe(U.calcText(i))}</small>` : v.known ? `<small>${safe(i.label)}</small>` : ''}`]
     ];
     if (v.known && i.kit) rows.push(['kit', 'Состав комплекта', safe(i.kit)]);
-    if (v.goods) rows.push(['shipping', 'Доставка', safe(shipText(v))]);
+    if (v.goods) rows.push(['shipping', 'Доставка', calm && shipText(v) === 'не уточнена' ? (ask.push('стоимость доставки'), dash) : safe(shipText(v))]);
     if (i.extras !== null && i.extras !== undefined) rows.push(['extras', 'Дополнительные услуги', `${safe(i.extras)}<small>${i.extrasKop === null || i.extrasKop === undefined ? 'стоимость не уточнена' : safe(U.rub(i.extrasKop))}</small>`]);
     rows.push(['total', 'Итого', v.total.totalKop !== null
       ? `<b>${safe(U.rub(v.total.totalKop))}</b>${i.estimated ? '<small>предполагаемая сумма: зависит от фактических часов</small>' : ''}`
-      : `<b>не определён</b><small>не уточнено: ${safe(v.total.unknown.join(', '))}${v.total.knownKop && !i.open ? ' · известная часть: ' + safe(U.rub(v.total.knownKop)) : ''}</small>`]);
-    rows.push(['term', v.goods ? 'Срок передачи' : 'Срок выполнения', safe(term(() => offerDaysTextV33(offer)))]);
-    rows.push(['handover', 'Получение', safe(v.goods ? term(() => offerDeliveryText(offer)) : 'Выполнение работы по согласованным условиям')]);
+      : calm && v.total.knownKop && !i.open
+        ? `<b>${safe(U.rub(v.total.knownKop))} + ${safe(v.total.unknown.join(' и '))}</b><small>добавится после уточнения в чате</small>`
+        : `<b>не определён</b><small>не уточнено: ${safe(v.total.unknown.join(', '))}${v.total.knownKop && !i.open ? ' · известная часть: ' + safe(U.rub(v.total.knownKop)) : ''}</small>`]);
+    const termText = term(() => offerDaysTextV33(offer)), handText = v.goods ? term(() => offerDeliveryText(offer)) : 'Выполнение работы по согласованным условиям';
+    rows.push(['term', v.goods ? 'Срок передачи' : 'Срок выполнения', calm && VAGUE.test(termText) ? (ask.push(v.goods ? 'срок передачи' : 'срок выполнения'), dash) : safe(termText)]);
+    rows.push(['handover', 'Получение', calm && VAGUE.test(handText) ? (ask.push('способ получения'), dash) : safe(handText)]);
     if (terms.availability) rows.push(['availability', 'Наличие', safe(availabilityText(terms.availability))]);
     if (terms.valid_until) rows.push(['valid', 'Цена действует до', safe(when(terms.valid_until))]);
-    return { view: v, html: `<dl class="summary-list-v122">${rows.map(([key, label, value]) => `<div data-sum-row-v122="${key}"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>` };
+    return { view: v, ask, html: `<dl class="summary-list-v122">${rows.map(([key, label, value]) => `<div data-sum-row-v122="${key}"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>` };
   }
   /* У версии из памяти страницы (local) сведений о наличии нет — берём их из серверной версии, чтобы не показывать мнимое отличие. */
   const forDiff = (terms, server = null) => ({ price: terms.price, description: terms.description || '', quantity: terms.quantity, validUntil: when(terms.valid_until) || '', availability: availabilityText((terms.local && server ? server : terms).availability) || 'не указано' });
@@ -88,6 +95,15 @@
     v.info.open ? '<p class="notice small" data-summary-hours-v122><b>Итоговая сумма не определена.</b> Указана ставка за час, количество часов не согласовано — фиксированной стоимости пока нет.</p>' : '',
     v.total.unknown.filter(x => x !== 'количество часов').length ? `<p class="notice small" data-summary-unknown-v122><b>Не входит в итог:</b> ${safe(v.total.unknown.filter(x => x !== 'количество часов').join(', '))}. Эти расходы не уточнены и могут увеличить сумму.</p>` : ''
   ].join('');
+  /* AUDIT-145: в окне выбора — один спокойный блок «Уточни в чате» вместо нескольких предупреждений. */
+  const askNote = (built, offerId) => {
+    const v = built.view, list = [...built.ask];
+    if (v.info.open && !list.includes('количество часов')) list.push('количество часов');
+    for (const x of v.total.unknown) if (x !== 'количество часов' && x !== 'стоимость доставки' && !list.includes(x)) list.push(x);
+    if (!list.length) return '';
+    const words = list.length > 1 ? list.slice(0, -1).join(', ') + ' и ' + list[list.length - 1] : list[0];
+    return `<p class="notice small ask-note-v158" data-summary-ask-v158><b>Уточни в чате:</b> ${safe(words)}.${v.clear ? '' : ' Продавец не указал, за что названа сумма — за штуку, комплект, час или всю работу.'} Выбрать продавца можно и сейчас — остальное согласуешь с ним в сделке. <button type="button" class="mini-link" data-action="offer-ask-v158" data-offer="${safe(offerId)}">Спросить продавца</button></p>`;
+  };
   const alertBox = (host, text, extra = '') => { if (!host) return; host.hidden = !text; host.innerHTML = text ? `<span>${safe(text)}</span>${extra}` : ''; if (text) { host.tabIndex = -1; try { host.focus({ preventScroll: false }); } catch {} } };
 
   /* ══════════════════ Выбор продавца ══════════════════ */
@@ -106,7 +122,7 @@
   }
   function selectionInner(o, r) {
     const ctx = sel && sel.id === o.id ? sel : null, n = quantityOf(r);
-    const terms = ctx?.shown || localVersion(o, r), built = termRows(terms, r.category, n), v = built.view;
+    const terms = ctx?.shown || localVersion(o, r), built = termRows(terms, r.category, n, true), v = built.view;
     const blockers = blockersOf(ctx, o);
     const changed = ctx?.was ? diffMarkup(forDiff(ctx.was, terms), forDiff(terms), r.category, n, 'Что изменилось') : '';
     let status = '';
@@ -117,7 +133,7 @@
       ${ctx?.was ? `<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>${ctx.renewed ? 'Условия изменились, пока сводка была открыта.' : 'Условия предложения изменились с момента, когда ты открываешь его.'}</b> Ничего не подтверждено. Проверь, что стало, и подтверди заново.${changed || '<p class="small">Изменились срок действия цены или наличие — проверь строки ниже.</p>'}</div>` : ''}
       ${blockers.map(b => blockerMarkup(b, o, r, ctx)).join('')}
       ${built.html}
-      ${unknownNotes(v, o.id, true)}
+      ${askNote(built, o.id)}
       ${status}
       <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Ты выбираешь этого продавца и условия из этой сводки. Желание закроется для новых предложений; остальные продавцы увидят, что выбрано другое предложение.</p><p class="small muted">Оплата и получение этим шагом не подтверждаются.${loose ? ' Неуточнённые условия остаются открытыми — их нужно согласовать до передачи.' : ''}</p></div>
       <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>${loose ? 'Уточни недостающее в чате: продавец оформит уточнение в сделке, а ты увидишь «было → стало» и примете его или отклоните.' : 'Откроется сделка и переписка с продавцом.'}</li><li>Обе стороны подтверждают согласованные условия.</li><li>${goods ? 'Продавец передаёт товар, ты подтверждаешь получение.' : 'Продавец выполняет работу, ты принимаешь результат.'}</li></ol></div>

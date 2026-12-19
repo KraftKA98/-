@@ -693,8 +693,40 @@
       }
     } catch (error) { console.warn('ГИММИ 122: подписи единицы цены', error); }
   }
+  /* ГИММИ 158 (AUDIT-088): у предложения без единицы цены, доставки, срока и наличия — одна строка «Уточни у продавца»
+     вместо четырёх отдельных пометок; у нового продавца «Пока без оценок» не дублирует значок «Новый продавец».
+     Полные условия по-прежнему в «Подробнее об условиях». */
+  function collapseUnknown(card) {
+    const brief = card.querySelector(':scope > .offer-brief-v59'); if (!brief) return;
+    const cells = [...brief.children];
+    const found = [
+      ['за что цена', brief.querySelector('small.unit-v122[data-unit-v122="unknown"]')],
+      ['доставку', [...brief.querySelectorAll('small:not(.unit-v122)')].find(s => /^Доставка:.*уточнить/i.test(s.textContent.trim()))],
+      ['срок', cells.find(d => d.querySelector(':scope > span')?.textContent === 'Когда можно получить' && /^Уточнить у продавца$/.test(d.querySelector(':scope > strong')?.textContent.trim() || ''))],
+      ['наличие', card.querySelector(':scope > .avail-v119[data-state="unknown"]')]
+    ].filter(([, el]) => el);
+    const keep = new Set(found.length >= 2 ? found.map(([, el]) => el) : []);
+    const rating = card.querySelector(':scope > [data-offer-rating]');
+    if (rating && /^☆/.test(rating.textContent.trim()) && rating.nextElementSibling?.matches('.trust-chip-v151.tone-none')) keep.add(rating);
+    for (const el of card.querySelectorAll('[data-hush-v158]')) if (!keep.has(el)) el.removeAttribute('data-hush-v158');
+    for (const el of keep) if (!el.hasAttribute('data-hush-v158')) el.setAttribute('data-hush-v158', '');
+    let ask = card.querySelector(':scope > [data-ask-v158]');
+    if (found.length < 2) { ask?.remove(); return; }
+    const words = found.map(([w]) => w), text = 'Уточни у продавца: ' + (words.length > 1 ? words.slice(0, -1).join(', ') + ' и ' + words[words.length - 1] : words[0]);
+    if (!ask) {
+      ask = document.createElement('p'); ask.className = 'ask-v158'; ask.dataset.askV158 = '';
+      ask.innerHTML = '<span></span><button type="button" class="mini-link" data-action="offer-ask-v158">Спросить</button>';
+      brief.after(ask);
+    }
+    ask.lastElementChild.dataset.offer = card.dataset.offerId || '';
+    if (ask.firstElementChild.textContent !== text) ask.firstElementChild.textContent = text;
+  }
+  function collapseAll() {
+    try { for (const card of document.querySelectorAll('.overlay.show #modal .detailed-offer[data-offer-id]')) collapseUnknown(card); }
+    catch (e) { gimmiCore.report('collapse-unknown', 'price-unit-v122', e); }
+  }
   let queued = false;
-  const queue = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; decorate(); }); };
+  const queue = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; decorate(); collapseAll(); }); };
   new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true });
   CORE.refresh = queue;
   queue();

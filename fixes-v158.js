@@ -86,3 +86,16 @@ gimmiCore.actions.on('invite-seller-v158', async el => {
     else { await navigator.clipboard.writeText(text + ' ' + link); toast('Приглашение скопировано — отправь его продавцу'); }
   } catch (e) { if (e?.name !== 'AbortError') gimmiCore.report('invite-seller', 'fixes-v158', e); }
 });
+
+// ГИММИ 158 (AUDIT-035): «Пожаловаться» в меню чата и у сообщения собеседника; форма подгружается по нажатию.
+for (const name of ['report-chat-v158', 'report-message-v158']) {
+  gimmiCore.actions.on(name, el => lazyScriptV138('reports-v158.js')
+    .then(() => window.gimmiReportsV158.open(el.dataset.kind, el.dataset.id, el))
+    .catch(e => { gimmiCore.report(name, 'fixes-v158', e); toast('Не удалось открыть жалобу. Проверь связь'); }));
+}
+gimmiCore.actions.on('report-cancel-v158', el => el.closest('[data-report-v158]')?.remove());
+gimmiCore.actions.on('report-block-v158', el => window.gimmiReportsV158?.block(el));
+// AUDIT-086: у модератора «Модерация» — первая кнопка профиля (одно нажатие вместо четырёх).
+gimmiCore.actions.on('go-admin-v158', () => navigate('admin'));
+// AUDIT-088: «Спросить» в строке «Уточни у продавца» — готовый вопрос в переписке по предложению.
+gimmiCore.actions.on('offer-ask-v158', el => { try { if (el.dataset.offer) clarifyOffer(el.dataset.offer); } catch (e) { gimmiCore.report('offer-ask', 'fixes-v158', e); } });

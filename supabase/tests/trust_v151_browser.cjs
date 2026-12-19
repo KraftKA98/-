@@ -97,7 +97,7 @@ async function scenario(browser, data, { desktop, dark }) {
     const chips = await until(page, () => document.querySelectorAll('#modal [data-trust-chip-v151]').length >= 2, null, 15000);
     check(tag, 'автор: значки уровня доверия на обоих предложениях', chips, await page.evaluate(() => document.querySelector('#requestOffers')?.innerText?.slice(0, 300)));
     const chipText = await page.evaluate(() => [...document.querySelectorAll('#modal [data-trust-chip-v151]')].map(n => n.innerText.replace(/\s+/g, ' ')));
-    check(tag, 'значки: у нового продавца «Мало данных», у опытного — уровень с оценкой', chipText.some(t => /Мало данных/.test(t)) && chipText.some(t => /доверие \d+/.test(t)), chipText);
+    check(tag, 'значки: у нового продавца «Новый продавец» и положительные факты (AUDIT-088), у опытного — уровень с оценкой', chipText.some(t => /Новый продавец/.test(t) && /Нарушений нет/.test(t)) && chipText.some(t => /доверие \d+/.test(t)), chipText);
     const chip = page.locator(`#modal [data-trust-chip-v151="${data.seller.id}"]`).first();
     await chip.scrollIntoViewIfNeeded(); await chip.click();
     const pop = await until(page, () => !!document.querySelector('#modal .trust-pop-v151:not([aria-busy]) .tf-row-v151'));
