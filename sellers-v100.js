@@ -27,7 +27,7 @@
   <h2 id="sellersLiveV100">Что ищут прямо сейчас</h2>
   <div class="s-chips-v100" data-s-chips-v100 role="group" aria-label="Категории"></div>
   <div class="s-list-v100" data-s-list-v100 aria-live="polite"></div>
-  <p class="rec-note-v157">Подборка формируется рекомендательными технологиями. Как это работает — <a href="./rules.html#rec">Правила площадки, раздел 9</a></p>
+  <p class="rec-note-v157"><a href="./recommendations.html">На информационном ресурсе применяются рекомендательные технологии</a></p>
   <button type="button" class="s-more-v100" data-s-catalog-v100 data-s-more-v100 hidden></button>
 </section>
 <section class="s-how-v100" aria-labelledby="sellersHowV100">

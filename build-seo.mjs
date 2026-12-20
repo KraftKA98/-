@@ -177,7 +177,7 @@ files.set('prodavcam/cover.png',await cover({title:sellerTitle,kind:'ПРОДА�
 for (const c of TREE) files.set(catPath(c) + 'index.html', categoryPage(c, wishes));
 files.set('category/index.html', categoryIndex(wishes));
 files.set('biznesu/index.html', businessPage());
-const STATIC = ['', 'prodavcam/', 'biznesu/', 'docs.html', 'terms.html', 'posting-rules.html', 'prohibited.html', 'rules.html', 'privacy.html', 'consent.html', 'category/'];
+const STATIC = ['', 'prodavcam/', 'biznesu/', 'docs.html', 'terms.html', 'posting-rules.html', 'prohibited.html', 'rules.html', 'recommendations.html', 'privacy.html', 'consent.html', 'category/'];
 files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc></url>`), ...[...files.keys()].filter(f=>/^(guide|category\/city)\/.*index\.html$/.test(f)).map(f=>`  <url><loc>${SITE}${f.replace(/index\.html$/,'')}</loc></url>`), ...TREE.filter(c=>wishes.some(w=>parentOf(w.category)===c)).map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc><lastmod>${String(w.created_at).slice(0, 10)}</lastmod></url>`)].join('\n')}\n</urlset>\n`);
 
 /* Что лежит сейчас: страницы закрытых и скрытых желаний удаляются. */

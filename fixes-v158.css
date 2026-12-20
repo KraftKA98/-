@@ -59,7 +59,6 @@ label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
 }
 
 /* AUDIT-090: под полем «Хочу» — три правдивых факта о сервисе. */
-.hero-facts-v158{margin:8px 0 0;font-size:14px;line-height:1.4;color:#5f6b60}
 
 /* ── ГИММИ 158 (AUDIT-3, партия 7: оформление) ── */
 /* AUDIT-138: планшет 600–1023 px — карточки-примеры героя не выходят за край экрана (без объёмного сдвига к зрителю). */

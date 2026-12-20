@@ -1,6 +1,6 @@
 /* ГИММИ 157.3.0 · CL2-LAW: согласия, строка «Мы обновили документы», пометка о рекомендательных технологиях. */
 .auth-policy-v157{margin:-4px 0 14px 32px;font-size:13px;line-height:1.45;color:#5f6b60}
-.auth-policy-v157 a,.rec-note-v157 a,.foot-rec-v157 a,.consent-v157 a{color:var(--forest);text-underline-offset:3px}
+.auth-policy-v157 a,.rec-note-v157 a,.consent-v157 a{color:var(--forest);text-underline-offset:3px}
 .consent-v157 p{margin:0 0 12px;line-height:1.5;color:#4c574d}
 .consent-v157 .btn+.btn{margin-top:8px}
 .consent-bar-v157{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px auto 0;padding:10px 12px 10px 16px;max-width:1120px;width:calc(100% - 24px);box-sizing:border-box;border:1px solid rgba(47,74,58,.16);border-radius:16px;background:#f1f6ee;color:#2f4a3a;font-size:14px;line-height:1.4}
@@ -9,5 +9,4 @@
 .consent-x-v157{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:#5f6b60;font-size:22px;line-height:1;cursor:pointer}
 .consent-x-v157:hover{background:#fff}
 .rec-note-v157{margin:4px 0 12px;font-size:12px;line-height:1.45;color:#5f6b60}
-.foot-rec-v157{margin:8px 0 0;font-size:12px;line-height:1.45;color:#5f6b60}
 .wv-privacy-v157{font-size:12px;opacity:.85}

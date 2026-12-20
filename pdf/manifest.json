@@ -5,9 +5,9 @@
     "text": "7874892a7f72452f"
   },
   "rules": {
-    "file": "pdf/gimi-pravila-ploshchadki-2026-12-19.pdf",
-    "revision": "2026-12-19",
-    "text": "6587496ae5f9f79b"
+    "file": "pdf/gimi-pravila-ploshchadki-2026-12-20.pdf",
+    "revision": "2026-12-20",
+    "text": "869d7f786c58037e"
   },
   "privacy": {
     "file": "pdf/gimi-politika-personalnyh-dannyh-2026-12-19.pdf",
@@ -28,5 +28,10 @@
     "file": "pdf/gimi-zapreshchennyj-kontent-2026-12-17.pdf",
     "revision": "2026-12-17",
     "text": "34db7d0fb6bfeb64"
+  },
+  "recommendations": {
+    "file": "pdf/gimi-rekomendatelnye-tehnologii-2026-12-20.pdf",
+    "revision": "2026-12-20",
+    "text": "d941a34939556319"
   }
 }

@@ -145,7 +145,7 @@ async function screens(browser, tag, viewport, ids, people) {
   /* Манифест и статические страницы — без браузера */
   const mf = JSON.parse(fs.readFileSync(path.join(S.ROOT, 'manifest.webmanifest'), 'utf8'));
   check('манифест: name и short_name — «ГИММИ»', /^ГИММИ/.test(mf.name) && mf.short_name === 'ГИММИ', { name: mf.name, short_name: mf.short_name });
-  const pages = ['index.src.html', 'privacy.html', 'consent.html', 'terms.html', 'rules.html', 'posting-rules.html', 'prohibited.html', 'docs.html', '404.html', 'offline.html', 'prodavcam/index.html', 'biznesu/index.html', 'category/index.html', 'guide/index.html'];
+  const pages = ['index.src.html', 'privacy.html', 'consent.html', 'terms.html', 'rules.html', 'recommendations.html', 'posting-rules.html', 'prohibited.html', 'docs.html', '404.html', 'offline.html', 'prodavcam/index.html', 'biznesu/index.html', 'category/index.html', 'guide/index.html'];
   const bad = pages.filter(f => fs.existsSync(path.join(S.ROOT, f))).map(f => { const t = fs.readFileSync(path.join(S.ROOT, f), 'utf8'); const titles = [...t.matchAll(/<title>([^<]*)<\/title>|<meta (?:name|property)="(?:description|og:[a-z_]+|twitter:[a-z_]+|apple-mobile-web-app-title|application-name)" content="([^"]*)"/g)].map(x => x[1] || x[2]); return [f, titles.filter(x => /Гимми|Гими(?![а-яё])|Hochu/.test(x))]; }).filter(([, l]) => l.length);
   check('статические страницы: <title> и мета-описания пишут «ГИММИ»', bad.length === 0, bad);
 

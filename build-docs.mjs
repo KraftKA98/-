@@ -2,6 +2,7 @@
 //   Текст документов — docs-src/<имя>.html (только содержимое: абзацы и разделы), сведения о редакциях — docs-src/docs.json.
 //   node build-docs.mjs          — пересобрать страницы (terms.html, rules.html, privacy.html, consent.html, docs.html)
 //   node build-docs.mjs --pdf    — пересобрать страницы и PDF (нужен Playwright с Chromium, как для проверок в supabase/tests)
+//   node build-docs.mjs --pdf --only rules,recommendations — PDF только этих документов
 //   node build-docs.mjs --check  — ничего не писать; ошибка, если страницы или PDF не соответствуют тексту в docs-src
 //   --src <папка> --out <папка>   — собрать из другой папки с текстами в другую папку (так готовятся черновики на согласование:
 //                                    они лежат вне репозитория, в docs.json у них "draft": true, на страницах и в PDF стоит пометка «Черновик»)
@@ -105,7 +106,9 @@ async function makePdfs() {
       const file = join(OUT, decodeURIComponent(url.pathname.slice(new URL(cfg.site).pathname.length)) || 'index.html');
       return existsSync(file) ? route.fulfill({ body: readFileSync(file), contentType: types[extname(file)] || 'application/octet-stream' }) : route.fulfill({ status: 404, body: '' });
     });
-    for (const doc of cfg.docs) {
+    /* --only rules,recommendations — напечатать PDF только этих документов: у остальных файлы и отпечатки не меняются. */
+    const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1].split(',') : null;
+    for (const doc of cfg.docs.filter(d => !only || only.includes(d.slug))) {
       const page = await context.newPage();
       await page.goto(cfg.site + doc.slug + '.html');
       await page.emulateMedia({ media: 'print' });

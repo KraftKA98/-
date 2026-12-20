@@ -10,7 +10,3 @@
 .stage-v64[data-live-v95] .fc-wish-v64 .tag-v64{margin-right:10px}
 .open-v95{display:inline-block;margin-top:9px;font-size:13px;font-weight:750;color:var(--forest,#2f4a3a);text-decoration:underline;text-decoration-color:rgba(47,74,58,.35);text-underline-offset:3px}
 @media(hover:hover){.stage-v64[data-live-v95] .stage-inner-v64:hover .open-v95{text-decoration-color:currentColor}}
-
-/* Гимми 98: строка о правах внизу главной, ведёт в раздел соглашения «Права на сервис». */
-.foot-v64 a.foot-copy-v98{color:#5f6b60;font-weight:600;font-size:13px;padding:4px 0}
-.foot-v64 a.foot-copy-v98:hover{color:var(--forest);text-decoration:underline;text-underline-offset:4px}

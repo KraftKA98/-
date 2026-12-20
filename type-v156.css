@@ -1,6 +1,6 @@
 /* ГИММИ 156 (AUD-036) · Минимальный размер текста — блокирующие стили. ФАЙЛ СОЗДАН АВТОМАТИЧЕСКИ: node scripts/type-scale-v156.mjs
-   Источники (в порядке каскада): search-directory.css, request-editor.css, встроенный <style>, offer-details.css, …, room-v161.css.
-   Правил с увеличенным размером: 152; повторённых без изменения (чтобы сохранить порядок каскада): 183.
+   Источники (в порядке каскада): search-directory.css, request-editor.css, встроенный <style>, offer-details.css, …, home-v162.css.
+   Правил с увеличенным размером: 151; повторённых без изменения (чтобы сохранить порядок каскада): 183.
    Шкала: --fs-13 — мелкие подписи, --fs-14 — основной текст (tokens-v156.css). Править нужно генератор, а не этот файл. */
 /* Правила для окон и экранов, которых нет при первой отрисовке (248), — в начале type-late-v156.css. */
 .directory-option span{font-size:var(--fs-13)}
@@ -92,7 +92,6 @@ header #unreadBadge{font-size:var(--fs-13)}
 .home-path-v32 strong{font-size:18px}
 .cat{font-size:13px}
 .cat span{font-size:28px}
-.foot-v64 button{font-size:13px}
 .wish-budget small{font-size:13px}
 .wish-budget strong,.wish-price-row-v49 .wish-budget strong,.request-price-v49 .price{font-size:22px}
 @media (min-width:467px){.wish-budget strong,.wish-price-row-v49 .wish-budget strong,.request-price-v49 .price{font-size:28px}
@@ -107,8 +106,6 @@ header #unreadBadge{font-size:var(--fs-13)}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.wish-meta{font-size:var(--fs-13)}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.wish-meta span{font-size:var(--fs-13)}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .request-cover>.chip{font-size:var(--fs-13)}
-@media(max-width:350px){.foot-v64{font-size:var(--fs-13)}
-}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.first-v77{font-size:var(--fs-13)}
 @media(min-width:1024px){.bottom .nav,.bottom .want-dock-v66{font-size:14px}
 }
