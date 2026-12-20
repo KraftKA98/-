@@ -1,6 +1,4 @@
-@layer reset,tokens,legacy,components,screens;
-/* ГИММИ 162 · Главная без лишнего текста: короткие преимущества — внутри «Как работает ГИММИ?», компактный подвал
-   с одним уведомлением о рекомендательных технологиях (149-ФЗ, ст. 10.2-2; приказ Роскомнадзора № 149). */
+/* ГИММИ 164.0.6 · Уведомление о рекомендациях доступно в документах. */
 @layer screens{
   /* ---------- «Как работает ГИММИ?»: три коротких преимущества под заголовком ---------- */
   .wf-facts-v157{list-style:none;display:grid;gap:8px;margin:12px 0 4px;padding:0}
@@ -17,21 +15,18 @@
     .wf-card-v157 .wf-facts-v157{order:2;margin:4px 0 0;padding-top:12px;border-top:1px solid rgba(31,51,39,.1)}
   }
 
-  /* ---------- Подвал главной: название, две строки ссылок без разделителей, уведомление, служебная строка ---------- */
+  /* ---------- Подвал главной: название, две строки ссылок без разделителей, служебная строка ---------- */
   .foot-v64{display:grid;justify-items:center;gap:0;max-width:640px;margin:24px auto 0;padding:12px 0 0;border-top:1px solid var(--g-line,#dce4da);text-align:center;font-size:var(--fs-13,13px);line-height:1.45;color:var(--g-muted,#5f6b60)}
   .foot-name-v75{margin-bottom:4px;font-weight:600}
   .foot-links-v75{display:flex;flex-wrap:wrap;justify-content:center;column-gap:20px}
   @media(max-width:380px){.foot-links-v75{column-gap:12px}}
   .foot-links-v75 a{display:inline-flex;align-items:center;min-height:36px;font-size:var(--fs-14,14px);font-weight:600;color:var(--forest,#2f4a3a);text-decoration:none;white-space:nowrap}
-  .foot-rec-v157{width:100%;margin:4px 0 0;border-top:1px solid var(--g-line,#dce4da);text-wrap:balance}
-  .foot-rec-v157 a{display:block;padding:8px 0;color:inherit;text-decoration:none}
-  .foot-rec-v157 a:before{content:"ⓘ "}
   .foot-end-v162{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:16px}
   .foot-end-v162 .foot-copy-v98,.foot-end-v162 .foot-motion-v75{display:inline-flex;align-items:center;min-height:32px;padding:0;border:0;background:none;font:inherit;font-size:var(--fs-13,13px);font-weight:600;color:var(--g-muted,#5f6b60);text-decoration:none;cursor:pointer}
-  .foot-links-v75 a,.foot-rec-v157 a,.foot-end-v162>*{transition:color .2s}
+  .foot-links-v75 a,.foot-end-v162>*{transition:color .2s}
   @media(hover:hover){
-    .foot-links-v75 a:hover,.foot-rec-v157 a:hover,.foot-end-v162>:hover{color:var(--forest,#2f4a3a);text-decoration:underline;text-underline-offset:3px}
+    .foot-links-v75 a:hover,.foot-end-v162>:hover{color:var(--forest,#2f4a3a);text-decoration:underline;text-underline-offset:3px}
   }
   .foot-v64 :is(a,button):focus-visible{outline:2px solid var(--forest,#2f4a3a);outline-offset:2px;border-radius:6px}
-  @media(prefers-reduced-motion:reduce){.foot-links-v75 a,.foot-rec-v157 a,.foot-end-v162>*{transition:none}}
+  @media(prefers-reduced-motion:reduce){.foot-links-v75 a,.foot-end-v162>*{transition:none}}
 }

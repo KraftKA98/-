@@ -1,6 +1,6 @@
 // ГИММИ 164 · Документы и персональные данные: профиль → «Документы и правила», строка о Политике обработки
 // персональных данных в формах (152-ФЗ, ст. 18.1), документы открываются без входа, уведомление о рекомендательных
-// технологиях — в подвале главной (приказ Роскомнадзора № 149). Только закрытый стенд (stand.cjs).
+// технологиях — в документах (приказ Роскомнадзора № 149). Только закрытый стенд (stand.cjs).
 // Запуск: STAND_DB=gimi_ci node supabase/tests/docs_v164_browser.cjs
 const { chromium } = require('playwright');
 const S = require('./stand.cjs');
@@ -19,7 +19,7 @@ async function open(browser, who, ctx, dark = false) {
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text().slice(0, 300)); });
   await page.goto(ORIGIN, { waitUntil: 'load' });
   await page.waitForFunction(() => typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {});
-  await page.waitForFunction(() => typeof navigate === 'function' && !!document.querySelector('#home .foot-rec-v157 a'), null, { timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => typeof navigate === 'function' && !!document.querySelector('#home .foot-v64 a[href="./docs.html"]'), null, { timeout: 20000 }).catch(() => {});
   return { st, page, errors };
 }
 
@@ -31,8 +31,14 @@ async function open(browser, who, ctx, dark = false) {
     /* 1. Гость: документы и уведомление доступны без входа */
     {
       const { st, page, errors } = await open(browser, null, PHONE);
-      const foot = await page.evaluate(() => { const a = document.querySelector('#home .foot-rec-v157 a'); return { text: a?.textContent, href: a?.getAttribute('href'), docs: !!document.querySelector('#home .foot-v64 a[href="./docs.html"]') }; });
-      check('гость: в подвале главной уведомление дословно и ссылка на отдельную страницу, «Документы»', foot.text === 'На информационном ресурсе применяются рекомендательные технологии' && foot.href === './recommendations.html' && foot.docs, foot);
+      const notice = 'На информационном ресурсе применяются рекомендательные технологии';
+      const link = page.locator('#home .foot-v64 a[href="./docs.html"]');
+      check('гость: на главной есть ссылка на документы без повторного уведомления', await link.isVisible() && !(await page.locator('#home').innerText()).includes(notice));
+      const hub = await st.ctx.newPage();
+      await hub.goto(new URL(await link.getAttribute('href'), page.url()).href);
+      const card = hub.locator('header .hub-card');
+      check('гость: в документах видны уведомление и ссылка на правила', await card.isVisible() && (await card.innerText()).includes(notice) && await card.locator('a[href="./recommendations.html"]').isVisible());
+      await hub.close();
       const codes = await page.evaluate(async list => Promise.all(list.map(async h => (await fetch('./' + h.split('#')[0], { cache: 'no-store' })).status)), DOCS);
       check('гость: все страницы документов открываются без входа', codes.every(c => c === 200), codes);
       const rec = await page.evaluate(async () => (await (await fetch('./recommendations.html')).text()).includes('осуществляется сбор, систематизация и анализ сведений, относящихся к предпочтениям пользователей сети'));
