@@ -48,9 +48,12 @@ async function open(browser, who, ctx, dark = false) {
       const item = await page.evaluate(() => { const d = document.querySelector('.pdocs-v164'), s = d?.querySelector('summary'); return d && { title: s.textContent.trim(), icon: !!s.querySelector('.pdocs-ico-v164'), arrow: !!s.querySelector('.pdocs-go-v164'), h: Math.round(s.getBoundingClientRect().height), open: d.open }; });
       check(label + ': в профиле пункт «Документы и правила» с иконкой и стрелкой, закрыт', item && item.title === 'Документы и правила' && item.icon && item.arrow && !item.open, item);
       await page.locator('.pdocs-v164 > summary').click();
-      await page.waitForSelector('.pdocs-v164[open] .pdocs-group-v164 a', { timeout: 5000 }).catch(() => {});
+      // Профиль перерисовывается по приходу данных: и до загрузки списка, и после — панель остаётся раскрытой со списком
+      await page.evaluate(() => renderProfile());
+      await page.waitForSelector('.pdocs-v164[open] .pdocs-group-v164 a', { timeout: 10000 }).catch(() => {});
+      await page.evaluate(() => renderProfile());
       const links = await page.$$eval('.pdocs-v164 a', a => a.map(x => ({ href: x.getAttribute('href'), blank: x.target === '_blank' && /noopener/.test(x.rel), h: Math.round(x.getBoundingClientRect().height), cut: x.scrollWidth > x.clientWidth + 1 })));
-      check(label + ': раздел раскрылся — 11 документов, каждый в новой вкладке, строки не ниже 44 px и без обрезки', links.length === DOCS.length && links.every((l, i) => l.href === './' + DOCS[i] && l.blank && l.h >= 44 && !l.cut), links);
+      check(label + ': раздел раскрылся и пережил перерисовку профиля — 11 документов, каждый в новой вкладке, строки не ниже 44 px и без обрезки', links.length === DOCS.length && links.every((l, i) => l.href === './' + DOCS[i] && l.blank && l.h >= 44 && !l.cut), links);
       const groups = await page.$$eval('.pdocs-group-v164 h4', h => h.map(x => x.textContent));
       check(label + ': документы сгруппированы', groups.join('|') === 'Условия|Персональные данные|О площадке', groups);
       check(label + ': без горизонтальной прокрутки', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

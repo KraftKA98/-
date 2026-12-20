@@ -31,9 +31,10 @@ function account153(){
  if(!user)return '';
  return `${workspace.account()}<details class="panel153" data-section153="awards" ontoggle="if(this.open)progress153(this.lastElementChild)"><summary>Мои достижения</summary><div></div></details><details class="panel153" data-section153="consent" ontoggle="if(this.open)showConsent153(this.lastElementChild)"><summary>Диагностика и согласие</summary><div></div></details>${docs164()}`;
 }
-/* 164: профиль → «Документы и правила»; список — ленивым модулем docs-v164.js при первом раскрытии */
-const docs164=()=>'<details class="panel153 pdocs-v164" data-section153="docs"><summary data-action="docs-v164"><svg class="pdocs-ico-v164" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Документы и правила</span><svg class="pdocs-go-v164" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div></div></details>';
-gimmiCore.actions.on('docs-v164',el=>{const box=el.nextElementSibling;if(!box||box.childElementCount)return;gimmiCore.lazy('docs-v164.js',()=>window.gimmiDocsV164).then(fill=>fill(box)).catch(e=>{gimmiCore.report('docs_v164','pure-v153',e);box.innerHTML='<p>Не удалось загрузить список. <a href="./docs.html" target="_blank" rel="noopener">Все документы</a></p>'})});
+/* 164: профиль → «Документы и правила»; список — ленивым модулем docs-v164.js при первом раскрытии.
+   При перерисовке профиля renderProfile сам раскрывает панель снова — список уже в ней (или придёт в новую). */
+const docs164=()=>{const body=window.gimmiDocsV164?.()||'';return '<details class="panel153 pdocs-v164" data-section153="docs"><summary data-action="docs-v164"><svg class="pdocs-ico-v164" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Документы и правила</span><svg class="pdocs-go-v164" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div>'+body+'</div></details>'};
+gimmiCore.actions.on('docs-v164',el=>{const box=el.nextElementSibling;if(!box||box.childElementCount)return;gimmiCore.lazy('docs-v164.js',()=>window.gimmiDocsV164).then(fill=>{const d=box.isConnected?box.parentElement:document.querySelector('.pdocs-v164');if(d){fill(d.lastElementChild);d.open=true}}).catch(e=>{gimmiCore.report('docs_v164','pure-v153',e);box.innerHTML='<p>Не удалось загрузить список. <a href="./docs.html" target="_blank" rel="noopener">Все документы</a></p>'})});
 (()=>{
  const vp=window.visualViewport;
  function resize(){

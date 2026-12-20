@@ -22,5 +22,5 @@
   const arrow = '<svg class="pdocs-go-v164" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
   const item = ([name, href, hint]) => `<li><a href="./${esc(href)}" target="_blank" rel="noopener"><span>${esc(name)}${hint ? `<small>${esc(hint)}</small>` : ''}</span>${arrow}</a></li>`;
   const group = ([title, items]) => `<section class="pdocs-group-v164"><h4>${esc(title)}</h4><ul>${items.map(item).join('')}</ul></section>`;
-  window.gimmiDocsV164 = box => { box.innerHTML = GROUPS.map(group).join(''); };
+  window.gimmiDocsV164 = box => { const html = GROUPS.map(group).join(''); if (box) box.innerHTML = html; return html; };
 })();
