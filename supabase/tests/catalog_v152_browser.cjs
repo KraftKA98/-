@@ -67,8 +67,8 @@ const oneRow = page => page.evaluate(() => [...document.querySelectorAll('#catal
 const noScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 // Карточки вне экрана браузер не отрисовывает (content-visibility), поэтому сначала показываем нужную.
 const text = (page, sel) => page.evaluate(async s => { const el = document.querySelector(s); if (!el) return ''; el.scrollIntoView({ block: 'center' }); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return (el.innerText || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s*\n+\s*/g, ' / '); }, sel);
-const shot = async (page, name, top = true) => { if (!SHOTS) return; if (top) await page.evaluate(() => { const el = document.getElementById('catalogTabsV152'); scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140)); }); await page.waitForTimeout(400); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
-const small = page => page.evaluate(() => [...document.querySelectorAll('#catalog .ctabs-v152 button, #catalog .wcard-v152 .wacts-v152 .btn, #catalog .wchance-v152 > summary, #catalog .chip-v152, #catalog .hexcell-v152, #catalog .wfav-v152')]
+const shot = async (page, name, top = true) => { if (!SHOTS) return; if (top) await page.evaluate(() => { const el = document.getElementById('catalogKindsV60'); scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140)); }); await page.waitForTimeout(400); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const small = page => page.evaluate(() => [...document.querySelectorAll('#catalog .catalog-kinds-v60 button, #catalog .cview-v163 button, #catalog .wcard-v152 .wacts-v152 .btn, #catalog .wchance-v152 > summary, #catalog .chip-v152, #catalog .hexcell-v152, #catalog .wfav-v152')]
   .filter(b => b.offsetParent && (b.offsetHeight < 44 || b.offsetWidth < 44)) /* размер по вёрстке: анимация появления карточки ненадолго сжимает её */.map(b => (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 30)));
 async function clean(tag, st, page) {
   check(`${tag}: нет ошибок на странице и в консоли`, !st.pageErrors.length && !st.consoleErrors.length, [...st.pageErrors, ...st.consoleErrors]);
@@ -84,9 +84,10 @@ async function clean(tag, st, page) {
     /* 1. Гость на телефоне: вкладки, карточки, шанс «почему», фото справа, «Предложить» просит войти */
     {
       const { st, page } = await open(browser, null);
-      /* 157.11 · CL2-UX-05: главный ряд — «Желания · Группы · Карта», «Вместе дешевле» — внутри «Групп» */
-      const tabs = await page.$$eval('#catalogRowV157 button', b => b.filter(x => x.offsetParent).map(x => x.innerText.trim() + ':' + x.getAttribute('aria-pressed')));
-      check('вкладки «Желания · Группы · Карта», открыты желания', tabs.join('|') === 'Желания:true|Группы:false|Карта:false', tabs);
+      /* 163: одна панель разделов «Желания · Совместная закупка · Идём вместе»; карта — кнопкой вида, «Вместе дешевле» — фильтром в закупке */
+      const tabs = await page.$$eval('#catalogKindsV60 button', b => b.filter(x => x.offsetParent).map(x => x.innerText.replace(/\s+/g, ' ').trim() + ':' + x.getAttribute('aria-pressed')));
+      check('панель «Желания · Совместная закупка · Идём вместе», открыты желания', tabs.join('|') === 'Желания:true|Совместная закупка:false|Идём вместе:false', tabs);
+      check('пометки о рекомендациях вверху каталога нет, она — в подвале каталога со ссылкой', await page.evaluate(() => !document.querySelector('#catalog > .rec-note-v157') && /На информационном ресурсе применяются рекомендательные технологии/.test(document.querySelector('#catalog .cfoot-v163 a[href="./recommendations.html"]')?.textContent || '')));
       check('нижнее меню сайта на месте', await page.locator('.bottom .nav[data-page="catalog"]').count() > 0 || await page.locator('.nav[data-page="catalog"]').count() > 0);
       const shown = await page.$$eval('#catalogRequests > .wcard-v152', c => c.map(x => x.dataset.wishId));
       check('в ленте три настоящих желания стенда в новой карточке', ids.every(id => shown.includes(id)), shown);
@@ -131,11 +132,11 @@ async function clean(tag, st, page) {
       check('гость нажимает «Предложить» — сайт просит войти', auth);
       await page.evaluate(() => typeof closeModal === 'function' && closeModal());
       /* Карта спроса */
-      await page.locator('#catalogTabsV152 [data-tab-v152="map"]').click();
+      await page.locator('#catalogViewV163 [data-tab-v152="map"]').click();
       await page.waitForSelector('#catalogPaneV152 .hexcell-v152', { timeout: 10000 }).catch(() => {});
       const hexes = await page.$$eval('#catalogPaneV152 .hexcell-v152', h => h.map(x => x.dataset.hexV152 + '=' + x.querySelector('b').textContent));
       check('карта: соты по категориям из настоящих желаний', hexes.length === 3 && hexes.includes('Телефоны и аксессуары=1'), hexes);
-      check('карта: лента и поиск скрыты, вкладки видны', await page.evaluate(() => getComputedStyle(document.getElementById('catalogRequests')).display === 'none' && !!document.getElementById('catalogTabsV152').offsetParent));
+      check('карта: лента и поиск скрыты, панель разделов и переключатель вида видны', await page.evaluate(() => getComputedStyle(document.getElementById('catalogRequests')).display === 'none' && getComputedStyle(document.querySelector('#catalog .catalog-tools-v37')).display === 'none' && !!document.getElementById('catalogKindsV60').offsetParent && !!document.getElementById('catalogViewV163').offsetParent));
       check('карта: есть выбор периода и города', await page.locator('[data-days-v152]').count() === 3 && await page.locator('[data-city-v152="Екатеринбург"]').count() === 1);
       const sm2 = await small(page);
       check('кнопки карты не меньше 44 пикселей', !sm2.length, sm2);
@@ -149,17 +150,18 @@ async function clean(tag, st, page) {
       check('сота открывает ленту с этой категорией', await page.evaluate(() => catalogFeedV152.tab()) === 'feed' && after.length === 1 && after[0] === w2, after);
       await page.evaluate(() => { catalogFilterV2321.category = ''; catalogFilterV2321.city = ''; renderCatalog(); });
       /* Созвездия для гостя */
-      await page.locator('#catalogTabsV152 [data-groups-v157]').click();
+      await page.locator('#catalogKindsV60 [data-section="joint"]').click();
+      await page.locator('#catalogJointV163 [data-joint="cheaper"]').click();
       await page.waitForTimeout(400);
       check('созвездия: гостю — объяснение и «Войти»', /дешевле/.test(await text(page, '#catalogPaneV152')) && await page.locator('[data-stars-login-v152]').count() === 1);
       await shot(page, '3-guest-stars-390');
-      /* «Вместе» — прежний раздел без вкладок */
-      await page.evaluate(() => setCatalogKindV60('crowd'));
+      /* «Совместные покупки» — прежний список групп внутри «Совместной закупки» */
+      await page.locator('#catalogJointV163 [data-joint="buy"]').click();
       await page.waitForTimeout(500);
-      check('раздел «Совместные покупки»: ряд «Групп» открыт, прежний список на месте', await page.evaluate(() => !document.getElementById('catalogGroupsV157').hidden && getComputedStyle(document.getElementById('catalogRequests')).display !== 'none'));
-      await page.evaluate(() => setCatalogKindV60('wishes'));
+      check('«Совместная закупка» → «Совместные покупки»: прежний список, поиск групп, кнопка «Группа»', await page.evaluate(() => catalogKindV60 === 'crowd' && !document.getElementById('catalogJointV163').hidden && getComputedStyle(document.getElementById('catalogRequests')).display !== 'none' && document.getElementById('search').placeholder === 'Поиск групп и городов' && /групп/i.test(document.getElementById('catalogCreateV60').textContent || '')));
+      await page.locator('#catalogKindsV60 [data-section="wishes"]').click();
       await page.waitForTimeout(300);
-      check('возврат к желаниям возвращает вкладки', await page.evaluate(() => !document.getElementById('catalogTabsV152').hidden));
+      check('возврат к желаниям: лента и переключатель вида', await page.evaluate(() => catalogKindV60 === 'wishes' && !document.getElementById('catalogViewV163').hidden && document.getElementById('catalogJointV163').hidden));
       await clean('гость 390', st, page);
       await st.ctx.close();
     }
@@ -182,15 +184,17 @@ async function clean(tag, st, page) {
       const cols = await page.evaluate(() => getComputedStyle(document.getElementById('catalogRequests')).gridTemplateColumns.split(' ').length);
       check('на компьютере — несколько колонок карточек', cols >= 2, cols);
       await shot(page, '4-seller-feed-1280');
-      await page.locator('#catalogTabsV152 [data-tab-v152="map"]').click();
+      await page.locator('#catalogViewV163 [data-tab-v152="map"]').click();
       await page.waitForSelector('#catalogPaneV152 .hexcell-v152', { timeout: 10000 }).catch(() => {});
       await shot(page, '5-seller-map-1280');
-      await page.locator('#catalogTabsV152 [data-groups-v157]').click();
+      await page.locator('#catalogKindsV60 [data-section="joint"]').click();
+      await page.locator('#catalogJointV163 [data-joint="cheaper"]').click();
       await page.waitForSelector('#catalogPaneV152 [aria-busy="false"]', { timeout: 10000 }).catch(() => {});
       const stars = await text(page, '#catalogPaneV152');
       check('«Вместе дешевле» для вошедшего: список или честное «Сейчас нет открытых групп» и «Мои группы»', !/озвезд/i.test(stars) && (/Сейчас нет открытых групп/.test(stars) || await page.locator('#catalogPaneV152 .scard-v152').count() > 0) && await page.locator('[data-stars-mine-v152]').count() === 1, stars);
       await shot(page, '6-seller-stars-1280');
-      await page.locator('#catalogTabsV152 [data-tab-v152="feed"]').click();
+      await page.locator('#catalogKindsV60 [data-section="wishes"]').click();
+      await page.locator('#catalogViewV163 [data-tab-v152="feed"]').click();
       await page.waitForTimeout(400);
       check('после «Вместе дешевле» лента: панель вкладки исчезла, карточки видны', await page.evaluate(() => getComputedStyle(document.getElementById('catalogPaneV152')).display === 'none' && !document.getElementById('catalogPaneV152').textContent.trim() && document.querySelectorAll('#catalogRequests > .wcard-v152').length > 0));
       // 159.4 · AUDIT-104: «Хочу то же» — пункт меню «⋯» на любой ширине
@@ -224,16 +228,17 @@ async function clean(tag, st, page) {
       check('360: «Лента желаний» с подписью ниже, порядок — в «Фильтрах»', hr360.ok, hr360);
       await page.evaluate(() => document.getElementById('catalogFeedHeadV152').scrollIntoView({ block: 'center' })); await shot(page, 'head-360', false);
       check('360: категория, город и статус целиком — без многоточий и переносов внутри', full360.length >= 3 && full360.every(x => x.cat && x.city && !x.cut && x.lines.every(n => n === 1)), full360);
-      const tabs3 = await page.evaluate(() => [...document.querySelectorAll('#catalogTabsV152 button')].map(b => { const s = [...b.querySelectorAll('span')].find(x => getComputedStyle(x).display !== 'none'); return { t: s.textContent, cut: s.scrollWidth > s.clientWidth + 1 || /…/.test(s.innerText), h: b.offsetHeight }; }));
-      check('на 360 подписи вкладок целиком (без многоточия), высота 44–48', tabs3.length === 3 && tabs3.every(x => !x.cut && x.h >= 44 && x.h <= 48), tabs3);
+      const tabs3 = await page.evaluate(() => [...document.querySelectorAll('#catalogKindsV60 button')].map(b => ({ t: b.innerText.replace(/\s+/g, ' ').trim(), cut: b.scrollWidth > b.clientWidth + 1 || /…/.test(b.innerText), h: b.offsetHeight })));
+      const tabsSame = new Set(tabs3.map(x => x.h)).size === 1;
+      check('на 360 подписи разделов целиком (без многоточия), одной высоты 44–56', tabs3.length === 3 && tabsSame && tabs3.every(x => !x.cut && x.h >= 44 && x.h <= 56), tabs3);
       const sm3 = await small(page);
       check('кнопки не меньше 44 пикселей на 360', !sm3.length, sm3);
       await shot(page, '7-buyer-feed-360-dark');
-      await page.locator('#catalogTabsV152 [data-tab-v152="map"]').click();
+      await page.locator('#catalogViewV163 [data-tab-v152="map"]').click();
       await page.waitForSelector('#catalogPaneV152 .hexcell-v152', { timeout: 10000 }).catch(() => {});
       check('карта на 360 без горизонтальной прокрутки', await noScroll(page));
       await shot(page, '8-buyer-map-360-dark');
-      await page.locator('#catalogTabsV152 [data-tab-v152="feed"]').click();
+      await page.locator('#catalogViewV163 [data-tab-v152="feed"]').click();
       await page.waitForTimeout(300);
       check('после карты лента: панель карты исчезла', await page.evaluate(() => getComputedStyle(document.getElementById('catalogPaneV152')).display === 'none'));
       /* Главная на 360: «Совместные покупки» и другие плитки — без переноса внутри слова (на iPhone был «покуп-ки») */
@@ -254,16 +259,16 @@ async function clean(tag, st, page) {
       await page.evaluate(() => navigate('meet'));
       await page.waitForTimeout(600);
       const meetKinds = await page.evaluate(() => [...document.querySelectorAll('#meet .meet-kinds-v152 button')].map(b => `${b.textContent.trim()}:${b.getAttribute('aria-pressed')}:${b.offsetHeight >= 44}`));
-      check('«Идём вместе»: плашки на месте, открыта «Идём вместе»', meetKinds.join('|') === 'Желания:false:true|Совместные покупки:false:true|Идём вместе:true:true', meetKinds);
-      await page.locator('#meet .meet-kinds-v152 [data-meet-goto-kind-v152="crowd"]').click();
+      check('«Идём вместе»: плашки на месте, открыта «Идём вместе»', meetKinds.join('|') === 'Желания:false:true|Совместная закупка:false:true|Идём вместе:true:true', meetKinds);
+      await page.locator('#meet .meet-kinds-v152 [data-section="joint"]').click();
       await page.waitForTimeout(700);
-      check('«Совместные покупки» из «Идём вместе» открывает каталог совместных покупок', await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'crowd' && document.querySelector('#catalogKindsV60 button[aria-pressed="true"]')?.textContent.trim() === 'Совместные покупки'));
+      check('«Совместные покупки» из «Идём вместе» открывает каталог совместных покупок', await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'crowd' && document.querySelector('#catalogKindsV60 button[aria-pressed="true"]')?.textContent.trim() === 'Совместная закупка'));
       await page.evaluate(() => navigate('meet'));
       await page.waitForTimeout(500);
-      await page.locator('#meet .meet-kinds-v152 [data-meet-goto-kind-v152="wishes"]').click();
+      await page.locator('#meet .meet-kinds-v152 [data-section="wishes"]').click();
       await page.waitForFunction(() => document.querySelectorAll('#catalogRequests > .wcard-v152').length > 0, null, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(500);
-      check('«Желания» из «Идём вместе» открывает ленту желаний с вкладками', await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'wishes' && !document.getElementById('catalogTabsV152').hidden));
+      check('«Желания» из «Идём вместе» открывает ленту желаний с вкладками', await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'wishes' && !document.getElementById('catalogViewV163').hidden));
       await page.locator(`${card(w1)} .wtitle-v152`).click();
       await page.waitForTimeout(800);
       check('нажатие на название открывает желание', await page.evaluate(() => document.getElementById('overlay')?.classList.contains('show')));

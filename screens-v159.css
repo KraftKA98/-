@@ -70,9 +70,6 @@
   @media (min-width:600px){
     #catalogRequests:has(>.wcard-v152){grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
   }
-  /* Полоса под вкладками «Желания · Группы · Карта» — прозрачная; виден только сам переключатель */
-  :is(.ctabs-v152,.catrow-v157){background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-  .ctabs-in-v152{box-shadow:inset 0 0 0 1px rgba(47,74,58,.06),0 6px 18px rgba(31,51,39,.1)}
 
   /* ---------- Каталог на широком экране: фильтры — левой колонкой 280 px (AUDIT-104) ---------- */
   @media (min-width:1180px){
@@ -120,5 +117,20 @@
   .match-title-v159:focus-visible{outline:2px solid var(--forest,var(--g-green));outline-offset:3px;border-radius:6px}
   @media (max-width:374px){
     #matches .seller-tabs-v157 button{padding:0 10px;font-size:14px}
+  }
+}
+
+/* 163 · Каталог: на телефоне у кнопки создания короткая подпись — нужна до первой отрисовки (кнопка в первом экране).
+   Переключатель «Списком / Карта спроса», фильтр «Совместные покупки / Вместе дешевле» и подвал каталога — в catalog-v152.css. */
+@layer screens{
+  #catalogCreateV60 .cc-short-v163{display:none}
+  @media (max-width:520px){
+    #catalogCreateV60 .cc-long-v163{display:none}
+    #catalogCreateV60 .cc-short-v163{display:inline}
+  }
+  /* Самые узкие телефоны: заголовок и кнопка в одну строку — у кнопки остаётся только знак «＋» (подпись — в aria-label) */
+  @media (max-width:374px){
+    #catalogCreateV60 .cc-short-v163{display:none}
+    #catalogCreateV60{min-width:44px;min-height:44px;justify-content:center}
   }
 }

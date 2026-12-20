@@ -46,12 +46,12 @@ async function scenario(browser, kind, tag, viewport) {
   /* «Идём вместе»: плашки и переходы */
   await page.evaluate(() => navigate('meet')); await page.waitForTimeout(700);
   const kinds = await page.evaluate(() => [...document.querySelectorAll('#meet .meet-kinds-v152 button')].map(b => `${b.textContent.trim()}:${b.getAttribute('aria-pressed')}:${b.offsetHeight >= 44}`));
-  check(`${T}: «Идём вместе» — плашки на месте`, kinds.join('|') === 'Желания:false:true|Совместные покупки:false:true|Идём вместе:true:true', kinds);
-  await page.locator('#meet .meet-kinds-v152 [data-meet-goto-kind-v152="crowd"]').click(); await page.waitForTimeout(700);
+  check(`${T}: «Идём вместе» — та же панель разделов`, kinds.join('|') === 'Желания:false:true|Совместная закупка:false:true|Идём вместе:true:true', kinds);
+  await page.locator('#meet .meet-kinds-v152 [data-section="joint"]').click(); await page.waitForTimeout(700);
   check(`${T}: из «Идём вместе» — в совместные покупки`, await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'crowd'));
-  await page.locator('#catalogTabsV152 [data-groups-v157]').click(); await page.locator('#catalogKindsV60 [data-meet-kind-v101]').click(); await page.waitForTimeout(700);
+  await page.locator('#catalogKindsV60 [data-section="meet"]').click(); await page.waitForTimeout(700);
   check(`${T}: из каталога снова в «Идём вместе» — плашки видны`, await page.evaluate(() => { const b = document.querySelector('#meet .meet-kinds-v152'); return document.getElementById('meet').classList.contains('active') && !!b && b.offsetHeight > 0; }));
-  await page.locator('#meet .meet-kinds-v152 [data-meet-goto-kind-v152="wishes"]').click(); await page.waitForTimeout(700);
+  await page.locator('#meet .meet-kinds-v152 [data-section="wishes"]').click(); await page.waitForTimeout(700);
   check(`${T}: из «Идём вместе» — в желания`, await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'wishes'));
 
   /* Плашка «Вышло обновление» */

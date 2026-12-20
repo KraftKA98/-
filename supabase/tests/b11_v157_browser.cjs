@@ -28,25 +28,25 @@ const S = require('./stand.cjs'), pw = require('playwright');
     let p = await st.open();
     await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll());
 
-    /* ---------- UX-05: «Желания · Группы · Карта» ---------- */
+    /* ---------- 163 (было UX-05): одна панель «Желания · Совместная закупка · Идём вместе», карта — кнопкой вида ---------- */
     await p.click('.bottom [data-page="catalog"]');
-    await p.waitForSelector('#catalogRowV157 [data-groups-v157]', { timeout: 15000 });
-    await p.click('#catalogRowV157 [data-tab-v152="feed"]');
+    await p.waitForSelector('#catalogKindsV60 [data-section="joint"]', { timeout: 15000 });
+    await p.waitForSelector('#catalogViewV163 [data-tab-v152="feed"]', { timeout: 15000 });
+    await p.click('#catalogViewV163 [data-tab-v152="feed"]');
     const cat = await p.evaluate(() => {
-      const bs = [...document.querySelectorAll('#catalogRowV157 button')].filter(b => b.offsetParent);
+      const bs = [...document.querySelectorAll('#catalogKindsV60 button')].filter(b => b.offsetParent);
       const card = [...document.querySelectorAll('#catalog .wcard-v152, #catalog .request-card, #catalog article')].find(x => x.offsetParent);
-      return { names: bs.map(b => b.innerText.trim()), groupsHidden: document.getElementById('catalogGroupsV157').hidden, card: card ? Math.round(card.getBoundingClientRect().top) : null };
+      return { names: bs.map(b => b.innerText.replace(/\s+/g, ' ').trim()), bars: document.querySelectorAll('#catalog [role="group"].catalog-kinds-v60').length, old: ['catalogTabsV152', 'catalogRowV157', 'catalogGroupsV157'].filter(id => document.getElementById(id)), joint: document.getElementById('catalogJointV163').hidden, card: card ? Math.round(card.getBoundingClientRect().top) : null };
     });
-    check('каталог: главные вкладки «Желания · Группы · Карта», второй ряд скрыт', cat.names.join('|') === 'Желания|Группы|Карта' && cat.groupsHidden, cat);
+    check('каталог: одна панель «Желания · Совместная закупка · Идём вместе», прежних рядов нет', cat.names.join('|') === 'Желания|Совместная закупка|Идём вместе' && cat.bars === 1 && !cat.old.length && cat.joint, cat);
     console.log('     первая карточка ленты: ' + cat.card + ' px от верха');
-    await p.click('#catalogRowV157 [data-groups-v157]');
-    await p.waitForSelector('#catalogGroupsV157:not([hidden])', { timeout: 5000 }).catch(() => null);
-    const grp = await p.evaluate(() => ({ names: [...document.querySelectorAll('#catalogGroupsV157 button')].filter(b => b.offsetParent).map(b => b.innerText.trim()), pressed: document.querySelector('[data-groups-v157]').getAttribute('aria-pressed'), stars: document.querySelector('#catalogGroupsV157 [data-tab-v152="stars"]').getAttribute('aria-pressed') }));
-    check('«Группы»: внутри — Вместе дешевле, Совместные покупки, Идём вместе; открыто «Вместе дешевле»', grp.names.join('|') === 'Вместе дешевле|Совместные покупки|Идём вместе' && grp.pressed === 'true' && grp.stars === 'true', grp);
-    await p.evaluate(() => setCatalogKindV60('crowd'));
-    await p.click('#catalogRowV157 [data-tab-v152="feed"]');
-    await p.waitForFunction(() => catalogKindV60 === 'wishes' && document.getElementById('catalogGroupsV157').hidden, null, { timeout: 5000 }).catch(() => null);
-    check('из совместных покупок «Желания» возвращают ленту желаний и прячут «Группы»', await p.evaluate(() => catalogKindV60 === 'wishes' && document.getElementById('catalogGroupsV157').hidden && document.querySelector('#catalogRowV157 [data-tab-v152="feed"]').getAttribute('aria-pressed') === 'true'), await p.evaluate(() => ({ kind: catalogKindV60, hidden: document.getElementById('catalogGroupsV157').hidden, feed: [...document.querySelectorAll('[data-tab-v152="feed"]')].map(b => b.outerHTML.slice(0, 160)) })));
+    await p.click('#catalogKindsV60 [data-section="joint"]');
+    await p.waitForFunction(() => catalogKindV60 === 'crowd' && !document.getElementById('catalogJointV163').hidden, null, { timeout: 5000 }).catch(() => null);
+    const grp = await p.evaluate(() => ({ names: [...document.querySelectorAll('#catalogJointV163 button')].filter(b => b.offsetParent).map(b => b.innerText.trim()), pressed: document.querySelector('#catalogKindsV60 [data-section="joint"]').getAttribute('aria-pressed'), buy: document.querySelector('#catalogJointV163 [data-joint="buy"]').getAttribute('aria-pressed') }));
+    check('«Совместная закупка»: фильтр «Совместные покупки · Вместе дешевле», открыты совместные покупки', grp.names.join('|') === 'Совместные покупки|Вместе дешевле' && grp.pressed === 'true' && grp.buy === 'true', grp);
+    await p.click('#catalogKindsV60 [data-section="wishes"]');
+    await p.waitForFunction(() => catalogKindV60 === 'wishes' && document.getElementById('catalogJointV163').hidden, null, { timeout: 5000 }).catch(() => null);
+    check('из совместной закупки «Желания» возвращают ленту желаний', await p.evaluate(() => catalogKindV60 === 'wishes' && document.getElementById('catalogJointV163').hidden && document.querySelector('#catalogKindsV60 [data-section="wishes"]').getAttribute('aria-pressed') === 'true' && document.querySelector('#catalogViewV163 [data-tab-v152="feed"]').getAttribute('aria-pressed') === 'true'), await p.evaluate(() => ({ kind: catalogKindV60, hidden: document.getElementById('catalogJointV163').hidden })));
     const scroll = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('каталог без горизонтальной прокрутки', scroll <= 1, scroll);
 

@@ -30,8 +30,9 @@
 | Замер скорости | `perf_v157_browser.cjs` | — | CI |
 | Архитектурный бюджет | `scripts/ci/arch-budget-v157.mjs` | — | CI |
 | Компоненты интерфейса (кнопки, чипы, карточки, плашки, заглушки) и шкала шрифтов | `ui-kit-v159.css`, `tokens-v156.css`, каталог `design.html` | — | `type_v159_browser.cjs` |
+| Панель разделов каталога «Желания · Совместная закупка · Идём вместе» (одна на каталог и «Идём вместе»), фильтр «Совместные покупки / Вместе дешевле», переключатель «Списком / Карта спроса» | `catalogSectionsV163` в `catalog-v60.js`, `catalog-v60.css`, `catalog-feed-v152.js` | — | `catalog_v152_browser.cjs` |
 | Карточка желания (общий класс `g-wish--tile/row/full`, значок по категории `gimmiWishArtV159`), карточка-строка каталога, колонка фильтров на компьютере, первый экран кабинета продавца | `screens-v159.css`, `catalog-feed-v152.js`, `polish-v77.js`, `seller-home-v157.js` | — | `wish_v159_browser.cjs` |
 | Рамка желания: уголки этапа на карточках `g-wish` (атрибуты `data-stage-v160`/`data-who-v160` у значка статуса), большая рамка `g-frame` и путь `ol.g-steps` на странице желания | `frame-v160.css`, `clarity-v121.js` | — | `frame_v160_browser.cjs` |
 | «Комната сделки»: предложения своего желания строками, лист продавца с перепиской и выбором, сравнение на месте, три панели на компьютере | `room-v161.js`, `room-v161.css` | — | `room_v161_browser.cjs` |
-| Уведомление о рекомендательных технологиях и правила их применения | подвал главной `.foot-rec-v157`, `recommendations.html` (`docs-src/recommendations.html`), раздел 9 Правил `#rec` | — | `design_v156_browser.cjs` |
+| Уведомление о рекомендательных технологиях и правила их применения | подвал главной `.foot-rec-v157`, подвал каталога `.cfoot-v163`, `recommendations.html` (`docs-src/recommendations.html`), раздел 9 Правил `#rec` | — | `design_v156_browser.cjs` |
 | Стили модуля в слое каскада | `gimmiCore.style(id, css)` | — | `type_v159_browser.cjs` |

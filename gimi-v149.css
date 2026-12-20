@@ -68,7 +68,7 @@
 .fold149 summary::-webkit-details-marker{display:none}
 .fold149 summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin-left:auto;margin-right:5px}
 .fold149[open] summary:after{transform:rotate(225deg)}
-#catalog:has(#catalogKindsV60 button:nth-child(2)[aria-pressed=true]) #corpFilterV145{display:none}
+#catalog:has(#catalogKindsV60 [data-section="joint"][aria-pressed=true]) #corpFilterV145{display:none}
 #catalogRequests .respond149{order:4}
 #catalogRequests .respond149 button{background:var(--paper);border:1px solid var(--line);color:var(--graphite)}
 #catalogRequests .respond149 button:first-child{background:var(--forest);color:var(--paper);border:0}

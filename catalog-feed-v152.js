@@ -1,4 +1,4 @@
-/* ГИММИ 152 — каталог желаний: вкладки «Лента · Карта спроса · Вместе дешевле» (созвездия) внутри раздела «Каталог».
+/* ГИММИ 152 — каталог желаний: лента и «Карта спроса» в разделе «Желания», «Вместе дешевле» — в «Совместной закупке» (163).
    Карточка как в макете: фото справа, бюджет и срок, число предложений, шанс сделки с объяснением, «Хочу то же».
    Слой поверх прежних модулей: фильтры, поиск, подборки, избранное, переходы, права и данные остаются прежними.
    Шанс и карта считаются на сервере (gimmi_catalog_v152) только по настоящим желаниям; людей и контакты не показывают. */
@@ -22,7 +22,7 @@
   const stored = key => { try { return sessionStorage.getItem(key); } catch { return null; } };
   const I = {
     feed: '<path d="M4 6h16M4 12h16M4 18h10"/>',
-    map: '<path d="M12 3l7 4v8l-7 4-7-4V7z"/><path d="M12 11l7-4M12 11v8M12 11L5 7"/>',
+    map: '<path d="M9 4.5 3.5 6.8v12.7L9 17.2l6 2.3 5.5-2.3V4.5L15 6.8z"/><path d="M9 4.5v12.7M15 6.8v12.7"/>',
     stars: '<path d="M6.5 7.5l9-2.2M7 8.4l7.6 7.2M13.2 17.2l-6.4.7"/><circle cx="6" cy="7.4" r="2.1"/><circle cx="17.2" cy="5" r="1.6"/><circle cx="15.6" cy="16.4" r="2.6"/><circle cx="5.6" cy="18" r="1.4"/>',
     down: '<path d="M6 9l6 6 6-6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -33,11 +33,13 @@
     share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'
   };
   const ic = (name, cls = 'ic-v152') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${I[name]}</svg>`;
-  /* CL2-UX-05: «Лента» называется «Желания» — один ряд вкладок вместо двух. */
-  const TABS = [['feed', 'Желания', 'feed', 'Желания'], ['map', 'Карта спроса', 'map', 'Карта'], ['stars', 'Вместе дешевле', 'stars', 'Вместе дешевле']];
+  /* 163: вид раздела «Желания» — лента или карта спроса; «Вместе дешевле» — фильтр внутри «Совместной закупки» (catalog-v60). */
+  const VIEWS = [['feed', 'Списком', 'feed'], ['map', 'Карта спроса', 'map']];
+  const cheaper = () => !wishesKind() && typeof catalogJointV163 !== 'undefined' && catalogJointV163 === 'cheaper';
+  const view = () => (wishesKind() ? S.tab : cheaper() ? 'stars' : null);
 
   const S = {
-    tab: ['feed', 'map', 'stars'].includes(stored('gimmi-catalog-tab-v152')) ? stored('gimmi-catalog-tab-v152') : 'feed',
+    tab: stored('gimmi-catalog-tab-v152') === 'map' ? 'map' : 'feed',
     sort: stored('gimmi-catalog-sort-v152') === 'chance' ? 'chance' : 'default',
     rows: [], cards: new Map(), same: new Map(), open: new Set(), loading: false, failedAt: 0,
     map: { days: 7, city: '', data: null, key: '', busy: false, failed: '', at: 0 },
@@ -47,76 +49,46 @@
   const info = id => S.cards.get(id)?.info || null;
   const chanceOf = row => { const x = info(row.id); return x ? Number(x.priority) : null; };
 
-  /* ---------- Разметка раздела: вкладки, заголовок ленты, панель карты и созвездий ---------- */
-  const tabs = document.createElement('div');
-  tabs.id = 'catalogTabsV152'; tabs.className = 'ctabs-v152';
-  tabs.innerHTML = `<div class="ctabs-in-v152" role="group" aria-label="Вид каталога">${TABS.map(([key, label, icon, short]) => `<button type="button" data-tab-v152="${key}" aria-pressed="false" aria-label="${label}">${ic(icon)}<span class="long-v152" aria-hidden="true">${label}</span><span class="short-v152" aria-hidden="true">${short}</span></button>`).join('')}</div>`;
-  const kinds = document.getElementById('catalogKindsV60');
-  (kinds || page.querySelector(':scope > .row') || page.firstElementChild).after(tabs);
-  /* CL2-UX-05: вид каталога (Желания · Карта · Вместе дешевле) и типы объявлений (Совместные покупки · Идём вместе)
-     стоят в одном прокручиваемом ряду; сами кнопки и их обработчики прежние. */
-  const row = document.createElement('div');
-  row.id = 'catalogRowV157'; row.className = 'catrow-v157';
-  tabs.before(row); row.append(tabs); if (kinds) row.append(kinds);
-  /* 157.11 · CL2-UX-05: главные вкладки — «Желания · Группы · Карта». «Группы» объединяет «Вместе дешевле», «Совместные покупки»
-     и «Идём вместе»: их кнопки (прежние, с прежними обработчиками) переезжают во второй ряд, который виден, когда открыты «Группы». */
-  const groupsBtn = document.createElement('button');
-  groupsBtn.type = 'button'; groupsBtn.dataset.groupsV157 = '1'; groupsBtn.setAttribute('aria-pressed', 'false'); groupsBtn.setAttribute('aria-controls', 'catalogGroupsV157');
-  groupsBtn.setAttribute('aria-label', 'Группы: вместе дешевле, совместные покупки, идём вместе');
-  groupsBtn.innerHTML = ic('stars') + '<span class="long-v152" aria-hidden="true">Группы</span><span class="short-v152" aria-hidden="true">Группы</span>';
-  const tabsIn = tabs.querySelector('.ctabs-in-v152'), starsBtn = tabs.querySelector('[data-tab-v152="stars"]');
-  tabsIn.insertBefore(groupsBtn, tabs.querySelector('[data-tab-v152="map"]'));
-  const groups = document.createElement('div');
-  groups.id = 'catalogGroupsV157'; groups.className = 'cgroups-v157'; groups.setAttribute('role', 'group'); groups.setAttribute('aria-label', 'Группы'); groups.hidden = true;
-  row.after(groups);
-  groups.append(starsBtn); if (kinds) groups.append(kinds);
-  let groupsOpen = false;
-  const groupsActive = () => !wishesKind() || S.tab === 'stars';
-  function syncGroups() {
-    const on = groupsActive();
-    groups.hidden = !(on || groupsOpen);
-    groupsBtn.setAttribute('aria-pressed', String(on));
-    groupsBtn.setAttribute('aria-expanded', String(!groups.hidden));
-    if (!wishesKind()) for (const b of tabsIn.querySelectorAll('[data-tab-v152]')) b.setAttribute('aria-pressed', 'false');
-    starsBtn.setAttribute('aria-pressed', String(wishesKind() && S.tab === 'stars'));
-  }
-  // «Желания» и «Карта» из совместных покупок или «Идём вместе» сначала возвращают каталог желаний.
-  tabs.addEventListener('click', e => {
-    const t = e.target.closest?.('[data-tab-v152],[data-groups-v157]');
-    if (!t) return;
-    if (t === groupsBtn) { groupsOpen = true; if (!groupsActive()) starsBtn.click(); else syncGroups(); return; }
-    groupsOpen = false;
-    if (!wishesKind() && typeof setCatalogKindV60 === 'function') setCatalogKindV60('wishes');
-  }, true);
+  /* ---------- Разметка раздела: переключатель «Списком / Карта», заголовок ленты, панель карты и «Вместе дешевле» ---------- */
+  /* Переключатель стоит в строке итогов рядом с прежним «плитка/список» (в ленте желаний тот скрыт): карта — в одно нажатие. */
+  const viewRow = page.querySelector('.view-row-v69');
+  const views = document.createElement('div');
+  views.id = 'catalogViewV163'; views.className = 'cview-v163'; views.setAttribute('role', 'group'); views.setAttribute('aria-label', 'Вид желаний');
+  views.innerHTML = VIEWS.map(([key, label, icon]) => `<button type="button" data-tab-v152="${key}" aria-pressed="false" aria-label="${label}" title="${label}">${ic(icon)}</button>`).join('');
+  (viewRow || document.getElementById('catalogFilterSummary') || list).append(views);
   const pane = document.createElement('section');
   pane.id = 'catalogPaneV152'; pane.className = 'cpane-v152'; pane.hidden = true;
-  row.after(pane); row.after(groups);
+  (viewRow || list).after(pane);
   const head = document.createElement('div');
   head.id = 'catalogFeedHeadV152'; head.className = 'fhead-v152';
-  (page.querySelector('.view-row-v69') || document.getElementById('catalogFilterSummary') || list).before(head);
+  (viewRow || document.getElementById('catalogFilterSummary') || list).before(head);
+  /* «Вместе дешевле» показывается под фильтром «Совместные покупки / Вместе дешевле» */
+  const placePane = v => { const anchor = v === 'stars' ? document.getElementById('catalogJointV163') : viewRow; if (anchor && pane.previousElementSibling !== anchor) anchor.after(pane); };
 
   /* Карточки в ленте каталога идут одной колонкой на телефоне и двумя на широком экране; прежний выбор «плитка/список»
      сохраняется и снова действует в разделе «Вместе» и на главной. */
   const savedView = () => { try { return localStorage.getItem('gimi-catalog-view-v69') === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } };
 
   function paintFrame() {
-    const on = wishesKind();
-    tabs.hidden = false;
-    syncGroups();
-    if (!on) {
-      delete page.dataset.tabV152; pane.hidden = true; head.hidden = true;
+    const v = view();
+    views.hidden = !wishesKind();
+    for (const b of views.querySelectorAll('[data-tab-v152]')) b.setAttribute('aria-pressed', String(wishesKind() && b.dataset.tabV152 === S.tab));
+    if (v !== 'feed' && v !== 'map') {
+      if (v) page.dataset.tabV152 = v; else delete page.dataset.tabV152;
+      head.hidden = true;
       if (list.dataset.viewV69 !== savedView() && list.dataset.v152View) list.dataset.viewV69 = savedView();
       delete list.dataset.v152View;
-      return false;
+      if (!v) { pane.hidden = true; return false; }
+      placePane(v); pane.hidden = false;
+      return true;
     }
-    page.dataset.tabV152 = S.tab;
+    page.dataset.tabV152 = v;
     list.dataset.v152View = '1';
     if (list.dataset.viewV69 !== 'list') list.dataset.viewV69 = 'list';
-    for (const b of tabs.querySelectorAll('[data-tab-v152]')) b.setAttribute('aria-pressed', String(b.dataset.tabV152 === S.tab));
-    syncGroups();
-    pane.hidden = S.tab === 'feed';
+    placePane(v);
+    pane.hidden = v === 'feed';
     if (pane.hidden && pane.innerHTML) pane.innerHTML = '';
-    head.hidden = S.tab !== 'feed';
+    head.hidden = v !== 'feed';
     return true;
   }
 
@@ -324,7 +296,7 @@
     }).join('')}</div>`).join('')}</div>`;
   }
   function paintMap() {
-    if (S.tab !== 'map') return;
+    if (view() !== 'map') return;
     const d = S.map.data, days = [[1, '24 часа'], [7, '7 дней'], [30, '30 дней']];
     const cities = d && Array.isArray(d.cities) ? d.cities : [];
     const scope = S.map.city ? `в городе ${S.map.city}` : 'во всех городах';
@@ -364,7 +336,7 @@
       + `<button type="button" class="btn ghost block" data-sv151-open="${h(x.id)}">Открыть</button></div></article>`;
   }
   function paintStars() {
-    if (S.tab !== 'stars') return;
+    if (view() !== 'stars') return;
     const S2 = S.stars, intro = `<div class="phead-v152"><h3>Вместе дешевле</h3><p class="small muted">Покупатели с похожими желаниями объединяются в группу — продавец даёт цену ниже за объём, и всем выходит дешевле. Чем больше участников, тем ниже ступень цены.</p></div>`;
     if (!signedIn()) {
       pane.innerHTML = intro + '<div class="empty sguest-v152"><p>Войди, чтобы видеть группы покупателей, присоединяться к ним и делать групповые предложения.</p><button type="button" class="btn" data-stars-login-v152>Войти</button></div>';
@@ -385,16 +357,19 @@
     if (ctx.error || !ready) return;
     try {
       if (paintFrame()) {
-        if (S.tab === 'feed') { paintHead(); void ensureCards(); }
-        else if (S.tab === 'map') { paintMap(); if (onCatalog()) void loadMap(); }
+        const v = view();
+        if (v === 'feed') { paintHead(); void ensureCards(); }
+        else if (v === 'map') { paintMap(); if (onCatalog()) void loadMap(); }
         else { paintStars(); if (onCatalog()) void loadStars(); }
       }
     } catch (e) { if (typeof console !== 'undefined') console.warn('catalog v152', e); }
   }, { order: 300, module: 'catalog-feed-v152' });
   function setTab(tab) {
-    if (!TABS.some(t => t[0] === tab)) return;
+    /* прежнее имя вкладки «Вместе дешевле» ведёт в «Совместную закупку» */
+    if (tab === 'stars') { if (typeof catalogSectionsV163 !== 'undefined') catalogSectionsV163.setJoint('cheaper'); return; }
+    if (!VIEWS.some(t => t[0] === tab)) return;
     S.tab = tab; store('gimmi-catalog-tab-v152', tab);
-    renderCatalog();
+    if (!wishesKind() && typeof setCatalogKindV60 === 'function') setCatalogKindV60('wishes'); else renderCatalog();
     if (tab !== 'feed') pane.scrollIntoView?.({ block: 'nearest' });
   }
 
@@ -473,12 +448,12 @@
   /* Предложения продавца приходят своим запросом и могут прийти позже ленты: тогда обновляем строку и кнопки карточек. */
   let offersRef = null;
   setInterval(() => {
-    if (!ready || document.hidden || !onCatalog() || S.tab !== 'feed' || typeof offers === 'undefined' || offers === offersRef) return;
+    if (!ready || document.hidden || !onCatalog() || view() !== 'feed' || typeof offers === 'undefined' || offers === offersRef) return;
     offersRef = offers; paintDyn();
   }, 1500);
   /* Ширина влияет на число сот в ряду. */
   let resizeTimer = 0;
-  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (S.tab === 'map' && onCatalog()) paintMap(); }, 200); });
+  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (view() === 'map' && onCatalog()) paintMap(); }, 200); });
 
   /* ---------- 159.4 · AUDIT-104: фильтры — левой колонкой на широком экране ----------
      Та же панель «Фильтры желаний»: от 1180 px она переносится из окна в колонку слева от ленты и всегда открыта;
@@ -535,7 +510,7 @@
   function start() {
     if (!styled() && Date.now() - started < 8000) return void setTimeout(start, 120);
     ready = true;
-    window.catalogFeedV152 = { tab: () => S.tab, setTab, state: () => ({ tab: S.tab, sort: S.sort, cards: S.cards.size, failedAt: S.failedAt }), refresh: () => { S.cards.clear(); S.same.clear(); S.map.data = null; S.stars.list = null; renderCatalog(); } };
+    window.catalogFeedV152 = { tab: () => view() || S.tab, setTab, state: () => ({ tab: S.tab, sort: S.sort, cards: S.cards.size, failedAt: S.failedAt }), refresh: () => { S.cards.clear(); S.same.clear(); S.map.data = null; S.stars.list = null; renderCatalog(); } };
     renderCatalog();
   }
   start();

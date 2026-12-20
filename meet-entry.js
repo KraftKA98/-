@@ -58,23 +58,5 @@
     (bar.querySelector('.mini-link') || bar.lastChild).before(button);
   }
 
-  /* Каталог: рядом с «Желания» и «Вместе» — третья кнопка, ведёт в раздел «Идём вместе». */
-  if (typeof prepareCatalogKindsV60 === 'function') {
-    const baseKinds = prepareCatalogKindsV60;
-    prepareCatalogKindsV60 = function () {
-      const result = baseKinds.apply(this, arguments), bar = $('catalogKindsV60');
-      if (bar) {
-        let button = bar.querySelector('[data-meet-kind-v101]');
-        if (!button) {
-          button = document.createElement('button');
-          button.type = 'button'; button.dataset.meetKindV101 = ''; button.textContent = 'Идём вместе';
-          button.setAttribute('aria-label', 'Идём вместе — собрать компанию на встречу');
-          button.addEventListener('click', () => navigate('meet'));
-          bar.append(button);
-        }
-        button.setAttribute('aria-pressed', 'false');
-      }
-      return result;
-    };
-  }
+  /* 163: «Идём вместе» — третья вкладка общей панели разделов каталога (catalogSectionsV163.bar в catalog-v60). */
 })();

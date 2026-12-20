@@ -82,6 +82,8 @@ header #unreadBadge{font-size:var(--fs-13)}
 .search-suggestions-v58 button{font-size:16px}
 .search-suggestions-v58 small{font-size:var(--fs-13)}
 .catalog-kinds-v60 button{font-size:16px}
+@media(max-width:400px){.catalog-kinds-v60 button{font-size:14px}
+}
 .bottom .nav{font-size:var(--fs-13)}
 .demo-tag-v64{font-size:var(--fs-13)}
 .fc-v64 small{font-size:var(--fs-13)}
@@ -111,8 +113,6 @@ header #unreadBadge{font-size:var(--fs-13)}
 }
 .date-chips-v87 button{font-size:14px}
 .quick-v91 button{font-size:14px}
-@media(max-width:400px){.catalog-kinds-v60:has([data-meet-kind-v101]) button{font-size:14px}
-}
 .guest-bar-v121 p{font-size:14px}
 .guest-ask-v121 p{font-size:14px}
 .verified-v140{font-size:var(--fs-13)}
