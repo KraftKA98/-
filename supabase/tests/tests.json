@@ -79,6 +79,7 @@
     "demand_v151_browser.cjs",
     "design_v156_browser.cjs",
     "diagnostics_v156_browser.cjs",
+    "docs_v164_browser.cjs",
     "feed_early_v157_browser.cjs",
     "frame_v156_browser.cjs",
     "home_bootstrap_v156_browser.cjs",

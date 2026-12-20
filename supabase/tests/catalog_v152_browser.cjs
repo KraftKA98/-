@@ -87,7 +87,18 @@ async function clean(tag, st, page) {
       /* 163: одна панель разделов «Желания · Совместная закупка · Идём вместе»; карта — кнопкой вида, «Вместе дешевле» — фильтром в закупке */
       const tabs = await page.$$eval('#catalogKindsV60 button', b => b.filter(x => x.offsetParent).map(x => x.innerText.replace(/\s+/g, ' ').trim() + ':' + x.getAttribute('aria-pressed')));
       check('панель «Желания · Совместная закупка · Идём вместе», открыты желания', tabs.join('|') === 'Желания:true|Совместная закупка:false|Идём вместе:false', tabs);
-      check('пометки о рекомендациях вверху каталога нет, она — в подвале каталога со ссылкой', await page.evaluate(() => !document.querySelector('#catalog > .rec-note-v157') && /На информационном ресурсе применяются рекомендательные технологии/.test(document.querySelector('#catalog .cfoot-v163 a[href="./recommendations.html"]')?.textContent || '')));
+      /* 164: у каталога нет ни пометки сверху, ни подвала; уведомление — в подвале главной; вход с главной — без строки под панелью */
+      check('каталог без пометки и без подвала, уведомление — в подвале главной со ссылкой', await page.evaluate(() => !document.querySelector('#catalog > .rec-note-v157') && !document.querySelector('.cfoot-v163') && !document.querySelector('#catalog .g-rec-entry') && document.getElementById('catalogRequests') === [...document.getElementById('catalog').children].at(-1) && document.querySelector('#home .foot-rec-v157 a')?.getAttribute('href') === './recommendations.html' && /^На информационном ресурсе применяются рекомендательные технологии$/.test(document.querySelector('#home .foot-rec-v157 a')?.textContent || '')));
+      {
+        /* 164: прямой вход в каталог (?go=catalog), минуя главную, — строка с той же формулировкой под панелью, в потоке; «×» скрывает её */
+        const st2 = await S.openBrowser(browser, { origin: ORIGIN, context: PHONE }), p2 = await st2.ctx.newPage();
+        await p2.goto(ORIGIN + '?go=catalog', { waitUntil: 'load' }); await p2.waitForFunction(() => typeof mode !== 'undefined' && mode === 'catalog' && !!document.querySelector('#catalog .g-rec-entry'), null, { timeout: 20000 }).catch(() => {});
+        const d = await p2.evaluate(() => { const n = document.querySelector('#catalog .g-rec-entry'), a = n?.querySelector('a'), bar = document.getElementById('catalogKindsV60'); return { mode, text: a?.textContent, href: a?.getAttribute('href'), afterBar: n?.previousElementSibling === bar, fixed: n && getComputedStyle(n).position !== 'static' }; });
+        check('прямой вход ?go=catalog: строка о рекомендательных технологиях под панелью разделов', d.mode === 'catalog' && d.text === 'На информационном ресурсе применяются рекомендательные технологии' && d.href === './recommendations.html' && d.afterBar && !d.fixed, d);
+        await p2.click('#catalog .g-rec-entry button');
+        check('«×» скрывает строку и запоминает выбор', await p2.evaluate(() => !document.querySelector('.g-rec-entry') && localStorage.getItem('gimmi-rec-entry-hidden-v164') === '1'));
+        await st2.ctx.close();
+      }
       check('нижнее меню сайта на месте', await page.locator('.bottom .nav[data-page="catalog"]').count() > 0 || await page.locator('.nav[data-page="catalog"]').count() > 0);
       const shown = await page.$$eval('#catalogRequests > .wcard-v152', c => c.map(x => x.dataset.wishId));
       check('в ленте три настоящих желания стенда в новой карточке', ids.every(id => shown.includes(id)), shown);

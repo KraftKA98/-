@@ -12,6 +12,7 @@
    gimmiCore.ask({ title, text, value, input, multiline, readonly, ok, cancel }) — ГИММИ 158 (AUDIT-133): окно вместо
                                  системных окон ввода и подтверждения. Promise: введённый текст или null (отмена); с input:false —
                                  true/false. cancel:null — без кнопки отмены (окно «Скопируй ссылку»).
+   gimmiCore.pdNote()          — 164: ссылка на Политику обработки ПДн в форме (новая вкладка, ввод не теряется).
    Имена верхнего уровня (esc, money, lazyScriptV138 и обработчики onclick) остаются: они ссылаются сюда. */
 (function () {
   'use strict';
@@ -225,5 +226,6 @@
     document.head.append(node);
     return node;
   };
-  W.gimmiCore = Object.freeze({ esc, money, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  const pdNote = () => html`<p class="g-pd-note">Как мы обрабатываем данные — <a href="./privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a></p>`;
+  W.gimmiCore = Object.freeze({ esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

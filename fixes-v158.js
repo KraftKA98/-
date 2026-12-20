@@ -61,14 +61,16 @@ document.addEventListener('input', event => {
 
 // ГИММИ 158 (AUDIT-3, партия 7)
 // AUDIT-139: ярлыки установленного приложения — «Новое желание» (./?go=wish) и «Чаты» (./?go=chats).
+// ГИММИ 164: прямая ссылка на каталог — ./?go=catalog.
 window.addEventListener('load', () => {
   try {
     const params = new URLSearchParams(location.search), go = params.get('go');
-    if (go !== 'wish' && go !== 'chats') return;
+    if (!['wish', 'chats', 'catalog'].includes(go)) return;
     params.delete('go');
     history.replaceState(history.state, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
     if (typeof navigate !== 'function') return;
     if (go === 'chats') { navigate('inbox'); return; }
+    if (go === 'catalog') { navigate('catalog'); return; }
     navigate('home');
     const input = document.getElementById('wishInputV64');
     input?.scrollIntoView({ block: 'center' }); input?.focus({ preventScroll: true });

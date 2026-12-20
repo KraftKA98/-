@@ -8,8 +8,8 @@
 
 /* 163: на карте остаются заголовок, панель разделов, строка вида и сама карта; во «Вместе дешевле» — фильтр «Совместные покупки / Вместе дешевле».
    Подвал каталога с уведомлением о рекомендательных технологиях виден всегда. */
-#catalog[data-tab-v152="map"]>:not(.row,#catalogKindsV60,.view-row-v69,#catalogPaneV152,.cfoot-v163),
-#catalog[data-tab-v152="stars"]>:not(.row,#catalogKindsV60,#catalogJointV163,#catalogPaneV152,.cfoot-v163){display:none}
+#catalog[data-tab-v152="map"]>:not(.row,#catalogKindsV60,.g-rec-entry,.view-row-v69,#catalogPaneV152),
+#catalog[data-tab-v152="stars"]>:not(.row,#catalogKindsV60,.g-rec-entry,#catalogJointV163,#catalogPaneV152){display:none}
 #catalog[data-tab-v152="map"] .view-row-v69>#catalogFilterSummary{visibility:hidden}
 /* В ленте вид задаёт новая карточка: прежний переключатель «плитка/список» скрыт только здесь */
 #catalog[data-tab-v152] .view-row-v69 .view-toggle-v69{display:none}
@@ -177,8 +177,8 @@
 .fsort-slot-v157 .fsort-v152,.fsort-slot-v157 select{display:block;width:100%}
 .fsort-slot-v157 .corp-filter-v145{flex-wrap:wrap;padding:0}
 /* 163 · (файл собирается в слой legacy — вложенный @layer здесь не ставить: он ломает порядок правил карточки)
-   Переключатель «Списком / Карта спроса» в строке итогов, фильтр «Совместные покупки / Вместе дешевле», подвал каталога
-   с уведомлением о рекомендательных технологиях (приказ Роскомнадзора № 149). */
+   Переключатель «Списком / Карта спроса» в строке итогов, фильтр «Совместные покупки / Вместе дешевле».
+   (164: подвал каталога убран — уведомление о рекомендательных технологиях в подвале главной и строкой .g-rec-entry при прямом входе.) */
 .cview-v163{display:inline-flex;flex:none;gap:2px;margin-left:auto;padding:2px;border-radius:14px;background:rgba(227,234,215,.75);border:1px solid rgba(47,74,58,.06)}
 .cview-v163[hidden]{display:none}
 .cview-v163 button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:11px;background:none;color:#6a776b;cursor:pointer;transition:background .2s,color .2s}
@@ -187,7 +187,4 @@
 .cview-v163 .ic-v152{width:20px;height:20px}
 .cjoint-v163{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}
 .cjoint-v163[hidden]{display:none}
-.cfoot-v163{display:flex;flex-wrap:wrap;column-gap:20px;margin:28px 0 0;padding:16px 0 8px;border-top:1px solid var(--line,#dfe5da);font-size:14px;line-height:1.45}
-.cfoot-v163 a{display:inline-flex;align-items:center;min-height:36px;max-width:44ch;color:var(--forest,#2f4a3a);text-underline-offset:3px}
-.cfoot-v163 a:focus-visible{outline:2px solid var(--forest,#2f4a3a);outline-offset:2px;border-radius:4px}
 @media (prefers-reduced-motion:reduce){.cview-v163 button{transition:none}}

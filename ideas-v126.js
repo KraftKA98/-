@@ -479,7 +479,7 @@
         <div class="idea-similar-v126" data-idea-similar aria-live="polite" hidden></div>
         <label class="fieldset"><span class="fieldlabel">Описание</span><textarea class="field" name="description" rows="6" maxlength="${Number(rules.description_max) || 2000}" required placeholder="Что изменить и чем это поможет">${safe(start.description)}</textarea><span class="small muted idea-counter-v126" data-idea-count="description"></span></label>
         <p class="small muted">${id ? 'Изменить идею можно, пока у неё статус «Новое» и нет ответа администрации.' : `Не больше ${Number(rules.ideas_per_day) || 3} идей в сутки. Идеи и голоса не расходуют лимит желаний.`} ${NO_PROMISE}</p>
-        <div class="notice" role="alert" data-idea-error hidden></div>
+        ${gimmiCore.pdNote()}<div class="notice" role="alert" data-idea-error hidden></div>
         <button class="btn block" type="submit" data-main-action-v51>${id ? 'Сохранить изменения' : 'Отправить идею'}</button>
         <button class="btn ghost block" type="button" data-idea-form-back>Назад</button>
       </form>`;

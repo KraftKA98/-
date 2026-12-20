@@ -10,7 +10,16 @@ const catalogSectionsV163=(()=>{
   const key=()=>'gimi_catalog_joint_v163_'+(user?.id||'guest');
   const read=()=>{try{return sessionStorage.getItem(key())==='cheaper'?'cheaper':'buy'}catch{return 'buy'}};
   /* Панель: role=group и aria-pressed, как у прежних плашек; активная подложка едет по data-active (catalog-v60.css). */
-  function bar(el,active){if(!el)return;if(!el.dataset.sectionsV163){el.classList.add('catalog-kinds-v60');el.setAttribute('role','group');el.setAttribute('aria-label','Разделы каталога');el.innerHTML=list.map(([k,label])=>String(gimmiCore.html`<button type="button" data-action="catalog-section" data-section="${k}"><span>${label}</span></button>`)).join('');el.dataset.sectionsV163='1'}el.dataset.active=String(Math.max(0,list.findIndex(x=>x[0]===active)));for(const b of el.querySelectorAll('[data-section]')){const on=b.dataset.section===active;b.setAttribute('aria-pressed',String(on));if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}}
+  function bar(el,active){if(!el)return;if(!el.dataset.sectionsV163){el.classList.add('catalog-kinds-v60');el.setAttribute('role','group');el.setAttribute('aria-label','Разделы каталога');el.innerHTML=list.map(([k,label])=>String(gimmiCore.html`<button type="button" data-action="catalog-section" data-section="${k}"><span>${label}</span></button>`)).join('');el.dataset.sectionsV163='1'}el.dataset.active=String(Math.max(0,list.findIndex(x=>x[0]===active)));for(const b of el.querySelectorAll('[data-section]')){const on=b.dataset.section===active;b.setAttribute('aria-pressed',String(on));if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}note(el)}
+  /* 164: уведомление РКН № 149 при прямом входе, минуя главную (подвал главной не виден) */
+  const ENTRY='gimmi-entry-v164',HIDE='gimmi-rec-entry-hidden-v164';
+  const store=(kind,k,v)=>{try{const s=kind==='local'?localStorage:sessionStorage;if(v===undefined)return s.getItem(k);s.setItem(k,v)}catch(e){gimmiCore.report('rec_entry_store','catalog-v60',e)}return null};
+  if(!store('session',ENTRY))store('session',ENTRY,/[?&](go=(catalog|chats)|meet)\b/.test(location.search)||/^#(demand|star\/)/.test(location.hash)?'direct':'home');
+  const showNote=()=>store('session',ENTRY)==='direct'&&store('local',HIDE)!=='1';
+  function note(el){let n=el.nextElementSibling?.classList.contains('g-rec-entry')?el.nextElementSibling:null;if(!showNote()){n?.remove();return}if(n)return;n=document.createElement('p');n.className='g-rec-entry';n.innerHTML=String(gimmiCore.html`<a href="./recommendations.html">На информационном ресурсе применяются рекомендательные технологии</a><button type="button" data-action="rec-entry-hide" aria-label="Скрыть уведомление">×</button>`);el.after(n)}
+  const hideNotes=()=>{for(const n of document.querySelectorAll('.g-rec-entry'))n.remove()};
+  gimmiCore.actions.on('rec-entry-hide',()=>{store('local',HIDE,'1');hideNotes()});
+  gimmiCore.hooks.on('navigate:after',({page,from})=>{if(page==='home'&&from&&from!=='home'){store('session',ENTRY,'home');hideNotes()}},{order:150,module:'catalog-v60'});
   function setJoint(joint){if(!['buy','cheaper'].includes(joint))return;catalogJointV163=joint;try{sessionStorage.setItem(key(),joint)}catch(e){gimmiCore.report('catalog_joint_store','catalog-v60',e)}if(catalogKindV60!=='crowd')return setCatalogKindV60('crowd');renderCatalog()}
   return Object.freeze({bar,setJoint,read,key});
 })();
