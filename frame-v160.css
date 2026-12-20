@@ -1,0 +1,64 @@
+@layer components{
+  /* ГИММИ 160 · Концепция «Рамка» (AUDIT-155, DES-29): главный мотив — рамка логотипа.
+     Карточка желания — молочная поверхность без обводки, вместо обводки уголки рамки:
+     тёмно-зелёный сверху слева, шалфейный снизу справа. Если этап желания известен (статус посчитан),
+     видны все четыре места уголков, собранные — цветные: 1 — опубликовано, 2 — есть предложения,
+     3 — выбран продавец, 4 — сделка. Золотая точка «твой шаг» — в значке статуса и на шаге пути.
+     Уголки рисуются фоном (без псевдоэлементов и новой разметки), поэтому раскладка карточек не меняется.
+     В тёмной теме страница инвертируется целиком (theme-v78), уголки становятся светлыми сами. */
+  :is(.g-wish,.g-frame){
+    --g-fr-len:34px;--g-fr-w:3px;
+    --g-fr-tl:#2f4a3a;--g-fr-tr:transparent;--g-fr-br:#86a58c;--g-fr-bl:transparent;
+    border-color:transparent;border-radius:12px;background-color:#fbf9f3;
+    background-image:
+      linear-gradient(var(--g-fr-tl),var(--g-fr-tl)),linear-gradient(var(--g-fr-tl),var(--g-fr-tl)),
+      linear-gradient(var(--g-fr-tr),var(--g-fr-tr)),linear-gradient(var(--g-fr-tr),var(--g-fr-tr)),
+      linear-gradient(var(--g-fr-br),var(--g-fr-br)),linear-gradient(var(--g-fr-br),var(--g-fr-br)),
+      linear-gradient(var(--g-fr-bl),var(--g-fr-bl)),linear-gradient(var(--g-fr-bl),var(--g-fr-bl));
+    background-position:left top,left top,right top,right top,right bottom,right bottom,left bottom,left bottom;
+    background-size:var(--g-fr-len) var(--g-fr-w),var(--g-fr-w) var(--g-fr-len),var(--g-fr-len) var(--g-fr-w),var(--g-fr-w) var(--g-fr-len),
+      var(--g-fr-len) var(--g-fr-w),var(--g-fr-w) var(--g-fr-len),var(--g-fr-len) var(--g-fr-w),var(--g-fr-w) var(--g-fr-len);
+    background-repeat:no-repeat;background-origin:border-box;
+    /* «Сборка» уголков при смене этапа — 250 мс; прежние переходы карточки сохранены */
+    transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s cubic-bezier(.2,.7,.2,1),border-color .3s,
+      --g-fr-tl .25s ease,--g-fr-tr .25s ease,--g-fr-br .25s ease,--g-fr-bl .25s ease;
+  }
+  /* Этап известен: несобранные места уголков — бледные */
+  :is(.g-wish:has([data-stage-v160]),.g-frame[data-stage-v160]){--g-fr-tr:#dfe5da;--g-fr-br:#dfe5da;--g-fr-bl:#dfe5da}
+  :is(.g-wish:has([data-stage-v160="0"]),.g-frame[data-stage-v160="0"]){--g-fr-tl:#dfe5da}
+  :is(.g-wish:has(:is([data-stage-v160="2"],[data-stage-v160="3"],[data-stage-v160="4"])),.g-frame:is([data-stage-v160="2"],[data-stage-v160="3"],[data-stage-v160="4"])){--g-fr-br:#86a58c}
+  :is(.g-wish:has(:is([data-stage-v160="3"],[data-stage-v160="4"])),.g-frame:is([data-stage-v160="3"],[data-stage-v160="4"])){--g-fr-tr:#2f4a3a}
+  :is(.g-wish:has([data-stage-v160="4"]),.g-frame[data-stage-v160="4"]){--g-fr-bl:#86a58c}
+
+  /* Страница желания: блок «что сейчас и чей шаг» — большая рамка */
+  .g-frame{--g-fr-len:44px;box-shadow:none}
+
+  /* Путь желания: четыре шага, собранные — цветом уголков; текущий — жирным, золотая точка — если шаг твой */
+  .g-steps{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .g-steps li{display:grid;align-content:start;gap:6px;min-width:0;font-size:var(--fs-13,13px);line-height:1.25;color:#5f6b60;hyphens:manual;overflow-wrap:anywhere}
+  .g-steps li::before{content:'';height:4px;border-radius:2px;background:#dfe5da;transition:background-color .25s ease}
+  .g-steps li.is-done:nth-child(odd)::before{background:#2f4a3a}
+  .g-steps li.is-done:nth-child(even)::before{background:#86a58c}
+  .g-steps li[aria-current="step"]{color:#1b221d;font-weight:750}
+  .g-steps[data-you="1"] li[aria-current="step"]>span::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#c9a25a;vertical-align:1px}
+
+  @media (prefers-reduced-motion:reduce){
+    :is(.g-wish,.g-frame){transition:none}
+    .g-steps li::before{transition:none}
+  }
+  html[data-motion-v64="off"] :is(.g-wish,.g-frame){transition:none}
+  html[data-motion-v64="off"] .g-steps li::before{transition:none}
+}
+@layer screens{
+  /* Карточка-строка каталога: скругление как у остальных карточек рамки */
+  #catalogRequests>.wcard-v152{border-radius:12px}
+  /* Страница своего желания на телефоне собрана по порядку (a11y-v157): путь — сразу над блоком статуса */
+  @media (max-width:1179.98px){
+    .modal.wish-owner-v158 .wish-side-v157>.g-steps{order:1}
+  }
+}
+/* Регистрация цветов уголков — чтобы смена этапа шла плавно, а не скачком (где поддерживается) */
+@property --g-fr-tl{syntax:'<color>';inherits:true;initial-value:transparent}
+@property --g-fr-tr{syntax:'<color>';inherits:true;initial-value:transparent}
+@property --g-fr-br{syntax:'<color>';inherits:true;initial-value:transparent}
+@property --g-fr-bl{syntax:'<color>';inherits:true;initial-value:transparent}

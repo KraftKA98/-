@@ -243,8 +243,10 @@
     if (chip.dataset.stateV121 === s.key && chip.textContent === s.label && chip.dataset.tone === s.tone) return;
     chip.textContent = s.label; chip.dataset.stateV121 = s.key; chip.dataset.tone = s.tone; chip.classList.add('state-chip-v121'); chip.setAttribute('aria-label', chipLabel(s));
     const stage = gimmiCore.stageOf(s.key); if (stage) chip.insertAdjacentHTML('afterbegin', gimmiCore.statusMark(stage, s.who === 'you'));
+    /* ГИММИ 160 (концепция «Рамка»): этап и «чей шаг» — для уголков рамки карточки (frame-v160.css) */
+    chip.dataset.stageV160 = String(stage); chip.dataset.whoV160 = s.who || '';
   }
-  const chipHtml = s => `<span class="chip state-chip-v121" data-state-v121="${html(s.key)}" data-tone="${html(s.tone)}" aria-label="${html(chipLabel(s))}">${html(s.label)}</span>`;
+  const chipHtml = s => `<span class="chip state-chip-v121" data-state-v121="${html(s.key)}" data-stage-v160="${gimmiCore.stageOf(s.key)}" data-who-v160="${html(s.who || '')}" data-tone="${html(s.tone)}" aria-label="${html(chipLabel(s))}">${html(s.label)}</span>`;
   const whoHtml = s => (s.whoText && s.key !== 'offer_wait_buyer' ? `<span class="state-who-v121" data-who-v121="${html(s.who)}">${html(s.whoText)}</span>` : '');
   const actionHtml = (a, ghost) => (a ? `<button type="button" class="btn ${ghost ? 'ghost ' : ''}block" data-state-action-v121="${html(a.kind)}:${html(a.id)}">${html(a.label)}</button>` : '');
   const whyHtml = (reason, next, id) => `<p class="why-v121" role="note"${id ? ` id="${html(id)}"` : ''}><span class="why-text-v121">${html(reason)}</span>${next ? ` <button type="button" class="mini-link why-next-v121" data-state-action-v121="${html(next.kind)}:${html(next.id || '')}">${html(next.label)}</button>` : ''}</p>`;
@@ -284,6 +286,7 @@
     const s = wishState(r); if (!s) return;
     const mine = r.buyer_id === me(), a = s.action;
     fillBlock(block, s);
+    frameSteps(block, s);
     const slot = block.querySelector('.state-action-v121');
     /* Главное действие — существующая кнопка карточки, перенесённая наверх; новой кнопки нет, если есть прежняя. */
     let existing = null;
@@ -309,6 +312,28 @@
     /* В строке «категория · город» оставалось прежнее общее слово о состоянии («Активна», «Продавец выбран») — статус теперь один, выше. */
     const meta = block.nextElementSibling, tail = meta && meta.matches('p.muted.small') ? meta.lastChild : null;
     if (tail && tail.nodeType === 3) { const cut = tail.textContent.replace(/\s*·\s*(Активна|Закрыта|Продавец выбран|Сделка завершена|Сделка отменена|Срок актуальности истёк)\s*$/, ''); if (cut !== tail.textContent) tail.textContent = cut; }
+  }
+  /* ГИММИ 160 (концепция «Рамка», AUDIT-155): блок статуса на странице желания — большая рамка, над ним путь из четырёх шагов.
+     Собранные шаги — как уголки рамки (1 — опубликовано, 2 — есть предложения, 3 — выбран продавец, 4 — сделка),
+     текущий отмечен aria-current, золотая точка — если сейчас твой шаг. У закрытого и скрытого желания пути нет. */
+  const FRAME_STEPS = ['Опубли\u00adковано', 'Предло\u00adжения', 'Продавец выбран', 'Сделка'];
+  function frameSteps(block, s) {
+    const stage = gimmiCore.stageOf(s.key), you = s.who === 'you' ? '1' : '0';
+    if (block.dataset.stageV160 !== String(stage)) block.dataset.stageV160 = String(stage);
+    if (!block.classList.contains('g-frame')) block.classList.add('g-frame');
+    let path = block.previousElementSibling; if (path && !path.matches('ol.g-steps')) path = null;
+    if (!stage) { if (path) path.remove(); return; }
+    if (!path) {
+      path = document.createElement('ol'); path.className = 'g-steps'; path.setAttribute('aria-label', 'Путь желания');
+      path.innerHTML = FRAME_STEPS.map(t => `<li><span>${t}</span></li>`).join('');
+      block.before(path);
+    }
+    if (path.dataset.stage === String(stage) && path.dataset.you === you) return;
+    path.dataset.stage = String(stage); path.dataset.you = you;
+    [...path.children].forEach((li, i) => {
+      li.classList.toggle('is-done', i < stage);
+      if (i + 1 === stage) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
   }
   /* Срок актуальности — настройка: сворачивается, пока до конца срока больше трёх дней. */
   function foldLifetime(modalNode, r, s, mine) {
