@@ -100,6 +100,7 @@
     "ask_v158_browser.cjs", "design_v158_browser.cjs",
     "hooks_v159_browser.cjs",
     "type_v159_browser.cjs", "wish_v159_browser.cjs", "frame_v160_browser.cjs",
+    "room_v161_browser.cjs",
     "photos_v156_browser.cjs",
     "profile_v154_browser.cjs",
     "pure_v153_browser.cjs",

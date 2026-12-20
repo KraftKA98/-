@@ -1,8 +1,8 @@
 /* ГИММИ 156 (AUD-036) · Минимальный размер текста — блокирующие стили. ФАЙЛ СОЗДАН АВТОМАТИЧЕСКИ: node scripts/type-scale-v156.mjs
-   Источники (в порядке каскада): search-directory.css, request-editor.css, встроенный <style>, offer-details.css, …, frame-v160.css.
-   Правил с увеличенным размером: 152; повторённых без изменения (чтобы сохранить порядок каскада): 182.
+   Источники (в порядке каскада): search-directory.css, request-editor.css, встроенный <style>, offer-details.css, …, room-v161.css.
+   Правил с увеличенным размером: 152; повторённых без изменения (чтобы сохранить порядок каскада): 183.
    Шкала: --fs-13 — мелкие подписи, --fs-14 — основной текст (tokens-v156.css). Править нужно генератор, а не этот файл. */
-/* Правила для окон и экранов, которых нет при первой отрисовке (247), — в начале type-late-v156.css. */
+/* Правила для окон и экранов, которых нет при первой отрисовке (248), — в начале type-late-v156.css. */
 .directory-option span{font-size:var(--fs-13)}
 .directory-hint{font-size:var(--fs-14)}
 .car-brand-badge{font-size:var(--fs-13)}
@@ -139,3 +139,5 @@ header #unreadBadge{font-size:var(--fs-13)}
 @media (max-width:420px){.v156-nps .v156-scale button{font-size:14px}
 }
 .published-v158 strong{font-size:16px}
+@layer screens{.g-room-pt span{font-size:var(--fs-13, 13px)}
+}

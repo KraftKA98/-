@@ -1,0 +1,196 @@
+// ГИММИ 161 (AUDIT-156, DES-30, концепция «Комната сделки»): своё желание с предложениями — рабочее место.
+// Проверяем: предложения — строками (имя, доверие, последняя реплика, цена, «Дешевле всех»), прежние большие карточки
+// в списке спрятаны; строка открывает продавца нижним листом (телефон) или в правой панели (компьютер) — там та же
+// карточка предложения, переписка и «Выбрать этого продавца»; сообщение из листа уходит продавцу; Escape закрывает лист,
+// а не окно; «Сравнить» показывает таблицу на месте и ведёт к подробному сравнению; выбор продавца из листа создаёт
+// сделку, после выбора — прежний вид «Ты выбрал продавца»; на компьютере слева — «Мои желания».
+// У чужого желания и у желания без предложений «комнаты» нет. Только локальный стенд.
+const S = require('./stand.cjs'), pw = require('playwright');
+(async () => {
+  const port = Number(process.env.STAND_PORT || 8984), origin = 'http://localhost:' + port + '/', server = await S.serve(port);
+  const n = Date.now() % 100000, buyer = S.addUser('rm1b' + n), s1 = S.addUser('rm1s' + n), s2 = S.addUser('rm1t' + n), s3 = S.addUser('rm1u' + n), q = S.q;
+  S.admin(`set session_replication_role=replica;
+    insert into public.requests (buyer_id,title,description,category,city,budget,expires_at,status) values
+      (${q(buyer.id)},'Коляска 3 в 1 ${n}','Люлька и прогулка','Коляски и автокресла','Екатеринбург',45000,now()+interval '20 days','open'),
+      (${q(buyer.id)},'Велосипед городской ${n}','Семь скоростей','Велосипеды','Екатеринбург',30000,now()+interval '10 days','open'),
+      (${q(buyer.id)},'Починить стиральную машину ${n}','Не сливает воду','Ремонт техники','Екатеринбург',5000,now()+interval '5 days','open');
+    insert into public.offers (request_id,seller_id,price,description) select id, ${q(s1.id)}, 27500, 'Новый, привезём завтра' from public.requests where buyer_id=${q(buyer.id)} and title like 'Велосипед%';
+    insert into public.offers (request_id,seller_id,price,description) select id, ${q(s2.id)}, 24000, 'Один сезон, самовывоз' from public.requests where buyer_id=${q(buyer.id)} and title like 'Велосипед%';
+    insert into public.offers (request_id,seller_id,price,description) select id, ${q(s3.id)}, 29900, 'Гарантия 2 года, магазин' from public.requests where buyer_id=${q(buyer.id)} and title like 'Велосипед%';
+    insert into public.offers (request_id,seller_id,price,description) select id, ${q(s1.id)}, 3800, 'Выезд сегодня' from public.requests where buyer_id=${q(buyer.id)} and title like 'Починить%';
+    insert into public.messages (offer_id,sender_id,body) select o.id, o.seller_id, 'Крылья и багажник уже стоят ${n}' from public.offers o join public.requests r on r.id=o.request_id where r.buyer_id=${q(buyer.id)} and o.price=27500;
+    insert into public.deals (request_id,offer_id,buyer_id,seller_id,status,selected_at) select request_id,id,${q(buyer.id)},${q(s1.id)},'selected',now() from public.offers where request_id in (select id from public.requests where buyer_id=${q(buyer.id)} and title like 'Починить%');
+    set session_replication_role=origin`);
+  const browser = await pw.chromium.launch();
+  let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + String(JSON.stringify(extra)).slice(0, 700))); if (!ok) failed++; };
+  const wishes = p => p.evaluate(() => Object.fromEntries(requests.filter(r => r.buyer_id === user.id).map(r => [r.title.split(' ')[0], r.id])));
+  const openWish = async (p, id, rows) => {
+    await p.evaluate(i => showRequest(i), id);
+    if (rows) await p.waitForFunction(k => document.querySelectorAll('.overlay.show .g-room-row').length === k && document.querySelector('.overlay.show .g-room-row .g-room-last')?.textContent, rows, { timeout: 15000 }).catch(() => {});
+    else await p.waitForFunction(() => !!document.querySelector('.overlay.show .next-step-v58'), null, { timeout: 15000 }).catch(() => {});
+  };
+  const roomInfo = p => p.evaluate(() => {
+    const m = document.getElementById('modal'), rows = [...m.querySelectorAll('.g-room-row')];
+    const cards = [...m.querySelectorAll('#requestOffers > .detailed-offer')];
+    return { room: m.classList.contains('g-room'), rows: rows.map(r => ({ text: r.innerText.replace(/\s+/g, ' '), h: Math.round(r.getBoundingClientRect().height), top: Math.round(r.getBoundingClientRect().top) })),
+      hiddenCards: cards.length > 0 && cards.every(c => getComputedStyle(c).display === 'none'), cards: cards.length, overflow: document.documentElement.scrollWidth > innerWidth + 1 || m.scrollWidth > m.clientWidth + 1,
+      seg: [...m.querySelectorAll('.g-room-seg-b')].map(b => b.textContent + ':' + b.getAttribute('aria-pressed')), chosen: m.querySelector('.g-room-chosen')?.innerText.replace(/\s+/g, ' ') || null,
+      nav: [...m.querySelectorAll('.g-room-wish')].filter(b => b.offsetParent).map(b => b.querySelector('.g-room-wt').textContent.split(' ')[0] + (b.getAttribute('aria-current') ? '*' : '')) };
+  });
+  // лист выезжает снизу за 0,28 с — сначала ждём конца анимации
+  const sheetInfo = async p => { await p.waitForFunction(() => { const s = document.querySelector('.g-room-sheet'); return !s || !s.getAnimations().some(a => a.playState === 'running'); }, null, { timeout: 5000 }).catch(() => {}); return sheetInfo0(p); };
+  const sheetInfo0 = p => p.evaluate(() => {
+    const m = document.getElementById('modal'), s = m.querySelector('.g-room-sheet'); if (!s) return null;
+    const r = s.getBoundingClientRect(), pane = m.querySelector('.g-room-pane'), side = m.querySelector('.wish-side-v157');
+    return { pos: getComputedStyle(pane).position, top: Math.round(r.top), bottom: Math.round(r.bottom), width: Math.round(r.width), card: s.querySelector('.g-room-card > .detailed-offer')?.dataset.offerId || null,
+      title: s.querySelector('#gRoomSheetTitle')?.textContent, msgs: s.querySelector('.g-room-msgs')?.innerText.replace(/\s+/g, ' '), foot: s.querySelector('.g-room-foot')?.innerText.trim(),
+      focusIn: s.contains(document.activeElement), scrollTop: m.scrollTop, statusHidden: side ? [...side.children].filter(c => !c.classList.contains('g-room-pane')).every(c => getComputedStyle(c).display === 'none') : null,
+      innerChoose: [...s.querySelectorAll('.g-room-card button')].some(b => b.offsetParent && /Выбрать продавца/.test(b.textContent)) };
+  });
+  const offerId = (p, price) => p.evaluate(pr => offers.find(o => o.request_id && Number(o.price) === pr && requests.some(r => r.id === o.request_id && r.buyer_id === user.id))?.id, price);
+  const clickRow = (p, id) => p.locator(`.g-room-row[data-offer="${id}"]`).click();
+  try {
+    /* 1. Телефон 390 */
+    {
+      const st = await S.openBrowser(browser, { origin, startAs: buyer, context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } });
+      const p = await st.open(); p.on('dialog', d => d.accept());
+      await p.waitForFunction(() => typeof requests !== 'undefined' && requests.length >= 3 && typeof user !== 'undefined' && !!user, null, { timeout: 20000 }).catch(() => {});
+      const w = await wishes(p);
+      await openWish(p, w['Велосипед'], 3);
+      await p.waitForFunction(() => [...document.querySelectorAll('.g-room-row')].some(r => /Крылья/.test(r.textContent)), null, { timeout: 10000 }).catch(() => {});
+      const a = await roomInfo(p);
+      check('своё желание с предложениями — «комната»: три строки, прежние карточки в списке спрятаны', a.room && a.rows.length === 3 && a.hiddenCards, a);
+      check('строка компактная (≤ 120 px вместо ~850 px карточки), первая — на первом экране', a.rows.every(r => r.h <= 120) && a.rows[0].top <= 700, a.rows);
+      check('строка: цена, отметка «Дешевле всех» у 24 000 ₽, последняя реплика продавца', a.rows.some(r => /24 000/.test(r.text) && /Дешевле всех/.test(r.text)) && a.rows.some(r => /27 500/.test(r.text) && /Крылья и багажник/.test(r.text)), a.rows);
+      check('переключатель «Лента · Сравнить», лента выбрана', a.seg.join() === 'Лента:true,Сравнить:false', a.seg);
+      check('без горизонтальной прокрутки', !a.overflow, a);
+      const o275 = await offerId(p, 27500), o24 = await offerId(p, 24000);
+      await p.locator(`.g-room-row[data-offer="${o275}"]`).scrollIntoViewIfNeeded();
+      const before = await p.evaluate(() => document.getElementById('modal').scrollTop);
+      await clickRow(p, o275);
+      await p.waitForFunction(() => /Крылья/.test(document.querySelector('.g-room-msgs')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
+      // лист выезжает снизу за 0,28 с — ждём конца анимации
+      await p.waitForFunction(() => { const s = document.querySelector('.g-room-sheet'); return s && !s.getAnimations().some(a => a.playState === 'running'); }, null, { timeout: 5000 }).catch(() => {});
+      const s = await sheetInfo(p); if (s) s.scrolled = s.scrollTop - before;
+      check('строка открывает нижний лист продавца: прижат к низу экрана, полная карточка предложения внутри', s && s.pos === 'fixed' && s.bottom === 844 && s.top > 60 && s.card === o275, s);
+      check('в листе — переписка и «Выбрать этого продавца»; кнопка выбора одна', s && /Крылья и багажник/.test(s.msgs) && s.foot === 'Выбрать этого продавца' && !s.innerChoose, s);
+      check('фокус переходит в лист, окно под листом не прокручивается', s && s.focusIn && s.scrolled === 0, s);
+      await p.fill('.g-room-send textarea', 'Можно посмотреть в субботу? ' + n);
+      await p.click('.g-room-send [type=submit]');
+      await p.waitForFunction(k => [...document.querySelectorAll('.g-room-msg.is-me')].some(m => m.textContent.includes(k)), String(n), { timeout: 10000 }).catch(() => {});
+      const sent = Number(S.admin(`select count(*) from public.messages where offer_id=${q(o275)} and sender_id=${q(buyer.id)} and body like 'Можно посмотреть в субботу%'`).trim());
+      const mine = await p.evaluate(k => [...document.querySelectorAll('.g-room-msg.is-me')].some(m => m.textContent.includes(k)), String(n));
+      check('сообщение из листа уходит продавцу и появляется в переписке', sent === 1 && mine, { sent, mine });
+      await p.keyboard.press('Escape');
+      const esc = await p.evaluate(id => ({ overlay: document.getElementById('overlay').classList.contains('show'), sheet: !!document.querySelector('.g-room-sheet'), focus: document.activeElement?.dataset?.offer === id, back: !!document.querySelector('#requestOffers > [data-offer-id="' + id + '"]'), last: document.querySelector('.g-room-row[data-offer="' + id + '"] .g-room-last')?.textContent }), o275);
+      check('Escape закрывает лист, а не окно; фокус — на строке; карточка вернулась в список', esc.overlay && !esc.sheet && esc.focus && esc.back, esc);
+      check('в строке последняя реплика — твоя', /^Ты: Можно посмотреть/.test(esc.last || ''), esc);
+      // Сравнение на месте
+      await p.click('.g-room-seg-b[data-view="cmp"]');
+      const cmp = await p.evaluate(() => { const t = document.querySelector('.g-room-table'); return t && { cols: t.querySelectorAll('thead th').length - 1, list: getComputedStyle(document.querySelector('.g-room-list')).display, best: [...t.querySelectorAll('td.is-best')].map(td => td.textContent.replace(/\s+/g, ' ')), visible: !!t.offsetParent }; });
+      check('«Сравнить» — таблица на месте: три продавца, лучшая цена выделена, строки спрятаны', cmp && cmp.visible && cmp.cols === 3 && cmp.list === 'none' && cmp.best.some(x => /24 000/.test(x)), cmp);
+      await p.click('[data-action="room-detail-cmp"]');
+      await p.waitForFunction(() => /Сравнение предложений/.test(document.querySelector('#modal .modalhead')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
+      const det = await p.evaluate(() => ({ head: document.querySelector('#modal .modalhead')?.textContent.trim(), room: document.getElementById('modal').classList.contains('wish-2col-v157') && document.getElementById('modal').classList.contains('g-room-open') }));
+      check('«Подробное сравнение» открывает прежнее сравнение с фото и описаниями', /Сравнение предложений/.test(det.head || '') && !det.room, det);
+      await openWish(p, w['Велосипед'], 3);
+      const view = await p.evaluate(() => document.querySelector('.g-room-wrap')?.dataset.view);
+      check('вид «Сравнить» запоминается до конца сеанса', view === 'cmp', view);
+      await p.click(`.g-room-colb[data-offer="${o24}"]`);
+      const fromCol = await sheetInfo(p);
+      check('продавец открывается и из заголовка таблицы', fromCol && fromCol.card === o24, fromCol);
+      await p.click('.g-room-x');
+      // Желание без предложений — без «комнаты»
+      await openWish(p, w['Коляска']);
+      check('желание без предложений — обычный вид', !(await roomInfo(p)).room);
+      check('нет ошибок страницы (телефон)', st.pageErrors.length === 0, st.pageErrors);
+      await st.context?.close?.();
+    }
+    /* 2. Телефон 320: строки и лист помещаются */
+    {
+      const st = await S.openBrowser(browser, { origin, startAs: buyer, context: { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true } });
+      const p = await st.open();
+      await p.waitForFunction(() => typeof requests !== 'undefined' && requests.length >= 3 && typeof user !== 'undefined' && !!user, null, { timeout: 20000 }).catch(() => {});
+      const w = await wishes(p);
+      await p.evaluate(() => sessionStorage.removeItem('gimmi-room-view'));
+      await openWish(p, w['Велосипед'], 3);
+      const a = await roomInfo(p);
+      const fit = await p.evaluate(() => [...document.querySelectorAll('.g-room-row')].every(r => r.scrollWidth <= r.clientWidth + 1));
+      check('320 px: строки без обрезки и горизонтальной прокрутки', a.rows.length === 3 && fit && !a.overflow, { a, fit });
+      await p.locator('.g-room-row').first().click();
+      const s = await sheetInfo(p);
+      check('320 px: лист во всю ширину, снизу', s && s.width === 320 && s.bottom === 640, s);
+      check('нет ошибок страницы (320)', st.pageErrors.length === 0, st.pageErrors);
+      await st.context?.close?.();
+    }
+    /* 3. Компьютер 1440: три панели */
+    {
+      const st = await S.openBrowser(browser, { origin, startAs: buyer, context: { viewport: { width: 1440, height: 900 } } });
+      const p = await st.open();
+      await p.waitForFunction(() => typeof requests !== 'undefined' && requests.length >= 3 && typeof user !== 'undefined' && !!user, null, { timeout: 20000 }).catch(() => {});
+      const w = await wishes(p);
+      await p.evaluate(() => sessionStorage.removeItem('gimmi-room-view'));
+      await openWish(p, w['Починить']);
+      check('продавец уже выбран — прежний вид «Ты выбрал продавца», без «комнаты»', !(await roomInfo(p)).room);
+      await openWish(p, w['Велосипед'], 3);
+      const a = await roomInfo(p);
+      check('слева «Мои желания», текущее отмечено', a.nav.length >= 3 && a.nav.includes('Велосипед*'), a.nav);
+      const lay = await p.evaluate(() => { const m = document.getElementById('modal'), nav = m.querySelector('.g-room-nav').getBoundingClientRect(), list = m.querySelector('.g-room-list').getBoundingClientRect(), side = m.querySelector('.wish-side-v157').getBoundingClientRect(); return { order: nav.right <= list.left && list.right <= side.left, width: Math.round(m.getBoundingClientRect().width) }; });
+      check('три колонки: желания · предложения · карточка желания', lay.order && lay.width > 1180, lay);
+      await p.locator('.g-room-row').first().click();
+      const s = await sheetInfo(p);
+      check('продавец открывается в правой панели вместо карточки желания (не поверх окна)', s && s.pos !== 'fixed' && s.statusHidden && s.foot === 'Выбрать этого продавца', s);
+      await p.click('.g-room-x');
+      const back = await p.evaluate(() => getComputedStyle(document.querySelector('.wish-side-v157 > .next-step-v58')).display !== 'none');
+      check('закрыл продавца — снова видна карточка желания со статусом', back);
+      await p.click('.g-room-wish >> text=Коляска');
+      await p.waitForFunction(() => /Коляска/.test(document.querySelector('#modal .modalhead')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+      const b = await p.evaluate(() => ({ head: document.querySelector('#modal .modalhead')?.textContent || '', room: document.getElementById('modal').classList.contains('g-room') }));
+      check('переход к другому желанию из левой колонки (у коляски предложений нет — обычный вид)', /Коляска/.test(b.head) && !b.room, b);
+      check('нет ошибок страницы (компьютер)', st.pageErrors.length === 0, st.pageErrors);
+      await st.context?.close?.();
+    }
+    /* 4. Продавец смотрит чужое желание — без «комнаты» */
+    {
+      const st = await S.openBrowser(browser, { origin, startAs: s3, context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } });
+      const p = await st.open();
+      await p.waitForFunction(() => typeof requests !== 'undefined' && requests.length > 0 && typeof user !== 'undefined' && !!user, null, { timeout: 20000 }).catch(() => {});
+      const id = S.admin(`select id from public.requests where buyer_id=${q(buyer.id)} and title like 'Велосипед%'`).trim();
+      await p.evaluate(i => showRequest(i), id);
+      await p.waitForFunction(() => !!document.querySelector('.overlay.show .modalhead'), null, { timeout: 15000 }).catch(() => {});
+      check('у продавца на чужом желании — обычный вид', !(await roomInfo(p)).room);
+      await st.context?.close?.();
+    }
+    /* 5. Выбор продавца из листа (последним: созданная сделка меняет данные остальных сценариев) */
+    {
+      const st = await S.openBrowser(browser, { origin, startAs: buyer, context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } });
+      const p = await st.open(); p.on('dialog', d => d.accept());
+      await p.waitForFunction(() => typeof requests !== 'undefined' && requests.length >= 3 && typeof user !== 'undefined' && !!user, null, { timeout: 20000 }).catch(() => {});
+      const w = await wishes(p);
+      await p.evaluate(() => sessionStorage.removeItem('gimmi-room-view'));
+      await openWish(p, w['Велосипед'], 3);
+      const o24 = await offerId(p, 24000);
+      await clickRow(p, o24);
+      await p.waitForFunction(() => !!document.querySelector('.g-room-sheet .g-room-foot button'), null, { timeout: 10000 }).catch(() => {});
+      await p.click('.g-room-foot [data-action="room-select"]');
+      // как и с кнопки в карточке — сначала окно «Проверь общую стоимость»
+      await p.waitForFunction(() => /Провер/.test(document.querySelector('#modal .modalhead')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
+      const confirmHead = await p.evaluate(() => ({ head: document.querySelector('#modal .modalhead')?.textContent.trim(), lock: document.getElementById('modal').classList.contains('wish-2col-v157') }));
+      check('«Выбрать этого продавца» в листе ведёт к прежней проверке стоимости, лист не мешает окну', /Провер/.test(confirmHead.head || '') && !confirmHead.lock, confirmHead);
+      await p.click('#modal [data-main-action-v51]');
+      await p.waitForFunction(id => db.from('deals').select('id').eq('offer_id', id).then(r => (r.data || []).length === 1), o24, { timeout: 15000 }).catch(() => {});
+      /* На стенде полное обновление (refreshAll) падает на правах схемы auth и возвращает прежний снимок данных — дожидаемся его конца
+         и дочитываем сделки и предложения сами. */
+      await p.evaluate(async rid => { try { await refreshAll(); } catch { /* стенд */ } const [d, o] = await Promise.all([db.from('deals').select('*'), db.from('offers').select('*')]); if (!d.error) deals = d.data; if (!o.error) offers = o.data; showRequest(rid); }, w['Велосипед']);
+      await p.waitForFunction(() => !!document.querySelector('.overlay.show #requestOffers .chosen-top-v157'), null, { timeout: 15000 }).catch(() => {});
+      const deal = S.admin(`select seller_id from public.deals where offer_id=${q(o24)}`).trim();
+      const after = await p.evaluate(() => ({ room: document.getElementById('modal').classList.contains('g-room'), top: document.querySelector('#requestOffers .chosen-top-v157')?.innerText || '' }));
+      check('выбор продавца из листа создаёт сделку; дальше — прежний вид «Ты выбрал продавца» с 24 000 ₽', deal === s2.id && !after.room && /24\s?000/.test(after.top), { deal, after });
+      check('нет ошибок страницы (выбор продавца)', st.pageErrors.length === 0, st.pageErrors);
+      await st.context?.close?.();
+    }
+  } catch (e) { console.log('FAIL исключение ' + (e.stack || e)); failed++; }
+  finally { await browser.close(); server.close?.(); }
+  console.log(failed ? `room_v161: ${failed} FAIL` : 'room_v161: все проверки пройдены');
+  process.exit(failed ? 1 : 0);
+})();

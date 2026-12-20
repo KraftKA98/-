@@ -96,15 +96,21 @@ async function scenario(browser, data, { desktop, dark }) {
     await view(page, 'showRequest', data.wish);
     const chips = await until(page, () => document.querySelectorAll('#modal [data-trust-chip-v151]').length >= 2, null, 15000);
     check(tag, 'автор: значки уровня доверия на обоих предложениях', chips, await page.evaluate(() => document.querySelector('#requestOffers')?.innerText?.slice(0, 300)));
-    const chipText = await page.evaluate(() => [...document.querySelectorAll('#modal [data-trust-chip-v151]')].map(n => n.innerText.replace(/\s+/g, ' ')));
+    // ГИММИ 161: в «комнате сделки» карточки предложений спрятаны до открытия продавца — текст значка собираем по частям.
+    const chipText = await page.evaluate(() => [...document.querySelectorAll('#modal [data-trust-chip-v151]')].map(n => [...n.children].map(c => c.textContent).join(' ').replace(/\s+/g, ' ')));
     check(tag, 'значки: у нового продавца «Новый продавец» и положительные факты (AUDIT-088), у опытного — уровень с оценкой', chipText.some(t => /Новый продавец/.test(t) && /Нарушений нет/.test(t)) && chipText.some(t => /доверие \d+/.test(t)), chipText);
-    const chip = page.locator(`#modal [data-trust-chip-v151="${data.seller.id}"]`).first();
+    check(tag, '«комната сделки»: уровень доверия виден в строке продавца', await page.evaluate(() => !document.querySelector('.g-room-row') || [...document.querySelectorAll('.g-room-trust')].some(t => /доверие \d+|Новый продавец/.test(t.textContent))));
+    // ГИММИ 161: в «комнате сделки» значок — в карточке, которая открывается листом продавца
+    const roomRow = page.locator(`.g-room-row[data-offer="${await page.evaluate(id => offers.find(o => o.seller_id === id[0] && o.request_id === id[1])?.id, [data.seller.id, data.wish])}"]`);
+    if (await roomRow.count()) await roomRow.click();
+    const chip = page.locator(`#modal .g-room-card [data-trust-chip-v151="${data.seller.id}"], #modal:not(.g-room) [data-trust-chip-v151="${data.seller.id}"]`).first();
     await chip.scrollIntoViewIfNeeded(); await chip.click();
     const pop = await until(page, () => !!document.querySelector('#modal .trust-pop-v151:not([aria-busy]) .tf-row-v151'));
     check(tag, 'нажатие на значок раскрывает раскладку факторов', pop && (await chip.getAttribute('aria-expanded')) === 'true');
     await shot(page, 'offer-badge', '#modal .trust-pop-v151');
     await page.locator('#modal [data-trust-close-v151]').first().click();
     check(tag, 'раскладку можно свернуть', await page.locator('#modal .trust-pop-v151').count() === 0);
+    if (await page.locator('#modal .g-room-x').count()) await page.locator('#modal .g-room-x').click();   // закрыть лист продавца
     const funnel = await until(page, () => !!document.querySelector('#modal .insight-v151[data-ready] .funnel-v151'));
     check(tag, 'автор: воронка активности желания', funnel, st.errors);
     const nums = await page.evaluate(() => [...document.querySelectorAll('#modal .fn-num-v151')].map(n => Number(n.textContent)));

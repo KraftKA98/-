@@ -32,6 +32,8 @@
       if (error) throw error;
       const yes = new Set((Array.isArray(data) ? data : []).map(x => String(x).toLowerCase()));
       for (const id of ids) known.set(id, yes.has(id));
+      // ГИММИ 161: пока шёл запрос, страница могла снова поставить тех же продавцов в очередь — второй раз не спрашиваем.
+      for (const id of ids) waiting.delete(id);
     } catch { for (const id of ids) known.set(id, false); setTimeout(() => { for (const id of ids) known.delete(id); }, 60000); }
     busy = false; schedule();
   }

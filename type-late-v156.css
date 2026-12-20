@@ -2,7 +2,7 @@
    Источники (в порядке каскада): features-v119.css, features-v125.css, security-v144.css, saved-sellers.css, trust-v151.css, insight-v151.css, safety-v151.css, stars-v151.css, demand-v151.css, wish-voice-v151.css, biz-v151.css, wishframe-sheet-v157.css, law-v157.css, catalog-v152.css, update-v152.css, pure-v153.css, profile-help-v154.css, align-v154.css, fixes-late-v158.css.
    Правил с увеличенным размером: 48; повторённых без изменения (чтобы сохранить порядок каскада): 34.
    Шкала: --fs-13 — мелкие подписи, --fs-14 — основной текст (tokens-v156.css). Править нужно генератор, а не этот файл. */
-/* 1. Отложенные правила блокирующих стилей (окна, чаты, профиль, вход, админка): 247. */
+/* 1. Отложенные правила блокирующих стилей (окна, чаты, профиль, вход, админка): 248. */
 .admin-reason-counter{font-size:var(--fs-13)}
 .dm-inbox-meta-v238{font-size:var(--fs-13)}
 .dm-message-state-v238{font-size:var(--fs-13)}
@@ -253,6 +253,8 @@ p.muted>.unit-near-v122{font-size:inherit}
 .comparison-verdict-v157 span{font-size:13px}
 .comparison-verdict-v157 small{font-size:14px}
 @layer components{.g-steps li{font-size:var(--fs-13,13px)}
+}
+@layer screens{.g-room-pt span{font-size:var(--fs-13, 13px)}
 }
 /* 2. Правила поздних файлов. */
 .trust-score-v151 small{font-size:var(--fs-13)}
