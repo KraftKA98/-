@@ -90,7 +90,7 @@
    1. Пока открыто окно формы, страница под ним закреплена: iPhone не может прокрутить её при появлении
       клавиатуры и утащить окно вверх вместе с ней.
    2. После нажатия на поле размер окна пересчитывается ещё несколько раз (iPhone сообщает о клавиатуре
-      с задержкой), а поле браузер сам прокручивает в видимую часть.
+      с задержкой), прокручивается только содержимое окна.
    3. Адрес с ?kb=1 включает строку с размерами для диагностики на реальном телефоне. */
 (() => {
   const overlay = document.getElementById('overlay');
@@ -140,11 +140,11 @@
     if (!field?.matches?.('input,textarea,select') || !field.closest('#modal,.mobile-filter-sheet')) return;
     while (timers.length) clearTimeout(timers.pop());
     for (const delay of [60, 220, 450, 750, 1100]) timers.push(setTimeout(() => {
-      measure();
-      if (touch && (delay === 450 || delay === 1100) && field.isConnected && document.activeElement === field && !/^(checkbox|radio|file|range)$/.test(field.type || '')) {
-        try { field.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch { field.scrollIntoView(); }
-      }
+      if (document.activeElement === field) measure();
     }, delay));
+  });
+  document.addEventListener('input', ({target}) => {
+    if (target.closest?.('#auctionSetupForm,#auctionBidForm')) requestAnimationFrame(measure);
   });
   /* Клавиатура убирается с анимацией, и iPhone сообщает новый размер не сразу: проверяем несколько раз,
      пока окно не вернётся к полной высоте. */
