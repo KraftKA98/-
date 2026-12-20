@@ -88,10 +88,10 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(id => openUserPage(id), s1.id);
     await p.waitForSelector('.overlay.show .person-blocks-v157 h4', { timeout: 15000 }).catch(() => null);
     await p.waitForFunction(() => /отвечает/.test(document.querySelector('.trust-line-v157')?.textContent || ''), null, { timeout: 10000 }).catch(() => null);
-    const person = await p.evaluate(() => ({ trust: document.querySelector('.trust-line-v157')?.textContent, blocks: document.querySelector('.person-blocks-v157')?.innerText.replace(/\s+/g, ' '), avatar: Math.round(document.querySelector('.overlay.show .user-avatar-v48')?.getBoundingClientRect().width || 0), more: !!document.querySelector('.overlay.show .person-more-v157 summary'), main: document.querySelectorAll('.overlay.show .person-actions-v157 > .btn, .overlay.show .person-actions-v157 > [data-contact-v122]').length }));
+    const person = await p.evaluate(() => ({ trust: document.querySelector('.trust-line-v157')?.textContent, blocks: document.querySelector('.person-blocks-v157')?.innerText.replace(/\s+/g, ' '), avatar: Math.round(document.querySelector('.overlay.show .user-avatar-v48')?.getBoundingClientRect().width || 0), history: document.querySelector('.overlay.show .person-links-v157 > button')?.innerText, main: document.querySelectorAll('.overlay.show .person-actions-v157 > .btn, .overlay.show .person-actions-v157 > [data-contact-v122]').length }));
     check('строка доверия: «на ГИММИ с …» и «отвечает в течение часа»', /на ГИММИ с/.test(person.trust || '') && /отвечает в течение часа/.test(person.trust || ''), person);
     check('блоки: категории, «Сейчас: N активных предложений», отзывы', /Категории/.test(person.blocks) && /Электроника/.test(person.blocks) && /4 активных предложения/.test(person.blocks) && /Отзывы/.test(person.blocks), person.blocks);
-    check('аватар 64 px, одна главная кнопка и меню «⋯»', person.avatar === 64 && person.more && person.main === 1, person);
+    check('аватар 64 px, одна главная кнопка и видимая история покупателя', person.avatar === 64 && /История покупателя/.test(person.history) && person.main === 1, person);
     await p.evaluate(() => closeModal());
 
     /* ---------- DES-14: счётчик на значке вкладки ---------- */

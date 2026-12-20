@@ -9,12 +9,10 @@
 @media (prefers-reduced-motion:reduce){.update-v152{animation:none}}
 /* 157.11 · CL2-DES-10: страница человека — аватар 64 px, «Написать» и «⋯», блоки категорий, активности и отзывов. */
 .user-identity-v48 .user-avatar-v48{width:64px;height:64px;flex:none}
-.person-actions-v157{display:flex;gap:8px;align-items:stretch;margin:10px 0}
-.person-actions-v157>.btn,.person-actions-v157>[data-contact-v122]{flex:1}
-.person-more-v157{position:relative}
-.person-more-v157>summary{list-style:none;display:grid;place-items:center;width:48px;min-height:48px;border-radius:14px;border:1px solid #d3dfcf;background:#fff;font-size:22px;cursor:pointer}
-.person-more-v157>summary::-webkit-details-marker{display:none}
-.person-more-v157[open]>div{position:absolute;right:0;top:calc(100% + 6px);z-index:5;display:grid;gap:6px;min-width:260px;padding:8px;border-radius:16px;background:#fff;box-shadow:0 12px 32px rgba(31,51,39,.18)}
+.person-actions-v157,.person-links-v157{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.person-actions-v157{margin:10px 0}
+.person-links-v157>.btn{display:flex;align-items:center;text-align:left;justify-content:flex-start;gap:8px;white-space:normal;min-height:48px}
+.person-links-v157>.btn::after{content:"";flex:none;width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-left:auto}
 .person-blocks-v157{display:grid;gap:12px;margin-top:6px}
 .person-blocks-v157 h4{margin:0 0 6px;font-size:16px}
 .person-blocks-v157 p{margin:0}
