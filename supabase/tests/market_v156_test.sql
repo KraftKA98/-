@@ -192,7 +192,8 @@ select pg_temp.as_user(6) \g /dev/null
 do $$ declare j jsonb; begin
   j := public.gimmi_choice_reason_v156('seller', jsonb_build_object('request_ids', jsonb_build_array((select r from t66))));
   assert j = jsonb_build_array(jsonb_build_object('request_id', (select r from t66), 'reason', 'cheaper')), 'невыбранный видит только причину: ' || j;
-  assert j::text !~ '800' and j::text !~ (pg_temp.u(1))::text, 'данные конкурента не раскрыты';
+  -- ГИММИ 160: цена — отдельным числом (\m800\M), иначе проверка срабатывала на «800» внутри случайного UUID желания
+  assert j::text !~ '\m800\M' and j::text !~ (pg_temp.u(1))::text, 'данные конкурента не раскрыты';
   raise notice 'ok: AUD-066 невыбранный продавец видит обезличенный итог';
 end $$;
 select pg_temp.as_user(1) \g /dev/null
