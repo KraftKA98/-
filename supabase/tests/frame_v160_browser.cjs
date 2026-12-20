@@ -33,7 +33,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
   const pathInfo = p => p.evaluate(() => {
     const ol = document.querySelector('.overlay.show .g-steps'), box = document.querySelector('.overlay.show aside.next-step-v58'); if (!ol || !box) return null;
     const a = ol.getBoundingClientRect(), b = box.getBoundingClientRect(), st = getComputedStyle(box);
-    const cut = [...ol.querySelectorAll('li')].some(li => li.scrollWidth > li.clientWidth + 1);
+    const cut = [...ol.querySelectorAll('li')].some(li => li.scrollWidth > li.clientWidth + 1) || [...ol.querySelectorAll('li > span')].some(x => x.getClientRects().length !== 1); /* подпись — одной строкой, без переноса по буквам */
     const dot = getComputedStyle(ol.querySelector('li[aria-current="step"] > span'), '::before').backgroundColor;
     return { items: ol.children.length, current: [...ol.children].findIndex(li => li.getAttribute('aria-current') === 'step') + 1, done: ol.querySelectorAll('li.is-done').length,
       above: a.bottom <= b.top + 1 && b.top - a.bottom < 40, frame: box.classList.contains('g-frame'), stage: box.dataset.stageV160, label: ol.getAttribute('aria-label'), cut, dot,
@@ -74,7 +74,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.evaluate(() => closeModal());
       await openWish(p, ids['Починить']);
       const fix = await pathInfo(p);
-      check('выбран продавец: текущий шаг 3 «Продавец выбран»', fix && fix.current === 3 && fix.done === 3 && fix.stage === '3', fix);
+      check('выбран продавец: текущий шаг 3 «Продавец»', fix && fix.current === 3 && fix.done === 3 && fix.stage === '3', fix);
       check('390: нет ошибок на странице', !st.pageErrors.length, st.pageErrors);
       await st.ctx.close();
     }
