@@ -63,6 +63,7 @@
     const form = document.querySelector('#modal [data-consent-form-v157]');
     form?.addEventListener('submit', async event => {
       event.preventDefault();
+      if (user?.id !== id) return;
       const button = form.querySelector('[type=submit]');
       button.disabled = true;
       try {
@@ -79,27 +80,28 @@
   async function openPublicity() {
     if (!requireAuth()) return;
     const id = user.id;
-    let state = { photo_guests: false, seo: true };
+    let state = { photo_guests: false, seo: false };
     try { const { data, error } = await db.rpc('gimmi_publicity_v157'); if (error) throw error; if (data) state = data; }
     catch (error) { toast(error.message || 'Не удалось загрузить настройки'); return; }
     if (user?.id !== id) return;
     modal({
       title: 'Распространение персональных данных',
       body: `<form class="consent-v157" data-publicity-form-v157>
-<p>Без входа другие видят имя и город продавца, отзывы и желания без сведений об авторе. Здесь ты решаешь, что ещё можно показывать всем. Изменение действует сразу и записывается в журнал согласий (есть в «Скачать мои данные»).</p>
-<label class="auth-consent-v65"><input type="checkbox" name="hide_photo"${state.photo_guests ? '' : ' checked'}><span>Скрыть фото профиля от гостей</span></label>
-<label class="auth-consent-v65"><input type="checkbox" name="no_seo"${state.seo ? '' : ' checked'}><span>Не показывать мои желания поисковикам (на этих страницах нет имени и фото)</span></label>
-<p class="auth-policy-v157">Подробнее — <a href="./consent.html#distribution" target="_blank" rel="noopener">Согласие, раздел «Распространение персональных данных»</a></p>
-<button class="btn block" type="submit">Сохранить</button>
+<p>Выбери, что разрешаешь показывать всем. Без отметок оба разрешения отключены. Для отзыва сними отметку и сохрани выбор.</p>
+<label class="auth-consent-v65"><input type="checkbox" name="photo"${state.photo_guests ? ' checked' : ''}><span>Разрешаю показывать фото профиля гостям</span></label>
+<label class="auth-consent-v65"><input type="checkbox" name="seo"${state.seo ? ' checked' : ''}><span>Разрешаю страницы моих открытых желаний для поисковиков без имени и фото</span></label>
+<p class="auth-policy-v157"><a href="./publicity.html" target="_blank" rel="noopener">Согласие на распространение, условия и запреты</a>. Отказ не скрывает желание из ленты. Поиск обновляется с задержкой.</p>
+<button class="btn block" type="submit">Сохранить выбор</button>
 </form>`
     });
     const form = document.querySelector('#modal [data-publicity-form-v157]');
     form?.addEventListener('submit', async event => {
       event.preventDefault();
+      if (user?.id !== id) return;
       const button = form.querySelector('[type=submit]');
       button.disabled = true;
       try {
-        const { error } = await db.rpc('gimmi_publicity_set_v157', { p_photo_guests: !form.elements.hide_photo.checked, p_seo: !form.elements.no_seo.checked });
+        const { error } = await db.rpc('gimmi_publicity_save', { p_photo_guests: form.elements.photo.checked, p_seo: form.elements.seo.checked, p_revision: '2026-12-20' });
         if (error) throw error;
         if (user?.id === id) { closeModal(); toast('Настройки сохранены'); }
       } catch (error) { toast(error.message || 'Не удалось сохранить'); button.disabled = false; }

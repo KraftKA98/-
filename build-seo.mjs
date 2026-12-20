@@ -106,7 +106,9 @@ async function load() {
   /* CL2-LAW-10: желания авторов, запретивших показ на страницах для поисковиков, не публикуются. */
   const hiddenRes = await fetch(`${supabaseUrl}/rest/v1/rpc/gimmi_seo_hidden_v157`, { method: 'POST', headers: { apikey: supabaseKey, 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(30000) });
   if (!hiddenRes.ok) throw Error(`Не удалось получить запреты показа: ${hiddenRes.status} ${await hiddenRes.text()}`);
-  const hidden = new Set(await hiddenRes.json() || []);
+  const denied = await hiddenRes.json();
+  if (!Array.isArray(denied) || !denied.every(id => typeof id === 'string' && UUID.test(id))) throw Error('Нет достоверных настроек распространения');
+  const hidden = new Set(denied);
   return rows.filter(w => !hidden.has(w.id)).filter(w => UUID.test(w.id) && String(w.title || '').trim() && String(w.city || '').trim()).map(w => marks.has(w.id) ? { ...w, corp: marks.get(w.id) } : w);
 }
 
@@ -123,7 +125,7 @@ function businessPage() {
   return page({ path: 'biznesu/', depth: 1, title: 'Закупки для бизнеса — сравните предложения поставщиков | ГИММИ', description: 'Опишите заказ для компании: количество, бюджет, срок, счёт и НДС. Поставщики сами пришлют цены за штуку и сроки. Сравнение предложений в одной таблице. Размещение бесплатное.', image: SITE + 'icon/og-biznesu.png', body });
 }
 
-const wishes = (await load()).filter(w=>![w.title,w.city,w.category].some(t=>PRIVATE.test(String(t))||/телефон для связи|звоните|паспорт|адрес:|t\.me\//i.test(t)));
+const wishes = (process.argv.includes('--withhold-wishes') ? [] : await load()).filter(w=>![w.title,w.city,w.category].some(t=>PRIVATE.test(String(t))||/телефон для связи|звоните|паспорт|адрес:|t\.me\//i.test(t)));
 const files = new Map();
 for (const w of wishes) {
   files.set(wishPath(w) + 'index.html', wishPage(w));

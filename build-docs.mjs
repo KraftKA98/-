@@ -56,7 +56,7 @@ const head = (title, description, file) => `<!doctype html><html lang="ru"><head
 const LOGO = readFileSync(join(ROOT, 'icon/logo.svg'), 'utf8').replace(/<svg /, '<svg role="img" aria-label="ГИММИ" height="28" style="width:auto;margin-right:12px;flex:none" ');
 const top = `<div class="doc-top"><a class="back" href="./">${LOGO}<span>← Вернуться в ГИММИ</span></a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
 /* Прежняя редакция остаётся доступной, пока новая не вступила в силу: ссылка на её PDF рядом с датой. */
-const previous = doc => doc.previous ? `<p class="meta previous">${esc(doc.previous.text)} — <a href="./${doc.previous.pdf}" type="application/pdf">PDF</a></p>` : '';
+const previous = doc => doc.archive ? doc.archive.map(a => `<p class="meta previous">${esc(a.text)} · <a href="./${a.pdf}" type="application/pdf">PDF</a></p>`).join('') : doc.previous ? `<p class="meta previous">${esc(doc.previous.text)} — <a href="./${doc.previous.pdf}" type="application/pdf">PDF</a></p>` : '';
 const tabs = current => `<nav class="docs" aria-label="Документы"><a href="./${cfg.hub.file}"${current === 'hub' ? ' aria-current="page"' : ''}>Все документы</a>${cfg.docs.map(d => `<a href="./${d.slug}.html"${current === d.slug ? ' aria-current="page"' : ''}>${esc(d.nav)}</a>`).join('')}</nav>`;
 const pdfButton = doc => { const info = pdfInfo(doc); return info ? `<a class="pdf" href="./${pdfPath(doc)}" download type="application/pdf">${ICON_PDF}Скачать PDF</a><span class="pdf-note">PDF · ${info.pages} стр. · ${info.kb} КБ</span>` : ''; };
 

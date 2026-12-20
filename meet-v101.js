@@ -62,7 +62,7 @@
 </div>
 <div class="meet-formats-v101" id="meetFormatsV101" role="group" aria-label="Формат встречи"></div>
 <div id="meetListV101" class="meet-list-v101" aria-live="polite"></div>
-<p class="meet-foot-v101">«Мне интересно» — бесплатная отметка, не бронь. Место занимает аванс 30% от цены — когда известны место, дата, время и цена. Остаток оплачивается на месте. Участвовать могут только пользователи 18+. <a href="./rules.html#meet">Правила раздела</a></p>`;
+<p class="meet-foot-v101">«Мне интересно» — бесплатная отметка, не бронь. Приём авансов через ГИММИ не подключён. Не переводите деньги за бронь в чате. Участвовать могут только пользователи 18+. <a href="./rules.html#meet">Правила раздела</a></p>`;
 
   /* 163: та же панель разделов, что в каталоге (catalog-v60); нажатия обрабатывает действие «catalog-section». */
   if (typeof catalogSectionsV163 !== 'undefined') catalogSectionsV163.bar(page.querySelector('#meetKindsV163'), 'meet');
@@ -279,14 +279,14 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
     const testNote = d.pay_mode === 'test' && dep > 0 ? '<p class="meet-test-v101 is-small"><strong>Тестовый режим.</strong> Деньги не списываются, оплата — имитация.</p>' : '';
     const joinButton = dep > 0
       ? (d.pay_mode === 'off'
-        ? '<button type="button" class="btn block" data-main-action-v51 disabled>' + joinLabel + '</button><p class="small muted meet-hint-v101">Оплата аванса пока не подключена.</p>'
+        ? '<button type="button" class="btn block" data-main-action-v51 disabled>Бронь недоступна</button><p class="small muted meet-hint-v101">Оплата аванса пока не подключена.</p>'
         : `${brief}${testNote}<button type="button" class="btn block" data-main-action-v51 data-meet-form-v101="pay" data-id="${id}">${joinLabel}</button><p class="small muted meet-hint-v101">Место твоё только после подтверждения оплаты аванса.</p>`)
       : `${brief}<button type="button" class="btn block" data-main-action-v51 data-meet-form-v101="join" data-id="${id}">${joinLabel}</button>`;
     const join = [];
     if (me.minor && !me.state) {
       join.push('<p class="meet-mine-v101 is-alert">Участие во встречах доступно только с 18 лет. Смотреть встречи и отмечать интерес можно.</p>');
     } else if (!t) {
-      join.push('<button type="button" class="btn block" data-main-action-v51 disabled>Участвую · аванс 30%</button><p class="small muted meet-hint-v101">Занять место пока нельзя: ещё не выбраны место, дата, время и цена. Как только автор выберет условия, здесь появится сумма аванса.</p>');
+      join.push('<button type="button" class="btn block" data-main-action-v51 disabled>Бронь недоступна</button><p class="small muted meet-hint-v101">Занять место пока нельзя: ещё не выбраны место, дата, время и цена.</p>');
     } else if (t.deadline_invalid && ['terms_set', 'group_ready', 'booked'].includes(d.status) && !me.state) {
       join.push(`<button type="button" class="btn block" data-main-action-v51 disabled>${joinLabel}</button><p class="small muted meet-hint-v101">Занять место пока нельзя: организатор должен исправить срок сбора.</p>`);
     } else if (me.state === 'confirmed') {

@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DOCS = { terms: true, rules: true, consent: true, privacy: true };
+const DOCS = { terms: true, rules: true, consent: true, privacy: true, publicity: false };
 const meta = JSON.parse(readFileSync(join(ROOT, 'docs-src/docs.json'), 'utf8')).docs;
 
 export function revisions() {
@@ -19,11 +19,8 @@ export function revisions() {
     if (!doc) throw Error('Нет документа ' + slug + ' в docs-src/docs.json');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(doc.revision)) throw Error('Неверная редакция у ' + slug);
     const sha256 = createHash('sha256').update(readFileSync(join(ROOT, 'docs-src', slug + '.html'))).digest('hex');
-    rows.push({ doc: slug, title: doc.title, revision: doc.revision, sha256, required: true });
+    rows.push({ doc: slug, title: doc.title, revision: doc.revision, sha256, required: DOCS[slug] });
   }
-  /* Согласие на распространение — раздел документа «Согласие»: та же редакция и хеш, не обязательно для входа. */
-  const consent = rows.find(r => r.doc === 'consent');
-  rows.push({ ...consent, doc: 'publicity', title: 'Согласие на распространение персональных данных', required: false });
   return rows;
 }
 

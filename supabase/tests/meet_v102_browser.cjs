@@ -164,7 +164,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await tile.click(); await guest.waitForTimeout(1200);
     check('плитка открывает раздел', await guest.evaluate(() => mode === 'meet' && document.getElementById('meet').classList.contains('active')));
     check('пустая лента: нет ни одной карточки', await guest.locator('[data-meet-card-v101]').count() === 0);
-    check('в разделе сказано про аванс 30% и 18+', /аванс 30%/.test(await pageText(guest)) && /только пользователи 18\+/.test(await pageText(guest)), await pageText(guest));
+    check('в разделе сказано про Приём авансов через ГИММИ не подключён и 18+', /Приём авансов через ГИММИ не подключён/.test(await pageText(guest)) && /только пользователи 18\+/.test(await pageText(guest)), await pageText(guest));
     await guest.click('.meet-head-v101 [data-meet-new-v101]'); await guest.waitForTimeout(500);
     check('гостю при создании предлагается вход', /Вход в ГИММИ/.test(await modalText(guest)));
     await guest.evaluate(() => closeModal());
@@ -211,7 +211,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('отметка поставлена и видна', /Тебе интересно · снять отметку/.test(await modalText(p1)) && /Мне интересно/.test(await toastText(players.p4)), await modalText(p1));
     check('интерес не занял место и не создал платёж', count('interests', `meet_id = ${q(id)}`) === '5' && count('confirmations', `meet_id = ${q(id)}`) === '0' && count('payments', '1=1') === '0');
     check('после «Мне интересно» не открылась оплата', await p1.locator('.overlay.show [data-meet-pay-v101], .overlay.show [data-meet-provider-box-v101]').count() === 0);
-    check('до выбора условий основная кнопка видна, но выключена, и объяснено почему', await p1.locator('.overlay.show [data-meet-form-v101="pay"], .overlay.show [data-meet-act-v101="pay_start"]').count() === 0 && await p1.locator('.overlay.show .meet-join-v101 button:disabled').innerText() === 'Участвую · аванс 30%' && /Занять место пока нельзя: ещё не выбраны место, дата, время и цена/.test(await modalText(p1)));
+    check('до выбора условий основная кнопка видна, но выключена, и объяснено почему', await p1.locator('.overlay.show [data-meet-form-v101="pay"], .overlay.show [data-meet-act-v101="pay_start"]').count() === 0 && await p1.locator('.overlay.show .meet-join-v101 button:disabled').innerText() === 'Бронь недоступна' && /Занять место пока нельзя: ещё не выбраны место, дата, время и цена/.test(await modalText(p1)));
     check('этапы показаны отдельно: группа и площадка', /1\. Группа \/ собираем \/ 2\. Площадка \/ после сбора группы/.test(await modalText(p1)), await modalText(p1));
     await shot(p1, 'm-01-interest-only');
     await press(players.p4, '[data-meet-act-v101="uninterest"]');

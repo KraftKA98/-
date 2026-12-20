@@ -62,16 +62,32 @@ do $$ declare a uuid; b uuid; c uuid; r uuid; n int; j jsonb; ok boolean; begin
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   if public.hochu_seller_reputation_v18(a) ->> 'avatar_path' is not null then raise exception 'FAIL гость видит фото по умолчанию'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
-  j := public.gimmi_publicity_set_v157(true, true);
+  if not r = any(public.gimmi_seo_hidden_v157()) then raise exception 'FAIL без разрешения'; end if;
+  if has_function_privilege('anon','public.gimmi_publicity_save(boolean,boolean,date)','execute') then raise exception 'FAIL anon'; end if;
+  begin
+    perform public.gimmi_publicity_save(true,true,'2026-12-17');
+    raise exception 'FAIL устаревшая редакция';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.gimmi_publicity_set_v157(false,true);
+    raise exception 'FAIL старая форма';
+  exception when invalid_parameter_value then null; end;
+  j := public.gimmi_publicity_save(true, false,'2026-12-20');
   if not (j ->> 'photo_guests')::boolean then raise exception 'FAIL разрешение не сохранено'; end if;
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   if public.hochu_seller_reputation_v18(a) ->> 'avatar_path' is null then raise exception 'FAIL гость не видит разрешённое фото'; end if;
+  if not r = any(public.gimmi_seo_hidden_v157()) then raise exception 'FAIL разрешение другого пользователя'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  if (public.gimmi_publicity_v157()->>'seo')::boolean then raise exception 'FAIL по умолчанию'; end if;
+  j := public.gimmi_publicity_save(false,true,'2026-12-20');
+  if (j->>'photo_guests')::boolean or not (j->>'seo')::boolean then raise exception 'FAIL независимые разрешения'; end if;
   if r = any (public.gimmi_seo_hidden_v157()) then raise exception 'FAIL желание скрыто без запрета'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   perform public.gimmi_publicity_set_v157(false, false);
   if not r = any (public.gimmi_seo_hidden_v157()) then raise exception 'FAIL запрет поисковикам не учтён'; end if;
   select count(*) into n from gimmi_v157_private.consents where user_id = b and doc = 'publicity' and details is not null;
-  if n <> 1 then raise exception 'FAIL изменение переключателей не в журнале'; end if;
+  if exists (select 1 from gimmi_v157_private.consents where user_id=b and doc='publicity' and revoked_at is null) then raise exception 'FAIL отзыв'; end if;
+  if n <> 2 then raise exception 'FAIL изменение переключателей не в журнале'; end if;
   raise notice 'ok  распространение: фото гостям по разрешению, запрет поисковикам, запись в журнал';
 
   -- Выгрузка «Скачать мои данные» содержит журнал.
