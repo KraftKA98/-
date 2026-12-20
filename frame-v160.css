@@ -7,9 +7,11 @@
      Плавная «сборка» уголков (250 мс) — у большой рамки на странице желания; карточки в лентах меняются сразу.
      Уголки рисуются фоном (без псевдоэлементов и новой разметки), поэтому раскладка карточек не меняется.
      В тёмной теме страница инвертируется целиком (theme-v78), уголки становятся светлыми сами. */
-  :is(.g-wish,.g-frame){
+  /* Одна и та же рамка для желаний, встреч, закупок, созвездий и торгов.
+     На объявлениях без этапа сделки выделен только верхний левый угол. */
+  :is(.g-wish,.g-frame,.meet-card-v101,.crowd-card-v44,.scard-v152,.sv151-card,.my-auction-card){
     --g-fr-len:34px;--g-fr-w:3px;
-    --g-fr-tl:#2f4a3a;--g-fr-tr:transparent;--g-fr-br:#86a58c;--g-fr-bl:transparent;
+    --g-fr-tl:#2f4a3a;--g-fr-tr:#dfe5da;--g-fr-br:#dfe5da;--g-fr-bl:#dfe5da;
     border-color:transparent;border-radius:12px;background-color:#fbf9f3;
     background-image:
       linear-gradient(var(--g-fr-tl),var(--g-fr-tl)),linear-gradient(var(--g-fr-tl),var(--g-fr-tl)),
@@ -24,7 +26,6 @@
   /* Этап известен (clarity-v121 пишет data-stage-v160 на саму карточку и на блок статуса): несобранные места уголков — бледные.
      Простые селекторы атрибутов, без :has() и без переходов у карточек — лента с десятками карточек не перерисовывает фон
      по кадрам и не пересчитывает стили на каждое изменение внутри карточки (perf_v157: длинные задачи). */
-  :is(.g-wish,.g-frame)[data-stage-v160]{--g-fr-tr:#dfe5da;--g-fr-br:#dfe5da;--g-fr-bl:#dfe5da}
   :is(.g-wish,.g-frame)[data-stage-v160="0"]{--g-fr-tl:#dfe5da}
   :is(.g-wish,.g-frame):is([data-stage-v160="2"],[data-stage-v160="3"],[data-stage-v160="4"]){--g-fr-br:#86a58c}
   :is(.g-wish,.g-frame):is([data-stage-v160="3"],[data-stage-v160="4"]){--g-fr-tr:#2f4a3a}
@@ -58,6 +59,10 @@
   html[data-motion-v64="off"] .g-steps li::before{transition:none}
 }
 @layer screens{
+  /* Обложки созвездий раньше прилегали вплотную к верхней границе. */
+  .scard-v152>.ssky-v152,.sv151-card>.sv151-card-sky{
+    margin:8px 8px 0;border-radius:8px;overflow:hidden;
+  }
   /* Карточка-строка каталога: скругление как у остальных карточек рамки */
   #catalogRequests>.wcard-v152{border-radius:12px}
   /* Страница своего желания на телефоне собрана по порядку (a11y-v157): путь — сразу над блоком статуса */
