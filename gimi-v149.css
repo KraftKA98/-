@@ -42,7 +42,7 @@
 .ring-v76.zero::after{display:none}
 .ring-v76.zero b{color:inherit}
 .ring-v76 svg{position:static;width:15px;height:15px;transform:none}
-:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card .wish-budget strong:before{content:"Бюджет до ";display:block;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:0}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .card .wish-budget strong:before{content:var(--budget-label,"Бюджет до ");display:block;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:0}
 .spacer149,.watch-row149{grid-column:1/-1}
 .watch-row149{display:flex;justify-content:center}
 :is(#catalogRequests,#homeRequests)>.wish-card{content-visibility:auto;contain-intrinsic-block-size:auto 302px}
@@ -73,3 +73,5 @@
 #catalogRequests .respond149 button{background:var(--paper);border:1px solid var(--line);color:var(--graphite)}
 #catalogRequests .respond149 button:first-child{background:var(--forest);color:var(--paper);border:0}
 @media(max-width:370px){#catalogRequests .respond149 button{font-size:11px;padding:2px}#catalogRequests .respond149 button:last-child{width:36px}}
+
+.crowd-card-v44>.wish-budget{display:none;--budget-label:"Бюджет за шт."}

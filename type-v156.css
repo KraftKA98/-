@@ -105,8 +105,8 @@ header #unreadBadge{font-size:var(--fs-13)}
 }
 .want-dock-v66{font-size:var(--fs-13)}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .card>.empty-cover-v56{font-size:var(--fs-13)}
-:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.wish-meta{font-size:var(--fs-13)}
-:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.wish-meta span{font-size:var(--fs-13)}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .card>.wish-meta{font-size:var(--fs-13)}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .card>.wish-meta span{font-size:var(--fs-13)}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .request-cover>.chip{font-size:var(--fs-13)}
 :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.first-v77{font-size:var(--fs-13)}
 @media(min-width:1024px){.bottom .nav,.bottom .want-dock-v66{font-size:14px}
