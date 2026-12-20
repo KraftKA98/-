@@ -243,10 +243,15 @@
     if (chip.dataset.stateV121 === s.key && chip.textContent === s.label && chip.dataset.tone === s.tone) return;
     chip.textContent = s.label; chip.dataset.stateV121 = s.key; chip.dataset.tone = s.tone; chip.classList.add('state-chip-v121'); chip.setAttribute('aria-label', chipLabel(s));
     const stage = gimmiCore.stageOf(s.key); if (stage) chip.insertAdjacentHTML('afterbegin', gimmiCore.statusMark(stage, s.who === 'you'));
-    /* ГИММИ 160 (концепция «Рамка»): этап и «чей шаг» — для уголков рамки карточки (frame-v160.css) */
-    chip.dataset.stageV160 = String(stage); chip.dataset.whoV160 = s.who || '';
+    /* ГИММИ 160 (концепция «Рамка»): этап и «чей шаг» — на саму карточку, для уголков рамки (frame-v160.css).
+       Атрибут на карточке, а не :has() по значку: так стили карточек ленты не пересчитываются на каждое изменение внутри. */
+    const card = chip.closest('.g-wish');
+    if (card) {
+      if (card.dataset.stageV160 !== String(stage)) card.dataset.stageV160 = String(stage);
+      if (card.dataset.whoV160 !== (s.who || '')) card.dataset.whoV160 = s.who || '';
+    }
   }
-  const chipHtml = s => `<span class="chip state-chip-v121" data-state-v121="${html(s.key)}" data-stage-v160="${gimmiCore.stageOf(s.key)}" data-who-v160="${html(s.who || '')}" data-tone="${html(s.tone)}" aria-label="${html(chipLabel(s))}">${html(s.label)}</span>`;
+  const chipHtml = s => `<span class="chip state-chip-v121" data-state-v121="${html(s.key)}" data-tone="${html(s.tone)}" aria-label="${html(chipLabel(s))}">${html(s.label)}</span>`;
   const whoHtml = s => (s.whoText && s.key !== 'offer_wait_buyer' ? `<span class="state-who-v121" data-who-v121="${html(s.who)}">${html(s.whoText)}</span>` : '');
   const actionHtml = (a, ghost) => (a ? `<button type="button" class="btn ${ghost ? 'ghost ' : ''}block" data-state-action-v121="${html(a.kind)}:${html(a.id)}">${html(a.label)}</button>` : '');
   const whyHtml = (reason, next, id) => `<p class="why-v121" role="note"${id ? ` id="${html(id)}"` : ''}><span class="why-text-v121">${html(reason)}</span>${next ? ` <button type="button" class="mini-link why-next-v121" data-state-action-v121="${html(next.kind)}:${html(next.id || '')}">${html(next.label)}</button>` : ''}</p>`;

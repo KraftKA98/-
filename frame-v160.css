@@ -4,6 +4,7 @@
      тёмно-зелёный сверху слева, шалфейный снизу справа. Если этап желания известен (статус посчитан),
      видны все четыре места уголков, собранные — цветные: 1 — опубликовано, 2 — есть предложения,
      3 — выбран продавец, 4 — сделка. Золотая точка «твой шаг» — в значке статуса и на шаге пути.
+     Плавная «сборка» уголков (250 мс) — у большой рамки на странице желания; карточки в лентах меняются сразу.
      Уголки рисуются фоном (без псевдоэлементов и новой разметки), поэтому раскладка карточек не меняется.
      В тёмной теме страница инвертируется целиком (theme-v78), уголки становятся светлыми сами. */
   :is(.g-wish,.g-frame){
@@ -19,19 +20,20 @@
     background-size:var(--g-fr-len) var(--g-fr-w),var(--g-fr-w) var(--g-fr-len),var(--g-fr-len) var(--g-fr-w),var(--g-fr-w) var(--g-fr-len),
       var(--g-fr-len) var(--g-fr-w),var(--g-fr-w) var(--g-fr-len),var(--g-fr-len) var(--g-fr-w),var(--g-fr-w) var(--g-fr-len);
     background-repeat:no-repeat;background-origin:border-box;
-    /* «Сборка» уголков при смене этапа — 250 мс; прежние переходы карточки сохранены */
-    transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s cubic-bezier(.2,.7,.2,1),border-color .3s,
-      --g-fr-tl .25s ease,--g-fr-tr .25s ease,--g-fr-br .25s ease,--g-fr-bl .25s ease;
   }
-  /* Этап известен: несобранные места уголков — бледные */
-  :is(.g-wish:has([data-stage-v160]),.g-frame[data-stage-v160]){--g-fr-tr:#dfe5da;--g-fr-br:#dfe5da;--g-fr-bl:#dfe5da}
-  :is(.g-wish:has([data-stage-v160="0"]),.g-frame[data-stage-v160="0"]){--g-fr-tl:#dfe5da}
-  :is(.g-wish:has(:is([data-stage-v160="2"],[data-stage-v160="3"],[data-stage-v160="4"])),.g-frame:is([data-stage-v160="2"],[data-stage-v160="3"],[data-stage-v160="4"])){--g-fr-br:#86a58c}
-  :is(.g-wish:has(:is([data-stage-v160="3"],[data-stage-v160="4"])),.g-frame:is([data-stage-v160="3"],[data-stage-v160="4"])){--g-fr-tr:#2f4a3a}
-  :is(.g-wish:has([data-stage-v160="4"]),.g-frame[data-stage-v160="4"]){--g-fr-bl:#86a58c}
+  /* Этап известен (clarity-v121 пишет data-stage-v160 на саму карточку и на блок статуса): несобранные места уголков — бледные.
+     Простые селекторы атрибутов, без :has() и без переходов у карточек — лента с десятками карточек не перерисовывает фон
+     по кадрам и не пересчитывает стили на каждое изменение внутри карточки (perf_v157: длинные задачи). */
+  :is(.g-wish,.g-frame)[data-stage-v160]{--g-fr-tr:#dfe5da;--g-fr-br:#dfe5da;--g-fr-bl:#dfe5da}
+  :is(.g-wish,.g-frame)[data-stage-v160="0"]{--g-fr-tl:#dfe5da}
+  :is(.g-wish,.g-frame):is([data-stage-v160="2"],[data-stage-v160="3"],[data-stage-v160="4"]){--g-fr-br:#86a58c}
+  :is(.g-wish,.g-frame):is([data-stage-v160="3"],[data-stage-v160="4"]){--g-fr-tr:#2f4a3a}
+  :is(.g-wish,.g-frame)[data-stage-v160="4"]{--g-fr-bl:#86a58c}
 
   /* Страница желания: блок «что сейчас и чей шаг» — большая рамка */
-  .g-frame{--g-fr-len:44px;box-shadow:none}
+  .g-frame{--g-fr-len:44px;box-shadow:none;
+    /* «Сборка» уголков при смене этапа — 250 мс (один блок на странице желания) */
+    transition:--g-fr-tl .25s ease,--g-fr-tr .25s ease,--g-fr-br .25s ease,--g-fr-bl .25s ease}
 
   /* Путь желания: четыре шага, собранные — цветом уголков; текущий — жирным, золотая точка — если шаг твой */
   /* Одна строка и на 320 px: ширина шага — по короткой подписи, полосы заполняют строку */
@@ -49,10 +51,10 @@
   .g-steps[data-you="1"] li[aria-current="step"]>span::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#c9a25a;vertical-align:1px}
 
   @media (prefers-reduced-motion:reduce){
-    :is(.g-wish,.g-frame){transition:none}
+    .g-frame{transition:none}
     .g-steps li::before{transition:none}
   }
-  html[data-motion-v64="off"] :is(.g-wish,.g-frame){transition:none}
+  html[data-motion-v64="off"] .g-frame{transition:none}
   html[data-motion-v64="off"] .g-steps li::before{transition:none}
 }
 @layer screens{
@@ -66,8 +68,9 @@
      такая же подсказка над кнопкой повторяла его и отодвигала первое предложение вниз (AUDIT-036: не ниже 700 px на 390) */
   #modal p.small.muted:has(+#compareOffersButton:disabled){display:none}
 }
-/* Регистрация цветов уголков — чтобы смена этапа шла плавно, а не скачком (где поддерживается) */
-@property --g-fr-tl{syntax:'<color>';inherits:true;initial-value:transparent}
-@property --g-fr-tr{syntax:'<color>';inherits:true;initial-value:transparent}
-@property --g-fr-br{syntax:'<color>';inherits:true;initial-value:transparent}
-@property --g-fr-bl{syntax:'<color>';inherits:true;initial-value:transparent}
+/* Регистрация цветов уголков — чтобы смена этапа у большой рамки шла плавно, а не скачком (где поддерживается).
+   Без наследования: значения нужны только самому элементу с рамкой. */
+@property --g-fr-tl{syntax:'<color>';inherits:false;initial-value:transparent}
+@property --g-fr-tr{syntax:'<color>';inherits:false;initial-value:transparent}
+@property --g-fr-br{syntax:'<color>';inherits:false;initial-value:transparent}
+@property --g-fr-bl{syntax:'<color>';inherits:false;initial-value:transparent}
