@@ -522,7 +522,6 @@ async function selectOfferFromChat(id){
   await refreshAll();await openChat(id);toast('Продавец выбран!');
  }catch(e){toast('Не удалось выбрать продавца: '+e.message)}finally{endAction('select:'+id)}
 }
-async function completeDealFromChat(dealId,offerId){return openDealFlow(dealId)}
 async function openChat(id){
  if(!requireAuth())return;
  const o=offers.find(x=>x.id===id);if(!o)return toast('Диалог недоступен');
@@ -685,10 +684,6 @@ async function reviewBusinessVerification(sellerId,decision){
  try{const {error}=await db.rpc('hochu_verification_review_v181',{p_seller_id:sellerId,p_decision:decision,p_note:note.trim()});if(error)throw error;toast('Решение сохранено');await loadVerificationQueue()}
  catch(e){toast('Ошибка решения: '+e.message)}finally{endAction('verify:'+sellerId)}
 }
-function sellerRating(id){
- const r=reviews.filter(x=>x.seller_id===id);
- return r.length?`⭐ ${(r.reduce((a,b)=>a+b.rating,0)/r.length).toFixed(1)} · ${r.length} отзыв(ов)`:'☆ Пока без отзывов';
-}
 function sellerPublicLinkV235(id){
  const u=new URL(window.location.href);
  u.searchParams.set('seller',id);
@@ -711,17 +706,6 @@ function openSharedSellerV235(){
 }
 function contactSellerV236(id){
  return startDirectSellerV237(id);
-}
-function legacyContactSellerV236(id){
- if(!requireAuth())return;
- if(user.id===id){toast('Это твой профиль');return}
- const matching=offers.filter(o=>o.seller_id===id&&requests.some(r=>r.id===o.request_id&&r.buyer_id===user.id));
- if(matching.length===1){openChat(matching[0].id);return}
- if(matching.length>1){
-  modal({title:'💬 Написать продавцу',body:'<p class="small muted">Выбери желание, по которому хочешь продолжить переписку.</p>'+matching.map(o=>{const r=requests.find(r=>r.id===o.request_id);return `<button class="btn ghost block" style="margin:8px 0" onclick="openChat('${o.id}')">${esc(r?.title||'Желание')} · ${money(o.price)}</button>`}).join('')});
-  return;
- }
- modal({title:'💬 Написать продавцу',body:'<div class="notice">Прямые сообщения незнакомому продавцу пока не поддерживаются. Переписка в ГИММИ открывается после того, как продавец отправит предложение по твоему желанию.</div><button class="btn block" onclick="closeModal();navigate(&quot;home&quot;)">Перейти к желаниям</button>'});
 }
 // v23.7.1: личные диалоги, отдельно от переписки по предложениям.
 let inboxModeV237='direct',directInboxV237=[],dmPollTimerV237=null,dmInboxBusyV237=false,dmMessagesBusyV237=false,dmLastChatV237=null;
@@ -788,17 +772,6 @@ async function openDirectChatV237(id){
  $('modal').classList.add('chat-modal');await loadDirectMessagesV237(id);
 }
 async function loadDirectMessagesV237(id,silent=false){return loadChatWindowV29('direct',id,{silent})}
-async function sendDirectMessageV237(e,id){
- e.preventDefault();if(!requireAuth()||!startAction('dm:send:'+id))return;
- const input=e.target.elements.body,body=input.value.trim(),button=e.target.querySelector('button[type=submit]');
- if(button)button.disabled=true;
- try{
-  if(!body||body.length>2000)throw Error('Сообщение должно содержать от 1 до 2000 символов');
-  if(!approveMessageText(body))return;const {error}=await db.rpc('hochu_direct_send_v237',{p_chat:id,p_body:body});if(error)throw error;
-  input.value='';await loadDirectMessagesV237(id);
- }catch(err){toast('Ошибка отправки: '+(err.message||err))}
- finally{if(button)button.disabled=false;endAction('dm:send:'+id)}
-}
 
 // v23.7.2: мягкий polling без дополнительного SQL и без подписок Realtime.
 function dmStartPollingV237(){
@@ -983,21 +956,6 @@ function loadAdminPanel(){return panelV138('admin')}
 function loadOwnerPanel(){return panelV138('owner')}
 // v19.0: реальные платежи не подключены. Статус выдаётся только серверной RPC.
 function openProPlansV19(){return openBusinessPlans()}
-async function openLegacyProPlansV19(){
- if(!requireAuth())return;
- modal({title:'⭐ ГИММИ PRO · v19.1',body:'<div class="loader">Получаем статус подписки…</div>'});
- try{
-  const {data,error}=await db.rpc('hochu_my_pro_v19');if(error)throw error;
-  const active=data?.active===true;
-  const until=data?.valid_until?new Date(data.valid_until).toLocaleString('ru-RU'):'—';
-  modal({title:'⭐ Тарифы продавца',body:`
-   <div class="card"><h3>Free · Бесплатно</h3><p>Желания, отклики, чаты и сделки остаются доступны бесплатно.</p><span class="chip ${!active?'green':''}">${!active?'Твой текущий тариф':'Базовый тариф'}</span></div>
-   <div class="card" style="border-color:#c6bfff;background:#faf9ff"><h3>PRO · Ранний доступ</h3><p>Аналитика спроса за 7 и 30 дней, умные уведомления и история подписки доступны. Оплата пока не подключена.</p><span class="chip ${active?'green':''}">${active?'✅ PRO активен до '+esc(until):'PRO не активен'}</span><p class="small muted">Тестовая версия. Оплата ещё не подключена; цену и состав пакета утвердим перед запуском. PRO не влияет на рейтинг и выбор покупателя.</p></div>
-   <button class="btn ghost block" style="margin-top:10px" onclick="openProDemandAnalyticsV191()">${uiIcon('trend')}Открыть аналитику спроса</button><button class="btn ghost block" style="margin-top:10px" onclick="openProHistoryV193()">${uiIcon('doc')}История PRO и срок действия</button>
-   ${isOwner?'<button class="btn block" onclick="grantSelfProTestV19()">🧪 Включить тестовый PRO себе на 7 дней</button>':''}
-   <button class="btn ghost block" style="margin-top:10px" onclick="openProPlansV19()">↻ Обновить статус</button>`});
- }catch(e){modal({title:'⭐ Тарифы продавца',body:`<div class="notice">Не удалось получить статус PRO: ${esc(e.message)}. Проверь SQL v19.0.</div>`})}
-}
 async function grantSelfProTestV19(){
  if(!user||!isOwner)return toast('Доступ только владельцу');
  if(!await gimmiCore.ask({title:'Выдать твоему аккаунту тестовый PRO на 7 дней? Это не платёж.',input:false,ok:'Да'}))return;
@@ -1199,7 +1157,6 @@ function crowdPricingV201(c){
  return {best,next,eligible,bids};
 }
 function crowdInviteUrlV201(id){const url=new URL(window.location.href);url.search='';url.searchParams.set('crowd',id);url.hash='';return url.toString()}
-async function shareCrowdV201(id){return inviteCrowdV44(id)}
 async function openCrowdInviteV201(){const id=new URLSearchParams(window.location.search).get('crowd');if(!id||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||!db)return;navigate('crowd');await openCrowdV43(id)}
 function showCrowdV200(id){const c=crowdV200.find(x=>x.id===id);if(!c)return;enterViewV50('crowd:'+id,()=>openCrowdV43(id));
  const active=c.status==='open'&&new Date(c.ends_at)>new Date(),m=Number(c.members)||0;
