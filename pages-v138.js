@@ -1,6 +1,11 @@
 // The initial 40 rows are shared by the home feed and catalog. Extra account
 // rows and direct links remain accessible without leaking into either page.
 const requestFieldsV138='id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity';
+/* Аудит, п. 137: гостю столбец buyer_id не выдаётся. Гостевые строки получают buyer_id: '' (как и из каталога
+   и главной): сравнения «r.buyer_id === user?.id» и «=== me()» у гостя дают undefined/null — пустая строка
+   не совпадает ни с тем, ни с другим, и чужое желание не становится «моим». */
+const requestSelectV164=()=>user?requestFieldsV138:requestFieldsV138.replace('buyer_id,','');
+const guestRowsV164=rows=>(rows||[]).map(r=>r&&r.buyer_id==null?{...r,buyer_id:''}:r);
 let initialV138=null;
 const pagesV138=new Map();
 function resetPagesV138(){
@@ -44,12 +49,12 @@ async function firstRequestsV138(valid){
   const offlineCopy=force=>(force||navigator.onLine===false)&&typeof homeBootV156!=='undefined'?homeBootV156.offline?.(user?.id||null):null;
   let data,count,saved=offlineCopy(false),slow=false;
   if(!saved)try{
-    const query=pageQueryV138(db.from('requests').select(requestFieldsV138,{count:'estimated'})
+    const query=pageQueryV138(db.from('requests').select(requestSelectV164(),{count:'estimated'})
       .eq('status','open').eq('is_hidden',false).is('expired_at',null).or('expires_at.is.null,expires_at.gt.now')
       .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40));
     const copy=offlineCopy(true);
     const result=copy?await Promise.race([query,new Promise(done=>setTimeout(()=>done(null),5000))]):await query;
-    if(result)({data,count}=result);
+    if(result){({data,count}=result);data=guestRowsV164(data)}
     else{saved=copy;slow=true;query.then(()=>{if(document.getElementById('offlineFeedV156'))void retryFeedV157(true)},()=>{})}
   }catch(error){
     saved=error?.code?null:offlineCopy(true);
@@ -107,6 +112,7 @@ function totalWishesV138(){
   return Math.max(0,initialV138.total-knownHidden);
 }
 function mergeRowsV138(rows){
+  rows=guestRowsV164(rows);
   const known=new Map(requests.map((r,i)=>[r.id,i]));
   for(const r of rows){
     const i=known.get(r.id);
@@ -118,7 +124,7 @@ async function includeRequestsV138(ids,valid){
   const known=new Set(requests.map(r=>r.id));
   const pending=[...new Set(ids)].filter(id=>uuidV138.test(id)&&!known.has(id));
   for(let i=0;i<pending.length && valid();i+=80){
-    const {data}=await pageQueryV138(db.from('requests').select(requestFieldsV138).in('id',pending.slice(i,i+80)));
+    const {data}=await pageQueryV138(db.from('requests').select(requestSelectV164()).in('id',pending.slice(i,i+80)));
     if(valid())mergeRowsV138(data||[]);
   }
 }

@@ -702,3 +702,8 @@
 | 169, 171, 177 | отложено до 28.12.2026 | Редакция соглашения от 20.12 вступает 28.12; новая редакция раньше — «каскад» (п. 164). |
 | 137 | отложено | Гостевой каталог (`gimi_catalog_v138`, invoker) и прямые выборки читают `buyer_id`; нужен отдельный перевод на функцию без него. |
 
+## J35 — 164.3.31 (партия 36)
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 137 | сделано | anon: SELECT на все столбцы requests, кроме buyer_id; `gimmi_request_owner(uuid)` (definer, автор только вошедшему); `gimi_catalog_v138` (invoker) и `gimmi_home_bootstrap_v156` отдают гостю `buyer_id = ''`. Правило storage `hochu_request_files_read_v240` → `gimmi_request_file_readable(name)` (definer, условия RLS requests повторены). Клиент: `requestSelectV164`/`guestRowsV164` (pages-v138, launch-v65, personal-tools). Тест `guest_owner_v164_test.sql`; браузер: catalog, feed_early, home_bootstrap, core, first_wish, csp, card_requests. Порядок выкладки: сайт → миграция. |
+
