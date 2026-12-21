@@ -97,7 +97,7 @@ async function screens(browser, tag, viewport, ids, people) {
   await report(page, 'каталог'); await shot(page, 'catalog');
 
   await page.evaluate(() => navigate('profile'));
-  await page.waitForFunction(() => document.querySelectorAll('#profileContent .actions153 > .btn').length >= 6, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelectorAll('#profileContent .actions153 > .btn').length >= 5, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(800);
   await report(page, 'профиль'); await shot(page, 'profile');
   const tiles = await emojiIn(page, '#profileContent .actions153 > .btn, #profileContent h2, #profileContent h3');
