@@ -52,7 +52,7 @@
 .trust-note-v151{margin:12px 0 0;font-size:12px;line-height:1.45;color:var(--muted,var(--g-muted))}
 /* Скелетон загрузки */
 .trust-skel-v151{display:grid;gap:8px}
-.trust-skel-v151 i{display:block;height:14px;border-radius:8px;background:linear-gradient(90deg,#efeee6 0,#f7f6f0 50%,#efeee6 100%);background-size:200% 100%;animation:trustShimmer151 1.2s linear infinite}
+.trust-skel-v151 i{display:block;height:14px;border-radius:8px}
 .trust-skel-v151 i:first-child{height:40px;width:60%}
 .sr-only-v151{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* Значок в карточке предложения */
@@ -74,6 +74,5 @@
 #modal:has(.trust-v151[data-ready]) [data-trust-extras] .chip{display:none}
 @keyframes trustIn151{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes trustGrow151{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes trustShimmer151{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (max-width:420px){.trust-v151{padding:14px;border-radius:18px}.tf-val-v151{margin-left:28px;text-align:left;flex-basis:100%}.trust-score-v151 b{font-size:22px}}
-@media (prefers-reduced-motion:reduce){.trust-v151,.trust-pop-v151,.tf-bar-v151 i,.trust-skel-v151 i{animation:none}.trust-meter-v151 i,.trust-chip-v151{transition:none}}
+@media (prefers-reduced-motion:reduce){.trust-v151,.trust-pop-v151,.tf-bar-v151 i{animation:none}.trust-meter-v151 i,.trust-chip-v151{transition:none}}

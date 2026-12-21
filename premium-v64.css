@@ -109,12 +109,11 @@ h2{font-size:22px;font-weight:750;letter-spacing:-.03em;line-height:1.15}@media 
 .tab.active{background:var(--paper);color:var(--graphite);box-shadow:var(--shadow-1)}
 
 /* ---------- Состояния загрузки ---------- */
-.loader:not(:has(*)){position:relative;min-height:132px;border-radius:24px;border:1px solid rgba(27,34,29,.06);background:linear-gradient(100deg,#ecefe3 20%,#f8f7ef 40%,#ecefe3 60%) 0 0/220% 100%;animation:shimmer-v64 1.5s linear infinite;color:#6c7a6a;font-size:13px;font-weight:600;display:flex;align-items:flex-end;justify-content:center;padding:14px;letter-spacing:.02em}
+.loader:not(:has(*)){position:relative;min-height:132px;border-radius:24px;border:1px solid rgba(27,34,29,.06);color:#6c7a6a;font-size:13px;font-weight:600;display:flex;align-items:flex-end;justify-content:center;padding:14px;letter-spacing:.02em}
 .loader:not(:has(*))::before{content:"";position:absolute;left:20px;top:20px;width:44px;height:44px;border-radius:14px;background:rgba(255,253,248,.75);box-shadow:64px 6px 0 -14px rgba(255,253,248,.75)}
 .loader:not(:has(*))::after{content:"";position:absolute;left:20px;right:20px;top:78px;height:12px;border-radius:6px;background:rgba(255,253,248,.75)}
 /* Контейнер, в который уже загрузили содержимое, перестаёт быть заглушкой. */
 .loader:has(*){padding:0;text-align:start;color:inherit}
-@keyframes shimmer-v64{to{background-position:-220% 0}}
 
 /* ---------- Модальные окна и шторки ---------- */
 .overlay{background:rgba(22,30,24,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -384,7 +383,6 @@ header button.brand:focus-visible{outline:3px solid #2f4a3a;outline-offset:3px}
 @media(min-width:900px){:is(#catalogRequests,#homeRequests)[data-view-v69="grid"]{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}}
 
 /* ---------- 70: заглушка, пока фото грузится ---------- */
-.request-cover:has(>img[hidden]),.request-cover:has(>img:not([src])){background:linear-gradient(100deg,#e6eadc 25%,#f5f5ec 45%,#e6eadc 65%) 0 0/220% 100%;animation:shimmer-v64 1.4s linear infinite}
 html[data-motion-v64="off"] .request-cover{animation:none!important}
 
 /* ---------- 72: разбор желания, экран желания, продавцам, экономия ---------- */

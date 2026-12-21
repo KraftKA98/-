@@ -48,8 +48,7 @@
 .biz-log-v151 time{color:#6b766c}.biz-log-v151 span{overflow-wrap:anywhere}
 .biz-log-warn-v151 span{color:#7a5a1c}.biz-log-error-v151 span{color:#a33a2c}
 .biz-foot-v151{margin:14px 0 0;line-height:1.45}.biz-note-v151{margin:0 0 12px}
-.biz-skel-v151{height:96px;border-radius:20px;background:linear-gradient(90deg,#eef1ea 0,#f6f7f3 50%,#eef1ea 100%);background-size:200% 100%;animation:biz-skel-v151 1.3s ease-in-out infinite;margin:0 0 12px}
-@keyframes biz-skel-v151{from{background-position:100% 0}to{background-position:-100% 0}}
+.biz-skel-v151{height:96px;border-radius:20px;margin:0 0 12px}
 
 .biz-hint-v151{margin:12px 0;padding:12px 14px;border-radius:16px;border:1px solid #d6e2d3;background:#f2f6ee;min-width:0}
 .biz-hint-title-v151{display:block;color:var(--g-green);margin-bottom:6px}

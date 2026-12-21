@@ -166,14 +166,14 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('плитка открывает раздел', await guest.evaluate(() => mode === 'meet' && document.getElementById('meet').classList.contains('active')));
     check('пустая лента: нет ни одной карточки', await guest.locator('[data-meet-card-v101]').count() === 0);
     check('в разделе сказано про Приём авансов через ГИММИ не подключён и 18+', /Приём авансов через ГИММИ не подключён/.test(await pageText(guest)) && /только пользователи 18\+/.test(await pageText(guest)), await pageText(guest));
-    await guest.click('.meet-head-v101 [data-meet-new-v101]'); await guest.waitForTimeout(500);
+    await guest.click('#meet [data-meet-new-v101]'); await guest.waitForTimeout(500);
     check('гостю при создании предлагается вход', /Вход в ГИММИ/.test(await modalText(guest)));
     await guest.evaluate(() => closeModal());
 
     console.log('2. Автор создаёт футбол');
     const author = await openAs(browser, 'author');
     await goMeet(author);
-    await author.click('.meet-head-v101 [data-meet-new-v101]'); await author.waitForSelector('.overlay.show .meet-form-v101');
+    await author.click('#meet [data-meet-new-v101]'); await author.waitForSelector('.overlay.show .meet-form-v101');
     check('в форме создания указано 18+', /18\+/.test(await modalText(author)));
     check('форма создания без вылезающих блоков', (await audit(author)).length === 0, await audit(author));
     await author.fill('.overlay.show [name=title]', 'Футбол в субботу вечером');
@@ -526,7 +526,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('лента на телефоне без вылезающих блоков', (await audit(guest)).length === 0, await audit(guest));
     const activeFeed = await pageText(guest);
     check('в общей ленте только актуальные встречи: отменённых и истёкших нет', !/Отменено|Срок истёк/.test(activeFeed) && !/Картинг в пятницу|Боулинг в воскресенье|Квиз в среду/.test(activeFeed) && /Настолки в четверг/.test(activeFeed), activeFeed);
-    check('обещания «встреча состоится» больше нет', !/встреча состоится/.test(activeFeed) && /Сначала собираем группу, потом организатор подтверждает площадку/.test(activeFeed));
+    check('обещания «встреча состоится» больше нет', !/встреча состоится/.test(activeFeed) && /Сначала собираем группу, потом организатор подтверждает площадку/.test(await guest.locator('.meet-lead-v101').textContent())); // 164.3.19: описание — в свёрнутом «Как это работает»
     await guest.click('[data-meet-scope-v101="history"]'); await guest.waitForTimeout(900);
     const past = await pageText(guest);
     check('отменённые встречи остались в «Истории»', /Картинг в пятницу/.test(past) && /Боулинг в воскресенье/.test(past) && /Квиз в среду/.test(past) && /Отменено/.test(past), past);
@@ -638,8 +638,8 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await goMeet(author);
     const chips = await author.evaluate(() => [...document.querySelectorAll('#meetFormatsV101 [data-meet-format-v101]')].map(b => b.innerText.trim()));
     check('в фильтрах «Книжный клуб», «Картинга» нет', chips.includes('Книжный клуб') && !chips.includes('Картинг'), chips);
-    check('в разделе пример про книжный клуб, не про картинг', /в книжный клуб/.test(await pageText(author)) && !/картинг/i.test((await pageText(author)).split('/')[1] || ''));
-    await author.click('.meet-head-v101 [data-meet-new-v101]'); await author.waitForSelector('.overlay.show .meet-form-v101');
+    check('в разделе пример про книжный клуб, не про картинг', /в книжный клуб/.test(await author.locator('.meet-lead-v101').textContent()) && !/картинг/i.test((await pageText(author)).split('/')[1] || ''));
+    await author.click('#meet [data-meet-new-v101]'); await author.waitForSelector('.overlay.show .meet-form-v101');
     const radios = await author.evaluate(() => [...document.querySelectorAll('.overlay.show .meet-radio-v101')].map(r => r.innerText.trim()));
     check('в форме создания «Книжный клуб», «Картинга» нет', radios.includes('Книжный клуб') && !radios.includes('Картинг'), radios);
     await author.locator('.overlay.show .meet-radio-v101', { hasText: 'Книжный клуб' }).click();

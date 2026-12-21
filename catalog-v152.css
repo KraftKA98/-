@@ -156,9 +156,8 @@
 .hexcell-v152 .hc-free{position:absolute;top:13%;right:24%;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--g-moss);color:var(--g-green);font:750 11px/20px inherit;font-style:normal}
 @media (min-width:720px){.hexcell-v152 .hc-name{font-size:14px}.hexcell-v152 b{font-size:22px}}
 .mskel-v152{display:grid;gap:10px}
-.mskel-v152 span{display:block;height:64px;border-radius:16px;background:linear-gradient(90deg,#eef2e6,#f6f8f1,#eef2e6);background-size:200% 100%;animation:skel-v152 1.4s linear infinite}
-@keyframes skel-v152{to{background-position:-200% 0}}
-@media (prefers-reduced-motion:reduce){.mskel-v152 span{animation:none}.hexcell-v152{transition:none}}
+.mskel-v152 span{display:block;height:64px;border-radius:16px}
+@media (prefers-reduced-motion:reduce){.hexcell-v152{transition:none}}
 .mv76-v152{min-height:44px}
 
 /* Созвездия */

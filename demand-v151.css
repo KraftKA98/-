@@ -122,9 +122,8 @@
 .dm-art-v151 i:nth-child(3){left:50px;transform:rotate(11deg);background:linear-gradient(var(--card,#fff) 60%,#ecdcb8 60% 66%,var(--card,#fff) 66%)}
 .dm-steps-v151{text-align:left;max-width:460px;margin:0 auto 18px;padding-left:22px;line-height:1.55;color:var(--ink)}
 .dm-skel-v151{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
-.dm-skel-v151 i,.dm-skel-card-v151{display:block;height:96px;border-radius:22px;background:linear-gradient(90deg,var(--milk-2,#f6f3ea) 0,#fff 50%,var(--milk-2,#f6f3ea) 100%);background-size:200% 100%;animation:dm-shim-v151 1.3s linear infinite}
+.dm-skel-v151 i,.dm-skel-card-v151{display:block;height:96px;border-radius:22px}
 .dm-skel-card-v151{height:170px;margin-bottom:12px}
-@keyframes dm-shim-v151{to{background-position:-200% 0}}
 @keyframes dm-in-v151{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 @media (max-width:640px){
@@ -137,6 +136,6 @@
   .dm-match-v151 li{flex-direction:column;align-items:stretch}
 }
 @media (prefers-reduced-motion:reduce){
-  .dm-bar-v151,.dm-card-v151,.dm-skel-v151 i,.dm-skel-card-v151{animation:none}
+  .dm-bar-v151,.dm-card-v151{animation:none}
   .dm-meter-v151 i,.dm-tabs-v151 button{transition:none}
 }

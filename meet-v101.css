@@ -1,11 +1,15 @@
 /* Гимми 101 — раздел «Идём вместе». Те же цвета, шрифты и скругления, что на главной и в каталоге. */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .page.meet-v101{padding-bottom:28px}
-.meet-head-v101{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px;margin:8px 0 18px}
-.meet-head-v101 h2{margin:0 0 8px;font-size:28px;line-height:1;letter-spacing:-.045em;font-weight:750;color:var(--graphite)}@media (min-width:757px){.meet-head-v101 h2{font-size:56px}}
+/* 164.3.19 (п. 042): шапка как в каталоге — заголовок и небольшая кнопка в одной строке, вкладки ниже */
+.meet-head-v101{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px}
+.meet-head-v101 h2{margin:0;min-width:0;white-space:nowrap;color:var(--graphite)}
 .meet-lead-v101{margin:0;max-width:520px;font-size:16px;line-height:1.5;color:#4b564c}
 .meet-lead-v101 em,.meet-entry-v101 em{font-family:var(--serif);font-style:italic;font-weight:600;color:var(--forest)}
-.meet-head-v101 .btn{min-height:48px;padding:0 22px}
+.meet-head-v101 .btn{flex:none;white-space:nowrap}
+.meet-how-v164{margin:4px 0 8px}
+.meet-how-v164>summary{cursor:pointer;width:max-content;font-size:14px;font-weight:600;color:var(--forest)}
+.meet-how-v164 .meet-lead-v101{margin-top:6px;font-size:14px}
 
 .meet-filters-v101{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
 .meet-scope-v101{display:inline-flex;flex:none}
@@ -101,7 +105,6 @@
 .home-paths-v32 .meet-entry-v101 small{grid-column:2}
 
 @media(max-width:560px){
-  .meet-head-v101 .btn{width:100%}
   .meet-list-v101{grid-template-columns:1fr}
   .meet-terms-v101 dl>div{grid-template-columns:96px minmax(0,1fr)}
   .meet-offer-actions-v101 .btn,.meet-manage-actions-v101 .btn{flex:1 1 100%}

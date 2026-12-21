@@ -46,12 +46,11 @@
   const page = document.getElementById('meet');
   page.setAttribute('aria-labelledby', 'meetTitleV101');
   page.innerHTML = `
+<!-- 164.3.19 (аудит, п. 042): шапка как у «Желаний» и «Совместных покупок» — заголовок и кнопка, ниже вкладки, описание свёрнуто -->
+<div class="meet-head-v101"><h2 id="meetTitleV101" class="title-v76">Идём <em>вместе</em></h2>
+  <button type="button" class="btn ghost" data-meet-new-v101 data-icon="plus" aria-label="Позвать людей"><span class="cc-long-v163">Позвать людей</span><span class="cc-short-v163">Позвать</span></button></div>
 <div class="catalog-kinds-v60 meet-kinds-v152" id="meetKindsV163"></div>
-<div class="meet-head-v101">
-  <div><h2 id="meetTitleV101">Идём вместе</h2>
-  <p class="meet-lead-v101">Позови людей на футбол, в книжный клуб или в кино. Сначала собираем группу, потом организатор подтверждает площадку.</p></div>
-  <button type="button" class="btn" data-main-action-v51 data-meet-new-v101>Позвать людей</button>
-</div>
+<details class="meet-how-v164"><summary>Как это работает</summary><p class="meet-lead-v101">Позови людей на футбол, в книжный клуб или в кино. Сначала собираем группу, потом организатор подтверждает площадку.</p></details>
 <div class="meet-filters-v101">
   <div class="tabs meet-scope-v101" role="group" aria-label="Какие желания показывать">
     <button type="button" class="tab" data-meet-scope-v101="active" aria-pressed="true">Актуальные</button>
