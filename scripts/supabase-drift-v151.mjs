@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 const REF = process.env.SUPABASE_PROJECT_REF || 'vpgzqrwjttyasympoxjm';
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN || '';
-const IGNORE = new Set(['gimmi-backup-v151']); // служебная, отключена (всегда 410)
+const IGNORE = new Set(); // 164.3.29 (аудит, п. 117): заглушка gimmi-backup-v151 тоже сверяется — её повторные развёртывания должны быть видны
 // ГИММИ 157 (CL2-SEC-05): пропуск больше не тихий — предупреждение в сводке запуска; с переменной REQUIRE_DRIFT=1 — ошибка.
 if (!TOKEN) {
   const msg = 'нет SUPABASE_ACCESS_TOKEN — сверка с Supabase не выполнялась. Добавьте секрет (Settings → Secrets → Actions).';
@@ -36,6 +36,7 @@ for (const f of deployed) {
   else if (want.verify_jwt !== f.verify_jwt) problems.push(`функция ${f.slug}: verify_jwt=${f.verify_jwt}, в lock ${want.verify_jwt}`);
 }
 for (const slug of Object.keys(lock.functions || {})) if (!deployed.some(f => f.slug === slug)) problems.push(`функция ${slug} есть в lock, но не развёрнута`);
+for (const slug of Object.keys(lock.not_deployed || {})) if (deployed.some(f => f.slug === slug)) problems.push(`функция ${slug} отмечена в lock как неразвёрнутая (${lock.not_deployed[slug]}), но развёрнута`);
 
 const rows = await api('/database/query', { method: 'POST', body: JSON.stringify({ query: 'select version, name from supabase_migrations.schema_migrations' }) });
 const applied = new Set(rows.map(r => r.name));
