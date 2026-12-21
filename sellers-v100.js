@@ -366,8 +366,9 @@
   let queued = 0;
   const feed = document.getElementById('homeRequests');
   /* №249: гостю лента приходит без id автора и может прийти позже первого показа страницы. */
-  document.addEventListener('gimmi:refreshed', () => { if (isOpen() && !queued) queued = setTimeout(() => { queued = 0; render(); }, 50); });
-  if (feed) new MutationObserver(() => { if (isOpen() && !queued) queued = setTimeout(() => { queued = 0; render(); }, 400); }).observe(feed, { childList: true });
+  const later = () => { if (isOpen() && !queued) queued = setTimeout(() => { queued = 0; render(); }, 400); };
+  document.addEventListener('gimmi:refreshed', later);
+  if (feed) new MutationObserver(later).observe(feed, { childList: true });
 
   if (location.hash === HASH || new URLSearchParams(location.search).has('prodavcam')) navigate('sellers');
   const entryUrl=new URL(location.href);

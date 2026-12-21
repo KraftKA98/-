@@ -258,7 +258,7 @@
       signup.classList.toggle('primary-v56', kind === 'signup'); signup.classList.toggle('ghost', kind !== 'signup');
       if (password) password.autocomplete = kind === 'signup' ? 'new-password' : 'current-password';
       /* №131: новый пароль — не короче 10 символов; вход со старым паролем работает как раньше. */
-      if (password) { password.minLength = kind === 'signup' ? 10 : 6; password.placeholder = kind === 'signup' ? 'Не короче 10 символов' : 'Пароль'; }
+      if (password) password.minLength = kind === 'signup' ? 10 : 6;
       const heading = document.querySelector('#modal .modalhead h2');
       if (heading && /(Гимми|ГИММИ)$/.test(heading.textContent)) heading.textContent = kind === 'signup' ? 'Регистрация в ГИММИ' : 'Вход в ГИММИ';
     };

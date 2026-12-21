@@ -58,14 +58,8 @@ async function openAuctionNotification(id){
  finally{endAction('auction-notice:'+id)}
 }
 
-gimmiCore.actions.on('notice-deal',async el=>{
- if(!user)return;
- const stamp=accountStampV29(),{deal,notice}=el.dataset;
- try{
-  const {error}=await db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',notice).eq('recipient_id',user.id);
-  if(error)throw error;
- }catch(e){gimmiCore.report('notice-deal','auction-notifications',e)}
- if(!accountCurrentV29(stamp))return;
+gimmiCore.actions.on('notice-deal',el=>{
+ const {deal,notice}=el.dataset;
  closeModal();openDealFlow(deal);
- loadNotifications().catch(e=>gimmiCore.report('notice-deal-reload','auction-notifications',e));
+ db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',notice).eq('recipient_id',user.id).then(()=>loadNotifications(),e=>gimmiCore.report('notice-deal','auction-notifications',e));
 });

@@ -154,18 +154,17 @@
   function renderSavings() {
     const host = document.getElementById('profileContent');
     if (!host || !user || typeof deals === 'undefined') return;
-    let saved = 0, count = 0;
+    let count = 0;
     for (const deal of deals) {
       if (deal.buyer_id !== user.id || deal.status === 'cancelled') continue;
       const wish = requests.find(item => item.id === deal.request_id), offer = offers.find(item => item.id === deal.offer_id);
       const budget = Number(wish?.budget), price = Number(offer?.price ?? deal.offer_price);
       if (!budget || !price) continue;
       count += 1;
-      if (budget > price) saved += budget - price;
     }
     const prior = document.getElementById('savingsV72');
     if (!count) { prior?.remove(); return; }
-    const html = `<strong>Сделок: ${count}</strong><span class="small muted">${saved > 0 ? 'Выбранные предложения уложились в твой бюджет' : 'Выбранные предложения — в пределах бюджета'}</span>`;
+    const html = `<strong>Сделок: ${count}</strong><span class="small muted">Отменённые сделки не считаются</span>`;
     if (prior) { if (prior.dataset.key !== html) { prior.innerHTML = html; prior.dataset.key = html; } return; }
     const card = document.createElement('section');
     card.id = 'savingsV72';

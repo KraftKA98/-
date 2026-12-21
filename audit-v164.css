@@ -2,13 +2,13 @@
 /* ГИММИ 164.2 — исправления по аудиту 20–21.12.2026. Номера — пункты отчёта аудита. */
 @layer screens{
   /* № 052: поля ввода на телефоне не меньше 16 px — iPhone не увеличивает страницу при нажатии. */
-  @media (max-width:760px){#home .home-search .field,#homeFeedSearch{font-size:16px}}
+  @media (max-width:760px){#homeFeedSearch{font-size:16px}}
   /* № 003: значки статуса переносятся только по словам. */
-  .chip,.state-chip-v121,.g-chip,.state-who-v121{overflow-wrap:normal;word-break:normal;hyphens:manual}
+  .chip,.state-chip-v121{overflow-wrap:normal}
   /* № 023: граница полей ввода различима (контраст к фону не ниже 3:1). */
-  :where(input,select,textarea).field,#wishInputV64,.g-input,.g-field :where(input,select,textarea){border-color:color-mix(in srgb,var(--g-muted) 72%,var(--g-line))}
+  .field,#wishInputV64,.g-input,.g-field :where(input,select,textarea){border-color:color-mix(in srgb,var(--g-muted) 72%,var(--g-line))}
   /* № 029: заголовки без одиночных слов в последней строке. */
-  :where(h1,h2,h3,.wtitle-v152,.g-wish-title){text-wrap:balance}
+  h1,h2{text-wrap:balance}
   /* № 057: под открытым окном страница не прокручивается и на компьютере. */
-  @media (min-width:761px){html:has(#overlay.show){overflow:hidden;scrollbar-gutter:stable}}
+  @media (width>760px){html:has(#overlay.show){overflow:hidden;scrollbar-gutter:stable}}
 }
