@@ -49,7 +49,7 @@
     .g-steps li:not([aria-current="step"])>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
     .g-steps li[aria-current="step"]{white-space:nowrap}
   }
-  .g-steps[data-you="1"] li[aria-current="step"]>span::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#c9a25a;vertical-align:1px}
+  .g-steps[data-you="1"] li[aria-current="step"]>span::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:var(--g-turn,#c9a25a);vertical-align:1px}
 
   @media (prefers-reduced-motion:reduce){
     .g-frame{transition:none}

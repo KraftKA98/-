@@ -1,6 +1,6 @@
 /* ГИММИ 151 · «Созвездия» и групповые предложения. Тёмная тема получается обращением (theme-v78), отдельные цвета не нужны. */
 .sv151-ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.sv151-ic circle{fill:var(--amber,var(--g-amber));stroke:var(--forest,var(--g-green));stroke-width:1.2}
+.sv151-ic circle{fill:var(--g-sage);stroke:var(--forest,var(--g-green));stroke-width:1.2}
 
 /* Плашка на карточке своего желания */
 .sv151-plaque{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;width:100%;margin:10px 0 2px;padding:8px 12px 8px 10px;border-radius:14px;border:1px dashed var(--sage,var(--g-sage-soft));background:linear-gradient(135deg,rgba(227,234,215,.55),rgba(255,253,248,.4));color:var(--forest,var(--g-green));font:600 13px/1.35 Manrope,system-ui,sans-serif;text-align:left;cursor:pointer;transition:background .2s var(--ease,ease),border-color .2s}
@@ -33,7 +33,7 @@
 .sv151-halo{fill:rgba(201,162,90,.28)}
 .sv151-star.is-pending{fill:var(--g-paper);stroke:var(--forest,var(--g-green));stroke-width:1.6;stroke-dasharray:2.4 2}
 .sv151-star.is-interest{fill:var(--sage,var(--g-sage-soft))}
-.sv151-star.is-ghost{fill:none;stroke:var(--amber,var(--g-amber));stroke-width:1.4;stroke-dasharray:3 2.4;animation:sv151-in .7s var(--spring) both,sv151-pulse 2.8s ease-in-out infinite;animation-delay:calc(var(--i)*55ms),calc(var(--i)*55ms + 1s)}
+.sv151-star.is-ghost{fill:none;stroke:var(--g-sage);stroke-width:1.4;stroke-dasharray:3 2.4;animation:sv151-in .7s var(--spring) both,sv151-pulse 2.8s ease-in-out infinite;animation-delay:calc(var(--i)*55ms),calc(var(--i)*55ms + 1s)}
 .sv151-sky:not(.is-still) .sv151-halo{animation:sv151-in .7s var(--spring) both,sv151-twinkle 4.2s ease-in-out infinite;animation-delay:calc(var(--i)*55ms),calc(var(--i)*190ms + .8s)}
 @keyframes sv151-in{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
 @keyframes sv151-draw{from{opacity:0}to{opacity:.9}}
@@ -47,7 +47,7 @@
 .sv151-leg i.is-active{background:var(--forest,var(--g-green));box-shadow:0 0 0 3px rgba(201,162,90,.3)}
 .sv151-leg i.is-pending{border:1.6px dashed var(--forest,var(--g-green))}
 .sv151-leg i.is-interest{background:var(--sage,var(--g-sage-soft))}
-.sv151-leg i.is-ghost{border:1.6px dashed var(--amber,var(--g-amber))}
+.sv151-leg i.is-ghost{border:1.6px dashed var(--g-sage)}
 
 /* Статусы */
 .sv151-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:2px 0 0;padding:0;list-style:none;counter-reset:s}
@@ -78,7 +78,7 @@
 .sv151-progress,.sv151-fill{height:8px;border-radius:999px;background:var(--line,var(--g-line));overflow:hidden}
 .sv151-progress span,.sv151-fill span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--sage,var(--g-sage-soft)),var(--forest,var(--g-green)));transition:width .6s var(--ease,ease)}
 .sv151-fill{height:6px}
-.sv151-fill span{background:var(--amber,var(--g-amber))}
+.sv151-fill span{background:var(--g-sage)}
 .sv151-now,.sv151-next{margin:0;font-size:14px;line-height:1.45}
 .sv151-next{color:var(--forest,var(--g-green))}
 .sv151-ladder{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
@@ -106,7 +106,7 @@
 .sv151-wish small{color:var(--muted,var(--g-muted))}
 .sv151-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .sv151-grid2 .fieldset{margin:0;min-width:0}
-.sv151-deal{border-color:var(--amber,var(--g-amber));background:linear-gradient(135deg,rgba(201,162,90,.12),var(--paper,var(--g-paper)))}
+.sv151-deal{border-color:var(--g-sage-soft);background:var(--g-moss)}
 .sv151-deal.is-completed{border-color:var(--forest,var(--g-green))}
 .sv151-deal p{margin:0}
 .sv151-share p{margin:6px 0 0}

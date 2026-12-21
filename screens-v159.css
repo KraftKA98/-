@@ -145,13 +145,6 @@
   }
 }
 
-/* 164.3.10 (аудит, п. 032): три гарантии одной строкой под полем желания. */
-@layer screens{
-  .wish-trust-v164{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 2px 0;font-size:13px;font-weight:600;color:#5f6b60}
-  .wish-trust-v164 span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-  .wish-trust-v164 span::before{content:"";width:9px;height:5px;margin-top:-3px;border-left:2px solid #6f8f78;border-bottom:2px solid #6f8f78;transform:rotate(-45deg)}
-}
-
 /* 164.3.12 (аудит, п. 059): плитки совместных покупок — в общей сетке, обложка не выше 200 px. */
 @layer screens{
   @media (min-width:600px){

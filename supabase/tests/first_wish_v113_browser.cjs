@@ -131,7 +131,7 @@ async function publish(page, { budget, title }) {
       const tag = desktop ? 'компьютер' : 'телефон', pre = desktop ? 'd' : 'm';
       console.log(`${desktop ? 2 : 1}. Гость (${tag}): пример → «Хочу» → форма желания без входа`);
       const s = await openCtx(browser, desktop), p = s.page, before = total();
-      await p.click('.wish-hints-v64 button:has-text("Диван в гостиную")'); await want(p); await waitForm(p);
+      /* 164.3.18: примеров под полем больше нет — вводим текст сами */ await p.fill('#wishInputV64', 'Диван в гостиную'); await want(p); await waitForm(p);
       const text = await modalText(p);
       check(`${tag}: гостю открыта форма нового желания с выбранным текстом, а не экран входа`, /Новое желание/.test(text) && !/Вход в ГИММИ/.test(text) && (await values(p))?.title === 'Диван в гостиную', text.slice(0, 200));
       check(`${tag}: сказано, что вход понадобится только перед публикацией`, /понадобится только перед публикацией/.test(text), text.slice(-300));

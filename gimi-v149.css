@@ -1,24 +1,33 @@
-/* 164.3.10 (аудит, п. 031): сценарии — одна компактная строка, «Я продавец» — светлая полоса. */
-#home .paths-v149{margin:14px 0 20px}
-#home .paths-v149 .home-paths-v32{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
-#home .paths-v149 .home-paths-v32::-webkit-scrollbar{display:none}
-#home .paths-v149 .home-paths-v32 .home-path-v32{display:inline-flex;flex:none;flex-direction:row;align-items:center;gap:8px;width:auto;height:auto;min-height:44px;margin:0;padding:0 15px 0 12px;border-radius:999px;box-shadow:none;white-space:nowrap;background:var(--paper)}
-#home .paths-v149 :is(.home-line-v56,.seller-entry-icon-v35){display:flex;margin:0;width:20px;height:20px;padding:0;background:none;box-shadow:none}
-#home .paths-v149 svg{width:20px;height:20px}
-#home .paths-v149 .corp-highlight .home-line-v56{color:#766128}
-#home .paths-v149 button :is(strong,small){margin:0;-webkit-hyphens:manual;hyphens:manual}
-#home .paths-v149 .home-paths-v32 strong{font-size:14px;font-weight:600;letter-spacing:0}
-#home .paths-v149 .home-paths-v32 small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#home .paths-v149 .seller-entry-v35{margin:10px 0 0}
-#home .paths-v149 .seller-entry-v35 .action-seller{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;border:1px solid #d8e3d6;border-radius:16px;background:#edf3ea;color:#2f4a3a;box-shadow:none;text-align:left}
-#home .paths-v149 .seller-entry-v35 .action-seller:hover{background:#e1eadd}
-#home .paths-v149 .seller-entry-v35 .action-seller>span:not(.seller-entry-icon-v35){display:flex;flex:1;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0}
-#home .paths-v149 .seller-entry-v35 .action-seller strong{font-size:14px;font-weight:750;color:#2f4a3a}
-#home .paths-v149 .seller-entry-v35 .action-seller small{font-size:13px;font-weight:400;color:#5f6b60}
-#home .paths-v149 .seller-entry-v35 .action-seller svg{color:#2f4a3a}
-html[data-theme-v78="dark"] #home .paths-v149 .seller-entry-v35>button{filter:none}
+/* 164.3.18: по просьбе владельца — прежние плитки 2×2 и тёмная «Я продавец». */
+/* Four ways to start a purchase or activity, with a separate seller action. */
+#home .paths-v149{margin:18px 0 24px}
+#home .paths-v149 .home-paths-v32{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+#home .paths-v149 .home-paths-v32 .home-path-v32{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;grid-column:auto;align-items:start;justify-items:start;
+ gap:5px;min-width:0;width:100%;height:auto;min-height:0;padding:15px;margin:0;text-align:left;
+ border-radius:19px;box-shadow:0 3px 12px #132a1810;white-space:normal;
+}
+#home .paths-v149 :is(.home-line-v56,.seller-entry-icon-v35){display:flex;grid-row:auto;margin:0;width:23px;height:23px;padding:0;background:none}
+#home .paths-v149 svg{width:23px;height:23px}
+#home .paths-v149 .home-line-v56{margin-bottom:4px}
+#home .paths-v149 .corp-highlight .home-line-v56{color:#2f4a3a;background:#e3ead7;box-shadow:0 0 0 4px #e3ead7;border-radius:5px}
+#home .paths-v149 button :is(strong,small){grid-column:1;margin:0;display:block;line-height:1.28;overflow-wrap:anywhere;-webkit-hyphens:manual;hyphens:manual}
+#home .paths-v149 button strong{font-size:16px;font-weight:750;letter-spacing:-.025em}
+#home .paths-v149 button small{font-size:13px;font-weight:600}
+#home .paths-v149 .seller-entry-v35{margin:12px 0 0}
+#home .paths-v149 .seller-entry-v35 .action-seller{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:13px;
+ padding:14px 18px;border-radius:19px;text-align:left;white-space:normal
+}
+#home .paths-v149 .seller-entry-v35 .action-seller small{margin-top:3px}
 @media(min-width:820px){
- #home .paths-v149 .home-paths-v32{gap:10px;margin:0;padding:2px 0;flex-wrap:wrap}
- #home .paths-v149 .home-paths-v32 .home-path-v32{min-height:48px;padding:0 18px 0 14px}
- #home .paths-v149 .home-paths-v32 small{position:static;width:auto;height:auto;clip-path:none;font-size:13px;font-weight:400}
+ #home .paths-v149 .home-paths-v32{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+ #home .paths-v149 .home-paths-v32 .home-path-v32{padding:20px}
+ #home .paths-v149 .seller-entry-v35{margin-top:16px}
+ #home .paths-v149 .seller-entry-v35 .action-seller{padding:16px 22px}
+}
+@media(max-width:354px){
+ #home .paths-v149 .home-paths-v32 .home-path-v32{padding:12px 10px}
+ #home .paths-v149 button strong{font-size:14px}
+ #home .paths-v149 button small{font-size:12px}
 }
