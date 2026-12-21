@@ -8,6 +8,8 @@
   const call = async (action, data = {}) => { const { data: result, error } = await db.rpc('gimi_push_v67', { p_action: action, p_data: data }); if (error) throw error; return result; };
   const payload = sub => { const json = sub.toJSON(); return { endpoint: json.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth, user_agent: navigator.userAgent.slice(0, 300) }; };
   const ready = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('Служебный скрипт сайта ещё не готов. Обнови страницу.')), 4000))]);
+  /* ГИММИ 164 (аудит, п. 265): тихие часы считаются по часовому поясу устройства. */
+  const quietPrefs = async quiet => { /* пояс недоступен — сервер возьмёт московское время */ const tz = window.Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone || null; const { data, error } = await db.rpc('gimmi_push_prefs', { p_tz: tz, p_quiet: quiet ?? null }); if (error) throw error; return data; };
   async function current() { const reg = await ready(); return reg.pushManager.getSubscription(); }
 
   async function state() {
@@ -23,6 +25,7 @@
     const reg = await ready();
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes() });
     await call('subscribe', payload(sub));
+    quietPrefs().catch(e => gimmiCore.report('push-quiet', 'push-v67', e));
   }
   async function disable() {
     const sub = await current();
@@ -48,6 +51,7 @@
     const buttons = kind === 'off' || kind === 'stale' ? '<button type="button" class="btn" data-main-action-v51 data-push-v67="enable">Включить уведомления</button>'
       : kind === 'on' ? '<button type="button" class="btn ghost" data-push-v67="test">Проверить</button><button type="button" class="mini-link" data-push-v67="disable">Отключить</button>' : '';
     row.innerHTML = `<strong>${title}</strong><p class="small muted">${text}</p>${buttons ? `<div class="push-actions-v67">${buttons}</div>` : ''}`;
+    if (kind === 'on') quietPrefs().then(p => { if (row.isConnected && !row.querySelector('[data-push-quiet-v164]')) row.insertAdjacentHTML('beforeend', `<label class="growth-check"><input type="checkbox" data-push-quiet-v164 ${p?.quiet === false ? '' : 'checked'}> Тихие часы: с 22:00 до 08:00 присылаем только сообщения по активной сделке, остальное — утром одним уведомлением</label>`); }).catch(e => gimmiCore.report('push-quiet', 'push-v67', e));
   }
   document.addEventListener('click', async event => {
     const button = event.target.closest?.('[data-push-v67]');
@@ -65,6 +69,12 @@
       button.disabled = false;
       renderRow();
     }
+  });
+
+  document.addEventListener('change', event => {
+    const box = event.target?.matches?.('[data-push-quiet-v164]') ? event.target : null;
+    if (!box) return;
+    quietPrefs(box.checked).then(() => toast(box.checked ? 'Тихие часы включены' : 'Тихие часы выключены')).catch(e => { box.checked = !box.checked; toast('Не получилось сохранить'); gimmiCore.report('push-quiet', 'push-v67', e); });
   });
 
   /* После публикации желания один раз предлагаем включить уведомления: в этот момент понятно, зачем они. */

@@ -53,7 +53,8 @@
     "wish_reach_v164_test.sql",
     "consent_revoke_v164_test.sql",
     "reports_more_v164_test.sql",
-    "notice_texts_v164_test.sql"
+    "notice_texts_v164_test.sql",
+    "push_quiet_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
