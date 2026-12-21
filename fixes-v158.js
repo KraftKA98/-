@@ -109,3 +109,21 @@ gimmiCore.actions.on('seller-start-offer-v158', el => { try { openOffer(el.datas
 gimmiCore.hooks.on('request:published', ctx => gimmiCore.lazy('reach-v164.js', () => window.gimmiReachV164).then(f => f(ctx)).catch(e => gimmiCore.report('reach', 'reach-v164', e)), { module: 'reach-v164' });
 // 164.3.2 (п. 158, 286, 287): «Пожаловаться» на встречу, совместную покупку и отзыв — общая форма жалобы.
 gimmiCore.actions.on('report-v164', el => { try { openReport(el.dataset.type, el.dataset.id); } catch (e) { gimmiCore.report('report', 'fixes-v158', e); } });
+
+/* ГИММИ 164 (аудит, п. 136): после 30 дней без захода сайт просит войти заново. */
+(() => {
+  const KEY = 'gimmi-active-v164', LIMIT = 30 * 86400000;
+  const read = () => { try { return Number(localStorage.getItem(KEY) || 0); } catch (e) { gimmiCore.report('active-read', 'fixes-v158', e); return 0; } };
+  const mark = () => { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) { gimmiCore.report('active-mark', 'fixes-v158', e); } };
+  const check = () => {
+    if (typeof user === 'undefined' || !user) return;
+    const seen = Math.max(read(), Date.parse(user.last_sign_in_at || '') || 0);
+    mark();
+    if (seen && Date.now() - seen > LIMIT) void signOut().then(() => toast('Ты не заходил больше 30 дней — войди заново'));
+  };
+  document.addEventListener('gimmi:account', check);
+  gimmiCore.hooks.on('refresh:done', check, { module: 'active-v164' });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  window.gimmiActiveCheckV164 = check;
+})();
+

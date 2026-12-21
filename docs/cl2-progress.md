@@ -557,3 +557,4 @@
 | Пункт | Статус | Что сделано |
 |---|---|---|
 | 265 | сделано | Миграция 20270111440000: схема `gimmi_push` (`prefs`, `held`), `gimmi_push.route` / `flush`, `public.gimmi_push_prefs`, одна строка в `gimi_private.push_on_notification_v67`, задача `push_flush_v164`. Клиент: `push-v67.js` передаёт часовой пояс и показывает переключатель. Тест `push_quiet_v164_test.sql`. |
+| 136 | сделано (часть без платных функций) | `fixes-v158.js`: отметка активности `gimmi-active-v164`, выход после 30 дней; строка `data-last-login-v164` в настройках (`profile-support-v30.js`, `clarity-v36.js`). |

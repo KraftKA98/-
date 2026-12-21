@@ -15,6 +15,7 @@
 | Ленивая загрузка разделов и справочников | `data-v138.js` (`lazyScriptV138`) | — | `feed_early_v157_browser.cjs` (города) |
 | Фоновые задачи и очередь | — | `gimmi_ops_v151.tasks`, `jobs`, `dispatch` | `ops_v151_dbtest.mjs`, `ops_v157_test.sql` |
 | Побочные действия записи (рассылки, письма, CRM, «Вместе дешевле») — заданием, не в транзакции | — | `gimmi_outbox.capture/run/drain`, виды `outbox:requests/offers/deals` | `outbox_v159_test.sql` |
+| Тихие часы и отложенные уведомления на устройство | `push-v67.js` (переключатель, часовой пояс) | `gimmi_push.route/flush`, `public.gimmi_push_prefs`, задача `push_flush_v164` | `push_quiet_v164_test.sql` |
 | Реестр модулей базы, проверка полноты удаления аккаунта | — | `gimmi_core.modules`, `gimmi_core.personal_exceptions`, `gimmi_core.deletion_gaps()` | `modules_v159_test.sql` |
 | Резервные копии и сроки хранения | `backup-weekly-v156.yml`, CONTROL → «Здоровье» | `gimmi_ops_v151.backups`, `retention_rules` | `ops_v157_test.sql` |
 | Флаги функций | `gimmi-v156.js` | `gimmi_flags_v156` | `control_v156_test.sql` |
