@@ -117,9 +117,11 @@ gimmiCore.actions.on('report-v164', el => { try { openReport(el.dataset.type, el
   const mark = () => { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) { gimmiCore.report('active-mark', 'fixes-v158', e); } };
   const check = () => {
     if (typeof user === 'undefined' || !user) return;
-    const seen = Math.max(read(), Date.parse(user.last_sign_in_at || '') || 0);
+    /* Выходим, только если на этом устройстве есть отметка активности и она старше 30 дней, а вход был тоже давно.
+       Нет отметки (первый заход после обновления) — просто ставим её. */
+    const seen = read(), signed = Date.parse(user.last_sign_in_at || '') || 0, now = Date.now();
     mark();
-    if (seen && Date.now() - seen > LIMIT) void signOut().then(() => toast('Ты не заходил больше 30 дней — войди заново'));
+    if (seen && now - seen > LIMIT && now - signed > LIMIT) void signOut().then(() => toast('Ты не заходил больше 30 дней — войди заново'));
   };
   document.addEventListener('gimmi:account', check);
   gimmiCore.hooks.on('refresh:done', check, { module: 'active-v164' });

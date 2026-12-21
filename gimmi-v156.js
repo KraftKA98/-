@@ -49,6 +49,15 @@
       if (!error) write(FIRST, { ...read(FIRST), sent: true });
     } catch { /* повторим при следующем открытии, не больше трёх раз */ }
   }
+  /* ГИММИ 164 (аудит, п. 276): раз в день сообщаем «новое» или «повторное» посещение — без идентификатора. */
+  const DAY = 'gimmi_session_day_v164';
+  async function countSession() {
+    const today = new Date().toISOString().slice(0, 10), first = read(FIRST);
+    if (read(DAY) === today || !ready() || !S.on('utm_sources')) return;
+    write(DAY, today);
+    const { error } = await db.rpc('gimmi_session', { p_returning: !!first?.at && String(first.at).slice(0, 10) < today });
+    if (error) gimmiCore.report('session-count', 'gimmi-v156', error);
+  }
   async function attachSource() {
     const id = me(), v = read(FIRST), key = 'gimmi_utm_sent_v156:' + id;
     if (!id || !v || read(key) || !S.on('utm_sources')) return;
@@ -58,7 +67,7 @@
     } catch { /* повторим при следующем обновлении */ }
   }
   const later = fn => setTimeout(() => { (window.requestIdleCallback || (f => f()))(() => { void fn(); }); }, 3500);
-  later(async () => { await S.loadFlags(); await countVisit(); });
+  later(async () => { await S.loadFlags(); await countVisit(); await countSession().catch(e => gimmiCore.report('session-count', 'gimmi-v156', e)); });
 
   /* ---------- После обновления данных: источник, оценка ГИММИ ---------- */
   const NPS_CHECK = 'gimmi_nps_check_v156:';
