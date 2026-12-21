@@ -46,7 +46,7 @@ async function scenario(browser, kind, tag, viewport) {
   /* «Идём вместе»: плашки и переходы */
   await page.evaluate(() => navigate('meet')); await page.waitForTimeout(700);
   const kinds = await page.evaluate(() => [...document.querySelectorAll('#meet .meet-kinds-v152 button')].map(b => `${b.textContent.trim()}:${b.getAttribute('aria-pressed')}:${b.offsetHeight >= 44}`));
-  check(`${T}: «Идём вместе» — та же панель разделов`, kinds.join('|') === 'Желания:false:true|Совместная закупка:false:true|Идём вместе:true:true', kinds);
+  check(`${T}: «Идём вместе» — та же панель разделов`, kinds.join('|') === 'Желания:false:true|Совместная покупка:false:true|Идём вместе:true:true', kinds);
   await page.locator('#meet .meet-kinds-v152 [data-section="joint"]').click(); await page.waitForTimeout(700);
   check(`${T}: из «Идём вместе» — в совместные покупки`, await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'crowd'));
   await page.locator('#catalogKindsV60 [data-section="meet"]').click(); await page.waitForTimeout(700);
