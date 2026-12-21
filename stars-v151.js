@@ -31,7 +31,7 @@
   }
   async function open(id) {
     if (!UUID.test(String(id || ''))) return typeof toast === 'function' && toast('Ссылка на группу повреждена');
-    if (!signedIn()) { try { sessionStorage.setItem('gimmi-star-v151', id); } catch {} return guest(id); }
+    if (!signedIn()) { try { sessionStorage.setItem('gimmi-star-v151', id); } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ } return guest(id); }
     try { (await screens()).openStar(id); } catch (e) { if (typeof toast === 'function') toast(e.message || 'Не удалось открыть группу'); }
   }
   async function openMine() { if (typeof requireAuth === 'function' && !requireAuth()) return; try { (await screens()).openMine(); } catch (e) { toast(e.message || 'Ошибка'); } }
@@ -176,7 +176,7 @@
     const now = signedIn();
     if (now && !was) {
       reset(); schedule(600);
-      let id = null; try { id = sessionStorage.getItem('gimmi-star-v151'); sessionStorage.removeItem('gimmi-star-v151'); } catch {}
+      let id = null; try { id = sessionStorage.getItem('gimmi-star-v151'); sessionStorage.removeItem('gimmi-star-v151'); } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ }
       if (id && UUID.test(id)) setTimeout(() => void open(id), 900);
     }
     if (!now && was) reset();

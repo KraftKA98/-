@@ -42,7 +42,7 @@
 
   const isOther = row => row && row.buyer_id !== (signedIn() ? user.id : null) && row.status === 'open' && !row.is_hidden && !row.expired_at
     && (typeof requestIsCurrent !== 'function' || requestIsCurrent(row));
-  function remember(ctx) { try { localStorage.setItem(KEY, JSON.stringify({ ...ctx, at: Date.now() })); } catch {} }
+  function remember(ctx) { try { localStorage.setItem(KEY, JSON.stringify({ ...ctx, at: Date.now() })); } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ } }
   function take() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); localStorage.removeItem(KEY);

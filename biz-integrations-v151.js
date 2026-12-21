@@ -29,7 +29,7 @@
     const { data, error } = await db.functions.invoke(FN, { body });
     if (error) {
       let text = 'Сервис интеграций недоступен. Попробуй позже.';
-      try { const d = await error.context?.json(); if (d?.error) text = d.error; } catch {}
+      try { const d = await error.context?.json(); if (d?.error) text = d.error; } catch { /* ignore: в ответе нет текста ошибки — показываем общий текст */ }
       throw Error(text);
     }
     if (data?.error && !('ok' in data)) throw Error(data.error);

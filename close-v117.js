@@ -77,7 +77,7 @@
       if (target.matches('[data-close-cancel-v117]')) { if (typeof arrowBackV50 === 'function') arrowBackV50(); else closeModal(); }
       else if (target.matches('[data-close-skip-v117]')) void submit(id, form, null, onlyReason);
       else if (target.matches('[data-close-deal-v117]') && deal && typeof showDeal === 'function') showDeal(deal.id);
-      else if (target.matches('[data-close-offers-v117]') && typeof showRequest === 'function') { showRequest(id); setTimeout(() => { try { if (typeof scrollToOffersV51 === 'function') scrollToOffersV51(); } catch {} }, 400); }
+      else if (target.matches('[data-close-offers-v117]') && typeof showRequest === 'function') { showRequest(id); setTimeout(() => { try { if (typeof scrollToOffersV51 === 'function') scrollToOffersV51(); } catch { /* ignore: необязательный модуль не загружен — шаг пропускаем */ } }, 400); }
     });
     form.addEventListener('submit', event => { event.preventDefault(); const reason = form.elements.reason.value; if (reason) void submit(id, form, reason, onlyReason); });
   }

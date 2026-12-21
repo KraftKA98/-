@@ -5,7 +5,7 @@
   "coreOverrides": 0,
   "observersOnDocument": 27,
   "setIntervals": 49,
-  "emptyCatches": 273,
+  "emptyCatches": 263,
   "inlineHandlers": 835,
   "escInHandlers": 0,
   "important": 151,
@@ -21,5 +21,5 @@
   "fontSizeOffScale": 8,
   "fontSizeFractional": 0,
   "inlineFontSize": 0,
-  "emojiInTemplates": 247
+  "emojiInTemplates": 245
 }

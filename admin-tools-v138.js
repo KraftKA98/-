@@ -48,7 +48,7 @@ function openControlV156(host,section){
  lazyScriptV138('control-v156.js').then(()=>{if(host.isConnected)window.gimmiControlV156.open(host,section)}).catch(()=>{if(host.isConnected)host.innerHTML='<div class="empty">Раздел не загрузился. <button type="button" class="btn ghost" onclick="openControlV156($(\'adminControlV156\'))">Повторить</button></div>'});
 }
 function showControlV156(section){
- try{sessionStorage.setItem('gimmi_control_v156',section)}catch{}
+ try{sessionStorage.setItem('gimmi_control_v156',section)}catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ }
  if(isAdmin){adminSection='control156';if(mode==='admin')renderAdminPanel();else navigate('admin');return}
  modal({title:'Метрики и система',body:'<div id="ownerControlV156"></div>'});openControlV156($('ownerControlV156'),section);
 }

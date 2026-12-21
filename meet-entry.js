@@ -28,7 +28,7 @@
   });
   try{
     if(new URLSearchParams(location.search).has('meet') || localStorage.getItem('gimi_meet_return_v106')) lazyScriptV138('meet-v101.js').catch(()=>toast('Не удалось загрузить встречу'));
-  }catch{}
+  }catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ }
   if (typeof notificationActionMarkup === 'function') {
     const noticeBase = notificationActionMarkup;
     notificationActionMarkup = function (n) {

@@ -311,7 +311,7 @@
     (select.closest('.fieldset') || select).after(block);
     const sync = () => syncDates(block, FROM_FORM[select.value] || '');
     /* Условия свёрнуты в раскрывающийся блок: если дата не заполнена, раскрываем его, иначе подсказку браузера не видно. */
-    block.addEventListener('invalid', event => { const fold = block.closest('details'); if (fold && !fold.open) { fold.open = true; setTimeout(() => { try { event.target.focus(); event.target.reportValidity(); } catch {} }, 60); } }, true);
+    block.addEventListener('invalid', event => { const fold = block.closest('details'); if (fold && !fold.open) { fold.open = true; setTimeout(() => { try { event.target.focus(); event.target.reportValidity(); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ } }, 60); } }, true);
     select.addEventListener('change', sync);
     form.addEventListener('input', event => { if (event.target === select) sync(); });
     sync();

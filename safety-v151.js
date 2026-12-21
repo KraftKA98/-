@@ -75,14 +75,14 @@
 
   /* Правила кэшируются на устройстве на 6 часов: они не личные, а проверка нужна и при плохой связи. */
   const RULES_KEY = 'gimmi-safety-rules-v151';
-  try { const c = JSON.parse(localStorage.getItem(RULES_KEY) || 'null'); if (c && c.data) setRules(c.data); } catch {}
+  try { const c = JSON.parse(localStorage.getItem(RULES_KEY) || 'null'); if (c && c.data) setRules(c.data); } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ }
   let rulesAt = 0, rulesBusy = null;
   function loadRules(force) {
     if (!me() || rulesBusy) return rulesBusy;
-    try { const c = JSON.parse(localStorage.getItem(RULES_KEY) || 'null'); if (!force && c && Date.now() - c.at < 6 * 3600e3) { rulesAt = c.at; return null; } } catch {}
+    try { const c = JSON.parse(localStorage.getItem(RULES_KEY) || 'null'); if (!force && c && Date.now() - c.at < 6 * 3600e3) { rulesAt = c.at; return null; } } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ }
     if (!force && Date.now() - rulesAt < 60e3) return null;
     rulesAt = Date.now();
-    rulesBusy = rpc('chat_rules').then(data => { if (setRules(data)) try { localStorage.setItem(RULES_KEY, JSON.stringify({ at: Date.now(), data })); } catch {} })
+    rulesBusy = rpc('chat_rules').then(data => { if (setRules(data)) try { localStorage.setItem(RULES_KEY, JSON.stringify({ at: Date.now(), data })); } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ } })
       .catch(() => {}).finally(() => { rulesBusy = null; });
     return rulesBusy;
   }
@@ -288,7 +288,7 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Тв�
   }
   function paintDetail() {
     const modalNode = document.querySelector('.overlay.show .modal'); if (!modalNode) return;
-    let view = ''; try { view = String((typeof viewCurrentV50 !== 'undefined' && viewCurrentV50 && viewCurrentV50.key) || ''); } catch {}
+    let view = ''; try { view = String((typeof viewCurrentV50 !== 'undefined' && viewCurrentV50 && viewCurrentV50.key) || ''); } catch { /* ignore: необязательный модуль не загружен — шаг пропускаем */ }
     const id = view.startsWith('request:') ? view.slice(8) : '', item = id ? mine.get(id) : null, old = modalNode.querySelector('.safety-hold-v151[data-safety-hold-v151]:not(.in-offer-v151)');
     if (!item) { if (old) old.remove(); delete modalNode.dataset.safetyV151; return; }
     modalNode.dataset.safetyV151 = item.status;
@@ -322,7 +322,7 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Тв�
     if (typeof toast === 'function' && !toast.gimmiV151) {
       const base = toast;
       const wrapped = function (text) { const r = base.apply(this, arguments); if (/^(Желание опубликовано|Изменения сохранены|Предложение отправлено|Отклик отправлен)/.test(String(text))) void loadMine(true); return r; };
-      try { toast = keep(wrapped, base); } catch {}
+      try { toast = keep(wrapped, base); } catch (e) { gimmiCore.report('silent_1', 'safety-v151', e); }
     }
     /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
     gimmiCore.hooks.on('refresh:done', () => { void loadMine(); void loadRules(); }, { order: 195, module: 'safety-v151' });
@@ -337,7 +337,7 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Тв�
     if (uid !== lastUser) { lastUser = uid; mine = new Map(); flags.clear(); announced.clear(); mineAt = 0; mineLoaded = false; if (uid) { void loadRules(); void loadMine(true); } }
     schedule();
     const adminEl = document.getElementById('adminContent');
-    if (adminEl && adminEl.querySelector('button[onclick^="adminSwitchSection("]')) { let adm = false; try { adm = typeof isAdmin !== 'undefined' && !!isAdmin; } catch {} if (adm) loadAdmin(); }
+    if (adminEl && adminEl.querySelector('button[onclick^="adminSwitchSection("]')) { let adm = false; try { adm = typeof isAdmin !== 'undefined' && !!isAdmin; } catch { /* ignore: необязательный модуль не загружен — шаг пропускаем */ } if (adm) loadAdmin(); }
   }).observe(document.body, { childList: true, subtree: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
   function reviewing(item) { return item?.kind === 'request' && ['pending','appealed'].includes(item.status); }

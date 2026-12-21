@@ -5,7 +5,7 @@
   const loaded = names([...document.querySelectorAll('script[src],link[href]')].flatMap(el => (el.getAttribute('src') || el.getAttribute('href') || '').match(NAME) || []));
   if (!loaded) return; // исходники без сборки — сравнивать нечего
   let checkedAt = Date.now(), busy = false, offered = '';
-  try { offered = sessionStorage.getItem('gimmi-update-v152') || ''; } catch {}
+  try { offered = sessionStorage.getItem('gimmi-update-v152') || ''; } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ }
 
   function older(next, cur) {
     if (!next || !cur) return false;
@@ -69,7 +69,7 @@
       } finally {button.disabled=false}
     });
     bar.querySelector('.update-later-v152').addEventListener('click', () => {
-      offered = fresh; try { sessionStorage.setItem('gimmi-update-v152', fresh); } catch {}
+      offered = fresh; try { sessionStorage.setItem('gimmi-update-v152', fresh); } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ }
       bar.remove();
     });
     document.body.append(bar);

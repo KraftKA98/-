@@ -12,7 +12,7 @@ function sampleV149(task,ms,error=false){
   // ГИММИ 158 (AUDIT-120): у гостя замер уходит не на первом экране, а через 12 с в простое — меньше запросов при старте.
   const wait=typeof user!=='undefined'&&user?1500:12000;
   setTimeout(()=>{const go=()=>{void marketV149('sample',{task,device,ms:Math.max(0,Math.round(ms/10)*10),error}).catch(()=>{})};typeof requestIdleCallback==='function'?requestIdleCallback(go,{timeout:5000}):go()},wait);
- }catch{}
+ }catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
 }
 function timeMessagesV149(base,action){
  return async function(...args){
@@ -28,7 +28,7 @@ if(typeof PerformanceObserver!=='undefined')try{
  new PerformanceObserver(list=>{
   for(const e of list.getEntries())if(e.initiatorType==='img'&&e.name.includes('/storage/v1/')&&e.duration>0)sampleV149('photo',e.duration);
  }).observe({type:'resource',buffered:true});
-}catch{}
+}catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
 document.addEventListener('error',e=>{if(e.target?.matches?.('img[data-request-photo],img[data-offer-photo]'))sampleV149('photo',0,true)},true);
 addEventListener('error',e=>{if(e.message)sampleV149('app',0,true)});
 addEventListener('unhandledrejection',()=>sampleV149('app',0,true));
