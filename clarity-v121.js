@@ -57,11 +57,11 @@
     if (d.stage === 'selected') {
       const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
       if (!mine || theirs) return null;
-      return { label: buyer ? (ctx.service ? 'Подтвердить выполнение работы' : 'Подтвердить получение товара') : (ctx.service ? 'Работа начата' : 'Готов к передаче'), reason: 'Требуется подтверждение условий ' + (buyer ? 'продавцом' : 'покупателем'), next: { kind: 'terms', id: d.deal_id, label: 'Открыть условия' } };
+      return { label: buyer ? (ctx.service ? 'Работа принята — завершить сделку' : 'Получил — завершить сделку') : (ctx.service ? 'Работа начата' : 'Готов к передаче'), reason: 'Требуется подтверждение условий ' + (buyer ? 'продавцом' : 'покупателем'), next: { kind: 'terms', id: d.deal_id, label: 'Открыть условия' } };
     }
     if (!buyer) return null;
-    if (d.stage === 'agreed') return { label: ctx.service ? 'Подтвердить выполнение работы' : 'Подтвердить получение товара', reason: d.availability === 'expected' ? (d.overdue ? 'Срок поступления требует уточнения' : 'Ожидаем поступление товара') : (ctx.service ? 'Продавец ещё не начал работу' : 'Продавец готовит заказ'), next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
-    if (d.stage === 'started') return { label: 'Подтвердить выполнение работы', reason: 'Продавец выполняет работу', next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
+    if (d.stage === 'agreed') return { label: ctx.service ? 'Работа принята — завершить сделку' : 'Получил — завершить сделку', reason: d.availability === 'expected' ? (d.overdue ? 'Срок поступления требует уточнения' : 'Ожидаем поступление товара') : (ctx.service ? 'Продавец ещё не начал работу' : 'Продавец готовит заказ'), next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
+    if (d.stage === 'started') return { label: 'Работа принята — завершить сделку', reason: 'Продавец выполняет работу', next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
     return null;
   }
 
