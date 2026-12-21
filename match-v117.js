@@ -92,6 +92,12 @@
     const box = document.createElement('section');
     box.className = 'match-v117'; box.dataset.matchV117 = id; box.dataset.matchState = state;
     box.innerHTML = wishMarkup(id, data);
+    /* 164.3.15 (аудит, п. 046): подбор «Купить вместе» свёрнут, пока в нём нет приглашения или своей группы. */
+    if (!(data.invites || []).length && !data.my_group) {
+      const n = (data.groups || []).length + (data.wishes || []).length, open = old?.dataset.openV164 === '1';
+      box.dataset.foldV164 = ''; if (open) box.dataset.openV164 = '1';
+      box.insertAdjacentHTML('afterbegin', `<button type="button" class="fold-v164" data-action="fold164" aria-expanded="${open}"><b>Купить вместе</b><span>${n ? 'похожих: ' + n : 'собрать группу'}</span></button>`);
+    }
     if (old) { old.replaceWith(box); return; }
     const anchor = host.querySelector('.request-actions-v49') || host.querySelector('#requestOffers')?.previousElementSibling;
     if (anchor) anchor.before(box); else host.append(box);

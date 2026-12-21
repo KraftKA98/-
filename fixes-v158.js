@@ -130,4 +130,10 @@ gimmiCore.actions.on('report-v164', el => { try { openReport(el.dataset.type, el
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   window.gimmiActiveCheckV164 = check;
 })();
-
+/* 164.3.15 (аудит, п. 046): свёрнутые блоки экрана своего желания — «Активность желания», «Купить вместе». */
+gimmiCore.actions.on('fold164', el => {
+  const box = el.closest('[data-fold-v164]'); if (!box) return;
+  const open = box.dataset.openV164 !== '1';
+  if (open) box.dataset.openV164 = '1'; else delete box.dataset.openV164;
+  el.setAttribute('aria-expanded', String(open));
+});

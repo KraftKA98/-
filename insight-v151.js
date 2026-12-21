@@ -101,8 +101,8 @@
     if (host && host.dataset.insightV151 === id && host.isConnected) return;
     host?.remove();
     host = document.createElement('section');
-    host.className = 'insight-v151'; host.dataset.insightV151 = id; host.setAttribute('aria-labelledby', 'insightTitleV151');
-    host.innerHTML = `<div class="insight-head-v151"><h3 id="insightTitleV151">Активность желания</h3><button type="button" class="insight-refresh-v151" data-insight-refresh-v151 aria-label="Обновить статистику" title="Обновить">↻</button></div><div class="insight-body-v151" aria-busy="true"><div class="trust-skel-v151" aria-hidden="true"><i></i><i></i><i></i></div></div><p class="insight-foot-v151">Каждый продавец учитывается один раз на каждом шаге. Мы не показываем, кто смотрел или отказался.</p>`;
+    host.className = 'insight-v151'; host.dataset.insightV151 = id; host.dataset.foldV164 = ''; host.setAttribute('aria-labelledby', 'insightTitleV151');
+    host.innerHTML = `<button type="button" class="fold-v164" data-action="fold164" aria-expanded="false"><b>Активность желания</b><span>просмотры</span></button><div class="insight-head-v151"><h3 id="insightTitleV151">Активность желания</h3><button type="button" class="insight-refresh-v151" data-insight-refresh-v151 aria-label="Обновить статистику" title="Обновить">↻</button></div><div class="insight-body-v151" aria-busy="true"><div class="trust-skel-v151" aria-hidden="true"><i></i><i></i><i></i></div></div><p class="insight-foot-v151">Каждый продавец учитывается один раз на каждом шаге. Мы не показываем, кто смотрел или отказался.</p>`;
     tools.after(host);
     await paintFunnel(host, id, false);
   }
