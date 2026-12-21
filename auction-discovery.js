@@ -29,7 +29,7 @@ function rememberAuctionSummary(state){
 function auctionFeedBadgeMarkup(request){
  if(request.status!=='open'||request.is_hidden||!requestIsCurrent(request))return '';const summary=auctionFeedSummaries.get(request.id);if(!summary)return '';
  const phase=auctionFeedPhase(summary);
- return `<div class="feed-auction-badge" data-feed-auction="${esc(request.id)}"><b>${phase==='active'?'🔻 Идут торги':'Торги завершены'}</b><span>${summary.best_price==null?'Ставок пока нет':'Лучшая цена: '+money(summary.best_price)}</span>${phase==='active'?`<span class="small" data-feed-auction-clock="${esc(request.id)}">До конца: ${auctionTimeText(auctionRemaining(summary))}</span>`:'<span class="small">Покупатель выбирает продавца</span>'}</div>`;
+ return `<div class="feed-auction-badge" data-feed-auction="${esc(request.id)}"><b>${phase==='active'?uiIcon('hourglass')+'Идут торги':'Торги завершены'}</b><span>${summary.best_price==null?'Ставок пока нет':'Лучшая цена: '+money(summary.best_price)}</span>${phase==='active'?`<span class="small" data-feed-auction-clock="${esc(request.id)}">До конца: ${auctionTimeText(auctionRemaining(summary))}</span>`:'<span class="small">Покупатель выбирает продавца</span>'}</div>`;
 }
 function auctionFeedMatches(request,source){const filter=auctionFeedFilters[source];if(!filter?.only)return true;if(!requestIsCurrent(request))return false;const summary=auctionFeedSummaries.get(request.id);return auctionFeedPhase(summary)==='active'&&(!filter.soon||auctionRemaining(summary)<=86400000)}
 function setAuctionFeedFilter(source,key,value){
