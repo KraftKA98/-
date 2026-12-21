@@ -60,6 +60,7 @@
     "vitals_v164_test.sql",
     "chat_zip_api_v164_test.sql",
     "ops_quiet_log_v164_test.sql",
+    "ops_guard_v164_test.sql",
     "anon_rights_v164_test.sql",
     "unused_rpc_v164_test.sql"
   ],

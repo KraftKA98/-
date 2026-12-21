@@ -79,9 +79,11 @@
       const input = document.getElementById('wishInputV64');
       const text = input?.value.trim() || '';
       if (text) return window.submitWishBarV64({ preventDefault() {} });
-      if (!text && input && input.getBoundingClientRect().bottom < 0) {
-        input.scrollIntoView({ behavior: motionOn() ? 'smooth' : 'auto', block: 'center' });
-        setTimeout(() => input.focus({ preventScroll: true }), motionOn() ? 500 : 0);
+      /* 164.3.10 (аудит, п. 033): на главной один вход в создание желания — поле; кнопка «Хочу» ведёт к нему. */
+      if (!text && input && input.offsetParent) {
+        const away = input.getBoundingClientRect().bottom < 0 || input.getBoundingClientRect().top > innerHeight;
+        if (away) input.scrollIntoView({ behavior: motionOn() ? 'smooth' : 'auto', block: 'center' });
+        setTimeout(() => input.focus({ preventScroll: true }), away && motionOn() ? 500 : 0);
         return;
       }
     }

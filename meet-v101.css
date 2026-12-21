@@ -96,7 +96,6 @@
 .meet-pair-v101{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 
 /* Плитка на главной: во всю ширину под остальными путями, ниже и спокойнее основной */
-.home-paths-v32 .home-path-v32.meet-entry-v101{grid-column:1/-1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px;padding:16px 18px}
 .home-paths-v32 .meet-entry-v101 .home-line-v56{grid-row:1/3;margin:0;width:30px;height:30px}
 .home-paths-v32 .meet-entry-v101 .meet-icon-v101{width:30px;height:30px}
 .home-paths-v32 .meet-entry-v101 small{grid-column:2}
