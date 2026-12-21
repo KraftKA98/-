@@ -125,6 +125,11 @@
     if (!showsSame(x)) return '';
     return `<div title="Отдельные активные запросы, созданные кнопкой «Хочу то же» с этой карточки"><span class="lbl-v152">Хотят то же</span><b>${Number(x.n)}</b></div>`;
   }
+  /* 164.3.14 (аудит, п. 039): статус обработки, «почему» и место в очереди видит только продавец
+     (магазин или тот, кто уже делал предложения); гостю и покупателю — короткий значок с числом предложений. */
+  const sellerView = () => signedIn() && ((typeof profile !== 'undefined' && profile?.seller_type === 'business')
+    || (typeof offers !== 'undefined' && Array.isArray(offers) && offers.some(o => o.seller_id === me())));
+  const queueText = n => n ? `Предложений: <b>${n}</b> · твоё будет ${n + 1}-м` : 'Предложений пока нет — <b>твоё будет первым</b>';
   function dyn(r) {
     const mine = r.buyer_id === me(), x = info(r.id), cached = S.cards.has(r.id);
     const offered = !mine && typeof myOfferForRequest === 'function' && signedIn() && !!myOfferForRequest(r.id);
@@ -134,9 +139,10 @@
       return `<div class="wmid-v152"><span class="wslots-v152 muted">${S.failedAt ? 'Сведения недоступны <button class="mini-link" data-retry153>Повторить</button>' : 'Считаем предложения…'}</span></div>`;
     }
     const n = Math.max(0, Number(x.offers) || 0);
+    if (!sellerView()) return n ? `<div class="wmid-v152 wmid-lite-v164"><span class="wslots-v152 wcount-v164" title="Сколько продавцов уже ответили">${ic('check')}Предложений: <b>${n}</b></span></div>` : '';
     const slots = mine ? (n ? `Предложений: <b>${n}</b>` : 'Предложений пока нет')
       : offered ? `${ic('check')}Ты уже предложил цену · всего предложений: <b>${n}</b>`
-      : n ? `Предложений: <b>${n}</b> · твоё будет ${n + 1}-м` : 'Предложений пока нет — <b>твоё будет первым</b>';
+      : queueText(n);
     const factors = (x.factors || []).filter(f=>!String(f.t).includes('срочно') || urgentV149(r));
     const end = purchaseEndV149(r);
     const status = end && end < dayV149() ? 'Уточнить срок' :
@@ -166,6 +172,8 @@
     /* 159.4 · AUDIT-104: на телефоне «Хочу то же» уходит в «⋯» (кнопка в строке скрыта стилями), на компьютере — наоборот. */
     const sameItem = open ? `<button type="button" class="wmi-v152 wmi-same-v159" role="menuitem" data-same-v108="${id}">${ic('plus')}<span>Хочу то же</span></button>` : '';
     const hide = item('eyeoff', 'Скрыть из ленты', signedIn() && typeof hideDiscoveryRequest === 'function' ? `hideDiscoveryRequest('${id}',this)` : 'requireAuth()', ' data-hide-v152');
+    /* 164.3.14 (п. 039): у гостя меню «⋯» нет — «Хочу то же» и «Поделиться» есть в окне желания. */
+    if (!signedIn()) return `<div class="wacts-v152">${first}${same}</div>`;
     return `<div class="wacts-v152">${first}${same}${more([sameItem, later, share, hide].filter(Boolean))}</div>`;
   }
   const actsOf = actions;
@@ -187,13 +195,22 @@
       + `<div class="wish-top wtop-v152"><span class="pill-v152">${h(r.category || 'Другое')}</span>${mine ? '<span class="chip">Моё</span>' : ''}${status ? `<span class="chip">${h(status)}</span>` : ''}</div>`
       + `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" onclick="showRequest('${id}')">${h(r.title)}</button></h3>`
       + `<p class="wloc-v152"><span class="where-v152"><svg class="pin-v152" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>${h(r.city || 'Город не указан')}</span><span class="ago-v152"><svg class="clock-v152" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${h(ago(r.created_at))}</span></p>`
-      + `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b></div><div class="price-tools153">${heart(r)}<button type="button" aria-label="Поделиться" onclick="shareWish('${id}')">${ic('share')}</button></div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div></div>`
+      + `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b></div><div class="price-tools153">${heart(r)}${signedIn() ? `<button type="button" aria-label="Поделиться" onclick="shareWish('${id}')">${ic('share')}</button>` : ''}</div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div></div>`
       + `<div class="wphoto-v152">${typeof requestPhotosMarkup === 'function' ? requestPhotosMarkup(r, true) : ''}</div></div>`
       + (tags ? `<div class="wtags-v152">${tags}</div>` : '')
       + (html => `<div data-wdyn-v152="${id}" data-sig="${hash(html)}">${html}</div>`)(dyn(r))
       + (mine && typeof wishActivityMarkupV32 === 'function' ? wishActivityMarkupV32(r) : '')
       + (acts => `<div data-wact-v152="${id}" data-sig="${hash(acts)}">${acts}</div></article>`)(actsOf(r));
   }
+
+  /* 164.3.14 (п. 039): место в очереди — в окне «Предложить», а не на каждой карточке ленты. */
+  gimmiCore.hooks.on('offer:opened', ({ id }) => {
+    const form = document.querySelector('#modal form[onsubmit*="sendOffer"]'), x = info(id);
+    if (!form || !x || sellerView() || form.querySelector('.wqueue-v164')) return;
+    const p = document.createElement('p'); p.className = 'wqueue-v164 small muted';
+    p.innerHTML = queueText(Math.max(0, Number(x.offers) || 0));
+    form.prepend(p);
+  }, { order: 200, module: 'catalog-feed-v152' });
 
   /* ---------- Подмена карточки и порядок «по шансу» только в ленте желаний каталога ---------- */
   window.clearFeed153 = () => { S.rows = []; };
