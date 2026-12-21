@@ -591,3 +591,8 @@
 | 032 | сделано | Строка гарантий `.wish-trust-v164` под полем желания (`screens-v159.css`). |
 | 033 | сделано | `premium-v64.js` `wantV64`: на главной — фокус в поле желания. |
 | 047 | частично (шаг 1) | Одна подпись «Выбрать продавца» в `room-v161.js`, `index.src.html`, `seller-screens-v153.js`. |
+
+## J15 — 164.3.11 (партия 17)
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 289 | частично (шаг 1) | Миграция 20270111530000: `gimmi_reviews.replies`, `gimmi_review_reply`, `gimmi_review_extras`, id отзыва в `hochu_seller_reputation_v18`; модуль `review-reply-v164.js` (по требованию), точка `seller:shown`; тест `reviews_v164_test.sql`. |

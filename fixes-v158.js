@@ -108,6 +108,8 @@ gimmiCore.actions.on('seller-start-offer-v158', el => { try { openOffer(el.datas
 // 164.3.1 (п. 263): число оповещаемых продавцов — отдельным файлом, после блока «Готово».
 gimmiCore.hooks.on('request:published', ctx => gimmiCore.lazy('reach-v164.js', () => window.gimmiReachV164).then(f => f(ctx)).catch(e => gimmiCore.report('reach', 'reach-v164', e)), { module: 'reach-v164' });
 // 164.3.2 (п. 158, 286, 287): «Пожаловаться» на встречу, совместную покупку и отзыв — общая форма жалобы.
+/* ГИММИ 164.3.11 (аудит, п. 289): ответы продавца на отзывы — отдельным файлом, только при открытии профиля продавца. */
+gimmiCore.hooks.on('seller:shown', ctx => { if (typeof user !== 'undefined' && user) gimmiCore.lazy('review-reply-v164.js', () => window.gimmiReviewReplyV164).then(f => f(ctx)).catch(e => gimmiCore.report('review-reply', 'review-reply-v164', e)); }, { module: 'review-reply-v164' });
 gimmiCore.actions.on('report-v164', el => { try { openReport(el.dataset.type, el.dataset.id); } catch (e) { gimmiCore.report('report', 'fixes-v158', e); } });
 
 /* ГИММИ 164 (аудит, п. 136): после 30 дней без захода сайт просит войти заново. */
