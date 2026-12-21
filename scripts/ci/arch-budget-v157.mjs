@@ -42,6 +42,8 @@ const now = {
   setIntervals: count(/\bsetInterval\s*\(/g),
   emptyCatches: count(/catch\s*(?:\([^)]*\))?\s*\{\s*\}/g),
   inlineHandlers: (index.match(/\son[a-z]+="/g) || []).length + count(/\son(?:click|input|change|submit)=\\?["']/g),
+  // ГИММИ 164.2 (аудит, п. 130): значение из данных не подставляется в строку кода обработчика — только через data-атрибут.
+  escInHandlers: (index.match(/\son[a-z]+="[^"]{0,200}'\$\{esc\(/g) || []).length + count(/\son[a-z]+=\\?"[^"]{0,200}'\$\{esc\(/g),
   important: css.reduce((n, f) => n + (read(f).match(/!important/g) || []).length, 0),
   orphanModules: orphans.length,
   // ГИММИ 158 (AUDIT-129): новые счётчики — тоже только вниз.

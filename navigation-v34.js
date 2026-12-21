@@ -31,7 +31,6 @@ document.addEventListener('click',event=>{document.querySelectorAll('.card-menu-
 
 function openFullArchiveV34(){growthArchive={role:activityRoleV34,status:activityArchiveV34?'archive':'selected',search:'',offset:0};return openDealArchive(activityRoleV34,0)}
 
-function editWishV34(id,button){const stamp=accountStampV29();return workspaceBusy(button,async()=>{const s=await auctionRead(id);if(!accountCurrentV29(stamp)||!button.isConnected)return;if(s.status!=='none')throw Error('Условия желания зафиксированы торгами.');openRequestEditor(id)})}
 
 function captureCardsV34(host){return [...host.querySelectorAll('[data-offer-id]')].map(card=>({id:card.dataset.offerId,open:[...card.querySelectorAll('details')].map((d,i)=>d.open?i:-1).filter(i=>i>=0)}))}
 function restoreCardsV34(host,state){for(const row of state){const card=[...host.querySelectorAll('[data-offer-id]')].find(c=>c.dataset.offerId===row.id);if(card){const details=card.querySelectorAll('details');for(const i of row.open)if(details[i])details[i].open=true}}}

@@ -20,8 +20,8 @@ function dealProgress153(s){
  stage==='completed'?'':(['work_done','shipped','received'].includes(stage)?'Покупатель':stage==='ready'?'Участники сделки':'Продавец');
  return `<div class="panel153"><b>${esc(dealStageLabels[s.stage])}</b>${steps153(['Выбор','Условия',s.service?'Работа':'Подготовка',s.service?'Результат':'Отправка','Получение','Итог'],order.indexOf(stage))}
  ${actor?'<p class="small">Следующий шаг · '+actor+'</p>':''}
- <div class="actions153">${s.request_id?`<button class="btn ghost" onclick="showRequest('${esc(s.request_id)}')">Желание</button>`:''}
- ${s.offer_id?`<button class="btn ghost" onclick="openChat('${esc(s.offer_id)}')">Чат</button>`:''}</div></div>`;
+ <div class="actions153">${s.request_id?`<button class="btn ghost" data-id="${esc(s.request_id)}" onclick="showRequest(this.dataset.id)">Желание</button>`:''}
+ ${s.offer_id?`<button class="btn ghost" data-id="${esc(s.offer_id)}" onclick="openChat(this.dataset.id)">Чат</button>`:''}</div></div>`;
 }
 function roles153(id,seller){
  if(!/^[a-f0-9-]{36}$/i.test(id))return '';

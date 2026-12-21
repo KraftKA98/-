@@ -173,7 +173,7 @@ function priorityV149(r,a){
  });
  const best=Math.min(...scores.map(s=>s.value).filter(Number.isFinite));
  const winners=new Set(scores.filter(s=>s.value===best).map(s=>s.id));
- return {winners,html:`<label class="fieldlabel">Что для тебя важнее?<select class="field" onchange="priorities149.set('${esc(key)}',this.value);drawDetailedRequestOffers('${r.id}',$('requestOffers'))">
+ return {winners,html:`<label class="fieldlabel">Что для тебя важнее?<select class="field" data-key="${esc(key)}" onchange="priorities149.set(this.dataset.key,this.value);drawDetailedRequestOffers('${r.id}',$('requestOffers'))">
  ${[['','Без приоритета'],['sum','Ниже итог с доставкой'],['time','Быстрее передача'],['exact','Точное совпадение']].map(([k,v])=>`<option value="${k}" ${k===choice?'selected':''}>${v}</option>`).join('')}</select></label>
  ${choice?`<p class="small muted">${winners.size?'Выделены лучшие варианты среди полных данных.':'Для выбора пока не хватает подтверждённых условий.'} Сверь детали перед выбором.</p>`:''}`};
 }
