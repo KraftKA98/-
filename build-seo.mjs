@@ -13,7 +13,7 @@ import vm from 'node:vm';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 /* Адрес сайта. При переезде на свой домен меняется только эта строка (и og:url в index.src.html). */
-const SITE = 'https://kraftka98.github.io/-/';
+const SITE = (process.env.SITE_URL || JSON.parse(readFileSync(new URL('./site.config.json', import.meta.url), 'utf8')).site).replace(/\/?$/, '/'); // 164.3.28 (п. 110): адрес — из site.config.json
 const CHECK = process.argv.includes('--check');
 const LIMIT = 5000;
 

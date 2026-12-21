@@ -23,7 +23,7 @@ function shrink(kind, text, file) {
 
 // Адрес сайта. При переезде на свой домен измените только эту строку и запустите сборку заново:
 // адрес попадёт в теги превью, а для своего домена сборка создаст файл CNAME, который нужен GitHub Pages.
-const SITE = 'https://kraftka98.github.io/-/';
+const SITE = (process.env.SITE_URL || JSON.parse(readFileSync(new URL('./site.config.json', import.meta.url), 'utf8')).site).replace(/\/?$/, '/'); // 164.3.28 (п. 110): адрес — из site.config.json
 // Brand selectors need only the names. Load the model lists on first use.
 writeFileSync('model-keys-v138.js', ['car','phone'].map(kind => {
   const src = readFileSync(kind + '-model-data.js', 'utf8');
