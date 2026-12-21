@@ -165,7 +165,7 @@
     }
     const prior = document.getElementById('savingsV72');
     if (!count) { prior?.remove(); return; }
-    const html = `<strong>${saved > 0 ? 'Сэкономлено ' + money72(saved) : 'Сделки в пределах бюджета'}</strong><span class="small muted">${saved > 0 ? 'Разница между твоим бюджетом и ценой выбранных предложений' : 'Выбранные предложения не дешевле бюджета'} · сделок: ${count}</span>`;
+    const html = `<strong>Сделок: ${count}</strong><span class="small muted">${saved > 0 ? 'Выбранные предложения уложились в твой бюджет' : 'Выбранные предложения — в пределах бюджета'}</span>`;
     if (prior) { if (prior.dataset.key !== html) { prior.innerHTML = html; prior.dataset.key = html; } return; }
     const card = document.createElement('section');
     card.id = 'savingsV72';

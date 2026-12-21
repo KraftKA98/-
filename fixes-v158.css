@@ -42,7 +42,7 @@ label.growth-check{min-height:44px;align-items:center}
 label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
 
 /* AUDIT-136: поля ввода на телефоне — 16 px, иначе iOS увеличивает страницу при фокусе. */
-@media (max-width:760px){input.field,select.field,textarea.field,#homeFeedSearch,#homeCityV231,#homeMinV231,#homeMaxV231,#wishInputV64{font-size:16px}}
+@media (max-width:760px){input.field,select.field,textarea.field,#home .home-search .field,#homeFeedSearch,#homeCityV231,#homeMinV231,#homeMaxV231,#wishInputV64{font-size:16px}}
 
 /* AUDIT-099: ошибка входа под полем и кнопка «показать пароль». */
 .password-wrap-v158{position:relative}

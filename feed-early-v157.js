@@ -35,7 +35,6 @@
     painted = true;
     host.innerHTML = data.feed.rows.slice(0, 20).map(r => card(r, run.uid)).join('');
     host.setAttribute('aria-busy', 'true');
-    try { W.measure153?.('EarlyFeed', 1); } catch { /* замер не обязателен */ }
     try { performance.mark('gimmi-early-feed'); } catch { /* нет performance.mark */ }
   }
   run.promise.then(data => {

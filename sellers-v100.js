@@ -67,7 +67,7 @@
   function open() {
     const t = now(), id = me();
     return (typeof requests !== 'undefined' && Array.isArray(requests) ? requests : []).filter(row => row && row.status === 'open' && !row.is_hidden && !row.expired_at
-      && String(row.title || '').trim() && (!row.expires_at || Date.parse(row.expires_at) > t) && row.buyer_id !== id);
+      && String(row.title || '').trim() && (!row.expires_at || Date.parse(row.expires_at) > t) && (!id || row.buyer_id !== id));
   }
 
   const el = (name, text, className) => { const node = document.createElement(name); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
@@ -365,6 +365,8 @@
   /* Данные обновились — обновляем и страницу. */
   let queued = 0;
   const feed = document.getElementById('homeRequests');
+  /* №249: гостю лента приходит без id автора и может прийти позже первого показа страницы. */
+  document.addEventListener('gimmi:refreshed', () => { if (isOpen() && !queued) queued = setTimeout(() => { queued = 0; render(); }, 50); });
   if (feed) new MutationObserver(() => { if (isOpen() && !queued) queued = setTimeout(() => { queued = 0; render(); }, 400); }).observe(feed, { childList: true });
 
   if (location.hash === HASH || new URLSearchParams(location.search).has('prodavcam')) navigate('sellers');

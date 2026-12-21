@@ -30,7 +30,7 @@
     border:1px solid transparent;border-radius:var(--g-radius-md);background:var(--g-soft);color:var(--g-green);font:inherit;font-size:var(--fs-16);
     font-weight:var(--fw-semi);line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;white-space:nowrap;
     transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
-  .g-btn:focus-visible,.g-icon-btn:focus-visible,.g-chip:focus-visible,.g-seg>button:focus-visible{outline:3px solid var(--g-sage);outline-offset:2px}
+  .g-btn:focus-visible,.g-icon-btn:focus-visible,.g-chip:focus-visible,.g-seg>button:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
   .g-btn:disabled,.g-btn[aria-disabled=true]{opacity:.55;cursor:not-allowed}
   .g-btn--primary{background:var(--g-pine);color:#fff}
   .g-btn--primary:hover{background:var(--g-green-deep)}

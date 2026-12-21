@@ -41,6 +41,7 @@ function check(name, ok, detail = '') { if (ok) { passed += 1; console.log('  ok
 admin(`truncate gimi_meet_private.consents, gimi_meet_private.age_blocks; update gimi_meet_private.config set value = '${RULES}' where key = 'rules_version'`);
 admin('truncate gimi_meet_private.payments, gimi_meet_private.provider_events; truncate gimi_meet_private.meets cascade; truncate public.notifications; delete from auth.users;');
 admin(`update gimi_meet_private.config set value = 'test' where key = 'pay_mode'`);
+admin(`grant execute on function public.gimi_meet_test_pay_v102(text, uuid) to authenticated`); // на рабочей базе право отозвано (164.2), стенд выдаёт его сам
 const people = {};
 for (const name of ['author', 'org', 'p1', 'p2', 'p3', 'p4', 'p5', 'outsider']) {
   people[name] = admin(`with u as (insert into auth.users (email) values (${q(name + '@test.local')}) returning id) insert into public.profiles (id, display_name, phone) select id, ${q('Тест ' + name)}, '+79990000000' from u returning id`).split('\n')[0];

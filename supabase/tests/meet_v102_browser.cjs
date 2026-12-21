@@ -146,7 +146,8 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
 (async () => {
   if(!['127.0.0.1','localhost'].includes(env.PGHOST) && !env.PGHOST.startsWith('/'))throw Error('Нужен локальный стенд');
   if(admin('select count(*) from auth.users')!=='0')throw Error('Сначала подготовьте чистый стенд');
-  admin("insert into gimi_meet_private.config(key,value) values ('pay_mode','test'),('rules_version','2026-12-03'),('deposit_percent','30')");
+  admin("insert into gimi_meet_private.config(key,value) values ('pay_mode','test'),('rules_version','2026-12-03'),('deposit_percent','30') on conflict (key) do update set value = excluded.value");
+  admin("grant execute on function public.gimi_meet_test_pay_v102(text, uuid) to authenticated");
   check('тестовая база в режиме тестовой оплаты', admin(`select value from gimi_meet_private.config where key = 'pay_mode'`).replace(/"/g, '') === 'test');
   for (const name of ['author', 'org', 'p1', 'p2', 'p3', 'p4', 'link1', 'link2', 'kid', 'next1']) {
     people[name] = admin(`with u as (insert into auth.users (id,email) values (gen_random_uuid(),${q(name + '@test.local')}) returning id) insert into public.profiles (id, display_name) select id, ${q('Тест ' + name)} from u returning id`).split('\n')[0];
