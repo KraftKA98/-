@@ -50,6 +50,14 @@
     .wcard-v152 [data-wact-v152]{grid-row:6;grid-column:2/-1;margin-top:6px;width:max-content;max-width:100%;justify-self:end}
     /* Без строки «почему» (ещё считаем или своё желание) действие занимает всю ширину */
     .wcard-v152:not(:has(.wchance-v152)) [data-wact-v152]{grid-column:1/-1;width:auto}
+    /* 164.3.14 (п. 039): у гостя и покупателя число предложений стоит в одной строке с действием */
+    .wcard-v152 .wcount-v164{grid-row:6;grid-column:1;align-self:center;margin-top:6px}
+    .wcard-v152:has(.wcount-v164) [data-wact-v152]{grid-column:2/-1;width:max-content}
+    /* плотнее без строки статуса: карточка гостя на 390 px — не выше 150 px */
+    #catalogRequests>.wcard-v152:not(:has(.wchance-v152)){padding-block:8px}
+    .wcard-v152:not(:has(.wchance-v152)) .wtop-v152{margin-bottom:0}
+    .wcard-v152:not(:has(.wchance-v152)) :is([data-wact-v152],.wcount-v164){margin-top:2px}
+    .wcard-v152:has(.wcount-v164) [data-wact-v152]{margin-top:0}
     .wcard-v152:has(.wchance-v152[open]) .wchance-v152{grid-column:1/-1}
     .wcard-v152:has(.wchance-v152[open]) [data-wact-v152]{grid-row:7;grid-column:1/-1;width:auto}
     .wcard-v152 .wacts-v152 .same-v152{display:none}
@@ -64,6 +72,8 @@
   @container wcard-v159 (max-width:330px){
     .wcard-v152 .wchance-v152{grid-column:1/-1}
     .wcard-v152 [data-wact-v152]{grid-row:7;grid-column:1/-1;width:auto}
+    .wcard-v152 .wcount-v164{grid-column:1/-1}
+    .wcard-v152:has(.wcount-v164) [data-wact-v152]{grid-column:1/-1;width:auto}
   }
 
   /* Планшет и компьютер без колонки фильтров: карточки-строки — по две и больше в ряд */

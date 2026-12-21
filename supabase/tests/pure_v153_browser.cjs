@@ -10,6 +10,8 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
    const st=await S.openBrowser(browser,{origin,startAs:u,context:{permissions:[],isMobile:kind!=="firefox",hasTouch:kind!=="firefox",viewport:{width:390,height:844}}});
    const p=await st.open();
    await p.waitForFunction(()=>!!user);await p.evaluate(()=>refreshAll());
+   /* 164.3.14 (п. 039): статус на карточке видит продавец — на стенде включаем вид магазина */
+   await p.evaluate(()=>{profile.seller_type='business'});
    await p.evaluate(()=>navigate('catalog'));
    await p.waitForFunction(()=>document.querySelector('#catalogRequests .wchance-v152 summary b')?.textContent==='Уточнить срок');
    assert.match(await p.textContent('#catalogRequests .wchance-v152 summary b'),/Уточнить срок/);
