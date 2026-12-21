@@ -133,10 +133,10 @@
 /* 163 · Каталог: на телефоне у кнопки создания короткая подпись — нужна до первой отрисовки (кнопка в первом экране).
    Переключатель «Списком / Карта спроса», фильтр «Совместные покупки / Вместе дешевле» и подвал каталога — в catalog-v152.css. */
 @layer screens{
-  #catalogCreateV60 .cc-short-v163{display:none}
+  :is(#catalogCreateV60,#meet [data-meet-new-v101]) .cc-short-v163{display:none}
   @media (max-width:520px){
-    #catalogCreateV60 .cc-long-v163{display:none}
-    #catalogCreateV60 .cc-short-v163{display:inline}
+    :is(#catalogCreateV60,#meet [data-meet-new-v101]) .cc-long-v163{display:none}
+    :is(#catalogCreateV60,#meet [data-meet-new-v101]) .cc-short-v163{display:inline}
   }
   /* Самые узкие телефоны: заголовок и кнопка в одну строку — у кнопки остаётся только знак «＋» (подпись — в aria-label) */
   @media (max-width:374px){

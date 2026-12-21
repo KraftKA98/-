@@ -62,8 +62,8 @@ html[data-motion-v64="off"] .ticker-track-v64{flex-wrap:nowrap;white-space:nowra
 /* ---------- Каталог на телефоне: компактный верх и поиск под рукой ---------- */
 @media(max-width:700px){
   #catalog>.row.between{flex-wrap:nowrap;gap:10px;align-items:center}
-  #catalog .title-v76{font-size:22px;white-space:nowrap;min-width:0}
-  #catalog>.row.between>.btn{flex:none;padding:8px 10px;font-size:13px;white-space:nowrap;min-height:40px}
+  :is(#catalog,#meet) .title-v76{font-size:22px;white-space:nowrap;min-width:0}
+  :is(#catalog>.row.between,#meet .meet-head-v101)>.btn{flex:none;padding:8px 10px;font-size:13px;white-space:nowrap;min-height:40px}
   #catalog .catalog-tools-v37{position:sticky;top:var(--header-h-v77,58px);z-index:7;transition:background .25s,box-shadow .25s}
   #catalog .catalog-tools-v37.stuck-v77{margin-inline:-16px;padding:8px 16px;background:rgba(244,241,232,.9);-webkit-backdrop-filter:saturate(1.5) blur(18px);backdrop-filter:saturate(1.5) blur(18px);box-shadow:0 10px 24px -18px rgba(27,34,29,.5)}
 }
