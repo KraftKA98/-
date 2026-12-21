@@ -75,6 +75,9 @@ h2{font-size:22px;font-weight:750;letter-spacing:-.03em;line-height:1.15}@media 
 
 /* ---------- Поля ---------- */
 .field{background:rgba(255,253,248,.9);border:1px solid #d9d8c9;border-radius:16px;min-height:52px;padding:14px 16px;transition:border-color .2s,box-shadow .2s,background .2s}
+/* 164.3.23 (аудит, п. 008): у выпадающих списков — своя стрелка вместо системной */
+select.field,select.field:focus{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f4a3a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px 16px;padding-right:40px}
+select.field[multiple]{background-image:none;padding-right:16px}
 .field:hover{border-color:#c3c7b2}
 .field:focus,.field:focus-visible{outline:none;border-color:#6f8f78;box-shadow:0 0 0 4px rgba(111,143,120,.18);background:#fff}
 .fieldlabel{color:#4c574d;letter-spacing:.01em}
