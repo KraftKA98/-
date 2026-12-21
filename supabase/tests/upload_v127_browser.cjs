@@ -33,8 +33,8 @@ function png(w, h, [r, g, b]) {
 }
 const PHOTO = { name: 'Фото велосипеда.png', mimeType: 'image/png', buffer: png(160, 120, [40, 110, 80]) };
 const PDF = { name: 'Договор.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(40 * 1024, 32)]) };
-const BIG = { name: 'Архив с документами.zip', mimeType: 'application/zip', buffer: Buffer.alloc(9.5 * 1024 * 1024, 7) };
-const MID = { name: 'Чертежи.zip', mimeType: 'application/zip', buffer: Buffer.alloc(2 * 1024 * 1024, 5) };
+const BIG = { name: 'Архив с документами.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.alloc(9.5 * 1024 * 1024, 7) };
+const MID = { name: 'Чертежи.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.alloc(2 * 1024 * 1024, 5) };
 const LONG = { name: 'Оченьдлинноеназваниефайлабезпробеловкотороенедолжноломатьвёрсткуформысообщениянаузкомтелефоне_2026_12_24_итоговая_версия_исправленная.pdf', mimeType: 'application/pdf', buffer: PDF.buffer };
 
 /* ---------- Хранилище стенда: настоящий сервер для передачи файла ---------- */
@@ -208,8 +208,8 @@ async function flow(browser, mode) {
   console.log('  — недопустимые файлы');
   await attach(p, { name: 'virus.exe', mimeType: 'application/octet-stream', buffer: Buffer.alloc(2048, 1) }); v = await view(p);
   check(`${tag}: неподдерживаемый формат — понятная причина, строка не создаётся`, v.rows.length === 0 && /«virus\.exe» не добавлен: формат не поддерживается\. Можно прикрепить JPG, PNG, WebP, PDF, TXT, DOCX, XLSX или ZIP/.test(v.alert) && v.picked === 0, v);
-  await attach(p, { name: 'Огромный.zip', mimeType: 'application/zip', buffer: Buffer.alloc(10.6 * 1024 * 1024, 1) }); v = await view(p);
-  check(`${tag}: превышение размера — названы размер файла и предел 10 МБ`, v.rows.length === 0 && /«Огромный\.zip» не добавлен: размер 10,6 МБ — больше допустимых 10 МБ/.test(v.alert), v);
+  await attach(p, { name: 'Огромный.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.alloc(10.6 * 1024 * 1024, 1) }); v = await view(p);
+  check(`${tag}: превышение размера — названы размер файла и предел 10 МБ`, v.rows.length === 0 && /«Огромный\.docx» не добавлен: размер 10,6 МБ — больше допустимых 10 МБ/.test(v.alert), v);
   await attach(p, { name: 'пусто.txt', mimeType: 'text/plain', buffer: Buffer.alloc(0) }); v = await view(p);
   check(`${tag}: пустой файл — «файл пустой»`, v.rows.length === 0 && /«пусто\.txt» не добавлен: файл пустой/.test(v.alert), v);
   check(`${tag}: отказ объявляется экранному чтецу (role=alert), в хранилище ничего не ушло`, await p.evaluate(() => document.querySelector('.overlay.show [data-upload-alert-v127]').getAttribute('role') === 'alert') && store.posts.length === 0);
@@ -245,10 +245,10 @@ async function flow(browser, mode) {
   v = await view(p);
   check(`${tag}: файл передан один раз, объект и связь с сообщением — по одному, текст очищен`, store.posts.length === 1 && store.posts[0].stored && objs(a) === 1 && linked(chat) === 1 && v.body === '' && v.picked === 0, [store.posts, objs(a), linked(chat), v]);
   check(`${tag}: передача шла с ключом входа пользователя в заголовке, без перезаписи и без ключей в адресе`, store.posts[0].bearer && store.posts[0].upsert === 'false' && !store.posts[0].secretInUrl && store.posts[0].who === a.name, store.posts[0]);
-  check(`${tag}: путь файла — в папке отправителя и этого чата`, store.posts[0].name.startsWith(a.id + '/' + chat + '/') && /\.zip$/.test(store.posts[0].name), store.posts[0].name);
+  check(`${tag}: путь файла — в папке отправителя и этого чата`, store.posts[0].name.startsWith(a.id + '/' + chat + '/') && /\.docx$/.test(store.posts[0].name), store.posts[0].name);
   check(`${tag}: в переписке появилось сообщение с файлом`, await until(() => p.evaluate(name => [...document.querySelectorAll('.overlay.show .dm-file b')].some(el => el.textContent.includes(name)), BIG.name), 9000));
   /* Объявление ставится с задержкой 400 мс (чтобы чтец не перебивал сам себя), поэтому ждём его, а не читаем область сразу. */
-  check(`${tag}: объявлено об отправке`, w.live.some(t => /отправлено/.test(t)) || await until(async () => /Сообщение с файлом «Архив с документами\.zip» отправлено\./.test((await view(p)).live), 3000), [(await view(p)).live, w.live]);
+  check(`${tag}: объявлено об отправке`, w.live.some(t => /отправлено/.test(t)) || await until(async () => /Сообщение с файлом «Архив с документами\.docx» отправлено\./.test((await view(p)).live), 3000), [(await view(p)).live, w.live]);
 
   console.log('  — клавиатура');
   await p.focus(PICK);

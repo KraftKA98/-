@@ -4,6 +4,9 @@ function notificationActionMarkup(notice){
  if(notice.request_event==='request_expiring')return `<button class="btn" onclick="renewFromNoticeV143('${notice.id}',this)">Продлить желание</button>${notice.request_id?`<button class="btn ghost" onclick="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть</button>`:''}`;
  if(notice.request_event==='request_expired')return `<button class="btn ghost" onclick="openExpiredRequestNotification('${notice.id}')">Проверить актуальность</button>`;
  if(auctionNoticeEvents.has(notice.auction_event))return `<button class="btn ghost" onclick="openAuctionNotification('${notice.id}')">${notice.auction_event==='auction_ended_seller'?'Открыть моё предложение':'Открыть предложения'}</button>`;
+ /* №074: событие сделки ведёт в «Этапы сделки»; в переписку — только сообщения. */
+ const noticeDeal=notice.offer_id&&!/сообщени/i.test(notice.title||'')&&deals.find(d=>d.offer_id===notice.offer_id);
+ if(noticeDeal)return `<button class="btn ghost" data-action="notice-deal" data-deal="${noticeDeal.id}" data-notice="${notice.id}">Открыть сделку</button>`;
  return notice.offer_id?`<button class="btn ghost" onclick="goFromNotification('${notice.offer_id}','${notice.id}')">Открыть переписку</button>`:notice.request_id?`<button class="btn ghost" onclick="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть желание</button>`:'';
 }
 function upsertAuctionNoticeRequest(request){const item=requests.find(r=>r.id===request.id);if(item)Object.assign(item,request);else requests.push(request)}
@@ -54,3 +57,15 @@ async function openAuctionNotification(id){
  }catch(error){if(user?.id===owner)toast('Не удалось открыть итоги торгов: '+error.message)}
  finally{endAction('auction-notice:'+id)}
 }
+
+gimmiCore.actions.on('notice-deal',async el=>{
+ if(!user)return;
+ const stamp=accountStampV29(),{deal,notice}=el.dataset;
+ try{
+  const {error}=await db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',notice).eq('recipient_id',user.id);
+  if(error)throw error;
+ }catch(e){gimmiCore.report('notice-deal','auction-notifications',e)}
+ if(!accountCurrentV29(stamp))return;
+ closeModal();openDealFlow(deal);
+ loadNotifications().catch(e=>gimmiCore.report('notice-deal-reload','auction-notifications',e));
+});
