@@ -12,6 +12,7 @@ declare def text;
 begin
   select pg_get_functiondef(p.oid) into def from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'gimmi_ops_v151' and p.proname = 'run_task';
+  if position(new_line in def) > 0 then return; end if;  -- уже применено
   if position(old_line in def) = 0 then raise exception 'v164 п. 121: строка журнала в run_task не найдена'; end if;
   execute replace(def, old_line, new_line);
 end $do$;
