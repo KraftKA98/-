@@ -39,6 +39,7 @@
 .c156 th:first-child,.c156 td:first-child{text-align:left}
 .c156 td.wrap{white-space:normal;overflow-wrap:anywhere;text-align:left}
 .c156-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.c156-scroll{overflow-x:auto}.c156-scroll th,.c156-scroll td{padding:6px 10px;text-align:left;white-space:nowrap}
 .c156-row .btn{min-height:40px;padding:8px 14px}
 .c156-note{font-size:13px;color:var(--muted,#6f6a5f)}
 .c157-uhead{display:none}.c157-urow .c157-uname{display:grid;gap:2px}.c157-uid{font-size:13px;word-break:break-all}.c157-urow>[data-c156-card]{grid-column:1/-1}
@@ -59,7 +60,8 @@
 
   const SECTIONS = [['funnel', 'Воронка'], ['sources', 'Источники'], ['nps', 'Оценка ГИММИ'], ['users', 'Пользователи'], ['photos', 'Совпадения фото'], ['health', 'Здоровье'], ['flags', 'Функции'],
     /* CL2-ADM-02, 05 (157.9): ранний рынок */ ['concierge', 'Без предложений'], ['sellers', 'Продавцы'], ['retention', 'Удержание'],
-    /* ГИММИ 158 (AUDIT-110): North Star и ликвидность */ ['market', 'Рынок']];
+    /* ГИММИ 158 (AUDIT-110): North Star и ликвидность */ ['market', 'Рынок'],
+    /* 164.3.13 (аудит, п. 242): доход и затраты на активного пользователя — только владельцу */ ...(typeof isOwner !== 'undefined' && isOwner ? [['money', 'Доход и затраты']] : [])];
   const remember = s => { try { sessionStorage.setItem('gimmi_control_v156', s); } catch { /* без памяти */ } };
   const recall = () => { try { const v = sessionStorage.getItem('gimmi_control_v156'); return SECTIONS.some(x => x[0] === v) ? v : 'funnel'; } catch { return 'funnel'; } };
 
@@ -93,6 +95,7 @@
       else if (sec === 'sellers') html = sellers(await market('sellers'));
       else if (sec === 'retention') html = retention(await market('retention'));
       else if (sec === 'market') html = northStar(await db.rpc('gimmi_northstar_v158', { p_weeks: 8 }).then(({ data, error }) => { if (error) throw error; return data; }));
+      else if (sec === 'money') html = moneyView(await rpc('gimmi_money', 'get'));
       if (!alive(s, el)) return;
       el.innerHTML = html;
       if (sec === 'users') void search(root, false);
@@ -253,6 +256,11 @@
       catch (err) { say(err?.message || 'Не удалось сохранить'); }
       return;
     }
+    if (f.dataset.c156Form === 'money') {
+      try { el164(root, moneyView(await rpc('gimmi_money', 'set', { month: f.elements.month.value, infra_rub: Number(f.elements.infra.value || 0), ai_call_rub: Number(String(f.elements.ai.value || 0).replace(',', '.')) }))); say('Затраты сохранены'); }
+      catch (err) { say(gimmiCore.humanError(err)); }
+      return;
+    }
     if (f.dataset.c156Form === 'search') { const q = String(f.elements.q.value || '').trim(); if (q.length === 1) return say('Введи хотя бы 2 символа'); return search(root, false); } }
 
   /* ---------- AUD-064: совпадения фото ---------- */
@@ -392,6 +400,16 @@
     const rows = weeks.map(w => `<tr><td>${day(w.week)}</td><td>${num(w.wishes)}</td><td><b>${num(w.answered_24h)}</b> (${pct(w.answered_pct)})</td><td>${min(w.median_first_min)}</td><td>${w.offers_per_wish == null ? '—' : String(w.offers_per_wish).replace('.', ',')}</td><td>${pct(w.chosen_pct)}</td><td>${num(w.active_sellers)}</td><td>${num(w.returning_buyers)} из ${num(w.buyers)}</td></tr>`).join('');
     return `<section class="c156-card"><h3>North Star: желания с предложением за 24 часа</h3><p class="c156-note">Эта неделя: <b>${num(last.answered_24h)}</b> из ${num(last.wishes)} желаний получили предложение другого человека за сутки. Медиана до первого предложения — ${min(last.median_first_min)}. Неделя — с понедельника по Екатеринбургу. Скрытые желания и предложения самому себе не считаются.</p><div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Желаний</th><th>С предложением за 24 ч</th><th>Медиана до 1-го</th><th>Предложений на желание</th><th>Выбран продавец</th><th>Активные продавцы</th><th>Вернувшиеся покупатели</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
+  /* 164.3.13 (аудит, п. 242): доход и затраты на одного активного пользователя по месяцам. */
+  const cost164 = v => v == null ? '—' : Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽';
+  const el164 = (root, html) => { const b = body(root); if (b) b.innerHTML = html; };
+  function moneyView(d) {
+    const list = d?.months || [], cur = list[0] || {};
+    const rows = list.map(m => `<tr><td>${E(m.month)}</td><td>${num(m.active)}</td><td>${num(m.paying)}</td><td>${cost164(m.revenue_rub)}</td><td>${num(m.ai_calls)} · ${cost164(m.ai_rub)}</td><td>${cost164(m.infra_rub)}</td><td>${cost164(m.cost_rub)}</td><td>${cost164(m.revenue_per_active)}</td><td>${cost164(m.cost_per_active)}</td></tr>`).join('');
+    return `<section class="c156-card"><h3>Доход и затраты на активного пользователя</h3><p class="c156-note">Активный — тот, кто за месяц создал желание, предложение или написал сообщение. Выручка — оплаченные заказы тарифов за вычетом возвратов, тестовые оплаты не считаются. Затраты на ИИ — число обращений из журнала × цена одного обращения, которую ты вводишь ниже; затраты на серверы и сервисы — вводятся вручную.</p><div class="c156-scroll"><table class="c156-table"><thead><tr><th>Месяц</th><th>Активные</th><th>Платящие</th><th>Выручка</th><th>ИИ: обращений · ₽</th><th>Серверы и сервисы</th><th>Затраты всего</th><th>Выручка на активного</th><th>Затраты на активного</th></tr></thead><tbody>${rows || '<tr><td colspan="9">Данных пока нет</td></tr>'}</tbody></table></div></section>
+    <form class="c156-card" data-c156-form="money"><h3>Затраты за месяц</h3><div class="c156-row"><label>Месяц<input class="field" type="month" name="month" required value="${E(cur.month || '')}" max="${E(cur.month || '')}"></label><label>Серверы и сервисы, ₽<input class="field" type="number" name="infra" min="0" step="1" inputmode="decimal" value="${E(cur.infra_rub ?? 0)}"></label><label>Цена одного обращения к ИИ, ₽<input class="field" name="ai" inputmode="decimal" maxlength="10" value="${E(cur.ai_call_rub ?? 0)}"></label></div><button class="btn" type="submit">Сохранить</button></form>`;
+  }
+
   function retention(d) {
     const rows = (d?.cohorts || []).map(c => `<tr><td>${day(c.week)}</td><td>${num(c.users)}</td><td>${num(c.sellers)}</td><td>${c.w1}%</td><td>${c.w2}%</td><td>${c.w4}%</td><td>${c.s_w1 == null ? '—' : c.s_w1 + '% / ' + c.s_w4 + '%'}</td></tr>`).join('');
     return `<section class="c156-card"><h3>Удержание по неделе регистрации</h3><p class="c156-note">Доля людей, которые вернулись и что-то сделали (желание, предложение или сообщение) через 1, 2 и 4 недели после регистрации. Последние недели ещё не успели «дозреть».</p>${rows ? `<div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новых</th><th>Из них продавцов</th><th>Неделя 1</th><th>Неделя 2</th><th>Неделя 4</th><th>Продавцы: 1 / 4</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="c156-note">За 10 недель регистраций не было</p>'}</section>`;
