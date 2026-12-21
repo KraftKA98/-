@@ -210,10 +210,10 @@ async function flow(browser, mode) {
   await press(e, `${M} [data-team-step=ready]`, 500);
   check(`${tag}: первая кнопка только просит подтверждение, этап не меняется`, /Подтвердить: готов к передаче/.test(await e.locator(`${M} [data-team-step=ready]`).innerText()) && stage(A.deal) === 'agreed');
   await shot(e, `${pre}-10-employee-step`);
-  const buyerStage0 = notices(buyer, 'Обновлён этап сделки');
+  const buyerStage0 = notices(buyer, 'Магазин подготовил заказ');
   await e.locator(`${M} [data-team-step=ready]`).dblclick({ timeout: 8000 }).catch(() => {}); await e.waitForTimeout(2600);
   check(`${tag}: подтверждение (в том числе двойным нажатием) сохранило этап один раз`, stage(A.deal) === 'ready' && count('hochu_workspace_private.events', `deal_id = ${q(A.deal)} and stage = 'ready'`) === 1 && count('gimi_v120_private.history', `deal_id = ${q(A.deal)} and kind = 'prepared'`) === 1, stage(A.deal));
-  check(`${tag}: покупатель и владелец получили по одному уведомлению об этапе`, notices(buyer, 'Обновлён этап сделки') === buyerStage0 + 1 && notices(owner, 'Сотрудник обновил этап сделки') === 1);
+  check(`${tag}: покупатель и владелец получили по одному уведомлению об этапе`, notices(buyer, 'Магазин подготовил заказ') === buyerStage0 + 1 && notices(owner, 'Сотрудник обновил этап сделки') === 1);
   text = await modalText(e);
   check(`${tag}: на следующем этапе у сотрудника без задачи «выдача» отметок нет`, await e.locator(`${M} [data-team-step]`).count() === 0 && /На этом этапе отметок для ваших задач нет/.test(text), text);
   check(`${tag}: напрямую через API сотрудник не может выполнить чужую задачу, согласовать условия, отменить или подтвердить получение`, ['shipped', 'agree', 'cancel', 'received', 'completed'].every(step => !!team(anna, 'step', { deal_id: A.deal, step, revision: 99 }).error) && !!stepAs(anna, A.deal, 'shipped').error && stage(A.deal) === 'ready');
