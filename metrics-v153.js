@@ -7,7 +7,14 @@
   if(error)throw error;
   return data;
  }
+ /* ГИММИ 164 (аудит, п. 145): у гостей — каждое седьмое открытие, только четыре показателя скорости, без адреса и идентификаторов. */
+ const guestSample=Math.random()<0.15;
  const send=(metric,value)=>{
+  if(guestSample&&typeof user!=='undefined'&&!user&&!sent.has(metric)&&Number.isFinite(value)&&['LCP','INP','CLS','Load'].includes(metric)){
+   sent.add(metric);
+   db.rpc('gimmi_vitals',{p_metric:metric,p_value:Math.max(0,Math.min(60000,Math.round(value))),p_device:matchMedia('(pointer:coarse)').matches?'mobile':'desktop'}).then(r=>{if(r.error)gimmiCore.report('vitals','metrics-v153',r.error)},e=>gimmiCore.report('vitals','metrics-v153',e));
+   return;
+  }
   if(!owner||owner!==user?.id||sent.has(metric)||!Number.isFinite(value))return;
   sent.add(metric);
   rpc('sample',{metric,value:Math.max(0,Math.min(60000,Math.round(value))),device:matchMedia('(pointer:coarse)').matches?'mobile':'desktop'}).catch(()=>{});
