@@ -153,7 +153,8 @@ async function openMissingWishV138(id){
     await includeRequestsV138([id],valid);
     if(!valid())return;
     if(requests.some(r=>r.id===id))return showRequest(id);
-    toast('Желание недоступно.');
+    /* 164.3 (аудит, п. 040): вместо короткого всплывающего сообщения — окно с понятным выходом. */
+    modal({title:'Желание недоступно',body:'<p>Это желание закрыто, срок его показа истёк или автор его скрыл — открыть его по ссылке больше нельзя.</p><button class="btn block" type="button" data-action="missing-catalog-v164">Смотреть другие желания</button><button class="btn ghost block" type="button" data-action="missing-want-v164">Создать своё желание</button>'});
   }catch{if(valid())toast('Не удалось загрузить желание. Попробуй ещё раз.')}
 }
 function filterPayloadV138(source,f){
@@ -313,3 +314,6 @@ function previewCountV138(source,f,button,note){
     }catch{if(current())note.textContent='Количество уточним при открытии списка.'}
   },300);
 }
+
+gimmiCore.actions.on('missing-catalog-v164',()=>{closeModal();navigate('catalog')});
+gimmiCore.actions.on('missing-want-v164',()=>{closeModal();wantV64()});
