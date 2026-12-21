@@ -75,3 +75,34 @@
 @media(max-width:370px){#catalogRequests .respond149 button{font-size:11px;padding:2px}#catalogRequests .respond149 button:last-child{width:36px}}
 
 .crowd-card-v44>.wish-budget{display:none;--budget-label:"Бюджет за шт."}
+
+/* 164.3.10 (аудит, п. 031): сценарии — одна компактная строка вместо крупных плиток; «Я продавец» — светлая полоса. */
+#home .paths-v149{margin:14px 0 20px}
+#home .paths-v149 .home-paths-v32{display:flex;grid-template-columns:none;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px;scroll-padding:0 16px}
+#home .paths-v149 .home-paths-v32::-webkit-scrollbar{display:none}
+#home .paths-v149 .home-paths-v32 .home-path-v32,#home .paths-v149 .home-paths-v32 .home-path-v32:first-child{
+ display:inline-flex;flex:none;flex-direction:row;align-items:center;gap:8px;width:auto;min-height:44px;padding:0 15px 0 12px;
+ border-radius:999px;box-shadow:none;white-space:nowrap;background:var(--paper)
+}
+#home .paths-v149 .home-paths-v32 .home-line-v56{margin:0;width:20px;height:20px;background:none;box-shadow:none}
+#home .paths-v149 .home-paths-v32 svg{width:20px;height:20px}
+#home .paths-v149 .home-paths-v32 button strong{font-size:14px;font-weight:600;letter-spacing:0;white-space:nowrap}
+#home .paths-v149 .home-paths-v32 button small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#home .paths-v149 .seller-entry-v35{margin:10px 0 0}
+#home .paths-v149 .seller-entry-v35 .action-seller{
+ display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;border:1px solid #d8e3d6;border-radius:16px;
+ background:#edf3ea;color:#2f4a3a;box-shadow:none
+}
+#home .paths-v149 .seller-entry-v35 .action-seller:hover{background:#e1eadd}
+#home .paths-v149 .seller-entry-v35 .action-seller>span:not(.seller-entry-icon-v35){display:flex;flex:1;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0}
+#home .paths-v149 .seller-entry-v35 .action-seller strong{font-size:14px;font-weight:750;color:#2f4a3a}
+#home .paths-v149 .seller-entry-v35 .action-seller small{margin:0;font-size:13px;font-weight:400;color:#5f6b60}
+#home .paths-v149 .seller-entry-v35 .action-seller svg{width:20px;height:20px;color:#2f4a3a}
+html[data-theme-v78="dark"] #home .paths-v149 .seller-entry-v35>button{filter:none}
+@media(min-width:820px){
+ #home .paths-v149 .home-paths-v32{grid-template-columns:none;gap:10px;margin:0;padding:2px 0;flex-wrap:wrap}
+ #home .paths-v149 .home-paths-v32 .home-path-v32,#home .paths-v149 .home-paths-v32 .home-path-v32:first-child{min-height:48px;padding:0 18px 0 14px}
+ #home .paths-v149 .home-paths-v32 button small{position:static;width:auto;height:auto;clip-path:none;font-size:13px;font-weight:400}
+ #home .paths-v149 .seller-entry-v35{margin-top:10px}
+ #home .paths-v149 .seller-entry-v35 .action-seller{padding:0 18px}
+}

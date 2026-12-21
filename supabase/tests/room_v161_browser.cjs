@@ -1,7 +1,7 @@
 // ГИММИ 161 (AUDIT-156, DES-30, концепция «Комната сделки»): своё желание с предложениями — рабочее место.
 // Проверяем: предложения — строками (имя, доверие, последняя реплика, цена, «Дешевле всех»), прежние большие карточки
 // в списке спрятаны; строка открывает продавца нижним листом (телефон) или в правой панели (компьютер) — там та же
-// карточка предложения, переписка и «Выбрать этого продавца»; сообщение из листа уходит продавцу; Escape закрывает лист,
+// карточка предложения, переписка и «Выбрать продавца»; сообщение из листа уходит продавцу; Escape закрывает лист,
 // а не окно; «Сравнить» показывает таблицу на месте и ведёт к подробному сравнению; выбор продавца из листа создаёт
 // сделку, после выбора — прежний вид «Ты выбрал продавца»; на компьютере слева — «Мои желания».
 // У чужого желания и у желания без предложений «комнаты» нет. Только локальный стенд.
@@ -74,7 +74,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.waitForFunction(() => { const s = document.querySelector('.g-room-sheet'); return s && !s.getAnimations().some(a => a.playState === 'running'); }, null, { timeout: 5000 }).catch(() => {});
       const s = await sheetInfo(p); if (s) s.scrolled = s.scrollTop - before;
       check('строка открывает нижний лист продавца: прижат к низу экрана, полная карточка предложения внутри', s && s.pos === 'fixed' && s.bottom === 844 && s.top > 60 && s.card === o275, s);
-      check('в листе — переписка и «Выбрать этого продавца»; кнопка выбора одна', s && /Крылья и багажник/.test(s.msgs) && s.foot === 'Выбрать этого продавца' && !s.innerChoose, s);
+      check('в листе — переписка и «Выбрать продавца»; кнопка выбора одна', s && /Крылья и багажник/.test(s.msgs) && s.foot === 'Выбрать продавца' && !s.innerChoose, s);
       check('фокус переходит в лист, окно под листом не прокручивается', s && s.focusIn && s.scrolled === 0, s);
       await p.fill('.g-room-send textarea', 'Можно посмотреть в субботу? ' + n);
       await p.click('.g-room-send [type=submit]');
@@ -140,7 +140,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('три колонки: желания · предложения · карточка желания', lay.order && lay.width > 1180, lay);
       await p.locator('.g-room-row').first().click();
       const s = await sheetInfo(p);
-      check('продавец открывается в правой панели вместо карточки желания (не поверх окна)', s && s.pos !== 'fixed' && s.statusHidden && s.foot === 'Выбрать этого продавца', s);
+      check('продавец открывается в правой панели вместо карточки желания (не поверх окна)', s && s.pos !== 'fixed' && s.statusHidden && s.foot === 'Выбрать продавца', s);
       await p.click('.g-room-x');
       const back = await p.evaluate(() => getComputedStyle(document.querySelector('.wish-side-v157 > .next-step-v58')).display !== 'none');
       check('закрыл продавца — снова видна карточка желания со статусом', back);
@@ -177,7 +177,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       // как и с кнопки в карточке — сначала окно «Проверь общую стоимость»
       await p.waitForFunction(() => /Провер/.test(document.querySelector('#modal .modalhead')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
       const confirmHead = await p.evaluate(() => ({ head: document.querySelector('#modal .modalhead')?.textContent.trim(), lock: document.getElementById('modal').classList.contains('wish-2col-v157') }));
-      check('«Выбрать этого продавца» в листе ведёт к прежней проверке стоимости, лист не мешает окну', /Провер/.test(confirmHead.head || '') && !confirmHead.lock, confirmHead);
+      check('«Выбрать продавца» в листе ведёт к прежней проверке стоимости, лист не мешает окну', /Провер/.test(confirmHead.head || '') && !confirmHead.lock, confirmHead);
       await p.click('#modal [data-main-action-v51]');
       await p.waitForFunction(id => db.from('deals').select('id').eq('offer_id', id).then(r => (r.data || []).length === 1), o24, { timeout: 15000 }).catch(() => {});
       /* На стенде полное обновление (refreshAll) падает на правах схемы auth и возвращает прежний снимок данных — дожидаемся его конца

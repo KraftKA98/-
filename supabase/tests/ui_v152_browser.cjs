@@ -41,6 +41,20 @@ async function scenario(browser, kind, tag, viewport) {
     return { t: el.textContent.trim(), hy: cs.hyphens || cs.webkitHyphens, split };
   }));
   check(`${T}: главная — слова в плитках целые, автоперенос выключен`, tiles.some(x => /Совместные покупки/.test(x.t)) && tiles.every(x => x.hy === 'manual' && !x.split.length), tiles);
+  /* 164.3.10 (аудит, п. 031–033): сценарии строкой, гарантии под полем, «Хочу» в навигации ведёт к полю */
+  const home164 = await page.evaluate(async () => {
+    const box = document.querySelector('#home .paths-v149').getBoundingClientRect();
+    const names = [...document.querySelectorAll('#home .home-paths-v32 strong')].map(x => x.textContent.trim());
+    const trust = document.querySelector('.wish-trust-v164');
+    document.getElementById('wishInputV64').value = ''; document.activeElement?.blur?.();
+    window.wantV64(); await new Promise(r => setTimeout(r, 900));
+    return { h: Math.round(box.height), w: innerWidth, names, trust: trust?.textContent || '', trustShown: !!trust?.offsetParent,
+      focus: document.activeElement?.id || '', form: !!document.querySelector('.overlay.show') };
+  });
+  check(`${T}: главная — блок сценариев компактный, плитки «Покупка» нет`, !home164.names.includes('Покупка') && home164.names.includes('Совместные покупки') && home164.h <= (home164.w < 820 ? 120 : 140), home164);
+  check(`${T}: главная — под полем желания строка гарантий`, home164.trustShown && /Бесплатно/.test(home164.trust) && /Телефон скрыт/.test(home164.trust), home164);
+  check(`${T}: главная — «Хочу» в навигации ставит курсор в поле, вторая форма не открывается`, home164.focus === 'wishInputV64' && !home164.form, home164);
+  await page.evaluate(() => { document.activeElement?.blur?.(); scrollTo(0, 0); });
   if (SHOTS) await page.locator('#home .paths-v149').screenshot({ path: path.join(SHOTS, `ui-${kind}-${tag}-home.png`) }).catch(() => {});
 
   /* «Идём вместе»: плашки и переходы */
