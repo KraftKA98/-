@@ -9,5 +9,4 @@
   :where(input,select,textarea).field,#wishInputV64,.g-input,.g-field :where(input,select,textarea){border-color:color-mix(in srgb,var(--g-muted) 72%,var(--g-line))}
   /* № 029: заголовки без одиночных слов в последней строке. */
   :where(h1,h2,h3,.wtitle-v152,.g-wish-title){text-wrap:balance}
-  :where(p,.social-intro,.hero-copy){text-wrap:pretty}
 }
