@@ -6,7 +6,7 @@
   /* № 003: значки статуса переносятся только по словам. */
   .chip,.state-chip-v121,.g-chip,.state-who-v121{overflow-wrap:normal;word-break:normal;hyphens:manual}
   /* № 023: граница полей ввода различима (контраст к фону не ниже 3:1). */
-  :where(input,select,textarea).field,#wishInputV64,.g-input,.g-field :where(input,select,textarea){border-color:var(--g-field-line,#7c8c7e)}
+  :where(input,select,textarea).field,#wishInputV64,.g-input,.g-field :where(input,select,textarea){border-color:color-mix(in srgb,var(--g-muted) 72%,var(--g-line))}
   /* № 029: заголовки без одиночных слов в последней строке. */
   :where(h1,h2,h3,.wtitle-v152,.g-wish-title){text-wrap:balance}
   :where(p,.social-intro,.hero-copy){text-wrap:pretty}

@@ -102,4 +102,4 @@ mark{background:var(--mark);color:inherit;padding:0 3px;border-radius:4px}
 }
 
 /* Аудит № 004: логотип в тёмной теме документов виден. */
-html[data-theme="dark"] .doc-top .back svg g[fill="#1b221d"]{fill:var(--ink)}html[data-theme="dark"] .doc-top .back svg path.b{fill:#6f9a7d}
+html[data-theme="dark"] .doc-top .back svg g[fill="#1b221d"]{fill:var(--ink)}html[data-theme="dark"] .doc-top .back svg path.b{fill:#86a58c}

@@ -8,7 +8,7 @@ if(!get('robots.txt').includes('Sitemap: '+base+'sitemap.xml')||!urls.includes(b
 if(new Set(urls).size!==urls.length)errors.push('Дубли адресов в sitemap');
 for(const url of urls){
   const f=pathOf(url), fail=what=>errors.push(f+' · '+what);
-  if(!url.startsWith(base)||! /^(index\.html|(category|wish|guide|prodavcam|biznesu)\/[\w/-]*index\.html|(terms|docs|privacy|consent|prohibited|posting-rules|rules|recommendations)\.html)$/.test(f)){fail('Непубличный адрес');continue}
+  if(!url.startsWith(base)||! /^(index\.html|(category|wish|guide|prodavcam|biznesu)\/[\w/-]*index\.html|(terms|docs|privacy|consent|prohibited|posting-rules|rules|recommendations|publicity|claims)\.html)$/.test(f)){fail('Непубличный адрес');continue}
   if(!existsSync(f)){fail('Файл отсутствует');continue}
   const html=get(f), head=html.split('</head>')[0];
   const meta=k=>head.match(new RegExp('(?:name|property)="'+k+'" content="([^"]+)"','i'))?.[1];

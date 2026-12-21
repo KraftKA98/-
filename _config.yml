@@ -30,6 +30,7 @@ exclude:
   - "REQUEST_QUESTIONS.md"
   - "SAVED_SEARCHES.md"
   - "SAVED_SELLERS.md"
+  - "SECURITY.md"
   - "SECURITY_V133.md"
   - "archive/"
   - "audit/"
