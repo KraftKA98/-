@@ -82,7 +82,7 @@
 .wchance-v152>summary:focus-visible{outline:2px solid var(--forest,var(--g-green));outline-offset:2px}
 .wchance-v152>summary b{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums}
 .why-l-v152{color:var(--muted,#6a776c);font-size:13px;font-weight:600}
-.wchance-v152>summary .ic-v152{width:16px;height:16px;color:var(--muted,#6a776c);transition:transform .2s}
+.wchance-v152>summary .ic-v152{width:16px;height:16px;color:var(--muted,#6a776c);transition:transform var(--motion-base)}
 .wchance-v152[open]>summary .ic-v152{transform:rotate(180deg)}
 .ring-v152{width:32px;height:32px;transform:rotate(-90deg)}
 .ring-v152 circle{fill:none;stroke-width:4}
@@ -146,7 +146,7 @@
 .hex-v152{--w:calc(100% / (var(--cols) + .5));width:100%;max-width:820px;padding:4px 0 calc(100% / (var(--cols) + .5) * .29)}
 .hexrow-v152{display:flex;margin-bottom:calc(-100% / (var(--cols) + .5) * .2887)}
 .hexrow-v152.odd>:first-child{margin-left:calc(100% / (var(--cols) + .5) / 2)}
-.hexcell-v152{--p:30%;position:relative;flex:0 0 var(--w);width:var(--w);aspect-ratio:1/1.1547;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:18px 14px;border:0;background:#b9c9b0;background:color-mix(in srgb,var(--forest,var(--g-green)) var(--p),#e9efe0);color:var(--ink,#26362e);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transform:scale(.95);cursor:pointer;font:inherit;text-align:center;transition:transform .18s,filter .18s}
+.hexcell-v152{--p:30%;position:relative;flex:0 0 var(--w);width:var(--w);aspect-ratio:1/1.1547;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:18px 14px;border:0;background:#b9c9b0;background:color-mix(in srgb,var(--forest,var(--g-green)) var(--p),#e9efe0);color:var(--ink,#26362e);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transform:scale(.95);cursor:pointer;font:inherit;text-align:center;transition:transform var(--motion-base),filter var(--motion-base)}
 .hexcell-v152.dark{color:var(--g-paper)}
 .hexcell-v152:hover{transform:scale(.99);filter:brightness(1.04)}
 .hexcell-v152:focus-visible{outline:none;filter:drop-shadow(0 0 0 #000) brightness(1.12);transform:scale(1)}
@@ -180,7 +180,7 @@
    (164: подвал каталога убран — уведомление о рекомендательных технологиях в подвале главной и строкой .g-rec-entry при прямом входе.) */
 .cview-v163{display:inline-flex;flex:none;gap:2px;margin-left:auto;padding:2px;border-radius:14px;background:rgba(227,234,215,.75);border:1px solid rgba(47,74,58,.06)}
 .cview-v163[hidden]{display:none}
-.cview-v163 button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:11px;background:none;color:#6a776b;cursor:pointer;transition:background .2s,color .2s}
+.cview-v163 button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:11px;background:none;color:#6a776b;cursor:pointer;transition:background var(--motion-base),color var(--motion-base)}
 .cview-v163 button[aria-pressed="true"]{background:var(--paper,#fffdf8);color:var(--forest,#2f4a3a);box-shadow:var(--shadow-1,0 1px 3px rgba(31,51,39,.14))}
 .cview-v163 button:focus-visible{outline:3px solid #2f4a3a;outline-offset:2px}
 .cview-v163 .ic-v152{width:20px;height:20px}

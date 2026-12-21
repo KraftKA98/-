@@ -34,13 +34,13 @@
   /* Страница желания: блок «что сейчас и чей шаг» — большая рамка */
   .g-frame{--g-fr-len:44px;box-shadow:none;
     /* «Сборка» уголков при смене этапа — 250 мс (один блок на странице желания) */
-    transition:--g-fr-tl .25s ease,--g-fr-tr .25s ease,--g-fr-br .25s ease,--g-fr-bl .25s ease}
+    transition:--g-fr-tl var(--motion-base) ease,--g-fr-tr var(--motion-base) ease,--g-fr-br var(--motion-base) ease,--g-fr-bl var(--motion-base) ease}
 
   /* Путь желания: четыре шага, собранные — цветом уголков; текущий — жирным, золотая точка — если шаг твой */
   /* Одна строка и на 320 px: ширина шага — по короткой подписи, полосы заполняют строку */
   .g-steps{list-style:none;margin:0 0 8px;padding:0;display:flex;gap:8px}
   .g-steps li{flex:1 1 auto;display:grid;align-content:start;gap:4px;min-width:0;font-size:var(--fs-13,13px);line-height:1.25;color:#5f6b60;overflow-wrap:normal}
-  .g-steps li::before{content:'';height:4px;border-radius:2px;background:#dfe5da;transition:background-color .25s ease}
+  .g-steps li::before{content:'';height:4px;border-radius:2px;background:#dfe5da;transition:background-color var(--motion-base) ease}
   .g-steps li.is-done:nth-child(odd)::before{background:#2f4a3a}
   .g-steps li.is-done:nth-child(even)::before{background:#86a58c}
   .g-steps li[aria-current="step"]{color:#1b221d;font-weight:750}

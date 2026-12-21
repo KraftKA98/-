@@ -1,8 +1,8 @@
 /* ГИММИ 151 (CL-042): желание голосом — мастер, живая волна и кнопки микрофона. */
 .wv-lock-v151 body{overflow:hidden}
 .wv-v151{position:fixed;inset:0;z-index:31;display:flex;align-items:flex-end;justify-content:center}
-.wv-backdrop-v151{position:absolute;inset:0;background:rgba(20,30,24,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .22s var(--ease)}
-.wv-sheet-v151{position:relative;width:min(560px,100%);max-height:min(92vh,92dvh);overflow:auto;overscroll-behavior:contain;background:var(--card,var(--g-paper));border-radius:28px 28px 0 0;box-shadow:var(--shadow-3);padding:16px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(24px);opacity:0;transition:transform .3s var(--ease),opacity .22s var(--ease)}
+.wv-backdrop-v151{position:absolute;inset:0;background:rgba(20,30,24,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity var(--motion-base) var(--ease)}
+.wv-sheet-v151{position:relative;width:min(560px,100%);max-height:min(92vh,92dvh);overflow:auto;overscroll-behavior:contain;background:var(--card,var(--g-paper));border-radius:28px 28px 0 0;box-shadow:var(--shadow-3);padding:16px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(24px);opacity:0;transition:transform var(--motion-slow) var(--ease),opacity var(--motion-base) var(--ease)}
 .wv-v151.in .wv-backdrop-v151{opacity:1}
 .wv-v151.in .wv-sheet-v151{transform:none;opacity:1}
 @media (min-width:700px){.wv-v151{align-items:center}.wv-sheet-v151{border-radius:28px;padding:20px 24px 24px}}
@@ -15,7 +15,7 @@
 /* слушаю: орб с кольцами по громкости и волна */
 .wv-listen-v151{text-align:center;padding:6px 0 2px}
 .wv-orb-v151{--l:var(--lvl,0);position:relative;width:132px;height:132px;margin:22px auto 22px;display:grid;place-items:center}
-.wv-orb-v151 i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(134,165,140,.38),rgba(134,165,140,0) 70%);transform:scale(calc(.62 + var(--l) * .7));transition:transform .12s linear}
+.wv-orb-v151 i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(134,165,140,.38),rgba(134,165,140,0) 70%);transform:scale(calc(.62 + var(--l) * .7));transition:transform var(--motion-fast) linear}
 .wv-orb-v151 i:nth-child(2){inset:14px;background:radial-gradient(circle,rgba(201,162,90,.28),rgba(201,162,90,0) 70%);transform:scale(calc(.7 + var(--l) * .5))}
 .wv-orb-v151 i:nth-child(3){inset:-8px;border:1.5px solid rgba(47,74,58,.16);background:none;transform:scale(calc(.86 + var(--l) * .2))}
 .wv-core-v151{position:relative;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;color:var(--g-paper);background:linear-gradient(150deg,#4b6b57,var(--forest,var(--g-green)));box-shadow:0 12px 30px -10px rgba(31,51,39,.6),inset 0 1px 0 rgba(255,255,255,.25)}
@@ -27,7 +27,7 @@
 .wv-v151.speaking:not(.metered) .wv-orb-v151 i{animation-duration:.9s}
 @keyframes wv-breathe-v151{0%,100%{transform:scale(.7);opacity:.7}50%{transform:scale(1.08);opacity:1}}
 .wv-wave-v151{display:flex;justify-content:center;align-items:center;gap:4px;height:34px;margin:2px 0 4px}
-.wv-wave-v151 b{width:5px;height:30px;border-radius:3px;background:linear-gradient(var(--g-sage),var(--forest,var(--g-green)));transform:scaleY(var(--b,.15));transition:transform .1s linear}
+.wv-wave-v151 b{width:5px;height:30px;border-radius:3px;background:linear-gradient(var(--g-sage),var(--forest,var(--g-green)));transform:scaleY(var(--b,.15));transition:transform var(--motion-fast) linear}
 .wv-v151:not(.metered) .wv-wave-v151 b{animation:wv-bar-v151 1.2s ease-in-out infinite}
 .wv-v151:not(.metered) .wv-wave-v151 b:nth-child(odd){animation-delay:.2s}
 .wv-v151:not(.metered) .wv-wave-v151 b:nth-child(3n){animation-delay:.45s}
@@ -49,7 +49,7 @@
 .wv-heard-v151 span{color:var(--muted)}
 .wv-got-v151{margin:4px 0 8px;font-size:16px;color:var(--muted);font-weight:600}
 .wv-chips-v151{display:flex;flex-wrap:wrap;gap:8px}
-.wv-chip-v151{display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:100%;padding:8px 12px;border-radius:16px;border:1px solid var(--line);background:var(--card,#fff);box-shadow:var(--shadow-1);text-align:left;cursor:pointer;font:inherit;color:var(--ink);transition:transform .2s var(--spring),border-color .2s var(--ease);animation:wv-pop-v151 .35s var(--spring) both}
+.wv-chip-v151{display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:100%;padding:8px 12px;border-radius:16px;border:1px solid var(--line);background:var(--card,#fff);box-shadow:var(--shadow-1);text-align:left;cursor:pointer;font:inherit;color:var(--ink);transition:transform var(--motion-base) var(--spring),border-color var(--motion-base) var(--ease);animation:wv-pop-v151 .35s var(--spring) both}
 .wv-chip-v151:hover{border-color:var(--g-sage);transform:translateY(-1px)}
 .wv-chip-v151 small{font-size:11px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .wv-chip-v151 b{font-size:16px;font-weight:600;overflow-wrap:anywhere}
@@ -71,7 +71,7 @@
 .wv-safe-v151{margin:10px 0 0;font-size:13px;color:var(--muted);text-align:center}
 
 /* кнопки микрофона */
-.wv-barmic-v151{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid rgba(47,74,58,.14);background:var(--milk-2,var(--g-milk));color:var(--forest,var(--g-green));display:grid;place-items:center;cursor:pointer;transition:transform .2s var(--spring),background .2s var(--ease)}
+.wv-barmic-v151{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid rgba(47,74,58,.14);background:var(--milk-2,var(--g-milk));color:var(--forest,var(--g-green));display:grid;place-items:center;cursor:pointer;transition:transform var(--motion-base) var(--spring),background var(--motion-base) var(--ease)}
 .wv-barmic-v151:hover{background:var(--moss,var(--g-moss));transform:scale(1.05)}
 .wv-formmic-v151{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 12px;padding:11px 14px;border-radius:16px;border:1px dashed rgba(47,74,58,.3);background:var(--milk-2,var(--g-milk));color:var(--forest,var(--g-green));font:inherit;font-weight:750;cursor:pointer}
 .wv-formmic-v151:hover{background:var(--moss,var(--g-moss))}

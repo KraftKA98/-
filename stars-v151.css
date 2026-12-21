@@ -3,7 +3,7 @@
 .sv151-ic circle{fill:var(--g-sage);stroke:var(--forest,var(--g-green));stroke-width:1.2}
 
 /* Плашка на карточке своего желания */
-.sv151-plaque{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;width:100%;margin:10px 0 2px;padding:8px 12px 8px 10px;border-radius:14px;border:1px dashed var(--sage,var(--g-sage-soft));background:linear-gradient(135deg,rgba(227,234,215,.55),rgba(255,253,248,.4));color:var(--forest,var(--g-green));font:600 13px/1.35 Manrope,system-ui,sans-serif;text-align:left;cursor:pointer;transition:background .2s var(--ease,ease),border-color .2s}
+.sv151-plaque{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;width:100%;margin:10px 0 2px;padding:8px 12px 8px 10px;border-radius:14px;border:1px dashed var(--sage,var(--g-sage-soft));background:linear-gradient(135deg,rgba(227,234,215,.55),rgba(255,253,248,.4));color:var(--forest,var(--g-green));font:600 13px/1.35 Manrope,system-ui,sans-serif;text-align:left;cursor:pointer;transition:background var(--motion-base) var(--ease,ease),border-color var(--motion-base)}
 .sv151-plaque:hover{background:var(--moss,var(--g-moss));border-color:var(--forest,var(--g-green))}
 .sv151-plaque:focus-visible{outline:2px solid var(--forest,var(--g-green));outline-offset:2px}
 .sv151-plaque[data-role="member"]{border-style:solid}

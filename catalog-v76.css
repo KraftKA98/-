@@ -11,7 +11,7 @@
 .smart-v76{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:12px -16px 4px;padding:2px 16px}
 .smart-v76::-webkit-scrollbar{display:none}
 .smart-v76[hidden]{display:none}
-.chip-v76,.pill-v76{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;white-space:nowrap;transition:background .25s,color .25s,box-shadow .25s,transform .25s var(--spring);-webkit-tap-highlight-color:transparent}
+.chip-v76,.pill-v76{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;white-space:nowrap;transition:background var(--motion-base),color var(--motion-base),box-shadow var(--motion-base),transform var(--motion-base) var(--spring);-webkit-tap-highlight-color:transparent}
 .chip-v76{background:#ecefe2;color:#4d5b4c;border:0}
 .chip-v76[aria-pressed="true"]{background:linear-gradient(160deg,#48705a,#22382b);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 20px -12px rgba(31,51,39,.75)}
 .pill-v76{background:#e3ead7;color:#2f4a3a;border:1px solid #bccab0}
@@ -34,7 +34,7 @@
 .map-axis-y-v76{text-align:right;padding-right:4px;max-width:88px}
 .map-cell-v76{aspect-ratio:1;display:grid;place-items:center;min-width:0;padding:0;border:0;border-radius:18px;background:var(--mist);cursor:pointer}
 .map-cell-v76:disabled{cursor:default;opacity:.6}
-.map-cell-v76 i{display:grid;place-items:center;border-radius:50%;background:linear-gradient(160deg,#48705a,#22382b);color:#fff;font-style:normal;font-weight:750;font-size:12px;font-variant-numeric:tabular-nums;transition:width .5s var(--spring),height .5s var(--spring),box-shadow .25s}
+.map-cell-v76 i{display:grid;place-items:center;border-radius:50%;background:linear-gradient(160deg,#48705a,#22382b);color:#fff;font-style:normal;font-weight:750;font-size:12px;font-variant-numeric:tabular-nums;transition:width .5s var(--spring),height .5s var(--spring),box-shadow var(--motion-base)}
 .map-cell-v76.zero{background:#f8f1dc}
 .map-cell-v76.zero i{background:#e0a243;color:var(--graphite)}
 @media(hover:hover){.map-cell-v76:not(:disabled):hover i{box-shadow:0 0 0 4px #fff,var(--shadow-2)}}

@@ -31,7 +31,7 @@
 .meet-list-v101>.empty{text-align:center}
 .meet-list-v101>.empty h3{margin:0 0 6px;color:var(--graphite)}
 .meet-list-v101>.empty .btn{margin-top:12px}
-.meet-card-v101{display:flex;flex-direction:column;gap:10px;margin:0;padding:16px;cursor:pointer;text-align:left;transition:transform .25s var(--ease),box-shadow .25s}
+.meet-card-v101{display:flex;flex-direction:column;gap:10px;margin:0;padding:16px;cursor:pointer;text-align:left;transition:transform var(--motion-base) var(--ease),box-shadow var(--motion-base)}
 .meet-card-v101:hover{box-shadow:var(--shadow-2)}
 .meet-card-v101:active{transform:scale(.985)}
 .meet-card-v101:focus-visible{outline:3px solid #2f4a3a;outline-offset:3px}

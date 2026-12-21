@@ -10,7 +10,7 @@
 .terms-fold-v87{margin:12px 0;border:1px solid rgba(27,34,29,.09);border-radius:18px;background:rgba(255,253,248,.7)}
 .terms-fold-v87>summary{min-height:50px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;font-weight:600;color:var(--forest)}
 .terms-fold-v87>summary::-webkit-details-marker{display:none}
-.terms-fold-v87>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .25s}
+.terms-fold-v87>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform var(--motion-base)}
 .terms-fold-v87[open]>summary::after{transform:rotate(-135deg)}
 .terms-fold-v87>.offer-terms-form{padding:0 16px 12px}
 
@@ -53,7 +53,7 @@ html[data-theme-v78="dark"] .ava-v77 :is(img,video,canvas){filter:none}
 }
 
 /* Гимми 94: сообщение видно сразу после «Отправить»; пока сервер не подтвердил — чуть бледнее. */
-.bubble.pending-v94{opacity:.62;white-space:pre-wrap;transition:opacity .25s var(--ease,ease)}
+.bubble.pending-v94{opacity:.62;white-space:pre-wrap;transition:opacity var(--motion-base) var(--ease,ease)}
 .bubble.pending-v94.sent-v94{opacity:1}
 
 /* Гимми 97: «Ждут твоего ответа» виден, только когда есть на что ответить. */
