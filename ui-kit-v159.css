@@ -18,6 +18,21 @@
 }
 
 @layer components{
+  /* 164.3.23 (аудит, п. 008): системные элементы форм в стиле ГИММИ.
+     Кнопка поля файла — как мягкая кнопка библиотеки; флажки и переключатели — основной зелёный. */
+  input[type=file]{max-width:100%;font-size:14px;color:var(--g-ink)}
+  input[type=file]::file-selector-button{margin:0 12px 0 0;padding:10px 16px;min-height:44px;border:1px solid var(--g-line-warm,var(--g-moss));border-radius:14px;background:var(--g-moss);color:var(--g-green);font:inherit;font-weight:600;cursor:pointer}
+  input[type=file]:hover::file-selector-button{background:var(--g-soft,var(--g-moss))}
+  input[type=file]:focus-visible{outline:2px solid var(--g-green);outline-offset:3px;border-radius:14px}
+  :is(input[type=checkbox],input[type=radio]){accent-color:var(--g-green)}
+  /* Поле файла без системной кнопки: подпись «Добавить фото», само поле прозрачное поверх неё — доступно с клавиатуры и читается по aria-label */
+  .g-file{position:relative;display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 10px;max-width:100%;min-height:44px;padding:10px 16px;border:1px solid var(--g-line-warm);border-radius:14px;background:var(--g-moss);color:var(--g-green);font-weight:600;cursor:pointer}
+  .g-file:hover{background:var(--g-soft)}
+  .g-file>input[type=file]{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
+  .g-file:focus-within{outline:2px solid var(--g-green);outline-offset:3px}
+  .g-file-name{font-size:14px;font-weight:400;color:var(--g-ink);overflow-wrap:anywhere}
+  .g-file-name:empty{display:none}
+
   /* Текст по шкале */
   .g-t-13{font-size:var(--fs-13)}.g-t-14{font-size:var(--fs-14)}.g-t-16{font-size:var(--fs-16)}.g-t-18{font-size:var(--fs-18)}
   .g-t-22{font-size:var(--fs-22)}.g-t-28{font-size:var(--fs-28)}

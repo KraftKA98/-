@@ -658,3 +658,8 @@
 |---|---|---|
 | CI | исправлено | `data-v151.js`: `gimmi_session` в `QUIET_RPC` — не сбрасывает личный кэш (`card_requests_v158` снова без повторов). `market_v156_browser.cjs`: 11 разделов, 12 — у владельца (п. 242). |
 
+## J27 — 164.3.23 (партия 28)
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 008 | сделано | `ui-kit-v159.css`: компонент `g-file` (прозрачное поле поверх подписи), `::file-selector-button`, `accent-color`; `premium-v64.css`: стрелка у `select.field`; разметка в `index.src.html`, `corp-v145.js`, `seller-screens-v153.js`; имя файла — общий обработчик `change` в `fixes-v158.js`. |
+

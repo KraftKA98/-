@@ -241,7 +241,7 @@ if (typeof document !== 'undefined') (() => {
       box.insertAdjacentHTML('afterbegin',`<details class="panel153"><summary>Несколько позиций</summary>
         <p class="small">От 2 до 50 строк. Название, количество и цена за единицу обязательны. Через точку с запятой можно добавить единицу, категорию, характеристики, комментарий, документы и номер фото. Список видят участники площадки. Не указывай контакты.</p>
         <textarea class="field" aria-label="Список позиций" rows="4" name="corp_lines153" placeholder="Блокнот;12;350;шт&#10;Ручка;20;95;шт"></textarea>
-        <label>Загрузить CSV или TSV без заголовка<input type="file" accept=".csv,.tsv" data-import153></label>
+        <p class="small">Загрузить CSV или TSV без заголовка</p><label class="g-file"><span>Выбрать файл</span><input type="file" accept=".csv,.tsv" aria-label="Загрузить CSV или TSV без заголовка" data-import153><span class="g-file-name" data-g-file-name></span></label>
         <p class="small muted">Позиции будут видны в заявке. Контакты и личные документы сюда не добавляй.</p>
         <div data-estimate153 hidden>
           <label class="fieldset">Доставка, ₽<input type="number" name="corp_freight153" class="field" min="0" max="1000000000" step="0.01" inputmode="decimal" placeholder="Ещё неизвестна"></label>
@@ -498,7 +498,7 @@ if (typeof document !== 'undefined') (() => {
       <label class="fieldset" data-corp-logo-price-v145 hidden><span class="fieldlabel">Цена нанесения за весь заказ, ₽ — если не входит в цену</span><input class="field" type="number" name="corp_logo_price" min="0" max="1000000000" step="0.01" inputmode="decimal"></label>
       ${check('corp_opack', 'Сделаю подарочную упаковку')}
       <label class="fieldset"><span class="fieldlabel">Комментарий для закупщика — необязательно</span><textarea class="field" name="corp_comment" maxlength="1000" placeholder="Минимальная партия, условия оплаты, что входит в цену"></textarea></label>
-      <label class="fieldset"><span class="fieldlabel">Коммерческое предложение в PDF — необязательно, до 10 МБ</span><input class="field" type="file" name="corp_kp" accept="application/pdf,.pdf"></label>
+      <div class="fieldset"><span class="fieldlabel">Коммерческое предложение в PDF — необязательно, до 10 МБ</span><label class="g-file"><span>Прикрепить PDF</span><input type="file" name="corp_kp" accept="application/pdf,.pdf" aria-label="Коммерческое предложение в PDF"><span class="g-file-name" data-g-file-name></span></label></div>
       <p class="small muted">${v.need_invoice ? 'Покупателю нужен счёт. ' : ''}${v.vat === 'with' ? 'Нужна цена с НДС. ' : v.vat === 'without' ? 'Покупатель работает без НДС. ' : ''}${v.need_upd ? 'Нужны закрывающие документы (УПД). ' : ''}Документы и НДС — твоя с покупателем ответственность: ГИММИ не участвует в расчётах.</p></fieldset>`;
   }
   /* ГИММИ 159 (AUDIT-023): подписчик offer:opened вместо обёртки openOffer. */

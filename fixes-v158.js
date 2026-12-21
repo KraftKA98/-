@@ -131,6 +131,8 @@ gimmiCore.actions.on('report-v164', el => { try { openReport(el.dataset.type, el
   window.gimmiActiveCheckV164 = check;
 })();
 /* 164.3.15 (аудит, п. 046): свёрнутые блоки экрана своего желания — «Активность желания», «Купить вместе». */
+/* 164.3.23 (аудит, п. 008): у поля файла в оформлении g-file рядом с кнопкой — имя выбранного файла. */
+document.addEventListener('change', e => { const input = e.target; if (!input?.matches?.('.g-file>input[type=file]')) return; const out = input.parentElement.querySelector('[data-g-file-name]'); if (out) out.textContent = [...(input.files || [])].map(f => f.name).join(', '); });
 gimmiCore.actions.on('fold164', el => {
   const box = el.closest('[data-fold-v164]'); if (!box) return;
   const open = box.dataset.openV164 !== '1';
