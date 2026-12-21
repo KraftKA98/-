@@ -113,9 +113,12 @@ async function scenario(browser, data, { desktop, dark }) {
     if (await page.locator('#modal .g-room-x').count()) await page.locator('#modal .g-room-x').click();   // закрыть лист продавца
     const funnel = await until(page, () => !!document.querySelector('#modal .insight-v151[data-ready] .funnel-v151'));
     check(tag, 'автор: воронка активности желания', funnel, st.errors);
+    check(tag, '164.3.15: «Активность желания» по умолчанию свёрнута', await page.evaluate(() => { const b = document.querySelector('#modal .insight-v151 .fold-v164'), f = document.querySelector('#modal .funnel-v151'); return b?.getAttribute('aria-expanded') === 'false' && !!f && f.getBoundingClientRect().height === 0; }));
     const nums = await page.evaluate(() => [...document.querySelectorAll('#modal .fn-num-v151')].map(n => Number(n.textContent)));
     // Увидели: 3 других + зритель; открыли: 3; интерес: 1 (+ вопрос того же), предложения: 2 продавца (тоже считаются увидевшими).
     check(tag, 'воронка: числа совпадают с базой (6 / 5 / 3 / 2)', JSON.stringify(nums) === '[6,5,3,2]', nums);
+    /* 164.3.15 (п. 046): «Активность желания» свёрнута — раскрываем перед чтением */
+    await page.evaluate(() => document.querySelector('#modal .insight-v151 .fold-v164[aria-expanded="false"]')?.click());
     const ftext = await page.evaluate(() => document.querySelector('#modal .insight-v151')?.innerText || '');
     check(tag, 'причины: 2 × «Бюджет ниже рыночного» и рекомендация', /Бюджет ниже рыночного/.test(ftext) && /Пересмотри бюджет/.test(ftext), ftext.slice(0, 500));
     check(tag, 'проценты конверсии показаны', /\d+% от увидевших/.test(ftext));
@@ -126,6 +129,8 @@ async function scenario(browser, data, { desktop, dark }) {
     // Второе желание без активности — честное пустое состояние.
     await view(page, 'showRequest', data.wish2);
     await until(page, () => !!document.querySelector('#modal .insight-v151[data-ready]'));
+    /* 164.3.15 (п. 046): «Активность желания» свёрнута — раскрываем перед чтением */
+    await page.evaluate(() => document.querySelector('#modal .insight-v151 .fold-v164[aria-expanded="false"]')?.click());
     const empty = await page.evaluate(() => document.querySelector('#modal .insight-v151')?.innerText || '');
     check(tag, 'пустое желание: «Пока нет данных» без выдуманных чисел', /Пока нет данных/.test(empty) && !document_has_numbers(empty), empty.slice(0, 200));
     check(tag, 'автор: нет ошибок на странице', st.pageErrors.length === 0, st.pageErrors);

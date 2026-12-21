@@ -74,3 +74,13 @@ p.empty+.why-v121{margin-top:12px}
 /* Гимми 141: «Поделиться желанием» внизу карточки желания. */
 .share-bottom-v141{margin:18px 0 4px}
 .share-bottom-v141>.btn{width:100%;white-space:normal;height:auto;min-height:47px}
+/* 164.3.15 (аудит, п. 046): свёрнутые блоки экрана своего желания */
+[data-fold-v164]:not([data-open-v164])>:not(.fold-v164){display:none}
+[data-fold-v164]>h3,[data-fold-v164] .insight-head-v151 h3{display:none}
+[data-fold-v164] .insight-head-v151{justify-content:flex-end}
+.fold-v164{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:16px;text-align:left;cursor:pointer}
+.fold-v164 b{font-weight:600}
+.fold-v164 span{margin-left:auto;font-size:13px;font-weight:400;color:#5b665d;white-space:nowrap}
+.fold-v164::after{content:'';flex:none;width:8px;height:8px;margin:0 4px 4px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg)}
+.fold-v164[aria-expanded="true"]::after{margin:4px 4px 0;transform:rotate(-135deg)}
+.fold-v164:focus-visible{outline:2px solid #5b665d;outline-offset:2px;border-radius:8px}
