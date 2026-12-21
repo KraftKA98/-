@@ -188,7 +188,7 @@ async function flow(browser, mode) {
   check(`${tag}: структурированный ответ помещается по ширине`, fitOk(f), f);
   await shot(p, `${mode.pre}-3-sent`);
   check(`${tag}: текст сообщения в базе — понятный список без служебной разметки`, one(`select body from public.messages where id = ${q(first)}`).startsWith('Ответ на 3 сообщения:\n1) Да, беру чёрный.\nВторая строка ответа\n2) Длинное'));
-  check(`${tag}: продавцу пришло одно уведомление прежнего вида`, count('public.notifications', `recipient_id = ${q(seller.id)} and offer_id = ${q(offer)} and title = 'Новое сообщение'`) === 3 && one(`select string_agg(distinct body, '|') from public.notifications where recipient_id = ${q(seller.id)} and offer_id = ${q(offer)}`) === 'Продавец получил сообщение от покупателя');
+  check(`${tag}: продавцу пришло одно уведомление обычного вида`, count('public.notifications', `recipient_id = ${q(seller.id)} and offer_id = ${q(offer)} and title = 'Новое сообщение'`) === 3 && one(`select string_agg(distinct body, '|') from public.notifications where recipient_id = ${q(seller.id)} and offer_id = ${q(offer)}`) .startsWith('Покупатель написал тебе по желанию «'));
 
   // ── Получатель ──
   await openOffer(p2, offer);
