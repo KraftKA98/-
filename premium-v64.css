@@ -34,6 +34,9 @@ button,input,textarea,select{font-family:inherit}
 .app{max-width:none;padding-bottom:calc(var(--dock-h) + 56px + env(safe-area-inset-bottom))}
 .page{max-width:760px;margin-inline:auto;padding:18px 16px}
 #home,#catalog{max-width:1180px}
+/* 164.3.12 (аудит, п. 060): на широком экране каталог шире — три колонки на 1440 и четыре на 1920 */
+@media(min-width:1400px){#catalog{max-width:1440px}}
+@media(min-width:1800px){#catalog{max-width:1720px}#workNav:not([hidden])~#main>#catalog.active{width:min(calc(100% - 440px),1440px)}}
 .page.active:not(#home){animation:page-in-v64 .46s var(--ease)}
 @keyframes page-in-v64{from{opacity:0;transform:translateY(14px) scale(.992)}to{opacity:1;transform:none}}
 .page-back-row-v50{max-width:1180px;margin-inline:auto}

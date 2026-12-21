@@ -141,3 +141,11 @@
   .wish-trust-v164 span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
   .wish-trust-v164 span::before{content:"";width:9px;height:5px;margin-top:-3px;border-left:2px solid #6f8f78;border-bottom:2px solid #6f8f78;transform:rotate(-45deg)}
 }
+
+/* 164.3.12 (аудит, п. 059): плитки совместных покупок — в общей сетке, обложка не выше 200 px. */
+@layer screens{
+  @media (min-width:600px){
+    #catalogRequests[data-view-v69="grid"]:has(>.crowd-card-v44){grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+    #catalogRequests[data-view-v69="grid"]>.crowd-card-v44>:is(.crowd-cover-v44,.empty-cover-v56){aspect-ratio:4/3;max-height:200px}
+  }
+}
