@@ -66,7 +66,7 @@
 .dm-w-text-v151 span{font-size:13px;color:var(--muted)}
 .dm-meter-v151{grid-column:1/-1;grid-row:2;height:6px;border-radius:3px;background:rgba(47,74,58,.1);overflow:hidden}
 .dm-meter-v151 i{display:block;height:100%;width:var(--p);border-radius:3px;background:var(--g-sage);transition:width .6s var(--ease)}
-.dm-warranty-v151.soon .dm-meter-v151 i{background:var(--amber,var(--g-amber))}
+.dm-warranty-v151.soon .dm-meter-v151 i{background:var(--g-warn-ink)}
 .dm-warranty-v151.urgent .dm-meter-v151 i{background:#b5523b}
 .dm-warranty-v151.urgent .dm-w-text-v151 span,.dm-warranty-v151.soon .dm-w-text-v151 span{color:var(--ink);font-weight:600}
 .dm-warranty-v151.over{opacity:.75}

@@ -5,6 +5,7 @@
     "corp_v145_test.mjs",
     "dev_v157_test.mjs",
     "edge_v157_test.mjs",
+    "gold_v164_test.mjs",
     "money_v121_test.mjs",
     "payments_v144_test.mjs",
     "photo_auth_v147_client_test.mjs",
