@@ -49,6 +49,21 @@ jobs:
       - name: Архитектурный бюджет — только вниз (CL2-DEV-10)
         run: node scripts/ci/arch-budget-v157.mjs
 
+  analysis:
+    # ГИММИ 164.3.32 (аудит, п. 093): ESLint (только правила-ошибки) и проверка типов серверных функций.
+    name: Анализ (ESLint, типы функций)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: ESLint — ошибки, а не стиль
+        run: npx eslint .
+      - name: Типы серверных функций (deno check) — ошибок не больше записанных
+        run: node scripts/ci/deno-check-v164.mjs
+
   unit:
     name: Модульные тесты
     runs-on: ubuntu-latest
@@ -149,7 +164,7 @@ jobs:
     name: Тег выпуска
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [site, unit, db, browser]
+    needs: [site, analysis, unit, db, browser]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       contents: write
