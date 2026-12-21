@@ -52,7 +52,7 @@ footer a{color:var(--muted)}
 .steps span,.what small{display:block;color:var(--muted);font-size:14px;margin-top:4px}
 .what{margin:0;padding:0;list-style:none;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 .what li{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
-.what li>span{font-size:28px;display:block}
+.what li>span{display:block;width:28px;height:28px;margin-bottom:6px;color:var(--main)}
 .guide{max-width:72ch;margin:auto;padding:clamp(18px,4vw,36px);background:var(--card);border-radius:20px}
 .guide time{color:var(--muted);font-size:14px}
 .guide p{font-size:18px;line-height:1.72}

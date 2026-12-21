@@ -642,3 +642,9 @@
 | 067 | сделано | Удалены `@keyframes` `shimmer-v64`, `skel-v152`, `dm-shim-v151`, `trustShimmer151`, `biz-skel-v151` и их фоны; заглушки берут фон и движение из `g-skel` (`ui-kit-v159.css`). Тест `skel_v164_test.mjs` (CI, unit). |
 | 042 | сделано | `meet-v101.js`: шапка «заголовок + кнопка», ниже вкладки, описание в `<details class="meet-how-v164">`; `navigation-profile-v50.js`: без стрелки «назад» в «Идём вместе»; `catalog-v60.js`: заголовок по вкладке. |
 
+## J24 — 164.3.20 (партия 26)
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 009 | сделано | `premium-v64.css`: подложка `.bottom` 0.96, `.bottom::after` — затухание фона высотой панели + 40 px (только до 1023 px). Отступ контейнера под панель уже был (`.app` padding-bottom). |
+| 012 | сделано | `decision-v53.js` — `uiIconLabel` для подписей «Нужно действие»; `auction-discovery.js`, `auction.js` — `uiIcon('hourglass')` вместо 🔻; `build-seo.mjs` и `biznesu/index.html` — SVG из `ui-icons.js` вместо эмодзи. |
+
