@@ -100,6 +100,8 @@
       if (!staged) {
         let prepared;
         try { prepared = await safeImage(file, bucket==='hochu-avatars'?512:PHOTO_SIDE_V156); } catch (error) { return { error }; }
+        /* 164.3.1 (п. 054): исходник принимается до 25 МБ, лимит хранилища проверяем уже после сжатия. */
+        if (prepared.size > (bucket === 'hochu-avatars' ? 3 : 5) * 1048576) return { error: Error('Фото слишком большое даже после сжатия. Выбери другой снимок.') };
         const uploaded = await uploadBase.call(this, bucket, path, prepared, ...rest);
         if (uploaded?.error) return uploaded;
         staged = { file, uploaded }; pending.set(key, staged);

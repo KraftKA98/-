@@ -50,7 +50,8 @@
     "safety_v151_test.sql",
     "security_v156_test.sql",
     "trust_v151_test.sql",
-    "wish_reach_v164_test.sql"
+    "wish_reach_v164_test.sql",
+    "consent_revoke_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",

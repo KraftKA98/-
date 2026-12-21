@@ -527,3 +527,6 @@
 |---|---|---|
 | 263 | сделано | `public.gimmi_wish_reach(uuid)` — число подписок продавцов по условиям `gimmi_outbox.request_match`; только автору открытого желания. Клиент: `reach-v164.js` по требованию, подписчик `request:published` в `fixes-v158.js`. Тест `wish_reach_v164_test.sql`. |
 | 202 | частично | Интерфейс: «Спор по сделке» (`archives-protection.js`, `clarity-v36.js`). Документы — следующей редакцией. |
+| 054 | сделано | `validateImage`: при наличии `createImageBitmap` исходник до 25 МБ; `photos-v70.js` проверяет лимит хранилища после сжатия; подписи форм. |
+| 080 | сделано | Формы с `data-autosave-v164` отправляются при смене галочки (один слушатель `change` в `compact-ui-v40.js`). |
+| 199 | сделано | `public.gimmi_consent_revoke()` + кнопка `data-action="consent-revoke-v164"` в `docs-v164.js`. Тест `consent_revoke_v164_test.sql`. |
