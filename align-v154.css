@@ -6,6 +6,8 @@
 #profileContent .actions153>.btn>.action-icon{flex:none;margin:0!important}
 @media (min-width:700px){#profileContent .actions153{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:379px){#profileContent .actions153>.btn{font-size:14px;padding:8px 6px}}
+/* 164.3.24 (п. 007): на телефоне разделы профиля — списком строк со стрелкой, как «Документы и правила» */
+@media (max-width:699px){#profileContent .actions153{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;gap:6px}#profileContent .actions153>.btn{justify-content:flex-start;text-align:start;padding:10px 16px}#profileContent .actions153>.btn:not(:first-child)::after{content:"›";margin-left:auto;padding-left:12px;font-size:22px;line-height:1;opacity:.55}#profileContent .actions153>.btn:first-child:not(.ghost){justify-content:center;text-align:center}}
 
 /* «Мои дела»: на телефоне две ровные строки вкладок (2 + 3), слова не рвутся. */
 @media (max-width:760px){

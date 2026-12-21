@@ -30,15 +30,15 @@ async function scenario(browser, kind, tag, viewport, ids) {
 
   /* 1. Профиль: плитки разделов — ровная сетка */
   await page.evaluate(() => navigate('profile'));
-  await page.waitForFunction(() => document.querySelectorAll('#profileContent .actions153 > .btn').length >= 6, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelectorAll('#profileContent .actions153 > .btn').length >= 5, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(800);
   for (const mode of ['buyer', 'seller']) {
     if (mode === 'seller') { await page.locator('#profileContent .switch154 [data-work="seller"]').click(); await page.waitForTimeout(600); }
     const tiles = await boxes(page, '#profileContent .actions153 > .btn');
-    const rows = rowsOf(tiles), cols = narrow ? 2 : 4;
+    const rows = rowsOf(tiles), cols = narrow ? 1 : 4; // 164.3.24 (п. 007): на телефоне — списком строк
     const hs = tiles.map(x => x.h), ws = tiles.map(x => x.w);
-    check(`${T}: профиль (${mode === 'buyer' ? 'покупатель' : 'продавец'}) — плитки одной высоты и ширины, по ${cols} в ряд, текст в одну строку и целиком`,
-      tiles.length >= 6 && Math.max(...hs) - Math.min(...hs) <= 1 && Math.max(...ws) - Math.min(...ws) <= 1 && Math.min(...hs) >= 44 && rows.every((r, i) => r.length === cols || (i === rows.length - 1 && r.length <= cols)) && tiles.every(x => !x.cut && x.lines === 1),
+    check(`${T}: профиль (${mode === 'buyer' ? 'покупатель' : 'продавец'}) — плитки одной высоты и ширины, по ${cols} в ряд (на телефоне — строками), текст в одну строку и целиком`,
+      tiles.length >= 5 && Math.max(...hs) - Math.min(...hs) <= 1 && Math.max(...ws) - Math.min(...ws) <= 1 && Math.min(...hs) >= 44 && rows.every((r, i) => r.length === cols || (i === rows.length - 1 && r.length <= cols)) && tiles.every(x => !x.cut && x.lines === 1),
       { rows: rows.map(r => r.map(x => `${x.t}:${x.w}x${x.h}/${x.lines}${x.cut ? '/cut' : ''}`)) });
     if (SHOTS) await page.locator('#profileContent .actions153').first().screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-tiles-${mode}.png`) });
   }
