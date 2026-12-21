@@ -5,5 +5,5 @@ begin
     raise exception 'FAIL хранилище чата принимает ZIP'; end if;
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'hochu_service_private' and p.proname in ('api', 'file_access') and p.prosrc ~ 'application/zip') then
     raise exception 'FAIL серверная проверка файла всё ещё знает ZIP'; end if;
-  raise notice 'ok chat_no_zip_v164';
+  raise notice 'ok chat_zip_api_v164';
 end $$;
