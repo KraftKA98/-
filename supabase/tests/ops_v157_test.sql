@@ -17,8 +17,10 @@ do $$ declare o uuid; a uuid; u uuid; r uuid; n bigint; j jsonb; ok boolean; beg
   if n <> 0 then raise exception 'FAIL DB-06: внешних ключей без индекса: %', n; end if;
   raise notice 'ok  DB-06: внешние ключи gimmi_v156_private с индексами';
 
-  -- DB-02: правила выключены; задача только считает.
-  if exists (select 1 from gimmi_ops_v151.retention_rules where enabled) then raise exception 'FAIL DB-02: правило включено по умолчанию'; end if;
+  -- DB-02: правила без реализованного удаления выключены; выключенное правило только считает.
+  -- С 164.3.30 (аудит, п. 133) уведомления и просмотры включены миграцией — на время проверки выключаем.
+  if exists (select 1 from gimmi_ops_v151.retention_rules where enabled and not deletes) then raise exception 'FAIL DB-02: включено правило без удаления'; end if;
+  update gimmi_ops_v151.retention_rules set enabled = false;
   insert into public.notifications (recipient_id, title, body, read_at, created_at) values
     (u, 'старое прочитанное', 'x', now() - interval '100 days', now() - interval '120 days'),
     (u, 'старое непрочитанное', 'x', null, now() - interval '120 days'),
@@ -45,6 +47,7 @@ do $$ declare o uuid; a uuid; u uuid; r uuid; n bigint; j jsonb; ok boolean; beg
   if exists (select 1 from public.notifications where recipient_id = u and title = 'старое прочитанное') then raise exception 'FAIL DB-02: старое прочитанное не удалено'; end if;
   if (select count(*) from public.notifications where recipient_id = u and title in ('старое непрочитанное', 'свежее прочитанное')) <> 2 then raise exception 'FAIL DB-02: удалено лишнее'; end if;
   if not exists (select 1 from gimmi_v156_private.flag_log where key = 'retention:notifications_read' and actor = o) then raise exception 'FAIL: включение не в журнале'; end if;
+  update gimmi_ops_v151.retention_rules set enabled = true where key in ('notifications_read', 'wish_views');
   raise notice 'ok  DB-02: включает только владелец, удаляется только старое прочитанное, запись в журнале';
 
   -- DB-01: журнал копий в сводке; таблица закрыта для клиентов.
