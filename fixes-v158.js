@@ -105,3 +105,7 @@ gimmiCore.actions.on('offer-ask-v158', el => { try { if (el.dataset.offer) clari
 gimmiCore.actions.on('seller-start-skip-v158', () => closeModal());
 gimmiCore.actions.on('seller-start-open-v158', el => { try { showRequest(el.dataset.id); } catch (e) { gimmiCore.report('seller-start-open', 'fixes-v158', e); } });
 gimmiCore.actions.on('seller-start-offer-v158', el => { try { openOffer(el.dataset.id); } catch (e) { gimmiCore.report('seller-start-offer', 'fixes-v158', e); } });
+// 164.3.1 (п. 263): число оповещаемых продавцов — отдельным файлом, после блока «Готово».
+gimmiCore.hooks.on('request:published', ctx => gimmiCore.lazy('reach-v164.js', () => window.gimmiReachV164).then(f => f(ctx)).catch(e => gimmiCore.report('reach', 'reach-v164', e)), { module: 'reach-v164' });
+// 164.3.2 (п. 158, 286, 287): «Пожаловаться» на встречу, совместную покупку и отзыв — общая форма жалобы.
+gimmiCore.actions.on('report-v164', el => { try { openReport(el.dataset.type, el.dataset.id); } catch (e) { gimmiCore.report('report', 'fixes-v158', e); } });

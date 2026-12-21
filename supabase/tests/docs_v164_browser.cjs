@@ -9,7 +9,7 @@ let passed = 0, failed = 0;
 const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 600))); };
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const DESK = { viewport: { width: 1280, height: 860 } };
-const DOCS = ['terms.html', 'rules.html', 'posting-rules.html', 'prohibited.html', 'rules.html#moderation', 'privacy.html', 'consent.html', 'consent.html#distribution', 'recommendations.html', 'recommendations.html#contacts', 'docs.html'];
+const DOCS = ['terms.html', 'rules.html', 'posting-rules.html', 'prohibited.html', 'rules.html#moderation', 'privacy.html', 'consent.html', 'consent.html#distribution', 'recommendations.html', 'recommendations.html#contacts', 'licenses.html', 'docs.html'];
 
 async function open(browser, who, ctx, dark = false) {
   const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, context: ctx });
@@ -59,7 +59,7 @@ async function open(browser, who, ctx, dark = false) {
       await page.waitForSelector('.pdocs-v164[open] .pdocs-group-v164 a', { timeout: 10000 }).catch(() => {});
       await page.evaluate(() => renderProfile());
       const links = await page.$$eval('.pdocs-v164 a', a => a.map(x => ({ href: x.getAttribute('href'), blank: x.target === '_blank' && /noopener/.test(x.rel), h: Math.round(x.getBoundingClientRect().height), cut: x.scrollWidth > x.clientWidth + 1 })));
-      check(label + ': раздел раскрылся и пережил перерисовку профиля — 11 документов, каждый в новой вкладке, строки не ниже 44 px и без обрезки', links.length === DOCS.length && links.every((l, i) => l.href === './' + DOCS[i] && l.blank && l.h >= 44 && !l.cut), links);
+      check(label + ': раздел раскрылся и пережил перерисовку профиля — 12 документов, каждый в новой вкладке, строки не ниже 44 px и без обрезки', links.length === DOCS.length && links.every((l, i) => l.href === './' + DOCS[i] && l.blank && l.h >= 44 && !l.cut), links);
       const groups = await page.$$eval('.pdocs-group-v164 h4', h => h.map(x => x.textContent));
       check(label + ': документы сгруппированы', groups.join('|') === 'Условия|Персональные данные|О площадке', groups);
       check(label + ': без горизонтальной прокрутки', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

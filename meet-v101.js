@@ -367,7 +367,7 @@ ${stages(d)}${numbers(d)}${statusNote(d)}${dayNote(d)}${termsBlock(d)}
 <div class="meet-actions-v101">${myActions(d)}</div>
 ${nextBlock(d)}
 ${proposalsBlock(d)}${manageBlock(d)}
-<button type="button" class="mini-link meet-share-v101" data-meet-share-v101="${d.id}">Поделиться ссылкой</button></div>`;
+<button type="button" class="mini-link meet-share-v101" data-meet-share-v101="${d.id}">Поделиться ссылкой</button>${typeof user !== 'undefined' && user && !d.is_author ? ` <button type="button" class="mini-link" data-action="report-v164" data-type="meet" data-id="${d.id}">Пожаловаться на встречу</button>` : ''}</div>`;
   }
   const detailKey = id => 'meet:' + id;
   const detailShown = id => typeof viewCurrentV50 !== 'undefined' && viewCurrentV50?.key === detailKey(id) && $('overlay')?.classList.contains('show') && !!$('modal')?.querySelector(`[data-meet-detail-v101="${id}"]`);
@@ -464,6 +464,7 @@ ${paid ? `<div class="meet-sum-v101"><div><span>Сейчас — аванс 30%<
 <label><input type="checkbox" name="adult"><span>Подтверждаю, что мне исполнилось 18 лет</span></label>
 <label><input type="checkbox" name="rules"><span>Я прочитал(а) и принимаю правила участия</span></label>
 <p class="small"><a href="./rules.html#meet" target="_blank" rel="noopener">Правила участия</a> — редакция от ${esc(rulesDate(d.rules_version || ''))}.</p><p class="small">Отметка о возрасте — твоё заявление: ГИММИ не проверяет документы.</p></fieldset>
+<p class="notice small" data-meet-safety-v164><b>Перед встречей.</b> Встречайтесь в людном месте, скажи близким, куда идёшь, и не переводи деньги организатору лично. Что-то не так — нажми «Пожаловаться на встречу».</p>
 ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый режим.</strong> Настоящая оплата не подключена: на следующем шаге откроется имитация платёжной страницы, деньги не списываются.</p>' : ''}
 <button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="${reserve ? 'reserve' : 'pay_start'}" data-id="${id}">${paid ? `Перейти к оплате · ${cash(t.deposit)}` : reserve ? 'Встать в резерв' : 'Участвую · бесплатно'}</button>
 <button type="button" class="btn ghost block" data-meet-back-v101="${id}">Вернуться</button></div>`
