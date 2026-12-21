@@ -31,7 +31,7 @@
   };
   const entry = {open:launch('open'),openIdea:launch('openIdea'),openForm:launch('openForm'),openNotice:launch('openNotice')};
   window.gimiIdeasV126=entry;
-  try { if(sessionStorage.getItem('gimi_ideas_return_v126')) lazyScriptV138('ideas-v126.js').catch(()=>{}); } catch {}
+  try { if(sessionStorage.getItem('gimi_ideas_return_v126')) lazyScriptV138('ideas-v126.js').catch(()=>{}); } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ }
   if (typeof notificationActionMarkup === 'function') {
     const base = notificationActionMarkup;
     notificationActionMarkup = function (notice) {

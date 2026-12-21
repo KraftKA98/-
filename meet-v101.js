@@ -621,7 +621,7 @@ ${gimmiCore.pdNote()}
   }
   /* После входа или регистрации возвращаем человека в ту же карточку. Только открываем её: ни отметок, ни записи, ни оплаты. */
   const RETURN_KEY = 'gimi_meet_return_v106';
-  function rememberReturn(id) { try { localStorage.setItem(RETURN_KEY, JSON.stringify({ id, at: Date.now() })); } catch {} }
+  function rememberReturn(id) { try { localStorage.setItem(RETURN_KEY, JSON.stringify({ id, at: Date.now() })); } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ } }
   function takeReturn() {
     try {
       const saved = JSON.parse(localStorage.getItem(RETURN_KEY) || 'null');

@@ -344,7 +344,7 @@
     if (target.matches('[data-s-start-v100]')) return start();
     if (target.matches('[data-s-catalog-v100]')) {
       catalogKindV60 = 'wishes';
-      try { sessionStorage.setItem(catalogKindKeyV60(), 'wishes'); } catch {}
+      try { sessionStorage.setItem(catalogKindKeyV60(), 'wishes'); } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ }
       clearCatalogSearchV57(target.hasAttribute('data-s-more-v100') ? state.category : '');
       return navigate('catalog');
     }

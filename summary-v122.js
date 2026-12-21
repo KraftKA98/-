@@ -27,8 +27,8 @@
   const stamp = () => { try { return accountStampV29(); } catch { return String(me()); } };
   const current = value => { try { return accountCurrentV29(value); } catch { return value === String(me()); } };
   const view = (key, open) => { try { if (typeof enterViewV50 === 'function') enterViewV50(key, open); } catch (e) { reportError('caught_error', 'summary-v122', 'view', e); } };
-  const say = text => { try { toast(text); } catch {} };
-  const uuid = () => { try { if (crypto.randomUUID) return crypto.randomUUID(); } catch {} const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`; };
+  const say = text => { try { toast(text); } catch (e) { gimmiCore.report('silent_1', 'summary-v122', e); } };
+  const uuid = () => { try { if (crypto.randomUUID) return crypto.randomUUID(); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ } const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`; };
 
   /* ---------- Сервер ---------- */
   let unavailable = false;                                     // серверная часть ещё не установлена — прежнее поведение
@@ -104,14 +104,14 @@
     const words = list.length > 1 ? list.slice(0, -1).join(', ') + ' и ' + list[list.length - 1] : list[0];
     return `<p class="notice small ask-note-v158" data-summary-ask-v158><b>Уточни в чате:</b> ${safe(words)}.${v.clear ? '' : ' Продавец не указал, за что названа сумма — за штуку, комплект, час или всю работу.'} Выбрать продавца можно и сейчас — остальное согласуешь с ним в сделке. <button type="button" class="mini-link" data-action="offer-ask-v158" data-offer="${safe(offerId)}">Спросить продавца</button></p>`;
   };
-  const alertBox = (host, text, extra = '') => { if (!host) return; host.hidden = !text; host.innerHTML = text ? `<span>${safe(text)}</span>${extra}` : ''; if (text) { host.tabIndex = -1; try { host.focus({ preventScroll: false }); } catch {} } };
+  const alertBox = (host, text, extra = '') => { if (!host) return; host.hidden = !text; host.innerHTML = text ? `<span>${safe(text)}</span>${extra}` : ''; if (text) { host.tabIndex = -1; try { host.focus({ preventScroll: false }); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ } } };
 
   /* ══════════════════ Выбор продавца ══════════════════ */
   let sel = null;   // { id, chat, stamp, shown, state, was, renewed, loading, failed, busy }
-  const localVersion = (o, r) => { let until = o.valid_until || null; try { until = until || tradeOfferMetaV55.get(o.id)?.valid_until || null; } catch {} return { local: true, price: o.price, description: o.description || '', quantity: quantityOf(r), valid_until: until }; };
+  const localVersion = (o, r) => { let until = o.valid_until || null; try { until = until || tradeOfferMetaV55.get(o.id)?.valid_until || null; } catch (e) { gimmiCore.report('silent_2', 'summary-v122', e); } return { local: true, price: o.price, description: o.description || '', quantity: quantityOf(r), valid_until: until }; };
   const sameVersion = (a, b, full) => U.kop(Number(a.price).toFixed(2)) === U.kop(Number(b.price).toFixed(2)) && (a.description || '') === (b.description || '') && Number(a.quantity) === Number(b.quantity)
     && Math.floor((Date.parse(a.valid_until || '') || 0) / 1000) === Math.floor((Date.parse(b.valid_until || '') || 0) / 1000) && (!full || JSON.stringify(a.availability || null) === JSON.stringify(b.availability || null));
-  function localBlockers(o) { let reason = ''; try { reason = offerUnavailableV55(o) || ''; } catch {} return reason ? [{ code: 'local', text: reason, next: /отклонен/i.test(reason) ? 'offer' : 'chat' }] : []; }
+  function localBlockers(o) { let reason = ''; try { reason = offerUnavailableV55(o) || ''; } catch (e) { gimmiCore.report('silent_3', 'summary-v122', e); } return reason ? [{ code: 'local', text: reason, next: /отклонен/i.test(reason) ? 'offer' : 'chat' }] : []; }
   const blockersOf = (ctx, o) => ctx?.state ? ctx.state.blockers || [] : localBlockers(o);
   function blockerMarkup(b, o, r, ctx) {
     const next = b.next === 'chat' ? `<button type="button" class="mini-link" onclick="openChat('${safe(o.id)}')">Написать продавцу</button>`
@@ -194,7 +194,7 @@
       if (!o || r?.buyer_id !== me()) return say('Выбор доступен покупателю');
       if (list('deals').some(d => d.request_id === r.id)) return say('Продавец уже выбран');
       const ctx = sel = { id, chat: !!chat, stamp: stamp(), shown: null, state: null, was: null, renewed: false, failed: '', busy: false, loading: null };
-      try { selectionSnapshotV58 = { id, price: o.price, description: o.description || '', stamp: ctx.stamp }; } catch {}
+      try { selectionSnapshotV58 = { id, price: o.price, description: o.description || '', stamp: ctx.stamp }; } catch (e) { gimmiCore.report('silent_4', 'summary-v122', e); }
       view('selection:' + id, () => openSelectionV58(id, chat));
       modal({ title: 'Проверь условия перед выбором', body: selectionSummaryV58(o, r) + `<div class="summary-actions-v122" data-summary-actions-v122>
         <p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
@@ -401,7 +401,7 @@
       event.preventDefault();
       if (form.dataset.busy) return;
       const { plan, terms } = readTerms(form, s);
-      if (plan.error) { alertBox(error, plan.error); const field = form.elements[{ unit: 'terms_unit', price: 'price_unit', count: 'terms_count', kit: 'terms_kit', hours: 'terms_hours', extras: 'terms_extras', extrasCost: 'price_extras', shipping: 'price_shipping' }[plan.field] || 'price_unit']; try { field.setAttribute('aria-invalid', 'true'); field.focus(); } catch {} return; }
+      if (plan.error) { alertBox(error, plan.error); const field = form.elements[{ unit: 'terms_unit', price: 'price_unit', count: 'terms_count', kit: 'terms_kit', hours: 'terms_hours', extras: 'terms_extras', extrasCost: 'price_extras', shipping: 'price_shipping' }[plan.field] || 'price_unit']; try { field.setAttribute('aria-invalid', 'true'); field.focus(); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ } return; }
       for (const field of form.querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
       form.dataset.busy = '1'; button.disabled = true; button.setAttribute('aria-busy', 'true'); alertBox(error, '');
       try {

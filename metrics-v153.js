@@ -50,7 +50,7 @@
  let lcp=0,cls=0,win=0,first=0,prev=0;
  const durations=new Map();
  function observe(type,visit){
-  try{new PerformanceObserver(l=>l.getEntries().forEach(visit)).observe({type,buffered:true,durationThreshold:40})}catch{}
+  try{new PerformanceObserver(l=>l.getEntries().forEach(visit)).observe({type,buffered:true,durationThreshold:40})}catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
  }
  observe('largest-contentful-paint',e=>lcp=e.startTime);
  observe('layout-shift',e=>{

@@ -380,7 +380,7 @@
       for (let fold = field?.closest('details'); fold; fold = fold.parentElement?.closest('details')) fold.open = true;
       if (field && typeof fieldErrorV54 === 'function') fieldErrorV54(field, plan.error);
       field?.focus();
-    } catch {}
+    } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
     if (typeof toast === 'function') toast(plan.error);
   }
   if (typeof sendOfferWithPhotosV54 === 'function') {

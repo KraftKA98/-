@@ -90,7 +90,7 @@
   function forget(owner, id, s) {
     if (entry(owner, id)) remember(owner, id, null);
     const p = s ? players.get(pkey(s, id)) : null;
-    if (p) { p.state = 'gone'; p.touched = false; try { p.audio.pause(); } catch {} }
+    if (p) { p.state = 'gone'; p.touched = false; try { p.audio.pause(); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ } }
   }
   if (typeof tradeRpcV55 === 'function') {
     const base = tradeRpcV55;
@@ -137,9 +137,9 @@
   }
   function setRate(p) {
     const rate = rateOf(p.owner);
-    try { p.audio.defaultPlaybackRate = rate; if (p.audio.playbackRate !== rate) p.audio.playbackRate = rate; } catch {}
+    try { p.audio.defaultPlaybackRate = rate; if (p.audio.playbackRate !== rate) p.audio.playbackRate = rate; } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
   }
-  function unmute(p) { if (p.unmute) { p.unmute = false; clearTimeout(p.unmuteTimer); try { p.audio.muted = false; } catch {} } }
+  function unmute(p) { if (p.unmute) { p.unmute = false; clearTimeout(p.unmuteTimer); try { p.audio.muted = false; } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ } } }
   /* Точное место берём у самого плеера, если он в порядке: событие о ходе записи приходит раз в четверть секунды. */
   function sample(p) {
     const audio = p.audio;
@@ -158,10 +158,10 @@
     else remember(p.owner, p.id, { t: Math.round(t * 10) / 10, d, at, done: 0, c: p.s.key });
   }
   function retire(p) {
-    try { save(p, true); } catch {}
+    try { save(p, true); } catch (e) { gimmiCore.report('silent_1', 'voice-v124', e); }
     players.delete(p.key);
     unmute(p);
-    try { if (!p.audio.paused) p.audio.pause(); } catch {}
+    try { if (!p.audio.paused) p.audio.pause(); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
   }
   const shutdown = () => { for (const p of [...players.values()]) retire(p); };
   function start(p) {
@@ -183,19 +183,19 @@
     let t = Number(pend.t), offerRestart = false;
     if (!Number.isFinite(t) || t < 0 || (d > 0 ? t > d + 1.5 : t > 10800)) { t = 0; if (entry(p.owner, p.id)) remember(p.owner, p.id, null); }
     else if (t > 0 && nearEnd(t, d)) { t = 0; offerRestart = true; }
-    try { if (Math.abs((audio.currentTime || 0) - t) > 0.25) audio.currentTime = t; } catch {}
+    try { if (Math.abs((audio.currentTime || 0) - t) > 0.25) audio.currentTime = t; } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
     p.last = t;
     unmute(p);
     if (offerRestart) {
       p.done = true; p.touched = false;
       remember(p.owner, p.id, { t: 0, d, at: Date.now(), done: 1, c: p.s.key });
-      try { if (!audio.paused) audio.pause(); } catch {}
+      try { if (!audio.paused) audio.pause(); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
     } else if (pend.play && audio.paused) start(p);
     paint(p);
   }
   function hushOthers(p) {
-    for (const other of players.values()) if (other !== p) { try { if (!other.audio.paused) other.audio.pause(); } catch {} }
-    for (const audio of document.querySelectorAll('#modal audio')) if (audio !== p.audio) { try { if (!audio.paused) audio.pause(); } catch {} }
+    for (const other of players.values()) if (other !== p) { try { if (!other.audio.paused) other.audio.pause(); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ } }
+    for (const audio of document.querySelectorAll('#modal audio')) if (audio !== p.audio) { try { if (!audio.paused) audio.pause(); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ } }
   }
   function bind(p) {
     const audio = p.audio;
@@ -242,7 +242,7 @@
     try {
       const response = await fetch(url, { cache: 'no-store', signal: stop?.signal });
       const status = response.status, ok = response.ok;
-      try { stop?.abort(); } catch {}
+      try { stop?.abort(); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
       return ok ? 'ok' : [400, 403, 404, 410].includes(status) ? 'gone' : 'down';
     } catch { return 'down'; }
   }
@@ -250,7 +250,7 @@
   function lost(p) {
     remember(p.owner, p.id, null);
     p.state = 'gone'; p.touched = false; p.pending = null;
-    try { p.audio.pause(); p.audio.hidden = true; } catch {}
+    try { p.audio.pause(); p.audio.hidden = true; } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
     paint(p);
   }
   const OFFLINE = 'Не удалось загрузить запись. Проверь соединение и нажми «Повторить» — место остановки и скорость сохранены.';
@@ -288,7 +288,7 @@
       p.tries += 1;
       p.issued = Date.now(); p.pending = { t: at, play: resume };
       audio.src = data.signedUrl; setRate(p);
-      try { audio.load(); } catch {}
+      try { audio.load(); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
     } catch { if (!stale(p)) broken(p, OFFLINE); }
     finally { p.recovering = false; }
   }
@@ -452,7 +452,7 @@
       if (!p.audio.muted && p.pending.t > 0) { p.audio.muted = true; p.unmute = true; clearTimeout(p.unmuteTimer); p.unmuteTimer = setTimeout(() => unmute(p), 4000); }
       start(p);
     }
-    try { p.audio.focus({ preventScroll: true }); } catch {}
+    try { p.audio.focus({ preventScroll: true }); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
   }
   document.addEventListener('click', event => {
     const button = event.target.closest?.('[data-voice-act-v124]');
@@ -500,7 +500,7 @@
     const target = event.target;
     if (!target || typeof target.pause !== 'function') return;
     for (const p of players.values()) if (p.audio === target) return;
-    for (const p of players.values()) { try { if (!p.audio.paused) p.audio.pause(); } catch {} }
+    for (const p of players.values()) { try { if (!p.audio.paused) p.audio.pause(); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ } }
   }, true);
 
   /* ---------- Закрытие переписки, страницы и смена аккаунта ---------- */
@@ -508,7 +508,7 @@
     const base = cleanupChatV37;
     cleanupChatV37 = function () { try { shutdown(); } catch (e) { reportError('caught_error', 'voice-v124', 'shutdown', e); } return base.apply(this, arguments); };
   }
-  const flush = () => { for (const p of players.values()) { try { save(p, true); } catch {} } };
+  const flush = () => { for (const p of players.values()) { try { save(p, true); } catch (e) { gimmiCore.report('silent_2', 'voice-v124', e); } } };
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   let lastOwner = me();

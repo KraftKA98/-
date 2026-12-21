@@ -145,7 +145,7 @@
       for (let fold = input.closest('details'); fold; fold = fold.parentElement?.closest('details')) fold.open = true;
       input.focus(); input.scrollIntoView({ block: 'center' });
       if (typeof toast === 'function') toast(input.validationMessage || 'Проверь сумму');
-    } catch {}
+    } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
   }
   function scan(root = document) {
     for (const input of root.querySelectorAll?.('input') || []) if (!input.dataset.moneyV121 && moneyField(input)) upgrade(input);

@@ -586,12 +586,12 @@
       if (typeof showRequest !== 'function') return;
       showRequest(id);
       /* Сразу к предложениям: сначала к списку, затем — к первой обновлённой карточке, когда она отрисуется. */
-      setTimeout(() => { try { if (session?.request === id && typeof scrollToOffersV51 === 'function') scrollToOffersV51(); } catch {} }, 350);
+      setTimeout(() => { try { if (session?.request === id && typeof scrollToOffersV51 === 'function') scrollToOffersV51(); } catch { /* ignore: необязательный модуль не загружен — шаг пропускаем */ } }, 350);
       setTimeout(() => {
         try {
           const card = session?.request === id ? document.querySelector('#modal #requestOffers [data-upd-v124]:not([hidden])')?.closest('[data-offer-id]') : null;
           if (card) { card.classList.add('upd-focus-v124'); card.scrollIntoView({ block: 'start' }); }
-        } catch {}
+        } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
       }, 1300);
       return;
     }

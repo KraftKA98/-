@@ -1,7 +1,7 @@
 // Two catalog feeds share search and product filters. Auctions remain wish-only.
 let catalogKindV60='wishes',catalogGroupsV60=[],catalogGroupAtV60=0,catalogGroupAttemptV60=0,catalogGroupBusyV60=false,catalogGroupErrorV60='',catalogGroupSequenceV60=0;
 function catalogKindKeyV60(){return 'gimi_catalog_kind_v60_'+(user?.id||'guest')}
-function setCatalogKindV60(kind){if(!['wishes','crowd'].includes(kind))return;rememberPageV36('catalog');catalogKindV60=kind;try{sessionStorage.setItem(catalogKindKeyV60(),kind)}catch{}renderCatalog()}
+function setCatalogKindV60(kind){if(!['wishes','crowd'].includes(kind))return;rememberPageV36('catalog');catalogKindV60=kind;try{sessionStorage.setItem(catalogKindKeyV60(),kind)}catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ }renderCatalog()}
 /* ГИММИ 163: одна панель разделов «Желания · Совместная покупка · Идём вместе» — общая для каталога и страницы «Идём вместе».
    «Совместная покупка» — прежний вид «crowd»; внутри неё фильтр «Совместные покупки / Вместе дешевле» (catalogJointV163). */
 let catalogJointV163='buy';

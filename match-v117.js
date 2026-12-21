@@ -26,7 +26,7 @@
     return result;
   }
   const dismissed = () => { try { return JSON.parse(localStorage.getItem(DISMISS) || '{}') || {}; } catch { return {}; } };
-  const setDismissed = (id, on) => { try { const map = dismissed(); if (on) map[id] = Date.now(); else delete map[id]; const keys = Object.keys(map).sort((a, b) => map[b] - map[a]).slice(0, 100); localStorage.setItem(DISMISS, JSON.stringify(Object.fromEntries(keys.map(key => [key, map[key]])))); } catch {} };
+  const setDismissed = (id, on) => { try { const map = dismissed(); if (on) map[id] = Date.now(); else delete map[id]; const keys = Object.keys(map).sort((a, b) => map[b] - map[a]).slice(0, 100); localStorage.setItem(DISMISS, JSON.stringify(Object.fromEntries(keys.map(key => [key, map[key]])))); } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ } };
   const crowdLink = id => { const url = new URL(location.href.split('#')[0]); url.search = '?crowd=' + id; return url.toString(); };
 
   /* ---------- Общая разметка ---------- */
@@ -132,7 +132,7 @@
       const { error } = await db.rpc('hochu_crowd_membership_v200', { p_campaign_id: groupId, p_join: true });
       if (error) throw error;
       if (!alive()) return;
-      try { if (typeof crowdHomeTimeV43 !== 'undefined') crowdHomeTimeV43 = 0; } catch {}
+      try { if (typeof crowdHomeTimeV43 !== 'undefined') crowdHomeTimeV43 = 0; } catch { /* ignore: необязательный модуль не загружен — шаг пропускаем */ }
       say('Теперь ты в группе. Желание осталось открытым — решать, что с ним делать, тебе.');
       if (wishId) { cache.delete(wishId); await decorateWish(wishId, true); }
       else { const card = button.closest('.match-card-v117'); if (card) button.outerHTML = '<span class="chip green">Ты уже участвуешь</span>'; }
@@ -143,7 +143,7 @@
     newCrowdV200();
     const form = document.getElementById('crowdFormV43');
     if (!form) return;
-    try { if (token && typeof crowdDraftV43 !== 'undefined' && crowdDraftV43) crowdDraftV43.token = token; } catch {}
+    try { if (token && typeof crowdDraftV43 !== 'undefined' && crowdDraftV43) crowdDraftV43.token = token; } catch { /* ignore: необязательный модуль не загружен — шаг пропускаем */ }
     const set = (field, value) => { if (field && value !== undefined && value !== null) { field.value = value; field.dispatchEvent(new Event('input', { bubbles: true })); } };
     set(form.elements.title, String(prefill.title || '').slice(0, 120));
     try {
@@ -187,7 +187,7 @@
     return guarded(button, async alive => {
       const result = await rpc('respond', { invite_id: inviteId, accept });
       if (!alive()) return;
-      try { if (typeof crowdHomeTimeV43 !== 'undefined') crowdHomeTimeV43 = 0; } catch {}
+      try { if (typeof crowdHomeTimeV43 !== 'undefined') crowdHomeTimeV43 = 0; } catch { /* ignore: необязательный модуль не загружен — шаг пропускаем */ }
       say(result.status === 'accepted' ? 'Теперь ты в группе. Желание осталось открытым.' : 'Приглашение отклонено');
       cache.delete(wishId); await decorateWish(wishId, true);
     });
