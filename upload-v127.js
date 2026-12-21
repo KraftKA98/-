@@ -363,7 +363,7 @@
       const form = input?.form, file = input?.files?.[0];
       if (form && file && !(typeof hasVoiceDraftV55 === 'function' && hasVoiceDraftV55(form))) {
         const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
-        const why = typeof chatFileTypesV30 !== 'undefined' && !chatFileTypesV30[ext] ? 'формат не поддерживается. Можно прикрепить JPG, PNG, WebP, PDF, TXT, DOCX, XLSX или ZIP'
+        const why = typeof chatFileTypesV30 !== 'undefined' && !chatFileTypesV30[ext] ? 'формат не поддерживается. Можно прикрепить JPG, PNG, WebP, PDF, TXT, DOCX или XLSX'
           : !file.size ? 'файл пустой' : file.size > 10485760 ? 'размер ' + sizeText(file.size) + ' — больше допустимых 10 МБ' : '';
         if (why) { input.value = ''; alertPick(form, 'Файл «' + short(file.name, 60) + '» не добавлен: ' + why + '.'); return; }
         alertPick(form, '');

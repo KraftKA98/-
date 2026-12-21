@@ -247,7 +247,7 @@
     tabs.innerHTML = '<button type="button" role="tab" data-auth-tab-v77="login">Вход</button><button type="button" role="tab" data-auth-tab-v77="signup">Регистрация</button>';
     form.prepend(tabs);
     const hint = block.querySelector(':scope > p');
-    if (hint) hint.textContent = 'Придумай пароль — мы пришлём письмо для подтверждения почты.';
+    if (hint) hint.textContent = 'Придумай пароль не короче 10 символов — мы пришлём письмо для подтверждения почты.';
     const marker = document.createComment('auth-v77');
     block.after(marker);
     const set = kind => {
@@ -257,6 +257,8 @@
       if (kind === 'signup') login.before(block); else marker.before(block);
       signup.classList.toggle('primary-v56', kind === 'signup'); signup.classList.toggle('ghost', kind !== 'signup');
       if (password) password.autocomplete = kind === 'signup' ? 'new-password' : 'current-password';
+      /* №131: новый пароль — не короче 10 символов; вход со старым паролем работает как раньше. */
+      if (password) password.minLength = kind === 'signup' ? 10 : 6;
       const heading = document.querySelector('#modal .modalhead h2');
       if (heading && /(Гимми|ГИММИ)$/.test(heading.textContent)) heading.textContent = kind === 'signup' ? 'Регистрация в ГИММИ' : 'Вход в ГИММИ';
     };
