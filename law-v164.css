@@ -9,7 +9,7 @@
   .pdocs-v164>summary::-webkit-details-marker{display:none}
   .pdocs-v164>summary>span{flex:1;min-width:0}
   .pdocs-ico-v164,.pdocs-go-v164{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-  .pdocs-go-v164{width:18px;height:18px;color:var(--g-muted);transition:transform .2s ease}
+  .pdocs-go-v164{width:18px;height:18px;color:var(--g-muted);transition:transform var(--motion-base) ease}
   .pdocs-v164[open]>summary>.pdocs-go-v164{transform:rotate(90deg)}
   .pdocs-group-v164{margin-top:14px}
   .pdocs-group-v164 h4{margin:0 0 4px;font-size:var(--fs-13);font-weight:var(--fw-semi);letter-spacing:.04em;text-transform:uppercase;color:var(--g-muted)}

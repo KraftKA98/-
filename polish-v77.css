@@ -43,7 +43,7 @@
 
 /* ---------- Вход / Регистрация ---------- */
 .auth-tabs-v77{display:flex;gap:4px;padding:4px;margin-bottom:14px;background:rgba(227,234,215,.7);border:1px solid rgba(47,74,58,.06);border-radius:18px}
-.auth-tabs-v77 button{flex:1;min-height:42px;border:0;border-radius:13px;background:none;color:#566355;font-weight:600;font-size:16px;transition:background .25s,color .25s,box-shadow .25s}
+.auth-tabs-v77 button{flex:1;min-height:42px;border:0;border-radius:13px;background:none;color:#566355;font-weight:600;font-size:16px;transition:background var(--motion-base),color var(--motion-base),box-shadow var(--motion-base)}
 .auth-tabs-v77 button[aria-selected="true"]{background:var(--paper);color:var(--forest);box-shadow:var(--shadow-1)}
 .auth-tabs-v77 button:focus-visible{outline:3px solid #2f4a3a;outline-offset:2px}
 form[data-auth-v77="login"] .auth-new-v65{display:none}
@@ -64,7 +64,7 @@ html[data-motion-v64="off"] .ticker-track-v64{flex-wrap:nowrap;white-space:nowra
   #catalog>.row.between{flex-wrap:nowrap;gap:10px;align-items:center}
   :is(#catalog,#meet) .title-v76{font-size:22px;white-space:nowrap;min-width:0}
   :is(#catalog>.row.between,#meet .meet-head-v101)>.btn{flex:none;padding:8px 10px;font-size:13px;white-space:nowrap;min-height:40px}
-  #catalog .catalog-tools-v37{position:sticky;top:var(--header-h-v77,58px);z-index:7;transition:background .25s,box-shadow .25s}
+  #catalog .catalog-tools-v37{position:sticky;top:var(--header-h-v77,58px);z-index:7;transition:background var(--motion-base),box-shadow var(--motion-base)}
   #catalog .catalog-tools-v37.stuck-v77{margin-inline:-16px;padding:8px 16px;background:rgba(244,241,232,.9);-webkit-backdrop-filter:saturate(1.5) blur(18px);backdrop-filter:saturate(1.5) blur(18px);box-shadow:0 10px 24px -18px rgba(27,34,29,.5)}
 }
 .stick-sentinel-v77{height:1px;margin-bottom:-1px}

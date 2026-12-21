@@ -1,7 +1,7 @@
 /* Гимми 95 — живая сцена на главной: настоящие желания вместо примера. */
 .stage-v64[data-live-v95] .stage-inner-v64{cursor:pointer;outline:0}
 .stage-v64[data-live-v95] .stage-inner-v64:focus-visible .fc-wish-v64{box-shadow:0 0 0 3px rgba(72,112,90,.55),var(--shadow-3)}
-.stage-v64 .fc-v64{transition:opacity .3s var(--ease,ease)}
+.stage-v64 .fc-v64{transition:opacity var(--motion-slow) var(--ease,ease)}
 .stage-v64.swap-v95 .fc-v64{opacity:0}
 /* Настоящие названия бывают длинными: не больше двух строк в карточке желания и одной в маленьких. */
 .stage-v64[data-live-v95] .fc-wish-v64 b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}

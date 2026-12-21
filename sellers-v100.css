@@ -16,13 +16,13 @@
 .s-chips-v100{display:flex;gap:8px;margin:0 -16px 14px;padding:2px 16px 6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .s-chips-v100::-webkit-scrollbar{display:none}
 .s-chips-v100[hidden]{display:none}
-.s-chip-v100{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:999px;background:#ecefe2;color:#4d5b4c;font-size:14px;font-weight:600;transition:background .2s var(--ease,ease),color .2s var(--ease,ease)}
+.s-chip-v100{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:999px;background:#ecefe2;color:#4d5b4c;font-size:14px;font-weight:600;transition:background var(--motion-base) var(--ease,ease),color var(--motion-base) var(--ease,ease)}
 .s-chip-v100 i{font-style:normal;font-size:13px;font-weight:750;color:#5f6b60}
 .s-chip-v100[aria-pressed="true"]{background:var(--forest);color:#fff}
 .s-chip-v100[aria-pressed="true"] i{color:rgba(255,255,255,.78)}
 
 .s-list-v100{display:grid;gap:10px}
-.s-card-v100{display:grid;gap:8px;width:100%;padding:16px 18px;border-radius:22px;background:var(--paper,#fffdf8);border:1px solid rgba(27,34,29,.07);box-shadow:var(--shadow-1,0 6px 18px -12px rgba(27,34,29,.35));text-align:left;color:var(--graphite);transition:transform .25s var(--ease,ease),box-shadow .25s var(--ease,ease)}
+.s-card-v100{display:grid;gap:8px;width:100%;padding:16px 18px;border-radius:22px;background:var(--paper,#fffdf8);border:1px solid rgba(27,34,29,.07);box-shadow:var(--shadow-1,0 6px 18px -12px rgba(27,34,29,.35));text-align:left;color:var(--graphite);transition:transform var(--motion-base) var(--ease,ease),box-shadow var(--motion-base) var(--ease,ease)}
 .s-card-head-v100{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
 .s-card-head-v100 b{font-size:16px;font-weight:750;line-height:1.3;letter-spacing:-.01em;overflow-wrap:anywhere}
 .s-card-head-v100 strong{flex:none;font-size:16px;font-weight:750;color:var(--forest);white-space:nowrap}
@@ -69,7 +69,7 @@ html[data-theme-v78="dark"] .s-steps-v100 li::before,html[data-theme-v78="dark"]
 
 /* Гимми 101: регистрация продавца — выбор «кто продаёт» двумя карточками. */
 .seller-type-v101{display:grid;gap:8px}
-.seller-type-v101 label{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;border:1.5px solid rgba(27,34,29,.12);background:var(--paper,#fffdf8);cursor:pointer;transition:border-color .2s var(--ease,ease),background .2s var(--ease,ease)}
+.seller-type-v101 label{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;border:1.5px solid rgba(27,34,29,.12);background:var(--paper,#fffdf8);cursor:pointer;transition:border-color var(--motion-base) var(--ease,ease),background var(--motion-base) var(--ease,ease)}
 .seller-type-v101 input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--forest,#2f4a3a)}
 .seller-type-v101 span{display:grid;gap:2px}
 .seller-type-v101 b{font-size:16px;font-weight:750;color:var(--graphite)}
@@ -84,7 +84,7 @@ html[data-theme-v78="dark"] .s-steps-v100 li::before,html[data-theme-v78="dark"]
 /* Гимми 102: кнопка входа через VK ID — видны на обеих вкладках окна входа. */
 form.auth-form-v65>.social-auth-v73{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:18px;padding-top:16px;border-top:1px dashed #cfd3bf}
 form.auth-form-v65>.social-auth-v73>span{grid-column:1 / -1;flex:none;font-size:14px;color:var(--muted);text-align:center}
-.social-btn-v102{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:16px;background:var(--paper,#fffdf8);border:1px solid rgba(47,74,58,.18);color:var(--graphite);font-size:16px;font-weight:750;transition:background .2s var(--ease,ease),border-color .2s var(--ease,ease),transform .2s var(--ease,ease)}
+.social-btn-v102{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:16px;background:var(--paper,#fffdf8);border:1px solid rgba(47,74,58,.18);color:var(--graphite);font-size:16px;font-weight:750;transition:background var(--motion-base) var(--ease,ease),border-color var(--motion-base) var(--ease,ease),transform var(--motion-base) var(--ease,ease)}
 .social-mark-v102{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a);font-style:normal;font-size:13px;font-weight:750;letter-spacing:-.02em}
 .social-btn-v102 em{position:absolute;top:-8px;right:8px;padding:2px 8px;border-radius:999px;background:#ece8da;color:#6f6a55;font-style:normal;font-size:11px;font-weight:750}
 .social-btn-v102[data-soon-v102]{color:#5f6b60}
