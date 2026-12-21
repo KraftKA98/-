@@ -53,6 +53,7 @@ exclude:
   - "photo105-hang-m.png"
   - "scripts/"
   - "seo-report.json"
+  - "site.config.json"
   - "stt/README.md"
   - "supabase/"
   - "t6-desktop-home.png"
