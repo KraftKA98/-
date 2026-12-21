@@ -14,6 +14,7 @@
 | Сервис-воркер, обновление версии | `sw.js`, `update-v152.js` | — | `sw_v156_browser.cjs`, `autoupdate_v156_browser.cjs` |
 | Ленивая загрузка разделов и справочников | `data-v138.js` (`lazyScriptV138`) | — | `feed_early_v157_browser.cjs` (города) |
 | Ответ продавца на отзыв | `review-reply-v164.js` (по требованию, точка `seller:shown`) | `gimmi_reviews.replies`, `gimmi_review_reply`, `gimmi_review_extras` | `reviews_v164_test.sql` |
+| Доход и затраты на активного пользователя | `control-v156.js`, раздел «Доход и затраты» (владелец) | `gimmi_money.costs`, `gimmi_money` | `money_v164_test.sql` |
 | Фоновые задачи и очередь | — | `gimmi_ops_v151.tasks` (столбец `guard` — условие «есть работа»), `jobs`, `dispatch` | `ops_v151_dbtest.mjs`, `ops_v157_test.sql`, `ops_guard_v164_test.sql` |
 | Побочные действия записи (рассылки, письма, CRM, «Вместе дешевле») — заданием, не в транзакции | — | `gimmi_outbox.capture/run/drain`, виды `outbox:requests/offers/deals` | `outbox_v159_test.sql` |
 | Тихие часы и отложенные уведомления на устройство | `push-v67.js` (переключатель, часовой пояс) | `gimmi_push.route/flush`, `public.gimmi_push_prefs`, задача `push_flush_v164` | `push_quiet_v164_test.sql` |
