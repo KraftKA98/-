@@ -47,6 +47,9 @@ for (const m of html.matchAll(/<link rel="stylesheet" media="print" onload="this
 const htmlGz = gzipSync(html).length;
 const kb = n => (n / 1024).toFixed(1) + ' КБ';
 console.log(`Стартовая загрузка (gzip): JS ${kb(js)} (бюджет ${kb(budget.jsGz)}), CSS ${kb(css)} (бюджет ${kb(budget.cssGz)}), HTML ${kb(htmlGz)} (бюджет ${kb(budget.htmlGz)})`);
+/* ГИММИ 164.2 (аудит, п. 105): у публикуемой версии есть описание — проверяется до выкладки, а не браузерным тестом после неё. */
+{ const v = JSON.parse(readFileSync('version.json', 'utf8')), top = (v.releases || [])[0];
+  if (!top || top.version !== v.version || !top.changes.length) problems.push('У версии ' + v.version + ' нет описания в RELEASE_V*.md (заголовок с номером версии и строки «- …»)'); }
 const sizes=JSON.parse(readFileSync('performance.json','utf8'));
 if(sizes.js > budget.allScriptsGz || sizes.css > budget.allStylesGz || sizes.build!==JSON.parse(readFileSync('version.json','utf8')).build)
   problems.push('Превышен общий бюджет JS/CSS или отчёт не соответствует сборке');

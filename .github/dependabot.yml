@@ -8,3 +8,11 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: "CI"
+  # ГИММИ 164.2 (аудит, п. 101): зависимости сборки и тестов (npm) — раз в неделю.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "npm"

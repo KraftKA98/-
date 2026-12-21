@@ -1,9 +1,10 @@
 name: Deploy Pages v151
 
 # ГИММИ 151 (CL-056): публикация сайта только после успешного «CI v151» на ветке main.
-# Работает, когда в настройках репозитория Settings → Pages → Build and deployment → Source выбрано «GitHub Actions».
-# Пока там выбрано «Deploy from a branch», GitHub публикует main сам. Тогда на main пускаются только коммиты
-# с зелёным «CI v151» (защита ветки, ГИММИ 156, AUD-001), а этот workflow завершится ошибкой шага deploy — это ожидаемо.
+# Фактическое состояние на 21.12.2026 (аудит, пп. 081 и 105): в настройках Pages выбран источник «Deploy from a branch»,
+# поэтому GitHub публикует main сам, сразу после push и не дожидаясь проверок; ветка main не защищена.
+# Этот workflow начнёт публиковать сам, когда владелец выберет Settings → Pages → Source → «GitHub Actions».
+# До тех пор порядок такой: проверки запускаются на рабочей ветке ДО попадания коммита в main.
 on:
   workflow_run:
     workflows: ['CI v151']
@@ -42,7 +43,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event_name == 'schedule' && 'main' || github.event.workflow_run.head_sha }}
       # ГИММИ 157 (CL2-FIX-01): поздний CI старого коммита больше не публикует старую версию поверх новой.
@@ -84,7 +85,7 @@ jobs:
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
           echo "Сайт: ${LIVE:-неизвестно} → $NEW, публикация: $go"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: steps.guard.outputs.go == 'true'
         with: { node-version: 22 }
       # ГИММИ 156 (AUD-007): на сайт — только файлы из списка разрешённых (scripts/ci/pages-site-v156.mjs), без служебных папок.
@@ -102,11 +103,11 @@ jobs:
           node scripts/ci/pages-site-v156.mjs ../site
           # Какой коммит на самом деле выложен (version.json хранит закреплённый коммит сборки).
           printf '{"commit":"%s","version":"%s","deployed":"%s","run":"%s"}\n' "$(git rev-parse HEAD)" "$(node -p "require('./release.json').version")" "$(date -u +%FT%TZ)" "$GITHUB_RUN_ID" > ../site/deploy.json
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
         if: steps.guard.outputs.go == 'true'
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         if: steps.guard.outputs.go == 'true'
         with: { path: ../site }
       - id: deployment
         if: steps.guard.outputs.go == 'true'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

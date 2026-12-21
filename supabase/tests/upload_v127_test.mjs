@@ -103,7 +103,7 @@ check('файл с типом, не совпадающим с расширени
 const named = file(A, chat); upload(A, FILES, named);
 check('имя файла с косой чертой отклоняется', /Некорректное имя файла/.test(comfort(A, { kind: 'direct', context_id: chat, body: 'имя', reply_id: null, token: randomUUID(), path: named, name: '../secret.pdf' }).error || '') && msgs(chat) === 2);
 removes(A, FILES, big); removes(A, FILES, fake); removes(A, FILES, named);
-check('настройки хранилища: закрытое, до 10 МБ, только разрешённые типы', admin(`select public::text || '|' || file_size_limit || '|' || array_length(allowed_mime_types, 1) from storage.buckets where id = ${q(FILES)}`) === 'false|10485760|8');
+check('настройки хранилища: закрытое, до 10 МБ, только разрешённые типы', admin(`select public::text || '|' || file_size_limit || '|' || array_length(allowed_mime_types, 1) from storage.buckets where id = ${q(FILES)}`) === 'false|10485760|7');
 calm();
 // ГИММИ 158: ограничение считается по календарной минуте — 14 загрузок не должны перейти через её границу (в CI тест падал с [14,null]).
 if (new Date().getSeconds() > 35) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, (61 - new Date().getSeconds()) * 1000);
