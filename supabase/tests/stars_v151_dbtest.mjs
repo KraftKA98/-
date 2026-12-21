@@ -89,7 +89,8 @@ console.log('\n— Видимость: созвездие не попадает 
 const feed = run(stranger, `select public.hochu_crowd_v43('feed', '{}'::jsonb)`);
 check('лента «Толпой» не содержит созвездие', Array.isArray(feed.items) && !feed.items.some(x => x.id === camp), feed);
 const list = run(null, `select public.hochu_crowd_list_v200()`);
-check('публичный список v200 (гость) не содержит созвездие', Array.isArray(list) && !list.some(x => x.id === camp));
+// 164.3.9 (аудит, п. 142): функция закрыта для гостя; допустим и отказ, и список без созвездия.
+check('публичный список v200 (гость) закрыт или не содержит созвездие', /permission denied/.test(list?.error || '') || (Array.isArray(list) && !list.some(x => x.id === camp)), list);
 const det = run(stranger, `select public.hochu_crowd_v43('detail', ${J({ id: camp })})`);
 check('карточка кампании закрыта постороннему', !!det.error, det);
 check('гость не может вызвать gimmi_stars_v151', !!run(null, `select public.gimmi_stars_v151('detail', ${J({ id: star })})`).error);
