@@ -1,0 +1,11 @@
+{
+  "lock": false,
+  "nodeModulesDir": "none",
+  "compilerOptions": {
+    "lib": [
+      "deno.window"
+    ],
+    "strict": false,
+    "noImplicitAny": false
+  }
+}

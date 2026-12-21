@@ -707,3 +707,9 @@
 |---|---|---|
 | 137 | сделано | anon: SELECT на все столбцы requests, кроме buyer_id; `gimmi_request_owner(uuid)` (definer, автор только вошедшему); `gimi_catalog_v138` (invoker) и `gimmi_home_bootstrap_v156` отдают гостю `buyer_id = ''`. Правило storage `hochu_request_files_read_v240` → `gimmi_request_file_readable(name)` (definer, условия RLS requests повторены). Клиент: `requestSelectV164`/`guestRowsV164` (pages-v138, launch-v65, personal-tools). Тест `guest_owner_v164_test.sql`; браузер: catalog, feed_early, home_bootstrap, core, first_wish, csp, card_requests. Порядок выкладки: сайт → миграция. |
 
+## J36 — 164.3.32 (партия 37)
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 093 | сделано | Задание CI `analysis`: `npx eslint .` (eslint.config.mjs, 0 ошибок) и `scripts/ci/deno-check-v164.mjs` (храповик по функциям: 15 ошибок в 6 функциях, 14 чистых). `release-tag` зависит от `analysis`. |
+| 085 | сделано | Rollback v151 `dry_run=true` 21.12.2026 18:51 UTC: previous → release/164.3.30, 18 файлов, 6 с, main не изменён. Теги ставятся только на зелёные прогоны. |
+

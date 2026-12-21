@@ -180,7 +180,7 @@
     const box = document.createElement('section'); box.className = 'v156-box'; box.dataset.choiceV156 = r.id;
     const draw = reason => {
       box.innerHTML = reason
-        ? `<p class="small">Причина выбора: <b>${E((REASONS.find(x => x[0] === reason) || [, ''])[1])}</b>. Остальные продавцы видят только её — без имён и цен.</p>${s.can_set ? '<div class="v156-acts"><button type="button" class="mini-link" data-choice-edit>Изменить</button></div>' : ''}`
+        ? `<p class="small">Причина выбора: <b>${E(REASONS.find(x => x[0] === reason)?.[1] || '')}</b>. Остальные продавцы видят только её — без имён и цен.</p>${s.can_set ? '<div class="v156-acts"><button type="button" class="mini-link" data-choice-edit>Изменить</button></div>' : ''}`
         : `<b>Почему выбрали это предложение?</b><p class="small muted">Необязательно. Остальные продавцы увидят только причину — без имён, цен и условий.</p>
            <div class="v156-pick" role="group" aria-label="Причина выбора">${REASONS.map(([k, t]) => `<button type="button" data-choice-reason="${k}" aria-pressed="false">${t}</button>`).join('')}</div>
            <div class="v156-acts"><button type="button" class="mini-link" data-choice-skip>Пропустить</button></div>`;

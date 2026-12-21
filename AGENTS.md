@@ -47,6 +47,9 @@
   - `node scripts/ci/tests-manifest-v157.mjs check && node scripts/ci/tests-manifest-v157.mjs waits`;
   - `node scripts/consent-revisions-v157.mjs --check`;
   - `node scripts/ci/arch-budget-v157.mjs` — счётчики обёрток, опросов, наблюдателей, пустых catch, `onclick`, `!important`, неподключённых модулей могут только уменьшаться.
+- Задача «Анализ» в CI:
+  - `npx eslint .` — только правила-ошибки (сравнение с собой, дубли ключей, недостижимый код и т. п.);
+  - `node scripts/ci/deno-check-v164.mjs` — типы серверных функций; ошибок по каждой функции может быть только меньше записанных.
 - Тесты:
   - наборы: `scripts/ci/run-tests-v151.sh unit|db|browser`;
   - стенд PostgreSQL: `supabase/tests/ci/make-stand.sh <база>`;
