@@ -95,7 +95,7 @@ html[data-theme-v78=dark] .qr154 svg{filter:invert(1) hue-rotate(180deg)}
  #workNav>.btn:hover{background:var(--mist)}
  #workNav:not([hidden])~.page.active,#workNav:not([hidden])~#main>.page.active,#workNav:not([hidden])~.page-back-row-v50{width:min(calc(100% - 320px),1280px);max-width:none;margin-left:max(288px,calc(50% - 520px));margin-right:0}
  .app #catalogRequests:has(>.wcard-v152){display:grid;gap:var(--s4);grid-template-columns:repeat(auto-fit,minmax(335px,1fr))}
- #catalogRequests>:not(.wcard-v152){grid-column:1/-1}
+ #catalogRequests>:not(.wcard-v152,.crowd-card-v44){grid-column:1/-1}
  #catalogRequests>.wcard-v152{margin:0}
  #modal.chat-modal{width:min(880px,86vw);max-width:880px}
 }
