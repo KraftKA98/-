@@ -61,6 +61,8 @@ const now = {
   fontSizeOffScale: [...css.filter(f => !/^type(-late)?-v156\.css$/.test(f)).map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + [...t.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].filter(m => +m[1] >= 13 && ![13, 14, 16, 18, 22, 28, 40, 56].includes(+m[1])).length, 0),
   fontSizeFractional: [...css.map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + (t.match(/font-size:\s*\d+\.\d+px/g) || []).length, 0),
   inlineFontSize: [index, ...js.map(f => read(f))].reduce((n, t) => n + (t.match(/style=\\?["'][^"']*font-size/g) || []).length, 0),
+  // Аудит, п. 103: число разных функций базы с номером версии в имени, которые вызывает клиент, не растёт.
+  versionedRpc: new Set([index, ...sources.map(([, t]) => t)].flatMap(t => [...t.matchAll(/\b[rR]pc\(\s*['"]([a-z0-9_]+_v\d+)['"]/g)].map(m => m[1]))).size,
   emojiInTemplates: sources.filter(([f]) => !/^(ui-icons|categories)\.js$/.test(f)).reduce((n, [, t]) => n + (strip(t).match(/\p{Extended_Pictographic}/gu) || []).length, 0)
 };
 
