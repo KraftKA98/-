@@ -68,7 +68,7 @@
     if (!requests.some(item => item.id === id)) {
       try {
         const stamp=accountStampV29();
-        const { data } = await db.from('requests').select(requestFieldsV138).eq('id', id).maybeSingle();
+        const { data } = await db.from('requests').select(requestSelectV164()).eq('id', id).maybeSingle();
         if(!accountCurrentV29(stamp))return;
         if (data && !data.is_hidden) mergeRowsV138([data]);
       } catch { /* покажем понятное сообщение ниже */ }

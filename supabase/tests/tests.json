@@ -72,7 +72,8 @@
     "money_v164_test.sql",
     "anon_rights_v164_test.sql",
     "unused_rpc_v164_test.sql",
-    "retention_v164_test.sql"
+    "retention_v164_test.sql",
+    "guest_owner_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
