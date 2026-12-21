@@ -190,7 +190,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('в карточке дата словами: ' + hint, /^[а-я]{2}, \d{1,2} [а-я]+/.test(hint) && (await modalText(author)).includes(hint));
     await goMeet(guest); await guest.evaluate(() => navigate('catalog')); await guest.waitForTimeout(1500);
     const kinds = await guest.evaluate(() => { const bs = [...document.querySelectorAll('#catalogKindsV60 button')].filter(b => b.offsetParent); const r = bs.map(b => b.getBoundingClientRect()); return { names: bs.map(b => b.innerText.replace(/\s+/g, ' ').trim()), row: r.every(x => Math.abs(x.top - r[0].top) < 2), fits: bs.every(b => b.scrollWidth <= b.clientWidth + 1) }; });
-    check('в каталоге одна панель: Желания, Совместная закупка, Идём вместе', kinds.names.join('|') === 'Желания|Совместная закупка|Идём вместе' && kinds.row && kinds.fits, kinds);
+    check('в каталоге одна панель: Желания, Совместная покупка, Идём вместе', kinds.names.join('|') === 'Желания|Совместная покупка|Идём вместе' && kinds.row && kinds.fits, kinds);
     await shot(guest, 'm-00-catalog-kinds');
     await guest.click('#catalogKindsV60 [data-section="meet"]'); await guest.waitForTimeout(900);
     check('кнопка каталога открывает раздел «Идём вместе»', await guest.evaluate(() => mode === 'meet'));

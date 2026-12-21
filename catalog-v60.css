@@ -1,4 +1,4 @@
-/* ГИММИ 163 · Панель разделов «Желания · Совместная закупка · Идём вместе» — одна на каталог и «Идём вместе» (catalogSectionsV163).
+/* ГИММИ 163 · Панель разделов «Желания · Совместная покупка · Идём вместе» — одна на каталог и «Идём вместе» (catalogSectionsV163).
    Светло-зелёная капсула; активный раздел — на белой подложке с мягкой тенью, подложка переезжает за 250 мс.
    Три равные колонки без прокрутки и многоточий: длинная подпись переносится на вторую строку. Тёмная тема — обращением цветов (theme-v78). */
 .catalog-kinds-v60{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin:4px 0 12px;max-width:600px;border-radius:26px;background:#e8eddf;box-shadow:inset 0 0 0 1px rgba(47,74,58,.06)}

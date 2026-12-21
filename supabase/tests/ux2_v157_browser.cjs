@@ -31,7 +31,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('микрофон внутри поля, «Хочу» строкой ниже (54 px)', bar.inside && bar.below && Math.round(bar.bh) === 54, bar);
     check('подсказка «Например, кофемашина», примеры не меньше 44 px', bar.ph === 'Например, кофемашина' && bar.hints.length > 0 && bar.hints.every(h => h >= 44), bar);
 
-    // 163 (было UX-05): каталог — одна панель «Желания · Совместная закупка · Идём вместе», без стрелки «назад»; кнопка создания — у заголовка.
+    // 163 (было UX-05): каталог — одна панель «Желания · Совместная покупка · Идём вместе», без стрелки «назад»; кнопка создания — у заголовка.
     await p.click('.bottom [data-page="catalog"]');
     await p.waitForSelector('#catalogKindsV60 [data-section]', { timeout: 15000 });
     const cat = await p.evaluate(() => {
@@ -39,7 +39,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const title = document.querySelector('#catalog > .row').getBoundingClientRect(), bar = document.getElementById('catalogKindsV60').getBoundingClientRect(), tools = document.querySelector('#catalog .catalog-tools-v37').getBoundingClientRect();
       return { names: bs.map(b => b.innerText.replace(/\s+/g, ' ').trim()), row: r.every(t => Math.abs(t - r[0]) < 2), back: !document.getElementById('pageBackV50').hidden, create: !!document.getElementById('catalogCreateV60')?.offsetParent, rows: document.querySelectorAll('#catalog .catalog-kinds-v60').length, order: title.bottom <= bar.top + 1 && bar.bottom <= tools.top + 1 };
     });
-    check('каталог: одна панель — Желания, Совместная закупка, Идём вместе', cat.names.join('|') === 'Желания|Совместная закупка|Идём вместе' && cat.row && cat.rows === 1, cat);
+    check('каталог: одна панель — Желания, Совместная покупка, Идём вместе', cat.names.join('|') === 'Желания|Совместная покупка|Идём вместе' && cat.row && cat.rows === 1, cat);
     check('каталог: нет стрелки «назад», кнопка создания у заголовка, панель — между заголовком и поиском', !cat.back && cat.create && cat.order, cat);
     await p.click('#catalogKindsV60 [data-section="meet"]').catch(() => null);
     await p.waitForFunction(() => mode === 'meet', null, { timeout: 5000 }).catch(() => null);

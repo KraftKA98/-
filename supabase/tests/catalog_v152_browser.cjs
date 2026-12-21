@@ -84,9 +84,9 @@ async function clean(tag, st, page) {
     /* 1. Гость на телефоне: вкладки, карточки, шанс «почему», фото справа, «Предложить» просит войти */
     {
       const { st, page } = await open(browser, null);
-      /* 163: одна панель разделов «Желания · Совместная закупка · Идём вместе»; карта — кнопкой вида, «Вместе дешевле» — фильтром в закупке */
+      /* 163: одна панель разделов «Желания · Совместная покупка · Идём вместе»; карта — кнопкой вида, «Вместе дешевле» — фильтром в закупке */
       const tabs = await page.$$eval('#catalogKindsV60 button', b => b.filter(x => x.offsetParent).map(x => x.innerText.replace(/\s+/g, ' ').trim() + ':' + x.getAttribute('aria-pressed')));
-      check('панель «Желания · Совместная закупка · Идём вместе», открыты желания', tabs.join('|') === 'Желания:true|Совместная закупка:false|Идём вместе:false', tabs);
+      check('панель «Желания · Совместная покупка · Идём вместе», открыты желания', tabs.join('|') === 'Желания:true|Совместная покупка:false|Идём вместе:false', tabs);
       /* 164: у каталога нет ни пометки сверху, ни подвала; уведомление — в документах; вход с главной — без строки под панелью */
       check('каталог без пометки и без подвала, на главной сохранена ссылка на документы', await page.evaluate(() => !document.querySelector('#catalog > .rec-note-v157') && !document.querySelector('.cfoot-v163') && !document.querySelector('#catalog .g-rec-entry') && document.getElementById('catalogRequests') === [...document.getElementById('catalog').children].at(-1) && !!document.querySelector('#home .foot-v64 a[href="./docs.html"]') && !document.querySelector('#home .foot-rec-v157')));
       {
@@ -166,10 +166,10 @@ async function clean(tag, st, page) {
       await page.waitForTimeout(400);
       check('созвездия: гостю — объяснение и «Войти»', /дешевле/.test(await text(page, '#catalogPaneV152')) && await page.locator('[data-stars-login-v152]').count() === 1);
       await shot(page, '3-guest-stars-390');
-      /* «Совместные покупки» — прежний список групп внутри «Совместной закупки» */
+      /* «Совместные покупки» — прежний список групп внутри «Совместной покупки» */
       await page.locator('#catalogJointV163 [data-joint="buy"]').click();
       await page.waitForTimeout(500);
-      check('«Совместная закупка» → «Совместные покупки»: прежний список, поиск групп, кнопка «Группа»', await page.evaluate(() => catalogKindV60 === 'crowd' && !document.getElementById('catalogJointV163').hidden && getComputedStyle(document.getElementById('catalogRequests')).display !== 'none' && document.getElementById('search').placeholder === 'Поиск групп и городов' && /групп/i.test(document.getElementById('catalogCreateV60').textContent || '')));
+      check('«Совместная покупка» → «Совместные покупки»: прежний список, поиск групп, кнопка «Группа»', await page.evaluate(() => catalogKindV60 === 'crowd' && !document.getElementById('catalogJointV163').hidden && getComputedStyle(document.getElementById('catalogRequests')).display !== 'none' && document.getElementById('search').placeholder === 'Поиск групп и городов' && /групп/i.test(document.getElementById('catalogCreateV60').textContent || '')));
       await page.locator('#catalogKindsV60 [data-section="wishes"]').click();
       await page.waitForTimeout(300);
       check('возврат к желаниям: лента и переключатель вида', await page.evaluate(() => catalogKindV60 === 'wishes' && !document.getElementById('catalogViewV163').hidden && document.getElementById('catalogJointV163').hidden));
@@ -270,10 +270,10 @@ async function clean(tag, st, page) {
       await page.evaluate(() => navigate('meet'));
       await page.waitForTimeout(600);
       const meetKinds = await page.evaluate(() => [...document.querySelectorAll('#meet .meet-kinds-v152 button')].map(b => `${b.textContent.trim()}:${b.getAttribute('aria-pressed')}:${b.offsetHeight >= 44}`));
-      check('«Идём вместе»: плашки на месте, открыта «Идём вместе»', meetKinds.join('|') === 'Желания:false:true|Совместная закупка:false:true|Идём вместе:true:true', meetKinds);
+      check('«Идём вместе»: плашки на месте, открыта «Идём вместе»', meetKinds.join('|') === 'Желания:false:true|Совместная покупка:false:true|Идём вместе:true:true', meetKinds);
       await page.locator('#meet .meet-kinds-v152 [data-section="joint"]').click();
       await page.waitForTimeout(700);
-      check('«Совместные покупки» из «Идём вместе» открывает каталог совместных покупок', await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'crowd' && document.querySelector('#catalogKindsV60 button[aria-pressed="true"]')?.textContent.trim() === 'Совместная закупка'));
+      check('«Совместные покупки» из «Идём вместе» открывает каталог совместных покупок', await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'crowd' && document.querySelector('#catalogKindsV60 button[aria-pressed="true"]')?.textContent.trim() === 'Совместная покупка'));
       await page.evaluate(() => navigate('meet'));
       await page.waitForTimeout(500);
       await page.locator('#meet .meet-kinds-v152 [data-section="wishes"]').click();
