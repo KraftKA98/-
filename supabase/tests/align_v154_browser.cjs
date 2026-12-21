@@ -73,15 +73,15 @@ async function scenario(browser, kind, tag, viewport, ids) {
   const set = await page.evaluate(() => {
     const ref = document.querySelector('#modal [data-corp-seller-v145]') || [...document.querySelectorAll('#modal section[data-workspace-private] > .btn.block')].find(b => b.getClientRects().length);
     const rr = ref?.getBoundingClientRect();
-    const grid = [...document.querySelectorAll('#modal section[data-workspace-private] > .profile-menu-grid > .btn')].map(b => { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { t: b.innerText.trim(), l: Math.round(r.left), w: Math.round(r.width), jc: cs.justifyContent, ta: cs.textAlign }; });
+    const grid = [...document.querySelectorAll('#modal section[data-workspace-private] > .profile-menu-grid > .btn, #modal section[data-workspace-private] > .settings-group-v164 > .profile-menu-grid > .btn') /* 164.3.21: кнопки — в группах настроек */].map(b => { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { t: b.innerText.trim(), l: Math.round(r.left), w: Math.round(r.width), jc: cs.justifyContent, ta: cs.textAlign }; });
     // 157.8 (CL2-UX-08): «Удалить аккаунт» — отдельным разделом «Аккаунт» с заголовком, в общий ряд не входит.
-    const seq = [...document.querySelectorAll('#modal section[data-workspace-private] .btn')].filter(b => b.getClientRects().length && !b.closest('.profile-footer, .settings-account-v157'));
-    const gaps = seq.slice(1).map((b, i) => +(b.getBoundingClientRect().top - seq[i].getBoundingClientRect().bottom).toFixed(1));
+    // 164.3.21 (п. 076): кнопки разложены по группам с заголовками — промежутки сравниваются внутри каждой группы.
+    const gaps = [...document.querySelectorAll('#modal .settings-group-v164')].flatMap(g => { const seq = [...g.querySelectorAll('.btn')].filter(b => b.getClientRects().length); return seq.slice(1).map((b, i) => +(b.getBoundingClientRect().top - seq[i].getBoundingClientRect().bottom).toFixed(1)); });
     return { ref: rr ? { l: Math.round(rr.left), w: Math.round(rr.width) } : null, grid, gaps, note: document.querySelector('#modal .version-v56')?.textContent || '' };
   });
   check(`${T}: настройки — «Редактировать профиль», «Чёрный список» и др. той же ширины и с того же края, что «Работа с юрлицами», текст по центру`,
     !!set.ref && set.grid.length >= 3 && set.grid.every(x => Math.abs(x.l - set.ref.l) <= 1 && Math.abs(x.w - set.ref.w) <= 1 && x.jc === 'center' && x.ta === 'center'), set);
-  check(`${T}: настройки — между кнопками одинаковые промежутки`, set.gaps.length >= 6 && Math.max(...set.gaps) - Math.min(...set.gaps) <= 1.5, set.gaps);
+  check(`${T}: настройки — между кнопками одинаковые промежутки`, set.gaps.length >= 4 && Math.max(...set.gaps) - Math.min(...set.gaps) <= 1.5, set.gaps);
   check(`${T}: настройки — показана текущая версия сайта (${RELEASE})`, set.note === 'ГИММИ · версия ' + RELEASE, set.note);
   if (SHOTS) await page.locator('#modal').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-settings.png`) });
   await page.evaluate(() => closeModal()); await page.waitForTimeout(400);

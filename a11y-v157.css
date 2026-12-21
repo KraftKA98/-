@@ -110,6 +110,9 @@ button[onclick="openAccountDeletionV31()"]:hover{background:#fbeeec}
 }
 .settings-account-v157{margin-top:18px;padding-top:14px;border-top:1px solid #e3e9df}
 .settings-account-v157 h3{margin:0 0 8px;font-size:16px}
+/* 164.3.21 (п. 076): в группах настроек кнопки — одним столбцом на любой ширине */
+.settings-group-v164 .profile-menu-grid{grid-template-columns:minmax(0,1fr)}
+.settings-group-v164:first-child{margin-top:0;padding-top:0;border-top:0}
 /* CL2-ADM-09: последние выпуски в CONTROL. */
 .releases-v157{margin:8px 0;display:grid;gap:8px}
 .releases-v157>summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}

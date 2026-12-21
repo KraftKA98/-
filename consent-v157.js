@@ -119,7 +119,37 @@
       button.textContent = '👁️ Что видно без входа';
       box.append(button);
     }
+    if (user) groupSettings();
     return result;
+  };
+  /* 164.3.21 (аудит, п. 076): настройки — три группы («Профиль», «Приватность и безопасность», «Аккаунт»),
+     технические кнопки (проверка подключения, очистка вложений) — в «О приложении». Кнопки переносятся как есть,
+     их обработчики не меняются; незнакомые элементы остаются на своих местах. */
+  const groupSettings = () => {
+    const m = document.getElementById('modal'), sec = m?.querySelector('[data-workspace-private]');
+    if (!sec || sec.dataset.groupsV164) return;
+    sec.dataset.groupsV164 = '1';
+    const pick = sel => [...m.querySelectorAll(sel)];
+    const group = (title, nodes) => {
+      if (!nodes.length) return null;
+      const box = document.createElement('section'), h = document.createElement('h3'), list = document.createElement('div');
+      box.className = 'settings-account-v157 settings-group-v164'; box.setAttribute('aria-label', title); h.textContent = title;
+      list.className = 'profile-menu-grid'; list.append(...nodes); box.append(h, list); return box;
+    };
+    const profile = group('Профиль', [...pick('[onclick^="openEditProfile"]'), ...pick('[data-corp-seller-v145]')]);
+    const privacy = group('Приватность и безопасность', pick('[data-mfa-open-v144],[data-publicity-open-v157],[onclick^="openCommunicationV40"],[onclick^="openBlockedUsers"]'));
+    sec.prepend(...[profile, privacy].filter(Boolean));
+    const account = sec.querySelector('.settings-account-v157:not(.settings-group-v164)');
+    if (account) {
+      const grid = account.querySelector('.profile-menu-grid') || account;
+      const exp = m.querySelector('[data-export-v144]'), out = m.querySelector('.profile-footer [onclick^="signOut"]');
+      grid.prepend(...[exp, out].filter(Boolean));
+      for (const n of [m.querySelector('.profile-footer'), m.querySelector('[data-last-login-v164]')]) if (n) account.append(n);
+      (privacy || profile || sec.firstChild)?.after?.(account);
+    }
+    const about = m.querySelector('[data-about-v156]');
+    if (about) about.append(...pick('[onclick^="cleanUnsentFilesV30"]'), ...pick(':scope > button.btn'));
+    for (const n of sec.querySelectorAll('.security-v144,.profile-menu-grid')) if (!n.children.length) n.remove();
   };
   document.addEventListener('click', event => { if (event.target.closest?.('[data-publicity-open-v157]')) void openPublicity(); });
 

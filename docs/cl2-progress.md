@@ -648,3 +648,8 @@
 | 009 | сделано | `premium-v64.css`: подложка `.bottom` 0.96, `.bottom::after` — затухание фона высотой панели + 40 px (только до 1023 px). Отступ контейнера под панель уже был (`.app` padding-bottom). |
 | 012 | сделано | `decision-v53.js` — `uiIconLabel` для подписей «Нужно действие»; `auction-discovery.js`, `auction.js` — `uiIcon('hourglass')` вместо 🔻; `build-seo.mjs` и `biznesu/index.html` — SVG из `ui-icons.js` вместо эмодзи. |
 
+## J25 — 164.3.21 (партия 27)
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 076 | сделано | `consent-v157.js` (внешняя обёртка настроек, новой обёртки нет): `groupSettings()` переносит готовые кнопки в группы `.settings-group-v164`; `align-v154.css`, `a11y-v157.css` — одна колонка в группах. Тест `align_v154_browser.cjs` сравнивает промежутки внутри групп. |
+
