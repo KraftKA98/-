@@ -823,7 +823,7 @@ async function showSeller(id){
   const reviewMarkup=rr.length?rr.map(x=>{
    const stars=Math.max(1,Math.min(5,Number(x.rating)||1));
    const date=x.created_at&&!Number.isNaN(Date.parse(x.created_at))?new Date(x.created_at).toLocaleDateString('ru-RU'):'Дата не указана';
-   return `<div class="trust-review"><b>${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</b> <span class="small muted">${esc(date)}</span><p style="white-space:pre-wrap">${esc(x.comment||'Без комментария')}</p><span class="small muted">Отзыв о завершённой сделке в ГИММИ</span></div>`;
+   return `<div class="trust-review"><b>${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</b> <span class="small muted">${esc(date)}</span><p style="white-space:pre-wrap">${esc(x.comment||'Без комментария')}</p><span class="small muted">Отзыв о завершённой сделке в ГИММИ</span>${user&&x.id?` <button type="button" class="mini-link" data-action="report-v164" data-type="review" data-id="${x.id}">Пожаловаться</button>`:''}</div>`;
   }).join(''):'<div class="empty">Отзывов о завершённых сделках пока нет</div>';
   const ownProfile=user?.id===id;
   const shareProfile=`<button type="button" class="card-icon-v45" aria-label="Поделиться профилем" title="Поделиться профилем" onclick="shareSellerV235('${id}')">${shareIconV45()}</button>`;
@@ -944,7 +944,7 @@ async function goToMatchedRequest(requestId,notificationId){return openMatchedNo
 // Гимми 10.0 — жалобы и административный интерфейс.
 function openReport(type,id){
  if(!requireAuth())return;
- modal({title:'⚑ Пожаловаться',body:`<p class="muted">Жалоба будет отправлена модератору. Ложные жалобы запрещены.</p><form onsubmit="submitReport(event,'${type}','${id}')"><div class="fieldset"><label class="fieldlabel">Причина</label><select name="reason" class="field"><option value="spam">Спам</option><option value="fraud">Подозрение на мошенничество</option><option value="prohibited">Запрещённый товар или услуга</option><option value="abuse">Оскорбления или угрозы</option><option value="other">Другое</option></select></div><div class="fieldset"><label class="fieldlabel">Описание (необязательно)</label><textarea class="field" name="details" maxlength="1000" placeholder="Что произошло?"></textarea></div>${gimmiCore.pdNote()}<button class="btn warn block">Отправить жалобу</button></form>`});
+ modal({title:'⚑ Пожаловаться',body:`<p class="muted">Жалоба будет отправлена модератору. Ложные жалобы запрещены.</p><form onsubmit="submitReport(event,'${type}','${id}')"><div class="fieldset"><label class="fieldlabel">Причина</label><select name="reason" class="field"><option value="spam">Спам</option><option value="fraud">Подозрение на мошенничество</option><option value="prepay">Просит деньги или предоплату</option><option value="prohibited">Запрещённый товар или услуга</option><option value="abuse">Оскорбления или угрозы</option><option value="other">Другое</option></select></div><div class="fieldset"><label class="fieldlabel">Описание (необязательно)</label><textarea class="field" name="details" maxlength="1000" placeholder="Что произошло?"></textarea></div>${gimmiCore.pdNote()}<button class="btn warn block">Отправить жалобу</button></form>`});
 }
 async function submitReport(e,type,id){
  e.preventDefault();if(!user||!startAction('report:'+type+':'+id))return;const f=new FormData(e.target),btn=e.target.querySelector('button');btn.disabled=true;
@@ -1166,7 +1166,7 @@ function showCrowdV200(id){const c=crowdV200.find(x=>x.id===id);if(!c)return;ent
  ${active&&!c.creator&&!c.joined?'<p class="small muted">Деньги через ГИММИ не собираются. Не переводи предоплату организатору — плати продавцу при получении или по договору.</p>':''}${active&&!c.creator?`<button class="btn ${c.joined?'gray':''} block" onclick="changeCrowdV200('${c.id}',${c.joined?'false':'true'})">${c.joined?'Выйти из группы':'👥 Присоединиться'}</button>`:''}${c.creator?'<div class="notice">Ты создатель группы и уже учитываешься как участник.</div>':''}
  <details class="crowd-terms-v52"><summary>Условия и предложения продавцов · ${bids.length}</summary><p class="small muted">У каждого участника одна единица товара. Присоединение не оформляет покупку.</p><div id="crowdDealPanelV213" class="card"><b>${uiIcon('handshake')}Подтверждение групповой сделки</b><div class="loader">Проверяем состояние подтверждения…</div></div><h3>Предложения продавцов</h3>${cards}</details>
  ${active&&!c.joined?`<button class="btn ghost block" onclick="newCrowdBidV200('${c.id}')">${uiIcon('bag')}Предложить цену продавца</button>`:''}
- <button class="btn ghost block" onclick="refreshCrowdDialogV200('${c.id}')" style="margin-top:10px">↻ Обновить предложения</button></section>`});
+ <button class="btn ghost block" onclick="refreshCrowdDialogV200('${c.id}')" style="margin-top:10px">↻ Обновить предложения</button>${user&&!c.creator?`<button type="button" class="mini-link" data-action="report-v164" data-type="crowd" data-id="${c.id}">Пожаловаться</button>`:''}</section>`});
  crowdOpenDialogId=id;crowdSubscribeTopicV204(id);queueCrowdPhotosV43($('modal'));
  void crowdLoadDealV213(id);
  crowdStartClockV216(id);

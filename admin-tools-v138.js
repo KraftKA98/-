@@ -393,7 +393,7 @@ async function editGuide154(button,stamp){
 }
 
 // ГИММИ 158 (AUDIT-035, AUDIT-086): «Входящие модерации» — все очереди одним списком с числом открытых и сроком ожидания.
-const ADMIN_REPORT_KINDS_V158={request:'Заявка',seller:'Продавец',offer:'Переписка по предложению',message:'Сообщение в переписке',direct:'Личный чат',direct_message:'Сообщение в личном чате'};
+const ADMIN_REPORT_KINDS_V158={request:'Заявка',seller:'Продавец',offer:'Переписка по предложению',message:'Сообщение в переписке',direct:'Личный чат',direct_message:'Сообщение в личном чате',meet:'Встреча «Идём вместе»',crowd:'Совместная покупка',review:'Отзыв о продавце'};
 const ADMIN_QUEUES_V158=[
  ['reports','Жалобы на желания, продавцов и переписку','admin-section-v158','reports'],
  ['safety','Проверка желаний и предложений','admin-section-v158','safety'],

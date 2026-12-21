@@ -530,3 +530,9 @@
 | 054 | сделано | `validateImage`: при наличии `createImageBitmap` исходник до 25 МБ; `photos-v70.js` проверяет лимит хранилища после сжатия; подписи форм. |
 | 080 | сделано | Формы с `data-autosave-v164` отправляются при смене галочки (один слушатель `change` в `compact-ui-v40.js`). |
 | 199 | сделано | `public.gimmi_consent_revoke()` + кнопка `data-action="consent-revoke-v164"` в `docs-v164.js`. Тест `consent_revoke_v164_test.sql`. |
+
+## J6 — 164.3.2 (партия 8)
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 158, 286, 287 | частично | Цели жалобы `meet`, `crowd`, `review` в `hochu_validate_report_v10` (вставка между метками v164); кнопки `data-action="report-v164"` (meet-v101.js, index.src.html), причина `prepay` в общей форме; памятка во встрече. Тест `reports_more_v164_test.sql`. |
+| 284 | частично | Шаг `reports.notify` в `gimmi_outbox` (обработчик `outbox:hochu_reports`): уведомление владельцу и модераторам. |
