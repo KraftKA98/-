@@ -55,6 +55,7 @@
     "modules_v159_test.sql",
     "pure_v153_test.sql",
     "safety_v151_test.sql",
+    "safety_fast_v164_test.sql",
     "security_v156_test.sql",
     "trust_v151_test.sql",
     "wish_reach_v164_test.sql",
