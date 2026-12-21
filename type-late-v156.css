@@ -2,7 +2,7 @@
    Источники (в порядке каскада): features-v119.css, features-v125.css, security-v144.css, saved-sellers.css, trust-v151.css, insight-v151.css, safety-v151.css, stars-v151.css, demand-v151.css, wish-voice-v151.css, biz-v151.css, wishframe-sheet-v157.css, law-v157.css, catalog-v152.css, update-v152.css, audit-v164.css, pure-v153.css, profile-help-v154.css, align-v154.css, fixes-late-v158.css, law-v164.css.
    Правил с увеличенным размером: 47; повторённых без изменения (чтобы сохранить порядок каскада): 32.
    Шкала: --fs-13 — мелкие подписи, --fs-14 — основной текст (tokens-v156.css). Править нужно генератор, а не этот файл. */
-/* 1. Отложенные правила блокирующих стилей (окна, чаты, профиль, вход, админка): 247. */
+/* 1. Отложенные правила блокирующих стилей (окна, чаты, профиль, вход, админка): 239. */
 .admin-reason-counter{font-size:var(--fs-13)}
 .dm-inbox-meta-v238{font-size:var(--fs-13)}
 .dm-message-state-v238{font-size:var(--fs-13)}
@@ -214,30 +214,22 @@ p.muted>.unit-near-v122{font-size:inherit}
 .shops-ad-v148{font-size:var(--fs-13)}
 .shops-about-v148{font-size:var(--fs-14)}
 .shops-shop-v148{font-size:var(--fs-13)}
-.fold149 summary{font-size:14px}
-.actions149 .btn{font-size:14px}
-.respond149 button{font-size:13px}
 .voice-local-v135 .voice-text-note-v123{font-size:var(--fs-14)}
-.voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]{font-size:inherit}
 .voice-tools-v124.voice-tools-v124 .voice-status-v124{font-size:var(--fs-13)}
 .voice-info-v136>summary{font-size:18px}
 .voice-tools-v124.voice-tools-v124 .voice-hint-v124{font-size:var(--fs-14)}
 .upd-chip-v124{font-size:var(--fs-13)}
-.upd-v124 button.upd-toggle-v124{font-size:14px}
 .upd-body-v124>p{font-size:14px}
 .upd-list-v124 dt{font-size:13px}
 .upd-tag-v124{font-size:var(--fs-13)}
 .upd-compare-row-v124 .upd-chip-v124{font-size:var(--fs-13)}
 .upd-error-v124 .mini-link{font-size:14px}
 .ideas-scope-v126 .btn{font-size:14px}
-.upload-tray-v127 button.upload-act-v127,.upload-photo-v127 button.upload-act-v127{font-size:14px}
 .upload-photo-v127 figcaption{font-size:13px}
 .voice-main-v137 .voice-time-v137{font-size:var(--fs-13)}
 .chat-modal .attachment-preview-v54 span{font-size:var(--fs-13)}
-.chat-modal .attachment-preview-v54 button{font-size:22px}
 .chat-network-v137{font-size:var(--fs-13)}
 .chat-modal .upload-item-v127{font-size:var(--fs-13)}
-.chat-modal .upload-tray-v127 button.upload-act-v127[data-upload-act-v127="remove"]{font-size:22px}
 .wf-steps-v157 li{font-size:14px}
 .wf-steps-v157 li>span{font-size:16px}
 .wf-steps-v157 li small{font-size:13px}
