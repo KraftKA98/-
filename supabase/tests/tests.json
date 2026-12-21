@@ -8,6 +8,7 @@
     "gold_v164_test.mjs",
     "skel_v164_test.mjs",
     "motion_v164_test.mjs",
+    "edge_lock_v164_test.mjs",
     "money_v121_test.mjs",
     "payments_v144_test.mjs",
     "photo_auth_v147_client_test.mjs",
