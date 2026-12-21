@@ -27,7 +27,7 @@ const check=(name,ok)=>{assert(ok,name);count++;console.log('ok '+name)};
   createUser:async args=>{created++;assert.equal(args.app_metadata.provider,'vk');assert.equal(args.email,'vk42@login.xn--c1akap.xn--p1ai');return{error:null}},
   generateLink:async()=>({data:{properties:{hashed_token:'fixture-one-time-hash'},user:{id:'fixture-id'}}})
  }},from:()=>({upsert:async()=>({error:null})})};
- const code=stripTypeScriptTypes(fs.readFileSync(path.join(root,'supabase/functions/gimi-social-login-v73/index.ts'),'utf8')).replace(/^import .*?;\s*$/m,'');
+ const code=stripTypeScriptTypes(fs.readFileSync(path.join(root,'supabase/functions/gimi-social-login-v73/index.ts'),'utf8')).replace(/^import .*$/gm,'');
  vm.runInNewContext(code,{URLSearchParams,Response,Request,AbortSignal,TextEncoder,crypto:webcrypto,console,
   createClient:()=>{clients++;return client},
   Deno:{env:{get:n=>{envNames.push(n);return{SUPABASE_URL:'https://db.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture-server-key'}[n]}},serve:h=>handler=h},
