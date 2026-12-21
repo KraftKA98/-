@@ -356,11 +356,10 @@
   const entry = document.querySelector('#home .seller-entry-v35 .action-seller');
   if (entry) entry.setAttribute('onclick', 'openSellersV100()');
   const links = document.querySelector('.foot-links-v75');
-  if (links && !links.querySelector('[data-s-link-v100]')) {
-    const link = el('a', 'Продавцам'); link.href = HASH; link.dataset.sLinkV100 = '';
-    link.addEventListener('click', event => { event.preventDefault(); window.openSellersV100(); });
-    links.prepend(link);
-  }
+  /* 164.3.3 (п. 274): ссылка уже есть в статическом HTML (ведёт на страницу «Продавцам» для поиска) — в приложении открывает раздел. */
+  let link = links?.querySelector('[data-s-link-v100]');
+  if (links && !link) { link = el('a', 'Продавцам'); link.href = HASH; link.dataset.sLinkV100 = ''; links.prepend(link); }
+  if (link && !link.dataset.boundV164) { link.dataset.boundV164 = '1'; link.addEventListener('click', event => { event.preventDefault(); window.openSellersV100(); }); }
 
   /* Данные обновились — обновляем и страницу. */
   let queued = 0;

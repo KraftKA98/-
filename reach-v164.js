@@ -15,4 +15,15 @@ window.gimmiReachV164 = async function ({ id }) {
     ? 'Оповещение о желании получат подписанные на эту категорию: ' + word + '.'
     : 'На эту категорию в твоём городе пока никто из продавцов не подписан. Желание видно всем в каталоге — позови знакомого продавца кнопкой ниже.';
   box.querySelector('.published-acts-v158')?.before(note);
+  // 164.3.3 (п. 270): показ в поиске — заметным шагом публикации; выбор не предрешён, согласие даётся в отдельном окне.
+  try {
+    const pub = await db.rpc('gimmi_publicity_v157');
+    if (pub.error) throw pub.error;
+    if (pub.data && pub.data.seo !== true && box.isConnected) {
+      const ask = document.createElement('p');
+      ask.className = 'small'; ask.dataset.seoAskV164 = '';
+      ask.innerHTML = 'Показывать твои открытые желания в поиске Яндекса и Google — без имени и контактов? Так их найдёт больше продавцов. <button type="button" class="mini-link" data-publicity-open-v157>Выбрать</button>';
+      note.after(ask);
+    }
+  } catch (e) { gimmiCore.report('reach-seo', 'reach-v164', e); }
 };

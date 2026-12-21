@@ -17,6 +17,7 @@
     ['О площадке', [
       ['Правила применения рекомендательных технологий', 'recommendations.html'],
       ['Сведения о владельце площадки', 'recommendations.html#contacts'],
+      ['Лицензии и источники данных', 'licenses.html'],
       ['Все документы и прежние редакции', 'docs.html']]]
   ];
   const arrow = '<svg class="pdocs-go-v164" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
