@@ -65,7 +65,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('переключатель «Лента · Сравнить», лента выбрана', a.seg.join() === 'Лента:true,Сравнить:false', a.seg);
       check('без горизонтальной прокрутки', !a.overflow, a);
       const o275 = await offerId(p, 27500), o24 = await offerId(p, 24000);
-      await p.locator(`.g-room-row[data-offer="${o275}"]`).scrollIntoViewIfNeeded();
+      /* Аудит, п. 082: «комната» может перерисоваться после догрузки — прокручиваем к строке внутри страницы, а не через узел, который успел смениться. */
+      await p.waitForFunction(id => { const row = document.querySelector(`.g-room-row[data-offer="${id}"]`); if (!row) return false; row.scrollIntoView({ block: 'nearest' }); return true; }, o275);
       const before = await p.evaluate(() => document.getElementById('modal').scrollTop);
       await clickRow(p, o275);
       await p.waitForFunction(() => /Крылья/.test(document.querySelector('.g-room-msgs')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
