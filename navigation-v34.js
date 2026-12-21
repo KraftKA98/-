@@ -23,6 +23,21 @@ function renderActivityV34(){const serial=++activitySequenceV34;['Requests','Off
    host.insertAdjacentHTML('beforeend','<button class="btn ghost block" onclick="olderRequests153(this)">Загрузить более ранние желания</button>');
  queueRequestPhotos();scheduleWishActivityV32();
 }
+(()=>{
+/* 164.3.16 (аудит, п. 079): на «Моих делах» не показываем переключатели заведомо пустых разделов.
+   Скрываем только то, что известно без запроса: своих желаний, предложений и сделок нет. Открытая вкладка не прячется. */
+const trim=()=>{if(!user)return;const id=user.id,R=requests.some(r=>r.buyer_id===id),O=offers.some(o=>o.seller_id===id),D=deals.some(d=>d.buyer_id===id||d.seller_id===id),shop=typeof profile!=='undefined'&&profile?.seller_type==='business';
+ const G=groups.uid===id?groups.has:true;
+ const show={Offers:O||shop,Deals:D||R||O,Crowd:G};for(const k in show){const tab=$('tab'+k);if(tab)tab.hidden=!show[k]&&activityMode!==k.toLowerCase()}
+ const auctions=$('activityAuctionsV45');if(auctions)auctions.hidden=!(R||O);
+ const mine=document.querySelector('#activity [data-action="open-demand-v158"]');if(mine)mine.hidden=!R;
+ const state=document.querySelector('#activityToolsV34 .activity-filter-v34[aria-label="Состояние записей"]');if(state&&((activityMode==='requests'&&!R)||(activityMode==='offers'&&!O)))state.hidden=true}
+/* Группы известны только серверу: при каждом входе в «Мои дела» — одна проверка (действующие и архив). До ответа вкладка видна. */
+let groups={uid:null,has:true};
+const checkGroups=async()=>{if(!user||typeof crowdRpcV43!=='function')return;const id=user.id;try{const [a,b]=await Promise.all([crowdRpcV43('my',{archive:false,offset:0}),crowdRpcV43('my',{archive:true,offset:0})]);if(user?.id!==id)return;groups={uid:id,has:!!(a?.items?.length||b?.items?.length)};if(mode==='activity')trim()}catch(e){gimmiCore.report('activity-groups','navigation-v34',e)}}
+gimmiCore.hooks.on('navigate:after',({page})=>{if(page==='activity')void checkGroups()},{order:160,module:'navigation-v34'});
+window.activityTrimV164=trim;
+})();
 async function loadActivityDealsV34(host,serial){const stamp=accountStampV29(),role=activityRoleV34,status=activityArchiveV34?'archive':'selected',offset=activityPageV34;host.innerHTML='<p class="loader" role="status">Загружаем сделки…</p>';try{const s=await growthRpc('archive',{role,status,offset,search:''});if(!accountCurrentV29(stamp)||serial!==activitySequenceV34||!host.isConnected||activityMode!=='deals')return;host.innerHTML=s.items.map(d=>`<article class="card"><span class="chip">${d.status==='completed'?'Завершена':d.status==='cancelled'?'Отменена':'В работе'}</span><h3>${esc(d.title)}</h3><p class="small muted">${esc(d.city)} · ${esc(d.category)}</p><p class="price">${money(d.price)}</p><button class="btn block" onclick="openArchivedDeal('${d.id}')">Открыть сделку</button></article>`).join('')||'<p class="empty">Сделок в этом разделе пока нет</p>';host.innerHTML+=growthPager(offset,s.total,'pageActivityDealsV34')}catch(e){if(accountCurrentV29(stamp)&&serial===activitySequenceV34&&host.isConnected)host.innerHTML=`<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" onclick="renderActivity()">Повторить загрузку</button>`}}
 function pageActivityDealsV34(offset){activityPageV34=Math.max(0,Number(offset)||0);renderActivity()}
 function openPromotionV34(){return growthView('Рекламные кампании магазинов',()=>socialRpc('business_shops'),shops=>`<p class="small muted">Выбери магазин для просмотра кампаний. Правила проверки рекламы и тарифов сохраняются.</p>${shops.filter(s=>Number(s.role)===3).map(s=>`<article class="card"><b>${esc(s.name)}</b><button class="btn block" onclick="openCampaigns('${s.id}')">Кампании магазина</button></article>`).join('')||'<p class="empty">Нет магазинов с правом управления кампаниями.</p>'}<button class="btn ghost block" onclick="openBusinessHub()">Магазины, команда и приглашения</button>`)}

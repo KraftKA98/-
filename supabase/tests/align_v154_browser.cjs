@@ -49,8 +49,13 @@ async function scenario(browser, kind, tag, viewport, ids) {
   await page.evaluate(() => { navigate('activity'); setActivityV34('requests'); }); await page.waitForTimeout(1200);
   const tabs = await boxes(page, '#activity .activity-tabs-v34 > .tab');
   const trows = rowsOf(tabs);
-  check(`${T}: «Мои дела» — ${narrow ? 'вкладки в две строки: 2 сверху, 3 снизу' : 'вкладки в одну строку'}, каждая в одну строку и целиком`,
-    tabs.length === 5 && tabs.every(x => x.lines === 1 && !x.cut) && (narrow ? trows.map(r => r.length).join() === '2,3' && trows.every(r => Math.max(...r.map(x => x.h)) - Math.min(...r.map(x => x.h)) <= 1) : trows.length === 1),
+  /* 164.3.16 (аудит, п. 079): вкладки пустых разделов скрыты; раскладка по числу видимых — 5 → 2+3, 4 → 2+2, 3 → одна строка */
+  const want = { 5: '2,3', 4: '2,2', 3: '3', 2: '2', 1: '1' }[tabs.length];
+  await page.waitForFunction(() => document.getElementById('tabCrowd')?.hidden, null, { timeout: 8000 }).catch(() => {});
+  const shownTabs = await page.evaluate(() => [...document.querySelectorAll('#activity .activity-tabs-v34 > .tab')].filter(b => !b.hidden).map(b => b.firstChild.textContent.trim()).join('|'));
+  check(`${T}: «Мои дела» — у покупателя с одним желанием без предложений и групп скрыты «Предложения» и «Группы»`, shownTabs === 'Желания|Сделки|Избранное', shownTabs);
+  check(`${T}: «Мои дела» — ${narrow ? 'ровные строки вкладок по числу видимых' : 'вкладки в одну строку'}, каждая в одну строку и целиком`,
+    tabs.length >= 2 && tabs.every(x => x.lines === 1 && !x.cut) && (narrow ? trows.map(r => r.length).join() === want && trows.every(r => Math.max(...r.map(x => x.h)) - Math.min(...r.map(x => x.h)) <= 1) : trows.length === 1),
     trows.map(r => r.map(x => `${x.t}:${x.w}x${x.h}/${x.lines}`)));
   if (SHOTS) await page.locator('#activity .activity-tabs-v34').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-activity.png`) });
   await noScroll('«Мои дела»');

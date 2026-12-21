@@ -4,3 +4,5 @@
 .wish-footer,.detailed-offer>.row{position:relative}
 .wish-footer .card-menu-v34,.detailed-offer .card-menu-v34{position:static}
 .wish-footer .card-menu-body-v34,.detailed-offer .card-menu-body-v34{right:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+/* 164.3.16 (аудит, п. 079): скрытые переключатели пустых разделов «Моих дел» */
+#activity .activity-tabs-v34>.tab[hidden],#activity #activityToolsV34>.activity-filter-v34[hidden]{display:none}

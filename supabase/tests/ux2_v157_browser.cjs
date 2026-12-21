@@ -51,7 +51,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
     const act = await p.evaluate(() => { const tabs = document.querySelector('#activity .activity-tabs-v34'), bar = document.getElementById('draftViewToggleV59'); return { names: [...tabs.querySelectorAll('.tab')].map(b => b.firstChild.textContent.trim()), below: bar?.previousElementSibling === tabs, shown: !!bar && !bar.hidden, bar: bar?.innerText.replace(/\s+/g, ' ') }; });
     check('«Мои дела»: один уровень вкладок Желания · Предложения · Сделки · Избранное · Группы', act.names.join('|') === 'Желания|Предложения|Сделки|Избранное|Группы', act);
     check('«Опубликованные / Черновики» — фильтр под вкладками на «Желаниях»', act.below && act.shown && /Опубликованные Черновики/.test(act.bar || ''), act);
-    await p.click('#tabOffers');
+    /* 164.3.16 (п. 079): у покупателя без предложений вкладка «Предложения» скрыта — переключаемся кодом */
+    await p.evaluate(() => setActivityV34('offers'));
     check('на «Предложениях» фильтра черновиков нет', await p.evaluate(() => document.getElementById('draftViewToggleV59').hidden));
     await p.click('#tabRequests');
     await p.click('#draftViewToggleV59 button:nth-child(2)');
