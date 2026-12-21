@@ -565,3 +565,9 @@
 | 134 | сделано | Миграция 20270111450000: `gimmi_alerts.scan()` + задача диспетчера; тест `alerts_v164_test.sql`; описание порогов — `docs/security-alerts-v164.md`. |
 | 276 | сделано | Миграция 20270111460000: `gimmi_v156_private.sessions`, `public.gimmi_session`, блок `sessions` в `funnel`; клиент — `gimmi-v156.js`, `control-v156.js`; тест `sessions_v164_test.sql`. |
 | 145 | сделано | Миграция 20270111470000: `public.gimmi_vitals` (anon), запись в `gimmi_pure.metrics`; `metrics-v153.js` — выборка 15 % у гостей; тест `vitals_v164_test.sql`. |
+
+## J11 — 164.3.7 (партия 13)
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 132 | сделано | Миграция 20270111480000: из `hochu_service_private.api` убрана ветка ZIP; тест `chat_zip_api_v164_test.sql`. |
+| 194, 137 | проверено, доработка впереди | Результаты проверки — в `docs/audit-impl-progress.md` («Сделано частично»). |
