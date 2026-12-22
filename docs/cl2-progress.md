@@ -886,3 +886,8 @@
 |---|---|---|
 | 070 | сделано | Подписчик request:published (fixes-v158.js) грузит ленивый publish-frame-v164.js: Web Animations, только transform/opacity, 900 мс, первые три публикации (localStorage gimmi-pubframe-v164); при reduce — без загрузки. Тест pubframe_v164_browser. |
 | 071 (исправление) | сделано | trust-v151.js: askLight убирает из очереди уже полученных продавцов — перерисовка во время запроса больше не даёт второго одинакового gimmi_trust_many_v151 (CI 164.3.61, card_requests_v158). |
+
+## J70 — 164.3.63
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 069 | частично | fixes-v158.js: pointerdown запоминает .g-wish, подписчик request:shown — FLIP окна (transform/opacity, 320 мс). Плавность ≥50 кадров/с не достигнута: окно отрисовывается длинными задачами (п. 064), прежний выезд так же ≈17 кадров/с. Тест morph_v164_browser. |

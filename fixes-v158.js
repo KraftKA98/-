@@ -26,6 +26,37 @@ gimmiCore.hooks.on('request:published', ({ request } = {}) => {
   gimmiCore.lazy('publish-frame-v164.js', () => window.gimmiPublishFrameV164).then(play => play(request)).catch(e => gimmiCore.report('publish_frame', 'fixes-v158', e));
 });
 
+/* 164.3.63 (аудит, п. 069): «карточка → желание». Окно желания вырастает из нажатой карточки (0,32 с, только
+   transform и opacity), а не выезжает снизу как новая страница. Нажатие запоминаем на pointerdown (перехватывать клик
+   и переопределять showRequest не нужно), сам переход — подписчик request:shown. С клавиатуры, из ссылки или
+   при выключенных анимациях — прежний вид. */
+(() => {
+  let from = null;
+  document.addEventListener('pointerdown', e => {
+    const card = e.target.closest?.('.g-wish');
+    const id = card && (card.dataset.wishId || card.dataset.earlyWishV157);
+    from = id ? { id, box: card.getBoundingClientRect(), at: performance.now() } : null;
+  }, { capture: true, passive: true });
+  gimmiCore.hooks.on('request:shown', ({ id } = {}) => {
+    const f = from;
+    from = null;
+    if (!f || f.id !== id || performance.now() - f.at > 1500) return;
+    if (document.documentElement.dataset.motionV64 === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const sheet = document.querySelector('.overlay.show .modal');
+    const to = sheet?.getBoundingClientRect();
+    if (!to?.width || !sheet.animate) return;
+    const k = Math.min(1, f.box.width / to.width);
+    for (const a of sheet.getAnimations()) if (a.animationName) a.cancel(); // прежний выезд снизу (sheet-v64)
+    // Только transform и opacity — переход идёт в потоке компоновки и не ждёт отрисовки содержимого окна.
+    // Масштаб — от центра окна, поэтому сдвиг пересчитан так, чтобы левый верхний угол совпал с карточкой.
+    const dx = f.box.left - to.left - (to.width / 2) * (1 - k), dy = f.box.top - to.top - (to.height / 2) * (1 - k);
+    sheet.animate(
+      [{ transform: `translate(${dx}px,${dy}px) scale(${k})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }],
+      { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)', id: 'wish-morph-v164' }
+    );
+  });
+})();
+
 // AUDIT-083: после публикации — поле «Хочу» пустое, в окне желания блок «Что дальше» с тремя действиями.
 gimmiCore.hooks.on('request:published', async ({ id }) => {
   try {

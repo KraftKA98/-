@@ -254,7 +254,7 @@
       const row = room.rows.querySelector('[data-offer="' + CSS.escape(id) + '"]');
       if (!row || row.classList.contains('is-new')) continue;
       row.classList.add('is-new');
-      if (spent < 520) row.style.animationDelay = -Math.round(spent) + 'ms';
+      if (spent < 520) row.style.animationDelay = -Math.max(1, Math.round(spent)) + 'ms';
       else row.classList.add('is-seen');
     }
     const hint = room.bar?.querySelector('.g-room-hint');
