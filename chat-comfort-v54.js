@@ -386,7 +386,9 @@ function viewportComfortV54() {
     if (r.height <= end - start) box.scrollTop += Math.min(0, r.top - start) + Math.max(0, r.bottom - end);
   }
   const state = currentVisibleChatV54();
-  if (state?.followBottom) positionChatV37(state, null, true);
+  // 164.3.65: если фокус внутри самой переписки (форма жалобы под сообщением), к последнему сообщению не прокручиваем:
+  // список сдвигался между касанием и отпусканием пальца, и нажатие на причину жалобы не срабатывало.
+  if (state?.followBottom && !state.host.contains(field)) positionChatV37(state, null, true);
 }
 window.visualViewport?.addEventListener('resize', viewportComfortV54);
 window.visualViewport?.addEventListener('scroll', viewportComfortV54);
