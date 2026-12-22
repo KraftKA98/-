@@ -4,10 +4,10 @@
 .unit-form-v122{display:grid;gap:4px;min-width:0;margin:0 0 6px}
 .unit-form-v122 .fieldset{margin:8px 0;min-width:0}
 .unit-form-v122 .field,.terms-form-v122 .field{min-width:0;max-width:100%}
-.unit-total-v122{margin:2px 0 6px;padding:9px 12px;border-radius:12px;background:#edf3ea;color:#2c4a36;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.unit-total-v122{margin:2px 0 6px;padding:9px 12px;border-radius:var(--g-radius-md,14px);background:#edf3ea;color:#2c4a36;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 .unit-total-v122:empty{display:none}
 .unit-total-v122.bad{background:#fdeceb;color:#b3261e;font-weight:600}
-.unit-extras-v122{margin:4px 0;border:1px solid #dce6d9;border-radius:12px;padding:0 12px;background:#fff}
+.unit-extras-v122{margin:4px 0;border:1px solid #dce6d9;border-radius:var(--g-radius-md,14px);padding:0 12px;background:#fff}
 .unit-extras-v122>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;font-weight:600;color:#34473d}
 .unit-extras-v122[open]{padding-bottom:8px}
 [data-unit-row-v122][hidden],[data-terms-row-v122][hidden]{display:none!important}
@@ -39,16 +39,16 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .summary-list-v122 dd small{display:block;margin-top:2px;font-size:var(--fs-13);line-height:1.35;color:#4f6156;font-weight:400}
 .summary-list-v122 [data-sum-row-v122=total]{border-bottom:0;border-top:2px solid #b9cdb4;margin-top:-1px}
 .summary-list-v122 [data-sum-row-v122=total] dd b{font-size:18px}
-.summary-now-v122,.summary-next-v122{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #d8e3d2}
+.summary-now-v122,.summary-next-v122{margin:10px 0 0;padding:10px 12px;border-radius:var(--g-radius-md,14px);background:#fff;border:1px solid #d8e3d2}
 .summary-now-v122 p,.summary-next-v122 ol{margin:4px 0 0;line-height:1.45;font-size:14px}
 .summary-next-v122 ol{padding-left:20px}
 .summary-next-v122 li{margin:3px 0}
 .summary-v122 .notice{margin:8px 0}
-.summary-changed-v122{margin:8px 0;padding:10px 12px;border-radius:12px;border:2px solid #c98a00;background:#fff6dd;color:#4d3900;line-height:1.45;font-size:14px}
-.summary-block-v122{margin:8px 0;padding:10px 12px;border-radius:12px;border:2px solid #b3261e;background:#fdeceb;color:#7a1712;line-height:1.45;font-size:14px}
+.summary-changed-v122{margin:8px 0;padding:10px 12px;border-radius:var(--g-radius-md,14px);border:2px solid #c98a00;background:#fff6dd;color:#4d3900;line-height:1.45;font-size:14px}
+.summary-block-v122{margin:8px 0;padding:10px 12px;border-radius:var(--g-radius-md,14px);border:2px solid #b3261e;background:#fdeceb;color:#7a1712;line-height:1.45;font-size:14px}
 .summary-block-v122[role=status]{border-color:#b9cdb4;background:#fff;color:#34473d}
 .summary-block-v122 .mini-link,.summary-changed-v122 .mini-link,.summary-v122 .notice .mini-link,.deal-terms-v122 .mini-link,.summary-error-v122 .mini-link{min-height:44px;padding:8px 4px;font-size:14px}
-.summary-diff-v122{width:100%;margin:8px 0 2px;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.4;background:#fff;border-radius:10px;overflow:hidden}
+.summary-diff-v122{width:100%;margin:8px 0 2px;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.4;background:#fff;border-radius:var(--g-radius-sm,10px);overflow:hidden}
 .summary-diff-v122 caption{text-align:left;font-weight:750;padding:4px 0 6px;color:inherit}
 .summary-diff-v122 th,.summary-diff-v122 td{padding:6px 8px;border:1px solid #e3dcc5;text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word;color:#2a2a2a}
 .summary-diff-v122 thead th{font-size:var(--fs-14);color:#5b5b5b;background:#faf6e8}
@@ -56,13 +56,13 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .summary-diff-v122 ins{color:#1d5b2c;text-decoration:none;font-weight:750}
 .summary-actions-v122{display:grid;gap:0;min-width:0}
 .summary-actions-v122 .btn{min-height:48px}
-.summary-error-v122{margin:8px 0;padding:10px 12px;border-radius:12px;background:#fdeceb;color:#7a1712;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.summary-error-v122{margin:8px 0;padding:10px 12px;border-radius:var(--g-radius-md,14px);background:#fdeceb;color:#7a1712;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
 .summary-error-v122[hidden]{display:none}
 .summary-v122 [aria-busy=true],.summary-actions-v122 [aria-busy=true],.terms-form-v122 [aria-busy=true]{opacity:.7;cursor:progress}
 .summary-actions-v122 .btn:disabled{opacity:.55;cursor:not-allowed}
 
 /* ── Условия сделки ── */
-.deal-terms-v122{margin:14px 0;padding:14px;border-radius:14px;background:#edf3ea;min-width:0;overflow-wrap:anywhere}
+.deal-terms-v122{margin:14px 0;padding:14px;border-radius:var(--g-radius-md,14px);background:#edf3ea;min-width:0;overflow-wrap:anywhere}
 .deal-terms-v122 h3{margin:0 0 4px;font-size:18px}
 .deal-terms-v122 .chip{vertical-align:middle;margin-left:4px}
 .deal-terms-v122 .notice{margin:10px 0}

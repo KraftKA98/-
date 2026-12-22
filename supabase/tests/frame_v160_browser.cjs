@@ -50,7 +50,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.waitForFunction(() => [...document.querySelectorAll('#activity .g-wish')].every(c => getComputedStyle(c).getPropertyValue('--g-fr-tr').trim() !== 'rgba(0, 0, 0, 0)'), null, { timeout: 5000 }).catch(() => {});
       const act = await corners(p, '#activity .g-wish');
       const by = Object.fromEntries(act.map(x => [x.title, x]));
-      check('«Мои дела»: у карточек восемь полос-уголков, обводка прозрачная, скругление 12 px', act.length >= 3 && act.every(x => x.layers === 8 && x.border === 'rgba(0, 0, 0, 0)' && x.radius === '12px'), act);
+      check('«Мои дела»: у карточек восемь полос-уголков, обводка прозрачная, скругление 14 px (ступень --g-radius-md)', act.length >= 3 && act.every(x => x.layers === 8 && x.border === 'rgba(0, 0, 0, 0)' && x.radius === '14px'), act);
       check('без предложений — собран один уголок (сверху слева), остальные бледные', by['Коляска'] && by['Коляска'].stage === '1' && by['Коляска'].k.join() === [DARK, PALE, PALE, PALE].join(), by['Коляска']);
       check('есть предложения — два уголка, шаг покупателя', by['Велосипед'] && by['Велосипед'].stage === '2' && by['Велосипед'].who === 'you' && by['Велосипед'].k.join() === [DARK, PALE, SAGE, PALE].join(), by['Велосипед']);
       check('выбран продавец — три уголка', by['Починить'] && by['Починить'].stage === '3' && by['Починить'].k.join() === [DARK, DARK, SAGE, PALE].join(), by['Починить']);
@@ -58,7 +58,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.evaluate(() => navigate('catalog'));
       await p.waitForFunction(() => document.querySelectorAll('#catalogRequests > .wcard-v152').length >= 3, null, { timeout: 20000 }).catch(() => {});
       const cat = await corners(p, '#catalogRequests > .wcard-v152');
-      check('каталог: карточки-строки в рамке, скругление 12 px', cat.length >= 3 && cat.every(x => x.layers === 8 && x.border === 'rgba(0, 0, 0, 0)' && x.radius === '12px'), cat);
+      check('каталог: карточки-строки в рамке, скругление 14 px (ступень --g-radius-md)', cat.length >= 3 && cat.every(x => x.layers === 8 && x.border === 'rgba(0, 0, 0, 0)' && x.radius === '14px'), cat);
       // Высоту карточки-строки (не выше 200 px у чужого желания) проверяет wish_v159: рамка раскладку не меняет.
       const ids = await wishes(p);
       await openWish(p, ids['Велосипед']);

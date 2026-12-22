@@ -7,7 +7,7 @@
 .form-notes-v87:empty{display:none}
 
 /* ---------- Предложение продавца: условия по желанию ---------- */
-.terms-fold-v87{margin:12px 0;border:1px solid rgba(27,34,29,.09);border-radius:18px;background:rgba(255,253,248,.7)}
+.terms-fold-v87{margin:12px 0;border:1px solid rgba(27,34,29,.09);border-radius:var(--g-radius-lg,20px);background:rgba(255,253,248,.7)}
 .terms-fold-v87>summary{min-height:50px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;font-weight:600;color:var(--forest)}
 .terms-fold-v87>summary::-webkit-details-marker{display:none}
 .terms-fold-v87>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform var(--motion-base)}
@@ -16,7 +16,7 @@
 
 /* ---------- Быстрый выбор даты в фильтрах ---------- */
 .date-chips-v87{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;grid-column:1/-1}
-.date-chips-v87 button{min-height:38px;padding:6px 12px;border:0;border-radius:999px;background:#ecefe2;color:#4d5b4c;font-weight:600;font-size:14px}
+.date-chips-v87 button{min-height:38px;padding:6px 12px;border:0;border-radius:var(--g-radius-pill,999px);background:#ecefe2;color:#4d5b4c;font-weight:600;font-size:14px}
 .date-chips-v87 button:active{transform:scale(.96)}
 
 /* ---------- «Мои дела»: вкладки в один ряд с прокруткой вместо двух рядов ---------- */
@@ -58,4 +58,4 @@ html[data-theme-v78="dark"] .ava-v77 :is(img,video,canvas){filter:none}
 
 /* Гимми 97: «Ждут твоего ответа» виден, только когда есть на что ответить. */
 .attention-v53[hidden]{display:none!important}
-.attention-count-v97{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--forest,#2f4a3a);color:#fff;font-size:13px;font-weight:750;vertical-align:1px}
+.attention-count-v97{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 7px;border-radius:var(--g-radius-pill,999px);background:var(--forest,#2f4a3a);color:#fff;font-size:13px;font-weight:750;vertical-align:1px}

@@ -3,7 +3,7 @@
 /* AUDIT-029: оценка отзыва — пять звёзд по 44 px, без значения по умолчанию. Порядок в разметке 5…1, на экране 1…5. */
 .review-stars-v158{border:0;padding:0;margin:0 0 12px}
 .stars-v158{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}
-.stars-v158 label{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;cursor:pointer;font-size:28px;line-height:1;color:var(--line,#cfd8d2)}
+.stars-v158 label{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:var(--g-radius-md,14px);cursor:pointer;font-size:28px;line-height:1;color:var(--line,#cfd8d2)}
 .stars-v158 input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
 .stars-v158 label:has(input:checked),.stars-v158 label:has(input:checked)~label{color:#e2a300}
 .stars-v158 label:has(input:focus-visible){outline:2px solid var(--green,#2f7d57);outline-offset:2px}
@@ -17,10 +17,10 @@
 body:has(.overlay.show) .v156-nps,body:has(#overlay.show) .v156-nps,body:has(dialog[open]) .v156-nps{display:none}
 .v156-nps .v156-scale{grid-template-columns:repeat(11,minmax(0,1fr));gap:3px}
 .v156-nps .v156-scale button{min-height:44px}
-@media (max-width:420px){.v156-nps .v156-scale{gap:2px}.v156-nps .v156-scale button{font-size:14px;border-radius:8px}}
+@media (max-width:420px){.v156-nps .v156-scale{gap:2px}.v156-nps .v156-scale button{font-size:14px;border-radius:var(--g-radius-sm,10px)}}
 
 /* AUDIT-083: «Что дальше» после публикации желания. */
-.published-v158{display:grid;gap:6px;margin:0 0 12px;padding:14px;border-radius:16px;background:var(--mint,#eef6f0);border:1px solid var(--line,#d6e5da)}
+.published-v158{display:grid;gap:6px;margin:0 0 12px;padding:14px;border-radius:var(--g-radius-md,14px);background:var(--mint,#eef6f0);border:1px solid var(--line,#d6e5da)}
 .published-v158 strong{font-size:16px}
 .published-v158 p{margin:0}
 .published-acts-v158{display:flex;flex-wrap:wrap;gap:8px}
@@ -83,7 +83,7 @@ label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
 html[data-theme-v78="dark"] .brand-g-v74{filter:invert(1) hue-rotate(180deg)}
 html[data-theme-v78="dark"] .brand-g-v74 path:first-child{fill:#e8ede6}
 /* AUDIT-035: жалоба из переписки — компактная форма в чате. */
-.report-v158{flex:0 0 auto;display:grid;gap:8px;margin:6px 0;padding:12px;border:1px solid #e3d6c4;border-radius:14px;background:#fbf7ef;white-space:normal}
+.report-v158{flex:0 0 auto;display:grid;gap:8px;margin:6px 0;padding:12px;border:1px solid #e3d6c4;border-radius:var(--g-radius-md,14px);background:#fbf7ef;white-space:normal}
 .report-v158 p{margin:0}
 .report-reasons-v158{display:flex;flex-wrap:wrap;gap:6px}
 .report-reasons-v158 .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer}
@@ -94,17 +94,17 @@ html[data-theme-v78="dark"] .brand-g-v74 path:first-child{fill:#e8ede6}
 .mod-entry-v158{margin:10px 0}
 .admin-inbox-v158{display:grid;gap:8px}
 .admin-inbox-list-v158{display:grid;gap:4px}
-.admin-inbox-row-v158{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:inherit;text-align:left;cursor:pointer}
+.admin-inbox-row-v158{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--g-radius-md,14px);background:#fff;color:inherit;text-align:left;cursor:pointer}
 .admin-inbox-row-v158.has-open{border-color:#c9a86a;background:#fbf7ef}
 .admin-inbox-row-v158>span:last-child{flex:none}
 .admin-report-filter-v158{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-.admin-evidence-v158{margin:8px 0;padding:8px 12px;border-left:3px solid #c9a86a;background:#fbf7ef;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-evidence-v158{margin:8px 0;padding:8px 12px;border-left:3px solid #c9a86a;background:#fbf7ef;border-radius:var(--g-radius-sm,10px);white-space:pre-wrap;overflow-wrap:anywhere}
 /* AUDIT-088: одна строка «Уточни у продавца» вместо отдельных пометок; факты нового продавца. */
 .detailed-offer [data-hush-v158]{display:none}
-.ask-v158{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:8px 0;padding:8px 12px;border-radius:12px;background:#f6f3ea;color:#5d5a45;font-size:14px}
+.ask-v158{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:8px 0;padding:8px 12px;border-radius:var(--g-radius-md,14px);background:#f6f3ea;color:#5d5a45;font-size:14px}
 .ask-v158 .mini-link{font-weight:600}
 .trust-chip-v151 .trust-facts-v158{flex-basis:100%;font-size:var(--fs-13);font-weight:400;color:#526e58;text-align:left;white-space:normal}
-.trust-chip-v151:has(.trust-facts-v158){flex-wrap:wrap;border-radius:14px;padding:6px 12px 6px 8px}
+.trust-chip-v151:has(.trust-facts-v158){flex-wrap:wrap;border-radius:var(--g-radius-md,14px);padding:6px 12px 6px 8px}
 /* AUDIT-106: первый экран продавца. */
 .seller-start-v158{display:grid;gap:10px}
 .seller-start-cats-v158{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0}
@@ -114,7 +114,7 @@ html[data-theme-v78="dark"] .brand-g-v74 path:first-child{fill:#e8ede6}
 .seller-start-cats-v158 .chip:has(input:disabled){opacity:.55}
 .seller-start-all-v158{display:flex;gap:8px;align-items:center;min-height:44px}
 .seller-start-list-v158{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.seller-start-list-v158 li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.seller-start-list-v158 li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:var(--g-radius-md,14px);background:#fff}
 .seller-start-wish-v158{display:grid;gap:2px;flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;cursor:pointer;overflow-wrap:anywhere}
 .seller-start-list-v158 .btn{flex:none}
 /* ГИММИ 158 (AUDIT-087): «Мои покупки» и «Мои торги» в шапке «Моих дел» — одной строкой под заголовком. */
@@ -123,7 +123,7 @@ html[data-theme-v78="dark"] .brand-g-v74 path:first-child{fill:#e8ede6}
 .activity-links-v158>.btn{flex:none;width:auto;white-space:nowrap}
 /* ГИММИ 158 (AUDIT-037): строка списка переписок. */
 .inbox-list-v158{display:grid;gap:8px}
-.inbox-row-v158{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px 14px;border:1px solid var(--line,#e3e8df);border-radius:16px;background:var(--card,#fffdf8);color:inherit;text-align:left;font:inherit;cursor:pointer}
+.inbox-row-v158{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px 14px;border:1px solid var(--line,#e3e8df);border-radius:var(--g-radius-md,14px);background:var(--card,#fffdf8);color:inherit;text-align:left;font:inherit;cursor:pointer}
 .inbox-row-v158:hover{border-color:#b9cbb5}
 .inbox-av-v158{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#e6eee3;color:#2f5a3c;font-weight:750}
 .inbox-body-v158{display:grid;gap:2px;min-width:0;flex:1}

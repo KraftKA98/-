@@ -28,6 +28,6 @@
   @media(hover:hover){
     .foot-links-v75 a:hover,.foot-end-v162>:hover{color:var(--forest,#2f4a3a);text-decoration:underline;text-underline-offset:3px}
   }
-  .foot-v64 :is(a,button):focus-visible{outline:2px solid var(--forest,#2f4a3a);outline-offset:2px;border-radius:6px}
+  .foot-v64 :is(a,button):focus-visible{outline:2px solid var(--forest,#2f4a3a);outline-offset:2px;border-radius:var(--g-radius-sm,10px)}
   @media(prefers-reduced-motion:reduce){.foot-links-v75 a,.foot-end-v162>*{transition:none}}
 }

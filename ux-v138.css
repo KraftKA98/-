@@ -1,16 +1,15 @@
 #crowd .crowd-tabs-v138 {
   display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:5px;
-  margin:14px 0; border-radius:18px; background:var(--line);
+  margin:14px 0; border-radius:var(--g-radius-lg,20px); background:var(--line);
 }
-#crowd .crowd-tabs-v138 button { font-size:14px; min-height:46px; min-width:0; padding:8px 5px; border-radius:14px }
+#crowd .crowd-tabs-v138 button { font-size:14px; min-height:46px; min-width:0; padding:8px 5px; border-radius:var(--g-radius-md,14px) }
 #crowd .crowd-tabs-v138 button[aria-pressed=true] { background:#28563f; color:white }
 #crowd .crowd-tabs-v138 span { font-variant-numeric:tabular-nums; margin-inline-start:4px }
 @media(max-width:760px) {
   #activity .activity-tabs-v34 {
     display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
     gap:5px!important;overflow:visible!important;mask-image:none!important;
-    -webkit-mask-image:none!important;padding:5px!important;border-radius:18px
-  }
+    -webkit-mask-image:none!important;padding:5px!important;border-radius:var(--g-radius-lg,20px) }
   /* 164.3.16 (п. 079): скрытые вкладки пустых разделов не показываем */
   #activity .activity-tabs-v34>.tab:not([hidden]) {
     display:flex!important;align-items:center;justify-content:center;gap:4px;
