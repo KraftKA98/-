@@ -235,7 +235,7 @@ async function demandFlow(browser, size, theme) {
   const card3 = `.dm-card-v151[data-dm-deal="${d3}"]`;
   await page.locator(`${card3} [data-dm-warranty]`).click(); await page.waitForTimeout(200);
   await page.locator(`${card3} .dm-chips-v151 button`).nth(2).click(); await page.locator(`${card3} .dm-wform-v151 button[type=submit]`).click(); await page.waitForTimeout(1800);
-  check('гарантия указана вручную', /указана вами/.test(await page.locator(card3).innerText()));
+  check('гарантия указана вручную', /указана тобой/.test(await page.locator(card3).innerText()));
   await shot(page, 'demand-card');
   // Повторить желание
   await page.locator(`${card2} [data-dm-repeat]`).click(); await page.waitForTimeout(1000);

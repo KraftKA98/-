@@ -326,7 +326,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     const prov = await modalText(p1);
     check('страница оплаты помечена как тестовая, без списания', /Тестовая оплата — деньги не списываются/.test(prov) && /Данные карты не нужны/.test(prov) && /К оплате сейчас \/ 150 ₽/.test(prov), prov);
     check('полей для данных карты нет', await p1.locator('.overlay.show .modal input, .overlay.show .modal textarea').count() === 0);
-    check('идёт отсчёт удержания места', /Место держим за вами ещё \/? ?\d+:\d\d/.test(prov), prov);
+    check('идёт отсчёт удержания места', /Место держим за тобой ещё \/? ?\d+:\d\d/.test(prov), prov);
     check('сохранены версия правил и время принятия', admin(`select rules_version || '|' || adult_confirmed || '|' || (accepted_at > now() - interval '1 minute') || '|' || action from gimi_meet_private.consents where user_id = ${q(people.p1)} and meet_id = ${q(id)}`) === version + '|true|true|pay_start');
     check('удержание создано, но место ещё не оплачено', count('payments', `meet_id = ${q(id)} and status = 'pending' and amount = 150`) === '1' && count('confirmations', `meet_id = ${q(id)}`) === '0');
     check('страница оплаты без вылезающих блоков', (await audit(p1)).length === 0, await audit(p1));
@@ -335,13 +335,13 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await p1.reload({ waitUntil: 'load' }); await p1.waitForFunction(() => typeof user !== 'undefined' && !!user && !!window.gimiMeetV101, null, { timeout: 20000 }); await p1.waitForTimeout(1200);
     await openCard(p1, id);
     const back = await modalText(p1);
-    check('возврат на сайт без подтверждения провайдера не даёт место', /Заверши оплату аванса 150 ₽/.test(back) && !/Место за вами/.test(back) && count('confirmations', `meet_id = ${q(id)}`) === '0', back);
+    check('возврат на сайт без подтверждения провайдера не даёт место', /Заверши оплату аванса 150 ₽/.test(back) && !/Место за тобой/.test(back) && count('confirmations', `meet_id = ${q(id)}`) === '0', back);
     await openCard(guest, id);
     check('другие видят «оплачивают сейчас», а не занятое место', /0 \/ заняли место/.test(await modalText(guest)) && /1 \/ оплачивают сейчас/.test(await modalText(guest)), await modalText(guest));
     await press(p1, '[data-meet-provider-v101]');
     await press(p1, '[data-meet-test-v101="succeed"]');
     const paid = await modalText(p1);
-    check('после подтверждения провайдера место за участником', /Место за вами\. Аванс 150 ₽ внесён, на месте — 350 ₽/.test(paid) && /Оплата подтверждена/.test(await toastText(p1)), paid);
+    check('после подтверждения провайдера место за участником', /Место за тобой\. Аванс 150 ₽ внесён, на месте — 350 ₽/.test(paid) && /Оплата подтверждена/.test(await toastText(p1)), paid);
     check('успешная оплата подтвердила ровно одно место', count('confirmations', `meet_id = ${q(id)} and state = 'confirmed'`) === '1' && count('payments', `meet_id = ${q(id)} and status = 'paid'`) === '1');
     check('оплатившему не предлагают платить ещё раз', await p1.locator('.overlay.show [data-meet-form-v101="pay"], .overlay.show [data-meet-act-v101="pay_start"]').count() === 0);
     await shot(p1, 'm-05-paid');
@@ -377,7 +377,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await openCard(p2, id);
     check('истёкшее время оплаты: участнику сказано, что место освобождено', /Время на оплату истекло — место освобождено/.test(await modalText(p2)) && await p2.locator('.overlay.show [data-meet-form-v101="pay"]').count() === 1, await modalText(p2));
     await payOk(p2, id);
-    check('после повторной попытки оплата прошла, мест занято 2', /Место за вами/.test(await modalText(p2)) && count('confirmations', `meet_id = ${q(id)} and state = 'confirmed'`) === '2');
+    check('после повторной попытки оплата прошла, мест занято 2', /Место за тобой/.test(await modalText(p2)) && count('confirmations', `meet_id = ${q(id)} and state = 'confirmed'`) === '2');
     await shot(p2, 'd-04-paid');
 
     console.log('7. Двое на последнее место, резерв без оплаты');
@@ -430,7 +430,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await agree(lost);
     await press(lost, '[data-meet-pay-v101] [data-meet-act-v101="pay_start"]');
     await press(lost, '[data-meet-test-v101="succeed"]');
-    check('резерв оплатил аванс и занял место', /Место за вами/.test(await modalText(lost)) && count('confirmations', `meet_id = ${q(id)} and state = 'confirmed'`) === '3');
+    check('резерв оплатил аванс и занял место', /Место за тобой/.test(await modalText(lost)) && count('confirmations', `meet_id = ${q(id)} and state = 'confirmed'`) === '3');
 
     console.log('9. Изменение условий после оплаты');
     await openCard(org, id);
@@ -449,7 +449,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('в ленте пометка «нужно твоё решение»', /нужно твоё решение/.test(await won.locator(`[data-meet-card-v101="${id}"]`).innerText()));
     await openCard(won, id);
     await press(won, '[data-meet-act-v101="reconfirm"]');
-    check('согласие с новыми условиями сохраняет место без второй оплаты', /Место за вами/.test(await modalText(won)) && count('payments', `user_id = ${q(people[won.who])}`) === '1', await modalText(won));
+    check('согласие с новыми условиями сохраняет место без второй оплаты', /Место за тобой/.test(await modalText(won)) && count('payments', `user_id = ${q(people[won.who])}`) === '1', await modalText(won));
     await openCard(p2, id);
     await press(p2, '[data-meet-act-v101="decline"]');
     check('несогласный отказался: запущен полный возврат', /Возврат 150 ₽ оформляется/.test(await modalText(p2)) && count('payments', `user_id = ${q(people.p2)} and status = 'refund_pending' and amount = 150`) === '1', await modalText(p2));
@@ -596,7 +596,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
       await agree(visitor);
       await press(visitor, '[data-meet-pay-v101] [data-meet-act-v101="pay_start"]');
       await press(visitor, '[data-meet-test-v101="succeed"]');
-      check(`${tag}: тестовая запись взрослого проходит, согласие сохранено`, /Место за вами/.test(await modalText(visitor)) && count('payments', `user_id = ${q(people[who])} and status = 'paid'`) === '1' && count('consents', `user_id = ${q(people[who])} and meet_id = ${q(linkMeet)}`) === '1', await modalText(visitor));
+      check(`${tag}: тестовая запись взрослого проходит, согласие сохранено`, /Место за тобой/.test(await modalText(visitor)) && count('payments', `user_id = ${q(people[who])} and status = 'paid'`) === '1' && count('consents', `user_id = ${q(people[who])} and meet_id = ${q(linkMeet)}`) === '1', await modalText(visitor));
       await visitor.context().close();
     }
     const goneGuest = await openAs(browser, null);

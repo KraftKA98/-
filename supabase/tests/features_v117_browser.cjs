@@ -630,7 +630,7 @@ async function featureMatch(browser, desktop) {
   await openWish(b, wSame, 2400);
   const IB = M + ` [data-match-v117="${wSame}"]`;
   t = await blockText(b, IB);
-  check(`${tag}: приглашённый видит приглашение в карточке своего желания и решает сам`, /Вас приглашают в совместную покупку/.test(t) && t.includes(title) && /Решение за вами/.test(t) && (await b.locator(IB + ' [data-match-accept-v117]').count()) === 1 && (await b.locator(IB + ' [data-match-decline-v117]').count()) === 1 && members(myGroup) === 1, t);
+  check(`${tag}: приглашённый видит приглашение в карточке своего желания и решает сам`, /Вас приглашают в совместную покупку/.test(t) && t.includes(title) && /Решение за тобой/.test(t) && (await b.locator(IB + ' [data-match-accept-v117]').count()) === 1 && (await b.locator(IB + ' [data-match-decline-v117]').count()) === 1 && members(myGroup) === 1, t);
   await shotOf(b, IB, pre + '-05-invite');
   check(`${tag}: приглашение помещается по ширине`, fitOk(await fits(b)), await fits(b));
   undo = await loseAnswerOnce(b, B, 'gimi_wish_match_v117', x => x.p_action === 'respond');

@@ -225,7 +225,7 @@ check('фильтр «Книжный клуб» не показывает кар
 act(outsider, 'propose', terms(club.id, 600));
 const before = count('consents', '1=1');
 check('без подтверждения возраста место не выдаётся', /исполнилось 18 лет/.test(act(p3, 'pay_start', { id: club.id, bare: true }).error || '') && /исполнилось 18 лет/.test(act(p3, 'pay_start', { id: club.id, rules: true, rules_version: RULES, adult: false }).error || ''));
-check('без принятия правил место не выдаётся', /Примите правила участия/.test(act(p3, 'pay_start', { id: club.id, adult: true, rules: false, rules_version: RULES }).error || ''));
+check('без принятия правил место не выдаётся', /Прими правила участия/.test(act(p3, 'pay_start', { id: club.id, adult: true, rules: false, rules_version: RULES }).error || ''));
 check('со старой версией правил место не выдаётся', /обновились/.test(act(p3, 'pay_start', { id: club.id, adult: true, rules: true, rules_version: '2020-01-01' }).error || ''));
 check('резерв тоже требует оба подтверждения', /исполнилось 18 лет/.test(act(p3, 'reserve', { id: club.id, bare: true }).error || ''));
 check('отказы ничего не записали: ни платежа, ни согласия', count('payments', `meet_id = ${q(club.id)}`) === 0 && count('consents', '1=1') === before);
