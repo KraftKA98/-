@@ -111,5 +111,21 @@
   @media (prefers-reduced-motion: reduce) { .g-room-sheet { animation: none; } .g-room-row { transition: none; } }
   html[data-motion-v64="off"] .g-room-sheet { animation: none; }
   html[data-motion-v64="off"] .g-room-row { transition: none; }
+
+  /* 164.3.61 (аудит, п. 071): «Ответ пришёл» — новое предложение ждёт ответа покупателя, это «твой ход» (--g-turn, п. 020);
+     выезжает из-под шапки желания с подсветкой
+     (≈0,5 с), счётчик «+N новых» перелистывается. При выключенных анимациях остаётся только подсветка. */
+  .g-room-row.is-new { box-shadow: inset 3px 0 0 var(--g-turn); background: color-mix(in srgb, var(--g-turn) 9%, var(--g-surface, #fff)); }
+  .g-room-new { display: inline-block; margin-left: 4px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--g-turn) 18%, transparent); color: var(--g-ink); font-weight: 600; }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion-v64="off"]) .g-room-row.is-new:not(.is-seen) { animation: g-room-arrive 520ms var(--ease-spring) both; transform-origin: 24px 0; }
+    html:not([data-motion-v64="off"]) .g-room-new:not(.is-seen) { animation: g-room-flip 360ms var(--ease-out) both; }
+  }
 }
+@keyframes g-room-arrive {
+  from { opacity: 0; transform: translateY(-14px) scale(.94); box-shadow: inset 3px 0 0 var(--g-turn), 0 0 0 0 color-mix(in srgb, var(--g-turn) 50%, transparent); }
+  60% { opacity: 1; box-shadow: inset 3px 0 0 var(--g-turn), 0 0 0 6px color-mix(in srgb, var(--g-turn) 18%, transparent); }
+  to { transform: none; box-shadow: inset 3px 0 0 var(--g-turn), 0 0 0 0 transparent; }
+}
+@keyframes g-room-flip { from { opacity: 0; transform: perspective(200px) rotateX(-90deg); } to { opacity: 1; transform: none; } }
 @keyframes g-room-rise { from { transform: translateY(40%); } to { transform: none; } }

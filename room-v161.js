@@ -212,6 +212,65 @@
     }
     return null;
   }
+  /* 164.3.61 (аудит, п. 071): «Ответ пришёл». Какие предложения человек уже видел в своём желании, помним на этом
+     устройстве (только номера предложений, по желаниям). Новое со времени прошлого просмотра выезжает с золотой
+     подсветкой, рядом со счётчиком — «+N новых», на телефоне — короткая вибрация, если браузер её разрешает.
+     При выключенных анимациях — только подсветка без движения (room-v161.css). */
+  const SEEN_KEY = 'gimmi-room-seen-v164';
+  const FRESH_MS = 3 * 864e5; // первый просмотр желания: новыми считаем предложения за последние трое суток
+  function seenStore(value) {
+    try {
+      if (value === undefined) return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {};
+      localStorage.setItem(SEEN_KEY, JSON.stringify(value));
+    } catch (e) {
+      C.report('room-seen', 'room-v161', e);
+    }
+    return {};
+  }
+  function arrivals(r, all) {
+    const store = seenStore(), key = me() + ':' + r.id, known = store[key];
+    const ids = all.map(o => o.id);
+    const fresh = all.filter(o =>
+      known ? !known.includes(o.id) : Date.now() - new Date(o.created_at).getTime() < FRESH_MS
+    ).map(o => o.id);
+    if (!known || fresh.length) {
+      store[key] = ids.slice(-200);
+      const keys = Object.keys(store);
+      for (const k of keys.slice(0, Math.max(0, keys.length - 100))) delete store[k]; // не копим старые желания
+      seenStore(store);
+    }
+    return fresh;
+  }
+  const still = () =>
+    document.documentElement.dataset.motionV64 === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function celebrate(r, all) {
+    // Новые считаем один раз на открытие желания; строки потом перерисовываются (догрузились сообщения) —
+    // подсветку возвращаем, а анимацию продолжаем с того же места (отрицательная задержка), а не запускаем заново.
+    if (room.freshFor !== r.id) Object.assign(room, { freshFor: r.id, fresh: arrivals(r, all), freshAt: performance.now(), freshPlayed: false });
+    const fresh = room.fresh;
+    if (!fresh.length || !room.rows) return;
+    const spent = performance.now() - room.freshAt;
+    for (const id of fresh.slice(0, 3)) {
+      const row = room.rows.querySelector('[data-offer="' + CSS.escape(id) + '"]');
+      if (!row || row.classList.contains('is-new')) continue;
+      row.classList.add('is-new');
+      if (spent < 520) row.style.animationDelay = -Math.round(spent) + 'ms';
+      else row.classList.add('is-seen');
+    }
+    const hint = room.bar?.querySelector('.g-room-hint');
+    if (hint && !hint.querySelector('.g-room-new')) {
+      const badge = document.createElement('span');
+      badge.className = 'g-room-new' + (room.freshPlayed ? ' is-seen' : '');
+      badge.textContent = '+' + fresh.length + ' ' + C.pluralWord(fresh.length, 'новое', 'новых', 'новых');
+      hint.append(' ', badge);
+    }
+    if (room.freshPlayed) return;
+    room.freshPlayed = true;
+    if (!still() && document.visibilityState === 'visible' && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(30); } catch { return; } // без разрешения браузер просто молчит
+    }
+  }
+
   const put = (el, markup) => {
     if (el && el.dataset.sig !== markup) {
       el.dataset.sig = markup;
@@ -246,6 +305,7 @@
     room.wrap.dataset.view = room.view;
     put(room.bar, barMarkup(r, all));
     put(room.rows, rowsMarkup(r, all));
+    celebrate(r, all);
     if (room.view === 'cmp') put(room.cmp, cmpMarkup(r, all));
     if (room.nav) put(room.nav, navMarkup(r));
   }
