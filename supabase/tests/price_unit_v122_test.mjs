@@ -7,6 +7,11 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+// Аудит, п. 099: модуль берёт склонение из ядра (gimmiCore.pluralWord) — загружаем ядро так же, как страница.
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+globalThis.window ??= globalThis;
+vm.runInThisContext(readFileSync(path.join(ROOT, 'core-helpers-v156.js'), 'utf8'));
 const U = createRequire(import.meta.url)(path.join(ROOT, 'price-unit-v122.js'));
 const DB = process.env.STAND_DB || 'gimi_v122b';
 const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: DB };
