@@ -29,3 +29,8 @@ const biz = readFileSync(join(ROOT, 'biznesu/index.html'), 'utf8');
 const items = [...biz.matchAll(/<li><span aria-hidden="true">(.*?)<\/span>/g)];
 assert.ok(items.length >= 4 && items.every(m => m[1].startsWith('<svg')), 'на странице «Бизнесу» пропали значки разделов');
 console.log(`ok: ${pages.length} статических страниц со строгой политикой; значки «Бизнесу» на месте`);
+
+// 164.3.58 (аудит, п. 010): обложка «Продавцам» — фирменная (тот же шаблон, что «Бизнесу»), 1200×630.
+const cover = readFileSync(join(ROOT, 'prodavcam/cover.png'));
+assert.ok(cover.equals(readFileSync(join(ROOT, 'icon/og-prodavcam.png'))), 'prodavcam/cover.png не совпадает с icon/og-prodavcam.png');
+assert.deepEqual([cover.readUInt32BE(16), cover.readUInt32BE(20)], [1200, 630], 'размер обложки «Продавцам» не 1200×630');

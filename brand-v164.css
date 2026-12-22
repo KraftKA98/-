@@ -1,0 +1,42 @@
+/* 164.3.58 (аудит, п. 005): общий слой оформления для страниц вне приложения — поисковых (seo.css: категории,
+   желания, «Продавцам», «Бизнесу», гид) и документов (docs.css). Подключается после их собственных стилей. Только для экрана: печать документов (PDF) не меняется.
+   Значения — те же, что в приложении (tokens-v156.css и вычисленные стили главной): цвета, кнопки, карточки, чипы,
+   шапка «знак + действие + тёмный экран». Тёмные пары — палитра тёмных страниц (как в приложении, п. 002). */
+@media screen{
+:root{--motion-fast:120ms;--bg:#f4f1e8;--ink:#1b221d;--muted:#5f6b60;--main:#2f4a3a;--main-ink:#fff;--card:#fffdf8;--line:#e0dfd2;--chip:#e3ead7;--chip-ink:#2f4a3a;--link:#2f4a3a;
+  --b-card-line:rgba(27,34,29,.07);--b-shadow-1:0 1px 2px rgba(27,34,29,.04),0 6px 20px -8px rgba(27,34,29,.1);
+  --b-btn-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -8px 16px -8px rgba(0,0,0,.35),0 14px 26px -12px rgba(31,51,39,.9);
+  --b-ghost:rgba(227,234,215,.75);--b-ghost-ink:#142f26}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1512;--ink:#e6ebe3;--muted:#9aa79c;--main:#a9d1b4;--main-ink:#0f1512;--card:#161e19;--line:#2b362e;--chip:#1f2a23;--chip-ink:#cfe3d4;--link:#a9d1b4;
+  --b-card-line:rgba(230,235,227,.1);--b-shadow-1:0 1px 2px rgba(0,0,0,.3),0 6px 20px -8px rgba(0,0,0,.5);--b-btn-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 26px -14px rgba(0,0,0,.7);--b-ghost:rgba(31,42,35,.85);--b-ghost-ink:#cfe3d4}}
+html[data-theme=dark]{--bg:#0f1512;--ink:#e6ebe3;--muted:#9aa79c;--main:#a9d1b4;--main-ink:#0f1512;--card:#161e19;--line:#2b362e;--chip:#1f2a23;--chip-ink:#cfe3d4;--link:#a9d1b4;
+  --b-card-line:rgba(230,235,227,.1);--b-shadow-1:0 1px 2px rgba(0,0,0,.3),0 6px 20px -8px rgba(0,0,0,.5);--b-btn-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 26px -14px rgba(0,0,0,.7);--b-ghost:rgba(31,42,35,.85);--b-ghost-ink:#cfe3d4;color-scheme:dark}
+
+/* Кнопки — как «Хочу» и вторичные кнопки приложения: основная с объёмом и тенью, вторичная — мягкий мох. */
+.btn,.pdf{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border:0;border-radius:var(--g-radius-md,14px);
+  background:var(--main);color:var(--main-ink);box-shadow:var(--b-btn-shadow);font-weight:750;font-size:16px;letter-spacing:-.005em;text-decoration:none;transition:transform var(--motion-fast),filter var(--motion-fast)}
+.btn:hover,.pdf:hover{filter:brightness(1.06)}
+.btn:active,.pdf:active{transform:translateY(1px)}
+/* :root — сильнее тёмного правила seo.css «.btn{color:…}», иначе текст вторичной кнопки сливается с фоном. */
+:root .btn.ghost{background:var(--b-ghost);color:var(--b-ghost-ink);border:1px solid var(--b-card-line);box-shadow:var(--b-shadow-1)}
+
+/* Карточки — молочная поверхность, едва заметная рамка и мягкая тень, скругление 20 (карточки) и 14 (блоки). */
+.card,.list a,.toc,.req{background:var(--card);border:1px solid var(--b-card-line);box-shadow:var(--b-shadow-1)}
+.empty{background:var(--card);border-color:var(--line)}
+.list a{border-radius:var(--g-radius-lg,20px)}
+
+/* Чипы — фон «мох», текст основного зелёного, как фильтры и метки в приложении. */
+.meta li,.cats a,nav.docs a{background:var(--chip);color:var(--chip-ink);border:1px solid transparent;border-radius:var(--g-radius-pill,999px)}
+nav.docs a[aria-current]{background:var(--main);color:var(--main-ink)}
+
+/* Шапка: знак слева, справа — «Открыть ГИММИ →» и кнопка тёмного экрана (одна строка на любом телефоне). */
+.top,.doc-top{display:flex;align-items:center;gap:12px}
+.top .open,.doc-top .open{margin-left:auto;font-weight:750;text-decoration:none;white-space:nowrap;color:var(--link);min-height:44px;display:inline-flex;align-items:center}
+.theme-btn{flex:none;width:44px;height:44px;border-radius:var(--g-radius-md,14px);border:1px solid var(--b-card-line);background:var(--b-ghost);color:var(--ink);display:inline-grid;place-items:center;cursor:pointer;padding:0;box-shadow:var(--b-shadow-1)}
+.theme-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.theme-btn[hidden]{display:none}
+:is(.top,.doc-top) .logo svg g,:is(.top,.doc-top) .back svg g{fill:var(--ink)}
+/* Узкие телефоны (до 360 px): знак меньше, подпись 14 px, кнопка 40 px — шапка остаётся в одну строку без прокрутки. */
+@media (max-width:360px){.top{padding-left:12px;padding-right:12px}.top,.doc-top{gap:8px}
+  :is(.top,.doc-top) :is(.logo,.back) svg{height:22px}.top .open,.doc-top .open{font-size:14px}.theme-btn{width:40px;height:40px}}
+}
