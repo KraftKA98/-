@@ -55,7 +55,7 @@
   home.before(page);
 
   const $q = selector => page.querySelector(selector);
-  const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const now = () => typeof requestLifetimeNow === 'function' ? requestLifetimeNow() : Date.now();
   const me = () => typeof user !== 'undefined' && user ? user.id : null;
   const parent = row => { try { return (typeof categoryGroup === 'function' && categoryGroup(row.category)?.[1]) || String(row.category || '').trim(); } catch { return String(row.category || '').trim(); } };

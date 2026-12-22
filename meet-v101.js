@@ -36,7 +36,7 @@
   const icon = key => `<svg class="meet-icon-v101" viewBox="0 0 24 24" aria-hidden="true">${ICON[key] || ICON.other}</svg>`;
   const rub = value => Number(value) === 0 ? 'бесплатно' : Number(value).toLocaleString('ru-RU') + ' ₽';
   const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
-  const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const people = n => n + ' ' + plural(n, 'человек', 'человека', 'человек');
   const localInput = date => { const d = new Date(date.getTime() - date.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 

@@ -29,7 +29,7 @@
     if (offline(error)) return 'Нет связи с сервером. Проверь интернет и повтори — повтор безопасен.';
     return text && /[а-яё]/i.test(text) ? text : 'Не удалось выполнить действие. Повтори попытку.';
   };
-  const plural = (n, one, few, many) => { const v = Math.abs(Number(n) || 0), t = v % 100; return t >= 11 && t <= 14 ? many : v % 10 === 1 ? one : v % 10 >= 2 && v % 10 <= 4 ? few : many; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const votesText = n => `${Number(n) || 0} ${plural(n, 'голос', 'голоса', 'голосов')}`;
   const day = iso => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }); };
   const moment = iso => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };

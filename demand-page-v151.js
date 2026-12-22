@@ -12,7 +12,7 @@
   const HOW = { deal: 'Сделка через ГИММИ', bought_here: 'Отмечено: купил здесь', elsewhere: 'Нашлось в другом месте' };
   const rub = n => new Intl.NumberFormat('ru-RU').format(Math.round(Number(n) || 0)) + ' ₽';
   const day = v => v ? new Date(String(v).length === 10 ? v + 'T12:00:00' : v).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  const plural = (n, a, b, c) => { const m = Math.abs(n) % 100, d = m % 10; return m > 10 && m < 20 ? c : d === 1 ? a : d >= 2 && d <= 4 ? b : c; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const stampNow = () => typeof accountStampV29 === 'function' ? accountStampV29() : (user?.id || '');
   const stillMine = s => typeof accountCurrentV29 === 'function' ? accountCurrentV29(s) : (user?.id || '') === s;
   const errText = e => (e && (e.message || e.error_description)) || 'Не получилось. Попробуй ещё раз.';

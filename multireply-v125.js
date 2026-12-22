@@ -27,7 +27,7 @@
 
   const me = () => (typeof user !== 'undefined' && user ? user.id : null);
   const say = text => { if (typeof toast === 'function') toast(text); };
-  const plural = (n, one, few, many) => { const v = Math.abs(n) % 100, d = v % 10; return v >= 11 && v <= 14 ? many : d === 1 ? one : d >= 2 && d <= 4 ? few : many; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const msgWord = n => plural(n, 'сообщение', 'сообщения', 'сообщений');
   const chars = text => [...String(text || '')].length;
   const norm = text => String(text || '').replace(/\r\n?/g, '\n').replace(/^[ \t\n]+|[ \t\n]+$/g, '');

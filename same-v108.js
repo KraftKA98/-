@@ -7,7 +7,7 @@
   const KEY = 'gimi_same_return_v108';
   const signedIn = () => typeof user !== 'undefined' && !!user;
   const safe = gimmiCore.esc;
-  const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   function cityWhere(city) {
     const name = String(city || '').trim();
     if (/^[А-ЯЁ][а-яё]+(-[А-ЯЁ][а-яё]+)*$/.test(name)) {

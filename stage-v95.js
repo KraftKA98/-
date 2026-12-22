@@ -16,7 +16,7 @@
   const demo = { tag: tag.textContent, html: Object.fromEntries(Object.entries(cards).map(([key, card]) => [key, card.innerHTML])) };
   const state = { list: [], index: 0, id: null, loading: false, asked: new Set() };
 
-  const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const now = () => typeof requestLifetimeNow === 'function' ? requestLifetimeNow() : Date.now();
   const me = () => typeof user !== 'undefined' && user ? user.id : null;
   const rows = () => typeof requests !== 'undefined' && Array.isArray(requests) ? requests : [];
