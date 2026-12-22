@@ -8,6 +8,8 @@
 | Хуки вместо обёрток, делегирование `data-action`, шаблон `html`, `report` | `core-helpers-v156.js` (`gimmiCore.hooks/actions/html/report`) | — | `dev_v157_test.mjs` |
 | Точки хуков ядра: `request:shown`, `refresh:done` (`runAsync`), `offer:open` / `offer:opened`, `navigate:before` / `navigate:after`, `catalog:before` / `catalog:after`, `modal:closed`; медленная сеть — `gimmiCore.slowNet()` | `index.src.html`, `core-helpers-v156.js` | — | `hooks_v159_browser.cjs` |
 | Кэш, схлопывание запросов, сброс после записи | `data-v151.js` (`gData`) | читающие RPC — STABLE | `infra_v151_test.mjs` |
+| Данные вошедшего для общего обновления одним ответом («снимок аккаунта») | `pages-v138.js` (`accountSnapV164`), `index.src.html` (`refreshPassV601`) | `gimmi_account_snapshot` (SECURITY INVOKER) | `batch_v164_test.sql`, `batch_v164_browser.cjs` |
+| Несколько мелких чтений одним запросом: добавить функцию — в `BATCH` (`data-v151.js`) и в перечень `gimmi_batch` | `data-v151.js` | `gimmi_batch` (SECURITY INVOKER, закрытый перечень) | `batch_v164_test.sql`, `batch_v164_browser.cjs` |
 | Стартовые данные главной одним запросом | `boot-v156.js` | `gimmi_home_bootstrap_v156` | `home_bootstrap_v156_browser.cjs` |
 | Ранняя отрисовка ленты | `feed-early-v157.js` | — | `feed_early_v157_browser.cjs` |
 | Лента без сети / при плохой связи | `pages-v138.js`, `boot-v156.js` (offline) | — | `sw_v156_browser.cjs` |

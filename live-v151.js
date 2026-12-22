@@ -488,6 +488,14 @@
         gimmiCore.report('live_scope', 'live-v151', e);
       }
     };
+    /* 164.3.66 (п. 114): списки id — одним вызовом; если его нет или он не ответил — прежними запросами. */
+    if (d.rpc) {
+      const { data, error } = await d.rpc('gimmi_live_scope');
+      if (!error && data?.req) {
+        for (const kind of ['req', 'offer', 'chat']) for (const id of data[kind] || []) if (UUID.test(id)) scope[kind].add(id);
+        return;
+      }
+    }
     await take('requests', scope.req, q => q.eq('buyer_id', uid));
     await Promise.all([
       take('offers', scope.offer, q => q.eq('seller_id', uid)),

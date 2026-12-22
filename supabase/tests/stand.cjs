@@ -158,7 +158,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 /* Один «браузер»: телефон или компьютер. origin — адрес, с которого открыт сайт (для проверки базового пути). */
 async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false, context = {} } = {}) {
   const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']), serviceWorkers: 'block', locale: 'ru-RU', timezoneId: 'Asia/Yekaterinburg', permissions: ['clipboard-read', 'clipboard-write'], ...context });
-  const st = { ctx, who: startAs, confirmEmail, log: [], errors: [], unhandled: [], pageErrors: [], writes: [], origin };
+  const st = { ctx, who: startAs, confirmEmail, log: [], errors: [], unhandled: [], pageErrors: [], writes: [], http: 0, origin };
   /* Нарушения политики безопасности содержимого складываем в общий журнал (STAND_CSP_LOG), если он задан. */
   if (process.env.STAND_CSP) { await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.log('CSPV ' + JSON.stringify({ d: e.effectiveDirective, u: String(e.blockedURI).slice(0, 120), s: String(e.sourceFile || '').split('/').pop().slice(0, 60), l: e.lineNumber, m: e.disposition, x: String(e.sample || '').slice(0, 60) }))));
     ctx.on('console', m => { const t = m.text(); if (t.startsWith('CSPV ') && process.env.STAND_CSP_LOG) fs.appendFileSync(process.env.STAND_CSP_LOG, t.slice(5) + '\n'); }); }
@@ -183,14 +183,16 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
       }
       if (p.startsWith('/rest/v1/rpc/')) {
         const name = p.split('/').pop(), args = method === 'POST' ? JSON.parse(request.postData() || '{}') : Object.fromEntries(url.searchParams);
-        st.log.push(`RPC ${name}`);
+        /* 164.3.66 (п. 114): общий запрос gimmi_batch — в журнал идут вызовы внутри него (тесты ищут функции по имени), а http — сколько запросов ушло на самом деле. */
+        st.http += 1;
+        if (name === 'gimmi_batch') for (const c of args.p_calls || []) st.log.push(`RPC ${c.n}`); else st.log.push(`RPC ${name}`);
         const data = rpc(st.who, name, args);
         return data === null ? json(200, null) : json(200, data);
       }
       if (p.startsWith('/rest/v1/')) {
         const table = p.split('/')[3], headers = request.headers(), prefer = headers.prefer || '', single = /vnd\.pgrst\.object/.test(headers.accept || '');
         const body = ['POST', 'PATCH'].includes(method) ? JSON.parse(request.postData() || 'null') : null;
-        st.log.push(`${method} ${table}`); if (method !== 'GET' && method !== 'HEAD') st.writes.push(`${method} ${table}`);
+        st.http += 1; st.log.push(`${method} ${table}`); if (method !== 'GET' && method !== 'HEAD') st.writes.push(`${method} ${table}`);
         const { rows, count } = rest(st.who, method, table, url.searchParams, body, prefer);
         const range = count === null || count === undefined ? {} : { 'content-range': `${rows.length ? '0-' + (rows.length - 1) : '*'}/${count}` };
         if (method === 'HEAD') return route.fulfill({ status: 200, headers: { ...cors, ...range } });

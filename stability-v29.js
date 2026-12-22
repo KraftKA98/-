@@ -325,6 +325,14 @@ function loadDeadlineV601(task, ms, onTimeout) {
     })
   ]).finally(() => clearTimeout(timer));
 }
+/* 164.3.66 (п. 114): данные могут прийти раньше, чем выполнится последний скрипт страницы. Отрисовка в этот момент падала
+   (account153 — в третьем файле сборки), проход считался неудачным, и вошедший видел «Загрузка задерживается»
+   и вторую загрузку через 0,8 с. Запросы уходят сразу, ждёт только отрисовка; ленту до этого показывает feed-early-v157. */
+function pageScriptsV164() {
+  return document.readyState === 'loading'
+    ? new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
+    : null;
+}
 async function resolveAuthV601() {
   if (authObservedV601) return;
   if (authBootstrapV601) return authBootstrapV601;
@@ -390,6 +398,13 @@ function clearLoadFailureV601() {
   feedLoadErrorV601 = null;
   document.querySelectorAll('[data-load-failure-v601]').forEach(n => n.remove());
 }
+/* 164.3.66 (п. 114): данные этого аккаунта только что прочитаны целиком и с тех пор ничего не меняли — второй проход подряд
+   не нужен (после отправки предложения открываются «Чаты» и раньше перечитывали всё ещё раз). */
+let refreshDoneV164 = null;
+function refreshRecentV164(ms = 3000) {
+  const last = refreshDoneV164;
+  return !!last && !refreshFlightV601 && last.stamp === accountStampV29() && Date.now() - last.at < ms && gData.lastWrite() < last.from;
+}
 function refreshSingleFlightV601() {
   // п. 114: refresh:done — один раз на проход
   const current = accountStampV29();
@@ -401,12 +416,14 @@ function refreshSingleFlightV601() {
   run.promise = Promise.resolve()
     .then(async () => {
       clearLoadFailureV601();
+      const from = Date.now();
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const result = await loadDeadlineV601(refreshPassV601(run), loadTimingV601.refresh, () => {
             run.active = false;
           });
           if (!run.active) return false;
+          if (result) refreshDoneV164 = { stamp: run.stamp, from, at: Date.now() };
           clearLoadFailureV601();
           return result;
         } catch (error) {
