@@ -114,6 +114,7 @@
     "diagnostics_v156_browser.cjs",
     "docs_v164_browser.cjs",
     "brand_v164_browser.cjs",
+    "profile_layout_v164_browser.cjs",
     "drafts_v164_browser.cjs",
     "feed_early_v157_browser.cjs",
     "frame_v156_browser.cjs",

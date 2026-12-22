@@ -152,3 +152,12 @@
     #catalogRequests[data-view-v69="grid"]>.crowd-card-v44>:is(.crowd-cover-v44,.empty-cover-v56){aspect-ratio:4/3;max-height:200px}
   }
 }
+
+/* 164.3.60 (аудит, п. 013): профиль на широком экране построен как «Мои дела» — боковое меню (#workNav: режим кабинета
+   и разделы) и рабочая колонка той же ширины. Дублирующие переключатель и кнопки разделов в колонке профиля скрыты. */
+@layer screens{
+  @media (min-width:1280px){
+    body:has(#workNav:not([hidden])) #profile .account-nav164{display:none}
+    #workNav>.btn[aria-current=page]{background:var(--g-moss);color:var(--g-green)}
+  }
+}
