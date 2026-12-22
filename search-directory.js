@@ -162,6 +162,6 @@ function initializeDirectories(root=document){
 }
 document.addEventListener('DOMContentLoaded',()=>{
   initializeDirectories();
-  const observer=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)initializeDirectories(node)});
-  observer.observe(document.body,{childList:true,subtree:true});
+  /* Аудит, п. 090: общая шина изменений страницы вместо своего наблюдателя. */
+  gimmiCore.dom.on(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)initializeDirectories(node)});
 });

@@ -457,7 +457,7 @@
   setInterval(tickV157, 10000); /* ГИММИ 158 (AUDIT-027): смена аккаунта — по событию, опрос только страховка */
   if (lastUser) restore(lastUser);
 
-  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  gimmiCore.dom.on(schedule); // аудит, п. 090: общая шина вместо своего наблюдателя
   schedule();
   window.gimiContactV122 = { open: button => open(button), close: () => close(false), scan, isOpen: () => !!menu };
 })();

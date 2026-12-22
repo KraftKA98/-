@@ -164,7 +164,7 @@
     if (!adminSectionTabs.gimiV148) {
       const tabsBase = adminSectionTabs, switchBase = adminSwitchSection, renderBase = renderAdminPanel;
       adminSectionTabs = function () { const html = tabsBase.apply(this, arguments), at = html.lastIndexOf('</div>'); return at < 0 ? html + tabButton() : html.slice(0, at) + tabButton() + html.slice(at); };
-      adminSectionTabs.gimiV148 = true; if (tabsBase.gimiV147) adminSectionTabs.gimiV147 = true;
+      Object.assign(adminSectionTabs, tabsBase); adminSectionTabs.gimiV148 = true; // метки всех прежних обёрток (v147, ops v151 и др.)
       renderAdminPanel = function () { const r = renderBase.apply(this, arguments); if (adminSection === 'shops' && isAdm()) admRender(); return r; };
       adminSwitchSection = function (section) { if (section !== 'shops') return switchBase.apply(this, arguments); if (!isAdm()) return; adminSection = 'shops'; renderAdminPanel(); admLoad(); };
     }

@@ -309,7 +309,7 @@
     };
   }
   let queued = false;
-  new MutationObserver(() => {
+  gimmiCore.dom.on(() => {
     if (queued) return; queued = true;
     requestAnimationFrame(() => {
       queued = false; if (unavailable || !me()) return;
@@ -320,7 +320,7 @@
       } catch (e) { reportError('caught_error', 'summary-v122', 'termsBlock', e); }
       for (const host of document.querySelectorAll('#dealFlowPanel [data-deal-terms-v122]:not([data-loaded-v122]), #modal [data-team-deal-v120] [data-deal-terms-v122]:not([data-loaded-v122])')) void loadDealTerms(host);
     });
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  });
   const reopenDeal = id => { try { return openDealFlow(id); } catch (e) { reportError('caught_error', 'summary-v122', 'reopenDeal', e); } };
 
   /* ---------- Продавец: предложить новые условия ---------- */

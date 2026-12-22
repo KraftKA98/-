@@ -697,7 +697,7 @@ if (typeof document !== 'undefined') (() => {
 
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
   gimmiCore.hooks.on('refresh:done', () => { ensure(true); void chase(); }, { order: 160, module: 'corp-v145' });
-  new MutationObserver(schedulePaint).observe(document.documentElement, { childList: true, subtree: true });
+  gimmiCore.dom.on(schedulePaint); // аудит, п. 090
   // Ссылка из меню, баннера и рекламы: ?business=1 сразу открывает форму с включённым переключателем.
   function landing() {
     const url = new URL(location.href);

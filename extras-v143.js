@@ -161,6 +161,6 @@
   let timer = 0;
   const paint = () => { for (const step of [paintViews, paintSafety, paintCity, paintBudget]) { try { step(); } catch { /* каждая часть необязательна */ } } };
   const schedule = () => { if (!timer) timer = setTimeout(() => { timer = 0; paint(); }, 200); };
-  const start = () => { new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true }); document.addEventListener('change', schedule, true); schedule(); };
+  const start = () => { gimmiCore.dom.on(schedule); document.addEventListener('change', schedule, true); schedule(); };
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();

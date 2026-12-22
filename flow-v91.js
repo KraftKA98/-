@@ -53,6 +53,6 @@
   let queued = false;
   function run() { queued = false; try { wishForm(); offerForm(); } catch (error) { console.warn('flow-v91', error); } }
   const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  gimmiCore.dom.on(schedule); // аудит, п. 090
   schedule();
 })();

@@ -332,13 +332,13 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Тв�
     gimmiCore.lazy('safety-admin-v151.js').catch(() => { adminLoading = false; });
   }
   let lastUser = null;
-  new MutationObserver(() => {
+  gimmiCore.dom.on(() => {
     const uid = me();
     if (uid !== lastUser) { lastUser = uid; mine = new Map(); flags.clear(); announced.clear(); mineAt = 0; mineLoaded = false; if (uid) { void loadRules(); void loadMine(true); } }
     schedule();
     const adminEl = document.getElementById('adminContent');
     if (adminEl && adminEl.querySelector('button[onclick^="adminSwitchSection("]')) { let adm = false; try { adm = typeof isAdmin !== 'undefined' && !!isAdmin; } catch { /* ignore: необязательный модуль не загружен — шаг пропускаем */ } if (adm) loadAdmin(); }
-  }).observe(document.body, { childList: true, subtree: true });
+  });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
   function reviewing(item) { return item?.kind === 'request' && ['pending','appealed'].includes(item.status); }
   api.reviewing = id => reviewing(mine.get(id));
