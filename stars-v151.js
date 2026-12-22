@@ -172,7 +172,8 @@
   setTimeout(fromHash, 300);
   /* Гость вошёл со страницы созвездия — возвращаем его туда. */
   let was = signedIn();
-  setInterval(() => {
+  /* Аудит, п. 090: вход и выход — по событию gimmi:account вместо опроса раз в 0,7 с. */
+  document.addEventListener('gimmi:account', () => setTimeout(() => {
     const now = signedIn();
     if (now && !was) {
       reset(); schedule(600);
@@ -181,7 +182,7 @@
     }
     if (!now && was) reset();
     was = now;
-  }, 700);
+  }, 0));
 
   /* ---------- Меню профиля и кабинет продавца ---------- */
   if (typeof fullProfileMenuV36 === 'function' && !fullProfileMenuV36.starsV151) {

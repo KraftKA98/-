@@ -311,6 +311,7 @@
   }, { order: 120, module: 'alt-v117' });
   /* Смена аккаунта: чужие отметки предложений не должны остаться в памяти. */
   let lastUser = null;
-  setInterval(() => { const now = typeof user !== 'undefined' && user ? user.id : null; if (now !== lastUser) { lastUser = now; offerAlt.clear(); offerLoaded.clear(); wishKnown.clear(); } }, 1500);
+  /* Аудит, п. 090: смена аккаунта — по событию gimmi:account вместо опроса раз в 1,5 с. */
+  document.addEventListener('gimmi:account', () => { const now = typeof user !== 'undefined' && user ? user.id : null; if (now !== lastUser) { lastUser = now; offerAlt.clear(); offerLoaded.clear(); wishKnown.clear(); } });
   window.gimiAltV117 = { loadWish, loadOffers, altOf };
 })();
