@@ -196,6 +196,8 @@ writeFileSync('version.json', JSON.stringify({...release,build,assets:[...new Se
 const {gzipSync}=await import('node:zlib');
 const size=files=>files.reduce((n,f)=>n+gzipSync(readFileSync(f)).length,0);
 const scripts=[...html.matchAll(/<script src="\.\/([^"?]+\.js)/g)].map(m=>m[1]);
-const sheets=[...html.matchAll(/<link rel="stylesheet"[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
-const metrics={build,html:size(['index.html']),js:size(scripts),css:size(sheets)};
+// 164.3.57: тёмная тема — отдельная строка отчёта (светлую страницу она не задерживает), бюджет darkCssGz.
+const sheets=[...html.matchAll(/<link rel="stylesheet"(?![^>]*data-dark-v164)[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
+const darkSheets=[...html.matchAll(/<link rel="stylesheet"[^>]*data-dark-v164[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
+const metrics={build,html:size(['index.html']),js:size(scripts),css:size(sheets),darkCss:size(darkSheets)};
 writeFileSync('performance.json',JSON.stringify(metrics)+'\n');
