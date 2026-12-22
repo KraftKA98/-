@@ -39,7 +39,7 @@
   gimmiCore.actions.on('review-reply-v164', el => {
     const box = el.closest('.trust-review'); if (!box || box.querySelector('.review-reply-form-v164')) return;
     el.hidden = true;
-    box.insertAdjacentHTML('beforeend', String(H`<form class="review-reply-form-v164" data-id="${el.dataset.id}"><label class="small" for="reviewReplyV164">Твой ответ увидят все, кто откроет профиль. Ответить можно один раз, без ссылок и телефонов.</label><textarea id="reviewReplyV164" maxlength="600" required placeholder="Например: что произошло и как вы решили вопрос"></textarea><div class="row"><button type="button" class="btn" data-action="review-reply-send-v164">Опубликовать ответ</button><button type="button" class="btn ghost" data-action="review-reply-cancel-v164">Отмена</button></div></form>`));
+    box.insertAdjacentHTML('beforeend', String(H`<form class="review-reply-form-v164" data-id="${el.dataset.id}"><label class="small" for="reviewReplyV164">Твой ответ увидят все, кто откроет профиль. Ответить можно один раз, без ссылок и телефонов.</label><textarea id="reviewReplyV164" maxlength="600" required placeholder="Например: что произошло и как решили вопрос"></textarea><div class="row"><button type="button" class="btn" data-action="review-reply-send-v164">Опубликовать ответ</button><button type="button" class="btn ghost" data-action="review-reply-cancel-v164">Отмена</button></div></form>`));
     box.querySelector('textarea')?.focus();
   });
   gimmiCore.actions.on('review-reply-cancel-v164', el => {

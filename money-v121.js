@@ -31,7 +31,7 @@
     text = text.replace(CURRENCY, '').replace(/^₽/, '').replace(/^[\s    ]+|[\s    ]+$/g, '');
     if (!text) return bad('Укажи сумму цифрами, например 40 000');
     if (text.startsWith('-')) return bad('Сумма не может быть отрицательной');
-    if (text.startsWith('+')) return bad('Уберите знак «+» перед суммой');
+    if (text.startsWith('+')) return bad('Убери знак «+» перед суммой');
     if (!new RegExp('^(?:[0-9.,]|' + GROUP + ')+$').test(text)) return bad('Сумму нужно указать цифрами, например 40 000. Слова и сокращения вроде «тыс.» не распознаются');
     const marks = text.match(/[.,]/g) || [];
     if (marks.length > 1) return bad('Лишний разделитель: оставьте одну запятую перед копейками, а тысячи отделяйте пробелом');

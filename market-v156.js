@@ -219,7 +219,7 @@
     const s = await rpc('gimmi_no_offer_v156', { p_action: 'state', p_data: { request_id: r.id } });
     if (!current(r.id) || host.querySelector('[data-nudge-box-v156]') || Number(s?.offers) > 0 || !s?.enabled) return;
     const box = document.createElement('section'); box.className = 'v156-box'; box.dataset.nudgeBoxV156 = r.id;
-    box.innerHTML = `<b>Пока нет предложений</b><p class="small muted">Можно сделать желание заметнее. Цена и город сами не изменятся — решаете вы.</p>${noOfferActions(r.id, s.called)}`;
+    box.innerHTML = `<b>Пока нет предложений</b><p class="small muted">Можно сделать желание заметнее. Цена и город сами не изменятся — решаешь ты.</p>${noOfferActions(r.id, s.called)}`;
     place(host, box);
   }
   async function nudge(act, id, button) {

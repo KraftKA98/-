@@ -217,7 +217,7 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
       catch (e) { alert.textContent = errText(e); b.disabled = false; }
     } else if (form.matches && form.matches('.safety-appeal-v151')) {
       event.preventDefault(); const id = form.dataset.target, text = form.elements.text.value.trim(), alert = form.querySelector('[role=alert]'), b = form.querySelector('[type=submit]');
-      if (text.length < 10) { alert.textContent = 'Опишите подробнее (от 10 символов)'; return; }
+      if (text.length < 10) { alert.textContent = 'Опиши подробнее (от 10 символов)'; return; }
       b.disabled = true;
       try { await rpc('appeal', { target_id: id, text }); say('Обжалование отправлено. Решение придёт в уведомлениях'); await loadMine(true); }
       catch (e) { alert.textContent = errText(e); b.disabled = false; }
@@ -243,7 +243,7 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
       if (moved && typeof mode !== 'undefined' && mode === 'activity' && activityMode === 'requests') renderActivityV34();
       /* Публикация ушла на проверку: говорим об этом вместо «Опубликовано» (после общего сообщения формы). */
       if (fresh) setTimeout(() => say(fresh.kind === 'request'
-        ? 'Желание отправлено на проверку: пока его видите только вы. Результат придёт в уведомлениях.'
+        ? 'Желание отправлено на проверку: пока его видишь только ты. Результат придёт в уведомлениях.'
         : 'Предложение отправлено на проверку: покупатель увидит его после модератора.'), 400);
     })
       .catch(e => { if (/function|404|not found/i.test(String(e && (e.message || e.code)))) mineOff = true; })
@@ -265,7 +265,7 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
     const lead = item.status === 'rejected'
       ? (req ? 'Желание скрыто: модератор решил, что оно нарушает правила.' : 'Покупатель не видит это предложение: модератор решил, что оно нарушает правила.')
       : item.status === 'appealed' ? 'Модератор пересмотрит решение. Ответ придёт в уведомлениях.'
-      : (req ? 'Желание пока видите только вы. Его проверит модератор — обычно в течение суток; результат придёт в уведомлениях.'
+      : (req ? 'Желание пока видишь только ты. Его проверит модератор — обычно в течение суток; результат придёт в уведомлениях.'
              : 'Покупатель увидит предложение после проверки модератором. Результат придёт в уведомлениях.');
     return `<section class="safety-hold-v151 tone-${tone}" data-safety-hold-v151="${h(item.target_id)}" aria-label="${h(label)}">
 <div class="safety-hold-head-v151"><span class="chip safety-chip-v151" data-tone="${tone}">${h(label)}</span></div>
