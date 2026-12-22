@@ -159,12 +159,29 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  smoke:
+    # ГИММИ 164.3.49 (аудит, п. 097): собранный сайт этого коммита против настоящей базы — только чтение от имени гостя
+    # (главная, каталог, карточка). Ловит расхождение кода страницы со схемой и правами рабочего проекта до публикации.
+    name: Дымовой тест с рабочей базой (гость, только чтение)
+    if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: Playwright (Chromium)
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - run: node scripts/ci/smoke-live-db-v164.cjs
+
   release-tag:
     # ГИММИ 156 (AUD-024): точка отката кода — тег release/<версия из release.json> на коммите main, прошедшем все проверки.
     name: Тег выпуска
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [site, analysis, unit, db, browser]
+    needs: [site, analysis, unit, db, browser, smoke]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       contents: write
