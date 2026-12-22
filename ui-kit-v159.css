@@ -47,7 +47,7 @@
     transition:background-color var(--motion-fast) ease,border-color var(--motion-fast) ease,box-shadow var(--motion-fast) ease}
   .g-btn:focus-visible,.g-icon-btn:focus-visible,.g-chip:focus-visible,.g-seg>button:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
   .g-btn:disabled,.g-btn[aria-disabled=true]{opacity:.55;cursor:not-allowed}
-  .g-btn--primary{background:var(--g-pine);color:#fff}
+  .g-btn--primary{background:var(--g-pine);color:var(--g-surface)}
   .g-btn--primary:hover{background:var(--g-green-deep)}
   .g-btn--secondary{background:var(--g-surface);border-color:var(--g-line);color:var(--g-green)}
   .g-btn--secondary:hover{border-color:var(--g-sage)}
@@ -65,13 +65,13 @@
   .g-chip{display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;min-height:var(--g-h-s);padding:0 14px;border:1px solid var(--g-line);
     border-radius:var(--g-radius-pill,999px);background:var(--g-surface);color:var(--g-green);font:inherit;font-size:var(--fs-14);font-weight:var(--fw-semi);
     white-space:nowrap;cursor:pointer}
-  .g-chip[aria-pressed=true],.g-chip.is-on{background:var(--g-pine);border-color:var(--g-pine);color:#fff}
+  .g-chip[aria-pressed=true],.g-chip.is-on{background:var(--g-pine);border-color:var(--g-pine);color:var(--g-surface)}
   .g-chip--status{min-height:28px;padding:0 10px;cursor:default;background:var(--g-moss);border-color:transparent;font-size:var(--fs-13)}
 
   /* Значок-счётчик и метка */
   .g-badge{display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:0 8px;border-radius:var(--g-radius-pill,999px);background:var(--g-moss);
     color:var(--g-green);font-size:var(--fs-13);font-weight:var(--fw-semi);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .g-badge--warn{background:#f6ecd6;color:#6b4e12}
+  .g-badge--warn{background:var(--g-warn-bg);color:#6b4e12}
   .g-badge--danger{background:var(--g-danger-soft);color:var(--g-danger)}
 
   /* Карточка: желание, предложение, человек, строка списка */
@@ -85,7 +85,7 @@
   /* Плашка-сообщение */
   .g-banner{display:flex;gap:12px;align-items:flex-start;box-sizing:border-box;padding:12px var(--g-space-4);border:1px solid var(--g-sage-soft);
     border-radius:var(--g-radius-md,14px);background:var(--g-soft);color:var(--g-ink);font-size:var(--fs-14);line-height:var(--lh-text)}
-  .g-banner--warn{background:#fbf4e4;border-color:#ead6a6}
+  .g-banner--warn{background:#fbf4e4;border-color:var(--g-warn-line)}
   .g-banner--danger{background:var(--g-danger-soft);border-color:#f2c4be}
 
   /* Пустое состояние */

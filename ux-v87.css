@@ -1,7 +1,7 @@
 /* Гимми 87 — удобство форм, компактные вкладки, доводка тёмного экрана. */
 
 /* ---------- Форма желания: служебные заметки внизу, спокойным текстом ---------- */
-.form-notes-v87{margin-top:18px;padding-top:12px;border-top:1px dashed #dcdccd;display:grid;gap:6px}
+.form-notes-v87{margin-top:18px;padding-top:12px;border-top:1px dashed var(--g-line-warm);display:grid;gap:6px}
 .form-notes-v87 :is(.buyer-quota-v58,.draft-recovery-v52,#socialDraftStatus){margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:13px;color:var(--muted)}
 .form-notes-v87 p{margin:0}
 .form-notes-v87:empty{display:none}
@@ -16,7 +16,7 @@
 
 /* ---------- Быстрый выбор даты в фильтрах ---------- */
 .date-chips-v87{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;grid-column:1/-1}
-.date-chips-v87 button{min-height:38px;padding:6px 12px;border:0;border-radius:var(--g-radius-pill,999px);background:#ecefe2;color:#4d5b4c;font-weight:600;font-size:14px}
+.date-chips-v87 button{min-height:38px;padding:6px 12px;border:0;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);color:#4d5b4c;font-weight:600;font-size:14px}
 .date-chips-v87 button:active{transform:scale(.96)}
 
 /* ---------- «Мои дела»: вкладки в один ряд с прокруткой вместо двух рядов ---------- */
@@ -58,4 +58,4 @@ html[data-theme-v78="dark"] .ava-v77 :is(img,video,canvas){filter:none}
 
 /* Гимми 97: «Ждут твоего ответа» виден, только когда есть на что ответить. */
 .attention-v53[hidden]{display:none!important}
-.attention-count-v97{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 7px;border-radius:var(--g-radius-pill,999px);background:var(--forest,#2f4a3a);color:#fff;font-size:13px;font-weight:750;vertical-align:1px}
+.attention-count-v97{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 7px;border-radius:var(--g-radius-pill,999px);background:var(--forest,#2f4a3a);color:var(--g-surface);font-size:13px;font-weight:750;vertical-align:1px}

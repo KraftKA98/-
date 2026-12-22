@@ -1,16 +1,16 @@
 /* Гимми 121 — подсказка под полем суммы: итоговая сумма или причина, по которой запись не принята. */
 .money-hint-v121{display:block;flex:0 0 100%;width:100%;min-width:0;margin:4px 0 0;font-size:var(--fs-14);line-height:1.35;font-weight:400;color:#5b665d;overflow-wrap:anywhere;text-align:left}
 .money-hint-v121:empty{display:none}
-.money-hint-v121.bad{color:#b3261e;font-weight:600}
-input[data-money-v121][aria-invalid=true]{border-color:#b3261e;box-shadow:0 0 0 1px #b3261e}
+.money-hint-v121.bad{color:var(--g-danger);font-weight:600}
+input[data-money-v121][aria-invalid=true]{border-color:var(--g-danger);box-shadow:0 0 0 1px var(--g-danger)}
 /* Черновик желания, начатый до входа */
-.guest-bar-v121{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 0;padding:10px 12px;border:1px solid #d5e0d6;border-radius:var(--g-radius-md,14px);background:#f3f8f3;min-width:0;text-align:left}
+.guest-bar-v121{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 0;padding:10px 12px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:#f3f8f3;min-width:0;text-align:left}
 .guest-bar-v121 p{flex:1 1 200px;min-width:0;margin:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 .guest-bar-v121 div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-width:0}
 .guest-bar-v121 .btn{min-height:44px;margin:0}
 .guest-bar-v121 .mini-link{min-height:44px}
 .guest-draft-v121{overflow-wrap:anywhere}
-.guest-ask-v121{margin:0 0 14px;padding:10px 12px;border:1px solid #d5e0d6;border-radius:var(--g-radius-md,14px);background:#f3f8f3;min-width:0;overflow-wrap:anywhere}
+.guest-ask-v121{margin:0 0 14px;padding:10px 12px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:#f3f8f3;min-width:0;overflow-wrap:anywhere}
 .guest-ask-v121 p{margin:0 0 8px;font-size:14px;line-height:1.4}
 .guest-ask-v121 .draft-actions-v52{margin:0}
 .guest-ask-v121 .btn,.guest-ask-v121 .mini-link{min-height:44px}
@@ -20,7 +20,7 @@ input[data-money-v121][aria-invalid=true]{border-color:#b3261e;box-shadow:0 0 0 
 /* ---------- Статусы ожидания, первый экран карточки, причины недоступных действий ---------- */
 .state-chip-v121{white-space:normal;text-align:left;line-height:1.25;height:auto;min-height:26px;max-width:100%;overflow-wrap:anywhere}
 .state-chip-v121[data-tone=act]{background:#fff1d6;color:#6b4300}
-.state-chip-v121[data-tone=wait],.state-chip-v121[data-tone=open]{background:#e5f0e1;color:#2f5a3d}
+.state-chip-v121[data-tone=wait],.state-chip-v121[data-tone=open]{background:#e5f0e1;color:var(--g-green-2)}
 .state-chip-v121[data-tone=done]{background:#e8ecef;color:#37424a}
 .state-chip-v121[data-tone=stop]{background:#efe9e6;color:#5a4038}
 .state-chip-v121[data-tone=unclear]{background:#eceaf6;color:#3e3a66}
@@ -33,17 +33,17 @@ input[data-money-v121][aria-invalid=true]{border-color:#b3261e;box-shadow:0 0 0 
 .state-action-v121:empty{display:none}
 .state-action-v121>*{margin:10px 0 0;width:100%;white-space:normal;height:auto;min-height:47px}
 .state-action-v121>*+*{margin-top:0}
-.deal-state-v121,.crowd-block-v121{background:#edf3ea;border-radius:var(--g-radius-md,14px);padding:12px 14px;margin:0 0 12px}
+.deal-state-v121,.crowd-block-v121{background:var(--g-soft);border-radius:var(--g-radius-md,14px);padding:12px 14px;margin:0 0 12px}
 .deal-state-v121+.deal-next-v36{margin-top:0}
 .offer-state-v121{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px;min-width:0}
 .crowd-state-v121{margin:6px 0 8px;min-width:0}
 article.card>.state-who-v121{margin-left:8px;vertical-align:middle}
 .wish-top .state-chip-v121{max-width:46%;text-align:center}
 .notice-group-v36>summary .state-chip-v121{margin-top:4px}
-.fold-v121{margin:12px 0;border:1px solid #dbe5da;border-radius:var(--g-radius-md,14px);background:#f7faf6;min-width:0}
+.fold-v121{margin:12px 0;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-milk);min-width:0}
 .fold-v121>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:44px;padding:11px 14px;cursor:pointer;font-weight:600;font-size:16px;overflow-wrap:anywhere}
 .fold-v121>summary small{font-weight:400;font-size:13px;color:#5b665d}
-.fold-v121[open]>summary{border-bottom:1px solid #dbe5da}
+.fold-v121[open]>summary{border-bottom:1px solid var(--g-line)}
 .fold-v121>:not(summary){margin-left:14px;margin-right:14px}
 .fold-v121>section.request-lifetime-panel{margin:10px 14px 14px;background:none;padding:0;border:0}
 .fold-v121>:last-child{margin-bottom:12px}

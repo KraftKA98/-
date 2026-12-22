@@ -1,7 +1,7 @@
 /* ГИММИ 151 · безопасность: предупреждения в переписке, статус проверки публикаций, раздел модерации.
    Только светлые цвета: тёмная тема строится общей инверсией (theme-v78). */
 .safety-flag-v151{margin:8px 0 4px;padding:10px 12px;border-radius:var(--g-radius-md,14px);border:1px solid #e6d48a;background:#fdf8e1;color:var(--ink,var(--g-ink));font-size:14px;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere}
-.safety-flag-v151.tone-high{border-color:#e2a09a;background:#fdecea}
+.safety-flag-v151.tone-high{border-color:#e2a09a;background:var(--g-danger-soft)}
 .safety-flag-v151.tone-own,.safety-flag-v151.tone-ok{padding:8px 10px;border-color:var(--line,var(--g-line));background:var(--milk-2,var(--g-milk));color:var(--muted,var(--g-muted-2));font-size:13px}
 .safety-flag-v151 b{display:block;margin-bottom:4px}
 .safety-flag-v151 p{margin:4px 0 0}
@@ -17,17 +17,17 @@
 .safety-dispute-v151 [role=alert]:empty,.safety-appeal-v151 [role=alert]:empty{display:none}
 .safety-dispute-v151 [role=alert],.safety-appeal-v151 [role=alert]{margin:6px 0 0;color:#9a2f26}
 [data-link-warning].safety-warn-v151{border:1px solid #e6d48a;background:#fdf8e1;color:var(--ink,var(--g-ink))}
-[data-link-warning].safety-warn-v151[data-level-v151=high]{border-color:#e2a09a;background:#fdecea}
+[data-link-warning].safety-warn-v151[data-level-v151=high]{border-color:#e2a09a;background:var(--g-danger-soft)}
 [data-link-warning].safety-warn-v151 b{font-weight:750}
 
 /* Публикация на проверке */
 .chip.safety-chip-v151{border:1px solid #e6d48a;background:#fdf8e1;color:#5d4a12}
-.chip.safety-chip-v151[data-tone=stop]{border-color:#e2a09a;background:#fdecea;color:#8a2a22}
+.chip.safety-chip-v151[data-tone=stop]{border-color:#e2a09a;background:var(--g-danger-soft);color:#8a2a22}
 /* Пока публикация на проверке, общий статус («Ждём предложений», «Скрыто модератором») неверен — его заменяет блок проверки. */
 article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 .modal[data-safety-v151] aside.next-step-v58{display:none}
 .safety-hold-v151{margin:10px 0 12px;padding:12px 14px;border-radius:var(--g-radius-md,14px);border:1px solid #e6d48a;background:#fdf8e1;font-size:14px;line-height:1.45;text-align:left;overflow-wrap:anywhere}
-.safety-hold-v151.tone-stop{border-color:#e2a09a;background:#fdecea}
+.safety-hold-v151.tone-stop{border-color:#e2a09a;background:var(--g-danger-soft)}
 .safety-hold-v151 p{margin:6px 0 0}
 .safety-hold-head-v151{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .safety-reasons-v151{margin:6px 0 0;padding-left:20px}
@@ -49,7 +49,7 @@ article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 .sa-item-v151 p{margin:4px 0}
 .sa-meta-v151{color:var(--muted,var(--g-muted-2));font-size:13px}
 .sa-chips-v151{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.sa-chips-v151 .chip[data-tone=high]{border-color:#e2a09a;background:#fdecea;color:#8a2a22}
+.sa-chips-v151 .chip[data-tone=high]{border-color:#e2a09a;background:var(--g-danger-soft);color:#8a2a22}
 .sa-chips-v151 .chip[data-tone=medium]{border-color:#e6d48a;background:#fdf8e1;color:#5d4a12}
 .sa-frag-v151{margin:6px 0;padding:8px 10px;border-radius:var(--g-radius-sm,10px);background:var(--milk-2,var(--g-milk));font-size:14px;white-space:pre-wrap}
 .sa-actions-v151{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}

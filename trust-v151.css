@@ -9,9 +9,9 @@
 .trust-score-v151{flex:none;display:flex;align-items:baseline;gap:1px;color:var(--tv-ink)}
 .trust-score-v151 b{font-size:28px;font-weight:750;letter-spacing:-.02em}
 .trust-score-v151 small{font-size:var(--fs-13);color:var(--muted,var(--g-muted))}
-.tone-good .trust-shield-v151{background:#edf2e6;color:#4f7458}
+.tone-good .trust-shield-v151{background:var(--g-mist);color:#4f7458}
 .tone-basic .trust-shield-v151{background:#f3eddc;color:#8a6d33}
-.tone-none .trust-shield-v151{background:#eeeee8;color:#6b736c}
+.tone-none .trust-shield-v151{background:var(--g-bg);color:#6b736c}
 .tone-none .trust-mark-v151{display:none}
 .tone-warn .trust-shield-v151{background:#f7e6d8;color:#9a4b23}
 .trust-meter-v151{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0 8px}
@@ -20,7 +20,7 @@
 .trust-meter-v151.empty i{background:repeating-linear-gradient(90deg,#e9e8df 0 6px,transparent 6px 9px)}
 .trust-explain-v151{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--ink,var(--g-ink))}
 .trust-checks-v151{display:flex;flex-wrap:wrap;gap:6px}
-.trust-check-v151{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:var(--g-radius-pill,999px);font-size:13px;font-weight:750;background:#f1f0e9;color:var(--g-muted);border:1px solid transparent}
+.trust-check-v151{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:var(--g-radius-pill,999px);font-size:13px;font-weight:750;background:var(--g-bg);color:var(--g-muted);border:1px solid transparent}
 .trust-check-v151.ok{background:var(--tv-soft);color:var(--tv-ink)}
 .trust-check-v151.no{background:transparent;border-color:var(--tv-line)}
 .trust-own-v151{margin:10px 0 0}
@@ -41,7 +41,7 @@
 .tf-state-v151{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:var(--fs-13);font-weight:750}
 .tf-state-v151.ok{background:var(--tv-soft);color:var(--tv-ink)}
 .tf-state-v151.no{background:#f7e6d8;color:#9a4b23}
-.tf-state-v151.na{background:#eeeee8;color:#6b736c}
+.tf-state-v151.na{background:var(--g-bg);color:#6b736c}
 .tf-bar-v151{display:block;height:4px;margin:8px 0 6px;border-radius:var(--g-radius-pill,999px);background:#ebe9df;overflow:hidden}
 .tf-bar-v151 i{display:block;height:100%;border-radius:inherit;background:var(--tv-ink);transform-origin:left;animation:trustGrow151 .6s var(--ease,ease) both}
 .tf-foot-v151{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;margin-top:4px}

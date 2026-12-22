@@ -26,7 +26,7 @@
 .sv151-hero{display:flex;flex-direction:column;gap:6px}
 .sv151-skywrap{margin:10px auto 0;max-width:560px;border-radius:var(--g-radius-lg,20px);overflow:hidden;box-shadow:var(--shadow-1)}
 .sv151-sky{display:block;width:100%;height:auto}
-.sv151-sky-bg{fill:#f3f1e6}
+.sv151-sky-bg{fill:var(--g-bg)}
 .sv151-line{stroke:var(--sage,var(--g-sage-soft));stroke-width:1.2;stroke-linecap:round;opacity:.9;animation:sv151-draw .9s var(--ease,ease) both;animation-delay:calc(var(--i)*70ms + .25s)}
 .sv151-star,.sv151-halo{transform-box:fill-box;transform-origin:center;animation:sv151-in .7s var(--spring,cubic-bezier(.34,1.56,.64,1)) both;animation-delay:calc(var(--i)*55ms)}
 .sv151-star.is-active{fill:var(--forest,var(--g-green))}

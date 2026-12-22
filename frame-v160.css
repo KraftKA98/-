@@ -12,7 +12,7 @@
   :is(.g-wish,.g-frame,.meet-card-v101,.crowd-card-v44,.scard-v152,.sv151-card,.my-auction-card){
     --g-fr-len:34px;--g-fr-w:3px;
     --g-fr-tl:#2f4a3a;--g-fr-tr:#dfe5da;--g-fr-br:#dfe5da;--g-fr-bl:#dfe5da;
-    border-color:transparent;border-radius:var(--g-radius-md,14px);background-color:#fbf9f3;
+    border-color:transparent;border-radius:var(--g-radius-md,14px);background-color:var(--g-milk);
     background-image:
       linear-gradient(var(--g-fr-tl),var(--g-fr-tl)),linear-gradient(var(--g-fr-tl),var(--g-fr-tl)),
       linear-gradient(var(--g-fr-tr),var(--g-fr-tr)),linear-gradient(var(--g-fr-tr),var(--g-fr-tr)),
@@ -39,11 +39,11 @@
   /* Путь желания: четыре шага, собранные — цветом уголков; текущий — жирным, золотая точка — если шаг твой */
   /* Одна строка и на 320 px: ширина шага — по короткой подписи, полосы заполняют строку */
   .g-steps{list-style:none;margin:0 0 8px;padding:0;display:flex;gap:8px}
-  .g-steps li{flex:1 1 auto;display:grid;align-content:start;gap:4px;min-width:0;font-size:var(--fs-13,13px);line-height:1.25;color:#5f6b60;overflow-wrap:normal}
-  .g-steps li::before{content:'';height:4px;border-radius:2px;background:#dfe5da;transition:background-color var(--motion-base) ease}
-  .g-steps li.is-done:nth-child(odd)::before{background:#2f4a3a}
-  .g-steps li.is-done:nth-child(even)::before{background:#86a58c}
-  .g-steps li[aria-current="step"]{color:#1b221d;font-weight:750}
+  .g-steps li{flex:1 1 auto;display:grid;align-content:start;gap:4px;min-width:0;font-size:var(--fs-13,13px);line-height:1.25;color:var(--g-muted);overflow-wrap:normal}
+  .g-steps li::before{content:'';height:4px;border-radius:2px;background:var(--g-line);transition:background-color var(--motion-base) ease}
+  .g-steps li.is-done:nth-child(odd)::before{background:var(--g-green)}
+  .g-steps li.is-done:nth-child(even)::before{background:var(--g-sage)}
+  .g-steps li[aria-current="step"]{color:var(--g-ink);font-weight:750}
   /* Уже 360 px видна подпись только текущего шага, остальные — полосы (подписи остаются для экранного диктора) */
   @media (max-width:359.98px){
     .g-steps li:not([aria-current="step"])>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

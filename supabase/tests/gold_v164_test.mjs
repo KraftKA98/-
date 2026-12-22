@@ -17,5 +17,5 @@ for (const f of readdirSync(root).filter(f => f.endsWith('.css') && !f.startsWit
 }
 assert.deepEqual(bad, [], 'золото встречается вне логотипа и «твоего шага»: ' + bad.join('; '));
 const wf = readFileSync(new URL('wishframe-v157.css', root), 'utf8');
-assert.equal((wf.match(/#c9a25a/gi) || []).length, 1, 'в «Рамке желания» золото — только точка');
+assert.equal((wf.match(/#c9a25a|var\(--g-amber[,)]/gi) || []).length, 1, 'в «Рамке желания» золото — только точка');
 console.log('ok: золото только в логотипе и знаке «твой шаг»');
