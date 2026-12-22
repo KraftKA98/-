@@ -35,6 +35,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(() => navigate('home'));
     await p.waitForFunction(() => document.querySelector('#home.page.active'), null, { timeout: 10000 });
     await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // 164.3.65: модуль ленты подгружен заранее, на главной, — каталог рисуется один раз и сразу лентой
+    const early = await p.waitForFunction(() => !!window.catalogFeedV152, null, { timeout: 15000 }).then(() => true, () => false);
+    check('на главной модуль ленты каталога подгружается заранее', early && await p.evaluate(() => mode === 'home'));
     // Главная при уходе запоминает место прокрутки (её раскладка уже посчитана) — считаем только карточки каталога.
     const reads = await p.evaluate(() => {
       let count = 0;
@@ -44,6 +47,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
       return count;
     });
     check('переход в каталог не замеряет карточки для перестройки', reads === 0, { reads });
+    const kinds = await p.evaluate(() => { const all = [...document.querySelectorAll('#catalogRequests > .wish-card')]; return { all: all.length, feed: all.filter(c => c.classList.contains('wcard-v152')).length }; });
+    check('каталог сразу нарисован лентой, без второй отрисовки', kinds.all > 0 && kinds.feed === kinds.all, kinds);
     await p.locator('#catalogRequests > .wish-card[data-wish-id]').locator('visible=true').first().waitFor({ timeout: 20000 });
     await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     // На открытом каталоге перестройка анимируется: убираем первую карточку — остальные переезжают
@@ -93,6 +98,17 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(() => closeModal());
     check('без ошибок страницы', !st.pageErrors.length, st.pageErrors);
     await st.ctx.close();
+
+    // --- Экономия трафика: заранее ничего не грузим, каталог открывается по-прежнему
+    const st2 = await S.openBrowser(browser, { origin, startAs: viewer, context: { viewport: { width: 390, height: 844 } } });
+    await st2.ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'connection', { configurable: true, get: () => ({ saveData: true, effectiveType: '4g', addEventListener() {}, removeEventListener() {} }) }));
+    const p2 = await st2.open();
+    await p2.waitForFunction(t => typeof requests !== 'undefined' && requests.some(r => r.title === t), `Желание 3 ${n}`, { timeout: 20000 });
+    await p2.waitForLoadState('networkidle');
+    check('при экономии трафика модуль ленты заранее не грузится', await p2.evaluate(() => mode === 'home' && !window.catalogFeedV152));
+    await p2.evaluate(() => navigate('catalog'));
+    check('при экономии трафика лента приходит по переходу', await p2.waitForFunction(() => document.querySelector('#catalogRequests > .wcard-v152'), null, { timeout: 15000 }).then(() => true, () => false));
+    await st2.ctx.close();
   } catch (e) { check('сценарий без исключений', false, String(e.message || e)); }
   finally { await browser.close(); server.close?.(); }
   console.log(failed ? `longtask_v164: не пройдено ${failed}` : 'longtask_v164: все проверки пройдены');

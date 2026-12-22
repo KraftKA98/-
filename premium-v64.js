@@ -147,10 +147,12 @@
   function prepareReveal(scope) {
     if (!revealObserver || !motionOn()) return;
     let order = 0;
-    for (const node of scope.querySelectorAll(revealSelector)) {
-      if (node.dataset.revealV64) continue;
+    // 164.3.65 (аудит, п. 064): сначала читаем места всех карточек, потом меняем классы. Вперемежку каждое чтение
+    // заставляло браузер пересчитывать раскладку заново — столько раз, сколько карточек.
+    const fresh = [];
+    for (const node of scope.querySelectorAll(revealSelector)) if (!node.dataset.revealV64) fresh.push([node, node.getBoundingClientRect()]);
+    for (const [node, rect] of fresh) {
       node.dataset.revealV64 = '1';
-      const rect = node.getBoundingClientRect();
       const visible = rect.top < innerHeight && rect.bottom > 0;
       /* Уже видимые блоки не прячем при обновлении списка, чтобы лента не мигала. */
       if (visible && !firstPaint) continue;

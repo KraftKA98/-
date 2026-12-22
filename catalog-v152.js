@@ -12,4 +12,15 @@
     if(!work && event.target.closest?.('[data-page="catalog"],[data-work="catalog"]'))load().catch(()=>{});
   }
   for (const name of ['pointerover','focusin','pointerdown']) document.addEventListener(name,intent,{passive:true});
+  /* 164.3.65 (аудит, п. 064): когда главная загружена и браузер свободен, модуль подгружается заранее. Раньше он приходил
+     после перехода, и каталог рисовался дважды: сначала прежним списком, через секунду — лентой. На медленной сети и
+     при экономии трафика заранее не грузим — как раньше, по переходу. */
+  let planned = false;
+  gimmiCore.hooks.on('refresh:done', () => {
+    if (planned || work || gimmiCore.slowNet()) return;
+    planned = true;
+    const go = () => load().catch(e => gimmiCore.report('catalog_preload', 'catalog-v152', e));
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 6000 });
+    else setTimeout(go, 3000);
+  }, { order: 900, module: 'catalog-v152' });
 })();
