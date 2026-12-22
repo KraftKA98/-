@@ -3,7 +3,7 @@
 // Запуск: bash supabase/tests/reset_local_db.sh && node supabase/tests/meet_v102_test.mjs
 import { execFile, execFileSync } from 'node:child_process';
 
-const env = { ...process.env, PGHOST: process.env.PGHOST || '127.0.0.1', PGPORT: process.env.PGPORT || '54329', PGUSER: process.env.PGUSER || 'postgres', PGDATABASE: process.env.PGDATABASE || 'gimi_test' };
+const env = { ...process.env, PGHOST: process.env.PGHOST || '127.0.0.1', PGPORT: process.env.PGPORT || '54329', PGUSER: process.env.PGUSER || 'postgres', PGDATABASE: process.env.STAND_DB || process.env.PGDATABASE || 'gimi_test' };
 const q = text => "'" + String(text).replace(/'/g, "''") + "'";
 const psql = sql => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const admin = psql;

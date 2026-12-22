@@ -734,3 +734,8 @@
 | Пункт | Статус | Что сделано |
 |---|---|---|
 | 095 | частично | `_shared/cors.ts`: ALLOWED_ORIGINS из секрета SITE_ORIGINS (по умолчанию GitHub Pages, гими.рф, www), `cors`, `preflight`, `json`, `serveWithCors`. Выложены 22.12.2026: gimi-password-range-v138 (v3), hochu-call-ice-v38 (v2), gimi-data-export-v144 (v2); deployed.lock.json обновлён; проверка OPTIONS/POST без входа на рабочем проекте. Код gimi-voice-text-v123 переведён (не развёрнута). Осталось: payments (не трогаем), sales-ai (п. 187), social-login (п. 201), delete-account, image-check, photo-auth. |
+
+## J41 — 164.3.37 (исправления CI)
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 094 | частично (поправка) | CI db 164.3.33–34 красный: тесты обращались к локальным базам. Переведены на STAND_DB; на чистом стенде meet_next_v107 — зелёный (в CI), same_v108 / meet_v102 / numbers_v115 / multi_reply_v125 — обратно в ручные с причиной (ручных 48). SEO pages: git add только существующих путей. |
