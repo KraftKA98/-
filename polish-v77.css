@@ -5,8 +5,8 @@
 .wish-avatar[data-icon-v77],.cat>span[data-icon-v77]{display:grid;place-items:center;color:var(--forest)}
 
 /* ---------- Карточка без фото: цвет и значок категории ---------- */
-:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77]{background:#e6eedc;color:#3f6b4f}
-:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77="1"]{background:#f3ecd9;color:#8a6a22}
+:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77]{background:var(--g-moss);color:#3f6b4f}
+:is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77="1"]{background:var(--g-warn-bg);color:#8a6a22}
 :is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77="2"]{background:#e1ece8;color:#2f6460}
 :is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77="3"]{background:#f2e6df;color:#8b5a45}
 :is(.wish-card,.crowd-card-v44) .empty-cover-v56[data-cover-v77="4"]{background:#e9e7ee;color:#5b5676}
@@ -23,14 +23,14 @@
 .photo-ask-v81{padding:16px;border-radius:var(--g-radius-lg,20px);background:rgba(227,234,215,.55);border:1px solid rgba(47,74,58,.07)}
 .photo-ask-lead-v81{margin:4px 0 6px;font-size:16px;line-height:1.4;color:var(--graphite)}
 .photo-ask-v81 .request-photo-add{display:flex;width:100%;min-height:76px;margin-top:10px;border:1.5px dashed #a9b89d;border-radius:var(--g-radius-md,14px);background:rgba(255,253,248,.8);color:var(--forest);font-weight:750;box-shadow:none}
-.photo-ask-v81 .request-photo-add:hover{background:#fff;border-color:#6f8f78}
+.photo-ask-v81 .request-photo-add:hover{background:var(--g-surface);border-color:#6f8f78}
 
 /* ---------- Метка «Будь первым» ---------- */
 .first-v77{display:none}
-:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.first-v77{display:inline-flex;position:absolute;top:18px;left:18px;padding:3px 9px;border-radius:var(--g-radius-pill,999px);background:#e3ead7;border:1px solid #bccab0;color:#2f4a3a;font-size:var(--fs-13);font-weight:750;line-height:1.3;pointer-events:none}
+:is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-card>.first-v77{display:inline-flex;position:absolute;top:18px;left:18px;padding:3px 9px;border-radius:var(--g-radius-pill,999px);background:var(--g-moss);border:1px solid var(--g-sage-soft);color:var(--g-green);font-size:var(--fs-13);font-weight:750;line-height:1.3;pointer-events:none}
 
 /* ---------- Инициалы вместо значка профиля ---------- */
-.ava-v77{display:grid;place-items:center;border-radius:50%;background:linear-gradient(160deg,#48705a,#22382b);color:#fff;font-weight:750;font-style:normal;line-height:1}
+.ava-v77{display:grid;place-items:center;border-radius:50%;background:linear-gradient(160deg,#48705a,#22382b);color:var(--g-surface);font-weight:750;font-style:normal;line-height:1}
 /* Свой профиль в шапке: буква или фото занимают всю кнопку и повторяют её форму. */
 #headerProfileV43[data-me-v77]:not([data-me-v77="guest"]){width:44px;height:44px;min-width:44px;padding:0!important;overflow:hidden;border-radius:var(--g-radius-md,14px)}
 #headerProfileV43 .me-v77{width:100%;height:100%;border-radius:0;font-size:18px;overflow:hidden}
@@ -45,7 +45,7 @@
 .auth-tabs-v77{display:flex;gap:4px;padding:4px;margin-bottom:14px;background:rgba(227,234,215,.7);border:1px solid rgba(47,74,58,.06);border-radius:var(--g-radius-lg,20px)}
 .auth-tabs-v77 button{flex:1;min-height:42px;border:0;border-radius:var(--g-radius-md,14px);background:none;color:#566355;font-weight:600;font-size:16px;transition:background var(--motion-base),color var(--motion-base),box-shadow var(--motion-base)}
 .auth-tabs-v77 button[aria-selected="true"]{background:var(--paper);color:var(--forest);box-shadow:var(--shadow-1)}
-.auth-tabs-v77 button:focus-visible{outline:3px solid #2f4a3a;outline-offset:2px}
+.auth-tabs-v77 button:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
 form[data-auth-v77="login"] .auth-new-v65{display:none}
 form[data-auth-v77="signup"] button[type=submit][value=login]{display:none}
 form[data-auth-v77="signup"]+.auth-forgot-v65{display:none}

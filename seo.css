@@ -29,7 +29,7 @@ dl.facts dt{color:var(--muted)}
 dl.facts dd{margin:0;overflow-wrap:anywhere}
 .text{white-space:pre-wrap;overflow-wrap:anywhere;margin:16px 0 0}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.btn{display:inline-block;background:var(--main);color:#fff;border-radius:var(--g-radius-md,14px);padding:14px 22px;font-weight:750;text-decoration:none}
+.btn{display:inline-block;background:var(--main);color:var(--g-surface,#fff);border-radius:var(--g-radius-md,14px);padding:14px 22px;font-weight:750;text-decoration:none}
 .btn.ghost{background:transparent;color:var(--main);border:1.5px solid var(--main)}
 .hint{font-size:14px;color:var(--muted);margin:12px 0 0}
 .list{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}

@@ -3,20 +3,20 @@
 .contact-btn-v122[aria-expanded=true]::after{transform:rotate(180deg)}
 .contact-btn-v122.btn{white-space:normal;height:auto;min-height:44px}
 .seller-actions-v46 .contact-btn-v122{margin:0;padding:8px 14px;min-height:44px;font-size:14px}
-.contact-chat-btn-v122{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #cfdccb;border-radius:var(--g-radius-lg,20px);background:#e5efe2;color:#2f5a3d;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
-.contact-chat-btn-v122:focus-visible,.contact-btn-v122:focus-visible{outline:3px solid #2f4a3a;outline-offset:2px}
+.contact-chat-btn-v122{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #cfdccb;border-radius:var(--g-radius-lg,20px);background:#e5efe2;color:var(--g-green-2);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.contact-chat-btn-v122:focus-visible,.contact-btn-v122:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
 .dm-chat-person{display:flex;align-items:center}
 .dm-chat-person .dm-profile-link{min-width:0;overflow-wrap:anywhere;text-align:left}
 
 .contact-wrap-v122{position:fixed;inset:0;z-index:1300;pointer-events:none}
 .contact-backdrop-v122{display:none}
-.contact-pop-v122{position:fixed;pointer-events:auto;box-sizing:border-box;width:min(340px,calc(100vw - 16px));max-height:min(70vh,calc(var(--contact-vh-v122,100vh) - 16px));overflow:auto;overscroll-behavior:contain;margin:0;padding:10px;background:#fff;color:#1f2a22;border:1px solid #cfdccb;border-radius:var(--g-radius-md,14px);box-shadow:0 10px 36px #152c3438;text-align:left}
+.contact-pop-v122{position:fixed;pointer-events:auto;box-sizing:border-box;width:min(340px,calc(100vw - 16px));max-height:min(70vh,calc(var(--contact-vh-v122,100vh) - 16px));overflow:auto;overscroll-behavior:contain;margin:0;padding:10px;background:var(--g-surface);color:#1f2a22;border:1px solid #cfdccb;border-radius:var(--g-radius-md,14px);box-shadow:0 10px 36px #152c3438;text-align:left}
 .contact-head-v122{margin:2px 6px 6px;font-size:14px;font-weight:750;line-height:1.3;overflow-wrap:anywhere}
 .contact-note-v122{margin:0 6px 8px;font-size:var(--fs-14);line-height:1.35;color:#4a564c;overflow-wrap:anywhere}
 .contact-list-v122{display:flex;flex-direction:column;gap:2px;min-width:0;outline:none}
 .contact-item-v122{display:flex;align-items:flex-start;gap:10px;box-sizing:border-box;width:100%;min-height:44px;margin:0;padding:9px 10px;border:0;border-radius:var(--g-radius-sm,10px);background:none;color:inherit;font:inherit;font-size:16px;line-height:1.3;text-align:left;text-decoration:none;cursor:pointer;min-width:0}
-.contact-item-v122:hover,.contact-item-v122:focus{background:#edf3ea;outline:none}
-.contact-item-v122:focus-visible{outline:3px solid #2f4a3a;outline-offset:-3px}
+.contact-item-v122:hover,.contact-item-v122:focus{background:var(--g-soft);outline:none}
+.contact-item-v122:focus-visible{outline:3px solid var(--g-green);outline-offset:-3px}
 .contact-glyph-v122{flex:none;width:24px;text-align:center;font-size:18px;line-height:1.3}
 .contact-text-v122{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
 .contact-text-v122 b{font-weight:600}
@@ -28,8 +28,8 @@
 .contact-tel-v122{background:#e5efe2}
 .contact-tel-v122 b{color:#234b31}
 .contact-step-v122{align-self:flex-start;min-height:44px;margin:0 0 2px 34px;padding:6px 10px;border:0;border-radius:var(--g-radius-sm,10px);background:none;color:#2f6b45;font:inherit;font-size:14px;font-weight:600;text-align:left;text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
-.contact-step-v122:hover,.contact-step-v122:focus{background:#edf3ea;outline:none}
-.contact-step-v122:focus-visible{outline:3px solid #2f4a3a;outline-offset:-3px}
+.contact-step-v122:hover,.contact-step-v122:focus{background:var(--g-soft);outline:none}
+.contact-step-v122:focus-visible{outline:3px solid var(--g-green);outline-offset:-3px}
 .contact-status-v122{margin:6px 10px 2px;font-size:13px;line-height:1.35;color:#39443b;overflow-wrap:anywhere}
 .contact-close-v122{display:none}
 /* Телефон: лист у нижнего края над клавиатурой, нажатие мимо принимает затемнённая подложка. */
