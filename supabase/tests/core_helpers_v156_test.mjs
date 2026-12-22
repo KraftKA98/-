@@ -15,7 +15,8 @@ const head = { append(el) { scripts.push(el); } };
 const ctx = {
   console, setTimeout, clearTimeout, Promise, Error, TypeError,
   navigator: { onLine: true },
-  document: { querySelector: s => (s.includes('gimmi-build') ? { content: 'abc123' } : null), createElement: () => ({ remove() { this.removed = true; } }), head },
+  // 164.3.35 (п. 104): адреса разделов с отпечатком — из <meta name="gimmi-lazy">; чужой путь в списке не принимается.
+  document: { querySelector: s => (s.includes('gimmi-build') ? { content: 'abc123' } : s.includes('gimmi-lazy') ? { content: 'ops-admin-v151.js=lazy/ops-admin-v151-0123456789.js demand-page-v151.js=../evil.js' } : null), createElement: () => ({ remove() { this.removed = true; } }), head },
   reportError: (...a) => reports.push(a)
 };
 ctx.window = ctx;
@@ -87,11 +88,13 @@ assert.equal(scripts.length, 1, 'один запрос на файл');
 assert.equal(scripts[0].src, './demand-page-v151.js?v=abc123');
 scripts[0].onload(); await a; await b;
 const c = core.lazy('ops-admin-v151.js');
+assert.equal(scripts[1].src, './lazy/ops-admin-v151-0123456789.js', 'адрес с отпечатком из списка сборки');
 scripts[1].onerror();
 await assert.rejects(c);
 assert(scripts[1].removed);
 core.lazy('ops-admin-v151.js');
 assert.equal(scripts.length, 3, 'после ошибки загрузка повторяется');
+assert.equal(scripts[2].src, './lazy/ops-admin-v151-0123456789.js');
 await assert.rejects(core.lazy('../evil.js'));
 await assert.rejects(core.lazy('demand-page-v151.js', () => null), /не загрузился/);
 console.log('core_helpers_v156: все проверки пройдены (форматы с отличиями на дробных суммах: ' + differ.join(', ') + ')');

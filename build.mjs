@@ -4,7 +4,7 @@
 // только внутренние имена функций. Имена верхнего уровня (общие функции и переменные, которые зовут другие файлы и
 // обработчики onclick) не меняются, поэтому поведение остаётся прежним. Нужен один раз: npm install.
 //   node build.mjs --no-minify   — собрать без сжатия (для отладки: в браузере будет исходный текст)
-import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const MINIFY = !process.argv.includes('--no-minify');
 let esbuild = null;
@@ -109,6 +109,32 @@ html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() &&
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
 /* Гимми 140: полную карту сайта (со страницами желаний и категорий) пишет build-seo.mjs; здесь — только запасная, если файла нет. */
 if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'prodavcam/', 'biznesu/', 'docs.html', 'terms.html', 'posting-rules.html', 'prohibited.html', 'rules.html', 'privacy.html', 'consent.html'].map(page => `  <url><loc>${SITE}${page}</loc></url>`).join('\n')}\n</urlset>\n`);
+/* ГИММИ 164.3.35 (аудит, п. 104): разделы «по требованию» получают имена с отпечатком содержимого — lazy/<имя>-<хэш>.js,
+   как bundle-*. Список имён вшивается в страницу (<meta name="gimmi-lazy">), gimmiCore.lazy берёт адрес из него.
+   Вкладка, открытая до выпуска, продолжает получать свои файлы: файлы трёх последних версий из release.json
+   остаются в папке lazy (журнал — lazy/manifest.json). Раздел — корневой *.js, не подключённый в index.src.html
+   напрямую и упомянутый строкой 'имя.js' в другом скрипте. */
+{
+  const direct = new Set([...source.matchAll(/<script src="\.\/([\w.-]+\.js)"/g)].map(m => m[1]));
+  const roots = readdirSync('.').filter(f => f.endsWith('.js') && !f.startsWith('bundle-') && f !== 'sw.js').sort();
+  const texts = roots.map(f => readFileSync(f, 'utf8')).join('\n') + source;
+  const lazyFiles = roots.filter(f => !direct.has(f) && new RegExp(`['"]${f.replace(/\./g, '\\.')}['"]`).test(texts));
+  mkdirSync('lazy', { recursive: true });
+  const map = lazyFiles.map(file => {
+    const code = shrink('js', readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), file) + '\n';
+    const name = `lazy/${file.replace(/\.js$/, '')}-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;
+    if (!existsSync(name) || readFileSync(name, 'utf8') !== code) writeFileSync(name, code);
+    return [file, name];
+  });
+  const version = JSON.parse(readFileSync('release.json', 'utf8')).version;
+  let log = { versions: [] };
+  try { log = JSON.parse(readFileSync('lazy/manifest.json', 'utf8')); } catch { /* первая сборка: журнала ещё нет */ }
+  const versions = [{ version, files: map.map(([, name]) => name) }, ...(log.versions || []).filter(v => v.version !== version)].slice(0, 3);
+  const keep = new Set(versions.flatMap(v => v.files));
+  for (const f of readdirSync('lazy')) if (f.endsWith('.js') && !keep.has('lazy/' + f)) unlinkSync('lazy/' + f);
+  writeFileSync('lazy/manifest.json', JSON.stringify({ comment: 'Создаётся build.mjs: файлы разделов трёх последних версий.', versions }, null, 1) + '\n');
+  html = html.replace('</head>', `<meta name="gimmi-lazy" content="${map.map(([f, n]) => f + '=' + n).join(' ')}"></head>`);
+}
 // Content changes in separately loaded scripts must also change the update prompt and lazy URLs.
 const digest = createHash('sha256').update(html);
 // sw.js входит в отпечаток без строки VERSION: её build.mjs пишет сам (ГИММИ 156, AUD-027), иначе сборка не была бы повторяемой.

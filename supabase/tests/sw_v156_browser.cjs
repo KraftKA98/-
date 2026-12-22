@@ -49,11 +49,13 @@ const S = require('./stand.cjs');
       assert.deepEqual(fromNet, []);
     });
 
-    await check('раздел по требованию кэшируется с номером сборки', async () => {
+    await check('раздел по требованию кэшируется по имени с отпечатком', async () => {
       await page.evaluate(() => gimmiCore.lazy('alice-v146.js', () => window.openAliceV146));
-      const build = await page.evaluate(() => document.querySelector('meta[name=gimmi-build]').content);
-      for (let i = 0; i < 20 && !(await cachedNames()).includes('alice-v146.js?v=' + build); i++) await page.waitForTimeout(250);
-      assert((await cachedNames()).includes('alice-v146.js?v=' + build));
+      // 164.3.35 (п. 104): раздел грузится по имени с отпечатком из <meta name="gimmi-lazy">.
+      const name = await page.evaluate(() => (document.querySelector('meta[name=gimmi-lazy]').content.match(/alice-v146\.js=lazy\/([\w.-]+)/) || [])[1]);
+      assert.match(name || '', /^alice-v146-[0-9a-f]{10}\.js$/);
+      for (let i = 0; i < 20 && !(await cachedNames()).includes(name); i++) await page.waitForTimeout(250);
+      assert((await cachedNames()).includes(name));
     });
 
     await check('без сети: главная открывается, лента из сохранённой копии с пометкой «нет сети»', async () => {

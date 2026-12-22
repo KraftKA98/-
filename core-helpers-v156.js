@@ -23,12 +23,27 @@
 
   const build = () => { try { return document.querySelector('meta[name=gimmi-build]')?.content || '156'; } catch { return '156'; } };
   const loading = new Map();
+  /* ГИММИ 164.3.35 (аудит, п. 104): адрес раздела с отпечатком содержимого из <meta name="gimmi-lazy"> (пишет build.mjs).
+     Вкладка, открытая до выпуска, получает файлы своей сборки, а не новые под старым номером. Нет записи — прежний адрес. */
+  let lazyNames = null;
+  const lazyName = file => {
+    if (!lazyNames) {
+      lazyNames = new Map();
+      const meta = document.querySelector('meta[name=gimmi-lazy]')?.content || '';
+      for (const pair of meta.split(' ')) {
+        const [key, name] = pair.split('=');
+        if (key && /^lazy\/[\w.-]+-[0-9a-f]{10}\.js$/.test(name || '')) lazyNames.set(key, name);
+      }
+    }
+    return lazyNames.get(file);
+  };
   function lazy(file, ready) {
     if (!/^[\w.-]+\.js$/.test(String(file))) return Promise.reject(new Error('Неизвестный раздел'));
     if (!loading.has(file)) {
       loading.set(file, new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = './' + file + '?v=' + build();
+        const named = lazyName(file);
+        script.src = named ? './' + named : './' + file + '?v=' + build();
         script.onload = () => resolve();
         script.onerror = () => { script.remove(); loading.delete(file); reject(new Error('Проверь интернет и повтори загрузку.')); };
         document.head.append(script);

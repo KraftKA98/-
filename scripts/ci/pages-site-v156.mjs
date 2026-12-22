@@ -14,7 +14,7 @@ const jekyll = out === '--jekyll';
 if (!out) { console.error('Укажите папку: node scripts/ci/pages-site-v156.mjs ../site'); process.exit(2); }
 
 // Папки сайта целиком.
-const DIRS = ['icon', 'fonts', 'vendor', 'stt', 'prodavcam', 'продавцам', 'biznesu', 'category', 'wish', 'guide', 'pdf'];
+const DIRS = ['icon', 'fonts', 'vendor', 'stt', 'prodavcam', 'продавцам', 'biznesu', 'category', 'wish', 'guide', 'pdf', 'lazy'];
 // Файлы в корне: страницы, модули и стили сайта, данные, которые сайт загружает, лицензии.
 const ROOT_EXT = new Set(['.html', '.js', '.css', '.ico', '.webmanifest']);
 const ROOT_FILES = new Set(['robots.txt', 'sitemap.xml', 'CNAME', 'LICENSE', 'version.json', 'release.json',

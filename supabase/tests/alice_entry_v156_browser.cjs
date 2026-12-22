@@ -16,7 +16,7 @@ const S = require('./stand.cjs');
   const loaded = [];
   const open = async (who, suffix = '') => {
     const st = await S.openBrowser(browser, { origin, startAs: who });
-    st.ctx.on('request', r => { if (/alice-v146\.js/.test(r.url())) loaded.push(r.url()); });
+    st.ctx.on('request', r => { if (/alice-v146[.-]/.test(r.url())) loaded.push(r.url()); });
     loaded.length = 0;
     return { st, page: await st.open(suffix) };
   };
@@ -31,7 +31,7 @@ const S = require('./stand.cjs');
       await button.click();
       await page.locator('#modal .alice-v146').waitFor({ timeout: 10000 });
       assert.equal(loaded.length, 1);
-      assert.match(loaded[0], /alice-v146\.js\?v=/);
+      assert.match(loaded[0], /lazy\/alice-v146-[0-9a-f]{10}\.js$/); // 164.3.35 (п. 104): имя с отпечатком
       // Второе нажатие обрабатывает уже сам раздел; кнопка не дублируется.
       await page.evaluate(() => closeModal());
       await page.evaluate(() => navigate('profile'));
@@ -61,10 +61,10 @@ const S = require('./stand.cjs');
     });
     await check('нет сети при нажатии: сообщение, повторное нажатие загружает раздел', async () => {
       const { st, page } = await open(buyer);
-      await st.ctx.route(/alice-v146\.js/, route => route.abort('internetdisconnected'));
+      await st.ctx.route(/alice-v146[.-][^/]*js/, route => route.abort('internetdisconnected'));
       await page.evaluate(() => openAliceV146());
       await page.waitForFunction(() => /Не удалось загрузить раздел/.test(document.getElementById('toast')?.textContent || ''), null, { timeout: 10000 });
-      await st.ctx.unroute(/alice-v146\.js/);
+      await st.ctx.unroute(/alice-v146[.-][^/]*js/);
       await page.evaluate(() => openAliceV146());
       await page.locator('#modal .alice-v146').waitFor({ timeout: 10000 });
       await st.ctx.close();

@@ -13,7 +13,7 @@ const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['
 
 if (!process.argv.includes('--no-rebuild')) {
   run('node', ['build.mjs']);
-  const status = run('git', ['status', '--porcelain', '--', 'index.html', '.']).split('\n').filter(l => /index\.html|performance\.json|version\.json|bundle-\d+-/.test(l));
+  const status = run('git', ['status', '--porcelain', '--', 'index.html', '.']).split('\n').filter(l => /index\.html|performance\.json|version\.json|bundle-\d+-|lazy\//.test(l));
   if (status.length) problems.push('Сборка в репозитории устарела: после node build.mjs изменились файлы:\n  ' + status.join('\n  ') + '\n  Выполните node build.mjs и закоммитьте результат.');
 }
 

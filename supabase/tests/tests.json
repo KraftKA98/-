@@ -21,6 +21,7 @@
     "security_v133_db.cjs",
     "biz_v151_test.mjs",
     "core_helpers_v156_test.mjs",
+    "lazy_names_v164_test.mjs",
     "demand_v151_test.mjs",
     "infra_v151_test.mjs",
     "market_v156_test.mjs"
