@@ -57,6 +57,17 @@ const PAGES = ['prodavcam/', 'biznesu/', 'category/avto/', 'category/', 'guide/'
     await page.goto(ORIGIN + 'privacy.html', { waitUntil: 'load' });
     check('документы открываются в выбранном тёмном экране', await page.evaluate(() => document.documentElement.dataset.theme === 'dark'));
     await ctx.close();
+    // Система тёмная, а человек выбрал светлый экран: все страницы светлые (документы раньше оставались тёмными).
+    const lightCtx = await browser.newContext({ viewport: { width: 390, height: 800 }, colorScheme: 'dark' });
+    await lightCtx.addInitScript(() => localStorage.setItem('gimi-theme-v78', 'light'));
+    for (const path of ['privacy.html', 'docs.html', 'prodavcam/', 'category/avto/']) {
+      const p = await lightCtx.newPage();
+      await p.goto(ORIGIN + path, { waitUntil: 'load' });
+      const bg = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      check(`система тёмная, выбран светлый экран: ${path} светлая`, bg === 'rgb(244, 241, 232)', bg);
+      await p.close();
+    }
+    await lightCtx.close();
   } finally {
     await browser.close();
     server.close?.();
