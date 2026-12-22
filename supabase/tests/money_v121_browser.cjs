@@ -14,7 +14,7 @@ const calm = () => { try { admin('truncate gimi_launch_private.rate_windows; del
 const seedWish = (who, title, f = {}) => { calm(); const d = { title, description: 'Нужен новый, с гарантией и чеком. Цвет чёрный.', category: 'Электроника', city: 'Екатеринбург', budget: 70000, ...f }, c = Object.keys(d); return S.runAs(who, `insert into public.requests (buyer_id, ${c.join(', ')}) values (${q(who.id)}, ${c.map(k => q(d[k])).join(', ')}) returning id`).trim(); };
 const press = async (page, selector, wait = 700) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
 const ready = page => page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db && requests.length > 0, null, { timeout: 30000 }).catch(() => {});
-const open = async (browser, who) => { const st = await S.openBrowser(browser, { desktop: !!SIZE.desktop, origin: ORIGIN, startAs: who, context: SIZE.context }); const page = await st.ctx.newPage(); await page.goto(ORIGIN); await ready(page); await page.waitForTimeout(1500); return { st, page }; };
+const open = async (browser, who) => { const st = await S.openBrowser(browser, { desktop: !!SIZE.desktop, origin: ORIGIN, startAs: who, context: SIZE.context }); const page = await st.ctx.newPage(); await page.goto(ORIGIN); await ready(page); await S.settle(page, 1500); return { st, page }; };
 const noScroll = page => page.evaluate(() => { const m = document.querySelector('.overlay.show .modal'); return document.documentElement.scrollWidth <= window.innerWidth + 1 && (!m || m.scrollWidth <= m.clientWidth + 1); });
 const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
 const toast = page => page.evaluate(() => (document.getElementById('toast')?.innerText || '').replace(/ /g, ' '));
@@ -36,7 +36,7 @@ async function offerForm(browser) {
   console.log(`\n=== 1. ФОРМА ПРЕДЛОЖЕНИЯ · ${SIZE.tag.toUpperCase()} ===`);
   const wish = seedWish(buyer, 'Монитор 27 дюймов ' + n);
   const s = await open(browser, seller), p = s.page, price = form + ' [name=price]';
-  await p.evaluate(id => showRequest(id), wish); await p.waitForTimeout(2200);
+  await p.evaluate(id => showRequest(id), wish); await S.settle(p, 2200);
   await press(p, M + ' [onclick*="openOffer"]', 1400); await press(p, form + ' details.terms-fold-v87 > summary', 400);
   let f = await read(p, price);
   check('поле цены: текстовое с цифровой клавиатурой (с v122 — рубли и копейки: сумма складывается из цены за единицу), подсказка связана с полем для экранного чтеца', f && f.type === 'text' && f.mode === 'decimal' && f.described && f.role === 'status', f);
@@ -78,7 +78,7 @@ async function offerForm(browser) {
   check('продавец: ошибок страницы нет', pageErrs(s.st).length === 0, pageErrs(s.st)); await s.st.ctx.close();
   // покупатель видит ту же сумму
   const b = await open(browser, buyer), bp = b.page;
-  await bp.evaluate(id => showRequest(id), wish); await bp.waitForTimeout(2600);
+  await bp.evaluate(id => showRequest(id), wish); await S.settle(bp, 2600);
   const shown = await bp.evaluate(() => { const c = document.querySelector('.overlay.show .modal #requestOffers article.detailed-offer'), flat = t => (t || '').replace(/\s+/g, ' '); return { visible: flat(c?.innerText), all: flat(c?.textContent) }; });
   check('покупатель видит ту же сумму: цена 65 000 ₽' + (costShown ? ', итог с доставкой 66 500 ₽' : ''), /65 000 ₽/.test(shown.all) && (!costShown || /66 500 ₽/.test(shown.visible)), shown.visible.slice(0, 400));
   check('покупатель: ошибок страницы нет', pageErrs(b.st).length === 0, pageErrs(b.st)); await b.st.ctx.close();
@@ -92,8 +92,8 @@ async function otherForms(browser) {
   const group = S.rpc(owner, 'hochu_crowd_v43', { p_action: 'create', p_data: { token: one('select gen_random_uuid()'), title: 'Кофемашины оптом ' + n, category: 'Электроника', city: 'Екатеринбург', description: 'Бренд / марка: DeLonghi\nМодель: Magnifica', target: 5, days: 14, wanted_price: null, image_paths: [] } }).id;
   const wish = seedWish(owner, 'Старое желание с бюджетом ' + n, { budget: 70000 });
   const s = await open(browser, seller), p = s.page;
-  await p.evaluate(() => navigate('crowd')); await p.waitForTimeout(2000); await p.evaluate(id => openCrowdV43(id), group); await p.waitForTimeout(2600);
-  await p.evaluate(id => newCrowdBidV200(id), group); await p.waitForTimeout(900);
+  await p.evaluate(() => navigate('crowd')); await S.settle(p, 2000); await p.evaluate(id => openCrowdV43(id), group); await S.settle(p, 2600);
+  await p.evaluate(id => newCrowdBidV200(id), group); await S.settle(p, 900);
   const price = form + ' [name=price]';
   let f = await read(p, price);
   check('групповая цена: поле распознаётся тем же разбором', f && f.type === 'text' && f.mode === 'decimal', f);
@@ -108,13 +108,13 @@ async function otherForms(browser) {
   const bid = one(`select unit_price::text from public.hochu_crowd_bids_v200 where campaign_id = ${q(group)} and seller_id = ${q(seller.id)}`);
   check('на сервере цена за единицу 58000.50', bid === '58000.50', [bid, await toast(p)]);
   // фильтр каталога: числовое поле понимает вставку «40 000 ₽»
-  await p.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); navigate('catalog'); }); await p.waitForTimeout(1500);
+  await p.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); navigate('catalog'); }); await S.settle(p, 1500);
   const pasted = await p.evaluate(() => { const i = document.getElementById('catalogMinV2321') || document.getElementById('homeMinV231'); if (!i) return null; const data = new DataTransfer(); data.setData('text', '40 000 ₽'); const event = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }); const went = i.dispatchEvent(event); return { type: i.type, value: i.value, prevented: !went }; });
   check('фильтр цены: вставка «40 000 ₽» даёт 40000, поле остаётся числовым', pasted && pasted.type === 'number' && pasted.value === '40000' && pasted.prevented, pasted);
   check('продавец: ошибок страницы нет', pageErrs(s.st).length === 0, pageErrs(s.st)); await s.st.ctx.close();
   // правка старого желания: прежний бюджет показан и понят
   const o = await open(browser, owner), op = o.page;
-  await op.evaluate(id => openRequestEditor(id), wish); await op.waitForTimeout(1800);
+  await op.evaluate(id => openRequestEditor(id), wish); await S.settle(op, 1800);
   const budget = form + ' [name=budget]';
   if (!await op.locator(budget).isVisible().catch(() => false)) { const next = op.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await next.count()) { await next.scrollIntoViewIfNeeded(); await next.click(); await op.waitForTimeout(600); } }
   f = await read(op, budget);

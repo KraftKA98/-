@@ -31,7 +31,7 @@ async function scenario(browser, kind, tag, viewport, ids) {
   /* 1. Профиль: плитки разделов — ровная сетка */
   await page.evaluate(() => navigate('profile'));
   await page.waitForFunction(() => document.querySelectorAll('#profileContent .actions153 > .btn').length >= 5, null, { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(800);
+  await S.settle(page, 800);
   for (const mode of ['buyer', 'seller']) {
     if (mode === 'seller') { await page.locator('#profileContent .switch154 [data-work="seller"]').click(); await page.waitForTimeout(600); }
     const tiles = await boxes(page, '#profileContent .actions153 > .btn');
@@ -46,7 +46,7 @@ async function scenario(browser, kind, tag, viewport, ids) {
   await noScroll('профиль');
 
   /* 2. «Мои дела»: вкладки — на телефоне две ровные строки (2 + 3), слова не рвутся */
-  await page.evaluate(() => { navigate('activity'); setActivityV34('requests'); }); await page.waitForTimeout(1200);
+  await page.evaluate(() => { navigate('activity'); setActivityV34('requests'); }); await S.settle(page, 1200);
   const tabs = await boxes(page, '#activity .activity-tabs-v34 > .tab');
   const trows = rowsOf(tabs);
   /* 164.3.16 (аудит, п. 079): вкладки пустых разделов скрыты; раскладка по числу видимых — 5 → 2+3, 4 → 2+2, 3 → одна строка */
@@ -61,7 +61,7 @@ async function scenario(browser, kind, tag, viewport, ids) {
   await noScroll('«Мои дела»');
 
   /* 3. Предложить вариант: быстрые цены целиком внутри окна */
-  await page.evaluate(id => openOffer(id), ids.other); await page.waitForTimeout(1500);
+  await page.evaluate(id => openOffer(id), ids.other); await S.settle(page, 1500);
   const chips = await boxes(page, '#modal .quick-v91 > button');
   const mr = await page.evaluate(() => { const r = document.querySelector('#modal .quick-v91')?.getBoundingClientRect(); return r ? Math.round(r.right) : -1; });
   check(`${T}: «Предложить вариант» — все три быстрые цены видны целиком, не за краем`, chips.length === 3 && chips.every(x => x.right <= mr + 1 && x.right <= viewport.width && !x.cut), { chips, mr });
@@ -69,7 +69,7 @@ async function scenario(browser, kind, tag, viewport, ids) {
   await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
 
   /* 4. Настройки: кнопки профиля по ширине окна, по центру, как соседние; версия — текущая */
-  await page.evaluate(() => openProfileSettingsV36()); await page.mouse.move(1, viewport.height - 1); await page.waitForTimeout(1200);
+  await page.evaluate(() => openProfileSettingsV36()); await page.mouse.move(1, viewport.height - 1); await S.settle(page, 1200);
   const set = await page.evaluate(() => {
     const ref = document.querySelector('#modal [data-corp-seller-v145]') || [...document.querySelectorAll('#modal section[data-workspace-private] > .btn.block')].find(b => b.getClientRects().length);
     const rr = ref?.getBoundingClientRect();
@@ -87,7 +87,7 @@ async function scenario(browser, kind, tag, viewport, ids) {
   await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
 
   /* 5. Совместные покупки: «Обновить» — значок и текст в одну строку; полоса разделов одной высоты */
-  await page.evaluate(() => navigate('crowd')); await page.waitForTimeout(1500);
+  await page.evaluate(() => navigate('crowd')); await S.settle(page, 1500);
   const ref = await page.evaluate(() => {
     const b = [...document.querySelectorAll('#crowd .row.between > .btn')].find(x => /Обновить/.test(x.textContent) && x.getClientRects().length);
     if (!b) return null;

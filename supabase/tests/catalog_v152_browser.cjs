@@ -46,7 +46,7 @@ async function open(browser, who, { ctx = PHONE, dark = false } = {}) {
   st.consoleErrors = consoleErrors;
   await page.goto(ORIGIN, { waitUntil: 'load' });
   await page.waitForFunction(() => typeof db !== 'undefined' && !!db && typeof requests !== 'undefined', null, { timeout: 30000 }).catch(() => {});
-  await page.waitForTimeout(1200);
+  await S.settle(page, 1200);
   await page.evaluate(() => navigate('catalog'));
   await page.waitForFunction(() => !!window.catalogFeedV152 && document.querySelectorAll('#catalogRequests > .wcard-v152').length > 0, null, { timeout: 20000 }).catch(() => {});
   await page.waitForFunction(() => document.querySelectorAll('#catalogRequests [data-wdyn-v152] .wmid-v152:not(:has(.muted))').length > 0 || !!document.querySelector('#catalogRequests .wchance-v152'), null, { timeout: 15000 }).catch(() => {});
@@ -147,7 +147,7 @@ async function clean(tag, st, page) {
       await page.waitForTimeout(700);
       check('карта: город выбран, итог «3 желания в городе Екатеринбург»', /3 желания в городе Екатеринбург/.test(await text(page, '#catalogPaneV152 .msum-v152')), await text(page, '#catalogPaneV152'));
       await page.locator('[data-hex-v152="Спорт и отдых"]').click();
-      await page.waitForTimeout(900);
+      await S.settle(page, 900);
       const after = await page.$$eval('#catalogRequests > .wcard-v152', c => c.map(x => x.dataset.wishId));
       check('сота открывает ленту с этой категорией', await page.evaluate(() => catalogFeedV152.tab()) === 'feed' && after.length === 1 && after[0] === w2, after);
       await page.evaluate(() => { catalogFilterV2321.category = ''; catalogFilterV2321.city = ''; renderCatalog(); });
@@ -217,7 +217,7 @@ async function clean(tag, st, page) {
       // 159.4 · AUDIT-104: «Хочу то же» — пункт меню «⋯» на любой ширине
       await page.locator(`${card(w3)} .wmore-v152 > summary`).click();
       await page.locator(`${card(w3)} .wmenu-v152 .wmi-same-v159`).click();
-      await page.waitForTimeout(900);
+      await S.settle(page, 900);
       check('«Хочу то же» открывает свою форму желания с той же категорией', await page.evaluate(() => { const f = document.querySelector('#modal form'); return !!f && /Бытовая техника/.test(f.innerText + ' ' + (f.elements.category?.value || '')); }));
       await page.evaluate(() => closeModal());
       await page.waitForTimeout(300);
@@ -287,7 +287,7 @@ async function clean(tag, st, page) {
       await page.waitForTimeout(500);
       check('«Желания» из «Идём вместе» открывает ленту желаний с вкладками', await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'wishes' && !document.getElementById('catalogViewV163').hidden));
       await page.locator(`${card(w1)} .wtitle-v152`).click();
-      await page.waitForTimeout(800);
+      await S.settle(page, 800);
       check('нажатие на название открывает желание', await page.evaluate(() => document.getElementById('overlay')?.classList.contains('show')));
       /* «Ещё действия»: без «Обновить»; повторная загрузка вопросов не добавляет кнопки */
       await page.waitForFunction(() => !!document.querySelector('#modal [data-request-questions] h2') && !document.querySelector('#modal [data-request-questions] .loader'), null, { timeout: 15000 }).catch(() => {});

@@ -29,7 +29,7 @@ const openChatWhenReady = async (page, offer) => {
     await page.evaluate(id => openChat(id), offer);
     if (await until(page, () => !!document.querySelector('.overlay.show .modal [data-chat-message-v37]'), null, 15000)) return true;
     console.log('  переписка не открылась: ' + JSON.stringify(await page.evaluate(() => ({ toast: document.getElementById('toast')?.textContent, modal: document.querySelector('.overlay.show .modal')?.innerText.slice(0, 160) }))));
-    await page.evaluate(() => typeof closeModal === 'function' && closeModal()).catch(() => {}); await page.waitForTimeout(1000);
+    await page.evaluate(() => typeof closeModal === 'function' && closeModal()).catch(() => {}); await S.settle(page, 1000);
   }
   return false;
 };
@@ -45,7 +45,7 @@ async function open(browser, who, { width, dark }) {
   page.on('pageerror', e => st.pageErrors.push(String(e.message).slice(0, 300)));
   await page.goto(ORIGIN, { waitUntil: 'load' });
   await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db && typeof user !== 'undefined' && !!user, null, { timeout: 30000 }).catch(() => {});
-  await page.waitForTimeout(1500);
+  await S.settle(page, 1500);
   return { st, page, dialogs, consoleErrors };
 }
 function seed(n) {
@@ -105,11 +105,11 @@ async function round(browser, cfg, n, mod) {
   check('подсказка под полем ввода называет риск', warn.shown && /код/i.test(warn.text), warn);
   const before = Number(admin(`select count(*) from public.messages where offer_id = ${q(d.offer)}`));
   await s.page.locator(`${M} .chat-composer button[aria-label="Отправить сообщение"]`).first().click();
-  await s.page.waitForTimeout(1500);
+  await S.settle(s.page, 1500);
   check('перед отправкой — мягкий вопрос с объяснением', s.dialogs.some(t => /Проверь сообщение/.test(t) && /SMS|смс/i.test(t)), s.dialogs);
   check('отправка не заблокирована (после подтверждения сообщение ушло)', Number(admin(`select count(*) from public.messages where offer_id = ${q(d.offer)}`)) === before + 1);
   await s.page.locator(`${M} .chat-composer textarea[name=body]`).fill('Привезу в субботу, удобно?');
-  const n0 = s.dialogs.length; await s.page.locator(`${M} .chat-composer button[aria-label="Отправить сообщение"]`).first().click(); await s.page.waitForTimeout(1200);
+  const n0 = s.dialogs.length; await s.page.locator(`${M} .chat-composer button[aria-label="Отправить сообщение"]`).first().click(); await S.settle(s.page, 1200);
   check('обычное сообщение уходит без вопросов', s.dialogs.length === n0);
   check('чат отправителя без горизонтальной прокрутки', await noScroll(s.page));
 
@@ -124,7 +124,7 @@ async function round(browser, cfg, n, mod) {
     for (let i = 0; i < 7; i++) {
       const state = await b.page.evaluate(() => { const f = document.querySelector('.overlay.show .modal form [name=title]')?.form; if (!f) return 'gone'; if ((document.getElementById('requestEditorError')?.textContent || '').trim()) return 'error'; const btn = [...f.querySelectorAll('[type=submit]')].filter(x => x.offsetParent).pop() || f.querySelector('[type=submit]'); const confirm = document.querySelector('.overlay.show .modal button[onclick^="confirmWishV42"]'); if (confirm && confirm.offsetParent) { confirm.click(); return 'confirm'; } if (btn.disabled) return 'busy'; f.requestSubmit(btn); return 'step'; });
       if (state === 'gone' || state === 'error') break;
-      await b.page.waitForTimeout(1500);
+      await S.settle(b.page, 1500);
     }
   };
   await fill('Куплю патроны 12 калибра');
@@ -176,7 +176,7 @@ async function round(browser, cfg, n, mod) {
     const target = m.page.locator(item, { hasText: 'Ищу пистолет для коллекции' }).first();
     await target.locator('.sa-reason-v151').fill('Огнестрельное и похожее на него оружие запрещено, раздел 7');
     await target.locator('[data-sa-decide-v151="reject"]').click();
-    await m.page.waitForTimeout(1500);
+    await S.settle(m.page, 1500);
     check('отклонение: желание скрыто, автор получил уведомление с причиной', admin(`select status from gimmi_v151_safety.queue where request_id = ${q(wishId)}`) === 'rejected'
       && admin(`select count(*) from public.notifications where recipient_id = ${q(d.buyer.id)} and title like 'Обжалование рассмотрено%' and body like '%раздел 7%'`) === '1');
     await m.page.locator('#adminSafetyV151 [data-sa-view-v151="chat"]').click();
