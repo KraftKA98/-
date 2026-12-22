@@ -23,7 +23,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(() => { if (typeof closeModal === 'function') closeModal(); });
     await p.evaluate(() => {
       window.__arrive = [];
-      if (!window.__arriveOn) { window.__arriveOn = 1; document.addEventListener('animationstart', e => window.__arrive.push(e.animationName + ':' + parseFloat(getComputedStyle(e.target).animationDuration) * 1000)); }
+      if (!window.__arriveOn) { window.__arriveOn = 1; document.addEventListener('animationstart', e => window.__arrive.push(e.animationName + ':' + parseFloat(getComputedStyle(e.target).animationDuration) * 1000 + ':' + (e.target.dataset?.offer || '') + ':' + (parseFloat(getComputedStyle(e.target).animationDelay) || 0))); }
       showRequest(requests.find(r => r.buyer_id === user.id).id);
     });
     await p.waitForFunction(k => document.querySelectorAll('.overlay.show .g-room-row').length === k, rows, { timeout: 15000 });
@@ -36,8 +36,11 @@ const S = require('./stand.cjs'), pw = require('playwright');
     let a = await open(p, 2);
     const fresh = a.rows.find(r => r.isNew), old = a.rows.filter(r => !r.isNew);
     check('первый просмотр: выделено только свежее предложение', a.rows.filter(r => r.isNew).length === 1 && old.length === 1, a);
-    const arr = a.started.filter(x => x.startsWith('g-room-arrive:'));
-    check('свежее выезжает анимацией не дольше 0,6 с, и только оно', arr.length === 1 && Number(arr[0].split(':')[1]) <= 600, a.started);
+    // Строку могут перерисовать посреди анимации (догрузилась переписка) — новая строка продолжает анимацию с того же
+    // места (отрицательная задержка), а не начинает заново. Поэтому считаем строки, а повторные старты — только с задержкой < 0.
+    const arr = a.started.filter(x => x.startsWith('g-room-arrive:')).map(x => x.split(':'));
+    const rows = new Set(arr.map(x => x[2]));
+    check('свежее выезжает анимацией не дольше 0,6 с, и только оно', rows.size === 1 && arr.every(x => Number(x[1]) <= 600) && arr.slice(1).every(x => Number(x[3]) < 0), a.started);
     check('счётчик перелистывается', a.started.some(x => x.startsWith('g-room-flip:')), a.started);
     check('счётчик «+1 новое»', a.badge === '+1 новое', a.badge);
     a = await open(p, 2);
