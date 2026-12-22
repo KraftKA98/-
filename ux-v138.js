@@ -16,7 +16,13 @@
     }
     const result = base.apply(this,args);
     dialog.dataset.layout = args[0]?.layout || (dialog.querySelector('form')?'form':dialog.querySelector('.notice,.warn')?'confirm':dialog.querySelectorAll('button').length<=5?'sheet':'info');
-    if (overlay.classList.contains('show') && !dialog.contains(document.activeElement)) focus(dialog);
+    // 164.3.64 (аудит, п. 064): фокус — в микрозадаче, после того как карточка дорисовала содержимое и подписчики
+    // отработали. Перенос фокуса заставляет браузер посчитать стили и раскладку; сразу после открытия окна это был
+    // лишний полный расчёт (содержимое тут же менялось). Действие человека между открытием и фокусом вклиниться не может.
+    if (overlay.classList.contains('show') && !dialog.contains(document.activeElement))
+      queueMicrotask(() => {
+        if (overlay.classList.contains('show') && !dialog.contains(document.activeElement)) focus(dialog);
+      });
     return result;
   };
   new MutationObserver(() => {

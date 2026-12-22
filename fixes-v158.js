@@ -42,18 +42,29 @@ gimmiCore.hooks.on('request:published', ({ request } = {}) => {
     from = null;
     if (!f || f.id !== id || performance.now() - f.at > 1500) return;
     if (document.documentElement.dataset.motionV64 === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const sheet = document.querySelector('.overlay.show .modal');
-    const to = sheet?.getBoundingClientRect();
-    if (!to?.width || !sheet.animate) return;
-    const k = Math.min(1, f.box.width / to.width);
-    for (const a of sheet.getAnimations()) if (a.animationName) a.cancel(); // прежний выезд снизу (sheet-v64)
-    // Только transform и opacity — переход идёт в потоке компоновки и не ждёт отрисовки содержимого окна.
-    // Масштаб — от центра окна, поэтому сдвиг пересчитан так, чтобы левый верхний угол совпал с карточкой.
-    const dx = f.box.left - to.left - (to.width / 2) * (1 - k), dy = f.box.top - to.top - (to.height / 2) * (1 - k);
-    sheet.animate(
-      [{ transform: `translate(${dx}px,${dy}px) scale(${k})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }],
-      { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)', id: 'wish-morph-v164' }
-    );
+    // 164.3.64 (п. 064): размер окна читаем в ближайшем кадре, а не внутри нажатия — раскладка считается один раз
+    // вместе со всем содержимым окна. Кадр между нажатием и этим вызовом не рисуется.
+    requestAnimationFrame(() => {
+      const sheet = document.querySelector('.overlay.show .modal');
+      if (!sheet?.animate) return;
+      for (const a of sheet.getAnimations()) if (a.animationName) a.cancel(); // прежний выезд снизу (sheet-v64)
+      const to = sheet.getBoundingClientRect();
+      if (!to.width) return;
+      const k = Math.min(1, f.box.width / to.width);
+      // Только transform и opacity — переход идёт в потоке компоновки и не ждёт отрисовки содержимого окна.
+      // Масштаб — от центра окна, поэтому сдвиг пересчитан так, чтобы левый верхний угол совпал с карточкой.
+      const dx = f.box.left - to.left - (to.width / 2) * (1 - k), dy = f.box.top - to.top - (to.height / 2) * (1 - k);
+      const run = sheet.animate(
+        [{ transform: `translate(${dx}px,${dy}px) scale(${k})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }],
+        { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)', id: 'wish-morph-v164' }
+      );
+      // Размытие фона под движущимся окном пересчитывается каждый кадр и съедало больше половины кадров (замер на
+      // стенде: 18 → 38 кадров/с на компьютере, 45 → 57 на телефонной ширине) — на время перехода выключено, затемнение остаётся.
+      const back = sheet.closest('.overlay').style;
+      const blur = v => ['backdrop-filter', '-webkit-backdrop-filter'].forEach(k => (v ? back.setProperty(k, v) : back.removeProperty(k)));
+      blur('none');
+      run.onfinish = run.oncancel = () => blur('');
+    });
   });
 })();
 
