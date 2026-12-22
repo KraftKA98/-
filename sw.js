@@ -9,11 +9,13 @@
      в кэше нет — как раньше, сначала сеть;
    • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
      другие страницы — offline.html. */
-const VERSION = 'gimi-pwa-ab5bfc78b3874cdf';
+const VERSION = 'gimi-pwa-3450d11124a67a24';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 /* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
 const BUNDLE = /(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-\d+\.\d+\.\d+\.js|fonts\/[\w.-]+\.woff2)/g;
-const IMMUTABLE = /\/(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|fonts\/[\w.-]+\.woff2|vendor\/supabase-js-\d+\.\d+\.\d+\.js)$/;
+const IMMUTABLE = /\/(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|lazy\/[\w.-]+-[0-9a-f]{10}\.js|fonts\/[\w.-]+\.woff2|vendor\/supabase-js-\d+\.\d+\.\d+\.js)$/;
+/* ГИММИ 164.3.35 (п. 104): разделы с отпечатком (lazy/<имя>-<хэш>.js) из <meta name="gimmi-lazy"> оболочки. */
+const lazyIn = html => [...String((String(html || '').match(/<meta name="gimmi-lazy" content="([^"]*)">/) || [])[1] || '').matchAll(/([\w.-]+)\.js=([0-9a-f]{10})/g)].map(m => `lazy/${m[1]}-${m[2]}.js`);
 const LAZY = /\/[\w.-]+\.js$/;
 const at = path => new URL(path, self.registration.scope).href;
 const shellKey = () => at('./');
@@ -44,7 +46,7 @@ async function trim(cache, keep, build) {
   const names = new Set(keep);
   for (const request of await cache.keys()) {
     const url = new URL(request.url);
-    const bundle = url.pathname.match(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)$/);
+    const bundle = url.pathname.match(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)$|lazy\/[\w.-]+-[0-9a-f]{10}\.js$/);
     if (bundle && !names.has(bundle[0])) await cache.delete(request);
     else if (build && /^\?v=[0-9a-f]{16}$/.test(url.search) && url.search !== '?v=' + build) await cache.delete(request);
   }
@@ -96,7 +98,7 @@ async function refreshShell(request, servedHtml) {
     if (!await complete(cache, html)) return;
     await put(cache, shellKey(), copy);
     const build = buildOf(html), before = servedHtml === null ? '' : buildOf(servedHtml);
-    await trim(cache, [...bundlesIn(html), ...bundlesIn(servedHtml || '')], build);
+    await trim(cache, [...bundlesIn(html), ...bundlesIn(servedHtml || ''), ...lazyIn(html), ...lazyIn(servedHtml)], build);
     if (servedHtml !== null && build && before && build !== before) {
       for (const client of await self.clients.matchAll({ type: 'window' })) client.postMessage({ type: 'gimmi-update-v156', build });
     }
@@ -136,7 +138,7 @@ self.addEventListener('fetch', event => {
       const response = await fetch(request);
       /* ГИММИ 158 (AUDIT-081): раздел по требованию от другой сборки (старая вкладка после выпуска) не кладём в кэш:
          GitHub Pages отдаёт новый файл под старым номером, и он навсегда остался бы под чужим ключом. */
-      const foreign = LAZY.test(url.pathname) && url.search !== '?v=' + VERSION.slice('gimi-pwa-'.length);
+      const foreign = !IMMUTABLE.test(url.pathname) && LAZY.test(url.pathname) && url.search !== '?v=' + VERSION.slice('gimi-pwa-'.length);
       if (!foreign && response.ok && !response.redirected && !htmlOf(response)) {
         cache.put(request, response.clone()).catch(() => {}); // quota must not block a valid response
       }
