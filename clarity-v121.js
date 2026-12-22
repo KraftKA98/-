@@ -539,7 +539,7 @@
   }
 
   /* ---------- Запуск ---------- */
-  let queued = false, booted = false;   // booted: статусы впервые читает refresh:done (п. 114)
+  let queued = false, booted = false;   // п. 114
   function paint() {
     queued = false;
     if (st.actor !== me()) reset(me()); /* выход или смена аккаунта: состояния прежнего пользователя не используются */
