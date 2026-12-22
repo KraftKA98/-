@@ -118,7 +118,11 @@ html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() &&
   stats.push(`${name}: тёмная тема, ${Math.round(body.length / 1024)} КБ`);
   const early = readFileSync('theme-early-v164.js', 'utf8');
   if (/<\/script/i.test(early)) throw Error('Unsafe inline theme script');
-  html = html.replace('</head>', () => `<link rel="stylesheet" media="(prefers-color-scheme:dark)" data-dark-v164 href="./${name}"><script>${shrink('js', early, 'theme-early-v164.js')}</script></head>`);
+  // Ссылка и ранний скрипт стоят ДО основных стилей: встроенный скрипт после стилей ждал бы их загрузки и задерживал
+  // разбор страницы (на Slow 4G лента появлялась на 3–4 с позже). Тёмный файл без совпадения media скрипт не задерживает.
+  const firstSheet = html.indexOf('<link rel="stylesheet"');
+  if (firstSheet < 0 || firstSheet > html.indexOf('</head>')) throw Error('Нет стилей в head для тёмной темы');
+  html = html.slice(0, firstSheet) + `<link rel="stylesheet" media="(prefers-color-scheme:dark)" data-dark-v164 href="./${name}"><script>${shrink('js', early, 'theme-early-v164.js')}</script>` + html.slice(firstSheet);
 }
 /* Файлы для поисковых систем: адрес берётся из SITE. */
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
