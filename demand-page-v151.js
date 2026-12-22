@@ -118,7 +118,7 @@
   }
   function docsMarkup(docs, { canUpload, role, dealId }) {
     const items = (docs || []).map(x => `<li class="dm-doc-v151"><span class="dm-doc-ico-v151 ${/pdf/.test(x.mime) || /\.pdf$/.test(x.path) ? 'pdf' : 'img'}" aria-hidden="true">${/pdf/.test(x.mime) || /\.pdf$/.test(x.path) ? 'PDF' : 'IMG'}</span>
-      <span class="dm-doc-main-v151"><b>${esc(x.title || KIND[x.kind] || 'Документ')}</b><small>${esc(KIND[x.kind] || 'Документ')} · ${x.mine ? 'загрузили вы' : x.by === 'seller' ? 'от продавца' : 'от покупателя'} · ${esc(day(x.created_at))}${x.size ? ' · ' + Math.max(1, Math.round(x.size / 1024)) + ' КБ' : ''}</small></span>
+      <span class="dm-doc-main-v151"><b>${esc(x.title || KIND[x.kind] || 'Документ')}</b><small>${esc(KIND[x.kind] || 'Документ')} · ${x.mine ? 'твой' : x.by === 'seller' ? 'от продавца' : 'от покупателя'} · ${esc(day(x.created_at))}${x.size ? ' · ' + Math.max(1, Math.round(x.size / 1024)) + ' КБ' : ''}</small></span>
       <button type="button" class="dm-mini-v151" data-dm-open="${esc(x.path)}" aria-label="Открыть ${esc(x.title || 'документ')}">Открыть</button>${x.mine ? `<button type="button" class="dm-mini-v151 del" data-dm-del="${x.id}" data-dm-path="${esc(x.path)}" aria-label="Удалить ${esc(x.title || 'документ')}">Удалить</button>` : ''}</li>`).join('');
     const hint = role === 'seller' ? 'Приложи чек, гарантийный талон или накладную — покупатель увидит их в своём разделе «Мой спрос».' : 'PDF, JPG, PNG или HEIC до 10 МБ. Видят только участники сделки.';
     return `<div class="dm-docs-v151"><h4>Чеки и документы${docs?.length ? ` <span>${docs.length}</span>` : ''}</h4>${items ? `<ul>${items}</ul>` : '<p class="dm-none-v151 small">Документов пока нет.</p>'}

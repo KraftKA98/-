@@ -391,7 +391,7 @@
     try { s = await dealGet(id); } catch (error) { if (host.isConnected && me() === actor) host.innerHTML = `<p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" onclick="gimiSummaryV122.propose('${safe(id)}')">Повторить</button>`; return; }
     if (!host.isConnected || me() !== actor) return;
     host.className = '';
-    if (!s.can_propose) { host.innerHTML = `<p class="notice">${s.pending ? 'Покупатель ещё не ответил на прежнее предложение. Отзовите его, чтобы отправить новое.' : s.role !== 'seller' ? 'Изменить условия предлагает продавец.' : 'На этом этапе условия уже не меняются.'}</p><button type="button" class="btn ghost block" onclick="openDealFlow('${safe(id)}')">Вернуться к сделке</button>`; return; }
+    if (!s.can_propose) { host.innerHTML = `<p class="notice">${s.pending ? 'Покупатель ещё не ответил на прежнее предложение. Отзови его, чтобы отправить новое.' : s.role !== 'seller' ? 'Изменить условия предлагает продавец.' : 'На этом этапе условия уже не меняются.'}</p><button type="button" class="btn ghost block" onclick="openDealFlow('${safe(id)}')">Вернуться к сделке</button>`; return; }
     if (draft.deal !== id || !draft.key) { draft.deal = id; draft.key = uuid(); }
     host.innerHTML = proposeMarkup(s);
     const form = host.querySelector('form'), error = form.querySelector('[data-terms-error-v122]'), button = form.querySelector('[data-terms-send-v122]');

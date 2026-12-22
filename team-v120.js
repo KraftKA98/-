@@ -157,7 +157,7 @@
         <label class="fieldset" style="display:block"><span class="fieldlabel">Сотрудник</span><select class="field" name="employee" required>
           <option value="" ${a ? '' : 'selected'} disabled>Выбери менеджера</option>${list.map(c => `<option value="${safe(c.user_id)}|${safe(c.shop_id)}" ${a && a.employee_id === c.user_id && a.shop_id === c.shop_id ? 'selected' : ''}>${safe(c.name)}${shops.size > 1 ? ' · ' + safe(c.shop_name) : ''}</option>`).join('')}</select></label>
         <fieldset class="team-tasks-v120"><legend class="fieldlabel">Задачи — необязательно</legend>${TASKS.map(([key, title, hint]) => `<label class="team-task-v120"><input type="checkbox" name="task" value="${key}" ${a?.tasks?.includes(key) ? 'checked' : ''}><span><b>${title}</b><br><span class="small muted">${hint}</span></span></label>`).join('')}</fieldset>
-        <p class="small muted">Покупатель увидит, кто ведёт его заказ. Сотрудник получит уведомление и доступ только к этой сделке и только к отмеченным задачам. Согласование условий, цена, отмена, возвраты и управление командой остаются у вас; подтверждение получения и отзыв — у покупателя.</p>
+        <p class="small muted">Покупатель увидит, кто ведёт его заказ. Сотрудник получит уведомление и доступ только к этой сделке и только к отмеченным задачам. Согласование условий, цена, отмена, возвраты и управление командой остаются у тебя; подтверждение получения и отзыв — у покупателя.</p>
         <p class="notice" role="alert" data-team-error-v120 hidden></p>
         <button class="btn block" type="submit" data-main-action-v51>${a ? 'Сохранить' : 'Назначить'}</button>
         <button class="btn ghost block" type="button" data-team-back>Назад</button></form>`;
