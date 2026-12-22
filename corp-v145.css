@@ -36,7 +36,7 @@
 .corp-table-wrap-v145{overflow-x:auto;margin:12px 0;border:1px solid rgba(0,0,0,.12);border-radius:12px}
 .corp-table-v145{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
 .corp-table-v145 th,.corp-table-v145 td{padding:9px 10px;text-align:left;border-bottom:1px solid rgba(0,0,0,.08);white-space:nowrap}
-.corp-table-v145 thead th{background:#eef3ec;font-size:13px}
+.corp-table-v145 thead th{background:#eef3ec;font-size:var(--fs-14)}
 .corp-table-v145 tbody th{position:sticky;left:0;background:#fff;white-space:normal;min-width:120px}
 .corp-table-v145 tbody tr:last-child>*{border-bottom:0}
 .corp-order-v145{display:grid;gap:6px}
@@ -45,5 +45,5 @@
 /* Плитки каталога прячут всё, кроме фото, названия и цены — пометку корпоративного заказа показываем всегда. */
 .wish-card>.corp-card-v145{display:flex!important;order:initial}
 .wish-card>.corp-card-v145{margin:6px 0 4px;gap:4px 6px}
-.wish-card>.corp-card-v145 .corp-badge-v145{font-size:12px;padding:3px 9px;border-radius:10px}
-.wish-card>.corp-card-v145 .corp-doc-v145{font-size:12px;padding:1px 6px}
+.wish-card>.corp-card-v145 .corp-badge-v145{font-size:var(--fs-13);padding:3px 9px;border-radius:10px}
+.wish-card>.corp-card-v145 .corp-doc-v145{font-size:var(--fs-13);padding:1px 6px}

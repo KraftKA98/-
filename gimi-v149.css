@@ -29,5 +29,5 @@
 @media(max-width:354px){
  #home .paths-v149 .home-paths-v32 .home-path-v32{padding:12px 10px}
  #home .paths-v149 button strong{font-size:14px}
- #home .paths-v149 button small{font-size:12px}
+ #home .paths-v149 button small{font-size:var(--fs-13)}
 }

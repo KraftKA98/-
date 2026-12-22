@@ -47,7 +47,7 @@
 .voice-text-note-v123{color:#5d6b5f}
 .voice-text-state-v123{color:#735f32}
 .voice-text-actions-v123{display:flex;flex-wrap:wrap;gap:4px 14px;min-width:0}
-.voice-local-v135 .voice-text-note-v123{font-size:12px;line-height:1.4}
+.voice-local-v135 .voice-text-note-v123{font-size:var(--fs-14);line-height:1.4}
 .voice-local-v135 .voice-text-actions-v123{gap:0 16px}
 .voice-text-consent-v123{margin:6px 0 0;padding:8px 10px;border-radius:10px;border:1px solid #e8d9ab;background:#fff9e8;color:#735f32}
 .voice-text-consent-v123 .btn{margin-top:8px;min-height:44px;white-space:normal;width:100%}

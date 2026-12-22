@@ -18,8 +18,8 @@
 .unit-wish-v122 .field{flex:1 1 150px;min-width:0;width:auto;min-height:44px}
 
 /* ── Подписи возле сумм ── */
-.unit-v122{display:block;margin-top:2px;font-size:12px;font-weight:400;line-height:1.35;color:#4f6156;overflow-wrap:anywhere}
-.unit-near-v122{display:inline-block;margin-left:6px;font-size:12px;font-weight:600;line-height:1.35;color:#4f6156;overflow-wrap:anywhere;white-space:normal;vertical-align:baseline}
+.unit-v122{display:block;margin-top:2px;font-size:var(--fs-13);font-weight:400;line-height:1.35;color:#4f6156;overflow-wrap:anywhere}
+.unit-near-v122{display:inline-block;margin-left:6px;font-size:var(--fs-13);font-weight:600;line-height:1.35;color:#4f6156;overflow-wrap:anywhere;white-space:normal;vertical-align:baseline}
 .wish-budget>.unit-near-v122{display:block;margin-left:0}
 p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:inline}
 .unit-v122[data-unit-v122=unknown],.unit-near-v122[data-unit-v122=unknown],dd[data-unit-v122=unknown]{color:#8a5a00;font-weight:600}
@@ -36,7 +36,7 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .summary-list-v122>div{display:flex;justify-content:space-between;align-items:baseline;gap:2px 12px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #d8e3d2}
 .summary-list-v122 dt{flex:0 1 auto;min-width:0;color:#45564b;font-size:14px}
 .summary-list-v122 dd{flex:1 1 auto;min-width:0;margin:0;text-align:right;font-size:16px;color:#1f3327;overflow-wrap:anywhere}
-.summary-list-v122 dd small{display:block;margin-top:2px;font-size:12px;line-height:1.35;color:#4f6156;font-weight:400}
+.summary-list-v122 dd small{display:block;margin-top:2px;font-size:var(--fs-13);line-height:1.35;color:#4f6156;font-weight:400}
 .summary-list-v122 [data-sum-row-v122=total]{border-bottom:0;border-top:2px solid #b9cdb4;margin-top:-1px}
 .summary-list-v122 [data-sum-row-v122=total] dd b{font-size:18px}
 .summary-now-v122,.summary-next-v122{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #d8e3d2}
@@ -51,7 +51,7 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .summary-diff-v122{width:100%;margin:8px 0 2px;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.4;background:#fff;border-radius:10px;overflow:hidden}
 .summary-diff-v122 caption{text-align:left;font-weight:750;padding:4px 0 6px;color:inherit}
 .summary-diff-v122 th,.summary-diff-v122 td{padding:6px 8px;border:1px solid #e3dcc5;text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word;color:#2a2a2a}
-.summary-diff-v122 thead th{font-size:12px;color:#5b5b5b;background:#faf6e8}
+.summary-diff-v122 thead th{font-size:var(--fs-14);color:#5b5b5b;background:#faf6e8}
 .summary-diff-v122 del{color:#7a1712;text-decoration:line-through;text-decoration-color:rgba(122,23,18,.5)}
 .summary-diff-v122 ins{color:#1d5b2c;text-decoration:none;font-weight:750}
 .summary-actions-v122{display:grid;gap:0;min-width:0}
@@ -79,7 +79,7 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 
 .summary-v122 :focus-visible,.summary-actions-v122 :focus-visible,.deal-terms-v122 :focus-visible,.terms-form-v122 :focus-visible,.unit-form-v122 :focus-visible,.unit-wish-v122 :focus-visible{outline:3px solid #1d5b2c;outline-offset:2px}
 @media (max-width:360px){
-  .summary-diff-v122{font-size:12px}
+  .summary-diff-v122{font-size:var(--fs-13)}
   .summary-diff-v122 th,.summary-diff-v122 td{padding:5px 5px}
 }
 

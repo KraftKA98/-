@@ -1,5 +1,5 @@
 /* Гимми 121 — подсказка под полем суммы: итоговая сумма или причина, по которой запись не принята. */
-.money-hint-v121{display:block;flex:0 0 100%;width:100%;min-width:0;margin:4px 0 0;font-size:13px;line-height:1.35;font-weight:400;color:#5b665d;overflow-wrap:anywhere;text-align:left}
+.money-hint-v121{display:block;flex:0 0 100%;width:100%;min-width:0;margin:4px 0 0;font-size:var(--fs-14);line-height:1.35;font-weight:400;color:#5b665d;overflow-wrap:anywhere;text-align:left}
 .money-hint-v121:empty{display:none}
 .money-hint-v121.bad{color:#b3261e;font-weight:600}
 input[data-money-v121][aria-invalid=true]{border-color:#b3261e;box-shadow:0 0 0 1px #b3261e}
@@ -70,7 +70,7 @@ p.empty+.why-v121{margin-top:12px}
 #modal .auction-summary-v132>summary>strong{white-space:nowrap}
 #modal [data-question-ask] button[type="submit"]{background:transparent;color:var(--deep,#284438);border:1px solid currentColor;box-shadow:none}
 #modal .wish-offers-v132{margin-block-start:16px}
-#modal .request-price-v49 .unit-near-v122{font-size:.8rem;white-space:normal}
+#modal .request-price-v49 .unit-near-v122{font-size:var(--fs-13);white-space:normal}
 /* Гимми 141: «Поделиться желанием» внизу карточки желания. */
 .share-bottom-v141{margin:18px 0 4px}
 .share-bottom-v141>.btn{width:100%;white-space:normal;height:auto;min-height:47px}
