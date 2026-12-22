@@ -9,7 +9,7 @@
      в кэше нет — как раньше, сначала сеть;
    • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
      другие страницы — offline.html. */
-const VERSION = 'gimi-pwa-319e468c92187a34';
+const VERSION = 'gimi-pwa-b082c80a8dc91f0f';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 /* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
 const BUNDLE = /(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-\d+\.\d+\.\d+\.js|fonts\/[\w.-]+\.woff2)/g;
