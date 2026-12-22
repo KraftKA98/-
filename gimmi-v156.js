@@ -100,7 +100,7 @@
     if (!me() || !S.on('seller_response_time')) return;
     if (document.querySelector('[data-offer-rating]:not([data-rt156]), #modal .seller-hero-v46:not([data-rt156])')) S.market().then(m => m.paintResponse()).catch(() => {});
   }
-  const startObserver = () => new MutationObserver(() => { if (!paintTimer && me()) paintTimer = setTimeout(scan, 400); }).observe(document.body, { childList: true, subtree: true });
+  const startObserver = () => gimmiCore.dom.on(() => { if (!paintTimer && me()) paintTimer = setTimeout(scan, 400); });
   if (document.body) startObserver(); else addEventListener('DOMContentLoaded', startObserver);
 
   /* ---------- AUD-064: отпечаток фото предложения после загрузки ---------- */

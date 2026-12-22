@@ -40,6 +40,5 @@
     const first = document.querySelector('#adminContent button[onclick^="adminSwitchSection("]');
     if (first && !first.parentElement.querySelector('[data-ops-admin-tab-v151]')) first.parentElement.insertAdjacentHTML('beforeend', tabButton());
   }
-  new MutationObserver(() => { if (document.getElementById('adminContent')?.querySelector('button[onclick^="adminSwitchSection("]')) installAdmin(); })
-    .observe(document.body, { childList: true, subtree: true });
+  gimmiCore.dom.on(() => { if (document.getElementById('adminContent')?.querySelector('button[onclick^="adminSwitchSection("]')) installAdmin(); });
 })();

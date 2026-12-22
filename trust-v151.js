@@ -179,7 +179,7 @@
   }
   window.gimmiTrustV151 = { loadFull, card, light, refresh: () => { scheduleBadges(); scheduleProfile(); } };
   const start = () => {
-    new MutationObserver(() => { scheduleBadges(); if (viewKey().startsWith('seller:')) scheduleProfile(); }).observe(document.body, { childList: true, subtree: true });
+    gimmiCore.dom.on(() => { scheduleBadges(); if (viewKey().startsWith('seller:')) scheduleProfile(); });
     scheduleBadges();
   };
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);

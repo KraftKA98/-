@@ -220,7 +220,7 @@
     else if (act === 'replace') replace(id, box.dataset.pathV147);
     else if (act === 'close-hint') box.remove();
   });
-  new MutationObserver(list => { for (const m of list) { if (m.target.closest?.('[data-photo-mark-v147]')) continue; schedule(); return; } }).observe(document.body, { childList: true, subtree: true });
+  gimmiCore.dom.on(list => { for (const m of list) { if (m.target.closest?.('[data-photo-mark-v147]')) continue; schedule(); return; } }); // аудит, п. 090
   schedule();
 
   /* ---------- Админка: «Проверка фото» ---------- */
@@ -301,7 +301,8 @@
         const html = tabsBase.apply(this, arguments), at = html.lastIndexOf('</div>');
         return at < 0 ? html + tabButton() : html.slice(0, at) + tabButton() + html.slice(at);
       };
-      adminSectionTabs.gimiV147 = true;
+      /* Метки других обёрток (ops, магазины, безопасность) переносим, чтобы они не обернули функцию повторно — порядок модулей не важен. */
+      Object.assign(adminSectionTabs, tabsBase); adminSectionTabs.gimiV147 = true;
       renderAdminPanel = function () { const result = renderBase.apply(this, arguments); if (adminSection === 'photos' && isAdm()) { adminRender(); adminThumbs(); } return result; };
       adminSwitchSection = function (section) {
         if (section !== 'photos') return switchBase.apply(this, arguments);
@@ -313,6 +314,5 @@
     const first = document.querySelector('#adminContent button[onclick^="adminSwitchSection("]');
     if (first && !first.parentElement.querySelector('[data-photo-admin-tab-v147]')) first.parentElement.insertAdjacentHTML('beforeend', tabButton());
   }
-  new MutationObserver(() => { if (document.getElementById('adminContent')?.querySelector('button[onclick^="adminSwitchSection("]')) installAdmin(); })
-    .observe(document.body, { childList: true, subtree: true });
+  gimmiCore.dom.on(() => { if (document.getElementById('adminContent')?.querySelector('button[onclick^="adminSwitchSection("]')) installAdmin(); });
 })();

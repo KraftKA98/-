@@ -202,6 +202,6 @@
     socialToggleFavorite.insightV151 = true;
   }
   window.gimmiInsightV151 = { track, refresh: onView };
-  const start = () => { new MutationObserver(onView).observe(document.body, { childList: true, subtree: true }); onView(); };
+  const start = () => { gimmiCore.dom.on(onView); onView(); };
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();

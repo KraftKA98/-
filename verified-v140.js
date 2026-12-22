@@ -39,6 +39,6 @@
   }
   function schedule() { if (timer) { queued = true; return; } timer = setTimeout(() => { timer = 0; try { paint(); } catch { /* значок необязателен */ } if (queued) { queued = false; schedule(); } }, 180); }
   window.gimiVerifiedV140 = { known, refresh: schedule };
-  const start = () => { new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true }); schedule(); };
+  const start = () => { gimmiCore.dom.on(schedule); schedule(); };
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();

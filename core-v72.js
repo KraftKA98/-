@@ -210,10 +210,10 @@
   function init() {
     sync();
     /* Гимми 94: изменение внутри открытого окна проверяется только в нём. */
-    new MutationObserver(records => {
+    gimmiCore.dom.on(records => {
       syncScope = typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, syncScope) : document;
       if (syncScope && !syncTimer) syncTimer = setTimeout(sync, 140);
-    }).observe(document.body, { subtree: true, childList: true });
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

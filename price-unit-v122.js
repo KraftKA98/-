@@ -721,7 +721,7 @@
   }
   let queued = false;
   const queue = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; decorate(); collapseAll(); }); };
-  new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true });
+  gimmiCore.dom.on(queue); // аудит, п. 090
   CORE.refresh = queue;
   queue();
 })();

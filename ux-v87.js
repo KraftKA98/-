@@ -82,7 +82,7 @@
   let queued = false;
   function run() { queued = false; try { wishForm(); offerForm(); filters(); texts(); } catch (error) { console.warn('ux-v87', error); } }
   const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  gimmiCore.dom.on(schedule); // аудит, п. 090
   schedule();
 })();
 

@@ -245,5 +245,22 @@
     return node;
   };
   const pdNote = () => html`<p class="g-pd-note">Как мы обрабатываем данные — <a href="./privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a></p>`;
-  W.gimmiCore = Object.freeze({ esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  // Аудит, п. 090: одна шина изменений страницы вместо своего наблюдателя за всем документом в каждом модуле.
+  // gimmiCore.dom.on(fn) — fn(records) получает те же записи, что получил бы MutationObserver(body, childList+subtree).
+  const domSubs = new Set();
+  let domObs = null;
+  function domStart() {
+    if (domObs || typeof MutationObserver !== 'function' || !document.body) return;
+    domObs = new MutationObserver(records => { for (const fn of [...domSubs]) { try { fn(records); } catch (e) { report('dom_bus', 'core-helpers', e); } } });
+    domObs.observe(document.body, { childList: true, subtree: true });
+  }
+  const dom = Object.freeze({
+    on(fn) {
+      if (typeof fn !== 'function') return () => {};
+      domSubs.add(fn);
+      if (document.body) domStart(); else document.addEventListener('DOMContentLoaded', domStart, { once: true });
+      return () => domSubs.delete(fn);
+    }
+  });
+  W.gimmiCore = Object.freeze({ dom, esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

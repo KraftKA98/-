@@ -278,7 +278,7 @@
     scope = records && typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, scope) : document;
     if (scope && !queued) { queued = true; requestAnimationFrame(run); }
   };
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  gimmiCore.dom.on(schedule); // аудит, п. 090
   schedule();
 
   /* ---------- Кнопка «Обновить» больше не нужна: данные обновляются при возвращении на сайт ---------- */
