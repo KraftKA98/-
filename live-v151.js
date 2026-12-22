@@ -1,7 +1,7 @@
 /* ГИММИ 151 (CL-008, CL-052): обновления в реальном времени через Supabase Realtime.
    Один канал на вошедшего пользователя (postgres_changes — Supabase доставляет строку только тем, кому её разрешает
    SELECT-политика RLS; где можно, добавлен фильтр по своему id):
-     messages INSERT · offers INSERT/UPDATE · notifications INSERT/UPDATE (recipient_id = я) · deals INSERT/UPDATE
+     messages INSERT (offer_id из своих) · offers INSERT/UPDATE (свои желания и seller_id = я) · notifications INSERT/UPDATE (recipient_id = я) · deals INSERT/UPDATE
      (buyer_id = я и seller_id = я) · requests UPDATE (buyer_id = я) · hochu_direct_messages_v237 INSERT.
    Плюс маленький канал на открытое чужое желание (requests UPDATE, id = открытое) — пока открыто окно желания.
    Обработчики вызывают существующие загрузчики (loadNotifications, dmRefreshBadgeV237, loadMessages, loadDirectMessagesV237,
@@ -35,7 +35,7 @@
   };
   W.gimmiLiveV151 = api;
 
-  let channel = null, channelUid = null, wishChannel = null, wishId = null, seq = 0, attempts = 0;
+  let wishSeq = 0, loads = 0, rebinding = false, channel = null, channelUid = null, wishChannel = null, wishId = null, seq = 0, attempts = 0;
   let retryTimer = null, startTimer = null, lostAt = 0, everLive = false, lastSyncAt = 0;
   const seen = new Map();          // ключ события → время получения
   const dirty = new Set();         // отложенные в скрытой вкладке догрузки
@@ -148,6 +148,9 @@
         merge(arr('notifications'), row, null, false);
         if (hidden()) { dirty.add('notifications'); call('updateBadge'); return true; }
         notices(); return true;
+      case 'hochu_direct_chats_v237':
+        if (row.user_low !== self && row.user_high !== self) return false;
+        widen('chat', row.id); direct(null); return true;
       case 'hochu_direct_messages_v237':
         if (hidden()) { dirty.add('direct'); return true; }
         direct(row.chat_id); return true;
@@ -157,6 +160,7 @@
       case 'offers': {
         const list = arr('offers');
         const added = merge(list, row, SHAPES.offers, type === 'INSERT');
+        if (type === 'INSERT') widen('offer', row.id);
         if (type === 'INSERT' && added) {
           if (row.request_id && !(arr('requests') || []).some(r => r.id === row.request_id)) call('includeRequestsV138', [row.request_id], () => me() === self);
           offerPhotos(row.id, row.request_id);
@@ -174,6 +178,7 @@
         redrawWish(row.request_id); return true;
       case 'requests':
         if (row.buyer_id !== self && row.id !== wishId) return false;
+        if (type === 'INSERT') { widen('req', row.id); return true; }
         merge(arr('requests'), row, null, false);
         statesSoon(); renderSoon();
         if (!hidden()) redrawWish(row.id); else dirty.add('wish');
@@ -220,24 +225,66 @@
   }
 
   /* ---------- Канал ---------- */
+  /* Аудит, п. 148 (164.3.39): без подписок «на всё». Сообщения — по своим предложениям, предложения — по своим
+     желаниям и своим id продавца, личные сообщения — по своим чатам. Списки id берутся одним запросом при подключении
+     и пополняются событиями (новое желание, предложение, чат) — тогда канал пересобирается с задержкой. */
+  const CHUNK = 100, LIMIT = 500;                 // фильтр in. принимает до 100 значений; на канал — до 5 частей
+  const scope = { req: new Set(), offer: new Set(), chat: new Set(), uid: null, at: 0 };
+  const chunks = set => { const all = [...set].slice(0, LIMIT), out = []; for (let i = 0; i < all.length; i += CHUNK) out.push(all.slice(i, i + CHUNK)); return out; };
+  const UUID = /^[0-9a-f-]{36}$/i;
+  async function loadScope(uid) {
+    /* Переподключения после обрыва не перечитывают списки чаще раза в 5 минут: новые id всё равно добавляют события. */
+    if (scope.uid === uid && Date.now() - scope.at < 300000) return;
+    const d = client(); scope.uid = uid; scope.at = Date.now(); scope.req.clear(); scope.offer.clear(); scope.chat.clear();
+    if (!d?.from) return;
+    /* Запрос строится внутри try: сбой списка не мешает подключиться с фильтрами по своему id. */
+    const take = async (build, set) => { try { const { data, error } = await build(); if (!error && Array.isArray(data)) for (const r of data) if (UUID.test(String(r.id || ''))) set.add(r.id); } catch (e) { gimmiCore.report('live_scope', 'live-v151', e); } };
+    await take(() => d.from('requests').select('id').eq('buyer_id', uid).order('created_at', { ascending: false }).limit(LIMIT), scope.req);
+    await Promise.all([
+      take(() => d.from('offers').select('id').eq('seller_id', uid).order('created_at', { ascending: false }).limit(LIMIT), scope.offer),
+      scope.req.size ? take(() => d.from('offers').select('id').in('request_id', [...scope.req].slice(0, 200)).order('created_at', { ascending: false }).limit(LIMIT), scope.offer) : null,
+      take(() => d.from('hochu_direct_chats_v237').select('id').order('last_message_at', { ascending: false, nullsFirst: false }).limit(LIMIT), scope.chat)
+    ]);
+  }
+  /* Новое желание, предложение или чат — пополнить список и пересобрать канал (раз в 1,5 с). */
+  function widen(kind, id) {
+    if (!UUID.test(String(id || '')) || scope[kind].has(id)) return;
+    scope[kind].add(id);
+    later('rebind', 1500, () => { if (channel && me() === channelUid) rebind(); });
+  }
   function bindings(ch, uid) {
-    const on = (table, event, filter) => ch.on('postgres_changes', { event, schema: 'public', table, ...(filter ? { filter } : {}) }, payload => handle(table, payload));
-    on('messages', 'INSERT');
-    on('offers', 'INSERT'); on('offers', 'UPDATE');
+    const on = (table, event, filter) => ch.on('postgres_changes', { event, schema: 'public', table, filter }, payload => handle(table, payload));
+    for (const part of chunks(scope.offer)) on('messages', 'INSERT', 'offer_id=in.(' + part.join(',') + ')');
+    for (const part of chunks(scope.req)) { on('offers', 'INSERT', 'request_id=in.(' + part.join(',') + ')'); on('offers', 'UPDATE', 'request_id=in.(' + part.join(',') + ')'); }
+    on('offers', 'INSERT', 'seller_id=eq.' + uid); on('offers', 'UPDATE', 'seller_id=eq.' + uid);
     on('notifications', 'INSERT', 'recipient_id=eq.' + uid); on('notifications', 'UPDATE', 'recipient_id=eq.' + uid);
     on('deals', 'INSERT', 'buyer_id=eq.' + uid); on('deals', 'UPDATE', 'buyer_id=eq.' + uid);
     on('deals', 'INSERT', 'seller_id=eq.' + uid); on('deals', 'UPDATE', 'seller_id=eq.' + uid);
-    on('requests', 'UPDATE', 'buyer_id=eq.' + uid);
-    on('hochu_direct_messages_v237', 'INSERT');
+    on('requests', 'INSERT', 'buyer_id=eq.' + uid); on('requests', 'UPDATE', 'buyer_id=eq.' + uid);
+    for (const part of chunks(scope.chat)) on('hochu_direct_messages_v237', 'INSERT', 'chat_id=in.(' + part.join(',') + ')');
+    on('hochu_direct_chats_v237', 'INSERT', 'user_low=eq.' + uid); on('hochu_direct_chats_v237', 'INSERT', 'user_high=eq.' + uid);
     return ch;
+  }
+  /* Пересборка канала с новыми фильтрами; события, пришедшие в паузе, догоняются бейджем и открытыми чатами. */
+  function rebind() {
+    counters.rebinds = (counters.rebinds || 0) + 1;
+    const uid = channelUid, keep = lostAt; stop(true); channelUid = uid; lostAt = keep; rebinding = true; open();
   }
   function start() {
     clearTimeout(startTimer); startTimer = null;
     const d = client(), uid = me();
     if (!d || typeof d.channel !== 'function' || !uid) { setState('offline'); return; }
-    if (channel && channelUid === uid) return;
+    if (channelUid === uid && (channel || api.state === 'connecting')) return;
     stop(true);
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { setState('offline'); return; }
+    channelUid = uid;
+    setState('connecting');
+    const token = ++loads;
+    loadScope(uid).catch(e => gimmiCore.report('live_scope', 'live-v151', e)).then(() => { if (token === loads && channelUid === uid && !channel) open(); });
+  }
+  function open() {
+    const d = client(), uid = channelUid;
+    if (!d || !uid) return;
     channelUid = uid;
     const mine = ++seq;
     setState('connecting');
@@ -249,6 +296,7 @@
       if (status === 'SUBSCRIBED') {
         counters.subscribed++; attempts = 0; clearTimeout(retryTimer); retryTimer = null;
         const was = lostAt; lostAt = 0; setState('live');
+        if (rebinding) { rebinding = false; call('dmRefreshBadgeV237'); const chat = el('chatMessages')?.dataset.offerId; if (chat) offerChat(chat); }
         /* Первое подключение сразу после загрузки страницы ничего не пропустило; после обрыва — один догоняющий проход. */
         if (was || (everLive === false && Date.now() - lastSyncAt > 20000)) catchUp(was ? 'reconnect' : 'late-start');
         everLive = true;
@@ -277,7 +325,7 @@
   }
   function stop(quiet) {
     const d = client(), ch = channel;
-    channel = null; channelUid = null;
+    channel = null; channelUid = null; loads++;
     if (ch && d?.removeChannel) { try { void Promise.resolve(d.removeChannel(ch)).catch(() => {}); } catch { /* уже закрыт */ } }
     if (!quiet) {
       dropWish(); clearTimeout(retryTimer); retryTimer = null; attempts = 0; lostAt = 0; everLive = false; dirty.clear(); for (const t of timers.values()) clearTimeout(t); timers.clear();
@@ -294,7 +342,7 @@
     if (own) return;                                   // своё желание уже приходит по buyer_id
     wishId = id;
     try {
-      wishChannel = d.channel('gimmi-live-wish-v151-' + id + '-' + (++seq))
+      wishChannel = d.channel('gimmi-live-wish-v151-' + id + '-' + (++wishSeq))
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'requests', filter: 'id=eq.' + id }, payload => { if (channelUid === me()) handle('requests', payload); })
         .subscribe();
     } catch { wishChannel = null; }
