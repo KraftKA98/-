@@ -180,17 +180,15 @@
     return a + ' ' + w;
   }
   // Аудит, п. 099: только слово, без числа — вместо 13 копий в модулях: pluralWord(5, 'голос', 'голоса', 'голосов') → «голосов».
-  /* ГИММИ 164.3.45 (аудит, п. 099): одна сумма в рублях вместо копий в модулях. digits — знаков после запятой (0 — округление),
-     space — обычные пробелы вместо неразрывных (для мест, где текст копируют или сравнивают). */
+  /* 164.3.45 (п. 099): сумма в рублях; digits — знаков после запятой, space — обычные пробелы. */
   function rubV164(n, { digits = 0, space = false } = {}) {
     const v = Number(n) || 0;
     const s = (digits ? v : Math.round(v)).toLocaleString('ru-RU', { maximumFractionDigits: digits });
     return (space ? s.replace(/\s/g, ' ') : s) + ' ₽';
   }
   const rubWithV164 = opts => n => rubV164(n, opts);
-  /* Случайный идентификатор (метка запроса для защиты от повторной отправки). */
   function uuidV164() {
-    try { if (crypto.randomUUID) return crypto.randomUUID(); } catch { /* ignore: randomUUID недоступен вне защищённого соединения — собираем из случайных байтов */ }
+    try { if (crypto.randomUUID) return crypto.randomUUID(); } catch { /* ignore: нет randomUUID — из случайных байтов */ }
     const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
     const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
     return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
