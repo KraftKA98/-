@@ -3,7 +3,7 @@
   "globalWrappers": 229,
   "showRequestLayers": 0,
   "coreOverrides": 0,
-  "observersOnDocument": 9,
+  "observersOnDocument": 6,
   "setIntervals": 45,
   "emptyCatches": 263,
   "inlineHandlers": 835,
