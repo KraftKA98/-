@@ -49,7 +49,7 @@ function showLoadFailureV601(message,bootstrap=false){
  const count=$('homeFeedCountV231');if(count)count.textContent=requests.length?'Показаны ранее загруженные желания':'Не удалось загрузить желания';
 }
 function clearLoadFailureV601(){feedLoadErrorV601=null;document.querySelectorAll('[data-load-failure-v601]').forEach(n=>n.remove())}
-// 164.3.54 (п. 114): сначала сессия (иначе первый проход шёл от имени гостя); refresh:done — один раз на проход.
+// п. 114: ждём сессию; refresh:done — раз на проход
 async function refreshSingleFlightV601(){
  if(db&&!authObservedV601)await resolveAuthV601().catch(e=>gimmiCore.report('auth_wait','stability-v29',e));
  const current=accountStampV29();
