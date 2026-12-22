@@ -7,7 +7,7 @@
   if (window.starsScreensV151) return;
   const S = window.starsV151;
   const safe = gimmiCore.esc;
-  const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const rub = n => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽';
   const num = n => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 });
   const people = n => `${n} ${plural(n, 'участник', 'участника', 'участников')}`;

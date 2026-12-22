@@ -209,7 +209,7 @@
 
   /* ---------- Карточка желания: срок словами, без технических строк ---------- */
   const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-  const plural = (n, one, few, many) => { const t = Math.abs(n) % 100, u = t % 10; return n + ' ' + (t >= 11 && t <= 14 ? many : u === 1 ? one : u >= 2 && u <= 4 ? few : many); };
+  const plural = gimmiCore.plural; // аудит, п. 099: общий помощник ядра
   function paintDetails(root) {
     const modalNode = document.getElementById('modal');
     if (!modalNode || !modalNode.querySelector('.request-price-v49')) return;

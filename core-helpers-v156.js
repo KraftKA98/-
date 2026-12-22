@@ -179,6 +179,8 @@
     const w = d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
     return a + ' ' + w;
   }
+  // Аудит, п. 099: только слово, без числа — вместо 13 копий в модулях: pluralWord(5, 'голос', 'голоса', 'голосов') → «голосов».
+  function pluralWordV164(n, one, few, many) { return pluralV157(n, one, few, many).replace(/^\d+ /, ''); }
   // CL2-DES-14: фирменный значок состояния на основе рамки логотипа ГИММИ.
   // 1 уголок — желание опубликовано, 2 — есть предложения, 3 — выбран продавец, рамка замкнута — сделка завершена;
   // золотая точка внутри — «нужно твоё действие».
@@ -243,5 +245,5 @@
     return node;
   };
   const pdNote = () => html`<p class="g-pd-note">Как мы обрабатываем данные — <a href="./privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a></p>`;
-  W.gimmiCore = Object.freeze({ esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  W.gimmiCore = Object.freeze({ esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

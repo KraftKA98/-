@@ -9,7 +9,7 @@
   const safe = gimmiCore.esc;
   const signedIn = () => typeof user !== 'undefined' && !!user;
   const ready = () => typeof db !== 'undefined' && !!db;
-  const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const rub = n => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽';
   const ICON = '<svg class="sv151-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 7.5l9-2.2M7 8.4l7.6 7.2M13.2 17.2l-6.4.7"/><circle cx="6" cy="7.4" r="2.1"/><circle cx="17.2" cy="5" r="1.6"/><circle cx="15.6" cy="16.4" r="2.6"/><circle cx="5.6" cy="18" r="1.4"/></svg>';
 

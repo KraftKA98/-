@@ -35,7 +35,7 @@
     return String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP) + (cents ? ',' + String(cents).padStart(2, '0') : '') + NBSP + '₽';
   }
   const hoursText = hours => String(hours).replace('.', ',') + NBSP + 'ч';
-  const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const normal = text => String(text ?? '').replace(/\r\n/g, '\n');
   function block(description) {
     const text = normal(description);

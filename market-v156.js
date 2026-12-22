@@ -17,7 +17,7 @@
   const list = name => { try { const v = { requests, offers, deals }[name]; return Array.isArray(v) ? v : []; } catch { return []; } };
   const viewKey = () => { try { return String(viewCurrentV50?.key || ''); } catch { return ''; } };
   async function rpc(name, args) { const { data, error } = await db.rpc(name, args); if (error) throw error; return data; }
-  const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
 
   const css = `
 .v156-chip{display:inline-flex;align-items:center;gap:5px;margin:4px 6px 0 0;padding:3px 10px;border-radius:999px;font-size:13px;line-height:1.35;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a)}
