@@ -72,7 +72,7 @@
 /* Компьютер: карточка на всю ширину под первым экраном, текст слева, сцена справа. */
 @media(min-width:900px){
   .hero-v64>.wf-panel-v157{grid-column:1/-1;grid-row:2}
-  .wf-card-v157{grid-template-columns:300px minmax(0,1fr);gap:34px;align-items:center;padding:30px 34px;border-radius:var(--g-radius-pill,999px)}
+  .wf-card-v157{grid-template-columns:300px minmax(0,1fr);gap:34px;align-items:center;padding:30px 34px;border-radius:var(--g-radius-lg,20px)}
   .wf-h-v157{margin:10px 0 10px;font-size:28px}
   .wf-p-v157{display:block;margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--g-muted)}
   .wf-card-v157:not(.still) .wf-left-v157 .wf-steps-v157{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal}

@@ -61,7 +61,7 @@
   .s-steps-v100 li::before{grid-row:auto;margin-bottom:10px}
   .s-steps-v100 b{align-self:auto}
   .s-chips-v100{flex-wrap:wrap;overflow:visible;margin:0 0 18px;padding:0}
-  .s-final-v100{padding:72px 24px;border-radius:var(--g-radius-pill,999px)}
+  .s-final-v100{padding:72px 24px;border-radius:var(--g-radius-lg,20px)}
 }
 @media(prefers-reduced-motion:reduce){.s-card-v100,.s-chip-v100{transition:none}}
 /* Тёмный экран: крупные тёмные блоки возвращаются к своему цвету, как на остальных страницах. */
