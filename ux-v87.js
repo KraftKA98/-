@@ -193,8 +193,7 @@
   /* Клавиатура открыта только тогда, когда курсор стоит в текстовом поле. В остальное время размер окна
      берётся от полного экрана: после закрытия клавиатуры iPhone может ещё долго сообщать прежний,
      уменьшенный размер видимой области, и окно оставалось бы маленьким. */
-  const typing = () => {
-    const el = document.activeElement;
+  const typing = (el = document.activeElement) => {
     return (
       !!el &&
       (el.matches?.('textarea,[contenteditable="true"]') ||
@@ -204,8 +203,9 @@
   const release = () => {
     if (typing()) return;
     const root = document.documentElement.style;
-    root.removeProperty('--viewport-height-v54');
-    root.removeProperty('--viewport-top-v54');
+    // 164.3.64 (п. 064): снимаем, только если записано, — без лишних обращений к стилю <html>.
+    if (root.getPropertyValue('--viewport-height-v54')) root.removeProperty('--viewport-height-v54');
+    if (root.getPropertyValue('--viewport-top-v54')) root.removeProperty('--viewport-top-v54');
   };
   const measure = () => {
     try {
@@ -238,7 +238,10 @@
   /* Клавиатура убирается с анимацией, и iPhone сообщает новый размер не сразу: проверяем несколько раз,
      пока окно не вернётся к полной высоте. */
   const after = [];
-  document.addEventListener('focusout', () => {
+  document.addEventListener('focusout', event => {
+    // 164.3.64 (п. 064): клавиатура бывает только у текстовых полей — уход фокуса с карточки, кнопки или окна
+    // замеров не запускает (раньше каждое нажатие на карточку давало семь пересчётов страницы за 2,2 с).
+    if (!typing(event.target)) return;
     while (after.length) clearTimeout(after.pop());
     for (const delay of [80, 250, 450, 700, 1000, 1500, 2200]) after.push(setTimeout(measure, delay));
   });

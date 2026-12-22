@@ -363,10 +363,21 @@ function viewportComfortV54() {
   const viewport = window.visualViewport,
     height = viewport?.height || window.innerHeight,
     top = viewport?.offsetTop || 0;
-  document.documentElement.style.setProperty('--viewport-height-v54', height + 'px');
-  document.documentElement.style.setProperty('--viewport-top-v54', top + 'px');
+  // 164.3.64 (аудит, п. 064): размер видимой области нужен, только пока открыта клавиатура — курсор в текстовом поле
+  // (ux-v87 в остальное время всё равно снимает эти переменные). Любая запись в стиль <html> пересчитывает стили всей
+  // страницы (~1000 элементов, до 100 мс на слабом телефоне), поэтому без клавиатуры не пишем и не снимаем ничего,
+  // и окно с полем проверяем, только когда фокус на самом поле, а не на окне.
   const field = document.activeElement,
-    box = field?.closest?.('.mobile-filter-content,#modal:not(.chat-modal)');
+    rootStyle = document.documentElement.style;
+  const typing =
+    !!field &&
+    (field.matches?.('textarea,[contenteditable="true"]') ||
+      (field.matches?.('input') && !/^(checkbox|radio|file|range|button|submit|reset|color|image)$/.test(field.type || '')));
+  if (typing) {
+    if (rootStyle.getPropertyValue('--viewport-height-v54') !== height + 'px') rootStyle.setProperty('--viewport-height-v54', height + 'px');
+    if (rootStyle.getPropertyValue('--viewport-top-v54') !== top + 'px') rootStyle.setProperty('--viewport-top-v54', top + 'px');
+  }
+  const box = field?.matches?.('input,textarea,select,[contenteditable]') ? field.closest('.mobile-filter-content,#modal:not(.chat-modal)') : null;
   if (box) {
     const r = field.getBoundingClientRect(),
       m = box.getBoundingClientRect();

@@ -268,13 +268,29 @@
     }
   }
 
+  /* 164.3.64 (аудит, п. 064): если каталог перерисовывается в том же кадре, в котором на него перешли, старые
+     карточки на экране ещё не были видны — переезжать нечему. Замер «до» и «после» в этом случае — два лишних полных
+     расчёта страницы (~0,4 с на слабом телефоне), поэтому до следующего кадра после перехода плавную перестройку
+     не считаем. Фильтры, сортировка и обновление на открытом каталоге анимируются как раньше. */
+  let justNavigated = false;
+  gimmiCore.hooks.on(
+    'navigate:before',
+    () => {
+      justNavigated = true;
+      requestAnimationFrame(() => {
+        justNavigated = false;
+      });
+    },
+    { order: 100, module: 'catalog-v76' }
+  );
+
   /* ---------- Каталог: прежняя отрисовка + новые части ---------- */
   /* ГИММИ 159 (AUDIT-023): подписчики catalog:before / catalog:after вместо обёртки renderCatalog. */
   gimmiCore.hooks.on(
     'catalog:before',
     ctx => {
       const on = wishesKind();
-      ctx.v76 = { on, before: on && !list.hidden ? snapshot() : null };
+      ctx.v76 = { on, before: on && !list.hidden && !justNavigated ? snapshot() : null };
       state.rows = [];
       inCatalog = on;
     },

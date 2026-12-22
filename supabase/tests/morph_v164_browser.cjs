@@ -1,8 +1,8 @@
 // ГИММИ 164.3.63 (аудит, п. 069): «карточка → желание». Окно желания вырастает из нажатой карточки за 0,32 с
 // (только transform и opacity — поток компоновки), открытие не из карточки — прежний вид, при выключенных анимациях —
-// без перехода. Кадры за время перехода печатаются для сведения: пока окно отрисовывает содержимое, кадры теряются
-// так же, как у прежнего выезда снизу (≈17 кадров/с на стенде) — это длинные задачи открытия карточки (п. 064),
-// поэтому порог 50 кадров/с здесь не проверяется. Только локальный стенд.
+// без перехода. На время перехода размытие фона выключено (оно съедало больше половины кадров) и потом возвращается.
+// Кадры печатаются для сведения: их число зависит от машины, поэтому порог 50 кадров/с здесь не проверяется.
+// Только локальный стенд.
 const S = require('./stand.cjs'), pw = require('playwright');
 (async () => {
   const port = Number(process.env.STAND_PORT || 8987), origin = 'http://localhost:' + port + '/', server = await S.serve(port);
@@ -18,7 +18,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     const card = `.g-wish[data-wish-id="${await p.evaluate(t => requests.find(r => r.title === t).id, `Кофемашина рожковая ${n}`)}"]`;
     await p.evaluate(() => navigate('catalog'));
     await p.locator(card).locator('visible=true').first().waitFor({ timeout: 20000 });
-    await p.evaluate(() => { window.__morph = null; const watch = () => { const m = document.querySelector('.overlay.show .modal'); const a = m?.getAnimations().find(x => x.id === 'wish-morph-v164'); if (a) { const t0 = performance.now(); let frames = 0, worst = 0, last = t0; const tick = now => { frames++; worst = Math.max(worst, now - last); last = now; if (a.playState === 'running') requestAnimationFrame(tick); else window.__morph = { frames, ms: now - t0, worst: Math.round(worst), dur: a.effect.getTiming().duration, props: [...new Set(a.effect.getKeyframes().flatMap(k => Object.keys(k).filter(x => !['offset', 'easing', 'composite', 'computedOffset'].includes(x))))].sort().join() }; }; requestAnimationFrame(tick); } else if (!window.__morphStop) requestAnimationFrame(watch); }; window.__morphStop = false; requestAnimationFrame(watch); setTimeout(() => { window.__morphStop = true; }, 3000); });
+    await p.evaluate(() => { window.__morph = null; const watch = () => { const m = document.querySelector('.overlay.show .modal'); const a = m?.getAnimations().find(x => x.id === 'wish-morph-v164'); if (a) { const blurAt = getComputedStyle(m.closest('.overlay')).backdropFilter; const t0 = performance.now(); let frames = 0, worst = 0, last = t0; const tick = now => { frames++; worst = Math.max(worst, now - last); last = now; if (a.playState === 'running') requestAnimationFrame(tick); else window.__morph = { frames, ms: now - t0, worst: Math.round(worst), dur: a.effect.getTiming().duration, blur: blurAt, props: [...new Set(a.effect.getKeyframes().flatMap(k => Object.keys(k).filter(x => !['offset', 'easing', 'composite', 'computedOffset'].includes(x))))].sort().join() }; }; requestAnimationFrame(tick); } else if (!window.__morphStop) requestAnimationFrame(watch); }; window.__morphStop = false; requestAnimationFrame(watch); setTimeout(() => { window.__morphStop = true; }, 3000); });
     const el = p.locator(card).locator('visible=true').first();
     if (p.__trace) await browser.startTracing(p, { categories: ['disabled-by-default-devtools.timeline.frame', 'devtools.timeline', 'blink.animations', 'cc'] });
     await el.click({ position: { x: 24, y: 24 } });
@@ -48,6 +48,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('окно желания вырастает из нажатой карточки', !!m, m);
     check('переход 280–350 мс', m && m.dur >= 280 && m.dur <= 350, m);
     check('анимируются только transform и opacity', m && m.props === 'opacity,transform', m);
+    check('на время перехода размытие фона выключено', m && m.blur === 'none', m);
+    const blurAfter = await p.evaluate(() => { const o = document.querySelector('.overlay.show'); return { css: getComputedStyle(o).backdropFilter, inline: o.style.backdropFilter }; });
+    check('после перехода размытие вернулось', /blur/.test(blurAfter.css) && !blurAfter.inline, blurAfter);
     await p.evaluate(() => closeModal());
     // Открытие не из карточки (ссылка, клавиатура) — прежний вид
     await p.evaluate(id => showRequest(id), await p.evaluate(t => requests.find(r => r.title === t)?.id, `Кофемашина рожковая ${n}`));

@@ -1,0 +1,100 @@
+// ГИММИ 164.3.64 (аудит, п. 064): лишние полные пересчёты страницы при открытии карточки и переходе в каталог.
+// 1) Без клавиатуры (курсор не в текстовом поле) размер видимой области не пишется в стиль <html>: любая запись туда
+//    пересчитывает стили всех ~1000 элементов страницы. С клавиатурой — пишется, после ухода из поля снимается.
+// 2) Фокус переходит в окно карточки (в микрозадаче после отрисовки) — до любого следующего действия человека.
+// 3) Переход «Главная → Каталог» не замеряет карточки «до/после» для плавной перестройки (страница только что
+//    открылась, переезжать нечему); на открытом каталоге перестройка по-прежнему анимируется.
+// Длинные задачи при ×4 печатаются для сведения — на машинах CI их длительность плавает, порог не проверяется.
+// Только локальный стенд.
+const S = require('./stand.cjs'), pw = require('playwright');
+(async () => {
+  const port = Number(process.env.STAND_PORT || 8988), origin = 'http://localhost:' + port + '/', server = await S.serve(port);
+  const n = Date.now() % 100000, buyer = S.addUser('lt1b' + n), viewer = S.addUser('lt1v' + n), q = S.q;
+  S.admin(`set session_replication_role=replica;
+    insert into public.requests (buyer_id,title,description,category,city,budget,expires_at,status)
+      select ${q(buyer.id)},'Желание '||g||' ${n}','Описание','Бытовая техника','Екатеринбург',1000*g,now()+interval '10 days','open' from generate_series(1,12) g;
+    set session_replication_role=origin`);
+  const browser = await pw.chromium.launch();
+  let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + String(JSON.stringify(extra)).slice(0, 500))); if (!ok) failed++; };
+  // Записи в стиль <html> переменных размера видимой области.
+  const spy = p => p.evaluate(() => {
+    window.__rootWrites = [];
+    const st = document.documentElement.style;
+    for (const m of ['setProperty', 'removeProperty']) {
+      const orig = st[m].bind(st);
+      st[m] = (k, ...a) => { if (/^--viewport-/.test(k)) window.__rootWrites.push(m + ' ' + k); return orig(k, ...a); };
+    }
+  });
+  try {
+    const st = await S.openBrowser(browser, { origin, startAs: viewer, context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } });
+    const p = await st.open();
+    await p.waitForFunction(t => typeof requests !== 'undefined' && requests.some(r => r.title === t), `Желание 3 ${n}`, { timeout: 20000 });
+    check('после загрузки размер видимой области в стиле <html> не записан', await p.evaluate(() => !document.documentElement.style.getPropertyValue('--viewport-height-v54')));
+
+    // --- Переход «Главная → Каталог»
+    await p.evaluate(() => navigate('home'));
+    await p.waitForFunction(() => document.querySelector('#home.page.active'), null, { timeout: 10000 });
+    await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // Главная при уходе запоминает место прокрутки (её раскладка уже посчитана) — считаем только карточки каталога.
+    const reads = await p.evaluate(() => {
+      let count = 0;
+      const orig = Element.prototype.getBoundingClientRect;
+      Element.prototype.getBoundingClientRect = function () { if (this.matches?.('#catalogRequests > .wish-card[data-wish-id]')) count++; return orig.call(this); };
+      try { navigate('catalog'); } finally { Element.prototype.getBoundingClientRect = orig; }
+      return count;
+    });
+    check('переход в каталог не замеряет карточки для перестройки', reads === 0, { reads });
+    await p.locator('#catalogRequests > .wish-card[data-wish-id]').locator('visible=true').first().waitFor({ timeout: 20000 });
+    await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // На открытом каталоге перестройка анимируется: убираем первую карточку — остальные переезжают
+    const moved = await p.evaluate(() => {
+      const first = document.querySelector('#catalogRequests > .wish-card[data-wish-id]');
+      const id = first?.dataset.wishId;
+      const i = requests.findIndex(r => String(r.id) === String(id));
+      const saved = requests[i];
+      if (i >= 0) requests.splice(i, 1);
+      renderCatalog();
+      const animated = [...document.querySelectorAll('#catalogRequests > .wish-card[data-wish-id]')].filter(c => c.getAnimations().length).length;
+      if (i >= 0) requests.splice(i, 0, saved);
+      return animated;
+    });
+    check('на открытом каталоге карточки по-прежнему переезжают плавно', moved > 0, { moved });
+    await p.evaluate(() => renderCatalog());
+
+    // --- Открытие карточки нажатием
+    const id = await p.evaluate(t => requests.find(r => r.title === t).id, `Желание 3 ${n}`);
+    const card = p.locator(`.g-wish[data-wish-id="${id}"]`).locator('visible=true').first();
+    await card.waitFor({ timeout: 20000 });
+    await spy(p);
+    const c = await st.ctx.newCDPSession(p);
+    await c.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await p.evaluate(() => { window.__lt = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__lt.push(Math.round(e.duration)))).observe({ type: 'longtask' }); });
+    await card.tap({ position: { x: 24, y: 24 } });
+    await p.waitForSelector('.overlay.show .modal', { timeout: 15000 });
+    const focused = await p.evaluate(() => document.getElementById('modal').contains(document.activeElement));
+    check('фокус в окне карточки', focused);
+    await p.waitForLoadState('networkidle');
+    const lt = await p.evaluate(() => window.__lt);
+    await c.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    console.log(`  открытие карточки при ×4: длинные задачи ${JSON.stringify(lt)} мс, всего ${lt.reduce((a, x) => a + x, 0)} мс (для сведения)`);
+    const writes = await p.evaluate(() => window.__rootWrites.slice());
+    check('без клавиатуры в стиль <html> ничего не пишется', writes.length === 0, writes);
+
+    // --- С клавиатурой: курсор в текстовом поле окна — размер видимой области записан, после ухода из поля — снят
+    const field = p.locator('#modal textarea, #modal input[type=text], #modal input:not([type])').locator('visible=true').first();
+    if (await field.count()) {
+      await field.focus();
+      await p.waitForFunction(() => !!document.documentElement.style.getPropertyValue('--viewport-height-v54'), null, { timeout: 3000 }).catch(() => {});
+      check('с курсором в поле размер видимой области записан', await p.evaluate(() => !!document.documentElement.style.getPropertyValue('--viewport-height-v54')));
+      await p.evaluate(() => document.activeElement.blur());
+      await p.waitForFunction(() => !document.documentElement.style.getPropertyValue('--viewport-height-v54'), null, { timeout: 4000 }).catch(() => {});
+      check('после ухода из поля размер снят', await p.evaluate(() => !document.documentElement.style.getPropertyValue('--viewport-height-v54')));
+    } else check('в окне карточки есть текстовое поле', false);
+    await p.evaluate(() => closeModal());
+    check('без ошибок страницы', !st.pageErrors.length, st.pageErrors);
+    await st.ctx.close();
+  } catch (e) { check('сценарий без исключений', false, String(e.message || e)); }
+  finally { await browser.close(); server.close?.(); }
+  console.log(failed ? `longtask_v164: не пройдено ${failed}` : 'longtask_v164: все проверки пройдены');
+  process.exit(failed ? 1 : 0);
+})();
