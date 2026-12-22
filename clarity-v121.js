@@ -539,11 +539,12 @@
   }
 
   /* ---------- Запуск ---------- */
-  let queued = false;
+  let queued = false, booted = false;
   function paint() {
     queued = false;
     if (st.actor !== me()) reset(me()); /* выход или смена аккаунта: состояния прежнего пользователя не используются */
-    if (me() && document.visibilityState !== 'hidden') load(false);   /* ГИММИ 151: скрытая вкладка не опрашивает; при возвращении — stale() и загрузка */
+    /* 164.3.54 (п. 114): до первого refresh:done не читаем — он сам загрузит статусы (раньше при входе было два чтения). */
+    if (booted && me() && document.visibilityState !== 'hidden') load(false);   /* ГИММИ 151: скрытая вкладка не опрашивает; при возвращении — stale() и загрузка */
     for (const step of [paintWishCards, paintWishDetail, paintOfferCards, paintDealsList, paintDealDialog, paintNotifications, paintCrowd, paintQuota, paintDisabled]) safe(step, null);
   }
   function schedule() { if (queued) return; queued = true; requestAnimationFrame(paint); }
@@ -557,7 +558,7 @@
   /* CL2-FIX-12: общее обновление данных (кнопка «Обновить», возврат к экрану) сбрасывает и статусы сделок — иначе
      у покупателя до 2 минут висит «Осталось подтверждение второй стороны». */
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
-  root.gimmiCore.hooks.on('refresh:done', () => { if (me()) { stale(); void load(true); } }, { order: 120, module: 'clarity-v121' });
+  root.gimmiCore.hooks.on('refresh:done', () => { booted = true; if (me()) { stale(); void load(true); } }, { order: 120, module: 'clarity-v121' });
 
   root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);
