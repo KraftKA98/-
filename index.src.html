@@ -228,8 +228,8 @@ async function refreshPassV601(run){
   valid=()=>run.active&&sequence===refreshSequenceV29&&accountCurrentV29(stamp);
   retainedV57={stamp:accountStampV29(),requests,offers,offerImages,deals,reviews,initial:initialV138};
   /* 164.3.66 (п. 114): данные вошедшего — одним ответом, параллельно с лентой; null — прежние отдельные запросы. */
-  const snapP=user?accountSnapV164(valid):null;
-  const rows=await loadReadableRequestsV29(valid);await pageScriptsV164();if(!valid()||!rows)return;requestsReadyV138=true;requests=rows;attentionCacheV138=null;offers=[];offerImages=[];wishActivityV32.clear();if(typeof priorOffersV33!=='undefined')priorOffersV33.clear();if(user)renderAll();
+  const snapP=user?refreshV164.snapshot(valid):null;
+  const rows=await loadReadableRequestsV29(valid);await refreshV164.scripts();if(!valid()||!rows)return;requestsReadyV138=true;requests=rows;attentionCacheV138=null;offers=[];offerImages=[];wishActivityV32.clear();if(typeof priorOffersV33!=='undefined')priorOffersV33.clear();if(user)renderAll();
   if(user){
    // The profile must exist before account reads. Publish one consistent snapshot only for this refresh.
    const snap=await snapP;if(!valid())return;
@@ -474,7 +474,7 @@ async function sendOffer(e,id){
  }catch(err){if(user?.id!==actor||!form.isConnected)return;const message=err.code==='23505'?'Предложение по этому желанию уже отправлено':err.message;failSubmitV52(form,message);toast(message)}finally{endSubmitV52(feedback,!sent);btn.disabled=false;endAction('offer:'+id)}
 }
 function renderInbox(){if(!user){$('chatList').innerHTML='<div class="empty">Войди, чтобы увидеть свои переписки.</div>';return}let arr=offers; $('chatList').innerHTML=arr.length?arr.map(o=>`<div class="card" onclick="openChat('${o.id}')" style="cursor:pointer"><b>${esc(requests.find(r=>r.id===o.request_id)?.title||'Заявка')}</b><p class="muted small">Предложение: ${money(o.price)}</p><span class="chip">Открыть переписку →</span></div>`).join(''):'<div class="empty">Чаты появятся, когда продавец отправит предложение.</div>';gimmiCore.hooks.run('inbox:rendered',{offers:arr})}
-async function loadInbox(){if(user&&!refreshRecentV164())await refreshAll();else renderInbox()}
+async function loadInbox(){if(user&&!refreshV164.recent())await refreshAll();else renderInbox()}
 
 // v17.3: статус берётся из выбранной сделки, а не из несуществующего поля offers.status.
 function chatOfferStatus(o){

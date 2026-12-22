@@ -41,15 +41,17 @@ function requestLifetimePanel(request) {
     renew = mine && !request.is_hidden && (request.status === 'open' || !!request.expired_at);
   return `<section class="request-lifetime-panel"><b data-end-v149="${esc(request.expires_at || '')}">${expired ? 'Срок актуальности истёк' : request.expires_at ? 'Актуально до ' + esc(new Date(request.expires_at).toLocaleString('ru-RU')) : 'Срок актуальности пока не задан'}</b>${request.last_confirmed_at ? `<p class="small muted">Подтверждено ${esc(new Date(request.last_confirmed_at).toLocaleDateString('ru-RU'))}</p>` : ''}${expired ? '<p class="small muted">Новые предложения не принимаются. Владелец может подтвердить, что всё ещё ищет товар.</p>' : ''}${renew ? `<button class="btn ghost block" onclick="openRequestLifetime('${request.id}')">${expired ? 'Всё ещё ищу — подтвердить' : 'Подтвердить / продлить'}</button>` : ''}</section>`;
 }
-function setRequestClockV164(now) {
-  if (Number.isFinite(Date.parse(now))) requestLifetimeClockOffset = Date.parse(now) - Date.now();
-}
-async function loadRequestLifetimeClock() {
+/* now (164.3.66, п. 114) — время сервера, если оно уже пришло в составе другого ответа: отдельный запрос не нужен. */
+async function loadRequestLifetimeClock(now) {
+  const set = value => {
+    if (Number.isFinite(Date.parse(value))) requestLifetimeClockOffset = Date.parse(value) - Date.now();
+  };
+  if (now) return set(now);
   if (!db || requestLifetimeClockPending) return requestLifetimeClockPending;
   requestLifetimeClockPending = Promise.resolve().then(async () => {
     try {
       const { data, error } = await db.rpc('hochu_request_clock_v248');
-      if (!error) setRequestClockV164(data);
+      if (!error) set(data);
     } catch (error) {
       reportError('caught_error', 'request-lifetime', 'loadRequestLifetimeClock', error);
     } finally {

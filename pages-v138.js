@@ -129,30 +129,6 @@ async function includeRequestsV138(ids,valid){
   }
 }
 let ownPage153=null;
-/* 164.3.66 (п. 114): «снимок аккаунта» — профиль, роли, предложения, фото, сделки, отзывы, уведомления, свои желания,
-   подписки, подборка, статусы сделок и время сервера одним ответом вместо 14–16 запросов в пять заходов.
-   null — функции нет, сбой, чужой аккаунт или больше 1000 строк в списке: тогда идут прежние отдельные запросы. */
-let snapOffV164='';
-async function accountSnapV164(valid){
-  const uid=user?.id;
-  if(!uid||snapOffV164===uid)return null;
-  try{
-    const {data:s,error}=await loadDeadlineV601(db.rpc('gimmi_account_snapshot'),loadTimingV601.page);
-    if(error)throw error;
-    if(!valid())return null;
-    if(s?.big)snapOffV164=uid;
-    if(s?.v!==1||s.uid!==uid||s.big||!s.profile){loadRequestLifetimeClock();return null}
-    setRequestClockV164(s.now);
-    if(s.states)gData.prime('gimi_states_v121',s.states);
-    return s;
-  }catch(error){
-    // Функции ещё нет в базе — до перезагрузки страницы больше не спрашиваем; остальные сбои — только для этого прохода.
-    if(['PGRST202','42883'].includes(error?.code))snapOffV164=uid;
-    gimmiCore.report('account_snapshot','pages-v138',error);
-    if(valid())loadRequestLifetimeClock();
-    return null;
-  }
-}
 async function accountRequestsV138(valid,append=false,snap=null){
  if(!user)return;
  const buyer=user.id, older=append?ownPage153:null;

@@ -908,4 +908,4 @@
 ## J73 — 164.3.66
 | Пункт | Статус | Что сделано |
 |---|---|---|
-| 114 | частично | `gimmi_account_snapshot`, `gimmi_live_scope`, `gimmi_batch` (все SECURITY INVOKER, только authenticated). Клиент: `accountSnapV164` (pages-v138), `batching` в `dataFetch` (data-v151, окно 8 мс, до 12 вызовов, ответы — отдельными задачами), `gData.prime` для статусов сделок, `refreshRecentV164` (stability-v29). Первый проход у вошедшего больше не падает: `pageScriptsV164`. Стенд: главная 30 → 10, публикация 50 → 23, предложение 35 → 8, открытие желания 18 → 7. |
+| 114 | частично | `gimmi_account_snapshot`, `gimmi_live_scope`, `gimmi_batch` (все SECURITY INVOKER, только authenticated). Клиент: `refreshV164.snapshot` (stability-v29), `batching` в `dataFetch` (data-v151, окно 8 мс, до 12 вызовов, ответы — отдельными задачами), `gData.prime` для статусов сделок, `refreshV164.recent`. Первый проход у вошедшего больше не падает: `refreshV164.scripts`. Стенд: главная 30 → 10, публикация 50 → 23, предложение 35 → 8, открытие желания 18 → 7. |

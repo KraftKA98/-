@@ -59,7 +59,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     check('ошибка одного вызова не мешает другому: код и статус как у отдельного запроса', pair.code === '22P02' && pair.status === 400 && pair.ok, pair);
 
     /* ---------- второй проход подряд ---------- */
-    const twice = await p.evaluate(async () => { closeModal(); await refreshAll(); const fresh = refreshRecentV164(); await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', notifications[0].id); return { fresh, afterWrite: refreshRecentV164() }; });
+    const twice = await p.evaluate(async () => { closeModal(); await refreshAll(); const fresh = refreshV164.recent(); await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', notifications[0].id); return { fresh, afterWrite: refreshV164.recent() }; });
     check('сразу после обновления второй проход не нужен, после записи — нужен', twice.fresh === true && twice.afterWrite === false, twice);
     await st.ctx.close();
     S.admin(`update public.notifications set read_at=null where recipient_id=${q(seller.id)}`);
