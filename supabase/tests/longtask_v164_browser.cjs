@@ -78,7 +78,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.waitForSelector('.overlay.show .modal', { timeout: 15000 });
     const focused = await p.evaluate(() => document.getElementById('modal').contains(document.activeElement));
     check('фокус в окне карточки', focused);
-    await p.waitForLoadState('networkidle');
+    await S.settle(p, 10000, 1200); // окно догрузило данные; отложенные пересчёты тоже успели
     const lt = await p.evaluate(() => window.__lt);
     await c.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     console.log(`  открытие карточки при ×4: длинные задачи ${JSON.stringify(lt)} мс, всего ${lt.reduce((a, x) => a + x, 0)} мс (для сведения)`);
@@ -104,7 +104,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await st2.ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'connection', { configurable: true, get: () => ({ saveData: true, effectiveType: '4g', addEventListener() {}, removeEventListener() {} }) }));
     const p2 = await st2.open();
     await p2.waitForFunction(t => typeof requests !== 'undefined' && requests.some(r => r.title === t), `Желание 3 ${n}`, { timeout: 20000 });
-    await p2.waitForLoadState('networkidle');
+    await S.settle(p2, 10000, 1500);
     check('при экономии трафика модуль ленты заранее не грузится', await p2.evaluate(() => mode === 'home' && !window.catalogFeedV152));
     await p2.evaluate(() => navigate('catalog'));
     check('при экономии трафика лента приходит по переходу', await p2.waitForFunction(() => document.querySelector('#catalogRequests > .wcard-v152'), null, { timeout: 15000 }).then(() => true, () => false));
