@@ -880,3 +880,8 @@
 | Пункт | Статус | Что сделано |
 |---|---|---|
 | 071 | сделано | room-v161.js: новые предложения (localStorage gimmi-room-seen-v164, только номера) — класс is-new, анимация g-room-arrive 520 мс, счётчик «+N новых», вибрация 30 мс; при reduce — только подсветка. Тест arrive_v164_browser. |
+
+## J69 — 164.3.62
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 070 | сделано | Подписчик request:published (fixes-v158.js) грузит ленивый publish-frame-v164.js: Web Animations, только transform/opacity, 900 мс, первые три публикации (localStorage gimmi-pubframe-v164); при reduce — без загрузки. Тест pubframe_v164_browser. |

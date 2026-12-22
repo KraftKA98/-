@@ -19,6 +19,17 @@ gimmiCore.actions.on('offer-write-v158', el => {
   }
 });
 
+/* 164.3.62 (аудит, п. 070): «Рамка желания» после публикации — ленивый publish-frame-v164.js. Полный показ — только
+   первые три публикации на устройстве (чтобы не надоедал); при выключенных анимациях не запускается. */
+gimmiCore.hooks.on('request:published', ({ request } = {}) => {
+  const root = document.documentElement;
+  if (root.dataset.motionV64 === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let shown = 0;
+  try { shown = Number(localStorage.getItem('gimmi-pubframe-v164')) || 0; localStorage.setItem('gimmi-pubframe-v164', String(shown + 1)); } catch { return; }
+  if (shown >= 3) return;
+  gimmiCore.lazy('publish-frame-v164.js', () => window.gimmiPublishFrameV164).then(play => play(request)).catch(e => gimmiCore.report('publish_frame', 'fixes-v158', e));
+});
+
 // AUDIT-083: после публикации — поле «Хочу» пустое, в окне желания блок «Что дальше» с тремя действиями.
 gimmiCore.hooks.on('request:published', async ({ id }) => {
   try {
