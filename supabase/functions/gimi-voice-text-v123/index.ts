@@ -9,12 +9,14 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1"; // CL2-SEC-11: одна закреплённая версия во всех функциях
 import { handle } from "./voice-text-core.mjs";
 
-const ORIGINS = new Set(["https://xn--c1akap.xn--p1ai", "https://www.xn--c1akap.xn--p1ai", "https://kraftka98.github.io"]);
+// 164.3.36 (аудит, п. 095): адрес сайта в CORS — из общего списка ../_shared/cors.ts (секрет SITE_ORIGINS), не «*».
+import { ALLOWED_ORIGINS } from "../_shared/cors.ts";
+const ORIGINS = new Set(ALLOWED_ORIGINS);
 
 function cors(request: Request) {
   const origin = request.headers.get("origin") || "";
   return {
-    "Access-Control-Allow-Origin": ORIGINS.has(origin) ? origin : "https://xn--c1akap.xn--p1ai",
+    "Access-Control-Allow-Origin": ORIGINS.has(origin) ? origin : ALLOWED_ORIGINS[0],
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-region, x-supabase-api-version",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",

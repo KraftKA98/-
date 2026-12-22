@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const DIR = path.join(ROOT, 'supabase/functions');
 const lock = JSON.parse(readFileSync(path.join(DIR, 'deployed.lock.json'), 'utf8')).functions;
-const STAR_LEGACY = new Set(['gimi-data-export-v144', 'gimi-social-login-v73', 'hochu-call-ice-v38', 'hochu-delete-account-v31', 'hochu-payments-v35', 'hochu-sales-ai-v27']);
+// 164.3.36 (аудит, п. 095): «*» остался у платежей (не трогаем, пока оплата не включена) и у черновика ответа продавца.
+const STAR_LEGACY = new Set(['hochu-payments-v35', 'hochu-sales-ai-v27', 'gimi-social-login-v73', 'hochu-delete-account-v31']); // удаление аккаунта — при следующей правке функции // VK ID не подключён (п. 201) — переводится при подключении // sales-ai передаёт текст в OpenAI (п. 187) — не перевыкладываем до абзаца в Политике
 const PUBLIC = {
   'gimi-password-range-v138': 'проверка пароля по префиксу хеша (k-анонимность), данных пользователя нет',
   'hochu-share-v27': 'публичная страница-превью желания для соцсетей',
@@ -26,6 +27,11 @@ for (const n of fns) {
   const src = readFileSync(path.join(DIR, n, 'index.ts'), 'utf8');
   const star = /Access-Control-Allow-Origin['"]?\s*:\s*['"]\*['"]/.test(src);
   check(`${n}: CORS «*» только у прежних функций`, !star || STAR_LEGACY.has(n), 'используйте ../_shared/cors.ts');
+  // 164.3.36 (п. 095): адреса сайта для CORS — только из ../_shared/cors.ts, без своих списков в функции.
+  const ownList = /new Set\(\s*\[\s*['"]https:\/\//.test(src) || /Access-Control-Allow-Origin['"]?\s*:\s*[^,}]*['"]https:\/\//.test(src);
+  // Свой список (тот же, что в общем) пока у двух функций с большими зависимостями — переводятся при следующей выкладке.
+  const OWN_LIST_LEGACY = new Set(['gimi-image-check-v116', 'gimi-photo-auth-v147']);
+  check(`${n}: CORS без своего списка адресов сайта`, !ownList || OWN_LIST_LEGACY.has(n), 'берите ALLOWED_ORIGINS или cors() из ../_shared/cors.ts');
   const deployed = Object.prototype.hasOwnProperty.call(lock, n);
   check(`${n}: записана в deployed.lock.json или помечена как не развёрнутая`, deployed || NOT_DEPLOYED.has(n));
   const open = deployed ? lock[n].verify_jwt === false : true;

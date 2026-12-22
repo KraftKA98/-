@@ -16,9 +16,10 @@
       "ezbr_sha256": "b7458c46a9d9c0d100d38f49e7539b8e34acc1399ff94b25fe89c3f67bb186a3"
     },
     "gimi-data-export-v144": {
-      "version": 1,
+      "version": 2,
       "verify_jwt": false,
-      "ezbr_sha256": "e34ae332c60995ed49b4d24212ed08edce3cda4933d5e8ff7aea1e60edb9f626"
+      "ezbr_sha256": "e3fcce0440fa7fd2ccc1437c5424d47d5749620f7d8447c228222cf66dc45a33",
+      "note": "164.3.36 (п. 095): CORS из ../_shared/cors.ts; выложена 22.12.2026"
     },
     "gimi-go-v148": {
       "version": 2,
@@ -31,10 +32,10 @@
       "ezbr_sha256": "a30fc13759ccca8de429ecd53cbbf5c4310428e45ad27efd3878f2644aa94bfb"
     },
     "gimi-password-range-v138": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "ezbr_sha256": "cc5c8ec470b241d5fc02000451f92821d3fadc3c4a2ecfda3714986f379f816e",
-      "note": "158.2.0 (AUDIT-028): CORS для гими.рф, www и GitHub Pages; выложена 19.12.2026"
+      "ezbr_sha256": "9cbeb9f48ce8dbd7ff9950c7b7886ff19097cf96dcad546a7e106490f809f653",
+      "note": "164.3.36 (п. 095): CORS из ../_shared/cors.ts; выложена 22.12.2026"
     },
     "gimi-photo-auth-v147": {
       "version": 3,
@@ -74,9 +75,10 @@
       "ezbr_sha256": "5169cb7541faa5bc15378d274dc5b120cff948fc537f215e86e05d8a64636120"
     },
     "hochu-call-ice-v38": {
-      "version": 1,
+      "version": 2,
       "verify_jwt": false,
-      "ezbr_sha256": "11a632ee489b11a2b9125917a587d88a44c82c1abd554bbf8c5351de86f8fe1e"
+      "ezbr_sha256": "8613e145260ac37e6253eb020d126a920044ea6b038fe79fdcf2ced18bee2c02",
+      "note": "164.3.36 (п. 095): CORS из ../_shared/cors.ts; выложена 22.12.2026"
     },
     "hochu-delete-account-v31": {
       "version": 3,
