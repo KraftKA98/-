@@ -49,9 +49,9 @@ function showLoadFailureV601(message,bootstrap=false){
  const count=$('homeFeedCountV231');if(count)count.textContent=requests.length?'Показаны ранее загруженные желания':'Не удалось загрузить желания';
 }
 function clearLoadFailureV601(){feedLoadErrorV601=null;document.querySelectorAll('[data-load-failure-v601]').forEach(n=>n.remove())}
-function refreshSingleFlightV601(){
+function refreshSingleFlightV601(){ // п. 114: refresh:done — один раз на проход
  const current=accountStampV29();
- if(refreshFlightV601&&refreshFlightV601.stamp===current)return refreshFlightV601.promise;
+ if(refreshFlightV601&&refreshFlightV601.stamp===current)return refreshFlightV601.done;
  if(refreshFlightV601)refreshFlightV601.active=false;
  const run={stamp:current,active:true,promise:null};refreshFlightV601=run;
  // Assign the promise before starting: auth events cannot create a second same-account run.
@@ -67,5 +67,6 @@ function refreshSingleFlightV601(){
    }
   }
  }).finally(()=>{run.active=false;if(refreshFlightV601===run)refreshFlightV601=null});
- return run.promise;
+ run.done=run.promise.then(async result=>{await gimmiCore.hooks.runAsync('refresh:done',{result,stamp:current});return result});
+ return run.done;
 }
