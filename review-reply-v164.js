@@ -5,7 +5,7 @@
   gimmiCore.style(
     'review-reply-v164',
     `@layer components{
-    .review-reply-v164{margin:10px 0 0;padding:10px 12px;border-left:3px solid #86a58c;border-radius:0 var(--g-radius-md,14px) var(--g-radius-md,14px) 0;background:#edf3ea}
+    .review-reply-v164{margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--g-sage,#86a58c);border-radius:0 var(--g-radius-md,14px) var(--g-radius-md,14px) 0;background:var(--g-soft,#edf3ea)}
     .review-reply-v164 b{display:block;font-size:13px;font-weight:600}
     .review-reply-v164 p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
     .review-reply-form-v164{display:grid;gap:8px;margin:10px 0 0}

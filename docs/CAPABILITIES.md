@@ -44,4 +44,5 @@
 | Ссылка на Политику обработки персональных данных в форме (новая вкладка, ввод не теряется) | `gimmiCore.pdNote()` → `.g-pd-note` (ui-kit) | — | `docs_v164_browser.cjs` |
 | Черновики на устройстве: чтение, запись, удаление; стереть тексты и фото черновиков аккаунта | `gimmiCore.drafts.read/write/remove/keys/forgetAccount` (core-helpers-v156.js) | — | `drafts_v164_browser.cjs` |
 | Профиль → «Документы и правила»: все документы списком | пункт `docs164()` в `pure-v153.js`, список — ленивый `docs-v164.js` (`gimmiDocsV164`), стили `.pdocs-v164` — отложенный `law-v164.css` | — | `docs_v164_browser.cjs` |
+| Тёмная тема: тёмные пары цветов для любых новых стилей (писать отдельные тёмные правила не нужно) | сборка, `scripts/dark-theme-v164.mjs`; выбор — `gimi-theme-v78` | — | `dark_v164_test.mjs` |
 | Прямая ссылка на каталог | `./?go=catalog` (`fixes-v158.js`) | — | `catalog_v152_browser.cjs` |

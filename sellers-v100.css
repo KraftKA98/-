@@ -65,7 +65,7 @@
 }
 @media(prefers-reduced-motion:reduce){.s-card-v100,.s-chip-v100{transition:none}}
 /* Тёмный экран: крупные тёмные блоки возвращаются к своему цвету, как на остальных страницах. */
-html[data-theme-v78="dark"] .s-steps-v100 li::before,html[data-theme-v78="dark"] .s-chip-v100[aria-pressed="true"]{filter:invert(1) hue-rotate(180deg)}
+
 
 /* Гимми 101: регистрация продавца — выбор «кто продаёт» двумя карточками. */
 .seller-type-v101{display:grid;gap:8px}

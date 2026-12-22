@@ -13,6 +13,9 @@
   const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400l1.400-1.400M17 7l1.400-1.400"/></svg>';
   function apply(dark) {
     if (dark) root.dataset.themeV78 = 'dark'; else delete root.dataset.themeV78;
+    // 164.3.57 (п. 002): файл тёмной темы включается сразу, без ожидания настройки системы.
+    const sheet = document.querySelector('link[data-dark-v164]');
+    if (sheet && dark) sheet.media = 'all';
     button.setAttribute('aria-pressed', String(dark));
     button.setAttribute('aria-label', dark ? 'Светлый экран' : 'Тёмный экран');
     button.title = dark ? 'Светлый экран' : 'Тёмный экран';
