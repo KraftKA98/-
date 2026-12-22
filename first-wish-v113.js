@@ -9,7 +9,6 @@
   const overlayOpen = () => !!document.getElementById('overlay')?.classList.contains('show');
   const heroInput = () => document.getElementById('wishInputV64');
 
-  // 164.3.53 (п. 301): хранение — через общее gimmiCore.drafts, ключ прежний.
   function read() {
     const draft = gimmiCore.drafts.read(KEY);
     if (!draft) return null;

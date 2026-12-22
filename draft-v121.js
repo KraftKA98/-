@@ -26,7 +26,6 @@
   let memory = null, memoryFiles = [], storageFailed = false, photosFailed = false;
   const valid = draft => !!draft && draft.v === 1 && typeof draft.id === 'string' && /^[0-9a-f-]{36}$/i.test(draft.id) && draft.fields && typeof draft.fields === 'object'
     && Date.now() - Number(draft.updated) < TTL && Date.now() - Number(draft.updated) > -60000;
-  // 164.3.53 (п. 301): хранение — через общее gimmiCore.drafts, ключ прежний.
   function read() {
     const draft = gimmiCore.drafts.read(KEY);
     if (draft) { if (valid(draft)) return draft; gimmiCore.drafts.remove(KEY); forgetPhotos(); }
