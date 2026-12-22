@@ -1,7 +1,7 @@
 // «Позовите на следующую» от начала до конца: участник и организатор, локальная тестовая база, штатные уведомления (public.notifications).
 // Запуск: bash supabase/tests/reset_local_db.sh && node supabase/tests/meet_next_v107_e2e.mjs
 import { execFileSync } from 'node:child_process';
-const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: process.env.PGDATABASE || 'gimi_test' };
+const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: process.env.STAND_DB || process.env.PGDATABASE || 'gimi_test' };
 const q = t => "'" + String(t).replace(/'/g, "''") + "'";
 const psql = sql => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const as = uid => uid ? `set role authenticated; select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: uid }))}, false);` : 'set role anon;';

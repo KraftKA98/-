@@ -1,6 +1,6 @@
 // Серверные проверки «Хочу такое же» на локальной тестовой базе.
 import { execFileSync } from 'node:child_process';
-const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: 'gimi_test' };
+const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: process.env.STAND_DB || 'gimi_test' };
 const q = text => "'" + String(text).replace(/'/g, "''") + "'";
 const psql = sql => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const admin = psql;

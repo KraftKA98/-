@@ -1,7 +1,7 @@
 // Серверная проверка чисел: желания и предложения — на полной копии базы (gimi_full), встречи и аванс — на gimi_test. Только вымышленные данные.
 import { execFileSync } from 'node:child_process';
 const q = t => "'" + String(t).replace(/'/g, "''") + "'";
-const mk = db => { const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: db };
+const mk = db => { const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: process.env.STAND_DB || db }; // 164.3.37: в CI — база набора
   const admin = sql => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const run = (uid, sql) => { try { return { ok: true, out: admin(`set role authenticated; select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: uid, role: 'authenticated' }))}, false); ${sql};`).split('\n').slice(1).join('\n') }; } catch (e) { return { ok: false, err: String(e.stderr || e).replace(/^.*?ERROR:\s*/s, '').split('\n')[0] }; } };
   return { admin, run }; };
