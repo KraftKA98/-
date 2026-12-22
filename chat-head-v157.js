@@ -3,22 +3,29 @@
 (() => {
   const box = document.getElementById('modal');
   if (!box) return;
-  const names = new Map(), speed = new Map();
+  const names = new Map(),
+    speed = new Map();
   async function paint() {
     const form = box.querySelector('form.chat-composer[data-recover^="chat-offer-"]');
     const title = document.getElementById('dialogTitleV138');
     if (!form || !title || title.dataset.chatHeadV157 || typeof user === 'undefined' || !user) return;
     const id = form.dataset.recover.slice('chat-offer-'.length);
-    const offer = (typeof offers !== 'undefined' ? offers : []).find((x) => x.id === id);
+    const offer = (typeof offers !== 'undefined' ? offers : []).find(x => x.id === id);
     if (!offer) return;
-    const wish = (typeof requests !== 'undefined' ? requests : []).find((x) => x.id === offer.request_id);
-    const mine = offer.seller_id === user.id, other = mine ? wish?.buyer_id : offer.seller_id;
+    const wish = (typeof requests !== 'undefined' ? requests : []).find(x => x.id === offer.request_id);
+    const mine = offer.seller_id === user.id,
+      other = mine ? wish?.buyer_id : offer.seller_id;
     if (!other) return;
     title.dataset.chatHeadV157 = '1';
     let name = names.get(other);
     if (name === undefined) {
-      try { const res = await db.rpc('gimmi_public_profile_v157', { p_user_id: other }); name = res?.data?.display_name || ''; }
-      catch (e) { name = ''; gimmiCore.report('chat-head', 'chat-head-v157', e); }
+      try {
+        const res = await db.rpc('gimmi_public_profile_v157', { p_user_id: other });
+        name = res?.data?.display_name || '';
+      } catch (e) {
+        name = '';
+        gimmiCore.report('chat-head', 'chat-head-v157', e);
+      }
       names.set(other, name);
     }
     if (!title.isConnected || !box.contains(form)) return;
@@ -30,8 +37,14 @@
     if (!mine) {
       let min = speed.get(other);
       if (min === undefined) {
-        try { min = (await gimmiCore.rpc('gimmi_person_v157', { p_user_id: other }, { module: 'chat-head-v157' }))?.response_min ?? null; }
-        catch (e) { min = null; gimmiCore.report('chat-speed', 'chat-head-v157', e); }
+        try {
+          min =
+            (await gimmiCore.rpc('gimmi_person_v157', { p_user_id: other }, { module: 'chat-head-v157' }))
+              ?.response_min ?? null;
+        } catch (e) {
+          min = null;
+          gimmiCore.report('chat-speed', 'chat-head-v157', e);
+        }
         speed.set(other, min);
       }
       const text = typeof responseTextV157 === 'function' ? responseTextV157(min) : '';
@@ -47,19 +60,29 @@
     const scroll = box.querySelector('.chat-scroll');
     if (scroll && !box.querySelector('.chat-pin-v157')) {
       const pin = document.createElement('button');
-      pin.type = 'button'; pin.className = 'chat-pin-v157'; pin.dataset.action = 'chat-pin';
+      pin.type = 'button';
+      pin.className = 'chat-pin-v157';
+      pin.dataset.action = 'chat-pin';
       pin.innerHTML = gimmiCore.html`<span>${wish?.title || 'Предложение'}</span><b>${typeof money === 'function' ? money(offer.price) : offer.price + ' ₽'}</b>`;
       pin.setAttribute('aria-label', 'Показать предложение целиком');
       scroll.before(pin);
     }
     if (!form.previousElementSibling?.classList.contains('chat-chips-v157')) {
       const row = document.createElement('div');
-      row.className = 'chat-chips-v157'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Быстрые фразы');
-      row.innerHTML = (mine ? CHIPS_SELLER : CHIPS_BUYER).map(t => gimmiCore.html`<button type="button" class="chip" data-action="chat-chip" data-text="${t}">${t}</button>`).join('');
+      row.className = 'chat-chips-v157';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', 'Быстрые фразы');
+      row.innerHTML = (mine ? CHIPS_SELLER : CHIPS_BUYER)
+        .map(
+          t => gimmiCore.html`<button type="button" class="chip" data-action="chat-chip" data-text="${t}">${t}</button>`
+        )
+        .join('');
       form.before(row);
     }
   }
-  gimmiCore.actions.on('chat-pin', () => box.querySelector('.chat-offer-summary')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  gimmiCore.actions.on('chat-pin', () =>
+    box.querySelector('.chat-offer-summary')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  );
   gimmiCore.actions.on('chat-chip', el => {
     const field = box.querySelector('form.chat-composer textarea[name=body]');
     if (!field) return;
@@ -67,36 +90,50 @@
     field.dispatchEvent(new Event('input', { bubbles: true }));
     field.focus();
   });
-  new MutationObserver(() => { paint().catch((e) => gimmiCore.report('chat-head', 'chat-head-v157', e)); }).observe(box, { childList: true });
+  new MutationObserver(() => {
+    paint().catch(e => gimmiCore.report('chat-head', 'chat-head-v157', e));
+  }).observe(box, { childList: true });
 
   /* ГИММИ 158 (AUDIT-037): список «По предложениям» — как в мессенджере: собеседник и его роль, время,
      желание и цена мелко, последняя реплика. Сверху — переписки с последними сообщениями. */
   let inboxSeq = 0;
-  const when = (iso) => {
-    const d = new Date(iso); if (Number.isNaN(d.getTime())) return '';
+  const when = iso => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
     const today = new Date().toDateString() === d.toDateString();
-    return d.toLocaleString('ru-RU', today ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit' });
+    return d.toLocaleString(
+      'ru-RU',
+      today ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit' }
+    );
   };
   gimmiCore.hooks.on('inbox:rendered', async ({ offers: list } = {}) => {
     const host = document.getElementById('chatList');
     if (!host || !Array.isArray(list) || !list.length || typeof user === 'undefined' || !user) return;
-    const seq = ++inboxSeq, me = user.id;
+    const seq = ++inboxSeq,
+      me = user.id;
     const { data, error } = await db.rpc('gimmi_offer_threads_v158');
-    if (error) { gimmiCore.report('inbox-threads', 'chat-head-v157', error); return; }
+    if (error) {
+      gimmiCore.report('inbox-threads', 'chat-head-v157', error);
+      return;
+    }
     if (seq !== inboxSeq || !user || user.id !== me || !host.isConnected) return;
-    const byId = new Map((Array.isArray(data) ? data : []).map((t) => [t.offer_id, t]));
-    const shown = new Set(list.map((o) => o.id));
-    const order = [...byId.keys()].filter((id) => shown.has(id)).concat(list.map((o) => o.id).filter((id) => !byId.has(id)));
-    const rows = order.map((id) => {
-      const o = list.find((x) => x.id === id), t = byId.get(id) || {};
-      const wish = (typeof requests !== 'undefined' ? requests : []).find((r) => r.id === o.request_id);
+    const byId = new Map((Array.isArray(data) ? data : []).map(t => [t.offer_id, t]));
+    const shown = new Set(list.map(o => o.id));
+    const order = [...byId.keys()].filter(id => shown.has(id)).concat(list.map(o => o.id).filter(id => !byId.has(id)));
+    const rows = order.map(id => {
+      const o = list.find(x => x.id === id),
+        t = byId.get(id) || {};
+      const wish = (typeof requests !== 'undefined' ? requests : []).find(r => r.id === o.request_id);
       const sellerSide = t.my_role ? t.my_role === 'seller' : o.seller_id === me;
-      const role = sellerSide ? 'покупатель' : 'продавец', name = t.other_name || (sellerSide ? 'Покупатель' : 'Продавец');
+      const role = sellerSide ? 'покупатель' : 'продавец',
+        name = t.other_name || (sellerSide ? 'Покупатель' : 'Продавец');
       const price = typeof money === 'function' ? money(o.price) : o.price + ' ₽';
       const last = t.last_body ? (t.last_mine ? 'Ты: ' : '') + t.last_body : 'Сообщений пока нет';
       return gimmiCore.html`<button type="button" class="inbox-row-v158" data-action="open-offer-chat-v158" data-id="${id}"><span class="inbox-av-v158" aria-hidden="true">${name.trim().charAt(0).toUpperCase()}</span><span class="inbox-body-v158"><span class="inbox-top-v158"><b>${name}</b><span class="small muted">${role}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${when(t.last_at)}</time>` : ''}</span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span></span></button>`;
     });
     host.innerHTML = gimmiCore.html`<div class="inbox-list-v158">${rows}</div>`.toString();
   });
-  gimmiCore.actions.on('open-offer-chat-v158', (el) => { if (typeof openChat === 'function') openChat(el.dataset.id); });
+  gimmiCore.actions.on('open-offer-chat-v158', el => {
+    if (typeof openChat === 'function') openChat(el.dataset.id);
+  });
 })();

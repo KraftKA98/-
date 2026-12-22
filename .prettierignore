@@ -1,0 +1,8 @@
+# Собранные и сторонние файлы
+bundle-*
+lazy/
+vendor/
+index.html
+# Файлы данных: build.mjs читает их как JSON после « = » — форматирование ломает сборку
+car-model-data.js
+phone-model-data.js

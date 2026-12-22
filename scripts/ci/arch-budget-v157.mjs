@@ -63,6 +63,8 @@ const now = {
   inlineFontSize: [index, ...js.map(f => read(f))].reduce((n, t) => n + (t.match(/style=\\?["'][^"']*font-size/g) || []).length, 0),
   // Аудит, п. 103: число разных функций базы с номером версии в имени, которые вызывает клиент, не растёт.
   versionedRpc: new Set([index, ...sources.map(([, t]) => t)].flatMap(t => [...t.matchAll(/\b[rR]pc\(\s*['"]([a-z0-9_]+_v\d+)['"]/g)].map(m => m[1]))).size,
+  // 164.3.56 (аудит, п. 106): строки длиннее 400 знаков в исходниках (функции, записанные в одну строку). Только уменьшаются.
+  longLines: sources.reduce((n, [, t]) => n + t.split('\n').filter(l => l.length > 400).length, 0),
   // 164.3.51 (аудит, п. 025): скругления — только ступени --g-radius-sm/md/lg, круг и «таблетка»; мелкие детали до 5 px допустимы.
   radiusOffScale: [...css.map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + [...t.matchAll(/border(?:-(?:top|bottom)-(?:left|right))?-radius\s*:\s*([^;}!"'`]+)/g)].filter(m => (m[1].replace(/var\([^)]*\)/g, '').match(/(\d+(?:\.\d+)?)(?:px|pt)/g) || []).some(v => { const x = parseFloat(v); return x > 5 && x < 40; })).length, 0),
   emojiInTemplates: sources.filter(([f]) => !/^(ui-icons|categories)\.js$/.test(f)).reduce((n, [, t]) => n + (strip(t).match(/\p{Extended_Pictographic}/gu) || []).length, 0)
