@@ -5,7 +5,7 @@
 #home .paths-v149 .home-paths-v32 .home-path-v32{
  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;grid-column:auto;align-items:start;justify-items:start;
  gap:5px;min-width:0;width:100%;height:auto;min-height:0;padding:15px;margin:0;text-align:left;
- border-radius:19px;box-shadow:0 3px 12px #132a1810;white-space:normal;
+ border-radius:var(--g-radius-lg,20px);box-shadow:0 3px 12px #132a1810;white-space:normal;
 }
 #home .paths-v149 :is(.home-line-v56,.seller-entry-icon-v35){display:flex;grid-row:auto;margin:0;width:23px;height:23px;padding:0;background:none}
 #home .paths-v149 svg{width:23px;height:23px}
@@ -17,7 +17,7 @@
 #home .paths-v149 .seller-entry-v35{margin:12px 0 0}
 #home .paths-v149 .seller-entry-v35 .action-seller{
  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:13px;
- padding:14px 18px;border-radius:19px;text-align:left;white-space:normal
+ padding:14px 18px;border-radius:var(--g-radius-lg,20px);text-align:left;white-space:normal
 }
 #home .paths-v149 .seller-entry-v35 .action-seller small{margin-top:3px}
 @media(min-width:820px){

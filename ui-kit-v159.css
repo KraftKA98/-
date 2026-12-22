@@ -21,12 +21,12 @@
   /* 164.3.23 (аудит, п. 008): системные элементы форм в стиле ГИММИ.
      Кнопка поля файла — как мягкая кнопка библиотеки; флажки и переключатели — основной зелёный. */
   input[type=file]{max-width:100%;font-size:14px;color:var(--g-ink)}
-  input[type=file]::file-selector-button{margin:0 12px 0 0;padding:10px 16px;min-height:44px;border:1px solid var(--g-line-warm,var(--g-moss));border-radius:14px;background:var(--g-moss);color:var(--g-green);font:inherit;font-weight:600;cursor:pointer}
+  input[type=file]::file-selector-button{margin:0 12px 0 0;padding:10px 16px;min-height:44px;border:1px solid var(--g-line-warm,var(--g-moss));border-radius:var(--g-radius-md,14px);background:var(--g-moss);color:var(--g-green);font:inherit;font-weight:600;cursor:pointer}
   input[type=file]:hover::file-selector-button{background:var(--g-soft,var(--g-moss))}
-  input[type=file]:focus-visible{outline:2px solid var(--g-green);outline-offset:3px;border-radius:14px}
+  input[type=file]:focus-visible{outline:2px solid var(--g-green);outline-offset:3px;border-radius:var(--g-radius-md,14px)}
   :is(input[type=checkbox],input[type=radio]){accent-color:var(--g-green)}
   /* Поле файла без системной кнопки: подпись «Добавить фото», само поле прозрачное поверх неё — доступно с клавиатуры и читается по aria-label */
-  .g-file{position:relative;display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 10px;max-width:100%;min-height:44px;padding:10px 16px;border:1px solid var(--g-line-warm);border-radius:14px;background:var(--g-moss);color:var(--g-green);font-weight:600;cursor:pointer}
+  .g-file{position:relative;display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 10px;max-width:100%;min-height:44px;padding:10px 16px;border:1px solid var(--g-line-warm);border-radius:var(--g-radius-md,14px);background:var(--g-moss);color:var(--g-green);font-weight:600;cursor:pointer}
   .g-file:hover{background:var(--g-soft)}
   .g-file>input[type=file]{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
   .g-file:focus-within{outline:2px solid var(--g-green);outline-offset:3px}
@@ -42,7 +42,7 @@
 
   /* Кнопка: primary / secondary / ghost / danger × S 36 / M 44 / L 52 */
   .g-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:var(--g-h-m);padding:0 18px;
-    border:1px solid transparent;border-radius:var(--g-radius-md);background:var(--g-soft);color:var(--g-green);font:inherit;font-size:var(--fs-16);
+    border:1px solid transparent;border-radius:var(--g-radius-md,14px);background:var(--g-soft);color:var(--g-green);font:inherit;font-size:var(--fs-16);
     font-weight:var(--fw-semi);line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;white-space:nowrap;
     transition:background-color var(--motion-fast) ease,border-color var(--motion-fast) ease,box-shadow var(--motion-fast) ease}
   .g-btn:focus-visible,.g-icon-btn:focus-visible,.g-chip:focus-visible,.g-seg>button:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
@@ -58,24 +58,24 @@
   .g-btn--l{min-height:var(--g-h-l);padding:0 24px}
   .g-btn--block{display:flex;width:100%}
   .g-icon-btn{display:inline-grid;place-items:center;box-sizing:border-box;width:var(--g-h-m);height:var(--g-h-m);padding:0;border:1px solid transparent;
-    border-radius:var(--g-radius-md);background:transparent;color:var(--g-green);font:inherit;font-size:var(--fs-18);cursor:pointer}
+    border-radius:var(--g-radius-md,14px);background:transparent;color:var(--g-green);font:inherit;font-size:var(--fs-18);cursor:pointer}
   .g-icon-btn:hover{background:var(--g-soft)}
 
   /* Чип: фильтр (нажимается) и статус (только показывает) */
   .g-chip{display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;min-height:var(--g-h-s);padding:0 14px;border:1px solid var(--g-line);
-    border-radius:var(--g-radius-pill);background:var(--g-surface);color:var(--g-green);font:inherit;font-size:var(--fs-14);font-weight:var(--fw-semi);
+    border-radius:var(--g-radius-pill,999px);background:var(--g-surface);color:var(--g-green);font:inherit;font-size:var(--fs-14);font-weight:var(--fw-semi);
     white-space:nowrap;cursor:pointer}
   .g-chip[aria-pressed=true],.g-chip.is-on{background:var(--g-pine);border-color:var(--g-pine);color:#fff}
   .g-chip--status{min-height:28px;padding:0 10px;cursor:default;background:var(--g-moss);border-color:transparent;font-size:var(--fs-13)}
 
   /* Значок-счётчик и метка */
-  .g-badge{display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:0 8px;border-radius:var(--g-radius-pill);background:var(--g-moss);
+  .g-badge{display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:0 8px;border-radius:var(--g-radius-pill,999px);background:var(--g-moss);
     color:var(--g-green);font-size:var(--fs-13);font-weight:var(--fw-semi);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
   .g-badge--warn{background:#f6ecd6;color:#6b4e12}
   .g-badge--danger{background:var(--g-danger-soft);color:var(--g-danger)}
 
   /* Карточка: желание, предложение, человек, строка списка */
-  .g-card{box-sizing:border-box;padding:var(--g-space-4);border:1px solid var(--g-line);border-radius:var(--g-radius-lg);background:var(--g-paper);
+  .g-card{box-sizing:border-box;padding:var(--g-space-4);border:1px solid var(--g-line);border-radius:var(--g-radius-lg,20px);background:var(--g-paper);
     box-shadow:var(--g-shadow-1);color:var(--g-ink)}
   .g-card--flat{box-shadow:none}
   .g-card--row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px var(--g-space-4)}
@@ -84,7 +84,7 @@
 
   /* Плашка-сообщение */
   .g-banner{display:flex;gap:12px;align-items:flex-start;box-sizing:border-box;padding:12px var(--g-space-4);border:1px solid var(--g-sage-soft);
-    border-radius:var(--g-radius-md);background:var(--g-soft);color:var(--g-ink);font-size:var(--fs-14);line-height:var(--lh-text)}
+    border-radius:var(--g-radius-md,14px);background:var(--g-soft);color:var(--g-ink);font-size:var(--fs-14);line-height:var(--lh-text)}
   .g-banner--warn{background:#fbf4e4;border-color:#ead6a6}
   .g-banner--danger{background:var(--g-danger-soft);border-color:#f2c4be}
 
@@ -96,9 +96,9 @@
   /* Поле ввода и сегменты (вкладки, помещающиеся в 320 px) */
   .g-field{display:grid;gap:6px;font-size:var(--fs-14);font-weight:var(--fw-semi);color:var(--g-ink)}
   .g-field :is(input,select,textarea){box-sizing:border-box;width:100%;min-height:var(--g-h-m);padding:10px 14px;border:1px solid var(--g-line);
-    border-radius:var(--g-radius-md);background:var(--g-surface);color:var(--g-ink);font:inherit;font-size:var(--fs-16);font-weight:var(--fw-regular)}
-  .g-seg{display:flex;gap:4px;padding:4px;border-radius:var(--g-radius-md);background:var(--g-mist)}
-  .g-seg>button{flex:1 1 0;min-width:0;min-height:var(--g-h-s);padding:0 8px;border:0;border-radius:10px;background:transparent;color:var(--g-muted);
+    border-radius:var(--g-radius-md,14px);background:var(--g-surface);color:var(--g-ink);font:inherit;font-size:var(--fs-16);font-weight:var(--fw-regular)}
+  .g-seg{display:flex;gap:4px;padding:4px;border-radius:var(--g-radius-md,14px);background:var(--g-mist)}
+  .g-seg>button{flex:1 1 0;min-width:0;min-height:var(--g-h-s);padding:0 8px;border:0;border-radius:var(--g-radius-sm,10px);background:transparent;color:var(--g-muted);
     font:inherit;font-size:var(--fs-14);font-weight:var(--fw-semi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
   .g-seg>button[aria-selected=true]{background:var(--g-surface);color:var(--g-green);box-shadow:var(--g-shadow-1)}
 
@@ -108,11 +108,11 @@
   .g-rec-entry button{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;margin-left:auto;padding:0;border:0;border-radius:50%;
     background:transparent;color:var(--g-muted);font:inherit;font-size:var(--fs-18);line-height:1;cursor:pointer}
   .g-rec-entry button:hover{background:var(--g-soft)}
-  .g-rec-entry :is(a,button):focus-visible{outline:2px solid var(--g-green);outline-offset:2px;border-radius:6px}
+  .g-rec-entry :is(a,button):focus-visible{outline:2px solid var(--g-green);outline-offset:2px;border-radius:var(--g-radius-sm,10px)}
 
   /* Одна заглушка загрузки вместо пяти (shimmer-v64, skel-v152, dm-shim-v151, trustShimmer151, biz-skel-v151):
      форма и размер прежние, цвет и движение — общие. */
-  .g-skel{display:block;min-height:14px;border-radius:8px}
+  .g-skel{display:block;min-height:14px;border-radius:var(--g-radius-sm,10px)}
   :is(.g-skel,.loader:not(:has(*)),.request-cover:has(>img[hidden]),.request-cover:has(>img:not([src])),.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){
     background:linear-gradient(100deg,var(--g-mist) 20%,var(--g-milk) 40%,var(--g-mist) 60%) 0 0/220% 100%;animation:g-skel 1.4s linear infinite}
   html[data-motion-v64=off] :is(.g-skel,.loader,.request-cover,.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){animation:none}

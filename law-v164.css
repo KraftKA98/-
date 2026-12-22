@@ -19,7 +19,7 @@
   .pdocs-group-v164 a>span{flex:1;min-width:0}
   .pdocs-group-v164 small{display:block;font-size:var(--fs-13);color:var(--g-muted)}
   .pdocs-group-v164 a:hover{color:var(--g-green)}
-  .pdocs-group-v164 a:focus-visible{outline:2px solid var(--g-green);outline-offset:2px;border-radius:8px}
+  .pdocs-group-v164 a:focus-visible{outline:2px solid var(--g-green);outline-offset:2px;border-radius:var(--g-radius-sm,10px)}
   @media (prefers-reduced-motion:reduce){.pdocs-go-v164{transition:none}}
   html[data-motion-v64=off] .pdocs-go-v164{transition:none}
 }

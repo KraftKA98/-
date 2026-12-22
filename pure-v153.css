@@ -22,7 +22,7 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 #catalog .wish-budget{min-width:0;max-width:100%;overflow-wrap:anywhere}
 #catalog .wish-budget b{white-space:normal;font-variant-numeric:tabular-nums}
 #catalog .price-tools153,.actions153{display:flex;gap:var(--s1);align-items:center;flex-wrap:wrap}
-#catalog .price-tools153 button{position:static;display:grid;place-items:center;min-width:44px;height:44px;background:var(--mist);border:none;border-radius:14px;color:var(--pine);cursor:pointer}
+#catalog .price-tools153 button{position:static;display:grid;place-items:center;min-width:44px;height:44px;background:var(--mist);border:none;border-radius:var(--g-radius-md,14px);color:var(--pine);cursor:pointer}
 #catalog .price-tools153 button span{background:none;box-shadow:none}
 #catalog .wmid-v152{flex-wrap:wrap;gap:var(--s1)}
 #catalog .wchance-v152 summary{min-height:44px;white-space:normal;gap:6px}
@@ -59,7 +59,7 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 .achievement153 svg{width:28px;height:28px;fill:var(--sage)}
 .achievement153.won{color:var(--pine)}
 .achievement153.won svg{fill:var(--gold)}
-.offer-summary-v50{font-variant-numeric:tabular-nums;background:var(--mist);color:var(--ink);border-radius:16px}
+.offer-summary-v50{font-variant-numeric:tabular-nums;background:var(--mist);color:var(--ink);border-radius:var(--g-radius-md,14px)}
 .detailed-offer .offer-summary-total-v50 strong{letter-spacing:-.025em;font-size:22px}@media (min-width:560px){.detailed-offer .offer-summary-total-v50 strong{font-size:28px}}
 .detailed-offer .offer-info-v34 summary{padding-block:10px}
 
