@@ -36,7 +36,7 @@ const consistent = () => num(`select count(*) from gimi_v126_private.ideas i whe
 const used = (uid, kind) => num(`select coalesce(sum(used), 0) from gimi_launch_private.rate_windows where actor = ${q(uid)} and kind = ${q(kind)}`);
 const fill = (uid, kind, seconds, cap) => admin(`insert into gimi_launch_private.rate_windows (actor, kind, window_at, seconds, used) values (${q(uid)}, ${q(kind)}, to_timestamp(floor(extract(epoch from clock_timestamp()) / ${seconds}) * ${seconds}), ${seconds}, ${cap}) on conflict (actor, kind, seconds, window_at) do update set used = excluded.used`);
 const notes = (uid, like = 'Идеи для ГИММИ%') => JSON.parse(admin(`select coalesce(jsonb_agg(to_jsonb(n) order by n.created_at), '[]'::jsonb) from public.notifications n where recipient_id = ${q(uid)} and title like ${q(like)}`));
-const needLogin = r => r?.code === '42501' && /Войдите/.test(r.error || '');
+const needLogin = r => r?.code === '42501' && /Войди/.test(r.error || '');
 const forbidden = r => r?.code === '42501';
 const gone = r => /Идея недоступна/.test(r?.error || '');
 const invalid = (r, text) => r?.code === '22023' && (!text || text.test(r.error || ''));
@@ -109,7 +109,7 @@ const crowd = Array.from({ length: 8 }, (_, n) => user('crowd' + n));
     && num(`select count(*) from gimi_v126_private.ideas where title_key = gimi_v126_private.title_key(${q(T3)})`) === 1, race.map(r => r.error || [r.created, r.reason]));
   const third3 = make(author, `Третья идея автора за сутки ${mark}`);
   const fourth = make(author, `Четвёртая идея автора за сутки ${mark}`);
-  check('четвёртая идея за сутки отклоняется с понятным текстом и сроком', third3.created === true && fourth.code === 'P0001' && /не больше 3 идей за сутки\. Повторите (примерно через \d+ (ч|мин)\.|через минуту\.)/.test(fourth.error || '')
+  check('четвёртая идея за сутки отклоняется с понятным текстом и сроком', third3.created === true && fourth.code === 'P0001' && /не больше 3 идей за сутки\. Повтори (примерно через \d+ (ч|мин)\.|через минуту\.)/.test(fourth.error || '')
     && num(`select count(*) from gimi_v126_private.ideas where author_id = ${q(author)}`) === 3, fourth);
   const quotaAfter = quota(author);
   check('идеи не расходуют лимит желаний и не создают желаний', Number.isFinite(Number(quotaBefore.used)) && Number(quotaAfter.used) === Number(quotaBefore.used) && Number(quotaAfter.remaining) === Number(quotaBefore.remaining)
@@ -120,19 +120,19 @@ const crowd = Array.from({ length: 8 }, (_, n) => user('crowd' + n));
   calm();
   const before3 = num('select count(*) from gimi_v126_private.ideas');
   const refuse = (name, title, description, pattern) => { const r = make(third, title, description); check(name, r.code === '22023' && pattern.test(r.error || ''), r); };
-  refuse('телефон в описании', `Связь с автором идеи ${mark}`, 'Позвоните мне, расскажу подробнее: +7 (912) 345-67-89, после шести вечера.', /Уберите номер телефона из описания/);
-  refuse('телефон в названии', '8 912 345 67 89 звоните по идее', DESC, /Уберите номер телефона из названия/);
+  refuse('телефон в описании', `Связь с автором идеи ${mark}`, 'Позвоните мне, расскажу подробнее: +7 (912) 345-67-89, после шести вечера.', /Убери номер телефона из описания/);
+  refuse('телефон в названии', '8 912 345 67 89 звоните по идее', DESC, /Убери номер телефона из названия/);
   refuse('телефон, разбитый невидимыми символами', `Связь с автором идеи ${mark}`, 'Пишите на номер 8912​345​6789 в любое время, расскажу про идею.', /номер телефона/);
   refuse('адрес почты', `Связь с автором идеи ${mark}`, 'Подробности пришлю письмом, пишите: ivan.petrov@example.ru — отвечу сразу.', /адрес электронной почты из описания/);
   refuse('адрес почты, записанный через (at)', `Связь с автором идеи ${mark}`, 'Подробности пришлю письмом, пишите: ivan (at) example.ru — отвечу сразу.', /адрес электронной почты/);
-  refuse('ссылка', `Сделайте как на другом сайте ${mark}`, 'Посмотрите, как сделано тут: https://example.com/page — хочется так же.', /Уберите ссылку из описания/);
-  refuse('ссылка на мессенджер', `Сделайте канал с новостями ${mark}`, 'Подписывайтесь и обсуждайте идею: https://outside.example/news — там все подробности.', /Уберите ссылку/);
+  refuse('ссылка', `Сделайте как на другом сайте ${mark}`, 'Посмотрите, как сделано тут: https://example.com/page — хочется так же.', /Убери ссылку из описания/);
+  refuse('ссылка на мессенджер', `Сделайте канал с новостями ${mark}`, 'Подписывайтесь и обсуждайте идею: https://outside.example/news — там все подробности.', /Убери ссылку/);
   refuse('ник в мессенджере', `Связь с автором идеи ${mark}`, 'Напишите мне в мессенджер @ivan_petrov, расскажу про идею подробнее.', /ник в мессенджере/);
   refuse('название заглавными буквами', 'СРОЧНО СДЕЛАЙТЕ СКИДКИ ВСЕМ', DESC, /заглавными буквами/);
   refuse('повторяющиеся символы', 'Сделайте ааааааааа скидки', DESC, /повторяющиеся подряд символы/);
-  refuse('название без слов', '12345 !!! 67', DESC, /Напишите название словами/);
-  refuse('описание повторяет название', `Сделайте удобный поиск по сайту ${mark}`, `Сделайте удобный поиск по сайту ${mark}`, /Опишите идею подробнее/);
-  refuse('описание из одного слова', `Сделайте удобный поиск ${mark}`, 'поиск поиск поиск поиск поиск', /Опишите идею подробнее/);
+  refuse('название без слов', '12345 !!! 67', DESC, /Напиши название словами/);
+  refuse('описание повторяет название', `Сделайте удобный поиск по сайту ${mark}`, `Сделайте удобный поиск по сайту ${mark}`, /Опиши идею подробнее/);
+  refuse('описание из одного слова', `Сделайте удобный поиск ${mark}`, 'поиск поиск поиск поиск поиск', /Опиши идею подробнее/);
   check('отклонённые тексты не сохранены и не расходуют лимит', num('select count(*) from gimi_v126_private.ideas') === before3 && used(third, 'idea_create_v126') === 0);
   const plainText = make(third, `Фильтр по цене и году выпуска ${mark}`, 'Моя собака гуляет. Но хочется фильтр по цене от 1000 до 50000 рублей и по году, например с 2020 по 2026, версия v126.');
   check('обычный текст с числами и словами «собака», «точка» принимается', plainText.created === true, plainText);
@@ -188,7 +188,7 @@ const crowd = Array.from({ length: 8 }, (_, n) => user('crowd' + n));
   api(voter, 'vote', { id: I2, on: true });
   calm(); fill(voter, 'idea_vote_v126', 3600, 60);
   const capped = api(voter, 'vote', { id: I1, on: true });
-  check('лимит голосов за час: новый голос отклонён с понятным текстом, счётчик не изменился', capped.code === 'P0001' && /Слишком много голосов за час\. Повторите/.test(capped.error || '') && api(voter, 'get', { id: I1 }).idea.voted === false && counter(I1) === votesOf(I1), capped);
+  check('лимит голосов за час: новый голос отклонён с понятным текстом, счётчик не изменился', capped.code === 'P0001' && /Слишком много голосов за час\. Повтори/.test(capped.error || '') && api(voter, 'get', { id: I1 }).idea.voted === false && counter(I1) === votesOf(I1), capped);
   check('при исчерпанном лимите снять голос и повторить уже отданный голос можно', api(voter, 'vote', { id: I2, on: true }).changed === false && api(voter, 'vote', { id: I2, on: false }).voted === false && counter(I2) === votesOf(I2));
   calm();
   check('голоса не расходуют лимит желаний', Number(quota(other).used) === 0 && num(`select count(*) from public.requests where buyer_id = ${q(other)}`) === 0);
@@ -296,7 +296,7 @@ const crowd = Array.from({ length: 8 }, (_, n) => user('crowd' + n));
   check('изменение по устаревшей версии карточки отклоняется', staleSet.code === '40001' && row(I1).status === 'done', staleSet);
   const s6 = api(mod, 'admin_set', { id: I1, status: 'in_progress', reply: s5.idea.reply });
   check('при уходе из «Готово» пояснение о выпуске снимается', s6.idea.status === 'in_progress' && s6.idea.release_note === null && row(I1).release_note === null, s6);
-  check('некорректные значения статуса и длины отклоняются', invalid(api(mod, 'admin_set', { id: I1, status: 'closed' }), /Выберите статус/) && invalid(api(mod, 'admin_set', { id: I1 })) && invalid(api(mod, 'admin_set', { id: I1, status: 'done', reply: 'о'.repeat(2001) }), /до 2000/)
+  check('некорректные значения статуса и длины отклоняются', invalid(api(mod, 'admin_set', { id: I1, status: 'closed' }), /Выбери статус/) && invalid(api(mod, 'admin_set', { id: I1 })) && invalid(api(mod, 'admin_set', { id: I1, status: 'done', reply: 'о'.repeat(2001) }), /до 2000/)
     && invalid(api(mod, 'admin_set', { id: I1, status: 'done', release_note: 'в'.repeat(301) }), /до 300/) && /Идея не найдена/.test(api(mod, 'admin_set', { id: randomUUID(), status: 'done' }).error || ''));
   const adminView = api(mod, 'get', { id: I1 });
   check('администрация видит журнал изменений и автора; пользователь — нет', adminView.admin === true && adminView.idea.author_id === author && Array.isArray(adminView.reports) && adminView.events.some(e => e.kind === 'status' && e.from === 'in_progress' && e.to === 'done' && e.by_admin === true)
@@ -321,7 +321,7 @@ const crowd = Array.from({ length: 8 }, (_, n) => user('crowd' + n));
     && one(`select reason || '|' || details from gimi_v126_private.reports where idea_id = ${q(I2)}`) === 'spam|Похоже на рекламу' && used(other, 'idea_report_v126') === 1, [r1, r2]);
   const manyReports = await together(Array.from({ length: 5 }, () => [third, sqlOf('report', { id: I2, reason: 'personal' })]));
   check('пять одновременных жалоб от одного аккаунта — одна запись', manyReports.every(r => r.reported === true) && manyReports.filter(r => r.repeated === false).length === 1 && num(`select count(*) from gimi_v126_private.reports where idea_id = ${q(I2)} and reporter_id = ${q(third)}`) === 1, manyReports);
-  check('жалоба: причина обязательна, «Другое» — с пояснением, на свою идею нельзя', invalid(api(outsider, 'report', { id: I2 }), /причину/) && invalid(api(outsider, 'report', { id: I2, reason: 'because' })) && invalid(api(outsider, 'report', { id: I2, reason: 'other', details: 'ой' }), /опишите/)
+  check('жалоба: причина обязательна, «Другое» — с пояснением, на свою идею нельзя', invalid(api(outsider, 'report', { id: I2 }), /причину/) && invalid(api(outsider, 'report', { id: I2, reason: 'because' })) && invalid(api(outsider, 'report', { id: I2, reason: 'other', details: 'ой' }), /опиши/)
     && invalid(api(outsider, 'report', { id: I2, reason: 'spam', details: 'д'.repeat(501) }), /до 500/) && invalid(api(author, 'report', { id: I2, reason: 'spam' }), /На свою идею/) && gone(api(outsider, 'report', { id: randomUUID(), reason: 'spam' })));
   check('отметка «вы пожаловались» видна только пожаловавшемуся; число жалоб — только администрации', api(other, 'get', { id: I2 }).idea.reported === true && api(outsider, 'get', { id: I2 }).idea.reported === false && api(author, 'get', { id: I2 }).idea.reports_new === undefined && api(mod, 'get', { id: I2 }).idea.reports_new === 2);
   fill(outsider, 'idea_report_v126', 86400, 5);

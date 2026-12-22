@@ -143,7 +143,7 @@ const [buyer, buyer2, s1, s2, s3, s4, stranger, owner, staff] = ['buyer', 'buyer
 
   // ───────────────────────── 4. Выбор продавца ─────────────────────────
   section('4. Выбор продавца: версия условий, права, повторы');
-  check('гость не может вызвать функцию выбора', /permission denied|Войдите/.test(sel(null, 'terms', { offer_id: oPiece }).error || ''));
+  check('гость не может вызвать функцию выбора', /permission denied|Войди/.test(sel(null, 'terms', { offer_id: oPiece }).error || ''));
   check('посторонний не получает условия чужого предложения', /Предложение недоступно/.test(sel(stranger, 'terms', { offer_id: oPiece }).error || '') && /Предложение недоступно/.test(sel(stranger, 'select', { offer_id: oPiece, expected: {} }).error || ''));
   check('другой продавец того же желания не видит чужое предложение через функцию', /Предложение недоступно/.test(sel(s2, 'terms', { offer_id: oPiece }).error || ''));
   const st = sel(s1, 'terms', { offer_id: oPiece });
@@ -188,7 +188,7 @@ const [buyer, buyer2, s1, s2, s3, s4, stranger, owner, staff] = ['buyer', 'buyer
   const g0 = terms(buyer, 'get', { deal_id: L.deal });
   check('старая сделка: единица не определена, версия условий 1', g0.role === 'buyer' && g0.revision === 1 && g0.unit.declared === false && g0.price === '3000.00' && g0.pending === null && g0.can_propose === false && g0.can_decide === false, g0);
   check('продавец видит ту же сделку и может предложить уточнение', (g => g.role === 'seller' && g.can_propose === true)(terms(s4, 'get', { deal_id: L.deal })));
-  check('гость и посторонний условия сделки не получают', /permission denied|Войдите/.test(terms(null, 'get', { deal_id: L.deal }).error || '') && /Сделка недоступна/.test(terms(stranger, 'get', { deal_id: L.deal }).error || '') && /Сделка недоступна/.test(terms(stranger, 'get', { deal_id: 'нет' }).error || ''));
+  check('гость и посторонний условия сделки не получают', /permission denied|Войди/.test(terms(null, 'get', { deal_id: L.deal }).error || '') && /Сделка недоступна/.test(terms(stranger, 'get', { deal_id: L.deal }).error || '') && /Сделка недоступна/.test(terms(stranger, 'get', { deal_id: 'нет' }).error || ''));
   const prop = (who, t, extra = {}) => terms(who, 'propose', { deal_id: L.deal, revision: 1, key: uuid(), terms: t, ...extra });
   check('покупатель и посторонний предложить изменение не могут', /предлагает продавец/.test(prop(buyer, { unit: 'job', total: '2500' }).error || '') && /Сделка недоступна/.test(prop(stranger, { unit: 'job', total: '2500' }).error || ''));
   for (const [name, t, pattern] of [
@@ -213,7 +213,7 @@ const [buyer, buyer2, s1, s2, s3, s4, stranger, owner, staff] = ['buyer', 'buyer
   check('второе предложение, пока покупатель не ответил, отклоняется', /ещё не ответил/.test(prop(s4, { unit: 'job', total: '2500' }).error || ''));
   const gb = terms(buyer, 'get', { deal_id: L.deal });
   check('покупатель видит «было» и «стало» и может решить', gb.can_decide === true && gb.pending.old_price === '3000.00' && gb.pending.new_price === '2401.00' && gb.pending.mine === false && gb.pending.comment === 'Уточнили ставку и часы' && gb.pending.old_unit.declared === false, gb);
-  check('подтвердить условия, пока есть неотвеченное изменение, нельзя', /Сначала ответьте/.test(terms(buyer, 'agree', { deal_id: L.deal, revision: 1, flow_revision: frev(L.deal) }).error || '') && /Сначала ответьте/.test(terms(s4, 'agree', { deal_id: L.deal, revision: 1, flow_revision: frev(L.deal) }).error || ''));
+  check('подтвердить условия, пока есть неотвеченное изменение, нельзя', /Сначала ответь/.test(terms(buyer, 'agree', { deal_id: L.deal, revision: 1, flow_revision: frev(L.deal) }).error || '') && /Сначала ответь/.test(terms(s4, 'agree', { deal_id: L.deal, revision: 1, flow_revision: frev(L.deal) }).error || ''));
   check('продавец и посторонний принять изменение не могут', /может покупатель/.test(terms(s4, 'accept', { deal_id: L.deal, change_id: p1.change_id, revision: 1 }).error || '') && /Сделка недоступна/.test(terms(stranger, 'accept', { deal_id: L.deal, change_id: p1.change_id, revision: 1 }).error || ''));
   check('принятие с устаревшей версией или чужим номером изменения отклоняется', /изменились/.test(terms(buyer, 'accept', { deal_id: L.deal, change_id: p1.change_id, revision: 5 }).error || '') && /не найдено/.test(terms(buyer, 'accept', { deal_id: L.deal, change_id: uuid(), revision: 1 }).error || '') && /изменились/.test(terms(buyer, 'accept', { deal_id: L.deal, change_id: p1.change_id }).error || '') && dealRow(L.deal).price === '3000.00');
   const acc = await together([[buyer, termsSql('accept', { deal_id: L.deal, change_id: p1.change_id, revision: 1 })], [buyer, termsSql('accept', { deal_id: L.deal, change_id: p1.change_id, revision: 1 })]]);

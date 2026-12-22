@@ -7,7 +7,7 @@
   'use strict';
   const REASONS = [['bought_here', 'Купил здесь'], ['found_elsewhere', 'Нашёл вне ГИММИ'], ['changed_mind', 'Передумал'], ['offers_unfit', 'Не подошли предложения'], ['other', 'Другое']];
   const LABEL = Object.fromEntries(REASONS);
-  const KIND = { self: 'закрыто вами', expired: 'закрыто по истечении срока', deal: 'закрыто выбором продавца', deleted: 'удалено', system: 'закрыто площадкой' };
+  const KIND = { self: 'закрыто тобой', expired: 'закрыто по истечении срока', deal: 'закрыто выбором продавца', deleted: 'удалено', system: 'закрыто площадкой' };
   const safe = gimmiCore.esc;
   const say = text => { if (typeof toast === 'function') toast(text); };
   const day = value => { const date = new Date(value); return Number.isFinite(date.getTime()) ? date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.?$/, '') : ''; };
@@ -101,7 +101,7 @@
       closeModal();
       if (typeof refreshAll === 'function') await refreshAll();
       if (!alive()) return;
-      if (onlyReason) { say(data?.reason_saved ? 'Причина сохранена' : 'Причина не сохранена: желание закрыто не вами'); if (typeof showRequest === 'function') showRequest(id); return; }
+      if (onlyReason) { say(data?.reason_saved ? 'Причина сохранена' : 'Причина не сохранена: желание закрыто не тобой'); if (typeof showRequest === 'function') showRequest(id); return; }
       say(reason && data?.reason_saved === false ? 'Желание закрыто' : reason ? 'Желание закрыто, причина сохранена' : 'Желание закрыто');
       if (data?.deal_id && typeof showDeal === 'function') showDeal(data.deal_id);
     } catch (error) {

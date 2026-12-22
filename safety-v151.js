@@ -135,7 +135,7 @@
     if (other) {
       if (f.recipient_ok) return `<div class="safety-flag-v151 tone-ok" data-safety-flag-v151="${h(id)}" role="note"><span>Ты отметил: не мошенничество.</span></div>`;
       return `<div class="safety-flag-v151 tone-${tone}" data-safety-flag-v151="${h(id)}" role="note" aria-label="Предупреждение о сообщении">
-<b>${tone === 'high' ? 'Осторожно: похоже на схему обмана' : 'Будьте внимательны'}</b>
+<b>${tone === 'high' ? 'Осторожно: похоже на схему обмана' : 'Будь внимательнее'}</b>
 <p>${h(top.message)}</p>${top.advice ? `<p class="safety-advice-v151">${h(top.advice)}</p>` : ''}
 ${items.length > 1 ? `<p class="safety-more-v151">Также: ${titles}.</p>` : ''}
 <div class="safety-actions-v151">${serverOff ? '' : `<button type="button" class="btn ghost" data-safety-act-v151="not_fraud" data-kind="${h(kind)}" data-id="${h(id)}" aria-label="Отметить сообщение как не мошенничество">Это не мошенничество</button>`}<a class="mini-link" href="./rules.html#safety" target="_blank" rel="noopener">Как не попасться</a></div></div>`;

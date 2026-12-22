@@ -127,8 +127,8 @@ const [buyer, buyer2, seller, seller2, m1, m2, gone, stranger] = ['buyer', 'buye
   check('покупатель видел версию N, текущая N+1: отмечена N, отметка остаётся', part.changed === true && part.items[0].seen_revision === top - 1 && part.items[0].revision === top && part.items[0].updated === true && (m => m && Number(m.was.price) === 58000 && Number(m.now.price) === 57000)(markOf(buyer, O2)), [part, markOf(buyer, O2)]);
   check('понизить просмотренную версию нельзя', (r => r.changed === false && r.items[0].seen_revision === top - 1)(api(buyer, 'seen', { offer_id: O2, revision: 1 })) && seenOf(buyer, O2) === top - 1);
   check('версию, которой ещё нет, отметить нельзя', /Такой версии предложения ещё нет/.test(api(buyer, 'seen', { offer_id: O2, revision: top + 1 }).error || '') && seenOf(buyer, O2) === top - 1);
-  check('неверный номер версии отклоняется', [0, -1, 'abc', null, 1.5, '2;drop'].every(v => /Укажите версию предложения/.test(api(buyer, 'seen', { offer_id: O2, revision: v }).error || '')));
-  check('пустой запрос, лишние предложения и неизвестное действие отклоняются', /Укажите предложение/.test(api(buyer, 'seen', {}).error || '') && /не больше 50/.test(api(buyer, 'seen', { items: Array.from({ length: 51 }, () => ({ offer_id: O2, revision: 1 })) }).error || '') && /Неизвестное действие/.test(api(buyer, 'drop', {}).error || '') && /Желание не найдено/.test(api(buyer, 'state', { request_id: 'x' }).error || ''));
+  check('неверный номер версии отклоняется', [0, -1, 'abc', null, 1.5, '2;drop'].every(v => /Укажи версию предложения/.test(api(buyer, 'seen', { offer_id: O2, revision: v }).error || '')));
+  check('пустой запрос, лишние предложения и неизвестное действие отклоняются', /Укажи предложение/.test(api(buyer, 'seen', {}).error || '') && /не больше 50/.test(api(buyer, 'seen', { items: Array.from({ length: 51 }, () => ({ offer_id: O2, revision: 1 })) }).error || '') && /Неизвестное действие/.test(api(buyer, 'drop', {}).error || '') && /Желание не найдено/.test(api(buyer, 'state', { request_id: 'x' }).error || ''));
   check('пакет с чужим предложением отклоняется целиком', none(api(buyer, 'seen', { items: [{ offer_id: O2, revision: top }, { offer_id: O3, revision: 1 }] })) && seenOf(buyer, O2) === top - 1);
   check('после просмотра актуальной версии отметка снята', api(buyer, 'seen', { items: [{ offer_id: O2, revision: top }] }).items[0].updated === false && markOf(buyer, O2) === null && stateOf(buyer, W, O2).updated === false);
   edit(`update public.offers set price = 61000 where id = ${q(O2)}`); edit(`update public.offers set price = 57000 where id = ${q(O2)}`);
@@ -137,7 +137,7 @@ const [buyer, buyer2, seller, seller2, m1, m2, gone, stranger] = ['buyer', 'buye
   // ───────────────────────── 6. Роли ─────────────────────────
   section('6. Роли и прямые вызовы');
   edit(`update public.offers set price = 56000 where id = ${q(O2)}`);
-  check('гость не может вызвать функцию', ['marks', 'state', 'seen'].every(a => /permission denied|Войдите/.test(api(null, a, { request_id: W, offer_id: O2, revision: 1 }).error || '')));
+  check('гость не может вызвать функцию', ['marks', 'state', 'seen'].every(a => /permission denied|Войди/.test(api(null, a, { request_id: W, offer_id: O2, revision: 1 }).error || '')));
   for (const [name, uid] of [['продавец этого предложения', seller2], ['второй продавец', seller], ['посторонний', stranger]]) {
     check(`${name}: нет отметок, состояния и права отметить просмотр`, (api(uid, 'marks').items || []).length === 0 && none(api(uid, 'state', { request_id: W })) && none(api(uid, 'seen', { offer_id: O2, revision: 1 })));
   }

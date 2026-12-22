@@ -100,7 +100,7 @@
     const total = Math.max(1, Math.round((end - start) / 864e5)), frac = Math.max(0, Math.min(1, left / total));
     const cls = left < 0 ? 'over' : left <= 7 ? 'urgent' : left <= 30 ? 'soon' : 'ok';
     const text = left < 0 ? `Закончилась ${day(w.ends_on)}` : `до ${day(w.ends_on)} · ${left === 0 ? 'последний день' : 'осталось ' + left + ' ' + plural(left, 'день', 'дня', 'дней')}`;
-    return `<div class="dm-warranty-v151 ${cls}"><div class="dm-w-text-v151"><b>Гарантия${w.source === 'offer' && w.months ? ' · ' + w.months + ' мес.' : w.source === 'manual' ? ' · указана вами' : ''}</b><span>${esc(text)}</span></div>
+    return `<div class="dm-warranty-v151 ${cls}"><div class="dm-w-text-v151"><b>Гарантия${w.source === 'offer' && w.months ? ' · ' + w.months + ' мес.' : w.source === 'manual' ? ' · указана тобой' : ''}</b><span>${esc(text)}</span></div>
       <div class="dm-meter-v151" role="meter" aria-label="Оставшийся срок гарантии" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${Math.max(0, left)}" aria-valuetext="${esc(text)}"><i style="--p:${Math.round(frac * 100)}%"></i></div>
       ${buyer ? `<button type="button" class="dm-link-v151" data-dm-warranty="${p.deal_id}">Изменить</button>` : ''}</div>`;
   }

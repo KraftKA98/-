@@ -289,15 +289,15 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
     } else if (t.deadline_invalid && ['terms_set', 'group_ready', 'booked'].includes(d.status) && !me.state) {
       join.push(`<button type="button" class="btn block" data-main-action-v51 disabled>${joinLabel}</button><p class="small muted meet-hint-v101">Занять место пока нельзя: организатор должен исправить срок сбора.</p>`);
     } else if (me.state === 'confirmed') {
-      join.push(`<p class="meet-mine-v101">${paid ? `Место за вами. Аванс ${cash(pay.amount)} внесён, на месте — ${cash(pay.rest)}.` : 'Ты участвуешь.'}</p>`);
+      join.push(`<p class="meet-mine-v101">${paid ? `Место за тобой. Аванс ${cash(pay.amount)} внесён, на месте — ${cash(pay.rest)}.` : 'Ты участвуешь.'}</p>`);
       if (open) join.push(`<button type="button" class="btn ghost block" data-meet-act-v101="decline" data-id="${id}" data-ask="Отказаться от участия?${paid ? ' Аванс ' + cash(pay.amount) + ' вернётся полностью.' : ''} Место освободится для других.">Отказаться от участия</button>`);
       else if (paid) join.push('<p class="small muted meet-hint-v101">Срок сбора прошёл: отказ с возвратом аванса уже недоступен.</p>');
     } else if (me.state === 'paying') {
-      join.push(`<p class="meet-mine-v101 is-alert">Место держим за вами до ${clock(pay.hold_until)}. Заверши оплату аванса ${cash(pay.amount)}.</p>`,
+      join.push(`<p class="meet-mine-v101 is-alert">Место держим за тобой до ${clock(pay.hold_until)}. Заверши оплату аванса ${cash(pay.amount)}.</p>`,
         `<button type="button" class="btn block" data-main-action-v51 data-meet-provider-v101="${id}">Продолжить оплату</button>`,
         `<button type="button" class="btn ghost block" data-meet-act-v101="pay_cancel" data-id="${id}">Отменить оплату и освободить место</button>`);
     } else if (me.state === 'stale_paid') {
-      join.push('<p class="meet-mine-v101 is-alert">Условия изменились после твоей оплаты. Новые условия — выше. Место пока держим за вами, но участие не переносится автоматически.</p>',
+      join.push('<p class="meet-mine-v101 is-alert">Условия изменились после твоей оплаты. Новые условия — выше. Место пока держим за тобой, но участие не переносится автоматически.</p>',
         `<button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="reconfirm" data-id="${id}">Согласен с новыми условиями</button>`,
         `<p class="small muted meet-hint-v101">Аванс ${cash(pay.amount)} засчитается, на месте — ${cash(Math.max(Number(t.price) - Number(pay.amount), 0))}.</p>`,
         `<button type="button" class="btn ghost block" data-meet-act-v101="decline" data-id="${id}" data-ask="Отказаться от участия? Аванс ${cash(pay.amount)} вернётся полностью.">Отказаться и вернуть ${cash(pay.amount)}</button>`);
@@ -409,7 +409,7 @@ ${proposalsBlock(d)}${manageBlock(d)}
   const DONE = {
     interest: 'Отметка «Мне интересно» поставлена', uninterest: 'Отметка снята', accept: 'Условия выбраны — участники получат уведомление', withdraw: 'Предложение отозвано',
     mark_booked: 'Отмечено: площадка подтверждена', rename: 'Название обновлено', mark_done: 'Отмечено: встреча состоялась', cancel: 'Встреча отменена — авансы возвращаются', no_booking: 'Встреча закрыта — авансы возвращаются',
-    pay_cancel: 'Оплата отменена, место освобождено', reconfirm: 'Новые условия приняты — место за вами'
+    pay_cancel: 'Оплата отменена, место освобождено', reconfirm: 'Новые условия приняты — место за тобой'
   };
   async function act(action, id, extra = {}, button = null) {
     if (!UUID.test(String(id))) return null;
@@ -458,7 +458,7 @@ ${proposalsBlock(d)}${manageBlock(d)}
 <section class="meet-terms-v101" aria-label="Условия встречи"><h3>На что ты соглашаешься</h3>${termsRows(t)}</section>
 ${paid ? `<div class="meet-sum-v101"><div><span>Сейчас — аванс 30%</span><strong>${cash(t.deposit)}</strong></div><div><span>На месте — остаток</span><strong>${cash(t.rest)}</strong></div><div class="is-total"><span>Всего с человека</span><strong>${cash(t.price)}</strong></div></div>
 <section class="meet-rules-v101"><h3>Когда аванс вернётся полностью</h3><ul><li>группа не набралась к сроку сбора;</li><li>площадка не подтвердила бронь;</li><li>автор отменил встречу или организатор отозвал условия;</li><li>изменились время, адрес или цена, а нет твоего согласия;</li><li>твой отказ получен до срока сбора — ${esc(when(t.confirm_deadline))}.</li></ul>
-<p>После срока сбора при твоём отказе аванс не возвращается: место уже учтено в брони. Место держим за вами 10 минут, пока идёт оплата. Статус «Площадка подтверждена» появится только после отметки организатора.</p></section>` : reserve ? '<p class="notice small">Резерв бесплатный и место не занимает. Если место освободится, первый в очереди получит уведомление и сможет занять его авансом.</p>' : '<p class="notice small">Встреча бесплатная: аванс не нужен, место займётся сразу. Если планы изменятся, откажитесь заранее.</p>'}
+<p>После срока сбора при твоём отказе аванс не возвращается: место уже учтено в брони. Место держим за тобой 10 минут, пока идёт оплата. Статус «Площадка подтверждена» появится только после отметки организатора.</p></section>` : reserve ? '<p class="notice small">Резерв бесплатный и место не занимает. Если место освободится, первый в очереди получит уведомление и сможет занять его авансом.</p>' : '<p class="notice small">Встреча бесплатная: аванс не нужен, место займётся сразу. Если планы изменятся, откажитесь заранее.</p>'}
 <fieldset class="meet-consent-v101"><legend>Подтверди перед ${reserve ? 'вступлением в резерв' : 'записью'}</legend>
 <label><input type="checkbox" name="adult"><span>Подтверждаю, что мне исполнилось 18 лет</span></label>
 <label><input type="checkbox" name="rules"><span>Я прочитал(а) и принимаю правила участия</span></label>
@@ -480,7 +480,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
 <p class="meet-test-v101"><strong>Тестовая оплата — деньги не списываются.</strong> Это имитация страницы платёжной системы. Данные карты не нужны и не запрашиваются.</p>
 <p class="meet-pay-title-v101">${esc(d.title)}</p>
 <div class="meet-sum-v101"><div class="is-total"><span>К оплате сейчас</span><strong>${cash(pay.amount)}</strong></div><div><span>Останется на месте</span><strong>${cash(pay.rest)}</strong></div></div>
-<p class="meet-timer-v101">Место держим за вами ещё <strong data-meet-left-v101>…</strong></p>
+<p class="meet-timer-v101">Место держим за тобой ещё <strong data-meet-left-v101>…</strong></p>
 <button type="button" class="btn block" data-main-action-v51 data-meet-test-v101="succeed" data-payment="${pay.id}">Оплатить ${cash(pay.amount)} (тест)</button>
 <button type="button" class="btn ghost block" data-meet-test-v101="fail" data-payment="${pay.id}">Оплата не прошла (тест)</button>
 <button type="button" class="btn ghost block" data-meet-act-v101="pay_cancel" data-id="${id}">Отменить и освободить место</button>
@@ -496,7 +496,7 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
     if (left <= 0) { toast('Время на оплату истекло — место освобождено'); return open(box.dataset.meetProviderBoxV101); }
     setTimeout(tick, 1000);
   }
-  const TESTED = { paid: 'Оплата подтверждена — место за вами', failed: 'Оплата не прошла — место освобождено', refund_started: 'Место уже занято — аванс вернётся полностью', refunded: 'Возврат подтверждён' };
+  const TESTED = { paid: 'Оплата подтверждена — место за тобой', failed: 'Оплата не прошла — место освобождено', refund_started: 'Место уже занято — аванс вернётся полностью', refunded: 'Возврат подтверждён' };
   async function testProvider(kind, payment, button) {
     const id = state.detail?.id;
     if (!id || !UUID.test(String(payment)) || state.busy || !requireAuth()) return;
@@ -562,7 +562,7 @@ ${gimmiCore.pdNote()}
     }
     if (kind === 'rename') {
       const clash = titleDayClash(d);
-      modal({ title: 'Название встречи', body: `<form class="meet-form-v101" data-meet-submit-v101="rename" data-id="${id}" novalidate>${clash ? `<p class="notice small">Встреча назначена на ${esc(clash.real)}, а в названии — другой день. Поправьте название, чтобы участники не путались.</p>` : ''}<div class="fieldset"><label class="fieldlabel" for="meetRenameInV101">Название</label><input class="field" id="meetRenameInV101" name="title" required minlength="4" maxlength="120" value="${esc(d.title)}"></div><button class="btn block" type="submit" data-main-action-v51>Сохранить название</button></form>` });
+      modal({ title: 'Название встречи', body: `<form class="meet-form-v101" data-meet-submit-v101="rename" data-id="${id}" novalidate>${clash ? `<p class="notice small">Встреча назначена на ${esc(clash.real)}, а в названии — другой день. Поправь название, чтобы участники не путались.</p>` : ''}<div class="fieldset"><label class="fieldlabel" for="meetRenameInV101">Название</label><input class="field" id="meetRenameInV101" name="title" required minlength="4" maxlength="120" value="${esc(d.title)}"></div><button class="btn block" type="submit" data-main-action-v51>Сохранить название</button></form>` });
       return;
     }
     modal({ title: kind === 'change' ? 'Изменить условия' : d.is_author ? 'Организую сам' : 'Предложить условия', body: termsForm(kind, d) });

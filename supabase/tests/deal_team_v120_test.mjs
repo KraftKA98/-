@@ -35,7 +35,7 @@ const license = (uid, until = "now() + interval '30 days'") => admin(`insert int
 const shop = (uid, name) => admin(`insert into hochu_growth_private.shops (owner_id, name, url, city) values (${q(uid)}, ${q(name)}, ${q('https://example.test/' + stamp)}, 'Екатеринбург') returning id`);
 const stage = deal => admin(`select stage || '|' || revision from hochu_workspace_private.flow where deal_id = ${q(deal)}`);
 const rev = deal => Number(admin(`select revision from hochu_workspace_private.flow where deal_id = ${q(deal)}`));
-const denied = r => /Назначение снято|недоступн|не назначена|Нет доступа|permission denied|может владелец|Войдите/.test(r?.error || '');
+const denied = r => /Назначение снято|недоступн|не назначена|Нет доступа|permission denied|может владелец|Войди/.test(r?.error || '');
 
 const [buyer, buyer2, owner, m1, m2, lead, viewer, pending, stranger, solo] = ['buyer', 'buyer2', 'owner', 'm1', 'm2', 'lead', 'viewer', 'pending', 'stranger', 'solo'].map(user);
 
@@ -43,7 +43,7 @@ const [buyer, buyer2, owner, m1, m2, lead, viewer, pending, stranger, solo] = ['
   // ───────────────────────── 1. Без команды всё по-прежнему ─────────────────────────
   section('1. Частный продавец без команды');
   const P = makeDeal(buyer, solo, 'Сделка частного продавца');
-  check('гость не может вызвать функцию', /permission denied|Войдите/.test(api(null, 'get', { deal_id: P.deal }).error || ''));
+  check('гость не может вызвать функцию', /permission denied|Войди/.test(api(null, 'get', { deal_id: P.deal }).error || ''));
   const soloState = api(solo, 'get', { deal_id: P.deal });
   check('частный продавец видит сделку без командных функций', soloState.role === 'owner' && soloState.team_available === false && soloState.can_manage === false && soloState.assignment === null && soloState.candidates === null, soloState);
   check('у покупателя в такой сделке блока ответственного нет', (s => s.role === 'buyer' && s.assignment === null && s.history.length === 0)(api(buyer, 'get', { deal_id: P.deal })));
@@ -68,18 +68,18 @@ const [buyer, buyer2, owner, m1, m2, lead, viewer, pending, stranger, solo] = ['
   check('наблюдателя назначить нельзя', /действующего менеджера/.test(api(owner, 'assign', { deal_id: A.deal, employee_id: viewer, tasks: [] }).error || ''));
   check('постороннего назначить нельзя', /действующего менеджера/.test(api(owner, 'assign', { deal_id: A.deal, employee_id: stranger, tasks: [] }).error || ''));
   check('покупателя этой сделки назначить нельзя', (() => { social(owner, 'team_invite', { shop_id: S, user_id: buyer, role: 'manager' }); social(buyer, 'team_accept', { shop_id: S, accept: true }); const r = api(owner, 'assign', { deal_id: A.deal, employee_id: buyer, tasks: ['chat'] }); social(owner, 'team_remove', { shop_id: S, user_id: buyer }); return /действующего менеджера/.test(r.error || ''); })());
-  check('неизвестная задача отклоняется', /Проверьте задачи/.test(api(owner, 'assign', { deal_id: A.deal, employee_id: m1, tasks: ['refund'] }).error || '') && /Проверьте задачи/.test(api(owner, 'assign', { deal_id: A.deal, employee_id: m1, tasks: 'chat' }).error || ''));
+  check('неизвестная задача отклоняется', /Проверь задачи/.test(api(owner, 'assign', { deal_id: A.deal, employee_id: m1, tasks: ['refund'] }).error || '') && /Проверь задачи/.test(api(owner, 'assign', { deal_id: A.deal, employee_id: m1, tasks: 'chat' }).error || ''));
   check('сотрудник, посторонний и покупатель не могут назначать', [m1, stranger, buyer, viewer].every(u => /может владелец магазина с командой/.test(api(u, 'assign', { deal_id: A.deal, employee_id: m1, tasks: ['chat'] }).error || '')));
   const a1 = api(owner, 'assign', { deal_id: A.deal, employee_id: m1, tasks: ['handout', 'chat', 'chat'], expected: 0 });
   check('владелец назначил сотрудника с задачами «переписка» и «выдача»', a1.changed === true && a1.assignment?.employee_id === m1 && JSON.stringify(a1.assignment.tasks) === '["chat","handout"]' && a1.assignment.active === true, a1);
-  check('сотрудник получил одно уведомление о назначении', notes(m1, 'Вам назначена сделка') === 1 && /переписка, выдача заказа/.test(admin(`select body from public.notifications where recipient_id = ${q(m1)} and title = 'Вам назначена сделка'`)));
-  check('уведомление сотруднику ведёт к сделке (в нём есть предложение и желание)', admin(`select (offer_id = ${q(A.offer)})::text || (request_id = ${q(A.wish)})::text from public.notifications where recipient_id = ${q(m1)} and title = 'Вам назначена сделка'`) === 'truetrue');
+  check('сотрудник получил одно уведомление о назначении', notes(m1, 'Тебе назначена сделка') === 1 && /переписка, выдача заказа/.test(admin(`select body from public.notifications where recipient_id = ${q(m1)} and title = 'Тебе назначена сделка'`)));
+  check('уведомление сотруднику ведёт к сделке (в нём есть предложение и желание)', admin(`select (offer_id = ${q(A.offer)})::text || (request_id = ${q(A.wish)})::text from public.notifications where recipient_id = ${q(m1)} and title = 'Тебе назначена сделка'`) === 'truetrue');
   const again = api(owner, 'assign', { deal_id: A.deal, employee_id: m1, tasks: ['chat', 'handout'] });
-  check('повтор того же назначения ничего не меняет и не шлёт второе уведомление', again.changed === false && notes(m1, 'Вам назначена сделка') === 1 && Number(admin(`select count(*) from gimi_v120_private.history where deal_id = ${q(A.deal)}`)) === 1, again);
+  check('повтор того же назначения ничего не меняет и не шлёт второе уведомление', again.changed === false && notes(m1, 'Тебе назначена сделка') === 1 && Number(admin(`select count(*) from gimi_v120_private.history where deal_id = ${q(A.deal)}`)) === 1, again);
   check('назначение с устаревшим состоянием отклоняется', /Назначение уже изменено/.test(api(owner, 'assign', { deal_id: A.deal, employee_id: m2, tasks: [], expected: 0 }).error || ''));
   const race = await together([[owner, apiSql('assign', { deal_id: B.deal, employee_id: m1, tasks: ['prepare'], expected: 0 })], [owner, apiSql('assign', { deal_id: B.deal, employee_id: m2, tasks: ['prepare'], expected: 0 })]]);
   check('два одновременных назначения: действует одно, второе получает понятный отказ', race.filter(r => r.changed === true).length === 1 && race.filter(r => /Назначение уже изменено/.test(r.error || '')).length === 1 && admin(`select count(*) from gimi_v120_private.assignments where deal_id = ${q(B.deal)} and ended_at is null`) === '1', race);
-  check('повтор уже выполненного назначения после потери ответа (клиент прислал прежнее состояние) — тихий успех без дублей', (r => r.changed === false && r.assignment?.employee_id === m1)(api(owner, 'assign', { deal_id: A.deal, employee_id: m1, tasks: ['chat', 'handout'], expected: 0 })) && Number(admin(`select count(*) from public.notifications where recipient_id = ${q(m1)} and title = 'Вам назначена сделка' and offer_id = ${q(A.offer)}`)) === 1 && Number(admin(`select count(*) from gimi_v120_private.history where deal_id = ${q(A.deal)}`)) === 1);
+  check('повтор уже выполненного назначения после потери ответа (клиент прислал прежнее состояние) — тихий успех без дублей', (r => r.changed === false && r.assignment?.employee_id === m1)(api(owner, 'assign', { deal_id: A.deal, employee_id: m1, tasks: ['chat', 'handout'], expected: 0 })) && Number(admin(`select count(*) from public.notifications where recipient_id = ${q(m1)} and title = 'Тебе назначена сделка' and offer_id = ${q(A.offer)}`)) === 1 && Number(admin(`select count(*) from gimi_v120_private.history where deal_id = ${q(A.deal)}`)) === 1);
   const bId = Number(admin(`select id from gimi_v120_private.assignments where deal_id = ${q(B.deal)} and ended_at is null`));
   check('снятие с устаревшим состоянием отклоняется, пока ответственный другой', /Назначение уже изменено/.test(api(owner, 'unassign', { deal_id: B.deal, expected: bId + 1000 }).error || ''));
   check('снятие ответственного', api(owner, 'unassign', { deal_id: B.deal, expected: bId }).changed === true);
@@ -134,7 +134,7 @@ const [buyer, buyer2, owner, m1, m2, lead, viewer, pending, stranger, solo] = ['
   check('чужое сообщение отправить от имени магазина нельзя: неназначенные и посторонние получают отказ', [m2, viewer, stranger, buyer].every(u => denied(api(u, 'chat_send', { deal_id: A.deal, body: 'Чужое', client_id: cid.replace(/^1/, '4') }))) && admin(`select count(*) from public.messages where offer_id = ${q(A.offer)}`) === '4');
   check('сотрудник не может написать в диалог напрямую в обход функции', /row-level security|permission denied|violates/.test(run(m1, `insert into public.messages (offer_id, sender_id, body) values (${q(A.offer)}, ${q(m1)}, 'В обход') returning to_jsonb(id)`).error || ''));
   api(owner, 'assign', { deal_id: B.deal, employee_id: m2, tasks: ['prepare'] });
-  check('сотрудник без задачи «переписка» диалог не читает и не пишет', /Переписка по этой сделке вам не назначена/.test(api(m2, 'chat_list', { deal_id: B.deal }).error || '') && /Переписка по этой сделке вам не назначена/.test(api(m2, 'chat_send', { deal_id: B.deal, body: 'Нельзя', client_id: cid.replace(/^1/, '5') }).error || ''));
+  check('сотрудник без задачи «переписка» диалог не читает и не пишет', /Переписка по этой сделке тебе не назначена/.test(api(m2, 'chat_list', { deal_id: B.deal }).error || '') && /Переписка по этой сделке тебе не назначена/.test(api(m2, 'chat_send', { deal_id: B.deal, body: 'Нельзя', client_id: cid.replace(/^1/, '5') }).error || ''));
   admin(`insert into hochu_workspace_private.blocks (owner_id, other_id) values (${q(buyer)}, ${q(owner)})`);
   check('если покупатель ограничил общение с магазином, сотрудник тоже не пишет', /ограничена|ограничено/.test(api(m1, 'chat_send', { deal_id: A.deal, body: 'После блокировки', client_id: cid.replace(/^1/, '6') }).error || '') && admin(`select count(*) from public.messages where offer_id = ${q(A.offer)}`) === '4');
   admin(`delete from hochu_workspace_private.blocks where owner_id = ${q(buyer)}`);
@@ -145,7 +145,7 @@ const [buyer, buyer2, owner, m1, m2, lead, viewer, pending, stranger, solo] = ['
   check('до согласования условий выдать заказ нельзя', /недоступен на текущем этапе/.test(api(m1, 'step', { deal_id: A.deal, step: 'shipped', revision: rev(A.deal) }).error || ''));
   flow(buyer, 'deal_step', { deal_id: A.deal, step: 'agree', revision: rev(A.deal) }); flow(owner, 'deal_step', { deal_id: A.deal, step: 'agree', revision: rev(A.deal) });
   check('условия согласуют только покупатель и владелец', stage(A.deal).startsWith('agreed|'), stage(A.deal));
-  check('сотруднику с задачей «выдача» отметка «готов к передаче» не назначена', /Эта задача вам не назначена/.test(api(m1, 'step', { deal_id: A.deal, step: 'ready', revision: rev(A.deal) }).error || ''));
+  check('сотруднику с задачей «выдача» отметка «готов к передаче» не назначена', /Эта задача тебе не назначена/.test(api(m1, 'step', { deal_id: A.deal, step: 'ready', revision: rev(A.deal) }).error || ''));
   check('карточка подсказывает доступное действие', JSON.stringify(api(m1, 'view', { deal_id: A.deal }).steps) === '["shipped"]');
   check('устаревшая версия этапа отклоняется', /Этап изменился/.test(api(m1, 'step', { deal_id: A.deal, step: 'shipped', revision: rev(A.deal) - 1 }).error || '') && stage(A.deal).startsWith('agreed|'));
   const r0 = rev(A.deal), bn0 = notes(buyer, 'Магазин отметил передачу заказа');
@@ -153,9 +153,9 @@ const [buyer, buyer2, owner, m1, m2, lead, viewer, pending, stranger, solo] = ['
   check('двойное нажатие «передан»: этап меняется один раз', two.filter(r => r.stage === 'shipped').length === 1 && two.filter(r => /Этап изменился|недоступен на текущем/.test(r.error || '')).length === 1 && stage(A.deal) === `shipped|${r0 + 1}` && notes(buyer, 'Магазин отметил передачу заказа') === bn0 + 1, two);
   check('в истории сделки отметка сделана стороной магазина, автор — сам сотрудник', admin(`select actor_id || '|' || stage from hochu_workspace_private.events where deal_id = ${q(A.deal)} order by id desc limit 1`) === `${m1}|shipped` && (e => e.stage === 'shipped' && e.actor === 'seller')(flow(buyer, 'deal_get', { deal_id: A.deal }).events.slice(-1)[0]));
   check('владелец получил уведомление об отметке сотрудника', notes(owner, 'Сотрудник обновил этап сделки') === 1 && /Анна: заказ передан или отправлен/.test(admin(`select body from public.notifications where recipient_id = ${q(owner)} and title = 'Сотрудник обновил этап сделки'`)));
-  check('подтвердить получение за покупателя сотрудник и владелец не могут', /сотруднику недоступно/.test(api(m1, 'step', { deal_id: A.deal, step: 'received', revision: rev(A.deal) }).error || '') && /недоступен вашей роли/.test(flow(owner, 'deal_step', { deal_id: A.deal, step: 'received', revision: rev(A.deal) }).error || '') && stage(A.deal).startsWith('shipped|'));
+  check('подтвердить получение за покупателя сотрудник и владелец не могут', /сотруднику недоступно/.test(api(m1, 'step', { deal_id: A.deal, step: 'received', revision: rev(A.deal) }).error || '') && /недоступен твоей роли/.test(flow(owner, 'deal_step', { deal_id: A.deal, step: 'received', revision: rev(A.deal) }).error || '') && stage(A.deal).startsWith('shipped|'));
   flow(buyer2, 'deal_step', { deal_id: B.deal, step: 'agree', revision: rev(B.deal) }); flow(owner, 'deal_step', { deal_id: B.deal, step: 'agree', revision: rev(B.deal) });
-  check('сотрудник с задачей «подготовка» отмечает «готов к передаче», но не «передан»', api(m2, 'step', { deal_id: B.deal, step: 'ready', revision: rev(B.deal) }).stage === 'ready' && /Эта задача вам не назначена/.test(api(m2, 'step', { deal_id: B.deal, step: 'shipped', revision: rev(B.deal) }).error || '') && stage(B.deal).startsWith('ready|'));
+  check('сотрудник с задачей «подготовка» отмечает «готов к передаче», но не «передан»', api(m2, 'step', { deal_id: B.deal, step: 'ready', revision: rev(B.deal) }).stage === 'ready' && /Эта задача тебе не назначена/.test(api(m2, 'step', { deal_id: B.deal, step: 'shipped', revision: rev(B.deal) }).error || '') && stage(B.deal).startsWith('ready|'));
   check('отметки сотрудников записаны в историю назначений', admin(`select string_agg(kind, ',' order by id) from gimi_v120_private.history where deal_id = ${q(B.deal)} and kind in ('prepared', 'handed')`) === 'prepared' && !!api(owner, 'get', { deal_id: B.deal }).assignment.prepared_at);
 
   // ───────────────────────── 8. Замена и снятие ─────────────────────────
@@ -195,10 +195,10 @@ const [buyer, buyer2, owner, m1, m2, lead, viewer, pending, stranger, solo] = ['
   section('10. Удаление из команды, окончание командного доступа');
   api(owner, 'assign', { deal_id: B.deal, employee_id: m1, tasks: ['chat', 'prepare', 'handout'] });
   check('перед удалением сотрудник ведёт две сделки', api(m1, 'my').items.length === 2);
-  const back0 = notes(owner, 'Сделка вернулась к вам');
+  const back0 = notes(owner, 'Сделка вернулась к тебе');
   social(owner, 'team_remove', { shop_id: S, user_id: m1 });
   check('после удаления из команды доступ закрыт во всех сделках', api(m1, 'my').items.length === 0 && [A.deal, B.deal].every(dl => denied(api(m1, 'view', { deal_id: dl })) && denied(api(m1, 'chat_list', { deal_id: dl })) && denied(api(m1, 'chat_send', { deal_id: dl, body: 'Удалён', client_id: cid.replace(/^1/, '8') }))));
-  check('незавершённые сделки вернулись владельцу: назначения закрыты, владелец уведомлён, запись в истории', admin(`select count(*) from gimi_v120_private.assignments where employee_id = ${q(m1)} and ended_at is null`) === '0' && notes(owner, 'Сделка вернулась к вам') === back0 + 2 && api(owner, 'get', { deal_id: B.deal }).history.slice(-1)[0].kind === 'returned' && api(owner, 'get', { deal_id: B.deal }).assignment === null);
+  check('незавершённые сделки вернулись владельцу: назначения закрыты, владелец уведомлён, запись в истории', admin(`select count(*) from gimi_v120_private.assignments where employee_id = ${q(m1)} and ended_at is null`) === '0' && notes(owner, 'Сделка вернулась к тебе') === back0 + 2 && api(owner, 'get', { deal_id: B.deal }).history.slice(-1)[0].kind === 'returned' && api(owner, 'get', { deal_id: B.deal }).assignment === null);
   check('покупатель больше не видит удалённого сотрудника ответственным', api(buyer2, 'get', { deal_id: B.deal }).assignment === null);
   check('удалённого сотрудника нельзя назначить снова без нового приглашения', /приглашение в команду должно быть принято/.test(api(owner, 'assign', { deal_id: B.deal, employee_id: m1, tasks: [] }).error || ''));
   api(owner, 'assign', { deal_id: B.deal, employee_id: m2, tasks: ['chat'] });

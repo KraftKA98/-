@@ -46,7 +46,7 @@ const offerMsgs = ctx => count(`public.messages where offer_id = ${q(ctx)}`);
 const dmMsgs = ctx => count(`public.hochu_direct_messages_v237 where chat_id = ${q(ctx)}`);
 const bodyOf = (kind, id) => admin(`select body from public.${kind === 'direct' ? 'hochu_direct_messages_v237' : 'messages'} where id = ${q(id)}`);
 const items = (ids, text = n => 'Ответ ' + n) => ids.map((id, n) => ({ id, answer: text(n + 1) }));
-const denied = r => /Переписка недоступна|Войдите в доступный аккаунт|permission denied/.test(r?.error || '');
+const denied = r => /Переписка недоступна|Войди в доступный аккаунт|permission denied/.test(r?.error || '');
 const badSource = r => /Некоторые выбранные сообщения недоступны/.test(r?.error || '');
 const metaOf = (uid, kind, ctx, id, extra = {}) => { const r = api(uid, 'meta', { kind, context_id: ctx, ids: [id], ...extra }); return r?.messages?.find(m => m.message_id === id) || r; };
 
@@ -56,8 +56,8 @@ admin(`insert into public.hochu_admins (user_id) values (${q(moder)}) on conflic
 (async () => {
   // ───────────────────────── 1. Доступ ─────────────────────────
   section('1. Гость, ограничения, посев');
-  check('гость не может вызвать функцию', /permission denied|Войдите/.test(api(null, 'limits').error || ''));
-  check('гость не может отправить и прочитать', [['send', {}], ['meta', {}], ['check', {}]].every(([a, d]) => /permission denied|Войдите/.test(api(null, a, d).error || '')));
+  check('гость не может вызвать функцию', /permission denied|Войди/.test(api(null, 'limits').error || ''));
+  check('гость не может отправить и прочитать', [['send', {}], ['meta', {}], ['check', {}]].every(([a, d]) => /permission denied|Войди/.test(api(null, a, d).error || '')));
   const lim = api(buyer, 'limits');
   check('ограничения сообщаются сервером: 10 сообщений, 600 и 1800 символов', lim.items === 10 && lim.answer === 600 && lim.total === 1800, lim);
   check('неизвестное действие отклоняется', /Неизвестное действие/.test(api(buyer, 'drop').error || ''));
@@ -134,13 +134,13 @@ admin(`insert into public.hochu_admins (user_id) values (${q(moder)}) on conflic
   const n5 = offerMsgs(O);
   const send5 = (list, token = uuid()) => api(buyer, 'send', { kind: 'offer', context_id: O, token, items: list });
   check('11 сообщений отклонено с объяснением', /не больше чем на 10 сообщений/.test(send5(items(many.slice(0, 11))).error || ''));
-  check('пустой список отклонён', /Выберите сообщения/.test(send5([]).error || '') && /Выберите сообщения/.test(api(buyer, 'send', { kind: 'offer', context_id: O, token: uuid() }).error || '') && /Выберите сообщения/.test(api(buyer, 'send', { kind: 'offer', context_id: O, token: uuid(), items: 'строка' }).error || ''));
-  check('пустой ответ и ответ из пробелов отклонены', /Напишите ответ на каждое/.test(send5([{ id: many[0], answer: 'Да' }, { id: many[1], answer: '' }]).error || '') && /Напишите ответ на каждое/.test(send5([{ id: many[0], answer: ' \n\t ' }]).error || '') && /Напишите ответ на каждое/.test(send5([{ id: many[0] }]).error || ''));
+  check('пустой список отклонён', /Выбери сообщения/.test(send5([]).error || '') && /Выбери сообщения/.test(api(buyer, 'send', { kind: 'offer', context_id: O, token: uuid() }).error || '') && /Выбери сообщения/.test(api(buyer, 'send', { kind: 'offer', context_id: O, token: uuid(), items: 'строка' }).error || ''));
+  check('пустой ответ и ответ из пробелов отклонены', /Напиши ответ на каждое/.test(send5([{ id: many[0], answer: 'Да' }, { id: many[1], answer: '' }]).error || '') && /Напиши ответ на каждое/.test(send5([{ id: many[0], answer: ' \n\t ' }]).error || '') && /Напиши ответ на каждое/.test(send5([{ id: many[0] }]).error || ''));
   check('ответ длиннее 600 символов отклонён', /до 600 символов/.test(send5([{ id: many[0], answer: 'я'.repeat(601) }]).error || ''));
   check('общий объём больше 1800 символов отклонён', /до 1800 символов/.test(send5(items(many.slice(0, 4), () => 'я'.repeat(451))).error || ''));
   check('одно сообщение дважды отклонено', /выбрано дважды/.test(send5(items([many[0], many[0]])).error || ''));
   check('без метки отправки и с неверной меткой отклонено', /метки отправки/.test(api(buyer, 'send', { kind: 'offer', context_id: O, items: items([many[0]]) }).error || '') && /метки отправки/.test(send5(items([many[0]]), 'abc').error || ''));
-  check('неверные элементы списка отклонены', /Проверьте выбранные сообщения/.test(send5(['x']).error || '') && /Проверьте выбранные сообщения/.test(send5([{ id: 'не-uuid', answer: 'а' }]).error || ''));
+  check('неверные элементы списка отклонены', /Проверь выбранные сообщения/.test(send5(['x']).error || '') && /Проверь выбранные сообщения/.test(send5([{ id: 'не-uuid', answer: 'а' }]).error || ''));
   check('после отклонённых попыток новых сообщений нет', offerMsgs(O) === n5);
   const full = send5(items(many.slice(0, 10), () => 'я'.repeat(180)));
   check('ровно 10 сообщений и ровно 1800 символов проходят', !!full.id && offerMsgs(O) === n5 + 1, full);
