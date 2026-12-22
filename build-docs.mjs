@@ -14,6 +14,9 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, join, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+/* 164.3.56 (аудит, п. 135): строгая политика для статических страниц — только свои скрипты, без 'unsafe-inline' для скриптов
+   (данные application/ld+json не исполняются и политикой не блокируются). Встроенные стили разрешены: логотип и подписи PDF. */
+const STATIC_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2), args = new Set(argv), option = name => argv.includes(name) ? resolve(argv[argv.indexOf(name) + 1]) : null;
@@ -52,7 +55,7 @@ function pdfInfo(doc) {
 }
 
 const ICON_PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
-const head = (title, description, file) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><link rel="icon" href="./icon/favicon.svg" type="image/svg+xml"><link rel="icon" href="./icon/icon-192.png" sizes="192x192"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${SITE}${file}"><meta property="og:type" content="website"><meta property="og:url" content="${SITE}${file}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${SITE}icon/og-image.png"><script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'WebPage',name:title,url:SITE+file}).replaceAll('<','\\u003c')}</script><link rel="stylesheet" href="./docs.css"><script src="./docs.js"></script></head>`;
+const head = (title, description, file) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${STATIC_CSP}"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><link rel="icon" href="./icon/favicon.svg" type="image/svg+xml"><link rel="icon" href="./icon/icon-192.png" sizes="192x192"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${SITE}${file}"><meta property="og:type" content="website"><meta property="og:url" content="${SITE}${file}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${SITE}icon/og-image.png"><script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'WebPage',name:title,url:SITE+file}).replaceAll('<','\\u003c')}</script><link rel="stylesheet" href="./docs.css"><script src="./docs.js"></script></head>`;
 // ГИММИ 158 (AUDIT-147): логотип в шапке документов — как на остальных страницах.
 const LOGO = readFileSync(join(ROOT, 'icon/logo.svg'), 'utf8').replace(/<svg /, '<svg role="img" aria-label="ГИММИ" height="28" style="width:auto;margin-right:12px;flex:none" ');
 const top = `<div class="doc-top"><a class="back" href="./">${LOGO}<span>← Вернуться в ГИММИ</span></a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;

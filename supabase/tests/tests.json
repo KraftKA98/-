@@ -3,6 +3,7 @@
   "ci_unit": [
     "alice_v146_test.mjs",
     "corp_v145_test.mjs",
+    "csp_static_v164_test.mjs",
     "dev_v157_test.mjs",
     "edge_v157_test.mjs",
     "gold_v164_test.mjs",

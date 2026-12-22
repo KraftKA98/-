@@ -3,6 +3,8 @@
 exclude:
   - ".github/"
   - ".gitignore"
+  - ".prettierignore"
+  - ".prettierrc.json"
   - "AGENTS.md"
   - "AUCTIONS.md"
   - "AUCTION_DISCOVERY.md"
