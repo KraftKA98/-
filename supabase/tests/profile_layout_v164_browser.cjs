@@ -24,7 +24,7 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
         check('1440: дубль разделов в колонке скрыт', !r.inner);
         check('1440: «Профиль» отмечен в меню', r.current === 'profile', r.current);
         check('1440: меню не наезжает на колонку', !r.overlap);
-        await page.evaluate(() => navigate('activity')); await page.waitForTimeout(300);
+        await page.evaluate(() => navigate('activity')); await page.waitForFunction(() => mode === 'activity');
         check('1440: в «Моих делах» отметка «Профиль» снята', !(await page.evaluate(() => document.querySelector('#workNav [aria-current=page]'))));
       } else {
         check('390: бокового меню нет', !r.nav);
