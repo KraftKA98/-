@@ -744,3 +744,8 @@
 | Пункт | Статус | Что сделано |
 |---|---|---|
 | 099 | частично | 13 копий plural → gimmiCore.plural / pluralWord; helperCopies 35 → 22. Осталось: rub/money/ago/uuid (разный формат). |
+
+## J43 — 164.3.39
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 148 | сделано (без нагрузочного прогона) | live-v151: все postgres_changes с filter (offer_id/request_id/chat_id in.(…), seller_id/buyer_id/recipient_id eq); пересборка канала при новых id; hochu_direct_chats_v237 в публикации. Нагрузочный прогон 1 000 клиентов не делался (нет стенда Realtime, нагрузка на рабочий проект запрещена). |
