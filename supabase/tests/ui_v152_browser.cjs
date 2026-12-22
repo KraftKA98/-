@@ -26,7 +26,7 @@ async function scenario(browser, kind, tag, viewport) {
   });
   await page.goto(ORIGIN, { waitUntil: 'load' });
   await page.waitForFunction(() => typeof navigate === 'function' && typeof requests !== 'undefined' && !!window.updateV152, null, { timeout: 30000 }).catch(() => {});
-  await page.waitForTimeout(1200);
+  await S.settle(page, 1200);
 
   /* Главная: слова в плитках целые */
   await page.evaluate(() => navigate('home')); await page.waitForTimeout(600);

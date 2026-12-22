@@ -229,11 +229,29 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
     }
   });
   st.open = async (suffix = '') => {
-    const page = await ctx.newPage(); page.on('dialog', d => d.accept()); page.on('pageerror', e => st.pageErrors.push((e.stack || e.message).split('\n').slice(0, 5).join(' | ').slice(0, 700) + ' @ ' + page.url().slice(0, 80)));
+    const page = await ctx.newPage(); track(page); page.on('dialog', d => d.accept()); page.on('pageerror', e => st.pageErrors.push((e.stack || e.message).split('\n').slice(0, 5).join(' | ').slice(0, 700) + ' @ ' + page.url().slice(0, 80)));
     await page.goto(origin + suffix, { waitUntil: 'load' });
     await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(1800); return page;
   };
   return st;
 }
-module.exports = { serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };
+/* 164.3.51 (аудит, п. 102): «дождаться, пока страница успокоится» вместо фиксированной паузы.
+   settle(page, ms) ждёт, пока у страницы нет незавершённых запросов 300 мс подряд (и прошёл кадр отрисовки);
+   ms — верхний предел, обычно прежняя пауза: тест не становится строже, только быстрее. */
+const inflight = new WeakMap();
+function track(page) {
+  if (inflight.has(page)) return;
+  const st = { n: 0, at: Date.now() }; inflight.set(page, st);
+  page.on('request', () => { st.n += 1; st.at = Date.now(); });
+  const done = () => { st.n = Math.max(0, st.n - 1); st.at = Date.now(); };
+  page.on('requestfinished', done); page.on('requestfailed', done);
+}
+async function settle(page, ms = 3000, quiet = 300) {
+  track(page);
+  const st = inflight.get(page), end = Date.now() + ms;
+  await page.waitForTimeout(Math.min(120, ms));
+  while (Date.now() < end && !(st.n === 0 && Date.now() - st.at >= quiet)) await page.waitForTimeout(50);
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => r()))).catch(() => {});
+}
+module.exports = { settle, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };
