@@ -65,6 +65,6 @@
     }
   });
 
-  new MutationObserver(schedule).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  gimmiCore.dom.on(schedule, { attributes: ['class', 'hidden'] });
   schedule();
 })();
