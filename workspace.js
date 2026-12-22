@@ -32,17 +32,20 @@ const workspace = (() => {
     }
     if(count&&write('watch',items)){write('watchTime',now);toast('Изменились желания в избранном · '+count+' — открой «Отслеживаю» в профиле')}
   }
-  function account(){return switcher()+'<div class="actions153">'+group(entries())+'</div>'+following()}
+  /* 164.3.60 (аудит, п. 013): переключатель и разделы — в общей обёртке; на широком экране их показывает боковое меню
+     (#workNav), как в «Моих делах», а в колонке профиля обёртка скрыта (screens-v159.css). */
+  function account(){return '<div class="account-nav164">'+switcher()+'<div class="actions153">'+group(entries())+'</div></div>'+following()}
   function sync(page){
     const nav=document.getElementById('workNav');
     if(!nav)return;
-    const hidden=!user||!['catalog','activity','inbox','matches','owner','admin','crowd'].includes(page);
+    const hidden=!user||!['catalog','activity','inbox','matches','owner','admin','crowd','profile'].includes(page);
     if(nav.hidden!==hidden)nav.hidden=hidden;
     if(hidden){if(nav.firstChild)nav.replaceChildren();delete nav.dataset.role;return}
     const role=seller()?'seller':'buyer';
-    if(nav.dataset.role===role && nav.firstChild)return;
-    nav.dataset.role=role;
-    nav.innerHTML=switcher()+group(entries())+action('profile','Профиль');
+    if(nav.dataset.role!==role || !nav.firstChild){nav.dataset.role=role;nav.innerHTML=switcher()+group(entries())+action('profile','Профиль');}
+    // 164.3.60 (п. 013): открытый раздел отмечен в меню — «Профиль» в профиле, как вкладка в шапке.
+    const current=nav.querySelector('[data-work="profile"]');
+    if(current){if(page==='profile')current.setAttribute('aria-current','page');else current.removeAttribute('aria-current');}
   }
   function passport(r){
     if(!visible(r)||!uid.test(r.id))return '';

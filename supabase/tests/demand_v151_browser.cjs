@@ -204,7 +204,8 @@ async function demandFlow(browser, size, theme) {
   // Вход из профиля
   await page.evaluate(() => navigate('profile')); await S.settle(page, 900);
   /* 154.2: в режиме «Покупатель» — плитка «Мой спрос» вверху профиля, повтор в сетке разделов скрыт; видна ровно одна кнопка */
-  const demandEntry = '#profile :is(.actions153 [data-work="demand"], .profile-shortcuts [data-demand-open-v151]):visible';
+  // 164.3.60 (п. 013): от 1280 px пункт «Мой спрос» — в боковом меню профиля (#workNav)
+  const demandEntry = ':is(#profile .actions153 [data-work="demand"], #profile .profile-shortcuts [data-demand-open-v151], #workNav > [data-work="demand"]):visible';
   check('в профиле есть кнопка «Мой спрос» — ровно одна видимая', await page.locator(demandEntry).count() === 1);
   const menu = await page.evaluate(() => fullProfileMenuV36((l, a) => `<button onclick="${a}">${l}</button>`).includes('openDemandV151()'));
   check('пункт «Мой спрос» в группе «Покупки» меню профиля', menu);

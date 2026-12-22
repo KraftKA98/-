@@ -48,7 +48,8 @@ async function scenario(browser, kind, tag, viewport) {
   const grid = mode => page.evaluate(m => {
     const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
     const panel = document.getElementById('profileContent');
-    const demand = [...panel.querySelectorAll('.actions153 [data-work="demand"], .profile-shortcuts [data-demand-open-v151]')].filter(vis).map(b => b.matches('[data-work]') ? 'tile' : 'grid');
+    // 164.3.60 (п. 013): от 1280 px «плитка» «Мой спрос» — пункт бокового меню #workNav
+    const demand = [...panel.querySelectorAll('.actions153 [data-work="demand"], .profile-shortcuts [data-demand-open-v151]'), ...document.querySelectorAll('#workNav > [data-work="demand"]')].filter(vis).map(b => b.matches('[data-work]') ? 'tile' : 'grid');
     const btns = [...panel.querySelectorAll(':scope > .profile-shortcuts > button')].filter(vis).map(b => { const r = b.getBoundingClientRect(); return { t: b.innerText.trim(), top: Math.round(r.top), h: Math.round(r.height), cut: b.scrollWidth > b.clientWidth + 1 }; });
     const rows = {}; for (const b of btns) (rows[b.top] = rows[b.top] || []).push(b.t);
     return { mode: m, demand, rows: Object.values(rows), btns };
@@ -60,17 +61,17 @@ async function scenario(browser, kind, tag, viewport) {
   if (SHOTS) await page.locator('#profileContent > .profile-shortcuts').screenshot({ path: path.join(SHOTS, `profile-${kind}-${tag}-grid.png`) });
   // ГИММИ 156 (AUD-023): вместо паузы 600 мс ждём перерисовку (медленный WebKit в CI не всегда успевал).
   const settle = async (mode, want) => { let g; for (let i = 0; i < 25; i++) { g = await grid(mode); if (g.demand.join() === want) break; await page.waitForTimeout(200); } return g; };
-  await page.locator('#profileContent .switch154 [data-work="seller"]').click();
+  await page.locator(':is(#profileContent, #workNav) .switch154 [data-work="seller"]:visible').click();
   const g2 = await settle('seller', 'grid');
   check(`${T}: «Продавец» — плитки «Мой спрос» нет, кнопка в сетке разделов видна (раздел не теряется)`, g2.demand.join() === 'grid', g2);
-  await page.locator('#profileContent .switch154 [data-work="buyer"]').click();
+  await page.locator(':is(#profileContent, #workNav) .switch154 [data-work="buyer"]:visible').click();
   let g3 = await settle('buyer', 'tile');
   if (g3.demand.join() !== 'tile') {
     // Эмуляция WebKit в CI изредка теряет первое нажатие на переключатель (в Chromium и Firefox — нет).
     // Пишем состояние для разбора и нажимаем ещё раз; итог проверяется строго.
-    const why = await page.evaluate(() => ({ pressed: document.querySelector('#profileContent .switch154 [data-work="buyer"]')?.getAttribute('aria-pressed'), mode: Object.keys(localStorage).filter(k => k.endsWith('/mode')).map(k => localStorage.getItem(k)) }));
+    const why = await page.evaluate(() => ({ pressed: [...document.querySelectorAll('.switch154 [data-work="buyer"]')].find(b => b.getClientRects().length)?.getAttribute('aria-pressed'), mode: Object.keys(localStorage).filter(k => k.endsWith('/mode')).map(k => localStorage.getItem(k)) }));
     console.log(`warn  ${T}: первое нажатие «Покупатель» не сработало — ${JSON.stringify(why)}; повторное нажатие`);
-    await page.locator('#profileContent .switch154 [data-work="buyer"]').click();
+    await page.locator(':is(#profileContent, #workNav) .switch154 [data-work="buyer"]:visible').click();
     g3 = await settle('buyer', 'tile');
   }
   check(`${T}: снова «Покупатель» — опять ровно одна кнопка «Мой спрос»`, g3.demand.join() === 'tile', g3.demand);
