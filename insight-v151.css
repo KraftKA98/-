@@ -19,7 +19,7 @@
 .fn-conv-v151{font-weight:750;color:var(--forest,var(--g-green))}
 .insight-side-v151{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .insight-side-v151 span{padding:5px 10px;border-radius:999px;background:var(--moss,var(--g-moss));color:var(--forest,var(--g-green));font-size:13px}
-.insight-h-v151{margin:16px 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,var(--g-muted))}
+.insight-h-v151{margin:16px 0 8px;font-size:var(--fs-13);letter-spacing:.06em;text-transform:uppercase;color:var(--muted,var(--g-muted))}
 .insight-muted-v151{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--muted,var(--g-muted))}
 .reasons-v151{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .reasons-v151 li{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(60px,1fr) auto;align-items:center;gap:10px;font-size:14px}
@@ -30,9 +30,9 @@
 .recs-v151 b{font-size:14px}
 .recs-v151 span{font-size:13px;line-height:1.45;color:var(--muted,var(--g-muted))}
 .insight-empty-v151{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--milk-2,var(--g-milk))}
-.insight-empty-v151 p{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--muted,var(--g-muted))}
+.insight-empty-v151 p{margin:4px 0 0;font-size:var(--fs-14);line-height:1.45;color:var(--muted,var(--g-muted))}
 .insight-empty-ic-v151{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--moss,var(--g-moss));color:var(--forest,var(--g-green));font-size:18px}
-.insight-foot-v151{margin:12px 0 0;font-size:12px;color:var(--muted,var(--g-muted))}
+.insight-foot-v151{margin:12px 0 0;font-size:var(--fs-13);color:var(--muted,var(--g-muted))}
 /* Прежние счётчики просмотров дублируют воронку — прячем их, когда воронка загружена. */
 #modal:has(.insight-v151[data-ready]) :is(.views-v143,[data-viewers-v49]){display:none}
 /* Причина отказа (продавцу) */

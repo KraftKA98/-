@@ -8,5 +8,5 @@
 .consent-bar-v157 .btn{min-height:36px;padding:6px 14px;font-size:14px}
 .consent-x-v157{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:#5f6b60;font-size:22px;line-height:1;cursor:pointer}
 .consent-x-v157:hover{background:#fff}
-.rec-note-v157{margin:4px 0 12px;font-size:12px;line-height:1.45;color:#5f6b60}
-.wv-privacy-v157{font-size:12px;opacity:.85}
+.rec-note-v157{margin:4px 0 12px;font-size:var(--fs-14);line-height:1.45;color:#5f6b60}
+.wv-privacy-v157{font-size:var(--fs-13);opacity:.85}

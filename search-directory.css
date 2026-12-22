@@ -4,12 +4,12 @@
 .directory-option{padding:11px 13px;cursor:pointer;color:#2f4937;min-height:45px}
 .directory-option+.directory-option{border-top:1px solid #eef1eb}
 .directory-option strong{display:block;font-size:14px;font-weight:600}
-.directory-option span{display:block;font-size:12px;color:#657566;margin-top:3px}
+.directory-option span{display:block;font-size:var(--fs-13);color:#657566;margin-top:3px}
 .directory-option:hover,.directory-option[aria-selected=true]{background:#eaf0e5}
-.directory-hint{padding:10px 13px;font-size:12px;color:#667461;background:#f6f8f3}
+.directory-hint{padding:10px 13px;font-size:var(--fs-14);color:#667461;background:#f6f8f3}
 
 .directory-option{display:flex;align-items:center;gap:12px}.directory-option>div{min-width:0}
-.car-brand-badge{display:inline-flex!important;flex:0 0 38px;width:38px;height:38px;align-items:center;justify-content:center;border:1px solid #e1e7dd;border-radius:9px;background:#fff;color:#576951;font-size:12px;font-weight:750;overflow:hidden}
+.car-brand-badge{display:inline-flex!important;flex:0 0 38px;width:38px;height:38px;align-items:center;justify-content:center;border:1px solid #e1e7dd;border-radius:9px;background:#fff;color:#576951;font-size:var(--fs-13);font-weight:750;overflow:hidden}
 .car-brand-badge img{display:block;width:30px;height:30px;object-fit:contain}
 .directory-selected{display:flex;gap:10px;align-items:center;margin-top:8px;color:#36513c;font-size:13px}.directory-selected[hidden]{display:none!important}
 .wish-avatar .car-brand-badge{border:0}
@@ -17,4 +17,4 @@
 .product-brand-badge.is-monogram{border-style:dashed;background:#f3f6ef;color:#53684c;letter-spacing:.3px}.product-brand-badge:not(.is-monogram){background:#fff}
 .directory-browse{display:block;margin:7px 0 3px;padding:7px 10px;border:1px solid #d4dfce;border-radius:9px;background:#edf2e8;color:#36513c;font-size:13px;font-weight:600}
 .directory-picker:not([data-kind=city]) .directory-options{max-height:min(320px,45dvh);scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}
-.directory-summary{position:sticky;top:0;z-index:1;background:#f6f8f3;border-bottom:1px solid #e4eade;padding:9px 13px;color:#55694f;font-size:12px}
+.directory-summary{position:sticky;top:0;z-index:1;background:#f6f8f3;border-bottom:1px solid #e4eade;padding:9px 13px;color:#55694f;font-size:var(--fs-13)}
