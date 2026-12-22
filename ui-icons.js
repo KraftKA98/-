@@ -52,5 +52,30 @@ function iconizeAnyV157(root=document){
     }
   }
 }
-function startActionIcons(){decorateActionIcons();iconizeChromeV156();iconizeAnyV157();let queued=false,scope=null;new MutationObserver(records=>{if(records.every(r=>r.target.nodeType===1&&r.target.classList?.contains('action-icon')))return;scope=mutationScopeV94(records,scope);if(!scope||queued)return;queued=true;queueMicrotask(()=>{const root=scope||document;queued=false;scope=null;decorateActionIcons(root);iconizeChromeV156(root);iconizeAnyV157(root)})}).observe(document.body,{subtree:true,childList:true,characterData:true})}
+/* ГИММИ 164.3.46 (аудит, п. 064): обрабатываем только изменившиеся узлы, а не весь документ.
+   Раньше любое изменение вне окна запускало перебор всех кнопок и заголовков страницы (при переходе в каталог — до 170 мс
+   на слабом телефоне). Значки кнопок и замена эмодзи работают поэлементно, поэтому достаточно добавленных узлов и ближайшей
+   кнопки или заголовка вокруг изменённого текста; изменения в окне — одним проходом по окну, как раньше. Больше 300 узлов за один кадр — прежний проход по всему документу. */
+const uiIconRootSelV164='button,a.btn,a.mini-link,.tab,.chip,summary,h1,h2,h3,h4,legend,.fieldlabel,.modalhead,.nav,label,'+uiIconScopeV156;
+function mutationRootsV164(records,prev){
+ if(prev===document)return document;const roots=prev||new Set(),modal=document.getElementById('modal');
+ for(const r of records){
+  const t=r.target.nodeType===1?r.target:r.target.parentElement;if(!t)return document;
+  if(t.closest('[data-upload-progress-v54]'))continue;
+  if(t.matches('[data-voice-panel-v55] [role=status]')&&[...r.addedNodes,...r.removedNodes].every(n=>n.nodeType===3))continue;
+  if(modal&&modal.contains(t)){roots.add(modal);continue}
+  const near=t.closest(uiIconRootSelV164)||t;
+  if(r.type==='characterData'){roots.add(near);continue}
+  let text=false;
+  for(const n of r.addedNodes){if(n.nodeType===1)roots.add(n.closest(uiIconRootSelV164)||n);else if(n.nodeType===3)text=true}
+  if(text||(r.removedNodes.length&&t.closest('button.btn,a.btn')))roots.add(near);
+  if(roots.size>300)return document;
+ }
+ return roots.size?roots:null;
+}
+function eachRootV164(roots,fn){
+ if(roots===document){fn(document);return}
+ for(const n of roots){if(!n.isConnected)continue;let p=n.parentElement,inner=false;while(p){if(roots.has(p)){inner=true;break}p=p.parentElement}if(!inner)fn(n)}
+}
+function startActionIcons(){decorateActionIcons();iconizeChromeV156();iconizeAnyV157();let queued=false,scope=null;new MutationObserver(records=>{if(records.every(r=>r.target.nodeType===1&&r.target.classList?.contains('action-icon')))return;scope=mutationRootsV164(records,scope);if(!scope||queued)return;queued=true;queueMicrotask(()=>{const roots=scope||document;queued=false;scope=null;eachRootV164(roots,root=>{decorateActionIcons(root);iconizeChromeV156(root);iconizeAnyV157(root)})})}).observe(document.body,{subtree:true,childList:true,characterData:true})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startActionIcons,{once:true});else startActionIcons();
