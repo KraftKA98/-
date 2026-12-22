@@ -37,7 +37,7 @@
   const back = () => typeof arrowBackV50 === 'function' ? arrowBackV50() : closeModal();
   const view = (key, reopen) => { try { if (typeof enterViewV50 === 'function') enterViewV50(key, reopen); } catch { /* без истории переходов */ } };
   const cameFrom = key => { try { return typeof viewFramesV50 !== 'undefined' && viewFramesV50.at(-1)?.key === key; } catch { return false; } };
-  const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+  const uuid = gimmiCore.uuid;
 
   /* Смена аккаунта: списки «мои» и служебные не переносятся к другому пользователю. */
   function fresh() {

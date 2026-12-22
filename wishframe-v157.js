@@ -36,7 +36,7 @@
   const eo = v => 1 - Math.pow(1 - v, 3);
   const eio = v => v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
   const back = v => { if (v <= 0) return 0; if (v >= 1) return 1; const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(v - 1, 3) + c1 * Math.pow(v - 1, 2); };
-  const rub = n => Math.round(n).toLocaleString('ru-RU').replace(/\s/g, ' ') + ' ₽';
+  const rub = gimmiCore.rubWith({ space: true });
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (parent, cls, html) => { const e = document.createElement('div'); if (cls) e.className = cls; if (html != null) e.innerHTML = html; parent.appendChild(e); return e; };
   const sv = (parent, tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };

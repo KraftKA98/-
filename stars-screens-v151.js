@@ -8,7 +8,7 @@
   const S = window.starsV151;
   const safe = gimmiCore.esc;
   const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
-  const rub = n => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽';
+  const rub = gimmiCore.rub;
   const num = n => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 });
   const people = n => `${n} ${plural(n, 'участник', 'участника', 'участников')}`;
   const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

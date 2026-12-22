@@ -10,7 +10,7 @@
   const KIND = Object.fromEntries(KINDS);
   const STATUS = { completed: ['Завершена', 'done'], selected: ['В процессе', 'active'], cancelled: ['Отменена', 'off'] };
   const HOW = { deal: 'Сделка через ГИММИ', bought_here: 'Отмечено: купил здесь', elsewhere: 'Нашлось в другом месте' };
-  const rub = n => new Intl.NumberFormat('ru-RU').format(Math.round(Number(n) || 0)) + ' ₽';
+  const rub = gimmiCore.rub;
   const day = v => v ? new Date(String(v).length === 10 ? v + 'T12:00:00' : v).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const stampNow = () => typeof accountStampV29 === 'function' ? accountStampV29() : (user?.id || '');

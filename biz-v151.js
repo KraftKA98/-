@@ -41,7 +41,7 @@
 
   /* ---------- Форма предложения: «есть у тебя на складе» (только своё, только если подключён учёт) ---------- */
   const hints = new Map();
-  const rub = v => (Number(v) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }).replace(/ | /g, ' ') + ' ₽';
+  const rub = gimmiCore.rubWith({ digits: 2, space: true });
   const qty = v => (v === null || v === undefined ? '' : Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 3 }) + ' шт.');
   const when = v => v ? new Date(v).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
   async function stockHint(id, form) {
