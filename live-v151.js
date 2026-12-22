@@ -238,13 +238,9 @@
     const d = client(); scope.uid = uid; scope.at = Date.now(); scope.req.clear(); scope.offer.clear(); scope.chat.clear();
     if (!d?.from) return;
     /* Запрос строится внутри try: сбой списка не мешает подключиться с фильтрами по своему id. */
-    const take = async (build, set) => { try { const { data, error } = await build(); if (!error && Array.isArray(data)) for (const r of data) if (UUID.test(String(r.id || ''))) set.add(r.id); } catch (e) { gimmiCore.report('live_scope', 'live-v151', e); } };
-    await take(() => d.from('requests').select('id').eq('buyer_id', uid).order('created_at', { ascending: false }).limit(LIMIT), scope.req);
-    await Promise.all([
-      take(() => d.from('offers').select('id').eq('seller_id', uid).order('created_at', { ascending: false }).limit(LIMIT), scope.offer),
-      scope.req.size ? take(() => d.from('offers').select('id').in('request_id', [...scope.req].slice(0, 200)).order('created_at', { ascending: false }).limit(LIMIT), scope.offer) : null,
-      take(() => d.from('hochu_direct_chats_v237').select('id').order('last_message_at', { ascending: false, nullsFirst: false }).limit(LIMIT), scope.chat)
-    ]);
+    const take = async (table, set, f) => { try { const { data, error } = await f(d.from(table).select('id')).order(table === 'hochu_direct_chats_v237' ? 'last_message_at' : 'created_at', { ascending: false, nullsFirst: false }).limit(LIMIT); if (!error && Array.isArray(data)) for (const r of data) if (UUID.test(String(r.id || ''))) set.add(r.id); } catch (e) { gimmiCore.report('live_scope', 'live-v151', e); } };
+    await take('requests', scope.req, q => q.eq('buyer_id', uid));
+    await Promise.all([take('offers', scope.offer, q => q.eq('seller_id', uid)), scope.req.size && take('offers', scope.offer, q => q.in('request_id', [...scope.req].slice(0, 200))), take('hochu_direct_chats_v237', scope.chat, q => q)]);
   }
   /* Новое желание, предложение или чат — пополнить список и пересобрать канал (раз в 1,5 с). */
   function widen(kind, id) {
@@ -253,21 +249,17 @@
     later('rebind', 1500, () => { if (channel && me() === channelUid) rebind(); });
   }
   function bindings(ch, uid) {
-    const on = (table, event, filter) => ch.on('postgres_changes', { event, schema: 'public', table, filter }, payload => handle(table, payload));
-    for (const part of chunks(scope.offer)) on('messages', 'INSERT', 'offer_id=in.(' + part.join(',') + ')');
-    for (const part of chunks(scope.req)) { on('offers', 'INSERT', 'request_id=in.(' + part.join(',') + ')'); on('offers', 'UPDATE', 'request_id=in.(' + part.join(',') + ')'); }
-    on('offers', 'INSERT', 'seller_id=eq.' + uid); on('offers', 'UPDATE', 'seller_id=eq.' + uid);
-    on('notifications', 'INSERT', 'recipient_id=eq.' + uid); on('notifications', 'UPDATE', 'recipient_id=eq.' + uid);
-    on('deals', 'INSERT', 'buyer_id=eq.' + uid); on('deals', 'UPDATE', 'buyer_id=eq.' + uid);
-    on('deals', 'INSERT', 'seller_id=eq.' + uid); on('deals', 'UPDATE', 'seller_id=eq.' + uid);
-    on('requests', 'INSERT', 'buyer_id=eq.' + uid); on('requests', 'UPDATE', 'buyer_id=eq.' + uid);
-    for (const part of chunks(scope.chat)) on('hochu_direct_messages_v237', 'INSERT', 'chat_id=in.(' + part.join(',') + ')');
+    const on = (table, events, filter) => { for (const event of events.split(' ')) ch.on('postgres_changes', { event, schema: 'public', table, filter }, payload => handle(table, payload)); };
+    const ins = (table, col, set) => { for (const part of chunks(set)) on(table, table === 'offers' ? 'INSERT UPDATE' : 'INSERT', col + '=in.(' + part.join(',') + ')'); };
+    ins('messages', 'offer_id', scope.offer); ins('offers', 'request_id', scope.req); ins('hochu_direct_messages_v237', 'chat_id', scope.chat);
+    const IU = 'INSERT UPDATE';
+    on('offers', IU, 'seller_id=eq.' + uid); on('notifications', IU, 'recipient_id=eq.' + uid);
+    on('deals', IU, 'buyer_id=eq.' + uid); on('deals', IU, 'seller_id=eq.' + uid); on('requests', IU, 'buyer_id=eq.' + uid);
     on('hochu_direct_chats_v237', 'INSERT', 'user_low=eq.' + uid); on('hochu_direct_chats_v237', 'INSERT', 'user_high=eq.' + uid);
     return ch;
   }
   /* Пересборка канала с новыми фильтрами; события, пришедшие в паузе, догоняются бейджем и открытыми чатами. */
   function rebind() {
-    counters.rebinds = (counters.rebinds || 0) + 1;
     const uid = channelUid, keep = lostAt; stop(true); channelUid = uid; lostAt = keep; rebinding = true; open();
   }
   function start() {
