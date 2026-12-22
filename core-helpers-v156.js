@@ -13,6 +13,7 @@
                                  системных окон ввода и подтверждения. Promise: введённый текст или null (отмена); с input:false —
                                  true/false. cancel:null — без кнопки отмены (окно «Скопируй ссылку»).
    gimmiCore.pdNote()          — 164: ссылка на Политику обработки ПДн в форме (новая вкладка, ввод не теряется).
+   gimmiCore.drafts            — 164.3.53: черновики на устройстве; forgetAccount(id) стирает их тексты и фото.
    Имена верхнего уровня (esc, money, lazyScriptV138 и обработчики onclick) остаются: они ссылаются сюда. */
 (function () {
   'use strict';
@@ -286,5 +287,24 @@
       return () => domSubs.delete(fn);
     }
   });
-  W.gimmiCore = Object.freeze({ dom, esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  /* 164.3.53 (п. 301): черновики на устройстве — тексты в localStorage под прежними ключами, фото в IndexedDB (draft-media-v54). */
+  const drafts = Object.freeze({
+    read(key) { try { const raw = localStorage.getItem(key); return raw == null ? null : JSON.parse(raw); } catch { return null; } },
+    write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } },
+    remove(key) { try { localStorage.removeItem(key); } catch { /* ignore: хранилище недоступно */ } },
+    keys(part) { try { return Object.keys(localStorage).filter(k => k.includes(part)); } catch { return []; } },
+    // При удалении аккаунта: тексты и фото черновиков с его id.
+    async forgetAccount(actor) {
+      if (!/^[0-9a-f-]{36}$/i.test(String(actor || ''))) return 0;
+      const own = drafts.keys(actor); own.forEach(drafts.remove);
+      let n = own.length;
+      try {
+        const media = typeof draftMediaTransactionV54 === 'function' ? (await draftMediaTransactionV54('readonly', st => st.getAllKeys())).filter(k => String(k).includes(actor)) : [];
+        for (const k of media) await draftMediaTransactionV54('readwrite', st => st.delete(k));
+        n += media.length;
+      } catch (e) { report('drafts_forget', 'core-helpers', e); }
+      return n;
+    }
+  });
+  W.gimmiCore = Object.freeze({ dom, drafts, esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

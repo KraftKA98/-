@@ -10,16 +10,14 @@
   const heroInput = () => document.getElementById('wishInputV64');
 
   function read() {
-    try {
-      const draft = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (!draft) return null;
-      const age = Date.now() - Number(draft.at);
-      if (typeof draft.title !== 'string' || !(age >= -60000 && age < TTL)) { localStorage.removeItem(KEY); return null; }
-      return draft;
-    } catch { return null; }
+    const draft = gimmiCore.drafts.read(KEY);
+    if (!draft) return null;
+    const age = Date.now() - Number(draft.at);
+    if (typeof draft.title !== 'string' || !(age >= -60000 && age < TTL)) { gimmiCore.drafts.remove(KEY); return null; }
+    return draft;
   }
-  function write(draft) { try { localStorage.setItem(KEY, JSON.stringify(draft)); return true; } catch { return false; } }
-  function drop() { try { localStorage.removeItem(KEY); } catch { /* хранилище недоступно */ } }
+  const write = draft => gimmiCore.drafts.write(KEY, draft);
+  const drop = () => gimmiCore.drafts.remove(KEY);
   function fromPrefill(prefill) {
     const budget = Number(prefill?.budget);
     const draft = {
