@@ -4,6 +4,7 @@
 (() => {
   const KEY = 'gimi-theme-v78', root = document.documentElement;
   const stored = () => { try { return localStorage.getItem(KEY); } catch { return null; } }; // без хранилища — по системе
+  const save = v => { try { localStorage.setItem(KEY, v); return true; } catch { return false; } };
   const choice = stored();
   if (choice === 'dark' || choice === 'light') root.dataset.theme = choice;
   const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>';
@@ -24,7 +25,7 @@
     button.addEventListener('click', () => {
       const next = isDark() ? 'light' : 'dark';
       root.dataset.theme = next;
-      try { localStorage.setItem(KEY, next); } catch (e) { console.warn('Выбор экрана не сохранён', e); } // без хранилища — до перезагрузки
+      save(next); // без хранилища выбор действует до перезагрузки
       paint(button);
     });
   });

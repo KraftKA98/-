@@ -3,7 +3,7 @@
    Значения — те же, что в приложении (tokens-v156.css и вычисленные стили главной): цвета, кнопки, карточки, чипы,
    шапка «знак + действие + тёмный экран». Тёмные пары — палитра тёмных страниц (как в приложении, п. 002). */
 @media screen{
-:root{--bg:#f4f1e8;--ink:#1b221d;--muted:#5f6b60;--main:#2f4a3a;--main-ink:#fff;--card:#fffdf8;--line:#e0dfd2;--chip:#e3ead7;--chip-ink:#2f4a3a;--link:#2f4a3a;
+:root{--motion-fast:120ms;--bg:#f4f1e8;--ink:#1b221d;--muted:#5f6b60;--main:#2f4a3a;--main-ink:#fff;--card:#fffdf8;--line:#e0dfd2;--chip:#e3ead7;--chip-ink:#2f4a3a;--link:#2f4a3a;
   --b-card-line:rgba(27,34,29,.07);--b-shadow-1:0 1px 2px rgba(27,34,29,.04),0 6px 20px -8px rgba(27,34,29,.1);
   --b-btn-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -8px 16px -8px rgba(0,0,0,.35),0 14px 26px -12px rgba(31,51,39,.9);
   --b-ghost:rgba(227,234,215,.75);--b-ghost-ink:#142f26}
@@ -14,7 +14,7 @@ html[data-theme=dark]{--bg:#0f1512;--ink:#e6ebe3;--muted:#9aa79c;--main:#a9d1b4;
 
 /* Кнопки — как «Хочу» и вторичные кнопки приложения: основная с объёмом и тенью, вторичная — мягкий мох. */
 .btn,.pdf{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border:0;border-radius:var(--g-radius-md,14px);
-  background:var(--main);color:var(--main-ink);box-shadow:var(--b-btn-shadow);font-weight:750;font-size:16px;letter-spacing:-.005em;text-decoration:none;transition:transform .12s,filter .12s}
+  background:var(--main);color:var(--main-ink);box-shadow:var(--b-btn-shadow);font-weight:750;font-size:16px;letter-spacing:-.005em;text-decoration:none;transition:transform var(--motion-fast),filter var(--motion-fast)}
 .btn:hover,.pdf:hover{filter:brightness(1.06)}
 .btn:active,.pdf:active{transform:translateY(1px)}
 /* :root — сильнее тёмного правила seo.css «.btn{color:…}», иначе текст вторичной кнопки сливается с фоном. */
