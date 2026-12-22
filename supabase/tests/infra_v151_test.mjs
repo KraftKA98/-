@@ -20,7 +20,7 @@ function makePage({ elements = {} } = {}) {
   const win = new EventTarget();
   const calls = [];
   const log = name => (...args) => { calls.push([name, ...args]); return Promise.resolve(); };
-  const ctx = vm.createContext({ console, setTimeout, clearTimeout, structuredClone, Promise, JSON, Date, Math, Map, Set, Proxy, Object, Array, String, Number, Error, TypeError, URL, CustomEvent, Event, EventTarget, MutationObserver: undefined,
+  const ctx = vm.createContext({ console, Headers, setTimeout, clearTimeout, structuredClone, Promise, JSON, Date, Math, Map, Set, Proxy, Object, Array, String, Number, Error, TypeError, URL, CustomEvent, Event, EventTarget, MutationObserver: undefined,
     document: doc, navigator: { onLine: true }, localStorage: new Storage(), sessionStorage: new Storage() });
   ctx.window = ctx; ctx.globalThis = ctx;
   ctx.addEventListener = win.addEventListener.bind(win); ctx.removeEventListener = win.removeEventListener.bind(win); ctx.dispatchEvent = win.dispatchEvent.bind(win);
