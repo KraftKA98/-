@@ -749,3 +749,8 @@
 | Пункт | Статус | Что сделано |
 |---|---|---|
 | 148 | сделано (без нагрузочного прогона) | live-v151: все postgres_changes с filter (offer_id/request_id/chat_id in.(…), seller_id/buyer_id/recipient_id eq); пересборка канала при новых id; hochu_direct_chats_v237 в публикации. Нагрузочный прогон 1 000 клиентов не делался (нет стенда Realtime, нагрузка на рабочий проект запрещена). |
+
+## J44 — 164.3.40
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 090 | частично | 4 опроса user.id/signedIn → событие gimmi:account (alt, match, same, stars); setIntervals 49→45, fastIntervals 27→23. Наблюдатели за документом (27) — не трогались. |

@@ -175,11 +175,12 @@
 
   /* Гость вошёл или зарегистрировался: возвращаем в его черновик. Ничего не публикуем. */
   let was = signedIn();
-  setInterval(() => {
+  /* Аудит, п. 090: вход — по событию gimmi:account вместо опроса раз в 0,6 с. */
+  document.addEventListener('gimmi:account', () => setTimeout(() => {
     const now = signedIn();
     if (now && !was) { const ctx = take(); if (ctx) setTimeout(() => { if (signedIn()) openDraft(ctx); }, 400); }
     was = now;
-  }, 600);
+  }, 0));
 
   window.gimiSameV108 = { neutralTitle, refresh: () => { cache.clear(); return fillCounts(); } };
 })();

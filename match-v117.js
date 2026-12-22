@@ -251,6 +251,7 @@
     for (const delay of [0, 340, 920]) setTimeout(() => { decorateWish(id).catch(() => {}); }, delay);
   }, { order: 140, module: 'match-v117' });
   let lastUser = null;
-  setInterval(() => { const now = typeof user !== 'undefined' && user ? user.id : null; if (now !== lastUser) { lastUser = now; cache.clear(); } }, 1500);
+  /* Аудит, п. 090: смена аккаунта — по событию gimmi:account вместо опроса раз в 1,5 с. */
+  document.addEventListener('gimmi:account', () => { const now = typeof user !== 'undefined' && user ? user.id : null; if (now !== lastUser) { lastUser = now; cache.clear(); } });
   window.gimiMatchV117 = { loadWish, decorateWish };
 })();
