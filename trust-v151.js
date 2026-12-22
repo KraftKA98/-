@@ -236,6 +236,10 @@
   }
   async function askLight() {
     if (!ready()) return;
+    // 164.3.62: перерисовка во время запроса снова ставила тех же продавцов в очередь, и после ответа
+    // уходил второй одинаковый запрос (card_requests_v158). Уже полученных — убираем из очереди.
+    for (const id of waiting) if (fresh(light.get(id))) waiting.delete(id);
+    if (!waiting.size) return;
     busy = true;
     const ids = [...waiting].slice(0, 50);
     ids.forEach(id => waiting.delete(id));

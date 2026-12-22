@@ -142,6 +142,7 @@
     "frame_v160_browser.cjs",
     "room_v161_browser.cjs",
     "arrive_v164_browser.cjs",
+    "pubframe_v164_browser.cjs",
     "photos_v156_browser.cjs",
     "profile_v154_browser.cjs",
     "pure_v153_browser.cjs",
