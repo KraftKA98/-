@@ -3,7 +3,7 @@
 // продавец — чужое желание. Только локальный стенд.
 const S = require('./stand.cjs'), pw = require('playwright');
 // До 158.5: покупатель 34 запроса, продавец с предложением 34 (с повторами). После: 29 и 26.
-const BUDGET = { buyer: 31, seller: 28 };
+const BUDGET = { buyer: 30, seller: 26 };
 (async () => {
   const port = Number(process.env.STAND_PORT || 8973), origin = 'http://localhost:' + port + '/', server = await S.serve(port);
   const n = Date.now() % 100000, buyer = S.addUser('crb' + n), seller = S.addUser('crs' + n), other = S.addUser('cro' + n), q = S.q;
@@ -17,14 +17,16 @@ const BUDGET = { buyer: 31, seller: 28 };
     const st = await S.openBrowser(browser, { origin, startAs: who, context: { viewport: { width: 390, height: 844 } } });
     const p = await st.open();
     await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll());
-    await p.waitForLoadState('networkidle');
+    // Ждём настоящей тишины в сети: networkidle срабатывает один раз за загрузку страницы, и хвост refreshAll
+    // (например, gimi_states_v121) то попадал в счёт, то нет — отсюда были случайные 31/32.
+    await S.settle(p, 10000, 1000);
     const reqs = [];
     // Фоновые вызовы запуска (учёт визита и UTM, флаги, согласия — через 3,5 с после загрузки) к открытию карточки не относятся.
     const BACKGROUND = /rpc\/(?:gimmi_visit_v156|gimmi_utm_attach_v156|gimmi_flags_v156|gimmi_consent_status_v157)\b/;
     p.on('request', r => { const u = r.url(); if (/\/rest\/v1\//.test(u) && !BACKGROUND.test(u)) reqs.push(r.method() + ' ' + u.replace(/^.*\/rest\/v1\//, '') + ' ' + (r.postData() || '')); });
     await p.evaluate(id => showRequest(id), rid);
     await p.waitForSelector('#modal .request-detail, #modal [data-request-id], #overlay.show', { timeout: 15000 });
-    await p.waitForLoadState('networkidle');
+    await S.settle(p, 10000, 1000);
     await st.ctx.close();
     const seen = new Map(); for (const r of reqs) seen.set(r, (seen.get(r) || 0) + 1);
     const dup = [...seen].filter(([k, v]) => v > 1 && !/hochu_tools_v41.*heartbeat/.test(k)).map(([k, v]) => v + '× ' + k.slice(0, 160));

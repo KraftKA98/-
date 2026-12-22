@@ -44,6 +44,14 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await msgBtn.click();
     await p.waitForSelector(`[data-chat-message-v37="${mid}"] + [data-report-v158]`, { timeout: 10000 }).catch(() => null);
     check('форма жалобы на сообщение открывается под ним', await p.locator(`[data-chat-message-v37="${mid}"] + [data-report-v158]`).count() === 1);
+    // Выбор причины не должен сдвигать переписку под пальцем (164.3.65): иначе нажатие уходит мимо.
+    const shift = await p.evaluate(() => {
+      const chat = currentVisibleChatV54(), radio = document.querySelector('[data-report-v158] [name=reason][value=offsite]');
+      chat.followBottom = true; chat.scroller.scrollTop = Math.max(0, chat.scroller.scrollHeight - chat.scroller.clientHeight - 80);
+      const before = radio.getBoundingClientRect().top; radio.focus({ preventScroll: true });
+      return { room: chat.scroller.scrollHeight - chat.scroller.clientHeight, moved: Math.round(Math.abs(radio.getBoundingClientRect().top - before)) };
+    });
+    check('фокус на причине жалобы не прокручивает переписку', shift.room > 40 && shift.moved <= 1, shift);
     await p.check('[data-report-v158] [name=reason][value=offsite]');
     await p.click('[data-report-v158] [type=submit]');
     await p.waitForFunction(() => /Жалоба отправлена/.test(document.querySelector('[data-report-v158]')?.innerText || ''), null, { timeout: 10000 }).catch(() => null);
