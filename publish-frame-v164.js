@@ -1,8 +1,8 @@
 /* ГИММИ 164.3.62 (аудит, п. 070): «Рамка желания» — фирменный момент публикации. Название желания сжимается и влетает
    в рамку логотипа, уголки защёлкиваются (по 80 мс), золотая точка загорается — затем виден экран желания.
    Всё длится 0,9 с, движутся только transform и opacity. Касание, клавиша или Escape пропускают показ.
-   Ленивый модуль: загружает его подписчик request:published (fixes-v158.js) — только первые три публикации
-   и только когда анимации включены. Запросов к серверу нет. Знак — свой класс, а не brand-g-v74: иначе к нему
+   Ленивый модуль: загружает его подписчик request:published (fixes-v158.js), только когда анимации включены;
+   полный показ — первые три публикации. Запросов к серверу нет. Знак — свой класс, а не brand-g-v74: иначе к нему
    применились бы анимации и заливка шапочного логотипа. */
 (() => {
   const C = window.gimmiCore;
@@ -12,19 +12,37 @@
     .g-pubframe-box{position:relative;width:min(132px,36vw);aspect-ratio:1}
     .g-pubframe-box svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
     .g-pubframe-box path,.g-pubframe-box circle{transform-box:fill-box;transform-origin:center}
-    .g-pubframe-title{position:absolute;left:50%;top:50%;width:max-content;max-width:min(320px,80vw);padding:8px 16px;border-radius:999px;background:var(--g-surface,#fff);color:var(--g-ink,#1b221d);box-shadow:var(--g-shadow-sm,0 2px 8px rgba(0,0,0,.08));font-size:var(--fs-18,18px);font-weight:600;line-height:1.3;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:translate(-50%,-50%)}
+    .g-pubframe-title{position:absolute;left:50%;top:50%;width:max-content;max-width:min(320px,80vw);padding:8px 16px;
+      border-radius:999px;background:var(--g-surface,#fff);color:var(--g-ink,#1b221d);box-shadow:var(--g-shadow-sm,0 2px 8px rgba(0,0,0,.08));
+      font-size:var(--fs-18,18px);font-weight:600;line-height:1.3;text-align:center;overflow:hidden;text-overflow:ellipsis;
+      white-space:nowrap;transform:translate(-50%,-50%)}
     .g-pubframe-ring{fill:none;stroke:var(--g-turn,#c9a25a);stroke-width:3}
     [data-theme-v78="dark"] .g-pubframe-mark path[fill="#2f4a3a"]{fill:#e6ebe3}
     [data-theme-v78="dark"] .g-pubframe-mark path[fill="#86a58c"]{fill:#a9d1b4}
   `, 'components');
 
   const ease = 'cubic-bezier(.2,.8,.2,1)', spring = 'cubic-bezier(.3,1.3,.5,1)';
+  // Полный показ — только первые три публикации на устройстве, чтобы не надоедал.
+  function due() {
+    try {
+      const shown = Number(localStorage.getItem('gimmi-pubframe-v164')) || 0;
+      localStorage.setItem('gimmi-pubframe-v164', String(shown + 1));
+      return shown < 3;
+    } catch {
+      return false;
+    }
+  }
   function play(request) {
-    if (document.querySelector('.g-pubframe')) return Promise.resolve(false);
+    if (document.querySelector('.g-pubframe') || !due()) return Promise.resolve(false);
     const box = document.createElement('div');
     box.className = 'g-pubframe';
     box.setAttribute('aria-hidden', 'true'); // для экранного диктора о публикации сообщает обычное уведомление
-    box.innerHTML = C.html`<div class="g-pubframe-box"><svg class="g-pubframe-mark" viewBox="15 15 90 90"><path d="M15 105V18Q15 15 18 15H78V33H33V105Z" fill="#2f4a3a"/><path d="M105 15V102Q105 105 102 105H42V87H87V15Z" fill="#86a58c"/><circle class="g-pubframe-ring" cx="60" cy="60" r="10"/><circle cx="60" cy="60" r="10" fill="#c9a25a"/></svg><span class="g-pubframe-title">${String(request?.title || 'Твоё желание').slice(0, 80)}</span></div>`.toString();
+    const mark =
+      '<svg class="g-pubframe-mark" viewBox="15 15 90 90"><path d="M15 105V18Q15 15 18 15H78V33H33V105Z" fill="#2f4a3a"/>' +
+      '<path d="M105 15V102Q105 105 102 105H42V87H87V15Z" fill="#86a58c"/>' +
+      '<circle class="g-pubframe-ring" cx="60" cy="60" r="10"/><circle cx="60" cy="60" r="10" fill="#c9a25a"/></svg>';
+    const name = String(request?.title || 'Твоё желание').slice(0, 80);
+    box.innerHTML = C.html`<div class="g-pubframe-box">${C.html.raw(mark)}<span class="g-pubframe-title">${name}</span></div>`.toString();
     document.body.append(box);
     const [left, right] = box.querySelectorAll('path');
     const [ring, dot] = box.querySelectorAll('circle');
