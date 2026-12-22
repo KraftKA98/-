@@ -259,18 +259,29 @@
   };
   const pdNote = () => html`<p class="g-pd-note">Как мы обрабатываем данные — <a href="./privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a></p>`;
   // Аудит, п. 090: одна шина изменений страницы вместо своего наблюдателя за всем документом в каждом модуле.
-  // gimmiCore.dom.on(fn) — fn(records) получает те же записи, что получил бы MutationObserver(body, childList+subtree).
-  const domSubs = new Set();
+  // gimmiCore.dom.on(fn, { attributes: [...], text: true }) — fn(records) получает изменения состава (childList),
+  // а также атрибутов из своего списка и текста, если они заказаны; чужие записи модулю не передаются.
+  const domSubs = new Map();
   let domObs = null;
+  function domOptions() {
+    const names = new Set(); let text = false;
+    for (const o of domSubs.values()) { o.attributes.forEach(n => names.add(n)); text = text || o.text; }
+    return { childList: true, subtree: true, ...(names.size ? { attributes: true, attributeFilter: [...names] } : {}), ...(text ? { characterData: true } : {}) };
+  }
   function domStart() {
-    if (domObs || typeof MutationObserver !== 'function' || !document.body) return;
-    domObs = new MutationObserver(records => { for (const fn of [...domSubs]) { try { fn(records); } catch (e) { report('dom_bus', 'core-helpers', e); } } });
-    domObs.observe(document.body, { childList: true, subtree: true });
+    if (typeof MutationObserver !== 'function' || !document.body) return;
+    domObs = domObs || new MutationObserver(records => {
+      for (const [fn, o] of [...domSubs]) {
+        const own = records.filter(r => r.type === 'childList' || (r.type === 'attributes' ? o.attributes.includes(r.attributeName) : o.text));
+        if (own.length) try { fn(own); } catch (e) { report('dom_bus', 'core-helpers', e); }
+      }
+    });
+    domObs.observe(document.body, domOptions());   // повторный вызов для того же узла только обновляет список
   }
   const dom = Object.freeze({
-    on(fn) {
+    on(fn, { attributes = [], text = false } = {}) {
       if (typeof fn !== 'function') return () => {};
-      domSubs.add(fn);
+      domSubs.set(fn, { attributes: [...attributes], text: !!text });
       if (document.body) domStart(); else document.addEventListener('DOMContentLoaded', domStart, { once: true });
       return () => domSubs.delete(fn);
     }

@@ -548,7 +548,7 @@
   }
   function schedule() { if (queued) return; queued = true; requestAnimationFrame(paint); }
   function start() {
-    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'class'] });
+    gimmiCore.dom.on(schedule, { attributes: ['disabled', 'hidden', 'class'] });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { stale(); schedule(); } });
     setInterval(() => { if (document.visibilityState === 'visible' && me()) { if (st.actor !== me()) reset(me()); schedule(); } }, 15000);
     schedule();
