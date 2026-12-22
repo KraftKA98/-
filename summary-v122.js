@@ -28,7 +28,7 @@
   const current = value => { try { return accountCurrentV29(value); } catch { return value === String(me()); } };
   const view = (key, open) => { try { if (typeof enterViewV50 === 'function') enterViewV50(key, open); } catch (e) { reportError('caught_error', 'summary-v122', 'view', e); } };
   const say = text => { try { toast(text); } catch (e) { gimmiCore.report('silent_1', 'summary-v122', e); } };
-  const uuid = () => { try { if (crypto.randomUUID) return crypto.randomUUID(); } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ } const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`; };
+  const uuid = gimmiCore.uuid;
 
   /* ---------- Сервер ---------- */
   let unavailable = false;                                     // серверная часть ещё не установлена — прежнее поведение

@@ -165,7 +165,7 @@ async function flow(browser, mode) {
     const T1 = `Экспорт списка желаний в таблицу ${word}`, bad = 'Хочу выгружать желания в таблицу. Подробности расскажу по телефону +7 (912) 345-67-89.';
     await fillIdea(page, T1, bad); await send(page); await errorShown(page, /телефон/);
     const refused = await values(page);
-    check(`${tag}: телефон в описании: понятный отказ до публикации, текст остался в форме`, /Уберите номер телефона из описания: идею увидят все посетители/.test(refused.error) && refused.title === T1 && refused.description === bad && titled(T1) === 0, refused);
+    check(`${tag}: телефон в описании: понятный отказ до публикации, текст остался в форме`, /Убери номер телефона из описания: идею увидят все посетители/.test(refused.error) && refused.title === T1 && refused.description === bad && titled(T1) === 0, refused);
     await layout(page, `${tag}: форма с отказом проверки`, `${pre}-2-form-refused`);
     /* черновик на устройстве */
     await page.locator(FORM + ' [data-idea-form-back]').click(); await listReady(page);
@@ -207,7 +207,7 @@ async function flow(browser, mode) {
     await page.evaluate(() => gimiIdeasV126.openForm()); await formReady(page);
     await fillIdea(page, T4, good); await send(page); await errorShown(page, /не больше 3 идей/);
     const capped = await values(page);
-    check(`${tag}: четвёртая идея за сутки: понятный отказ со сроком, текст остался`, /Можно предложить не больше 3 идей за сутки\. Повторите/.test(capped.error) && capped.title === T4 && titled(T4) === 0 && num(`select count(*) from gimi_v126_private.ideas where author_id = ${q(a.id)}`) === 3, capped);
+    check(`${tag}: четвёртая идея за сутки: понятный отказ со сроком, текст остался`, /Можно предложить не больше 3 идей за сутки\. Повтори/.test(capped.error) && capped.title === T4 && titled(T4) === 0 && num(`select count(*) from gimi_v126_private.ideas where author_id = ${q(a.id)}`) === 3, capped);
     await page.locator(FORM + ' [data-idea-form-back]').click(); await page.waitForTimeout(600);
     await page.evaluate(() => gimiIdeasV126.open()); await listReady(page);
     await page.locator(`${M} [data-ideas-scope="mine"]`).click(); await listReady(page);

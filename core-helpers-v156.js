@@ -180,6 +180,21 @@
     return a + ' ' + w;
   }
   // Аудит, п. 099: только слово, без числа — вместо 13 копий в модулях: pluralWord(5, 'голос', 'голоса', 'голосов') → «голосов».
+  /* ГИММИ 164.3.45 (аудит, п. 099): одна сумма в рублях вместо копий в модулях. digits — знаков после запятой (0 — округление),
+     space — обычные пробелы вместо неразрывных (для мест, где текст копируют или сравнивают). */
+  function rubV164(n, { digits = 0, space = false } = {}) {
+    const v = Number(n) || 0;
+    const s = (digits ? v : Math.round(v)).toLocaleString('ru-RU', { maximumFractionDigits: digits });
+    return (space ? s.replace(/\s/g, ' ') : s) + ' ₽';
+  }
+  const rubWithV164 = opts => n => rubV164(n, opts);
+  /* Случайный идентификатор (метка запроса для защиты от повторной отправки). */
+  function uuidV164() {
+    try { if (crypto.randomUUID) return crypto.randomUUID(); } catch { /* ignore: randomUUID недоступен вне защищённого соединения — собираем из случайных байтов */ }
+    const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
   function pluralWordV164(n, one, few, many) { return pluralV157(n, one, few, many).replace(/^\d+ /, ''); }
   // CL2-DES-14: фирменный значок состояния на основе рамки логотипа ГИММИ.
   // 1 уголок — желание опубликовано, 2 — есть предложения, 3 — выбран продавец, рамка замкнута — сделка завершена;
@@ -262,5 +277,5 @@
       return () => domSubs.delete(fn);
     }
   });
-  W.gimmiCore = Object.freeze({ dom, esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  W.gimmiCore = Object.freeze({ dom, esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

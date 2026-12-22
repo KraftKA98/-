@@ -12,7 +12,7 @@
   const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const hash = text => { let x = 5381; for (let i = 0; i < text.length; i++) x = (x * 33 + text.charCodeAt(i)) | 0; return String(x >>> 0); };
   const words = (n, one, few, many) => n + ' ' + plural(n, one, few, many);
-  const rub = n => Math.round(Number(n) || 0).toLocaleString('ru-RU').split(String.fromCharCode(160)).join(' ') + ' ₽';
+  const rub = gimmiCore.rubWith({ space: true });
   const signedIn = () => typeof user !== 'undefined' && !!user;
   const me = () => (signedIn() ? user.id : null);
   const dbReady = () => typeof db !== 'undefined' && !!db;

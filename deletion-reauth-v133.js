@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const KEY = 'gimi_delete_intent_v133';
-  const uuid = x => typeof x === 'string' && /^[a-f0-9-]{36}$/i.test(x);
+  const isUuid = x => typeof x === 'string' && /^[a-f0-9-]{36}$/i.test(x);
   let proof = null, checking = false, checkedSession = '', starting = false;
   const sessionId = token => {
     try { const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(atob(part + '='.repeat((4 - part.length % 4) % 4))).session_id || ''; } catch { return ''; }
@@ -10,7 +10,7 @@
   function pending() {
     try {
       const p = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-      if (!p || !uuid(p.id) || !uuid(p.owner) || !/^[a-f0-9]{64}$/.test(p.token || '') || !Number.isFinite(Date.parse(p.expires_at))) return null;
+      if (!p || !isUuid(p.id) || !isUuid(p.owner) || !/^[a-f0-9]{64}$/.test(p.token || '') || !Number.isFinite(Date.parse(p.expires_at))) return null;
       if (Date.parse(p.expires_at) <= Date.now()) { clear(); return null; }
       return p;
     } catch { return null; }
@@ -44,7 +44,7 @@
       const { data } = await db.auth.getSession();
       const original = sessionId(data?.session?.access_token || '');
       const challenge = await deletionInvokeV31({ op: 'challenge' });
-      if (user?.id !== owner || !uuid(challenge?.id) || !/^[a-f0-9]{64}$/.test(challenge.token || '') || !original) throw Error('Не удалось начать подтверждение. Повтори попытку.');
+      if (user?.id !== owner || !isUuid(challenge?.id) || !/^[a-f0-9]{64}$/.test(challenge.token || '') || !original) throw Error('Не удалось начать подтверждение. Повтори попытку.');
       const p = { ...challenge, owner, original_session: original };
       // Never sign out until the intent can survive the provider redirect.
       sessionStorage.setItem(KEY, JSON.stringify(p));
@@ -67,7 +67,7 @@
     try {
       const result = await deletionInvokeV31({ op: 'begin_reauthenticated', id: p.id, token: p.token, confirmation: 'УДАЛИТЬ' });
       if (user?.id !== p.owner || !form.isConnected) return;
-      if (!result?.accepted || !uuid(result.id) || !/^[a-f0-9]{64}$/.test(result.token || '')) throw Error('Не удалось получить подтверждение удаления.');
+      if (!result?.accepted || !isUuid(result.id) || !/^[a-f0-9]{64}$/.test(result.token || '')) throw Error('Не удалось получить подтверждение удаления.');
       deletionReceiptV31 = { id: result.id, token: result.token };
       try {
         for (const key of Object.keys(localStorage)) if (key.includes(p.owner)) localStorage.removeItem(key);

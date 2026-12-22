@@ -14,7 +14,7 @@
   const mobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
   const secure = () => window.isSecureContext !== false;
   const canWhisper = () => secure() && !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder && window.WebAssembly && window.Worker);
-  const rub = n => new Intl.NumberFormat('ru-RU').format(Math.round(n)) + ' ₽';
+  const rub = gimmiCore.rub;
   const dateRu = v => v ? new Date(v + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : '';
   const escH = gimmiCore.esc;
   const parse = t => window.parseWishSpeechV151 ? window.parseWishSpeechV151(t) : { text: t, title: t, missing: ['budget', 'city', 'category'], specs: [], quantity: 1 };

@@ -34,7 +34,7 @@
    const {lines,sum,count}=parsed;
    el.corp_qty.value=count;el.corp_amount.value=sum;el.corp_mode.value='total';
    const rate=el.corp_tax153.valueAsNumber,shipping=el.corp_freight153.valueAsNumber;
-   const rub=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+   const rub = gimmiCore.rubWith({ digits: 2 });
    const tax=withVAT&&rate>=0&&rate<=100?'В том числе НДС · '+rub(sum*rate/(100+rate)):
     el.corp_vat.value==='without'?'Без НДС':'НДС уточняется';
    const delivery=shipping>=0?'Доставка · '+rub(shipping)+' · всего '+rub(sum+shipping):'Стоимость доставки неизвестна';
