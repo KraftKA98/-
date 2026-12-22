@@ -729,3 +729,8 @@
 | Пункт | Статус | Что сделано |
 |---|---|---|
 | 104 | сделано | build.mjs: 30 разделов «по требованию» (корневые *.js, не подключённые напрямую и упомянутые строкой) — сжатые копии `lazy/<имя>-<хэш10>.js`, список в `<meta name="gimmi-lazy">`; файлы трёх последних версий хранятся (`lazy/manifest.json`). gimmiCore.lazy берёт адрес из списка, без списка — `?v=<сборка>`. sw.js: `lazy/…` — неизменяемые, чистка по оболочкам. Тест `lazy_names_v164_test.mjs`; поправлены core_helpers_v156, alice_entry_v156, sw_v156. Вариант «Доступно обновление» вместо skipWaiting не делали: имена с отпечатком решают ту же проблему без лишнего нажатия. |
+
+## J40 — 164.3.36 (партия 41)
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 095 | частично | `_shared/cors.ts`: ALLOWED_ORIGINS из секрета SITE_ORIGINS (по умолчанию GitHub Pages, гими.рф, www), `cors`, `preflight`, `json`, `serveWithCors`. Выложены 22.12.2026: gimi-password-range-v138 (v3), hochu-call-ice-v38 (v2), gimi-data-export-v144 (v2); deployed.lock.json обновлён; проверка OPTIONS/POST без входа на рабочем проекте. Код gimi-voice-text-v123 переведён (не развёрнута). Осталось: payments (не трогаем), sales-ai (п. 187), social-login (п. 201), delete-account, image-check, photo-auth. |
