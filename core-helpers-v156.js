@@ -13,6 +13,8 @@
                                  системных окон ввода и подтверждения. Promise: введённый текст или null (отмена); с input:false —
                                  true/false. cancel:null — без кнопки отмены (окно «Скопируй ссылку»).
    gimmiCore.pdNote()          — 164: ссылка на Политику обработки ПДн в форме (новая вкладка, ввод не теряется).
+   gimmiCore.drafts            — 164.3.53 (п. 301): одно хранилище черновиков на устройстве. read/write/remove/keys по ключу
+                                 (localStorage, без исключений наружу) и forgetAccount(id) — стирает тексты и фото черновиков аккаунта.
    Имена верхнего уровня (esc, money, lazyScriptV138 и обработчики onclick) остаются: они ссылаются сюда. */
 (function () {
   'use strict';
@@ -286,5 +288,44 @@
       return () => domSubs.delete(fn);
     }
   });
-  W.gimmiCore = Object.freeze({ dom, esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  /* 164.3.53 (аудит, п. 301): черновики на устройстве. Тексты — в localStorage под прежними ключами (данные не переносятся,
+     поэтому ни один сохранённый черновик не теряется), фото — в IndexedDB «hochu-device-drafts-v54», ключ записи содержит id аккаунта. */
+  const DRAFT_MEDIA_DB = 'hochu-device-drafts-v54';
+  const drafts = Object.freeze({
+    read(key) {
+      try { const raw = localStorage.getItem(key); return raw == null ? null : JSON.parse(raw); }
+      catch { return null; }   // хранилище недоступно или запись повреждена — черновика нет
+    },
+    write(key, value) {
+      try { localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value)); return true; }
+      catch { return false; }   // приватный режим или нет места — вызывающий держит черновик в памяти вкладки
+    },
+    remove(key) { try { localStorage.removeItem(key); } catch { /* ignore: хранилище недоступно — удалять нечего */ } },
+    keys(part) {
+      try { return Object.keys(localStorage).filter(k => k.includes(part)); }
+      catch { return []; }
+    },
+    // При удалении аккаунта: все записи устройства с его id — и тексты, и фото черновиков.
+    async forgetAccount(actor) {
+      if (!/^[0-9a-f-]{36}$/i.test(String(actor || ''))) return 0;
+      let n = 0;
+      for (const k of drafts.keys(actor)) { drafts.remove(k); n += 1; }
+      if (!W.indexedDB) return n;
+      try {
+        const base = await new Promise((resolve, reject) => {
+          const req = indexedDB.open(DRAFT_MEDIA_DB, 1);
+          req.onupgradeneeded = () => req.result.createObjectStore('media', { keyPath: 'key' });
+          req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); req.onblocked = () => reject(Error('blocked'));
+        });
+        n += await new Promise((resolve, reject) => {
+          const tx = base.transaction('media', 'readwrite'), store = tx.objectStore('media'); let m = 0;
+          const cur = store.openCursor();
+          cur.onsuccess = () => { const c = cur.result; if (!c) return; if (String(c.key).includes(actor)) { c.delete(); m += 1; } c.continue(); };
+          tx.oncomplete = () => resolve(m); tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) { report('drafts_forget', 'core-helpers', e); }
+      return n;
+    }
+  });
+  W.gimmiCore = Object.freeze({ dom, drafts, esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

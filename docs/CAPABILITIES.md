@@ -42,5 +42,6 @@
 | Уведомление о рекомендательных технологиях и правила их применения | подвал главной `.foot-rec-v157`; при прямом входе в каталог или «Идём вместе» — строка `.g-rec-entry` под панелью разделов (`catalogSectionsV163.bar`); `recommendations.html` (`docs-src/recommendations.html`), раздел 9 Правил `#rec` | — | `design_v156_browser.cjs`, `catalog_v152_browser.cjs`, `docs_v164_browser.cjs` |
 | Стили модуля в слое каскада | `gimmiCore.style(id, css)` | — | `type_v159_browser.cjs` |
 | Ссылка на Политику обработки персональных данных в форме (новая вкладка, ввод не теряется) | `gimmiCore.pdNote()` → `.g-pd-note` (ui-kit) | — | `docs_v164_browser.cjs` |
+| Черновики на устройстве: чтение, запись, удаление; стереть тексты и фото черновиков аккаунта | `gimmiCore.drafts.read/write/remove/keys/forgetAccount` (core-helpers-v156.js) | — | `drafts_v164_browser.cjs` |
 | Профиль → «Документы и правила»: все документы списком | пункт `docs164()` в `pure-v153.js`, список — ленивый `docs-v164.js` (`gimmiDocsV164`), стили `.pdocs-v164` — отложенный `law-v164.css` | — | `docs_v164_browser.cjs` |
 | Прямая ссылка на каталог | `./?go=catalog` (`fixes-v158.js`) | — | `catalog_v152_browser.cjs` |

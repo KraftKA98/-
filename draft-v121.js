@@ -26,22 +26,22 @@
   let memory = null, memoryFiles = [], storageFailed = false, photosFailed = false;
   const valid = draft => !!draft && draft.v === 1 && typeof draft.id === 'string' && /^[0-9a-f-]{36}$/i.test(draft.id) && draft.fields && typeof draft.fields === 'object'
     && Date.now() - Number(draft.updated) < TTL && Date.now() - Number(draft.updated) > -60000;
+  // 164.3.53 (п. 301): хранение — через общее gimmiCore.drafts, ключ прежний.
   function read() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) { const draft = JSON.parse(raw); if (valid(draft)) return draft; localStorage.removeItem(KEY); forgetPhotos(); }
-    } catch { /* хранилище недоступно */ }
+    const draft = gimmiCore.drafts.read(KEY);
+    if (draft) { if (valid(draft)) return draft; gimmiCore.drafts.remove(KEY); forgetPhotos(); }
     return valid(memory) ? memory : null;
   }
   function write(draft) {
     memory = draft;
-    try { localStorage.setItem(KEY, JSON.stringify(draft)); storageFailed = false; return true; } catch { storageFailed = true; return false; }
+    storageFailed = !gimmiCore.drafts.write(KEY, draft);
+    return !storageFailed;
   }
   function forgetPhotos() {
     memoryFiles = [];
     try { if (typeof queueDraftMediaV54 === 'function') void queueDraftMediaV54(KEY, () => draftMediaTransactionV54('readwrite', store => store.delete(KEY))).catch(() => {}); } catch { /* нет хранилища фото */ }
   }
-  function drop() { memory = null; live = ''; try { localStorage.removeItem(KEY); } catch { /* хранилище недоступно */ } forgetPhotos(); }
+  function drop() { memory = null; live = ''; gimmiCore.drafts.remove(KEY); forgetPhotos(); }
   let photoSignature = '';
   function savePhotos(id, files) {
     memoryFiles = files.slice();
