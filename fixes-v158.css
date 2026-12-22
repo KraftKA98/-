@@ -80,8 +80,8 @@ label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
 /* AUDIT-103: пустая строка статуса активности не занимает место. */
 [data-presence-v41]:empty{display:none}
 /* AUDIT-091: в тёмном экране логотип не обращается фильтром — светлый вариант фирменных цветов. */
-html[data-theme-v78="dark"] .brand-g-v74{filter:invert(1) hue-rotate(180deg)}
-html[data-theme-v78="dark"] .brand-g-v74 path:first-child{fill:var(--g-soft)}
+
+
 /* AUDIT-035: жалоба из переписки — компактная форма в чате. */
 .report-v158{flex:0 0 auto;display:grid;gap:8px;margin:6px 0;padding:12px;border:1px solid #e3d6c4;border-radius:var(--g-radius-md,14px);background:var(--g-milk);white-space:normal}
 .report-v158 p{margin:0}

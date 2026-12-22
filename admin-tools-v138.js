@@ -437,11 +437,11 @@ async function todayPanelV157(stamp) {
     'todayCssV157',
     `.today-v157{display:grid;gap:10px;margin:0 0 14px}.today-v157 h2{margin:0}
 .today-grid-v157{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:760px){.today-grid-v157{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.today-tile-v157{display:grid;gap:2px;text-align:left;padding:12px 14px;min-height:76px;border-radius:var(--g-radius-md,14px);border:1px solid #dce4da;background:#fffdf8;color:#2f4a3a;font:inherit;cursor:pointer}
-.today-tile-v157 b{font-size:22px;line-height:1.15}.today-tile-v157 span{font-size:14px;color:#5f6b60}.today-tile-v157.is-hot{background:#e3ead7;border-color:#86a58c}
-.today-queues-v157{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}.today-queues-v157>span{font-weight:600;color:#2f4a3a}
-.today-q-v157{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid #dce4da;background:#f4f2ea;color:#6f6a5f;font:inherit;font-size:14px;cursor:pointer}
-.today-q-v157.is-hot{background:#e3ead7;color:#2f4a3a;font-weight:750;border-color:#86a58c}`
+.today-tile-v157{display:grid;gap:2px;text-align:left;padding:12px 14px;min-height:76px;border-radius:var(--g-radius-md,14px);border:1px solid var(--g-line,#dce4da);background:var(--g-paper,#fffdf8);color:var(--g-green,#2f4a3a);font:inherit;cursor:pointer}
+.today-tile-v157 b{font-size:22px;line-height:1.15}.today-tile-v157 span{font-size:14px;color:var(--g-muted,#5f6b60)}.today-tile-v157.is-hot{background:var(--g-moss,#e3ead7);border-color:var(--g-sage,#86a58c)}
+.today-queues-v157{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}.today-queues-v157>span{font-weight:600;color:var(--g-green,#2f4a3a)}
+.today-q-v157{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--g-line,#dce4da);background:#f4f2ea;color:#6f6a5f;font:inherit;font-size:14px;cursor:pointer}
+.today-q-v157.is-hot{background:var(--g-moss,#e3ead7);color:var(--g-green,#2f4a3a);font-weight:750;border-color:var(--g-sage,#86a58c)}`
   ); // AUDIT-039: в слой legacy
   try {
     const d = await gimmiCore.rpc(
@@ -528,11 +528,11 @@ async function loadOwnerAnalytics() {
             num(x.requests) +
             '" style="width:9px;height:' +
             Math.max(2, Math.round((Number(x.requests || 0) / max) * 110)) +
-            'px;background:#2f4a3a;border-radius:3px 3px 0 0"></div><div title="Регистрации: ' +
+            'px;background:var(--g-green,#2f4a3a);border-radius:3px 3px 0 0"></div><div title="Регистрации: ' +
             num(x.users) +
             '" style="width:9px;height:' +
             Math.max(2, Math.round((Number(x.users || 0) / max) * 110)) +
-            'px;background:#86a58c;border-radius:3px 3px 0 0"></div></div><div class="muted g-t-13">' +
+            'px;background:var(--g-sage,#86a58c);border-radius:3px 3px 0 0"></div></div><div class="muted g-t-13">' +
             esc(x.day) +
             '</div></div>'
         )
@@ -547,7 +547,7 @@ async function loadOwnerAnalytics() {
                 esc(x.category) +
                 '</span><b>' +
                 num(x.requests) +
-                '</b></div><div style="background:#e8eddf;border-radius:var(--g-radius-sm,10px);height:9px;margin-top:5px"><div style="height:9px;border-radius:var(--g-radius-sm,10px);background:#2f4a3a;width:' +
+                '</b></div><div style="background:#e8eddf;border-radius:var(--g-radius-sm,10px);height:9px;margin-top:5px"><div style="height:9px;border-radius:var(--g-radius-sm,10px);background:var(--g-green,#2f4a3a);width:' +
                 Math.round((Number(x.requests || 0) / maxCat) * 100) +
                 '%"></div></div></div>'
             )

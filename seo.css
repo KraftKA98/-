@@ -42,7 +42,10 @@ dl.facts dd{margin:0;overflow-wrap:anywhere}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--g-radius-lg,20px);padding:22px;color:var(--muted)}
 footer{max-width:860px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:14px}
 footer a{color:var(--muted)}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1512;--ink:#e6ebe3;--muted:#9aa79c;--main:#a9d1b4;--card:#161e19;--line:#2b362e;--chip:#1f2a23}.btn{color:#0f1512}.top .logo svg g{fill:#e6ebe3}.top .logo svg .b{fill:#a9d1b4}}
+/* 164.3.57 (аудит, п. 002): тёмная палитра — по выбору на устройстве (theme-static-v164.js ставит data-theme),
+   а без выбора — по настройке системы. Тот же ключ, что у приложения и документов. */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1512;--ink:#e6ebe3;--muted:#9aa79c;--main:#a9d1b4;--card:#161e19;--line:#2b362e;--chip:#1f2a23}:root:not([data-theme=light]) .btn{color:#0f1512}:root:not([data-theme=light]) .top .logo svg g{fill:#e6ebe3}:root:not([data-theme=light]) .top .logo svg .b{fill:#a9d1b4}}
+html[data-theme=dark]{--bg:#0f1512;--ink:#e6ebe3;--muted:#9aa79c;--main:#a9d1b4;--card:#161e19;--line:#2b362e;--chip:#1f2a23;color-scheme:dark}html[data-theme=dark] .btn{color:#0f1512}html[data-theme=dark] .top .logo svg g{fill:#e6ebe3}html[data-theme=dark] .top .logo svg .b{fill:#a9d1b4}
 /* Гимми 145 — корпоративные заказы и страница «Для бизнеса». */
 .corp,.list a span.corp{display:inline-block;background:var(--main);color:var(--bg);border-radius:var(--g-radius-pill,999px);padding:4px 10px;font-size:13px;font-weight:750;margin:0 0 8px}
 .steps{margin:0;padding:0;list-style:none;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));counter-reset:s}

@@ -105,6 +105,21 @@ if (esbuild) {
 }
 /* Встроенный <style> страницы — тоже прежние стили: в слой legacy (после сжатия, чтобы esbuild не переставлял правила). */
 html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() && !ownLayer(code) ? `<style>${legacy(code)}</style>` : all);
+/* 164.3.57 (аудит, п. 002): тёмная тема — отдельный файл, который сборка пишет из всех стилей страницы
+   (scripts/dark-theme-v164.mjs). Грузится всегда, но блокирует показ только у тех, у кого система в тёмном режиме;
+   правила действуют лишь при html[data-theme-v78="dark"]. Ранний скрипт в head ставит признак до первой отрисовки. */
+{
+  const { buildDarkCss } = await import('./scripts/dark-theme-v164.mjs');
+  const sheets = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>|<link rel="stylesheet"[^>]*href="\.\/(bundle-\d+-[0-9a-f]{10}\.css)"/g)]
+    .map(m => m[1] ?? readFileSync(m[2], 'utf8'));
+  const body = buildDarkCss(sheets);
+  const name = `bundle-${++count}-${createHash('sha256').update(body).digest('hex').slice(0, 10)}.css`;
+  writeFileSync(name, body + '\n');
+  stats.push(`${name}: тёмная тема, ${Math.round(body.length / 1024)} КБ`);
+  const early = readFileSync('theme-early-v164.js', 'utf8');
+  if (/<\/script/i.test(early)) throw Error('Unsafe inline theme script');
+  html = html.replace('</head>', () => `<link rel="stylesheet" media="(prefers-color-scheme:dark)" data-dark-v164 href="./${name}"><script>${shrink('js', early, 'theme-early-v164.js')}</script></head>`);
+}
 /* Файлы для поисковых систем: адрес берётся из SITE. */
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
 /* Гимми 140: полную карту сайта (со страницами желаний и категорий) пишет build-seo.mjs; здесь — только запасная, если файла нет. */
@@ -181,6 +196,8 @@ writeFileSync('version.json', JSON.stringify({...release,build,assets:[...new Se
 const {gzipSync}=await import('node:zlib');
 const size=files=>files.reduce((n,f)=>n+gzipSync(readFileSync(f)).length,0);
 const scripts=[...html.matchAll(/<script src="\.\/([^"?]+\.js)/g)].map(m=>m[1]);
-const sheets=[...html.matchAll(/<link rel="stylesheet"[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
-const metrics={build,html:size(['index.html']),js:size(scripts),css:size(sheets)};
+// 164.3.57: тёмная тема — отдельная строка отчёта (светлую страницу она не задерживает), бюджет darkCssGz.
+const sheets=[...html.matchAll(/<link rel="stylesheet"(?![^>]*data-dark-v164)[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
+const darkSheets=[...html.matchAll(/<link rel="stylesheet"[^>]*data-dark-v164[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
+const metrics={build,html:size(['index.html']),js:size(scripts),css:size(sheets),darkCss:size(darkSheets)};
 writeFileSync('performance.json',JSON.stringify(metrics)+'\n');

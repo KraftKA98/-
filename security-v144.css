@@ -25,4 +25,4 @@ html.mfa-locked-v144 body{overflow:hidden}
 .pay-method-v144{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .pay-method-v144 input{margin-top:4px}
 .pay-method-v144 small{display:block;color:#6b6250}
-html[data-theme-v78="dark"] .mfa-qr-v144{filter:invert(1) hue-rotate(180deg)}
+

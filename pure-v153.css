@@ -82,7 +82,7 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 .passport154[open]>summary{margin:0 -16px 12px}
 .passport154 dd{margin:0;text-align:right;font-weight:750;max-width:44vw}
 .qr154 svg{display:block;width:min(100%,220px);margin:16px auto;background:white}
-html[data-theme-v78=dark] .qr154 svg{filter:invert(1) hue-rotate(180deg)}
+
 .control154{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));margin-block:var(--s4)}
 .control154 .panel153{margin:0}
 .control154 h3{margin:0 0 var(--s2);font:750 18px var(--ui-font)}
