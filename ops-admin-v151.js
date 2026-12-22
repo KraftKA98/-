@@ -3,8 +3,16 @@
 // Смотреть может администратор; включать/выключать и «Повторить» — только владелец площадки (проверяет сервер).
 (() => {
   if (window.gimmiOpsAdminV151) return;
-  const E = s => typeof esc === 'function' ? esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const say = m => { if (typeof toast === 'function') toast(m); };
+  const E = s =>
+    typeof esc === 'function'
+      ? esc(s)
+      : String(s ?? '').replace(
+          /[&<>"']/g,
+          c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+        );
+  const say = m => {
+    if (typeof toast === 'function') toast(m);
+  };
   const st = { data: null, error: '', loading: false, host: null, busy: new Set(), seq: 0, logs: new Map() };
 
   const css = `
@@ -46,15 +54,28 @@
 
   async function rpc(action, data) {
     const r = await db.rpc('gimmi_ops_admin_v151', { p_action: action, p_data: data || {} });
-    if (r.error) throw r.error; return r.data;
+    if (r.error) throw r.error;
+    return r.data;
   }
   const ago = iso => {
     if (!iso) return '—';
-    const s = Math.round((Date.now() - Date.parse(iso)) / 1000), a = Math.abs(s), fut = s < 0;
-    const t = a < 45 ? 'меньше минуты' : a < 3600 ? Math.round(a / 60) + ' мин' : a < 86400 ? Math.round(a / 3600) + ' ч' : Math.round(a / 86400) + ' дн';
+    const s = Math.round((Date.now() - Date.parse(iso)) / 1000),
+      a = Math.abs(s),
+      fut = s < 0;
+    const t =
+      a < 45
+        ? 'меньше минуты'
+        : a < 3600
+          ? Math.round(a / 60) + ' мин'
+          : a < 86400
+            ? Math.round(a / 3600) + ' ч'
+            : Math.round(a / 86400) + ' дн';
     return fut ? 'через ' + t : t + ' назад';
   };
-  const when = iso => iso ? new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+  const when = iso =>
+    iso
+      ? new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+      : '—';
   const every = s => {
     s = Number(s) || 0;
     if (s === 60) return 'каждую минуту';
@@ -64,9 +85,12 @@
     if (s === 86400) return 'раз в сутки';
     return `каждые ${Math.round(s / 8640) / 10} дн`;
   };
-  const dur = ms => ms == null ? '—' : ms < 1000 ? ms + ' мс' : (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + ' с';
+  const dur = ms => (ms == null ? '—' : ms < 1000 ? ms + ' мс' : (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + ' с');
   function chip(t) {
-    if (!t.enabled) return t.source_cron && !t.switched ? '<span class="ops151-chip off">В pg_cron</span>' : '<span class="ops151-chip off">Выключена</span>';
+    if (!t.enabled)
+      return t.source_cron && !t.switched
+        ? '<span class="ops151-chip off">В pg_cron</span>'
+        : '<span class="ops151-chip off">Выключена</span>';
     if (t.last_status === 'error') return '<span class="ops151-chip err">Ошибка</span>';
     if (t.last_status === 'slow') return '<span class="ops151-chip warn">Дольше нормы</span>';
     if (t.last_status === 'running') return '<span class="ops151-chip warn">Выполняется</span>';
@@ -74,7 +98,9 @@
     return '<span class="ops151-chip off">Ещё не запускалась</span>';
   }
   function taskCard(t, manage) {
-    const key = 't:' + t.name, busy = st.busy.has(key) ? ' disabled' : '', shadow = t.source_cron && !t.switched;
+    const key = 't:' + t.name,
+      busy = st.busy.has(key) ? ' disabled' : '',
+      shadow = t.source_cron && !t.switched;
     const log = st.logs.get(t.name);
     return `<article class="ops151-task${t.enabled ? '' : ' off'}" data-ops-task="${E(t.name)}">
       <div class="ops151-top"><div style="min-width:0"><div class="ops151-title">${E(t.description || t.name)}</div><div class="ops151-name">${E(t.name)}</div></div>${chip(t)}</div>
@@ -96,19 +122,41 @@
     </article>`;
   }
   function render() {
-    const h = st.host; if (!h || !h.isConnected) return;
+    const h = st.host;
+    if (!h || !h.isConnected) return;
     const d = st.data;
     if (!d) {
-      h.innerHTML = st.error ? `<div class="ops151"><h2>Фоновые задачи</h2><div class="notice">${E(st.error)}</div><div><button type="button" class="btn ghost" data-ops-act="reload">Повторить загрузку</button></div></div>`
+      h.innerHTML = st.error
+        ? `<div class="ops151"><h2>Фоновые задачи</h2><div class="notice">${E(st.error)}</div><div><button type="button" class="btn ghost" data-ops-act="reload">Повторить загрузку</button></div></div>`
         : '<div class="ops151" aria-busy="true"><h2>Фоновые задачи</h2><div class="ops151-skel"></div><div class="ops151-skel"></div><div class="ops151-skel"></div></div>';
       return;
     }
-    const tasks = d.tasks || [], jobs = d.jobs || [], c = d.jobs_count || {}, s = d.state || {}, manage = !!d.can_manage;
+    const tasks = d.tasks || [],
+      jobs = d.jobs || [],
+      c = d.jobs_count || {},
+      s = d.state || {},
+      manage = !!d.can_manage;
     const last = s.last_tick_at ? (Date.now() - Date.parse(s.last_tick_at)) / 60000 : null;
-    const on = tasks.filter(t => t.enabled).length, bad = tasks.filter(t => t.enabled && t.last_status === 'error').length;
-    const pulse = last == null ? ['warn', 'Диспетчер ещё не запускался', 'Задачи начнут выполняться после первого прохода (задача pg_cron gimmi-dispatch-v151, раз в минуту).']
-      : last > 3 ? ['bad', `Диспетчер не запускался ${E(ago(s.last_tick_at))}`, 'Проверь задачу pg_cron gimmi-dispatch-v151 и журнал cron.job_run_details.']
-      : [bad ? 'warn' : '', `Диспетчер работает · последний проход ${E(ago(s.last_tick_at))}`, `Проход занял ${E(dur(s.last_tick_ms))}${s.summary ? ` · задач: ${Number(s.summary.tasks) || 0}, заданий: ${Number(s.summary.jobs) || 0}${Number(s.summary.errors) ? ', ошибок: ' + Number(s.summary.errors) : ''}` : ''}.`];
+    const on = tasks.filter(t => t.enabled).length,
+      bad = tasks.filter(t => t.enabled && t.last_status === 'error').length;
+    const pulse =
+      last == null
+        ? [
+            'warn',
+            'Диспетчер ещё не запускался',
+            'Задачи начнут выполняться после первого прохода (задача pg_cron gimmi-dispatch-v151, раз в минуту).'
+          ]
+        : last > 3
+          ? [
+              'bad',
+              `Диспетчер не запускался ${E(ago(s.last_tick_at))}`,
+              'Проверь задачу pg_cron gimmi-dispatch-v151 и журнал cron.job_run_details.'
+            ]
+          : [
+              bad ? 'warn' : '',
+              `Диспетчер работает · последний проход ${E(ago(s.last_tick_at))}`,
+              `Проход занял ${E(dur(s.last_tick_ms))}${s.summary ? ` · задач: ${Number(s.summary.tasks) || 0}, заданий: ${Number(s.summary.jobs) || 0}${Number(s.summary.errors) ? ', ошибок: ' + Number(s.summary.errors) : ''}` : ''}.`
+            ];
     const errs = d.errors || [];
     h.innerHTML = `<div class="ops151">
       <div class="ops151-head"><h2>Фоновые задачи</h2><button type="button" class="btn ghost" data-ops-act="reload"${st.loading ? ' disabled' : ''}>↻ Обновить</button></div>
@@ -123,37 +171,89 @@
     </div>`;
   }
   async function load() {
-    const seq = ++st.seq; st.loading = true; if (!st.data) render();
-    try { const data = await rpc('list'); if (seq !== st.seq) return; st.data = data; st.error = ''; }
-    catch (e) { if (seq !== st.seq) return; st.error = e?.message || 'Не удалось загрузить'; if (st.data) say(st.error); }
-    finally { if (seq === st.seq) { st.loading = false; render(); } }
+    const seq = ++st.seq;
+    st.loading = true;
+    if (!st.data) render();
+    try {
+      const data = await rpc('list');
+      if (seq !== st.seq) return;
+      st.data = data;
+      st.error = '';
+    } catch (e) {
+      if (seq !== st.seq) return;
+      st.error = e?.message || 'Не удалось загрузить';
+      if (st.data) say(st.error);
+    } finally {
+      if (seq === st.seq) {
+        st.loading = false;
+        render();
+      }
+    }
   }
   async function act(button) {
     const a = button.dataset.opsAct;
     if (a === 'reload') return load();
-    const card = button.closest('[data-ops-task],[data-ops-job]'); if (!card) return;
+    const card = button.closest('[data-ops-task],[data-ops-job]');
+    if (!card) return;
     if (a === 'log') {
       const name = card.dataset.opsTask;
-      if (st.logs.has(name)) { st.logs.delete(name); return render(); }
-      try { st.logs.set(name, await rpc('log', { name })); render(); } catch (e) { say(e?.message || 'Не удалось загрузить журнал'); }
+      if (st.logs.has(name)) {
+        st.logs.delete(name);
+        return render();
+      }
+      try {
+        st.logs.set(name, await rpc('log', { name }));
+        render();
+      } catch (e) {
+        say(e?.message || 'Не удалось загрузить журнал');
+      }
       return;
     }
-    const isJob = a === 'retry', key = isJob ? 'j:' + card.dataset.opsJob : 't:' + card.dataset.opsTask;
+    const isJob = a === 'retry',
+      key = isJob ? 'j:' + card.dataset.opsJob : 't:' + card.dataset.opsTask;
     if (st.busy.has(key)) return;
     const t = isJob ? null : (st.data?.tasks || []).find(x => x.name === card.dataset.opsTask);
-    if (a === 'toggle' && t?.enabled && !confirm(`Выключить задачу «${t.description || t.name}»? Пока она выключена, эта работа не выполняется.`)) return;
-    st.busy.add(key); render();
+    if (
+      a === 'toggle' &&
+      t?.enabled &&
+      !confirm(`Выключить задачу «${t.description || t.name}»? Пока она выключена, эта работа не выполняется.`)
+    )
+      return;
+    st.busy.add(key);
+    render();
     try {
-      if (a === 'run') { await rpc('run', { name: t.name }); say('Задача выполнится при ближайшем проходе диспетчера (в течение минуты)'); }
-      if (a === 'toggle') { await rpc('toggle', { name: t.name, enabled: !t.enabled }); say(t.enabled ? 'Задача выключена' : 'Задача включена'); }
-      if (a === 'retry') { await rpc('retry_job', { id: Number(card.dataset.opsJob) }); say('Задание вернулось в очередь'); }
-    } catch (e) { say(e?.message || 'Не удалось выполнить действие'); }
-    finally { st.busy.delete(key); await load(); }
+      if (a === 'run') {
+        await rpc('run', { name: t.name });
+        say('Задача выполнится при ближайшем проходе диспетчера (в течение минуты)');
+      }
+      if (a === 'toggle') {
+        await rpc('toggle', { name: t.name, enabled: !t.enabled });
+        say(t.enabled ? 'Задача выключена' : 'Задача включена');
+      }
+      if (a === 'retry') {
+        await rpc('retry_job', { id: Number(card.dataset.opsJob) });
+        say('Задание вернулось в очередь');
+      }
+    } catch (e) {
+      say(e?.message || 'Не удалось выполнить действие');
+    } finally {
+      st.busy.delete(key);
+      await load();
+    }
   }
   document.addEventListener('click', event => {
     const b = event.target.closest?.('#adminOpsV151 [data-ops-act]');
     if (!b || b.disabled) return;
-    event.preventDefault(); act(b);
+    event.preventDefault();
+    act(b);
   });
-  window.gimmiOpsAdminV151 = { open(host) { st.host = host; st.logs.clear(); render(); load(); }, _test: { every, dur } };
+  window.gimmiOpsAdminV151 = {
+    open(host) {
+      st.host = host;
+      st.logs.clear();
+      render();
+      load();
+    },
+    _test: { every, dur }
+  };
 })();

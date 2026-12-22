@@ -7,23 +7,49 @@
 (() => {
   'use strict';
   if (window.gimmiV156) return;
-  const S = window.gimmiV156 = { flags: null };
+  const S = (window.gimmiV156 = { flags: null });
   const me = () => (typeof user !== 'undefined' && user ? user.id : null);
-  const ready = () => { try { return !!db && (typeof configured === 'undefined' || !!configured); } catch { return false; } };
-  const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* без памяти устройства */ } };
-  const lazy = file => typeof lazyScriptV138 === 'function' ? lazyScriptV138(file) : Promise.reject(Error('Раздел недоступен'));
+  const ready = () => {
+    try {
+      return !!db && (typeof configured === 'undefined' || !!configured);
+    } catch {
+      return false;
+    }
+  };
+  const read = k => {
+    try {
+      return JSON.parse(localStorage.getItem(k));
+    } catch {
+      return null;
+    }
+  };
+  const write = (k, v) => {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch {
+      /* без памяти устройства */
+    }
+  };
+  const lazy = file =>
+    typeof lazyScriptV138 === 'function' ? lazyScriptV138(file) : Promise.reject(Error('Раздел недоступен'));
   S.market = () => lazy('market-v156.js').then(() => window.gimmiMarketV156);
 
   /* ---------- AUD-079: переключатели ---------- */
-  let flagsWork = null, flagsFailed = 0;
+  let flagsWork = null,
+    flagsFailed = 0;
   S.loadFlags = () => {
     if (flagsWork || !ready() || Date.now() - flagsFailed < 300000) return flagsWork || Promise.resolve(S.flags);
-    return flagsWork = (async () => {
-      try { const { data, error } = await db.rpc('gimmi_flags_v156'); if (error) throw error; S.flags = new Set(Array.isArray(data) ? data : []); }
-      catch { flagsFailed = Date.now(); flagsWork = null; }
+    return (flagsWork = (async () => {
+      try {
+        const { data, error } = await db.rpc('gimmi_flags_v156');
+        if (error) throw error;
+        S.flags = new Set(Array.isArray(data) ? data : []);
+      } catch {
+        flagsFailed = Date.now();
+        flagsWork = null;
+      }
       return S.flags;
-    })();
+    })());
   };
   // Пока список не получен, функция считается включённой: окончательно решает сервер (он проверяет тот же переключатель).
   S.on = key => !S.flags || S.flags.has(key);
@@ -31,15 +57,31 @@
   /* ---------- AUD-080: источник первого визита ---------- */
   /* source-start */
   function firstVisit(search, referrer, host) {
-    const q = new URLSearchParams(search || ''), pick = k => String(q.get(k) || '').trim().slice(0, 100) || null;
+    const q = new URLSearchParams(search || ''),
+      pick = k =>
+        String(q.get(k) || '')
+          .trim()
+          .slice(0, 100) || null;
     let ref = null;
-    try { if (referrer) { const h = new URL(referrer).hostname.toLowerCase(); if (h && h !== String(host || '').toLowerCase()) ref = h.slice(0, 120); } } catch { /* неверный адрес — без источника */ }
+    try {
+      if (referrer) {
+        const h = new URL(referrer).hostname.toLowerCase();
+        if (h && h !== String(host || '').toLowerCase()) ref = h.slice(0, 120);
+      }
+    } catch {
+      /* неверный адрес — без источника */
+    }
     return { s: pick('utm_source'), m: pick('utm_medium'), c: pick('utm_campaign'), r: ref };
   }
   /* source-end */
   S.firstVisit = firstVisit;
   const FIRST = 'gimmi_first_visit_v156';
-  if (!read(FIRST)) write(FIRST, { ...firstVisit(location.search, document.referrer, location.hostname), at: new Date().toISOString(), sent: 0 });
+  if (!read(FIRST))
+    write(FIRST, {
+      ...firstVisit(location.search, document.referrer, location.hostname),
+      at: new Date().toISOString(),
+      sent: 0
+    });
   async function countVisit() {
     const v = read(FIRST);
     if (!v || v.sent === true || v.sent >= 3 || !ready() || !S.on('utm_sources')) return;
@@ -47,68 +89,136 @@
     try {
       const { error } = await db.rpc('gimmi_visit_v156', { p_source: v.s, p_medium: v.m, p_campaign: v.c, p_ref: v.r });
       if (!error) write(FIRST, { ...read(FIRST), sent: true });
-    } catch { /* повторим при следующем открытии, не больше трёх раз */ }
+    } catch {
+      /* повторим при следующем открытии, не больше трёх раз */
+    }
   }
   /* ГИММИ 164 (аудит, п. 276): раз в день сообщаем «новое» или «повторное» посещение — без идентификатора. */
   const DAY = 'gimmi_session_day_v164';
   async function countSession() {
-    const today = new Date().toISOString().slice(0, 10), first = read(FIRST);
+    const today = new Date().toISOString().slice(0, 10),
+      first = read(FIRST);
     if (read(DAY) === today || !ready() || !S.on('utm_sources')) return;
     write(DAY, today);
-    const { error } = await db.rpc('gimmi_session', { p_returning: !!first?.at && String(first.at).slice(0, 10) < today });
+    const { error } = await db.rpc('gimmi_session', {
+      p_returning: !!first?.at && String(first.at).slice(0, 10) < today
+    });
     if (error) gimmiCore.report('session-count', 'gimmi-v156', error);
   }
   async function attachSource() {
-    const id = me(), v = read(FIRST), key = 'gimmi_utm_sent_v156:' + id;
+    const id = me(),
+      v = read(FIRST),
+      key = 'gimmi_utm_sent_v156:' + id;
     if (!id || !v || read(key) || !S.on('utm_sources')) return;
     try {
-      const { error } = await db.rpc('gimmi_utm_attach_v156', { p_source: v.s, p_medium: v.m, p_campaign: v.c, p_ref: v.r, p_first_at: v.at });
+      const { error } = await db.rpc('gimmi_utm_attach_v156', {
+        p_source: v.s,
+        p_medium: v.m,
+        p_campaign: v.c,
+        p_ref: v.r,
+        p_first_at: v.at
+      });
       if (!error && me() === id) write(key, 1);
-    } catch { /* повторим при следующем обновлении */ }
+    } catch {
+      /* повторим при следующем обновлении */
+    }
   }
-  const later = fn => setTimeout(() => { (window.requestIdleCallback || (f => f()))(() => { void fn(); }); }, 3500);
-  later(async () => { await S.loadFlags(); await countVisit(); await countSession().catch(e => gimmiCore.report('session-count', 'gimmi-v156', e)); });
+  const later = fn =>
+    setTimeout(() => {
+      (window.requestIdleCallback || (f => f()))(() => {
+        void fn();
+      });
+    }, 3500);
+  later(async () => {
+    await S.loadFlags();
+    await countVisit();
+    await countSession().catch(e => gimmiCore.report('session-count', 'gimmi-v156', e));
+  });
 
   /* ---------- После обновления данных: источник, оценка ГИММИ ---------- */
   const NPS_CHECK = 'gimmi_nps_check_v156:';
   function afterRefresh() {
-    const id = me(); if (!id) return;
+    const id = me();
+    if (!id) return;
     void S.loadFlags().then(() => {
       if (me() !== id) return;
       void attachSource();
-      let list = []; try { list = Array.isArray(deals) ? deals : []; } catch { /* без сделок */ }
-      const recent = list.some(d => d && d.status === 'completed' && (d.buyer_id === id || d.seller_id === id) && Date.parse(d.completed_at) > Date.now() - 14 * 864e5);
+      let list = [];
+      try {
+        list = Array.isArray(deals) ? deals : [];
+      } catch {
+        /* без сделок */
+      }
+      const recent = list.some(
+        d =>
+          d &&
+          d.status === 'completed' &&
+          (d.buyer_id === id || d.seller_id === id) &&
+          Date.parse(d.completed_at) > Date.now() - 14 * 864e5
+      );
       if (!recent || !S.on('nps_after_deal') || Date.now() - (Number(read(NPS_CHECK + id)) || 0) < 12 * 36e5) return;
       write(NPS_CHECK + id, Date.now());
-      setTimeout(() => { if (me() === id) S.market().then(m => m.nps()).catch(() => {}); }, 2500);
+      setTimeout(() => {
+        if (me() === id)
+          S.market()
+            .then(m => m.nps())
+            .catch(() => {});
+      }, 2500);
     });
   }
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
   gimmiCore.hooks.on('refresh:done', () => afterRefresh(), { order: 170, module: 'gimmi-v156' });
   // Первая загрузка данных начинается раньше этого файла: проверяем один раз после старта (и ещё раз, если данные пришли позже).
-  for (const d of [4500, 15000]) setTimeout(() => { try { afterRefresh(); } catch { /* необязательно */ } }, d);
+  for (const d of [4500, 15000])
+    setTimeout(() => {
+      try {
+        afterRefresh();
+      } catch {
+        /* необязательно */
+      }
+    }, d);
 
   /* ---------- Карточка желания и профиль продавца ---------- */
   /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest. */
-  gimmiCore.hooks.on('request:shown', ({ id }) => {
-    if (me() && typeof id === 'string') for (const d of [0, 400, 1100]) setTimeout(() => { S.market().then(m => m.decorate(id)).catch(() => {}); }, d);
-  }, { order: 200, module: 'gimmi-v156' });
+  gimmiCore.hooks.on(
+    'request:shown',
+    ({ id }) => {
+      if (me() && typeof id === 'string')
+        for (const d of [0, 400, 1100])
+          setTimeout(() => {
+            S.market()
+              .then(m => m.decorate(id))
+              .catch(() => {});
+          }, d);
+    },
+    { order: 200, module: 'gimmi-v156' }
+  );
   // Время ответа продавца: значок рядом с рейтингом в карточках предложений и в профиле продавца.
   let paintTimer = 0;
   function scan() {
     paintTimer = 0;
     if (!me() || !S.on('seller_response_time')) return;
-    if (document.querySelector('[data-offer-rating]:not([data-rt156]), #modal .seller-hero-v46:not([data-rt156])')) S.market().then(m => m.paintResponse()).catch(() => {});
+    if (document.querySelector('[data-offer-rating]:not([data-rt156]), #modal .seller-hero-v46:not([data-rt156])'))
+      S.market()
+        .then(m => m.paintResponse())
+        .catch(() => {});
   }
-  const startObserver = () => gimmiCore.dom.on(() => { if (!paintTimer && me()) paintTimer = setTimeout(scan, 400); });
-  if (document.body) startObserver(); else addEventListener('DOMContentLoaded', startObserver);
+  const startObserver = () =>
+    gimmiCore.dom.on(() => {
+      if (!paintTimer && me()) paintTimer = setTimeout(scan, 400);
+    });
+  if (document.body) startObserver();
+  else addEventListener('DOMContentLoaded', startObserver);
 
   /* ---------- AUD-064: отпечаток фото предложения после загрузки ---------- */
   if (typeof uploadFileV54 === 'function') {
     const base = uploadFileV54;
     uploadFileV54 = async function (bucket, path, file) {
       const out = await base.apply(this, arguments);
-      if (bucket === 'hochu-offer-images' && out && !out.error && file && S.on('photo_dhash')) S.market().then(m => m.hashPhoto(path, file)).catch(() => {});
+      if (bucket === 'hochu-offer-images' && out && !out.error && file && S.on('photo_dhash'))
+        S.market()
+          .then(m => m.hashPhoto(path, file))
+          .catch(() => {});
       return out;
     };
   }
@@ -126,7 +236,11 @@
   document.addEventListener('click', e => {
     const b = e.target instanceof Element ? e.target.closest('[data-nudge-act]') : null;
     if (!b || b.disabled || window.gimmiMarketV156) return;
-    const id = b.closest('[data-nudge-v156]')?.dataset.nudgeV156; if (!id) return;
-    e.preventDefault(); S.market().then(m => m.nudge(b.dataset.nudgeAct, id, b)).catch(() => {});
+    const id = b.closest('[data-nudge-v156]')?.dataset.nudgeV156;
+    if (!id) return;
+    e.preventDefault();
+    S.market()
+      .then(m => m.nudge(b.dataset.nudgeAct, id, b))
+      .catch(() => {});
   });
 })();
