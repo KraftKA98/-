@@ -133,7 +133,8 @@ if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0
   const keep = new Set(versions.flatMap(v => v.files));
   for (const f of readdirSync('lazy')) if (f.endsWith('.js') && !keep.has('lazy/' + f)) unlinkSync('lazy/' + f);
   writeFileSync('lazy/manifest.json', JSON.stringify({ comment: 'Создаётся build.mjs: файлы разделов трёх последних версий.', versions }, null, 1) + '\n');
-  html = html.replace('</head>', `<meta name="gimmi-lazy" content="${map.map(([f, n]) => f + '=' + n).join(' ')}"></head>`);
+  // В странице — только отпечаток: «имя.js=хэш» → lazy/имя-хэш.js (бюджет размера index.html).
+  html = html.replace('</head>', `<meta name="gimmi-lazy" content="${map.map(([f, n]) => f + '=' + n.slice(-13, -3)).join(' ')}"></head>`);
 }
 // Content changes in separately loaded scripts must also change the update prompt and lazy URLs.
 const digest = createHash('sha256').update(html);

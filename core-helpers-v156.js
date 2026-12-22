@@ -23,7 +23,8 @@
 
   const build = () => { try { return document.querySelector('meta[name=gimmi-build]')?.content || '156'; } catch { return '156'; } };
   const loading = new Map();
-  /* ГИММИ 164.3.35 (аудит, п. 104): адрес раздела с отпечатком содержимого из <meta name="gimmi-lazy"> (пишет build.mjs).
+  /* ГИММИ 164.3.35 (аудит, п. 104): адрес раздела с отпечатком содержимого из <meta name="gimmi-lazy"> (пишет build.mjs:
+     «имя.js=хэш» → lazy/имя-хэш.js).
      Вкладка, открытая до выпуска, получает файлы своей сборки, а не новые под старым номером. Нет записи — прежний адрес. */
   let lazyNames = null;
   const lazyName = file => {
@@ -31,8 +32,8 @@
       lazyNames = new Map();
       const meta = document.querySelector('meta[name=gimmi-lazy]')?.content || '';
       for (const pair of meta.split(' ')) {
-        const [key, name] = pair.split('=');
-        if (key && /^lazy\/[\w.-]+-[0-9a-f]{10}\.js$/.test(name || '')) lazyNames.set(key, name);
+        const [key, hash] = pair.split('=');
+        if (/^[\w.-]+\.js$/.test(key || '') && /^[0-9a-f]{10}$/.test(hash || '')) lazyNames.set(key, 'lazy/' + key.slice(0, -3) + '-' + hash + '.js');
       }
     }
     return lazyNames.get(file);

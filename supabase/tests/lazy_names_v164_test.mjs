@@ -11,7 +11,7 @@ const read = f => readFileSync(new URL(f, root), 'utf8');
 const html = read('index.html');
 const meta = (html.match(/<meta name="gimmi-lazy" content="([^"]*)">/) || [])[1];
 assert(meta, 'в index.html нет списка разделов');
-const pairs = meta.split(' ').map(p => p.split('='));
+const pairs = meta.split(' ').map(p => p.split('=')).map(([f, h]) => [f, 'lazy/' + f.replace(/\.js$/, '') + '-' + h + '.js']);
 assert(pairs.length >= 20, 'разделов в списке: ' + pairs.length);
 for (const [file, name] of pairs) {
   assert.match(name, new RegExp('^lazy/' + file.replace(/\.js$/, '').replace(/\./g, '\\.') + '-[0-9a-f]{10}\\.js$'), file);
@@ -33,6 +33,7 @@ for (const f of readdirSync(new URL('lazy/', root))) if (f !== 'manifest.json') 
 
 const core = read('core-helpers-v156.js');
 assert(core.includes("meta[name=gimmi-lazy]") && core.includes("'?v=' + build()"), 'ядро: адрес из списка и прежний адрес без списка');
+assert(/<meta name="gimmi-lazy" content="([\w.-]+\.js=[0-9a-f]{10} ?)+">/.test(html), 'список в странице: «имя.js=хэш»');
 const sw = read('sw.js');
 assert(/IMMUTABLE = .*lazy\\\//.test(sw), 'служебный сценарий: файлы lazy — неизменяемые');
 console.log('lazy_names_v164: все проверки пройдены (' + pairs.length + ' разделов, версий в журнале ' + log.versions.length + ')');

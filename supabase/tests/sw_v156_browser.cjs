@@ -52,7 +52,7 @@ const S = require('./stand.cjs');
     await check('раздел по требованию кэшируется по имени с отпечатком', async () => {
       await page.evaluate(() => gimmiCore.lazy('alice-v146.js', () => window.openAliceV146));
       // 164.3.35 (п. 104): раздел грузится по имени с отпечатком из <meta name="gimmi-lazy">.
-      const name = await page.evaluate(() => (document.querySelector('meta[name=gimmi-lazy]').content.match(/alice-v146\.js=lazy\/([\w.-]+)/) || [])[1]);
+      const name = await page.evaluate(() => (document.querySelector('meta[name=gimmi-lazy]').content.match(/alice-v146\.js=([0-9a-f]{10})/) || [])[1]).then(h => h && 'alice-v146-' + h + '.js');
       assert.match(name || '', /^alice-v146-[0-9a-f]{10}\.js$/);
       for (let i = 0; i < 20 && !(await cachedNames()).includes(name); i++) await page.waitForTimeout(250);
       assert((await cachedNames()).includes(name));

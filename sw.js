@@ -9,13 +9,13 @@
      в кэше нет — как раньше, сначала сеть;
    • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
      другие страницы — offline.html. */
-const VERSION = 'gimi-pwa-7a359ceebcd71451';
+const VERSION = 'gimi-pwa-3450d11124a67a24';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 /* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
 const BUNDLE = /(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-\d+\.\d+\.\d+\.js|fonts\/[\w.-]+\.woff2)/g;
 const IMMUTABLE = /\/(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|lazy\/[\w.-]+-[0-9a-f]{10}\.js|fonts\/[\w.-]+\.woff2|vendor\/supabase-js-\d+\.\d+\.\d+\.js)$/;
 /* ГИММИ 164.3.35 (п. 104): разделы с отпечатком (lazy/<имя>-<хэш>.js) из <meta name="gimmi-lazy"> оболочки. */
-const lazyIn = html => String(html || '').match(/lazy\/[\w.-]+-[0-9a-f]{10}\.js/g) || [];
+const lazyIn = html => [...String((String(html || '').match(/<meta name="gimmi-lazy" content="([^"]*)">/) || [])[1] || '').matchAll(/([\w.-]+)\.js=([0-9a-f]{10})/g)].map(m => `lazy/${m[1]}-${m[2]}.js`);
 const LAZY = /\/[\w.-]+\.js$/;
 const at = path => new URL(path, self.registration.scope).href;
 const shellKey = () => at('./');
