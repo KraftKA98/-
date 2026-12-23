@@ -29,9 +29,7 @@ for (const n of fns) {
   check(`${n}: CORS «*» только у прежних функций`, !star || STAR_LEGACY.has(n), 'используйте ../_shared/cors.ts');
   // 164.3.36 (п. 095): адреса сайта для CORS — только из ../_shared/cors.ts, без своих списков в функции.
   const ownList = /new Set\(\s*\[\s*['"]https:\/\//.test(src) || /Access-Control-Allow-Origin['"]?\s*:\s*[^,}]*['"]https:\/\//.test(src);
-  // Свой список (тот же, что в общем) пока у одной функции: переводится при её следующей выкладке.
-  const OWN_LIST_LEGACY = new Set(['gimi-photo-auth-v147']);
-  check(`${n}: CORS без своего списка адресов сайта`, !ownList || OWN_LIST_LEGACY.has(n), 'берите ALLOWED_ORIGINS или cors() из ../_shared/cors.ts');
+  check(`${n}: CORS без своего списка адресов сайта`, !ownList, 'берите ALLOWED_ORIGINS или cors() из ../_shared/cors.ts');
   const deployed = Object.prototype.hasOwnProperty.call(lock, n);
   check(`${n}: записана в deployed.lock.json или помечена как не развёрнутая`, deployed || NOT_DEPLOYED.has(n));
   const open = deployed ? lock[n].verify_jwt === false : true;

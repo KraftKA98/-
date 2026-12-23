@@ -299,6 +299,9 @@
     gimi_request_outcomes_v117: '', gimmi_wish_insight_v151: '', gimmi_wish_reach: '', gimmi_buyer_badges_v156: '', gimmi_biz_stock_hint_v151: '',
     gimmi_wish_track_v151: '', gimi_shops_for_v148: '', gimi_wish_view_v143: ''
   };
+  /* 164.3.82 (п. 114): второстепенные подписи карточки (просмотры, охват, группы, магазины) ждут попутчиков до LATE_MS:
+     уходят вместе с ближайшим обычным чтением, а если его нет — общим запросом между собой. */
+  const LATE_MS = 500, LATE = new Set(['gimi_wish_views_v143', 'gimmi_wish_reach', 'gimi_shops_for_v148', 'gimmi_stars_v151', 'hochu_guidance_v32']);
   let batchOff = false;
   /* Код ошибки базы → статус ответа, как это делает PostgREST. */
   function errorStatus(code) {
@@ -347,7 +350,8 @@
         || headers.has('prefer') || /pgrst/.test(headers.get('accept') || '') || (spec && !spec.split(' ').includes(String(args.p_action)))) return inner(input, init);
       return new Promise((resolve, reject) => {
         let list = queues.get(token);
-        if (!list) { queues.set(token, list = []); list.timer = setTimeout(() => void flush(token), BATCH_MS); }
+        const late = LATE.has(name), wait = ms => { clearTimeout(list.timer); list.late = late; list.timer = setTimeout(() => void flush(token), ms); };
+        if (!list) { queues.set(token, list = []); wait(late ? LATE_MS : BATCH_MS); } else if (list.late && !late) wait(BATCH_MS);
         list.push({ input, init, name, base, args, resolve, reject });
         init.signal?.addEventListener?.('abort', () => reject(init.signal.reason), { once: true });
         if (list.length >= BATCH_MAX) void flush(token);

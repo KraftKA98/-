@@ -63,7 +63,7 @@
 
   const el = (name, text, className) => { const node = document.createElement(name); if (className) node.className = className; node.textContent = text; return node; };
   const fill = (card, ...nodes) => card.replaceChildren(...nodes.filter(Boolean));
-  function ago(row) {
+  function publishedDay(row) {
     const days = Math.floor((now() - Date.parse(row.created_at)) / 86400000);
     return days <= 0 ? 'Сегодня' : days === 1 ? 'Вчера' : days + ' ' + plural(days, 'день', 'дня', 'дней') + ' назад';
   }
@@ -90,7 +90,7 @@
     if (n > 0) fill(cards.o1, el('small', 'Продавцы уже ответили'), el('b', n + ' ' + plural(n, 'предложение', 'предложения', 'предложений')), el('span', own ? 'Открой и сравни условия' : 'Автор сравнивает условия'));
     else if (n === 0 && own) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Ждём продавцов'), el('span', 'Оно уже в каталоге'));
     else if (n === 0) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Будь первым'), el('span', 'Автор сразу увидит ответ'));
-    else fill(cards.o1, el('small', 'Опубликовано'), el('b', ago(row)), el('span', 'Продавцы предлагают цену'));
+    else fill(cards.o1, el('small', 'Опубликовано'), el('b', publishedDay(row)), el('span', 'Продавцы предлагают цену'));
 
     const badge = el('em', seller ? 'Успей предложить' : 'Открыто для предложений');
     if (row.expires_at) fill(cards.o2, badge, el('small', seller ? 'До конца срока' : 'Актуально ещё'), el('b', left(row)),

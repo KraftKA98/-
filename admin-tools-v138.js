@@ -492,7 +492,6 @@ async function loadOwnerAnalytics() {
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
     if (error) throw error;
     const num = x => Number(x || 0).toLocaleString('ru-RU');
-    const rub = x => num(x) + ' ₽';
     const cards = [
       ['Регистрации сегодня', num(d.users_today)],
       ['Регистрации за 7 дней', num(d.users_7d)],
@@ -501,7 +500,7 @@ async function loadOwnerAnalytics() {
       ['Предложения за 30 дней', num(d.offers_30d)],
       ['Завершённые сделки', num(d.completed_deals)],
       ['Конверсия заявок в завершённые сделки', num(d.conversion_percent) + '%'],
-      ['Расчётный оборот завершённых сделок', rub(d.completed_value)]
+      ['Расчётный оборот завершённых сделок', gimmiCore.money(Number(d.completed_value) || 0)]
     ];
     const daily = Array.isArray(d.daily) ? d.daily : [];
     const cats = Array.isArray(d.categories) ? d.categories : [];

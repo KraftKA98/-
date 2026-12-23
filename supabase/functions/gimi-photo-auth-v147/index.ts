@@ -5,17 +5,15 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import jpeg from "npm:jpeg-js@0.4.4";
 import { decode as decodePng } from "npm:fast-png@6.2.0";
 import { runCheck } from "./photo-core.mjs";
+import { cors, preflight } from "../_shared/cors.ts";
 
 const URL_BASE = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const ORIGINS = new Set(["https://xn--c1akap.xn--p1ai", "https://www.xn--c1akap.xn--p1ai", "https://kraftka98.github.io"]);
 const BUCKETS = new Set(["hochu-offer-images", "hochu-request-images"]);
 const PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[A-Za-z0-9_\-./]{1,200}\.(jpg|jpeg|png|webp)$/;
 const HEX = (n: number) => new RegExp(`^[0-9a-f]{${n}}$`);
 
-function cors(request: Request) {
-  const origin = request.headers.get("origin") || "";
-  return { "Access-Control-Allow-Origin": ORIGINS.has(origin) ? origin : "https://xn--c1akap.xn--p1ai", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-region, x-supabase-api-version", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
-}
+// 164.3.81 (аудит, п. 095): адреса сайта — общий список ../_shared/cors.ts (секрет SITE_ORIGINS).
+const CORS = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-region, x-supabase-api-version" };
 async function rpc(name: string, args: Record<string, unknown>) {
   const res = await fetch(`${URL_BASE}/rest/v1/rpc/${name}`, { method: "POST", signal: AbortSignal.timeout(8000), headers: { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${KEY}` }, body: JSON.stringify(args) });
   if (!res.ok) throw new Error(`${name}: ${res.status}`);
@@ -43,9 +41,10 @@ const check = (bucket: string, path: string, bytes: Uint8Array, clientPrint: unk
   runCheck({ bucket, path, bytes, clientPrint, db: { rpc }, env: env(), fetcher: fetch, decode, silent, log: (t: string) => console.warn("gimi-photo-auth-v147:", t) });
 
 Deno.serve(async (request) => {
-  const headers = { ...cors(request), "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+  const headers = { ...cors(request, CORS), "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(request) });
+  const options = preflight(request, CORS);
+  if (options) return options;
   if (request.method !== "POST") return reply({ ok: false, code: "method" }, 405);
   if (!URL_BASE || !KEY) return reply({ ok: false, code: "not_configured" }, 503);
   try {

@@ -332,5 +332,9 @@ setInterval(() => {
 setInterval(() => {
   if (!user || !db || document.visibilityState !== 'visible') return;
   const ids = new Set([...document.querySelectorAll('[data-auction-panel]')].map(p => p.dataset.requestId));
-  for (const id of ids) loadAuctionPanel(id);
+  for (const id of ids) {
+    // Торги по своему желанию включает только его автор: пока их нет, перечитывать нечего (164.3.82, п. 114).
+    if (cachedAuction(id)?.status === 'none' && requests.find(r => r.id === id)?.buyer_id === user.id) continue;
+    loadAuctionPanel(id);
+  }
 }, 15000);

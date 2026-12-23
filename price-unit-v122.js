@@ -47,7 +47,7 @@
   }
   const moneyText = minor =>
     String(Math.trunc(minor / 100)) + (minor % 100 ? '.' + String(minor % 100).padStart(2, '0') : '');
-  function rub(minor) {
+  function minorText(minor) {
     if (minor === null || minor === undefined || !Number.isFinite(Number(minor))) return '';
     const value = Math.round(Number(minor)),
       whole = Math.trunc(value / 100),
@@ -346,12 +346,12 @@
     if (info.unit === 'job') return 'за всю работу';
     if (info.unit === 'hour')
       return info.open
-        ? `${rub(info.rateKop)} за час · количество часов не согласовано`
-        : `${rub(info.rateKop)} за час × ${hoursText(info.hours)} = ${rub(info.baseKop)} · предполагаемая сумма`;
+        ? `${minorText(info.rateKop)} за час · количество часов не согласовано`
+        : `${minorText(info.rateKop)} за час × ${hoursText(info.hours)} = ${minorText(info.baseKop)} · предполагаемая сумма`;
     const what = info.unit === 'piece' ? 'шт.' : plural(info.count, 'комплект', 'комплекта', 'комплектов');
     return info.count === 1
-      ? `${rub(info.rateKop)} ${info.label}`
-      : `${rub(info.rateKop)} ${info.label} × ${info.count}${NBSP}${what} = ${rub(info.baseKop)}`;
+      ? `${minorText(info.rateKop)} ${info.label}`
+      : `${minorText(info.rateKop)} ${info.label} × ${info.count}${NBSP}${what} = ${minorText(info.baseKop)}`;
   }
   /* Количество словами. */
   function countText(info, quantity = 1) {
@@ -420,15 +420,15 @@
         : s.state === 'free'
           ? 'бесплатно'
           : s.state === 'fixed'
-            ? rub(s.kop)
+            ? minorText(s.kop)
             : 'нужно согласовать';
     const extra = i =>
       i.extras === null || i.extras === undefined
         ? 'нет'
         : i.extras +
           ' · ' +
-          (i.extrasKop === null || i.extrasKop === undefined ? 'стоимость уточняется' : rub(i.extrasKop));
-    const total = t => (t.totalKop === null ? 'не определён: ' + t.unknown.join(', ') : rub(t.totalKop));
+          (i.extrasKop === null || i.extrasKop === undefined ? 'стоимость уточняется' : minorText(i.extrasKop));
+    const total = t => (t.totalKop === null ? 'не определён: ' + t.unknown.join(', ') : minorText(t.totalKop));
     const term = (text, label) => line(block(text), label) || 'не указано';
     const rows = [
       ['Единица цены', unitText(a), unitText(b)],
@@ -436,8 +436,8 @@
       ['Расчёт цены', calcText(a), calcText(b)],
       [
         'Базовая стоимость',
-        a.open ? 'ставка ' + rub(a.rateKop) + ' за час' : rub(a.baseKop),
-        b.open ? 'ставка ' + rub(b.rateKop) + ' за час' : rub(b.baseKop)
+        a.open ? 'ставка ' + minorText(a.rateKop) + ' за час' : minorText(a.baseKop),
+        b.open ? 'ставка ' + minorText(b.rateKop) + ' за час' : minorText(b.baseKop)
       ],
       ['Состав комплекта', a.kit || 'нет', b.kit || 'нет'],
       ...(goods ? [['Доставка', ship(sa), ship(sb)]] : []),
@@ -461,7 +461,7 @@
     UNKNOWN,
     kop,
     moneyText,
-    rub,
+    rub: minorText,
     hoursText,
     block,
     line,
@@ -603,23 +603,23 @@
     } else if (unit === 'piece')
       text =
         n > 1
-          ? `Итого за ${n}${NBSP}шт.: ${rub(plan.priceKop)} без доставки`
-          : `Итого за 1${NBSP}шт.: ${rub(plan.priceKop)} без доставки`;
+          ? `Итого за ${n}${NBSP}шт.: ${minorText(plan.priceKop)} без доставки`
+          : `Итого за 1${NBSP}шт.: ${minorText(plan.priceKop)} без доставки`;
     else if (unit === 'kit')
-      text = `${rub(plan.rateKop)} × ${plan.count}${NBSP}${plural(plan.count, 'комплект', 'комплекта', 'комплектов')} = ${rub(plan.priceKop)} без доставки`;
+      text = `${minorText(plan.rateKop)} × ${plan.count}${NBSP}${plural(plan.count, 'комплект', 'комплекта', 'комплектов')} = ${minorText(plan.priceKop)} без доставки`;
     else if (unit === 'hour')
       text = plan.open
         ? 'Итоговая сумма не определена: часы не согласованы. Покупатель увидит ставку за час.'
-        : `Предполагаемая сумма: ${rub(plan.rateKop)} × ${hoursText(plan.hours)} = ${rub(plan.priceKop)}`;
-    else text = `Вся работа: ${rub(plan.priceKop)}`;
+        : `Предполагаемая сумма: ${minorText(plan.rateKop)} × ${hoursText(plan.hours)} = ${minorText(plan.priceKop)}`;
+    else text = `Вся работа: ${minorText(plan.priceKop)}`;
     const limit = kop(price?.getAttribute('max'));
     if (!plan.error && limit !== null && limit < MAX && plan.priceKop > limit) {
-      text = `Итого ${rub(plan.priceKop)} — выше допустимого: не больше ${rub(limit)} за всё.`;
+      text = `Итого ${minorText(plan.priceKop)} — выше допустимого: не больше ${minorText(limit)} за всё.`;
       bad = true;
     }
     const budget =
       request && wish.declared
-        ? `Бюджет покупателя (${rub(kop(Number(request.budget).toFixed(2)))}) указан ${wish.label}.`
+        ? `Бюджет покупателя (${minorText(kop(Number(request.budget).toFixed(2)))}) указан ${wish.label}.`
         : '';
     const full = [text, budget].filter(Boolean).join(' ');
     if (status.textContent !== full) status.textContent = full;
@@ -881,7 +881,7 @@
         const info = parse(offer?.price, offer?.description);
         if (info.error || (!info.declared && (info.extras === null || info.extras === undefined)))
           return base.apply(this, arguments);
-        if (info.open) return `Ставка ${rub(info.rateKop)} за час · итог зависит от часов`;
+        if (info.open) return `Ставка ${minorText(info.rateKop)} за час · итог зависит от часов`;
         const goods = !category || isGoods(category),
           ship = shipping(offer.description),
           t = totals(info, ship, { goods });
@@ -893,7 +893,7 @@
         ]
           .filter(Boolean)
           .join(' · ');
-        return rub(t.knownKop) + (tail ? ' · ' + tail : '') + (t.extrasKop === null ? ' · доп. услуги уточняются' : '');
+        return minorText(t.knownKop) + (tail ? ' · ' + tail : '') + (t.extrasKop === null ? ' · доп. услуги уточняются' : '');
       } catch {
         return base.apply(this, arguments);
       }
@@ -952,7 +952,7 @@
         'Дополнительные услуги',
         info.extras +
           ' · ' +
-          (info.extrasKop === null || info.extrasKop === undefined ? 'стоимость уточняется' : rub(info.extrasKop))
+          (info.extrasKop === null || info.extrasKop === undefined ? 'стоимость уточняется' : minorText(info.extrasKop))
       ]);
     return rows;
   }
@@ -981,14 +981,14 @@
             tt = totals(info, shipping(offer.description), { goods });
           if (info.open) {
             total.querySelector('span').textContent = 'Ставка за час';
-            total.querySelector('strong').textContent = rub(info.rateKop);
+            total.querySelector('strong').textContent = minorText(info.rateKop);
             box.insertAdjacentHTML(
               'beforeend',
               '<p class="small muted">Итоговая сумма не определена: количество часов не согласовано.</p>'
             );
           } else if (info.estimated && !goods) total.querySelector('span').textContent = 'Предполагаемая сумма';
           if (!info.open && tt.extrasKop) {
-            total.querySelector('strong').textContent = rub(tt.knownKop);
+            total.querySelector('strong').textContent = minorText(tt.knownKop);
             total.querySelector('span').textContent += ' и доп. услугами';
           }
         }
@@ -1060,7 +1060,7 @@
       ? 'нет'
       : info.extras +
           ' · ' +
-          (info.extrasKop === null || info.extrasKop === undefined ? 'стоимость уточняется' : rub(info.extrasKop));
+          (info.extrasKop === null || info.extrasKop === undefined ? 'стоимость уточняется' : minorText(info.extrasKop));
   };
   if (typeof comparisonRowsV54 === 'function') {
     const base = comparisonRowsV54;
@@ -1074,7 +1074,7 @@
             return !info.declared || info.error
               ? value
               : info.unit === 'piece'
-                ? rub(info.rateKop)
+                ? minorText(info.rateKop)
                 : 'см. единицу цены';
           });
         const at =
@@ -1125,7 +1125,7 @@
           each = best != null ? kop(Number(best).toFixed(2)) : null;
         const note =
           each !== null && members > 0
-            ? `Цена указана за штуку — одинаковая для каждого участника. Сейчас участников: ${members}; на всех: ${rub(each)} × ${members} = ${rub(each * members)} без доставки.`
+            ? `Цена указана за штуку — одинаковая для каждого участника. Сейчас участников: ${members}; на всех: ${minorText(each)} × ${members} = ${minorText(each * members)} без доставки.`
             : 'Цены в совместной покупке указаны за штуку — для каждого участника.';
         const t = tpl(html),
           box = t.content.querySelector('.crowd-prices-v44');
@@ -1225,7 +1225,7 @@
             info.lot = quantityOf(requestOf(offer)) > 1 ? quantityOf(requestOf(offer)) : null;
           const text =
             (agreed && agreed.changed
-              ? `По условиям сделки: ${info.open ? 'ставка ' + rub(info.rateKop) : rub(info.priceKop)} · `
+              ? `По условиям сделки: ${info.open ? 'ставка ' + minorText(info.rateKop) : minorText(info.priceKop)} · `
               : '') + nearText(info);
           note(
             node,

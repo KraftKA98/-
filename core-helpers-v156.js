@@ -196,6 +196,19 @@
     return (space ? s.replace(/\s/g, ' ') : s) + ' ₽';
   }
   const rubWithV164 = opts => n => rubV164(n, opts);
+  /* 164.3.82 (п. 099): «сколько времени назад» — одна функция для карточек и уведомлений.
+     clock — от шести часов показывать день и время: «сегодня, 09:15», «вчера, 21:40», «12 декабря, 09:15». */
+  function agoV164(value, { clock = false, now = new Date() } = {}) {
+    const d = new Date(value), min = Math.max(0, Math.floor((now - d) / 60000)), hours = Math.floor(min / 60);
+    if (!Number.isFinite(+d)) return '';
+    if (min < 1) return 'только что';
+    if (min < 60) return min + ' мин назад';
+    if (hours < (clock ? 6 : 24)) return hours + ' ч назад';
+    const start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), days = Math.round((start(now) - start(d)) / 86400000);
+    if (!clock) return days < 31 ? pluralV157(Math.max(1, days), 'день', 'дня', 'дней') + ' назад' : d.toLocaleDateString('ru-RU');
+    const hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    return (days === 0 ? 'сегодня' : days === 1 ? 'вчера' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })) + ', ' + hm;
+  }
   function uuidV164() {
     try { if (crypto.randomUUID) return crypto.randomUUID(); } catch { /* ignore: нет randomUUID — из случайных байтов */ }
     const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
@@ -321,5 +334,5 @@
     const when = /^Срок покупки: (Сегодня|На этой неделе|Не спешу)(?:\r?\nДата выбора срока: (\d{4}-\d\d-\d\d))?(?:\r?\n|$)/.exec(text) || [];
     return { brand: line('Бренд / марка'), model: line('Модель'), timing: when[1] || '', timing_date: when[2] || '' };
   }
-  W.gimmiCore = Object.freeze({ wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  W.gimmiCore = Object.freeze({ wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

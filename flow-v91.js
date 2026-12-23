@@ -3,7 +3,7 @@
 (() => {
   if (!document.body) return;
   const modalNode = () => document.getElementById('modal');
-  const money = n => Number(n).toLocaleString('ru-RU').replace(/ |,/g, ' ') + ' ₽';
+  const { money } = gimmiCore; // раньше запятая в дробной сумме становилась пробелом: «1 234 5 ₽»
   const setValue = (field, value) => { field.value = value; field.dispatchEvent(new Event('input', { bubbles: true })); field.dispatchEvent(new Event('change', { bubbles: true })); };
   const chipRow = (label, items) => { const row = document.createElement('div'); row.className = 'quick-v91'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', label); row.innerHTML = items.map(([value, text]) => `<button type="button" data-quick-v91="${value}">${text}</button>`).join(''); return row; };
 

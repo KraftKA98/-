@@ -12,7 +12,7 @@
   const say = t => {
     if (typeof toast === 'function') toast(t);
   };
-  const money = v => gimmiCore.money(Math.round(Number(v)));
+  const { rub: money } = gimmiCore;
   const pay = o => {
     const t = cache.get(o?.request_id),
       e = t?.estimates?.[o.id];
