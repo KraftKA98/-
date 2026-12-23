@@ -325,6 +325,49 @@ function loadDeadlineV601(task, ms, onTimeout) {
     })
   ]).finally(() => clearTimeout(timer));
 }
+/* 164.3.66 (п. 114): общее обновление данных вошедшего. */
+const refreshV164 = {
+  done: null, // последний удачный проход: { stamp, from, at }
+  off: '', // аккаунт, которому снимок не подходит (функции нет в базе или больше 1000 строк в списке)
+  /* Данные могут прийти раньше, чем выполнится последний скрипт страницы. Отрисовка в этот момент падала (account153 —
+     в третьем файле сборки), проход считался неудачным, и вошедший видел «Загрузка задерживается» и вторую загрузку
+     через 0,8 с. Запросы уходят сразу, ждёт только отрисовка; ленту до этого показывает feed-early-v157. */
+  scripts() {
+    return document.readyState === 'loading'
+      ? new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
+      : null;
+  },
+  /* Данные этого аккаунта только что прочитаны целиком и с тех пор ничего не меняли — второй проход подряд не нужен
+     (после отправки предложения открываются «Чаты» и раньше перечитывали всё ещё раз). */
+  recent(ms = 3000) {
+    const last = this.done;
+    return !!last && !refreshFlightV601 && last.stamp === accountStampV29() && Date.now() - last.at < ms && gData.lastWrite() < last.from;
+  },
+  /* «Снимок аккаунта» — профиль, роли, предложения, фото, сделки, отзывы, уведомления, свои желания, подписки, подборка,
+     статусы сделок и время сервера одним ответом вместо 14–16 запросов в пять заходов.
+     null — функции нет, сбой, чужой аккаунт или больше 1000 строк в списке: тогда идут прежние отдельные запросы. */
+  async snapshot(valid) {
+    const uid = user?.id;
+    if (!uid || this.off === uid) return null;
+    try {
+      const { data: s, error } = await loadDeadlineV601(db.rpc('gimmi_account_snapshot'), loadTimingV601.page);
+      if (error) throw error;
+      if (!valid()) return null;
+      if (s?.big) this.off = uid;
+      if (s?.v === 1 && s.uid === uid && !s.big && s.profile) {
+        loadRequestLifetimeClock(s.now);
+        if (s.states) gData.prime('gimi_states_v121', s.states);
+        return s;
+      }
+    } catch (error) {
+      // Функции ещё нет в базе — до перезагрузки страницы больше не спрашиваем; остальные сбои — только для этого прохода.
+      if (['PGRST202', '42883'].includes(error?.code)) this.off = uid;
+      gimmiCore.report('account_snapshot', 'stability-v29', error);
+    }
+    if (valid()) loadRequestLifetimeClock();
+    return null;
+  }
+};
 async function resolveAuthV601() {
   if (authObservedV601) return;
   if (authBootstrapV601) return authBootstrapV601;
@@ -401,12 +444,14 @@ function refreshSingleFlightV601() {
   run.promise = Promise.resolve()
     .then(async () => {
       clearLoadFailureV601();
+      const from = Date.now();
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const result = await loadDeadlineV601(refreshPassV601(run), loadTimingV601.refresh, () => {
             run.active = false;
           });
           if (!run.active) return false;
+          if (result) refreshV164.done = { stamp: run.stamp, from, at: Date.now() };
           clearLoadFailureV601();
           return result;
         } catch (error) {

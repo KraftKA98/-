@@ -129,13 +129,13 @@ async function includeRequestsV138(ids,valid){
   }
 }
 let ownPage153=null;
-async function accountRequestsV138(valid,append=false){
+async function accountRequestsV138(valid,append=false,snap=null){
  if(!user)return;
  const buyer=user.id, older=append?ownPage153:null;
- const q=db.from('requests').select(requestFieldsV138,{count:'exact'}).eq('buyer_id',buyer)
+ const q=snap?null:db.from('requests').select(requestFieldsV138,{count:'exact'}).eq('buyer_id',buyer)
    .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40);
  if(older?.cursor)q.or(cursorBeforeV29(older.cursor));
- const {data,count}=await pageQueryV138(q);
+ const {data,count}=snap?{data:snap.own,count:snap.ownTotal}:await pageQueryV138(q);
  if(!valid()||user?.id!==buyer||append&&older!==ownPage153)return;
  const batch=data||[];
  mergeRowsV138(batch);

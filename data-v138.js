@@ -75,7 +75,7 @@ function resetAlertsV138(){
   noticeSeqV138++;
   noticeCursorV138=null; unreadExtraV138=0; noticeMoreV138=false; noticeLoadV138=null;
 }
-async function loadAlertsV138(older=false) {
+async function loadAlertsV138(older=false,snap=null) {
   if(!user){notifications=[];resetAlertsV138();updateBadge();return}
   if(noticeLoadV138) {
     if(!older || noticeLoadV138.older)return noticeLoadV138.promise;
@@ -87,10 +87,10 @@ async function loadAlertsV138(older=false) {
   const stamp=accountStampV29(), actor=user.id, seq=++noticeSeqV138;
   const entry={older};
   const load=async()=>{
-    let q=db.from('notifications').select(noticeFieldsV138).eq('recipient_id',actor)
+    let q=snap?{data:snap.notices}:db.from('notifications').select(noticeFieldsV138).eq('recipient_id',actor)
       .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(51);
     if(older && noticeCursorV138)q=q.or(cursorBeforeV29(noticeCursorV138));
-    const [rows,unread]=await Promise.all([q,
+    const [rows,unread]=await Promise.all([q,snap?{count:snap.unread}:
       db.from('notifications').select('id',{count:'exact',head:true}).eq('recipient_id',actor).is('read_at',null)
     ]);
     if(!accountCurrentV29(stamp)||seq!==noticeSeqV138)return;

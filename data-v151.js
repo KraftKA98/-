@@ -30,6 +30,8 @@
     hochu_is_owner_v11: { ttl: 60000, tags: ['roles'] },
     hochu_direct_inbox_v237: { ttl: 5000, tags: ['hochu_direct_messages_v237', 'hochu_direct_chats_v237', 'direct'] },
     /* Статусы сделок меняет и другая сторона (этапы сделки не приходят через Realtime): только схлопывание одновременных вызовов, без хранения. */
+    /* п. 114: снимок аккаунта для общего обновления — всегда свежий. */
+    gimmi_account_snapshot: { ttl: 0, tags: ['offers', 'deals', 'requests', 'notifications', 'states'] },
     gimi_states_v121: { ttl: 0, tags: ['offers', 'deals', 'requests', 'messages', 'states'] },
     hochu_questions_v249: { ttl: 8000, tags: ['questions', 'requests'] },
     hochu_auction_feed_v245: { ttl: 5000, tags: ['offers', 'requests', 'auction'] },
@@ -114,7 +116,7 @@
   const entries = new Map();   // полный ключ → { value, until, staleUntil, tags:Set }
   const flights = new Map();   // полный ключ → { promise, gen, stale }
   let gen = 0;
-  const counters = { hits: 0, misses: 0, coalesced: 0, stored: 0, invalidated: 0, retries: 0, errors: 0, clears: 0, rpcCached: 0, rpcPassed: 0, writes: 0, purgedKeys: 0 };
+  const counters = { hits: 0, misses: 0, coalesced: 0, stored: 0, invalidated: 0, retries: 0, errors: 0, clears: 0, rpcCached: 0, rpcPassed: 0, writes: 0, purgedKeys: 0, batches: 0, batched: 0 };
   const scopeKey = (key, scope, uid) => (scope === 'public' ? 'p|' : 'u|' + (uid || 'guest') + '|') + key;
   const plainKey = full => full.slice(full.startsWith('p|') ? 2 : full.indexOf('|', 2) + 1);
   function cloneData(value) {
@@ -217,7 +219,7 @@
   }
   function invalidateMany(tags) { let n = 0; for (const tag of new Set(tags)) n += invalidate(tag); return n; }
   function clear(reason) {
-    gen++; entries.clear(); flights.clear(); counters.clears++;
+    gen++; entries.clear(); flights.clear(); primedRpc.clear(); counters.clears++;
     try { document.dispatchEvent(new CustomEvent('gimmi:data-clear', { detail: { reason: reason || '' } })); } catch { /* вне браузера */ }
   }
 
@@ -247,8 +249,20 @@
   function parseBody(init) { try { return typeof init?.body === 'string' ? JSON.parse(init.body) : null; } catch { return null; } }
   /* ГИММИ 156: изменение данных делает сохранённые стартовые данные главной устаревшими. */
   function dropBoot() { try { W.homeBootV156?.forget(); } catch { /* стартовые данные просто не используются */ } }
+  /* п. 114: готовый ответ для следующего вызова функции без аргументов (данные уже пришли в составе другого ответа).
+     Выдаётся один раз, тому же аккаунту, не позже 10 с и только если с тех пор ничего не меняли. */
+  const primedRpc = new Map();
+  let lastWriteAt = 0;         // когда данные меняли с этого устройства в последний раз
+  const wrote = () => { lastWriteAt = now(); dropBoot(); primedRpc.clear(); };
+  function prime(fn, data) { primedRpc.set(fn, { data, uid: uidNow(), at: now() }); }
+  function takePrimed(fn, args) {
+    const hit = primedRpc.get(fn);
+    if (!hit || (args && Object.keys(args).length)) return null;
+    primedRpc.delete(fn);
+    return hit.uid === uidNow() && now() - hit.at < 10000 ? hit : null;
+  }
   function afterWrite(isRpc, name, init) {
-    if (!isRpc) { dropBoot(); return invalidateMany(TABLE_TAGS[name] || [name]); }
+    if (!isRpc) { wrote(); return invalidateMany(TABLE_TAGS[name] || [name]); }
     if (QUIET_RPC[name]) return invalidateMany(QUIET_RPC[name]);
     const body = parseBody(init), action = String(body?.p_action || '');
     if (action && QUIET_ACTIONS.has(action)) return 0;
@@ -257,28 +271,104 @@
     /* ГИММИ 158 (AUDIT-024): чтения при открытии карточки (…_get, prior, suggest, buyer_reputation) не сбрасывают личный кэш. */
     if (action && QUIET_READ_V158.test(action)) return 0;
     if (readAction(name, action)) return 0;
-    dropBoot();
+    wrote();
     return invalidate('*', 'user') + invalidateMany(['requests', 'offers', 'catalog', 'auction']);   // неизвестный побочный эффект: весь личный кэш
   }
+  /* ---------- Общий запрос для мелких чтений (164.3.66, аудит п. 114) ----------
+     Вызовы функций из перечня, ушедшие почти одновременно (BATCH_MS), складываются в один запрос gimmi_batch: у вошедшего
+     карточка желания делала 25–29 отдельных запросов, и каждый новый адрес браузер ещё и согласует с сервером (CORS).
+     Функции вызываются на сервере от имени того же человека, ответ каждой возвращается её вызову как обычно — кэш, повторы
+     и сброс кэша работают по-прежнему. Перечень — тот же, что в функции базы (сверяет тест batch_v164). Если общий запрос
+     не удался или действия нет в перечне сервера — вызов уходит отдельно, как раньше. Гостю и одиночным вызовам не нужен. */
+  const BATCH_MS = 8, BATCH_MAX = 12;
+  const BATCH = {
+    hochu_growth_v26: 'buyer_reputation', hochu_trade_v55: 'meta', hochu_comfort_v54: 'preferred_get', hochu_social_v27: 'seen ad_get settings favorites',
+    hochu_outcomes_v33: 'seen watch_get prior', hochu_guidance_v32: 'activity', hochu_tools_v41: 'presence heartbeat', hochu_calls_v38: 'inbox',
+    hochu_workspace_v25: 'hidden_list block_list', gimmi_tradein_v157: 'get', gimmi_safety_v151: 'mine chat_rules', gimmi_stars_v151: 'for_requests',
+    gimmi_choice_reason_v156: 'seller', gimi_offer_updates_v124: 'state', gimi_offer_availability_v119: 'get', gimi_wish_match_v117: 'suggest',
+    gimi_states_v121: '', gimmi_live_scope: '', gimmi_flags_v156: '', gimi_mfa_status_v144: '', gimmi_consent_status_v157: '', gimi_corp_settings_v145: '', gimmi_publicity_v157: '', gimmi_offer_threads_v158: '', hochu_direct_inbox_v237: '',
+    gimi_corp_list_v145: '', gimi_same_counts_v108: '', gimi_verified_sellers_v140: '', gimi_wish_views_v143: '', gimmi_trust_many_v151: '',
+    gimmi_response_time_v156: '', gimmi_public_profile_v157: '', hochu_seller_reputation_v18: '', hochu_auction_state_v244: '', hochu_questions_v249: '',
+    gimi_request_outcomes_v117: '', gimmi_wish_insight_v151: '', gimmi_wish_reach: '', gimmi_buyer_badges_v156: '', gimmi_biz_stock_hint_v151: '',
+    gimmi_wish_track_v151: '', gimi_shops_for_v148: '', gimi_wish_view_v143: ''
+  };
+  let batchOff = false;
+  /* Код ошибки базы → статус ответа, как это делает PostgREST. */
+  function errorStatus(code) {
+    const c = String(code || '');
+    if (c === '42501' || c.startsWith('28')) return 403;
+    if (c === '23503' || c === '23505') return 409;
+    if (c === '42883' || c === '42P01') return 404;
+    if (c.startsWith('08') || c.startsWith('53')) return 503;
+    return /^(?:40|54|55|57|58|XX)/.test(c) ? 500 : 400;
+  }
+  const reply = (status, body) => new Response(JSON.stringify(body ?? null), { status, headers: { 'Content-Type': 'application/json' } });
+  function batching(inner) {
+    const queues = new Map();   // токен → вызовы, ждущие отправки
+    const alone = item => inner(item.input, item.init).then(item.resolve, item.reject);
+    async function flush(key) {
+      const list = queues.get(key);
+      queues.delete(key);
+      if (!list) return;
+      clearTimeout(list.timer);
+      const live = list.filter(item => !item.init.signal?.aborted || (item.reject(item.init.signal.reason), false));
+      if (live.length < 2 || batchOff) { live.forEach(alone); return; }
+      let answers = null;
+      try {
+        const { signal: _own, ...init } = live[0].init;
+        if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) init.signal = AbortSignal.timeout(12000);
+        const res = await inner(live[0].base + 'gimmi_batch', { ...init, body: JSON.stringify({ p_calls: live.map(item => ({ n: item.name, a: item.args })) }) });
+        if (res.status === 404) batchOff = true;       // функции в базе ещё нет — до перезагрузки страницы не пробуем
+        answers = res.ok ? await res.json() : null;
+      } catch (error) {
+        live.forEach(item => item.reject(error));      // сеть: повтор решает withRetry каждого вызова
+        return;
+      }
+      if (!Array.isArray(answers) || answers.length !== live.length) { live.forEach(alone); return; }
+      counters.batches++; counters.batched += live.length;
+      /* Каждый ответ — отдельной задачей: иначе обработчики всех вызовов слились бы в одну длинную. */
+      live.forEach((item, i) => setTimeout(() => {
+        const a = answers[i];
+        if (a?.e) item.resolve(reply(errorStatus(a.e.code), a.e)); else if (a && 'd' in a) item.resolve(reply(200, a.d)); else alone(item);
+      }, 0));
+    }
+    return function (input, init, name, base) {
+      const headers = init?.body && typeof init.body === 'string' ? new Headers(init.headers || {}) : null;
+      const token = headers?.get('authorization') || '', args = headers ? parseBody(init) : null;
+      const spec = Object.prototype.hasOwnProperty.call(BATCH, name) ? BATCH[name] : null;
+      if (spec === null || !args || batchOff || gData.batch === false || W.HOCHU_CONFIG && token === 'Bearer ' + W.HOCHU_CONFIG.supabaseKey || !token || hiddenNow()
+        || headers.has('prefer') || /pgrst/.test(headers.get('accept') || '') || (spec && !spec.split(' ').includes(String(args.p_action)))) return inner(input, init);
+      return new Promise((resolve, reject) => {
+        let list = queues.get(token);
+        if (!list) { queues.set(token, list = []); list.timer = setTimeout(() => void flush(token), BATCH_MS); }
+        list.push({ input, init, name, base, args, resolve, reject });
+        init.signal?.addEventListener?.('abort', () => reject(init.signal.reason), { once: true });
+        if (list.length >= BATCH_MAX) void flush(token);
+      });
+    };
+  }
   function dataFetch(inner) {
+    const send = batching(inner);
     const wrapped = async function (input, init) {
       const url = typeof input === 'string' ? input : String(input?.url || input || '');
       const method = String(init?.method || input?.method || 'GET').toUpperCase();
       const m = url.match(/\/rest\/v1\/(rpc\/)?([A-Za-z0-9_]+)/);
       if (!m) return inner(input, init);
       const isRpc = !!m[1], name = m[2];
+      const plain = isRpc && method === 'POST' && url.endsWith('/rpc/' + name), base = plain ? url.slice(0, -name.length) : '';
+      const go = init2 => (plain ? send(input, init2, name, base) : inner(input, init2));
       const read = method === 'GET' || method === 'HEAD' || (isRpc && Object.prototype.hasOwnProperty.call(READ_RPC, name));
       if (isRpc && name === 'gimmi_pure_v153') return inner(input,init);
       if (!read) {
         counters.writes++;
         afterWrite(isRpc, name, init);                 // до ответа: параллельное чтение не возьмёт прежнее значение из кэша
-        try { return await inner(input, init); }
+        try { return await go(init); }
         finally { afterWrite(isRpc, name, init); }      // после ответа: сбросить то, что успели прочитать во время записи
       }
       const response = await withRetry(async () => {
         const signal = init?.signal || input?.signal;
         const bounded=typeof AbortSignal!=='undefined' && AbortSignal.any && AbortSignal.timeout;
-        const res = await inner(input, bounded ? {...init,signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(12000)])} : init);
+        const res = await go(bounded ? {...init,signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(12000)])} : init);
         if(res.status>=400)W.measure153?.('APIError',1);
         /* Ответ с временной ошибкой превращаем в «ошибку» для повтора; последний ответ возвращаем как есть. */
         return res && (res.status === 429 || (res.status >= 500 && res.status !== 501)) ? { error: { status: res.status }, status: res.status, res } : { res };
@@ -292,6 +382,8 @@
     if (!client || typeof client.rpc !== 'function' || client.rpc.__gimmiV151) return client;
     const baseRpc = client.rpc.bind(client);
     const rpc = function (fn, args, opts) {
+      const ready = opts ? null : takePrimed(fn, args);
+      if (ready) return Promise.resolve({ data: ready.data, error: null, count: null, status: 200, statusText: 'OK' });
       /* ГИММИ 156: ответ из стартового запроса главной (boot-v156.js), если он есть для этого вызова и аккаунта;
          иначе — обычный вызов. .single() и прочие методы построителя всегда идут обычным вызовом. */
       const primed = !opts && W.homeBootV156 ? W.homeBootV156.claim(fn, args) : null;
@@ -367,10 +459,11 @@
 
   const gData = {
     version: 151, enabled: true,
-    query, invalidate, invalidateMany, clear, purgeStorage, classify, withRetry,
+    query, prime, lastWrite: () => lastWriteAt, invalidate, invalidateMany, clear, purgeStorage, classify, withRetry,
     onError(fn) { errorListeners.add(fn); return () => errorListeners.delete(fn); },
     stats() { return { ...counters, entries: entries.size, inflight: flights.size, generation: gen }; },
     keys() { return [...entries.keys()].map(k => k.replace(/^u\|[^|]+\|/, 'u|…|')); },
+    batch: true, batchList: Object.freeze({ ...BATCH }),
     readRpc: STABLE_RPC,
     readRpcSide: Object.freeze(Object.keys(READ_RPC_SIDE)),
     _hook: hookSupabase, _attach: attachRpc, _fetch: dataFetch, _gates: gates

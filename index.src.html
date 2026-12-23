@@ -221,17 +221,20 @@ async function refreshPassV601(run){
  if(!configured){$('homeRequests').innerHTML='<div class="notice">Подключение недоступно. Попробуй позже.</div>';renderProfile();return}
  if(!db)throw Error('Библиотека подключения не загрузилась');
  let valid=()=>run.active;let retainedV57=null;
- loadRequestLifetimeClock();
+ if(!user)loadRequestLifetimeClock();
  try{
   await resolveAuthV601();if(!valid())return;
   const sequence=++refreshSequenceV29,stamp=accountStampV29();run.stamp=stamp;
   valid=()=>run.active&&sequence===refreshSequenceV29&&accountCurrentV29(stamp);
   retainedV57={stamp:accountStampV29(),requests,offers,offerImages,deals,reviews,initial:initialV138};
-  const rows=await loadReadableRequestsV29(valid);if(!valid()||!rows)return;requestsReadyV138=true;requests=rows;attentionCacheV138=null;offers=[];offerImages=[];wishActivityV32.clear();if(typeof priorOffersV33!=='undefined')priorOffersV33.clear();if(user)renderAll();
+  /* 164.3.66 (п. 114): данные вошедшего — одним ответом, параллельно с лентой; null — прежние отдельные запросы. */
+  const snapP=user?refreshV164.snapshot(valid):null;
+  const rows=await loadReadableRequestsV29(valid);await refreshV164.scripts();if(!valid()||!rows)return;requestsReadyV138=true;requests=rows;attentionCacheV138=null;offers=[];offerImages=[];wishActivityV32.clear();if(typeof priorOffersV33!=='undefined')priorOffersV33.clear();if(user)renderAll();
   if(user){
    // The profile must exist before account reads. Publish one consistent snapshot only for this refresh.
-   await ensureProfile();if(!valid())return;
-   const [check,own,r,photos,d,rev]=await Promise.all([
+   const snap=await snapP;if(!valid())return;
+   if(snap)profile=snap.profile;else await ensureProfile();if(!valid())return;
+   const [check,own,r,photos,d,rev]=snap?['admin','owner','offers','images','deals','reviews'].map(k=>({data:snap[k]})):await Promise.all([
     db.rpc('hochu_is_admin'),db.rpc('hochu_is_owner_v11'),
     // ГИММИ 158 (AUDIT-079): частями по 1000 строк — у активного продавца предложения не обрезаются на max_rows.
     gimmiCore.pages(()=>db.from('offers').select('id,request_id,seller_id,price,description,created_at,valid_until').order('created_at',{ascending:false}).order('id')),
@@ -243,7 +246,8 @@ async function refreshPassV601(run){
    isAdmin=!check.error&&check.data===true;isOwner=!own.error&&own.data===true;
    for(const result of [r,photos,d,rev])if(result.error)throw result.error;
    offers=r.data||[];offerImages=photos.data||[];deals=d.data||[];reviews=rev.data||[];
-   await Promise.all([loadNotifications(),accountRequestsV138(valid),loadSellerSubscriptions()]);if(!valid())return;await loadMatchingRequests();if(!valid())return;
+   await Promise.all([loadAlertsV138(false,snap),accountRequestsV138(valid,false,snap),snap?subscriptions=snap.subs:loadSellerSubscriptions()]);if(!valid())return;
+   if(snap){matchingRequests=snap.matching;mergeRowsV138(snap.linked)}else await loadMatchingRequests();if(!valid())return;
   }else{notifications=[];deals=[];reviews=[];subscriptions=[];matchingRequests=[];updateBadge()}
   await includeRequestsV138([...favorites,...offers.map(o=>o.request_id),...deals.map(d=>d.request_id),...matchingRequests.map(m=>m.id||m.request_id)],valid);
   if(!valid())return;
@@ -470,7 +474,7 @@ async function sendOffer(e,id){
  }catch(err){if(user?.id!==actor||!form.isConnected)return;const message=err.code==='23505'?'Предложение по этому желанию уже отправлено':err.message;failSubmitV52(form,message);toast(message)}finally{endSubmitV52(feedback,!sent);btn.disabled=false;endAction('offer:'+id)}
 }
 function renderInbox(){if(!user){$('chatList').innerHTML='<div class="empty">Войди, чтобы увидеть свои переписки.</div>';return}let arr=offers; $('chatList').innerHTML=arr.length?arr.map(o=>`<div class="card" onclick="openChat('${o.id}')" style="cursor:pointer"><b>${esc(requests.find(r=>r.id===o.request_id)?.title||'Заявка')}</b><p class="muted small">Предложение: ${money(o.price)}</p><span class="chip">Открыть переписку →</span></div>`).join(''):'<div class="empty">Чаты появятся, когда продавец отправит предложение.</div>';gimmiCore.hooks.run('inbox:rendered',{offers:arr})}
-async function loadInbox(){if(user)await refreshAll();else renderInbox()}
+async function loadInbox(){if(user&&!refreshV164.recent())await refreshAll();else renderInbox()}
 
 // v17.3: статус берётся из выбранной сделки, а не из несуществующего поля offers.status.
 function chatOfferStatus(o){
