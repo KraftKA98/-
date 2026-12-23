@@ -92,7 +92,8 @@
     "guest_owner_v164_test.sql",
     "digest_v164_test.sql",
     "trust_steps_v164_test.sql",
-    "avatars_private_v164_test.sql"
+    "avatars_private_v164_test.sql",
+    "meet_outcomes_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -116,7 +117,11 @@
     "meet_next_v107_e2e.mjs",
     "states_v121_test.mjs",
     "price_unit_v122_test.mjs",
-    "client_rpc_v164_test.mjs"
+    "client_rpc_v164_test.mjs",
+    "multi_reply_v125_test.mjs",
+    "same_v108_test.mjs",
+    "meet_v102_test.mjs",
+    "numbers_v115_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -195,7 +200,13 @@
     "seller_path_v115_browser.cjs",
     "digest_v164_browser.cjs",
     "avatars_private_v164_browser.cjs",
-    "features_v117_browser.cjs"
+    "features_v117_browser.cjs",
+    "clarity_v121_browser.cjs",
+    "layout_v116_browser.cjs",
+    "image_check_client_v118_browser.cjs",
+    "multi_reply_v125_browser.cjs",
+    "upload_v127_browser.cjs",
+    "meet_outcomes_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
@@ -215,19 +226,15 @@
   "manual": {
     "alice_v146_live.cjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
     "chat_v137_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
-    "clarity_v121_browser.cjs": "устарел: ждёт обращение на «вы»",
     "corp_v145_browser.cjs": "нужен рабочий проект (GIMI_BASE)",
     "draft_v121_browser.cjs": "долгий (9 мин на трёх экранах); 164.3.73, стенд: 201 из 201. Главное проверяет drafts_v164_browser.cjs в CI",
     "home_feed_v105_browser.cjs": "рабочий проект (защищён prod-guard)",
     "ideas_v126_browser.cjs": "долгий (>5 мин), раздел заморожен",
-    "image_check_client_v118_browser.cjs": "устарел: с v133 проверка фото обязательна",
     "image_core_v116_test.mjs": "нужен аргумент с файлом",
     "image_function_local_v116_test.mjs": "нужен локальный Supabase CLI с Docker (supabase status)",
     "infra_v151_perf.cjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
-    "layout_v116_browser.cjs": "устарел: подготовка данных без проверенного фото",
     "local_supabase_v116_e2e.cjs": "рабочий проект (защищён prod-guard)",
     "meet_v102_browser.cjs": "долгий (>5 мин), раздел заморожен",
-    "multi_reply_v125_browser.cjs": "устарел (164.3.32, стенд): 10 падений из 250 и превышение 10 мин — тексты и сценарий",
     "phone_auth_v114_browser.cjs": "рабочий проект (защищён prod-guard)",
     "photo_auth_v147_browser.cjs": "нужен рабочий проект",
     "release_v138_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
@@ -241,15 +248,10 @@
     "social_v134_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
     "social_v134_test.cjs": "устарел: функция VK ID изменилась (social_key); вход через VK не включён (п. 201) — переписать при включении",
     "speech_quality_v137.mjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
-    "upload_v127_browser.cjs": "устарел: кнопка отправки сверена (164.3.80), осталось перенаправление хранилища на локальный сервер",
     "voice_local_v135_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
     "voice_local_v135_client.mjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
     "voice_text_v123_browser.cjs": "архив: модуль transcript-v123 не подключён",
-    "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123",
-    "multi_reply_v125_test.mjs": "нужна вторая база для проверки отката (STAND_DB_RB); в CI её нет (164.3.37)",
-    "same_v108_test.mjs": "на чистом стенде: вставка желания требует подтверждения аккаунта (Account authorization required) — тест устарел (164.3.37)",
-    "meet_v102_test.mjs": "на чистом стенде: truncate встреч упирается во внешние ключи — тест устарел (164.3.37)",
-    "numbers_v115_test.mjs": "на чистом стенде 1 падение: запись на встречу требует принять новые правила участия — тест устарел (164.3.37)"
+    "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123"
   },
   "waitsMax": 797
 }

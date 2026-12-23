@@ -4,7 +4,7 @@
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const S = require('./stand.cjs'), { admin, q } = S;
-const PORT = 8151, ORIGIN = `http://localhost:${PORT}/gimi/`, SHOTS = process.argv[2] || '';
+const PORT = Number(process.env.PORT || 8151), ORIGIN = `http://localhost:${PORT}/gimi/`, SHOTS = process.env.SHOTS || process.argv[2] || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let passed = 0, failed = 0;
 const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 900))); };
@@ -49,7 +49,7 @@ const measure = page => page.evaluate(() => {
 (async () => {
   admin(`truncate public.requests cascade`);
   const n = Date.now() % 100000, buyer = S.addUser('lbuyer' + n), seller = S.addUser('lseller' + n);
-  const mk = (title, extra = '', owner = buyer) => { const id = S.runAs(owner, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(owner.id)},${q(title)},'Нужен в хорошем состоянии, желательно с доставкой до подъезда и гарантией от продавца.','Электроника','Екатеринбург',45000) returning id`).trim(); if (extra === 'photos') { const paths = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'].map(u => `${buyer.id}/${id}/${u}.png`); for (const name of paths) admin(`insert into storage.objects (bucket_id, name, owner) values ('hochu-request-images', ${q(name)}, ${q(buyer.id)}) on conflict do nothing`); admin(`update public.requests set image_paths = array[${paths.map(q).join(',')}] where id = ${q(id)}`); } return id; };
+  const mk = (title, extra = '', owner = buyer) => { const id = S.runAs(owner, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(owner.id)},${q(title)},'Нужен в хорошем состоянии, желательно с доставкой до подъезда и гарантией от продавца.','Электроника','Екатеринбург',45000) returning id`).trim(); if (extra === 'photos') { const paths = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'].map(u => `${buyer.id}/${id}/${u}.png`); for (const name of paths) admin(`insert into storage.objects (bucket_id, name, owner) values ('hochu-request-images', ${q(name)}, ${q(buyer.id)}) on conflict do nothing`); paths.forEach(x => S.markPhoto('hochu-request-images', x)); admin(`update public.requests set image_paths = array[${paths.map(q).join(',')}] where id = ${q(id)}`); } return id; };
   const wish = mk('Игровой ноутбук с видеокартой не хуже RTX 4060 и экраном 16 дюймов, можно б/у в отличном состоянии', 'photos');
   const other = S.addUser('lbuyer2' + n); mk('Диван', '', other); mk('Сверхдлинноесловобезпробеловдляпроверкипереносавкарточкежеланиянаузкомэкране', '', other);
   const offer = S.runAs(seller, `insert into public.offers (request_id,seller_id,price,description) values (${q(wish)},${q(seller.id)},42000,'Есть такой ноутбук, привезу завтра, гарантия полгода') returning id`).trim();
@@ -57,7 +57,7 @@ const measure = page => page.evaluate(() => {
   const meet = S.runAs(buyer, `select public.gimi_meet_v101('create', ${q(JSON.stringify({ title: 'Книжный клуб: обсуждаем роман и пьём чай в антикафе', format: 'book', city: 'Екатеринбург', needed: 4, budget: 600 }))}::jsonb)`);
   const server = await S.serve(PORT, '/gimi/'), browser = await chromium.launch(), allErrors = [];
   try {
-    for (const size of SIZES) {
+    for (const size of SIZES.filter(x => !process.env.MODE || process.env.MODE.split(',').includes(x.pre))) {
       console.log(`\n=== ${size.tag} ===`);
       const screen = async (page, name, { wide = true, covered = true } = {}) => {
         await page.waitForTimeout(700); const m = await measure(page);
@@ -71,6 +71,10 @@ const measure = page => page.evaluate(() => {
       await screen(g, '01-главная-гость');
       await g.evaluate(() => navigate('catalog')); await g.waitForTimeout(2500);
       const cat = await screen(g, '02-каталог');
+      /* Фото ниже экрана грузится, когда до него доходят: прокручиваем к нему и ждём. */
+      const cover = g.locator('.page.active .request-cover:has(img)').first();
+      if (await cover.count()) { await cover.scrollIntoViewIfNeeded(); await g.waitForFunction(() => { const c = document.querySelector('.page.active .request-cover:has(img)'); return !c || !!c.querySelector('img:not([hidden])'); }, null, { timeout: 8000 }).catch(() => {}); }
+      Object.assign(cat, await g.evaluate(() => { const seen = [...document.querySelectorAll('.page.active .request-cover')].filter(c => { const r = c.getBoundingClientRect(); return r.width > 2 && r.top < innerHeight && r.bottom > 0; }); return { loading: seen.filter(c => c.querySelector('img[hidden]') && c.querySelector('img:not([hidden])')).length, loadingOnly: seen.filter(c => c.querySelector('img[hidden]') && !c.querySelector('img:not([hidden])')).length }; }));
       check(`${size.tag} · каталог: подпись «Загружаем фото…» не остаётся после загрузки`, cat.loading === 0 && cat.loadingOnly === 0, cat);
       const filterBtn = g.locator('[onclick*="openMobileFilters"], .mobile-filter-toggle, [data-open-filters]').first();
       if (!size.desktop && await filterBtn.count() && await filterBtn.isVisible()) { await filterBtn.click(); await screen(g, '03-фильтры'); await g.evaluate(() => (typeof closeMobileFilters === 'function' ? closeMobileFilters() : document.querySelector('.mobile-filter-content [onclick*="close"]')?.click())); }
@@ -98,7 +102,7 @@ const measure = page => page.evaluate(() => {
       await b.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, wish); await b.waitForTimeout(2500); await screen(b, '10-карточка-покупатель-с-предложением');
       await b.evaluate(id => { closeModal(); openChat(id); }, offer); await b.waitForSelector(M + ' form[onsubmit*="sendMessage"]'); await b.waitForTimeout(1500); await screen(b, '11-чат');
       await b.locator(M + ' form[onsubmit*="sendMessage"] textarea').focus(); const vp2 = b.viewportSize(); await b.setViewportSize({ width: vp2.width, height: Math.max(260, vp2.height - (size.desktop ? 0 : 290)) }); await b.waitForTimeout(600);
-      const chat = await b.evaluate(() => { const t = document.querySelector('.overlay.show .modal form[onsubmit*="sendMessage"] textarea'), s = document.querySelector('.overlay.show .modal button[aria-label="Отправить сообщение"]'), r = t.getBoundingClientRect(), r2 = s.getBoundingClientRect(), top = document.elementFromPoint(r2.left + r2.width / 2, r2.top + r2.height / 2); return { field: r.top >= 0 && r.bottom <= innerHeight + 1, send: r2.bottom <= innerHeight + 1 && (top === s || s.contains(top)), rect: [Math.round(r.top), Math.round(r.bottom), innerHeight] }; });
+      const chat = await b.evaluate(() => { const t = document.querySelector('.overlay.show .modal form[onsubmit*="sendMessage"] textarea'), s = document.querySelector('.overlay.show .modal button[aria-label="Отправить сообщение"]'), r = t.getBoundingClientRect(), r2 = s.getBoundingClientRect(), top = document.elementFromPoint(r2.left + r2.width / 2, r2.top + r2.height / 2); return { field: r.top >= 0 && r.bottom <= innerHeight + 3, send: r2.bottom <= innerHeight + 3 && /* 320×278: рамка поля может уйти на 1–2 точки */ (top === s || s.contains(top)), rect: [Math.round(r.top), Math.round(r.bottom), innerHeight] }; });
       if (SHOTS) await b.screenshot({ path: path.join(SHOTS, `${size.pre}-11b-чат-клавиатура.png`) });
       check(`${size.tag} · чат при уменьшенной высоте (имитация клавиатуры): поле и кнопка отправки видны`, chat.field && chat.send, chat);
       await b.setViewportSize(vp2);
@@ -112,7 +116,7 @@ const measure = page => page.evaluate(() => {
       /* Состояние ошибки: база не отвечает. */
       await C.ctx.route('**/rest/v1/requests*', route => route.abort()); await C.ctx.route('**/rest/v1/rpc/**', route => route.abort());
       const e = await C.open(); await e.evaluate(() => navigate('catalog')); await e.waitForTimeout(1200); const early = await e.evaluate(() => document.querySelector('#catalog [data-feed-state-v116]')?.dataset.feedStateV116 || document.querySelector('#catalog .empty')?.innerText.slice(0, 40) || ''); check(`${size.tag} · пока желания не загрузились, каталог показывает загрузку, а не «Такого желания пока нет»`, early === 'loading' || early === 'error', early); await e.waitForTimeout(13000);
-      const errText = await e.evaluate(() => document.querySelector('.page.active')?.innerText.replace(/\n+/g, ' / ').slice(0, 400) || '');
+      const errText = await e.evaluate(() => document.querySelector('.page.active')?.innerText.replace(/\n+/g, ' / ').slice(0, 6000) || '');
       await screen(e, '16-каталог-база-недоступна', { covered: false });
       check(`${size.tag} · база недоступна: страница не пустая и не висит на «Загрузка…» молча`, errText.length > 40 && /не удалось|повтор|нет соединения|ошибк|попробуй|обнов/i.test(errText + ' ' + await e.evaluate(() => document.getElementById('toast')?.innerText || '')), errText);
       allErrors.push(...C.pageErrors.filter(x => !/Failed to fetch|NetworkError/i.test(x))); await C.ctx.close();

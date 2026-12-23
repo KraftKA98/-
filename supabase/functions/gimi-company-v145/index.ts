@@ -3,13 +3,8 @@
 // автозаполнение в настройках, функция отвечает {found:false} и наружу не ходит.
 // Вызывать может только вошедший пользователь; не больше 40 запросов в сутки на человека (считает база).
 import { createClient } from "npm:@supabase/supabase-js@2.120.1"; // CL2-SEC-11: одна закреплённая версия во всех функциях
+import { serveWithCors } from "../_shared/cors.ts"; // 164.3.81 (аудит, п. 095): только адреса сайта, не «*»
 
-// Доступ защищён токеном пользователя (cookie не используются), поэтому источник не ограничиваем — как в остальных функциях.
-const CORS = {
-  "access-control-allow-origin": "*",
-  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
-  "access-control-allow-methods": "POST, OPTIONS",
-};
 function innValid(x: string) {
   if (!/^(\d{10}|\d{12})$/.test(x)) return false;
   const d = [...x].map(Number), sum = (k: number[]) => k.reduce((s, w, i) => s + w * d[i], 0) % 11 % 10;
@@ -17,8 +12,8 @@ function innValid(x: string) {
   return sum([7, 2, 4, 10, 3, 5, 9, 4, 6, 8]) === d[10] && sum([3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8]) === d[11];
 }
 
-Deno.serve(async (req) => {
-  const headers = { ...CORS, "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+serveWithCors(async (req) => {
+  const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return reply({ error: "method" }, 405);

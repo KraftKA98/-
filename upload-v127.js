@@ -122,6 +122,8 @@
       row.querySelector('[data-upload-status-v127]').textContent = state === 'uploading' ? (item.checking ? T.checking : T.uploading + (item.total ? '' : '…')) : T[state];
       const hint = state === 'waiting' ? T.waitingHint : state === 'failed' ? sentence(item.reason) : state === 'cancelled' ? T.cancelledHint : state === 'ready' ? item.note || T.readyHint : '';
       const reason = row.querySelector('[data-upload-reason-v127]'); reason.textContent = hint; reason.hidden = !hint;
+      /* Общую подсказку чат прячет, а причину несохранённого сообщения (item.note) показывает всегда. */
+      reason.toggleAttribute('data-upload-hint', state === 'waiting' || (state === 'ready' && !item.note));
       const host = row.querySelector('[data-upload-actions-v127]'); host.replaceChildren();
       /* Кнопки создаются заново при каждой смене состояния: прежняя отправка отключает все кнопки формы на время запроса. */
       for (const act of actionsFor(item)) {
@@ -332,7 +334,9 @@
   /* Общая загрузка: для вложения сообщения — своя передача с прогрессом и отменой; для остальных форм — прежняя. */
   const uploadBase = uploadFileV54;
   uploadFileV54 = function (bucket, path, file, form, mime) {
-    const item = (bucket === FILES || bucket === VOICE) && typeof XMLHttpRequest !== 'undefined' ? itemsOf(form).find(entry => entry.file === file) : null;
+    const item = (bucket === FILES || bucket === VOICE) && typeof XMLHttpRequest !== 'undefined' ? itemsOf(form).find(entry => entry.file === file || entry.draft?.file === file) : null;
+    /* Фото перед отправкой очищается, и в черновике лежит уже новый файл: передаём его, строка вложения — та же (с 133 фото шло мимо неё). */
+    if (item) item.file = file;
     if (!item) return photoUpload(this, arguments) || uploadBase.apply(this, arguments);
     return runUpload(item, bucket, path, mime || file.type || 'application/octet-stream');
   };

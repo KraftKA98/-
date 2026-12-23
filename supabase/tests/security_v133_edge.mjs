@@ -26,7 +26,8 @@ const context={Request,Response,URL,JSON,crypto,atob,TextEncoder,AbortSignal,ver
   if(url.endsWith('/rpc/hochu_delete_worker_v31'))return response(body.p_action==='claim'?null:{id:J});
   throw Error('Unexpected URL');
  }};
-const code=fs.readFileSync(new URL('../functions/hochu-delete-account-v31/index.ts',import.meta.url),'utf8').replace(/^import .*?;\s*$/m,'');
+const code=fs.readFileSync(new URL('../functions/hochu-delete-account-v31/index.ts',import.meta.url),'utf8').replace(/^import .*?;\s*$/gm,'');
+context.serveWithCors=fn=>context.Deno.serve(fn); // обёртка CORS проверяется отдельно (edge_v157_test)
 vm.runInNewContext(code,context);
 async function call(body,token=jwt({session_id:SID})) {
  calls=[];return handler(new Request('https://edge.invalid/',{method:'POST',headers:token?{Authorization:'Bearer '+token}:{},body:JSON.stringify(body)}));

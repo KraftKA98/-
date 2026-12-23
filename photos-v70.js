@@ -81,8 +81,9 @@
       let info = data;
       try { if (error?.context) info = await error.context.clone().json(); } catch { /* no response body */ }
       const status = Number(error?.context?.status) || 0;
+      /* 164.3.81 (п. 094): текст показываем только из ответа самой проверки (ok: false) — у шлюза он английский. */
       return { rejected: [403, 404, 422].includes(status) && info?.ok === false,
-        error: Error(info?.message || 'Не удалось проверить фотографию. Повтори загрузку — файл передавать заново не нужно.') };
+        error: Error((info?.ok === false && info.message) || 'Не удалось проверить фотографию. Повтори загрузку — файл передавать заново не нужно.') };
     } catch { return { error: Error('Не удалось проверить фотографию. Проверь соединение и повтори загрузку.') }; }
   };
   if (typeof uploadFileV54 === 'function') {

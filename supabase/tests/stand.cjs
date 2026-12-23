@@ -219,12 +219,9 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
          корректного файла. Без этого фото не прикреплялось к желанию, и проверка «фото в карточке» не могла пройти. */
       if (p === '/functions/v1/gimi-image-check-v116' && method === 'POST') {
         const body = JSON.parse(request.postData() || '{}'), bucket = String(body.bucket || ''), path = String(body.path || '');
-        if (!st.who) return json(401, { ok: false, code: 'auth', message: 'Войдите, чтобы загрузить фото' });
-        if (!path.startsWith(st.who.id + '/')) return json(403, { ok: false, code: 'forbidden', message: 'Это не ваш файл' });
-        const token = crypto.randomUUID();
-        admin(`select gimi_image_lock_v133(${q(bucket)}, ${q(path)}, ${q(token)})`);
-        try { admin(`select gimi_image_mark_v133(${q(bucket)}, ${q(path)}, ${q(token)}, 48, 36, ${PNG.length})`); }
-        finally { admin(`select gimi_image_lock_v133(${q(bucket)}, ${q(path)}, ${q(token)}, true)`); }
+        if (!st.who) return json(401, { ok: false, code: 'auth', message: 'Войди, чтобы загрузить фото' });
+        if (!path.startsWith(st.who.id + '/')) return json(403, { ok: false, code: 'forbidden', message: 'Это не твой файл' });
+        markPhoto(bucket, path);
         return json(200, { ok: true, width: 48, height: 36, type: 'image/png' });
       }
       if (p.startsWith('/functions/v1/')) return json(200, /payments/.test(p) ? { enabled: false, test: false, message: 'Оплата пока не подключена.' } : {});
@@ -265,6 +262,13 @@ async function settle(page, ms = 3000, quiet = 300) {
 /* Мелкие чтения с 164.3.66 уходят общим запросом gimmi_batch. Тесту, который обрывает связь у одной функции, он мешает:
    здесь его будто нет в базе, и каждый вызов идёт отдельно (сайт это умеет). */
 const noBatch = page => page.route('**/rest/v1/rpc/gimmi_batch', route => route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function public.gimmi_batch' }) }));
+/* Отметить фото проверенным, как это делает серверная проверка: без отметки база не прикрепляет его к записи. */
+const markPhoto = (bucket, path) => {
+  const token = crypto.randomUUID();
+  admin(`select gimi_image_lock_v133(${q(bucket)}, ${q(path)}, ${q(token)})`);
+  try { admin(`select gimi_image_mark_v133(${q(bucket)}, ${q(path)}, ${q(token)}, 48, 36, ${PNG.length})`); }
+  finally { admin(`select gimi_image_lock_v133(${q(bucket)}, ${q(path)}, ${q(token)}, true)`); }
+};
 /* Закрыть лист предложения «Комнаты сделки»: на телефоне он закрывает строки продавцов. */
 const hideOffer = async page => {
   const x = page.locator('.overlay.show .g-room-x').first();
@@ -278,4 +282,4 @@ const showOffer = async (page, id, wait = 500) => {
   if (!(await row.isVisible())) { await page.locator('.overlay.show [data-action="room-view"][data-view="feed"]').first().click({ timeout: 8000 }); await page.waitForTimeout(250); } // был вид «Сравнить»
   await row.click({ timeout: 8000 }); await page.waitForTimeout(wait);
 };
-module.exports = { showOffer, hideOffer, noBatch, settle, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };
+module.exports = { markPhoto, showOffer, hideOffer, noBatch, settle, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };

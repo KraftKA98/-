@@ -2,7 +2,7 @@
   "comment": "ГИММИ 151 (CL-055): отпечатки функций, развёрнутых из репозитория. Проверяет scripts/supabase-drift-v151.mjs (CI, ветка main).",
   "project": "vpgzqrwjttyasympoxjm",
   "recorded_at": "2026-12-23",
-  "release": "164.3.74",
+  "release": "164.3.81",
   "functions": {
     "gimi-alice-v146": {
       "version": 4,
@@ -11,9 +11,9 @@
       "note": "выложена в 164.3.72, код совпадает с репозиторием (сверка 23.12.2026)"
     },
     "gimi-company-v145": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "ezbr_sha256": "b7458c46a9d9c0d100d38f49e7539b8e34acc1399ff94b25fe89c3f67bb186a3"
+      "ezbr_sha256": "1fe9b1d00fca3bfc8328d4ec6ce09333ef691434e26fcdea45e2871e95bb8dde"
     },
     "gimi-data-export-v144": {
       "version": 2,
@@ -27,9 +27,9 @@
       "ezbr_sha256": "ae70c3485757a583ed5ac362896d687cb4d4f7858bb1b23e7b21fe12f1549109"
     },
     "gimi-image-check-v116": {
-      "version": 3,
+      "version": 4,
       "verify_jwt": false,
-      "ezbr_sha256": "a30fc13759ccca8de429ecd53cbbf5c4310428e45ad27efd3878f2644aa94bfb"
+      "ezbr_sha256": "3058af74a6efa2711e7047e5cf83f523b200b4993f07b6ce5755657575b532de"
     },
     "gimi-password-range-v138": {
       "version": 3,
@@ -88,9 +88,9 @@
       "note": "164.3.36 (п. 095): CORS из ../_shared/cors.ts; выложена 22.12.2026"
     },
     "hochu-delete-account-v31": {
-      "version": 3,
+      "version": 5,
       "verify_jwt": false,
-      "ezbr_sha256": "0ab6dc5d7afe6a7c9318431ceef9e874f30fd850f901945a170629ffd4993412"
+      "ezbr_sha256": "be6d1ad3bd72bf7c1a028c95df778e0c334e68d89846c1fe28b4f744a6be2b63"
     },
     "hochu-payments-v35": {
       "version": 2,

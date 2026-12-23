@@ -296,7 +296,21 @@ ${counter(row)}${myBadge(row)}</article>`;
   function termsRows(t) {
     return `<dl><div><dt>Когда</dt><dd>${esc(when(t.starts_at))}</dd></div><div><dt>Где</dt><dd>${esc(t.address)}</dd></div><div><dt>Цена</dt><dd>${esc(rub(t.price))}${Number(t.price) ? ' с человека' : ''}</dd></div>${Number(t.deposit) > 0 ? `<div><dt>Аванс 30%</dt><dd>${split(t)}</dd></div>` : ''}<div><dt>Сбор до</dt><dd>${t.deadline_invalid ? 'нужно исправить' : esc(when(t.confirm_deadline))}</dd></div></dl>
 ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
-<p class="small muted">Организует: ${esc(t.by_author ? 'автор желания' : t.organizer_name)}</p>`;
+<p class="small muted">Организует: ${esc(t.by_author ? 'автор желания' : t.organizer_name)}${organizerRecord(t.organizer)}</p>`;
+  }
+  /* 164.3.81 (п. 286): сколько встреч человек провёл и на сколько не пришёл — по ответам участников. */
+  const organizerRecord = record =>
+    record
+      ? `${record.held ? ` · провёл встреч: ${Number(record.held)}` : ''}${record.missed ? ` · <b>не пришёл: ${Number(record.missed)}</b>` : ''}`
+      : '';
+  function outcomeBlock(d) {
+    if (!d.outcome?.open) return '';
+    const answer = d.outcome.answer;
+    const button = (happened, label) =>
+      `<button type="button" class="btn ghost" data-action="meet-outcome" data-id="${d.id}" data-happened="${happened}" aria-pressed="${answer === happened}">${label}</button>`;
+    return `<section class="meet-outcome-v164" aria-label="Как прошла встреча"><h3>Как прошла встреча?</h3>
+<div class="meet-manage-actions-v101">${button(true, 'Встреча состоялась')}${button(false, 'Организатор не пришёл')}</div>
+<p class="small muted">${answer == null ? 'Ответь одним нажатием.' : 'Ответ записан, его можно изменить в течение 14 дней.'} Организатор не видит, кто как ответил.</p></section>`;
   }
   function termsBlock(d) {
     return d.terms
@@ -323,7 +337,10 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
       return `<p class="notice meet-alert-v101">Встреча отменена. ${esc(d.closed_reason)}. Мест и брони нет; внесённые авансы возвращаются полностью.</p>`;
     if (d.status === 'expired')
       return `<p class="notice meet-alert-v101">${esc(d.closed_reason || 'Срок истёк')}. Встреча не состоялась; внесённые авансы возвращаются полностью.</p>`;
-    if (d.status === 'done') return '<p class="notice">Встреча состоялась.</p>';
+    if (d.status === 'done')
+      return d.missed
+        ? '<p class="notice meet-alert-v101">По ответам участников встреча не состоялась: организатор не пришёл.</p>' + outcomeBlock(d)
+        : `<p class="notice">${d.outcome?.open && d.outcome.answer == null ? 'Встреча завершена.' : 'Встреча состоялась.'}</p>${outcomeBlock(d)}`;
     if (d.status === 'booked')
       return '<p class="notice meet-ok-v101">Площадка подтверждена организатором. Что дальше: приходи к назначенному времени, остаток оплачивается на месте.</p>';
     if (d.status === 'group_ready')
@@ -619,7 +636,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
     const price =
       d.budget != null ? 'до ' + rub(d.budget).replace('бесплатно', '0 ₽') + ' с человека' : 'бюджет обсуждается';
     return `<div class="meet-detail-v101" data-meet-detail-v101="${d.id}">
-<div class="meet-card-top-v101"><span class="meet-format-v101">${icon(d.format)}${f[1]}</span><span class="meet-status-v101" data-status="${d.status}">${STATUS[d.status] || ''}</span></div>
+<div class="meet-card-top-v101"><span class="meet-format-v101">${icon(d.format)}${f[1]}</span><span class="meet-status-v101" data-status="${d.missed ? 'cancelled' : d.status}">${d.missed ? 'Не состоялась' : d.outcome?.open && d.outcome.answer == null ? 'Завершена' : STATUS[d.status] || ''}</span></div>
 <ul class="meet-meta-v101"><li>${esc(d.city)}</li><li>${esc(mainTime(d))}</li><li>${esc(price)}</li></ul>
 ${d.description ? `<p class="meet-desc-v101">${esc(d.description)}</p>` : ''}
 <p class="small muted">Зовёт: ${esc(d.author_name)}${d.is_author ? ' (это ты)' : ''}</p>
@@ -753,6 +770,24 @@ ${proposalsBlock(d)}${manageBlock(d)}
       return null;
     }
   }
+
+  gimmiCore.actions.on('meet-outcome', async button => {
+    const id = button.dataset.id;
+    if (state.busy || !requireAuth()) return;
+    state.busy = true;
+    button.disabled = true;
+    try {
+      const d = await rpc('gimmi_meet_outcome', { p_id: id, p_happened: button.dataset.happened === 'true' });
+      toast('Ответ записан. Спасибо!');
+      if (detailShown(id)) showDetail(d);
+      patchRow(d);
+    } catch (error) {
+      button.disabled = false;
+      toast(error.message || 'Не удалось записать ответ');
+    } finally {
+      state.busy = false;
+    }
+  });
 
   /* ---------- Аванс: условия перед оплатой и страница оплаты ---------- */
   const rulesDate = version => {

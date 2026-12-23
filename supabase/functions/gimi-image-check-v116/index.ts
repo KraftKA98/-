@@ -8,25 +8,19 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1"; // CL2-SEC-11: одна закреплённая версия во всех функциях
 import { LIMITS, messageFor, sanitizeImage } from "./image-core.mjs";
 import { selfTest } from "./selftest.mjs";
+import { cors, preflight } from "../_shared/cors.ts";
 
-const ORIGINS = new Set(["https://xn--c1akap.xn--p1ai", "https://www.xn--c1akap.xn--p1ai", "https://kraftka98.github.io"]);
 const BUCKETS = new Set(["hochu-request-images", "hochu-offer-images", "hochu-avatars", "hochu-crowd-images-v43"]);
 const PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[A-Za-z0-9_\-./]{1,200}\.(jpg|jpeg|png|webp)$/;
 
-function cors(request: Request) {
-  const origin = request.headers.get("origin") || "";
-  return {
-    "Access-Control-Allow-Origin": ORIGINS.has(origin) ? origin : "https://xn--c1akap.xn--p1ai",
-    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-region, x-supabase-api-version",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-    "Vary": "Origin",
-  };
-}
+// 164.3.81 (аудит, п. 095): адреса сайта — общий список ../_shared/cors.ts (секрет SITE_ORIGINS).
+const CORS = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-region, x-supabase-api-version", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
 
 Deno.serve(async (request) => {
-  const headers = { ...cors(request), "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+  const headers = { ...cors(request, CORS), "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(request) });
+  const options = preflight(request, CORS);
+  if (options) return options;
   // Самопроверка без данных пользователей: разбор трёх встроенных крошечных картинок в среде функции.
   if (request.method === "GET") { const result = await selfTest(); return reply(result, result.ok ? 200 : 500); }
   if (request.method !== "POST") return reply({ ok: false, code: "method" }, 405);
@@ -37,18 +31,18 @@ Deno.serve(async (request) => {
 
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: auth, error: authError } = await admin.auth.getUser(token);
-  if (authError || !auth?.user) return reply({ ok: false, code: "auth", message: "Войдите, чтобы загрузить фото" }, 401);
+  if (authError || !auth?.user) return reply({ ok: false, code: "auth", message: "Войди, чтобы загрузить фото" }, 401);
 
   let body: { bucket?: unknown; path?: unknown };
   try { body = await request.json(); } catch { return reply({ ok: false, code: "bad_request" }, 400); }
   const bucket = String(body.bucket || ""), path = String(body.path || "");
   if (!BUCKETS.has(bucket) || !PATH.test(path) || path.includes("..") || path.includes("//")) return reply({ ok: false, code: "bad_request" }, 400);
-  if (!path.startsWith(auth.user.id + "/")) return reply({ ok: false, code: "forbidden", message: "Это не ваш файл" }, 403);
+  if (!path.startsWith(auth.user.id + "/")) return reply({ ok: false, code: "forbidden", message: "Это не твой файл" }, 403);
 
   const lockToken = crypto.randomUUID();
   const { data: locked, error: lockError } = await admin.rpc('gimi_image_lock_v133', { p_bucket: bucket, p_name: path, p_token: lockToken });
-  if (lockError) return reply({ ok: false, code: 'store', message: 'Проверка фото временно недоступна. Повторите попытку.' }, 503);
-  if (!locked) return reply({ ok: false, code: 'busy', message: 'Фотография уже проверяется. Повторите попытку.' }, 409);
+  if (lockError) return reply({ ok: false, code: 'store', message: 'Проверка фото временно недоступна. Повтори попытку.' }, 503);
+  if (!locked) return reply({ ok: false, code: 'busy', message: 'Фотография уже проверяется. Повтори попытку.' }, 409);
   try {
 
   const { data: file, error: readError } = await admin.storage.from(bucket).download(path);
@@ -67,9 +61,9 @@ Deno.serve(async (request) => {
   }
   // Перезаписываем всегда: тип содержимого объекта выставляет сервер, а не клиент.
   const { error: writeError } = await admin.storage.from(bucket).upload(path, clean.bytes, { contentType: clean.type, upsert: true, cacheControl: "31536000" });
-  if (writeError) return reply({ ok: false, code: "store", message: "Не удалось сохранить фото. Попробуйте ещё раз" }, 500);
+  if (writeError) return reply({ ok: false, code: "store", message: "Не удалось сохранить фото. Попробуй ещё раз" }, 500);
   const { error: markError } = await admin.rpc("gimi_image_mark_v133", { p_bucket: bucket, p_name: path, p_token: lockToken, p_width: clean.width, p_height: clean.height, p_bytes: clean.bytes.length });
-  if (markError) return reply({ ok: false, code: "store", message: "Не удалось сохранить фото. Попробуйте ещё раз" }, 500);
+  if (markError) return reply({ ok: false, code: "store", message: "Не удалось сохранить фото. Попробуй ещё раз" }, 500);
   return reply({ ok: true, width: clean.width, height: clean.height, type: clean.type });
   } finally {
     await admin.rpc('gimi_image_lock_v133', { p_bucket: bucket, p_name: path, p_token: lockToken, p_release: true });

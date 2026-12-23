@@ -1,9 +1,10 @@
 // No target user ID is accepted from the caller. Password or an intent-bound NEW Auth session is required.
 import {verifiedSessionId,statusToken} from './reauth-core.mjs';
-const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Cache-Control':'no-store'};
-const json=(data,status=200)=>Response.json(data,{status,headers:cors});
-Deno.serve(async req=>{
- if(req.method==='OPTIONS')return new Response('',{headers:cors});if(req.method!=='POST')return json({error:'POST required'},405);
+// 164.3.81 (аудит, п. 095): заголовки CORS ставит обёртка — отвечаем только адресам сайта, «*» убран.
+import {serveWithCors} from '../_shared/cors.ts';
+const json=(data,status=200)=>Response.json(data,{status});
+serveWithCors(async req=>{
+ if(req.method==='OPTIONS')return new Response(null,{status:204});if(req.method!=='POST')return json({error:'POST required'},405);
  const base=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),anon=Deno.env.get('SUPABASE_ANON_KEY');if(!base||!service||!anon)return json({error:'Сервис временно недоступен'},503);
  const adminHeaders={apikey:service,authorization:'Bearer '+service,'Content-Type':'application/json'};
  const rpc=async(action,data={})=>{const r=await fetch(base+'/rest/v1/rpc/hochu_delete_worker_v31',{method:'POST',headers:adminHeaders,body:JSON.stringify({p_action:action,p_data:data}),signal:AbortSignal.timeout(40000)});if(!r.ok)throw Error('database_step_failed');return r.json()};
@@ -53,5 +54,4 @@ Deno.serve(async req=>{
   if(typeof EdgeRuntime!=='undefined')EdgeRuntime.waitUntil(run());else await run();
   return json({accepted:true,id:job.id,token});
  }catch{return json({error:'Не удалось выполнить запрос. Попробуй позже.'},400)}
-});
-
+},{'Cache-Control':'no-store'});
