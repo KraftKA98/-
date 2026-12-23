@@ -1,5 +1,4 @@
 // Presentation uses existing permission-checked actions; it never confirms a deal itself.
-let attentionSequenceV53 = 0;
 function comparisonOverviewV53(request, selected) {
   const row = (label, render, primary = false) =>
     `<tr class="${primary ? 'comparison-price-v53' : ''}"><th scope="row">${esc(label)}</th>${selected.map(o => `<td>${esc(render(o) || 'Нужно уточнить')}</td>`).join('')}</tr>`;
@@ -42,116 +41,6 @@ function focusWishFieldV53(form, name) {
   field.focus();
   if (name === 'photo') field.click();
 }
-/* 164.3.3 (аудит, п. 075): «Новое предложение» по желанию, где продавец уже выбран или желание закрыто, — не задача.
-   Такие уведомления не показываются в «Нужно действие» и помечаются прочитанными. */
-const staleOfferNoticeV164 = n => {
-  if (!n.request_id || !/^Новое предложение/.test(n.title || '')) return false;
-  const r = requests.find(x => x.id === n.request_id);
-  return deals.some(d => d.request_id === n.request_id) || (!!r && r.status !== 'open');
-};
-function attentionRowsV53(actions, notices, calls = []) {
-  const rows = [],
-    seen = new Set(),
-    stale = [];
-  for (const x of actions) {
-    if (!x?.id || !actionLabelsV33[x.kind]) continue;
-    const key = x.kind + ':' + x.id;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    rows.push({ source: 'action', kind: x.kind, id: x.id, title: x.title, label: actionLabelsV33[x.kind] });
-  }
-  for (const c of calls) {
-    if (!c?.id || !['direct', 'offer'].includes(c.kind)) continue;
-    rows.push({ source: 'call', call: c, title: c.peer_name || 'Пользователь', label: 'Пропущенный звонок' });
-  }
-  for (const n of notices) {
-    if (!noticeNeedsReplyV36(n)) continue;
-    if (staleOfferNoticeV164(n)) {
-      stale.push(n.id);
-      continue;
-    }
-    const key =
-      'notice:' +
-      (n.qa_event || n.auction_event || n.request_event || n.title) +
-      ':' +
-      (n.offer_id || n.request_id || n.id);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    rows.push({ source: 'notice', notice: n, title: n.body || n.title, label: n.title });
-  }
-  if (stale.length && user)
-    db.from('notifications')
-      .update({ read_at: new Date().toISOString() })
-      .in('id', stale)
-      .eq('recipient_id', user.id)
-      .then(({ error }) => {
-        if (error) gimmiCore.report('stale-notice', 'decision-v53', error);
-        else for (const n of notices) if (stale.includes(n.id)) n.read_at = n.read_at || new Date().toISOString();
-      });
-  return rows;
-}
-async function renderAttentionV53(tools) {
-  let host = $('attentionV53');
-  if (!host) {
-    host = document.createElement('section');
-    host.id = 'attentionV53';
-    host.className = 'attention-v53';
-    host.setAttribute('data-workspace-private', '');
-    /* CL2-UX-08: один блок «Нужно действие» сверху, над вкладками «Моих дел». */ (
-      document.querySelector('#activity .activity-tabs-v34') || tools
-    ).before(host);
-  }
-  const sequence = ++attentionSequenceV53,
-    stamp = accountStampV29();
-  host.hidden = !user;
-  if (!user) {
-    host.replaceChildren();
-    return;
-  }
-  if (mode !== 'activity') return;
-  // Гимми 97: блок виден, только когда есть на что ответить; пока идёт проверка, прежнее содержимое остаётся на месте.
-  if (!host.dataset.readyV97) host.hidden = true;
-  const results = await attentionReadV138(() =>
-    Promise.allSettled([
-      outcomesRpcV33('actions', { offset: 0 }),
-      loadNotifications(),
-      attentionCallsRpcV53('list', { offset: 0 })
-    ])
-  );
-  if (sequence !== attentionSequenceV53 || !accountCurrentV29(stamp) || !host.isConnected || mode !== 'activity')
-    return;
-  const actions = results[0].status === 'fulfilled' && Array.isArray(results[0].value?.rows) ? results[0].value : null,
-    noticeOK = results[1].status === 'fulfilled',
-    calls = results[2].status === 'fulfilled' && Array.isArray(results[2].value?.rows) ? results[2].value : null,
-    rows = attentionRowsV53(actions?.rows || [], noticeOK ? notifications : [], calls?.rows || []),
-    partial = !actions || !noticeOK || !calls;
-  host.dataset.readyV97 = '1';
-  if (!rows.length && !partial) {
-    host.hidden = true;
-    host.replaceChildren();
-    return;
-  }
-  host.hidden = false;
-  const extra = rows.length - 5,
-    missed = (calls?.rows || []).length;
-  host.innerHTML = `<div class="row between"><b>${rows.length ? 'Нужно действие <span class="attention-count-v97">' + rows.length + '</span>' : 'Не всё загрузилось'}</b>${partial ? `<button type="button" class="mini-link" onclick="attentionCacheV138=null;renderAttentionV53($('activityToolsV34'))">Повторить</button>` : ''}</div>${partial ? '<p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>' : ''}${rows
-    .slice(0, 5)
-    .map(
-      (x, i) =>
-        `<article><strong>${uiIconLabel(esc(x.label))}</strong><span class="small muted">${esc(x.title || '')}</span>${x.source === 'call' ? attentionCallButtonsV53(x.call) : x.source === 'notice' ? notificationActionMarkup(x.notice) : `<button type="button" class="mini-link" data-attention-action-v53="${i}">Открыть</button>`}</article>`
-    )
-    .join(
-      ''
-    )}${extra > 0 || missed ? `<div class="attention-links-v53">${extra > 0 ? `<button type="button" class="mini-link" onclick="openMyActionsV33()">Ещё ${extra} — все действия</button>` : ''}${missed ? '<button type="button" class="mini-link" onclick="openAttentionCallsV53()">Пропущенные звонки</button>' : ''}</div>` : ''}`;
-  for (const button of host.querySelectorAll('[data-attention-action-v53]'))
-    button.onclick = () => {
-      if (!accountCurrentV29(stamp)) return;
-      const x = rows[Number(button.dataset.attentionActionV53)];
-      if (x.kind === 'chat') return openDirectChatV237(x.id);
-      if (['date', 'due'].includes(x.kind)) return openDealScheduleV32(x.id);
-      return openDealFlow(x.id);
-    };
-}
 function captureComparisonV53(host) {
   return [...host.querySelectorAll('details')].map(d => d.open);
 }
@@ -183,7 +72,7 @@ async function markAttentionCallV53(id, button, offset = null) {
     await attentionCallsRpcV53('seen', { id });
     if (!accountCurrentV29(stamp) || !button.isConnected) return;
     if (offset !== null) return openAttentionCallsV53(offset);
-    return renderAttentionV53($('activityToolsV34'));
+    return void gimmiTasks.load();
   } catch (e) {
     if (accountCurrentV29(stamp)) toast(e.message || 'Не удалось отметить вызов');
   } finally {

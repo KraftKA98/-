@@ -560,3 +560,12 @@
     .wf-panel-v157 .wf-demo-v157{display:none}
   }
 }
+
+/* ===== Один центр задач (164.3.83, аудит, п. 073) ===== */
+@layer screens{
+  /* Число дел и непрочитанных чатов — у значка в нижнем меню, а не под подписью. */
+  @media(max-width:1023px){.bottom .nav>.dm-nav-badge:not([hidden]){position:absolute;top:2px;left:calc(50% + 7px)}}
+  /* Заголовок события: название желания целиком, метки — строкой ниже. */
+  .notice-group-v36>summary{flex-wrap:wrap}
+  .notice-group-v36>summary>.notice-title-v164{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+}

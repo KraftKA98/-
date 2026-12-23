@@ -22,7 +22,7 @@
       node.after(time);
     }
     // Служебное — под списком, свёрнуто в одну строку.
-    const service = [...panel.children].filter(el => el !== list && !el.matches('.notice-tabs-v36, .notice-service-v157') && (el.matches('p.small.muted') || el.matches('button.btn.ghost.block')));
+    const service = [...panel.children].filter(el => el !== list && !el.matches('.notice-tasks-v164, .notice-service-v157') && (el.matches('p.small.muted') || el.matches('button.btn.ghost.block')));
     if (!service.length || (box0 => box0 && box0.previousElementSibling === list && service.every(el => box0.contains(el)))(panel.querySelector(':scope > .notice-service-v157'))) return;
     const box = panel.querySelector(':scope > .notice-service-v157') || document.createElement('details');
     box.className = 'notice-service-v157';

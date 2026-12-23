@@ -66,6 +66,21 @@ begin
   end loop;
   if jsonb_typeof(k -> 8 -> 'd') <> 'array' or jsonb_array_length(k -> 8 -> 'd') <> 1 then raise exception 'FAIL таблица %', k -> 8; end if;
   if k -> 9 -> 'd' is distinct from public.gimi_corp_list_v145(null) then raise exception 'FAIL null-список %', k -> 9; end if;
+  -- 164.3.83 (п. 073, 114): список дел, пропущенные звонки, остаток публикаций и подсказка бюджета — тоже вместе; записи этих функций по-прежнему нет.
+  k := public.gimmi_batch(jsonb_build_array(
+    jsonb_build_object('n', 'hochu_outcomes_v33', 'a', jsonb_build_object('p_action', 'actions', 'p_data', jsonb_build_object('offset', 0))),
+    jsonb_build_object('n', 'hochu_attention_calls_v53', 'a', jsonb_build_object('p_action', 'list', 'p_data', '{}'::jsonb)),
+    jsonb_build_object('n', 'gimi_journey_v59', 'a', jsonb_build_object('p_action', 'quota', 'p_data', '{}'::jsonb)),
+    jsonb_build_object('n', 'gimi_budget_hint_v143', 'a', jsonb_build_object('p_category', 'Спорт')),
+    jsonb_build_object('n', 'hochu_attention_calls_v53', 'a', jsonb_build_object('p_action', 'read', 'p_data', '{}'::jsonb)),
+    jsonb_build_object('n', 'gimi_journey_v59', 'a', jsonb_build_object('p_action', 'publish', 'p_data', '{}'::jsonb))));
+  if k -> 0 -> 'd' is distinct from public.hochu_outcomes_v33('actions', '{"offset": 0}') then raise exception 'FAIL список дел %', k -> 0; end if;
+  if k -> 1 -> 'd' is distinct from public.hochu_attention_calls_v53('list', '{}') then raise exception 'FAIL пропущенные звонки %', k -> 1; end if;
+  if k -> 2 -> 'd' is distinct from public.gimi_journey_v59('quota', '{}') then raise exception 'FAIL остаток публикаций %', k -> 2; end if;
+  if k -> 3 -> 'd' is distinct from coalesce(to_jsonb(public.gimi_budget_hint_v143('Спорт')), 'null') then raise exception 'FAIL подсказка бюджета %', k -> 3; end if;
+  foreach n in array array[4, 5] loop
+    if k -> n is distinct from '{"skip": true}'::jsonb then raise exception 'FAIL запись % через общий запрос: %', n, k -> n; end if;
+  end loop;
   foreach f in array array['[]', '{"n": 1}', 'null'] loop
     ok := false;
     begin perform public.gimmi_batch(f::jsonb); exception when invalid_parameter_value then ok := true; end;

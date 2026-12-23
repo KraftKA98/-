@@ -42,7 +42,7 @@ async function scenario(browser, kind, tag, viewport) {
   check(`${T}: в блоке две кнопки по порядку — «Поддержка», «Идеи для ГИММИ»`, s.info.map(x => x.key + ':' + x.text).join('|') === 'support:Поддержка|ideas:Идеи для ГИММИ', s.info);
   check(`${T}: кнопки в одну строку, одинаковой ширины, не меньше 44 px, текст целиком без переноса`, s.info.length === 2 && s.info[0].top === s.info[1].top && Math.abs(s.info[0].w - s.info[1].w) <= 1 && s.info.every(x => x.h >= 44 && !x.cut && x.lines === 1) && s.info[1].right <= s.width, s.info);
   check(`${T}: подпись над кнопками`, /мы на связи/.test(s.note), s.note);
-  check(`${T}: в верхней сетке их больше нет, остальные разделы на месте`, s.inShortcuts === 0 && s.supports === 1 && s.ideas === 1 && ['Мои действия', 'Кабинет продавца', 'Настройки'].every(t => s.shortcuts.some(x => x.includes(t))), s);
+  check(`${T}: в верхней сетке их больше нет, остальные разделы на месте`, s.inShortcuts === 0 && s.supports === 1 && s.ideas === 1 && ['Кабинет продавца', 'Настройки'].every(t => s.shortcuts.some(x => x.includes(t))), s);
   check(`${T}: без горизонтальной прокрутки`, s.scroll <= s.width + 1, s);
   /* 154.2: «Мой спрос» без повтора; разделы — компактные строки по ширине текста */
   const grid = mode => page.evaluate(m => {
@@ -57,7 +57,7 @@ async function scenario(browser, kind, tag, viewport) {
   const g1 = await grid('buyer');
   const narrow = viewport.width < 600;
   check(`${T}: «Покупатель» — «Мой спрос» один раз (плитка вверху), в сетке разделов повтора нет`, g1.demand.join() === 'tile', g1);
-  check(`${T}: разделы компактно — ${narrow ? 'два ряда, без кнопки-одиночки' : 'одна строка'}, кнопки не меньше 44 px, текст целиком`, g1.btns.length === 5 && g1.btns.every(b => b.h >= 44 && !b.cut) && (narrow ? g1.rows.length === 2 && g1.rows.every(r => r.length >= 2) : g1.rows.length === 1) && /Мои действия/.test(g1.rows[0].join()), g1);
+  check(`${T}: разделы компактно — ${narrow ? 'два ряда, без кнопки-одиночки' : 'одна строка'}, кнопки не меньше 44 px, текст целиком`, g1.btns.length === 4 && g1.btns.every(b => b.h >= 44 && !b.cut) && (narrow ? g1.rows.length === 2 && g1.rows.every(r => r.length >= 2) : g1.rows.length === 1) && !/Мои действия/.test(g1.rows.join()), g1);
   if (SHOTS) await page.locator('#profileContent > .profile-shortcuts').screenshot({ path: path.join(SHOTS, `profile-${kind}-${tag}-grid.png`) });
   // ГИММИ 156 (AUD-023): вместо паузы 600 мс ждём перерисовку (медленный WebKit в CI не всегда успевал).
   const settle = async (mode, want) => { let g; for (let i = 0; i < 25; i++) { g = await grid(mode); if (g.demand.join() === want) break; await page.waitForTimeout(200); } return g; };

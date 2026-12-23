@@ -199,6 +199,7 @@
     "contact_v122_browser.cjs",
     "seller_path_v115_browser.cjs",
     "digest_v164_browser.cjs",
+    "tasks_v164_browser.cjs",
     "avatars_private_v164_browser.cjs",
     "features_v117_browser.cjs",
     "clarity_v121_browser.cjs",

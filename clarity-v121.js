@@ -433,8 +433,7 @@
   function paintNotifications() {
     const host = document.getElementById('noticePanelV36'); if (!host) return;
     const nodes = host.querySelectorAll('#notificationsList > details.notice-group-v36'); if (!nodes.length) return;
-    const groups = safe(() => noticeGroupsV36(notifications).sort((a, b) => Number(b.needs) - Number(a.needs) || Date.parse(b.rows[0].created_at) - Date.parse(a.rows[0].created_at)), []);
-    const tab = safe(() => noticeTabV36, 'reply'), shown = groups.filter(g => (tab === 'reply' ? g.needs : !g.needs));
+    const shown = safe(() => noticeGroupsV36(notifications), []);
     if (shown.length !== nodes.length) return;
     shown.forEach((group, index) => {
       const summary = nodes[index].querySelector(':scope > summary'), r = group.rid ? requestOf(group.rid) : null; if (!summary) return;

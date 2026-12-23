@@ -132,7 +132,7 @@ async function readAllAlertsV138(){
     resetAlertsV138();attentionCacheV138=null;
     await loadNotifications();
     if(accountCurrentV29(stamp)&&panel?.isConnected){
-      noticeTabV36='other';renderNotificationsV36();
+      renderNotificationsV36();
       if(mode==='activity')renderActivity();
     }
   }catch{if(accountCurrentV29(stamp))toast('Не удалось отметить уведомления. Обнови список.')}

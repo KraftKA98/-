@@ -290,18 +290,20 @@
   const BATCH_MS = 8, BATCH_MAX = 12;
   const BATCH = {
     hochu_growth_v26: 'buyer_reputation', hochu_trade_v55: 'meta', hochu_comfort_v54: 'preferred_get', hochu_social_v27: 'seen ad_get settings favorites',
-    hochu_outcomes_v33: 'seen watch_get prior', hochu_guidance_v32: 'activity', hochu_tools_v41: 'presence heartbeat', hochu_calls_v38: 'inbox',
+    hochu_outcomes_v33: 'seen watch_get prior actions', hochu_guidance_v32: 'activity', hochu_tools_v41: 'presence heartbeat', hochu_calls_v38: 'inbox',
     hochu_workspace_v25: 'hidden_list block_list', gimmi_tradein_v157: 'get', gimmi_safety_v151: 'mine chat_rules', gimmi_stars_v151: 'for_requests',
     gimmi_choice_reason_v156: 'seller', gimi_offer_updates_v124: 'state', gimi_offer_availability_v119: 'get', gimi_wish_match_v117: 'suggest',
     gimi_states_v121: '', gimmi_live_scope: '', gimmi_flags_v156: '', gimi_mfa_status_v144: '', gimmi_consent_status_v157: '', gimi_corp_settings_v145: '', gimmi_publicity_v157: '', gimmi_offer_threads_v158: '', hochu_direct_inbox_v237: '',
     gimi_corp_list_v145: '', gimi_same_counts_v108: '', gimi_verified_sellers_v140: '', gimi_wish_views_v143: '', gimmi_trust_many_v151: '',
     gimmi_response_time_v156: '', gimmi_public_profile_v157: '', hochu_seller_reputation_v18: '', hochu_auction_state_v244: '', hochu_questions_v249: '',
     gimi_request_outcomes_v117: '', gimmi_wish_insight_v151: '', gimmi_wish_reach: '', gimmi_buyer_badges_v156: '', gimmi_biz_stock_hint_v151: '',
-    gimmi_wish_track_v151: '', gimi_shops_for_v148: '', gimi_wish_view_v143: ''
+    gimmi_wish_track_v151: '', gimi_shops_for_v148: '', gimi_wish_view_v143: '',
+    hochu_attention_calls_v53: 'list', gimi_journey_v59: 'quota', gimi_budget_hint_v143: ''
   };
   /* 164.3.82 (п. 114): второстепенные подписи карточки (просмотры, охват, группы, магазины) ждут попутчиков до LATE_MS:
      уходят вместе с ближайшим обычным чтением, а если его нет — общим запросом между собой. */
-  const LATE_MS = 500, LATE = new Set(['gimi_wish_views_v143', 'gimmi_wish_reach', 'gimi_shops_for_v148', 'gimmi_stars_v151', 'hochu_guidance_v32']);
+  const LATE_MS = 500, LATE = new Set(['gimi_wish_views_v143', 'gimmi_wish_reach', 'gimi_shops_for_v148', 'gimmi_stars_v151', 'hochu_guidance_v32',
+    'hochu_attention_calls_v53', 'gimi_journey_v59', 'gimi_budget_hint_v143']);
   let batchOff = false;
   /* Код ошибки базы → статус ответа, как это делает PostgREST. */
   function errorStatus(code) {

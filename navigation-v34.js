@@ -85,7 +85,7 @@ function renderActivityListV34() {
   if (!host || !tools) return;
   $('activityAuctionsV45').hidden = !user;
   tools.innerHTML = '';
-  if (typeof renderAttentionV53 === 'function') void renderAttentionV53(tools);
+  void window.gimmiTasks?.load(true); // «Нужно сделать» (tasks-v164.js, есть только у вошедшего)
   if (!user) {
     host.innerHTML =
       '<div class="empty">Войди, чтобы видеть свои желания, предложения и сделки.</div><button class="btn block" onclick="openAuth()">Войти</button>';

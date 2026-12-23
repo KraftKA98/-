@@ -135,36 +135,6 @@ function toggleWishWatchV33(id, enabled, button) {
     if (accountCurrentV29(stamp)) await loadWishToolsV33(id);
   });
 }
-const actionLabelsV33 = {
-  chat: '💬 Прочитать сообщение и ответить',
-  date: '📅 Ответить на предложение даты',
-  agree: '🤝 Подтвердить условия',
-  handover: '📦 Указать передачу товара или начало работы',
-  work_done: '🛠 Указать выполнение работы',
-  receive: '✅ Проверить получение товара или результат работы',
-  complete: '🏁 Завершить сделку',
-  due: '⏰ Проверить сделку: согласованный срок наступил'
-};
-async function openMyActionsV33(offset = 0) {
-  if (!requireAuth()) return;
-  const stamp = accountStampV29();
-  modal({
-    title: '✅ Мои действия',
-    body: '<section id="myActionsV33" data-workspace-private aria-busy="true">Загружаем актуальные действия…</section>'
-  });
-  const host = $('myActionsV33');
-  try {
-    const s = await outcomesRpcV33('actions', { offset });
-    if (!accountCurrentV29(stamp) || !host.isConnected) return;
-    host.setAttribute('aria-busy', 'false');
-    host.innerHTML = `<p class="small muted">Действия по твоим сделкам и непрочитанные личные чаты. Открой нужный пункт и проверь условия перед подтверждением. Наступление срока не подтверждает получение автоматически.</p><button class="btn ghost block" onclick="openMyActionsV33(${offset})">↻ Обновить</button>${s.rows.map(x => `<article class="card"><b>${esc(actionLabelsV33[x.kind] || 'Проверить сделку')}</b><p>${esc(x.title)}</p><button class="btn block" onclick="${x.kind === 'chat' ? 'openDirectChatV237' : x.kind === 'date' || x.kind === 'due' ? 'openDealScheduleV32' : 'openDealFlow'}('${x.id}')">Открыть</button></article>`).join('') || '<p class="empty">Нет непрочитанных личных чатов и действий по сделкам, требующих твоего подтверждения.</p>'}<div class="workspace-actions">${offset ? `<button class="btn ghost" onclick="openMyActionsV33(${Math.max(0, offset - 30)})">Назад</button>` : ''}${s.more ? `<button class="btn ghost" onclick="openMyActionsV33(${offset + 30})">Дальше</button>` : ''}</div><button class="btn ghost block" onclick="navigate('inbox');closeModal()">${uiIcon('chat')}Перейти в чаты и ответить</button><button class="btn ghost block" onclick="activityMode='requests';navigate('activity');closeModal()">${uiIcon('spark')}Мои желания и отклики</button>`;
-  } catch (e) {
-    if (accountCurrentV29(stamp) && host.isConnected) {
-      host.setAttribute('aria-busy', 'false');
-      host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn block" onclick="openMyActionsV33(${offset})">Повторить</button>`;
-    }
-  }
-}
 function connectionStatusV33() {
   let banner = $('connectionV33');
   if (!banner) {

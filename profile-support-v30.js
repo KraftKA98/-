@@ -16,7 +16,7 @@ function fullProfileMenuV36(btn) {
   const group = (title, items) =>
     `<details class="profile-group"><summary data-profile-group="${esc(title)}">${uiIconLabel(title)}<span class="profile-group-count">${items.length}</span></summary><div class="profile-menu-grid">${items.map(([label, action]) => btn(label, action)).join('')}</div></details>`;
   return (
-    `<div class="profile-shortcuts">${btn('✅ Мои действия', 'openMyActionsV33()')}${btn('Поддержка', 'openSupportV30()')}</div>` +
+    `<div class="profile-shortcuts">${btn('Поддержка', 'openSupportV30()')}</div>` +
     group('🛍️ Покупки', [
       ['Черновики желаний', 'openRequestDrafts()'],
       ['История просмотров', 'openViewHistory()'],
