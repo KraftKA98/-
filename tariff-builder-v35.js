@@ -1,4 +1,40 @@
-let tariffStateV35 = null;
+// Заказы, оплата и цены владельца; набор из отдельных инструментов — только для индивидуальных договоров (аудит, п. 238).
+// Подгружается при открытии (business-tools.js): на старте страницы этот код никому не нужен.
+let tariffStateV35 = null,
+  tariffUndoV36 = null;
+gimmiCore.style(
+  'tariff-builder-v35',
+  `
+    .tariff-options-v35{display:grid;gap:10px}
+    .tariff-option-v35{padding:14px;border:1px solid var(--line);border-radius:var(--g-radius-md,14px);background:var(--g-surface)}
+    .tariff-pick-v35{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+    .tariff-pick-v35 input{width:22px;height:22px;flex:none}
+    .tariff-pick-v35 small{display:block;color:var(--muted);margin-top:6px;line-height:1.5}
+    .tariff-qty-v35{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:var(--fs-13)}
+    .tariff-qty-v35 input{max-width:120px}
+    .tariff-total-v35{margin:16px 0;padding:16px;background:var(--g-soft);border-radius:var(--g-radius-md,14px);overflow-wrap:anywhere}
+    .tariff-controls-v35{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .tariff-controls-v35 .btn{white-space:normal}
+    .tariff-consent-v35{display:flex;gap:10px;align-items:flex-start;line-height:1.5;margin:14px 0;font-size:var(--fs-13)}
+    .tariff-consent-v35 input{flex:none;width:22px;height:22px}
+    #tariffOrderV35{overflow-wrap:anywhere}
+    #tariffOrderV35>.btn{margin-top:10px}
+    @media(max-width:400px){.tariff-controls-v35{grid-template-columns:1fr}}
+    .preset-grid-v36{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .preset-card-v36{background:var(--g-soft);border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);text-align:left;padding:14px;min-width:0;color:var(--ink)}
+    .preset-card-v36 small,.preset-card-v36 span{display:block;font-size:var(--fs-13);line-height:1.5;margin-top:8px}
+    .preset-card-v36 small{color:var(--muted)}
+    .preset-card-v36 span{font-weight:600}
+    .preset-card-v36:focus-visible{outline:3px solid var(--g-green)}
+    .tariff-presets-v36{margin-bottom:18px}
+    @media(max-width:500px){.preset-grid-v36{grid-template-columns:1fr}}
+    .pay-methods-v144{border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);padding:10px 12px;margin:10px 0;display:grid;gap:8px}
+    .pay-methods-v144 legend{font-weight:750;padding:0 6px}
+    .pay-method-v144{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+    .pay-method-v144 input{margin-top:4px}
+    .pay-method-v144 small{display:block;color:var(--muted)}
+  `
+);
 const tariffKindsV35 = { month: 'месяц · 30 дней', lead: 'заявка', campaign: 'кампания', report: 'отчёт' };
 const tariffStatusesV35 = {
   requested: 'На согласовании',
@@ -12,7 +48,7 @@ const tariffStatusesV35 = {
   partially_refunded: 'Частичный возврат · обратись в поддержку'
 };
 function resetTariffV35() {
-  tariffStateV35 = null;
+  tariffStateV35 = tariffUndoV36 = null;
 }
 async function tariffRpcV35(action, data = {}) {
   const { data: result, error } = await db.rpc('hochu_tariff_v35', { p_action: action, p_data: data });
@@ -90,20 +126,20 @@ function tariffLinesV35(snapshot) {
     )
     .join('');
 }
-function openBusinessPlans() {
-  return openTariffBuilderV35();
-}
 async function openTariffBuilderV35() {
   if (!requireAuth()) return;
   const stamp = accountStampV29();
   modal({
-    title: '🧩 Собрать свой тариф',
+    title: 'Набор для индивидуального договора',
     body: '<section id="tariffPanelV35" data-workspace-private aria-busy="true">Загружаем инструменты…</section>'
   });
   const host = $('tariffPanelV35');
   try {
     const s = await tariffRpcV35('load');
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
+    // Продавцу — страница «Тарифы»; набор из отдельных инструментов составляет только владелец площадки.
+    if (!s.owner) return openBusinessPlans();
+    s.catalog = s.catalog.filter(c => c.code !== 'buyer_month');
     tariffStateV35 = {
       stamp,
       catalog: s.catalog,
@@ -115,7 +151,7 @@ async function openTariffBuilderV35() {
       requestSignature: null
     };
     host.setAttribute('aria-busy', 'false');
-    host.innerHTML = `<p class="notice small">Выбери только нужные инструменты. Пока точные цены не утверждены, показываем ориентир. Сохранение и заявка не являются оплатой и не включают доступ.</p>${typeof tariffPresetsMarkupV36 === 'function' ? tariffPresetsMarkupV36(s.catalog) : ''}<form id="tariffFormV35" onsubmit="submitTariffV35(event)"><div class="tariff-options-v35">${s.catalog.map(c => `<article class="tariff-option-v35"><label class="tariff-pick-v35"><input type="checkbox" name="pick" value="${esc(c.code)}" ${tariffStateV35.items[c.code] ? 'checked' : ''} onchange="readTariffFormV35()"><span><b>${esc(c.title)}</b><small>${c.unit_minor != null && c.enabled ? money(Number(c.unit_minor) / 100) : tariffRangeV35(c.price_min, c.price_max, c.price_max == null)} / ${esc(tariffKindsV35[c.kind])}${c.code === 'ai' ? ' · лимиты согласуются отдельно' : ''}</small></span></label>${c.kind !== 'month' ? `<label class="tariff-qty-v35">Количество<input class="field" type="number" min="1" max="10000" step="1" data-qty="${esc(c.code)}" value="${Number(tariffStateV35.items[c.code] || 1)}" onchange="readTariffFormV35()"></label>` : ''}</article>`).join('')}</div><section id="tariffTotalV35" class="tariff-total-v35" aria-live="polite"></section>${growthField('Пожелания к подключению', 'note', 'textarea', 'maxlength="500"')}<p class="small muted">Месячные инструменты — на 30 дней, без автопродления. Заявки, кампании и отчёты считаются отдельно. Условия и сроки подключения согласуются до оплаты. После оплаты выбранные услуги подключит поддержка в согласованный срок.</p>${growthAlert()}<div class="tariff-controls-v35"><button class="btn ghost" type="button" onclick="saveTariffV35(this)">Сохранить набор</button><button class="btn" type="submit">Отправить на согласование</button></div><p id="tariffSavedV35" role="status" class="small muted"></p></form><button class="btn ghost block" onclick="openLegacyBusinessPlansV35()">Сравнить с Free / PRO / Business</button><h3>Мои заказы</h3>${s.orders.map(o => `<article class="card"><b>${esc(tariffStatusesV35[o.status] || o.status)}</b>${o.provider_test ? '<span class="chip">Тестовая оплата</span>' : ''}<ul class="small">${tariffLinesV35(o.snapshot)}</ul>${o.amount_minor ? `<p>${money(Number(o.amount_minor) / 100)}</p>` : ''}<button class="btn ghost block" onclick="openTariffOrderV35('${o.id}')">Открыть заказ</button></article>`).join('') || '<p class="empty">Заказов пока нет</p>'}${s.owner ? '<button class="btn ghost block" onclick="openTariffOwnerV35()">Цены и заказы · владелец</button>' : ''}`;
+    host.innerHTML = `<p class="notice small">Набор из отдельных инструментов — для договора с конкретным магазином; продавцы его не видят. Пока точные цены не утверждены, показана вилка. Сохранение и заявка не являются оплатой и не включают доступ.</p>${tariffPresetsMarkupV36(s.catalog)}<form id="tariffFormV35" onsubmit="submitTariffV35(event)"><div class="tariff-options-v35">${s.catalog.map(c => `<article class="tariff-option-v35"><label class="tariff-pick-v35"><input type="checkbox" name="pick" value="${esc(c.code)}" ${tariffStateV35.items[c.code] ? 'checked' : ''} onchange="readTariffFormV35()"><span><b>${esc(c.title)}</b><small>${c.unit_minor != null && c.enabled ? money(Number(c.unit_minor) / 100) : tariffRangeV35(c.price_min, c.price_max, c.price_max == null)} / ${esc(tariffKindsV35[c.kind])}${c.code === 'ai' ? ' · лимиты согласуются отдельно' : ''}</small></span></label>${c.kind !== 'month' ? `<label class="tariff-qty-v35">Количество<input class="field" type="number" min="1" max="10000" step="1" data-qty="${esc(c.code)}" value="${Number(tariffStateV35.items[c.code] || 1)}" onchange="readTariffFormV35()"></label>` : ''}</article>`).join('')}</div><section id="tariffTotalV35" class="tariff-total-v35" aria-live="polite"></section>${growthField('Пожелания к подключению', 'note', 'textarea', 'maxlength="500"')}<p class="small muted">Месячные инструменты — на 30 дней, без автопродления. Заявки, кампании и отчёты считаются отдельно. Условия и сроки подключения согласуются до оплаты. После оплаты выбранные услуги подключит поддержка в согласованный срок.</p>${growthAlert()}<div class="tariff-controls-v35"><button class="btn ghost" type="button" onclick="saveTariffV35(this)">Сохранить набор</button><button class="btn" type="submit">Отправить на согласование</button></div><p id="tariffSavedV35" role="status" class="small muted"></p></form><h3>Мои заказы</h3>${s.orders.map(o => `<article class="card"><b>${esc(tariffStatusesV35[o.status] || o.status)}</b>${o.provider_test ? '<span class="chip">Тестовая оплата</span>' : ''}<ul class="small">${tariffLinesV35(o.snapshot)}</ul>${o.amount_minor ? `<p>${money(Number(o.amount_minor) / 100)}</p>` : ''}<button class="btn ghost block" onclick="openTariffOrderV35('${o.id}')">Открыть заказ</button></article>`).join('') || '<p class="empty">Заказов пока нет</p>'}${s.owner ? '<button class="btn ghost block" onclick="openTariffOwnerV35()">Цены и заказы · владелец</button>' : ''}`;
     host.querySelector('[name=note]').value = tariffStateV35.note;
     host.querySelector('[name=note]').addEventListener('input', () => {
       if (tariffStateV35?.stamp === stamp) tariffStateV35.note = host.querySelector('[name=note]').value;
@@ -144,7 +180,7 @@ function renderTariffTotalV35() {
   if (!host || !tariffStateV35) return;
   try {
     const q = tariffSummaryV35(tariffStateV35.catalog, tariffStateV35.items);
-    host.innerHTML = `<b>Выбрано инструментов: ${q.count}</b>${typeof tariffSelectionV36 === 'function' ? tariffSelectionV36(tariffStateV35) : ''}<p>Месячная часть: ${tariffRangeV35(q.monthlyMin, q.monthlyMax, q.monthlyOpen)}</p><p>Разовые услуги: ${tariffRangeV35(q.usageMin, q.usageMax, q.usageOpen)}</p>${q.ready ? `<p><b>По утверждённым ценам: ${money(q.exact / 100)}</b></p>` : '<p class="small muted">Это ориентиры из прежнего списка. Точная сумма появится после утверждения цен и согласования заказа.</p>'}`;
+    host.innerHTML = `<b>Выбрано инструментов: ${q.count}</b>${tariffSelectionV36(tariffStateV35)}<p>Месячная часть: ${tariffRangeV35(q.monthlyMin, q.monthlyMax, q.monthlyOpen)}</p><p>Разовые услуги: ${tariffRangeV35(q.usageMin, q.usageMax, q.usageOpen)}</p>${q.ready ? `<p><b>По утверждённым ценам: ${money(q.exact / 100)}</b></p>` : '<p class="small muted">Это вилка цен. Точная сумма появится после утверждения цен и согласования заказа.</p>'}`;
     $('tariffFormV35').querySelector('[type=submit]').disabled = !q.count;
     for (const input of $('tariffFormV35').querySelectorAll('[data-qty]'))
       input.disabled = !tariffStateV35.items[input.dataset.qty];
@@ -189,7 +225,7 @@ async function openTariffOrderV35(id) {
   if (!requireAuth()) return;
   const stamp = accountStampV29();
   modal({
-    title: 'Заказ инструментов',
+    title: 'Заказ',
     body: '<section id="tariffOrderV35" data-workspace-private>Загрузка…</section>'
   });
   const host = $('tariffOrderV35');
@@ -200,7 +236,7 @@ async function openTariffOrderV35(id) {
     ]);
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
     const o = s.order;
-    host.innerHTML = `<h3>${esc(tariffStatusesV35[o.status] || o.status)}</h3><p class="small muted">№ ${esc(o.id)}</p>${o.provider_test ? '<p class="notice">Тестовый платёж. Реальных денег и платного доступа нет.</p>' : ''}<ul>${tariffLinesV35(o.snapshot)}</ul>${o.amount_minor ? `<p class="price">${money(Number(o.amount_minor) / 100)}</p>` : '<p>Точная сумма ещё не согласована.</p>'}${o.terms ? `<h3>Условия подключения</h3><p class="qa-text">${esc(o.terms)}</p>` : ''}${o.expires_at ? `<p class="small muted">Предложение действительно до ${esc(new Date(o.expires_at).toLocaleString('ru-RU'))}.</p>` : ''}${o.status === 'approved' || o.status === 'payment_pending' ? `<p class="small muted">Подключение выбранного набора выполняется владельцем после подтверждения оплаты. Срок и состав подключения указаны в условиях заказа.</p><label class="tariff-consent-v35"><input id="tariffConsentV35" type="checkbox"> Принимаю сумму и условия заказа (<a href="./terms.html" target="_blank" rel="noopener">Соглашение, пп. 4.4–4.5</a>)</label><p class="small muted tariff-mail-v157">Для оплаты и кассового чека адрес электронной почты аккаунта будет передан ООО НКО «ЮМани» (ЮKassa).</p>${typeof tariffMethodsV144 === 'function' ? tariffMethodsV144(billing, o) : ''}<button class="btn block" ${billing.enabled ? '' : 'disabled'} onclick="payTariffV35('${o.id}',this)">${billing.test ? 'Тестовая оплата' : 'Оплатить'}</button>${!billing.enabled ? `<p class="notice small">${esc(billing.message || 'Оплата пока не подключена')}</p>` : ''}` : ''}${o.provider_id ? `<button class="btn ghost block" onclick="checkTariffPaymentV35('${o.id}',this)">Проверить оплату</button>` : ''}${o.status === 'requested' ? `<p class="small muted">Набор отправлен на согласование. Деньги не списывались.</p><button class="btn gray block" onclick="tariffDoV35(this,'cancel',{id:'${o.id}'},()=>openTariffOrderV35('${o.id}'))">Отменить заявку</button>` : ''}${o.fulfillment_note ? `<p class="notice qa-text">${esc(o.fulfillment_note)}</p>` : ''}${o.refunded_minor ? `<p>Возвращено: ${money(Number(o.refunded_minor) / 100)}</p>` : ''}<div id="tariffPaymentLinkV35"></div><button class="btn ghost block" onclick="openTariffOrderV35('${o.id}')">Обновить заказ</button><button class="btn ghost block" onclick="openTariffBuilderV35()">К конструктору</button><button class="btn ghost block" onclick="openSupportV30()">Поддержка</button>`;
+    host.innerHTML = `<h3>${esc(tariffStatusesV35[o.status] || o.status)}</h3><p class="small muted">№ ${esc(o.id)}</p>${o.provider_test ? '<p class="notice">Тестовый платёж. Реальных денег и платного доступа нет.</p>' : ''}<ul>${tariffLinesV35(o.snapshot)}</ul>${o.amount_minor ? `<p class="price">${money(Number(o.amount_minor) / 100)}</p>` : '<p>Точная сумма ещё не согласована.</p>'}${o.terms ? `<h3>Условия подключения</h3><p class="qa-text">${esc(o.terms)}</p>` : ''}${o.expires_at ? `<p class="small muted">Предложение действительно до ${esc(new Date(o.expires_at).toLocaleString('ru-RU'))}.</p>` : ''}${o.status === 'approved' || o.status === 'payment_pending' ? `<p class="small muted">Подключение выбранного набора выполняется владельцем после подтверждения оплаты. Срок и состав подключения указаны в условиях заказа.</p><label class="tariff-consent-v35"><input id="tariffConsentV35" type="checkbox"> Принимаю сумму и условия заказа (<a href="./terms.html" target="_blank" rel="noopener">Соглашение, пп. 4.4–4.5</a>)</label><p class="small muted tariff-mail-v157">Для оплаты и кассового чека адрес электронной почты аккаунта будет передан ООО НКО «ЮМани» (ЮKassa).</p>${tariffMethodsV144(billing, o)}<button class="btn block" ${billing.enabled ? '' : 'disabled'} onclick="payTariffV35('${o.id}',this)">${billing.test ? 'Тестовая оплата' : 'Оплатить'}</button>${!billing.enabled ? `<p class="notice small">${esc(billing.message || 'Оплата пока не подключена')}</p>` : ''}` : ''}${o.provider_id ? `<button class="btn ghost block" onclick="checkTariffPaymentV35('${o.id}',this)">Проверить оплату</button>` : ''}${o.status === 'requested' ? `<p class="small muted">Заявка на рассмотрении. Деньги не списывались.</p><button class="btn gray block" onclick="tariffDoV35(this,'cancel',{id:'${o.id}'},()=>openTariffOrderV35('${o.id}'))">Отменить заявку</button>` : ''}${o.fulfillment_note ? `<p class="notice qa-text">${esc(o.fulfillment_note)}</p>` : ''}${o.refunded_minor ? `<p>Возвращено: ${money(Number(o.refunded_minor) / 100)}</p>` : ''}<div id="tariffPaymentLinkV35"></div><button class="btn ghost block" onclick="openTariffOrderV35('${o.id}')">Обновить заказ</button><button class="btn ghost block" onclick="openBusinessPlans()">К тарифам</button><button class="btn ghost block" onclick="openSupportV30()">Поддержка</button>`;
   } catch (e) {
     if (accountCurrentV29(stamp) && host.isConnected)
       host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" onclick="openTariffOrderV35('${id}')">Повторить</button>`;
@@ -221,14 +257,14 @@ function payTariffV35(id, button) {
   const stamp = accountStampV29();
   return workspaceBusy(button, async () => {
     if (!$('tariffConsentV35')?.checked) throw Error('Подтверди сумму и условия заказа');
-    const method = typeof tariffMethodV144 === 'function' ? tariffMethodV144() : null;
+    const method = tariffMethodV144();
     const s = await paymentCallV35('create', id, true, method);
     if (!accountCurrentV29(stamp) || !button.isConnected) return;
     if (s.status === 'paid' || s.status === 'fulfilled') return openTariffOrderV35(id);
     if (s.confirmation_url) {
       const url = safeTariffUrlV35(s.confirmation_url);
       $('tariffPaymentLinkV35').innerHTML =
-        `<p class="notice small">${typeof tariffPayNoticeV144 === 'function' ? esc(tariffPayNoticeV144(s, method)) : s.test ? 'Это тестовая оплата без реальных денег.' : 'Оплата откроется на защищённой странице ЮKassa.'}</p><a class="btn block" target="_blank" rel="noopener noreferrer" href="${esc(url)}">Перейти к оплате</a>`;
+        `<p class="notice small">${esc(tariffPayNoticeV144(s, method))}</p><a class="btn block" target="_blank" rel="noopener noreferrer" href="${esc(url)}">Перейти к оплате</a>`;
     } else await openTariffOrderV35(id);
   });
 }
@@ -300,8 +336,6 @@ function paymentReturnV35() {
     body: `<p>Возврат с платёжной страницы ещё не подтверждает оплату. Войди в аккаунт и открой заказ, затем нажми «Проверить оплату».</p><button class="btn block" onclick="openTariffOrderV35('${id}')">Открыть заказ</button>`
   });
 }
-document.addEventListener('DOMContentLoaded', () => setTimeout(paymentReturnV35, 0));
-
 function openTariffAccessV35(id) {
   return growthView(
     'Настройка доступа после оплаты',
@@ -313,4 +347,84 @@ function openTariffAccessV35(id) {
       return `<p class="notice small">PRO и Business дают полный прежний пакет, а не отдельные модули. Выдавай такой пакет только если это соответствует согласованным условиям. Для услуг без пакета выполни подключение отдельно и затем подтверди результат заказа.</p><form onsubmit="socialMutate(event,'license_grant',f=>({user_id:'${o.user_id}',plan:f.get('plan'),days:Number(f.get('days')),reason:f.get('reason')}),()=>openTariffOwnerV35())"><select class="field" name="plan"><option value="pro">PRO</option><option value="business">Business</option></select>${growthField('Срок, дней', 'days', 'number', 'min="1" max="365" value="30" required')}${growthField('Основание выдачи по оплаченному заказу', 'reason', 'textarea', 'minlength="10" maxlength="500" required')}${growthAlert()}<button class="btn block" type="submit">Выдать указанный пакет на срок</button></form>`;
     }
   );
+}
+
+const tariffPresetsV36 = {
+  start: { title: 'Начинаю продавать', codes: ['demand', 'monitor'] },
+  shop: { title: 'У меня магазин', codes: ['integration', 'store', 'monitor'] },
+  team: { title: 'Работаем командой', codes: ['integration', 'store', 'team', 'api'] }
+};
+function tariffPresetsMarkupV36(catalog) {
+  return `<section class="tariff-presets-v36"><h3>Начни с готового набора</h3><p class="small muted">Кнопка заменит текущий выбор инструментов. Состав можно изменить; заявка и оплата не отправляются автоматически.</p><div class="preset-grid-v36">${Object.entries(
+    tariffPresetsV36
+  )
+    .map(([key, p]) => {
+      const q = tariffSummaryV35(catalog, Object.fromEntries(p.codes.map(c => [c, 1])));
+      return `<button type="button" class="preset-card-v36" onclick="applyTariffPresetV36('${key}')"><b>${esc(p.title)}</b><small>${p.codes.map(code => esc(catalog.find(c => c.code === code)?.title || code)).join(' · ')}</small><span>${q.ready ? money(q.exact / 100) : tariffRangeV35(q.monthlyMin, q.monthlyMax, q.monthlyOpen)} / 30 дней${q.ready ? '' : ' · вилка цен'}</span></button>`;
+    })
+    .join('')}</div><div id="tariffPresetUndoV36"></div></section>`;
+}
+function applyTariffPresetV36(key) {
+  const p = tariffPresetsV36[key],
+    form = $('tariffFormV35');
+  if (!p || !form || !tariffStateV35 || !accountCurrentV29(tariffStateV35.stamp)) return;
+  readTariffFormV35();
+  tariffUndoV36 = { stamp: tariffStateV35.stamp, items: { ...tariffStateV35.items } };
+  for (const pick of form.querySelectorAll('[name=pick]')) pick.checked = p.codes.includes(pick.value);
+  readTariffFormV35();
+  $('tariffPresetUndoV36').innerHTML =
+    '<button type="button" class="mini-link" onclick="undoTariffPresetV36()">Вернуть предыдущий выбор</button>';
+}
+function undoTariffPresetV36() {
+  if (!tariffUndoV36 || !tariffStateV35 || tariffUndoV36.stamp !== tariffStateV35.stamp) return;
+  const form = $('tariffFormV35');
+  if (!form) return;
+  for (const pick of form.querySelectorAll('[name=pick]')) {
+    pick.checked = !!tariffUndoV36.items[pick.value];
+    const qty = form.querySelector('[data-qty="' + pick.value + '"]');
+    if (qty && pick.checked) qty.value = tariffUndoV36.items[pick.value];
+  }
+  readTariffFormV35();
+  tariffUndoV36 = null;
+  $('tariffPresetUndoV36').innerHTML = '';
+}
+function tariffSelectionV36(state) {
+  return `<ul class="small">${state.catalog
+    .filter(c => state.items[c.code])
+    .map(c => `<li>${esc(c.title)}${Number(state.items[c.code]) > 1 ? ' × ' + Number(state.items[c.code]) : ''}</li>`)
+    .join('')}</ul>`;
+}
+
+/* Гимми 144: выбор способа оплаты тарифа — СБП (по умолчанию) или банковская карта.
+   СБП показывается, только если ЮKassa подтвердила, что способ включён в магазине. */
+const payNamesV144 = { sbp: 'СБП', bank_card: 'Банковская карта' };
+function tariffMethodsV144(billing, order) {
+  if (!billing?.enabled) return '';
+  const locked = payNamesV144[order?.pay_method_v144] ? order.pay_method_v144 : '';
+  const list = locked ? [locked] : Array.isArray(billing.methods) ? billing.methods.filter(m => payNamesV144[m]) : [];
+  if (!list.length) return '';
+  const chosen = list.includes('sbp') ? 'sbp' : list[0];
+  const hints = {
+    sbp: 'по QR-коду или в приложении твоего банка, без ввода номера карты',
+    bank_card: 'ввод данных карты на защищённой странице ЮKassa'
+  };
+  return `<fieldset class="pay-methods-v144"><legend>Способ оплаты</legend>${list.map(m => `<label class="pay-method-v144"><input type="radio" name="payMethodV144" value="${m}" ${m === chosen ? 'checked' : ''}><span><b>${payNamesV144[m]}</b><small>${hints[m]}</small></span></label>`).join('')}${locked ? '<p class="small muted">Способ выбран при первой попытке оплаты этого заказа.</p>' : ''}</fieldset>`;
+}
+function tariffMethodV144() {
+  return document.querySelector('input[name=payMethodV144]:checked')?.value || null;
+}
+function tariffPayNoticeV144(result, wanted) {
+  const used = result?.method || null;
+  if (result?.test) return 'Это тестовая оплата без реальных денег.';
+  if (used === 'sbp')
+    return (
+      'Откроется страница ЮKassa с оплатой через СБП: отсканируй QR-код приложением банка или выбери банк на телефоне.' +
+      (wanted && wanted !== used ? ' Способ закреплён за заказом при первой попытке.' : '')
+    );
+  if (used === 'bank_card')
+    return (
+      'Оплата картой откроется на защищённой странице ЮKassa.' +
+      (wanted && wanted !== used ? ' Способ закреплён за заказом при первой попытке.' : '')
+    );
+  return 'Оплата откроется на защищённой странице ЮKassa.';
 }

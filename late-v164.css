@@ -118,11 +118,6 @@
 .mfa-gate-card-v144 h2{margin:0}
 .mfa-gate-card-v144 p{margin:0}
 html.mfa-locked-v144 body{overflow:hidden}
-.pay-methods-v144{border:1px solid rgba(0,0,0,.12);border-radius:var(--g-radius-md,14px);padding:10px 12px;margin:10px 0;display:grid;gap:8px}
-.pay-methods-v144 legend{font-weight:750;padding:0 6px}
-.pay-method-v144{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
-.pay-method-v144 input{margin-top:4px}
-.pay-method-v144 small{display:block;color:#6b6250}
 
 /* ===== saved-sellers ===== */
 .saved-seller-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:14px 0}.saved-seller-card h3{margin:0;overflow-wrap:anywhere}.saved-seller-actions{flex-wrap:wrap;gap:8px}.saved-seller-button{white-space:normal}.saved-seller-button[aria-pressed=true]{background:#dfebdb;color:#34583c}.saved-seller-card .row>div{min-width:0}.saved-seller-card .avatar{flex-shrink:0}#savedSellerStatus{overflow-wrap:anywhere}@media(min-width:600px){.saved-seller-tools{grid-template-columns:minmax(0,1fr) 230px}}

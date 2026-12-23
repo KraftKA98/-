@@ -2,7 +2,6 @@ let noticeStampV36 = null,
   noticeTabV36 = 'reply',
   scrollSequenceV36 = 0;
 const pageMemoryV36 = new Map();
-let tariffUndoV36 = null;
 let pageRestoreObserverV36 = null;
 function resetClarityV36() {
   pageRestoreObserverV36?.disconnect();
@@ -11,7 +10,6 @@ function resetClarityV36() {
   scrollSequenceV36++;
   noticeStampV36 = null;
   noticeTabV36 = 'reply';
-  tariffUndoV36 = null;
 }
 function profilePartsV36(btn) {
   const t = document.createElement('template');
@@ -231,51 +229,6 @@ function renderNotificationsV36() {
       })
       .join('') || '<p class="empty">В этом разделе событий нет.</p>'
   }</div><button class="btn ghost block" onclick="openSavedSearches()">${uiIcon('bookmark')}Сохранённые поиски</button><p class="small muted">Уведомления обновляются внутри сайта. Это не push-уведомления.</p>`;
-}
-const tariffPresetsV36 = {
-  start: { title: 'Начинаю продавать', codes: ['demand', 'monitor'] },
-  shop: { title: 'У меня магазин', codes: ['integration', 'store', 'monitor'] },
-  team: { title: 'Работаем командой', codes: ['integration', 'store', 'team', 'api'] }
-};
-function tariffPresetsMarkupV36(catalog) {
-  return `<section class="tariff-presets-v36"><h3>Начни с готового набора</h3><p class="small muted">Кнопка заменит текущий выбор инструментов. Состав можно изменить; заявка и оплата не отправляются автоматически.</p><div class="preset-grid-v36">${Object.entries(
-    tariffPresetsV36
-  )
-    .map(([key, p]) => {
-      const q = tariffSummaryV35(catalog, Object.fromEntries(p.codes.map(c => [c, 1])));
-      return `<button type="button" class="preset-card-v36" onclick="applyTariffPresetV36('${key}')"><b>${esc(p.title)}</b><small>${p.codes.map(code => esc(catalog.find(c => c.code === code)?.title || code)).join(' · ')}</small><span>${q.ready ? money(q.exact / 100) : tariffRangeV35(q.monthlyMin, q.monthlyMax, q.monthlyOpen)} / 30 дней${q.ready ? '' : ' · ориентир'}</span></button>`;
-    })
-    .join('')}</div><div id="tariffPresetUndoV36"></div></section>`;
-}
-function applyTariffPresetV36(key) {
-  const p = tariffPresetsV36[key],
-    form = $('tariffFormV35');
-  if (!p || !form || !tariffStateV35 || !accountCurrentV29(tariffStateV35.stamp)) return;
-  readTariffFormV35();
-  tariffUndoV36 = { stamp: tariffStateV35.stamp, items: { ...tariffStateV35.items } };
-  for (const pick of form.querySelectorAll('[name=pick]')) pick.checked = p.codes.includes(pick.value);
-  readTariffFormV35();
-  $('tariffPresetUndoV36').innerHTML =
-    '<button type="button" class="mini-link" onclick="undoTariffPresetV36()">Вернуть предыдущий выбор</button>';
-}
-function undoTariffPresetV36() {
-  if (!tariffUndoV36 || !tariffStateV35 || tariffUndoV36.stamp !== tariffStateV35.stamp) return;
-  const form = $('tariffFormV35');
-  if (!form) return;
-  for (const pick of form.querySelectorAll('[name=pick]')) {
-    pick.checked = !!tariffUndoV36.items[pick.value];
-    const qty = form.querySelector('[data-qty="' + pick.value + '"]');
-    if (qty && pick.checked) qty.value = tariffUndoV36.items[pick.value];
-  }
-  readTariffFormV35();
-  tariffUndoV36 = null;
-  $('tariffPresetUndoV36').innerHTML = '';
-}
-function tariffSelectionV36(state) {
-  return `<ul class="small">${state.catalog
-    .filter(c => state.items[c.code])
-    .map(c => `<li>${esc(c.title)}${Number(state.items[c.code]) > 1 ? ' × ' + Number(state.items[c.code]) : ''}</li>`)
-    .join('')}</ul>`;
 }
 function rememberPageV36(page) {
   if (!$(page)?.classList.contains('active') || $('overlay')?.classList.contains('show')) return;

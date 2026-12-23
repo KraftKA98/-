@@ -6,11 +6,11 @@ function openBusinessHub() {
     () => Promise.all([socialRpc('business_shops'), socialRpc('plans'), socialRpc('team_invitations')]),
     ([shops, plan, invites]) => {
       businessShops = shops;
-      return `<p class="notice small">Тариф: ${['Free', 'PRO', 'Business'][plan.level]}. Реальные платежи не подключены; цены — предложения для согласования. Доступ выдаёт владелец площадки на указанный срок.</p><button class="btn ghost block" onclick="openBusinessPlans()">Собрать свой тариф</button>${invites.map(i => `<article class="card"><b>Приглашение: ${esc(i.name)}</b><p>${i.role === 'manager' ? 'Менеджер' : 'Наблюдатель'}</p><button class="btn" onclick="socialDo(this,'team_accept',{shop_id:'${i.shop_id}',accept:true},()=>openBusinessHub())">Принять</button><button class="btn gray" onclick="socialDo(this,'team_accept',{shop_id:'${i.shop_id}',accept:false},()=>openBusinessHub())">Отклонить</button></article>`).join('')}<button class="btn ghost block" onclick="openShopsHub()">Подключить или настроить магазин</button>${
+      return `<p class="notice small">Твой тариф: ${['Бесплатно', 'PRO', 'Для бизнеса'][plan.level]}. Оплата не подключена, деньги не списываются.</p><button class="btn ghost block" onclick="openBusinessPlans()">Тарифы</button>${invites.map(i => `<article class="card"><b>Приглашение: ${esc(i.name)}</b><p>${i.role === 'manager' ? 'Менеджер' : 'Наблюдатель'}</p><button class="btn" onclick="socialDo(this,'team_accept',{shop_id:'${i.shop_id}',accept:true},()=>openBusinessHub())">Принять</button><button class="btn gray" onclick="socialDo(this,'team_accept',{shop_id:'${i.shop_id}',accept:false},()=>openBusinessHub())">Отклонить</button></article>`).join('')}<button class="btn ghost block" onclick="openShopsHub()">Подключить или настроить магазин</button>${
         shops
           .map(
             s =>
-              `<article class="card"><b>${esc(s.name)}</b><p class="small muted">${{ 3: 'Владелец', 2: 'Менеджер', 1: 'Наблюдатель' }[s.role]} · тариф владельца: ${['Free', 'PRO', 'Business'][s.level]}</p><div class="workspace-actions">${[
+              `<article class="card"><b>${esc(s.name)}</b><p class="small muted">${{ 3: 'Владелец', 2: 'Менеджер', 1: 'Наблюдатель' }[s.role]} · тариф владельца: ${['Бесплатно', 'PRO', 'Для бизнеса'][s.level]}</p><div class="workspace-actions">${[
                 ['Импорт CSV / XML / YML', 'openCatalogImport'],
                 ['Брендированная витрина', 'openStorefrontSettings'],
                 ['Команда и показатели', 'openShopTeam'],
@@ -29,9 +29,30 @@ function openBusinessHub() {
     }
   );
 }
-function openLegacyBusinessPlansV35(...args) {
-  return sellerScreen153('openLegacyBusinessPlansV35', args);
+/* ГИММИ 164.3.70 (аудит, п. 238): одна страница «Тарифы» (tariffs-v164.js); заказы, оплата, цены владельца и набор
+   для индивидуального договора — в tariff-builder-v35.js. Оба файла загружаются при первом открытии. */
+async function tariffScreen(file, name, args) {
+  if (!requireAuth()) return;
+  const actor = user.id;
+  try {
+    await gimmiCore.lazy(file);
+  } catch {
+    return toast('Проверь соединение и открой раздел ещё раз.');
+  }
+  if (user?.id === actor) return window[name](...args);
 }
+function openBusinessPlans(...args) {
+  return tariffScreen('tariffs-v164.js', 'gimmiTariffs', args);
+}
+for (const name of ['openTariffOrderV35', 'openTariffOwnerV35', 'openTariffBuilderV35'])
+  window[name] = (...args) => tariffScreen('tariff-builder-v35.js', name, args);
+if (/[?&]payment_order=/.test(location.search))
+  document.addEventListener('DOMContentLoaded', () =>
+    gimmiCore
+      .lazy('tariff-builder-v35.js')
+      .then(() => paymentReturnV35())
+      .catch(e => gimmiCore.report('payment_return', 'business-tools', e))
+  );
 function openPlanRequests(...args) {
   return sellerScreen153('openPlanRequests', args);
 }
