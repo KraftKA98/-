@@ -55,8 +55,7 @@ function fullProfileMenuV36(btn) {
       ['Сообщества', 'openCommunities()']
     ]) +
     group('⭐ Тарифы', [
-      ['🧩 Собрать свой тариф', 'openBusinessPlans()'],
-      ['📜 История PRO', 'openProHistoryV193()']
+      ['Тарифы и мои заказы', 'openBusinessPlans()']
     ]) +
     group('⚙️ Настройки и безопасность', [
       ['✏️ Редактировать профиль', 'openEditProfile()'],

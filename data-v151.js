@@ -85,7 +85,8 @@
     gimmi_safety_v151: new Set(['mine', 'chat_rules']),
     /* ГИММИ 158 (AUDIT-025): прошлые исходы продавцов в карточке желания запрашивали два слоя подряд. */
     hochu_outcomes_v33: new Set(['prior']),
-    gimmi_choice_reason_v156: new Set(['seller'])
+    gimmi_choice_reason_v156: new Set(['seller']),
+    gimmi_tariffs: new Set(['page'])
   };
   const readAction = (name, action) => !!(action && Object.prototype.hasOwnProperty.call(READ_ACTIONS, name) && READ_ACTIONS[name].has(action));
   /* Изменение таблицы затрагивает и производные теги. */

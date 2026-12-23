@@ -2,7 +2,6 @@
 (() => {
   const root = document.documentElement;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const store = {
     get(key) { try { return localStorage.getItem(key); } catch { return null; } },
     set(key, value) { try { localStorage.setItem(key, value); } catch { /* хранилище недоступно */ } }
@@ -24,9 +23,6 @@
       button.textContent = on ? 'Отключить анимации' : 'Включить анимации';
       button.setAttribute('aria-pressed', String(!on));
     }
-    const story = document.getElementById('storyV64');
-    if (story && !on) { story.dataset.step = '4'; story.style.setProperty('--p', '1'); }
-    if (on) updateStory();
   }
   window.toggleMotionV64 = () => { store.set('gimi-motion-v64', motionOn() ? 'off' : 'on'); applyMotion(); };
   reducedQuery.addEventListener?.('change', applyMotion);
@@ -115,23 +111,7 @@
     }
   }
 
-  /* ---------- История при прокрутке ---------- */
-  let storyFrame = 0;
-  function updateStory() {
-    storyFrame = 0;
-    const story = document.getElementById('storyV64');
-    if (!story || !motionOn() || !story.offsetParent) return;
-    const rect = story.getBoundingClientRect();
-    const travel = rect.height - innerHeight;
-    const progress = travel > 0 ? clamp((74 - rect.top) / travel, 0, 1) : 0;
-    story.style.setProperty('--p', progress.toFixed(3));
-    const step = String(Math.min(4, Math.floor(progress * 4.2) + 1));
-    if (story.dataset.step !== step) story.dataset.step = step;
-    const inner = document.querySelector('.stage-inner-v64');
-    if (inner && scrollY < innerHeight) inner.style.setProperty('--sy', (scrollY * .12).toFixed(1));
-  }
-  addEventListener('scroll', () => { if (!storyFrame) storyFrame = requestAnimationFrame(updateStory); }, { passive: true });
-  addEventListener('resize', () => { if (!storyFrame) storyFrame = requestAnimationFrame(updateStory); placeIndicator(); });
+  addEventListener('resize', () => requestAnimationFrame(placeIndicator));
 
   /* ---------- Появление карточек при прокрутке ---------- */
   const revealSelector = '.social-feed>.card,#catalogRequests>.card,#crowdList>.card,.home-path-v32,.cat,.seller-entry-v35,#activityContent>.card,#directChatListV237>.card,#chatList>.card';
@@ -328,7 +308,6 @@
     syncUi();
     new MutationObserver(() => { if (!syncTimer) syncTimer = setTimeout(syncUi, 120); }).observe(document.querySelector('.app'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
     document.fonts?.ready.then(placeIndicator);
-    updateStory();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

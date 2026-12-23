@@ -1,36 +1,4 @@
 // Loaded once on first use. Synchronous subroutines stay synchronous once installed.
-function openLegacyBusinessPlansV35Impl153() {
-  const products = [
-    ['Индекс спроса PRO', '990–2 990 ₽/мес.'],
-    ['Интеграция магазина', '1 990–7 990 ₽/мес.'],
-    ['Автопродавец AI', '1 490–4 990 ₽/мес. + лимиты'],
-    ['Квалифицированные заявки', '30–300 ₽ за заявку'],
-    ['Регулярные клиенты PRO', '990–2 490 ₽/мес.'],
-    ['Спонсируемые предложения', 'от 99 ₽ за кампанию'],
-    ['Магазин PRO', '790–2 990 ₽/мес.'],
-    ['Расширенный мониторинг', '390–990 ₽/мес.'],
-    ['Отчёты для производителей', 'от 4 990 ₽ за отчёт'],
-    ['ГИММИ API для бизнеса', 'от 2 990 ₽/мес.'],
-    ['Командный кабинет', 'от 1 490 ₽/мес.']
-  ];
-  return growthView(
-    'Тарифы и платные продукты',
-    () => socialRpc('plans'),
-    s =>
-      `<p class="notice">Цены ниже — стартовые гипотезы со скриншотов, а не действующее списание. Оплата и автопродление не подключены. Бесплатные желания, чаты, сделки и ранее доступные инструменты сохраняются.</p><div class="plan-grid">${[
-        ['Free', 0, 'Базовый поиск, социальные функции, сделки'],
-        ['PRO', 990, 'Расширенная аналитика, ИИ-попытки, витрина, мониторинг'],
-        ['Business', 3990, 'Команда, квалифицированные заявки, бизнес-аналитика API']
-      ]
-        .map(
-          ([name, price, body], i) =>
-            `<article class="card"><h3>${name}</h3><b>${money(price)}${price ? '/мес.' : ''}</b><p>${esc(body)}</p>${s.level === i ? '<span class="chip green">Твой доступ</span>' : ''}</article>`
-        )
-        .join(
-          ''
-        )}</div><form onsubmit="socialMutate(event,'plan_request',f=>({plan:f.get('plan'),note:f.get('note')}),()=>{toast('Запрос отправлен владельцу площадки, деньги не списывались');openBusinessHub()})"><select class="field" name="plan"><option value="pro">Запросить PRO</option><option value="business">Запросить Business</option></select>${growthField('Пожелания к подключению', 'note', 'textarea', 'maxlength="500"')}${growthAlert()}<button class="btn block" type="submit">Запросить доступ без оплаты</button></form><h3>Продукты и ориентиры цен</h3>${products.map(([title, price]) => `<article class="card"><b>${title}</b><p class="small muted">${price} · предложение к согласованию</p></article>`).join('')}`
-  );
-}
 function openPlanRequestsImpl153() {
   return growthView(
     'Запросы тарифов · владелец площадки',
@@ -296,7 +264,7 @@ async function openLicenseHistoryImpl153() {
       'История PRO / Business',
       () => Promise.resolve({ plan, events }),
       s =>
-        `<p class="notice small">Текущий доступ: ${['Free', 'PRO', 'Business'][s.plan.level]}. Это выдача доступа владельцем площадки, а не подтверждение банковской оплаты.</p>${s.events.map(e => `<article class="card"><b>${esc(e.plan)}</b><p>До ${esc(new Date(e.valid_until).toLocaleString('ru-RU'))}</p><p class="qa-text">${esc(e.reason)}</p><p class="small muted">${esc(new Date(e.created_at).toLocaleString('ru-RU'))}</p></article>`).join('')}`
+        `<p class="notice small">Текущий доступ: ${['Бесплатно', 'PRO', 'Для бизнеса'][s.plan.level]}. Это выдача доступа владельцем площадки, а не подтверждение банковской оплаты.</p>${s.events.map(e => `<article class="card"><b>${esc(e.plan)}</b><p>До ${esc(new Date(e.valid_until).toLocaleString('ru-RU'))}</p><p class="qa-text">${esc(e.reason)}</p><p class="small muted">${esc(new Date(e.created_at).toLocaleString('ru-RU'))}</p></article>`).join('')}`
     );
   } catch (e) {
     toast(workspaceError(e));

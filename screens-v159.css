@@ -204,7 +204,7 @@
   .header-want-v64{display:none}
   html[data-hide-social-v66] .bottom .nav[data-page="social"],html[data-hide-social-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="navigate('social')"],[onclick*="openSocialDiscussion"],[onclick*="openCommunities"],[onclick*="openSocialProfile"]){display:none}
   html[data-hide-calls-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="startCallV38"],[onclick*="openCallHistoryV38"],[onclick*="openCallPreferencesV38"],[onclick*="openAttentionCallsV53"],[onclick*="startChosenCallV40"],[onclick*="toggleCallChoiceV40"]){display:none}
-  html[data-hide-tariffs-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="openProPlansV19"],[onclick*="openTariffBuilderV35"],[onclick*="openTariffAccessV35"],[onclick*="openProHistoryV193"],[onclick*="openProDemandAnalyticsV191"],[onclick*="openProSmartAlertsV192"],[onclick*="openBuyerSubscriptionV58"],[onclick*="openLegacyBusinessPlansV35"]){display:none}
+  html[data-hide-tariffs-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="openProPlansV19"],[onclick*="openProHistoryV193"],[onclick*="openProDemandAnalyticsV191"],[onclick*="openProSmartAlertsV192"],[onclick*="openBuyerSubscriptionV58"]){display:none}
   /* Шапка */
   #headerProfileV43[data-me-v77]:not([data-me-v77="guest"]){padding:0}
   /* Карточка: главное действие */
@@ -534,4 +534,29 @@
   .pdocs-group-v164 a:focus-visible{outline:2px solid var(--g-green);outline-offset:2px;border-radius:var(--g-radius-sm,10px)}
   @media (prefers-reduced-motion:reduce){.pdocs-go-v164{transition:none}}
   html[data-motion-v64=off] .pdocs-go-v164{transition:none}
+}
+
+/* ===== «Путь желания» на первом экране компьютера ===== */
+/* 164.3.69 (аудит, п. 036): вместо коллажа справа от поля — сцена, которая показывает, как работает сервис. До 1024 px — всё как раньше. */
+@layer screens{
+  .wf-hero-v164{display:none}
+  @media(min-width:761px){.bottom .nav{white-space:nowrap}} /* «Мои дела» в шапке — в одну строку и на 1024 px */
+  /* До 1024 px вместо сцены — три шага одной строкой под полем и ссылка на тот же пример. */
+  .wf-short-v164{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;max-width:600px;margin-top:10px;font-size:var(--fs-14,14px);color:var(--g-muted)}
+  .wf-short-v164 ol{display:flex;margin:0;padding:0;list-style:none;font-weight:600;white-space:nowrap}
+  .wf-short-v164 li+li::before{content:"→";margin:0 6px;color:var(--g-sage)}
+  .wf-short-v164 .g-link{min-height:44px}
+  @media(min-width:1024px){
+    .hero-v64>.stage-v64,.wf-short-v164{display:none}
+    .wf-hero-v164 .wf-tag-v157.win{border-color:var(--g-green)}
+    .wf-hero-v164{display:grid;gap:10px;min-width:0;padding:20px 22px 14px;border:1px solid var(--g-line);border-radius:var(--g-radius-lg,20px);background:linear-gradient(180deg,var(--g-milk),var(--g-bg));color:var(--g-ink);box-shadow:var(--shadow-2)}
+    .wf-hero-v164 .wf-stage-v157{height:350px}
+    .wf-hero-v164.still .wf-seg-v157{visibility:hidden}
+    /* В раскрытом блоке остаётся текст: о чём речь — слева, шаги — справа */
+    .hero-v64 .wf-card-v157{display:block}
+    .wf-card-v157>.wf-left-v157{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:0 44px}
+    .wf-card-v157>.wf-left-v157>*{grid-column:1}
+    .wf-card-v157>.wf-left-v157>.wf-steps-v157{grid-column:2;grid-row:1/-1}
+    .wf-panel-v157 .wf-demo-v157{display:none}
+  }
 }
