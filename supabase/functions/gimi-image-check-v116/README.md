@@ -21,8 +21,8 @@
 ## Порядок включения
 1. Применить миграцию `supabase/migrations/20261212120000_gimi_image_check_v116.sql` (флаг `required` по умолчанию выключен — поведение прежнее).
 2. Выложить функцию `gimi-image-check-v116` (проверка JWT выполняется внутри функции).
-3. В `config.js` поставить `imageCheck: true`, собрать и выложить сайт. Проверить загрузку фото в желании и предложении.
-4. Не сделано. Когда все клиенты обновились и загрузка фото проверена владельцем: `update gimi_private.image_check_config_v116 set required = true;`
+3. Собрать и выложить сайт. С версии 133 проверка на сайте обязательна и настройкой не выключается (настройка `imageCheck` убрана в 164.3.81): без ответа функции фото не прикрепляется.
+4. Когда все клиенты обновились и загрузка фото проверена владельцем: `update gimi_private.image_check_config_v116 set required = true;`
 
 ## Откат
-`update gimi_private.image_check_config_v116 set required = false;` → `imageCheck: false` в `config.js` → при необходимости `supabase/rollback/20261212120000_gimi_image_check_v116_rollback.sql`.
+`update gimi_private.image_check_config_v116 set required = false;` → при необходимости `supabase/rollback/20261212120000_gimi_image_check_v116_rollback.sql`.

@@ -223,7 +223,9 @@
   .avail-overdue-v119{margin-top:8px}
   /* Чат: ответить на несколько */
   .multi-on-v125 .message-actions-v54,.multi-on-v125 .chat-new-v37{display:none}
-  .multi-on-v125 form.chat-composer,.multi-on-v125 .multi-start-v125,.multi-on-v125 [data-voice-start-v55]{display:none}
+  .multi-on-v125 form.chat-composer,.multi-on-v125 .multi-start-v125,.multi-on-v125 [data-voice-start-v55],.multi-on-v125 .chat-chips-v157{display:none}
+  /* Невысокий экран: пока выбирают сообщения, памятка и строка предложения уступают место переписке */
+  @media(max-height:640px){.multi-on-v125 .safe-v143,.multi-on-v125 .chat-pin-v157{display:none}}
   .multi-on-v125[data-multi-step-v125="edit"] .chat-scroll,.multi-on-v125[data-multi-step-v125="edit"] .chat-pins-v54,.multi-on-v125[data-multi-step-v125="edit"] .team-chat-list-v120,.multi-on-v125[data-multi-step-v125="edit"] .presence-v41,.multi-on-v125[data-multi-step-v125="edit"] .phone-contact-v39{display:none}
   /* Сохранённый спрос */
   .dm-saved-v151{color:var(--g-paper)}

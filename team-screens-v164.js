@@ -353,6 +353,8 @@
       error = host.querySelector('[data-team-error-v120]'),
       who = me();
     bindBack(host);
+    /* 164.3.81 (п. 094): «Ответить на несколько» с 153 подгружалась только в обычной переписке, и сотрудник её не видел. */
+    lazyScriptV138('multireply-v125.js').catch(e => gimmiCore.report('team-multi-reply', 'team-screens', e));
     let shown = '',
       pending = null;
     const stop = problem => {

@@ -10,7 +10,7 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const base = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres' };
 const env = { ...base, PGDATABASE: process.env.STAND_DB || 'gimi_v125' };
-const RB = process.env.STAND_DB_RB || 'gimi_v125_rb';
+const RB = process.env.STAND_DB_RB || (process.env.STAND_DB ? process.env.STAND_DB + '_rb' : 'gimi_v125_rb');
 const q = text => "'" + String(text).replace(/'/g, "''") + "'";
 const args = sql => ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql];
 const admin = sql => execFileSync('psql', args(sql), { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -279,6 +279,13 @@ admin(`insert into public.hochu_admins (user_id) values (${q(moder)}) on conflic
   // ───────────────────────── 12. Откат ─────────────────────────
   section('12. Откат на копии базы: схема до миграции и после отката совпадает');
   try {
+    /* В CI второй базы нет: копию делаем сами из базы этого теста и удаляем после проверки. */
+    if (process.env.STAND_DB && !process.env.STAND_DB_RB) {
+      const top = sql => execFileSync('psql', ['-X', '-q', '-c', sql], { env: { ...base, PGDATABASE: 'postgres' }, stdio: ['ignore', 'pipe', 'pipe'] });
+      top(`drop database if exists "${RB}"`);
+      top(`create database "${RB}" template "${process.env.STAND_DB}"`);
+      process.on('exit', () => top(`drop database if exists "${RB}"`));
+    }
     const envRb = { ...base, PGDATABASE: RB };
     const dump = () => execFileSync('pg_dump', ['-s', '--no-owner'], { env: envRb, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split('\n').filter(l => !/^\\(un)?restrict /.test(l)).join('\n');
     const file = f => execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(ROOT, f)], { env: envRb, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

@@ -6,12 +6,14 @@ const psql = sql => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STO
 const admin = psql;
 const as = uid => uid ? `set role authenticated; select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: uid }))}, false);` : 'set role anon;';
 const run = (uid, sql) => { try { return JSON.parse(psql(`${as(uid)} ${sql};`).split('\n').filter(Boolean).pop()); } catch (e) { return { error: String(e.stderr || e).replace(/^.*ERROR:\s*/s, '').split('\n')[0] }; } };
+const as_ = (uid, sql) => psql(`${as(uid)} ${sql};`).split('\n').filter(Boolean).pop();
 let passed = 0, failed = 0;
 const check = (name, ok, detail = '') => { if (ok) { passed += 1; console.log('  ok  ' + name); } else { failed += 1; console.log('FAIL  ' + name + ' — ' + JSON.stringify(detail).slice(0, 300)); } };
 admin('truncate gimi_same_private.links; delete from public.requests;');
-const user = name => admin(`insert into auth.users (id, email) values (gen_random_uuid(), ${q('same-' + name + '-' + Date.now() + '@test.local')}) returning id`);
+const user = name => { const id = admin(`insert into auth.users (id, email) values (gen_random_uuid(), ${q('same-' + name + '-' + Date.now() + '@test.local')}) returning id`); admin(`insert into public.profiles (id, display_name, city) values (${q(id)}, ${q('Тест ' + name)}, 'Екатеринбург') on conflict (id) do nothing`); return id; };
 const [author, b1, b2, b3, b4] = ['a', 'b1', 'b2', 'b3', 'b4'].map(user);
-const wish = (uid, title, city = 'Екатеринбург', extra = '') => admin(`insert into public.requests (buyer_id, title, category, city, budget${extra ? ', ' + extra.split('=')[0] : ''}) values (${q(uid)}, ${q(title)}, 'Мебель', ${q(city)}, 45000${extra ? ', ' + extra.split('=')[1] : ''}) returning id`);
+const wish = (uid, title, city = 'Екатеринбург', extra = '') => as_(uid, `insert into public.requests (buyer_id, title, category, city, budget${extra ? ', ' + extra.split('=')[0] : ''}) values (${q(uid)}, ${q(title)}, 'Мебель', ${q(city)}, 45000${extra ? ', ' + extra.split('=')[1] : ''}) returning id`);
+/* Желание создаёт сам покупатель: без входа база запись не принимает. */
 const link = (uid, request, source) => run(uid, `select public.gimi_same_link_v108(${q(request)}::uuid, ${q(source)}::uuid)`);
 const counts = (uid, ...ids) => run(uid, `select public.gimi_same_counts_v108(array[${ids.map(id => q(id) + '::uuid').join(',')}])`);
 const n = (id, uid = null) => counts(uid, id)[id]?.n || 0;
@@ -44,7 +46,7 @@ admin(`update public.requests set status = 'closed' where id = ${q(src)}`);
 check('исходное желание закрыли: производные запросы живы и считаются между собой', admin(`select count(*) from public.requests where id in (${q(w2)}, ${q(w3)}) and status = 'open'`) === '2' && counts(null, w2)[w2].n === 2 && counts(null, src)[src] === undefined);
 admin(`delete from public.requests where id = ${q(src)}`);
 check('исходное желание удалили: производные и их группа сохраняются', counts(null, w2)[w2].n === 2 && admin('select count(*) from gimi_same_private.links') === '5');
-admin(`insert into public.requests (id, buyer_id, title, category, city, budget, created_at) values (gen_random_uuid(), ${q(b4)}, 'Старое желание', 'Мебель', 'Екатеринбург', 1, now() - interval '2 hours')`);
+admin(`set session_replication_role = replica; insert into public.requests (id, buyer_id, title, category, city, budget, created_at) values (gen_random_uuid(), ${q(b4)}, 'Старое желание', 'Мебель', 'Екатеринбург', 1, now() - interval '2 hours')`);
 check('старое желание задним числом не привязать', link(b4, admin(`select id from public.requests where title = 'Старое желание'`), w2).linked === false);
 check('ответ счётчика — только числа, без покупателей', !/buyer|title|[0-9a-f-]{36}":\s*"[^n]/.test(JSON.stringify(counts(null, w2)).replace(/"[0-9a-f-]{36}"/g, '"id"')) && Object.keys(counts(null, w2)[w2]).sort().join() === 'derived,n');
 check('таблица связей закрыта от браузера', /permission denied/.test(run(b1, 'select to_jsonb(count(*)) from gimi_same_private.links').error || ''));

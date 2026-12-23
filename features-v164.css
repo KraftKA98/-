@@ -1138,7 +1138,7 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .chat-input-row-v137 .dm-attachment-row{display:block;position:relative;width:44px;min-height:44px;margin:0;padding:0;flex:none}
 .chat-input-row-v137 .dm-attachment-row label{display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;padding:0;margin:0;border-radius:var(--g-radius-md,14px);background:var(--g-soft);font-size:22px;cursor:pointer}
 .chat-input-row-v137 .dm-attachment-row label:focus-within{outline:2px solid #1b7f8c;outline-offset:2px}
-.chat-input-row-v137 .dm-attachment-row input{position:absolute;inset:0;opacity:0;width:44px;height:44px;cursor:pointer}
+.chat-input-row-v137 .dm-attachment-row input{display:block;position:absolute;inset:0;opacity:0;width:44px;height:44px;cursor:pointer}
 .chat-modal .chat-input-row-v137 textarea.field{font-size:16px;min-height:44px;height:44px;max-height:min(160px,24dvh);padding:10px;line-height:1.4;margin:0;min-width:0;overflow-y:auto}
 .chat-modal .chat-input-row-v137>button{width:44px;min-width:44px;min-height:44px;margin:0;padding:8px;align-self:end}
 .chat-modal .attachment-preview-v54{width:100%;min-width:0;margin:0;padding:6px 8px;gap:8px}
@@ -1149,11 +1149,11 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .chat-modal .chat-retry-v137{min-height:44px;align-self:flex-start;order:20}
 .chat-modal .voice-panel-v55,.chat-modal .reply-draft-v54,.chat-modal .attachment-preview-v54{flex:none}
 .chat-modal .chat-composer>.upload-tray-v127{flex:0 0 auto}
-.chat-modal .upload-item-v127{grid-template-columns:40px minmax(0,1fr) 44px;gap:4px 8px;padding:6px 8px;font-size:var(--fs-13);align-items:center}
+.chat-modal .upload-item-v127{grid-template-columns:40px minmax(0,1fr) auto;gap:4px 8px;padding:6px 8px;font-size:var(--fs-13);align-items:center}
 .chat-modal .upload-thumb-v127{width:40px;height:40px;grid-row:1;align-self:start}
 .chat-modal .upload-actions-v127{grid-column:3;grid-row:1;flex-direction:column;gap:4px}
 .chat-modal .upload-name-v127{-webkit-line-clamp:1}
-.chat-modal .upload-item-v127[data-upload-state-v127="waiting"] .upload-reason-v127,.chat-modal .upload-item-v127[data-upload-state-v127="ready"] .upload-reason-v127{display:none}
+.chat-modal .upload-reason-v127[data-upload-hint]{display:none}
 .chat-modal .upload-tray-v127 button.upload-act-v127[data-upload-act-v127="remove"]{padding:6px;font-size:22px}
 .chat-modal .chat{min-height:0}
 .voice-play-v137:focus-visible,.voice-seek-v137:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px}

@@ -48,7 +48,8 @@ console.log('Б. Встречи, места и аванс (gimi_test, серве
   const t = act(org, 'propose', terms(333.33)); check('дробная цена 333,33 ₽: принята или отклонена предсказуемо', true, t.error || 'принята');
   const st = admin(`select status from gimi_meet_private.meets where id=${q(meet.id)}`);
   if (st === 'gathering') { const pid = admin(`select id from gimi_meet_private.proposals where meet_id=${q(meet.id)} limit 1`); if (pid) act(org, 'accept', { id: meet.id, proposal_id: pid }); }
-  const consent = { adult: true, rules: true, rules_version: admin(`select value from gimi_meet_private.config where key='rules_version'`).replace(/"/g, '') };
+  admin(`insert into gimi_meet_private.config (key, value) values ('rules_version', '2026-12-03'), ('pay_mode', 'test') on conflict (key) do update set value = excluded.value`); // только стенд: имитация оплаты, на сайте оплата выключена
+  const consent = { adult: true, rules: true, rules_version: admin(`select gimi_meet_private.setting('rules_version')`).replace(/"/g, '') };
   const pay = act(p1, 'pay_start', { id: meet.id, ...consent, amount: -2, deposit: 1, price: 0 });
   const row = admin(`select amount from gimi_meet_private.payments where meet_id=${q(meet.id)} and user_id=${q(p1)}`);
   check('аванс считает сервер: подставленные клиентом amount=−2, deposit=1, price=0 не влияют', !pay.error && row === '100.00' || row === '99.999' || /^(100|99\.99|100\.0+)$/.test(row), { ответ: pay.error || pay.result, сумма_в_базе: row, ожидалось: '30% от 333,33 = 100' });
@@ -60,3 +61,4 @@ console.log('Б. Встречи, места и аванс (gimi_test, серве
   check('бесплатная встреча (цена 0): нулевой платёж не создаётся', frow === '0' || admin(`select count(*) from gimi_meet_private.payments where meet_id=${q(free.id)} and amount <= 0`) === '0', { условия: ft.error || 'приняты', запись: fpay.error || fpay.result, платежей: frow });
 }
 console.log(`\nИтого: пройдено ${passed}, не пройдено ${failed}` + (bad.length ? '\nНе пройдено: ' + bad.join('; ') : ''));
+process.exit(failed ? 1 : 0);

@@ -32,7 +32,8 @@ const day = k => one(`select (gimi_v119_private.today() + (${k}))::text`);
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 /* Ожидаемый текст срока считаем здесь независимо от кода сайта. */
 const ru = (from, to) => { const [ay, am, ad] = from.split('-').map(Number); if (!to || to === from) return `${ad} ${MONTHS[am - 1]} ${ay}`; const [by, bm, bd] = to.split('-').map(Number); if (ay === by && am === bm) return `${ad}–${bd} ${MONTHS[bm - 1]} ${by}`; if (ay === by) return `${ad} ${MONTHS[am - 1]} — ${bd} ${MONTHS[bm - 1]} ${by}`; return `${ad} ${MONTHS[am - 1]} ${ay} — ${bd} ${MONTHS[bm - 1]} ${by}`; };
-const closeAll = page => page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); });
+/* Закрытие окна возвращает запись истории (history.back): дождаться его, иначе следующая перезагрузка страницы прерывается. */
+const closeAll = async page => { await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); }); await page.waitForFunction(() => !history.state?.gimiBackV63, null, { timeout: 3000 }).catch(() => {}); };
 const openWish = async (page, id, wait = 2200) => { await closeAll(page); await page.evaluate(id => showRequest(id), id); await page.waitForTimeout(wait); };
 const activity = async (page, wait = 1800) => { await closeAll(page); await page.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); }); await page.waitForTimeout(wait); };
 const reload = async page => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(1800); };

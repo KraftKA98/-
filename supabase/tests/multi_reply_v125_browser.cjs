@@ -406,11 +406,12 @@ async function fallback(browser, mode) {
   const server = await S.serve(PORT, BASE), browser = await chromium.launch();
   try {
     const modes = [{ tag: 'телефон 390', pre: 'm' }, { tag: 'телефон 320', pre: 's', context: { viewport: { width: 320, height: 568 } } }, { tag: 'телефон 430', pre: 'l', context: { viewport: { width: 430, height: 932 } } }, { tag: 'компьютер', pre: 'd', desktop: true }]
-      .filter(m => !process.env.MODE || process.env.MODE.split(',').includes(m.pre));
+      // По умолчанию телефон 390 (в CI); все размеры — MODE=all, выборочно — MODE=s,l
+      .filter(m => process.env.MODE === 'all' || (process.env.MODE || 'm').split(',').includes(m.pre));
     for (const mode of modes) {
       for (const [key, run] of [['1', flow], ['2', staff], ['3', fallback]]) {
         if (!ONLY.includes(key)) continue;
-        try { await run(browser, mode); } catch (e) { failed++; console.log(`FAIL  сценарий ${key} прерван (${mode.tag}) — ` + (e.stack || e.message).split('\n').slice(0, 4).join(' | ')); }
+        try { await run(browser, mode); } catch (e) { failed++; console.log(`FAIL  сценарий ${key} прерван (${mode.tag}) — ` + (e.stack || e.message).split('\n').slice(0, 16).join(' | ')); }
       }
     }
   } catch (e) { failed++; console.log('FAIL  прогон прерван — ' + (e.stack || e.message).split('\n').slice(0, 4).join(' | ')); }

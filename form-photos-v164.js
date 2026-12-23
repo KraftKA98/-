@@ -100,7 +100,9 @@ function renderOfferPhotosV54(form) {
     host = document.createElement('div');
     host.dataset.offerPhotoPreviewV54 = '';
     host.className = 'offer-photo-preview-v54';
-    form.querySelector('[name=photos]').insertAdjacentElement('afterend', host);
+    /* Рядом с полем, а не внутри его подписи: прозрачное поле файла закрывало кнопки «Убрать» и «Повторить» (с 164.3.23). */
+    const field = form.querySelector('[name=photos]');
+    (field.closest('.g-file') || field).insertAdjacentElement('afterend', host);
   }
   host.innerHTML = state.files
     .map(
