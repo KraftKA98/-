@@ -280,7 +280,7 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 /* ===== first-wish-v113 ===== */
 /* Гимми 113 — пояснение о черновике на экране входа */
 .auth-draft-v113{margin:-4px 0 14px;font-size:14px;line-height:1.4;color:var(--muted,#6b7468)}
-#modal .auth-lead-v65[data-first-wish-v113]{overflow-wrap:anywhere}
+#modal .auth-lead-v65{overflow-wrap:anywhere}
 
 /* ===== phone-auth-v114 ===== */
 /* Гимми 114 — вкладка «По телефону» в окне входа */
@@ -457,7 +457,6 @@ input[data-money-v121][aria-invalid=true]{border-color:var(--g-danger);box-shado
 .guest-ask-v121 p{margin:0 0 8px;font-size:14px;line-height:1.4}
 .guest-ask-v121 .draft-actions-v52{margin:0}
 .guest-ask-v121 .btn,.guest-ask-v121 .mini-link{min-height:44px}
-.draft-conflict-v121 .btn{margin-top:8px;white-space:normal;height:auto;min-height:47px}
 .auth-draft-v121{overflow-wrap:anywhere}
 
 /* ---------- Статусы ожидания, первый экран карточки, причины недоступных действий ---------- */

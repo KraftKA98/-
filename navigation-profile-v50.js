@@ -32,7 +32,8 @@ function pageViewV50(page) {
   const tab = typeof activityMode !== 'undefined' ? activityMode : 'requests',
     archive = activityArchiveV34,
     offset = activityPageV34,
-    role = activityRoleV34;
+    role = activityRoleV34,
+    drafts = gimmiDrafts.view.open;
   return {
     key: 'page:' + page,
     modal: false,
@@ -43,6 +44,7 @@ function pageViewV50(page) {
         activityArchiveV34 = archive;
         activityPageV34 = offset;
         activityRoleV34 = role;
+        gimmiDrafts.view.open = drafts;
       }
       navigate(page);
     }

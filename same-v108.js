@@ -121,13 +121,11 @@
   if (typeof createRequest === 'function') createRequest = linkAfter(createRequest);
 
   /* Если человек восстановил свой старый черновик поверх подставленного — это уже не «такое же», связь не ставим. */
-  if (typeof restoreLocalDraftV52 === 'function') {
-    const baseRestore = restoreLocalDraftV52;
-    restoreLocalDraftV52 = function (binding, kind) {
-      if (kind === 'wish' && binding?.state?.sameSourceV108) { delete binding.state.sameSourceV108; binding.form?.querySelectorAll('[data-same-note-v108],[data-same-hint-v108]').forEach(node => node.remove()); }
-      return baseRestore.apply(this, arguments);
-    };
-  }
+  gimmiCore.hooks.on('draft:restore', ({ kind, form, state }) => {
+    if (kind !== 'wish' || !state.sameSourceV108) return;
+    delete state.sameSourceV108;
+    form.querySelectorAll('[data-same-note-v108],[data-same-hint-v108]').forEach(node => node.remove());
+  }, { module: 'same-v108' });
 
   /* Пометка для продавцов: «3 покупателя ищут похожее в Екатеринбурге». */
   const cache = new Map();

@@ -23,7 +23,7 @@ function clearCrowdDraftV43() {
   const d = crowdDraftV43;
   if (!d) return true;
   if (d.busy) return false;
-  if (typeof flushLocalDraftV52 === 'function') flushLocalDraftV52('crowd');
+  gimmiDrafts.save('crowd');
   crowdDraftV43 = null;
   for (const p of d.photos) URL.revokeObjectURL(p.url);
   if (!d.published && d.photos.some(p => p.path))
@@ -55,7 +55,7 @@ function addCrowdPhotosV43(input) {
 }
 function renderCrowdDraftV43() {
   const host = $('crowdPhotoDraftV43');
-  if (typeof flushLocalDraftV52 === 'function') flushLocalDraftV52('crowd');
+  gimmiDrafts.save('crowd');
   if (host)
     host.innerHTML = (crowdDraftV43?.photos || [])
       .map(
@@ -128,7 +128,7 @@ async function submitCrowdV43(event) {
     const result = await crowdRpcV43('create', payload);
     if (crowdDraftV43 !== d || !accountCurrentV29(d.stamp)) return;
     d.published = true;
-    if (typeof deleteLocalDraftV52 === 'function') deleteLocalDraftV52('crowd', user.id);
+    gimmiDrafts.remove('crowd', user.id, d.token);
     d.busy = false;
     closeModal();
     navigate('activity');

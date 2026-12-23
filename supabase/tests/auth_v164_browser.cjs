@@ -26,7 +26,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     {
       const { st, p } = await start({ context: { viewport: { width: 390, height: 844 } } });
       const subs = await p.evaluate(() => ['auth:opened', 'auth:submit', 'auth:done'].map(k => gimmiCore.hooks.count(k)));
-      check('модули входа — подписчики: после открытия 5, перед отправкой 2, после входа 3', subs.join() === '5,2,3', subs);
+      check('модули входа — подписчики: после открытия 4, перед отправкой 2, после входа 2', subs.join() === '4,2,2', subs);
       // Окно готово сразу, без дорисовки следующими кадрами.
       const now = await p.evaluate(() => { openAuth(); const f = document.querySelector('#modal form.auth-form-v65'); return { tabs: [...f.querySelectorAll('[role=tab]')].map(t => t.textContent + ':' + t.getAttribute('aria-selected')), title: document.querySelector('#modal h2').textContent, fresh: getComputedStyle(f.querySelector('.auth-new-v65')).display }; });
       check('окно сразу целиком: три вкладки, выбрана «Вход», регистрация скрыта', now.tabs.join() === 'Вход:true,Регистрация:false,По телефону:false' && now.title === 'Вход в ГИММИ' && now.fresh === 'none', now);

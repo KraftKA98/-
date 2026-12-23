@@ -61,8 +61,7 @@
       const button=event.currentTarget;
       button.disabled=true;
       try {
-        for(const type of ['wish','crowd']) flushLocalDraftV52(type);
-        if (!await window.gimmiDrafts.flush()) return;
+        if (!await gimmiDrafts.flush()) return;
         if (typeof socialFlushDraft==='function') await Promise.race([socialFlushDraft(),new Promise(r=>setTimeout(r,2000))]);
         if (document.querySelector('#overlay.show') && !confirm('Открыто окно. Несохранённые изменения могут потеряться. Обновить страницу?')) return;
         location.reload();

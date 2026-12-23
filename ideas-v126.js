@@ -248,7 +248,10 @@
     const ready = typeof profile !== 'undefined' && profile && profile.id === expected;
     /* Черновик желания и возврат в карточку желания открываются первыми; идеи — после них. */
     if (document.visibilityState === 'hidden' || overlayOpen() || (!ready && tries < 16)) return again();
-    if (tries < 40 && ['gimi_first_wish_v113', 'gimi_same_return_v108', 'gimi_offer_return_v115'].some(waiting))
+    if (
+      tries < 40 &&
+      (gimmiDrafts.returning || ['gimi_same_return_v108', 'gimi_offer_return_v115'].some(waiting))
+    )
       return again();
     dropReturn();
     if (saved.kind === 'create') return openForm();

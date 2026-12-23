@@ -178,7 +178,7 @@ function validateWizardStepV59(form, step) {
 function wizardFingerprintV59(form) {
   const w = form.wizardV59;
   return JSON.stringify({
-    fields: draftFieldsV52(form),
+    fields: gimmiDrafts.fields(form),
     photos:
       w.kind === 'crowd' ? (crowdDraftV43?.photos || []).map(p => [p.file.name, p.file.size, p.file.lastModified]) : []
   });

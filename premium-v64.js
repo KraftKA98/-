@@ -28,27 +28,6 @@
   reducedQuery.addEventListener?.('change', applyMotion);
 
   /* ---------- Строка желания ---------- */
-  let pendingWish = '';
-  let pendingTimer = 0;
-  function openWish(title) {
-    const prefill = title ? { title } : {};
-    if (typeof user !== 'undefined' && !user && title) {
-      /* После входа откроем форму с уже введённым текстом. */
-      pendingWish = title;
-      clearInterval(pendingTimer);
-      let ticks = 0;
-      pendingTimer = setInterval(() => {
-        ticks += 1;
-        if (typeof user !== 'undefined' && user && pendingWish) {
-          const text = pendingWish;
-          pendingWish = '';
-          clearInterval(pendingTimer);
-          setTimeout(() => { if (!document.getElementById('overlay').classList.contains('show')) openRequest({ title: text }); }, 600);
-        } else if (ticks > 600) { pendingWish = ''; clearInterval(pendingTimer); }
-      }, 1000);
-    }
-    openRequest(prefill);
-  }
   window.submitWishBarV64 = event => {
     event.preventDefault();
     const input = document.getElementById('wishInputV64');
@@ -62,7 +41,7 @@
       input.focus();
       return false;
     }
-    openWish(text);
+    openRequest(text ? { title: text } : {});
     return false;
   };
   window.wishHintV64 = button => {
@@ -83,7 +62,7 @@
         return;
       }
     }
-    openWish('');
+    openRequest({});
   };
 
   /* CL2-PERF-05: бесконечные анимации первого экрана и бегущей строки замирают, когда их не видно. */

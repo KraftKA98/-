@@ -57,7 +57,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('на «Предложениях» фильтра черновиков нет', await p.evaluate(() => document.getElementById('draftViewToggleV59').hidden));
     await p.click('#tabRequests');
     await p.click('#draftViewToggleV59 button:nth-child(2)');
-    check('в черновиках вкладки остаются на месте', await p.evaluate(() => !document.querySelector('#activity .activity-tabs-v34').hidden && draftViewV59 === true));
+    check('в черновиках вкладки остаются на месте', await p.evaluate(() => !document.querySelector('#activity .activity-tabs-v34').hidden && gimmiDrafts.view.open === true));
     await p.click('#draftViewToggleV59 button:nth-child(1)');
 
     // UX-08: профиль — заголовки «Обо мне», «Настройки», «Помощь и сообщество»; «Удалить аккаунт» отдельно и красным.
