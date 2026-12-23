@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const root = new URL('../../', import.meta.url);
 const frames = [], shim = [];
-for (const f of readdirSync(root).filter(f => f.endsWith('.css') && !f.startsWith('bundle-') && !f.startsWith('type-'))) {
+for (const f of readdirSync(root).filter(f => f.endsWith('.css') && !f.startsWith('bundle-'))) {
   const text = readFileSync(new URL(f, root), 'utf8');
   for (const m of text.matchAll(/@keyframes\s+([\w-]+)/g)) if (/skel|shim/i.test(m[1])) frames.push(`${f}:${m[1]}`);
   if (f !== 'ui-kit-v159.css' && /animation:\s*[\w-]*(skel|shim)/i.test(text)) shim.push(f);

@@ -1,7 +1,0 @@
-/* Гимми 108 — «Хочу такое же» */
-.same-box-v108{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid #dfe4d6;min-width:0}
-.same-box-v108 p{margin:0;line-height:1.4}
-.same-count-v108{padding:8px 10px;border-radius:var(--g-radius-md,14px);background:var(--g-mist);color:var(--g-green-2);font-weight:600}
-.same-note-v108{margin:0 0 12px}
-.same-hint-v108{display:block;margin-top:6px;line-height:1.4}
-.same-badge-v108{display:inline-block;padding:2px 8px;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);color:var(--g-green-2);font-weight:600;white-space:normal}

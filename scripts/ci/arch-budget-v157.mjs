@@ -45,6 +45,8 @@ const now = {
   // ГИММИ 164.2 (аудит, п. 130): значение из данных не подставляется в строку кода обработчика — только через data-атрибут.
   escInHandlers: (index.match(/\son[a-z]+="[^"]{0,200}'\$\{esc\(/g) || []).length + count(/\son[a-z]+=\\?"[^"]{0,200}'\$\{esc\(/g),
   important: css.reduce((n, f) => n + (read(f).match(/!important/g) || []).length, 0),
+  // 164.3.67 (аудит, п. 027): файлов стилей у страницы — не больше (было 103).
+  cssFiles: (index.match(/<link rel="stylesheet"[^>]*href="\.\//g) || []).length,
   orphanModules: orphans.length,
   // ГИММИ 158 (AUDIT-129): новые счётчики — тоже только вниз.
   globalFunctions: declared.size,
@@ -58,7 +60,7 @@ const now = {
   helperCopies: sources.filter(([f]) => f !== 'core-helpers-v156.js').reduce((n, [, t]) => n + (strip(t).match(/(?:\bfunction\s+|\b(?:const|let|var)\s+)(?:rub|plural|money|ago|esc|uuid)\s*(?:\(|=\s*(?:async\s*)?(?:\(|[A-Za-z_$][\w$]*\s*=>|function\b))/g) || []).length, 0),
   // ГИММИ 159.3 (AUDIT-039, AUDIT-102): дизайн-система. Разные HEX-цвета, кегли вне шкалы и дробные, размеры шрифта в атрибутах style.
   distinctHex: new Set([...css.map(f => read(f)), index, ...js.map(f => read(f))].flatMap(t => (t.match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g) || []).map(h => h.toLowerCase()))).size,
-  fontSizeOffScale: [...css.filter(f => !/^type(-late)?-v156\.css$/.test(f)).map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + [...t.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].filter(m => +m[1] >= 13 && ![13, 14, 16, 18, 22, 28, 40, 56].includes(+m[1])).length, 0),
+  fontSizeOffScale: [...css.map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + [...t.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].filter(m => +m[1] >= 13 && ![13, 14, 16, 18, 22, 28, 40, 56].includes(+m[1])).length, 0),
   fontSizeFractional: [...css.map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + (t.match(/font-size:\s*\d+\.\d+px/g) || []).length, 0),
   inlineFontSize: [index, ...js.map(f => read(f))].reduce((n, t) => n + (t.match(/style=\\?["'][^"']*font-size/g) || []).length, 0),
   // Аудит, п. 103: число разных функций базы с номером версии в имени, которые вызывает клиент, не растёт.

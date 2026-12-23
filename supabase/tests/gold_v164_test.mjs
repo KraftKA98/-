@@ -3,19 +3,23 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const root = new URL('../../', import.meta.url);
+// 164.3.67 (п. 027): стили собраны в тематические файлы; место определяем по разделу «===== имя =====» внутри файла.
 const allowed = {
   'tokens-v156.css': 'определение токенов --g-amber и --g-turn',
-  'frame-v160.css': 'точка «твой шаг» у текущего шага пути',
-  'premium-v64.css': 'старая переменная --amber (только определение)',
-  'wishframe-v157.css': 'точка логотипа в анимации «Рамка желания»',
+  'frame-v160': 'точка «твой шаг» у текущего шага пути',
+  'premium-v64': 'старая переменная --amber (только определение)',
+  'wishframe-v157': 'точка логотипа в анимации «Рамка желания»',
 };
-const bad = [];
-for (const f of readdirSync(root).filter(f => f.endsWith('.css') && !f.startsWith('bundle-') && !f.startsWith('type-'))) {
-  const text = readFileSync(new URL(f, root), 'utf8');
-  const hits = (text.match(/#c9a25a|var\(--g-amber\)|var\(--amber[,)]/gi) || []).length;
-  if (hits && !allowed[f]) bad.push(`${f}: ${hits}`);
+const GOLD = /#c9a25a|var\(--g-amber[,)]|var\(--amber[,)]/gi;
+const bad = []; let frame = null;
+for (const f of readdirSync(root).filter(f => f.endsWith('.css') && !f.startsWith('bundle-'))) {
+  const parts = readFileSync(new URL(f, root), 'utf8').split(/\/\* ===== (.+?) ===== \*\//);
+  for (let i = 0; i < parts.length; i += 2) {
+    const place = i ? parts[i - 1] : f, hits = (parts[i].match(GOLD) || []).length;
+    if (place === 'wishframe-v157') frame = hits;
+    if (hits && !allowed[place]) bad.push(`${f} → ${place}: ${hits}`);
+  }
 }
 assert.deepEqual(bad, [], 'золото встречается вне логотипа и «твоего шага»: ' + bad.join('; '));
-const wf = readFileSync(new URL('wishframe-v157.css', root), 'utf8');
-assert.equal((wf.match(/#c9a25a|var\(--g-amber[,)]/gi) || []).length, 1, 'в «Рамке желания» золото — только точка');
+assert.equal(frame, 1, 'в «Рамке желания» золото — только точка');
 console.log('ok: золото только в логотипе и знаке «твой шаг»');

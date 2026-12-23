@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const root = new URL('../../', import.meta.url);
 const skip = new Set(['docs.css', 'seo.css', 'tokens-v156.css']); // отдельные страницы без токенов и сами токены
 const bad = [];
-for (const f of readdirSync(root).filter(f => f.endsWith('.css') && !f.startsWith('bundle-') && !f.startsWith('type-') && !skip.has(f))) {
+for (const f of readdirSync(root).filter(f => f.endsWith('.css') && !f.startsWith('bundle-') && !skip.has(f))) {
   const text = readFileSync(new URL(f, root), 'utf8');
   for (const m of text.matchAll(/transition(?:-duration)?\s*:([^;}]*)/g))
     for (const d of m[1].matchAll(/(?<![\w.-])(\d*\.?\d+)(ms|s)\b/g)) {

@@ -1,9 +1,0 @@
-/* ГИММИ v146: раздел «Алиса» в профиле */
-.alice-v146 .alice-steps-v146{margin:10px 0 14px;padding-left:22px;line-height:1.5}
-.alice-v146 .alice-code-v146{font-size:22px;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
-.alice-v146 #aliceNoteV146{min-height:1.3em;margin:6px 0 10px}
-.alice-links-v146{margin:18px 0 10px}
-.alice-links-v146 h3{margin:0 0 8px;font-size:16px}
-.alice-link-v146{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(0,0,0,.1)}
-.alice-link-v146 div{display:flex;flex-direction:column;gap:2px;min-width:0}
-.alice-link-v146 .btn{flex:none}

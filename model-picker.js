@@ -156,7 +156,7 @@ function syncModelDependents(input, reset = true) {
 let homeModelFilter = '';
 function modelFilterMarkup(category, brand, value = '', source = '') {
   if (!modelCategoryKind(category)) return '';
-  return `<label class="fieldset" style="display:block"><span class="fieldlabel">Модель</span><input class="field" name="filterModel" data-directory="model" data-category="${categoryEscape(category)}" maxlength="120" value="${categoryEscape(value)}" ${brand ? '' : 'disabled'} placeholder="${brand ? 'Выбери модель или введи свою' : 'Сначала выбери бренд'}" oninput="updateModelFilter(this,'${source}')"></label>`;
+  return `<label class="fieldset is-block"><span class="fieldlabel">Модель</span><input class="field" name="filterModel" data-directory="model" data-category="${categoryEscape(category)}" maxlength="120" value="${categoryEscape(value)}" ${brand ? '' : 'disabled'} placeholder="${brand ? 'Выбери модель или введи свою' : 'Сначала выбери бренд'}" oninput="updateModelFilter(this,'${source}')"></label>`;
 }
 function updateModelFilter(input, source) {
   if (source === 'home') {

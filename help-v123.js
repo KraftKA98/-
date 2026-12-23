@@ -323,9 +323,9 @@
         <div><dt>Версия сайта</dt><dd>${safe(version)}</dd></div></dl>
       <p class="small muted">Эти сведения приложатся к обращению сами. Переписка, документы, телефон и платёжные сведения не прикладываются — если они важны, опиши нужное своими словами.</p>
       <form data-help-form novalidate>
-        <label class="fieldset" style="display:block"><span class="fieldlabel">Тема</span><select class="field" name="topic" required>
+        <label class="fieldset is-block"><span class="fieldlabel">Тема</span><select class="field" name="topic" required>
           <option value="" ${draft.topic ? '' : 'selected'} disabled>Выбери тему</option>${topics.map(([value, title]) => `<option value="${safe(value)}" ${draft.topic === value ? 'selected' : ''}>${safe(title)}</option>`).join('')}</select></label>
-        <label class="fieldset" style="display:block"><span class="fieldlabel">Что произошло и какой результат нужен</span><textarea class="field" name="body" rows="5" minlength="${min}" maxlength="${max}" required placeholder="Опиши ситуацию своими словами"></textarea></label>
+        <label class="fieldset is-block"><span class="fieldlabel">Что произошло и какой результат нужен</span><textarea class="field" name="body" rows="5" minlength="${min}" maxlength="${max}" required placeholder="Опиши ситуацию своими словами"></textarea></label>
         <p class="small muted">Не отправляй пароли, коды из SMS, данные карты и документы. Черновик хранится только на этом устройстве.</p>
         <p class="notice" role="alert" data-help-error hidden></p>
         <button class="btn block" type="submit" data-main-action-v51>Отправить обращение</button>

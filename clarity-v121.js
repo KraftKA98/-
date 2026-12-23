@@ -243,7 +243,7 @@
     if (chip.dataset.stateV121 === s.key && chip.textContent === s.label && chip.dataset.tone === s.tone) return;
     chip.textContent = s.label; chip.dataset.stateV121 = s.key; chip.dataset.tone = s.tone; chip.classList.add('state-chip-v121'); chip.setAttribute('aria-label', chipLabel(s));
     const stage = gimmiCore.stageOf(s.key); if (stage) chip.insertAdjacentHTML('afterbegin', gimmiCore.statusMark(stage, s.who === 'you'));
-    /* ГИММИ 160 (концепция «Рамка»): этап и «чей шаг» — на саму карточку, для уголков рамки (frame-v160.css).
+    /* ГИММИ 160 (концепция «Рамка»): этап и «чей шаг» — на саму карточку, для уголков рамки (screens-v159.css).
        Атрибут на карточке, а не :has() по значку: так стили карточек ленты не пересчитываются на каждое изменение внутри. */
     const card = chip.closest('.g-wish');
     if (card) {

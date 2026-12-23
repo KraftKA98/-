@@ -258,7 +258,7 @@
     }
     const shops = new Set(list.map(c => c.shop_id));
     host.innerHTML = `<form data-team-form-v120 novalidate>
-        <label class="fieldset" style="display:block"><span class="fieldlabel">Сотрудник</span><select class="field" name="employee" required>
+        <label class="fieldset is-block"><span class="fieldlabel">Сотрудник</span><select class="field" name="employee" required>
           <option value="" ${a ? '' : 'selected'} disabled>Выбери менеджера</option>${list.map(c => `<option value="${safe(c.user_id)}|${safe(c.shop_id)}" ${a && a.employee_id === c.user_id && a.shop_id === c.shop_id ? 'selected' : ''}>${safe(c.name)}${shops.size > 1 ? ' · ' + safe(c.shop_name) : ''}</option>`).join('')}</select></label>
         <fieldset class="team-tasks-v120"><legend class="fieldlabel">Задачи — необязательно</legend>${TASKS.map(([key, title, hint]) => `<label class="team-task-v120"><input type="checkbox" name="task" value="${key}" ${a?.tasks?.includes(key) ? 'checked' : ''}><span><b>${title}</b><br><span class="small muted">${hint}</span></span></label>`).join('')}</fieldset>
         <p class="small muted">Покупатель увидит, кто ведёт его заказ. Сотрудник получит уведомление и доступ только к этой сделке и только к отмеченным задачам. Согласование условий, цена, отмена, возвраты и управление командой остаются у тебя; подтверждение получения и отзыв — у покупателя.</p>
@@ -365,7 +365,7 @@
             t => `<article class="card team-member-v120"><b>${safe(t.name)}</b><p class="small muted">${safe(roleName(t))} · ${safe(statusName(t))}${t.work_name && t.profile_name !== t.name ? ' · в профиле: ' + safe(t.profile_name) : ''}</p>
           ${
             owner && ['pending', 'active'].includes(t.status)
-              ? `<form data-team-member-v120="${safe(t.user_id)}" data-shop="${safe(t.shop_id)}"><label class="fieldset" style="display:block"><span class="fieldlabel">Рабочее имя для покупателей — необязательно</span><input class="field" name="work_name" maxlength="40" value="${safe(t.work_name || '')}" placeholder="${safe(t.profile_name)}"></label>
+              ? `<form data-team-member-v120="${safe(t.user_id)}" data-shop="${safe(t.shop_id)}"><label class="fieldset is-block"><span class="fieldlabel">Рабочее имя для покупателей — необязательно</span><input class="field" name="work_name" maxlength="40" value="${safe(t.work_name || '')}" placeholder="${safe(t.profile_name)}"></label>
             ${t.role === 'manager' ? `<label class="growth-check team-right-v120"><input type="checkbox" name="can_assign" ${t.can_assign ? 'checked' : ''}><span>Может назначать ответственных по сделкам магазина</span></label>` : ''}
             <p class="small" role="alert" data-team-error-v120 hidden></p><button class="btn ghost small" type="submit">Сохранить</button></form>`
               : t.can_assign

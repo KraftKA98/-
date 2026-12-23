@@ -374,7 +374,7 @@
   /* ---------- Продавец: правка наличия ---------- */
   function fieldsMarkup(item, prefix = 'avail') {
     const status = item?.status || '';
-    return `<label class="fieldset" style="display:block"><span class="fieldlabel">Наличие</span><select class="field" name="${prefix}_status" required>
+    return `<label class="fieldset is-block"><span class="fieldlabel">Наличие</span><select class="field" name="${prefix}_status" required>
         <option value=""${status ? '' : ' selected'} disabled>Выбери</option>${Object.entries(LABEL)
           .map(([key, label]) => `<option value="${key}"${status === key ? ' selected' : ''}>${label}</option>`)
           .join('')}</select></label>
