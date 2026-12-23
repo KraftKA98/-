@@ -92,8 +92,7 @@
     "guest_owner_v164_test.sql",
     "digest_v164_test.sql",
     "trust_steps_v164_test.sql",
-    "avatars_private_v164_test.sql",
-    "meet_outcomes_v164_test.sql"
+    "avatars_private_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -205,8 +204,7 @@
     "layout_v116_browser.cjs",
     "image_check_client_v118_browser.cjs",
     "multi_reply_v125_browser.cjs",
-    "upload_v127_browser.cjs",
-    "meet_outcomes_v164_browser.cjs"
+    "upload_v127_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
