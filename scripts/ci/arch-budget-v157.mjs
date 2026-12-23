@@ -45,6 +45,8 @@ const now = {
   // ГИММИ 164.2 (аудит, п. 130): значение из данных не подставляется в строку кода обработчика — только через data-атрибут.
   escInHandlers: (index.match(/\son[a-z]+="[^"]{0,200}'\$\{esc\(/g) || []).length + count(/\son[a-z]+=\\?"[^"]{0,200}'\$\{esc\(/g),
   important: css.reduce((n, f) => n + (read(f).match(/!important/g) || []).length, 0),
+  // 164.3.67 (аудит, п. 027): файлов стилей у страницы — не больше (было 103).
+  cssFiles: (index.match(/<link rel="stylesheet"[^>]*href="\.\//g) || []).length,
   orphanModules: orphans.length,
   // ГИММИ 158 (AUDIT-129): новые счётчики — тоже только вниз.
   globalFunctions: declared.size,
