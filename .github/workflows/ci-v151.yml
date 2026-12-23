@@ -102,7 +102,7 @@ jobs:
       - run: scripts/ci/run-tests-v151.sh db
 
   browser:
-    name: Сквозные браузерные тесты (Chromium, WebKit/Safari, Firefox; телефон и компьютер)
+    name: Браузерные тесты, часть ${{ matrix.part }} из 8
     if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -166,6 +166,22 @@ jobs:
           path: shots
           if-no-files-found: ignore
           retention-days: 7
+
+  browser-all:
+    # ГИММИ 164.3.87 (аудит, пп. 081 и 127): правило защиты main требует проверку с одним постоянным именем, а частей восемь.
+    # Это задание собирает их итог под прежним именем (docs/main-ruleset-v156.json).
+    name: Сквозные браузерные тесты (Chromium, WebKit/Safari, Firefox; телефон и компьютер)
+    if: ${{ always() && !startsWith(github.ref, 'refs/heads/backup/') }}
+    needs: [browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Все части прошли
+        env:
+          RESULT: ${{ needs.browser.result }}
+        run: |
+          echo "Браузерные части: $RESULT"
+          test "$RESULT" = success
 
   smoke:
     # ГИММИ 164.3.49 (аудит, п. 097): собранный сайт этого коммита против настоящей базы — только чтение от имени гостя

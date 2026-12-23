@@ -19,8 +19,19 @@ function syncGuidanceIdentityV32() {
   guidanceBusyV32 = false;
   clearTimeout(guidanceTimerV32);
 }
+/* Строка о предложениях: на карточку её ставит модуль карточки, в окне желания — renderWishActivityV32. */
+const wishActivityLateV32 = new Set();
+function wishActivityHtmlV32(id) {
+  const s = wishActivityV32.get(id);
+  if (!s) return wishActivityLateV32.has(id) ? 'Сведения о предложениях пока недоступны' : null;
+  if (s.unavailable) return 'Сведения о предложениях недоступны';
+  const count = Math.max(0, Number(s.offer_count) || 0),
+    auction = typeof auctionFeedSummaries !== 'undefined' && auctionFeedSummaries.has(id);
+  return `${count ? `<b>${uiIcon('chat')}${countWordV37(count, 'предложение', 'предложения', 'предложений')}</b>` : auction ? '' : '<span class="small muted">Пока нет предложений</span>'}${s.last_at ? `<span class="small muted">${s.own ? 'Последний ответ продавца' : 'Последнее предложение'}: ${esc(new Date(s.last_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}`;
+}
+gimmiCard.from('activity', wishActivityHtmlV32);
 function wishActivityMarkupV32(r) {
-  return `<div class="wish-activity-v32" data-wish-activity="${r.id}" aria-live="polite">Загружаем сведения о предложениях…</div>`;
+  return `<div class="wish-activity-v32" data-wish-activity="${r.id}" aria-live="polite">${wishActivityHtmlV32(r.id) || 'Загружаем сведения о предложениях…'}</div>`;
 }
 function scheduleWishActivityV32() {
   clearTimeout(guidanceTimerV32);
@@ -48,26 +59,20 @@ async function loadWishActivityV32() {
       renderWishActivityV32();
     }
   } catch {
-    if (accountCurrentV29(stamp))
-      for (const el of holders())
-        if (!wishActivityV32.has(el.dataset.wishActivity)) el.textContent = 'Сведения о предложениях пока недоступны';
+    if (accountCurrentV29(stamp)) {
+      for (const id of ids) wishActivityLateV32.add(id);
+      renderWishActivityV32();
+    }
   } finally {
     if (accountCurrentV29(stamp)) guidanceBusyV32 = false;
   }
 }
 function renderWishActivityV32() {
-  for (const el of document.querySelectorAll('[data-wish-activity]')) {
-    const s = wishActivityV32.get(el.dataset.wishActivity);
-    if (!s) continue;
-    if (s.unavailable) {
-      el.textContent = 'Сведения о предложениях недоступны';
-      continue;
-    }
-    const count = Math.max(0, Number(s.offer_count) || 0),
-      r = requests.find(x => x.id === el.dataset.wishActivity),
-      auction = typeof auctionFeedSummaries !== 'undefined' && auctionFeedSummaries.has(el.dataset.wishActivity);
-    el.innerHTML = `${count ? `<b>${uiIcon('chat')}${countWordV37(count, 'предложение', 'предложения', 'предложений')}</b>` : auction ? '' : '<span class="small muted">Пока нет предложений</span>'}${s.last_at ? `<span class="small muted">${s.own ? 'Последний ответ продавца' : 'Последнее предложение'}: ${esc(new Date(s.last_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}`;
+  for (const el of document.querySelectorAll('#modal [data-wish-activity]')) {
+    const html = !el.closest('.wish-card') && wishActivityHtmlV32(el.dataset.wishActivity);
+    if (html) el.innerHTML = html;
   }
+  gimmiCard.paint();
 }
 function wishTipsV32(values) {
   const tips = [];

@@ -107,32 +107,13 @@
           : '';
     return `<button type="button" class="sv151-plaque" data-sv151-plaque="${safe(id)}" data-sv151-open="${safe(info.star_id)}" data-role="${safe(info.role)}">${ICON}<span class="sv151-plaque-text">${safe(text(info))}</span>${price}</button>`;
   }
+  /* Плашка группы на карточке: место и обновление — в модуле карточки (wish-card-v164). */
+  gimmiCard.from('group', r => { const info = signedIn() && cache.get(r.id)?.info; return info && plaque(r.id, info); });
   function paint() {
+    gimmiCard.paint();
     if (!signedIn()) {
-      document.querySelectorAll('[data-sv151-plaque],[data-sv151-box]').forEach(n => n.remove());
+      document.querySelectorAll('[data-sv151-box]').forEach(n => n.remove());
       return;
-    }
-    for (const card of document.querySelectorAll('[data-wish-id]')) {
-      const id = card.dataset.wishId,
-        info = cache.get(id)?.info,
-        old = card.querySelector(':scope [data-sv151-plaque]');
-      if (!info) {
-        old?.remove();
-        continue;
-      }
-      const html = plaque(id, info);
-      // Сравниваем с исходной разметкой, а не с outerHTML: браузер сериализует кавычки иначе, и плашка перерисовывалась бы снова и снова.
-      if (old && old.sv151Html === html) continue;
-      const tpl = document.createElement('template');
-      tpl.innerHTML = html;
-      const node = tpl.content.firstElementChild;
-      node.sv151Html = html;
-      if (old) old.replaceWith(node);
-      else
-        (card.querySelector('.wish-meta') || card.querySelector('h3') || card.firstElementChild)?.insertAdjacentElement(
-          'afterend',
-          node
-        );
     }
     const box = document.querySelector('#modal [data-sv151-box]');
     if (box) {
@@ -271,30 +252,16 @@
     },
     { order: 190, module: 'stars-v151' }
   );
-  // Другие модули дорисовывают карточку изнутри и могут стереть плашку, не добавляя новых карточек:
-  // тогда достаточно перерисовать плашки из уже полученных данных (без запроса к серверу), раз за кадр.
-  let repaint = 0;
-  const lost = r =>
-    r.target.nodeType === 1 &&
-    (r.target.closest?.('[data-wish-id]') ||
-      [...r.removedNodes].some(n => n.nodeType === 1 && n.matches?.('[data-sv151-plaque]')));
   gimmiCore.dom.on(records => {
-    // Новые карточки: плашку из кэша ставим сразу (до отрисовки кадра), иначе после каждой перерисовки списка
-    // карточка 300 мс оставалась без плашки (мигание); свежие данные догружаются отдельно.
+    // Новые карточки: плашка из кэша уже в разметке, свежие данные догружаются отдельно.
     if (
       records.some(r =>
         [...r.addedNodes].some(
           n => n.nodeType === 1 && (n.matches?.('[data-wish-id]') || n.querySelector?.('[data-wish-id]'))
         )
       )
-    ) {
-      if (cache.size) paint();
+    )
       schedule();
-    } else if (!repaint && cache.size && records.some(lost))
-      repaint = requestAnimationFrame(() => {
-        repaint = 0;
-        paint();
-      });
   });
 
   /* ---------- Клики ---------- */

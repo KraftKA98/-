@@ -15,11 +15,6 @@
       c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
     );
   const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
-  const hash = text => {
-    let x = 5381;
-    for (let i = 0; i < text.length; i++) x = (x * 33 + text.charCodeAt(i)) | 0;
-    return String(x >>> 0);
-  };
   const words = (n, one, few, many) => n + ' ' + plural(n, one, few, many);
   const rub = gimmiCore.rubWith({ space: true });
   const signedIn = () => typeof user !== 'undefined' && !!user;
@@ -152,7 +147,7 @@
     return true;
   }
 
-  /* ---------- Карточка желания ---------- */
+  /* ---------- Карточка желания: вид «строка каталога» (сама карточка — wish-card-v164.js) ---------- */
   const { ago } = gimmiCore;
   const shortDate = day => {
     const d = new Date(day + (day.length === 10 ? 'T12:00:00' : ''));
@@ -160,18 +155,6 @@
       ? d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '')
       : '';
   };
-  function statusOf(r) {
-    const deal = (typeof deals !== 'undefined' && Array.isArray(deals) ? deals : []).find(d => d.request_id === r.id);
-    if (r.is_hidden) return 'Скрыта модератором';
-    if (deal)
-      return deal.status === 'completed'
-        ? 'Сделка завершена'
-        : deal.status === 'cancelled'
-          ? 'Сделка отменена'
-          : 'Продавец выбран';
-    if (typeof requestLifetimeExpired === 'function' && requestLifetimeExpired(r)) return 'Срок актуальности истёк';
-    return r.status === 'closed' ? 'Закрыта' : '';
-  }
   function termFact(r) {
     const end = typeof purchaseEndV149 === 'function' ? purchaseEndV149(r) : '';
     if (end) {
@@ -241,19 +224,20 @@
   const more = items =>
     `<details class="wmore-v152"><summary class="btn ghost" aria-label="Ещё действия" title="Ещё действия">${ic('dots')}</summary><div class="wmenu-v152" role="menu">${items.join('')}</div></details>`;
   const label = text => `<span class="t-v152">${text}</span>`;
+  const main = text => gimmiCard.icon(text) + label(text);
   function actions(r) {
     const mine = r.buyer_id === me(),
       id = h(r.id);
     const share = typeof shareWish === 'function' ? item('share', 'Поделиться', `shareWish('${id}')`) : '';
     if (mine)
-      return `<div class="wacts-v152"><button type="button" class="btn primary-v152" data-on-click="showRequest('${id}')">${label('Открыть желание')}</button>${share ? more([share]) : ''}</div>`;
+      return `<div class="wacts-v152"><button type="button" class="btn primary-v152" data-on-click="showRequest('${id}')">${main('Открыть желание')}</button>${share ? more([share]) : ''}</div>`;
     const open = r.status === 'open' && !r.is_hidden && (typeof requestIsCurrent !== 'function' || requestIsCurrent(r));
     const offered = signedIn() && typeof myOfferForRequest === 'function' && !!myOfferForRequest(r.id);
     const first = !open
-      ? `<button type="button" class="btn ghost" data-on-click="showRequest('${id}')">${label('Подробнее')}</button>`
+      ? `<button type="button" class="btn ghost" data-on-click="showRequest('${id}')">${main('Подробнее')}</button>`
       : offered
-        ? `<button type="button" class="btn ghost primary-v152" data-on-click="showRequest('${id}')">${label('Моё предложение')}</button>`
-        : `<button type="button" class="btn primary-v152" data-on-click="${signedIn() && typeof quickV149 === 'function' ? 'quickV149' : 'openOffer'}('${id}')">${label('Предложить')}</button>`;
+        ? `<button type="button" class="btn ghost primary-v152" data-on-click="showRequest('${id}')">${main('Моё предложение')}</button>`
+        : `<button type="button" class="btn primary-v152" data-on-click="${signedIn() && typeof quickV149 === 'function' ? 'quickV149' : 'openOffer'}('${id}')">${main('Предложить')}</button>`;
     const later =
       open && !offered && signedIn() && typeof laterV149 === 'function'
         ? item('clock', 'Напомнить позже', `laterV149('${id}')`)
@@ -282,10 +266,9 @@
       id = h(r.id);
     return `<button type="button" class="wfav-v152${saved ? ' is-saved' : ''}" data-favorite-kind-v45="wish" data-favorite-id-v45="${id}" aria-pressed="${!!saved}" aria-label="${saved ? 'Убрать из избранного' : 'В избранное'}" title="${saved ? 'Убрать из избранного' : 'В избранное'}" data-on-click="toggleFavoriteFromFeed('${id}')"><span aria-hidden="true">${saved ? '♥' : '♡'}</span></button>`;
   }
-  function cardV152(r) {
+  function row(r, p, attrs) {
     const id = h(r.id),
-      mine = r.buyer_id === me(),
-      status = statusOf(r),
+      status = gimmiCard.baseStatus(r),
       term = termFact(r);
     const many = typeof quantityForV55 === 'function' && quantityForV55(r) > 1;
     const tags = [
@@ -294,17 +277,17 @@
       typeof auctionFeedBadgeMarkup === 'function' ? auctionFeedBadgeMarkup(r) : ''
     ].join('');
     return (
-      `<article class="card wish-card wcard-v152 g-wish g-wish--row" data-wish-id="${id}" data-category="${h(r.category || '')}">` +
+      `<article class="card wish-card wcard-v152 g-wish g-wish--row" ${attrs}>` +
       /* 152.7: категория и город — полностью, без многоточий; статус справа (при нехватке места — целиком ниже). */
-      `<div class="wish-top wtop-v152"><span class="pill-v152">${h(r.category || 'Другое')}</span>${mine ? '<span class="chip">Моё</span>' : ''}${status ? `<span class="chip">${h(status)}</span>` : ''}</div>` +
-      `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" data-on-click="showRequest('${id}')">${h(r.title)}</button></h3>` +
+      `<div class="wish-top wtop-v152"><span class="pill-v152">${h(r.category || 'Другое')}</span>${p.mine || status ? gimmiCard.statusChip(p.s, p.mine ? 'Моё' : status) : ''}${p.mine && status ? gimmiCard.statusChip(null, status) : ''}${p.holdChip}</div>` +
+      `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" data-on-click="showRequest('${id}')">${h(r.title)}</button></h3>${p.corp}` +
       `<p class="wloc-v152"><span class="where-v152"><svg class="pin-v152" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>${h(r.city || 'Город не указан')}</span><span class="ago-v152"><svg class="clock-v152" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${h(ago(r.created_at))}</span></p>` +
-      `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b></div><div class="price-tools153">${heart(r)}${signedIn() ? `<button type="button" aria-label="Поделиться" data-on-click="shareWish('${id}')">${ic('share')}</button>` : ''}</div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div></div>` +
-      `<div class="wphoto-v152">${typeof requestPhotosMarkup === 'function' ? requestPhotosMarkup(r, true) : ''}</div></div>` +
+      `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b>${p.unit}</div><div class="price-tools153">${heart(r)}${signedIn() ? `<button type="button" aria-label="Поделиться" data-on-click="shareWish('${id}')">${ic('share')}</button>` : ''}</div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div>${p.group}</div>` +
+      `<div class="wphoto-v152">${gimmiCard.cover(r)}</div></div>` +
       (tags ? `<div class="wtags-v152">${tags}</div>` : '') +
-      (html => `<div data-wdyn-v152="${id}" data-sig="${hash(html)}">${html}</div>`)(dyn(r)) +
-      (mine && typeof wishActivityMarkupV32 === 'function' ? wishActivityMarkupV32(r) : '') +
-      (acts => `<div data-wact-v152="${id}" data-sig="${hash(acts)}">${acts}</div></article>`)(actsOf(r))
+      (html => `<div data-wdyn-v152="${id}" data-sig="${gimmiCard.hash(html)}">${html}</div>`)(dyn(r)) +
+      p.activity +
+      (acts => `<div data-wact-v152="${id}" data-sig="${gimmiCard.hash(acts)}">${acts}</div></article>`)(actsOf(r))
     );
   }
 
@@ -343,7 +326,7 @@
             )
             .map(x => x[0])
         : rows;
-    return baseMarkup.call(this, out, kind, cardV152);
+    return baseMarkup.call(this, out, kind, r => gimmiCard.html(r, 'row'));
   };
 
   /* ---------- Данные карточек: число предложений, шанс и «Хочу то же» ---------- */
@@ -390,39 +373,26 @@
     if (!onCatalog() || !wishesKind()) return;
     if (changed && S.sort === 'chance') renderCatalog();
     else {
-      paintDyn();
+      gimmiCard.paint('row');
       paintHead();
     }
   }
-  function paintDyn() {
-    const rows = new Map(S.rows.map(r => [r.id, r]));
-    for (const card of list.querySelectorAll(':scope > .wcard-v152[data-wish-id]')) {
-      const r = rows.get(card.dataset.wishId);
-      if (!r) continue;
-      const box = card.querySelector('[data-wdyn-v152]'),
-        html = dyn(r),
-        dsig = hash(html);
-      if (box && box.dataset.sig !== dsig) {
-        box.innerHTML = html;
-        box.dataset.sig = dsig;
-      }
-      const acts = card.querySelector('[data-wact-v152]'),
-        ah = actsOf(r),
-        sig = hash(ah);
-      if (
-        acts &&
-        acts.dataset.sig !== sig &&
-        !acts.contains(document.activeElement) &&
-        !acts.querySelector('.wmore-v152[open]')
-      ) {
-        acts.innerHTML = ah;
-        acts.dataset.sig = sig;
-      }
-      const same = card.querySelector('[data-wsame-v152]'),
-        fact = sameFact(r);
-      if (same && same.innerHTML !== fact) same.innerHTML = fact;
-    }
+  /* Число предложений, признаки и действия пришли позже строки — их сверяет проход модуля карточки. */
+  function fillRow(card, r) {
+    const set = (box, html) => {
+      const sig = gimmiCard.hash(html);
+      if (!box || box.dataset.sig === sig) return;
+      box.innerHTML = html;
+      box.dataset.sig = sig;
+    };
+    set(card.querySelector('[data-wdyn-v152]'), dyn(r));
+    const acts = card.querySelector('[data-wact-v152]');
+    if (acts && !acts.contains(document.activeElement) && !acts.querySelector('.wmore-v152[open]')) set(acts, actsOf(r));
+    const same = card.querySelector('[data-wsame-v152]'),
+      fact = sameFact(r);
+    if (same && same.innerHTML !== fact) same.innerHTML = fact;
   }
+  gimmiCard.view('row', { html: row, fill: fillRow, state: (r, p) => p.mine || !!gimmiCard.baseStatus(r) });
   function paintHead() {
     if (S.tab !== 'feed') return;
     const rows = S.rows,
@@ -813,7 +783,7 @@
     )
       return;
     offersRef = offers;
-    paintDyn();
+    gimmiCard.paint('row');
   }, 1500);
   /* Ширина влияет на число сот в ряду. */
   let resizeTimer = 0;

@@ -55,8 +55,7 @@ function setAccountV29(next) {
   if (typeof resetNavigationV34 === 'function') resetNavigationV34();
   if (typeof resetTariffV35 === 'function') resetTariffV35();
   if (typeof resetClarityV36 === 'function') resetClarityV36();
-  for (const el of document.querySelectorAll('[data-wish-activity]'))
-    el.textContent = 'Сведения о предложениях обновляются…';
+  gimmiCard.paint();
   recoverySessionV29 = null;
   pendingActions.clear();
   requestPhotoCache.clear();

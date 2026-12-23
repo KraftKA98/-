@@ -913,30 +913,11 @@
       `<p class="upd-note-v124">Отметка снимется, когда ты откроешь предложения и увидишь актуальные условия.</p><button type="button" class="btn ghost block" data-upd-open-v124="${safe(requestId)}">Открыть предложения</button></div>`
     );
   }
-  function paintActivity() {
-    const host = document.getElementById('activityContent');
-    if (!host) return;
-    for (const card of host.querySelectorAll('article.wish-card[data-wish-id]')) {
-      const id = card.dataset.wishId,
-        items = unavailable || !mineWish(id) ? [] : wishMarks.get(id) || [];
-      let box = [...card.children].find(node => node.dataset && 'updWishV124' in node.dataset) || null;
-      if (!items.length) {
-        box?.remove();
-        continue;
-      }
-      if (!box) {
-        box = document.createElement('div');
-        box.className = 'upd-v124 upd-activity-v124';
-        box.dataset.updWishV124 = id;
-        const anchor = card.querySelector('[data-wish-activity]'),
-          footer = card.querySelector('.wish-footer');
-        if (anchor) anchor.after(box);
-        else if (footer) footer.before(box);
-        else card.append(box);
-      }
-      refill(box, activityMarkup(id, items));
-    }
-  }
+  const paintActivity = () => gimmiCard.paint();
+  gimmiCard.from('updates', id => {
+    const items = unavailable || !mineWish(id) ? [] : wishMarks.get(id) || [];
+    return items.length ? activityMarkup(id, items) : null;
+  });
   const activityShown = () =>
     !!document.querySelector('#activity.page.active #activityContent article.wish-card[data-wish-id]');
   function loadMarksIfShown() {

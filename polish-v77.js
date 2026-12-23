@@ -132,29 +132,9 @@
     for (const [pattern, key] of WORDS) if (pattern.test(text)) return ART[key] || ICONS[key];
     return ICONS['Другое'];
   };
-  W.gimmiWishArtV159 = (category, title) => `<svg class="cat-icon-v77" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${artFor(title, category)}</svg>`;
-  const shade = id => { let h = 0; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; };
-  function paintCovers(root) {
-    /* Желания и группы «Вместе» оформляются одинаково. */
-    for (const cover of root.querySelectorAll(':is(.wish-card,.crowd-card-v44) .empty-cover-v56:not([data-cover-v77])')) {
-      const card = cover.closest('.wish-card,.crowd-card-v44'), title = card.querySelector('h3')?.textContent;
-      let category = card.dataset.category || card.querySelector('.wish-meta span:last-child')?.textContent;
-      if (!category) for (const node of card.querySelectorAll('span,small,p')) { if (!node.children.length && groupOf(node.textContent)) { category = node.textContent; break; } }
-      cover.dataset.coverV77 = String(shade(card.dataset.wishId || title));
-      cover.innerHTML = `<svg class="cat-icon-v77 art-v81" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${artFor(title, category)}</svg>`;
-    }
-  }
-
-  /* ---------- Метка «Будь первым» на чужих желаниях без предложений ---------- */
-  function paintFirst(root) {
-    for (const card of root.querySelectorAll(':is(#catalogRequests,#homeRequests) > .wish-card')) {
-      const zero = !!card.querySelector(':scope > .ring-v76.zero'), mine = /^Мо[ёе]/.test(card.querySelector('.wish-author')?.textContent || '');
-      const open = !!card.querySelector('.wish-top .chip.green');
-      let badge = card.querySelector(':scope > .first-v77');
-      if (zero && !mine && open) { if (!badge) { badge = document.createElement('span'); badge.className = 'first-v77'; badge.textContent = 'Будь первым'; card.append(badge); } }
-      else badge?.remove();
-    }
-  }
+  const art = (title, category, cls = '') => `<svg class="cat-icon-v77${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${artFor(title, category)}</svg>`;
+  W.gimmiWishArtV159 = (category, title) => art(title, category);
+  gimmiCard.from('art', (category, title) => art(title, category, ' art-v81'));
 
   /* ---------- Инициалы вместо значка 👤 ---------- */
   const initial = text => (String(text || '').trim().match(/[A-Za-zА-Яа-яЁё0-9]/) || ['•'])[0].toUpperCase();
@@ -240,7 +220,7 @@
   function run() {
     const root = scope || document;
     queued = false; scope = null;
-    try { paintCovers(root); paintIcons(root); paintFirst(root); paintAvatars(root); paintMe(); paintDetails(root); } catch (error) { console.warn('polish-v77', error); }
+    try { paintIcons(root); paintAvatars(root); paintMe(); paintDetails(root); } catch (error) { console.warn('polish-v77', error); }
   }
   const schedule = records => {
     /* Гимми 94: изменение внутри открытого окна проверяется только в нём; без записей — вся страница. */

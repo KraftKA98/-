@@ -17,7 +17,6 @@
     row.append(label);
     row.insertAdjacentHTML('beforeend', `<div class="view-toggle-v69" role="group" aria-label="${name}"><button type="button" data-view-v69="grid" aria-label="Плиткой" title="Плиткой">${icons.grid}</button><button type="button" data-view-v69="list" aria-label="Списком" title="Списком">${icons.list}</button></div>`);
     feeds.push({ list, row });
-    new MutationObserver(() => { for (const card of list.querySelectorAll('.wish-card:not([tabindex])')) card.tabIndex = 0; }).observe(list, { childList: true });
     list.addEventListener('keydown', event => {
       if (list.dataset.viewV69 !== 'grid' || event.key !== 'Enter') return;
       const card = event.target.closest('.wish-card');

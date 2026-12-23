@@ -305,7 +305,6 @@
       paintTools();
       if (on) {
         paintMap();
-        paintRings();
         if (!state.map) play(before);
         void ensureCounts();
       }
@@ -313,46 +312,8 @@
     { order: 100, module: 'catalog-v76' }
   );
 
-  /* ---------- Кольцо откликов на карточке ---------- */
-
-  function paintRings() {
-    for (const card of document.querySelectorAll(cardSelector)) {
-      const n = offerCount({ id: card.dataset.wishId });
-      let ring = card.querySelector(':scope > .ring-v76');
-      if (n == null) {
-        ring?.remove();
-        continue;
-      }
-      if (!ring) {
-        ring = document.createElement('span');
-        ring.className = 'ring-v76';
-        ring.innerHTML =
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 17a9 9 0 1 1 4 3l-6 1z"/><path d="M8 10h8M8 14h5"/></svg><b></b>';
-        card.append(ring);
-      }
-      if (ring.dataset.count === String(n)) continue;
-      ring.dataset.count = n;
-      ring.classList.toggle('zero', n === 0);
-      ring.setAttribute('role', 'img');
-      ring.setAttribute(
-        'aria-label',
-        n ? words(n, 'предложение', 'предложения', 'предложений') : 'Пока нет предложений'
-      );
-      ring.querySelector('b').textContent = n > 99 ? '99+' : n;
-    }
-  }
-  if (typeof renderWishActivityV32 === 'function') {
-    const baseActivity = renderWishActivityV32;
-    renderWishActivityV32 = function () {
-      const out = baseActivity.apply(this, arguments);
-      try {
-        paintRings();
-      } catch {
-        /* кольцо — украшение, лента важнее */
-      }
-      return out;
-    };
-  }
+  /* Число предложений — на карточку (кольцо и «Будь первым» рисует модуль карточки). */
+  gimmiCard.from('offers', id => offerCount({ id }));
 
   /* ---------- Действия ---------- */
   document.addEventListener(

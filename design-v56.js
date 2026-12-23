@@ -126,10 +126,10 @@ function enhanceDesignV56(root = document, iconsDone = false) {
     b.prepend(span);
     b.dataset.lineV56 = name;
   }
-  for (const el of root.querySelectorAll('.seller-entry-icon-v35,.empty-cover-v56>span'))
+  for (const el of root.querySelectorAll('.seller-entry-icon-v35'))
     if (!el.dataset.lineV56) {
       el.dataset.lineV56 = 'true';
-      el.innerHTML = lineIconV56(el.matches('.seller-entry-icon-v35') ? 'store' : 'image');
+      el.innerHTML = lineIconV56('store');
     }
   for (const b of root.querySelectorAll(
     '.card-icon-v45[data-favorite-kind-v45],.card-icon-v45[data-on-click^="toggleFavorite("],.card-icon-v45[data-saved-seller-icon]'

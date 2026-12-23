@@ -1,0 +1,183 @@
+/* ГИММИ 164.3.87 (аудит, п. 041): карточка желания — один модуль.
+   Здесь разметка карточки и единственный проход, который меняет её после показа. Другие модули карточку не трогают,
+   а отдают данные:  gimmiCard.from('status', r => …)  — и просят пройтись ещё раз:  gimmiCard.paint().
+   Виды карточки:
+     feed  — плитка в лентах главной и каталога;   tile — та же плитка в окнах (поиск, скрытые);
+     full  — «Мои дела» и избранное;               early — первая страница ленты до загрузки основного кода;
+     row   — строка каталога: шаблон вида лежит в файле каталога (gimmiCard.view), на главной его не скачивают.
+   Источники данных: status (этап и чей шаг), art (рисунок категории), unit (за что бюджет), offers (число предложений),
+   activity (строка о предложениях), updates («Было → Стало»), hold (проверка модератором), corp (корпоративный заказ), group (группа «Вместе»). */
+(W => {
+  'use strict';
+  const { esc, money } = W.gimmiCore;
+  const sources = new Map(), views = new Map(), shown = new Map();
+  /* Сбой одного источника не должен оставить человека без ленты: часть карточки пропускаем, ошибку записываем. */
+  const ask = (name, ...args) => {
+    const fn = sources.get(name);
+    if (!fn) return null;
+    try { return fn(...args) ?? null; } catch (e) { W.gimmiCore.report('card_' + name, 'wish-card-v164', e); return null; }
+  };
+  const call = (name, ...args) => (typeof W[name] === 'function' ? W[name](...args) : '');
+  const me = () => (typeof user !== 'undefined' && user ? user.id : null);
+  const lone = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; };
+  const hash = text => { let x = 5381; for (let i = 0; i < text.length; i++) x = (x * 33 + text.charCodeAt(i)) | 0; return String(x >>> 0); };
+
+  /* ---------- Части карточки ---------- */
+  const dealOf = r => (typeof deals !== 'undefined' ? deals.find(d => d.request_id === r.id) : null);
+  function baseStatus(r) {
+    const deal = dealOf(r);
+    if (r.is_hidden) return 'Скрыта модератором';
+    if (deal) return deal.status === 'completed' ? 'Сделка завершена' : deal.status === 'cancelled' ? 'Сделка отменена' : 'Продавец выбран';
+    return call('requestLifetimeExpired', r) ? 'Срок актуальности истёк' : r.status === 'closed' ? 'Закрыта' : '';
+  }
+  /* Метка состояния: значок этапа, подпись и тон. Ею же пользуются карточки предложений и сделок (clarity-v121). */
+  const stage = s => W.gimmiCore.stageOf(s.key);
+  const inside = s => (stage(s) ? W.gimmiCore.statusMark(stage(s), s.who === 'you') : '') + esc(s.label);
+  function setChip(chip, s) {
+    if (chip.dataset.stateV121 === s.key && chip.textContent === s.label && chip.dataset.tone === s.tone) return;
+    chip.innerHTML = inside(s);
+    chip.dataset.stateV121 = s.key; chip.dataset.tone = s.tone;
+    chip.classList.add('state-chip-v121'); chip.setAttribute('aria-label', s.aria);
+  }
+  const statusChip = (s, text, cls = '') => (s
+    ? `<span class="chip ${cls} state-chip-v121" data-state-v121="${esc(s.key)}" data-tone="${esc(s.tone)}" aria-label="${esc(s.aria)}">${inside(s)}</span>`
+    : `<span class="chip ${cls}">${esc(text)}</span>`);
+
+  const shade = id => { let h = 0; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; };
+  /* Обложка без фото: рисунок по категории. Так же оформлены группы «Вместе». */
+  function emptyCover(id, category, title) {
+    const art = ask('art', category || 'Другое', title);
+    return `<div class="empty-cover-v56"${art ? ` data-cover-v77="${shade(id)}"` : ''} aria-label="Объявление без фотографии">${art || 'Без фото'}</div>`;
+  }
+  function cover(r) {
+    const paths = call('requestPhotoPaths', r) || [];
+    if (!paths.length) return emptyCover(r.id, r.category, r.title);
+    return `<div class="request-cover"><img data-request-photo="${esc(paths[0])}" loading="lazy" alt="Фото к желанию" hidden><span class="chip">📷 ${paths.length}</span>` +
+      '<button type="button" class="photo-retry-v51 btn ghost" aria-label="Повторить загрузку фото" data-on-click="retryRequestPhotoV51(this)" hidden>Повторить фото</button></div>';
+  }
+  const offersMark = n => `<span class="ring-v76${n ? '' : ' zero'}" data-count="${n}" role="img" aria-label="${n ? W.gimmiCore.plural(n, 'предложение', 'предложения', 'предложений') : 'Пока нет предложений'}">` +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 17a9 9 0 1 1 4 3l-6 1z"/><path d="M8 10h8M8 14h5"/></svg>' +
+    `<b>${n > 99 ? '99+' : n}</b></span>`;
+
+  /* Всё, что может измениться после показа. Шаблон вставляет эти части сразу; проход сверяет их отпечаток (key). */
+  function parts(r, view) {
+    const mine = r.buyer_id === me(), s = ask('status', r), hold = ask('hold', r.id), unit = ask('unit', r);
+    const n = view === 'feed' ? ask('offers', r.id) : null, news = view === 'full' ? ask('updates', r.id) : null;
+    const p = {
+      mine, s, hold, open: r.status !== 'closed' && !dealOf(r),
+      holdChip: hold ? `<span class="chip safety-chip-v151" data-tone="${esc(hold.tone)}" aria-label="Статус проверки: ${esc(hold.label)}">${esc(hold.label)}</span>` : '',
+      unit: unit ? `<span class="unit-near-v122" data-unit-near-v122="wish" data-unit-v122="${esc(unit.kind)}">${esc(unit.label)}</span>` : '',
+      activity: view === 'row' && !mine ? '' : `<div class="wish-activity-v32" data-wish-activity="${esc(r.id)}" aria-live="polite">${ask('activity', r.id) ?? 'Загружаем сведения о предложениях…'}</div>`,
+      updates: news ? `<div class="upd-v124 upd-activity-v124" data-upd-wish-v124="${esc(r.id)}">${news}</div>` : '',
+      offers: n == null ? '' : offersMark(n), corp: ask('corp', r) || '', group: ask('group', r) || ''
+    };
+    p.first = n === 0 && !mine && p.open ? '<span class="first-v77">Будь первым</span>' : '';
+    p.key = hash([s ? s.key + s.label + s.tone : '', p.holdChip, p.unit, p.activity, p.updates, p.offers, p.first, p.corp, p.group, sources.has('art')].join('|'));
+    return p;
+  }
+  /* Этап и «чей шаг» — на самой карточке, для уголков рамки (ГИММИ 160): так стили не пересчитываются через :has(). */
+  const attrs = (r, p, view, state = true) => `data-wish-id="${esc(r.id)}" data-category="${esc(r.category || '')}" data-card="${p.key}"` +
+    (state && p.s ? ` data-stage-v160="${stage(p.s)}" data-who-v160="${esc(p.s.who || '')}"` : '') +
+    (p.hold ? ` data-safety-v151="${esc(p.hold.status)}"` : '') + (view === 'feed' || view === 'row' ? ' tabindex="0"' : '');
+
+  /* ---------- Плитка и полная карточка ---------- */
+  const day = r => (r.created_at ? new Date(r.created_at).toLocaleDateString('ru-RU') : '');
+  const face = (r, icon, mine, presence) => `<div class="wish-avatar" aria-hidden="true"${icon.startsWith('<svg class="cat-') ? ' data-icon-v77="1"' : ''}>${icon}</div><div><div class="wish-author">${mine ? 'Моё желание' : 'Покупатель ищет'}</div><div class="wish-date">${esc(day(r))} ${presence}</div></div>`;
+  /* Значок и рисунок категории ставим сразу: иначе их добавлял бы на готовую карточку проход оформления (design-v56, polish-v77). */
+  const icon = text => { const name = call('actionNameV56', text); return name && `<span class="action-icon" aria-hidden="true" data-line-v56="${name}">${lineIconV56(name)}</span>`; };
+  const place = r => `<div class="wish-meta"><span><i class="ic-pin-v65" aria-hidden="true"></i>${esc(r.city || 'Город не указан')}</span><span>${esc(r.category || 'Другое')}</span></div>`;
+  const price = (many, sum, unit) => `<div class="wish-budget"><small>${many ? 'Общий бюджет' : 'Бюджет покупателя'}</small><strong>${sum}</strong>${unit}</div>`;
+  function tile(r, view) {
+    const p = parts(r, view), id = esc(r.id), many = typeof quantityForV55 === 'function' && quantityForV55(r) > 1;
+    const label = p.s?.key === 'wish_choose' ? p.s.action.label : p.mine ? 'Открыть желание' : 'Подробнее →';
+    return `<article class="card wish-card g-wish g-wish--${view === 'full' ? 'full' : 'tile'}" ${attrs(r, p, view)}>` +
+      `<div class="wish-top">${face(r, call('requestBrandBadge', r) || call('gimmiWishArtV159', r.category, r.title) || call('categoryIcon', r.category), p.mine, call('presenceMarkupV41', r.buyer_id, true))}${statusChip(p.s, baseStatus(r) || 'Ищет предложения', p.open ? 'green' : '')}${p.holdChip}</div>` +
+      `<h3>${esc(r.title)}</h3>${p.corp}${call('quantityMarkupV55', r)}${call('timingMarkupV41', r)}${call('requestLifetimeBadge', r)}${call('auctionFeedBadgeMarkup', r)}${cover(r)}${place(r)}${p.group}${p.activity}${p.updates}` +
+      `<div class="wish-footer"><div class="wish-price-row-v49">${price(many, money(r.budget), p.unit)}${call('wishMenuV34', r)}</div>` +
+      `<button class="btn block primary-v56" data-on-click="showRequest('${id}')">${icon(label)}${esc(label)}</button></div>${call('sellerButtonsV149', r)}${p.offers}${p.first}</article>`;
+  }
+  /* Первая страница ленты рисуется до загрузки основного кода (feed-early-v157): только то, что пришло стартовым запросом. */
+  function early(r, uid) {
+    const mine = !!uid && r.buyer_id === uid, id = esc(r.id);
+    return `<article class="card wish-card g-wish g-wish--tile" data-early-wish-v157="${id}" data-category="${esc(r.category || '')}">` +
+      `<div class="wish-top">${face(r, esc(call('categoryIcon', r.category) || '✨'), mine, '')}${statusChip(null, 'Ищет предложения', 'green')}</div><h3>${esc(r.title)}</h3>${place(r)}` +
+      `<div class="wish-footer"><div class="wish-price-row-v49">${price(Number(r.quantity) > 1, r.budget == null ? '—' : esc(money(r.budget)), '')}</div>` +
+      `<button class="btn block" type="button" data-early-open-v157="${id}">${mine ? 'Открыть желание' : 'Подробнее →'}</button></div></article>`;
+  }
+  function html(r, view = 'tile') {
+    shown.set(r.id, r);
+    const own = views.get(view);
+    if (!own) return tile(r, view);
+    const p = parts(r, view);
+    return own.html(r, p, attrs(r, p, view, own.state ? own.state(r, p) : true));
+  }
+
+  /* ---------- Один проход: карточки, показанные раньше, чем пришли данные ---------- */
+  const viewOf = card => (card.classList.contains('g-wish--row') ? 'row' : card.classList.contains('g-wish--full') ? 'full' : card.hasAttribute('tabindex') ? 'feed' : 'tile');
+  /* Часть на своём месте: та же — не трогаем, лишнюю убираем, недостающую ставим. */
+  function put(box, selector, text, add) {
+    const old = box.querySelector(selector), node = text ? lone(text) : null;
+    if (!node) old?.remove(); else if (!old) add(node); else if (!old.isEqualNode(node)) old.replaceWith(node);
+  }
+  /* Живая область и раскрытый «Было → Стало»: узел остаётся, меняется содержимое; фокус не теряется. */
+  function refill(old, text) {
+    const node = lone(text);
+    if (old.isEqualNode(node)) return;
+    const held = old.contains(document.activeElement) && document.activeElement.dataset.updToggleV124;
+    old.replaceChildren(...node.childNodes);
+    if (held) old.querySelector('[data-upd-toggle-v124]')?.focus({ preventScroll: true });
+  }
+  function fill(card, r, view) {
+    const p = parts(r, view);
+    if (card.dataset.card === p.key) return;
+    card.dataset.card = p.key;
+    const top = card.querySelector('.wish-top'), chip = top?.querySelector('.chip:not(.safety-chip-v151)');
+    if (p.s && chip) {
+      setChip(chip, p.s);
+      card.dataset.stageV160 = String(stage(p.s)); card.dataset.whoV160 = p.s.who || '';
+      const button = p.s.key === 'wish_choose' && card.querySelector('.wish-footer > button.btn.block');
+      if (button) button.innerHTML = icon(p.s.action.label) + esc(p.s.action.label);
+    }
+    if (top) put(top, '.safety-chip-v151', p.holdChip, node => top.append(node));
+    if (p.hold) card.dataset.safetyV151 = p.hold.status; else delete card.dataset.safetyV151;
+    const budget = card.querySelector('.wish-budget'), line = card.querySelector('[data-wish-activity]'), news = card.querySelector('[data-upd-wish-v124]');
+    if (budget) put(budget, '[data-unit-near-v122]', p.unit, node => budget.append(node));
+    if (line && p.activity) refill(line, p.activity);
+    if (news && p.updates) refill(news, p.updates); else put(card, '[data-upd-wish-v124]', p.updates, node => line?.after(node));
+    const blank = card.querySelector('.empty-cover-v56:not([data-cover-v77])');
+    if (blank) blank.replaceWith(lone(emptyCover(r.id, r.category, r.title)));
+    put(card, '[data-corp-card-v145]', p.corp, node => card.querySelector('h3')?.after(node));
+    put(card, '[data-sv151-plaque]', p.group, node => card.querySelector('.wish-meta')?.after(node));
+    put(card, '.ring-v76', p.offers, node => card.append(node));
+    put(card, '.first-v77', p.first, node => card.append(node));
+  }
+  let queued = false;
+  const deep = new Set();
+  function pass() {
+    queued = false;
+    const cards = document.querySelectorAll('.page.active .wish-card[data-wish-id],.overlay.show .wish-card[data-wish-id]'), again = new Set(deep);
+    deep.clear();
+    if (!cards.length) return;
+    const rows = new Map((typeof requests !== 'undefined' ? requests : []).map(r => [r.id, r]));
+    for (const card of cards) {
+      const r = rows.get(card.dataset.wishId) || shown.get(card.dataset.wishId), view = viewOf(card);
+      if (!r) continue;
+      try { fill(card, r, view); if (again.has(view)) views.get(view)?.fill?.(card, r); } catch (e) { W.gimmiCore.report('card_fill', 'wish-card-v164', e); }
+    }
+  }
+  /* view — если изменились данные самого вида (например, «чем занято» в строке каталога). */
+  function paint(view) {
+    if (typeof view === 'string') deep.add(view);
+    if (!queued) { queued = true; requestAnimationFrame(pass); }
+  }
+  W.gimmiCore.dom.on(paint);
+  W.gimmiCore.hooks.on('navigate:after', () => paint(), { order: 200, module: 'wish-card-v164' });
+
+  W.gimmiCard = Object.freeze({
+    from(name, fn) { sources.set(name, fn); paint(); },
+    view(name, def) { views.set(name, def); },
+    html, early, paint, setChip, statusChip, baseStatus, emptyCover, cover, icon, hash
+  });
+  /* Прежнее имя: карточка в окнах и в «Моих делах». */
+  W.requestCard = r => html(r, typeof mode !== 'undefined' && mode === 'activity' ? 'full' : 'tile');
+})(window);

@@ -616,6 +616,8 @@ if (typeof document !== 'undefined')
       const unit = r ? Math.round((Number(r.budget) / v.quantity) * 100) / 100 : null;
       return `<span class="corp-badge-v145">${uiIcon('building')}Корпоративный заказ · ${Number(v.quantity).toLocaleString('ru-RU')} шт.</span><span class="corp-line-v145">к ${esc(dateRu(v.need_by))}${unit ? ` · ${esc(rub(unit))} за шт.` : ''}</span><span class="corp-docs-v145">${chips(v)}</span>`;
     }
+    /* Метка на карточке желания: место и обновление — в модуле карточки (wish-card-v164). */
+    gimmiCard.from('corp', r => { const v = info(r.id); return v && `<div class="corp-card-v145" data-corp-card-v145>${cardMarkup(v, r)}</div>`; });
     function pageMarkup(v, r) {
       const unit = Math.round((Number(r.budget) / v.quantity) * 100) / 100,
         mine = r.buyer_id === user?.id;
@@ -681,23 +683,7 @@ if (typeof document !== 'undefined')
       paintTimer = 0;
       if (typeof requests === 'undefined') return;
       ensure();
-      for (const card of document.querySelectorAll('[data-wish-id]')) {
-        const v = info(card.dataset.wishId),
-          mark = card.querySelector(':scope [data-corp-card-v145]');
-        if (!v) {
-          mark?.remove();
-          continue;
-        }
-        if (mark) continue;
-        const box = document.createElement('div');
-        box.dataset.corpCardV145 = '';
-        box.className = 'corp-card-v145';
-        box.innerHTML = cardMarkup(
-          v,
-          requests.find(r => r.id === card.dataset.wishId)
-        );
-        (card.querySelector('h3,h2,.wish-title-v64') || card.firstElementChild || card).after(box);
-      }
+      gimmiCard.paint();
       const host = document.getElementById('requestOffers'),
         id = host?.dataset.requestId;
       if (host && id) {
