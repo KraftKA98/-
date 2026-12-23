@@ -188,52 +188,6 @@ toggleOfferComparison = function (input) {
   for (const box of document.querySelectorAll('.comparison-choice-v58 input'))
     box.checked = comparisonOfferIds.has(box.value);
 };
-function selectionSummaryV58(o, r) {
-  const goods = offerGoodsCategory(r.category),
-    cost = goods ? offerShippingCost(o) : 0,
-    n = quantityForV55(r);
-  return `<section class="selection-summary-v58"><h3>${esc(r.title)}</h3><dl><div><dt>Количество</dt><dd>${n} ${goods ? 'шт.' : 'заказ'}</dd></div><div><dt>Цена продавца</dt><dd>${money(o.price)}</dd></div>${goods ? `<div><dt>Доставка</dt><dd>${cost === null ? 'Нужно согласовать' : money(cost)}</dd></div>` : ''}<div><dt>Итого</dt><dd><b>${cost === null ? 'Пока неизвестно' : money(Number(o.price) + cost)}</b></dd></div></dl>${cost === null ? '<p class="notice small">Доставка не указана. Итоговая сумма может быть выше цены товара — уточни её в чате.</p>' : ''}${offerStatusMarkupV55(o)}<p class="small muted">Выбор закрывает желание для новых предложений. Оплата и получение не подтверждаются автоматически.</p></section>`;
-}
-let selectionSnapshotV58 = null;
-function selectionExpectedV58(id) {
-  if (selectionSnapshotV58?.id !== id || !accountCurrentV29(selectionSnapshotV58.stamp))
-    throw Error('Открой сводку стоимости заново');
-  return selectionSnapshotV58;
-}
-const selectBaseV58 = selectOffer,
-  selectChatBaseV58 = selectOfferFromChat;
-function openSelectionV58(id, chat = false) {
-  if (!requireAuth()) return;
-  const o = offers.find(o => o.id === id),
-    r = requests.find(r => r.id === o?.request_id);
-  if (!o || r?.buyer_id !== user.id) return toast('Выбор доступен покупателю');
-  if (deals.some(d => d.request_id === r.id)) return toast('Продавец уже выбран');
-  const reason = offerUnavailableV55(o);
-  if (reason) return toast(reason);
-  selectionSnapshotV58 = { id, price: o.price, description: o.description || '', stamp: accountStampV29() };
-  enterViewV50('selection:' + id, () => openSelectionV58(id, chat));
-  modal({
-    title: 'Проверь общую стоимость',
-    body:
-      selectionSummaryV58(o, r) +
-      `<button class="btn block" type="button" data-main-action-v51 onclick="confirmSelectionV58('${id}',${chat},this)">Выбрать этого продавца</button><button class="btn ghost block" type="button" onclick="openChat('${id}')">Уточнить в чате</button>`
-  });
-}
-selectOffer = function (id) {
-  return openSelectionV58(id, false);
-};
-selectOfferFromChat = function (id) {
-  return openSelectionV58(id, true);
-};
-async function confirmSelectionV58(id, chat, button) {
-  if (button.disabled) return;
-  button.disabled = true;
-  try {
-    return await (chat ? selectChatBaseV58 : selectBaseV58)(id);
-  } finally {
-    if (button.isConnected) button.disabled = false;
-  }
-}
 const matchBaseV58 = matchCard;
 matchCard = function (item) {
   const html = matchBaseV58(item);

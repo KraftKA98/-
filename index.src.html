@@ -374,17 +374,6 @@ function chatDealActions(o,r){
  if(d&&d.offer_id!==o.id)actions+=`<p class="small muted">По этому желанию выбран другой продавец.</p>`;
  return actions?`<div class="chat-deal-actions">${actions}</div>`:'';
 }
-async function selectOfferFromChat(id){
- const o=offers.find(x=>x.id===id),r=requests.find(x=>x.id===o?.request_id);
- if(!o||r?.buyer_id!==user?.id)return toast('Только покупатель может выбрать предложение');
- if(typeof offerUnavailableV55==='function'&&offerUnavailableV55(o))return toast(offerUnavailableV55(o));
- if(deals.some(d=>d.request_id===o.request_id))return toast('Продавец уже выбран');
- if(!startAction('select:'+id))return;
- try{
-  const {error}=await db.rpc('gimi_select_offer_v58',{p_offer_id:id,p_expected_price:selectionExpectedV58(id).price,p_expected_description:selectionExpectedV58(id).description});if(error)throw error;
-  await refreshAll();await openChat(id);toast('Продавец выбран!');
- }catch(e){toast('Не удалось выбрать продавца: '+e.message)}finally{endAction('select:'+id)}
-}
 async function openChat(id){
  if(!requireAuth())return;
  const o=offers.find(x=>x.id===id);if(!o)return toast('Диалог недоступен');
@@ -695,12 +684,9 @@ async function showSeller(id){
  loadSavedSellerIds(true);loadTrustExtras(id,$('modal').querySelector('[data-trust-extras]'));gimmiCore.hooks.run('seller:shown',{id});
  }catch(e){if(!loading.isConnected||!$('overlay').classList.contains('show')||(user?.id||null)!==viewer)return;modal({title:'🛡️ Репутация продавца',body:`<div class="notice">Профиль продавца сейчас недоступен. Попробуй обновить страницу позже.</div>`})}
 }
-async function selectOffer(id){
- if(!requireAuth())return;
- const o=offers.find(x=>x.id===id),r=requests.find(x=>x.id===o?.request_id);
- if(!o||r?.buyer_id!==user.id)return toast('Выбрать продавца может только покупатель');if(typeof offerUnavailableV55==='function'&&offerUnavailableV55(o))return toast(offerUnavailableV55(o));
- try{const {error}=await db.rpc('gimi_select_offer_v58',{p_offer_id:id,p_expected_price:selectionExpectedV58(id).price,p_expected_description:selectionExpectedV58(id).description});if(error)throw error;closeModal();await refreshAll();showRequest(r.id);toast('Продавец выбран! Договорись об условиях в чате.')}catch(e){toast('Не удалось выбрать: '+e.message)}
-}
+/* 164.3.75 (аудит, п. 047): выбор продавца — одна функция openSelectionV58 (summary-v122.js); из переписки она возвращает в переписку. */
+function selectOffer(id){return openSelectionV58(id,false)}
+function selectOfferFromChat(id){return openSelectionV58(id,true)}
 function showDeal(id){return openDealFlow(id)}
 async function completeDeal(id){return openDealFlow(id)}
 function openReview(id){
@@ -863,7 +849,7 @@ async function openProDemandAnalyticsV191(){
  }catch(e){modal({title:'📈 PRO · Аналитика спроса',body:'<div class="notice">Не удалось получить статистику: '+esc(e.message||'Ошибка')+'. Попробуй ещё раз.</div>'})}
 }
 
-function initialize(){if(db)return;if(!configured){refreshAll();return}if(!window.supabase?.createClient){showLoadFailureV601('Не удалось загрузить библиотеку подключения.',true);return}db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{global:{fetch:fetchDiagnosticsV62}});db.auth.onAuthStateChange(handleAuthV29);refreshAll().then(()=>{if(deletionLandingV31())return;if(recoveryLandingV29())return;if(new URLSearchParams(window.location.search).has('wish'))openSharedWish();else if(new URLSearchParams(window.location.search).has('social'))openSocialProfile(new URLSearchParams(window.location.search).get('social'));else if(new URLSearchParams(window.location.search).has('store'))openPublicStore(new URLSearchParams(window.location.search).get('store'));else if(new URLSearchParams(window.location.search).has('seller'))openSharedSellerV235();else openCrowdInviteV201()})}
+function initialize(){if(db)return;if(!configured){refreshAll();return}if(!window.supabase?.createClient){showLoadFailureV601('Не удалось загрузить библиотеку подключения.',true);return}db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{global:{fetch:fetchDiagnosticsV62}});db.auth.onAuthStateChange(handleAuthV29);refreshAll().then(()=>{if(deletionLandingV31())return;if(recoveryLandingV29())return;if(new URLSearchParams(window.location.search).has('social'))openSocialProfile(new URLSearchParams(window.location.search).get('social'));else if(new URLSearchParams(window.location.search).has('store'))openPublicStore(new URLSearchParams(window.location.search).get('store'));else if(new URLSearchParams(window.location.search).has('seller'))openSharedSellerV235();else openCrowdInviteV201()})}
 initialize();
 
 

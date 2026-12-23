@@ -453,13 +453,15 @@
   const selectionNotice = item =>
     `<p class="notice small alt-select-v117" data-alt-select-v117><b>Это альтернатива.</b> Отличия от твоего желания: ${safe(item.diff)}<br>Выбирая продавца, ты соглашаешься именно на такой вариант. Если условия не подходят, уточни их в чате до выбора.</p>`;
   /* Перед выбором продавца: отличия показаны явно, выбор — осознанное согласие именно на этот вариант. */
-  if (typeof selectionSummaryV58 === 'function') {
-    const base = selectionSummaryV58;
-    selectionSummaryV58 = function (offer, request) {
-      const html = base.apply(this, arguments),
+  gimmiCore.hooks.on(
+    'selection:summary',
+    extra => {
+      const { offer, request } = extra,
         item = altOf(offer);
-      if (item) return selectionNotice(item) + html;
-      if (offer?.id && request?.id && !offerAlt.has(offer.id)) {
+      if (item) {
+        extra.attention = true;
+        extra.before.push(selectionNotice(item));
+      } else if (!offerAlt.has(offer.id))
         loadOffers(request.id, true)
           .then(() => {
             const found = altOf(offer),
@@ -472,11 +474,10 @@
             )
               host.insertAdjacentHTML('beforebegin', selectionNotice(found));
           })
-          .catch(() => {});
-      }
-      return html;
-    };
-  }
+          .catch(error => gimmiCore.report('alt_selection', 'alt-v117', error));
+    },
+    { order: 10, module: 'alt-v117' }
+  );
 
   /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest. */
   gimmiCore.hooks.on(

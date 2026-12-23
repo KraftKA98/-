@@ -6,7 +6,7 @@ do $$
 declare allowed constant text[] := array[
     'gimi_account_v149', 'gimi_budget_hint_v143', 'gimi_catalog_v138', 'gimi_corp_list_v145', 'gimi_corp_settings_v145', 'gimi_crowd_delivery_v117',
     'gimi_ideas_v126', 'gimi_launch_v62', 'gimi_meet_cities_v101', 'gimi_meet_feed_v101', 'gimi_meet_get_v101', 'gimi_product_match_v138',
-    'gimi_same_counts_v108', 'gimi_trust_stats_v142', 'gimi_verified_sellers_v140', 'gimi_wish_view_v143', 'gimmi_catalog_v152', 'gimmi_due_v149',
+    'gimi_same_counts_v108', 'gimi_trust_stats_v142', 'gimi_verified_sellers_v140', 'gimi_wish_view_v143', 'gimmi_catalog_v152', 'gimmi_due_v149', 'gimmi_similar_wishes',
     'gimmi_flags_v156', 'gimmi_heartbeat_v158', 'gimmi_home_bootstrap_v156', 'gimmi_mail_v157', 'gimmi_match_v149', 'gimmi_offer_counts_v158',
     'gimmi_priority_v153', 'gimmi_public_profile_v157', 'gimmi_request_file_readable', 'gimmi_request_owner', 'gimmi_seo_hidden_v157', 'gimmi_session', 'gimmi_tradein_v157', 'gimmi_trust_many_v151',
     'gimmi_trust_v151', 'gimmi_visit_v156', 'gimmi_vitals', 'gimmi_wish_attributes', 'gimmi_words_v149', 'hochu_auction_feed_v245', 'hochu_crowd_v43', 'hochu_delete_status_v31',

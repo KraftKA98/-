@@ -17,6 +17,8 @@
 | Ленивая загрузка разделов и справочников | `data-v138.js` (`lazyScriptV138`) | — | `feed_early_v157_browser.cjs` (города) |
 | Ответ продавца на отзыв | `review-reply-v164.js` (по требованию, точка `seller:shown`) | `gimmi_reviews.replies`, `gimmi_review_reply`, `gimmi_review_extras` | `reviews_v164_test.sql` |
 | Звонки через сайт: вызов, разговор, журнал | `calls-entry.js` (`gimmiCallsEntry`), `calls-v164.js` (`gimmiCalls`, по требованию); кнопка — `data-action="call-start"` | `hochu_calls_v38`, `hochu_calls_private.gimmi_call_notice`, `hochu-call-ice-v38` | `calls_v164_test.sql`, `calls_v164_browser.cjs` |
+| Выбор продавца: одно окно; дополнить его — подписчик `selection:summary` (`{offer, request, before, after, attention}`) | `summary-v122.js` (`openSelectionV58`) | `gimi_selection_v122` | `select_v164_browser.cjs`, `summary_v122_browser.cjs` |
+| Старая ссылка на желание: что случилось и похожие открытые желания | `pages-v138.js` (`openMissingWishV138`), `launch-v65.js` | `gimmi_similar_wishes` | `similar_wishes_v164_test.sql`, `select_v164_browser.cjs` |
 | Доход и затраты на активного пользователя | `control-v156.js`, раздел «Доход и затраты» (владелец) | `gimmi_money.costs`, `gimmi_money` | `money_v164_test.sql` |
 | Фоновые задачи и очередь | — | `gimmi_ops_v151.tasks` (столбец `guard` — условие «есть работа»), `jobs`, `dispatch` | `ops_v151_dbtest.mjs`, `ops_v157_test.sql`, `ops_guard_v164_test.sql` |
 | Побочные действия записи (рассылки, письма, CRM, «Вместе дешевле») — заданием, не в транзакции | — | `gimmi_outbox.capture/run/drain`, виды `outbox:requests/offers/deals` | `outbox_v159_test.sql` |

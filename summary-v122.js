@@ -1,13 +1,15 @@
 /* Гимми 122 — краткая сводка перед подтверждением.
-   1. Выбор продавца: прежняя сводка (openSelectionV58 / selectionSummaryV58 / confirmSelectionV58) расширена —
-      товар и продавец, количество и единица цены, базовая стоимость, доставка и дополнительные услуги отдельно,
-      итог или прямо названные неуточнённые расходы, срок и получение, «что подтверждается сейчас» и «что дальше».
+   1. Выбор продавца — единственный путь (164.3.75, аудит, п. 047): window.openSelectionV58(id, изПереписки).
+      Всё уточнено — подтверждение в одну строку; есть неизвестное, изменения или препятствия — полная сводка: товар и
+      продавец, количество и единица цены, стоимость, доставка и услуги отдельно, итог или прямо названные неуточнённые
+      расходы, срок и получение. Другие модули дополняют окно в точке selection:summary.
       Открытие сводки ничего не подтверждает. Сервер (gimi_selection_v122) сверяет версию условий целиком:
       если что-то изменилось, пока сводка была открыта, показывается «было → стало» и нужно подтвердить заново.
       Повтор после потерянного ответа второй сделки не создаёт.
    2. Сделка: блок «Условия сделки» (цена и её единица), предложение продавца изменить условия и экран покупателя
       «Проверь новые условия» с кнопкой «Принять новые условия» (gimi_deal_terms_v122).
-      Шаг «Подтвердить согласованные условия» открывает сводку и сверяет версию условий.
+      Шаг «Подтвердить согласованные условия»: условия не менялись после выбора — сразу, менялись — через полную сводку
+      (164.3.75, п. 048). Версия условий сверяется всегда.
    Пока серверная часть не установлена, выбор и этапы сделки работают по-прежнему. */
 (() => {
   'use strict';
@@ -324,7 +326,14 @@
             : `<button type="button" class="mini-link" onclick="showRequest('${safe(r.id)}')">Открыть желание</button>`;
     return `<p class="summary-block-v122" role="alert" data-summary-blocker-v122="${safe(b.code)}"><b>Выбрать сейчас нельзя.</b> ${safe(b.text)} ${next}</p>`;
   }
-  function selectionInner(o, r) {
+  /* Что добавили другие модули (точка selection:summary): отличия альтернативы — перед условиями, наличие и отметка
+     «предложение обновлено» — после. attention: это нужно увидеть до выбора, коротким окно не будет. */
+  function selectionExtra(o, r) {
+    const extra = { offer: o, request: r, before: [], after: [], attention: false };
+    gimmiCore.hooks.run('selection:summary', extra);
+    return extra;
+  }
+  function selectionInner(o, r, extra) {
     const ctx = sel && sel.id === o.id ? sel : null,
       n = quantityOf(r);
     const terms = ctx?.shown || localVersion(o, r),
@@ -336,55 +345,69 @@
       : '';
     let status = '';
     try {
-      if (typeof offerStatusMarkupV55 === 'function')
-        status = offerStatusMarkupV55({
-          ...o,
-          price: terms.price,
-          description: terms.description,
-          valid_until: terms.valid_until || o.valid_until
-        });
+      status = offerStatusMarkupV55({
+        ...o,
+        price: terms.price,
+        description: terms.description,
+        valid_until: terms.valid_until || o.valid_until
+      });
     } catch (e) {
       reportError('caught_error', 'summary-v122', 'offerStatus', e);
     }
     const goods = v.goods,
-      loose = !v.clear || v.total.totalKop === null;
-    return `<h3 id="summaryTitleV122">${safe(r.title)}</h3>
-      ${ctx?.state ? `<p class="small muted" data-summary-seller-v122>Продавец: ${safe(ctx.state.seller_name)}</p>` : ctx && !ctx.failed && !unavailable ? '<p class="small muted" data-summary-seller-v122>Продавец: имя загружается…</p>' : ''}
+      loose = !v.clear || v.total.totalKop === null,
+      ask = askNote(built, o.id),
+      plain =
+        !ctx?.was &&
+        !blockers.length &&
+        !loose &&
+        !ask &&
+        !extra.attention &&
+        terms.availability?.status !== 'expected';
+    const seller = ctx?.state
+        ? 'Продавец: ' + safe(ctx.state.seller_name)
+        : ctx && !ctx.failed
+          ? 'Продавец: имя загружается…'
+          : '',
+      head = `<h3 id="summaryTitleV122">${safe(r.title)}</h3>${seller ? `<p class="small muted" data-summary-seller-v122>${seller}</p>` : ''}`,
+      next = `<div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>${loose ? 'Уточни недостающее в чате: продавец оформит уточнение в сделке, а ты увидишь «было → стало» и примешь его или отклонишь.' : 'Откроется сделка и переписка с продавцом.'}</li><li>Обе стороны подтверждают согласованные условия.</li><li>${goods ? 'Продавец передаёт товар, ты подтверждаешь получение.' : 'Продавец выполняет работу, ты принимаешь результат.'}</li></ol></div>`,
+      load = `<p class="small muted" role="status" data-summary-load-v122>${ctx && !ctx.state && !ctx.failed ? 'Сверяем условия с сервером…' : ''}</p>`;
+    /* 164.3.75 (аудит, п. 047): всё уточнено — подтверждение в одну строку, подробности свёрнуты. */
+    const html = plain
+      ? `${head}
+      <p class="summary-line-v164" data-summary-line-v164><b>${safe(U.rub(v.total.totalKop))}</b>${goods ? ' · ' + (v.ship.state === 'pickup' ? 'самовывоз' : v.ship.state === 'free' ? 'доставка бесплатно' : 'вместе с доставкой') : ''}</p>
+      <p class="small muted" data-summary-now-v122>Желание закроется для новых предложений. Оплата и получение этим шагом не подтверждаются.</p>
+      <details class="summary-all-v164"><summary>Все условия</summary>${built.html}${status}${next}</details>
+      ${load}`
+      : `${head}
       ${ctx?.was ? `<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>${ctx.renewed ? 'Условия изменились, пока сводка была открыта.' : 'Условия предложения изменились с момента, когда ты открываешь его.'}</b> Ничего не подтверждено. Проверь, что стало, и подтверди заново.${changed || '<p class="small">Изменились срок действия цены или наличие — проверь строки ниже.</p>'}</div>` : ''}
       ${blockers.map(b => blockerMarkup(b, o, r, ctx)).join('')}
       ${built.html}
-      ${askNote(built, o.id)}
+      ${ask}
       ${status}
       <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Ты выбираешь этого продавца и условия из этой сводки. Желание закроется для новых предложений; остальные продавцы увидят, что выбрано другое предложение.</p><p class="small muted">Оплата и получение этим шагом не подтверждаются.${loose ? ' Неуточнённые условия остаются открытыми — их нужно согласовать до передачи.' : ''}</p></div>
-      <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>${loose ? 'Уточни недостающее в чате: продавец оформит уточнение в сделке, а ты увидишь «было → стало» и примете его или отклоните.' : 'Откроется сделка и переписка с продавцом.'}</li><li>Обе стороны подтверждают согласованные условия.</li><li>${goods ? 'Продавец передаёт товар, ты подтверждаешь получение.' : 'Продавец выполняет работу, ты принимаешь результат.'}</li></ol></div>
-      <p class="small muted" role="status" data-summary-load-v122>${ctx && !ctx.state && !ctx.failed && !unavailable ? 'Сверяем условия с сервером…' : ''}</p>`;
+      ${next}
+      ${load}`;
+    return { html, plain, ask: !!ask };
   }
-  if (typeof selectionSummaryV58 === 'function') {
-    const base = selectionSummaryV58;
-    selectionSummaryV58 = function (o, r) {
-      const html = base.apply(this, arguments);
-      try {
-        const t = tpl(html),
-          section = t.content.querySelector('section.selection-summary-v58');
-        if (!section || !o?.id || !r) return html;
-        section.classList.add('summary-v122');
-        section.dataset.summaryV122 = o.id;
-        section.setAttribute('aria-labelledby', 'summaryTitleV122');
-        section.innerHTML = selectionInner(o, r);
-        return t.innerHTML;
-      } catch (error) {
-        console.warn('ГИММИ 122: сводка выбора', error);
-        return html;
-      }
-    };
-  }
+  const listRow = id => {
+    const o = list('offers').find(x => x.id === id);
+    return [o, list('requests').find(x => x.id === o?.request_id)];
+  };
+  const titleOf = plain => (plain ? 'Выбрать продавца?' : 'Проверь условия перед выбором');
   function redrawSelection(ctx) {
     if (sel !== ctx) return;
-    const o = list('offers').find(x => x.id === ctx.id),
-      r = list('requests').find(x => x.id === o?.request_id);
+    const [o, r] = listRow(ctx.id);
     const section = document.querySelector(`.overlay.show #modal section[data-summary-v122="${CSS.escape(ctx.id)}"]`);
     if (!o || !r || !section) return;
-    section.innerHTML = selectionInner(o, r);
+    const unfolded = !!section.querySelector('.summary-all-v164[open]'),
+      { html, plain, ask } = selectionInner(o, r, ctx.extra);
+    section.innerHTML = html;
+    if (unfolded && plain) section.querySelector('.summary-all-v164').open = true;
+    const title = document.getElementById('dialogTitleV138');
+    if (title) title.textContent = titleOf(plain);
+    const chat = document.querySelector('.overlay.show #modal [data-summary-chat-v164]');
+    if (chat) chat.hidden = ask;
     const button = document.querySelector('.overlay.show #modal [data-select-confirm-v122]'),
       blocked = blockersOf(ctx, o).length > 0;
     if (button) {
@@ -407,8 +430,7 @@
   }
   /* Принять ответ сервера: запомнить показанную версию; если она отличается от прежней — показать «было → стало». */
   function takeState(ctx, state, renewed) {
-    const o = list('offers').find(x => x.id === ctx.id),
-      r = list('requests').find(x => x.id === o?.request_id);
+    const [o, r] = listRow(ctx.id);
     const before = ctx.shown || (o && r ? localVersion(o, r) : null),
       now = state.version;
     if (before && !sameVersion(before, now, !!ctx.shown)) {
@@ -432,134 +454,111 @@
       })
       .catch(error => {
         if (sel !== ctx) return;
-        if (missing(error)) unavailable = true;
-        else ctx.failed = 'Не удалось сверить условия с сервером. ' + explain(error, false);
+        ctx.failed = 'Не удалось сверить условия с сервером. ' + explain(error, false);
       })
       .then(() => redrawSelection(ctx));
     return ctx.loading;
   }
-  if (typeof openSelectionV58 === 'function' && typeof confirmSelectionV58 === 'function') {
-    const baseConfirm = confirmSelectionV58;
-    openSelectionV58 = function (id, chat = false) {
-      if (!requireAuth()) return;
-      const o = list('offers').find(x => x.id === id),
-        r = list('requests').find(x => x.id === o?.request_id);
-      if (!o || r?.buyer_id !== me()) return say('Выбор доступен покупателю');
-      if (list('deals').some(d => d.request_id === r.id)) return say('Продавец уже выбран');
-      const ctx = (sel = {
-        id,
-        chat: !!chat,
-        stamp: stamp(),
-        shown: null,
-        state: null,
-        was: null,
-        renewed: false,
-        failed: '',
-        busy: false,
-        loading: null
-      });
-      try {
-        selectionSnapshotV58 = { id, price: o.price, description: o.description || '', stamp: ctx.stamp };
-      } catch (e) {
-        gimmiCore.report('silent_4', 'summary-v122', e);
-      }
-      view('selection:' + id, () => openSelectionV58(id, chat));
-      modal({
-        title: 'Проверь условия перед выбором',
-        body:
-          selectionSummaryV58(o, r) +
-          `<div class="summary-actions-v122" data-summary-actions-v122>
+  /* Единственный путь выбора: карточка, сравнение, комната желания — chat = false; переписка — chat = true. */
+  function openSelection(id, chat = false) {
+    if (!requireAuth()) return;
+    const [o, r] = listRow(id);
+    if (!o || r?.buyer_id !== me()) return say('Выбор доступен покупателю');
+    if (list('deals').some(d => d.request_id === r.id)) return say('Продавец уже выбран');
+    const ctx = (sel = {
+      id,
+      chat: !!chat,
+      stamp: stamp(),
+      extra: selectionExtra(o, r),
+      shown: null,
+      state: null,
+      was: null,
+      renewed: false,
+      failed: '',
+      busy: false,
+      loading: null
+    });
+    view('selection:' + id, () => openSelection(id, chat));
+    const { html, plain, ask } = selectionInner(o, r, ctx.extra);
+    modal({
+      title: titleOf(plain),
+      body: `${ctx.extra.before.join('')}<section class="selection-summary-v58 summary-v122" data-summary-v122="${safe(id)}" aria-labelledby="summaryTitleV122">${html}</section>${ctx.extra.after.join('')}<div class="summary-actions-v122" data-summary-actions-v122>
         <p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
-        <button class="btn block" type="button" data-main-action-v51 data-select-confirm-v122 onclick="confirmSelectionV58('${safe(id)}',${!!chat},this)"${localBlockers(o).length ? ' disabled' : ''}>Выбрать продавца</button>
-        <button class="btn ghost block" type="button" onclick="openChat('${safe(id)}')">Уточнить в чате</button>
-        <button class="btn ghost block" type="button" data-summary-back-v122 onclick="arrowBackV50()">Вернуться к предложению</button></div>`
-      });
-      if (!unavailable) loadSelection(ctx);
-    };
-    confirmSelectionV58 = async function (id, chat, button) {
-      const ctx = sel;
-      if (!ctx || ctx.id !== id) return baseConfirm.apply(this, arguments);
-      if (ctx.busy || button?.disabled) return;
-      if (!current(ctx.stamp)) return say('Аккаунт изменился. Открой сводку заново.');
-      const error = document.querySelector('.overlay.show #modal [data-summary-error-v122]');
-      ctx.busy = true;
-      button.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-      alertBox(error, '');
-      let legacy = false;
-      try {
-        if (ctx.failed && !unavailable) {
-          await loadSelection(ctx);
-          if (!unavailable) return;
-        } // сверка повторена: сначала показать условия
-        const seen = ctx.was;
-        await ctx.loading;
-        if (sel !== ctx || !current(ctx.stamp)) return;
-        if (unavailable) {
-          legacy = true;
-          return;
-        }
-        if (!ctx.shown || ctx.failed || ctx.was !== seen) return; // условия оказались другими — сначала их нужно увидеть
-        const o = list('offers').find(x => x.id === id),
-          r = list('requests').find(x => x.id === o?.request_id);
-        if (ctx.state.blockers?.length) return;
-        const result = await call('gimi_selection_v122', 'select', { offer_id: id, expected: ctx.shown });
-        if (sel !== ctx || !current(ctx.stamp)) return;
-        if (result.ok) {
-          sel = null;
-          if (chat) {
-            await refreshAll();
-            await openChat(id);
-            say('Продавец выбран!');
-          } else {
-            closeModal();
-            await refreshAll();
-            if (r) showRequest(r.id);
-            say('Продавец выбран! Договорись об условиях в чате.');
-          }
-          return;
-        }
-        takeState(ctx, result, true); // условия изменились: ничего не выбрано, нужна новая проверка
-        redrawSelection(ctx);
-        document
-          .querySelector('.overlay.show #modal [data-summary-changed-v122]')
-          ?.scrollIntoView({ block: 'nearest' });
-      } catch (problem) {
-        if (sel !== ctx) return;
-        if (String(problem?.code) === '23505') {
-          try {
-            await refreshAll();
-          } catch (e) {
-            reportError('caught_error', 'summary-v122', 'refreshAll', e);
-          }
-          alertBox(
-            error,
-            'Продавец по этому желанию уже выбран.',
-            ` <button type="button" class="mini-link" onclick="closeModal();showRequest('${safe(list('offers').find(x => x.id === id)?.request_id || '')}')">Открыть желание</button>`
-          );
-        } else
-          alertBox(
-            error,
-            offline(problem)
-              ? 'Нет связи с сервером: выбор не отправлен или ответ не дошёл. Нажми «Выбрать продавца» ещё раз — вторая сделка не появится.'
-              : 'Не удалось выбрать продавца: ' + explain(problem, true)
-          );
-      } finally {
-        ctx.busy = false;
-        if (button.isConnected) {
-          button.removeAttribute('aria-busy');
-          button.disabled = false;
-        }
-        if (legacy) {
-          sel = null;
-          await baseConfirm.call(this, id, chat, button);
-        } else if (sel === ctx && button.isConnected) {
-          const o = list('offers').find(x => x.id === id);
-          button.disabled = !!o && blockersOf(ctx, o).length > 0;
-        }
-      }
-    };
+        <button class="btn block" type="button" data-main-action-v51 data-select-confirm-v122 data-action="select-confirm"${localBlockers(o).length ? ' disabled' : ''}>Выбрать продавца</button>
+        <button class="btn ghost block" type="button" data-summary-chat-v164 onclick="openChat('${safe(id)}')"${ask ? ' hidden' : ''}>Уточнить в чате</button></div>`
+    }); // «Уточни в чате» уже есть в самой сводке; назад — стрелка в шапке окна
+    loadSelection(ctx);
   }
+  async function confirmSelection(button) {
+    const ctx = sel;
+    if (!ctx || ctx.busy || button.disabled) return;
+    if (!current(ctx.stamp)) return say('Аккаунт изменился. Открой сводку заново.');
+    const id = ctx.id,
+      error = document.querySelector('.overlay.show #modal [data-summary-error-v122]');
+    ctx.busy = true;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    alertBox(error, '');
+    try {
+      if (ctx.failed) return void (await loadSelection(ctx)); // сверка повторена: сначала показать условия
+      const seen = ctx.was;
+      await ctx.loading;
+      if (sel !== ctx || !current(ctx.stamp)) return;
+      if (!ctx.shown || ctx.failed || ctx.was !== seen) return; // условия оказались другими — сначала их нужно увидеть
+      const [, r] = listRow(id);
+      if (ctx.state.blockers?.length) return;
+      const result = await call('gimi_selection_v122', 'select', { offer_id: id, expected: ctx.shown });
+      if (sel !== ctx || !current(ctx.stamp)) return;
+      if (result.ok) {
+        sel = null;
+        if (ctx.chat) {
+          await refreshAll();
+          await openChat(id);
+          say('Продавец выбран!');
+        } else {
+          closeModal();
+          await refreshAll();
+          if (r) showRequest(r.id);
+          say('Продавец выбран! Договорись об условиях в чате.');
+        }
+        return;
+      }
+      takeState(ctx, result, true); // условия изменились: ничего не выбрано, нужна новая проверка
+      redrawSelection(ctx);
+      document
+        .querySelector('.overlay.show #modal [data-summary-changed-v122]')
+        ?.scrollIntoView({ block: 'nearest' });
+    } catch (problem) {
+      if (sel !== ctx) return;
+      if (String(problem?.code) === '23505') {
+        try {
+          await refreshAll();
+        } catch (e) {
+          reportError('caught_error', 'summary-v122', 'refreshAll', e);
+        }
+        alertBox(
+          error,
+          'Продавец по этому желанию уже выбран.',
+          ` <button type="button" class="mini-link" onclick="closeModal();showRequest('${safe(list('offers').find(x => x.id === id)?.request_id || '')}')">Открыть желание</button>`
+        );
+      } else
+        alertBox(
+          error,
+          offline(problem)
+            ? 'Нет связи с сервером: выбор не отправлен или ответ не дошёл. Нажми «Выбрать продавца» ещё раз — вторая сделка не появится.'
+            : 'Не удалось выбрать продавца: ' + explain(problem, true)
+        );
+    } finally {
+      ctx.busy = false;
+      if (button.isConnected) {
+        const [o] = listRow(id);
+        button.removeAttribute('aria-busy');
+        button.disabled = sel === ctx && !!o && blockersOf(ctx, o).length > 0;
+      }
+    }
+  }
+  window.openSelectionV58 = openSelection;
+  gimmiCore.actions.on('select-confirm', button => void confirmSelection(button));
 
   /* ══════════════════ Условия сделки ══════════════════ */
   const dealStates = new Map(); // deal_id → состояние с сервера
@@ -1083,6 +1082,34 @@
       body: `<div id="agreeHostV122" data-workspace-private>${agreeMarkup(ctx.state, false)}</div>`
     });
   }
+  /* 164.3.75 (аудит, п. 048): условия не менялись после выбора — они уже на экране сделки, отдельное окно не нужно.
+     Изменились (версия больше первой), ждут ответа или этап уже другой — окно с полной сводкой. */
+  const needsReview = s =>
+    Number(s.revision) > 1 ||
+    !!s.pending ||
+    !s.open ||
+    s.stage !== 'selected' ||
+    !!(s.role === 'buyer' ? s.buyer_agreed : s.seller_agreed);
+  async function agreeNow(state, button) {
+    const mark = stamp();
+    if (button) button.disabled = true;
+    try {
+      keep(await call('gimi_deal_terms_v122', 'agree', { deal_id: state.deal_id, revision: state.revision, flow_revision: state.flow_revision }));
+      if (!current(mark)) return;
+      say('Условия подтверждены.');
+      return reopenDeal(state.deal_id);
+    } catch (problem) {
+      if (!current(mark)) return;
+      if (offline(problem)) return say('Нет связи с сервером: нажми ещё раз — дважды подтверждение не сохранится.');
+      try {
+        openAgree(await dealGet(state.deal_id)); // за это время условия или этап изменились — показываем актуальное
+      } catch (again) {
+        say(explain(again, true));
+      }
+    } finally {
+      if (button?.isConnected) button.disabled = false;
+    }
+  }
   async function agree(button) {
     const ctx = agr,
       host = document.getElementById('agreeHostV122');
@@ -1153,7 +1180,8 @@
       return dealGet(id).then(
         state => {
           if (button?.isConnected) button.disabled = false;
-          if (me() === actor) openAgree(state);
+          if (me() !== actor) return;
+          return needsReview(state) ? openAgree(state) : agreeNow(state, button);
         },
         error => {
           if (button?.isConnected) button.disabled = false;
