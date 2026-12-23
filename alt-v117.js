@@ -157,6 +157,7 @@
       if (value.options.includes('custom') && value.note.length < 3)
         throw Error('Опиши свой вариант альтернативы: от 3 до 200 символов');
       wishKnown.set(state.id, keyOf(value));
+      wishAlt.set(state.id, { ...value, at: Date.now() }); // карточка сразу после публикации не перечитывает то, что только что записано
       return value.options.length ? { alt_options: value.options, alt_note: value.note } : {};
     } catch (error) {
       if (/Опиши свой вариант/.test(error.message)) throw error;
@@ -324,6 +325,7 @@
   /* ---------- Покупатель: отличия в списке, сравнении и перед выбором ---------- */
   async function loadOffers(requestId, fresh = false) {
     if (!user || !requestId) return false;
+    if (!offers.some(o => o.request_id === requestId)) return false; // предложений нет — отмечать нечего (164.3.82, п. 114)
     if (!fresh && Date.now() - (offerLoaded.get(requestId) || 0) < 30000) return false;
     offerLoaded.set(requestId, Date.now());
     const { data, error } = await db

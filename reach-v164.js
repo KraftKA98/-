@@ -1,7 +1,8 @@
 // ГИММИ 164.3.1 (аудит, п. 263): после публикации — скольким продавцам уйдёт оповещение о желании.
 // Подгружается только после публикации желания (gimmiCore.lazy), в стартовый объём не входит.
 window.gimmiReachV164 = async function ({ id }) {
-  const { data, error } = await db.rpc('gimmi_wish_reach', { p_request: id });
+  // Оба чтения — сразу: тогда они уходят одним общим запросом (164.3.82, п. 114).
+  const [{ data, error }, pub] = await Promise.all([db.rpc('gimmi_wish_reach', { p_request: id }), db.rpc('gimmi_publicity_v157')]);
   if (error) throw error;
   if (data == null) return; // желание на проверке или уже закрыто — число не показываем
   // Блок «Готово» ставит соседний подписчик после своего запроса — ждём его недолго (до 4 с), без постоянного опроса.
@@ -17,7 +18,6 @@ window.gimmiReachV164 = async function ({ id }) {
   box.querySelector('.published-acts-v158')?.before(note);
   // 164.3.3 (п. 270): показ в поиске — заметным шагом публикации; выбор не предрешён, согласие даётся в отдельном окне.
   try {
-    const pub = await db.rpc('gimmi_publicity_v157');
     if (pub.error) throw pub.error;
     if (pub.data && pub.data.seo !== true && box.isConnected) {
       const ask = document.createElement('p');

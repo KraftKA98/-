@@ -1,10 +1,10 @@
 // ГИММИ 156 (AUD-021): общие помощники ядра. Без сети и базы.
 // 1) gimmiCore.esc и gimmiCore.money дают ровно тот же вывод, что прежние esc/money главной и заменённые копии в модулях.
-// 2) Сравнение остальных форматтеров цены с форматом главной: где вывод отличается, копия оставлена (список ниже).
+// 2) Деньги и «сколько времени назад» — только из ядра, копий в модулях нет.
 // 3) gimmiCore.rpc: таймаут, один повтор при сетевой ошибке, без повтора при ошибке сервера, reportError без текста.
 // 4) gimmiCore.lazy: один запрос на файл, номер сборки в адресе, повтор после ошибки.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const root = new URL('../../', import.meta.url);
@@ -40,22 +40,25 @@ assert(main.includes('const esc=gimmiCore.esc;const money=gimmiCore.money;'), '�
 const sdkAt = Math.max(main.indexOf('<script src="./vendor/'), main.indexOf('<script src="./%SUPABASE_JS%"'));
 assert(sdkAt > 0 && main.indexOf('core-helpers-v156.js') < sdkAt, 'ядро подключено раньше модулей');
 
-// 2. Остальные форматтеры: сравнение с форматом главной на целых и дробных суммах
-const others = {
-  'catalog-feed-v152 rub': n => Math.round(Number(n) || 0).toLocaleString('ru-RU').split(String.fromCharCode(160)).join(' ') + ' ₽',
-  'flow-v91 money': n => Number(n).toLocaleString('ru-RU').replace(/ |,/g, ' ') + ' ₽',
-  'core-v72 money72': v => new Intl.NumberFormat('ru-RU').format(Math.round(v)) + ' ₽',
-  'stars-v151 rub': n => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽',
-  'biz-v151 rub': v => (Number(v) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }).replace(/ | /g, ' ') + ' ₽'
-};
-const differ = [];
-const visible = s => s.replace(/[  ]/g, ' ');
-for (const [name, f] of Object.entries(others)) {
-  for (const p of [0, 999, 12000, 1500000]) assert.equal(visible(f(p)), visible(core.money(p)), name + ': целые суммы выглядят так же');
-  if (visible(f(1234.5)) !== visible(core.money(1234.5))) differ.push(name);
+// 2. 164.3.82 (п. 099): своих форматтеров денег и времени в модулях больше нет — всё из ядра.
+const visible = t => t.replace(/[\u00a0\u202f]/g, ' ');
+assert.equal(visible(core.money(1234.5)), '1 234,5 ₽', 'дробная сумма — с запятой');
+assert.equal(visible(core.rub(1234.5)), '1 235 ₽', 'сводные суммы — целые рубли');
+for (const p of [0, 999, 12000, 1500000]) assert.equal(visible(core.rub(p)), visible(core.money(p)), 'целые суммы выглядят одинаково');
+const copies = readdirSync(root).filter(f => f.endsWith('.js') && !/^(bundle-|account-v164|core-helpers-v156)/.test(f))
+  .filter(f => /(?:\bfunction\s+|\b(?:const|let|var)\s+)(?:rub|plural|money|ago|esc|uuid)\s*(?:\(|=\s*(?:async\s*)?(?:\(|[A-Za-z_$][\w$]*\s*=>|function\b))/.test(read(f)));
+assert.deepEqual(copies, [], 'своя копия помощника: ' + copies.join(', '));
+const now = new Date(2026, 11, 23, 14, 30), back = min => new Date(now - min * 60000);
+for (const [min, plain, clock] of [
+  [0, 'только что', 'только что'], [5, '5 мин назад', '5 мин назад'], [90, '1 ч назад', '1 ч назад'], [7 * 60, '7 ч назад', 'сегодня, 07:30'],
+  [23 * 60 + 50, '23 ч назад', 'вчера, 14:40'], [24 * 60, '1 день назад', 'вчера, 14:30'], [5 * 1440, '5 дней назад', '18 декабря, 14:30']
+]) {
+  assert.equal(core.ago(back(min).toISOString(), { now }), plain, 'время карточки: ' + min + ' мин');
+  assert.equal(core.ago(back(min), { now, clock: true }), clock, 'время уведомления: ' + min + ' мин');
 }
-// Дробные суммы эти копии округляют иначе: оставлены, чтобы не менять вид своих экранов.
-assert(differ.length >= 3, 'ожидались отличия на дробных суммах: ' + differ.join(', '));
+assert.equal(core.ago(back(40 * 1440), { now }), '13.11.2026');
+assert.equal(core.ago(new Date(2025, 10, 2, 9, 5), { now, clock: true }).replace(' г.', ''), '2 ноября 2025, 09:05');
+assert.equal(core.ago('не дата', { now }), '');
 
 // 3. rpc
 const calls = [];
@@ -97,4 +100,4 @@ assert.equal(scripts.length, 3, 'после ошибки загрузка пов
 assert.equal(scripts[2].src, './lazy/ops-admin-v151-0123456789.js');
 await assert.rejects(core.lazy('../evil.js'));
 await assert.rejects(core.lazy('demand-page-v151.js', () => null), /не загрузился/);
-console.log('core_helpers_v156: все проверки пройдены (форматы с отличиями на дробных суммах: ' + differ.join(', ') + ')');
+console.log('core_helpers_v156: все проверки пройдены');

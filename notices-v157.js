@@ -5,20 +5,6 @@
   'use strict';
   const modal = document.getElementById('modal');
   if (!modal) return;
-  const two = n => String(n).padStart(2, '0');
-  // «Только что / 5 мин назад / 2 ч назад / вчера, 21:40 / 12 декабря, 09:15».
-  function ago(d, now = new Date()) {
-    const min = Math.round((now - d) / 60000);
-    if (min < 1) return 'только что';
-    if (min < 60) return min + ' мин назад';
-    if (min < 6 * 60) return Math.floor(min / 60) + ' ч назад';
-    const hm = two(d.getHours()) + ':' + two(d.getMinutes());
-    const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-    const diff = Math.round((day(now) - day(d)) / 86400000);
-    if (diff === 0) return 'сегодня, ' + hm;
-    if (diff === 1) return 'вчера, ' + hm;
-    return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) }) + ', ' + hm;
-  }
   const STAMP = /· (\d{2})\.(\d{2})\.(\d{4}), (\d{2}):(\d{2})(?::\d{2})?$/;
   function tidy(panel) {
     const list = panel.querySelector('#notificationsList');
@@ -31,7 +17,7 @@
       if (!m) continue;
       const d = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]);
       const time = document.createElement('time');
-      time.dateTime = d.toISOString(); time.title = d.toLocaleString('ru-RU'); time.textContent = ago(d);
+      time.dateTime = d.toISOString(); time.title = d.toLocaleString('ru-RU'); time.textContent = gimmiCore.ago(d, { clock: true });
       node.textContent = node.textContent.replace(STAMP, '· ');
       node.after(time);
     }

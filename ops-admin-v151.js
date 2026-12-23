@@ -56,7 +56,7 @@
     if (r.error) throw r.error;
     return r.data;
   }
-  const ago = iso => {
+  const since = iso => {
     if (!iso) return '—';
     const s = Math.round((Date.now() - Date.parse(iso)) / 1000),
       a = Math.abs(s),
@@ -103,7 +103,7 @@
     const log = st.logs.get(t.name);
     return `<article class="ops151-task${t.enabled ? '' : ' off'}" data-ops-task="${E(t.name)}">
       <div class="ops151-top"><div style="min-width:0"><div class="ops151-title">${E(t.description || t.name)}</div><div class="ops151-name">${E(t.name)}</div></div>${chip(t)}</div>
-      <div class="ops151-meta"><span>${E(every(t.every_s))}</span><span>Последний запуск: ${t.last_started_at ? E(ago(t.last_started_at)) : 'не было'}</span><span>Длительность: ${E(dur(t.last_duration_ms))}</span>${t.enabled ? `<span>Следующий: ${E(when(t.next_run_at))}</span>` : ''}<span>Запусков: ${Number(t.runs) || 0}${Number(t.failures) ? ' · ошибок: ' + Number(t.failures) : ''}</span></div>
+      <div class="ops151-meta"><span>${E(every(t.every_s))}</span><span>Последний запуск: ${t.last_started_at ? E(since(t.last_started_at)) : 'не было'}</span><span>Длительность: ${E(dur(t.last_duration_ms))}</span>${t.enabled ? `<span>Следующий: ${E(when(t.next_run_at))}</span>` : ''}<span>Запусков: ${Number(t.runs) || 0}${Number(t.failures) ? ' · ошибок: ' + Number(t.failures) : ''}</span></div>
       ${t.last_status === 'error' && t.last_error ? `<div class="ops151-err">${E(t.last_error)}${t.fail_count > 1 ? `\nОшибок подряд: ${Number(t.fail_count)} — следующий повтор ${E(when(t.next_run_at))}` : ''}</div>` : ''}
       ${shadow ? '<p class="ops151-note">Пока выполняется прежним расписанием pg_cron (теневой режим). Переключение на диспетчер — миграцией.</p>' : ''}
       <div class="ops151-acts">${manage ? `${t.enabled ? `<button type="button" class="btn ghost" data-ops-act="run"${busy} aria-label="Повторить задачу ${E(t.name)} сейчас">Повторить</button>` : ''}<button type="button" class="btn ghost" data-ops-act="toggle"${busy || (shadow ? ' disabled title="Включается миграцией переключения"' : '')} aria-pressed="${t.enabled}">${t.enabled ? 'Выключить' : 'Включить'}</button>` : ''}<button type="button" class="btn ghost" data-ops-act="log" aria-expanded="${!!log}">${log ? 'Скрыть журнал' : 'Журнал'}</button></div>
@@ -148,12 +148,12 @@
         : last > 3
           ? [
               'bad',
-              `Диспетчер не запускался ${E(ago(s.last_tick_at))}`,
+              `Диспетчер не запускался ${E(since(s.last_tick_at))}`,
               'Проверь задачу pg_cron gimmi-dispatch-v151 и журнал cron.job_run_details.'
             ]
           : [
               bad ? 'warn' : '',
-              `Диспетчер работает · последний проход ${E(ago(s.last_tick_at))}`,
+              `Диспетчер работает · последний проход ${E(since(s.last_tick_at))}`,
               `Проход занял ${E(dur(s.last_tick_ms))}${s.summary ? ` · задач: ${Number(s.summary.tasks) || 0}, заданий: ${Number(s.summary.jobs) || 0}${Number(s.summary.errors) ? ', ошибок: ' + Number(s.summary.errors) : ''}` : ''}.`
             ];
     const errs = d.errors || [];

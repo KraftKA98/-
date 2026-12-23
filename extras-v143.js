@@ -300,7 +300,6 @@
 
   /* ---------- 5. Подсказка бюджета ---------- */
   const hints = new Map();
-  const rub = n => Math.round(n).toLocaleString('ru-RU');
   function paintBudget() {
     const box = modalNode();
     if (!box || !ready()) return;
@@ -334,8 +333,8 @@
     }
     const text =
       Number(hint.low) === Number(hint.high)
-        ? `В разделе «${category}» обычно указывают бюджет около ${rub(hint.low)} ₽.`
-        : `В разделе «${category}» обычно указывают бюджет от ${rub(hint.low)} до ${rub(hint.high)} ₽.`;
+        ? `В разделе «${category}» обычно указывают бюджет около ${gimmiCore.rub(hint.low)}.`
+        : `В разделе «${category}» обычно указывают бюджет от ${gimmiCore.rub(hint.low)} до ${gimmiCore.rub(hint.high)}.`;
     if (old) {
       if (old.textContent !== text) old.textContent = text;
       return;

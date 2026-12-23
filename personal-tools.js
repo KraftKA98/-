@@ -61,15 +61,22 @@ function socialBindDraft(form) {
       data: Object.fromEntries([...new FormData(form)].filter(([key, value]) => typeof value === 'string'))
     };
     clearTimeout(socialDraftTimer);
-    socialDraftTimer = setTimeout(socialFlushDraft, 1000);
+    socialDraftTimer = setTimeout(socialFlushDraft, 3000); // 164.3.82 (п. 114): копия на устройстве пишется сразу, в аккаунт — после паузы
   };
   form.addEventListener('input', changed);
   form.addEventListener('change', changed);
 }
+/* Номера черновиков, которые могли попасть в аккаунт: остальные после публикации удалять не нужно. */
+const socialDraftKnown = new Set();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && socialDraftTimer) socialFlushDraft();
+});
 async function socialFlushDraft() {
   clearTimeout(socialDraftTimer);
+  socialDraftTimer = null;
   const c = socialDraftContext;
   if (!c?.data || user?.id !== c.actor) return;
+  socialDraftKnown.add(c.id);
   try {
     await socialRpc('draft_save', { id: c.id, data: c.data });
     if (user?.id === c.actor && c.form.isConnected) {
@@ -87,8 +94,8 @@ async function socialFlushDraft() {
 function socialDraftPublished(id) {
   if (socialDraftContext?.id === id) {
     clearTimeout(socialDraftTimer);
-    socialDraftContext = null;
-    socialRpc('draft_delete', { id }).catch(() => {});
+    socialDraftTimer = socialDraftContext = null;
+    if (socialDraftKnown.delete(id)) socialRpc('draft_delete', { id }).catch(() => {});
   }
 }
 function openRequestDrafts() {
@@ -118,6 +125,7 @@ function openRequestDrafts() {
           details
         });
         requestEditorState.id = d.id;
+        socialDraftKnown.add(d.id);
         socialBindDraft($('modal').querySelector('form'));
       };
   });

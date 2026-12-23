@@ -45,7 +45,7 @@
   const format = key => FORMATS.find(item => item[0] === key) || LEGACY[key] || FORMATS[FORMATS.length - 1];
   const icon = key =>
     `<svg class="meet-icon-v101" viewBox="0 0 24 24" aria-hidden="true">${ICON[key] || ICON.other}</svg>`;
-  const rub = value => (Number(value) === 0 ? 'бесплатно' : Number(value).toLocaleString('ru-RU') + ' ₽');
+  const priceText = value => (Number(value) === 0 ? 'бесплатно' : gimmiCore.money(value));
   const when = iso => {
     const d = new Date(iso);
     return isNaN(d)
@@ -204,9 +204,9 @@ ${hasTerms ? `<small>Интересуются: ${people(row.interested)}${row.ho
     const f = format(row.format),
       closed = CLOSED.includes(row.status);
     const price = row.terms
-      ? rub(row.terms.price) + ' с человека'
+      ? priceText(row.terms.price) + ' с человека'
       : row.budget != null
-        ? 'до ' + rub(row.budget).replace('бесплатно', '0 ₽') + ' с человека'
+        ? 'до ' + priceText(row.budget).replace('бесплатно', '0 ₽') + ' с человека'
         : 'бюджет обсуждается';
     const time = mainTime(row);
     return `<article class="card meet-card-v101${closed ? ' is-closed' : ''}" data-meet-card-v101="${row.id}" tabindex="0" role="button" aria-label="${esc(row.title)}">
@@ -287,14 +287,14 @@ ${counter(row)}${myBadge(row)}</article>`;
           ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {})
         });
   };
-  const cash = value => Number(value).toLocaleString('ru-RU') + ' ₽';
+  const cash = gimmiCore.money;
   const clock = iso => {
     const d = new Date(iso);
     return isNaN(d) ? '' : d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   };
   const split = t => (Number(t.deposit) > 0 ? `${cash(t.deposit)} сейчас, ${cash(t.rest)} на месте` : '');
   function termsRows(t) {
-    return `<dl><div><dt>Когда</dt><dd>${esc(when(t.starts_at))}</dd></div><div><dt>Где</dt><dd>${esc(t.address)}</dd></div><div><dt>Цена</dt><dd>${esc(rub(t.price))}${Number(t.price) ? ' с человека' : ''}</dd></div>${Number(t.deposit) > 0 ? `<div><dt>Аванс 30%</dt><dd>${split(t)}</dd></div>` : ''}<div><dt>Сбор до</dt><dd>${t.deadline_invalid ? 'нужно исправить' : esc(when(t.confirm_deadline))}</dd></div></dl>
+    return `<dl><div><dt>Когда</dt><dd>${esc(when(t.starts_at))}</dd></div><div><dt>Где</dt><dd>${esc(t.address)}</dd></div><div><dt>Цена</dt><dd>${esc(priceText(t.price))}${Number(t.price) ? ' с человека' : ''}</dd></div>${Number(t.deposit) > 0 ? `<div><dt>Аванс 30%</dt><dd>${split(t)}</dd></div>` : ''}<div><dt>Сбор до</dt><dd>${t.deadline_invalid ? 'нужно исправить' : esc(when(t.confirm_deadline))}</dd></div></dl>
 ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
 <p class="small muted">Организует: ${esc(t.by_author ? 'автор желания' : t.organizer_name)}</p>`;
   }
@@ -550,7 +550,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
         `<section class="meet-offers-v101"><h3>${d.terms ? 'Другие предложения' : 'Предложения условий'}</h3>${rows
           .map(
             item => `<article class="meet-offer-v101">
-<p><strong>${esc(when(item.starts_at))}</strong> · ${esc(rub(item.price))}${Number(item.price) ? ' с человека' : ''}</p><p>${esc(item.address)}</p>${item.note ? `<p class="small muted">${esc(item.note)}</p>` : ''}
+<p><strong>${esc(when(item.starts_at))}</strong> · ${esc(priceText(item.price))}${Number(item.price) ? ' с человека' : ''}</p><p>${esc(item.address)}</p>${item.note ? `<p class="small muted">${esc(item.note)}</p>` : ''}
 <p class="small muted">Предлагает: ${esc(item.by_author ? 'автор' : item.by_name)} · сбор до ${esc(when(item.confirm_deadline))}</p>
 <div class="meet-offer-actions-v101">${d.is_author ? `<button type="button" class="btn" data-meet-act-v101="accept" data-id="${d.id}" data-proposal="${item.id}"${d.terms ? ' data-ask="Выбрать другие условия? Оплатившим придётся принять их заново или вернуть аванс."' : ''}>Выбрать эти условия</button>` : ''}${item.chat_user ? `<button type="button" class="btn ghost" data-meet-chat-v101="${item.chat_user}">Написать</button>` : ''}${item.is_mine ? `<button type="button" class="btn ghost" data-meet-act-v101="withdraw" data-id="${d.id}" data-proposal="${item.id}" data-ask="Отозвать предложение?">Отозвать</button>` : ''}</div></article>`
           )
@@ -617,7 +617,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
   function detailBody(d) {
     const f = format(d.format);
     const price =
-      d.budget != null ? 'до ' + rub(d.budget).replace('бесплатно', '0 ₽') + ' с человека' : 'бюджет обсуждается';
+      d.budget != null ? 'до ' + priceText(d.budget).replace('бесплатно', '0 ₽') + ' с человека' : 'бюджет обсуждается';
     return `<div class="meet-detail-v101" data-meet-detail-v101="${d.id}">
 <div class="meet-card-top-v101"><span class="meet-format-v101">${icon(d.format)}${f[1]}</span><span class="meet-status-v101" data-status="${d.status}">${STATUS[d.status] || ''}</span></div>
 <ul class="meet-meta-v101"><li>${esc(d.city)}</li><li>${esc(mainTime(d))}</li><li>${esc(price)}</li></ul>

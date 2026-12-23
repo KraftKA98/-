@@ -17,7 +17,7 @@
   "consoleWarn": 20,
   "nativeDialogs": 50,
   "fastIntervals": 16,
-  "helperCopies": 10,
+  "helperCopies": 0,
   "distinctHex": 500,
   "fontSizeOffScale": 5,
   "fontSizeFractional": 0,

@@ -338,7 +338,10 @@
     b.saved = true;
     b.paused = false;
     if (kind === 'wish') {
-      if (b.actor) socialDraftContext = { actor: b.actor, id: draft.id, form, data: null };
+      if (b.actor) {
+        socialDraftContext = { actor: b.actor, id: draft.id, form, data: null };
+        socialDraftKnown.add(draft.id);
+      }
       for (const p of state.files) URL.revokeObjectURL(p.url);
       state.files = photos;
       renderRequestPhotoDraft();

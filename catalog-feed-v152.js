@@ -153,18 +153,7 @@
   }
 
   /* ---------- Карточка желания ---------- */
-  function ago(iso) {
-    const t = Date.parse(iso);
-    if (!Number.isFinite(t)) return '';
-    const m = Math.max(0, Math.round((Date.now() - t) / 60000));
-    if (m < 1) return 'только что';
-    if (m < 60) return m + ' мин назад';
-    const hrs = Math.round(m / 60);
-    if (hrs < 24) return hrs + ' ч назад';
-    const d = Math.round(hrs / 24);
-    if (d < 31) return words(d, 'день', 'дня', 'дней') + ' назад';
-    return new Date(t).toLocaleDateString('ru-RU');
-  }
+  const { ago } = gimmiCore;
   const shortDate = day => {
     const d = new Date(day + (day.length === 10 ? 'T12:00:00' : ''));
     return Number.isFinite(+d)

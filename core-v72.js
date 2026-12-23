@@ -1,7 +1,7 @@
 /* Гимми 72 — умный разбор желания, порядок на экране желания, «Хочу то же», экономия, страница для продавцов, значки без эмодзи. */
 (() => {
   const esc72 = gimmiCore.esc;
-  const money72 = value => new Intl.NumberFormat('ru-RU').format(Math.round(value)) + ' ₽';
+  const money72 = value => gimmiCore.rub(value);
 
   /* ---------- 1. Разбор желания из одной фразы: бюджет, город, категория ---------- */
   const CATEGORY_WORDS = [
