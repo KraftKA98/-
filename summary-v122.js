@@ -511,6 +511,7 @@
       if (sel !== ctx || !current(ctx.stamp)) return;
       if (result.ok) {
         sel = null;
+        gimmiCore.hooks.run('seller:chosen', { offerId: id });
         if (ctx.chat) {
           await refreshAll();
           await openChat(id);

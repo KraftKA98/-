@@ -460,7 +460,10 @@ function selectPrivateQuoteImpl153(id, button) {
   });
 }
 gimmiCore.actions.on('quote-select', button =>
-  growthDo(button, 'quote_select', { quote_id: button.dataset.id }, result => openArchivedDeal(result.deal_id))
+  growthDo(button, 'quote_select', { quote_id: button.dataset.id }, result => {
+    gimmiCore.hooks.run('seller:chosen', { offerId: null });
+    return openArchivedDeal(result.deal_id);
+  })
 );
 async function openAutoTradeImpl153(id) {
   const view = await growthView(

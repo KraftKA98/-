@@ -96,6 +96,7 @@
 
   const SECTIONS = [
     ['funnel', 'Воронка'],
+    /* 164.3.76 (аудит, п. 272): шаги на сайте, воронка продавца, стоимость привлечения */ ['growth', 'Рост'],
     ['sources', 'Источники'],
     ['nps', 'Оценка ГИММИ'],
     ['users', 'Пользователи'],
@@ -163,6 +164,8 @@
     try {
       let html = '';
       if (sec === 'funnel') html = funnel(await control('funnel', { weeks: opts.period || 8 }), opts.period || 8);
+      else if (sec === 'growth')
+        html = growth(await rpc('gimmi_growth', 'get', { weeks: opts.period || 4 }), opts.period || 4);
       else if (sec === 'sources')
         html = sources(await control('sources', { days: opts.period || 90 }), opts.period || 90);
       else if (sec === 'nps') html = nps(await control('nps', { days: opts.period || 90 }), opts.period || 90);
@@ -230,6 +233,91 @@
       <section class="c156-card" aria-label="Воронка"><h3>Воронка за период</h3>${steps.map(([k, v]) => `<div class="c156-bar"><span>${k}</span><i style="width:${Math.min(100, Math.max(1, Math.round((Number(v || 0) * 100) / base)))}%"></i><b>${num(v)}</b></div>`).join('')}
       <p class="c156-note">Доля «за 24/48 ч» считается по желаниям старше суток / двух суток. «Новые браузеры» — первые открытия сайта на устройстве, учитываются с ${d.visits_since ? day(d.visits_since) : 'выхода версии 156'}. «Посещения»${d.sessions?.since ? ' (считаются с ' + day(d.sessions.since) + ')' : ''} — один раз в день с браузера: новое или повторное. Повторный покупатель — уже публиковал желание раньше. Только суммы, без личных данных.</p></section>
       <section class="c156-card"><h3>Недельные когорты (по неделе публикации желания)</h3><div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новые браузеры</th><th>Регистрации</th><th>Желания</th><th>24 ч</th><th>48 ч</th><th>Медиана</th><th>Выбор</th><th>Сделка</th><th>Отзыв</th><th>Повторные</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }
+
+  /* ---------- 164.3.76 (аудит, п. 272): рост ---------- */
+  const STEPS = [
+    // шаг, название в списке, заголовок столбца
+    ['open', 'Открыли сайт', 'Сайт'],
+    ['look', 'Посмотрели раздел или желание', 'Просмотр'],
+    ['form', 'Открыли форму желания', 'Форма'],
+    ['publish', 'Опубликовали желание', 'Желание'],
+    ['chat', 'Открыли переписку', 'Переписка'],
+    ['offer', 'Отправили предложение', 'Предложение'],
+    ['choose', 'Выбрали продавца', 'Выбор']
+  ];
+  const bars = list => {
+    const max = Math.max(1, ...list.map(x => Number(x[1]) || 0));
+    return list
+      .map(
+        ([title, n, more]) =>
+          `<div class="c156-bar"><span>${title}${more ? `<br><small class="muted">${more}</small>` : ''}</span><i style="width:${Math.max(1, Math.round(((Number(n) || 0) * 100) / max))}%"></i><b>${num(n)}</b></div>`
+      )
+      .join('');
+  };
+  const stepTable = (rows, first, cell) =>
+    `<div class="c156-wrap"><table><thead><tr><th>${first}</th>${STEPS.map(x => `<th>${x[2]}</th>`).join('')}<th>Ушли сразу</th></tr></thead><tbody>${rows
+      .map(
+        r =>
+          `<tr><td class="wrap">${cell(r)}</td>${STEPS.map(x => `<td>${num(r.steps?.[x[0]])}</td>`).join('')}<td>${left(r.steps?.open, r.steps?.look)}</td></tr>`
+      )
+      .join('')}</tbody></table></div>`;
+  const left = (open, look) => pct(Math.max(0, (Number(open) || 0) - (Number(look) || 0)), Number(open) || 0);
+  function growth(d, weeks) {
+    const s = d.steps || {},
+      n = k => Number(s[k]?.n) || 0,
+      seller = d.sellers || {};
+    const list = STEPS.map(([k, title]) => [
+      title,
+      n(k),
+      [
+        ['телефон', 'phone'],
+        ['компьютер', 'desktop'],
+        ['приложение', 'app']
+      ]
+        .filter(([, kind]) => Number(s[k]?.[kind]) > 0)
+        .map(([label, kind]) => `${label} ${num(s[k][kind])}`)
+        .join(' · ')
+    ]);
+    const channels = (d.channels || [])
+      .map(
+        c =>
+          `<tr><td>${E(c.month)}</td><td class="wrap">${E(c.source)}${c.campaign ? ' · ' + E(c.campaign) : ''}</td><td>${c.rub == null ? '—' : cost164(c.rub)}</td><td>${num(c.signups)}</td><td>${num(c.wishers)}</td><td>${c.cac == null ? '—' : cost164(c.cac)}</td></tr>`
+      )
+      .join('');
+    const month = new Date().toISOString().slice(0, 7);
+    return `${period(weeks, [
+      [1, 'эта неделя'],
+      [4, '4 недели'],
+      [12, '12 недель'],
+      [26, 'полгода']
+    ])}
+      <div class="c156-grid">${stat(left(n('open'), n('look')), 'Ушли с первого экрана')}${stat(pct(n('form'), n('open')), 'Открыли форму желания')}${stat(pct(n('publish'), n('form')), 'Из формы — опубликовали')}</div>
+      <section class="c156-card" aria-label="Шаги на сайте"><h3>Шаги на сайте</h3>${bars(list)}
+      <p class="c156-note">Каждый шаг — один раз за открытие сайта${d.since ? `, считается с ${day(d.since)}` : ''}.
+      Посещения короче четырёх секунд могут не попасть в счёт. Владелец и модераторы не считаются. Хранятся только суммы за день: кто именно сделал шаг, узнать нельзя.</p></section>
+      ${(d.by_week || []).length ? `<section class="c156-card"><h3>По неделям</h3>${stepTable(d.by_week, 'Неделя', r => day(r.week))}</section>` : ''}
+      ${(d.by_source || []).length ? `<section class="c156-card"><h3>По источникам</h3>${stepTable(d.by_source, 'Источник', r => E(r.source))}<p class="c156-note">Источник — первая метка utm_source или сайт, с которого пришли; «direct» — без метки.</p></section>` : ''}
+      <section class="c156-card" aria-label="Воронка продавца"><h3>Воронка продавца</h3>${bars([
+        ['Регистрации', seller.registered],
+        ['Из них продавцы', seller.sellers],
+        ['Отправили предложение', seller.offered],
+        ['Их выбрали', seller.chosen],
+        ['Завершили сделку', seller.completed]
+      ])}<p class="c156-note">Те, кто зарегистрировался за период.
+      Продавец — подписался на категорию, указал в профиле компанию или отправил предложение.${seller.median_hours == null ? '' : ` До первого предложения — обычно ${E(String(seller.median_hours).replace('.', ','))} ч.`} Удержание по неделям — во вкладке «Удержание».</p></section>
+      ${
+        d.can_manage
+          ? `<section class="c156-card"><h3>Стоимость привлечения</h3><p class="c156-note">Расход на рекламу за месяц ÷ регистрации с этой меткой. Расход без кампании делится на все регистрации источника.</p>
+      ${channels ? `<div class="c156-wrap"><table><thead><tr>${['Месяц', 'Источник', 'Расход', 'Регистрации', 'Создали желание', 'Одна регистрация'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${channels}</tbody></table></div>` : '<p class="c156-note">Регистраций с метками и расходов пока нет</p>'}</section>
+      <form class="c156-card" data-c156-form="growth"><h3>Расход на рекламу</h3>
+      <div class="c156-row"><label>Месяц<input class="field" type="month" name="month" required value="${month}" max="${month}"></label>
+      <label>Источник (utm_source)<input class="field" name="source" required maxlength="60" autocapitalize="none" placeholder="vk"></label>
+      <label>Кампания (utm_campaign)<input class="field" name="campaign" maxlength="60" autocapitalize="none" placeholder="можно не указывать"></label>
+      <label>Сумма, ₽<input class="field" type="number" name="rub" required min="0" step="1" inputmode="decimal"></label></div>
+      <p class="c156-note">Чтобы убрать запись, укажи 0.</p><button class="btn" type="submit">Сохранить</button></form>`
+          : ''
+      }`;
   }
 
   /* ---------- AUD-080: источники ---------- */
@@ -509,6 +597,22 @@
       }
       return;
     }
+    if (f.dataset.c156Form === 'growth') {
+      try {
+        const { error } = await db.rpc('gimmi_growth_cost', {
+          p_month: f.elements.month.value,
+          p_source: f.elements.source.value,
+          p_campaign: f.elements.campaign.value,
+          p_rub: Number(f.elements.rub.value || 0)
+        });
+        if (error) throw error;
+        say('Расход сохранён');
+        load(root, 'growth', {});
+      } catch (err) {
+        say(gimmiCore.humanError(err));
+      }
+      return;
+    }
     if (f.dataset.c156Form === 'search') {
       const q = String(f.elements.q.value || '').trim();
       if (q.length === 1) return say('Введи хотя бы 2 символа');
@@ -781,14 +885,16 @@
     <form class="c156-card" data-c156-form="money"><h3>Затраты за месяц</h3><div class="c156-row"><label>Месяц<input class="field" type="month" name="month" required value="${E(cur.month || '')}" max="${E(cur.month || '')}"></label><label>Серверы и сервисы, ₽<input class="field" type="number" name="infra" min="0" step="1" inputmode="decimal" value="${E(cur.infra_rub ?? 0)}"></label><label>Цена одного обращения к ИИ, ₽<input class="field" name="ai" inputmode="decimal" maxlength="10" value="${E(cur.ai_call_rub ?? 0)}"></label></div><button class="btn" type="submit">Сохранить</button></form>`;
   }
 
+  // Неделя «дозрела», когда у последнего зарегистрированного в ней закончился срок наблюдения; раньше показывался 0 %.
+  const ripe = (c, week, value) => (Date.now() < Date.parse(c.week) + (7 + 7 * week + 7) * 864e5 ? 'рано' : value + '%');
   function retention(d) {
     const rows = (d?.cohorts || [])
       .map(
         c =>
-          `<tr><td>${day(c.week)}</td><td>${num(c.users)}</td><td>${num(c.sellers)}</td><td>${c.w1}%</td><td>${c.w2}%</td><td>${c.w4}%</td><td>${c.s_w1 == null ? '—' : c.s_w1 + '% / ' + c.s_w4 + '%'}</td></tr>`
+          `<tr><td>${day(c.week)}</td><td>${num(c.users)}</td><td>${num(c.sellers)}</td><td>${ripe(c, 1, c.w1)}</td><td>${ripe(c, 2, c.w2)}</td><td>${ripe(c, 4, c.w4)}</td><td>${c.s_w1 == null ? '—' : ripe(c, 1, c.s_w1) + ' / ' + ripe(c, 4, c.s_w4)}</td></tr>`
       )
       .join('');
-    return `<section class="c156-card"><h3>Удержание по неделе регистрации</h3><p class="c156-note">Доля людей, которые вернулись и что-то сделали (желание, предложение или сообщение) через 1, 2 и 4 недели после регистрации. Последние недели ещё не успели «дозреть».</p>${rows ? `<div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новых</th><th>Из них продавцов</th><th>Неделя 1</th><th>Неделя 2</th><th>Неделя 4</th><th>Продавцы: 1 / 4</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="c156-note">За 10 недель регистраций не было</p>'}</section>`;
+    return `<section class="c156-card"><h3>Удержание по неделе регистрации</h3><p class="c156-note">Доля людей, которые вернулись и что-то сделали (желание, предложение или сообщение) через 1, 2 и 4 недели после регистрации. «Рано» — срок ещё не прошёл.</p>${rows ? `<div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новых</th><th>Из них продавцов</th><th>Неделя 1</th><th>Неделя 2</th><th>Неделя 4</th><th>Продавцы: 1 / 4</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="c156-note">За 10 недель регистраций не было</p>'}</section>`;
   }
 
   // Поиск пользователей в панели владельца (вместо загрузки 500 человек в браузер).
