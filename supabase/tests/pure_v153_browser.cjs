@@ -66,6 +66,7 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
    await p.locator('[data-corp-files-v145]').setInputFiles({name:'spec.pdf',mimeType:'application/pdf',buffer:Buffer.from(pdf)});
    await p.waitForFunction(()=>document.querySelector('[name=corp_on]').form.corpFilesV145.add.length===1);
    await p.evaluate(()=>gimmiDrafts.settled());
+   await S.settle(p,5000); // WebKit пишет ошибкой страницы каждый запрос, оборванный перезагрузкой
    await p.reload();
    await p.waitForFunction(()=>!!user&&!!db);
    await p.evaluate(()=>openRequestEditor());
