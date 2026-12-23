@@ -10,9 +10,11 @@ function resetNavigationV34() {
   activityRolePickedV158 = false;
   activityPageV34 = 0;
   activitySequenceV34++;
+  gimmiDrafts.view.reset();
 }
 function setActivityV34(value) {
   if (!['requests', 'offers', 'deals', 'favorites', 'crowd'].includes(value)) return;
+  gimmiDrafts.view.open = false;
   activityMode = value;
   activityArchiveV34 = false;
   activityPageV34 = 0;
@@ -57,6 +59,18 @@ function compactOfferCardV34(offer, request, deal, mine) {
   return `<article class="card detailed-offer" data-offer-id="${esc(offer.id)}"><div class="small muted">${esc(request?.title || 'Желание')}</div><div class="row between"><button class="mini-link" onclick="showSeller('${offer.seller_id}')">${esc(offerReputation(offer)?.name || 'Профиль продавца')} →</button>${presenceMarkupV41(offer.seller_id)}${moreMenuV34('Действия с предложением', `<button class="btn ghost block" onclick="clarifyOffer('${offer.id}')">Уточнить условия</button>${canChoose || chosen ? `<button class="btn ghost block" onclick="openChat('${offer.id}')">Переписка</button>` : ''}`)}</div><p class="small" data-offer-rating="${esc(offer.seller_id)}">${esc(offerRatingText(offer))}</p>${chosen ? '<span class="chip green">✓ Выбранное предложение</span>' : ''}${typeof preferredOfferBadgeV54 === 'function' ? preferredOfferBadgeV54(offer) : ''}${offerBadgesV33(offer)}${offerSummaryV50(offer, request?.category || '', true)}<details class="offer-info-v34"><summary>Описание и характеристики</summary>${offerDescriptionMarkupV51(offer, request?.category || '')}</details>${request && typeof fitReasonV54 === 'function' ? fitReasonV54(request, offer) : ''}${request ? offerFitMarkup(request, offer) : ''}${count ? `<div class="photo-grid stable-photo-grid-v51" style="--photo-rows-v51:${Math.ceil(Math.min(count, 5) / 2)}" id="gallery-${offer.id}">Загрузка фото…</div>` : ''}<div data-trade-offer-tools-v55="${offer.id}">${typeof tradeOfferToolsV55 === 'function' ? tradeOfferToolsV55(offer) : ''}</div><button type="button" class="mini-link" onclick="openOfferHistoryV54('${offer.id}')">История условий</button><div class="card-primary-v34${canChoose ? ' pair-v158' : ''}">${canChoose ? `<button class="btn ghost block" type="button" data-action="offer-write-v158" data-offer="${esc(offer.id)}">Написать</button><button class="btn block" data-auction-select="${offer.request_id}" onclick="selectOffer('${offer.id}')">Выбрать продавца</button>` : chosen ? `<button class="btn block" onclick="showDeal('${deal.id}')">Открыть сделку</button>` : `<button class="btn block" onclick="openChat('${offer.id}')">Открыть чат</button>`}</div></article>`;
 }
 function renderActivityV34() {
+  const drafts = gimmiDrafts.view;
+  if (!user) drafts.open = false;
+  if (drafts.open) {
+    activitySequenceV34++;
+    $('activityToolsV34').replaceChildren();
+    drafts.render();
+  } else renderActivityListV34();
+  $('activity').querySelector('.activity-tabs-v34').hidden = false;
+  drafts.toggle();
+  window.activityTrimV164?.();
+}
+function renderActivityListV34() {
   const serial = ++activitySequenceV34;
   ['Requests', 'Offers', 'Deals', 'Favorites', 'Crowd'].forEach(k => {
     const tab = $('tab' + k);

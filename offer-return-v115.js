@@ -87,7 +87,7 @@
     /* Черновик своего желания и «Хочу такое же» открываются первыми; карточка — после них. */
     /* Если открыто несколько вкладок, карточку возвращает та, где человек вошёл (форма входа или ссылка из письма); остальные ждут пару секунд. */
     if ((!actedHere && tries < 6) || document.visibilityState === 'hidden') return again();
-    if (overlayOpen() || waiting('gimi_first_wish_v113') || waiting('gimi_same_return_v108') || (!ready && tries < 16)) return again();
+    if (overlayOpen() || gimmiDrafts.returning || waiting('gimi_same_return_v108') || (!ready && tries < 16)) return again();
     let wish = requests.find(item => item.id === saved.id);
     if (!wish && typeof db !== 'undefined' && db) {
       try { const { data } = await db.from('requests').select('*').eq('id', saved.id).maybeSingle(); if (data && !data.is_hidden) { requests.push(data); wish = data; } } catch { /* сообщение ниже */ }

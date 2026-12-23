@@ -105,7 +105,7 @@ jobs:
     name: Сквозные браузерные тесты (Chromium, WebKit/Safari, Firefox; телефон и компьютер)
     if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:17

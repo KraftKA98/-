@@ -288,7 +288,7 @@
       return () => domSubs.delete(fn);
     }
   });
-  /* 164.3.53 (п. 301): черновики на устройстве — тексты в localStorage под прежними ключами, фото в IndexedDB (draft-media-v54). */
+  /* 164.3.53 (п. 301): черновики на устройстве — тексты в localStorage под прежними ключами, фото в IndexedDB (drafts-v164.js). */
   const drafts = Object.freeze({
     read(key) { try { const raw = localStorage.getItem(key); return raw == null ? null : JSON.parse(raw); } catch { return null; } },
     write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } },
@@ -300,9 +300,7 @@
       const own = drafts.keys(actor); own.forEach(drafts.remove);
       let n = own.length;
       try {
-        const media = typeof draftMediaTransactionV54 === 'function' ? (await draftMediaTransactionV54('readonly', st => st.getAllKeys())).filter(k => String(k).includes(actor)) : [];
-        for (const k of media) await draftMediaTransactionV54('readwrite', st => st.delete(k));
-        n += media.length;
+        n += await window.gimmiDrafts.forgetAccount(actor);
       } catch (e) { report('drafts_forget', 'core-helpers', e); }
       return n;
     }

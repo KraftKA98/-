@@ -3,7 +3,7 @@ const requestPhotoCache = new Map();
 let requestPhotoRefreshQueued = false;
 function clearRequestEditor() {
   if (requestEditorState?.busy) return false;
-  if (typeof flushLocalDraftV52 === 'function') flushLocalDraftV52('wish');
+  gimmiDrafts.save('wish');
   if (typeof cleanRequestUploadsV54 === 'function' && requestEditorState)
     void cleanRequestUploadsV54(requestEditorState);
   for (const item of requestEditorState?.files || []) URL.revokeObjectURL(item.url);
@@ -107,7 +107,7 @@ function renderRequestPhotoDraft() {
               `<div class="request-photo-item"><img src="${esc(item.url)}" alt="Новое фото ${i + 1}"><button type="button" class="request-photo-remove" aria-label="Убрать новое фото ${i + 1}" onclick="removeRequestPhoto('new',${i})">×</button></div>`
           )
           .join('');
-  if (typeof flushLocalDraftV52 === 'function') flushLocalDraftV52('wish');
+  gimmiDrafts.save('wish');
   queueRequestPhotos();
   if (typeof updateWishGuidanceV32 === 'function') updateWishGuidanceV32();
 }
@@ -173,8 +173,8 @@ function requestEditPrefill(request) {
   return { ...result, brand, details, description: blocks.slice(1).join('\n\n') };
 }
 function openRequestEditor(id = null, prefill = {}) {
-  // Гимми 121: новое желание можно заполнить без входа — вход понадобится перед публикацией (draft-v121.js).
-  if ((!configured || id || !window.gimiGuestWishV121) && !requireAuth()) return;
+  // Гимми 121: новое желание можно заполнить без входа — вход понадобится перед публикацией (drafts-v164.js).
+  if ((!configured || id) && !requireAuth()) return;
   if (requestEditorState?.busy) return toast('Дождись сохранения');
   const original = id ? requests.find(request => request.id === id) : null;
   if (id && !editableWish(original)) return toast('Редактировать можно своё активное желание до выбора продавца');
@@ -213,8 +213,7 @@ function openRequestEditor(id = null, prefill = {}) {
   if (typeof bindWishGuidanceV32 === 'function') bindWishGuidanceV32(form);
   if (typeof simplifyWishFormV36 === 'function') simplifyWishFormV36(form);
   addSharingFieldsV49(form, original?.id || null);
-  if (!original && typeof bindLocalDraftV52 === 'function')
-    bindLocalDraftV52(form, 'wish', Object.values(prefill).some(Boolean));
+  if (!original) gimmiDrafts.attach(form, 'wish', prefill);
 }
 function validateRequestRecord(record, original) {
   if (!isKnownCategory(record.category) && record.category !== original?.category) throw Error('Выбери категорию');
@@ -291,7 +290,7 @@ async function submitRequestEditor(event) {
       // Гимми 121: повтор после потери ответа — желание с этим номером уже создано этим же аккаунтом, второго не будет.
       if (error && !(error.code === '23505' && (await requestCreatedBeforeV121(record.id, actor)))) throw error;
       createdNow = true;
-      if (typeof deleteLocalDraftV52 === 'function') deleteLocalDraftV52('wish', actor);
+      gimmiDrafts.remove('wish', actor, record.id);
       state.editing = true;
       state.original = {
         ...record,
@@ -357,7 +356,7 @@ async function submitRequestEditor(event) {
     const sharingWarning = await saveCreationSharingV49(saved.id, values, actor);
     if (user?.id !== actor) return;
     state.busy = false;
-    if (typeof deleteLocalDraftV52 === 'function') deleteLocalDraftV52('wish', actor);
+    gimmiDrafts.remove('wish', actor, record.id);
     if (typeof socialDraftPublished === 'function') socialDraftPublished(state.id);
     closeModal();
     requests = requests.filter(request => request.id !== saved.id);

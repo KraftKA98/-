@@ -41,7 +41,7 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
    const result=await p.evaluate(()=>{
      const form=document.querySelector('[name=corp_lines153]').form,e=form.elements;
      e.corp_mode.value='unit';e.corp_vat.value='with';
-     const f=draftFieldsV52(form);
+     const f=gimmiDrafts.fields(form);
      e.corp_lines153.value='Блокнот;2;150;шт\nРучка;3;50;шт';lots153.sync(form);
      e.corp_freight153.value=50;e.corp_tax153.value=20;lots153.sync(form);
      const preview=form.querySelector('[data-preview153]').textContent;
@@ -58,7 +58,7 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
    });
    await p.locator('[data-corp-files-v145]').setInputFiles({name:'spec.pdf',mimeType:'application/pdf',buffer:Buffer.from(pdf)});
    await p.waitForFunction(()=>document.querySelector('[name=corp_on]').form.corpFilesV145.add.length===1);
-   await p.evaluate(()=>draftMediaQueuesV54.get(draftKeyV52('wish',user.id)));
+   await p.evaluate(()=>gimmiDrafts.settled());
    await p.reload();
    await p.waitForFunction(()=>!!user&&!!db);
    await p.evaluate(()=>openRequestEditor());
