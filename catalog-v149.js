@@ -52,7 +52,7 @@ function sharedActivityV149(data){
 function groupEmptyV149(f){
   const active=f.query||f.category||f.city||f.min||f.max||f.brand||f.model||Object.values(f.details||{}).some(Boolean);
   return `<div class="empty" data-guided-v57="true">${active?'Подходящих групп пока нет':'Пока нет открытых наборов'}
-  ${active?'<button class="mini-link" onclick="clearCatalogSearchV57()">Сбросить поиск</button>':''}</div>`;
+  ${active?'<button class="mini-link" data-on-click="clearCatalogSearchV57()">Сбросить поиск</button>':''}</div>`;
 }
 function advancedFilterV149(){
   const el=$('detailFiltersV25');

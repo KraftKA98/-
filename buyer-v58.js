@@ -16,11 +16,11 @@ async function loadQuotaIntoV58(host) {
     if (!s || !Number.isFinite(Number(s.remaining))) throw Error('Данные недоступны');
     host.innerHTML =
       quotaMarkupV58(s, !host.closest('form')) +
-      `<button type="button" class="btn ghost" onclick="openBuyerSubscriptionV58()">${s.plan === 'paid' ? 'Моя подписка' : 'Тарифы'}</button>`;
+      `<button type="button" class="btn ghost" data-on-click="openBuyerSubscriptionV58()">${s.plan === 'paid' ? 'Моя подписка' : 'Тарифы'}</button>`;
   } catch {
     if (accountCurrentV29(stamp) && host.isConnected)
       host.innerHTML =
-        '<p>Не удалось получить лимит. При публикации сервер проверит доступные места.</p><button type="button" class="mini-link" onclick="loadQuotaIntoV58(this.parentElement)">Повторить</button>';
+        '<p>Не удалось получить лимит. При публикации сервер проверит доступные места.</p><button type="button" class="mini-link" data-on-click="loadQuotaIntoV58(this.parentElement)">Повторить</button>';
   }
 }
 function attachQuotaV58() {

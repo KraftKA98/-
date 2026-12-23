@@ -1,9 +1,9 @@
 function iconActionV49(label, action, glyph, attrs = '') {
-  return `<button type="button" class="card-icon-v45 ${attrs.includes('aria-pressed="true"') ? 'is-saved' : ''}" aria-label="${esc(label)}" title="${esc(label)}" onclick="${esc(action)}" ${attrs}><span aria-hidden="true">${glyph}</span></button>`;
+  return `<button type="button" class="card-icon-v45 ${attrs.includes('aria-pressed="true"') ? 'is-saved' : ''}" aria-label="${esc(label)}" title="${esc(label)}" data-on-click="${esc(action)}" ${attrs}><span aria-hidden="true">${glyph}</span></button>`;
 }
 function requestFavoriteIconsV49(r) {
   const saved = favorites.has(r.id);
-  return `<div class="quick-card-actions-v45">${iconActionV49(saved ? 'Убрать из избранного' : 'В избранное', `toggleFavorite('${r.id}')`, saved ? '♥' : '♡', `aria-pressed="${saved}"`)}<button type="button" class="card-icon-v45" aria-label="Поделиться желанием" title="Поделиться желанием" onclick="shareWish('${r.id}')">${shareIconV45()}</button></div>`;
+  return `<div class="quick-card-actions-v45">${iconActionV49(saved ? 'Убрать из избранного' : 'В избранное', `toggleFavorite('${r.id}')`, saved ? '♥' : '♡', `aria-pressed="${saved}"`)}<button type="button" class="card-icon-v45" aria-label="Поделиться желанием" title="Поделиться желанием" data-on-click="shareWish('${r.id}')">${shareIconV45()}</button></div>`;
 }
 function requestActionIconsV49(r, deal) {
   const mine = r.buyer_id === user?.id;
@@ -75,7 +75,7 @@ async function saveCreationSharingV49(id, values, actor) {
 }
 
 function textActionV50(label, action, glyph, attrs = '') {
-  return `<button type="button" class="btn ${attrs.includes('data-main-action-v51') ? '' : 'ghost'}" aria-label="${esc(label)}" title="${esc(label)}" onclick="${esc(action)}" ${attrs}><span aria-hidden="true">${glyph}</span> ${esc(label)}</button>`;
+  return `<button type="button" class="btn ${attrs.includes('data-main-action-v51') ? '' : 'ghost'}" aria-label="${esc(label)}" title="${esc(label)}" data-on-click="${esc(action)}" ${attrs}><span aria-hidden="true">${glyph}</span> ${esc(label)}</button>`;
 }
 
 function openBuyerChatV50(requestId) {

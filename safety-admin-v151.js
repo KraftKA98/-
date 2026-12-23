@@ -359,7 +359,7 @@ ${st.test ? (st.test.length ? st.test.map(x => `<p class="sa-frag-v151"><b>${h(x
   /* Встраивание во вкладки панели модерации. */
   let wrappedAdmin = false;
   const tabButton = () =>
-    `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'safety' ? '' : 'ghost'}" data-safety-admin-tab-v151 onclick="adminSwitchSection('safety')">🚦 Безопасность</button>`;
+    `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'safety' ? '' : 'ghost'}" data-safety-admin-tab-v151 data-on-click="adminSwitchSection('safety')">🚦 Безопасность</button>`;
   function installAdmin() {
     if (
       typeof adminSectionTabs !== 'function' ||
@@ -408,7 +408,7 @@ ${st.test ? (st.test.length ? st.test.map(x => `<p class="sa-frag-v151"><b>${h(x
         { gimmiV151: true }
       );
     }
-    const first = document.querySelector('#adminContent button[onclick^="adminSwitchSection("]');
+    const first = document.querySelector('#adminContent button[data-on-click^="adminSwitchSection("]');
     if (first && !first.parentElement.querySelector('[data-safety-admin-tab-v151]'))
       first.parentElement.insertAdjacentHTML('beforeend', tabButton());
   }
@@ -417,7 +417,7 @@ ${st.test ? (st.test.length ? st.test.map(x => `<p class="sa-frag-v151"><b>${h(x
     if (
       document
         .getElementById('adminContent')
-        ?.querySelector('button[onclick^="adminSwitchSection("]:not([data-safety-admin-tab-v151])')
+        ?.querySelector('button[data-on-click^="adminSwitchSection("]:not([data-safety-admin-tab-v151])')
     )
       installAdmin();
   }).observe(document.getElementById('adminContent'), { childList: true, subtree: true });

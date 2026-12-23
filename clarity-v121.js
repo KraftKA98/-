@@ -181,7 +181,7 @@
   function rememberDeal(source) {
     safe(() => {
       const panel = source && source.closest && source.closest('#dealFlowPanel'); if (!panel || typeof enterViewV50 !== 'function' || viewRestoringV50) return;
-      const probe = panel.querySelector('[onclick^="openDealScheduleV32("]'), id = probe && (probe.getAttribute('onclick').match(UUID) || [])[0]; if (!id) return;
+      const probe = panel.querySelector('[data-on-click^="openDealScheduleV32("]'), id = probe && (probe.getAttribute('data-on-click').match(UUID) || [])[0]; if (!id) return;
       if (viewCurrentV50 && viewCurrentV50.key === 'deal-flow:' + id) return;
       enterViewV50('deal-flow:' + id, () => reopenDeal(id));
       if (typeof viewModalOpenedV50 === 'function') viewModalOpenedV50();
@@ -296,8 +296,8 @@
     /* Главное действие — существующая кнопка карточки, перенесённая наверх; новой кнопки нет, если есть прежняя. */
     let existing = null;
     if (a && a.kind === 'offers') { existing = modalNode.querySelector('button.wish-next-v51'); if (existing && existing.textContent !== a.label) existing.textContent = a.label; }
-    else if (a && a.kind === 'offer') existing = modalNode.querySelector('button[onclick^="openOffer("]');
-    else if (a && a.kind === 'deal') existing = modalNode.querySelector('button[onclick^="showDeal("]');
+    else if (a && a.kind === 'offer') existing = modalNode.querySelector('button[data-on-click^="openOffer("]');
+    else if (a && a.kind === 'deal') existing = modalNode.querySelector('button[data-on-click^="showDeal("]');
     if (existing) adopt(block, existing);
     const own = slot.querySelector('[data-state-action-v121]');
     /* Гимми 141: «Поделиться желанием» — не срочное действие, поэтому кнопка стоит в самом низу карточки, а не над ценой. */
@@ -354,7 +354,7 @@
   }
 
   /* ---------- 3. Карточка предложения: статус, главное действие выше, второстепенное — в блоке ---------- */
-  const SECONDARY = node => node.matches('.fit-reason-v54, .fit-summary-v41, details.offer-fit, button.mini-link[onclick^="openOfferHistoryV54("]') || (node.tagName === 'DIV' && !!node.querySelector(':scope > .trade-offer-tools-v55'));
+  const SECONDARY = node => node.matches('.fit-reason-v54, .fit-summary-v41, details.offer-fit, button.mini-link[data-on-click^="openOfferHistoryV54("]') || (node.tagName === 'DIV' && !!node.querySelector(':scope > .trade-offer-tools-v55'));
   function paintOfferCards() {
     for (const card of document.querySelectorAll('article.detailed-offer[data-offer-id]')) {
       const o = list('offers').find(x => x.id === card.dataset.offerId); if (!o) continue;
@@ -379,8 +379,8 @@
   /* ---------- 4. «Мои дела» → сделки ---------- */
   function paintDealsList() {
     const host = document.getElementById('activityContent'); if (!host || safe(() => activityMode !== 'deals', true)) return;
-    for (const button of host.querySelectorAll('article.card > button[onclick^="openArchivedDeal("]')) {
-      const id = (button.getAttribute('onclick').match(UUID) || [])[0], card = button.parentElement, chip = card.querySelector(':scope > .chip'); if (!id || !chip) continue;
+    for (const button of host.querySelectorAll('article.card > button[data-on-click^="openArchivedDeal("]')) {
+      const id = (button.getAttribute('data-on-click').match(UUID) || [])[0], card = button.parentElement, chip = card.querySelector(':scope > .chip'); if (!id || !chip) continue;
       const row = st.deals.get(id), local = list('deals').find(d => d.id === id);
       let s = null;
       if (row) { const request = requestOf(row.request_id), ctx = dealContext(local, request); ctx.period = period(row.expected_from, row.expected_to); s = dealState(row, ctx); }
@@ -404,8 +404,8 @@
   /* ---------- 5. Сделка: статус и следующий шаг вверху, причина недоступного действия ---------- */
   function paintDealDialog() {
     const panel = document.getElementById('dealFlowPanel'); if (!panel || panel.classList.contains('loader')) return;
-    const next = panel.querySelector('section.deal-next-v36'), probe = panel.querySelector('[onclick^="openDealScheduleV32("]'); if (!next || !probe) return;
-    const id = (probe.getAttribute('onclick').match(UUID) || [])[0], row = id && st.deals.get(id);
+    const next = panel.querySelector('section.deal-next-v36'), probe = panel.querySelector('[data-on-click^="openDealScheduleV32("]'); if (!next || !probe) return;
+    const id = (probe.getAttribute('data-on-click').match(UUID) || [])[0], row = id && st.deals.get(id);
     let block = panel.querySelector(':scope > section.deal-state-v121');
     if (!row) { if (block && !st.loading) block.remove(); return; }
     /* ГИММИ 158 (AUDIT-031): сводка статусов отстаёт от открытой сделки — не показываем противоречивую подсказку, перечитываем. */
@@ -462,7 +462,7 @@
     const why = closed ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="crowdWhyV121">Присоединиться</button>${whyHtml('Группа закрыта для новых участников.', s.action, 'crowdWhyV121')}</div>` : '';
     fillBlock(block, { ...s, action: null }, why);
     /* Главное действие — сразу после цены и набора; характеристики — ниже него. */
-    const join = detail.querySelector(':scope > button[onclick^="changeCrowdV200("]'), progress = detail.querySelector(':scope > section.crowd-progress-v52'), specs = detail.querySelector(':scope > section.request-details-v51');
+    const join = detail.querySelector(':scope > button[data-on-click^="changeCrowdV200("]'), progress = detail.querySelector(':scope > section.crowd-progress-v52'), specs = detail.querySelector(':scope > section.request-details-v51');
     const pivot = join || progress;
     if (specs && pivot && (pivot.compareDocumentPosition(specs) & Node.DOCUMENT_POSITION_PRECEDING)) pivot.after(specs);
   }
@@ -509,11 +509,11 @@
 
   /* Причины для существующих недоступных кнопок без пояснения; текст показывает общий механизм (.disabled-note-v54). */
   const REASONS = [
-    { test: b => /^createBuyerOrderV58\(/.test(b.getAttribute('onclick') || ''), reason: b => (/уже активна/i.test(b.textContent) ? 'Подписка уже действует: новая понадобится, когда закончатся публикации или срок.' : 'Оформление подписки сейчас недоступно.'), next: b => (/уже активна/i.test(b.textContent) ? null : { kind: 'support', id: '', label: 'Написать в поддержку' }) },
+    { test: b => /^createBuyerOrderV58\(/.test(b.getAttribute('data-on-click') || ''), reason: b => (/уже активна/i.test(b.textContent) ? 'Подписка уже действует: новая понадобится, когда закончатся публикации или срок.' : 'Оформление подписки сейчас недоступно.'), next: b => (/уже активна/i.test(b.textContent) ? null : { kind: 'support', id: '', label: 'Написать в поддержку' }) },
     { test: b => !!b.dataset.compareCountV58, label: () => 'Сравнить: отметь минимум два предложения' },
-    { test: b => /^socialDo\(this,'react'/.test(b.getAttribute('onclick') || ''), label: b => b.textContent.trim() + ': свою запись оценить нельзя' },
-    { test: b => /Page|page|offset/.test(b.getAttribute('onclick') || '') && /←|Назад/.test(b.textContent), label: () => 'Назад: это первая страница' },
-    { test: b => /Page|page|offset/.test(b.getAttribute('onclick') || '') && /→|Дальше/.test(b.textContent), label: () => 'Дальше: это последняя страница' },
+    { test: b => /^socialDo\(this,'react'/.test(b.getAttribute('data-on-click') || ''), label: b => b.textContent.trim() + ': свою запись оценить нельзя' },
+    { test: b => /Page|page|offset/.test(b.getAttribute('data-on-click') || '') && /←|Назад/.test(b.textContent), label: () => 'Назад: это первая страница' },
+    { test: b => /Page|page|offset/.test(b.getAttribute('data-on-click') || '') && /→|Дальше/.test(b.textContent), label: () => 'Дальше: это последняя страница' },
   ];
   function paintDisabled() {
     for (const button of document.querySelectorAll('button:disabled')) {

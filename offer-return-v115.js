@@ -60,7 +60,7 @@
         body: `<p>Мы отправили письмо со ссылкой для подтверждения.</p>
 <p>Открой ссылку из письма <strong>на этом же устройстве и в этом же браузере</strong> — вернём тебя в карточку желания, чтобы ты мог предложить свой вариант.</p>
 <p class="small muted">На другом устройстве карточку нужно будет открыть заново по той же ссылке.</p>
-<button class="btn block" type="button" onclick="closeModal()">Понятно</button>`
+<button class="btn block" type="button" data-on-click="closeModal()">Понятно</button>`
       });
     }
   }, { order: 106, module: 'offer-return-v115' });
@@ -69,7 +69,7 @@
     modal({
       title: 'Желание недоступно',
       body: `<p>Это желание закрыто, скрыто или удалено — предложить вариант по нему уже нельзя.</p>
-<button class="btn block" type="button" data-main-action-v51 onclick="closeModal();navigate('catalog')">Смотреть другие желания</button>`
+<button class="btn block" type="button" data-main-action-v51 data-on-click="closeModal();navigate('catalog')">Смотреть другие желания</button>`
     });
   }
   window.gimiWishGoneV115 = gone;

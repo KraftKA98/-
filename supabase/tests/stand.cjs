@@ -121,7 +121,8 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascr
 /* Заголовки безопасности для проверки на стенде: STAND_CSP=report|enforce берёт политику из deploy/regru/csp.txt. */
 function extraHeaders() {
   const mode = process.env.STAND_CSP; if (!mode) return {};
-  const policy = fs.readFileSync(path.join(ROOT, 'deploy/regru/csp.txt'), 'utf8').split('\n').filter(line => line.trim() && !line.startsWith('#')).join(' ').replace(/\s+/g, ' ').replace('upgrade-insecure-requests;', '').trim();
+  const policy = fs.readFileSync(path.join(ROOT, 'deploy/regru/csp.txt'), 'utf8').split('\n').filter(line => line.trim() && !line.startsWith('#')).join(' ').replace(/\s+/g, ' ').replace('upgrade-insecure-requests;', '')
+    .replace('%INLINE%', () => (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/'sha256-[\w+/=]+'/g) || []).join(' ')).trim();
   return { [mode === 'enforce' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only']: policy, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY' };
 }
 /* options.gzip (ГИММИ 157.5, замер скорости): текстовые файлы сжимаются, как на GitHub Pages. */
@@ -159,6 +160,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false, context = {} } = {}) {
   const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']), serviceWorkers: 'block', locale: 'ru-RU', timezoneId: 'Asia/Yekaterinburg', permissions: ['clipboard-read', 'clipboard-write'], ...context });
   const st = { ctx, who: startAs, confirmEmail, log: [], errors: [], unhandled: [], pageErrors: [], writes: [], http: 0, origin };
+  /* 164.3.84 (п. 135): запрещённый политикой скрипт (встроенный обработчик, чужой адрес) — ошибка страницы в любом сценарии. */
+  await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => { if (e.disposition === 'enforce' && /^script-src/.test(e.effectiveDirective)) setTimeout(() => { throw Error('Политика содержимого: ' + e.effectiveDirective + ' ' + e.blockedURI + ' ' + (e.sourceFile || '') + ':' + e.lineNumber + ' ' + e.sample); }); }));
   /* Нарушения политики безопасности содержимого складываем в общий журнал (STAND_CSP_LOG), если он задан. */
   if (process.env.STAND_CSP) { await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.log('CSPV ' + JSON.stringify({ d: e.effectiveDirective, u: String(e.blockedURI).slice(0, 120), s: String(e.sourceFile || '').split('/').pop().slice(0, 60), l: e.lineNumber, m: e.disposition, x: String(e.sample || '').slice(0, 60) }))));
     ctx.on('console', m => { const t = m.text(); if (t.startsWith('CSPV ') && process.env.STAND_CSP_LOG) fs.appendFileSync(process.env.STAND_CSP_LOG, t.slice(5) + '\n'); }); }

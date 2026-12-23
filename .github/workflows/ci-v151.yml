@@ -106,12 +106,12 @@ jobs:
     if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # ГИММИ 164.3.79 (аудит, п. 094): тесты делятся на три части и идут одновременно — проверка короче,
-    # и в неё помещаются сценарии, которые раньше запускались только вручную.
+    # ГИММИ 164.3.79 (аудит, п. 094): тесты делятся на части и идут одновременно — проверка короче, и в неё помещаются
+    # сценарии, которые раньше запускались только вручную. 164.3.84 (п. 102): частей 8, а не 3 — ответ за 15–20 минут, а не за 40.
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     services:
       postgres:
         image: postgres:17
@@ -147,7 +147,7 @@ jobs:
         if: success() || failure()
         env:
           REQUIRE_ALL_BROWSERS: '1'
-          SHARD: ${{ matrix.part }}/3
+          SHARD: ${{ matrix.part }}/8
           SHOTS_DIR: shots
         run: scripts/ci/run-tests-v151.sh browser
       - name: Отчёт о нестабильных тестах (прошли со второй попытки)

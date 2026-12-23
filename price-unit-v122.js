@@ -638,7 +638,7 @@
       if (row.hidden !== multiplied) row.hidden = multiplied;
   }
   function mountOfferForm(id) {
-    const form = document.querySelector('#modal form[onsubmit*="sendOffer"]');
+    const form = document.querySelector('#modal form[data-on-submit*="sendOffer"]');
     if (!form || form.querySelector('[data-unit-form-v122]')) return;
     const price = form.querySelector('[name=price]'),
       anchor = price?.closest('.fieldset');
@@ -1236,8 +1236,8 @@
           );
         }
       }
-      for (const card of document.querySelectorAll('#chatList .card[onclick^="openChat("]')) {
-        const id = card.getAttribute('onclick').match(/openChat\('([^']+)'/)?.[1],
+      for (const card of document.querySelectorAll('#chatList .card[data-on-click^="openChat("]')) {
+        const id = card.getAttribute('data-on-click').match(/openChat\('([^']+)'/)?.[1],
           offer = list.find(o => o.id === id),
           line = card.querySelector('p.muted.small');
         if (!offer || !line) continue;

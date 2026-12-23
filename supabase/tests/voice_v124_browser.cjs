@@ -81,7 +81,7 @@ const view = (page, id) => page.evaluate(sel => {
 }, cell(id));
 /* С версии 137 запись загружает и включает одна кнопка ▶; прежняя «Загрузить запись» осталась внутри и не видна.
    Для проверок останавливаем её сразу и возвращаем на начало. */
-const load = async (page, id) => { await press(page, cell(id) + ' [data-voice-act-v124="toggle"]', 200); await until(() => page.evaluate(sel => !!document.querySelector(sel + ' > audio'), cell(id))); await page.waitForTimeout(500); await page.evaluate(sel => { const a = document.querySelector(sel + ' > audio'); if (a) { a.pause(); a.currentTime = 0; } }, cell(id)); await page.waitForTimeout(500); };
+const load = async (page, id) => { await press(page, cell(id) + ' [data-voice-act-v124="toggle"]', 200); await until(() => page.evaluate(sel => !!document.querySelector(sel + ' > audio'), cell(id))); await S.settle(page, 500); await page.evaluate(sel => { const a = document.querySelector(sel + ' > audio'); if (a) { a.pause(); a.currentTime = 0; } }, cell(id)); await S.settle(page, 500); };
 const saved = (page, who) => page.evaluate(key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return 'bad'; } }, 'gimi_voice_v124:' + who.id);
 const audioDo = (page, id, code) => page.evaluate(([sel, code]) => { const a = document.querySelector(sel + ' > audio'); return a ? new Function('a', code)(a) : 'нет плеера'; }, [cell(id), code]);
 const playing = (page, id, from = 0) => until(async () => { const v = await view(page, id); return v?.audio && !v.paused && v.time > from; });
@@ -149,10 +149,10 @@ async function flow(browser, mode) {
   v = await view(a, A1.id); let st = await saved(a, buyer);
   check(`${tag}: пауза: место сохранено по номеру сообщения, показано «Пауза на …» и пояснение`, Math.abs(st.items[A1.id].t - v.time) < 0.6 && st.items[A1.id].done === 0 && /^Пауза на 0:0\d$/.test(v.status) && v.hint === 'Место остановки запоминается только на этом устройстве.', { st, v });
   check(`${tag}: в сохранённом нет ни ссылки, ни пути к файлу`, !/token|http|\.webm|sign/.test(JSON.stringify(st)), st);
-  await audioDo(a, A1.id, 'a.currentTime = 20'); await a.waitForTimeout(600);
+  await audioDo(a, A1.id, 'a.currentTime = 20'); await S.settle(a, 600);
   check(`${tag}: перемотка сохраняется`, Math.abs((await saved(a, buyer)).items[A1.id].t - 20) < 0.3, await saved(a, buyer));
   await audioDo(a, A1.id, 'a.play()'); await playing(a, A1.id, 20.5);
-  await a.evaluate(() => closeModal()); await a.waitForTimeout(500);
+  await a.evaluate(() => closeModal()); await S.settle(a, 500);
   st = await saved(a, buyer);
   check(`${tag}: закрытие переписки останавливает звук и сохраняет место`, st.items[A1.id].t > 20.4 && await a.evaluate(() => [...document.querySelectorAll('audio')].every(x => x.paused)), st);
   const at = st.items[A1.id].t, label = `Продолжить с 0:${String(Math.floor(at)).padStart(2, '0')}`;
@@ -199,10 +199,10 @@ async function flow(browser, mode) {
   check(`${tag}: испорченная запись хранилища не ломает переписку`, (await view(a, A1.id))?.speed === '1×' && pageErrs(A).length === 0, pageErrs(A));
 
   console.log('  — другой аккаунт на этом устройстве');
-  await load(a, A1.id); await audioDo(a, A1.id, 'a.currentTime = 15'); await a.waitForTimeout(500);
+  await load(a, A1.id); await audioDo(a, A1.id, 'a.currentTime = 15'); await S.settle(a, 500);
   await press(a, cell(A1.id) + ' [data-voice-act-v124="speed"]', 300);
-  await a.evaluate(() => closeModal()); await a.evaluate(() => signOut()); await a.waitForTimeout(1500);
-  await a.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), seller.email); await a.waitForTimeout(2600);
+  await a.evaluate(() => closeModal()); await a.evaluate(() => signOut()); await S.settle(a, 1500, 500);
+  await a.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), seller.email); await S.settle(a, 2600, 500);
   await openChat(a, offer); v = await view(a, A1.id);
   check(`${tag}: продавец в той же переписке не видит места остановки и скорости покупателя`, v && v.actions.length === 0 && v.speed === '1×' && !v.hint, v);
   check(`${tag}: данные покупателя остались под его ключом, у продавца своих пока нет`, Math.abs((await saved(a, buyer)).items[A1.id].t - 15) < 0.3 && (await saved(a, buyer)).rate === 1.5 && (await saved(a, seller)) === null, [await saved(a, buyer), await saved(a, seller)]);
@@ -261,7 +261,7 @@ async function edges(browser) {
   await load(a, A3.id); v = await view(a, A3.id);
   check('первая загрузка без связи: прежнее «Повторить загрузку записи» и понятное сообщение', /Повторить загрузку записи/.test(v.loader) && /Не удалось загрузить запись/.test(v.alert) && !v.audio, v);
   store.sign = 'ok';
-  await load(a, A3.id); await audioDo(a, A3.id, 'a.currentTime = 9'); await a.waitForTimeout(500);
+  await load(a, A3.id); await audioDo(a, A3.id, 'a.currentTime = 9'); await S.settle(a, 500);
   check('повтор загрузки сработал, сообщение убрано', (v = await view(a, A3.id)).audio && !v.alert && (await saved(a, buyer)).items[A3.id]?.t > 8.5, v);
   store.hold = true;
   await load(a, A4.id); await audioDo(a, A4.id, 'a.play()'); await playing(a, A4.id, 1.3); await audioDo(a, A4.id, 'a.pause()'); await a.waitForTimeout(300);
@@ -287,10 +287,10 @@ async function edges(browser) {
   b.on('pageerror', e => B.pageErrors.push(String(e.message)));
   await b.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (String(key).startsWith('gimi_voice_v124')) throw new DOMException('quota', 'QuotaExceededError'); return set.call(this, key, value); }; });
   await b.route('**/storage/v1/object/sign/hochu-voice-v55/**', storage);
-  await b.goto(ORIGIN, { waitUntil: 'load' }); await b.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await b.waitForTimeout(1800);
+  await b.goto(ORIGIN, { waitUntil: 'load' }); await b.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await S.settle(b, 1800, 500);
   await openChat(b, offer);
   await press(b, cell(A1.id) + ' [data-voice-act-v124="speed"]', 300);
-  await load(b, A1.id); await audioDo(b, A1.id, 'a.currentTime = 17'); await b.waitForTimeout(500);
+  await load(b, A1.id); await audioDo(b, A1.id, 'a.currentTime = 17'); await S.settle(b, 500);
   v = await view(b, A1.id);
   check('хранилище недоступно: скорость переключается, плеер работает, ошибок нет', v.speed === '1,5×' && v.rate === 1.5 && v.audio && pageErrs(B).length === 0, [v, pageErrs(B)]);
   await b.evaluate(() => closeModal()); await openChat(b, offer); v = await view(b, A1.id);

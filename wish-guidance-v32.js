@@ -141,7 +141,7 @@ function openWishTipsV32(id) {
     });
   modal({
     title: '✨ Как получить больше подходящих вариантов',
-    body: `<p>Если предложений пока нет, проверь подробности желания. Это не гарантия отклика и не требование увеличить бюджет.</p><ul>${tips.map(t => `<li>${esc(t.text)}</li>`).join('') || '<li>Основные подробности уже есть. Можно уточнить важные условия.</li>'}<li>Если подходит доставка из другого города или похожая модель, укажи это в описании.</li><li>Если есть лишние ограничения, реши, какие из них можно ослабить. Цена и город сами не изменятся.</li></ul>${editableWish(r) ? `<button class="btn block" onclick="openRequestEditor('${id}')">Уточнить желание</button>` : ''}<button class="btn ghost block" onclick="closeModal()">Оставить как есть</button>`
+    body: `<p>Если предложений пока нет, проверь подробности желания. Это не гарантия отклика и не требование увеличить бюджет.</p><ul>${tips.map(t => `<li>${esc(t.text)}</li>`).join('') || '<li>Основные подробности уже есть. Можно уточнить важные условия.</li>'}<li>Если подходит доставка из другого города или похожая модель, укажи это в описании.</li><li>Если есть лишние ограничения, реши, какие из них можно ослабить. Цена и город сами не изменятся.</li></ul>${editableWish(r) ? `<button class="btn block" data-on-click="openRequestEditor('${id}')">Уточнить желание</button>` : ''}<button class="btn ghost block" data-on-click="closeModal()">Оставить как есть</button>`
   });
 }
 function introSeenV32() {
@@ -169,7 +169,7 @@ function showIntroV32() {
     ]
   ];
   host.hidden = false;
-  host.innerHTML = `<div class="row between"><b>${steps[introStepV32][0]}</b><span class="small muted">${introStepV32 + 1}/3</span></div><p>${steps[introStepV32][1]}</p><div class="row"><button class="btn ghost" onclick="finishIntroV32()">${introStepV32 === 2 ? 'Понятно' : 'Пропустить'}</button><button class="btn" onclick="${introStepV32 === 2 ? 'finishIntroV32();openRequest()' : 'introStepV32++;showIntroV32()'}">${introStepV32 === 2 ? 'Создать желание' : 'Далее'}</button></div>`;
+  host.innerHTML = `<div class="row between"><b>${steps[introStepV32][0]}</b><span class="small muted">${introStepV32 + 1}/3</span></div><p>${steps[introStepV32][1]}</p><div class="row"><button class="btn ghost" data-on-click="finishIntroV32()">${introStepV32 === 2 ? 'Понятно' : 'Пропустить'}</button><button class="btn" data-action="${introStepV32 === 2 ? 'intro-done' : 'intro-next'}">${introStepV32 === 2 ? 'Создать желание' : 'Далее'}</button></div>`;
 }
 function finishIntroV32() {
   try {
@@ -190,3 +190,6 @@ function initIntroV32() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initIntroV32, { once: true });
 else initIntroV32();
+/* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */
+gimmiCore.actions.on('intro-next', () => { introStepV32++; showIntroV32(); });
+gimmiCore.actions.on('intro-done', () => { finishIntroV32(); openRequest(); });

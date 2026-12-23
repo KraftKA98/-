@@ -4,6 +4,7 @@
     "alice_v146_test.mjs",
     "corp_v145_test.mjs",
     "csp_static_v164_test.mjs",
+    "handlers_v164_test.mjs",
     "dark_v164_test.mjs",
     "dev_v157_test.mjs",
     "edge_v157_test.mjs",
@@ -254,5 +255,5 @@
     "voice_text_v123_browser.cjs": "архив: модуль transcript-v123 не подключён",
     "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123"
   },
-  "waitsMax": 797
+  "waitsMax": 365
 }

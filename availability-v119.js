@@ -500,14 +500,14 @@
     modal({
       title: 'История наличия',
       body: `<section class="avail-history-v119"><p class="small muted">Время показано по часовому поясу твоего устройства. Даты поступления — календарные, как их указал продавец.</p><ol>${(item.history || []).map(row => `<li><b>${safe(KIND[row.kind] || 'Изменение')}</b> · <span class="muted">${safe(moment(row.at))}</span><br>${safe(brief(row))}${row.note ? '<br><span class="small muted">Комментарий: ' + safe(row.note) + '</span>' : ''}</li>`).join('')}</ol>
-        <button class="btn ghost block" type="button" onclick="typeof arrowBackV50==='function'?arrowBackV50():closeModal()">Назад</button></section>`
+        <button class="btn ghost block" type="button" data-action="avail-back">Назад</button></section>`
     });
   }
 
   /* ---------- Форма предложения ---------- */
   function addOfferFields(id) {
     const form =
-      document.querySelector(`#modal form[onsubmit*="sendOffer"]`) ||
+      document.querySelector(`#modal form[data-on-submit*="sendOffer"]`) ||
       document.querySelector('#modal form .offer-terms-form')?.closest('form');
     const select = form?.elements?.offer_availability;
     if (!form || !select || form.querySelector('[data-avail-form-block-v119]') || unavailable) return;
@@ -703,7 +703,7 @@
     const base = notificationActionMarkup;
     notificationActionMarkup = function (notice) {
       if (notice && TITLES.has(notice.title) && notice.offer_id && notice.request_id) {
-        return `<button class="btn small" onclick="gimiAvailOpenV119('${safe(notice.request_id)}','${safe(notice.offer_id)}','${safe(notice.id)}')">Открыть предложение</button>`;
+        return `<button class="btn small" data-on-click="gimiAvailOpenV119('${safe(notice.request_id)}','${safe(notice.offer_id)}','${safe(notice.id)}')">Открыть предложение</button>`;
       }
       return base.apply(this, arguments);
     };

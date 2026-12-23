@@ -10,7 +10,7 @@ const chatFileTypesV30 = {
 };
 let chatDraftV30 = null;
 function chatFilePickerV30() {
-  return `<div class="dm-attachment-row"><label><span aria-hidden="true">📎</span><span class="chat-sr-v137">Прикрепить фото или файл до 10 МБ</span><input type="file" name="attachment" accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,.docx,.xlsx" onchange="chooseChatFileV30(this)"></label><span data-chat-file-label>Фото или файл до 10 МБ</span><button type="button" class="mini-link" data-chat-file-remove hidden onclick="removeChatFileV30(this.form)">Убрать</button></div>`;
+  return `<div class="dm-attachment-row"><label><span aria-hidden="true">📎</span><span class="chat-sr-v137">Прикрепить фото или файл до 10 МБ</span><input type="file" name="attachment" accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,.docx,.xlsx" data-on-change="chooseChatFileV30(this)"></label><span data-chat-file-label>Фото или файл до 10 МБ</span><button type="button" class="mini-link" data-chat-file-remove hidden data-on-click="removeChatFileV30(this.form)">Убрать</button></div>`;
 }
 function validateChatFileV30(file) {
   const ext = file.name.split('.').pop().toLowerCase(),

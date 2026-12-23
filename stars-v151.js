@@ -407,7 +407,8 @@
         if (stamp && !accountCurrentV29(stamp)) return result;
         if (!box.isConnected) return result;
         if (!Array.isArray(list) || !list.length) {
-          box.innerHTML = `<div class="card sv151-seller-teaser"><div class="row between"><b>${ICON} Групповые предложения</b></div><p class="small muted">«Вместе дешевле» — группы покупателей с похожими желаниями. Продавцам видно только число участников, объём и диапазон бюджетов.</p><button type="button" class="btn ghost block" onclick="starsV151.openDemand()">Коллективный спрос</button></div>`;
+          box.innerHTML = `<div class="card sv151-seller-teaser"><div class="row between"><b>${ICON} Групповые предложения</b></div><p class="small muted">«Вместе дешевле» — группы покупателей с похожими желаниями. Продавцам видно только число участников, объём и диапазон бюджетов.</p>
+            <button type="button" class="btn ghost block" data-on-click="starsV151.openDemand()">Коллективный спрос</button></div>`;
           return result;
         }
         (await screens()).sellerDashboard(box, list);

@@ -1152,10 +1152,10 @@ body:has(>.pwa-install) #profileContent>.profile-help-v154{margin-bottom:80px}
 #profileContent>.profile-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 #profileContent>.profile-shortcuts>.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 1 auto;width:auto;min-width:0;min-height:44px;padding:9px 12px;font-size:14px;line-height:1.2;white-space:nowrap;word-break:normal;overflow-wrap:normal;hyphens:manual;-webkit-hyphens:manual}
 /* Порядок: личное — «Мои действия · Настройки · Алиса», затем продавцу и бизнесу — «Кабинет продавца · Для бизнеса» */
-#profileContent>.profile-shortcuts>[onclick^="openMyActionsV33"]{order:1}
-#profileContent>.profile-shortcuts>[onclick^="openProfileSettingsV36"]{order:2}
+#profileContent>.profile-shortcuts>[data-on-click^="openMyActionsV33"]{order:1}
+#profileContent>.profile-shortcuts>[data-on-click^="openProfileSettingsV36"]{order:2}
 #profileContent>.profile-shortcuts>[data-alice-open-v146]{order:3}
-#profileContent>.profile-shortcuts>[onclick^="openSellerCabinetV36"]{order:4}
+#profileContent>.profile-shortcuts>[data-on-click^="openSellerCabinetV36"]{order:4}
 #profileContent>.profile-shortcuts>[data-corp-open-v145]{order:5}
 @media (max-width:379px){#profileContent>.profile-shortcuts>.btn{font-size:14px;padding:9px 8px}}
 

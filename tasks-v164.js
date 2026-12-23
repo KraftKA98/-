@@ -146,7 +146,7 @@
     const extra = rows.length - SHOWN, list = st.open ? rows : rows.slice(0, SHOWN);
     host.innerHTML = `<div class="row between"><b>${rows.length ? `Нужно сделать <span class="attention-count-v97">${text()}</span>` : 'Не всё загрузилось'}</b>${partial ? '<button type="button" class="mini-link" data-action="tasks-retry">Повторить</button>' : ''}</div>${partial ? '<p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>' : ''}${list
       .map((x, i) => `<article><strong>${uiIconLabel(esc(x.label))}</strong><span class="small muted">${esc(x.title || '')}</span>${button(x, i)}</article>`).join('')}${
-      extra > 0 || st.calls?.length ? `<div class="attention-links-v53">${extra > 0 || st.more ? `<button type="button" class="mini-link" data-action="tasks-more" aria-expanded="${st.open}">${st.open ? 'Свернуть' : `Показать ещё ${extra}${st.more ? '+' : ''}`}</button>` : ''}${st.calls?.length ? '<button type="button" class="mini-link" onclick="openAttentionCallsV53()">Пропущенные звонки</button>' : ''}</div>` : ''}`;
+      extra > 0 || st.calls?.length ? `<div class="attention-links-v53">${extra > 0 || st.more ? `<button type="button" class="mini-link" data-action="tasks-more" aria-expanded="${st.open}">${st.open ? 'Свернуть' : `Показать ещё ${extra}${st.more ? '+' : ''}`}</button>` : ''}${st.calls?.length ? '<button type="button" class="mini-link" data-on-click="openAttentionCallsV53()">Пропущенные звонки</button>' : ''}</div>` : ''}`;
   }
 
   /* В окне уведомлений — одна лента; строка сверху ведёт к делам. */

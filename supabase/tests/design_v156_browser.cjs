@@ -126,7 +126,7 @@ async function screens(browser, tag, viewport, ids, people) {
   await mp.evaluate(() => navigate('owner'));
   await mp.waitForSelector('.control154', { timeout: 15000 }).catch(() => {});
   const ver = await mp.waitForFunction(v => document.querySelector('[data-release154]')?.textContent.includes(v), RELEASE, { timeout: 10000 }).then(() => true).catch(() => false);
-  await mp.waitForTimeout(600);
+  await S.settle(mp, 600);
   await report(mp, 'CONTROL'); await shot(mp, 'control');
   check(`${T}: CONTROL — версия сайта ${RELEASE} доступна администратору`, ver);
   check(`${T}: нет ошибок на странице (CONTROL)`, !m.pageErrors.length, m.pageErrors);

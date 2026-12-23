@@ -626,7 +626,7 @@
   });
   /* Встраиваемся в прежнюю админку обёртками: её файл не меняется. Он подгружается только при открытии админки, поэтому ждём его появления. */
   const tabButton = () =>
-    `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'photos' ? '' : 'ghost'}" data-photo-admin-tab-v147 onclick="adminSwitchSection('photos')">${uiIcon('image')}Проверка фото</button>`;
+    `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'photos' ? '' : 'ghost'}" data-photo-admin-tab-v147 data-on-click="adminSwitchSection('photos')">${uiIcon('image')}Проверка фото</button>`;
   function installAdmin() {
     if (
       typeof adminSectionTabs !== 'function' ||
@@ -663,12 +663,12 @@
       };
     }
     /* Админка уже нарисована до встраивания — добавляем кнопку в её ряд вкладок. */
-    const first = document.querySelector('#adminContent button[onclick^="adminSwitchSection("]');
+    const first = document.querySelector('#adminContent button[data-on-click^="adminSwitchSection("]');
     if (first && !first.parentElement.querySelector('[data-photo-admin-tab-v147]'))
       first.parentElement.insertAdjacentHTML('beforeend', tabButton());
   }
   gimmiCore.dom.on(() => {
-    if (document.getElementById('adminContent')?.querySelector('button[onclick^="adminSwitchSection("]'))
+    if (document.getElementById('adminContent')?.querySelector('button[data-on-click^="adminSwitchSection("]'))
       installAdmin();
   });
 })();

@@ -12,7 +12,7 @@
   }
   function move(panel) {
     const shortcuts = panel.querySelector(':scope > .profile-shortcuts');
-    const support = shortcuts?.querySelector('button[onclick^="openSupportV30"]');
+    const support = shortcuts?.querySelector('button[data-on-click^="openSupportV30"]');
     const ideas = shortcuts?.querySelector('[data-ideas-entry-v126]');
     let foot = panel.querySelector(`:scope > .${FOOT}`);
     if (support || ideas) {

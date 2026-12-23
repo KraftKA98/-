@@ -31,7 +31,7 @@ async function openTab(page) {
   await page.waitForSelector('#adminContent [data-ops-admin-tab-v151]', { timeout: 15000 });
   await page.click('#adminContent [data-ops-admin-tab-v151]');
   await page.waitForSelector('#adminOpsV151 .ops151-head', { timeout: 15000 });
-  await page.waitForTimeout(500);
+  await S.settle(page, 500);
 }
 /* Ошибки стенда по чужим RPC (hochu_matching_requests_v9 — нет прав на схему auth в заглушке, gimi_launch_v62 — диагностика)
    были и до этой правки; здесь проверяем только запросы своего раздела. */
@@ -78,15 +78,15 @@ async function main() {
       check(tag, '«Включить» включает обратно', one(`select enabled from gimmi_ops_v151.tasks where name = 'gimmi-ops-cleanup-v151'`) === 't');
       /* Повторить задачу */
       admin(`update gimmi_ops_v151.tasks set next_run_at = now() + interval '1 hour' where name = 'ops-browser-broken'`);
-      await card(p, 'ops-browser-broken').locator('[data-ops-act="run"]').click(); await p.waitForTimeout(900);
+      await card(p, 'ops-browser-broken').locator('[data-ops-act="run"]').click(); await S.settle(p, 900);
       check(tag, '«Повторить» ставит задачу на ближайший проход', one(`select next_run_at <= now() from gimmi_ops_v151.tasks where name = 'ops-browser-broken'`) === 't');
       /* Повторить невыполненное задание */
       const dead = one(`select id from gimmi_ops_v151.jobs where kind = 'ops-browser-dead' order by id desc limit 1`);
-      await p.locator(`#adminOpsV151 [data-ops-job="${dead}"] [data-ops-act="retry"]`).click(); await p.waitForTimeout(900);
+      await p.locator(`#adminOpsV151 [data-ops-job="${dead}"] [data-ops-act="retry"]`).click(); await S.settle(p, 900);
       check(tag, '«Повторить» задание возвращает его в очередь', one(`select status from gimmi_ops_v151.jobs where id = ${dead}`) === 'pending');
       admin(`update gimmi_ops_v151.jobs set status = 'dead', attempts = 5, finished_at = now() where id = ${dead}`);
       /* Журнал */
-      await card(p, 'ops-browser-broken').locator('[data-ops-act="log"]').click(); await p.waitForTimeout(700);
+      await card(p, 'ops-browser-broken').locator('[data-ops-act="log"]').click(); await S.settle(p, 700);
       check(tag, '«Журнал» показывает записи запусков', (await card(p, 'ops-browser-broken').locator('.ops151-log').innerText()).includes('error'));
       check(tag, 'после действий нет горизонтальной прокрутки', await noScroll(p));
       if (SHOTS && !dark) { await card(p, 'ops-browser-broken').scrollIntoViewIfNeeded(); const f = path.join(SHOTS, `${size.desktop ? 'd1280' : 'm390'}-light-log.png`); await p.screenshot({ path: f }); shots.push(f); }
@@ -109,7 +109,7 @@ async function main() {
 
     /* ---------- обычный пользователь ---------- */
     const u = await open(browser, plain, SIZES[0], false), pu = u.page;
-    await pu.evaluate(() => navigate('admin')); await pu.waitForTimeout(800);
+    await pu.evaluate(() => navigate('admin')); await S.settle(pu, 800);
     check('пользователь', 'панель модерации и вкладка недоступны', !(await pu.locator('#admin.page.active').count()) && !(await pu.locator('[data-ops-admin-tab-v151]').count()));
     const res = await pu.evaluate(async () => { const r = await db.rpc('gimmi_ops_admin_v151', { p_action: 'list', p_data: {} }); return r.error ? r.error.code || 'error' : 'данные'; });
     check('пользователь', 'RPC «Фоновых задач» отклоняется', res === '42501', res);

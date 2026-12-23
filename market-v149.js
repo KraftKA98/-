@@ -19,12 +19,12 @@ function reviveV149(r){
   if(!r.image_paths?.length)tips.push('Добавь фото для примера');
   const id=r.id;
   return `<section class="hint149">${stale?`<b>Срок покупки прошёл. Ещё актуально?</b>
-   <div class="actions149"><button class="btn" onclick="renewV149('${id}',this)">Ещё ищу</button>
-   <button class="btn ghost" onclick="deadlineV149('${id}')">Изменить срок</button>
-   <button class="mini-link" onclick="toggleStatus('${id}','closed')">Уже купил</button></div>`:''}
+   <div class="actions149"><button class="btn" data-on-click="renewV149('${id}',this)">Ещё ищу</button>
+   <button class="btn ghost" data-on-click="deadlineV149('${id}')">Изменить срок</button>
+   <button class="mini-link" data-on-click="toggleStatus('${id}','closed')">Уже купил</button></div>`:''}
    ${quiet?`<details class="fold149"><summary>Больше суток без откликов</summary>
    <ul>${[...tips,'Проверь бюджет и условия получения'].slice(0,3).map(t=>' <li>'+t+'</li>').join('')}</ul>
-   <button class="btn ghost" onclick="openRequestEditor('${id}')">Уточнить желание</button></details>`:''}</section>`;
+   <button class="btn ghost" data-on-click="openRequestEditor('${id}')">Уточнить желание</button></details>`:''}</section>`;
 }
 async function renewV149(id,b){
  const r=requests.find(r=>r.id===id);
@@ -49,12 +49,12 @@ function deadlineV149(id){
 }
 function sellerButtonsV149(r){
  if(!user||r.buyer_id===user.id||r.status!=='open'||r.is_hidden||!requestIsCurrent(r)||myOfferForRequest(r.id))return '';
- return `<div class="respond149"><button type="button" onclick="quickV149('${r.id}')">Предложить</button>
- <button type="button" aria-label="Напомнить позже" title="Напомнить позже" onclick="laterV149('${r.id}')"><svg viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></button></div>`;
+ return `<div class="respond149"><button type="button" data-on-click="quickV149('${r.id}')">Предложить</button>
+ <button type="button" aria-label="Напомнить позже" title="Напомнить позже" data-on-click="laterV149('${r.id}')"><svg viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></button></div>`;
 }
 function quickV149(id){
  openOffer(id);
- const form=$('modal').querySelector('form[onsubmit*="sendOffer"]');
+ const form=$('modal').querySelector('form[data-on-submit*="sendOffer"]');
  if(!form||form.dataset.unitRequestV122!==id)return;
  const fold=form.querySelector('.terms-fold-v87');if(fold)fold.open=true;
  // Only change visibility. Keep unit pricing, auction limits, delivery rules and the original submit handler.
@@ -87,11 +87,11 @@ async function watchV149(action='list',data={}){
  try{
   const res=await marketV149(action,data);if(!panel.isConnected)return;
   panel.innerHTML=`<p>Сообщим в колокольчике о первом подходящем наборе за ближайшие 90 дней.</p>
-   <form class="form149" onsubmit="event.preventDefault();watchV149('watch',Object.fromEntries(new FormData(this)))">
+   <form class="form149" data-action-submit="price-watch">
    <label>Что ищешь?<input name="term" class="field" value="${esc(action==='list'?f.query||f.model||'':'')}" placeholder="Например, iPhone 18" required minlength="2" maxlength="80"></label>
    <label>Город<input name="city" class="field" value="${esc(f.city||'')}" placeholder="Любой город" maxlength="90"></label>
    <button class="btn">Сообщить о наборе</button></form>${res.watches.map(w=>`<div class="row between hint149"><b>${esc(w.term)} · ${esc(w.city||'Любой город')}</b>
-   <button class="mini-link" onclick="watchV149('unwatch',{id:'${w.id}'})">Отменить</button></div>`).join('')}`;
+   <button class="mini-link" data-on-click="watchV149('unwatch',{id:'${w.id}'})">Отменить</button></div>`).join('')}`;
  }catch(e){panel.textContent=e.message||'Не удалось сохранить подписку'}
 }
 function laterV149(id){
@@ -102,8 +102,8 @@ function laterV149(id){
  const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);tomorrow.setHours(10,0,0,0);
  const local=d=>new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
  modal({title:'Напомнить об отклике',body:`<b>${esc(r.title)}</b><p>По времени на этом устройстве. Напомним в колокольчике, если желание ещё открыто и ты не ответил.</p>
- <form class="form149" onsubmit="event.preventDefault();saveLaterV149('${id}',this)">
- <div class="actions149">${[evening,tomorrow].map((d,i)=>d>Date.now()?`<button type="button" class="btn ghost" onclick="this.form.elements.at.value='${local(d)}'">${i?'Завтра, 10:00':'Сегодня, 19:00'}</button>`:'').join('')}</div>
+ <form class="form149" data-on-submit="event.preventDefault();saveLaterV149('${id}',this)">
+ <div class="actions149">${[evening,tomorrow].map((d,i)=>d>Date.now()?`<button type="button" class="btn ghost" data-action="later-time" data-at="${local(d)}">${i?'Завтра, 10:00':'Сегодня, 19:00'}</button>`:'').join('')}</div>
  <label>Дата и время<input class="field" type="datetime-local" name="at" required min="${local(new Date())}" value="${local(evening>Date.now()?evening:tomorrow)}"></label>
  <button class="btn" type="submit">Сохранить напоминание</button><div role="alert"></div></form>`});
 }
@@ -135,15 +135,15 @@ function nextV149(move=1){
  if(r)mergeRowsV138([r]);
  modal({title:'Желания для тебя',body:`${r?`<p class="small muted">${q.index+1} из ${q.list.length} · ${esc(r.city)}</p>
  <h3>${esc(r.title)}</h3><b>Бюджет до ${money(r.budget)}</b><p class="small">${esc(String(r.description||'').slice(0,210))}</p>
- <button class="mini-link" onclick="showRequest('${r.id}')">Открыть желание</button>
- <div class="actions149"><button class="btn" onclick="quickV149('${r.id}')">Предложить</button><button class="btn ghost" onclick="laterV149('${r.id}')">Позже</button><button class="mini-link" onclick="nextV149()">Пропустить</button></div>`:'<p>Все совпадения по подпискам просмотрены.</p>'}
- ${q.index?'<button class="mini-link" onclick="nextV149(-1)">← Предыдущее</button>':''}
- ${q.later.length?'<h3>Отложенные</h3>':''}${q.later.map(item=>`<div class="hint149"><button class="mini-link" onclick="showRequest('${item.id}')">${esc(item.title)}</button><p>${new Date(item.at).toLocaleString('ru-RU')}</p><button class="mini-link" onclick="queueV149('${item.id}')">Убрать напоминание</button></div>`).join('')}`});
+ <button class="mini-link" data-on-click="showRequest('${r.id}')">Открыть желание</button>
+ <div class="actions149"><button class="btn" data-on-click="quickV149('${r.id}')">Предложить</button><button class="btn ghost" data-on-click="laterV149('${r.id}')">Позже</button><button class="mini-link" data-on-click="nextV149()">Пропустить</button></div>`:'<p>Все совпадения по подпискам просмотрены.</p>'}
+ ${q.index?'<button class="mini-link" data-on-click="nextV149(-1)">← Предыдущее</button>':''}
+ ${q.later.length?'<h3>Отложенные</h3>':''}${q.later.map(item=>`<div class="hint149"><button class="mini-link" data-on-click="showRequest('${item.id}')">${esc(item.title)}</button><p>${new Date(item.at).toLocaleString('ru-RU')}</p><button class="mini-link" data-on-click="queueV149('${item.id}')">Убрать напоминание</button></div>`).join('')}`});
 }
 const noticeMarketBase=notificationActionMarkup;
 notificationActionMarkup=function(n){
  if(['Открыт набор в группу','Напоминание об отклике','Состояние ГИММИ','Состояние Гимми'].includes(n.title)&&uuidV138.test(n.id))
-  return `<button class="btn ghost" onclick="marketNoticeV149('${n.id}')">Открыть</button>`;
+  return `<button class="btn ghost" data-on-click="marketNoticeV149('${n.id}')">Открыть</button>`;
  return noticeMarketBase.apply(this,arguments);
 };
 async function marketNoticeV149(id){
@@ -173,7 +173,11 @@ function priorityV149(r,a){
  });
  const best=Math.min(...scores.map(s=>s.value).filter(Number.isFinite));
  const winners=new Set(scores.filter(s=>s.value===best).map(s=>s.id));
- return {winners,html:`<label class="fieldlabel">Что для тебя важнее?<select class="field" data-key="${esc(key)}" onchange="priorities149.set(this.dataset.key,this.value);drawDetailedRequestOffers('${r.id}',$('requestOffers'))">
+ return {winners,html:`<label class="fieldlabel">Что для тебя важнее?<select class="field" data-key="${esc(key)}" data-action-change="offer-priority" data-request="${r.id}">
  ${[['','Без приоритета'],['sum','Ниже итог с доставкой'],['time','Быстрее передача'],['exact','Точное совпадение']].map(([k,v])=>`<option value="${k}" ${k===choice?'selected':''}>${v}</option>`).join('')}</select></label>
  ${choice?`<p class="small muted">${winners.size?'Выделены лучшие варианты среди полных данных.':'Для выбора пока не хватает подтверждённых условий.'} Сверь детали перед выбором.</p>`:''}`};
 }
+/* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */
+gimmiCore.actions.on('price-watch', (el, event) => { event.preventDefault(); watchV149('watch', Object.fromEntries(new FormData(el))); });
+gimmiCore.actions.on('later-time', el => { el.form.elements.at.value = el.dataset.at; });
+gimmiCore.actions.on('offer-priority', el => { priorities149.set(el.dataset.key, el.value); drawDetailedRequestOffers(el.dataset.request, $('requestOffers')); });

@@ -78,7 +78,7 @@ const overflowers = page => page.evaluate(() => { const W = document.documentEle
       ok(await bp.evaluate(() => !!user), `${kind} ${label}: покупатель вошёл`);
       const seen = await bp.evaluate(async id => { await refreshAll(); return requests.some(r => r.id === id); }, wishId);
       ok(seen, `${kind} ${label}: своё желание загружено`);
-      await bp.evaluate(id => showRequest(id), wishId); await bp.waitForTimeout(1500);
+      await bp.evaluate(id => showRequest(id), wishId); await S.settle(bp, 1500, 500);
       const modalText = await bp.locator('#modal').innerText().catch(() => '');
       ok(/Смартфон для проверки ядра/.test(modalText), `${kind} ${label}: карточка желания открывается`);
       ok(/48[\s ]?000/.test(modalText), `${kind} ${label}: предложение продавца видно в карточке`, modalText.slice(0, 200));
@@ -86,12 +86,12 @@ const overflowers = page => page.evaluate(() => { const W = document.documentEle
       await bp.evaluate(() => closeModal());
       const unread = await bp.evaluate(async () => { await loadNotifications(); return notifications.filter(n => !n.read_at).length; });
       ok(unread >= 1, `${kind} ${label}: уведомления загружаются (непрочитанных ${unread})`);
-      await bp.evaluate(id => openChat(id), offerId); await bp.waitForTimeout(1500);
+      await bp.evaluate(id => openChat(id), offerId); await S.settle(bp, 1500, 500);
       const chat = await bp.locator('#modal').innerText().catch(() => '');
       ok(/Есть в наличии/.test(chat), `${kind} ${label}: чат открывается, сообщение продавца видно`);
       await bp.evaluate(() => closeModal());
       for (const pageName of ['catalog', 'activity', 'profile']) {
-        await bp.evaluate(p => navigate(p), pageName).catch(() => {}); await bp.waitForTimeout(700);
+        await bp.evaluate(p => navigate(p), pageName).catch(() => {}); await S.settle(bp, 700);
         { const h = await hscroll(bp); ok(h <= 1, `${kind} ${label}: нет горизонтальной прокрутки (${pageName})`, h + ' px: ' + (h > 1 ? await overflowers(bp) : '')); }
       }
       ok(!b.pageErrors.length, `${kind} ${label}: нет ошибок JS у покупателя`, b.pageErrors.join(' || '));
@@ -113,7 +113,7 @@ const overflowers = page => page.evaluate(() => { const W = document.documentEle
       for (const desktop of [false, true]) {
         const m = await S.openBrowser(browser, { desktop, origin: ORIGIN, startAs: mod });
         const mp = await m.open();
-        await mp.evaluate(async () => { await refreshAll(); navigate('admin'); }); await mp.waitForTimeout(2500);
+        await mp.evaluate(async () => { await refreshAll(); navigate('admin'); }); await S.settle(mp, 2500, 500);
         const adm = await mp.locator('#adminContent').innerText().catch(() => '');
         ok(adm.trim().length > 20, `админ-панель открывается модератору (${desktop ? '1280' : '390'})`, adm.slice(0, 120));
         ok((await hscroll(mp)) <= 1, `админ-панель без горизонтальной прокрутки (${desktop ? '1280' : '390'})`);

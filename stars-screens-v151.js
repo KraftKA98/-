@@ -190,7 +190,7 @@
   }
   function offerCard(o, d) {
     const mine = o.mine;
-    return `<article class="sv151-offer${mine ? ' is-mine' : ''}" data-offer="${safe(o.id)}"><header><div><span class="sv151-kicker">${mine ? 'Твоё групповое предложение' : 'Групповое предложение'}</span>${mine ? '' : `<button type="button" class="mini-link" onclick="showSeller('${safe(o.seller_id)}')">${safe(o.seller_name)} →</button>`}</div>${o.auto_open ? '<span class="chip">автоподтверждение по порогу</span>' : ''}</header>${ladder(o)}${o.details ? `<p class="sv151-details">${safe(o.details)}</p>` : ''}<details class="sv151-rules"><summary>Правила участия и отмены</summary><p>${safe(o.rules || d.rules)}</p></details>${mine ? sellerActions(o, d) : ''}</article>`;
+    return `<article class="sv151-offer${mine ? ' is-mine' : ''}" data-offer="${safe(o.id)}"><header><div><span class="sv151-kicker">${mine ? 'Твоё групповое предложение' : 'Групповое предложение'}</span>${mine ? '' : `<button type="button" class="mini-link" data-on-click="showSeller('${safe(o.seller_id)}')">${safe(o.seller_name)} →</button>`}</div>${o.auto_open ? '<span class="chip">автоподтверждение по порогу</span>' : ''}</header>${ladder(o)}${o.details ? `<p class="sv151-details">${safe(o.details)}</p>` : ''}<details class="sv151-rules"><summary>Правила участия и отмены</summary><p>${safe(o.rules || d.rules)}</p></details>${mine ? sellerActions(o, d) : ''}</article>`;
   }
   function sellerActions(o, d) {
     const canOpen = d.status === 'threshold' && !d.deal;
@@ -488,7 +488,7 @@
       })
       .join(
         ''
-      )}<button type="button" class="btn ghost block" onclick="starsV151.openDemand()">Весь коллективный спрос</button></div>`;
+      )}<button type="button" class="btn ghost block" data-on-click="starsV151.openDemand()">Весь коллективный спрос</button></div>`;
   }
 
   /* ---------- События ---------- */

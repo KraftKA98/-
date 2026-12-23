@@ -1,6 +1,6 @@
 function chatMessageActionsV54(s, m) {
   const pinned = (s.pinsV54 || []).some(p => p.id === m.id);
-  return `<div class="message-actions-v54"><button type="button" class="mini-link" onclick="replyToMessageV54('${s.kind}','${s.id}','${m.id}')">Ответить</button><button type="button" class="mini-link" onclick="pinChatMessageV54('${s.kind}','${s.id}','${m.id}',${!pinned},this)">${pinned ? 'Открепить' : 'Закрепить'}</button>${m.sender_id && m.sender_id !== user?.id && (s.kind === 'offer' || s.kind === 'direct') ? `<button type="button" class="mini-link" data-action="report-message-v158" data-kind="${s.kind}-message" data-id="${m.id}">Пожаловаться</button>` : ''}</div>`;
+  return `<div class="message-actions-v54"><button type="button" class="mini-link" data-on-click="replyToMessageV54('${s.kind}','${s.id}','${m.id}')">Ответить</button><button type="button" class="mini-link" data-on-click="pinChatMessageV54('${s.kind}','${s.id}','${m.id}',${!pinned},this)">${pinned ? 'Открепить' : 'Закрепить'}</button>${m.sender_id && m.sender_id !== user?.id && (s.kind === 'offer' || s.kind === 'direct') ? `<button type="button" class="mini-link" data-action="report-message-v158" data-kind="${s.kind}-message" data-id="${m.id}">Пожаловаться</button>` : ''}</div>`;
 }
 function chatQuoteSlotV54(s, m) {
   return `<div data-quote-v54="${m.id}"></div>`;
@@ -101,7 +101,7 @@ function renderChatMetaV54(s) {
   }
   const opened = host.open;
   host.hidden = !s.pinsV54.length;
-  host.innerHTML = `<summary>${uiIcon('pin')}Закреплённые сообщения (${s.pinsV54.length})</summary>${s.pinsV54.map(p => `<article><p class="qa-text">${esc(p.message?.body || 'Сообщение недоступно')}</p><div class="row"><button type="button" class="mini-link" onclick="replyToMessageV54('${s.kind}','${s.id}','${p.id}')">Ответить</button><button type="button" class="mini-link" onclick="pinChatMessageV54('${s.kind}','${s.id}','${p.id}',false,this)">Открепить</button></div></article>`).join('')}`;
+  host.innerHTML = `<summary>${uiIcon('pin')}Закреплённые сообщения (${s.pinsV54.length})</summary>${s.pinsV54.map(p => `<article><p class="qa-text">${esc(p.message?.body || 'Сообщение недоступно')}</p><div class="row"><button type="button" class="mini-link" data-on-click="replyToMessageV54('${s.kind}','${s.id}','${p.id}')">Ответить</button><button type="button" class="mini-link" data-on-click="pinChatMessageV54('${s.kind}','${s.id}','${p.id}',false,this)">Открепить</button></div></article>`).join('')}`;
   host.open = opened;
   positionChatV37(s, anchor, bottom);
 }

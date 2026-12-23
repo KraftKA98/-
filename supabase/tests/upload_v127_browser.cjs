@@ -122,8 +122,8 @@ const seedWish = (who, title) => { calm(); return S.runAs(who, `insert into publ
 const seedOffer = (who, wish) => { calm(); return S.runAs(who, `insert into public.offers (request_id, seller_id, price, description) values (${q(wish)}, ${q(who.id)}, 65000, 'Новый, гарантия год') returning id`).trim(); };
 
 /* ---------- Страница ---------- */
-const openDirect = async (page, chat) => { await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); }); await page.evaluate(id => openDirectChatV237(id), chat); await page.waitForSelector(F, { timeout: 15000 }); await page.waitForTimeout(1600); };
-const openOfferChat = async (page, offer) => { await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); }); await page.evaluate(id => openChat(id), offer); await page.waitForSelector(F, { timeout: 15000 }); await page.waitForTimeout(1800); };
+const openDirect = async (page, chat) => { await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); }); await page.evaluate(id => openDirectChatV237(id), chat); await page.waitForSelector(F, { timeout: 15000 }); await S.settle(page, 1600, 500); };
+const openOfferChat = async (page, offer) => { await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); }); await page.evaluate(id => openChat(id), offer); await page.waitForSelector(F, { timeout: 15000 }); await S.settle(page, 1800, 500); };
 const view = page => page.evaluate(() => {
   const f = document.querySelector('.overlay.show form.chat-composer'); if (!f) return null;
   const t = f.querySelector('[data-upload-tray-v127]'), shown = el => !!el && !el.hidden && el.offsetParent !== null, text = el => shown(el) ? el.innerText.replace(/\s+/g, ' ').trim() : '';
@@ -159,7 +159,7 @@ const watch = page => page.evaluate(() => {
   w.onFocus = e => w.focus.push((e.target.dataset?.uploadActV127 || e.target.name || e.target.tagName) + ''); document.addEventListener('focusin', w.onFocus);
 });
 const watched = page => page.evaluate(() => { const w = window.__w127; clearInterval(w.timer); w.observer?.disconnect(); document.removeEventListener('focusin', w.onFocus); return { samples: w.samples, live: w.live, focus: w.focus }; });
-const login = async (page, who) => { await page.evaluate(() => openAuth()); await page.waitForSelector('.overlay.show input[name=email]', { timeout: 8000 }); await page.fill('.overlay.show input[name=email]', who.email); await page.fill('.overlay.show input[name=password]', 'secret-password'); await page.click('.overlay.show button[type=submit][value=login]'); await page.waitForTimeout(3000); };
+const login = async (page, who) => { await page.evaluate(() => openAuth()); await page.waitForSelector('.overlay.show input[name=email]', { timeout: 8000 }); await page.fill('.overlay.show input[name=email]', who.email); await page.fill('.overlay.show input[name=password]', 'secret-password'); await page.click('.overlay.show button[type=submit][value=login]'); await S.settle(page, 3000, 500); };
 const rpcUrl = name => `**/rest/v1/rpc/${name}`;
 /* Сбой сохранения сообщения: mode = 'drop' (запрос не дошёл), 'lost' (сервер выполнил, ответ потерялся), 'error' (сервер отказал). */
 const breakSave = async (page, st, name, action, mode) => {
@@ -231,7 +231,7 @@ async function flow(browser, mode) {
   await p.focus(F + ' textarea[name=body]'); await watch(p);
   await send(p, 0);
   check(`${tag}: во время передачи — «Загружается» и «Отменить»`, await state(p, 'uploading') && (r = await row(p)) && r.actions.join() === 'Отменить' && r.labels[0] === 'Отменить загрузку: ' + BIG.name, r);
-  await p.waitForTimeout(700); f = await fits(p); await shot(p, `${pre}-03-uploading`);
+  await S.settle(p, 700); f = await fits(p); await shot(p, `${pre}-03-uploading`);
   check(`${tag}: строка с прогрессом помещается по ширине`, fitOk(f), f);
   check(`${tag}: после передачи сообщение сохранено и строка вложения ушла`, await gone(p, 30000) && await until(() => msgs(chat) === 2));
   const w = await watched(p), up = w.samples.filter(s => s[0] === 'uploading'), nums = up.map(s => s[1]).filter(Boolean).map(s => parseInt(s, 10)), distinct = [...new Set(nums)];
@@ -285,7 +285,7 @@ async function failures(browser, mode) {
   check(`${tag}: подписи кнопок называют файл`, r.labels.join('|') === `Повторить загрузку: ${PDF.name}|Убрать из сообщения: ${PDF.name}`, r.labels);
   check(`${tag}: текст сообщения и файл остались в форме, сообщение не создано`, v.body === 'Вот договор' && v.picked === 1 && msgs(chat) === 0 && objs(a) === 0, [v, msgs(chat)]);
   check(`${tag}: причина сказана один раз — в строке вложения; общего красного сообщения формы нет, кнопка отправки прежняя и доступна`, v.feedback === '' && v.send.icon && !v.send.disabled && v.busy === null, v);
-  await p.waitForTimeout(600); v = await view(p);
+  await S.settle(p, 600); v = await view(p);
   check(`${tag}: объявлено экранному чтецу один раз, с причиной`, /Файл «Договор\.pdf»: не удалось загрузить\. .*Можно повторить или убрать\./.test(v.live), v.live);
   let f = await fits(p); check(`${tag}: строка с ошибкой и кнопками помещается по ширине`, fitOk(f), f);
   await shot(p, `${pre}-04-failed`);
@@ -330,7 +330,7 @@ async function failures(browser, mode) {
   check(`${tag}: серверный предел частоты соблюдается: «Слишком много загрузок подряд»`, await state(p, 'failed') && /Слишком много загрузок подряд/.test((await row(p)).reason) && objs(a) === 3, await row(p));
   calm(); await p.click(ACT('retry'));
   check(`${tag}: после паузы «Повторить» проходит`, await state(p, 'ready') && objs(a) === 4, await row(p));
-  await p.click(ACT('remove')); await p.waitForTimeout(600);
+  await p.click(ACT('remove')); await S.settle(p, 600);
   check(`${tag}: «Убрать» у загруженного, но не отправленного файла удаляет его из хранилища; отправленные не тронуты`, await until(() => objs(a) === 3) && linked(chat) === 3 && store.removes.length === 1, [objs(a), store.removes]);
   check(`${tag}: ошибок страницы нет`, pageErrs(A).length === 0, pageErrs(A));
   await A.ctx.close();
@@ -406,7 +406,7 @@ async function cancelling(browser, mode) {
 
   console.log('  — «Отменить» во время передачи');
   store.slow = 40;
-  await attach(p, BIG); await type(p, 'Большой архив'); await send(p, 0); await state(p, 'uploading'); await p.waitForTimeout(500);
+  await attach(p, BIG); await type(p, 'Большой архив'); await send(p, 0); await state(p, 'uploading'); await S.settle(p, 500);
   await p.click(ACT('cancel'));
   check(`${tag}: после «Отменить» — состояние «Отменено», доступны «Повторить» и «Убрать»`, await state(p, 'cancelled') && (await row(p)).actions.join() === 'Повторить,Убрать' && (await row(p)).status === 'Отменено', await row(p));
   check(`${tag}: запрос к хранилищу действительно прерван`, await until(() => store.posts[0]?.aborted === true, 8000), store.posts);
@@ -426,7 +426,7 @@ async function cancelling(browser, mode) {
   await p.click(ACT('cancel')); await state(p, 'cancelled');
   const before = objs(a); store.gate?.(); /* хранилище завершает сохранение уже после отмены */
   check(`${tag}: хранилище всё же сохранило файл после отмены (поздний ответ)`, await until(() => objs(a) === before + 1, 8000), [before, objs(a)]);
-  await p.waitForTimeout(900); v = await view(p);
+  await S.settle(p, 900); v = await view(p);
   check(`${tag}: поздний ответ не вернул файл в «загруженные» и не отправил сообщение`, v.rows[0].state === 'cancelled' && msgs(chat) === 0 && linked(chat) === 0 && v.body === 'Большой архив', [v.rows[0], msgs(chat)]);
   await p.click(ACT('remove'));
   check(`${tag}: «Убрать» удаляет оставшийся без сообщения файл из хранилища`, await until(() => objs(a) === 0, 8000) && (await view(p)).rows.length === 0, [objs(a), store.removes]);
@@ -445,7 +445,7 @@ async function cancelling(browser, mode) {
   await attach(p, BIG); await type(p, 'Не отправится'); await send(p, 0); await state(p, 'uploading'); await p.waitForTimeout(400);
   await p.click('.overlay.show .modalhead .close');
   check(`${tag}: закрытие формы прерывает запрос к хранилищу`, await until(() => store.posts[0]?.aborted === true, 8000), store.posts);
-  await p.waitForTimeout(1500);
+  await S.settle(p, 1500, 500);
   check(`${tag}: после закрытия сообщение не создано, файлов без сообщения не осталось`, msgs(chat) === 1 && objs(a) === 1 && linked(chat) === 1, [msgs(chat), objs(a)]);
   check(`${tag}: ссылка предпросмотра и отметка на устройстве освобождены`, await p.evaluate(() => !Object.keys(sessionStorage).some(k => /upload_v127/.test(k) && sessionStorage.getItem(k) !== '{}') && window.gimiUploadV127.pending(document.querySelector('form.chat-composer')) === 0));
   store.slow = 0;
@@ -472,7 +472,7 @@ async function reloading(browser, mode) {
 
   console.log('  — файл выбран, страница перезагружена');
   await attach(p, PHOTO); await type(p, 'Текст до перезагрузки');
-  await reload(p); await openDirect(p, chat); await p.waitForTimeout(800);
+  await reload(p); await openDirect(p, chat); await S.settle(p, 800);
   let v = await view(p);
   check(`${tag}: после перезагрузки файл не показан как восстановленный`, v.rows.length === 0 && v.picked === 0, v);
   check(`${tag}: объяснено, что файл нужно выбрать заново`, /Файл «Фото велосипеда\.png» \(\d+ КБ\) не отправлен\. После перезагрузки страницы браузер не отдаёт выбранный файл — выбери его заново\./.test(v.notice) && v.noticeActions.join() === 'Выбрать файл,Понятно', v);
@@ -481,11 +481,11 @@ async function reloading(browser, mode) {
   await shot(p, `${pre}-08-reload`);
   await p.click(F + ' [data-upload-notice-v127] button:last-child'); await p.waitForTimeout(300);
   check(`${tag}: «Понятно» скрывает пояснение`, (await view(p)).notice === '');
-  await openDirect(p, chat); await p.waitForTimeout(600);
+  await openDirect(p, chat); await S.settle(p, 600);
   check(`${tag}: пояснение показывается один раз`, (await view(p)).notice === '');
 
   console.log('  — «Выбрать файл» из пояснения');
-  await attach(p, PDF); await reload(p); await openDirect(p, chat); await p.waitForTimeout(800);
+  await attach(p, PDF); await reload(p); await openDirect(p, chat); await S.settle(p, 800);
   const [chooser] = await Promise.all([p.waitForEvent('filechooser', { timeout: 8000 }), p.click(F + ' [data-upload-notice-v127] button:first-child')]);
   await chooser.setFiles(PDF); await p.waitForTimeout(400); v = await view(p);
   check(`${tag}: «Выбрать файл» открывает выбор; после выбора — обычная строка вложения, пояснение скрыто`, v.rows.length === 1 && v.rows[0].state === 'waiting' && v.notice === '', v);
@@ -504,7 +504,7 @@ async function reloading(browser, mode) {
   calm(); resetStore();
   undo = await breakSave(p, A, 'hochu_comfort_v54', 'send', 'lost');
   await attach(p, PHOTO); await type(p, 'Фото'); await send(p); await state(p, 'ready'); await undo();
-  await reload(p); await openDirect(p, chat); await p.waitForTimeout(1500);
+  await reload(p); await openDirect(p, chat); await S.settle(p, 1500, 500);
   v = await view(p);
   check(`${tag}: файл сохранённого сообщения не удалён, ложного «не отправлен» нет`, objs(a) === 1 && linked(chat) === 1 && msgs(chat) === 1 && v.notice === '' && store.removes.length === 1, [objs(a), linked(chat), v.notice, store.removes]);
   check(`${tag}: сообщение с файлом видно в переписке`, await until(() => p.evaluate(() => !!document.querySelector('.overlay.show .dm-file')), 9000));
@@ -516,7 +516,7 @@ async function reloading(browser, mode) {
   const mark = await p.evaluate(id => sessionStorage.getItem('gimi_upload_v127:' + id), a.id), had = objs(a), base = msgs(chat);
   const p2 = await A.open(); await wire(A, p2); await ready(p2); await aim(p2);
   await p2.evaluate(([id, value]) => sessionStorage.setItem('gimi_upload_v127:' + id, value), [a.id, mark]); /* так выглядит продублированная вкладка */
-  await openDirect(p2, chat); await p2.waitForTimeout(1500);
+  await openDirect(p2, chat); await S.settle(p2, 1500, 500);
   check(`${tag}: вкладка-двойник не удаляет файл и не показывает ложное пояснение`, !!mark && objs(a) === had && store.removes.length === 0 && (await view(p2)).notice === '', [mark, objs(a), had, store.removes, await view(p2)]);
   await p2.close(); await send(p);
   check(`${tag}: исходная вкладка после этого отправляет сообщение с уже загруженным файлом`, await gone(p) && await until(() => msgs(chat) === base + 1) && store.posts.length === 1 && linked(chat) === base + 1, [msgs(chat), store.posts.length]);
@@ -557,7 +557,7 @@ async function accounts(browser, mode) {
   calm(); resetStore(); store.queue = ['expired'];
   const deny = route => route.fulfill({ status: 400, contentType: 'application/json', headers: cors, body: JSON.stringify({ code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' }) });
   await p.route('**/auth/v1/token*', deny);
-  await attach(p, PHOTO); await type(p, 'Не уйдёт'); await send(p); await p.waitForTimeout(3500);
+  await attach(p, PHOTO); await type(p, 'Не уйдёт'); await send(p); await S.settle(p, 3500, 500);
   const after = await p.evaluate(() => ({ user: typeof user !== 'undefined' && !!user, form: !!document.querySelector('.overlay.show form.chat-composer'), row: document.querySelector('.overlay.show [data-upload-item-v127]')?.dataset.uploadStateV127 || '', reason: document.querySelector('.overlay.show [data-upload-reason-v127]')?.textContent || '' }));
   check(`${tag}: без действующего входа сообщение не отправлено, файл не сохранён, дублей нет`, msgs(chat) === 1 && objs(a) === 1 && linked(chat) === 1 && store.posts.length === 1, [msgs(chat), objs(a), store.posts]);
   check(`${tag}: старая форма не продолжает работу: либо она закрыта выходом, либо показано «Вход в аккаунт истёк»`, !after.form || (after.row === 'failed' && /Вход в аккаунт истёк/.test(after.reason)), after);
@@ -571,13 +571,13 @@ async function accounts(browser, mode) {
   await attach(p, BIG); await type(p, 'Выйду во время загрузки'); await send(p, 0); await state(p, 'uploading'); await p.waitForTimeout(400);
   await p.evaluate(() => signOut());
   check(`${tag}: выход прерывает запрос к хранилищу`, await until(() => store.posts[0]?.aborted === true, 8000), store.posts);
-  await p.waitForTimeout(2000); store.slow = 0;
+  await S.settle(p, 2000, 500); store.slow = 0;
   check(`${tag}: после выхода сообщение не создано, форма закрыта`, msgs(chat) === 1 && linked(chat) === 1 && await p.evaluate(() => !document.querySelector('.overlay.show form.chat-composer')), [msgs(chat)]);
 
   console.log('  — другой аккаунт на том же устройстве');
   await login(p, c); await aim(p);
   check(`${tag}: вошёл другой аккаунт`, await p.evaluate(id => typeof user !== 'undefined' && user?.id === id, c.id));
-  await openDirect(p, chat2); await p.waitForTimeout(600);
+  await openDirect(p, chat2); await S.settle(p, 600);
   let v = await view(p);
   check(`${tag}: у другого аккаунта нет ни чужого вложения, ни чужого пояснения`, v.rows.length === 0 && v.notice === '' && v.picked === 0 && v.body === '', v);
   resetStore(); calm();
@@ -590,7 +590,7 @@ async function accounts(browser, mode) {
   admin(`insert into public.hochu_suspensions (user_id, reason) values (${q(b.id)}, 'стенд v127')`);
   await send(p);
   check(`${tag}: потеря доступа: сервер не принимает файл — «Нет доступа», сообщение не создано`, await state(p, 'failed') && /Нет доступа: переписка недоступна/.test((await row(p)).reason) && msgs(chat2) === 1 && objs(c) === 1, [await row(p), msgs(chat2), objs(c)]);
-  await p.click(ACT('retry')); await p.waitForTimeout(1500);
+  await p.click(ACT('retry')); await S.settle(p, 1500, 500);
   check(`${tag}: «Повторить» при потерянном доступе снова отклоняется сервером, ничего не сохраняется`, (await row(p)).state === 'failed' && objs(c) === 1 && msgs(chat2) === 1, [await row(p), objs(c)]);
   admin(`delete from public.hochu_suspensions where user_id = ${q(b.id)}`);
   check(`${tag}: ошибок страницы нет`, pageErrs(A).length === 0, pageErrs(A));
@@ -606,7 +606,7 @@ async function voice(browser, mode) {
   const [A, p] = await start(browser, mode, buyer);
   await openOfferChat(p, offer);
   if (!await p.evaluate(() => { const b = document.querySelector('.overlay.show [data-voice-start-v55]'); return !!b && !b.disabled; })) { console.log('  не проверено: запись голоса в этом браузере недоступна'); await A.ctx.close(); return; }
-  const record = async () => { await p.click(F + ' [data-voice-start-v55]'); await p.waitForSelector(F + ' [data-voice-panel-v55] .btn', { timeout: 8000 }); await p.waitForTimeout(1300); await p.click(F + ' [data-voice-panel-v55] .btn'); await p.waitForSelector(ROW, { timeout: 8000 }); await p.waitForTimeout(300); };
+  const record = async () => { await p.click(F + ' [data-voice-start-v55]'); await p.waitForSelector(F + ' [data-voice-panel-v55] .btn', { timeout: 8000 }); await S.settle(p, 1300, 500); await p.click(F + ' [data-voice-panel-v55] .btn'); await p.waitForSelector(ROW, { timeout: 8000 }); await p.waitForTimeout(300); };
 
   console.log('  — обычное сообщение в переписке по предложению работает как раньше');
   await type(p, 'Добрый день, ещё актуально?'); await send(p, 1500);
@@ -644,13 +644,13 @@ async function voice(browser, mode) {
   await record(); await send(p, 0); await state(p, 'stored', 15000);
   await p.click(ACT('cancel'));
   check(`${tag}: отмена голосового — «Отменено», красной ошибки формы нет`, await state(p, 'cancelled') && (await view(p)).feedback === '', await view(p));
-  store.gate?.(); await until(() => objs(buyer, VOICE) === 3, 8000); await p.waitForTimeout(700);
+  store.gate?.(); await until(() => objs(buyer, VOICE) === 3, 8000); await S.settle(p, 700);
   check(`${tag}: поздний ответ хранилища не отправил голосовое`, voices('offer', offer) === 2 && offerMsgs(offer) === 3 && (await row(p)).state === 'cancelled');
   await p.click(ACT('remove'));
   check(`${tag}: «Убрать» удаляет запись из формы и несвязанный файл из хранилища; отправленные записи целы`, await until(() => objs(buyer, VOICE) === 2, 8000) && (await view(p)).rows.length === 0 && (await view(p)).voice === '', [objs(buyer, VOICE), await view(p)]);
 
   console.log('  — голосовое и перезагрузка');
-  await record(); await reload(p); await openOfferChat(p, offer); await p.waitForTimeout(800);
+  await record(); await reload(p); await openOfferChat(p, offer); await S.settle(p, 800);
   v = await view(p);
   check(`${tag}: после перезагрузки запись не показана как восстановленная; объяснено «запиши заново»`, v.rows.length === 0 && /Голосовое сообщение не отправлено\. После перезагрузки страницы запись недоступна — запиши её заново\./.test(v.notice) && v.noticeActions.join() === 'Понятно', v);
 
@@ -673,8 +673,8 @@ async function photos(browser, mode) {
   resetStore(); calm();
   const [B, p] = await start(browser, mode, seller);
   const form = '.overlay.show .modal form', FIG = form + ' [data-offer-photo-preview-v54] > figure';
-  await p.evaluate(id => showRequest(id), wish); await p.waitForTimeout(1500);
-  await p.click('.overlay.show .modal [onclick*="openOffer"]'); await p.waitForSelector(form + ' [name=price]', { timeout: 10000 }); await p.waitForTimeout(900);
+  await p.evaluate(id => showRequest(id), wish); await S.settle(p, 1500, 500);
+  await p.click('.overlay.show .modal [data-on-click*="openOffer"]'); await p.waitForSelector(form + ' [name=price]', { timeout: 10000 }); await S.settle(p, 900);
   await p.fill(form + ' [name=price]', '61000'); await p.fill(form + ' [name=description]', 'Самокат в наличии, три фото');
   const fold = p.locator(form + ' details.terms-fold-v87 > summary'); if (await fold.count()) { await fold.first().click(); await p.waitForTimeout(300); }
   for (const el of await p.locator(form + ' select[required], ' + form + ' input[required]').all()) {
@@ -684,7 +684,7 @@ async function photos(browser, mode) {
     if (await el.evaluate(e => e.tagName) === 'SELECT') await el.selectOption({ index: 1 }).catch(() => {}); else await el.fill('1').catch(() => {});
   }
   const pics = [['Вид спереди.png', [200, 60, 40]], ['Вид сбоку.png', [40, 60, 200]], ['Колесо.png', [60, 160, 60]]].map(([name, color]) => ({ name, mimeType: 'image/png', buffer: png(420, 320, color) }));
-  await p.setInputFiles(form + ' [name=photos]', pics); await p.waitForTimeout(500);
+  await p.setInputFiles(form + ' [name=photos]', pics); await S.settle(p, 500);
   const figs = () => p.evaluate(sel => [...document.querySelectorAll(sel)].map(fig => ({ code: fig.dataset.uploadPhotoV127, name: fig.querySelector('.upload-name-v127')?.textContent, meta: fig.querySelector('.upload-meta-v127')?.innerText, status: fig.querySelector('[data-upload-status-v127]')?.textContent, reason: fig.querySelector('.upload-reason-v127')?.textContent || '', buttons: [...fig.querySelectorAll('button')].map(b => b.textContent), img: !!fig.querySelector('img') })), FIG);
   let g = await figs();
   check(`${tag}: у каждого из трёх фото — название, размер, предпросмотр и «Ожидает загрузки»`, g.length === 3 && g.every((x, i) => x.name === pics[i].name && /КБ/.test(x.meta) && x.img && x.status === 'Ожидает загрузки' && x.buttons.join() === 'Убрать'), g);

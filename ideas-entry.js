@@ -53,7 +53,7 @@
     const base = notificationActionMarkup;
     notificationActionMarkup = function (notice) {
       if (notice && !notice.offer_id && !notice.request_id && /^Идеи для (Гимм?и|ГИММИ)/.test(notice.title || ''))
-        return `<button class="btn ghost" onclick="gimiIdeasV126.openNotice('${safe(notice.id)}')">Открыть идею</button>`;
+        return `<button class="btn ghost" data-on-click="gimiIdeasV126.openNotice('${safe(notice.id)}')">Открыть идею</button>`;
       return base.apply(this, arguments);
     };
   }
@@ -92,7 +92,7 @@
         ) {
           host.insertAdjacentHTML(
             'beforeend',
-            `<div class="card ideas-guest-v126" data-ideas-guest-v126><h3>Идеи для ГИММИ</h3><p class="muted">Посмотри, что предлагают улучшить другие. Читать можно без входа; чтобы предложить идею или проголосовать, понадобится аккаунт.</p><button type="button" class="btn ghost block" data-ideas-entry-v126 onclick="gimiIdeasV126.open()">${ENTRY}</button></div>`
+            `<div class="card ideas-guest-v126" data-ideas-guest-v126><h3>Идеи для ГИММИ</h3><p class="muted">Посмотри, что предлагают улучшить другие. Читать можно без входа; чтобы предложить идею или проголосовать, понадобится аккаунт.</p><button type="button" class="btn ghost block" data-ideas-entry-v126 data-on-click="gimiIdeasV126.open()">${ENTRY}</button></div>`
           );
         }
       } catch {

@@ -15,7 +15,7 @@ const S = require('./stand.cjs');
     page.on('request', r => { if (/rpc\/gimi_launch_v62/.test(r.url()) && r.method() === 'POST') bodies.push(r.postData() || ''); });
     await page.goto(origin);
     await page.waitForFunction(() => typeof db !== 'undefined' && !!db, null, { timeout: 20000 });
-    await page.waitForTimeout(1500);
+    await S.settle(page, 1500, 500);
     const native = await page.evaluate(() => new Promise(resolve => {
       const seen = e => { window.removeEventListener('error', seen); e.preventDefault(); resolve(e.error?.message || 'event'); };
       window.addEventListener('error', seen);
@@ -30,7 +30,7 @@ const S = require('./stand.cjs');
       reportError('caught_error', 'stars-v151', 'addBox', new TypeError('Failed to fetch'));   // сеть
       reportError('caught_error', 'summary-v122', 'refresh', Object.assign(new Error('t'), { name: 'AbortError' })); // отмена не пишется
     });
-    await page.waitForTimeout(4500);
+    await S.settle(page, 4500, 500);
     const records = bodies.map(b => JSON.parse(b)).filter(b => b.p_action === 'record').map(b => b.p_data);
     const all = JSON.stringify(records);
     assert(!/Секрет|00000000-0000|x\.example|повтор/.test(all), 'в журнал попал текст ошибки: ' + all);

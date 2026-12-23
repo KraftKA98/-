@@ -247,7 +247,7 @@
   const unknownNotes = (v, offerId, buyer) =>
     [
       !v.clear
-        ? `<p class="notice small" data-summary-unit-unknown-v122><b>${safe(U.UNKNOWN)}.</b> Продавец не указал, за что названа сумма — за штуку, комплект, час или всю работу.${buyer && offerId ? ` <button type="button" class="mini-link" onclick="clarifyOffer('${safe(offerId)}')">Уточнить у продавца</button>` : ''}</p>`
+        ? `<p class="notice small" data-summary-unit-unknown-v122><b>${safe(U.UNKNOWN)}.</b> Продавец не указал, за что названа сумма — за штуку, комплект, час или всю работу.${buyer && offerId ? ` <button type="button" class="mini-link" data-on-click="clarifyOffer('${safe(offerId)}')">Уточнить у продавца</button>` : ''}</p>`
         : '',
       v.info.open
         ? '<p class="notice small" data-summary-hours-v122><b>Итоговая сумма не определена.</b> Указана ставка за час, количество часов не согласовано — фиксированной стоимости пока нет.</p>'
@@ -318,12 +318,12 @@
   function blockerMarkup(b, o, r, ctx) {
     const next =
       b.next === 'chat'
-        ? `<button type="button" class="mini-link" onclick="openChat('${safe(o.id)}')">Написать продавцу</button>`
+        ? `<button type="button" class="mini-link" data-on-click="openChat('${safe(o.id)}')">Написать продавцу</button>`
         : b.next === 'deal' && ctx?.state?.deal_id
-          ? `<button type="button" class="mini-link" onclick="openDealFlow('${safe(ctx.state.deal_id)}')">Открыть сделку</button>`
+          ? `<button type="button" class="mini-link" data-on-click="openDealFlow('${safe(ctx.state.deal_id)}')">Открыть сделку</button>`
           : b.next === 'offer'
-            ? '<button type="button" class="mini-link" onclick="arrowBackV50()">Вернуться к предложению</button>'
-            : `<button type="button" class="mini-link" onclick="showRequest('${safe(r.id)}')">Открыть желание</button>`;
+            ? '<button type="button" class="mini-link" data-on-click="arrowBackV50()">Вернуться к предложению</button>'
+            : `<button type="button" class="mini-link" data-on-click="showRequest('${safe(r.id)}')">Открыть желание</button>`;
     return `<p class="summary-block-v122" role="alert" data-summary-blocker-v122="${safe(b.code)}"><b>Выбрать сейчас нельзя.</b> ${safe(b.text)} ${next}</p>`;
   }
   /* Что добавили другие модули (точка selection:summary): отличия альтернативы — перед условиями, наличие и отметка
@@ -485,7 +485,7 @@
       body: `${ctx.extra.before.join('')}<section class="selection-summary-v58 summary-v122" data-summary-v122="${safe(id)}" aria-labelledby="summaryTitleV122">${html}</section>${ctx.extra.after.join('')}<div class="summary-actions-v122" data-summary-actions-v122>
         <p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
         <button class="btn block" type="button" data-main-action-v51 data-select-confirm-v122 data-action="select-confirm"${localBlockers(o).length ? ' disabled' : ''}>Выбрать продавца</button>
-        <button class="btn ghost block" type="button" data-summary-chat-v164 onclick="openChat('${safe(id)}')"${ask ? ' hidden' : ''}>Уточнить в чате</button></div>`
+        <button class="btn ghost block" type="button" data-summary-chat-v164 data-on-click="openChat('${safe(id)}')"${ask ? ' hidden' : ''}>Уточнить в чате</button></div>`
     }); // «Уточни в чате» уже есть в самой сводке; назад — стрелка в шапке окна
     loadSelection(ctx);
   }
@@ -540,7 +540,7 @@
         alertBox(
           error,
           'Продавец по этому желанию уже выбран.',
-          ` <button type="button" class="mini-link" onclick="closeModal();showRequest('${safe(list('offers').find(x => x.id === id)?.request_id || '')}')">Открыть желание</button>`
+          ` <button type="button" class="mini-link" data-on-click="closeModal();showRequest('${safe(list('offers').find(x => x.id === id)?.request_id || '')}')">Открыть желание</button>`
         );
       } else
         alertBox(
@@ -622,17 +622,17 @@
       id = safe(s.deal_id);
     let pending = '';
     if (p && s.role === 'buyer')
-      pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="buyer"><b>Продавец предлагает изменить условия.</b> Они начнут действовать только после твоего согласия.${p.comment ? `<p class="small">Комментарий продавца: ${safe(p.comment)}</p>` : ''}<button type="button" class="btn block" data-deal-review-v122 onclick="gimiSummaryV122.review('${id}')">Проверить изменения</button></div>`;
+      pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="buyer"><b>Продавец предлагает изменить условия.</b> Они начнут действовать только после твоего согласия.${p.comment ? `<p class="small">Комментарий продавца: ${safe(p.comment)}</p>` : ''}<button type="button" class="btn block" data-deal-review-v122 data-on-click="gimiSummaryV122.review('${id}')">Проверить изменения</button></div>`;
     else if (p)
-      pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="${safe(s.role)}"><b>${p.mine ? 'Предложение изменить условия отправлено.' : 'Продавец предложил изменить условия.'}</b> Ждём ответа покупателя — до его согласия действуют прежние условия.${diffMarkup(pendingOld(s), pendingNew(s), s.category, s.quantity, 'Предложенные изменения')}${s.role === 'seller' ? `<button type="button" class="btn ghost block" data-deal-withdraw-v122 onclick="gimiSummaryV122.withdraw('${id}',this)">Отозвать предложение</button>` : ''}</div>`;
+      pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="${safe(s.role)}"><b>${p.mine ? 'Предложение изменить условия отправлено.' : 'Продавец предложил изменить условия.'}</b> Ждём ответа покупателя — до его согласия действуют прежние условия.${diffMarkup(pendingOld(s), pendingNew(s), s.category, s.quantity, 'Предложенные изменения')}${s.role === 'seller' ? `<button type="button" class="btn ghost block" data-deal-withdraw-v122 data-on-click="gimiSummaryV122.withdraw('${id}',this)">Отозвать предложение</button>` : ''}</div>`;
     const history = (s.history || []).length
       ? `<details class="deal-terms-history-v122"><summary>История изменений условий</summary><ol>${s.history.map(h => `<li><b>${safe(when(h.created_at))}</b> — ${safe(historyLabel[h.status] || h.status)}${h.comment ? `<br><span class="small muted">Комментарий: ${safe(h.comment)}</span>` : ''}${diffMarkup({ price: h.old_price, description: h.old_description, quantity: s.quantity }, { price: h.new_price, description: h.new_description, quantity: s.quantity }, s.category, s.quantity, 'Было и стало')}</li>`).join('')}</ol></details>`
       : '';
     return `<h3>Условия сделки${s.revision > 1 ? ` <span class="chip">версия ${Number(s.revision)}</span>` : ''}</h3>
       ${built.html}${unknownNotes(v, s.offer_id, false)}
       ${pending}
-      ${s.can_propose ? `<button type="button" class="btn ghost block" data-deal-propose-v122 onclick="gimiSummaryV122.propose('${id}')">${v.known ? 'Изменить условия сделки' : 'Уточнить единицу цены и условия'}</button><p class="small muted">Новые условия начнут действовать только после согласия покупателя.</p>` : ''}
-      ${s.role === 'buyer' && !p && s.open && (!v.clear || v.total.totalKop === null) ? `<p class="small" data-deal-ask-v122>Чтобы зафиксировать недостающее, попроси продавца уточнить условия: ты увидишь «было → стало» и сможешь принять их или отклонить. <button type="button" class="mini-link" onclick="openChat('${safe(s.offer_id)}')">Написать продавцу</button></p>` : ''}
+      ${s.can_propose ? `<button type="button" class="btn ghost block" data-deal-propose-v122 data-on-click="gimiSummaryV122.propose('${id}')">${v.known ? 'Изменить условия сделки' : 'Уточнить единицу цены и условия'}</button><p class="small muted">Новые условия начнут действовать только после согласия покупателя.</p>` : ''}
+      ${s.role === 'buyer' && !p && s.open && (!v.clear || v.total.totalKop === null) ? `<p class="small" data-deal-ask-v122>Чтобы зафиксировать недостающее, попроси продавца уточнить условия: ты увидишь «было → стало» и сможешь принять их или отклонить. <button type="button" class="mini-link" data-on-click="openChat('${safe(s.offer_id)}')">Написать продавцу</button></p>` : ''}
       ${s.role === 'staff' ? '<p class="small muted" data-deal-staff-v122>Условия согласуют покупатель и продавец. Тебе они доступны для просмотра.</p>' : ''}
       ${history}`;
   }
@@ -651,7 +651,7 @@
         host.remove();
         return;
       }
-      host.innerHTML = `<h3>Условия сделки</h3><p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" onclick="gimiSummaryV122.reload(this)">Повторить</button>`;
+      host.innerHTML = `<h3>Условия сделки</h3><p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" data-on-click="gimiSummaryV122.reload(this)">Повторить</button>`;
     }
   }
   const termsBlock = id =>
@@ -739,7 +739,7 @@
       <p class="unit-total-v122" role="status" aria-live="polite" data-terms-preview-v122></p>
       <p class="qa-error" role="alert" data-terms-error-v122 hidden></p>
       <button class="btn block" type="submit" data-main-action-v51 data-terms-send-v122>Отправить покупателю на согласование</button>
-      <button class="btn ghost block" type="button" onclick="openDealFlow('${id}')">Вернуться к сделке</button></form>`;
+      <button class="btn ghost block" type="button" data-on-click="openDealFlow('${id}')">Вернуться к сделке</button></form>`;
   }
   function readTerms(form, s) {
     const el = form.elements,
@@ -829,13 +829,13 @@
       s = await dealGet(id);
     } catch (error) {
       if (host.isConnected && me() === actor)
-        host.innerHTML = `<p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" onclick="gimiSummaryV122.propose('${safe(id)}')">Повторить</button>`;
+        host.innerHTML = `<p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" data-on-click="gimiSummaryV122.propose('${safe(id)}')">Повторить</button>`;
       return;
     }
     if (!host.isConnected || me() !== actor) return;
     host.className = '';
     if (!s.can_propose) {
-      host.innerHTML = `<p class="notice">${s.pending ? 'Покупатель ещё не ответил на прежнее предложение. Отзови его, чтобы отправить новое.' : s.role !== 'seller' ? 'Изменить условия предлагает продавец.' : 'На этом этапе условия уже не меняются.'}</p><button type="button" class="btn ghost block" onclick="openDealFlow('${safe(id)}')">Вернуться к сделке</button>`;
+      host.innerHTML = `<p class="notice">${s.pending ? 'Покупатель ещё не ответил на прежнее предложение. Отзови его, чтобы отправить новое.' : s.role !== 'seller' ? 'Изменить условия предлагает продавец.' : 'На этом этапе условия уже не меняются.'}</p><button type="button" class="btn ghost block" data-on-click="openDealFlow('${safe(id)}')">Вернуться к сделке</button>`;
       return;
     }
     if (draft.deal !== id || !draft.key) {
@@ -908,7 +908,7 @@
           error,
           explain(problem, true),
           stale(problem)
-            ? ` <button type="button" class="mini-link" onclick="gimiSummaryV122.propose('${safe(id)}')">Открыть условия заново</button>`
+            ? ` <button type="button" class="mini-link" data-on-click="gimiSummaryV122.propose('${safe(id)}')">Открыть условия заново</button>`
             : ''
         );
       } finally {
@@ -947,7 +947,7 @@
     const id = safe(s.deal_id),
       p = s.pending;
     if (!p)
-      return `<section class="selection-summary-v58 summary-v122" data-terms-review-v122="${id}"><h3>${safe(s.title)}</h3><p class="notice" role="alert" data-terms-gone-v122>${renewed ? 'Пока сводка была открыта, продавец отозвал предложение или условия уже обновились. ' : ''}Сейчас нет изменений, которые ждут твоего ответа.</p>${termRows(dealTerms(s), s.category, s.quantity).html}</section><button type="button" class="btn block" onclick="openDealFlow('${id}')">Вернуться к сделке</button>`;
+      return `<section class="selection-summary-v58 summary-v122" data-terms-review-v122="${id}"><h3>${safe(s.title)}</h3><p class="notice" role="alert" data-terms-gone-v122>${renewed ? 'Пока сводка была открыта, продавец отозвал предложение или условия уже обновились. ' : ''}Сейчас нет изменений, которые ждут твоего ответа.</p>${termRows(dealTerms(s), s.category, s.quantity).html}</section><button type="button" class="btn block" data-on-click="openDealFlow('${id}')">Вернуться к сделке</button>`;
     const built = termRows(pendingNew(s), s.category, s.quantity),
       v = built.view,
       goods = v.goods;
@@ -964,10 +964,10 @@
       <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>Сделка продолжится на новых условиях, прежние сохранятся в истории изменений.</li><li>${loose ? 'Неуточнённые расходы остаются открытыми — их можно зафиксировать следующим изменением.' : s.buyer_agreed && s.seller_agreed ? (goods ? 'Продавец передаёт товар, ты подтверждаешь получение.' : 'Продавец выполняет работу, ты принимаешь результат.') : 'Обе стороны подтверждают согласованные условия.'}</li></ol></div>
     </section>
     <div class="summary-actions-v122"><p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
-      <button class="btn block" type="button" data-main-action-v51 data-terms-accept-v122 onclick="gimiSummaryV122.decide('accept',this)"${s.can_decide ? '' : ' disabled'}>Принять новые условия</button>
-      <button class="btn ghost block" type="button" data-terms-decline-v122 onclick="gimiSummaryV122.decide('decline',this)"${s.can_decide ? '' : ' disabled'}>Отклонить — оставить прежние</button>
-      <button class="btn ghost block" type="button" onclick="openChat('${safe(s.offer_id)}')">Уточнить в чате</button>
-      <button class="btn ghost block" type="button" onclick="openDealFlow('${id}')">Вернуться к сделке</button></div>`;
+      <button class="btn block" type="button" data-main-action-v51 data-terms-accept-v122 data-on-click="gimiSummaryV122.decide('accept',this)"${s.can_decide ? '' : ' disabled'}>Принять новые условия</button>
+      <button class="btn ghost block" type="button" data-terms-decline-v122 data-on-click="gimiSummaryV122.decide('decline',this)"${s.can_decide ? '' : ' disabled'}>Отклонить — оставить прежние</button>
+      <button class="btn ghost block" type="button" data-on-click="openChat('${safe(s.offer_id)}')">Уточнить в чате</button>
+      <button class="btn ghost block" type="button" data-on-click="openDealFlow('${id}')">Вернуться к сделке</button></div>`;
   }
   async function review(id) {
     if (!me()) return;
@@ -983,7 +983,7 @@
     } catch (error) {
       if (rev === ctx && host.isConnected) {
         host.className = '';
-        host.innerHTML = `<p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" onclick="gimiSummaryV122.review('${safe(id)}')">Повторить</button>`;
+        host.innerHTML = `<p role="alert" class="qa-error">${safe(explain(error, false))}</p><button type="button" class="btn ghost" data-on-click="gimiSummaryV122.review('${safe(id)}')">Повторить</button>`;
       }
       return;
     }
@@ -1051,7 +1051,7 @@
       other = s.role === 'buyer' ? 'продавец' : 'покупатель',
       otherAgreed = s.role === 'buyer' ? s.seller_agreed : s.buyer_agreed;
     const block = s.pending
-      ? `<p class="summary-block-v122" role="alert" data-summary-blocker-v122="pending"><b>Подтвердить сейчас нельзя.</b> ${s.role === 'buyer' ? 'Продавец предложил изменить условия — сначала ответь на это предложение.' : 'Покупатель ещё не ответил на предложенное изменение условий.'} ${s.role === 'buyer' ? `<button type="button" class="mini-link" onclick="gimiSummaryV122.review('${id}')">Проверить изменения</button>` : `<button type="button" class="mini-link" onclick="openDealFlow('${id}')">Вернуться к сделке</button>`}</p>`
+      ? `<p class="summary-block-v122" role="alert" data-summary-blocker-v122="pending"><b>Подтвердить сейчас нельзя.</b> ${s.role === 'buyer' ? 'Продавец предложил изменить условия — сначала ответь на это предложение.' : 'Покупатель ещё не ответил на предложенное изменение условий.'} ${s.role === 'buyer' ? `<button type="button" class="mini-link" data-on-click="gimiSummaryV122.review('${id}')">Проверить изменения</button>` : `<button type="button" class="mini-link" data-on-click="openDealFlow('${id}')">Вернуться к сделке</button>`}</p>`
       : !s.open || s.stage !== 'selected' || mineAgreed
         ? `<p class="summary-block-v122" role="status" data-summary-blocker-v122="done">${mineAgreed ? 'Ты уже подтверждаешь эти условия.' : 'На этом этапе подтверждение условий не требуется.'}</p>`
         : '';
@@ -1064,9 +1064,9 @@
       <div class="summary-next-v122" data-summary-next-v122><b>Что будет дальше</b><ol><li>${otherAgreed ? 'Условия будут согласованы обеими сторонами.' : `Свои условия должен подтвердить и ${other}.`}</li><li>${v.goods ? 'Затем продавец передаёт товар, покупатель подтверждает получение.' : 'Затем продавец выполняет работу, покупатель принимает результат.'}</li></ol></div>
     </section>
     <div class="summary-actions-v122"><p class="qa-error summary-error-v122" role="alert" data-summary-error-v122 hidden></p>
-      <button class="btn block" type="button" data-main-action-v51 data-terms-agree-confirm-v122 onclick="gimiSummaryV122.agree(this)"${block ? ' disabled' : ''}>Подтвердить условия</button>
-      <button class="btn ghost block" type="button" onclick="openChat('${safe(s.offer_id)}')">Уточнить в чате</button>
-      <button class="btn ghost block" type="button" onclick="openDealFlow('${id}')">Вернуться к сделке</button></div>`;
+      <button class="btn block" type="button" data-main-action-v51 data-terms-agree-confirm-v122 data-on-click="gimiSummaryV122.agree(this)"${block ? ' disabled' : ''}>Подтвердить условия</button>
+      <button class="btn ghost block" type="button" data-on-click="openChat('${safe(s.offer_id)}')">Уточнить в чате</button>
+      <button class="btn ghost block" type="button" data-on-click="openDealFlow('${id}')">Вернуться к сделке</button></div>`;
   }
   function openAgree(state) {
     const id = state.deal_id,

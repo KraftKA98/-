@@ -10,7 +10,7 @@ const sectionsV40 = [
 function openSectionsV40() {
   modal({
     title: 'Все разделы',
-    body: `<div class="sections-grid-v40">${sectionsV40.map(([id, icon, label]) => `<button class="btn ${mode === id ? '' : 'ghost'}" ${mode === id ? 'aria-current="page"' : ''} onclick="closeModal();navigate('${id}')"><span aria-hidden="true">${icon}</span> ${label}</button>`).join('')}</div>`
+    body: `<div class="sections-grid-v40">${sectionsV40.map(([id, icon, label]) => `<button class="btn ${mode === id ? '' : 'ghost'}" ${mode === id ? 'aria-current="page"' : ''} data-on-click="closeModal();navigate('${id}')"><span aria-hidden="true">${icon}</span> ${label}</button>`).join('')}</div>`
   });
 }
 async function phoneRpcV39(action, data = {}) {
@@ -19,13 +19,13 @@ async function phoneRpcV39(action, data = {}) {
   return result;
 }
 function callToolsV38(kind, id) {
-  return `<button type="button" class="btn ghost block" data-action="call-history" data-kind="${kind}" data-id="${id}">${uiIcon('phone')}История звонков</button><button type="button" class="btn ghost block" onclick="openCommunicationV40()">Связь и приватность</button>`;
+  return `<button type="button" class="btn ghost block" data-action="call-history" data-kind="${kind}" data-id="${id}">${uiIcon('phone')}История звонков</button><button type="button" class="btn ghost block" data-on-click="openCommunicationV40()">Связь и приватность</button>`;
 }
 function openCommunicationV40() {
   if (!requireAuth()) return;
   modal({
     title: 'Связь и приватность',
-    body: `<section data-workspace-private><section id="communicationPhoneV40" class="communication-section-v40"></section><section id="communicationCallsV40" class="communication-section-v40"></section><section class="communication-section-v40"><h3>Подтверждение телефона</h3><p class="small muted">Проверка номера аккаунта по SMS выполняется отдельно от контактного номера. Доступность зависит от подключения SMS-сервиса.</p><button class="btn ghost block" onclick="openPhoneVerification()">Подтверждение телефона</button></section></section>`
+    body: `<section data-workspace-private><section id="communicationPhoneV40" class="communication-section-v40"></section><section id="communicationCallsV40" class="communication-section-v40"></section><section class="communication-section-v40"><h3>Подтверждение телефона</h3><p class="small muted">Проверка номера аккаунта по SMS выполняется отдельно от контактного номера. Доступность зависит от подключения SMS-сервиса.</p><button class="btn ghost block" data-on-click="openPhoneVerification()">Подтверждение телефона</button></section></section>`
   });
   loadCommunicationV40('phone');
   loadCommunicationV40('calls');
@@ -39,12 +39,12 @@ async function loadCommunicationV40(section) {
     const p = section === 'phone' ? await phoneRpcV39('settings') : await gimmiCallsEntry.rpc('preferences');
     if (!host.isConnected || !accountCurrentV29(stamp)) return;
     if (section === 'phone')
-      host.innerHTML = `<h3>Мой контактный номер</h3><form data-autosave-v164 onsubmit="saveCommunicationV40(event,'phone')"><label class="fieldset"><span>Телефон для обычных звонков</span><input class="field" type="tel" name="phone" maxlength="40" autocomplete="tel" placeholder="+79991234567" value="${esc(p.phone || '')}"></label><label class="fieldset"><span><input type="checkbox" name="hidden" ${p.hidden !== false ? 'checked' : ''}> Скрыть номер телефона от покупателей и других собеседников</span></label><p class="small muted">Если разрешить показ, номер увидят участники твоих переписок. Номер для входа не меняется. Ранее сообщённый номер нельзя удалить у собеседника.</p><p class="small muted" data-crm-note-v157>Продавец может сохранить твоё имя и номер в своей учётной системе (CRM). <a href="./terms.html" target="_blank" rel="noopener">Подробнее — Соглашение, п. 9.8.1</a></p>${gimmiCore.pdNote()}<p role="status" class="small" data-save-status></p><button class="btn block" type="submit">Сохранить номер</button></form>`;
+      host.innerHTML = `<h3>Мой контактный номер</h3><form data-autosave-v164 data-on-submit="saveCommunicationV40(event,'phone')"><label class="fieldset"><span>Телефон для обычных звонков</span><input class="field" type="tel" name="phone" maxlength="40" autocomplete="tel" placeholder="+79991234567" value="${esc(p.phone || '')}"></label><label class="fieldset"><span><input type="checkbox" name="hidden" ${p.hidden !== false ? 'checked' : ''}> Скрыть номер телефона от покупателей и других собеседников</span></label><p class="small muted">Если разрешить показ, номер увидят участники твоих переписок. Номер для входа не меняется. Ранее сообщённый номер нельзя удалить у собеседника.</p><p class="small muted" data-crm-note-v157>Продавец может сохранить твоё имя и номер в своей учётной системе (CRM). <a href="./terms.html" target="_blank" rel="noopener">Подробнее — Соглашение, п. 9.8.1</a></p>${gimmiCore.pdNote()}<p role="status" class="small" data-save-status></p><button class="btn block" type="submit">Сохранить номер</button></form>`;
     else
-      host.innerHTML = `<h3>Интернет-звонки</h3><form data-autosave-v164 onsubmit="saveCommunicationV40(event,'calls')"><label class="fieldset"><span><input type="checkbox" name="incoming" ${p.incoming !== false ? 'checked' : ''}> Разрешить входящие аудиозвонки</span></label><p class="small muted">Пока сайт открыт, вызов появится поверх страницы. Если он закрыт, придёт уведомление на устройство — когда уведомления включены и сейчас не тихие часы. Заблокированные пользователи звонить не смогут.</p><p role="status" class="small" data-save-status></p><button hidden type="submit">Сохранить</button></form>`;
+      host.innerHTML = `<h3>Интернет-звонки</h3><form data-autosave-v164 data-on-submit="saveCommunicationV40(event,'calls')"><label class="fieldset"><span><input type="checkbox" name="incoming" ${p.incoming !== false ? 'checked' : ''}> Разрешить входящие аудиозвонки</span></label><p class="small muted">Пока сайт открыт, вызов появится поверх страницы. Если он закрыт, придёт уведомление на устройство — когда уведомления включены и сейчас не тихие часы. Заблокированные пользователи звонить не смогут.</p><p role="status" class="small" data-save-status></p><button hidden type="submit">Сохранить</button></form>`;
   } catch (e) {
     if (host.isConnected && accountCurrentV29(stamp))
-      host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost" onclick="loadCommunicationV40('${section}')">Повторить загрузку</button>`;
+      host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost" data-on-click="loadCommunicationV40('${section}')">Повторить загрузку</button>`;
   }
 }
 async function saveCommunicationV40(event, section) {

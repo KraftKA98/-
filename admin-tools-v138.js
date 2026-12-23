@@ -50,9 +50,9 @@ function adminReportCard(r) {
   // ГИММИ 158 (AUDIT-086): у открытой жалобы на видимое желание — «Скрыть и закрыть жалобу» одним подтверждением.
   const hideAndClose = isRequest && known && !hidden && r.status === 'new';
   const requestActions = isRequest
-    ? `<button class="btn ghost" onclick="adminViewRequest('${r.target_id}')">Открыть желание</button>${known ? (hidden ? `<button class="btn gray" onclick="adminAction('show_request','${r.target_id}')">Вернуть заявку</button>` : hideAndClose ? gimmiCore.html`<button class="btn warn" data-action="admin-hide-close-v158" data-report="${r.id}">Скрыть и закрыть жалобу</button>` : `<button class="btn warn" onclick="adminAction('hide_request','${r.target_id}')">Скрыть заявку</button>`) : '<span class="muted small">Статус заявки недоступен, действие отключено</span>'}<button class="btn ghost" onclick="adminRequestHistory('${r.target_id}')">🕓 История желания</button>`
+    ? `<button class="btn ghost" data-on-click="adminViewRequest('${r.target_id}')">Открыть желание</button>${known ? (hidden ? `<button class="btn gray" data-on-click="adminAction('show_request','${r.target_id}')">Вернуть заявку</button>` : hideAndClose ? gimmiCore.html`<button class="btn warn" data-action="admin-hide-close-v158" data-report="${r.id}">Скрыть и закрыть жалобу</button>` : `<button class="btn warn" data-on-click="adminAction('hide_request','${r.target_id}')">Скрыть заявку</button>`) : '<span class="muted small">Статус заявки недоступен, действие отключено</span>'}<button class="btn ghost" data-on-click="adminRequestHistory('${r.target_id}')">🕓 История желания</button>`
     : r.target_type === 'seller'
-      ? `<button class="btn ghost" onclick="showSeller('${r.target_id}')">Профиль</button><button class="btn warn" onclick="adminSuspend('${r.target_id}')">Ограничить</button>`
+      ? `<button class="btn ghost" data-on-click="showSeller('${r.target_id}')">Профиль</button><button class="btn warn" data-on-click="adminSuspend('${r.target_id}')">Ограничить</button>`
       : r.reported_user_id
         ? gimmiCore.html`<button class="btn ghost" data-action="admin-person-v158" data-user="${r.reported_user_id}">Профиль автора</button><button class="btn warn" data-action="admin-suspend-v158" data-user="${r.reported_user_id}">Ограничить автора</button>`
         : '';
@@ -60,12 +60,12 @@ function adminReportCard(r) {
  ${isRequest ? `<p><span class="chip ${known && !hidden ? 'green' : ''}">Заявка: ${requestStatus}</span></p>` : ''}
  <p class="muted small">${esc(kindLabel)} · ${esc(r.target_id)}<br>${new Date(r.created_at).toLocaleString('ru-RU')}${r.status === 'new' ? ' · ждёт ' + esc(adminModV158.wait(r.created_at)) : ''}</p>
  <p>${esc(r.details || 'Без комментария')}</p>${r.evidence ? gimmiCore.html`<blockquote class="admin-evidence-v158"><span class="small muted">Текст из переписки (снят при жалобе)</span><br>${r.evidence}</blockquote>` : ''}
- <div class="row" style="flex-wrap:wrap">${requestActions}${r.status === 'new' ? `<button class="btn gray" onclick="adminAction('resolve_report','${r.id}')">Рассмотрено</button><button class="btn gray" onclick="adminAction('dismiss_report','${r.id}')">Отклонить</button>` : ''}</div></div>`;
+ <div class="row" style="flex-wrap:wrap">${requestActions}${r.status === 'new' ? `<button class="btn gray" data-on-click="adminAction('resolve_report','${r.id}')">Рассмотрено</button><button class="btn gray" data-on-click="adminAction('dismiss_report','${r.id}')">Отклонить</button>` : ''}</div></div>`;
 }
 function renderAdminPanel() {
   const el = $('adminContent'),
     open = adminReports.filter(r => r.status === 'new');
-  el.innerHTML = `<section id="adminInboxV158" class="card admin-inbox-v158" aria-label="Входящие модерации">${adminModV158.inbox(adminInboxV158)}</section>${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection === 'reports' ? 'block' : 'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">Статус жалобы и видимость заявки отображаются отдельно. «Скрыть и закрыть жалобу» скрывает желание и закрывает все открытые жалобы на него.</p></div><h2>Жалобы</h2>${adminModV158.filter()}${adminModV158.filtered().length ? adminModV158.filtered().map(adminReportCard).join('') : '<div class="empty">Жалоб нет</div>'}<h2>Ограниченные аккаунты</h2>${adminSuspensions.length ? adminSuspensions.map(s => `<div class="card"><p class="small">${esc(s.user_id)}</p><b>${esc(s.reason)}</b><p><button class="btn ghost" onclick="adminAction('unsuspend_user','${s.user_id}')">Снять ограничение</button></p></div>`).join('') : '<div class="empty">Нет ограниченных аккаунтов</div>'}</div><div id="adminRequestsSection" style="display:${adminSection === 'requests' ? 'block' : 'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection === 'audit' ? 'block' : 'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection === 'verification' ? 'block' : 'none'}">${verificationAdminMarkup()}</div><div id="adminControlV156" style="display:${adminSection === 'control156' ? 'block' : 'none'}"></div>`;
+  el.innerHTML = `<section id="adminInboxV158" class="card admin-inbox-v158" aria-label="Входящие модерации">${adminModV158.inbox(adminInboxV158)}</section>${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection === 'reports' ? 'block' : 'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">Статус жалобы и видимость заявки отображаются отдельно. «Скрыть и закрыть жалобу» скрывает желание и закрывает все открытые жалобы на него.</p></div><h2>Жалобы</h2>${adminModV158.filter()}${adminModV158.filtered().length ? adminModV158.filtered().map(adminReportCard).join('') : '<div class="empty">Жалоб нет</div>'}<h2>Ограниченные аккаунты</h2>${adminSuspensions.length ? adminSuspensions.map(s => `<div class="card"><p class="small">${esc(s.user_id)}</p><b>${esc(s.reason)}</b><p><button class="btn ghost" data-on-click="adminAction('unsuspend_user','${s.user_id}')">Снять ограничение</button></p></div>`).join('') : '<div class="empty">Нет ограниченных аккаунтов</div>'}</div><div id="adminRequestsSection" style="display:${adminSection === 'requests' ? 'block' : 'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection === 'audit' ? 'block' : 'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection === 'verification' ? 'block' : 'none'}">${verificationAdminMarkup()}</div><div id="adminControlV156" style="display:${adminSection === 'control156' ? 'block' : 'none'}"></div>`;
   if (adminSection === 'control156') openControlV156($('adminControlV156'));
   if (!adminInboxV158) adminModV158.load();
 }
@@ -80,7 +80,7 @@ function openControlV156(host, section) {
     .catch(() => {
       if (host.isConnected)
         host.innerHTML =
-          '<div class="empty">Раздел не загрузился. <button type="button" class="btn ghost" onclick="openControlV156($(\'adminControlV156\'))">Повторить</button></div>';
+          '<div class="empty">Раздел не загрузился. <button type="button" class="btn ghost" data-on-click="openControlV156($(\'adminControlV156\'))">Повторить</button></div>';
     });
 }
 function showControlV156(section) {
@@ -178,13 +178,13 @@ async function openAdminRequestConfirm(action, id) {
     body: `
  <div class="notice" style="margin:12px 0">${hiding ? 'Заявка будет скрыта от остальных пользователей.' : 'Заявка снова станет видимой в соответствии с её статусом.'}</div>
  <div class="card admin-meta"><b>${esc(r.title)}</b><p class="muted small">ID: ${esc(r.id)}</p></div>
- <form onsubmit="adminRequestConfirmSubmit(event,'${action}','${r.id}')">
+ <form data-on-submit="adminRequestConfirmSubmit(event,'${action}','${r.id}')">
  <label class="fieldlabel" for="adminModerationReason">${hiding ? 'Причина скрытия — обязательно (8–500 символов)' : 'Причина восстановления — по желанию'}</label>
- <textarea id="adminModerationReason" class="field" maxlength="500" ${hiding ? 'minlength="8" required' : ''} rows="3" placeholder="${hiding ? 'Укажи конкретное нарушение правил' : 'Например, нарушение не подтвердилось'}" oninput="adminUpdateReasonCounter()"></textarea>
+ <textarea id="adminModerationReason" class="field" maxlength="500" ${hiding ? 'minlength="8" required' : ''} rows="3" placeholder="${hiding ? 'Укажи конкретное нарушение правил' : 'Например, нарушение не подтвердилось'}" data-on-input="adminUpdateReasonCounter()"></textarea>
  <div id="adminReasonCounter" class="admin-reason-counter">0 / 500</div>
  <label class="admin-confirm-label"><input id="adminConfirmCheck" type="checkbox" required><span>Подтверждаю действие с заявкой <b>${esc(r.title)}</b></span></label>
  <button class="btn block ${hiding ? 'warn' : ''}" type="submit" id="adminConfirmSubmit">${hiding ? 'Подтвердить скрытие' : 'Подтвердить восстановление'}</button>
- <button class="btn gray block" type="button" style="margin-top:9px" onclick="closeModal()">Отмена</button>
+ <button class="btn gray block" type="button" style="margin-top:9px" data-on-click="closeModal()">Отмена</button>
  </form>`
   });
 }
@@ -247,7 +247,7 @@ function adminSectionTabs() {
     ['verification', '🏢 Верификация'],
     ['control156', '📊 Метрики и система']
   ];
-  return `<div class="row" style="flex-wrap:wrap;margin:12px 0">${tabs.map(([id, label]) => `<button class="btn ${adminSection === id ? '' : 'ghost'}" onclick="adminSwitchSection('${id}')">${label}</button>`).join('')}</div>`;
+  return `<div class="row" style="flex-wrap:wrap;margin:12px 0">${tabs.map(([id, label]) => `<button class="btn ${adminSection === id ? '' : 'ghost'}" data-on-click="adminSwitchSection('${id}')">${label}</button>`).join('')}</div>`;
 }
 function adminSwitchSection(section) {
   if (!isAdmin || !['reports', 'requests', 'audit', 'verification', 'control156'].includes(section)) return;
@@ -259,7 +259,7 @@ function adminSwitchSection(section) {
 }
 function adminRequestsMarkup() {
   return `<h2>Управление заявками</h2><p class="muted small">Поиск по названию или точному UUID заявки / покупателя. Скрытые заявки выделены отдельно. Все изменения проверяет Supabase.</p>
- <form onsubmit="adminRequestSearch(event)" class="card" style="margin-bottom:12px">
+ <form data-on-submit="adminRequestSearch(event)" class="card" style="margin-bottom:12px">
  <label class="fieldlabel">Название или UUID заявки / покупателя</label>
  <input id="adminRequestSearch" class="field" maxlength="120" placeholder="Например, Тест антиспама" value="${esc(adminRequestQuery)}">
  <label class="fieldlabel" style="display:block;margin-top:10px">Статус</label>
@@ -288,9 +288,9 @@ function adminRequestCard(r) {
   const stamp = r.created_at ? new Date(r.created_at).toLocaleString('ru-RU') : '';
   return `<div class="card"><div class="row between"><b style="overflow-wrap:anywhere">${esc(r.title)}</b><span class="chip">${hidden ? '🙈 Скрыта' : esc(statusLabel)}</span></div>
  <p class="muted small" style="overflow-wrap:anywhere">${esc(r.id)}<br>Покупатель: ${esc(r.buyer_id)}<br>${esc(r.category || '')} · ${esc(r.city || '')} · ${esc(stamp)}</p>
- <div class="admin-actions"><button class="btn ghost" onclick="adminViewRequest('${r.id}')">Открыть</button>
- <button class="btn ghost" onclick="adminRequestHistory('${r.id}')">🕓 История</button>
- ${hidden ? `<button class="btn gray" onclick="adminAction('show_request','${r.id}')">Вернуть заявку</button>` : `<button class="btn warn" onclick="adminAction('hide_request','${r.id}')">Скрыть заявку</button>`}</div></div>`;
+ <div class="admin-actions"><button class="btn ghost" data-on-click="adminViewRequest('${r.id}')">Открыть</button>
+ <button class="btn ghost" data-on-click="adminRequestHistory('${r.id}')">🕓 История</button>
+ ${hidden ? `<button class="btn gray" data-on-click="adminAction('show_request','${r.id}')">Вернуть заявку</button>` : `<button class="btn warn" data-on-click="adminAction('hide_request','${r.id}')">Скрыть заявку</button>`}</div></div>`;
 }
 async function loadAdminRequests(more = false) {
   const stamp = accountStampV29();
@@ -325,7 +325,7 @@ async function loadAdminRequests(more = false) {
     const view = $('adminRequestResults');
     if (!view) return;
     view.innerHTML = adminRequestItems.length
-      ? `<p class="muted small">Загружено: ${adminRequestItems.length}</p>${adminRequestItems.map(adminRequestCard).join('')}${adminRequestHasMore ? '<button class="btn ghost block" onclick="loadAdminRequests(true)">Показать ещё 50</button>' : ''}`
+      ? `<p class="muted small">Загружено: ${adminRequestItems.length}</p>${adminRequestItems.map(adminRequestCard).join('')}${adminRequestHasMore ? '<button class="btn ghost block" data-on-click="loadAdminRequests(true)">Показать ещё 50</button>' : ''}`
       : '<div class="empty">Заявки не найдены</div>';
   } catch (err) {
     if (!accountCurrentV29(stamp) || !el.isConnected) return;
@@ -335,7 +335,7 @@ async function loadAdminRequests(more = false) {
 }
 function adminAuditMarkup() {
   return `<h2>История модерации</h2><p class="muted small">Последние 100 успешных административных действий, полученные через защищённую RPC-функцию.</p>
- <button class="btn ghost" onclick="loadAdminAudit()">↻ Обновить историю</button><div id="adminAuditResults" style="margin-top:12px"><div class="empty">Загрузка…</div></div>`;
+ <button class="btn ghost" data-on-click="loadAdminAudit()">↻ Обновить историю</button><div id="adminAuditResults" style="margin-top:12px"><div class="empty">Загрузка…</div></div>`;
 }
 async function loadAdminAudit() {
   const stamp = accountStampV29();
@@ -398,7 +398,7 @@ async function startOwnerPanelV138() {
         )
         .join('') +
       '</div>' +
-      '<div id="ownerAnalytics"></div><button class="btn ghost block" style="margin:12px 0" onclick="openOwnerProStatsV193()">⭐ PRO · Статистика подписок</button></details><h2 id="people154">👥 Управление пользователями</h2><div id="ownerUsersList"></div>' +
+      '<div id="ownerAnalytics"></div><button class="btn ghost block" style="margin:12px 0" data-on-click="openOwnerProStatsV193()">⭐ PRO · Статистика подписок</button></details><h2 id="people154">👥 Управление пользователями</h2><div id="ownerUsersList"></div>' +
       '<p class="notice">🔐 v15: ограничение кнопок в браузере не заменяет серверные проверки. Перед публичным запуском проверь SQL-аудит RLS, доступы RPC и Storage. Отчёт не изменяет данные.</p>';
     void todayPanelV157(stamp);
     void mountControl(el, stamp);
@@ -577,7 +577,7 @@ function renderOwnerUsers() {
       .catch(() => {
         if (host.isConnected)
           host.innerHTML =
-            '<div class="empty">Поиск не загрузился. <button type="button" class="btn ghost" onclick="renderOwnerUsers()">Повторить</button></div>';
+            '<div class="empty">Поиск не загрузился. <button type="button" class="btn ghost" data-on-click="renderOwnerUsers()">Повторить</button></div>';
       });
     return;
   }
@@ -597,7 +597,7 @@ function renderOwnerUsers() {
       ? matches
           .map(
             u =>
-              `<div class="card"><b>${esc(u.display_name || 'Без имени')}</b><p class="small muted" style="overflow-wrap:anywhere">${esc(u.email || 'Email не указан')}<br>${esc(u.user_id)}</p><div class="row" style="flex-wrap:wrap"><span class="chip">${u.is_owner ? '👑 Владелец' : u.is_admin ? '🛡️ Модератор' : 'Пользователь'}</span><span class="chip ${u.is_suspended ? '' : 'green'}">${u.is_suspended ? 'Ограничен' : 'Активен'}</span></div><p class="small muted">Заявок: ${Number(u.requests_count || 0)} · Откликов: ${Number(u.offers_count || 0)} · Сделок: ${Number(u.deals_count || 0)}</p><div class="row" style="flex-wrap:wrap;margin-top:10px">${u.is_owner ? '' : `<button class="btn ${u.is_suspended ? 'ghost' : 'warn'}" onclick="ownerToggleSuspension('${u.user_id}',${u.is_suspended})">${u.is_suspended ? 'Разблокировать' : 'Ограничить'}</button><button class="btn gray" onclick="ownerToggleModerator('${u.user_id}',${u.is_admin})">${u.is_admin ? 'Снять модератора' : 'Назначить модератором'}</button>`}</div></div>`
+              `<div class="card"><b>${esc(u.display_name || 'Без имени')}</b><p class="small muted" style="overflow-wrap:anywhere">${esc(u.email || 'Email не указан')}<br>${esc(u.user_id)}</p><div class="row" style="flex-wrap:wrap"><span class="chip">${u.is_owner ? '👑 Владелец' : u.is_admin ? '🛡️ Модератор' : 'Пользователь'}</span><span class="chip ${u.is_suspended ? '' : 'green'}">${u.is_suspended ? 'Ограничен' : 'Активен'}</span></div><p class="small muted">Заявок: ${Number(u.requests_count || 0)} · Откликов: ${Number(u.offers_count || 0)} · Сделок: ${Number(u.deals_count || 0)}</p><div class="row" style="flex-wrap:wrap;margin-top:10px">${u.is_owner ? '' : `<button class="btn ${u.is_suspended ? 'ghost' : 'warn'}" data-on-click="ownerToggleSuspension('${u.user_id}',${u.is_suspended})">${u.is_suspended ? 'Разблокировать' : 'Ограничить'}</button><button class="btn gray" data-on-click="ownerToggleModerator('${u.user_id}',${u.is_admin})">${u.is_admin ? 'Снять модератора' : 'Назначить модератором'}</button>`}</div></div>`
           )
           .join('')
       : '<div class="empty">Пользователи не найдены</div>');
@@ -671,7 +671,7 @@ async function mountControl(host, stamp) {
         ['health', 'Здоровье системы'],
         ['flags', 'Функции']
       ]
-        .map(([k, t]) => `<button type="button" class="btn ghost" onclick="showControlV156('${k}')">${t}</button>`)
+        .map(([k, t]) => `<button type="button" class="btn ghost" data-on-click="showControlV156('${k}')">${t}</button>`)
         .join('')
     ) +
     card('Модерация', isAdmin ? workspace.action('admin', 'Жалобы и проверки') : 'Нет прав модератора') +

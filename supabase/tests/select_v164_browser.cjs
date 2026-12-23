@@ -71,9 +71,9 @@ const wait = async (fn, ms = 10000) => { const end = Date.now() + ms; for (;;) {
     console.log('2. Подтверждение условий сделки');
     const d2 = dealOf(w2);
     await page.evaluate(async id => { closeModal(); await refreshAll(); await openDealFlow(id); }, d2);
-    await page.waitForSelector('#dealFlowPanel button[onclick*="\'agree\'"]');
+    await page.waitForSelector('#dealFlowPanel button[data-on-click*="\'agree\'"]');
     check('условия сделки видны на том же экране', await until(page, () => /66|65\s000/.test(document.querySelector('[data-deal-terms-v122]')?.innerText || '')), await text(page));
-    await page.click('#dealFlowPanel button[onclick*="\'agree\'"]');
+    await page.click('#dealFlowPanel button[data-on-click*="\'agree\'"]');
     check('условия не менялись: подтверждены одним нажатием, без окна', await wait(() => S.rpc(buyer, 'gimi_deal_terms_v122', { p_action: 'get', p_data: { deal_id: d2 } }).buyer_agreed === true) && await until(page, () => /Условия подтверждены/.test(document.getElementById('toast')?.innerText || '')) && !(await page.evaluate(() => !!document.querySelector('[data-terms-agree-v122]'))));
     /* Условия изменены после выбора — нужно окно. */
     S.rpc(buyer, 'gimi_selection_v122', { p_action: 'select', p_data: { offer_id: o3, expected: S.rpc(buyer, 'gimi_selection_v122', { p_action: 'terms', p_data: { offer_id: o3 } }).version } });
@@ -82,8 +82,8 @@ const wait = async (fn, ms = 10000) => { const end = Date.now() + ms; for (;;) {
     const pending = S.rpc(buyer, 'gimi_deal_terms_v122', { p_action: 'get', p_data: { deal_id: d3 } });
     S.rpc(buyer, 'gimi_deal_terms_v122', { p_action: 'accept', p_data: { deal_id: d3, change_id: pending.pending.id, revision: pending.revision } });
     await page.evaluate(async id => { closeModal(); await refreshAll(); await openDealFlow(id); }, d3);
-    await page.waitForSelector('#dealFlowPanel button[onclick*="\'agree\'"]');
-    await page.click('#dealFlowPanel button[onclick*="\'agree\'"]');
+    await page.waitForSelector('#dealFlowPanel button[data-on-click*="\'agree\'"]');
+    await page.click('#dealFlowPanel button[data-on-click*="\'agree\'"]');
     check('условия менялись: окно «Проверь условия перед подтверждением», само не подтверждается', await until(page, () => /Проверь условия перед подтверждением/.test(document.querySelector('.overlay.show #modal')?.innerText || '')) && S.rpc(buyer, 'gimi_deal_terms_v122', { p_action: 'get', p_data: { deal_id: d3 } }).buyer_agreed !== true, await text(page));
 
     console.log('3. Старая ссылка на желание');

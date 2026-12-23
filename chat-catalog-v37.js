@@ -9,13 +9,13 @@ async function chatToolsRpcV37(action, data) {
   return result;
 }
 function chatMenuV37(kind, id, actions) {
-  return `<details class="chat-menu-v37"><summary aria-label="Действия чата">⋯</summary><div><button type="button" class="btn ghost block" onclick="openChatSearchV37('${kind}','${id}','messages')">Поиск по переписке</button><button type="button" class="btn ghost block" onclick="openChatGalleryV41('${kind}','${id}')">Фото и файлы</button>${actions}${typeof callToolsV38 === 'function' ? callToolsV38(kind, id) : ''}${kind === 'offer' || kind === 'direct' ? `<button type="button" class="btn ghost block" data-action="report-chat-v158" data-kind="${kind}" data-id="${id}">⚑ Пожаловаться</button>` : ''}</div></details>`;
+  return `<details class="chat-menu-v37"><summary aria-label="Действия чата">⋯</summary><div><button type="button" class="btn ghost block" data-on-click="openChatSearchV37('${kind}','${id}','messages')">Поиск по переписке</button><button type="button" class="btn ghost block" data-on-click="openChatGalleryV41('${kind}','${id}')">Фото и файлы</button>${actions}${typeof callToolsV38 === 'function' ? callToolsV38(kind, id) : ''}${kind === 'offer' || kind === 'direct' ? `<button type="button" class="btn ghost block" data-action="report-chat-v158" data-kind="${kind}" data-id="${id}">⚑ Пожаловаться</button>` : ''}</div></details>`;
 }
 function chatExploreMarkupV37(kind, id) {
-  return `<section id="chatExploreV37" class="chat-explore-v37" data-workspace-private hidden><form onsubmit="searchChatV37(event,'${kind}','${id}')"><label class="small" for="chatQueryV37">Поиск по всей доступной истории${kind === 'direct' ? ' и названиям вложений' : ''}</label><div class="chat-search-row-v37"><input class="field" id="chatQueryV37" name="query" type="search" maxlength="100" autocomplete="off" placeholder="Найти сообщение${kind === 'direct' ? ' или файл' : ''}"><button class="btn" type="submit">Найти</button></div>${kind === 'direct' ? '<select class="field" name="mode" aria-label="Где искать"><option value="messages">Сообщения и вложения</option><option value="files">Только вложения</option></select>' : '<input type="hidden" name="mode" value="messages">'}</form><button class="mini-link" type="button" onclick="closeChatSearchV37('${kind}','${id}')">Вернуться к сообщениям</button><div id="chatSearchResultsV37" role="status"></div></section>`;
+  return `<section id="chatExploreV37" class="chat-explore-v37" data-workspace-private hidden><form data-on-submit="searchChatV37(event,'${kind}','${id}')"><label class="small" for="chatQueryV37">Поиск по всей доступной истории${kind === 'direct' ? ' и названиям вложений' : ''}</label><div class="chat-search-row-v37"><input class="field" id="chatQueryV37" name="query" type="search" maxlength="100" autocomplete="off" placeholder="Найти сообщение${kind === 'direct' ? ' или файл' : ''}"><button class="btn" type="submit">Найти</button></div>${kind === 'direct' ? '<select class="field" name="mode" aria-label="Где искать"><option value="messages">Сообщения и вложения</option><option value="files">Только вложения</option></select>' : '<input type="hidden" name="mode" value="messages">'}</form><button class="mini-link" type="button" data-on-click="closeChatSearchV37('${kind}','${id}')">Вернуться к сообщениям</button><div id="chatSearchResultsV37" role="status"></div></section>`;
 }
 function chatNewMarkupV37(kind, id) {
-  return `<button type="button" id="chatNewV37" class="chat-new-v37" hidden onclick="jumpChatLatestV37('${kind}','${id}')">↓ К новым сообщениям</button>`;
+  return `<button type="button" id="chatNewV37" class="chat-new-v37" hidden data-on-click="jumpChatLatestV37('${kind}','${id}')">↓ К новым сообщениям</button>`;
 }
 function cleanupChatV37() {
   if (typeof cleanupVoiceV55 === 'function') cleanupVoiceV55();
@@ -127,7 +127,7 @@ function chatRowsMarkupV37(s) {
   const actor = user.id;
   return (
     (s.more
-      ? `<div class="chat-older-v37"><button type="button" aria-label="Загрузить более ранние сообщения" data-load-older-v37 onclick="loadChatWindowV29('${s.kind}','${s.id}',{older:true})">↑ Предыдущие сообщения</button></div>`
+      ? `<div class="chat-older-v37"><button type="button" aria-label="Загрузить более ранние сообщения" data-load-older-v37 data-on-click="loadChatWindowV29('${s.kind}','${s.id}',{older:true})">↑ Предыдущие сообщения</button></div>`
       : '') +
     (chatTimelineV41(s).length
       ? chatTimelineV41(s)
@@ -366,10 +366,10 @@ async function loadChatSearchV37(kind, id, offset = 0) {
       'beforeend',
       '<div class="chat-search-pager-v37">' +
         (offset
-          ? `<button type="button" class="btn ghost" onclick="loadChatSearchV37('${kind}','${id}',${Math.max(0, offset - 30)})">Назад</button>`
+          ? `<button type="button" class="btn ghost" data-on-click="loadChatSearchV37('${kind}','${id}',${Math.max(0, offset - 30)})">Назад</button>`
           : '') +
         (result.more
-          ? `<button type="button" class="btn ghost" onclick="loadChatSearchV37('${kind}','${id}',${offset + 30})">Дальше</button>`
+          ? `<button type="button" class="btn ghost" data-on-click="loadChatSearchV37('${kind}','${id}',${offset + 30})">Дальше</button>`
           : '') +
         '</div>'
     );
@@ -383,7 +383,7 @@ async function loadChatSearchV37(kind, id, offset = 0) {
       }
   } catch (e) {
     if (validChatV37(s) && s.searchOpen && sequence === s.searchSequence && host.isConnected)
-      host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost" onclick="loadChatSearchV37('${kind}','${id}',${offset})">Повторить поиск</button>`;
+      host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost" data-on-click="loadChatSearchV37('${kind}','${id}',${offset})">Повторить поиск</button>`;
   }
 }
 document.addEventListener('click', e => {

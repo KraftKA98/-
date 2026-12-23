@@ -160,7 +160,7 @@ function requestDescription(formData, category) {
 }
 function requestFormMarkup(prefill = {}) {
   const category = isKnownCategory(prefill.category) ? prefill.category : '';
-  return `<form onsubmit="createRequest(event)" onchange="refreshRequestBudget(this)">
+  return `<form data-on-submit="createRequest(event)" data-on-change="refreshRequestBudget(this)">
     <label class="fieldset is-block"><span class="fieldlabel">Что ты ищешь?</span><input class="field" name="title" maxlength="120" minlength="4" required placeholder="Например, ноутбук для учёбы" value="${esc(prefill.title || '')}"></label>
     <div class="fieldset"><span class="fieldlabel">Категория</span>${categoryPicker(category)}</div>
     <div data-request-details data-group="${esc(categoryGroup(category)?.[1] || '')}">${requestDetailsMarkup(category, prefill.brand)}</div>
@@ -191,7 +191,7 @@ function resetEmptySearch(source) {
   clearCatalogSearchV57();
 }
 function emptyWishMarkup(source) {
-  return `<div class="empty"><h3>Совпадений нет</h3><p>Расскажи, что ищешь, — продавцы смогут предложить варианты.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" onclick="createWishFromSearch('${source}')">Создать из поиска</button><button class="btn ghost" onclick="resetEmptySearch('${source}')">Сбросить фильтры</button></div></div>`;
+  return `<div class="empty"><h3>Совпадений нет</h3><p>Расскажи, что ищешь, — продавцы смогут предложить варианты.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-on-click="createWishFromSearch('${source}')">Создать из поиска</button><button class="btn ghost" data-on-click="resetEmptySearch('${source}')">Сбросить фильтры</button></div></div>`;
 }
 let comparisonRequestId = null,
   comparisonOfferIds = new Set();

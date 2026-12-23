@@ -65,8 +65,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.waitForFunction(() => document.querySelectorAll('#profileContent > .pgroup-title-v157').length === 3, null, { timeout: 15000 }).catch(() => null);
     check('профиль: три заголовка блоков', (await p.$$eval('#profileContent > .pgroup-title-v157', h => h.map(x => x.textContent).join('|'))) === 'Обо мне|Настройки|Помощь и сообщество');
     await p.evaluate(() => openProfileSettingsV36());
-    await p.waitForSelector('#modal button[onclick="openAccountDeletionV31()"]', { state: 'attached', timeout: 10000 }).catch(() => null);
-    const del = await p.evaluate(() => { const b = document.querySelector('#modal button[onclick="openAccountDeletionV31()"]'); return b && { color: getComputedStyle(b).color, group: b.closest('.settings-account-v157')?.querySelector('h3')?.textContent, text: b.textContent.trim() }; });
+    await p.waitForSelector('#modal button[data-on-click="openAccountDeletionV31()"]', { state: 'attached', timeout: 10000 }).catch(() => null);
+    const del = await p.evaluate(() => { const b = document.querySelector('#modal button[data-on-click="openAccountDeletionV31()"]'); return b && { color: getComputedStyle(b).color, group: b.closest('.settings-account-v157')?.querySelector('h3')?.textContent, text: b.textContent.trim() }; });
     check('«Удалить аккаунт» — в разделе «Аккаунт», цвет #b3261e', !!del && del.color === 'rgb(179, 38, 30)' && /Аккаунт/.test(del.group || '') && del.text === 'Удалить аккаунт', del);
     await p.evaluate(() => closeModal());
 

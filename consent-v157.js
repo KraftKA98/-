@@ -136,19 +136,19 @@
       box.className = 'settings-account-v157 settings-group-v164'; box.setAttribute('aria-label', title); h.textContent = title;
       list.className = 'profile-menu-grid'; list.append(...nodes); box.append(h, list); return box;
     };
-    const profile = group('Профиль', [...pick('[onclick^="openEditProfile"]'), ...pick('[data-corp-seller-v145]')]);
-    const privacy = group('Приватность и безопасность', pick('[data-mfa-open-v144],[data-publicity-open-v157],[onclick^="openCommunicationV40"],[onclick^="openBlockedUsers"]'));
+    const profile = group('Профиль', [...pick('[data-on-click^="openEditProfile"]'), ...pick('[data-corp-seller-v145]')]);
+    const privacy = group('Приватность и безопасность', pick('[data-mfa-open-v144],[data-publicity-open-v157],[data-on-click^="openCommunicationV40"],[data-on-click^="openBlockedUsers"]'));
     sec.prepend(...[profile, privacy].filter(Boolean));
     const account = sec.querySelector('.settings-account-v157:not(.settings-group-v164)');
     if (account) {
       const grid = account.querySelector('.profile-menu-grid') || account;
-      const exp = m.querySelector('[data-export-v144]'), out = m.querySelector('.profile-footer [onclick^="signOut"]');
+      const exp = m.querySelector('[data-export-v144]'), out = m.querySelector('.profile-footer [data-on-click^="signOut"]');
       grid.prepend(...[exp, out].filter(Boolean));
       for (const n of [m.querySelector('.profile-footer'), m.querySelector('[data-last-login-v164]')]) if (n) account.append(n);
       (privacy || profile || sec.firstChild)?.after?.(account);
     }
     const about = m.querySelector('[data-about-v156]');
-    if (about) about.append(...pick('[onclick^="cleanUnsentFilesV30"]'), ...pick(':scope > button.btn'));
+    if (about) about.append(...pick('[data-on-click^="cleanUnsentFilesV30"]'), ...pick(':scope > button.btn'));
     for (const n of sec.querySelectorAll('.security-v144,.profile-menu-grid')) if (!n.children.length) n.remove();
   };
   document.addEventListener('click', event => { if (event.target.closest?.('[data-publicity-open-v157]')) void openPublicity(); });

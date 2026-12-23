@@ -34,9 +34,9 @@ const OLD = /гипотез|ориентир|Собрать свой тариф/
       const { st, p, errors } = await start(seller);
       check('на старте код тарифов и оплаты не загружен', !(await lazyLoaded(p)));
       await p.evaluate(() => openSellerCabinetV36());
-      const entries = await p.evaluate(() => [...document.querySelectorAll('#modal [onclick*="openBusinessPlans"],#modal [onclick*="openLegacyBusinessPlans"],#modal [onclick*="openTariffBuilder"]')].map(b => b.textContent.trim()));
+      const entries = await p.evaluate(() => [...document.querySelectorAll('#modal [data-on-click*="openBusinessPlans"],#modal [data-on-click*="openLegacyBusinessPlans"],#modal [data-on-click*="openTariffBuilder"]')].map(b => b.textContent.trim()));
       check('в кабинете продавца одна точка входа', entries.length === 1 && /^Тарифы/.test(entries[0]), entries);
-      await p.evaluate(() => document.querySelector('#modal [onclick*="openBusinessPlans"]').click());
+      await p.evaluate(() => document.querySelector('#modal [data-on-click*="openBusinessPlans"]').click());
       await ready(p);
       const cards = await p.evaluate(() => [...document.querySelectorAll('#modal [data-plan]')].map(c => [c.dataset.plan, c.querySelector('h3').textContent, c.querySelector('.tariffs-price-v164').textContent.replace(/\s+/g, ' '), !!c.querySelector('.g-badge')]));
       check('три тарифа: бесплатно, PRO с одной ценой, для бизнеса по запросу', cards.length === 3 && cards[0][3] && /^0 ₽/.test(cards[0][2]) && /^990 ₽ за 30 дней$/.test(cards[1][2]) && cards[2][2] === 'По запросу' && !cards[1][3], cards);

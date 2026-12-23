@@ -1,6 +1,6 @@
 function trustContactMarkup(id) {
   return id && id !== user?.id && user
-    ? `<button class="btn gray" data-contact-user="${id}" onclick="toggleContactBlock('${id}',this)">${workspaceBlocks.has(id) ? 'Разблокировать пользователя' : 'Заблокировать пользователя'}</button>`
+    ? `<button class="btn gray" data-contact-user="${id}" data-on-click="toggleContactBlock('${id}',this)">${workspaceBlocks.has(id) ? 'Разблокировать пользователя' : 'Заблокировать пользователя'}</button>`
     : '';
 }
 async function toggleContactBlock(id, button) {
@@ -39,7 +39,7 @@ async function openBlockedUsers() {
       ? rows
           .map(
             x =>
-              `<article class="card"><b>${esc(x.name)}</b><button class="btn ghost block" onclick="toggleContactBlock('${x.user_id}',this)">Разблокировать</button></article>`
+              `<article class="card"><b>${esc(x.name)}</b><button class="btn ghost block" data-on-click="toggleContactBlock('${x.user_id}',this)">Разблокировать</button></article>`
           )
           .join('')
       : '<p class="empty">Заблокированных пользователей нет</p>';
@@ -113,7 +113,7 @@ async function openPhoneVerification() {
         const { error } = await db.auth.updateUser({ phone });
         if (error) throw error;
         if (user?.id !== owner || !form.isConnected) return;
-        host.innerHTML = `<form id="phoneCodeFormV25"><label class="fieldlabel">Код из SMS</label><input class="field" name="token" inputmode="numeric" autocomplete="one-time-code" minlength="4" maxlength="10" required><p role="alert" class="qa-error"></p><button class="btn block" type="submit">Подтвердить телефон</button><button type="button" class="btn ghost block" onclick="openPhoneVerification()">Другой номер / повторить отправку</button></form>`;
+        host.innerHTML = `<form id="phoneCodeFormV25"><label class="fieldlabel">Код из SMS</label><input class="field" name="token" inputmode="numeric" autocomplete="one-time-code" minlength="4" maxlength="10" required><p role="alert" class="qa-error"></p><button class="btn block" type="submit">Подтвердить телефон</button><button type="button" class="btn ghost block" data-on-click="openPhoneVerification()">Другой номер / повторить отправку</button></form>`;
         $('phoneCodeFormV25').addEventListener('submit', event =>
           workspaceAction(event, async (viewer, codeForm) => {
             const token = String(new FormData(codeForm).get('token')).trim();

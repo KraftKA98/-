@@ -133,7 +133,7 @@ if (typeof document !== 'undefined')
         <div class="corp-table-wrap-v145" role="region" tabindex="0" aria-label="Таблица сравнения"><table class="corp-table-v145"><thead><tr><th>Продавец</th><th>Цена за шт.</th><th>Итог</th><th>НДС</th><th>Срок</th><th>Логотип</th><th>Упаковка</th><th>Образец</th><th>Рейтинг</th><th>Проверенный</th></tr></thead><tbody>
         ${data.map(x => `<tr><th scope="row">${esc(x.seller)}</th><td>${esc(rub(x.unit))}</td><td><b>${esc(rub(x.total))}</b></td><td>${x.vat ? vatText(x.vat) : '—'}</td><td>${x.days == null ? '—' : x.days + ' дн.'}</td><td>${x.vat ? (x.logo ? 'да' + (x.logo_price != null ? ', +' + esc(rub(x.logo_price)) : '') : 'нет') : '—'}</td><td>${x.vat ? (x.pack ? 'да' : 'нет') : '—'}</td><td>${x.vat ? (x.sample ? 'да' : 'нет') : '—'}</td><td>${esc(x.rating || '—')}</td><td>${x.verified ? '✓ да' : 'нет'}</td></tr>`).join('')}</tbody></table></div>
         <p class="small muted">Цены и сроки указали продавцы. Прочерк — продавец не заполнил условия для компании: уточни их в чате.</p>
-        <button type="button" class="btn block" data-corp-csv-v145>⬇️ Скачать сравнение (CSV для Excel)</button><button type="button" class="btn ghost block" data-id="${esc(id)}" onclick="showRequest(this.dataset.id)">К предложениям</button>`;
+        <button type="button" class="btn block" data-corp-csv-v145>⬇️ Скачать сравнение (CSV для Excel)</button><button type="button" class="btn ghost block" data-id="${esc(id)}" data-on-click="showRequest(this.dataset.id)">К предложениям</button>`;
       };
       host.onclick = event => {
         const sort = event.target.closest?.('[data-corp-sort-v145]')?.dataset.corpSortV145;
@@ -177,7 +177,7 @@ if (typeof document !== 'undefined')
         <label class="corp-toggle-v145"><input type="checkbox" name="enabled" ${s.enabled ? 'checked' : ''}><span><b>Работаю с юрлицами</b><small>Категории и город берутся из твоих подписок на желания</small></span></label>
         <label class="fieldset"><span class="fieldlabel">НДС</span><select class="field" name="vat"><option value="both" ${s.vat === 'both' ? 'selected' : ''}>Могу и с НДС, и без</option><option value="with" ${s.vat === 'with' ? 'selected' : ''}>Работаю с НДС</option><option value="without" ${s.vat === 'without' ? 'selected' : ''}>Работаю без НДС</option></select></label>
         <p role="alert" class="small"></p><button type="submit" class="btn block">Сохранить</button></form>
-        <button type="button" class="btn ghost block" data-corp-orders-v145>Открыть корпоративные заказы</button><button type="button" class="btn ghost block" onclick="openSubscriptionEditor()">Добавить подписку: категория и город</button>`;
+        <button type="button" class="btn ghost block" data-corp-orders-v145>Открыть корпоративные заказы</button><button type="button" class="btn ghost block" data-on-click="openSubscriptionEditor()">Добавить подписку: категория и город</button>`;
       } catch (error) {
         if (host.isConnected) host.innerHTML = `<p role="alert">${esc(error.message || 'Не удалось загрузить')}</p>`;
       }
@@ -210,7 +210,7 @@ if (typeof document !== 'undefined')
                 ? 'Ждёт решения покупателя'
                 : 'Заказ закрыт';
         const card = x =>
-          `<article class="card corp-order-v145"><span class="corp-badge-v145">🏢 ${Number(x.quantity).toLocaleString('ru-RU')} шт. · к ${esc(dateRu(x.need_by))}</span>${x.match && !x.offer ? '<span class="chip green">Твоя категория и город</span>' : ''}<h3>${esc(x.title)}</h3><p class="small muted">${esc(x.category)} · ${esc(x.city)}</p><p>${esc(rub(Math.round((Number(x.budget) / x.quantity) * 100) / 100))} за шт. · итого ${esc(rub(x.budget))}</p><div class="corp-docs-v145">${chips(x)}</div>${x.offer ? `<p><b>Мой отклик: ${esc(rub(x.offer.price))}</b> · ${status(x)}</p>` : ''}<button type="button" class="btn ${x.offer ? 'ghost' : ''} block" data-id="${esc(x.id)}" onclick="showRequest(this.dataset.id)">${x.offer ? 'Открыть заказ' : 'Посмотреть и откликнуться'}</button></article>`;
+          `<article class="card corp-order-v145"><span class="corp-badge-v145">🏢 ${Number(x.quantity).toLocaleString('ru-RU')} шт. · к ${esc(dateRu(x.need_by))}</span>${x.match && !x.offer ? '<span class="chip green">Твоя категория и город</span>' : ''}<h3>${esc(x.title)}</h3><p class="small muted">${esc(x.category)} · ${esc(x.city)}</p><p>${esc(rub(Math.round((Number(x.budget) / x.quantity) * 100) / 100))} за шт. · итого ${esc(rub(x.budget))}</p><div class="corp-docs-v145">${chips(x)}</div>${x.offer ? `<p><b>Мой отклик: ${esc(rub(x.offer.price))}</b> · ${status(x)}</p>` : ''}<button type="button" class="btn ${x.offer ? 'ghost' : ''} block" data-id="${esc(x.id)}" data-on-click="showRequest(this.dataset.id)">${x.offer ? 'Открыть заказ' : 'Посмотреть и откликнуться'}</button></article>`;
         host.setAttribute('aria-busy', 'false');
         host.innerHTML = `${prof.data?.seller?.enabled ? '' : '<p class="notice small">Чтобы получать уведомления о новых корпоративных заказах, отметь «Работаю с юрлицами».</p><button type="button" class="btn ghost block" data-corp-seller-v145>Работаю с юрлицами</button>'}
         <h3>Открытые заказы</h3>${open.map(card).join('') || '<p class="empty">Сейчас открытых корпоративных заказов нет. Мы пришлём уведомление, когда появятся.</p>'}

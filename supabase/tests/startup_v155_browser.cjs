@@ -31,7 +31,7 @@ async function check(engine, origin) {
       frame.src=location.href;
       document.body.append(frame);
     });
-    await page.waitForTimeout(1500);
+    await stand.settle(page, 1500, 500);
     assert(await page.evaluate(()=>{
       // ГИММИ 156 (AUD-005): CSP сайта (frame-src 'none') не даёт странице встроить даже себя — фрейм заблокирован
       // и недоступен (contentDocument = null). Иначе срабатывает frame-guard: пустая страница без приложения.

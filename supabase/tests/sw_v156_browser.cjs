@@ -30,7 +30,7 @@ const S = require('./stand.cjs');
     await page.waitForSelector('#homeRequests .wish-card', { timeout: 30000 });
     const cachedNames = () => page.evaluate(async () => { const out = []; for (const key of await caches.keys()) { const c = await caches.open(key); for (const r of await c.keys()) out.push(new URL(r.url).pathname.split('/').pop() + new URL(r.url).search); } return out; });
     let names = [];
-    for (let i = 0; i < 60; i++) { names = await cachedNames().catch(() => []); if (names.includes('') && manifest.assets.every(a => names.includes(a))) break; await page.waitForTimeout(500); }
+    for (let i = 0; i < 60; i++) { names = await cachedNames().catch(() => []); if (names.includes('') && manifest.assets.every(a => names.includes(a))) break; await S.settle(page, 500); }
 
     await check('установка: в кэше оболочка и все собранные файлы из version.json', async () => {
       assert(names.includes(''), 'нет оболочки: ' + names.join(', '));
@@ -88,7 +88,7 @@ const S = require('./stand.cjs');
       await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('gimmi_feed_v156')); s.uid = '00000000-0000-4000-8000-000000000001'; localStorage.setItem('gimmi_feed_v156', JSON.stringify(s)); sessionStorage.clear(); });
       await offline(true);
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(6000);
+      await S.settle(page, 6000, 500);
       assert.equal(await page.locator('#offlineFeedV156').count(), 0);
       assert.equal(await page.locator('#homeRequests .wish-card', { hasText: 'Лента без сети ' + stamp }).count(), 0);
       await offline(false);

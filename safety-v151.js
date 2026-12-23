@@ -674,7 +674,7 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Тв�
     }
     schedule();
     const adminEl = document.getElementById('adminContent');
-    if (adminEl && adminEl.querySelector('button[onclick^="adminSwitchSection("]')) {
+    if (adminEl && adminEl.querySelector('button[data-on-click^="adminSwitchSection("]')) {
       let adm = false;
       try {
         adm = typeof isAdmin !== 'undefined' && !!isAdmin;

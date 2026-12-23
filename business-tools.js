@@ -6,7 +6,7 @@ function openBusinessHub() {
     () => Promise.all([socialRpc('business_shops'), socialRpc('plans'), socialRpc('team_invitations')]),
     ([shops, plan, invites]) => {
       businessShops = shops;
-      return `<p class="notice small">Твой тариф: ${['Бесплатно', 'PRO', 'Для бизнеса'][plan.level]}. Оплата не подключена, деньги не списываются.</p><button class="btn ghost block" onclick="openBusinessPlans()">Тарифы</button>${invites.map(i => `<article class="card"><b>Приглашение: ${esc(i.name)}</b><p>${i.role === 'manager' ? 'Менеджер' : 'Наблюдатель'}</p><button class="btn" onclick="socialDo(this,'team_accept',{shop_id:'${i.shop_id}',accept:true},()=>openBusinessHub())">Принять</button><button class="btn gray" onclick="socialDo(this,'team_accept',{shop_id:'${i.shop_id}',accept:false},()=>openBusinessHub())">Отклонить</button></article>`).join('')}<button class="btn ghost block" onclick="openShopsHub()">Подключить или настроить магазин</button>${
+      return `<p class="notice small">Твой тариф: ${['Бесплатно', 'PRO', 'Для бизнеса'][plan.level]}. Оплата не подключена, деньги не списываются.</p><button class="btn ghost block" data-on-click="openBusinessPlans()">Тарифы</button>${invites.map(i => `<article class="card"><b>Приглашение: ${esc(i.name)}</b><p>${i.role === 'manager' ? 'Менеджер' : 'Наблюдатель'}</p><button class="btn" data-on-click="socialDo(this,'team_accept',{shop_id:'${i.shop_id}',accept:true},()=>openBusinessHub())">Принять</button><button class="btn gray" data-on-click="socialDo(this,'team_accept',{shop_id:'${i.shop_id}',accept:false},()=>openBusinessHub())">Отклонить</button></article>`).join('')}<button class="btn ghost block" data-on-click="openShopsHub()">Подключить или настроить магазин</button>${
         shops
           .map(
             s =>
@@ -21,11 +21,11 @@ function openBusinessHub() {
                 ['Постоянные клиенты', 'openRecurringCustomers'],
                 ['Спонсируемые предложения', 'openCampaigns']
               ]
-                .map(([label, fn]) => `<button class="btn ghost" onclick="${fn}('${s.id}')">${label}</button>`)
+                .map(([label, fn]) => `<button class="btn ghost" data-on-click="${fn}('${s.id}')">${label}</button>`)
                 .join('')}</div></article>`
           )
           .join('') || '<p class="empty">Магазин ещё не подключён, приглашение в команду не принято.</p>'
-      }<button class="btn ghost block" onclick="openManufacturerReport()">Отчёт для производителя · PRO</button><p class="small muted">Команда не получает доступ к личным чатам владельца. Менеджеры готовят задачи и предложения, публикация отклика от магазина выполняется владельцем.</p>`;
+      }<button class="btn ghost block" data-on-click="openManufacturerReport()">Отчёт для производителя · PRO</button><p class="small muted">Команда не получает доступ к личным чатам владельца. Менеджеры готовят задачи и предложения, публикация отклика от магазина выполняется владельцем.</p>`;
     }
   );
 }
@@ -114,7 +114,7 @@ async function loadSponsoredOffer(requestId, host) {
   try {
     const ad = await socialRpc('ad_get', { request_id: requestId });
     if (!ad?.id || user?.id !== actor || !host.isConnected) return;
-    host.innerHTML = `<article class="card sponsored-offer"><span class="chip">Реклама</span><h3>${esc(ad.title)}</h3><p class="qa-text">${esc(ad.body)}</p><p class="small muted">Рекламодатель: ${esc(ad.advertiser)} · ИНН ${esc(ad.inn)} · ERID ${esc(ad.erid)}</p><button class="btn ghost" onclick="openSponsoredChat('${ad.id}','${ad.offer_id}',this)">Открыть предложение</button></article>`;
+    host.innerHTML = `<article class="card sponsored-offer"><span class="chip">Реклама</span><h3>${esc(ad.title)}</h3><p class="qa-text">${esc(ad.body)}</p><p class="small muted">Рекламодатель: ${esc(ad.advertiser)} · ИНН ${esc(ad.inn)} · ERID ${esc(ad.erid)}</p><button class="btn ghost" data-on-click="openSponsoredChat('${ad.id}','${ad.offer_id}',this)">Открыть предложение</button></article>`;
   } catch (e) {
     reportError('caught_error', 'business-tools', 'renderSponsored', e);
   }

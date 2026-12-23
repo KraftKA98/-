@@ -27,7 +27,7 @@ const noisy = st => [...new Set(st.errors)].filter(e => !/42501|Public seller pr
 const calm = () => { try { admin('truncate gimi_launch_private.rate_windows'); } catch {} }; /* только стенд: посев данных не должен упираться в ограничение частоты */
 const seedWish = (who, title, fields = {}) => { calm(); const f = { title, description: '', category: 'Электроника', city: 'Екатеринбург', budget: 70000, ...fields }, cols = Object.keys(f); return S.runAs(who, `insert into public.requests (buyer_id, ${cols.join(', ')}) values (${q(who.id)}, ${cols.map(k => typeof f[k] === 'number' ? f[k] : q(f[k])).join(', ')}) returning id`).trim(); };
 const seedOffer = (who, wish, fields = {}) => { const f = { price: 65000, description: 'Есть в наличии, новый, гарантия год', ...fields }, cols = Object.keys(f); return S.runAs(who, `insert into public.offers (request_id, seller_id, ${cols.join(', ')}) values (${q(wish)}, ${q(who.id)}, ${cols.map(k => typeof f[k] === 'string' ? q(f[k]) : f[k]).join(', ')}) returning id`).trim(); };
-const refresh = async page => { await page.evaluate(() => refreshAll()); await page.waitForTimeout(900); };
+const refresh = async page => { await page.evaluate(() => refreshAll()); await S.settle(page, 900); };
 /* 164.3.15: блок «Купить вместе» в карточке свёрнут — раскрываем */
 const unfold = page => page.evaluate(() => document.querySelectorAll('#modal .fold-v164[aria-expanded="false"]').forEach(b => b.click()));
 const openWish = async (page, id, wait = 1900) => { await page.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, id); await page.waitForTimeout(wait); await unfold(page); };
@@ -42,18 +42,18 @@ const loseAnswerOnce = async (page, st, name, filter = () => true) => { let used
 
 async function wizard(page, { title, budget, alt = [], note = '', stopAtPreview = false }) {
   await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); if (typeof navigate === 'function') navigate('home'); }); await page.waitForTimeout(400);
-  await page.fill('#wishInputV64', title); await page.click('#wishBarV64 button[type=submit]'); await page.waitForSelector(form + ' [name=title]'); await page.waitForTimeout(900);
-  const next = async () => { const b = page.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await b.count()) { await b.scrollIntoViewIfNeeded(); await b.click(); await page.waitForTimeout(500); } };
+  await page.fill('#wishInputV64', title); await page.click('#wishBarV64 button[type=submit]'); await page.waitForSelector(form + ' [name=title]'); await S.settle(page, 900);
+  const next = async () => { const b = page.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await b.count()) { await b.scrollIntoViewIfNeeded(); await b.click(); await S.settle(page, 500); } };
   if (!await page.locator(form + ' [name=budget]').isVisible()) await next();
   await page.fill(form + ' [name=budget]', String(budget));
   for (const key of alt) await page.locator(form + ` input[name=alt_v117][value=${key}]`).check();
   if (note) await page.fill(form + ' [name=alt_note_v117]', note);
   return { next, finish: async () => {
     for (let i = 0; i < 3 && !await page.locator(form + ' [type=submit]').isVisible(); i += 1) await next();
-    await press(page, form + ' [type=submit]'); await page.waitForTimeout(1300);
+    await press(page, form + ' [type=submit]'); await S.settle(page, 1300, 500);
     if (stopAtPreview) return;
     const confirm = page.locator('#wishPublishConfirmV42'); if (await confirm.count()) { await confirm.scrollIntoViewIfNeeded(); await confirm.click(); }
-    await page.waitForTimeout(3500);
+    await S.settle(page, 3500, 500);
   } };
 }
 
@@ -75,7 +75,7 @@ async function featureAlt(browser, desktop) {
   await w.finish(); /* без текста своего варианта */
   check(`${tag}: без текста своего варианта форма не уходит дальше и ничего не публикует`, (await a.locator('#wishPublishConfirmV42').count()) === 0 && count('public.requests', `buyer_id = ${q(buyer.id)}`) === 0 && await a.evaluate(() => !document.querySelector('#modal form').elements.alt_note_v117.checkValidity()));
   await a.fill(form + ' [name=alt_note_v117]', 'Подойдёт модель прошлого года');
-  await press(a, form + ' [type=submit]'); await a.waitForTimeout(1300);
+  await press(a, form + ' [type=submit]'); await S.settle(a, 1300, 500);
   const preview = await modalText(a);
   check(`${tag}: в проверке перед публикацией показан выбор и оговорка, что это не согласие`, /Готов рассмотреть альтернативу: другой цвет, б\/у вместо нового, «Подойдёт модель прошлого года»\. Это не согласие на другие условия/.test(preview), preview.slice(-500));
   await shot(a, pre + '-02-preview');
@@ -89,25 +89,25 @@ async function featureAlt(browser, desktop) {
   check(`${tag}: карточка желания помещается по ширине`, fitOk(await fits(a)), await fits(a));
 
   console.log('  — редактирование');
-  await a.evaluate(id => openRequestEditor(id), wish); await a.waitForTimeout(1500);
+  await a.evaluate(id => openRequestEditor(id), wish); await S.settle(a, 1500, 500);
   check(`${tag}: при редактировании прежний выбор подставлен`, (await a.locator(form + ' input[name=alt_v117]:checked').evaluateAll(els => els.map(e => e.value).join())) === 'color,used,custom' && await a.evaluate(() => document.querySelector('#modal form').elements.alt_note_v117.value) === 'Подойдёт модель прошлого года');
-  const saveEdit = async () => { for (let i = 0; i < 3 && !await a.locator(form + ' [type=submit]').isVisible(); i += 1) { const b = a.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await b.count()) { await b.scrollIntoViewIfNeeded(); await b.click(); await a.waitForTimeout(500); } } await press(a, form + ' [type=submit]'); await a.waitForTimeout(1200); const c = a.locator('#wishPublishConfirmV42'); if (await c.count()) { await c.scrollIntoViewIfNeeded(); await c.click(); } await a.waitForTimeout(3200); };
-  const toStep2 = async () => { if (!await a.locator(form + ' [data-alt-v117]').isVisible()) { const b = a.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await b.count()) { await b.click(); await a.waitForTimeout(500); } } };
+  const saveEdit = async () => { for (let i = 0; i < 3 && !await a.locator(form + ' [type=submit]').isVisible(); i += 1) { const b = a.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await b.count()) { await b.scrollIntoViewIfNeeded(); await b.click(); await S.settle(a, 500); } } await press(a, form + ' [type=submit]'); await S.settle(a, 1200, 500); const c = a.locator('#wishPublishConfirmV42'); if (await c.count()) { await c.scrollIntoViewIfNeeded(); await c.click(); } await S.settle(a, 3200, 500); };
+  const toStep2 = async () => { if (!await a.locator(form + ' [data-alt-v117]').isVisible()) { const b = a.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await b.count()) { await b.click(); await S.settle(a, 500); } } };
   await toStep2();
   await a.locator(form + ' input[name=alt_v117][value=color]').uncheck(); await a.locator(form + ' input[name=alt_v117][value=brand]').check();
   A.log.length = 0; await saveEdit();
   check(`${tag}: изменённый выбор сохранён отдельным серверным вызовом (один раз)`, one(`select alt_options::text from public.requests where id = ${q(wish)}`) === '{brand,used,custom}' && A.log.filter(x => x === 'RPC gimi_request_alternatives_v117').length === 1, { db: one(`select alt_options::text from public.requests where id = ${q(wish)}`), log: A.log.filter(x => /alternatives|requests/.test(x)), errors: noisy(A), text: (await modalText(a)).slice(0, 300) });
-  await a.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); openRequestEditor(id); }, wish); await a.waitForTimeout(1500);
+  await a.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); openRequestEditor(id); }, wish); await S.settle(a, 1500, 500);
   A.log.length = 0; await saveEdit();
   check(`${tag}: повторное сохранение без изменений не трогает выбор`, A.log.filter(x => x === 'RPC gimi_request_alternatives_v117').length === 0 && one(`select alt_options::text from public.requests where id = ${q(wish)}`) === '{brand,used,custom}', A.log.filter(x => /alternatives/.test(x)));
   /* отказ сети при сохранении выбора: основное сохранено, о выборе честно сказано */
-  await a.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); openRequestEditor(id); }, wish); await a.waitForTimeout(1500); await toStep2();
+  await a.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); openRequestEditor(id); }, wish); await S.settle(a, 1500, 500); await toStep2();
   await a.locator(form + ' input[name=alt_v117][value=model]').check();
   const undrop = await dropOnce(a, 'gimi_request_alternatives_v117');
   await saveEdit(); await undrop();
   const warn = (await modalText(a)) + ' ' + await toastText(a);
   check(`${tag}: при отказе сети выбор не записан и об этом сказано прямо`, one(`select alt_options::text from public.requests where id = ${q(wish)}`) === '{brand,used,custom}' && /выбор альтернатив не записан/.test(warn), warn.slice(0, 400));
-  await a.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); openRequestEditor(id); }, wish); await a.waitForTimeout(1500); await toStep2();
+  await a.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); openRequestEditor(id); }, wish); await S.settle(a, 1500, 500); await toStep2();
   await a.locator(form + ' input[name=alt_v117][value=model]').check(); await saveEdit();
   check(`${tag}: повтор после отказа сети сохраняет выбор`, one(`select alt_options::text from public.requests where id = ${q(wish)}`) === '{model,brand,used,custom}', one(`select alt_options::text from public.requests where id = ${q(wish)}`));
 
@@ -115,7 +115,7 @@ async function featureAlt(browser, desktop) {
   const old = seedWish(buyer, `Наушники беспроводные старые ${n}`, { budget: 9000 });
   await refresh(a); await openWish(a, old);
   check(`${tag}: у старого желания блока альтернатив нет, карточка открывается как раньше`, (await a.locator(M + ' [data-alt-view-v117]').count()) === 0 && (await modalText(a)).includes('Наушники беспроводные старые') && !pageErrs(A).length, pageErrs(A));
-  await a.evaluate(id => openRequestEditor(id), old); await a.waitForTimeout(1500);
+  await a.evaluate(id => openRequestEditor(id), old); await S.settle(a, 1500, 500);
   check(`${tag}: в форме старого желания ничего не выбрано`, (await a.locator(form + ' input[name=alt_v117]:checked').count()) === 0);
   A.log.length = 0; await saveEdit();
   check(`${tag}: старое желание сохраняется без обращения к новым функциям`, A.log.filter(x => x === 'RPC gimi_request_alternatives_v117').length === 0 && one(`select alt_options::text from public.requests where id = ${q(old)}`) === '{}' && !noisy(A).length, { log: A.log.filter(x => /alt/.test(x)), errors: noisy(A) });
@@ -125,7 +125,7 @@ async function featureAlt(browser, desktop) {
   await openWish(b, wish);
   const sellerView = await blockText(b, M + ' [data-alt-view-v117]');
   check(`${tag}: продавец видит в карточке, что покупатель готов рассмотреть, и что это не согласие`, sellerView.includes('Другая модель') && /Покупатель готов посмотреть такой вариант\. Это не согласие на другие условия/.test(sellerView), sellerView);
-  await press(b, M + ' [onclick*="openOffer"]', 1200);
+  await press(b, M + ' [data-on-click*="openOffer"]', 1200);
   const of = form + ' [data-alt-offer-v117]';
   check(`${tag}: в форме предложения есть отметка альтернативы, по умолчанию выключена`, await b.locator(of).isVisible() && !await b.locator(form + ' [name=alt_offer_v117]').isChecked() && !await b.locator(form + ' [name=alt_diff_v117]').isVisible(), await blockText(b, of));
   check(`${tag}: продавцу подсказано, что именно готов рассмотреть покупатель`, /Покупатель готов рассмотреть: другая модель, другой бренд, б\/у вместо нового, «Подойдёт модель прошлого года»\. Это не согласие заранее/.test(await blockText(b, of)), await blockText(b, of));
@@ -143,7 +143,7 @@ async function featureAlt(browser, desktop) {
   check(`${tag}: предложение-альтернатива сохранено с отличиями (одна запись)`, one(`select is_alternative::text || '|' || alternative_diff from public.offers where request_id = ${q(wish)} and seller_id = ${q(seller.id)}`) === 'true|' + diff && count('public.offers', `request_id = ${q(wish)}`) === 1, { db: one(`select is_alternative::text || '|' || coalesce(alternative_diff,'') from public.offers where request_id = ${q(wish)}`), errors: noisy(B), toast: await toastText(b), text: (await modalText(b)).slice(0, 300) });
   /* обычное предложение второго продавца — кнопками, без отметки */
   const C = await S.openBrowser(browser, { desktop, origin: ORIGIN, startAs: seller2 }), c = await C.open();
-  await openWish(c, wish); await press(c, M + ' [onclick*="openOffer"]', 1200);
+  await openWish(c, wish); await press(c, M + ' [data-on-click*="openOffer"]', 1200);
   await fillOffer(c, 69000, 'iPhone 15 256 ГБ чёрный, новый, гарантия год');
   await press(c, form + ' [type=submit]', 3500);
   check(`${tag}: обычное предложение уходит без новых полей`, one(`select is_alternative::text || '|' || coalesce(alternative_diff, 'null') from public.offers where request_id = ${q(wish)} and seller_id = ${q(seller2.id)}`) === 'false|null', { errors: noisy(C), toast: await toastText(c) });
@@ -151,7 +151,7 @@ async function featureAlt(browser, desktop) {
   check(`${tag}: продавец не может задним числом снять или переписать отметку`, (() => { try { S.runAs(seller, `update public.offers set is_alternative = false, alternative_diff = null where id = ${q(offerAlt)}`); } catch {} return one(`select is_alternative::text from public.offers where id = ${q(offerAlt)}`) === 'true'; })());
 
   console.log('  — покупатель: список, сравнение, выбор');
-  await a.reload({ waitUntil: 'load' }); await a.waitForFunction(() => typeof offers !== 'undefined' && offers.length > 1, null, { timeout: 20000 }).catch(() => {}); await a.waitForTimeout(1500);
+  await a.reload({ waitUntil: 'load' }); await a.waitForFunction(() => typeof offers !== 'undefined' && offers.length > 1, null, { timeout: 20000 }).catch(() => {}); await S.settle(a, 1500, 500);
   await openWish(a, wish, 2600);
   /* С версии 161 карточки предложений открываются по одной из строк «Комнаты сделки». */
   const cardOf = async id => { await S.showOffer(a, id); return blockText(a, M + ` :is(#requestOffers, .g-room-card) [data-offer-id="${id}"]`); };
@@ -165,13 +165,13 @@ async function featureAlt(browser, desktop) {
   check(`${tag}: в таблице сравнения есть строка «Отличия от желания»`, await a.evaluate(d => { const row = document.querySelector('#modal .alt-compare-row-v117'); return !!row && row.innerText.includes(d) && row.innerText.includes('Не отмечены'); }, diff));
   await shotOf(a, M + ' [data-alt-compare-v117]', pre + '-06-compare');
   check(`${tag}: сравнение помещается по ширине`, (await fits(a)).page && !(await fits(a)).wide.length, await fits(a));
-  await a.evaluate(() => arrowBackV50()); await a.waitForTimeout(1200);
+  await a.evaluate(() => arrowBackV50()); await S.settle(a, 1200, 500);
   check(`${tag}: «назад» из сравнения возвращает в карточку желания`, (await modalText(a)).includes(title) && await a.evaluate(id => viewCurrentV50?.key === 'request:' + id, wish), (await modalText(a)).slice(0, 200));
-  await a.evaluate(id => openSelectionV58(id), offerAlt); await a.waitForTimeout(1200);
+  await a.evaluate(id => openSelectionV58(id), offerAlt); await S.settle(a, 1200, 500);
   const sel = await modalText(a);
   check(`${tag}: перед выбором продавца отличия показаны явно — согласие даётся только самим выбором`, /Это альтернатива\. Отличия от твоего желания: /.test(sel) && sel.includes(diff) && /соглашаешься именно на такой вариант/.test(sel) && count('public.deals', `request_id = ${q(wish)}`) === 0 && one(`select status from public.requests where id = ${q(wish)}`) === 'open', sel.slice(0, 600));
   await shot(a, pre + '-07-select');
-  await a.evaluate(id => { closeModal(); openSelectionV58(id); }, offerPlain); await a.waitForTimeout(1000);
+  await a.evaluate(id => { closeModal(); openSelectionV58(id); }, offerPlain); await S.settle(a, 1000);
   check(`${tag}: у обычного предложения такого предупреждения нет`, !/Это альтернатива/.test(await modalText(a)));
   await a.evaluate(() => closeModal());
 
@@ -180,7 +180,7 @@ async function featureAlt(browser, desktop) {
   await openWish(d, wish, 2400);
   check(`${tag}: посторонний видит разрешённые варианты желания, но не чужие предложения и их отличия`, (await blockText(d, M + ' [data-alt-view-v117]')).includes('Другая модель') && !(await modalText(d)).includes(diff) && sqlAs(stranger, `select count(*) from public.offers where request_id = ${q(wish)}`) === 0, (await modalText(d)).slice(0, 300));
   check(`${tag}: посторонний не может изменить чужой выбор альтернатив`, (() => { try { S.rpc(stranger, 'gimi_request_alternatives_v117', { p_request_id: wish, p_options: [], p_note: '' }); return false; } catch (e) { return one(`select alt_options::text from public.requests where id = ${q(wish)}`) === '{model,brand,used,custom}'; } })());
-  const G = await S.openBrowser(browser, { desktop, origin: ORIGIN }), g = await G.open('?wish=' + wish); await g.waitForSelector(M, { timeout: 15000 }).catch(() => {}); await g.waitForTimeout(2200);
+  const G = await S.openBrowser(browser, { desktop, origin: ORIGIN }), g = await G.open('?wish=' + wish); await g.waitForSelector(M, { timeout: 15000 }).catch(() => {}); await S.settle(g, 2200, 500);
   const guestText = await modalText(g);
   check(`${tag}: гость по ссылке видит желание и разрешённые альтернативы, без предложений продавцов`, guestText.includes(title) && guestText.includes('Готов рассмотреть альтернативу') && !guestText.includes(diff) && (() => { try { return sqlAs(null, `select count(*) from public.offers where request_id = ${q(wish)}`) === 0; } catch { return true; } })(), guestText.slice(0, 400));
   check(`${tag}: ошибок страницы и необработанных запросов нет`, ![A, B, C, D, G].some(x => pageErrs(x).length || x.unhandled.length) && !noisy(A).filter(e => !/gimi_request_alternatives_v117/.test(e)).length, { page: [A, B, C, D, G].flatMap(x => pageErrs(x)), unhandled: [A, B, C, D, G].flatMap(x => x.unhandled), errors: noisy(A) });
@@ -202,7 +202,7 @@ async function featureClose(browser, desktop) {
   const offer4 = seedOffer(seller, w4, { price: 28000, description: 'Шкаф-купе под заказ, две недели' });
   const reviews0 = count('public.seller_reviews') + count('hochu_growth_private.buyer_reviews'), deals0 = count('public.deals');
   const A = await S.openBrowser(browser, { desktop, origin: ORIGIN, startAs: buyer }), a = await A.open();
-  const clickClose = async id => { await openWish(a, id); await openDetails(a); await press(a, M + ` [onclick*="toggleStatus('${id}','closed')"]`, 900); };
+  const clickClose = async id => { await openWish(a, id); await openDetails(a); await press(a, M + ` [data-on-click*="toggleStatus('${id}','closed')"]`, 900); };
 
   await clickClose(w1);
   const dlg = await modalText(a);
@@ -212,12 +212,12 @@ async function featureClose(browser, desktop) {
   check(`${tag}: окно причины помещается по ширине даже с длинным названием`, fitOk(await fits(a)), await fits(a));
   await press(a, M + ' [data-close-cancel-v117]', 1200);
   check(`${tag}: «Не закрывать» возвращает в карточку, желание открыто, записей нет`, status(w1) === 'open' && closures(w1).length === 0 && (await modalText(a)).includes('Диван угловой') && await a.evaluate(id => viewCurrentV50?.key === 'request:' + id, w1));
-  await openDetails(a); await press(a, M + ` [onclick*="toggleStatus('${w1}','closed')"]`, 900);
-  await a.evaluate(() => arrowBackV50()); await a.waitForTimeout(1200);
+  await openDetails(a); await press(a, M + ` [data-on-click*="toggleStatus('${w1}','closed')"]`, 900);
+  await a.evaluate(() => arrowBackV50()); await S.settle(a, 1200, 500);
   check(`${tag}: стрелка «назад» из окна причины тоже ничего не закрывает`, status(w1) === 'open' && closures(w1).length === 0 && await a.evaluate(id => viewCurrentV50?.key === 'request:' + id, w1));
 
   console.log('  — «Другое» с комментарием, отказ сети и повтор');
-  await openDetails(a); await press(a, M + ` [onclick*="toggleStatus('${w1}','closed')"]`, 900);
+  await openDetails(a); await press(a, M + ` [data-on-click*="toggleStatus('${w1}','closed')"]`, 900);
   await a.locator(M + ' input[name=reason][value=other]').check(); await a.waitForTimeout(200);
   check(`${tag}: «Другое» открывает необязательный комментарий`, await a.locator(M + ' [name=comment]').isVisible() && !await a.locator(M + ' [data-close-send-v117]').isDisabled() && /необязательно/.test(await blockText(a, M + ' [data-close-comment-v117]')));
   await a.fill(M + ' [name=comment]', 'Подарили на новоселье, покупать уже не нужно');
@@ -245,13 +245,13 @@ async function featureClose(browser, desktop) {
 
   console.log('  — повторное открытие и закрытие без ответа');
   await openWish(a, w1); await openDetails(a);
-  await press(a, M + ` [onclick*="toggleStatus('${w1}','open')"]`, 3000);
+  await press(a, M + ` [data-on-click*="toggleStatus('${w1}','open')"]`, 3000);
   cl = closures(w1);
   check(`${tag}: желание открыто снова — история прежнего закрытия сохранена`, status(w1) === 'open' && cl.length === 1 && cl[0].reason === 'found_elsewhere' && !!cl[0].reopened_at, { cl, toast: await toastText(a), errors: noisy(A) });
   await openWish(a, w1);
   cv = await blockText(a, M + ' [data-close-view-v117]');
   check(`${tag}: у открытого желания нет «итога», но есть история закрытий`, !/Итог желания/.test(cv) && /История закрытий · 1/.test(cv), cv);
-  await openDetails(a); await press(a, M + ` [onclick*="toggleStatus('${w1}','closed')"]`, 900);
+  await openDetails(a); await press(a, M + ` [data-on-click*="toggleStatus('${w1}','closed')"]`, 900);
   check(`${tag}: при новом закрытии прежняя причина не подставляется`, (await a.locator(M + ' input[name=reason]:checked').count()) === 0);
   await press(a, M + ' [data-close-skip-v117]', 3200);
   cl = closures(w1);
@@ -269,14 +269,14 @@ async function featureClose(browser, desktop) {
   await shot(a, pre + '-05-bought-here');
   await press(a, M + ' [data-close-offers-v117]', 1500);
   check(`${tag}: «К предложениям продавцов» возвращает в карточку, желание не закрыто`, status(w3) === 'open' && closures(w3).length === 0 && (await modalText(a)).includes('Стол письменный') && (await a.locator(M + ' #requestOffers').count()) === 1);
-  await openDetails(a); await press(a, M + ` [onclick*="toggleStatus('${w3}','closed')"]`, 900);
+  await openDetails(a); await press(a, M + ` [data-on-click*="toggleStatus('${w3}','closed')"]`, 900);
   await a.locator(M + ' input[name=reason][value=bought_here]').check(); await press(a, M + ' [data-close-send-v117]', 3200);
   cl = closures(w3);
   check(`${tag}: «Купил здесь» закрывает только желание: сделка не создана, отзывов и рейтинга не прибавилось`, status(w3) === 'closed' && cl.length === 1 && cl[0].reason === 'bought_here' && count('public.deals') === deals0 && count('public.deals', `request_id = ${q(w3)}`) === 0 && count('public.seller_reviews') + count('hochu_growth_private.buyer_reviews') === reviews0 && count('public.offers', `id = ${q(offer3)}`) === 1, { cl, deals: count('public.deals') });
 
   console.log('  — выбор продавца, истечение срока, удаление: причина автора им не приписывается');
   await openWish(a, w4, 2200);
-  await a.evaluate(id => openSelectionV58(id), offer4); await a.waitForTimeout(900);
+  await a.evaluate(id => openSelectionV58(id), offer4); await S.settle(a, 900);
   await press(a, M + ' [data-select-confirm-v122]', 3800);
   const deal4 = one(`select id from public.deals where request_id = ${q(w4)}`);
   cl = closures(w4);
@@ -307,8 +307,8 @@ async function featureClose(browser, desktop) {
   check(`${tag}: закрытие прежним способом (старая версия сайта) учитывается как закрытие без ответа`, (c => c.length === 1 && c[0].kind === 'self' && c[0].reason === null)(closures(wOld)), closures(wOld));
   admin(`delete from gimi_v117_private.closures where request_id = ${q(wOld)}`);
   await refresh(a); await openWish(a, wOld, 2200); await openDetails(a);
-  check(`${tag}: старое закрытое желание без записи открывается как раньше, без блока итога и без ошибок`, (await a.locator(M + ' [data-close-view-v117]').count()) === 0 && (await modalText(a)).includes('Комод старый') && !pageErrs(A).length && (await a.locator(M + ` [onclick*="toggleStatus('${wOld}','open')"]`).count()) === 1, pageErrs(A));
-  await press(a, M + ` [onclick*="toggleStatus('${wOld}','open')"]`, 3000);
+  check(`${tag}: старое закрытое желание без записи открывается как раньше, без блока итога и без ошибок`, (await a.locator(M + ' [data-close-view-v117]').count()) === 0 && (await modalText(a)).includes('Комод старый') && !pageErrs(A).length && (await a.locator(M + ` [data-on-click*="toggleStatus('${wOld}','open')"]`).count()) === 1, pageErrs(A));
+  await press(a, M + ` [data-on-click*="toggleStatus('${wOld}','open')"]`, 3000);
   check(`${tag}: его можно открыть снова — выдуманной истории не появляется`, status(wOld) === 'open' && closures(wOld).length === 0);
   await clickClose(wOld); await a.locator(M + ' input[name=reason][value=changed_mind]').check(); await press(a, M + ' [data-close-send-v117]', 3200);
   check(`${tag}: и закрыть уже с причиной`, status(wOld) === 'closed' && (c => c.length === 1 && c[0].reason === 'changed_mind')(closures(wOld)), closures(wOld));
@@ -325,8 +325,8 @@ async function featureClose(browser, desktop) {
   const w6 = seedWish(buyer, `Тумба прикроватная ${n}`, { category: 'Мебель', budget: 4000 });
   sqlAs(buyer, `select public.gimi_request_close_v117(${q(w6)}::uuid, 'other', 'Нашёл у знакомых — длинный комментарий без имён и телефонов, чтобы проверить перенос строк в сводке владельца')`);
   const O = await S.openBrowser(browser, { desktop, origin: ORIGIN, startAs: owner }), o = await O.open();
-  await o.evaluate(() => { navigate('owner'); }); await o.waitForTimeout(1200);
-  if (!await o.locator('#ownerAnalytics').count()) { await o.evaluate(() => loadOwnerPanel()); await o.waitForTimeout(1500); }
+  await o.evaluate(() => { navigate('owner'); }); await S.settle(o, 1200, 500);
+  if (!await o.locator('#ownerAnalytics').count()) { await o.evaluate(() => loadOwnerPanel()); await S.settle(o, 1500, 500); }
   await o.locator('details.owner-details-v157 > summary').click(); // с версии 157 сводка — в «Подробной аналитике»
   await o.waitForSelector('[data-close-stats-v117] .close-table-v117', { timeout: 15000 }).catch(() => {});
   const stats = await blockText(o, '[data-close-stats-v117]');
@@ -376,7 +376,7 @@ async function featureDelivery(browser, desktop) {
   const place = 'Вход №3 со стороны ул. Вайнера, у стойки информации', area = 'ТЦ «Гринвич», центр';
 
   const G = await S.openBrowser(browser, { desktop, origin: ORIGIN }); G.ctx.on('weberror', e => console.log('    [гость] ошибка страницы: ' + String(e.error()?.stack || e.error()).slice(0, 600)));
-  const g = await G.open('?crowd=' + cid); await g.waitForSelector(D, { timeout: 15000 }).catch(() => {}); await g.waitForTimeout(1800);
+  const g = await G.open('?crowd=' + cid); await g.waitForSelector(D, { timeout: 15000 }).catch(() => {}); await S.settle(g, 1800, 500);
   let t = await sec(g);
   check(`${tag}: гость видит раздел «Получение и доставка» с оговоркой, что это не заказ и не оплата`, /Получение и доставка/.test(t) && /Заказ и оплата так не оформляются/.test(t) && /Организатор пока не предложил общую точку/.test(t) && /Способ получения выбирают участники группы после входа/.test(t), t);
   check(`${tag}: пока условий нет, стоимость названа неизвестной, а не нулевой`, /Продавцы ещё не указали условия доставки\. Пока стоимость неизвестна — она не равна нулю/.test(t) && !/бесплатно/.test(t), t);
@@ -424,7 +424,7 @@ async function featureDelivery(browser, desktop) {
   await openCrowd(x, cid);
   t = await sec(x);
   check(`${tag}: посторонний видит район, но не точное место, и не может выбирать`, t.includes(area) && !t.includes('стойки информации') && (await x.locator(D + ' [data-delivery-choose-v117]').count()) === 0 && /Вступление в группу само ничего не выбирает/.test(t), t);
-  await g.reload({ waitUntil: 'load' }); await g.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 20000 }).catch(() => {}); await g.waitForTimeout(1500); await openCrowd(g, cid);
+  await g.reload({ waitUntil: 'load' }); await g.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 20000 }).catch(() => {}); await S.settle(g, 1500, 500); await openCrowd(g, cid);
   t = await sec(g);
   check(`${tag}: гость видит район, но не точное место; телефонов и адресов в открытой карточке нет`, t.includes(area) && !t.includes('стойки информации') && !/\+7|8 9\d\d/.test(await modalText(g)), t);
 
@@ -517,8 +517,8 @@ async function featureDelivery(browser, desktop) {
   check(`${tag}: сделку открыл продавец существующей функцией — раздел доставки сам сделок не открывает`, count('public.hochu_crowd_deals_v210') === crowdDeals0 + 1);
   check(`${tag}: ошибок страницы и необработанных запросов нет`, ![A, B, C, G, X].some(v => pageErrs(v).length || v.unhandled.length), { page: Object.entries({ A, B, C, G, X }).map(([k, v]) => k + ':' + pageErrs(v).join('|')), unhandled: [A, B, C, G, X].flatMap(v => v.unhandled) });
   /* назад из группы */
-  await a.evaluate(() => { closeModal(); navigate('activity'); }); await a.waitForTimeout(500);
-  await openCrowd(a, cid); await a.evaluate(() => arrowBackV50()); await a.waitForTimeout(900);
+  await a.evaluate(() => { closeModal(); navigate('activity'); }); await S.settle(a, 500);
+  await openCrowd(a, cid); await a.evaluate(() => arrowBackV50()); await S.settle(a, 900);
   check(`${tag}: «назад» из карточки группы закрывает её без ошибок`, !(await a.locator(D).count()) && !pageErrs(A).length, pageErrs(A));
   console.log('  — старые и завершённые группы');
   const oldGroup = makeGroup(stranger, { title: `Чайник электрический вместе ${n}`, description: '' }).id;
@@ -556,7 +556,7 @@ async function featureMatch(browser, desktop) {
   console.log('  — подсказка перед публикацией');
   const w = await wizard(a, { title, budget: 70000, stopAtPreview: true });
   await w.finish();
-  await a.waitForSelector(M + ' [data-match-draft-v117]', { timeout: 15000 }).catch(() => {}); await a.waitForTimeout(500);
+  await a.waitForSelector(M + ' [data-match-draft-v117]', { timeout: 15000 }).catch(() => {}); await S.settle(a, 500);
   const DR = M + ' [data-match-draft-v117]';
   let t = await blockText(a, DR);
   check(`${tag}: после заполнения желания показаны подходящая группа и похожее желание`, /Похожее уже ищут/.test(t) && t.includes(gTitle) && t.includes(wSameTitle), t);
@@ -583,7 +583,7 @@ async function featureMatch(browser, desktop) {
   check(`${tag}: блок в карточке помещается по ширине`, fitOk(await fits(a)), await fits(a));
   await press(a, MB + ` [data-match-view-group-v117="${gSame}"]`, 1800);
   check(`${tag}: «Посмотреть группу» открывает карточку группы`, await a.evaluate(id => viewCurrentV50?.key === 'crowd:' + id, gSame) && (await modalText(a)).includes(gTitle), (await modalText(a)).slice(0, 200));
-  await a.evaluate(() => arrowBackV50()); await a.waitForTimeout(1900);
+  await a.evaluate(() => arrowBackV50()); await S.settle(a, 1900, 500);
   check(`${tag}: «назад» из группы возвращает в карточку желания с тем же блоком`, await a.evaluate(id => viewCurrentV50?.key === 'request:' + id, wish) && (await a.locator(MB).count()) === 1, await a.evaluate(() => viewCurrentV50?.key));
   /* вступление: отказ сети, потерянный ответ, повтор */
   await unfold(a); /* после «назад» блок снова свёрнут */
@@ -611,7 +611,7 @@ async function featureMatch(browser, desktop) {
   check(`${tag}: открытие формы само ничего не создаёт и не расходует`, pubs(buyer) === pubs1 && count('public.hochu_crowd_campaigns_v200', `creator_id = ${q(buyer.id)}`) === 0);
   await shot(a, pre + '-03-group-form');
   undo = await loseAnswerOnce(a, A, 'hochu_crowd_v43', x => x.p_action === 'create');
-  const submitCrowd = async wait => { for (let i = 0; i < 4 && !await a.locator(CF + ' [type=submit]').isVisible(); i += 1) { const nx = a.locator(CF + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (!await nx.count()) break; await nx.scrollIntoViewIfNeeded(); await nx.click(); await a.waitForTimeout(500); } await press(a, CF + ' [type=submit]', wait); };
+  const submitCrowd = async wait => { for (let i = 0; i < 4 && !await a.locator(CF + ' [type=submit]').isVisible(); i += 1) { const nx = a.locator(CF + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (!await nx.count()) break; await nx.scrollIntoViewIfNeeded(); await nx.click(); await S.settle(a, 500); } await press(a, CF + ' [type=submit]', wait); };
   await submitCrowd(2500); await undo();
   check(`${tag}: сервер создал группу, но ответ потерялся — форма осталась с сообщением об ошибке`, count('public.hochu_crowd_campaigns_v200', `creator_id = ${q(buyer.id)}`) === 1 && (await a.locator(CF).count()) === 1, { text: (await modalText(a)).slice(0, 300), toast: await toastText(a) });
   await submitCrowd(3500);

@@ -85,10 +85,10 @@
     button.title = 'Выбрать способ связи';
   }
   function scan() {
-    for (const button of document.querySelectorAll('button[onclick]')) {
+    for (const button of document.querySelectorAll('button[data-on-click]')) {
       if (seen.has(button)) continue;
       seen.add(button);
-      const code = button.getAttribute('onclick') || '';
+      const code = button.getAttribute('data-on-click') || '';
       for (const [pattern, kind] of CALLS) {
         const found = code.match(pattern);
         if (found) {

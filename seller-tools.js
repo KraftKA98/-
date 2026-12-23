@@ -123,7 +123,7 @@ async function openPrivateFloorV138(id) {
   try {
     const data = await workspaceRpc('floor_get', { offer_id: id });
     if (user?.id !== actor || !host.isConnected) return;
-    host.innerHTML = `<form id="privateFloorFormV25"><label class="fieldlabel">Ниже этой цены запрещать твои ставки, ₽</label><input class="field" type="number" name="amount" min="1" max="1000000000" step="0.01" value="${esc(data.amount ?? '')}"><p class="small muted">Предел виден только тебе. Он не делает ставки автоматически. Пустое поле снимает ограничение. Установить предел выше текущей цены нельзя.</p><p role="alert" class="qa-error"></p><button class="btn block" type="submit">Сохранить предел</button><button type="button" class="btn ghost block" onclick="openChat('${id}')">Вернуться в переписку</button></form>`;
+    host.innerHTML = `<form id="privateFloorFormV25"><label class="fieldlabel">Ниже этой цены запрещать твои ставки, ₽</label><input class="field" type="number" name="amount" min="1" max="1000000000" step="0.01" value="${esc(data.amount ?? '')}"><p class="small muted">Предел виден только тебе. Он не делает ставки автоматически. Пустое поле снимает ограничение. Установить предел выше текущей цены нельзя.</p><p role="alert" class="qa-error"></p><button class="btn block" type="submit">Сохранить предел</button><button type="button" class="btn ghost block" data-on-click="openChat('${id}')">Вернуться в переписку</button></form>`;
     $('privateFloorFormV25').addEventListener('submit', e =>
       workspaceAction(e, async (owner, form) => {
         await workspaceRpc('floor_set', { offer_id: id, amount: new FormData(form).get('amount') || null });

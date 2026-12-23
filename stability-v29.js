@@ -132,7 +132,7 @@ async function loadChatWindowLegacyV29(kind, id, { older = false, silent = false
     host.dataset.messageState = signature;
     host.innerHTML =
       (state.more
-        ? `<button class="btn ghost block" onclick="loadChatWindowV29('${kind}','${id}',{older:true})">Загрузить более ранние сообщения</button>`
+        ? `<button class="btn ghost block" data-on-click="loadChatWindowV29('${kind}','${id}',{older:true})">Загрузить более ранние сообщения</button>`
         : '') +
       (state.rows.length
         ? state.rows
@@ -163,7 +163,8 @@ function openPasswordRecoveryV29() {
   if (!db) return toast('Подключение недоступно');
   modal({
     title: '🔑 Восстановление пароля',
-    body: `<p class="small muted">Введи email, указанный при регистрации.</p><form onsubmit="sendPasswordRecoveryV29(event)"><label class="fieldlabel">Email</label><input class="field" name="email" type="email" autocomplete="email" maxlength="254" required><p role="alert" class="notice small" hidden></p>${gimmiCore.pdNote()}<button class="btn block" type="submit">Отправить письмо</button></form>`
+    body: `<p class="small muted">Введи email, указанный при регистрации.</p><form data-on-submit="sendPasswordRecoveryV29(event)"><label class="fieldlabel">Email</label><input class="field" name="email" type="email" autocomplete="email" maxlength="254" required>
+      <p role="alert" class="notice small" hidden></p>${gimmiCore.pdNote()}<button class="btn block" type="submit">Отправить письмо</button></form>`
   });
 }
 async function sendPasswordRecoveryV29(e) {
@@ -184,7 +185,7 @@ async function sendPasswordRecoveryV29(e) {
     if (error) throw error;
     modal({
       title: '📨 Проверь почту',
-      body: '<p class="notice">Если аккаунт с таким email существует, на него придёт письмо со ссылкой для смены пароля. Проверь также папку «Спам». Ссылка действует ограниченное время.</p><button class="btn ghost block" onclick="openAuth()">Вернуться ко входу</button>'
+      body: '<p class="notice">Если аккаунт с таким email существует, на него придёт письмо со ссылкой для смены пароля. Проверь также папку «Спам». Ссылка действует ограниченное время.</p><button class="btn ghost block" data-on-click="openAuth()">Вернуться ко входу</button>'
     });
   } catch (error) {
     if (form.isConnected && accountCurrentV29(stamp)) {
@@ -201,13 +202,13 @@ function openNewPasswordV29() {
   if (!user || recoverySessionV29 !== stamp) {
     modal({
       title: '🔑 Ссылка восстановления',
-      body: '<p class="notice">Ссылка недействительна, истекла или уже использована. Запроси новое письмо.</p><button class="btn block" onclick="openPasswordRecoveryV29()">Запросить новую ссылку</button>'
+      body: '<p class="notice">Ссылка недействительна, истекла или уже использована. Запроси новое письмо.</p><button class="btn block" data-on-click="openPasswordRecoveryV29()">Запросить новую ссылку</button>'
     });
     return;
   }
   modal({
     title: '🔑 Новый пароль',
-    body: `<form onsubmit="saveNewPasswordV29(event)"><label class="fieldlabel">Новый пароль — от 8 символов</label><input class="field" type="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required><label class="fieldlabel">Повтори пароль</label><input class="field" type="password" name="confirm" minlength="8" maxlength="128" autocomplete="new-password" required><p role="alert" class="notice small" hidden></p><button class="btn block" type="submit">Сохранить новый пароль</button></form>`
+    body: `<form data-on-submit="saveNewPasswordV29(event)"><label class="fieldlabel">Новый пароль — от 8 символов</label><input class="field" type="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required><label class="fieldlabel">Повтори пароль</label><input class="field" type="password" name="confirm" minlength="8" maxlength="128" autocomplete="new-password" required><p role="alert" class="notice small" hidden></p><button class="btn block" type="submit">Сохранить новый пароль</button></form>`
   });
 }
 async function saveNewPasswordV29(e) {
@@ -251,7 +252,7 @@ async function saveNewPasswordV29(e) {
     history.replaceState(null, '', clean);
     modal({
       title: '✅ Пароль изменён',
-      body: '<p class="notice">Новый пароль сохранён. Используй его при следующем входе.</p><button class="btn block" onclick="closeModal();navigate(\'profile\')">Открыть профиль</button>'
+      body: '<p class="notice">Новый пароль сохранён. Используй его при следующем входе.</p><button class="btn block" data-on-click="closeModal();navigate(\'profile\')">Открыть профиль</button>'
     });
   } catch (error) {
     if (accountCurrentV29(stamp) && form.isConnected)

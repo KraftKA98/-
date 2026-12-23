@@ -59,7 +59,7 @@
     if (user) return loadSocialBase.apply(this, arguments);
     const host = $('socialContent');
     if (!host) return;
-    host.innerHTML = `<section class="guest-v65"><h3>Лента сообщества</h3><p>Здесь покупатели и продавцы делятся находками, отзывами и историями сделок. Читать и публиковать могут участники ГИММИ.</p><ul><li>Публикации и Stories по твоим интересам</li><li>Сообщества по категориям</li><li>Реакции и обсуждения желаний</li></ul><button class="btn block" type="button" data-main-action-v51 onclick="openAuth()">Войти или создать аккаунт</button><button class="btn ghost block" type="button" onclick="navigate('catalog')">Смотреть желания без входа</button></section>`;
+    host.innerHTML = `<section class="guest-v65"><h3>Лента сообщества</h3><p>Здесь покупатели и продавцы делятся находками, отзывами и историями сделок. Читать и публиковать могут участники ГИММИ.</p><ul><li>Публикации и Stories по твоим интересам</li><li>Сообщества по категориям</li><li>Реакции и обсуждения желаний</li></ul><button class="btn block" type="button" data-main-action-v51 data-on-click="openAuth()">Войти или создать аккаунт</button><button class="btn ghost block" type="button" data-on-click="navigate('catalog')">Смотреть желания без входа</button></section>`;
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openLinkedWish);

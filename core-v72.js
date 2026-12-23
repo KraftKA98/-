@@ -195,7 +195,7 @@
   });
   const sellerBase = openSellerMatches;
   const entry = document.querySelector('#home .seller-entry-v35 .action-seller');
-  if (entry) entry.setAttribute('onclick', 'openSellerIntroV72()');
+  if (entry) entry.setAttribute('data-on-click', 'openSellerIntroV72()');
 
   /* ---------- Запуск ---------- */
   let syncTimer = 0, syncScope = null;

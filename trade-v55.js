@@ -85,10 +85,10 @@ function tradeOfferToolsV55(o) {
     !deals.some(d => d.request_id === r.id) &&
     offerUnavailableV55(o).startsWith('Срок')
   )
-    return `<button type="button" class="mini-link" onclick="openRenewOfferV55('${o.id}')">Подтвердить прежнюю цену</button>`;
+    return `<button type="button" class="mini-link" data-on-click="openRenewOfferV55('${o.id}')">Подтвердить прежнюю цену</button>`;
   if (!user || r?.buyer_id !== user.id) return '';
   const active = tradeOfferMetaV55.get(o.id)?.feedback;
-  return `<div class="trade-offer-tools-v55"><button type="button" class="mini-link" onclick="openSellerNoteV55('${o.seller_id}')">Личная заметка</button>${!deals.some(d => d.request_id === r.id) ? `<button type="button" class="mini-link" onclick="${active ? `restoreOfferV55('${o.id}',this)` : `openOfferFeedbackV55('${o.id}')`}">${active ? 'Вернуть на рассмотрение' : 'Отклонить с причиной'}</button>` : ''}</div>`;
+  return `<div class="trade-offer-tools-v55"><button type="button" class="mini-link" data-on-click="openSellerNoteV55('${o.seller_id}')">Личная заметка</button>${!deals.some(d => d.request_id === r.id) ? `<button type="button" class="mini-link" data-on-click="${active ? `restoreOfferV55('${o.id}',this)` : `openOfferFeedbackV55('${o.id}')`}">${active ? 'Вернуть на рассмотрение' : 'Отклонить с причиной'}</button>` : ''}</div>`;
 }
 async function hydrateTradeOffersV55(rows = offers) {
   if (!user || !db) return;
@@ -132,8 +132,8 @@ function renderTradeOffersV55() {
   guardOfferButtonsV55();
 }
 function guardOfferButtonsV55(id = null) {
-  for (const button of document.querySelectorAll('button[onclick*="selectOffer("]')) {
-    const oid = button.getAttribute('onclick')?.match(/selectOffer\('([^']+)'/)?.[1],
+  for (const button of document.querySelectorAll('button[data-on-click*="selectOffer("]')) {
+    const oid = button.getAttribute('data-on-click')?.match(/selectOffer\('([^']+)'/)?.[1],
       o = offers.find(o => o.id === oid);
     if (!o || (id && o.request_id !== id)) continue;
     const reason = offerUnavailableV55(o);
@@ -168,7 +168,7 @@ async function openOfferFeedbackV55(id) {
   enterViewV50('feedback:' + id, () => openOfferFeedbackV55(id));
   modal({
     title: 'Причина отказа',
-    body: `<p class="small muted">Выбранную причину и комментарий увидит продавец. Желание останется открытым для других предложений.</p><form onsubmit="sendFeedbackV55(event,'${id}')"><label class="fieldlabel">Причина<select class="field" name="reason">${Object.entries(
+    body: `<p class="small muted">Выбранную причину и комментарий увидит продавец. Желание останется открытым для других предложений.</p><form data-on-submit="sendFeedbackV55(event,'${id}')"><label class="fieldlabel">Причина<select class="field" name="reason">${Object.entries(
       feedbackLabelsV55
     )
       .map(([value, label]) => `<option value="${value}">${label}</option>`)
@@ -220,7 +220,7 @@ async function openSellerNoteV55(id) {
   try {
     const data = await tradeRpcV55('note_get', { seller_id: id });
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
-    host.innerHTML = `<p class="small muted">Видно только тебе.</p><form onsubmit="saveSellerNoteV55(event,'${id}')"><textarea name="note" class="field" maxlength="1000" aria-label="Личная заметка">${esc(data.note)}</textarea><p class="small muted">Пустая заметка удалит сохранённый текст.</p><button class="btn" type="submit">Сохранить</button><p role="status"></p></form>`;
+    host.innerHTML = `<p class="small muted">Видно только тебе.</p><form data-on-submit="saveSellerNoteV55(event,'${id}')"><textarea name="note" class="field" maxlength="1000" aria-label="Личная заметка">${esc(data.note)}</textarea><p class="small muted">Пустая заметка удалит сохранённый текст.</p><button class="btn" type="submit">Сохранить</button><p role="status"></p></form>`;
   } catch (e) {
     if (accountCurrentV29(stamp) && host.isConnected) host.textContent = e.message;
   }
@@ -242,7 +242,7 @@ async function saveSellerNoteV55(e, id) {
 }
 function requestTradeToolsV55(r) {
   return user && r.buyer_id === user.id
-    ? `<div class="request-trade-tools-v55"><button class="mini-link" type="button" onclick="openPriceWatchV55('${r.id}')">Уведомить о цене</button><button class="mini-link" type="button" onclick="openWishStatsV55('${r.id}')">Статистика желания</button></div>`
+    ? `<div class="request-trade-tools-v55"><button class="mini-link" type="button" data-on-click="openPriceWatchV55('${r.id}')">Уведомить о цене</button><button class="mini-link" type="button" data-on-click="openWishStatsV55('${r.id}')">Статистика желания</button></div>`
     : '';
 }
 async function openPriceWatchV55(id) {
@@ -257,7 +257,7 @@ async function openPriceWatchV55(id) {
   try {
     const d = await tradeRpcV55('watch_get', { request_id: id });
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
-    host.innerHTML = `<p class="small muted">Порог — общая цена предложения за всё количество, без доставки. Уведомление появится в колокольчике сайта; покупка не оформляется автоматически.</p><form onsubmit="savePriceWatchV55(event,'${id}')"><label class="fieldlabel">Сумма, ₽<input class="field" type="number" name="threshold" min="0.01" max="1000000000" step="0.01" required value="${esc(d.threshold || requests.find(r => r.id === id)?.budget || '')}"></label><label><input type="checkbox" name="enabled" ${d.enabled ? 'checked' : ''}> Уведомлять при достижении порога</label><button class="btn block" type="submit">Сохранить порог</button><p role="status"></p></form>`;
+    host.innerHTML = `<p class="small muted">Порог — общая цена предложения за всё количество, без доставки. Уведомление появится в колокольчике сайта; покупка не оформляется автоматически.</p><form data-on-submit="savePriceWatchV55(event,'${id}')"><label class="fieldlabel">Сумма, ₽<input class="field" type="number" name="threshold" min="0.01" max="1000000000" step="0.01" required value="${esc(d.threshold || requests.find(r => r.id === id)?.budget || '')}"></label><label><input type="checkbox" name="enabled" ${d.enabled ? 'checked' : ''}> Уведомлять при достижении порога</label><button class="btn block" type="submit">Сохранить порог</button><p role="status"></p></form>`;
   } catch (e) {
     if (accountCurrentV29(stamp) && host.isConnected) host.textContent = e.message;
   }
@@ -336,7 +336,7 @@ async function loadHandoverV55(id, host) {
     if (!accountCurrentV29(stamp) || !target.isConnected) return;
     const offer = { price: d.price, description: d.description },
       schedule = d.schedule;
-    target.innerHTML = `<h3>Передача товара или результата</h3><p><small>Цена продавца без доставки</small><br><b>${money(d.price)}</b>${d.quantity > 1 ? ' за ' + d.quantity + ' шт.' : ''}</p><p><b>Итог: ${esc(dealOutcomeTextV157(id, d, offer))}</b></p>${d.quantity > 1 ? quantityMarkupV55({ quantity: d.quantity, budget: d.price }) : ''}<dl><div><dt>Способ получения</dt><dd>${esc(offerGoodsCategory(d.category) ? offerDeliveryText(offer) : 'Выполнение работы по согласованным условиям')}</dd></div><div><dt>Согласованная дата</dt><dd>${esc(scheduleDateV32(schedule.agreed_at))}</dd></div><div><dt>Город</dt><dd>${esc(d.city)}</dd></div></dl>${schedule.proposal_at ? `<p class="small">Предложенная дата ещё ожидает подтверждения: ${esc(scheduleDateV32(schedule.proposal_at))}</p>` : ''}<details><summary>Условия выбранного предложения</summary><p class="qa-text">${esc(d.description || 'Подробности уточняются в переписке')}</p></details><div class="row"><button class="btn ghost" onclick="openChat('${d.offer_id}')">Переписка</button><button class="mini-link" onclick="openDealScheduleV32('${id}')">Предложить дату (необязательно)</button></div>`;
+    target.innerHTML = `<h3>Передача товара или результата</h3><p><small>Цена продавца без доставки</small><br><b>${money(d.price)}</b>${d.quantity > 1 ? ' за ' + d.quantity + ' шт.' : ''}</p><p><b>Итог: ${esc(dealOutcomeTextV157(id, d, offer))}</b></p>${d.quantity > 1 ? quantityMarkupV55({ quantity: d.quantity, budget: d.price }) : ''}<dl><div><dt>Способ получения</dt><dd>${esc(offerGoodsCategory(d.category) ? offerDeliveryText(offer) : 'Выполнение работы по согласованным условиям')}</dd></div><div><dt>Согласованная дата</dt><dd>${esc(scheduleDateV32(schedule.agreed_at))}</dd></div><div><dt>Город</dt><dd>${esc(d.city)}</dd></div></dl>${schedule.proposal_at ? `<p class="small">Предложенная дата ещё ожидает подтверждения: ${esc(scheduleDateV32(schedule.proposal_at))}</p>` : ''}<details><summary>Условия выбранного предложения</summary><p class="qa-text">${esc(d.description || 'Подробности уточняются в переписке')}</p></details><div class="row"><button class="btn ghost" data-on-click="openChat('${d.offer_id}')">Переписка</button><button class="mini-link" data-on-click="openDealScheduleV32('${id}')">Предложить дату (необязательно)</button></div>`;
   } catch {
     if (target.isConnected && accountCurrentV29(stamp))
       target.innerHTML = '<p class="small">Не удалось загрузить сводку передачи. Этапы сделки остаются доступны.</p>';
@@ -364,7 +364,7 @@ async function openRenewOfferV55(id) {
   enterViewV50('renew-offer:' + id, () => openRenewOfferV55(id));
   modal({
     title: 'Подтвердить прежнюю цену',
-    body: `<p class="small muted">Сумма и условия предложения сохраняются. Новый срок относится только к ещё не выбранному предложению.</p><form onsubmit="renewOfferV55(event,'${id}')"><label class="fieldlabel">Новый срок цены<input name="valid_until" type="datetime-local" class="field" required value="${localDateTimeV55(new Date(Date.now() + 7 * 86400000).toISOString())}"></label><label><input type="checkbox" required> Подтверждаю прежнюю цену и условия</label><button type="submit" class="btn block">Подтвердить цену</button><p role="alert"></p></form>`
+    body: `<p class="small muted">Сумма и условия предложения сохраняются. Новый срок относится только к ещё не выбранному предложению.</p><form data-on-submit="renewOfferV55(event,'${id}')"><label class="fieldlabel">Новый срок цены<input name="valid_until" type="datetime-local" class="field" required value="${localDateTimeV55(new Date(Date.now() + 7 * 86400000).toISOString())}"></label><label><input type="checkbox" required> Подтверждаю прежнюю цену и условия</label><button type="submit" class="btn block">Подтвердить цену</button><p role="alert"></p></form>`
   });
 }
 async function renewOfferV55(e, id) {

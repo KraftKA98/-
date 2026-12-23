@@ -19,7 +19,7 @@ function published153(row) {
     `<section class="panel153" role="status"><b>${current ? 'Желание в каталоге' : 'Желание сохранено'}</b>
  ${current ? steps153(['Публикация', 'Отклики', 'Выбор', 'Сделка'], hasReply ? 2 : 1) : ''}
  <p class="small">${current ? (hasReply ? 'Уже есть ответы. Сравни условия ниже.' : 'Ждём продавцов. О новых предложениях сообщим в уведомлениях.') : 'Проверь статус и срок актуальности перед показом в каталоге.'}</p>
- <button class="mini-link" type="button" onclick="openRequestEditor('${row.id}')">Уточнить желание</button></section>`
+ <button class="mini-link" type="button" data-on-click="openRequestEditor('${row.id}')">Уточнить желание</button></section>`
   );
 }
 function dealProgress153(s) {
@@ -48,12 +48,12 @@ function dealProgress153(s) {
             : 'Продавец';
   return `<div class="panel153"><b>${esc(dealStageLabels[s.stage])}</b>${steps153(['Выбор', 'Условия', s.service ? 'Работа' : 'Подготовка', s.service ? 'Результат' : 'Отправка', 'Получение', 'Итог'], order.indexOf(stage))}
  ${actor ? '<p class="small">Следующий шаг · ' + actor + '</p>' : ''}
- <div class="actions153">${s.request_id ? `<button class="btn ghost" data-id="${esc(s.request_id)}" onclick="showRequest(this.dataset.id)">Желание</button>` : ''}
- ${s.offer_id ? `<button class="btn ghost" data-id="${esc(s.offer_id)}" onclick="openChat(this.dataset.id)">Чат</button>` : ''}</div></div>`;
+ <div class="actions153">${s.request_id ? `<button class="btn ghost" data-id="${esc(s.request_id)}" data-on-click="showRequest(this.dataset.id)">Желание</button>` : ''}
+ ${s.offer_id ? `<button class="btn ghost" data-id="${esc(s.offer_id)}" data-on-click="openChat(this.dataset.id)">Чат</button>` : ''}</div></div>`;
 }
 function roles153(id, seller) {
   if (!/^[a-f0-9-]{36}$/i.test(id)) return '';
-  return `<div class="actions153"><button class="btn ${seller ? 'ghost' : ''}" aria-pressed="${!seller}" onclick="openBuyerReputation('${id}')">Покупатель</button><button class="btn ${seller ? '' : 'ghost'}" aria-pressed="${seller}" onclick="showSeller('${id}')">Продавец</button></div>`;
+  return `<div class="actions153"><button class="btn ${seller ? 'ghost' : ''}" aria-pressed="${!seller}" data-on-click="openBuyerReputation('${id}')">Покупатель</button><button class="btn ${seller ? '' : 'ghost'}" aria-pressed="${seller}" data-on-click="showSeller('${id}')">Продавец</button></div>`;
 }
 /* 164.3.77 (аудит, п. 007): блоки, в которых новичку нечего показать, появляются вместе с содержимым: достижения — после первого
    желания, предложения или сделки, напоминание о сделке (journey-v59.js) — после первой сделки. Пока данные не загружены, ничего не прячем. */
@@ -65,7 +65,7 @@ const started164 = () =>
   offers.some(o => o.seller_id === user.id) ||
   ownDeals164();
 const awardsPanel164 =
-  '<details class="panel153" data-section153="awards" ontoggle="if(this.open)progress153(this.lastElementChild)"><summary>Мои достижения</summary><div></div></details>';
+  '<details class="panel153" data-section153="awards" data-on-toggle="if(this.open)progress153(this.lastElementChild)"><summary>Мои достижения</summary><div></div></details>';
 let awardsKnown164 = '',
   awardsAsked164 = '';
 const awards164 = () => {
@@ -86,7 +86,7 @@ const awards164 = () => {
 };
 function account153() {
   if (!user) return '';
-  return `${workspace.account()}${awards164()}<details class="panel153" data-section153="consent" ontoggle="if(this.open)showConsent153(this.lastElementChild)"><summary>Диагностика и согласие</summary><div></div></details>${docs164()}${motion164()}`;
+  return `${workspace.account()}${awards164()}<details class="panel153" data-section153="consent" data-on-toggle="if(this.open)showConsent153(this.lastElementChild)"><summary>Диагностика и согласие</summary><div></div></details>${docs164()}${motion164()}`;
 }
 /* 164: профиль → «Документы и правила»; список — ленивым модулем docs-v164.js при первом раскрытии.
    При перерисовке профиля renderProfile сам раскрывает панель снова — список уже в ней (или придёт в новую). */
@@ -152,7 +152,7 @@ async function progress153(host) {
   } catch {
     if (host.isConnected && actor === user?.id)
       host.innerHTML =
-        '<p>Не удалось получить данные.</p><button class="btn ghost" onclick="progress153(this.parentElement)">Повторить</button>';
+        '<p>Не удалось получить данные.</p><button class="btn ghost" data-on-click="progress153(this.parentElement)">Повторить</button>';
   }
 }
 // One listener until a chat is opened, then the multi-reply module owns its lifecycle.

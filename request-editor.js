@@ -32,7 +32,7 @@ function requestPhotosMarkup(request, cover = false) {
       ? '<div class="empty-cover-v56" aria-label="Объявление без фотографии"><span aria-hidden="true">▧</span>Без фото</div>'
       : '';
   if (cover)
-    return `<div class="request-cover"><img data-request-photo="${esc(paths[0])}" loading="lazy" alt="Фото к желанию" hidden><span class="chip">📷 ${paths.length}</span><button type="button" class="photo-retry-v51 btn ghost" aria-label="Повторить загрузку фото" onclick="retryRequestPhotoV51(this)" hidden>Повторить фото</button></div>`;
+    return `<div class="request-cover"><img data-request-photo="${esc(paths[0])}" loading="lazy" alt="Фото к желанию" hidden><span class="chip">📷 ${paths.length}</span><button type="button" class="photo-retry-v51 btn ghost" aria-label="Повторить загрузку фото" data-on-click="retryRequestPhotoV51(this)" hidden>Повторить фото</button></div>`;
   return `<div class="request-photo-gallery">${paths.map(path => `<a data-request-photo-link="${esc(path)}" target="_blank" rel="noopener" hidden><img data-request-photo="${esc(path)}" loading="lazy" alt="Фото к желанию" hidden></a>`).join('')}</div>`;
 }
 function queueRequestPhotos() {
@@ -86,7 +86,7 @@ function queueRequestPhotos() {
     .catch(() => {});
 }
 function requestPhotoEditorMarkup() {
-  return `<section class="fieldset photo-ask-v81"><span class="fieldlabel">Фото-пример желания</span><p class="photo-ask-lead-v81">Добавь фото или скриншот похожей вещи — продавцу проще понять, что ты ищешь. Без фото на карточке будет рисунок по смыслу.</p><p class="small muted">До 5 фотографий. JPEG, PNG или WebP; большие снимки сожмём сами.</p><label class="btn ghost request-photo-add">＋ Добавить фото или скриншот<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request-photos onchange="addRequestPhotos(this)"></label><div id="requestPhotoDraft" class="request-photo-draft"></div><div id="requestEditorError" class="notice" role="alert" hidden></div></section>`;
+  return `<section class="fieldset photo-ask-v81"><span class="fieldlabel">Фото-пример желания</span><p class="photo-ask-lead-v81">Добавь фото или скриншот похожей вещи — продавцу проще понять, что ты ищешь. Без фото на карточке будет рисунок по смыслу.</p><p class="small muted">До 5 фотографий. JPEG, PNG или WebP; большие снимки сожмём сами.</p><label class="btn ghost request-photo-add">＋ Добавить фото или скриншот<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request-photos data-on-change="addRequestPhotos(this)"></label><div id="requestPhotoDraft" class="request-photo-draft"></div><div id="requestEditorError" class="notice" role="alert" hidden></div></section>`;
 }
 function renderRequestPhotoDraft() {
   const host = $('requestPhotoDraft'),
@@ -98,13 +98,13 @@ function renderRequestPhotoDraft() {
       : state.keep
           .map(
             (path, i) =>
-              `<div class="request-photo-item"><img data-request-photo="${esc(path)}" alt="Прикреплённое фото" hidden><button type="button" class="request-photo-remove" aria-label="Убрать фото ${i + 1}" onclick="removeRequestPhoto('keep',${i})">×</button></div>`
+              `<div class="request-photo-item"><img data-request-photo="${esc(path)}" alt="Прикреплённое фото" hidden><button type="button" class="request-photo-remove" aria-label="Убрать фото ${i + 1}" data-on-click="removeRequestPhoto('keep',${i})">×</button></div>`
           )
           .join('') +
         state.files
           .map(
             (item, i) =>
-              `<div class="request-photo-item"><img src="${esc(item.url)}" alt="Новое фото ${i + 1}"><button type="button" class="request-photo-remove" aria-label="Убрать новое фото ${i + 1}" onclick="removeRequestPhoto('new',${i})">×</button></div>`
+              `<div class="request-photo-item"><img src="${esc(item.url)}" alt="Новое фото ${i + 1}"><button type="button" class="request-photo-remove" aria-label="Убрать новое фото ${i + 1}" data-on-click="removeRequestPhoto('new',${i})">×</button></div>`
           )
           .join('');
   gimmiDrafts.save('wish');

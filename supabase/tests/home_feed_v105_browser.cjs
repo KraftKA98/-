@@ -56,7 +56,7 @@ async function visit(browser, { desktop, slow, photos }) {
       await page.evaluate(wish => showRequest(wish), id).catch(() => {});
       await page.waitForTimeout(800);
       let gallery = await page.locator('.overlay.show .request-photo-gallery').count();
-      if (!gallery) { await page.evaluate(wish => { const c = document.querySelector(`[data-request-id="${wish}"], [onclick*="${wish}"]`); c?.click(); }, id); await page.waitForTimeout(1200); gallery = await page.locator('.overlay.show .request-photo-gallery').count(); }
+      if (!gallery) { await page.evaluate(wish => { const c = document.querySelector(`[data-request-id="${wish}"], [data-on-click*="${wish}"]`); c?.click(); }, id); await page.waitForTimeout(1200); gallery = await page.locator('.overlay.show .request-photo-gallery').count(); }
       if (!gallery) { check(`${tag}: карточка желания с фото открылась`, false, id); await ctx.close(); continue; }
       const text = () => page.evaluate(() => { const g = document.querySelector('.overlay.show .request-photo-gallery'); return { before: getComputedStyle(g, '::before').content, retry: !!g.querySelector('.photo-retry-gallery-v51'), shown: [...g.querySelectorAll('a')].filter(a => !a.hidden).length }; });
       const first = await text();

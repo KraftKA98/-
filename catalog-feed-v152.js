@@ -237,7 +237,7 @@
   }
   /* Одна строка действий: главное действие, «Хочу то же» и «⋯» с остальным (напомнить, поделиться, скрыть). */
   const item = (icon, label, onclick, extra = '') =>
-    `<button type="button" class="wmi-v152" role="menuitem" onclick="${onclick}"${extra}>${ic(icon)}<span>${label}</span></button>`;
+    `<button type="button" class="wmi-v152" role="menuitem" data-on-click="${onclick}"${extra}>${ic(icon)}<span>${label}</span></button>`;
   const more = items =>
     `<details class="wmore-v152"><summary class="btn ghost" aria-label="Ещё действия" title="Ещё действия">${ic('dots')}</summary><div class="wmenu-v152" role="menu">${items.join('')}</div></details>`;
   const label = text => `<span class="t-v152">${text}</span>`;
@@ -246,14 +246,14 @@
       id = h(r.id);
     const share = typeof shareWish === 'function' ? item('share', 'Поделиться', `shareWish('${id}')`) : '';
     if (mine)
-      return `<div class="wacts-v152"><button type="button" class="btn primary-v152" onclick="showRequest('${id}')">${label('Открыть желание')}</button>${share ? more([share]) : ''}</div>`;
+      return `<div class="wacts-v152"><button type="button" class="btn primary-v152" data-on-click="showRequest('${id}')">${label('Открыть желание')}</button>${share ? more([share]) : ''}</div>`;
     const open = r.status === 'open' && !r.is_hidden && (typeof requestIsCurrent !== 'function' || requestIsCurrent(r));
     const offered = signedIn() && typeof myOfferForRequest === 'function' && !!myOfferForRequest(r.id);
     const first = !open
-      ? `<button type="button" class="btn ghost" onclick="showRequest('${id}')">${label('Подробнее')}</button>`
+      ? `<button type="button" class="btn ghost" data-on-click="showRequest('${id}')">${label('Подробнее')}</button>`
       : offered
-        ? `<button type="button" class="btn ghost primary-v152" onclick="showRequest('${id}')">${label('Моё предложение')}</button>`
-        : `<button type="button" class="btn primary-v152" onclick="${signedIn() && typeof quickV149 === 'function' ? 'quickV149' : 'openOffer'}('${id}')">${label('Предложить')}</button>`;
+        ? `<button type="button" class="btn ghost primary-v152" data-on-click="showRequest('${id}')">${label('Моё предложение')}</button>`
+        : `<button type="button" class="btn primary-v152" data-on-click="${signedIn() && typeof quickV149 === 'function' ? 'quickV149' : 'openOffer'}('${id}')">${label('Предложить')}</button>`;
     const later =
       open && !offered && signedIn() && typeof laterV149 === 'function'
         ? item('clock', 'Напомнить позже', `laterV149('${id}')`)
@@ -280,7 +280,7 @@
   function heart(r) {
     const saved = typeof favorites !== 'undefined' && favorites.has?.(r.id),
       id = h(r.id);
-    return `<button type="button" class="wfav-v152${saved ? ' is-saved' : ''}" data-favorite-kind-v45="wish" data-favorite-id-v45="${id}" aria-pressed="${!!saved}" aria-label="${saved ? 'Убрать из избранного' : 'В избранное'}" title="${saved ? 'Убрать из избранного' : 'В избранное'}" onclick="toggleFavoriteFromFeed('${id}')"><span aria-hidden="true">${saved ? '♥' : '♡'}</span></button>`;
+    return `<button type="button" class="wfav-v152${saved ? ' is-saved' : ''}" data-favorite-kind-v45="wish" data-favorite-id-v45="${id}" aria-pressed="${!!saved}" aria-label="${saved ? 'Убрать из избранного' : 'В избранное'}" title="${saved ? 'Убрать из избранного' : 'В избранное'}" data-on-click="toggleFavoriteFromFeed('${id}')"><span aria-hidden="true">${saved ? '♥' : '♡'}</span></button>`;
   }
   function cardV152(r) {
     const id = h(r.id),
@@ -297,9 +297,9 @@
       `<article class="card wish-card wcard-v152 g-wish g-wish--row" data-wish-id="${id}" data-category="${h(r.category || '')}">` +
       /* 152.7: категория и город — полностью, без многоточий; статус справа (при нехватке места — целиком ниже). */
       `<div class="wish-top wtop-v152"><span class="pill-v152">${h(r.category || 'Другое')}</span>${mine ? '<span class="chip">Моё</span>' : ''}${status ? `<span class="chip">${h(status)}</span>` : ''}</div>` +
-      `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" onclick="showRequest('${id}')">${h(r.title)}</button></h3>` +
+      `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" data-on-click="showRequest('${id}')">${h(r.title)}</button></h3>` +
       `<p class="wloc-v152"><span class="where-v152"><svg class="pin-v152" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>${h(r.city || 'Город не указан')}</span><span class="ago-v152"><svg class="clock-v152" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${h(ago(r.created_at))}</span></p>` +
-      `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b></div><div class="price-tools153">${heart(r)}${signedIn() ? `<button type="button" aria-label="Поделиться" onclick="shareWish('${id}')">${ic('share')}</button>` : ''}</div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div></div>` +
+      `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b></div><div class="price-tools153">${heart(r)}${signedIn() ? `<button type="button" aria-label="Поделиться" data-on-click="shareWish('${id}')">${ic('share')}</button>` : ''}</div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div></div>` +
       `<div class="wphoto-v152">${typeof requestPhotosMarkup === 'function' ? requestPhotosMarkup(r, true) : ''}</div></div>` +
       (tags ? `<div class="wtags-v152">${tags}</div>` : '') +
       (html => `<div data-wdyn-v152="${id}" data-sig="${hash(html)}">${html}</div>`)(dyn(r)) +
@@ -312,7 +312,7 @@
   gimmiCore.hooks.on(
     'offer:opened',
     ({ id }) => {
-      const form = document.querySelector('#modal form[onsubmit*="sendOffer"]'),
+      const form = document.querySelector('#modal form[data-on-submit*="sendOffer"]'),
         x = info(id);
       if (!form || !x || sellerView() || form.querySelector('.wqueue-v164')) return;
       const p = document.createElement('p');

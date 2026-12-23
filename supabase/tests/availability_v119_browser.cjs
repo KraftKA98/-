@@ -33,7 +33,7 @@ const ru = (from, to) => { const [ay, am, ad] = from.split('-').map(Number); if 
 const row = offer => one(`select status || '|' || coalesce(expected_from::text, '') || '|' || coalesce(expected_to::text, '') || '|' || coalesce(note, '') || '|' || revision || '|' || term_revision from gimi_v119_private.availability where offer_id = ${q(offer)}`);
 const notices = (who, title, offer) => count('public.notifications', `recipient_id = ${q(who.id)} and title = ${q(title)} and offer_id = ${q(offer)}`);
 const openWish = async (page, id, wait = 2200) => { await page.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, id); await page.waitForTimeout(wait); };
-const reload = async page => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(1800); };
+const reload = async page => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await S.settle(page, 1800, 500); };
 const blockOf = offer => `${M} :is(#requestOffers, .g-room-card) [data-offer-id="${offer}"] [data-avail-v119]`;
 const waitState = (page, offer, state) => page.waitForFunction(([sel, st]) => { const el = document.querySelector(sel); return el && !el.hidden && el.dataset.state === st && !el.hasAttribute('aria-busy'); }, [blockOf(offer), state], { timeout: 9000 }).then(() => true).catch(() => false);
 const fits = page => page.evaluate(() => { const m = document.querySelector('.overlay.show .modal'), wide = [...document.querySelectorAll('[data-avail-v119], [data-avail-v119] button, [data-avail-editor-v119], [data-avail-form-block-v119], [data-avail-form-block-v119] input, .avail-compare-v119, .avail-select-v119, .avail-history-v119')].filter(e => e.offsetParent !== null && ((e.tagName !== 'INPUT' && e.scrollWidth > e.clientWidth + 1) || e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1 || (e.parentElement && e.getBoundingClientRect().right > e.parentElement.getBoundingClientRect().right + 1))).map(e => (e.className || e.tagName) + ':' + (e.innerText || '').slice(0, 30)); return { width: innerWidth, page: document.documentElement.scrollWidth <= innerWidth + 1, modal: !m || m.scrollWidth <= m.clientWidth + 1, wide }; });
@@ -52,7 +52,7 @@ const fillOffer = async (page, price, text) => {
   }
 };
 /* Условия предложения (наличие, доставка, гарантия) свёрнуты: раскрываем, как это делает продавец. */
-const openOfferForm = async (page, wish) => { await openWish(page, wish); await press(page, M + ' [onclick*="openOffer"]', 1400); await press(page, form + ' details.terms-fold-v87 > summary', 400); };
+const openOfferForm = async (page, wish) => { await openWish(page, wish); await press(page, M + ' [data-on-click*="openOffer"]', 1400); await press(page, form + ' details.terms-fold-v87 > summary', 400); };
 
 /* ====================== 1. Полный путь: продавец → покупатель → изменение срока → поступление ====================== */
 async function flow(browser, mode) {
@@ -134,10 +134,10 @@ async function flow(browser, mode) {
   text = await blockText(b, blk);
   check(`${tag}: продавец видит своё предложение с ответом покупателя и действиями`, /Покупатель готов ждать/.test(text) && /Это не выбор продавца/.test(text) && await b.locator(blk + ' [data-avail-act=edit]').isVisible() && await b.locator(blk + ' [data-avail-act=arrived]').isVisible() && !await b.locator(blk + ' [data-avail-act=wait]').count(), text);
   await shotOf(b, blk, pre + '-04-seller-card');
-  await b.evaluate(() => { closeModal(); return openNotifications(); }); await b.waitForTimeout(1600);
+  await b.evaluate(() => { closeModal(); return openNotifications(); }); await S.settle(b, 1600, 500);
   await b.evaluate(() => document.querySelectorAll('#modal details').forEach(d => { d.open = true; }));
-  check(`${tag}: уведомление продавцу об ответе ведёт к предложению`, await b.locator(M + ' [onclick*="gimiAvailOpenV119"]').count() === 1 && /Открыть предложение/.test(await blockText(b, M + ' [onclick*="gimiAvailOpenV119"]')), (await modalText(b)).slice(0, 400));
-  await press(b, M + ' [onclick*="gimiAvailOpenV119"]', 2800);
+  check(`${tag}: уведомление продавцу об ответе ведёт к предложению`, await b.locator(M + ' [data-on-click*="gimiAvailOpenV119"]').count() === 1 && /Открыть предложение/.test(await blockText(b, M + ' [data-on-click*="gimiAvailOpenV119"]')), (await modalText(b)).slice(0, 400));
+  await press(b, M + ' [data-on-click*="gimiAvailOpenV119"]', 2800);
   check(`${tag}: по кнопке из уведомления открыто желание с этим предложением, уведомление прочитано`, await b.locator(blk).isVisible() && count('public.notifications', `recipient_id = ${q(seller.id)} and offer_id = ${q(offer)} and title = 'Покупатель готов ждать' and read_at is not null`) === 1, { visible: await b.locator(blk).count(), errors: B.errors.slice(-3) });
   await waitState(b, offer, 'expected');
   await press(b, blk + ' [data-avail-act=edit]', 900);
@@ -153,7 +153,7 @@ async function flow(browser, mode) {
   check(`${tag}: потерянный ответ при сохранении — окно осталось, названа причина`, await b.locator(ed).count() > 0 && /Нет связи с сервером/.test(await blockText(b, ed + ' [data-avail-error-v119]')), await blockText(b, ed + ' [data-avail-error-v119]'));
   await press(b, ed + ' [type=submit]', 1800);
   const afterRetry = (await b.locator(ed).count()) ? await blockText(b, ed + ' [data-avail-error-v119]') : '';
-  if (await b.locator(ed).count()) { /* сервер уже сохранил: окно сообщает, что данные изменились, и подгружает свежие */ await b.waitForTimeout(900); await press(b, ed + ' [type=submit]', 1800); }
+  if (await b.locator(ed).count()) { /* сервер уже сохранил: окно сообщает, что данные изменились, и подгружает свежие */ await S.settle(b, 900); await press(b, ed + ' [type=submit]', 1800); }
   check(`${tag}: срок изменён один раз (одна новая версия, одно уведомление покупателю)`, row(offer) === `expected|${from2}||${note1}|2|2` && notices(buyer, 'Продавец изменил срок поступления', offer) === 1 && count('gimi_v119_private.availability_history', `offer_id = ${q(offer)}`) === 2, { row: row(offer), afterRetry, n: notices(buyer, 'Продавец изменил срок поступления', offer) });
   check(`${tag}: после сохранения продавец вернулся к желанию, блок обновлён`, await b.locator(blk).isVisible() && (await blockText(b, blk)).includes(ru(from2)) && /Ждём подтверждения покупателя/.test(await blockText(b, blk)), await blockText(b, blk));
   check(`${tag}: появилась ссылка «История наличия»`, await b.locator(blk + ' [data-avail-act=history]').isVisible());
@@ -162,16 +162,16 @@ async function flow(browser, mode) {
   check(`${tag}: история показывает прежний и новый срок и поясняет время`, hist.includes(ru(from1, to1)) && hist.includes(ru(from2)) && /Изменён срок или наличие/.test(hist) && /Указано наличие/.test(hist) && /по часовому поясу (вашего|твоего) устройства/.test(hist), hist);
   await shotOf(b, M + ' .avail-history-v119', pre + '-06-history');
   check(`${tag}: окно истории помещается по ширине`, fitOk(await fits(b)), await fits(b));
-  await b.evaluate(() => arrowBackV50()); await b.waitForTimeout(1200);
+  await b.evaluate(() => arrowBackV50()); await S.settle(b, 1200, 500);
   check(`${tag}: «Назад» из истории возвращает к желанию`, await b.locator(blk).isVisible(), (await modalText(b)).slice(0, 200));
 
   console.log('  — покупатель: срок изменился после «Готов ждать»');
   await reload(a);
-  await a.evaluate(() => openNotifications()); await a.waitForTimeout(1600);
+  await a.evaluate(() => openNotifications()); await S.settle(a, 1600, 500);
   await a.evaluate(() => document.querySelectorAll('#modal details').forEach(d => { d.open = true; }));
   const noteText = await modalText(a);
-  check(`${tag}: покупатель получил одно уведомление об изменении срока с прежним и новым значением`, await a.locator(M + ' [onclick*="gimiAvailOpenV119"]').count() === 1 && /Продавец изменил срок поступления/.test(noteText) && noteText.includes(ru(from2)), noteText.slice(0, 500));
-  await press(a, M + ' [onclick*="gimiAvailOpenV119"]', 3000); await waitState(a, offer, 'expected');
+  check(`${tag}: покупатель получил одно уведомление об изменении срока с прежним и новым значением`, await a.locator(M + ' [data-on-click*="gimiAvailOpenV119"]').count() === 1 && /Продавец изменил срок поступления/.test(noteText) && noteText.includes(ru(from2)), noteText.slice(0, 500));
+  await press(a, M + ' [data-on-click*="gimiAvailOpenV119"]', 3000); await waitState(a, offer, 'expected');
   text = await blockText(a, blk);
   check(`${tag}: по уведомлению открыто предложение; показано «было → стало» и просьба подтвердить`, text.includes('Продавец изменил срок') && text.includes(`Было: ${ru(from1, to1)} → стало: ${ru(from2)}`) && /Подтверди(те)?, что ждать по-прежнему удобно/.test(text) && /Подтверждаю: готов ждать/.test(text), text);
   await shotOf(a, blk, pre + '-07-buyer-changed');
@@ -223,9 +223,9 @@ async function flow(browser, mode) {
   check(`${tag}: над таблицей — короткая сводка наличия с пояснением про поступление и доставку`, cmpBox.includes('Сейчас нет, ожидается') && /срок, когда товар появится у продавца, а не срок доставки (вам|тебе)/.test(cmpBox), cmpBox);
   await shotOf(a, M + ' .avail-compare-v119', pre + '-09-compare');
   check(`${tag}: сводка наличия в сравнении помещается по ширине`, fitOk(await fits(a)), await fits(a));
-  await a.evaluate(() => arrowBackV50()); await a.waitForTimeout(1200);
+  await a.evaluate(() => arrowBackV50()); await S.settle(a, 1200, 500);
   check(`${tag}: «Назад» из сравнения возвращает к желанию`, (await unfold(a, blk), await a.locator(blk).isVisible()), (await modalText(a)).slice(0, 200));
-  await a.evaluate(id => openSelectionV58(id), offer); await a.waitForTimeout(1100);
+  await a.evaluate(id => openSelectionV58(id), offer); await S.settle(a, 1100);
   const selText = await blockText(a, M + ' .avail-select-v119');
   check(`${tag}: в сводке перед выбором сказано, что товара сейчас нет, и назван предполагаемый срок`, /Товара сейчас нет/.test(selText) && selText.includes(ru(from2, day(27))) && /Выбирая продавца, (вы соглашаетесь|ты соглашаешься) ждать поступления/.test(selText) && /срок доставки (вам|тебе) считается отдельно/.test(selText), selText || (await modalText(a)).slice(0, 400));
   await shotOf(a, M + ' .avail-select-v119', pre + '-10-selection');
@@ -256,12 +256,12 @@ async function flow(browser, mode) {
   check(`${tag}: посторонний не видит ни чужого предложения, ни его наличия`, !await x.locator(M + ' [data-avail-v119]').count() && (avail(stranger, 'get', { offer_ids: [offerOpen, offer] }).items || []).length === 0 && (avail(stranger, 'get', { request_id: wishOpen }).items || []).length === 0);
   const denied = (who, action, data) => { try { avail(who, action, data); return false; } catch (e) { return e.message; } };
   check(`${tag}: посторонний и второй продавец не могут менять чужое наличие или отвечать за покупателя прямым запросом`, !!denied(stranger, 'set', { offer_id: offerOpen, status: 'in_stock' }) && !!denied(seller2, 'arrived', { offer_id: offer }) && !!denied(stranger, 'answer', { offer_id: offer, answer: 'wait', term_revision: 1 }) && !!denied(seller, 'answer', { offer_id: offer, answer: 'wait', term_revision: 1 }) && !!denied(buyer, 'set', { offer_id: offerOpen, status: 'in_stock' }) && row(offerOpen) === 'to_order||||1|1');
-  const G = await S.openBrowser(browser, { desktop, origin: ORIGIN, context }), g = await G.open('?wish=' + wishOpen); await g.waitForSelector(M, { timeout: 15000 }).catch(() => {}); await g.waitForTimeout(2000);
+  const G = await S.openBrowser(browser, { desktop, origin: ORIGIN, context }), g = await G.open('?wish=' + wishOpen); await g.waitForSelector(M, { timeout: 15000 }).catch(() => {}); await S.settle(g, 2000, 500);
   check(`${tag}: гость не получает данных о наличии и не вызывает функцию`, !await g.locator('[data-avail-v119]').count() && !G.log.includes('RPC gimi_offer_availability_v119') && !!denied(null, 'get', { offer_ids: [offerOpen] }), G.log.filter(l => /v119/.test(l)));
 
   console.log('  — смена аккаунта на одном устройстве');
   const known = await a.evaluate(id => !!gimiAvailabilityV119.state(id), offer);
-  await a.evaluate(() => { closeModal(); return signOut(); }); const rightAfter = await a.evaluate(id => gimiAvailabilityV119.state(id) === null, offer); await a.waitForTimeout(2000);
+  await a.evaluate(() => { closeModal(); return signOut(); }); const rightAfter = await a.evaluate(id => gimiAvailabilityV119.state(id) === null, offer); await S.settle(a, 2000, 500);
   check(`${tag}: сразу после выхода данные о наличии не остаются в памяти страницы`, known && rightAfter && await a.evaluate(id => gimiAvailabilityV119.state(id) === null, offer) && !await a.locator('[data-avail-v119]:not([hidden])').count(), { known, rightAfter });
 
   const all = { A, B, O, X, G };

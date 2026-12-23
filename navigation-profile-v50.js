@@ -192,7 +192,7 @@ function buyerIdentityMarkupV50(r) {
     !r.buyer_id
   )
     return `<div class="buyer-identity-v50">${avatar}<span class="buyer-identity-text-v50"><strong>Покупатель</strong><small>Профиль виден после входа</small></span></div>`;
-  return `<button class="buyer-identity-v50" data-buyer-identity-v50="${r.buyer_id}" onclick="openUserPage('${r.buyer_id}')" aria-label="Открыть профиль покупателя">${avatar}<span class="buyer-identity-text-v50"><strong>Покупатель</strong><small>Загружаем профиль…</small></span><span aria-hidden="true">›</span></button>`;
+  return `<button class="buyer-identity-v50" data-buyer-identity-v50="${r.buyer_id}" data-on-click="openUserPage('${r.buyer_id}')" aria-label="Открыть профиль покупателя">${avatar}<span class="buyer-identity-text-v50"><strong>Покупатель</strong><small>Загружаем профиль…</small></span><span aria-hidden="true">›</span></button>`;
 }
 async function loadBuyerIdentityV50(id, host) {
   if (!id || !host || host.dataset.buyerIdentityV50 !== id) return;

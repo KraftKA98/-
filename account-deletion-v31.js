@@ -11,7 +11,7 @@ function openAccountDeletionV31() {
   if (!requireAuth()) return;
   modal({
     title: '🗑️ Удаление аккаунта',
-    body: `<p class="notice">Удаление необратимо. Будут удалены аккаунт, профиль, желания, отклики, публикации, файлы и связанные с аккаунтом сделки, переписки и групповые покупки. Другие участники также могут потерять связанную историю. Независимые данные других аккаунтов сохранятся.</p><p class="small muted">Процесс продолжится на сервере, даже если ты закроешь сайт. При большом количестве файлов это может занять несколько минут. Отменить подтверждённое удаление нельзя.</p><form onsubmit="submitAccountDeletionV31(event)">${growthField('Текущий пароль', 'password', 'password', 'required autocomplete="current-password" maxlength="256"')}${growthField('Введи слово УДАЛИТЬ', 'confirmation', 'text', 'required autocomplete="off" pattern="УДАЛИТЬ"')}<label class="growth-check"><input type="checkbox" name="understood" required> Понимаю последствия и хочу навсегда удалить аккаунт и связанные данные</label>${growthAlert()}<button class="btn warn block" type="submit">Удалить аккаунт навсегда</button></form><button class="btn ghost block" onclick="closeModal()">Отмена</button>`
+    body: `<p class="notice">Удаление необратимо. Будут удалены аккаунт, профиль, желания, отклики, публикации, файлы и связанные с аккаунтом сделки, переписки и групповые покупки. Другие участники также могут потерять связанную историю. Независимые данные других аккаунтов сохранятся.</p><p class="small muted">Процесс продолжится на сервере, даже если ты закроешь сайт. При большом количестве файлов это может занять несколько минут. Отменить подтверждённое удаление нельзя.</p><form data-on-submit="submitAccountDeletionV31(event)">${growthField('Текущий пароль', 'password', 'password', 'required autocomplete="current-password" maxlength="256"')}${growthField('Введи слово УДАЛИТЬ', 'confirmation', 'text', 'required autocomplete="off" pattern="УДАЛИТЬ"')}<label class="growth-check"><input type="checkbox" name="understood" required> Понимаю последствия и хочу навсегда удалить аккаунт и связанные данные</label>${growthAlert()}<button class="btn warn block" type="submit">Удалить аккаунт навсегда</button></form><button class="btn ghost block" data-on-click="closeModal()">Отмена</button>`
   });
 }
 async function deletionInvokeV31(body) {
@@ -98,7 +98,7 @@ async function pollDeletionV31(host) {
         /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */
       }
       host.innerHTML =
-        '<p class="notice">Аккаунт и связанные данные удалены. Вернуть их через вход или восстановление пароля нельзя.</p><button class="btn block" onclick="closeModal();navigate(\'home\')">На главную</button>';
+        '<p class="notice">Аккаунт и связанные данные удалены. Вернуть их через вход или восстановление пароля нельзя.</p><button class="btn block" data-on-click="closeModal();navigate(\'home\')">На главную</button>';
       return;
     }
     host.innerHTML =

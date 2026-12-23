@@ -33,7 +33,7 @@ const openChatWhenReady = async (page, offer) => {
   }
   return false;
 };
-const settle = async page => { await until(page, () => !!document.querySelector('.overlay.show .modal [data-safe-v143]'), null, 8000); await page.waitForTimeout(600); };
+const settle = async page => { await until(page, () => !!document.querySelector('.overlay.show .modal [data-safe-v143]'), null, 8000); await S.settle(page, 600); };
 
 async function open(browser, who, { width, dark }) {
   const st = await S.openBrowser(browser, { desktop: width > 500, origin: ORIGIN, startAs: who, context: { viewport: { width, height: width > 500 ? 900 : 844 }, deviceScaleFactor: 2, colorScheme: dark ? 'dark' : 'light' } });
@@ -122,7 +122,7 @@ async function round(browser, cfg, n, mod) {
     calm();
     /* Форма пошаговая: «Проверить желание» → шаги → «Подтвердить и опубликовать» (тот же путь, что у человека). */
     for (let i = 0; i < 7; i++) {
-      const state = await b.page.evaluate(() => { const f = document.querySelector('.overlay.show .modal form [name=title]')?.form; if (!f) return 'gone'; if ((document.getElementById('requestEditorError')?.textContent || '').trim()) return 'error'; const btn = [...f.querySelectorAll('[type=submit]')].filter(x => x.offsetParent).pop() || f.querySelector('[type=submit]'); const confirm = document.querySelector('.overlay.show .modal button[onclick^="confirmWishV42"]'); if (confirm && confirm.offsetParent) { confirm.click(); return 'confirm'; } if (btn.disabled) return 'busy'; f.requestSubmit(btn); return 'step'; });
+      const state = await b.page.evaluate(() => { const f = document.querySelector('.overlay.show .modal form [name=title]')?.form; if (!f) return 'gone'; if ((document.getElementById('requestEditorError')?.textContent || '').trim()) return 'error'; const btn = [...f.querySelectorAll('[type=submit]')].filter(x => x.offsetParent).pop() || f.querySelector('[type=submit]'); const confirm = document.querySelector('.overlay.show .modal button[data-on-click^="confirmWishV42"]'); if (confirm && confirm.offsetParent) { confirm.click(); return 'confirm'; } if (btn.disabled) return 'busy'; f.requestSubmit(btn); return 'step'; });
       if (state === 'gone' || state === 'error') break;
       await S.settle(b.page, 1500);
     }
@@ -170,8 +170,8 @@ async function round(browser, cfg, n, mod) {
     await m.page.locator('#adminSafetyV151 [data-sa-view-v151="appeals"]').click();
     const item = `#adminSafetyV151 [data-sa-item-v151]`;
     check('обжалование в очереди с причинами срабатывания', await until(m.page, () => [...document.querySelectorAll('#adminSafetyV151 [data-sa-item-v151]')].some(x => /пистолет/i.test(x.innerText) && /Обжалование/.test(x.innerText)), null, 10000));
-    check('вкладки панели не дублируются', await m.page.evaluate(() => { const t = [...document.querySelectorAll('#adminContent button[onclick^="adminSwitchSection("]')].map(b => b.getAttribute('onclick')); return t.length === new Set(t).size && t.length >= 5; }),
-      await m.page.evaluate(() => [...document.querySelectorAll('#adminContent button[onclick^="adminSwitchSection("]')].map(b => b.textContent.trim())));
+    check('вкладки панели не дублируются', await m.page.evaluate(() => { const t = [...document.querySelectorAll('#adminContent button[data-on-click^="adminSwitchSection("]')].map(b => b.getAttribute('data-on-click')); return t.length === new Set(t).size && t.length >= 5; }),
+      await m.page.evaluate(() => [...document.querySelectorAll('#adminContent button[data-on-click^="adminSwitchSection("]')].map(b => b.textContent.trim())));
     if (n === 3) { await m.page.evaluate(() => document.getElementById('adminSafetyV151')?.scrollIntoView({ block: 'start' })); await m.page.waitForTimeout(300); await shot(m.page, 'admin-safety-1280-light'); }
     const target = m.page.locator(item, { hasText: 'Ищу пистолет для коллекции' }).first();
     await target.locator('.sa-reason-v151').fill('Огнестрельное и похожее на него оружие запрещено, раздел 7');

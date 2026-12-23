@@ -45,7 +45,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('действия повтора зарегистрированы заранее', await p.evaluate(() => !window.demandPageV151 && typeof gimmiCore.actions === 'object'));
     await p.evaluate(id => { deals.push({ id: '00000000-0000-4000-8000-0000000000d1', request_id: id, status: 'completed' }); const b = document.createElement('button'); b.dataset.action = 'deal-repeat-v157'; b.dataset.deal = '00000000-0000-4000-8000-0000000000d1'; b.id = 'dealRepeatProbeV157'; document.body.append(b); }, rid);
     await p.click('#dealRepeatProbeV157');
-    const filled = await p.waitForFunction(() => document.querySelector('#modal form[onsubmit*="createRequest"]')?.elements.title?.value === 'Кофемашина для дома', null, { timeout: 8000 }).then(() => true, () => false);
+    const filled = await p.waitForFunction(() => document.querySelector('#modal form[data-on-submit*="createRequest"]')?.elements.title?.value === 'Кофемашина для дома', null, { timeout: 8000 }).then(() => true, () => false);
     check('«Повторить желание» со страницы сделки открывает заполненную форму', filled, st.errors.slice(-3));
     await p.evaluate(() => { closeModal(); return refreshAll(); });
     await p.evaluate(id => showRequest(id), ids[0]);

@@ -1,6 +1,6 @@
 /* ГИММИ 164.3 (аудит, п. 088): экраны «Сообщества» и соц-профиля — по требованию. Вход — заглушки в social-tools.js. */
 function socialCard(item) {
-  return `<article class="card social-post"><div class="row between"><button class="mini-link" onclick="openSocialProfile('${item.author_id}')">${esc(item.author_name)}</button><span class="small muted">${esc(new Date(item.created_at).toLocaleString('ru-RU'))}</span></div><h3>${esc(item.title)}</h3><p class="small muted">${esc(item.category || '')}${item.city ? ' · ' + esc(item.city) : ''}</p><p class="qa-text">${esc(item.body)}</p>${item.price != null ? `<p class="price">${money(item.price)}</p>` : ''}${item.media_path ? `<div data-social-media="${esc(item.media_path)}">Загрузка вложения…</div>` : ''}${item.kind === 'story' ? '<span class="chip">Stories · 24 часа</span>' : ''}<div class="workspace-actions"><button class="btn ghost" onclick="openSocialDiscussion('${item.kind === 'wish' ? 'wish' : 'post'}','${item.id}')">Реакции и обсуждение · ${Number(item.reactions) || 0}</button>${item.kind === 'wish' ? `<button class="btn ghost" onclick="growthOpenRequest('${item.id}')">Открыть желание</button>` : ''}${item.author_id === user?.id && item.kind !== 'wish' ? `<button class="btn gray" onclick="socialHidePost('${item.id}',this)">Удалить публикацию</button>` : ''}</div></article>`;
+  return `<article class="card social-post"><div class="row between"><button class="mini-link" data-on-click="openSocialProfile('${item.author_id}')">${esc(item.author_name)}</button><span class="small muted">${esc(new Date(item.created_at).toLocaleString('ru-RU'))}</span></div><h3>${esc(item.title)}</h3><p class="small muted">${esc(item.category || '')}${item.city ? ' · ' + esc(item.city) : ''}</p><p class="qa-text">${esc(item.body)}</p>${item.price != null ? `<p class="price">${money(item.price)}</p>` : ''}${item.media_path ? `<div data-social-media="${esc(item.media_path)}">Загрузка вложения…</div>` : ''}${item.kind === 'story' ? '<span class="chip">Stories · 24 часа</span>' : ''}<div class="workspace-actions"><button class="btn ghost" data-on-click="openSocialDiscussion('${item.kind === 'wish' ? 'wish' : 'post'}','${item.id}')">Реакции и обсуждение · ${Number(item.reactions) || 0}</button>${item.kind === 'wish' ? `<button class="btn ghost" data-on-click="growthOpenRequest('${item.id}')">Открыть желание</button>` : ''}${item.author_id === user?.id && item.kind !== 'wish' ? `<button class="btn gray" data-on-click="socialHidePost('${item.id}',this)">Удалить публикацию</button>` : ''}</div></article>`;
 }
 async function loadSocialMedia(host) {
   const actor = user?.id;
@@ -29,11 +29,11 @@ function socialFeedControls() {
   ]
     .map(
       ([value, label]) =>
-        `<button class="btn ${socialFilter.mode === value ? '' : 'ghost'}" onclick="socialFilter.mode='${value}';socialFilter.offset=0;loadSocialFeed()">${label}</button>`
+        `<button class="btn ${socialFilter.mode === value ? '' : 'ghost'}" data-action="social-mode" data-mode="${value}">${label}</button>`
     )
     .join(
       ''
-    )}</div><select class="field" onchange="socialFilter.category=this.value;socialFilter.offset=0;loadSocialFeed()"><option value="">Все интересы</option>${categoryTree.map(([, name]) => `<option ${socialFilter.category === name ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select><div class="workspace-actions"><button class="btn" onclick="openSocialComposer('post')">Написать публикацию</button><button class="btn ghost" onclick="openSocialComposer('story')">Добавить Stories</button><button class="btn ghost" onclick="openSocialComposer('purchase')">Рассказать о покупке</button><button class="btn ghost" onclick="openCommunities()">Сообщества</button><button class="btn ghost" onclick="openSocialSettings()">Профиль и интересы</button></div>`;
+    )}</div><select class="field" data-action-change="social-category"><option value="">Все интересы</option>${categoryTree.map(([, name]) => `<option ${socialFilter.category === name ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select><div class="workspace-actions"><button class="btn" data-on-click="openSocialComposer('post')">Написать публикацию</button><button class="btn ghost" data-on-click="openSocialComposer('story')">Добавить Stories</button><button class="btn ghost" data-on-click="openSocialComposer('purchase')">Рассказать о покупке</button><button class="btn ghost" data-on-click="openCommunities()">Сообщества</button><button class="btn ghost" data-on-click="openSocialSettings()">Профиль и интересы</button></div>`;
 }
 /* Имя с суффиксом: глобальный loadSocialFeed оборачивает launch-v65.js (гостевой экран) — его нельзя переопределять. */
 window.loadSocialFeedImplV164 = async function () {
@@ -55,7 +55,7 @@ window.loadSocialFeedImplV164 = async function () {
       (data.items.length
         ? ''
         : '<p class="empty">Публикаций пока нет. Подпишись на участников или создай первую.</p>') +
-      `<div class="row between"><button class="btn ghost" ${f.offset === 0 ? 'disabled' : ''} onclick="socialFilter.offset=Math.max(0,socialFilter.offset-20);loadSocialFeed()">← Назад</button><span class="small">Всего: ${Number(data.total)}</span><button class="btn ghost" ${f.offset + 20 >= data.total ? 'disabled' : ''} onclick="socialFilter.offset+=20;loadSocialFeed()">Дальше →</button></div>`;
+      `<div class="row between"><button class="btn ghost" ${f.offset === 0 ? 'disabled' : ''} data-action="social-page" data-step="-20">← Назад</button><span class="small">Всего: ${Number(data.total)}</span><button class="btn ghost" ${f.offset + 20 >= data.total ? 'disabled' : ''} data-action="social-page" data-step="20">Дальше →</button></div>`;
     loadSocialMedia(host);
   } catch (e) {
     if (host.sequence === sequence && user?.id === actor)
@@ -67,7 +67,7 @@ async function openSocialProfile(id) {
     'Социальный профиль',
     () => Promise.all([socialRpc('profile', { user_id: id }), socialRpc('feed', { author_id: id, offset: 0 })]),
     ([p, f]) =>
-      `<h3>${esc(p.name)}</h3>${presenceMarkupV41(id)}<span class="chip">${{ buyer: 'Покупатель', seller: 'Продавец', expert: 'Эксперт · указано пользователем' }[p.persona] || 'Участник'}</span><button class="btn ghost" onclick="shareSocialProfile('${id}')">Поделиться профилем</button><p class="small muted">${esc(p.city || 'Город не указан')}</p><p class="qa-text">${esc(p.about || '')}</p><p>Подписчиков: ${Number(p.followers)}</p>${p.is_own ? '<button class="btn ghost" onclick="openSocialSettings()">Настройки профиля</button>' : `<button class="btn" onclick="socialDo(this,'follow_set',{user_id:'${id}',follow:${!p.following}},()=>openSocialProfile('${id}'))">${p.following ? 'Отписаться' : 'Подписаться'}</button>`}<h3>Публичные желания и публикации</h3>${f.items.map(socialCard).join('') || '<p class="empty">Публикаций нет</p>'}`
+      `<h3>${esc(p.name)}</h3>${presenceMarkupV41(id)}<span class="chip">${{ buyer: 'Покупатель', seller: 'Продавец', expert: 'Эксперт · указано пользователем' }[p.persona] || 'Участник'}</span><button class="btn ghost" data-on-click="shareSocialProfile('${id}')">Поделиться профилем</button><p class="small muted">${esc(p.city || 'Город не указан')}</p><p class="qa-text">${esc(p.about || '')}</p><p>Подписчиков: ${Number(p.followers)}</p>${p.is_own ? '<button class="btn ghost" data-on-click="openSocialSettings()">Настройки профиля</button>' : `<button class="btn" data-on-click="socialDo(this,'follow_set',{user_id:'${id}',follow:${!p.following}},()=>openSocialProfile('${id}'))">${p.following ? 'Отписаться' : 'Подписаться'}</button>`}<h3>Публичные желания и публикации</h3>${f.items.map(socialCard).join('') || '<p class="empty">Публикаций нет</p>'}`
   );
   if (view) loadSocialMedia(view.host);
 }
@@ -76,7 +76,7 @@ function openSocialSettings() {
     'Социальный профиль и приватность',
     () => socialRpc('settings'),
     s =>
-      `<p class="notice small">Включение профиля публикует имя, город, описание и выбранные тобой публикации для пользователей ГИММИ Личные сделки, контакты, чаты и список подписок не публикуются.</p><form onsubmit="socialMutate(event,'settings_save',f=>({enabled:f.get('enabled')==='on',presence:f.get('presence')==='on',topics:f.getAll('topic'),persona:f.get('persona')}),()=>{toast('Настройки сохранены');openSocialSettings()})"><label class="growth-check"><input name="enabled" type="checkbox" ${s.enabled ? 'checked' : ''}> Включить социальный профиль</label><label class="growth-check"><input name="presence" type="checkbox" ${s.presence ? 'checked' : ''}> Показывать примерный статус активности</label><p class="small muted">Точное время последней активности отдельно настраивается в разделе «Связь и приватность». По умолчанию оно скрыто.</p><label class="fieldlabel">Роль, указанная мной</label><select class="field" name="persona">${[
+      `<p class="notice small">Включение профиля публикует имя, город, описание и выбранные тобой публикации для пользователей ГИММИ Личные сделки, контакты, чаты и список подписок не публикуются.</p><form data-on-submit="socialMutate(event,'settings_save',f=>({enabled:f.get('enabled')==='on',presence:f.get('presence')==='on',topics:f.getAll('topic'),persona:f.get('persona')}),()=>{toast('Настройки сохранены');openSocialSettings()})"><label class="growth-check"><input name="enabled" type="checkbox" ${s.enabled ? 'checked' : ''}> Включить социальный профиль</label><label class="growth-check"><input name="presence" type="checkbox" ${s.presence ? 'checked' : ''}> Показывать примерный статус активности</label><p class="small muted">Точное время последней активности отдельно настраивается в разделе «Связь и приватность». По умолчанию оно скрыто.</p><label class="fieldlabel">Роль, указанная мной</label><select class="field" name="persona">${[
         ['buyer', 'Покупатель'],
         ['seller', 'Продавец'],
         ['expert', 'Эксперт (без независимой проверки)']
@@ -84,7 +84,7 @@ function openSocialSettings() {
         .map(([v, l]) => `<option value="${v}" ${s.persona === v ? 'selected' : ''}>${l}</option>`)
         .join(
           ''
-        )}</select><h3>Мои интересы</h3><div class="workspace-categories">${categoryTree.map(([, name]) => `<label><input type="checkbox" name="topic" value="${esc(name)}" ${s.topics.includes(name) ? 'checked' : ''}> ${esc(name)}</label>`).join('')}</div>${growthAlert()}<button class="btn block" type="submit">Сохранить приватность</button></form><button class="btn ghost block" onclick="openSocialFollowing()">Мои подписки</button><button class="btn ghost block" onclick="openOwnSocialPosts()">Мои публикации и удаление</button>`
+        )}</select><h3>Мои интересы</h3><div class="workspace-categories">${categoryTree.map(([, name]) => `<label><input type="checkbox" name="topic" value="${esc(name)}" ${s.topics.includes(name) ? 'checked' : ''}> ${esc(name)}</label>`).join('')}</div>${growthAlert()}<button class="btn block" type="submit">Сохранить приватность</button></form><button class="btn ghost block" data-on-click="openSocialFollowing()">Мои подписки</button><button class="btn ghost block" data-on-click="openOwnSocialPosts()">Мои публикации и удаление</button>`
   );
 }
 function openSocialFollowing() {
@@ -95,7 +95,7 @@ function openSocialFollowing() {
       rows
         .map(
           p =>
-            `<article class="card"><b>${p.available ? esc(p.name) : 'Профиль недоступен'}</b>${p.available ? `<button class="btn ghost" onclick="openSocialProfile('${p.target_id}')">Открыть</button>` : ''}<button class="btn gray" onclick="socialDo(this,'follow_set',{user_id:'${p.target_id}',follow:false},()=>openSocialFollowing())">Отписаться</button></article>`
+            `<article class="card"><b>${p.available ? esc(p.name) : 'Профиль недоступен'}</b>${p.available ? `<button class="btn ghost" data-on-click="openSocialProfile('${p.target_id}')">Открыть</button>` : ''}<button class="btn gray" data-on-click="socialDo(this,'follow_set',{user_id:'${p.target_id}',follow:false},()=>openSocialFollowing())">Отписаться</button></article>`
         )
         .join('') || '<p class="empty">Подписок нет</p>'
   );
@@ -108,7 +108,7 @@ function openCommunities() {
       rows
         .map(
           c =>
-            `<article class="card"><b>${esc(c.category)}</b><p class="small muted">Участников: ${Number(c.members)}</p><div class="row"><button class="btn ghost" data-c="${esc(c.category)}" onclick="socialDo(this,'community_set',{category:this.dataset.c,join:${!c.joined}},()=>openCommunities())">${c.joined ? 'Выйти' : 'Вступить'}</button><button class="btn ghost" data-c="${esc(c.category)}" onclick="socialFilter.category=this.dataset.c;socialFilter.offset=0;closeModal();navigate('social')">Лента сообщества</button></div></article>`
+            `<article class="card"><b>${esc(c.category)}</b><p class="small muted">Участников: ${Number(c.members)}</p><div class="row"><button class="btn ghost" data-c="${esc(c.category)}" data-on-click="socialDo(this,'community_set',{category:this.dataset.c,join:${!c.joined}},()=>openCommunities())">${c.joined ? 'Выйти' : 'Вступить'}</button><button class="btn ghost" data-c="${esc(c.category)}" data-action="social-community">Лента сообщества</button></div></article>`
         )
         .join('')
   );
@@ -118,18 +118,18 @@ function openSocialDiscussion(kind, id) {
     'Реакции и комментарии',
     () => socialRpc('target', { kind, id }),
     s =>
-      `<button class="btn ghost" onclick="openSocialProfile('${s.author_id}')">Профиль автора</button><div class="social-modes">${[
+      `<button class="btn ghost" data-on-click="openSocialProfile('${s.author_id}')">Профиль автора</button><div class="social-modes">${[
         ['want', 'Тоже хочу'],
         ['interesting', 'Интересно'],
         ['bought', 'Уже купил']
       ]
         .map(
           ([value, label]) =>
-            `<button class="btn ${s.reaction === value ? '' : 'ghost'}" ${s.own ? 'disabled' : ''} onclick="socialDo(this,'react',{kind:'${kind}',id:'${id}',reaction:${s.reaction === value ? 'null' : `'${value}'`}},()=>openSocialDiscussion('${kind}','${id}'))">${label} · ${Number(s[value])}</button>`
+            `<button class="btn ${s.reaction === value ? '' : 'ghost'}" ${s.own ? 'disabled' : ''} data-on-click="socialDo(this,'react',{kind:'${kind}',id:'${id}',reaction:${s.reaction === value ? 'null' : `'${value}'`}},()=>openSocialDiscussion('${kind}','${id}'))">${label} · ${Number(s[value])}</button>`
         )
         .join(
           ''
-        )}</div><p class="small muted">«Уже купил» — реакция пользователя, а не подтверждение сделки. Телефон и адрес обсуждай в личном чате.</p>${kind === 'wish' ? `<button class="btn ghost" onclick="createSimilarWish('${id}')">Создать собственное «Тоже хочу»</button>` : ''}<h3>Комментарии</h3>${s.comments.map(c => `<article class="card"><button class="mini-link" onclick="openSocialProfile('${c.author_id}')">${esc(c.name)}</button><p class="qa-text">${esc(c.body)}</p>${c.can_hide ? `<button class="mini-link" onclick="socialDo(this,'comment_hide',{id:'${c.id}'},()=>openSocialDiscussion('${kind}','${id}'))">Скрыть</button>` : ''}<button class="mini-link" onclick="openSocialReport('comment','${c.id}')">Пожаловаться</button></article>`).join('') || '<p class="empty">Пока без комментариев</p>'}<form onsubmit="socialMutate(event,'comment_add',f=>({kind:'${kind}',id:'${id}',body:f.get('body')}),()=>openSocialDiscussion('${kind}','${id}'))">${growthField('Публичный комментарий', 'body', 'textarea', 'minlength="2" maxlength="1000" required')}${growthAlert()}<button type="submit" class="btn block">Опубликовать комментарий</button></form><button class="btn gray block" onclick="openSocialReport('${kind}','${id}')">Пожаловаться на публикацию</button>`
+        )}</div><p class="small muted">«Уже купил» — реакция пользователя, а не подтверждение сделки. Телефон и адрес обсуждай в личном чате.</p>${kind === 'wish' ? `<button class="btn ghost" data-on-click="createSimilarWish('${id}')">Создать собственное «Тоже хочу»</button>` : ''}<h3>Комментарии</h3>${s.comments.map(c => `<article class="card"><button class="mini-link" data-on-click="openSocialProfile('${c.author_id}')">${esc(c.name)}</button><p class="qa-text">${esc(c.body)}</p>${c.can_hide ? `<button class="mini-link" data-on-click="socialDo(this,'comment_hide',{id:'${c.id}'},()=>openSocialDiscussion('${kind}','${id}'))">Скрыть</button>` : ''}<button class="mini-link" data-on-click="openSocialReport('comment','${c.id}')">Пожаловаться</button></article>`).join('') || '<p class="empty">Пока без комментариев</p>'}<form data-on-submit="socialMutate(event,'comment_add',f=>({kind:'${kind}',id:'${id}',body:f.get('body')}),()=>openSocialDiscussion('${kind}','${id}'))">${growthField('Публичный комментарий', 'body', 'textarea', 'minlength="2" maxlength="1000" required')}${growthAlert()}<button type="submit" class="btn block">Опубликовать комментарий</button></form><button class="btn gray block" data-on-click="openSocialReport('${kind}','${id}')">Пожаловаться на публикацию</button>`
   );
 }
 async function createSimilarWish(id) {
@@ -158,8 +158,8 @@ function openSocialComposer(kind = 'post') {
       ]),
     ([s, a]) =>
       !s.enabled
-        ? '<p class="notice">Сначала включи социальный профиль.</p><button class="btn" onclick="openSocialSettings()">Настроить профиль</button>'
-        : `<form onsubmit="submitSocialPost(event,'${kind}')"><select class="field" name="category" required><option value="">Сообщество</option>${categoryTree.map(([, name]) => `<option>${esc(name)}</option>`).join('')}</select>${kind === 'purchase' ? `<label class="fieldlabel">Моя завершённая покупка</label><select class="field" name="deal_id" required>${a.items.map(d => `<option value="${d.id}">${esc(d.title)}</option>`).join('')}</select><p class="small muted">Публикуется только твой текст. Цена и детали архива автоматически не раскрываются.</p>` : ''}${growthField('Текст публикации', 'body', 'textarea', 'minlength="4" maxlength="2000" required')}${growthField(kind === 'story' ? 'Фото или короткое видео' : 'Фото или видео (необязательно)', 'media', 'file', `accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" ${kind === 'story' ? 'required' : ''}`)}<p class="small muted">До 20 МБ. Рекомендуемое видео — до 30 секунд. Stories исчезают из ленты через 24 часа. Файл физически не удаляется автоматически.</p><label class="growth-check"><input type="checkbox" required> Публикую этот материал для пользователей ГИММИ Личных данных в нём нет.</label>${growthAlert()}<button class="btn block" type="submit">Опубликовать</button></form>`
+        ? '<p class="notice">Сначала включи социальный профиль.</p><button class="btn" data-on-click="openSocialSettings()">Настроить профиль</button>'
+        : `<form data-on-submit="submitSocialPost(event,'${kind}')"><select class="field" name="category" required><option value="">Сообщество</option>${categoryTree.map(([, name]) => `<option>${esc(name)}</option>`).join('')}</select>${kind === 'purchase' ? `<label class="fieldlabel">Моя завершённая покупка</label><select class="field" name="deal_id" required>${a.items.map(d => `<option value="${d.id}">${esc(d.title)}</option>`).join('')}</select><p class="small muted">Публикуется только твой текст. Цена и детали архива автоматически не раскрываются.</p>` : ''}${growthField('Текст публикации', 'body', 'textarea', 'minlength="4" maxlength="2000" required')}${growthField(kind === 'story' ? 'Фото или короткое видео' : 'Фото или видео (необязательно)', 'media', 'file', `accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" ${kind === 'story' ? 'required' : ''}`)}<p class="small muted">До 20 МБ. Рекомендуемое видео — до 30 секунд. Stories исчезают из ленты через 24 часа. Файл физически не удаляется автоматически.</p><label class="growth-check"><input type="checkbox" required> Публикую этот материал для пользователей ГИММИ Личных данных в нём нет.</label>${growthAlert()}<button class="btn block" type="submit">Опубликовать</button></form>`
   );
 }
 async function submitSocialPost(event, kind) {
@@ -217,7 +217,7 @@ function socialHidePost(id, button) {
 function openSocialReport(kind, id) {
   modal({
     title: 'Жалоба на социальный контент',
-    body: `<form data-workspace-private onsubmit="socialMutate(event,'report',f=>({kind:'${kind}',id:'${id}',reason:f.get('reason')}),()=>{closeModal();toast('Жалоба отправлена')})">${growthField('Причина', 'reason', 'textarea', 'minlength="4" maxlength="500" required')}${growthAlert()}<button class="btn block" type="submit">Отправить модератору</button></form>`
+    body: `<form data-workspace-private data-on-submit="socialMutate(event,'report',f=>({kind:'${kind}',id:'${id}',reason:f.get('reason')}),()=>{closeModal();toast('Жалоба отправлена')})">${growthField('Причина', 'reason', 'textarea', 'minlength="4" maxlength="500" required')}${growthAlert()}<button class="btn block" type="submit">Отправить модератору</button></form>`
   });
 }
 function openSocialModeration() {
@@ -228,7 +228,7 @@ function openSocialModeration() {
       rows
         .map(
           r =>
-            `<article class="card"><p class="qa-text">${esc(r.body || 'Контент недоступен')}</p><p>Жалоба: ${esc(r.reason)}</p><form onsubmit="socialMutate(event,'report_resolve',f=>({id:'${r.id}',hide:f.get('hide')==='on',note:f.get('note')}),()=>openSocialModeration())"><label class="growth-check"><input type="checkbox" name="hide"> Скрыть контент</label>${growthField('Обоснование решения', 'note', 'textarea', 'minlength="10" maxlength="500" required')}${growthAlert()}<button class="btn block" type="submit">Рассмотреть</button></form></article>`
+            `<article class="card"><p class="qa-text">${esc(r.body || 'Контент недоступен')}</p><p>Жалоба: ${esc(r.reason)}</p><form data-on-submit="socialMutate(event,'report_resolve',f=>({id:'${r.id}',hide:f.get('hide')==='on',note:f.get('note')}),()=>openSocialModeration())"><label class="growth-check"><input type="checkbox" name="hide"> Скрыть контент</label>${growthField('Обоснование решения', 'note', 'textarea', 'minlength="10" maxlength="500" required')}${growthAlert()}<button class="btn block" type="submit">Рассмотреть</button></form></article>`
         )
         .join('') || '<p class="empty">Новых жалоб нет</p>'
   );
@@ -242,7 +242,7 @@ function openOwnSocialPosts() {
       rows
         .map(
           p =>
-            `<article class="card"><p class="qa-text">${esc(p.body)}</p><p class="small muted">${p.hidden ? 'Скрыта' : p.expires_at && new Date(p.expires_at) < new Date() ? 'Stories истекла' : 'Опубликована'}</p><button class="btn gray" onclick="socialHidePost('${p.id}',this)">Удалить публикацию и своё вложение</button></article>`
+            `<article class="card"><p class="qa-text">${esc(p.body)}</p><p class="small muted">${p.hidden ? 'Скрыта' : p.expires_at && new Date(p.expires_at) < new Date() ? 'Stories истекла' : 'Опубликована'}</p><button class="btn gray" data-on-click="socialHidePost('${p.id}',this)">Удалить публикацию и своё вложение</button></article>`
         )
         .join('') || '<p class="empty">Публикаций нет</p>'
   );
@@ -260,3 +260,8 @@ async function shareSocialProfile(id) {
   }
 }
 window.socialScreensV164 = true;
+/* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */
+gimmiCore.actions.on('social-mode', el => { socialFilter.mode = el.dataset.mode; socialFilter.offset = 0; loadSocialFeed(); });
+gimmiCore.actions.on('social-category', el => { socialFilter.category = el.value; socialFilter.offset = 0; loadSocialFeed(); });
+gimmiCore.actions.on('social-page', el => { socialFilter.offset = Math.max(0, socialFilter.offset + Number(el.dataset.step)); loadSocialFeed(); });
+gimmiCore.actions.on('social-community', el => { socialFilter.category = el.dataset.c; socialFilter.offset = 0; closeModal(); navigate('social'); });
