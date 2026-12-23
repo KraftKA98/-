@@ -298,7 +298,8 @@
       Посещения короче четырёх секунд могут не попасть в счёт. Владелец и модераторы не считаются. Хранятся только суммы за день: кто именно сделал шаг, узнать нельзя.</p></section>
       ${(d.by_week || []).length ? `<section class="c156-card"><h3>По неделям</h3>${stepTable(d.by_week, 'Неделя', r => day(r.week))}</section>` : ''}
       ${(d.by_source || []).length ? `<section class="c156-card"><h3>По источникам</h3>${stepTable(d.by_source, 'Источник', r => E(r.source))}<p class="c156-note">Источник — первая метка utm_source или сайт, с которого пришли; «direct» — без метки.</p></section>` : ''}
-      ${d.invites ? `<section class="c156-card" aria-label="Приглашения продавцов"><h3>Приглашения продавцов</h3><p>Желаний за период: ${num(d.invites.wishes)}, к ${num(d.invites.invited)} из них звали продавцов (${pct(d.invites.invited, d.invites.wishes)}).</p><p class="c156-note">Ссылок отправлено: ${num(d.invites.sent)} · открыто: ${num(d.invites.opened)} · с ответом: ${num(d.invites.answered)}. Источник таких посещений — invite.</p></section>` : ''}
+      ${d.invites ? `<section class="c156-card" aria-label="Приглашения продавцов"><h3>Приглашения продавцов</h3><p>Желаний за период: ${num(d.invites.wishes)}, к ${num(d.invites.invited)} из них звали продавцов (${pct(d.invites.invited, d.invites.wishes)}).</p>
+      <p class="c156-note">Ссылок отправлено: ${num(d.invites.sent)} · открыто: ${num(d.invites.opened)} · с ответом: ${num(d.invites.answered)}. Источник таких посещений — invite.</p></section>` : ''}
       <section class="c156-card" aria-label="Воронка продавца"><h3>Воронка продавца</h3>${bars([
         ['Регистрации', seller.registered],
         ['Из них продавцы', seller.sellers],

@@ -227,12 +227,13 @@ gimmiCore.actions.on('share-bought-v164', async () => {
 
 // Продавец пришёл по приглашению: отметка «открыта», подсказка над желанием, а после отправки предложения — «ответил».
 const INVITED_V164 = 'gimmi_invited_v164';
+let inviteMemoV164 = null; // хранилище недоступно — помним до закрытия вкладки
 const invitedV164 = () => {
   try {
     const v = JSON.parse(localStorage.getItem(INVITED_V164) || 'null');
     return v && Date.now() - v.at < 7 * 864e5 ? v : null; // регистрация может занять не один заход
   } catch {
-    return null; /* ignore: хранилище недоступно или запись испорчена */
+    return inviteMemoV164;
   }
 };
 const markInviteV164 = async v => {
@@ -251,10 +252,11 @@ window.addEventListener('load', () => {
     id = params.get('wish'),
     code = params.get('invite');
   if (!/^[0-9a-f-]{36}$/i.test(id || '') || !/^[a-z0-9]{12}$/.test(code || '')) return;
+  const invite = { id, code, at: Date.now() };
   try {
-    localStorage.setItem(INVITED_V164, JSON.stringify({ id, code, at: Date.now() }));
+    localStorage.setItem(INVITED_V164, JSON.stringify(invite));
   } catch {
-    /* ignore: без хранилища приглашение просто не отметится */
+    inviteMemoV164 = invite;
   }
 })();
 let inviteSeenV164 = '';
@@ -285,7 +287,8 @@ gimmiCore.hooks.on('offer:sent', async ({ requestId }) => {
   const v = invitedV164();
   if (v?.id !== requestId) return;
   await markInviteV164(v);
-  localStorage.removeItem(INVITED_V164);
+  if (inviteMemoV164) inviteMemoV164 = null;
+  else localStorage.removeItem(INVITED_V164);
 });
 
 // ГИММИ 158 (AUDIT-035): «Пожаловаться» в меню чата и у сообщения собеседника; форма подгружается по нажатию.
