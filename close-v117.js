@@ -73,7 +73,7 @@
           <fieldset class="close-reasons-v117"><legend>${onlyReason ? 'Почему желание закрыто?' : 'Почему закрываете?'} <span class="small muted">— можно не отвечать</span></legend>
             ${REASONS.map(([key, label]) => `<label class="close-reason-v117"><input type="radio" name="reason" value="${key}"${current?.reason === key ? ' checked' : ''}><span>${label}</span></label>`).join('')}
           </fieldset>
-          <label class="close-comment-v117" data-close-comment-v117 hidden><span class="fieldlabel">Комментарий — необязательно</span><textarea class="field" name="comment" maxlength="300" placeholder="Что произошло? Комментарий увидите ты и администрация ГИММИ.">${safe(current?.comment || '')}</textarea></label>
+          <label class="close-comment-v117" data-close-comment-v117 hidden><span class="fieldlabel">Комментарий — необязательно</span><textarea class="field" name="comment" maxlength="300" placeholder="Что произошло? Комментарий увидишь только ты и администрация ГИММИ.">${safe(current?.comment || '')}</textarea></label>
           <div class="close-hint-v117" data-close-hint-v117 hidden></div>
           <p class="small muted">Ответ помогает улучшать ГИММИ. Он не меняет сделки, отзывы и рейтинг. Желание можно открыть снова — история закрытий сохранится.</p>
           <p class="notice" role="alert" data-close-error-v117 hidden></p>
@@ -354,17 +354,7 @@
     host.append(box);
     void loadStats(box);
   }
-  if (typeof loadOwnerAnalytics === 'function') {
-    const base = loadOwnerAnalytics;
-    loadOwnerAnalytics = async function () {
-      const result = await base.apply(this, arguments);
-      try {
-        addStats();
-      } catch (error) {
-        console.warn('close-v117: сводка', error);
-      }
-      return result;
-    };
-  }
-  window.gimiCloseV117 = { openDialog, loadOutcomes };
+  /* 164.3.79: сводку вызывает сам кабинет владельца (admin-tools-v138.js). Раньше модуль дополнял его функцию при
+     запуске, но кабинет загружается по требованию — дополнять было нечего, и сводка не показывалась. */
+  window.gimiCloseV117 = { openDialog, loadOutcomes, addStats };
 })();

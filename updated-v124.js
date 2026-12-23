@@ -731,7 +731,8 @@
     if (!sheet) return out;
     const list = document.getElementById('requestOffers');
     if (list?.isConnected && sheet.contains(list) && list.dataset.requestId === requestId) {
-      for (const host of list.querySelectorAll('[data-upd-v124]')) {
+      /* Открытое предложение «Комната сделки» (161) держит в своём листе, а не в списке: его просмотр тоже считается. */
+      for (const host of sheet.querySelectorAll('#requestOffers [data-upd-v124],.g-room-card [data-upd-v124]')) {
         const card = host.closest('[data-offer-id]');
         if (card)
           out.push([
@@ -909,7 +910,7 @@
       `<p class="upd-head-v124"><span class="upd-chip-v124">${items.length === 1 ? 'Предложение обновлено' : 'Обновлено предложений: ' + items.length}</span></p>` +
       `<button type="button" class="upd-toggle-v124" data-upd-toggle-v124="${safe(key)}" aria-expanded="${open}" aria-controls="${bodyId}" aria-label="Что изменилось: было и стало">Было → Стало</button>` +
       `<div class="upd-body-v124" id="${bodyId}"${open ? '' : ' hidden'}>${items.map(item => `<section class="upd-offer-v124"><h4>${safe(sellerName(offerById(item.offer_id)))}${blank(item.now?.price) ? '' : ' · ' + safe(rub(item.now.price))}${item.changed_at ? ` · <span class="upd-when-v124">изменено ${safe(when(item.changed_at))}</span>` : ''}</h4>${diffMarkup(item.was, item.now)}</section>`).join('')}` +
-      `<p class="upd-note-v124">Отметка снимется, когда ты откроешь предложения и увидите актуальные условия.</p><button type="button" class="btn ghost block" data-upd-open-v124="${safe(requestId)}">Открыть предложения</button></div>`
+      `<p class="upd-note-v124">Отметка снимется, когда ты откроешь предложения и увидишь актуальные условия.</p><button type="button" class="btn ghost block" data-upd-open-v124="${safe(requestId)}">Открыть предложения</button></div>`
     );
   }
   function paintActivity() {
@@ -1060,7 +1061,13 @@
                   .querySelector('#modal #requestOffers [data-upd-v124]:not([hidden])')
                   ?.closest('[data-offer-id]')
               : null;
-          if (card) {
+          /* В «Комнате сделки» карточка спрятана до открытия — показываем строку продавца с пометкой «Обновлено». */
+          const row =
+            card &&
+            card.offsetParent === null &&
+            document.querySelector(`#modal .g-room-row[data-offer="${CSS.escape(card.dataset.offerId)}"]`);
+          if (row) row.scrollIntoView({ block: 'center' });
+          else if (card) {
             card.classList.add('upd-focus-v124');
             card.scrollIntoView({ block: 'start' });
           }

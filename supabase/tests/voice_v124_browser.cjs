@@ -6,7 +6,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), crypto = require('crypto');
 const S = require('./stand.cjs'), { admin, q } = S;
-const PORT = 8431, BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
+const PORT = Number(process.env.PORT || 8431), BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
 const ONLY = (process.env.ONLY || '1,2,3').split(',');
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let passed = 0, failed = 0;
@@ -77,8 +77,11 @@ const view = (page, id) => page.evaluate(sel => {
   const a = c.querySelector(':scope > audio'), t = c.querySelector('[data-voice-tools-v124]'), text = s => (t?.querySelector(s)?.innerText || '').trim(), speed = t?.querySelector('[data-voice-act-v124="speed"]');
   return { audio: !!a, paused: a ? a.paused : null, time: a ? a.currentTime : null, rate: a ? a.playbackRate : null, duration: a ? String(a.duration) : null, src: a ? a.currentSrc || a.src : '', muted: a ? a.muted : null,
     loader: [...c.children].find(n => n.tagName === 'BUTTON' && !n.dataset.voiceActV124)?.innerText || '', tools: !!t, speed: speed && !speed.hidden ? speed.innerText.trim() : '', label: speed?.getAttribute('aria-label') || '',
-    actions: [...(t?.querySelectorAll('.voice-actions-v124 button') || [])].map(b => b.getAttribute('aria-label') || b.innerText.trim()), status: text('[data-voice-part-v124="status"]'), alert: text('[data-voice-part-v124="alert"]'), hint: text('[data-voice-part-v124="hint"]') };
+    actions: [...(t?.querySelectorAll('.voice-actions-v124 button') || [])].map(b => b.getAttribute('aria-label') || b.innerText.trim()), status: text('[data-voice-part-v124="status"]'), alert: text('[data-voice-part-v124="alert"]'), hint: (t?.querySelector('[data-voice-part-v124="hint"]')?.textContent || '').trim() /* с 136 — под значком «i» */ };
 }, cell(id));
+/* С версии 137 запись загружает и включает одна кнопка ▶; прежняя «Загрузить запись» осталась внутри и не видна.
+   Для проверок останавливаем её сразу и возвращаем на начало. */
+const load = async (page, id) => { await press(page, cell(id) + ' [data-voice-act-v124="toggle"]', 200); await until(() => page.evaluate(sel => !!document.querySelector(sel + ' > audio'), cell(id))); await page.waitForTimeout(500); await page.evaluate(sel => { const a = document.querySelector(sel + ' > audio'); if (a) { a.pause(); a.currentTime = 0; } }, cell(id)); await page.waitForTimeout(500); };
 const saved = (page, who) => page.evaluate(key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return 'bad'; } }, 'gimi_voice_v124:' + who.id);
 const audioDo = (page, id, code) => page.evaluate(([sel, code]) => { const a = document.querySelector(sel + ' > audio'); return a ? new Function('a', code)(a) : 'нет плеера'; }, [cell(id), code]);
 const playing = (page, id, from = 0) => until(async () => { const v = await view(page, id); return v?.audio && !v.paused && v.time > from; });
@@ -121,16 +124,16 @@ async function flow(browser, mode) {
   await openChat(a, offer);
   let v = await view(a, A1.id);
   check(`${tag}: прежняя кнопка «Загрузить запись» на месте, плеер не подменён`, /^(▶ )?Загрузить запись · 0:40/.test(v?.loader || '') && !v.audio, v);
-  check(`${tag}: рядом — кнопка скорости «1×» с понятной подписью`, v.speed === '1×' && v.label === 'Скорость воспроизведения: 1×. Нажмите, чтобы включить 1,5×', v);
+  check(`${tag}: рядом — кнопка скорости «1×» с понятной подписью`, v.speed === '1×' && v.label === 'Скорость воспроизведения: 1×. Нажми, чтобы включить 1,5×', v);
   check(`${tag}: без сохранённого места кнопки «Продолжить» и пояснения нет`, v.actions.length === 0 && !v.hint && !v.alert, v);
   check(`${tag}: при открытии переписки ничего не загружается и не играет`, await a.evaluate(() => document.querySelectorAll('.overlay.show audio').length === 0) && store.signs === 0);
-  await press(a, cell(A1.id) + ' > button', 1500);
+  await load(a, A1.id);
   v = await view(a, A1.id);
-  check(`${tag}: после «Загрузить запись» — обычный плеер браузера, сам не запускается`, v.audio && v.paused === true && v.time === 0 && await a.evaluate(sel => document.querySelector(sel + ' > audio').controls === true, cell(A1.id)), v);
+  check(`${tag}: ▶ загружает запись, у неё обычный плеер браузера`, v.audio && v.paused === true && v.time === 0 && await a.evaluate(sel => document.querySelector(sel + ' > audio').controls === true, cell(A1.id)), v);
 
   console.log('  — скорость');
   await press(a, cell(A1.id) + ' [data-voice-act-v124="speed"]', 300); v = await view(a, A1.id);
-  check(`${tag}: нажатие — 1,5×: плеер ускорен, подпись обновлена, фокус на кнопке`, v.speed === '1,5×' && v.rate === 1.5 && v.label === 'Скорость воспроизведения: 1,5×. Нажмите, чтобы включить 2×' && await a.evaluate(sel => document.activeElement === document.querySelector(sel + ' [data-voice-act-v124="speed"]'), cell(A1.id)), v);
+  check(`${tag}: нажатие — 1,5×: плеер ускорен, подпись обновлена, фокус на кнопке`, v.speed === '1,5×' && v.rate === 1.5 && v.label === 'Скорость воспроизведения: 1,5×. Нажми, чтобы включить 2×' && await a.evaluate(sel => document.activeElement === document.querySelector(sel + ' [data-voice-act-v124="speed"]'), cell(A1.id)), v);
   check(`${tag}: скорость одна на все записи переписки`, (await view(a, A2.id)).speed === '1,5×');
   await audioDo(a, A1.id, 'a.play()');
   check(`${tag}: запись играет`, await playing(a, A1.id, 1.2), await view(a, A1.id));
@@ -163,7 +166,7 @@ async function flow(browser, mode) {
   check(`${tag}: «Продолжить»: запись играет с сохранённого места на сохранённой скорости, звук включён`, await playing(a, A1.id, at - 0.2) && (v = await view(a, A1.id)).rate === 1.5 && v.time < at + 8 && v.muted === false && v.actions.length === 0, await view(a, A1.id));
 
   console.log('  — две записи: играет одна, место каждой своё');
-  await press(a, cell(A2.id) + ' > button', 1200); await audioDo(a, A2.id, 'a.play()');
+  await load(a, A2.id); await audioDo(a, A2.id, 'a.play()');
   check(`${tag}: вторая запись заиграла — первая встала на паузу, её место сохранено`, await playing(a, A2.id, 1.3) && (await view(a, A1.id)).paused === true && (await saved(a, buyer)).items[A1.id].t >= at, [await view(a, A1.id), await saved(a, buyer)]);
   await audioDo(a, A2.id, 'a.pause()'); await a.waitForTimeout(300); st = await saved(a, buyer);
   check(`${tag}: у второй записи своё место`, st.items[A2.id]?.t >= 1 && st.items[A2.id].t < 8 && st.items[A1.id].t >= at, st);
@@ -176,7 +179,7 @@ async function flow(browser, mode) {
   await audioDo(a, A2.id, 'a.pause()');
 
   console.log('  — своё сообщение (тёмный фон) и вёрстка');
-  await press(a, cell(MINE.id) + ' > button', 1200); await audioDo(a, MINE.id, 'a.play()'); await playing(a, MINE.id, 1.3); await audioDo(a, MINE.id, 'a.pause()'); await a.waitForTimeout(300);
+  await load(a, MINE.id); await audioDo(a, MINE.id, 'a.play()'); await playing(a, MINE.id, 1.3); await audioDo(a, MINE.id, 'a.pause()'); await a.waitForTimeout(300);
   const c1 = await contrast(a, MINE.id), c2 = await contrast(a, A1.id);
   check(`${tag}: текст и кнопки блока читаются в своём и чужом сообщении (контраст не ниже 4,5)`, Object.values(c1).length >= 2 && [...Object.values(c1), ...Object.values(c2)].every(x => x >= 4.5), [c1, c2]);
   f = await fits(a); check(`${tag}: три записи с плеерами и блоками помещаются по ширине`, fitOk(f), f);
@@ -188,7 +191,7 @@ async function flow(browser, mode) {
   await openChat(a, offer);
   const bad = [await view(a, A1.id), await view(a, A2.id), await view(a, MINE.id)];
   check(`${tag}: не число, отрицательное и время за пределами записи: «Продолжить» не предлагается, скорость обычная`, bad.every(x => x.actions.length === 0 && x.speed === '1×' && !x.alert), bad);
-  await press(a, cell(A2.id) + ' > button', 1200); await audioDo(a, A2.id, 'a.play()');
+  await load(a, A2.id); await audioDo(a, A2.id, 'a.play()');
   check(`${tag}: такая запись начинается с начала`, await playing(a, A2.id, 0.2) && (await view(a, A2.id)).time < 5, await view(a, A2.id));
   await audioDo(a, A2.id, 'a.pause()');
   await a.evaluate(key => localStorage.setItem(key, '{не json'), 'gimi_voice_v124:' + buyer.id);
@@ -196,7 +199,7 @@ async function flow(browser, mode) {
   check(`${tag}: испорченная запись хранилища не ломает переписку`, (await view(a, A1.id))?.speed === '1×' && pageErrs(A).length === 0, pageErrs(A));
 
   console.log('  — другой аккаунт на этом устройстве');
-  await press(a, cell(A1.id) + ' > button', 1200); await audioDo(a, A1.id, 'a.currentTime = 15'); await a.waitForTimeout(500);
+  await load(a, A1.id); await audioDo(a, A1.id, 'a.currentTime = 15'); await a.waitForTimeout(500);
   await press(a, cell(A1.id) + ' [data-voice-act-v124="speed"]', 300);
   await a.evaluate(() => closeModal()); await a.evaluate(() => signOut()); await a.waitForTimeout(1500);
   await a.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), seller.email); await a.waitForTimeout(2600);
@@ -222,7 +225,7 @@ async function edges(browser) {
   await openChat(a, offer);
   await press(a, cell(A1.id) + ' [data-voice-act-v124="speed"]', 300);
   store.hold = true;
-  await press(a, cell(A1.id) + ' > button', 1500); await audioDo(a, A1.id, 'a.play()');
+  await load(a, A1.id); await audioDo(a, A1.id, 'a.play()');
   check('запись играет, пока ссылка действует (загружено только начало файла)', await playing(a, A1.id, 1.5), await view(a, A1.id));
   const src1 = (await view(a, A1.id)).src, t1 = (await view(a, A1.id)).time;
   expire();
@@ -232,7 +235,7 @@ async function edges(browser) {
 
   console.log('  — ссылка истекла на паузе, связи нет');
   store.hold = true;
-  await press(a, cell(A2.id) + ' > button', 1500); await audioDo(a, A2.id, 'a.play()'); await playing(a, A2.id, 1.2); await audioDo(a, A2.id, 'a.pause()'); await a.waitForTimeout(300);
+  await load(a, A2.id); await audioDo(a, A2.id, 'a.play()'); await playing(a, A2.id, 1.2); await audioDo(a, A2.id, 'a.pause()'); await a.waitForTimeout(300);
   const paused = (await view(a, A2.id)).time;
   check('вторая запись поставлена на паузу после начала', paused > 1.2 && paused < 12, paused);
   await audioDo(a, A2.id, 'a.currentTime = 25'); await a.waitForTimeout(300);   /* перемотка за пределы загруженного: эта часть файла ещё не получена */
@@ -255,13 +258,13 @@ async function edges(browser) {
 
   console.log('  — «Загрузить запись» без связи и с удалённым файлом');
   store.sign = 'down';
-  await press(a, cell(A3.id) + ' > button', 1500); v = await view(a, A3.id);
+  await load(a, A3.id); v = await view(a, A3.id);
   check('первая загрузка без связи: прежнее «Повторить загрузку записи» и понятное сообщение', /Повторить загрузку записи/.test(v.loader) && /Не удалось загрузить запись/.test(v.alert) && !v.audio, v);
   store.sign = 'ok';
-  await press(a, cell(A3.id) + ' > button', 1500); await audioDo(a, A3.id, 'a.currentTime = 9'); await a.waitForTimeout(500);
+  await load(a, A3.id); await audioDo(a, A3.id, 'a.currentTime = 9'); await a.waitForTimeout(500);
   check('повтор загрузки сработал, сообщение убрано', (v = await view(a, A3.id)).audio && !v.alert && (await saved(a, buyer)).items[A3.id]?.t > 8.5, v);
   store.hold = true;
-  await press(a, cell(A4.id) + ' > button', 1500); await audioDo(a, A4.id, 'a.play()'); await playing(a, A4.id, 1.3); await audioDo(a, A4.id, 'a.pause()'); await a.waitForTimeout(300);
+  await load(a, A4.id); await audioDo(a, A4.id, 'a.play()'); await playing(a, A4.id, 1.3); await audioDo(a, A4.id, 'a.pause()'); await a.waitForTimeout(300);
   check('у четвёртой записи место сохранено', (await saved(a, buyer)).items[A4.id]?.t >= 1, await saved(a, buyer));
   await audioDo(a, A4.id, 'a.currentTime = 18'); await a.waitForTimeout(300); store.gone.add(A4.name); expire();
   check('файл записи удалён: «Запись недоступна», сохранённое место стёрто, «Продолжить» не предлагается', await until(async () => { const x = await view(a, A4.id); return /Запись недоступна/.test(x.alert) && x.actions.length === 0 && !x.speed; }, 12000) && !(await saved(a, buyer)).items[A4.id], [await view(a, A4.id), await saved(a, buyer)]);
@@ -287,7 +290,7 @@ async function edges(browser) {
   await b.goto(ORIGIN, { waitUntil: 'load' }); await b.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await b.waitForTimeout(1800);
   await openChat(b, offer);
   await press(b, cell(A1.id) + ' [data-voice-act-v124="speed"]', 300);
-  await press(b, cell(A1.id) + ' > button', 1500); await audioDo(b, A1.id, 'a.currentTime = 17'); await b.waitForTimeout(500);
+  await load(b, A1.id); await audioDo(b, A1.id, 'a.currentTime = 17'); await b.waitForTimeout(500);
   v = await view(b, A1.id);
   check('хранилище недоступно: скорость переключается, плеер работает, ошибок нет', v.speed === '1,5×' && v.rate === 1.5 && v.audio && pageErrs(B).length === 0, [v, pageErrs(B)]);
   await b.evaluate(() => closeModal()); await openChat(b, offer); v = await view(b, A1.id);
@@ -319,7 +322,7 @@ async function recorded(browser) {
   if (clip.error || !clip.size) { console.log('  не проверено: записать звук в этом браузере не удалось — ' + (clip.error || 'пустая запись')); await A.ctx.close(); return; }
   const R1 = seedVoice(seller, offer, 8, Buffer.from(clip.base64, 'base64'), 'audio/webm');
   await openChat(a, offer);
-  await press(a, cell(R1.id) + ' > button', 1500); await audioDo(a, R1.id, 'a.play()');
+  await load(a, R1.id); await audioDo(a, R1.id, 'a.play()');
   check(`запись ${clip.type} (${clip.size} байт) играет в прежнем плеере`, await playing(a, R1.id, 2), await view(a, R1.id));
   let v = await view(a, R1.id);
   console.log(`    (длительность, которую сообщает браузер: ${v.duration}; в сообщении указано 8 с)`);
@@ -344,7 +347,7 @@ async function recorded(browser) {
   /* Звук запускается проверкой без нажатия — только на стенде; «Продолжить» и «Слушать сначала» нажимаются по-настоящему. */
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   try {
-    if (ONLY.includes('1')) for (const mode of [{ tag: 'телефон 390', pre: 'm' }, { tag: 'телефон 320', pre: 's', context: { viewport: { width: 320, height: 640 } } }, { tag: 'компьютер 1440', pre: 'd', desktop: true }]) { if (!process.env.MODE || mode.pre === process.env.MODE) await flow(browser, mode); }
+    if (ONLY.includes('1')) for (const mode of [{ tag: 'телефон 390', pre: 'm' }, { tag: 'телефон 320', pre: 's', context: { viewport: { width: 320, height: 640 } } }, { tag: 'компьютер 1440', pre: 'd', desktop: true }]) { if (process.env.MODE === 'all' || mode.pre === (process.env.MODE || 'm')) await flow(browser, mode); }
     if (ONLY.includes('2')) await edges(browser);
     if (ONLY.includes('3')) await recorded(browser);
   } catch (error) { failed++; console.log('FAIL  тест прерван: ' + (error.stack || error.message).slice(0, 900)); }

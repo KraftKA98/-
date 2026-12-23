@@ -99,7 +99,7 @@
 </div>
 <div class="meet-formats-v101" id="meetFormatsV101" role="group" aria-label="Формат встречи"></div>
 <div id="meetListV101" class="meet-list-v101" aria-live="polite"></div>
-<p class="meet-foot-v101">«Мне интересно» — бесплатная отметка, не бронь. Приём авансов через ГИММИ не подключён. Не переводите деньги за бронь в чате. Участвовать могут только пользователи 18+. <a href="./rules.html#meet">Правила раздела</a></p>`;
+<p class="meet-foot-v101">«Мне интересно» — бесплатная отметка, не бронь. Приём авансов через ГИММИ не подключён. Не переводи деньги за бронь в чате. Участвовать могут только пользователи 18+. <a href="./rules.html#meet">Правила раздела</a></p>`;
 
   /* 163: та же панель разделов, что в каталоге (catalog-v60); нажатия обрабатывает действие «catalog-section». */
   if (typeof catalogSectionsV163 !== 'undefined') catalogSectionsV163.bar(page.querySelector('#meetKindsV163'), 'meet');
@@ -325,7 +325,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
       return `<p class="notice meet-alert-v101">${esc(d.closed_reason || 'Срок истёк')}. Встреча не состоялась; внесённые авансы возвращаются полностью.</p>`;
     if (d.status === 'done') return '<p class="notice">Встреча состоялась.</p>';
     if (d.status === 'booked')
-      return '<p class="notice meet-ok-v101">Площадка подтверждена организатором. Что дальше: приходите к назначенному времени, остаток оплачивается на месте.</p>';
+      return '<p class="notice meet-ok-v101">Площадка подтверждена организатором. Что дальше: приходи к назначенному времени, остаток оплачивается на месте.</p>';
     if (d.status === 'group_ready')
       return '<p class="notice meet-ok-v101">Группа собрана, ждём бронь. Что дальше: организатор подтверждает площадку и отмечает это отдельно. Если площадка откажет, авансы вернутся полностью.</p>';
     if (d.status === 'terms_set')
@@ -337,7 +337,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
   function dayNote(d) {
     const clash = titleDayClash(d);
     if (!clash) return '';
-    return `<div class="meet-dayclash-v101"><p>В названии — ${esc(clash.said)}, а встреча назначена на <strong>${esc(clash.real)}</strong>. Ориентируйтесь на условия ниже.</p>${d.is_author ? `<button type="button" class="btn ghost" data-meet-form-v101="rename" data-id="${d.id}">Обновить название</button>` : ''}</div>`;
+    return `<div class="meet-dayclash-v101"><p>В названии — ${esc(clash.said)}, а встреча назначена на <strong>${esc(clash.real)}</strong>. Ориентируйся на условия ниже.</p>${d.is_author ? `<button type="button" class="btn ghost" data-meet-form-v101="rename" data-id="${d.id}">Обновить название</button>` : ''}</div>`;
   }
   function paymentNote(pay) {
     if (!pay) return '';
@@ -780,13 +780,13 @@ ${
 <p>После срока сбора при твоём отказе аванс не возвращается: место уже учтено в брони. Место держим за тобой 10 минут, пока идёт оплата. Статус «Площадка подтверждена» появится только после отметки организатора.</p></section>`
     : reserve
       ? '<p class="notice small">Резерв бесплатный и место не занимает. Если место освободится, первый в очереди получит уведомление и сможет занять его авансом.</p>'
-      : '<p class="notice small">Встреча бесплатная: аванс не нужен, место займётся сразу. Если планы изменятся, откажитесь заранее.</p>'
+      : '<p class="notice small">Встреча бесплатная: аванс не нужен, место займётся сразу. Если планы изменятся, откажись заранее.</p>'
 }
 <fieldset class="meet-consent-v101"><legend>Подтверди перед ${reserve ? 'вступлением в резерв' : 'записью'}</legend>
 <label><input type="checkbox" name="adult"><span>Подтверждаю, что мне исполнилось 18 лет</span></label>
 <label><input type="checkbox" name="rules"><span>Я прочитал(а) и принимаю правила участия</span></label>
 <p class="small"><a href="./rules.html#meet" target="_blank" rel="noopener">Правила участия</a> — редакция от ${esc(rulesDate(d.rules_version || ''))}.</p><p class="small">Отметка о возрасте — твоё заявление: ГИММИ не проверяет документы.</p></fieldset>
-<p class="notice small" data-meet-safety-v164><b>Перед встречей.</b> Встречайтесь в людном месте, скажи близким, куда идёшь, и не переводи деньги организатору лично. Что-то не так — нажми «Пожаловаться на встречу».</p>
+<p class="notice small" data-meet-safety-v164><b>Перед встречей.</b> Встречайся в людном месте, скажи близким, куда идёшь, и не переводи деньги организатору лично. Что-то не так — нажми «Пожаловаться на встречу».</p>
 ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый режим.</strong> Настоящая оплата не подключена: на следующем шаге откроется имитация платёжной страницы, деньги не списываются.</p>' : ''}
 <button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="${reserve ? 'reserve' : 'pay_start'}" data-id="${id}">${paid ? `Перейти к оплате · ${cash(t.deposit)}` : reserve ? 'Встать в резерв' : 'Участвую · бесплатно'}</button>
 <button type="button" class="btn ghost block" data-meet-back-v101="${id}">Вернуться</button></div>`

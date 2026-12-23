@@ -298,6 +298,8 @@
       Посещения короче четырёх секунд могут не попасть в счёт. Владелец и модераторы не считаются. Хранятся только суммы за день: кто именно сделал шаг, узнать нельзя.</p></section>
       ${(d.by_week || []).length ? `<section class="c156-card"><h3>По неделям</h3>${stepTable(d.by_week, 'Неделя', r => day(r.week))}</section>` : ''}
       ${(d.by_source || []).length ? `<section class="c156-card"><h3>По источникам</h3>${stepTable(d.by_source, 'Источник', r => E(r.source))}<p class="c156-note">Источник — первая метка utm_source или сайт, с которого пришли; «direct» — без метки.</p></section>` : ''}
+      ${d.invites ? `<section class="c156-card" aria-label="Приглашения продавцов"><h3>Приглашения продавцов</h3><p>Желаний за период: ${num(d.invites.wishes)}, к ${num(d.invites.invited)} из них звали продавцов (${pct(d.invites.invited, d.invites.wishes)}).</p>
+      <p class="c156-note">Ссылок отправлено: ${num(d.invites.sent)} · открыто: ${num(d.invites.opened)} · с ответом: ${num(d.invites.answered)}. Источник таких посещений — invite.</p></section>` : ''}
       <section class="c156-card" aria-label="Воронка продавца"><h3>Воронка продавца</h3>${bars([
         ['Регистрации', seller.registered],
         ['Из них продавцы', seller.sellers],
@@ -498,7 +500,7 @@
       if (
         !confirm(
           next
-            ? 'Включить автоматическое удаление по этому сроку? Записи старше срока будут удаляться каждый день. Сначала согласуйте срок с юристом.'
+            ? 'Включить автоматическое удаление по этому сроку? Записи старше срока будут удаляться каждый день. Сначала согласуй срок с юристом.'
             : 'Выключить удаление по этому сроку?'
         )
       )
@@ -703,7 +705,7 @@
     return `<section class="c156-card"><h3>Использование лимитов</h3>
         <div><div class="c156-row small"><b>База данных</b> ${size(d.db_bytes)} из ${size(d.db_limit)} · ${Number(d.db_percent)}%</div>${meter(d.db_percent)}</div>
         <div><div class="c156-row small"><b>Хранилище файлов</b> ${size(d.storage_bytes)} из ${size(d.storage_limit)} · ${Number(d.storage_percent)}%</div>${meter(d.storage_percent)}</div>
-        <p class="c156-note">Лимиты бесплатного тарифа, проверьте свой тариф. Это ориентир: база 500 МБ, хранилище 1 ГБ.</p>
+        <p class="c156-note">Лимиты бесплатного тарифа, проверь свой тариф. Это ориентир: база 500 МБ, хранилище 1 ГБ.</p>
         ${(d.buckets || []).length ? `<details><summary>Файлы по разделам</summary><ul>${d.buckets.map(b => `<li>${E(b.bucket)} — ${size(b.bytes)} · ${num(b.files)} файлов</li>`).join('')}</ul></details>` : ''}</section>
       <section class="c156-card"><h3>10 крупнейших таблиц</h3><div class="c156-wrap"><table><thead><tr><th>Таблица</th><th>Размер</th><th>Строк (оценка)</th></tr></thead><tbody>${(d.tables || []).map(t => `<tr><td class="wrap">${E(t.name)}</td><td>${size(t.bytes)}</td><td>${num(t.rows)}</td></tr>`).join('')}</tbody></table></div></section>
       <section class="c156-card"><h3>Задания по расписанию (pg_cron)</h3>${disp}${d.cron_state !== 'ok' ? `<p class="c156-note">${d.cron_state === 'нет pg_cron' ? 'Расширение pg_cron недоступно.' : 'Журнал запусков недоступен — показан только список заданий.'}</p>` : ''}
@@ -740,7 +742,7 @@
       )
       .join('');
     return `<section class="c156-card" data-c157-ops><h3>Резервные копии</h3>
-      <p${stale ? ' class="notice small" role="alert"' : ''}>${d.last_db ? `Последняя копия базы: <b>${when(d.last_db.made_at)}</b> (${E(mb(d.last_db))}, ${dbAge} дн. назад)` : 'Копий базы ещё нет'}${stale ? ' — копия старше 8 дней или её нет: проверьте секреты SUPABASE_DB_URL и BACKUP_PASSPHRASE и запуск «Backup weekly v156».' : '. Следующая — в воскресенье.'}</p>
+      <p${stale ? ' class="notice small" role="alert"' : ''}>${d.last_db ? `Последняя копия базы: <b>${when(d.last_db.made_at)}</b> (${E(mb(d.last_db))}, ${dbAge} дн. назад)` : 'Копий базы ещё нет'}${stale ? ' — копия старше 8 дней или её нет: проверь секреты SUPABASE_DB_URL и BACKUP_PASSPHRASE и запуск «Backup weekly v156».' : '. Следующая — в воскресенье.'}</p>
       <p class="c156-note">Файлы: ${d.last_storage ? `${when(d.last_storage.made_at)}, ${E(mb(d.last_storage))}${d.last_storage.note ? ', ' + E(d.last_storage.note) : ''}` : 'копии нет (нужны секреты SUPABASE_S3_KEY_ID и SUPABASE_S3_SECRET)'}. Пробное восстановление: ${rc ? `${when(rc.made_at)} — ${rc.ok ? 'совпало с рабочей базой' : 'НЕ совпало'}` : 'ещё не проводилось'}.</p></section>
       <section class="c156-card"><h3>Сроки хранения</h3><p class="c156-note">Каждый день считается, сколько записей старше срока. Удаление включает владелец после согласования сроков с юристом; пока правило выключено, ничего не удаляется.</p>
       ${rules ? `<div class="c156-wrap"><table><thead><tr><th>Данные</th><th>Срок</th><th>Старше срока</th><th>Состояние</th><th></th></tr></thead><tbody>${rules}</tbody></table></div>` : ''}</section>`;
@@ -886,7 +888,8 @@
   }
 
   // Неделя «дозрела», когда у последнего зарегистрированного в ней закончился срок наблюдения; раньше показывался 0 %.
-  const ripe = (c, week, value) => (Date.now() < Date.parse(c.week) + (7 + 7 * week + 7) * 864e5 ? 'рано' : value + '%');
+  const ripe = (c, week, value) =>
+    Date.now() < Date.parse(c.week) + (7 + 7 * week + 7) * 864e5 ? 'рано' : value + '%';
   function retention(d) {
     const rows = (d?.cohorts || [])
       .map(

@@ -44,7 +44,7 @@
     const t = cache.get(id),
       box = document.getElementById('requestOffers');
     if (!box || !t || !t.mine) return;
-    for (const card of box.querySelectorAll('.detailed-offer[data-offer-id]')) {
+    for (const card of document.querySelectorAll('#requestOffers .detailed-offer[data-offer-id],.g-room-card .detailed-offer[data-offer-id]')) {
       const o = (typeof offers !== 'undefined' ? offers : []).find(x => x.id === card.dataset.offerId),
         p = pay(o);
       card.querySelector('.tradein-pay-v157')?.remove();

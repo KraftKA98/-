@@ -332,10 +332,19 @@ const refreshV164 = {
   /* Данные могут прийти раньше, чем выполнится последний скрипт страницы. Отрисовка в этот момент падала (account153 —
      в третьем файле сборки), проход считался неудачным, и вошедший видел «Загрузка задерживается» и вторую загрузку
      через 0,8 с. Запросы уходят сразу, ждёт только отрисовка; ленту до этого показывает feed-early-v157. */
-  scripts() {
-    return document.readyState === 'loading'
-      ? new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
-      : null;
+  async scripts() {
+    if (document.readyState === 'loading') await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+    if (user) await this.account();
+  },
+  /* 164.3.78 (аудит, п. 088): код кабинета (сделки, переписка, помощь, команда — список в build.mjs) гость не скачивает.
+     Вошедшему он нужен до отрисовки его данных. Не загрузился — сайт работает без этих блоков, следующее обновление
+     данных попробует ещё раз. */
+  async account() {
+    try {
+      await loadDeadlineV601(gimmiCore.lazy('account-v164.js'), loadTimingV601.page);
+    } catch (error) {
+      gimmiCore.report('account_code', 'stability-v29', error);
+    }
   },
   /* Данные этого аккаунта только что прочитаны целиком и с тех пор ничего не меняли — второй проход подряд не нужен
      (после отправки предложения открываются «Чаты» и раньше перечитывали всё ещё раз). */
@@ -368,6 +377,8 @@ const refreshV164 = {
     return null;
   }
 };
+// Гость открыл окно входа — код кабинета скачивается, пока он вводит данные.
+gimmiCore.hooks.on('auth:opened', () => { if (document.readyState !== 'loading') void refreshV164.account(); }, { order: 300, module: 'stability-v29' });
 async function resolveAuthV601() {
   if (authObservedV601) return;
   if (authBootstrapV601) return authBootstrapV601;

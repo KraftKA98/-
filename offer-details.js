@@ -491,7 +491,7 @@ async function clarifyOffer(id) {
   if (!term.handover && term.handover_days == null) questions.push('срок передачи');
   if (!term.warranty && offerWarrantyCategory(request.category)) questions.push('условия гарантии');
   input.value =
-    'Здравствуйте! Подскажи, пожалуйста, ' +
+    'Здравствуйте! Подскажите, пожалуйста, ' +
     (questions.length ? questions.join(', ') : 'подробности твоего предложения') +
     '.';
   input.focus();

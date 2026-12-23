@@ -106,7 +106,7 @@
     const mk = marks(all);
     return h`<ul class="g-room-rows" aria-label="Предложения продавцов">${all.map((o, i) => {
       const off = unavailable(o);
-      const tag = off ? 'Недоступно' : mk.cheap === o.id ? 'Дешевле всех' : mk.fast === o.id ? 'Быстрее всех' : '';
+      const tag = off ? 'Недоступно' : window.gimiOfferUpdatesV124?.mark(o.id) ? 'Обновлено' : mk.cheap === o.id ? 'Дешевле всех' : mk.fast === o.id ? 'Быстрее всех' : '';
       return h`<li><button type="button" class="g-room-row${off ? ' is-off' : ''}" data-action="room-open" data-offer="${o.id}" aria-expanded="${room.open === o.id}" aria-controls="gRoomSheet"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-who"><b>${nameOf(o, i)}</b><span class="g-room-trust">${trustLine(o)}</span><span class="g-room-last">${lastLine(o.id)}</span></span><span class="g-room-price"><b>${C.money(o.price)}</b>${tag ? h`<span class="g-room-tag">${tag}</span>` : ''}</span></button></li>`;
     })}</ul>`.toString();
   }

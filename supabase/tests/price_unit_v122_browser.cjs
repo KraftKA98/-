@@ -5,7 +5,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const S = require('./stand.cjs'), { admin, q } = S;
-const PORT = 8960, BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
+const PORT = Number(process.env.PORT || 8960), BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
 const MODE = process.env.MODE || 'm', ONLY = (process.env.ONLY || '1,2,3').split(',');
 const SIZE = { m: { tag: 'телефон 390', context: { deviceScaleFactor: 1 } }, s: { tag: 'телефон 320', context: { viewport: { width: 320, height: 568 }, deviceScaleFactor: 1 } }, l: { tag: 'телефон 430', context: { viewport: { width: 430, height: 932 }, deviceScaleFactor: 1 } }, d: { tag: 'компьютер', desktop: true, context: {} } }[MODE];
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -136,7 +136,7 @@ async function display(browser, seeded) {
   await p.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); }); await p.waitForTimeout(1500);
   const near = id => txt(p, `.wish-card[data-wish-id="${id}"] .wish-budget [data-unit-near-v122]`);
   check('карточка желания: бюджет «за 3 шт.» (единица — штука, количество 3)', await near(wA) === 'за 3 шт.', await near(wA));
-  check('карточка желания без единицы: «Единица цены требует уточнения»', await near(wOld) === 'Единица цены требует уточнения', await near(wOld));
+  check('карточка желания без единицы: пометки в списке нет — она внутри желания', await near(wOld) === '', await near(wOld));
   check('карточка желания с бюджетом за час: «за час»', await near(wHour) === 'за час', await near(wHour));
   check('список без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-cards');
   // карточка желания и предложения
@@ -160,7 +160,7 @@ async function display(browser, seeded) {
   check('сравнение без горизонтальной прокрутки страницы', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)); await shot(p, '2-compare');
   // старое предложение, количество 1
   await openWish(p, wOld);
-  check('старое предложение без единицы: «Единица цены требует уточнения», без догадок по тексту', await cardUnit(oOld) === 'unknown|Единица цены требует уточнения' && (await p.evaluate(id => [...document.querySelectorAll(`.overlay.show [data-offer-id="${id}"] dd[data-unit-v122]`)].map(x => x.dataset.unitV122 + '|' + x.textContent).join(''), oOld)) === 'unknown|Единица цены требует уточнения', await cardUnit(oOld));
+  check('старое предложение без единицы: «Не указано, за что цена», без догадок по тексту', await cardUnit(oOld) === 'unknown|Не указано, за что цена' && (await p.evaluate(id => [...document.querySelectorAll(`.overlay.show [data-offer-id="${id}"] dd[data-unit-v122]`)].map(x => x.dataset.unitV122 + '|' + x.textContent).join(''), oOld)) === 'unknown|Единица цены требует уточнения', await cardUnit(oOld));
   // ставка за час
   await openWish(p, wHour);
   check('ставка за час без часов: показана ставка, а не фиксированная стоимость', await cardUnit(oH) === 'hour|1 200 ₽ за час · количество часов не согласовано' && /Ставка 1 200 ₽ за час · итог зависит от часов|Ставка за час/.test(await p.evaluate(id => document.querySelector(`.overlay.show [data-offer-id="${id}"]`).textContent.replace(/[  ]/g, ' '), oH)), await cardUnit(oH));

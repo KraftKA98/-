@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const S = require('./stand.cjs'), { admin, q } = S;
-const PORT = 8149, BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
+const PORT = Number(process.env.PORT || 8149), BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
 const ONLY = (process.env.ONLY || '1,2,3').split(',');
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let passed = 0, failed = 0;
@@ -12,12 +12,14 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
 const M = '.overlay.show .modal', form = M + ' form';
 /* Неразрывные пробелы внутри дат при сравнении текста приводим к обычным. */
 const modalText = page => page.evaluate(() => document.querySelector('.overlay.show .modal')?.innerText.replace(/\u00A0/g, ' ').replace(/\n+/g, ' / ') || '');
-const blockText = (page, sel) => page.evaluate(s => document.querySelector(s)?.innerText.replace(/\u00A0/g, ' ').replace(/\s*\n+\s*/g, ' / ') || '', sel);
+/* С версии 161 карточка предложения открывается из строки «Комнаты сделки»: перед обращением к ней нажимаем строку. */
+const unfold = async (page, sel) => { const m = /\[data-offer-id="([^"]+)"\]/.exec(sel); if (m) await S.showOffer(page, m[1]); return !!m; };
+const blockText = async (page, sel) => (await unfold(page, sel), page.evaluate(s => document.querySelector(s)?.innerText.replace(/\u00A0/g, ' ').replace(/\s*\n+\s*/g, ' / ') || '', sel));
 const toastText = page => page.evaluate(() => document.getElementById('toast')?.innerText || '');
-const shotOf = async (page, sel, name) => { if (!SHOTS) return; const el = page.locator(sel).first(); if (await el.count()) { await el.scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
+const shotOf = async (page, sel, name) => { if (!SHOTS) return; await unfold(page, sel); const el = page.locator(sel).first(); if (await el.count()) { await el.scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const one = sql => admin(sql);
-const press = async (page, selector, wait = 700) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
+const press = async (page, selector, wait = 700) => { if (!await unfold(page, selector)) await S.hideOffer(page); const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
 /* Давняя гонка при медленной загрузке стилей, не связанная с этой версией (исправлена в chat-comfort-v54.js, оставлено на случай старого кэша). */
 const pageErrs = st => st.pageErrors.filter(e => e !== '$ is not defined');
 const calm = () => { try { admin('truncate gimi_launch_private.rate_windows'); } catch {} }; /* только стенд: посев данных не должен упираться в ограничение частоты */
@@ -32,7 +34,7 @@ const row = offer => one(`select status || '|' || coalesce(expected_from::text, 
 const notices = (who, title, offer) => count('public.notifications', `recipient_id = ${q(who.id)} and title = ${q(title)} and offer_id = ${q(offer)}`);
 const openWish = async (page, id, wait = 2200) => { await page.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, id); await page.waitForTimeout(wait); };
 const reload = async page => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(1800); };
-const blockOf = offer => `${M} #requestOffers [data-offer-id="${offer}"] [data-avail-v119]`;
+const blockOf = offer => `${M} :is(#requestOffers, .g-room-card) [data-offer-id="${offer}"] [data-avail-v119]`;
 const waitState = (page, offer, state) => page.waitForFunction(([sel, st]) => { const el = document.querySelector(sel); return el && !el.hidden && el.dataset.state === st && !el.hasAttribute('aria-busy'); }, [blockOf(offer), state], { timeout: 9000 }).then(() => true).catch(() => false);
 const fits = page => page.evaluate(() => { const m = document.querySelector('.overlay.show .modal'), wide = [...document.querySelectorAll('[data-avail-v119], [data-avail-v119] button, [data-avail-editor-v119], [data-avail-form-block-v119], [data-avail-form-block-v119] input, .avail-compare-v119, .avail-select-v119, .avail-history-v119')].filter(e => e.offsetParent !== null && ((e.tagName !== 'INPUT' && e.scrollWidth > e.clientWidth + 1) || e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1 || (e.parentElement && e.getBoundingClientRect().right > e.parentElement.getBoundingClientRect().right + 1))).map(e => (e.className || e.tagName) + ':' + (e.innerText || '').slice(0, 30)); return { width: innerWidth, page: document.documentElement.scrollWidth <= innerWidth + 1, modal: !m || m.scrollWidth <= m.clientWidth + 1, wide }; });
 const fitOk = f => f.page && f.modal && !f.wide.length;
@@ -123,8 +125,8 @@ async function flow(browser, mode) {
   undo = await loseAnswerOnce(a, A, 'gimi_offer_availability_v119', x => x.p_action === 'answer'); await press(a, blk + ' [data-avail-act=wait]', 1500); await undo();
   await press(a, blk + ' [data-avail-act=wait]', 1600);
   text = await blockText(a, blk);
-  check(`${tag}: «Готов ждать» сохранён один раз даже после потерянного ответа и повтора`, one(`select answer || '|' || term_revision from gimi_v119_private.wait_answers where offer_id = ${q(offer)}`) === 'wait|1' && notices(seller, 'Покупатель готов ждать', offer) === 1 && /Ваш ответ: готов ждать/.test(text), { text, toast: await toastText(a) });
-  check(`${tag}: «Готов ждать» не выбирает продавца и не закрывает желание`, count('public.deals') === dealsBefore && one(`select status from public.requests where id = ${q(wish)}`) === 'open' && await a.locator(`${M} #requestOffers [data-offer-id="${offer}"] [data-auction-select]`).count() > 0);
+  check(`${tag}: «Готов ждать» сохранён один раз даже после потерянного ответа и повтора`, one(`select answer || '|' || term_revision from gimi_v119_private.wait_answers where offer_id = ${q(offer)}`) === 'wait|1' && notices(seller, 'Покупатель готов ждать', offer) === 1 && /Твой ответ: готов ждать/.test(text), { text, toast: await toastText(a) });
+  check(`${tag}: «Готов ждать» не выбирает продавца и не закрывает желание`, count('public.deals') === dealsBefore && one(`select status from public.requests where id = ${q(wish)}`) === 'open' && await a.locator(`${M} .g-room-sheet [data-action="room-select"][data-offer="${offer}"]`).count() > 0);
   await shotOf(a, blk, pre + '-03-buyer-answered');
 
   console.log('  — продавец: видит ответ, меняет срок');
@@ -184,9 +186,9 @@ async function flow(browser, mode) {
   check(`${tag}: повторное изменение срока не плодит уведомления: непрочитанное обновлено`, count('public.notifications', `recipient_id = ${q(buyer.id)} and offer_id = ${q(offer)} and title = 'Продавец изменил срок поступления' and read_at is null`) <= 1 && notices(buyer, 'Продавец изменил срок поступления', offer) <= 2, notices(buyer, 'Продавец изменил срок поступления', offer));
   await press(a, blk + ' [data-avail-act=wait]', 1800);
   text = await blockText(a, blk);
-  check(`${tag}: подтверждение на новый срок сохранено`, one(`select answer || '|' || term_revision from gimi_v119_private.wait_answers where offer_id = ${q(offer)}`) === 'wait|3' && /Ваш ответ: готов ждать/.test(text) && !/Продавец изменил срок/.test(text), text);
+  check(`${tag}: подтверждение на новый срок сохранено`, one(`select answer || '|' || term_revision from gimi_v119_private.wait_answers where offer_id = ${q(offer)}`) === 'wait|3' && /Твой ответ: готов ждать/.test(text) && !/Продавец изменил срок/.test(text), text);
   await press(a, blk + ' [data-avail-act=sooner]', 1800);
-  check(`${tag}: ответ можно изменить на «Нужен раньше»; продавец получает уведомление`, one(`select answer from gimi_v119_private.wait_answers where offer_id = ${q(offer)}`) === 'sooner' && /Ваш ответ: нужен раньше/.test(await blockText(a, blk)) && notices(seller, 'Покупателю нужно раньше', offer) === 1, await blockText(a, blk));
+  check(`${tag}: ответ можно изменить на «Нужен раньше»; продавец получает уведомление`, one(`select answer from gimi_v119_private.wait_answers where offer_id = ${q(offer)}`) === 'sooner' && /Твой ответ: нужен раньше/.test(await blockText(a, blk)) && notices(seller, 'Покупателю нужно раньше', offer) === 1, await blockText(a, blk));
 
   console.log('  — срок прошёл');
   admin(`update gimi_v119_private.availability set expected_from = gimi_v119_private.today() - 3, expected_to = null where offer_id = ${q(offer)}`);
@@ -196,7 +198,7 @@ async function flow(browser, mode) {
   await shotOf(a, blk, pre + '-08-overdue');
   await reload(b); await openWish(b, wish, 2600); await waitState(b, offer, 'overdue');
   text = await blockText(b, blk);
-  check(`${tag}: продавцу предложено обновить дату или отметить поступление`, /Срок поступления требует уточнения/.test(text) && /Обновите дату или отметьте, что товар поступил/.test(text) && await b.locator(blk + ' [data-avail-act=edit]').isVisible() && await b.locator(blk + ' [data-avail-act=arrived]').isVisible(), text);
+  check(`${tag}: продавцу предложено обновить дату или отметить поступление`, /Срок поступления требует уточнения/.test(text) && /Обнови дату или отметь, что товар поступил/.test(text) && await b.locator(blk + ' [data-avail-act=edit]').isVisible() && await b.locator(blk + ' [data-avail-act=arrived]').isVisible(), text);
 
   console.log('  — продавец: товар поступил');
   await press(b, blk + ' [data-avail-act=arrived]', 500);
@@ -217,22 +219,21 @@ async function flow(browser, mode) {
   check(`${tag}: старое предложение без данных показано нейтрально — «Наличие уточняется»`, /Наличие уточняется/.test(oldText) && !/ожидается|В наличии/.test(oldText) && !await a.locator(blockOf(offerOld) + ' [data-avail-act=wait]').count(), oldText);
   check(`${tag}: старое предложение с наличием в тексте описания показывает его как раньше`, /Наличие: в наличии/.test(textTerm), textTerm);
   check(`${tag}: список предложений помещается по ширине`, fitOk(await fits(a)), await fits(a));
-  for (const box of await a.locator(M + ' #requestOffers .comparison-choice-v58 input').all()) { await box.scrollIntoViewIfNeeded(); await box.check(); await a.waitForTimeout(250); }
-  await press(a, M + ' #compareOffersButton', 2000);
+  await press(a, M + ' [data-action="room-view"][data-view="cmp"]', 600); await press(a, M + ' [data-action="room-detail-cmp"]', 2000);
   const cmpRow = await blockText(a, M + ' .avail-compare-row-v119'), cmpBox = await blockText(a, M + ' .avail-compare-v119');
   check(`${tag}: в сравнении есть строка «Наличие и срок» по каждому предложению`, cmpRow.includes('Наличие и срок') && cmpRow.includes('Сейчас нет, ожидается') && cmpRow.includes('предполагаемо ' + ru(from2, day(27))) && /Уточняется/.test(cmpRow) && /В наличии/.test(cmpRow), cmpRow || (await modalText(a)).slice(0, 400));
   check(`${tag}: над таблицей — короткая сводка наличия с пояснением про поступление и доставку`, cmpBox.includes('Сейчас нет, ожидается') && /срок, когда товар появится у продавца, а не срок доставки (вам|тебе)/.test(cmpBox), cmpBox);
   await shotOf(a, M + ' .avail-compare-v119', pre + '-09-compare');
   check(`${tag}: сводка наличия в сравнении помещается по ширине`, fitOk(await fits(a)), await fits(a));
   await a.evaluate(() => arrowBackV50()); await a.waitForTimeout(1200);
-  check(`${tag}: «Назад» из сравнения возвращает к желанию`, await a.locator(blk).isVisible(), (await modalText(a)).slice(0, 200));
+  check(`${tag}: «Назад» из сравнения возвращает к желанию`, (await unfold(a, blk), await a.locator(blk).isVisible()), (await modalText(a)).slice(0, 200));
   await a.evaluate(id => openSelectionV58(id), offer); await a.waitForTimeout(1100);
   const selText = await blockText(a, M + ' .avail-select-v119');
   check(`${tag}: в сводке перед выбором сказано, что товара сейчас нет, и назван предполагаемый срок`, /Товара сейчас нет/.test(selText) && selText.includes(ru(from2, day(27))) && /Выбирая продавца, (вы соглашаетесь|ты соглашаешься) ждать поступления/.test(selText) && /срок доставки (вам|тебе) считается отдельно/.test(selText), selText || (await modalText(a)).slice(0, 400));
   await shotOf(a, M + ' .avail-select-v119', pre + '-10-selection');
   check(`${tag}: сводка выбора помещается по ширине`, fitOk(await fits(a)), await fits(a));
   check(`${tag}: открытие сводки ничего не подтверждает`, count('public.deals', `request_id = ${q(wish)}`) === 0);
-  await press(a, M + ' [onclick*="confirmSelectionV58"]', 4000);
+  await press(a, M + ' [data-select-confirm-v122]', 4000);
   const deal = one(`select id from public.deals where request_id = ${q(wish)}`);
   check(`${tag}: при выборе продавца наличие и срок записаны в условия сделки`, !!deal && one(`select status || '|' || expected_from || '|' || expected_to || '|' || term_revision from gimi_v119_private.deal_terms where deal_id = ${q(deal)}`) === `expected|${from2}|${day(27)}|${one(`select term_revision::text from gimi_v119_private.availability where offer_id = ${q(offer)}`)}`, { deal });
   calm(); avail(seller, 'set', { offer_id: offer, status: 'expected', expected_from: day(40), note: 'Вторая партия' });
@@ -244,6 +245,7 @@ async function flow(browser, mode) {
   await reload(o); await openWish(o, wishOpen, 2600); await waitState(o, offerOpen, 'unknown');
   text = await blockText(o, blockOf(offerOpen));
   check(`${tag}: продавец старого предложения видит «Наличие уточняется» и кнопку «Указать наличие»`, /Наличие уточняется/.test(text) && /Указать наличие/.test(text), text);
+  check(`${tag}: в своём предложении нет строки «Уточни у продавца», кнопка «Указать наличие» видна`, !await o.locator(M + ' [data-ask-v158]').count() && await o.locator(blockOf(offerOpen) + ' [data-avail-act=edit]').isVisible());
   await press(o, blockOf(offerOpen) + ' [data-avail-act=edit]', 900);
   await press(o, ed + ' [type=submit]', 600);
   check(`${tag}: без выбора наличия сохранить нельзя`, count('gimi_v119_private.availability', `offer_id = ${q(offerOpen)}`) === 0 && /Выбери(те)? наличие/.test(await blockText(o, ed + ' [data-avail-error-v119]')));
@@ -299,6 +301,7 @@ async function fallback(browser) {
   const wish = seedWish(buyer, `Рюкзак походный 60 литров ${n}`, { budget: 9000 });
   const B = await S.openBrowser(browser, { origin: ORIGIN, startAs: seller }), b = await B.open();
   const gone = route => route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function public.gimi_offer_send_v119 in the schema cache', details: null, hint: null }) });
+  await S.noBatch(b); // иначе чтение наличия уходит общим запросом мимо перехвата
   await b.route(rpcUrl('gimi_offer_send_v119'), gone); await b.route(rpcUrl('gimi_offer_availability_v119'), gone);
   await openOfferForm(b, wish);
   await fillOffer(b, 8000, 'Рюкзак, новый'); await b.selectOption(form + ' [name=offer_availability]', 'Ожидается поставка'); await b.fill(form + ' [name=avail_v119_from]', day(9));
@@ -314,7 +317,7 @@ async function fallback(browser) {
   admin('truncate public.requests cascade'); calm();
   const server = await S.serve(PORT, BASE), browser = await chromium.launch();
   try {
-    if (ONLY.includes('1')) for (const mode of [{ tag: 'телефон 390', pre: 'm' }, { tag: 'телефон 320', pre: 's', context: { viewport: { width: 320, height: 640 } } }, { tag: 'компьютер', pre: 'd', desktop: true }]) { if (!process.env.MODE || mode.pre === process.env.MODE) await flow(browser, mode); }
+    if (ONLY.includes('1')) for (const mode of [{ tag: 'телефон 390', pre: 'm' }, { tag: 'телефон 320', pre: 's', context: { viewport: { width: 320, height: 640 } } }, { tag: 'компьютер', pre: 'd', desktop: true }]) { if (process.env.MODE === 'all' || mode.pre === (process.env.MODE || 'm')) await flow(browser, mode); }
     if (ONLY.includes('2')) await zones(browser);
     if (ONLY.includes('3')) await fallback(browser);
   } catch (error) { failed++; console.log('FAIL  тест прерван: ' + (error.stack || error.message).slice(0, 900)); }

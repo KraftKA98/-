@@ -68,7 +68,7 @@
     const w = Number(f.weight) || 0,
       p = Number(f.points) || 0;
     const contrib =
-      f.key === 'violations'
+      f.group === 'risk'
         ? p < 0
           ? `<span class="tf-pts-v151 minus">${num(p)}</span>`
           : '<span class="tf-pts-v151">0</span>'
@@ -76,7 +76,7 @@
           ? `<span class="tf-pts-v151">${num(p)} из ${w}</span>`
           : '<span class="tf-pts-v151 muted">не учтено</span>';
     const bar =
-      f.key === 'violations' || !f.counted
+      f.group === 'risk' || !f.counted
         ? ''
         : `<span class="tf-bar-v151" aria-hidden="true"><i style="width:${pct(p, w)}%"></i></span>`;
     return `<li class="tf-row-v151 ${f.ok === false ? 'is-off' : ''}"><div class="tf-head-v151">${stateIcon(f)}<b>${E(f.label)}</b><span class="tf-val-v151">${E(f.value)}</span></div>${bar}<div class="tf-foot-v151"><span class="tf-hint-v151">${E(f.hint)}</span>${contrib}</div></li>`;

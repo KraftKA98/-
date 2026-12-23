@@ -44,8 +44,11 @@ check('уведомления видит только адресат', run(C, `s
 check('нельзя подделать уведомление другому', !run(C, `insert into public.notifications (recipient_id,title,body) values (${q(A)},'Фишинг','перейдите по ссылке')`).ok);
 
 console.log('3. Сделка');
-check('посторонний не может выбрать чужое предложение', !run(C, `select public.hochu_select_offer_v8(${q(oid)})`).ok && !run(B, `select public.hochu_select_offer_v8(${q(oid)})`).ok);
-const sel = run(A, `select public.hochu_select_offer_v8(${q(oid)})`);
+// 164.3.79 (п. 113): выбор — тем же вызовом, что на сайте; прямой вызов старой функции закрыт всем.
+const pick = uid => run(uid, `select public.gimi_selection_v122('select', jsonb_build_object('offer_id', ${q(oid)}, 'expected', public.gimi_selection_v122('terms', jsonb_build_object('offer_id', ${q(oid)}))->'version'))`);
+check('старая функция выбора закрыта и для покупателя', !run(A, `select public.hochu_select_offer_v8(${q(oid)})`).ok);
+check('посторонний не может выбрать чужое предложение', !pick(C).ok && !pick(B).ok);
+const sel = pick(A);
 check('покупатель выбирает продавца — создаётся сделка', sel.ok && admin(`select count(*) from public.deals where offer_id = ${q(oid)}`) === '1', sel);
 check('сделку видят только участники', run(A, `select count(*) from public.deals`).out === '1' && run(B, `select count(*) from public.deals`).out === '1' && run(C, `select count(*) from public.deals`).out === '0' && denied(run(null, `select count(*) from public.deals`)));
 const deal = admin(`select id from public.deals where offer_id = ${q(oid)}`);

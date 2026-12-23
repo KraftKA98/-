@@ -126,7 +126,7 @@
   }
   async function show(s,id,accept=false) {
     if(!me()||!alive(s))return;
-    if(active)return toast('Дождитесь текущей расшифровки или нажми «Отменить».');
+    if(active)return toast('Дождись текущей расшифровки или нажми «Отменить».');
     s.followBottom=false;
     const job={chat:s,id,key:key(s.id,id),stamp:stamp(),cancelled:false};active=job;
     set(s,id,{phase:'pending',message:'Проверяем доступ к записи…'});

@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const S = require('./stand.cjs'), { admin, q } = S;
-const PORT = 8141, BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
+const PORT = Number(process.env.PORT || 8141), BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let passed = 0, failed = 0;
 const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 600))); };
@@ -81,6 +81,7 @@ const noisy = st => [...new Set(st.errors)].filter(e => !/42501/.test(e));
       const buyerCard = await modalText(a);
       check(`${tag}: покупатель видит предложение в своей карточке`, /42[\s ]000/.test(buyerCard) && /привезу завтра|Тест seller/.test(buyerCard), buyerCard.slice(0, 400));
       await shot(a, pre + '-05-buyer-offer');
+      admin('select gimmi_outbox.drain()'); // уведомления ставит очередь записи
       const notes = count('public.notifications', `recipient_id = ${q(buyer.id)}`);
       await a.evaluate(() => { closeModal(); return openNotifications(); }); await a.waitForTimeout(1500);
       const noteText = await modalText(a);
@@ -99,7 +100,7 @@ const noisy = st => [...new Set(st.errors)].filter(e => !/42501/.test(e));
       await afield.fill('Добрый день, давайте в 19:00.'); await press(a, M + ' form[onsubmit*="sendMessage"] button[aria-label="Отправить сообщение"]'); await a.waitForTimeout(1500);
       check(`${tag}: покупатель ответил — в чате два сообщения`, count('public.messages', `offer_id = ${q(offer)}`) === 2);
       await b.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, wish); await b.waitForTimeout(900);
-      if (!await b.locator(M + ' [onclick*="openReport"]').first().isVisible().catch(() => false)) await b.locator(M + ' .more-v72 summary, ' + M + ' details summary').first().click().catch(() => {});
+      await b.evaluate(() => { for (let d = document.querySelector('.overlay.show .modal [onclick*="openReport(\'request\'"]')?.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; });
       await press(b, M + ' [onclick*="openReport(\'request\'"]');
       await b.locator(M + ' form [name=reason]').selectOption({ index: 1 }).catch(() => {}); await b.fill(M + ' form [name=details]', 'Тестовая жалоба со стенда').catch(() => {});
       await press(b, M + ' form button'); await b.waitForTimeout(1500);
@@ -128,12 +129,12 @@ const noisy = st => [...new Set(st.errors)].filter(e => !/42501/.test(e));
       g = await G.open('?wish=11111111-2222-4333-8444-555555555555'); await g.waitForTimeout(1500); t = await modalText(g);
       check(`${tag}: удалённая (несуществующая) карточка — то же сообщение`, /Желание недоступно/.test(t), t.slice(0, 200));
       g = await G.open('?wish=' + closed); await g.waitForTimeout(1500); t = await modalText(g);
-      check(`${tag}: закрытая карточка гостю не отдаётся базой — то же сообщение, без её данных и кнопки ответа`, /Желание недоступно/.test(t) && !/Закрытое желание стенда/.test(await g.evaluate(() => document.body.innerText)) && await g.locator(M + ' [onclick*="openOffer"]:visible').count() === 0, t.slice(0, 300));
+      check(`${tag}: закрытая карточка гостю не отдаётся базой — только «Желание закрыто» и похожие желания, без её данных и кнопки ответа`, /Желание закрыто/.test(t) && !/Закрытое желание стенда/.test(await g.evaluate(() => document.body.innerText)) && await g.locator(M + ' [onclick*="openOffer"]:visible').count() === 0, t.slice(0, 300));
       const live2 = seed(buyer, 'Кресло для возврата');
       g = await G.open('?wish=' + live2); await g.waitForSelector(M + ' [onclick*="openOffer"]', { timeout: 15000 }); await press(g, M + ' [onclick*="openOffer"]');
       admin(`update public.requests set status = 'closed' where id = ${q(live2)}`);
       const seller2 = S.addUser('seller2' + n); await login(g, seller2); await g.waitForSelector(M + ' [data-offer-note-v115]', { timeout: 20000 }).catch(() => {}); t = await modalText(g);
-      check(`${tag}: желание закрылось, пока человек входил — он в карточке с объяснением, а не в каталоге`, /Кресло для возврата/.test(t) && /уже закрыто — новые предложения по нему не принимаются/.test(t) && await g.locator(form + ' [name=price]').count() === 0, t.slice(0, 300));
+      check(`${tag}: желание закрылось, пока человек входил — ему объяснено, почему предложить нельзя, и предложены другие желания`, /Желание недоступно/.test(t) && /предложить вариант по нему уже нельзя/.test(t) && await g.locator(form + ' [name=price]').count() === 0, t.slice(0, 300));
       await G.ctx.close();
     }
 

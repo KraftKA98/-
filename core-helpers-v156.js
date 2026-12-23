@@ -6,6 +6,7 @@
                                  возвращает data или бросает ошибку;
    gimmiCore.lazy(file, ready) — ленивая загрузка скрипта: один запрос на файл, адрес с номером сборки (?v=…),
                                  после ошибки можно повторить; ready() — проверка, что раздел появился.
+   gimmiCore.preload(file)     — 164.3.78: скачать раздел заранее, не выполняя (выполнит lazy()).
    gimmiCore.pages(make, { size, max }) — ГИММИ 158 (AUDIT-079): все строки запроса PostgREST частями по size (1000),
                                  без молчаливой обрезки на max_rows; make() каждый раз строит запрос с устойчивым порядком.
                                  Возвращает { data, error } как обычный запрос.
@@ -40,13 +41,19 @@
     }
     return lazyNames.get(file);
   };
+  const lazyUrl = file => { const named = lazyName(file); return named ? './' + named : './' + file + '?v=' + build(); };
+  /* 164.3.78 (аудит, п. 088): скачать раздел заранее, не выполняя: выполнит его lazy(). */
+  function preload(file) {
+    const link = document.createElement('link');
+    link.rel = 'preload'; link.as = 'script'; link.href = lazyUrl(file); link.setAttribute('fetchpriority', 'low');
+    document.head.append(link);
+  }
   function lazy(file, ready) {
     if (!/^[\w.-]+\.js$/.test(String(file))) return Promise.reject(new Error('Неизвестный раздел'));
     if (!loading.has(file)) {
       loading.set(file, new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        const named = lazyName(file);
-        script.src = named ? './' + named : './' + file + '?v=' + build();
+        script.src = lazyUrl(file);
         script.onload = () => resolve();
         script.onerror = () => { script.remove(); loading.delete(file); reject(new Error('Проверь интернет и повтори загрузку.')); };
         document.head.append(script);
@@ -314,5 +321,5 @@
     const when = /^Срок покупки: (Сегодня|На этой неделе|Не спешу)(?:\r?\nДата выбора срока: (\d{4}-\d\d-\d\d))?(?:\r?\n|$)/.exec(text) || [];
     return { brand: line('Бренд / марка'), model: line('Модель'), timing: when[1] || '', timing_date: when[2] || '' };
   }
-  W.gimmiCore = Object.freeze({ wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  W.gimmiCore = Object.freeze({ wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

@@ -29,12 +29,17 @@
     if (error) throw error;
     if (!data || !root.isConnected || root.querySelector('[data-review-extras-v164]')) return;
     const done = Number(data.completed) || 0,
-      off = Number(data.cancelled) || 0;
+      off = Number(data.cancelled) || 0,
+      broken = Number(data.broken) || 0; // 164.3.79 (п. 289)
     if (done + off > 0) {
       const line = document.createElement('p');
       line.className = 'small muted review-deals-v164';
       line.dataset.reviewExtrasV164 = '';
-      line.textContent = 'Сделок завершено: ' + done + (off ? ' · не состоялось: ' + off : '');
+      line.textContent =
+        'Сделок завершено: ' +
+        done +
+        (off ? ' · не состоялось: ' + off : '') +
+        (broken ? ' (по вине продавца: ' + broken + ')' : '');
       root.querySelector('.trust-kpis')?.after(line);
     }
     const byReview = new Map((Array.isArray(data.replies) ? data.replies : []).map(a => [a.review_id, a]));

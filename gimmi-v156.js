@@ -71,7 +71,8 @@
     } catch {
       /* неверный адрес — без источника */
     }
-    return { s: pick('utm_source'), m: pick('utm_medium'), c: pick('utm_campaign'), r: ref };
+    // 164.3.79 (п. 256): пришёл по приглашению покупателя — источник «invite».
+    return { s: pick('utm_source') || (q.get('invite') ? 'invite' : null), m: pick('utm_medium'), c: pick('utm_campaign'), r: ref };
   }
   /* source-end */
   S.firstVisit = firstVisit;

@@ -131,7 +131,7 @@ function serve(port, base = '/', options = {}) {
     if (base !== '/' && !url.startsWith(base)) { res.writeHead(404); return res.end('not found'); }
     url = '/' + url.slice(base.length);
     const file = path.join(ROOT, url.replace(/\/$/, '/index.html'));
-    fs.readFile(file, (error, data) => { if (error) { res.writeHead(404); return res.end('not found'); } const headers = { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', ...(path.extname(file) === '.html' ? extraHeaders() : { 'X-Content-Type-Options': 'nosniff' }) };
+    fs.readFile(file, (error, data) => { if (error) { res.writeHead(404, { 'Content-Type': types['.html'] }); return res.end(fs.readFileSync(path.join(ROOT, '404.html'), 'utf8').replace("'/' + parts[1] + '/' : '/'", "'/' + parts[1] + '/' : '" + base + "'")); } /* как GitHub Pages */ const headers = { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', ...(path.extname(file) === '.html' ? extraHeaders() : { 'X-Content-Type-Options': 'nosniff' }) };
       if (options.gzip && /\.(html|js|css|json|svg|webmanifest)$/.test(file) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) { headers['Content-Encoding'] = 'gzip'; data = require('zlib').gzipSync(data, { level: 6 }); }
       res.writeHead(200, headers); res.end(data); });
   });
@@ -256,4 +256,20 @@ async function settle(page, ms = 3000, quiet = 300) {
   while (Date.now() < end && !(st.n === 0 && Date.now() - st.at >= quiet)) await page.waitForTimeout(50);
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => r()))).catch(() => {});
 }
-module.exports = { settle, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };
+/* Мелкие чтения с 164.3.66 уходят общим запросом gimmi_batch. Тесту, который обрывает связь у одной функции, он мешает:
+   здесь его будто нет в базе, и каждый вызов идёт отдельно (сайт это умеет). */
+const noBatch = page => page.route('**/rest/v1/rpc/gimmi_batch', route => route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function public.gimmi_batch' }) }));
+/* Закрыть лист предложения «Комнаты сделки»: на телефоне он закрывает строки продавцов. */
+const hideOffer = async page => {
+  const x = page.locator('.overlay.show .g-room-x').first();
+  if (await x.isVisible().catch(() => false)) { await x.click({ timeout: 8000 }); await page.waitForTimeout(250); }
+};
+/* С версии 161 предложения у покупателя — строки «Комнаты сделки», карточка открывается в листе справа или снизу. */
+const showOffer = async (page, id, wait = 500) => {
+  const row = page.locator(`.overlay.show .g-room-row[data-offer="${id}"]`).first();
+  if (!(await row.count()) || (await row.getAttribute('aria-expanded')) === 'true') return;
+  await hideOffer(page);
+  if (!(await row.isVisible())) { await page.locator('.overlay.show [data-action="room-view"][data-view="feed"]').first().click({ timeout: 8000 }); await page.waitForTimeout(250); } // был вид «Сравнить»
+  await row.click({ timeout: 8000 }); await page.waitForTimeout(wait);
+};
+module.exports = { showOffer, hideOffer, noBatch, settle, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };

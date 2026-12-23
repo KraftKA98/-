@@ -4,7 +4,8 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
  const port=Number(process.env.STAND_PORT||8956), origin='http://localhost:'+port+'/', server=await S.serve(port);
  const u=S.addUser('u153'), b=S.addUser('buyer153');
  S.admin(`set session_replication_role=replica;insert into public.requests (buyer_id,title,description,category,city,budget,created_at,expires_at,status) values ('${b.id}','Самокат для города','Срок покупки: Сегодня\nДата выбора срока: 2000-01-01','Спорт и отдых','Екатеринбург',35000,now()-interval '2 days',now()+interval '30 days','open');set session_replication_role=origin`);
- try{for(const kind of ['chromium','webkit','firefox']){
+ let wished=false; // желание одно на все браузеры: пользователь у них общий
+ try{for(const kind of (process.env.KINDS||'chromium,webkit,firefox').split(',')){
   const browser=await pw[kind].launch();
   try{
    const st=await S.openBrowser(browser,{origin,startAs:u,context:{permissions:[],isMobile:kind!=="firefox",hasTouch:kind!=="firefox",viewport:{width:390,height:844}}});
@@ -33,8 +34,10 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
    await p.waitForSelector('.msum-v152');
    assert.equal(await p.getAttribute('[data-days-v152="30"]','aria-pressed'),'true');
    // 164.3.77 (п. 007): достижения появляются после первого своего желания, предложения или сделки.
+   if(!wished){
    assert.equal(await p.locator('summary').filter({hasText:'Мои достижения'}).count(),0);
    S.runAs(u,`insert into public.requests (buyer_id,title,description,category,city,budget) values ('${u.id}','Рюкзак для поездок','Нужен новый, с гарантией','Другое','Екатеринбург',7000)`);
+   wished=true;}
    await p.evaluate(()=>refreshAll());
    await p.evaluate(()=>navigate('profile'));
    await p.locator('summary').filter({hasText:'Мои достижения'}).first().click();

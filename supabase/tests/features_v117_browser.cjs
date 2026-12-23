@@ -151,13 +151,13 @@ async function featureAlt(browser, desktop) {
   console.log('  — покупатель: список, сравнение, выбор');
   await a.reload({ waitUntil: 'load' }); await a.waitForFunction(() => typeof offers !== 'undefined' && offers.length > 1, null, { timeout: 20000 }).catch(() => {}); await a.waitForTimeout(1500);
   await openWish(a, wish, 2600);
-  const flags = await a.locator(M + ' #requestOffers [data-alt-flag-v117]').count();
-  const flagText = await blockText(a, M + ` #requestOffers [data-offer-id="${offerAlt}"]`), plainText = await blockText(a, M + ` #requestOffers [data-offer-id="${offerPlain}"]`);
+  /* С версии 161 карточки предложений открываются по одной из строк «Комнаты сделки». */
+  const cardOf = async id => { await S.showOffer(a, id); return blockText(a, M + ` :is(#requestOffers, .g-room-card) [data-offer-id="${id}"]`); };
+  const plainText = await cardOf(offerPlain), flagText = await cardOf(offerAlt), flags = await a.locator(M + ' :is(#requestOffers, .g-room-card) [data-alt-flag-v117]').count();
   check(`${tag}: в списке предложений альтернатива помечена и отличия показаны`, flags === 1 && flagText.includes('Альтернатива') && flagText.includes('Отличия от желания: ' + diff) && !plainText.includes('Альтернатива'), { flags, flagText: flagText.slice(0, 400) });
-  await shotOf(a, M + ' #requestOffers [data-alt-flag-v117]', pre + '-05-offer-list');
+  await shotOf(a, M + ' .g-room-card [data-alt-flag-v117]', pre + '-05-offer-list');
   check(`${tag}: список предложений помещается по ширине`, fitOk(await fits(a)), await fits(a));
-  for (const box of await a.locator(M + ' #requestOffers .comparison-choice-v58 input').all()) { await box.scrollIntoViewIfNeeded(); await box.check(); await a.waitForTimeout(250); }
-  await press(a, M + ' #compareOffersButton', 1800);
+  await S.hideOffer(a); await press(a, M + ' [data-action="room-view"][data-view="cmp"]', 600); await press(a, M + ' [data-action="room-detail-cmp"]', 1800);
   const cmp = await blockText(a, M + ' [data-alt-compare-v117]');
   check(`${tag}: в сравнении отличия вынесены отдельным блоком по каждому продавцу`, cmp.includes('Отличия от желания') && cmp.includes(diff) && cmp.includes('продавец не отмечал отличий') && /не означает согласия/.test(cmp), cmp || (await modalText(a)).slice(0, 500));
   check(`${tag}: в таблице сравнения есть строка «Отличия от желания»`, await a.evaluate(d => { const row = document.querySelector('#modal .alt-compare-row-v117'); return !!row && row.innerText.includes(d) && row.innerText.includes('Не отмечены'); }, diff));
@@ -222,7 +222,7 @@ async function featureClose(browser, desktop) {
   let undo = await dropOnce(a, 'gimi_request_close_v117');
   await press(a, M + ' [data-close-send-v117]', 1500); await undo();
   const err = await blockText(a, M + ' [data-close-error-v117]');
-  check(`${tag}: отказ сети — желание не закрыто, сказано что случилось, форма и комментарий на месте`, status(w1) === 'open' && closures(w1).length === 0 && /Не удалось сохранить: нет связи с сервером\. Повторите/.test(err) && await a.evaluate(() => document.querySelector('#modal [name=comment]').value) === 'Подарили на новоселье, покупать уже не нужно' && !await a.locator(M + ' [data-close-send-v117]').isDisabled(), err);
+  check(`${tag}: отказ сети — желание не закрыто, сказано что случилось, форма и комментарий на месте`, status(w1) === 'open' && closures(w1).length === 0 && /Не удалось сохранить: нет связи с сервером\. Повтори/.test(err) && await a.evaluate(() => document.querySelector('#modal [name=comment]').value) === 'Подарили на новоселье, покупать уже не нужно' && !await a.locator(M + ' [data-close-send-v117]').isDisabled(), err);
   await shot(a, pre + '-02-network');
   undo = await loseAnswerOnce(a, A, 'gimi_request_close_v117');
   await press(a, M + ' [data-close-send-v117]', 1500); await undo();
@@ -232,7 +232,7 @@ async function featureClose(browser, desktop) {
   check(`${tag}: повторная отправка не создаёт второго закрытия; причина и комментарий сохранены отдельно от статуса`, cl.length === 1 && cl[0].kind === 'self' && cl[0].reason === 'other' && cl[0].comment === 'Подарили на новоселье, покупать уже не нужно' && status(w1) === 'closed' && /причина сохранена|Желание закрыто/.test(await toastText(a)), { cl, toast: await toastText(a) });
   await openWish(a, w1);
   let cv = await blockText(a, M + ' [data-close-view-v117]');
-  check(`${tag}: автор видит итог желания с причиной и своим комментарием`, /Итог желания/.test(cv) && /Вы закрыли желание/.test(cv) && /Причина: другое — «Подарили на новоселье, покупать уже не нужно»/.test(cv) && cv.includes('Изменить причину'), cv);
+  check(`${tag}: автор видит итог желания с причиной и своим комментарием`, /Итог желания/.test(cv) && /Желание закрыто/.test(cv) && /Причина: другое — «Подарили на новоселье, покупать уже не нужно»/.test(cv) && cv.includes('Изменить причину'), cv);
   await shotOf(a, M + ' [data-close-view-v117]', pre + '-03-outcome');
   check(`${tag}: карточка закрытого желания помещается по ширине`, fitOk(await fits(a)), await fits(a));
   await press(a, M + ' [data-close-edit-v117]', 900);
@@ -256,7 +256,7 @@ async function featureClose(browser, desktop) {
   check(`${tag}: «Закрыть без ответа» закрывает желание и записывает закрытие без причины`, status(w1) === 'closed' && cl.length === 2 && cl[1].kind === 'self' && cl[1].reason === null && cl[1].comment === null && cl[0].reason === 'found_elsewhere', cl);
   await openWish(a, w1); await openDetails(a);
   cv = await blockText(a, M + ' [data-close-view-v117]');
-  check(`${tag}: в карточке — «причина не указана», кнопка «Указать причину» и прошлое закрытие в истории`, /Причина не указана/.test(cv) && cv.includes('Указать причину') && /История закрытий · 1/.test(cv) && /причина: нашёл вне гими/.test(cv) && /открыто снова/.test(cv), cv);
+  check(`${tag}: в карточке — «причина не указана», кнопка «Указать причину» и прошлое закрытие в истории`, /Причина не указана/.test(cv) && cv.includes('Указать причину') && /История закрытий · 1/.test(cv) && /причина: нашёл вне гимми/i.test(cv) && /открыто снова/.test(cv), cv);
   await shotOf(a, M + ' [data-close-view-v117]', pre + '-04-history');
 
   console.log('  — «Купил здесь»: ничего не делает со сделкой, отзывами и рейтингом');
@@ -275,7 +275,7 @@ async function featureClose(browser, desktop) {
   console.log('  — выбор продавца, истечение срока, удаление: причина автора им не приписывается');
   await openWish(a, w4, 2200);
   await a.evaluate(id => openSelectionV58(id), offer4); await a.waitForTimeout(900);
-  await press(a, M + ' [onclick*="confirmSelectionV58"]', 3800);
+  await press(a, M + ' [data-select-confirm-v122]', 3800);
   const deal4 = one(`select id from public.deals where request_id = ${q(w4)}`);
   cl = closures(w4);
   check(`${tag}: выбор продавца закрывает желание как «сделка», без причины автора`, /^[0-9a-f-]{36}$/.test(deal4) && status(w4) === 'closed' && cl.length === 1 && cl[0].kind === 'deal' && cl[0].reason === null, { deal4, cl, toast: await toastText(a), errors: noisy(A) });
@@ -325,6 +325,7 @@ async function featureClose(browser, desktop) {
   const O = await S.openBrowser(browser, { desktop, origin: ORIGIN, startAs: owner }), o = await O.open();
   await o.evaluate(() => { navigate('owner'); }); await o.waitForTimeout(1200);
   if (!await o.locator('#ownerAnalytics').count()) { await o.evaluate(() => loadOwnerPanel()); await o.waitForTimeout(1500); }
+  await o.locator('details.owner-details-v157 > summary').click(); // с версии 157 сводка — в «Подробной аналитике»
   await o.waitForSelector('[data-close-stats-v117] .close-table-v117', { timeout: 15000 }).catch(() => {});
   const stats = await blockText(o, '[data-close-stats-v117]');
   const expected = JSON.parse(admin(`select to_jsonb(s) from (select count(*) filter (where kind = 'self') as self, count(*) filter (where kind = 'self' and reason is null) as none, count(*) filter (where reason = 'bought_here') as bought, count(*) filter (where kind = 'expired') as expired, count(*) filter (where kind = 'deal') as deal, count(*) filter (where kind = 'deleted') as deleted, count(*) as total from gimi_v117_private.closures where closed_at > now() - interval '25 days') s`));

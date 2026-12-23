@@ -160,7 +160,7 @@ ${open ? `<div class="sa-actions-v151"><button type="button" class="btn warn" da
     const edit = st.canEdit
       ? `<details class="sa-item-v151"><summary><b>Добавить или изменить правило</b> (только владелец площадки)</summary>
 <form class="sa-form-v151" data-sa-rule-form-v151>
-<p class="sa-note-v151">Выражение проверяется на нормализованном тексте: строчные буквы, «ё» → «е», латинские двойники → кириллица, буквы через пробел склеены. Без \\b, \\w, \\m, \\y — границу слова пишите как (?:^|[^а-яa-z0-9]). Правило не сохранится, если задевает контрольные безопасные фразы.</p>
+<p class="sa-note-v151">Выражение проверяется на нормализованном тексте: строчные буквы, «ё» → «е», латинские двойники → кириллица, буквы через пробел склеены. Без \\b, \\w, \\m, \\y — границу слова пиши как (?:^|[^а-яa-z0-9]). Правило не сохранится, если задевает контрольные безопасные фразы.</p>
 <label class="fieldlabel">Код<input class="field" name="code" required pattern="[a-z0-9_]{3,40}" placeholder="goods_example"></label>
 <label class="fieldlabel">Где<select class="field" name="scope"><option value="listing">Желания и предложения</option><option value="chat">Переписка</option></select></label>
 <label class="fieldlabel">Строгость<select class="field" name="severity"><option value="review">На проверку (listing)</option><option value="block">Отклонять (listing)</option><option value="medium">Предупреждение (chat)</option><option value="high">Высокий риск (chat)</option></select></label>

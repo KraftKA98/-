@@ -54,6 +54,7 @@ const sizes=JSON.parse(readFileSync('performance.json','utf8'));
 if(sizes.js > budget.allScriptsGz || sizes.css > budget.allStylesGz || sizes.build!==JSON.parse(readFileSync('version.json','utf8')).build)
   problems.push('Превышен общий бюджет JS/CSS или отчёт не соответствует сборке');
 if (!(sizes.darkCss > 0) || sizes.darkCss > budget.darkCssGz) problems.push(`Тёмная тема ${kb(sizes.darkCss || 0)} больше бюджета ${kb(budget.darkCssGz)} или не собрана.`);
+if (!(sizes.accountJs > 0) || sizes.accountJs > budget.accountJsGz) problems.push(`Код кабинета ${kb(sizes.accountJs || 0)} больше бюджета ${kb(budget.accountJsGz)} или не собран.`); // 164.3.78 (п. 088)
 if (js > budget.jsGz) problems.push(`JS стартовой загрузки ${kb(js)} больше бюджета ${kb(budget.jsGz)} — вынесите редкие экраны в ленивую загрузку (lazyScriptV138).`);
 if (css > budget.cssGz) problems.push(`CSS стартовой загрузки ${kb(css)} больше бюджета ${kb(budget.cssGz)}.`);
 console.log(`Отложенные стили (gzip): ${kb(lateCss)} (бюджет ${kb(budget.lateCssGz)})`);

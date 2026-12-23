@@ -40,7 +40,7 @@ const source = readFileSync('index.src.html', 'utf8').replaceAll('%SITE%', SITE)
 const host = new URL(SITE).hostname; // для кириллического домена здесь уже punycode
 if (!host.endsWith('.github.io')) writeFileSync('CNAME', host + '\n');
 for (const file of readdirSync('.')) if (/^bundle-\d+-[0-9a-f]{10}\.(js|css)$/.test(file)) unlinkSync(file);
-let count = 0;
+let count = 0, accountJs = '';
 const stats = [];
 /* ГИММИ 159.3 (AUDIT-039): слои каскада. Порядок задан первым правилом страницы (index.src.html, frameGuardV133):
    @layer reset, tokens, legacy, components, screens. Все прежние стили (файлы и встроенный <style>) сборка кладёт
@@ -155,6 +155,22 @@ if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0
     if (!existsSync(name) || readFileSync(name, 'utf8') !== code) writeFileSync(name, code);
     return [file, name];
   });
+  /* 164.3.78 (аудит, п. 088): код кабинета — сделки, переписка, помощь, команда — нужен только вошедшему. Модули собираются
+     в один файл account-v164.js: гость его не скачивает, а у вошедшего он загружается вместе с остальными
+     (boot-v156.js — заранее, stability-v29.js — выполняет до первой отрисовки данных аккаунта). Порядок списка — порядок выполнения.
+     Сюда нельзя класть модуль, имена или кнопки которого нужны гостю, и модуль, чью обёртку ждёт код общей загрузки. */
+  const account = ['close-v117.js', 'team-v120.js', 'summary-v122.js', 'help-v123.js', 'voice-v124.js',
+    'updated-v124.js', 'upload-v127.js', 'transcript-local-v135.js', 'chat-v137.js', 'export-v144.js',
+    'photo-auth-v147.js', 'safety-v151.js', 'live-v151.js', 'ops-v151.js', 'offer-sent-v157.js', 'chosen-v157.js',
+    'notices-v157.js', 'seller-home-v157.js', 'chat-head-v157.js', 'badge-v157.js'];
+  {
+    const code = account.map(file => `/* ${file} */\n` + shrink('js', readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), file)).join('\n;\n') + '\n';
+    const name = `lazy/account-v164-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;
+    if (!existsSync(name) || readFileSync(name, 'utf8') !== code) writeFileSync(name, code);
+    map.push(['account-v164.js', name]);
+    accountJs = name;
+    stats.push(`${name}: ${account.length} файлов, ${Math.round(code.length / 1024)} КБ`);
+  }
   const version = JSON.parse(readFileSync('release.json', 'utf8')).version;
   let log = { versions: [] };
   try { log = JSON.parse(readFileSync('lazy/manifest.json', 'utf8')); } catch { /* первая сборка: журнала ещё нет */ }
@@ -163,7 +179,10 @@ if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0
   for (const f of readdirSync('lazy')) if (f.endsWith('.js') && !keep.has('lazy/' + f)) unlinkSync('lazy/' + f);
   writeFileSync('lazy/manifest.json', JSON.stringify({ comment: 'Создаётся build.mjs: файлы разделов трёх последних версий.', versions }, null, 1) + '\n');
   // В странице — только отпечаток: «имя.js=хэш» → lazy/имя-хэш.js (бюджет размера index.html).
-  html = html.replace('</head>', `<meta name="gimmi-lazy" content="${map.map(([f, n]) => f + '=' + n.slice(-13, -3)).join(' ')}"></head>`);
+  // Стоит до первого скрипта: boot-v156.js берёт отсюда адрес кода кабинета.
+  const firstScript = html.indexOf('<script src="./bundle-');
+  if (firstScript < 0 || firstScript > html.indexOf('</head>')) throw Error('Нет собранного скрипта в head для списка разделов');
+  html = html.slice(0, firstScript) + `<meta name="gimmi-lazy" content="${map.map(([f, n]) => f + '=' + n.slice(-13, -3)).join(' ')}">` + html.slice(firstScript);
 }
 // Content changes in separately loaded scripts must also change the update prompt and lazy URLs.
 const digest = createHash('sha256').update(html);
@@ -213,5 +232,6 @@ const scripts=[...html.matchAll(/<script src="\.\/([^"?]+\.js)/g)].map(m=>m[1]);
 // 164.3.57: тёмная тема — отдельная строка отчёта (светлую страницу она не задерживает), бюджет darkCssGz.
 const sheets=[...html.matchAll(/<link rel="stylesheet"(?![^>]*data-dark-v164)[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
 const darkSheets=[...html.matchAll(/<link rel="stylesheet"[^>]*data-dark-v164[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
-const metrics={build,html:size(['index.html']),js:size(scripts),css:size(sheets),darkCss:size(darkSheets)};
+// 164.3.78: accountJs — код кабинета, только у вошедшего; к js (загрузка гостя) он прибавляется.
+const metrics={build,html:size(['index.html']),js:size(scripts),accountJs:size([accountJs]),css:size(sheets),darkCss:size(darkSheets)};
 writeFileSync('performance.json',JSON.stringify(metrics)+'\n');

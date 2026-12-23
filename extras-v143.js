@@ -53,6 +53,34 @@
     }
     return id || null;
   }
+  // 164.3.79 (аудит, п. 256): позвать знакомого продавца и увидеть, открыл ли он ссылку и ответил ли.
+  const paintInvites = (box, row, sent) => {
+    const old = box.querySelector('[data-invites-v164]'),
+      open = row.status === 'open' && !row.is_hidden,
+      state = sent
+        ? `Приглашений отправлено: ${sent.sent} · открыто: ${sent.opened} · с ответом: ${sent.answered}`
+        : '';
+    /* Предложения уже есть — первый экран за ними: строка встаёт под списком. */
+    const list = (typeof offers !== 'undefined' ? offers : []).some(o => o.request_id === row.id)
+      ? box.querySelector('#requestOffers')?.closest('.wish-offers-v132')
+      : null;
+    const key = [row.id, open, state, !!list].join('|');
+    if (old?.dataset.invitesV164 === key) return;
+    old?.remove();
+    const anchor =
+      list || box.querySelector('.request-lifetime-panel, .fold-v121') || box.querySelector('[data-share-bottom-v141]');
+    if (!anchor || (!open && !state)) return;
+    const line = document.createElement('p');
+    line.className = 'small muted';
+    line.dataset.invitesV164 = key;
+    line.innerHTML = gimmiCore.html`${open ? gimmiCore.html`Знаешь, кто может это продать? <button type="button" class="mini-link" data-action="invite-seller-v158" data-id="${row.id}">Отправить ему ссылку</button>` : ''}${open && state ? gimmiCore.html`<br>` : ''}${state}`;
+    if (list) list.append(line);
+    else (anchor.closest('.fold-v121') || anchor).before(line);
+  };
+  window.addEventListener('gimmi:invited', () => {
+    counts.clear();
+    paintViews();
+  });
   function paintViews() {
     const key = viewKey(),
       box = modalNode();
@@ -80,7 +108,7 @@
       db.rpc('gimi_wish_views_v143', { p_ids: [id] }).then(
         ({ data, error }) => {
           asking.delete(stamp);
-          counts.set(stamp, error ? null : Number(data?.[id]) || 0);
+          counts.set(stamp, error ? null : { n: Number(data?.[id]) || 0, sent: data?.invites?.[id] || null });
           setTimeout(() => counts.delete(stamp), 120000);
           paintViews();
         },
@@ -91,15 +119,17 @@
       );
       return;
     }
-    const n = counts.get(stamp),
+    const got = counts.get(stamp),
       old = box.querySelector('[data-views-v143]');
-    if (n === null) {
+    if (got === null) {
       old?.remove();
       return;
     }
+    const { n, sent } = got;
     const text = n
       ? `Желание ${form(n, 'открыл', 'открыли', 'открыли')} ${n} ${form(n, 'человек', 'человека', 'человек')}`
       : 'Желание пока никто не открывал';
+    paintInvites(box, row, sent);
     if (old) {
       if (old.dataset.viewsV143 !== id || old.textContent !== text) {
         old.dataset.viewsV143 = id;
@@ -180,7 +210,7 @@
   const SAFE_HTML = folded =>
     folded
       ? '<button type="button" class="mini-link" data-safe-open-v143>Как не попасться мошенникам</button>'
-      : '<b>Безопасная сделка</b><ul><li>Не переводи предоплату незнакомому продавцу — платите при получении или после проверки товара.</li><li>Никому не сообщай коды из SMS и данные карты, даже «для подтверждения».</li><li>Договаривайтесь здесь, в переписке ГИММИ: так остаётся история сделки.</li><li>Что-то насторожило — пожалуйтесь на собеседника в меню чата.</li></ul><button type="button" class="mini-link" data-safe-fold-v143>Понятно, свернуть</button>';
+      : '<b>Безопасная сделка</b><ul><li>Не переводи предоплату незнакомому продавцу — плати при получении или после проверки товара.</li><li>Никому не сообщай коды из SMS и данные карты, даже «для подтверждения».</li><li>Договаривайся здесь, в переписке ГИММИ: так остаётся история сделки.</li><li>Что-то насторожило — пожалуйся на собеседника в меню чата.</li></ul><button type="button" class="mini-link" data-safe-fold-v143>Понятно, свернуть</button>';
   function paintSafety() {
     const box = modalNode();
     if (!box) return;

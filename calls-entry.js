@@ -66,7 +66,7 @@
     guard();
     if (document.visibilityState === 'visible' && window.gimmiLiveV151?.state !== 'live') void check();
   });
-  window.gimmiLiveV151?.on('state', guard);
+  document.addEventListener('gimmi:live-ready', () => window.gimmiLiveV151.on('state', guard)); // live-v151.js — в коде кабинета
   guard();
 
   /* Браузер разрешает звук только после действия человека: готовим его по первому касанию вошедшего. */
