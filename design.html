@@ -1,13 +1,16 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f4f1e8"><title>ГИММИ — компоненты интерфейса</title>
-<link rel="stylesheet" href="./tokens-v156.css"><link rel="stylesheet" href="./ui-kit-v159.css">
-<style>@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url(./fonts/manrope-cyrillic-wght-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@layer screens{body{margin:0;background:var(--g-bg);color:var(--g-ink);font:var(--fs-16)/var(--lh-text) Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}section{margin:0 0 40px}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}code{font-size:var(--fs-13);color:var(--g-muted)}
-.scale>*{margin:6px 0;line-height:var(--lh-title)}}</style></head>
+<style>@layer reset,tokens,legacy,components,screens;</style>
+<!-- сборка: стили сайта --><link rel="stylesheet" data-dark-v164 href="./bundle-6-f9c55e2548.css"><link rel="stylesheet" href="./bundle-4-69e3615cf6.css"><link rel="stylesheet" href="./bundle-5-7e9dd8f80e.css"><!-- /сборка -->
+<style>@layer screens{body{margin:0;padding:0;background:var(--g-bg);color:var(--g-ink)}
+main{max-width:1180px;margin:0 auto;padding:32px 20px 48px}main>section{margin:0 0 40px}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;align-items:start}code{display:block;font-size:var(--fs-13);font-weight:400;color:var(--g-muted)}p code{display:inline}
+.scale>*{margin:6px 0;line-height:var(--lh-title)}.st{overflow-x:auto;padding:6px}.st-row{display:grid;grid-template-columns:190px repeat(6,minmax(132px,1fr));gap:12px;align-items:center;min-width:1060px;margin:0 0 10px}
+.st-row>button{width:auto}.st-head{font-size:var(--fs-13);color:var(--g-muted)}.st-name{font-size:var(--fs-14);font-weight:var(--fw-semi)}
+iframe{display:block;width:100%;height:60vh;border:0}[data-theme-v78="dark"] .only-light{display:none}}</style></head>
 <body><main>
 <h1 class="g-t-28">Компоненты ГИММИ</h1>
-<p class="g-t-14">Живой каталог для разработчиков (AUDIT-039). Стили — <code>ui-kit-v159.css</code> (слой components), значения — <code>tokens-v156.css</code>. Новые экраны собираем из этих классов, старые переводим постепенно.</p>
+<p class="g-t-14">Каталог для разработчиков. Страница подключает те же собранные стили, что и сайт, поэтому показывает настоящий вид. Описание — <code>ui-kit-v159.css</code>, значения — <code>tokens-v156.css</code>. Прежние классы <code>btn</code>, <code>field</code>, <code>chip</code> — псевдонимы: вид и состояния у них общие с <code>g-btn</code>, <code>g-input</code>, <code>g-chip--status</code>. Новые экраны собираем только из классов <code>g-*</code>.</p>
+<p class="g-t-14 only-light">Ниже светлая тема, в конце страницы — всё то же в тёмной.</p>
 
 <section><h2>Шкала шрифтов</h2><div class="scale">
 <div style="font-size:var(--fs-56);font-weight:var(--fw-bold)">56 — герой на компьютере</div>
@@ -20,22 +23,44 @@ main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}section{margin:0 0 40
 <div class="g-t-13">13 — время, счётчики, метки</div>
 </div><p class="g-t-14">Насыщенности: <span style="font-weight:400">400</span> · <span style="font-weight:600">600</span> · <span style="font-weight:750">750</span>.</p></section>
 
-<section><h2>Кнопки</h2>
-<div class="row"><button class="g-btn g-btn--primary g-btn--l">Опубликовать желание</button><button class="g-btn g-btn--primary">Предложить</button><button class="g-btn g-btn--primary g-btn--s">Ответить</button></div>
-<div class="row"><button class="g-btn g-btn--secondary g-btn--l">Подробнее</button><button class="g-btn g-btn--secondary">Написать</button><button class="g-btn g-btn--secondary g-btn--s">Изменить</button></div>
-<div class="row"><button class="g-btn">Сохранить черновик</button><button class="g-btn g-btn--ghost">Отмена</button><button class="g-btn g-btn--danger">Удалить</button><button class="g-btn g-btn--primary" disabled>Недоступно</button><button class="g-icon-btn" aria-label="Ещё">⋯</button></div>
-<p class="g-t-14">Высоты: S 36, M 44 (основная), L 52. Радиус 12.</p></section>
+<section data-kit="buttons"><h2>Кнопки</h2><div class="st">
+<div class="st-row st-head"><div></div><div>Обычное</div><div>Наведение</div><div>Нажатие</div><div>Фокус</div><div>Отключено</div><div>Загрузка</div></div>
+<div class="st-row" data-row="g-btn g-btn--primary"><div class="st-name">Основная<code>g-btn g-btn--primary</code></div><button type="button" class="g-btn g-btn--primary">Предложить</button><button type="button" class="g-btn g-btn--primary st-hover">Предложить</button><button type="button" class="g-btn g-btn--primary st-hover st-active">Предложить</button><button type="button" class="g-btn g-btn--primary st-focus">Предложить</button><button type="button" class="g-btn g-btn--primary" disabled>Предложить</button><button type="button" class="g-btn g-btn--primary" aria-busy="true">Предложить</button></div>
+<div class="st-row" data-row="btn primary-v56" data-alias="g-btn g-btn--primary"><div class="st-name">она же, прежний класс<code>btn primary-v56</code></div><button type="button" class="btn primary-v56">Предложить</button><button type="button" class="btn primary-v56 st-hover">Предложить</button><button type="button" class="btn primary-v56 st-hover st-active">Предложить</button><button type="button" class="btn primary-v56 st-focus">Предложить</button><button type="button" class="btn primary-v56" disabled>Предложить</button><button type="button" class="btn primary-v56" aria-busy="true">Предложить</button></div>
+<div class="st-row" data-row="g-btn"><div class="st-name">Обычная<code>g-btn</code></div><button type="button" class="g-btn">Сохранить</button><button type="button" class="g-btn st-hover">Сохранить</button><button type="button" class="g-btn st-hover st-active">Сохранить</button><button type="button" class="g-btn st-focus">Сохранить</button><button type="button" class="g-btn" disabled>Сохранить</button><button type="button" class="g-btn" aria-busy="true">Сохранить</button></div>
+<div class="st-row" data-row="btn ghost" data-alias="g-btn"><div class="st-name">она же, прежний класс<code>btn ghost</code></div><button type="button" class="btn ghost">Сохранить</button><button type="button" class="btn ghost st-hover">Сохранить</button><button type="button" class="btn ghost st-hover st-active">Сохранить</button><button type="button" class="btn ghost st-focus">Сохранить</button><button type="button" class="btn ghost" disabled>Сохранить</button><button type="button" class="btn ghost" aria-busy="true">Сохранить</button></div>
+<div class="st-row" data-row="g-btn g-btn--secondary"><div class="st-name">Контурная<code>g-btn g-btn--secondary</code></div><button type="button" class="g-btn g-btn--secondary">Написать</button><button type="button" class="g-btn g-btn--secondary st-hover">Написать</button><button type="button" class="g-btn g-btn--secondary st-hover st-active">Написать</button><button type="button" class="g-btn g-btn--secondary st-focus">Написать</button><button type="button" class="g-btn g-btn--secondary" disabled>Написать</button><button type="button" class="g-btn g-btn--secondary" aria-busy="true">Написать</button></div>
+<div class="st-row" data-row="g-btn g-btn--ghost"><div class="st-name">Тихая<code>g-btn g-btn--ghost</code></div><button type="button" class="g-btn g-btn--ghost">Отмена</button><button type="button" class="g-btn g-btn--ghost st-hover">Отмена</button><button type="button" class="g-btn g-btn--ghost st-hover st-active">Отмена</button><button type="button" class="g-btn g-btn--ghost st-focus">Отмена</button><button type="button" class="g-btn g-btn--ghost" disabled>Отмена</button><button type="button" class="g-btn g-btn--ghost" aria-busy="true">Отмена</button></div>
+<div class="st-row" data-row="g-btn g-btn--danger"><div class="st-name">Опасная<code>g-btn g-btn--danger</code></div><button type="button" class="g-btn g-btn--danger">Удалить</button><button type="button" class="g-btn g-btn--danger st-hover">Удалить</button><button type="button" class="g-btn g-btn--danger st-hover st-active">Удалить</button><button type="button" class="g-btn g-btn--danger st-focus">Удалить</button><button type="button" class="g-btn g-btn--danger" disabled>Удалить</button><button type="button" class="g-btn g-btn--danger" aria-busy="true">Удалить</button></div>
+<div class="st-row" data-row="btn warn" data-alias="g-btn g-btn--danger"><div class="st-name">она же, прежний класс<code>btn warn</code></div><button type="button" class="btn warn">Удалить</button><button type="button" class="btn warn st-hover">Удалить</button><button type="button" class="btn warn st-hover st-active">Удалить</button><button type="button" class="btn warn st-focus">Удалить</button><button type="button" class="btn warn" disabled>Удалить</button><button type="button" class="btn warn" aria-busy="true">Удалить</button></div>
+</div>
+<div class="row" data-kit="sizes"><button type="button" class="g-btn g-btn--primary g-btn--l">Большая, 52</button><button type="button" class="g-btn g-btn--primary">Обычная, 48</button><button type="button" class="g-btn g-btn--primary g-btn--s">Малая, 36</button></div>
+<div class="row"><button type="button" class="g-icon-btn" aria-label="Ещё">⋯</button><button type="button" class="g-icon-btn st-hover" aria-label="Ещё, наведение">⋯</button><button type="button" class="g-icon-btn st-focus" aria-label="Ещё, фокус">⋯</button><span class="g-t-14">Кнопка-значок: обычное, наведение, фокус</span></div>
+<div class="row" data-kit="links"><button type="button" class="g-link">Подробнее</button><button type="button" class="g-link st-hover">Наведение</button><button type="button" class="g-link st-focus">Фокус</button><button type="button" class="g-link" disabled>Отключена</button><button type="button" class="mini-link">Прежний класс</button><span class="g-t-14">Кнопка-ссылка: <code style="display:inline">g-link</code> и прежний <code style="display:inline">mini-link</code></span></div></section>
 
-<section><h2>Чипы и значки</h2>
-<div class="row"><button class="g-chip" aria-pressed="true">Все</button><button class="g-chip" aria-pressed="false">Покупки</button><button class="g-chip" aria-pressed="false">Продажи</button><span class="g-chip g-chip--status">Ждёт ответа</span></div>
+<section data-kit="fields"><h2>Поле ввода</h2><div class="st">
+<div class="st-row st-head"><div></div><div>Обычное</div><div>Наведение</div><div>Фокус</div><div>Ошибка</div><div>Ошибка, фокус</div><div>Отключено</div></div>
+<div class="st-row" data-row="input.g-input"><div class="st-name">Строка<code>g-input</code></div><input class="g-input" value="40 000" aria-label="Пример поля"><input class="g-input st-hover" value="40 000" aria-label="Пример поля"><input class="g-input st-focus" value="40 000" aria-label="Пример поля"><input class="g-input" value="40 000" aria-label="Пример поля" aria-invalid="true"><input class="g-input st-focus" value="40 000" aria-label="Пример поля" aria-invalid="true"><input class="g-input" value="40 000" aria-label="Пример поля" disabled></div>
+<div class="st-row" data-row="input.field" data-alias="input.g-input"><div class="st-name">прежний класс<code>field</code></div><input class="field" value="40 000" aria-label="Пример поля"><input class="field st-hover" value="40 000" aria-label="Пример поля"><input class="field st-focus" value="40 000" aria-label="Пример поля"><input class="field" value="40 000" aria-label="Пример поля" aria-invalid="true"><input class="field st-focus" value="40 000" aria-label="Пример поля" aria-invalid="true"><input class="field" value="40 000" aria-label="Пример поля" disabled></div>
+<div class="st-row" data-row="select.g-input"><div class="st-name">Список<code>g-input</code></div><select class="g-input" aria-label="Пример списка"><option>Екатеринбург</option></select><select class="g-input st-hover" aria-label="Пример списка"><option>Екатеринбург</option></select><select class="g-input st-focus" aria-label="Пример списка"><option>Екатеринбург</option></select><select class="g-input" aria-label="Пример списка" aria-invalid="true"><option>Екатеринбург</option></select><select class="g-input st-focus" aria-label="Пример списка" aria-invalid="true"><option>Екатеринбург</option></select><select class="g-input" aria-label="Пример списка" disabled><option>Екатеринбург</option></select></div>
+<div class="st-row" data-row="select.field" data-alias="select.g-input"><div class="st-name">прежний класс<code>field</code></div><select class="field" aria-label="Пример списка"><option>Екатеринбург</option></select><select class="field st-hover" aria-label="Пример списка"><option>Екатеринбург</option></select><select class="field st-focus" aria-label="Пример списка"><option>Екатеринбург</option></select><select class="field" aria-label="Пример списка" aria-invalid="true"><option>Екатеринбург</option></select><select class="field st-focus" aria-label="Пример списка" aria-invalid="true"><option>Екатеринбург</option></select><select class="field" aria-label="Пример списка" disabled><option>Екатеринбург</option></select></div>
+<div class="st-row" data-row="textarea.g-input"><div class="st-name">Описание<code>g-input</code></div><textarea class="g-input" aria-label="Пример описания">Нужен велосипед для города</textarea><textarea class="g-input st-hover" aria-label="Пример описания">Нужен велосипед для города</textarea><textarea class="g-input st-focus" aria-label="Пример описания">Нужен велосипед для города</textarea><textarea class="g-input" aria-label="Пример описания" aria-invalid="true">Нужен велосипед для города</textarea><textarea class="g-input st-focus" aria-label="Пример описания" aria-invalid="true">Нужен велосипед для города</textarea><textarea class="g-input" aria-label="Пример описания" disabled>Нужен велосипед для города</textarea></div>
+<div class="st-row" data-row="textarea.field" data-alias="textarea.g-input"><div class="st-name">прежний класс<code>field</code></div><textarea class="field" aria-label="Пример описания">Нужен велосипед для города</textarea><textarea class="field st-hover" aria-label="Пример описания">Нужен велосипед для города</textarea><textarea class="field st-focus" aria-label="Пример описания">Нужен велосипед для города</textarea><textarea class="field" aria-label="Пример описания" aria-invalid="true">Нужен велосипед для города</textarea><textarea class="field st-focus" aria-label="Пример описания" aria-invalid="true">Нужен велосипед для города</textarea><textarea class="field" aria-label="Пример описания" disabled>Нужен велосипед для города</textarea></div>
+</div>
+<div class="grid"><label class="g-field">Город<select><option>Екатеринбург</option></select></label><label class="g-field">Бюджет, ₽<input inputmode="numeric" placeholder="Например, 40 000"></label><label class="g-field">Бюджет, ₽<input inputmode="numeric" value="сорок" aria-invalid="true" aria-describedby="ds-err"><span class="g-field__error" id="ds-err">Напиши сумму цифрами</span></label><div><span class="g-t-14">Флажок и выбор</span><div class="row"><label><input type="checkbox" checked> Доставка</label><label><input type="radio" checked name="ds-r"> Новое</label></div></div></div></section>
+
+<section data-kit="chips"><h2>Чипы и значки</h2>
+<div class="row"><button type="button" class="g-chip" aria-pressed="false">Покупки</button><button type="button" class="g-chip st-hover" aria-pressed="false">Наведение</button><button type="button" class="g-chip st-focus" aria-pressed="false">Фокус</button><button type="button" class="g-chip" aria-pressed="true">Выбран</button><button type="button" class="g-chip st-focus" aria-pressed="true">Выбран, фокус</button><button type="button" class="g-chip" disabled>Отключён</button></div>
+<div class="row" data-kit="old-chips"><span class="g-t-14">Прежние классы — тот же вид:</span><button type="button" class="chip" aria-pressed="false">Покупки</button><button type="button" class="chip" aria-pressed="true">Выбран</button><button type="button" class="chip-v76" aria-pressed="false">Покупки</button><button type="button" class="chip-v76" aria-pressed="true">Выбран</button><button type="button" class="chip-v152" aria-pressed="false">Покупки</button><button type="button" class="chip-v152" aria-pressed="true">Выбран</button><button type="button" class="dr-chip-v151" aria-pressed="false">Покупки</button><button type="button" class="dr-chip-v151" aria-pressed="true">Выбран</button><button type="button" class="corp-filter-btn-v145" aria-pressed="false">Покупки</button><button type="button" class="corp-filter-btn-v145" aria-pressed="true">Выбран</button><button type="button" class="wv-s-v151" aria-pressed="false">Покупки</button><button type="button" class="wv-s-v151" aria-pressed="true">Выбран</button></div>
+<div class="row"><span class="g-chip g-chip--status">Ждёт ответа</span><span class="chip" data-alias-chip>Ждёт ответа</span><span class="g-chip g-chip--status g-chip--good">Выбрано</span><span class="chip green" data-alias-chip>Выбрано</span><span class="g-t-14">Метка состояния: <code style="display:inline">g-chip--status</code> и прежний <code style="display:inline">chip</code></span></div>
 <div class="row"><span class="g-badge">3 новых</span><span class="g-badge g-badge--warn">Срок истекает</span><span class="g-badge g-badge--danger">Жалоба</span></div></section>
 
-<section><h2>Сегменты</h2><div class="g-seg" role="tablist" style="max-width:360px"><button role="tab" aria-selected="true">Спрос</button><button role="tab" aria-selected="false">Мои ответы</button><button role="tab" aria-selected="false">Настройки</button></div></section>
+<section><h2>Сегменты</h2><div class="g-seg" role="tablist" style="max-width:420px"><button type="button" role="tab" aria-selected="true">Спрос</button><button type="button" role="tab" aria-selected="false">Мои ответы</button><button type="button" class="st-focus" role="tab" aria-selected="false">Фокус</button></div></section>
 
 <section><h2>Карточки</h2><div class="grid">
-<article class="g-card"><h3 class="g-card__title">Городской велосипед для взрослого</h3><p class="g-card__meta">Велосипеды · Екатеринбург · 2 часа назад</p><div class="row"><span class="g-num-22">до 40 000 ₽</span></div><button class="g-btn g-btn--primary g-btn--block">Предложить</button></article>
+<article class="g-card"><h3 class="g-card__title">Городской велосипед для взрослого</h3><p class="g-card__meta">Велосипеды · Екатеринбург · 2 часа назад</p><div class="row"><span class="g-num-22">до 40 000 ₽</span></div><button type="button" class="g-btn g-btn--primary g-btn--block">Предложить</button></article>
 <article class="g-card g-card--flat"><h3 class="g-card__title">Карточка без тени</h3><p class="g-card__meta">Для вложенных блоков и списков</p></article>
-<div class="g-card g-card--row"><span class="g-badge">Т</span><div><div class="g-card__title">ТехноДом</div><div class="g-card__meta">72 990 ₽ · вчера</div></div><button class="g-icon-btn" aria-label="Открыть">›</button></div>
+<div class="g-card g-card--row"><span class="g-badge">Т</span><div><div class="g-card__title">ТехноДом</div><div class="g-card__meta">72 990 ₽ · вчера</div></div><button type="button" class="g-icon-btn" aria-label="Открыть">›</button></div>
 </div></section>
 
 <section><h2>Плашки</h2>
@@ -43,9 +68,34 @@ main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}section{margin:0 0 40
 <div class="g-banner g-banner--warn" role="status">Не переводи предоплату на карту незнакомцу.</div><br>
 <div class="g-banner g-banner--danger" role="alert">Не удалось сохранить. Проверь соединение и попробуй снова.</div></section>
 
-<section><h2>Поле ввода</h2><label class="g-field" style="max-width:360px">Бюджет, ₽<input inputmode="numeric" placeholder="Например, 40 000"></label></section>
-
-<section><h2>Пустое состояние</h2><div class="g-card"><div class="g-empty"><p class="g-empty__title">Пока нет предложений</p><p class="g-empty__text">Продавцы увидят желание в каталоге. Обычно первое предложение приходит в течение дня.</p><button class="g-btn g-btn--secondary">Поделиться желанием</button></div></div></section>
+<section><h2>Пустое состояние</h2><div class="g-card"><div class="g-empty"><p class="g-empty__title">Пока нет предложений</p><p class="g-empty__text">Продавцы увидят желание в каталоге. Обычно первое предложение приходит в течение дня.</p><button type="button" class="g-btn g-btn--secondary">Поделиться желанием</button></div></div></section>
 
 <section><h2>Заглушка загрузки</h2><div class="grid"><div class="g-card"><span class="g-skel" style="height:18px;width:70%"></span><br><span class="g-skel" style="height:14px"></span><br><span class="g-skel" style="height:14px;width:50%"></span></div></div></section>
-</main></body></html>
+</main>
+<iframe class="only-light" title="Те же компоненты в тёмной теме" src="./design.html?theme=dark" loading="lazy"></iframe>
+<script>
+(() => {
+  // Тёмный вид — та же страница с признаком темы; тёмный файл стилей включается вместе с ним.
+  const dark = new URLSearchParams(location.search).get('theme') === 'dark';
+  if (dark) {
+    document.documentElement.dataset.themeV78 = 'dark';
+    document.querySelector('iframe').remove();
+  } else {
+    const frame = document.querySelector('iframe');
+    frame.addEventListener('load', () => { frame.style.height = frame.contentDocument.documentElement.scrollHeight + 'px'; });
+  }
+  // Состояния «наведение», «нажатие», «фокус» нельзя включить из разметки. Поэтому рядом с каждым правилом сайта
+  // с :hover, :active, :focus ставится его копия с классом st-hover, st-active, st-focus — в том же слое и на том же месте.
+  const swap = text => text.replace(/:focus-visible|:focus(?!-)/g, '.st-focus').replace(/:hover/g, '.st-hover').replace(/:active/g, '.st-active');
+  const walk = holder => {
+    for (let i = holder.cssRules.length - 1; i >= 0; i--) {
+      const rule = holder.cssRules[i];
+      if (rule.selectorText) {
+        if (/:(hover|active|focus)/.test(rule.selectorText)) holder.insertRule(swap(rule.selectorText) + '{' + rule.style.cssText + '}', i + 1);
+      } else if (rule.cssRules && !/^@(-webkit-)?keyframes/.test(rule.cssText)) walk(rule);
+    }
+  };
+  for (const sheet of document.styleSheets) walk(sheet);
+  document.documentElement.dataset.states = 'ready';
+})();
+</script></body></html>

@@ -124,24 +124,6 @@ gimmiCore.actions.on('published-share-v158', el => {
 });
 gimmiCore.actions.on('published-close-v158', el => el.closest('[data-published-v158]')?.remove());
 
-// AUDIT-099: показать или скрыть пароль; ошибка под полем исчезает, как только пароль исправляют.
-gimmiCore.actions.on('password-eye-v158', el => {
-  const input = el.parentElement?.querySelector('input');
-  if (!input) return;
-  const show = input.type === 'password';
-  input.type = show ? 'text' : 'password';
-  el.setAttribute('aria-pressed', String(show));
-  el.setAttribute('aria-label', show ? 'Скрыть пароль' : 'Показать пароль');
-});
-document.addEventListener('input', event => {
-  const input = event.target;
-  if (!(input instanceof HTMLInputElement) || input.id !== 'authPasswordV158' || !input.hasAttribute('aria-invalid'))
-    return;
-  input.removeAttribute('aria-invalid');
-  const note = document.getElementById('authErrorV158');
-  if (note) note.hidden = true;
-});
-
 // ГИММИ 158 (AUDIT-3, партия 7)
 // AUDIT-139: ярлыки установленного приложения — «Новое желание» (./?go=wish) и «Чаты» (./?go=chats).
 // ГИММИ 164: прямая ссылка на каталог — ./?go=catalog.

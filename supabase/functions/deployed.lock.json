@@ -1,8 +1,8 @@
 {
   "comment": "ГИММИ 151 (CL-055): отпечатки функций, развёрнутых из репозитория. Проверяет scripts/supabase-drift-v151.mjs (CI, ветка main).",
   "project": "vpgzqrwjttyasympoxjm",
-  "recorded_at": "2026-12-21",
-  "release": "164.3.29",
+  "recorded_at": "2026-12-23",
+  "release": "164.3.68",
   "functions": {
     "gimi-alice-v146": {
       "version": 3,
@@ -63,6 +63,12 @@
       "version": 4,
       "verify_jwt": false,
       "ezbr_sha256": "d2586a4075dc0d65c740cfca795c7cbe66469122242e47f8c588b586060bcc1f"
+    },
+    "gimmi-jobs": {
+      "version": 1,
+      "verify_jwt": false,
+      "ezbr_sha256": "15cf78e3112bb3537ce41533e12445324aba1915ccd25a3d695c8c117eb6b937",
+      "note": "164.3.68 (пп. 139 и 084): вход задач GitHub по пропуску OIDC; выложена 23.12.2026"
     },
     "gimmi-partners-v151": {
       "version": 1,

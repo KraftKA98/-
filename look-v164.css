@@ -42,27 +42,12 @@ header #headerProfileV43.active{background:var(--forest);color:var(--g-surface)}
 /* ---------- Типографика ---------- */
 h2{margin:20px 0 12px;font-size:22px;font-weight:750;letter-spacing:-.03em;line-height:1.15}h1,h2,h3{font-family:var(--font);color:var(--graphite)}@media (min-width:1167px){h2{font-size:28px}}
 .muted{color:var(--muted)}
-.mini-link{color:var(--forest);font-weight:600;border:0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:rgba(47,74,58,.3);padding:2px 0;transition:text-decoration-color var(--motion-base),color var(--motion-base);text-overflow:ellipsis}
-.mini-link:hover{text-decoration-color:var(--forest);color:var(--forest-deep)}
 
 /* ---------- Кнопки ---------- */
-.btn{position:relative;border-radius:var(--g-radius-md,14px);background:rgba(227,234,215,.75);color:var(--forest);font-weight:750;letter-spacing:-.005em;border:1px solid rgba(47,74,58,.06);transition:transform var(--motion-base) var(--ease),box-shadow var(--motion-base) var(--ease),background var(--motion-base),filter var(--motion-base);-webkit-tap-highlight-color:transparent}
-.btn.ghost,.btn.gray{background:rgba(227,234,215,.75);color:var(--forest)}
-.btn:hover:not(:disabled){background:#dfe7d0;transform:translateY(-1px)}
-.btn:not(:disabled):active{transform:scale(.97);filter:none}
-.btn.primary-v56,.btn[data-main-action-v51]:not(.ghost),form .btn[type=submit],.chat-composer>.btn,.mobile-filter-footer .btn:last-child{background:linear-gradient(160deg,#48705a 0,#2a4636 55%,var(--g-green-deep) 100%);color:var(--g-surface);border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 24px -12px rgba(31,51,39,.75)}
-.btn.primary-v56:hover:not(:disabled),.btn[data-main-action-v51]:not(.ghost):hover:not(:disabled),form .btn[type=submit]:hover:not(:disabled),.mobile-filter-footer .btn:last-child:hover{background:linear-gradient(160deg,#527c64 0,#2f4e3c 55%,#22382b 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 30px -14px rgba(31,51,39,.85)}
-.btn.warn{background:#f7e6df;color:#9a3a2a}
-.btn:disabled{opacity:1;cursor:not-allowed;background:#eceadf;color:#8a8f84;box-shadow:none}
-.btn:focus-visible,.mini-link:focus-visible,.tab:focus-visible,.cat:focus-visible,.home-path-v32:focus-visible,.nav:focus-visible,.want-v64:focus-visible,.header-want-v64:focus-visible{outline:3px solid var(--g-green);outline-offset:3px}
+.tab:focus-visible,.cat:focus-visible,.home-path-v32:focus-visible,.nav:focus-visible,.want-v64:focus-visible,.header-want-v64:focus-visible{outline:3px solid var(--g-green);outline-offset:3px}
 
 /* ---------- Поля ---------- */
-.field{font-size:16px;background:rgba(255,253,248,.9);border:1px solid #d9d8c9;border-radius:var(--g-radius-md,14px);min-height:52px;padding:14px 16px;transition:border-color var(--motion-base),box-shadow var(--motion-base),background var(--motion-base)}
 /* 164.3.23 (аудит, п. 008): у выпадающих списков — своя стрелка вместо системной */
-select.field,select.field:focus{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f4a3a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px 16px;padding-right:40px}
-select.field[multiple]{background-image:none;padding-right:16px}
-.field:hover{border-color:#c3c7b2}
-.field:focus,.field:focus-visible{outline:none;border-color:#6f8f78;box-shadow:0 0 0 4px rgba(111,143,120,.18);background:var(--g-surface)}
 
 /* ---------- Карточки ---------- */
 .wish-card,.crowd-card-v44{transform:perspective(900px) rotateX(calc(var(--ty,0)*1deg)) rotateY(calc(var(--tx,0)*1deg));will-change:transform;padding:16px}
@@ -71,8 +56,6 @@ select.field[multiple]{background-image:none;padding-right:16px}
 .request-cover img,.crowd-cover-v44 img{transition:transform .8s var(--ease)}
 .wish-budget strong,.wish-price-row-v49 .wish-budget strong,.request-price-v49 .price,.price{font-weight:750;letter-spacing:-.035em;color:var(--graphite);font-variant-numeric:tabular-nums}
 .wish-footer{border-top:1px dashed var(--g-line-warm);padding-top:12px;margin-top:10px}
-.chip{font-size:13px;line-height:1.4;background:var(--g-mist);color:#4d5b4c;border-radius:var(--g-radius-pill,999px);font-weight:600;padding:5px 11px}
-.chip.green{background:#dfead2;color:var(--g-green-2)}
 .notice{font-size:14px;line-height:1.6;background:var(--g-warn-bg);border:1px solid var(--g-warn-line);color:var(--g-warn-ink);border-radius:var(--g-radius-lg,20px)}
 .empty{text-align:center;background:rgba(255,253,248,.7);border:1.5px dashed #cfd3bf;border-radius:var(--g-radius-lg,20px);color:var(--muted);padding:34px 22px}
 .card-icon-v45:hover{transform:scale(1.08);background:#d6e0c5}
@@ -398,12 +381,10 @@ header button.brand:hover .brand-g-v74 circle{transform-box:view-box;transform-o
 /* ---------- Быстрые подборки ---------- */
 .smart-v76{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:12px -16px 4px;padding:2px 16px}
 .smart-v76::-webkit-scrollbar{display:none}
-.chip-v76,.pill-v76{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:7px 14px;border-radius:var(--g-radius-pill,999px);font-weight:600;font-size:14px;white-space:nowrap;transition:background var(--motion-base),color var(--motion-base),box-shadow var(--motion-base),transform var(--motion-base) var(--spring);-webkit-tap-highlight-color:transparent}
-.chip-v76{background:var(--g-mist);color:#4d5b4c;border:0}
-.chip-v76[aria-pressed="true"]{background:linear-gradient(160deg,#48705a,#22382b);color:var(--g-surface);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 20px -12px rgba(31,51,39,.75)}
+.pill-v76{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:7px 14px;border-radius:var(--g-radius-pill,999px);font-weight:600;font-size:14px;white-space:nowrap;transition:background var(--motion-base),color var(--motion-base),box-shadow var(--motion-base),transform var(--motion-base) var(--spring);-webkit-tap-highlight-color:transparent}
 .pill-v76{background:var(--g-moss);color:var(--g-green);border:1px solid var(--g-sage-soft)}
-.chip-v76:active,.pill-v76:active{transform:scale(.95)}
-.chip-v76:focus-visible,.pill-v76:focus-visible,.map-cell-v76:focus-visible{outline:3px solid var(--g-green);outline-offset:3px}
+.pill-v76:active{transform:scale(.95)}
+.pill-v76:focus-visible,.map-cell-v76:focus-visible{outline:3px solid var(--g-green);outline-offset:3px}
 @media(min-width:900px){.smart-v76{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}}
 #catalogStatusV76{margin:4px 0 10px}
 
@@ -435,7 +416,7 @@ header button.brand:hover .brand-g-v74 circle{transform-box:view-box;transform-o
 .ring-v76.zero b{color:#8a5d10}
 .ring-v76.zero::after{content:"";position:absolute;top:-2px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#e0a243}
 
-@media(prefers-reduced-motion:reduce){.map-v76{animation:none}.chip-v76,.pill-v76,.map-cell-v76 i,.ring-v76 .fill{transition:none}}
+@media(prefers-reduced-motion:reduce){.map-v76{animation:none}.pill-v76,.map-cell-v76 i,.ring-v76 .fill{transition:none}}
 
 /* ===== polish-v77 ===== */
 /* Гимми 77 — шлифовка интерфейса. Только внешний вид; логика — в polish-v77.js. */

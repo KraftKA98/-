@@ -8,6 +8,8 @@
     "dev_v157_test.mjs",
     "edge_v157_test.mjs",
     "gold_v164_test.mjs",
+    "jobs_v164_test.mjs",
+    "kit_v164_test.mjs",
     "skel_v164_test.mjs",
     "motion_v164_test.mjs",
     "edge_lock_v164_test.mjs",
@@ -63,6 +65,7 @@
     "trust_v151_test.sql",
     "wish_reach_v164_test.sql",
     "batch_v164_test.sql",
+    "jobs_v164_test.sql",
     "consent_revoke_v164_test.sql",
     "reports_more_v164_test.sql",
     "notice_texts_v164_test.sql",
@@ -104,6 +107,7 @@
     "price_unit_v122_test.mjs"
   ],
   "ci_browser": [
+    "auth_v164_browser.cjs",
     "alice_entry_v156_browser.cjs",
     "align_v154_browser.cjs",
     "autoupdate_v156_browser.cjs",
@@ -139,6 +143,7 @@
     "design_v158_browser.cjs",
     "hooks_v159_browser.cjs",
     "type_v159_browser.cjs",
+    "kit_v164_browser.cjs",
     "wish_v159_browser.cjs",
     "frame_v160_browser.cjs",
     "room_v161_browser.cjs",

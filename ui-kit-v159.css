@@ -3,7 +3,7 @@
    Слои каскада: reset → tokens → legacy (все прежние стили, сборка кладёт их туда сама) → components → screens.
    Правило из более позднего слоя побеждает правило из раннего без пометки important и без повышения специфичности,
    поэтому новые компоненты не воюют со старыми стилями. Новые экраны пишем классами g-* отсюда; старые переводим
-   постепенно. Живой каталог компонентов — design.html (только для разработчиков, noindex).
+   постепенно. Живой каталог компонентов — design.html (только для разработчиков, noindex): все состояния, светлая и тёмная тема.
    Шкала шрифтов: 13 (вспомогательные подписи: время, счётчики, метки), 14, 16, 18, 22, 28, 40 (герой на телефоне) / 56
    (герой на компьютере). Насыщенности: 400, 600, 750. Межстрочные: 1.5 текст, 1.25 заголовки. */
 
@@ -15,6 +15,61 @@
   h4,h5,h6{font-size:var(--fs-16)}
   h1,h2,h3,h4,h5,h6,b,strong,th{font-weight:var(--fw-bold)}
   small{font-size:var(--fs-13)}
+}
+
+/* 164.3.68 (аудит, п. 022): ОДНА КНОПКА, ОДНО ПОЛЕ, ОДНА МЕТКА, ОДИН ЧИП-ФИЛЬТР, ОДНА КНОПКА-ССЫЛКА.
+   Прежние классы .btn, .field, .chip, .mini-link и классы библиотеки g-btn, g-input, g-chip, g-link — псевдонимы: вид и все состояния
+   описаны только здесь. Блок стоит в слое legacy, а файл подключён перед look-v164.css, поэтому раскладка отдельных
+   экранов (.экран .btn{…}) по-прежнему может поправить размер или место. Состояния видно в design.html. */
+@layer legacy{
+  /* Кнопка: обычная мягкая. Варианты: основная, опасная */
+  .btn,.g-btn{position:relative;min-height:46px;padding:12px 16px;border:1px solid rgba(47,74,58,.06);border-radius:var(--g-radius-md,14px);background:rgba(227,234,215,.75);color:var(--forest);font-size:16px;font-weight:750;line-height:1.4;letter-spacing:-.005em;white-space:normal;transition:transform var(--motion-base) var(--ease),box-shadow var(--motion-base) var(--ease),background var(--motion-base),filter var(--motion-base);-webkit-tap-highlight-color:transparent}
+  .btn.block{width:100%}
+  .btn.ghost,.btn.gray{background:rgba(227,234,215,.75);color:var(--forest)}
+  .btn.primary-v56,.btn[data-main-action-v51]:not(.ghost),form .btn[type=submit],.chat-composer>.btn,.mobile-filter-footer .btn:last-child,.g-btn--primary{background:linear-gradient(160deg,#48705a 0,#2a4636 55%,var(--g-green-deep) 100%);color:var(--g-surface);border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 24px -12px rgba(31,51,39,.75)}
+  .btn.warn,.g-btn--danger{background:#f7e6df;color:#9a3a2a}
+  /* Наведение и нажатие */
+  .btn:hover:not(:disabled),.g-btn:hover:not(:disabled){background:#dfe7d0;transform:translateY(-1px)}
+  .btn.primary-v56:hover:not(:disabled),.btn[data-main-action-v51]:not(.ghost):hover:not(:disabled),form .btn[type=submit]:hover:not(:disabled),.mobile-filter-footer .btn:last-child:hover,.g-btn--primary:hover:not(:disabled){background:linear-gradient(160deg,#527c64 0,#2f4e3c 55%,#22382b 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 30px -14px rgba(31,51,39,.85)}
+  .btn.warn:hover:not(:disabled),.g-btn--danger:hover:not(:disabled){background:#f1d8ce}
+  .btn:not(:disabled):active,.g-btn:not(:disabled):active{transform:scale(.97);filter:none}
+  /* Недоступна: одинаково у обычной и у основной. Пока форма отправляется (aria-busy), её кнопка остаётся зелёной с кружком */
+  .btn:disabled,.g-btn:disabled,.g-btn[aria-disabled=true],.btn[data-main-action-v51]:not(.ghost):disabled,form:where(:not([aria-busy=true])) .btn[type=submit]:disabled{opacity:1;cursor:not-allowed;background:#eceadf;border-color:transparent;color:#6f756a;box-shadow:none}
+  .btn:focus-visible,.g-btn:focus-visible{outline:3px solid var(--g-green);outline-offset:3px}
+  /* Ждёт ответа: кружок у самой кнопки или у кнопки отправляемой формы */
+  :is(.btn,.g-btn)[aria-busy=true]::after,form[aria-busy=true] button[type=submit]::after,form[aria-busy=true] .chat-composer>.btn::after,form[aria-busy=true] .primary-v56:not([type=submit])::after{content:'';display:inline-block;flex:none;box-sizing:border-box;width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-left:8px;vertical-align:-3px;animation:spin-v56 .8s linear infinite}
+  @media (prefers-reduced-motion:reduce){:is(.btn,.g-btn)[aria-busy=true]::after,form[aria-busy=true] button[type=submit]::after,form[aria-busy=true] .chat-composer>.btn::after,form[aria-busy=true] .primary-v56:not([type=submit])::after{animation:none}}
+
+  /* Поле: строка, список, многострочное */
+  .field,.g-input,.g-field :where(input:not([type=checkbox],[type=radio],[type=file]),select,textarea){box-sizing:border-box;width:100%;min-height:52px;padding:14px 16px;border:1px solid #909a90;border-color:color-mix(in srgb,var(--g-muted) 72%,var(--g-line));border-radius:var(--g-radius-md,14px);background:rgba(255,253,248,.9);color:var(--ink);font-size:16px;transition:border-color var(--motion-base),box-shadow var(--motion-base),background var(--motion-base)}
+  textarea.field,textarea.g-input{min-height:90px}
+  select.field,select.g-input,.g-field select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f4a3a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px 16px;padding-right:40px}
+  [data-theme-v78="dark"] :is(select.field,select.g-input,.g-field select){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9d1b4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+  select.field[multiple],select.g-input[multiple],.g-field select[multiple]{background-image:none;padding-right:16px}
+  .field:hover,.g-input:hover{border-color:var(--g-muted)}
+  .field:focus,.field:focus-visible,.g-input:focus,.g-field :where(input,select,textarea):focus{outline:none;border-color:#6f8f78;box-shadow:0 0 0 4px rgba(111,143,120,.18);background-color:var(--g-surface)}
+  .field[aria-invalid=true],.g-input[aria-invalid=true],.g-field :where(input,select,textarea)[aria-invalid=true]{border-color:var(--g-danger);box-shadow:0 0 0 1px var(--g-danger)}
+  .field[aria-invalid=true]:focus,.g-input[aria-invalid=true]:focus,.g-field :where(input,select,textarea)[aria-invalid=true]:focus{box-shadow:0 0 0 1px var(--g-danger),0 0 0 4px rgba(179,38,30,.16)}
+  .field:disabled,.g-input:disabled,.g-field :where(input,select,textarea):disabled{background-color:#eceadf;color:#6f756a;cursor:not-allowed}
+
+  /* Метка: только показывает */
+  .chip,.g-chip--status{display:inline-block;padding:5px 11px;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);color:#4d5b4c;font-size:13px;font-weight:600;line-height:1.4}
+  .chip.green,.g-chip--good{background:#dfead2;color:var(--g-green-2)}
+
+  /* Чип-фильтр: нажимается; включён — aria-pressed или aria-checked. Раньше их было семь разных */
+  .g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.corp-filter-btn-v145,.wv-s-v151{display:inline-flex;flex:none;align-items:center;gap:6px;box-sizing:border-box;min-height:40px;padding:7px 14px;border:1px solid var(--g-line);border-radius:var(--g-radius-pill,999px);background:var(--g-surface);color:var(--g-green);font:inherit;font-size:14px;font-weight:600;line-height:1.4;white-space:nowrap;cursor:pointer;transition:background var(--motion-base),border-color var(--motion-base),color var(--motion-base),transform var(--motion-base) var(--ease);-webkit-tap-highlight-color:transparent}
+  @media (max-width:760px),(pointer:coarse){:is(.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.corp-filter-btn-v145,.wv-s-v151){min-height:44px}} /* палец */
+  :is(.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.corp-filter-btn-v145,.wv-s-v151):hover:not(:disabled){border-color:var(--g-sage)}
+  :is(.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.corp-filter-btn-v145,.wv-s-v151):active:not(:disabled){transform:scale(.97)}
+  :is(.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.corp-filter-btn-v145,.wv-s-v151):is([aria-pressed=true],[aria-checked=true],.is-on){background:var(--g-pine);border-color:var(--g-pine);color:var(--g-surface)}
+  :is(.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.corp-filter-btn-v145,.wv-s-v151):is(:focus-visible,:has(input:focus-visible)){outline:3px solid var(--g-green);outline-offset:2px}
+  :is(.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.corp-filter-btn-v145,.wv-s-v151):disabled{opacity:.55;cursor:not-allowed}
+
+  /* Кнопка-ссылка внутри текста и строк */
+  .mini-link,.g-link{padding:2px 0;border:0;background:transparent;color:var(--forest);font-size:14px;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:rgba(47,74,58,.3);text-underline-offset:4px;text-overflow:ellipsis;transition:text-decoration-color var(--motion-base),color var(--motion-base)}
+  .mini-link:hover,.g-link:hover{text-decoration-color:var(--forest);color:var(--forest-deep)}
+  .mini-link:focus-visible,.g-link:focus-visible{outline:3px solid var(--g-green);outline-offset:3px}
+  .mini-link:disabled,.g-link:disabled{opacity:.55;cursor:not-allowed}
 }
 
 @layer components{
@@ -40,33 +95,22 @@
   .g-num-22,.g-num-28{font-weight:var(--fw-bold);line-height:var(--lh-title);font-variant-numeric:tabular-nums}
   .g-num-22{font-size:var(--fs-22)}.g-num-28{font-size:var(--fs-28)}
 
-  /* Кнопка: primary / secondary / ghost / danger × S 36 / M 44 / L 52 */
-  .g-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:var(--g-h-m);padding:0 18px;
-    border:1px solid transparent;border-radius:var(--g-radius-md,14px);background:var(--g-soft);color:var(--g-green);font:inherit;font-size:var(--fs-16);
-    font-weight:var(--fw-semi);line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;white-space:nowrap;
-    transition:background-color var(--motion-fast) ease,border-color var(--motion-fast) ease,box-shadow var(--motion-fast) ease}
-  .g-btn:focus-visible,.g-icon-btn:focus-visible,.g-chip:focus-visible,.g-seg>button:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
-  .g-btn:disabled,.g-btn[aria-disabled=true]{opacity:.55;cursor:not-allowed}
-  .g-btn--primary{background:var(--g-pine);color:var(--g-surface)}
-  .g-btn--primary:hover{background:var(--g-green-deep)}
+  /* Кнопка библиотеки: вид — в общем блоке выше (слой legacy); здесь раскладка, варианты и размеры S 36 / M 48 / L 52 */
+  .g-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;text-align:center;text-decoration:none}
   .g-btn--secondary{background:var(--g-surface);border-color:var(--g-line);color:var(--g-green)}
   .g-btn--secondary:hover{border-color:var(--g-sage)}
-  .g-btn--ghost{background:transparent;color:var(--g-green)}
+  .g-btn--ghost{background:transparent;border-color:transparent;color:var(--g-green)}
   .g-btn--ghost:hover{background:var(--g-soft)}
-  .g-btn--danger{background:var(--g-danger-soft);color:var(--g-danger)}
-  .g-btn--s{min-height:var(--g-h-s);padding:0 12px;font-size:var(--fs-14)}
-  .g-btn--l{min-height:var(--g-h-l);padding:0 24px}
+  .g-btn--secondary:is(:disabled,[aria-disabled=true]),.g-btn--ghost:is(:disabled,[aria-disabled=true]){border-color:var(--g-line);background:transparent;color:#6f756a}
+  .g-btn--ghost:is(:disabled,[aria-disabled=true]){border-color:transparent}
+  .g-btn[aria-busy=true]::after{margin-left:0}
+  .g-btn--s{min-height:var(--g-h-s);padding:6px 12px;font-size:var(--fs-14)}
+  .g-btn--l{min-height:var(--g-h-l);padding:12px 24px}
   .g-btn--block{display:flex;width:100%}
   .g-icon-btn{display:inline-grid;place-items:center;box-sizing:border-box;width:var(--g-h-m);height:var(--g-h-m);padding:0;border:1px solid transparent;
     border-radius:var(--g-radius-md,14px);background:transparent;color:var(--g-green);font:inherit;font-size:var(--fs-18);cursor:pointer}
   .g-icon-btn:hover{background:var(--g-soft)}
-
-  /* Чип: фильтр (нажимается) и статус (только показывает) */
-  .g-chip{display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;min-height:var(--g-h-s);padding:0 14px;border:1px solid var(--g-line);
-    border-radius:var(--g-radius-pill,999px);background:var(--g-surface);color:var(--g-green);font:inherit;font-size:var(--fs-14);font-weight:var(--fw-semi);
-    white-space:nowrap;cursor:pointer}
-  .g-chip[aria-pressed=true],.g-chip.is-on{background:var(--g-pine);border-color:var(--g-pine);color:var(--g-surface)}
-  .g-chip--status{min-height:28px;padding:0 10px;cursor:default;background:var(--g-moss);border-color:transparent;font-size:var(--fs-13)}
+  :is(.g-icon-btn,.g-seg>button):focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
 
   /* Значок-счётчик и метка */
   .g-badge{display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:0 8px;border-radius:var(--g-radius-pill,999px);background:var(--g-moss);
@@ -95,8 +139,8 @@
 
   /* Поле ввода и сегменты (вкладки, помещающиеся в 320 px) */
   .g-field{display:grid;gap:6px;font-size:var(--fs-14);font-weight:var(--fw-semi);color:var(--g-ink)}
-  .g-field :is(input,select,textarea){box-sizing:border-box;width:100%;min-height:var(--g-h-m);padding:10px 14px;border:1px solid var(--g-line);
-    border-radius:var(--g-radius-md,14px);background:var(--g-surface);color:var(--g-ink);font:inherit;font-size:var(--fs-16);font-weight:var(--fw-regular)}
+  .g-field :where(input,select,textarea){font-weight:var(--fw-regular)}
+  .g-field__error{font-size:var(--fs-14);font-weight:var(--fw-regular);color:var(--g-danger)}
   .g-seg{display:flex;gap:4px;padding:4px;border-radius:var(--g-radius-md,14px);background:var(--g-mist)}
   .g-seg>button{flex:1 1 0;min-width:0;min-height:var(--g-h-s);padding:0 8px;border:0;border-radius:var(--g-radius-sm,10px);background:transparent;color:var(--g-muted);
     font:inherit;font-size:var(--fs-14);font-weight:var(--fw-semi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
@@ -118,7 +162,8 @@
   html[data-motion-v64=off] :is(.g-skel,.loader,.request-cover,.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){animation:none}
   @media (prefers-reduced-motion:reduce){
     html:not([data-motion-v64=on]) :is(.g-skel,.loader,.request-cover,.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){animation:none}
-    .g-btn{transition:none}
+    .btn,.g-btn,.field,.g-input,.g-chip,button.chip,.chip-v76,.chip-v152,.dr-chip-v151,.mini-link,.g-link{transition:none}
   }
 }
+@keyframes spin-v56{to{transform:rotate(360deg)}}
 @keyframes g-skel{to{background-position:-220% 0}}

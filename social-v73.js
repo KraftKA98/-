@@ -44,22 +44,16 @@
   }
 
   /* ---------- Кнопки в окне входа ---------- */
-  const openAuthBase = openAuth;
-  openAuth = function () {
-    const result = openAuthBase.apply(this, arguments);
-    const box = document.querySelector('#modal .auth-new-v65');
-    const form = box?.closest('form');
-    if (!box || !form || form.querySelector('.social-auth-v73')) return result;
+  gimmiCore.hooks.on('auth:opened', ({ form }) => {
+    /* Гимми 113: пока ни один способ не подключён, заглушки «скоро» не показываем. */
+    if (!vkId()) return;
     /* CL2-LAW-08: прежнее согласие не отмечает галочки само — человек ставит их заново. */
     const row = document.createElement('div');
     row.className = 'social-auth-v73';
     const button = (provider, mark, label, ready) => `<button type="button" class="social-btn-v102" data-social-v73="${provider}"${ready ? '' : ' data-soon-v102'}><i class="social-mark-v102" aria-hidden="true">${mark}</i><span>${label}</span>${ready ? '' : '<em>скоро</em>'}</button>`;
-    /* Гимми 113: пока ни один способ не подключён, заглушки «скоро» не показываем. */
-    if (!vkId()) return result;
     row.innerHTML = '<span>Или без пароля — через</span>' + button('vk', 'VK', 'VK ID', true);
     form.append(row);
-    return result;
-  };
+  }, { order: 94, module: 'social-v73' });
   document.addEventListener('click', async event => {
     const button = event.target.closest?.('[data-social-v73]');
     if (!button || button.dataset.socialV73 !== 'vk') return;

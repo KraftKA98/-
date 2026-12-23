@@ -135,12 +135,8 @@
   }
 
   /* ---------- Вкладка в существующем окне входа ---------- */
-  function mount(attempt = 0) {
-    const form = document.querySelector('#modal form.auth-form-v65');
-    if (!form) return;
+  function mount(form) {
     const tabs = form.querySelector('.auth-tabs-v77');
-    if (!tabs) { if (attempt < 40) requestAnimationFrame(() => mount(attempt + 1)); return; }
-    if (tabs.querySelector('[data-auth-tab-v114]')) return;
     const tab = document.createElement('button');
     tab.type = 'button'; tab.setAttribute('role', 'tab'); tab.dataset.authTabV114 = 'phone'; tab.setAttribute('aria-selected', 'false'); tab.textContent = 'По телефону';
     tabs.append(tab);
@@ -201,6 +197,5 @@ ${on ? '<p class="phone-hint-v114">Пришлём SMS с кодом. Номер 
       else if (target.hasAttribute('data-phone-change-v114')) { state.sentAt = 0; show('phone'); phone.focus(); }
     });
   }
-  const openAuthBase = openAuth;
-  openAuth = function () { const result = openAuthBase.apply(this, arguments); mount(); return result; };
+  gimmiCore.hooks.on('auth:opened', ({ form }) => mount(form), { order: 105, module: 'phone-auth-v114' });
 })();

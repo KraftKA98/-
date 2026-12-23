@@ -40,7 +40,8 @@ async function visit(browser, origin, { who = null, init = null, block = false, 
       await st.ctx.close(); console.log('ok  гость: один запрос на старте');
     }
     { // 2. Повторный визит гостя в течение 2 минут: стартовый запрос не повторяется
-      const { st, names } = await visit(browser, origin, { reload: true });
+      // 164.3.68: в том числе у гостя, попавшего в выборку замера скорости (15 %), — замер уходит при сворачивании вкладки.
+      const { st, names } = await visit(browser, origin, { reload: true, init: [() => { const random = Math.random; Math.random = () => random() * .1; }] });
       assert(!names.includes('rpc gimmi_home_bootstrap_v156') && !names.includes('rest requests'), 'повторный визит: ' + names.join(', '));
       assert.deepEqual(st.pageErrors, []);
       await st.ctx.close(); console.log('ok  гость: повторный визит из сохранённой копии');
