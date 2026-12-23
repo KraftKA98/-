@@ -33,6 +33,7 @@ const PHRASES = [
   ['хочу купить самокат ребенку в городе сочи примерно 8 тысяч', 'Самокат ребенку', 8000, 'Сочи', '', 'Самокаты и гироскутеры'],
   ['найди кроссовки найк 42 размер до 9 тысяч рублей в спб', 'Кроссовки найк 42 размер', 9000, 'Санкт-Петербург', '', 'Обувь'],
   ['хочу стол в белом цвете до 7 тысяч', 'Стол в белом цвете', 7000, null, '', 'Столы и стулья'], // «в белом» — не город Белый
+  ['попроси гимми найти велосипед до 15 тысяч в казани', 'Велосипед', 15000, 'Казань', '', 'Велосипеды'],
   ['ищу работу', 'Работу', null, null, '', 'Другое'],
 ];
 for (const [text, title, budget, city, condition, category] of PHRASES) {
@@ -84,7 +85,7 @@ const valid = r => r.status === 200 && r.json.version === '1.0' && typeof r.json
 
 let db = fakeDb(), r = await run(db, '', {}, { isNew: true });
 const code1 = [...db.s.codes.keys()][0];
-check('новый пользователь: слышит код из 6 цифр по одной и срок', valid(r) && r.json.response.text.includes('Ваш код: ' + code1.split('').join(' ')) && /Код действует 10 минут/.test(r.json.response.text) && /раздел «Алиса»/.test(r.json.response.text), r.json);
+check('новый пользователь: слышит код из 6 цифр по одной и срок', valid(r) && r.json.response.text.includes('Твой код: ' + code1.split('').join(' ')) && /Код действует 10 минут/.test(r.json.response.text) && /раздел «Алиса»/.test(r.json.response.text), r.json);
 check('в озвучке цифры разделены паузами', code1.split('').every(d => r.json.response.tts.includes(d)) && /sil <\[\d+\]>/.test(r.json.response.tts));
 check('на экране кнопка «Открыть гими.рф» со ссылкой на сайт', r.json.response.buttons.some(b => b.title === 'Открыть гими.рф' && b.url.startsWith('https://xn--c1akap.xn--p1ai/')));
 let st = r.json.session_state;
@@ -107,7 +108,7 @@ check('«нет»: спрашивает, что изменить, ничего �
 r = await run(db, 'город казань', r.json.session_state);
 check('«город Казань» меняет город', /Казань\. Верно\?/.test(r.json.response.text), r.json.response.text);
 r = await run(db, 'ну не знаю', r.json.session_state);
-check('непонятный ответ на подтверждение: не публикует, переспрашивает', db.s.wishes.length === 0 && /Скажите «да»/.test(r.json.response.text));
+check('непонятный ответ на подтверждение: не публикует, переспрашивает', db.s.wishes.length === 0 && /Скажи «да»/.test(r.json.response.text));
 r = await run(db, 'да', r.json.session_state);
 const w = db.s.wishes[0];
 check('«да»: публикация через функцию сайта с названием, бюджетом, городом и разделом', valid(r) && w && w.title === 'Зимние шины R16' && w.budget === 25000 && w.city === 'Казань' && w.category === 'Шины и диски', w);
@@ -134,13 +135,20 @@ r = await run(db, 'не знаю', r.json.session_state);
 check('без суммы не публикует, просит назвать примерную', r.json.response.text === TEXTS.askBudgetAgain);
 r = await run(db, '15 тысяч', r.json.session_state);
 check('ответ «15 тысяч» → подтверждение', r.json.response.text === 'Публикую: велосипед, до 15 000 ₽, Самара. Верно?', r.json.response.text);
-for (const [reason, re] of [['limit_day', /максимум за сутки/], ['quota', /Подписка покупателя/], ['account', /недоступна/], ['other', /Не получилось опубликовать/]]) {
+for (const [reason, re] of [['limit_day', /максимум за сутки/], ['quota', /подписка покупателя — на сайте, на странице «Тарифы»/], ['account', /недоступна/], ['other', /Не получилось опубликовать/]]) {
   db.s.publishReason = reason;
   const x = await run(db, 'да', r.json.session_state);
   check(`отказ сайта (${reason}) объясняется простыми словами`, valid(x) && re.test(x.json.response.text) && !/limit|exception|error|P0001/i.test(x.json.response.text), x.json.response.text);
 }
 db.s.publishReason = '';
 r = await run(db, 'помощь', {}); check('«Помощь» — рассказ о командах', r.json.response.text === TEXTS.help && r.json.response.end_session === false);
+// 164.3.72 (аудит, п. 018): навык говорит на «ты», как сайт; на экране ГИММИ, вслух — «Гимми».
+check('«Помощь»: на экране ГИММИ, вслух «Гимми»', /на ГИММИ/.test(r.json.response.text) && /на Гимми/.test(r.json.response.tts) && !/ГИММИ/.test(r.json.response.tts), r.json.response.tts);
+{
+  const source = readFileSync(new URL('../functions/gimi-alice-v146/alice-core.mjs', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+  const formal = source.match(/(?<![А-Яа-яё])(?:[Вв]ы|[Вв]ас|[Вв]ам|[Вв]аш[а-яё]*|[А-Яа-яё]+(?:айте|ите|жете|ойте))(?![А-Яа-яё])/g)?.filter(word => word !== 'сайте') || [];
+  check('в фразах навыка нет обращения на «вы»', formal.length === 0, formal);
+}
 r = await run(db, 'что ты умеешь', {}); check('«Что ты умеешь?» — коротко о возможностях', r.json.response.text === TEXTS.can);
 r = await run(db, 'хватит', {}); check('«хватит» завершает разговор', r.json.response.end_session === true && r.json.response.text === TEXTS.bye);
 r = await run(db, 'все верно', { step: 'confirm', d: { t: 'Диван', k: 'Диваны и кресла', b: 5000, c: 'Москва', n: '' } }); check('«всё верно» при подтверждении — согласие, а не выход', r.json.response.text === TEXTS.done);
@@ -153,7 +161,7 @@ check('секрет навыка ещё не задан: запрос прохо
 r = await run(db, 'отвяжи аккаунт', {});
 check('«отвяжи аккаунт»: привязка удалена, разговор завершён', db.s.links.size === 0 && r.json.response.text === TEXTS.unlinked && r.json.response.end_session === true);
 r = await run(db, 'хочу купить шины', {});
-check('после отвязки снова просит привязать и даёт новый код', /привяжите аккаунт/.test(r.json.response.text) && db.s.codes.size === 2);
+check('после отвязки снова просит привязать и даёт новый код', /привяжи аккаунт/.test(r.json.response.text) && db.s.codes.size === 2);
 db = fakeDb(); r = await run(db, '', {}, { user: '', isNew: true });
 check('без входа в Яндекс работает по идентификатору приложения', valid(r) && [...db.s.codes.values()][0] === 'A'.repeat(64));
 db.s.limit = true; r = await run(db, 'хочу купить шины', {}); check('слишком частые запросы: вежливая просьба подождать', r.json.response.text === TEXTS.busy); db.s.limit = false;

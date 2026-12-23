@@ -2,13 +2,13 @@
   "comment": "ГИММИ 151 (CL-055): отпечатки функций, развёрнутых из репозитория. Проверяет scripts/supabase-drift-v151.mjs (CI, ветка main).",
   "project": "vpgzqrwjttyasympoxjm",
   "recorded_at": "2026-12-23",
-  "release": "164.3.68",
+  "release": "164.3.72",
   "functions": {
     "gimi-alice-v146": {
-      "version": 3,
+      "version": 4,
       "verify_jwt": false,
-      "ezbr_sha256": "2b64a331fb38501d875425ceeb7adb20ef07fad31ce8ee9e2fa1cad4fb088660",
-      "note": "код совпадает с репозиторием (сверка CL2, 17.12.2026)"
+      "ezbr_sha256": "40c0cec4d5b4feff2f6d9ef24a2aa45004416d7542aa9b1d8e2057af334515f5",
+      "note": "выложена в 164.3.72, код совпадает с репозиторием (сверка 23.12.2026)"
     },
     "gimi-company-v145": {
       "version": 2,
