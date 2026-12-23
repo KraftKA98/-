@@ -15,7 +15,7 @@ const flat = text => String(text || '').replace(/ /g, ' ').replace(/\s*\n+\s*/g,
 const modalText = page => page.evaluate(() => document.querySelector('.overlay.show .modal')?.innerText || '').then(flat);
 const blockText = (page, sel) => page.evaluate(s => { const el = document.querySelector(s); return el && !el.hidden ? el.innerText : ''; }, sel).then(flat);
 const toastText = page => page.evaluate(() => document.getElementById('toast')?.innerText || '');
-const shot = async (page, name, sel = '') => { if (!SHOTS) return; if (sel) await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const shot = async (page, name, sel = '') => { if (!SHOTS) return; if (sel) await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const one = sql => admin(sql);
 const press = async (page, selector, wait = 700) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
@@ -46,7 +46,7 @@ const openDeal = async (page, deal, expectSlot = true) => {
   if (expectSlot) await page.waitForSelector(`${M} #dealFlowPanel [data-deal-help-v123="${deal}"]`, { timeout: 9000 }).catch(() => {});
   await S.settle(page, 900);
 };
-const openForm = async (page, deal) => { await press(page, `${slotOf(deal)} [data-help-act=open]`, 400); await page.waitForSelector(`${FORM} form, ${FORM} .notice`, { timeout: 12000 }).catch(() => {}); await page.waitForTimeout(300); };
+const openForm = async (page, deal) => { await press(page, `${slotOf(deal)} [data-help-act=open]`, 400); await page.waitForSelector(`${FORM} form, ${FORM} .notice`, { timeout: 12000 }).catch(() => {}); await S.settle(page, 1500, 100); };
 const backArrow = async (page, wait = 1800) => { await page.locator(`${M} .modalhead .back-arrow-v50`).first().click({ timeout: 8000 }); await page.waitForTimeout(wait); };
 const fits = page => page.evaluate(() => {
   const m = document.querySelector('.overlay.show .modal');
@@ -184,7 +184,7 @@ async function flow(browser, mode) {
   await u.waitForSelector(CARD, { timeout: 12000 }).catch(() => {});
   check(`${tag}: из этого сообщения открывается существующее обращение`, (await modalText(u)).includes(numberOf(viaApi.ticket.id)) && /Тема \/ Техническая ошибка/.test(await blockText(u, CARD)));
   await u.evaluate(() => { closeModal(); openSupportV30(); });
-  await u.waitForSelector(`${M} .help-label-v123`, { timeout: 12000 }).catch(() => {}); await u.waitForTimeout(400);
+  await u.waitForSelector(`${M} .help-label-v123`, { timeout: 12000 }).catch(() => {}); await S.settle(u, 1500, 100);
   text = await modalText(u);
   const cards = await u.locator(`${M} article.support-ticket`).evaluateAll(list => list.map(c => ({ text: c.innerText.replace(/\s*\n+\s*/g, ' / '), label: c.querySelector('.help-label-v123')?.innerText || '' })));
   check(`${tag}: в списке «Поддержка» обращения по сделкам подписаны номером и названием сделки, обычные — без подписи`, cards.length === 5 && cards.filter(c => c.label).length === 3 && cards.find(c => c.text.includes(num1)).label.includes(`Сделка № ${A.ref} · «${A.title}»`) && cards.find(c => c.text.includes('Вопрос про профиль')).label === '' && cards.find(c => c.text.includes('Проблема со сделкой')).label === '' && !cards.some(c => /автор:/.test(c.label)), cards);
@@ -207,7 +207,7 @@ async function flow(browser, mode) {
   check(`${tag}: очередь оператора помещается по ширине`, fitOk(await fits(p)), await fits(p));
   await shot(p, `${pre}-08-queue`, `${M} .help-label-v123`);
   await press(p, `${M} article.support-ticket:has-text("${num1}") button`, 400);
-  await p.waitForSelector(CARD, { timeout: 12000 }).catch(() => {}); await p.waitForTimeout(400);
+  await p.waitForSelector(CARD, { timeout: 12000 }).catch(() => {}); await S.settle(p, 1500, 100);
   text = await blockText(p, CARD);
   check(`${tag}: в обращении оператор видит связанную сделку, тему, автора с ролью, этапы, участников и версию сайта`, text.includes('№ ' + A.ref) && text.includes(A.title) && /Тема \/ Доставка или получение/.test(text) && text.includes(`Автор / Тест ${buyer.name} · покупатель`) && text.includes('Этап при обращении / ' + stageLabel) && text.includes('Этап сейчас / ' + stageLabel) && text.includes(`покупатель — Тест ${buyer.name}; продавец — Тест ${owner.name}`) && text.includes(A.deal) && /Версия сайта/.test(text) && !/Открыть сделку/.test(text), text);
   check(`${tag}: оператору не показываются цена, условия, телефон и почта участников`, !/65000|гарантия год|@test\.local|\+7/.test(await modalText(p)));
@@ -258,7 +258,7 @@ async function flow(browser, mode) {
   await fill(e, 'person', 'Покупатель не выходит на связь третий день.');
   calm();
   await press(e, `${FORM} [type=submit]`, 400);
-  await e.waitForSelector(CARD, { timeout: 12000 }).catch(() => {}); await e.waitForTimeout(400);
+  await e.waitForSelector(CARD, { timeout: 12000 }).catch(() => {}); await S.settle(e, 1500, 100);
   const tE = lastTicket(anna, A.deal);
   check(`${tag}: сотрудник отправил обращение по назначенной сделке`, !!tE && one(`select role || '|' || shop_name from gimi_v123_private.deal_tickets where ticket_id = ${q(tE)}`) === `employee|${shopName}` && (await blockText(e, CARD)).includes(`Твоя роль / сотрудник магазина «${shopName}»`), await modalText(e));
   await backArrow(e, 2400);
@@ -266,7 +266,7 @@ async function flow(browser, mode) {
   text = await blockText(e, slotOf(A.deal));
   check(`${tag}: «Назад» возвращает сотрудника в карточку сделки, в блоке — его обращение`, await e.locator(`${M} [data-team-deal-v120]`).count() === 1 && text.includes(`Открыто обращение ${numberOf(tE)}`), text || await modalText(e));
   check(`${tag}: владелец магазина обращение сотрудника не видит`, /Обращение недоступно/.test(support(owner, 'ticket_get', { id: tE }).error || '') && help(owner, 'state', { deal_id: A.deal }).open === null);
-  await p.evaluate(() => openSupportV30(true)); await p.waitForSelector(`${M} .help-label-v123`, { timeout: 12000 }).catch(() => {}); await p.waitForTimeout(400);
+  await p.evaluate(() => openSupportV30(true)); await p.waitForSelector(`${M} .help-label-v123`, { timeout: 12000 }).catch(() => {}); await S.settle(p, 1500, 100);
   text = await p.locator(`${M} article.support-ticket:has-text("${numberOf(tE)}") .help-label-v123`).innerText().catch(() => '');
   check(`${tag}: оператор видит, что автор — сотрудник магазина`, text.includes(`автор: Тест ${anna.name} (сотрудник магазина «${shopName}»)`), text);
   const N = await open(boris), nb = await N.open();
@@ -287,7 +287,7 @@ async function flow(browser, mode) {
   check(`${tag}: сотрудник, снятый со сделки при открытой форме, получает отказ — обращение не создано, текст не потерян`, /Сделка недоступна/.test(text) && tickets(boris) === 0 && await nb.inputValue(`${FORM} [name=body]`) === 'Текст сотрудника, которого сняли со сделки.', text);
   team(owner, 'unassign', { deal_id: A.deal, expected: Number(one(`select id from gimi_v120_private.assignments where deal_id = ${q(A.deal)} and ended_at is null`)) });
   await e.evaluate(id => { closeModal(); openSupportTicketV30(id); }, tE);
-  await e.waitForSelector(CARD, { timeout: 12000 }).catch(() => {}); await e.waitForTimeout(400);
+  await e.waitForSelector(CARD, { timeout: 12000 }).catch(() => {}); await S.settle(e, 1500, 100);
   text = await blockText(e, CARD);
   check(`${tag}: снятый сотрудник читает своё прежнее обращение, но не текущий этап и без перехода в сделку`, text.includes('№ ' + A.ref) && !/Этап сейчас/.test(text) && !/Открыть сделку/.test(text) && /Сделка недоступна/.test(help(anna, 'state', { deal_id: A.deal }).error || ''), text);
 
@@ -322,7 +322,7 @@ async function accounts(browser) {
   check('черновик покупателя сохранён на устройстве под его аккаунтом', await p.evaluate(([uid, deal]) => /Черновик покупателя/.test(localStorage.getItem('gimi_deal_help_v123:' + uid + ':' + deal) || ''), [buyer.id, A.deal]));
   let undo = await delay(p, st, 'create', 2500);
   await p.locator(`${FORM} [type=submit]`).click();
-  await p.waitForTimeout(300);
+  await S.settle(p, 1500, 100);
   await p.evaluate(() => signOut()); await S.settle(p, 600);
   await p.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), seller.email);
   await S.settle(p, 3600, 500); await undo();
@@ -338,7 +338,7 @@ async function accounts(browser) {
   /* Медленный ответ о сделке и выход из аккаунта до его прихода. */
   await p.evaluate(() => closeModal());
   undo = await delay(p, st, 'state', 2000);
-  await p.evaluate(id => { gimiDealHelpV123.open(id); }, A.deal); await p.waitForTimeout(300);
+  await p.evaluate(id => { gimiDealHelpV123.open(id); }, A.deal); await S.settle(p, 1500, 100);
   await p.evaluate(() => signOut()); await S.settle(p, 3200, 500); await undo();
   text = await p.evaluate(() => document.body.innerText);
   check('выход из аккаунта до ответа сервера: форма с данными сделки не появляется', await p.locator(`${FORM} form`).count() === 0 && !text.includes(A.ref) && await p.evaluate(id => gimiDealHelpV123.state(id) === null, A.deal) && pageErrs(st).length === 0, pageErrs(st).slice(0, 2));

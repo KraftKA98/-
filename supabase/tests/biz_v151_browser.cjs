@@ -166,7 +166,7 @@ const openIntegrations = async page => {
     await until('МойСклад включён', () => one(`select enabled from gimmi_v151_biz.providers where provider = 'moysklad'`) === 't');
     check('владелец включает МойСклад для продавцов; остальные остаются выключены', one(`select string_agg(provider || ':' || enabled, ',' order by sort) from gimmi_v151_biz.providers`) === 'moysklad:true,onec:false,amocrm:false,bitrix24:false');
     check('1280: без прокрутки вбок', await noScroll(page));
-    await page.waitForTimeout(400);
+    await S.settle(page, 1500, 100);
     await shot(page, 'admin-partners-1280-light', P);
     check('1280 светлая (админка): нет ошибок на странице', !st.pageErrors.length && !consoleErrors.clean().length, st.pageErrors.concat(consoleErrors.clean()));
     await st.ctx.close();

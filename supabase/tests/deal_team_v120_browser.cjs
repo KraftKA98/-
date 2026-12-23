@@ -15,7 +15,7 @@ const M = '.overlay.show .modal';
 const modalText = page => page.evaluate(() => document.querySelector('.overlay.show .modal')?.innerText.replace(/ /g, ' ').replace(/\s*\n+\s*/g, ' / ') || '');
 const blockText = (page, sel) => page.evaluate(s => { const el = document.querySelector(s); return el && !el.hidden ? el.innerText.replace(/ /g, ' ').replace(/\s*\n+\s*/g, ' / ') : ''; }, sel);
 const toastText = page => page.evaluate(() => document.getElementById('toast')?.innerText || '');
-const shot = async (page, name, sel = '') => { if (!SHOTS) return; if (sel) await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const shot = async (page, name, sel = '') => { if (!SHOTS) return; if (sel) await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const one = sql => admin(sql);
 const press = async (page, selector, wait = 700) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
@@ -49,7 +49,7 @@ const openDeal = async (page, deal) => {
   await page.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); openDealFlow(id); }, deal);
   await page.waitForSelector(`${M} #dealFlowPanel:not(.loader)`, { timeout: 15000 }).catch(() => {});
   await page.waitForFunction(sel => { const el = document.querySelector(sel); return el && el.dataset.role !== undefined; }, blockOf(deal), { timeout: 9000 }).catch(() => {});
-  await page.waitForTimeout(400);
+  await S.settle(page, 1500, 100);
 };
 const fits = page => page.evaluate(() => {
   const m = document.querySelector('.overlay.show .modal');

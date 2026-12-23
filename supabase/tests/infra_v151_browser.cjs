@@ -101,7 +101,7 @@ async function scenario(browser, cfg, n) {
   check(T, 'событие messages INSERT: сообщение в открытом чате без обновления', await page.evaluate(() => /Могу привезти сегодня/.test(document.getElementById('chatMessages')?.textContent || '')));
   check(T, 'нет горизонтальной прокрутки в чате', await noScroll(page));
   if (SHOTS && cfg.desktop && !cfg.dark) await page.screenshot({ path: path.join(SHOTS, 'chat-live-light-1280.png') });
-  await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
 
   // Выход: кэш и личные ключи очищены, канал закрыт
   await page.evaluate(() => { try { localStorage.setItem('hochu_draft_v52_' + user.id + '_wish', '{"t":"черновик"}'); localStorage.setItem('gimi_offer_return_v115', '{"r":1}'); } catch {} });

@@ -20,7 +20,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     set session_replication_role=origin`);
   const browser = await pw.chromium.launch();
   let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + String(JSON.stringify(extra)).slice(0, 700))); if (!ok) failed++; };
-  const DARK = 'rgb(47, 74, 58)', SAGE = 'rgb(134, 165, 140)', PALE = 'rgb(223, 229, 218)';
+  const DARK = 'rgb(47, 74, 58)', SAGE = 'rgb(134, 165, 140)', PALE = 'rgb(220, 228, 218)' /* --g-line; до 164.3.86 — свой почти такой же цвет */;
   // Цвета четырёх уголков карточки: сверху слева, сверху справа, снизу справа, снизу слева
   const corners = (p, sel) => p.evaluate(s => [...document.querySelectorAll(s)].map(c => { const st = getComputedStyle(c);
     return { title: (c.querySelector('h3')?.textContent || '').trim().split(' ')[0], k: ['tl', 'tr', 'br', 'bl'].map(x => st.getPropertyValue('--g-fr-' + x).trim()), layers: (st.backgroundImage.match(/linear-gradient/g) || []).length,

@@ -417,3 +417,24 @@ gimmiCore.actions.on('fold164', el => {
   else delete box.dataset.openV164;
   el.setAttribute('aria-expanded', String(open));
 });
+// 164.3.86 (аудит, п. 258): табличка с кодом у кассы. Код раздела нужен продавцу и тому, кто открыл ссылку с таблички.
+const pointV164 = name =>
+  gimmiCore
+    .lazy('point-v164.js', () => window.gimmiPoint)
+    .then(p => p[name]())
+    .catch(e => {
+      gimmiCore.report('point', 'fixes-v158', e);
+      if (name === 'open') toast('Проверь соединение и открой раздел ещё раз.');
+    });
+function openPointSigns() {
+  return pointV164('open');
+}
+window.addEventListener('load', () => {
+  let kept = false;
+  try {
+    kept = !!localStorage.getItem('gimmi_point_v164');
+  } catch (e) {
+    gimmiCore.report('point-kept', 'fixes-v158', e); // хранилище закрыто — остаётся код в адресе
+  }
+  if (kept || new URLSearchParams(location.search).has('point')) void pointV164('arrive');
+});

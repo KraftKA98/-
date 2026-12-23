@@ -52,7 +52,7 @@ async function open(browser, who, { ctx = PHONE, dark = false, hash = '' } = {})
 const noScroll = page => page.evaluate(() => { const m = document.querySelector('.overlay.show .modal'); return document.documentElement.scrollWidth <= innerWidth + 1 && (!m || m.scrollWidth <= m.clientWidth + 1); });
 const text = (page, sel) => page.evaluate(s => (document.querySelector(s)?.innerText || '').replace(/ /g, ' ').replace(/\s*\n+\s*/g, ' / '), sel);
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
-const waitStar = page => page.waitForSelector(`${M} .sv151-page`, { timeout: 15000 }).then(() => page.waitForTimeout(500));
+const waitStar = page => page.waitForSelector(`${M} .sv151-page`, { timeout: 15000 }).then(() => S.settle(page, 1500, 100));
 async function clean(tag, st, page) {
   check(`${tag}: нет ошибок на странице и в консоли`, !st.pageErrors.length && !st.consoleErrors.length, [...st.pageErrors, ...st.consoleErrors]);
   check(`${tag}: нет горизонтальной прокрутки`, await noScroll(page));
@@ -127,10 +127,10 @@ async function clean(tag, st, page) {
       await page.fill(`${f} [name=max_buyers]`, '10');
       await page.fill(`${f} [name=stock]`, '12');
       await page.fill(`${f} [name=details]`, 'Оригинал, гарантия 1 год, доставка по Екатеринбургу бесплатно.');
-      await page.waitForTimeout(400);
+      await S.settle(page, 1500, 100);
       const prev = await text(page, `${f} [data-sv151-preview]`);
       check('живой предпросмотр лестницы цен в форме', /27 000/.test(prev) && /25 000/.test(prev) && /3 000/.test(prev), prev);
-      await page.locator(`${f} [data-sv151-preview]`).evaluate(n => n.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
+      await page.locator(`${f} [data-sv151-preview]`).evaluate(n => n.scrollIntoView({ block: 'center' })); await S.settle(page, 1500, 100);
       await shot(page, '2-seller-offer-form-1280-dark');
       await page.locator(`${f} [type=submit]`).click();
       await page.waitForSelector(`${M} .sv151-offer.is-mine`, { timeout: 15000 }).catch(() => {});

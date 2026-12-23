@@ -18,7 +18,7 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 12000) => { const end = Date.now() + ms; for (;;) { try { if (await fn()) return true; } catch {} if (Date.now() > end) return false; await sleep(150); } };
 const calm = () => { try { admin('truncate gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); } catch {} }; /* только стенд */
-const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(200); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
+const shot = async (page, name) => { if (SHOTS) { await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
 const FILES = 'hochu-chat-files-v30', VOICE = 'hochu-voice-v55', PHOTOS = 'hochu-offer-images';
 const F = '.overlay.show form.chat-composer', SEND = `${F} .chat-input-row-v137 > button.btn, ${F} > button.btn.primary-v56`, PICK = F + ' input[name=attachment]', ROW = F + ' [data-upload-item-v127]', ACT = a => `${F} [data-upload-act-v127="${a}"]`;
@@ -107,7 +107,7 @@ async function wire(st, page) {
   });
 }
 const aim = page => page.evaluate(port => { window.HOCHU_CONFIG.supabaseUrl = 'http://localhost:' + port; }, SPORT); /* только адрес передачи файла; остальное идёт в стенд */
-const ready = page => page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db && !!window.gimiUploadV127, null, { timeout: 30000 }).then(() => page.waitForTimeout(1500));
+const ready = page => page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db && !!window.gimiUploadV127, null, { timeout: 30000 }).then(() => S.settle(page, 1500));
 const start = async (browser, mode, who, extra = {}) => { const st = await S.openBrowser(browser, { desktop: !!mode.desktop, origin: ORIGIN, startAs: who, context: { ...(mode.context || {}), bypassCSP: true /* политика страницы не знает локальное хранилище стенда */, permissions: ['clipboard-read', 'clipboard-write', 'microphone'], ...extra } }), page = await st.open(); await wire(st, page); await ready(page); await aim(page); st.console = []; page.on('console', m => st.console.push(m.text())); return [st, page]; };
 const reload = async page => { await page.reload({ waitUntil: 'load' }); await ready(page); await aim(page); };
 
@@ -140,7 +140,7 @@ const view = page => page.evaluate(() => {
 const row = async page => (await view(page))?.rows[0] || null;
 const state = (page, want, ms = 15000) => page.waitForFunction(st => document.querySelector('.overlay.show form.chat-composer [data-upload-item-v127]')?.dataset.uploadStateV127 === st, want, { timeout: ms }).then(() => true).catch(() => false);
 const gone = (page, ms = 15000) => page.waitForFunction(() => !!document.querySelector('.overlay.show form.chat-composer') && !document.querySelector('.overlay.show form.chat-composer [data-upload-item-v127]'), null, { timeout: ms }).then(() => true).catch(() => false);
-const attach = async (page, file) => { await page.setInputFiles(PICK, file); await page.waitForTimeout(350); };
+const attach = async (page, file) => { await page.setInputFiles(PICK, file); await S.settle(page, 1500, 100); };
 const type = (page, text) => page.fill(F + ' textarea[name=body]', text);
 const send = async (page, wait = 300) => { await page.click(SEND); await page.waitForTimeout(wait); };
 const fits = page => page.evaluate(() => {
@@ -201,7 +201,7 @@ async function flow(browser, mode) {
   await shot(p, `${pre}-01-waiting`);
 
   console.log('  — «Убрать» до отправки');
-  await p.click(ACT('remove')); await p.waitForTimeout(400); v = await view(p);
+  await p.click(ACT('remove')); await S.settle(p, 1500, 100); v = await view(p);
   check(`${tag}: файл убран из черновика, поле выбора очищено, фокус — на выборе файла`, v.rows.length === 0 && v.picked === 0 && await p.evaluate(() => document.activeElement === document.querySelector('.overlay.show form.chat-composer input[name=attachment]')), await p.evaluate(() => [document.activeElement?.outerHTML.slice(0, 200), document.querySelector('.overlay.show form.chat-composer input[name=attachment]')?.outerHTML]));
   check(`${tag}: после «Убрать» возвращается прежняя подсказка у «Прикрепить»`, ['', 'Фото или файл до 10 МБ'].includes(v.label) /* с 137 подпись видна только экранному чтецу */, v);
 
@@ -216,14 +216,14 @@ async function flow(browser, mode) {
   f = await fits(p); check(`${tag}: сообщение об отказе помещается по ширине`, fitOk(f), f);
   await attach(p, PDF); v = await view(p);
   check(`${tag}: после допустимого файла сообщение об отказе исчезает`, v.rows.length === 1 && v.alert === '' && !v.rows[0].thumb, v);
-  await p.click(ACT('remove')); await p.waitForTimeout(300);
+  await p.click(ACT('remove')); await S.settle(p, 1500, 100);
 
   console.log('  — длинное название');
   await attach(p, LONG); v = await view(p); f = await fits(p);
   check(`${tag}: длинное название без пробелов помещается, горизонтальной прокрутки нет`, fitOk(f) && v.rows[0].name === LONG.name.slice(0, 120), [f, v.rows[0]]);
   check(`${tag}: длинное название занимает не больше двух строк, полное — в подсказке`, await p.evaluate(() => { const el = document.querySelector('.overlay.show [data-upload-name-v127]'); return el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) * 2 + 2 && el.title.length >= 100; }));
   await shot(p, `${pre}-02-long`);
-  await p.click(ACT('remove')); await p.waitForTimeout(300);
+  await p.click(ACT('remove')); await S.settle(p, 1500, 100);
 
   console.log('  — отправка большого файла по медленной сети: настоящий прогресс');
   store.slow = 22;
@@ -253,7 +253,7 @@ async function flow(browser, mode) {
   console.log('  — клавиатура');
   await p.focus(PICK);
   check(`${tag}: выбор файла доступен с клавиатуры (поле получает фокус, у него есть название)`, await p.evaluate(() => { const i = document.querySelector('.overlay.show form.chat-composer input[name=attachment]'); return document.activeElement === i && i.offsetParent !== null && /файл/i.test(i.getAttribute('aria-label') || i.closest('label').innerText); }), await p.evaluate(() => { const i = document.querySelector('.overlay.show form.chat-composer input[name=attachment]'); return [document.activeElement === i, i.offsetParent !== null, i.outerHTML, getComputedStyle(i).display]; }));
-  await attach(p, PHOTO); await p.focus(ACT('remove')); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+  await attach(p, PHOTO); await p.focus(ACT('remove')); await p.keyboard.press('Enter'); await S.settle(p, 1500, 100);
   check(`${tag}: «Убрать» срабатывает с клавиатуры`, (await view(p)).rows.length === 0);
 
   console.log('  — в журналы и аналитику ничего лишнего');
@@ -442,7 +442,7 @@ async function cancelling(browser, mode) {
 
   console.log('  — закрытие переписки во время передачи');
   calm(); resetStore(); store.slow = 40;
-  await attach(p, BIG); await type(p, 'Не отправится'); await send(p, 0); await state(p, 'uploading'); await p.waitForTimeout(400);
+  await attach(p, BIG); await type(p, 'Не отправится'); await send(p, 0); await state(p, 'uploading'); await S.settle(p, 1500, 100);
   await p.click('.overlay.show .modalhead .close');
   check(`${tag}: закрытие формы прерывает запрос к хранилищу`, await until(() => store.posts[0]?.aborted === true, 8000), store.posts);
   await S.settle(p, 1500, 500);
@@ -455,7 +455,7 @@ async function cancelling(browser, mode) {
   console.log('  — закрытие переписки, когда данные уже переданы (поздний ответ после закрытия)');
   calm(); resetStore(); store.queue = ['hold'];
   await attach(p, MID); await send(p, 0); await state(p, 'stored', 20000);
-  await p.click('.overlay.show .modalhead .close'); await p.waitForTimeout(300); store.gate?.();
+  await p.click('.overlay.show .modalhead .close'); await S.settle(p, 1500, 100); store.gate?.();
   check(`${tag}: файл, сохранённый хранилищем после закрытия формы, убран; сообщение не отправлено`, await until(() => store.removes.length >= 1 && objs(a) === 1, 9000) && msgs(chat) === 1 && linked(chat) === 1, [objs(a), store.removes, msgs(chat)]);
   check(`${tag}: ошибок страницы нет`, pageErrs(A).length === 0, pageErrs(A));
   await A.ctx.close();
@@ -479,7 +479,7 @@ async function reloading(browser, mode) {
   check(`${tag}: пояснение — спокойное объявление (role=status), фокус не перехвачен`, await p.evaluate(() => document.querySelector('.overlay.show [data-upload-notice-v127]').getAttribute('role') === 'status' && !document.querySelector('.overlay.show [data-upload-notice-v127]').contains(document.activeElement)));
   let f = await fits(p); check(`${tag}: пояснение помещается по ширине, кнопки не меньше 44 px`, fitOk(f), f);
   await shot(p, `${pre}-08-reload`);
-  await p.click(F + ' [data-upload-notice-v127] button:last-child'); await p.waitForTimeout(300);
+  await p.click(F + ' [data-upload-notice-v127] button:last-child'); await S.settle(p, 1500, 100);
   check(`${tag}: «Понятно» скрывает пояснение`, (await view(p)).notice === '');
   await openDirect(p, chat); await S.settle(p, 600);
   check(`${tag}: пояснение показывается один раз`, (await view(p)).notice === '');
@@ -487,9 +487,9 @@ async function reloading(browser, mode) {
   console.log('  — «Выбрать файл» из пояснения');
   await attach(p, PDF); await reload(p); await openDirect(p, chat); await S.settle(p, 800);
   const [chooser] = await Promise.all([p.waitForEvent('filechooser', { timeout: 8000 }), p.click(F + ' [data-upload-notice-v127] button:first-child')]);
-  await chooser.setFiles(PDF); await p.waitForTimeout(400); v = await view(p);
+  await chooser.setFiles(PDF); await S.settle(p, 1500, 100); v = await view(p);
   check(`${tag}: «Выбрать файл» открывает выбор; после выбора — обычная строка вложения, пояснение скрыто`, v.rows.length === 1 && v.rows[0].state === 'waiting' && v.notice === '', v);
-  await p.click(ACT('remove')); await p.waitForTimeout(300);
+  await p.click(ACT('remove')); await S.settle(p, 1500, 100);
 
   console.log('  — файл загружен, сообщение не сохранено, перезагрузка');
   calm(); resetStore();
@@ -568,7 +568,7 @@ async function accounts(browser, mode) {
 
   console.log('  — выход во время передачи');
   calm(); resetStore(); store.slow = 40;
-  await attach(p, BIG); await type(p, 'Выйду во время загрузки'); await send(p, 0); await state(p, 'uploading'); await p.waitForTimeout(400);
+  await attach(p, BIG); await type(p, 'Выйду во время загрузки'); await send(p, 0); await state(p, 'uploading'); await S.settle(p, 1500, 100);
   await p.evaluate(() => signOut());
   check(`${tag}: выход прерывает запрос к хранилищу`, await until(() => store.posts[0]?.aborted === true, 8000), store.posts);
   await S.settle(p, 2000, 500); store.slow = 0;
@@ -606,7 +606,7 @@ async function voice(browser, mode) {
   const [A, p] = await start(browser, mode, buyer);
   await openOfferChat(p, offer);
   if (!await p.evaluate(() => { const b = document.querySelector('.overlay.show [data-voice-start-v55]'); return !!b && !b.disabled; })) { console.log('  не проверено: запись голоса в этом браузере недоступна'); await A.ctx.close(); return; }
-  const record = async () => { await p.click(F + ' [data-voice-start-v55]'); await p.waitForSelector(F + ' [data-voice-panel-v55] .btn', { timeout: 8000 }); await S.settle(p, 1300, 500); await p.click(F + ' [data-voice-panel-v55] .btn'); await p.waitForSelector(ROW, { timeout: 8000 }); await p.waitForTimeout(300); };
+  const record = async () => { await p.click(F + ' [data-voice-start-v55]'); await p.waitForSelector(F + ' [data-voice-panel-v55] .btn', { timeout: 8000 }); await S.settle(p, 1300, 500); await p.click(F + ' [data-voice-panel-v55] .btn'); await p.waitForSelector(ROW, { timeout: 8000 }); await S.settle(p, 1500, 100); };
 
   console.log('  — обычное сообщение в переписке по предложению работает как раньше');
   await type(p, 'Добрый день, ещё актуально?'); await send(p, 1500);
@@ -676,7 +676,7 @@ async function photos(browser, mode) {
   await p.evaluate(id => showRequest(id), wish); await S.settle(p, 1500, 500);
   await p.click('.overlay.show .modal [data-on-click*="openOffer"]'); await p.waitForSelector(form + ' [name=price]', { timeout: 10000 }); await S.settle(p, 900);
   await p.fill(form + ' [name=price]', '61000'); await p.fill(form + ' [name=description]', 'Самокат в наличии, три фото');
-  const fold = p.locator(form + ' details.terms-fold-v87 > summary'); if (await fold.count()) { await fold.first().click(); await p.waitForTimeout(300); }
+  const fold = p.locator(form + ' details.terms-fold-v87 > summary'); if (await fold.count()) { await fold.first().click(); await S.settle(p, 1500, 100); }
   for (const el of await p.locator(form + ' select[required], ' + form + ' input[required]').all()) {
     if (!await el.isVisible()) continue;
     if (['file', 'date', 'checkbox', 'radio'].includes(await el.getAttribute('type'))) continue;

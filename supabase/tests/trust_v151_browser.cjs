@@ -60,7 +60,7 @@ async function scenario(browser, data, { desktop, dark }) {
     st.ctx.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon|net::ERR/.test(m.text())) consoleErrors.push(m.text().slice(0, 200)); });
     const page = await st.open(); return { st, page };
   };
-  const shot = async (page, name, sel) => { if (!SHOTS) return; await page.waitForTimeout(350); if (sel) for (const ms of [800, 400]) { await page.evaluate(s => document.querySelector(s)?.scrollIntoView({ block: 'start' }), sel); await page.waitForTimeout(ms); } await page.screenshot({ path: path.join(SHOTS, `${pre}-${name}.png`) }); };
+  const shot = async (page, name, sel) => { if (!SHOTS) return; await S.settle(page, 1500, 100); if (sel) for (const ms of [800, 400]) { await page.evaluate(s => document.querySelector(s)?.scrollIntoView({ block: 'start' }), sel); await page.waitForTimeout(ms); } await page.screenshot({ path: path.join(SHOTS, `${pre}-${name}.png`) }); };
 
   /* 1. Гость: профиль продавца с блоком доверия и раскладкой факторов. */
   {

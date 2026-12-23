@@ -19,7 +19,7 @@ const flat = text => String(text || '').replace(/ /g, ' ').replace(/\s*\n+\s*/g
 const modalText = page => page.evaluate(() => document.querySelector('.overlay.show .modal')?.innerText || '').then(flat);
 const modalHtml = page => page.evaluate(() => document.querySelector('.overlay.show .modal')?.innerHTML || '');
 const toastText = page => page.evaluate(() => document.getElementById('toast')?.innerText || '');
-const shot = async (page, name) => { if (!SHOTS) return; await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const shot = async (page, name) => { if (!SHOTS) return; await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const fits = page => page.evaluate(() => { const m = document.querySelector('.overlay.show .modal'); return document.documentElement.scrollWidth <= window.innerWidth + 1 && (!m || m.scrollWidth <= m.clientWidth + 1); });
 const wide = page => page.evaluate(() => [...document.querySelectorAll('.overlay.show .modal *, #profileContent [data-ideas-entry-v126], #profileContent [data-ideas-guest-v126] *')].filter(e => e.offsetParent && (e.getBoundingClientRect().right > window.innerWidth + 1 || e.getBoundingClientRect().left < -1)).map(e => e.tagName + '.' + e.className).slice(0, 5));
 const layout = async (page, name, file) => { const w = await wide(page); check(name + ': без горизонтальной прокрутки, ничего не выходит за экран', (await fits(page)) && w.length === 0, w); if (file) await shot(page, file); };
@@ -31,12 +31,12 @@ const votesOf = id => num(`select count(*) from gimi_v126_private.votes where id
 const counter = id => num(`select coalesce((select votes_count from gimi_v126_private.ideas where id = ${q(id)}), -1)`);
 const titled = title => num(`select count(*) from gimi_v126_private.ideas where title = ${q(title)}`);
 const idOf = title => admin(`select id from gimi_v126_private.ideas where title = ${q(title)}`);
-const ready = page => page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db && !!window.gimiIdeasV126, null, { timeout: 30000 }).then(() => page.waitForTimeout(1200));
+const ready = page => page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db && !!window.gimiIdeasV126, null, { timeout: 30000 }).then(() => S.settle(page, 1200));
 const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
-const listReady = page => page.waitForFunction(() => { const l = document.querySelector('.overlay.show [data-ideas-list]'); return !!l && !l.querySelector('.loader') && !l.hasAttribute('aria-busy'); }, null, { timeout: 15000 }).then(() => page.waitForTimeout(300)).catch(() => {});
-const ideaReady = (page, id = null) => page.waitForFunction(id => { const h = document.querySelector('.overlay.show [data-idea-view-v126]'); return !!h && (!id || h.dataset.ideaViewV126 === id) && !h.querySelector('.loader'); }, id, { timeout: 20000 }).then(() => page.waitForTimeout(300)).catch(() => {});
-const formReady = page => page.waitForSelector(FORM + ' [name=title]', { timeout: 20000 }).then(() => page.waitForTimeout(350)).catch(() => {});
-const authReady = page => page.waitForSelector(M + ' .auth-lead-v65', { timeout: 10000 }).then(() => page.waitForTimeout(300)).catch(() => {});
+const listReady = page => page.waitForFunction(() => { const l = document.querySelector('.overlay.show [data-ideas-list]'); return !!l && !l.querySelector('.loader') && !l.hasAttribute('aria-busy'); }, null, { timeout: 15000 }).then(() => S.settle(page, 1500, 100)).catch(() => {});
+const ideaReady = (page, id = null) => page.waitForFunction(id => { const h = document.querySelector('.overlay.show [data-idea-view-v126]'); return !!h && (!id || h.dataset.ideaViewV126 === id) && !h.querySelector('.loader'); }, id, { timeout: 20000 }).then(() => S.settle(page, 1500, 100)).catch(() => {});
+const formReady = page => page.waitForSelector(FORM + ' [name=title]', { timeout: 20000 }).then(() => S.settle(page, 1500, 100)).catch(() => {});
+const authReady = page => page.waitForSelector(M + ' .auth-lead-v65', { timeout: 10000 }).then(() => S.settle(page, 1500, 100)).catch(() => {});
 const profile = async page => { await page.evaluate(() => navigate('profile')); await S.settle(page, 700); };
 const enter = async page => { await profile(page); const b = page.locator('#profileContent [data-ideas-entry-v126]').first(); await b.scrollIntoViewIfNeeded(); await b.click(); await listReady(page); };
 const login = async (page, who) => { await page.fill('.overlay.show input[name=email]', who.email); await page.fill('.overlay.show input[name=password]', 'secret-password'); await page.click('.overlay.show button[type=submit][value=login]'); };
@@ -48,12 +48,12 @@ const rangeText = page => page.evaluate(() => { const p = document.querySelector
 const vote = (page, id) => page.evaluate(id => { const root = document.querySelector('.overlay.show .modal'), b = root?.querySelector(`[data-idea-vote="${id}"]`), v = root?.querySelector(`[data-idea-votes="${id}"]`), n = root?.querySelector(`[data-idea-note="${id}"]`);
   return b ? { pressed: b.getAttribute('aria-pressed'), text: b.innerText.replace(/\s+/g, ' ').trim(), label: b.getAttribute('aria-label'), votes: (v?.innerText || '').replace(/\s+/g, ' ').trim(), note: n?.textContent || '', bad: !!n?.classList.contains('bad'), height: Math.round(b.getBoundingClientRect().height), focused: document.activeElement === b } : null; }, id);
 const press = async (page, id) => { const b = page.locator(`${M} [data-idea-vote="${id}"]`).first(); await b.scrollIntoViewIfNeeded(); await b.click(); };
-const settled = (page, id, value) => page.waitForFunction(([id, value]) => { const b = document.querySelector(`.overlay.show .modal [data-idea-vote="${id}"]`); return !!b && !b.dataset.busy && (value === null || b.getAttribute('aria-pressed') === value); }, [id, value === null ? null : String(value)], { timeout: 12000 }).then(() => page.waitForTimeout(200)).catch(() => {});
+const settled = (page, id, value) => page.waitForFunction(([id, value]) => { const b = document.querySelector(`.overlay.show .modal [data-idea-vote="${id}"]`); return !!b && !b.dataset.busy && (value === null || b.getAttribute('aria-pressed') === value); }, [id, value === null ? null : String(value)], { timeout: 12000 }).then(() => S.settle(page, 1500, 100)).catch(() => {});
 const noted = (page, id, re) => page.waitForFunction(([id, source]) => new RegExp(source).test(document.querySelector(`.overlay.show .modal [data-idea-note="${id}"]`)?.textContent || ''), [id, re.source], { timeout: 12000 }).then(() => page.waitForTimeout(150)).catch(() => {});
 const values = page => page.evaluate(() => { const f = document.querySelector('.overlay.show [data-idea-form-v126]'); return f ? { title: f.elements.title.value, description: f.elements.description.value, button: f.querySelector('[type=submit]').innerText.replace(/\s+/g, ' ').trim(), error: (f.querySelector('[data-idea-error]').hidden ? '' : f.querySelector('[data-idea-error]').innerText).replace(/\s+/g, ' ').trim(), similar: f.querySelector('[data-idea-similar]').hidden ? '' : f.querySelector('[data-idea-similar]').innerText.replace(/\s+/g, ' ').trim() } : null; });
 const fillIdea = async (page, title, description) => { await page.fill(FORM + ' [name=title]', title); if (description !== undefined) await page.fill(FORM + ' [name=description]', description); await S.settle(page, 1100); };
 const send = async page => { const b = page.locator(FORM + ' [type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click(); };
-const errorShown = (page, re) => page.waitForFunction(source => { const e = document.querySelector('.overlay.show [data-idea-form-v126] [data-idea-error]'); return !!e && !e.hidden && new RegExp(source).test(e.innerText); }, re.source, { timeout: 12000 }).then(() => page.waitForTimeout(200)).catch(() => {});
+const errorShown = (page, re) => page.waitForFunction(source => { const e = document.querySelector('.overlay.show [data-idea-form-v126] [data-idea-error]'); return !!e && !e.hidden && new RegExp(source).test(e.innerText); }, re.source, { timeout: 12000 }).then(() => S.settle(page, 1500, 100)).catch(() => {});
 const back = async page => { await page.locator('.overlay.show .back-arrow-v50').first().click(); await S.settle(page, 900); };
 /* Обрыв связи на одном запросе раздела. execute: запрос дошёл до сервера и выполнен, а ответ не вернулся. */
 const cut = async (page, st, action, execute) => {
@@ -123,7 +123,7 @@ async function flow(browser, mode) {
     await page.evaluate(id => gimiIdeasV126.openIdea(id), i2.id); await ideaReady(page, i2.id);
     await page.locator(`${M} [data-idea-report]`).click(); await authReady(page);
     const leadReport = await page.evaluate(() => document.querySelector('.overlay.show .auth-lead-v65')?.textContent || '');
-    await login(page, b); await ideaReady(page, i2.id); await page.waitForTimeout(400);
+    await login(page, b); await ideaReady(page, i2.id); await S.settle(page, 1500, 100);
     check(`${tag}: «Пожаловаться» без входа → вход → открыта идея с формой жалобы`, leadReport === 'Войди, чтобы пожаловаться на идею' && await page.evaluate(() => { const f = document.querySelector('.overlay.show [data-idea-report-form]'); return !!f && !f.hidden; })
       && num(`select count(*) from gimi_v126_private.reports where idea_id = ${q(i2.id)}`) === 0, leadReport);
     check(`${tag}: сценарий гостя без ошибок страницы`, pageErrs(st).length === 0 && st.unhandled.length === 0, [pageErrs(st), st.unhandled]);
@@ -145,7 +145,7 @@ async function flow(browser, mode) {
     const formText = await modalText(page);
     check(`${tag}: перед отправкой сказано, что текст увидят все, и что идеи не расходуют лимит желаний`, /Название и описание увидят все посетители ГИММИ, в том числе без входа/.test(formText) && formText.includes('«Тест ' + a.name + '»') && /Почта и телефон не показываются/.test(formText)
       && /Не больше 3 идей в сутки\. Идеи и голоса не расходуют лимит желаний/.test(formText) && NO_PROMISE.test(formText), formText);
-    await fillIdea(page, 'Мало', 'Коротко'); await send(page); await page.waitForTimeout(400);
+    await fillIdea(page, 'Мало', 'Коротко'); await send(page); await S.settle(page, 1500, 100);
     const short = await values(page);
     check(`${tag}: слишком короткое название не отправляется, поле отмечено`, /Название — от 5 до 120 символов/.test(short.error) && await page.evaluate(() => document.querySelector('.overlay.show [data-idea-form-v126] [name=title]').getAttribute('aria-invalid') === 'true') && num(`select count(*) from gimi_v126_private.ideas where author_id = ${q(a.id)}`) === 0, short);
     await fillIdea(page, `Сделайте напоминание о предложениях ${word}`, DESC);
@@ -330,7 +330,7 @@ async function flow(browser, mode) {
     await layout(page, `${tag}: своя идея после правки`, `${pre}-4-edited`);
     await back(page); await listReady(page);
     await page.locator(`${M} [data-idea-card-v126="${D.id}"] .idea-title-v126`).click(); await ideaReady(page, D.id);
-    await page.locator(`${M} [data-idea-delete]`).click(); await page.waitForTimeout(400);
+    await page.locator(`${M} [data-idea-delete]`).click(); await S.settle(page, 1500, 100);
     const armed = await page.evaluate(() => document.querySelector('.overlay.show [data-idea-delete]')?.innerText.replace(/\s+/g, ' ').trim());
     check(`${tag}: «Убрать идею» сначала просит подтверждение`, armed === 'Подтвердить: убрать идею' && titled(D.title) === 1, armed);
     await page.locator(`${M} [data-idea-delete]`).click(); await listReady(page); await S.settle(page, 500);
@@ -343,11 +343,11 @@ async function flow(browser, mode) {
     check(`${tag}: форма правки для такой идеи не открывается`, /Администрация уже рассматривает идею или ответила на неё: текст больше не меняется/.test(await modalText(page)) && !(await values(page)));
     /* жалоба на чужую идею */
     await page.evaluate(id => gimiIdeasV126.openIdea(id), X.id); await ideaReady(page, X.id);
-    await page.locator(`${M} [data-idea-report]`).click(); await page.waitForTimeout(300);
+    await page.locator(`${M} [data-idea-report]`).click(); await S.settle(page, 1500, 100);
     const reportForm = `${M} [data-idea-report-form]`;
-    await page.locator(reportForm + ' [type=submit]').click(); await page.waitForTimeout(300);
+    await page.locator(reportForm + ' [type=submit]').click(); await S.settle(page, 1500, 100);
     const noReason = await page.evaluate(() => document.querySelector('.overlay.show [data-idea-report-error]')?.innerText || '');
-    await page.check(reportForm + ' input[value=other]'); await page.locator(reportForm + ' [type=submit]').click(); await page.waitForTimeout(300);
+    await page.check(reportForm + ' input[value=other]'); await page.locator(reportForm + ' [type=submit]').click(); await S.settle(page, 1500, 100);
     const noDetails = await page.evaluate(() => document.querySelector('.overlay.show [data-idea-report-error]')?.innerText || '');
     check(`${tag}: жалоба: без причины и без пояснения к «Другое» не отправляется`, /Выбери причину жалобы/.test(noReason) && /коротко опиши, что не так/.test(noDetails) && num(`select count(*) from gimi_v126_private.reports where idea_id = ${q(X.id)}`) === 0, [noReason, noDetails]);
     await layout(page, `${tag}: форма жалобы`, `${pre}-4-report`);
@@ -378,7 +378,7 @@ async function flow(browser, mode) {
     await page.locator(`${M} [data-idea-card-v126="${P.id}"] .idea-title-v126`).click(); await ideaReady(page, P.id);
     const adminForm = `${M} [data-idea-admin-form]`;
     check(`${tag}: в карточке — блок администрации; поле версии появляется только для «Готово»`, /Управление · администрация/.test(await modalText(page)) && await page.evaluate(() => document.querySelector('.overlay.show [data-idea-release]').hidden));
-    await page.selectOption(adminForm + ' [name=status]', 'done'); await page.waitForTimeout(200);
+    await page.selectOption(adminForm + ' [name=status]', 'done'); await S.settle(page, 1500, 100);
     const releaseShown = await page.evaluate(() => !document.querySelector('.overlay.show [data-idea-release]').hidden);
     await page.fill(adminForm + ' [name=reply]', 'Сделали: теперь это есть в профиле.\nСпасибо за идею!'); await page.fill(adminForm + ' [name=release_note]', 'v126');
     await layout(page, `${tag}: блок администрации`, `${pre}-5-admin`);
@@ -390,7 +390,7 @@ async function flow(browser, mode) {
     await page.locator(`${M} [data-idea-dismiss]`).click(); await noted(page, P.id, /Жалобы отклонены/);
     check(`${tag}: жалобы отклонены, идея остаётся`, admin(`select status from gimi_v126_private.reports where idea_id = ${q(P.id)}`) === 'dismissed' && /Жалобы отклонены/.test(await modalText(page)) && await page.evaluate(() => !document.querySelector('.overlay.show [data-idea-dismiss]')));
     const hideForm = `${M} [data-idea-hide-form]`;
-    await page.locator(hideForm + ' [type=submit]').click(); await page.waitForTimeout(300);
+    await page.locator(hideForm + ' [type=submit]').click(); await S.settle(page, 1500, 100);
     const noWhy = await page.evaluate(() => document.querySelector('.overlay.show [data-idea-moderation-error]')?.innerText || '');
     await page.fill(hideForm + ' [name=reason]', 'Реклама стороннего сервиса'); await page.locator(hideForm + ' [type=submit]').click(); await noted(page, P.id, /Идея скрыта/);
     const hidden = await modalText(page);

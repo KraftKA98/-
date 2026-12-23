@@ -41,7 +41,7 @@ async function scenario(browser, origin, desktop, who) {
 
   await page.locator('#wishFrameBtnV157').scrollIntoViewIfNeeded();
   await page.evaluate(() => scrollBy(0, Math.max(0, document.getElementById('wishFrameBtnV157').getBoundingClientRect().top - innerHeight * .55)));
-  await page.waitForTimeout(200);
+  await stand.settle(page, 1500, 100);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${desktop ? 'desktop' : 'phone'}-closed.png` });
   const y0 = await page.evaluate(() => scrollY);
   /* Журнал шагов и кругов с момента нажатия (в странице, чтобы не зависеть от скорости опроса). */
@@ -111,7 +111,7 @@ async function scenario(browser, origin, desktop, who) {
   /* Закрытие останавливает кадры; повторное открытие — с первого шага. */
   await page.evaluate(() => { window.__rafV157 = 0; const raf = window.requestAnimationFrame; window.requestAnimationFrame = cb => { if (String(cb).includes('SPEED')) window.__rafV157++; return raf(cb); }; });
   await page.locator(desktop ? '#wishFrameBtnV157' : '.wf-close-v157').click();
-  await page.waitForTimeout(300);
+  await stand.settle(page, 1500, 100);
   s = await state(page);
   assert.equal(s.open, false); assert.equal(s.expanded, 'false'); assert.equal(s.hidden, true);
   /* На компьютере сцена остаётся на первом экране: доигрывает круг и замирает на последнем кадре. */
@@ -123,7 +123,7 @@ async function scenario(browser, origin, desktop, who) {
   assert.equal(await page.evaluate(() => window.__rafV157), frames, T + ': после закрытия кадры продолжаются');
   if (!desktop) assert.equal(await page.locator('#wishFramePanelV157 .wf-stage-v157 > *').count(), 0, T + ': сцена не очищена');
   await page.locator('#wishFrameBtnV157').click();
-  await page.waitForTimeout(250);
+  await stand.settle(page, 1500, 100);
   s = await state(page);
   assert(s.open && s.playing && s.step === 1 && s.T < .1, T + ': повторное открытие не с первого шага ' + JSON.stringify(s));
   console.log('ok  ' + T + ': закрытие останавливает показ, повторное открытие с первого шага');
@@ -153,7 +153,7 @@ async function scenario(browser, origin, desktop, who) {
   /* Уход с главной закрывает блок. */
   await page.locator('#wishFrameBtnV157').click();
   await page.evaluate(() => navigate('catalog'));
-  await page.waitForTimeout(400);
+  await stand.settle(page, 1500, 100);
   assert.equal((await state(page)).open, false, T + ': блок открыт на другой вкладке');
   assert.deepEqual(st.pageErrors, []);
   await st.ctx.close();
@@ -163,7 +163,7 @@ async function reduced(browser, origin, desktop) {
   const T = (desktop ? 'компьютер' : 'телефон') + ', без анимаций';
   const st = await stand.openBrowser(browser, { origin, desktop, context: { reducedMotion: 'reduce' } });
   const page = await st.open();
-  await page.waitForTimeout(400);
+  await stand.settle(page, 1500, 100);
   assert.equal((await state(page)).open, false);
   await page.locator('#wishFrameBtnV157').click();
   await stand.settle(page, 500);

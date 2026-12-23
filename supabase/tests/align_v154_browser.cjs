@@ -69,7 +69,7 @@ async function scenario(browser, kind, tag, viewport, ids) {
   const mr = await page.evaluate(() => { const r = document.querySelector('#modal .quick-v91')?.getBoundingClientRect(); return r ? Math.round(r.right) : -1; });
   check(`${T}: «Предложить вариант» — все три быстрые цены видны целиком, не за краем`, chips.length === 3 && chips.every(x => x.right <= mr + 1 && x.right <= viewport.width && !x.cut), { chips, mr });
   if (SHOTS) await page.locator('#modal .quick-v91').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-quick.png`) });
-  await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
 
   /* 4. Настройки: кнопки профиля по ширине окна, по центру, как соседние; версия — текущая */
   await page.evaluate(() => openProfileSettingsV36()); await page.mouse.move(1, viewport.height - 1); await S.settle(page, 1200);
@@ -87,7 +87,7 @@ async function scenario(browser, kind, tag, viewport, ids) {
   check(`${T}: настройки — между кнопками одинаковые промежутки`, set.gaps.length >= 4 && Math.max(...set.gaps) - Math.min(...set.gaps) <= 1.5, set.gaps);
   check(`${T}: настройки — показана текущая версия сайта (${RELEASE})`, set.note === 'ГИММИ · версия ' + RELEASE, set.note);
   if (SHOTS) await page.locator('#modal').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-settings.png`) });
-  await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
 
   /* 5. Совместные покупки: «Обновить» — значок и текст в одну строку; полоса разделов одной высоты */
   await page.evaluate(() => navigate('crowd')); await S.settle(page, 1500);

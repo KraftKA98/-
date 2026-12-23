@@ -30,7 +30,7 @@ const all = (page, sel) => page.evaluate(s => [...document.querySelectorAll(s)].
 const closeAll = page => page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); });
 const openWish = async (page, id) => { await closeAll(page); await page.evaluate(id => showRequest(id), id); await S.settle(page, 2300, 500); };
 const openForm = async (page, wish) => { await closeAll(page); await page.evaluate(id => openOffer(id), wish); await page.waitForSelector(M + ' [data-unit-form-v122]', { timeout: 8000 }); await S.settle(page, 1500, 500); };
-const fill = async (page, name, value) => { const el = page.locator(`${M} form [name=${name}]`).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.fill(value); await page.waitForTimeout(250); };
+const fill = async (page, name, value) => { const el = page.locator(`${M} form [name=${name}]`).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.fill(value); await S.settle(page, 1500, 100); };
 const total = page => txt(page, M + ' [data-unit-total-v122]');
 const send = async (page, wait = 3500) => { await press(page, M + ' form[data-on-submit*="sendOffer"] button[type=submit], ' + M + ' form[data-on-submit*="sendOffer"] button.btn.block:not([type=button])', wait); };
 const rpcUrl = name => `**/rest/v1/${name}*`;
@@ -67,7 +67,7 @@ async function offerForm(browser) {
   check('нулевая цена не отправляется', offerOf(wGoods, sellers[1]) === null && await p.locator(M + ' [data-unit-form-v122]').count() === 1);
   await fill(p, 'price', '10,555'); await send(p, 1200);
   check('три знака копеек не отправляются', offerOf(wGoods, sellers[1]) === null);
-  await p.selectOption(M + ' [name=offer_unit]', 'kit'); await p.waitForTimeout(300);
+  await p.selectOption(M + ' [name=offer_unit]', 'kit'); await S.settle(p, 1500, 100);
   check('для комплекта появляются количество комплектов и состав, подпись — «Цена за комплект, ₽»', await p.isVisible(M + ' [name=offer_unit_count]') && await p.isVisible(M + ' [name=offer_unit_kit]') && !(await p.isVisible(M + ' [name=offer_unit_hours]')) && /Цена за комплект, ₽/.test(await txt(p, M + ' form')));
   await fill(p, 'price', '2000'); await fill(p, 'offer_unit_count', '2'); await send(p, 1200);
   check('комплект без состава не отправляется, причина показана', offerOf(wGoods, sellers[1]) === null && /состав комплекта/i.test(await txt(p, M + ' form') + await txt(p, '#toast')), await txt(p, '#toast'));
@@ -84,7 +84,7 @@ async function offerForm(browser) {
   ({ page: p, st } = await as(sellers[2]));
   await openForm(p, wWork);
   check('для услуги по умолчанию «за всю работу»', await p.inputValue(M + ' [name=offer_unit]') === 'job' && /Цена за всю работу, ₽/.test(await txt(p, M + ' form')));
-  await p.selectOption(M + ' [name=offer_unit]', 'hour'); await p.waitForTimeout(300);
+  await p.selectOption(M + ' [name=offer_unit]', 'hour'); await S.settle(p, 1500, 100);
   await fill(p, 'price', '1200'); await fill(p, 'description', 'Настрою сеть и роутер');
   check('за час без часов: «Итоговая сумма не определена», подпись — «Ставка за час, ₽»', /Итоговая сумма не определена: часы не согласованы/.test(await total(p)) && /Ставка за час, ₽/.test(await txt(p, M + ' form')), await total(p));
   await send(p);
@@ -94,7 +94,7 @@ async function offerForm(browser) {
   // за час с часами + потеря связи: введённая ставка возвращается в поле
   ({ page: p, st } = await as(sellers[3]));
   await openForm(p, wWork);
-  await p.selectOption(M + ' [name=offer_unit]', 'hour'); await p.waitForTimeout(300);
+  await p.selectOption(M + ' [name=offer_unit]', 'hour'); await S.settle(p, 1500, 100);
   await fill(p, 'price', '1200'); await fill(p, 'offer_unit_hours', '2,5'.replace(',', '.')); await fill(p, 'description', 'Настрою сеть за вечер');
   check('за час с часами: ставка × часы — предполагаемая сумма 3 000 ₽', /Предполагаемая сумма: 1 200 ₽ × 2,5 ч = 3 000 ₽/.test(await total(p)), await total(p));
   let dropped = false; const drop = async route => { if (dropped || route.request().method() !== 'POST') return route.fallback(); dropped = true; await route.abort('internetdisconnected'); };

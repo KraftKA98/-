@@ -67,7 +67,7 @@ const oneRow = page => page.evaluate(() => [...document.querySelectorAll('#catal
 const noScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 // Карточки вне экрана браузер не отрисовывает (content-visibility), поэтому сначала показываем нужную.
 const text = (page, sel) => page.evaluate(async s => { const el = document.querySelector(s); if (!el) return ''; el.scrollIntoView({ block: 'center' }); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return (el.innerText || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s*\n+\s*/g, ' / '); }, sel);
-const shot = async (page, name, top = true) => { if (!SHOTS) return; if (top) await page.evaluate(() => { const el = document.getElementById('catalogKindsV60'); scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140)); }); await page.waitForTimeout(400); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const shot = async (page, name, top = true) => { if (!SHOTS) return; if (top) await page.evaluate(() => { const el = document.getElementById('catalogKindsV60'); scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140)); }); await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const small = page => page.evaluate(() => [...document.querySelectorAll('#catalog .catalog-kinds-v60 button, #catalog .cview-v163 button, #catalog .wcard-v152 .wacts-v152 .btn, #catalog .wchance-v152 > summary, #catalog .chip-v152, #catalog .hexcell-v152, #catalog .wfav-v152')]
   .filter(b => b.offsetParent && (b.offsetHeight < 44 || b.offsetWidth < 44)) /* размер по вёрстке: анимация появления карточки ненадолго сжимает её */.map(b => (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 30)));
 async function clean(tag, st, page) {
@@ -124,7 +124,7 @@ async function clean(tag, st, page) {
       await S.settle(page, 500);
       check('сердечко сохраняет желание в избранное', await page.evaluate(id => favorites.has(id), w3) && await page.locator(`${card(w3)} .wfav-v152.is-saved`).count() === 1);
       await page.locator(`${card(w3)} .wfav-v152`).click();
-      await page.waitForTimeout(400);
+      await S.settle(page, 1500, 100);
       const sm1 = await small(page);
       check('кнопки и вкладки не меньше 44 пикселей', !sm1.length, sm1);
       await shot(page, '1-guest-feed-390');
@@ -154,7 +154,7 @@ async function clean(tag, st, page) {
       /* Созвездия для гостя */
       await page.locator('#catalogKindsV60 [data-section="joint"]').click();
       await page.locator('#catalogJointV163 [data-joint="cheaper"]').click();
-      await page.waitForTimeout(400);
+      await S.settle(page, 1500, 100);
       check('созвездия: гостю — объяснение и «Войти»', /дешевле/.test(await text(page, '#catalogPaneV152')) && await page.locator('[data-stars-login-v152]').count() === 1);
       await shot(page, '3-guest-stars-390');
       /* «Совместные покупки» — прежний список групп внутри «Совместной покупки» */
@@ -162,7 +162,7 @@ async function clean(tag, st, page) {
       await S.settle(page, 500);
       check('«Совместная покупка» → «Совместные покупки»: прежний список, поиск групп, кнопка «Группа»', await page.evaluate(() => catalogKindV60 === 'crowd' && !document.getElementById('catalogJointV163').hidden && getComputedStyle(document.getElementById('catalogRequests')).display !== 'none' && document.getElementById('search').placeholder === 'Поиск групп и городов' && /групп/i.test(document.getElementById('catalogCreateV60').textContent || '')));
       await page.locator('#catalogKindsV60 [data-section="wishes"]').click();
-      await page.waitForTimeout(300);
+      await S.settle(page, 1500, 100);
       check('возврат к желаниям: лента и переключатель вида', await page.evaluate(() => catalogKindV60 === 'wishes' && !document.getElementById('catalogViewV163').hidden && document.getElementById('catalogJointV163').hidden));
       await clean('гость 390', st, page);
       await st.ctx.close();
@@ -212,7 +212,7 @@ async function clean(tag, st, page) {
       await shot(page, '6-seller-stars-1280');
       await page.locator('#catalogKindsV60 [data-section="wishes"]').click();
       await page.locator('#catalogViewV163 [data-tab-v152="feed"]').click();
-      await page.waitForTimeout(400);
+      await S.settle(page, 1500, 100);
       check('после «Вместе дешевле» лента: панель вкладки исчезла, карточки видны', await page.evaluate(() => getComputedStyle(document.getElementById('catalogPaneV152')).display === 'none' && !document.getElementById('catalogPaneV152').textContent.trim() && document.querySelectorAll('#catalogRequests > .wcard-v152').length > 0));
       // 159.4 · AUDIT-104: «Хочу то же» — пункт меню «⋯» на любой ширине
       await page.locator(`${card(w3)} .wmore-v152 > summary`).click();
@@ -220,7 +220,7 @@ async function clean(tag, st, page) {
       await S.settle(page, 900);
       check('«Хочу то же» открывает свою форму желания с той же категорией', await page.evaluate(() => { const f = document.querySelector('#modal form'); return !!f && /Бытовая техника/.test(f.innerText + ' ' + (f.elements.category?.value || '')); }));
       await page.evaluate(() => closeModal());
-      await page.waitForTimeout(300);
+      await S.settle(page, 1500, 100);
       calm();
       await page.locator(`${card(w3)} .wmore-v152 > summary`).click();
       await page.locator(`${card(w3)} [data-hide-v152]`).click();
@@ -256,7 +256,7 @@ async function clean(tag, st, page) {
       check('карта на 360 без горизонтальной прокрутки', await noScroll(page));
       await shot(page, '8-buyer-map-360-dark');
       await page.locator('#catalogViewV163 [data-tab-v152="feed"]').click();
-      await page.waitForTimeout(300);
+      await S.settle(page, 1500, 100);
       check('после карты лента: панель карты исчезла', await page.evaluate(() => getComputedStyle(document.getElementById('catalogPaneV152')).display === 'none'));
       /* Главная на 360: «Совместные покупки» и другие плитки — без переноса внутри слова (на iPhone был «покуп-ки») */
       await page.evaluate(() => navigate('home'));

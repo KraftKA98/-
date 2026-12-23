@@ -51,7 +51,7 @@ async function open(browser, who, size, opts = {}) {
 const noScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 const openWish = async (page, wish, wait = 2600) => { await page.evaluate(w => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(w); }, wish); await page.waitForTimeout(wait); };
 const text = (page, sel) => page.evaluate(s => document.querySelector(s)?.innerText.replace(/ /g, ' ') || '', sel);
-const shot = async (page, name, sel) => { if (!SHOTS) return; const el = sel ? page.locator(sel).first() : null; if (el && await el.count()) { await el.scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(250); } await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const shot = async (page, name, sel) => { if (!SHOTS) return; const el = sel ? page.locator(sel).first() : null; if (el && await el.count()) { await el.scrollIntoViewIfNeeded().catch(() => {}); await S.settle(page, 1500, 100); } await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 /* AUD-064: один и тот же снимок у двух продавцов. Сам файл кладём в хранилище стенда напрямую (проверка фото v147 на стенде
    не подключена), отпечаток считает браузер тем же кодом, что вызывается после загрузки (gimmiMarketV156.hashPhoto). */
 const uploadPhoto = (page, file, owner) => { admin(`insert into storage.objects (id, bucket_id, name, owner) values (gen_random_uuid(), 'hochu-offer-images', ${q(file)}, ${q(owner)}) on conflict do nothing`); return page.evaluate(async p => {
@@ -177,7 +177,7 @@ async function control(browser, size, people, d) {
   // 157.9: + «Без предложений», «Продавцы», «Удержание» (CL2-ADM-02, ADM-05).
   check(tag, 'двенадцать разделов (158: «Рынок», AUDIT-110; 164.3.76: «Рост») и «Доход и затраты» только владельцу (164.3.13)', await p.evaluate(() => document.querySelectorAll('#adminControlV156 .c156-tabs [data-c156-tab]').length === (isOwner ? 13 : 12) && !!document.querySelector('#adminControlV156 [data-c156-tab=market]') && !!document.querySelector('#adminControlV156 [data-c156-tab=growth]') && !!document.querySelector('#adminControlV156 [data-c156-tab=money]') === !!isOwner));
   const wait = sel => p.waitForSelector(sel, { timeout: 12000 }).then(() => true).catch(() => false);
-  const go = async k => { await p.click(`#adminControlV156 [data-c156-tab="${k}"]`); await p.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const go = async k => { await p.click(`#adminControlV156 [data-c156-tab="${k}"]`); await p.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {}); await S.settle(p, 1500, 100); };
   await go('funnel');
   check(tag, 'воронка: этапы и когорты', (await text(p, '#adminControlV156')).includes('Воронка за период') && (await text(p, '#adminControlV156')).includes('Недельные когорты'));
   check(tag, 'воронка без горизонтальной прокрутки', await noScroll(p));

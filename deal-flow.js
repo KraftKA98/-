@@ -10,35 +10,6 @@ const dealStageLabels = {
   completed: 'Сделка завершена',
   cancelled: 'Сделка отменена'
 };
-function dealStepButtons(s) {
-  if (['completed', 'cancelled'].includes(s.stage)) return '';
-  const actions = [];
-  if (s.stage === 'selected' && !(s.is_buyer ? s.buyer_agreed : s.seller_agreed))
-    actions.push(['agree', 'Подтвердить согласованные условия']);
-  if (!s.is_buyer && s.stage === 'agreed')
-    actions.push(
-      ...(s.service
-        ? [['started', 'Работа начата']]
-        : [
-            ['ready', 'Готов к передаче'],
-            ['shipped', 'Товар отправлен']
-          ])
-    );
-  if (!s.is_buyer && !s.service && s.stage === 'ready') actions.push(['shipped', 'Товар отправлен']);
-  if (!s.is_buyer && s.service && s.stage === 'started') actions.push(['work_done', 'Работа выполнена']);
-  if (s.is_buyer && ((!s.service && ['ready', 'shipped'].includes(s.stage)) || (s.service && s.stage === 'work_done')))
-    actions.push(['received', s.service ? 'Работа принята — завершить сделку' : 'Получил — завершить сделку']);
-  if (s.is_buyer && s.stage === 'received') actions.push(['complete', 'Завершить сделку']);
-  return (
-    actions
-      .map(
-        ([step, label]) =>
-          `<button class="btn block" data-on-click="updateDealFlow('${s.deal_id}','${step}',${Number(s.revision)},this)">${label}</button>`
-      )
-      .join('') +
-    `<button class="btn warn block" data-on-click="openDealCancellation('${s.deal_id}',${Number(s.revision)})">Отменить сделку с причиной</button>`
-  );
-}
 function dealFlowMarkup(s) {
   return (
     dealProgress153(s) +

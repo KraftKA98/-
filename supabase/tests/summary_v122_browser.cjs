@@ -35,7 +35,7 @@ const row = (page, key, scope = M) => txt(page, `${scope} [data-sum-row-v122="${
 const closeAll = page => page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); });
 const openWish = async (page, id) => { await closeAll(page); await page.evaluate(id => showRequest(id), id); await S.settle(page, 2300, 500); };
 const openDeal = async (page, id, sel = '#dealFlowPanel .deal-terms-v122 .summary-list-v122') => { await closeAll(page); await page.evaluate(async id => { await refreshAll(); openDealFlow(id); }, id); await page.waitForSelector(sel, { timeout: 12000 }).catch(() => {}); await S.settle(page, 900); };
-const openSummary = async (page, wish, offer) => { await openWish(page, wish); await press(page, `${M} [data-action="room-open"][data-offer="${offer}"]`, 0); await press(page, `${M} [data-action="room-select"][data-offer="${offer}"]`, 300); /* с 161: предложения — строки, условия и «Выбрать продавца» — в листе */ await page.waitForSelector(M + ' section.summary-v122', { timeout: 8000 }); await page.waitForFunction(() => !/загружается|Сверяем/.test(document.querySelector('.overlay.show .modal section.summary-v122')?.textContent || 'загружается') || !!document.querySelector('.overlay.show .modal [data-summary-error-v122]:not([hidden])'), null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300); await page.evaluate(() => { const d = document.querySelector('.overlay.show .summary-all-v164'); if (d) d.open = true; }); /* 164.3.75: всё уточнено — условия свёрнуты */ };
+const openSummary = async (page, wish, offer) => { await openWish(page, wish); await press(page, `${M} [data-action="room-open"][data-offer="${offer}"]`, 0); await press(page, `${M} [data-action="room-select"][data-offer="${offer}"]`, 300); /* с 161: предложения — строки, условия и «Выбрать продавца» — в листе */ await page.waitForSelector(M + ' section.summary-v122', { timeout: 8000 }); await page.waitForFunction(() => !/загружается|Сверяем/.test(document.querySelector('.overlay.show .modal section.summary-v122')?.textContent || 'загружается') || !!document.querySelector('.overlay.show .modal [data-summary-error-v122]:not([hidden])'), null, { timeout: 8000 }).catch(() => {}); await S.settle(page, 1500, 100); await page.evaluate(() => { const d = document.querySelector('.overlay.show .summary-all-v164'); if (d) d.open = true; }); /* 164.3.75: всё уточнено — условия свёрнуты */ };
 const RPC = '**/rest/v1/rpc/';
 const argsOf = route => { try { return JSON.parse(route.request().postData() || '{}'); } catch { return {}; } };
 const dropOnce = async (page, fn, action) => { let used = false; const handler = async route => { if (used || argsOf(route).p_action !== action) return route.fallback(); used = true; await route.abort('internetdisconnected'); }; await page.route(RPC + fn + '*', handler); return () => page.unroute(RPC + fn + '*', handler); };
@@ -173,16 +173,16 @@ async function dealTerms(browser) {
   check('продавец видит в сделке блок «Условия сделки» с ценой и её единицей', /Условия сделки/.test(await txt(sp, block + ' h3')) && /3 шт\. · цена за всё количество/.test(await row(sp, 'quantity', block)) && /61 000 ₽/.test(await row(sp, 'base', block)), await txt(sp, block));
   check('продавцу предложено уточнить условия; до согласия покупателя ничего не меняется', /Уточнить единицу цены и условия|Изменить условия сделки/.test(await txt(sp, block + ' [data-deal-propose-v122]')) && /только после согласия покупателя/.test(await txt(sp, block)));
   check('блок условий без горизонтальной прокрутки', await noScroll(sp)); await shot(sp, '2-seller-terms');
-  await press(sp, block + ' [data-deal-propose-v122]', 300); await sp.waitForSelector(M + ' form[data-terms-form-v122]', { timeout: 8000 }); await sp.waitForTimeout(400);
+  await press(sp, block + ' [data-deal-propose-v122]', 300); await sp.waitForSelector(M + ' form[data-terms-form-v122]', { timeout: 8000 }); await S.settle(sp, 1500, 100);
   const F = M + ' form[data-terms-form-v122]';
   check('форма изменения условий: единица, цена, доп. услуги, получение, комментарий; поля подписаны', await sp.evaluate(sel => { const f = document.querySelector(sel); return ['terms_unit', 'price_unit', 'terms_extras', 'price_extras', 'terms_delivery', 'terms_comment'].every(nm => !!f.elements[nm] && !!f.elements[nm].closest('label')?.querySelector('.fieldlabel')); }, F));
-  await sp.selectOption(F + ' [name=terms_unit]', 'piece'); await sp.waitForTimeout(250);
+  await sp.selectOption(F + ' [name=terms_unit]', 'piece'); await S.settle(sp, 1500, 100);
   await sp.fill(F + ' [name=price_unit]', '0'); await press(sp, F + ' [data-terms-send-v122]', 900);
   check('нулевая цена не отправляется: причина показана у поля, запись не создана', /больше нуля/.test(await txt(sp, F)) && one(`select count(*) from gimi_v122_private.term_changes where deal_id = ${q(D.deal)}`) === '0', await txt(sp, F));
-  await sp.fill(F + ' [name=price_unit]', '19000,50'); await sp.waitForTimeout(250);
+  await sp.fill(F + ' [name=price_unit]', '19000,50'); await S.settle(sp, 1500, 100);
   check('предпросмотр: 19 000,50 × 3 шт. из сделки = 57 001,50 ₽', /Базовая стоимость: 57 001,50 ₽/.test(await txt(sp, F + ' [data-terms-preview-v122]')) && /Количество по сделке: 3 шт\./.test(await txt(sp, F)), await txt(sp, F + ' [data-terms-preview-v122]'));
-  await sp.selectOption(F + ' [name=terms_delivery]', 'Доставка'); await sp.waitForTimeout(250);
-  await sp.selectOption(F + ' [name=terms_shipping]', 'fixed'); await sp.waitForTimeout(250);
+  await sp.selectOption(F + ' [name=terms_delivery]', 'Доставка'); await S.settle(sp, 1500, 100);
+  await sp.selectOption(F + ' [name=terms_shipping]', 'fixed'); await S.settle(sp, 1500, 100);
   await sp.fill(F + ' [name=price_shipping]', '700'); await sp.fill(F + ' [name=terms_comment]', 'Уточнили цену за штуку и доставку');
   check('форма изменения без горизонтальной прокрутки', await noScroll(sp)); await shot(sp, '2-propose-form');
   let stop = await loseAnswerOnce(sp, s.st, 'gimi_deal_terms_v122', 'propose');
@@ -197,7 +197,7 @@ async function dealTerms(browser) {
   // покупатель
   await openDeal(bp, D.deal);
   check('покупатель видит, что продавец предлагает изменить условия, и кнопку «Проверить изменения»', /Продавец предлагает изменить условия/.test(await txt(bp, block + ' [data-deal-pending-v122]')) && /только после твоего согласия/.test(await txt(bp, block + ' [data-deal-pending-v122]')) && /Уточнили цену за штуку и доставку/.test(await txt(bp, block)) && await bp.locator(block + ' [data-deal-propose-v122]').count() === 0);
-  await press(bp, block + ' [data-deal-review-v122]', 300); await bp.waitForSelector(M + ' [data-terms-accept-v122]', { timeout: 10000 }); await bp.waitForTimeout(400);
+  await press(bp, block + ' [data-deal-review-v122]', 300); await bp.waitForSelector(M + ' [data-terms-accept-v122]', { timeout: 10000 }); await S.settle(bp, 1500, 100);
   const diff = await txt(bp, M + ' [data-summary-diff-v122]');
   check('экран «Проверь новые условия»: главная кнопка «Принять новые условия», есть отказ, чат и возврат', /Проверь новые условия/.test(await txt(bp, M + ' .modalhead h2')) && (await txt(bp, M + ' [data-terms-accept-v122]')) === 'Принять новые условия' && /Отклонить/.test(await txt(bp, M + ' [data-terms-decline-v122]')) && await bp.locator(M + ' .summary-actions-v122 button[data-on-click^="openDealFlow("]').count() === 1 && await bp.locator(M + ' .summary-actions-v122 button[data-on-click^="openChat("]').count() === 1);
   check('показано «было → стало»: единица, расчёт, базовая стоимость, доставка, итог', /Единица цены/.test(diff) && /за штуку/.test(diff) && /61 000 ₽/.test(diff) && /57 001,50 ₽/.test(diff) && /Доставка/.test(diff) && /700 ₽/.test(diff) && /Итого/.test(diff) && /57 701,50 ₽/.test(diff), diff);
@@ -229,7 +229,7 @@ async function dealTerms(browser) {
 
   // отклонение
   termsApi(seller, 'propose', { deal_id: D.deal, revision: 2, key: one('select gen_random_uuid()'), terms: { unit: 'piece', unit_price: '25000' } });
-  await openDeal(bp, D.deal, block + ' [data-deal-review-v122]'); await press(bp, block + ' [data-deal-review-v122]', 300); await bp.waitForSelector(M + ' [data-terms-decline-v122]', { timeout: 10000 }); await bp.waitForTimeout(300);
+  await openDeal(bp, D.deal, block + ' [data-deal-review-v122]'); await press(bp, block + ' [data-deal-review-v122]', 300); await bp.waitForSelector(M + ' [data-terms-decline-v122]', { timeout: 10000 }); await S.settle(bp, 1500, 100);
   await press(bp, M + ' [data-terms-decline-v122]', 300); await bp.waitForSelector(block + ' .summary-list-v122', { timeout: 12000 }).catch(() => {}); await S.settle(bp, 700);
   check('«Отклонить — оставить прежние»: условия не изменились, изменение отмечено отклонённым', dealRow(D.deal).price === '58500.00' && one(`select status from gimi_v122_private.term_changes where deal_id = ${q(D.deal)} order by created_at desc limit 1`) === 'declined' && /58 500 ₽/.test(await row(bp, 'base', block)));
 
@@ -238,12 +238,12 @@ async function dealTerms(browser) {
   await openDeal(bp, D.deal, block + ' [data-deal-review-v122]');
   const agreeButton = `#dealFlowPanel button[data-on-click*="'agree'"]`;
   await bp.evaluate(sel => { const x = [...document.querySelectorAll(sel)].find(b => !b.hidden) || document.querySelector(sel); x.click(); }, agreeButton);
-  await bp.waitForSelector(M + ' [data-terms-agree-v122]', { timeout: 10000 }); await bp.waitForTimeout(400);
+  await bp.waitForSelector(M + ' [data-terms-agree-v122]', { timeout: 10000 }); await S.settle(bp, 1500, 100);
   check('«Подтвердить согласованные условия» открывает сводку; при неотвеченном изменении подтверждение недоступно и названа причина', /Проверь условия перед подтверждением/.test(await txt(bp, M + ' .modalhead h2')) && /Подтвердить сейчас нельзя/.test(await txt(bp, M + ' [data-summary-blocker-v122]')) && /сначала ответь/.test(await txt(bp, M + ' [data-summary-blocker-v122]')) && await bp.isDisabled(M + ' [data-terms-agree-confirm-v122]') && await bp.locator(M + ' [data-summary-blocker-v122] button').count() === 1 && flowRow(D.deal).buyer === false, await txt(bp, M + ' [data-summary-blocker-v122]'));
   termsApi(seller, 'withdraw', { deal_id: D.deal, change_id: termsApi(seller, 'get', { deal_id: D.deal }).pending.id });
   await openDeal(bp, D.deal);
   await bp.evaluate(sel => { const x = [...document.querySelectorAll(sel)].find(b => !b.hidden) || document.querySelector(sel); x.click(); }, agreeButton);
-  await bp.waitForSelector(M + ' [data-terms-agree-confirm-v122]', { timeout: 10000 }); await bp.waitForTimeout(400);
+  await bp.waitForSelector(M + ' [data-terms-agree-confirm-v122]', { timeout: 10000 }); await S.settle(bp, 1500, 100);
   check('сводка подтверждения: условия, что подтверждается, главная кнопка «Подтвердить условия»; открытие ничего не подтверждает', /58 500 ₽/.test(await row(bp, 'base')) && /Ты принимаешь условия сделки из этой сводки \(версия 2\)/.test(await txt(bp, M + ' [data-summary-now-v122]')) && (await txt(bp, M + ' [data-terms-agree-confirm-v122]')) === 'Подтвердить условия' && flowRow(D.deal).buyer === false, await txt(bp, M + ' [data-summary-now-v122]'));
   check('сводка подтверждения без горизонтальной прокрутки', await noScroll(bp)); await shot(bp, '2-agree');
   // условия изменились, пока сводка подтверждения открыта
@@ -257,7 +257,7 @@ async function dealTerms(browser) {
   // продавец подтверждает через свою сводку
   await openDeal(sp, D.deal);
   await sp.evaluate(sel => { const x = [...document.querySelectorAll(sel)].find(b => !b.hidden) || document.querySelector(sel); x.click(); }, agreeButton);
-  await sp.waitForSelector(M + ' [data-terms-agree-confirm-v122]', { timeout: 10000 }); await sp.waitForTimeout(400);
+  await sp.waitForSelector(M + ' [data-terms-agree-confirm-v122]', { timeout: 10000 }); await S.settle(sp, 1500, 100);
   await press(sp, M + ' [data-terms-agree-confirm-v122]', 300); await sp.waitForSelector(block + ' .summary-list-v122', { timeout: 12000 }).catch(() => {}); await S.settle(sp, 900);
   check('продавец подтверждает те же условия: сделка переходит на прежний этап «условия согласованы»', (f => f.buyer && f.seller && f.stage === 'agreed')(flowRow(D.deal)), flowRow(D.deal));
   check('страницы без ошибок', pageErrs(b.st).length === 0 && pageErrs(s.st).length === 0, [pageErrs(b.st), pageErrs(s.st)]);
@@ -277,7 +277,7 @@ async function roles(browser) {
   const block = '#dealFlowPanel .deal-terms-v122';
   const m = await open(browser, staff);
   const block0 = block, staffBlock = M + ' [data-team-deal-v120] .deal-terms-v122';
-  await m.page.evaluate(id => window.gimiTeamV120.openDeal(id), D.deal); await m.page.waitForSelector(staffBlock + ' .summary-list-v122', { timeout: 12000 }).catch(() => {}); await m.page.waitForTimeout(900);
+  await m.page.evaluate(id => window.gimiTeamV120.openDeal(id), D.deal); await m.page.waitForSelector(staffBlock + ' .summary-list-v122', { timeout: 12000 }).catch(() => {}); await S.settle(m.page, 900);
   const seen = await txt(m.page, staffBlock);
   check('назначенный сотрудник видит условия сделки и предложенное изменение', /9 000 ₽/.test(seen) && /Продавец предложил изменить условия/.test(seen) && /8 500 ₽/.test(seen), seen.slice(0, 400));
   check('у сотрудника нет кнопок изменить, отозвать, принять; есть пояснение', await m.page.locator(`${staffBlock} [data-deal-propose-v122], ${staffBlock} [data-deal-withdraw-v122], ${staffBlock} [data-deal-review-v122]`).count() === 0 && /согласуют покупатель и продавец/.test(await txt(m.page, staffBlock + ' [data-deal-staff-v122]')));

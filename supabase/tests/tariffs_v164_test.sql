@@ -75,6 +75,31 @@ begin
     perform public.gimmi_tariffs(); ok := false;
   exception when insufficient_privilege then ok := true; end;
   if not ok then raise exception 'FAIL без входа'; end if;
+
+  -- 7. 164.3.86 (п. 220, вариант А): подписка покупателя включается сразу после подтверждённой оплаты; тестовый платёж и
+  --    инструменты, которые подключает владелец, остаются «оплачено»; возврат доступ снимает.
+  declare
+    o_live uuid := gen_random_uuid(); o_test uuid := gen_random_uuid(); o_tool uuid := gen_random_uuid(); r jsonb; pay jsonb;
+  begin
+    insert into hochu_guidance_private.tariff_orders (id, user_id, items, snapshot, note, status, amount_minor) values
+      (o_live, b, '{"buyer_month":1}', '{"lines":[{"code":"buyer_month","title":"Подписка","qty":1,"unit_minor":19900}]}', '', 'approved', 19900),
+      (o_test, b, '{"buyer_month":1}', '{"lines":[{"code":"buyer_month","title":"Подписка","qty":1,"unit_minor":19900}]}', '', 'approved', 19900),
+      (o_tool, b, '{"store":1,"buyer_month":1}', '{"lines":[{"code":"store","title":"Магазин","qty":1,"unit_minor":100000},{"code":"buyer_month","title":"Подписка","qty":1,"unit_minor":19900}]}', '', 'approved', 119900);
+    pay := '{"currency":"RUB","status":"succeeded","paid":true,"test":false,"refunded_minor":0}';
+    r := public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', o_test, 'payment_id', gen_random_uuid(), 'amount_minor', 19900, 'test', true));
+    if r ->> 'status' <> 'paid' or gimi_buyer_private.quota(b) ->> 'plan' <> 'free' then raise exception 'FAIL тестовый платёж дал доступ: %', r; end if;
+    r := public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', o_tool, 'payment_id', gen_random_uuid(), 'amount_minor', 119900));
+    if r ->> 'status' <> 'paid' then raise exception 'FAIL набор с инструментом подключился без владельца: %', r; end if;
+    pay := pay || jsonb_build_object('order_id', o_live, 'payment_id', gen_random_uuid(), 'amount_minor', 19900);
+    r := public.hochu_payment_sync_v35(pay || '{"status":"pending","paid":false}');
+    if r ->> 'status' <> 'payment_pending' then raise exception 'FAIL ожидание оплаты: %', r; end if;
+    r := public.hochu_payment_sync_v35(pay);
+    if r ->> 'status' <> 'fulfilled' or gimi_buyer_private.quota(b) ->> 'plan' <> 'paid' then raise exception 'FAIL подписка не включилась: %', r; end if;
+    perform public.hochu_payment_sync_v35(pay); -- повторное уведомление ничего не меняет
+    if (select string_agg(kind, ',' order by id) from hochu_guidance_private.tariff_events where order_id = o_live) <> 'payment_verified,fulfilled' then raise exception 'FAIL журнал заказа'; end if;
+    r := public.hochu_payment_sync_v35(pay || '{"refunded_minor":19900}');
+    if r ->> 'status' <> 'refunded' or gimi_buyer_private.quota(b) ->> 'plan' <> 'free' then raise exception 'FAIL возврат не снял доступ: %', r; end if;
+  end;
 end $$;
 rollback;
 \echo 'ok: страница «Тарифы» — права, уровень, заявка, лимит и заказы'

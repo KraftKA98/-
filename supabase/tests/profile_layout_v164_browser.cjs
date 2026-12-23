@@ -48,7 +48,7 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
       }));
       out.errors = st.pageErrors; await st.ctx.close(); return out;
     };
-    const fresh = await blocks(u, page => page.waitForTimeout(1500));
+    const fresh = await blocks(u, page => S.settle(page, 1500));
     check('новичок: достижений и напоминания о сделке нет', fresh.awards === 0 && fresh.reminder === 0, JSON.stringify(fresh));
     check('новичок: лимит одной строкой, без нулей', /публикаций в месяц — бесплатно/.test(fresh.quota) && !/Использовано|Совместные покупки/.test(fresh.quota), fresh.quota);
     check('новичок: «Пока нет отзывов» вместо «— · 0»', /Пока нет отзывов/.test(fresh.rating) && !/—|0/.test(fresh.rating), fresh.rating);

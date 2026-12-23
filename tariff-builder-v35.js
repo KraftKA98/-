@@ -17,6 +17,7 @@ gimmiCore.style(
     .tariff-controls-v35 .btn{white-space:normal}
     .tariff-consent-v35{display:flex;gap:10px;align-items:flex-start;line-height:1.5;margin:14px 0;font-size:var(--fs-13)}
     .tariff-consent-v35 input{flex:none;width:22px;height:22px}
+    .tariff-terms-v164{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:14px 0;line-height:1.5}.tariff-terms-v164 dt{color:var(--g-muted)}:is(.tariff-terms-v164,.tariff-consent-v35) a{color:var(--g-green-2);text-underline-offset:3px}.tariff-terms-v164 dd{margin:0;min-width:0;overflow-wrap:anywhere}
     #tariffOrderV35{overflow-wrap:anywhere}
     #tariffOrderV35>.btn{margin-top:10px}
     @media(max-width:400px){.tariff-controls-v35{grid-template-columns:1fr}}
@@ -221,6 +222,31 @@ function submitTariffV35(event) {
     if (accountCurrentV29(state.stamp)) await openTariffOrderV35(s.id);
   });
 }
+/* 164.3.86 (аудит, п. 206 и 220): до оплаты видны исполнитель, срок, порядок подключения и возврата. */
+const tariffTermsV164 = o => {
+  const lines = o.snapshot?.lines || [],
+    month = lines.length > 0 && lines.every(l => l.code === 'buyer_month');
+  const row = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
+  return `<dl class="tariff-terms-v164"><dt>Исполнитель</dt><dd data-tariff-payee-v164>Загружаем сведения…</dd>${row('Срок', month ? '30 дней с момента оплаты. Подписка включится сразу, автопродления нет.' : 'Указан в условиях заказа. Подключает владелец после подтверждения оплаты.')}
+    ${row('Возврат', '<a href="./paid.html#refund" target="_blank" rel="noopener">Отказ, возврат и ошибки списания</a>')}</dl>`;
+};
+/* Сведения об исполнителе берутся из опубликованного Соглашения: в заказе и в документе всегда одно и то же. Нет сведений — нет оплаты. */
+const tariffPayeeV164 = async host => {
+  const box = host.querySelector('[data-tariff-payee-v164]');
+  if (!box) return;
+  try {
+    const reply = await fetch('./terms.html');
+    if (!reply.ok) throw Error('terms_' + reply.status);
+    const req = new DOMParser().parseFromString(await reply.text(), 'text/html').querySelector('.req'),
+      who = req?.querySelector('p')?.textContent.replace(/^[^:]*:\s*/, '').trim();
+    if (!/ИНН \d{10}/.test(who || '')) throw Error('no_payee');
+    box.textContent = who;
+  } catch (e) {
+    gimmiCore.report('tariff-payee', 'tariff-builder-v35', e);
+    box.textContent = 'Сведения не загрузились. Обнови заказ — без них оплата недоступна.';
+    host.querySelector('[data-tariff-pay-v164]')?.setAttribute('disabled', '');
+  }
+};
 async function openTariffOrderV35(id) {
   if (!requireAuth()) return;
   const stamp = accountStampV29();
@@ -236,7 +262,8 @@ async function openTariffOrderV35(id) {
     ]);
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
     const o = s.order;
-    host.innerHTML = `<h3>${esc(tariffStatusesV35[o.status] || o.status)}</h3><p class="small muted">№ ${esc(o.id)}</p>${o.provider_test ? '<p class="notice">Тестовый платёж. Реальных денег и платного доступа нет.</p>' : ''}<ul>${tariffLinesV35(o.snapshot)}</ul>${o.amount_minor ? `<p class="price">${money(Number(o.amount_minor) / 100)}</p>` : '<p>Точная сумма ещё не согласована.</p>'}${o.terms ? `<h3>Условия подключения</h3><p class="qa-text">${esc(o.terms)}</p>` : ''}${o.expires_at ? `<p class="small muted">Предложение действительно до ${esc(new Date(o.expires_at).toLocaleString('ru-RU'))}.</p>` : ''}${o.status === 'approved' || o.status === 'payment_pending' ? `<p class="small muted">Подключение выбранного набора выполняется владельцем после подтверждения оплаты. Срок и состав подключения указаны в условиях заказа.</p><label class="tariff-consent-v35"><input id="tariffConsentV35" type="checkbox"> Принимаю сумму и условия заказа (<a href="./terms.html" target="_blank" rel="noopener">Соглашение, пп. 4.4–4.5</a>)</label><p class="small muted tariff-mail-v157">Для оплаты и кассового чека адрес электронной почты аккаунта будет передан ООО НКО «ЮМани» (ЮKassa).</p>${tariffMethodsV144(billing, o)}<button class="btn block" ${billing.enabled ? '' : 'disabled'} data-on-click="payTariffV35('${o.id}',this)">${billing.test ? 'Тестовая оплата' : 'Оплатить'}</button>${!billing.enabled ? `<p class="notice small">${esc(billing.message || 'Оплата пока не подключена')}</p>` : ''}` : ''}${o.provider_id ? `<button class="btn ghost block" data-on-click="checkTariffPaymentV35('${o.id}',this)">Проверить оплату</button>` : ''}${o.status === 'requested' ? `<p class="small muted">Заявка на рассмотрении. Деньги не списывались.</p><button class="btn gray block" data-on-click="tariffDoV35(this,'cancel',{id:'${o.id}'},()=>openTariffOrderV35('${o.id}'))">Отменить заявку</button>` : ''}${o.fulfillment_note ? `<p class="notice qa-text">${esc(o.fulfillment_note)}</p>` : ''}${o.refunded_minor ? `<p>Возвращено: ${money(Number(o.refunded_minor) / 100)}</p>` : ''}<div id="tariffPaymentLinkV35"></div><button class="btn ghost block" data-on-click="openTariffOrderV35('${o.id}')">Обновить заказ</button><button class="btn ghost block" data-on-click="openBusinessPlans()">К тарифам</button><button class="btn ghost block" data-on-click="openSupportV30()">Поддержка</button>`;
+    host.innerHTML = `<h3>${esc(tariffStatusesV35[o.status] || o.status)}</h3><p class="small muted">№ ${esc(o.id)}</p>${o.provider_test ? '<p class="notice">Тестовый платёж. Реальных денег и платного доступа нет.</p>' : ''}<ul>${tariffLinesV35(o.snapshot)}</ul>${o.amount_minor ? `<p class="price">${money(Number(o.amount_minor) / 100)}</p>` : '<p>Точная сумма ещё не согласована.</p>'}${o.terms ? `<h3>Условия подключения</h3><p class="qa-text">${esc(o.terms)}</p>` : ''}${o.expires_at ? `<p class="small muted">Предложение действительно до ${esc(new Date(o.expires_at).toLocaleString('ru-RU'))}.</p>` : ''}${o.status === 'approved' || o.status === 'payment_pending' ? `${tariffTermsV164(o)}<label class="tariff-consent-v35"><input id="tariffConsentV35" type="checkbox"><span>Принимаю сумму и условия заказа (<a href="./terms.html" target="_blank" rel="noopener">Соглашение, пп. 4.4–4.5</a>)</span></label><p class="small muted tariff-mail-v157">Для оплаты и кассового чека адрес электронной почты аккаунта будет передан ООО НКО «ЮМани» (ЮKassa).</p>${tariffMethodsV144(billing, o)}<button class="btn block" ${billing.enabled ? '' : 'disabled'} data-tariff-pay-v164 data-on-click="payTariffV35('${o.id}',this)">${billing.test ? 'Тестовая оплата' : 'Оплатить'}</button>${!billing.enabled ? `<p class="notice small">${esc(billing.message || 'Оплата пока не подключена')}</p>` : ''}` : ''}${o.provider_id ? `<button class="btn ghost block" data-on-click="checkTariffPaymentV35('${o.id}',this)">Проверить оплату</button>` : ''}${o.status === 'requested' ? `<p class="small muted">Заявка на рассмотрении. Деньги не списывались.</p><button class="btn gray block" data-on-click="tariffDoV35(this,'cancel',{id:'${o.id}'},()=>openTariffOrderV35('${o.id}'))">Отменить заявку</button>` : ''}${o.fulfillment_note ? `<p class="notice qa-text">${esc(o.fulfillment_note)}</p>` : ''}${o.refunded_minor ? `<p>Возвращено: ${money(Number(o.refunded_minor) / 100)}</p>` : ''}<div id="tariffPaymentLinkV35"></div><button class="btn ghost block" data-on-click="openTariffOrderV35('${o.id}')">Обновить заказ</button><button class="btn ghost block" data-on-click="openBusinessPlans()">К тарифам</button><button class="btn ghost block" data-on-click="openSupportV30()">Поддержка</button>`;
+    await tariffPayeeV164(host);
   } catch (e) {
     if (accountCurrentV29(stamp) && host.isConnected)
       host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" data-on-click="openTariffOrderV35('${id}')">Повторить</button>`;

@@ -60,7 +60,7 @@ async function scenario(browser, kind, tag, viewport) {
   check(`${T}: разделы компактно — ${narrow ? 'два ряда, без кнопки-одиночки' : 'одна строка'}, кнопки не меньше 44 px, текст целиком`, g1.btns.length === 4 && g1.btns.every(b => b.h >= 44 && !b.cut) && (narrow ? g1.rows.length === 2 && g1.rows.every(r => r.length >= 2) : g1.rows.length === 1) && !/Мои действия/.test(g1.rows.join()), g1);
   if (SHOTS) await page.locator('#profileContent > .profile-shortcuts').screenshot({ path: path.join(SHOTS, `profile-${kind}-${tag}-grid.png`) });
   // ГИММИ 156 (AUD-023): вместо паузы 600 мс ждём перерисовку (медленный WebKit в CI не всегда успевал).
-  const settle = async (mode, want) => { let g; for (let i = 0; i < 25; i++) { g = await grid(mode); if (g.demand.join() === want) break; await page.waitForTimeout(200); } return g; };
+  const settle = async (mode, want) => { let g; for (let i = 0; i < 25; i++) { g = await grid(mode); if (g.demand.join() === want) break; await S.settle(page, 1500, 100); } return g; };
   await page.locator(':is(#profileContent, #workNav) .switch154 [data-work="seller"]:visible').click();
   const g2 = await settle('seller', 'grid');
   check(`${T}: «Продавец» — плитки «Мой спрос» нет, кнопка в сетке разделов видна (раздел не теряется)`, g2.demand.join() === 'grid', g2);
@@ -77,7 +77,7 @@ async function scenario(browser, kind, tag, viewport) {
   check(`${T}: снова «Покупатель» — опять ровно одна кнопка «Мой спрос»`, g3.demand.join() === 'tile', g3.demand);
   if (SHOTS) {
     await page.locator('#profileContent > .profile-help-v154').scrollIntoViewIfNeeded();
-    await page.evaluate(() => scrollBy(0, 160)); await page.waitForTimeout(300);
+    await page.evaluate(() => scrollBy(0, 160)); await S.settle(page, 1500, 100);
     await page.screenshot({ path: path.join(SHOTS, `profile-${kind}-${tag}.png`) });
   }
 
@@ -94,14 +94,14 @@ async function scenario(browser, kind, tag, viewport) {
   const free = await page.evaluate(() => [...document.querySelectorAll('#profileContent > .profile-help-v154 button')].map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { key: b.dataset.helpV154, free: h === b || b.contains(h), hit: h?.className || h?.tagName }; }));
   check(`${T}: с подсказкой «Установить приложение» кнопки внизу можно прокрутить выше неё и нажать`, free.length === 2 && free.every(x => x.free), free);
   await page.locator('#profileContent [data-help-v154="ideas"]').click({ timeout: 5000 }).then(() => page.evaluate(() => closeModal())).catch(() => check(`${T}: нажатие «Идеи для ГИММИ» при подсказке`, false));
-  await page.waitForTimeout(400);
+  await S.settle(page, 1500, 100);
   await page.evaluate(() => document.querySelector('body > .pwa-install')?.remove());
 
   /* Кнопки работают как раньше */
   await page.locator('#profileContent [data-help-v154="support"]').click(); await S.settle(page, 900);
   const sup = await page.evaluate(() => document.getElementById('overlay').classList.contains('show') ? document.getElementById('modal').innerText.slice(0, 300) : '');
   check(`${T}: «Поддержка» открывает поддержку`, /Поддержк|обращени/i.test(sup), sup);
-  await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
   await page.locator('#profileContent [data-help-v154="ideas"]').click(); await S.settle(page, 900);
   const ide = await page.evaluate(() => document.getElementById('overlay').classList.contains('show') ? document.getElementById('modal').innerText.slice(0, 300) : '');
   check(`${T}: «Идеи для ГИММИ» открывает раздел идей`, /Идеи для ГИММИ/.test(ide), ide);

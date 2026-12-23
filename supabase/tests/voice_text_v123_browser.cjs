@@ -16,7 +16,7 @@ const M = '.overlay.show .modal';
 const flat = text => String(text || '').replace(/ /g, ' ').replace(/\s*\n+\s*/g, ' / ');
 const modalText = page => page.evaluate(() => document.querySelector('.overlay.show .modal')?.innerText || '').then(flat);
 const blockText = (page, sel) => page.evaluate(s => { const el = document.querySelector(s); return el && !el.hidden ? el.innerText : ''; }, sel).then(flat);
-const shot = async (page, name, sel = '') => { if (!SHOTS) return; if (sel) await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const shot = async (page, name, sel = '') => { if (!SHOTS) return; if (sel) await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const press = async (page, selector, wait = 700) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
 const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
@@ -160,7 +160,7 @@ async function withProvider(browser, mode) {
   S.runAs(seller, `insert into public.messages (offer_id, sender_id, body) values (${q(offer)}, ${q(seller.id)}, 'Хорошо, жду вас.') returning id`);
   await u.evaluate(([o]) => reloadChatAfterSendV94('offer', o), [offer]);
   await u.waitForFunction(() => /Хорошо, жду вас/.test(document.getElementById('chatMessages')?.innerText || ''), null, { timeout: 12000 }).catch(() => {});
-  await u.waitForSelector(blockOf(v.id), { timeout: 8000 }).catch(() => {}); await u.waitForTimeout(400);
+  await u.waitForSelector(blockOf(v.id), { timeout: 8000 }).catch(() => {}); await S.settle(u, 1500, 100);
   check(`${tag}: после прихода нового сообщения раскрытый текст на месте, блок один`, /Заберу заказ/.test(await blockText(u, blockOf(v.id))) && await u.locator(blockOf(v.id)).count() === 1, await blockText(u, blockOf(v.id)));
   /* Длинный текст без пробелов, неудача и повтор. */
   fake.answer = () => { throw Object.assign(new Error('сбой'), { code: 'provider_down' }); };

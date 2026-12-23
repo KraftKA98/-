@@ -10,7 +10,8 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
 const M = '.overlay.show .modal', form = M + ' form';
 const modalText = page => page.evaluate(() => document.querySelector('.overlay.show .modal')?.innerText.replace(/\n+/g, ' / ') || '');
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
-const seed = (who, title, extra = '') => { const id = S.runAs(who, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(who.id)},${q(title)},'секретное описание','Электроника','Екатеринбург',9000) returning id`).trim(); if (extra) admin(`update public.requests set ${extra} where id = ${q(id)}`); return id; };
+// Желания для сценария создаём подряд: прошлые публикации не должны упереться в ограничение частоты, оно проверяется отдельно.
+const seed = (who, title, extra = '') => { admin(`delete from gimi_launch_private.rate_windows where actor = ${q(who.id)}`); const id = S.runAs(who, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(who.id)},${q(title)},'секретное описание','Электроника','Екатеринбург',9000) returning id`).trim(); if (extra) admin(`update public.requests set ${extra} where id = ${q(id)}`); return id; };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const press = async (page, selector) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await S.settle(page, 700); };
 const login = async (page, who, password = 'secret-password') => { await page.fill(M + ' input[name=email]', who.email); await page.fill(M + ' input[name=password]', password); await page.click(M + ' button[type=submit][value=login]'); };
