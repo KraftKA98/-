@@ -58,6 +58,7 @@
 
   /* Чип-фильтр: нажимается; включён — aria-pressed или aria-checked. Раньше их было семь разных */
   .g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.corp-filter-btn-v145,.wv-s-v151{display:inline-flex;flex:none;align-items:center;gap:6px;box-sizing:border-box;min-height:40px;padding:7px 14px;border:1px solid var(--g-line);border-radius:var(--g-radius-pill,999px);background:var(--g-surface);color:var(--g-green);font:inherit;font-size:14px;font-weight:600;line-height:1.4;white-space:nowrap;cursor:pointer;transition:background var(--motion-base),border-color var(--motion-base),color var(--motion-base),transform var(--motion-base) var(--ease);-webkit-tap-highlight-color:transparent}
+  @media (max-width:760px),(pointer:coarse){:is(.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.corp-filter-btn-v145,.wv-s-v151){min-height:44px}} /* палец */
   :is(.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.corp-filter-btn-v145,.wv-s-v151):hover:not(:disabled){border-color:var(--g-sage)}
   :is(.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.corp-filter-btn-v145,.wv-s-v151):active:not(:disabled){transform:scale(.97)}
   :is(.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.corp-filter-btn-v145,.wv-s-v151):is([aria-pressed=true],[aria-checked=true],.is-on){background:var(--g-pine);border-color:var(--g-pine);color:var(--g-surface)}
