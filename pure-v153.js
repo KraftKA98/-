@@ -68,7 +68,7 @@ const awardsPanel164 =
   '<details class="panel153" data-section153="awards" ontoggle="if(this.open)progress153(this.lastElementChild)"><summary>Мои достижения</summary><div></div></details>';
 let awardsKnown164 = '',
   awardsAsked164 = '';
-function awards164() {
+const awards164 = () => {
   if (started164() || awardsKnown164 === user.id) return awardsPanel164;
   // Своих желаний и предложений нет, но достижение могло прийти за совместную покупку или отзыв — спрашиваем один раз.
   const actor = user.id;
@@ -83,7 +83,7 @@ function awards164() {
     })
     .catch(e => gimmiCore.report('awards', 'pure-v153', e));
   return '';
-}
+};
 function account153() {
   if (!user) return '';
   return `${workspace.account()}${awards164()}<details class="panel153" data-section153="consent" ontoggle="if(this.open)showConsent153(this.lastElementChild)"><summary>Диагностика и согласие</summary><div></div></details>${docs164()}${motion164()}`;
