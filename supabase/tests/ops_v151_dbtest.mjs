@@ -44,7 +44,7 @@ psql(`delete from gimmi_ops_v151.alerts; update gimmi_ops_v151.state set budget_
 /* Вызов RPC от имени пользователя: возвращает JSON или «err:код». */
 function rpcAs(id, action, data = {}, pre = '') {
   const out = psql(`begin; ${pre} ${as(id)}
-    do $t$ begin perform set_config('ops.res', public.gimmi_ops_admin_v151(${q(action)}, ${q(JSON.stringify(data))}::jsonb)::text, true);
+    do $t$ begin perform set_config('ops.res', public.gimmi_ops_admin(${q(action)}, ${q(JSON.stringify(data))}::jsonb)::text, true);
     exception when others then perform set_config('ops.res', 'err:' || sqlstate, true); end $t$;
     select current_setting('ops.res', true); commit;`);
   const last = out.split('\n').pop();

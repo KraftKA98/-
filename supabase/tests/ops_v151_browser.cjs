@@ -111,7 +111,7 @@ async function main() {
     const u = await open(browser, plain, SIZES[0], false), pu = u.page;
     await pu.evaluate(() => navigate('admin')); await S.settle(pu, 800);
     check('пользователь', 'панель модерации и вкладка недоступны', !(await pu.locator('#admin.page.active').count()) && !(await pu.locator('[data-ops-admin-tab-v151]').count()));
-    const res = await pu.evaluate(async () => { const r = await db.rpc('gimmi_ops_admin_v151', { p_action: 'list', p_data: {} }); return r.error ? r.error.code || 'error' : 'данные'; });
+    const res = await pu.evaluate(async () => { const r = await db.rpc('gimmi_ops_admin', { p_action: 'list', p_data: {} }); return r.error ? r.error.code || 'error' : 'данные'; });
     check('пользователь', 'RPC «Фоновых задач» отклоняется', res === '42501', res);
     const lazy = await pu.evaluate(() => [...document.scripts].some(s => /ops-admin-v151/.test(s.src)));
     check('пользователь', 'код раздела не загружается без админки (ленивая загрузка)', !lazy);

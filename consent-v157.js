@@ -1,6 +1,7 @@
 /* ГИММИ 157.3.0 · CL2-LAW-02, CL2-LAW-10
-   1) Если человек не принял действующие редакции документов (старый аккаунт или новая редакция) — после входа
-      показываем короткое окно «Мы обновили документы». Принятие пишется на сервере (gimmi_consent_accept_v157).
+   1) После входа — строка о новых редакциях. 164.3.85 (аудит, п. 205): действие просим только там, где оно нужно.
+      `pending` (существенно изменилось соглашение или правила, изменилось Согласие, старый аккаунт) — окно с нужными
+      отметками, запись «принял»; `notices` (Политика, мелкие правки) — только сообщение, запись «уведомлён».
    2) В настройках профиля — «Распространение персональных данных»: фото профиля гостям и показ желаний
       на страницах для поисковиков. Каждое изменение пишется в журнал согласий. */
 (() => {
@@ -25,37 +26,72 @@
       const { data, error } = await db.rpc('gimmi_consent_status_v157');
       if (error || user?.id !== id) return;
       checkedFor = id;
-      if (Array.isArray(data?.pending) && data.pending.length) bar(id, data.pending, data.never === true);
+      const notices = Array.isArray(data?.notices) ? data.notices : [];
+      if (Array.isArray(data?.pending) && data.pending.length) bar(id, data.pending, data.never === true, notices);
+      else if (notices.length) noticeBar(id, notices);
     } catch { /* сеть: проверим при следующем обновлении */ }
     finally { checking = false; }
   }
 
   /* Не перекрываем работу окном: сверху появляется строка, окно открывается по кнопке. */
   // ГИММИ 158 (AUDIT-049): у аккаунта без единого согласия кнопки «Позже» нет — без согласия обработка не может продолжаться.
-  function bar(id, pending, never = false) {
-    if (document.querySelector('[data-consent-bar-v157]')) return;
+  function strip(text, closeLabel) {
+    if (document.querySelector('[data-consent-bar-v157]')) return null;
     const header = document.querySelector('body > header, header');
-    if (!header) return;
+    if (!header) return null;
     const box = document.createElement('div');
     box.className = 'consent-bar-v157'; box.dataset.consentBarV157 = ''; box.setAttribute('role', 'status');
-    box.innerHTML = '<span>Мы обновили документы ГИММИ. Посмотри и прими новую редакцию.</span><button type="button" class="btn" data-consent-open-v157>Посмотреть</button><button type="button" class="consent-x-v157" data-consent-later-v157 aria-label="Напомнить позже">×</button>';
-    box.querySelector('[data-consent-open-v157]').addEventListener('click', () => showDocsV157(id, pending, never));
+    box.innerHTML = gimmiCore.html`<span>${text}</span><button type="button" class="btn" data-consent-open-v157>Посмотреть</button><button type="button" class="consent-x-v157" data-consent-later-v157 aria-label="${closeLabel}">×</button>`;
+    header.after(box);
+    return box;
+  }
+  function bar(id, pending, never = false, notices = []) {
+    const box = strip('Мы обновили документы ГИММИ. Посмотри и прими новую редакцию.', 'Напомнить позже');
+    if (!box) return;
+    box.querySelector('[data-consent-open-v157]').addEventListener('click', () => showDocsV157(id, pending, never, notices));
     if (never) box.querySelector('[data-consent-later-v157]')?.remove();
     else box.querySelector('[data-consent-later-v157]')?.addEventListener('click', () => { setLater(id); box.remove(); });
-    header.after(box);
   }
   const dropBar = () => document.querySelector('[data-consent-bar-v157]')?.remove();
 
-  function showDocsV157(id, pending, never = false) {
-    const date = pending.map(d => d.revision).sort().pop() || '';
-    const when = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  /* ---------- Сообщение о новой редакции: ничего принимать не нужно ---------- */
+  const NAMES = { terms: 'соглашение', rules: 'правила площадки', privacy: 'Политику обработки данных', consent: 'согласие на обработку' };
+  const day = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const link = d => gimmiCore.html`<a href="./${d.doc}.html" target="_blank" rel="noopener">${d.title}</a>`;
+  function noticeBar(id, notices) {
+    const box = strip('Мы обновили ' + notices.map(d => NAMES[d.doc] || d.title).join(', ') + '. Принимать ничего не нужно.', 'Понятно, скрыть');
+    if (!box) return;
+    box.dataset.consentNoticeV164 = '';
+    const seen = () => {
+      dropBar();
+      db.rpc('gimmi_consent_seen', { p_docs: notices.map(d => d.doc) })
+        .then(({ error }) => { if (error) throw error; })
+        .catch(e => gimmiCore.report('consent-seen', 'consent-v157', e)); // не записалось — сообщение придёт при следующем входе
+    };
+    box.querySelector('[data-consent-later-v157]').addEventListener('click', seen);
+    box.querySelector('[data-consent-open-v157]').addEventListener('click', () => {
+      modal({
+        title: 'Мы обновили документы',
+        body: gimmiCore.html`<div class="consent-v157" data-consent-notice-v164><p>Это сообщение для сведения: принимать ничего не нужно. Что изменилось — в начале документа.</p>
+<ul>${gimmiCore.html.raw(notices.map(d => gimmiCore.html`<li>${link(d)} — редакция от ${day(d.revision)}${d.effective && d.effective !== d.revision ? ', действует с ' + day(d.effective) : ''}</li>`).join(''))}</ul>
+<button class="btn block" type="button" data-consent-seen-v164>Понятно</button></div>`.toString()
+      });
+      document.querySelector('#modal [data-consent-seen-v164]')?.addEventListener('click', () => { closeModal(); seen(); });
+    });
+  }
+
+  function showDocsV157(id, pending, never = false, notices = []) {
+    const need = new Set(pending.map(d => d.doc)), rules = need.has('terms') || need.has('rules');
+    const when = day(pending.map(d => d.revision).sort().pop());
+    const start = day(pending.map(d => d.effective).filter(d => d && d > new Date().toISOString().slice(0, 10)).sort().pop());
+    const also = notices.filter(d => d.doc !== 'privacy');
     modal({
       title: 'Мы обновили документы',
       body: `<form class="consent-v157" data-consent-form-v157>
-<p>Редакция${when ? ' от ' + when : ''}: соглашение, правила площадки, согласие на обработку и политика. Что изменилось — в начале каждого документа.</p>
-<label class="auth-consent-v65"><input type="checkbox" name="terms" required><span>Принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="./rules.html" target="_blank" rel="noopener">правила площадки</a>; мне исполнилось 18 лет</span></label>
-<label class="auth-consent-v65"><input type="checkbox" name="consent" required><span>Даю согласие на обработку моих персональных данных на условиях <a href="./consent.html" target="_blank" rel="noopener">Согласия</a></span></label>
-<p class="auth-policy-v157">Как мы обрабатываем данные — <a href="./privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a></p>
+<p>Редакция${when ? ' от ' + when : ''}${start ? ', действует с ' + start : ''}${when || start ? '' : '.'} Что изменилось — в начале каждого документа.</p>
+${rules ? '<label class="auth-consent-v65"><input type="checkbox" name="terms" required><span>Принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="./rules.html" target="_blank" rel="noopener">правила площадки</a>; мне исполнилось 18 лет</span></label>' : ''}
+${need.has('consent') ? '<label class="auth-consent-v65"><input type="checkbox" name="consent" required><span>Даю согласие на обработку моих персональных данных на условиях <a href="./consent.html" target="_blank" rel="noopener">Согласия</a></span></label>' : ''}
+<p class="auth-policy-v157">Как мы обрабатываем данные — <a href="./privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a>${also.length ? '. Ещё обновили: ' + also.map(link).join(', ') : ''}</p>
 <button class="btn block" type="submit">Принять</button>
 <button class="btn ghost block" type="button" data-consent-later-v157>Напомнить позже</button>
 </form>`
@@ -67,7 +103,7 @@
       const button = form.querySelector('[type=submit]');
       button.disabled = true;
       try {
-        const { error } = await db.rpc('gimmi_consent_accept_v157', { p_docs: DOCS, p_source: 'prompt' });
+        const { error } = await db.rpc('gimmi_consent_accept_v157', { p_docs: [...(rules ? ['terms', 'rules'] : []), ...(need.has('consent') ? ['consent'] : [])], p_source: 'prompt' });
         if (error) throw error;
         if (user?.id === id) { dropBar(); closeModal(); toast('Спасибо! Документы приняты'); }
       } catch (error) { toast(error.message || 'Не удалось сохранить. Попробуй ещё раз'); button.disabled = false; }

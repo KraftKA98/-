@@ -10,7 +10,6 @@ exclude:
   - "AUCTION_DISCOVERY.md"
   - "AUCTION_NOTIFICATIONS.md"
   - "CLAUDE.md"
-  - "DATA_LOCATIONS_V153.md"
   - "OFFER_COMPARISON.md"
   - "README.md"
   - "RELEASE_V151.md"

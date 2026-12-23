@@ -19,6 +19,9 @@ import { fileURLToPath } from 'node:url';
 const STATIC_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
+/* 164.3.85 (аудит, п. 175): текст не должен спорить с переключателями функций (docs-src/feature-flags.json). */
+import { flagProblems } from './scripts/doc-flags-v164.mjs';
+if (!process.argv.includes('--src')) { const bad = flagProblems(); if (bad.length) { console.error('Документы не совпадают с переключателями функций:\n' + bad.join('\n')); process.exit(1); } }
 const argv = process.argv.slice(2), args = new Set(argv), option = name => argv.includes(name) ? resolve(argv[argv.indexOf(name) + 1]) : null;
 const SRC = option('--src') || join(ROOT, 'docs-src'), OUT = option('--out') || ROOT;
 const cfg = JSON.parse(readFileSync(join(SRC, 'docs.json'), 'utf8'));

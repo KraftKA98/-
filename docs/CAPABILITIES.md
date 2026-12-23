@@ -31,7 +31,8 @@
 | Флаги функций | `gimmi-v156.js` | `gimmi_flags_v156` | `control_v156_test.sql` |
 | CONTROL (панель владельца) | `control-v156.js` | `gimmi_control_v156`, `gimmi_ops_admin_v157` | `control_v156_test.sql` |
 | Журнал ошибок и телеметрия | `diagnostics-v62.js`, `performance-v62.js` | `gimmi_diagnostics_*` | `diagnostics_v156_browser.cjs` |
-| Согласия и редакции документов | `consent-v157.js` | `gimmi_v157_private.consents`, `doc_revisions` | `consents_v157_test.sql` |
+| Согласия и редакции документов: отметка или только сообщение | `consent-v157.js`; `docs-src/docs.json` (`acceptFrom`, `effective`) | `gimmi_v157_private.consents`, `doc_revisions`, `gimmi_consent_seen` | `consents_v157_test.sql`, `docs_update_v164_browser.cjs` |
+| Реестр обработок и переключателей: кому уходят данные, какие пункты документов зависят от функции | `scripts/doc-flags-v164.mjs` | `docs/data-registry.md`, `docs-src/feature-flags.json` | `registry_v164_test.mjs` |
 | Видимость профиля (фото гостям, поисковики) | `consent-v157.js` | `gimmi_publicity_v157`, `gimmi_seo_hidden_v157` | `consents_v157_test.sql` |
 | Двухфакторная защита | `mfa-v144.js` | `gimi_mfa_status_v144` | `security_v157_test.sql` |
 | Безопасность чатов, жалобы | `safety-v151.js` | `gimmi_safety_v151` | `safety_v151_browser.cjs` |

@@ -445,7 +445,7 @@ async function todayPanelV157(stamp) {
   ); // AUDIT-039: в слой legacy
   try {
     const d = await gimmiCore.rpc(
-      'gimmi_control_v157',
+      'gimmi_control',
       { p_action: 'today', p_data: {} },
       { module: 'admin-tools-v138' }
     );

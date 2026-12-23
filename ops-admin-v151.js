@@ -52,7 +52,7 @@
   gimmiCore.style('ops151css', css); // AUDIT-039: в слой legacy
 
   async function rpc(action, data) {
-    const r = await db.rpc('gimmi_ops_admin_v151', { p_action: action, p_data: data || {} });
+    const r = await db.rpc('gimmi_ops_admin', { p_action: action, p_data: data || {} });
     if (r.error) throw r.error;
     return r.data;
   }

@@ -5,6 +5,7 @@
     "corp_v145_test.mjs",
     "csp_static_v164_test.mjs",
     "handlers_v164_test.mjs",
+    "registry_v164_test.mjs",
     "dark_v164_test.mjs",
     "dev_v157_test.mjs",
     "edge_v157_test.mjs",
@@ -208,7 +209,8 @@
     "image_check_client_v118_browser.cjs",
     "multi_reply_v125_browser.cjs",
     "upload_v127_browser.cjs",
-    "meet_outcomes_v164_browser.cjs"
+    "meet_outcomes_v164_browser.cjs",
+    "docs_update_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

@@ -32,17 +32,17 @@ do $$ declare o uuid; a uuid; u uuid; r uuid; n bigint; j jsonb; ok boolean; beg
 
   -- Включить может только владелец; правило «только подсчёт» включить нельзя.
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
-  j := public.gimmi_ops_admin_v157('state');
+  j := public.gimmi_ops_admin('state');
   if (j ->> 'can_manage')::boolean then raise exception 'FAIL: администратор может менять сроки'; end if;
-  begin perform public.gimmi_ops_admin_v157('rule', '{"key":"notifications_read","enabled":true}'); ok := false; exception when sqlstate '42501' then ok := true; end;
+  begin perform public.gimmi_ops_admin('rule', '{"key":"notifications_read","enabled":true}'); ok := false; exception when sqlstate '42501' then ok := true; end;
   if not ok then raise exception 'FAIL: администратор включил правило'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
-  begin perform public.gimmi_ops_admin_v157('state'); ok := false; exception when sqlstate '42501' then ok := true; end;
+  begin perform public.gimmi_ops_admin('state'); ok := false; exception when sqlstate '42501' then ok := true; end;
   if not ok then raise exception 'FAIL: обычный пользователь видит сводку'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
-  begin perform public.gimmi_ops_admin_v157('rule', '{"key":"requests_closed","enabled":true}'); ok := false; exception when sqlstate '22023' then ok := true; end;
+  begin perform public.gimmi_ops_admin('rule', '{"key":"requests_closed","enabled":true}'); ok := false; exception when sqlstate '22023' then ok := true; end;
   if not ok then raise exception 'FAIL: включено правило без удаления'; end if;
-  perform public.gimmi_ops_admin_v157('rule', '{"key":"notifications_read","enabled":true}');
+  perform public.gimmi_ops_admin('rule', '{"key":"notifications_read","enabled":true}');
   perform gimmi_ops_v151.task_gimmi_retention_v157();
   if exists (select 1 from public.notifications where recipient_id = u and title = 'старое прочитанное') then raise exception 'FAIL DB-02: старое прочитанное не удалено'; end if;
   if (select count(*) from public.notifications where recipient_id = u and title in ('старое непрочитанное', 'свежее прочитанное')) <> 2 then raise exception 'FAIL DB-02: удалено лишнее'; end if;
@@ -52,7 +52,7 @@ do $$ declare o uuid; a uuid; u uuid; r uuid; n bigint; j jsonb; ok boolean; beg
 
   -- DB-01: журнал копий в сводке; таблица закрыта для клиентов.
   insert into gimmi_ops_v151.backups (kind, bytes, sha256, run_id) values ('db', 12345, repeat('a', 64), '1');
-  j := public.gimmi_ops_admin_v157('state');
+  j := public.gimmi_ops_admin('state');
   if (j -> 'last_db' ->> 'bytes')::bigint <> 12345 then raise exception 'FAIL DB-01: нет последней копии в сводке'; end if;
   set local role authenticated;
   begin perform 1 from gimmi_ops_v151.backups; ok := false; exception when insufficient_privilege then ok := true; end;
