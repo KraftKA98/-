@@ -62,7 +62,7 @@ function requestFieldDefinitions(category) {
   return fields;
 }
 function requestDetailFieldMarkup([key, label, type, options], category) {
-  return `<label class="fieldset" style="display:block"><span class="fieldlabel">${esc(label)}</span>${type === 'select' ? `<select class="field" name="detail_${key}"><option value="">Не указано</option>${options.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select>` : `<input class="field" name="detail_${key}" type="${type}" ${modelFieldAttributes(key, category)} ${type === 'number' ? 'min="0" max="1000000000" step="1"' : type === 'text' ? 'maxlength="120"' : ''}>`}</label>`;
+  return `<label class="fieldset is-block"><span class="fieldlabel">${esc(label)}</span>${type === 'select' ? `<select class="field" name="detail_${key}"><option value="">Не указано</option>${options.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select>` : `<input class="field" name="detail_${key}" type="${type}" ${modelFieldAttributes(key, category)} ${type === 'number' ? 'min="0" max="1000000000" step="1"' : type === 'text' ? 'maxlength="120"' : ''}>`}</label>`;
 }
 function requestDetailsMarkup(category, brand = '') {
   if (!category) return '<p class="small muted">Выбери категорию — появятся подсказки для твоего желания.</p>';
@@ -161,12 +161,12 @@ function requestDescription(formData, category) {
 function requestFormMarkup(prefill = {}) {
   const category = isKnownCategory(prefill.category) ? prefill.category : '';
   return `<form onsubmit="createRequest(event)" onchange="refreshRequestBudget(this)">
-    <label class="fieldset" style="display:block"><span class="fieldlabel">Что ты ищешь?</span><input class="field" name="title" maxlength="120" minlength="4" required placeholder="Например, ноутбук для учёбы" value="${esc(prefill.title || '')}"></label>
+    <label class="fieldset is-block"><span class="fieldlabel">Что ты ищешь?</span><input class="field" name="title" maxlength="120" minlength="4" required placeholder="Например, ноутбук для учёбы" value="${esc(prefill.title || '')}"></label>
     <div class="fieldset"><span class="fieldlabel">Категория</span>${categoryPicker(category)}</div>
     <div data-request-details data-group="${esc(categoryGroup(category)?.[1] || '')}">${requestDetailsMarkup(category, prefill.brand)}</div>
-    ${typeof quantityFormV55 === 'function' ? quantityFormV55(prefill) : ''}<label class="fieldset" style="display:block"><span class="fieldlabel" data-budget-label>Бюджет до, ₽</span><input class="field" type="number" min="1" max="1000000000" step="1" name="budget" required value="${esc(prefill.budget || '')}"></label>
-    <label class="fieldset" style="display:block"><span class="fieldlabel">Город</span><input class="field" name="city" minlength="2" maxlength="100" required value="${esc(prefill.city || profile?.city || '')}"></label>
-    <label class="fieldset" style="display:block"><span class="fieldlabel">Дополнительные пожелания</span><textarea class="field" name="description" maxlength="2000" placeholder="Что ещё важно?">${esc(prefill.description || '')}</textarea></label>
+    ${typeof quantityFormV55 === 'function' ? quantityFormV55(prefill) : ''}<label class="fieldset is-block"><span class="fieldlabel" data-budget-label>Бюджет до, ₽</span><input class="field" type="number" min="1" max="1000000000" step="1" name="budget" required value="${esc(prefill.budget || '')}"></label>
+    <label class="fieldset is-block"><span class="fieldlabel">Город</span><input class="field" name="city" minlength="2" maxlength="100" required value="${esc(prefill.city || profile?.city || '')}"></label>
+    <label class="fieldset is-block"><span class="fieldlabel">Дополнительные пожелания</span><textarea class="field" name="description" maxlength="2000" placeholder="Что ещё важно?">${esc(prefill.description || '')}</textarea></label>
     ${!prefill.id && typeof requestLifetimeFieldMarkup === 'function' ? requestLifetimeFieldMarkup(prefill.valid_for_days || 30) : ''}${!prefill.id && window.gimmiTradeV157 ? window.gimmiTradeV157.newPart() : ''}${requestPhotoEditorMarkup()}<p class="small muted">Характеристики войдут в описание. Общая длина — до 2000 символов.</p>
     ${gimmiCore.pdNote()}<button class="btn block" type="submit">Опубликовать желание</button></form>`;
 }

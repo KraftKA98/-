@@ -37,7 +37,7 @@ const catalogSectionsV163 = (() => {
       return 'buy';
     }
   };
-  /* Панель: role=group и aria-pressed, как у прежних плашек; активная подложка едет по data-active (catalog-v60.css). */
+  /* Панель: role=group и aria-pressed, как у прежних плашек; активная подложка едет по data-active (sections-v164.css). */
   function bar(el, active) {
     if (!el) return;
     if (!el.dataset.sectionsV163) {

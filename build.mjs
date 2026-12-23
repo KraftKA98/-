@@ -46,7 +46,7 @@ const stats = [];
    @layer reset, tokens, legacy, components, screens. Все прежние стили (файлы и встроенный <style>) сборка кладёт
    в слой legacy — порядок внутри слоя тот же, поэтому прежние правила действуют как раньше. Новые компоненты
    (ui-kit-v159.css) объявляют свой слой сами и побеждают legacy без !important и без гонки специфичности. */
-const ownLayer = text => /^\s*(?:\/\*[\s\S]*?\*\/\s*)*@layer\s/.test(text);
+const ownLayer = text => /^\s*(?:\/\*(?:[^*]|\*(?!\/))*\*\/\s*)*@layer\s/.test(text);
 const legacy = css => `@layer legacy{${css}}`;
 function cssBody(files) {
   const parts = []; let run = [];

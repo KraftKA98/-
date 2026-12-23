@@ -115,7 +115,7 @@ function updateBrandFilter(input, source) {
 function brandFieldMarkup(category, value = '', source = '') {
   if (!categoryHasBrand(category) && category) return '';
   const name = source ? 'filterBrand' : 'detail_brand';
-  return `<label class="fieldset" style="display:block"><span class="fieldlabel">Бренд / марка</span><input class="field" name="${name}" data-directory="brand" data-category="${categoryEscape(category)}" maxlength="80" placeholder="Начни вводить бренд" value="${categoryEscape(value)}" ${source ? `oninput="updateBrandFilter(this,'${source}')"` : ''}><span class="small muted">Можно выбрать из подсказок или указать свой бренд.</span></label>`;
+  return `<label class="fieldset is-block"><span class="fieldlabel">Бренд / марка</span><input class="field" name="${name}" data-directory="brand" data-category="${categoryEscape(category)}" maxlength="80" placeholder="Начни вводить бренд" value="${categoryEscape(value)}" ${source ? `oninput="updateBrandFilter(this,'${source}')"` : ''}><span class="small muted">Можно выбрать из подсказок или указать свой бренд.</span></label>`;
 }
 function refreshBrandFilter(source) {
   const home = source === 'home',

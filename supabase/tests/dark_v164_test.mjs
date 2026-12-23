@@ -10,7 +10,7 @@ const ROOT = new URL('../../', import.meta.url).pathname;
 const read = f => readFileSync(join(ROOT, f), 'utf8');
 
 // 1. Фильтра-негатива на всю страницу больше нет; компенсирующих «двойных» invert — тоже.
-for (const f of ['theme-v78.css', 'fixes-v158.css', 'photo-auth-v147.css', 'pure-v153.css', 'security-v144.css', 'sellers-v100.css', 'ux-v87.css'])
+for (const f of ['base-v164.css', 'sections-v164.css', 'look-v164.css', 'features-v164.css', 'screens-v159.css', 'late-v164.css'])
   assert.ok(!/data-theme-v78[^{]*\{[^}]*invert\(/.test(read(f)), f + ': остался invert для тёмного экрана');
 
 // 2. Сборка подключает тёмный файл и ранний скрипт выбора темы.

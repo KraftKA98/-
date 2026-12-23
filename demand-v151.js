@@ -105,7 +105,7 @@
       shortcuts.prepend(b);
     }
     // ГИММИ 156: дубль в сетке прячем и явным классом — WebKit не всегда пересчитывает правило :has()
-    // (profile-help-v154.css) после смены режима «Покупатель»/«Продавец».
+    // (late-v164.css) после смены режима «Покупатель»/«Продавец».
     if (shortcuts) {
       const tile = !!document.querySelector('#profileContent .actions153 [data-work="demand"]');
       shortcuts.querySelectorAll('[data-demand-open-v151]').forEach(x => x.classList.toggle('dm-dup-v156', tile));
