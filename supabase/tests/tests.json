@@ -10,6 +10,7 @@
     "gold_v164_test.mjs",
     "jobs_v164_test.mjs",
     "kit_v164_test.mjs",
+    "brand_v164_test.mjs",
     "skel_v164_test.mjs",
     "motion_v164_test.mjs",
     "edge_lock_v164_test.mjs",

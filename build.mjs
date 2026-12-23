@@ -124,14 +124,15 @@ html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() &&
   if (firstSheet < 0 || firstSheet > html.indexOf('</head>')) throw Error('Нет стилей в head для тёмной темы');
   html = html.slice(0, firstSheet) + `<link rel="stylesheet" media="(prefers-color-scheme:dark)" data-dark-v164 href="./${name}"><script>${shrink('js', early, 'theme-early-v164.js')}</script>` + html.slice(firstSheet);
 }
-/* 164.3.68 (аудит, п. 022): каталог компонентов design.html подключает те же собранные файлы стилей, что и сайт. */
-{
+/* 164.3.68 (аудит, п. 022 и 017): каталог компонентов design.html и правила фирменного стиля brand.html подключают
+   те же собранные файлы стилей, что и сайт. */
+for (const file of ['design.html', 'brand.html']) {
   const styles = [...html.matchAll(/<link rel="stylesheet"([^>]*)href="\.\/(bundle-\d+-[0-9a-f]{10}\.css)">/g)]
     .map(m => `<link rel="stylesheet"${/data-dark/.test(m[1]) ? ' data-dark-v164' : ''} href="./${m[2]}">`).join('');
-  const page = readFileSync('design.html', 'utf8');
+  const page = readFileSync(file, 'utf8');
   const next = page.replace(/(<!-- сборка: стили сайта -->)[\s\S]*?(<!-- \/сборка -->)/, (all, from, to) => from + styles + to);
-  if (!styles || !next.includes(styles)) throw Error('design.html: некуда подставить стили сайта');
-  if (next !== page) writeFileSync('design.html', next);
+  if (!styles || !next.includes(styles)) throw Error(file + ': некуда подставить стили сайта');
+  if (next !== page) writeFileSync(file, next);
 }
 /* Файлы для поисковых систем: адрес берётся из SITE. */
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
