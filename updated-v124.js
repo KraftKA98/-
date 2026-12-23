@@ -884,25 +884,21 @@
     const value = String(text);
     return value.length > 140 ? value.slice(0, 137).trimEnd() + '…' : value;
   };
-  if (typeof selectionSummaryV58 === 'function') {
-    const base = selectionSummaryV58;
-    selectionSummaryV58 = function (offer) {
-      const html = base.apply(this, arguments);
-      try {
-        fresh();
-        if (!offer?.id || typeof html !== 'string' || unavailable || !me()) return html;
-        const mark = markOf(offer.id);
-        if (!mark) return html;
-        const list = mark.was == null ? [] : rows(mark.was, mark.now);
-        return (
-          html +
-          `<div class="notice small upd-select-v124" data-upd-select-v124="${safe(offer.id)}"><b>Продавец обновил это предложение.</b> ${list.length ? `Изменилось:<ul>${list.map(row => `<li>${safe(row.label)}: ${safe(brief(row.was))} → <b>${safe(brief(row.now))}</b></li>`).join('')}</ul>` : 'Проверь условия перед выбором.'}</div>`
-        );
-      } catch {
-        return html;
-      }
-    };
-  }
+  gimmiCore.hooks.on(
+    'selection:summary',
+    extra => {
+      fresh();
+      if (unavailable || !me()) return;
+      const mark = markOf(extra.offer.id);
+      if (!mark) return;
+      const list = mark.was == null ? [] : rows(mark.was, mark.now);
+      extra.attention = true;
+      extra.after.push(
+        `<div class="notice small upd-select-v124" data-upd-select-v124="${safe(extra.offer.id)}"><b>Продавец обновил это предложение.</b> ${list.length ? `Изменилось:<ul>${list.map(row => `<li>${safe(row.label)}: ${safe(brief(row.was))} → <b>${safe(brief(row.now))}</b></li>`).join('')}</ul>` : 'Проверь условия перед выбором.'}</div>`
+      );
+    },
+    { order: 30, module: 'updated-v124' }
+  );
 
   /* ---------- «Мои дела»: отметка на карточке своего желания ---------- */
   function activityMarkup(requestId, items) {

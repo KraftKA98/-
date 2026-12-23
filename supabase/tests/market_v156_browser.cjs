@@ -175,7 +175,7 @@ async function control(browser, size, people, d) {
   await tab.click();
   await p.waitForSelector('#adminControlV156 [data-c156-tab]', { timeout: 15000 });
   // 157.9: + «Без предложений», «Продавцы», «Удержание» (CL2-ADM-02, ADM-05).
-  check(tag, 'одиннадцать разделов (158: «Рынок», AUDIT-110) и «Доход и затраты» только владельцу (164.3.13)', await p.evaluate(() => document.querySelectorAll('#adminControlV156 .c156-tabs [data-c156-tab]').length === (isOwner ? 12 : 11) && !!document.querySelector('#adminControlV156 [data-c156-tab=market]') && !!document.querySelector('#adminControlV156 [data-c156-tab=money]') === !!isOwner));
+  check(tag, 'двенадцать разделов (158: «Рынок», AUDIT-110; 164.3.76: «Рост») и «Доход и затраты» только владельцу (164.3.13)', await p.evaluate(() => document.querySelectorAll('#adminControlV156 .c156-tabs [data-c156-tab]').length === (isOwner ? 13 : 12) && !!document.querySelector('#adminControlV156 [data-c156-tab=market]') && !!document.querySelector('#adminControlV156 [data-c156-tab=growth]') && !!document.querySelector('#adminControlV156 [data-c156-tab=money]') === !!isOwner));
   const wait = sel => p.waitForSelector(sel, { timeout: 12000 }).then(() => true).catch(() => false);
   const go = async k => { await p.click(`#adminControlV156 [data-c156-tab="${k}"]`); await p.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {}); await p.waitForTimeout(300); };
   await go('funnel');

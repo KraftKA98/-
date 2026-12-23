@@ -153,31 +153,6 @@
   };
   document.addEventListener('click', event => { if (event.target.closest?.('[data-publicity-open-v157]')) void openPublicity(); });
 
-  /* CL2-LAW-16: перед первым звонком через сайт — что видит собеседник и к каким серверам обращается браузер. */
-  const CALL_NOTE = 'gimmi-call-note-v157';
-  if (typeof startCallV38 === 'function') {
-    const baseCall = startCallV38;
-    startCallV38 = function (...args) {
-      let seen = false;
-      try { seen = localStorage.getItem(CALL_NOTE) === '1'; } catch { /* хранилище недоступно */ }
-      if (seen || !user) return baseCall.apply(this, args);
-      modal({
-        title: 'Перед первым звонком',
-        body: `<div class="consent-v157"><p>При звонке через сайт может использоваться прямое соединение между устройствами. В этом случае собеседнику технически может стать известен IP-адрес твоего устройства.</p>
-<p>Чтобы установить соединение, браузер обращается к серверам Google LLC и Cloudflare, Inc. Подробнее — <a href="./terms.html" target="_blank" rel="noopener">Соглашение, п. 11.5</a> и <a href="./privacy.html" target="_blank" rel="noopener">Политика</a>.</p>
-<button class="btn block" type="button" data-call-note-ok-v157>Понятно, позвонить</button>
-<button class="btn ghost block" type="button" data-call-note-no-v157>Не звонить</button></div>`
-      });
-      const box = document.querySelector('#modal .consent-v157');
-      box?.querySelector('[data-call-note-ok-v157]')?.addEventListener('click', () => {
-        try { localStorage.setItem(CALL_NOTE, '1'); } catch { /* хранилище недоступно */ }
-        closeModal();
-        void baseCall.apply(this, args);
-      });
-      box?.querySelector('[data-call-note-no-v157]')?.addEventListener('click', () => closeModal());
-    };
-  }
-
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
   gimmiCore.hooks.on('refresh:done', () => { if (!user || checkedFor && checkedFor !== user.id) { dropBar(); checkedFor = ''; } setTimeout(() => void check(), 1200); }, { order: 180, module: 'consent-v157' });
 })();

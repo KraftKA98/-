@@ -133,6 +133,69 @@
     await S.loadFlags();
     await countVisit();
     await countSession().catch(e => gimmiCore.report('session-count', 'gimmi-v156', e));
+    step('open');
+  });
+
+  /* ---------- 164.3.76 (аудит, п. 272, вариант Б): шаги на сайте — только суммы за день ---------- */
+  // Каждый шаг — один раз за открытие сайта. Отметки живут в памяти страницы: на устройство ничего не пишется, пользователь
+  // не передаётся. Владелец и модераторы не считаются. На сервере остаётся «день, шаг, устройство, источник — сколько раз».
+  const done = new Set(),
+    waiting = new Set();
+  let sending = 0;
+  const device = () =>
+    matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+      ? 'app'
+      : matchMedia('(max-width: 767px)').matches
+        ? 'phone'
+        : 'desktop';
+  const staff = () => {
+    try {
+      return isAdmin || isOwner;
+    } catch {
+      return false;
+    }
+  };
+  async function sendSteps() {
+    clearTimeout(sending);
+    sending = 0;
+    if (!waiting.size || !ready()) return;
+    const steps = [...waiting],
+      v = read(FIRST) || {};
+    waiting.clear();
+    if (staff() || !S.on('utm_sources')) return;
+    const { error } = await db.rpc('gimmi_step', {
+      p_steps: steps,
+      p_device: device(),
+      p_source: v.s,
+      p_medium: v.m,
+      p_campaign: v.c,
+      p_ref: v.r
+    });
+    if (error) gimmiCore.report('step-count', 'gimmi-v156', error);
+  }
+  const flush = () => sendSteps().catch(e => gimmiCore.report('step-count', 'gimmi-v156', e));
+  function step(name) {
+    if (done.has(name)) return;
+    done.add(name);
+    waiting.add(name);
+    if (!sending) sending = setTimeout(flush, 5000); // соседние шаги уходят одним запросом
+  }
+  const count = (point, name) => gimmiCore.hooks.on(point, () => step(name), { order: 900, module: 'gimmi-v156' });
+  count('request:published', 'publish');
+  count('offer:sent', 'offer');
+  count('seller:chosen', 'choose');
+  gimmiCore.hooks.on(
+    'view:entered',
+    ({ key }) => {
+      if (key === 'page:home') return;
+      step('look');
+      if (key === 'editor:new') step('form');
+      else if (/^(offer|direct)-chat:/.test(key)) step('chat');
+    },
+    { order: 900, module: 'gimmi-v156' }
+  );
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && waiting.size) flush();
   });
 
   /* ---------- После обновления данных: источник, оценка ГИММИ ---------- */

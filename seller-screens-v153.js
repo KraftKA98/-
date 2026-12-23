@@ -452,9 +452,19 @@ function openPrivateQuotesImpl153() {
   );
 }
 function selectPrivateQuoteImpl153(id, button) {
-  if (!confirm('Выбрать продавца по согласованной цене? Желание закроется для новых предложений.')) return;
-  return growthDo(button, 'quote_select', { quote_id: id }, result => openArchivedDeal(result.deal_id));
+  const card = button.closest('.card'),
+    text = selector => card?.querySelector(selector)?.firstChild?.textContent.trim() || '';
+  modal({
+    title: 'Выбрать продавца?',
+    body: `<h3>${esc(text('b'))}</h3><p class="summary-line-v164"><b>${esc(text('.price'))}</b> · согласованная цена</p><p class="small muted">Желание закроется для новых предложений. Оплата и получение этим шагом не подтверждаются.</p><button class="btn block" type="button" data-main-action-v51 data-action="quote-select" data-id="${esc(id)}">Выбрать продавца</button><button class="btn ghost block" type="button" onclick="openPrivateQuotes()">Вернуться</button>`
+  });
 }
+gimmiCore.actions.on('quote-select', button =>
+  growthDo(button, 'quote_select', { quote_id: button.dataset.id }, result => {
+    gimmiCore.hooks.run('seller:chosen', { offerId: null });
+    return openArchivedDeal(result.deal_id);
+  })
+);
 async function openAutoTradeImpl153(id) {
   const view = await growthView(
     'Автоторг: скрытый предел',

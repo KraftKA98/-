@@ -50,12 +50,7 @@
     if (requests.some(item => item.id === id)) {
       navigate('catalog');
       showRequest(id);
-    } else
-      modal({
-        title: 'Желание недоступно',
-        body: `<p>Это желание закрыто, скрыто или удалено — открыть его по ссылке больше нельзя.</p>
-<button class="btn block" type="button" data-main-action-v51 onclick="closeModal();navigate('catalog')">Смотреть другие желания</button>`
-      });
+    } else await openMissingWishV138(id); // закрыто, просрочено или скрыто — окно с похожими желаниями
   }
 
   /* ---------- Лента для гостей: объясняем раздел вместо окна входа ---------- */

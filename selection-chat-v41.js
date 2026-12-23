@@ -340,7 +340,7 @@ function missedKeyV41(s) {
 }
 async function loadMissedV41(s) {
   try {
-    const r = await callRpcV38('history', { kind: s.kind, context_id: s.id });
+    const r = await gimmiCallsEntry.rpc('history', { kind: s.kind, context_id: s.id });
     if (!validChatV37(s) || !Array.isArray(r.rows)) return;
     missedCallsV41.set(
       missedKeyV41(s),
@@ -358,7 +358,7 @@ function chatTimelineV41(s) {
   );
 }
 function missedMarkupV41(c, s) {
-  return `<div class="missed-call-v41" data-chat-message-v37="call-${c.id}"><b>${uiIcon('phone')}Пропущенный аудиозвонок</b><span class="small muted">${esc(new Date(c.created_at).toLocaleString('ru-RU'))}</span><button class="mini-link" type="button" onclick="startCallV38('${s.kind}','${s.id}')">Перезвонить через интернет</button></div>`;
+  return `<div class="missed-call-v41" data-chat-message-v37="call-${c.id}"><b>${uiIcon('phone')}Пропущенный аудиозвонок</b><span class="small muted">${esc(new Date(c.created_at).toLocaleString('ru-RU'))}</span><button class="mini-link" type="button" data-action="call-start" data-kind="${s.kind}" data-id="${s.id}">Перезвонить через интернет</button></div>`;
 }
 const loadChatBaseV41 = loadChatHistoryV37;
 loadChatHistoryV37 = async function (kind, id, options = {}) {

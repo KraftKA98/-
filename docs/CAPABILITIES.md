@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Общие помощники: esc, money, rpc, lazy, ошибки | `core-helpers-v156.js` (`gimmiCore`) | — | `core_v151_browser.cjs` |
 | Хуки вместо обёрток, делегирование `data-action`, шаблон `html`, `report` | `core-helpers-v156.js` (`gimmiCore.hooks/actions/html/report`) | — | `dev_v157_test.mjs` |
-| Точки хуков ядра: `request:shown`, `refresh:done` (`runAsync`), `offer:open` / `offer:opened`, `navigate:before` / `navigate:after`, `catalog:before` / `catalog:after`, `modal:closed`; медленная сеть — `gimmiCore.slowNet()` | `index.src.html`, `core-helpers-v156.js` | — | `hooks_v159_browser.cjs` |
+| Точки хуков ядра: `request:shown`, `refresh:done` (`runAsync`), `offer:open` / `offer:opened`, `navigate:before` / `navigate:after`, `catalog:before` / `catalog:after`, `modal:closed`, `notices:loaded` (уведомления получены); медленная сеть — `gimmiCore.slowNet()` | `index.src.html`, `core-helpers-v156.js` | — | `hooks_v159_browser.cjs` |
 | Кэш, схлопывание запросов, сброс после записи | `data-v151.js` (`gData`) | читающие RPC — STABLE | `infra_v151_test.mjs` |
 | Данные вошедшего для общего обновления одним ответом («снимок аккаунта») | `stability-v29.js` (`refreshV164.snapshot`), `index.src.html` (`refreshPassV601`) | `gimmi_account_snapshot` (SECURITY INVOKER) | `batch_v164_test.sql`, `batch_v164_browser.cjs` |
 | Несколько мелких чтений одним запросом: добавить функцию — в `BATCH` (`data-v151.js`) и в перечень `gimmi_batch` | `data-v151.js` | `gimmi_batch` (SECURITY INVOKER, закрытый перечень) | `batch_v164_test.sql`, `batch_v164_browser.cjs` |
@@ -16,7 +16,11 @@
 | Сервис-воркер, обновление версии | `sw.js`, `update-v152.js` | — | `sw_v156_browser.cjs`, `autoupdate_v156_browser.cjs` |
 | Ленивая загрузка разделов и справочников | `data-v138.js` (`lazyScriptV138`) | — | `feed_early_v157_browser.cjs` (города) |
 | Ответ продавца на отзыв | `review-reply-v164.js` (по требованию, точка `seller:shown`) | `gimmi_reviews.replies`, `gimmi_review_reply`, `gimmi_review_extras` | `reviews_v164_test.sql` |
+| Звонки через сайт: вызов, разговор, журнал | `calls-entry.js` (`gimmiCallsEntry`), `calls-v164.js` (`gimmiCalls`, по требованию); кнопка — `data-action="call-start"` | `hochu_calls_v38`, `hochu_calls_private.gimmi_call_notice`, `hochu-call-ice-v38` | `calls_v164_test.sql`, `calls_v164_browser.cjs` |
+| Выбор продавца: одно окно; дополнить его — подписчик `selection:summary` (`{offer, request, before, after, attention}`) | `summary-v122.js` (`openSelectionV58`) | `gimi_selection_v122` | `select_v164_browser.cjs`, `summary_v122_browser.cjs` |
+| Старая ссылка на желание: что случилось и похожие открытые желания | `pages-v138.js` (`openMissingWishV138`), `launch-v65.js` | `gimmi_similar_wishes` | `similar_wishes_v164_test.sql`, `select_v164_browser.cjs` |
 | Доход и затраты на активного пользователя | `control-v156.js`, раздел «Доход и затраты» (владелец) | `gimmi_money.costs`, `gimmi_money` | `money_v164_test.sql` |
+| Шаги на сайте, воронка продавца, стоимость привлечения (только суммы, без пользователей); новый шаг — в `gimmi-v156.js`, в проверке `gimmi_growth.steps` и в `gimmi_step` | `gimmi-v156.js` (счёт), `control-v156.js`, вкладка «Рост» | `gimmi_growth.steps/ad_costs`, `gimmi_step`, `gimmi_growth`, `gimmi_growth_cost` | `growth_v164_test.sql`, `growth_v164_browser.cjs` |
 | Фоновые задачи и очередь | — | `gimmi_ops_v151.tasks` (столбец `guard` — условие «есть работа»), `jobs`, `dispatch` | `ops_v151_dbtest.mjs`, `ops_v157_test.sql`, `ops_guard_v164_test.sql` |
 | Побочные действия записи (рассылки, письма, CRM, «Вместе дешевле») — заданием, не в транзакции | — | `gimmi_outbox.capture/run/drain`, виды `outbox:requests/offers/deals` | `outbox_v159_test.sql` |
 | Тихие часы и отложенные уведомления на устройство | `push-v67.js` (переключатель, часовой пояс) | `gimmi_push.route/flush`, `public.gimmi_push_prefs`, задача `push_flush_v164` | `push_quiet_v164_test.sql` |
@@ -58,3 +62,5 @@
 | Тарифы: страница с тремя уровнями, заявка на PRO и бизнес, подписка покупателя, свои заказы (`openBusinessPlans('buyer')` — сразу к подписке); заказы, оплата, цены и набор для договора — `tariff-builder-v35.js` | `tariffs-v164.js`, `tariff-builder-v35.js` (по требованию), входы — `business-tools.js` | `gimmi_tariffs`, `hochu_tariff_v35`, `gimi_buyer_v58` | `tariffs_v164_test.sql`, `tariffs_v164_browser.cjs` |
 | Фирменный момент после публикации желания («Рамка желания», первые три раза) | подписчик `request:published` в `fixes-v158.js`, анимация — ленивый `publish-frame-v164.js` (`gimmiPublishFrameV164(request)`) | — | `pubframe_v164_browser.cjs` |
 | «Ответ пришёл»: какие предложения своего желания уже видены, подсветка новых | `room-v161.js` (`arrivals`, `celebrate`), стили `.g-room-row.is-new`, `.g-room-new` | — | `arrive_v164_browser.cjs` |
+| «Поделиться → ГИММИ» (фото и подпись из меню телефона в форму желания) и снимки окна установки | `manifest.webmanifest`, `takeShare` в `sw.js`, `share-in-v164.js` (по требованию, `gimmiShareIn`), `scripts/manifest-shots-v164.cjs` | — | `share_v164_browser.cjs` |
+| Общие анимации `g-rise`, `g-fade`, `g-grow`, `g-pulse`, `g-beat`, `g-spin`, `g-slide` с параметрами (`--rise`, `--rise-scale`, `--pulse`…); новых `@keyframes` не заводим | `ui-kit-v159.css` | — | `skel_v164_test.mjs` |

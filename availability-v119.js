@@ -636,21 +636,19 @@
       return `<p class="small avail-select-v119" data-avail-select-v119="${safe(offer.id)}">Наличие: <b>${LABEL[item.status].toLowerCase()}</b>.</p>`;
     return `<p class="notice small avail-select-v119" data-avail-select-v119="${safe(offer.id)}"><b>Товара сейчас нет.</b> Предполагаемая дата поступления к продавцу: ${safe(period(item.expected_from, item.expected_to))}.${item.overdue ? ' <b>Срок требует уточнения</b> — дата уже прошла.' : ''}<br>Дата может измениться; срок доставки тебе считается отдельно. Выбирая продавца, ты соглашаешься ждать поступления.</p>`;
   }
-  if (typeof selectionSummaryV58 === 'function') {
-    const base = selectionSummaryV58;
-    selectionSummaryV58 = function (offer) {
-      const html = base.apply(this, arguments);
+  gimmiCore.hooks.on(
+    'selection:summary',
+    extra => {
+      const { offer } = extra;
       fresh();
-      if (!offer?.id || unavailable || typeof html !== 'string' || !me()) return html;
-      try {
-        want(offer.id, true);
-        if (!cache.get(offer.id)?.status && !textTerm(offer) && !isGoods(offer)) return html;
-        return html + selectMarkup(offer);
-      } catch {
-        return html;
-      }
-    };
-  }
+      if (unavailable || !me()) return;
+      want(offer.id, true);
+      if (!cache.get(offer.id)?.status && !textTerm(offer) && !isGoods(offer)) return;
+      if (cache.get(offer.id)?.status === 'expected') extra.attention = true;
+      extra.after.push(selectMarkup(offer));
+    },
+    { order: 20, module: 'availability-v119' }
+  );
 
   /* ---------- Список предложений по желанию: один запрос на все ---------- */
   if (typeof drawDetailedRequestOffers === 'function') {

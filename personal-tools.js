@@ -206,28 +206,6 @@ async function shareWish(id) {
     if (e.name !== 'AbortError') toast('Не удалось поделиться ссылкой');
   }
 }
-async function openSharedWish() {
-  const id = new URLSearchParams(location.search).get('wish');
-  if (!id || !/^[a-f\d-]{36}$/i.test(id)) return;
-  try {
-    const data = await socialRpc('public_wish', { id });
-    const { data: row, error } = await db.from('requests').select(requestSelectV164()).eq('id', id).maybeSingle();
-    if (error) throw error;
-    if (!row) throw Error('Желание недоступно');
-    const r = guestRowsV164([row])[0];
-    const old = requests.findIndex(x => x.id === id);
-    if (old >= 0) requests[old] = r;
-    else requests.push(r);
-    if (open) showRequest(id);
-    else {
-      renderHomeFeed();
-      renderCatalog();
-      renderActivity();
-    }
-  } catch (e) {
-    toast(workspaceError(e));
-  }
-}
 setInterval(() => {
   if (!user || !db || document.visibilityState !== 'visible') return;
   socialRpc('heartbeat').catch(() => {});

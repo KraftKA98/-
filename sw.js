@@ -9,7 +9,7 @@
      в кэше нет — как раньше, сначала сеть;
    • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
      другие страницы — offline.html. */
-const VERSION = 'gimi-pwa-30348a051c07826d';
+const VERSION = 'gimi-pwa-c82fd2d546ff3a21';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 /* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
 const BUNDLE = /(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-\d+\.\d+\.\d+\.js|fonts\/[\w.-]+\.woff2)/g;
@@ -121,9 +121,29 @@ async function shell(event) {
   catch { return cached || (await caches.match(at('./offline.html'))) || Response.error(); }
 }
 
+/* 164.3.77 (аудит, п. 063): «Поделиться → ГИММИ» в установленном приложении на Android. Фото и подпись никуда не отправляются:
+   ложатся во временный кэш, открывается форма желания, страница забирает их и сразу стирает (share-in-v164.js). */
+const SHARE = 'gimmi-share';
+async function takeShare(request) {
+  try {
+    const form = await request.formData();
+    await caches.delete(SHARE);
+    const cache = await caches.open(SHARE);
+    const photos = form.getAll('photo').filter(f => f && f.size && /^image\/(jpeg|png|webp)$/.test(f.type)).slice(0, 5);
+    await Promise.all(photos.map((f, i) => cache.put(at('./share/' + i), new Response(f, { headers: { 'content-type': f.type } }))));
+    const text = key => String(form.get(key) || '').slice(0, 2000);
+    await cache.put(at('./share/text'), new Response(JSON.stringify({ title: text('title'), text: text('text'), photos: photos.length })));
+  } catch { /* откроется пустая форма желания */ }
+  return Response.redirect(at('./?go=share'), 303);
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
+  if (request.method === 'POST' && isShell(url) && url.searchParams.has('share')) {
+    event.respondWith(takeShare(request));
+    return;
+  }
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
     event.respondWith(isShell(url) ? shell(event) : fetch(request, { cache: 'no-cache' }).catch(() => caches.match(at('./offline.html'))));
@@ -160,6 +180,7 @@ self.addEventListener('push', event => {
     icon: './icon/icon-192.png',
     badge: './icon/icon-192.png',
     tag: data.tag || undefined,
+    requireInteraction: data.title === 'Входящий звонок', // не исчезает, пока не ответят
     data: { notice: data.tag || '' }
   }));
 });

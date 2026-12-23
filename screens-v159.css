@@ -203,7 +203,6 @@
   @media (min-width:900px){#home .home-cats{display:grid}}
   .header-want-v64{display:none}
   html[data-hide-social-v66] .bottom .nav[data-page="social"],html[data-hide-social-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="navigate('social')"],[onclick*="openSocialDiscussion"],[onclick*="openCommunities"],[onclick*="openSocialProfile"]){display:none}
-  html[data-hide-calls-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="startCallV38"],[onclick*="openCallHistoryV38"],[onclick*="openCallPreferencesV38"],[onclick*="openAttentionCallsV53"],[onclick*="startChosenCallV40"],[onclick*="toggleCallChoiceV40"]){display:none}
   html[data-hide-tariffs-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="openProPlansV19"],[onclick*="openProHistoryV193"],[onclick*="openProDemandAnalyticsV191"],[onclick*="openProSmartAlertsV192"],[onclick*="openBuyerSubscriptionV58"]){display:none}
   /* Шапка */
   #headerProfileV43[data-me-v77]:not([data-me-v77="guest"]){padding:0}
@@ -411,7 +410,7 @@
     .modal.wish-2col-v157.g-room-open { overflow: hidden; }
     .modal.wish-2col-v157.g-room-open .g-room-pane { display: block; position: fixed; inset: 0; z-index: 40; }
     .g-room-veil { position: absolute; inset: 0; background: rgba(27, 34, 29, .42); }
-    .g-room-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; margin: 0 auto; max-width: 640px; border-radius: var(--g-radius-lg,20px) var(--g-radius-lg,20px) 0 0; box-shadow: var(--g-shadow-3); animation: g-room-rise .28s cubic-bezier(.2, .8, .2, 1); }
+    .g-room-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; margin: 0 auto; max-width: 640px; border-radius: var(--g-radius-lg,20px) var(--g-radius-lg,20px) 0 0; box-shadow: var(--g-shadow-3); --rise:40%;--rise-from:1;animation: g-rise .28s cubic-bezier(.2, .8, .2, 1); }
     .g-room-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
     .g-room-foot { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     .modal.wish-owner-v158 .wish-main-v157 > .g-room-nav { display: none; }
@@ -457,7 +456,6 @@
   to { transform: none; box-shadow: inset 3px 0 0 var(--g-turn), 0 0 0 0 transparent; }
 }
 @keyframes g-room-flip { from { opacity: 0; transform: perspective(200px) rotateX(-90deg); } to { opacity: 1; transform: none; } }
-@keyframes g-room-rise { from { transform: translateY(40%); } to { transform: none; } }
 
 /* ===== home-v162 ===== */
 /* ГИММИ 164.0.6 · Уведомление о рекомендациях доступно в документах. */

@@ -2,6 +2,7 @@
 // Функция не хранит ключей: подписки и ключи подписи приходят в теле запроса от базы.
 // Развёрнута в проекте Supabase с verify_jwt = false; доступ проверяет gimi_push_hook_v67.
 // ГИММИ 156 (AUD-002): проверка секрета идёт служебным ключом — анонимной роли функция gimi_push_hook_v67 больше недоступна.
+// ГИММИ 164.3.74 (аудит, п. 089): вызов живёт 45 секунд — опоздавшее уведомление о нём push-служба не доставляет.
 import webpush from "npm:web-push@3.6.7";
 
 const json = (body: unknown, status = 200) =>
@@ -33,12 +34,13 @@ Deno.serve(async (req) => {
     body: String(data.body || "").slice(0, 300),
     tag: data.tag ? String(data.tag).slice(0, 60) : undefined,
   });
+  const ttl = data.title === "Входящий звонок" ? 40 : 3600;
   const gone: string[] = [];
   const errors: string[] = [];
   let sent = 0;
   await Promise.all(subs.map(async (s: any) => {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600, urgency: "high" });
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: ttl, urgency: "high" });
       sent += 1;
     } catch (e: any) {
       if (e?.statusCode === 404 || e?.statusCode === 410) gone.push(s.endpoint);

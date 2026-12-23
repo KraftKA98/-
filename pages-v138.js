@@ -159,9 +159,34 @@ async function openMissingWishV138(id){
     await includeRequestsV138([id],valid);
     if(!valid())return;
     if(requests.some(r=>r.id===id))return showRequest(id);
-    /* 164.3 (аудит, п. 040): вместо короткого всплывающего сообщения — окно с понятным выходом. */
-    modal({title:'Желание недоступно',body:'<p>Это желание закрыто, срок его показа истёк или автор его скрыл — открыть его по ссылке больше нельзя.</p><button class="btn block" type="button" data-action="missing-catalog-v164">Смотреть другие желания</button><button class="btn ghost block" type="button" data-action="missing-want-v164">Создать своё желание</button>'});
+    await showGoneWish(id,valid);
   }catch{if(valid())toast('Не удалось загрузить желание. Попробуй ещё раз.')}
+}
+/* 164.3.75 (аудит, п. 040): старая ссылка ведёт к живым желаниям той же категории. Сервер сообщает только состояние и id;
+   сами желания загружаются обычным запросом. */
+async function showGoneWish(id,valid){
+  let gone={state:'gone',ids:[]};
+  try{
+    const {data,error}=await db.rpc('gimmi_similar_wishes',{p_request:id});
+    if(error)throw error;
+    gone=data;
+    await includeRequestsV138(gone.ids,valid);
+  }catch(error){gimmiCore.report('similar_wishes','pages-v138',error)}
+  if(!valid())return;
+  const text={
+    closed:['Желание закрыто','Покупатель уже нашёл, что искал, или передумал.'],
+    expired:['Срок желания истёк','Покупатель пока не подтвердил, что покупка ещё нужна.'],
+    gone:['Желание недоступно','По этой ссылке его больше нет: желание скрыли или удалили.'],
+  }[gone.state];
+  const similar=gone.ids.map(x=>requests.find(r=>r.id===x)).filter(Boolean);
+  const {html}=gimmiCore, all=similar.length?'btn ghost block':'btn block';
+  const row=r=>html`<button type="button" class="similar-wish-v164" data-action="similar-wish" data-id="${r.id}">
+<span class="similar-art-v164" aria-hidden="true">${html.raw(gimmiWishArtV159(r.category,r.title))}</span>
+<span><b>${r.title}</b><small>${r.city||'Город не указан'} · до ${money(r.budget)}</small></span></button>`;
+  const list=similar.length?html`<h3>Похожие желания</h3><div class="similar-v164">${similar.map(row)}</div>`:'';
+  modal({title:text[0],body:html`<p>${text[1]}</p>${list}
+<button class="${all}" type="button" data-action="missing-catalog-v164">Смотреть все желания</button>
+<button class="btn ghost block" type="button" data-action="missing-want-v164">Создать своё желание</button>`.toString()});
 }
 function filterPayloadV138(source,f){
   const group=categoryGroup(f.category);
@@ -321,5 +346,6 @@ function previewCountV138(source,f,button,note){
   },300);
 }
 
+gimmiCore.actions.on('similar-wish',el=>showRequest(el.dataset.id));
 gimmiCore.actions.on('missing-catalog-v164',()=>{closeModal();navigate('catalog')});
 gimmiCore.actions.on('missing-want-v164',()=>{closeModal();wantV64()});

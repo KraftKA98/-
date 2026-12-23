@@ -131,7 +131,7 @@ window.addEventListener('load', () => {
   try {
     const params = new URLSearchParams(location.search),
       go = params.get('go');
-    if (!['wish', 'chats', 'catalog'].includes(go)) return;
+    if (!['wish', 'chats', 'catalog', 'share'].includes(go)) return;
     params.delete('go');
     history.replaceState(history.state, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
     if (typeof navigate !== 'function') return;
@@ -144,6 +144,13 @@ window.addEventListener('load', () => {
       return;
     }
     navigate('home');
+    if (go === 'share') {
+      // 164.3.77 (аудит, п. 063): «Поделиться → ГИММИ» — фото и подпись ждут в памяти устройства.
+      lazyScriptV138('share-in-v164.js')
+        .then(() => gimmiShareIn())
+        .catch(e => gimmiCore.report('share-in', 'fixes-v158', e));
+      return;
+    }
     const input = document.getElementById('wishInputV64');
     input?.scrollIntoView({ block: 'center' });
     input?.focus({ preventScroll: true });

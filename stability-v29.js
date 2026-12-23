@@ -18,7 +18,7 @@ function setAccountV29(next) {
   if (typeof resetViewNavigationV50 === 'function') resetViewNavigationV50();
   if (typeof resetCrowdFavoritesV45 === 'function') resetCrowdFavoritesV45();
   if (typeof resetCrowdV43 === 'function') resetCrowdV43();
-  if (typeof resetCallsV38 === 'function') resetCallsV38();
+  window.gimmiCalls?.reset();
   discardChatDraftV30();
   resetDataV138();
   accountEpochV29++;

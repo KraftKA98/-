@@ -37,7 +37,7 @@
   .btn:disabled,.g-btn:disabled,.g-btn[aria-disabled=true],.btn[data-main-action-v51]:not(.ghost):disabled,form:where(:not([aria-busy=true])) .btn[type=submit]:disabled{opacity:1;cursor:not-allowed;background:#eceadf;border-color:transparent;color:#6f756a;box-shadow:none}
   .btn:focus-visible,.g-btn:focus-visible{outline:3px solid var(--g-green);outline-offset:3px}
   /* Ждёт ответа: кружок у самой кнопки или у кнопки отправляемой формы */
-  :is(.btn,.g-btn)[aria-busy=true]::after,form[aria-busy=true] button[type=submit]::after,form[aria-busy=true] .chat-composer>.btn::after,form[aria-busy=true] .primary-v56:not([type=submit])::after{content:'';display:inline-block;flex:none;box-sizing:border-box;width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-left:8px;vertical-align:-3px;animation:spin-v56 .8s linear infinite}
+  :is(.btn,.g-btn)[aria-busy=true]::after,form[aria-busy=true] button[type=submit]::after,form[aria-busy=true] .chat-composer>.btn::after,form[aria-busy=true] .primary-v56:not([type=submit])::after{content:'';display:inline-block;flex:none;box-sizing:border-box;width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-left:8px;vertical-align:-3px;animation:g-spin .8s linear infinite}
   @media (prefers-reduced-motion:reduce){:is(.btn,.g-btn)[aria-busy=true]::after,form[aria-busy=true] button[type=submit]::after,form[aria-busy=true] .chat-composer>.btn::after,form[aria-busy=true] .primary-v56:not([type=submit])::after{animation:none}}
 
   /* Поле: строка, список, многострочное */
@@ -165,5 +165,20 @@
     .btn,.g-btn,.field,.g-input,.g-chip,button.chip,.chip-v76,.chip-v152,.dr-chip-v151,.mini-link,.g-link{transition:none}
   }
 }
-@keyframes spin-v56{to{transform:rotate(360deg)}}
+/* 164.3.77 (аудит, п. 068): общие анимации. Новую @keyframes не заводим: берём готовую и задаём параметры перед animation.
+     g-rise — появление: --rise (сдвиг по вертикали), --rise-x, --rise-scale, --rise-from (начальная прозрачность);
+     g-fade — проявление; g-grow — рост полосы (--grow: 0,1 — вширь, 1,0 — ввысь); g-pulse — мерцание (--pulse);
+     g-beat — биение (--beat → --beat-to); g-spin — вращение; g-slide — переливание фона (--slide); g-skel — заглушка загрузки, только здесь. */
+@property --rise{syntax:"*";inherits:false}
+@property --rise-x{syntax:"*";inherits:false}
+@property --rise-scale{syntax:"*";inherits:false}
+@property --rise-from{syntax:"*";inherits:false}
+@property --slide{syntax:"*";inherits:false}
+@keyframes g-rise{from{opacity:var(--rise-from,0);transform:translate(var(--rise-x,0),var(--rise,8px)) scale(var(--rise-scale,1))}}
+@keyframes g-fade{from{opacity:0}}
+@keyframes g-grow{from{transform:scale(var(--grow,0,1))}}
+@keyframes g-pulse{0%,100%{opacity:var(--pulse,.5)}50%{opacity:1}}
+@keyframes g-beat{0%,100%{transform:scale(var(--beat,1))}50%{transform:scale(var(--beat-to,1.1))}}
+@keyframes g-spin{to{transform:rotate(1turn)}}
 @keyframes g-skel{to{background-position:-220% 0}}
+@keyframes g-slide{to{background-position:var(--slide,-200%) 0}}

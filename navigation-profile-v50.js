@@ -67,6 +67,7 @@ function enterViewV50(key, open, modalView = true) {
   viewCurrentV50 = next;
   viewOpeningV50 = modalView;
   updateViewBackV50();
+  gimmiCore.hooks.run('view:entered', { key, modal: modalView });
 }
 function enterPageV50(page) {
   if (viewRestoringV50) {
