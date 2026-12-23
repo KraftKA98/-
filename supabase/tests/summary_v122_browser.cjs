@@ -131,7 +131,8 @@ async function selection(browser) {
   // срок цены истёк → причина и переход к уточнению
   const wC = seedWish(buyer, 'Мышь беспроводная ' + n, { budget: 3000 }), oC = seedOffer(s1, wC, 2500, T(['Единица цены: за штуку', 'Цена за единицу, ₽: 2500', 'Количество единиц: 1', 'Получение товара: Самовывоз']));
   admin(`set session_replication_role = replica; update public.offers set valid_until = now() + interval '3 seconds' where id = ${q(oC)}`);
-  await p.evaluate(() => refreshAll()); await S.settle(p, 3500, 500);
+  await p.evaluate(() => refreshAll());
+  await p.waitForFunction(id => Date.parse(offers.find(o => o.id === id)?.valid_until) < Date.now(), oC, { timeout: 8000 }); // ждём сам срок, а не паузу
   await closeAll(p); await p.evaluate(id => openSelectionV58(id), oC); await S.settle(p, 2200, 500);
   const blocker = await txt(p, M + ' [data-summary-blocker-v122]');
   check('срок цены истёк: причина названа, главная кнопка недоступна, предложено написать продавцу', /Выбрать сейчас нельзя/.test(blocker) && /[Сс]рок/.test(blocker) && await p.isDisabled(M + ' [data-select-confirm-v122]') && await p.locator(M + ' [data-summary-blocker-v122] button').count() === 1 && dealsOf(wC) === 0, blocker);
