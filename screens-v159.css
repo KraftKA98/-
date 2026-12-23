@@ -502,7 +502,7 @@
   /* № 003: значки статуса переносятся только по словам. */
   .chip,.state-chip-v121{overflow-wrap:normal}
   /* № 023: граница полей ввода различима (контраст к фону не ниже 3:1). */
-  .field,#wishInputV64,.g-input,.g-field :where(input,select,textarea){border-color:color-mix(in srgb,var(--g-muted) 72%,var(--g-line))}
+  #wishInputV64{border-color:color-mix(in srgb,var(--g-muted) 72%,var(--g-line))}
   /* № 029: заголовки без одиночных слов в последней строке. */
   h1,h2{text-wrap:balance}
   /* № 057: под открытым окном страница не прокручивается и на компьютере. */

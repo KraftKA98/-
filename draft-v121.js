@@ -479,58 +479,27 @@
         (photosFailed ? ' Фото сохранить не удалось: после обновления страницы их нужно выбрать заново.' : '');
     lead.after(note);
   }
-  const openAuthBase = openAuth;
-  openAuth = function () {
-    const result = openAuthBase.apply(this, arguments);
-    try {
-      paintLead();
-    } catch {
-      /* экран входа без пояснения */
-    }
-    return result;
-  };
+  gimmiCore.hooks.on('auth:opened', paintLead, { order: 115, module: 'draft-v121' });
 
   /* Регистрация: отмечаем в аккаунте, что на устройстве остался черновик (только дата, без текста),
      а если нужна почта — привязываем черновик к этому адресу, чтобы он не открылся другому аккаунту. */
-  const authSubmitBase = authSubmit;
   /* Вход «видят» все открытые вкладки сайта. Черновик сам открывает только та, где человек вошёл:
      вкладка из письма (в адресе был ключ входа) или вкладка, где только что был открыт экран входа. */
   let hashLogin = /[#&]access_token=/.test(location.hash),
     authSeenAt = 0,
     actedHere = false;
-  authSubmit = async function (event) {
-    authSeenAt = Date.now();
-    const signup = event?.submitter?.value === 'signup',
-      draft = signup ? read() : null;
-    const email = signup ? String(new FormData(event.target).get('email') || '') : '';
-    let unpatch = null;
-    if (draft && typeof db !== 'undefined' && db?.auth?.signUp) {
-      const auth = db.auth,
-        base = auth.signUp,
-        own = Object.prototype.hasOwnProperty.call(auth, 'signUp');
-      auth.signUp = function (credentials) {
-        return base.call(this, {
-          ...credentials,
-          options: {
-            ...(credentials?.options || {}),
-            data: { ...(credentials?.options?.data || {}), [META]: new Date().toISOString() }
-          }
-        });
-      };
-      unpatch = () => {
-        if (own) auth.signUp = base;
-        else delete auth.signUp;
-      };
-    }
-    let result;
-    try {
-      result = await authSubmitBase.apply(this, arguments);
-    } finally {
-      unpatch?.();
-    }
+  gimmiCore.hooks.on(
+    'auth:submit',
+    ({ signup, data }) => {
+      authSeenAt = Date.now();
+      if (signup && read()) data[META] = new Date().toISOString();
+    },
+    { order: 115, module: 'draft-v121' }
+  );
+  async function afterSubmit({ email, waitingMail }) {
     authSeenAt = Date.now();
     const waiting = read();
-    if (signup && waiting && !signedIn() && !overlayOpen()) {
+    if (waitingMail && waiting && !signedIn() && !overlayOpen()) {
       write({ ...waiting, wait: await emailMark(email), updated: Date.now() });
       modal({
         title: 'Подтверди почту',
@@ -540,8 +509,8 @@
 <button class="btn block" type="button" onclick="closeModal()">Понятно</button>`
       });
     }
-    return result;
-  };
+  }
+  gimmiCore.hooks.on('auth:done', afterSubmit, { order: 115, module: 'draft-v121' });
 
   /* ---------- После входа ---------- */
   let adopting = false,

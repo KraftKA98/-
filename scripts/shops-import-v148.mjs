@@ -1,12 +1,13 @@
 // ГИММИ v148: ежедневный импорт товарных фидов для блока «Похожее в магазинах».
 // Запускается задачей GitHub Actions .github/workflows/gimmi-shops-import-v148.yml.
-// Адрес проекта и сервисный ключ берутся только из переменных окружения (секреты GitHub HOCHU_SUPABASE_URL и
-// HOCHU_SUPABASE_SERVICE_ROLE_KEY) — в коде и в репозитории ключа нет.
-//   SUPABASE_URL=… SERVICE_KEY=… node scripts/shops-import-v148.mjs            — все включённые фиды
+// 164.3.68 (аудит, п. 139): служебного ключа базы здесь больше нет. Задача предъявляет пропуск GitHub (OIDC) серверной функции
+// gimmi-jobs, и та разрешает только пять функций импорта — scripts/ci/jobs-client-v164.mjs.
+//   node scripts/shops-import-v148.mjs                                           — все включённые фиды (только в GitHub Actions)
 //   node scripts/shops-import-v148.mjs --dry путь/к/фиду.xml                     — только разобрать файл и показать итог (без базы)
 // Картинки не скачиваются: сохраняется только их адрес.
 import { createParser } from './yml-v148.mjs';
 import { createCsvParser } from './csv-v151.mjs';
+import { jobsAvailable, jobsRpc } from './ci/jobs-client-v164.mjs';
 import { createReadStream } from 'node:fs';
 
 const BATCH = 1000, MAX_BYTES = 2 * 1024 ** 3, FEED_TIMEOUT_MS = 40 * 60 * 1000;
@@ -73,16 +74,8 @@ async function main() {
     console.log(JSON.stringify(parser.end()));
     return;
   }
-  const base = (process.env.SUPABASE_URL || '').replace(/\/$/, ''), key = process.env.SERVICE_KEY || '';
-  if (!/^https:\/\//.test(base) || !key) { console.error('Нет секретов HOCHU_SUPABASE_URL / HOCHU_SUPABASE_SERVICE_ROLE_KEY'); process.exit(1); }
-  const rpc = async (fn, body) => {
-    for (let attempt = 1; ; attempt++) {
-      const r = await fetch(`${base}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (r.ok) return r.json();
-      if (attempt >= 3 || r.status < 500) throw new Error(`${fn}: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
-      await new Promise(res => setTimeout(res, 2000 * attempt));
-    }
-  };
+  if (!jobsAvailable()) { console.error('Импорт запускается только задачей GitHub: нет пропуска (permissions: id-token: write)'); process.exit(1); }
+  const rpc = jobsRpc();
   const { feeds = [] } = await rpc('gimi_shops_feeds_v148', {});
   if (!feeds.length) { console.log('Включённых фидов нет'); return; }
   let failed = 0;

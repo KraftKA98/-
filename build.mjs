@@ -103,7 +103,7 @@ if (esbuild) {
   html = html.replace(/<script>([\s\S]*?)<\/script>/g, (all, code) => code.trim() ? `<script>${shrink('js', code, 'index.src.html <script>')}</script>` : all);
   html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() ? `<style>${shrink('css', code, 'index.src.html <style>')}</style>` : all);
 }
-/* Встроенный <style> страницы — тоже прежние стили: в слой legacy (после сжатия, чтобы esbuild не переставлял правила). */
+/* Встроенный <style> страницы (сейчас остался только порядок слоёв) — тоже прежние стили: в слой legacy (после сжатия, чтобы esbuild не переставлял правила). */
 html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() && !ownLayer(code) ? `<style>${legacy(code)}</style>` : all);
 /* 164.3.57 (аудит, п. 002): тёмная тема — отдельный файл, который сборка пишет из всех стилей страницы
    (scripts/dark-theme-v164.mjs). Грузится всегда, но блокирует показ только у тех, у кого система в тёмном режиме;
@@ -123,6 +123,15 @@ html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() &&
   const firstSheet = html.indexOf('<link rel="stylesheet"');
   if (firstSheet < 0 || firstSheet > html.indexOf('</head>')) throw Error('Нет стилей в head для тёмной темы');
   html = html.slice(0, firstSheet) + `<link rel="stylesheet" media="(prefers-color-scheme:dark)" data-dark-v164 href="./${name}"><script>${shrink('js', early, 'theme-early-v164.js')}</script>` + html.slice(firstSheet);
+}
+/* 164.3.68 (аудит, п. 022): каталог компонентов design.html подключает те же собранные файлы стилей, что и сайт. */
+{
+  const styles = [...html.matchAll(/<link rel="stylesheet"([^>]*)href="\.\/(bundle-\d+-[0-9a-f]{10}\.css)">/g)]
+    .map(m => `<link rel="stylesheet"${/data-dark/.test(m[1]) ? ' data-dark-v164' : ''} href="./${m[2]}">`).join('');
+  const page = readFileSync('design.html', 'utf8');
+  const next = page.replace(/(<!-- сборка: стили сайта -->)[\s\S]*?(<!-- \/сборка -->)/, (all, from, to) => from + styles + to);
+  if (!styles || !next.includes(styles)) throw Error('design.html: некуда подставить стили сайта');
+  if (next !== page) writeFileSync('design.html', next);
 }
 /* Файлы для поисковых систем: адрес берётся из SITE. */
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);

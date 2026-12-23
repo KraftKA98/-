@@ -1,47 +1,6 @@
-/* Гимми 65 — вход и согласие, прямые ссылки на желания, лента для гостей. Права и данные проверяет сервер, как и раньше. */
+/* Гимми 65 — прямые ссылки на желания, лента для гостей. Права и данные проверяет сервер, как и раньше. */
 (() => {
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-  /* ---------- Вход и регистрация ---------- */
-  openAuth = function () {
-    modal({
-      title: 'Вход в ГИММИ',
-      body: `<p class="auth-lead-v65">Войди, чтобы публиковать желания, получать предложения продавцов и переписываться.</p>
-<form onsubmit="authSubmit(event)" class="auth-form-v65">
-<div class="fieldset"><label class="fieldlabel" for="authEmailV65">Электронная почта</label><input class="field" id="authEmailV65" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="name@example.ru"></div>
-<div class="fieldset"><label class="fieldlabel" for="authPasswordV65">Пароль</label><input class="field" id="authPasswordV65" name="password" type="password" minlength="6" required autocomplete="current-password" placeholder="Пароль"></div>
-<button class="btn block" type="submit" name="action" value="login" data-main-action-v51>Войти</button>
-<div class="auth-new-v65"><p><strong>Впервые в ГИММИ?</strong> Введи почту и придумай пароль выше — мы пришлём письмо для подтверждения.</p>
-<label class="auth-consent-v65"><input type="checkbox" name="consent_terms"><span>Принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="./rules.html" target="_blank" rel="noopener">правила площадки</a>; мне исполнилось 18 лет</span></label>
-<label class="auth-consent-v65"><input type="checkbox" name="consent"><span>Даю согласие на обработку моих персональных данных на условиях <a href="./consent.html" target="_blank" rel="noopener">Согласия</a></span></label>
-<p class="auth-policy-v157">Как мы обрабатываем данные — <a href="./privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a></p>
-<button class="btn ghost block" type="submit" name="action" value="signup">Создать аккаунт</button></div>
-</form>
-<button class="mini-link auth-forgot-v65" type="button" onclick="openPasswordRecoveryV29()">Забыли пароль?</button>`
-    });
-  };
-  const authSubmitBase = authSubmit;
-  authSubmit = function (event) {
-    if (event.submitter?.value === 'signup') {
-      const fields = event.target.elements;
-      const missing = !fields.consent_terms?.checked
-        ? fields.consent_terms
-        : !fields.consent?.checked
-          ? fields.consent
-          : null;
-      if (missing) {
-        event.preventDefault();
-        toast(
-          missing.name === 'consent'
-            ? 'Отметь согласие на обработку персональных данных'
-            : 'Прими соглашение и правила площадки'
-        );
-        missing.focus();
-        return;
-      }
-    }
-    return authSubmitBase.apply(this, arguments);
-  };
 
   /* ---------- Ссылка на желание ----------
      Гимми 140: ведёт на отдельную страницу желания wish/<id>/ (собирает build-seo.mjs) — у неё своё превью в мессенджерах:

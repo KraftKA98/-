@@ -235,43 +235,12 @@
     for (const caption of modalNode.querySelectorAll('.extra-specs-title-v5101')) if (caption.textContent === 'Другие характеристики') caption.textContent = 'Детали';
   }
 
-  /* ---------- Вход и регистрация — две вкладки вместо одной длинной формы ---------- */
-  function paintAuth() {
-    const form = document.querySelector('#modal form.auth-form-v65:not([data-auth-v77])');
-    if (!form) return;
-    const login = form.querySelector('button[type=submit][value=login]'), signup = form.querySelector('button[type=submit][value=signup]');
-    const block = form.querySelector('.auth-new-v65'), password = form.querySelector('input[name=password]');
-    if (!login || !signup || !block) return;
-    const tabs = document.createElement('div');
-    tabs.className = 'auth-tabs-v77'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Вход или регистрация');
-    tabs.innerHTML = '<button type="button" role="tab" data-auth-tab-v77="login">Вход</button><button type="button" role="tab" data-auth-tab-v77="signup">Регистрация</button>';
-    form.prepend(tabs);
-    const hint = block.querySelector(':scope > p');
-    if (hint) hint.textContent = 'Придумай пароль не короче 10 символов — мы пришлём письмо для подтверждения почты.';
-    const marker = document.createComment('auth-v77');
-    block.after(marker);
-    const set = kind => {
-      form.dataset.authV77 = kind;
-      for (const tab of tabs.children) tab.setAttribute('aria-selected', String(tab.dataset.authTabV77 === kind));
-      /* Enter отправляет первую кнопку формы, поэтому на вкладке регистрации блок с согласиями встаёт перед кнопкой входа. */
-      if (kind === 'signup') login.before(block); else marker.before(block);
-      signup.classList.toggle('primary-v56', kind === 'signup'); signup.classList.toggle('ghost', kind !== 'signup');
-      if (password) password.autocomplete = kind === 'signup' ? 'new-password' : 'current-password';
-      /* №131: новый пароль — не короче 10 символов; вход со старым паролем работает как раньше. */
-      if (password) password.minLength = kind === 'signup' ? 10 : 6;
-      const heading = document.querySelector('#modal .modalhead h2');
-      if (heading && /(Гимми|ГИММИ)$/.test(heading.textContent)) heading.textContent = kind === 'signup' ? 'Регистрация в ГИММИ' : 'Вход в ГИММИ';
-    };
-    tabs.addEventListener('click', event => { const tab = event.target.closest('[data-auth-tab-v77]'); if (tab) set(tab.dataset.authTabV77); });
-    set('login');
-  }
-
   /* ---------- Один проход по изменившейся разметке ---------- */
   let queued = false, scope = null;
   function run() {
     const root = scope || document;
     queued = false; scope = null;
-    try { paintCovers(root); paintIcons(root); paintFirst(root); paintAvatars(root); paintMe(); paintDetails(root); paintAuth(); } catch (error) { console.warn('polish-v77', error); }
+    try { paintCovers(root); paintIcons(root); paintFirst(root); paintAvatars(root); paintMe(); paintDetails(root); } catch (error) { console.warn('polish-v77', error); }
   }
   const schedule = records => {
     /* Гимми 94: изменение внутри открытого окна проверяется только в нём; без записей — вся страница. */

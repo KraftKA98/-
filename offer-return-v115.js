@@ -49,15 +49,11 @@
 
   /* Регистрация с подтверждением почты: объясняем, как вернуться. */
   let actedHere = /[#&]access_token=/.test(location.hash);
-  const authSubmitBase = authSubmit;
-  authSubmit = async function (event) {
-    const signup = event?.submitter?.value === 'signup';
-    const email = signup ? String(new FormData(event.target).get('email') || '') : '';
-    if (!signup) actedHere = true;
-    const result = await authSubmitBase.apply(this, arguments);
-    if (signup && signedIn()) actedHere = true;
+  gimmiCore.hooks.on('auth:submit', ({ signup }) => { if (!signup) actedHere = true; }, { order: 106, module: 'offer-return-v115' });
+  gimmiCore.hooks.on('auth:done', async ({ email, waitingMail }) => {
+    if (signedIn()) actedHere = true;
     const saved = read();
-    if (signup && saved && !signedIn()) {
+    if (waitingMail && saved && !signedIn()) {
       write({ ...saved, wait: await emailMark(email), at: Date.now() });
       if (!overlayOpen()) modal({
         title: 'Подтверди почту',
@@ -67,8 +63,7 @@
 <button class="btn block" type="button" onclick="closeModal()">Понятно</button>`
       });
     }
-    return result;
-  };
+  }, { order: 106, module: 'offer-return-v115' });
 
   function gone() {
     modal({

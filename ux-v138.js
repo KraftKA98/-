@@ -54,7 +54,7 @@
     if (event.key === 'Escape') {
       // Never discard an unsent edit, an active chat, or a nested popup.
       // ГИММИ 158 (AUDIT-099): окно входа тоже закрывается — в нём нечего терять.
-      const auth = dialog.querySelector('form[onsubmit^="authSubmit"]');
+      const auth = dialog.querySelector('form.auth-form-v65');
       if (document.querySelector('dialog[open],.photo-viewer.show')) return;
       if (!auth && (!viewCurrentV50?.key?.startsWith('request:') ||
           dialog.querySelector('form,[aria-expanded="true"],[role="dialog"],details[open]'))) return;

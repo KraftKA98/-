@@ -160,18 +160,18 @@
     box.innerHTML = `<p class="small muted">${password ? 'Вошли без пароля? ' : ''}Подтверди новый вход тем же способом: по телефону или через VK ID. Вход в другой аккаунт не подтвердит удаление.</p><button type="button" class="btn ghost block" data-delete-start-v133>Подтвердить вход${password ? ' вместо пароля' : ''}</button>`;
     $('modal').append(box);
   };
-  const baseAuth = openAuth;
-  openAuth = function () {
-    const result = baseAuth.apply(this, arguments);
-    if (pending()) {
+  gimmiCore.hooks.on(
+    'auth:opened',
+    ({ dialog }) => {
+      if (!pending()) return;
       const notice = document.createElement('section');
       notice.className = 'notice';
       notice.innerHTML =
         '<p>Подтверждение удаления: войди в тот же аккаунт. Сам вход ничего не удаляет.</p><button type="button" class="mini-link" data-delete-cancel-v133>Отменить удаление</button>';
-      $('modal').append(notice);
-    }
-    return result;
-  };
+      dialog.append(notice);
+    },
+    { order: 125, module: 'deletion-reauth-v133' }
+  );
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll; следующие подписчики ждут возобновления удаления. */
   gimmiCore.hooks.on(
     'refresh:done',

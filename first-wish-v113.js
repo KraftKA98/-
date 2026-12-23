@@ -49,8 +49,7 @@
     note.textContent = 'Черновик сохранён в этом браузере. После входа откроем его — публикуешь ты сам.';
     lead.after(note);
   }
-  const openAuthBase = openAuth;
-  openAuth = function () { const result = openAuthBase.apply(this, arguments); paintLead(); return result; };
+  gimmiCore.hooks.on('auth:opened', paintLead, { order: 104, module: 'first-wish-v113' });
 
   /* Гость открывает форму желания: запоминаем введённое и показываем вход. */
   const openEditorBase = openRequestEditor;
@@ -88,15 +87,10 @@
   }
 
   /* ---------- Регистрация с подтверждением почты ---------- */
-  const authSubmitBase = authSubmit;
-  authSubmit = async function (event) {
-    const signup = event?.submitter?.value === 'signup';
-    const email = signup ? String(new FormData(event.target).get('email') || '') : '';
-    const result = await authSubmitBase.apply(this, arguments);
+  gimmiCore.hooks.on('auth:done', async ({ email, waitingMail }) => {
     if (signedIn()) actedHere = true; /* вход выполнен в этой вкладке */
     const draft = read();
-    /* Окно закрылось, но входа нет: Supabase ждёт подтверждения почты. */
-    if (signup && draft && !signedIn() && !overlayOpen()) {
+    if (waitingMail && draft && !signedIn() && !overlayOpen()) {
       write({ ...draft, wait: await emailMark(email), at: Date.now() });
       const safe = typeof esc === 'function' ? esc : (s => String(s).replace(/[&<>"']/g, ''));
       modal({
@@ -107,8 +101,7 @@
 <button class="btn block" type="button" onclick="closeModal()">Понятно</button>`
       });
     }
-    return result;
-  };
+  }, { order: 104, module: 'first-wish-v113' });
 
   /* ---------- После входа возвращаем человека в черновик ---------- */
   /* v116: после подтверждения почты вход «видят» все открытые вкладки сайта. Черновик открывает та, где человек вошёл
