@@ -280,6 +280,16 @@ async function settle(page, ms = 3000, quiet = 300) {
   }
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => r()))).catch(() => {});
 }
+/* Перезагрузить страницу. WebKit записывает ошибкой страницы каждый запрос, который перезагрузка оборвала («due to access
+   control checks»), и прежняя страница успевает сообщить об этом сама (caught_error). Отбрасываем только такие записи и
+   только за время самой перезагрузки: та же ошибка до или после неё тест не пройдёт. */
+async function reload(page, st, ms = 5000) {
+  await settle(page, ms);
+  const from = st.pageErrors.length;
+  await page.reload();
+  const added = st.pageErrors.splice(from), cut = e => /^Fetch API cannot load \S+ due to access control checks/.test(e);
+  st.pageErrors.push(...added.filter(e => !(cut(e) || added.some(cut) && /^caught_error/.test(e))));
+}
 /* Мелкие чтения с 164.3.66 уходят общим запросом gimmi_batch. Тесту, который обрывает связь у одной функции, он мешает:
    здесь его будто нет в базе, и каждый вызов идёт отдельно (сайт это умеет). */
 const noBatch = page => page.route('**/rest/v1/rpc/gimmi_batch', route => route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function public.gimmi_batch' }) }));
@@ -303,4 +313,4 @@ const showOffer = async (page, id, wait = 500) => {
   if (!(await row.isVisible())) { await page.locator('.overlay.show [data-action="room-view"][data-view="feed"]').first().click({ timeout: 8000 }); await page.waitForTimeout(250); } // был вид «Сравнить»
   await row.click({ timeout: 8000 }); await page.waitForTimeout(wait);
 };
-module.exports = { markPhoto, showOffer, hideOffer, noBatch, settle, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };
+module.exports = { markPhoto, showOffer, hideOffer, noBatch, settle, reload, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };
