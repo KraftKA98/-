@@ -240,6 +240,8 @@
     ['open', 'Открыли сайт', 'Сайт'],
     ['look', 'Посмотрели раздел или желание', 'Просмотр'],
     ['form', 'Открыли форму желания', 'Форма'],
+    ['ask', 'Увидели уточняющие вопросы', 'Вопросы'],
+    ['asked', 'Ответили хотя бы на один', 'Ответ'],
     ['publish', 'Опубликовали желание', 'Желание'],
     ['chat', 'Открыли переписку', 'Переписка'],
     ['offer', 'Отправили предложение', 'Предложение'],
@@ -261,6 +263,42 @@
           `<tr><td class="wrap">${cell(r)}</td>${STEPS.map(x => `<td>${num(r.steps?.[x[0]])}</td>`).join('')}<td>${left(r.steps?.open, r.steps?.look)}</td></tr>`
       )
       .join('')}</tbody></table></div>`;
+  /* 164.3.86 (п. 258): готовый текст для городского сообщества — только открытые желания, без имён авторов. */
+  const cityWishes = () => {
+    const from = Date.now() - 7 * 864e5,
+      map = new Map();
+    for (const r of requests)
+      if (r.status === 'open' && !r.is_hidden && r.city && Date.parse(r.created_at) > from && requestIsCurrent(r))
+        map.set(r.city, [...(map.get(r.city) || []), r]);
+    return [...map].sort((a, b) => b[1].length - a[1].length);
+  };
+  const cityText = ([city, list]) =>
+    [
+      `Что ищут в ГИММИ на этой неделе — ${city}:`,
+      '',
+      ...list.slice(0, 7).map(r => `• ${r.title}${Number(r.budget) > 0 ? ' — до ' + money(r.budget) : ''}`),
+      '',
+      'Есть что предложить? Назови свою цену: ' + new URL('./?utm_source=community&utm_medium=post', location.href).href
+    ].join('\n');
+  function cityColumn() {
+    const all = cityWishes();
+    if (!all.length) return '<p class="c156-note">За последние 7 дней новых открытых желаний с городом нет.</p>';
+    return `<label class="fieldlabel" for="c164City">Город</label><select id="c164City" class="field" data-action-change="city-column-v164">${all.map(([city, list]) => `<option value="${E(city)}">${E(city)} · ${num(list.length)}</option>`).join('')}</select>
+      <textarea class="field" rows="9" readonly aria-label="Текст рубрики" data-city-text-v164>${E(cityText(all[0]))}</textarea><button type="button" class="btn ghost" data-action="city-copy-v164">Скопировать текст</button>`;
+  }
+  gimmiCore.actions.on('city-column-v164', el => {
+    const found = cityWishes().find(x => x[0] === el.value);
+    if (found) el.parentElement.querySelector('[data-city-text-v164]').value = cityText(found);
+  });
+  gimmiCore.actions.on('city-copy-v164', async el => {
+    try {
+      await navigator.clipboard.writeText(el.parentElement.querySelector('[data-city-text-v164]').value);
+      toast('Текст скопирован');
+    } catch (e) {
+      gimmiCore.report('city-copy', 'control-v156', e);
+      toast('Не получилось скопировать. Выдели текст вручную');
+    }
+  });
   const left = (open, look) => pct(Math.max(0, (Number(open) || 0) - (Number(look) || 0)), Number(open) || 0);
   function growth(d, weeks) {
     const s = d.steps || {},
@@ -299,6 +337,13 @@
       ${(d.by_source || []).length ? `<section class="c156-card"><h3>По источникам</h3>${stepTable(d.by_source, 'Источник', r => E(r.source))}<p class="c156-note">Источник — первая метка utm_source или сайт, с которого пришли; «direct» — без метки.</p></section>` : ''}
       ${d.invites ? `<section class="c156-card" aria-label="Приглашения продавцов"><h3>Приглашения продавцов</h3><p>Желаний за период: ${num(d.invites.wishes)}, к ${num(d.invites.invited)} из них звали продавцов (${pct(d.invites.invited, d.invites.wishes)}).</p>
       <p class="c156-note">Ссылок отправлено: ${num(d.invites.sent)} · открыто: ${num(d.invites.opened)} · с ответом: ${num(d.invites.answered)}. Источник таких посещений — invite.</p></section>` : ''}
+      ${
+        d.points
+          ? `<section class="c156-card" aria-label="Таблички магазинов"><h3>Таблички магазинов</h3><p>Табличек сделано: ${num(d.points.signs)} · дали желания за период: ${num(d.points.active)} · желаний: ${num(d.points.wishes)} · с предложением: ${num(d.points.offered)}.</p>
+      <p class="c156-note">Продавец делает табличку сам: «Кабинет продавца → Продвижение». Источник таких посещений — point.</p></section>
+      <section class="c156-card" aria-label="Рубрика для городских сообществ"><h3>Рубрика «Что ищут в городе»</h3>${cityColumn()}</section>`
+          : ''
+      }
       ${
         d.digest
           ? `<section class="c156-card" aria-label="Недельная сводка продавцам"><h3>Недельная сводка продавцам</h3><p>Отправлено: ${num(d.digest.sent)} · продавцов: ${num(d.digest.sellers)} · вернулись за 48 часов: ${num(d.digest.returned)} (${pct(d.digest.returned, d.digest.sent)}).</p>

@@ -48,6 +48,7 @@ function fullProfileMenuV36(btn) {
     group('📣 Продвижение', [
       ['Закрытые скидки и автоторг', 'openPrivateQuotes()'],
       ['Рекомендации за результат', 'openReferralHub()'],
+      ['Табличка с кодом для магазина', 'openPointSigns()'],
       ['Рекламные кампании магазинов', 'openPromotionV34()']
     ]) +
     group('👥 Сообщества и интересы', [

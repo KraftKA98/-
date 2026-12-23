@@ -40,6 +40,29 @@
   --g-danger-soft:#fdecea;  /* фон предупреждения об ошибке */
   --g-lilac:#f8f7ff;        /* сиреневый фон: «Управление ставкой» в карточке (встроенный стиль шаблона) */
 
+  /* 164.3.86 (аудит, п. 026): дополнительная палитра — оттенок и светлота (0 — чёрный, 100 — белый). Сюда сведены прежние
+     прямые коды цветов из стилей. Новый экран берёт цвет из фирменных токенов выше; из этой палитры — только если там
+     нет подходящего. Прямых кодов в стилях больше не пишем: их число проверяет colors_v164_test.mjs. */
+  --c-blue-37:#37424a;--c-blue-36:#3e3a66;--c-blue-39:#274a63;--c-blue-43:#4d5060;--c-blue-45:#1f5d7a;--c-blue-54:#4f6f9a;--c-blue-63:#858899;--c-blue-93:#dde9f1;
+  --c-clay-42:#6b4300;--c-clay-46:#7a4b00;--c-clay-48:#77563d;--c-clay-50:#915229;--c-clay-49:#8a5a35;--c-clay-51:#8a5d10;--c-clay-75:#e0a243;--c-clay-79:#c9b8a3;
+  --c-clay-81:#eab676;--c-clay-88:#efcfb6;--c-clay-93:#f7e6d8;
+  --c-gray-29:#2a2a2a;--c-gray-47:#5b5b5b;--c-gray-90:#dddddd;--c-gray-96:#f1f2f7;
+  --c-green-28:#142f26;--c-green-32:#22382b;--c-green-33:#2e382f;--c-green-37:#234b31;--c-green-38:#34473d;--c-green-41:#1d5b2c;--c-green-42:#3f5546;--c-green-40:#235c3d;
+  --c-green-43:#4b564c;--c-green-44:#345e47;--c-green-47:#2f6b45;--c-green-48:#49664f;--c-green-51:#48705a;--c-green-52:#147d50;--c-green-50:#347d49;--c-green-49:#2f7d57;
+  --c-green-54:#537a5c;--c-green-55:#6a776b;--c-green-53:#607b67;--c-green-56:#617e68;--c-green-59:#758272;--c-green-61:#718c72;--c-green-64:#82907f;--c-green-66:#789d80;
+  --c-green-68:#909a90;--c-green-69:#8fa37c;--c-green-75:#a9b0a2;--c-green-76:#a9b89d;--c-green-80:#b9c2b6;--c-green-83:#b9cfa6;--c-green-85:#b9d8bf;--c-green-89:#cfe1cf;
+  --c-lilac-47:#5b5676;--c-lilac-93:#e8e5f8;
+  --c-olive-46:#5d5a45;--c-olive-50:#5c6a3f;--c-olive-52:#66702f;--c-olive-61:#7c8a52;--c-olive-67:#8e9c68;--c-olive-86:#cfd3bf;--c-olive-88:#cfdcbd;--c-olive-91:#dfe7d0;
+  --c-olive-92:#dfe8cf;
+  --c-red-38:#7a1712;--c-red-40:#5a4038;--c-red-39:#6e3515;--c-red-43:#8a2a22;--c-red-45:#7a4335;--c-red-44:#8a3b25;--c-red-46:#9b241f;--c-red-47:#8a4433;
+  --c-red-49:#a13d25;--c-red-48:#98493c;--c-red-50:#9a4b23;--c-red-51:#8b5a45;--c-red-52:#86605a;--c-red-53:#b43d45;--c-red-54:#a85249;--c-red-55:#b54a3c;
+  --c-red-56:#b4553f;--c-red-77:#e2a09a;--c-red-81:#dcb8ac;--c-red-85:#f2c4be;--c-red-86:#e9c9bd;--c-red-90:#f1d8ce;--c-red-94:#f7e6df;
+  --c-rose-43:#8a2a35;--c-rose-48:#a1303d;--c-rose-51:#a93e52;--c-rose-52:#b72f40;--c-rose-82:#e6b8b8;--c-rose-87:#edcbd2;--c-rose-90:#eadada;--c-rose-97:#fff0f3;
+  --c-sand-34:#3d3a2a;--c-sand-36:#473b19;--c-sand-35:#4d3900;--c-sand-40:#5a4410;--c-sand-44:#6b4e12;--c-sand-49:#7a5a1c;--c-sand-48:#735f32;--c-sand-52:#6f6a55;
+  --c-sand-54:#8a6d1f;--c-sand-55:#8a6d33;--c-sand-58:#8a7a52;--c-sand-62:#aa7b2e;--c-sand-66:#b98a1e;--c-sand-68:#c58a12;--c-sand-70:#b99a57;--c-sand-75:#c9a86a;
+  --c-sand-76:#e2a300;--c-sand-87:#e6d48a;--c-sand-88:#e3d6c4;--c-sand-89:#e8dcb8;--c-sand-96:#fff2ce;--c-sand-98:#fdf8e1;
+  --c-teal-47:#2f6460;--c-teal-55:#1b7f8c;
+
   /* Шкала шрифтов (AUD-036, ГИММИ 159.3 AUDIT-102): 7 ступеней. 13 — только мелкие вспомогательные подписи (время,
      счётчики, метки), основной текст — от 14; 40 — герой на телефоне, 56 — на компьютере. Дробных кеглей нет. */
   --fs-13:13px;

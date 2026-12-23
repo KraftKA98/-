@@ -71,8 +71,8 @@
     } catch {
       /* неверный адрес — без источника */
     }
-    // 164.3.79 (п. 256): пришёл по приглашению покупателя — источник «invite».
-    return { s: pick('utm_source') || (q.get('invite') ? 'invite' : null), m: pick('utm_medium'), c: pick('utm_campaign'), r: ref };
+    // Пришёл по приглашению покупателя (п. 256) — «invite», с таблички магазина (п. 258) — «point».
+    return { s: pick('utm_source') || (q.has('invite') ? 'invite' : q.has('point') ? 'point' : null), m: pick('utm_medium'), c: pick('utm_campaign'), r: ref };
   }
   /* source-end */
   S.firstVisit = firstVisit;
@@ -183,6 +183,8 @@
   }
   const count = (point, name) => gimmiCore.hooks.on(point, () => step(name), { order: 900, module: 'gimmi-v156' });
   count('request:published', 'publish');
+  count('wish:ask', 'ask'); // п. 278: показали уточняющие вопросы
+  count('wish:asked', 'asked'); // и человек ответил хотя бы на один
   count('offer:sent', 'offer');
   count('seller:chosen', 'choose');
   gimmiCore.hooks.on(
