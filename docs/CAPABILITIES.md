@@ -69,7 +69,7 @@
 | Отзыв о сделке, которая не состоялась; доля срывов в оценке доверия | `clarity-v36.js`, `review-reply-v164.js`, `trust-v151.js` | миграция `gimmi_failed_reviews_v164` | `failed_reviews_v164_test.sql` |
 | «Позвать продавца»: ссылка с кодом, «отправлено · открыто · с ответом» | действие `invite-seller-v158` в `fixes-v158.js`, строка — `extras-v143.js` | `gimmi_invites`: `gimmi_invite`, `gimmi_invite_open` | `invites_v164_test.sql`, `invites_v164_browser.cjs` |
 | Табличка магазина с кодом: картинка A5 для печати, подсказка пришедшему, уведомление магазину о желании | `point-v164.js` (по требованию, `gimmiPoint`), заглушка `openPointSigns` в `fixes-v158.js`; сводка и рубрика «Что ищут в городе» — `control-v156.js` | `gimmi_points`: `gimmi_point`, `gimmi_point_name` | `points_v164_test.sql`, `points_v164_browser.cjs` |
-| До трёх вопросов с готовыми ответами на проверке перед публикацией (правила, без ИИ) | `wishQuestionsV164` в `decision-v53.js`, `refreshWishPreviewV164` в `publication-v42.js` | шаги `ask`, `asked` в `gimmi_step` | `points_v164_browser.cjs` |
+| До трёх вопросов с готовыми ответами на проверке перед публикацией (правила, без ИИ) | `wishAskV164` в `decision-v53.js` | шаги `ask`, `asked` в `gimmi_step` | `points_v164_browser.cjs` |
 | Сведения об исполнителе, сроке и возврате до кнопки «Оплатить» | `tariffTermsV164`, `tariffPayeeV164` в `tariff-builder-v35.js` (реквизиты — из `terms.html`) | — | `before_paid_v164_browser.cjs` |
 | Ступени цвета `--c-<оттенок>-<светлота>`: прямых кодов цвета в стилях меньше 50 | `tokens-v156.css` | — | `colors_v164_test.mjs` |
 | Перечень функций гостя и сверка прав с вызовами сайта | `docs/guest-functions.md` | права `anon` и `authenticated` | `anon_rights_v164_test.sql`, `client_rpc_v164_test.mjs` |

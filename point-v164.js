@@ -10,11 +10,11 @@
   let memo = null;
   const saved = () => {
     try { const v = JSON.parse(localStorage.getItem(KEY) || 'null') || memo; return v && Date.now() - v.at < DAY ? v : null; }
-    catch { return memo; }
+    catch (e) { gimmiCore.report('point-kept', 'point-v164', e); return memo; }
   };
   const save = v => {
     memo = v;
-    try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch { /* ignore: хранилище закрыто — помним до закрытия вкладки */ }
+    try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (e) { gimmiCore.report('point-kept', 'point-v164', e); } // помним до закрытия вкладки
   };
   const call = async (action, data) => {
     const { data: result, error } = await db.rpc('gimmi_point', { p_action: action, p_data: data || {} });

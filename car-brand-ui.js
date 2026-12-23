@@ -182,7 +182,3 @@ function carBrandBadge(brand, category) {
   loadCarLogos().then(() => applyCarLogos());
   return `<span class="car-brand-badge" role="img" aria-label="${categoryEscape(record.name)}" data-car-logo="${categoryEscape(record.slug)}">${categoryEscape(record.name.slice(0, 2))}</span>`;
 }
-function requestCarBadge(request) {
-  const brand = gimmiCore.wishAttrs(request).brand;
-  return brand ? carBrandBadge(brand, request.category) : '';
-}

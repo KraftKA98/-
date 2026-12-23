@@ -223,13 +223,15 @@ function submitTariffV35(event) {
   });
 }
 /* 164.3.86 (аудит, п. 206 и 220): до оплаты видны исполнитель, срок, порядок подключения и возврата. */
-function tariffTermsV164(o) {
+const tariffTermsV164 = o => {
   const lines = o.snapshot?.lines || [],
     month = lines.length > 0 && lines.every(l => l.code === 'buyer_month');
-  return `<dl class="tariff-terms-v164"><dt>Исполнитель</dt><dd data-tariff-payee-v164>Загружаем сведения…</dd><dt>Срок</dt><dd>${month ? '30 дней с момента оплаты. Подписка включится сразу, автопродления нет.' : 'Указан в условиях заказа. Подключает владелец после подтверждения оплаты.'}</dd><dt>Возврат</dt><dd><a href="./paid.html#refund" target="_blank" rel="noopener">Отказ, возврат и ошибки списания</a></dd></dl>`;
-}
+  const row = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
+  return `<dl class="tariff-terms-v164"><dt>Исполнитель</dt><dd data-tariff-payee-v164>Загружаем сведения…</dd>${row('Срок', month ? '30 дней с момента оплаты. Подписка включится сразу, автопродления нет.' : 'Указан в условиях заказа. Подключает владелец после подтверждения оплаты.')}
+    ${row('Возврат', '<a href="./paid.html#refund" target="_blank" rel="noopener">Отказ, возврат и ошибки списания</a>')}</dl>`;
+};
 /* Сведения об исполнителе берутся из опубликованного Соглашения: в заказе и в документе всегда одно и то же. Нет сведений — нет оплаты. */
-async function tariffPayeeV164(host) {
+const tariffPayeeV164 = async host => {
   const box = host.querySelector('[data-tariff-payee-v164]');
   if (!box) return;
   try {
@@ -244,7 +246,7 @@ async function tariffPayeeV164(host) {
     box.textContent = 'Сведения не загрузились. Обнови заказ — без них оплата недоступна.';
     host.querySelector('[data-tariff-pay-v164]')?.setAttribute('disabled', '');
   }
-}
+};
 async function openTariffOrderV35(id) {
   if (!requireAuth()) return;
   const stamp = accountStampV29();

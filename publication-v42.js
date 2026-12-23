@@ -57,15 +57,6 @@ submitRequestEditor = async function (event) {
     }
   }
 };
-// П. 278: после ответа на вопрос предпросмотр строится заново — с новым полем и без отвеченного вопроса.
-function refreshWishPreviewV164() {
-  const form = wishPreviewV42?.form;
-  if (!form) return;
-  backWishPreviewV42();
-  void submitRequestEditor({ preventDefault() {}, target: form });
-  const next = wishPreviewV42?.box.querySelector('[data-action="wish-answer-v164"]');
-  next?.focus({ preventScroll: true });
-}
 function fixPreviewFieldV53(name) {
   backWishPreviewV42();
   focusWishFieldV53($('modal')?.querySelector('form'), name);

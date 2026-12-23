@@ -430,11 +430,11 @@ function openPointSigns() {
   return pointV164('open');
 }
 window.addEventListener('load', () => {
-  let kept = null;
+  let kept = false;
   try {
-    kept = localStorage.getItem('gimmi_point_v164');
-  } catch {
-    /* ignore: хранилище закрыто — остаётся код в адресе */
+    kept = !!localStorage.getItem('gimmi_point_v164');
+  } catch (e) {
+    gimmiCore.report('point-kept', 'fixes-v158', e); // хранилище закрыто — остаётся код в адресе
   }
   if (kept || new URLSearchParams(location.search).has('point')) void pointV164('arrive');
 });

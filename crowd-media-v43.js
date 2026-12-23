@@ -153,9 +153,6 @@ async function submitCrowdV43(event) {
     controls.forEach(([el, disabled]) => (el.disabled = disabled));
   }
 }
-function crowdExtrasV43(c) {
-  return `${c.wanted_price != null ? `<p class="crowd-price-v43">Желаемая цена: <b>${money(c.wanted_price)}</b>/шт.</p>` : '<p class="small muted">Желаемая цена не указана</p>'}${c.image_paths?.length ? `<div class="crowd-photos-v43">${c.image_paths.map(path => `<span data-crowd-photo-v43="${esc(path)}">Загрузка фото…</span>`).join('')}</div>` : ''}`;
-}
 async function queueCrowdPhotosV43(host) {
   if (!host) return;
   const epoch = crowdEpochV43;
