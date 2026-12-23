@@ -54,7 +54,7 @@ const S = require('./stand.cjs');
       // 164.3.35 (п. 104): раздел грузится по имени с отпечатком из <meta name="gimmi-lazy">.
       const name = await page.evaluate(() => (document.querySelector('meta[name=gimmi-lazy]').content.match(/alice-v146\.js=([0-9a-f]{10})/) || [])[1]).then(h => h && 'alice-v146-' + h + '.js');
       assert.match(name || '', /^alice-v146-[0-9a-f]{10}\.js$/);
-      for (let i = 0; i < 20 && !(await cachedNames()).includes(name); i++) await page.waitForTimeout(250);
+      for (let i = 0; i < 20 && !(await cachedNames()).includes(name); i++) await S.settle(page, 1500, 100);
       assert((await cachedNames()).includes(name));
     });
 

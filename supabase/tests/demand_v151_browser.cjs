@@ -114,7 +114,7 @@ async function voiceFlow(browser, size, theme) {
   check('мастер без горизонтальной прокрутки', await noScroll(page));
   if (theme === 'light' || size === 'm') await shot(page, 'voice-summary');
   // Правка чипа
-  await page.click('.wv-chip-v151[data-wv-edit="budget"]'); await page.fill('#wvEditV151', '65000'); await page.click('.wv-edit-v151 button[type=submit]'); await page.waitForTimeout(200);
+  await page.click('.wv-chip-v151[data-wv-edit="budget"]'); await page.fill('#wvEditV151', '65000'); await page.click('.wv-edit-v151 button[type=submit]'); await S.settle(page, 1500, 100);
   check('правка распознанного бюджета по нажатию на чип', (await chips(page))['Бюджет'] === 'до 65 000 ₽');
   await page.click('[data-wv-apply]'); await S.settle(page, 1500, 500);
   const form = await page.evaluate(() => { const f = document.querySelector('#modal form[data-on-submit*="createRequest"]'); if (!f) return null; const v = n => f.elements[n]?.value; return { title: v('title'), category: v('category'), budget: v('budget'), city: v('city'), storage: v('detail_storage'), model: v('detail_model'), brand: v('detail_brand'), specs: v('detail_specs'), note: !!f.querySelector('.wv-filled-v151') }; });
@@ -133,7 +133,7 @@ async function voiceFlow(browser, size, theme) {
   check('публикация только после «Подтвердить и опубликовать»', one(`select count(*) from public.requests where buyer_id = ${q(V.id)} and title = 'iPhone 15 Pro 256 ГБ, чёрный' and budget = 65000 and city = 'Екатеринбург'`) === '1', st.errors.slice(-3));
 
   // 2. Нет бюджета → уточняющий вопрос; ответ голосом
-  await closeAll(page); await page.waitForTimeout(300);
+  await closeAll(page); await S.settle(page, 1500, 100);
   await say(page, 'Нужен диван в Перми');
   await page.evaluate(() => window.openWishVoiceV151({ source: 'home' })); await S.settle(page, 800);
   check('без бюджета появляется вопрос «Какой бюджет?» с подсказками', await page.locator('.wv-ask-v151[data-ask="budget"] .wv-s-v151[data-wv-budget]').count() >= 3 && /Какой бюджет/.test(await page.locator('.wv-ask-q-v151').innerText()));
@@ -145,20 +145,20 @@ async function voiceFlow(browser, size, theme) {
   await say(page, 'хочу велосипед до 20 тысяч');
   await page.click('[data-wv-again]'); await S.settle(page, 800);
   check('без города — вопрос «В каком городе?»', await page.locator('.wv-ask-v151[data-ask="city"]').count() === 1);
-  await page.locator('.wv-ask-v151 [data-wv-city]').first().click(); await page.waitForTimeout(200);
+  await page.locator('.wv-ask-v151 [data-wv-city]').first().click(); await S.settle(page, 1500, 100);
   check('город выбран кнопкой-подсказкой', !!(await chips(page))['Город'] && await page.locator('.wv-ask-v151').count() === 0);
   // 4. Ошибка доступа к микрофону → текстовый ввод
   await say(page, '', 'not-allowed');
   await page.click('[data-wv-again]'); await S.settle(page, 600);
   check('нет доступа к микрофону — понятное сообщение', /Нет доступа к микрофону/.test(await page.locator('.wv-msg-v151').innerText().catch(() => '')));
-  await page.click('[data-wv-text]'); await page.fill('#wvTextV151', 'нужна стиральная машина бош до 40 тысяч в Казани можно бу'); await page.click('.wv-textform-v151 button[type=submit]'); await page.waitForTimeout(400);
+  await page.click('[data-wv-text]'); await page.fill('#wvTextV151', 'нужна стиральная машина бош до 40 тысяч в Казани можно бу'); await page.click('.wv-textform-v151 button[type=submit]'); await S.settle(page, 1500, 100);
   c = await chips(page);
   check('резервный текстовый ввод разбирается так же', c['Категория'] === 'Стиральные машины' && c['Бюджет'] === 'до 40 000 ₽' && c['Город'] === 'Казань' && c['Состояние'] === 'Не имеет значения', c);
   // 5. Ошибка «ничего не слышно»
   await closeAll(page); await say(page, '', 'no-speech');
   await page.evaluate(() => window.openWishVoiceV151({ source: 'home' })); await S.settle(page, 600);
   check('«ничего не услышал» — предложить повтор', /Ничего не услышал/.test(await page.locator('.wv-msg-v151').innerText().catch(() => '')) && await page.locator('[data-wv-retry]').count() === 1);
-  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  await page.keyboard.press('Escape'); await S.settle(page, 1500, 100);
   check('Esc закрывает мастер', await page.locator('#wishVoiceV151').count() === 0);
   // 6. Кнопка в форме желания
   await page.evaluate(() => openRequest()); await S.settle(page, 900);
@@ -190,7 +190,7 @@ async function fallbackFlow(browser, size, theme) {
   const consent = await page.locator('#wishVoiceV151 [data-wv-agree]').count(), txt = await page.locator('#wishVoiceV151').innerText();
   check('без Web Speech — предложение локальной модели с предупреждением о 70 МБ', consent === 1 && /70 МБ/.test(txt));
   check('модель не скачивается без согласия', !st.log.some(x => /stt|onnx|huggingface/.test(x)));
-  await page.click('#wishVoiceV151 [data-wv-text]'); await page.fill('#wvTextV151', PHRASE); await page.click('.wv-textform-v151 button[type=submit]'); await page.waitForTimeout(300);
+  await page.click('#wishVoiceV151 [data-wv-text]'); await page.fill('#wvTextV151', PHRASE); await page.click('.wv-textform-v151 button[type=submit]'); await S.settle(page, 1500, 100);
   check('без Web Speech — текстовый ввод с тем же разбором', (await chips(page))['Город'] === 'Екатеринбург');
   await st.ctx.close();
   ({ st, page } = await open(browser, V, size, theme, () => { Object.defineProperty(window, 'SpeechRecognition', { value: undefined }); Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined }); Object.defineProperty(window, 'MediaRecorder', { value: undefined }); }));
@@ -234,14 +234,14 @@ async function demandFlow(browser, size, theme) {
   if (pg) await pg.close();
   // Гарантия вручную для сделки в процессе
   const card3 = `.dm-card-v151[data-dm-deal="${d3}"]`;
-  await page.locator(`${card3} [data-dm-warranty]`).click(); await page.waitForTimeout(200);
+  await page.locator(`${card3} [data-dm-warranty]`).click(); await S.settle(page, 1500, 100);
   await page.locator(`${card3} .dm-chips-v151 button`).nth(2).click(); await page.locator(`${card3} .dm-wform-v151 button[type=submit]`).click(); await S.settle(page, 1800);
   check('гарантия указана вручную', /указана тобой/.test(await page.locator(card3).innerText()));
   await shot(page, 'demand-card');
   // Повторить желание
   await page.locator(`${card2} [data-dm-repeat]`).click(); await S.settle(page, 1000);
   check('«Повторить желание» открывает форму с предзаполнением', await page.evaluate(() => { const f = document.querySelector('#modal form[data-on-submit*="createRequest"]'); return !!f && f.elements.title.value === 'Диван в гостиную' && f.elements.category.value === 'Диваны и кресла'; }));
-  await closeAll(page); await page.waitForTimeout(300);
+  await closeAll(page); await S.settle(page, 1500, 100);
   // CL2-UX-12: «Купить снова у продавца» — форма повтора, после публикации продавцу прошлой сделки приходит уведомление
   check('кнопка «Купить снова у <продавец>» в завершённой сделке', /Купить снова у/.test(await page.locator(`${card2} [data-dm-rebuy]`).innerText().catch(() => '')));
   await page.locator(`${card2} [data-dm-rebuy]`).click();
@@ -264,9 +264,9 @@ async function demandFlow(browser, size, theme) {
   await page.locator('#modal .dm-subs-v151 summary').click(); await page.locator('#modal [data-dm-subscribe] button[type=submit]').click(); await S.settle(page, 1200);
   check('подписка на такие желания — сохранённый поиск', one(`select count(*) from public.saved_searches where user_id = ${q(B.id)} and query = 'iPhone 15 Pro'`) === '1', one(`select string_agg(query, '|') from public.saved_searches where user_id = ${q(B.id)}`) + ' ' + st.errors.slice(-2) + await page.locator('#modal').innerText().catch(() => ''));
   await page.locator('#modal [data-dm-saved]').count() && closeAll(page);
-  await page.waitForTimeout(300);
+  await S.settle(page, 1500, 100);
   await page.evaluate(() => openDemandV151()); await S.settle(page, 1500);
-  await page.locator('[data-dm-tab="fulfilled"]').click(); await page.waitForTimeout(300);
+  await page.locator('[data-dm-tab="fulfilled"]').click(); await S.settle(page, 1500, 100);
   check('вкладка «Исполненные желания»', await page.locator('.dm-ful-v151').count() === 2);
   check('нет ошибок страницы', !st.pageErrors.length && !st.consoleErrors.length, st.pageErrors.concat(st.consoleErrors).slice(0, 3));
   await st.ctx.close();

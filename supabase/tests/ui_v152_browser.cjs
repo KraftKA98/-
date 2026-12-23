@@ -70,7 +70,7 @@ async function scenario(browser, kind, tag, viewport) {
   check(`${T}: из «Идём вместе» — в желания`, await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'wishes'));
 
   /* Плашка «Вышло обновление» */
-  await page.evaluate(() => navigate('home')); await page.waitForTimeout(400);
+  await page.evaluate(() => navigate('home')); await S.settle(page, 1500, 100);
   await page.evaluate(() => window.updateV152.check()); await S.settle(page, 700);
   check(`${T}: та же версия — плашки нет`, await page.locator('#updateV152').count() === 0);
   fake = '0123456789';

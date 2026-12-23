@@ -38,7 +38,7 @@ async function open(browser, origin, desktop, version) {
         await until(o.page, async () => o.loads() === 2 && await o.page.locator('#updateV152').count() === 1, 9000);
         assert.equal(o.loads(), 2, T + ': ожидалась ровно одна тихая перезагрузка, загрузок ' + o.loads());
         assert.equal(await o.page.locator('#updateV152').count(), 1, T + ': после перезагрузки нет плашки');
-        await o.page.waitForTimeout(3000);
+        await S.settle(o.page, 3000);
         assert.equal(o.loads(), 2, T + ': перезагрузки пошли по кругу');
         assert.deepEqual(o.errors, []);
         await o.st.ctx.close();
@@ -49,7 +49,7 @@ async function open(browser, origin, desktop, version) {
         const o = await open(browser, origin, desktop);
         await o.page.goto(origin, { waitUntil: 'load' });
         await o.page.locator('#wishInputV64').click();
-        await until(o.page, checked(o), 6000); await o.page.waitForTimeout(1500);
+        await until(o.page, checked(o), 6000); await S.settle(o.page, 1500);
         assert.equal(o.loads(), 1, T + ': страница перезагрузилась, хотя человек уже начал пользоваться');
         assert.equal(await o.page.locator('#updateV152').count(), 1, T + ': нет плашки «Вышло обновление»');
         assert.deepEqual(o.errors, []);
@@ -60,7 +60,7 @@ async function open(browser, origin, desktop, version) {
       {
         const o = await open(browser, origin, desktop, '1.0.0');
         await o.page.goto(origin, { waitUntil: 'load' });
-        await until(o.page, checked(o), 7000); await o.page.waitForTimeout(1500);
+        await until(o.page, checked(o), 7000); await S.settle(o.page, 1500);
         assert.equal(o.loads(), 1, T + ': откат публикации вызвал перезагрузку');
         assert.equal(await o.page.locator('#updateV152').count(), 0, T + ': откат публикации показан как обновление');
         assert.deepEqual(o.errors, []);

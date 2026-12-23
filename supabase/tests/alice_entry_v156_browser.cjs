@@ -35,7 +35,7 @@ const S = require('./stand.cjs');
       // Второе нажатие обрабатывает уже сам раздел; кнопка не дублируется.
       await page.evaluate(() => closeModal());
       await page.evaluate(() => navigate('profile'));
-      await page.waitForTimeout(400);
+      await S.settle(page, 1500, 100);
       assert.equal(await page.locator('#profile .profile-shortcuts [data-alice-open-v146]').count(), 1);
       await page.locator('#profile .profile-shortcuts [data-alice-open-v146]').click();
       await page.locator('#modal .alice-v146').waitFor({ timeout: 10000 });

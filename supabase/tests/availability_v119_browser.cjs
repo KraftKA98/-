@@ -16,7 +16,7 @@ const modalText = page => page.evaluate(() => document.querySelector('.overlay.s
 const unfold = async (page, sel) => { const m = /\[data-offer-id="([^"]+)"\]/.exec(sel); if (m) await S.showOffer(page, m[1]); return !!m; };
 const blockText = async (page, sel) => (await unfold(page, sel), page.evaluate(s => document.querySelector(s)?.innerText.replace(/\u00A0/g, ' ').replace(/\s*\n+\s*/g, ' / ') || '', sel));
 const toastText = page => page.evaluate(() => document.getElementById('toast')?.innerText || '');
-const shotOf = async (page, sel, name) => { if (!SHOTS) return; await unfold(page, sel); const el = page.locator(sel).first(); if (await el.count()) { await el.scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
+const shotOf = async (page, sel, name) => { if (!SHOTS) return; await unfold(page, sel); const el = page.locator(sel).first(); if (await el.count()) { await el.scrollIntoViewIfNeeded().catch(() => {}); await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const one = sql => admin(sql);
 const press = async (page, selector, wait = 700) => { if (!await unfold(page, selector)) await S.hideOffer(page); const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
@@ -70,9 +70,9 @@ async function flow(browser, mode) {
   const options = await b.locator(sel + ' option').allInnerTexts();
   check(`${tag}: в форме предложения три варианта наличия, третий назван «Сейчас нет, ожидается»`, ['В наличии', 'Под заказ', 'Сейчас нет, ожидается'].every(x => options.includes(x)) && !options.includes('Ожидается поставка'), options);
   check(`${tag}: пока наличие не выбрано, полей срока и комментария нет`, !await vis('avail_v119_from') && !await vis('avail_v119_to') && !await vis('avail_v119_note'));
-  await b.selectOption(sel, 'В наличии'); await b.waitForTimeout(250);
+  await b.selectOption(sel, 'В наличии'); await S.settle(b, 1500, 100);
   check(`${tag}: для «В наличии» дата не спрашивается, комментарий доступен`, !await vis('avail_v119_from') && await vis('avail_v119_note'));
-  await b.selectOption(sel, 'Ожидается поставка'); await b.waitForTimeout(250);
+  await b.selectOption(sel, 'Ожидается поставка'); await S.settle(b, 1500, 100);
   check(`${tag}: для «ожидается» появились дата, необязательный конец периода и комментарий; дата обязательна`, await vis('avail_v119_from') && await vis('avail_v119_to') && await vis('avail_v119_note') && await b.evaluate(() => { const f = document.querySelector('#modal form').elements; return f.avail_v119_from.required && !f.avail_v119_to.required && !f.avail_v119_note.required; }));
   const hint = await blockText(b, form + ' [data-avail-form-block-v119]');
   check(`${tag}: продавцу объяснено: дата предполагаемая, это поступление к нему, а не доставка покупателю`, /предполагаемую дату или период, когда товар поступит к (вам|тебе)/.test(hint) && /Срок доставки покупателю указывается отдельно/.test(hint), hint);
@@ -247,7 +247,7 @@ async function flow(browser, mode) {
   await press(o, blockOf(offerOpen) + ' [data-avail-act=edit]', 900);
   await press(o, ed + ' [type=submit]', 600);
   check(`${tag}: без выбора наличия сохранить нельзя`, count('gimi_v119_private.availability', `offer_id = ${q(offerOpen)}`) === 0 && /Выбери(те)? наличие/.test(await blockText(o, ed + ' [data-avail-error-v119]')));
-  await o.selectOption(ed + ' [name=avail_status]', 'to_order'); await o.waitForTimeout(200);
+  await o.selectOption(ed + ' [name=avail_status]', 'to_order'); await S.settle(o, 1500, 100);
   check(`${tag}: для «Под заказ» дата не спрашивается`, !await o.locator(ed + ' [name=avail_from]').isVisible() && await o.locator(ed + ' [name=avail_note]').isVisible());
   await press(o, ed + ' [type=submit]', 1900);
   check(`${tag}: наличие старого предложения сохранено, блок обновлён`, row(offerOpen) === 'to_order||||1|1' && /Под заказ/.test(await blockText(o, blockOf(offerOpen))), { row: row(offerOpen), text: await blockText(o, blockOf(offerOpen)) });

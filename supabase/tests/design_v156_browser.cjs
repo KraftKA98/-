@@ -109,11 +109,11 @@ async function screens(browser, tag, viewport, ids, people) {
   check(`${T}: версия показана в настройках («О приложении»): ГИММИ · версия ${RELEASE}`, about.about && about.note === 'ГИММИ · версия ' + RELEASE, about);
   const settingsEmoji = await emojiIn(page, '#modal .btn, #modal h2, #modal h3');
   check(`${T}: кнопки и заголовки настроек без эмодзи`, settingsEmoji.length === 0, settingsEmoji);
-  await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
 
   await page.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, ids.other); await S.settle(page, 2200);
   await report(page, 'карточка желания', '.overlay.show .modal'); await shot(page, 'wish');
-  await page.evaluate(() => closeModal()); await page.waitForTimeout(300);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
   check(`${T}: нет ошибок на странице (вошёл)`, !st.pageErrors.length, st.pageErrors);
   await st.ctx.close();
 

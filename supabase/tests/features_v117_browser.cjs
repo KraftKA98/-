@@ -14,7 +14,7 @@ const modalText = page => page.evaluate(() => document.querySelector('.overlay.s
 const blockText = (page, sel) => page.evaluate(s => document.querySelector(s)?.innerText.replace(/\n+/g, ' / ') || '', sel);
 const toastText = page => page.evaluate(() => document.getElementById('toast')?.innerText || '');
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
-const shotOf = async (page, sel, name) => { if (!SHOTS) return; const el = page.locator(sel).first(); if (await el.count()) { await el.scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
+const shotOf = async (page, sel, name) => { if (!SHOTS) return; const el = page.locator(sel).first(); if (await el.count()) { await el.scrollIntoViewIfNeeded().catch(() => {}); await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const one = sql => admin(sql);
 const J = value => q(JSON.stringify(value)) + '::jsonb';
@@ -41,7 +41,7 @@ const dropOnce = async (page, name, filter = () => true) => { let used = false; 
 const loseAnswerOnce = async (page, st, name, filter = () => true) => { let used = false; const handler = async route => { let args = {}; try { args = JSON.parse(route.request().postData() || '{}'); } catch {} if (used || route.request().method() !== 'POST' || !filter(args)) return route.fallback(); used = true; try { S.rpc(st.who, name, args); } catch (e) { console.log('    (сервер отклонил запрос до потери ответа: ' + e.message.slice(0, 120) + ')'); } await route.abort('internetdisconnected'); }; await page.route(rpcUrl(name), handler); return () => page.unroute(rpcUrl(name), handler); };
 
 async function wizard(page, { title, budget, alt = [], note = '', stopAtPreview = false }) {
-  await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); if (typeof navigate === 'function') navigate('home'); }); await page.waitForTimeout(400);
+  await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); if (typeof navigate === 'function') navigate('home'); }); await S.settle(page, 1500, 100);
   await page.fill('#wishInputV64', title); await page.click('#wishBarV64 button[type=submit]'); await page.waitForSelector(form + ' [name=title]'); await S.settle(page, 900);
   const next = async () => { const b = page.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await b.count()) { await b.scrollIntoViewIfNeeded(); await b.click(); await S.settle(page, 500); } };
   if (!await page.locator(form + ' [name=budget]').isVisible()) await next();
@@ -218,7 +218,7 @@ async function featureClose(browser, desktop) {
 
   console.log('  — «Другое» с комментарием, отказ сети и повтор');
   await openDetails(a); await press(a, M + ` [data-on-click*="toggleStatus('${w1}','closed')"]`, 900);
-  await a.locator(M + ' input[name=reason][value=other]').check(); await a.waitForTimeout(200);
+  await a.locator(M + ' input[name=reason][value=other]').check(); await S.settle(a, 1500, 100);
   check(`${tag}: «Другое» открывает необязательный комментарий`, await a.locator(M + ' [name=comment]').isVisible() && !await a.locator(M + ' [data-close-send-v117]').isDisabled() && /необязательно/.test(await blockText(a, M + ' [data-close-comment-v117]')));
   await a.fill(M + ' [name=comment]', 'Подарили на новоселье, покупать уже не нужно');
   let undo = await dropOnce(a, 'gimi_request_close_v117');
@@ -263,7 +263,7 @@ async function featureClose(browser, desktop) {
 
   console.log('  — «Купил здесь»: ничего не делает со сделкой, отзывами и рейтингом');
   await clickClose(w3);
-  await a.locator(M + ' input[name=reason][value=bought_here]').check(); await a.waitForTimeout(250);
+  await a.locator(M + ' input[name=reason][value=bought_here]').check(); await S.settle(a, 1500, 100);
   let hint = await blockText(a, M + ' [data-close-hint-v117]');
   check(`${tag}: при «Купил здесь» объяснено, что ответ не оформляет сделку, и предложено перейти к предложениям`, /только для статистики/.test(hint) && /не оформляет и не завершает сделку и не создаёт отзыв/.test(hint) && /К предложениям продавцов \(1\)/.test(hint), hint);
   await shot(a, pre + '-05-bought-here');
@@ -334,7 +334,7 @@ async function featureClose(browser, desktop) {
   const cell = label => o.evaluate(l => [...document.querySelectorAll('[data-close-stats-v117] tr')].find(r => r.querySelector('th')?.innerText.trim() === l)?.querySelector('td')?.innerText.trim() || '', label);
   check(`${tag}: владелец видит компактную сводку причин за период, включая закрытия без ответа`, /Причины закрытия желаний/.test(stats) && ['Купил здесь', 'Нашёл вне ГИММИ', 'Передумал', 'Не подошли предложения', 'Другое', 'Без ответа', 'Истёк срок', 'Выбран продавец', 'Удалено открытым', 'Открыто снова'].every(t => stats.includes(t)) && parseInt(await cell('Без ответа'), 10) === expected.none && parseInt(await cell('Купил здесь'), 10) === expected.bought && parseInt(await cell('Истёк срок'), 10) === expected.expired && parseInt(await cell('Выбран продавец'), 10) === expected.deal && parseInt(await cell('Удалено открытым'), 10) === expected.deleted && stats.includes(`Всего закрытий: ${expected.total}`), { stats: stats.slice(0, 700), expected, none: await cell('Без ответа') });
   check(`${tag}: в сводке нет имён, названий желаний и почты`, !stats.includes('Диван') && !stats.includes('Тест ') && !stats.includes('@') && !stats.includes(buyer.id));
-  await o.evaluate(() => document.querySelectorAll('[data-close-stats-v117] details').forEach(d => { d.open = true; })); await o.waitForTimeout(200);
+  await o.evaluate(() => document.querySelectorAll('[data-close-stats-v117] details').forEach(d => { d.open = true; })); await S.settle(o, 1500, 100);
   check(`${tag}: комментарии к «Другое» владельцу доступны отдельным списком`, (await blockText(o, '[data-close-stats-v117] .close-comments-v117')).includes('Нашёл у знакомых'), await blockText(o, '[data-close-stats-v117]'));
   await shotOf(o, '[data-close-stats-v117]', pre + '-07-owner');
   check(`${tag}: сводка владельца помещается по ширине`, fitOk(await fits(o)), await fits(o));
@@ -639,7 +639,7 @@ async function featureMatch(browser, desktop) {
   check(`${tag}: приглашение помещается по ширине`, fitOk(await fits(b)), await fits(b));
   undo = await loseAnswerOnce(b, B, 'gimi_wish_match_v117', x => x.p_action === 'respond');
   await press(b, IB + ' [data-match-accept-v117]', 1500); await undo();
-  await b.waitForTimeout(300);
+  await S.settle(b, 1500, 100);
   if (await b.locator(IB + ' [data-match-accept-v117]').count()) await press(b, IB + ' [data-match-accept-v117]', 2200); else { await openWish(b, wSame, 2400); }
   check(`${tag}: приглашённый сам принял приглашение — он участник (один раз); его желание осталось открытым и его`, count('public.hochu_crowd_members_v200', `campaign_id = ${q(myGroup)} and buyer_id = ${q(u3.id)}`) === 1 && members(myGroup) === 2 && one(`select status || '|' || buyer_id from public.requests where id = ${q(wSame)}`) === 'open|' + u3.id && one(`select status from gimi_v117_private.invites where campaign_id = ${q(myGroup)} and invitee_id = ${q(u3.id)}`) === 'accepted', { members: members(myGroup), inv: one(`select status from gimi_v117_private.invites where campaign_id = ${q(myGroup)} and invitee_id = ${q(u3.id)}`), toast: await toastText(b) });
   const C = await S.openBrowser(browser, { desktop, origin: ORIGIN, startAs: u6 }), c = await C.open();

@@ -98,7 +98,7 @@ const measure = page => page.evaluate(() => {
       await b.fill('#wishInputV64', 'Диван угловой серый'); await b.click('#wishBarV64 button[type=submit]'); await b.waitForSelector(M + ' form [name=title]'); await S.settle(b, 900);
       await screen(b, '09-черновик-шаг1');
       for (let i = 0; i < 3; i += 1) { const next = b.locator(M + ' form .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (!await next.count() || await b.locator(M + ' form [type=submit]').isVisible()) break; await next.scrollIntoViewIfNeeded(); await next.click(); await S.settle(b, 500); await screen(b, '09-черновик-шаг' + (i + 2)); }
-      await b.evaluate(() => closeModal()); await b.waitForTimeout(400);
+      await b.evaluate(() => closeModal()); await S.settle(b, 1500, 100);
       await b.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, wish); await S.settle(b, 2500, 500); await screen(b, '10-карточка-покупатель-с-предложением');
       await b.evaluate(id => { closeModal(); openChat(id); }, offer); await b.waitForSelector(M + ' form[data-on-submit*="sendMessage"]'); await S.settle(b, 1500, 500); await screen(b, '11-чат');
       await b.locator(M + ' form[data-on-submit*="sendMessage"] textarea').focus(); const vp2 = b.viewportSize(); await b.setViewportSize({ width: vp2.width, height: Math.max(260, vp2.height - (size.desktop ? 0 : 290)) }); await S.settle(b, 600);

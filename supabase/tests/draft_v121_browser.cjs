@@ -14,7 +14,7 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
 const KEY = 'gimi_guest_wish_v121', form = '.overlay.show .modal form';
 const modalText = page => page.evaluate(() => document.querySelector('.overlay.show .modal')?.innerText.replace(/ /g, ' ').replace(/\s*\n+\s*/g, ' / ') || '');
 const toastText = page => page.evaluate(() => document.getElementById('toast')?.innerText || '');
-const shot = async (page, name) => { if (!SHOTS) return; await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const shot = async (page, name) => { if (!SHOTS) return; await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const stored = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
 const ownDraft = (page, id) => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), `hochu_draft_v52_${id}_wish`);
 const values = page => page.evaluate(() => { const f = document.querySelector('.overlay.show .modal form'); return f && f.elements.title ? { title: f.elements.title.value, category: f.elements.category?.value || '', city: f.elements.city?.value || '', budget: f.elements.budget?.value || '', description: f.elements.description?.value || '', photos: requestEditorState?.files?.length ?? -1, id: requestEditorState?.id || '' } : null; });
@@ -22,10 +22,10 @@ const fits = page => page.evaluate(() => { const m = document.querySelector('.ov
 const wide = page => page.evaluate(() => [...document.querySelectorAll('.overlay.show .modal *, #guestDraftBarV121, #guestDraftBarV121 *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > window.innerWidth + 1).map(e => e.tagName + '.' + e.className).slice(0, 5));
 const total = who => Number(admin(`select count(*) from public.requests where buyer_id = ${q(who.id)}`));
 const calm = () => { try { admin('truncate gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); } catch {} }; /* только стенд */
-const ready = page => page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db && !!window.gimmiDrafts, null, { timeout: 30000 }).then(() => page.waitForTimeout(1500));
+const ready = page => page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db && !!window.gimmiDrafts, null, { timeout: 30000 }).then(() => S.settle(page, 1500));
 const reload = async page => { await page.reload({ waitUntil: 'load' }); await ready(page); };
 const want = async (page, title) => { await page.fill('#wishInputV64', title); await page.click('#wishBarV64 button[type=submit]'); await S.settle(page, 1000); };
-const waitForm = page => page.waitForSelector(form + ' [name=title]', { timeout: 15000 }).then(() => page.waitForTimeout(900)).catch(() => {});
+const waitForm = page => page.waitForSelector(form + ' [name=title]', { timeout: 15000 }).then(() => S.settle(page, 900)).catch(() => {});
 const pickCategory = page => page.evaluate(() => { const f = document.querySelector('.overlay.show form'); for (const name of ['categoryParent', 'categoryChild']) { const s = f.elements[name]; if (s && !s.value) { const o = [...s.options].find(o => o.value); if (o) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); } } } });
 const addPhoto = async page => { await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = 640; c.height = 480; const x = c.getContext('2d'); x.fillStyle = '#2f6b4f'; x.fillRect(0, 0, 640, 480); x.fillStyle = '#fff'; x.font = '48px sans-serif'; x.fillText('Фото', 60, 240); const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9)); const dt = new DataTransfer(); dt.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg', lastModified: 1700000000000 })); const i = document.querySelector('.overlay.show form input[data-request-photos]'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); }); await S.settle(page, 2600, 500); };
 const next = async page => { const b = page.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await b.count()) { await b.scrollIntoViewIfNeeded(); await b.click(); await S.settle(page, 500); return true; } return false; };
@@ -33,7 +33,7 @@ const toStep2 = async page => { if (!await page.locator(form + ' [name=budget]')
 const submit = async page => { await toStep2(page); const b = page.locator(form + ' [type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click(); await S.settle(page, 900); };
 /* Гость заполняет форму: название уже подставлено с главной. */
 const fillWish = async (page, { budget = '40 000 ₽', city = 'Екатеринбург', photo = false, description = '' } = {}) => {
-  await pickCategory(page); await page.waitForTimeout(200);
+  await pickCategory(page); await S.settle(page, 1500, 100);
   if (description) await page.fill(form + ' [name=description]', description);
   if (photo) await addPhoto(page);
   await toStep2(page);
@@ -199,7 +199,7 @@ async function flow(browser, mode) {
     check(`${tag}: на другом устройстве объяснено, что черновик остался на исходном, и предложено создать желание заново`, /Черновик остался на другом устройстве/.test(text) && /сохранён только на том устройстве и в том браузере/.test(text) && /Создать желание здесь/.test(text) && !text.includes('Диван угловой'), text.slice(0, 500));
     check(`${tag}: пояснение помещается по ширине`, await fits(far), await wide(far));
     await shot(far, `${pre}-09-other-device`);
-    await far.click('.overlay.show .modal button:has-text("Понятно")'); await far.waitForTimeout(400);
+    await far.click('.overlay.show .modal button:has-text("Понятно")'); await S.settle(far, 1500, 100);
     await reload(far); await S.settle(far, 3500, 500);
     check(`${tag}: пояснение показано один раз`, !/другом устройстве/.test(await modalText(far)), await modalText(far));
     await other.ctx.close();
@@ -274,7 +274,7 @@ async function flow(browser, mode) {
     await page.waitForFunction(() => !!document.querySelector('.overlay.show .modal form [name=title]') && typeof user !== 'undefined' && !!user, null, { timeout: 15000 }).catch(() => {});
     await S.settle(page, 1800, 500);
     check(`${tag}: (посев) первый аккаунт получил свой черновик`, (await values(page))?.title === title && (await ownDraft(page, f.id))?.fields?.title === title);
-    await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
+    await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
     await logout(page);
     check(`${tag}: после выхода гостю черновик первого аккаунта не показывается`, (await bar(page)) === '' && (await stored(page)) === null, await bar(page));
     await page.evaluate(() => openAuth()); await S.settle(page, 500); await login(page, g); await S.settle(page, 6000, 500);
@@ -319,13 +319,13 @@ async function flow(browser, mode) {
     await want(page, 'Смартфон'); await waitForm(page); await fillWish(page, { budget: null });
     await submit(page);
     check(`${tag}: без бюджета экран входа не открывается — сначала нужно заполнить форму`, /Новое желание/.test(await modalText(page)) && !/Вход в ГИММИ/.test(await modalText(page)));
-    await page.fill(form + ' [name=budget]', '40.000'); await page.waitForTimeout(300);
+    await page.fill(form + ' [name=budget]', '40.000'); await S.settle(page, 1500, 100);
     await submit(page);
     let text = await modalText(page);
     check(`${tag}: неоднозначная сумма «40.000» не принимается и объясняется`, /Новое желание/.test(text) && /Непонятно: это 40 000 ₽ или 40,000/.test(text) && (await stored(page))?.fields?.budget === '', text.slice(0, 500));
     await page.fill(form + ' [name=budget]', '40 000 руб.'); await S.settle(page, 600);
     check(`${tag}: «40 000 руб.» с неразрывным пробелом принято как 40 000 ₽`, /Сумма: 40 000 ₽/.test(await modalText(page)) && (await stored(page))?.fields?.budget === '40000');
-    await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
+    await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
     await page.click('#guestDraftBarV121 [data-guest-bar-v121="discard"]'); await S.settle(page, 500);
     check(`${tag}: «Удалить черновик» на главной убирает черновик и напоминание`, (await stored(page)) === null && (await bar(page)) === '' && /Черновик удалён/.test(await toastText(page)));
     // Пустая форма без изменений черновик не создаёт.

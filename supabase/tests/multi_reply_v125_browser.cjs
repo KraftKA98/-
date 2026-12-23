@@ -15,7 +15,7 @@ const flat = text => String(text || '').replace(/ /g, ' ').replace(/\s*\n+\s*/g
 const modalText = async page => flat(await page.evaluate(() => document.querySelector('.overlay.show .modal')?.innerText || ''));
 const blockText = async (page, sel) => flat(await page.evaluate(s => { const el = document.querySelector(s); return el && !el.hidden && el.offsetParent !== null ? el.innerText : ''; }, sel));
 const toastText = page => page.evaluate(() => { const t = document.getElementById('toast'); return t && t.style.display !== 'none' ? t.innerText : ''; });
-const shot = async (page, name) => { if (!SHOTS) return; await page.waitForTimeout(200); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const shot = async (page, name) => { if (!SHOTS) return; await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const one = sql => admin(sql);
 const press = async (page, selector, wait = 500) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
@@ -119,11 +119,11 @@ async function flow(browser, mode) {
   check(`${tag}: после снятия отметок предел снят`, (await picked(p)).length === 3 && await p.evaluate(id => document.querySelector(`.overlay.show .modal [data-multi-pick-v125="${id}"]`).getAttribute('aria-disabled'), sq[10]) === null && !(await p.locator(`${BAR} [data-multi-note-v125]`).isVisible()));
 
   // ── Клавиатура и «назад» ──
-  await p.locator(pickBox(sq[4])).focus(); await p.keyboard.press('Space'); await p.waitForTimeout(200);
+  await p.locator(pickBox(sq[4])).focus(); await p.keyboard.press('Space'); await S.settle(p, 1500, 100);
   check(`${tag}: клавиатура — пробел отмечает сообщение`, (await picked(p)).includes(sq[4]));
-  await p.keyboard.press('Space'); await p.waitForTimeout(200);
+  await p.keyboard.press('Space'); await S.settle(p, 1500, 100);
   check(`${tag}: клавиатура — повторный пробел снимает отметку`, !(await picked(p)).includes(sq[4]));
-  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  await p.keyboard.press('Escape'); await S.settle(p, 1500, 100);
   s = await stepOf(p);
   check(`${tag}: Escape выходит из режима выбора, переписка остаётся открытой`, s.step === null && !s.cls && s.composer && s.list && await p.locator(`${M} [data-multi-pick-v125]`).count() === 0, s);
   check(`${tag}: выбранное не потеряно: над полем напоминание с «Продолжить»`, /Не отправлен ответ на 3 сообщения/.test(await blockText(p, RESUME)) && await p.locator(`${RESUME} [data-multi-continue-v125]`).count() === 1);
@@ -147,12 +147,12 @@ async function flow(browser, mode) {
   ed = await editor(p);
   check(`${tag}: пустой ответ не отправляется: поле отмечено, причина названа`, offerMsgs(offer) === 15 && ed[1].err === 'Напиши ответ или убери это сообщение.' && ed[1].invalid === 'true' && ed[0].err === '' && /Проверь отмеченные ответы/.test(await blockText(p, ERR)) && (await stepOf(p)).step === 'edit', ed);
   await p.fill(area(sq[1]), 'я'.repeat(612));
-  await p.waitForTimeout(200); ed = await editor(p);
+  await S.settle(p, 1500, 100); ed = await editor(p);
   check(`${tag}: длинный ответ: счётчик и объяснение до отправки`, ed[1].len === '612 из 600' && /длиннее на 12 символов\. Предел — 600/.test(ed[1].err) && ed[1].invalid === 'true', ed[1]);
-  await p.fill(area(sq[0]), 'а'.repeat(600)); await p.fill(area(sq[1]), 'б'.repeat(600)); await p.fill(area(sq[2]), 'в'.repeat(600)); await p.waitForTimeout(200);
+  await p.fill(area(sq[0]), 'а'.repeat(600)); await p.fill(area(sq[1]), 'б'.repeat(600)); await p.fill(area(sq[2]), 'в'.repeat(600)); await S.settle(p, 1500, 100);
   check(`${tag}: ровно 1800 символов — в пределах`, /^Всего 1800 из 1800 символов$/.test(await blockText(p, `${EDIT} [data-multi-total-v125]`)));
   await press(p, `${EDIT} [data-multi-back-v125]`); await pick(p, sq[3]); await press(p, `${BAR} [data-multi-next-v125]`);
-  await p.fill(area(sq[3]), 'г'.repeat(25)); await p.waitForTimeout(200);
+  await p.fill(area(sq[3]), 'г'.repeat(25)); await S.settle(p, 1500, 100);
   check(`${tag}: «Выбрать ещё» добавляет сообщение, набранные ответы сохранены`, (ed = await editor(p)).length === 4 && ed[0].answer.length === 600 && ed[3].id === sq[3]);
   check(`${tag}: общий объём больше предела объяснён до отправки`, /Всего 1825 из 1800 символов — длиннее на 25/.test(await blockText(p, `${EDIT} [data-multi-total-v125]`)));
   await press(p, SEND, 400);
@@ -309,7 +309,7 @@ async function flow(browser, mode) {
   let release; const hold = new Promise(resolve => { release = resolve; });
   const slow = async route => { if (argsOf(route).p_action !== 'send') return route.fallback(); await hold; await route.fallback(); };
   await p.route(RPC, slow);
-  await p.locator(SEND).click(); await p.waitForTimeout(300);
+  await p.locator(SEND).click(); await S.settle(p, 1500, 100);
   await p.evaluate(() => signOut()); await S.settle(p, 800);
   await p.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), buyer.email); await S.settle(p, 2600, 500);
   release(); await S.settle(p, 1800, 500); await p.unroute(RPC, slow);

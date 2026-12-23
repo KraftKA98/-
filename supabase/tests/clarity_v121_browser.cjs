@@ -85,7 +85,7 @@ async function wishes(browser) {
   { const kept = await p.evaluate(() => { const o = document.getElementById('requestOffers'), m = document.querySelector('.overlay.show .modal'); const r = o.getBoundingClientRect(); return { top: Math.round(r.top), scroll: Math.round(m.scrollTop), h: window.innerHeight, focus: (document.activeElement?.id || document.activeElement?.tagName || '') + '.' + (document.activeElement?.className || '') }; });
     check('прокрутка к предложениям не возвращается назад', kept.top < kept.h && kept.top > -60, { led, kept });
     /* Изменение видимой области (панель браузера на телефоне, клавиатура) не должно уводить окно к концу длинного списка. */
-    await p.evaluate(() => { window.dispatchEvent(new Event('resize')); window.visualViewport?.dispatchEvent(new Event('resize')); window.visualViewport?.dispatchEvent(new Event('scroll')); }); await p.waitForTimeout(400);
+    await p.evaluate(() => { window.dispatchEvent(new Event('resize')); window.visualViewport?.dispatchEvent(new Event('resize')); window.visualViewport?.dispatchEvent(new Event('scroll')); }); await S.settle(p, 1500, 100);
     const after = await p.evaluate(() => { const r = document.getElementById('requestOffers').getBoundingClientRect(); return { top: Math.round(r.top), scroll: Math.round(document.querySelector('.overlay.show .modal').scrollTop), h: window.innerHeight }; });
     check('после изменения видимой области раздел предложений остаётся на месте', after.top < after.h && after.top > -60 && Math.abs(after.scroll - kept.scroll) < 8, { kept, after }); }
   // карточки предложений

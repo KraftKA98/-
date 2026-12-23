@@ -62,7 +62,7 @@ async function offerForm(browser) {
   check('причина показана один раз (без повтора в подсказке и в строке ошибки формы)', !(f.shared && f.hint), f);
   // доставка: только целые рубли
   const cost = form + ' [name=offer_shipping_cost]';
-  await p.selectOption(form + ' [name=offer_delivery]', 'Доставка').catch(() => {}); await p.selectOption(form + ' [name=offer_shipping]', 'Фиксированная стоимость').catch(() => {}); await p.waitForTimeout(400);
+  await p.selectOption(form + ' [name=offer_delivery]', 'Доставка').catch(() => {}); await p.selectOption(form + ' [name=offer_shipping]', 'Фиксированная стоимость').catch(() => {}); await S.settle(p, 1500, 100);
   const costShown = await p.locator(cost).isVisible().catch(() => false);
   if (costShown) {
     await p.fill(cost, '1 500,50'); f = await read(p, cost);
@@ -70,7 +70,7 @@ async function offerForm(browser) {
     await p.fill(cost, '1 500 ₽'); f = await read(p, cost);
     check('стоимость доставки «1 500 ₽» → 1500', f.value === '1500' && f.hint === 'Сумма: 1 500 ₽' && !f.invalid, f);
   } else check('поле стоимости доставки открывается выбором «Доставка» → «Фиксированная стоимость»', false, await p.evaluate(() => [...document.querySelectorAll('.overlay.show .modal form select')].map(x => x.name + '=' + x.value)));
-  await p.fill(price, '65 000 руб.'); await p.waitForTimeout(200); f = await read(p, price);
+  await p.fill(price, '65 000 руб.'); await S.settle(p, 1500, 100); f = await read(p, price);
   check('после исправления суммы ошибка снята, показана итоговая сумма', !f.invalid && !f.shared && f.hint === 'Сумма: 65 000 ₽', f);
   await press(p, form + ' [type=submit]', 3200);
   const row = one(`select price::text || '|' || description from public.offers where request_id = ${q(wish)} and seller_id = ${q(seller.id)}`);

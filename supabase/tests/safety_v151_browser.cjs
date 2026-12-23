@@ -81,7 +81,7 @@ async function round(browser, cfg, n, mod) {
   check('по нажатию видны советы', await note.locator('ul').isVisible());
   await note.locator('[data-safe-fold-v143]').click();
   check('памятка снова свёрнута', await expand.isVisible() && !await note.locator('ul').count());
-  if (n === 1) { await b.page.waitForTimeout(300); await b.page.evaluate(id => document.querySelector(`[data-chat-message-v37="${id}"]`)?.scrollIntoView({ block: 'end' }), d.bad); await b.page.waitForTimeout(400); await shot(b.page, 'chat-warning-390-light'); }
+  if (n === 1) { await S.settle(b.page, 1500, 100); await b.page.evaluate(id => document.querySelector(`[data-chat-message-v37="${id}"]`)?.scrollIntoView({ block: 'end' }), d.bad); await S.settle(b.page, 1500, 100); await shot(b.page, 'chat-warning-390-light'); }
   const okShown = await tap(b.page, `[data-chat-message-v37="${d.bad}"] [data-safety-act-v151="not_fraud"]`, id => !!document.querySelector(`[data-chat-message-v37="${id}"] .safety-flag-v151.tone-ok`), d.bad);
   check('после «Это не мошенничество» предупреждение свёрнуто', okShown, { toast: await b.page.evaluate(() => document.getElementById('toast')?.textContent), errors: b.st.errors.filter(e => /safety/.test(e)), log: b.st.log.filter(x => /safety/.test(x)), html: await b.page.evaluate(id => document.querySelector(`[data-chat-message-v37="${id}"]`)?.outerHTML.slice(0, 400), d.bad) });
   check('отметка получателя сохранена на сервере', admin(`select bool_and(recipient_ok) from gimmi_v151_safety.chat_events where message_id = ${q(d.bad)}`) === 't');
@@ -139,7 +139,7 @@ async function round(browser, cfg, n, mod) {
   await b.page.evaluate(() => { const base = toast; window.toast = toast = function (t) { window.safetyToastV151(String(t)); return base.apply(this, arguments); }; });
   await fill('Ищу пистолет для коллекции');
   const held = await until(b.page, () => document.getElementById('requestEditorError')?.offsetParent === null || !document.querySelector('.overlay.show .modal form [name=title]'), null, 12000);
-  for (let i = 0; i < 20 && !toastText.some(t => /на проверку/.test(t)); i++) await b.page.waitForTimeout(500);
+  for (let i = 0; i < 20 && !toastText.some(t => /на проверку/.test(t)); i++) await S.settle(b.page, 1500, 100);
   const wishId = admin(`select id from public.requests where buyer_id = ${q(d.buyer.id)} and title = 'Ищу пистолет для коллекции'`);
   check('спорное желание сохранено скрытым и ушло в очередь', held && !!wishId && admin(`select is_hidden from public.requests where id = ${q(wishId)}`) === 't' && admin(`select status from gimmi_v151_safety.queue where request_id = ${q(wishId)}`) === 'pending');
   check('сообщение «отправлено на проверку»', toastText.some(t => /на проверку/.test(t)), toastText);
@@ -172,7 +172,7 @@ async function round(browser, cfg, n, mod) {
     check('обжалование в очереди с причинами срабатывания', await until(m.page, () => [...document.querySelectorAll('#adminSafetyV151 [data-sa-item-v151]')].some(x => /пистолет/i.test(x.innerText) && /Обжалование/.test(x.innerText)), null, 10000));
     check('вкладки панели не дублируются', await m.page.evaluate(() => { const t = [...document.querySelectorAll('#adminContent button[data-on-click^="adminSwitchSection("]')].map(b => b.getAttribute('data-on-click')); return t.length === new Set(t).size && t.length >= 5; }),
       await m.page.evaluate(() => [...document.querySelectorAll('#adminContent button[data-on-click^="adminSwitchSection("]')].map(b => b.textContent.trim())));
-    if (n === 3) { await m.page.evaluate(() => document.getElementById('adminSafetyV151')?.scrollIntoView({ block: 'start' })); await m.page.waitForTimeout(300); await shot(m.page, 'admin-safety-1280-light'); }
+    if (n === 3) { await m.page.evaluate(() => document.getElementById('adminSafetyV151')?.scrollIntoView({ block: 'start' })); await S.settle(m.page, 1500, 100); await shot(m.page, 'admin-safety-1280-light'); }
     const target = m.page.locator(item, { hasText: 'Ищу пистолет для коллекции' }).first();
     await target.locator('.sa-reason-v151').fill('Огнестрельное и похожее на него оружие запрещено, раздел 7');
     await target.locator('[data-sa-decide-v151="reject"]').click();

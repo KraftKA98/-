@@ -20,7 +20,7 @@ const modalText = page => page.evaluate(() => document.querySelector('.overlay.s
 const menuText = page => page.evaluate(() => document.querySelector('.contact-pop-v122')?.innerText || '').then(flat);
 const row = (page, way) => page.evaluate(w => document.querySelector(`.contact-pop-v122 [data-contact-act-v122="${w}"], .contact-pop-v122 [data-contact-off-v122="${w}"]`)?.innerText || '', way).then(flat);
 const can = (page, way) => page.locator(`${POP} [data-contact-act-v122="${way}"]`).count().then(n => n === 1);
-const shot = async (page, name) => { if (!SHOTS) return; await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, `${mode.pre}-${name}.png`) }); };
+const shot = async (page, name) => { if (!SHOTS) return; await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, `${mode.pre}-${name}.png`) }); };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const one = sql => admin(sql);
 const until = async (page, fn, arg, ms = 9000) => page.waitForFunction(fn, arg, { timeout: ms }).then(() => true).catch(() => false);
@@ -50,12 +50,12 @@ const openMenu = async (page, key, scope = M) => {
   if (scope === M && key.startsWith('offer:') && !await trigger(page, key, scope).count()) { // «Комната сделки» (161): карточка в листе
     await S.showOffer(page, key.slice(6));
   }
-  if (scope === M && !await trigger(page, key, scope).count()) { await page.evaluate(k => { for (let d = document.querySelector('.overlay.show .modal [data-contact-v122^="' + k + '"]')?.closest('details:not([open])'); d; d = d.parentElement.closest('details:not([open])')) d.open = true; }, key); /* кнопка — в меню «⋯» */ await page.waitForTimeout(300); }
+  if (scope === M && !await trigger(page, key, scope).count()) { await page.evaluate(k => { for (let d = document.querySelector('.overlay.show .modal [data-contact-v122^="' + k + '"]')?.closest('details:not([open])'); d; d = d.parentElement.closest('details:not([open])')) d.open = true; }, key); /* кнопка — в меню «⋯» */ await S.settle(page, 1500, 100); }
   const button = trigger(page, key, scope); await button.scrollIntoViewIfNeeded().catch(() => {}); await button.click({ timeout: 8000 });
   await until(page, () => { const m = document.querySelector('.contact-pop-v122 [role=menu]'); return m && !m.hasAttribute('aria-busy') && m.querySelector('[role=menuitem]'); });
-  await page.waitForTimeout(200);
+  await S.settle(page, 1500, 100);
 };
-const closeMenu = async page => { if (await page.locator(POP).count()) { await page.keyboard.press('Escape'); await page.waitForTimeout(250); } };
+const closeMenu = async page => { if (await page.locator(POP).count()) { await page.keyboard.press('Escape'); await S.settle(page, 1500, 100); } };
 const act = async (page, way, wait = 1500) => { await page.locator(`${POP} [data-contact-act-v122="${way}"]`).click({ timeout: 8000 }); await page.waitForTimeout(wait); };
 const step = async (page, name, wait = 1500) => { await page.locator(`${POP} [data-contact-step-v122="${name}"]`).click({ timeout: 8000 }); await page.waitForTimeout(wait); };
 const fits = page => page.evaluate(() => {
@@ -96,7 +96,7 @@ async function pair(browser) {
   console.log('  — покупатель: карточка предложения');
   await openWish(b, W);
   await b.evaluate(() => { const d = document.querySelector('.overlay.show article.detailed-offer details.card-menu-v34'); if (d) d.open = true; });
-  await b.waitForTimeout(300);
+  await S.settle(b, 1500, 100);
   let info = await b.evaluate(() => [...document.querySelectorAll('.overlay.show article.detailed-offer [data-contact-v122]')].map(e => ({ t: e.innerText.trim(), pop: e.getAttribute('aria-haspopup'), exp: e.getAttribute('aria-expanded'), on: e.getAttribute('data-on-click') || '' })));
   check('в карточке предложения действие связи — кнопка «Связаться» с признаками меню', info.length >= 1 && info.every(x => /Связаться/.test(x.t) && x.pop === 'menu' && x.exp === 'false') && !/Переписка|Открыть чат/.test(info.map(x => x.t).join()), info);
   await openMenu(b, 'offer:' + O);
@@ -143,7 +143,7 @@ async function pair(browser) {
   check('после явного выбора номер показан ссылкой для звонка только внутри меню', await b.locator(`${POP} a[href="tel:${NUMBER}"]`).count() === 1 && seen.html > 0 && seen.html === seen.menu && !seen.local && !seen.session && !seen.cached && !seen.cookie, seen);
   check('меню с номером помещается', fitOk(await fits(b)), await fits(b));
   await shot(b, '03-deal-phone');
-  await b.keyboard.press('Escape'); await b.waitForTimeout(300);
+  await b.keyboard.press('Escape'); await S.settle(b, 1500, 100);
   seen = await numberSeen(b);
   check('после закрытия меню номера нет в HTML и хранилищах, фокус вернулся на кнопку', await b.locator(POP).count() === 0 && seen.html === 0 && !seen.local && !seen.session && !seen.cached && await b.evaluate(() => document.activeElement?.hasAttribute('data-contact-v122')), seen);
   await openMenu(b, 'offer:' + A.offer);
@@ -173,7 +173,7 @@ async function pair(browser) {
       const talking = await until(b, () => /Разговор/.test(document.getElementById('callPanelV38')?.innerText || ''), null, 20000);
       check('после «Принять» звонок соединяется у обоих (микрофон имитируется браузером)', talking && await until(s, () => /Разговор/.test(document.getElementById('callPanelV38')?.innerText || ''), null, 8000), [await b.evaluate(() => document.getElementById('callPanelV38')?.innerText), await s.evaluate(() => document.getElementById('callPanelV38')?.innerText || document.getElementById('toast')?.innerText)]);
       const mute = b.locator('#callPanelV38 [data-action="call-mute"]');
-      if (await mute.count()) { await mute.click(); await b.waitForTimeout(300); }
+      if (await mute.count()) { await mute.click(); await S.settle(b, 1500, 100); }
       check('управление активным звонком сохранено: микрофон выключается кнопкой панели', await b.evaluate(() => document.querySelector('#callPanelV38 [data-action="call-mute"]')?.getAttribute('aria-pressed')) === 'true');
       await b.locator('#callPanelV38 button', { hasText: 'Завершить' }).click(); await S.settle(b, 1500, 500);
       check('«Завершить» закрывает панель и завершает вызов на сервере', await b.locator('#callPanelV38').count() === 0 && count('hochu_calls_private.calls', `caller_id = ${q(buyer.id)} and state in ('ringing', 'accepted')`) === 0);
@@ -477,7 +477,7 @@ async function access(browser) {
   const ready = () => until(b, () => { const m = document.querySelector('.contact-pop-v122 [role=menu]'); return m && !m.hasAttribute('aria-busy') && m.querySelector('[role=menuitem]'); });
 
   check('кнопка «Связаться» — настоящая кнопка', await focusTrigger() === 'BUTTON');
-  await b.keyboard.press('Enter'); await ready(); await b.waitForTimeout(250);
+  await b.keyboard.press('Enter'); await ready(); await S.settle(b, 1500, 100);
   let a = await active();
   check('Enter открывает меню, фокус — на первом доступном способе', a.role === 'menuitem' && /Написать сообщение/.test(a.text) && a.inMenu, a);
   const roles = await b.evaluate(() => { const m = document.querySelector('.contact-pop-v122 [role=menu]'); const t = document.querySelector('[data-contact-v122][aria-expanded=true]'); return { labelled: !!document.getElementById(m.getAttribute('aria-labelledby'))?.innerText, items: [...m.children].every(c => c.getAttribute('role') === 'menuitem'), count: m.children.length, off: [...m.querySelectorAll('[data-contact-off-v122]')].every(c => c.getAttribute('aria-disabled') === 'true'), status: !!document.querySelector('.contact-pop-v122 [role=status][aria-live]'), controls: t?.getAttribute('aria-controls') === m.id, popup: t?.getAttribute('aria-haspopup') }; });
@@ -488,19 +488,19 @@ async function access(browser) {
   check('стрелка вниз переводит на следующий пункт', a.role === 'menuitem' && /Позвонить через сайт/.test(a.text), a);
   await b.keyboard.press('ArrowDown'); a = await active();
   check('недоступный способ читается с клавиатуры вместе с причиной', a.off === 'true' && /скрыл номер/.test(a.text), a);
-  await b.keyboard.press('Enter'); await b.waitForTimeout(300);
+  await b.keyboard.press('Enter'); await S.settle(b, 1500, 100);
   check('Enter на недоступном способе ничего не делает', await b.locator(POP).count() === 1 && (await numberSeen(b)).html === 0);
   await b.keyboard.press('End'); const last = await active(); await b.keyboard.press('ArrowDown'); a = await active();
   check('End — последний пункт, со стрелкой вниз фокус идёт по кругу', last.role === 'menuitem' && /Написать сообщение/.test(a.text), [last, a]);
   await b.keyboard.press('ArrowUp'); a = await active(); await b.keyboard.press('Home'); const first = await active();
   check('стрелка вверх и Home работают', a.text === last.text && /Написать сообщение/.test(first.text), [a, first]);
-  await b.keyboard.press('Escape'); await b.waitForTimeout(250); a = await active();
+  await b.keyboard.press('Escape'); await S.settle(b, 1500, 100); a = await active();
   check('Escape закрывает меню, окно сделки остаётся, фокус возвращается на кнопку', await b.locator(POP).count() === 0 && a.trigger && await b.locator(`${M} #dealFlowPanel`).count() === 1 && await b.evaluate(() => document.activeElement.getAttribute('aria-expanded')) === 'false', a);
-  await b.keyboard.press('Space'); await ready(); await b.waitForTimeout(250);
+  await b.keyboard.press('Space'); await ready(); await S.settle(b, 1500, 100);
   check('пробел тоже открывает меню', await b.locator(POP).count() === 1 && (await active()).inMenu);
-  await b.keyboard.press('Tab'); await b.waitForTimeout(250); a = await active();
+  await b.keyboard.press('Tab'); await S.settle(b, 1500, 100); a = await active();
   check('Tab закрывает меню и возвращает фокус на кнопку', await b.locator(POP).count() === 0 && a.trigger, a);
-  await b.keyboard.press('ArrowDown'); await ready(); await b.waitForTimeout(250);
+  await b.keyboard.press('ArrowDown'); await ready(); await S.settle(b, 1500, 100);
   check('стрелка вниз на кнопке открывает меню', await b.locator(POP).count() === 1);
   await b.keyboard.press('ArrowDown'); await b.keyboard.press('Space'); await S.settle(b, 2500, 500);
   /* первый звонок в этом браузере начинается с предупреждения об IP-адресе (158) */
@@ -510,18 +510,18 @@ async function access(browser) {
 
   console.log('  — закрытие: нажатие вне меню, двойное нажатие, «назад»');
   await openDeal(b, A.deal);
-  await trigger(b, key).scrollIntoViewIfNeeded(); await trigger(b, key).dblclick(); await ready(); await b.waitForTimeout(400);
+  await trigger(b, key).scrollIntoViewIfNeeded(); await trigger(b, key).dblclick(); await ready(); await S.settle(b, 1500, 100);
   check('двойное нажатие на «Связаться» оставляет одно открытое меню', await b.locator(POP).count() === 1 && await b.locator('.contact-wrap-v122').count() === 1);
   if (phone) {
     check('на телефоне меню — лист у нижнего края с кнопкой «Закрыть»', await b.evaluate(() => { const p = document.querySelector('.contact-pop-v122').getBoundingClientRect(); return innerHeight - p.bottom < 40 && p.left <= 12; }) && await b.locator(`${POP} .contact-close-v122:visible`).count() === 1);
-    await b.mouse.click(20, 20); await b.waitForTimeout(300);
+    await b.mouse.click(20, 20); await S.settle(b, 1500, 100);
     check('нажатие мимо листа закрывает меню, карточка под ним не срабатывает, фокус — на кнопке', await b.locator(POP).count() === 0 && await b.locator(`${M} #dealFlowPanel`).count() === 1 && (await active()).trigger);
     await openMenu(b, key);
-    await b.locator(`${POP} .contact-close-v122`).click(); await b.waitForTimeout(300);
+    await b.locator(`${POP} .contact-close-v122`).click(); await S.settle(b, 1500, 100);
     check('кнопка «Закрыть» закрывает меню и возвращает фокус', await b.locator(POP).count() === 0 && (await active()).trigger);
   } else {
     check('на компьютере меню открывается рядом с кнопкой', await b.evaluate(() => { const p = document.querySelector('.contact-pop-v122').getBoundingClientRect(), t = document.querySelector('[data-contact-v122][aria-expanded=true]').getBoundingClientRect(); return Math.abs(p.top - t.bottom) < 12 || Math.abs(t.top - p.bottom) < 12; }));
-    await b.locator(`${M} .modalhead h2`).click(); await b.waitForTimeout(300);
+    await b.locator(`${M} .modalhead h2`).click(); await S.settle(b, 1500, 100);
     check('нажатие вне меню закрывает его, окно сделки остаётся', await b.locator(POP).count() === 0 && await b.locator(`${M} #dealFlowPanel`).count() === 1);
   }
   await openMenu(b, key);
@@ -537,14 +537,14 @@ async function access(browser) {
   await view(b, 'openChat', A.offer); await S.settle(b, 1800, 500);
   await b.locator(`${M} .chat-composer textarea`).focus();
   const size = b.viewportSize();
-  await b.setViewportSize({ width: size.width, height: 300 }); await b.waitForTimeout(400); /* как при открытой экранной клавиатуре */
+  await b.setViewportSize({ width: size.width, height: 300 }); await S.settle(b, 1500, 100); /* как при открытой экранной клавиатуре */
   await openMenu(b, key);
   const low = await fits(b);
   check('при малой высоте экрана (как с клавиатурой) меню целиком в видимой области и прокручивается внутри', fitOk(low) && await b.evaluate(() => { const p = document.querySelector('.contact-pop-v122'); return p.scrollHeight <= p.clientHeight + 1 || getComputedStyle(p).overflowY === 'auto'; }), low);
   check('фокус ушёл из поля сообщения в меню — клавиатура не перекрывает пункты', await b.evaluate(() => !document.activeElement?.matches('textarea') && !!document.activeElement?.closest('.contact-pop-v122')));
   await shot(b, '17-low-height');
   await closeMenu(b);
-  await b.setViewportSize(size); await b.waitForTimeout(300);
+  await b.setViewportSize(size); await S.settle(b, 1500, 100);
   S.runAs(buyer, `insert into public.saved_sellers (user_id, seller_id) values (${q(buyer.id)}, ${q(seller.id)}) returning seller_id`);
   await b.evaluate(() => { closeModal(); navigate('saved-sellers'); }); await S.settle(b, 2500, 500);
   const onPage = await b.evaluate(() => [...document.querySelectorAll('#savedSellerList [data-contact-v122]')].map(e => e.innerText.trim() + '|' + e.dataset.contactV122.split(':')[0]));
@@ -557,7 +557,7 @@ async function access(browser) {
     check('системная «назад» на странице закрывает меню', await b.locator(POP).count() === 0);
     await b.evaluate(() => navigate('saved-sellers')); await S.settle(b, 2000, 500);
     await openMenu(b, 'user:' + seller.id, '#savedSellerList');
-    await b.keyboard.press('Escape'); await b.waitForTimeout(250);
+    await b.keyboard.press('Escape'); await S.settle(b, 1500, 100);
     check('Escape на странице закрывает меню и возвращает фокус на кнопку', await b.locator(POP).count() === 0 && (await active()).trigger);
   }
   check('страница без ошибок и без горизонтальной прокрутки', pageErrs(B).length === 0 && await b.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), pageErrs(B));

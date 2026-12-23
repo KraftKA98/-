@@ -261,5 +261,5 @@
     "voice_text_v123_browser.cjs": "архив: модуль transcript-v123 не подключён",
     "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123"
   },
-  "waitsMax": 365
+  "waitsMax": 195
 }
