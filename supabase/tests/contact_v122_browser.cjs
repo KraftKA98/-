@@ -166,7 +166,7 @@ async function pair(browser) {
     await openMenu(b, 'offer:' + A.offer);
     check('во время звонка меню объясняет, что линия занята, и предлагает показать текущий звонок', !await can(b, 'call') && /уже в звонке/.test(await row(b, 'call')) && await b.locator(`${POP} [data-contact-step-v122="panel"]`).count() === 1 && await can(b, 'message'), await menuText(b));
     await closeMenu(b);
-    const incoming = await until(s, () => /Входящий звонок/.test(document.getElementById('callPanelV38')?.innerText || ''), null, 14000);
+    const incoming = await until(s, () => /Входящий звонок/.test(document.getElementById('callPanelV38')?.innerText || ''), null, 22000); // без Realtime вызов находит проверка раз в 15 секунд
     check('собеседник видит входящий звонок с кнопками «Принять» и «Отклонить»', incoming && await s.locator('#callPanelV38 button', { hasText: 'Принять' }).count() === 1 && await s.locator('#callPanelV38 button', { hasText: 'Отклонить' }).count() === 1, await s.evaluate(() => document.getElementById('callPanelV38')?.innerText));
     if (incoming) {
       await s.locator('#callPanelV38 button', { hasText: 'Принять' }).click();

@@ -300,6 +300,12 @@
       ${(d.by_source || []).length ? `<section class="c156-card"><h3>По источникам</h3>${stepTable(d.by_source, 'Источник', r => E(r.source))}<p class="c156-note">Источник — первая метка utm_source или сайт, с которого пришли; «direct» — без метки.</p></section>` : ''}
       ${d.invites ? `<section class="c156-card" aria-label="Приглашения продавцов"><h3>Приглашения продавцов</h3><p>Желаний за период: ${num(d.invites.wishes)}, к ${num(d.invites.invited)} из них звали продавцов (${pct(d.invites.invited, d.invites.wishes)}).</p>
       <p class="c156-note">Ссылок отправлено: ${num(d.invites.sent)} · открыто: ${num(d.invites.opened)} · с ответом: ${num(d.invites.answered)}. Источник таких посещений — invite.</p></section>` : ''}
+      ${
+        d.digest
+          ? `<section class="c156-card" aria-label="Недельная сводка продавцам"><h3>Недельная сводка продавцам</h3><p>Отправлено: ${num(d.digest.sent)} · продавцов: ${num(d.digest.sellers)} · вернулись за 48 часов: ${num(d.digest.returned)} (${pct(d.digest.returned, d.digest.sent)}).</p>
+      <p class="c156-note">Уходит тем, кто выбрал разделы и не заходил 7 дней, — только если в этих разделах есть новые желания. После трёх сводок подряд без захода отправка прекращается.</p></section>`
+          : ''
+      }
       <section class="c156-card" aria-label="Воронка продавца"><h3>Воронка продавца</h3>${bars([
         ['Регистрации', seller.registered],
         ['Из них продавцы', seller.sellers],

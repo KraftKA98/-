@@ -54,9 +54,14 @@
 
   let timer = 0;
   function guard() {
-    clearTimeout(timer);
-    if (!signedIn() || window.gimmiLiveV151?.state === 'live') return;
-    timer = setTimeout(async () => {
+    if (!signedIn() || window.gimmiLiveV151?.state === 'live') {
+      clearTimeout(timer);
+      timer = 0;
+      return;
+    }
+    // 164.3.80: уже заведённый таймер не сдвигаем — иначе при повторных попытках подключиться вопрос всё время откладывался.
+    timer ||= setTimeout(async () => {
+      timer = 0;
       if (document.visibilityState === 'visible' && window.gimmiLiveV151?.state !== 'live') await check();
       guard();
     }, 15000);

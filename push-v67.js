@@ -33,10 +33,10 @@
       )
     ]);
   /* ГИММИ 164 (аудит, п. 265): тихие часы считаются по часовому поясу устройства. */
-  const quietPrefs = async quiet => {
+  const quietPrefs = async (quiet, weekly) => {
     /* пояс недоступен — сервер возьмёт московское время */ const tz =
       window.Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone || null;
-    const { data, error } = await db.rpc('gimmi_push_prefs', { p_tz: tz, p_quiet: quiet ?? null });
+    const { data, error } = await db.rpc('gimmi_push_prefs', { p_tz: tz, p_quiet: quiet ?? null, ...(weekly == null ? {} : { p_weekly: weekly }) });
     if (error) throw error;
     return data;
   };
@@ -110,16 +110,36 @@
           ? '<button type="button" class="btn ghost" data-push-v67="test">Проверить</button><button type="button" class="mini-link" data-push-v67="disable">Отключить</button>'
           : '';
     row.innerHTML = `<strong>${title}</strong><p class="small muted">${text}</p>${buttons ? `<div class="push-actions-v67">${buttons}</div>` : ''}`;
-    if (kind === 'on')
+    /* Настройки спрашиваем у сервера, только когда блок открыли: само окно «Уведомления» их не ждёт. */
+    const settings = row.closest('details');
+    const load = () =>
       quietPrefs()
         .then(p => {
-          if (row.isConnected && !row.querySelector('[data-push-quiet-v164]'))
-            row.insertAdjacentHTML(
-              'beforeend',
-              `<label class="growth-check"><input type="checkbox" data-push-quiet-v164 ${p?.quiet === false ? '' : 'checked'}> Тихие часы: с 22:00 до 08:00 присылаем только сообщения по активной сделке, остальное — утром одним уведомлением</label>`
-            );
+          if (!row.isConnected || row.querySelector('.growth-check')) return;
+          const check = (name, on, label) =>
+            `<label class="growth-check"><input type="checkbox" ${name} ${on === false ? '' : 'checked'}> ${label}</label>`;
+          row.insertAdjacentHTML(
+            'beforeend',
+            (kind === 'on'
+              ? check(
+                  'data-push-quiet-v164',
+                  p?.quiet,
+                  'Тихие часы: с 22:00 до 08:00 присылаем только сообщения по активной сделке, остальное — утром одним уведомлением'
+                )
+              : '') +
+              /* п. 264: сводка — только тем, кто выбрал разделы продавца. */
+              (p?.sections
+                ? check(
+                    'data-push-weekly-v164',
+                    p.weekly,
+                    'Сводка раз в неделю: сколько новых желаний в моих разделах, если я не захожу 7 дней'
+                  )
+                : '')
+          );
         })
         .catch(e => gimmiCore.report('push-quiet', 'push-v67', e));
+    if (!settings || settings.open) load();
+    else settings.addEventListener('toggle', load, { once: true });
   }
   document.addEventListener('click', async event => {
     const button = event.target.closest?.('[data-push-v67]');
@@ -155,10 +175,21 @@
   });
 
   document.addEventListener('change', event => {
-    const box = event.target?.matches?.('[data-push-quiet-v164]') ? event.target : null;
+    const box = event.target?.matches?.('[data-push-quiet-v164],[data-push-weekly-v164]') ? event.target : null;
     if (!box) return;
-    quietPrefs(box.checked)
-      .then(() => toast(box.checked ? 'Тихие часы включены' : 'Тихие часы выключены'))
+    const weekly = box.hasAttribute('data-push-weekly-v164');
+    (weekly ? quietPrefs(null, box.checked) : quietPrefs(box.checked))
+      .then(() =>
+        toast(
+          weekly
+            ? box.checked
+              ? 'Сводка раз в неделю включена'
+              : 'Сводка раз в неделю отключена'
+            : box.checked
+              ? 'Тихие часы включены'
+              : 'Тихие часы выключены'
+        )
+      )
       .catch(e => {
         box.checked = !box.checked;
         toast('Не получилось сохранить');

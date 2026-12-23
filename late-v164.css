@@ -84,6 +84,7 @@
 .multi-items-v125 textarea.field[aria-invalid="true"]{border-color:var(--g-danger);box-shadow:0 0 0 1px var(--g-danger)}
 .multi-foot-v125{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-top:4px;min-width:0}
 .multi-foot-v125 .mini-link{min-height:44px;margin:0;padding:8px 0;display:inline-flex;align-items:center}
+.notif .mini-link{min-height:44px;padding:8px 0;display:inline-flex;align-items:center}
 .multi-end-v125{margin-top:10px;padding:8px 0 2px;background:var(--milk-2,#fbf9f2);border-top:1px solid var(--g-line)}
 .multi-end-v125 [data-multi-send-v125]{flex:1 1 100%}
 /* Кнопка отправки остаётся на виду только там, где хватает высоты; на низком экране и при открытой клавиатуре она в конце формы и не закрывает ответы */

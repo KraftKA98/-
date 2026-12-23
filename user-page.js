@@ -70,7 +70,10 @@ function setUserAvatarV48(ratingHost, path) {
     };
     img.onerror = () => img.remove();
     holder.append(img);
-    img.src = avatarURL(path);
+    avatarURL(path).then(
+      url => (img.src = url),
+      () => img.remove()
+    );
   } catch {
     /* Keep the placeholder when the avatar cannot be loaded. */
   }

@@ -89,7 +89,10 @@
     "anon_rights_v164_test.sql",
     "unused_rpc_v164_test.sql",
     "retention_v164_test.sql",
-    "guest_owner_v164_test.sql"
+    "guest_owner_v164_test.sql",
+    "digest_v164_test.sql",
+    "trust_steps_v164_test.sql",
+    "avatars_private_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -189,7 +192,9 @@
     "availability_v119_browser.cjs",
     "price_unit_v122_browser.cjs",
     "contact_v122_browser.cjs",
-    "seller_path_v115_browser.cjs"
+    "seller_path_v115_browser.cjs",
+    "digest_v164_browser.cjs",
+    "avatars_private_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

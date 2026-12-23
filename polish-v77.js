@@ -203,7 +203,7 @@
       const img = document.createElement('img');
       img.alt = ''; img.className = 'me-photo-v77';
       img.onload = () => { if (meButton.dataset.meV77 === key) mark.replaceChildren(img); };
-      img.src = avatarURL(path);
+      avatarURL(path).then(url => { img.src = url; }, e => gimmiCore.report('avatar', 'polish-v77', e));
     }
   }
 

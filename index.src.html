@@ -254,7 +254,7 @@ function renderProfile(){
  const el=$('profileContent');
  if(!configured){el.innerHTML='<div class="notice">Supabase не подключён. Проверь config.js.</div>';return}
  if(!user){el.innerHTML='<div class="card"><h3>Создай личный кабинет</h3><p class="muted">Желания, предложения и переписки доступны после входа.</p><button class="btn block" onclick="openAuth()">Регистрация / Вход</button></div>';return}
- const avatar=profile?.avatar_path?`<img class="avatar" src="${esc(avatarURL(profile.avatar_path))}" alt="Аватар">`:'<div class="avatar">'+uiIcon('user')+'</div>';
+ const avatar=avatarMark(profile?.avatar_path,'Аватар');
  const mineRequests=ownPage153?.buyer===user.id?ownPage153.total:requests.filter(x=>x.buyer_id===user.id).length;
  const mineOffers=offers.filter(x=>x.seller_id===user.id).length;
  const completed=deals.filter(d=>d.seller_id===user.id&&d.status==='completed').length;
@@ -388,7 +388,20 @@ async function sendMessage(e,id){if(typeof sendChatComfortV54==='function')retur
 function imageExt(file){return ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type]||'jpg'}
 function validateImage(file,maxMb){if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Поддерживаются JPEG, PNG и WebP');if(typeof createImageBitmap==='function')maxMb=25;if(file.size>maxMb*1024*1024)throw Error(`Файл ${file.name} превышает ${maxMb} МБ`)}
 function previewPhotoCount(input){if(typeof chooseOfferPhotosV54==='function')chooseOfferPhotosV54(input);const el=$('photoPreview');if(el)el.textContent=`Выбрано фотографий: ${input.files.length} (максимум 5)`}
-function avatarURL(path){return db.storage.from('hochu-avatars').getPublicUrl(path).data.publicUrl}
+/* 164.3.80 (п. 194): фото профиля — в закрытом хранилище. Ссылка живёт час, её выдают только тем, кому этот профиль можно видеть. */
+const avatarLinks=new Map();
+function avatarURL(path){
+ const known=avatarLinks.get(path);if(known&&known.until>Date.now())return known.url;
+ const url=db.storage.from('hochu-avatars').createSignedUrl(path,3600).then(({data,error})=>{if(error)throw error;return data.signedUrl});
+ avatarLinks.set(path,{until:Date.now()+50*60e3,url});url.catch(()=>avatarLinks.delete(path));return url;
+}
+/* В разметке — значок с адресом фото; само фото подставляется, когда загрузится. */
+const avatarMark=(path,alt)=>`<div class="avatar"${path?` data-avatar-path="${esc(path)}" data-avatar-alt="${esc(alt)}"`:''}>${uiIcon('user')}</div>`;
+gimmiCore.dom.on(()=>document.querySelectorAll('[data-avatar-path]').forEach(async mark=>{
+ const {avatarPath,avatarAlt}=mark.dataset;delete mark.dataset.avatarPath;
+ try{const img=new Image();img.className='avatar';img.alt=avatarAlt;img.src=await avatarURL(avatarPath);await img.decode();if(mark.isConnected)mark.replaceWith(img)}
+ catch(e){gimmiCore.report('avatar','index',e)}
+}));
 async function loadOfferGallery(offerId){
  const hosts=[$('gallery-'+offerId),$('galleryMobile-'+offerId)].filter(Boolean),stamp=accountStampV29();if(!hosts.length)return;
  const images=offerImages.filter(x=>x.offer_id===offerId).slice(0,5);
@@ -660,7 +673,7 @@ async function showSeller(id){
   if(!loading.isConnected||!$('overlay').classList.contains('show')||(user?.id||null)!==viewer)return;
   if(error)throw error;
   if(!p||p.seller_id!==id)throw new Error('Получен некорректный профиль продавца');
-  const avatar=p.avatar_path?`<img class="avatar" src="${esc(avatarURL(p.avatar_path))}" alt="Аватар продавца">`:'<div class="avatar">'+uiIcon('user')+'</div>';
+  const avatar=avatarMark(p.avatar_path,'Аватар продавца');
   const count=Math.max(0,Number(p.review_count)||0),completed=Math.max(0,Number(p.completed_deals)||0),avg=Number(p.average_rating);
   const rating=count&&Number.isFinite(avg)?`⭐ ${avg.toFixed(1)} / 5`:'☆ Нет оценок';
   const rr=Array.isArray(p.recent_reviews)?p.recent_reviews:[];

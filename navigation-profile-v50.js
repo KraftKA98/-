@@ -236,11 +236,13 @@ async function loadBuyerIdentityV50(id, host) {
     if (p.avatar_path) {
       const img = document.createElement('img');
       img.alt = '';
-      img.src = avatarURL(p.avatar_path);
       img.onload = () => {
         if (host.isConnected && accountCurrentV29(stamp)) host.querySelector('.buyer-avatar-v50').replaceChildren(img);
       };
-      img.onerror = () => {};
+      avatarURL(p.avatar_path).then(
+        url => (img.src = url),
+        e => gimmiCore.report('avatar', 'navigation-profile-v50', e)
+      );
     }
   } catch {
     if (accountCurrentV29(stamp) && host.isConnected) host.querySelector('small').textContent = 'Открыть профиль';

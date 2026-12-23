@@ -139,6 +139,8 @@ const hears = page => page.evaluate(async () => {
     console.log('4. Нет Realtime, нет микрофона, закрытие страницы');
     calm();
     await B.page.evaluate(() => { closeModal(); gimmiLiveV151.state = 'offline'; document.dispatchEvent(new Event('visibilitychange')); });
+    // Realtime безуспешно переподключается каждые 5 секунд: отсчёт до проверки не должен начинаться заново (164.3.80)
+    await B.page.evaluate(() => { let n = 0; const again = () => { document.dispatchEvent(new CustomEvent('gimmi:account', { detail: { signedIn: true } })); if (++n < 8) setTimeout(again, 5000); }; setTimeout(again, 5000); });
     await A.page.evaluate(id => gimmiCallsEntry.start('offer', id), offer);
     check('без событий вызов находит редкая проверка (до 15 секунд)', await until(B.page, () => /Входящий звонок/.test(document.querySelector('#callPanelV38')?.innerText || ''), null, 25000), await panel(B.page));
     await B.page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('нет', 'NotAllowedError')); });
