@@ -46,9 +46,8 @@
 .ops151 details>summary{cursor:pointer;font-weight:750;padding:6px 0}
 .ops151-log{display:grid;gap:4px;font-size:13px;color:var(--muted);margin-top:4px}
 .ops151-log div{overflow-wrap:anywhere}
-.ops151-skel{height:76px;border-radius:var(--g-radius-md,14px);background:linear-gradient(90deg,var(--milk-2,#ece8dc) 25%,var(--paper,#f4f1e8) 50%,var(--milk-2,#ece8dc) 75%);background-size:200% 100%;animation:ops151s 1.2s linear infinite}
-@keyframes ops151s{to{background-position:-200% 0}}
-@media (prefers-reduced-motion:reduce){.ops151-skel{animation:none}.ops151-task{transition:none}}
+.ops151-skel{height:76px;border-radius:var(--g-radius-md,14px)}
+@media (prefers-reduced-motion:reduce){.ops151-task{transition:none}}
 `;
   gimmiCore.style('ops151css', css); // AUDIT-039: в слой legacy
 

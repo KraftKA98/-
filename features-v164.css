@@ -564,8 +564,7 @@ p.empty+.why-v121{margin-top:12px}
 .contact-sheet-v122 .contact-backdrop-v122{display:block;position:absolute;inset:0;background:#0006}
 .contact-sheet-v122 .contact-pop-v122{left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom) + var(--contact-kb-v122,0px));width:auto;max-height:calc(var(--contact-vh-v122,100vh) - 24px);border-radius:var(--g-radius-lg,20px);padding:12px 10px}
 .contact-sheet-v122 .contact-close-v122{display:block;margin:8px 0 0;min-height:44px}
-@media (prefers-reduced-motion:no-preference){.contact-pop-v122{animation:contact-in-v122 .12s ease-out}}
-@keyframes contact-in-v122{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){.contact-pop-v122{--rise:6px;animation:g-rise .12s ease-out}}
 /* Узкий телефон: в шапке переписки рядом стоят подпись, «Связаться», обновление и меню чата — кнопка сжимается, чтобы строка не выходила за окно. */
 @media (max-width:360px){.chat-thread-heading-v36 .contact-chat-btn-v122{padding:8px 10px;margin:0 -4px;font-size:13px}.chat-thread-heading-v36 .contact-chat-btn-v122::after{margin-left:4px}}
 
@@ -1221,8 +1220,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 .wf-v157>.wf-panel-v157{margin-top:12px}
 .wf-btn-v157:focus-visible,.wf-pause-v157:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
 .wf-panel-v157{min-width:0;max-width:100%;scroll-margin-top:84px;scroll-margin-bottom:calc(var(--dock-h,68px) + 40px)}
-.wf-card-v157{position:relative;display:grid;gap:8px;min-width:0;padding:16px 16px 12px;border-radius:var(--g-radius-lg,20px);background:linear-gradient(180deg,var(--g-milk),var(--g-bg));border:1px solid rgba(31,51,39,.08);color:var(--g-ink);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 30px 60px -40px rgba(31,51,39,.35);overflow:hidden;isolation:isolate;animation:wf-in-v157 .35s cubic-bezier(.22,.8,.24,1)}
-@keyframes wf-in-v157{from{opacity:0;transform:translateY(-6px)}}
+.wf-card-v157{position:relative;display:grid;gap:8px;min-width:0;padding:16px 16px 12px;border-radius:var(--g-radius-lg,20px);background:linear-gradient(180deg,var(--g-milk),var(--g-bg));border:1px solid rgba(31,51,39,.08);color:var(--g-ink);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 30px 60px -40px rgba(31,51,39,.35);overflow:hidden;isolation:isolate;--rise:-6px;animation:g-rise .35s cubic-bezier(.22,.8,.24,1)}
 .wf-left-v157,.wf-right-v157{min-width:0}
 .wf-k-v157{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;font-size:13px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--g-muted)}
 .wf-demo-v157{flex:none;padding:3px 9px;border-radius:var(--g-radius-pill,999px);background:rgba(47,74,58,.08);color:var(--g-green);font-size:13px;font-weight:750;letter-spacing:.02em;text-transform:none}

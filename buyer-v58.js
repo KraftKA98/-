@@ -15,7 +15,7 @@ async function loadQuotaIntoV58(host) {
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
     if (!s || !Number.isFinite(Number(s.remaining))) throw Error('Данные недоступны');
     host.innerHTML =
-      quotaMarkupV58(s) +
+      quotaMarkupV58(s, !host.closest('form')) +
       `<button type="button" class="btn ghost" onclick="openBuyerSubscriptionV58()">${s.plan === 'paid' ? 'Моя подписка' : 'Тарифы'}</button>`;
   } catch {
     if (accountCurrentV29(stamp) && host.isConnected)

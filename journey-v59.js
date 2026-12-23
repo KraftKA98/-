@@ -7,7 +7,10 @@ const buyerBaseV59 = buyerRpcV58;
 buyerRpcV58 = function (action = 'quota') {
   return action === 'quota' ? journeyRpcV59('quota') : buyerBaseV59(action);
 };
-quotaMarkupV58 = function (s) {
+quotaMarkupV58 = function (s, short = false) {
+  // 164.3.77 (аудит, п. 007): в профиле, пока ничего не опубликовано, — одна строка вместо таблицы из нулей.
+  if (short && Number(s.used) === 0 && s.plan !== 'paid')
+    return `<p><strong>${gimmiCore.plural(Number(s.limit), 'публикация', 'публикации', 'публикаций')} в месяц — бесплатно</strong></p>`;
   const b = s.by_kind,
     valid =
       b &&
@@ -61,7 +64,7 @@ async function loadReminderPreferencesV59(host) {
 const profileBaseV59 = renderProfile;
 renderProfile = function () {
   const result = profileBaseV59();
-  if (user && configured && mode === 'profile') {
+  if (user && configured && mode === 'profile' && (!requestsReadyV138 || ownDeals164())) {
     const host = document.createElement('section');
     host.className = 'reminder-preferences-v59';
     host.setAttribute('aria-label', 'Напоминания о сделках');

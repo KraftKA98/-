@@ -55,9 +55,38 @@ function roles153(id, seller) {
   if (!/^[a-f0-9-]{36}$/i.test(id)) return '';
   return `<div class="actions153"><button class="btn ${seller ? 'ghost' : ''}" aria-pressed="${!seller}" onclick="openBuyerReputation('${id}')">Покупатель</button><button class="btn ${seller ? '' : 'ghost'}" aria-pressed="${seller}" onclick="showSeller('${id}')">Продавец</button></div>`;
 }
+/* 164.3.77 (аудит, п. 007): блоки, в которых новичку нечего показать, появляются вместе с содержимым: достижения — после первого
+   желания, предложения или сделки, напоминание о сделке (journey-v59.js) — после первой сделки. Пока данные не загружены, ничего не прячем. */
+const ownDeals164 = () => deals.some(d => d.buyer_id === user.id || d.seller_id === user.id);
+const started164 = () =>
+  !requestsReadyV138 ||
+  (ownPage153?.buyer === user.id && ownPage153.total > 0) ||
+  requests.some(r => r.buyer_id === user.id) ||
+  offers.some(o => o.seller_id === user.id) ||
+  ownDeals164();
+const awardsPanel164 =
+  '<details class="panel153" data-section153="awards" ontoggle="if(this.open)progress153(this.lastElementChild)"><summary>Мои достижения</summary><div></div></details>';
+let awardsKnown164 = '',
+  awardsAsked164 = '';
+function awards164() {
+  if (started164() || awardsKnown164 === user.id) return awardsPanel164;
+  // Своих желаний и предложений нет, но достижение могло прийти за совместную покупку или отзыв — спрашиваем один раз.
+  const actor = user.id;
+  if (awardsAsked164 === actor) return '';
+  awardsAsked164 = actor;
+  profileReadV138('awards', () => gimmiCore.rpc('gimmi_pure_v153', { p_action: 'awards', p_data: {} }))
+    .then(stats => {
+      if (actor !== user?.id || !Object.values(stats || {}).some(x => Number(x?.count) > 0)) return;
+      awardsKnown164 = actor;
+      const next = document.querySelector('#profileContent [data-section153=consent]');
+      if (next && !document.querySelector('#profileContent [data-section153=awards]')) next.insertAdjacentHTML('beforebegin', awardsPanel164);
+    })
+    .catch(e => gimmiCore.report('awards', 'pure-v153', e));
+  return '';
+}
 function account153() {
   if (!user) return '';
-  return `${workspace.account()}<details class="panel153" data-section153="awards" ontoggle="if(this.open)progress153(this.lastElementChild)"><summary>Мои достижения</summary><div></div></details><details class="panel153" data-section153="consent" ontoggle="if(this.open)showConsent153(this.lastElementChild)"><summary>Диагностика и согласие</summary><div></div></details>${docs164()}${motion164()}`;
+  return `${workspace.account()}${awards164()}<details class="panel153" data-section153="consent" ontoggle="if(this.open)showConsent153(this.lastElementChild)"><summary>Диагностика и согласие</summary><div></div></details>${docs164()}${motion164()}`;
 }
 /* 164: профиль → «Документы и правила»; список — ленивым модулем docs-v164.js при первом раскрытии.
    При перерисовке профиля renderProfile сам раскрывает панель снова — список уже в ней (или придёт в новую). */

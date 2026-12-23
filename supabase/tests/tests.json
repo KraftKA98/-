@@ -132,6 +132,7 @@
     "calls_v164_browser.cjs",
     "select_v164_browser.cjs",
     "growth_v164_browser.cjs",
+    "share_v164_browser.cjs",
     "feed_early_v157_browser.cjs",
     "frame_v156_browser.cjs",
     "home_bootstrap_v156_browser.cjs",
