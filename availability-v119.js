@@ -504,6 +504,8 @@
     });
   }
 
+  gimmiCore.actions.on('avail-back', () => (typeof arrowBackV50 === 'function' ? arrowBackV50() : closeModal()));
+
   /* ---------- Форма предложения ---------- */
   function addOfferFields(id) {
     const form =

@@ -65,6 +65,14 @@ for (const f of files) for (const h of handlers(texts[f])) {
   for (const m of sample.replace(/'[^']*'/g, "''").matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)(?:\.[\w$]+)?\(/g)) if (!['if', 'this', 'f', 'event', 'Number', 'show'].includes(m[1])) names.add(m[1]);
 }
 for (const n of names) { const r = n.replace(/\$/g, '\\$'); if (!new RegExp(`(?:^|\\n)\\s*(?:async\\s+)?function\\s+${r}\\s*\\(|(?:window|W|root)\\.${r}\\s*=|(?:^|\\n)\\s*const ${r}\\s*=\\s*id`).test(all)) bad.push('функции нет в сайте: ' + n); }
+/* У каждой кнопки data-action есть обработчик: actions.on('имя', …), короткое имя on/act внутри модуля или список имён рядом с циклом. */
+const taken = new Set();
+for (const m of all.matchAll(/\b(?:actions\.on|on|act)\(\s*'([\w-]+)'/g)) taken.add(m[1]);
+for (const m of all.matchAll(/for \(const [^)]*? of \[([^\n]*)\]\)[^\n]*\n\s*(?:gimmiCore\.)?actions\.on\((?:name|\w+),/g)) for (const q of m[1].matchAll(/'([\w-]+)'/g)) taken.add(q[1]);
+const wanted = new Map();
+for (const f of files) if (f !== 'core-helpers-v156.js') for (const m of texts[f].matchAll(/data-action(?:-change|-input|-submit|-toggle)?=\\?["']([\w-]+)\\?["']/g)) wanted.set(m[1], f);
+for (const [name, f] of wanted) if (!taken.has(name)) bad.push(`${f}: у кнопки data-action="${name}" нет обработчика`);
+assert.ok(wanted.size > 90, 'кнопок data-action найдено подозрительно мало: ' + wanted.size);
 assert.deepEqual(bad, [], bad.join('\n'));
 assert.ok(count > 600, 'обработчиков найдено подозрительно мало: ' + count);
 

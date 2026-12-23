@@ -271,3 +271,6 @@ function navigationFailedOpenV50(key) {
   viewOpeningV50 = false;
   if (!$('overlay').classList.contains('show')) viewModalClosedV50();
 }
+/* 164.3.85 (аудит, п. 135): кнопки разметки профиля и панели владельца, раньше — встроенный код с условием */
+gimmiCore.actions.on('my-seller-page', () => showSeller(user.id));
+gimmiCore.actions.on('owner-health', () => (typeof showControlV156 === 'function' ? showControlV156('health') : healthV149()));
