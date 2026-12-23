@@ -38,10 +38,10 @@
       "note": "164.3.36 (п. 095): CORS из ../_shared/cors.ts; выложена 22.12.2026"
     },
     "gimi-photo-auth-v147": {
-      "version": 3,
+      "version": 4,
       "verify_jwt": false,
-      "ezbr_sha256": "3f561f07409d94e959ee9f7a6d0594a9aec1408ee47c24a6776228f4182b81e0",
-      "note": "код совпадает с репозиторием (сверка CL2, 17.12.2026)"
+      "ezbr_sha256": "72f89eb723abb96e2397aa4da58c8d82e0021a04956b61c58b81651b611d888f",
+      "note": "164.3.82 (п. 095): CORS из ../_shared/cors.ts; выложена 23.12.2026"
     },
     "gimi-push-v67": {
       "version": 4,
