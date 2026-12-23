@@ -35,5 +35,4 @@
     const panel = modal.querySelector('#noticePanelV36');
     if (panel) tidy(panel);
   }).observe(modal, { childList: true, subtree: true });
-  window.noticeAgoV157 = ago;
 })();
