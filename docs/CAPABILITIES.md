@@ -65,3 +65,6 @@
 | «Поделиться → ГИММИ» (фото и подпись из меню телефона в форму желания) и снимки окна установки | `manifest.webmanifest`, `takeShare` в `sw.js`, `share-in-v164.js` (по требованию, `gimmiShareIn`), `scripts/manifest-shots-v164.cjs` | — | `share_v164_browser.cjs` |
 | Общие анимации `g-rise`, `g-fade`, `g-grow`, `g-pulse`, `g-beat`, `g-spin`, `g-slide` с параметрами (`--rise`, `--rise-scale`, `--pulse`…); новых `@keyframes` не заводим | `ui-kit-v159.css` | — | `skel_v164_test.mjs` |
 | Код кабинета — модули, нужные только вошедшему, одним файлом `account-v164.js`; гость его не скачивает | список `account` в `build.mjs`, `refreshV164.account()` в `stability-v29.js`, `gimmiCore.preload` | — | `account_code_v164_browser.cjs` |
+| Отзыв о сделке, которая не состоялась; доля срывов в оценке доверия | `clarity-v36.js`, `review-reply-v164.js`, `trust-v151.js` | миграция `gimmi_failed_reviews_v164` | `failed_reviews_v164_test.sql` |
+| «Позвать продавца»: ссылка с кодом, «отправлено · открыто · с ответом» | действие `invite-seller-v158` в `fixes-v158.js`, строка — `extras-v143.js` | `gimmi_invites`: `gimmi_invite`, `gimmi_invite_open` | `invites_v164_test.sql`, `invites_v164_browser.cjs` |
+| Перечень функций гостя и сверка прав с вызовами сайта | `docs/guest-functions.md` | права `anon` и `authenticated` | `anon_rights_v164_test.sql`, `client_rpc_v164_test.mjs` |

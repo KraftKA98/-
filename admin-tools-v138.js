@@ -555,6 +555,7 @@ async function loadOwnerAnalytics() {
         : '<p class="muted">Пока нет заявок</p>') +
       '</div>' +
       '<p class="notice">Оборот рассчитан по ценам выбранных предложений в завершённых сделках. Платежи не проверяются. Конверсия = завершённые сделки / все созданные заявки; это не конверсия уникальных покупателей.</p>';
+    window.gimiCloseV117?.addStats(); // причины закрытия желаний за период
   } catch (e) {
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
     host.innerHTML =

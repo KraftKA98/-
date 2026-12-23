@@ -718,7 +718,9 @@ if (typeof document !== 'undefined')
         }
         const map = extras.get(id);
         if (v && map)
-          for (const cardEl of host.querySelectorAll('[data-offer-id]')) {
+          for (const cardEl of document.querySelectorAll(
+            '#requestOffers [data-offer-id],.g-room-card [data-offer-id]'
+          )) {
             const x = map.get(cardEl.dataset.offerId);
             if (!x || cardEl.querySelector('[data-corp-offer-v145]')) continue;
             const o = offers.find(o => o.id === cardEl.dataset.offerId),

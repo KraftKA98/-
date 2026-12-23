@@ -34,7 +34,7 @@
     if (text.startsWith('+')) return bad('Убери знак «+» перед суммой');
     if (!new RegExp('^(?:[0-9.,]|' + GROUP + ')+$').test(text)) return bad('Сумму нужно указать цифрами, например 40 000. Слова и сокращения вроде «тыс.» не распознаются');
     const marks = text.match(/[.,]/g) || [];
-    if (marks.length > 1) return bad('Лишний разделитель: оставьте одну запятую перед копейками, а тысячи отделяйте пробелом');
+    if (marks.length > 1) return bad('Лишний разделитель: оставь одну запятую перед копейками, а тысячи отделяй пробелом');
     let whole = text, cents = '';
     if (marks.length === 1) {
       [whole, cents] = text.split(/[.,]/);

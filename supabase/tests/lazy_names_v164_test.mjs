@@ -2,6 +2,9 @@
 // 1) Каждое имя из <meta name="gimmi-lazy"> собранной страницы есть в папке lazy и соответствует своему разделу.
 // 2) Журнал lazy/manifest.json хранит не больше трёх версий, текущая — первая; все их файлы на месте (вкладка,
 //    открытая до выпуска, получает свои файлы), лишних файлов в папке нет.
+// 4) Код общей загрузки не дополняет при запуске функции из кода кабинета: их там ещё нет, и дополнение молча не
+//    сработало бы (так в 164.3.78 чуть не пропали предупреждения о мошенничестве в переписке).
+// 5) То же для остальных файлов по требованию: их функции не дополняют заранее.
 // 3) Ядро загружает раздел по имени из списка, а без списка — прежним адресом с номером сборки.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -37,4 +40,28 @@ assert(core.includes("meta[name=gimmi-lazy]") && core.includes("'?v=' + build()"
 assert(/<meta name="gimmi-lazy" content="([\w.-]+\.js=[0-9a-f]{10} ?)+">/.test(html), 'список в странице: «имя.js=хэш»');
 const sw = read('sw.js');
 assert(/IMMUTABLE = .*lazy\\\//.test(sw), 'служебный сценарий: файлы lazy — неизменяемые');
+const clean = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '');
+const source = read('index.src.html');
+const cabinet = [...read('build.mjs').match(/const account = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+const common = [...source.matchAll(/<script src="\.\/([\w.-]+\.js)/g)].map(m => m[1]);
+assert(cabinet.length > 10 && !cabinet.some(f => common.includes(f)), 'модуль кабинета подключён и в общей загрузке');
+const code = new Map(common.map(f => [f, clean(read(f))]));
+code.set('index.src.html', clean([...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n')));
+const declared = (text, name) => new RegExp('(?:^|\\n)(?:async )?function ' + name + '\\b').test(text);
+for (const file of cabinet)
+  for (const [, name] of clean(read(file)).matchAll(/^(?:async )?function ([A-Za-z]\w*)/gm)) {
+    if ([...code.values()].some(text => declared(text, name))) continue;
+    for (const [other, text] of code)
+      assert(!new RegExp('typeof ' + name + " === 'function' && !" + name + '|(?:^|[^\\w.])' + name + ' = ').test(text), `${other} дополняет ${name} из ${file}: перенеси модуль в список account в build.mjs`);
+  }
+/* То же для остальных файлов по требованию: так с 13.12.2026 пропадала сводка «Причины закрытия желаний» у владельца.
+   Разделы модерации дополняют панель, когда она уже открыта (installAdmin), — это работает. */
+const LATE = new Set(['adminSectionTabs', 'adminSwitchSection', 'renderAdminPanel']);
+for (const file of cabinet) code.set(file, clean(read(file)));
+for (const [file] of pairs.filter(([f]) => f.endsWith('.js') && f !== 'account-v164.js'))
+  for (const [, name] of clean(read(file)).matchAll(/^(?:async )?function ([A-Za-z]\w*)/gm)) {
+    if (LATE.has(name) || [...code.values()].some(text => declared(text, name))) continue;
+    for (const [other, text] of code)
+      assert(!new RegExp('(?:^|[^\\w.$])' + name + ' = (?:async )?(?:function|\\()|= ' + name + ';').test(text), `${other} дополняет ${name}, но ${file} загружается по требованию: вызови модуль из самого файла`);
+  }
 console.log('lazy_names_v164: все проверки пройдены (' + pairs.length + ' разделов, версий в журнале ' + log.versions.length + ')');

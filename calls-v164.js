@@ -254,6 +254,7 @@
       /* ignore: без хранилища окно показывается один раз за вкладку */
     }
     if (told) return true;
+    if (typeof enterViewV50 === 'function') enterViewV50('call-note:' + id, () => informed(kind, id)); // «назад» ведёт туда, откуда звонили
     modal({
       title: 'Перед первым звонком',
       body: `<div class="consent-v157"><p>При звонке через сайт может использоваться прямое соединение между устройствами. В этом случае собеседнику технически может стать известен IP-адрес твоего устройства.</p>
@@ -408,7 +409,9 @@
     for (const track of call.stream.getAudioTracks()) track.enabled = !call.muted;
     show(call);
   });
-  on('call-cancel', () => closeModal());
+  /* 164.3.79: предупреждение открывается поверх желания или сделки — после него возвращаем туда же. */
+  const back = () => (typeof arrowBackV50 === 'function' ? arrowBackV50() : closeModal());
+  on('call-cancel', () => back());
   on('call-informed', el => {
     told = true;
     try {
@@ -416,8 +419,9 @@
     } catch {
       /* ignore: хранилище недоступно */
     }
-    closeModal();
-    void start(el.dataset.kind, el.dataset.id);
+    const { kind, id } = el.dataset;
+    back();
+    void start(kind, id);
   });
   /* Страницу закрыли во время звонка: собеседник не должен ждать тайм-аута. Обычный запрос браузер вместе со страницей
      отменяет, поэтому последний отправляем с keepalive и с заранее взятым пропуском входа. */

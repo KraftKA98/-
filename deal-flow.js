@@ -52,6 +52,8 @@ function dealFlowMarkup(s) {
 async function openDealFlow(id) {
   if (!requireAuth()) return;
   const actor = user.id;
+  /* 164.3.79: окно сделки — в истории переходов, поэтому «←» из него и из окон поверх него ведёт на шаг назад. */
+  enterViewV50('deal-flow:' + id, () => openDealFlow(id));
   modal({
     title: 'Этапы сделки',
     body: '<section data-workspace-private id="dealFlowPanel" class="loader">Загрузка…</section>'
@@ -110,6 +112,8 @@ async function updateDealFlow(id, step, revision, button) {
       setTimeout(() => openReview(id), 400);
   });
 }
+// 164.3.79 (п. 289): «Рассказать, что пошло не так» — тот же бланк отзыва, но о несостоявшейся сделке.
+gimmiCore.actions.on('review-failed', el => openReview(el.dataset.deal));
 function openDealCancellation(id, revision) {
   modal({
     title: 'Отмена сделки',

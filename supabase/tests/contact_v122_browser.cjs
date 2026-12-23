@@ -8,7 +8,7 @@ const path = require('path'), fs = require('fs');
 const S = require('./stand.cjs'), { admin, q } = S;
 const MODES = { m: { tag: 'телефон 390', pre: 'm', port: 8910 }, s: { tag: 'телефон 320', pre: 's', port: 8911, context: { viewport: { width: 320, height: 568 } } }, l: { tag: 'телефон 430', pre: 'l', port: 8912, context: { viewport: { width: 430, height: 932 } } }, d: { tag: 'компьютер', pre: 'd', port: 8913, desktop: true } };
 const mode = MODES[process.env.MODE || 'm']; if (!mode) throw Error('MODE: m | s | l | d');
-const PORT = mode.port, BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
+const PORT = Number(process.env.PORT || mode.port), BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
 const ONLY = (process.env.ONLY || '1,2,3,4,5').split(',');
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let passed = 0, failed = 0;
@@ -47,6 +47,10 @@ const openDeal = async (page, id) => { await view(page, 'openDealFlow', id); awa
 /* Кнопка «Связаться»: первая видимая в открытом окне (или на странице) с нужной карточкой. */
 const trigger = (page, key, scope = M) => page.locator(`${scope} ${T}[data-contact-v122^="${key}"]:visible`).first();
 const openMenu = async (page, key, scope = M) => {
+  if (scope === M && key.startsWith('offer:') && !await trigger(page, key, scope).count()) { // «Комната сделки» (161): карточка в листе
+    await S.showOffer(page, key.slice(6));
+  }
+  if (scope === M && !await trigger(page, key, scope).count()) { await page.evaluate(k => { for (let d = document.querySelector('.overlay.show .modal [data-contact-v122^="' + k + '"]')?.closest('details:not([open])'); d; d = d.parentElement.closest('details:not([open])')) d.open = true; }, key); /* кнопка — в меню «⋯» */ await page.waitForTimeout(300); }
   const button = trigger(page, key, scope); await button.scrollIntoViewIfNeeded().catch(() => {}); await button.click({ timeout: 8000 });
   await until(page, () => { const m = document.querySelector('.contact-pop-v122 [role=menu]'); return m && !m.hasAttribute('aria-busy') && m.querySelector('[role=menuitem]'); });
   await page.waitForTimeout(200);
@@ -149,23 +153,28 @@ async function pair(browser) {
   console.log('  — звонок через сайт и управление активным звонком');
   calm(); endCalls(); forgetCalls(buyer);
   await openMenu(b, 'offer:' + A.offer);
-  await act(b, 'call', 3500);
+  const from = await b.evaluate(() => viewCurrentV50?.key);
+  await act(b, 'call', 800);
+  /* 158: перед первым звонком — предупреждение, что собеседнику может стать известен IP-адрес. */
+  check('перед первым звонком — предупреждение об IP-адресе и согласие', /Перед первым звонком/.test(await modalText(b)) && /IP-адрес/.test(await modalText(b)), await modalText(b));
+  await b.locator(`${M} [data-action="call-informed"]`).click({ timeout: 8000 }); await b.waitForTimeout(2500);
   const ringing = await until(b, () => /Вызываем|Соединяем/.test(document.getElementById('callPanelV38')?.innerText || ''), null, 12000);
   check('«Позвонить через сайт» начинает звонок: панель звонка открыта, на сервере один вызов по этой переписке', ringing && count('hochu_calls_private.calls', `caller_id = ${q(buyer.id)} and callee_id = ${q(seller.id)} and kind = 'offer' and context_id = ${q(A.offer)} and state = 'ringing'`) === 1 && await b.locator(POP).count() === 0, [await b.evaluate(() => document.getElementById('callPanelV38')?.innerText || document.getElementById('toast')?.innerText), B.errors.slice(-3)]);
   await shot(b, '04-call-panel');
+  check('после предупреждения открыто то же окно, из которого звонили', await until(b, k => document.getElementById('overlay').classList.contains('show') && viewCurrentV50?.key === k, from, 9000), [from, await b.evaluate(() => viewCurrentV50?.key)]);
   if (ringing) {
     await openMenu(b, 'offer:' + A.offer);
     check('во время звонка меню объясняет, что линия занята, и предлагает показать текущий звонок', !await can(b, 'call') && /уже в звонке/.test(await row(b, 'call')) && await b.locator(`${POP} [data-contact-step-v122="panel"]`).count() === 1 && await can(b, 'message'), await menuText(b));
     await closeMenu(b);
-    const incoming = await until(s, () => /Входящий аудиозвонок/.test(document.getElementById('callPanelV38')?.innerText || ''), null, 14000);
+    const incoming = await until(s, () => /Входящий звонок/.test(document.getElementById('callPanelV38')?.innerText || ''), null, 14000);
     check('собеседник видит входящий звонок с кнопками «Принять» и «Отклонить»', incoming && await s.locator('#callPanelV38 button', { hasText: 'Принять' }).count() === 1 && await s.locator('#callPanelV38 button', { hasText: 'Отклонить' }).count() === 1, await s.evaluate(() => document.getElementById('callPanelV38')?.innerText));
     if (incoming) {
       await s.locator('#callPanelV38 button', { hasText: 'Принять' }).click();
       const talking = await until(b, () => /Разговор/.test(document.getElementById('callPanelV38')?.innerText || ''), null, 20000);
       check('после «Принять» звонок соединяется у обоих (микрофон имитируется браузером)', talking && await until(s, () => /Разговор/.test(document.getElementById('callPanelV38')?.innerText || ''), null, 8000), [await b.evaluate(() => document.getElementById('callPanelV38')?.innerText), await s.evaluate(() => document.getElementById('callPanelV38')?.innerText || document.getElementById('toast')?.innerText)]);
-      const mute = b.locator('#callMuteV38');
+      const mute = b.locator('#callPanelV38 [data-action="call-mute"]');
       if (await mute.count()) { await mute.click(); await b.waitForTimeout(300); }
-      check('управление активным звонком сохранено: микрофон выключается кнопкой панели', await b.evaluate(() => document.getElementById('callMuteV38')?.getAttribute('aria-pressed')) === 'true');
+      check('управление активным звонком сохранено: микрофон выключается кнопкой панели', await b.evaluate(() => document.querySelector('#callPanelV38 [data-action="call-mute"]')?.getAttribute('aria-pressed')) === 'true');
       await b.locator('#callPanelV38 button', { hasText: 'Завершить' }).click(); await b.waitForTimeout(1500);
       check('«Завершить» закрывает панель и завершает вызов на сервере', await b.locator('#callPanelV38').count() === 0 && count('hochu_calls_private.calls', `caller_id = ${q(buyer.id)} and state in ('ringing', 'accepted')`) === 0);
       await until(s, () => !document.getElementById('callPanelV38'), null, 9000);
@@ -180,9 +189,10 @@ async function pair(browser) {
   await openWish(s, W);
   info = await s.evaluate(() => ({ contact: [...document.querySelectorAll('.overlay.show .request-actions-v49 [data-contact-v122]')].map(e => e.innerText.trim() + '|' + e.dataset.contactV122.split(':')[0] + '|' + (e.getAttribute('aria-label') || '')), old: /Чат с покупателем/.test(document.querySelector('.overlay.show .request-actions-v49')?.innerText || '') }));
   check('в карточке желания у продавца «Чат с покупателем» стал кнопкой «Связаться»', info.contact.length === 1 && /^Связаться\|request\|Связаться с покупателем$/.test(info.contact[0]) && !info.old, info);
-  await openMenu(s, 'request:' + W);
-  check('продавец с предложением: меню ведёт в его переписку, нового диалога не предлагает', await can(s, 'message') && !/новый личный диалог/.test(await menuText(s)) && (await menuText(s)).includes('Тест ' + buyer.name), await menuText(s));
-  await act(s, 'message', 1800);
+  /* Главный шаг у продавца — «Открыть переписку»: вторая такая же кнопка ниже скрыта (screens-v159.css). */
+  const step1 = s.locator(`${M} .next-step-v58 [data-state-action-v121^="chat:"]`).first();
+  check('пока главный шаг — «Открыть переписку», кнопка «Связаться» его не повторяет', await step1.isVisible() && !await trigger(s, 'request:' + W).count());
+  await step1.click(); await s.waitForTimeout(1800);
   check('связь с покупателем из желания открывает существующую переписку по предложению, личный чат не создаётся', await s.locator(`${M} #chatMessages[data-offer-id="${O}"]`).count() === 1 && chats(seller, buyer) === 0 && /Есть ли гарантия/.test(await modalText(s)));
   await openDeal(s, A.deal);
   await openMenu(s, 'offer:' + A.offer);
@@ -203,7 +213,7 @@ async function pair(browser) {
   check('в шапке личного чата — кнопка «Связаться» этого диалога', info.head === 'chat:' + chat && info.old === 0, info);
   check('окно личного чата с кнопкой «Связаться» в шапке не шире экрана', await modalFit(s), await s.evaluate(() => { const m = document.querySelector('.overlay.show .modal'); return [m.scrollWidth, m.clientWidth]; }));
   await openMenu(s, 'chat:' + chat);
-  check('в личном чате: звонок доступен участнику, телефон покупателя не указан', await can(s, 'call') && await can(s, 'message') && /не указал номер/.test(await row(s, 'phone')) && fitOk(await fits(s)), [await menuText(s), await fits(s)]);
+  check('в личном чате: звонок доступен участнику; телефон — только после ответа собеседника (158)', await can(s, 'call') && await can(s, 'message') && /Номер откроется, когда собеседник ответит тебе/.test(await row(s, 'phone')) && fitOk(await fits(s)), [await menuText(s), await fits(s)]);
   await closeMenu(s);
   await s.locator(`${M} .back-arrow-v50`).click(); await s.waitForTimeout(1500);
   await openMenu(s, 'user:' + buyer.id);
@@ -214,7 +224,7 @@ async function pair(browser) {
   info = await b.evaluate(() => [...document.querySelectorAll('.overlay.show .seller-actions-v46 [data-contact-v122]')].map(e => e.innerText.trim() + '|' + e.dataset.contactV122.split(':')[0]));
   check('в профиле продавца значок «Написать пользователю» стал кнопкой «Связаться»', info.length === 1 && /^Связаться\|user$/.test(info[0]), info);
   await openMenu(b, 'user:' + seller.id);
-  check('покупатель из профиля продавца: тот же диалог, открытый номер можно запросить, но на странице его нет', await can(b, 'message') && await can(b, 'phone') && (await numberSeen(b)).html === 0 && fitOk(await fits(b)), [await menuText(b), await fits(b)]);
+  check('покупатель из профиля продавца: тот же диалог; номер — только после ответа собеседника, на странице его нет', await can(b, 'message') && !await can(b, 'phone') && /Номер откроется, когда собеседник ответит тебе/.test(await row(b, 'phone')) && (await numberSeen(b)).html === 0 && fitOk(await fits(b)), [await menuText(b), await fits(b)]);
   await shot(b, '06-seller-profile-menu');
   await act(b, 'message', 1800);
   check('связь с продавцом из профиля открывает существующий личный чат пары', chats(seller, buyer) === 1 && await b.locator(`${M} #directMessagesV237[data-chat-id="${chat}"]`).count() === 1);
@@ -264,12 +274,12 @@ async function guest(browser) {
   check('гость видит в карточке желания кнопку «Связаться»', info.length === 1 && /^Связаться/.test(info[0]), info);
   await openMenu(g, 'request:' + W);
   let text = await menuText(g);
-  check('гостю меню предлагает вход: написать и позвонить через сайт, телефона нет', /Войдите, чтобы написать или позвонить/.test(text) && await g.locator(`${POP} [data-contact-guest-v122]`).count() === 2 && !/по телефону/.test(text) && fitOk(await fits(g)), [text, await fits(g)]);
+  check('гостю меню предлагает вход: написать и позвонить через сайт, телефона нет', /Войди, чтобы написать или позвонить/.test(text) && await g.locator(`${POP} [data-contact-guest-v122]`).count() === 2 && !/по телефону/.test(text) && fitOk(await fits(g)), [text, await fits(g)]);
   check('для гостя сервер о способах связи не запрашивается', !G.log.includes('RPC gimi_contact_v122') && !G.log.includes('RPC hochu_phone_v39'));
   await shot(g, '07-guest-menu');
   await g.locator(`${POP} [data-contact-guest-v122="message"]`).click(); await g.waitForTimeout(900);
   text = await modalText(g);
-  check('выбор действия открывает вход с пояснением о возвращении', /Войдите, чтобы написать пользователю/.test(text) && /После входа вернём вас к этой карточке/.test(text) && await g.locator('.overlay.show input[name=email]').count() === 1, text);
+  check('выбор действия открывает вход с пояснением о возвращении', /Войди, чтобы написать пользователю/.test(text) && /После входа вернём тебя к этой карточке/.test(text) && await g.locator('.overlay.show input[name=email]').count() === 1, text);
   await shot(g, '08-guest-auth');
   await login(g, first);
   const back = await until(g, id => !!document.querySelector(`.overlay.show #directMessagesV237`) && typeof user !== 'undefined' && user?.id === id, first.id, 25000);
@@ -283,12 +293,12 @@ async function guest(browser) {
   await view(g, 'showSeller', seller.id); await g.waitForTimeout(1800);
   await openMenu(g, 'user:' + seller.id);
   await g.locator(`${POP} [data-contact-guest-v122="call"]`).click(); await g.waitForTimeout(900);
-  check('для звонка вход объясняет то же возвращение', /Войдите, чтобы позвонить пользователю через сайт/.test(await modalText(g)), await modalText(g));
+  check('для звонка вход объясняет то же возвращение', /Войди, чтобы позвонить пользователю через сайт/.test(await modalText(g)), await modalText(g));
   const callsBefore = count('hochu_calls_private.calls');
   await login(g, second);
   const again = await until(g, id => !!document.querySelector('.contact-pop-v122 [role=menuitem]') && !document.querySelector('.contact-pop-v122 [aria-busy]') && typeof user !== 'undefined' && user?.id === id, second.id, 25000);
   text = await menuText(g);
-  check('после входа открыты тот же профиль и то же меню; звонок сам не начинается', again && (await modalText(g)).includes('Тест ' + seller.name) && /Вы вошли/.test(text) && count('hochu_calls_private.calls') === callsBefore && chats(second, seller) === 0 && await g.locator('#callPanelV38').count() === 0, [text, await modalText(g)]);
+  check('после входа открыты тот же профиль и то же меню; звонок сам не начинается', again && (await modalText(g)).includes('Тест ' + seller.name) && /Ты вошёл|Ты вош|Вход выполнен/.test(text) && count('hochu_calls_private.calls') === callsBefore && chats(second, seller) === 0 && await g.locator('#callPanelV38').count() === 0, [text, await modalText(g)]);
   check('фокус после возвращения стоит в меню на выбранном способе', await g.evaluate(() => !!document.activeElement?.closest('.contact-pop-v122') && /Позвонить через сайт/.test(document.activeElement.innerText || '')), await g.evaluate(() => document.activeElement?.outerHTML.slice(0, 200)));
   check('меню после возвращения помещается', fitOk(await fits(g)), await fits(g));
   await shot(g, '09-guest-return-call');
@@ -301,7 +311,7 @@ async function guest(browser) {
   await openWish(r, W);
   await openMenu(r, 'request:' + W);
   await r.locator(`${POP} [data-contact-guest-v122="message"]`).click(); await r.waitForTimeout(900);
-  check('в окне входа сказано, что ссылку из письма нужно открыть в этом же браузере', /откройте ссылку из письма в этом же браузере/.test(await modalText(r)), await modalText(r));
+  check('в окне входа сказано, что ссылку из письма нужно открыть в этом же браузере', /открой ссылку из письма в этом же браузере/.test(await modalText(r)), await modalText(r));
   const kept = await r.evaluate(() => JSON.parse(localStorage.getItem('gimi_contact_return_v122') || 'null'));
   check('на устройстве запомнены только карточка и действие — без личных данных', kept && kept.kind === 'request' && kept.id === W && kept.act === 'message' && Object.keys(kept).sort().join() === 'act,at,id,kind,view', kept);
   /* Ссылка из письма открывается новой вкладкой того же браузера уже с сессией. */
@@ -493,7 +503,8 @@ async function access(browser) {
   await b.keyboard.press('ArrowDown'); await ready(); await b.waitForTimeout(250);
   check('стрелка вниз на кнопке открывает меню', await b.locator(POP).count() === 1);
   await b.keyboard.press('ArrowDown'); await b.keyboard.press('Space'); await b.waitForTimeout(2500);
-  const started = await until(b, () => !!document.getElementById('callPanelV38') || /микрофон|соединени|звонк/i.test(document.getElementById('toast')?.innerText || ''), null, 6000);
+  /* первый звонок в этом браузере начинается с предупреждения об IP-адресе (158) */
+  const started = await until(b, () => !!document.getElementById('callPanelV38') || !!document.querySelector('.overlay.show [data-action="call-informed"]') || /микрофон|соединени|звонк/i.test(document.getElementById('toast')?.innerText || ''), null, 6000);
   check('пробел на пункте меню выполняет действие (звонок через сайт начат с клавиатуры)', await b.locator(POP).count() === 0 && started, await b.evaluate(() => document.getElementById('toast')?.innerText));
   await b.evaluate(() => { if (typeof finishCallV38 === 'function') finishCallV38('end'); }); await b.waitForTimeout(800); endCalls(); calm();
 

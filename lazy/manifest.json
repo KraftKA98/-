@@ -2,25 +2,25 @@
  "comment": "Создаётся build.mjs: файлы разделов трёх последних версий.",
  "versions": [
   {
-   "version": "164.3.78",
+   "version": "164.3.79",
    "files": [
     "lazy/account-v153-0ec5e67733.js",
-    "lazy/admin-tools-v138-c569afd88c.js",
+    "lazy/admin-tools-v138-d7191e1a09.js",
     "lazy/alice-v146-79acb880d1.js",
     "lazy/biz-integrations-v151-372b35958b.js",
     "lazy/biz-partners-v151-4567348bd4.js",
-    "lazy/calls-v164-a7cefa77fc.js",
+    "lazy/calls-v164-5612fe56ba.js",
     "lazy/car-model-data-cad903b22c.js",
     "lazy/catalog-feed-v152-7c0306f534.js",
     "lazy/cities-data-8f0636920c.js",
-    "lazy/control-v156-924ca506a6.js",
+    "lazy/control-v156-3b69058878.js",
     "lazy/corp-screens-v164-1985e25da3.js",
     "lazy/demand-page-v151-9ce798129d.js",
     "lazy/docs-v164-d79900264f.js",
     "lazy/ideas-v126-bcac6c8455.js",
     "lazy/lots-v153-927cbd9ec1.js",
     "lazy/market-v156-51f1c23fc9.js",
-    "lazy/meet-v101-2cc1ba480e.js",
+    "lazy/meet-v101-213c98203d.js",
     "lazy/multireply-v125-f364ca72d5.js",
     "lazy/ops-admin-v151-72cbf9aa89.js",
     "lazy/phone-model-data-969a1bfb8b.js",
@@ -28,8 +28,8 @@
     "lazy/qrcode-generator-1.4.4-8a2a7d05ec.js",
     "lazy/reach-v164-c4721d8b76.js",
     "lazy/reports-v158-220f3f44a6.js",
-    "lazy/review-reply-v164-099da9ebc0.js",
-    "lazy/safety-admin-v151-6c2c778ba7.js",
+    "lazy/review-reply-v164-9bf9357fad.js",
+    "lazy/safety-admin-v151-507df83e8c.js",
     "lazy/seller-screens-v153-66fef9c360.js",
     "lazy/seller-start-v158-b10d7490e3.js",
     "lazy/seller-tools-17010420b7.js",
@@ -42,7 +42,7 @@
     "lazy/team-screens-v164-34adf7b4bb.js",
     "lazy/voice-parse-v151-9bffb6cf00.js",
     "lazy/wish-voice-core-v151-6df918c2cc.js",
-    "lazy/account-v164-02cbeb9c23.js"
+    "lazy/account-v164-3d479dc93c.js"
    ]
   },
   {

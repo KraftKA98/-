@@ -446,7 +446,7 @@
     } catch (error) {
       if (!current(stamp) || !host?.isConnected) return;
       const gone = error?.code === '42501';
-      host.innerHTML = `<p class="notice" role="alert">${safe(unavailable ? 'Серверное обновление ещё не установлено. Напиши в поддержку из профиля.' : gone ? 'Сделка недоступна: помощь по ней могут запросить её участники и назначенный сотрудник магазина.' : reason(error))}</p>${gone || unavailable ? '' : '<button class="btn block" type="button" data-help-retry>Повторить</button>'}<button class="btn ghost block" type="button" data-help-back>Назад</button>`;
+      host.innerHTML = `<p class="notice" role="alert">${safe(unavailable ? 'Сайт сейчас обновляется. Попробуй через несколько минут или напиши в поддержку из профиля.' : gone ? 'Сделка недоступна: помощь по ней могут запросить её участники и назначенный сотрудник магазина.' : reason(error))}</p>${gone || unavailable ? '' : '<button class="btn block" type="button" data-help-retry>Повторить</button>'}<button class="btn ghost block" type="button" data-help-back>Назад</button>`;
       bindBack(host);
       host.querySelector('[data-help-retry]')?.addEventListener('click', () => openHelp(id));
       if (unavailable) fallBack();

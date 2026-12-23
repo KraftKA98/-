@@ -8,7 +8,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 export PGHOST=${PGHOST:-127.0.0.1} PGPORT=${PGPORT:-54329} PGUSER=${PGUSER:-postgres}
-DB=${STAND_DB:-gimi_ci}
+DB=${STAND_DB:-gimi_ci} SHARD=${SHARD:-}
 FAILED=()
 list() { node scripts/ci/tests-manifest-v157.mjs list "$1"; }
 step() { local name=$1; shift; echo "::group::$name"; if "$@"; then echo "ok: $name"; else echo "FAIL: $name"; FAILED+=("$name"); fi; echo "::endgroup::"; }
@@ -48,14 +48,18 @@ browser_retry() { local t=$1 port=$2; shift 2
   echo "повтор: $t"; browser_once "$t" "$((port+500))" "$@" || return 1
   FLAKY+=("$t"); echo "$t" >> flaky-tests.txt; }
 browser() {
-  local port=8790
+  # SHARD=<часть>/<всего> — только каждый N-й тест списка (в GitHub части идут одновременно); без SHARD — весь список.
+  local port=8790 n=0 part=${SHARD%%/*} parts=${SHARD##*/}
+  : "${part:=1}" "${parts:=1}"
   : > flaky-tests.txt
   for t in $(list ci_browser); do
-    port=$((port+1))
+    port=$((port+1)) n=$((n+1))
+    [ $(( (n-1) % parts + 1 )) -eq "$part" ] || continue
     # Каждый тест — на чистой базе, чтобы тесты не влияли друг на друга.
     step "browser $t" browser_retry "$t" $port
   done
   # ГИММИ 156 (AUD-009): политика безопасности содержимого в строгом режиме — вход, фото, чат, «Идём вместе».
+  [ "$part" -eq "$parts" ] &&
   step "browser csp_v116_browser.cjs (CSP enforce)" browser_retry csp_v116_browser.cjs 8161 STAND_CSP=enforce
   if [ ${#FLAKY[@]} -gt 0 ]; then echo; echo "Нестабильные тесты (прошли со второй попытки):"; printf ' - %s\n' "${FLAKY[@]}"; fi
 }

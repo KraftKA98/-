@@ -1154,7 +1154,7 @@
           input &&
           document.getElementById('chatMessages')?.dataset.offerId === id &&
           !infoOf(offer).declared &&
-          /^Здравствуйте! Подскажи, пожалуйста, /.test(input.value) &&
+          /^Здравствуйте! Подскажите?, пожалуйста, /.test(input.value) &&
           !/за что указана цена/.test(input.value)
         ) {
           const ask = 'за что указана цена — за штуку, комплект, час или всю работу';
@@ -1260,6 +1260,9 @@
     const brief = card.querySelector(':scope > .offer-brief-v59');
     if (!brief) return;
     const cells = [...brief.children];
+    /* 164.3.79: в своём предложении продавцу не предлагаем «спросить продавца» и не прячем кнопку «Указать наличие». */
+    const offer = (typeof offers !== 'undefined' ? offers : []).find(o => o.id === card.dataset.offerId),
+      own = !!offer && typeof user !== 'undefined' && offer.seller_id === user?.id;
     const found = [
       ['за что цена', brief.querySelector('small.unit-v122[data-unit-v122="unknown"]')],
       [
@@ -1277,7 +1280,7 @@
         )
       ],
       ['наличие', card.querySelector(':scope > .avail-v119[data-state="unknown"]')]
-    ].filter(([, el]) => el);
+    ].filter(([, el]) => el && !own);
     const keep = new Set(found.length >= 2 ? found.map(([, el]) => el) : []);
     const rating = card.querySelector(':scope > [data-offer-rating]');
     if (

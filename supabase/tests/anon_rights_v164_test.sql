@@ -2,13 +2,15 @@
 -- Новая функция для гостя добавляется сюда осознанно, вместе с объяснением в миграции.
 -- 164.3.71 (п. 091): gimmi_wish_attributes — разбор переданного текста, из базы не читает; нужна гостевому каталогу.
 -- 164.3.31 (п. 137): gimmi_request_owner (гостю всегда null) и gimmi_request_file_readable (правило фото желаний).
+-- 164.3.79 (п. 256): gimmi_invite_open — отметка по коду ссылки «приглашение открыли», ничего не возвращает.
+-- Назначение каждой функции — docs/guest-functions.md.
 -- 164.3.76 (п. 272): gimmi_step — плюс один к суммам шагов за день, без пользователя и адреса.
 do $$
 declare allowed constant text[] := array[
     'gimi_account_v149', 'gimi_budget_hint_v143', 'gimi_catalog_v138', 'gimi_corp_list_v145', 'gimi_corp_settings_v145', 'gimi_crowd_delivery_v117',
     'gimi_ideas_v126', 'gimi_launch_v62', 'gimi_meet_cities_v101', 'gimi_meet_feed_v101', 'gimi_meet_get_v101', 'gimi_product_match_v138',
     'gimi_same_counts_v108', 'gimi_trust_stats_v142', 'gimi_verified_sellers_v140', 'gimi_wish_view_v143', 'gimmi_catalog_v152', 'gimmi_due_v149', 'gimmi_similar_wishes',
-    'gimmi_flags_v156', 'gimmi_heartbeat_v158', 'gimmi_home_bootstrap_v156', 'gimmi_mail_v157', 'gimmi_match_v149', 'gimmi_offer_counts_v158',
+    'gimmi_flags_v156', 'gimmi_heartbeat_v158', 'gimmi_home_bootstrap_v156', 'gimmi_invite_open', 'gimmi_mail_v157', 'gimmi_match_v149', 'gimmi_offer_counts_v158',
     'gimmi_priority_v153', 'gimmi_public_profile_v157', 'gimmi_request_file_readable', 'gimmi_request_owner', 'gimmi_seo_hidden_v157', 'gimmi_session', 'gimmi_step', 'gimmi_tradein_v157', 'gimmi_trust_many_v151',
     'gimmi_trust_v151', 'gimmi_visit_v156', 'gimmi_vitals', 'gimmi_wish_attributes', 'gimmi_words_v149', 'hochu_auction_feed_v245', 'hochu_crowd_v43', 'hochu_delete_status_v31',
     'hochu_guidance_v32', 'hochu_is_admin', 'hochu_questions_v249', 'hochu_request_clock_v248', 'hochu_seller_reputation_v18', 'hochu_shop_v26',

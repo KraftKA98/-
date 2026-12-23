@@ -5,7 +5,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const S = require('./stand.cjs'), { admin, q } = S;
-const PORT = 8310, BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
+const PORT = Number(process.env.PORT || 8310), BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
 const ONLY = (process.env.ONLY || '1,2,3,4').split(',');
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let passed = 0, failed = 0;
@@ -100,18 +100,18 @@ async function flow(browser, mode) {
   text = await blockText(u, FORM);
   const stageLabel = await u.evaluate(() => dealStageLabels.selected || 'selected');
   check(`${tag}: открытие формы ничего не отправляет в поддержку`, tickets(buyer) === before && dealTickets(buyer, A.deal) === 0 && sent.every(a => a.p_action !== 'create'), sent.map(a => a.p_action));
-  check(`${tag}: в форму подставлены номер сделки, название, этап, роль и версия сайта`, text.includes('№ ' + A.ref) && text.includes(A.title) && text.includes(stageLabel) && /Ваша роль \/ покупатель/.test(text) && /Версия сайта \/ .*сборка [0-9a-f]{10}/.test(text), text);
+  check(`${tag}: в форму подставлены номер сделки, название, этап, роль и версия сайта`, text.includes('№ ' + A.ref) && text.includes(A.title) && text.includes(stageLabel) && /Твоя роль \/ покупатель/.test(text) && /Версия сайта \/ .*сборка [0-9a-f]{10}/.test(text), text);
   check(`${tag}: форма честно говорит, что переписка, документы, телефон и платёжные сведения не прикладываются`, /Переписка, документы, телефон и платёжные сведения не прикладываются/.test(text));
   const options = await u.locator(`${FORM} [name=topic] option`).allInnerTexts();
   check(`${tag}: шесть тем на выбор и поле описания`, JSON.stringify(options.slice(1)) === JSON.stringify(TOPICS) && options.length === 7 && await u.locator(`${FORM} textarea[name=body]`).count() === 1 && await u.locator(`${FORM} [type=submit]`).innerText() === 'Отправить обращение', options);
   check(`${tag}: форма помещается по ширине`, fitOk(await fits(u)), await fits(u));
   await shot(u, `${pre}-02-form`);
   await press(u, `${FORM} [type=submit]`, 400);
-  check(`${tag}: без темы форма не отправляется и объясняет почему`, /Выберите тему обращения/.test(await blockText(u, FORM)) && tickets(buyer) === before && sent.every(a => a.p_action !== 'create'), await blockText(u, FORM));
+  check(`${tag}: без темы форма не отправляется и объясняет почему`, /Выбери тему обращения/.test(await blockText(u, FORM)) && tickets(buyer) === before && sent.every(a => a.p_action !== 'create'), await blockText(u, FORM));
   await fill(u, 'delivery', 'коротко');
   await press(u, `${FORM} [type=submit]`, 400);
   const marks = (await u.locator(`${FORM} .field-error-v54`).allInnerTexts()).filter(Boolean);
-  check(`${tag}: слишком короткое описание не отправляется, замечание про тему снято`, JSON.stringify(marks) === '["Опишите, что произошло: не меньше 10 символов"]' && tickets(buyer) === before && sent.every(a => a.p_action !== 'create'), marks);
+  check(`${tag}: слишком короткое описание не отправляется, замечание про тему снято`, JSON.stringify(marks) === '["Опиши, что произошло: не меньше 10 символов"]' && tickets(buyer) === before && sent.every(a => a.p_action !== 'create'), marks);
   await fill(u, '', LONG);
   check(`${tag}: длинный текст без пробелов не растягивает форму`, fitOk(await fits(u)), await fits(u));
 
@@ -138,7 +138,7 @@ async function flow(browser, mode) {
   check(`${tag}: страница передаёт только сделку, тему, текст, версию и метку повтора — без названия, этапа и роли`, !!create && JSON.stringify(Object.keys(create.p_data).sort()) === '["body","deal_id","id","site_version","topic"]' && create.p_data.deal_id === A.deal, create);
   check(`${tag}: к обращению приложен только текст пользователя — без переписки, условий, цены и контактов`, one(`select body from hochu_service_private.replies where ticket_id = ${q(t1)}`) === LONG && !/65000|гарантия год|@test\.local|\+7/.test(text));
   text = await blockText(u, CARD);
-  check(`${tag}: в обращении видны сделка, тема, роль, этап и версия сайта`, /Обращение по сделке/.test(text) && text.includes('№ ' + A.ref) && text.includes(A.title) && /Тема \/ Доставка или получение/.test(text) && /Ваша роль \/ покупатель/.test(text) && text.includes('Этап при обращении / ' + stageLabel) && /Версия сайта \/ .*сборка/.test(text) && /Открыть сделку/.test(text), text);
+  check(`${tag}: в обращении видны сделка, тема, роль, этап и версия сайта`, /Обращение по сделке/.test(text) && text.includes('№ ' + A.ref) && text.includes(A.title) && /Тема \/ Доставка или получение/.test(text) && /Твоя роль \/ покупатель/.test(text) && text.includes('Этап при обращении / ' + stageLabel) && /Версия сайта \/ .*сборка/.test(text) && /Открыть сделку/.test(text), text);
   check(`${tag}: тема обращения в очереди — «Сделка №… · тема», статус «Новое», номер в прежнем виде`, (await modalText(u)).includes(`Сделка ${A.ref} · Доставка или получение`) && /ГИММИ-\d{5}/.test(num1) && one(`select status || '|' || category from hochu_service_private.tickets where id = ${q(t1)}`) === 'new|deal');
   check(`${tag}: обращение со сведениями о сделке помещается по ширине`, fitOk(await fits(u)), await fits(u));
   check(`${tag}: черновик после отправки удалён с устройства`, await u.evaluate(([uid, deal]) => localStorage.getItem('gimi_deal_help_v123:' + uid + ':' + deal) === null, [buyer.id, A.deal]));
@@ -239,7 +239,7 @@ async function flow(browser, mode) {
   check(`${tag}: продавец видит свой блок помощи; чужое обращение покупателя ему не показывается`, await o.locator(`${slotOf(A.deal)} [data-help-act=open]`).count() === 1 && !text.includes('ГИММИ-') && await o.locator(`${M} #dealFlowPanel [data-team-v120]`).count() === 1, text);
   await openForm(o, A.deal);
   text = await blockText(o, FORM);
-  check(`${tag}: продавцу в форму подставлена роль «продавец»`, /Ваша роль \/ продавец/.test(text) && text.includes('№ ' + A.ref) && await o.locator(`${FORM} form`).count() === 1 && tickets(owner) === 0, text);
+  check(`${tag}: продавцу в форму подставлена роль «продавец»`, /Твоя роль \/ продавец/.test(text) && text.includes('№ ' + A.ref) && await o.locator(`${FORM} form`).count() === 1 && tickets(owner) === 0, text);
   check(`${tag}: обращение покупателя продавцу недоступно и напрямую`, /Обращение недоступно/.test(support(owner, 'ticket_get', { id: t1 }).error || '') && JSON.stringify(help(owner, 'ticket', { id: t1 })) === '{"deal":null}');
   await backArrow(o);
   check(`${tag}: «Назад» из формы возвращает продавца в сделку`, await o.locator(`${M} #dealFlowPanel`).count() === 1 && tickets(owner) === 0, await modalText(o));
@@ -254,13 +254,13 @@ async function flow(browser, mode) {
   await shot(e, `${pre}-10-employee-block`, slotOf(A.deal));
   await openForm(e, A.deal);
   text = await blockText(e, FORM);
-  check(`${tag}: сотруднику подставлена роль «сотрудник магазина» с названием магазина`, text.includes(`Ваша роль / сотрудник магазина «${shopName}»`) && text.includes('№ ' + A.ref), text);
+  check(`${tag}: сотруднику подставлена роль «сотрудник магазина» с названием магазина`, text.includes(`Твоя роль / сотрудник магазина «${shopName}»`) && text.includes('№ ' + A.ref), text);
   await fill(e, 'person', 'Покупатель не выходит на связь третий день.');
   calm();
   await press(e, `${FORM} [type=submit]`, 400);
   await e.waitForSelector(CARD, { timeout: 12000 }).catch(() => {}); await e.waitForTimeout(400);
   const tE = lastTicket(anna, A.deal);
-  check(`${tag}: сотрудник отправил обращение по назначенной сделке`, !!tE && one(`select role || '|' || shop_name from gimi_v123_private.deal_tickets where ticket_id = ${q(tE)}`) === `employee|${shopName}` && (await blockText(e, CARD)).includes(`Ваша роль / сотрудник магазина «${shopName}»`), await modalText(e));
+  check(`${tag}: сотрудник отправил обращение по назначенной сделке`, !!tE && one(`select role || '|' || shop_name from gimi_v123_private.deal_tickets where ticket_id = ${q(tE)}`) === `employee|${shopName}` && (await blockText(e, CARD)).includes(`Твоя роль / сотрудник магазина «${shopName}»`), await modalText(e));
   await backArrow(e, 2400);
   await e.waitForSelector(`${M} [data-team-deal-v120] [data-deal-help-v123] [data-help-act]`, { timeout: 12000 }).catch(() => {});
   text = await blockText(e, slotOf(A.deal));
@@ -301,9 +301,9 @@ async function flow(browser, mode) {
   const direct = await x.evaluate(async ([deal, ticket]) => { const out = []; for (const [action, data] of [['state', { deal_id: deal }], ['create', { deal_id: deal, id: crypto.randomUUID(), topic: 'other', body: 'Прямой вызов без участия в сделке.' }], ['ticket', { id: ticket }], ['labels', { ids: [ticket] }]]) { const { data: r, error } = await db.rpc('gimi_deal_help_v123', { p_action: action, p_data: data }); out.push(error ? 'error:' + error.message : JSON.stringify(r)); } return out; }, [A.deal, t1]);
   check(`${tag}: прямые вызовы постороннего: сделка недоступна, обращение не создано, чужое обращение и подписи пусты`, /Сделка недоступна/.test(direct[0]) && /Сделка недоступна/.test(direct[1]) && direct[2] === '{"deal":null}' && direct[3] === '{"items":[]}' && tickets(stranger) === 0, direct);
   const G = await S.openBrowser(browser, { desktop, origin: ORIGIN, context }), g = await G.open();
-  await g.evaluate(id => gimiDealHelpV123.open(id), A.deal); await g.waitForTimeout(1200);
+  const guestModule = await g.evaluate(() => typeof gimiDealHelpV123); /* 164.3.78: код кабинета гость не скачивает */
   const guestDirect = await g.evaluate(async deal => { const { data, error } = await db.rpc('gimi_deal_help_v123', { p_action: 'state', p_data: { deal_id: deal } }); return error ? 'error:' + error.message : JSON.stringify(data); }, A.deal);
-  check(`${tag}: гостю форма не открывается — предлагается войти; прямой вызов отклонён`, await g.locator(FORM).count() === 0 && /^error:/.test(guestDirect) && !guestDirect.includes(A.ref), [await modalText(g), guestDirect]);
+  check(`${tag}: у гостя формы нет и её код не загружен; прямой вызов отклонён`, guestModule === 'undefined' && await g.locator(FORM).count() === 0 && /^error:/.test(guestDirect) && !guestDirect.includes(A.ref), [await modalText(g), guestDirect]);
 
   check(`${tag}: ошибок страницы нет`, [U, P, O, E, N, X, G].every(st => pageErrs(st).length === 0), [U, P, O, E, N, X, G].flatMap(pageErrs).slice(0, 3));
   check(`${tag}: необработанных обращений к серверу нет`, [U, P, O, E, N, X, G].every(st => st.unhandled.length === 0), [U, P, O, E, N, X, G].flatMap(st => st.unhandled).slice(0, 5));
@@ -333,7 +333,7 @@ async function accounts(browser) {
   let text = await blockText(p, slotOf(A.deal));
   check('продавец на том же устройстве видит свой блок без обращения покупателя', await p.locator(`${slotOf(A.deal)} [data-help-act=open]`).count() === 1 && !text.includes('ГИММИ-'), text);
   await openForm(p, A.deal);
-  check('и пустую форму: чужой черновик не подставляется', await p.inputValue(`${FORM} [name=body]`) === '' && await p.inputValue(`${FORM} [name=topic]`) === '' && /Ваша роль \/ продавец/.test(await blockText(p, FORM)));
+  check('и пустую форму: чужой черновик не подставляется', await p.inputValue(`${FORM} [name=body]`) === '' && await p.inputValue(`${FORM} [name=topic]`) === '' && /Твоя роль \/ продавец/.test(await blockText(p, FORM)));
   await fill(p, 'terms', 'Черновик продавца на общем устройстве.');
   /* Медленный ответ о сделке и выход из аккаунта до его прихода. */
   await p.evaluate(() => closeModal());
@@ -396,8 +396,8 @@ async function neighbours(browser) {
   const D = makeDeal(buyer, seller, `Сделка с этапами ${n}`); calm();
   const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: buyer }), p = await st.open();
   await openDeal(p, D.deal);
-  const order = await p.evaluate(() => [...document.querySelectorAll('.overlay.show .modal #dealFlowPanel > *')].map(e => e.dataset.dealHelpV123 !== undefined ? 'help' : e.dataset.teamV120 !== undefined ? 'team' : e.tagName.toLowerCase()));
-  check('блок помощи стоит в конце карточки и не вытесняет этапы и историю', order.at(-1) === 'help' && order.length > 1, order);
+  const order = await p.evaluate(() => [...document.querySelectorAll('.overlay.show .modal #dealFlowPanel > *')].map(e => e.dataset.dealHelpV123 !== undefined ? 'help' : e.dataset.teamV120 !== undefined ? 'team' : e.className || e.tagName.toLowerCase()));
+  check('блок помощи стоит в конце карточки и не вытесняет этапы и историю', order.indexOf('help') > order.indexOf('deal-history-v36') && order.indexOf('deal-history-v36') > 0 && order.slice(order.indexOf('help') + 1).every(x => x.startsWith('dm-dealdocs')), order);
   const stepButton = `${M} #dealFlowPanel button[onclick*="updateDealFlow"]`;
   const had = await p.locator(stepButton).count();
   if (had) { await press(p, stepButton, 2600); }
@@ -415,7 +415,7 @@ async function neighbours(browser) {
 (async () => {
   const server = await S.serve(PORT, BASE), browser = await chromium.launch();
   try {
-    const modes = [{ tag: 'телефон 390', pre: 'm' }, { tag: 'телефон 320', pre: 's', context: { viewport: { width: 320, height: 640 } } }, { tag: 'телефон 430', pre: 'l', context: { viewport: { width: 430, height: 932 } } }, { tag: 'компьютер 1440', pre: 'd', desktop: true }].filter(m => !process.env.MODE || process.env.MODE.split(',').includes(m.pre));
+    const modes = [{ tag: 'телефон 390', pre: 'm' }, { tag: 'телефон 320', pre: 's', context: { viewport: { width: 320, height: 640 } } }, { tag: 'телефон 430', pre: 'l', context: { viewport: { width: 430, height: 932 } } }, { tag: 'компьютер 1440', pre: 'd', desktop: true }].filter(m => process.env.MODE === 'all' || (process.env.MODE || 'm').split(',').includes(m.pre));
     if (ONLY.includes('1')) for (const mode of modes) await flow(browser, mode);
     if (ONLY.includes('2')) await accounts(browser);
     if (ONLY.includes('3')) await fallback(browser);

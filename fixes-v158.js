@@ -22,8 +22,12 @@ gimmiCore.actions.on('offer-write-v158', el => {
 /* 164.3.62 (аудит, п. 070): «Рамка желания» после публикации — ленивый publish-frame-v164.js (там и счётчик:
    полный показ — первые три публикации). При выключенных анимациях модуль даже не загружается. */
 gimmiCore.hooks.on('request:published', ({ request } = {}) => {
-  if (document.documentElement.dataset.motionV64 === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  gimmiCore.lazy('publish-frame-v164.js', () => window.gimmiPublishFrameV164).then(play => play(request)).catch(e => gimmiCore.report('publish_frame', 'fixes-v158', e));
+  if (document.documentElement.dataset.motionV64 === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches)
+    return;
+  gimmiCore
+    .lazy('publish-frame-v164.js', () => window.gimmiPublishFrameV164)
+    .then(play => play(request))
+    .catch(e => gimmiCore.report('publish_frame', 'fixes-v158', e));
 });
 
 /* 164.3.63 (аудит, п. 069): «карточка → желание». Окно желания вырастает из нажатой карточки (0,32 с, только
@@ -32,16 +36,21 @@ gimmiCore.hooks.on('request:published', ({ request } = {}) => {
    при выключенных анимациях — прежний вид. */
 (() => {
   let from = null;
-  document.addEventListener('pointerdown', e => {
-    const card = e.target.closest?.('.g-wish');
-    const id = card && (card.dataset.wishId || card.dataset.earlyWishV157);
-    from = id ? { id, box: card.getBoundingClientRect(), at: performance.now() } : null;
-  }, { capture: true, passive: true });
+  document.addEventListener(
+    'pointerdown',
+    e => {
+      const card = e.target.closest?.('.g-wish');
+      const id = card && (card.dataset.wishId || card.dataset.earlyWishV157);
+      from = id ? { id, box: card.getBoundingClientRect(), at: performance.now() } : null;
+    },
+    { capture: true, passive: true }
+  );
   gimmiCore.hooks.on('request:shown', ({ id } = {}) => {
     const f = from;
     from = null;
     if (!f || f.id !== id || performance.now() - f.at > 1500) return;
-    if (document.documentElement.dataset.motionV64 === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (document.documentElement.dataset.motionV64 === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
     // 164.3.64 (п. 064): размер окна читаем в ближайшем кадре, а не внутри нажатия — раскладка считается один раз
     // вместе со всем содержимым окна. Кадр между нажатием и этим вызовом не рисуется.
     requestAnimationFrame(() => {
@@ -53,15 +62,22 @@ gimmiCore.hooks.on('request:published', ({ request } = {}) => {
       const k = Math.min(1, f.box.width / to.width);
       // Только transform и opacity — переход идёт в потоке компоновки и не ждёт отрисовки содержимого окна.
       // Масштаб — от центра окна, поэтому сдвиг пересчитан так, чтобы левый верхний угол совпал с карточкой.
-      const dx = f.box.left - to.left - (to.width / 2) * (1 - k), dy = f.box.top - to.top - (to.height / 2) * (1 - k);
+      const dx = f.box.left - to.left - (to.width / 2) * (1 - k),
+        dy = f.box.top - to.top - (to.height / 2) * (1 - k);
       const run = sheet.animate(
-        [{ transform: `translate(${dx}px,${dy}px) scale(${k})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }],
+        [
+          { transform: `translate(${dx}px,${dy}px) scale(${k})`, opacity: 0.4 },
+          { transform: 'none', opacity: 1 }
+        ],
         { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)', id: 'wish-morph-v164' }
       );
       // Размытие фона под движущимся окном пересчитывается каждый кадр и съедало больше половины кадров (замер на
       // стенде: 18 → 38 кадров/с на компьютере, 45 → 57 на телефонной ширине) — на время перехода выключено, затемнение остаётся.
       const back = sheet.closest('.overlay').style;
-      const blur = v => ['backdrop-filter', '-webkit-backdrop-filter'].forEach(k => (v ? back.setProperty(k, v) : back.removeProperty(k)));
+      const blur = v =>
+        ['backdrop-filter', '-webkit-backdrop-filter'].forEach(k =>
+          v ? back.setProperty(k, v) : back.removeProperty(k)
+        );
       blur('none');
       run.onfinish = run.oncancel = () => blur('');
     });
@@ -159,24 +175,117 @@ window.addEventListener('load', () => {
   }
 });
 
-// AUDIT-107: «Позвать продавца» — знакомому продавцу уходит ссылка на желание с приглашением ответить (без личных данных в адресе).
+// AUDIT-107: «Позвать продавца» — знакомому продавцу уходит ссылка на желание (без личных данных в адресе).
+// 164.3.79 (аудит, п. 256): у приглашения свой код. По нему автор видит, открыли ли ссылку и ответили ли; кто открыл — не хранится.
+const inviteCodeV164 = () => {
+  const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(12)), x => abc[x % 36]).join('');
+};
 gimmiCore.actions.on('invite-seller-v158', async el => {
   const id = el.dataset.id;
   if (!/^[0-9a-f-]{36}$/i.test(id || '')) return;
-  const base = new URL('./', location.href);
-  base.search = '';
-  base.hash = '';
-  const link = new URL('wish/' + encodeURIComponent(id) + '/', base).href;
-  const text = 'Ищу это в ГИММИ — если у тебя есть, предложи свою цену и условия:';
+  const code = inviteCodeV164(),
+    wish = requests.find(r => r.id === id),
+    link = new URL('./', location.href);
+  link.hash = '';
+  link.search = new URLSearchParams({ wish: id, invite: code });
+  const text = `Ищу${wish ? ': ' + wish.title : ' это'}. Если у тебя есть — предложи свою цену и условия:`;
+  const note = async action => {
+    const { error } = await db.rpc('gimmi_invite', { p_action: action, p_request: id, p_code: code });
+    if (error) return gimmiCore.report('invite-' + action, 'fixes-v158', error);
+    window.dispatchEvent(new CustomEvent('gimmi:invited'));
+  };
+  // Код записываем сразу, не дожидаясь ответа: окно «Поделиться» браузер открывает только прямо по нажатию.
+  const saved = note('create');
   try {
-    if (navigator.share) await navigator.share({ title: 'Предложи цену в ГИММИ', text, url: link });
+    if (navigator.share) await navigator.share({ title: 'Предложи цену в ГИММИ', text, url: link.href });
     else {
-      await navigator.clipboard.writeText(text + ' ' + link);
+      await navigator.clipboard.writeText(text + ' ' + link.href);
       toast('Приглашение скопировано — отправь его продавцу');
     }
   } catch (e) {
+    await saved;
+    await note('drop'); // ссылка никуда не ушла
     if (e?.name !== 'AbortError') gimmiCore.report('invite-seller', 'fixes-v158', e);
   }
+});
+
+// 164.3.79 (п. 256): после завершённой сделки — рассказать, как получилось купить. Название товара и имена не добавляются.
+gimmiCore.actions.on('share-bought-v164', async () => {
+  const link = new URL('./?utm_source=share&utm_medium=bought', location.href).href,
+    text = 'Купил через ГИММИ: написал, что ищу и за сколько, — продавцы сами прислали предложения.';
+  try {
+    if (navigator.share) await navigator.share({ title: 'ГИММИ', text, url: link });
+    else {
+      await navigator.clipboard.writeText(text + ' ' + link);
+      toast('Текст со ссылкой скопирован');
+    }
+  } catch (e) {
+    if (e?.name !== 'AbortError') gimmiCore.report('share-bought', 'fixes-v158', e);
+  }
+});
+
+// Продавец пришёл по приглашению: отметка «открыта», подсказка над желанием, а после отправки предложения — «ответил».
+const INVITED_V164 = 'gimmi_invited_v164';
+const invitedV164 = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(INVITED_V164) || 'null');
+    return v && Date.now() - v.at < 7 * 864e5 ? v : null; // регистрация может занять не один заход
+  } catch {
+    return null; /* ignore: хранилище недоступно или запись испорчена */
+  }
+};
+const markInviteV164 = async v => {
+  const { error } = await db.rpc('gimmi_invite_open', { p_code: v.code });
+  if (error) gimmiCore.report('invite-open', 'fixes-v158', error);
+};
+window.addEventListener('load', () => {
+  const params = new URLSearchParams(location.search),
+    code = params.get('invite');
+  if (code === null) return;
+  params.delete('invite');
+  history.replaceState(history.state, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
+});
+(() => {
+  const params = new URLSearchParams(location.search),
+    id = params.get('wish'),
+    code = params.get('invite');
+  if (!/^[0-9a-f-]{36}$/i.test(id || '') || !/^[a-z0-9]{12}$/.test(code || '')) return;
+  try {
+    localStorage.setItem(INVITED_V164, JSON.stringify({ id, code, at: Date.now() }));
+  } catch {
+    /* ignore: без хранилища приглашение просто не отметится */
+  }
+})();
+let inviteSeenV164 = '';
+gimmiCore.hooks.on('request:shown', ({ id }) => {
+  const v = invitedV164(),
+    wish = v?.id === id && requests.find(r => r.id === id),
+    box = document.getElementById('modal');
+  if (!wish || !box || wish.status !== 'open' || (user && wish.buyer_id === user.id)) return;
+  if (inviteSeenV164 !== v.code) {
+    inviteSeenV164 = v.code;
+    void markInviteV164(v);
+  }
+  if (
+    box.querySelector('[data-invited-v164]') ||
+    (user && offers.some(o => o.request_id === id && o.seller_id === user.id))
+  )
+    return;
+  const note = document.createElement('section');
+  note.className = 'published-v158';
+  note.dataset.invitedV164 = '';
+  note.innerHTML = gimmiCore.html`<strong>Тебя позвали ответить на это желание</strong>
+    <p class="small muted">Назови свою цену и условия — покупатель сразу их увидит и сможет написать.</p>
+    <div class="published-acts-v158"><button type="button" class="btn" data-action="invited-offer-v164" data-id="${id}">Предложить цену</button></div>`;
+  box.prepend(note);
+});
+gimmiCore.actions.on('invited-offer-v164', el => openOffer(el.dataset.id));
+gimmiCore.hooks.on('offer:sent', async ({ requestId }) => {
+  const v = invitedV164();
+  if (v?.id !== requestId) return;
+  await markInviteV164(v);
+  localStorage.removeItem(INVITED_V164);
 });
 
 // ГИММИ 158 (AUDIT-035): «Пожаловаться» в меню чата и у сообщения собеседника; форма подгружается по нажатию.

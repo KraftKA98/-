@@ -76,7 +76,7 @@
         <p class="small">Не получается отсканировать? Выбери в приложении «Ввести ключ вручную» и введи:</p>
         <p class="mfa-secret-v144"><code>${esc(secret)}</code><button type="button" class="mini-link" data-mfa-copy-v144="${esc(data.totp.secret)}">Скопировать</button></p>
         <form data-mfa-confirm-v144="${esc(data.id)}"><p><b>Шаг 2.</b> Введи шестизначный код, который показывает приложение.</p>${codeField('Код из приложения')}<button type="submit" class="btn block">Подтвердить и включить</button></form>
-        <p class="small muted">Пока код не подтверждён, защита не включена. Ключ и QR-код никому не показывайте.</p>`;
+        <p class="small muted">Пока код не подтверждён, защита не включена. Ключ и QR-код никому не показывай.</p>`;
       host.querySelector('[name=code]')?.focus();
     } catch (error) { toast(text(error)); }
     finally { if (button.isConnected) button.disabled = false; }
