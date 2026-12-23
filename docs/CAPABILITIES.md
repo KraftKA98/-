@@ -51,6 +51,6 @@
 | Профиль → «Документы и правила»: все документы списком | пункт `docs164()` в `pure-v153.js`, список — ленивый `docs-v164.js` (`gimmiDocsV164`), стили `.pdocs-v164` — `screens-v159.css` (раздел law-v164) | — | `docs_v164_browser.cjs` |
 | Тёмная тема: тёмные пары цветов для любых новых стилей (писать отдельные тёмные правила не нужно) | сборка, `scripts/dark-theme-v164.mjs`; выбор — `gimi-theme-v78` | — | `dark_v164_test.mjs` |
 | Прямая ссылка на каталог | `./?go=catalog` (`fixes-v158.js`) | — | `catalog_v152_browser.cjs` |
-| «Путь желания» — показ, как работает сервис: сцена на первом экране компьютера (`#wishFrameHeroV164`) и лист «Как работает ГИММИ?» на телефоне | `wishframe-v157.js` (`wishFrameV157.open/close/state`), действие `wish-example`, стили `features-v164.css` и `screens-v159.css` |
+| «Путь желания» — показ, как работает сервис: сцена на первом экране компьютера (`#wishFrameHeroV164`) и лист «Как работает ГИММИ?» на телефоне | `wishframe-v157.js` (`wishFrameV157.open/close/state`), действие `wish-example`, стили `features-v164.css` и `screens-v159.css` | — | `wishframe_v157_browser.cjs` |
 | Фирменный момент после публикации желания («Рамка желания», первые три раза) | подписчик `request:published` в `fixes-v158.js`, анимация — ленивый `publish-frame-v164.js` (`gimmiPublishFrameV164(request)`) | — | `pubframe_v164_browser.cjs` |
 | «Ответ пришёл»: какие предложения своего желания уже видены, подсветка новых | `room-v161.js` (`arrivals`, `celebrate`), стили `.g-room-row.is-new`, `.g-room-new` | — | `arrive_v164_browser.cjs` |

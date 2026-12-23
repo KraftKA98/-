@@ -482,9 +482,15 @@
     },
     { threshold: 0.3 }
   ).observe(hero);
+  /* Живые карточки коллажа (stage-v95.js) нужны только там, где он виден, — на экранах уже 1024 px. */
+  const collage = () => {
+    if (!beside.matches) gimmiCore.lazy('stage-v95.js').catch(e => gimmiCore.report('lazy_failed', 'wishframe-v157', e));
+  };
   const ready = () => {
     loaded = true;
     wake();
+    collage();
+    beside.addEventListener('change', collage);
   };
   const settle = () => ('requestIdleCallback' in window ? requestIdleCallback(ready, { timeout: 2500 }) : setTimeout(ready, 600));
   if (document.readyState === 'complete') settle();
