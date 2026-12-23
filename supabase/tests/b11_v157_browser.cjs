@@ -97,7 +97,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
     /* ---------- DES-14: счётчик на значке вкладки ---------- */
     S.admin(`insert into public.notifications (recipient_id, title, body) values (${q(u.id)}, 'Проверка значка', 'Новое предложение')`);
     await p.evaluate(() => refreshAll());
-    await p.waitForFunction(() => /^\(\d+\)/.test(document.title), null, { timeout: 15000 }).catch(() => null);
+    // значок рисуется после загрузки картинки, позже числа в заголовке: ждём оба
+    await p.waitForFunction(() => /^\(\d+\)/.test(document.title) && document.querySelector('link[rel="icon"]').href.startsWith('data:image/png'), null, { timeout: 15000 }).catch(() => null);
     const badge = await p.evaluate(() => ({ title: document.title, icon: document.querySelector('link[rel="icon"]').href.slice(0, 22) }));
     check('непрочитанное: число в заголовке вкладки и значок с меткой', /^\(\d+\) /.test(badge.title) && badge.icon === 'data:image/png;base64,', badge);
     await st.ctx.close();

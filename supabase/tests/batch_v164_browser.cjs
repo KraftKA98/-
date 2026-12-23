@@ -101,7 +101,10 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     await p.waitForSelector('#modal [data-published-v158]', { timeout: 15000 }); await S.settle(p, 9000, 1500);
     const sent = net.slice(from); console.log('  публикация желания, запросов: ' + sent.length);
     check('желание опубликовано один раз', S.admin(`select count(*) from public.requests where buyer_id=${q(buyer.id)} and title=${q(title)}`) === '1', sent);
-    check('публикация желания: не больше 13 запросов', sent.length <= 13, sent);
+    // Общий запрос собирает вызовы, ушедшие почти одновременно: на медленной машине тех же вызовов столько же, а общих запросов больше.
+    // Поэтому отдельно считаются прочие запросы (это число от скорости почти не зависит) и все вместе — с запасом.
+    const single = sent.filter(x => !/rpc\/gimmi_batch$/.test(x));
+    check('публикация желания: не больше 11 отдельных запросов и 16 всего', single.length <= 11 && sent.length <= 16, sent);
     check('после публикации нет чтений того, что уже известно', !sent.some(x => /select=(is_hidden|id,alt_options|id,is_alternative)/.test(x)), sent.filter(x => x.startsWith('GET')));
     check('охват и просмотры видны, ошибок страницы нет', await p.waitForSelector('#modal [data-reach-v164]', { timeout: 6000 }).then(() => true, () => false) && !st.pageErrors.length, st.pageErrors);
     await st.ctx.close();
