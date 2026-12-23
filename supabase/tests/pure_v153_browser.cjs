@@ -32,6 +32,10 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
    await p.evaluate(()=>{for(const d of [1,30])document.querySelector('[data-days-v152="'+d+'"]').click()});
    await p.waitForSelector('.msum-v152');
    assert.equal(await p.getAttribute('[data-days-v152="30"]','aria-pressed'),'true');
+   // 164.3.77 (п. 007): достижения появляются после первого своего желания, предложения или сделки.
+   assert.equal(await p.locator('summary').filter({hasText:'Мои достижения'}).count(),0);
+   S.runAs(u,`insert into public.requests (buyer_id,title,description,category,city,budget) values ('${u.id}','Рюкзак для поездок','Нужен новый, с гарантией','Другое','Екатеринбург',7000)`);
+   await p.evaluate(()=>refreshAll());
    await p.evaluate(()=>navigate('profile'));
    await p.locator('summary').filter({hasText:'Мои достижения'}).first().click();
    await p.waitForSelector('.achievement153');
