@@ -1,5 +1,6 @@
 const auctionNoticeEvents=new Set(['auction_ended_buyer','auction_ended_seller','auction_choice_reminder']);
 function notificationActionMarkup(notice){
+ if(gimmiCallsEntry.isNotice(notice))return `<button class="btn ghost" data-action="call-notice" data-id="${notice.id}">${notice.title==='Входящий звонок'?'Ответить':'Открыть переписку'}</button>`;
  if(['question_asked','question_answered'].includes(notice.qa_event))return `<button class="btn ghost" onclick="openQuestionNotification('${notice.id}')">Открыть вопросы</button>`;
  if(notice.request_event==='request_expiring')return `<button class="btn" onclick="renewFromNoticeV143('${notice.id}',this)">Продлить желание</button>${notice.request_id?`<button class="btn ghost" onclick="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть</button>`:''}`;
  if(notice.request_event==='request_expired')return `<button class="btn ghost" onclick="openExpiredRequestNotification('${notice.id}')">Проверить актуальность</button>`;

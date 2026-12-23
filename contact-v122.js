@@ -2,7 +2,7 @@
    Действия связи с конкретным пользователем (карточки пользователей, желания, предложения, сделки, шапка чата)
    собраны в одну кнопку с компактным меню: написать сообщение, позвонить через сайт, позвонить по телефону.
    Что доступно и почему нет — решает сервер (public.gimi_contact_v122, только чтение, без номера телефона).
-   Сами действия выполняют прежние функции: openChat, hochu_direct_chat_open_v237, startCallV38, hochu_phone_v39.
+   Сами действия выполняют прежние функции: openChat, hochu_direct_chat_open_v237, gimmiCallsEntry.start, hochu_phone_v39.
    Номер телефона запрашивается только после явного выбора «Позвонить по телефону», живёт только в открытом меню
    и удаляется из страницы при закрытии меню, выходе и смене аккаунта. В хранилища устройства он не пишется. */
 (() => {
@@ -136,15 +136,8 @@
   };
 
   /* Шапка открытой переписки: вместо значка звонка и отдельной панели — та же кнопка «Связаться». */
-  if (typeof callButtonV38 === 'function') {
-    callButtonV38 = function (kind, id) {
-      return `<button type="button" class="contact-btn-v122 contact-chat-btn-v122" data-contact-v122="${kind === 'direct' ? 'chat' : 'offer'}:${safe(id)}" data-contact-place-v122="chat" aria-haspopup="menu" aria-expanded="false" title="Выбрать способ связи">Связаться</button>`;
-    };
-  }
-  if (typeof phoneButtonV39 === 'function')
-    phoneButtonV39 = function () {
-      return '';
-    };
+  window.callButtonV38 = (kind, id) =>
+    `<button type="button" class="contact-btn-v122 contact-chat-btn-v122" data-contact-v122="${kind === 'direct' ? 'chat' : 'offer'}:${safe(id)}" data-contact-place-v122="chat" aria-haspopup="menu" aria-expanded="false" title="Выбрать способ связи">Связаться</button>`;
 
   /* ---------- Меню ---------- */
   let menu = null,
@@ -370,7 +363,7 @@
     if (!message.available && message.can_read) html += step('read', 'Открыть переписку для чтения');
     if (!message.available && message.reason === 'dialog_limit') html += step('inbox', 'Открыть мои чаты');
     html += item('call', call);
-    if (!call.available && call.reason === 'busy' && typeof callV38 !== 'undefined' && callV38)
+    if (!call.available && call.reason === 'busy' && window.gimmiCalls?.active)
       html += step('panel', 'Показать текущий звонок');
     if (!call.available && ['busy', 'call_limit'].includes(call.reason)) html += step('refresh', 'Проверить ещё раз');
     html += item('phone', phone);
@@ -506,9 +499,9 @@
   function actCall() {
     if (!menu || menu.busy) return;
     const thread = menu.data?.thread;
-    if (!thread?.id || !['offer', 'direct'].includes(thread.kind) || typeof startCallV38 !== 'function') return;
+    if (!thread?.id || !['offer', 'direct'].includes(thread.kind)) return;
     close(false);
-    startCallV38(thread.kind, thread.id); /* панель звонка и управление им — прежние */
+    void gimmiCallsEntry.start(thread.kind, thread.id); /* панель звонка и управление им — прежние */
   }
 
   async function actPhone() {

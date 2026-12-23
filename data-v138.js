@@ -105,6 +105,7 @@ async function loadAlertsV138(older=false,snap=null) {
     const count=notifications.filter(n=>!n.read_at).length;
     unreadExtraV138=Math.max(0,(unread.count??count)-count);
     updateBadge();
+    gimmiCore.hooks.run('notices:loaded',{});
   };
   noticeLoadV138=entry;
   entry.promise=load().finally(()=>{if(noticeLoadV138===entry)noticeLoadV138=null});

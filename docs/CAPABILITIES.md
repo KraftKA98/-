@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Общие помощники: esc, money, rpc, lazy, ошибки | `core-helpers-v156.js` (`gimmiCore`) | — | `core_v151_browser.cjs` |
 | Хуки вместо обёрток, делегирование `data-action`, шаблон `html`, `report` | `core-helpers-v156.js` (`gimmiCore.hooks/actions/html/report`) | — | `dev_v157_test.mjs` |
-| Точки хуков ядра: `request:shown`, `refresh:done` (`runAsync`), `offer:open` / `offer:opened`, `navigate:before` / `navigate:after`, `catalog:before` / `catalog:after`, `modal:closed`; медленная сеть — `gimmiCore.slowNet()` | `index.src.html`, `core-helpers-v156.js` | — | `hooks_v159_browser.cjs` |
+| Точки хуков ядра: `request:shown`, `refresh:done` (`runAsync`), `offer:open` / `offer:opened`, `navigate:before` / `navigate:after`, `catalog:before` / `catalog:after`, `modal:closed`, `notices:loaded` (уведомления получены); медленная сеть — `gimmiCore.slowNet()` | `index.src.html`, `core-helpers-v156.js` | — | `hooks_v159_browser.cjs` |
 | Кэш, схлопывание запросов, сброс после записи | `data-v151.js` (`gData`) | читающие RPC — STABLE | `infra_v151_test.mjs` |
 | Данные вошедшего для общего обновления одним ответом («снимок аккаунта») | `stability-v29.js` (`refreshV164.snapshot`), `index.src.html` (`refreshPassV601`) | `gimmi_account_snapshot` (SECURITY INVOKER) | `batch_v164_test.sql`, `batch_v164_browser.cjs` |
 | Несколько мелких чтений одним запросом: добавить функцию — в `BATCH` (`data-v151.js`) и в перечень `gimmi_batch` | `data-v151.js` | `gimmi_batch` (SECURITY INVOKER, закрытый перечень) | `batch_v164_test.sql`, `batch_v164_browser.cjs` |
@@ -16,6 +16,7 @@
 | Сервис-воркер, обновление версии | `sw.js`, `update-v152.js` | — | `sw_v156_browser.cjs`, `autoupdate_v156_browser.cjs` |
 | Ленивая загрузка разделов и справочников | `data-v138.js` (`lazyScriptV138`) | — | `feed_early_v157_browser.cjs` (города) |
 | Ответ продавца на отзыв | `review-reply-v164.js` (по требованию, точка `seller:shown`) | `gimmi_reviews.replies`, `gimmi_review_reply`, `gimmi_review_extras` | `reviews_v164_test.sql` |
+| Звонки через сайт: вызов, разговор, журнал | `calls-entry.js` (`gimmiCallsEntry`), `calls-v164.js` (`gimmiCalls`, по требованию); кнопка — `data-action="call-start"` | `hochu_calls_v38`, `hochu_calls_private.gimmi_call_notice`, `hochu-call-ice-v38` | `calls_v164_test.sql`, `calls_v164_browser.cjs` |
 | Доход и затраты на активного пользователя | `control-v156.js`, раздел «Доход и затраты» (владелец) | `gimmi_money.costs`, `gimmi_money` | `money_v164_test.sql` |
 | Фоновые задачи и очередь | — | `gimmi_ops_v151.tasks` (столбец `guard` — условие «есть работа»), `jobs`, `dispatch` | `ops_v151_dbtest.mjs`, `ops_v157_test.sql`, `ops_guard_v164_test.sql` |
 | Побочные действия записи (рассылки, письма, CRM, «Вместе дешевле») — заданием, не в транзакции | — | `gimmi_outbox.capture/run/drain`, виды `outbox:requests/offers/deals` | `outbox_v159_test.sql` |

@@ -9,7 +9,7 @@
      в кэше нет — как раньше, сначала сеть;
    • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
      другие страницы — offline.html. */
-const VERSION = 'gimi-pwa-30348a051c07826d';
+const VERSION = 'gimi-pwa-f5c5ff8f56fb74c5';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 /* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
 const BUNDLE = /(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-\d+\.\d+\.\d+\.js|fonts\/[\w.-]+\.woff2)/g;
@@ -160,6 +160,7 @@ self.addEventListener('push', event => {
     icon: './icon/icon-192.png',
     badge: './icon/icon-192.png',
     tag: data.tag || undefined,
+    requireInteraction: data.title === 'Входящий звонок', // не исчезает, пока не ответят
     data: { notice: data.tag || '' }
   }));
 });

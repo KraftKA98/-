@@ -1,8 +1,8 @@
 /* Гимми 66 — режим фокуса: на виду остаётся ядро (желания, предложения, чат, сделки).
-   Соцлента, звонки и тарифы не удалены: код и данные на месте, скрыты только входы в них.
+   Соцлента и тарифы не удалены: код и данные на месте, скрыты только входы в них.
    Чтобы вернуть раздел, поставь false у нужного ключа. */
 (() => {
-  const HIDE = { social: true, calls: true, tariffs: true };
+  const HIDE = { social: true, tariffs: true };
   const root = document.documentElement;
   for (const [key, on] of Object.entries(HIDE)) if (on) root.setAttribute('data-hide-' + key + '-v66', '');
 
