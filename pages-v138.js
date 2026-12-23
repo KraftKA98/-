@@ -286,7 +286,7 @@ async function fetchNextV138(page,reload=false){
 }
 function loadingPageV138(page){
   if(!page)return '';
-  if(page.failed)return '<div class="empty page-more-v138">Не удалось загрузить желания. <button class="btn ghost" onclick="retryPageV138(\''+page.source+'\')">Повторить</button></div>';
+  if(page.failed)return '<div class="empty page-more-v138">Не удалось загрузить желания. <button class="btn ghost" data-on-click="retryPageV138(\''+page.source+'\')">Повторить</button></div>';
   return page.busy?'<div role="status" class="empty page-more-v138">Загружаем желания…</div>':'';
 }
 function retryPageV138(source){

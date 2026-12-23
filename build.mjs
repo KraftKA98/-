@@ -79,9 +79,9 @@ const mainStyle = [...html.matchAll(/<link rel="stylesheet" href="(\.\/bundle-\d
 if (mainStyle) html = html.replace('<link rel="preload" href="./fonts/', '<link rel="preload" href="'+mainStyle+'" as="style" fetchpriority="high"><link rel="preload" href="./fonts/');
 /* ГИММИ 151: стили новых разделов (доверие, аналитика желания, созвездия, «Мой спрос», голос, интеграции) не нужны
    для первой отрисовки. Они собираются в отдельный файл, который грузится параллельно и не задерживает показ страницы:
-   media="print" → после загрузки media="all". Стоят после всех блокирующих стилей, поэтому порядок каскада тот же. */
+   media="print" → после загрузки media="all" (handlers-v164.js). Стоят после всех блокирующих стилей, поэтому порядок каскада тот же. */
 const lateRun = /(?:<link rel="stylesheet" media="print" data-late-v151 href="\.\/[\w.-]+\.css(?:\?[^"]*)?">\s*)+/g;
-html = html.replace(lateRun, block => `<link rel="stylesheet" media="print" onload="this.media='all'" data-late-v151 href="./${bundle('css', [...block.matchAll(/href="\.\/([\w.-]+\.css)/g)].map(match => match[1]))}">`);
+html = html.replace(lateRun, block => `<link rel="stylesheet" media="print" data-late-v151 href="./${bundle('css', [...block.matchAll(/href="\.\/([\w.-]+\.css)/g)].map(match => match[1]))}">`);
 /* Скрипты стоят в конце страницы. Подсказка preload позволяет браузеру начать их загрузку сразу, вместе со стилями;
    порядок и момент выполнения не меняются. */
 // Guard must run synchronously before any application code, even without a network.
@@ -200,6 +200,12 @@ const build = digest.digest('hex').slice(0,16);
 html = html.replace('</head>', '<meta name="gimmi-build" content="'+build+'"></head>');
 // ГИММИ 156: номер выпуска для журнала ошибок (diagnostics-v62.js) — из release.json, без ручной правки скриптов.
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="gimmi-version" content="'+JSON.parse(readFileSync('release.json','utf8')).version+'">');
+// 164.3.84 (п. 135): отпечатки встроенных скриптов страницы — вместо 'unsafe-inline'. Считаются последними: дальше html не меняется.
+{
+  const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)].filter(m => !/application\/ld\+json/.test(m[1]));
+  if (html.split('%INLINE%').length !== 2 || !inline.length) throw Error('CSP: нет места для отпечатков встроенных скриптов');
+  html = html.replace('%INLINE%', () => inline.map(m => "'sha256-" + createHash('sha256').update(m[2]).digest('base64') + "'").join(' '));
+}
 writeFileSync('index.html', html.replace('<!doctype html>', '<!doctype html><!-- Собрано build.mjs из index.src.html. Не править вручную. -->'));
 console.log(stats.join('\n'));
 console.log(`index.html: локальных скриптов ${(html.match(/<script src="\.\//g) || []).length}, стилей ${(html.match(/<link rel="stylesheet" href="\.\//g) || []).length} (было ${(source.match(/<script src="\.\//g) || []).length} и ${(source.match(/<link rel="stylesheet" href="\.\//g) || []).length})`);

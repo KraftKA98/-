@@ -34,8 +34,8 @@ function savedSellerButtonMarkup(id, iconOnly = false) {
   const saved = savedSellerState.owner === user?.id && savedSellerState.ids.has(id),
     busy = savedSellerState.busy.has(id);
   if (iconOnly)
-    return `<button class="card-icon-v45 ${saved ? 'is-saved' : ''}" data-saved-seller="${id}" data-saved-seller-icon aria-label="${saved ? 'Убрать продавца из избранных' : 'Сохранить продавца'}" title="${saved ? 'Убрать продавца из избранных' : 'Сохранить продавца'}" aria-pressed="${saved}" ${busy ? 'disabled' : ''} onclick="setSavedSeller('${id}',${!saved},'${user?.id || ''}')"><span aria-hidden="true">${saved ? '♥' : '♡'}</span></button>`;
-  return `<button class="btn ghost saved-seller-button" data-saved-seller="${id}" aria-pressed="${saved}" ${busy ? 'disabled' : ''} onclick="setSavedSeller('${id}',${!saved},'${user?.id || ''}')">${saved ? '♥ Убрать из избранных' : '♡ Сохранить продавца'}</button>`;
+    return `<button class="card-icon-v45 ${saved ? 'is-saved' : ''}" data-saved-seller="${id}" data-saved-seller-icon aria-label="${saved ? 'Убрать продавца из избранных' : 'Сохранить продавца'}" title="${saved ? 'Убрать продавца из избранных' : 'Сохранить продавца'}" aria-pressed="${saved}" ${busy ? 'disabled' : ''} data-on-click="setSavedSeller('${id}',${!saved},'${user?.id || ''}')"><span aria-hidden="true">${saved ? '♥' : '♡'}</span></button>`;
+  return `<button class="btn ghost saved-seller-button" data-saved-seller="${id}" aria-pressed="${saved}" ${busy ? 'disabled' : ''} data-on-click="setSavedSeller('${id}',${!saved},'${user?.id || ''}')">${saved ? '♥ Убрать из избранных' : '♡ Сохранить продавца'}</button>`;
 }
 function updateSavedSellerButtons() {
   for (const button of document.querySelectorAll('[data-saved-seller]')) {
@@ -55,7 +55,7 @@ function updateSavedSellerButtons() {
       button.title = busy ? 'Сохраняем продавца' : saved ? 'Убрать продавца из избранных' : 'Сохранить продавца';
       button.innerHTML = '<span aria-hidden="true">' + (saved ? '♥' : '♡') + '</span>';
     } else button.textContent = busy ? 'Сохраняем…' : saved ? '♥ Убрать из избранных' : '♡ Сохранить продавца';
-    button.setAttribute('onclick', `setSavedSeller('${id}',${!saved},'${user?.id || ''}')`);
+    button.setAttribute('data-on-click', `setSavedSeller('${id}',${!saved},'${user?.id || ''}')`);
   }
 }
 function scheduleSavedSellerIds() {
@@ -181,7 +181,7 @@ function savedSellerCard(row) {
   const available = row.available === true,
     avatar =
       avatarMark(available && row.avatar_path, '');
-  return `<article class="card saved-seller-card" data-saved-seller-card="${row.seller_id}"><div class="row">${avatar}<div><h3>${esc(available ? row.display_name || 'Продавец' : 'Продавец недоступен')}</h3>${available ? `<p class="small muted"><i class="ic-pin-v65" aria-hidden="true"></i>${esc(row.city || 'Город не указан')}</p>` : ''}</div></div>${available ? `<p>${esc(savedSellerRating(row))}</p><p class="small muted">Завершено сделок: ${Number(row.completed_deals) || 0}${row.business_verified ? ' · ИП / компания проверены' : ''}</p>` : '<p class="small muted">Публичный профиль сейчас недоступен. Запись можно удалить из списка.</p>'}<div class="row saved-seller-actions">${available ? `<button class="btn ghost" onclick="showSeller('${row.seller_id}')">Профиль и отзывы</button><button class="btn ghost" onclick="contactSellerV236('${row.seller_id}')">Написать</button>` : ''}${savedSellerButtonMarkup(row.seller_id)}</div></article>`;
+  return `<article class="card saved-seller-card" data-saved-seller-card="${row.seller_id}"><div class="row">${avatar}<div><h3>${esc(available ? row.display_name || 'Продавец' : 'Продавец недоступен')}</h3>${available ? `<p class="small muted"><i class="ic-pin-v65" aria-hidden="true"></i>${esc(row.city || 'Город не указан')}</p>` : ''}</div></div>${available ? `<p>${esc(savedSellerRating(row))}</p><p class="small muted">Завершено сделок: ${Number(row.completed_deals) || 0}${row.business_verified ? ' · ИП / компания проверены' : ''}</p>` : '<p class="small muted">Публичный профиль сейчас недоступен. Запись можно удалить из списка.</p>'}<div class="row saved-seller-actions">${available ? `<button class="btn ghost" data-on-click="showSeller('${row.seller_id}')">Профиль и отзывы</button><button class="btn ghost" data-on-click="contactSellerV236('${row.seller_id}')">Написать</button>` : ''}${savedSellerButtonMarkup(row.seller_id)}</div></article>`;
 }
 function filterSavedSellerList() {
   savedSellerState.query = $('savedSellerSearch')?.value || '';
@@ -200,7 +200,7 @@ function renderSavedSellers() {
   if (!host || !status || !more) return;
   if (!user) {
     host.innerHTML =
-      '<div class="empty">Войди, чтобы видеть избранных продавцов.</div><button class="btn block" onclick="openAuth()">Войти</button>';
+      '<div class="empty">Войди, чтобы видеть избранных продавцов.</div><button class="btn block" data-on-click="openAuth()">Войти</button>';
     status.textContent = '';
     more.innerHTML = '';
     return;
@@ -219,13 +219,13 @@ function renderSavedSellers() {
     : savedSellerState.loading
       ? '<div class="loader">Загружаем продавцов…</div>'
       : savedSellerState.error
-        ? '<button class="btn ghost" onclick="loadSavedSellers()">Повторить</button>'
+        ? '<button class="btn ghost" data-on-click="loadSavedSellers()">Повторить</button>'
         : savedSellerState.rows.length
           ? '<div class="empty">По этому имени или городу продавцов не найдено.</div>'
           : '<div class="empty">Избранных продавцов пока нет. Сохрани продавца из профиля или предложения.</div>';
   more.innerHTML =
     rows.length > savedSellerState.visible
-      ? '<button class="btn ghost block" onclick="moreSavedSellers()">Показать ещё</button>'
+      ? '<button class="btn ghost block" data-on-click="moreSavedSellers()">Показать ещё</button>'
       : '';
   updateSavedSellerButtons();
 }

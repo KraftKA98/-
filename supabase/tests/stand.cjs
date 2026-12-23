@@ -121,7 +121,8 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascr
 /* Заголовки безопасности для проверки на стенде: STAND_CSP=report|enforce берёт политику из deploy/regru/csp.txt. */
 function extraHeaders() {
   const mode = process.env.STAND_CSP; if (!mode) return {};
-  const policy = fs.readFileSync(path.join(ROOT, 'deploy/regru/csp.txt'), 'utf8').split('\n').filter(line => line.trim() && !line.startsWith('#')).join(' ').replace(/\s+/g, ' ').replace('upgrade-insecure-requests;', '').trim();
+  const policy = fs.readFileSync(path.join(ROOT, 'deploy/regru/csp.txt'), 'utf8').split('\n').filter(line => line.trim() && !line.startsWith('#')).join(' ').replace(/\s+/g, ' ').replace('upgrade-insecure-requests;', '')
+    .replace('%INLINE%', () => (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/'sha256-[\w+/=]+'/g) || []).join(' ')).trim();
   return { [mode === 'enforce' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only']: policy, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY' };
 }
 /* options.gzip (ГИММИ 157.5, замер скорости): текстовые файлы сжимаются, как на GitHub Pages. */
@@ -159,6 +160,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false, context = {} } = {}) {
   const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']), serviceWorkers: 'block', locale: 'ru-RU', timezoneId: 'Asia/Yekaterinburg', permissions: ['clipboard-read', 'clipboard-write'], ...context });
   const st = { ctx, who: startAs, confirmEmail, log: [], errors: [], unhandled: [], pageErrors: [], writes: [], http: 0, origin };
+  /* 164.3.84 (п. 135): запрещённый политикой скрипт (встроенный обработчик, чужой адрес) — ошибка страницы в любом сценарии. */
+  await ctx.addInitScript(idleProbe);
+  await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => { if (e.disposition === 'enforce' && /^script-src/.test(e.effectiveDirective)) setTimeout(() => { throw Error('Политика содержимого: ' + e.effectiveDirective + ' ' + e.blockedURI + ' ' + (e.sourceFile || '') + ':' + e.lineNumber + ' ' + e.sample); }); }));
   /* Нарушения политики безопасности содержимого складываем в общий журнал (STAND_CSP_LOG), если он задан. */
   if (process.env.STAND_CSP) { await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.log('CSPV ' + JSON.stringify({ d: e.effectiveDirective, u: String(e.blockedURI).slice(0, 120), s: String(e.sourceFile || '').split('/').pop().slice(0, 60), l: e.lineNumber, m: e.disposition, x: String(e.sample || '').slice(0, 60) }))));
     ctx.on('console', m => { const t = m.text(); if (t.startsWith('CSPV ') && process.env.STAND_CSP_LOG) fs.appendFileSync(process.env.STAND_CSP_LOG, t.slice(5) + '\n'); }); }
@@ -242,7 +246,7 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
   return st;
 }
 /* 164.3.51 (аудит, п. 102): «дождаться, пока страница успокоится» вместо фиксированной паузы.
-   settle(page, ms) ждёт, пока у страницы нет незавершённых запросов 300 мс подряд (и прошёл кадр отрисовки);
+   settle(page, ms) ждёт, пока у страницы нет незавершённых запросов 300 мс подряд, коротких таймеров и анимаций;
    ms — верхний предел, обычно прежняя пауза: тест не становится строже, только быстрее. */
 const inflight = new WeakMap();
 function track(page) {
@@ -252,12 +256,39 @@ function track(page) {
   const done = () => { st.n = Math.max(0, st.n - 1); st.at = Date.now(); };
   page.on('requestfinished', done); page.on('requestfailed', done);
 }
+/* Сайт часто отвечает не сразу, а по таймеру (сборка нескольких событий, плавное закрытие). Поэтому «спокойно» — это ещё и
+   «нет ожидающих таймеров короче 1,5 с и конечных анимаций». Считает их обёртка, которая ставится до кода страницы. */
+function idleProbe() {
+  if (window.__idle) return;
+  const live = new Set(), start = window.setTimeout, stop = window.clearTimeout, stopEvery = window.clearInterval;
+  window.setTimeout = function (fn, ms, ...args) {
+    if (typeof fn !== 'function' || ms > 1500) return start.call(window, fn, ms, ...args);
+    const id = start.call(window, (...a) => { live.delete(id); return fn.apply(window, a); }, ms, ...args);
+    live.add(id); return id;
+  };
+  window.clearTimeout = id => { live.delete(id); stop.call(window, id); };
+  window.clearInterval = id => { live.delete(id); stopEvery.call(window, id); };
+  window.__idle = () => live.size === 0 && !(document.getAnimations?.() || []).some(a => a.playState === 'running' && a.effect?.getComputedTiming?.().endTime < 2000);
+}
 async function settle(page, ms = 3000, quiet = 300) {
   track(page);
   const st = inflight.get(page), end = Date.now() + ms;
   await page.waitForTimeout(Math.min(120, ms));
-  while (Date.now() < end && !(st.n === 0 && Date.now() - st.at >= quiet)) await page.waitForTimeout(50);
+  while (Date.now() < end) {
+    if (st.n === 0 && Date.now() - st.at >= quiet && await page.evaluate(() => !window.__idle || window.__idle()).catch(() => true)) break;
+    await page.waitForTimeout(50);
+  }
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => r()))).catch(() => {});
+}
+/* Перезагрузить страницу. WebKit записывает ошибкой страницы каждый запрос, который перезагрузка оборвала («due to access
+   control checks»), и прежняя страница успевает сообщить об этом сама (caught_error). Отбрасываем только такие записи и
+   только за время самой перезагрузки: та же ошибка до или после неё тест не пройдёт. */
+async function reload(page, st, ms = 5000) {
+  await settle(page, ms);
+  const from = st.pageErrors.length;
+  await page.reload();
+  const added = st.pageErrors.splice(from), cut = e => /^Fetch API cannot load \S+ due to access control checks/.test(e);
+  st.pageErrors.push(...added.filter(e => !(cut(e) || added.some(cut) && /^caught_error/.test(e))));
 }
 /* Мелкие чтения с 164.3.66 уходят общим запросом gimmi_batch. Тесту, который обрывает связь у одной функции, он мешает:
    здесь его будто нет в базе, и каждый вызов идёт отдельно (сайт это умеет). */
@@ -282,4 +313,4 @@ const showOffer = async (page, id, wait = 500) => {
   if (!(await row.isVisible())) { await page.locator('.overlay.show [data-action="room-view"][data-view="feed"]').first().click({ timeout: 8000 }); await page.waitForTimeout(250); } // был вид «Сравнить»
   await row.click({ timeout: 8000 }); await page.waitForTimeout(wait);
 };
-module.exports = { markPhoto, showOffer, hideOffer, noBatch, settle, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };
+module.exports = { markPhoto, showOffer, hideOffer, noBatch, settle, reload, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };

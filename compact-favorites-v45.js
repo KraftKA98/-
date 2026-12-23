@@ -13,7 +13,7 @@ function shareIconV45() {
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M6 10H4v11h16V10h-2"/></svg>';
 }
 function quickCardActionsV45(kind, id, saved) {
-  return `<div class="quick-card-actions-v45"><button class="card-icon-v45 ${saved ? 'is-saved' : ''}" data-favorite-kind-v45="${kind}" data-favorite-id-v45="${id}" aria-label="${saved ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${saved}" onclick="${kind === 'crowd' ? 'toggleCrowdFavoriteV45' : 'toggleFavoriteFromFeed'}('${id}')"><span aria-hidden="true">${saved ? '♥' : '♡'}</span></button><button class="card-icon-v45" aria-label="${kind === 'crowd' ? 'Поделиться группой' : 'Поделиться желанием'}" onclick="${kind === 'crowd' ? 'inviteCrowdV44' : 'shareWish'}('${id}')">${shareIconV45()}</button></div>`;
+  return `<div class="quick-card-actions-v45"><button class="card-icon-v45 ${saved ? 'is-saved' : ''}" data-favorite-kind-v45="${kind}" data-favorite-id-v45="${id}" aria-label="${saved ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${saved}" data-on-click="${kind === 'crowd' ? 'toggleCrowdFavoriteV45' : 'toggleFavoriteFromFeed'}('${id}')"><span aria-hidden="true">${saved ? '♥' : '♡'}</span></button><button class="card-icon-v45" aria-label="${kind === 'crowd' ? 'Поделиться группой' : 'Поделиться желанием'}" data-on-click="${kind === 'crowd' ? 'inviteCrowdV44' : 'shareWish'}('${id}')">${shareIconV45()}</button></div>`;
 }
 function paintCrowdFavoritesV45() {
   for (const b of document.querySelectorAll('[data-favorite-kind-v45="crowd"]')) {
@@ -92,7 +92,7 @@ async function loadAllFavoritesV45(host, serial) {
   const stamp = accountStampV29(),
     tools = $('activityToolsV34');
   tools.innerHTML =
-    '<div class="activity-filter-v34"><button class="btn ghost" onclick="openSavedSellers()">♥ Избранные продавцы</button></div>';
+    '<div class="activity-filter-v34"><button class="btn ghost" data-on-click="openSavedSellers()">♥ Избранные продавцы</button></div>';
   const wishes = requests.filter(r => favorites.has(r.id));
   host.innerHTML =
     (wishes.length ? '<h3>Желания</h3>' + wishes.map(requestCard).join('') : '') +
@@ -116,13 +116,13 @@ async function loadAllFavoritesV45(host, serial) {
       : wishes.length
         ? ''
         : '<p class="empty">Нажми сердечко на желании или группе, чтобы сохранить их здесь.</p>';
-    list.innerHTML += `<div class="row">${activityPageV34 ? '<button class="btn ghost" onclick="pageCrowdFavoritesV45(-30)">Назад</button>' : ''}${r.more ? '<button class="btn ghost" onclick="pageCrowdFavoritesV45(30)">Далее</button>' : ''}</div>`;
+    list.innerHTML += `<div class="row">${activityPageV34 ? '<button class="btn ghost" data-on-click="pageCrowdFavoritesV45(-30)">Назад</button>' : ''}${r.more ? '<button class="btn ghost" data-on-click="pageCrowdFavoritesV45(30)">Далее</button>' : ''}</div>`;
     queueCrowdPhotosV43(list);
   } catch (e) {
     if (accountCurrentV29(stamp) && serial === activitySequenceV34) {
       const list = $('favoriteCrowdListV45');
       if (list)
-        list.innerHTML = `<p role="alert">${esc(e.message || e)}</p><button class="btn ghost" onclick="renderActivity()">Повторить загрузку групп</button>`;
+        list.innerHTML = `<p role="alert">${esc(e.message || e)}</p><button class="btn ghost" data-on-click="renderActivity()">Повторить загрузку групп</button>`;
     }
   }
 }

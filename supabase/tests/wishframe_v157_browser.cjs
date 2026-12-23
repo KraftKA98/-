@@ -34,7 +34,7 @@ async function scenario(browser, origin, desktop, who) {
   const T = (desktop ? 'компьютер' : 'телефон') + (who ? ', вошедший' : ', гость');
   const st = await stand.openBrowser(browser, { origin, desktop, startAs: who });
   const page = await st.open();
-  await page.waitForTimeout(500);
+  await stand.settle(page, 500);
   await closedAtStart(page, T, desktop);
   console.log('ok  ' + T + ': закрыт при входе, прокрутка не раскрывает');
   if (who) { assert.deepEqual(st.pageErrors, []); await st.ctx.close(); return; }
@@ -47,7 +47,7 @@ async function scenario(browser, origin, desktop, who) {
   /* Журнал шагов и кругов с момента нажатия (в странице, чтобы не зависеть от скорости опроса). */
   await page.evaluate(() => { const h = document.getElementById('wishFrameV157'); window.__wfLog = []; window.__wfT0 = performance.now(); new MutationObserver(() => { const l = window.__wfLog, v = [+h.dataset.stepV157 || 0, +h.dataset.loopV157 || 0]; const p = l[l.length - 1]; if (!p || p[0] !== v[0] || p[1] !== v[1]) l.push([...v, performance.now() - window.__wfT0]); }).observe(h, { attributes: true, attributeFilter: ['data-step-v157', 'data-loop-v157'] }); });
   await page.locator('#wishFrameBtnV157').click();
-  await page.waitForTimeout(900);
+  await stand.settle(page, 900);
   let s = await state(page);
   assert.equal(s.open, true); assert.equal(s.expanded, 'true'); assert.equal(s.hidden, false); assert.equal(s.playing, true); assert.equal(s.still, false);
   assert(s.scrollY >= y0 - 1, T + ': страница прыгнула вверх ' + y0 + ' → ' + s.scrollY);
@@ -56,7 +56,7 @@ async function scenario(browser, origin, desktop, who) {
   const text = await page.locator('#wishFramePanelV157').innerText();
   assert(!/идеальн|гарантированн|точно ответ/i.test(text), T + ': обещание или «идеально» в тексте');
   /* Нижнее меню (вместе с выступающей кнопкой «Хочу») не перекрывает сцену, подпись шага и кнопку паузы. */
-  await page.waitForTimeout(700);
+  await stand.settle(page, 700);
   const covered = await page.evaluate(root => ['.wf-pause-v157', '.wf-ct-v157', '.wf-stage-v157'].filter(sel => { const el = document.querySelector(root + sel), r = el.getBoundingClientRect(); return [[.5, .5], [.1, .9], [.9, .9]].some(([fx, fy]) => { const y = r.top + r.height * fy; if (y > innerHeight) return true; const hit = document.elementFromPoint(r.left + r.width * fx, y); return !hit || !(el === hit || el.contains(hit) || hit.closest('#wishFramePanelV157')); }); }), desktop ? '#wishFrameHeroV164 ' : '#wishFramePanelV157 ');
   assert.deepEqual(covered, [], T + ': перекрыто нижним меню или за краем экрана: ' + covered);
   /* CL2-FIX-05: на телефоне — нижний лист: крестик и поле «Хочу» в пределах окна, страница не прокручивалась. */
@@ -92,17 +92,17 @@ async function scenario(browser, origin, desktop, who) {
   console.log('ok  ' + T + ': полный круг 1→6 за ' + cycle.toFixed(1) + ' с, начался следующий');
 
   /* Пауза и продолжение. */
-  await page.waitForTimeout(1500);
+  await stand.settle(page, 1500, 500);
   await page.locator('.wf-pause-v157').click();
   const p1 = await state(page);
   assert.equal(p1.playing, false); assert.equal(p1.raf, false);
   assert.equal((await page.locator('.wf-pause-v157').innerText()).trim(), 'Продолжить');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${desktop ? 'desktop' : 'phone'}-paused.png` });
-  await page.waitForTimeout(1200);
+  await stand.settle(page, 1200, 500);
   const p2 = await state(page);
   assert.equal(p2.T, p1.T, T + ': на паузе показ продолжается');
   await page.locator('.wf-pause-v157').click();
-  await page.waitForTimeout(600);
+  await stand.settle(page, 600);
   const p3 = await state(page);
   assert(p3.playing && p3.T > p1.T, T + ': «Продолжить» не возобновил показ');
   assert.equal((await page.locator('.wf-pause-v157').innerText()).trim(), 'Пауза');
@@ -119,7 +119,7 @@ async function scenario(browser, origin, desktop, who) {
   s = await state(page);
   assert.equal(s.raf, false); assert.equal(s.playing, false);
   const frames = await page.evaluate(() => window.__rafV157);
-  await page.waitForTimeout(800);
+  await stand.settle(page, 800);
   assert.equal(await page.evaluate(() => window.__rafV157), frames, T + ': после закрытия кадры продолжаются');
   if (!desktop) assert.equal(await page.locator('#wishFramePanelV157 .wf-stage-v157 > *').count(), 0, T + ': сцена не очищена');
   await page.locator('#wishFrameBtnV157').click();
@@ -166,7 +166,7 @@ async function reduced(browser, origin, desktop) {
   await page.waitForTimeout(400);
   assert.equal((await state(page)).open, false);
   await page.locator('#wishFrameBtnV157').click();
-  await page.waitForTimeout(500);
+  await stand.settle(page, 500);
   const s = await state(page);
   assert(s.open && s.still && !s.playing && !s.raf, T + ': ' + JSON.stringify(s));
   assert.equal(await page.locator('#wishFramePanelV157 .wf-steps-v157 li:visible').count(), 6, T + ': статичных шагов не 6');
@@ -257,7 +257,7 @@ async function firstScreen(browser, origin) {
     const st = await stand.openBrowser(browser, { origin, context: { viewport: { width: 320, height: 640 } } });
     const page = await st.open();
     await page.locator('#wishFrameBtnV157').click();
-    await page.waitForTimeout(6000);
+    await stand.settle(page, 6000, 500);
     const s = await state(page);
     assert(s.sw <= s.vw, '320 px: горизонтальная прокрутка ' + s.sw);
     if (SHOTS) await page.locator('#wishFramePanelV157').screenshot({ path: `${SHOTS}/phone320.png` });

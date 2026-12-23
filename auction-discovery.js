@@ -104,7 +104,7 @@ function renderAuctionFeedControls(source) {
   if (!host) return;
   if (!host.dataset.ready) {
     host.dataset.ready = 'true';
-    host.innerHTML = `<div class="auction-feed-tools"><label><input type="checkbox" data-auction-only onchange="setAuctionFeedFilter('${source}','only',this.checked)"> Только активные торги</label><label><input type="checkbox" data-auction-soon onchange="setAuctionFeedFilter('${source}','soon',this.checked)"> Закончаются за 24 часа</label>${source === 'home' ? '' : '<button class="btn ghost" onclick="openMyAuctions()">Мои торги</button>'}</div><p class="small muted" data-auction-feed-status role="status"></p>`;
+    host.innerHTML = `<div class="auction-feed-tools"><label><input type="checkbox" data-auction-only data-on-change="setAuctionFeedFilter('${source}','only',this.checked)"> Только активные торги</label><label><input type="checkbox" data-auction-soon data-on-change="setAuctionFeedFilter('${source}','soon',this.checked)"> Закончаются за 24 часа</label>${source === 'home' ? '' : '<button class="btn ghost" data-on-click="openMyAuctions()">Мои торги</button>'}</div><p class="small muted" data-auction-feed-status role="status"></p>`;
   }
   host.querySelector('[data-auction-only]').checked = auctionFeedFilters[source].only;
   host.querySelector('[data-auction-soon]').checked = auctionFeedFilters[source].soon;
@@ -121,7 +121,7 @@ function renderAuctionFeedControls(source) {
 function auctionFeedEmptyMarkup(source) {
   if (!auctionFeedFilters[source]?.only) return emptyWishMarkup(source);
   if (!requestsReadyV138) return '<div class="loader">Загружаем торги…</div>';
-  return `<div class="empty"><p>${auctionFeedError ? 'Не удалось загрузить торги.' : 'Активных торгов по этим условиям в текущей ленте пока нет.'}</p><button class="btn ghost" onclick="clearAuctionFeedFilters('${source}')">Показать все желания</button>${auctionFeedError ? '<button class="btn ghost" onclick="loadAuctionFeed(true)">Повторить</button>' : ''}</div>`;
+  return `<div class="empty"><p>${auctionFeedError ? 'Не удалось загрузить торги.' : 'Активных торгов по этим условиям в текущей ленте пока нет.'}</p><button class="btn ghost" data-on-click="clearAuctionFeedFilters('${source}')">Показать все желания</button>${auctionFeedError ? '<button class="btn ghost" data-on-click="loadAuctionFeed(true)">Повторить</button>' : ''}</div>`;
 }
 function scheduleAuctionFeedLoad() {
   if (auctionFeedTimer !== null) return;
@@ -252,7 +252,7 @@ function myAuctionCard(row) {
   const request = row.request,
     state = cachedAuction(row.request_id) || row.state,
     active = state.status === 'active' && auctionRemaining(state) > 0;
-  return `<article class="card my-auction-card" data-my-auction="${esc(row.request_id)}"><span class="chip ${row.bucket === 'leading' ? 'green' : ''}">${esc(myAuctionTitle(row))}</span><h3>${esc(request?.title || 'Желание скрыто')}</h3>${request ? `<p class="small muted">${esc(request.category)} · ${esc(request.city)}</p>` : '<p class="small muted">Детали желания скрыты. Твоё предложение сохранено.</p>'}<dl class="offer-term-list"><dt>Твоя цена</dt><dd>${money(state.own_price)}</dd><dt>Лучшая цена</dt><dd>${state.best_price == null ? 'Нет доступной цены' : money(state.best_price)}</dd></dl>${active ? `<p class="auction-clock" data-my-auction-clock="${esc(row.request_id)}">${auctionTimeText(auctionRemaining(state))}</p>` : ''}<p class="small muted">Срок: ${esc(new Date(state.ends_at).toLocaleString('ru-RU'))}${row.bucket === 'ended' ? '<br>Окончательный выбор делает покупатель.' : ''}</p><div class="row" style="flex-wrap:wrap">${active && state.can_bid ? `<button class="btn" data-my-auction-bid="${esc(row.request_id)}" onclick="openMyAuctionAction('${row.request_id}','bid')">Снизить цену</button>` : ''}${request ? `<button class="btn ghost" onclick="openMyAuctionAction('${row.request_id}','request')">Открыть желание</button>` : ''}<button class="btn ghost" onclick="openMyAuctionAction('${row.request_id}','chat')">Переписка</button></div></article>`;
+  return `<article class="card my-auction-card" data-my-auction="${esc(row.request_id)}"><span class="chip ${row.bucket === 'leading' ? 'green' : ''}">${esc(myAuctionTitle(row))}</span><h3>${esc(request?.title || 'Желание скрыто')}</h3>${request ? `<p class="small muted">${esc(request.category)} · ${esc(request.city)}</p>` : '<p class="small muted">Детали желания скрыты. Твоё предложение сохранено.</p>'}<dl class="offer-term-list"><dt>Твоя цена</dt><dd>${money(state.own_price)}</dd><dt>Лучшая цена</dt><dd>${state.best_price == null ? 'Нет доступной цены' : money(state.best_price)}</dd></dl>${active ? `<p class="auction-clock" data-my-auction-clock="${esc(row.request_id)}">${auctionTimeText(auctionRemaining(state))}</p>` : ''}<p class="small muted">Срок: ${esc(new Date(state.ends_at).toLocaleString('ru-RU'))}${row.bucket === 'ended' ? '<br>Окончательный выбор делает покупатель.' : ''}</p><div class="row" style="flex-wrap:wrap">${active && state.can_bid ? `<button class="btn" data-my-auction-bid="${esc(row.request_id)}" data-on-click="openMyAuctionAction('${row.request_id}','bid')">Снизить цену</button>` : ''}${request ? `<button class="btn ghost" data-on-click="openMyAuctionAction('${row.request_id}','request')">Открыть желание</button>` : ''}<button class="btn ghost" data-on-click="openMyAuctionAction('${row.request_id}','chat')">Переписка</button></div></article>`;
 }
 function renderMyAuctions() {
   const filters = $('myAuctionFilters'),
@@ -265,13 +265,13 @@ function renderMyAuctions() {
     pager.innerHTML = '';
     status.textContent = '';
     host.innerHTML =
-      '<div class="empty">Войди, чтобы видеть свои торги.</div><button class="btn block" onclick="openAuth()">Войти</button>';
+      '<div class="empty">Войди, чтобы видеть свои торги.</div><button class="btn block" data-on-click="openAuth()">Войти</button>';
     return;
   }
   filters.innerHTML = Object.entries(myAuctionLabels)
     .map(
       ([key, label]) =>
-        `<button class="btn ${myAuctionView.filter === key ? '' : 'ghost'}" aria-pressed="${myAuctionView.filter === key}" onclick="chooseMyAuctionFilter('${key}')">${label} · ${Number(myAuctionView.counts[key]) || 0}</button>`
+        `<button class="btn ${myAuctionView.filter === key ? '' : 'ghost'}" aria-pressed="${myAuctionView.filter === key}" data-on-click="chooseMyAuctionFilter('${key}')">${label} · ${Number(myAuctionView.counts[key]) || 0}</button>`
     )
     .join('');
   status.textContent = myAuctionView.error
@@ -284,11 +284,11 @@ function renderMyAuctions() {
     : myAuctionView.loading
       ? '<div class="loader">Загружаем твои торги…</div>'
       : myAuctionView.error
-        ? '<button class="btn ghost" onclick="loadMyAuctions()">Повторить</button>'
+        ? '<button class="btn ghost" data-on-click="loadMyAuctions()">Повторить</button>'
         : `<div class="empty">${myAuctionView.filter === 'all' ? 'Участия в торгах пока не было. Найди желание с меткой «Идут торги» и предложи цену.' : 'В этом разделе пока нет торгов.'}</div>`;
   pager.innerHTML =
     myAuctionView.loaded && myAuctionView.total
-      ? `<button class="btn ghost" ${myAuctionView.offset === 0 || myAuctionView.loading ? 'disabled' : ''} onclick="changeMyAuctionPage(-1)">← Назад</button><span class="small">${Math.floor(myAuctionView.offset / 30) + 1} / ${Math.ceil(myAuctionView.total / 30)}</span><button class="btn ghost" ${!myAuctionView.hasMore || myAuctionView.loading ? 'disabled' : ''} onclick="changeMyAuctionPage(1)">Дальше →</button>`
+      ? `<button class="btn ghost" ${myAuctionView.offset === 0 || myAuctionView.loading ? 'disabled' : ''} data-on-click="changeMyAuctionPage(-1)">← Назад</button><span class="small">${Math.floor(myAuctionView.offset / 30) + 1} / ${Math.ceil(myAuctionView.total / 30)}</span><button class="btn ghost" ${!myAuctionView.hasMore || myAuctionView.loading ? 'disabled' : ''} data-on-click="changeMyAuctionPage(1)">Дальше →</button>`
       : '';
 }
 async function loadMyAuctions() {

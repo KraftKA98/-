@@ -679,7 +679,7 @@ ${proposalsBlock(d)}${manageBlock(d)}
       if (viewCurrentV50?.key !== detailKey(id)) return;
       modal({
         title: 'Идём вместе',
-        body: `<div class="empty"><p>${esc(error.message || 'Не удалось открыть желание')}</p><button type="button" class="btn ghost" onclick="closeModal()">Закрыть</button></div>`
+        body: `<div class="empty"><p>${esc(error.message || 'Не удалось открыть желание')}</p><button type="button" class="btn ghost" data-on-click="closeModal()">Закрыть</button></div>`
       });
     }
   }

@@ -843,7 +843,7 @@
       close();
       if (typeof openRequest !== 'function') return;
       openRequest(prefill);
-      form = document.querySelector('#modal form[onsubmit*="createRequest"]');
+      form = document.querySelector('#modal form[data-on-submit*="createRequest"]');
       if (!form) return; // нужен вход — форма откроется после него
       s = { parsed: keep, transcript, timers: [] };
       fillForm(form, keep);

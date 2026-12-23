@@ -161,20 +161,23 @@
     once(name, fn, options) { const off = hooks.on(name, ctx => { off(); fn(ctx); }, options); return off; }
   });
   /* CL2-DEV-05: делегирование событий — один слушатель на документ по атрибуту data-action вместо onclick.
-     actions.on('open-offer', (el, event) => …); разметка: <button data-action="open-offer" data-id="…">. */
+     actions.on('open-offer', (el, event) => …); разметка: <button data-action="open-offer" data-id="…">.
+     164.3.84 (п. 135): другие события — data-action-change, -input, -submit, -toggle (event.preventDefault() — за обработчиком). */
   const actionMap = new Map();
   const actions = Object.freeze({
     on(name, fn) { if (typeof fn === 'function') actionMap.set(String(name), fn); },
     has(name) { return actionMap.has(String(name)); }
   });
+  const act = attr => event => {
+    const el = event.target?.closest?.('[' + attr + ']');
+    if (!el) return;
+    const fn = actionMap.get(el.getAttribute(attr));
+    if (!fn) return;
+    try { fn(el, event); } catch (error) { report('action:' + el.getAttribute(attr), 'actions', error); }
+  };
   try {
-    document.addEventListener('click', event => {
-      const el = event.target?.closest?.('[data-action]');
-      if (!el) return;
-      const fn = actionMap.get(el.getAttribute('data-action'));
-      if (!fn) return;
-      try { fn(el, event); } catch (error) { report('action:' + el.getAttribute('data-action'), 'actions', error); }
-    });
+    document.addEventListener('click', act('data-action'));
+    for (const type of ['change', 'input', 'submit', 'toggle']) document.addEventListener(type, act('data-action-' + type), type === 'toggle'); // toggle не всплывает
   } catch { /* вне браузера */ }
   /* CL2-DEV-05: html`…` — шаблон с автоматическим экранированием подстановок. Готовую разметку передают как html.raw(…). */
   const RAW = Symbol('gimmiRaw');

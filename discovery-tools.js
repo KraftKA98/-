@@ -90,7 +90,7 @@ async function openDiscovery(similarTo = null) {
   const actor = user.id;
   modal({
     title: similarTo ? 'Похожие желания' : 'Моя подборка',
-    body: `<section data-workspace-private id="discoveryV25"><div class="workspace-actions"><button class="btn ghost" onclick="openDiscoveryPreferences()">Настроить города, категории и бренды</button><button class="btn ghost" onclick="openHiddenRequests()">Скрытые желания</button></div><p class="small muted">До 100 свежих подходящих желаний. Скрытые желания и пользователи из чёрного списка исключены.</p><div id="discoveryResultsV25" class="loader">Загрузка…</div></section>`
+    body: `<section data-workspace-private id="discoveryV25"><div class="workspace-actions"><button class="btn ghost" data-on-click="openDiscoveryPreferences()">Настроить города, категории и бренды</button><button class="btn ghost" data-on-click="openHiddenRequests()">Скрытые желания</button></div><p class="small muted">До 100 свежих подходящих желаний. Скрытые желания и пользователи из чёрного списка исключены.</p><div id="discoveryResultsV25" class="loader">Загрузка…</div></section>`
   });
   const host = $('discoveryResultsV25');
   try {
@@ -105,7 +105,7 @@ async function openDiscovery(similarTo = null) {
       ? rows
           .map(
             r =>
-              `<div>${requestCard(r)}<button class="mini-link" onclick="hideDiscoveryRequest('${r.id}',this)">Скрыть: неинтересно</button></div>`
+              `<div>${requestCard(r)}<button class="mini-link" data-on-click="hideDiscoveryRequest('${r.id}',this)">Скрыть: неинтересно</button></div>`
           )
           .join('')
       : '<p class="empty">Подходящих желаний пока нет. Попробуй расширить настройки.</p>';
@@ -141,7 +141,7 @@ async function openHiddenRequests() {
       ? rows
           .map(
             r =>
-              `<article class="card"><b>${esc(r.title)}</b><button class="btn ghost block" onclick="restoreHiddenRequest('${r.request_id}',this)">Вернуть в подборки</button></article>`
+              `<article class="card"><b>${esc(r.title)}</b><button class="btn ghost block" data-on-click="restoreHiddenRequest('${r.request_id}',this)">Вернуть в подборки</button></article>`
           )
           .join('')
       : '<p class="empty">Скрытых желаний нет</p>';

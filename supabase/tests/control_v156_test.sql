@@ -66,14 +66,14 @@ set session_replication_role = origin;
 /* =================== Права =================== */
 select pg_temp.as_anon() \g /dev/null
 do $$ begin
-  assert pg_temp.fails($q$select public.gimmi_control_v156('funnel')$q$, '42501'), 'гость: воронка';
+  assert pg_temp.fails($q$select public.gimmi_control('funnel')$q$, '42501'), 'гость: воронка';
   assert pg_temp.fails($q$select public.gimmi_admin_users_v156('search', '{"q":"Анна"}')$q$, '42501'), 'гость: поиск';
   raise notice 'ok: гость получает отказ (CONTROL, поиск пользователей)';
 end $$;
 select pg_temp.as_user(4) \g /dev/null
 do $$ declare a text; begin
   foreach a in array array['funnel', 'sources', 'nps', 'health', 'photos'] loop
-    assert pg_temp.fails(format($q$select public.gimmi_control_v156(%L)$q$, a), '42501'), 'пользователь: ' || a;
+    assert pg_temp.fails(format($q$select public.gimmi_control(%L)$q$, a), '42501'), 'пользователь: ' || a;
   end loop;
   assert pg_temp.fails($q$select public.gimmi_admin_users_v156('search', '{"q":"Анна"}')$q$, '42501'), 'пользователь: поиск';
   assert pg_temp.fails(format($q$select public.gimmi_admin_users_v156('card', jsonb_build_object('id', %L))$q$, pg_temp.u(3)), '42501'), 'пользователь: карточка';
@@ -81,7 +81,7 @@ do $$ declare a text; begin
 end $$;
 select pg_temp.as_user(5) \g /dev/null
 do $$ begin
-  assert pg_temp.fails($q$select public.gimmi_control_v156('funnel')$q$, '42501'), 'заблокированный';
+  assert pg_temp.fails($q$select public.gimmi_control('funnel')$q$, '42501'), 'заблокированный';
   raise notice 'ok: заблокированный аккаунт не попадает в CONTROL';
 end $$;
 
@@ -110,7 +110,7 @@ end $$;
 /* =================== AUD-076: воронка =================== */
 select pg_temp.as_user(2) \g /dev/null
 do $$ declare j jsonb; t jsonb; begin
-  j := public.gimmi_control_v156('funnel', '{"weeks":8}');
+  j := public.gimmi_control('funnel', '{"weeks":8}');
   t := j -> 'total';
   assert (t ->> 'wishes')::int = 3, 'желаний за 8 недель (без давнего): ' || t;
   assert (t ->> 'offer24')::int = 1 and (t ->> 'offer48')::int = 2 and (t ->> 'mature48')::int = 3, 'заполнение 24/48: ' || t;
@@ -125,11 +125,11 @@ end $$;
 
 /* =================== AUD-080: источники =================== */
 do $$ declare j jsonb; begin
-  j := public.gimmi_control_v156('sources', '{"days":30}');
+  j := public.gimmi_control('sources', '{"days":30}');
   assert j -> 'rows' @> '[{"source":"yandex","medium":"cpc","visits":40}]', 'визиты по источнику: ' || j;
   -- Анна зарегистрирована 100 дней назад — в период 30 дней не попадает.
   assert not (j -> 'rows' @> '[{"source":"yandex","users":1}]'), 'период учитывается';
-  j := public.gimmi_control_v156('sources', '{"days":365}');
+  j := public.gimmi_control('sources', '{"days":365}');
   assert j -> 'rows' @> '[{"source":"yandex","medium":"cpc","users":1,"wishes":3,"deals":1}]', 'источник → пользователи → желания → сделки: ' || j;
   assert j::text !~ (pg_temp.u(3))::text, 'без идентификаторов';
   raise notice 'ok: AUD-080 таблица источник → пользователи → желания → сделки';
@@ -137,7 +137,7 @@ end $$;
 
 /* =================== AUD-063: оценка ГИММИ =================== */
 do $$ declare j jsonb; begin
-  j := public.gimmi_control_v156('nps', '{"days":90}');
+  j := public.gimmi_control('nps', '{"days":90}');
   assert (j ->> 'total')::int = 4 and (j ->> 'dismissed')::int = 1, 'ответов 4, отказ 1: ' || j;
   assert (j ->> 'nps')::int = 25, 'NPS = (2 − 1) / 4 = 25: ' || j;
   assert (j -> 'scores' ->> 9)::int = 1 and (j -> 'scores' ->> 3)::int = 1, 'распределение 0–10';
@@ -147,12 +147,12 @@ end $$;
 
 /* =================== AUD-064: совпадения фото =================== */
 do $$ declare j jsonb; v bigint; begin
-  j := public.gimmi_control_v156('photos', '{"status":"new"}');
+  j := public.gimmi_control('photos', '{"status":"new"}');
   assert (j -> 'counts' ->> 'new')::int = 1 and jsonb_array_length(j -> 'items') = 1, 'новая пометка: ' || j;
   v := (j -> 'items' -> 0 ->> 'id')::bigint;
-  perform public.gimmi_control_v156('photo_review', jsonb_build_object('id', v, 'status', 'confirmed'));
-  assert (public.gimmi_control_v156('photos', '{"status":"confirmed"}') -> 'counts' ->> 'confirmed')::int = 1, 'решение сохранено';
-  assert pg_temp.fails(format($q$select public.gimmi_control_v156('photo_review', jsonb_build_object('id', %s, 'status', 'drop'))$q$, v), '22023'), 'только ok/confirmed';
+  perform public.gimmi_control('photo_review', jsonb_build_object('id', v, 'status', 'confirmed'));
+  assert (public.gimmi_control('photos', '{"status":"confirmed"}') -> 'counts' ->> 'confirmed')::int = 1, 'решение сохранено';
+  assert pg_temp.fails(format($q$select public.gimmi_control('photo_review', jsonb_build_object('id', %s, 'status', 'drop'))$q$, v), '22023'), 'только ok/confirmed';
   raise notice 'ok: AUD-064 пометки совпадений в CONTROL, решение модератора записано';
 end $$;
 
@@ -168,7 +168,7 @@ insert into gimi_launch_private.diagnostics (minute_at, code, phase, agent, vers
 insert into gimmi_market.samples values (date_trunc('hour', now()), 'desktop', 'catalog', 4, 1, 1200);
 select pg_temp.as_user(2) \g /dev/null
 do $$ declare j jsonb; begin
-  j := public.gimmi_control_v156('health');
+  j := public.gimmi_control('health');
   assert (j ->> 'db_bytes')::bigint > 0 and (j ->> 'db_limit')::bigint = 524288000 and (j ->> 'storage_limit')::bigint = 1073741824, 'размеры и лимиты';
   assert jsonb_array_length(j -> 'tables') = 10, '10 крупнейших таблиц';
   assert j -> 'cron' @> '[{"name":"gimmi-test-v156","last_status":"failed","fails_24h":1,"runs_24h":2}]', 'задания pg_cron: ' || (j -> 'cron');

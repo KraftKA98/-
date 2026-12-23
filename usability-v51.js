@@ -77,7 +77,7 @@ function scrollToOffersV51() {
   if (node && host) host.scrollTop += node.getBoundingClientRect().top - host.getBoundingClientRect().top - 20;
 }
 function offerQuickActionsV51(o) {
-  return `<div class="quick-card-actions-v45 offer-quick-v51">${savedSellerButtonMarkup(o.seller_id, true)}<button type="button" class="card-icon-v45" aria-label="Поделиться желанием" title="Поделиться желанием" onclick="shareWish('${o.request_id}')">${shareIconV45()}</button></div>`;
+  return `<div class="quick-card-actions-v45 offer-quick-v51">${savedSellerButtonMarkup(o.seller_id, true)}<button type="button" class="card-icon-v45" aria-label="Поделиться желанием" title="Поделиться желанием" data-on-click="shareWish('${o.request_id}')">${shareIconV45()}</button></div>`;
 }
 function markRequestPhotoV51(image, available) {
   clearTimeout(image.photoWatchV51);

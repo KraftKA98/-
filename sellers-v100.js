@@ -329,7 +329,7 @@
   function resume() {
     if (!hasIntent() || !me()) return;
     if (typeof profile === 'undefined' || !profile || profile.id !== me()) return;            /* профиль ещё загружается */
-    if (document.getElementById('overlay')?.classList.contains('show') && document.querySelector('#modal form[onsubmit*="authSubmit"]')) return;
+    if (document.getElementById('overlay')?.classList.contains('show') && document.querySelector('#modal form[data-on-submit*="authSubmit"]')) return;
     void startSeller(true);
   }
   document.addEventListener('gimmi:refreshed',resume);
@@ -354,7 +354,7 @@
 
   /* ---------- Входы: кнопка «Я продавец» на главной и ссылка внизу ---------- */
   const entry = document.querySelector('#home .seller-entry-v35 .action-seller');
-  if (entry) entry.setAttribute('onclick', 'openSellersV100()');
+  if (entry) entry.setAttribute('data-on-click', 'openSellersV100()');
   const links = document.querySelector('.foot-links-v75');
   /* 164.3.3 (п. 274): ссылка уже есть в статическом HTML (ведёт на страницу «Продавцам» для поиска) — в приложении открывает раздел. */
   let link = links?.querySelector('[data-s-link-v100]');

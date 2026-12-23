@@ -163,12 +163,12 @@ function nextMarkupV58(r) {
 function comparisonPickV58(o) {
   const r = requests.find(r => r.id === o.request_id);
   if (!r || r.buyer_id !== user?.id || offers.filter(x => x.request_id === r.id).length < 2) return '';
-  return `<label class="comparison-choice-v58"><input type="checkbox" value="${esc(o.id)}" ${comparisonOfferIds.has(o.id) ? 'checked' : ''} onchange="toggleComparisonForV58(this,'${r.id}')"> В сравнение</label>`;
+  return `<label class="comparison-choice-v58"><input type="checkbox" value="${esc(o.id)}" ${comparisonOfferIds.has(o.id) ? 'checked' : ''} data-on-change="toggleComparisonForV58(this,'${r.id}')"> В сравнение</label>`;
 }
 function comparisonPriceV58(o) {
   const r = requests.find(r => r.id === o.request_id);
   if (!r || r.buyer_id !== user?.id || offers.filter(x => x.request_id === r.id).length < 2) return '';
-  return `<button class="mini-link" type="button" data-compare-count-v58 data-compare-request-v58="${r.id}" onclick="comparisonRequestId='${r.id}';openOfferComparison()" ${comparisonRequestId !== r.id || comparisonOfferIds.size < 2 ? 'disabled' : ''}>Сравнить (${comparisonRequestId === r.id ? comparisonOfferIds.size : 0}/3)</button>`;
+  return `<button class="mini-link" type="button" data-compare-count-v58 data-compare-request-v58="${r.id}" data-action="compare-open" ${comparisonRequestId !== r.id || comparisonOfferIds.size < 2 ? 'disabled' : ''}>Сравнить (${comparisonRequestId === r.id ? comparisonOfferIds.size : 0}/3)</button>`;
 }
 const compactOfferBaseV58 = compactOfferCardV34;
 compactOfferCardV34 = function (o, r, d, mine) {
@@ -301,3 +301,5 @@ function fallbackPreviewV58(image) {
   image.onerror = null;
   if (image.dataset.originalSrcV58) image.src = image.dataset.originalSrcV58;
 }
+/* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */
+gimmiCore.actions.on('compare-open', el => { comparisonRequestId = el.dataset.compareRequestV58; openOfferComparison(); });

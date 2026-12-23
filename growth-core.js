@@ -43,7 +43,7 @@ function growthAlert() {
   return '<p class="qa-error" role="alert"></p>';
 }
 function growthPager(offset, total, fn) {
-  return `<div class="row between growth-pager"><button class="btn ghost" ${offset === 0 ? 'disabled' : ''} onclick="${fn}(${Math.max(0, offset - 30)})">← Назад</button><span class="small">Всего: ${Number(total) || 0}</span><button class="btn ghost" ${offset + 30 >= total ? 'disabled' : ''} onclick="${fn}(${offset + 30})">Дальше →</button></div>`;
+  return `<div class="row between growth-pager"><button class="btn ghost" ${offset === 0 ? 'disabled' : ''} data-on-click="${fn}(${Math.max(0, offset - 30)})">← Назад</button><span class="small">Всего: ${Number(total) || 0}</span><button class="btn ghost" ${offset + 30 >= total ? 'disabled' : ''} data-on-click="${fn}(${offset + 30})">Дальше →</button></div>`;
 }
 function growthExternal(url, label) {
   try {

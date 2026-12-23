@@ -37,7 +37,7 @@ async function offerForm(browser) {
   const wish = seedWish(buyer, 'Монитор 27 дюймов ' + n);
   const s = await open(browser, seller), p = s.page, price = form + ' [name=price]';
   await p.evaluate(id => showRequest(id), wish); await S.settle(p, 2200);
-  await press(p, M + ' [onclick*="openOffer"]', 1400); await press(p, form + ' details.terms-fold-v87 > summary', 400);
+  await press(p, M + ' [data-on-click*="openOffer"]', 1400); await press(p, form + ' details.terms-fold-v87 > summary', 400);
   let f = await read(p, price);
   check('поле цены: текстовое с цифровой клавиатурой (с v122 — рубли и копейки: сумма складывается из цены за единицу), подсказка связана с полем для экранного чтеца', f && f.type === 'text' && f.mode === 'decimal' && f.described && f.role === 'status', f);
   const good = [['40000', '40000', 'Сумма: 40 000 ₽'], ['40 000', '40000', 'Сумма: 40 000 ₽'], ['40 000', '40000', 'Сумма: 40 000 ₽'], ['40 000', '40000', 'Сумма: 40 000 ₽'], ['40000 ₽', '40000', 'Сумма: 40 000 ₽'], ['40 000 руб.', '40000', 'Сумма: 40 000 ₽'], ['40 000 рублей', '40000', 'Сумма: 40 000 ₽'], ['₽ 40 000', '40000', 'Сумма: 40 000 ₽'], ['1 250 000 ₽', '1250000', 'Сумма: 1 250 000 ₽'], ['40000,50', '40000.50', 'Сумма: 40 000,50 ₽'], ['40000.50', '40000.50', 'Сумма: 40 000,50 ₽']];
@@ -116,7 +116,7 @@ async function otherForms(browser) {
   const o = await open(browser, owner), op = o.page;
   await op.evaluate(id => openRequestEditor(id), wish); await S.settle(op, 1800);
   const budget = form + ' [name=budget]';
-  if (!await op.locator(budget).isVisible().catch(() => false)) { const next = op.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await next.count()) { await next.scrollIntoViewIfNeeded(); await next.click(); await op.waitForTimeout(600); } }
+  if (!await op.locator(budget).isVisible().catch(() => false)) { const next = op.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await next.count()) { await next.scrollIntoViewIfNeeded(); await next.click(); await S.settle(op, 600); } }
   f = await read(op, budget);
   check('правка старого желания: прежний бюджет 70000 показан и распознан', f && f.typed === '70000' && f.value === '70000' && f.hint === 'Сумма: 70 000 ₽' && f.mode === 'numeric', f);
   await op.fill(budget, '45 000,50'); f = await read(op, budget);

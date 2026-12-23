@@ -266,7 +266,7 @@ async function plainUser(browser, people) {
   check(tag, 'вкладки CONTROL нет', !(await pu.locator('#adminControlV156').count()));
   const codes = await pu.evaluate(async () => {
     const out = [];
-    for (const [fn, args] of [['gimmi_control_v156', { p_action: 'health', p_data: {} }], ['gimmi_admin_users_v156', { p_action: 'search', p_data: { q: 'Тест' } }], ['gimmi_flags_admin_v156', { p_action: 'list', p_data: {} }], ['gimmi_control_v156', { p_action: 'funnel', p_data: {} }]]) {
+    for (const [fn, args] of [['gimmi_control', { p_action: 'health', p_data: {} }], ['gimmi_admin_users_v156', { p_action: 'search', p_data: { q: 'Тест' } }], ['gimmi_flags_admin_v156', { p_action: 'list', p_data: {} }], ['gimmi_control', { p_action: 'funnel', p_data: {} }]]) {
       const r = await db.rpc(fn, args); out.push(r.error ? r.error.code : 'данные');
     }
     return out;

@@ -89,7 +89,7 @@ async function clean(tag, st, page) {
       check('в базе участие активно и попало в участники «Толпой»', admin(`select count(*) from gimmi_v151_stars.members m join gimmi_v151_stars.stars s on s.id = m.star_id join public.hochu_crowd_members_v200 c on c.campaign_id = s.campaign_id and c.buyer_id = m.buyer_id where m.star_id = ${q(star)} and m.buyer_id = ${q(b1.id)} and m.status = 'active'`) === '1');
       await S.settle(page, 3600); /* подсказка «Ты в созвездии» исчезает; снимок — с созвездием сверху */
       await page.evaluate(() => { const m = document.querySelector('.overlay.show .modal'); if (m) m.scrollTop = 0; document.querySelector('#modal .sv151-hero')?.scrollIntoView({ block: 'start' }); });
-      await page.waitForTimeout(500);
+      await S.settle(page, 500);
       await shot(page, '1-buyer-joined-390-light');
       await clean('покупатель 390 светлая', st, page);
       await st.ctx.close();
@@ -101,9 +101,9 @@ async function clean(tag, st, page) {
       const { st, page } = await open(browser, s1, { ctx: DESK, dark: true });
       check('тёмная тема включена', await page.evaluate(() => document.documentElement.dataset.themeV78 === 'dark'));
       await page.evaluate(() => navigate('profile')); await S.settle(page, 1200);
-      check('в профиле, в «Покупках», — «Мои созвездия»', await page.locator('#profileContent [onclick*="starsV151.openMine"]').count() === 1);
-      await page.locator('#profileContent [onclick*="openSellerCabinetV36"]').first().click(); await S.settle(page, 900);
-      const viaMenu = await page.evaluate(() => { const b = document.querySelector('#modal [onclick*="starsV151.openDemand"]'); if (!b) return false; b.closest('details')?.setAttribute('open', ''); b.click(); return true; });
+      check('в профиле, в «Покупках», — «Мои созвездия»', await page.locator('#profileContent [data-on-click*="starsV151.openMine"]').count() === 1);
+      await page.locator('#profileContent [data-on-click*="openSellerCabinetV36"]').first().click(); await S.settle(page, 900);
+      const viaMenu = await page.evaluate(() => { const b = document.querySelector('#modal [data-on-click*="starsV151.openDemand"]'); if (!b) return false; b.closest('details')?.setAttribute('open', ''); b.click(); return true; });
       check('пункт «Созвездия · коллективный спрос» в кабинете продавца, раздел «Продажи»', viaMenu);
       if (!viaMenu) await page.evaluate(() => starsV151.openDemand());
       await page.waitForSelector(`${M} .sv151-card`, { timeout: 15000 }).catch(() => {});

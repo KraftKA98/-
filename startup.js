@@ -4,7 +4,7 @@
   let pending;
   function hold(event) {
     const target = event.type==='submit' ? event.target.closest('#wishBarV64') :
-      event.target.closest?.('.bottom button, .wish-hints-v64 button, header button[onclick]');
+      event.target.closest?.('.bottom button, .wish-hints-v64 button, header button[data-on-click]');
     if(!target)return;
     event.preventDefault();
     event.stopImmediatePropagation();

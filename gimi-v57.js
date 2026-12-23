@@ -6,7 +6,7 @@ let populationChannelV57 = null,
   populationLiveV57 = false,
   undoV57 = null;
 function populationMarkupV57() {
-  return '<section class="population-v57" aria-label="Сообщество ГИММИ"><h3>Сообщество ГИММИ</h3><div><p><strong data-population-users-v57>—</strong><span>Пользователей</span></p><p><strong data-population-sellers-v57>—</strong><span>Продавцов</span></p></div><p class="small muted" data-population-status-v57 role="status">Получаем данные…</p><details><summary>Как считаем</summary><p>Пользователи — зарегистрированные аккаунты без блокировки и запроса удаления. Продавцы — пользователи с предложением или активным магазином. Это общее число, не число людей онлайн.</p></details><button class="mini-link" type="button" onclick="loadPopulationV57()">Обновить счётчики</button></section>';
+  return '<section class="population-v57" aria-label="Сообщество ГИММИ"><h3>Сообщество ГИММИ</h3><div><p><strong data-population-users-v57>—</strong><span>Пользователей</span></p><p><strong data-population-sellers-v57>—</strong><span>Продавцов</span></p></div><p class="small muted" data-population-status-v57 role="status">Получаем данные…</p><details><summary>Как считаем</summary><p>Пользователи — зарегистрированные аккаунты без блокировки и запроса удаления. Продавцы — пользователи с предложением или активным магазином. Это общее число, не число людей онлайн.</p></details><button class="mini-link" type="button" data-on-click="loadPopulationV57()">Обновить счётчики</button></section>';
 }
 function paintPopulationV57() {
   const host = document.querySelector('.population-v57');
@@ -308,7 +308,7 @@ function updateConnectionV57() {
   host.hidden = navigator.onLine !== false;
   if (!host.hidden)
     host.innerHTML =
-      '<span>Нет интернета. Показаны ранее загруженные данные.</span><button type="button" class="mini-link" onclick="retryConnectionV57()">Повторить</button>';
+      '<span>Нет интернета. Показаны ранее загруженные данные.</span><button type="button" class="mini-link" data-on-click="retryConnectionV57()">Повторить</button>';
   paintPopulationV57();
 }
 function enhanceEmptyV57() {
@@ -400,7 +400,7 @@ updateConnectionV57 = function () {
     const host = $('connectionV57');
     host.hidden = false;
     host.innerHTML =
-      '<span>Не удалось обновить. Показаны последние загруженные данные.</span><button class="mini-link" type="button" onclick="retryConnectionV57()">Повторить</button>';
+      '<span>Не удалось обновить. Показаны последние загруженные данные.</span><button class="mini-link" type="button" data-on-click="retryConnectionV57()">Повторить</button>';
   }
 };
 function feedFailureV57() {

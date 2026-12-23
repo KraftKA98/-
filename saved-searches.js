@@ -127,7 +127,7 @@ async function openSavedSearches() {
       .order('created_at', { ascending: false });
     if (error) throw error;
     if (!host.isConnected || user?.id !== owner) return;
-    host.innerHTML = `<p class="small muted">До 20 поисков в аккаунте. Уведомления о новых желаниях появятся в колокольчике, даже если поиск сохранён с другого устройства.</p>${data?.length ? data.map(s => `<article class="card"><b>${esc(s.name)}</b><p class="small muted" style="overflow-wrap:anywhere">${esc(savedSearchSummary(s))}</p><p class="small">${s.enabled ? '🟢 Уведомления включены' : '⏸ Уведомления на паузе'}</p><div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn ghost" onclick="openSavedSearchResults('${s.id}')">Посмотреть желания</button><button class="btn ghost" onclick="changeSavedSearch(this,'${s.id}','${s.enabled ? 'pause' : 'resume'}')">${s.enabled ? 'Пауза' : 'Включить'}</button><button class="btn gray" onclick="changeSavedSearch(this,'${s.id}','delete')">Удалить</button></div></article>`).join('') : '<div class="empty">Поисков пока нет. Выбери условия в ленте или каталоге и нажми «Сохранить поиск».</div>'}`;
+    host.innerHTML = `<p class="small muted">До 20 поисков в аккаунте. Уведомления о новых желаниях появятся в колокольчике, даже если поиск сохранён с другого устройства.</p>${data?.length ? data.map(s => `<article class="card"><b>${esc(s.name)}</b><p class="small muted" style="overflow-wrap:anywhere">${esc(savedSearchSummary(s))}</p><p class="small">${s.enabled ? '🟢 Уведомления включены' : '⏸ Уведомления на паузе'}</p><div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn ghost" data-on-click="openSavedSearchResults('${s.id}')">Посмотреть желания</button><button class="btn ghost" data-on-click="changeSavedSearch(this,'${s.id}','${s.enabled ? 'pause' : 'resume'}')">${s.enabled ? 'Пауза' : 'Включить'}</button><button class="btn gray" data-on-click="changeSavedSearch(this,'${s.id}','delete')">Удалить</button></div></article>`).join('') : '<div class="empty">Поисков пока нет. Выбери условия в ленте или каталоге и нажми «Сохранить поиск».</div>'}`;
   } catch (error) {
     if (host.isConnected) host.textContent = savedSearchError(error);
   }
@@ -165,7 +165,7 @@ async function openSavedSearchResults(id) {
       else requests[i] = row;
     }
     host.className = '';
-    host.innerHTML = `<button class="btn ghost block" onclick="openSavedSearches()">← Сохранённые поиски</button><p class="small muted">Найдено: ${rows.length}${rows.length === 100 ? ' · показаны последние 100' : ''}. Уведомления приходят о новых желаниях после сохранения поиска.</p>${rows.length ? rows.map(requestCard).join('') : '<div class="empty">Пока нет подходящих желаний. Можно вернуться позже.</div>'}`;
+    host.innerHTML = `<button class="btn ghost block" data-on-click="openSavedSearches()">← Сохранённые поиски</button><p class="small muted">Найдено: ${rows.length}${rows.length === 100 ? ' · показаны последние 100' : ''}. Уведомления приходят о новых желаниях после сохранения поиска.</p>${rows.length ? rows.map(requestCard).join('') : '<div class="empty">Пока нет подходящих желаний. Можно вернуться позже.</div>'}`;
     queueRequestPhotos();
   } catch (error) {
     if (host.isConnected) host.textContent = savedSearchError(error);

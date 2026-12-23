@@ -272,7 +272,7 @@ html[data-motion-v64="off"] .loader{animation:none!important}
 .want-dock-v66 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .want-dock-v66:active span{transform:scale(.9) rotate(-8deg)}
 .want-dock-v66:focus-visible{outline:3px solid var(--g-green);outline-offset:3px;border-radius:var(--g-radius-lg,20px)}
-html[data-hide-tariffs-v66] #matches .card:has(>.row [onclick*="openProPlansV19"]){display:none}
+html[data-hide-tariffs-v66] #matches .card:has(>.row [data-on-click*="openProPlansV19"]){display:none}
 
 /* ---------- 67: уведомления на устройство ---------- */
 .push-row-v67{margin:4px 0 16px;padding:16px;border-radius:var(--g-radius-lg,20px);background:rgba(227,234,215,.55);border:1px solid rgba(47,74,58,.08)}
@@ -462,7 +462,7 @@ form[data-auth-v77="signup"]+.auth-forgot-v65{display:none}
 form[data-auth-v77="signup"] .auth-new-v65{margin-top:4px}
 
 /* ---------- Шапка: данные обновляются сами ---------- */
-.app>header button[onclick="refreshAll()"]{display:none}
+.app>header button[data-on-click="refreshAll()"]{display:none}
 
 /* ---------- Бегущая строка без анимации: одна прокручиваемая строка вместо длинного списка ---------- */
 html[data-motion-v64="off"] .ticker-mask-v64{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:none;mask-image:none}
@@ -595,7 +595,7 @@ html[data-theme-v78="dark"] .qr154 svg,html[data-theme-v78="dark"] .mfa-qr-v144{
 /* ---------- Закреплённая панель действий в окне ---------- */
 #modal .wizard-actions-v59,
 #modal .request-actions-v49:has(>[data-main-action-v51]),
-#modal form[onsubmit^="sendOffer"]>button[type="submit"]{position:sticky;bottom:0;z-index:3}
+#modal form[data-on-submit^="sendOffer"]>button[type="submit"]{position:sticky;bottom:0;z-index:3}
 #modal .wizard-actions-v59,
 #modal .request-actions-v49:has(>[data-main-action-v51]){margin:14px -18px 0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(251,249,243,0),var(--milk-2) 14px);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #modal .wizard-actions-v59>.btn{flex:1}
@@ -603,7 +603,7 @@ html[data-theme-v78="dark"] .qr154 svg,html[data-theme-v78="dark"] .mfa-qr-v144{
 #modal .request-actions-v49{display:flex;flex-wrap:wrap;gap:8px}
 #modal .request-actions-v49>[data-main-action-v51]{order:-1;flex:1 1 100%;min-height:52px}
 #modal .request-actions-v49:has(>[data-main-action-v51])>.btn:not([data-main-action-v51]){min-width:0;min-height:44px;padding-inline:8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#modal form[onsubmit^="sendOffer"]>button[type="submit"]{bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 0 0 10px var(--milk-2),0 24px 0 10px var(--milk-2)}
+#modal form[data-on-submit^="sendOffer"]>button[type="submit"]{bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 0 0 10px var(--milk-2),0 24px 0 10px var(--milk-2)}
 @media(min-width:760px){
   #modal .wizard-actions-v59,#modal .request-actions-v49{margin-inline:-24px;padding-inline:24px}
 }

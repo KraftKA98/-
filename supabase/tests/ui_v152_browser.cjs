@@ -29,7 +29,7 @@ async function scenario(browser, kind, tag, viewport) {
   await S.settle(page, 1200);
 
   /* Главная: слова в плитках целые */
-  await page.evaluate(() => navigate('home')); await page.waitForTimeout(600);
+  await page.evaluate(() => navigate('home')); await S.settle(page, 600);
   const tiles = await page.evaluate(() => [...document.querySelectorAll('#home .paths-v149 button strong')].map(el => {
     const split = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -59,31 +59,31 @@ async function scenario(browser, kind, tag, viewport) {
   if (SHOTS) await page.locator('#home .paths-v149').screenshot({ path: path.join(SHOTS, `ui-${kind}-${tag}-home.png`) }).catch(() => {});
 
   /* «Идём вместе»: плашки и переходы */
-  await page.evaluate(() => navigate('meet')); await page.waitForTimeout(700);
+  await page.evaluate(() => navigate('meet')); await S.settle(page, 700);
   const kinds = await page.evaluate(() => [...document.querySelectorAll('#meet .meet-kinds-v152 button')].map(b => `${b.textContent.trim()}:${b.getAttribute('aria-pressed')}:${b.offsetHeight >= 44}`));
   check(`${T}: «Идём вместе» — та же панель разделов`, kinds.join('|') === 'Желания:false:true|Совместная покупка:false:true|Идём вместе:true:true', kinds);
-  await page.locator('#meet .meet-kinds-v152 [data-section="joint"]').click(); await page.waitForTimeout(700);
+  await page.locator('#meet .meet-kinds-v152 [data-section="joint"]').click(); await S.settle(page, 700);
   check(`${T}: из «Идём вместе» — в совместные покупки`, await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'crowd'));
-  await page.locator('#catalogKindsV60 [data-section="meet"]').click(); await page.waitForTimeout(700);
+  await page.locator('#catalogKindsV60 [data-section="meet"]').click(); await S.settle(page, 700);
   check(`${T}: из каталога снова в «Идём вместе» — плашки видны`, await page.evaluate(() => { const b = document.querySelector('#meet .meet-kinds-v152'); return document.getElementById('meet').classList.contains('active') && !!b && b.offsetHeight > 0; }));
-  await page.locator('#meet .meet-kinds-v152 [data-section="wishes"]').click(); await page.waitForTimeout(700);
+  await page.locator('#meet .meet-kinds-v152 [data-section="wishes"]').click(); await S.settle(page, 700);
   check(`${T}: из «Идём вместе» — в желания`, await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'wishes'));
 
   /* Плашка «Вышло обновление» */
   await page.evaluate(() => navigate('home')); await page.waitForTimeout(400);
-  await page.evaluate(() => window.updateV152.check()); await page.waitForTimeout(700);
+  await page.evaluate(() => window.updateV152.check()); await S.settle(page, 700);
   check(`${T}: та же версия — плашки нет`, await page.locator('#updateV152').count() === 0);
   fake = '0123456789';
-  await page.evaluate(() => window.updateV152.check()); await page.waitForTimeout(700);
+  await page.evaluate(() => window.updateV152.check()); await S.settle(page, 700);
   const bar = await page.evaluate(() => { const b = document.getElementById('updateV152'); if (!b) return null; const r = b.getBoundingClientRect(), nav = document.querySelector('.bottom')?.getBoundingClientRect(); return { text: b.innerText, role: b.getAttribute('role'), inView: r.top >= 0 && r.bottom <= innerHeight, aboveNav: !nav || r.bottom <= nav.top + 1, fits: r.left >= 0 && r.right <= innerWidth, btns: [...b.querySelectorAll('button')].map(x => x.offsetHeight >= 44 && x.offsetWidth >= 44) }; });
   check(`${T}: новая версия — плашка «Вышло обновление» с «Обновить»`, !!bar && /Вышло обновление/.test(bar.text) && /Обновить/.test(bar.text) && bar.role === 'status', bar);
   check(`${T}: плашка на экране, над нижним меню, кнопки не меньше 44 px`, !!bar && bar.inView && bar.aboveNav && bar.fits && bar.btns.every(Boolean), bar);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `ui-${kind}-${tag}-update.png`) });
   await page.locator('#updateV152 .update-later-v152').click();
-  await page.evaluate(() => window.updateV152.check()); await page.waitForTimeout(700);
+  await page.evaluate(() => window.updateV152.check()); await S.settle(page, 700);
   check(`${T}: «×» прячет плашку, для этой версии больше не показывается`, await page.locator('#updateV152').count() === 0);
   fake = 'abcdefabcd';
-  await page.evaluate(() => { window.__beforeReloadV152 = true; window.updateV152.check(); }); await page.waitForTimeout(700);
+  await page.evaluate(() => { window.__beforeReloadV152 = true; window.updateV152.check(); }); await S.settle(page, 700);
   check(`${T}: следующая новая версия — плашка снова есть`, await page.locator('#updateV152').count() === 1);
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.locator('#updateV152 .update-go-v152').click()]);
   check(`${T}: «Обновить» перезагружает страницу`, await page.evaluate(() => !window.__beforeReloadV152));

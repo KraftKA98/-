@@ -106,7 +106,8 @@ function openRequestDrafts() {
       rows
         .map(
           d =>
-            `<article class="card"><b>${esc(d.data.title || 'Без названия')}</b><p class="small muted">${esc(d.data.category || '')} · ${esc(new Date(d.updated_at).toLocaleString('ru-RU'))}</p><button class="btn ghost" data-restore-draft="${d.id}">Продолжить</button><button class="btn gray" onclick="socialDo(this,'draft_delete',{id:'${d.id}'},()=>openRequestDrafts())">Удалить</button></article>`
+            `<article class="card"><b>${esc(d.data.title || 'Без названия')}</b><p class="small muted">${esc(d.data.category || '')} · ${esc(new Date(d.updated_at).toLocaleString('ru-RU'))}</p><button class="btn ghost" data-restore-draft="${d.id}">Продолжить</button>
+              <button class="btn gray" data-on-click="socialDo(this,'draft_delete',{id:'${d.id}'},()=>openRequestDrafts())">Удалить</button></article>`
         )
         .join('') || '<p class="empty">Новых незавершённых желаний пока нет</p>'
   ).then(view => {
@@ -135,7 +136,7 @@ function openViewHistory() {
     'История просмотров',
     () => socialRpc('history'),
     rows =>
-      `<p class="small muted">Последние 200 желаний только для твоего аккаунта. Закрытые или скрытые желания не раскрываются через историю.</p><button class="btn gray block" onclick="socialDo(this,'history_clear',{},()=>openViewHistory())">Очистить историю</button>${rows.map(r => `<article class="card"><b>${esc(r.title)}</b><p class="small muted">${esc(new Date(r.seen_at).toLocaleString('ru-RU'))}</p>${r.available ? `<button class="btn ghost" onclick="growthOpenRequest('${r.request_id}')">Открыть снова</button>` : ''}</article>`).join('') || '<p class="empty">История пуста</p>'}`
+      `<p class="small muted">Последние 200 желаний только для твоего аккаунта. Закрытые или скрытые желания не раскрываются через историю.</p><button class="btn gray block" data-on-click="socialDo(this,'history_clear',{},()=>openViewHistory())">Очистить историю</button>${rows.map(r => `<article class="card"><b>${esc(r.title)}</b><p class="small muted">${esc(new Date(r.seen_at).toLocaleString('ru-RU'))}</p>${r.available ? `<button class="btn ghost" data-on-click="growthOpenRequest('${r.request_id}')">Открыть снова</button>` : ''}</article>`).join('') || '<p class="empty">История пуста</p>'}`
   );
 }
 async function socialToggleFavorite(id, open = true) {
@@ -175,7 +176,7 @@ function openNearbyWishes() {
     'Желания рядом по городам',
     () => Promise.resolve(null),
     () =>
-      `<form onsubmit="findNearbyWishes(event)">${growthField('Мой город', 'city', 'text', `maxlength="100" required value="${esc(profile?.city || '')}"`)}${growthField('Радиус по центрам городов, км', 'radius', 'number', 'min="1" max="5000" value="100" required')}<select class="field" name="category"><option value="">Все категории</option>${categoryTree.map(([, name]) => `<option>${esc(name)}</option>`).join('')}</select>${growthAlert()}<button class="btn block" type="submit">Найти рядом</button></form><p class="small muted">Оценка по центрам городов, а не GPS покупателя или маршруту. До 100 ближайших желаний. Неоднозначные названия без координат не участвуют.</p><div id="nearbyResults"></div>`
+      `<form data-on-submit="findNearbyWishes(event)">${growthField('Мой город', 'city', 'text', `maxlength="100" required value="${esc(profile?.city || '')}"`)}${growthField('Радиус по центрам городов, км', 'radius', 'number', 'min="1" max="5000" value="100" required')}<select class="field" name="category"><option value="">Все категории</option>${categoryTree.map(([, name]) => `<option>${esc(name)}</option>`).join('')}</select>${growthAlert()}<button class="btn block" type="submit">Найти рядом</button></form><p class="small muted">Оценка по центрам городов, а не GPS покупателя или маршруту. До 100 ближайших желаний. Неоднозначные названия без координат не участвуют.</p><div id="nearbyResults"></div>`
   );
 }
 function findNearbyWishes(e) {
@@ -191,7 +192,7 @@ function findNearbyWishes(e) {
       rows
         .map(
           r =>
-            `<article class="card"><b>${esc(r.title)}</b><p class="small muted">${esc(r.city)} · примерно ${Number(r.distance_km)} км</p><p>${money(r.budget)}</p><button class="btn ghost" onclick="growthOpenRequest('${r.id}')">Открыть желание</button></article>`
+            `<article class="card"><b>${esc(r.title)}</b><p class="small muted">${esc(r.city)} · примерно ${Number(r.distance_km)} км</p><p>${money(r.budget)}</p><button class="btn ghost" data-on-click="growthOpenRequest('${r.id}')">Открыть желание</button></article>`
         )
         .join('') || '<p class="empty">В этом радиусе подходящих желаний нет</p>';
   });

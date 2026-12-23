@@ -94,7 +94,7 @@ async function open(browser, who, size, theme, extra) {
   st.ctx.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon|net::ERR/.test(m.text())) st.consoleErrors.push(m.text().slice(0, 200)); });
   const page = await st.open();
   await page.waitForFunction(() => typeof user !== 'undefined' && (!!user || true), null, { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(600);
+  await S.settle(page, 600);
   return { st, page };
 }
 const closeAll = page => page.evaluate(() => { window.closeWishVoiceV151?.(); if (document.querySelector('.overlay.show')) closeModal(); });
@@ -107,7 +107,7 @@ async function voiceFlow(browser, size, theme) {
   // 1. Главная: кнопка микрофона в строке «Хочу»
   check('на главной есть кнопка микрофона рядом с «Хочу»', await page.locator('#wishBarV64 [data-wv-bar]').count() === 1);
   await say(page, PHRASE);
-  await page.click('#wishBarV64 [data-wv-bar]'); await page.waitForTimeout(900);
+  await page.click('#wishBarV64 [data-wv-bar]'); await S.settle(page, 900);
   let c = await chips(page);
   check('мастер: «Я понял так» — название, категория, бюджет, город', c['Что'] === 'iPhone 15 Pro 256 ГБ, чёрный' && c['Категория'] === 'Телефоны и аксессуары' && c['Бюджет'] === 'до 70 000 ₽' && c['Город'] === 'Екатеринбург', c);
   check('при полном наборе данных вопросов нет', await page.locator('.wv-ask-v151').count() === 0);
@@ -116,16 +116,16 @@ async function voiceFlow(browser, size, theme) {
   // Правка чипа
   await page.click('.wv-chip-v151[data-wv-edit="budget"]'); await page.fill('#wvEditV151', '65000'); await page.click('.wv-edit-v151 button[type=submit]'); await page.waitForTimeout(200);
   check('правка распознанного бюджета по нажатию на чип', (await chips(page))['Бюджет'] === 'до 65 000 ₽');
-  await page.click('[data-wv-apply]'); await page.waitForTimeout(1500);
-  const form = await page.evaluate(() => { const f = document.querySelector('#modal form[onsubmit*="createRequest"]'); if (!f) return null; const v = n => f.elements[n]?.value; return { title: v('title'), category: v('category'), budget: v('budget'), city: v('city'), storage: v('detail_storage'), model: v('detail_model'), brand: v('detail_brand'), specs: v('detail_specs'), note: !!f.querySelector('.wv-filled-v151') }; });
+  await page.click('[data-wv-apply]'); await S.settle(page, 1500, 500);
+  const form = await page.evaluate(() => { const f = document.querySelector('#modal form[data-on-submit*="createRequest"]'); if (!f) return null; const v = n => f.elements[n]?.value; return { title: v('title'), category: v('category'), budget: v('budget'), city: v('city'), storage: v('detail_storage'), model: v('detail_model'), brand: v('detail_brand'), specs: v('detail_specs'), note: !!f.querySelector('.wv-filled-v151') }; });
   check('форма желания заполнена из речи', form && form.title === 'iPhone 15 Pro 256 ГБ, чёрный' && form.category === 'Телефоны и аксессуары' && form.budget === '65000' && form.city === 'Екатеринбург', form);
   check('характеристики разложены по полям (память, модель, бренд, цвет)', form && form.storage === '256 ГБ' && form.model === 'iPhone 15 Pro' && /Apple/.test(form.brand || '') && /чёрный/.test(form.specs || ''), form);
   check('ничего не опубликовано до подтверждения', one(`select count(*) from public.requests where buyer_id = ${q(V.id)}`) === '0');
   if (theme === 'light') await shot(page, 'voice-form');
   // Обычная отправка формы → предпросмотр → подтверждение
   // Пошаговая форма: «Далее: условия» → «Проверить желание» → предпросмотр
-  const FORM = '#modal form[onsubmit*="createRequest"]';
-  for (let i = 0; i < 3 && !await page.locator(`${FORM} [type=submit]`).isVisible(); i += 1) { const b = page.locator(`${FORM} .wizard-actions-v59 button[data-main-action-v51]:visible`).first(); if (!await b.count()) break; await b.scrollIntoViewIfNeeded(); await b.click(); await page.waitForTimeout(500); }
+  const FORM = '#modal form[data-on-submit*="createRequest"]';
+  for (let i = 0; i < 3 && !await page.locator(`${FORM} [type=submit]`).isVisible(); i += 1) { const b = page.locator(`${FORM} .wizard-actions-v59 button[data-main-action-v51]:visible`).first(); if (!await b.count()) break; await b.scrollIntoViewIfNeeded(); await b.click(); await S.settle(page, 500); }
   const sub = page.locator(`${FORM} [type=submit]`).first(); await sub.scrollIntoViewIfNeeded(); await sub.click(); await S.settle(page, 1500);
   const preview = await page.locator('#wishPublishConfirmV42').count();
   check('после «Опубликовать» — предпросмотр с подтверждением, без публикации', preview === 1 && one(`select count(*) from public.requests where buyer_id = ${q(V.id)}`) === '0', { preview });
@@ -135,44 +135,44 @@ async function voiceFlow(browser, size, theme) {
   // 2. Нет бюджета → уточняющий вопрос; ответ голосом
   await closeAll(page); await page.waitForTimeout(300);
   await say(page, 'Нужен диван в Перми');
-  await page.evaluate(() => window.openWishVoiceV151({ source: 'home' })); await page.waitForTimeout(800);
+  await page.evaluate(() => window.openWishVoiceV151({ source: 'home' })); await S.settle(page, 800);
   check('без бюджета появляется вопрос «Какой бюджет?» с подсказками', await page.locator('.wv-ask-v151[data-ask="budget"] .wv-s-v151[data-wv-budget]').count() >= 3 && /Какой бюджет/.test(await page.locator('.wv-ask-q-v151').innerText()));
   await say(page, 'сорок тысяч');
-  await page.click('[data-wv-say="budget"]'); await page.waitForTimeout(800);
+  await page.click('[data-wv-say="budget"]'); await S.settle(page, 800);
   c = await chips(page);
   check('ответ голосом «сорок тысяч» → бюджет 40 000 ₽', c['Бюджет'] === 'до 40 000 ₽' && c['Город'] === 'Пермь', c);
   // 3. Без города → кнопка-подсказка
   await say(page, 'хочу велосипед до 20 тысяч');
-  await page.click('[data-wv-again]'); await page.waitForTimeout(800);
+  await page.click('[data-wv-again]'); await S.settle(page, 800);
   check('без города — вопрос «В каком городе?»', await page.locator('.wv-ask-v151[data-ask="city"]').count() === 1);
   await page.locator('.wv-ask-v151 [data-wv-city]').first().click(); await page.waitForTimeout(200);
   check('город выбран кнопкой-подсказкой', !!(await chips(page))['Город'] && await page.locator('.wv-ask-v151').count() === 0);
   // 4. Ошибка доступа к микрофону → текстовый ввод
   await say(page, '', 'not-allowed');
-  await page.click('[data-wv-again]'); await page.waitForTimeout(600);
+  await page.click('[data-wv-again]'); await S.settle(page, 600);
   check('нет доступа к микрофону — понятное сообщение', /Нет доступа к микрофону/.test(await page.locator('.wv-msg-v151').innerText().catch(() => '')));
   await page.click('[data-wv-text]'); await page.fill('#wvTextV151', 'нужна стиральная машина бош до 40 тысяч в Казани можно бу'); await page.click('.wv-textform-v151 button[type=submit]'); await page.waitForTimeout(400);
   c = await chips(page);
   check('резервный текстовый ввод разбирается так же', c['Категория'] === 'Стиральные машины' && c['Бюджет'] === 'до 40 000 ₽' && c['Город'] === 'Казань' && c['Состояние'] === 'Не имеет значения', c);
   // 5. Ошибка «ничего не слышно»
   await closeAll(page); await say(page, '', 'no-speech');
-  await page.evaluate(() => window.openWishVoiceV151({ source: 'home' })); await page.waitForTimeout(600);
+  await page.evaluate(() => window.openWishVoiceV151({ source: 'home' })); await S.settle(page, 600);
   check('«ничего не услышал» — предложить повтор', /Ничего не услышал/.test(await page.locator('.wv-msg-v151').innerText().catch(() => '')) && await page.locator('[data-wv-retry]').count() === 1);
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   check('Esc закрывает мастер', await page.locator('#wishVoiceV151').count() === 0);
   // 6. Кнопка в форме желания
-  await page.evaluate(() => openRequest()); await page.waitForTimeout(900);
+  await page.evaluate(() => openRequest()); await S.settle(page, 900);
   check('в форме желания есть «Заполнить голосом»', await page.locator('#modal [data-wv-form]').count() === 1);
   await say(page, 'ищу кроссовки найк 43 размера новые до 12000 в Самаре');
-  await page.click('#modal [data-wv-form]'); await page.waitForTimeout(800); await page.click('[data-wv-apply]'); await page.waitForTimeout(800);
-  const f2 = await page.evaluate(() => { const f = document.querySelector('#modal form[onsubmit*="createRequest"]'); return f && { title: f.elements.title.value, category: f.elements.category.value, size: f.elements.detail_size?.value, cond: f.elements.detail_condition?.value, city: f.elements.city.value, budget: f.elements.budget.value }; });
+  await page.click('#modal [data-wv-form]'); await S.settle(page, 800); await page.click('[data-wv-apply]'); await S.settle(page, 800);
+  const f2 = await page.evaluate(() => { const f = document.querySelector('#modal form[data-on-submit*="createRequest"]'); return f && { title: f.elements.title.value, category: f.elements.category.value, size: f.elements.detail_size?.value, cond: f.elements.detail_condition?.value, city: f.elements.city.value, budget: f.elements.budget.value }; });
   check('мастер заполняет уже открытую форму (размер, состояние)', f2 && f2.title === 'Кроссовки Nike' && f2.category === 'Обувь' && f2.size === '43' && f2.cond === 'Новое' && f2.city === 'Самара' && f2.budget === '12000', f2);
   if (theme === 'light') await shot(page, 'voice-form-filled');
   // 7. Анимация уровня громкости (компьютер — AnalyserNode)
   await closeAll(page);
   if (size === 'd') {
     await page.evaluate(() => { window.__sr.phrases.push('хочу диван'); const R = window.SpeechRecognition; window.SpeechRecognition = window.webkitSpeechRecognition = class extends R { start() { window.__sr.starts++; setTimeout(() => { this.onaudiostart?.(); }, 20); } }; window.openWishVoiceV151({ source: 'home' }); });
-    await page.waitForTimeout(900);
+    await S.settle(page, 900);
     const lvl = await page.evaluate(() => ({ metered: document.getElementById('wishVoiceV151')?.classList.contains('metered'), lvl: document.getElementById('wishVoiceV151')?.style.getPropertyValue('--lvl') }));
     check('живая волна: уровень громкости из AnalyserNode', lvl.metered && Number(lvl.lvl) > 0, lvl);
     await shot(page, 'voice-listen');
@@ -186,7 +186,7 @@ async function fallbackFlow(browser, size, theme) {
   // Браузер без Web Speech API
   const noSR = () => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; Object.defineProperty(window, 'SpeechRecognition', { value: undefined, configurable: true }); Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined, configurable: true }); };
   let { st, page } = await open(browser, V, size, theme, noSR);
-  await page.click('#wishBarV64 [data-wv-bar]'); await page.waitForTimeout(500);
+  await page.click('#wishBarV64 [data-wv-bar]'); await S.settle(page, 500);
   const consent = await page.locator('#wishVoiceV151 [data-wv-agree]').count(), txt = await page.locator('#wishVoiceV151').innerText();
   check('без Web Speech — предложение локальной модели с предупреждением о 70 МБ', consent === 1 && /70 МБ/.test(txt));
   check('модель не скачивается без согласия', !st.log.some(x => /stt|onnx|huggingface/.test(x)));
@@ -194,7 +194,7 @@ async function fallbackFlow(browser, size, theme) {
   check('без Web Speech — текстовый ввод с тем же разбором', (await chips(page))['Город'] === 'Екатеринбург');
   await st.ctx.close();
   ({ st, page } = await open(browser, V, size, theme, () => { Object.defineProperty(window, 'SpeechRecognition', { value: undefined }); Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined }); Object.defineProperty(window, 'MediaRecorder', { value: undefined }); }));
-  await page.click('#wishBarV64 [data-wv-bar]'); await page.waitForTimeout(500);
+  await page.click('#wishBarV64 [data-wv-bar]'); await S.settle(page, 500);
   check('без распознавания и записи — сразу «Напиши, что хочешь»', await page.locator('#wvTextV151').count() === 1);
   await st.ctx.close();
 }
@@ -207,7 +207,7 @@ async function demandFlow(browser, size, theme) {
   // 164.3.60 (п. 013): от 1280 px пункт «Мой спрос» — в боковом меню профиля (#workNav)
   const demandEntry = ':is(#profile .actions153 [data-work="demand"], #profile .profile-shortcuts [data-demand-open-v151], #workNav > [data-work="demand"]):visible';
   check('в профиле есть кнопка «Мой спрос» — ровно одна видимая', await page.locator(demandEntry).count() === 1);
-  const menu = await page.evaluate(() => fullProfileMenuV36((l, a) => `<button onclick="${a}">${l}</button>`).includes('openDemandV151()'));
+  const menu = await page.evaluate(() => fullProfileMenuV36((l, a) => `<button data-on-click="${a}">${l}</button>`).includes('openDemandV151()'));
   check('пункт «Мой спрос» в группе «Покупки» меню профиля', menu);
   await page.locator(demandEntry).click(); await S.settle(page, 2200);
   check('маршрут #demand', await page.evaluate(() => location.hash === '#demand' && mode === 'demand'));
@@ -240,16 +240,16 @@ async function demandFlow(browser, size, theme) {
   await shot(page, 'demand-card');
   // Повторить желание
   await page.locator(`${card2} [data-dm-repeat]`).click(); await S.settle(page, 1000);
-  check('«Повторить желание» открывает форму с предзаполнением', await page.evaluate(() => { const f = document.querySelector('#modal form[onsubmit*="createRequest"]'); return !!f && f.elements.title.value === 'Диван в гостиную' && f.elements.category.value === 'Диваны и кресла'; }));
+  check('«Повторить желание» открывает форму с предзаполнением', await page.evaluate(() => { const f = document.querySelector('#modal form[data-on-submit*="createRequest"]'); return !!f && f.elements.title.value === 'Диван в гостиную' && f.elements.category.value === 'Диваны и кресла'; }));
   await closeAll(page); await page.waitForTimeout(300);
   // CL2-UX-12: «Купить снова у продавца» — форма повтора, после публикации продавцу прошлой сделки приходит уведомление
   check('кнопка «Купить снова у <продавец>» в завершённой сделке', /Купить снова у/.test(await page.locator(`${card2} [data-dm-rebuy]`).innerText().catch(() => '')));
   await page.locator(`${card2} [data-dm-rebuy]`).click();
-  await page.waitForSelector('#modal form[onsubmit*="createRequest"]', { timeout: 5000 }).catch(() => null);
+  await page.waitForSelector('#modal form[data-on-submit*="createRequest"]', { timeout: 5000 }).catch(() => null);
   for (let i = 0; i < 5; i++) {
-    const before = await page.evaluate(() => { const f = document.querySelector('#modal form[onsubmit*="createRequest"]'); const s = (document.querySelector('#modal')?.innerText.match(/Шаг \d из \d/) || [''])[0]; f?.requestSubmit(); return s; });
-    const moved = await page.waitForFunction(s => /Желание опубликовано/.test(document.body.innerText) || !document.querySelector('#modal form[onsubmit*="createRequest"]') || (document.querySelector('#modal')?.innerText.match(/Шаг \d из \d/) || [''])[0] !== s, before, { timeout: 4000 }).then(() => true, () => false);
-    if (!moved || !(await page.$('#modal form[onsubmit*="createRequest"]'))) break;
+    const before = await page.evaluate(() => { const f = document.querySelector('#modal form[data-on-submit*="createRequest"]'); const s = (document.querySelector('#modal')?.innerText.match(/Шаг \d из \d/) || [''])[0]; f?.requestSubmit(); return s; });
+    const moved = await page.waitForFunction(s => /Желание опубликовано/.test(document.body.innerText) || !document.querySelector('#modal form[data-on-submit*="createRequest"]') || (document.querySelector('#modal')?.innerText.match(/Шаг \d из \d/) || [''])[0] !== s, before, { timeout: 4000 }).then(() => true, () => false);
+    if (!moved || !(await page.$('#modal form[data-on-submit*="createRequest"]'))) break;
   }
   const confirmV42 = page.locator('#wishPublishConfirmV42');
   if (await confirmV42.count()) { await confirmV42.scrollIntoViewIfNeeded().catch(() => {}); await confirmV42.dblclick({ delay: 30 }).catch(() => {}); }
@@ -310,7 +310,7 @@ async function sellerAndStranger(browser, size, theme) {
   check('пустое состояние без горизонтальной прокрутки', await noScroll(page));
   await shot(page, 'demand-empty');
   await page.click('[data-dm-new]'); await S.settle(page, 800);
-  check('«Создать желание» открывает форму', await page.locator('#modal form[onsubmit*="createRequest"]').count() === 1);
+  check('«Создать желание» открывает форму', await page.locator('#modal form[data-on-submit*="createRequest"]').count() === 1);
   check('нет ошибок страницы (посторонний/новичок)', !st.pageErrors.length && !st.consoleErrors.length, st.pageErrors.concat(st.consoleErrors).slice(0, 3));
   await st.ctx.close();
   // Гость

@@ -187,7 +187,7 @@ function prepareCatalogKindsV60() {
     if (t) t.innerHTML = crowd ? 'Совместные <em>покупки</em>' : 'Каталог <em>желаний</em>';
   }
   for (const b of $('catalog').querySelectorAll('.catalog-menu-v37 button'))
-    if (/openSaveSearch|openSavedSearches/.test(b.getAttribute('onclick') || '')) {
+    if (/openSaveSearch|openSavedSearches/.test(b.getAttribute('data-on-click') || '')) {
       b.dataset.wishOnlyV60 = 'true';
       b.hidden = catalogKindV60 === 'crowd';
     }
@@ -254,9 +254,9 @@ function paintCatalogGroupsV60() {
             : (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
   );
   host.innerHTML =
-    '<div class="watch-row149"><button class="mini-link" onclick="watchV149()">Сообщить о новом наборе</button></div>' +
+    '<div class="watch-row149"><button class="mini-link" data-on-click="watchV149()">Сообщить о новом наборе</button></div>' +
     (catalogGroupErrorV60
-      ? '<p class="notice" role="status">Не удалось обновить группы. Ранее загруженные записи сохранены.</p><button type="button" class="mini-link" onclick="loadCatalogGroupsV60(true)">Повторить загрузку</button>'
+      ? '<p class="notice" role="status">Не удалось обновить группы. Ранее загруженные записи сохранены.</p><button type="button" class="mini-link" data-on-click="loadCatalogGroupsV60(true)">Повторить загрузку</button>'
       : '') +
     (rows.length
       ? catalogMarkupV62(rows, 'crowd', crowdCardV43)

@@ -36,7 +36,7 @@ async function scenario(browser, kind, tag, viewport, ids) {
   const side = await page.evaluate(() => { const n = document.getElementById('workNav'); return !!n && getComputedStyle(n).display !== 'none'; });
   const navRoot = side ? '#workNav' : '#profileContent', tileSel = side ? '#workNav > .btn' : '#profileContent .actions153 > .btn';
   for (const mode of ['buyer', 'seller']) {
-    if (mode === 'seller') { await page.locator(`${navRoot} .switch154 [data-work="seller"]`).click(); await page.waitForTimeout(600); }
+    if (mode === 'seller') { await page.locator(`${navRoot} .switch154 [data-work="seller"]`).click(); await S.settle(page, 600); }
     const tiles = await boxes(page, tileSel);
     const rows = rowsOf(tiles), cols = narrow || side ? 1 : 4; // 164.3.24 (п. 007): на телефоне — списком строк
     const hs = tiles.map(x => x.h), ws = tiles.map(x => x.w);
@@ -45,7 +45,7 @@ async function scenario(browser, kind, tag, viewport, ids) {
       { rows: rows.map(r => r.map(x => `${x.t}:${x.w}x${x.h}/${x.lines}${x.cut ? '/cut' : ''}`)) });
     if (SHOTS) await page.locator(side ? '#workNav' : '#profileContent .actions153').first().screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-tiles-${mode}.png`) });
   }
-  await page.locator(`${navRoot} .switch154 [data-work="buyer"]`).click(); await page.waitForTimeout(500);
+  await page.locator(`${navRoot} .switch154 [data-work="buyer"]`).click(); await S.settle(page, 500);
   await noScroll('профиль');
 
   /* 2. «Мои дела»: вкладки — на телефоне две ровные строки (2 + 3), слова не рвутся */

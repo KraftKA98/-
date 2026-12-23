@@ -18,14 +18,15 @@ function orderedRequestItemsV54(state) {
   return keys.map(k => map.get(k));
 }
 function photoOrderButtonsV54(kind, index, total) {
-  return `<div class="photo-order-v54">${index === 0 ? '<span>Обложка</span>' : `<button type="button" class="mini-link" onclick="moveDraftPhotoV54('${kind}',${index},-${index})">На обложку</button>`}<button type="button" aria-label="Переместить фото левее" onclick="moveDraftPhotoV54('${kind}',${index},-1)" ${index === 0 ? 'disabled' : ''}>‹</button><button type="button" aria-label="Переместить фото правее" onclick="moveDraftPhotoV54('${kind}',${index},1)" ${index === total - 1 ? 'disabled' : ''}>›</button></div>`;
+  return `<div class="photo-order-v54">${index === 0 ? '<span>Обложка</span>' : `<button type="button" class="mini-link" data-on-click="moveDraftPhotoV54('${kind}',${index},-${index})">На обложку</button>`}<button type="button" aria-label="Переместить фото левее" data-on-click="moveDraftPhotoV54('${kind}',${index},-1)" ${index === 0 ? 'disabled' : ''}>‹</button><button type="button" aria-label="Переместить фото правее" data-on-click="moveDraftPhotoV54('${kind}',${index},1)" ${index === total - 1 ? 'disabled' : ''}>›</button></div>`;
 }
 function requestPhotoDraftMarkupV54(state) {
   const items = orderedRequestItemsV54(state);
   return items
     .map(
       (p, i) =>
-        `<div class="request-photo-item ordered-photo-v54">${p.kind === 'keep' ? `<img data-request-photo="${esc(p.path)}" alt="Фото ${i + 1}" hidden>` : `<img src="${esc(p.item.url)}" alt="Фото ${i + 1}">`}<button type="button" class="request-photo-remove" aria-label="Убрать фото ${i + 1}" onclick="removeOrderedPhotoV54(${i})">×</button>${photoOrderButtonsV54('wish', i, items.length)}</div>`
+        `<div class="request-photo-item ordered-photo-v54">${p.kind === 'keep' ? `<img data-request-photo="${esc(p.path)}" alt="Фото ${i + 1}" hidden>` : `<img src="${esc(p.item.url)}" alt="Фото ${i + 1}">`}
+          <button type="button" class="request-photo-remove" aria-label="Убрать фото ${i + 1}" data-on-click="removeOrderedPhotoV54(${i})">×</button>${photoOrderButtonsV54('wish', i, items.length)}</div>`
     )
     .join('');
 }
@@ -107,7 +108,8 @@ function renderOfferPhotosV54(form) {
   host.innerHTML = state.files
     .map(
       (p, i) =>
-        `<figure><img src="${esc(p.url)}" alt="Фото предложения ${i + 1}"><figcaption>${esc(p.file.name)} · ${p.skip ? 'Пропущено' : p.attached ? 'Загружено' : p.error ? 'Ошибка загрузки' : 'Готово к отправке'}</figcaption>${!p.attached ? `<button type="button" class="mini-link" ${state.busy ? 'disabled' : ''} onclick="removeOfferPhotoV54(this.form,${i})">${state.id ? 'Не загружать' : 'Убрать'}</button>` : ''}</figure>`
+        `<figure><img src="${esc(p.url)}" alt="Фото предложения ${i + 1}"><figcaption>${esc(p.file.name)} · ${p.skip ? 'Пропущено' : p.attached ? 'Загружено' : p.error ? 'Ошибка загрузки' : 'Готово к отправке'}</figcaption>
+          ${!p.attached ? `<button type="button" class="mini-link" ${state.busy ? 'disabled' : ''} data-on-click="removeOfferPhotoV54(this.form,${i})">${state.id ? 'Не загружать' : 'Убрать'}</button>` : ''}</figure>`
     )
     .join('');
 }

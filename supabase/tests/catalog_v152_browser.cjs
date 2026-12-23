@@ -50,7 +50,7 @@ async function open(browser, who, { ctx = PHONE, dark = false } = {}) {
   await page.evaluate(() => navigate('catalog'));
   await page.waitForFunction(() => !!window.catalogFeedV152 && document.querySelectorAll('#catalogRequests > .wcard-v152').length > 0, null, { timeout: 20000 }).catch(() => {});
   await page.waitForFunction(() => document.querySelectorAll('#catalogRequests [data-wdyn-v152] .wmid-v152:not(:has(.muted))').length > 0 || !!document.querySelector('#catalogRequests .wchance-v152'), null, { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(500);
+  await S.settle(page, 500);
   return { st, page };
 }
 const card = id => `#catalogRequests > .wcard-v152[data-wish-id="${id}"]`;
@@ -121,7 +121,7 @@ async function clean(tag, st, page) {
       check('действия карточки — одной строкой, без отдельного ряда значков', rows1.length >= 3 && rows1.every(Boolean), rows1);
       check('сердечко «В избранное» — рядом с ценой', await page.locator(`${card(w1)} .price-tools153 .wfav-v152`).count() === 1 && await page.locator(`${card(w1)} .wacts-v152 .card-icon-v45`).count() === 0);
       await page.locator(`${card(w3)} .wfav-v152`).click();
-      await page.waitForTimeout(500);
+      await S.settle(page, 500);
       check('сердечко сохраняет желание в избранное', await page.evaluate(id => favorites.has(id), w3) && await page.locator(`${card(w3)} .wfav-v152.is-saved`).count() === 1);
       await page.locator(`${card(w3)} .wfav-v152`).click();
       await page.waitForTimeout(400);
@@ -129,7 +129,7 @@ async function clean(tag, st, page) {
       check('кнопки и вкладки не меньше 44 пикселей', !sm1.length, sm1);
       await shot(page, '1-guest-feed-390');
       await page.locator(`${card(w3)} .wacts-v152 .primary-v152`).click();
-      await page.waitForTimeout(600);
+      await S.settle(page, 600);
       const auth = await page.evaluate(() => !!document.querySelector('#overlay.show, .overlay.show, #authModal:not([hidden])'));
       check('гость нажимает «Предложить» — сайт просит войти', auth);
       await page.evaluate(() => typeof closeModal === 'function' && closeModal());
@@ -144,7 +144,7 @@ async function clean(tag, st, page) {
       check('кнопки карты не меньше 44 пикселей', !sm2.length, sm2);
       await shot(page, '2-guest-map-390');
       await page.locator('[data-city-v152="Екатеринбург"]').click();
-      await page.waitForTimeout(700);
+      await S.settle(page, 700);
       check('карта: город выбран, итог «3 желания в городе Екатеринбург»', /3 желания в городе Екатеринбург/.test(await text(page, '#catalogPaneV152 .msum-v152')), await text(page, '#catalogPaneV152'));
       await page.locator('[data-hex-v152="Спорт и отдых"]').click();
       await S.settle(page, 900);
@@ -159,7 +159,7 @@ async function clean(tag, st, page) {
       await shot(page, '3-guest-stars-390');
       /* «Совместные покупки» — прежний список групп внутри «Совместной покупки» */
       await page.locator('#catalogJointV163 [data-joint="buy"]').click();
-      await page.waitForTimeout(500);
+      await S.settle(page, 500);
       check('«Совместная покупка» → «Совместные покупки»: прежний список, поиск групп, кнопка «Группа»', await page.evaluate(() => catalogKindV60 === 'crowd' && !document.getElementById('catalogJointV163').hidden && getComputedStyle(document.getElementById('catalogRequests')).display !== 'none' && document.getElementById('search').placeholder === 'Поиск групп и городов' && /групп/i.test(document.getElementById('catalogCreateV60').textContent || '')));
       await page.locator('#catalogKindsV60 [data-section="wishes"]').click();
       await page.waitForTimeout(300);
@@ -193,7 +193,7 @@ async function clean(tag, st, page) {
       await page.keyboard.press('Escape');
       check('Esc закрывает меню', await page.locator(`${card(w3)} .wmore-v152[open]`).count() === 0);
       await page.evaluate(() => openCatalogFiltersV2321()); await page.selectOption('#catalogFeedSortV157 [data-sort-v152]', 'chance'); await page.evaluate(() => closeCatalogFiltersV2321());
-      await page.waitForTimeout(600);
+      await S.settle(page, 600);
       const order = await page.$$eval('#catalogRequests > .wcard-v152', c => c.map(x => x.dataset.wishId));
       const want = [...ids].sort((a, b) => server_cards[b].priority - server_cards[a].priority || ids.indexOf(b)-ids.indexOf(a));
       check('порядок «Сначала высокий шанс» совпадает с оценками сервера', JSON.stringify(order.filter(id => ids.includes(id))) === JSON.stringify(want), [order, want]);
@@ -260,7 +260,7 @@ async function clean(tag, st, page) {
       check('после карты лента: панель карты исчезла', await page.evaluate(() => getComputedStyle(document.getElementById('catalogPaneV152')).display === 'none'));
       /* Главная на 360: «Совместные покупки» и другие плитки — без переноса внутри слова (на iPhone был «покуп-ки») */
       await page.evaluate(() => navigate('home'));
-      await page.waitForTimeout(700);
+      await S.settle(page, 700);
       const tiles = await page.evaluate(() => [...document.querySelectorAll('#home .paths-v149 button strong')].map(el => {
         const split = [];
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -274,17 +274,17 @@ async function clean(tag, st, page) {
       check('главная 360: слова в плитках не разрываются, автоперенос выключен', tiles.some(x => /Совместные покупки/.test(x.t)) && tiles.every(x => x.hy === 'manual' && !x.split.length), tiles);
       /* «Идём вместе»: те же плашки «Желания · Совместные покупки · Идём вместе», по ним можно вернуться */
       await page.evaluate(() => navigate('meet'));
-      await page.waitForTimeout(600);
+      await S.settle(page, 600);
       const meetKinds = await page.evaluate(() => [...document.querySelectorAll('#meet .meet-kinds-v152 button')].map(b => `${b.textContent.trim()}:${b.getAttribute('aria-pressed')}:${b.offsetHeight >= 44}`));
       check('«Идём вместе»: плашки на месте, открыта «Идём вместе»', meetKinds.join('|') === 'Желания:false:true|Совместная покупка:false:true|Идём вместе:true:true', meetKinds);
       await page.locator('#meet .meet-kinds-v152 [data-section="joint"]').click();
-      await page.waitForTimeout(700);
+      await S.settle(page, 700);
       check('«Совместные покупки» из «Идём вместе» открывает каталог совместных покупок', await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'crowd' && document.querySelector('#catalogKindsV60 button[aria-pressed="true"]')?.textContent.trim() === 'Совместная покупка'));
       await page.evaluate(() => navigate('meet'));
-      await page.waitForTimeout(500);
+      await S.settle(page, 500);
       await page.locator('#meet .meet-kinds-v152 [data-section="wishes"]').click();
       await page.waitForFunction(() => document.querySelectorAll('#catalogRequests > .wcard-v152').length > 0, null, { timeout: 20000 }).catch(() => {});
-      await page.waitForTimeout(500);
+      await S.settle(page, 500);
       check('«Желания» из «Идём вместе» открывает ленту желаний с вкладками', await page.evaluate(() => document.getElementById('catalog').classList.contains('active') && catalogKindV60 === 'wishes' && !document.getElementById('catalogViewV163').hidden));
       await page.locator(`${card(w1)} .wtitle-v152`).click();
       await S.settle(page, 800);
@@ -293,7 +293,7 @@ async function clean(tag, st, page) {
       await page.waitForFunction(() => !!document.querySelector('#modal [data-request-questions] h2') && !document.querySelector('#modal [data-request-questions] .loader'), null, { timeout: 15000 }).catch(() => {});
       const menuBefore = await page.evaluate(() => [...document.querySelectorAll('#modal .more-body-v72 button')].map(b => b.textContent.trim()));
       await page.evaluate(async () => { const id = document.querySelector('#modal [data-request-questions]')?.dataset.requestQuestions; for (let i = 0; i < 3; i++) await loadRequestQuestions(id); });
-      await page.waitForTimeout(600);
+      await S.settle(page, 600);
       const menuAfter = await page.evaluate(() => [...document.querySelectorAll('#modal .more-body-v72 button')].map(b => b.textContent.trim()));
       const refreshLeft = await page.evaluate(() => [...document.querySelectorAll('#modal button')].filter(b => /^\W*Обновить\s*$/.test(b.textContent.trim())).length);
       check('окно желания: «Обновить» нет, «Ещё действия» не растёт после повторной загрузки', refreshLeft === 0 && menuAfter.length === menuBefore.length && new Set(menuAfter).size === menuAfter.length, { menuBefore, menuAfter, refreshLeft });

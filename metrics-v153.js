@@ -38,7 +38,7 @@
      if(actor===user?.id)await showConsent153(host);
     }catch{toast('Не удалось сохранить выбор. Повтори позже.');button.disabled=false}
    };
-  }catch{host.innerHTML='<button class="btn ghost" onclick="showConsent153(this.parentElement)">Не удалось загрузить. Повторить</button>'}
+  }catch{host.innerHTML='<button class="btn ghost" data-on-click="showConsent153(this.parentElement)">Не удалось загрузить. Повторить</button>'}
  };
  window.metricAccount153=actor=>{
   owner=null;sent.clear();

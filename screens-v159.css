@@ -202,13 +202,13 @@
   /* Главная, шапка и выключенные владельцем разделы */
   @media (min-width:900px){#home .home-cats{display:grid}}
   .header-want-v64{display:none}
-  html[data-hide-social-v66] .bottom .nav[data-page="social"],html[data-hide-social-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="navigate('social')"],[onclick*="openSocialDiscussion"],[onclick*="openCommunities"],[onclick*="openSocialProfile"]){display:none}
-  html[data-hide-tariffs-v66] :is(.page:not(#owner):not(#admin),.modal) :is([onclick*="openProPlansV19"],[onclick*="openProHistoryV193"],[onclick*="openProDemandAnalyticsV191"],[onclick*="openProSmartAlertsV192"],[onclick*="openBuyerSubscriptionV58"]){display:none}
+  html[data-hide-social-v66] .bottom .nav[data-page="social"],html[data-hide-social-v66] :is(.page:not(#owner):not(#admin),.modal) :is([data-on-click*="navigate('social')"],[data-on-click*="openSocialDiscussion"],[data-on-click*="openCommunities"],[data-on-click*="openSocialProfile"]){display:none}
+  html[data-hide-tariffs-v66] :is(.page:not(#owner):not(#admin),.modal) :is([data-on-click*="openProPlansV19"],[data-on-click*="openProHistoryV193"],[data-on-click*="openProDemandAnalyticsV191"],[data-on-click*="openProSmartAlertsV192"],[data-on-click*="openBuyerSubscriptionV58"]){display:none}
   /* Шапка */
   #headerProfileV43[data-me-v77]:not([data-me-v77="guest"]){padding:0}
   /* Карточка: главное действие */
   #modal .request-actions-v49:has(>[data-main-action-v51])>.btn:not([data-main-action-v51]){flex:1 1 0;width:auto}
-  #modal:has(.next-step-v58 [data-state-action-v121^="chat:"]) .request-actions-v49 > button[onclick^="openBuyerChatV50("],#modal:has(.next-step-v58 [data-state-action-v121^="chat:"]) #requestOffers .detailed-offer:has(.offer-state-v121 [data-state-v121="offer_wait_buyer"]) .card-primary-v34:has(>button[onclick^="openChat("]){display:none}
+  #modal:has(.next-step-v58 [data-state-action-v121^="chat:"]) .request-actions-v49 > button[data-on-click^="openBuyerChatV50("],#modal:has(.next-step-v58 [data-state-action-v121^="chat:"]) #requestOffers .detailed-offer:has(.offer-state-v121 [data-state-v121="offer_wait_buyer"]) .card-primary-v34:has(>button[data-on-click^="openChat("]){display:none}
   /* «Идём вместе»: состояния */
   .meet-ok-v101{background:var(--g-moss);border-color:#c9d8bb;color:var(--g-green)}
   .meet-alert-v101{background:#f6e7e1;border-color:#e7cdc3;color:#7a4335}

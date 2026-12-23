@@ -1336,8 +1336,8 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
   .wishbar-v64 .want-v64{flex:1 1 100%;height:54px;padding:0 20px;border-radius:var(--g-radius-lg,20px);background:var(--g-green)}
 }
 /* CL2-UX-08: опасное действие — красный текст var(--g-danger). */
-.overlay #modal button[onclick="openAccountDeletionV31()"],button[onclick="openAccountDeletionV31()"]{color:var(--g-danger);border-color:#efc7c2}
-button[onclick="openAccountDeletionV31()"]:hover{background:var(--g-danger-soft)}
+.overlay #modal button[data-on-click="openAccountDeletionV31()"],button[data-on-click="openAccountDeletionV31()"]{color:var(--g-danger);border-color:#efc7c2}
+button[data-on-click="openAccountDeletionV31()"]:hover{background:var(--g-danger-soft)}
 /* CL2-UX-07: вкладки «Кабинета продавца» — один ряд, как вкладки каталога. */
 .seller-tabs-v157{display:flex;gap:4px;margin:8px 0 14px;padding:4px;border-radius:var(--g-radius-pill,999px);background:#e8eddf;overflow-x:auto;scrollbar-width:none}
 .seller-tabs-v157 button{flex:1 0 auto;min-height:44px;padding:0 14px;border:0;border-radius:var(--g-radius-pill,999px);background:transparent;color:#3f5546;font:600 14px/1.15 inherit;white-space:nowrap;cursor:pointer}

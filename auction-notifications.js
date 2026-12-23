@@ -3,14 +3,14 @@ function notificationActionMarkup(notice){
  /* п. 264: недельная сводка продавцу — открыть подборку или отказаться от сводок одной кнопкой. */
  if(notice.title==='Неделя в твоих разделах')return `<button class="btn ghost" data-action="weekly-open" data-id="${notice.id}">Открыть подборку</button> <button class="mini-link" data-action="weekly-off">Не присылать сводку</button>`;
  if(gimmiCallsEntry.isNotice(notice))return `<button class="btn ghost" data-action="call-notice" data-id="${notice.id}">${notice.title==='Входящий звонок'?'Ответить':'Открыть переписку'}</button>`;
- if(['question_asked','question_answered'].includes(notice.qa_event))return `<button class="btn ghost" onclick="openQuestionNotification('${notice.id}')">Открыть вопросы</button>`;
- if(notice.request_event==='request_expiring')return `<button class="btn" onclick="renewFromNoticeV143('${notice.id}',this)">Продлить желание</button>${notice.request_id?`<button class="btn ghost" onclick="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть</button>`:''}`;
- if(notice.request_event==='request_expired')return `<button class="btn ghost" onclick="openExpiredRequestNotification('${notice.id}')">Проверить актуальность</button>`;
- if(auctionNoticeEvents.has(notice.auction_event))return `<button class="btn ghost" onclick="openAuctionNotification('${notice.id}')">${notice.auction_event==='auction_ended_seller'?'Открыть моё предложение':'Открыть предложения'}</button>`;
+ if(['question_asked','question_answered'].includes(notice.qa_event))return `<button class="btn ghost" data-on-click="openQuestionNotification('${notice.id}')">Открыть вопросы</button>`;
+ if(notice.request_event==='request_expiring')return `<button class="btn" data-on-click="renewFromNoticeV143('${notice.id}',this)">Продлить желание</button>${notice.request_id?`<button class="btn ghost" data-on-click="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть</button>`:''}`;
+ if(notice.request_event==='request_expired')return `<button class="btn ghost" data-on-click="openExpiredRequestNotification('${notice.id}')">Проверить актуальность</button>`;
+ if(auctionNoticeEvents.has(notice.auction_event))return `<button class="btn ghost" data-on-click="openAuctionNotification('${notice.id}')">${notice.auction_event==='auction_ended_seller'?'Открыть моё предложение':'Открыть предложения'}</button>`;
  /* №074: событие сделки ведёт в «Этапы сделки»; в переписку — только сообщения. */
  const noticeDeal=notice.offer_id&&!/сообщени/i.test(notice.title||'')&&deals.find(d=>d.offer_id===notice.offer_id);
  if(noticeDeal)return `<button class="btn ghost" data-action="notice-deal" data-deal="${noticeDeal.id}" data-notice="${notice.id}">Открыть сделку</button>`;
- return notice.offer_id?`<button class="btn ghost" onclick="goFromNotification('${notice.offer_id}','${notice.id}')">Открыть переписку</button>`:notice.request_id?`<button class="btn ghost" onclick="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть желание</button>`:'';
+ return notice.offer_id?`<button class="btn ghost" data-on-click="goFromNotification('${notice.offer_id}','${notice.id}')">Открыть переписку</button>`:notice.request_id?`<button class="btn ghost" data-on-click="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть желание</button>`:'';
 }
 function upsertAuctionNoticeRequest(request){const item=requests.find(r=>r.id===request.id);if(item)Object.assign(item,request);else requests.push(request)}
 function upsertAuctionNoticeOffer(offer){const item=offers.find(o=>o.id===offer.id);if(item)Object.assign(item,offer);else offers.push(offer)}

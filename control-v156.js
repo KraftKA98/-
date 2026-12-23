@@ -48,8 +48,7 @@
     if (error) throw error;
     return d;
   }
-  const control = (a, d) => rpc('gimmi_control_v156', a, d),
-    market = (a, d) => rpc('gimmi_control_v157', a, d),
+  const control = (a, d) => rpc('gimmi_control', a, d),
     owner = (a, d) => rpc('gimmi_owner_v157', a, d),
     people = (a, d) => rpc('gimmi_admin_users_v156', a, d);
 
@@ -176,12 +175,12 @@
         html =
           usage(await owner('usage').catch(() => null)) +
           health(await control('health')) +
-          ops(await rpc('gimmi_ops_admin_v157', 'state').catch(() => null));
+          ops(await rpc('gimmi_ops_admin', 'state').catch(() => null));
       else if (sec === 'flags') html = flags(await rpc('gimmi_flags_admin_v156', 'list'));
       else if (sec === 'concierge')
-        html = concierge(await market('concierge'), (await owner('niche').catch(() => null))?.niche || '');
-      else if (sec === 'sellers') html = sellers(await market('sellers'));
-      else if (sec === 'retention') html = retention(await market('retention'));
+        html = concierge(await control('concierge'), (await owner('niche').catch(() => null))?.niche || '');
+      else if (sec === 'sellers') html = sellers(await control('sellers'));
+      else if (sec === 'retention') html = retention(await control('retention'));
       else if (sec === 'market')
         html = northStar(
           await db.rpc('gimmi_northstar_v158', { p_weeks: 8 }).then(({ data, error }) => {
@@ -513,7 +512,7 @@
         return;
       a.disabled = true;
       try {
-        await rpc('gimmi_ops_admin_v157', 'rule', { key: id, enabled: next });
+        await rpc('gimmi_ops_admin', 'rule', { key: id, enabled: next });
         say('Сохранено');
         load(root, 'health', {});
       } catch (err) {
@@ -545,7 +544,7 @@
         channel = box.querySelector('[name=channel]')?.value || 'other';
       a.disabled = true;
       try {
-        await market('concierge_log', {
+        await control('concierge_log', {
           request_id: id,
           kind: a.dataset.kind,
           sellers: Math.max(0, Math.min(100, Math.round(n))),

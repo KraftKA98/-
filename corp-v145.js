@@ -944,7 +944,7 @@ if (typeof document !== 'undefined')
       const hub = document.getElementById('growthPanel');
       if (
         hub &&
-        hub.querySelector('[onclick="openBusinessPlans()"]') &&
+        hub.querySelector('[data-on-click="openBusinessPlans()"]') &&
         !hub.querySelector('[data-corp-orders-v145]')
       ) {
         const b = document.createElement('button');

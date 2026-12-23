@@ -56,7 +56,7 @@ function compactOfferCardV34(offer, request, deal, mine) {
     count = offerImages.filter(i => i.offer_id === offer.id).length,
     canChoose = mine && request?.status === 'open' && !request.is_hidden && !deal,
     chosen = deal?.offer_id === offer.id;
-  return `<article class="card detailed-offer" data-offer-id="${esc(offer.id)}"><div class="small muted">${esc(request?.title || 'Желание')}</div><div class="row between"><button class="mini-link" onclick="showSeller('${offer.seller_id}')">${esc(offerReputation(offer)?.name || 'Профиль продавца')} →</button>${presenceMarkupV41(offer.seller_id)}${moreMenuV34('Действия с предложением', `<button class="btn ghost block" onclick="clarifyOffer('${offer.id}')">Уточнить условия</button>${canChoose || chosen ? `<button class="btn ghost block" onclick="openChat('${offer.id}')">Переписка</button>` : ''}`)}</div><p class="small" data-offer-rating="${esc(offer.seller_id)}">${esc(offerRatingText(offer))}</p>${chosen ? '<span class="chip green">✓ Выбранное предложение</span>' : ''}${typeof preferredOfferBadgeV54 === 'function' ? preferredOfferBadgeV54(offer) : ''}${offerBadgesV33(offer)}${offerSummaryV50(offer, request?.category || '', true)}<details class="offer-info-v34"><summary>Описание и характеристики</summary>${offerDescriptionMarkupV51(offer, request?.category || '')}</details>${request && typeof fitReasonV54 === 'function' ? fitReasonV54(request, offer) : ''}${request ? offerFitMarkup(request, offer) : ''}${count ? `<div class="photo-grid stable-photo-grid-v51" style="--photo-rows-v51:${Math.ceil(Math.min(count, 5) / 2)}" id="gallery-${offer.id}">Загрузка фото…</div>` : ''}<div data-trade-offer-tools-v55="${offer.id}">${typeof tradeOfferToolsV55 === 'function' ? tradeOfferToolsV55(offer) : ''}</div><button type="button" class="mini-link" onclick="openOfferHistoryV54('${offer.id}')">История условий</button><div class="card-primary-v34${canChoose ? ' pair-v158' : ''}">${canChoose ? `<button class="btn ghost block" type="button" data-action="offer-write-v158" data-offer="${esc(offer.id)}">Написать</button><button class="btn block" data-auction-select="${offer.request_id}" onclick="selectOffer('${offer.id}')">Выбрать продавца</button>` : chosen ? `<button class="btn block" onclick="showDeal('${deal.id}')">Открыть сделку</button>` : `<button class="btn block" onclick="openChat('${offer.id}')">Открыть чат</button>`}</div></article>`;
+  return `<article class="card detailed-offer" data-offer-id="${esc(offer.id)}"><div class="small muted">${esc(request?.title || 'Желание')}</div><div class="row between"><button class="mini-link" data-on-click="showSeller('${offer.seller_id}')">${esc(offerReputation(offer)?.name || 'Профиль продавца')} →</button>${presenceMarkupV41(offer.seller_id)}${moreMenuV34('Действия с предложением', `<button class="btn ghost block" data-on-click="clarifyOffer('${offer.id}')">Уточнить условия</button>${canChoose || chosen ? `<button class="btn ghost block" data-on-click="openChat('${offer.id}')">Переписка</button>` : ''}`)}</div><p class="small" data-offer-rating="${esc(offer.seller_id)}">${esc(offerRatingText(offer))}</p>${chosen ? '<span class="chip green">✓ Выбранное предложение</span>' : ''}${typeof preferredOfferBadgeV54 === 'function' ? preferredOfferBadgeV54(offer) : ''}${offerBadgesV33(offer)}${offerSummaryV50(offer, request?.category || '', true)}<details class="offer-info-v34"><summary>Описание и характеристики</summary>${offerDescriptionMarkupV51(offer, request?.category || '')}</details>${request && typeof fitReasonV54 === 'function' ? fitReasonV54(request, offer) : ''}${request ? offerFitMarkup(request, offer) : ''}${count ? `<div class="photo-grid stable-photo-grid-v51" style="--photo-rows-v51:${Math.ceil(Math.min(count, 5) / 2)}" id="gallery-${offer.id}">Загрузка фото…</div>` : ''}<div data-trade-offer-tools-v55="${offer.id}">${typeof tradeOfferToolsV55 === 'function' ? tradeOfferToolsV55(offer) : ''}</div><button type="button" class="mini-link" data-on-click="openOfferHistoryV54('${offer.id}')">История условий</button><div class="card-primary-v34${canChoose ? ' pair-v158' : ''}">${canChoose ? `<button class="btn ghost block" type="button" data-action="offer-write-v158" data-offer="${esc(offer.id)}">Написать</button><button class="btn block" data-auction-select="${offer.request_id}" data-on-click="selectOffer('${offer.id}')">Выбрать продавца</button>` : chosen ? `<button class="btn block" data-on-click="showDeal('${deal.id}')">Открыть сделку</button>` : `<button class="btn block" data-on-click="openChat('${offer.id}')">Открыть чат</button>`}</div></article>`;
 }
 function renderActivityV34() {
   const drafts = gimmiDrafts.view;
@@ -88,11 +88,12 @@ function renderActivityListV34() {
   void window.gimmiTasks?.load(true); // «Нужно сделать» (tasks-v164.js, есть только у вошедшего)
   if (!user) {
     host.innerHTML =
-      '<div class="empty">Войди, чтобы видеть свои желания, предложения и сделки.</div><button class="btn block" onclick="openAuth()">Войти</button>';
+      '<div class="empty">Войди, чтобы видеть свои желания, предложения и сделки.</div><button class="btn block" data-on-click="openAuth()">Войти</button>';
     return;
   }
   if (activityMode !== 'favorites')
-    tools.innerHTML = `<div class="activity-filter-v34" role="group" aria-label="Состояние записей"><button class="btn ${activityArchiveV34 ? 'ghost' : ''}" onclick="setArchiveV34(false)" aria-pressed="${!activityArchiveV34}">В работе</button><button class="btn ${activityArchiveV34 ? '' : 'ghost'}" onclick="setArchiveV34(true)" aria-pressed="${activityArchiveV34}">Архив</button></div>`;
+    tools.innerHTML = `<div class="activity-filter-v34" role="group" aria-label="Состояние записей"><button class="btn ${activityArchiveV34 ? 'ghost' : ''}" data-on-click="setArchiveV34(false)" aria-pressed="${!activityArchiveV34}">В работе</button>
+      <button class="btn ${activityArchiveV34 ? '' : 'ghost'}" data-on-click="setArchiveV34(true)" aria-pressed="${activityArchiveV34}">Архив</button></div>`;
   if (activityMode === 'crowd') {
     loadMyCrowdV43(host, serial);
     return;
@@ -104,8 +105,8 @@ function renderActivityListV34() {
     if (!mine.some(d => d.buyer_id === user.id) && mine.some(d => d.seller_id === user.id)) activityRoleV34 = 'seller';
   }
   if (activityMode === 'deals') {
-    tools.innerHTML += `<div class="activity-filter-v34" role="group" aria-label="Роль в сделке"><button class="btn ${activityRoleV34 === 'buyer' ? '' : 'ghost'}" onclick="setDealRoleV34('buyer')" aria-pressed="${activityRoleV34 === 'buyer'}">Покупки</button><button class="btn ${activityRoleV34 === 'seller' ? '' : 'ghost'}" onclick="setDealRoleV34('seller')" aria-pressed="${activityRoleV34 === 'seller'}">Продажи</button></div>`;
-    tools.innerHTML += `<button class="mini-link" onclick="openFullArchiveV34()">Поиск и подробные фильтры сделок</button>`;
+    tools.innerHTML += `<div class="activity-filter-v34" role="group" aria-label="Роль в сделке"><button class="btn ${activityRoleV34 === 'buyer' ? '' : 'ghost'}" data-on-click="setDealRoleV34('buyer')" aria-pressed="${activityRoleV34 === 'buyer'}">Покупки</button><button class="btn ${activityRoleV34 === 'seller' ? '' : 'ghost'}" data-on-click="setDealRoleV34('seller')" aria-pressed="${activityRoleV34 === 'seller'}">Продажи</button></div>`;
+    tools.innerHTML += `<button class="mini-link" data-on-click="openFullArchiveV34()">Поиск и подробные фильтры сделок</button>`;
     loadActivityDealsV34(host, serial);
     return;
   }
@@ -130,7 +131,7 @@ function renderActivityListV34() {
   if (activityMode === 'requests' && ownPage153?.buyer === user.id && ownPage153.more)
     host.insertAdjacentHTML(
       'beforeend',
-      '<button class="btn ghost block" onclick="olderRequests153(this)">Загрузить более ранние желания</button>'
+      '<button class="btn ghost block" data-on-click="olderRequests153(this)">Загрузить более ранние желания</button>'
     );
   queueRequestPhotos();
   scheduleWishActivityV32();
@@ -198,13 +199,13 @@ async function loadActivityDealsV34(host, serial) {
       s.items
         .map(
           d =>
-            `<article class="card"><span class="chip">${d.status === 'completed' ? 'Завершена' : d.status === 'cancelled' ? 'Отменена' : 'В работе'}</span><h3>${esc(d.title)}</h3><p class="small muted">${esc(d.city)} · ${esc(d.category)}</p><p class="price">${money(d.price)}</p><button class="btn block" onclick="openArchivedDeal('${d.id}')">Открыть сделку</button></article>`
+            `<article class="card"><span class="chip">${d.status === 'completed' ? 'Завершена' : d.status === 'cancelled' ? 'Отменена' : 'В работе'}</span><h3>${esc(d.title)}</h3><p class="small muted">${esc(d.city)} · ${esc(d.category)}</p><p class="price">${money(d.price)}</p><button class="btn block" data-on-click="openArchivedDeal('${d.id}')">Открыть сделку</button></article>`
         )
         .join('') || '<p class="empty">Сделок в этом разделе пока нет</p>';
     host.innerHTML += growthPager(offset, s.total, 'pageActivityDealsV34');
   } catch (e) {
     if (accountCurrentV29(stamp) && serial === activitySequenceV34 && host.isConnected)
-      host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" onclick="renderActivity()">Повторить загрузку</button>`;
+      host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" data-on-click="renderActivity()">Повторить загрузку</button>`;
   }
 }
 function pageActivityDealsV34(offset) {
@@ -221,10 +222,10 @@ function openPromotionV34() {
           .filter(s => Number(s.role) === 3)
           .map(
             s =>
-              `<article class="card"><b>${esc(s.name)}</b><button class="btn block" onclick="openCampaigns('${s.id}')">Кампании магазина</button></article>`
+              `<article class="card"><b>${esc(s.name)}</b><button class="btn block" data-on-click="openCampaigns('${s.id}')">Кампании магазина</button></article>`
           )
           .join('') || '<p class="empty">Нет магазинов с правом управления кампаниями.</p>'
-      }<button class="btn ghost block" onclick="openBusinessHub()">Магазины, команда и приглашения</button>`
+      }<button class="btn ghost block" data-on-click="openBusinessHub()">Магазины, команда и приглашения</button>`
   );
 }
 // Close secondary menus with Escape or when clicking outside; native details retains keyboard support.

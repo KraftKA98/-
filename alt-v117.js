@@ -274,7 +274,7 @@
   function addOfferFields(id) {
     const form = document.querySelector('#modal form');
     if (!form?.elements.price || !form.elements.description || form.querySelector('[data-alt-offer-v117]')) return;
-    if (!/sendOffer/.test(form.getAttribute('onsubmit') || '')) return;
+    if (!/sendOffer/.test(form.getAttribute('data-on-submit') || '')) return;
     const box = document.createElement('fieldset');
     box.className = 'alt-v117 alt-offer-v117';
     box.dataset.altOfferV117 = id;

@@ -332,10 +332,10 @@
     const base = notificationActionMarkup;
     notificationActionMarkup = function (notice) {
       if (notice?.offer_id && NOTICE_TASK.has(notice.title))
-        return `<button class="btn small" onclick="gimiTeamNoticeV120('${safe(notice.offer_id)}','${safe(notice.id)}',${notice.title === 'Новое сообщение по сделке'})">${notice.title === 'Новое сообщение по сделке' ? 'Открыть переписку' : 'Открыть задачу'}</button>`;
+        return `<button class="btn small" data-on-click="gimiTeamNoticeV120('${safe(notice.offer_id)}','${safe(notice.id)}',${notice.title === 'Новое сообщение по сделке'})">${notice.title === 'Новое сообщение по сделке' ? 'Открыть переписку' : 'Открыть задачу'}</button>`;
       if (notice?.title === 'Назначение по сделке снято') return '';
       if (notice?.offer_id && NOTICE_OWNER.has(notice.title))
-        return `<button class="btn small" onclick="gimiTeamOwnerNoticeV120('${safe(notice.offer_id)}','${safe(notice.id)}')">Открыть сделку</button>`;
+        return `<button class="btn small" data-on-click="gimiTeamOwnerNoticeV120('${safe(notice.offer_id)}','${safe(notice.id)}')">Открыть сделку</button>`;
       return base.apply(this, arguments);
     };
   }

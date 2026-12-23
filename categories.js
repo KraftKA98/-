@@ -269,9 +269,9 @@ function categoryPicker(selected='',all=false,onchange=''){
   const show=!!group?.[2].length;
   return `<div class="category-picker" style="width:100%" data-all="${all}" data-onchange="${categoryEscape(onchange)}">
     <input type="hidden" class="category-value" name="category" value="${categoryEscape(selected)}">
-    <select class="field" name="categoryParent" aria-label="Основная категория" ${all?'':'required'} onchange="changeCategoryPicker(this,true)">${categoryOptions(selected,all)}</select>
+    <select class="field" name="categoryParent" aria-label="Основная категория" ${all?'':'required'} data-on-change="changeCategoryPicker(this,true)">${categoryOptions(selected,all)}</select>
     <label class="category-child" ${show?'':'hidden'} style="margin-top:12px"><span class="fieldlabel">Подкатегория</span>
-      <select class="field" name="categoryChild" aria-label="Подкатегория" ${show?'':'disabled'} onchange="changeCategoryPicker(this,false)">${subcategoryOptions(parent,selected,all)}</select>
+      <select class="field" name="categoryChild" aria-label="Подкатегория" ${show?'':'disabled'} data-on-change="changeCategoryPicker(this,false)">${subcategoryOptions(parent,selected,all)}</select>
     </label>
   </div>`;
 }

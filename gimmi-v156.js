@@ -292,7 +292,7 @@
     const base = notificationActionMarkup;
     notificationActionMarkup = function (n) {
       if (n && n.title === 'Пока нет предложений' && /^[0-9a-f-]{36}$/i.test(String(n.request_id || '')) && !n.offer_id)
-        return `<span data-nudge-v156="${n.request_id}"><button type="button" class="btn" data-nudge-act="budget">Поднять бюджет</button><button type="button" class="btn ghost" data-nudge-act="city">Расширить город или доставку</button><button type="button" class="btn ghost" data-nudge-act="call">Позвать продавцов</button></span><button class="btn ghost" onclick="goToMatchedRequest('${n.request_id}','${n.id}')">Открыть желание</button>`;
+        return `<span data-nudge-v156="${n.request_id}"><button type="button" class="btn" data-nudge-act="budget">Поднять бюджет</button><button type="button" class="btn ghost" data-nudge-act="city">Расширить город или доставку</button><button type="button" class="btn ghost" data-nudge-act="call">Позвать продавцов</button></span><button class="btn ghost" data-on-click="goToMatchedRequest('${n.request_id}','${n.id}')">Открыть желание</button>`;
       return base.apply(this, arguments);
     };
   }

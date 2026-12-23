@@ -15,11 +15,15 @@ do $$ declare a uuid; b uuid; c uuid; r uuid; n int; j jsonb; ok boolean; begin
              where c.user_id = a and (c.revision <> r.revision or c.sha256 <> r.sha256)) then raise exception 'FAIL редакция или хеш не совпали'; end if;
   raise notice 'ok  регистрация: отметки, редакция и хеш в журнале; без отметок — нет записи';
 
-  -- Статус: у нового — ничего не ждёт, у старого аккаунта — 4 документа.
+  if (select string_agg(doc || ':' || kind, ',' order by doc) from gimmi_v157_private.consents where user_id = a)
+     <> 'consent:accepted,privacy:notified,rules:accepted,terms:accepted' then raise exception 'FAIL вид записи при регистрации'; end if;
+  -- Статус: у нового — ничего не ждёт, у старого аккаунта — 3 документа с отметкой и Политика в сообщении (п. 205).
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
-  if jsonb_array_length(public.gimmi_consent_status_v157() -> 'pending') <> 0 then raise exception 'FAIL у нового аккаунта есть непринятые документы'; end if;
+  j := public.gimmi_consent_status_v157();
+  if jsonb_array_length(j -> 'pending') + jsonb_array_length(j -> 'notices') <> 0 then raise exception 'FAIL у нового аккаунта есть непринятые документы: %', j; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
-  if jsonb_array_length(public.gimmi_consent_status_v157() -> 'pending') <> 4 then raise exception 'FAIL старый аккаунт: ожидалось 4 непринятых'; end if;
+  j := public.gimmi_consent_status_v157();
+  if jsonb_array_length(j -> 'pending') <> 3 or j -> 'notices' -> 0 ->> 'doc' <> 'privacy' then raise exception 'FAIL старый аккаунт: ожидалось 3 с отметкой и сообщение о Политике: %', j; end if;
   begin perform public.gimmi_consent_accept_v157(array['terms'], 'prompt'); ok := false;
   exception when sqlstate '22023' then ok := true; end;
   if not ok then raise exception 'FAIL принятие без согласия на обработку прошло'; end if;
@@ -31,11 +35,27 @@ do $$ declare a uuid; b uuid; c uuid; r uuid; n int; j jsonb; ok boolean; begin
   if n <> 4 then raise exception 'FAIL повторное принятие продублировало записи: %', n; end if;
   raise notice 'ok  окно «Мы обновили документы»: статус, проверка отметок, без дублей';
 
-  -- Новая редакция — снова в списке.
-  update gimmi_v157_private.doc_revisions set revision = revision + 1 where doc = 'terms';
-  if (public.gimmi_consent_status_v157() -> 'pending' -> 0 ->> 'doc') <> 'terms' then raise exception 'FAIL новая редакция не запрошена'; end if;
-  update gimmi_v157_private.doc_revisions set revision = revision - 1 where doc = 'terms';
-  raise notice 'ok  новая редакция запрашивается повторно';
+  -- П. 205: изменилась только Политика — отметку не просим, сообщаем; «Понятно» пишет «уведомлён».
+  update gimmi_v157_private.doc_revisions set revision = revision + 1 where doc in ('privacy', 'terms');
+  j := public.gimmi_consent_status_v157();
+  if jsonb_array_length(j -> 'pending') <> 0 or jsonb_array_length(j -> 'notices') <> 2 then raise exception 'FAIL мелкая правка просит отметку: %', j; end if;
+  j := public.gimmi_consent_seen(array['privacy', 'publicity']);
+  if jsonb_array_length(j -> 'notices') <> 1 or j -> 'notices' -> 0 ->> 'doc' <> 'terms' then raise exception 'FAIL уведомление не записано: %', j; end if;
+  perform public.gimmi_consent_seen(array['privacy', 'terms']); perform public.gimmi_consent_seen(array['privacy', 'terms']);
+  if (select count(*) from gimmi_v157_private.consents where user_id = c and kind = 'notified' and revision > (select min(revision) from gimmi_v157_private.doc_revisions)) <> 2
+    then raise exception 'FAIL уведомления задвоены'; end if;
+  -- Существенное изменение: владелец сдвинул дату — отметка нужна, хотя пользователь уже уведомлён.
+  update gimmi_v157_private.doc_revisions set accept_from = revision where doc = 'terms';
+  if (public.gimmi_consent_status_v157() -> 'pending' -> 0 ->> 'doc') <> 'terms' then raise exception 'FAIL существенная правка не запрошена'; end if;
+  begin perform public.gimmi_consent_accept_v157(array['consent'], 'prompt'); ok := false; exception when sqlstate '22023' then ok := true; end;
+  if not ok then raise exception 'FAIL соглашение обойдено чужой отметкой'; end if;
+  if jsonb_array_length(public.gimmi_consent_accept_v157(array['terms'], 'prompt') -> 'pending') <> 0 then raise exception 'FAIL соглашение не принято'; end if;
+  -- Изменилось Согласие — нужна только его отметка.
+  update gimmi_v157_private.doc_revisions set revision = revision + 1, accept_from = revision + 1 where doc = 'consent';
+  j := public.gimmi_consent_status_v157() -> 'pending';
+  if jsonb_array_length(j) <> 1 or j -> 0 ->> 'doc' <> 'consent' then raise exception 'FAIL изменение Согласия: %', j; end if;
+  if jsonb_array_length(public.gimmi_consent_accept_v157(array['consent'], 'prompt') -> 'pending') <> 0 then raise exception 'FAIL согласие не записано'; end if;
+  raise notice 'ok  п. 205: Политика и мелкие правки — уведомление, существенные и Согласие — отметка';
 
   -- Гость и посторонний не читают журнал напрямую.
   set local role authenticated;
@@ -44,6 +64,7 @@ do $$ declare a uuid; b uuid; c uuid; r uuid; n int; j jsonb; ok boolean; begin
   if not ok then raise exception 'FAIL журнал читается напрямую'; end if;
   set local role anon;
   begin perform public.gimmi_consent_accept_v157(array['terms','consent'], 'prompt'); ok := false; exception when insufficient_privilege then ok := true; end;
+  begin perform public.gimmi_consent_seen(array['privacy']); ok := false; exception when insufficient_privilege then null; end;
   reset role;
   if not ok then raise exception 'FAIL гость вызывает принятие'; end if;
   raise notice 'ok  журнал закрыт: только свои записи через функции';
@@ -95,6 +116,7 @@ do $$ declare a uuid; b uuid; c uuid; r uuid; n int; j jsonb; ok boolean; begin
   j := public.gimi_data_export_v144();
   if jsonb_array_length(j -> 'Согласия' -> 'журнал документов') <> 5 then raise exception 'FAIL в выгрузке журнал: %', j -> 'Согласия' -> 'журнал документов'; end if;
   if (j -> 'Согласия' -> 'распространение' ->> 'фото профиля гостям')::boolean is not true then raise exception 'FAIL в выгрузке нет настроек распространения'; end if;
+  if not exists (select 1 from jsonb_array_elements(j -> 'Согласия' -> 'журнал документов') x where x ->> 'вид' = 'уведомлён о редакции') then raise exception 'FAIL в выгрузке нет вида записи'; end if;
   if j -> 'Прочие записи' ? 'consents · user_id' then raise exception 'FAIL журнал задвоен в «Прочих записях»'; end if;
   raise notice 'ok  выгрузка: журнал документов и настройки распространения';
 end $$;

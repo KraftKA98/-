@@ -147,11 +147,11 @@ async function scenario(browser, data, { desktop, dark }) {
   {
     const { st, page } = await open(data.viewer);
     await until(page, id => typeof requests !== 'undefined' && requests.some(r => r.id === id), data.wish2, 15000);
-    await page.waitForTimeout(2500);
+    await S.settle(page, 2500, 500);
     await page.evaluate(() => typeof navigate === 'function' && navigate('home'));
-    await page.waitForTimeout(800);
+    await S.settle(page, 800);
     await page.evaluate(id => document.querySelector(`.wish-card[data-wish-id="${id}"]`)?.scrollIntoView({ block: 'center' }), data.wish2);
-    await page.waitForTimeout(2500);
+    await S.settle(page, 2500, 500);
     await view(page, 'showRequest', data.wish2);
     const has = await until(page, () => !!document.querySelector('#modal .decline-v151:not([hidden]) [data-decline-toggle-v151]'));
     check(tag, 'продавец: кнопка «Указать причину» на карточке желания', has, st.errors);
@@ -165,7 +165,7 @@ async function scenario(browser, data, { desktop, dark }) {
     await page.locator('#modal [data-decline-pick-v151="location"]').click();
     await until(page, () => /местоположение/.test(document.querySelector('#modal .decline-status-v151')?.innerText || ''));
     check(tag, 'причину можно изменить', admin(`select string_agg(reason, ',') from gimmi_v151_insight.declines where seller_id = ${q(data.viewer.id)} and request_id = ${q(data.wish2)}`) === 'location');
-    await page.waitForTimeout(600);
+    await S.settle(page, 600);
     const kinds = admin(`select string_agg(kind, ',' order by kind) from gimmi_v151_insight.events where user_id = ${q(data.viewer.id)} and request_id = ${q(data.wish2)}`);
     check(tag, 'учтены показ в ленте и открытие (по одному)', kinds === 'impression,open', kinds);
     check(tag, 'продавец: без горизонтальной прокрутки', await noScroll(page));

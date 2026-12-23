@@ -41,9 +41,9 @@ const budget = JSON.parse(readFileSync('scripts/ci/budget-v151.json', 'utf8'));
 const start = [...new Set([...html.matchAll(/(?:<script src|<link rel="stylesheet" href)="\.\/([\w.-]+\.(?:js|css))/g)].map(m => m[1]))];
 let js = 0, css = 0;
 for (const f of start) { const g = gzipSync(readFileSync(f)).length; if (f.endsWith('.js')) js += g; else css += g; }
-// Отложенные стили (media="print" + onload, см. build.mjs) не задерживают первую отрисовку; у них свой бюджет.
+// Отложенные стили (media="print", см. build.mjs) не задерживают первую отрисовку; у них свой бюджет.
 let lateCss = 0;
-for (const m of html.matchAll(/<link rel="stylesheet" media="print" onload="this\.media='all'" data-late-v151 href="\.\/([\w.-]+\.css)"/g)) lateCss += gzipSync(readFileSync(m[1])).length;
+for (const m of html.matchAll(/<link rel="stylesheet" media="print" data-late-v151 href="\.\/([\w.-]+\.css)"/g)) lateCss += gzipSync(readFileSync(m[1])).length;
 const htmlGz = gzipSync(html).length;
 const kb = n => (n / 1024).toFixed(1) + ' КБ';
 console.log(`Стартовая загрузка (gzip): JS ${kb(js)} (бюджет ${kb(budget.jsGz)}), CSS ${kb(css)} (бюджет ${kb(budget.cssGz)}), HTML ${kb(htmlGz)} (бюджет ${kb(budget.htmlGz)})`);

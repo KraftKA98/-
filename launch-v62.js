@@ -159,7 +159,7 @@ function noticeEntryV62(n) {
 function renderNotificationsV36() {
   const host = $('noticePanelV36');
   if (!host) return;
-  host.innerHTML = `<div id="noticeTasksV164" class="notice-tasks-v164">${window.gimmiTasks?.bellLine() || ''}</div><p class="small muted">13 декабря обновили <a href="./privacy.html#s5" target="_blank" rel="noopener">политику обработки данных</a>. Уточнили, где хранятся голосовые сообщения и как проверяются пароли.</p><p class="small muted">Загружено событий · ${notifications.length}</p><button class="btn ghost block" onclick="markAllRead()">Отметить всё прочитанным</button><div id="notificationsList">${
+  host.innerHTML = `<div id="noticeTasksV164" class="notice-tasks-v164">${window.gimmiTasks?.bellLine() || ''}</div><p class="small muted">13 декабря обновили <a href="./privacy.html#s5" target="_blank" rel="noopener">политику обработки данных</a>. Уточнили, где хранятся голосовые сообщения и как проверяются пароли.</p><p class="small muted">Загружено событий · ${notifications.length}</p><button class="btn ghost block" data-on-click="markAllRead()">Отметить всё прочитанным</button><div id="notificationsList">${
     noticeGroupsV36(notifications)
       .map(
         g =>
@@ -176,7 +176,7 @@ function renderNotificationsV36() {
             .join('')}</details>`
       )
       .join('') || '<p class="empty">Событий пока нет.</p>'
-  }</div>${noticeMoreV138 ? '<button type="button" class="btn ghost block" onclick="olderAlertsV138(this)">Показать ещё</button>' : ''}<button class="btn ghost block" onclick="openSavedSearches()">Сохранённые поиски</button>`;
+  }</div>${noticeMoreV138 ? '<button type="button" class="btn ghost block" data-on-click="olderAlertsV138(this)">Показать ещё</button>' : ''}<button class="btn ghost block" data-on-click="openSavedSearches()">Сохранённые поиски</button>`;
 }
 const noticeActionBaseV62 = notificationActionMarkup;
 notificationActionMarkup = function (n) {
@@ -188,7 +188,7 @@ notificationActionMarkup = function (n) {
       ) ||
         (n.title || '').startsWith('Срок сделки')))
   )
-    return `<button class="btn ghost" onclick="openNoticeTargetV62('${n.id}')">${(n.title || '').startsWith('Поддержка') ? 'Открыть обращение' : 'Открыть этапы сделки'}</button>`;
+    return `<button class="btn ghost" data-on-click="openNoticeTargetV62('${n.id}')">${(n.title || '').startsWith('Поддержка') ? 'Открыть обращение' : 'Открыть этапы сделки'}</button>`;
   return noticeActionBaseV62(n);
 };
 async function openNoticeTargetV62(id) {

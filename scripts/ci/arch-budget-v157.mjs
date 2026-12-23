@@ -41,9 +41,12 @@ const now = {
   observersOnDocument: count(/\.observe\(\s*document(?:\.documentElement|\.body)?\s*,\s*\{[^}]*subtree\s*:\s*true/g),
   setIntervals: count(/\bsetInterval\s*\(/g),
   emptyCatches: count(/catch\s*(?:\([^)]*\))?\s*\{\s*\}/g),
-  inlineHandlers: (index.match(/\son[a-z]+="/g) || []).length + count(/\son(?:click|input|change|submit)=\\?["']/g),
+  // 164.3.84 (п. 135): встроенных обработчиков нет, политика содержимого их не выполнит. attrCalls — вызовы data-on-…="функция()"
+  // (handlers-v164.js), перенесённые из onclick: новых не добавляем, новый код — data-action.
+  inlineHandlers: (index.match(/\son[a-z]+="/g) || []).length + count(/[\s`'"]on(?:click|input|change|submit|toggle|error|load|focus|blur|keydown|keyup)=\\?["']/g),
+  attrCalls: count(/data-on-(?:click|input|change|submit|toggle|error)=\\?["'`]/g) + (index.match(/data-on-[a-z]+="/g) || []).length,
   // ГИММИ 164.2 (аудит, п. 130): значение из данных не подставляется в строку кода обработчика — только через data-атрибут.
-  escInHandlers: (index.match(/\son[a-z]+="[^"]{0,200}'\$\{esc\(/g) || []).length + count(/\son[a-z]+=\\?"[^"]{0,200}'\$\{esc\(/g),
+  escInHandlers: (index.match(/\sdata-on-[a-z]+="[^"]{0,200}'\$\{esc\(/g) || []).length + count(/\sdata-on-[a-z]+=\\?"[^"]{0,200}'\$\{esc\(/g),
   important: css.reduce((n, f) => n + (read(f).match(/!important/g) || []).length, 0),
   // 164.3.67 (аудит, п. 027): файлов стилей у страницы — не больше (было 103).
   cssFiles: (index.match(/<link rel="stylesheet"[^>]*href="\.\//g) || []).length,

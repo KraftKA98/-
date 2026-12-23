@@ -14,8 +14,8 @@
     return node;
   }
   function paint() {
-    for (const el of document.querySelectorAll('[onclick^="showSeller(\'"]')) {
-      const id = (el.getAttribute('onclick').match(UUID) || [])[1]; if (!id) continue;
+    for (const el of document.querySelectorAll('[data-on-click^="showSeller(\'"]')) {
+      const id = (el.getAttribute('data-on-click').match(UUID) || [])[1]; if (!id) continue;
       const key = id.toLowerCase(), next = el.nextElementSibling, has = !!next?.matches?.('[data-verified-v140]');
       if (!known.has(key)) { waiting.add(key); continue; }
       if (known.get(key) && !has) el.after(badge());

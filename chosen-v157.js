@@ -14,7 +14,7 @@
     const others = box.querySelectorAll('.detailed-offer:not([data-offer-id="' + CSS.escape(d.offer_id) + '"])').length;
     const card = box.querySelector('.detailed-offer[data-offer-id="' + CSS.escape(d.offer_id) + '"]');
     card?.classList.add('is-chosen-v157');
-    const seller = (card?.querySelector('.mini-link[onclick^="showSeller"]')?.textContent || '').replace(/\s*→\s*$/, '').trim();
+    const seller = (card?.querySelector('.mini-link[data-on-click^="showSeller"]')?.textContent || '').replace(/\s*→\s*$/, '').trim();
     box.classList.add('chosen-v157');
     const top = document.createElement('section');
     top.className = 'card chosen-top-v157';

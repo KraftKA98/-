@@ -31,7 +31,8 @@
 | Флаги функций | `gimmi-v156.js` | `gimmi_flags_v156` | `control_v156_test.sql` |
 | CONTROL (панель владельца) | `control-v156.js` | `gimmi_control_v156`, `gimmi_ops_admin_v157` | `control_v156_test.sql` |
 | Журнал ошибок и телеметрия | `diagnostics-v62.js`, `performance-v62.js` | `gimmi_diagnostics_*` | `diagnostics_v156_browser.cjs` |
-| Согласия и редакции документов | `consent-v157.js` | `gimmi_v157_private.consents`, `doc_revisions` | `consents_v157_test.sql` |
+| Согласия и редакции документов: отметка или только сообщение | `consent-v157.js`; `docs-src/docs.json` (`acceptFrom`, `effective`) | `gimmi_v157_private.consents`, `doc_revisions`, `gimmi_consent_seen` | `consents_v157_test.sql`, `docs_update_v164_browser.cjs` |
+| Реестр обработок и переключателей: кому уходят данные, какие пункты документов зависят от функции | `scripts/doc-flags-v164.mjs` | `docs/data-registry.md`, `docs-src/feature-flags.json` | `registry_v164_test.mjs` |
 | Видимость профиля (фото гостям, поисковики) | `consent-v157.js` | `gimmi_publicity_v157`, `gimmi_seo_hidden_v157` | `consents_v157_test.sql` |
 | Двухфакторная защита | `mfa-v144.js` | `gimi_mfa_status_v144` | `security_v157_test.sql` |
 | Безопасность чатов, жалобы | `safety-v151.js` | `gimmi_safety_v151` | `safety_v151_browser.cjs` |
@@ -71,5 +72,6 @@
 | Недельная сводка продавцу: новые желания в его разделах, отключение в один шаг | `auction-notifications.js` (`weekly-open`, `weekly-off`), `push-v67.js`, карточка в `control-v156.js` | `gimmi_digest` (`last_visit`, `week`, `run`), задача `gimmi-digest`, `gimmi_push_prefs(…, p_weekly)` | `digest_v164_test.sql`, `digest_v164_browser.cjs` |
 | Признаки доверия продавца (только факты) и проверка телефона по ступеням | `trust-v151.js` | `gimmi_v151_trust.light`, `gimmi_v151_trust.phone_step()`, переключатель `phone_steps` (выключен) | `trust_steps_v164_test.sql`, `trust_v151_browser.cjs` |
 | Фото профиля по временной ссылке: `avatarURL(path)` — обещание со ссылкой, `avatarMark(path, подпись)` — разметка со значком, который заменяется фото | `index.src.html` | `gimmi_avatar_readable`, правило `gimmi_avatars_read_v164`, корзина `hochu-avatars` закрыта | `avatars_private_v164_test.sql`, `avatars_private_v164_browser.cjs` |
+| Вызов функции из разметки без встроенного скрипта (старые кнопки); новое — `data-action` | `handlers-v164.js` (`data-on-click` и др.), `core-helpers-v156.js` (`gimmiCore.actions`) | политика — `deploy/regru/csp.txt`, отпечатки — `build.mjs` | `handlers_v164_test.mjs` |
 | Центр задач: список «Нужно сделать», число в меню и в уведомлениях | `tasks-v164.js` (`gimmiTasks.load/recount/open/bellLine`, действия `tasks-open`, `task-open`, `tasks-more`, `tasks-retry`) | `hochu_outcomes_v33: actions`, `hochu_attention_calls_v53: list`, `notifications` | `tasks_v164_browser.cjs` |
 | Итог встречи: вопрос участникам, опыт организатора, закрытие прошедших встреч | `meet-v101.js` (`organizerRecord`, `outcomeBlock`, действие `meet-outcome`), `meet-entry.js` | `gimmi_meet_outcome`, `gimi_meet_private.outcomes`, `organizer_stats`, `organizer_guard`, задача `gimmi-meet-close` | `meet_outcomes_v164_test.sql`, `meet_outcomes_v164_browser.cjs` |

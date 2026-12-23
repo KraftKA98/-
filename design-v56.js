@@ -106,7 +106,7 @@ function enhanceDesignV56(root = document, iconsDone = false) {
     ['openNotifications()', 'bell'],
     ['refreshAll()', 'refresh']
   ]) {
-    const b = document.querySelector('header button[onclick="' + handler + '"]');
+    const b = document.querySelector('header button[data-on-click="' + handler + '"]');
     if (b && !b.dataset.headerLineV56) {
       for (const n of [...b.childNodes]) if (n.nodeType === 3) n.remove();
       const span = document.createElement('span');
@@ -132,7 +132,7 @@ function enhanceDesignV56(root = document, iconsDone = false) {
       el.innerHTML = lineIconV56(el.matches('.seller-entry-icon-v35') ? 'store' : 'image');
     }
   for (const b of root.querySelectorAll(
-    '.card-icon-v45[data-favorite-kind-v45],.card-icon-v45[onclick^="toggleFavorite("],.card-icon-v45[data-saved-seller-icon]'
+    '.card-icon-v45[data-favorite-kind-v45],.card-icon-v45[data-on-click^="toggleFavorite("],.card-icon-v45[data-saved-seller-icon]'
   ))
     if (!b.querySelector('.favorite-symbol-v56')) {
       const span = document.createElement('span');

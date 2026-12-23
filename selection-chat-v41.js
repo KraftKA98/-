@@ -11,7 +11,7 @@ const requestFormBaseV41 = requestFormMarkup,
   requestDescriptionBaseV41 = requestDescription,
   requestPrefillBaseV41 = requestEditPrefill;
 requestFormMarkup = function (p = {}) {
-  const field = `<label class="fieldset"><span class="fieldlabel">Когда планируешь покупку?</span><select class="field" name="purchase_timing" onchange="this.form.elements.purchase_timing_date.value=localDateV41()"><option value="">Не указано</option>${purchaseChoicesV41.map(v => `<option ${p.purchase_timing === v ? 'selected' : ''}>${v}</option>`).join('')}</select><input type="hidden" name="purchase_timing_date" value="${esc(p.purchase_timing_date || localDateV41())}"></label>`;
+  const field = `<label class="fieldset"><span class="fieldlabel">Когда планируешь покупку?</span><select class="field" name="purchase_timing" data-action-change="purchase-timing"><option value="">Не указано</option>${purchaseChoicesV41.map(v => `<option ${p.purchase_timing === v ? 'selected' : ''}>${v}</option>`).join('')}</select><input type="hidden" name="purchase_timing_date" value="${esc(p.purchase_timing_date || localDateV41())}"></label>`;
   return requestFormBaseV41(p).replace(
     '<div class="fieldset"><span class="fieldlabel">Категория</span>',
     field + '<div class="fieldset"><span class="fieldlabel">Категория</span>'
@@ -309,7 +309,7 @@ async function loadPresenceSettingsV41(host) {
   try {
     const p = await toolsRpcV41('presence_settings');
     if (!host.isConnected || !accountCurrentV29(stamp)) return;
-    host.innerHTML = `<h3>Статус присутствия</h3><form data-autosave-v164 onsubmit="savePresenceV41(event)"><label><input type="checkbox" name="visible" ${p.visible ? 'checked' : ''}> Показывать «В сети» и время последней активности</label><p class="small muted">Обновляется примерно каждые 20 секунд, пока сайт открыт и виден. При закрытии сайта статус меняется с задержкой. Точное время показывается только после включения этой настройки.</p><p role="status"></p><button hidden type="submit">Сохранить</button></form>`;
+    host.innerHTML = `<h3>Статус присутствия</h3><form data-autosave-v164 data-on-submit="savePresenceV41(event)"><label><input type="checkbox" name="visible" ${p.visible ? 'checked' : ''}> Показывать «В сети» и время последней активности</label><p class="small muted">Обновляется примерно каждые 20 секунд, пока сайт открыт и виден. При закрытии сайта статус меняется с задержкой. Точное время показывается только после включения этой настройки.</p><p role="status"></p><button hidden type="submit">Сохранить</button></form>`;
   } catch (e) {
     if (host.isConnected) host.textContent = workspaceError(e);
   }
@@ -402,11 +402,11 @@ async function openChatGalleryV41(kind, id, filter = 'all', offset = 0) {
     ]
       .map(
         ([v, label]) =>
-          `<button class="btn ${filter === v ? '' : 'ghost'}" onclick="openChatGalleryV41('${kind}','${id}','${v}')">${label}</button>`
+          `<button class="btn ${filter === v ? '' : 'ghost'}" data-on-click="openChatGalleryV41('${kind}','${id}','${v}')">${label}</button>`
       )
       .join(
         ''
-      )}</div>${data.note ? `<p class="small muted">${esc(data.note)}</p>` : ''}<div class="chat-gallery-v41">${data.rows.map((f, i) => `<article><div data-gallery-preview="${i}"></div><b>${esc(f.name)}</b>${f.size ? `<p class="small muted">${Math.ceil(f.size / 1024)} КБ</p>` : ''}<button class="mini-link" data-gallery-download="${i}">Скачать</button></article>`).join('') || '<p>Вложений по этим условиям нет.</p>'}</div><div class="row">${offset ? `<button class="btn ghost" onclick="openChatGalleryV41('${kind}','${id}','${filter}',${Math.max(0, offset - 30)})">Назад</button>` : ''}${data.more ? `<button class="btn ghost" onclick="openChatGalleryV41('${kind}','${id}','${filter}',${offset + 30})">Дальше</button>` : ''}</div>`;
+      )}</div>${data.note ? `<p class="small muted">${esc(data.note)}</p>` : ''}<div class="chat-gallery-v41">${data.rows.map((f, i) => `<article><div data-gallery-preview="${i}"></div><b>${esc(f.name)}</b>${f.size ? `<p class="small muted">${Math.ceil(f.size / 1024)} КБ</p>` : ''}<button class="mini-link" data-gallery-download="${i}">Скачать</button></article>`).join('') || '<p>Вложений по этим условиям нет.</p>'}</div><div class="row">${offset ? `<button class="btn ghost" data-on-click="openChatGalleryV41('${kind}','${id}','${filter}',${Math.max(0, offset - 30)})">Назад</button>` : ''}${data.more ? `<button class="btn ghost" data-on-click="openChatGalleryV41('${kind}','${id}','${filter}',${offset + 30})">Дальше</button>` : ''}</div>`;
     const photos = data.rows.filter(f => ['image/jpeg', 'image/png', 'image/webp'].includes(f.mime));
     for (let i = 0; i < data.rows.length; i++) {
       if (!validChatV37(s) || seq !== gallerySequenceV41) break;
@@ -465,13 +465,13 @@ async function openGalleryPhotoV41(files, index, stamp) {
     document.body.append(box);
   }
   box.innerHTML =
-    '<p>Загружаем фото…</p><button class="btn ghost" onclick="closeGalleryPhotoV41()">Закрыть фото</button>';
+    '<p>Загружаем фото…</p><button class="btn ghost" data-on-click="closeGalleryPhotoV41()">Закрыть фото</button>';
   try {
     const f = files[index],
       { data, error } = await db.storage.from(f.bucket).createSignedUrl(f.path, 120);
     if (error) throw error;
     if (!box.isConnected || !accountCurrentV29(stamp) || seq !== photoSequenceV41) return;
-    box.innerHTML = `<button class="btn ghost" onclick="closeGalleryPhotoV41()">Закрыть фото</button><p>${index + 1} / ${files.length}</p><img alt="${esc(f.name)}"><div class="row"><button class="btn ghost" data-photo-prev ${index ? '' : 'disabled'}>Предыдущее</button><button class="btn ghost" data-photo-next ${index < files.length - 1 ? '' : 'disabled'}>Следующее</button></div>`;
+    box.innerHTML = `<button class="btn ghost" data-on-click="closeGalleryPhotoV41()">Закрыть фото</button><p>${index + 1} / ${files.length}</p><img alt="${esc(f.name)}"><div class="row"><button class="btn ghost" data-photo-prev ${index ? '' : 'disabled'}>Предыдущее</button><button class="btn ghost" data-photo-next ${index < files.length - 1 ? '' : 'disabled'}>Следующее</button></div>`;
     box.querySelector('img').src = data.signedUrl;
     box.querySelector('[data-photo-prev]').onclick = () => openGalleryPhotoV41(files, index - 1, stamp);
     box.querySelector('[data-photo-next]').onclick = () => openGalleryPhotoV41(files, index + 1, stamp);
@@ -494,3 +494,5 @@ cleanupChatV37 = function () {
   closeGalleryPhotoV41();
   missedCallsV41.clear();
 };
+/* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */
+gimmiCore.actions.on('purchase-timing', el => { el.form.elements.purchase_timing_date.value = localDateV41(); });

@@ -20,9 +20,9 @@ const state = page => page.evaluate(() => {
   return {
     kids, last: kids[kids.length - 1], beforeLast: kids[kids.length - 2], feet: panel?.querySelectorAll('.profile-help-v154').length || 0,
     note: foot?.querySelector('.profile-help-note-v154')?.innerText || '', info,
-    inShortcuts: sc ? [...sc.querySelectorAll('button')].filter(b => /openSupportV30/.test(b.getAttribute('onclick') || '') || b.matches('[data-ideas-entry-v126]')).length : -1,
+    inShortcuts: sc ? [...sc.querySelectorAll('button')].filter(b => /openSupportV30/.test(b.getAttribute('data-on-click') || '') || b.matches('[data-ideas-entry-v126]')).length : -1,
     shortcuts: sc ? [...sc.querySelectorAll('button')].map(b => b.innerText.trim()) : [],
-    supports: panel?.querySelectorAll('button[onclick^="openSupportV30"]').length || 0, ideas: panel?.querySelectorAll('[data-ideas-entry-v126]').length || 0,
+    supports: panel?.querySelectorAll('button[data-on-click^="openSupportV30"]').length || 0, ideas: panel?.querySelectorAll('[data-ideas-entry-v126]').length || 0,
     width: innerWidth, scroll: document.documentElement.scrollWidth,
     /* по-настоящему ниже на экране (а не только в разметке): верх блока ниже всех остальных частей профиля */
     visualLast: !!foot && [...panel.children].filter(x => x !== foot && x.getBoundingClientRect().height > 0).every(x => x.getBoundingClientRect().bottom <= foot.getBoundingClientRect().top + 1)
@@ -36,7 +36,7 @@ async function scenario(browser, kind, tag, viewport) {
   const page = await st.open(''), T = `${kind} ${tag}`;
   await page.evaluate(() => navigate('profile'));
   await page.waitForFunction(() => !!document.querySelector('#profileContent > .profile-help-v154 [data-help-v154="ideas"]'), null, { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(1500);
+  await S.settle(page, 1500, 500);
   let s = await state(page);
   check(`${T}: блок «Поддержка · Идеи для ГИММИ» — самый нижний в профиле, сразу после «Сообщества ГИММИ» (и на экране)`, s.last === 'profile-help-v154' && s.beforeLast === 'population-v57' && s.feet === 1 && s.visualLast, s);
   check(`${T}: в блоке две кнопки по порядку — «Поддержка», «Идеи для ГИММИ»`, s.info.map(x => x.key + ':' + x.text).join('|') === 'support:Поддержка|ideas:Идеи для ГИММИ', s.info);
@@ -82,15 +82,15 @@ async function scenario(browser, kind, tag, viewport) {
   }
 
   /* Перерисовка профиля и позднее добавленные блоки: порядок восстанавливается, дублей нет, зацикливания нет */
-  await page.evaluate(() => renderProfile()); await page.waitForTimeout(500);
-  await page.evaluate(() => { const d = document.createElement('div'); d.className = 'late-block-test'; document.getElementById('profileContent').append(d); }); await page.waitForTimeout(600);
+  await page.evaluate(() => renderProfile()); await S.settle(page, 500);
+  await page.evaluate(() => { const d = document.createElement('div'); d.className = 'late-block-test'; document.getElementById('profileContent').append(d); }); await S.settle(page, 600);
   s = await state(page);
   const settled = await page.evaluate(() => new Promise(done => { let n = 0; const o = new MutationObserver(r => { n += r.length; }); o.observe(document.getElementById('profileContent'), { childList: true }); setTimeout(() => { o.disconnect(); done(n); }, 700); }));
   check(`${T}: после перерисовки и позднего блока — снова внизу, без дублей, порядок устойчив`, s.last === 'profile-help-v154' && s.beforeLast === 'population-v57' && s.visualLast && s.feet === 1 && s.supports === 1 && s.ideas === 1 && settled === 0, { kids: s.kids, settled });
 
   /* Подсказка установки приложения (pwa.js, на iPhone — через 30 с) не должна закрывать нижние кнопки */
   await page.evaluate(() => { const a = document.createElement('aside'); a.className = 'pwa-install'; a.setAttribute('aria-label', 'Установка приложения'); a.innerHTML = '<strong>ГИММИ на главном экране</strong><button type="button" class="pwa-accept">Как установить</button><button type="button" class="pwa-close" aria-label="Закрыть подсказку">×</button>'; document.body.append(a); });
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(500);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await S.settle(page, 500);
   const free = await page.evaluate(() => [...document.querySelectorAll('#profileContent > .profile-help-v154 button')].map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { key: b.dataset.helpV154, free: h === b || b.contains(h), hit: h?.className || h?.tagName }; }));
   check(`${T}: с подсказкой «Установить приложение» кнопки внизу можно прокрутить выше неё и нажать`, free.length === 2 && free.every(x => x.free), free);
   await page.locator('#profileContent [data-help-v154="ideas"]').click({ timeout: 5000 }).then(() => page.evaluate(() => closeModal())).catch(() => check(`${T}: нажатие «Идеи для ГИММИ» при подсказке`, false));
@@ -98,14 +98,14 @@ async function scenario(browser, kind, tag, viewport) {
   await page.evaluate(() => document.querySelector('body > .pwa-install')?.remove());
 
   /* Кнопки работают как раньше */
-  await page.locator('#profileContent [data-help-v154="support"]').click(); await page.waitForTimeout(900);
+  await page.locator('#profileContent [data-help-v154="support"]').click(); await S.settle(page, 900);
   const sup = await page.evaluate(() => document.getElementById('overlay').classList.contains('show') ? document.getElementById('modal').innerText.slice(0, 300) : '');
   check(`${T}: «Поддержка» открывает поддержку`, /Поддержк|обращени/i.test(sup), sup);
   await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
-  await page.locator('#profileContent [data-help-v154="ideas"]').click(); await page.waitForTimeout(900);
+  await page.locator('#profileContent [data-help-v154="ideas"]').click(); await S.settle(page, 900);
   const ide = await page.evaluate(() => document.getElementById('overlay').classList.contains('show') ? document.getElementById('modal').innerText.slice(0, 300) : '');
   check(`${T}: «Идеи для ГИММИ» открывает раздел идей`, /Идеи для ГИММИ/.test(ide), ide);
-  await page.locator('.overlay.show .back-arrow-v50').first().click(); await page.waitForTimeout(900);
+  await page.locator('.overlay.show .back-arrow-v50').first().click(); await S.settle(page, 900);
   const focusBack = await page.evaluate(() => ({ open: document.getElementById('overlay').classList.contains('show'), key: document.activeElement?.dataset?.helpV154 || document.activeElement?.tagName }));
   check(`${T}: «назад» закрывает раздел идей, фокус снова на кнопке «Идеи для ГИММИ» внизу профиля`, !focusBack.open && focusBack.key === 'ideas', focusBack);
   check(`${T}: нет ошибок на странице`, !st.pageErrors.length, st.pageErrors);

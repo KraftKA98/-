@@ -60,7 +60,7 @@ const measure = page => page.evaluate(() => {
     for (const size of SIZES.filter(x => !process.env.MODE || process.env.MODE.split(',').includes(x.pre))) {
       console.log(`\n=== ${size.tag} ===`);
       const screen = async (page, name, { wide = true, covered = true } = {}) => {
-        await page.waitForTimeout(700); const m = await measure(page);
+        await S.settle(page, 700); const m = await measure(page);
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${size.pre}-${name}.png`) });
         check(`${size.tag} · ${name}: нет горизонтальной прокрутки и вылезающих блоков`, m.hscroll <= 1 && (!wide || m.wide.length === 0), { hscroll: m.hscroll, wide: m.wide });
         check(`${size.tag} · ${name}: текст кнопок и заголовков не обрезан`, m.clipped.length === 0, m.clipped);
@@ -69,22 +69,22 @@ const measure = page => page.evaluate(() => {
       };
       const G = await S.openBrowser(browser, { desktop: !!size.desktop, origin: ORIGIN, context: size.context }), g = await G.open();
       await screen(g, '01-главная-гость');
-      await g.evaluate(() => navigate('catalog')); await g.waitForTimeout(2500);
+      await g.evaluate(() => navigate('catalog')); await S.settle(g, 2500, 500);
       const cat = await screen(g, '02-каталог');
       /* Фото ниже экрана грузится, когда до него доходят: прокручиваем к нему и ждём. */
       const cover = g.locator('.page.active .request-cover:has(img)').first();
       if (await cover.count()) { await cover.scrollIntoViewIfNeeded(); await g.waitForFunction(() => { const c = document.querySelector('.page.active .request-cover:has(img)'); return !c || !!c.querySelector('img:not([hidden])'); }, null, { timeout: 8000 }).catch(() => {}); }
       Object.assign(cat, await g.evaluate(() => { const seen = [...document.querySelectorAll('.page.active .request-cover')].filter(c => { const r = c.getBoundingClientRect(); return r.width > 2 && r.top < innerHeight && r.bottom > 0; }); return { loading: seen.filter(c => c.querySelector('img[hidden]') && c.querySelector('img:not([hidden])')).length, loadingOnly: seen.filter(c => c.querySelector('img[hidden]') && !c.querySelector('img:not([hidden])')).length }; }));
       check(`${size.tag} · каталог: подпись «Загружаем фото…» не остаётся после загрузки`, cat.loading === 0 && cat.loadingOnly === 0, cat);
-      const filterBtn = g.locator('[onclick*="openMobileFilters"], .mobile-filter-toggle, [data-open-filters]').first();
-      if (!size.desktop && await filterBtn.count() && await filterBtn.isVisible()) { await filterBtn.click(); await screen(g, '03-фильтры'); await g.evaluate(() => (typeof closeMobileFilters === 'function' ? closeMobileFilters() : document.querySelector('.mobile-filter-content [onclick*="close"]')?.click())); }
-      await g.evaluate(id => showRequest(id), wish); await g.waitForSelector(M); await g.waitForTimeout(2500);
+      const filterBtn = g.locator('[data-on-click*="openMobileFilters"], .mobile-filter-toggle, [data-open-filters]').first();
+      if (!size.desktop && await filterBtn.count() && await filterBtn.isVisible()) { await filterBtn.click(); await screen(g, '03-фильтры'); await g.evaluate(() => (typeof closeMobileFilters === 'function' ? closeMobileFilters() : document.querySelector('.mobile-filter-content [data-on-click*="close"]')?.click())); }
+      await g.evaluate(id => showRequest(id), wish); await g.waitForSelector(M); await S.settle(g, 2500, 500);
       const card = await screen(g, '04-карточка-гость');
       check(`${size.tag} · карточка: подпись «Загружаем фото…» не остаётся после загрузки`, await g.evaluate(() => { const box = document.querySelector('.overlay.show .modal'); return ![...box.querySelectorAll('*')].some(el => el.children.length === 0 && /Загружаем фото/.test(el.textContent) && el.getBoundingClientRect().height > 0) && ![...box.querySelectorAll('.request-cover,.request-photo-gallery')].some(c => /Загружаем фото/.test(getComputedStyle(c, '::before').content) || /Загружаем фото/.test(getComputedStyle(c, '::after').content)); }), card);
-      await g.locator(M + ' [onclick*="openOffer"]').first().click(); await g.waitForTimeout(600);
+      await g.locator(M + ' [data-on-click*="openOffer"]').first().click(); await S.settle(g, 600);
       await screen(g, '05-вход');
       await g.locator(M + ' input[name=email]').focus();
-      const vp = g.viewportSize(); await g.setViewportSize({ width: vp.width, height: Math.max(260, vp.height - (size.desktop ? 0 : 290)) }); await g.waitForTimeout(500);
+      const vp = g.viewportSize(); await g.setViewportSize({ width: vp.width, height: Math.max(260, vp.height - (size.desktop ? 0 : 290)) }); await S.settle(g, 500);
       const kb = await g.evaluate(() => { const f = document.querySelector('.overlay.show .modal input[name=password]'), b = document.querySelector('.overlay.show .modal button[type=submit][value=login]'); b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { reach: r.top >= 0 && r.bottom <= innerHeight, top: t === b || b.contains(t), f: !!f }; });
       if (SHOTS) await g.screenshot({ path: path.join(SHOTS, `${size.pre}-05b-вход-клавиатура.png`) });
       check(`${size.tag} · вход при уменьшенной высоте (имитация клавиатуры): до кнопки «Войти» можно докрутить, она не перекрыта`, kb.reach && kb.top, kb);
@@ -95,27 +95,27 @@ const measure = page => page.evaluate(() => {
 
       const B = await S.openBrowser(browser, { desktop: !!size.desktop, origin: ORIGIN, startAs: buyer, context: size.context }), b = await B.open();
       await screen(b, '08-главная-покупатель');
-      await b.fill('#wishInputV64', 'Диван угловой серый'); await b.click('#wishBarV64 button[type=submit]'); await b.waitForSelector(M + ' form [name=title]'); await b.waitForTimeout(900);
+      await b.fill('#wishInputV64', 'Диван угловой серый'); await b.click('#wishBarV64 button[type=submit]'); await b.waitForSelector(M + ' form [name=title]'); await S.settle(b, 900);
       await screen(b, '09-черновик-шаг1');
-      for (let i = 0; i < 3; i += 1) { const next = b.locator(M + ' form .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (!await next.count() || await b.locator(M + ' form [type=submit]').isVisible()) break; await next.scrollIntoViewIfNeeded(); await next.click(); await b.waitForTimeout(500); await screen(b, '09-черновик-шаг' + (i + 2)); }
+      for (let i = 0; i < 3; i += 1) { const next = b.locator(M + ' form .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (!await next.count() || await b.locator(M + ' form [type=submit]').isVisible()) break; await next.scrollIntoViewIfNeeded(); await next.click(); await S.settle(b, 500); await screen(b, '09-черновик-шаг' + (i + 2)); }
       await b.evaluate(() => closeModal()); await b.waitForTimeout(400);
-      await b.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, wish); await b.waitForTimeout(2500); await screen(b, '10-карточка-покупатель-с-предложением');
-      await b.evaluate(id => { closeModal(); openChat(id); }, offer); await b.waitForSelector(M + ' form[onsubmit*="sendMessage"]'); await b.waitForTimeout(1500); await screen(b, '11-чат');
-      await b.locator(M + ' form[onsubmit*="sendMessage"] textarea').focus(); const vp2 = b.viewportSize(); await b.setViewportSize({ width: vp2.width, height: Math.max(260, vp2.height - (size.desktop ? 0 : 290)) }); await b.waitForTimeout(600);
-      const chat = await b.evaluate(() => { const t = document.querySelector('.overlay.show .modal form[onsubmit*="sendMessage"] textarea'), s = document.querySelector('.overlay.show .modal button[aria-label="Отправить сообщение"]'), r = t.getBoundingClientRect(), r2 = s.getBoundingClientRect(), top = document.elementFromPoint(r2.left + r2.width / 2, r2.top + r2.height / 2); return { field: r.top >= 0 && r.bottom <= innerHeight + 3, send: r2.bottom <= innerHeight + 3 && /* 320×278: рамка поля может уйти на 1–2 точки */ (top === s || s.contains(top)), rect: [Math.round(r.top), Math.round(r.bottom), innerHeight] }; });
+      await b.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, wish); await S.settle(b, 2500, 500); await screen(b, '10-карточка-покупатель-с-предложением');
+      await b.evaluate(id => { closeModal(); openChat(id); }, offer); await b.waitForSelector(M + ' form[data-on-submit*="sendMessage"]'); await S.settle(b, 1500, 500); await screen(b, '11-чат');
+      await b.locator(M + ' form[data-on-submit*="sendMessage"] textarea').focus(); const vp2 = b.viewportSize(); await b.setViewportSize({ width: vp2.width, height: Math.max(260, vp2.height - (size.desktop ? 0 : 290)) }); await S.settle(b, 600);
+      const chat = await b.evaluate(() => { const t = document.querySelector('.overlay.show .modal form[data-on-submit*="sendMessage"] textarea'), s = document.querySelector('.overlay.show .modal button[aria-label="Отправить сообщение"]'), r = t.getBoundingClientRect(), r2 = s.getBoundingClientRect(), top = document.elementFromPoint(r2.left + r2.width / 2, r2.top + r2.height / 2); return { field: r.top >= 0 && r.bottom <= innerHeight + 3, send: r2.bottom <= innerHeight + 3 && /* 320×278: рамка поля может уйти на 1–2 точки */ (top === s || s.contains(top)), rect: [Math.round(r.top), Math.round(r.bottom), innerHeight] }; });
       if (SHOTS) await b.screenshot({ path: path.join(SHOTS, `${size.pre}-11b-чат-клавиатура.png`) });
       check(`${size.tag} · чат при уменьшенной высоте (имитация клавиатуры): поле и кнопка отправки видны`, chat.field && chat.send, chat);
       await b.setViewportSize(vp2);
-      await b.evaluate(() => { closeModal(); navigate('meet'); }); await b.waitForTimeout(2500); await screen(b, '12-идём-вместе-лента');
-      const meetCard = b.locator('[data-meet-open-v101], .meet-card-v101').first(); if (await meetCard.count()) { await meetCard.click(); await b.waitForTimeout(1500); await screen(b, '13-идём-вместе-карточка'); await b.evaluate(() => document.querySelector('.overlay.show') && closeModal()); }
-      const create = b.locator('[data-meet-create-v101], [onclick*="meetCreate"], .meet-create-v101').first(); if (await create.count() && await create.isVisible()) { await create.click(); await b.waitForTimeout(900); await screen(b, '14-идём-вместе-форма'); }
+      await b.evaluate(() => { closeModal(); navigate('meet'); }); await S.settle(b, 2500, 500); await screen(b, '12-идём-вместе-лента');
+      const meetCard = b.locator('[data-meet-open-v101], .meet-card-v101').first(); if (await meetCard.count()) { await meetCard.click(); await S.settle(b, 1500, 500); await screen(b, '13-идём-вместе-карточка'); await b.evaluate(() => document.querySelector('.overlay.show') && closeModal()); }
+      const create = b.locator('[data-meet-create-v101], [data-on-click*="meetCreate"], .meet-create-v101').first(); if (await create.count() && await create.isVisible()) { await create.click(); await S.settle(b, 900); await screen(b, '14-идём-вместе-форма'); }
       allErrors.push(...B.pageErrors); await B.ctx.close();
 
       const C = await S.openBrowser(browser, { desktop: !!size.desktop, origin: ORIGIN, startAs: S.addUser('lsel2' + size.pre + n), context: size.context }), c = await C.open('?wish=' + wish);
-      await c.waitForSelector(M + ' [onclick*="openOffer"]', { timeout: 15000 }); await c.locator(M + ' [onclick*="openOffer"]').first().click(); await c.waitForSelector(M + ' form [name=price]'); await screen(c, '15-форма-предложения');
+      await c.waitForSelector(M + ' [data-on-click*="openOffer"]', { timeout: 15000 }); await c.locator(M + ' [data-on-click*="openOffer"]').first().click(); await c.waitForSelector(M + ' form [name=price]'); await screen(c, '15-форма-предложения');
       /* Состояние ошибки: база не отвечает. */
       await C.ctx.route('**/rest/v1/requests*', route => route.abort()); await C.ctx.route('**/rest/v1/rpc/**', route => route.abort());
-      const e = await C.open(); await e.evaluate(() => navigate('catalog')); await e.waitForTimeout(1200); const early = await e.evaluate(() => document.querySelector('#catalog [data-feed-state-v116]')?.dataset.feedStateV116 || document.querySelector('#catalog .empty')?.innerText.slice(0, 40) || ''); check(`${size.tag} · пока желания не загрузились, каталог показывает загрузку, а не «Такого желания пока нет»`, early === 'loading' || early === 'error', early); await e.waitForTimeout(13000);
+      const e = await C.open(); await e.evaluate(() => navigate('catalog')); await S.settle(e, 1200, 500); const early = await e.evaluate(() => document.querySelector('#catalog [data-feed-state-v116]')?.dataset.feedStateV116 || document.querySelector('#catalog .empty')?.innerText.slice(0, 40) || ''); check(`${size.tag} · пока желания не загрузились, каталог показывает загрузку, а не «Такого желания пока нет»`, early === 'loading' || early === 'error', early); await S.settle(e, 13000, 500);
       const errText = await e.evaluate(() => document.querySelector('.page.active')?.innerText.replace(/\n+/g, ' / ').slice(0, 6000) || '');
       await screen(e, '16-каталог-база-недоступна', { covered: false });
       check(`${size.tag} · база недоступна: страница не пустая и не висит на «Загрузка…» молча`, errText.length > 40 && /не удалось|повтор|нет соединения|ошибк|попробуй|обнов/i.test(errText + ' ' + await e.evaluate(() => document.getElementById('toast')?.innerText || '')), errText);

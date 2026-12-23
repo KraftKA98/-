@@ -81,7 +81,7 @@
     // Форму могут дорисовывать другие модули (и асинхронно) — несколько коротких попыток найти её и вставить подсказку.
     let tries = 0;
     const look = () => {
-      const form = typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? document.querySelector(`#modal form[onsubmit*="${id}"]`) : null;
+      const form = typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? document.querySelector(`#modal form[data-on-submit*="${id}"]`) : null;
       if (form && !form.querySelector('.biz-hint-v151')) stockHint(id, form).catch(() => {});
       if (++tries < 12) setTimeout(look, 250);
     };

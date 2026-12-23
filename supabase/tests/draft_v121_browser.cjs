@@ -24,13 +24,13 @@ const total = who => Number(admin(`select count(*) from public.requests where bu
 const calm = () => { try { admin('truncate gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); } catch {} }; /* только стенд */
 const ready = page => page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db && !!window.gimmiDrafts, null, { timeout: 30000 }).then(() => page.waitForTimeout(1500));
 const reload = async page => { await page.reload({ waitUntil: 'load' }); await ready(page); };
-const want = async (page, title) => { await page.fill('#wishInputV64', title); await page.click('#wishBarV64 button[type=submit]'); await page.waitForTimeout(1000); };
+const want = async (page, title) => { await page.fill('#wishInputV64', title); await page.click('#wishBarV64 button[type=submit]'); await S.settle(page, 1000); };
 const waitForm = page => page.waitForSelector(form + ' [name=title]', { timeout: 15000 }).then(() => page.waitForTimeout(900)).catch(() => {});
 const pickCategory = page => page.evaluate(() => { const f = document.querySelector('.overlay.show form'); for (const name of ['categoryParent', 'categoryChild']) { const s = f.elements[name]; if (s && !s.value) { const o = [...s.options].find(o => o.value); if (o) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); } } } });
-const addPhoto = async page => { await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = 640; c.height = 480; const x = c.getContext('2d'); x.fillStyle = '#2f6b4f'; x.fillRect(0, 0, 640, 480); x.fillStyle = '#fff'; x.font = '48px sans-serif'; x.fillText('Фото', 60, 240); const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9)); const dt = new DataTransfer(); dt.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg', lastModified: 1700000000000 })); const i = document.querySelector('.overlay.show form input[data-request-photos]'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(2600); };
-const next = async page => { const b = page.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await b.count()) { await b.scrollIntoViewIfNeeded(); await b.click(); await page.waitForTimeout(500); return true; } return false; };
+const addPhoto = async page => { await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = 640; c.height = 480; const x = c.getContext('2d'); x.fillStyle = '#2f6b4f'; x.fillRect(0, 0, 640, 480); x.fillStyle = '#fff'; x.font = '48px sans-serif'; x.fillText('Фото', 60, 240); const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9)); const dt = new DataTransfer(); dt.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg', lastModified: 1700000000000 })); const i = document.querySelector('.overlay.show form input[data-request-photos]'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); }); await S.settle(page, 2600, 500); };
+const next = async page => { const b = page.locator(form + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await b.count()) { await b.scrollIntoViewIfNeeded(); await b.click(); await S.settle(page, 500); return true; } return false; };
 const toStep2 = async page => { if (!await page.locator(form + ' [name=budget]').isVisible()) await next(page); };
-const submit = async page => { await toStep2(page); const b = page.locator(form + ' [type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click(); await page.waitForTimeout(900); };
+const submit = async page => { await toStep2(page); const b = page.locator(form + ' [type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click(); await S.settle(page, 900); };
 /* Гость заполняет форму: название уже подставлено с главной. */
 const fillWish = async (page, { budget = '40 000 ₽', city = 'Екатеринбург', photo = false, description = '' } = {}) => {
   await pickCategory(page); await page.waitForTimeout(200);
@@ -39,11 +39,11 @@ const fillWish = async (page, { budget = '40 000 ₽', city = 'Екатерин�
   await toStep2(page);
   await page.fill(form + ' [name=city]', city);
   if (budget !== null) await page.fill(form + ' [name=budget]', budget);
-  await page.waitForTimeout(1400);
+  await S.settle(page, 1400, 500);
 };
 const login = async (page, who) => { await page.fill('.overlay.show input[name=email]', who.email); await page.fill('.overlay.show input[name=password]', 'secret-password'); await page.click('.overlay.show button[type=submit][value=login]'); };
-const signup = async (page, email) => { await page.click('.overlay.show [data-auth-tab-v77="signup"]'); await page.fill('.overlay.show input[name=email]', email); await page.fill('.overlay.show input[name=password]', 'secret-password'); for (const n of ['consent_terms', 'consent']) await page.check(`.overlay.show input[name=${n}]`); await page.click('.overlay.show button[type=submit][value=signup]'); await page.waitForTimeout(1500); };
-const logout = async page => { await page.evaluate(() => signOut()); await page.waitForTimeout(2500); };
+const signup = async (page, email) => { await page.click('.overlay.show [data-auth-tab-v77="signup"]'); await page.fill('.overlay.show input[name=email]', email); await page.fill('.overlay.show input[name=password]', 'secret-password'); for (const n of ['consent_terms', 'consent']) await page.check(`.overlay.show input[name=${n}]`); await page.click('.overlay.show button[type=submit][value=signup]'); await S.settle(page, 1500, 500); };
+const logout = async page => { await page.evaluate(() => signOut()); await S.settle(page, 2500, 500); };
 /* Фото черновика — прямо из хранилища браузера, без функций сайта. */
 const photosOf = (page, key) => page.evaluate(k => new Promise(done => { const r = indexedDB.open('hochu-device-drafts-v54', 1); r.onsuccess = () => { try { const g = r.result.transaction('media').objectStore('media').get(k); g.onsuccess = () => { r.result.close(); done(g.result?.files?.filter(f => f.size > 0).length || 0); }; } catch { r.result.close(); done(0); } }; r.onerror = () => done(0); }), key);
 const bar = page => page.evaluate(() => { const b = document.getElementById('guestDraftBarV121'); return b && b.offsetParent ? b.innerText.replace(/ /g, ' ').replace(/\s*\n+\s*/g, ' / ') : ''; });
@@ -100,11 +100,11 @@ async function flow(browser, mode) {
     check(`${tag}: при новом тексте прежний черновик не заменяется молча: есть выбор «Продолжить черновик» / «Удалить черновик»`, text.includes(title) && /Есть черновик желания/.test(text) && /Удалить черновик/.test(text) && /Новый текст пока не сохраняется/.test(text) && (await values(page))?.title === 'Велосипед для города' && (await stored(page))?.id === draftId, text.slice(0, 500));
     check(`${tag}: вопрос о черновике помещается по ширине`, await fits(page), await wide(page));
     await shot(page, `${pre}-03-ask`);
-    await pickCategory(page); await toStep2(page); await page.fill(form + ' [name=city]', 'Пермь'); await page.fill(form + ' [name=budget]', '15000'); await page.waitForTimeout(700);
+    await pickCategory(page); await toStep2(page); await page.fill(form + ' [name=city]', 'Пермь'); await page.fill(form + ' [name=budget]', '15000'); await S.settle(page, 700);
     check(`${tag}: пока выбор не сделан, новый текст прежний черновик не перезаписывает`, (await stored(page))?.fields?.title === title);
     await submit(page);
     check(`${tag}: публикация не начинается, пока не решено, что делать с прежним черновиком`, /Сначала выбери/.test(await toastText(page)) && /Новое желание/.test(await modalText(page)), await toastText(page));
-    await page.click(form + ' [data-guest-resume-v121]'); await page.waitForTimeout(1500);
+    await page.click(form + ' [data-guest-resume-v121]'); await S.settle(page, 1500, 500);
     let v = await values(page);
     check(`${tag}: «Продолжить черновик» возвращает поля и фото`, v?.title === title && v.city === 'Екатеринбург' && v.budget === '40000' && v.description === 'Нужен лёгкий, с хорошей батареей' && v.photos === 1 && v.id === draftId, v);
 
@@ -115,13 +115,13 @@ async function flow(browser, mode) {
     check(`${tag}: экран входа помещается по ширине`, await fits(page), await wide(page));
     await shot(page, `${pre}-04-auth`);
     // Назад с экрана входа — форма с теми же данными.
-    await page.click('.overlay.show .back-arrow-v50'); await page.waitForTimeout(1600);
+    await page.click('.overlay.show .back-arrow-v50'); await S.settle(page, 1600, 500);
     v = await values(page);
     check(`${tag}: «Назад» с экрана входа возвращает в заполненную форму`, v?.title === title && v.budget === '40000' && v.photos === 1, v || await modalText(page));
     await submit(page);
     await login(page, a);
     await page.waitForFunction(() => !!document.querySelector('.overlay.show .modal form [name=title]') && typeof user !== 'undefined' && !!user, null, { timeout: 15000 }).catch(() => {});
-    await page.waitForTimeout(1800);
+    await S.settle(page, 1800, 500);
     v = await values(page);
     check(`${tag}: после входа открыта та же форма: название, описание, категория, город, бюджет, фото`, v?.title === title && v.description === 'Нужен лёгкий, с хорошей батареей' && !!v.category && v.city === 'Екатеринбург' && v.budget === '40000' && v.photos === 1 && v.id === draftId, v || await modalText(page));
     check(`${tag}: после входа желание не опубликовано само`, total(a) === 0 && !st.writes.some(w => /POST requests/.test(w)), st.writes);
@@ -135,17 +135,17 @@ async function flow(browser, mode) {
     const confirm = page.locator('#wishPublishConfirmV42');
     check(`${tag}: перед публикацией показана проверка — публикует человек отдельной кнопкой`, await confirm.count() === 1 && total(a) === 0, await modalText(page));
     await shot(page, `${pre}-06-preview`);
-    await confirm.scrollIntoViewIfNeeded(); await confirm.click(); await page.waitForTimeout(3500);
+    await confirm.scrollIntoViewIfNeeded(); await confirm.click(); await S.settle(page, 3500, 500);
     text = await modalText(page);
     check(`${tag}: ответ потерян: желание на сервере создано, человеку показана ошибка и предложен повтор`, lost() && total(a) === 1 && /Повтори|повтор/i.test(text + await toastText(page)), (text + ' | ' + await toastText(page)).slice(0, 400));
     /* Повторяем отправку той же формой. */
     for (let i = 0; i < 2 && total(a) === 1 && await page.locator('.overlay.show .modal form [name=title]').count(); i += 1) {
       const again = page.locator('#wishPublishConfirmV42');
       if (await again.count()) { await again.scrollIntoViewIfNeeded(); await again.click(); } else await submit(page);
-      await page.waitForTimeout(3500);
+      await S.settle(page, 3500, 500);
       if (!await page.locator(form + ' [name=title]').count()) break;
     }
-    await page.waitForTimeout(1500);
+    await S.settle(page, 1500, 500);
     const row = JSON.parse(admin(`select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) from public.requests r where buyer_id = ${q(a.id)}`));
     check(`${tag}: повтор не создал второе желание: оно одно, с номером черновика, бюджетом 40 000 и фото`, row.length === 1 && row[0].id === draftId && Number(row[0].budget) === 40000 && row[0].title === title && (row[0].image_paths || []).length === 1, row.map(r => ({ id: r.id, budget: r.budget, photos: (r.image_paths || []).length })));
     check(`${tag}: после подтверждённой публикации черновик очищен`, (await ownDraft(page, a.id)) === null && (await stored(page)) === null && (await bar(page)) === '');
@@ -169,10 +169,10 @@ async function flow(browser, mode) {
     check(`${tag}: в регистрацию ушла только отметка времени о черновике — без текста желания`, !!who?.meta?.wish_draft_v121 && !JSON.stringify(who.meta).includes('Диван') && Object.keys(who.meta).filter(k => k !== 'gimmi_consent').length === 1, who?.meta);
     check(`${tag}: до подтверждения почты ничего не опубликовано`, total(who) === 0);
     await shot(page, `${pre}-07-confirm`);
-    await page.click('.overlay.show .modal button:has-text("Понятно")'); await page.waitForTimeout(600);
+    await page.click('.overlay.show .modal button:has-text("Понятно")'); await S.settle(page, 600);
     // На этом же устройстве входит другой аккаунт: чужой черновик ему не показывается и не теряется.
-    await page.evaluate(() => openAuth()); await page.waitForTimeout(500);
-    st.confirmEmail = false; await login(page, b); await page.waitForTimeout(6500);
+    await page.evaluate(() => openAuth()); await S.settle(page, 500);
+    st.confirmEmail = false; await login(page, b); await S.settle(page, 6500, 500);
     check(`${tag}: другому аккаунту на этом устройстве ждущий черновик не открывается и не предлагается`, !(await values(page)) && (await bar(page)) === '' && (await stored(page))?.fields?.title === title, [await modalText(page), await bar(page)]);
     await want(page, 'Стол письменный'); await waitForm(page);
     text = await modalText(page);
@@ -182,7 +182,7 @@ async function flow(browser, mode) {
     const tab = await st.ctx.newPage(); tab.on('pageerror', e => st.pageErrors.push(String(e.message)));
     await tab.goto(ORIGIN + linkFor(who), { waitUntil: 'load' }); await ready(tab);
     await tab.waitForFunction(() => !!document.querySelector('.overlay.show .modal form [name=title]'), null, { timeout: 15000 }).catch(() => {});
-    await tab.waitForTimeout(1800);
+    await S.settle(tab, 1800, 500);
     const v = await values(tab);
     check(`${tag}: по ссылке из письма на исходном устройстве форма открыта заполненной, с фото`, v?.title === title && v.budget === '55000' && v.city === 'Екатеринбург' && v.photos === 1 && v.id === draft.id, v || await modalText(tab));
     check(`${tag}: по ссылке из письма желание не опубликовано само`, total(who) === 0);
@@ -200,7 +200,7 @@ async function flow(browser, mode) {
     check(`${tag}: пояснение помещается по ширине`, await fits(far), await wide(far));
     await shot(far, `${pre}-09-other-device`);
     await far.click('.overlay.show .modal button:has-text("Понятно")'); await far.waitForTimeout(400);
-    await reload(far); await far.waitForTimeout(3500);
+    await reload(far); await S.settle(far, 3500, 500);
     check(`${tag}: пояснение показано один раз`, !/другом устройстве/.test(await modalText(far)), await modalText(far));
     await other.ctx.close();
   }
@@ -227,7 +227,7 @@ async function flow(browser, mode) {
     await shot(page, `${pre}-10-storage-auth`);
     await login(page, c);
     await page.waitForFunction(() => !!document.querySelector('.overlay.show .modal form [name=title]') && typeof user !== 'undefined' && !!user, null, { timeout: 15000 }).catch(() => {});
-    await page.waitForTimeout(1800);
+    await S.settle(page, 1800, 500);
     const v = await values(page);
     check(`${tag}: вход в этой же вкладке: форма и фото восстановлены из памяти вкладки`, v?.title === title && v.budget === '12000' && v.city === 'Екатеринбург' && v.photos === 1, v || await modalText(page));
     check(`${tag}: желание не опубликовано само, ошибок страницы нет`, total(c) === 0 && pageErrs(st).length === 0, pageErrs(st));
@@ -246,17 +246,17 @@ async function flow(browser, mode) {
     const newId = (await stored(page))?.id;
     await submit(page); await login(page, d);
     await page.waitForFunction(() => !!document.querySelector('.overlay.show .modal form [name=title]') && !!user, null, { timeout: 15000 }).catch(() => {});
-    await page.waitForTimeout(1800);
+    await S.settle(page, 1800, 500);
     const v = await values(page), kept = await page.evaluate(([id, old]) => JSON.parse(localStorage.getItem('gimi_draft_archive_v59_' + id + '_wish_' + old) || 'null'), [d.id, oldId]);
     check(`${tag}: открыта форма, начатая до входа; черновик аккаунта теперь она`, v?.title === title && v.budget === '9000' && v.id === newId && (await ownDraft(page, d.id))?.id === newId && (await stored(page)) === null, v || await modalText(page));
     check(`${tag}: прежний черновик не стёрт, и об этом сказано`, kept?.fields?.title === 'Старый черновик: холодильник' && /Прежний черновик — в «Моих делах»/.test(await toastText(page)), [kept, await toastText(page)]);
     await shot(page, `${pre}-11-both`);
     await page.evaluate(() => { closeModal(); navigate('activity'); setActivityV34('requests'); });
-    await page.click('#draftViewToggleV59 button:nth-child(2)'); await page.waitForTimeout(900);
+    await page.click('#draftViewToggleV59 button:nth-child(2)'); await S.settle(page, 900);
     const cards = await page.evaluate(() => [...document.querySelectorAll('.draft-card-v59 h3')].map(h => h.textContent));
     check(`${tag}: в «Моих делах» оба черновика`, cards.length === 2 && cards.includes(title) && cards.includes('Старый черновик: холодильник'), cards);
     await shot(page, `${pre}-12-list`);
-    await page.click(`.draft-card-v59 [data-action="draft-continue"][data-id="${oldId}"]`); await page.waitForTimeout(1800);
+    await page.click(`.draft-card-v59 [data-action="draft-continue"][data-id="${oldId}"]`); await S.settle(page, 1800, 500);
     const w = await values(page);
     check(`${tag}: «Продолжить» открывает прежний черновик, новый остаётся в списке`, w?.id === oldId && w.budget === '30000' && w.description === 'Двухкамерный' && await page.evaluate(([id, now]) => !!localStorage.getItem('gimi_draft_archive_v59_' + id + '_wish_' + now), [d.id, newId]), w || await modalText(page));
     check(`${tag}: желание не опубликовано само, ошибок страницы нет`, total(d) === 0 && pageErrs(st).length === 0, pageErrs(st));
@@ -272,12 +272,12 @@ async function flow(browser, mode) {
     await want(page, title); await waitForm(page); await fillWish(page, { budget: '18000', photo: true });
     await submit(page); await login(page, f);
     await page.waitForFunction(() => !!document.querySelector('.overlay.show .modal form [name=title]') && typeof user !== 'undefined' && !!user, null, { timeout: 15000 }).catch(() => {});
-    await page.waitForTimeout(1800);
+    await S.settle(page, 1800, 500);
     check(`${tag}: (посев) первый аккаунт получил свой черновик`, (await values(page))?.title === title && (await ownDraft(page, f.id))?.fields?.title === title);
     await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
     await logout(page);
     check(`${tag}: после выхода гостю черновик первого аккаунта не показывается`, (await bar(page)) === '' && (await stored(page)) === null, await bar(page));
-    await page.evaluate(() => openAuth()); await page.waitForTimeout(500); await login(page, g); await page.waitForTimeout(6000);
+    await page.evaluate(() => openAuth()); await S.settle(page, 500); await login(page, g); await S.settle(page, 6000, 500);
     check(`${tag}: второму аккаунту форма с чужим черновиком не открывается`, !(await values(page)) && (await bar(page)) === '', await modalText(page));
     await want(page, 'Спальный мешок'); await waitForm(page);
     const text = await modalText(page), v = await values(page);
@@ -294,18 +294,18 @@ async function flow(browser, mode) {
     const h = S.addUser('dh' + n + pre), st = await open(), page = await st.open(''); await ready(page);
     const title = 'Кресло офисное';
     await want(page, title); await waitForm(page); await fillWish(page, { budget: '7000' });
-    await page.evaluate(() => closeModal()); await page.waitForTimeout(500);
+    await page.evaluate(() => closeModal()); await S.settle(page, 500);
     check(`${tag}: гость закрыл форму: черновик на месте, напоминание на главной`, (await stored(page))?.fields?.title === title && (await bar(page)).includes(title));
     // Вход обычной кнопкой в другой вкладке (сессия появляется без действий в этой вкладке).
     await page.evaluate(v => localStorage.setItem('sb-vpgzqrwjttyasympoxjm-auth-token', v), JSON.stringify(S.session(h))); st.who = h;
-    await reload(page); await page.waitForTimeout(5500);
+    await reload(page); await S.settle(page, 5500, 500);
     check(`${tag}: уже вошедшему форма сама не открывается — черновик предложен кнопкой`, !(await values(page)) && /начат до входа/.test(await bar(page)) && (await stored(page))?.fields?.title === title, [await modalText(page), await bar(page)]);
     await want(page, 'Лампа настольная'); await waitForm(page);
     let text = await modalText(page);
     check(`${tag}: в форме вошедшего черновик предложен: «Продолжить черновик» / «Удалить черновик»`, text.includes(title) && /начатый до входа/.test(text) && /Есть черновик желания/.test(text) && /Удалить черновик/.test(text), text.slice(0, 400));
-    await page.click(form + ' [data-guest-discard-v121]'); await page.waitForTimeout(700);
+    await page.click(form + ' [data-guest-discard-v121]'); await S.settle(page, 700);
     check(`${tag}: «Удалить черновик» удаляет текст и фото с устройства`, (await stored(page)) === null && !(await modalText(page)).includes(title) && await photosOf(page, KEY) === 0);
-    await page.evaluate(() => closeModal()); await page.waitForTimeout(600);
+    await page.evaluate(() => closeModal()); await S.settle(page, 600);
     check(`${tag}: напоминание с главной исчезло`, (await bar(page)) === '');
     check(`${tag}: ошибок страницы нет`, pageErrs(st).length === 0, pageErrs(st));
     await st.ctx.close();
@@ -323,18 +323,18 @@ async function flow(browser, mode) {
     await submit(page);
     let text = await modalText(page);
     check(`${tag}: неоднозначная сумма «40.000» не принимается и объясняется`, /Новое желание/.test(text) && /Непонятно: это 40 000 ₽ или 40,000/.test(text) && (await stored(page))?.fields?.budget === '', text.slice(0, 500));
-    await page.fill(form + ' [name=budget]', '40 000 руб.'); await page.waitForTimeout(600);
+    await page.fill(form + ' [name=budget]', '40 000 руб.'); await S.settle(page, 600);
     check(`${tag}: «40 000 руб.» с неразрывным пробелом принято как 40 000 ₽`, /Сумма: 40 000 ₽/.test(await modalText(page)) && (await stored(page))?.fields?.budget === '40000');
     await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
-    await page.click('#guestDraftBarV121 [data-guest-bar-v121="discard"]'); await page.waitForTimeout(500);
+    await page.click('#guestDraftBarV121 [data-guest-bar-v121="discard"]'); await S.settle(page, 500);
     check(`${tag}: «Удалить черновик» на главной убирает черновик и напоминание`, (await stored(page)) === null && (await bar(page)) === '' && /Черновик удалён/.test(await toastText(page)));
     // Пустая форма без изменений черновик не создаёт.
     await page.evaluate(() => openRequest()); await waitForm(page);
-    await page.evaluate(() => closeModal()); await page.waitForTimeout(500);
+    await page.evaluate(() => closeModal()); await S.settle(page, 500);
     check(`${tag}: открытая и закрытая без правок форма не оставляет черновика`, (await stored(page)) === null && (await bar(page)) === '');
     // Чужое желание гость по-прежнему редактировать не может.
     const any = admin('select id from public.requests order by created_at desc limit 1');
-    if (any) { await page.evaluate(id => openRequestEditor(id), any); await page.waitForTimeout(700); check(`${tag}: правка существующего желания гостю по-прежнему недоступна — открывается вход`, /Вход в ГИММИ/.test(await modalText(page)), await modalText(page)); await page.evaluate(() => closeModal()); }
+    if (any) { await page.evaluate(id => openRequestEditor(id), any); await S.settle(page, 700); check(`${tag}: правка существующего желания гостю по-прежнему недоступна — открывается вход`, /Вход в ГИММИ/.test(await modalText(page)), await modalText(page)); await page.evaluate(() => closeModal()); }
     check(`${tag}: гость ничего не записал на сервер, ошибок страницы нет`, st.writes.length === 0 && pageErrs(st).length === 0, [st.writes, pageErrs(st)]);
     await st.ctx.close();
   }

@@ -33,10 +33,10 @@ function dealStepButtons(s) {
     actions
       .map(
         ([step, label]) =>
-          `<button class="btn block" onclick="updateDealFlow('${s.deal_id}','${step}',${Number(s.revision)},this)">${label}</button>`
+          `<button class="btn block" data-on-click="updateDealFlow('${s.deal_id}','${step}',${Number(s.revision)},this)">${label}</button>`
       )
       .join('') +
-    `<button class="btn warn block" onclick="openDealCancellation('${s.deal_id}',${Number(s.revision)})">Отменить сделку с причиной</button>`
+    `<button class="btn warn block" data-on-click="openDealCancellation('${s.deal_id}',${Number(s.revision)})">Отменить сделку с причиной</button>`
   );
 }
 function dealFlowMarkup(s) {
@@ -45,7 +45,7 @@ function dealFlowMarkup(s) {
     (typeof handoverCardV55 === 'function' ? handoverCardV55(s) : '') +
     dealMarkupV36(s) +
     (typeof openOfferHistoryV54 === 'function' && s.offer_id
-      ? `<button type="button" class="btn ghost block" onclick="openOfferHistoryV54('${s.offer_id}')">История условий и цены</button>`
+      ? `<button type="button" class="btn ghost block" data-on-click="openOfferHistoryV54('${s.offer_id}')">История условий и цены</button>`
       : '')
   );
 }
@@ -69,7 +69,7 @@ async function openDealFlow(id) {
     refreshDealNextV36(data, host);
   } catch (error) {
     if (user?.id === actor && host.isConnected)
-      host.innerHTML = `<p role="alert">${esc(workspaceError(error))}</p><button class="btn ghost" onclick="openDealFlow('${id}')">Повторить</button>`;
+      host.innerHTML = `<p role="alert">${esc(workspaceError(error))}</p><button class="btn ghost" data-on-click="openDealFlow('${id}')">Повторить</button>`;
   }
 }
 async function updateDealFlow(id, step, revision, button) {
@@ -117,7 +117,7 @@ gimmiCore.actions.on('review-failed', el => openReview(el.dataset.deal));
 function openDealCancellation(id, revision) {
   modal({
     title: 'Отмена сделки',
-    body: `<form data-workspace-private id="dealCancelForm"><label class="fieldlabel">Причина, которую увидит второй участник</label><textarea class="field" name="reason" minlength="5" maxlength="500" required></textarea><p class="small muted">Отмена не возвращает деньги автоматически. После отмены завершить сделку и оставить отзыв нельзя.</p><p role="alert" class="qa-error"></p><button class="btn warn block" type="submit">Подтвердить отмену</button><button class="btn ghost block" type="button" onclick="openDealFlow('${id}')">Назад к сделке</button></form>`
+    body: `<form data-workspace-private id="dealCancelForm"><label class="fieldlabel">Причина, которую увидит второй участник</label><textarea class="field" name="reason" minlength="5" maxlength="500" required></textarea><p class="small muted">Отмена не возвращает деньги автоматически. После отмены завершить сделку и оставить отзыв нельзя.</p><p role="alert" class="qa-error"></p><button class="btn warn block" type="submit">Подтвердить отмену</button><button class="btn ghost block" type="button" data-on-click="openDealFlow('${id}')">Назад к сделке</button></form>`
   });
   $('dealCancelForm').addEventListener('submit', event =>
     workspaceAction(event, async (actor, form) => {

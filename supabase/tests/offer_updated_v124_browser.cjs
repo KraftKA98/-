@@ -36,7 +36,7 @@ const ru = (from, to) => { const [ay, am, ad] = from.split('-').map(Number); if 
 const closeAll = async page => { await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); }); await page.waitForFunction(() => !history.state?.gimiBackV63, null, { timeout: 3000 }).catch(() => {}); };
 const openWish = async (page, id, wait = 2200) => { await closeAll(page); await page.evaluate(id => showRequest(id), id); await page.waitForTimeout(wait); };
 const activity = async (page, wait = 1800) => { await closeAll(page); await page.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); }); await page.waitForTimeout(wait); };
-const reload = async page => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(1800); };
+const reload = async page => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await S.settle(page, 1800, 500); };
 const until = async (fn, ms = 9000) => { const end = Date.now() + ms; for (;;) { try { if (await fn()) return true; } catch {} if (Date.now() > end) return false; await new Promise(r => setTimeout(r, 250)); } };
 const card = offer => `${M} :is(#requestOffers, .g-room-card) [data-offer-id="${offer}"]`;
 /* С версии 161 карточка предложения открывается из строки «Комнаты сделки»: перед обращением к ней нажимаем строку. */
@@ -47,7 +47,7 @@ const wishBox = wish => `#activityContent article.wish-card[data-wish-id="${wish
 const expand = async (page, sel, wait = 400) => { if (await page.evaluate(s => document.querySelector(s)?.getAttribute('aria-expanded') === 'false', sel)) await press(page, sel, wait); };
 const toView = async (page, sel, wait = 1700) => { await unfold(page, sel); await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(wait); };
 /* Возврат на вкладку — тот же путь, что и проверка раз в 20 секунд, только без ожидания. */
-const comeBack = async (page, wait = 2200) => { await page.waitForTimeout(3200); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(wait); };
+const comeBack = async (page, wait = 2200) => { await S.settle(page, 3200, 500); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(wait); };
 const fits = page => page.evaluate(() => {
   const m = document.querySelector('.overlay.show .modal');
   const wide = [...document.querySelectorAll('.upd-v124, .upd-v124 *, .upd-compare-v124, .upd-select-v124, .upd-error-v124, .upd-error-v124 *')].filter(e => e.offsetParent !== null && !e.closest('.offer-comparison-scroll') && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1 || (!['SPAN', 'B'].includes(e.tagName) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible'))).map(e => (e.className || e.tagName) + ':' + (e.innerText || '').slice(0, 30));
@@ -130,7 +130,7 @@ async function flow(browser, mode) {
   const liveText = await blockText(a, mark(o1));
   check(`${tag}: карточка обновилась без перезагрузки: новая цена и отметка`, /62 000 ₽/.test(await blockText(a, card(o1) + ' .offer-brief-v59')) && /Предложение обновлено/.test(liveText), liveText);
   check(`${tag}: покупателю сказано, что условия изменились у него на глазах`, /Продавец изменил условия, пока ты смотрел/.test(liveText) && await a.evaluate(sel => document.querySelector(sel + ' [data-upd-toggle-v124]')?.getAttribute('aria-expanded') === 'false', mark(o1)), liveText);
-  await a.waitForTimeout(1600);
+  await S.settle(a, 1600, 500);
   check(`${tag}: новая версия сама просмотренной не считается`, rev(o1) === 3 && seen(buyer, o1) === 2, [rev(o1), seen(buyer, o1)]);
   await press(a, mark(o1) + ' [data-upd-toggle-v124]', 500);
   const liveDiff = await blockText(a, mark(o1));
@@ -150,14 +150,14 @@ async function flow(browser, mode) {
   await shot(a, pre + '-04-compare');
   await press(a, M + ' .back-arrow-v50', 1800);
   check(`${tag}: «Назад» из сравнения возвращает к желанию, отметки на месте`, await shown(a, mark(o1)) && await shown(a, mark(o2)));
-  await a.evaluate(id => selectOffer(id), o1); await a.waitForTimeout(1500);
+  await a.evaluate(id => selectOffer(id), o1); await S.settle(a, 1500, 500);
   const sum = await blockText(a, M + ' [data-upd-select-v124]');
   check(`${tag}: перед выбором продавца — предупреждение с изменением цены`, /Продавец обновил это предложение/.test(sum) && /Цена продавца: 65 000 ₽ → 62 000 ₽/.test(sum), sum);
   f = await fits(a); check(`${tag}: сводка перед выбором помещается по ширине`, fitOk(f), f);
   await press(a, M + ' .back-arrow-v50', 1500);
 
   console.log('  — закрытие и повторное открытие: отметка снята');
-  await closeAll(a); await a.waitForTimeout(1800);
+  await closeAll(a); await S.settle(a, 1800, 500);
   check(`${tag}: после просмотра отметки в «Моих делах» больше нет`, !await a.locator(wishBox(wish)).count(), await blockText(a, wishBox(wish)));
   await openWish(a, wish);
   check(`${tag}: при повторном открытии желания отметок нет`, !await shown(a, mark(o1)) && !await shown(a, mark(o2)));
@@ -168,7 +168,7 @@ async function flow(browser, mode) {
   setTerm(X, X.from1, X.to1);
   await reload(a); await openWish(a, wish, 1200);
   check(`${tag}: желание открыто, но обновлённая карточка ниже экрана: отметка не снята`, desktop || (seen(buyer, o2) === 2 && rev(o2) === 3), [seen(buyer, o2), rev(o2)]);
-  await closeAll(a); await a.waitForTimeout(1500); await activity(a, 1200);
+  await closeAll(a); await S.settle(a, 1500, 500); await activity(a, 1200);
   check(`${tag}: в «Моих делах» отметка по-прежнему есть`, desktop || /Предложение обновлено/.test(await blockText(a, wishBox(wish))), await blockText(a, wishBox(wish)));
   check(`${tag}: ошибок страницы нет`, pageErrs(A).length === 0, pageErrs(A));
   await A.ctx.close();
@@ -193,7 +193,7 @@ async function edges(browser) {
   check('продавец прямыми вызовами не получает отметки покупателя и не может отметить просмотр', sellerDirect.marks === 0 && sellerDirect.state === 'P0002' && sellerDirect.seen === 'P0002', sellerDirect);
   const Z = await open(stranger), z = await Z.open(), strangerDirect = await direct(z, o1);
   check('посторонний: то же самое', strangerDirect.marks === 0 && strangerDirect.state === 'P0002' && strangerDirect.seen === 'P0002', strangerDirect);
-  await z.evaluate(() => signOut()); await z.waitForTimeout(1500);
+  await z.evaluate(() => signOut()); await S.settle(z, 1500, 500);
   const guest = await direct(z, o1);
   check('гость функцию вызвать не может', Object.values(guest).every(v => v !== 'ok' && v !== 0), guest);
   check('чужие попытки ничего не записали', seen(buyer, o1) === 1 && Number(one(`select count(*) from gimi_v124_private.views where offer_id = ${q(o1)}`)) === 1);
@@ -218,7 +218,7 @@ async function edges(browser) {
   check('ответ на отметку просмотра потерян: сервер записал её один раз', net.used() && seen(buyer, o1) === 2 && Number(one(`select count(*) from gimi_v124_private.views where offer_id = ${q(o1)} and buyer_id = ${q(buyer.id)}`)) === 1, [net.used(), seen(buyer, o1)]);
   await net.undo();
   lower(seller, o1, 62000, 63000);
-  await closeAll(a); await a.waitForTimeout(600); await reload(a);
+  await closeAll(a); await S.settle(a, 600); await reload(a);
   net = await intercept(a, A, 'seen', 'drop');
   await openWish(a, wish, 1500); await toView(a, card(o1) + ' .offer-brief-v59', 2200);
   await until(() => net.used());
@@ -237,9 +237,9 @@ async function edges(browser) {
   setTerm(X, X.from2, X.to2); api(buyer, 'seen', { offer_id: o2, revision: 1 }); setTerm(X, X.from1, day(16));
   await closeAll(a); await reload(a); await activity(a);
   check('у покупателя есть отметка в «Моих делах»', /Предложение обновлено/.test(await blockText(a, wishBox(wish))), await blockText(a, wishBox(wish)));
-  await a.evaluate(() => signOut()); await a.waitForTimeout(1500);
+  await a.evaluate(() => signOut()); await S.settle(a, 1500, 500);
   check('после выхода отметок на странице не осталось', !await a.locator('[data-upd-wish-v124], [data-upd-v124]:not([hidden])').count() && await a.evaluate(() => window.gimiOfferUpdatesV124.marks().length === 0));
-  await a.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), other.email); await a.waitForTimeout(2500);
+  await a.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), other.email); await S.settle(a, 2500, 500);
   await activity(a);
   check('другой аккаунт на этом устройстве чужих отметок не видит', await a.locator(`#activityContent article.wish-card[data-wish-id="${otherWish}"]`).count() === 1 && !await a.locator('[data-upd-wish-v124]').count() && await a.evaluate(() => window.gimiOfferUpdatesV124.marks().length === 0));
   await openWish(a, otherWish); await toView(a, card(o3) + ' .offer-brief-v59', 2200);

@@ -60,7 +60,7 @@ function renderCrowdDraftV43() {
     host.innerHTML = (crowdDraftV43?.photos || [])
       .map(
         (p, i) =>
-          `<figure class="ordered-photo-v54"><img src="${p.url}" alt="Фото товара"><button type="button" class="btn ghost" onclick="removeCrowdPhotoV43('${p.id}')" aria-label="Удалить фото">×</button>${typeof photoOrderButtonsV54 === 'function' ? photoOrderButtonsV54('crowd', i, crowdDraftV43.photos.length) : ''}</figure>`
+          `<figure class="ordered-photo-v54"><img src="${p.url}" alt="Фото товара"><button type="button" class="btn ghost" data-on-click="removeCrowdPhotoV43('${p.id}')" aria-label="Удалить фото">×</button>${typeof photoOrderButtonsV54 === 'function' ? photoOrderButtonsV54('crowd', i, crowdDraftV43.photos.length) : ''}</figure>`
       )
       .join('');
 }
@@ -242,15 +242,15 @@ async function loadMyCrowdV43(host, serial) {
     if (!accountCurrentV29(stamp) || serial !== activitySequenceV34 || activityMode !== 'crowd') return;
     if (!Array.isArray(r?.items)) throw Error('Не удалось загрузить группы');
     host.innerHTML =
-      '<button class="btn ghost block" onclick="newCrowdV200()">' +
+      '<button class="btn ghost block" data-on-click="newCrowdV200()">' +
       uiIcon('people') +
       'Создать группу</button>' +
       (r.items.map(crowdCardV43).join('') || '<p class="empty">В этом разделе пока нет твоих групп</p>') +
-      `<div class="row">${offset ? '<button class="btn ghost" onclick="pageCrowdV43(-30)">Назад</button>' : ''}${r.more ? '<button class="btn ghost" onclick="pageCrowdV43(30)">Далее</button>' : ''}</div>`;
+      `<div class="row">${offset ? '<button class="btn ghost" data-on-click="pageCrowdV43(-30)">Назад</button>' : ''}${r.more ? '<button class="btn ghost" data-on-click="pageCrowdV43(30)">Далее</button>' : ''}</div>`;
     void queueCrowdPhotosV43(host);
   } catch (e) {
     if (accountCurrentV29(stamp) && serial === activitySequenceV34)
-      host.innerHTML = `<p role="alert">${esc(e.message || e)}</p><button class="btn ghost" onclick="renderActivity()">Повторить</button>`;
+      host.innerHTML = `<p role="alert">${esc(e.message || e)}</p><button class="btn ghost" data-on-click="renderActivity()">Повторить</button>`;
   }
 }
 function pageCrowdV43(step) {
@@ -293,7 +293,7 @@ async function inviteCrowdV44(id) {
     document.querySelectorAll('.card-menu-v34[open]').forEach(menu => (menu.open = false));
     modal({
       title: 'Пригласить в группу',
-      body: `<h3>${esc(c.title)}</h3><p class="small muted">Отправь ссылку или покажи QR-код. Ссылка открывает группу без автоматического присоединения.</p><div class="crowd-qr-v44" role="img" aria-label="QR-код приглашения в группу">${qr}</div><label class="fieldlabel">Ссылка на группу<input id="crowdInviteLinkV44" class="field" readonly value="${esc(url)}" onclick="this.select()"></label><p id="crowdInviteStatusV44" class="small" role="status"></p><div class="crowd-invite-actions-v44"><button class="btn" onclick="copyCrowdLinkV44('${id}',this)">Скопировать ссылку</button>${navigator.share ? `<button class="btn ghost" onclick="nativeShareCrowdV44('${id}')">Поделиться</button>` : ''}</div><button class="btn ghost block" onclick="openCrowdV43('${id}')">Вернуться к группе</button>`
+      body: `<h3>${esc(c.title)}</h3><p class="small muted">Отправь ссылку или покажи QR-код. Ссылка открывает группу без автоматического присоединения.</p><div class="crowd-qr-v44" role="img" aria-label="QR-код приглашения в группу">${qr}</div><label class="fieldlabel">Ссылка на группу<input id="crowdInviteLinkV44" class="field" readonly value="${esc(url)}" data-on-click="this.select()"></label><p id="crowdInviteStatusV44" class="small" role="status"></p><div class="crowd-invite-actions-v44"><button class="btn" data-on-click="copyCrowdLinkV44('${id}',this)">Скопировать ссылку</button>${navigator.share ? `<button class="btn ghost" data-on-click="nativeShareCrowdV44('${id}')">Поделиться</button>` : ''}</div><button class="btn ghost block" data-on-click="openCrowdV43('${id}')">Вернуться к группе</button>`
     });
   } catch (e) {
     if (accountCurrentV29(stamp)) {

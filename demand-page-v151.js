@@ -55,7 +55,7 @@
     state.root = root;
     if (!user) {
       root.innerHTML =
-        '<div class="dm-empty-v151"><h2>Войди, чтобы увидеть свои покупки</h2><p>Здесь собираются покупки, чеки и гарантии.</p><button class="btn" type="button" onclick="openAuth()">Войти</button></div>';
+        '<div class="dm-empty-v151"><h2>Войди, чтобы увидеть свои покупки</h2><p>Здесь собираются покупки, чеки и гарантии.</p><button class="btn" type="button" data-on-click="openAuth()">Войти</button></div>';
       root.removeAttribute('aria-busy');
       return;
     }

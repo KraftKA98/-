@@ -38,7 +38,7 @@ function renderCrowdGroupsV138() {
   const open=[],closed=[],now=Date.now();
   for(const c of crowdV200) (c.status==='open' && Date.parse(c.ends_at)>now ? open : closed).push(c);
   const rows=crowdFinishedV138?closed:open;
-  const tab=(archive,label,count)=>`<button type="button" class="btn ghost" aria-pressed="${crowdFinishedV138===archive}" onclick="crowdFinishedV138=${archive};renderCrowdV200()">${label} <span>${count}</span></button>`;
+  const tab=(archive,label,count)=>`<button type="button" class="btn ghost" aria-pressed="${crowdFinishedV138===archive}" data-action="crowd-archive" data-archive="${archive}">${label} <span>${count}</span></button>`;
   const tabs=`<div class="crowd-tabs-v138" role="group" aria-label="Статус совместной покупки">${tab(false,'Набор открыт',open.length)}${tab(true,'Завершённые',closed.length)}</div>`;
   host.innerHTML=tabs+(rows.length ? rows.map(crowdCardV43).join('') :
     crowdFinishedV138?'<div class="empty">Завершённых групп пока нет.</div>':
@@ -166,11 +166,11 @@ async function panelV138(section){
     if(accountCurrentV29(stamp)&&host.isConnected&&mode===section)
       return section==='owner'?startOwnerPanelV138():startAdminPanelV138();
   }catch{
-    if(accountCurrentV29(stamp)&&host.isConnected)host.innerHTML='<div class="empty">Раздел не загрузился. <button class="btn ghost" onclick="'+(section==='owner'?'loadOwnerPanel':'loadAdminPanel')+'()">Повторить</button></div>';
+    if(accountCurrentV29(stamp)&&host.isConnected)host.innerHTML='<div class="empty">Раздел не загрузился. <button class="btn ghost" data-on-click="'+(section==='owner'?'loadOwnerPanel':'loadAdminPanel')+'()">Повторить</button></div>';
   }
 }
 
-function templateButtonMarkup(kind,id){return `<button class="btn ghost" type="button" onclick="openReplyTemplates({kind:'${kind}',id:'${id}'})">Шаблоны ответа</button>`}
+function templateButtonMarkup(kind,id){return `<button class="btn ghost" type="button" data-on-click="openReplyTemplates({kind:'${kind}',id:'${id}'})">Шаблоны ответа</button>`}
 async function sellerToolV138(action,...args){
   if(!requireAuth())return;
   const stamp=accountStampV29(),view=viewCurrentV50,head=$('modal').firstElementChild;
@@ -182,3 +182,5 @@ async function sellerToolV138(action,...args){
 function openSellerStatistics(){return sellerToolV138('stats')}
 function openReplyTemplates(target){return sellerToolV138('templates',target)}
 function openPrivateFloor(id){return sellerToolV138('floor',id)}
+/* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */
+gimmiCore.actions.on('crowd-archive', el => { crowdFinishedV138 = el.dataset.archive === 'true'; renderCrowdV200(); });

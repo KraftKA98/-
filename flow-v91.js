@@ -26,7 +26,7 @@
 
   /* ---------- Продавец: цена и описание сверху, подсказка от бюджета покупателя ---------- */
   function offerForm() {
-    const form = modalNode()?.querySelector('form[onsubmit^="sendOffer"]:not([data-flow-v91])');
+    const form = modalNode()?.querySelector('form[data-on-submit^="sendOffer"]:not([data-flow-v91])');
     if (!form) return;
     form.dataset.flowV91 = '1';
     const price = form.querySelector('input[name="price"]'), priceBox = price?.closest('.fieldset');
@@ -37,7 +37,7 @@
     let anchor = priceBox;
     for (const node of [text, photos]) if (node) { anchor.after(node); anchor = node; }
     if (until && fold) fold.append(until);
-    const id = (form.getAttribute('onsubmit') || '').match(/'([0-9a-f-]{36})'/)?.[1];
+    const id = (form.getAttribute('data-on-submit') || '').match(/'([0-9a-f-]{36})'/)?.[1];
     const wish = id && typeof requests !== 'undefined' ? requests.find(r => r.id === id) : null, limit = Number(wish?.budget) || 0;
     if (limit > 0 && !form.querySelector('[data-auction-form] input')) {
       const round = n => n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n);

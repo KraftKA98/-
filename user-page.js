@@ -11,7 +11,7 @@ async function openUserPage(id, backChat = null) {
     () => publicUserV149(id),
     p => (
       (shownName = p.name || ''),
-      `<div class="user-identity-v48"><div class="user-avatar-v48" data-user-avatar-v48><span aria-hidden="true">👤</span></div><div class="user-name-v48"><h3>${esc(p.name || 'Пользователь')}</h3><div data-user-rating-v47><button class="profile-reviews-link-v46" onclick="showSeller('${id}')" aria-label="Открыть оценки и отзывы пользователя">${uiIcon('star')}Загружаем оценку… <span aria-hidden="true">→</span></button></div></div></div>${presenceMarkupV41(id)}<p class="small muted"><i class="ic-pin-v65" aria-hidden="true"></i>${esc(p.city || 'Город не указан')}</p><p class="qa-text">${esc(p.about || 'Описание пока не заполнено')}</p><div class="person-actions-v157">${id !== user.id ? `<button class="btn" onclick="startDirectSellerV237('${id}')">Написать пользователю</button>` : ''}<div class="person-links-v157"><button class="btn ghost" onclick="openBuyerReputation('${id}')">${uiIcon('clock')}История покупателя</button>${p.social_enabled ? `<button class="btn ghost" onclick="openSocialProfile('${id}')">Социальный профиль и публикации</button>` : ''}${backChat ? `<button class="btn ghost" onclick="openDirectChatV237('${backChat}')">Вернуться в личный чат</button>` : ''}</div></div><div class="person-blocks-v157" data-person-v157="${id}"></div>`
+      `<div class="user-identity-v48"><div class="user-avatar-v48" data-user-avatar-v48><span aria-hidden="true">👤</span></div><div class="user-name-v48"><h3>${esc(p.name || 'Пользователь')}</h3><div data-user-rating-v47><button class="profile-reviews-link-v46" data-on-click="showSeller('${id}')" aria-label="Открыть оценки и отзывы пользователя">${uiIcon('star')}Загружаем оценку… <span aria-hidden="true">→</span></button></div></div></div>${presenceMarkupV41(id)}<p class="small muted"><i class="ic-pin-v65" aria-hidden="true"></i>${esc(p.city || 'Город не указан')}</p><p class="qa-text">${esc(p.about || 'Описание пока не заполнено')}</p><div class="person-actions-v157">${id !== user.id ? `<button class="btn" data-on-click="startDirectSellerV237('${id}')">Написать пользователю</button>` : ''}<div class="person-links-v157"><button class="btn ghost" data-on-click="openBuyerReputation('${id}')">${uiIcon('clock')}История покупателя</button>${p.social_enabled ? `<button class="btn ghost" data-on-click="openSocialProfile('${id}')">Социальный профиль и публикации</button>` : ''}${backChat ? `<button class="btn ghost" data-on-click="openDirectChatV237('${backChat}')">Вернуться в личный чат</button>` : ''}</div></div><div class="person-blocks-v157" data-person-v157="${id}"></div>`
     )
   );
   /* CL2-DES-10: заголовок окна — имя человека, а не «Страница пользователя». */ if (view && shownName) {
@@ -37,11 +37,11 @@ async function loadUserRatingV47(id, host) {
       (count && Number.isFinite(avg)
         ? avg.toFixed(1) + ' · ' + count + ' ' + reviewWordV47(count)
         : 'Пока нет отзывов') + (unchecked ? ' · ещё ' + unchecked + ' на проверке' : '');
-    host.innerHTML = `<button class="profile-reviews-link-v46" onclick="showSeller('${id}')" aria-label="Открыть оценки и отзывы пользователя">${uiIcon('star')}${esc(text)} <span aria-hidden="true">→</span></button>`;
+    host.innerHTML = `<button class="profile-reviews-link-v46" data-on-click="showSeller('${id}')" aria-label="Открыть оценки и отзывы пользователя">${uiIcon('star')}${esc(text)} <span aria-hidden="true">→</span></button>`;
     trustLineV157(host, p);
   } catch {
     if (accountCurrentV29(stamp) && host.isConnected)
-      host.innerHTML = `<button class="profile-reviews-link-v46" onclick="showSeller('${id}')" aria-label="Открыть оценки и отзывы пользователя">${uiIcon('star')}Открыть оценки <span aria-hidden="true">→</span></button>`;
+      host.innerHTML = `<button class="profile-reviews-link-v46" data-on-click="showSeller('${id}')" aria-label="Открыть оценки и отзывы пользователя">${uiIcon('star')}Открыть оценки <span aria-hidden="true">→</span></button>`;
   }
 }
 function reviewWordV47(n) {

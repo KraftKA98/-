@@ -25,7 +25,7 @@
     }
   }
   S.show = show;
-  const tabButton = () => `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'ops' ? '' : 'ghost'}" data-ops-admin-tab-v151 onclick="adminSwitchSection('ops')">${uiIcon('settings')}Фоновые задачи</button>`;
+  const tabButton = () => `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'ops' ? '' : 'ghost'}" data-ops-admin-tab-v151 data-on-click="adminSwitchSection('ops')">${uiIcon('settings')}Фоновые задачи</button>`;
   function installAdmin() {
     if (typeof adminSectionTabs !== 'function' || typeof adminSwitchSection !== 'function' || typeof renderAdminPanel !== 'function') return;
     if (!adminSectionTabs.gimmiOpsV151) {
@@ -37,8 +37,8 @@
       renderAdminPanel = function () { const r = renderBase.apply(this, arguments); if (adminSection === 'ops' && isAdm()) show(); return r; };
       adminSwitchSection = function (section) { if (section !== 'ops') return switchBase.apply(this, arguments); if (!isAdm()) return; adminSection = 'ops'; renderAdminPanel(); };
     }
-    const first = document.querySelector('#adminContent button[onclick^="adminSwitchSection("]');
+    const first = document.querySelector('#adminContent button[data-on-click^="adminSwitchSection("]');
     if (first && !first.parentElement.querySelector('[data-ops-admin-tab-v151]')) first.parentElement.insertAdjacentHTML('beforeend', tabButton());
   }
-  gimmiCore.dom.on(() => { if (document.getElementById('adminContent')?.querySelector('button[onclick^="adminSwitchSection("]')) installAdmin(); });
+  gimmiCore.dom.on(() => { if (document.getElementById('adminContent')?.querySelector('button[data-on-click^="adminSwitchSection("]')) installAdmin(); });
 })();

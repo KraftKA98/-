@@ -23,7 +23,7 @@ function compactProfileV30(btn) {
 }
 function openSellerCabinetV36() {
   if (!requireAuth()) return;
-  const t = profilePartsV36((label, action) => `<button class="btn ghost block" onclick="${action}">${label}</button>`),
+  const t = profilePartsV36((label, action) => `<button class="btn ghost block" data-on-click="${action}">${label}</button>`),
     groups = [...t.content.querySelectorAll('.profile-group')].filter(g =>
       ['🎯 Продажи', '🏪 Магазин', '📊 Аналитика', '📣 Продвижение', '⭐ Тарифы'].includes(
         g.querySelector('summary').dataset.profileGroup
@@ -36,7 +36,7 @@ function openSellerCabinetV36() {
 }
 function openProfileSettingsV36() {
   if (!requireAuth()) return;
-  const t = profilePartsV36((label, action) => `<button class="btn ghost block" onclick="${action}">${label}</button>`);
+  const t = profilePartsV36((label, action) => `<button class="btn ghost block" data-on-click="${action}">${label}</button>`);
   const group = [...t.content.querySelectorAll('.profile-group')].find(
     g => g.querySelector('summary').dataset.profileGroup === '⚙️ Настройки и безопасность'
   );
@@ -44,9 +44,9 @@ function openProfileSettingsV36() {
     title: '⚙️ Настройки',
     body: `<section data-workspace-private>${(() => {
       const grid = group?.querySelector('.profile-menu-grid');
-      grid?.querySelector('[onclick="openPhoneVerification()"]')?.remove();
+      grid?.querySelector('[data-on-click="openPhoneVerification()"]')?.remove();
       return grid?.outerHTML || '';
-    })()}<button class="btn ghost block" onclick="openCommunicationV40()">${uiIcon('phone')}Связь и приватность</button>${(() => {
+    })()}<button class="btn ghost block" data-on-click="openCommunicationV40()">${uiIcon('phone')}Связь и приватность</button>${(() => {
       /* CL2-UX-08: «Удалить аккаунт» — отдельным разделом «Аккаунт» в конце настроек. */ const acc = [
         ...t.content.querySelectorAll('.profile-group')
       ]
@@ -109,19 +109,19 @@ function dealMarkupV36(s) {
     actions = dealActionsV36(s);
   let primary = actions[0];
   let main = primary
-    ? `<button class="btn block" onclick="updateDealFlow('${s.deal_id}','${primary[0]}',${Number(s.revision)},this)">${primary[1]}</button>`
+    ? `<button class="btn block" data-on-click="updateDealFlow('${s.deal_id}','${primary[0]}',${Number(s.revision)},this)">${primary[1]}</button>`
     : s.is_buyer && s.stage === 'completed' && !review
-      ? `<button class="btn block" onclick="openReview('${s.deal_id}')">${uiIcon('star')}Оставить отзыв продавцу</button>`
+      ? `<button class="btn block" data-on-click="openReview('${s.deal_id}')">${uiIcon('star')}Оставить отзыв продавцу</button>`
       : s.is_buyer && s.stage === 'cancelled' && s.can_review && !review
         ? `<p class="small muted">Сделка не состоялась. Расскажи, что произошло: отзыв с пометкой «Сделка не состоялась» увидят другие покупатели, а продавец сможет ответить.</p><button type="button" class="btn block" data-action="review-failed" data-deal="${esc(s.deal_id)}">${uiIcon('star')}Рассказать, что пошло не так</button>`
         : !['completed', 'cancelled'].includes(s.stage)
-          ? `<p class="small muted">Ожидаем действие второго участника. При необходимости уточни детали в чате.</p><button class="btn block" onclick="openChat('${s.offer_id}')">Написать участнику сделки</button>`
+          ? `<p class="small muted">Ожидаем действие второго участника. При необходимости уточни детали в чате.</p><button class="btn block" data-on-click="openChat('${s.offer_id}')">Написать участнику сделки</button>`
           : '<p class="small muted">История и подробности сделки сохранены ниже.</p>';
   // 164.3.79 (п. 256): «поделись, как купил».
   if (s.is_buyer && s.stage === 'completed')
     main +=
       '<button type="button" class="btn ghost block" data-action="share-bought-v164">Рассказать, как получилось купить</button>';
-  return `<h3>${esc(s.title || 'Сделка')}</h3><div data-growth-deal-extras></div><span class="chip ${s.stage === 'cancelled' ? '' : 'green'}">${esc(dealStageLabels[s.stage] || s.stage)}</span>${s.stage === 'selected' ? `<p class="small">Покупатель ${s.buyer_agreed ? '✓ согласовал' : 'ещё не подтвердил'} условия · продавец ${s.seller_agreed ? '✓ согласовал' : 'ещё не подтвердил'}.</p>` : ''}${s.cancel_reason ? `<p class="notice qa-text">Причина отмены: ${esc(s.cancel_reason)}</p>` : ''}<section class="deal-next-v36"><b>Следующий шаг</b>${main}</section><details class="deal-more-v36"><summary>Все действия и подробности</summary><div class="workspace-actions">${actions.map(([step, label], i) => `<button class="btn ghost block" data-secondary-step-v36 ${i === 0 ? 'hidden' : ''} onclick="updateDealFlow('${s.deal_id}','${step}',${Number(s.revision)},this)">${label}</button>`).join('')}<button class="btn ghost" onclick="openDealScheduleV32('${s.deal_id}')">${uiIcon('calendar')}Дата передачи или выполнения</button><button class="btn ghost" onclick="openDealProtection('${s.deal_id}')">Спор по сделке · доказательства и претензия</button>${!s.is_buyer && s.stage === 'completed' ? `<button class="btn ghost" onclick="openBuyerReview('${s.deal_id}')">Оставить отзыв покупателю</button>` : ''}<button class="btn ghost block" onclick="openChat('${s.offer_id}')">Переписка по сделке</button><button class="btn ghost block" onclick="openDealFlow('${s.deal_id}')">Обновить этап</button>${!['completed', 'cancelled'].includes(s.stage) ? `<button class="btn warn block" onclick="openDealCancellation('${s.deal_id}',${Number(s.revision)})">Отменить сделку с причиной</button>` : ''}</div></details>${review ? `<p>Твой отзыв: ${'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 1)))}</p>` : ''}<details class="deal-history-v36"><summary>История сделки</summary><ol class="deal-timeline">${(s.events || []).map(e => `<li><b>${esc(dealStageLabels[e.stage] || e.stage)}</b><p class="small muted">${e.actor === 'buyer' ? 'Покупатель' : 'Продавец'} · ${esc(new Date(e.created_at).toLocaleString('ru-RU'))}</p>${e.note ? `<p class="qa-text">${esc(e.note)}</p>` : ''}</li>`).join('') || '<li>Сделка создана до включения истории этапов.</li>'}</ol></details>`;
+  return `<h3>${esc(s.title || 'Сделка')}</h3><div data-growth-deal-extras></div><span class="chip ${s.stage === 'cancelled' ? '' : 'green'}">${esc(dealStageLabels[s.stage] || s.stage)}</span>${s.stage === 'selected' ? `<p class="small">Покупатель ${s.buyer_agreed ? '✓ согласовал' : 'ещё не подтвердил'} условия · продавец ${s.seller_agreed ? '✓ согласовал' : 'ещё не подтвердил'}.</p>` : ''}${s.cancel_reason ? `<p class="notice qa-text">Причина отмены: ${esc(s.cancel_reason)}</p>` : ''}<section class="deal-next-v36"><b>Следующий шаг</b>${main}</section><details class="deal-more-v36"><summary>Все действия и подробности</summary><div class="workspace-actions">${actions.map(([step, label], i) => `<button class="btn ghost block" data-secondary-step-v36 ${i === 0 ? 'hidden' : ''} data-on-click="updateDealFlow('${s.deal_id}','${step}',${Number(s.revision)},this)">${label}</button>`).join('')}<button class="btn ghost" data-on-click="openDealScheduleV32('${s.deal_id}')">${uiIcon('calendar')}Дата передачи или выполнения</button><button class="btn ghost" data-on-click="openDealProtection('${s.deal_id}')">Спор по сделке · доказательства и претензия</button>${!s.is_buyer && s.stage === 'completed' ? `<button class="btn ghost" data-on-click="openBuyerReview('${s.deal_id}')">Оставить отзыв покупателю</button>` : ''}<button class="btn ghost block" data-on-click="openChat('${s.offer_id}')">Переписка по сделке</button><button class="btn ghost block" data-on-click="openDealFlow('${s.deal_id}')">Обновить этап</button>${!['completed', 'cancelled'].includes(s.stage) ? `<button class="btn warn block" data-on-click="openDealCancellation('${s.deal_id}',${Number(s.revision)})">Отменить сделку с причиной</button>` : ''}</div></details>${review ? `<p>Твой отзыв: ${'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 1)))}</p>` : ''}<details class="deal-history-v36"><summary>История сделки</summary><ol class="deal-timeline">${(s.events || []).map(e => `<li><b>${esc(dealStageLabels[e.stage] || e.stage)}</b><p class="small muted">${e.actor === 'buyer' ? 'Покупатель' : 'Продавец'} · ${esc(new Date(e.created_at).toLocaleString('ru-RU'))}</p>${e.note ? `<p class="qa-text">${esc(e.note)}</p>` : ''}</li>`).join('') || '<li>Сделка создана до включения истории этапов.</li>'}</ol></details>`;
 }
 async function refreshDealNextV36(s, host) {
   host.dataset.flowRevision = String(s.revision);
@@ -144,7 +144,7 @@ async function refreshDealNextV36(s, host) {
     )
       return;
     host.querySelector('.deal-next-v36').innerHTML =
-      `<b>Следующий шаг</b><p class="small">Вторая сторона предложила дату. Проверь её перед подтверждением.</p><button class="btn block" onclick="openDealScheduleV32('${s.deal_id}')">Подтвердить дату или предложить другую</button>`;
+      `<b>Следующий шаг</b><p class="small">Вторая сторона предложила дату. Проверь её перед подтверждением.</p><button class="btn block" data-on-click="openDealScheduleV32('${s.deal_id}')">Подтвердить дату или предложить другую</button>`;
     host.querySelectorAll('[data-secondary-step-v36]').forEach(n => (n.hidden = false));
   } catch {
     /* The known workflow remains available if date information cannot be refreshed. */
@@ -198,7 +198,7 @@ async function openNotificationsV36() {
     renderNotificationsV36();
   } catch (e) {
     if (accountCurrentV29(stamp) && host.isConnected)
-      host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" onclick="openNotifications()">Повторить</button>`;
+      host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" data-on-click="openNotifications()">Повторить</button>`;
   }
 }
 function rememberPageV36(page) {
@@ -274,7 +274,7 @@ document.addEventListener('keydown', e => {
 });
 
 function compactChatRefreshV36(kind, id) {
-  return `<button type="button" class="chat-refresh-compact-v36" aria-label="Обновить сообщения" title="Обновить сообщения" onclick="refreshChatCompactV36('${kind}','${id}',this)"><span aria-hidden="true">↻</span></button>`;
+  return `<button type="button" class="chat-refresh-compact-v36" aria-label="Обновить сообщения" title="Обновить сообщения" data-on-click="refreshChatCompactV36('${kind}','${id}',this)"><span aria-hidden="true">↻</span></button>`;
 }
 async function refreshChatCompactV36(kind, id, button) {
   if (button.disabled) return;
