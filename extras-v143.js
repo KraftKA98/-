@@ -60,17 +60,22 @@
       state = sent
         ? `Приглашений отправлено: ${sent.sent} · открыто: ${sent.opened} · с ответом: ${sent.answered}`
         : '';
-    const key = [row.id, open, state].join('|');
+    /* Предложения уже есть — первый экран за ними: строка встаёт под списком. */
+    const list = (typeof offers !== 'undefined' ? offers : []).some(o => o.request_id === row.id)
+      ? box.querySelector('#requestOffers')?.closest('.wish-offers-v132')
+      : null;
+    const key = [row.id, open, state, !!list].join('|');
     if (old?.dataset.invitesV164 === key) return;
     old?.remove();
     const anchor =
-      box.querySelector('.request-lifetime-panel, .fold-v121') || box.querySelector('[data-share-bottom-v141]');
+      list || box.querySelector('.request-lifetime-panel, .fold-v121') || box.querySelector('[data-share-bottom-v141]');
     if (!anchor || (!open && !state)) return;
     const line = document.createElement('p');
     line.className = 'small muted';
     line.dataset.invitesV164 = key;
     line.innerHTML = gimmiCore.html`${open ? gimmiCore.html`Знаешь, кто может это продать? <button type="button" class="mini-link" data-action="invite-seller-v158" data-id="${row.id}">Отправить ему ссылку</button>` : ''}${open && state ? gimmiCore.html`<br>` : ''}${state}`;
-    (anchor.closest('.fold-v121') || anchor).before(line);
+    if (list) list.append(line);
+    else (anchor.closest('.fold-v121') || anchor).before(line);
   };
   window.addEventListener('gimmi:invited', () => {
     counts.clear();

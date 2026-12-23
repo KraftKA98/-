@@ -301,6 +301,7 @@ async function fallback(browser) {
   const wish = seedWish(buyer, `Рюкзак походный 60 литров ${n}`, { budget: 9000 });
   const B = await S.openBrowser(browser, { origin: ORIGIN, startAs: seller }), b = await B.open();
   const gone = route => route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function public.gimi_offer_send_v119 in the schema cache', details: null, hint: null }) });
+  await S.noBatch(b); // иначе чтение наличия уходит общим запросом мимо перехвата
   await b.route(rpcUrl('gimi_offer_send_v119'), gone); await b.route(rpcUrl('gimi_offer_availability_v119'), gone);
   await openOfferForm(b, wish);
   await fillOffer(b, 8000, 'Рюкзак, новый'); await b.selectOption(form + ' [name=offer_availability]', 'Ожидается поставка'); await b.fill(form + ' [name=avail_v119_from]', day(9));

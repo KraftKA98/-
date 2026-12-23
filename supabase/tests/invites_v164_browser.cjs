@@ -66,11 +66,12 @@ const open = async (browser, who, path = '', context = {}) => {
     seedOffer(seller, wish);
     await sp.evaluate(async id => { gimmiCore.hooks.run('offer:sent', { requestId: id }); }, wish);
     for (let i = 0; i < 50 && admin(`select count(answered_at) from gimmi_invites.links where request_id = ${q(wish)}`).trim() !== '1'; i++) await new Promise(r => setTimeout(r, 100));
-    check('после предложения приглашённого продавца — «с ответом», отметка на устройстве убрана', admin(`select count(answered_at) from gimmi_invites.links where request_id = ${q(wish)}`).trim() === '1' && await sp.evaluate(() => localStorage.getItem('gimmi_invited_v164')) === null);
+    check('после предложения приглашённого продавца — «с ответом», отметка на устройстве убрана', admin(`select count(answered_at) from gimmi_invites.links where request_id = ${q(wish)}`).trim() === '1' && await sp.waitForFunction(() => localStorage.getItem('gimmi_invited_v164') === null, null, { timeout: 5000 }).then(() => true, () => false));
     await p.evaluate(() => { closeModal(); gData.invalidate('views'); window.dispatchEvent(new CustomEvent('gimmi:invited')); });
     await show(p, wish);
     await p.waitForFunction(x => /с ответом: 1/.test(document.querySelector(x)?.innerText || ''), LINE, { timeout: 20000 }).catch(() => {});
     check('автор видит «открыто: 1 · с ответом: 1»', /открыто: 1 · с ответом: 1/.test(await text(p, LINE)), await text(p, LINE));
+    check('предложения есть — строка о приглашениях под ними, первый экран не сдвинут', await p.evaluate(() => { const list = document.querySelector('#modal .g-room-list'), line = document.querySelector('#modal [data-invites-v164]'); return !!list && !!(list.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING); }));
 
     console.log('=== Отзыв о несостоявшейся сделке ===');
     const wish2 = seedWish(buyer, 'Колонка для кухни ' + n), offer2 = seedOffer(seller, wish2);

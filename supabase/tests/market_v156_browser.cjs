@@ -199,7 +199,7 @@ async function control(browser, size, people, d) {
   }
   await go('health');
   const h = await text(p, '#adminControlV156');
-  check(tag, 'здоровье: лимиты с пометкой о бесплатном тарифе', h.includes('Лимиты бесплатного тарифа, проверьте свой тариф') && h.includes('База данных') && h.includes('10 крупнейших таблиц'));
+  check(tag, 'здоровье: лимиты с пометкой о бесплатном тарифе', h.includes('Лимиты бесплатного тарифа, проверь свой тариф') && h.includes('База данных') && h.includes('10 крупнейших таблиц'));
   check(tag, 'здоровье: задания по расписанию и ошибки приложения', h.includes('Задания по расписанию') && h.includes('Ошибки в приложении'));
   check(tag, 'здоровье без горизонтальной прокрутки', await noScroll(p));
   await shot(p, `${size.key}-control-health`);
