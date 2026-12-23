@@ -1,0 +1,93 @@
+// ГИММИ 164.3.88 (аудит, пп. 170 и 179): окно «Материал и меры» у модератора — предложение, фото, отзыв, аккаунт;
+// до новой редакции документов отдельные материалы не скрываются; автор видит причину. Только локальный стенд.
+const S = require('./stand.cjs'), pw = require('playwright');
+(async () => {
+  const port = Number(process.env.STAND_PORT || 8983), origin = 'http://localhost:' + port + '/', server = await S.serve(port);
+  const n = Date.now() % 100000, buyer = S.addUser('mdb' + n), seller = S.addUser('mds' + n), mod = S.addUser('mdm' + n, { moderator: true });
+  const q = S.q, one = sql => S.admin(sql).trim().split('\n').filter(Boolean).pop();
+  const id = () => require('crypto').randomUUID();
+  const rid = id(), rid2 = id(), oid = id(), oid2 = id(), did = id(), rev = id(), photo = `${seller.id}/${oid}/${id()}.jpg`;
+  S.admin(`set session_replication_role=replica;
+    insert into public.requests (id,buyer_id,title,description,category,city,budget,expires_at,status) values
+      (${q(rid)},${q(buyer.id)},'Велосипед мера ${n}','Городской','Спорт','Екатеринбург',20000,now()+interval '30 days','open'),
+      (${q(rid2)},${q(buyer.id)},'Самокат мера ${n}','Городской','Спорт','Екатеринбург',20000,now()+interval '30 days','closed');
+    insert into public.offers (id,request_id,seller_id,price,description) values (${q(oid)},${q(rid)},${q(seller.id)},18000,'Есть в наличии ${n}'),(${q(oid2)},${q(rid2)},${q(seller.id)},9000,'Отдам');
+    insert into storage.objects (bucket_id,name) values ('hochu-offer-images',${q(photo)});
+    insert into public.offer_images (offer_id,path) values (${q(oid)},${q(photo)});
+    insert into public.deals (id,request_id,offer_id,buyer_id,seller_id,status,selected_at,completed_at) values (${q(did)},${q(rid2)},${q(oid2)},${q(buyer.id)},${q(seller.id)},'completed',now()-interval '3 days',now()-interval '1 day');
+    insert into public.seller_reviews (id,deal_id,buyer_id,seller_id,rating,comment) values (${q(rev)},${q(did)},${q(buyer.id)},${q(seller.id)},1,'Грубый отзыв ${n}');
+    set session_replication_role=origin`);
+  S.runAs(buyer, `insert into public.hochu_reports (reporter_id,target_type,target_id,reason) values (${q(buyer.id)},'offer',${q(oid)},'prohibited')`);
+  S.runAs(seller, `insert into public.hochu_reports (reporter_id,target_type,target_id,reason) values (${q(seller.id)},'review',${q(rev)},'abuse')`);
+  const browser = await pw.chromium.launch();
+  let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + JSON.stringify(extra))); if (!ok) failed++; };
+  const shot = async (p, name) => { if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${name}.png` }); };
+  const ctx = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+  try {
+    const st = await S.openBrowser(browser, { origin, startAs: mod, context: ctx });
+    const p = await st.open();
+    await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll());
+    await p.waitForFunction(() => typeof isAdmin !== 'undefined' && isAdmin, null, { timeout: 10000 });
+    const panel = async () => { await p.evaluate(() => navigate('admin')); await p.waitForSelector('#adminReportsSection .card [data-action="moderate"]', { timeout: 20000 }); };
+    const openCard = async kind => { await p.click(`#adminReportsSection [data-action="moderate"][data-kind="${kind}"][data-step=""]`); await p.waitForSelector('#modal [data-action="moderate-step"]', { timeout: 10000 }); };
+    const submit = async text => {
+      await p.fill('[data-moderate-v164] [name=reason]', text); await p.click('[data-moderate-v164] [type=submit]');
+      await p.waitForFunction(() => !document.querySelector('[data-moderate-v164]'), null, { timeout: 15000 });
+    };
+    await panel(); await openCard('offer');
+    const off = await p.evaluate(() => ({ text: document.getElementById('modal').innerText, disabled: [...document.querySelectorAll('#modal [data-action="moderate-step"]')].map(b => [b.dataset.step, b.disabled]) }));
+    check('до новой редакции: предложение и фото скрыть нельзя, автора ограничить можно', /после новой редакции соглашения/.test(off.text) && JSON.stringify(off.disabled) === JSON.stringify([['photo', true], ['offer', true], ['user', false]]), off);
+    await shot(p, 'mod-off');
+
+    S.admin(`update gimmi_v156_private.flags set enabled = true where key = 'moderate_items'`);
+    await p.evaluate(() => closeModal()); await openCard('offer');
+    await p.waitForFunction(() => document.querySelector('[data-mod-photo]')?.src, null, { timeout: 10000 }).catch(() => null);
+    check('модератор видит текст предложения и фото по жалобе', await p.evaluate(n => document.getElementById('modal').innerText.includes('Есть в наличии ' + n) && !!document.querySelector('[data-mod-photo]').src, n));
+    await shot(p, 'mod-offer');
+    await p.click('#modal [data-step="photo"]'); await p.waitForSelector('[data-moderate-v164="photo"]');
+    await p.selectOption('[data-moderate-v164] [name=rule]', 'rights'); await shot(p, 'mod-form');
+    await submit('Заявление правообладателя'); await p.waitForSelector('#modal figure.is-hidden', { timeout: 10000 });
+    check('фото скрыто: у предложения его нет, в окне — «Вернуть»', one(`select count(*) from public.offer_images where offer_id=${q(oid)}`) === '0' && /Вернуть/.test(await p.innerText('#modal figure.is-hidden')));
+    await p.click('#modal [data-step="offer"]'); await p.waitForSelector('[data-moderate-v164="offer"]');
+    check('пункт правил предложен по причине жалобы', await p.inputValue('[data-moderate-v164] [name=rule]') === 'forbidden');
+    await submit('Запрещённый товар в предложении');
+    await p.waitForFunction(() => /Вернуть предложение/.test(document.getElementById('modal').innerText), null, { timeout: 10000 });
+    check('предложение скрыто от покупателя, жалоба закрыта', !S.runAs(buyer, `select id from public.offers where id=${q(oid)}`).includes(oid) && one(`select status from public.hochu_reports where target_id=${q(oid)}`) === 'resolved');
+    check('прежние меры видны в окне', /Прежние меры · 2/.test(await p.innerText('#modal')));
+    await p.click('#modal [data-step="offer"]'); await p.click('dialog[open] button:has-text("Вернуть предложение"), .overlay.show button:has-text("Вернуть предложение") >> nth=-1');
+    await p.waitForFunction(() => /Скрыть предложение/.test(document.getElementById('modal').innerText), null, { timeout: 10000 }).catch(() => null);
+    check('предложение возвращено', S.runAs(buyer, `select id from public.offers where id=${q(oid)}`).includes(oid));
+
+    await p.evaluate(() => closeModal()); await panel(); await openCard('review');
+    await p.click('#modal [data-step="review"]'); await p.waitForSelector('[data-moderate-v164="review"]'); await submit('Оскорбления в тексте отзыва');
+    check('отзыв скрыт: у продавца его нет', one(`select (hidden_at is not null) from public.seller_reviews where id=${q(rev)}`) === 't' && !S.runAs(seller, `select id from public.seller_reviews where id=${q(rev)}`).includes(rev));
+
+    await p.waitForSelector('#modal [data-step="user"]'); await p.click('#modal [data-step="user"]'); await p.waitForSelector('[data-moderate-v164="user"]');
+    await p.selectOption('[data-moderate-v164] [name=rule]', 'reviews'); await submit('Повторные оскорбления в отзывах');
+    S.admin(`update public.hochu_suspensions set created_at = now() - interval '100 days' where user_id = ${q(buyer.id)}`);
+    await p.evaluate(() => closeModal()); await panel();
+    await p.waitForFunction(() => /Ограничения старше 90 дней\s*\n?\s*1 · ждёт/.test(document.getElementById('adminInboxV158')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
+    const limits = await p.evaluate(() => document.getElementById('adminLimitsV164').nextElementSibling.innerText);
+    check('ограничение: пункт правил, срок и «Пора пересмотреть» через 90 дней', /раздел 5 «Отзывы»/.test(limits) && /Пора пересмотреть/.test(limits) && /Оставить в силе/.test(limits) && /Ограничения старше 90 дней\s*\n?\s*1 · ждёт/.test(await p.innerText('#adminInboxV158')), limits);
+    await p.locator('#adminLimitsV164 + .card').scrollIntoViewIfNeeded(); await shot(p, 'mod-limits');
+    const wide = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check('без горизонтальной прокрутки на 390 px', wide <= 1, wide);
+    check('ошибок страницы нет', !(st.errors || []).length, st.errors);
+    await st.ctx.close();
+
+    /* ---------- ограниченный пользователь видит причину в уведомлениях ---------- */
+    const su = await S.openBrowser(browser, { origin, startAs: buyer, context: ctx }), b = await su.open();
+    await b.waitForFunction(() => !!user); await b.evaluate(() => refreshAll()); await b.click('button:has(#unreadBadge)');
+    await b.waitForFunction(() => /Аккаунт ограничен/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => null);
+    const told = await b.evaluate(() => document.body.innerText);
+    check('ограниченный пользователь читает пункт правил и пояснение', /Аккаунт ограничен/.test(told) && /раздел 5 «Отзывы»/.test(told) && /Повторные оскорбления в отзывах/.test(told));
+    await shot(b, 'mod-told');
+    await su.ctx.close();
+  } catch (e) { console.error(e); failed++; }
+  finally {
+    S.admin(`delete from public.hochu_admins where user_id=${q(mod.id)}; update gimmi_v156_private.flags set enabled = false where key = 'moderate_items'`);
+    await browser.close(); server.close();
+  }
+  console.log(failed ? `\nНе пройдено: ${failed}` : '\nВсе проверки пройдены');
+  process.exit(failed ? 1 : 0);
+})();
