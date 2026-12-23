@@ -23,6 +23,7 @@ const S = require('./stand.cjs');
       setTimeout(() => resolve('no-event'), 500);
     }));
     assert.equal(native, 'встроенный отчёт', 'стандартный window.reportError(ошибка) сломан');
+    const sent = page.waitForRequest(() => bodies.filter(b => /"record"/.test(b)).length >= 3, { timeout: 10000 }); // отчёты уходят с задержкой
     await page.evaluate(() => {
       reportError('caught_error', 'alt-v117', 'addOfferFields', new Error('Секрет: user 00000000-0000-4000-8000-000000000001 https://x.example/?q=1'));
       reportError('caught_error', 'alt-v117', 'addOfferFields', new Error('повтор'));        // одинаковое — один раз
@@ -30,7 +31,7 @@ const S = require('./stand.cjs');
       reportError('caught_error', 'stars-v151', 'addBox', new TypeError('Failed to fetch'));   // сеть
       reportError('caught_error', 'summary-v122', 'refresh', Object.assign(new Error('t'), { name: 'AbortError' })); // отмена не пишется
     });
-    await S.settle(page, 4500, 500);
+    await sent; await S.settle(page, 3000, 1000);
     const records = bodies.map(b => JSON.parse(b)).filter(b => b.p_action === 'record').map(b => b.p_data);
     const all = JSON.stringify(records);
     assert(!/Секрет|00000000-0000|x\.example|повтор/.test(all), 'в журнал попал текст ошибки: ' + all);
