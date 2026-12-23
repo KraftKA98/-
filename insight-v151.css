@@ -44,7 +44,6 @@
 .decline-toggle-v151{flex:none;min-height:40px;padding:8px 14px;white-space:nowrap}
 .decline-status-v151{margin:8px 0 0;font-size:13px;color:var(--forest,var(--g-green))}
 .decline-pick-v151{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.decline-pick-v151[hidden]{display:none}
 .dr-chip-v151{min-height:38px;padding:7px 12px;border:1px solid var(--line,var(--g-line-warm));border-radius:var(--g-radius-pill,999px);background:var(--paper,var(--g-paper));color:var(--ink,var(--g-ink));font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background var(--motion-base) var(--ease,ease),border-color var(--motion-base) var(--ease,ease)}
 .dr-chip-v151:hover{border-color:var(--sage,var(--g-sage-soft))}
 .dr-chip-v151[aria-checked="true"]{background:var(--forest,var(--g-green));border-color:var(--forest,var(--g-green));color:var(--g-surface)}

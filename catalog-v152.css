@@ -2,7 +2,6 @@
    Тёмная тема получается обращением (theme-v78), поэтому здесь только светлые цвета палитры. */
 #catalog{--catalog-v152:1}
 /* Атрибут hidden сильнее собственных display этих блоков */
-:is(.cpane-v152,.fhead-v152)[hidden]{display:none!important}
 .ic-v152{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 
@@ -18,10 +17,9 @@
 /* 152.7: заголовок и выбор порядка — в одной строке, подпись (шанс, «без предложений») — под ними на всю ширину */
 .fhead-v152{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;margin:10px 0 2px}
 .fttl-v152{display:contents}
-.fhead-v152 h3{grid-column:1;grid-row:1;min-width:0}
+.fhead-v152 h3{grid-column:1;grid-row:1;min-width:0;margin:0;font-size:22px;font-weight:750;letter-spacing:-.01em;color:var(--ink,#26362e)}
 .fhead-v152>:not(.fttl-v152){grid-column:2;grid-row:1}
 .fhead-v152 .fttl-v152>p{grid-column:1/-1;grid-row:2}
-.fhead-v152 h3{margin:0;font-size:22px;font-weight:750;letter-spacing:-.01em;color:var(--ink,#26362e)}
 .fhead-v152 p{margin:0}
 .fsort-v152{display:flex;align-items:center;gap:8px}
 .fsort-v152 select{min-height:44px;width:auto;padding:0 34px 0 12px;border-radius:var(--g-radius-md,14px);font-size:16px}
@@ -42,11 +40,11 @@
 .wtop-v152 .chip{min-height:24px;padding:2px 9px;font-size:var(--fs-13)}
 .whead-v152{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
 .wtxt-v152{display:flex;flex-direction:column;gap:10px;min-width:0}
-.wcard-v152 h3{margin:0;font-size:18px;font-weight:750;line-height:1.3;overflow-wrap:anywhere;hyphens:auto}
+.wcard-v152 h3{margin:0;font-size:18px;font-weight:750;line-height:1.3;hyphens:manual;-webkit-hyphens:manual;overflow-wrap:break-word}
 .wtitle-v152{display:block;width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--ink,#26362e);font:inherit;text-align:left;cursor:pointer}
 .wtitle-v152:hover{color:var(--forest,var(--g-green));text-decoration:underline;text-underline-offset:3px}
 .wtitle-v152:focus-visible{outline:2px solid var(--forest,var(--g-green));outline-offset:3px;border-radius:var(--g-radius-sm,10px)}
-.wfacts-v152{display:flex!important;flex-wrap:wrap;gap:6px 20px;margin:0!important;padding:0!important;border:0!important}
+.wfacts-v152{flex-wrap:wrap;gap:6px 20px}
 .wfacts-v152>*{display:block;min-width:0}
 .wfacts-v152 .wish-budget{display:block;margin:0;padding:0;background:none}
 .lbl-v152,.wfacts-v152 .lbl-v152{display:block;font-size:var(--fs-13);line-height:1.3;color:var(--muted,#6a776c);font-weight:600;margin:0;padding:0;background:none}
@@ -55,17 +53,16 @@
 
 /* Фото справа */
 .wphoto-v152{--ph:clamp(88px,24vw,128px);width:var(--ph);height:var(--ph);flex:none;border-radius:var(--g-radius-md,14px);overflow:hidden;background:var(--g-moss);box-shadow:0 0 0 1px rgba(47,74,58,.08)}
-.wphoto-v152 .request-cover{position:relative;width:100%;height:100%!important;max-height:none;margin:0!important;border-radius:0;display:block}
+.wphoto-v152 .request-cover{position:relative;width:100%;max-height:none;border-radius:0;display:block}
 .wphoto-v152 .request-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .wphoto-v152 .request-cover .chip{position:absolute;right:6px;bottom:6px;min-height:22px;padding:0 7px;border-radius:var(--g-radius-pill,999px);background:rgba(20,28,23,.62);color:var(--g-paper);font-size:var(--fs-13);font-weight:750}
 .wphoto-v152 .request-cover .photo-retry-v51{position:absolute;inset:auto 4px 4px 4px;min-height:32px;font-size:var(--fs-13);padding:0 6px}
-.wphoto-v152 .empty-cover-v56{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:100%;min-height:0;margin:0!important;border-radius:0;font-size:var(--fs-13);font-weight:750;color:#6c7a6a}
+.wphoto-v152 .empty-cover-v56{flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:100%;min-height:0;border-radius:0;font-size:var(--fs-13);font-weight:750;color:#6c7a6a}
 .wphoto-v152 .empty-cover-v56>span{font-size:22px;line-height:1}
 @media (min-width:860px){.wphoto-v152{--ph:128px}}
 
 /* Метки */
 .wtags-v152{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.wtags-v152>*{margin:0!important}
 .wtags-v152 .quantity-v55{font-size:13px;padding:4px 10px;border-radius:var(--g-radius-pill,999px);background:var(--g-mist)}
 .tag-v152{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:var(--g-radius-pill,999px);font-size:13px;font-weight:750;background:var(--g-mist);color:var(--forest,var(--g-green))}
 .tag-v152.hot{background:rgba(201,162,90,.2);color:#7a5f25}
@@ -84,18 +81,8 @@
 .why-l-v152{color:var(--muted,#6a776c);font-size:13px;font-weight:600}
 .wchance-v152>summary .ic-v152{width:16px;height:16px;color:var(--muted,#6a776c);transition:transform var(--motion-base)}
 .wchance-v152[open]>summary .ic-v152{transform:rotate(180deg)}
-.ring-v152{width:32px;height:32px;transform:rotate(-90deg)}
-.ring-v152 circle{fill:none;stroke-width:4}
-.ring-v152 .tr{stroke:var(--g-moss)}
-.ring-v152 .fl{stroke:var(--forest,var(--g-green));stroke-linecap:round}
 .why-v152{margin-top:8px;background:var(--g-milk);border-radius:var(--g-radius-md,14px);padding:12px 14px;display:flex;flex-direction:column;gap:9px}
 .why-v152 p{margin:0}
-.wf-v152{display:grid;grid-template-columns:minmax(0,1fr) 64px 34px;gap:10px;align-items:center;font-size:13px}
-.wf-v152 .l{font-weight:600;overflow-wrap:anywhere}
-.wf-v152 .bar{height:8px;border-radius:4px;background:var(--g-moss);overflow:hidden}
-.wf-v152 .bar i{display:block;height:100%;border-radius:4px;background:var(--forest,var(--g-green))}
-.wf-v152.neg .bar i{background:var(--g-warn-ink)}
-.wf-v152 b{text-align:right;font-weight:750;font-variant-numeric:tabular-nums}
 .why-v152 .fn{font-size:var(--fs-13);color:var(--muted,#6a776c);border-top:1px solid var(--line,#dfe5da);padding-top:8px}
 .wcard-v152 .wish-activity-v32{margin:0;font-size:13px}
 
@@ -172,18 +159,16 @@
 .sbody-v152 p{margin:0}
 .sbody-v152 .btn{min-height:44px;margin-top:4px}
 .sguest-v152 .btn{min-height:44px}
-.fsort-slot-v157{margin-top:14px}.fsort-slot-v157[hidden]{display:none}
+.fsort-slot-v157{margin-top:14px}
 .fsort-slot-v157 .fsort-v152,.fsort-slot-v157 select{display:block;width:100%}
 .fsort-slot-v157 .corp-filter-v145{flex-wrap:wrap;padding:0}
 /* 163 · (файл собирается в слой legacy — вложенный @layer здесь не ставить: он ломает порядок правил карточки)
    Переключатель «Списком / Карта спроса» в строке итогов, фильтр «Совместные покупки / Вместе дешевле».
    (164: подвал каталога убран — уведомление о рекомендательных технологиях в подвале главной и строкой .g-rec-entry при прямом входе.) */
 .cview-v163{display:inline-flex;flex:none;gap:2px;margin-left:auto;padding:2px;border-radius:var(--g-radius-md,14px);background:rgba(227,234,215,.75);border:1px solid rgba(47,74,58,.06)}
-.cview-v163[hidden]{display:none}
 .cview-v163 button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:var(--g-radius-sm,10px);background:none;color:#6a776b;cursor:pointer;transition:background var(--motion-base),color var(--motion-base)}
 .cview-v163 button[aria-pressed="true"]{background:var(--paper,#fffdf8);color:var(--forest,#2f4a3a);box-shadow:var(--shadow-1,0 1px 3px rgba(31,51,39,.14))}
 .cview-v163 button:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
 .cview-v163 .ic-v152{width:20px;height:20px}
 .cjoint-v163{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}
-.cjoint-v163[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.cview-v163 button{transition:none}}

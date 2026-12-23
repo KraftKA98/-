@@ -12,5 +12,3 @@
 @media(max-width:400px){.catalog-kinds-v60 button{padding:6px 4px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.catalog-kinds-v60::before,.catalog-kinds-v60 button{transition:none}}
 html[data-motion-v64="off"] .catalog-kinds-v60::before{transition:none}
-#catalogAuctionTools[hidden]{display:none!important}
-[data-wish-only-v60][hidden]{display:none!important}

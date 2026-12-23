@@ -10,7 +10,6 @@
 #home .paths-v149 :is(.home-line-v56,.seller-entry-icon-v35){display:flex;grid-row:auto;margin:0;width:23px;height:23px;padding:0;background:none}
 #home .paths-v149 svg{width:23px;height:23px}
 #home .paths-v149 .home-line-v56{margin-bottom:4px}
-#home .paths-v149 .corp-highlight .home-line-v56{color:var(--g-green);background:var(--g-moss);box-shadow:0 0 0 4px var(--g-moss);border-radius:5px}
 #home .paths-v149 button :is(strong,small){grid-column:1;margin:0;display:block;line-height:1.28;overflow-wrap:anywhere;-webkit-hyphens:manual;hyphens:manual}
 #home .paths-v149 button strong{font-size:16px;font-weight:750;letter-spacing:-.025em}
 #home .paths-v149 button small{font-size:13px;font-weight:600}

@@ -18,7 +18,7 @@
 /* В карточке желания главная кнопка идёт первой и во всю ширину, остальные — в ряд под ней. */
 #modal .request-actions-v49{display:flex;flex-wrap:wrap;gap:8px}
 #modal .request-actions-v49>[data-main-action-v51]{order:-1;flex:1 1 100%;min-height:52px}
-#modal .request-actions-v49:has(>[data-main-action-v51])>.btn:not([data-main-action-v51]){flex:1 1 0!important;width:auto!important;min-width:0;min-height:44px;padding-inline:8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal .request-actions-v49:has(>[data-main-action-v51])>.btn:not([data-main-action-v51]){min-width:0;min-height:44px;padding-inline:8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #modal form[onsubmit^="sendOffer"]>button[type="submit"]{bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 0 0 10px var(--milk-2),0 24px 0 10px var(--milk-2)}
 @media(min-width:760px){
   #modal .wizard-actions-v59,#modal .request-actions-v49{margin-inline:-24px;padding-inline:24px}

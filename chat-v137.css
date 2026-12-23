@@ -24,7 +24,6 @@
 .chat-modal .attachment-preview-v54 span{font-size:var(--fs-13);line-height:1.4;min-width:0;overflow-wrap:anywhere}
 .chat-modal .attachment-preview-v54 button{min-width:44px;min-height:44px;margin:0;font-size:22px;text-decoration:none}
 .chat-network-v137{margin:0;padding:6px 8px;border-radius:var(--g-radius-sm,10px);background:#fff2db;color:#694b14;font-size:var(--fs-13);line-height:1.4}
-.chat-network-v137[hidden]{display:none}
 .chat-modal .chat-retry-v137{min-height:44px;align-self:flex-start;order:20}
 .chat-modal .voice-panel-v55,.chat-modal .reply-draft-v54,.chat-modal .attachment-preview-v54{flex:none}
 .chat-modal .chat-composer>.upload-tray-v127{flex:0 0 auto}

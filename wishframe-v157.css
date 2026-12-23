@@ -10,8 +10,6 @@
 .wf-btn-v157[aria-expanded="true"] .wf-chev-v157{transform:rotate(180deg)}
 .wf-v157>.wf-panel-v157{margin-top:12px}
 .wf-btn-v157:focus-visible,.wf-pause-v157:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
-
-.wf-panel-v157[hidden]{display:none!important}
 .wf-panel-v157{min-width:0;max-width:100%;scroll-margin-top:84px;scroll-margin-bottom:calc(var(--dock-h,68px) + 40px)}
 .wf-card-v157{position:relative;display:grid;gap:8px;min-width:0;padding:16px 16px 12px;border-radius:var(--g-radius-lg,20px);background:linear-gradient(180deg,var(--g-milk),var(--g-bg));border:1px solid rgba(31,51,39,.08);color:var(--g-ink);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 30px 60px -40px rgba(31,51,39,.35);overflow:hidden;isolation:isolate;animation:wf-in-v157 .35s cubic-bezier(.22,.8,.24,1)}
 @keyframes wf-in-v157{from{opacity:0;transform:translateY(-6px)}}
@@ -41,7 +39,6 @@
 .wf-pause-v157{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:var(--g-radius-md,14px);border:1px solid rgba(31,51,39,.16);background:var(--g-paper);color:var(--g-ink);font:inherit;font-size:13px;font-weight:750;cursor:pointer;touch-action:manipulation}
 .wf-pause-v157 svg{width:16px;height:16px;fill:currentColor}
 .wf-pause-v157[data-state="playing"] .wf-ic-v157,.wf-pause-v157[data-state="paused"] .wf-ip-v157{display:none}
-.wf-pause-v157[hidden]{display:none}
 .wf-card-v157.still .wf-cap-v157{display:none}
 
 /* Сцена «Рамка желания»: только transform и opacity, один SVG. */
@@ -88,4 +85,3 @@
 @media(prefers-reduced-motion:reduce){.wf-card-v157{animation:none}.wf-chev-v157,.wf-tag-v157 em{transition:none}}
 /* CL2-FIX-05: нижний лист на телефоне — в отложенных стилях wishframe-sheet-v157.css; здесь только то, что должно быть скрыто сразу. */
 .wf-sheetbar-v157,.wf-try-v157{display:none}
-.wf-shade-v157[hidden]{display:none}

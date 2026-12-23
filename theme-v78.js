@@ -8,7 +8,7 @@
   const read = () => { const choice = stored(); return choice ? choice === 'dark' : !!system?.matches; };
   const meta = document.querySelector('meta[name="theme-color"]'), light = meta?.content || '#f4f1e8';
   const button = document.createElement('button');
-  button.type = 'button'; button.id = 'themeToggleV78'; button.className = 'btn ghost'; button.style.padding = '8px 10px';
+  button.type = 'button'; button.id = 'themeToggleV78'; button.className = 'btn ghost';
   const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/></svg>';
   const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400l1.400-1.400M17 7l1.400-1.400"/></svg>';
   function apply(dark) {

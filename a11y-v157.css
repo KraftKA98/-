@@ -3,7 +3,7 @@
 .skip-v157:focus,.skip-v157:focus-visible{top:12px;outline:2px solid var(--g-surface);outline-offset:2px}
 #main:focus{outline:none}
 :where(a,button,summary,select,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--g-green);outline-offset:2px}
-:where(.btn,.tab,.chip-btn,.icon-btn,nav.bottom button,nav.bottom a){min-height:44px}
+:where(.btn,.tab,nav.bottom button,nav.bottom a){min-height:44px}
 @media (prefers-reduced-motion:reduce){.skip-v157{transition:none}}
 /* CL2-UX-03: итог после отправки предложения */
 .offer-sent-v157{border:1px solid var(--g-line);background:var(--g-milk);margin:0 0 12px}
@@ -24,7 +24,7 @@
 /* CL2-DES-12: значки разделов главной — один стиль: фон var(--g-soft), линия var(--g-green); подписи не рвутся посреди слова */
 #home .home-paths-v32 .home-path-v32 .home-line-v56,#home .paths-v149 .corp-highlight .home-line-v56{color:var(--g-green);background:var(--g-soft);box-shadow:0 0 0 4px var(--g-soft);border-radius:var(--g-radius-sm,10px)}
 #home .home-path-v32 strong{text-wrap:balance;hyphens:none;overflow-wrap:normal}
-@media(min-width:900px){#home .chips,.chip-row,.quick-chips-v157{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}}
+@media(min-width:900px){#home .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}}
 :where(a.mini-link,.switch,.toggle,[role=switch]){min-height:44px;display:inline-flex;align-items:center}
 /* CL2-DES-14: значок состояния из рамки логотипа */
 .status-mark-v157{flex:none;width:20px;height:20px;vertical-align:-5px;margin-right:6px}

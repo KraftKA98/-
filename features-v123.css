@@ -3,7 +3,6 @@
 
 /* --- Помощь по сделке: блок в карточке сделки --- */
 .deal-help-v123{margin:12px 0;padding:10px 12px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:#f3f8f3;min-width:0;line-height:1.4;overflow-wrap:anywhere}
-.deal-help-v123[hidden]{display:none}
 .deal-help-v123 p{margin:4px 0 0}
 .deal-help-v123 .btn{margin-top:8px;min-height:44px;white-space:normal}
 .deal-help-v123 .chip{vertical-align:baseline}
@@ -18,7 +17,6 @@
 .help-form-v123 textarea.field{resize:vertical;min-height:120px;line-height:1.4}
 .help-form-v123 .btn{min-height:47px;margin-top:8px;white-space:normal}
 .help-form-v123 .notice{margin:10px 0}
-.help-form-v123 .notice[hidden]{display:none}
 .help-ticket-v123{overflow-wrap:anywhere}
 .help-ticket-v123 .row{flex-wrap:wrap}
 .help-ticket-v123 p{margin:6px 0 0}
@@ -36,7 +34,6 @@
 
 /* --- Текст голосового сообщения: свой блок под проигрывателем, сам проигрыватель не трогаем --- */
 .voice-text-v123{margin:2px 0;min-width:0;max-width:100%;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
-.voice-text-v123[hidden]{display:none}
 .voice-text-v123 .mini-link{min-height:44px;padding:8px 0;background:none;text-align:left;white-space:normal}
 .voice-text-v123 p{margin:4px 0 0}
 .voice-text-body-v123{margin:6px 0 0;padding:8px 10px;border-radius:var(--g-radius-sm,10px);background:var(--g-surface);border:1px solid #e8e9ef;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:40vh;overflow-y:auto}

@@ -10,11 +10,9 @@
 .unit-extras-v122{margin:4px 0;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);padding:0 12px;background:var(--g-surface)}
 .unit-extras-v122>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;font-weight:600;color:#34473d}
 .unit-extras-v122[open]{padding-bottom:8px}
-[data-unit-row-v122][hidden],[data-terms-row-v122][hidden]{display:none!important}
 
 /* ── Форма желания: единица бюджета ── */
 .unit-wish-v122{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0;min-width:0;flex:0 0 100%;width:100%}
-.unit-wish-v122[hidden]{display:none}
 .unit-wish-v122 .field{flex:1 1 150px;min-width:0;width:auto;min-height:44px}
 
 /* ── Подписи возле сумм ── */
@@ -50,14 +48,13 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .summary-block-v122 .mini-link,.summary-changed-v122 .mini-link,.summary-v122 .notice .mini-link,.deal-terms-v122 .mini-link,.summary-error-v122 .mini-link{min-height:44px;padding:8px 4px;font-size:14px}
 .summary-diff-v122{width:100%;margin:8px 0 2px;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.4;background:var(--g-surface);border-radius:var(--g-radius-sm,10px);overflow:hidden}
 .summary-diff-v122 caption{text-align:left;font-weight:750;padding:4px 0 6px;color:inherit}
-.summary-diff-v122 th,.summary-diff-v122 td{padding:6px 8px;border:1px solid #e3dcc5;text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word;color:#2a2a2a}
+.summary-diff-v122 th,.summary-diff-v122 td{padding:6px 8px;border:1px solid #e3dcc5;text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word;color:#2a2a2a;-webkit-hyphens:auto;hyphens:auto}
 .summary-diff-v122 thead th{font-size:var(--fs-14);color:#5b5b5b;background:#faf6e8}
 .summary-diff-v122 del{color:#7a1712;text-decoration:line-through;text-decoration-color:rgba(122,23,18,.5)}
 .summary-diff-v122 ins{color:#1d5b2c;text-decoration:none;font-weight:750}
 .summary-actions-v122{display:grid;gap:0;min-width:0}
 .summary-actions-v122 .btn{min-height:48px}
 .summary-error-v122{margin:8px 0;padding:10px 12px;border-radius:var(--g-radius-md,14px);background:var(--g-danger-soft);color:#7a1712;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
-.summary-error-v122[hidden]{display:none}
 .summary-v122 [aria-busy=true],.summary-actions-v122 [aria-busy=true],.terms-form-v122 [aria-busy=true]{opacity:.7;cursor:progress}
 .summary-actions-v122 .btn:disabled{opacity:.55;cursor:not-allowed}
 
@@ -93,4 +90,3 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
   .offer-brief-v59 .offer-quick-v51{grid-column:1;grid-row:auto;align-self:start;justify-self:start}
 }
 /* v129: длинные слова в узких ячейках таблицы «было → стало» переносятся по слогам, а не рвутся посреди слова. */
-.summary-diff-v122 th,.summary-diff-v122 td{-webkit-hyphens:auto;hyphens:auto}

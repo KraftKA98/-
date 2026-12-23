@@ -61,8 +61,6 @@ p.empty+.why-v121{margin-top:12px}
 [data-offers-head-v121]:focus { outline: none; }
 
 /* Wish details: avoid repeating the same contact affordance below the status. */
-#modal:has(.next-step-v58 [data-state-action-v121^="chat:"]) .request-actions-v49 > button[onclick^="openBuyerChatV50("],
-#modal:has(.next-step-v58 [data-state-action-v121^="chat:"]) #requestOffers .detailed-offer:has(.offer-state-v121 [data-state-v121="offer_wait_buyer"]) .card-primary-v34:has(>button[onclick^="openChat("]){display:none!important}
 #modal:has(.next-step-v58 [data-state-action-v121^="chat:"]) .request-actions-v49{position:static;margin:8px 0;padding:0;background:none;box-shadow:none}
 #modal .auction-summary-v132>summary{display:flex;gap:12px;align-items:center;justify-content:space-between;cursor:pointer;font-weight:750}
 #modal .auction-summary-v132>summary>span::before{content:"▸";margin-inline-end:7px}

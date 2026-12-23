@@ -1,7 +1,6 @@
 /* Гимми 114 — вкладка «По телефону» в окне входа */
 .auth-tabs-v114 button{font-size:14px;padding:0 6px;line-height:1.15}
 @media (max-width:380px){.auth-tabs-v114 button{font-size:13px;padding:0 3px}}
-form.auth-form-v65[data-phone-v114="on"]>:not(.auth-tabs-v77):not(.phone-pane-v114){display:none!important}
 .phone-pane-v114 .field{font-size:18px;letter-spacing:.02em}
 .phone-pane-v114 .phone-code-v114{font-size:22px;letter-spacing:.3em;text-align:center}
 .phone-error-v114{margin:0 0 12px;padding:10px 12px;border-radius:var(--g-radius-md,14px);background:var(--g-danger-soft);color:#8c2f26;font-size:14px;line-height:1.4}

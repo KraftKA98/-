@@ -3,7 +3,6 @@
 
 /* ── Панель вложений в форме сообщения ── */
 .chat-composer > .upload-tray-v127{flex:1 1 100%;width:100%;min-width:0;display:grid;gap:6px;margin:0}
-.upload-tray-v127 [hidden]{display:none}
 .upload-list-v127{list-style:none;margin:0;padding:0;display:grid;gap:6px;min-width:0}
 .upload-item-v127{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px;align-items:start;min-width:0;padding:8px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-milk);color:#1f2a22;font-size:14px;line-height:1.35}
 .upload-item-v127:focus{outline:none}

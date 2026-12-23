@@ -66,8 +66,6 @@
 .meet-numbers-v101 strong{display:block;font-size:22px;line-height:1.1;letter-spacing:-.03em;color:var(--graphite)}
 .meet-numbers-v101 span{display:block;margin-top:3px;font-size:var(--fs-13);line-height:1.3;color:#566355}
 .meet-detail-v101 .notice{padding:12px 14px;font-size:14px;line-height:1.45}
-.meet-ok-v101{background:var(--g-moss)!important;border-color:#c9d8bb!important;color:var(--g-green)!important}
-.meet-alert-v101{background:#f6e7e1!important;border-color:#e7cdc3!important;color:#7a4335!important}
 .meet-terms-v101,.meet-offers-v101,.meet-manage-v101{padding:14px;border:1px solid rgba(27,34,29,.08);border-radius:var(--g-radius-lg,20px);background:var(--paper)}
 .meet-terms-v101 dl{display:grid;gap:8px;margin:0 0 8px}
 .meet-terms-v101 dl>div{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px}
@@ -81,7 +79,7 @@
 .meet-mine-v101{padding:10px 12px;border-radius:var(--g-radius-md,14px);background:#dfead2;color:var(--g-green-2);font-size:14px;font-weight:600;line-height:1.4}
 .meet-mine-v101.is-alert{background:var(--g-warn-bg);color:var(--g-warn-ink)}
 .meet-hint-v101{text-align:center}
-.meet-undo-v101,.meet-share-v101{align-self:center}
+.meet-share-v101{align-self:center}
 .meet-offer-v101{padding:12px 0;border-top:1px solid rgba(27,34,29,.08);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 .meet-offer-v101:first-of-type{border-top:0;padding-top:0}
 .meet-offer-v101:last-child{padding-bottom:0}
@@ -134,14 +132,13 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 .meet-rules-v101 ul{margin:0 0 8px;padding-left:20px}
 .meet-rules-v101 p{margin:0 0 8px}
 .meet-rules-v101 p:last-child{margin:0}
-.meet-rules-v101 a{color:var(--forest);font-weight:600}
+.meet-rules-v101 a{color:var(--forest);font-weight:600;display:inline-block;padding:9px 0}
 .meet-test-v101{padding:10px 12px;border-radius:var(--g-radius-md,14px);border:2px dashed #b98a1e;background:#fff7dc;color:#5a4410;font-size:14px;line-height:1.45}
 .meet-timer-v101{text-align:center;font-size:14px}
 .meet-timer-v101 strong{font-variant-numeric:tabular-nums}
 .meet-refund-v101{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:var(--g-radius-md,14px);background:var(--g-warn-bg);color:var(--g-warn-ink);font-size:14px;line-height:1.45}
 .meet-refund-v101 p{margin:0}
 .btn.meet-testbtn-v101{border:2px dashed #b98a1e;background:#fff7dc;color:#5a4410;box-shadow:none}
-.meet-rules-v101 a{display:inline-block;padding:9px 0}
 
 /* 105 — этапы, краткие условия у кнопки, подсказка про день, закрытые встречи */
 .meet-stages-v101{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}

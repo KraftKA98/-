@@ -3,7 +3,6 @@
 
 /* ── v136: compact controls, with device-storage details available on demand. ── */
 .voice-tools-v124{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;max-width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font-size:13px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
-.voice-tools-v124 [hidden]{display:none}
 .voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]{flex:none;min-width:44px;min-height:44px;margin:0;padding:6px 8px;border:1px solid var(--g-line);border-radius:var(--g-radius-sm,10px);background:#f3f8f3;color:var(--g-green-2);font:inherit;font-weight:750;text-decoration:none;cursor:pointer}
 .voice-tools-v124.voice-tools-v124 button.voice-speed-v124[data-voice-act-v124]:focus-visible,.voice-tools-v124.voice-tools-v124 .btn.voice-go-v124:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px}
 .voice-actions-v124{display:contents}
@@ -16,14 +15,12 @@
 .voice-info-v136>summary{display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;padding:0;border-radius:var(--g-radius-sm,10px);list-style:none;cursor:pointer;color:inherit;font-size:18px}
 .voice-info-v136>summary::-webkit-details-marker{display:none}
 .voice-info-v136>summary:focus-visible{outline:3px solid #1b7f8c;outline-offset:2px}
-.voice-info-v136[open]>summary{background:#ffffff22}
+.voice-info-v136[open]>summary{background:#ffffff22;grid-column:2;grid-row:1}
 .voice-info-v136[open]{display:grid;grid-template-columns:minmax(0,1fr) 44px;flex:1 1 100%;gap:6px}
-.voice-info-v136[open]>summary{grid-column:2;grid-row:1}
 .voice-tools-v124.voice-tools-v124 .voice-hint-v124{grid-column:1;grid-row:1;min-width:0;margin:0;padding:10px;border:1px solid var(--g-line);border-radius:var(--g-radius-sm,10px);background:#f3f8f3;color:#33473a;font-size:var(--fs-14)}
 
 /* ── «Предложение обновлено»: отметка и раскрываемое «Было → Стало» ── */
 .upd-v124{margin:10px 0;min-width:0;max-width:100%;line-height:1.4;overflow-wrap:anywhere}
-.upd-v124[hidden],.upd-v124 [hidden]{display:none}
 .upd-head-v124{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;min-width:0}
 .upd-chip-v124{display:inline-block;padding:5px 10px;border:1px solid var(--g-warn-line);border-radius:var(--g-radius-lg,20px);background:#fff1d6;color:#6b4300;font-size:var(--fs-13);font-weight:750;line-height:1.25;white-space:normal}
 .upd-when-v124{color:#5d6b5f;font-size:13px}

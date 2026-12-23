@@ -64,7 +64,6 @@
     margin:8px 8px 0;border-radius:var(--g-radius-sm,10px);overflow:hidden;
   }
   /* Карточка-строка каталога: скругление как у остальных карточек рамки */
-  #catalogRequests>.wcard-v152{border-radius:var(--g-radius-md,14px)}
   /* Страница своего желания на телефоне собрана по порядку (a11y-v157): путь — сразу над блоком статуса */
   @media (max-width:1179.98px){
     .modal.wish-owner-v158 .wish-side-v157>.g-steps{order:1}

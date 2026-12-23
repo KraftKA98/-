@@ -15,7 +15,6 @@
 
 .s-chips-v100{display:flex;gap:8px;margin:0 -16px 14px;padding:2px 16px 6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .s-chips-v100::-webkit-scrollbar{display:none}
-.s-chips-v100[hidden]{display:none}
 .s-chip-v100{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);color:#4d5b4c;font-size:14px;font-weight:600;transition:background var(--motion-base) var(--ease,ease),color var(--motion-base) var(--ease,ease)}
 .s-chip-v100 i{font-style:normal;font-size:13px;font-weight:750;color:var(--g-muted)}
 .s-chip-v100[aria-pressed="true"]{background:var(--forest);color:var(--g-surface)}
@@ -32,7 +31,6 @@
 .s-empty-v100{display:grid;gap:6px;padding:26px 20px;border-radius:var(--g-radius-lg,20px);border:1px dashed rgba(47,74,58,.3);text-align:center;color:var(--muted);font-size:14px}
 .s-empty-v100 b{color:var(--graphite);font-size:16px}
 .s-more-v100{margin-top:14px;min-height:46px;padding:0 4px;background:none;color:var(--forest);font-size:16px;font-weight:750;text-decoration:underline;text-decoration-color:rgba(47,74,58,.3);text-underline-offset:5px}
-.s-more-v100[hidden]{display:none}
 
 .s-steps-v100{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:step-v100}
 .s-steps-v100 li{counter-increment:step-v100;display:grid;grid-template-columns:44px 1fr;gap:4px 14px;padding:18px;border-radius:var(--g-radius-lg,20px);background:var(--mist,#eef1e6)}
@@ -77,7 +75,6 @@
 .seller-type-v101 label:has(input:checked){border-color:var(--forest,#2f4a3a);background:var(--mist,#eef1e6)}
 .seller-type-v101 label:focus-within{outline:3px solid rgba(72,112,90,.45);outline-offset:2px}
 .seller-form-v101 .seller-error-v101{margin:0 0 10px;padding:10px 12px;border-radius:var(--g-radius-md,14px);background:var(--g-danger-soft);color:#8a2f1f}
-.seller-form-v101 .seller-error-v101[hidden]{display:none}
 .seller-form-v101 .btn+.btn{margin-top:8px}
 @media(min-width:560px){.seller-type-v101{grid-template-columns:1fr 1fr}}
 

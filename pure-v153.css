@@ -5,7 +5,7 @@
  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;
  --card-radius:20px;--button-radius:14px;--lift:0 4px 18px #142f2609;
  --green:var(--pine);--muted:var(--secondary);--bg:var(--paper);--text:var(--ink)
-}
+;--ui-font:Manrope,system-ui,sans-serif;--title-size:clamp(22px,2.4vw,32px);--fast:180ms;--ease:cubic-bezier(.2,.7,.2,1);--touch:44px}
 body .page :is(.card,.detailed-offer),#modal .card,.panel153{
  background:var(--surface);border:1px solid var(--line);border-radius:var(--card-radius);box-shadow:var(--lift);color:var(--ink)
 }
@@ -64,7 +64,6 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 .detailed-offer .offer-info-v34 summary{padding-block:10px}
 
 /* Shared controls for the workspace, role selector and owner dashboard */
-:root{--ui-font:Manrope,system-ui,sans-serif;--title-size:clamp(22px,2.4vw,32px);--fast:180ms;--ease:cubic-bezier(.2,.7,.2,1);--touch:44px}
 .switch154{display:flex;gap:var(--s1);padding:var(--s1);border-radius:var(--button-radius);background:var(--mist);margin-block:var(--s3)}
 .switch154 .btn{flex:1;min-width:0;font:750 14px var(--ui-font);padding-inline:6px}
 .app .switch154 button[aria-pressed=true],#workNav .switch154 button[aria-pressed=true]{background:var(--pine);color:white}
@@ -110,8 +109,7 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 @media(max-width:640px){
  #owner>.row.between h2{width:100%;margin:0 0 6px}
  #owner>.row.between button{flex:1 1 120px}
-}
-.alt-v117 .actions153[hidden]{display:none}.alt-v117 .actions153 button{min-height:var(--touch)}
+}.alt-v117 .actions153 button{min-height:var(--touch)}
 #modal .passport154 .actions153{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr));gap:8px}
 #modal .passport154 .actions153 button{padding-inline:8px;word-break:normal;overflow-wrap:normal}
 #modal .passport154 .actions153 button[data-work=watch]{grid-column:1/-1}

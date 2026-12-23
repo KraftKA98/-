@@ -56,7 +56,7 @@
 .dm-price-v151{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px}
 .dm-price-v151 b{font-size:22px;font-weight:750;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .dm-price-v151 span{font-size:13px;color:var(--muted)}
-.dm-saved-v151{padding:4px 10px;border-radius:var(--g-radius-pill,999px);background:var(--forest);color:var(--g-paper) !important;font-weight:750}
+.dm-saved-v151{padding:4px 10px;border-radius:var(--g-radius-pill,999px);background:var(--forest);font-weight:750}
 .dm-cat-v151{margin-left:auto}
 .dm-note-v151{margin:8px 0 0;font-size:var(--fs-14);line-height:1.4}
 .dm-note-v151.muted{color:var(--muted)}

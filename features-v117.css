@@ -14,7 +14,6 @@
 .alt-chip-v117 input:checked+span{background:var(--g-green-2);border-color:var(--g-green-2);color:var(--g-surface)}
 .alt-chip-v117 input:focus-visible+span{outline:2px solid var(--g-green-2);outline-offset:2px}
 .alt-note-v117,.alt-diff-v117{display:block;margin-top:10px}
-.alt-note-v117[hidden],.alt-diff-v117[hidden]{display:none}
 .alt-offer-check-v117{display:flex;gap:8px;align-items:flex-start;line-height:1.35}
 .alt-view-v117{margin:12px 0;padding:12px;border:1px solid #dfe4d6;border-radius:var(--g-radius-md,14px);background:var(--g-paper);min-width:0}
 .alt-view-v117 .alt-chips-v117{margin-top:8px}
@@ -37,7 +36,6 @@
 .close-reason-v117 input{flex:none;width:18px;height:18px;margin:0}
 .close-reason-v117:has(input:checked){border-color:var(--g-green-2);background:var(--g-mist)}
 .close-comment-v117{display:block}
-.close-comment-v117[hidden],.close-hint-v117[hidden]{display:none}
 .close-hint-v117 .notice{margin:0 0 8px}
 .close-view-v117{margin:12px 0;padding:12px;border:1px solid #dfe4d6;border-radius:var(--g-radius-md,14px);background:var(--g-paper);min-width:0}
 .close-view-v117 p{margin:6px 0 8px;line-height:1.4;overflow-wrap:anywhere}
