@@ -83,8 +83,9 @@ async function flow(browser, mode) {
   check(`${tag}: на карточке желания в «Моих делах» отметки нет — предложения новые, а не изменённые`, !await a.locator(wishBox(wish)).count());
   check(`${tag}: загрузка «Моих дел» просмотром не считается`, seen(buyer, o1) === 0 && seen(buyer, o2) === 0);
   await openWish(a, wish);
-  check(`${tag}: в списке предложений отметок нет`, !await shown(a, mark(o1)) && !await shown(a, mark(o2)));
+  // Замер — до shown(): она открывает карточку продавца, и та на самом деле появляется на экране.
   const before = [seen(buyer, o1), seen(buyer, o2)];
+  check(`${tag}: в списке предложений отметок нет`, !await shown(a, mark(o1)) && !await shown(a, mark(o2)));
   await toView(a, card(o1) + ' .offer-brief-v59'); await toView(a, card(o2) + ' .offer-brief-v59');
   check(`${tag}: пока карточки не были на экране, просмотр не записан; после показа — записана версия 1`, (desktop || before.every(x => x === 0)) && await until(() => seen(buyer, o1) === 1 && seen(buyer, o2) === 1), { before, after: [seen(buyer, o1), seen(buyer, o2)] });
   await closeAll(a);
