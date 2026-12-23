@@ -1,17 +1,17 @@
 {
   "comment": "Архитектурный бюджет (CL2-DEV-10): значения могут только уменьшаться. Обновлять: node scripts/ci/arch-budget-v157.mjs --write",
-  "globalWrappers": 191,
+  "globalWrappers": 190,
   "showRequestLayers": 0,
   "coreOverrides": 0,
   "observersOnDocument": 0,
   "setIntervals": 38,
   "emptyCatches": 243,
-  "inlineHandlers": 793,
+  "inlineHandlers": 778,
   "escInHandlers": 0,
   "important": 20,
   "cssFiles": 8,
   "orphanModules": 0,
-  "globalFunctions": 1151,
+  "globalFunctions": 1147,
   "orphanCss": 0,
   "emptyPromiseCatch": 70,
   "consoleWarn": 20,
@@ -23,7 +23,7 @@
   "fontSizeFractional": 0,
   "inlineFontSize": 0,
   "versionedRpc": 163,
-  "longLines": 333,
+  "longLines": 331,
   "radiusOffScale": 0,
-  "emojiInTemplates": 235
+  "emojiInTemplates": 232
 }

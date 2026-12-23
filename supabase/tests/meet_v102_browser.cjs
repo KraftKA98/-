@@ -743,7 +743,6 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('следующие встречи повторно не уведомляют; чужие подписки не тронуты', notices('p3') === '1' && subs('p4') === '2');
     await waiter.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); return openNotifications(); });
     await waiter.waitForTimeout(1200);
-    if (!await waiter.locator('.overlay.show [data-meet-notice-v101]').count()) { await waiter.evaluate(() => setNoticeTabV36(noticeTabV36 === 'reply' ? 'other' : 'reply')); await waiter.waitForTimeout(400); }
     const noticeText = await modalText(waiter);
     check('уведомление в общем списке уведомлений ГИММИ, с кнопкой «Открыть встречу»', /Идём вместе: новый сбор/.test(noticeText) && /Футбол в среду на новом поле/.test(noticeText) && await waiter.locator('.overlay.show [data-meet-notice-v101]').count() === 1, noticeText);
     await shot(waiter, 'm-32-next-notice');

@@ -1,6 +1,4 @@
-let noticeStampV36 = null,
-  noticeTabV36 = 'reply',
-  scrollSequenceV36 = 0;
+let scrollSequenceV36 = 0;
 const pageMemoryV36 = new Map();
 let pageRestoreObserverV36 = null;
 function resetClarityV36() {
@@ -8,8 +6,6 @@ function resetClarityV36() {
   pageRestoreObserverV36 = null;
   pageMemoryV36.clear();
   scrollSequenceV36++;
-  noticeStampV36 = null;
-  noticeTabV36 = 'reply';
 }
 function profilePartsV36(btn) {
   const t = document.createElement('template');
@@ -23,7 +19,7 @@ function compactProfileV30(btn) {
       g.querySelector('summary').dataset.profileGroup
     )
   );
-  return `<div class="profile-shortcuts">${btn('✅ Мои действия', 'openMyActionsV33()')}${btn('Поддержка', 'openSupportV30()')}${btn('🏪 Кабинет продавца', 'openSellerCabinetV36()')}${btn('⚙️ Настройки', 'openProfileSettingsV36()')}</div><details class="profile-more-v36"><summary>Покупки, общение и другие возможности</summary>${rest.map(g => g.outerHTML).join('')}</details>`;
+  return `<div class="profile-shortcuts">${btn('Поддержка', 'openSupportV30()')}${btn('🏪 Кабинет продавца', 'openSellerCabinetV36()')}${btn('⚙️ Настройки', 'openProfileSettingsV36()')}</div><details class="profile-more-v36"><summary>Покупки, общение и другие возможности</summary>${rest.map(g => g.outerHTML).join('')}</details>`;
 }
 function openSellerCabinetV36() {
   if (!requireAuth()) return;
@@ -191,10 +187,6 @@ function noticeGroupsV36(rows) {
 async function openNotificationsV36() {
   if (!requireAuth()) return;
   const stamp = accountStampV29();
-  if (stamp !== noticeStampV36) {
-    noticeStampV36 = stamp;
-    noticeTabV36 = 'reply';
-  }
   modal({
     title: '🔔 Уведомления',
     body: '<section id="noticePanelV36" data-workspace-private>Загружаем события…</section>'
@@ -203,38 +195,11 @@ async function openNotificationsV36() {
   try {
     await loadNotifications();
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
-    {
-      const groups = noticeGroupsV36(notifications);
-      if (noticeTabV36 === 'reply' && !groups.some(g => g.needs)) noticeTabV36 = 'other';
-      else if (noticeTabV36 === 'other' && groups.length && groups.every(g => g.needs)) noticeTabV36 = 'reply';
-    }
     renderNotificationsV36();
   } catch (e) {
     if (accountCurrentV29(stamp) && host.isConnected)
       host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" onclick="openNotifications()">Повторить</button>`;
   }
-}
-function setNoticeTabV36(tab) {
-  if (!['reply', 'other'].includes(tab)) return;
-  noticeTabV36 = tab;
-  renderNotificationsV36();
-}
-function renderNotificationsV36() {
-  const host = $('noticePanelV36');
-  if (!host) return;
-  const groups = noticeGroupsV36(notifications),
-    reply = groups.filter(g => g.needs),
-    other = groups.filter(g => !g.needs);
-  const shown = noticeTabV36 === 'reply' ? reply : other;
-  host.innerHTML = `<div class="notice-tabs-v36" role="group" aria-label="Тип уведомлений"><button class="btn ${noticeTabV36 === 'reply' ? '' : 'ghost'}" onclick="setNoticeTabV36('reply')" aria-pressed="${noticeTabV36 === 'reply'}">Нужен ответ (${reply.length})</button><button class="btn ${noticeTabV36 === 'other' ? '' : 'ghost'}" onclick="setNoticeTabV36('other')" aria-pressed="${noticeTabV36 === 'other'}">Остальные (${other.length})</button></div><p class="small muted">В первой вкладке — непрочитанные вопросы, сообщения, предложения и события, требующие проверки. События одного желания собраны вместе. Показаны последние 50 событий.</p><button class="btn ghost block" onclick="markAllRead()">Отметить всё прочитанным</button><div id="notificationsList">${
-    shown
-      .map(g => {
-        const r = requests.find(r => r.id === g.rid),
-          title = r?.title || g.rows[0].title;
-        return `<details class="notice-group-v36" ${g.rows.length === 1 ? 'open' : ''}><summary>${esc(title)} <span class="chip">${gimmiCore.plural(g.rows.length, 'событие', 'события', 'событий')}</span></summary>${g.rows.map(n => `<article class="card notif ${n.read_at ? 'read' : ''}"><b>${esc(n.title)}</b><p class="small muted">${esc(n.body)} · ${esc(new Date(n.created_at).toLocaleString('ru-RU'))}</p>${notificationActionMarkup(n)}</article>`).join('')}</details>`;
-      })
-      .join('') || '<p class="empty">В этом разделе событий нет.</p>'
-  }</div><button class="btn ghost block" onclick="openSavedSearches()">${uiIcon('bookmark')}Сохранённые поиски</button><p class="small muted">Уведомления обновляются внутри сайта. Это не push-уведомления.</p>`;
 }
 function rememberPageV36(page) {
   if (!$(page)?.classList.contains('active') || $('overlay')?.classList.contains('show')) return;

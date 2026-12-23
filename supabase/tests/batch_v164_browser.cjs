@@ -85,7 +85,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     check('сбой общего запроса: вызовы повторяются по одному, карточка полная', Math.abs(broken - card.text) < 40, { broken, card: card.text });
     await st.ctx.close();
 
-    /* ---------- публикация желания (164.3.82): только что записанное не перечитывается, мелкие подписи уходят вместе ---------- */
+    /* ---------- публикация желания (164.3.82–83): только что записанное не перечитывается, мелкие подписи уходят вместе ---------- */
     st = await S.openBrowser(browser, { origin, startAs: buyer, desktop: true });
     const net = []; st.ctx.on('request', r => { const m = r.url().match(/\/rest\/v1\/(.+)$/); if (m && r.method() !== 'OPTIONS') net.push(r.method() + ' ' + decodeURIComponent(m[1])); });
     p = await st.open(); await S.settle(p, 12000, 1200);
@@ -101,7 +101,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     await p.waitForSelector('#modal [data-published-v158]', { timeout: 15000 }); await S.settle(p, 9000, 1500);
     const sent = net.slice(from); console.log('  публикация желания, запросов: ' + sent.length);
     check('желание опубликовано один раз', S.admin(`select count(*) from public.requests where buyer_id=${q(buyer.id)} and title=${q(title)}`) === '1', sent);
-    check('публикация желания: не больше 18 запросов', sent.length <= 18, sent);
+    check('публикация желания: не больше 13 запросов', sent.length <= 13, sent);
     check('после публикации нет чтений того, что уже известно', !sent.some(x => /select=(is_hidden|id,alt_options|id,is_alternative)/.test(x)), sent.filter(x => x.startsWith('GET')));
     check('охват и просмотры видны, ошибок страницы нет', await p.waitForSelector('#modal [data-reach-v164]', { timeout: 6000 }).then(() => true, () => false) && !st.pageErrors.length, st.pageErrors);
     await st.ctx.close();

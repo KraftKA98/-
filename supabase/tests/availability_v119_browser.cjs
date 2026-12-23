@@ -135,7 +135,6 @@ async function flow(browser, mode) {
   check(`${tag}: продавец видит своё предложение с ответом покупателя и действиями`, /Покупатель готов ждать/.test(text) && /Это не выбор продавца/.test(text) && await b.locator(blk + ' [data-avail-act=edit]').isVisible() && await b.locator(blk + ' [data-avail-act=arrived]').isVisible() && !await b.locator(blk + ' [data-avail-act=wait]').count(), text);
   await shotOf(b, blk, pre + '-04-seller-card');
   await b.evaluate(() => { closeModal(); return openNotifications(); }); await b.waitForTimeout(1600);
-  for (const tab of await b.locator(M + ' .notice-tabs-v36 button').all()) { if (await b.locator(M + ' [onclick*="gimiAvailOpenV119"]').count()) break; await tab.click(); await b.waitForTimeout(400); }
   await b.evaluate(() => document.querySelectorAll('#modal details').forEach(d => { d.open = true; }));
   check(`${tag}: уведомление продавцу об ответе ведёт к предложению`, await b.locator(M + ' [onclick*="gimiAvailOpenV119"]').count() === 1 && /Открыть предложение/.test(await blockText(b, M + ' [onclick*="gimiAvailOpenV119"]')), (await modalText(b)).slice(0, 400));
   await press(b, M + ' [onclick*="gimiAvailOpenV119"]', 2800);
@@ -169,7 +168,6 @@ async function flow(browser, mode) {
   console.log('  — покупатель: срок изменился после «Готов ждать»');
   await reload(a);
   await a.evaluate(() => openNotifications()); await a.waitForTimeout(1600);
-  for (const tab of await a.locator(M + ' .notice-tabs-v36 button').all()) { if (await a.locator(M + ' [onclick*="gimiAvailOpenV119"]').count()) break; await tab.click(); await a.waitForTimeout(400); }
   await a.evaluate(() => document.querySelectorAll('#modal details').forEach(d => { d.open = true; }));
   const noteText = await modalText(a);
   check(`${tag}: покупатель получил одно уведомление об изменении срока с прежним и новым значением`, await a.locator(M + ' [onclick*="gimiAvailOpenV119"]').count() === 1 && /Продавец изменил срок поступления/.test(noteText) && noteText.includes(ru(from2)), noteText.slice(0, 500));

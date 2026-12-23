@@ -207,9 +207,7 @@ async function dealsFlow(browser) {
   // уведомления
   await closeAll(p); await p.evaluate(() => openNotifications()); await p.waitForTimeout(2500);
   const notes = await p.evaluate(() => [...document.querySelectorAll('#notificationsList > details.notice-group-v36 > summary')].map(x => x.innerText.replace(/\s+/g, ' ').trim()));
-  await p.evaluate(() => setNoticeTabV36(noticeTabV36 === 'reply' ? 'other' : 'reply')); await p.waitForTimeout(700);
-  const notes2 = await p.evaluate(() => [...document.querySelectorAll('#notificationsList > details.notice-group-v36 > summary')].map(x => x.innerText.replace(/\s+/g, ' ').trim()));
-  const all = [...notes, ...notes2];
+  const all = notes; // 164.3.83: одна лента без вкладок
   check('уведомления: у группы событий желания тот же статус, что в карточке', all.some(t => t.includes('Roborock') && t.includes('Заказ готов к передаче')) && all.some(t => t.includes('приставка') && t.includes('Нужно согласовать доставку')), all);
   check('уведомления без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-notices');
   stepAs(buyer, A.deal, 'received'); await fresh(p); await fresh(sp); ob = await surfaces(p, A, 'buyer'); os = await surfaces(sp, A, 'seller');

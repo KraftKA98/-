@@ -421,8 +421,7 @@ async function flow(browser, mode) {
     const as = await open({ startAs: a }), authorPage = await as.open(''); await ready(authorPage);
     const unread = num(`select count(*) from public.notifications where recipient_id = ${q(a.id)} and title like 'Идеи для ГИММИ%' and read_at is null`);
     await authorPage.evaluate(() => openNotifications()); await authorPage.waitForSelector('#noticePanelV36 #notificationsList', { timeout: 15000 }).catch(() => {}); await authorPage.waitForTimeout(600);
-    let button = authorPage.locator('#noticePanelV36 button', { hasText: 'Открыть идею' });
-    if (!await button.count()) { await authorPage.locator('#noticePanelV36 .notice-tabs-v36 button[aria-pressed=false]').click(); await authorPage.waitForTimeout(400); button = authorPage.locator('#noticePanelV36 button', { hasText: 'Открыть идею' }); }
+    const button = authorPage.locator('#noticePanelV36 button', { hasText: 'Открыть идею' });
     const noticeText = await modalText(authorPage);
     check(`${tag}: автор получил одно уведомление об идее с кнопкой «Открыть идею»`, unread === 1 && (await button.count()) === 1 && /Идеи для ГИММИ · идея снова опубликована/.test(noticeText), [unread, noticeText]);
     await layout(authorPage, `${tag}: уведомление об идее`, `${pre}-5-notice`);
