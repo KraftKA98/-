@@ -78,6 +78,9 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
       check('подтверждение удаления: пояснение в окне входа', /Сам вход ничего не удаляет/.test(await text(p, '#modal')));
       await p.click(M + '[data-delete-cancel-v133]');
       check('удаление отменяется из окна входа', await p.evaluate(() => !sessionStorage.getItem('gimi_delete_intent_v133') && !document.getElementById('overlay').classList.contains('show')));
+      // Другой способ входа подключается подписчиком и только когда настроен (VK ID сейчас выключен).
+      const vk = await p.evaluate(() => { const row = () => document.querySelectorAll('#modal .auth-new-v65, #modal .social-auth-v73 [data-social-v73="vk"]').length, id = HOCHU_CONFIG.vkAppId; openAuth(); const off = row(); HOCHU_CONFIG.vkAppId = '1'; openAuth(); const on = row(); HOCHU_CONFIG.vkAppId = id; closeModal(); return [off, on]; });
+      check('кнопка VK ID — только при настройке', vk.join() === '1,2', vk);
       // «Не помню пароль» и закрытие по Escape.
       await p.evaluate(() => openAuth()); await p.keyboard.press('Escape');
       check('Escape закрывает окно входа', await p.evaluate(() => !document.getElementById('overlay').classList.contains('show')));
