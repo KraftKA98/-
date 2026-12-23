@@ -64,3 +64,4 @@
 | «Ответ пришёл»: какие предложения своего желания уже видены, подсветка новых | `room-v161.js` (`arrivals`, `celebrate`), стили `.g-room-row.is-new`, `.g-room-new` | — | `arrive_v164_browser.cjs` |
 | «Поделиться → ГИММИ» (фото и подпись из меню телефона в форму желания) и снимки окна установки | `manifest.webmanifest`, `takeShare` в `sw.js`, `share-in-v164.js` (по требованию, `gimmiShareIn`), `scripts/manifest-shots-v164.cjs` | — | `share_v164_browser.cjs` |
 | Общие анимации `g-rise`, `g-fade`, `g-grow`, `g-pulse`, `g-beat`, `g-spin`, `g-slide` с параметрами (`--rise`, `--rise-scale`, `--pulse`…); новых `@keyframes` не заводим | `ui-kit-v159.css` | — | `skel_v164_test.mjs` |
+| Код кабинета — модули, нужные только вошедшему, одним файлом `account-v164.js`; гость его не скачивает | список `account` в `build.mjs`, `refreshV164.account()` в `stability-v29.js`, `gimmiCore.preload` | — | `account_code_v164_browser.cjs` |

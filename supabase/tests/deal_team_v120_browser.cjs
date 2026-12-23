@@ -1,11 +1,12 @@
 // ГИММИ v120 в браузере: ответственный сотрудник магазина по сделке.
 // Кнопками, на изолированном стенде (stand.cjs): телефон 390 и 320 пикселей, компьютер.
 // Роли: владелец магазина, ответственный сотрудник, неназначенный сотрудник, удалённый сотрудник, покупатель, посторонний, гость, частный продавец без команды.
-// Запуск: STAND_DB=gimi_v117 node supabase/tests/deal_team_v120_browser.cjs [папка для скриншотов]   (MODE=m|s|d, ONLY=1,2)
+// Запуск: STAND_DB=gimi_v117 node supabase/tests/deal_team_v120_browser.cjs [папка для скриншотов]   (MODE=m|s|d|all, ONLY=1,2)
+// 164.3.78 (аудит, п. 094): тексты сверены с сайтом, сценарий снова в CI — телефон 390 и откат; все три экрана: MODE=all (≈6 мин).
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const S = require('./stand.cjs'), { admin, q } = S;
-const PORT = 8150, BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
+const PORT = Number(process.env.PORT || 8150), BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
 const ONLY = (process.env.ONLY || '1,2').split(',');
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let passed = 0, failed = 0;
@@ -80,7 +81,7 @@ async function flow(browser, mode) {
   const O = await open(owner), o = await O.open();
   await openDeal(o, A.deal);
   let text = await blockText(o, blockOf(A.deal));
-  check(`${tag}: владелец видит в сделке блок «Ответственный сотрудник» и кнопку назначения`, /Ответственный сотрудник/.test(text) && /Сделку ведёте вы/.test(text) && /Назначить сотрудника/.test(text) && !/Снять ответственного/.test(text), text);
+  check(`${tag}: владелец видит в сделке блок «Ответственный сотрудник» и кнопку назначения`, /Ответственный сотрудник/.test(text) && /Сделку ведёшь ты/.test(text) && /Назначить сотрудника/.test(text) && !/Снять ответственного/.test(text), text);
   check(`${tag}: блок владельца помещается по ширине`, fitOk(await fits(o)), await fits(o));
   await shot(o, `${pre}-01-owner-block`, blockOf(A.deal));
   await press(o, blockOf(A.deal) + ' [data-team-act=assign]', 1200);
@@ -90,7 +91,7 @@ async function flow(browser, mode) {
   check(`${tag}: форма назначения помещается по ширине`, fitOk(await fits(o)), await fits(o));
   await shot(o, `${pre}-02-assign-form`);
   await press(o, `${M} [data-team-form-v120] [type=submit]`, 500);
-  check(`${tag}: без выбора сотрудника форма не отправляется и объясняет почему`, /Выберите сотрудника/.test(await blockText(o, `${M} [data-team-error-v120]`)) && active(A.deal) === '');
+  check(`${tag}: без выбора сотрудника форма не отправляется и объясняет почему`, /Выбери сотрудника/.test(await blockText(o, `${M} [data-team-error-v120]`)) && active(A.deal) === '');
   await o.selectOption(`${M} [data-team-form-v120] [name=employee]`, { label: nameA });
   await tasksOf(o, A.deal, ['chat', 'prepare']);
   let undo = await dropOnce(o, 'assign');
@@ -101,7 +102,7 @@ async function flow(browser, mode) {
   check(`${tag}: повтор после обрыва сохранил назначение: один ответственный с задачами «переписка» и «подготовка»`, active(A.deal) === `${anna.id}|chat,prepare` && count('gimi_v120_private.assignments', `deal_id = ${q(A.deal)}`) === 1, active(A.deal));
   text = await blockText(o, blockOf(A.deal));
   check(`${tag}: после сохранения владелец вернулся в окно сделки и видит, кто её ведёт`, text.includes(`Сделку ведёт ${nameA}`) && /переписка, подготовка/.test(text) && /Заменить или изменить задачи/.test(text) && /Снять ответственного/.test(text), text || await modalText(o));
-  check(`${tag}: сотрудник получил одно уведомление о назначении`, notices(anna, 'Вам назначена сделка') === 1);
+  check(`${tag}: сотрудник получил одно уведомление о назначении`, notices(anna, 'Тебе назначена сделка') === 1);
   const hist = await blockText(o, `${M} .deal-history-v36 [data-team-history-v120]`) || await o.evaluate(() => document.querySelector('.overlay.show .modal [data-team-history-v120]')?.textContent || '');
   check(`${tag}: передача видна в истории сделки с автором и временем`, hist.includes(`Назначен ответственный: ${nameA} (переписка, подготовка)`) && /Владелец магазина/.test(hist) && /\d{1,2} [а-я]+,? (в )?\d{2}:\d{2}/.test(hist), hist);
   await o.evaluate(() => { const d = document.querySelector('.overlay.show .modal .deal-history-v36'); if (d) d.open = true; });
@@ -129,7 +130,7 @@ async function flow(browser, mode) {
   const U = await open(buyer), u = await U.open();
   await openDeal(u, A.deal);
   text = await blockText(u, blockOf(A.deal));
-  check(`${tag}: покупатель видит «Ваш заказ ведёт …» с рабочим именем, ролью, магазином и задачами`, text.includes(`Ваш заказ ведёт ${workA}`) && /[Мм]енеджер/.test(text) && text.includes(shopName) && /переписка, подготовка/.test(text), text || await modalText(u));
+  check(`${tag}: покупатель видит «Твой заказ ведёт …» с рабочим именем, ролью, магазином и задачами`, text.includes(`Твой заказ ведёт ${workA}`) && /[Мм]енеджер/.test(text) && text.includes(shopName) && /переписка, подготовка/.test(text), text || await modalText(u));
   check(`${tag}: у покупателя нет кнопок управления назначением, его собственные действия на месте`, await u.locator(`${M} [data-team-act]`).count() === 0 && await u.locator(`${M} #dealFlowPanel button[onclick*="updateDealFlow"]`).count() > 0);
   check(`${tag}: настоящее имя сотрудника покупателю не показывается, когда задано рабочее`, !(await modalText(u)).includes(nameA));
   check(`${tag}: блок покупателя помещается по ширине`, fitOk(await fits(u)), await fits(u));
@@ -140,8 +141,8 @@ async function flow(browser, mode) {
   console.log('  — ответственный сотрудник: уведомление, задачи, сделка');
   const E = await open(anna), e = await E.open();
   await e.evaluate(() => openNotifications()); await e.waitForTimeout(1800);
-  const noteCard = `${M} article:has-text("Вам назначена сделка")`;
-  check(`${tag}: у сотрудника в уведомлениях «Вам назначена сделка» с кнопкой «Открыть задачу»`, await e.locator(noteCard).count() === 1 && /Открыть задачу/.test(await e.locator(noteCard).first().innerText()), await modalText(e));
+  const noteCard = `${M} article:has-text("Тебе назначена сделка")`;
+  check(`${tag}: у сотрудника в уведомлениях «Тебе назначена сделка» с кнопкой «Открыть задачу»`, await e.locator(noteCard).count() === 1 && /Открыть задачу/.test(await e.locator(noteCard).first().innerText()), await modalText(e));
   await press(e, noteCard + ' button:has-text("Открыть задачу")', 2600);
   text = await modalText(e);
   check(`${tag}: уведомление ведёт в сделку магазина: товар, этап, покупатель, задачи`, await e.locator(`${M} [data-team-deal-v120]`).count() === 1 && text.includes(A.title) && text.includes('Тест ' + buyer.name) && /переписка, подготовка/.test(text) && text.includes(shopName), text);
@@ -149,7 +150,7 @@ async function flow(browser, mode) {
   check(`${tag}: до согласования условий отметок нет, есть объяснение; переписка доступна`, await e.locator(`${M} [data-team-step]`).count() === 0 && /Отметки появятся, когда покупатель и владелец магазина согласуют условия/.test(text) && await e.locator(`${M} [data-team-chat]`).count() === 1, text);
   check(`${tag}: окно сделки сотрудника помещается по ширине`, fitOk(await fits(e)), await fits(e));
   await shot(e, `${pre}-06-employee-deal`);
-  check(`${tag}: уведомление после открытия отмечено прочитанным`, count('public.notifications', `recipient_id = ${q(anna.id)} and title = 'Вам назначена сделка' and read_at is null`) === 0);
+  check(`${tag}: уведомление после открытия отмечено прочитанным`, count('public.notifications', `recipient_id = ${q(anna.id)} and title = 'Тебе назначена сделка' and read_at is null`) === 0);
   await e.evaluate(() => { closeModal(); openBusinessHub(); });
   await e.waitForSelector(`${M} [data-team-hub-v120]`, { timeout: 12000 }).catch(() => {});
   text = await blockText(e, `${M} [data-team-hub-v120]`);
@@ -162,11 +163,11 @@ async function flow(browser, mode) {
 
   console.log('  — переписка от имени магазина');
   await teamChat(e, 1800);
-  check(`${tag}: сотрудник открыл диалог сделки, указано, что он пишет от имени магазина`, await e.locator(`${M} [data-team-chat-v120]`).count() === 1 && (await modalText(e)).includes(`Вы пишете от имени магазина «${shopName}»`), await modalText(e));
+  check(`${tag}: сотрудник открыл диалог сделки, указано, что он пишет от имени магазина`, await e.locator(`${M} [data-team-chat-v120]`).count() === 1 && (await modalText(e)).includes(`Ты пишешь от имени магазина «${shopName}»`), await modalText(e));
   const msg1 = `Здравствуйте! Заказ собираем ${n}`, msg2 = `Будет готов завтра к обеду ${n}`;
   await e.fill(`${M} [data-team-chat-form] [name=body]`, msg1);
   await press(e, `${M} [data-team-chat-form] [type=submit]`, 2000);
-  check(`${tag}: сообщение сотрудника сохранено с настоящим автором и показано как «Вы»`, one(`select sender_id from public.messages where offer_id = ${q(A.offer)} and body = ${q(msg1)}`) === anna.id && (await blockText(e, `${M} [data-team-chat-list]`)).includes(msg1) && /Вы/.test(await blockText(e, `${M} [data-team-chat-list]`)) && await e.inputValue(`${M} [data-team-chat-form] [name=body]`) === '', await modalText(e));
+  check(`${tag}: сообщение сотрудника сохранено с настоящим автором и показано как «Ты»`, one(`select sender_id from public.messages where offer_id = ${q(A.offer)} and body = ${q(msg1)}`) === anna.id && (await blockText(e, `${M} [data-team-chat-list]`)).includes(msg1) && /Ты/.test(await blockText(e, `${M} [data-team-chat-list]`)) && await e.inputValue(`${M} [data-team-chat-form] [name=body]`) === '', await modalText(e));
   await e.fill(`${M} [data-team-chat-form] [name=body]`, msg2);
   undo = await loseAnswerOnce(e, E, 'chat_send');
   await press(e, `${M} [data-team-chat-form] [type=submit]`, 1500);
@@ -215,7 +216,7 @@ async function flow(browser, mode) {
   check(`${tag}: подтверждение (в том числе двойным нажатием) сохранило этап один раз`, stage(A.deal) === 'ready' && count('hochu_workspace_private.events', `deal_id = ${q(A.deal)} and stage = 'ready'`) === 1 && count('gimi_v120_private.history', `deal_id = ${q(A.deal)} and kind = 'prepared'`) === 1, stage(A.deal));
   check(`${tag}: покупатель и владелец получили по одному уведомлению об этапе`, notices(buyer, 'Магазин подготовил заказ') === buyerStage0 + 1 && notices(owner, 'Сотрудник обновил этап сделки') === 1);
   text = await modalText(e);
-  check(`${tag}: на следующем этапе у сотрудника без задачи «выдача» отметок нет`, await e.locator(`${M} [data-team-step]`).count() === 0 && /На этом этапе отметок для ваших задач нет/.test(text), text);
+  check(`${tag}: на следующем этапе у сотрудника без задачи «выдача» отметок нет`, await e.locator(`${M} [data-team-step]`).count() === 0 && /На этом этапе отметок для твоих задач нет/.test(text), text);
   check(`${tag}: напрямую через API сотрудник не может выполнить чужую задачу, согласовать условия, отменить или подтвердить получение`, ['shipped', 'agree', 'cancel', 'received', 'completed'].every(step => !!team(anna, 'step', { deal_id: A.deal, step, revision: 99 }).error) && !!stepAs(anna, A.deal, 'shipped').error && stage(A.deal) === 'ready');
 
   console.log('  — неназначенный сотрудник, посторонний, гость');
@@ -251,7 +252,7 @@ async function flow(browser, mode) {
   check(`${tag}: ответ о замене потерялся — форма показывает ошибку связи`, /Нет связи с сервером/.test(await blockText(o, `${M} [data-team-form-v120] [data-team-error-v120]`)), await modalText(o));
   await undo();
   await press(o, `${M} [data-team-form-v120] [type=submit]`, 2800);
-  check(`${tag}: повтор замены не создал лишних записей: один действующий ответственный, одна запись «заменён»`, active(A.deal) === `${boris.id}|chat,handout` && count('gimi_v120_private.history', `deal_id = ${q(A.deal)} and kind = 'replaced'`) === 1 && notices(boris, 'Вам назначена сделка') === 1, [active(A.deal), await modalText(o)]);
+  check(`${tag}: повтор замены не создал лишних записей: один действующий ответственный, одна запись «заменён»`, active(A.deal) === `${boris.id}|chat,handout` && count('gimi_v120_private.history', `deal_id = ${q(A.deal)} and kind = 'replaced'`) === 1 && notices(boris, 'Тебе назначена сделка') === 1, [active(A.deal), await modalText(o)]);
   text = await blockText(o, blockOf(A.deal));
   check(`${tag}: владелец видит нового ответственного`, text.includes(`Сделку ведёт ${nameB}`) && /переписка, выдача заказа/.test(text), text || await modalText(o));
   check(`${tag}: в истории: «Ответственный заменён: прежний → новый»`, (await o.evaluate(() => document.querySelector('.overlay.show .modal [data-team-history-v120]')?.textContent || '')).includes(`Ответственный заменён: ${workA} → ${nameB} (переписка, выдача заказа)`));
@@ -267,7 +268,7 @@ async function flow(browser, mode) {
   const gone = `${M} article:has-text("Назначение по сделке снято")`;
   check(`${tag}: прежний сотрудник получил уведомление о снятии — без кнопки перехода в закрытую сделку`, await e.locator(gone).count() === 1 && !/Открыть задачу|Открыть переписку/.test(await e.locator(gone).first().innerText()), await modalText(e));
   await reload(u); await openDeal(u, A.deal);
-  check(`${tag}: покупатель видит нового ответственного`, (await blockText(u, blockOf(A.deal))).includes(`Ваш заказ ведёт ${nameB}`), await blockText(u, blockOf(A.deal)));
+  check(`${tag}: покупатель видит нового ответственного`, (await blockText(u, blockOf(A.deal))).includes(`Твой заказ ведёт ${nameB}`), await blockText(u, blockOf(A.deal)));
 
   console.log('  — выдача новым ответственным, удаление из команды');
   await reload(b);
@@ -278,10 +279,10 @@ async function flow(browser, mode) {
   check(`${tag}: подтверждение получения остаётся только у покупателя`, !!team(boris, 'step', { deal_id: A.deal, step: 'received', revision: 99 }).error && !!stepAs(boris, A.deal, 'received').error && !!stepAs(owner, A.deal, 'received').error && stage(A.deal) === 'shipped');
   await teamChat(b, 1800);
   check(`${tag}: новый ответственный видит прежнюю переписку сделки`, (await blockText(b, `${M} [data-team-chat-list]`)).includes(msg1) && (await blockText(b, `${M} [data-team-chat-list]`)).includes(reply));
-  const back0 = notices(owner, 'Сделка вернулась к вам');
+  const back0 = notices(owner, 'Сделка вернулась к тебе');
   const removed = social(owner, 'team_remove', { shop_id: shop, user_id: boris.id });
   check('    (посев) владелец удалил сотрудника из команды', !removed?.error && one(`select status from hochu_social_private.team where shop_id = ${q(shop)} and user_id = ${q(boris.id)}`) === 'removed', removed);
-  check(`${tag}: после удаления из команды назначение завершено, владелец получил одно уведомление «Сделка вернулась к вам»`, active(A.deal) === '' && notices(owner, 'Сделка вернулась к вам') === back0 + 1 && one(`select end_reason from gimi_v120_private.assignments where deal_id = ${q(A.deal)} and employee_id = ${q(boris.id)}`) === 'left_team');
+  check(`${tag}: после удаления из команды назначение завершено, владелец получил одно уведомление «Сделка вернулась к тебе»`, active(A.deal) === '' && notices(owner, 'Сделка вернулась к тебе') === back0 + 1 && one(`select end_reason from gimi_v120_private.assignments where deal_id = ${q(A.deal)} and employee_id = ${q(boris.id)}`) === 'left_team');
   if (await b.locator(`${M} [data-team-chat-form]`).isVisible()) { await b.fill(`${M} [data-team-chat-form] [name=body]`, 'Сообщение после удаления').catch(() => {}); await b.locator(`${M} [data-team-chat-form] [type=submit]`).click({ timeout: 2500 }).catch(() => {}); }
   await b.waitForFunction(() => { const f = document.querySelector('.overlay.show .modal [data-team-chat-form]'); return !f || f.hidden; }, null, { timeout: 14000 }).catch(() => {});
   text = await modalText(b);
@@ -290,21 +291,21 @@ async function flow(browser, mode) {
   check(`${tag}: удалённый сотрудник через прямые запросы не читает сделку и переписку`, out.view !== 'ok' && out.list !== 'ok' && out.get !== 'ok' && out.messages === 0, out);
   await reload(o);
   await o.evaluate(() => openNotifications()); await o.waitForTimeout(1800);
-  const backCard = `${M} article:has-text("Сделка вернулась к вам")`;
-  check(`${tag}: у владельца уведомление «Сделка вернулась к вам» с переходом в сделку`, await o.locator(backCard).count() >= 1 && /Открыть сделку/.test(await o.locator(backCard).first().innerText()), await modalText(o));
+  const backCard = `${M} article:has-text("Сделка вернулась к тебе")`;
+  check(`${tag}: у владельца уведомление «Сделка вернулась к тебе» с переходом в сделку`, await o.locator(backCard).count() >= 1 && /Открыть сделку/.test(await o.locator(backCard).first().innerText()), await modalText(o));
   await press(o, backCard + ' button:has-text("Открыть сделку")', 2600);
   await o.waitForFunction(sel => { const el = document.querySelector(sel); return el && el.dataset.role !== undefined; }, blockOf(A.deal), { timeout: 9000 }).catch(() => {});
   text = await blockText(o, blockOf(A.deal));
-  check(`${tag}: уведомление открывает сделку: ответственного нет, сделку ведёт владелец`, /Сделку ведёте вы/.test(text) && /Назначить сотрудника/.test(text), text || await modalText(o));
+  check(`${tag}: уведомление открывает сделку: ответственного нет, сделку ведёт владелец`, /Сделку ведёшь ты/.test(text) && /Назначить сотрудника/.test(text), text || await modalText(o));
   check(`${tag}: в истории видно, что сделка вернулась владельцу`, /больше не в команде\. Сделка вернулась владельцу магазина/.test(await o.evaluate(() => document.querySelector('.overlay.show .modal [data-team-history-v120]')?.textContent || '')));
   await reload(u); await openDeal(u, A.deal);
-  check(`${tag}: у покупателя блок «Ваш заказ ведёт …» исчез, сделка работает как обычно`, await blockText(u, blockOf(A.deal)) === '' && await u.locator(`${M} #dealFlowPanel button[onclick*="updateDealFlow"]`).count() > 0);
+  check(`${tag}: у покупателя блок «Твой заказ ведёт …» исчез, сделка работает как обычно`, await blockText(u, blockOf(A.deal)) === '' && await u.locator(`${M} #dealFlowPanel button[onclick*="updateDealFlow"]`).count() > 0);
 
   console.log('  — снятие ответственного кнопкой, «Назад», смена аккаунта');
   await press(o, blockOf(A.deal) + ' [data-team-act=assign]', 1400);
   check(`${tag}: удалённого сотрудника больше нет среди кандидатов`, !(await o.locator(`${M} [data-team-form-v120] [name=employee] option`).allInnerTexts()).includes(nameB));
   await press(o, `${M} [data-team-form-v120] [data-team-back]`, 1800);
-  check(`${tag}: «Назад» из формы назначения возвращает в окно сделки`, await o.locator(`${M} #dealFlowPanel`).count() === 1 && await o.locator(`${M} [data-team-form-v120]`).count() === 0 && /Сделку ведёте вы/.test(await blockText(o, blockOf(A.deal))), await modalText(o));
+  check(`${tag}: «Назад» из формы назначения возвращает в окно сделки`, await o.locator(`${M} #dealFlowPanel`).count() === 1 && await o.locator(`${M} [data-team-form-v120]`).count() === 0 && /Сделку ведёшь ты/.test(await blockText(o, blockOf(A.deal))), await modalText(o));
   await press(o, blockOf(A.deal) + ' [data-team-act=assign]', 1400);
   await o.selectOption(`${M} [data-team-form-v120] [name=employee]`, { label: workA });
   await tasksOf(o, A.deal, []);
@@ -316,7 +317,7 @@ async function flow(browser, mode) {
   check(`${tag}: снятие ответственного просит подтверждение`, /Подтвердить: снять/.test(await blockText(o, blockOf(A.deal))) && active(A.deal) === `${anna.id}|`);
   await press(o, blockOf(A.deal) + ' [data-team-act=unassign]', 2400);
   text = await blockText(o, blockOf(A.deal));
-  check(`${tag}: после подтверждения ответственный снят, сделку снова ведёт владелец`, active(A.deal) === '' && /Сделку ведёте вы/.test(text) && /Ответственный снят/.test(await toastText(o)), [text, await toastText(o)]);
+  check(`${tag}: после подтверждения ответственный снят, сделку снова ведёт владелец`, active(A.deal) === '' && /Сделку ведёшь ты/.test(text) && /Ответственный снят/.test(await toastText(o)), [text, await toastText(o)]);
   check(`${tag}: снятый сотрудник сразу теряет доступ`, !!team(anna, 'view', { deal_id: A.deal }).error);
   await shot(o, `${pre}-12-owner-unassigned`, blockOf(A.deal));
   await openDeal(o, P.deal);
@@ -359,7 +360,7 @@ async function fallback(browser) {
 (async () => {
   const server = await S.serve(PORT, BASE), browser = await chromium.launch();
   try {
-    const modes = [{ tag: 'телефон 390', pre: 'm' }, { tag: 'телефон 320', pre: 's', context: { viewport: { width: 320, height: 640 } } }, { tag: 'компьютер', pre: 'd', desktop: true }].filter(m => !process.env.MODE || process.env.MODE.split(',').includes(m.pre));
+    const modes = [{ tag: 'телефон 390', pre: 'm' }, { tag: 'телефон 320', pre: 's', context: { viewport: { width: 320, height: 640 } } }, { tag: 'компьютер', pre: 'd', desktop: true }].filter(m => process.env.MODE === 'all' || (process.env.MODE || 'm').split(',').includes(m.pre));
     if (ONLY.includes('1')) for (const mode of modes) await flow(browser, mode);
     if (ONLY.includes('2')) await fallback(browser);
   } catch (e) { failed++; console.log('FAIL  сценарий прерван — ' + (e.stack || e.message).split('\n').slice(0, 4).join(' | ')); }

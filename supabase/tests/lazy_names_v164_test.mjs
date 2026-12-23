@@ -16,9 +16,10 @@ assert(pairs.length >= 20, 'разделов в списке: ' + pairs.length);
 for (const [file, name] of pairs) {
   assert.match(name, new RegExp('^lazy/' + file.replace(/\.js$/, '').replace(/\./g, '\\.') + '-[0-9a-f]{10}\\.js$'), file);
   assert(existsSync(new URL(name, root)), 'нет файла ' + name);
-  assert(existsSync(new URL(file, root)), 'нет исходника ' + file);
+  // account-v164.js собирается из списка модулей в build.mjs (164.3.78), отдельного исходника у него нет.
+  assert(file === 'account-v164.js' || existsSync(new URL(file, root)), 'нет исходника ' + file);
 }
-for (const must of ['market-v156.js', 'alice-v146.js', 'meet-v101.js', 'qrcode-generator-1.4.4.js', 'cities-data.js'])
+for (const must of ['account-v164.js', 'market-v156.js', 'alice-v146.js', 'meet-v101.js', 'qrcode-generator-1.4.4.js', 'cities-data.js'])
   assert(pairs.some(([f]) => f === must), 'нет раздела ' + must);
 assert(!pairs.some(([f]) => /^(sw|core-helpers-v156)\.js$/.test(f)), 'в список попал файл оболочки');
 

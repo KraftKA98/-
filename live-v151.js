@@ -73,6 +73,7 @@
     }
   };
   W.gimmiLiveV151 = api;
+  if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('gimmi:live-ready')); // ждёт calls-entry.js
 
   let wishSeq = 0,
     loads = 0,

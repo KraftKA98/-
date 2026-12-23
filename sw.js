@@ -9,13 +9,21 @@
      в кэше нет — как раньше, сначала сеть;
    • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
      другие страницы — offline.html. */
-const VERSION = 'gimi-pwa-c82fd2d546ff3a21';
+const VERSION = 'gimi-pwa-23966cecf1b8637c';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 /* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
 const BUNDLE = /(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-\d+\.\d+\.\d+\.js|fonts\/[\w.-]+\.woff2)/g;
 const IMMUTABLE = /\/(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|lazy\/[\w.-]+-[0-9a-f]{10}\.js|fonts\/[\w.-]+\.woff2|vendor\/supabase-js-\d+\.\d+\.\d+\.js)$/;
 /* ГИММИ 164.3.35 (п. 104): разделы с отпечатком (lazy/<имя>-<хэш>.js) из <meta name="gimmi-lazy"> оболочки. */
 const lazyIn = html => [...String((String(html || '').match(/<meta name="gimmi-lazy" content="([^"]*)">/) || [])[1] || '').matchAll(/([\w.-]+)\.js=([0-9a-f]{10})/g)].map(m => `lazy/${m[1]}-${m[2]}.js`);
+/* 164.3.78 (п. 088): код кабинета гостю не нужен. На устройстве, где уже входили (его прежний файл есть в кэше), он
+   скачивается вместе с новой оболочкой — вошедший открывает сайт без сети, как раньше. */
+const accountIn = html => lazyIn(html).filter(name => name.startsWith('lazy/account-v164-'));
+async function knowsAccount() {
+  for (const key of await caches.keys())
+    if ((await (await caches.open(key)).keys()).some(request => request.url.includes('/lazy/account-v164-'))) return true;
+  return false;
+}
 const LAZY = /\/[\w.-]+\.js$/;
 const at = path => new URL(path, self.registration.scope).href;
 const shellKey = () => at('./');
@@ -63,7 +71,7 @@ async function precache() {
     if (usable(shell) && htmlOf(shell)) {
       const html = await shell.clone().text();
       const need = bundlesIn(html);
-      await fill(cache, [...new Set([...need, ...names])]);
+      await fill(cache, [...new Set([...need, ...names, ...(await knowsAccount() ? accountIn(html) : [])])]);
       // Оболочку сохраняем, только если все её файлы уже в кэше — иначе без сети она бы не открылась.
       if (await complete(cache, html)) await put(cache, shellKey(), shell);
     } else await fill(cache, names);
@@ -94,7 +102,7 @@ async function refreshShell(request, servedHtml) {
   (async () => {
     const cache = await caches.open(VERSION);
     const html = await copy.clone().text();
-    await fill(cache, bundlesIn(html));
+    await fill(cache, [...bundlesIn(html), ...(await knowsAccount() ? accountIn(html) : [])]);
     if (!await complete(cache, html)) return;
     await put(cache, shellKey(), copy);
     const build = buildOf(html), before = servedHtml === null ? '' : buildOf(servedHtml);

@@ -2,7 +2,7 @@
 //   node supabase/tests/corp_v145_test.mjs
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-const C = createRequire(import.meta.url)('../../corp-v145.js');
+const C = { ...createRequire(import.meta.url)('../../corp-v145.js'), ...createRequire(import.meta.url)('../../corp-screens-v164.js') }; // сравнение и CSV — в файле по требованию
 let passed = 0; const ok = (name, cond) => { assert(cond, name); passed++; console.log('ok ' + name); };
 
 // ИНН: контрольные цифры для 10 и 12 знаков
