@@ -147,13 +147,14 @@ function requestEditPrefill(request) {
     lines = blocks[0].split('\n');
   const definitions = requestFieldDefinitions(request.category),
     notes = ['Зарплата указана за месяц', 'Бюджет указан за месяц', 'Бюджет указан за сутки'];
-  const details = {};
+  const details = {},
+    known = gimmiCore.wishAttrs(request).brand;
   let brand = '';
   for (const line of lines) {
     if (notes.includes(line)) continue;
-    if (line.startsWith('Бренд / марка: ')) {
+    if (known && line.trim() === 'Бренд / марка: ' + known) {
       if (!categoryHasBrand(request.category)) return result;
-      brand = line.slice('Бренд / марка: '.length);
+      brand = known;
       continue;
     }
     let definition = definitions.find(([, label]) => line.startsWith(label + ': '));

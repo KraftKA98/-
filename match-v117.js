@@ -212,7 +212,7 @@
         const { data, error } = await db
           .from('requests')
           .select(
-            'id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity'
+            requestFieldsV138
           )
           .eq('id', id)
           .maybeSingle();
@@ -304,19 +304,14 @@
     }
     set(form.elements.city, String(prefill.city || '').slice(0, 100));
     /* Личные условия покупателя (способ получения, сроки) в описание группы не переносим. */
-    let brand = '';
+    const { brand } = gimmiCore.wishAttrs(prefill);
     const lines = String(prefill.description || '')
       .split(/\r?\n/)
       .filter(line => {
         if (/^(Получение|Желаемый срок|Срок покупки|Дата выбора срока):/.test(line)) return false;
-        const match = line.match(/^Бренд \/ марка:\s*(.+)$/);
-        if (match && form.elements.detail_brand) {
-          brand = match[1].trim();
-          return false;
-        }
-        return true;
+        return !(brand && form.elements.detail_brand && line.trim().startsWith('Бренд / марка'));
       });
-    if (brand) set(form.elements.detail_brand, brand);
+    if (brand && form.elements.detail_brand) set(form.elements.detail_brand, brand);
     set(
       form.elements.description,
       lines

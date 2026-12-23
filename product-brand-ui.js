@@ -39,7 +39,7 @@ function brandBadge(brand,category){
   return `<span class="car-brand-badge product-brand-badge is-monogram" role="img" aria-label="${categoryEscape(name)} — инициалы бренда">${categoryEscape(monogram)}</span>`;
 }
 function requestBrandBadge(request){
-  const brand=String(request.description||'').match(/^Бренд \/ марка:\s*(.+)$/m)?.[1];
+  const brand=gimmiCore.wishAttrs(request).brand;
   return brand?brandBadge(brand,request.category):'';
 }
 function refreshGenericBrandFields(picker){

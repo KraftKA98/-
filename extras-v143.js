@@ -118,8 +118,6 @@
   }
 
   /* ---------- 2. Продление из уведомления ---------- */
-  const FIELDS =
-    'id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity';
   window.renewFromNoticeV143 = async function (noticeId, button) {
     if (typeof requireAuth === 'function' && !requireAuth()) return;
     if (button) {
@@ -140,7 +138,7 @@
       if (me() !== owner) return;
       if (!n.data || n.data.recipient_id !== owner || n.data.request_event !== 'request_expiring' || !n.data.request_id)
         throw Error('Уведомление недоступно');
-      const r = await db.from('requests').select(FIELDS).eq('id', n.data.request_id).maybeSingle();
+      const r = await db.from('requests').select(requestFieldsV138).eq('id', n.data.request_id).maybeSingle();
       if (r.error) throw r.error;
       const row = r.data;
       if (!row || row.buyer_id !== owner || row.is_hidden) throw Error('Желание уже недоступно');

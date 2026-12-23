@@ -178,7 +178,7 @@ async function openMatchedNotification(requestId, notificationId) {
     const result = await db
       .from('requests')
       .select(
-        'id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at'
+        requestFieldsV138
       )
       .eq('id', requestId)
       .maybeSingle();

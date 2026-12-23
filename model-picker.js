@@ -167,8 +167,9 @@ function updateModelFilter(input, source) {
 function modelMatchesRequest(request, filter, brand = '') {
   if (!String(filter || '').trim()) return true;
   const key = modelSearchKey(filter),
-    actual = String(request.description || '').match(/^Модель:\s*(.+)$/m)?.[1];
-  const requestBrand = String(request.description || '').match(/^Бренд \/ марка:\s*(.+)$/m)?.[1] || brand;
+    attrs = gimmiCore.wishAttrs(request),
+    actual = attrs.model,
+    requestBrand = attrs.brand || brand;
   if (actual) {
     const expected = modelRecord(request.category, requestBrand, filter),
       found = modelRecord(request.category, requestBrand, actual);

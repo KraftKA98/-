@@ -13,7 +13,7 @@ function reviveV149(r){
   const quiet=requestLifetimeNow()-Date.parse(r.created_at)>=86400000&&!offers.some(o=>o.request_id===r.id);
   if(!stale&&!quiet)return '';
   const tips=[];
-  if(!offerField(r.description,'Модель')&&offerGoodsCategory(r.category))tips.push('Уточни модель или важные характеристики');
+  if(!gimmiCore.wishAttrs(r).model&&offerGoodsCategory(r.category))tips.push('Уточни модель или важные характеристики');
   if(offerGoodsCategory(r.category)&&!String(r.description).includes('Получение: Доставка'))tips.push('Разреши доставку из других городов');
   if(!r.alt_options?.length)tips.push('Укажи, какие альтернативы рассмотришь');
   if(!r.image_paths?.length)tips.push('Добавь фото для примера');

@@ -29,24 +29,22 @@ requestDescription = function (f, c) {
   return text;
 };
 requestEditPrefill = function (r) {
-  const text = String(r.description || ''),
-    match = text.match(/^Срок покупки: (Сегодня|На этой неделе|Не спешу)\nДата выбора срока: (\d{4}-\d{2}-\d{2})\n/);
-  return match
+  const { timing, timing_date } = gimmiCore.wishAttrs(r);
+  // Срок и дата его выбора — первые две строки; в форме для них свои поля.
+  return timing && timing_date
     ? {
-        ...requestPrefillBaseV41({ ...r, description: text.slice(match[0].length) }),
-        purchase_timing: match[1],
-        purchase_timing_date: match[2]
+        ...requestPrefillBaseV41({ ...r, description: String(r.description).split('\n').slice(2).join('\n') }),
+        purchase_timing: timing,
+        purchase_timing_date: timing_date
       }
     : requestPrefillBaseV41(r);
 };
 function timingMarkupV41(r) {
-  const m = String(r.description || '').match(
-    /^Срок покупки: (Сегодня|На этой неделе|Не спешу)\nДата выбора срока: (\d{4}-\d{2}-\d{2})/
-  );
-  if (!m) return '';
-  let label = m[1];
+  const { timing, timing_date } = gimmiCore.wishAttrs(r);
+  if (!timing || !timing_date) return '';
+  let label = timing;
   if (label !== 'Не спешу') {
-    const d = new Date(m[2] + 'T12:00:00');
+    const d = new Date(timing_date + 'T12:00:00');
     if (!Number.isFinite(d.getTime())) return '';
     if (label === 'На этой неделе') d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
     const date =
