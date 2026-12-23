@@ -1,6 +1,6 @@
 // The initial 40 rows are shared by the home feed and catalog. Extra account
 // rows and direct links remain accessible without leaking into either page.
-const requestFieldsV138='id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity';
+const requestFieldsV138='id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity,attributes';
 /* Аудит, п. 137: гостю столбец buyer_id не выдаётся. Гостевые строки получают buyer_id: '' (как и из каталога
    и главной): сравнения «r.buyer_id === user?.id» и «=== me()» у гостя дают undefined/null — пустая строка
    не совпадает ни с тем, ни с другим, и чужое желание не становится «моим». */

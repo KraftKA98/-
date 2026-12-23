@@ -80,7 +80,7 @@ function brandMatchesRequest(request, filter) {
   if (!directoryNormalize(filter)) return true;
   const canonical = canonicalBrand(filter),
     aliases = [canonical, ...(brandAliases[canonical] || [])].map(directoryNormalize);
-  const structured = String(request.description || '').match(/^Бренд \/ марка:\s*(.+)$/m)?.[1];
+  const structured = gimmiCore.wishAttrs(request).brand;
   if (structured) return aliases.some(alias => directoryNormalize(canonicalBrand(structured)) === alias);
   const text = directoryNormalize([request.title, request.description].join(' '));
   return aliases.some(alias => {

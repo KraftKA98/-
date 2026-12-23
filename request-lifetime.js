@@ -65,7 +65,7 @@ async function ensureCurrentRequestLifetime(id) {
   const { data, error } = await db
     .from('requests')
     .select(
-      'id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity'
+      requestFieldsV138
     )
     .eq('id', id)
     .maybeSingle();
@@ -84,7 +84,7 @@ async function openRequestLifetime(id) {
     const { data: request, error } = await db
       .from('requests')
       .select(
-        'id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity'
+        requestFieldsV138
       )
       .eq('id', id)
       .maybeSingle();
@@ -171,7 +171,7 @@ async function openExpiredRequestNotification(id) {
       const result = await db
         .from('requests')
         .select(
-          'id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity'
+          requestFieldsV138
         )
         .eq('id', n.request_id)
         .maybeSingle();

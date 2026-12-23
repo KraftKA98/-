@@ -3,11 +3,11 @@ function dayV149(ms=requestLifetimeNow()){
   return new Date(ms+18000000).toISOString().slice(0,10);
 }
 function purchaseEndV149(r){
-  const m=/^Срок покупки: (Сегодня|На этой неделе)\r?\nДата выбора срока: (\d{4}-\d\d-\d\d)(?:\r?\n|$)/.exec(r.description||'');
-  if(!m)return '';
-  const d=new Date(m[2]+'T00:00:00Z');
-  if(!Number.isFinite(+d)||dayV149(+d)!==m[2])return '';
-  if(m[1]!=='Сегодня')d.setUTCDate(d.getUTCDate()+(7-d.getUTCDay())%7);
+  const {timing,timing_date:day}=gimmiCore.wishAttrs(r);
+  if(!day||timing==='Не спешу')return '';
+  const d=new Date(day+'T00:00:00Z');
+  if(!Number.isFinite(+d)||dayV149(+d)!==day)return '';
+  if(timing!=='Сегодня')d.setUTCDate(d.getUTCDate()+(7-d.getUTCDay())%7);
   return dayV149(+d);
 }
 function urgentV149(row){

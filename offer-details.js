@@ -215,8 +215,7 @@ function offerFit(request, offer) {
     });
   };
   add('Цена продавца', String(request.budget), String(offer.price), (a, b) => Number(b) <= Number(a));
-  const brand = req('Бренд / марка'),
-    model = req('Модель');
+  const { brand, model } = gimmiCore.wishAttrs(request);
   add(
     'Бренд',
     brand,
