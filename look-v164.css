@@ -146,7 +146,7 @@ h2{margin:20px 0 12px;font-size:22px;font-weight:750;letter-spacing:-.03em;line-
 
 /* Сцена с плавающими карточками */
 .stage-v64{position:relative;height:420px;perspective:1300px;animation:fade-v64 1.2s ease .3s both}
-.stage-inner-v64{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(calc(var(--ry,0)*1deg)) rotateY(calc(var(--rx,0)*1deg)) translateY(calc(var(--sy,0)*-1px));transition:transform .5s var(--ease)}
+.stage-inner-v64{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(calc(var(--ry,0)*1deg)) rotateY(calc(var(--rx,0)*1deg));transition:transform .5s var(--ease)}
 .stage-glow-v64{position:absolute;inset:8% 6%;border-radius:50%;background:radial-gradient(closest-side,rgba(170,190,140,.55),rgba(170,190,140,0));filter:blur(18px);transform:translateZ(-80px)}
 .demo-tag-v64{position:absolute;z-index:3;left:0;top:0;padding:5px 11px;border-radius:var(--g-radius-pill,999px);background:rgba(27,34,29,.82);color:var(--g-bg);font-size:var(--fs-13);font-weight:750;letter-spacing:.08em;text-transform:uppercase}
 .fc-v64{position:absolute;border-radius:var(--g-radius-lg,20px);background:rgba(255,253,248,.86);border:1px solid rgba(255,255,255,.95);box-shadow:var(--shadow-3);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:16px;animation:float-v64 var(--t,8s) ease-in-out var(--fd,0s) infinite}
@@ -506,8 +506,6 @@ html[data-motion-v64="off"] .ticker-mask-v64::-webkit-scrollbar{display:none}
 /* Пустая строка подсказок под полем «Хочу» не держит место, пока в ней ничего нет. */
 .wish-parsed-v72:empty{min-height:0;margin-top:0}
 @media(max-width:760px){
-  /* Примеры предложений почти не уезжают вверх при прокрутке, поэтому под ними не остаётся пустоты. */
-  .stage-inner-v64{transform:rotateX(calc(var(--ry,0)*1deg)) rotateY(calc(var(--rx,0)*1deg)) translateY(calc(var(--sy,0)*-.2px))}
   html[data-motion-v64="off"] .stage-inner-v64{transform:none}
   .ticker-v64{margin-top:22px}
   /* Одинаковый небольшой отступ над заголовками «Что ищем сегодня?» и «Лента желаний». */
