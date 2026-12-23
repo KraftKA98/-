@@ -3,6 +3,9 @@
    Пока блок открыт — автопоказ со скоростью 1,3× по кругу; «Пауза / Продолжить» останавливает и продолжает показ.
    При закрытии анимация и её кадры останавливаются, следующее открытие начинается с первого шага.
    Если анимации отключены (системная настройка или переключатель сайта), показываются статичные шаги.
+   164.3.69 (аудит, п. 036): на экране от 1024 px сцена стоит на первом экране справа от поля и видна без нажатий: проходит один круг
+   и замирает на последнем кадре («Повторить» — ещё раз); за краем экрана и на других вкладках показ стоит. Кнопка раскрывает
+   шаги словами, пока они открыты — показ идёт по кругу. На меньших экранах всё как раньше.
    Все цены и продавцы вымышлены и подписаны «пример». Запросов к серверу блок не делает. */
 (() => {
   const host = document.getElementById('wishFrameV157');
@@ -10,12 +13,14 @@
   const panel = document.getElementById('wishFramePanelV157');
   if (!host || !button || !panel) return;
   const card = panel.querySelector('.wf-card-v157');
-  const stage = panel.querySelector('.wf-stage-v157');
-  const pauseBtn = panel.querySelector('.wf-pause-v157');
+  const hero = document.getElementById('wishFrameHeroV164'); /* место сцены на первом экране компьютера */
+  const scene = document.querySelector('.wf-right-v157');
+  const stage = scene.querySelector('.wf-stage-v157');
+  const pauseBtn = scene.querySelector('.wf-pause-v157');
   const steps = [...panel.querySelectorAll('.wf-steps-v157 li')];
-  const bars = [...panel.querySelectorAll('.wf-seg-v157 b')];
-  const capNum = panel.querySelector('.wf-cn-v157');
-  const capText = panel.querySelector('.wf-ct-v157');
+  const bars = [...scene.querySelectorAll('.wf-seg-v157 b')];
+  const capNum = scene.querySelector('.wf-cn-v157');
+  const capText = scene.querySelector('.wf-ct-v157');
   /* CL2-FIX-05: на телефоне блок открывается нижним листом поверх страницы — страница не прокручивается,
      кнопка закрытия всегда на виду, поле «Хочу» не уходит под нижнее меню. */
   const bar = document.createElement('div');
@@ -126,7 +131,11 @@
     raf = 0,
     last = 0,
     isOpen = false,
-    still = false;
+    still = false,
+    seen = false,
+    rested = false;
+  const beside = matchMedia('(min-width:1024px)');
+  const active = () => isOpen || (beside.matches && seen);
 
   function build() {
     stage.textContent = '';
@@ -256,11 +265,13 @@
       }
       G(g, X, Y, K, r);
       g.style.opacity = o;
-      const tg = x.tags[i];
-      flag(tg, 'why', u > 0.15 && (best ? t < 0.8 : t < 0.64));
-      const tx = x.desk ? X + 45 * K + 12 : X - x.tW / 2,
-        ty = x.desk ? Y - 26 : Y + 45 * K + 6;
-      tf(tg, tx, ty, 1, fi * (best ? 1 - Eo : (1 - 0.8 * Eo) * (1 - F)));
+      const tg = x.tags[i],
+        end = beside.matches ? seg(t, 0.92, 1) : 0; /* первый экран: в последнем кадре под сделкой видно, из чего выбирали */
+      flag(tg, 'why', end > 0 || (u > 0.15 && (best ? t < 0.8 : t < 0.64)));
+      flag(tg, 'win', end > 0 && best);
+      const tx = end ? x.wait[i].x - x.tW / 2 : x.desk ? X + 45 * K + 12 : X - x.tW / 2,
+        ty = end ? x.H * 0.72 : x.desk ? Y - 26 : Y + 45 * K + 6;
+      tf(tg, tx, ty, 1, end ? end * (best ? 1 : 0.6) : fi * (best ? 1 - Eo : (1 - 0.8 * Eo) * (1 - F)));
     });
     const wq = seg(t, 0.03, 0.1);
     tf(x.wish, cx - x.wW / 2, cy - 45 * k - x.wH - (x.desk ? 16 : 10), 1, wq * (1 - seg(t, 0.78, 0.84)));
@@ -277,8 +288,8 @@
       flag(li, 'on', !still && i === si);
       flag(li, 'done', !still && i < si);
     });
-    txt(capNum, still ? '01–06' : '0' + (si + 1));
-    txt(capText, still ? 'Желание → предложения → твой выбор' : CAPS[si]);
+    txt(capNum, still || rested ? '01–06' : '0' + (si + 1));
+    txt(capText, still || rested ? 'Желание → предложения → твой выбор' : CAPS[si]);
     host.dataset.stepV157 = String(si + 1);
   }
 
@@ -288,14 +299,15 @@
   }
   function frame(now) {
     raf = 0;
-    if (!isOpen || !playing) return;
+    if (!active() || !playing) return;
     if (!host.offsetParent) {
-      close();
+      if (isOpen) close();
       return;
     } /* главная скрыта (открыт другой раздел) — блок закрывается */
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     T += (dt * SPEED) / DUR;
+    if (T >= 1 && !isOpen) return rest();
     if (T > 1 + HOLD) {
       T = 0;
       host.dataset.loopV157 = String((+host.dataset.loopV157 || 0) + 1);
@@ -304,7 +316,9 @@
     raf = requestAnimationFrame(frame);
   }
   function play() {
-    if (raf || still || !isOpen) return;
+    if (raf || still || !active()) return;
+    if (rested) T = 0;
+    rested = false;
     playing = true;
     last = performance.now();
     raf = requestAnimationFrame(frame);
@@ -315,9 +329,14 @@
     stop();
     syncPause();
   }
+  function rest() {
+    rested = true;
+    render(1);
+    pause();
+  }
   function syncPause() {
     pauseBtn.hidden = still;
-    pauseBtn.querySelector('span').textContent = playing ? 'Пауза' : 'Продолжить';
+    pauseBtn.querySelector('span').textContent = playing ? 'Пауза' : rested ? 'Повторить' : 'Продолжить';
     pauseBtn.dataset.state = playing ? 'playing' : 'paused';
     host.dataset.playV157 = still ? 'still' : playing ? 'playing' : 'paused';
   }
@@ -328,28 +347,34 @@
   function place() {
     panel.classList.toggle('wf-sheet-v157', sheet());
     shade.hidden = !(isOpen && sheet());
-    const hero = document.getElementById('heroV64'),
+    const home = beside.matches ? hero : card,
       left = host.closest('#heroV64 > *');
-    if (wide.matches && hero && left && left !== host) {
+    if (scene.parentElement !== home) home.append(scene);
+    if (wide.matches && left && left !== host) {
       if (panel.previousElementSibling !== left) left.after(panel);
     } else if (panel.parentElement !== host) host.append(panel);
+  }
+  /* Сцена с начала: на первом экране или в раскрытом блоке. */
+  function begin() {
+    stop();
+    T = 0;
+    rested = false;
+    still = motionOff();
+    card.classList.toggle('still', still);
+    hero.classList.toggle('still', still);
+    build();
+    render(still ? 1 : 0);
+    if (still) pause();
+    else play();
   }
   function open() {
     place();
     isOpen = true;
-    T = 0;
     host.dataset.loopV157 = '0';
-    still = motionOff();
-    card.classList.toggle('still', still);
     panel.hidden = false;
     button.setAttribute('aria-expanded', 'true');
     host.dataset.openV157 = 'true';
-    build();
-    render(still ? 1 : 0);
-    if (still) {
-      playing = false;
-      syncPause();
-    } else play();
+    begin();
     if (sheet()) {
       shade.hidden = false;
       panel.scrollTop = 0;
@@ -358,17 +383,18 @@
   }
   function close() {
     isOpen = false;
-    playing = false;
-    stop();
-    T = 0;
     panel.hidden = true;
     button.setAttribute('aria-expanded', 'false');
     host.dataset.openV157 = 'false';
+    shade.hidden = true;
+    if (panel.contains(document.activeElement)) button.focus({ preventScroll: true });
+    if (beside.matches) return; /* сцена на первом экране доигрывает круг и замирает */
+    playing = false;
+    stop();
+    T = 0;
     host.dataset.playV157 = 'stopped';
     stage.textContent = '';
     x = null;
-    shade.hidden = true;
-    if (panel.contains(document.activeElement)) button.focus({ preventScroll: true });
   }
   /* Раскрытый блок, который не помещается над нижним меню, мягко подтягивается вверх — только вниз по странице, без скачка к началу. */
   function reveal() {
@@ -392,6 +418,7 @@
   button.addEventListener('click', () => {
     isOpen ? close() : open();
   });
+  gimmiCore.actions.on('wish-example', () => isOpen || open()); /* «Смотреть пример» под полем на телефоне */
   bar.querySelector('button').addEventListener('click', () => {
     if (isOpen) close();
   });
@@ -419,27 +446,55 @@
   addEventListener('resize', () => {
     clearTimeout(rt);
     rt = setTimeout(() => {
-      if (!isOpen || innerWidth === lastW) return;
+      if (innerWidth === lastW) return;
       lastW = innerWidth;
+      const moved = beside.matches !== (scene.parentElement === hero);
       place();
+      if (!isOpen && !beside.matches) {
+        stop();
+        x = null;
+      }
+      if (!active()) return;
       if (!sheet()) shade.hidden = true;
+      if (moved && !isOpen) return begin();
       build();
-      render(still ? 1 : cl(T));
+      render(still || rested ? 1 : cl(T));
     }, 160);
   });
-  /* Пользователь выключил или включил анимации переключателем сайта — применяем при следующем открытии, а открытый блок перестраиваем сразу. */
+  /* Пользователь выключил или включил анимации переключателем сайта — применяем сразу. */
   new MutationObserver(() => {
-    if (isOpen && motionOff() !== still) {
-      close();
-      open();
-    }
+    if (x && active() && motionOff() !== still) begin();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion-v64'] });
+
+  /* Первый экран компьютера: показ начинается, когда страница загрузилась и сцена видна; за краем экрана кадры не считаются. */
+  let loaded = false;
+  const wake = () => {
+    if (!beside.matches || isOpen || !loaded) return;
+    if (!seen) return stop();
+    if (!x) begin();
+    else if (playing) play();
+  };
+  place();
+  new IntersectionObserver(
+    entries => {
+      seen = entries.at(-1).isIntersecting;
+      wake();
+    },
+    { threshold: 0.3 }
+  ).observe(hero);
+  const ready = () => {
+    loaded = true;
+    wake();
+  };
+  const settle = () => ('requestIdleCallback' in window ? requestIdleCallback(ready, { timeout: 2500 }) : setTimeout(ready, 600));
+  if (document.readyState === 'complete') settle();
+  else addEventListener('load', settle, { once: true });
 
   host.dataset.openV157 = 'false';
   host.dataset.playV157 = 'stopped';
   window.wishFrameV157 = {
     open: () => isOpen || open(),
     close: () => isOpen && close(),
-    state: () => ({ open: isOpen, playing, still, T, step: stepOf(cl(T)) + 1, raf: !!raf })
+    state: () => ({ open: isOpen, playing, still, rested, T, step: stepOf(cl(T)) + 1, raf: !!raf })
   };
 })();

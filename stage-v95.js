@@ -12,6 +12,8 @@
   };
   if (!stage || !tag || !cards || Object.values(cards).some(card => !card)) return;
 
+  /* 164.3.69 (п. 036): на компьютере здесь «Путь желания» — сцена скрыта, лишних запросов и работы нет. */
+  const wide = matchMedia('(min-width:1024px)'), hidden = () => wide.matches;
   const MINUTE = 60000, NEED = 1, KEEP = 5;
   const demo = { tag: tag.textContent, html: Object.fromEntries(Object.entries(cards).map(([key, card]) => [key, card.innerHTML])) };
   const state = { list: [], index: 0, id: null, loading: false, asked: new Set() };
@@ -46,7 +48,7 @@
 
   /* Число предложений — тем же запросом, что и в каталоге; один раз на желание. */
   async function loadCounts() {
-    if (state.loading || typeof db === 'undefined' || !db || typeof guidanceRpcV32 !== 'function' || typeof wishActivityV32 === 'undefined') return;
+    if (hidden() || state.loading || typeof db === 'undefined' || !db || typeof guidanceRpcV32 !== 'function' || typeof wishActivityV32 === 'undefined') return;
     const ids = open().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 40).map(row => row.id)
       .filter(id => !wishActivityV32.has(id) && !state.asked.has(id));
     if (!ids.length) return;
@@ -105,6 +107,7 @@
 
   /* Список обновляется вместе с данными; показанное желание не скачет, пока оно остаётся в списке. */
   function refresh() {
+    if (hidden()) return;
     state.list = pick();
     if (state.list.length < NEED) return showDemo();
     const at = state.list.findIndex(row => row.id === state.id);
@@ -112,7 +115,7 @@
     show(state.list[state.index]);
   }
   function next() {
-    if (document.hidden) return;
+    if (document.hidden || hidden()) return;
     state.list = pick();
     if (state.list.length < NEED) return showDemo();
     const at = state.list.findIndex(row => row.id === state.id);
@@ -132,5 +135,6 @@
   const feed = document.getElementById('homeRequests');
   if (feed) new MutationObserver(schedule).observe(feed, { childList: true });
   schedule();
+  wide.addEventListener('change', schedule);
   setInterval(next, MINUTE);
 })();

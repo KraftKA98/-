@@ -1273,7 +1273,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
   .wf-card-v157:not(.still) .wf-left-v157 .wf-steps-v157{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal}
   .wf-steps-v157 li{transition:color var(--motion-slow)}
   .wf-card-v157:not(.still) .wf-steps-v157 li small{display:none}
-  .wf-card-v157:not(.still) .wf-steps-v157 li b{font-weight:600;color:var(--g-muted)}
+  .wf-card-v157:where(:not(.still)) .wf-steps-v157 li b{font-weight:600;color:var(--g-muted)}
   .wf-steps-v157 li.done b{color:var(--g-ink)}
   .wf-steps-v157 li.on b{font-weight:750;color:var(--g-ink)}
   .wf-steps-v157 li.on>span{color:var(--g-green)}
