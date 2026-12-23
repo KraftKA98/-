@@ -202,7 +202,13 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
       }
       if (p.startsWith('/storage/v1/')) {
         if (method === 'GET') return route.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: PNG });
-        if (/\/object\/sign\//.test(p)) return json(200, { signedURL: '/object/public/' + p.split('/object/sign/')[1] });
+        if (/\/object\/sign\//.test(p)) {
+          const path = p.split('/object/sign/')[1];
+          /* 164.3.80 (п. 194): фото профиля — ссылку выдаёт только право чтения, как настоящий Storage. */
+          if (path.startsWith('hochu-avatars/') && runAs(st.who, `select count(*) from storage.objects where bucket_id = 'hochu-avatars' and name = ${q(decodeURIComponent(path.slice(14)))}`).trim() !== '1')
+            return json(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+          return json(200, { signedURL: '/object/sign/' + path + '?token=stand' });
+        }
         st.log.push('STORAGE ' + method);
         /* Загрузка: записываем объект в storage.objects стенда от имени вошедшего, чтобы серверные проверки пути и наличия файла работали как на рабочем проекте. */
         const up = p.match(/^\/storage\/v1\/object\/([^/]+)\/(.+)$/);

@@ -211,11 +211,9 @@
       `Доверие к продавцу: ${d.label}${d.score !== null && d.score !== undefined ? ', ' + d.score + ' из 100' : ''}. Показать, из чего складывается`
     );
     // ГИММИ 158 (AUDIT-088): у нового продавца вместо оценки — то, что уже известно хорошего (сервер отдаёт facts).
-    const facts =
-      d.level === 'insufficient' && Array.isArray(d.facts)
-        ? d.facts.filter(x => typeof x === 'string').slice(0, 3)
-        : [];
-    b.innerHTML = `${SHIELD}<span>${E(lv.short)}</span>${d.score !== null && d.score !== undefined ? `<b>${Number(d.score)}</b>` : ''}${facts.length ? `<small class="trust-facts-v158">${facts.map(E).join(' · ')}</small>` : ''}`;
+    // 164.3.80 (п. 283): простые признаки — у каждого продавца, не только у нового.
+    const facts = Array.isArray(d.facts) ? d.facts.filter(x => typeof x === 'string').slice(0, 3) : [];
+    b.innerHTML = `${SHIELD}<span>${E(lv.short)}</span>${d.score !== null && d.score !== undefined ? `<b>${Number(d.score)}</b>` : ''}${facts.length ? `<small class="trust-facts-v158">${facts.map(x => E(x).replace(/(\d) /g, '$1\u00a0')).join(' · ')}</small>` : ''}`;
     return b;
   }
   function paintBadges() {

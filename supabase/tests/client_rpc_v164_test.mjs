@@ -13,7 +13,7 @@ const sql = text => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STO
 const REASONS = {
   gimi_photo_marked_v147: 'правило доступа к отметкам фото', gimmi_photo_flagged_v156: 'правило доступа к отметкам фото',
   gimmi_demand_doc_access_v151: 'правило доступа к документам сделки', gimmi_offer_visible_v151: 'правило видимости предложений',
-  gimmi_offered_v158: 'правило видимости предложений', gimmi_request_file_readable: 'правило доступа к фото желаний',
+  gimmi_offered_v158: 'правило видимости предложений', gimmi_request_file_readable: 'правило доступа к фото желаний', gimmi_avatar_readable: 'правило доступа к фото профиля',
   hochu_account_active_v10: 'правила записи: аккаунт не ограничен', hochu_can_post_v10: 'правила записи: можно публиковать',
   gimi_product_match_v138: 'каталог (права вызывающего)', gimmi_due_v149: 'каталог (права вызывающего)', gimmi_match_v149: 'каталог (права вызывающего)',
   gimmi_words_v149: 'каталог (права вызывающего)', gimmi_priority_v153: 'каталог (права вызывающего)', gimmi_offer_counts_v158: 'каталог (права вызывающего)',

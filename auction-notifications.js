@@ -1,5 +1,7 @@
 const auctionNoticeEvents=new Set(['auction_ended_buyer','auction_ended_seller','auction_choice_reminder']);
 function notificationActionMarkup(notice){
+ /* п. 264: недельная сводка продавцу — открыть подборку или отказаться от сводок одной кнопкой. */
+ if(notice.title==='Неделя в твоих разделах')return `<button class="btn ghost" data-action="weekly-open" data-id="${notice.id}">Открыть подборку</button> <button class="mini-link" data-action="weekly-off">Не присылать сводку</button>`;
  if(gimmiCallsEntry.isNotice(notice))return `<button class="btn ghost" data-action="call-notice" data-id="${notice.id}">${notice.title==='Входящий звонок'?'Ответить':'Открыть переписку'}</button>`;
  if(['question_asked','question_answered'].includes(notice.qa_event))return `<button class="btn ghost" onclick="openQuestionNotification('${notice.id}')">Открыть вопросы</button>`;
  if(notice.request_event==='request_expiring')return `<button class="btn" onclick="renewFromNoticeV143('${notice.id}',this)">Продлить желание</button>${notice.request_id?`<button class="btn ghost" onclick="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть</button>`:''}`;
@@ -59,6 +61,17 @@ async function openAuctionNotification(id){
  finally{endAction('auction-notice:'+id)}
 }
 
+gimmiCore.actions.on('weekly-open',el=>{
+ closeModal();void openSellerMatches();
+ db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',el.dataset.id).eq('recipient_id',user.id).then(()=>loadNotifications(),e=>gimmiCore.report('weekly-open','auction-notifications',e));
+});
+gimmiCore.actions.on('weekly-off',async el=>{
+ el.disabled=true;
+ try{const {error}=await db.rpc('gimmi_push_prefs',{p_weekly:false});if(error)throw error;
+  document.querySelectorAll('[data-push-weekly-v164]').forEach(b=>{b.checked=false});
+  el.replaceWith('Сводка отключена. Включить снова можно ниже, в «Настройках уведомлений».')}
+ catch(e){el.disabled=false;toast(gimmiCore.humanError(e))}
+});
 gimmiCore.actions.on('notice-deal',el=>{
  const {deal,notice}=el.dataset;
  closeModal();openDealFlow(deal);

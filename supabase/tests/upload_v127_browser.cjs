@@ -21,7 +21,7 @@ const calm = () => { try { admin('truncate gimi_launch_private.rate_windows; del
 const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(200); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
 const FILES = 'hochu-chat-files-v30', VOICE = 'hochu-voice-v55', PHOTOS = 'hochu-offer-images';
-const F = '.overlay.show form.chat-composer', SEND = F + ' > button.btn', PICK = F + ' input[name=attachment]', ROW = F + ' [data-upload-item-v127]', ACT = a => `${F} [data-upload-act-v127="${a}"]`;
+const F = '.overlay.show form.chat-composer', SEND = F + ' .chat-input-row-v137 > button.btn', PICK = F + ' input[name=attachment]', ROW = F + ' [data-upload-item-v127]', ACT = a => `${F} [data-upload-act-v127="${a}"]`;
 
 /* ---------- Файлы для проверок ---------- */
 function png(w, h, [r, g, b]) {
@@ -131,7 +131,7 @@ const view = page => page.evaluate(() => {
     return { state: r.dataset.uploadStateV127, kind: r.dataset.uploadKindV127, name: r.querySelector('[data-upload-name-v127]').textContent, meta: text(r.querySelector('.upload-meta-v127')), status: r.querySelector('[data-upload-status-v127]').textContent,
       percent: r.querySelector('[data-upload-percent-v127]').textContent, reason: text(r.querySelector('[data-upload-reason-v127]')), bar: shown(bar) ? (bar.hasAttribute('value') ? Number(bar.getAttribute('value')) : 'без значения') : null,
       actions: [...r.querySelectorAll('[data-upload-act-v127]')].filter(shown).map(b => b.textContent), labels: [...r.querySelectorAll('[data-upload-act-v127]')].map(b => b.getAttribute('aria-label')), thumb: !!r.querySelector('.upload-thumb-v127 img') }; });
-  const send = f.querySelector(':scope > button.btn');
+  const send = f.querySelector('.chat-input-row-v137 > button.btn');
   return { rows, alert: text(t?.querySelector('[data-upload-alert-v127]')), notice: text(t?.querySelector('[data-upload-notice-v127] p')), noticeActions: [...(t?.querySelectorAll('[data-upload-notice-v127] button') || [])].filter(shown).map(b => b.textContent),
     live: t?.querySelector('[data-upload-live-v127]')?.textContent || '', body: f.elements.body.value, feedback: text(f.querySelector('[data-submit-feedback-v52]')), busy: f.getAttribute('aria-busy'),
     old: !!f.querySelector('[data-attachment-preview-v54]') || !!f.querySelector('[data-upload-progress-v54]'), send: send ? { text: send.innerText.trim(), disabled: send.disabled } : null, picked: f.elements.attachment ? f.elements.attachment.files.length : null,

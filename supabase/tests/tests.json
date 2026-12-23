@@ -89,7 +89,10 @@
     "anon_rights_v164_test.sql",
     "unused_rpc_v164_test.sql",
     "retention_v164_test.sql",
-    "guest_owner_v164_test.sql"
+    "guest_owner_v164_test.sql",
+    "digest_v164_test.sql",
+    "trust_steps_v164_test.sql",
+    "avatars_private_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -189,7 +192,10 @@
     "availability_v119_browser.cjs",
     "price_unit_v122_browser.cjs",
     "contact_v122_browser.cjs",
-    "seller_path_v115_browser.cjs"
+    "seller_path_v115_browser.cjs",
+    "digest_v164_browser.cjs",
+    "avatars_private_v164_browser.cjs",
+    "features_v117_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
@@ -212,7 +218,6 @@
     "clarity_v121_browser.cjs": "устарел: ждёт обращение на «вы»",
     "corp_v145_browser.cjs": "нужен рабочий проект (GIMI_BASE)",
     "draft_v121_browser.cjs": "долгий (9 мин на трёх экранах); 164.3.73, стенд: 201 из 201. Главное проверяет drafts_v164_browser.cjs в CI",
-    "features_v117_browser.cjs": "164.3.79, стенд: 139 из 150 — закрытие желания и сводка владельца сверены; в совместной закупке остались тексты на «вы»",
     "home_feed_v105_browser.cjs": "рабочий проект (защищён prod-guard)",
     "ideas_v126_browser.cjs": "долгий (>5 мин), раздел заморожен",
     "image_check_client_v118_browser.cjs": "устарел: с v133 проверка фото обязательна",
@@ -236,7 +241,7 @@
     "social_v134_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
     "social_v134_test.cjs": "устарел: функция VK ID изменилась (social_key); вход через VK не включён (п. 201) — переписать при включении",
     "speech_quality_v137.mjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
-    "upload_v127_browser.cjs": "устарел: селектор кнопки отправки",
+    "upload_v127_browser.cjs": "устарел: кнопка отправки сверена (164.3.80), осталось перенаправление хранилища на локальный сервер",
     "voice_local_v135_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
     "voice_local_v135_client.mjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
     "voice_text_v123_browser.cjs": "архив: модуль transcript-v123 не подключён",

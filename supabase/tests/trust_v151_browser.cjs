@@ -104,7 +104,13 @@ async function scenario(browser, data, { desktop, dark }) {
     const roomRow = page.locator(`.g-room-row[data-offer="${await page.evaluate(id => offers.find(o => o.seller_id === id[0] && o.request_id === id[1])?.id, [data.seller.id, data.wish])}"]`);
     if (await roomRow.count()) await roomRow.click();
     const chip = page.locator(`#modal .g-room-card [data-trust-chip-v151="${data.seller.id}"], #modal:not(.g-room) [data-trust-chip-v151="${data.seller.id}"]`).first();
-    await chip.scrollIntoViewIfNeeded(); await chip.click();
+    await chip.scrollIntoViewIfNeeded();
+    // 164.3.80 (п. 283): у продавца с оценкой рядом с уровнем — простые признаки
+    const signs = (await chip.locator('.trust-facts-v158').textContent().catch(() => '')) || '';
+    check(tag, 'значок: «Телефон подтверждён», «Сделок: N», «На ГИММИ: …»', /^Телефон подтверждён · Сделок: \d+ · На ГИММИ: /.test(signs), signs);
+    check(tag, 'значок с признаками не шире карточки', await chip.evaluate(n => n.scrollWidth <= n.clientWidth + 1 && n.getBoundingClientRect().right <= n.parentElement.getBoundingClientRect().right + 1));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${tag.replace(/\W+/g, '_')}-chip.png` });
+    await chip.click();
     const pop = await until(page, () => !!document.querySelector('#modal .trust-pop-v151:not([aria-busy]) .tf-row-v151'));
     check(tag, 'нажатие на значок раскрывает раскладку факторов', pop && (await chip.getAttribute('aria-expanded')) === 'true');
     await shot(page, 'offer-badge', '#modal .trust-pop-v151');

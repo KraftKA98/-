@@ -25,6 +25,7 @@ async function realtime(st) {
       const raw = JSON.parse(text), list = Array.isArray(raw);
       const [join, ref, topic, event, payload] = list ? raw : [raw.join_ref, raw.ref, raw.topic, raw.event, raw.payload];
       const send = (ev, data, r = null) => ws.send(JSON.stringify(list ? [join, r, topic, ev, data] : { topic, event: ev, payload: data, ref: r, join_ref: join }));
+      if (live.down) return; // Realtime недоступен: подключение остаётся без ответа
       ws.last ||= {};
       if (event !== 'phx_join') return send('phx_reply', { status: 'ok', response: {} }, ref);
       const wanted = (payload.config?.postgres_changes || []).map((x, i) => ({ id: i + 1, ...x }));
@@ -138,7 +139,10 @@ const hears = page => page.evaluate(async () => {
 
     console.log('4. Нет Realtime, нет микрофона, закрытие страницы');
     calm();
-    await B.page.evaluate(() => { closeModal(); gimmiLiveV151.state = 'offline'; document.dispatchEvent(new Event('visibilitychange')); });
+    // Realtime не отвечает и каждые 5 секунд подключается заново: отсчёт до проверки не должен начинаться сначала (164.3.80)
+    B.live.down = true;
+    await B.page.evaluate(() => { closeModal(); let n = 0; (function again() { document.dispatchEvent(new CustomEvent('gimmi:account', { detail: { signedIn: true } })); if (++n < 9) setTimeout(again, 5000); })(); });
+    check('Realtime не подключён', await until(B.page, () => gimmiLiveV151.state !== 'live'));
     await A.page.evaluate(id => gimmiCallsEntry.start('offer', id), offer);
     check('без событий вызов находит редкая проверка (до 15 секунд)', await until(B.page, () => /Входящий звонок/.test(document.querySelector('#callPanelV38')?.innerText || ''), null, 25000), await panel(B.page));
     await B.page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('нет', 'NotAllowedError')); });
