@@ -186,6 +186,8 @@ async function firstScreen(browser, origin) {
   const look = () => page.evaluate(() => { const v = id => { const e = document.querySelector(id); return !!e && e.checkVisibility(); }, r = document.querySelector('#wishFrameHeroV164').getBoundingClientRect(); return { hero: v('#wishFrameHeroV164 .wf-stage-v157'), collage: v('.stage-v64'), short: v('.wf-short-v164'), inside: r.top >= 0 && r.bottom <= innerHeight, stage: document.querySelectorAll('.wf-stage-v157').length }; });
   assert.deepEqual(await look(), { hero: true, collage: false, short: false, inside: true, stage: 1 }, T + ': компьютер');
   assert.equal((await state(page)).open, false);
+  const collage = () => performance.getEntriesByType('resource').some(e => e.name.includes('stage-v95'));
+  assert.equal(await page.evaluate(collage), false, T + ': на компьютере загружен код скрытого коллажа');
   /* За краем экрана кадры не считаются, при возвращении показ продолжается с того же места. */
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForFunction(() => !window.wishFrameV157.state().raf, null, { timeout: 5000 });
@@ -229,6 +231,8 @@ async function firstScreen(browser, origin) {
     st = await stand.openBrowser(browser, { origin, context: { viewport: { width, height: 740 } } }); page = await st.open();
     const m = await page.evaluate(() => { const box = document.querySelector('.wf-short-v164'), ol = box.querySelector('ol').getBoundingClientRect(), f = document.getElementById('wishBarV64').getBoundingClientRect(), a = box.querySelector('button').getBoundingClientRect(); return { steps: [...box.querySelectorAll('li')].map(e => e.textContent).join(' '), line: ol.height < 30, fits: ol.right <= f.right + 1, under: ol.top >= f.bottom, link: a.height >= 44, hero: document.getElementById('wishFrameHeroV164').checkVisibility(), sw: document.documentElement.scrollWidth <= innerWidth }; });
     assert.deepEqual(m, { steps: 'Желание Предложения Выбор', line: true, fits: true, under: true, link: true, hero: false, sw: true }, T + ': телефон ' + width);
+    /* Живые карточки коллажа загружаются отдельно и показывают настоящее желание вместо примера. */
+    await page.waitForFunction(() => document.querySelector('.stage-v64').dataset.liveV95 === '1' && !document.querySelector('.stage-v64').hasAttribute('aria-hidden'), null, { timeout: 15000 });
     await page.locator('.wf-short-v164 button').click();
     await page.waitForFunction(() => window.wishFrameV157.state().open && document.querySelector('.wf-sheet-v157 .wf-stage-v157 > svg'), null, { timeout: 5000 });
     assert.deepEqual(st.pageErrors, []); await st.ctx.close();
@@ -242,6 +246,7 @@ async function firstScreen(browser, origin) {
   const browser = await chromium.launch();
   try {
     const buyer = stand.addUser('wf157buyer');
+    if (buyer) stand.runAs(buyer, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${stand.q(buyer.id)}, 'Велосипед для города', 'Состояние: Новое', 'Велосипеды и самокаты', 'Екатеринбург', 30000)`);
     await firstScreen(browser, origin);
     for (const desktop of [false, true]) {
       await scenario(browser, origin, desktop, null);
