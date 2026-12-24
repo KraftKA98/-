@@ -916,6 +916,9 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .wacts-v152 .wmore-v152>summary{width:44px;min-width:44px;padding:0;list-style:none;cursor:pointer}
 .wmore-v152>summary::-webkit-details-marker{display:none}
 .wmore-v152>summary .ic-v152{width:22px;height:22px;stroke-width:2.6}
+/* Своё желание: «Поделиться» кнопкой сразу, без меню «⋯» — того же размера и на том же месте */
+.wacts-v152 .wshare-v164{flex:none;margin-left:auto;width:44px;min-width:44px;padding:0}
+.wshare-v164 .ic-v152{width:22px;height:22px}
 .wmore-v152[open]>summary{background:var(--g-moss);border-color:var(--g-sage-soft)}
 .wmenu-v152{position:absolute;right:0;bottom:calc(100% + 8px);z-index:4;min-width:220px;display:flex;flex-direction:column;padding:6px;border-radius:var(--g-radius-lg,20px);border:1px solid var(--line);background:var(--g-paper);box-shadow:0 12px 32px rgba(31,51,39,.18)}
 .wmi-v152{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:var(--g-radius-md,14px);background:none;color:var(--ink);font:600 16px/1.2 inherit;text-align:left;cursor:pointer;white-space:nowrap}
