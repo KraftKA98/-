@@ -25,6 +25,7 @@
     "lazy/multireply-v125-f364ca72d5.js",
     "lazy/ops-admin-v151-f02bbb5c4d.js",
     "lazy/phone-model-data-969a1bfb8b.js",
+    "lazy/photo-auth-admin-v164-175431c901.js",
     "lazy/point-v164-7f6e4e5654.js",
     "lazy/publish-frame-v164-f61fc509c4.js",
     "lazy/qrcode-generator-1.4.4-8a2a7d05ec.js",
@@ -35,6 +36,7 @@
     "lazy/seller-screens-v153-cad6db4a58.js",
     "lazy/seller-start-v158-b10d7490e3.js",
     "lazy/seller-tools-370e4a7b9f.js",
+    "lazy/seller-verification-v164-1ef77d9d86.js",
     "lazy/share-in-v164-692a251408.js",
     "lazy/social-screens-v164-7ee6e9dc61.js",
     "lazy/social-v73-a05459119f.js",
@@ -45,7 +47,7 @@
     "lazy/team-screens-v164-b03db8553f.js",
     "lazy/voice-parse-v151-9bffb6cf00.js",
     "lazy/wish-voice-core-v151-ccf65a37db.js",
-    "lazy/account-v164-1784d454e3.js"
+    "lazy/account-v164-68a30fec48.js"
    ]
   },
   {
