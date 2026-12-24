@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { ALLOW, AUDIENCE, Denied, ISSUER, MAX_BODY, REPOSITORY_ID, request, verify } from '../functions/gimmi-jobs/jobs-core.mjs';
 import { jobsAvailable, jobsRpc } from '../../scripts/ci/jobs-client-v164.mjs';
 import { missingMigrations } from '../../scripts/ci/migrations-applied-v164.mjs';
+import { green } from '../../scripts/ci/ci-green-v164.mjs';
 
 let passed = 0;
 const ok = (name, value, detail) => { assert.ok(value, name + (detail === undefined ? '' : ': ' + JSON.stringify(detail))); passed++; console.log('ok   ' + name); };
@@ -82,4 +83,12 @@ ok('сверка: по имени, по частям и по метке; про�
 const dir = new URL('../../.github/workflows/', import.meta.url), flows = Object.fromEntries(readdirSync(dir).map(f => [f, readFileSync(new URL(f, dir), 'utf8')]));
 ok('служебного ключа в задачах GitHub нет', !Object.values(flows).some(t => /SERVICE_ROLE|SERVICE_KEY/.test(t)));
 ok('id-token: write — у импорта, сверки и публикации страниц', Object.keys(flows).filter(f => /id-token: write/.test(flows[f])).sort().join() === 'ci-v151.yml,deploy-pages-v151.yml,gimmi-shops-import-v148.yml', Object.keys(flows).filter(f => /id-token: write/.test(flows[f])));
+
+// 24.12.2026 (п. 081): публикация по расписанию не обгоняет проверки, откат публикуется и при источнике «GitHub Actions»
+const run = (over = {}) => JSON.stringify({ workflow_runs: [{ head_sha: 'abc', head_branch: 'main', status: 'completed', conclusion: 'success', ...over }] });
+ok('зелёный CI этого коммита — публикуем', green(run(), 'abc'));
+ok('проверки идут, упали, отменены, чужой коммит или ветка — не публикуем', [run({ status: 'in_progress', conclusion: null }), run({ conclusion: 'failure' }), run({ conclusion: 'cancelled' }), run({ head_sha: 'def' }), run({ head_branch: 'claude/x' }), '{"workflow_runs":[]}', '{}', '', '<html>'].every(body => !green(body, 'abc')));
+ok('без номера коммита — не публикуем', !green(run(), '') && !green(run({ head_sha: undefined }), undefined));
+ok('публикация по расписанию спрашивает итог CI', /ci-green-v164\.mjs/.test(flows['deploy-pages-v151.yml']) && /actions: read/.test(flows['deploy-pages-v151.yml']));
+ok('откат сам запускает публикацию', /deploy-pages-v151\.yml\/dispatches/.test(flows['rollback-v151.yml']) && /actions: write/.test(flows['rollback-v151.yml']) && /inputs\[rollback\]=true/.test(flows['rollback-v151.yml']));
 console.log(`jobs_v164: пройдено ${passed}`);

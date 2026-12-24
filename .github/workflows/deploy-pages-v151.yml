@@ -27,6 +27,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # итог «CI v151» для запуска по расписанию
   pages: write
   id-token: write
 
@@ -66,6 +67,14 @@ jobs:
             if [ "$TYPE" != "workflow" ]; then
               echo "::notice::Пропуск: источник Pages — «$TYPE», а не GitHub Actions. Страницы желаний обновляет Gimmi SEO pages v140."
               go=false
+            else
+              # 24.12.2026 (п. 081): расписание не обгоняет проверки — публикуется только вершина main с зелёным «CI v151».
+              TIP=$(git rev-parse HEAD)
+              GREEN=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/ci-v151.yml/runs?branch=main&head_sha=$TIP&per_page=20" | node scripts/ci/ci-green-v164.mjs "$TIP" || true)
+              if [ "$GREEN" != "true" ]; then
+                echo "::notice::Пропуск: у $TIP ещё нет зелёного «CI v151». Опубликует проверка, когда закончится."
+                go=false
+              fi
             fi
           fi
           if [ "$AUTO" = "true" ]; then
