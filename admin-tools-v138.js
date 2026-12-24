@@ -53,7 +53,9 @@ function adminReportCard(r) {
   const measure = (label, cls, extra = {}) =>
     gimmiCore.html`<button type="button" class="btn ${cls}" data-action="moderate" data-kind="${extra.kind || r.target_type}" data-id="${extra.id || r.target_id}" data-step="${extra.step || ''}" data-report="${r.status === 'new' ? r.id : ''}" data-why="${r.reason}">${label}</button>`;
   const requestActions = isRequest
-    ? gimmiCore.html`<button class="btn ghost" data-on-click="adminViewRequest('${r.target_id}')">Открыть желание</button>${known ? (hidden ? '' : hideAndClose ? measure('Скрыть и закрыть жалобу', 'warn', { step: 'request' }) : measure('Скрыть желание', 'warn', { step: 'request' })) : ''}${measure('Материал и меры', 'ghost')}<button class="btn ghost" data-on-click="adminRequestHistory('${r.target_id}')">🕓 История желания</button>`
+    ? gimmiCore.html`<button class="btn ghost" data-on-click="adminViewRequest('${r.target_id}')">Открыть желание</button>
+      ${known ? (hidden ? '' : hideAndClose ? measure('Скрыть и закрыть жалобу', 'warn', { step: 'request' }) : measure('Скрыть желание', 'warn', { step: 'request' })) : ''}
+      ${measure('Материал и меры', 'ghost')}<button class="btn ghost" data-on-click="adminRequestHistory('${r.target_id}')">🕓 История желания</button>`
     : r.target_type === 'seller'
       ? gimmiCore.html`<button class="btn ghost" data-on-click="showSeller('${r.target_id}')">Профиль</button>${measure('Материал и меры', 'ghost')}${measure('Ограничить', 'warn', { step: 'user' })}`
       : r.reported_user_id
@@ -822,7 +824,8 @@ const adminModV158 = {
       .map(
         s => gimmiCore.html`<div class="card"><div class="row between" style="flex-wrap:wrap"><b>${s.name}</b>${s.due ? gimmiCore.html`<span class="chip">Пора пересмотреть</span>` : ''}</div>
  <p class="small">${s.rule_title ? s.rule_title + '. ' : ''}${s.reason}</p><p class="muted small">Ограничен с ${day(s.created_at)}${s.reviewed_at ? ', пересмотрен ' + day(s.reviewed_at) : ''}</p>
- <div class="row" style="flex-wrap:wrap"><button type="button" class="btn ghost" data-action="moderate" data-kind="seller" data-id="${s.user_id}" data-step="user" data-hide="0">Снять ограничение</button>${s.due ? gimmiCore.html`<button type="button" class="btn gray" data-action="moderate" data-kind="seller" data-id="${s.user_id}" data-step="user">Оставить в силе</button>` : ''}</div></div>`
+ <div class="row" style="flex-wrap:wrap"><button type="button" class="btn ghost" data-action="moderate" data-kind="seller" data-id="${s.user_id}" data-step="user" data-hide="0">Снять ограничение</button>
+    ${s.due ? gimmiCore.html`<button type="button" class="btn gray" data-action="moderate" data-kind="seller" data-id="${s.user_id}" data-step="user">Оставить в силе</button>` : ''}</div></div>`
       )
       .join('');
   },

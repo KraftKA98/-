@@ -112,6 +112,21 @@ const OLD = /гипотез|ориентир|Собрать свой тариф/
       check('способы оплаты: СБП первой, карта второй', await p.evaluate(() => { const box = document.createElement('div'); box.innerHTML = tariffMethodsV144({ enabled: true, methods: ['bank_card', 'sbp'] }, {}); const all = [...box.querySelectorAll('input')]; return all.length === 2 && all.find(i => i.checked)?.value === 'sbp'; }));
       check('владелец: без ошибок', errors.length === 0, errors); await st.ctx.close();
     }
+    { // 6а. 164.3.88 (п. 241): продажа PRO включена — вместо заявки покупка; заказ сразу согласован, деньги без приёма оплаты не берутся.
+      S.admin(`update gimmi_v156_private.flags set enabled = true where key = 'seller_pro_sale'`);
+      const buyer = S.addUser('tf-buypro'), { st, p, errors } = await start(buyer);
+      await p.evaluate(() => { openBusinessPlans(); }); await ready(p);
+      const card = await p.locator('#modal [data-plan="pro"]').innerText(), all = await text(p);
+      check('PRO можно подключить самому: цена, срок, без автопродления; плашки «ничего не продаёт» нет', /Подключить за 990 ₽/.test(card) && /На 30 дней, без автопродления/.test(card) && !/ничего не продаёт/.test(all) && !/Оставить заявку/.test(card), card);
+      await act(p, 'tariffs-pro').click();
+      await p.waitForFunction(() => /PRO для продавца · 30 дней/.test(document.getElementById('modal')?.textContent || ''), null, { timeout: 15000 }).catch(() => null);
+      const order = await text(p);
+      check('открыт заказ: состав, исполнитель, срок и возврат', /PRO для продавца · 30 дней/.test(order) && /Подписка включится сразу/.test(order) && /Отказ, возврат/.test(order), order.slice(0, 400));
+      check('приём оплаты выключен: кнопка оплаты не нажимается', await p.locator('#modal [data-tariff-pay-v164]').isDisabled() && /Оплата пока не подключена/.test(order), order.slice(-400));
+      check('заказ согласован без владельца', S.admin(`select status || ':' || amount_minor from hochu_guidance_private.tariff_orders where user_id = '${buyer.id}'`).trim() === 'approved:99000');
+      check('покупка PRO: без ошибок', errors.length === 0, errors); await st.ctx.close();
+      S.admin(`update gimmi_v156_private.flags set enabled = false where key = 'seller_pro_sale'`);
+    }
     { // 7. Возврат с платёжной страницы.
       const { st, p, errors } = await start(seller, {}, '?payment_order=00000000-0000-4000-a000-000000000001');
       await p.waitForFunction(() => /Проверка оплаты/.test(document.getElementById('modal')?.textContent || ''), null, { timeout: 15000 }).then(() => check('возврат с оплаты: окно «Проверка оплаты»', true), () => check('возврат с оплаты: окно «Проверка оплаты»', false));
@@ -119,7 +134,7 @@ const OLD = /гипотез|ориентир|Собрать свой тариф/
       check('возврат: без ошибок', errors.length === 0, errors); await st.ctx.close();
     }
   } catch (e) { failed++; console.log('FAIL сценарий прерван: ' + (e.stack || e)); }
-  finally { await browser.close(); server.close(); }
+  finally { S.admin(`update gimmi_v156_private.flags set enabled = false where key = 'seller_pro_sale'`); await browser.close(); server.close(); }
   console.log(`tariffs_v164: пройдено ${passed}, не пройдено ${failed}`);
   process.exit(failed ? 1 : 0);
 })();

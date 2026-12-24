@@ -14,6 +14,13 @@ function originsFromEnv(): string[] {
 
 export const ALLOWED_ORIGINS: string[] = originsFromEnv();
 
+/** Адрес сайта со слешем на конце — единственное место в функциях (164.3.88, аудит, п. 095). Секрет HOCHU_SITE_URL важнее. */
+export const SITE_URL: string = (() => {
+  let raw = '';
+  try { raw = Deno.env.get('HOCHU_SITE_URL') || ''; } catch { /* ignore: нет права читать окружение — берём адрес по умолчанию */ }
+  return /^https:\/\/[a-z0-9.-]+(:\d+)?\/([\w./-]*\/)?$/i.test(raw) ? raw : DEFAULT_ORIGINS[0] + '/-/';
+})();
+
 const BASE_HEADERS = 'authorization, apikey, content-type, x-client-info';
 
 /** Заголовки CORS: разрешённый адрес сайта отражается, чужой получает первый адрес списка (браузер его не пропустит).

@@ -100,6 +100,49 @@ begin
     r := public.hochu_payment_sync_v35(pay || '{"refunded_minor":19900}');
     if r ->> 'status' <> 'refunded' or gimi_buyer_private.quota(b) ->> 'plan' <> 'free' then raise exception 'FAIL возврат не снял доступ: %', r; end if;
   end;
+
+  -- 8. 164.3.88 (п. 241): PRO продавца — покупка на 30 дней. Выключено — отказ; включено — заказ без согласования, право сразу
+  --    после оплаты, продление складывается, возврат снимает ровно 30 дней и только один раз; тестовый платёж права не даёт.
+  declare
+    s uuid := gen_random_uuid(); v_id uuid; v_id2 uuid; j2 jsonb; pay jsonb; v_until timestamptz;
+  begin
+    insert into auth.users (id, email, created_at) values (s, 'tf-s-' || s || '@example.test', now());
+    insert into public.profiles (id, display_name, city) values (s, 'Продавец PRO', 'Екатеринбург') on conflict (id) do nothing;
+    perform set_config('request.jwt.claims', json_build_object('sub', s, 'role', 'authenticated')::text, true);
+    if (public.gimmi_tariffs() ->> 'pro_sale')::boolean then raise exception 'FAIL продажа PRO включена сразу'; end if;
+    begin perform public.gimmi_tariffs('pro_order'); ok := false; exception when others then ok := sqlerrm like '%пока нельзя%'; end;
+    if not ok or exists (select 1 from hochu_guidance_private.tariff_orders where user_id = s) then raise exception 'FAIL заказ PRO при выключенной продаже'; end if;
+    update gimmi_v156_private.flags set enabled = true where key = 'seller_pro_sale';
+    v_id := (public.gimmi_tariffs('pro_order') ->> 'id')::uuid;
+    if (public.gimmi_tariffs('pro_order') ->> 'id')::uuid <> v_id then raise exception 'FAIL второй заказ вместо открытого'; end if;
+    if (select status || ' ' || amount_minor || ' ' || (terms like '%Автопродления нет%') from hochu_guidance_private.tariff_orders where id = v_id) <> 'approved 99000 true' then raise exception 'FAIL заказ PRO: %', (select to_jsonb(x) from hochu_guidance_private.tariff_orders x where id = v_id); end if;
+    if (public.gimmi_tariffs() ->> 'level')::int <> 0 then raise exception 'FAIL PRO до оплаты'; end if;
+    perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+    pay := jsonb_build_object('currency', 'RUB', 'status', 'succeeded', 'paid', true, 'test', false, 'refunded_minor', 0, 'amount_minor', 99000, 'order_id', v_id, 'payment_id', gen_random_uuid());
+    j2 := public.hochu_payment_sync_v35(pay); perform public.hochu_payment_sync_v35(pay);
+    select valid_until into v_until from public.hochu_pro_entitlements_v19 where seller_id = s;
+    if j2 ->> 'status' <> 'fulfilled' or v_until <> now() + interval '30 days' or hochu_social_private.plan(s) <> 1 then raise exception 'FAIL PRO после оплаты: %, %', j2, v_until; end if;
+    -- Продление: второй заказ добавляет 30 дней.
+    perform set_config('request.jwt.claims', json_build_object('sub', s, 'role', 'authenticated')::text, true);
+    v_id2 := (public.gimmi_tariffs('pro_order') ->> 'id')::uuid;
+    perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+    pay := pay || jsonb_build_object('order_id', v_id2, 'payment_id', gen_random_uuid());
+    perform public.hochu_payment_sync_v35(pay);
+    if v_id2 = v_id or (select valid_until from public.hochu_pro_entitlements_v19 where seller_id = s) <> now() + interval '60 days' then raise exception 'FAIL продление'; end if;
+    -- Частичный возврат срок не меняет, полный — минус 30 дней, повтор уведомления — без изменений.
+    perform public.hochu_payment_sync_v35(pay || '{"refunded_minor":1000}');
+    if (select valid_until from public.hochu_pro_entitlements_v19 where seller_id = s) <> now() + interval '60 days' then raise exception 'FAIL частичный возврат'; end if;
+    perform public.hochu_payment_sync_v35(pay || '{"refunded_minor":99000}'); perform public.hochu_payment_sync_v35(pay || '{"refunded_minor":99000}');
+    if (select valid_until from public.hochu_pro_entitlements_v19 where seller_id = s) <> now() + interval '30 days' then raise exception 'FAIL полный возврат'; end if;
+    if (select string_agg(action, ',' order by id) from public.hochu_pro_audit_v19 where seller_id = s) <> 'paid,paid,refunded' then raise exception 'FAIL журнал PRO'; end if;
+    if (select count(*) from public.notifications where recipient_id = s and title in ('⭐ PRO подключён', 'Деньги за PRO возвращены')) <> 3 then raise exception 'FAIL уведомления о PRO'; end if;
+    -- Тестовый платёж права не даёт.
+    perform set_config('request.jwt.claims', json_build_object('sub', s, 'role', 'authenticated')::text, true);
+    v_id := (public.gimmi_tariffs('pro_order') ->> 'id')::uuid;
+    perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+    j2 := public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', v_id, 'payment_id', gen_random_uuid(), 'test', true));
+    if j2 ->> 'status' <> 'paid' or (select valid_until from public.hochu_pro_entitlements_v19 where seller_id = s) <> now() + interval '30 days' then raise exception 'FAIL тестовый платёж дал PRO'; end if;
+  end;
 end $$;
 rollback;
 \echo 'ok: страница «Тарифы» — права, уровень, заявка, лимит и заказы'

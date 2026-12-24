@@ -4,6 +4,7 @@
 // ГИММИ 156 (AUD-002): проверка секрета идёт служебным ключом — анонимной роли функция gimi_push_hook_v67 больше недоступна.
 // ГИММИ 164.3.74 (аудит, п. 089): вызов живёт 45 секунд — опоздавшее уведомление о нём push-служба не доставляет.
 import webpush from "npm:web-push@3.6.7";
+import { SITE_URL } from "../_shared/cors.ts"; // 164.3.88 (аудит, п. 095): адрес сайта — в одном месте
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -28,7 +29,7 @@ Deno.serve(async (req) => {
   if (secret.length < 20 || !(await hook(secret, []).catch(() => false))) return json({ error: "forbidden" }, 403);
   const subs = Array.isArray(data.subs) ? data.subs.slice(0, 20) : [];
   if (!subs.length || !data.vapid?.public || !data.vapid?.private) return json({ sent: 0 });
-  webpush.setVapidDetails("https://kraftka98.github.io/-/", data.vapid.public, data.vapid.private);
+  webpush.setVapidDetails(SITE_URL, data.vapid.public, data.vapid.private);
   const payload = JSON.stringify({
     title: String(data.title || "ГИММИ").slice(0, 120),
     body: String(data.body || "").slice(0, 300),

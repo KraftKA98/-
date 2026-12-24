@@ -16,9 +16,11 @@ serveWithCors(async req=>{
   if(!deleted.ok&&deleted.status!==404){await rpc('refresh_files',{id:job.id});throw Error('auth_step_failed')}
   await rpc('finish',{id:job.id});
  }catch(e){if(job)try{await rpc('release',{id:job.id,error:e.message==='storage_step_failed'?'storage_step_failed':e.message==='auth_step_failed'?'auth_step_failed':'processing_step_failed'})}catch{}}};
+ // 164.3.88 (аудит, п. 192): файлы желаний и переписки, удалённых по сроку хранения. Очередь наполняет база, путь из запроса не принимается.
+ const sweep=async()=>{const files=await rpc('trash');for(const bucket of [...new Set(files.map(x=>String(x.bucket)))]){const paths=files.filter(x=>x.bucket===bucket).map(x=>x.path);const r=await fetch(base+'/storage/v1/object/'+encodeURIComponent(bucket),{method:'DELETE',headers:adminHeaders,body:JSON.stringify({prefixes:paths}),signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('storage_step_failed');await rpc('trash_ack',{files:paths.map(path=>({bucket,path}))})}};
  try{const body=await req.json();
   // The public tick cannot create jobs or select a victim. It only advances an already consented queue, rate-limited by SQL.
-  if(body.op==='tick'){await run();return json({accepted:true})}
+  if(body.op==='tick'){await run();await sweep();return json({accepted:true})}
   if(body.op==='status'){
    if(!/^[a-f\d-]{36}$/i.test(body.id||'')||!/^[a-f\d]{64}$/.test(body.token||''))return json({error:'Состояние недоступно'},404);
    const r=await fetch(base+'/rest/v1/rpc/hochu_delete_status_v31',{method:'POST',headers:{apikey:anon,'Content-Type':'application/json'},body:JSON.stringify({p_id:body.id,p_token:body.token}),signal:AbortSignal.timeout(10000)});const state=r.ok?await r.json():null;return state?json(state):json({error:'Состояние недоступно'},404);

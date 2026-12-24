@@ -81,6 +81,16 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
       // Другой способ входа подключается подписчиком и только когда настроен (VK ID сейчас выключен).
       const vk = await p.evaluate(() => { const row = () => document.querySelectorAll('#modal .auth-new-v65, #modal .social-auth-v73 [data-social-v73="vk"]').length, id = HOCHU_CONFIG.vkAppId; openAuth(); const off = row(); HOCHU_CONFIG.vkAppId = '1'; openAuth(); const on = row(); HOCHU_CONFIG.vkAppId = id; closeModal(); return [off, on]; });
       check('кнопка VK ID — только при настройке', vk.join() === '1,2', vk);
+      // 164.3.88 (п. 251): Яндекс ID — та же кнопка и тот же возврат; без согласий вход не начинается.
+      await p.evaluate(() => { HOCHU_CONFIG.yandexAppId = 'app'; openAuth(); });
+      let away = null; await p.route('https://oauth.yandex.ru/**', route => { away = new URL(route.request().url()); return route.fulfill({ status: 204 }); });
+      await p.click('#modal [data-social-v73="yandex"]'); await S.settle(p);
+      check('Яндекс ID: без отметок согласия вход не начинается', away === null && await p.locator('#modal [data-social-v73]').count() === 1);
+      await p.evaluate(() => document.querySelectorAll('#modal [name=consent_terms], #modal [name=consent]').forEach(x => { x.checked = true; }));
+      await p.click('#modal [data-social-v73="yandex"]'); await p.waitForFunction(() => sessionStorage.getItem('gimi-vk-login-v73')); await S.settle(p);
+      const saved = await p.evaluate(() => JSON.parse(sessionStorage.getItem('gimi-vk-login-v73')));
+      check('Яндекс ID: переход с PKCE и своей меткой', away?.searchParams.get('client_id') === 'app' && away.searchParams.get('code_challenge_method') === 'S256' && away.searchParams.get('state') === saved.state && saved.provider === 'yandex', String(away));
+      await p.evaluate(() => { HOCHU_CONFIG.yandexAppId = ''; sessionStorage.removeItem('gimi-vk-login-v73'); closeModal(); });
       // «Не помню пароль» и закрытие по Escape.
       await p.evaluate(() => openAuth()); await p.keyboard.press('Escape');
       check('Escape закрывает окно входа', await p.evaluate(() => !document.getElementById('overlay').classList.contains('show')));

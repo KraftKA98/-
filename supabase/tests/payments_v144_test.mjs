@@ -18,6 +18,7 @@ const p = verifiedPayment({ id: '22222222-2222-4222-a222-222222222222', status: 
 ok('ответ ЮKassa по СБП проходит проверку', p.status === 'pending' && p.amount_minor === 29900 && p.confirmation_url.includes('/sbp'));
 // 164.3.86 (аудит, п. 220): признак способа расчёта и обязательные налоговые коды.
 ok('подписка включается сразу — «полный расчёт»', paymentMode([{ code: 'buyer_month' }]) === 'full_payment');
+ok('PRO продавца включается сразу — «полный расчёт» (п. 241)', paymentMode([{ code: 'seller_pro' }]) === 'full_payment');
 ok('инструменты подключает владелец — «предоплата 100 %»', paymentMode([{ code: 'store' }, { code: 'buyer_month' }]) === 'full_prepayment' && paymentMode([]) === 'full_prepayment' && sbp.receipt.items.every(i => i.payment_mode === 'full_prepayment'));
 { const month = paymentBody({ id: order.id, amount_minor: 19900, snapshot: { lines: [{ code: 'buyer_month', title: 'Подписка', qty: 1, unit_minor: 19900 }] } }, 'buyer@example.com', args[2], 1, 2, 'sbp').receipt;
   ok('чек подписки: полный расчёт, без НДС, УСН «доходы»', month.items[0].payment_mode === 'full_payment' && month.items[0].vat_code === 1 && month.items[0].payment_subject === 'service' && month.tax_system_code === 2); }

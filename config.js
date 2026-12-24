@@ -7,6 +7,8 @@ window.HOCHU_CONFIG = {
   // Вход через VK ID. Пока поле пустое, кнопка не показывается.
   // vkAppId — идентификатор приложения VK ID.
   vkAppId: '',
+  // Вход через Яндекс ID (164.3.88): идентификатор приложения. Пусто — кнопки нет.
+  yandexAppId: '',
   // Вход по SMS-коду. Включать (true) только после подключения SMS-агрегатора в Supabase Auth —
   // см. supabase/functions/gimi-sms-hook-v114/README.md. Пока false, кнопка «Получить код» неактивна.
   phoneAuth: false,

@@ -1,10 +1,11 @@
 import {providerUrl,verifiedPayment,paymentBody,shopMethods,payMethods} from './payment-core.mjs';
-const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Cache-Control':'no-store'};
-const reply=(data,status=200)=>Response.json(data,{status,headers:cors});
+// 164.3.88 (аудит, п. 095): заголовки CORS ставит обёртка — отвечаем только адресам сайта, «*» убран.
+import {serveWithCors} from '../_shared/cors.ts';
+const reply=(data,status=200)=>Response.json(data,{status});
 // v144: список способов оплаты магазина запрашивается у ЮKassa (без списаний) и помнится 10 минут.
 let methodsCache={at:0,list:['bank_card'],known:false};
-Deno.serve(async req=>{
- if(req.method==='OPTIONS')return new Response('',{headers:cors});if(req.method!=='POST')return reply({error:'POST required'},405);
+serveWithCors(async req=>{
+ if(req.method==='OPTIONS')return new Response('');if(req.method!=='POST')return reply({error:'POST required'},405);
  const base=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),anon=Deno.env.get('SUPABASE_ANON_KEY');
  const shop=Deno.env.get('YOOKASSA_SHOP_ID'),secret=Deno.env.get('YOOKASSA_SECRET_KEY'),mode=Deno.env.get('YOOKASSA_MODE'),enabled=Deno.env.get('HOCHU_BILLING_ENABLED')==='true',app=Deno.env.get('HOCHU_APP_URL'),webhookToken=Deno.env.get('YOOKASSA_WEBHOOK_TOKEN');
  const vat=Number(Deno.env.get('YOOKASSA_VAT_CODE')),taxString=Deno.env.get('YOOKASSA_TAX_SYSTEM_CODE'),tax=taxString?Number(taxString):null;
@@ -59,4 +60,4 @@ Deno.serve(async req=>{
   }
   return reply({...(await sync(payment,prepared.id)),method});
  }catch(e){console.error('hochu-payments-v35',e instanceof Error?e.message:'error');return reply({error:'Не удалось подтвердить платёж. Не создавайте повторный заказ: обновите его статус или обратитесь в поддержку.'},502)}
-});
+},{'Cache-Control':'no-store'});
