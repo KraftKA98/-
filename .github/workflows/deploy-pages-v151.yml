@@ -42,6 +42,11 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    # Новый аудит, п. 565: сколько желаний осталось без своей страницы — для задания «Желания без страницы» ниже.
+    outputs:
+      skipped: ${{ steps.seo.outputs.skipped }}
+      total: ${{ steps.seo.outputs.total }}
+      many: ${{ steps.seo.outputs.many }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -111,7 +116,10 @@ jobs:
           npm ci --ignore-scripts
           if [ -f scripts/ci/lazy-history-v164.mjs ]; then node scripts/ci/lazy-history-v164.mjs; fi
           node build.mjs
+      # Новый аудит, п. 565: желание, на котором сборка страниц споткнулась, остаётся без своей страницы и названо
+      # в предупреждении; шаг при этом успешен, сайт публикуется. Ошибка самой сборки по-прежнему останавливает публикацию.
       - name: Страницы желаний и категорий
+        id: seo
         if: steps.guard.outputs.go == 'true'
         run: |
           node build-seo.mjs
@@ -131,3 +139,32 @@ jobs:
       - id: deployment
         if: steps.guard.outputs.go == 'true'
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  # Новый аудит, п. 565: если без страницы осталось много желаний (больше трёх и больше 5 %), владельцу создаётся задача (issue) —
+  # GitHub присылает письмо и уведомление в приложении. Не чаще раза в сутки: пока задача открыта или закрыта меньше суток назад,
+  # новая не создаётся. В задаче нет текста желаний — только число и ссылка на запуск. Отдельное задание со своим правом
+  # issues: write: у задания публикации прав не прибавилось; сбой здесь на уже выложенный сайт не влияет.
+  skipped:
+    name: Желания без страницы
+    needs: deploy
+    if: needs.deploy.outputs.many == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    steps:
+      - name: Сообщить владельцу
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKIPPED: ${{ needs.deploy.outputs.skipped }}
+          TOTAL: ${{ needs.deploy.outputs.total }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          T='ГИММИ: много желаний осталось без страницы для поиска'
+          OPEN=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$T\" in:title" --json number -q 'length')
+          RECENT=$(gh issue list -R "$GITHUB_REPOSITORY" --state closed --search "\"$T\" in:title closed:>=$(date -u -d '1 day ago' +%FT%TZ)" --json number -q 'length')
+          if [ "$OPEN" = "0" ] && [ "$RECENT" = "0" ]; then
+            gh issue create -R "$GITHUB_REPOSITORY" -t "$T" -b "При публикации сайта без своей страницы для поиска осталось желаний: $SKIPPED из $TOTAL. Сайт обновлён, остальные страницы на месте. Какие желания и почему — в предупреждениях запуска: $RUN. Когда разберёшься, закрой эту задачу."
+          else
+            echo "Задача уже есть (открытых: $OPEN, закрытых за сутки: $RECENT) — новую не создаём."
+          fi
