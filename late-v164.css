@@ -1064,6 +1064,9 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 #modal.chat-modal :is(.dm-chat-person,.chat-thread-heading-v36){margin-block:4px}
 #modal.chat-modal .safe-v143{margin:4px 0;padding:6px 10px;max-height:25dvh;overflow:auto;flex-shrink:0}
 #modal.chat-modal :is(#chatMessages,#directMessages,.dm-messages){min-height:80px}
+/* Новый аудит, п. 404: полоса «Нет интернета» в открытом окне — строкой в его заголовке, под «Назад» и «×». */
+.modalhead:has(>.connection-v57:not([hidden])){flex-wrap:wrap}
+.modalhead>.connection-v57{position:static;flex:1 0 100%;border-radius:var(--g-radius-md,14px)}
 /* Новый аудит, п. 438: клавиатура открыта (chat-head-v157.js) — над перепиской только имя и товар с ценой. */
 #modal.chat-modal.is-typing :is(.chat-thread-heading-v36,.safe-v143,.presence-v41){display:none}
 @media(max-height:570px){
