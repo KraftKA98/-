@@ -1047,7 +1047,6 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .idea-events-v126{margin:12px 0 6px}
 .idea-events-v126 summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .idea-service-v126{word-break:break-all}
-.idea-admin-v126 form .btn.warn[type=submit]{background:var(--c-red-94);color:var(--c-red-49);box-shadow:none;border:1px solid var(--c-red-86)}
 
 /* Форма идеи */
 .idea-form-v126 .fieldset{display:block;min-width:0}

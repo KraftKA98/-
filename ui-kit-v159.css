@@ -22,15 +22,17 @@
    описаны только здесь. Блок стоит в слое legacy, а файл подключён перед look-v164.css, поэтому раскладка отдельных
    экранов (.экран .btn{…}) по-прежнему может поправить размер или место. Состояния видно в design.html. */
 @layer legacy{
-  /* Кнопка: обычная мягкая. Варианты: основная, опасная */
+  /* Кнопка: обычная мягкая. Варианты: основная, опасная. Опасная (.warn) остаётся красной и как кнопка отправки формы:
+     правило «кнопка отправки — зелёная» её пропускает (новый аудит, п. 414) */
   .btn,.g-btn{position:relative;min-height:46px;padding:12px 16px;border:1px solid rgba(47,74,58,.06);border-radius:var(--g-radius-md,14px);background:rgba(227,234,215,.75);color:var(--forest);font-size:16px;font-weight:750;line-height:1.4;letter-spacing:-.005em;white-space:normal;transition:transform var(--motion-base) var(--ease),box-shadow var(--motion-base) var(--ease),background var(--motion-base),filter var(--motion-base);-webkit-tap-highlight-color:transparent}
   .btn.block{width:100%}
   .btn.ghost,.btn.gray{background:rgba(227,234,215,.75);color:var(--forest)}
-  .btn.primary-v56,.btn[data-main-action-v51]:not(.ghost),form .btn[type=submit],.chat-composer>.btn,.mobile-filter-footer .btn:last-child,.g-btn--primary{background:linear-gradient(160deg,var(--c-green-51) 0,var(--g-green) 55%,var(--g-green-deep) 100%);color:var(--g-surface);border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 24px -12px rgba(31,51,39,.75)}
+  .btn.primary-v56,.btn[data-main-action-v51]:not(.ghost),form .btn[type=submit]:where(:not(.warn)),.chat-composer>.btn,.mobile-filter-footer .btn:last-child,.g-btn--primary{background:linear-gradient(160deg,var(--c-green-51) 0,var(--g-green) 55%,var(--g-green-deep) 100%);color:var(--g-surface);border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 24px -12px rgba(31,51,39,.75)}
   .btn.warn,.g-btn--danger{background:var(--c-red-94);color:var(--c-red-49)}
+  .btn.warn.block+.btn.block,form:has(>.btn.warn:last-child)+.btn.block{margin-top:8px}
   /* Наведение и нажатие */
   .btn:hover:not(:disabled),.g-btn:hover:not(:disabled){background:var(--c-olive-91);transform:translateY(-1px)}
-  .btn.primary-v56:hover:not(:disabled),.btn[data-main-action-v51]:not(.ghost):hover:not(:disabled),form .btn[type=submit]:hover:not(:disabled),.mobile-filter-footer .btn:last-child:hover,.g-btn--primary:hover:not(:disabled){background:linear-gradient(160deg,var(--c-green-54) 0,var(--g-green) 55%,var(--c-green-32) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 30px -14px rgba(31,51,39,.85)}
+  .btn.primary-v56:hover:not(:disabled),.btn[data-main-action-v51]:not(.ghost):hover:not(:disabled),form .btn[type=submit]:where(:not(.warn)):hover:not(:disabled),.mobile-filter-footer .btn:last-child:hover,.g-btn--primary:hover:not(:disabled){background:linear-gradient(160deg,var(--c-green-54) 0,var(--g-green) 55%,var(--c-green-32) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 30px -14px rgba(31,51,39,.85)}
   .btn.warn:hover:not(:disabled),.g-btn--danger:hover:not(:disabled){background:var(--c-red-90)}
   .btn:not(:disabled):active,.g-btn:not(:disabled):active{transform:scale(.97);filter:none}
   /* Недоступна: одинаково у обычной и у основной. Пока форма отправляется (aria-busy), её кнопка остаётся зелёной с кружком */

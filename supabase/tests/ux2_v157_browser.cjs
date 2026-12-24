@@ -68,6 +68,12 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.waitForSelector('#modal button[data-on-click="openAccountDeletionV31()"]', { state: 'attached', timeout: 10000 }).catch(() => null);
     const del = await p.evaluate(() => { const b = document.querySelector('#modal button[data-on-click="openAccountDeletionV31()"]'); return b && { color: getComputedStyle(b).color, group: b.closest('.settings-account-v157')?.querySelector('h3')?.textContent, text: b.textContent.trim() }; });
     check('«Удалить аккаунт» — в разделе «Аккаунт», цвет #b3261e', !!del && del.color === 'rgb(179, 38, 30)' && /Аккаунт/.test(del.group || '') && del.text === 'Удалить аккаунт', del);
+    // Новый аудит, п. 414: последняя кнопка окна удаления — мягкая красная, а не зелёная «Сохранить»; «Отмена» — через 8 px.
+    await p.evaluate(() => openAccountDeletionV31());
+    const last = await p.evaluate(() => { const b = document.querySelector('#modal form .btn.warn[type=submit]'), c = b && getComputedStyle(b), next = b?.closest('form').nextElementSibling;
+      const rgb = c && c.backgroundColor.match(/\d+/g).map(Number);
+      return b && { text: b.textContent.trim(), image: c.backgroundImage, red: rgb[0] > rgb[1] + 15 && rgb[0] > rgb[2] + 15, next: next?.textContent.trim(), gap: Math.round(next.getBoundingClientRect().top - b.getBoundingClientRect().bottom) }; });
+    check('«Удалить аккаунт навсегда» — красная, без зелёной заливки; «Отмена» отдельно', !!last && last.text === 'Удалить аккаунт навсегда' && last.image === 'none' && last.red && last.next === 'Отмена' && last.gap === 8, last);
     await p.evaluate(() => closeModal());
 
     // UX-07: кабинет продавца — три вкладки на странице спроса и в окне инструментов.
