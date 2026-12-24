@@ -223,7 +223,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('catalogFilterOv
 function renderCatalog(){const ctx={skip:false};gimmiCore.hooks.run('catalog:before',ctx);let out;try{if(!ctx.skip)out=(()=>{
  if(!configured)return;renderAuctionFeedControls('catalog');
  const page=remoteResultsV138('catalog');
- let a=pageRowsV138(page,visibleCatalogRequests()),s=($('search')?.value||'').trim().toLocaleLowerCase('ru');
+ let a=pageRowsV138(page,visibleCatalogRequests()),s=($('search')?.dataset.fixV164||$('search')?.value||'').trim().toLocaleLowerCase('ru');
  const f=catalogFilterV2321;
  a=a.filter(x=>
   categoryMatches(x.category,f.category)&&brandMatchesRequest(x,f.brand)&&modelMatchesRequest(x,f.model,f.brand)&&

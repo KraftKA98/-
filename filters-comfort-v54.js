@@ -20,7 +20,8 @@ function filterStateV54(source, preview = false) {
       details[field.dataset.detailFilter] = field.value.trim();
   return {
     ...base,
-    query: $('search')?.value || '',
+    /* новый аудит, п. 417: запрос, исправленный при нуле совпадений (catalog-feed-v152.js), важнее набранного */
+    query: $('search')?.dataset.fixV164 || $('search')?.value || '',
     city: preview ? $('catalogCityV2321').value.trim() : base.city,
     min: preview ? $('catalogMinV2321').value : base.min,
     max: preview ? $('catalogMaxV2321').value : base.max,

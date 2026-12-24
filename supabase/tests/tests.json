@@ -108,7 +108,8 @@
     "meet_outcomes_v164_test.sql",
     "seller_status_v164_test.sql",
     "match_v164_test.sql",
-    "messenger_v164_test.sql"
+    "messenger_v164_test.sql",
+    "search_fix_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -228,6 +229,7 @@
     "meet_outcomes_v164_browser.cjs",
     "docs_update_v164_browser.cjs",
     "card_module_v164_browser.cjs",
+    "catalog_tools_v164_browser.cjs",
     "seller_status_v164_browser.cjs",
     "share_link_v164_browser.cjs",
     "speech_model_v164_browser.cjs",

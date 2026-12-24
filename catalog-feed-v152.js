@@ -860,6 +860,144 @@
       byIdV159('catalogCityV2321')?.focus({ preventScroll: true });
     }).observe(overlayV159, { attributes: true, attributeFilter: ['hidden'] });
 
+  /* ---------- Новый аудит, п. 417: поиск сам исправляет запрос, когда точных совпадений ноль ----------
+     Порядок: цена («до 4000») уходит из слов в бюджет; чужая раскладка переводится; для слова с опечаткой база подбирает
+     похожее из названий и категорий (gimmi_search_fix). Поле поиска не трогаем: человек видит свой текст, а над лентой —
+     «Показаны желания по запросу «велосипед» · Искать «велосипида»». Исправленный запрос лежит в data-fix-v164 поля:
+     его читают renderCatalog и filterStateV54. Верный запрос сюда не попадает: исправляем только при нуле совпадений. */
+  const FX = { tried: new Set(), from: '', back: null, timer: 0, busy: '', plan: null };
+  const KEYS_EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`",
+    KEYS_RU = 'йцукенгшщзхъфывапролджэячсмитьбюё';
+  const flipKeys = text => {
+    const low = text.toLowerCase(),
+      toRu = /[a-z]/.test(low) && !/[а-яё]/.test(low);
+    if (!toRu && (!/[а-яё]/.test(low) || /[a-z]/.test(low))) return '';
+    const from = toRu ? KEYS_EN : KEYS_RU,
+      to = toRu ? KEYS_RU : KEYS_EN;
+    return [...low].map(c => (from.includes(c) ? to[from.indexOf(c)] : c)).join('');
+  };
+  /* «букет до 4000», «от 2 тыс до 5к» → слова отдельно, суммы отдельно */
+  const PRICE = /(?:^|\s)(до|не дороже|дешевле|от)\s*(\d(?:[\d \u00a0]*\d)?)(к(?![а-яё])|\s*тыс\.?|\s*млн)?\s*(?:₽|руб(?:лей|ля|\.)?|р\.?(?![а-яё]))?(?=\s|$)/i;
+  const priceOut = text => {
+    const out = { text };
+    for (let m, i = 0; i < 2 && (m = out.text.match(PRICE)); i++) {
+      const sum = Math.round(parseFloat(m[2].replace(/[\s\u00a0]/g, '')) * (/млн/i.test(m[3] || '') ? 1e6 : m[3] ? 1e3 : 1));
+      if (!(sum >= 1 && sum <= 1e9)) break;
+      out[/^от$/i.test(m[1]) ? 'min' : 'max'] = String(sum);
+      out.text = out.text.replace(m[0], ' ').replace(/\s+/g, ' ').trim();
+    }
+    return out.text !== text && out.text.length > 1 ? out : null;
+  };
+  const fixWords = text => (text ? searchWordsV149(text).split(' ').filter(Boolean) : []);
+  async function fixPlan(raw) {
+    const cut = priceOut(raw),
+      text = cut ? cut.text : raw,
+      alt = flipKeys(text);
+    let known = null;
+    try {
+      const { data, error } = await db.rpc('gimmi_search_fix', { p_words: [...new Set([...fixWords(text), ...fixWords(alt)])].slice(0, 12) });
+      if (error) throw error;
+      known = new Map((data || []).map(x => [x.word, x]));
+    } catch (e) {
+      gimmiCore.report('search_fix', 'catalog-feed-v152', e);
+    }
+    /* база недоступна — пробуем по очереди то, что умеем сами: цену и раскладку */
+    if (!known) return [cut && text, alt].filter(Boolean).map(q => ({ q, cut }));
+    const sure = t => fixWords(t).length > 0 && fixWords(t).every(w => known.get(w)?.known);
+    const mend = t => {
+      let fixed = 0,
+        lost = !t;
+      const out = t.split(/\s+/).map(token => {
+        const w = fixWords(token),
+          k = w.length === 1 ? known.get(w[0]) : null;
+        if (w.every(x => known.get(x)?.known)) return token;
+        if (k?.near) return fixed++, k.near;
+        lost = true;
+        return token;
+      });
+      return fixed && !lost ? out.join(' ') : '';
+    };
+    const q = (cut && sure(text) && text) || (sure(alt) && alt) || mend(text) || mend(alt);
+    return q ? [{ q, cut }] : [];
+  }
+  const fixInput = () => byIdV159('search');
+  const fixKey = raw => [raw, catalogFilterV2321.city, catalogFilterV2321.category, catalogFilterV2321.min, catalogFilterV2321.max].join('|');
+  function fixDrop(asIs) {
+    const input = fixInput(),
+      was = !!input?.dataset.fixV164;
+    if (FX.back) Object.assign(catalogFilterV2321, FX.back);
+    if (asIs && FX.from) FX.tried.add(fixKey(FX.from));
+    if (input) delete input.dataset.fixV164;
+    FX.from = '';
+    FX.back = FX.plan = null;
+    return was;
+  }
+  function fixTry() {
+    const input = fixInput(),
+      next = FX.plan?.shift();
+    if (!input || !next) return fixDrop(true) && renderCatalog();
+    if (FX.back) Object.assign(catalogFilterV2321, FX.back);
+    FX.back = next.cut ? { min: catalogFilterV2321.min, max: catalogFilterV2321.max } : null;
+    if (next.cut) Object.assign(catalogFilterV2321, next.cut.min ? { min: next.cut.min } : {}, next.cut.max ? { max: next.cut.max } : {});
+    input.dataset.fixV164 = next.q;
+    renderCatalog();
+  }
+  function fixNote() {
+    const input = fixInput(),
+      shown = input?.dataset.fixV164 || '';
+    let note = byIdV159('catalogFixV164');
+    if (!shown) return void note?.remove();
+    if (!note) {
+      note = document.createElement('p');
+      note.id = 'catalogFixV164';
+      note.className = 'small muted';
+      note.setAttribute('role', 'status');
+      input.closest('.catalog-tools-v37').after(note);
+    }
+    const sums = FX.back ? [FX.back.min !== catalogFilterV2321.min && 'от ' + rub(catalogFilterV2321.min), FX.back.max !== catalogFilterV2321.max && 'до ' + rub(catalogFilterV2321.max)].filter(Boolean).join(' ') : '';
+    const html = `Показаны желания по запросу «${h(shown)}»${sums ? ' ' + h(sums) : ''} · <button type="button" class="mini-link" data-action="search-as-is">Искать «${h(FX.from)}»</button>`;
+    if (note.dataset.sig !== html) {
+      note.innerHTML = html;
+      note.dataset.sig = html;
+    }
+  }
+  gimmiCore.actions.on('search-as-is', () => {
+    fixDrop(true);
+    renderCatalog();
+  });
+  gimmiCore.hooks.on(
+    'catalog:after',
+    ctx => {
+      const input = fixInput();
+      if (ctx.error || !input || typeof catalogKindV60 === 'undefined') return;
+      const raw = input.value.trim();
+      /* запрос поменяли или стёрли — исправление больше не действует */
+      if (FX.from && raw !== FX.from) return void (fixDrop(false) && renderCatalog());
+      clearTimeout(FX.timer);
+      const page = remoteResultsV138('catalog');
+      if (page && (page.busy || page.total == null)) return fixNote();
+      const empty = catalogKindV60 === 'wishes' && (page ? page.total === 0 : !byIdV159('catalogRequests').querySelector('[data-wish-id]'));
+      /* исправленный запрос тоже пуст — пробуем следующий способ или возвращаем как было */
+      if (input.dataset.fixV164 && empty) return void fixTry();
+      fixNote();
+      if (!raw || !empty || input.dataset.fixV164 || FX.busy === raw || FX.tried.has(fixKey(raw))) return;
+      /* ждём паузу в наборе: пока человек печатает, запрос не трогаем */
+      FX.timer = setTimeout(async () => {
+        FX.busy = raw;
+        const plan = await fixPlan(raw);
+        FX.busy = '';
+        if (fixInput()?.value.trim() !== raw || !onCatalog()) return;
+        if (!plan.length) return void FX.tried.add(fixKey(raw));
+        FX.from = raw;
+        FX.plan = plan;
+        fixTry();
+      }, 600);
+    },
+    { order: 320, module: 'catalog-feed-v152' }
+  );
+  /* набор в поле — раньше общего обработчика: прежнее исправление снимается до перерисовки */
+  fixInput()?.addEventListener('input', () => void fixDrop(false));
+
   /* ---------- Запуск: ждём стили (они приходят отдельным файлом без блокировки), затем перерисовываем каталог ---------- */
   const styled = () => getComputedStyle(page).getPropertyValue('--catalog-v152').trim() === '1';
   const started = Date.now();
