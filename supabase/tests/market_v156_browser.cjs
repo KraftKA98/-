@@ -204,7 +204,8 @@ async function control(browser, size, people, d) {
   check(tag, 'здоровье без горизонтальной прокрутки', await noScroll(p));
   await shot(p, `${size.key}-control-health`);
   await go('flags');
-  check(tag, 'переключатели: 11 функций с кнопками у владельца', await p.locator('#adminControlV156 [data-c156-act="flag"]').count() === 11);
+  // Шесть функций ждут новой редакции документов (moderate_items, seller_pro_sale, match_feed, match_meaning, messenger_notify, photo_draft): вместо кнопки — пояснение.
+  check(tag, 'переключатели: 9 функций с кнопками у владельца, 6 ждут новой редакции', await p.locator('#adminControlV156 [data-c156-act="flag"]').count() === 9 && (await text(p, '#adminControlV156')).split('Включить можно после новой редакции документов').length === 7);
   check(tag, 'защита входа команды: сводка и «Выйти на всех устройствах»', (await text(p, '#adminControlV156')).includes('Защита входа команды') && await p.locator('#adminControlV156 [data-c156-act="signout-all"]').count() === 1);
   const flagBtn = p.locator('#adminControlV156 [data-c156-act="flag"][data-id="buyer_badges"]');
   await flagBtn.click();
@@ -280,7 +281,7 @@ async function main() {
   const n = Date.now() % 1e7;
   const people = { owner: S.addUser('v156o' + n, { moderator: true }), moder: S.addUser('v156a' + n, { moderator: true }), plain: S.addUser('v156u' + n) };
   admin(`insert into public.hochu_owners (user_id) values (${q(people.owner.id)}) on conflict do nothing`);
-  admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required')`); // CL2-SEC-01: обязательный второй фактор не включаем
+  admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required' and not needs_edition)`); // CL2-SEC-01: обязательный второй фактор не включаем
   const server = await S.serve(PORT, BASE), browser = await chromium.launch();
   try {
     for (const size of SIZES) {
@@ -290,7 +291,7 @@ async function main() {
     await plainUser(browser, people);
   } finally {
     await browser.close(); server.close();
-    admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required')`); // CL2-SEC-01: обязательный второй фактор не включаем
+    admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required' and not needs_edition)`); // CL2-SEC-01: обязательный второй фактор не включаем
     admin(`delete from public.hochu_owners where user_id = ${q(people.owner.id)}; delete from public.hochu_admins where user_id in (${q(people.owner.id)}, ${q(people.moder.id)})`);
   }
   console.log(`\nИтого: ${passed} ok, ${failed} ошибок`);

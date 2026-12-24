@@ -21,6 +21,7 @@ const TYPES = { '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2'
       await page.waitForSelector('html[data-states=ready]');
       const r = await page.evaluate(() => {
         document.querySelectorAll('.st-row > *').forEach(e => { e.style.transition = 'none'; });
+        document.getAnimations().forEach(x => { try { x.finish(); } catch { /* ignore: бесконечная анимация цвета не меняет */ } });   // под нагрузкой плавная смена цвета темы ещё шла
         const PROPS = ['color', 'backgroundColor', 'backgroundImage', 'borderTopColor', 'borderTopWidth', 'borderTopLeftRadius', 'boxShadow', 'outlineStyle', 'outlineColor', 'outlineWidth', 'outlineOffset', 'opacity', 'cursor', 'transform',
           'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'minHeight', 'paddingTop', 'paddingLeft', 'paddingRight'];
         const look = (el, pseudo) => { const c = getComputedStyle(el, pseudo); return Object.fromEntries(PROPS.map(p => [p, c[p]])); };

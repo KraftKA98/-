@@ -814,7 +814,7 @@
       .map(
         f => `<article class="c156-user"><div class="c156-row"><b>${E(f.description)}</b><span class="c156-chip ${f.enabled ? '' : 'off'}">${f.enabled ? ((f.tasks || []).some(x => !x.enabled) ? 'Включено частично' : 'Включено') : 'Выключено'}</span></div>
       <p class="small muted">${E(f.key)} · изменено ${when(f.updated_at)}${f.updated_by_name ? ' · ' + E(f.updated_by_name) : ''}</p>${flagTasks(f)}
-      ${manage ? `<div class="c156-row"><button type="button" class="btn ${f.enabled ? 'gray' : ''}" data-c156-act="flag" data-id="${E(f.key)}" data-on="${f.enabled ? 1 : 0}">${f.enabled ? 'Выключить' : 'Включить'}</button></div>` : ''}</article>`
+      ${f.needs_edition && !f.enabled ? '<p class="c156-note">Включить можно после новой редакции документов: в ней должно быть сказано об этой функции.</p>' : manage ? `<div class="c156-row"><button type="button" class="btn ${f.enabled ? 'gray' : ''}" data-c156-act="flag" data-id="${E(f.key)}" data-on="${f.enabled ? 1 : 0}">${f.enabled ? 'Выключить' : 'Включить'}</button></div>` : ''}</article>`
       )
       .join('');
     const legacy = (d.legacy || [])

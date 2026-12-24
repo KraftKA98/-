@@ -98,7 +98,7 @@ async function scenario(browser, cfg, n) {
   const mrow = JSON.parse(admin(`select to_jsonb(m) from public.messages m where id = ${q(mid)}`));
   await page.evaluate(r => gimmiLiveV151._test.handle('messages', { eventType: 'INSERT', new: r, commit_timestamp: new Date().toISOString() }), mrow);
   await S.settle(page, 1500, 500);
-  check(T, 'событие messages INSERT: сообщение в открытом чате без обновления', await page.evaluate(() => /Могу привезти сегодня/.test(document.getElementById('chatMessages')?.textContent || '')));
+  check(T, 'событие messages INSERT: сообщение в открытом чате без обновления', await page.waitForFunction(() => /Могу привезти сегодня/.test(document.getElementById('chatMessages')?.textContent || ''), null, { timeout: 8000 }).then(() => true, () => false));
   check(T, 'нет горизонтальной прокрутки в чате', await noScroll(page));
   if (SHOTS && cfg.desktop && !cfg.dark) await page.screenshot({ path: path.join(SHOTS, 'chat-live-light-1280.png') });
   await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);

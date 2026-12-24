@@ -71,9 +71,10 @@ async function open(browser, who, ctx, dark = false) {
       const { st, page, errors } = await open(browser, user, PHONE);
       for (const [name, src] of [['профиль', 'openEditProfile()'], ['желание', 'openRequest()'], ['совместная покупка', 'newCrowdV200()'], ['обращение в поддержку', 'openSupportCreateV30()'], ['проверка компании', 'openBusinessVerification()'], ['жалоба', "openReport('request','00000000-0000-0000-0000-000000000000')"]]) {
         await page.evaluate(() => { try { closeModal(); } catch {} });
-        await page.waitForFunction(() => !document.querySelector('#modal .g-pd-note'), null, { timeout: 5000 }).catch(() => {});
+        /* Закрытое окно хранит прежнее содержимое: старую строку помечаем, иначе ожидание примет её за новую. */
+        await page.evaluate(() => document.querySelectorAll('#modal .g-pd-note').forEach(n => { n.dataset.old = '1'; }));
         await page.evaluate(s => { (0, eval)(s); }, src);
-        await page.waitForSelector('#modal .g-pd-note', { state: 'attached', timeout: 10000 }).catch(() => {});
+        await page.waitForSelector('#modal .g-pd-note:not([data-old])', { state: 'attached', timeout: 10000 }).catch(() => {});
         const f = await page.evaluate(() => { const n = document.querySelector('#modal .g-pd-note'), a = n?.querySelector('a'), form = n?.closest('form'); const sub = form && [...form.querySelectorAll('button[type=submit],button:not([type])')].at(-1); return { n: document.querySelectorAll('#modal .g-pd-note').length, href: a?.getAttribute('href'), blank: a?.target === '_blank' && /noopener/.test(a?.rel || ''), beforeSubmit: !!(sub && (n.compareDocumentPosition(sub) & 4)), raw: document.getElementById('modal').innerText.includes('${') }; });
         check('форма «' + name + '»: ссылка на Политику обработки персональных данных перед отправкой', f.n === 1 && f.href === './privacy.html' && f.blank && f.beforeSubmit && !f.raw, f);
       }

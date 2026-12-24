@@ -272,6 +272,7 @@
             '<section id="mailPrefsV157" class="push-row-v67" aria-live="polite"></section>'
           );
         window.gimmiMailV157?.mount(document.getElementById('mailPrefsV157'));
+        gimmiCore.hooks.run('notices:settings', { row: document.getElementById('pushRowV67') });
       }
     }
     return result;

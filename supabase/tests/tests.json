@@ -7,6 +7,7 @@
     "handlers_v164_test.mjs",
     "registry_v164_test.mjs",
     "social_v164_test.mjs",
+    "assistants_v164_test.mjs",
     "dark_v164_test.mjs",
     "dev_v157_test.mjs",
     "edge_v157_test.mjs",
@@ -103,7 +104,9 @@
     "trust_steps_v164_test.sql",
     "avatars_private_v164_test.sql",
     "meet_outcomes_v164_test.sql",
-    "seller_status_v164_test.sql"
+    "seller_status_v164_test.sql",
+    "match_v164_test.sql",
+    "messenger_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -225,7 +228,8 @@
     "card_module_v164_browser.cjs",
     "seller_status_v164_browser.cjs",
     "share_link_v164_browser.cjs",
-    "speech_model_v164_browser.cjs"
+    "speech_model_v164_browser.cjs",
+    "assistants_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

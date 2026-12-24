@@ -9,11 +9,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.mjs': 'application/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+// Как на GitHub Pages: файлы из списка исключений не отдаются. Иначе тест не видит страницу, забытую при публикации (164.3.89, open/).
+const hidden = [...fs.readFileSync(path.join(root, '_config.yml'), 'utf8').matchAll(/^ {2}- "(.+)"$/gm)].map(m => m[1]);
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const file = path.resolve(root, '.' + (url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname));
   const type = types[path.extname(file)];
-  if (!type || !file.startsWith(root + path.sep) || !fs.existsSync(file)) return res.writeHead(404).end();
+  if (!type || !file.startsWith(root + path.sep) || hidden.some(h => path.relative(root, file).startsWith(h)) || !fs.existsSync(file)) return res.writeHead(404).end();
   res.writeHead(200, { 'Content-Type': type }).end(fs.readFileSync(file));
 });
 
@@ -35,6 +37,12 @@ async function screen(browser, base, viewport) {
     await page.evaluate(wish => showRequest(wish), id);
     await page.waitForFunction(() => document.querySelector('.overlay.show #modal') || document.querySelector('.overlay.show .modal'), null, { timeout: 20000 }).catch(() => problems.push('карточка желания не открылась за 20 с'));
     result.card = await page.locator('.overlay.show').count() > 0;
+    // «Поделиться»: адрес из кнопки должен открыться у другого гостя и показать то же желание.
+    const link = new URL(await page.evaluate(wish => publicWishLink(wish), id)), address = link.pathname.slice(link.origin === new URL(base).origin ? 1 : '/-/'.length);
+    const guest = await ctx.newPage(), answer = await guest.goto(base + address + link.search, { timeout: 45000 });
+    if (answer.status() !== 200) problems.push(`ссылка «Поделиться» отвечает ${answer.status()}: ${link.pathname}`);
+    else if (link.pathname.endsWith('/open/')) await guest.waitForFunction(() => document.querySelector('.overlay.show'), null, { timeout: 30000 }).catch(() => problems.push('ссылка «Поделиться» не открыла желание за 30 с'));
+    result.share = address.replace(id, '…');
   }
   await page.waitForTimeout(1500);   // поздние запросы карточки (предложения, отзывы) успевают вернуться
   await ctx.close();

@@ -163,7 +163,7 @@ if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0
   const account = ['close-v117.js', 'team-v120.js', 'summary-v122.js', 'help-v123.js', 'voice-v124.js',
     'updated-v124.js', 'upload-v127.js', 'transcript-local-v135.js', 'chat-v137.js', 'export-v144.js',
     'photo-auth-v147.js', 'safety-v151.js', 'insight-v151.js', 'live-v151.js', 'ops-v151.js', 'offer-sent-v157.js', 'chosen-v157.js',
-    'tasks-v164.js', 'notices-v157.js', 'seller-home-v157.js', 'chat-head-v157.js', 'badge-v157.js', 'seller-status-v164.js'];
+    'tasks-v164.js', 'notices-v157.js', 'seller-home-v157.js', 'chat-head-v157.js', 'badge-v157.js', 'seller-status-v164.js', 'assist-entry-v164.js'];
   {
     const code = account.map(file => `/* ${file} */\n` + shrink('js', readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), file)).join('\n;\n') + '\n';
     const name = `lazy/account-v164-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;
