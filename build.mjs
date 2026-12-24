@@ -1,5 +1,6 @@
 // Сборка Гимми: склеивает подключённые подряд локальные скрипты и стили в общие файлы.
 // Источник правок — index.src.html и отдельные файлы *.js / *.css. После любой правки: node build.mjs
+// Собранных файлов в репозитории нет (164.3.92, п. 092; список — scripts/ci/built-files-v164.mjs): сайт собирает «Deploy Pages v151».
 // Порядок файлов сохраняется. Гимми 142: каждый файл сжимается (esbuild): убираются пробелы и комментарии, укорачиваются
 // только внутренние имена функций. Имена верхнего уровня (общие функции и переменные, которые зовут другие файлы и
 // обработчики onclick) не меняются, поэтому поведение остаётся прежним. Нужен один раз: npm install.
@@ -7,6 +8,7 @@
 import { sitePolicy } from './scripts/csp-v164.mjs';
 import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 const MINIFY = !process.argv.includes('--no-minify');
 let esbuild = null;
 if (MINIFY) {
@@ -126,14 +128,14 @@ html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() &&
   html = html.slice(0, firstSheet) + `<link rel="stylesheet" media="(prefers-color-scheme:dark)" data-dark-v164 href="./${name}"><script>${shrink('js', early, 'theme-early-v164.js')}</script>` + html.slice(firstSheet);
 }
 /* 164.3.68 (аудит, п. 022 и 017): каталог компонентов design.html и правила фирменного стиля brand.html подключают
-   те же собранные файлы стилей, что и сайт. */
+   те же собранные файлы стилей, что и сайт. Исходники — design.src.html и brand.src.html. */
 for (const file of ['design.html', 'brand.html']) {
   const styles = [...html.matchAll(/<link rel="stylesheet"([^>]*)href="\.\/(bundle-\d+-[0-9a-f]{10}\.css)">/g)]
     .map(m => `<link rel="stylesheet"${/data-dark/.test(m[1]) ? ' data-dark-v164' : ''} href="./${m[2]}">`).join('');
-  const page = readFileSync(file, 'utf8');
+  const page = readFileSync(file.replace('.html', '.src.html'), 'utf8');
   const next = page.replace(/(<!-- сборка: стили сайта -->)[\s\S]*?(<!-- \/сборка -->)/, (all, from, to) => from + styles + to);
   if (!styles || !next.includes(styles)) throw Error(file + ': некуда подставить стили сайта');
-  if (next !== page) writeFileSync(file, next);
+  writeFileSync(file, next);
 }
 /* Файлы для поисковых систем: адрес берётся из SITE. */
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
@@ -146,7 +148,7 @@ if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0
    напрямую и упомянутый строкой 'имя.js' в другом скрипте. */
 {
   const direct = new Set([...source.matchAll(/<script src="\.\/([\w.-]+\.js)"/g)].map(m => m[1]));
-  const roots = readdirSync('.').filter(f => f.endsWith('.js') && !f.startsWith('bundle-') && f !== 'sw.js').sort();
+  const roots = readdirSync('.').filter(f => f.endsWith('.js') && !f.startsWith('bundle-') && f !== 'sw.js' && f !== 'sw.src.js').sort();
   const texts = roots.map(f => readFileSync(f, 'utf8')).join('\n') + source;
   const lazyFiles = roots.filter(f => !direct.has(f) && new RegExp(`['"]${f.replace(/\./g, '\\.')}['"]`).test(texts));
   mkdirSync('lazy', { recursive: true });
@@ -187,16 +189,15 @@ if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0
 }
 // Content changes in separately loaded scripts must also change the update prompt and lazy URLs.
 const digest = createHash('sha256').update(html);
-// sw.js входит в отпечаток без строки VERSION: её build.mjs пишет сам (ГИММИ 156, AUD-027), иначе сборка не была бы повторяемой.
+// Служебный сценарий входит в отпечаток исходником sw.src.js: строку VERSION в sw.js сборка пишет сама (ГИММИ 156, AUD-027).
 const swVersion = /const VERSION = '[^']*';/;
-for(const name of readdirSync('.').filter(f=>f.endsWith('.js') && !f.startsWith('bundle-')).sort())
-  digest.update(name).update(name === 'sw.js' ? readFileSync(name, 'utf8').replace(swVersion, '') : readFileSync(name));
+for(const name of readdirSync('.').filter(f=>f.endsWith('.js') && f!=='sw.js' && !f.startsWith('bundle-')).sort())
+  digest.update(name).update(readFileSync(name));
 const build = digest.digest('hex').slice(0,16);
 {
-  const sw = readFileSync('sw.js', 'utf8');
-  if (!swVersion.test(sw)) throw Error('sw.js: нет строки const VERSION');
-  const next = sw.replace(swVersion, `const VERSION = 'gimi-pwa-${build}';`);
-  if (next !== sw) writeFileSync('sw.js', next);
+  const sw = readFileSync('sw.src.js', 'utf8');
+  if (!swVersion.test(sw)) throw Error('sw.src.js: нет строки const VERSION');
+  writeFileSync('sw.js', sw.replace(swVersion, `const VERSION = 'gimi-pwa-${build}';`));
 }
 html = html.replace('</head>', '<meta name="gimmi-build" content="'+build+'"></head>');
 // ГИММИ 156: номер выпуска для журнала ошибок (diagnostics-v62.js) — из release.json, без ручной правки скриптов.
@@ -211,7 +212,7 @@ writeFileSync('index.html', html.replace('<!doctype html>', '<!doctype html><!--
 console.log(stats.join('\n'));
 console.log(`index.html: локальных скриптов ${(html.match(/<script src="\.\//g) || []).length}, стилей ${(html.match(/<link rel="stylesheet" href="\.\//g) || []).length} (было ${(source.match(/<script src="\.\//g) || []).length} и ${(source.match(/<link rel="stylesheet" href="\.\//g) || []).length})`);
 
-// The release commit is pinned by the release step so local/CI rebuilds are identical.
+// 164.3.92 (п. 092): commit в version.json — коммит, из которого собран сайт. Собирает его CI, поэтому номер всегда настоящий.
 const release = JSON.parse(readFileSync('release.json', 'utf8'));
 if (!html.includes('<meta name="gimmi-version" content="' + release.version + '">')) throw Error('Версия интерфейса отличается от release.json');
 const assets = [...html.matchAll(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)/g)].map(m=>m[0]);
@@ -231,7 +232,11 @@ const releases = (() => {
   const seen = new Set();
   return out.filter(r => !seen.has(r.version) && seen.add(r.version)).sort((a, b) => cmp(b.version, a.version)).slice(0, 5);
 })();
-writeFileSync('version.json', JSON.stringify({...release,build,assets:[...new Set(assets)],releases})+'\n');
+const commit = (() => {
+  try { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+  catch { return process.env.GITHUB_SHA || ''; } // собрали из архива без истории git
+})();
+writeFileSync('version.json', JSON.stringify({...release,commit,build,assets:[...new Set(assets)],releases})+'\n');
 // Size report uses actual bytes, including the locally pinned client, not repository totals.
 const {gzipSync}=await import('node:zlib');
 const size=files=>files.reduce((n,f)=>n+gzipSync(readFileSync(f)).length,0);

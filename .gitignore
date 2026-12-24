@@ -2,3 +2,13 @@ node_modules
 .claude/
 flaky-tests.txt
 audit-out/
+
+# 164.3.92 (аудит, п. 092): собранные файлы создаёт build.mjs, сайт собирает «Deploy Pages v151». Список — scripts/ci/built-files-v164.mjs.
+/index.html
+/design.html
+/brand.html
+/sw.js
+/version.json
+/performance.json
+/bundle-*
+/lazy/

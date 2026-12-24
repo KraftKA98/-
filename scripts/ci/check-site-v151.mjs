@@ -1,21 +1,32 @@
 // ГИММИ 151 (CL-056): проверки сборки для CI.
-// 1) index.html собран из текущих исходников (node build.mjs не меняет файлы).
+// 1) Сайт собирается, повторная сборка даёт те же файлы, собранных файлов нет в репозитории (164.3.92, п. 092).
 // 2) Все локальные скрипты/стили/страницы, на которые ссылается index.html, существуют; JS-файлы синтаксически корректны.
 // 3) Бюджет стартовой загрузки (gzip): JS/CSS/HTML не больше порогов из scripts/ci/budget-v151.json.
 // Запуск: node scripts/ci/check-site-v151.mjs [--no-rebuild]
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { builtFiles, isBuilt } from './built-files-v164.mjs';
 
 const problems = [];
-execFileSync(process.execPath,['scripts/ci/seo-audit.mjs'],{stdio:'inherit'});
 const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 if (!process.argv.includes('--no-rebuild')) {
+  const status = () => run('git', ['status', '--porcelain']);
+  const snapshot = () => builtFiles().map(f => f + ' ' + createHash('sha256').update(readFileSync(f)).digest('hex')).join('\n');
+  const before = status();
   run('node', ['build.mjs']);
-  const status = run('git', ['status', '--porcelain', '--', 'index.html', '.']).split('\n').filter(l => /index\.html|performance\.json|version\.json|bundle-\d+-|lazy\//.test(l));
-  if (status.length) problems.push('Сборка в репозитории устарела: после node build.mjs изменились файлы:\n  ' + status.join('\n  ') + '\n  Выполните node build.mjs и закоммитьте результат.');
+  const first = snapshot();
+  run('node', ['build.mjs']);
+  if (snapshot() !== first) problems.push('Повторная сборка даёт другие файлы: на сайт попадёт не то, что проверено.');
+  if (status() !== before) problems.push('Сборка изменила файлы репозитория — закоммитьте их вместе с исходниками:\n  ' + status().trim());
+  const tracked = run('git', ['ls-files']).split('\n').filter(isBuilt);
+  if (tracked.length) problems.push('Собранные файлы попали в репозиторий, их создаёт CI: ' + tracked.join(', '));
+  const open = builtFiles().filter(f => { try { run('git', ['check-ignore', '-q', f]); return false; } catch { return true; } });
+  if (open.length) problems.push('Собранных файлов нет в .gitignore: ' + open.join(', '));
 }
+execFileSync(process.execPath, ['scripts/ci/seo-audit.mjs'], { stdio: 'inherit' });
 
 const html = readFileSync('index.html', 'utf8');
 /* ГИММИ 156 (AUD-034): номер версии не показывается в шапке. Версия интерфейса — в <meta name="gimmi-version">
