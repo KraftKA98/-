@@ -1,6 +1,7 @@
-/* Вход через VK ID и Яндекс ID (164.3.88, аудит, п. 251). Кнопка появляется только после настройки vkAppId или
-   yandexAppId в config.js и серверных ключей; до абзаца в Политике и Согласии оба поля пустые. */
+/* Вход через VK ID и Яндекс ID (164.3.88, аудит, п. 251). Файл по требованию: его скачивают, только когда в config.js задан
+   vkAppId или yandexAppId (заглушка — fixes-v158.js); до абзаца в Политике и Согласии оба поля пустые. */
 (() => {
+  if (window.gimmiSocial) return;
   const cfg = () => window.HOCHU_CONFIG || {};
   /* Оба сервиса — OAuth с PKCE и возвратом на ту же страницу. */
   const SERVICES = {
@@ -38,8 +39,8 @@
     url.search = new URLSearchParams({ response_type: 'code', client_id: SERVICES[provider].app(), redirect_uri: redirectUri(), state, code_challenge: challenge, code_challenge_method: 'S256' }).toString();
     location.assign(url.href);
   }
-  async function resume() {
-    const params = new URLSearchParams(location.search), code = params.get('code'), state = params.get('state'), device = params.get('device_id');
+  async function resume(search) {
+    const params = new URLSearchParams(search), code = params.get('code'), state = params.get('state'), device = params.get('device_id');
     if (!code || !state) return;
     let saved = null;
     try { saved = JSON.parse(sessionStorage.getItem(VK_KEY) || 'null'); sessionStorage.removeItem(VK_KEY); } catch { /* хранилище недоступно */ }
@@ -51,16 +52,16 @@
   }
 
   /* ---------- Кнопки в окне входа ---------- */
-  gimmiCore.hooks.on('auth:opened', ({ form }) => {
+  function mount(form) {
     /* Гимми 113: пока ни один способ не подключён, заглушки «скоро» не показываем. */
     const ready = Object.keys(SERVICES).filter(key => SERVICES[key].app());
-    if (!ready.length) return;
+    if (!ready.length || !form.isConnected || form.querySelector('.social-auth-v73')) return;
     /* CL2-LAW-08: прежнее согласие не отмечает галочки само — человек ставит их заново. */
     const row = document.createElement('div');
     row.className = 'social-auth-v73';
     row.innerHTML = '<span>Или без пароля — через</span>' + ready.map(key => `<button type="button" class="social-btn-v102" data-social-v73="${key}"><i class="social-mark-v102" aria-hidden="true">${SERVICES[key].mark}</i><span>${SERVICES[key].name}</span></button>`).join('');
     form.append(row);
-  }, { order: 94, module: 'social-v73' });
+  }
   document.addEventListener('click', async event => {
     const button = event.target.closest?.('[data-social-v73]');
     const service = button && SERVICES[button.dataset.socialV73];
@@ -80,5 +81,5 @@
     finally { button.disabled = false; }
   });
 
-  resume();
+  window.gimmiSocial = { mount, resume };
 })();
