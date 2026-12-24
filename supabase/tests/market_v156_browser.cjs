@@ -204,7 +204,7 @@ async function control(browser, size, people, d) {
   check(tag, 'здоровье без горизонтальной прокрутки', await noScroll(p));
   await shot(p, `${size.key}-control-health`);
   await go('flags');
-  check(tag, 'переключатели: 9 функций с кнопками у владельца (вместе с admin_mfa_required и phone_steps)', await p.locator('#adminControlV156 [data-c156-act="flag"]').count() === 9);
+  check(tag, 'переключатели: 11 функций с кнопками у владельца', await p.locator('#adminControlV156 [data-c156-act="flag"]').count() === 11);
   check(tag, 'защита входа команды: сводка и «Выйти на всех устройствах»', (await text(p, '#adminControlV156')).includes('Защита входа команды') && await p.locator('#adminControlV156 [data-c156-act="signout-all"]').count() === 1);
   const flagBtn = p.locator('#adminControlV156 [data-c156-act="flag"][data-id="buyer_badges"]');
   await flagBtn.click();
