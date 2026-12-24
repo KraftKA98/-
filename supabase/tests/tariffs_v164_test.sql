@@ -1,4 +1,5 @@
 -- ГИММИ 164.3.70 (аудит, п. 238): страница «Тарифы» — права, уровень и срок, заявка и её отзыв, лимит, свои заказы.
+-- Новый аудит: разд. 9 — сверки платежа с отказами (п. 532), разд. 10 — оплата и возврат ограниченного аккаунта (п. 586).
 begin;
 do $$
 declare
@@ -143,6 +144,175 @@ begin
     j2 := public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', v_id, 'payment_id', gen_random_uuid(), 'test', true));
     if j2 ->> 'status' <> 'paid' or (select valid_until from public.hochu_pro_entitlements_v19 where seller_id = s) <> now() + interval '30 days' then raise exception 'FAIL тестовый платёж дал PRO'; end if;
   end;
+
+  -- 9. Новый аудит, п. 532: сверки платежа. Заказ на 1 199 ₽ нельзя закрыть платежом в 1 ₽, чужим или пробным платежом,
+  --    «успешным» без признака «оплачено»; возврат не может быть больше оплаченного. На каждый отказ — точный текст,
+  --    сверка, что заказ не изменился, и тот же вызов без нарушения. Уберёшь сверку в payment_sync_v35 — проверка упадёт.
+  declare
+    u uuid := gen_random_uuid(); o1 uuid := gen_random_uuid(); o2 uuid := gen_random_uuid(); o3 uuid := gen_random_uuid(); o4 uuid := gen_random_uuid();
+    p1 uuid := gen_random_uuid(); p2 uuid := gen_random_uuid(); good jsonb; bad record; r jsonb; was text; msg text;
+  begin
+    perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+    if has_function_privilege('anon', 'public.hochu_payment_sync_v35(jsonb)', 'execute') or has_function_privilege('authenticated', 'public.hochu_payment_sync_v35(jsonb)', 'execute')
+       or has_function_privilege('authenticated', 'hochu_guidance_private.payment_sync_v35(jsonb)', 'execute') or not has_function_privilege('service_role', 'public.hochu_payment_sync_v35(jsonb)', 'execute') then
+      raise exception 'FAIL п. 532: записывать оплату может не только сервер'; end if;
+    insert into auth.users (id, email, created_at) values (u, 'tf-u-' || u || '@example.test', now());
+    insert into public.profiles (id, display_name, city) values (u, 'Покупатель', 'Екатеринбург') on conflict (id) do nothing;
+    insert into hochu_guidance_private.tariff_orders (id, user_id, items, snapshot, note, status, amount_minor) values
+      (o1, u, '{"store":1,"buyer_month":1}', '{"lines":[{"code":"store","title":"Магазин","qty":1,"unit_minor":100000},{"code":"buyer_month","title":"Подписка","qty":1,"unit_minor":19900}]}', '', 'approved', 119900),
+      (o2, u, '{"buyer_month":1}', '{"lines":[{"code":"buyer_month","title":"Подписка","qty":1,"unit_minor":19900}]}', '', 'approved', 19900),
+      (o3, u, '{"buyer_month":1}', '{"lines":[{"code":"buyer_month","title":"Подписка","qty":1,"unit_minor":19900}]}', '', 'rejected', 19900),
+      (o4, u, '{"buyer_month":1}', '{"lines":[{"code":"buyer_month","title":"Подписка","qty":1,"unit_minor":19900}]}', '', 'approved', 19900);
+    good := jsonb_build_object('order_id', o1, 'payment_id', p1, 'amount_minor', 119900, 'currency', 'RUB', 'status', 'succeeded', 'paid', true, 'test', false, 'refunded_minor', 0);
+    was := (select to_jsonb(x)::text from hochu_guidance_private.tariff_orders x where id = o1);
+    -- 9.1. Новый заказ: каждое нарушение — отказ с точным текстом, заказ остаётся как был.
+    for bad in select * from (values
+      ('платёж 1 ₽ за заказ на 1 199 ₽', '{"amount_minor":100}'::jsonb, 'Payment identity or amount mismatch'),
+      ('сумма больше заказа', '{"amount_minor":119901}', 'Payment identity or amount mismatch'),
+      ('суммы нет', '{"amount_minor":null}', 'Payment identity or amount mismatch'),
+      ('другая валюта', '{"currency":"USD"}', 'Payment identity or amount mismatch'),
+      ('валюты нет', '{"currency":null}', 'Payment identity or amount mismatch'),
+      ('номер платежа не похож на номер ЮKassa', '{"payment_id":"1"}', 'Payment identity or amount mismatch'),
+      ('неизвестное состояние платежа', '{"status":"authorized"}', 'Invalid verified status'),
+      ('вид платежа (пробный или настоящий) не указан', '{"test":null}', 'Invalid verified status'),
+      ('адрес оплаты не ЮKassa', '{"status":"pending","paid":false,"confirmation_url":"https://yoomoney.ru.evil.example/pay"}', 'Unexpected provider URL'),
+      ('возврат больше оплаченного', '{"refunded_minor":119901}', 'Invalid refund amount'),
+      ('возврат меньше нуля', '{"refunded_minor":-1}', 'Invalid refund amount')) t(name, patch, reason)
+    loop
+      begin perform public.hochu_payment_sync_v35(good || bad.patch); msg := 'принято'; exception when others then msg := sqlerrm; end;
+      if msg <> bad.reason or (select to_jsonb(x)::text from hochu_guidance_private.tariff_orders x where id = o1) <> was then
+        raise exception 'FAIL п. 532, %: ждали «%», получили «%»', bad.name, bad.reason, msg; end if;
+    end loop;
+    begin perform public.hochu_payment_sync_v35(good || jsonb_build_object('order_id', gen_random_uuid())); msg := 'принято'; exception when others then msg := sqlerrm; end;
+    if msg <> 'Unknown payment order' then raise exception 'FAIL п. 532, незнакомый заказ: %', msg; end if;
+    begin perform public.hochu_payment_sync_v35(good || jsonb_build_object('order_id', o3, 'amount_minor', 19900)); msg := 'принято'; exception when others then msg := sqlerrm; end;
+    if msg <> 'Order not payable' or (select status from hochu_guidance_private.tariff_orders where id = o3) <> 'rejected' then raise exception 'FAIL п. 532, отклонённый заказ оплачен: %', msg; end if;
+    -- 9.2. «Успешно» без признака «оплачено» и «оплачено» без «успешно» — заказ не оплачен.
+    r := public.hochu_payment_sync_v35(good || '{"paid":false}');
+    if r ->> 'status' <> 'payment_pending' or (select paid_at from hochu_guidance_private.tariff_orders where id = o1) is not null then raise exception 'FAIL п. 532: «успешно» без «оплачено» засчитано: %', r; end if;
+    r := public.hochu_payment_sync_v35(good || '{"status":"pending"}');
+    if r ->> 'status' <> 'payment_pending' or (select paid_at from hochu_guidance_private.tariff_orders where id = o1) is not null then raise exception 'FAIL п. 532: «оплачено» без «успешно» засчитано: %', r; end if;
+    was := (select to_jsonb(x)::text from hochu_guidance_private.tariff_orders x where id = o1);
+    -- 9.3. За заказом закреплён номер платежа p1 и вид «настоящий»: другой номер и пробный платёж не подходят.
+    for bad in select * from (values
+      ('другой номер платежа', jsonb_build_object('payment_id', p2), 'Payment identity or amount mismatch'),
+      ('пробный платёж вместо настоящего', '{"test":true}'::jsonb, 'Payment mode mismatch')) t(name, patch, reason)
+    loop
+      begin perform public.hochu_payment_sync_v35(good || bad.patch); msg := 'принято'; exception when others then msg := sqlerrm; end;
+      if msg <> bad.reason or (select to_jsonb(x)::text from hochu_guidance_private.tariff_orders x where id = o1) <> was then
+        raise exception 'FAIL п. 532, %: ждали «%», получили «%»', bad.name, bad.reason, msg; end if;
+    end loop;
+    -- 9.4. Чужой заказ: платёж, закреплённый за заказом o1, не оплачивает заказ o2 (у каждого заказа свой номер платежа).
+    begin perform public.hochu_payment_sync_v35(good || jsonb_build_object('order_id', o2, 'amount_minor', 19900)); msg := 'принято'; exception when unique_violation then msg := 'номер платежа занят'; when others then msg := sqlerrm; end;
+    if msg <> 'номер платежа занят' or (select status || coalesce(provider_id, '') from hochu_guidance_private.tariff_orders where id = o2) <> 'approved' then raise exception 'FAIL п. 532: платёж чужого заказа принят: %', msg; end if;
+    -- 9.5. Тот же вызов без нарушений записывает оплату: отказывали именно сверки.
+    r := public.hochu_payment_sync_v35(good);
+    if r ->> 'status' <> 'paid' or (select provider_id || ' ' || (paid_at is not null) || ' ' || refunded_minor from hochu_guidance_private.tariff_orders where id = o1) <> p1 || ' true 0' then raise exception 'FAIL п. 532: верный платёж не записан: %', r; end if;
+    -- 9.6. Возврат: больше оплаченного — отказ; частичный и полный — записываются, меньший возврат не уменьшает записанный.
+    was := (select to_jsonb(x)::text from hochu_guidance_private.tariff_orders x where id = o1);
+    begin perform public.hochu_payment_sync_v35(good || '{"refunded_minor":119901}'); msg := 'принято'; exception when others then msg := sqlerrm; end;
+    if msg <> 'Invalid refund amount' or (select to_jsonb(x)::text from hochu_guidance_private.tariff_orders x where id = o1) <> was then raise exception 'FAIL п. 532: возврат больше оплаченного: %', msg; end if;
+    r := public.hochu_payment_sync_v35(good || '{"refunded_minor":5000}');
+    if r ->> 'status' <> 'partially_refunded' or (select refunded_minor from hochu_guidance_private.tariff_orders where id = o1) <> 5000 then raise exception 'FAIL п. 532: частичный возврат: %', r; end if;
+    perform public.hochu_payment_sync_v35(good || '{"refunded_minor":1000}');
+    if (select refunded_minor from hochu_guidance_private.tariff_orders where id = o1) <> 5000 then raise exception 'FAIL п. 532: записанный возврат уменьшился'; end if;
+    r := public.hochu_payment_sync_v35(good || '{"refunded_minor":119900}');
+    if r ->> 'status' <> 'refunded' or (select refunded_minor from hochu_guidance_private.tariff_orders where id = o1) <> 119900 then raise exception 'FAIL п. 532: полный возврат: %', r; end if;
+    -- 9.7. Отменённый платёж заказ не оплачивает.
+    r := public.hochu_payment_sync_v35(good || jsonb_build_object('order_id', o4, 'payment_id', gen_random_uuid(), 'amount_minor', 19900, 'status', 'canceled', 'paid', false));
+    if r ->> 'status' <> 'cancelled' or (select paid_at from hochu_guidance_private.tariff_orders where id = o4) is not null or gimi_buyer_private.quota(u) ->> 'plan' <> 'free' then raise exception 'FAIL п. 532: отменённый платёж: %', r; end if;
+  end;
+
+  -- 10. Новый аудит, п. 586: оплата и возврат записываются, даже если аккаунт успели ограничить; доступ при этом не включается.
+  declare
+    w uuid := gen_random_uuid(); lim uuid := gen_random_uuid(); gone uuid := gen_random_uuid(); leaving uuid := gen_random_uuid();
+    o_sub uuid := gen_random_uuid(); o_pro uuid := gen_random_uuid(); o_old uuid := gen_random_uuid(); o_try uuid := gen_random_uuid();
+    o_wait uuid := gen_random_uuid(); o_idle uuid := gen_random_uuid(); o_new uuid := gen_random_uuid(); o_mark uuid := gen_random_uuid();
+    p_wait uuid := gen_random_uuid(); pay jsonb; r jsonb; msg text; n int;
+    sub constant jsonb := '{"lines":[{"code":"buyer_month","title":"Подписка","qty":1,"unit_minor":19900}]}';
+    pro constant jsonb := '{"lines":[{"code":"seller_pro","title":"PRO","qty":1,"unit_minor":99000}]}';
+  begin
+    insert into auth.users (id, email, created_at) select x, 'tf-x-' || x || '@example.test', now() from unnest(array[w, lim, gone, leaving]) x;
+    insert into public.profiles (id, display_name, city) select x, 'Участник', 'Екатеринбург' from unnest(array[w, lim, gone, leaving]) x on conflict (id) do nothing;
+    insert into public.hochu_owners (user_id) values (w) on conflict do nothing;
+    insert into hochu_guidance_private.tariff_orders (id, user_id, items, snapshot, note, status, amount_minor) values
+      (o_old, lim, '{"seller_pro":1}', pro, '', 'approved', 99000), (o_sub, lim, '{"buyer_month":1}', sub, '', 'approved', 19900),
+      (o_pro, lim, '{"seller_pro":1}', pro, '', 'approved', 99000), (o_try, lim, '{"buyer_month":1}', sub, '', 'approved', 19900),
+      (o_mark, leaving, '{"buyer_month":1}', sub, '', 'approved', 19900),
+      (o_wait, gone, '{"buyer_month":1}', sub, '', 'approved', 19900), (o_idle, gone, '{"buyer_month":1}', sub, '', 'approved', 19900);
+    perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+    pay := '{"currency":"RUB","status":"succeeded","paid":true,"test":false,"refunded_minor":0}';
+    -- До ограничения: PRO оплачен и включён как обычно.
+    r := public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', o_old, 'payment_id', gen_random_uuid(), 'amount_minor', 99000));
+    if r ->> 'status' <> 'fulfilled' or hochu_social_private.plan(lim) <> 1 then raise exception 'FAIL п. 586 (посев): обычная оплата PRO: %', r; end if;
+    -- Модератор ограничил аккаунт, пока человек был на странице банка.
+    insert into public.hochu_suspensions (user_id, reason) values (lim, 'проверка п. 586');
+    delete from public.notifications where recipient_id = w;
+    -- 10.1. Подписка покупателя: оплата записана, доступ не включён, пометка и событие есть, владельцу — одно уведомление.
+    pay := pay || jsonb_build_object('order_id', o_sub, 'payment_id', gen_random_uuid(), 'amount_minor', 19900);
+    r := public.hochu_payment_sync_v35(pay); perform public.hochu_payment_sync_v35(pay); -- повтор уведомления ЮKassa ничего не добавляет
+    if r ->> 'status' <> 'paid' or (select (paid_at is not null) || ' ' || (fulfilled_at is null) || ' ' || (provider_id = pay ->> 'payment_id') || ' ' || (fulfillment_note like 'Нужен разбор:%') from hochu_guidance_private.tariff_orders where id = o_sub) <> 'true true true true' then
+      raise exception 'FAIL п. 586: оплата ограниченного аккаунта не записана как «оплачен, нужен разбор»: %, %', r, (select to_jsonb(x) from hochu_guidance_private.tariff_orders x where id = o_sub); end if;
+    if gimi_buyer_private.quota(lim) ->> 'plan' <> 'free' then raise exception 'FAIL п. 586: ограниченному включилась подписка покупателя'; end if;
+    if (select string_agg(kind, ',' order by id) from hochu_guidance_private.tariff_events where order_id = o_sub) <> 'payment_verified,needs_review' then raise exception 'FAIL п. 586: журнал заказа: %', (select string_agg(kind, ',' order by id) from hochu_guidance_private.tariff_events where order_id = o_sub); end if;
+    select count(*) into n from public.notifications where recipient_id = w and title = 'Оплата от ограниченного аккаунта' and body like '%' || o_sub || '%' and body like '%199.00 ₽%';
+    if n <> 1 then raise exception 'FAIL п. 586: уведомлений владельцу об оплате ограниченного: % вместо 1', n; end if;
+    -- 10.2. PRO продавца: оплата записана, срок PRO не прибавился.
+    r := public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', o_pro, 'payment_id', gen_random_uuid(), 'amount_minor', 99000));
+    if r ->> 'status' <> 'paid' or (select valid_until from public.hochu_pro_entitlements_v19 where seller_id = lim) <> now() + interval '30 days' or (select count(*) from public.hochu_pro_audit_v19 where seller_id = lim and action = 'paid') <> 1 then
+      raise exception 'FAIL п. 586: ограниченному прибавился PRO: %', r; end if;
+    -- 10.3. Пробный платёж ограниченного: записан, владельца не беспокоит.
+    r := public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', o_try, 'payment_id', gen_random_uuid(), 'test', true));
+    if r ->> 'status' <> 'paid' or (select count(*) from public.notifications where recipient_id = w and body like '%' || o_try || '%') <> 0 then raise exception 'FAIL п. 586: пробный платёж ограниченного: %', r; end if;
+    -- 10.4. Возврат ограниченному записывается: и по заказу «нужен разбор», и по включённому раньше PRO (PRO при этом снимается).
+    r := public.hochu_payment_sync_v35(pay || '{"refunded_minor":19900}');
+    if r ->> 'status' <> 'refunded' or (select refunded_minor from hochu_guidance_private.tariff_orders where id = o_sub) <> 19900 then raise exception 'FAIL п. 586: возврат ограниченному не записан: %', r; end if;
+    r := public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', o_old, 'payment_id', (select provider_id from hochu_guidance_private.tariff_orders where id = o_old), 'amount_minor', 99000, 'refunded_minor', 99000));
+    if r ->> 'status' <> 'refunded' or hochu_social_private.plan(lim) <> 0 then raise exception 'FAIL п. 586: возврат за включённый PRO ограниченному: %', r; end if;
+    -- 10.5. Сверки для ограниченного те же: 1 ₽ за 990 ₽ не проходит.
+    begin perform public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', o_pro, 'payment_id', (select provider_id from hochu_guidance_private.tariff_orders where id = o_pro), 'amount_minor', 100, 'refunded_minor', 100)); msg := 'принято'; exception when others then msg := sqlerrm; end;
+    if msg <> 'Payment identity or amount mismatch' then raise exception 'FAIL п. 586: сверка суммы у ограниченного: %', msg; end if;
+    -- 10.6. Владелец решает включить доступ: подтверждение включает и PRO продавца.
+    perform set_config('request.jwt.claims', json_build_object('sub', w, 'role', 'authenticated')::text, true);
+    if not exists (select 1 from jsonb_array_elements(public.hochu_tariff_v35('owner', '{}') -> 'orders') x where x ->> 'id' = o_pro::text and x ->> 'status' = 'paid' and x ->> 'fulfillment_note' like 'Нужен разбор:%') then raise exception 'FAIL п. 586: владелец не видит заказ с пометкой'; end if;
+    perform public.hochu_tariff_v35('fulfill', jsonb_build_object('id', o_pro, 'note', 'Блокировка снята, PRO включён вручную'));
+    if (select status from hochu_guidance_private.tariff_orders where id = o_pro) <> 'fulfilled' or (select valid_until from public.hochu_pro_entitlements_v19 where seller_id = lim) <> now() + interval '30 days' or hochu_social_private.plan(lim) <> 1 then
+      raise exception 'FAIL п. 586: подтверждение владельца не включило PRO'; end if;
+    -- 10.7. Начатое удаление аккаунта — такое же ограничение: оплата записана, доступа нет.
+    perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+    insert into hochu_deletion_private.markers (user_id) values (leaving);
+    r := public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', o_mark, 'payment_id', gen_random_uuid()));
+    if r ->> 'status' <> 'paid' or gimi_buyer_private.quota(leaving) ->> 'plan' <> 'free' or (select fulfillment_note from hochu_guidance_private.tariff_orders where id = o_mark) not like 'Нужен разбор:%' then raise exception 'FAIL п. 586: оплата при начатом удалении: %', r; end if;
+    -- 10.8. Обычному человеку подписка включается как раньше (ограничение не задело остальных).
+    insert into hochu_guidance_private.tariff_orders (id, user_id, items, snapshot, note, status, amount_minor) values (o_new, w, '{"buyer_month":1}', sub, '', 'approved', 19900);
+    r := public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', o_new, 'payment_id', gen_random_uuid()));
+    if r ->> 'status' <> 'fulfilled' or gimi_buyer_private.quota(w) ->> 'plan' <> 'paid' or (select fulfillment_note from hochu_guidance_private.tariff_orders where id = o_new) like 'Нужен разбор%' then raise exception 'FAIL п. 586: обычная оплата: %', r; end if;
+    -- 10.9. Удаление аккаунта с незавершённой оплатой: заказ «ожидает оплаты» с номером платежа остаётся в архиве, без номера — нет.
+    perform public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', o_wait, 'payment_id', p_wait, 'status', 'pending', 'paid', false));
+    if (select status || ' ' || provider_id from hochu_guidance_private.tariff_orders where id = o_wait) <> 'payment_pending ' || p_wait then raise exception 'FAIL п. 586 (посев): ожидание оплаты'; end if;
+    delete from public.notifications where recipient_id = w;
+    delete from auth.users where id = gone;
+    if exists (select 1 from hochu_guidance_private.tariff_orders where user_id = gone) then raise exception 'FAIL п. 586 (посев): заказы удалённого остались'; end if;
+    if (select count(*) from gimmi_v158_private.legal_archive where kind = 'tariff_order' and record ->> 'id' = o_wait::text and record ->> 'status' = 'payment_pending' and record ->> 'provider_id' = p_wait::text and record ->> 'amount_minor' = '19900' and keep_until > now() + interval '4 years') <> 1 then
+      raise exception 'FAIL п. 586: заказ «ожидает оплаты» с номером платежа не попал в архив'; end if;
+    if exists (select 1 from gimmi_v158_private.legal_archive where record ->> 'id' = o_idle::text) then raise exception 'FAIL п. 586: в архив попал заказ без платежа'; end if;
+    -- 10.10. Деньги пришли уже после удаления: факт дописан в архив один раз, владелец знает; чужая сумма и чужой номер — отказ.
+    pay := pay || jsonb_build_object('order_id', o_wait, 'payment_id', p_wait);
+    for msg in select x from unnest(array['{"amount_minor":100}', '{"currency":"USD"}', '{"test":true}', '{"refunded_minor":19901}']) x loop
+      begin perform public.hochu_payment_sync_v35(pay || msg::jsonb); ok := false; exception when others then ok := sqlerrm in ('Payment identity or amount mismatch', 'Payment mode mismatch', 'Invalid refund amount'); end;
+      if not ok then raise exception 'FAIL п. 586: платёж по архивному заказу принят без сверки: %', msg; end if;
+    end loop;
+    begin perform public.hochu_payment_sync_v35(pay || jsonb_build_object('payment_id', gen_random_uuid())); ok := false; exception when others then ok := sqlerrm = 'Payment identity or amount mismatch'; end;
+    if not ok then raise exception 'FAIL п. 586: чужой номер платежа по архивному заказу принят'; end if;
+    begin perform public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', o_idle)); ok := false; exception when others then ok := sqlerrm = 'Unknown payment order'; end;
+    if not ok then raise exception 'FAIL п. 586: платёж по заказу, которого нет и в архиве'; end if;
+    r := public.hochu_payment_sync_v35(pay); perform public.hochu_payment_sync_v35(pay);
+    if r ->> 'status' <> 'archived' or (select count(*) from gimmi_v158_private.legal_archive where record ->> 'id' = o_wait::text and record ->> 'event' = 'payment_after_deletion' and record ->> 'status' = 'paid') <> 1 then raise exception 'FAIL п. 586: оплата после удаления не дописана в архив: %', r; end if;
+    if (select count(*) from public.notifications where recipient_id = w and title = 'Оплата по заказу удалённого аккаунта' and body like '%' || p_wait || '%') <> 1 then raise exception 'FAIL п. 586: владелец не узнал об оплате после удаления'; end if;
+    perform public.hochu_payment_sync_v35(pay || '{"refunded_minor":19900}'); perform public.hochu_payment_sync_v35(pay || '{"refunded_minor":19900}');
+    if (select string_agg(record ->> 'status', ',' order by id) from gimmi_v158_private.legal_archive where record ->> 'id' = o_wait::text) <> 'payment_pending,paid,refunded' then raise exception 'FAIL п. 586: история заказа в архиве: %', (select string_agg(record ->> 'status', ',' order by id) from gimmi_v158_private.legal_archive where record ->> 'id' = o_wait::text); end if;
+    if (select count(*) from public.notifications where recipient_id = w and title = 'Возврат по заказу удалённого аккаунта') <> 1 then raise exception 'FAIL п. 586: уведомление о возврате после удаления'; end if;
+  end;
 end $$;
 rollback;
-\echo 'ok: страница «Тарифы» — права, уровень, заявка, лимит и заказы'
+\echo 'ok: страница «Тарифы» — права, уровень, заявка, лимит и заказы; сверки платежа (п. 532); оплата ограниченного аккаунта (п. 586)'
