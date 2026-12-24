@@ -47,7 +47,7 @@
     start();
   }
   gimmiCore.actions.on('photo-draft-ask', () => {
-    draw(`<div class="g-banner"><div><p class="small">Первое фото уйдёт модели Яндекса, она подскажет название и приметы. Геометку уберём, снимок не сохраним. Не отправляй фото людей и документов.</p>
+    draw(`<div class="g-banner"><div><p class="small">Первое фото уйдёт модели Яндекса (ООО «Яндекс.Облако»), она подскажет название и приметы. Геометку уберём, снимок не сохраним. Не отправляй фото людей и документов.</p>
       <div class="row"><button type="button" class="g-btn g-btn--s" data-action="photo-draft-send">Отправить</button><button type="button" class="g-btn g-btn--ghost g-btn--s" data-action="photo-draft-cancel">Не надо</button></div></div></div>`);
     box().querySelector('button').focus();
   });

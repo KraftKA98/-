@@ -23,7 +23,8 @@ p{margin:8px 0}
 .meta{color:var(--muted);font-size:14px;margin:0 0 14px}
 .note{background:var(--note-bg);border:1px solid var(--note-line);color:var(--note-ink);border-radius:var(--g-radius-md,14px);padding:14px 16px;font-size:16px}
 .req{background:var(--card);border:1px solid var(--line);border-radius:var(--g-radius-md,14px);padding:14px 16px}
-ul,ol{padding-left:1.35em}
+ul{padding-left:1.35em}
+ol{padding-left:1.9em} /* двузначные номера не обрезаются слева */
 li{margin:5px 0}
 ol>li>ol{list-style:lower-alpha}
 mark{background:var(--mark);color:inherit;padding:0 3px;border-radius:4px}
