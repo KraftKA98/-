@@ -45,7 +45,6 @@ exclude:
   - "home105-d.png"
   - "home105-m.png"
   - "index.src.html"
-  - "open/"
   - "ops/"
   - "package-lock.json"
   - "package.json"
