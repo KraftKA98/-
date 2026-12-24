@@ -138,6 +138,21 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('слева «Мои желания», текущее отмечено', a.nav.length >= 3 && a.nav.includes('Велосипед*'), a.nav);
       const lay = await p.evaluate(() => { const m = document.getElementById('modal'), nav = m.querySelector('.g-room-nav').getBoundingClientRect(), list = m.querySelector('.g-room-list').getBoundingClientRect(), side = m.querySelector('.wish-side-v157').getBoundingClientRect(); return { order: nav.right <= list.left && list.right <= side.left, width: Math.round(m.getBoundingClientRect().width) }; });
       check('три колонки: желания · предложения · карточка желания', lay.order && lay.width > 1180, lay);
+      // Новый аудит, п. 442: с клавиатуры. «Смотреть предложения» ставит выделение на заголовок списка; следующий Tab идёт
+      // от заголовка дальше по окну (а не к стрелке «Назад» в самом верху), и выделенное всегда остаётся на экране.
+      await p.focus('#modal .wish-next-v51'); await p.keyboard.press('Enter');
+      await p.waitForFunction(() => document.activeElement?.matches('#modal h2'), null, { timeout: 5000 }).catch(() => {});
+      const spot = () => p.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return { row: e.matches('.g-room-row'), first: e.matches('.modalhead > button:first-child'), inside: document.getElementById('modal').contains(e), seen: r.height > 0 && r.top >= 0 && r.bottom <= innerHeight, what: e.tagName + '.' + String(e.className).slice(0, 30) + ' ' + Math.round(r.top) }; });
+      let steps = 0, lost = [], at = await spot();
+      const head = at.what;
+      while (!at.row && steps < 12) { await p.keyboard.press('Tab'); steps++; at = await spot(); if (!at.seen || !at.inside) lost.push(at.what); }
+      check('после «Смотреть предложения» первый продавец не дальше шести нажатий Tab', /^H2/.test(head) && at.row && steps <= 6 && !lost.length, { head, steps, lost, at });
+      let wrapped = 0;
+      for (let i = 0; i < 80 && wrapped < 2; i++) { await p.keyboard.press('Tab'); at = await spot(); if (!at.seen || !at.inside) lost.push(at.what); if (at.first) wrapped++; }
+      check('Tab по кругу: после последней кнопки окно прокручивается к первой, выделенное на экране', wrapped >= 1 && !lost.length, { wrapped, lost: lost.slice(0, 4) });
+      await p.keyboard.press('Shift+Tab'); at = await spot();
+      check('Shift+Tab с первой кнопки: окно прокручивается к последней', at.seen && at.inside && !at.first, at);
+      await p.evaluate(() => { document.getElementById('modal').scrollTop = 0; });
       await p.locator('.g-room-row').first().click();
       const s = await sheetInfo(p);
       check('продавец открывается в правой панели вместо карточки желания (не поверх окна)', s && s.pos !== 'fixed' && s.statusHidden && s.foot === 'Выбрать продавца', s);
