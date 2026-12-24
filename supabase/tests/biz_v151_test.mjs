@@ -309,7 +309,7 @@ const PAY = { kind: 'offer', ref_id: 'dddddddd-0000-4000-8000-000000000001', tit
     throw new Error('svc ' + action);
   };
   const c = clock();
-  const service = createService({ fetch: fetchMock, svc, userFromToken: async t => (t === 'user-jwt' ? { id: USER } : null), key: '', now: c.now, sleep: c.sleep });
+  const service = createService({ origins: ['https://site.example', 'https://www.site.example'], fetch: fetchMock, svc, userFromToken: async t => (t === 'user-jwt' ? { id: USER } : null), key: '', now: c.now, sleep: c.sleep });
   const post = (body, headers = {}) => service.handle(new Request('https://fn.example/functions/v1/gimmi-integrations-v151', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer user-jwt', origin: 'https://xn--c1akap.xn--p1ai', ...headers }, body: JSON.stringify(body) }));
   const r0 = await post({ action: 'save', provider: 'moysklad', secret: { token: 'x' } }, { authorization: 'Bearer nope' });
   ok('функция: без сессии — 401', r0.status === 401);
@@ -317,7 +317,7 @@ const PAY = { kind: 'offer', ref_id: 'dddddddd-0000-4000-8000-000000000001', tit
   const j1 = await r1.json(), text1 = JSON.stringify(j1);
   ok('функция: сохранение МойСклад — токен в хранилище (JSON), проверка прошла, статус ok', r1.status === 200 && j1.ok && JSON.parse(db.secrets.get('i-moysklad')).token === 'ms-token-0123456789abcdef' && db.integ.get('i-moysklad').status === 'ok');
   ok('функция: в ответе клиенту только маска, токена нет', !text1.includes('ms-token-0123456789abcdef') && j1.item.secret_mask === '••••cdef');
-  ok('функция: CORS только для сайта ГИММИ', r1.headers.get('access-control-allow-origin') === 'https://xn--c1akap.xn--p1ai');
+  ok('функция: CORS только для сайта ГИММИ', r1.headers.get('access-control-allow-origin') === 'https://site.example');
   const r2 = await post({ action: 'save', provider: 'amocrm', config: { subdomain: 'test' }, secret: { token: 'amo-long-token-' + 'x'.repeat(40) } });
   ok('функция: сервис выключен на площадке — 403 «пока недоступно», токен не сохраняется', r2.status === 403 && !db.secrets.has('i-amocrm'));
   const r3 = await post({ action: 'save', provider: 'bitrix24', secret: { webhook: 'http://evil/rest/1/x/' } });

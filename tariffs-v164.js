@@ -1,6 +1,7 @@
 // ГИММИ 164.3.70 (аудит, п. 238): одна страница «Тарифы» — «Бесплатно», «PRO для продавца», «Для бизнеса» и подписка покупателя.
 // Подгружается при открытии (openBusinessPlans в business-tools.js). В списках — только то, что сервер на самом деле открывает
-// на этом уровне. Перед включением оплаты поменять вводную плашку: сейчас площадка ничего не продаёт (Соглашение, п. 4.4).
+// на этом уровне. 164.3.88 (аудит, п. 241): при включённой продаже PRO (s.pro_sale, флаг seller_pro_sale) вместо заявки —
+// покупка на 30 дней, а плашка «ничего не продаёт» (Соглашение, п. 4.4) уходит.
 (() => {
   const H = gimmiCore.html;
   gimmiCore.style(
@@ -72,9 +73,13 @@
   const tool = (fn, label) => button('tariffs-open', label, 'secondary', fn);
 
   function foot(plan, level, s) {
+    const buy = plan.key === 'pro' && s.pro_sale;
     if (level && s.level === level)
-      return H`<p class="g-card__meta">${s.until ? 'Действует до ' + day(s.until) + '. Автопродления нет.' : ''}</p><div class="tariffs-tools-v164">${tool('openBusinessHub', 'Инструменты магазина')}${tool('openProDemandAnalyticsV191', 'Аналитика спроса')}${tool('openProSmartAlertsV192', 'Умные оповещения')}${tool('openManufacturerReport', 'Отчёт о спросе')}</div>`;
+      return H`${buy ? button('tariffs-pro', 'Продлить на 30 дней', 'primary') : ''}
+        <p class="g-card__meta">${s.until ? 'Действует до ' + day(s.until) + '. Автопродления нет.' : ''}</p>
+        <div class="tariffs-tools-v164">${tool('openBusinessHub', 'Инструменты магазина')}${tool('openProDemandAnalyticsV191', 'Аналитика спроса')}${tool('openProSmartAlertsV192', 'Умные оповещения')}${tool('openManufacturerReport', 'Отчёт о спросе')}</div>`;
     if (!level || s.level > level) return '';
+    if (buy) return H`${button('tariffs-pro', 'Подключить за ' + money(s.pro_price), 'primary')}<p class="g-card__meta">На 30 дней, без автопродления. Включится сразу после оплаты.</p>`;
     if (s.request?.plan === plan.key)
       return H`<div class="g-banner" role="status">Заявка отправлена ${day(s.request.created_at)}. Владелец площадки её рассмотрит, решение появится на этой странице.</div>${button('tariffs-cancel', 'Отозвать заявку', 'ghost')}`;
     if (s.request) return H`<p class="g-card__meta">Сначала дождись ответа на заявку «${PLANS.find(p => p.key === s.request.plan).name}» или отзови её.</p>`;
@@ -116,7 +121,8 @@
       : '';
   const page = s =>
     String(
-      H`<div class="tariffs-v164"><div class="g-banner">Сейчас площадка ничего не продаёт: оплата не подключена и деньги не списываются. Цены предварительные.</div><div class="tariffs-grid-v164">${PLANS.map((plan, level) => card(plan, level, s))}</div>${buyer(s)}${orders(s)}${s.history ? button('tariffs-open', 'История доступа PRO', 'ghost', 'openLicenseHistory') : ''}${owner(s)}</div>`
+      H`<div class="tariffs-v164">${s.pro_sale ? '' : H`<div class="g-banner">Сейчас площадка ничего не продаёт: оплата не подключена и деньги не списываются. Цены предварительные.</div>`}
+        <div class="tariffs-grid-v164">${PLANS.map((plan, level) => card(plan, level, s))}</div>${buyer(s)}${orders(s)}${s.history ? button('tariffs-open', 'История доступа PRO', 'ghost', 'openLicenseHistory') : ''}${owner(s)}</div>`
     );
 
   async function load() {
@@ -148,6 +154,12 @@
     if (user?.id !== actor) return;
     toast('Заявка отозвана');
     await window.gimmiTariffs();
+  });
+  act('tariffs-pro', async (el, actor) => {
+    const { data, error } = await db.rpc('gimmi_tariffs', { p_action: 'pro_order' });
+    if (error) throw error;
+    await gimmiCore.lazy('tariff-builder-v35.js');
+    if (user?.id === actor) await openTariffOrderV35(data.id);
   });
   act('tariffs-buyer', async (el, actor) => {
     const data = await buyerRpcV58('order');

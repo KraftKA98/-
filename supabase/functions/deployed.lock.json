@@ -1,8 +1,8 @@
 {
   "comment": "ГИММИ 151 (CL-055): отпечатки функций, развёрнутых из репозитория. Проверяет scripts/supabase-drift-v151.mjs (CI, ветка main).",
   "project": "vpgzqrwjttyasympoxjm",
-  "recorded_at": "2026-12-23",
-  "release": "164.3.81",
+  "recorded_at": "2026-12-24",
+  "release": "164.3.88",
   "functions": {
     "gimi-alice-v146": {
       "version": 4,
@@ -44,15 +44,16 @@
       "note": "164.3.82 (п. 095): CORS из ../_shared/cors.ts; выложена 23.12.2026"
     },
     "gimi-push-v67": {
-      "version": 4,
+      "version": 5,
       "verify_jwt": false,
-      "ezbr_sha256": "a76be6073c5609d577f801c65d8c21608c3d3f1d062c6af69f9493fff70396b5",
-      "note": "выложена в 164.3.74, код совпадает с репозиторием (сверка 23.12.2026)"
+      "ezbr_sha256": "5f823cd1539a6c5a95359962db60a2ad63596747fde81787e1f26bef97ad3f4a",
+      "note": "164.3.88 (п. 095): адрес сайта из ../_shared/cors.ts; выложена 24.12.2026"
     },
     "gimi-social-login-v73": {
-      "version": 4,
+      "version": 5,
       "verify_jwt": false,
-      "ezbr_sha256": "a50bd6fc48159959481d38f933b02e9ffc9da1cac5dde3d7142035de5e11d11f"
+      "ezbr_sha256": "45443083a4df3c2bd7522d18c7f29307ff89e8d11d914ad38298ba469eb96a33",
+      "note": "164.3.88 (п. 251, 095): Яндекс ID и общий CORS; без ключей отвечает not_configured; выложена 24.12.2026"
     },
     "gimmi-backup-v151": {
       "version": 18,
@@ -63,7 +64,8 @@
     "gimmi-integrations-v151": {
       "version": 4,
       "verify_jwt": false,
-      "ezbr_sha256": "d2586a4075dc0d65c740cfca795c7cbe66469122242e47f8c588b586060bcc1f"
+      "ezbr_sha256": "d2586a4075dc0d65c740cfca795c7cbe66469122242e47f8c588b586060bcc1f",
+      "note": "в репозитории код новее (164.3.88, п. 095: общий список адресов сайта); выложить при переезде на домен"
     },
     "gimmi-jobs": {
       "version": 1,
@@ -88,24 +90,28 @@
       "note": "164.3.36 (п. 095): CORS из ../_shared/cors.ts; выложена 22.12.2026"
     },
     "hochu-delete-account-v31": {
-      "version": 5,
+      "version": 6,
       "verify_jwt": false,
-      "ezbr_sha256": "be6d1ad3bd72bf7c1a028c95df778e0c334e68d89846c1fe28b4f744a6be2b63"
+      "ezbr_sha256": "7f96ba74cc390b391aa5514764aa4c6b75b241215ade54851fdebe2252e68872",
+      "note": "164.3.88 (п. 192): заодно удаляет файлы из очереди file_trash; выложена 24.12.2026"
     },
     "hochu-payments-v35": {
       "version": 2,
       "verify_jwt": false,
-      "ezbr_sha256": "5eadde04e7356e1748424cd0858c84790887328ee81212cd330537e8985f0da7"
+      "ezbr_sha256": "5eadde04e7356e1748424cd0858c84790887328ee81212cd330537e8985f0da7",
+      "note": "в репозитории код новее (п. 095); выложить при включении оплаты"
     },
     "hochu-sales-ai-v27": {
       "version": 1,
       "verify_jwt": false,
-      "ezbr_sha256": "9637cc605e69f7edb1fdcfca2ba08398ece4697464ce5e8ff3f784a377945daa"
+      "ezbr_sha256": "9637cc605e69f7edb1fdcfca2ba08398ece4697464ce5e8ff3f784a377945daa",
+      "note": "в репозитории код новее (п. 095); выложить при включении черновика ИИ"
     },
     "hochu-share-v27": {
-      "version": 1,
+      "version": 2,
       "verify_jwt": false,
-      "ezbr_sha256": "182c28b84e0001e35571f262f370e562efcc398a7c17061e5178b2fc67cc1477"
+      "ezbr_sha256": "1c265cc3312096c497799e0a1221bfb2b5d5ac8510ea5481909054c51823a898",
+      "note": "164.3.88 (п. 095): адрес сайта из ../_shared/cors.ts; выложена 24.12.2026"
     }
   },
   "not_deployed": {

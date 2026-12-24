@@ -5,6 +5,7 @@
 // нет Supabase Vault (ключ pgcrypto, не короче 32 символов). Внешние ключи продавцов хранятся в Vault, не здесь.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createService } from "./integrations-core.mjs";
+import { ALLOWED_ORIGINS } from "../_shared/cors.ts";
 
 const URL_BASE = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
@@ -23,5 +24,5 @@ async function userFromToken(token: string) {
   return r.ok ? await r.json() : null;
 }
 
-const service = createService({ fetch, svc, userFromToken, key: Deno.env.get("GIMMI_INTEGRATIONS_KEY") ?? "" });
+const service = createService({ fetch, svc, userFromToken, origins: ALLOWED_ORIGINS, key: Deno.env.get("GIMMI_INTEGRATIONS_KEY") ?? "" });
 Deno.serve((request) => URL_BASE && KEY ? service.handle(request) : new Response("not configured", { status: 503 }));

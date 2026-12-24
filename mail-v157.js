@@ -6,7 +6,9 @@
   const mailRpcV157 = (action, data) => gimmiCore.rpc('gimmi_mail_v157', { p_action: action, p_data: data || {} }, { module: 'mail-v157' });
   const say = t => { if (typeof toast === 'function') toast(t); };
   const KINDS = [['offers', 'Новые предложения по моим желаниям'], ['chosen', 'Покупатель выбрал моё предложение'], ['questions', 'Вопросы и ответы по желаниям']];
-  const NAMES = { offers: 'о новых предложениях', chosen: 'о выбранных предложениях', questions: 'о вопросах и ответах', all: 'с ГИММИ' };
+  // 164.3.88 (аудит, п. 261): как часто писать продавцу о желаниях, которые ему подходят.
+  const PACE = [['hour', 'Сразу, но не чаще письма в час'], ['day', 'Раз в день одним письмом'], ['off', 'Не присылать']];
+  const NAMES = { offers: 'о новых предложениях', chosen: 'о выбранных предложениях', questions: 'о вопросах и ответах', wishes: 'о новых желаниях', all: 'с ГИММИ' };
 
   // Блок настроек в окне «Уведомления».
   async function mount(host) {
@@ -16,14 +18,16 @@
     try { p = await mailRpcV157('get'); } catch (e) { gimmiCore.report('mail-get', 'mail-v157', e); host.innerHTML = ''; return; }
     if (!host.isConnected) return;
     host.innerHTML = String(H`<h3>Письма на почту</h3>${p?.has_email ? '' : H`<p class="small muted">К аккаунту не привязана почта — письма приходить не будут.</p>`}
-      ${KINDS.map(([k, t]) => H`<label class="growth-check"><input type="checkbox" data-mail-kind="${k}" ${p?.[k] === false ? '' : H.raw('checked')}> ${t}</label>`)}`);
+      ${KINDS.map(([k, t]) => H`<label class="growth-check"><input type="checkbox" data-mail-kind="${k}" ${p?.[k] === false ? '' : H.raw('checked')}> ${t}</label>`)}
+      <label class="fieldlabel" for="mailWishesV164">Новые желания по моим подпискам</label><select id="mailWishesV164" class="field" data-mail-pace>${PACE.map(([k, t]) => H`<option value="${k}" ${p?.wishes === k ? H.raw('selected') : ''}>${t}</option>`)}</select>`);
   }
   document.addEventListener('change', async e => {
-    const box = e.target.closest?.('[data-mail-kind]');
+    const box = e.target.closest?.('[data-mail-kind],[data-mail-pace]');
     if (!box) return;
+    const pace = box.dataset.mailPace != null, on = pace ? box.value !== 'off' : box.checked;
     box.disabled = true;
-    try { await mailRpcV157('set', { [box.dataset.mailKind]: box.checked }); say(box.checked ? 'Письма включены' : 'Письма отключены'); }
-    catch (err) { box.checked = !box.checked; say(gimmiCore.humanError(err)); }
+    try { await mailRpcV157('set', pace ? { wishes: box.value } : { [box.dataset.mailKind]: on }); say(on ? 'Письма включены' : 'Письма отключены'); }
+    catch (err) { if (pace) void mount(box.parentElement); else box.checked = !on; say(gimmiCore.humanError(err)); }
     finally { box.disabled = false; }
   });
 

@@ -5,7 +5,7 @@ import { verifiedSessionId, statusToken } from '../functions/hochu-delete-accoun
 const A='00000000-0000-4000-a000-000000000001', B='00000000-0000-4000-a000-000000000002', SID='00000000-0000-4000-a000-000000000012';
 const J='00000000-0000-4000-a000-000000000099', INT='00000000-0000-4000-a000-000000000088';
 const jwt = claims => 'header.'+Buffer.from(JSON.stringify(claims)).toString('base64url')+'.signature';
-let handler, calls=[], current={id:A,phone:'+79990000000'}, verified=true, authOk=true, mfaOk=true, count=0;
+let handler, calls=[], current={id:A,phone:'+79990000000'}, verified=true, authOk=true, mfaOk=true, count=0, trash=[], storageOk=true; // trash — очередь файлов по сроку хранения (164.3.88)
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
 const context={Request,Response,URL,JSON,crypto,atob,TextEncoder,AbortSignal,verifiedSessionId,statusToken,
  Deno:{env:{get:k=>({SUPABASE_URL:'https://db.invalid',SUPABASE_ANON_KEY:'anon-test',SUPABASE_SERVICE_ROLE_KEY:'service-test'}[k])},serve:h=>handler=h},
@@ -23,7 +23,8 @@ const context={Request,Response,URL,JSON,crypto,atob,TextEncoder,AbortSignal,ver
    if(body.p_action==='check')return response({verified:true});
    return response({id:J});
   }
-  if(url.endsWith('/rpc/hochu_delete_worker_v31'))return response(body.p_action==='claim'?null:{id:J});
+  if(url.endsWith('/rpc/hochu_delete_worker_v31'))return response(body.p_action==='claim'?null:body.p_action==='trash'?trash:{id:J});
+  if(url.includes('/storage/v1/object/')){assert.equal(options.method,'DELETE');return response([],storageOk?200:500);}
   throw Error('Unexpected URL');
  }};
 const code=fs.readFileSync(new URL('../functions/hochu-delete-account-v31/index.ts',import.meta.url),'utf8').replace(/^import .*?;\s*$/gm,'');
@@ -50,4 +51,9 @@ r=await call({op:'begin_reauthenticated',id:INT,token:d.token,confirmation:'УД
 r=await call({op:'begin',password:'test-password',confirmation:'УДАЛИТЬ'});check('phone-only account offered passwordless path',r.status===400);
 current={id:A,email:'fixture@example.invalid'};
 r=await call({op:'begin',password:'test-password',confirmation:'УДАЛИТЬ'});check('existing password reauthentication still supported',r.status===200&&(await r.json()).accepted===true&&calls.some(c=>c.url.includes('/auth/v1/token?')));
+r=await call({op:'tick',files:[{bucket:'x',path:'y'}]},null);check('tick without queued files touches no storage',r.status===200&&!calls.some(c=>c.url.includes('/storage/')));
+trash=[{bucket:'hochu-voice-v55',path:'a/1.webm'},{bucket:'hochu-offer-images',path:'b/2.jpg'},{bucket:'hochu-voice-v55',path:'a/3.webm'}];r=await call({op:'tick',files:[{bucket:'x',path:'y'}]},null);
+const removed=calls.filter(c=>c.url.includes('/storage/')),acks=calls.filter(c=>c.body.p_action==='trash_ack');
+check('expired files are removed by bucket and acknowledged; request paths ignored',r.status===200&&removed.length===2&&JSON.stringify(removed[0].body.prefixes)===JSON.stringify(['a/1.webm','a/3.webm'])&&acks.length===2&&acks[0].body.p_data.files.length===2&&!JSON.stringify(calls).includes('"y"'));
+storageOk=false;r=await call({op:'tick'},null);check('storage failure keeps files in the queue',r.status===400&&!calls.some(c=>c.body.p_action==='trash_ack'));
 console.log(`Passed ${count} Edge checks; no real network or accounts used`);

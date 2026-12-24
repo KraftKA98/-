@@ -440,3 +440,13 @@ window.addEventListener('load', () => {
   }
   if (kept || new URLSearchParams(location.search).has('point')) void pointV164('arrive');
 });
+// 164.3.88 (аудит, пп. 088 и 251): код входа через VK ID и Яндекс ID скачивается, только когда в config.js есть номер приложения.
+const socialV164 = (name, arg) => {
+  if (!window.HOCHU_CONFIG?.vkAppId && !window.HOCHU_CONFIG?.yandexAppId) return;
+  gimmiCore
+    .lazy('social-v73.js', () => window.gimmiSocial)
+    .then(s => s[name](arg))
+    .catch(e => gimmiCore.report('social', 'fixes-v158', e));
+};
+gimmiCore.hooks.on('auth:opened', ({ form }) => socialV164('mount', form), { order: 94, module: 'social-v73' });
+if (/[?&]code=/.test(location.search)) socialV164('resume', location.search);

@@ -11,6 +11,8 @@ const sql = text => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STO
 
 /* Сайт их не называет, но право нужно: правила доступа к таблицам и файлам и функции с правами вызывающего. */
 const REASONS = {
+  gimmi_photo_hidden: 'правило доступа к скрытому модератором фото', gimmi_moderation_photo: 'правило доступа модератора к фото разбираемого материала',
+  hochu_admin_suspensions_v10: 'прежняя панель модерации: вкладки, открытые до 164.3.88', gimmi_report_hide_close_v158: 'прежняя панель модерации: вкладки, открытые до 164.3.88',
   gimi_photo_marked_v147: 'правило доступа к отметкам фото', gimmi_photo_flagged_v156: 'правило доступа к отметкам фото',
   gimmi_demand_doc_access_v151: 'правило доступа к документам сделки', gimmi_offer_visible_v151: 'правило видимости предложений',
   gimmi_offered_v158: 'правило видимости предложений', gimmi_request_file_readable: 'правило доступа к фото желаний', gimmi_avatar_readable: 'правило доступа к фото профиля',

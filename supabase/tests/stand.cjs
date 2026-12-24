@@ -211,6 +211,12 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
           /* 164.3.80 (п. 194): фото профиля — ссылку выдаёт только право чтения, как настоящий Storage. */
           if (path.startsWith('hochu-avatars/') && runAs(st.who, `select count(*) from storage.objects where bucket_id = 'hochu-avatars' and name = ${q(decodeURIComponent(path.slice(14)))}`).trim() !== '1')
             return json(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+          /* Ссылки пачкой (createSignedUrls): POST /object/sign/<bucket> с перечнем путей — выдаём только те, что разрешает право чтения. */
+          if (!path.includes('/')) {
+            const list = JSON.parse(request.postData() || '{}').paths || [];
+            const open = new Set(!list.length || !st.who ? [] : runAs(st.who, `select name from storage.objects where bucket_id = ${q(path)} and name in (${list.map(q).join(',')})`).trim().split('\n'));
+            return json(200, list.map(x => st.who && !open.has(x) ? { path: x, signedURL: null, error: 'Either the object does not exist or you do not have access to it' } : { path: x, signedURL: '/object/sign/' + path + '/' + x + '?token=stand', error: null }));
+          }
           return json(200, { signedURL: '/object/sign/' + path + '?token=stand' });
         }
         st.log.push('STORAGE ' + method);
