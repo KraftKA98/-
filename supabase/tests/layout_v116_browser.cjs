@@ -116,11 +116,12 @@ const measure = page => page.evaluate(() => {
       /* Состояние ошибки: база не отвечает. */
       await C.ctx.route('**/rest/v1/requests*', route => route.abort()); await C.ctx.route('**/rest/v1/rpc/**', route => route.abort());
       const e = await C.open(); await e.evaluate(() => navigate('catalog')); await S.settle(e, 1200, 500); const early = await e.evaluate(() => document.querySelector('#catalog [data-feed-state-v116]')?.dataset.feedStateV116 || document.querySelector('#catalog .empty')?.innerText.slice(0, 40) || ''); check(`${size.tag} · пока желания не загрузились, каталог показывает загрузку, а не «Такого желания пока нет»`, early === 'loading' || early === 'error', early);
-      /* Пауза между повторными запросами длиннее «спокойствия» settle, поэтому ждём само состояние: предел прежний, 13 с. */
-      await e.waitForFunction(() => document.querySelector('#catalog [data-feed-state-v116]')?.dataset.feedStateV116 !== 'loading', null, { timeout: 13000 }).catch(() => {}); await S.settle(e, 1500, 500);
+      /* Без базы сайт сначала показывает сохранённые желания, а «Повторить» — примерно через 1,5 с после них. Поэтому ждём само сообщение: предел прежний, 13 с. */
+      const SAID = 'не удалось|повтор|нет соединения|ошибк|попробуй|обнов';
+      await e.waitForFunction(re => new RegExp(re, 'i').test((document.querySelector('.page.active')?.innerText || '') + ' ' + (document.getElementById('toast')?.innerText || '')), SAID, { timeout: 13000 }).catch(() => { /* ignore: итог скажет проверка ниже */ }); await S.settle(e, 1500, 500);
       const errText = await e.evaluate(() => document.querySelector('.page.active')?.innerText.replace(/\n+/g, ' / ').slice(0, 6000) || '');
       await screen(e, '16-каталог-база-недоступна', { covered: false });
-      check(`${size.tag} · база недоступна: страница не пустая и не висит на «Загрузка…» молча`, errText.length > 40 && /не удалось|повтор|нет соединения|ошибк|попробуй|обнов/i.test(errText + ' ' + await e.evaluate(() => document.getElementById('toast')?.innerText || '')), errText);
+      check(`${size.tag} · база недоступна: страница не пустая и не висит на «Загрузка…» молча`, errText.length > 40 && new RegExp(SAID, 'i').test(errText + ' ' + await e.evaluate(() => document.getElementById('toast')?.innerText || '')), errText);
       allErrors.push(...C.pageErrors.filter(x => !/Failed to fetch|NetworkError/i.test(x))); await C.ctx.close();
     }
     check('ошибок страницы (включая «$ is not defined») за весь обход нет', allErrors.length === 0, allErrors);
