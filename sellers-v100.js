@@ -55,7 +55,7 @@
   home.before(page);
 
   const $q = selector => page.querySelector(selector);
-  const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const now = () => typeof requestLifetimeNow === 'function' ? requestLifetimeNow() : Date.now();
   const me = () => typeof user !== 'undefined' && user ? user.id : null;
   const parent = row => { try { return (typeof categoryGroup === 'function' && categoryGroup(row.category)?.[1]) || String(row.category || '').trim(); } catch { return String(row.category || '').trim(); } };
@@ -67,7 +67,7 @@
   function open() {
     const t = now(), id = me();
     return (typeof requests !== 'undefined' && Array.isArray(requests) ? requests : []).filter(row => row && row.status === 'open' && !row.is_hidden && !row.expired_at
-      && String(row.title || '').trim() && (!row.expires_at || Date.parse(row.expires_at) > t) && row.buyer_id !== id);
+      && String(row.title || '').trim() && (!row.expires_at || Date.parse(row.expires_at) > t) && (!id || row.buyer_id !== id));
   }
 
   const el = (name, text, className) => { const node = document.createElement(name); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
@@ -329,7 +329,7 @@
   function resume() {
     if (!hasIntent() || !me()) return;
     if (typeof profile === 'undefined' || !profile || profile.id !== me()) return;            /* профиль ещё загружается */
-    if (document.getElementById('overlay')?.classList.contains('show') && document.querySelector('#modal form[onsubmit*="authSubmit"]')) return;
+    if (document.getElementById('overlay')?.classList.contains('show') && document.querySelector('#modal form[data-on-submit*="authSubmit"]')) return;
     void startSeller(true);
   }
   document.addEventListener('gimmi:refreshed',resume);
@@ -344,7 +344,7 @@
     if (target.matches('[data-s-start-v100]')) return start();
     if (target.matches('[data-s-catalog-v100]')) {
       catalogKindV60 = 'wishes';
-      try { sessionStorage.setItem(catalogKindKeyV60(), 'wishes'); } catch {}
+      try { sessionStorage.setItem(catalogKindKeyV60(), 'wishes'); } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ }
       clearCatalogSearchV57(target.hasAttribute('data-s-more-v100') ? state.category : '');
       return navigate('catalog');
     }
@@ -354,18 +354,20 @@
 
   /* ---------- Входы: кнопка «Я продавец» на главной и ссылка внизу ---------- */
   const entry = document.querySelector('#home .seller-entry-v35 .action-seller');
-  if (entry) entry.setAttribute('onclick', 'openSellersV100()');
+  if (entry) entry.setAttribute('data-on-click', 'openSellersV100()');
   const links = document.querySelector('.foot-links-v75');
-  if (links && !links.querySelector('[data-s-link-v100]')) {
-    const link = el('a', 'Продавцам'); link.href = HASH; link.dataset.sLinkV100 = '';
-    link.addEventListener('click', event => { event.preventDefault(); window.openSellersV100(); });
-    links.prepend(link);
-  }
+  /* 164.3.3 (п. 274): ссылка уже есть в статическом HTML (ведёт на страницу «Продавцам» для поиска) — в приложении открывает раздел. */
+  let link = links?.querySelector('[data-s-link-v100]');
+  if (links && !link) { link = el('a', 'Продавцам'); link.href = HASH; link.dataset.sLinkV100 = ''; links.prepend(link); }
+  if (link && !link.dataset.boundV164) { link.dataset.boundV164 = '1'; link.addEventListener('click', event => { event.preventDefault(); window.openSellersV100(); }); }
 
   /* Данные обновились — обновляем и страницу. */
   let queued = 0;
   const feed = document.getElementById('homeRequests');
-  if (feed) new MutationObserver(() => { if (isOpen() && !queued) queued = setTimeout(() => { queued = 0; render(); }, 400); }).observe(feed, { childList: true });
+  /* №249: гостю лента приходит без id автора и может прийти позже первого показа страницы. */
+  const later = () => { if (isOpen() && !queued) queued = setTimeout(() => { queued = 0; render(); }, 400); };
+  document.addEventListener('gimmi:refreshed', later);
+  if (feed) new MutationObserver(later).observe(feed, { childList: true });
 
   if (location.hash === HASH || new URLSearchParams(location.search).has('prodavcam')) navigate('sellers');
   const entryUrl=new URL(location.href);

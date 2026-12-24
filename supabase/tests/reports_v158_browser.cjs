@@ -44,6 +44,14 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await msgBtn.click();
     await p.waitForSelector(`[data-chat-message-v37="${mid}"] + [data-report-v158]`, { timeout: 10000 }).catch(() => null);
     check('форма жалобы на сообщение открывается под ним', await p.locator(`[data-chat-message-v37="${mid}"] + [data-report-v158]`).count() === 1);
+    // Выбор причины не должен сдвигать переписку под пальцем (164.3.65): иначе нажатие уходит мимо.
+    const shift = await p.evaluate(() => {
+      const chat = currentVisibleChatV54(), radio = document.querySelector('[data-report-v158] [name=reason][value=offsite]');
+      chat.followBottom = true; chat.scroller.scrollTop = Math.max(0, chat.scroller.scrollHeight - chat.scroller.clientHeight - 80);
+      const before = radio.getBoundingClientRect().top; radio.focus({ preventScroll: true });
+      return { room: chat.scroller.scrollHeight - chat.scroller.clientHeight, moved: Math.round(Math.abs(radio.getBoundingClientRect().top - before)) };
+    });
+    check('фокус на причине жалобы не прокручивает переписку', shift.room > 40 && shift.moved <= 1, shift);
     await p.check('[data-report-v158] [name=reason][value=offsite]');
     await p.click('[data-report-v158] [type=submit]');
     await p.waitForFunction(() => /Жалоба отправлена/.test(document.querySelector('[data-report-v158]')?.innerText || ''), null, { timeout: 10000 }).catch(() => null);
@@ -64,14 +72,17 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.click('[data-action="go-admin-v158"]');
     await p.waitForFunction(() => /ждёт/.test(document.querySelector('#adminInboxV158')?.innerText || ''), null, { timeout: 20000 }).catch(() => null);
     const inbox = await p.evaluate(() => ({ rows: document.querySelectorAll('#adminInboxV158 .admin-inbox-row-v158').length, text: document.querySelector('#adminInboxV158')?.innerText || '' }));
-    check('«Входящие модерации»: 8 очередей, у жалоб — число и срок ожидания', inbox.rows === 8 && /Жалобы на желания, продавцов и переписку\s*\n?\s*\d+ · ждёт/.test(inbox.text), inbox);
+    check('«Входящие модерации»: 9 очередей, у жалоб — число и срок ожидания', inbox.rows === 9 && /Жалобы на желания, продавцов и переписку\s*\n?\s*\d+ · ждёт/.test(inbox.text), inbox);
     const card = await p.evaluate(() => [...document.querySelectorAll('#adminReportsSection .card')].map(c => c.innerText).find(t => /Переписка по предложению/.test(t)) || '');
     check('карточка жалобы из чата: тип, текст сообщения и «Ограничить автора»', /Просит предоплату/.test(card) && /предоплату на карту/.test(card) && /Ограничить автора/.test(card), card.slice(0, 300));
-    await p.click('[data-action="admin-hide-close-v158"]');
-    await p.waitForSelector('[data-hide-close-v158] [name=reason]', { timeout: 10000 });
-    await p.fill('[data-hide-close-v158] [name=reason]', 'Запрещённый товар по правилам');
-    await p.click('[data-hide-close-v158] [type=submit]');
-    await p.waitForFunction(() => !document.querySelector('[data-hide-close-v158]'), null, { timeout: 15000 }).catch(() => null);
+    // 164.3.88: пункт правил подставлен по причине жалобы, пояснение обязательно; автор получает уведомление.
+    await p.click('[data-action="moderate"][data-step="request"]');
+    await p.waitForSelector('[data-moderate-v164] [name=reason]', { timeout: 10000 });
+    check('форма меры: пункт правил уже выбран по причине жалобы', await p.inputValue('[data-moderate-v164] [name=rule]') === 'forbidden');
+    await p.fill('[data-moderate-v164] [name=reason]', 'Запрещённый товар по правилам');
+    await p.click('[data-moderate-v164] [type=submit]');
+    await p.waitForFunction(() => !document.querySelector('[data-moderate-v164]'), null, { timeout: 15000 }).catch(() => null);
+    check('автор желания уведомлён: пункт правил и пояснение', /раздел 2 «Что запрещено.*Запрещённый товар по правилам/.test(one(`select body from public.notifications where request_id=${q(rid2)} and title='Желание скрыто модератором'`)));
     check('«Скрыть и закрыть жалобу»: желание скрыто, жалоба закрыта одним подтверждением',
       one(`select is_hidden from public.requests where id=${q(rid2)}`) === 't' && one(`select status from public.hochu_reports where target_id=${q(rid2)}`) === 'resolved');
     const scroll = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

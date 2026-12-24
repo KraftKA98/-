@@ -18,7 +18,7 @@ const S=require('./stand.cjs'), pw=require('playwright'),assert=require('node:as
   await p.waitForSelector('.control154');
   await p.waitForFunction(v=>document.querySelector('[data-release154]')?.textContent.includes(v),JSON.parse(fs.readFileSync(require('path').join(S.ROOT,'release.json'),'utf8')).version);
   for(const width of [1440,390,320]){
-    await p.setViewportSize({width,height:860});await p.waitForTimeout(200);
+    await p.setViewportSize({width,height:860});await S.settle(p, 1500, 100);
     await shot('control-'+width);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'control '+width);
   }

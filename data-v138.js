@@ -38,7 +38,7 @@ function renderCrowdGroupsV138() {
   const open=[],closed=[],now=Date.now();
   for(const c of crowdV200) (c.status==='open' && Date.parse(c.ends_at)>now ? open : closed).push(c);
   const rows=crowdFinishedV138?closed:open;
-  const tab=(archive,label,count)=>`<button type="button" class="btn ghost" aria-pressed="${crowdFinishedV138===archive}" onclick="crowdFinishedV138=${archive};renderCrowdV200()">${label} <span>${count}</span></button>`;
+  const tab=(archive,label,count)=>`<button type="button" class="btn ghost" aria-pressed="${crowdFinishedV138===archive}" data-action="crowd-archive" data-archive="${archive}">${label} <span>${count}</span></button>`;
   const tabs=`<div class="crowd-tabs-v138" role="group" aria-label="Статус совместной покупки">${tab(false,'Набор открыт',open.length)}${tab(true,'Завершённые',closed.length)}</div>`;
   host.innerHTML=tabs+(rows.length ? rows.map(crowdCardV43).join('') :
     crowdFinishedV138?'<div class="empty">Завершённых групп пока нет.</div>':
@@ -75,7 +75,7 @@ function resetAlertsV138(){
   noticeSeqV138++;
   noticeCursorV138=null; unreadExtraV138=0; noticeMoreV138=false; noticeLoadV138=null;
 }
-async function loadAlertsV138(older=false) {
+async function loadAlertsV138(older=false,snap=null) {
   if(!user){notifications=[];resetAlertsV138();updateBadge();return}
   if(noticeLoadV138) {
     if(!older || noticeLoadV138.older)return noticeLoadV138.promise;
@@ -87,10 +87,10 @@ async function loadAlertsV138(older=false) {
   const stamp=accountStampV29(), actor=user.id, seq=++noticeSeqV138;
   const entry={older};
   const load=async()=>{
-    let q=db.from('notifications').select(noticeFieldsV138).eq('recipient_id',actor)
+    let q=snap?{data:snap.notices}:db.from('notifications').select(noticeFieldsV138).eq('recipient_id',actor)
       .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(51);
     if(older && noticeCursorV138)q=q.or(cursorBeforeV29(noticeCursorV138));
-    const [rows,unread]=await Promise.all([q,
+    const [rows,unread]=await Promise.all([q,snap?{count:snap.unread}:
       db.from('notifications').select('id',{count:'exact',head:true}).eq('recipient_id',actor).is('read_at',null)
     ]);
     if(!accountCurrentV29(stamp)||seq!==noticeSeqV138)return;
@@ -105,6 +105,7 @@ async function loadAlertsV138(older=false) {
     const count=notifications.filter(n=>!n.read_at).length;
     unreadExtraV138=Math.max(0,(unread.count??count)-count);
     updateBadge();
+    gimmiCore.hooks.run('notices:loaded',{});
   };
   noticeLoadV138=entry;
   entry.promise=load().finally(()=>{if(noticeLoadV138===entry)noticeLoadV138=null});
@@ -131,7 +132,7 @@ async function readAllAlertsV138(){
     resetAlertsV138();attentionCacheV138=null;
     await loadNotifications();
     if(accountCurrentV29(stamp)&&panel?.isConnected){
-      noticeTabV36='other';renderNotificationsV36();
+      renderNotificationsV36();
       if(mode==='activity')renderActivity();
     }
   }catch{if(accountCurrentV29(stamp))toast('Не удалось отметить уведомления. Обнови список.')}
@@ -143,7 +144,9 @@ function modelsReadyV138(kind){
   return kind==='phone'?typeof phoneModelDirectory!=='undefined':typeof carModelDirectory!=='undefined';
 }
 function lazyScriptV138(file){
-  if(!['ideas-v126.js','meet-v101.js','seller-screens-v153.js','lots-v153.js','account-v153.js','multireply-v125.js','qrcode-generator-1.4.4.js','admin-tools-v138.js','phone-model-data.js','car-model-data.js','cities-data.js','seller-tools.js','market-v156.js','control-v156.js','reports-v158.js','seller-start-v158.js'].includes(file))
+  if(!['share-in-v164.js','corp-screens-v164.js','team-screens-v164.js','ideas-v126.js','meet-v101.js','seller-screens-v153.js',
+    'lots-v153.js','account-v153.js','multireply-v125.js','qrcode-generator-1.4.4.js','admin-tools-v138.js','phone-model-data.js','car-model-data.js','cities-data.js',
+    'seller-tools.js','market-v156.js','control-v156.js','reports-v158.js','seller-start-v158.js'].includes(file))
     return Promise.reject(new Error('Неизвестный раздел'));
   // ГИММИ 156: загрузка — общий gimmiCore.lazy (один запрос на файл, адрес с номером сборки, повтор после ошибки).
   if(!scriptsV138.has(file)){
@@ -163,11 +166,11 @@ async function panelV138(section){
     if(accountCurrentV29(stamp)&&host.isConnected&&mode===section)
       return section==='owner'?startOwnerPanelV138():startAdminPanelV138();
   }catch{
-    if(accountCurrentV29(stamp)&&host.isConnected)host.innerHTML='<div class="empty">Раздел не загрузился. <button class="btn ghost" onclick="'+(section==='owner'?'loadOwnerPanel':'loadAdminPanel')+'()">Повторить</button></div>';
+    if(accountCurrentV29(stamp)&&host.isConnected)host.innerHTML='<div class="empty">Раздел не загрузился. <button class="btn ghost" data-on-click="'+(section==='owner'?'loadOwnerPanel':'loadAdminPanel')+'()">Повторить</button></div>';
   }
 }
 
-function templateButtonMarkup(kind,id){return `<button class="btn ghost" type="button" onclick="openReplyTemplates({kind:'${kind}',id:'${id}'})">Шаблоны ответа</button>`}
+function templateButtonMarkup(kind,id){return `<button class="btn ghost" type="button" data-on-click="openReplyTemplates({kind:'${kind}',id:'${id}'})">Шаблоны ответа</button>`}
 async function sellerToolV138(action,...args){
   if(!requireAuth())return;
   const stamp=accountStampV29(),view=viewCurrentV50,head=$('modal').firstElementChild;
@@ -179,29 +182,5 @@ async function sellerToolV138(action,...args){
 function openSellerStatistics(){return sellerToolV138('stats')}
 function openReplyTemplates(target){return sellerToolV138('templates',target)}
 function openPrivateFloor(id){return sellerToolV138('floor',id)}
-
-// ГИММИ 156 (AUD-003): пароль из известных утечек не принимается и при регистрации, не только при смене пароля.
-// Серверная проверка Supabase доступна только на платном тарифе, поэтому проверка идёт в браузере
-// по тому же протоколу диапазонов: наружу уходят первые пять знаков хэша, а не пароль.
-// Если сервис проверки недоступен, регистрация не блокируется. Вход по паролю не проверяется.
-function guardSignupPasswordV156(){
-  if(typeof authSubmit!=='function'||authSubmit.leakGuardV156)return;
-  const base=authSubmit;
-  const guarded=async function(event){
-    const button=event?.submitter;
-    if(button?.value!=='signup'||!event?.target)return base.apply(this,arguments);
-    event.preventDefault();
-    if(button.disabled)return;
-    const password=String(new FormData(event.target).get('password')||'');
-    if(password.length<6)return base.apply(this,arguments);
-    button.disabled=true;
-    let warning='';
-    try{warning=await passwordWarningV138(password)}finally{button.disabled=false}
-    if(warning&&/утечк/.test(warning)){toast(warning);event.target.querySelector('[name=password]')?.focus();return}
-    return base.apply(this,arguments);
-  };
-  guarded.leakGuardV156=true;
-  authSubmit=guarded;
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',guardSignupPasswordV156,{once:true});
-else guardSignupPasswordV156();
+/* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */
+gimmiCore.actions.on('crowd-archive', el => { crowdFinishedV138 = el.dataset.archive === 'true'; renderCrowdV200(); });

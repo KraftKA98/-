@@ -10,7 +10,7 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const base = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres' };
 const env = { ...base, PGDATABASE: process.env.STAND_DB || 'gimi_v125' };
-const RB = process.env.STAND_DB_RB || 'gimi_v125_rb';
+const RB = process.env.STAND_DB_RB || (process.env.STAND_DB ? process.env.STAND_DB + '_rb' : 'gimi_v125_rb');
 const q = text => "'" + String(text).replace(/'/g, "''") + "'";
 const args = sql => ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql];
 const admin = sql => execFileSync('psql', args(sql), { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -46,7 +46,7 @@ const offerMsgs = ctx => count(`public.messages where offer_id = ${q(ctx)}`);
 const dmMsgs = ctx => count(`public.hochu_direct_messages_v237 where chat_id = ${q(ctx)}`);
 const bodyOf = (kind, id) => admin(`select body from public.${kind === 'direct' ? 'hochu_direct_messages_v237' : 'messages'} where id = ${q(id)}`);
 const items = (ids, text = n => 'Ответ ' + n) => ids.map((id, n) => ({ id, answer: text(n + 1) }));
-const denied = r => /Переписка недоступна|Войдите в доступный аккаунт|permission denied/.test(r?.error || '');
+const denied = r => /Переписка недоступна|Войди в доступный аккаунт|permission denied/.test(r?.error || '');
 const badSource = r => /Некоторые выбранные сообщения недоступны/.test(r?.error || '');
 const metaOf = (uid, kind, ctx, id, extra = {}) => { const r = api(uid, 'meta', { kind, context_id: ctx, ids: [id], ...extra }); return r?.messages?.find(m => m.message_id === id) || r; };
 
@@ -56,8 +56,8 @@ admin(`insert into public.hochu_admins (user_id) values (${q(moder)}) on conflic
 (async () => {
   // ───────────────────────── 1. Доступ ─────────────────────────
   section('1. Гость, ограничения, посев');
-  check('гость не может вызвать функцию', /permission denied|Войдите/.test(api(null, 'limits').error || ''));
-  check('гость не может отправить и прочитать', [['send', {}], ['meta', {}], ['check', {}]].every(([a, d]) => /permission denied|Войдите/.test(api(null, a, d).error || '')));
+  check('гость не может вызвать функцию', /permission denied|Войди/.test(api(null, 'limits').error || ''));
+  check('гость не может отправить и прочитать', [['send', {}], ['meta', {}], ['check', {}]].every(([a, d]) => /permission denied|Войди/.test(api(null, a, d).error || '')));
   const lim = api(buyer, 'limits');
   check('ограничения сообщаются сервером: 10 сообщений, 600 и 1800 символов', lim.items === 10 && lim.answer === 600 && lim.total === 1800, lim);
   check('неизвестное действие отклоняется', /Неизвестное действие/.test(api(buyer, 'drop').error || ''));
@@ -134,13 +134,13 @@ admin(`insert into public.hochu_admins (user_id) values (${q(moder)}) on conflic
   const n5 = offerMsgs(O);
   const send5 = (list, token = uuid()) => api(buyer, 'send', { kind: 'offer', context_id: O, token, items: list });
   check('11 сообщений отклонено с объяснением', /не больше чем на 10 сообщений/.test(send5(items(many.slice(0, 11))).error || ''));
-  check('пустой список отклонён', /Выберите сообщения/.test(send5([]).error || '') && /Выберите сообщения/.test(api(buyer, 'send', { kind: 'offer', context_id: O, token: uuid() }).error || '') && /Выберите сообщения/.test(api(buyer, 'send', { kind: 'offer', context_id: O, token: uuid(), items: 'строка' }).error || ''));
-  check('пустой ответ и ответ из пробелов отклонены', /Напишите ответ на каждое/.test(send5([{ id: many[0], answer: 'Да' }, { id: many[1], answer: '' }]).error || '') && /Напишите ответ на каждое/.test(send5([{ id: many[0], answer: ' \n\t ' }]).error || '') && /Напишите ответ на каждое/.test(send5([{ id: many[0] }]).error || ''));
+  check('пустой список отклонён', /Выбери сообщения/.test(send5([]).error || '') && /Выбери сообщения/.test(api(buyer, 'send', { kind: 'offer', context_id: O, token: uuid() }).error || '') && /Выбери сообщения/.test(api(buyer, 'send', { kind: 'offer', context_id: O, token: uuid(), items: 'строка' }).error || ''));
+  check('пустой ответ и ответ из пробелов отклонены', /Напиши ответ на каждое/.test(send5([{ id: many[0], answer: 'Да' }, { id: many[1], answer: '' }]).error || '') && /Напиши ответ на каждое/.test(send5([{ id: many[0], answer: ' \n\t ' }]).error || '') && /Напиши ответ на каждое/.test(send5([{ id: many[0] }]).error || ''));
   check('ответ длиннее 600 символов отклонён', /до 600 символов/.test(send5([{ id: many[0], answer: 'я'.repeat(601) }]).error || ''));
   check('общий объём больше 1800 символов отклонён', /до 1800 символов/.test(send5(items(many.slice(0, 4), () => 'я'.repeat(451))).error || ''));
   check('одно сообщение дважды отклонено', /выбрано дважды/.test(send5(items([many[0], many[0]])).error || ''));
   check('без метки отправки и с неверной меткой отклонено', /метки отправки/.test(api(buyer, 'send', { kind: 'offer', context_id: O, items: items([many[0]]) }).error || '') && /метки отправки/.test(send5(items([many[0]]), 'abc').error || ''));
-  check('неверные элементы списка отклонены', /Проверьте выбранные сообщения/.test(send5(['x']).error || '') && /Проверьте выбранные сообщения/.test(send5([{ id: 'не-uuid', answer: 'а' }]).error || ''));
+  check('неверные элементы списка отклонены', /Проверь выбранные сообщения/.test(send5(['x']).error || '') && /Проверь выбранные сообщения/.test(send5([{ id: 'не-uuid', answer: 'а' }]).error || ''));
   check('после отклонённых попыток новых сообщений нет', offerMsgs(O) === n5);
   const full = send5(items(many.slice(0, 10), () => 'я'.repeat(180)));
   check('ровно 10 сообщений и ровно 1800 символов проходят', !!full.id && offerMsgs(O) === n5 + 1, full);
@@ -279,6 +279,13 @@ admin(`insert into public.hochu_admins (user_id) values (${q(moder)}) on conflic
   // ───────────────────────── 12. Откат ─────────────────────────
   section('12. Откат на копии базы: схема до миграции и после отката совпадает');
   try {
+    /* В CI второй базы нет: копию делаем сами из базы этого теста и удаляем после проверки. */
+    if (process.env.STAND_DB && !process.env.STAND_DB_RB) {
+      const top = sql => execFileSync('psql', ['-X', '-q', '-c', sql], { env: { ...base, PGDATABASE: 'postgres' }, stdio: ['ignore', 'pipe', 'pipe'] });
+      top(`drop database if exists "${RB}"`);
+      top(`create database "${RB}" template "${process.env.STAND_DB}"`);
+      process.on('exit', () => top(`drop database if exists "${RB}"`));
+    }
     const envRb = { ...base, PGDATABASE: RB };
     const dump = () => execFileSync('pg_dump', ['-s', '--no-owner'], { env: envRb, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split('\n').filter(l => !/^\\(un)?restrict /.test(l)).join('\n');
     const file = f => execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(ROOT, f)], { env: envRb, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

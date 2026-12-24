@@ -21,7 +21,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const p = await st.open();
       await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll());
       const screens = [['Главная', () => navigate('home')], ['Каталог', () => navigate('catalog')], ['Мои дела', () => navigate('activity')], ['Чаты', () => navigate('inbox')], ['Профиль', () => navigate('profile')],
-        ['Уведомления', () => openNotificationsV36()], ['Продавцам', () => { closeModal(); navigate('home'); document.querySelector('[onclick*="openSellerLanding"], [data-seller-entry]')?.click(); }],
+        ['Уведомления', () => openNotificationsV36()], ['Продавцам', () => { closeModal(); navigate('home'); document.querySelector('[data-on-click*="openSellerLanding"], [data-seller-entry]')?.click(); }],
         ['Желание со сделкой', id => { closeModal(); showRequest(id); }, rid], ['Страница продавца', id => { closeModal(); showSeller(id); }, s1.id],
         ['Восстановление пароля', () => { closeModal(); openPasswordRecoveryV29(); }]];
       for (const [name, go, arg] of screens) {

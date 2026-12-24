@@ -87,7 +87,7 @@ const openIntegrations = async page => {
   await new Promise(r => mock.listen(0, '127.0.0.1', r));
   const MOCK = `http://127.0.0.1:${mock.address().port}`;
   const { createService } = await import(path.join(S.ROOT, 'supabase/functions/gimmi-integrations-v151/integrations-core.mjs'));
-  service = createService({ svc, userFromToken, key: crypto.randomBytes(24).toString('hex'), bases: { moysklad: MOCK + '/api/remap/1.2' }, fetch });
+  service = createService({ origins: ['https://site.example'], svc, userFromToken, key: crypto.randomBytes(24).toString('hex'), bases: { moysklad: MOCK + '/api/remap/1.2' }, fetch });
   const server = await S.serve(PORT);
   const browser = await chromium.launch();
 
@@ -123,7 +123,7 @@ const openIntegrations = async page => {
     const { st, page, consoleErrors } = await open(browser, owner, VIEW.desk, false);
     await page.waitForFunction(() => isAdmin && isOwner, null, { timeout: 15000 });
     await page.evaluate(() => navigate('admin'));
-    await page.waitForSelector('#adminContent button[onclick^="adminSwitchSection("]', { timeout: 20000 });
+    await page.waitForSelector('#adminContent button[data-on-click^="adminSwitchSection("]', { timeout: 20000 });
     await page.evaluate(() => adminSwitchSection('shops'));
     await page.waitForSelector('#adminPartnersV151 h2', { timeout: 20000 });
     const P = '#adminPartnersV151';
@@ -166,7 +166,7 @@ const openIntegrations = async page => {
     await until('МойСклад включён', () => one(`select enabled from gimmi_v151_biz.providers where provider = 'moysklad'`) === 't');
     check('владелец включает МойСклад для продавцов; остальные остаются выключены', one(`select string_agg(provider || ':' || enabled, ',' order by sort) from gimmi_v151_biz.providers`) === 'moysklad:true,onec:false,amocrm:false,bitrix24:false');
     check('1280: без прокрутки вбок', await noScroll(page));
-    await page.waitForTimeout(400);
+    await S.settle(page, 1500, 100);
     await shot(page, 'admin-partners-1280-light', P);
     check('1280 светлая (админка): нет ошибок на странице', !st.pageErrors.length && !consoleErrors.clean().length, st.pageErrors.concat(consoleErrors.clean()));
     await st.ctx.close();
@@ -177,7 +177,7 @@ const openIntegrations = async page => {
     const { st, page, consoleErrors } = await open(browser, owner, VIEW.phone, true);
     await page.waitForFunction(() => isAdmin && isOwner, null, { timeout: 15000 });
     await page.evaluate(() => navigate('admin'));
-    await page.waitForSelector('#adminContent button[onclick^="adminSwitchSection("]', { timeout: 20000 });
+    await page.waitForSelector('#adminContent button[data-on-click^="adminSwitchSection("]', { timeout: 20000 });
     await page.evaluate(() => adminSwitchSection('shops'));
     await page.waitForSelector('#adminPartnersV151 .biz-totals-v151', { timeout: 20000 });
     check('390 тёмная: тема включена', await page.evaluate(() => document.documentElement.dataset.themeV78 === 'dark'));

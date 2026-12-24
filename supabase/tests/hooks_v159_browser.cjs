@@ -19,7 +19,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const c = await p.evaluate(() => Object.fromEntries(['request:shown', 'refresh:done', 'offer:open', 'offer:opened', 'navigate:before', 'navigate:after', 'catalog:before', 'catalog:after'].map(k => [k, gimmiCore.hooks.count(k)])));
       check('подписчики request:shown (было 10 обёрток + 3 подписчика)', c['request:shown'] >= 13, c);
       check('подписчики refresh:done (было 10 обёрток до загрузки «Идём вместе»)', c['refresh:done'] >= 10, c);
-      check('подписчики формы предложения: до (2) и после (6)', c['offer:open'] >= 2 && c['offer:opened'] >= 6, c);
+      // 164.3.87: второй подписчик «до» (выгода и шансы, insight-v151) — в коде для вошедших: гость предложение не отправляет.
+      check('подписчики формы предложения: до (1 у гостя) и после (6)', c['offer:open'] >= 1 && c['offer:opened'] >= 6, c);
       check('подписчики переходов: до (2) и после (3)', c['navigate:before'] >= 2 && c['navigate:after'] >= 3, c);
       check('подписчики каталога: до (2) и после (2)', c['catalog:before'] >= 2 && c['catalog:after'] >= 2, c);
       // Порядок: подписчик с меньшим order вызывается раньше, ошибка одного не мешает другим.

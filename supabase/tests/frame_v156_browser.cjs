@@ -47,7 +47,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       const page = await ctx.newPage();
       await page.goto(origin + 'favicon.ico').catch(() => {});
       await page.setContent(`<iframe ${sandbox === null ? '' : `sandbox="${sandbox}"`} src="${origin}" width="390" height="800"></iframe>`);
-      await page.waitForTimeout(1500);
+      await stand.settle(page, 1500, 500);
       const frame = page.frames()[1];
       const url = frame.url();
       const hidden = url === 'about:blank' || await frame.evaluate(() => getComputedStyle(document.documentElement).visibility === 'hidden' || !document.querySelector('#home'));

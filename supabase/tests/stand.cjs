@@ -121,7 +121,8 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascr
 /* Заголовки безопасности для проверки на стенде: STAND_CSP=report|enforce берёт политику из deploy/regru/csp.txt. */
 function extraHeaders() {
   const mode = process.env.STAND_CSP; if (!mode) return {};
-  const policy = fs.readFileSync(path.join(ROOT, 'deploy/regru/csp.txt'), 'utf8').split('\n').filter(line => line.trim() && !line.startsWith('#')).join(' ').replace(/\s+/g, ' ').replace('upgrade-insecure-requests;', '').trim();
+  const policy = fs.readFileSync(path.join(ROOT, 'deploy/regru/csp.txt'), 'utf8').split('\n').filter(line => line.trim() && !line.startsWith('#')).join(' ').replace(/\s+/g, ' ').replace('upgrade-insecure-requests;', '')
+    .replace('%INLINE%', () => (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/'sha256-[\w+/=]+'/g) || []).join(' ')).trim();
   return { [mode === 'enforce' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only']: policy, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY' };
 }
 /* options.gzip (ГИММИ 157.5, замер скорости): текстовые файлы сжимаются, как на GitHub Pages. */
@@ -131,7 +132,7 @@ function serve(port, base = '/', options = {}) {
     if (base !== '/' && !url.startsWith(base)) { res.writeHead(404); return res.end('not found'); }
     url = '/' + url.slice(base.length);
     const file = path.join(ROOT, url.replace(/\/$/, '/index.html'));
-    fs.readFile(file, (error, data) => { if (error) { res.writeHead(404); return res.end('not found'); } const headers = { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', ...(path.extname(file) === '.html' ? extraHeaders() : { 'X-Content-Type-Options': 'nosniff' }) };
+    fs.readFile(file, (error, data) => { if (error) { res.writeHead(404, { 'Content-Type': types['.html'] }); return res.end(fs.readFileSync(path.join(ROOT, '404.html'), 'utf8').replace("'/' + parts[1] + '/' : '/'", "'/' + parts[1] + '/' : '" + base + "'")); } /* как GitHub Pages */ const headers = { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', ...(path.extname(file) === '.html' ? extraHeaders() : { 'X-Content-Type-Options': 'nosniff' }) };
       if (options.gzip && /\.(html|js|css|json|svg|webmanifest)$/.test(file) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) { headers['Content-Encoding'] = 'gzip'; data = require('zlib').gzipSync(data, { level: 6 }); }
       res.writeHead(200, headers); res.end(data); });
   });
@@ -158,7 +159,10 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 /* Один «браузер»: телефон или компьютер. origin — адрес, с которого открыт сайт (для проверки базового пути). */
 async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false, context = {} } = {}) {
   const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']), serviceWorkers: 'block', locale: 'ru-RU', timezoneId: 'Asia/Yekaterinburg', permissions: ['clipboard-read', 'clipboard-write'], ...context });
-  const st = { ctx, who: startAs, confirmEmail, log: [], errors: [], unhandled: [], pageErrors: [], writes: [], origin };
+  const st = { ctx, who: startAs, confirmEmail, log: [], errors: [], unhandled: [], pageErrors: [], writes: [], http: 0, origin };
+  /* 164.3.84 (п. 135): запрещённый политикой скрипт (встроенный обработчик, чужой адрес) — ошибка страницы в любом сценарии. */
+  await ctx.addInitScript(idleProbe);
+  await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => { if (e.disposition === 'enforce' && /^script-src/.test(e.effectiveDirective)) setTimeout(() => { throw Error('Политика содержимого: ' + e.effectiveDirective + ' ' + e.blockedURI + ' ' + (e.sourceFile || '') + ':' + e.lineNumber + ' ' + e.sample); }); }));
   /* Нарушения политики безопасности содержимого складываем в общий журнал (STAND_CSP_LOG), если он задан. */
   if (process.env.STAND_CSP) { await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.log('CSPV ' + JSON.stringify({ d: e.effectiveDirective, u: String(e.blockedURI).slice(0, 120), s: String(e.sourceFile || '').split('/').pop().slice(0, 60), l: e.lineNumber, m: e.disposition, x: String(e.sample || '').slice(0, 60) }))));
     ctx.on('console', m => { const t = m.text(); if (t.startsWith('CSPV ') && process.env.STAND_CSP_LOG) fs.appendFileSync(process.env.STAND_CSP_LOG, t.slice(5) + '\n'); }); }
@@ -183,14 +187,16 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
       }
       if (p.startsWith('/rest/v1/rpc/')) {
         const name = p.split('/').pop(), args = method === 'POST' ? JSON.parse(request.postData() || '{}') : Object.fromEntries(url.searchParams);
-        st.log.push(`RPC ${name}`);
+        /* 164.3.66 (п. 114): общий запрос gimmi_batch — в журнал идут вызовы внутри него (тесты ищут функции по имени), а http — сколько запросов ушло на самом деле. */
+        st.http += 1;
+        if (name === 'gimmi_batch') for (const c of args.p_calls || []) st.log.push(`RPC ${c.n}`); else st.log.push(`RPC ${name}`);
         const data = rpc(st.who, name, args);
         return data === null ? json(200, null) : json(200, data);
       }
       if (p.startsWith('/rest/v1/')) {
         const table = p.split('/')[3], headers = request.headers(), prefer = headers.prefer || '', single = /vnd\.pgrst\.object/.test(headers.accept || '');
         const body = ['POST', 'PATCH'].includes(method) ? JSON.parse(request.postData() || 'null') : null;
-        st.log.push(`${method} ${table}`); if (method !== 'GET' && method !== 'HEAD') st.writes.push(`${method} ${table}`);
+        st.http += 1; st.log.push(`${method} ${table}`); if (method !== 'GET' && method !== 'HEAD') st.writes.push(`${method} ${table}`);
         const { rows, count } = rest(st.who, method, table, url.searchParams, body, prefer);
         const range = count === null || count === undefined ? {} : { 'content-range': `${rows.length ? '0-' + (rows.length - 1) : '*'}/${count}` };
         if (method === 'HEAD') return route.fulfill({ status: 200, headers: { ...cors, ...range } });
@@ -200,7 +206,19 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
       }
       if (p.startsWith('/storage/v1/')) {
         if (method === 'GET') return route.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: PNG });
-        if (/\/object\/sign\//.test(p)) return json(200, { signedURL: '/object/public/' + p.split('/object/sign/')[1] });
+        if (/\/object\/sign\//.test(p)) {
+          const path = p.split('/object/sign/')[1];
+          /* 164.3.80 (п. 194): фото профиля — ссылку выдаёт только право чтения, как настоящий Storage. */
+          if (path.startsWith('hochu-avatars/') && runAs(st.who, `select count(*) from storage.objects where bucket_id = 'hochu-avatars' and name = ${q(decodeURIComponent(path.slice(14)))}`).trim() !== '1')
+            return json(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+          /* Ссылки пачкой (createSignedUrls): POST /object/sign/<bucket> с перечнем путей — выдаём только те, что разрешает право чтения. */
+          if (!path.includes('/')) {
+            const list = JSON.parse(request.postData() || '{}').paths || [];
+            const open = new Set(!list.length || !st.who ? [] : runAs(st.who, `select name from storage.objects where bucket_id = ${q(path)} and name in (${list.map(q).join(',')})`).trim().split('\n'));
+            return json(200, list.map(x => st.who && !open.has(x) ? { path: x, signedURL: null, error: 'Either the object does not exist or you do not have access to it' } : { path: x, signedURL: '/object/sign/' + path + '/' + x + '?token=stand', error: null }));
+          }
+          return json(200, { signedURL: '/object/sign/' + path + '?token=stand' });
+        }
         st.log.push('STORAGE ' + method);
         /* Загрузка: записываем объект в storage.objects стенда от имени вошедшего, чтобы серверные проверки пути и наличия файла работали как на рабочем проекте. */
         const up = p.match(/^\/storage\/v1\/object\/([^/]+)\/(.+)$/);
@@ -211,12 +229,9 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
          корректного файла. Без этого фото не прикреплялось к желанию, и проверка «фото в карточке» не могла пройти. */
       if (p === '/functions/v1/gimi-image-check-v116' && method === 'POST') {
         const body = JSON.parse(request.postData() || '{}'), bucket = String(body.bucket || ''), path = String(body.path || '');
-        if (!st.who) return json(401, { ok: false, code: 'auth', message: 'Войдите, чтобы загрузить фото' });
-        if (!path.startsWith(st.who.id + '/')) return json(403, { ok: false, code: 'forbidden', message: 'Это не ваш файл' });
-        const token = crypto.randomUUID();
-        admin(`select gimi_image_lock_v133(${q(bucket)}, ${q(path)}, ${q(token)})`);
-        try { admin(`select gimi_image_mark_v133(${q(bucket)}, ${q(path)}, ${q(token)}, 48, 36, ${PNG.length})`); }
-        finally { admin(`select gimi_image_lock_v133(${q(bucket)}, ${q(path)}, ${q(token)}, true)`); }
+        if (!st.who) return json(401, { ok: false, code: 'auth', message: 'Войди, чтобы загрузить фото' });
+        if (!path.startsWith(st.who.id + '/')) return json(403, { ok: false, code: 'forbidden', message: 'Это не твой файл' });
+        markPhoto(bucket, path);
         return json(200, { ok: true, width: 48, height: 36, type: 'image/png' });
       }
       if (p.startsWith('/functions/v1/')) return json(200, /payments/.test(p) ? { enabled: false, test: false, message: 'Оплата пока не подключена.' } : {});
@@ -229,11 +244,79 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
     }
   });
   st.open = async (suffix = '') => {
-    const page = await ctx.newPage(); page.on('dialog', d => d.accept()); page.on('pageerror', e => st.pageErrors.push((e.stack || e.message).split('\n').slice(0, 5).join(' | ').slice(0, 700) + ' @ ' + page.url().slice(0, 80)));
+    const page = await ctx.newPage(); track(page); page.on('dialog', d => d.accept()); page.on('pageerror', e => st.pageErrors.push((e.stack || e.message).split('\n').slice(0, 5).join(' | ').slice(0, 700) + ' @ ' + page.url().slice(0, 80)));
     await page.goto(origin + suffix, { waitUntil: 'load' });
     await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(1800); return page;
   };
   return st;
 }
-module.exports = { serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };
+/* 164.3.51 (аудит, п. 102): «дождаться, пока страница успокоится» вместо фиксированной паузы.
+   settle(page, ms) ждёт, пока у страницы нет незавершённых запросов 300 мс подряд, коротких таймеров и анимаций;
+   ms — верхний предел, обычно прежняя пауза: тест не становится строже, только быстрее. */
+const inflight = new WeakMap();
+function track(page) {
+  if (inflight.has(page)) return;
+  const st = { n: 0, at: Date.now() }; inflight.set(page, st);
+  page.on('request', () => { st.n += 1; st.at = Date.now(); });
+  const done = () => { st.n = Math.max(0, st.n - 1); st.at = Date.now(); };
+  page.on('requestfinished', done); page.on('requestfailed', done);
+}
+/* Сайт часто отвечает не сразу, а по таймеру (сборка нескольких событий, плавное закрытие). Поэтому «спокойно» — это ещё и
+   «нет ожидающих таймеров короче 1,5 с и конечных анимаций». Считает их обёртка, которая ставится до кода страницы. */
+function idleProbe() {
+  if (window.__idle) return;
+  const live = new Set(), start = window.setTimeout, stop = window.clearTimeout, stopEvery = window.clearInterval;
+  window.setTimeout = function (fn, ms, ...args) {
+    if (typeof fn !== 'function' || ms > 1500) return start.call(window, fn, ms, ...args);
+    const id = start.call(window, (...a) => { live.delete(id); return fn.apply(window, a); }, ms, ...args);
+    live.add(id); return id;
+  };
+  window.clearTimeout = id => { live.delete(id); stop.call(window, id); };
+  window.clearInterval = id => { live.delete(id); stopEvery.call(window, id); };
+  window.__idle = () => live.size === 0 && !(document.getAnimations?.() || []).some(a => a.playState === 'running' && a.effect?.getComputedTiming?.().endTime < 2000);
+}
+async function settle(page, ms = 3000, quiet = 300) {
+  track(page);
+  const st = inflight.get(page), end = Date.now() + ms;
+  await page.waitForTimeout(Math.min(120, ms));
+  while (Date.now() < end) {
+    if (st.n === 0 && Date.now() - st.at >= quiet && await page.evaluate(() => !window.__idle || window.__idle()).catch(() => true)) break;
+    await page.waitForTimeout(50);
+  }
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => r()))).catch(() => {});
+}
+/* Перезагрузить страницу. WebKit записывает ошибкой страницы каждый запрос, который перезагрузка оборвала («due to access
+   control checks»), и прежняя страница успевает сообщить об этом сама (caught_error). Отбрасываем только такие записи и
+   только за время самой перезагрузки: та же ошибка до или после неё тест не пройдёт. */
+async function reload(page, st, ms = 5000) {
+  await settle(page, ms);
+  const from = st.pageErrors.length;
+  await page.reload();
+  const added = st.pageErrors.splice(from), cut = e => /^Fetch API cannot load \S+ due to access control checks/.test(e);
+  st.pageErrors.push(...added.filter(e => !(cut(e) || added.some(cut) && /^caught_error/.test(e))));
+}
+/* Мелкие чтения с 164.3.66 уходят общим запросом gimmi_batch. Тесту, который обрывает связь у одной функции, он мешает:
+   здесь его будто нет в базе, и каждый вызов идёт отдельно (сайт это умеет). */
+const noBatch = page => page.route('**/rest/v1/rpc/gimmi_batch', route => route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function public.gimmi_batch' }) }));
+/* Отметить фото проверенным, как это делает серверная проверка: без отметки база не прикрепляет его к записи. */
+const markPhoto = (bucket, path) => {
+  const token = crypto.randomUUID();
+  admin(`select gimi_image_lock_v133(${q(bucket)}, ${q(path)}, ${q(token)})`);
+  try { admin(`select gimi_image_mark_v133(${q(bucket)}, ${q(path)}, ${q(token)}, 48, 36, ${PNG.length})`); }
+  finally { admin(`select gimi_image_lock_v133(${q(bucket)}, ${q(path)}, ${q(token)}, true)`); }
+};
+/* Закрыть лист предложения «Комнаты сделки»: на телефоне он закрывает строки продавцов. */
+const hideOffer = async page => {
+  const x = page.locator('.overlay.show .g-room-x').first();
+  if (await x.isVisible().catch(() => false)) { await x.click({ timeout: 8000 }); await page.waitForTimeout(250); }
+};
+/* С версии 161 предложения у покупателя — строки «Комнаты сделки», карточка открывается в листе справа или снизу. */
+const showOffer = async (page, id, wait = 500) => {
+  const row = page.locator(`.overlay.show .g-room-row[data-offer="${id}"]`).first();
+  if (!(await row.count()) || (await row.getAttribute('aria-expanded')) === 'true') return;
+  await hideOffer(page);
+  if (!(await row.isVisible())) { await page.locator('.overlay.show [data-action="room-view"][data-view="feed"]').first().click({ timeout: 8000 }); await page.waitForTimeout(250); } // был вид «Сравнить»
+  await row.click({ timeout: 8000 }); await page.waitForTimeout(wait);
+};
+module.exports = { markPhoto, showOffer, hideOffer, noBatch, settle, reload, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };

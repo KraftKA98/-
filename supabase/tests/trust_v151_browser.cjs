@@ -60,7 +60,7 @@ async function scenario(browser, data, { desktop, dark }) {
     st.ctx.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon|net::ERR/.test(m.text())) consoleErrors.push(m.text().slice(0, 200)); });
     const page = await st.open(); return { st, page };
   };
-  const shot = async (page, name, sel) => { if (!SHOTS) return; await page.waitForTimeout(350); if (sel) for (const ms of [800, 400]) { await page.evaluate(s => document.querySelector(s)?.scrollIntoView({ block: 'start' }), sel); await page.waitForTimeout(ms); } await page.screenshot({ path: path.join(SHOTS, `${pre}-${name}.png`) }); };
+  const shot = async (page, name, sel) => { if (!SHOTS) return; await S.settle(page, 1500, 100); if (sel) for (const ms of [800, 400]) { await page.evaluate(s => document.querySelector(s)?.scrollIntoView({ block: 'start' }), sel); await page.waitForTimeout(ms); } await page.screenshot({ path: path.join(SHOTS, `${pre}-${name}.png`) }); };
 
   /* 1. Гость: профиль продавца с блоком доверия и раскладкой факторов. */
   {
@@ -104,7 +104,13 @@ async function scenario(browser, data, { desktop, dark }) {
     const roomRow = page.locator(`.g-room-row[data-offer="${await page.evaluate(id => offers.find(o => o.seller_id === id[0] && o.request_id === id[1])?.id, [data.seller.id, data.wish])}"]`);
     if (await roomRow.count()) await roomRow.click();
     const chip = page.locator(`#modal .g-room-card [data-trust-chip-v151="${data.seller.id}"], #modal:not(.g-room) [data-trust-chip-v151="${data.seller.id}"]`).first();
-    await chip.scrollIntoViewIfNeeded(); await chip.click();
+    await chip.scrollIntoViewIfNeeded();
+    // 164.3.80 (п. 283): у продавца с оценкой рядом с уровнем — простые признаки
+    const signs = (await chip.locator('.trust-facts-v158').textContent().catch(() => '')) || '';
+    check(tag, 'значок: «Телефон подтверждён», «Сделок: N», «На ГИММИ: …»', /^Телефон подтверждён · Сделок: \d+ · На ГИММИ: /.test(signs), signs);
+    check(tag, 'значок с признаками не шире карточки', await chip.evaluate(n => n.scrollWidth <= n.clientWidth + 1 && n.getBoundingClientRect().right <= n.parentElement.getBoundingClientRect().right + 1));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${tag.replace(/\W+/g, '_')}-chip.png` });
+    await chip.click();
     const pop = await until(page, () => !!document.querySelector('#modal .trust-pop-v151:not([aria-busy]) .tf-row-v151'));
     check(tag, 'нажатие на значок раскрывает раскладку факторов', pop && (await chip.getAttribute('aria-expanded')) === 'true');
     await shot(page, 'offer-badge', '#modal .trust-pop-v151');
@@ -113,9 +119,12 @@ async function scenario(browser, data, { desktop, dark }) {
     if (await page.locator('#modal .g-room-x').count()) await page.locator('#modal .g-room-x').click();   // закрыть лист продавца
     const funnel = await until(page, () => !!document.querySelector('#modal .insight-v151[data-ready] .funnel-v151'));
     check(tag, 'автор: воронка активности желания', funnel, st.errors);
+    check(tag, '164.3.15: «Активность желания» по умолчанию свёрнута', await page.evaluate(() => { const b = document.querySelector('#modal .insight-v151 .fold-v164'), f = document.querySelector('#modal .funnel-v151'); return b?.getAttribute('aria-expanded') === 'false' && !!f && f.getBoundingClientRect().height === 0; }));
     const nums = await page.evaluate(() => [...document.querySelectorAll('#modal .fn-num-v151')].map(n => Number(n.textContent)));
     // Увидели: 3 других + зритель; открыли: 3; интерес: 1 (+ вопрос того же), предложения: 2 продавца (тоже считаются увидевшими).
     check(tag, 'воронка: числа совпадают с базой (6 / 5 / 3 / 2)', JSON.stringify(nums) === '[6,5,3,2]', nums);
+    /* 164.3.15 (п. 046): «Активность желания» свёрнута — раскрываем перед чтением */
+    await page.evaluate(() => document.querySelector('#modal .insight-v151 .fold-v164[aria-expanded="false"]')?.click());
     const ftext = await page.evaluate(() => document.querySelector('#modal .insight-v151')?.innerText || '');
     check(tag, 'причины: 2 × «Бюджет ниже рыночного» и рекомендация', /Бюджет ниже рыночного/.test(ftext) && /Пересмотри бюджет/.test(ftext), ftext.slice(0, 500));
     check(tag, 'проценты конверсии показаны', /\d+% от увидевших/.test(ftext));
@@ -126,6 +135,8 @@ async function scenario(browser, data, { desktop, dark }) {
     // Второе желание без активности — честное пустое состояние.
     await view(page, 'showRequest', data.wish2);
     await until(page, () => !!document.querySelector('#modal .insight-v151[data-ready]'));
+    /* 164.3.15 (п. 046): «Активность желания» свёрнута — раскрываем перед чтением */
+    await page.evaluate(() => document.querySelector('#modal .insight-v151 .fold-v164[aria-expanded="false"]')?.click());
     const empty = await page.evaluate(() => document.querySelector('#modal .insight-v151')?.innerText || '');
     check(tag, 'пустое желание: «Пока нет данных» без выдуманных чисел', /Пока нет данных/.test(empty) && !document_has_numbers(empty), empty.slice(0, 200));
     check(tag, 'автор: нет ошибок на странице', st.pageErrors.length === 0, st.pageErrors);
@@ -136,11 +147,11 @@ async function scenario(browser, data, { desktop, dark }) {
   {
     const { st, page } = await open(data.viewer);
     await until(page, id => typeof requests !== 'undefined' && requests.some(r => r.id === id), data.wish2, 15000);
-    await page.waitForTimeout(2500);
+    await S.settle(page, 2500, 500);
     await page.evaluate(() => typeof navigate === 'function' && navigate('home'));
-    await page.waitForTimeout(800);
+    await S.settle(page, 800);
     await page.evaluate(id => document.querySelector(`.wish-card[data-wish-id="${id}"]`)?.scrollIntoView({ block: 'center' }), data.wish2);
-    await page.waitForTimeout(2500);
+    await S.settle(page, 2500, 500);
     await view(page, 'showRequest', data.wish2);
     const has = await until(page, () => !!document.querySelector('#modal .decline-v151:not([hidden]) [data-decline-toggle-v151]'));
     check(tag, 'продавец: кнопка «Указать причину» на карточке желания', has, st.errors);
@@ -154,7 +165,7 @@ async function scenario(browser, data, { desktop, dark }) {
     await page.locator('#modal [data-decline-pick-v151="location"]').click();
     await until(page, () => /местоположение/.test(document.querySelector('#modal .decline-status-v151')?.innerText || ''));
     check(tag, 'причину можно изменить', admin(`select string_agg(reason, ',') from gimmi_v151_insight.declines where seller_id = ${q(data.viewer.id)} and request_id = ${q(data.wish2)}`) === 'location');
-    await page.waitForTimeout(600);
+    await S.settle(page, 600);
     const kinds = admin(`select string_agg(kind, ',' order by kind) from gimmi_v151_insight.events where user_id = ${q(data.viewer.id)} and request_id = ${q(data.wish2)}`);
     check(tag, 'учтены показ в ленте и открытие (по одному)', kinds === 'impression,open', kinds);
     check(tag, 'продавец: без горизонтальной прокрутки', await noScroll(page));

@@ -12,11 +12,13 @@
   };
   if (!stage || !tag || !cards || Object.values(cards).some(card => !card)) return;
 
+  /* 164.3.69 (п. 036): на компьютере здесь «Путь желания» — сцена скрыта, лишних запросов и работы нет. */
+  const wide = matchMedia('(min-width:1024px)'), hidden = () => wide.matches;
   const MINUTE = 60000, NEED = 1, KEEP = 5;
   const demo = { tag: tag.textContent, html: Object.fromEntries(Object.entries(cards).map(([key, card]) => [key, card.innerHTML])) };
   const state = { list: [], index: 0, id: null, loading: false, asked: new Set() };
 
-  const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const now = () => typeof requestLifetimeNow === 'function' ? requestLifetimeNow() : Date.now();
   const me = () => typeof user !== 'undefined' && user ? user.id : null;
   const rows = () => typeof requests !== 'undefined' && Array.isArray(requests) ? requests : [];
@@ -46,7 +48,7 @@
 
   /* Число предложений — тем же запросом, что и в каталоге; один раз на желание. */
   async function loadCounts() {
-    if (state.loading || typeof db === 'undefined' || !db || typeof guidanceRpcV32 !== 'function' || typeof wishActivityV32 === 'undefined') return;
+    if (hidden() || state.loading || typeof db === 'undefined' || !db || typeof guidanceRpcV32 !== 'function' || typeof wishActivityV32 === 'undefined') return;
     const ids = open().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 40).map(row => row.id)
       .filter(id => !wishActivityV32.has(id) && !state.asked.has(id));
     if (!ids.length) return;
@@ -61,7 +63,7 @@
 
   const el = (name, text, className) => { const node = document.createElement(name); if (className) node.className = className; node.textContent = text; return node; };
   const fill = (card, ...nodes) => card.replaceChildren(...nodes.filter(Boolean));
-  function ago(row) {
+  function publishedDay(row) {
     const days = Math.floor((now() - Date.parse(row.created_at)) / 86400000);
     return days <= 0 ? 'Сегодня' : days === 1 ? 'Вчера' : days + ' ' + plural(days, 'день', 'дня', 'дней') + ' назад';
   }
@@ -88,7 +90,7 @@
     if (n > 0) fill(cards.o1, el('small', 'Продавцы уже ответили'), el('b', n + ' ' + plural(n, 'предложение', 'предложения', 'предложений')), el('span', own ? 'Открой и сравни условия' : 'Автор сравнивает условия'));
     else if (n === 0 && own) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Ждём продавцов'), el('span', 'Оно уже в каталоге'));
     else if (n === 0) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Будь первым'), el('span', 'Автор сразу увидит ответ'));
-    else fill(cards.o1, el('small', 'Опубликовано'), el('b', ago(row)), el('span', 'Продавцы предлагают цену'));
+    else fill(cards.o1, el('small', 'Опубликовано'), el('b', publishedDay(row)), el('span', 'Продавцы предлагают цену'));
 
     const badge = el('em', seller ? 'Успей предложить' : 'Открыто для предложений');
     if (row.expires_at) fill(cards.o2, badge, el('small', seller ? 'До конца срока' : 'Актуально ещё'), el('b', left(row)),
@@ -105,6 +107,7 @@
 
   /* Список обновляется вместе с данными; показанное желание не скачет, пока оно остаётся в списке. */
   function refresh() {
+    if (hidden()) return;
     state.list = pick();
     if (state.list.length < NEED) return showDemo();
     const at = state.list.findIndex(row => row.id === state.id);
@@ -112,7 +115,7 @@
     show(state.list[state.index]);
   }
   function next() {
-    if (document.hidden) return;
+    if (document.hidden || hidden()) return;
     state.list = pick();
     if (state.list.length < NEED) return showDemo();
     const at = state.list.findIndex(row => row.id === state.id);
@@ -132,5 +135,6 @@
   const feed = document.getElementById('homeRequests');
   if (feed) new MutationObserver(schedule).observe(feed, { childList: true });
   schedule();
+  wide.addEventListener('change', schedule);
   setInterval(next, MINUTE);
 })();

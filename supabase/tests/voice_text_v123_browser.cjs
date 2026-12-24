@@ -16,7 +16,7 @@ const M = '.overlay.show .modal';
 const flat = text => String(text || '').replace(/ /g, ' ').replace(/\s*\n+\s*/g, ' / ');
 const modalText = page => page.evaluate(() => document.querySelector('.overlay.show .modal')?.innerText || '').then(flat);
 const blockText = (page, sel) => page.evaluate(s => { const el = document.querySelector(s); return el && !el.hidden ? el.innerText : ''; }, sel).then(flat);
-const shot = async (page, name, sel = '') => { if (!SHOTS) return; if (sel) await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const shot = async (page, name, sel = '') => { if (!SHOTS) return; if (sel) await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const press = async (page, selector, wait = 700) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
 const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
@@ -43,7 +43,7 @@ const cellOf = id => `${M} #chatMessages [data-voice-message-v55="${id}"]`, bloc
 const openChat = async (page, offer, id) => {
   await page.evaluate(o => { if (document.querySelector('.overlay.show')) closeModal(); openChat(o); }, offer);
   if (id) await page.waitForSelector(blockOf(id), { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(600);
+  await S.settle(page, 600);
 };
 const fits = (page, id) => page.evaluate(id => {
   const block = document.querySelector(`.overlay.show .modal [data-voice-text-v123="${id}"]`), bubble = block?.closest('.bubble'), list = document.getElementById('chatMessages');
@@ -110,11 +110,11 @@ async function unavailable(browser, mode) {
   check(`${tag}: повторное нажатие не опрашивает серверную функцию заново`, fake.fn.length === 1 && fake.rpc.length === 2 && /Расшифровка пока недоступна/.test(await blockText(p, blockOf(v.id))));
   /* Проигрыватель и соседние элементы управления остаются рабочими. */
   await p.evaluate(sel => { const cell = document.querySelector(sel), box = document.createElement('div'); box.dataset.voiceToolsV124 = ''; box.textContent = '1,5×'; cell.append(box); }, cellOf(v.id));
-  await p.evaluate(sel => document.querySelector(sel).click(), `${cellOf(v.id)} button`); await p.waitForTimeout(1500);   /* вставка выше сдвинула список — нажимаем без указателя */
+  await p.evaluate(sel => document.querySelector(sel).click(), `${cellOf(v.id)} button`); await S.settle(p, 1500, 500);   /* вставка выше сдвинула список — нажимаем без указателя */
   /* На стенде вместо звука отдаётся картинка, поэтому прежний код после загрузки показывает либо проигрыватель, либо своё «Не удалось воспроизвести». */
   const cellNow = await p.evaluate(sel => { const cell = document.querySelector(sel); return { audio: cell.querySelectorAll('audio').length, text: cell.innerText, mine: cell.querySelectorAll('[data-voice-text-v123]').length }; }, cellOf(v.id));
   check(`${tag}: проигрыватель работает как прежде: по нажатию запись запрашивается, блок текста остался отдельно после него`, (cellNow.audio === 1 || /Не удалось воспроизвести/.test(cellNow.text)) && cellNow.mine === 0 && (await fits(p, v.id)).after === true && /Расшифровка пока недоступна/.test(await blockText(p, blockOf(v.id))), cellNow);
-  await p.evaluate(([o]) => reloadChatAfterSendV94('offer', o), [offer]); await p.waitForTimeout(2500);
+  await p.evaluate(([o]) => reloadChatAfterSendV94('offer', o), [offer]); await S.settle(p, 2500, 500);
   check(`${tag}: после обновления переписки блок не задвоился`, await p.locator(`${M} #chatMessages [data-voice-text-v123="${v.id}"]`).count() === 1);
   check(`${tag}: на сервере не появилось ни записи о распознавании, ни расхода`, textRow(v.id) === null && requestsToday() === 0);
   check(`${tag}: ошибок страницы и необработанных запросов нет`, pageErrs(st).length === 0 && st.unhandled.length === 0, [pageErrs(st).slice(0, 2), st.unhandled.slice(0, 3)]);
@@ -160,7 +160,7 @@ async function withProvider(browser, mode) {
   S.runAs(seller, `insert into public.messages (offer_id, sender_id, body) values (${q(offer)}, ${q(seller.id)}, 'Хорошо, жду вас.') returning id`);
   await u.evaluate(([o]) => reloadChatAfterSendV94('offer', o), [offer]);
   await u.waitForFunction(() => /Хорошо, жду вас/.test(document.getElementById('chatMessages')?.innerText || ''), null, { timeout: 12000 }).catch(() => {});
-  await u.waitForSelector(blockOf(v.id), { timeout: 8000 }).catch(() => {}); await u.waitForTimeout(400);
+  await u.waitForSelector(blockOf(v.id), { timeout: 8000 }).catch(() => {}); await S.settle(u, 1500, 100);
   check(`${tag}: после прихода нового сообщения раскрытый текст на месте, блок один`, /Заберу заказ/.test(await blockText(u, blockOf(v.id))) && await u.locator(blockOf(v.id)).count() === 1, await blockText(u, blockOf(v.id)));
   /* Длинный текст без пробелов, неудача и повтор. */
   fake.answer = () => { throw Object.assign(new Error('сбой'), { code: 'provider_down' }); };
@@ -232,9 +232,9 @@ async function edges(browser) {
   let release; fake.gate = new Promise(resolve => { release = resolve; });
   await press(u, `${blockOf(vp.id)} [data-voice-text-act=show]`, 400); await waitText(u, vp.id, 'готовится');
   const pendingSeen = /готовится/.test(await blockText(u, blockOf(vp.id)));
-  await u.evaluate(() => signOut()); await u.waitForTimeout(700);
-  await u.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), owner.email); await u.waitForTimeout(2500);
-  fake.answer = () => ({ text: 'Текст, заказанный прежним пользователем.' }); release(); await settle(); await u.waitForTimeout(3600);
+  await u.evaluate(() => signOut()); await S.settle(u, 700);
+  await u.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), owner.email); await S.settle(u, 2500, 500);
+  fake.answer = () => ({ text: 'Текст, заказанный прежним пользователем.' }); release(); await settle(); await S.settle(u, 3600, 500);
   check('после смены аккаунта состояние прежнего пользователя не показывается новому', pendingSeen && await u.evaluate(() => user?.id) === owner.id && !/заказанный прежним|готовится/.test(await u.evaluate(() => document.body.innerText)) && await u.evaluate(id => gimiVoiceTextV123.state('offer', id), vp.id) === 'idle' && pageErrs(U).length === 0, pageErrs(U).slice(0, 2));
   await openChat(u, offer, vn.id);
   await press(u, `${blockOf(vn.id)} [data-voice-text-act=show]`, 400); await waitText(u, vn.id, 'Отправить на распознавание');
@@ -245,9 +245,9 @@ async function edges(browser) {
   console.log('  — сотрудник магазина, посторонний, гость');
   const E = await S.openBrowser(browser, { origin: ORIGIN, startAs: anna }); await mount(E, WITH_FAKE);
   const e = await E.open();
-  await e.evaluate(id => gimiTeamV120.openDeal(id), deal); await e.waitForSelector(`${M} [data-team-deal-v120]`, { timeout: 12000 }).catch(() => {}); await e.waitForTimeout(800);
+  await e.evaluate(id => gimiTeamV120.openDeal(id), deal); await e.waitForSelector(`${M} [data-team-deal-v120]`, { timeout: 12000 }).catch(() => {}); await S.settle(e, 800);
   const chatButton = e.locator(`${M} [data-team-deal-v120] button`, { hasText: /Переписка|Диалог|покупател/i }).first();
-  if (await chatButton.count()) { await chatButton.click(); await e.waitForTimeout(2500); }
+  if (await chatButton.count()) { await chatButton.click(); await S.settle(e, 2500, 500); }
   text = await modalText(e);
   check('сотрудник магазина в своём диалоге видит только пометку о голосовом — без проигрывателя и без «Показать текст»', /Голосовое сообщение/.test(text) && await e.locator(`${M} [data-voice-text-v123]`).count() === 0 && await e.locator(`${M} [data-voice-message-v55]`).count() === 0, text.slice(0, 500));
   const direct = async (page, id) => page.evaluate(async id => { const a = await db.rpc('gimi_voice_text_v123', { p_action: 'get', p_data: { kind: 'offer', message_id: id } }); const b = await db.functions.invoke('gimi-voice-text-v123', { body: { action: 'start', kind: 'offer', message_id: id } }); return [a.error ? 'error:' + a.error.message : JSON.stringify(a.data), b.error ? 'http:' + (b.error.context?.status || 0) : JSON.stringify(b.data)]; }, id);

@@ -4,7 +4,8 @@
 // только внутренние имена функций. Имена верхнего уровня (общие функции и переменные, которые зовут другие файлы и
 // обработчики onclick) не меняются, поэтому поведение остаётся прежним. Нужен один раз: npm install.
 //   node build.mjs --no-minify   — собрать без сжатия (для отладки: в браузере будет исходный текст)
-import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync } from 'node:fs';
+import { sitePolicy } from './scripts/csp-v164.mjs';
+import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const MINIFY = !process.argv.includes('--no-minify');
 let esbuild = null;
@@ -23,7 +24,7 @@ function shrink(kind, text, file) {
 
 // Адрес сайта. При переезде на свой домен измените только эту строку и запустите сборку заново:
 // адрес попадёт в теги превью, а для своего домена сборка создаст файл CNAME, который нужен GitHub Pages.
-const SITE = 'https://kraftka98.github.io/-/';
+const SITE = (process.env.SITE_URL || JSON.parse(readFileSync(new URL('./site.config.json', import.meta.url), 'utf8')).site).replace(/\/?$/, '/'); // 164.3.28 (п. 110): адрес — из site.config.json
 // Brand selectors need only the names. Load the model lists on first use.
 writeFileSync('model-keys-v138.js', ['car','phone'].map(kind => {
   const src = readFileSync(kind + '-model-data.js', 'utf8');
@@ -40,13 +41,13 @@ const source = readFileSync('index.src.html', 'utf8').replaceAll('%SITE%', SITE)
 const host = new URL(SITE).hostname; // для кириллического домена здесь уже punycode
 if (!host.endsWith('.github.io')) writeFileSync('CNAME', host + '\n');
 for (const file of readdirSync('.')) if (/^bundle-\d+-[0-9a-f]{10}\.(js|css)$/.test(file)) unlinkSync(file);
-let count = 0;
+let count = 0, accountJs = '';
 const stats = [];
 /* ГИММИ 159.3 (AUDIT-039): слои каскада. Порядок задан первым правилом страницы (index.src.html, frameGuardV133):
    @layer reset, tokens, legacy, components, screens. Все прежние стили (файлы и встроенный <style>) сборка кладёт
    в слой legacy — порядок внутри слоя тот же, поэтому прежние правила действуют как раньше. Новые компоненты
    (ui-kit-v159.css) объявляют свой слой сами и побеждают legacy без !important и без гонки специфичности. */
-const ownLayer = text => /^\s*(?:\/\*[\s\S]*?\*\/\s*)*@layer\s/.test(text);
+const ownLayer = text => /^\s*(?:\/\*(?:[^*]|\*(?!\/))*\*\/\s*)*@layer\s/.test(text);
 const legacy = css => `@layer legacy{${css}}`;
 function cssBody(files) {
   const parts = []; let run = [];
@@ -79,9 +80,9 @@ const mainStyle = [...html.matchAll(/<link rel="stylesheet" href="(\.\/bundle-\d
 if (mainStyle) html = html.replace('<link rel="preload" href="./fonts/', '<link rel="preload" href="'+mainStyle+'" as="style" fetchpriority="high"><link rel="preload" href="./fonts/');
 /* ГИММИ 151: стили новых разделов (доверие, аналитика желания, созвездия, «Мой спрос», голос, интеграции) не нужны
    для первой отрисовки. Они собираются в отдельный файл, который грузится параллельно и не задерживает показ страницы:
-   media="print" → после загрузки media="all". Стоят после всех блокирующих стилей, поэтому порядок каскада тот же. */
+   media="print" → после загрузки media="all" (handlers-v164.js). Стоят после всех блокирующих стилей, поэтому порядок каскада тот же. */
 const lateRun = /(?:<link rel="stylesheet" media="print" data-late-v151 href="\.\/[\w.-]+\.css(?:\?[^"]*)?">\s*)+/g;
-html = html.replace(lateRun, block => `<link rel="stylesheet" media="print" onload="this.media='all'" data-late-v151 href="./${bundle('css', [...block.matchAll(/href="\.\/([\w.-]+\.css)/g)].map(match => match[1]))}">`);
+html = html.replace(lateRun, block => `<link rel="stylesheet" media="print" data-late-v151 href="./${bundle('css', [...block.matchAll(/href="\.\/([\w.-]+\.css)/g)].map(match => match[1]))}">`);
 /* Скрипты стоят в конце страницы. Подсказка preload позволяет браузеру начать их загрузку сразу, вместе со стилями;
    порядок и момент выполнения не меняются. */
 // Guard must run synchronously before any application code, even without a network.
@@ -92,7 +93,7 @@ html = html.replace('<script src="./frame-guard-v133.js"></script>', () => '<scr
    GitHub Pages заголовков не задаёт, поэтому политика ставится тегом meta первым элементом head. frame-ancestors в meta не действует:
    от встраивания в чужие страницы защищает frame-guard. upgrade-insecure-requests не нужен: Pages отдаёт только HTTPS (HSTS),
    а на локальном стенде (http://localhost) он ломал бы загрузку файлов. */
-const csp = readFileSync('deploy/regru/csp.txt', 'utf8').split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#') && !/^(frame-ancestors|upgrade-insecure-requests)\b/.test(line)).join(' ');
+const csp = sitePolicy(readFileSync('deploy/regru/csp.txt', 'utf8'), readFileSync('config.js', 'utf8'));
 if (!/object-src 'none'/.test(csp) || !/connect-src /.test(csp) || /["<>]/.test(csp)) throw Error('Unexpected CSP in deploy/regru/csp.txt');
 if (!html.includes('<meta charset="utf-8">')) throw Error('CSP: no <meta charset> in index.src.html');
 html = html.replace('<meta charset="utf-8">', () => '<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + csp + '">');
@@ -103,12 +104,87 @@ if (esbuild) {
   html = html.replace(/<script>([\s\S]*?)<\/script>/g, (all, code) => code.trim() ? `<script>${shrink('js', code, 'index.src.html <script>')}</script>` : all);
   html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() ? `<style>${shrink('css', code, 'index.src.html <style>')}</style>` : all);
 }
-/* Встроенный <style> страницы — тоже прежние стили: в слой legacy (после сжатия, чтобы esbuild не переставлял правила). */
+/* Встроенный <style> страницы (сейчас остался только порядок слоёв) — тоже прежние стили: в слой legacy (после сжатия, чтобы esbuild не переставлял правила). */
 html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() && !ownLayer(code) ? `<style>${legacy(code)}</style>` : all);
+/* 164.3.57 (аудит, п. 002): тёмная тема — отдельный файл, который сборка пишет из всех стилей страницы
+   (scripts/dark-theme-v164.mjs). Грузится всегда, но блокирует показ только у тех, у кого система в тёмном режиме;
+   правила действуют лишь при html[data-theme-v78="dark"]. Ранний скрипт в head ставит признак до первой отрисовки. */
+{
+  const { buildDarkCss } = await import('./scripts/dark-theme-v164.mjs');
+  const sheets = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>|<link rel="stylesheet"[^>]*href="\.\/(bundle-\d+-[0-9a-f]{10}\.css)"/g)]
+    .map(m => m[1] ?? readFileSync(m[2], 'utf8'));
+  const body = buildDarkCss(sheets);
+  const name = `bundle-${++count}-${createHash('sha256').update(body).digest('hex').slice(0, 10)}.css`;
+  writeFileSync(name, body + '\n');
+  stats.push(`${name}: тёмная тема, ${Math.round(body.length / 1024)} КБ`);
+  const early = readFileSync('theme-early-v164.js', 'utf8');
+  if (/<\/script/i.test(early)) throw Error('Unsafe inline theme script');
+  // Ссылка и ранний скрипт стоят ДО основных стилей: встроенный скрипт после стилей ждал бы их загрузки и задерживал
+  // разбор страницы (на Slow 4G лента появлялась на 3–4 с позже). Тёмный файл без совпадения media скрипт не задерживает.
+  const firstSheet = html.indexOf('<link rel="stylesheet"');
+  if (firstSheet < 0 || firstSheet > html.indexOf('</head>')) throw Error('Нет стилей в head для тёмной темы');
+  html = html.slice(0, firstSheet) + `<link rel="stylesheet" media="(prefers-color-scheme:dark)" data-dark-v164 href="./${name}"><script>${shrink('js', early, 'theme-early-v164.js')}</script>` + html.slice(firstSheet);
+}
+/* 164.3.68 (аудит, п. 022 и 017): каталог компонентов design.html и правила фирменного стиля brand.html подключают
+   те же собранные файлы стилей, что и сайт. */
+for (const file of ['design.html', 'brand.html']) {
+  const styles = [...html.matchAll(/<link rel="stylesheet"([^>]*)href="\.\/(bundle-\d+-[0-9a-f]{10}\.css)">/g)]
+    .map(m => `<link rel="stylesheet"${/data-dark/.test(m[1]) ? ' data-dark-v164' : ''} href="./${m[2]}">`).join('');
+  const page = readFileSync(file, 'utf8');
+  const next = page.replace(/(<!-- сборка: стили сайта -->)[\s\S]*?(<!-- \/сборка -->)/, (all, from, to) => from + styles + to);
+  if (!styles || !next.includes(styles)) throw Error(file + ': некуда подставить стили сайта');
+  if (next !== page) writeFileSync(file, next);
+}
 /* Файлы для поисковых систем: адрес берётся из SITE. */
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
 /* Гимми 140: полную карту сайта (со страницами желаний и категорий) пишет build-seo.mjs; здесь — только запасная, если файла нет. */
 if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'prodavcam/', 'biznesu/', 'docs.html', 'terms.html', 'posting-rules.html', 'prohibited.html', 'rules.html', 'privacy.html', 'consent.html'].map(page => `  <url><loc>${SITE}${page}</loc></url>`).join('\n')}\n</urlset>\n`);
+/* ГИММИ 164.3.35 (аудит, п. 104): разделы «по требованию» получают имена с отпечатком содержимого — lazy/<имя>-<хэш>.js,
+   как bundle-*. Список имён вшивается в страницу (<meta name="gimmi-lazy">), gimmiCore.lazy берёт адрес из него.
+   Вкладка, открытая до выпуска, продолжает получать свои файлы: файлы трёх последних версий из release.json
+   остаются в папке lazy (журнал — lazy/manifest.json). Раздел — корневой *.js, не подключённый в index.src.html
+   напрямую и упомянутый строкой 'имя.js' в другом скрипте. */
+{
+  const direct = new Set([...source.matchAll(/<script src="\.\/([\w.-]+\.js)"/g)].map(m => m[1]));
+  const roots = readdirSync('.').filter(f => f.endsWith('.js') && !f.startsWith('bundle-') && f !== 'sw.js').sort();
+  const texts = roots.map(f => readFileSync(f, 'utf8')).join('\n') + source;
+  const lazyFiles = roots.filter(f => !direct.has(f) && new RegExp(`['"]${f.replace(/\./g, '\\.')}['"]`).test(texts));
+  mkdirSync('lazy', { recursive: true });
+  const map = lazyFiles.map(file => {
+    const code = shrink('js', readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), file) + '\n';
+    const name = `lazy/${file.replace(/\.js$/, '')}-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;
+    if (!existsSync(name) || readFileSync(name, 'utf8') !== code) writeFileSync(name, code);
+    return [file, name];
+  });
+  /* 164.3.78 (аудит, п. 088): код кабинета — сделки, переписка, помощь, команда — нужен только вошедшему. Модули собираются
+     в один файл account-v164.js: гость его не скачивает, а у вошедшего он загружается вместе с остальными
+     (boot-v156.js — заранее, stability-v29.js — выполняет до первой отрисовки данных аккаунта). Порядок списка — порядок выполнения.
+     Сюда нельзя класть модуль, имена или кнопки которого нужны гостю, и модуль, чью обёртку ждёт код общей загрузки. */
+  const account = ['close-v117.js', 'team-v120.js', 'summary-v122.js', 'help-v123.js', 'voice-v124.js',
+    'updated-v124.js', 'upload-v127.js', 'transcript-local-v135.js', 'chat-v137.js', 'export-v144.js',
+    'photo-auth-v147.js', 'safety-v151.js', 'insight-v151.js', 'live-v151.js', 'ops-v151.js', 'offer-sent-v157.js', 'chosen-v157.js',
+    'tasks-v164.js', 'notices-v157.js', 'seller-home-v157.js', 'chat-head-v157.js', 'badge-v157.js', 'seller-status-v164.js', 'assist-entry-v164.js'];
+  {
+    const code = account.map(file => `/* ${file} */\n` + shrink('js', readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), file)).join('\n;\n') + '\n';
+    const name = `lazy/account-v164-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;
+    if (!existsSync(name) || readFileSync(name, 'utf8') !== code) writeFileSync(name, code);
+    map.push(['account-v164.js', name]);
+    accountJs = name;
+    stats.push(`${name}: ${account.length} файлов, ${Math.round(code.length / 1024)} КБ`);
+  }
+  const version = JSON.parse(readFileSync('release.json', 'utf8')).version;
+  let log = { versions: [] };
+  try { log = JSON.parse(readFileSync('lazy/manifest.json', 'utf8')); } catch { /* первая сборка: журнала ещё нет */ }
+  const versions = [{ version, files: map.map(([, name]) => name) }, ...(log.versions || []).filter(v => v.version !== version)].slice(0, 3);
+  const keep = new Set(versions.flatMap(v => v.files));
+  for (const f of readdirSync('lazy')) if (f.endsWith('.js') && !keep.has('lazy/' + f)) unlinkSync('lazy/' + f);
+  writeFileSync('lazy/manifest.json', JSON.stringify({ comment: 'Создаётся build.mjs: файлы разделов трёх последних версий.', versions }, null, 1) + '\n');
+  // В странице — только отпечаток: «имя.js=хэш» → lazy/имя-хэш.js (бюджет размера index.html).
+  // Стоит до первого скрипта: boot-v156.js берёт отсюда адрес кода кабинета.
+  const firstScript = html.indexOf('<script src="./bundle-');
+  if (firstScript < 0 || firstScript > html.indexOf('</head>')) throw Error('Нет собранного скрипта в head для списка разделов');
+  html = html.slice(0, firstScript) + `<meta name="gimmi-lazy" content="${map.map(([f, n]) => f + '=' + n.slice(-13, -3)).join(' ')}">` + html.slice(firstScript);
+}
 // Content changes in separately loaded scripts must also change the update prompt and lazy URLs.
 const digest = createHash('sha256').update(html);
 // sw.js входит в отпечаток без строки VERSION: её build.mjs пишет сам (ГИММИ 156, AUD-027), иначе сборка не была бы повторяемой.
@@ -125,6 +201,12 @@ const build = digest.digest('hex').slice(0,16);
 html = html.replace('</head>', '<meta name="gimmi-build" content="'+build+'"></head>');
 // ГИММИ 156: номер выпуска для журнала ошибок (diagnostics-v62.js) — из release.json, без ручной правки скриптов.
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="gimmi-version" content="'+JSON.parse(readFileSync('release.json','utf8')).version+'">');
+// 164.3.84 (п. 135): отпечатки встроенных скриптов страницы — вместо 'unsafe-inline'. Считаются последними: дальше html не меняется.
+{
+  const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)].filter(m => !/application\/ld\+json/.test(m[1]));
+  if (html.split('%INLINE%').length !== 2 || !inline.length) throw Error('CSP: нет места для отпечатков встроенных скриптов');
+  html = html.replace('%INLINE%', () => inline.map(m => "'sha256-" + createHash('sha256').update(m[2]).digest('base64') + "'").join(' '));
+}
 writeFileSync('index.html', html.replace('<!doctype html>', '<!doctype html><!-- Собрано build.mjs из index.src.html. Не править вручную. -->'));
 console.log(stats.join('\n'));
 console.log(`index.html: локальных скриптов ${(html.match(/<script src="\.\//g) || []).length}, стилей ${(html.match(/<link rel="stylesheet" href="\.\//g) || []).length} (было ${(source.match(/<script src="\.\//g) || []).length} и ${(source.match(/<link rel="stylesheet" href="\.\//g) || []).length})`);
@@ -154,6 +236,9 @@ writeFileSync('version.json', JSON.stringify({...release,build,assets:[...new Se
 const {gzipSync}=await import('node:zlib');
 const size=files=>files.reduce((n,f)=>n+gzipSync(readFileSync(f)).length,0);
 const scripts=[...html.matchAll(/<script src="\.\/([^"?]+\.js)/g)].map(m=>m[1]);
-const sheets=[...html.matchAll(/<link rel="stylesheet"[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
-const metrics={build,html:size(['index.html']),js:size(scripts),css:size(sheets)};
+// 164.3.57: тёмная тема — отдельная строка отчёта (светлую страницу она не задерживает), бюджет darkCssGz.
+const sheets=[...html.matchAll(/<link rel="stylesheet"(?![^>]*data-dark-v164)[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
+const darkSheets=[...html.matchAll(/<link rel="stylesheet"[^>]*data-dark-v164[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
+// 164.3.78: accountJs — код кабинета, только у вошедшего; к js (загрузка гостя) он прибавляется.
+const metrics={build,html:size(['index.html']),js:size(scripts),accountJs:size([accountJs]),css:size(sheets),darkCss:size(darkSheets)};
 writeFileSync('performance.json',JSON.stringify(metrics)+'\n');

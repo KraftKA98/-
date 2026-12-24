@@ -1,37 +1,67 @@
 {
   "terms": {
-    "file": "pdf/gimi-polzovatelskoe-soglashenie-2026-12-19.pdf",
-    "revision": "2026-12-19",
-    "text": "7874892a7f72452f"
+    "file": "pdf/gimi-polzovatelskoe-soglashenie-2026-12-20.pdf",
+    "revision": "2026-12-20",
+    "text": "546c6928a5cb9f1d"
   },
   "rules": {
-    "file": "pdf/gimi-pravila-ploshchadki-2026-12-20.pdf",
+    "file": "pdf/gimi-pravila-ploshchadki-print-2026-12-20.pdf",
     "revision": "2026-12-20",
     "text": "869d7f786c58037e"
   },
   "privacy": {
-    "file": "pdf/gimi-politika-personalnyh-dannyh-2026-12-19.pdf",
-    "revision": "2026-12-19",
-    "text": "24fd9dd56e1592b8"
+    "file": "pdf/gimi-politika-personalnyh-dannyh-2026-12-20.pdf",
+    "revision": "2026-12-20",
+    "text": "8ce8bb73698f9324"
   },
   "consent": {
-    "file": "pdf/gimi-soglasie-na-obrabotku-dannyh-2026-12-17.pdf",
-    "revision": "2026-12-17",
-    "text": "70dd237b4f0f26ff"
+    "file": "pdf/gimi-soglasie-na-obrabotku-dannyh-2026-12-20.pdf",
+    "revision": "2026-12-20",
+    "text": "90bc301b2eba8a3c"
   },
   "posting-rules": {
-    "file": "pdf/gimi-pravila-razmeshcheniya-2026-12-17.pdf",
-    "revision": "2026-12-17",
-    "text": "fa61e8ff2f84ea8b"
+    "file": "pdf/gimi-pravila-razmeshcheniya-2026-12-20.pdf",
+    "revision": "2026-12-20",
+    "text": "79dca90026e32d82"
   },
   "prohibited": {
-    "file": "pdf/gimi-zapreshchennyj-kontent-2026-12-17.pdf",
-    "revision": "2026-12-17",
-    "text": "34db7d0fb6bfeb64"
+    "file": "pdf/gimi-zapreshchennyj-kontent-2026-12-20.pdf",
+    "revision": "2026-12-20",
+    "text": "fefb07ae22d61193"
   },
   "recommendations": {
-    "file": "pdf/gimi-rekomendatelnye-tehnologii-2026-12-20.pdf",
+    "file": "pdf/gimi-rekomendatelnye-tehnologii-print-2026-12-20.pdf",
     "revision": "2026-12-20",
     "text": "d941a34939556319"
+  },
+  "publicity": {
+    "file": "pdf/gimi-publicity-2026-12-20.pdf",
+    "revision": "2026-12-20",
+    "text": "b6e2658ff52070be"
+  },
+  "claims": {
+    "file": "pdf/gimi-claims-2026-12-20.pdf",
+    "revision": "2026-12-20",
+    "text": "714555fadb41b13d"
+  },
+  "paid": {
+    "file": "pdf/gimi-paid-2026-12-20.pdf",
+    "revision": "2026-12-20",
+    "text": "26fc8128d0432382"
+  },
+  "advertising": {
+    "file": "pdf/gimi-advertising-2026-12-20.pdf",
+    "revision": "2026-12-20",
+    "text": "0def1e4d747a05dc"
+  },
+  "partners": {
+    "file": "pdf/gimi-partners-2026-12-20.pdf",
+    "revision": "2026-12-20",
+    "text": "906bb8deb8a093be"
+  },
+  "licenses": {
+    "file": "pdf/gimi-licenses-2026-12-21.pdf",
+    "revision": "2026-12-21",
+    "text": "3fc9d0f57017b973"
   }
 }

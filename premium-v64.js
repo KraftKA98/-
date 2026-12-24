@@ -2,7 +2,6 @@
 (() => {
   const root = document.documentElement;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const store = {
     get(key) { try { return localStorage.getItem(key); } catch { return null; } },
     set(key, value) { try { localStorage.setItem(key, value); } catch { /* хранилище недоступно */ } }
@@ -24,35 +23,11 @@
       button.textContent = on ? 'Отключить анимации' : 'Включить анимации';
       button.setAttribute('aria-pressed', String(!on));
     }
-    const story = document.getElementById('storyV64');
-    if (story && !on) { story.dataset.step = '4'; story.style.setProperty('--p', '1'); }
-    if (on) updateStory();
   }
   window.toggleMotionV64 = () => { store.set('gimi-motion-v64', motionOn() ? 'off' : 'on'); applyMotion(); };
   reducedQuery.addEventListener?.('change', applyMotion);
 
   /* ---------- Строка желания ---------- */
-  let pendingWish = '';
-  let pendingTimer = 0;
-  function openWish(title) {
-    const prefill = title ? { title } : {};
-    if (typeof user !== 'undefined' && !user && title) {
-      /* После входа откроем форму с уже введённым текстом. */
-      pendingWish = title;
-      clearInterval(pendingTimer);
-      let ticks = 0;
-      pendingTimer = setInterval(() => {
-        ticks += 1;
-        if (typeof user !== 'undefined' && user && pendingWish) {
-          const text = pendingWish;
-          pendingWish = '';
-          clearInterval(pendingTimer);
-          setTimeout(() => { if (!document.getElementById('overlay').classList.contains('show')) openRequest({ title: text }); }, 600);
-        } else if (ticks > 600) { pendingWish = ''; clearInterval(pendingTimer); }
-      }, 1000);
-    }
-    openRequest(prefill);
-  }
   window.submitWishBarV64 = event => {
     event.preventDefault();
     const input = document.getElementById('wishInputV64');
@@ -66,7 +41,7 @@
       input.focus();
       return false;
     }
-    openWish(text);
+    openRequest(text ? { title: text } : {});
     return false;
   };
   window.wishHintV64 = button => {
@@ -79,13 +54,15 @@
       const input = document.getElementById('wishInputV64');
       const text = input?.value.trim() || '';
       if (text) return window.submitWishBarV64({ preventDefault() {} });
-      if (!text && input && input.getBoundingClientRect().bottom < 0) {
-        input.scrollIntoView({ behavior: motionOn() ? 'smooth' : 'auto', block: 'center' });
-        setTimeout(() => input.focus({ preventScroll: true }), motionOn() ? 500 : 0);
+      /* 164.3.10 (аудит, п. 033): на главной один вход в создание желания — поле; кнопка «Хочу» ведёт к нему. */
+      if (!text && input && input.offsetParent) {
+        const away = input.getBoundingClientRect().bottom < 0 || input.getBoundingClientRect().top > innerHeight;
+        if (away) input.scrollIntoView({ behavior: motionOn() ? 'smooth' : 'auto', block: 'center' });
+        setTimeout(() => input.focus({ preventScroll: true }), away && motionOn() ? 500 : 0);
         return;
       }
     }
-    openWish('');
+    openRequest({});
   };
 
   /* CL2-PERF-05: бесконечные анимации первого экрана и бегущей строки замирают, когда их не видно. */
@@ -113,23 +90,7 @@
     }
   }
 
-  /* ---------- История при прокрутке ---------- */
-  let storyFrame = 0;
-  function updateStory() {
-    storyFrame = 0;
-    const story = document.getElementById('storyV64');
-    if (!story || !motionOn() || !story.offsetParent) return;
-    const rect = story.getBoundingClientRect();
-    const travel = rect.height - innerHeight;
-    const progress = travel > 0 ? clamp((74 - rect.top) / travel, 0, 1) : 0;
-    story.style.setProperty('--p', progress.toFixed(3));
-    const step = String(Math.min(4, Math.floor(progress * 4.2) + 1));
-    if (story.dataset.step !== step) story.dataset.step = step;
-    const inner = document.querySelector('.stage-inner-v64');
-    if (inner && scrollY < innerHeight) inner.style.setProperty('--sy', (scrollY * .12).toFixed(1));
-  }
-  addEventListener('scroll', () => { if (!storyFrame) storyFrame = requestAnimationFrame(updateStory); }, { passive: true });
-  addEventListener('resize', () => { if (!storyFrame) storyFrame = requestAnimationFrame(updateStory); placeIndicator(); });
+  addEventListener('resize', () => requestAnimationFrame(placeIndicator));
 
   /* ---------- Появление карточек при прокрутке ---------- */
   const revealSelector = '.social-feed>.card,#catalogRequests>.card,#crowdList>.card,.home-path-v32,.cat,.seller-entry-v35,#activityContent>.card,#directChatListV237>.card,#chatList>.card';
@@ -145,10 +106,12 @@
   function prepareReveal(scope) {
     if (!revealObserver || !motionOn()) return;
     let order = 0;
-    for (const node of scope.querySelectorAll(revealSelector)) {
-      if (node.dataset.revealV64) continue;
+    // 164.3.65 (аудит, п. 064): сначала читаем места всех карточек, потом меняем классы. Вперемежку каждое чтение
+    // заставляло браузер пересчитывать раскладку заново — столько раз, сколько карточек.
+    const fresh = [];
+    for (const node of scope.querySelectorAll(revealSelector)) if (!node.dataset.revealV64) fresh.push([node, node.getBoundingClientRect()]);
+    for (const [node, rect] of fresh) {
       node.dataset.revealV64 = '1';
-      const rect = node.getBoundingClientRect();
       const visible = rect.top < innerHeight && rect.bottom > 0;
       /* Уже видимые блоки не прячем при обновлении списка, чтобы лента не мигала. */
       if (visible && !firstPaint) continue;
@@ -324,7 +287,6 @@
     syncUi();
     new MutationObserver(() => { if (!syncTimer) syncTimer = setTimeout(syncUi, 120); }).observe(document.querySelector('.app'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
     document.fonts?.ready.then(placeIndicator);
-    updateStory();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

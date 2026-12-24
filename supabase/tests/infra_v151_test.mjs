@@ -20,7 +20,7 @@ function makePage({ elements = {} } = {}) {
   const win = new EventTarget();
   const calls = [];
   const log = name => (...args) => { calls.push([name, ...args]); return Promise.resolve(); };
-  const ctx = vm.createContext({ console, setTimeout, clearTimeout, structuredClone, Promise, JSON, Date, Math, Map, Set, Proxy, Object, Array, String, Number, Error, TypeError, URL, CustomEvent, Event, EventTarget, MutationObserver: undefined,
+  const ctx = vm.createContext({ console, Headers, setTimeout, clearTimeout, structuredClone, Promise, JSON, Date, Math, Map, Set, Proxy, Object, Array, String, Number, Error, TypeError, URL, CustomEvent, Event, EventTarget, MutationObserver: undefined,
     document: doc, navigator: { onLine: true }, localStorage: new Storage(), sessionStorage: new Storage() });
   ctx.window = ctx; ctx.globalThis = ctx;
   ctx.addEventListener = win.addEventListener.bind(win); ctx.removeEventListener = win.removeEventListener.bind(win); ctx.dispatchEvent = win.dispatchEvent.bind(win);
@@ -193,21 +193,27 @@ function makePage({ elements = {} } = {}) {
     overlay: { classList: { contains: c => c === 'show' } }
   };
   const P = makePage({ elements });
-  const channels = [], removed = [], fromCalls = [];
+  const channels = [], removed = [], fromCalls = [], scopeCalls = [];
   P.ctx.__mockDb = {
     channel(name) { const ch = { name, bindings: [], status: null, on(type, filter, cb) { this.bindings.push({ type, ...filter, cb }); return this; }, subscribe(cb) { this.status = cb; return this; } }; channels.push(ch); return ch; },
     removeChannel(ch) { removed.push(ch.name); return Promise.resolve('ok'); },
-    from(table) { const q = { select() { return q; }, eq() { return q; }, order() { fromCalls.push(table); return Promise.resolve({ data: [{ id: 'img1', offer_id: 'o-new', path: 'p', created_at: 'x' }], error: null }); } }; return q; }
+    // Аудит, п. 148: списки своих id для фильтров (желания, предложения, чаты) — цепочка …limit(); фото предложения — …order().
+    from(table) { const SCOPE = { requests: ['aaaaaaaa-0000-0000-0000-0000000000a1'], offers: ['aaaaaaaa-0000-0000-0000-0000000000b1', 'aaaaaaaa-0000-0000-0000-0000000000b2'], hochu_direct_chats_v237: ['aaaaaaaa-0000-0000-0000-0000000000c1'] };
+      if (SCOPE[table]) { scopeCalls.push(table); const q = { select() { return q; }, eq() { return q; }, in() { return q; }, order() { return q; }, limit() { return Promise.resolve({ data: SCOPE[table].map(id => ({ id })), error: null }); } }; return q; }
+      const q = { select() { return q; }, eq() { return q; }, order() { fromCalls.push(table); return Promise.resolve({ data: [{ id: 'img1', offer_id: 'o-new', path: 'p', created_at: 'x' }], error: null }); } }; return q; }
   };
   const UID = 'dddddddd-0000-0000-0000-000000000004';
   P.run(`db = __mockDb; user = { id: '${UID}' }; requests.push({ id: 'req-open', buyer_id: '${UID}', status: 'open' }); offers.push({ id: 'o-old', request_id: 'req-open', price: 10 });`);
   P.run(src('data-v151.js'));
   P.run(src('live-v151.js'));
   const live = P.ctx.gimmiLiveV151, T = live._test;
+  for (let i = 0; i < 10 && !channels.length; i++) await new Promise(r => setTimeout(r, 0));   // списки id грузятся до подключения
   const ch = channels[0];
   check('live: один канал на пользователя, состояние connecting', channels.length === 1 && ch.name.includes(UID) && live.state === 'connecting', channels.map(c => c.name));
   const b = ch.bindings.map(x => `${x.table}:${x.event}:${x.filter || ''}`);
-  check('live: подписки на нужные таблицы с фильтрами по своему id', ['messages:INSERT:', 'offers:INSERT:', 'offers:UPDATE:', `notifications:INSERT:recipient_id=eq.${UID}`, `notifications:UPDATE:recipient_id=eq.${UID}`, `deals:INSERT:buyer_id=eq.${UID}`, `deals:UPDATE:seller_id=eq.${UID}`, `requests:UPDATE:buyer_id=eq.${UID}`, 'hochu_direct_messages_v237:INSERT:'].every(x => b.includes(x)) && ch.bindings.every(x => x.type === 'postgres_changes' && x.schema === 'public'), b);
+  check('live: списки своих желаний, предложений и чатов — по одному запросу', scopeCalls.sort().join() === 'hochu_direct_chats_v237,offers,offers,requests', scopeCalls);
+  check('live: подписки с фильтрами по своему id и своим спискам', ['messages:INSERT:offer_id=in.(aaaaaaaa-0000-0000-0000-0000000000b1,aaaaaaaa-0000-0000-0000-0000000000b2)', 'offers:INSERT:request_id=in.(aaaaaaaa-0000-0000-0000-0000000000a1)', `offers:UPDATE:seller_id=eq.${UID}`, `notifications:INSERT:recipient_id=eq.${UID}`, `notifications:UPDATE:recipient_id=eq.${UID}`, `deals:INSERT:buyer_id=eq.${UID}`, `deals:UPDATE:seller_id=eq.${UID}`, `requests:UPDATE:buyer_id=eq.${UID}`, `requests:INSERT:buyer_id=eq.${UID}`, 'hochu_direct_messages_v237:INSERT:chat_id=in.(aaaaaaaa-0000-0000-0000-0000000000c1)', `hochu_direct_chats_v237:INSERT:user_low=eq.${UID}`].every(x => b.includes(x)) && ch.bindings.every(x => x.type === 'postgres_changes' && x.schema === 'public'), b);
+  check('live: ни одной подписки без фильтра (п. 148)', ch.bindings.every(x => typeof x.filter === 'string' && x.filter.length > 5), b);
   ch.status('SUBSCRIBED');
   check('live: SUBSCRIBED → live, сразу после загрузки догоняющего прохода нет', live.state === 'live' && P.count('refreshAll') === 0);
   const events = []; P.doc.addEventListener('gimmi:live', e => events.push(e.detail));
@@ -301,6 +307,16 @@ function makePage({ elements = {} } = {}) {
   const last = channels[channels.length - 1];
   P.ctx.dispatchEvent(new Event('pagehide'));
   check('live: pagehide освобождает канал', removed.includes(last.name) && live.state === 'offline');
+  // Аудит, п. 148: новый личный чат → канал пересобирается с ним в фильтре личных сообщений
+  T.start(); await wait(80);
+  const cur = channels[channels.length - 1]; cur.status('SUBSCRIBED');
+  const NEWCHAT = 'aaaaaaaa-0000-0000-0000-0000000000c9';
+  cur.bindings.find(x => x.table === 'hochu_direct_chats_v237').cb({ eventType: 'INSERT', new: { id: NEWCHAT, user_low: UID, user_high: 'x' }, commit_timestamp: 'c' });
+  await wait(1700);
+  const nxt = channels[channels.length - 1];
+  check('live: новый чат → канал пересобран, чат в фильтре, старый удалён', nxt !== cur && removed.includes(cur.name) && nxt.bindings.some(x => x.table === 'hochu_direct_messages_v237' && x.filter.includes(NEWCHAT)), nxt.bindings.map(x => x.filter));
+  const badge = P.count('dmRefreshBadgeV237'); nxt.status('SUBSCRIBED');
+  check('live: после пересборки — бейдж личных сообщений догоняется', P.count('dmRefreshBadgeV237') === badge + 1 && live.state === 'live');
 }
 
 console.log(`\ninfra_v151_test.mjs: пройдено ${passed}, ошибок ${failed}`);

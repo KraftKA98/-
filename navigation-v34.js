@@ -1,37 +1,264 @@
 // Navigation only. Existing RPCs continue to enforce permissions and deal transitions.
-let activityArchiveV34=false,activityRoleV34='buyer',activityPageV34=0,activitySequenceV34=0,activityRolePickedV158=false;
-function resetNavigationV34(){activityArchiveV34=false;activityRoleV34='buyer';activityRolePickedV158=false;activityPageV34=0;activitySequenceV34++}
-function setActivityV34(value){if(!['requests','offers','deals','favorites','crowd'].includes(value))return;activityMode=value;activityArchiveV34=false;activityPageV34=0;renderActivity()}
-function setArchiveV34(value){activityArchiveV34=!!value;activityPageV34=0;renderActivity()}
-function setDealRoleV34(value){if(!['buyer','seller'].includes(value))return;activityRoleV34=value;activityRolePickedV158=true;activityPageV34=0;renderActivity()}
-function archiveWishV34(r){return !!(r.status==='closed'||(r.is_hidden&&!window.gimmiSafetyV151?.reviewing?.(r.id))||requestLifetimeExpired(r))}
-function archiveOfferV34(o){const r=requests.find(r=>r.id===o.request_id),d=deals.find(d=>d.request_id===o.request_id);if(d)return d.offer_id!==o.id||['completed','cancelled'].includes(d.status);return r?archiveWishV34(r):false}
-function moreMenuV34(label,body){return `<details class="card-menu-v34"><summary aria-label="${esc(label)}" title="${esc(label)}">⋯</summary><div class="card-menu-body-v34">${body}</div></details>`}
-function wishMenuV34(r){return quickCardActionsV45('wish',r.id,favorites.has(r.id))}
-function compactOfferCardV34(offer,request,deal,mine){const t=offerTerms(offer),count=offerImages.filter(i=>i.offer_id===offer.id).length,canChoose=mine&&request?.status==='open'&&!request.is_hidden&&!deal,chosen=deal?.offer_id===offer.id;
- return `<article class="card detailed-offer" data-offer-id="${esc(offer.id)}"><div class="small muted">${esc(request?.title||'Желание')}</div><div class="row between"><button class="mini-link" onclick="showSeller('${offer.seller_id}')">${esc(offerReputation(offer)?.name||'Профиль продавца')} →</button>${presenceMarkupV41(offer.seller_id)}${moreMenuV34('Действия с предложением',`<button class="btn ghost block" onclick="clarifyOffer('${offer.id}')">Уточнить условия</button>${canChoose||chosen?`<button class="btn ghost block" onclick="openChat('${offer.id}')">Переписка</button>`:''}`) }</div><p class="small" data-offer-rating="${esc(offer.seller_id)}">${esc(offerRatingText(offer))}</p>${chosen?'<span class="chip green">✓ Выбранное предложение</span>':''}${typeof preferredOfferBadgeV54==='function'?preferredOfferBadgeV54(offer):''}${offerBadgesV33(offer)}${offerSummaryV50(offer,request?.category||'',true)}<details class="offer-info-v34"><summary>Описание и характеристики</summary>${offerDescriptionMarkupV51(offer,request?.category||'')}</details>${request&&typeof fitReasonV54==='function'?fitReasonV54(request,offer):''}${request?offerFitMarkup(request,offer):''}${count?`<div class="photo-grid stable-photo-grid-v51" style="--photo-rows-v51:${Math.ceil(Math.min(count,5)/2)}" id="gallery-${offer.id}">Загрузка фото…</div>`:''}<div data-trade-offer-tools-v55="${offer.id}">${typeof tradeOfferToolsV55==='function'?tradeOfferToolsV55(offer):''}</div><button type="button" class="mini-link" onclick="openOfferHistoryV54('${offer.id}')">История условий</button><div class="card-primary-v34${canChoose?' pair-v158':''}">${canChoose?`<button class="btn ghost block" type="button" data-action="offer-write-v158" data-offer="${esc(offer.id)}">Написать</button><button class="btn block" data-auction-select="${offer.request_id}" onclick="selectOffer('${offer.id}')">Выбрать продавца</button>`:chosen?`<button class="btn block" onclick="showDeal('${deal.id}')">Открыть сделку</button>`:`<button class="btn block" onclick="openChat('${offer.id}')">Открыть чат</button>`}</div></article>`;
+let activityArchiveV34 = false,
+  activityRoleV34 = 'buyer',
+  activityPageV34 = 0,
+  activitySequenceV34 = 0,
+  activityRolePickedV158 = false;
+function resetNavigationV34() {
+  activityArchiveV34 = false;
+  activityRoleV34 = 'buyer';
+  activityRolePickedV158 = false;
+  activityPageV34 = 0;
+  activitySequenceV34++;
+  gimmiDrafts.view.reset();
 }
-function renderActivityV34(){const serial=++activitySequenceV34;['Requests','Offers','Deals','Favorites','Crowd'].forEach(k=>{const tab=$('tab'+k);if(tab){const active=activityMode===k.toLowerCase();tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active))}});const host=$('activityContent'),tools=$('activityToolsV34');if(!host||!tools)return;$('activityAuctionsV45').hidden=!user;tools.innerHTML='';if(typeof renderAttentionV53==='function')void renderAttentionV53(tools);if(!user){host.innerHTML='<div class="empty">Войди, чтобы видеть свои желания, предложения и сделки.</div><button class="btn block" onclick="openAuth()">Войти</button>';return}
- if(activityMode!=='favorites')tools.innerHTML=`<div class="activity-filter-v34" role="group" aria-label="Состояние записей"><button class="btn ${activityArchiveV34?'ghost':''}" onclick="setArchiveV34(false)" aria-pressed="${!activityArchiveV34}">В работе</button><button class="btn ${activityArchiveV34?'':'ghost'}" onclick="setArchiveV34(true)" aria-pressed="${activityArchiveV34}">Архив</button></div>`;
- if(activityMode==='crowd'){loadMyCrowdV43(host,serial);return}
- if(activityMode==='deals'&&!activityRolePickedV158&&user){/* ГИММИ 158 (AUDIT-085): роль по умолчанию — та, где есть сделки в работе */const mine=(typeof deals!=='undefined'?deals:[]).filter(d=>!['completed','cancelled'].includes(d.status));if(!mine.some(d=>d.buyer_id===user.id)&&mine.some(d=>d.seller_id===user.id))activityRoleV34='seller'}
- if(activityMode==='deals'){tools.innerHTML+=`<div class="activity-filter-v34" role="group" aria-label="Роль в сделке"><button class="btn ${activityRoleV34==='buyer'?'':'ghost'}" onclick="setDealRoleV34('buyer')" aria-pressed="${activityRoleV34==='buyer'}">Покупки</button><button class="btn ${activityRoleV34==='seller'?'':'ghost'}" onclick="setDealRoleV34('seller')" aria-pressed="${activityRoleV34==='seller'}">Продажи</button></div>`;tools.innerHTML+=`<button class="mini-link" onclick="openFullArchiveV34()">Поиск и подробные фильтры сделок</button>`;loadActivityDealsV34(host,serial);return}
- if(activityMode==='requests'){const rows=requests.filter(r=>r.buyer_id===user.id&&archiveWishV34(r)===activityArchiveV34);host.innerHTML=(activityArchiveV34?'<p class="small muted">Закрытые, скрытые и потерявшие актуальность желания. Сделки доступны в разделе «Сделки».</p>':'')+(rows.map(requestCard).join('')||`<div class="empty">${activityArchiveV34?'В архиве пока нет желаний':'Нет желаний в работе'}</div>`)}
- else if(activityMode==='offers'){const rows=offers.filter(o=>o.seller_id===user.id&&archiveOfferV34(o)===activityArchiveV34);host.innerHTML=rows.map(offerCard).join('')||`<div class="empty">${activityArchiveV34?'В архиве пока нет предложений':'Нет предложений в работе'}</div>`;for(const o of rows)loadOfferGallery(o.id)}
- else{loadAllFavoritesV45(host,serial);return}
- if(activityMode==='requests'&&ownPage153?.buyer===user.id&&ownPage153.more)
-   host.insertAdjacentHTML('beforeend','<button class="btn ghost block" onclick="olderRequests153(this)">Загрузить более ранние желания</button>');
- queueRequestPhotos();scheduleWishActivityV32();
+function setActivityV34(value) {
+  if (!['requests', 'offers', 'deals', 'favorites', 'crowd'].includes(value)) return;
+  gimmiDrafts.view.open = false;
+  activityMode = value;
+  activityArchiveV34 = false;
+  activityPageV34 = 0;
+  renderActivity();
 }
-async function loadActivityDealsV34(host,serial){const stamp=accountStampV29(),role=activityRoleV34,status=activityArchiveV34?'archive':'selected',offset=activityPageV34;host.innerHTML='<p class="loader" role="status">Загружаем сделки…</p>';try{const s=await growthRpc('archive',{role,status,offset,search:''});if(!accountCurrentV29(stamp)||serial!==activitySequenceV34||!host.isConnected||activityMode!=='deals')return;host.innerHTML=s.items.map(d=>`<article class="card"><span class="chip">${d.status==='completed'?'Завершена':d.status==='cancelled'?'Отменена':'В работе'}</span><h3>${esc(d.title)}</h3><p class="small muted">${esc(d.city)} · ${esc(d.category)}</p><p class="price">${money(d.price)}</p><button class="btn block" onclick="openArchivedDeal('${d.id}')">Открыть сделку</button></article>`).join('')||'<p class="empty">Сделок в этом разделе пока нет</p>';host.innerHTML+=growthPager(offset,s.total,'pageActivityDealsV34')}catch(e){if(accountCurrentV29(stamp)&&serial===activitySequenceV34&&host.isConnected)host.innerHTML=`<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" onclick="renderActivity()">Повторить загрузку</button>`}}
-function pageActivityDealsV34(offset){activityPageV34=Math.max(0,Number(offset)||0);renderActivity()}
-function openPromotionV34(){return growthView('Рекламные кампании магазинов',()=>socialRpc('business_shops'),shops=>`<p class="small muted">Выбери магазин для просмотра кампаний. Правила проверки рекламы и тарифов сохраняются.</p>${shops.filter(s=>Number(s.role)===3).map(s=>`<article class="card"><b>${esc(s.name)}</b><button class="btn block" onclick="openCampaigns('${s.id}')">Кампании магазина</button></article>`).join('')||'<p class="empty">Нет магазинов с правом управления кампаниями.</p>'}<button class="btn ghost block" onclick="openBusinessHub()">Магазины, команда и приглашения</button>`)}
+function setArchiveV34(value) {
+  activityArchiveV34 = !!value;
+  activityPageV34 = 0;
+  renderActivity();
+}
+function setDealRoleV34(value) {
+  if (!['buyer', 'seller'].includes(value)) return;
+  activityRoleV34 = value;
+  activityRolePickedV158 = true;
+  activityPageV34 = 0;
+  renderActivity();
+}
+function archiveWishV34(r) {
+  return !!(
+    r.status === 'closed' ||
+    (r.is_hidden && !window.gimmiSafetyV151?.reviewing?.(r.id)) ||
+    requestLifetimeExpired(r)
+  );
+}
+function archiveOfferV34(o) {
+  const r = requests.find(r => r.id === o.request_id),
+    d = deals.find(d => d.request_id === o.request_id);
+  if (d) return d.offer_id !== o.id || ['completed', 'cancelled'].includes(d.status);
+  return r ? archiveWishV34(r) : false;
+}
+function moreMenuV34(label, body) {
+  return `<details class="card-menu-v34"><summary aria-label="${esc(label)}" title="${esc(label)}">⋯</summary><div class="card-menu-body-v34">${body}</div></details>`;
+}
+function wishMenuV34(r) {
+  return quickCardActionsV45('wish', r.id, favorites.has(r.id));
+}
+function compactOfferCardV34(offer, request, deal, mine) {
+  const t = offerTerms(offer),
+    count = offerImages.filter(i => i.offer_id === offer.id).length,
+    canChoose = mine && request?.status === 'open' && !request.is_hidden && !deal,
+    chosen = deal?.offer_id === offer.id;
+  return `<article class="card detailed-offer" data-offer-id="${esc(offer.id)}"><div class="small muted">${esc(request?.title || 'Желание')}</div><div class="row between"><button class="mini-link" data-on-click="showSeller('${offer.seller_id}')">${esc(offerReputation(offer)?.name || 'Профиль продавца')} →</button>${presenceMarkupV41(offer.seller_id)}${moreMenuV34('Действия с предложением', `<button class="btn ghost block" data-on-click="clarifyOffer('${offer.id}')">Уточнить условия</button>${canChoose || chosen ? `<button class="btn ghost block" data-on-click="openChat('${offer.id}')">Переписка</button>` : ''}`)}</div><p class="small" data-offer-rating="${esc(offer.seller_id)}">${esc(offerRatingText(offer))}</p>${chosen ? '<span class="chip green">✓ Выбранное предложение</span>' : ''}${typeof preferredOfferBadgeV54 === 'function' ? preferredOfferBadgeV54(offer) : ''}${offerBadgesV33(offer)}${offerSummaryV50(offer, request?.category || '', true)}<details class="offer-info-v34"><summary>Описание и характеристики</summary>${offerDescriptionMarkupV51(offer, request?.category || '')}</details>${request && typeof fitReasonV54 === 'function' ? fitReasonV54(request, offer) : ''}${request ? offerFitMarkup(request, offer) : ''}${count ? `<div class="photo-grid stable-photo-grid-v51" style="--photo-rows-v51:${Math.ceil(Math.min(count, 5) / 2)}" id="gallery-${offer.id}">Загрузка фото…</div>` : ''}<div data-trade-offer-tools-v55="${offer.id}">${typeof tradeOfferToolsV55 === 'function' ? tradeOfferToolsV55(offer) : ''}</div><button type="button" class="mini-link" data-on-click="openOfferHistoryV54('${offer.id}')">История условий</button><div class="card-primary-v34${canChoose ? ' pair-v158' : ''}">${canChoose ? `<button class="btn ghost block" type="button" data-action="offer-write-v158" data-offer="${esc(offer.id)}">Написать</button><button class="btn block" data-auction-select="${offer.request_id}" data-on-click="selectOffer('${offer.id}')">Выбрать продавца</button>` : chosen ? `<button class="btn block" data-on-click="showDeal('${deal.id}')">Открыть сделку</button>` : `<button class="btn block" data-on-click="openChat('${offer.id}')">Открыть чат</button>`}</div></article>`;
+}
+function renderActivityV34() {
+  const drafts = gimmiDrafts.view;
+  if (!user) drafts.open = false;
+  if (drafts.open) {
+    activitySequenceV34++;
+    $('activityToolsV34').replaceChildren();
+    drafts.render();
+  } else renderActivityListV34();
+  $('activity').querySelector('.activity-tabs-v34').hidden = false;
+  drafts.toggle();
+  window.activityTrimV164?.();
+}
+function renderActivityListV34() {
+  const serial = ++activitySequenceV34;
+  ['Requests', 'Offers', 'Deals', 'Favorites', 'Crowd'].forEach(k => {
+    const tab = $('tab' + k);
+    if (tab) {
+      const active = activityMode === k.toLowerCase();
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-pressed', String(active));
+    }
+  });
+  const host = $('activityContent'),
+    tools = $('activityToolsV34');
+  if (!host || !tools) return;
+  $('activityAuctionsV45').hidden = !user;
+  tools.innerHTML = '';
+  void window.gimmiTasks?.load(true); // «Нужно сделать» (tasks-v164.js, есть только у вошедшего)
+  if (!user) {
+    host.innerHTML =
+      '<div class="empty">Войди, чтобы видеть свои желания, предложения и сделки.</div><button class="btn block" data-on-click="openAuth()">Войти</button>';
+    return;
+  }
+  if (activityMode !== 'favorites')
+    tools.innerHTML = `<div class="activity-filter-v34" role="group" aria-label="Состояние записей"><button class="btn ${activityArchiveV34 ? 'ghost' : ''}" data-on-click="setArchiveV34(false)" aria-pressed="${!activityArchiveV34}">В работе</button>
+      <button class="btn ${activityArchiveV34 ? '' : 'ghost'}" data-on-click="setArchiveV34(true)" aria-pressed="${activityArchiveV34}">Архив</button></div>`;
+  if (activityMode === 'crowd') {
+    loadMyCrowdV43(host, serial);
+    return;
+  }
+  if (activityMode === 'deals' && !activityRolePickedV158 && user) {
+    /* ГИММИ 158 (AUDIT-085): роль по умолчанию — та, где есть сделки в работе */ const mine = (
+      typeof deals !== 'undefined' ? deals : []
+    ).filter(d => !['completed', 'cancelled'].includes(d.status));
+    if (!mine.some(d => d.buyer_id === user.id) && mine.some(d => d.seller_id === user.id)) activityRoleV34 = 'seller';
+  }
+  if (activityMode === 'deals') {
+    tools.innerHTML += `<div class="activity-filter-v34" role="group" aria-label="Роль в сделке"><button class="btn ${activityRoleV34 === 'buyer' ? '' : 'ghost'}" data-on-click="setDealRoleV34('buyer')" aria-pressed="${activityRoleV34 === 'buyer'}">Покупки</button><button class="btn ${activityRoleV34 === 'seller' ? '' : 'ghost'}" data-on-click="setDealRoleV34('seller')" aria-pressed="${activityRoleV34 === 'seller'}">Продажи</button></div>`;
+    tools.innerHTML += `<button class="mini-link" data-on-click="openFullArchiveV34()">Поиск и подробные фильтры сделок</button>`;
+    loadActivityDealsV34(host, serial);
+    return;
+  }
+  if (activityMode === 'requests') {
+    const rows = requests.filter(r => r.buyer_id === user.id && archiveWishV34(r) === activityArchiveV34);
+    host.innerHTML =
+      (activityArchiveV34
+        ? '<p class="small muted">Закрытые, скрытые и потерявшие актуальность желания. Сделки доступны в разделе «Сделки».</p>'
+        : '') +
+      (rows.map(requestCard).join('') ||
+        `<div class="empty">${activityArchiveV34 ? 'В архиве пока нет желаний' : 'Нет желаний в работе'}</div>`);
+  } else if (activityMode === 'offers') {
+    const rows = offers.filter(o => o.seller_id === user.id && archiveOfferV34(o) === activityArchiveV34);
+    host.innerHTML =
+      rows.map(offerCard).join('') ||
+      `<div class="empty">${activityArchiveV34 ? 'В архиве пока нет предложений' : 'Нет предложений в работе'}</div>`;
+    for (const o of rows) loadOfferGallery(o.id);
+  } else {
+    loadAllFavoritesV45(host, serial);
+    return;
+  }
+  if (activityMode === 'requests' && ownPage153?.buyer === user.id && ownPage153.more)
+    host.insertAdjacentHTML(
+      'beforeend',
+      '<button class="btn ghost block" data-on-click="olderRequests153(this)">Загрузить более ранние желания</button>'
+    );
+  queueRequestPhotos();
+  scheduleWishActivityV32();
+}
+(() => {
+  /* 164.3.16 (аудит, п. 079): на «Моих делах» не показываем переключатели заведомо пустых разделов.
+   Скрываем только то, что известно без запроса: своих желаний, предложений и сделок нет. Открытая вкладка не прячется. */
+  const trim = () => {
+    if (!user) return;
+    const id = user.id,
+      R = requests.some(r => r.buyer_id === id),
+      O = offers.some(o => o.seller_id === id),
+      D = deals.some(d => d.buyer_id === id || d.seller_id === id),
+      shop = typeof profile !== 'undefined' && profile?.seller_type === 'business';
+    const G = groups.uid === id ? groups.has : true;
+    const show = { Offers: O || shop, Deals: D || R || O, Crowd: G };
+    for (const k in show) {
+      const tab = $('tab' + k);
+      if (tab) tab.hidden = !show[k] && activityMode !== k.toLowerCase();
+    }
+    const auctions = $('activityAuctionsV45');
+    if (auctions) auctions.hidden = !(R || O);
+    const mine = document.querySelector('#activity [data-action="open-demand-v158"]');
+    if (mine) mine.hidden = !R;
+    const state = document.querySelector('#activityToolsV34 .activity-filter-v34[aria-label="Состояние записей"]');
+    if (state && ((activityMode === 'requests' && !R) || (activityMode === 'offers' && !O))) state.hidden = true;
+  };
+  /* Группы известны только серверу: при каждом входе в «Мои дела» — одна проверка (действующие и архив). До ответа вкладка видна. */
+  let groups = { uid: null, has: true };
+  const checkGroups = async () => {
+    if (!user || typeof crowdRpcV43 !== 'function') return;
+    const id = user.id;
+    try {
+      const [a, b] = await Promise.all([
+        crowdRpcV43('my', { archive: false, offset: 0 }),
+        crowdRpcV43('my', { archive: true, offset: 0 })
+      ]);
+      if (user?.id !== id) return;
+      groups = { uid: id, has: !!(a?.items?.length || b?.items?.length) };
+      if (mode === 'activity') trim();
+    } catch (e) {
+      gimmiCore.report('activity-groups', 'navigation-v34', e);
+    }
+  };
+  gimmiCore.hooks.on(
+    'navigate:after',
+    ({ page }) => {
+      if (page === 'activity') void checkGroups();
+    },
+    { order: 160, module: 'navigation-v34' }
+  );
+  window.activityTrimV164 = trim;
+})();
+async function loadActivityDealsV34(host, serial) {
+  const stamp = accountStampV29(),
+    role = activityRoleV34,
+    status = activityArchiveV34 ? 'archive' : 'selected',
+    offset = activityPageV34;
+  host.innerHTML = '<p class="loader" role="status">Загружаем сделки…</p>';
+  try {
+    const s = await growthRpc('archive', { role, status, offset, search: '' });
+    if (!accountCurrentV29(stamp) || serial !== activitySequenceV34 || !host.isConnected || activityMode !== 'deals')
+      return;
+    host.innerHTML =
+      s.items
+        .map(
+          d =>
+            `<article class="card"><span class="chip">${d.status === 'completed' ? 'Завершена' : d.status === 'cancelled' ? 'Отменена' : 'В работе'}</span><h3>${esc(d.title)}</h3><p class="small muted">${esc(d.city)} · ${esc(d.category)}</p><p class="price">${money(d.price)}</p><button class="btn block" data-on-click="openArchivedDeal('${d.id}')">Открыть сделку</button></article>`
+        )
+        .join('') || '<p class="empty">Сделок в этом разделе пока нет</p>';
+    host.innerHTML += growthPager(offset, s.total, 'pageActivityDealsV34');
+  } catch (e) {
+    if (accountCurrentV29(stamp) && serial === activitySequenceV34 && host.isConnected)
+      host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" data-on-click="renderActivity()">Повторить загрузку</button>`;
+  }
+}
+function pageActivityDealsV34(offset) {
+  activityPageV34 = Math.max(0, Number(offset) || 0);
+  renderActivity();
+}
+function openPromotionV34() {
+  return growthView(
+    'Рекламные кампании магазинов',
+    () => socialRpc('business_shops'),
+    shops =>
+      `<p class="small muted">Выбери магазин для просмотра кампаний. Правила проверки рекламы и тарифов сохраняются.</p>${
+        shops
+          .filter(s => Number(s.role) === 3)
+          .map(
+            s =>
+              `<article class="card"><b>${esc(s.name)}</b><button class="btn block" data-on-click="openCampaigns('${s.id}')">Кампании магазина</button></article>`
+          )
+          .join('') || '<p class="empty">Нет магазинов с правом управления кампаниями.</p>'
+      }<button class="btn ghost block" data-on-click="openBusinessHub()">Магазины, команда и приглашения</button>`
+  );
+}
 // Close secondary menus with Escape or when clicking outside; native details retains keyboard support.
-document.addEventListener('click',event=>{document.querySelectorAll('.card-menu-v34[open]').forEach(menu=>{if(!menu.contains(event.target))menu.open=false})});document.addEventListener('keydown',event=>{if(event.key==='Escape')document.querySelectorAll('.card-menu-v34[open]').forEach(menu=>{menu.open=false;menu.querySelector('summary').focus()})});
+document.addEventListener('click', event => {
+  document.querySelectorAll('.card-menu-v34[open]').forEach(menu => {
+    if (!menu.contains(event.target)) menu.open = false;
+  });
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape')
+    document.querySelectorAll('.card-menu-v34[open]').forEach(menu => {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    });
+});
 
-function openFullArchiveV34(){growthArchive={role:activityRoleV34,status:activityArchiveV34?'archive':'selected',search:'',offset:0};return openDealArchive(activityRoleV34,0)}
+function openFullArchiveV34() {
+  growthArchive = { role: activityRoleV34, status: activityArchiveV34 ? 'archive' : 'selected', search: '', offset: 0 };
+  return openDealArchive(activityRoleV34, 0);
+}
 
-function editWishV34(id,button){const stamp=accountStampV29();return workspaceBusy(button,async()=>{const s=await auctionRead(id);if(!accountCurrentV29(stamp)||!button.isConnected)return;if(s.status!=='none')throw Error('Условия желания зафиксированы торгами.');openRequestEditor(id)})}
-
-function captureCardsV34(host){return [...host.querySelectorAll('[data-offer-id]')].map(card=>({id:card.dataset.offerId,open:[...card.querySelectorAll('details')].map((d,i)=>d.open?i:-1).filter(i=>i>=0)}))}
-function restoreCardsV34(host,state){for(const row of state){const card=[...host.querySelectorAll('[data-offer-id]')].find(c=>c.dataset.offerId===row.id);if(card){const details=card.querySelectorAll('details');for(const i of row.open)if(details[i])details[i].open=true}}}
+function captureCardsV34(host) {
+  return [...host.querySelectorAll('[data-offer-id]')].map(card => ({
+    id: card.dataset.offerId,
+    open: [...card.querySelectorAll('details')].map((d, i) => (d.open ? i : -1)).filter(i => i >= 0)
+  }));
+}
+function restoreCardsV34(host, state) {
+  for (const row of state) {
+    const card = [...host.querySelectorAll('[data-offer-id]')].find(c => c.dataset.offerId === row.id);
+    if (card) {
+      const details = card.querySelectorAll('details');
+      for (const i of row.open) if (details[i]) details[i].open = true;
+    }
+  }
+}

@@ -7,7 +7,14 @@
   if(error)throw error;
   return data;
  }
+ /* ГИММИ 164 (аудит, п. 145): у гостей — каждое седьмое открытие, только четыре показателя скорости, без адреса и идентификаторов. */
+ const guestSample=Math.random()<0.15;
  const send=(metric,value)=>{
+  if(guestSample&&typeof user!=='undefined'&&!user&&!sent.has(metric)&&Number.isFinite(value)&&['LCP','INP','CLS','Load'].includes(metric)){
+   sent.add(metric);
+   db.rpc('gimmi_vitals',{p_metric:metric,p_value:Math.max(0,Math.min(60000,Math.round(value))),p_device:matchMedia('(pointer:coarse)').matches?'mobile':'desktop'}).then(r=>{if(r.error)gimmiCore.report('vitals','metrics-v153',r.error)},e=>gimmiCore.report('vitals','metrics-v153',e));
+   return;
+  }
   if(!owner||owner!==user?.id||sent.has(metric)||!Number.isFinite(value))return;
   sent.add(metric);
   rpc('sample',{metric,value:Math.max(0,Math.min(60000,Math.round(value))),device:matchMedia('(pointer:coarse)').matches?'mobile':'desktop'}).catch(()=>{});
@@ -31,7 +38,7 @@
      if(actor===user?.id)await showConsent153(host);
     }catch{toast('Не удалось сохранить выбор. Повтори позже.');button.disabled=false}
    };
-  }catch{host.innerHTML='<button class="btn ghost" onclick="showConsent153(this.parentElement)">Не удалось загрузить. Повторить</button>'}
+  }catch{host.innerHTML='<button class="btn ghost" data-on-click="showConsent153(this.parentElement)">Не удалось загрузить. Повторить</button>'}
  };
  window.metricAccount153=actor=>{
   owner=null;sent.clear();
@@ -43,7 +50,7 @@
  let lcp=0,cls=0,win=0,first=0,prev=0;
  const durations=new Map();
  function observe(type,visit){
-  try{new PerformanceObserver(l=>l.getEntries().forEach(visit)).observe({type,buffered:true,durationThreshold:40})}catch{}
+  try{new PerformanceObserver(l=>l.getEntries().forEach(visit)).observe({type,buffered:true,durationThreshold:40})}catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
  }
  observe('largest-contentful-paint',e=>lcp=e.startTime);
  observe('layout-shift',e=>{

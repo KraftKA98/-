@@ -148,7 +148,7 @@ async function publish(page, { budget, title }) {
       good: { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: jpeg },
       broken: { name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.concat([jpeg.subarray(0, 200), Buffer.alloc(3000, 0x41)]) },
       empty: { name: 'empty.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(0) },
-      big: { name: 'big.jpg', mimeType: 'image/jpeg', buffer: Buffer.concat([jpeg, Buffer.alloc(6 * 1024 * 1024, 0)]) },
+      big: { name: 'big.jpg', mimeType: 'image/jpeg', buffer: Buffer.concat([jpeg, Buffer.alloc(26 * 1024 * 1024, 0)]) },
       text: { name: 'notes.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('Это обычный текстовый файл, переименованный в .jpg\n'.repeat(40), 'utf8') },
       svg: { name: 'pic.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>') },
       txt: { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('текст') }
@@ -161,7 +161,7 @@ async function publish(page, { budget, title }) {
     };
     let r = await pick('good'); check('обычный JPEG принят, превью показано', r.count === 1 && r.decoded === 1, r);
     r = await pick('empty'); check('пустой файл отклонён с понятной ошибкой', r.count === 0 && /Пустой файл/.test(r.msg + r.toast), r);
-    r = await pick('big'); check('файл больше 5 МБ отклонён с понятной ошибкой', r.count === 0 && (r.msg + r.toast).length > 5, r);
+    r = await pick('big'); check('файл больше 25 МБ отклонён с понятной ошибкой', r.count === 0 && (r.msg + r.toast).length > 5, r);
     r = await pick('svg'); check('SVG (может содержать сценарии) отклонён', r.count === 0, r);
     r = await pick('txt'); check('текстовый файл .txt отклонён', r.count === 0, r);
     r = await pick('broken'); const brokenAccepted = r.count === 1; check('повреждённая картинка НЕ принимается формой', !brokenAccepted, r);

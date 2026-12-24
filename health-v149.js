@@ -12,7 +12,7 @@ function sampleV149(task,ms,error=false){
   // ГИММИ 158 (AUDIT-120): у гостя замер уходит не на первом экране, а через 12 с в простое — меньше запросов при старте.
   const wait=typeof user!=='undefined'&&user?1500:12000;
   setTimeout(()=>{const go=()=>{void marketV149('sample',{task,device,ms:Math.max(0,Math.round(ms/10)*10),error}).catch(()=>{})};typeof requestIdleCallback==='function'?requestIdleCallback(go,{timeout:5000}):go()},wait);
- }catch{}
+ }catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
 }
 function timeMessagesV149(base,action){
  return async function(...args){
@@ -28,7 +28,7 @@ if(typeof PerformanceObserver!=='undefined')try{
  new PerformanceObserver(list=>{
   for(const e of list.getEntries())if(e.initiatorType==='img'&&e.name.includes('/storage/v1/')&&e.duration>0)sampleV149('photo',e.duration);
  }).observe({type:'resource',buffered:true});
-}catch{}
+}catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
 document.addEventListener('error',e=>{if(e.target?.matches?.('img[data-request-photo],img[data-offer-photo]'))sampleV149('photo',0,true)},true);
 addEventListener('error',e=>{if(e.message)sampleV149('app',0,true)});
 addEventListener('unhandledrejection',()=>sampleV149('app',0,true));
@@ -61,7 +61,13 @@ async function healthV149(){
   <p class="small muted">После двух сбоев подряд оповестим администратора в ГИММИ.</p>
   <h3>Скорость за 24 часа</h3><p class="small muted">Выборочные замеры. Среднее время успешных операций и количество ошибок.</p>
   ${['ios','android','desktop','other'].map(k=>{const rows=(d.perf||[]).filter(x=>x.device===k);return rows.length?`<div class="hint149"><b>${labels[k]}</b>${rows.map(x=>`<p>${labels[x.task]} · ${x.task==='app'?x.failed:(x.ms==null?'—':x.ms+' мс')+' · ошибок '+x.failed+' из '+x.n}</p>`).join('')}</div>`:''}).join('')||'Пока нет замеров'}
-  <details class="panel153" ontoggle="if(this.open)lazyScriptV138('account-v153.js').then(()=>report153(this.lastElementChild)).catch(()=>this.lastElementChild.textContent='Данные недоступны')"><summary>Скорость · p75 и p95</summary><div>Загрузка…</div></details>
-  <button class="btn ghost block" onclick="healthV149()">Обновить</button>`;
+  <details class="panel153" data-action-toggle="speed-report"><summary>Скорость · p75 и p95</summary><div>Загрузка…</div></details>
+  <button class="btn ghost block" data-on-click="healthV149()">Обновить</button>`;
  }catch(e){panel.textContent='Статистика недоступна. Проверь права и подключение.'}
 }
+/* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */
+gimmiCore.actions.on('speed-report', el => {
+  if (!el.open) return;
+  const box = el.lastElementChild;
+  lazyScriptV138('account-v153.js').then(() => report153(box)).catch(e => { box.textContent = 'Данные недоступны'; gimmiCore.report('speed-report', 'health-v149', e); });
+});

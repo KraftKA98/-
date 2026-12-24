@@ -11,7 +11,7 @@
     if (error?.code === 'mfa_ip_address_mismatch' || /ip address/i.test(m)) return 'Во время проверки сменилась сеть. Введи код ещё раз.';
     if (error?.code === 'mfa_challenge_expired') return 'Проверка устарела. Введи новый код.';
     if (/invalid totp|invalid code|mfa_verification_failed/i.test(m) || error?.code === 'mfa_verification_failed') return 'Код не подошёл. Проверь, что время на телефоне точное, и введи новый код.';
-    if (/rate limit|too many/i.test(m)) return 'Слишком много попыток. Подождите минуту и попробуй снова.';
+    if (/rate limit|too many/i.test(m)) return 'Слишком много попыток. Подожди минуту и попробуй снова.';
     if (/mfa.*(disabled|not enabled)|enroll.*disabled/i.test(m)) return 'Двухфакторная защита пока не включена в настройках сервера. Напиши в поддержку.';
     if (/aal2|insufficient_aal/i.test(m)) return 'Сначала подтверди вход кодом из приложения.';
     return m || 'Не удалось выполнить действие. Попробуй ещё раз.';
@@ -48,7 +48,7 @@
   }
   const offMarkup = () => `<h3>Двухфакторная защита</h3><p class="mfa-state-v144 off">Сейчас выключена</p>
     <p>С ней для входа нужен не только пароль, но и шестизначный код из приложения на твоём телефоне. Даже если пароль узнает посторонний, войти в аккаунт он не сможет.</p>
-    <ol class="mfa-steps-v144"><li>Установите на телефон приложение для кодов: «Яндекс Ключ», Google Authenticator или другое с поддержкой TOTP.</li><li>Нажми «Включить защиту» и отсканируй QR-код этим приложением.</li><li>Введи первый код из приложения — защита включится.</li></ol>
+    <ol class="mfa-steps-v144"><li>Установи на телефон приложение для кодов: «Яндекс Ключ», Google Authenticator или другое с поддержкой TOTP.</li><li>Нажми «Включить защиту» и отсканируй QR-код этим приложением.</li><li>Введи первый код из приложения — защита включится.</li></ol>
     <button type="button" class="btn block" data-mfa-enroll-v144>Включить защиту</button>
     <p class="small muted">Защита необязательна. Мы особенно советуем её проверенным продавцам и тем, у кого подключён платный тариф.</p>`;
   const onMarkup = () => `<h3>Двухфакторная защита</h3><p class="mfa-state-v144 on">✓ Включена</p>
@@ -76,7 +76,7 @@
         <p class="small">Не получается отсканировать? Выбери в приложении «Ввести ключ вручную» и введи:</p>
         <p class="mfa-secret-v144"><code>${esc(secret)}</code><button type="button" class="mini-link" data-mfa-copy-v144="${esc(data.totp.secret)}">Скопировать</button></p>
         <form data-mfa-confirm-v144="${esc(data.id)}"><p><b>Шаг 2.</b> Введи шестизначный код, который показывает приложение.</p>${codeField('Код из приложения')}<button type="submit" class="btn block">Подтвердить и включить</button></form>
-        <p class="small muted">Пока код не подтверждён, защита не включена. Ключ и QR-код никому не показывайте.</p>`;
+        <p class="small muted">Пока код не подтверждён, защита не включена. Ключ и QR-код никому не показывай.</p>`;
       host.querySelector('[name=code]')?.focus();
     } catch (error) { toast(text(error)); }
     finally { if (button.isConnected) button.disabled = false; }

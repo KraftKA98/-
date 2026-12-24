@@ -1,9 +1,11 @@
 // Public signup/recovery. Accept a five-character range only. Never log request contents.
 // The frontend uses a publishable key, which isn't a JWT. Validate it here before proxying.
-// ГИММИ 158 (AUDIT-028): ответ читают гими.рф, www.гими.рф и GitHub Pages (список как в _shared/cors.ts).
-const ORIGINS = new Set(['https://xn--c1akap.xn--p1ai', 'https://www.xn--c1akap.xn--p1ai', 'https://kraftka98.github.io']);
+// ГИММИ 158 (AUDIT-028): ответ читают гими.рф, www.гими.рф и GitHub Pages.
+// 164.3.36 (аудит, п. 095): адрес сайта в CORS — из общего списка ../_shared/cors.ts (секрет SITE_ORIGINS), не «*».
+import { ALLOWED_ORIGINS } from '../_shared/cors.ts';
+const ORIGINS = new Set(ALLOWED_ORIGINS);
 const headersFor = (req: Request) => ({
-  'Access-Control-Allow-Origin': ORIGINS.has(req.headers.get('origin') || '') ? req.headers.get('origin')! : 'https://kraftka98.github.io',
+  'Access-Control-Allow-Origin': ORIGINS.has(req.headers.get('origin') || '') ? req.headers.get('origin')! : ALLOWED_ORIGINS[0],
   'Vary': 'Origin',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'apikey, content-type',

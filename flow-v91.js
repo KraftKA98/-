@@ -3,7 +3,7 @@
 (() => {
   if (!document.body) return;
   const modalNode = () => document.getElementById('modal');
-  const money = n => Number(n).toLocaleString('ru-RU').replace(/ |,/g, ' ') + ' ₽';
+  const { money } = gimmiCore; // раньше запятая в дробной сумме становилась пробелом: «1 234 5 ₽»
   const setValue = (field, value) => { field.value = value; field.dispatchEvent(new Event('input', { bubbles: true })); field.dispatchEvent(new Event('change', { bubbles: true })); };
   const chipRow = (label, items) => { const row = document.createElement('div'); row.className = 'quick-v91'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', label); row.innerHTML = items.map(([value, text]) => `<button type="button" data-quick-v91="${value}">${text}</button>`).join(''); return row; };
 
@@ -26,7 +26,7 @@
 
   /* ---------- Продавец: цена и описание сверху, подсказка от бюджета покупателя ---------- */
   function offerForm() {
-    const form = modalNode()?.querySelector('form[onsubmit^="sendOffer"]:not([data-flow-v91])');
+    const form = modalNode()?.querySelector('form[data-on-submit^="sendOffer"]:not([data-flow-v91])');
     if (!form) return;
     form.dataset.flowV91 = '1';
     const price = form.querySelector('input[name="price"]'), priceBox = price?.closest('.fieldset');
@@ -37,7 +37,7 @@
     let anchor = priceBox;
     for (const node of [text, photos]) if (node) { anchor.after(node); anchor = node; }
     if (until && fold) fold.append(until);
-    const id = (form.getAttribute('onsubmit') || '').match(/'([0-9a-f-]{36})'/)?.[1];
+    const id = (form.getAttribute('data-on-submit') || '').match(/'([0-9a-f-]{36})'/)?.[1];
     const wish = id && typeof requests !== 'undefined' ? requests.find(r => r.id === id) : null, limit = Number(wish?.budget) || 0;
     if (limit > 0 && !form.querySelector('[data-auction-form] input')) {
       const round = n => n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n);
@@ -53,6 +53,6 @@
   let queued = false;
   function run() { queued = false; try { wishForm(); offerForm(); } catch (error) { console.warn('flow-v91', error); } }
   const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  gimmiCore.dom.on(schedule); // аудит, п. 090
   schedule();
 })();

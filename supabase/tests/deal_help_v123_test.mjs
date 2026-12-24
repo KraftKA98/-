@@ -38,7 +38,7 @@ const notes = (uid, title) => Number(admin(`select count(*) from public.notifica
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const uuid = () => crypto.randomUUID();
 const ref = deal => deal.replace(/-/g, '').slice(0, 8).toUpperCase();
-const denied = r => /Сделка недоступна|permission denied|Войдите|Обращение недоступно/.test(r?.error || '');
+const denied = r => /Сделка недоступна|permission denied|Войди|Обращение недоступно/.test(r?.error || '');
 const TEXT = 'Продавец обещал привезти в субботу, но перенёс без объяснения.';
 
 const [buyer, buyer2, owner, m1, m2, lead, stranger, solo, op, op2, banned, leaving] = ['buyer', 'buyer2', 'owner', 'm1', 'm2', 'lead', 'stranger', 'solo', 'op', 'op2', 'banned', 'leaving'].map(user);
@@ -48,7 +48,7 @@ admin(`insert into public.hochu_admins (user_id) values (${q(op)}), (${q(op2)}) 
   // ───────────────────────── 1. Доступ ─────────────────────────
   section('1. Кто видит блок «Помощь по сделке»');
   const A = makeDeal(buyer, solo, 'Ноутбук для работы');
-  check('гость не может вызвать функцию', /permission denied|Войдите/.test(help(null, 'state', { deal_id: A.deal }).error || '') && /permission denied|Войдите/.test(help(null, 'create', { deal_id: A.deal, id: uuid(), topic: 'other', body: TEXT }).error || ''));
+  check('гость не может вызвать функцию', /permission denied|Войди/.test(help(null, 'state', { deal_id: A.deal }).error || '') && /permission denied|Войди/.test(help(null, 'create', { deal_id: A.deal, id: uuid(), topic: 'other', body: TEXT }).error || ''));
   const sb = help(buyer, 'state', { deal_id: A.deal });
   check('покупатель: сервер сам подставляет номер, название, этап и роль', sb.deal?.id === A.deal && sb.deal.ref === ref(A.deal) && sb.deal.title === 'Ноутбук для работы' && sb.deal.stage === 'selected' && sb.deal.role === 'buyer' && sb.deal.shop_name === null && sb.open === null, sb);
   check('в сведениях о сделке нет цены, условий, контактов и переписки', JSON.stringify(Object.keys(sb.deal).sort()) === JSON.stringify(['id', 'ref', 'role', 'shop_name', 'stage', 'status', 'title']), Object.keys(sb.deal));
@@ -66,7 +66,7 @@ admin(`insert into public.hochu_admins (user_id) values (${q(op)}), (${q(op2)}) 
   const opNotes = () => count('public.notifications', `title = 'Поддержка · новое обращение'`), opNotes0 = opNotes();
   const opExpected = Math.min(20, count('public.hochu_admins a', `a.user_id <> ${q(buyer)} and not exists (select 1 from public.hochu_suspensions s where s.user_id = a.user_id)`));
   const id1 = uuid();
-  check('без темы, с неизвестной темой, с коротким и слишком длинным текстом, без метки — отказ', /Выберите тему/.test(help(buyer, 'create', { deal_id: A.deal, id: uuid(), body: TEXT }).error || '') && /Выберите тему/.test(help(buyer, 'create', { deal_id: A.deal, id: uuid(), topic: 'refund', body: TEXT }).error || '') && /от 10 до 4000/.test(help(buyer, 'create', { deal_id: A.deal, id: uuid(), topic: 'other', body: ' коротко ' }).error || '') && /от 10 до 4000/.test(help(buyer, 'create', { deal_id: A.deal, id: uuid(), topic: 'other', body: 'я'.repeat(4001) }).error || '') && /метки обращения/.test(help(buyer, 'create', { deal_id: A.deal, topic: 'other', body: TEXT }).error || ''));
+  check('без темы, с неизвестной темой, с коротким и слишком длинным текстом, без метки — отказ', /Выбери тему/.test(help(buyer, 'create', { deal_id: A.deal, id: uuid(), body: TEXT }).error || '') && /Выбери тему/.test(help(buyer, 'create', { deal_id: A.deal, id: uuid(), topic: 'refund', body: TEXT }).error || '') && /от 10 до 4000/.test(help(buyer, 'create', { deal_id: A.deal, id: uuid(), topic: 'other', body: ' коротко ' }).error || '') && /от 10 до 4000/.test(help(buyer, 'create', { deal_id: A.deal, id: uuid(), topic: 'other', body: 'я'.repeat(4001) }).error || '') && /метки обращения/.test(help(buyer, 'create', { deal_id: A.deal, topic: 'other', body: TEXT }).error || ''));
   check('отклонённые запросы не оставили обращений', count('hochu_service_private.tickets', `owner_id = ${q(buyer)}`) === 0 && count('gimi_v123_private.deal_tickets', `owner_id = ${q(buyer)}`) === 0);
   const c1 = help(buyer, 'create', { deal_id: A.deal, id: id1, topic: 'delivery', body: '  ' + TEXT + '  ', site_version: 'gimi-v123 (20261220) <script>alert(1)</script>', title: 'Подменённое название', stage: 'completed', role: 'seller', price: 1 });
   check('покупатель создал обращение: получен номер и статус «Новое»', c1.created === true && c1.ticket?.id === id1 && c1.ticket.number > n0 && c1.ticket.status === 'new' && c1.ticket.topic === 'delivery' && c1.ticket.topic_title === 'Доставка или получение', c1);
@@ -77,7 +77,7 @@ admin(`insert into public.hochu_admins (user_id) values (${q(op)}), (${q(op2)}) 
   check('связь со сделкой: данные взяты из базы, подменённые клиентом название, этап и роль проигнорированы', x1.deal_id === A.deal && x1.deal_ref === ref(A.deal) && x1.title === 'Ноутбук для работы' && x1.stage === 'selected' && x1.role === 'buyer' && x1.topic === 'delivery' && x1.is_open === true, x1);
   check('версия сайта сохранена без разметки', x1.site_version === 'gimi-v123 (20261220) scriptalert(1)/script', x1.site_version);
   check('автоматически не приложены цена, условия, телефон, почта и переписка', !/65000|гарантия год|@test\.local|\+7/.test(JSON.stringify([t1, x1]) + admin(`select string_agg(body, ' ') from hochu_service_private.replies where ticket_id = ${q(id1)}`)) && JSON.stringify(Object.keys(x1).sort()) === JSON.stringify(['created_at', 'deal_id', 'deal_ref', 'is_open', 'owner_id', 'role', 'shop_name', 'site_version', 'stage', 'ticket_id', 'title', 'topic']));
-  check('администрация получила обычное уведомление о новом обращении (как при обычном обращении: до 20 администраторов)', opExpected >= 2 && opNotes() === opNotes0 + opExpected && count('public.notifications', `title = 'Поддержка · новое обращение' and body = ${q('Обращение №' + c1.ticket.number + '. Откройте очередь поддержки.')} and recipient_id in (select user_id from public.hochu_admins)`) === opExpected, [opNotes0, opNotes(), opExpected]);
+  check('администрация получила обычное уведомление о новом обращении (как при обычном обращении: до 20 администраторов)', opExpected >= 2 && opNotes() === opNotes0 + opExpected && count('public.notifications', `title = 'Поддержка · новое обращение' and body = ${q('Обращение №' + c1.ticket.number + '. Открой очередь поддержки.')} and recipient_id in (select user_id from public.hochu_admins)`) === opExpected, [opNotes0, opNotes(), opExpected]);
   check('второй стороне сделки ничего не отправлено', notes(solo, 'Поддержка%') === 0);
   check('после создания состояние показывает открытое обращение', (s => s.open?.id === id1 && s.open.number === c1.ticket.number && s.open.status === 'new')(help(buyer, 'state', { deal_id: A.deal })));
 

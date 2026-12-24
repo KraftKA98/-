@@ -9,16 +9,23 @@
 // PDF печатается с той же страницы, что видит посетитель (печатные стили docs.css), поэтому текст в PDF и на сайте один.
 // Отпечаток текста, из которого собран PDF, хранится в pdf/manifest.json: если текст изменился, а PDF нет — сборка сообщит об этом.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync, cpSync } from 'node:fs';
+const SITE = (process.env.SITE_URL || JSON.parse(readFileSync(new URL('./site.config.json', import.meta.url), 'utf8')).site).replace(/\/?$/, '/'); // 164.3.28 (п. 110): адрес — из site.config.json
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, join, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+/* 164.3.56 (аудит, п. 135): строгая политика для статических страниц — только свои скрипты, без 'unsafe-inline' для скриптов
+   (данные application/ld+json не исполняются и политикой не блокируются). Встроенные стили разрешены: логотип и подписи PDF. */
+const STATIC_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
+/* 164.3.85 (аудит, п. 175): текст не должен спорить с переключателями функций (docs-src/feature-flags.json). */
+import { flagProblems } from './scripts/doc-flags-v164.mjs';
+if (!process.argv.includes('--src')) { const bad = flagProblems(); if (bad.length) { console.error('Документы не совпадают с переключателями функций:\n' + bad.join('\n')); process.exit(1); } }
 const argv = process.argv.slice(2), args = new Set(argv), option = name => argv.includes(name) ? resolve(argv[argv.indexOf(name) + 1]) : null;
 const SRC = option('--src') || join(ROOT, 'docs-src'), OUT = option('--out') || ROOT;
 const cfg = JSON.parse(readFileSync(join(SRC, 'docs.json'), 'utf8'));
-if (OUT !== ROOT) { mkdirSync(OUT, { recursive: true }); for (const name of ['docs.css', 'docs.js', 'fonts', 'icon']) cpSync(join(ROOT, name), join(OUT, name), { recursive: true }); }
+if (OUT !== ROOT) { mkdirSync(OUT, { recursive: true }); for (const name of ['docs.css', 'brand-v164.css', 'docs.js', 'fonts', 'icon']) cpSync(join(ROOT, name), join(OUT, name), { recursive: true }); }
 const DRAFT = cfg.draft ? '<style>@media print{mark{background:#fff1a8!important}}</style><div class="note draft-note"><b>Черновик на согласование.</b> Документ не опубликован и не действует.</div>' : '';
 const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const sha = text => createHash('sha256').update(text).digest('hex').slice(0, 16);
@@ -51,12 +58,13 @@ function pdfInfo(doc) {
 }
 
 const ICON_PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
-const head = (title, description, file) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><link rel="icon" href="./icon/favicon.svg" type="image/svg+xml"><link rel="icon" href="./icon/icon-192.png" sizes="192x192"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="https://kraftka98.github.io/-/${file}"><meta property="og:type" content="website"><meta property="og:url" content="https://kraftka98.github.io/-/${file}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="https://kraftka98.github.io/-/icon/og-image.png"><script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'WebPage',name:title,url:'https://kraftka98.github.io/-/'+file}).replaceAll('<','\\u003c')}</script><link rel="stylesheet" href="./docs.css"><script src="./docs.js"></script></head>`;
+const head = (title, description, file) => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${STATIC_CSP}"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><link rel="icon" href="./icon/favicon.svg" type="image/svg+xml"><link rel="icon" href="./icon/icon-192.png" sizes="192x192"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${SITE}${file}"><meta property="og:type" content="website"><meta property="og:url" content="${SITE}${file}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${SITE}icon/og-image.png"><script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'WebPage',name:title,url:SITE+file}).replaceAll('<','\\u003c')}</script><link rel="stylesheet" href="./docs.css"><link rel="stylesheet" href="./brand-v164.css"><script src="./docs.js"></script></head>`;
 // ГИММИ 158 (AUDIT-147): логотип в шапке документов — как на остальных страницах.
 const LOGO = readFileSync(join(ROOT, 'icon/logo.svg'), 'utf8').replace(/<svg /, '<svg role="img" aria-label="ГИММИ" height="28" style="width:auto;margin-right:12px;flex:none" ');
-const top = `<div class="doc-top"><a class="back" href="./">${LOGO}<span>← Вернуться в ГИММИ</span></a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
+// 164.3.58 (п. 005): шапка как у поисковых страниц — знак, «Открыть ГИММИ →», кнопка тёмного экрана.
+const top = `<div class="doc-top"><a class="back" href="./" aria-label="ГИММИ — на главную">${LOGO}</a><a class="open" href="./">Открыть ГИММИ →</a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
 /* Прежняя редакция остаётся доступной, пока новая не вступила в силу: ссылка на её PDF рядом с датой. */
-const previous = doc => doc.previous ? `<p class="meta previous">${esc(doc.previous.text)} — <a href="./${doc.previous.pdf}" type="application/pdf">PDF</a></p>` : '';
+const previous = doc => doc.archive ? doc.archive.map(a => `<p class="meta previous">${esc(a.text)} · <a href="./${a.pdf}" type="application/pdf">PDF</a></p>`).join('') : doc.previous ? `<p class="meta previous">${esc(doc.previous.text)} — <a href="./${doc.previous.pdf}" type="application/pdf">PDF</a></p>` : '';
 const tabs = current => `<nav class="docs" aria-label="Документы"><a href="./${cfg.hub.file}"${current === 'hub' ? ' aria-current="page"' : ''}>Все документы</a>${cfg.docs.map(d => `<a href="./${d.slug}.html"${current === d.slug ? ' aria-current="page"' : ''}>${esc(d.nav)}</a>`).join('')}</nav>`;
 const pdfButton = doc => { const info = pdfInfo(doc); return info ? `<a class="pdf" href="./${pdfPath(doc)}" download type="application/pdf">${ICON_PDF}Скачать PDF</a><span class="pdf-note">PDF · ${info.pages} стр. · ${info.kb} КБ</span>` : ''; };
 
@@ -84,7 +92,8 @@ function hubPage() {
   };
   return `${head(`${cfg.hub.title} — ГИММИ`, cfg.hub.description,cfg.hub.file)}<body><div class="wrap">${top}
 ${tabs('hub')}
-<header><h1>${esc(cfg.hub.title)}</h1>${DRAFT}<p class="hub-lead">${esc(cfg.hub.lead)}</p></header>
+<header><h1>${esc(cfg.hub.title)}</h1>${DRAFT}<p class="hub-lead">${esc(cfg.hub.lead)}</p>
+<div class="hub-card"><p><strong>На информационном ресурсе применяются рекомендательные технологии</strong></p><div class="hub-actions"><a class="read" href="./recommendations.html">Как работают рекомендации →</a></div></div></header>
 ${cfg.groups.map(g => `<section class="hub-group"><h2>${esc(g.title)}</h2>${g.slugs.map(slug => card(cfg.docs.find(d => d.slug === slug))).join('')}</section>`).join('\n')}
 ${cfg.hub.help ? `<section class="hub-group"><h2>${esc(cfg.hub.help.title)}</h2><div class="hub-card"><p>${cfg.hub.help.html}</p></div></section>` : ''}
 <button type="button" class="to-top" id="docTop" aria-label="Наверх" title="Наверх" hidden>↑</button>

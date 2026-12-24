@@ -37,12 +37,19 @@ const now = {
   showRequestLayers: perFn.get('showRequest') || 0,
   // ГИММИ 159 (AUDIT-023): ключевые функции расширяются только через хуки (request:shown, refresh:done, offer:open/opened,
   // navigate:before/after, catalog:before/after) — любое присваивание им (в том числе window.X = … и X = wrapped) считается.
-  coreOverrides: count(/(?:^|[^.\w$])(?:window\.|root\.)?(?:showRequest|refreshAll|openOffer|navigate|renderCatalog)\s*=(?!=)/g),
+  coreOverrides: count(/(?:^|[^.\w$])(?:window\.|root\.)?(?:showRequest|refreshAll|openOffer|navigate|renderCatalog|openAuth|authSubmit)\s*=(?!=)/g) - 2, // −2: сам модуль входа auth-v164.js
   observersOnDocument: count(/\.observe\(\s*document(?:\.documentElement|\.body)?\s*,\s*\{[^}]*subtree\s*:\s*true/g),
   setIntervals: count(/\bsetInterval\s*\(/g),
   emptyCatches: count(/catch\s*(?:\([^)]*\))?\s*\{\s*\}/g),
-  inlineHandlers: (index.match(/\son[a-z]+="/g) || []).length + count(/\son(?:click|input|change|submit)=\\?["']/g),
+  // 164.3.84 (п. 135): встроенных обработчиков нет, политика содержимого их не выполнит. attrCalls — вызовы data-on-…="функция()"
+  // (handlers-v164.js), перенесённые из onclick: новых не добавляем, новый код — data-action.
+  inlineHandlers: (index.match(/\son[a-z]+="/g) || []).length + count(/[\s`'"]on(?:click|input|change|submit|toggle|error|load|focus|blur|keydown|keyup)=\\?["']/g),
+  attrCalls: count(/data-on-(?:click|input|change|submit|toggle|error)=\\?["'`]/g) + (index.match(/data-on-[a-z]+="/g) || []).length,
+  // ГИММИ 164.2 (аудит, п. 130): значение из данных не подставляется в строку кода обработчика — только через data-атрибут.
+  escInHandlers: (index.match(/\sdata-on-[a-z]+="[^"]{0,200}'\$\{esc\(/g) || []).length + count(/\sdata-on-[a-z]+=\\?"[^"]{0,200}'\$\{esc\(/g),
   important: css.reduce((n, f) => n + (read(f).match(/!important/g) || []).length, 0),
+  // 164.3.67 (аудит, п. 027): файлов стилей у страницы — не больше (было 103).
+  cssFiles: (index.match(/<link rel="stylesheet"[^>]*href="\.\//g) || []).length,
   orphanModules: orphans.length,
   // ГИММИ 158 (AUDIT-129): новые счётчики — тоже только вниз.
   globalFunctions: declared.size,
@@ -56,9 +63,15 @@ const now = {
   helperCopies: sources.filter(([f]) => f !== 'core-helpers-v156.js').reduce((n, [, t]) => n + (strip(t).match(/(?:\bfunction\s+|\b(?:const|let|var)\s+)(?:rub|plural|money|ago|esc|uuid)\s*(?:\(|=\s*(?:async\s*)?(?:\(|[A-Za-z_$][\w$]*\s*=>|function\b))/g) || []).length, 0),
   // ГИММИ 159.3 (AUDIT-039, AUDIT-102): дизайн-система. Разные HEX-цвета, кегли вне шкалы и дробные, размеры шрифта в атрибутах style.
   distinctHex: new Set([...css.map(f => read(f)), index, ...js.map(f => read(f))].flatMap(t => (t.match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g) || []).map(h => h.toLowerCase()))).size,
-  fontSizeOffScale: [...css.filter(f => !/^type(-late)?-v156\.css$/.test(f)).map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + [...t.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].filter(m => +m[1] >= 13 && ![13, 14, 16, 18, 22, 28, 40, 56].includes(+m[1])).length, 0),
+  fontSizeOffScale: [...css.map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + [...t.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].filter(m => +m[1] >= 13 && ![13, 14, 16, 18, 22, 28, 40, 56].includes(+m[1])).length, 0),
   fontSizeFractional: [...css.map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + (t.match(/font-size:\s*\d+\.\d+px/g) || []).length, 0),
   inlineFontSize: [index, ...js.map(f => read(f))].reduce((n, t) => n + (t.match(/style=\\?["'][^"']*font-size/g) || []).length, 0),
+  // Аудит, п. 103: число разных функций базы с номером версии в имени, которые вызывает клиент, не растёт.
+  versionedRpc: new Set([index, ...sources.map(([, t]) => t)].flatMap(t => [...t.matchAll(/\b[rR]pc\(\s*['"]([a-z0-9_]+_v\d+)['"]/g)].map(m => m[1]))).size,
+  // 164.3.56 (аудит, п. 106): строки длиннее 400 знаков в исходниках (функции, записанные в одну строку). Только уменьшаются.
+  longLines: sources.reduce((n, [, t]) => n + t.split('\n').filter(l => l.length > 400).length, 0),
+  // 164.3.51 (аудит, п. 025): скругления — только ступени --g-radius-sm/md/lg, круг и «таблетка»; мелкие детали до 5 px допустимы.
+  radiusOffScale: [...css.map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + [...t.matchAll(/border(?:-(?:top|bottom)-(?:left|right))?-radius\s*:\s*([^;}!"'`]+)/g)].filter(m => (m[1].replace(/var\([^)]*\)/g, '').match(/(\d+(?:\.\d+)?)(?:px|pt)/g) || []).some(v => { const x = parseFloat(v); return x > 5 && x < 40; })).length, 0),
   emojiInTemplates: sources.filter(([f]) => !/^(ui-icons|categories)\.js$/.test(f)).reduce((n, [, t]) => n + (strip(t).match(/\p{Extended_Pictographic}/gu) || []).length, 0)
 };
 

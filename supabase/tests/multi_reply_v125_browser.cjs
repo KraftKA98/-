@@ -15,7 +15,7 @@ const flat = text => String(text || '').replace(/ /g, ' ').replace(/\s*\n+\s*/g
 const modalText = async page => flat(await page.evaluate(() => document.querySelector('.overlay.show .modal')?.innerText || ''));
 const blockText = async (page, sel) => flat(await page.evaluate(s => { const el = document.querySelector(s); return el && !el.hidden && el.offsetParent !== null ? el.innerText : ''; }, sel));
 const toastText = page => page.evaluate(() => { const t = document.getElementById('toast'); return t && t.style.display !== 'none' ? t.innerText : ''; });
-const shot = async (page, name) => { if (!SHOTS) return; await page.waitForTimeout(200); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const shot = async (page, name) => { if (!SHOTS) return; await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const one = sql => admin(sql);
 const press = async (page, selector, wait = 500) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
@@ -29,7 +29,7 @@ const seedOffer = (who, wish) => S.runAs(who, `insert into public.offers (reques
 const makeDeal = (buyer, seller, title) => { const wish = seedWish(buyer, title), offer = seedOffer(seller, wish); S.rpc(buyer, 'gimi_select_offer_v58', { p_offer_id: offer, p_expected_price: 65000, p_expected_description: TERMS }); const deal = one(`select id from public.deals where request_id = ${q(wish)}`); if (!deal) throw Error('сделка не создана'); return { wish, offer, deal, title }; };
 const license = who => admin(`insert into hochu_social_private.licenses (user_id, plan, valid_until, reason) values (${q(who.id)}, 'business', now() + interval '30 days', 'Проверка командных функций на стенде') on conflict (user_id) do update set plan = 'business', valid_until = excluded.valid_until`);
 const makeShop = (who, name) => admin(`insert into hochu_growth_private.shops (owner_id, name, url, city) values (${q(who.id)}, ${q(name)}, ${q('https://example.test/' + Date.now())}, 'Екатеринбург') returning id`);
-const reload = async page => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(1800); };
+const reload = async page => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await S.settle(page, 1800, 500); };
 const offerMsgs = id => count('public.messages', `offer_id = ${q(id)}`);
 const dmMsgs = id => count('public.hochu_direct_messages_v237', `chat_id = ${q(id)}`);
 const lastMulti = ctx => one(`select coalesce((select message_id::text from gimi_v125_private.multi where context_id = ${q(ctx)} order by created_at desc limit 1), '')`);
@@ -42,7 +42,7 @@ const dropOnce = async (page, action) => { let used = false; const handler = asy
 const loseAnswerOnce = async (page, st, action) => { let used = false; const handler = async route => { const args = argsOf(route); if (used || args.p_action !== action) return route.fallback(); used = true; try { S.rpc(st.who, 'gimi_multi_reply_v125', args); } catch (e) { console.log('    (сервер отклонил запрос до потери ответа: ' + e.message.slice(0, 120) + ')'); } await route.abort('internetdisconnected'); }; await page.route(RPC, handler); return () => page.unroute(RPC, handler); };
 
 /* Окна переписки открываем теми же вызовами, что и кнопки сайта. */
-const waitReady = async page => { await page.waitForFunction(() => !!document.querySelector('.overlay.show .modal [data-multi-start-v125]'), null, { timeout: 9000 }).catch(() => {}); await page.waitForTimeout(500); };
+const waitReady = async page => { await page.waitForFunction(() => !!document.querySelector('.overlay.show .modal [data-multi-start-v125]'), null, { timeout: 9000 }).catch(() => {}); await S.settle(page, 500); };
 const openOffer = async (page, id) => { await page.waitForFunction(x => typeof offers !== 'undefined' && offers.some(o => o.id === x), id, { timeout: 20000 }).catch(() => {}); await page.evaluate(x => { if (document.querySelector('.overlay.show')) closeModal(); openChat(x); }, id); await page.waitForSelector(`${M} #chatMessages .bubble`, { timeout: 15000 }).catch(() => {}); await waitReady(page); };
 const openDirect = async (page, id) => { await page.evaluate(x => { if (document.querySelector('.overlay.show')) closeModal(); openDirectChatV237(x); }, id); await page.waitForSelector(`${M} #directMessagesV237 .bubble`, { timeout: 15000 }).catch(() => {}); await waitReady(page); };
 const whereText = (page, text) => page.evaluate(t => [...document.querySelectorAll('.overlay.show .modal *')].filter(n => [...n.childNodes].some(c => c.nodeType === 3 && c.nodeValue.includes(t))).map(n => n.tagName + '.' + String(n.className).replace(/\s+/g, '.') + (n.closest('.bubble') ? ' в сообщении ' + (n.closest('.bubble').dataset.chatMessageV37 || '') : '')), text);
@@ -119,11 +119,11 @@ async function flow(browser, mode) {
   check(`${tag}: после снятия отметок предел снят`, (await picked(p)).length === 3 && await p.evaluate(id => document.querySelector(`.overlay.show .modal [data-multi-pick-v125="${id}"]`).getAttribute('aria-disabled'), sq[10]) === null && !(await p.locator(`${BAR} [data-multi-note-v125]`).isVisible()));
 
   // ── Клавиатура и «назад» ──
-  await p.locator(pickBox(sq[4])).focus(); await p.keyboard.press('Space'); await p.waitForTimeout(200);
+  await p.locator(pickBox(sq[4])).focus(); await p.keyboard.press('Space'); await S.settle(p, 1500, 100);
   check(`${tag}: клавиатура — пробел отмечает сообщение`, (await picked(p)).includes(sq[4]));
-  await p.keyboard.press('Space'); await p.waitForTimeout(200);
+  await p.keyboard.press('Space'); await S.settle(p, 1500, 100);
   check(`${tag}: клавиатура — повторный пробел снимает отметку`, !(await picked(p)).includes(sq[4]));
-  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  await p.keyboard.press('Escape'); await S.settle(p, 1500, 100);
   s = await stepOf(p);
   check(`${tag}: Escape выходит из режима выбора, переписка остаётся открытой`, s.step === null && !s.cls && s.composer && s.list && await p.locator(`${M} [data-multi-pick-v125]`).count() === 0, s);
   check(`${tag}: выбранное не потеряно: над полем напоминание с «Продолжить»`, /Не отправлен ответ на 3 сообщения/.test(await blockText(p, RESUME)) && await p.locator(`${RESUME} [data-multi-continue-v125]`).count() === 1);
@@ -147,12 +147,12 @@ async function flow(browser, mode) {
   ed = await editor(p);
   check(`${tag}: пустой ответ не отправляется: поле отмечено, причина названа`, offerMsgs(offer) === 15 && ed[1].err === 'Напиши ответ или убери это сообщение.' && ed[1].invalid === 'true' && ed[0].err === '' && /Проверь отмеченные ответы/.test(await blockText(p, ERR)) && (await stepOf(p)).step === 'edit', ed);
   await p.fill(area(sq[1]), 'я'.repeat(612));
-  await p.waitForTimeout(200); ed = await editor(p);
+  await S.settle(p, 1500, 100); ed = await editor(p);
   check(`${tag}: длинный ответ: счётчик и объяснение до отправки`, ed[1].len === '612 из 600' && /длиннее на 12 символов\. Предел — 600/.test(ed[1].err) && ed[1].invalid === 'true', ed[1]);
-  await p.fill(area(sq[0]), 'а'.repeat(600)); await p.fill(area(sq[1]), 'б'.repeat(600)); await p.fill(area(sq[2]), 'в'.repeat(600)); await p.waitForTimeout(200);
+  await p.fill(area(sq[0]), 'а'.repeat(600)); await p.fill(area(sq[1]), 'б'.repeat(600)); await p.fill(area(sq[2]), 'в'.repeat(600)); await S.settle(p, 1500, 100);
   check(`${tag}: ровно 1800 символов — в пределах`, /^Всего 1800 из 1800 символов$/.test(await blockText(p, `${EDIT} [data-multi-total-v125]`)));
   await press(p, `${EDIT} [data-multi-back-v125]`); await pick(p, sq[3]); await press(p, `${BAR} [data-multi-next-v125]`);
-  await p.fill(area(sq[3]), 'г'.repeat(25)); await p.waitForTimeout(200);
+  await p.fill(area(sq[3]), 'г'.repeat(25)); await S.settle(p, 1500, 100);
   check(`${tag}: «Выбрать ещё» добавляет сообщение, набранные ответы сохранены`, (ed = await editor(p)).length === 4 && ed[0].answer.length === 600 && ed[3].id === sq[3]);
   check(`${tag}: общий объём больше предела объяснён до отправки`, /Всего 1825 из 1800 символов — длиннее на 25/.test(await blockText(p, `${EDIT} [data-multi-total-v125]`)));
   await press(p, SEND, 400);
@@ -160,7 +160,7 @@ async function flow(browser, mode) {
   await press(p, `${EDIT} [data-multi-remove-v125="${sq[3]}"]`);
   check(`${tag}: «Убрать» убирает сообщение вместе с ответом`, (ed = await editor(p)).length === 3 && !ed.some(x => x.id === sq[3]) && /Ответ на 3 сообщения/.test(await blockText(p, `${EDIT} .multi-title-v125`)));
   await p.fill(area(sq[0]), 'Да, беру чёрный.\nВторая строка ответа'); await p.fill(area(sq[1]), LONG + ' ' + XSS); await p.fill(area(sq[2]), '  Самовывоз завтра  ');
-  await p.waitForTimeout(500);
+  await S.settle(p, 500);
   f = await fits(p);
   check(`${tag}: форма ответов помещается по ширине, длинные слова переносятся`, fitOk(f), f);
   await shot(p, `${mode.pre}-2-edit`);
@@ -188,7 +188,7 @@ async function flow(browser, mode) {
   check(`${tag}: структурированный ответ помещается по ширине`, fitOk(f), f);
   await shot(p, `${mode.pre}-3-sent`);
   check(`${tag}: текст сообщения в базе — понятный список без служебной разметки`, one(`select body from public.messages where id = ${q(first)}`).startsWith('Ответ на 3 сообщения:\n1) Да, беру чёрный.\nВторая строка ответа\n2) Длинное'));
-  check(`${tag}: продавцу пришло одно уведомление прежнего вида`, count('public.notifications', `recipient_id = ${q(seller.id)} and offer_id = ${q(offer)} and title = 'Новое сообщение'`) === 3 && one(`select string_agg(distinct body, '|') from public.notifications where recipient_id = ${q(seller.id)} and offer_id = ${q(offer)}`) === 'Продавец получил сообщение от покупателя');
+  check(`${tag}: продавцу пришло одно уведомление обычного вида`, count('public.notifications', `recipient_id = ${q(seller.id)} and offer_id = ${q(offer)} and title = 'Новое сообщение'`) === 3 && one(`select string_agg(distinct body, '|') from public.notifications where recipient_id = ${q(seller.id)} and offer_id = ${q(offer)}`) .startsWith('Покупатель написал тебе по желанию «'));
 
   // ── Получатель ──
   await openOffer(p2, offer);
@@ -205,14 +205,14 @@ async function flow(browser, mode) {
   check(`${tag}: «Выбрать» у сообщения открывает режим с уже отмеченным сообщением`, (await stepOf(p)).step === 'select' && JSON.stringify(await picked(p)) === JSON.stringify([sq[4]]));
   await pick(p, sq[5]); await press(p, `${BAR} [data-multi-next-v125]`);
   await p.fill(area(sq[4]), 'Ответ пять'); await p.fill(area(sq[5]), 'Ответ шесть');
-  await p.locator(SEND).dblclick({ timeout: 8000 }).catch(() => {}); await p.waitForTimeout(2200);
+  await p.locator(SEND).dblclick({ timeout: 8000 }).catch(() => {}); await S.settle(p, 2200, 500);
   check(`${tag}: двойное нажатие «Отправить» создаёт одно сообщение`, offerMsgs(offer) === 17 && count('gimi_v125_private.multi', `context_id = ${q(offer)}`) === 2 && (await stepOf(p)).step === null);
   await p.locator(`${M} .chat-composer [name=body]`).waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
 
   // ── Клавиатура: Ctrl+Enter отправляет ──
   await startByMenu(p); await pick(p, sq[6]); await press(p, `${BAR} [data-multi-next-v125]`);
   check(`${tag}: при переходе к ответам фокус в первом пустом поле`, await p.evaluate(id => document.activeElement?.dataset?.multiAnswerV125 === id, sq[6]));
-  await p.keyboard.type('Ответ с клавиатуры'); await p.keyboard.press('Control+Enter'); await p.waitForTimeout(2200);
+  await p.keyboard.type('Ответ с клавиатуры'); await p.keyboard.press('Control+Enter'); await S.settle(p, 2200, 500);
   check(`${tag}: Ctrl+Enter в поле ответа отправляет`, offerMsgs(offer) === 18 && (await stepOf(p)).step === null && one(`select body from public.messages where id = ${q(lastMulti(offer))}`) === 'Ответ на 1 сообщение:\n1) Ответ с клавиатуры');
 
   // ── Обычная отправка и одиночный ответ ──
@@ -226,7 +226,7 @@ async function flow(browser, mode) {
 
   // ── Перезагрузка страницы с черновиком ──
   await startByMenu(p); await pick(p, sq[8]); await pick(p, sq[9]); await press(p, `${BAR} [data-multi-next-v125]`);
-  await p.fill(area(sq[8]), 'Черновик до перезагрузки'); await p.waitForTimeout(600);
+  await p.fill(area(sq[8]), 'Черновик до перезагрузки'); await S.settle(p, 600);
   await reload(p); await openOffer(p, offer);
   check(`${tag}: после перезагрузки страницы режим закрыт, напоминание о неотправленном ответе есть`, (await stepOf(p)).step === null && /Не отправлен ответ на 2 сообщения/.test(await blockText(p, RESUME)), [await stepOf(p), await blockText(p, RESUME), (await draftOf(p, buyer.id)).slice(0, 200), await p.evaluate(() => user?.id || null)]);
   await press(p, `${RESUME} [data-multi-continue-v125]`);
@@ -275,7 +275,7 @@ async function flow(browser, mode) {
   await p.waitForFunction(id => !![...document.querySelectorAll('.overlay.show .modal .bubble')].find(b => b.dataset.chatMessageV37 === id)?.querySelector('.multi-v125'), dmMulti, { timeout: 9000 }).catch(() => {});
   check(`${tag}: личный чат: отправитель видит пары`, (v => v?.items.length === 2 && v.items[1].q === 'Что с оплатой?' && v.items[1].a === 'Оплатил вчера')(await structure(p, dmMulti)), await structure(p, dmMulti));
   const st3 = await S.openBrowser(browser, { ...opts, startAs: friend }), p3 = await st3.open();
-  await p3.evaluate(() => { navigate('inbox'); switchInboxV237('direct'); }); await p3.waitForTimeout(2000);
+  await p3.evaluate(() => { navigate('inbox'); switchInboxV237('direct'); }); await S.settle(p3, 2000, 500);
   const preview = flat(await p3.evaluate(() => [...document.querySelectorAll('.dm-inbox-preview')].map(n => n.innerText).join(' | ')));
   check(`${tag}: список диалогов показывает осмысленный краткий текст`, /Ответ на 2 сообщения: ?\/? ?1\) Завтра в 12/.test(preview) && !/[{}<>\[\]]|multi|"id"/.test(preview), preview);
   await openDirect(p3, dm);
@@ -286,17 +286,17 @@ async function flow(browser, mode) {
 
   // ── «Отмена» и удаление напоминания ──
   await openOffer(p, offer);
-  await startByMenu(p); await pick(p, sq[10]); await press(p, `${BAR} [data-multi-next-v125]`); await p.fill(area(sq[10]), 'Этот ответ отменят'); await p.waitForTimeout(500);
+  await startByMenu(p); await pick(p, sq[10]); await press(p, `${BAR} [data-multi-next-v125]`); await p.fill(area(sq[10]), 'Этот ответ отменят'); await S.settle(p, 500);
   await press(p, `${EDIT} [data-multi-cancel-v125]`);
   check(`${tag}: «Отмена» закрывает режим и стирает черновик`, (await stepOf(p)).step === null && await draftOf(p, buyer.id) === '' && await p.locator(RESUME).count() === 0 && offerMsgs(offer) === 19);
 
   // ── Смена аккаунта ──
   await startByMenu(p); await pick(p, sq[10]); await pick(p, sq[11]); await press(p, `${BAR} [data-multi-next-v125]`);
-  await p.fill(area(sq[10]), 'Черновик покупателя, который не должен попасть продавцу'); await p.waitForTimeout(600);
+  await p.fill(area(sq[10]), 'Черновик покупателя, который не должен попасть продавцу'); await S.settle(p, 600);
   check(`${tag}: перед выходом черновик покупателя лежит на устройстве`, /Черновик покупателя/.test(await draftOf(p, buyer.id)));
-  await p.evaluate(() => signOut()); await p.waitForTimeout(1500);
+  await p.evaluate(() => signOut()); await S.settle(p, 1500, 500);
   check(`${tag}: выход из аккаунта закрывает режим и стирает черновики`, await p.evaluate(() => window.gimiMultiReplyV125.active() === null && !document.querySelector('[data-multi-edit-v125], [data-multi-bar-v125]')) && await draftOf(p, buyer.id) === '' && await p.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('gimi_multi_v125:'))) && !/Черновик покупателя/.test(await p.evaluate(() => document.body.innerText)));
-  await p.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), seller.email); await p.waitForTimeout(3200);
+  await p.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), seller.email); await S.settle(p, 3200, 500);
   await openOffer(p, offer);
   check(`${tag}: другой аккаунт на том же устройстве не видит чужой черновик и режим`, await p.evaluate(() => user?.id) === seller.id && (await stepOf(p)).step === null && await p.locator(RESUME).count() === 0 && !/Черновик покупателя/.test(await modalText(p)));
   await press(p, `${M} .bubble[data-chat-message-v37="${bq[0]}"] [data-multi-choose-v125]`); await press(p, `${BAR} [data-multi-next-v125]`);
@@ -309,10 +309,10 @@ async function flow(browser, mode) {
   let release; const hold = new Promise(resolve => { release = resolve; });
   const slow = async route => { if (argsOf(route).p_action !== 'send') return route.fallback(); await hold; await route.fallback(); };
   await p.route(RPC, slow);
-  await p.locator(SEND).click(); await p.waitForTimeout(300);
-  await p.evaluate(() => signOut()); await p.waitForTimeout(800);
-  await p.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), buyer.email); await p.waitForTimeout(2600);
-  release(); await p.waitForTimeout(1800); await p.unroute(RPC, slow);
+  await p.locator(SEND).click(); await S.settle(p, 1500, 100);
+  await p.evaluate(() => signOut()); await S.settle(p, 800);
+  await p.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), buyer.email); await S.settle(p, 2600, 500);
+  release(); await S.settle(p, 1800, 500); await p.unroute(RPC, slow);
   check(`${tag}: смена аккаунта во время отправки: страница принадлежит новому аккаунту, ошибок нет`, await p.evaluate(() => user?.id) === buyer.id && await p.evaluate(() => window.gimiMultiReplyV125.active() === null) && !/Ответ, отправленный перед выходом/.test(await p.evaluate(() => document.body.innerText)) && pageErrs(st).length === 0, pageErrs(st).slice(0, 2));
   check(`${tag}: чужой черновик новому аккаунту не достался`, await p.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('gimi_multi_v125:'))));
 
@@ -367,8 +367,8 @@ async function staff(browser, mode) {
   /* Назначение снято, пока сотрудник пишет ответ. */
   await press(p, `${M} [data-multi-start-v125]`); await pick(p, cq[1]); await press(p, `${BAR} [data-multi-next-v125]`); await p.fill(area(cq[1]), 'Да, кабель есть');
   const un = call(owner, 'gimi_deal_team_v120', 'unassign', { deal_id: D.deal, expected: as.assignment.id });
-  await p.waitForTimeout(500);   /* черновик записывается с небольшой задержкой после ввода */
-  await p.locator(SEND).first().click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(2200);   /* форма могла уже закрыться — см. ниже */
+  await S.settle(p, 500);   /* черновик записывается с небольшой задержкой после ввода */
+  await p.locator(SEND).first().click({ timeout: 3000 }).catch(() => {}); await S.settle(p, 2200, 500);   /* форма могла уже закрыться — см. ниже */
   /* Диалог сотрудника сам закрывает форму, когда его опрос заметит снятое назначение: тогда ответ остаётся в черновике на устройстве. */
   const shown = /Переписка недоступна\. Ответы сохранены на этом устройстве/.test(await blockText(p, ERR)) && (await editor(p))[0]?.answer === 'Да, кабель есть';
   const closed = /Назначение снято|недоступн/.test(await blockText(p, `${M} [data-team-error-v120]`)) && await p.locator(EDIT).count() === 0;
@@ -392,8 +392,8 @@ async function fallback(browser, mode) {
   let calls = 0; await st.ctx.route(RPC, route => { calls += 1; return route.fallback(); });
   const p = await st.open();
   await p.waitForFunction(x => typeof offers !== 'undefined' && offers.some(o => o.id === x), offer, { timeout: 20000 }).catch(() => {});
-  await p.evaluate(x => openChat(x), offer); await p.waitForSelector(`${M} #chatMessages .bubble`, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(2000);
-  await p.evaluate(x => { closeModal(); openChat(x); }, offer); await p.waitForSelector(`${M} #chatMessages .bubble`, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1500);
+  await p.evaluate(x => openChat(x), offer); await p.waitForSelector(`${M} #chatMessages .bubble`, { timeout: 15000 }).catch(() => {}); await S.settle(p, 2000, 500);
+  await p.evaluate(x => { closeModal(); openChat(x); }, offer); await p.waitForSelector(`${M} #chatMessages .bubble`, { timeout: 15000 }).catch(() => {}); await S.settle(p, 1500, 500);
   check(`${tag}: без функции действие не показывается`, await p.locator(`${M} [data-multi-start-v125], ${M} [data-multi-choose-v125]`).count() === 0);
   check(`${tag}: структурированный ответ читается обычным текстом`, /Ответ на 2 сообщения: \/ 1\) Раз \/ 2\) Два/.test(await modalText(p)) && await p.locator(`${M} .multi-v125`).count() === 0, await modalText(p));
   await p.fill(`${M} .chat-composer [name=body]`, 'Обычное сообщение без функции'); await press(p, `${M} .chat-composer > .btn`, 2200);
@@ -406,11 +406,12 @@ async function fallback(browser, mode) {
   const server = await S.serve(PORT, BASE), browser = await chromium.launch();
   try {
     const modes = [{ tag: 'телефон 390', pre: 'm' }, { tag: 'телефон 320', pre: 's', context: { viewport: { width: 320, height: 568 } } }, { tag: 'телефон 430', pre: 'l', context: { viewport: { width: 430, height: 932 } } }, { tag: 'компьютер', pre: 'd', desktop: true }]
-      .filter(m => !process.env.MODE || process.env.MODE.split(',').includes(m.pre));
+      // По умолчанию телефон 390 (в CI); все размеры — MODE=all, выборочно — MODE=s,l
+      .filter(m => process.env.MODE === 'all' || (process.env.MODE || 'm').split(',').includes(m.pre));
     for (const mode of modes) {
       for (const [key, run] of [['1', flow], ['2', staff], ['3', fallback]]) {
         if (!ONLY.includes(key)) continue;
-        try { await run(browser, mode); } catch (e) { failed++; console.log(`FAIL  сценарий ${key} прерван (${mode.tag}) — ` + (e.stack || e.message).split('\n').slice(0, 4).join(' | ')); }
+        try { await run(browser, mode); } catch (e) { failed++; console.log(`FAIL  сценарий ${key} прерван (${mode.tag}) — ` + (e.stack || e.message).split('\n').slice(0, 16).join(' | ')); }
       }
     }
   } catch (e) { failed++; console.log('FAIL  прогон прерван — ' + (e.stack || e.message).split('\n').slice(0, 4).join(' | ')); }

@@ -2,13 +2,14 @@
 const workspace = (() => {
   const uid = /^[0-9a-f-]{36}$/i;
   const action = (name,label,attrs='') => `<button type="button" class="btn ghost" data-work="${name}" ${attrs}>${esc(label)}</button>`;
-  const group = items => items.map(([id,label])=>action(id,label)).join('');
+  /* 164.3.24 (аудит, п. 007): «Создать желание» — единственное основное действие профиля, остальные разделы — строками */
+  const group = items => items.map(([id,label])=>id==='create'?action(id,label).replace('btn ghost','btn'):action(id,label)).join('');
   const key = name=>'gimmi/'+user.id+'/'+name;
   const read = (name,fallback) => {try{return JSON.parse(localStorage.getItem(key(name)))??fallback}catch{return fallback}};
   const write = (name,val) => {try{localStorage.setItem(key(name),JSON.stringify(val));return true}catch{toast('Не удалось сохранить настройку');return false}};
   const seller = () => read('mode','buyer')==='seller';
-  const entries = () => seller() ? [['catalog','Каталог'],['matches','Радар спроса'],['offers','Мои предложения'],['deals','Сделки'],['stats','Аналитика'],['shop','Магазин'],['integrations','Интеграции'],['inbox','Чаты']] :
-    [['create','Создать желание'],['requests','Мои желания'],['offers','Предложения'],['deals','Сделки'],['favorites','Избранное'],['crowd','Вместе'],['inbox','Чаты'],['demand','Мой спрос']];
+  const entries = () => seller() ? [['matches','Радар спроса'],['offers','Мои предложения'],['deals','Сделки'],['stats','Аналитика'],['shop','Магазин'],['integrations','Интеграции']] :
+    [['create','Создать желание'],['requests','Мои желания'],['offers','Предложения'],['deals','Сделки'],['favorites','Избранное'],['crowd','Вместе'],['demand','Мой спрос']] /* «Каталог» и «Чаты» — в нижней навигации, в профиле не повторяются */;
   const switcher=()=>`<div class="switch154" role="group" aria-label="Режим кабинета">${action('buyer','Покупатель','aria-pressed="'+!seller()+'"')}${action('seller','Продавец','aria-pressed="'+seller()+'"')}</div>`;
   const visible = r=>r && !r.is_hidden && r.status==='open' && requestIsCurrent(r);
   const signature=r=>[r.revision,r.budget,r.expires_at,r.quantity].join('/');
@@ -31,17 +32,20 @@ const workspace = (() => {
     }
     if(count&&write('watch',items)){write('watchTime',now);toast('Изменились желания в избранном · '+count+' — открой «Отслеживаю» в профиле')}
   }
-  function account(){return switcher()+'<div class="actions153">'+group(entries())+'</div>'+following()}
+  /* 164.3.60 (аудит, п. 013): переключатель и разделы — в общей обёртке; на широком экране их показывает боковое меню
+     (#workNav), как в «Моих делах», а в колонке профиля обёртка скрыта (screens-v159.css). */
+  function account(){return '<div class="account-nav164">'+switcher()+'<div class="actions153">'+group(entries())+'</div></div>'+following()}
   function sync(page){
     const nav=document.getElementById('workNav');
     if(!nav)return;
-    const hidden=!user||!['catalog','activity','inbox','matches','owner','admin','crowd'].includes(page);
+    const hidden=!user||!['catalog','activity','inbox','matches','owner','admin','crowd','profile'].includes(page);
     if(nav.hidden!==hidden)nav.hidden=hidden;
     if(hidden){if(nav.firstChild)nav.replaceChildren();delete nav.dataset.role;return}
     const role=seller()?'seller':'buyer';
-    if(nav.dataset.role===role && nav.firstChild)return;
-    nav.dataset.role=role;
-    nav.innerHTML=switcher()+group(entries())+action('profile','Профиль');
+    if(nav.dataset.role!==role || !nav.firstChild){nav.dataset.role=role;nav.innerHTML=switcher()+group(entries())+action('profile','Профиль');}
+    // 164.3.60 (п. 013): открытый раздел отмечен в меню — «Профиль» в профиле, как вкладка в шапке.
+    const current=nav.querySelector('[data-work="profile"]');
+    if(current){if(page==='profile')current.setAttribute('aria-current','page');else current.removeAttribute('aria-current');}
   }
   function passport(r){
     if(!visible(r)||!uid.test(r.id))return '';
@@ -84,8 +88,9 @@ const workspace = (() => {
       if(box.childElementCount)return box.replaceChildren();
       try{
         await lazyScriptV138('qrcode-generator-1.4.4.js');
+        const link=await window.publicWishLink(id);
         if(!host.isConnected||!visible(r))return;
-        const qr=qrcode(0,'M');qr.addData(window.publicWishLink(id));qr.make();
+        const qr=qrcode(0,'M');qr.addData(link);qr.make();
         box.innerHTML=qr.createSvgTag({cellSize:4,margin:16,scalable:true});
       }catch{toast('Не удалось создать QR-код')}
     }

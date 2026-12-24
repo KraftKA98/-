@@ -1,15 +1,17 @@
 import {providerUrl,verifiedPayment,paymentBody,shopMethods,payMethods} from './payment-core.mjs';
-const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Cache-Control':'no-store'};
-const reply=(data,status=200)=>Response.json(data,{status,headers:cors});
+// 164.3.88 (аудит, п. 095): заголовки CORS ставит обёртка — отвечаем только адресам сайта, «*» убран.
+import {serveWithCors} from '../_shared/cors.ts';
+const reply=(data,status=200)=>Response.json(data,{status});
 // v144: список способов оплаты магазина запрашивается у ЮKassa (без списаний) и помнится 10 минут.
 let methodsCache={at:0,list:['bank_card'],known:false};
-Deno.serve(async req=>{
- if(req.method==='OPTIONS')return new Response('',{headers:cors});if(req.method!=='POST')return reply({error:'POST required'},405);
+serveWithCors(async req=>{
+ if(req.method==='OPTIONS')return new Response('');if(req.method!=='POST')return reply({error:'POST required'},405);
  const base=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),anon=Deno.env.get('SUPABASE_ANON_KEY');
  const shop=Deno.env.get('YOOKASSA_SHOP_ID'),secret=Deno.env.get('YOOKASSA_SECRET_KEY'),mode=Deno.env.get('YOOKASSA_MODE'),enabled=Deno.env.get('HOCHU_BILLING_ENABLED')==='true',app=Deno.env.get('HOCHU_APP_URL'),webhookToken=Deno.env.get('YOOKASSA_WEBHOOK_TOKEN');
  const vat=Number(Deno.env.get('YOOKASSA_VAT_CODE')),taxString=Deno.env.get('YOOKASSA_TAX_SYSTEM_CODE'),tax=taxString?Number(taxString):null;
  let appUrl=null;try{appUrl=new URL(app||'');if(appUrl.protocol!=='https:'||appUrl.username||appUrl.password)appUrl=null}catch{}
- const configured=!!(base&&service&&anon&&shop&&secret&&['test','live'].includes(mode||'')&&appUrl&&webhookToken&&webhookToken.length>=32&&Number.isInteger(vat)&&vat>=1&&vat<=12&&(!taxString||(tax!==null&&Number.isInteger(tax)&&tax>=1&&tax<=6)));
+ // 164.3.86 (п. 220): коды НДС и системы налогообложения владелец задаёт явно — без них оплата не включается. На УСН «доходы» без НДС: YOOKASSA_TAX_SYSTEM_CODE=2, YOOKASSA_VAT_CODE=1.
+ const configured=!!(base&&service&&anon&&shop&&secret&&['test','live'].includes(mode||'')&&appUrl&&webhookToken&&webhookToken.length>=32&&Number.isInteger(vat)&&vat>=1&&vat<=12&&tax!==null&&Number.isInteger(tax)&&tax>=1&&tax<=6);
  try{
   const raw=await req.text();if(raw.length>16000)return reply({error:'Request too large'},413);const b=JSON.parse(raw||'{}');
   const provider=async(path,method='GET',body,key)=>{const r=await fetch(providerUrl+path,{method,headers:{authorization:'Basic '+btoa(shop+':'+secret),'Content-Type':'application/json',...(key?{'Idempotence-Key':key}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(20000)});if(!r.ok){const e=Error('provider_request_failed');e.providerStatus=r.status;throw e}return r.json()};
@@ -58,4 +60,4 @@ Deno.serve(async req=>{
   }
   return reply({...(await sync(payment,prepared.id)),method});
  }catch(e){console.error('hochu-payments-v35',e instanceof Error?e.message:'error');return reply({error:'Не удалось подтвердить платёж. Не создавайте повторный заказ: обновите его статус или обратитесь в поддержку.'},502)}
-});
+},{'Cache-Control':'no-store'});

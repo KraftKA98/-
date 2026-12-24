@@ -66,7 +66,7 @@ async function screens(browser, tag, viewport, ids, people) {
   /* Гость: главная */
   const g = await S.openBrowser(browser, { origin: ORIGIN, desktop, context: ctxOpts });
   const gp = await g.open('');
-  await gp.waitForTimeout(1500);
+  await S.settle(gp, 1500);
   await report(gp, 'главная (гость)'); await shot(gp, 'home-guest');
   const head = await gp.evaluate(() => { const h = document.querySelector('header'); return { text: h?.innerText.replace(/\s+/g, ' ').trim() || '', tagShown: [...document.querySelectorAll('header .tag')].some(x => x.getClientRects().length && /v\d+\./.test(x.textContent)), label: document.querySelector('header .brand')?.getAttribute('aria-label') || '', html: /v\d+\.\d+\.\d+/.test(h?.innerHTML || '') }; });
   check(`${T}: в шапке нет номера версии`, !/v?\d+\.\d+\.\d+/.test(head.text) && !head.tagShown && !head.html, head);
@@ -88,45 +88,45 @@ async function screens(browser, tag, viewport, ids, people) {
   const st = await S.openBrowser(browser, { origin: ORIGIN, desktop, startAs: people.buyer, context: ctxOpts });
   const page = await st.open('');
   await page.evaluate(async () => { try { await refreshAll(); } catch {} });
-  await page.waitForTimeout(1200);
+  await S.settle(page, 1200);
   await report(page, 'главная (вошёл)'); await shot(page, 'home-user');
 
   await page.evaluate(() => navigate('catalog'));
   await page.waitForFunction(() => !!document.querySelector('#catalog .wcard-v152, #catalog .card, #catalog .empty'), null, { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(900);
+  await S.settle(page, 900);
   await report(page, 'каталог'); await shot(page, 'catalog');
 
   await page.evaluate(() => navigate('profile'));
-  await page.waitForFunction(() => document.querySelectorAll('#profileContent .actions153 > .btn').length >= 6, null, { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(800);
+  await page.waitForFunction(() => document.querySelectorAll('#profileContent .actions153 > .btn').length >= 5, null, { timeout: 15000 }).catch(() => {});
+  await S.settle(page, 800);
   await report(page, 'профиль'); await shot(page, 'profile');
   const tiles = await emojiIn(page, '#profileContent .actions153 > .btn, #profileContent h2, #profileContent h3');
   check(`${T}: плитки и заголовки профиля без эмодзи`, tiles.length === 0, tiles);
 
-  await page.evaluate(() => openProfileSettingsV36()); await page.waitForTimeout(1200);
+  await page.evaluate(() => openProfileSettingsV36()); await S.settle(page, 1200);
   await report(page, 'настройки', '#modal'); await shot(page, 'settings');
   const about = await page.evaluate(() => ({ note: document.querySelector('#modal .version-v56')?.textContent.trim() || '', about: !!document.querySelector('#modal [data-about-v156]') }));
   check(`${T}: версия показана в настройках («О приложении»): ГИММИ · версия ${RELEASE}`, about.about && about.note === 'ГИММИ · версия ' + RELEASE, about);
   const settingsEmoji = await emojiIn(page, '#modal .btn, #modal h2, #modal h3');
   check(`${T}: кнопки и заголовки настроек без эмодзи`, settingsEmoji.length === 0, settingsEmoji);
-  await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
 
-  await page.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, ids.other); await page.waitForTimeout(2200);
+  await page.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, ids.other); await S.settle(page, 2200);
   await report(page, 'карточка желания', '.overlay.show .modal'); await shot(page, 'wish');
-  await page.evaluate(() => closeModal()); await page.waitForTimeout(300);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
   check(`${T}: нет ошибок на странице (вошёл)`, !st.pageErrors.length, st.pageErrors);
   await st.ctx.close();
 
   /* CONTROL */
   const m = await S.openBrowser(browser, { origin: ORIGIN, desktop, startAs: people.mod, context: ctxOpts });
   const mp = await m.open('');
-  await mp.evaluate(async () => { try { await refreshAll(); } catch {} navigate('admin'); }); await mp.waitForTimeout(2200);
+  await mp.evaluate(async () => { try { await refreshAll(); } catch {} navigate('admin'); }); await S.settle(mp, 2200);
   await report(mp, 'панель модерации'); await shot(mp, 'moderation');
   await mp.waitForFunction(() => typeof isOwner !== 'undefined' && isOwner, null, { timeout: 15000 }).catch(() => {});
   await mp.evaluate(() => navigate('owner'));
   await mp.waitForSelector('.control154', { timeout: 15000 }).catch(() => {});
   const ver = await mp.waitForFunction(v => document.querySelector('[data-release154]')?.textContent.includes(v), RELEASE, { timeout: 10000 }).then(() => true).catch(() => false);
-  await mp.waitForTimeout(600);
+  await S.settle(mp, 600);
   await report(mp, 'CONTROL'); await shot(mp, 'control');
   check(`${T}: CONTROL — версия сайта ${RELEASE} доступна администратору`, ver);
   check(`${T}: нет ошибок на странице (CONTROL)`, !m.pageErrors.length, m.pageErrors);

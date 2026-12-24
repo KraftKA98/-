@@ -49,32 +49,27 @@
 
   /* Регистрация с подтверждением почты: объясняем, как вернуться. */
   let actedHere = /[#&]access_token=/.test(location.hash);
-  const authSubmitBase = authSubmit;
-  authSubmit = async function (event) {
-    const signup = event?.submitter?.value === 'signup';
-    const email = signup ? String(new FormData(event.target).get('email') || '') : '';
-    if (!signup) actedHere = true;
-    const result = await authSubmitBase.apply(this, arguments);
-    if (signup && signedIn()) actedHere = true;
+  gimmiCore.hooks.on('auth:submit', ({ signup }) => { if (!signup) actedHere = true; }, { order: 106, module: 'offer-return-v115' });
+  gimmiCore.hooks.on('auth:done', async ({ email, waitingMail }) => {
+    if (signedIn()) actedHere = true;
     const saved = read();
-    if (signup && saved && !signedIn()) {
+    if (waitingMail && saved && !signedIn()) {
       write({ ...saved, wait: await emailMark(email), at: Date.now() });
       if (!overlayOpen()) modal({
         title: 'Подтверди почту',
         body: `<p>Мы отправили письмо со ссылкой для подтверждения.</p>
 <p>Открой ссылку из письма <strong>на этом же устройстве и в этом же браузере</strong> — вернём тебя в карточку желания, чтобы ты мог предложить свой вариант.</p>
 <p class="small muted">На другом устройстве карточку нужно будет открыть заново по той же ссылке.</p>
-<button class="btn block" type="button" onclick="closeModal()">Понятно</button>`
+<button class="btn block" type="button" data-on-click="closeModal()">Понятно</button>`
       });
     }
-    return result;
-  };
+  }, { order: 106, module: 'offer-return-v115' });
 
   function gone() {
     modal({
       title: 'Желание недоступно',
       body: `<p>Это желание закрыто, скрыто или удалено — предложить вариант по нему уже нельзя.</p>
-<button class="btn block" type="button" data-main-action-v51 onclick="closeModal();navigate('catalog')">Смотреть другие желания</button>`
+<button class="btn block" type="button" data-main-action-v51 data-on-click="closeModal();navigate('catalog')">Смотреть другие желания</button>`
     });
   }
   window.gimiWishGoneV115 = gone;
@@ -92,7 +87,7 @@
     /* Черновик своего желания и «Хочу такое же» открываются первыми; карточка — после них. */
     /* Если открыто несколько вкладок, карточку возвращает та, где человек вошёл (форма входа или ссылка из письма); остальные ждут пару секунд. */
     if ((!actedHere && tries < 6) || document.visibilityState === 'hidden') return again();
-    if (overlayOpen() || waiting('gimi_first_wish_v113') || waiting('gimi_same_return_v108') || (!ready && tries < 16)) return again();
+    if (overlayOpen() || gimmiDrafts.returning || waiting('gimi_same_return_v108') || (!ready && tries < 16)) return again();
     let wish = requests.find(item => item.id === saved.id);
     if (!wish && typeof db !== 'undefined' && db) {
       try { const { data } = await db.from('requests').select('*').eq('id', saved.id).maybeSingle(); if (data && !data.is_hidden) { requests.push(data); wish = data; } } catch { /* сообщение ниже */ }

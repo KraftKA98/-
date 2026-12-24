@@ -48,7 +48,7 @@
       bar.querySelector('button[type="submit"]')?.before(b);
     }
     if (document.querySelector('[data-wv-bar],[data-wv-form]')) preloadSoon();
-    const form = document.querySelector('#modal form[onsubmit*="createRequest"]');
+    const form = document.querySelector('#modal form[data-on-submit*="createRequest"]');
     if (form && !form.querySelector('[data-wv-form]') && !(typeof requestEditorState !== 'undefined' && requestEditorState?.editing)) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'wv-formmic-v151'; b.dataset.wvForm = '';

@@ -3,7 +3,7 @@
 // Запуск: bash supabase/tests/reset_local_db.sh && node supabase/tests/meet_v102_test.mjs
 import { execFile, execFileSync } from 'node:child_process';
 
-const env = { ...process.env, PGHOST: process.env.PGHOST || '127.0.0.1', PGPORT: process.env.PGPORT || '54329', PGUSER: process.env.PGUSER || 'postgres', PGDATABASE: process.env.PGDATABASE || 'gimi_test' };
+const env = { ...process.env, PGHOST: process.env.PGHOST || '127.0.0.1', PGPORT: process.env.PGPORT || '54329', PGUSER: process.env.PGUSER || 'postgres', PGDATABASE: process.env.STAND_DB || process.env.PGDATABASE || 'gimi_test' };
 const q = text => "'" + String(text).replace(/'/g, "''") + "'";
 const psql = sql => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const admin = psql;
@@ -38,12 +38,13 @@ function join(uid, id) { const held = act(uid, 'pay_start', { id }); if (held.re
 let passed = 0, failed = 0;
 function check(name, ok, detail = '') { if (ok) { passed += 1; console.log('  ok  ' + name); } else { failed += 1; console.log('FAIL  ' + name + (detail !== '' ? ' — ' + JSON.stringify(detail).slice(0, 500) : '')); } }
 
-admin(`truncate gimi_meet_private.consents, gimi_meet_private.age_blocks; update gimi_meet_private.config set value = '${RULES}' where key = 'rules_version'`);
-admin('truncate gimi_meet_private.payments, gimi_meet_private.provider_events; truncate gimi_meet_private.meets cascade; truncate public.notifications; delete from auth.users;');
-admin(`update gimi_meet_private.config set value = 'test' where key = 'pay_mode'`);
+admin(`truncate gimi_meet_private.consents, gimi_meet_private.age_blocks; insert into gimi_meet_private.config (key, value) values ('rules_version', '${RULES}') on conflict (key) do update set value = excluded.value`);
+admin('truncate gimi_meet_private.payments, gimi_meet_private.provider_events; truncate gimi_meet_private.meets cascade; delete from public.notifications; delete from auth.users;');
+admin(`insert into gimi_meet_private.config (key, value) values ('pay_mode', 'test') on conflict (key) do update set value = excluded.value`);
+admin(`grant execute on function public.gimi_meet_test_pay_v102(text, uuid) to authenticated`); // на рабочей базе право отозвано (164.2), стенд выдаёт его сам
 const people = {};
 for (const name of ['author', 'org', 'p1', 'p2', 'p3', 'p4', 'p5', 'outsider']) {
-  people[name] = admin(`with u as (insert into auth.users (email) values (${q(name + '@test.local')}) returning id) insert into public.profiles (id, display_name, phone) select id, ${q('Тест ' + name)}, '+79990000000' from u returning id`).split('\n')[0];
+  people[name] = admin(`with u as (insert into auth.users (email) values (${q(name + '@test.local')}) returning id) insert into public.profiles (id, display_name, city) select id, ${q('Тест ' + name)}, 'Екатеринбург' from u returning id`).split('\n')[0];
 }
 const { author, org, p1, p2, p3, p4, p5, outsider } = people;
 const soon = hours => new Date(Date.now() + hours * 3600e3).toISOString();
@@ -190,7 +191,7 @@ admin(`update gimi_meet_private.config set value = 'off' where key = 'pay_mode'`
 const offMeet = newMeet('Оплата выключена', 2, outsider); act(outsider, 'propose', terms(offMeet.id, 500));
 check('оплата выключена: место не выдаётся, платёж не создаётся', /пока не подключена/.test(act(p1, 'pay_start', { id: offMeet.id }).error || '') && count('payments', `meet_id = ${q(offMeet.id)}`) === 0 && get(null, offMeet.id).pay_mode === 'off');
 check('тестовый провайдер при выключенной оплате не работает', /выключена/.test(run(p1, `select public.gimi_meet_test_pay_v102('succeed', ${q(p1pay)}::uuid)`, false)));
-admin(`update gimi_meet_private.config set value = 'test' where key = 'pay_mode'`);
+admin(`insert into gimi_meet_private.config (key, value) values ('pay_mode', 'test') on conflict (key) do update set value = excluded.value`);
 check('фильтры ленты и «Мои» работают', feed(null, `'екатеринбург', 'football'`).length > 0 && feed(null, `'Москва'`).length === 0 && feed(p2, `null, null, 'mine'`).some(item => item.id === id) && !feed(outsider, `null, null, 'mine'`).some(item => item.id === id));
 check('ни один платёж не оказался в двух действующих статусах сразу', admin(`select count(*) from (select meet_id, user_id from gimi_meet_private.payments where status in ('pending', 'paid') group by 1, 2 having count(*) > 1) x`) === '0');
 check('подтверждённых мест нигде не больше, чем нужно', admin(`select count(*) from gimi_meet_private.meets m where (select count(*) from gimi_meet_private.confirmations c where c.meet_id = m.id and c.state = 'confirmed' and c.terms_version = m.terms_version) > m.needed`) === '0');
@@ -224,7 +225,7 @@ check('фильтр «Книжный клуб» не показывает кар
 act(outsider, 'propose', terms(club.id, 600));
 const before = count('consents', '1=1');
 check('без подтверждения возраста место не выдаётся', /исполнилось 18 лет/.test(act(p3, 'pay_start', { id: club.id, bare: true }).error || '') && /исполнилось 18 лет/.test(act(p3, 'pay_start', { id: club.id, rules: true, rules_version: RULES, adult: false }).error || ''));
-check('без принятия правил место не выдаётся', /Примите правила участия/.test(act(p3, 'pay_start', { id: club.id, adult: true, rules: false, rules_version: RULES }).error || ''));
+check('без принятия правил место не выдаётся', /Прими правила участия/.test(act(p3, 'pay_start', { id: club.id, adult: true, rules: false, rules_version: RULES }).error || ''));
 check('со старой версией правил место не выдаётся', /обновились/.test(act(p3, 'pay_start', { id: club.id, adult: true, rules: true, rules_version: '2020-01-01' }).error || ''));
 check('резерв тоже требует оба подтверждения', /исполнилось 18 лет/.test(act(p3, 'reserve', { id: club.id, bare: true }).error || ''));
 check('отказы ничего не записали: ни платежа, ни согласия', count('payments', `meet_id = ${q(club.id)}`) === 0 && count('consents', '1=1') === before);

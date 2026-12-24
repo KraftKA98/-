@@ -51,7 +51,7 @@ async function open(browser, who, size, opts = {}) {
 const noScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 const openWish = async (page, wish, wait = 2600) => { await page.evaluate(w => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(w); }, wish); await page.waitForTimeout(wait); };
 const text = (page, sel) => page.evaluate(s => document.querySelector(s)?.innerText.replace(/ /g, ' ') || '', sel);
-const shot = async (page, name, sel) => { if (!SHOTS) return; const el = sel ? page.locator(sel).first() : null; if (el && await el.count()) { await el.scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(250); } await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const shot = async (page, name, sel) => { if (!SHOTS) return; const el = sel ? page.locator(sel).first() : null; if (el && await el.count()) { await el.scrollIntoViewIfNeeded().catch(() => {}); await S.settle(page, 1500, 100); } await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 /* AUD-064: один и тот же снимок у двух продавцов. Сам файл кладём в хранилище стенда напрямую (проверка фото v147 на стенде
    не подключена), отпечаток считает браузер тем же кодом, что вызывается после загрузки (gimmiMarketV156.hashPhoto). */
 const uploadPhoto = (page, file, owner) => { admin(`insert into storage.objects (id, bucket_id, name, owner) values (gen_random_uuid(), 'hochu-offer-images', ${q(file)}, ${q(owner)}) on conflict do nothing`); return page.evaluate(async p => {
@@ -90,13 +90,13 @@ async function userScreens(browser, size) {
     check(tag, 'карточка оценки помещается в экран', await noScroll(p) && await p.evaluate(() => { const r = document.querySelector('.v156-nps').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
     await shot(p, `${size.key}-nps`);
     if (size.desktop) {
-      await p.click('.v156-nps [data-nps-later]'); await p.waitForTimeout(900);
+      await p.click('.v156-nps [data-nps-later]'); await S.settle(p, 900);
       check(tag, '«Не сейчас» закрывает и записывает отказ', !(await p.locator('.v156-nps').count()) && one(`select coalesce(score::text, 'null') from gimmi_v156_private.nps where user_id = ${q(d.buyer.id)}`) === 'null');
     } else {
       check(tag, '«Отправить» недоступна до выбора оценки', await p.locator('.v156-nps [data-nps-send]').isDisabled());
       await p.click('.v156-nps [data-nps-score="9"]');
       await p.fill('.v156-nps [data-nps-text]', 'Добавьте фильтр по району');
-      await p.click('.v156-nps [data-nps-send]'); await p.waitForTimeout(900);
+      await p.click('.v156-nps [data-nps-send]'); await S.settle(p, 900);
       check(tag, 'оценка 9 и комментарий сохранены', !(await p.locator('.v156-nps').count()) && one(`select score || '|' || comment from gimmi_v156_private.nps where user_id = ${q(d.buyer.id)}`) === '9|Добавьте фильтр по району');
     }
   }
@@ -110,7 +110,7 @@ async function userScreens(browser, size) {
   check(tag, 'карточка желания без горизонтальной прокрутки', await noScroll(p));
   await shot(p, `${size.key}-choice`, choice);
   if (await p.locator(`${choice} [data-choice-reason="cheaper"]`).count()) {
-    await p.click(`${choice} [data-choice-reason="cheaper"]`); await p.waitForTimeout(900);
+    await p.click(`${choice} [data-choice-reason="cheaper"]`); await S.settle(p, 900);
     check(tag, 'причина «Дешевле» сохранена одним нажатием', one(`select reason from gimmi_v156_private.choice_reasons where request_id = ${q(d.chosen)}`) === 'cheaper');
     check(tag, 'после выбора показана причина', (await text(p, choice)).includes('Дешевле'));
   }
@@ -120,10 +120,10 @@ async function userScreens(browser, size) {
   check(tag, 'блок «Пока нет предложений» с тремя действиями', (await text(p, box)).includes('Пока нет предложений') && await p.locator(`${box} [data-nudge-act]`).count() === 3, await text(p, '#modal'));
   await shot(p, `${size.key}-nudge`, box);
   if (await p.locator(`${box} [data-nudge-act="call"]`).count()) {
-    await p.click(`${box} [data-nudge-act="call"]`); await p.waitForTimeout(1200);
+    await p.click(`${box} [data-nudge-act="call"]`); await S.settle(p, 1200);
     check(tag, '«Позвать продавцов» уведомляет подписчиков категории', Number(one(`select count(*) from public.notifications where recipient_id = ${q(d.sub.id)} and request_id = ${q(d.empty)}`)) === 1);
     check(tag, 'повторно позвать нельзя', await p.locator(`${box} [data-nudge-act="call"]`).isDisabled() && one(`select called_at is not null from gimmi_v156_private.nudges where request_id = ${q(d.empty)}`) === 't');
-    await p.click(`${box} [data-nudge-act="budget"]`); await p.waitForTimeout(1200);
+    await p.click(`${box} [data-nudge-act="budget"]`); await S.settle(p, 1200);
     check(tag, '«Поднять бюджет» открывает редактор желания', await p.locator('#modal form [name="budget"]').count() === 1);
   }
   const markup = await p.evaluate(w => notificationActionMarkup({ id: 'n1', title: 'Пока нет предложений', request_id: w, offer_id: null }), d.empty);
@@ -139,7 +139,7 @@ async function userScreens(browser, size) {
   check(tag, 'итог без имени и цены конкурента', !res.includes('8900') && !res.includes('8 900') && !res.includes('v156s'));
   await shot(po, `${size.key}-seller-result`, '#modal [data-choice-v156]');
   d.photoA = `${d.s2.id}/${d.o2}/v156-a.png`;
-  const upA = await uploadPhoto(po, d.photoA, d.s2.id); await po.waitForTimeout(2500);
+  const upA = await uploadPhoto(po, d.photoA, d.s2.id); await S.settle(po, 2500);
   check(tag, 'фото предложения загружено, отпечаток сохранён', upA === 'ok' && hashed(d.photoA), upA);
   check(tag, 'нет ошибок (продавец)', !errsOf(o).length && !ownErr(o.st).length, [errsOf(o), ownErr(o.st)]);
   await o.st.ctx.close();
@@ -154,7 +154,7 @@ async function userScreens(browser, size) {
   await shot(ps, `${size.key}-badges`, '#modal [data-buyer-badges-v156]');
   check(tag, 'давний аккаунт не получает источник нового визита', Number(one(`select count(*) from gimmi_v156_private.user_sources where user_id in (${q(d.s1.id)}, ${q(d.s2.id)})`)) === 0);
   d.photoB = `${d.s1.id}/${d.o1}/v156-b.png`;
-  const upB = await uploadPhoto(ps, d.photoB, d.s1.id); await ps.waitForTimeout(2500);
+  const upB = await uploadPhoto(ps, d.photoB, d.s1.id); await S.settle(ps, 2500);
   check(tag, 'то же фото у другого продавца помечено для модерации', upB === 'ok' && hashed(d.photoB)
     && one(`select count(*) from gimmi_v156_private.photo_flags where path = ${q(d.photoB)} and match_path = ${q(d.photoA)} and status = 'new'`) === '1', upB);
   check(tag, 'загрузка не заблокирована и продавцу пометка не показана', !(await text(ps, 'body')).includes('копи'));
@@ -169,15 +169,15 @@ async function control(browser, size, people, d) {
   const o = await open(browser, people.owner, size), p = o.page;
   await p.evaluate(() => navigate('admin'));
   await p.waitForSelector('#adminContent', { timeout: 15000 });
-  await p.waitForTimeout(800);
+  await S.settle(p, 800);
   const tab = p.locator('#adminContent button', { hasText: 'Метрики и система' }).first();
   check(tag, 'у владельца есть вкладка «Метрики и система»', await tab.count() === 1);
   await tab.click();
   await p.waitForSelector('#adminControlV156 [data-c156-tab]', { timeout: 15000 });
   // 157.9: + «Без предложений», «Продавцы», «Удержание» (CL2-ADM-02, ADM-05).
-  check(tag, 'одиннадцать разделов (158: «Рынок», AUDIT-110)', await p.locator('#adminControlV156 [data-c156-tab]').count() === 11);
+  check(tag, 'двенадцать разделов (158: «Рынок», AUDIT-110; 164.3.76: «Рост») и «Доход и затраты» только владельцу (164.3.13)', await p.evaluate(() => document.querySelectorAll('#adminControlV156 .c156-tabs [data-c156-tab]').length === (isOwner ? 13 : 12) && !!document.querySelector('#adminControlV156 [data-c156-tab=market]') && !!document.querySelector('#adminControlV156 [data-c156-tab=growth]') && !!document.querySelector('#adminControlV156 [data-c156-tab=money]') === !!isOwner));
   const wait = sel => p.waitForSelector(sel, { timeout: 12000 }).then(() => true).catch(() => false);
-  const go = async k => { await p.click(`#adminControlV156 [data-c156-tab="${k}"]`); await p.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const go = async k => { await p.click(`#adminControlV156 [data-c156-tab="${k}"]`); await p.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {}); await S.settle(p, 1500, 100); };
   await go('funnel');
   check(tag, 'воронка: этапы и когорты', (await text(p, '#adminControlV156')).includes('Воронка за период') && (await text(p, '#adminControlV156')).includes('Недельные когорты'));
   check(tag, 'воронка без горизонтальной прокрутки', await noScroll(p));
@@ -193,18 +193,19 @@ async function control(browser, size, people, d) {
   check(tag, 'совпадения фото: пара снимков и расстояние', await flagCard.count() === 1 && /Отличие: \d+ из 64/.test(await flagCard.innerText()) && await flagCard.locator('img').count() === 2);
   await shot(p, `${size.key}-control-photos`, `#adminControlV156 [data-c156-flag="${flagId}"]`);
   if (await flagCard.count()) {
-    await flagCard.locator('[data-c156-act="review"][data-status="ok"]').click(); await p.waitForTimeout(900);
+    await flagCard.locator('[data-c156-act="review"][data-status="ok"]').click(); await S.settle(p, 900);
     check(tag, '«Не копия» сохраняет решение и пишет журнал модерации', one(`select status || '|' || (reviewed_by = ${q(people.owner.id)}) from gimmi_v156_private.photo_flags where id = ${flagId}`) === 'ok|true'
       && Number(one(`select count(*) from public.hochu_admin_audit_v16 where action = 'photo_copy_review_v156' and admin_id = ${q(people.owner.id)}`)) >= 1);
   }
   await go('health');
   const h = await text(p, '#adminControlV156');
-  check(tag, 'здоровье: лимиты с пометкой о бесплатном тарифе', h.includes('Лимиты бесплатного тарифа, проверьте свой тариф') && h.includes('База данных') && h.includes('10 крупнейших таблиц'));
+  check(tag, 'здоровье: лимиты с пометкой о бесплатном тарифе', h.includes('Лимиты бесплатного тарифа, проверь свой тариф') && h.includes('База данных') && h.includes('10 крупнейших таблиц'));
   check(tag, 'здоровье: задания по расписанию и ошибки приложения', h.includes('Задания по расписанию') && h.includes('Ошибки в приложении'));
   check(tag, 'здоровье без горизонтальной прокрутки', await noScroll(p));
   await shot(p, `${size.key}-control-health`);
   await go('flags');
-  check(tag, 'переключатели: 8 функций с кнопками у владельца (вместе с admin_mfa_required)', await p.locator('#adminControlV156 [data-c156-act="flag"]').count() === 8);
+  // Шесть функций ждут новой редакции документов (moderate_items, seller_pro_sale, match_feed, match_meaning, messenger_notify, photo_draft): вместо кнопки — пояснение.
+  check(tag, 'переключатели: 9 функций с кнопками у владельца, 6 ждут новой редакции', await p.locator('#adminControlV156 [data-c156-act="flag"]').count() === 9 && (await text(p, '#adminControlV156')).split('Включить можно после новой редакции документов').length === 7);
   check(tag, 'защита входа команды: сводка и «Выйти на всех устройствах»', (await text(p, '#adminControlV156')).includes('Защита входа команды') && await p.locator('#adminControlV156 [data-c156-act="signout-all"]').count() === 1);
   const flagBtn = p.locator('#adminControlV156 [data-c156-act="flag"][data-id="buyer_badges"]');
   await flagBtn.click();
@@ -262,11 +263,11 @@ async function control(browser, size, people, d) {
 async function plainUser(browser, people) {
   const tag = 'обычный пользователь';
   const u = await open(browser, people.plain, SIZES[0]), pu = u.page;
-  await pu.evaluate(() => navigate('admin')); await pu.waitForTimeout(800);
+  await pu.evaluate(() => navigate('admin')); await S.settle(pu, 800);
   check(tag, 'вкладки CONTROL нет', !(await pu.locator('#adminControlV156').count()));
   const codes = await pu.evaluate(async () => {
     const out = [];
-    for (const [fn, args] of [['gimmi_control_v156', { p_action: 'health', p_data: {} }], ['gimmi_admin_users_v156', { p_action: 'search', p_data: { q: 'Тест' } }], ['gimmi_flags_admin_v156', { p_action: 'list', p_data: {} }], ['gimmi_control_v156', { p_action: 'funnel', p_data: {} }]]) {
+    for (const [fn, args] of [['gimmi_control', { p_action: 'health', p_data: {} }], ['gimmi_admin_users_v156', { p_action: 'search', p_data: { q: 'Тест' } }], ['gimmi_flags_admin_v156', { p_action: 'list', p_data: {} }], ['gimmi_control', { p_action: 'funnel', p_data: {} }]]) {
       const r = await db.rpc(fn, args); out.push(r.error ? r.error.code : 'данные');
     }
     return out;
@@ -280,7 +281,7 @@ async function main() {
   const n = Date.now() % 1e7;
   const people = { owner: S.addUser('v156o' + n, { moderator: true }), moder: S.addUser('v156a' + n, { moderator: true }), plain: S.addUser('v156u' + n) };
   admin(`insert into public.hochu_owners (user_id) values (${q(people.owner.id)}) on conflict do nothing`);
-  admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required')`); // CL2-SEC-01: обязательный второй фактор не включаем
+  admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required' and not needs_edition)`); // CL2-SEC-01: обязательный второй фактор не включаем
   const server = await S.serve(PORT, BASE), browser = await chromium.launch();
   try {
     for (const size of SIZES) {
@@ -290,7 +291,7 @@ async function main() {
     await plainUser(browser, people);
   } finally {
     await browser.close(); server.close();
-    admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required')`); // CL2-SEC-01: обязательный второй фактор не включаем
+    admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required' and not needs_edition)`); // CL2-SEC-01: обязательный второй фактор не включаем
     admin(`delete from public.hochu_owners where user_id = ${q(people.owner.id)}; delete from public.hochu_admins where user_id in (${q(people.owner.id)}, ${q(people.moder.id)})`);
   }
   console.log(`\nИтого: ${passed} ok, ${failed} ошибок`);

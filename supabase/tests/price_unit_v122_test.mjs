@@ -7,6 +7,11 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+// Аудит, п. 099: модуль берёт склонение из ядра (gimmiCore.pluralWord) — загружаем ядро так же, как страница.
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+globalThis.window ??= globalThis;
+vm.runInThisContext(readFileSync(path.join(ROOT, 'core-helpers-v156.js'), 'utf8'));
 const U = createRequire(import.meta.url)(path.join(ROOT, 'price-unit-v122.js'));
 const DB = process.env.STAND_DB || 'gimi_v122b';
 const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: DB };
@@ -80,18 +85,18 @@ const [buyer, buyer2, s1, s2, s3, s4, stranger, owner, staff] = ['buyer', 'buyer
   bad('нулевая цена за единицу — отклонено', 1, ['Единица цены: за штуку', 'Цена за единицу, ₽: 0', 'Количество единиц: 3'], /больше нуля/);
   bad('три знака копеек — отклонено', 4501.5, ['Единица цены: за штуку', 'Цена за единицу, ₽: 1500.505', 'Количество единиц: 3'], /копейки — не больше двух знаков/);
   bad('цена за единицу не число — отклонено', 4500, ['Единица цены: за штуку', 'Цена за единицу, ₽: полторы тысячи', 'Количество единиц: 3'], /число, копейки/);
-  bad('пустая цена за единицу — отклонено', 4500, ['Единица цены: за штуку', 'Цена за единицу, ₽:', 'Количество единиц: 3'], /Укажите цену за единицу/);
+  bad('пустая цена за единицу — отклонено', 4500, ['Единица цены: за штуку', 'Цена за единицу, ₽:', 'Количество единиц: 3'], /Укажи цену за единицу/);
   bad('нет строки количества — отклонено', 4500, ['Единица цены: за штуку', 'Цена за единицу, ₽: 1500'], /Количество единиц — целое число/);
   bad('дробное количество — отклонено', 4500, ['Единица цены: за штуку', 'Цена за единицу, ₽: 1500', 'Количество единиц: 3.0'], /целое число/);
   bad('неизвестная единица — отклонено', 4500, ['Единица цены: за неделю'], /за штуку, за комплект, за час или за всю работу/);
   bad('единица указана дважды — отклонено', 4500, ['Единица цены: за всю работу', 'Единица цены: за час', 'Цена за единицу, ₽: 4500'], /указано дважды/);
-  bad('цена за единицу без единицы — отклонено', 4500, ['Цена за единицу, ₽: 1500', 'Количество единиц: 3'], /Укажите единицу цены/);
+  bad('цена за единицу без единицы — отклонено', 4500, ['Цена за единицу, ₽: 1500', 'Количество единиц: 3'], /Укажи единицу цены/);
   bad('комплект без состава — отклонено', 1800, ['Единица цены: за комплект', 'Цена за единицу, ₽: 900', 'Количество единиц: 2'], /состав комплекта/);
   bad('час: сумма не равна ставке, пока часы не согласованы — отклонено', 5000, ['Единица цены: за час', 'Цена за единицу, ₽: 1200'], /сумма предложения равна ставке/, W1);
   bad('час: шаг часов 0,25 — отклонено', 300, ['Единица цены: за час', 'Цена за единицу, ₽: 1200', 'Согласовано часов: 0.25'], /с шагом 0,5/, W1);
   bad('час: ставка × часы не сходится с суммой — отклонено', 2999, ['Единица цены: за час', 'Цена за единицу, ₽: 1200', 'Согласовано часов: 2.5'], /Стоимость не сходится/, W1);
   bad('вся работа с ценой за единицу — отклонено', 5000, ['Единица цены: за всю работу', 'Цена за единицу, ₽: 5000'], /только общая сумма/, W1);
-  bad('стоимость услуг без описания услуг — отклонено', 5000, ['Единица цены: за всю работу', 'Стоимость дополнительных услуг, ₽: 100'], /Опишите дополнительные услуги/, W1);
+  bad('стоимость услуг без описания услуг — отклонено', 5000, ['Единица цены: за всю работу', 'Стоимость дополнительных услуг, ₽: 100'], /Опиши дополнительные услуги/, W1);
   bad('отрицательная стоимость услуг — отклонено', 5000, ['Единица цены: за всю работу', 'Дополнительные услуги: выезд', 'Стоимость дополнительных услуг, ₽: -5'], /от 0 до 1 000 000 000/, W1);
   check('ни одно отклонённое предложение не записано', admin(`select count(*) from public.offers where request_id in (${q(W3)}, ${q(W1)})`) === '0');
   const P1 = T(['Единица цены: за штуку', 'Цена за единицу, ₽: 1500.50', 'Количество единиц: 3', 'Получение товара: Доставка', 'Оплата доставки: По договорённости']);
@@ -138,7 +143,7 @@ const [buyer, buyer2, s1, s2, s3, s4, stranger, owner, staff] = ['buyer', 'buyer
 
   // ───────────────────────── 4. Выбор продавца ─────────────────────────
   section('4. Выбор продавца: версия условий, права, повторы');
-  check('гость не может вызвать функцию выбора', /permission denied|Войдите/.test(sel(null, 'terms', { offer_id: oPiece }).error || ''));
+  check('гость не может вызвать функцию выбора', /permission denied|Войди/.test(sel(null, 'terms', { offer_id: oPiece }).error || ''));
   check('посторонний не получает условия чужого предложения', /Предложение недоступно/.test(sel(stranger, 'terms', { offer_id: oPiece }).error || '') && /Предложение недоступно/.test(sel(stranger, 'select', { offer_id: oPiece, expected: {} }).error || ''));
   check('другой продавец того же желания не видит чужое предложение через функцию', /Предложение недоступно/.test(sel(s2, 'terms', { offer_id: oPiece }).error || ''));
   const st = sel(s1, 'terms', { offer_id: oPiece });
@@ -183,7 +188,7 @@ const [buyer, buyer2, s1, s2, s3, s4, stranger, owner, staff] = ['buyer', 'buyer
   const g0 = terms(buyer, 'get', { deal_id: L.deal });
   check('старая сделка: единица не определена, версия условий 1', g0.role === 'buyer' && g0.revision === 1 && g0.unit.declared === false && g0.price === '3000.00' && g0.pending === null && g0.can_propose === false && g0.can_decide === false, g0);
   check('продавец видит ту же сделку и может предложить уточнение', (g => g.role === 'seller' && g.can_propose === true)(terms(s4, 'get', { deal_id: L.deal })));
-  check('гость и посторонний условия сделки не получают', /permission denied|Войдите/.test(terms(null, 'get', { deal_id: L.deal }).error || '') && /Сделка недоступна/.test(terms(stranger, 'get', { deal_id: L.deal }).error || '') && /Сделка недоступна/.test(terms(stranger, 'get', { deal_id: 'нет' }).error || ''));
+  check('гость и посторонний условия сделки не получают', /permission denied|Войди/.test(terms(null, 'get', { deal_id: L.deal }).error || '') && /Сделка недоступна/.test(terms(stranger, 'get', { deal_id: L.deal }).error || '') && /Сделка недоступна/.test(terms(stranger, 'get', { deal_id: 'нет' }).error || ''));
   const prop = (who, t, extra = {}) => terms(who, 'propose', { deal_id: L.deal, revision: 1, key: uuid(), terms: t, ...extra });
   check('покупатель и посторонний предложить изменение не могут', /предлагает продавец/.test(prop(buyer, { unit: 'job', total: '2500' }).error || '') && /Сделка недоступна/.test(prop(stranger, { unit: 'job', total: '2500' }).error || ''));
   for (const [name, t, pattern] of [
@@ -191,7 +196,7 @@ const [buyer, buyer2, s1, s2, s3, s4, stranger, owner, staff] = ['buyer', 'buyer
     ['ставка текстом', { unit: 'hour', unit_price: 'тысяча' }, /число/], ['пустая сумма', { unit: 'job', total: '' }, /Сумма за всю работу/], ['отрицательная сумма', { unit: 'job', total: '-5' }, /Сумма за всю работу/],
     ['неизвестная единица', { unit: 'week', unit_price: '5' }, /за штуку, за комплект, за час или за всю работу/], ['комплект без состава', { unit: 'kit', unit_price: '5', count: '2' }, /состав комплекта/],
     ['дробное количество комплектов', { unit: 'kit', unit_price: '5', count: '1.5', kit: 'набор' }, /целое число/], ['шаг часов 0,25', { unit: 'hour', unit_price: '100', hours: '0.25' }, /с шагом 0,5/],
-    ['стоимость доставки текстом', { delivery: 'Доставка', shipping: 'fixed', shipping_cost: 'сто' }, /Стоимость доставки/], ['условия не объектом', 'x', /Проверьте условия/]
+    ['стоимость доставки текстом', { delivery: 'Доставка', shipping: 'fixed', shipping_cost: 'сто' }, /Стоимость доставки/], ['условия не объектом', 'x', /Проверь условия/]
   ]) check(`некорректное изменение — ${name} — отклонено`, pattern.test(prop(s4, t).error || ''), prop(s4, t));
   check('длинный комментарий отклонён', /Комментарий/.test(prop(s4, { unit: 'job', total: '2500' }, { comment: 'я'.repeat(301) }).error || ''));
   check('условия, совпадающие с действующими, не отправляются', /совпадают/.test(prop(s4, {}).error || ''));
@@ -208,7 +213,7 @@ const [buyer, buyer2, s1, s2, s3, s4, stranger, owner, staff] = ['buyer', 'buyer
   check('второе предложение, пока покупатель не ответил, отклоняется', /ещё не ответил/.test(prop(s4, { unit: 'job', total: '2500' }).error || ''));
   const gb = terms(buyer, 'get', { deal_id: L.deal });
   check('покупатель видит «было» и «стало» и может решить', gb.can_decide === true && gb.pending.old_price === '3000.00' && gb.pending.new_price === '2401.00' && gb.pending.mine === false && gb.pending.comment === 'Уточнили ставку и часы' && gb.pending.old_unit.declared === false, gb);
-  check('подтвердить условия, пока есть неотвеченное изменение, нельзя', /Сначала ответьте/.test(terms(buyer, 'agree', { deal_id: L.deal, revision: 1, flow_revision: frev(L.deal) }).error || '') && /Сначала ответьте/.test(terms(s4, 'agree', { deal_id: L.deal, revision: 1, flow_revision: frev(L.deal) }).error || ''));
+  check('подтвердить условия, пока есть неотвеченное изменение, нельзя', /Сначала ответь/.test(terms(buyer, 'agree', { deal_id: L.deal, revision: 1, flow_revision: frev(L.deal) }).error || '') && /Сначала ответь/.test(terms(s4, 'agree', { deal_id: L.deal, revision: 1, flow_revision: frev(L.deal) }).error || ''));
   check('продавец и посторонний принять изменение не могут', /может покупатель/.test(terms(s4, 'accept', { deal_id: L.deal, change_id: p1.change_id, revision: 1 }).error || '') && /Сделка недоступна/.test(terms(stranger, 'accept', { deal_id: L.deal, change_id: p1.change_id, revision: 1 }).error || ''));
   check('принятие с устаревшей версией или чужим номером изменения отклоняется', /изменились/.test(terms(buyer, 'accept', { deal_id: L.deal, change_id: p1.change_id, revision: 5 }).error || '') && /не найдено/.test(terms(buyer, 'accept', { deal_id: L.deal, change_id: uuid(), revision: 1 }).error || '') && /изменились/.test(terms(buyer, 'accept', { deal_id: L.deal, change_id: p1.change_id }).error || '') && dealRow(L.deal).price === '3000.00');
   const acc = await together([[buyer, termsSql('accept', { deal_id: L.deal, change_id: p1.change_id, revision: 1 })], [buyer, termsSql('accept', { deal_id: L.deal, change_id: p1.change_id, revision: 1 })]]);
@@ -264,7 +269,7 @@ const [buyer, buyer2, s1, s2, s3, s4, stranger, owner, staff] = ['buyer', 'buyer
   check('таблицы версии условий закрыты от прямого доступа', ['deal_terms', 'term_changes'].every(t => /permission denied/.test(run(buyer, `select to_jsonb(count(*)) from gimi_v122_private.${t}`).error || '') && /permission denied/.test(run(null, `select to_jsonb(count(*)) from gimi_v122_private.${t}`).error || '')));
   check('служебные функции закрыты от прямого вызова', /permission denied/.test(run(buyer, `select gimi_v122_private.deal_state(${q(L.deal)}, ${q(buyer)})`).error || '') && /permission denied/.test(run(buyer, `select gimi_v122_private.set_lines('x', '{}'::jsonb)`).error || ''));
   check('прямое изменение условий сделки участником закрыто', /permission denied|row-level security/.test(run(s4, `update public.deals set offer_price = 1 where id = ${q(L.deal)} returning to_jsonb(id)`).error || '') || dealRow(L.deal).price === '2401.00');
-  check('проверки при записи стоят только на предложениях и желаниях; совместные покупки не затронуты', admin(`select string_agg(tgrelid::regclass::text, ',' order by 1) from pg_trigger where tgname = 'b_price_unit_v122'`) === 'offers,requests' || admin(`select string_agg(tgrelid::regclass::text, ',' order by 1) from pg_trigger where tgname = 'b_price_unit_v122'`) === 'public.offers,public.requests', admin(`select string_agg(tgrelid::regclass::text, ',' order by 1) from pg_trigger where tgname = 'b_price_unit_v122'`));
+  check('проверки при записи стоят только на предложениях и желаниях; совместные покупки не затронуты', admin(`select string_agg(tgrelid::regclass::text, ',' order by tgrelid::regclass::text) from pg_trigger where tgname = 'b_price_unit_v122'`) === 'offers,requests' || admin(`select string_agg(tgrelid::regclass::text, ',' order by tgrelid::regclass::text) from pg_trigger where tgname = 'b_price_unit_v122'`) === 'public.offers,public.requests', admin(`select string_agg(tgrelid::regclass::text, ',' order by tgrelid::regclass::text) from pg_trigger where tgname = 'b_price_unit_v122'`));
   check('функции раздела: выполнение только для вошедших', admin(`select string_agg(p.proname || ':' || has_function_privilege('anon', p.oid, 'execute') || ':' || has_function_privilege('authenticated', p.oid, 'execute'), ',' order by 1) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('gimi_selection_v122', 'gimi_deal_terms_v122')`) === 'gimi_deal_terms_v122:false:true,gimi_selection_v122:false:true');
 
   section('9. Откат');

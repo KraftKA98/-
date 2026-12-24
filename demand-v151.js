@@ -30,7 +30,7 @@
   async function render() {
     skeleton();
     try { const m = await load(); if (isOpen()) m.render(document.getElementById('demandRootV151')); }
-    catch (e) { const root = document.getElementById('demandRootV151'); if (root && isOpen()) root.innerHTML = `<div class="empty"><p>${esc(e.message || 'Раздел не загрузился')}</p><button class="btn ghost" type="button" onclick="openDemandV151()">Повторить</button></div>`; }
+    catch (e) { const root = document.getElementById('demandRootV151'); if (root && isOpen()) root.innerHTML = `<div class="empty"><p>${esc(e.message || 'Раздел не загрузился')}</p><button class="btn ghost" type="button" data-on-click="openDemandV151()">Повторить</button></div>`; }
   }
   function sync() {
     if (isOpen()) {
@@ -105,7 +105,7 @@
       shortcuts.prepend(b);
     }
     // ГИММИ 156: дубль в сетке прячем и явным классом — WebKit не всегда пересчитывает правило :has()
-    // (profile-help-v154.css) после смены режима «Покупатель»/«Продавец».
+    // (late-v164.css) после смены режима «Покупатель»/«Продавец».
     if (shortcuts) {
       const tile = !!document.querySelector('#profileContent .actions153 [data-work="demand"]');
       shortcuts.querySelectorAll('[data-demand-open-v151]').forEach(x => x.classList.toggle('dm-dup-v156', tile));

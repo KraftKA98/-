@@ -2,7 +2,7 @@
   "id": "./",
   "name": "ГИММИ",
   "short_name": "ГИММИ",
-  "description": "Запросы покупателей, предложения продавцов и групповые покупки.",
+  "description": "ГИММИ — маркетплейс желаний: ты пишешь, что хочешь купить, продавцы предлагают цену.",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
@@ -60,6 +60,48 @@
           "type": "image/png"
         }
       ]
+    }
+  ],
+  "share_target": {
+    "action": "./?share=1",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "files": [
+        {
+          "name": "photo",
+          "accept": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ]
+    }
+  },
+  "screenshots": [
+    {
+      "src": "./icon/screen-phone-home.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Главная: напиши, что хочешь купить"
+    },
+    {
+      "src": "./icon/screen-phone-wish.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Новое желание: что ищешь и в какой категории"
+    },
+    {
+      "src": "./icon/screen-wide-home.webp",
+      "sizes": "1280x800",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "ГИММИ на компьютере"
     }
   ]
 }

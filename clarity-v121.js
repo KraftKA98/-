@@ -30,7 +30,7 @@
       case 'selected': {
         const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
         if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату передачи. Подтверди её или предложи другую.', open);
-        if (!mine && ctx.deliveryUnknown) return make('deal_delivery', 'Нужно согласовать доставку', 'both', 'Способ и стоимость получения не указаны. Договоритесь в переписке, затем подтверди условия в сделке.', chat, 'act');
+        if (!mine && ctx.deliveryUnknown) return make('deal_delivery', 'Нужно согласовать доставку', 'both', 'Способ и стоимость получения не указаны. Договорись в переписке, затем подтверди условия в сделке.', chat, 'act');
         if (!mine) return make('deal_confirm', 'Требуется подтверждение условий', 'you', 'Проверь цену, получение и срок, затем подтверди условия в сделке.', open);
         if (!theirs) return make('deal_wait_confirm', buyer ? 'Продавец подтверждает условия' : 'Покупатель подтверждает условия', other, 'Условия подтверждены. Осталось подтверждение второй стороны.', chat);
         return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Открой сделку, чтобы увидеть текущий этап.', open, 'unclear');
@@ -40,7 +40,7 @@
         if (d.availability === 'expected') return make('deal_arrival', 'Ожидаем поступление товара', buyer ? 'seller' : 'you', (ctx.period ? 'Продавец ожидает поступление: ' + ctx.period + '. ' : '') + (buyer ? 'Продавец сообщит, когда заказ будет готов.' : 'Отметь в сделке, когда заказ будет готов.'), buyer ? chat : open);
         if (ctx.service) return buyer ? make('deal_work_wait', 'Ждём начала работы', 'seller', 'Условия согласованы. Продавец отметит начало работы.', chat) : make('deal_work_start', 'Отметь начало работы', 'you', 'Условия согласованы. Отметь в сделке, когда начнёте работу.', open);
         return buyer ? make('deal_prepare', 'Продавец готовит заказ', 'seller', 'Условия согласованы. Продавец сообщит, когда заказ будет готов к передаче или отправлен.', chat) : make('deal_prepare_you', 'Подготовь заказ к передаче', 'you', 'Условия согласованы. Отметь в сделке, когда заказ готов или отправлен.', open);
-      case 'ready': return buyer ? make('deal_receive', 'Заказ готов к передаче', 'you', 'Получите заказ, проверь его и подтверди получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Заказ отмечен как готовый. Покупатель подтвердит получение.', chat);
+      case 'ready': return buyer ? make('deal_receive', 'Заказ готов к передаче', 'you', 'Получи заказ, проверь его и подтверди получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Заказ отмечен как готовый. Покупатель подтвердит получение.', chat);
       case 'shipped': return buyer ? make('deal_receive', 'Заказ отправлен', 'you', 'После получения проверь заказ и подтверди получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Отправка отмечена. Покупатель подтвердит получение.', chat);
       case 'started': return buyer ? make('deal_work', 'Продавец выполняет работу', 'seller', 'Продавец отметит, когда работа будет выполнена.', chat) : make('deal_work_you', 'Отметь выполнение работы', 'you', 'Когда работа будет готова, отметь это в сделке.', open);
       case 'work_done': return buyer ? make('deal_check', 'Проверь результат работы', 'you', 'Продавец отметил выполнение. Проверь результат и подтверди его в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Выполнение работы отмечено. Покупатель проверит результат.', chat);
@@ -57,11 +57,11 @@
     if (d.stage === 'selected') {
       const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
       if (!mine || theirs) return null;
-      return { label: buyer ? (ctx.service ? 'Подтвердить выполнение работы' : 'Подтвердить получение товара') : (ctx.service ? 'Работа начата' : 'Готов к передаче'), reason: 'Требуется подтверждение условий ' + (buyer ? 'продавцом' : 'покупателем'), next: { kind: 'terms', id: d.deal_id, label: 'Открыть условия' } };
+      return { label: buyer ? (ctx.service ? 'Работа принята — завершить сделку' : 'Получил — завершить сделку') : (ctx.service ? 'Работа начата' : 'Готов к передаче'), reason: 'Требуется подтверждение условий ' + (buyer ? 'продавцом' : 'покупателем'), next: { kind: 'terms', id: d.deal_id, label: 'Открыть условия' } };
     }
     if (!buyer) return null;
-    if (d.stage === 'agreed') return { label: ctx.service ? 'Подтвердить выполнение работы' : 'Подтвердить получение товара', reason: d.availability === 'expected' ? (d.overdue ? 'Срок поступления требует уточнения' : 'Ожидаем поступление товара') : (ctx.service ? 'Продавец ещё не начал работу' : 'Продавец готовит заказ'), next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
-    if (d.stage === 'started') return { label: 'Подтвердить выполнение работы', reason: 'Продавец выполняет работу', next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
+    if (d.stage === 'agreed') return { label: ctx.service ? 'Работа принята — завершить сделку' : 'Получил — завершить сделку', reason: d.availability === 'expected' ? (d.overdue ? 'Срок поступления требует уточнения' : 'Ожидаем поступление товара') : (ctx.service ? 'Продавец ещё не начал работу' : 'Продавец готовит заказ'), next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
+    if (d.stage === 'started') return { label: 'Работа принята — завершить сделку', reason: 'Продавец выполняет работу', next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
     return null;
   }
 
@@ -181,7 +181,7 @@
   function rememberDeal(source) {
     safe(() => {
       const panel = source && source.closest && source.closest('#dealFlowPanel'); if (!panel || typeof enterViewV50 !== 'function' || viewRestoringV50) return;
-      const probe = panel.querySelector('[onclick^="openDealScheduleV32("]'), id = probe && (probe.getAttribute('onclick').match(UUID) || [])[0]; if (!id) return;
+      const probe = panel.querySelector('[data-on-click^="openDealScheduleV32("]'), id = probe && (probe.getAttribute('data-on-click').match(UUID) || [])[0]; if (!id) return;
       if (viewCurrentV50 && viewCurrentV50.key === 'deal-flow:' + id) return;
       enterViewV50('deal-flow:' + id, () => reopenDeal(id));
       if (typeof viewModalOpenedV50 === 'function') viewModalOpenedV50();
@@ -239,18 +239,7 @@
 
   /* ---------- Отрисовка статуса ---------- */
   const chipLabel = s => 'Статус: ' + s.label + (s.whoText && s.key !== 'offer_wait_buyer' ? '. ' + s.whoText : '');
-  function setChip(chip, s) {
-    if (chip.dataset.stateV121 === s.key && chip.textContent === s.label && chip.dataset.tone === s.tone) return;
-    chip.textContent = s.label; chip.dataset.stateV121 = s.key; chip.dataset.tone = s.tone; chip.classList.add('state-chip-v121'); chip.setAttribute('aria-label', chipLabel(s));
-    const stage = gimmiCore.stageOf(s.key); if (stage) chip.insertAdjacentHTML('afterbegin', gimmiCore.statusMark(stage, s.who === 'you'));
-    /* ГИММИ 160 (концепция «Рамка»): этап и «чей шаг» — на саму карточку, для уголков рамки (frame-v160.css).
-       Атрибут на карточке, а не :has() по значку: так стили карточек ленты не пересчитываются на каждое изменение внутри. */
-    const card = chip.closest('.g-wish');
-    if (card) {
-      if (card.dataset.stageV160 !== String(stage)) card.dataset.stageV160 = String(stage);
-      if (card.dataset.whoV160 !== (s.who || '')) card.dataset.whoV160 = s.who || '';
-    }
-  }
+  const setChip = (chip, s) => gimmiCard.setChip(chip, { ...s, aria: chipLabel(s) });
   const chipHtml = s => `<span class="chip state-chip-v121" data-state-v121="${html(s.key)}" data-tone="${html(s.tone)}" aria-label="${html(chipLabel(s))}">${html(s.label)}</span>`;
   const whoHtml = s => (s.whoText && s.key !== 'offer_wait_buyer' ? `<span class="state-who-v121" data-who-v121="${html(s.who)}">${html(s.whoText)}</span>` : '');
   const actionHtml = (a, ghost) => (a ? `<button type="button" class="btn ${ghost ? 'ghost ' : ''}block" data-state-action-v121="${html(a.kind)}:${html(a.id)}">${html(a.label)}</button>` : '');
@@ -272,16 +261,8 @@
   const overlay = () => document.querySelector('.overlay.show .modal') || null;
   const viewKey = () => safe(() => String(viewCurrentV50.key || ''), '');
 
-  /* ---------- 1. Карточки желаний в лентах и «Моих делах» ---------- */
-  function paintWishCards() {
-    for (const card of document.querySelectorAll('article.wish-card[data-wish-id]')) {
-      const r = requestOf(card.dataset.wishId); if (!r) continue;
-      const s = wishState(r), chip = card.querySelector('.wish-top .chip'); if (!s || !chip) continue;
-      setChip(chip, s);
-      const button = card.querySelector('.wish-footer > button.btn.block');
-      if (button && s.key === 'wish_choose' && button.textContent !== s.action.label) button.textContent = s.action.label;
-    }
-  }
+  /* ---------- 1. Карточки желаний в лентах и «Моих делах»: этап и «чей шаг» для модуля карточки ---------- */
+  gimmiCard.from('status', r => { const s = wishState(r); return s && { ...s, aria: chipLabel(s) }; });
 
   /* ---------- 2. Карточка желания: статус и главное действие вверху ---------- */
   function paintWishDetail() {
@@ -296,8 +277,8 @@
     /* Главное действие — существующая кнопка карточки, перенесённая наверх; новой кнопки нет, если есть прежняя. */
     let existing = null;
     if (a && a.kind === 'offers') { existing = modalNode.querySelector('button.wish-next-v51'); if (existing && existing.textContent !== a.label) existing.textContent = a.label; }
-    else if (a && a.kind === 'offer') existing = modalNode.querySelector('button[onclick^="openOffer("]');
-    else if (a && a.kind === 'deal') existing = modalNode.querySelector('button[onclick^="showDeal("]');
+    else if (a && a.kind === 'offer') existing = modalNode.querySelector('button[data-on-click^="openOffer("]');
+    else if (a && a.kind === 'deal') existing = modalNode.querySelector('button[data-on-click^="showDeal("]');
     if (existing) adopt(block, existing);
     const own = slot.querySelector('[data-state-action-v121]');
     /* Гимми 141: «Поделиться желанием» — не срочное действие, поэтому кнопка стоит в самом низу карточки, а не над ценой. */
@@ -354,7 +335,7 @@
   }
 
   /* ---------- 3. Карточка предложения: статус, главное действие выше, второстепенное — в блоке ---------- */
-  const SECONDARY = node => node.matches('.fit-reason-v54, .fit-summary-v41, details.offer-fit, button.mini-link[onclick^="openOfferHistoryV54("]') || (node.tagName === 'DIV' && !!node.querySelector(':scope > .trade-offer-tools-v55'));
+  const SECONDARY = node => node.matches('.fit-reason-v54, .fit-summary-v41, details.offer-fit, button.mini-link[data-on-click^="openOfferHistoryV54("]') || (node.tagName === 'DIV' && !!node.querySelector(':scope > .trade-offer-tools-v55'));
   function paintOfferCards() {
     for (const card of document.querySelectorAll('article.detailed-offer[data-offer-id]')) {
       const o = list('offers').find(x => x.id === card.dataset.offerId); if (!o) continue;
@@ -379,8 +360,8 @@
   /* ---------- 4. «Мои дела» → сделки ---------- */
   function paintDealsList() {
     const host = document.getElementById('activityContent'); if (!host || safe(() => activityMode !== 'deals', true)) return;
-    for (const button of host.querySelectorAll('article.card > button[onclick^="openArchivedDeal("]')) {
-      const id = (button.getAttribute('onclick').match(UUID) || [])[0], card = button.parentElement, chip = card.querySelector(':scope > .chip'); if (!id || !chip) continue;
+    for (const button of host.querySelectorAll('article.card > button[data-on-click^="openArchivedDeal("]')) {
+      const id = (button.getAttribute('data-on-click').match(UUID) || [])[0], card = button.parentElement, chip = card.querySelector(':scope > .chip'); if (!id || !chip) continue;
       const row = st.deals.get(id), local = list('deals').find(d => d.id === id);
       let s = null;
       if (row) { const request = requestOf(row.request_id), ctx = dealContext(local, request); ctx.period = period(row.expected_from, row.expected_to); s = dealState(row, ctx); }
@@ -404,8 +385,8 @@
   /* ---------- 5. Сделка: статус и следующий шаг вверху, причина недоступного действия ---------- */
   function paintDealDialog() {
     const panel = document.getElementById('dealFlowPanel'); if (!panel || panel.classList.contains('loader')) return;
-    const next = panel.querySelector('section.deal-next-v36'), probe = panel.querySelector('[onclick^="openDealScheduleV32("]'); if (!next || !probe) return;
-    const id = (probe.getAttribute('onclick').match(UUID) || [])[0], row = id && st.deals.get(id);
+    const next = panel.querySelector('section.deal-next-v36'), probe = panel.querySelector('[data-on-click^="openDealScheduleV32("]'); if (!next || !probe) return;
+    const id = (probe.getAttribute('data-on-click').match(UUID) || [])[0], row = id && st.deals.get(id);
     let block = panel.querySelector(':scope > section.deal-state-v121');
     if (!row) { if (block && !st.loading) block.remove(); return; }
     /* ГИММИ 158 (AUDIT-031): сводка статусов отстаёт от открытой сделки — не показываем противоречивую подсказку, перечитываем. */
@@ -433,8 +414,7 @@
   function paintNotifications() {
     const host = document.getElementById('noticePanelV36'); if (!host) return;
     const nodes = host.querySelectorAll('#notificationsList > details.notice-group-v36'); if (!nodes.length) return;
-    const groups = safe(() => noticeGroupsV36(notifications).sort((a, b) => Number(b.needs) - Number(a.needs) || Date.parse(b.rows[0].created_at) - Date.parse(a.rows[0].created_at)), []);
-    const tab = safe(() => noticeTabV36, 'reply'), shown = groups.filter(g => (tab === 'reply' ? g.needs : !g.needs));
+    const shown = safe(() => noticeGroupsV36(notifications), []);
     if (shown.length !== nodes.length) return;
     shown.forEach((group, index) => {
       const summary = nodes[index].querySelector(':scope > summary'), r = group.rid ? requestOf(group.rid) : null; if (!summary) return;
@@ -463,7 +443,7 @@
     const why = closed ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="crowdWhyV121">Присоединиться</button>${whyHtml('Группа закрыта для новых участников.', s.action, 'crowdWhyV121')}</div>` : '';
     fillBlock(block, { ...s, action: null }, why);
     /* Главное действие — сразу после цены и набора; характеристики — ниже него. */
-    const join = detail.querySelector(':scope > button[onclick^="changeCrowdV200("]'), progress = detail.querySelector(':scope > section.crowd-progress-v52'), specs = detail.querySelector(':scope > section.request-details-v51');
+    const join = detail.querySelector(':scope > button[data-on-click^="changeCrowdV200("]'), progress = detail.querySelector(':scope > section.crowd-progress-v52'), specs = detail.querySelector(':scope > section.request-details-v51');
     const pivot = join || progress;
     if (specs && pivot && (pivot.compareDocumentPosition(specs) & Node.DOCUMENT_POSITION_PRECEDING)) pivot.after(specs);
   }
@@ -510,11 +490,11 @@
 
   /* Причины для существующих недоступных кнопок без пояснения; текст показывает общий механизм (.disabled-note-v54). */
   const REASONS = [
-    { test: b => /^createBuyerOrderV58\(/.test(b.getAttribute('onclick') || ''), reason: b => (/уже активна/i.test(b.textContent) ? 'Подписка уже действует: новая понадобится, когда закончатся публикации или срок.' : 'Оформление подписки сейчас недоступно.'), next: b => (/уже активна/i.test(b.textContent) ? null : { kind: 'support', id: '', label: 'Написать в поддержку' }) },
+    { test: b => /^createBuyerOrderV58\(/.test(b.getAttribute('data-on-click') || ''), reason: b => (/уже активна/i.test(b.textContent) ? 'Подписка уже действует: новая понадобится, когда закончатся публикации или срок.' : 'Оформление подписки сейчас недоступно.'), next: b => (/уже активна/i.test(b.textContent) ? null : { kind: 'support', id: '', label: 'Написать в поддержку' }) },
     { test: b => !!b.dataset.compareCountV58, label: () => 'Сравнить: отметь минимум два предложения' },
-    { test: b => /^socialDo\(this,'react'/.test(b.getAttribute('onclick') || ''), label: b => b.textContent.trim() + ': свою запись оценить нельзя' },
-    { test: b => /Page|page|offset/.test(b.getAttribute('onclick') || '') && /←|Назад/.test(b.textContent), label: () => 'Назад: это первая страница' },
-    { test: b => /Page|page|offset/.test(b.getAttribute('onclick') || '') && /→|Дальше/.test(b.textContent), label: () => 'Дальше: это последняя страница' },
+    { test: b => /^socialDo\(this,'react'/.test(b.getAttribute('data-on-click') || ''), label: b => b.textContent.trim() + ': свою запись оценить нельзя' },
+    { test: b => /Page|page|offset/.test(b.getAttribute('data-on-click') || '') && /←|Назад/.test(b.textContent), label: () => 'Назад: это первая страница' },
+    { test: b => /Page|page|offset/.test(b.getAttribute('data-on-click') || '') && /→|Дальше/.test(b.textContent), label: () => 'Дальше: это последняя страница' },
   ];
   function paintDisabled() {
     for (const button of document.querySelectorAll('button:disabled')) {
@@ -539,16 +519,16 @@
   }
 
   /* ---------- Запуск ---------- */
-  let queued = false;
+  let queued = false, booted = false;   // п. 114
   function paint() {
     queued = false;
     if (st.actor !== me()) reset(me()); /* выход или смена аккаунта: состояния прежнего пользователя не используются */
-    if (me() && document.visibilityState !== 'hidden') load(false);   /* ГИММИ 151: скрытая вкладка не опрашивает; при возвращении — stale() и загрузка */
-    for (const step of [paintWishCards, paintWishDetail, paintOfferCards, paintDealsList, paintDealDialog, paintNotifications, paintCrowd, paintQuota, paintDisabled]) safe(step, null);
+    if (booted && me() && document.visibilityState !== 'hidden') load(false);   /* ГИММИ 151: скрытая вкладка не опрашивает; при возвращении — stale() и загрузка */
+    for (const step of [gimmiCard.paint, paintWishDetail, paintOfferCards, paintDealsList, paintDealDialog, paintNotifications, paintCrowd, paintQuota, paintDisabled]) safe(step, null);
   }
   function schedule() { if (queued) return; queued = true; requestAnimationFrame(paint); }
   function start() {
-    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'class'] });
+    gimmiCore.dom.on(schedule, { attributes: ['disabled', 'hidden', 'class'] });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { stale(); schedule(); } });
     setInterval(() => { if (document.visibilityState === 'visible' && me()) { if (st.actor !== me()) reset(me()); schedule(); } }, 15000);
     schedule();
@@ -557,7 +537,7 @@
   /* CL2-FIX-12: общее обновление данных (кнопка «Обновить», возврат к экрану) сбрасывает и статусы сделок — иначе
      у покупателя до 2 минут висит «Осталось подтверждение второй стороны». */
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
-  root.gimmiCore.hooks.on('refresh:done', () => { if (me()) { stale(); void load(true); } }, { order: 120, module: 'clarity-v121' });
+  root.gimmiCore.hooks.on('refresh:done', () => { booted = true; if (me()) { stale(); void load(true); } }, { order: 120, module: 'clarity-v121' });
 
   root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -132,29 +132,9 @@
     for (const [pattern, key] of WORDS) if (pattern.test(text)) return ART[key] || ICONS[key];
     return ICONS['Другое'];
   };
-  W.gimmiWishArtV159 = (category, title) => `<svg class="cat-icon-v77" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${artFor(title, category)}</svg>`;
-  const shade = id => { let h = 0; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; };
-  function paintCovers(root) {
-    /* Желания и группы «Вместе» оформляются одинаково. */
-    for (const cover of root.querySelectorAll(':is(.wish-card,.crowd-card-v44) .empty-cover-v56:not([data-cover-v77])')) {
-      const card = cover.closest('.wish-card,.crowd-card-v44'), title = card.querySelector('h3')?.textContent;
-      let category = card.dataset.category || card.querySelector('.wish-meta span:last-child')?.textContent;
-      if (!category) for (const node of card.querySelectorAll('span,small,p')) { if (!node.children.length && groupOf(node.textContent)) { category = node.textContent; break; } }
-      cover.dataset.coverV77 = String(shade(card.dataset.wishId || title));
-      cover.innerHTML = `<svg class="cat-icon-v77 art-v81" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${artFor(title, category)}</svg>`;
-    }
-  }
-
-  /* ---------- Метка «Будь первым» на чужих желаниях без предложений ---------- */
-  function paintFirst(root) {
-    for (const card of root.querySelectorAll(':is(#catalogRequests,#homeRequests) > .wish-card')) {
-      const zero = !!card.querySelector(':scope > .ring-v76.zero'), mine = /^Мо[ёе]/.test(card.querySelector('.wish-author')?.textContent || '');
-      const open = !!card.querySelector('.wish-top .chip.green');
-      let badge = card.querySelector(':scope > .first-v77');
-      if (zero && !mine && open) { if (!badge) { badge = document.createElement('span'); badge.className = 'first-v77'; badge.textContent = 'Будь первым'; card.append(badge); } }
-      else badge?.remove();
-    }
-  }
+  const art = (title, category, cls = '') => `<svg class="cat-icon-v77${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${artFor(title, category)}</svg>`;
+  W.gimmiWishArtV159 = (category, title) => art(title, category);
+  gimmiCard.from('art', (category, title) => art(title, category, ' art-v81'));
 
   /* ---------- Инициалы вместо значка 👤 ---------- */
   const initial = text => (String(text || '').trim().match(/[A-Za-zА-Яа-яЁё0-9]/) || ['•'])[0].toUpperCase();
@@ -203,13 +183,13 @@
       const img = document.createElement('img');
       img.alt = ''; img.className = 'me-photo-v77';
       img.onload = () => { if (meButton.dataset.meV77 === key) mark.replaceChildren(img); };
-      img.src = avatarURL(path);
+      avatarURL(path).then(url => { img.src = url; }, e => gimmiCore.report('avatar', 'polish-v77', e));
     }
   }
 
   /* ---------- Карточка желания: срок словами, без технических строк ---------- */
   const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-  const plural = (n, one, few, many) => { const t = Math.abs(n) % 100, u = t % 10; return n + ' ' + (t >= 11 && t <= 14 ? many : u === 1 ? one : u >= 2 && u <= 4 ? few : many); };
+  const plural = gimmiCore.plural; // аудит, п. 099: общий помощник ядра
   function paintDetails(root) {
     const modalNode = document.getElementById('modal');
     if (!modalNode || !modalNode.querySelector('.request-price-v49')) return;
@@ -235,48 +215,19 @@
     for (const caption of modalNode.querySelectorAll('.extra-specs-title-v5101')) if (caption.textContent === 'Другие характеристики') caption.textContent = 'Детали';
   }
 
-  /* ---------- Вход и регистрация — две вкладки вместо одной длинной формы ---------- */
-  function paintAuth() {
-    const form = document.querySelector('#modal form.auth-form-v65:not([data-auth-v77])');
-    if (!form) return;
-    const login = form.querySelector('button[type=submit][value=login]'), signup = form.querySelector('button[type=submit][value=signup]');
-    const block = form.querySelector('.auth-new-v65'), password = form.querySelector('input[name=password]');
-    if (!login || !signup || !block) return;
-    const tabs = document.createElement('div');
-    tabs.className = 'auth-tabs-v77'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Вход или регистрация');
-    tabs.innerHTML = '<button type="button" role="tab" data-auth-tab-v77="login">Вход</button><button type="button" role="tab" data-auth-tab-v77="signup">Регистрация</button>';
-    form.prepend(tabs);
-    const hint = block.querySelector(':scope > p');
-    if (hint) hint.textContent = 'Придумай пароль — мы пришлём письмо для подтверждения почты.';
-    const marker = document.createComment('auth-v77');
-    block.after(marker);
-    const set = kind => {
-      form.dataset.authV77 = kind;
-      for (const tab of tabs.children) tab.setAttribute('aria-selected', String(tab.dataset.authTabV77 === kind));
-      /* Enter отправляет первую кнопку формы, поэтому на вкладке регистрации блок с согласиями встаёт перед кнопкой входа. */
-      if (kind === 'signup') login.before(block); else marker.before(block);
-      signup.classList.toggle('primary-v56', kind === 'signup'); signup.classList.toggle('ghost', kind !== 'signup');
-      if (password) password.autocomplete = kind === 'signup' ? 'new-password' : 'current-password';
-      const heading = document.querySelector('#modal .modalhead h2');
-      if (heading && /(Гимми|ГИММИ)$/.test(heading.textContent)) heading.textContent = kind === 'signup' ? 'Регистрация в ГИММИ' : 'Вход в ГИММИ';
-    };
-    tabs.addEventListener('click', event => { const tab = event.target.closest('[data-auth-tab-v77]'); if (tab) set(tab.dataset.authTabV77); });
-    set('login');
-  }
-
   /* ---------- Один проход по изменившейся разметке ---------- */
   let queued = false, scope = null;
   function run() {
     const root = scope || document;
     queued = false; scope = null;
-    try { paintCovers(root); paintIcons(root); paintFirst(root); paintAvatars(root); paintMe(); paintDetails(root); paintAuth(); } catch (error) { console.warn('polish-v77', error); }
+    try { paintIcons(root); paintAvatars(root); paintMe(); paintDetails(root); } catch (error) { console.warn('polish-v77', error); }
   }
   const schedule = records => {
     /* Гимми 94: изменение внутри открытого окна проверяется только в нём; без записей — вся страница. */
     scope = records && typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, scope) : document;
     if (scope && !queued) { queued = true; requestAnimationFrame(run); }
   };
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  gimmiCore.dom.on(schedule); // аудит, п. 090
   schedule();
 
   /* ---------- Кнопка «Обновить» больше не нужна: данные обновляются при возвращении на сайт ---------- */

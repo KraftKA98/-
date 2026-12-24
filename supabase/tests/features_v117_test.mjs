@@ -25,7 +25,7 @@ const wish = (uid, fields = {}) => {
 };
 const row = id => JSON.parse(admin(`select to_jsonb(r) from public.requests r where id = ${q(id)}`) || 'null');
 const closures = id => JSON.parse(admin(`select coalesce(jsonb_agg(to_jsonb(c) order by c.closed_at, c.id), '[]') from gimi_v117_private.closures c where request_id = ${q(id)}`));
-const denied = r => /permission denied|Войдите|не найден|недоступн|42501/i.test(r?.error || '');
+const denied = r => /permission denied|Войди|не найден|недоступн|42501/i.test(r?.error || '');
 
 const [author, seller, stranger, member1, member2, member3, seller2, moder, owner, other, other2] =
   ['author', 'seller', 'stranger', 'm1', 'm2', 'm3', 'seller2', 'moder', 'owner', 'other', 'other2'].map(user);
@@ -38,7 +38,7 @@ check('желание без новых полей создаётся как р�
 const wAlt = wish(other, { alt_options: ['used', 'color', 'used'] });
 check('выбор сохраняется на сервере: без повторов и в едином порядке', JSON.stringify(row(wAlt)?.alt_options) === '["color","used"]', wAlt);
 check('недопустимый вариант отклоняется', /Недопустимый вариант|alt_options/.test(wish(other2, { alt_options: ['free'] }).error || ''));
-check('свой вариант без текста отклоняется', /Опишите свой вариант/.test(wish(other2, { alt_options: ['custom'] }).error || ''));
+check('свой вариант без текста отклоняется', /Опиши свой вариант/.test(wish(other2, { alt_options: ['custom'] }).error || ''));
 const wCustom = wish(other2, { alt_options: ['custom'], alt_note: '  подойдёт   прошлогодняя модель ' });
 check('свой вариант с текстом сохраняется, пробелы нормализуются', row(wCustom)?.alt_note === 'подойдёт прошлогодняя модель', wCustom);
 check('прямое изменение столбца из браузера запрещено', /permission denied/.test(run(author, `update public.requests set alt_options = array['brand'] where id = ${q(wOld)} returning to_jsonb(id)`).error || ''));
@@ -58,7 +58,7 @@ check('гость видит разрешённые альтернативы о�
 const offer = (uid, request, extra = {}) => { const f = { price: 65000, description: 'Есть в наличии, новый, гарантия год', ...extra }; const cols = Object.keys(f); return run(uid, `insert into public.offers (request_id, seller_id, ${cols.join(', ')}) values (${q(request)}, ${q(uid)}, ${cols.map(k => typeof f[k] === 'string' ? q(f[k]) : f[k]).join(', ')}) returning to_jsonb(id)`); };
 const oPlain = offer(seller, wOld);
 check('предложение без новых полей создаётся как раньше', typeof oPlain === 'string' && admin(`select is_alternative::text || '|' || coalesce(alternative_diff, 'null') from public.offers where id = ${q(oPlain)}`) === 'false|null', oPlain);
-check('альтернатива без описания отличий отклоняется', /Опишите, чем предложение отличается|offers_alternative/.test(offer(seller2, wOld, { is_alternative: true }).error || ''));
+check('альтернатива без описания отличий отклоняется', /Опиши, чем предложение отличается|offers_alternative/.test(offer(seller2, wOld, { is_alternative: true }).error || ''));
 const oAlt = offer(seller2, wOld, { is_alternative: true, alternative_diff: '  Samsung Galaxy S24 вместо iPhone 15, цвет чёрный ' });
 check('альтернатива с отличиями сохраняется', typeof oAlt === 'string' && admin(`select alternative_diff from public.offers where id = ${q(oAlt)}`) === 'Samsung Galaxy S24 вместо iPhone 15, цвет чёрный', oAlt);
 const seen = uid => run(uid, `select coalesce(jsonb_agg(jsonb_build_object('id', id, 'alt', is_alternative, 'diff', alternative_diff)), '[]') from public.offers where request_id = ${q(wOld)}`);
@@ -126,7 +126,7 @@ const base = JSON.parse(admin(`select jsonb_build_object('total', count(*), 'non
 const s = stats(owner);
 check('владелец видит сводку за период, включая закрытия без ответа', s.total === base.total && s.reasons.none === base.none && s.reasons.none >= 1 && s.kinds.expired === base.expired && s.kinds.deal === base.deal && s.kinds.deleted === base.deleted && s.reasons.other === base.other && s.reasons.bought_here >= 1, [s, base]);
 check('сводка не содержит имён, желаний и комментариев', !/comment|request_id|buyer|[0-9a-f]{8}-[0-9a-f]{4}/.test(JSON.stringify(s)));
-check('выбранный период учитывается', stats(owner, '2020-01-01', '2020-01-31').total === 0 && /Проверьте период/.test(stats(owner, '2026-02-01', '2026-01-01').error || ''));
+check('выбранный период учитывается', stats(owner, '2020-01-01', '2020-01-31').total === 0 && /Проверь период/.test(stats(owner, '2026-02-01', '2026-01-01').error || ''));
 check('сводка закрыта для обычного пользователя, администратора без прав владельца и гостя', /только владельцу/.test(stats(author).error || '') && /только владельцу/.test(stats(moder).error || '') && denied(stats(null)));
 const wCom = wish(seller2); close(seller2, wCom, 'other', 'Комментарий для администрации');
 const comments = uid => run(uid, `select public.gimi_close_comments_v117(null, null)`);
@@ -216,7 +216,7 @@ check('после повторного выбора точки нужна нов
 dv(seller, 'terms_set', { campaign_id: cid, individual_cost: '350', group_cost: '800', split_rule: 'custom', split_note: 'Организатор платит половину, остальное поровну', receive_terms: 'Отправка в течение 3 дней.' });
 v1b = dv(member1, 'get', { campaign_id: cid });
 check('особое правило деления: сумма на участника не выдумывается', termOf(v1b, seller).split_rule === 'custom' && termOf(v1b, seller).per_recipient === null && termOf(v1b, seller).my_state.amount === null && termOf(v1b, seller).my_state.fingerprint !== null && termOf(v1b, seller).group_quote_stale === false, termOf(v1b, seller));
-check('особое правило без описания отклоняется', /Опишите, как делится/.test(dv(seller, 'terms_set', { campaign_id: cid, group_cost: '800', split_rule: 'custom', split_note: '' }).error || ''));
+check('особое правило без описания отклоняется', /Опиши, как делится/.test(dv(seller, 'terms_set', { campaign_id: cid, group_cost: '800', split_rule: 'custom', split_note: '' }).error || ''));
 check('подтверждение снимается самим участником', (() => { dv(member1, 'confirm', { campaign_id: cid, seller_id: seller, fingerprint: termOf(v1b, seller).my_state.fingerprint }); const r = dv(member1, 'unconfirm', { campaign_id: cid, seller_id: seller }); return termOf(r, seller).my_state.confirmed === false && termOf(r, seller).my_state.stale === false; })());
 // Продавец получает точное место только с активной сделкой группы.
 const deal = run(seller, `select to_jsonb(public.hochu_crowd_open_deal_v211(${q(bid)}::uuid))`);
@@ -264,7 +264,7 @@ check('в подборе нет данных об авторах', !/buyer_id|ow
 check('подбор не расходует публикации и ничего не создаёт', pubs(u1) === pubs1 && admin(`select count(*) from public.hochu_crowd_members_v200 where buyer_id = ${q(u1)}`) === '0' && row(mine1).status === 'open');
 alt(u1, mine1, ['brand', 'model', 'used']);
 sg = mt(u1, 'suggest', { request_id: mine1 });
-check('разрешённые альтернативы расширяют подбор и названы в объяснении', ids(sg.groups).includes(gBrand) && sg.groups.find(x => x.id === gBrand).reasons.some(r => /другой бренд — вы отметили/.test(r)) && ids(sg.wishes).includes(wUsed) && sg.wishes.find(x => x.id === wUsed).reasons.some(r => /б\/у вместо нового/.test(r)), [sg.groups, sg.wishes]);
+check('разрешённые альтернативы расширяют подбор и названы в объяснении', ids(sg.groups).includes(gBrand) && sg.groups.find(x => x.id === gBrand).reasons.some(r => /другой бренд — в желании отмечено/.test(r)) && ids(sg.wishes).includes(wUsed) && sg.wishes.find(x => x.id === wUsed).reasons.some(r => /б\/у вместо нового/.test(r)), [sg.groups, sg.wishes]);
 check('точное совпадение стоит выше альтернативы', sg.groups[0].id === gSame);
 const draft = mt(u1, 'suggest', { title: 'Смартфон iPhone 15 256 ГБ', category: CAT3, city: 'Пермь', description: phone('Новое', 'Доставка'), alt_options: [] });
 check('подбор по черновику: другой город подходит, если выбрана доставка', ids(draft.groups).includes(gSame) && ids(draft.groups).includes(gCity) && draft.groups.find(x => x.id === gCity).reasons.some(r => /подойдёт доставка/.test(r)), draft.groups);
@@ -310,7 +310,7 @@ check('посторонний чужих приглашений не видит 
 const acc = mt(u3, 'respond', { invite_id: inv.items[0].id, accept: true });
 check('приглашённый сам принимает приглашение и становится участником', acc.status === 'accepted' && admin(`select count(*) from public.hochu_crowd_members_v200 where campaign_id = ${q(made.id)} and buyer_id = ${q(u3)}`) === '1', acc);
 check('повтор ответа не создаёт дубль участия', mt(u3, 'respond', { invite_id: inv.items[0].id, accept: true }).already === true && admin(`select count(*) from public.hochu_crowd_members_v200 where campaign_id = ${q(made.id)}`) === '2');
-check('ответ нельзя переиграть противоположным', /уже ответили/.test(mt(u3, 'respond', { invite_id: inv.items[0].id, accept: false }).error || ''));
+check('ответ нельзя переиграть противоположным', /Ответ на это приглашение уже есть/.test(mt(u3, 'respond', { invite_id: inv.items[0].id, accept: false }).error || ''));
 check('желание приглашённого осталось открытым и его собственным', row(wSame).status === 'open' && row(wSame).buyer_id === u3);
 alt(u1, mine1, ['brand', 'model', 'used']);
 const i2 = mt(u1, 'invite', { campaign_id: made.id, request_id: wUsed });

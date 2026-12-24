@@ -31,10 +31,10 @@
     text = text.replace(CURRENCY, '').replace(/^₽/, '').replace(/^[\s    ]+|[\s    ]+$/g, '');
     if (!text) return bad('Укажи сумму цифрами, например 40 000');
     if (text.startsWith('-')) return bad('Сумма не может быть отрицательной');
-    if (text.startsWith('+')) return bad('Уберите знак «+» перед суммой');
+    if (text.startsWith('+')) return bad('Убери знак «+» перед суммой');
     if (!new RegExp('^(?:[0-9.,]|' + GROUP + ')+$').test(text)) return bad('Сумму нужно указать цифрами, например 40 000. Слова и сокращения вроде «тыс.» не распознаются');
     const marks = text.match(/[.,]/g) || [];
-    if (marks.length > 1) return bad('Лишний разделитель: оставьте одну запятую перед копейками, а тысячи отделяйте пробелом');
+    if (marks.length > 1) return bad('Лишний разделитель: оставь одну запятую перед копейками, а тысячи отделяй пробелом');
     let whole = text, cents = '';
     if (marks.length === 1) {
       [whole, cents] = text.split(/[.,]/);
@@ -145,7 +145,7 @@
       for (let fold = input.closest('details'); fold; fold = fold.parentElement?.closest('details')) fold.open = true;
       input.focus(); input.scrollIntoView({ block: 'center' });
       if (typeof toast === 'function') toast(input.validationMessage || 'Проверь сумму');
-    } catch {}
+    } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
   }
   function scan(root = document) {
     for (const input of root.querySelectorAll?.('input') || []) if (!input.dataset.moneyV121 && moneyField(input)) upgrade(input);
@@ -195,13 +195,13 @@
   let queued = false;
   const queue = () => { if (queued) return; queued = true; queueMicrotask(() => { queued = false; scan(); }); };
   /* Новые формы подхватываются сразу; изменение ограничений поля (шаг и максимум во время торгов) сразу отражается в подсказке. */
-  new MutationObserver(records => {
+  gimmiCore.dom.on(records => {
     for (const record of records) {
       if (record.type === 'childList') { if (record.addedNodes.length) queue(); continue; }
       const input = record.target;
       if (input?.dataset?.moneyV121) check(input); else if (record.attributeName === 'type') queue();
     }
-  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'step', 'min', 'max', 'disabled', 'required', 'data-error-v54'] });   // data-error-v54: под полем появилась общая строка ошибки формы — причина остаётся только в ней
+  }, { attributes: ['type', 'step', 'min', 'max', 'disabled', 'required', 'data-error-v54'] });   // data-error-v54: под полем появилась общая строка ошибки формы — причина остаётся только в ней
   scan();
   window.gimiMoneyV121 = { parse, format, check, scan, typed };
 })();

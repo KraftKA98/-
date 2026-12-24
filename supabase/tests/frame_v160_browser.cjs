@@ -20,7 +20,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     set session_replication_role=origin`);
   const browser = await pw.chromium.launch();
   let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + String(JSON.stringify(extra)).slice(0, 700))); if (!ok) failed++; };
-  const DARK = 'rgb(47, 74, 58)', SAGE = 'rgb(134, 165, 140)', PALE = 'rgb(223, 229, 218)';
+  const DARK = 'rgb(47, 74, 58)', SAGE = 'rgb(134, 165, 140)', PALE = 'rgb(220, 228, 218)' /* --g-line; до 164.3.86 — свой почти такой же цвет */;
   // Цвета четырёх уголков карточки: сверху слева, сверху справа, снизу справа, снизу слева
   const corners = (p, sel) => p.evaluate(s => [...document.querySelectorAll(s)].map(c => { const st = getComputedStyle(c);
     return { title: (c.querySelector('h3')?.textContent || '').trim().split(' ')[0], k: ['tl', 'tr', 'br', 'bl'].map(x => st.getPropertyValue('--g-fr-' + x).trim()), layers: (st.backgroundImage.match(/linear-gradient/g) || []).length,
@@ -50,7 +50,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.waitForFunction(() => [...document.querySelectorAll('#activity .g-wish')].every(c => getComputedStyle(c).getPropertyValue('--g-fr-tr').trim() !== 'rgba(0, 0, 0, 0)'), null, { timeout: 5000 }).catch(() => {});
       const act = await corners(p, '#activity .g-wish');
       const by = Object.fromEntries(act.map(x => [x.title, x]));
-      check('«Мои дела»: у карточек восемь полос-уголков, обводка прозрачная, скругление 12 px', act.length >= 3 && act.every(x => x.layers === 8 && x.border === 'rgba(0, 0, 0, 0)' && x.radius === '12px'), act);
+      check('«Мои дела»: у карточек восемь полос-уголков, обводка прозрачная, скругление 14 px (ступень --g-radius-md)', act.length >= 3 && act.every(x => x.layers === 8 && x.border === 'rgba(0, 0, 0, 0)' && x.radius === '14px'), act);
       check('без предложений — собран один уголок (сверху слева), остальные бледные', by['Коляска'] && by['Коляска'].stage === '1' && by['Коляска'].k.join() === [DARK, PALE, PALE, PALE].join(), by['Коляска']);
       check('есть предложения — два уголка, шаг покупателя', by['Велосипед'] && by['Велосипед'].stage === '2' && by['Велосипед'].who === 'you' && by['Велосипед'].k.join() === [DARK, PALE, SAGE, PALE].join(), by['Велосипед']);
       check('выбран продавец — три уголка', by['Починить'] && by['Починить'].stage === '3' && by['Починить'].k.join() === [DARK, DARK, SAGE, PALE].join(), by['Починить']);
@@ -58,7 +58,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.evaluate(() => navigate('catalog'));
       await p.waitForFunction(() => document.querySelectorAll('#catalogRequests > .wcard-v152').length >= 3, null, { timeout: 20000 }).catch(() => {});
       const cat = await corners(p, '#catalogRequests > .wcard-v152');
-      check('каталог: карточки-строки в рамке, скругление 12 px', cat.length >= 3 && cat.every(x => x.layers === 8 && x.border === 'rgba(0, 0, 0, 0)' && x.radius === '12px'), cat);
+      check('каталог: карточки-строки в рамке, скругление 14 px (ступень --g-radius-md)', cat.length >= 3 && cat.every(x => x.layers === 8 && x.border === 'rgba(0, 0, 0, 0)' && x.radius === '14px'), cat);
       // Высоту карточки-строки (не выше 200 px у чужого желания) проверяет wish_v159: рамка раскладку не меняет.
       const ids = await wishes(p);
       await openWish(p, ids['Велосипед']);

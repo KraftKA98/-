@@ -16,7 +16,13 @@
     }
     const result = base.apply(this,args);
     dialog.dataset.layout = args[0]?.layout || (dialog.querySelector('form')?'form':dialog.querySelector('.notice,.warn')?'confirm':dialog.querySelectorAll('button').length<=5?'sheet':'info');
-    if (overlay.classList.contains('show') && !dialog.contains(document.activeElement)) focus(dialog);
+    // 164.3.64 (аудит, п. 064): фокус — в микрозадаче, после того как карточка дорисовала содержимое и подписчики
+    // отработали. Перенос фокуса заставляет браузер посчитать стили и раскладку; сразу после открытия окна это был
+    // лишний полный расчёт (содержимое тут же менялось). Действие человека между открытием и фокусом вклиниться не может.
+    if (overlay.classList.contains('show') && !dialog.contains(document.activeElement))
+      queueMicrotask(() => {
+        if (overlay.classList.contains('show') && !dialog.contains(document.activeElement)) focus(dialog);
+      });
     return result;
   };
   new MutationObserver(() => {
@@ -48,7 +54,7 @@
     if (event.key === 'Escape') {
       // Never discard an unsent edit, an active chat, or a nested popup.
       // ГИММИ 158 (AUDIT-099): окно входа тоже закрывается — в нём нечего терять.
-      const auth = dialog.querySelector('form[onsubmit^="authSubmit"]');
+      const auth = dialog.querySelector('form.auth-form-v65');
       if (document.querySelector('dialog[open],.photo-viewer.show')) return;
       if (!auth && (!viewCurrentV50?.key?.startsWith('request:') ||
           dialog.querySelector('form,[aria-expanded="true"],[role="dialog"],details[open]'))) return;

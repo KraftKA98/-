@@ -1,0 +1,146 @@
+/* ГИММИ 164.3.68 (аудит, п. 303) · Вход и регистрация — один модуль: окно с двумя вкладками, проверка и отправка формы.
+   Раньше окно собиралось из замены openAuth и ещё шести обёрток, отправка — из пяти. Остальные модули теперь подписываются:
+     auth:opened { form, dialog }                — окно показано: добавить пояснение или другой способ входа;
+     auth:submit { form, signup, email, data }   — перед запросом; data — что записать в аккаунт при регистрации;
+     auth:done   { signup, email, waitingMail }  — вход выполнен или ждём подтверждения почты (waitingMail).
+   Переопределять openAuth и authSubmit нельзя: счётчик coreOverrides в scripts/ci/arch-budget-v157.mjs.
+   Файл стоит рядом с ядром: окно должно открываться, даже если остальные скрипты ещё грузятся. */
+(() => {
+  'use strict';
+  const page = (file, text) => `<a href="./${file}.html" target="_blank" rel="noopener">${text}</a>`;
+  const consent = (name, text) =>
+    `<label class="auth-consent-v65"><input type="checkbox" name="${name}"><span>${text}</span></label>`;
+  const markup = () => `<p class="auth-lead-v65">Войди, чтобы публиковать желания, получать предложения продавцов и переписываться.</p>
+<form class="auth-form-v65" data-auth-v77="login">
+<div class="auth-tabs-v77" role="tablist" aria-label="Вход или регистрация"><button type="button" role="tab" data-auth-tab-v77="login" aria-selected="true">Вход</button><button type="button" role="tab" data-auth-tab-v77="signup" aria-selected="false">Регистрация</button></div>
+<div class="fieldset"><label class="fieldlabel" for="authEmailV65">Электронная почта</label><input class="field" id="authEmailV65" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="name@example.ru"></div>
+<div class="fieldset"><label class="fieldlabel" for="authPasswordV65">Пароль</label><div class="password-wrap-v158"><input class="field" id="authPasswordV65" name="password" type="password" minlength="6" required autocomplete="current-password" placeholder="Пароль" aria-describedby="authErrorV164"><button type="button" class="password-eye-v158" data-action="password-eye-v158" aria-label="Показать пароль" aria-pressed="false">${uiIcon('eye')}</button></div><p class="field-error-v158" id="authErrorV164" hidden></p></div>
+<button class="btn block" type="submit" name="action" value="login" data-main-action-v51>Войти</button>
+<div class="auth-new-v65"><p>Придумай пароль не короче 10 символов — мы пришлём письмо для подтверждения почты.</p>
+${consent('consent_terms', `Принимаю ${page('terms', 'пользовательское соглашение')} и ${page('rules', 'правила площадки')}; мне исполнилось 18 лет`)}
+${consent('consent', `Даю согласие на обработку моих персональных данных на условиях ${page('consent', 'Согласия')}`)}
+<p class="auth-policy-v157">Как мы обрабатываем данные — ${page('privacy', 'Политика обработки персональных данных')}</p>
+<button class="btn ghost block" type="submit" name="action" value="signup">Создать аккаунт</button></div>
+</form>
+<button class="mini-link auth-forgot-v65" type="button" data-action="auth-forgot">Не помню пароль</button>`;
+
+  /* Вкладка меняет главную кнопку, подсказку браузеру о пароле и его наименьшую длину. */
+  function select(form, kind) {
+    const signup = kind === 'signup',
+      fresh = form.querySelector('.auth-new-v65'),
+      login = form.querySelector('button[value=login]'),
+      create = form.querySelector('button[value=signup]'),
+      password = form.elements.password;
+    form.dataset.authV77 = kind;
+    for (const tab of form.querySelectorAll('[data-auth-tab-v77]'))
+      tab.setAttribute('aria-selected', String(tab.dataset.authTabV77 === kind));
+    /* Enter нажимает первую кнопку отправки в форме, поэтому при регистрации её блок стоит перед кнопкой входа. */
+    if (signup) login.before(fresh);
+    else login.after(fresh);
+    create.classList.toggle('primary-v56', signup);
+    create.classList.toggle('ghost', !signup);
+    password.autocomplete = signup ? 'new-password' : 'current-password';
+    /* №131: новый пароль — не короче 10 символов; вход со старым паролем работает как раньше. */
+    password.minLength = signup ? 10 : 6;
+    fail(form, '');
+    const heading = document.querySelector('#modal .modalhead h2');
+    if (heading && /ГИММИ$/.test(heading.textContent))
+      heading.textContent = signup ? 'Регистрация в ГИММИ' : 'Вход в ГИММИ';
+  }
+  /* AUDIT-099: причина остаётся под полем пароля, пока её не исправят. */
+  function fail(form, text, wrong = false) {
+    const note = form.querySelector('.field-error-v158'),
+      password = form.elements.password;
+    if (note) {
+      note.textContent = text;
+      note.hidden = !text;
+    }
+    if (wrong) password?.setAttribute('aria-invalid', 'true');
+    else password?.removeAttribute('aria-invalid');
+  }
+
+  window.openAuth = function () {
+    modal({ title: 'Вход в ГИММИ', body: markup() });
+    const dialog = document.getElementById('modal'),
+      form = dialog.querySelector('form.auth-form-v65');
+    form.addEventListener('submit', window.authSubmit);
+    form.addEventListener('input', () => fail(form, ''));
+    form.addEventListener('click', event => {
+      const tab = event.target.closest('[data-auth-tab-v77]');
+      if (tab) select(form, tab.dataset.authTabV77);
+    });
+    gimmiCore.hooks.run('auth:opened', { form, dialog });
+  };
+
+  /* Регистрация: отметки согласий и пароль из известных утечек. Наружу уходят первые пять знаков хэша, а не пароль;
+     если сервис проверки недоступен, регистрация продолжается. Возвращает false, если отправлять нельзя. */
+  function agreed(form) {
+    const missing = [form.elements.consent_terms, form.elements.consent].find(field => field && !field.checked);
+    if (!missing) return true;
+    toast(missing.name === 'consent' ? 'Отметь согласие на обработку персональных данных' : 'Прими соглашение и правила площадки');
+    missing.focus();
+    return false;
+  }
+  async function passwordAllowed(form, email, password) {
+    const stamp = accountStampV29(),
+      warning = await passwordWarningV138(password);
+    if (!accountCurrentV29(stamp) || !form.isConnected || !document.getElementById('overlay').classList.contains('show')) return false;
+    if (warning) {
+      toast(warning);
+      fail(form, warning, true);
+      form.elements.password.focus();
+      return false;
+    }
+    if (form.elements.password.value !== password || form.elements.email.value.trim() !== email) {
+      toast('Проверь данные и подтверди регистрацию ещё раз.');
+      return false;
+    }
+    return agreed(form);
+  }
+
+  window.authSubmit = async function (event) {
+    event.preventDefault();
+    const form = event.target,
+      button = event.submitter || form.querySelector('button[value=login]'),
+      signup = button.value === 'signup',
+      email = form.elements.email.value.trim(),
+      password = form.elements.password.value;
+    if (!db || button.disabled || (signup && !agreed(form))) return;
+    if (!email || password.length < 6) return toast('Проверь почту и пароль');
+    const step = { form, signup, email, data: {}, waitingMail: false };
+    button.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    try {
+      if (signup && !(await passwordAllowed(form, email, password))) return;
+      gimmiCore.hooks.run('auth:submit', step);
+      const consents = { docs: ['terms', 'rules', 'consent', 'privacy'], source: 'email' };
+      const { data, error } = signup
+        ? await db.auth.signUp({ email, password, options: { data: { ...step.data, gimmi_consent: consents } } })
+        : await db.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      step.waitingMail = signup && !data.session;
+      closeModal();
+      toast(step.waitingMail ? 'Проверь почту и подтверди регистрацию' : 'Вход в ГИММИ выполнен');
+      if (!step.waitingMail) await refreshAll();
+    } catch (error) {
+      const text = gimmiCore.humanError(error);
+      toast(text);
+      fail(form, text, !signup && error?.code === 'invalid_credentials');
+      return;
+    } finally {
+      button.disabled = false;
+      form.removeAttribute('aria-busy');
+    }
+    await gimmiCore.hooks.runAsync('auth:done', step);
+  };
+
+  gimmiCore.actions.on('auth-forgot', () => openPasswordRecoveryV29());
+  gimmiCore.actions.on('password-eye-v158', eye => {
+    const input = eye.parentElement?.querySelector('input');
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', String(show));
+    eye.setAttribute('aria-label', show ? 'Скрыть пароль' : 'Показать пароль');
+  });
+})();

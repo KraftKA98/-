@@ -10,7 +10,6 @@ import { ADAPTERS } from './adapters.mjs';
 import { createLimiter, LIMITS, mask, scrub } from './http-core.mjs';
 import { reply as onec, onecCredentials, decodeXml, parseImport, parseOffers, ordersXml, FILE_LIMIT } from './onec-core.mjs';
 
-export const SITE_ORIGINS = ['https://xn--c1akap.xn--p1ai', 'https://www.xn--c1akap.xn--p1ai', 'https://kraftka98.github.io'];
 const PROVIDERS = new Set(['moysklad', 'amocrm', 'bitrix24', 'onec']);
 
 export function b64encode(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); }
@@ -190,8 +189,8 @@ export function createService(deps) {
 
   async function handle(request) {
     const url = new URL(request.url), origin = request.headers.get('origin') || '';
-    const allowed = [...SITE_ORIGINS, ...(deps.extraOrigins || [])];
-    const cors = { 'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : SITE_ORIGINS[0], 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+    const allowed = deps.origins; // 164.3.88 (аудит, п. 095): список адресов сайта — из ../_shared/cors.ts
+    const cors = { 'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0], 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
       'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', Vary: 'Origin' };
     const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });

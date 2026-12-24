@@ -44,7 +44,7 @@ psql(`delete from gimmi_ops_v151.alerts; update gimmi_ops_v151.state set budget_
 /* Вызов RPC от имени пользователя: возвращает JSON или «err:код». */
 function rpcAs(id, action, data = {}, pre = '') {
   const out = psql(`begin; ${pre} ${as(id)}
-    do $t$ begin perform set_config('ops.res', public.gimmi_ops_admin_v151(${q(action)}, ${q(JSON.stringify(data))}::jsonb)::text, true);
+    do $t$ begin perform set_config('ops.res', public.gimmi_ops_admin(${q(action)}, ${q(JSON.stringify(data))}::jsonb)::text, true);
     exception when others then perform set_config('ops.res', 'err:' || sqlstate, true); end $t$;
     select current_setting('ops.res', true); commit;`);
   const last = out.split('\n').pop();
@@ -56,6 +56,8 @@ const TARGETS = [['public', 'hochu_crowd_expire_batch_v215'], ['hochu_auction_pr
   ['hochu_social_private', 'tick'], ['net', 'http_post'], ['hochu_guidance_private', 'remind'], ['hochu_calls_private', 'clean'], ['gimi_journey_private', 'remind'],
   ['gimi_launch_private', 'clean'], ['gimi_v143_private', 'remind_expiring'], ['gimi_v147_private', 'sweep'], ['gimi_v148_private', 'match'], ['gimmi_market', 'tick'], ['gimmi_market', 'check_site']];
 const STUBS = `
+-- 164.3.10 (п. 115): здесь проверяется само расписание, поэтому «проверка работы» у задач снята; она покрыта ops_guard_v164_test.sql
+update gimmi_ops_v151.tasks set guard = null;
 create table public.ops_test_calls (fn text, sim text, at timestamptz default clock_timestamp(), arg text);
 create function public.ops_test_count() returns trigger language plpgsql as $f$ begin insert into public.ops_test_calls (fn, sim) values ('hochu_deletion_private.jobs:delete', current_setting('ops.sim', true)); return null; end $f$;
 create trigger ops_test_count after delete on hochu_deletion_private.jobs for each statement execute function public.ops_test_count();

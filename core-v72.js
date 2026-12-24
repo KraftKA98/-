@@ -1,7 +1,7 @@
 /* Гимми 72 — умный разбор желания, порядок на экране желания, «Хочу то же», экономия, страница для продавцов, значки без эмодзи. */
 (() => {
   const esc72 = gimmiCore.esc;
-  const money72 = value => new Intl.NumberFormat('ru-RU').format(Math.round(value)) + ' ₽';
+  const money72 = value => gimmiCore.rub(value);
 
   /* ---------- 1. Разбор желания из одной фразы: бюджет, город, категория ---------- */
   const CATEGORY_WORDS = [
@@ -154,18 +154,17 @@
   function renderSavings() {
     const host = document.getElementById('profileContent');
     if (!host || !user || typeof deals === 'undefined') return;
-    let saved = 0, count = 0;
+    let count = 0;
     for (const deal of deals) {
       if (deal.buyer_id !== user.id || deal.status === 'cancelled') continue;
       const wish = requests.find(item => item.id === deal.request_id), offer = offers.find(item => item.id === deal.offer_id);
       const budget = Number(wish?.budget), price = Number(offer?.price ?? deal.offer_price);
       if (!budget || !price) continue;
       count += 1;
-      if (budget > price) saved += budget - price;
     }
     const prior = document.getElementById('savingsV72');
     if (!count) { prior?.remove(); return; }
-    const html = `<strong>${saved > 0 ? 'Сэкономлено ' + money72(saved) : 'Сделки в пределах бюджета'}</strong><span class="small muted">${saved > 0 ? 'Разница между твоим бюджетом и ценой выбранных предложений' : 'Выбранные предложения не дешевле бюджета'} · сделок: ${count}</span>`;
+    const html = `<strong>Сделок: ${count}</strong><span class="small muted">Отменённые сделки не считаются</span>`;
     if (prior) { if (prior.dataset.key !== html) { prior.innerHTML = html; prior.dataset.key = html; } return; }
     const card = document.createElement('section');
     card.id = 'savingsV72';
@@ -196,7 +195,7 @@
   });
   const sellerBase = openSellerMatches;
   const entry = document.querySelector('#home .seller-entry-v35 .action-seller');
-  if (entry) entry.setAttribute('onclick', 'openSellerIntroV72()');
+  if (entry) entry.setAttribute('data-on-click', 'openSellerIntroV72()');
 
   /* ---------- Запуск ---------- */
   let syncTimer = 0, syncScope = null;
@@ -211,10 +210,10 @@
   function init() {
     sync();
     /* Гимми 94: изменение внутри открытого окна проверяется только в нём. */
-    new MutationObserver(records => {
+    gimmiCore.dom.on(records => {
       syncScope = typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, syncScope) : document;
       if (syncScope && !syncTimer) syncTimer = setTimeout(sync, 140);
-    }).observe(document.body, { subtree: true, childList: true });
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

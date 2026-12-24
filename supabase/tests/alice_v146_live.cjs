@@ -26,7 +26,7 @@ function device({ user = rnd(), app = rnd() } = {}) {
       return { status: res.status, json, text: json?.response?.text || '', buttons: json?.response?.buttons || [], state, end: json?.response?.end_session };
     } };
 }
-const codeOf = text => (/Ваш код: ((?:\d ){5}\d)/.exec(text) || [])[1]?.replace(/ /g, '') || '';
+const codeOf = text => (/Твой код: ((?:\d ){5}\d)/.exec(text) || [])[1]?.replace(/ /g, '') || '';
 
 (async () => {
   const browser = await chromium.launch(), errors = [];

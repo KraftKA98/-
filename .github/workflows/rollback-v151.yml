@@ -23,6 +23,7 @@ on:
 permissions:
   contents: write
   pages: write
+  actions: write # после отката запускает «Deploy Pages v151», если сайт публикуется из Actions
 
 concurrency:
   group: rollback-v151
@@ -32,7 +33,7 @@ jobs:
   rollback:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
           fetch-depth: 0
@@ -65,8 +66,16 @@ jobs:
           if git diff --cached --quiet; then echo "main уже совпадает с $TARGET"; exit 0; fi
           git -c user.name='gimmi-rollback' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Откат сайта к $TARGET ($REV)"
           git push origin HEAD:main
-      - name: Запросить сборку GitHub Pages (для публикации из ветки)
+      # 24.12.2026 (п. 081): коммит отката не запускает «CI v151», поэтому при источнике «GitHub Actions» публикацию просим сами.
+      - name: Опубликовать откат
         if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Запрос сборки не принят — Pages опубликует main при следующем событии"
+        run: |
+          TYPE=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type || true)
+          if [ "$TYPE" = "workflow" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-pages-v151.yml/dispatches" -f ref=main -f 'inputs[ref]=main' -f 'inputs[rollback]=true'
+            echo "Публикация отката запущена: Actions → Deploy Pages v151" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "Запрос сборки не принят — Pages опубликует main при следующем событии"
+          fi

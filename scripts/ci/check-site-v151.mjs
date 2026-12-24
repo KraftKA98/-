@@ -13,7 +13,7 @@ const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['
 
 if (!process.argv.includes('--no-rebuild')) {
   run('node', ['build.mjs']);
-  const status = run('git', ['status', '--porcelain', '--', 'index.html', '.']).split('\n').filter(l => /index\.html|performance\.json|version\.json|bundle-\d+-/.test(l));
+  const status = run('git', ['status', '--porcelain', '--', 'index.html', '.']).split('\n').filter(l => /index\.html|performance\.json|version\.json|bundle-\d+-|lazy\//.test(l));
   if (status.length) problems.push('Сборка в репозитории устарела: после node build.mjs изменились файлы:\n  ' + status.join('\n  ') + '\n  Выполните node build.mjs и закоммитьте результат.');
 }
 
@@ -41,15 +41,20 @@ const budget = JSON.parse(readFileSync('scripts/ci/budget-v151.json', 'utf8'));
 const start = [...new Set([...html.matchAll(/(?:<script src|<link rel="stylesheet" href)="\.\/([\w.-]+\.(?:js|css))/g)].map(m => m[1]))];
 let js = 0, css = 0;
 for (const f of start) { const g = gzipSync(readFileSync(f)).length; if (f.endsWith('.js')) js += g; else css += g; }
-// Отложенные стили (media="print" + onload, см. build.mjs) не задерживают первую отрисовку; у них свой бюджет.
+// Отложенные стили (media="print", см. build.mjs) не задерживают первую отрисовку; у них свой бюджет.
 let lateCss = 0;
-for (const m of html.matchAll(/<link rel="stylesheet" media="print" onload="this\.media='all'" data-late-v151 href="\.\/([\w.-]+\.css)"/g)) lateCss += gzipSync(readFileSync(m[1])).length;
+for (const m of html.matchAll(/<link rel="stylesheet" media="print" data-late-v151 href="\.\/([\w.-]+\.css)"/g)) lateCss += gzipSync(readFileSync(m[1])).length;
 const htmlGz = gzipSync(html).length;
 const kb = n => (n / 1024).toFixed(1) + ' КБ';
 console.log(`Стартовая загрузка (gzip): JS ${kb(js)} (бюджет ${kb(budget.jsGz)}), CSS ${kb(css)} (бюджет ${kb(budget.cssGz)}), HTML ${kb(htmlGz)} (бюджет ${kb(budget.htmlGz)})`);
+/* ГИММИ 164.2 (аудит, п. 105): у публикуемой версии есть описание — проверяется до выкладки, а не браузерным тестом после неё. */
+{ const v = JSON.parse(readFileSync('version.json', 'utf8')), top = (v.releases || [])[0];
+  if (!top || top.version !== v.version || !top.changes.length) problems.push('У версии ' + v.version + ' нет описания в RELEASE_V*.md (заголовок с номером версии и строки «- …»)'); }
 const sizes=JSON.parse(readFileSync('performance.json','utf8'));
 if(sizes.js > budget.allScriptsGz || sizes.css > budget.allStylesGz || sizes.build!==JSON.parse(readFileSync('version.json','utf8')).build)
   problems.push('Превышен общий бюджет JS/CSS или отчёт не соответствует сборке');
+if (!(sizes.darkCss > 0) || sizes.darkCss > budget.darkCssGz) problems.push(`Тёмная тема ${kb(sizes.darkCss || 0)} больше бюджета ${kb(budget.darkCssGz)} или не собрана.`);
+if (!(sizes.accountJs > 0) || sizes.accountJs > budget.accountJsGz) problems.push(`Код кабинета ${kb(sizes.accountJs || 0)} больше бюджета ${kb(budget.accountJsGz)} или не собран.`); // 164.3.78 (п. 088)
 if (js > budget.jsGz) problems.push(`JS стартовой загрузки ${kb(js)} больше бюджета ${kb(budget.jsGz)} — вынесите редкие экраны в ленивую загрузку (lazyScriptV138).`);
 if (css > budget.cssGz) problems.push(`CSS стартовой загрузки ${kb(css)} больше бюджета ${kb(budget.cssGz)}.`);
 console.log(`Отложенные стили (gzip): ${kb(lateCss)} (бюджет ${kb(budget.lateCssGz)})`);

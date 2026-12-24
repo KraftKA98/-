@@ -16,8 +16,8 @@ async function visit(browser, origin, { who = null, init = null, block = false, 
   page.on('request', r => { const u = new URL(r.url()); if (/supabase\.co$/.test(u.hostname) && r.method() !== 'OPTIONS' && u.pathname.startsWith('/rest/')) names.push(u.pathname.replace('/rest/v1/rpc/', 'rpc ').replace('/rest/v1/', 'rest ')); });
   await page.goto(origin);
   await page.waitForSelector('#homeRequests .wish-card', { timeout: 20000 });
-  await page.waitForTimeout(2500);
-  if (reload) { names.length = 0; await page.reload(); await page.waitForSelector('#homeRequests .wish-card', { timeout: 20000 }); await page.waitForTimeout(2500); }
+  await S.settle(page, 2500, 500);
+  if (reload) { names.length = 0; await page.reload(); await page.waitForSelector('#homeRequests .wish-card', { timeout: 20000 }); await S.settle(page, 2500, 500); }
   return { st, page, names };
 }
 
@@ -40,7 +40,8 @@ async function visit(browser, origin, { who = null, init = null, block = false, 
       await st.ctx.close(); console.log('ok  гость: один запрос на старте');
     }
     { // 2. Повторный визит гостя в течение 2 минут: стартовый запрос не повторяется
-      const { st, names } = await visit(browser, origin, { reload: true });
+      // 164.3.68: в том числе у гостя, попавшего в выборку замера скорости (15 %), — замер уходит при сворачивании вкладки.
+      const { st, names } = await visit(browser, origin, { reload: true, init: [() => { const random = Math.random; Math.random = () => random() * .1; }] });
       assert(!names.includes('rpc gimmi_home_bootstrap_v156') && !names.includes('rest requests'), 'повторный визит: ' + names.join(', '));
       assert.deepEqual(st.pageErrors, []);
       await st.ctx.close(); console.log('ok  гость: повторный визит из сохранённой копии');

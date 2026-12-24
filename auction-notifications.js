@@ -1,10 +1,16 @@
 const auctionNoticeEvents=new Set(['auction_ended_buyer','auction_ended_seller','auction_choice_reminder']);
 function notificationActionMarkup(notice){
- if(['question_asked','question_answered'].includes(notice.qa_event))return `<button class="btn ghost" onclick="openQuestionNotification('${notice.id}')">Открыть вопросы</button>`;
- if(notice.request_event==='request_expiring')return `<button class="btn" onclick="renewFromNoticeV143('${notice.id}',this)">Продлить желание</button>${notice.request_id?`<button class="btn ghost" onclick="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть</button>`:''}`;
- if(notice.request_event==='request_expired')return `<button class="btn ghost" onclick="openExpiredRequestNotification('${notice.id}')">Проверить актуальность</button>`;
- if(auctionNoticeEvents.has(notice.auction_event))return `<button class="btn ghost" onclick="openAuctionNotification('${notice.id}')">${notice.auction_event==='auction_ended_seller'?'Открыть моё предложение':'Открыть предложения'}</button>`;
- return notice.offer_id?`<button class="btn ghost" onclick="goFromNotification('${notice.offer_id}','${notice.id}')">Открыть переписку</button>`:notice.request_id?`<button class="btn ghost" onclick="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть желание</button>`:'';
+ /* п. 264: недельная сводка продавцу — открыть подборку или отказаться от сводок одной кнопкой. */
+ if(notice.title==='Неделя в твоих разделах')return `<button class="btn ghost" data-action="weekly-open" data-id="${notice.id}">Открыть подборку</button> <button class="mini-link" data-action="weekly-off">Не присылать сводку</button>`;
+ if(gimmiCallsEntry.isNotice(notice))return `<button class="btn ghost" data-action="call-notice" data-id="${notice.id}">${notice.title==='Входящий звонок'?'Ответить':'Открыть переписку'}</button>`;
+ if(['question_asked','question_answered'].includes(notice.qa_event))return `<button class="btn ghost" data-on-click="openQuestionNotification('${notice.id}')">Открыть вопросы</button>`;
+ if(notice.request_event==='request_expiring')return `<button class="btn" data-on-click="renewFromNoticeV143('${notice.id}',this)">Продлить желание</button>${notice.request_id?`<button class="btn ghost" data-on-click="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть</button>`:''}`;
+ if(notice.request_event==='request_expired')return `<button class="btn ghost" data-on-click="openExpiredRequestNotification('${notice.id}')">Проверить актуальность</button>`;
+ if(auctionNoticeEvents.has(notice.auction_event))return `<button class="btn ghost" data-on-click="openAuctionNotification('${notice.id}')">${notice.auction_event==='auction_ended_seller'?'Открыть моё предложение':'Открыть предложения'}</button>`;
+ /* №074: событие сделки ведёт в «Этапы сделки»; в переписку — только сообщения. */
+ const noticeDeal=notice.offer_id&&!/сообщени/i.test(notice.title||'')&&deals.find(d=>d.offer_id===notice.offer_id);
+ if(noticeDeal)return `<button class="btn ghost" data-action="notice-deal" data-deal="${noticeDeal.id}" data-notice="${notice.id}">Открыть сделку</button>`;
+ return notice.offer_id?`<button class="btn ghost" data-on-click="goFromNotification('${notice.offer_id}','${notice.id}')">Открыть переписку</button>`:notice.request_id?`<button class="btn ghost" data-on-click="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть желание</button>`:'';
 }
 function upsertAuctionNoticeRequest(request){const item=requests.find(r=>r.id===request.id);if(item)Object.assign(item,request);else requests.push(request)}
 function upsertAuctionNoticeOffer(offer){const item=offers.find(o=>o.id===offer.id);if(item)Object.assign(item,offer);else offers.push(offer)}
@@ -25,7 +31,7 @@ async function openAuctionNotification(id){
    if(user?.id!==owner)return;
    if(!offer||offer.seller_id!==owner||offer.request_id!==notice.request_id){await markAuctionNoticeRead(id,owner);return toast('Твоё предложение уже недоступно')}
    const [requestResult,dealResult,photoResult]=await Promise.all([
-    db.from('requests').select('id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity').eq('id',offer.request_id).maybeSingle(),
+    db.from('requests').select(requestFieldsV138).eq('id',offer.request_id).maybeSingle(),
     db.from('deals').select('id,request_id,offer_id,buyer_id,seller_id,status,selected_at,completed_at').eq('request_id',offer.request_id),
     db.from('offer_images').select('id,offer_id,path,created_at').eq('offer_id',offer.id)
    ]);
@@ -35,7 +41,7 @@ async function openAuctionNotification(id){
    upsertAuctionNoticeOffer(offer);deals=[...deals.filter(d=>d.request_id!==offer.request_id),...(dealResult.data||[])];offerImages=[...offerImages.filter(p=>p.offer_id!==offer.id),...(photoResult.data||[])];
    if(!await markAuctionNoticeRead(id,owner))return;closeModal();await openChat(offer.id);return;
   }
-  const {data:request,error:requestError}=await db.from('requests').select('id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity').eq('id',notice.request_id).maybeSingle();if(requestError)throw requestError;
+  const {data:request,error:requestError}=await db.from('requests').select(requestFieldsV138).eq('id',notice.request_id).maybeSingle();if(requestError)throw requestError;
   if(user?.id!==owner)return;
   if(!request||request.buyer_id!==owner){await markAuctionNoticeRead(id,owner);return toast('Это желание уже недоступно')}
   const [offerResult,dealResult]=await Promise.all([
@@ -54,3 +60,20 @@ async function openAuctionNotification(id){
  }catch(error){if(user?.id===owner)toast('Не удалось открыть итоги торгов: '+error.message)}
  finally{endAction('auction-notice:'+id)}
 }
+
+gimmiCore.actions.on('weekly-open',el=>{
+ closeModal();void openSellerMatches();
+ db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',el.dataset.id).eq('recipient_id',user.id).then(()=>loadNotifications(),e=>gimmiCore.report('weekly-open','auction-notifications',e));
+});
+gimmiCore.actions.on('weekly-off',async el=>{
+ el.disabled=true;
+ try{const {error}=await db.rpc('gimmi_push_prefs',{p_weekly:false});if(error)throw error;
+  document.querySelectorAll('[data-push-weekly-v164]').forEach(b=>{b.checked=false});
+  el.replaceWith('Сводка отключена. Включить снова можно ниже, в «Настройках уведомлений».')}
+ catch(e){el.disabled=false;toast(gimmiCore.humanError(e))}
+});
+gimmiCore.actions.on('notice-deal',el=>{
+ const {deal,notice}=el.dataset;
+ closeModal();openDealFlow(deal);
+ db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',notice).eq('recipient_id',user.id).then(()=>loadNotifications(),e=>gimmiCore.report('notice-deal','auction-notifications',e));
+});

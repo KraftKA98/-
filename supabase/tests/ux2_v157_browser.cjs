@@ -29,9 +29,10 @@ const S = require('./stand.cjs'), pw = require('playwright');
     });
     check('поле желания во всю ширину и 56–58 px', bar.iw >= bar.fw - 1 && bar.ih >= 56 && bar.ih <= 58, bar);
     check('микрофон внутри поля, «Хочу» строкой ниже (54 px)', bar.inside && bar.below && Math.round(bar.bh) === 54, bar);
-    check('подсказка «Например, кофемашина», примеры не меньше 44 px', bar.ph === 'Например, кофемашина' && bar.hints.length > 0 && bar.hints.every(h => h >= 44), bar);
+    /* 164.3.18: примеры под полем убраны по просьбе владельца */
+    check('подсказка «Например, кофемашина», примеров под полем нет', bar.ph === 'Например, кофемашина' && bar.hints.length === 0, bar);
 
-    // 163 (было UX-05): каталог — одна панель «Желания · Совместная закупка · Идём вместе», без стрелки «назад»; кнопка создания — у заголовка.
+    // 163 (было UX-05): каталог — одна панель «Желания · Совместная покупка · Идём вместе», без стрелки «назад»; кнопка создания — у заголовка.
     await p.click('.bottom [data-page="catalog"]');
     await p.waitForSelector('#catalogKindsV60 [data-section]', { timeout: 15000 });
     const cat = await p.evaluate(() => {
@@ -39,7 +40,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const title = document.querySelector('#catalog > .row').getBoundingClientRect(), bar = document.getElementById('catalogKindsV60').getBoundingClientRect(), tools = document.querySelector('#catalog .catalog-tools-v37').getBoundingClientRect();
       return { names: bs.map(b => b.innerText.replace(/\s+/g, ' ').trim()), row: r.every(t => Math.abs(t - r[0]) < 2), back: !document.getElementById('pageBackV50').hidden, create: !!document.getElementById('catalogCreateV60')?.offsetParent, rows: document.querySelectorAll('#catalog .catalog-kinds-v60').length, order: title.bottom <= bar.top + 1 && bar.bottom <= tools.top + 1 };
     });
-    check('каталог: одна панель — Желания, Совместная закупка, Идём вместе', cat.names.join('|') === 'Желания|Совместная закупка|Идём вместе' && cat.row && cat.rows === 1, cat);
+    check('каталог: одна панель — Желания, Совместная покупка, Идём вместе', cat.names.join('|') === 'Желания|Совместная покупка|Идём вместе' && cat.row && cat.rows === 1, cat);
     check('каталог: нет стрелки «назад», кнопка создания у заголовка, панель — между заголовком и поиском', !cat.back && cat.create && cat.order, cat);
     await p.click('#catalogKindsV60 [data-section="meet"]').catch(() => null);
     await p.waitForFunction(() => mode === 'meet', null, { timeout: 5000 }).catch(() => null);
@@ -51,11 +52,12 @@ const S = require('./stand.cjs'), pw = require('playwright');
     const act = await p.evaluate(() => { const tabs = document.querySelector('#activity .activity-tabs-v34'), bar = document.getElementById('draftViewToggleV59'); return { names: [...tabs.querySelectorAll('.tab')].map(b => b.firstChild.textContent.trim()), below: bar?.previousElementSibling === tabs, shown: !!bar && !bar.hidden, bar: bar?.innerText.replace(/\s+/g, ' ') }; });
     check('«Мои дела»: один уровень вкладок Желания · Предложения · Сделки · Избранное · Группы', act.names.join('|') === 'Желания|Предложения|Сделки|Избранное|Группы', act);
     check('«Опубликованные / Черновики» — фильтр под вкладками на «Желаниях»', act.below && act.shown && /Опубликованные Черновики/.test(act.bar || ''), act);
-    await p.click('#tabOffers');
+    /* 164.3.16 (п. 079): у покупателя без предложений вкладка «Предложения» скрыта — переключаемся кодом */
+    await p.evaluate(() => setActivityV34('offers'));
     check('на «Предложениях» фильтра черновиков нет', await p.evaluate(() => document.getElementById('draftViewToggleV59').hidden));
     await p.click('#tabRequests');
     await p.click('#draftViewToggleV59 button:nth-child(2)');
-    check('в черновиках вкладки остаются на месте', await p.evaluate(() => !document.querySelector('#activity .activity-tabs-v34').hidden && draftViewV59 === true));
+    check('в черновиках вкладки остаются на месте', await p.evaluate(() => !document.querySelector('#activity .activity-tabs-v34').hidden && gimmiDrafts.view.open === true));
     await p.click('#draftViewToggleV59 button:nth-child(1)');
 
     // UX-08: профиль — заголовки «Обо мне», «Настройки», «Помощь и сообщество»; «Удалить аккаунт» отдельно и красным.
@@ -63,8 +65,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.waitForFunction(() => document.querySelectorAll('#profileContent > .pgroup-title-v157').length === 3, null, { timeout: 15000 }).catch(() => null);
     check('профиль: три заголовка блоков', (await p.$$eval('#profileContent > .pgroup-title-v157', h => h.map(x => x.textContent).join('|'))) === 'Обо мне|Настройки|Помощь и сообщество');
     await p.evaluate(() => openProfileSettingsV36());
-    await p.waitForSelector('#modal button[onclick="openAccountDeletionV31()"]', { state: 'attached', timeout: 10000 }).catch(() => null);
-    const del = await p.evaluate(() => { const b = document.querySelector('#modal button[onclick="openAccountDeletionV31()"]'); return b && { color: getComputedStyle(b).color, group: b.closest('.settings-account-v157')?.querySelector('h3')?.textContent, text: b.textContent.trim() }; });
+    await p.waitForSelector('#modal button[data-on-click="openAccountDeletionV31()"]', { state: 'attached', timeout: 10000 }).catch(() => null);
+    const del = await p.evaluate(() => { const b = document.querySelector('#modal button[data-on-click="openAccountDeletionV31()"]'); return b && { color: getComputedStyle(b).color, group: b.closest('.settings-account-v157')?.querySelector('h3')?.textContent, text: b.textContent.trim() }; });
     check('«Удалить аккаунт» — в разделе «Аккаунт», цвет #b3261e', !!del && del.color === 'rgb(179, 38, 30)' && /Аккаунт/.test(del.group || '') && del.text === 'Удалить аккаунт', del);
     await p.evaluate(() => closeModal());
 

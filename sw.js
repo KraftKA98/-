@@ -9,11 +9,21 @@
      в кэше нет — как раньше, сначала сеть;
    • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
      другие страницы — offline.html. */
-const VERSION = 'gimi-pwa-e483e3f87dd631f4';
+const VERSION = 'gimi-pwa-b5b1332aaa763a34';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 /* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
 const BUNDLE = /(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|vendor\/supabase-js-\d+\.\d+\.\d+\.js|fonts\/[\w.-]+\.woff2)/g;
-const IMMUTABLE = /\/(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|fonts\/[\w.-]+\.woff2|vendor\/supabase-js-\d+\.\d+\.\d+\.js)$/;
+const IMMUTABLE = /\/(?:bundle-\d+-[0-9a-f]{10}\.(?:js|css)|lazy\/[\w.-]+-[0-9a-f]{10}\.js|fonts\/[\w.-]+\.woff2|vendor\/supabase-js-\d+\.\d+\.\d+\.js)$/;
+/* ГИММИ 164.3.35 (п. 104): разделы с отпечатком (lazy/<имя>-<хэш>.js) из <meta name="gimmi-lazy"> оболочки. */
+const lazyIn = html => [...String((String(html || '').match(/<meta name="gimmi-lazy" content="([^"]*)">/) || [])[1] || '').matchAll(/([\w.-]+)\.js=([0-9a-f]{10})/g)].map(m => `lazy/${m[1]}-${m[2]}.js`);
+/* 164.3.78 (п. 088): код кабинета гостю не нужен. На устройстве, где уже входили (его прежний файл есть в кэше), он
+   скачивается вместе с новой оболочкой — вошедший открывает сайт без сети, как раньше. */
+const accountIn = html => lazyIn(html).filter(name => name.startsWith('lazy/account-v164-'));
+async function knowsAccount() {
+  for (const key of await caches.keys())
+    if ((await (await caches.open(key)).keys()).some(request => request.url.includes('/lazy/account-v164-'))) return true;
+  return false;
+}
 const LAZY = /\/[\w.-]+\.js$/;
 const at = path => new URL(path, self.registration.scope).href;
 const shellKey = () => at('./');
@@ -44,7 +54,7 @@ async function trim(cache, keep, build) {
   const names = new Set(keep);
   for (const request of await cache.keys()) {
     const url = new URL(request.url);
-    const bundle = url.pathname.match(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)$/);
+    const bundle = url.pathname.match(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)$|lazy\/[\w.-]+-[0-9a-f]{10}\.js$/);
     if (bundle && !names.has(bundle[0])) await cache.delete(request);
     else if (build && /^\?v=[0-9a-f]{16}$/.test(url.search) && url.search !== '?v=' + build) await cache.delete(request);
   }
@@ -61,7 +71,7 @@ async function precache() {
     if (usable(shell) && htmlOf(shell)) {
       const html = await shell.clone().text();
       const need = bundlesIn(html);
-      await fill(cache, [...new Set([...need, ...names])]);
+      await fill(cache, [...new Set([...need, ...names, ...(await knowsAccount() ? accountIn(html) : [])])]);
       // Оболочку сохраняем, только если все её файлы уже в кэше — иначе без сети она бы не открылась.
       if (await complete(cache, html)) await put(cache, shellKey(), shell);
     } else await fill(cache, names);
@@ -92,11 +102,11 @@ async function refreshShell(request, servedHtml) {
   (async () => {
     const cache = await caches.open(VERSION);
     const html = await copy.clone().text();
-    await fill(cache, bundlesIn(html));
+    await fill(cache, [...bundlesIn(html), ...(await knowsAccount() ? accountIn(html) : [])]);
     if (!await complete(cache, html)) return;
     await put(cache, shellKey(), copy);
     const build = buildOf(html), before = servedHtml === null ? '' : buildOf(servedHtml);
-    await trim(cache, [...bundlesIn(html), ...bundlesIn(servedHtml || '')], build);
+    await trim(cache, [...bundlesIn(html), ...bundlesIn(servedHtml || ''), ...lazyIn(html), ...lazyIn(servedHtml)], build);
     if (servedHtml !== null && build && before && build !== before) {
       for (const client of await self.clients.matchAll({ type: 'window' })) client.postMessage({ type: 'gimmi-update-v156', build });
     }
@@ -119,9 +129,29 @@ async function shell(event) {
   catch { return cached || (await caches.match(at('./offline.html'))) || Response.error(); }
 }
 
+/* 164.3.77 (аудит, п. 063): «Поделиться → ГИММИ» в установленном приложении на Android. Фото и подпись никуда не отправляются:
+   ложатся во временный кэш, открывается форма желания, страница забирает их и сразу стирает (share-in-v164.js). */
+const SHARE = 'gimmi-share';
+async function takeShare(request) {
+  try {
+    const form = await request.formData();
+    await caches.delete(SHARE);
+    const cache = await caches.open(SHARE);
+    const photos = form.getAll('photo').filter(f => f && f.size && /^image\/(jpeg|png|webp)$/.test(f.type)).slice(0, 5);
+    await Promise.all(photos.map((f, i) => cache.put(at('./share/' + i), new Response(f, { headers: { 'content-type': f.type } }))));
+    const text = key => String(form.get(key) || '').slice(0, 2000);
+    await cache.put(at('./share/text'), new Response(JSON.stringify({ title: text('title'), text: text('text'), photos: photos.length })));
+  } catch { /* откроется пустая форма желания */ }
+  return Response.redirect(at('./?go=share'), 303);
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
+  if (request.method === 'POST' && isShell(url) && url.searchParams.has('share')) {
+    event.respondWith(takeShare(request));
+    return;
+  }
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
     event.respondWith(isShell(url) ? shell(event) : fetch(request, { cache: 'no-cache' }).catch(() => caches.match(at('./offline.html'))));
@@ -136,7 +166,7 @@ self.addEventListener('fetch', event => {
       const response = await fetch(request);
       /* ГИММИ 158 (AUDIT-081): раздел по требованию от другой сборки (старая вкладка после выпуска) не кладём в кэш:
          GitHub Pages отдаёт новый файл под старым номером, и он навсегда остался бы под чужим ключом. */
-      const foreign = LAZY.test(url.pathname) && url.search !== '?v=' + VERSION.slice('gimi-pwa-'.length);
+      const foreign = !IMMUTABLE.test(url.pathname) && LAZY.test(url.pathname) && url.search !== '?v=' + VERSION.slice('gimi-pwa-'.length);
       if (!foreign && response.ok && !response.redirected && !htmlOf(response)) {
         cache.put(request, response.clone()).catch(() => {}); // quota must not block a valid response
       }
@@ -153,11 +183,12 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(data.title || 'Гимми', {
+  event.waitUntil(self.registration.showNotification(data.title || 'ГИММИ', {
     body: data.body || '',
     icon: './icon/icon-192.png',
     badge: './icon/icon-192.png',
     tag: data.tag || undefined,
+    requireInteraction: data.title === 'Входящий звонок', // не исчезает, пока не ответят
     data: { notice: data.tag || '' }
   }));
 });

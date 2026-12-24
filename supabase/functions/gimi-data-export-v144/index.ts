@@ -1,9 +1,11 @@
 // Гимми 144: «Скачать мои данные». Чужой идентификатор не принимается: данные собираются только для владельца токена.
 // Сбор и ограничение частоты (раз в 10 минут) — в SQL-функции gimi_data_export_v144 под токеном самого пользователя.
-const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Cache-Control':'no-store'};
+// 164.3.36 (аудит, п. 095): адрес сайта в CORS — из общего списка ../_shared/cors.ts (секрет SITE_ORIGINS), не «*».
+import { serveWithCors } from '../_shared/cors.ts';
+const cors={'Cache-Control':'no-store'};
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
 const LINK_SECONDS=86400;
-Deno.serve(async req=>{
+serveWithCors(async req=>{
  if(req.method==='OPTIONS')return new Response('',{headers:cors});if(req.method!=='POST')return json({error:'POST required'},405);
  const base=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),anon=Deno.env.get('SUPABASE_ANON_KEY');if(!base||!service||!anon)return json({error:'Сервис временно недоступен'},503);
  try{
@@ -28,7 +30,7 @@ Deno.serve(async req=>{
   }
   const now=new Date();
   const out={
-   'О файле':{'сервис':'Гимми','что это':'Копия ваших данных из сервиса Гимми: профиль, желания, предложения, сделки, сообщения в чатах с вашим участием, отзывы, избранное, сохранённые поиски и продавцы, заказы тарифов, согласия и ваши файлы.','дата выгрузки':now.toISOString(),
+   'О файле':{'сервис':'ГИММИ','что это':'Копия ваших данных из сервиса ГИММИ: профиль, желания, предложения, сделки, сообщения в чатах с вашим участием, отзывы, избранное, сохранённые поиски и продавцы, заказы тарифов, согласия и ваши файлы.','дата выгрузки':now.toISOString(),
     'как читать':'Файл в формате JSON: его открывает любой текстовый редактор или браузер. Названия разделов — на русском. Раздел «Прочие записи» содержит дополнительные записи аккаунта под техническими названиями.',
     'чего здесь нет':'Телефонов и адресов почты других пользователей, служебных ключей и внутренних данных платёжной системы.',
     'ссылки на файлы':'Ссылки в разделе «Мои файлы» действуют 24 часа с момента выгрузки. Не передавайте их посторонним.',

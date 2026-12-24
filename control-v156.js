@@ -4,95 +4,191 @@
 (() => {
   'use strict';
   if (window.gimmiControlV156) return;
-  const E = s => (typeof esc === 'function' ? esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]));
-  const say = t => { try { if (typeof toast === 'function') toast(t); } catch { /* без уведомления */ } };
+  const E = s =>
+    typeof esc === 'function'
+      ? esc(s)
+      : String(s ?? '').replace(
+          /[&<>"']/g,
+          c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+        );
+  const say = t => {
+    try {
+      if (typeof toast === 'function') toast(t);
+    } catch {
+      /* без уведомления */
+    }
+  };
   const num = v => Number(v || 0).toLocaleString('ru-RU');
-  const pct = (a, b) => Number(b) > 0 ? Math.round(Number(a) * 100 / Number(b)) + '%' : '—';
-  const day = v => v ? new Date(v).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : '—';
-  const when = v => v ? new Date(v).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
-  const size = b => { b = Number(b) || 0; return b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' ГБ' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' МБ' : Math.max(1, Math.round(b / 1024)) + ' КБ'; };
-  const mins = m => m == null ? '—' : m < 60 ? Math.round(m) + ' мин' : m < 2880 ? (m / 60).toFixed(m < 600 ? 1 : 0) + ' ч' : Math.round(m / 1440) + ' дн';
+  const pct = (a, b) => (Number(b) > 0 ? Math.round((Number(a) * 100) / Number(b)) + '%' : '—');
+  const day = v => (v ? new Date(v).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : '—');
+  const when = v =>
+    v
+      ? new Date(v).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+      : '—';
+  const size = b => {
+    b = Number(b) || 0;
+    return b >= 1073741824
+      ? (b / 1073741824).toFixed(2) + ' ГБ'
+      : b >= 1048576
+        ? (b / 1048576).toFixed(1) + ' МБ'
+        : Math.max(1, Math.round(b / 1024)) + ' КБ';
+  };
+  const mins = m =>
+    m == null
+      ? '—'
+      : m < 60
+        ? Math.round(m) + ' мин'
+        : m < 2880
+          ? (m / 60).toFixed(m < 600 ? 1 : 0) + ' ч'
+          : Math.round(m / 1440) + ' дн';
   const stamp = () => (typeof accountStampV29 === 'function' ? accountStampV29() : null);
   const alive = (s, el) => (typeof accountCurrentV29 !== 'function' || accountCurrentV29(s)) && (!el || el.isConnected);
-  async function rpc(name, action, data) { const { data: d, error } = await db.rpc(name, { p_action: action, p_data: data || {} }); if (error) throw error; return d; }
-  const control = (a, d) => rpc('gimmi_control_v156', a, d), market = (a, d) => rpc('gimmi_control_v157', a, d), owner = (a, d) => rpc('gimmi_owner_v157', a, d), people = (a, d) => rpc('gimmi_admin_users_v156', a, d);
+  async function rpc(name, action, data) {
+    const { data: d, error } = await db.rpc(name, { p_action: action, p_data: data || {} });
+    if (error) throw error;
+    return d;
+  }
+  const control = (a, d) => rpc('gimmi_control', a, d),
+    owner = (a, d) => rpc('gimmi_owner_v157', a, d),
+    people = (a, d) => rpc('gimmi_admin_users_v156', a, d);
 
   const css = `
 .c156{display:grid;gap:12px;min-width:0}
 .c156-tabs{display:flex;flex-wrap:wrap;gap:6px}
 .c156-tabs .btn{min-height:40px;padding:8px 12px}
-.c156-card{padding:14px;border-radius:16px;border:1px solid var(--line,#e2ddcf);background:var(--card,#fffdf8);min-width:0;display:grid;gap:8px}
+.c156-card{padding:14px;border-radius:var(--g-radius-md,14px);border:1px solid var(--line,#e2ddcf);background:var(--card,#fffdf8);min-width:0;display:grid;gap:8px}
 .c156-card h3,.c156-card h4{margin:0}
 .c156-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.c156-stat{padding:10px 12px;border-radius:14px;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a);min-width:0}
+.c156-stat{padding:10px 12px;border-radius:var(--g-radius-md,14px);background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a);min-width:0}
 .c156-stat b{display:block;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
 .c156-stat span{font-size:13px;opacity:.85}
 .c156-bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
-.c156-bar i{display:block;height:10px;border-radius:6px;background:var(--forest,#2f4a3a);opacity:.75;min-width:2px}
+.c156-bar i{display:block;height:10px;border-radius:var(--g-radius-sm,10px);background:var(--forest,#2f4a3a);opacity:.75;min-width:2px}
 .c156-bar span:first-child{overflow-wrap:anywhere}
-.c156-meter{height:12px;border-radius:7px;background:var(--milk-2,#ece8dc);overflow:hidden}
-.c156-meter i{display:block;height:100%;background:#86a58c}
-.c156-meter i.warn{background:#c9a25a}.c156-meter i.bad{background:#b5543c}
+.c156-meter{height:12px;border-radius:var(--g-radius-sm,10px);background:var(--milk-2,#ece8dc);overflow:hidden}
+.c156-meter i{display:block;height:100%;background:var(--g-sage,#86a58c)}
+.c156-meter i.warn{background:var(--g-amber,#c9a25a)}.c156-meter i.bad{background:#b5543c}
 .c156-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
 .c156 table{border-collapse:collapse;width:100%;font-size:13px}
 .c156 th,.c156 td{padding:6px 8px;border-bottom:1px solid var(--line,#e2ddcf);text-align:right;white-space:nowrap}
 .c156 th:first-child,.c156 td:first-child{text-align:left}
 .c156 td.wrap{white-space:normal;overflow-wrap:anywhere;text-align:left}
 .c156-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.c156-scroll{overflow-x:auto}.c156-scroll th,.c156-scroll td{padding:6px 10px;text-align:left;white-space:nowrap}
 .c156-row .btn{min-height:40px;padding:8px 14px}
 .c156-note{font-size:13px;color:var(--muted,#6f6a5f)}
 .c157-uhead{display:none}.c157-urow .c157-uname{display:grid;gap:2px}.c157-uid{font-size:13px;word-break:break-all}.c157-urow>[data-c156-card]{grid-column:1/-1}
-@media (min-width:900px){.c157-uhead,.c157-urow{display:grid;grid-template-columns:minmax(220px,2.2fr) 1.1fr .8fr 1.6fr auto;gap:12px;align-items:center}.c157-uhead{padding:6px 14px;font-size:13px;font-weight:750;color:#5f6b60;border-bottom:1px solid #dce4da}.c157-urow{margin:0;border-radius:0;border-width:0 0 1px}.c157-urow .c156-row{margin:0}}
+@media (min-width:900px){.c157-uhead,.c157-urow{display:grid;grid-template-columns:minmax(220px,2.2fr) 1.1fr .8fr 1.6fr auto;gap:12px;align-items:center}.c157-uhead{padding:6px 14px;font-size:13px;font-weight:750;color:var(--g-muted,#5f6b60);border-bottom:1px solid var(--g-line,#dce4da)}.c157-urow{margin:0;border-radius:0;border-width:0 0 1px}.c157-urow .c156-row{margin:0}}
 .c157-use{margin:8px 0}.c157-bar{height:8px;border-radius:999px;background:var(--moss,#e3ead7);overflow:hidden;margin-top:4px}.c157-bar i{display:block;height:100%;background:var(--forest,#2f6b4f)}.c157-tips{flex:1 1 100%}.c157-tips summary{cursor:pointer}
 .c156-chip{display:inline-block;font-size:13px;font-weight:750;padding:3px 9px;border-radius:999px;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a)}
 .c156-chip.off{background:var(--milk-2,#ece8dc);color:var(--muted,#6f6a5f)}.c156-chip.err{background:#f6e1da;color:#8a3420}
-.c156-user{display:grid;gap:6px;padding:12px;border-radius:14px;border:1px solid var(--line,#e2ddcf);background:var(--card,#fffdf8);min-width:0}
+.c156-user{display:grid;gap:6px;padding:12px;border-radius:var(--g-radius-md,14px);border:1px solid var(--line,#e2ddcf);background:var(--card,#fffdf8);min-width:0}
 .c156-user .muted{overflow-wrap:anywhere}
 .c156-photos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .c156-photos figure{margin:0;min-width:0}
-.c156-photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--milk-2,#ece8dc)}
+.c156-photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--g-radius-md,14px);background:var(--milk-2,#ece8dc)}
 .c156-photos figcaption{font-size:13px;color:var(--muted,#6f6a5f);overflow-wrap:anywhere}
 .c156 ul{margin:0;padding-left:18px}
 .c156 details>summary{cursor:pointer;font-weight:750}
 `;
   gimmiCore.style('c156css', css); // AUDIT-039: в слой legacy
 
-  const SECTIONS = [['funnel', 'Воронка'], ['sources', 'Источники'], ['nps', 'Оценка ГИММИ'], ['users', 'Пользователи'], ['photos', 'Совпадения фото'], ['health', 'Здоровье'], ['flags', 'Функции'],
-    /* CL2-ADM-02, 05 (157.9): ранний рынок */ ['concierge', 'Без предложений'], ['sellers', 'Продавцы'], ['retention', 'Удержание'],
-    /* ГИММИ 158 (AUDIT-110): North Star и ликвидность */ ['market', 'Рынок']];
-  const remember = s => { try { sessionStorage.setItem('gimmi_control_v156', s); } catch { /* без памяти */ } };
-  const recall = () => { try { const v = sessionStorage.getItem('gimmi_control_v156'); return SECTIONS.some(x => x[0] === v) ? v : 'funnel'; } catch { return 'funnel'; } };
+  const SECTIONS = [
+    ['funnel', 'Воронка'],
+    /* 164.3.76 (аудит, п. 272): шаги на сайте, воронка продавца, стоимость привлечения */ ['growth', 'Рост'],
+    ['sources', 'Источники'],
+    ['nps', 'Оценка ГИММИ'],
+    ['users', 'Пользователи'],
+    ['photos', 'Совпадения фото'],
+    ['health', 'Здоровье'],
+    ['flags', 'Функции'],
+    /* CL2-ADM-02, 05 (157.9): ранний рынок */ ['concierge', 'Без предложений'],
+    ['sellers', 'Продавцы'],
+    ['retention', 'Удержание'],
+    /* ГИММИ 158 (AUDIT-110): North Star и ликвидность */ ['market', 'Рынок'],
+    /* 164.3.13 (аудит, п. 242): доход и затраты на активного пользователя — только владельцу */ ...(typeof isOwner !==
+      'undefined' && isOwner
+      ? [['money', 'Доход и затраты']]
+      : [])
+  ];
+  const remember = s => {
+    try {
+      sessionStorage.setItem('gimmi_control_v156', s);
+    } catch {
+      /* без памяти */
+    }
+  };
+  const recall = () => {
+    try {
+      const v = sessionStorage.getItem('gimmi_control_v156');
+      return SECTIONS.some(x => x[0] === v) ? v : 'funnel';
+    } catch {
+      return 'funnel';
+    }
+  };
 
   function open(host, section) {
     if (!host) return;
-    const sec = SECTIONS.some(x => x[0] === section) ? section : recall(); remember(sec);
+    const sec = SECTIONS.some(x => x[0] === section) ? section : recall();
+    remember(sec);
     host.innerHTML = `<div class="c156" data-c156="${sec}"><h2>Метрики и система</h2><div class="c156-tabs" role="tablist" aria-label="Разделы">${SECTIONS.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === sec}" class="btn ${k === sec ? '' : 'ghost'}" data-c156-tab="${k}">${t}</button>`).join('')}</div><div data-c156-body><div class="loader">Загрузка…</div></div></div>`;
     const root = host.firstElementChild;
     root.addEventListener('click', e => {
-      const t = e.target.closest('[data-c156-tab]'); if (t) { open(host, t.dataset.c156Tab); return; }
-      const a = e.target.closest('[data-c156-act]'); if (a && !a.disabled) void act(root, a);
+      const t = e.target.closest('[data-c156-tab]');
+      if (t) {
+        open(host, t.dataset.c156Tab);
+        return;
+      }
+      const a = e.target.closest('[data-c156-act]');
+      if (a && !a.disabled) void act(root, a);
     });
-    root.addEventListener('submit', e => { const f = e.target.closest('[data-c156-form]'); if (f) { e.preventDefault(); void submit(root, f); } });
-    root.addEventListener('change', e => { const s = e.target.closest('[data-c156-period]'); if (s) void load(root, sec, { period: Number(s.value) }); });
+    root.addEventListener('submit', e => {
+      const f = e.target.closest('[data-c156-form]');
+      if (f) {
+        e.preventDefault();
+        void submit(root, f);
+      }
+    });
+    root.addEventListener('change', e => {
+      const s = e.target.closest('[data-c156-period]');
+      if (s) void load(root, sec, { period: Number(s.value) });
+    });
     void load(root, sec, {});
   }
   const body = root => root.querySelector('[data-c156-body]');
   async function load(root, sec, opts) {
-    const el = body(root), s = stamp();
+    const el = body(root),
+      s = stamp();
     el.innerHTML = '<div class="loader">Загрузка…</div>';
     try {
       let html = '';
       if (sec === 'funnel') html = funnel(await control('funnel', { weeks: opts.period || 8 }), opts.period || 8);
-      else if (sec === 'sources') html = sources(await control('sources', { days: opts.period || 90 }), opts.period || 90);
+      else if (sec === 'growth')
+        html = growth(await rpc('gimmi_growth', 'get', { weeks: opts.period || 4 }), opts.period || 4);
+      else if (sec === 'sources')
+        html = sources(await control('sources', { days: opts.period || 90 }), opts.period || 90);
       else if (sec === 'nps') html = nps(await control('nps', { days: opts.period || 90 }), opts.period || 90);
       else if (sec === 'users') html = usersForm();
-      else if (sec === 'photos') html = photos(await control('photos', { status: opts.status || 'new' }), opts.status || 'new');
-      else if (sec === 'health') html = usage(await owner('usage').catch(() => null)) + health(await control('health')) + ops(await rpc('gimmi_ops_admin_v157', 'state').catch(() => null));
+      else if (sec === 'photos')
+        html = photos(await control('photos', { status: opts.status || 'new' }), opts.status || 'new');
+      else if (sec === 'health')
+        html =
+          usage(await owner('usage').catch(() => null)) +
+          health(await control('health')) +
+          ops(await rpc('gimmi_ops_admin', 'state').catch(() => null));
       else if (sec === 'flags') html = flags(await rpc('gimmi_flags_admin_v156', 'list'));
-      else if (sec === 'concierge') html = concierge(await market('concierge'), (await owner('niche').catch(() => null))?.niche || '');
-      else if (sec === 'sellers') html = sellers(await market('sellers'));
-      else if (sec === 'retention') html = retention(await market('retention'));
-      else if (sec === 'market') html = northStar(await db.rpc('gimmi_northstar_v158', { p_weeks: 8 }).then(({ data, error }) => { if (error) throw error; return data; }));
+      else if (sec === 'concierge')
+        html = concierge(await control('concierge'), (await owner('niche').catch(() => null))?.niche || '');
+      else if (sec === 'sellers') html = sellers(await control('sellers'));
+      else if (sec === 'retention') html = retention(await control('retention'));
+      else if (sec === 'market')
+        html = northStar(
+          await db.rpc('gimmi_northstar_v158', { p_weeks: 8 }).then(({ data, error }) => {
+            if (error) throw error;
+            return data;
+          })
+        );
+      else if (sec === 'money') html = moneyView(await rpc('gimmi_money', 'get'));
       if (!alive(s, el)) return;
       el.innerHTML = html;
       if (sec === 'users') void search(root, false);
@@ -102,26 +198,194 @@
       el.innerHTML = `<div class="notice" role="alert">Раздел не загрузился: ${E(err?.message || 'нет связи')}. <button type="button" class="btn ghost" data-c156-tab="${sec}">Повторить</button></div>`;
     }
   }
-  const period = (value, items) => `<label class="c156-row small">Период <select class="field" data-c156-period style="width:auto">${items.map(([v, t]) => `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  const period = (value, items) =>
+    `<label class="c156-row small">Период <select class="field" data-c156-period style="width:auto">${items.map(([v, t]) => `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
   const stat = (v, label) => `<div class="c156-stat"><b>${v}</b><span>${E(label)}</span></div>`;
 
   /* ---------- AUD-076: воронка ---------- */
   function funnel(d, weeks) {
-    const t = d.total || {}, base = Math.max(1, Number(t.visits) || 0, Number(t.wishes) || 0);
-    const steps = [['Визиты (новые устройства)', t.visits], ['Регистрации', t.signups], ['Желания', t.wishes], ['Предложение за 24 ч', t.offer24], ['Предложение за 48 ч', t.offer48], ['Выбран продавец', t.chosen], ['Сделка завершена', t.completed], ['Оставлен отзыв', t.reviewed]];
-    const rows = (d.cohorts || []).map(c => `<tr><td>${day(c.week)}</td><td>${num(c.visits)}</td><td>${num(c.signups)}</td><td>${num(c.wishes)}</td><td>${pct(c.offer24, c.mature24)}</td><td>${pct(c.offer48, c.mature48)}</td><td>${mins(c.median_mins)}</td><td>${num(c.chosen)}</td><td>${num(c.completed)}</td><td>${num(c.reviewed)}</td><td>${pct(c.repeat_buyers, c.buyers)}</td></tr>`).join('');
-    return `${period(weeks, [[4, '4 недели'], [8, '8 недель'], [12, '12 недель'], [26, 'полгода']])}
-      <div class="c156-grid">${stat(pct(t.offer24, t.mature24), 'Желаний с предложением за 24 ч')}${stat(pct(t.offer48, t.mature48), 'За 48 ч')}${stat(mins(t.median_mins), 'Медиана до первого предложения')}${stat(pct(t.repeat_buyers, t.buyers), 'Повторные покупатели')}</div>
-      <section class="c156-card" aria-label="Воронка"><h3>Воронка за период</h3>${steps.map(([k, v]) => `<div class="c156-bar"><span>${k}</span><i style="width:${Math.max(1, Math.round(Number(v || 0) * 100 / base))}%"></i><b>${num(v)}</b></div>`).join('')}
-      <p class="c156-note">Доля «за 24/48 ч» считается по желаниям старше суток / двух суток. Визиты — первые открытия сайта на устройстве, учитываются с ${d.visits_since ? day(d.visits_since) : 'выхода версии 156'}. Повторный покупатель — уже публиковал желание раньше. Только суммы, без личных данных.</p></section>
-      <section class="c156-card"><h3>Недельные когорты (по неделе публикации желания)</h3><div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Визиты</th><th>Регистрации</th><th>Желания</th><th>24 ч</th><th>48 ч</th><th>Медиана</th><th>Выбор</th><th>Сделка</th><th>Отзыв</th><th>Повторные</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    const t = d.total || {},
+      base = Math.max(1, Number(t.visits) || 0, Number(t.wishes) || 0);
+    const steps = [
+      ['Новые браузеры', t.visits],
+      ['Регистрации', t.signups],
+      ['Желания', t.wishes],
+      ['Предложение за 24 ч', t.offer24],
+      ['Предложение за 48 ч', t.offer48],
+      ['Выбран продавец', t.chosen],
+      ['Сделка завершена', t.completed],
+      ['Оставлен отзыв', t.reviewed]
+    ];
+    const rows = (d.cohorts || [])
+      .map(
+        c =>
+          `<tr><td>${day(c.week)}</td><td>${num(c.visits)}</td><td>${num(c.signups)}</td><td>${num(c.wishes)}</td><td>${pct(c.offer24, c.mature24)}</td><td>${pct(c.offer48, c.mature48)}</td><td>${mins(c.median_mins)}</td><td>${num(c.chosen)}</td><td>${num(c.completed)}</td><td>${num(c.reviewed)}</td><td>${pct(c.repeat_buyers, c.buyers)}</td></tr>`
+      )
+      .join('');
+    return `${period(weeks, [
+      [4, '4 недели'],
+      [8, '8 недель'],
+      [12, '12 недель'],
+      [26, 'полгода']
+    ])}
+      <div class="c156-grid">${stat(pct(t.offer24, t.mature24), 'Желаний с предложением за 24 ч')}${stat(pct(t.offer48, t.mature48), 'За 48 ч')}${stat(mins(t.median_mins), 'Медиана до первого предложения')}${stat(pct(t.repeat_buyers, t.buyers), 'Повторные покупатели')}${stat(num(d.sessions?.fresh), 'Посещения: новые')}${stat(num(d.sessions?.back), 'Посещения: повторные')}</div>
+      <section class="c156-card" aria-label="Воронка"><h3>Воронка за период</h3>${steps.map(([k, v]) => `<div class="c156-bar"><span>${k}</span><i style="width:${Math.min(100, Math.max(1, Math.round((Number(v || 0) * 100) / base)))}%"></i><b>${num(v)}</b></div>`).join('')}
+      <p class="c156-note">Доля «за 24/48 ч» считается по желаниям старше суток / двух суток. «Новые браузеры» — первые открытия сайта на устройстве, учитываются с ${d.visits_since ? day(d.visits_since) : 'выхода версии 156'}. «Посещения»${d.sessions?.since ? ' (считаются с ' + day(d.sessions.since) + ')' : ''} — один раз в день с браузера: новое или повторное. Повторный покупатель — уже публиковал желание раньше. Только суммы, без личных данных.</p></section>
+      <section class="c156-card"><h3>Недельные когорты (по неделе публикации желания)</h3><div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новые браузеры</th><th>Регистрации</th><th>Желания</th><th>24 ч</th><th>48 ч</th><th>Медиана</th><th>Выбор</th><th>Сделка</th><th>Отзыв</th><th>Повторные</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }
+
+  /* ---------- 164.3.76 (аудит, п. 272): рост ---------- */
+  const STEPS = [
+    // шаг, название в списке, заголовок столбца
+    ['open', 'Открыли сайт', 'Сайт'],
+    ['look', 'Посмотрели раздел или желание', 'Просмотр'],
+    ['form', 'Открыли форму желания', 'Форма'],
+    ['ask', 'Увидели уточняющие вопросы', 'Вопросы'],
+    ['asked', 'Ответили хотя бы на один', 'Ответ'],
+    ['publish', 'Опубликовали желание', 'Желание'],
+    ['chat', 'Открыли переписку', 'Переписка'],
+    ['offer', 'Отправили предложение', 'Предложение'],
+    ['choose', 'Выбрали продавца', 'Выбор']
+  ];
+  const bars = list => {
+    const max = Math.max(1, ...list.map(x => Number(x[1]) || 0));
+    return list
+      .map(
+        ([title, n, more]) =>
+          `<div class="c156-bar"><span>${title}${more ? `<br><small class="muted">${more}</small>` : ''}</span><i style="width:${Math.max(1, Math.round(((Number(n) || 0) * 100) / max))}%"></i><b>${num(n)}</b></div>`
+      )
+      .join('');
+  };
+  const stepTable = (rows, first, cell) =>
+    `<div class="c156-wrap"><table><thead><tr><th>${first}</th>${STEPS.map(x => `<th>${x[2]}</th>`).join('')}<th>Ушли сразу</th></tr></thead><tbody>${rows
+      .map(
+        r =>
+          `<tr><td class="wrap">${cell(r)}</td>${STEPS.map(x => `<td>${num(r.steps?.[x[0]])}</td>`).join('')}<td>${left(r.steps?.open, r.steps?.look)}</td></tr>`
+      )
+      .join('')}</tbody></table></div>`;
+  /* 164.3.86 (п. 258): готовый текст для городского сообщества — только открытые желания, без имён авторов. */
+  const cityWishes = () => {
+    const from = Date.now() - 7 * 864e5,
+      map = new Map();
+    for (const r of requests)
+      if (r.status === 'open' && !r.is_hidden && r.city && Date.parse(r.created_at) > from && requestIsCurrent(r))
+        map.set(r.city, [...(map.get(r.city) || []), r]);
+    return [...map].sort((a, b) => b[1].length - a[1].length);
+  };
+  const cityText = ([city, list]) =>
+    [
+      `Что ищут в ГИММИ на этой неделе — ${city}:`,
+      '',
+      ...list.slice(0, 7).map(r => `• ${r.title}${Number(r.budget) > 0 ? ' — до ' + money(r.budget) : ''}`),
+      '',
+      'Есть что предложить? Назови свою цену: ' + new URL('./?utm_source=community&utm_medium=post', location.href).href
+    ].join('\n');
+  function cityColumn() {
+    const all = cityWishes();
+    if (!all.length) return '<p class="c156-note">За последние 7 дней новых открытых желаний с городом нет.</p>';
+    return `<label class="fieldlabel" for="c164City">Город</label><select id="c164City" class="field" data-action-change="city-column-v164">${all.map(([city, list]) => `<option value="${E(city)}">${E(city)} · ${num(list.length)}</option>`).join('')}</select>
+      <textarea class="field" rows="9" readonly aria-label="Текст рубрики" data-city-text-v164>${E(cityText(all[0]))}</textarea><button type="button" class="btn ghost" data-action="city-copy-v164">Скопировать текст</button>`;
+  }
+  gimmiCore.actions.on('city-column-v164', el => {
+    const found = cityWishes().find(x => x[0] === el.value);
+    if (found) el.parentElement.querySelector('[data-city-text-v164]').value = cityText(found);
+  });
+  gimmiCore.actions.on('city-copy-v164', async el => {
+    try {
+      await navigator.clipboard.writeText(el.parentElement.querySelector('[data-city-text-v164]').value);
+      toast('Текст скопирован');
+    } catch (e) {
+      gimmiCore.report('city-copy', 'control-v156', e);
+      toast('Не получилось скопировать. Выдели текст вручную');
+    }
+  });
+  const left = (open, look) => pct(Math.max(0, (Number(open) || 0) - (Number(look) || 0)), Number(open) || 0);
+  function growth(d, weeks) {
+    const s = d.steps || {},
+      n = k => Number(s[k]?.n) || 0,
+      seller = d.sellers || {};
+    const list = STEPS.map(([k, title]) => [
+      title,
+      n(k),
+      [
+        ['телефон', 'phone'],
+        ['компьютер', 'desktop'],
+        ['приложение', 'app']
+      ]
+        .filter(([, kind]) => Number(s[k]?.[kind]) > 0)
+        .map(([label, kind]) => `${label} ${num(s[k][kind])}`)
+        .join(' · ')
+    ]);
+    const channels = (d.channels || [])
+      .map(
+        c =>
+          `<tr><td>${E(c.month)}</td><td class="wrap">${E(c.source)}${c.campaign ? ' · ' + E(c.campaign) : ''}</td><td>${c.rub == null ? '—' : cost164(c.rub)}</td><td>${num(c.signups)}</td><td>${num(c.wishers)}</td><td>${c.cac == null ? '—' : cost164(c.cac)}</td></tr>`
+      )
+      .join('');
+    const month = new Date().toISOString().slice(0, 7);
+    return `${period(weeks, [
+      [1, 'эта неделя'],
+      [4, '4 недели'],
+      [12, '12 недель'],
+      [26, 'полгода']
+    ])}
+      <div class="c156-grid">${stat(left(n('open'), n('look')), 'Ушли с первого экрана')}${stat(pct(n('form'), n('open')), 'Открыли форму желания')}${stat(pct(n('publish'), n('form')), 'Из формы — опубликовали')}</div>
+      <section class="c156-card" aria-label="Шаги на сайте"><h3>Шаги на сайте</h3>${bars(list)}
+      <p class="c156-note">Каждый шаг — один раз за открытие сайта${d.since ? `, считается с ${day(d.since)}` : ''}.
+      Посещения короче четырёх секунд могут не попасть в счёт. Владелец и модераторы не считаются. Хранятся только суммы за день: кто именно сделал шаг, узнать нельзя.</p></section>
+      ${(d.by_week || []).length ? `<section class="c156-card"><h3>По неделям</h3>${stepTable(d.by_week, 'Неделя', r => day(r.week))}</section>` : ''}
+      ${(d.by_source || []).length ? `<section class="c156-card"><h3>По источникам</h3>${stepTable(d.by_source, 'Источник', r => E(r.source))}<p class="c156-note">Источник — первая метка utm_source или сайт, с которого пришли; «direct» — без метки.</p></section>` : ''}
+      ${d.invites ? `<section class="c156-card" aria-label="Приглашения продавцов"><h3>Приглашения продавцов</h3><p>Желаний за период: ${num(d.invites.wishes)}, к ${num(d.invites.invited)} из них звали продавцов (${pct(d.invites.invited, d.invites.wishes)}).</p>
+      <p class="c156-note">Ссылок отправлено: ${num(d.invites.sent)} · открыто: ${num(d.invites.opened)} · с ответом: ${num(d.invites.answered)}. Источник таких посещений — invite.</p></section>` : ''}
+      ${
+        d.points
+          ? `<section class="c156-card" aria-label="Таблички магазинов"><h3>Таблички магазинов</h3><p>Табличек сделано: ${num(d.points.signs)} · дали желания за период: ${num(d.points.active)} · желаний: ${num(d.points.wishes)} · с предложением: ${num(d.points.offered)}.</p>
+      <p class="c156-note">Продавец делает табличку сам: «Кабинет продавца → Продвижение». Источник таких посещений — point.</p></section>
+      <section class="c156-card" aria-label="Рубрика для городских сообществ"><h3>Рубрика «Что ищут в городе»</h3>${cityColumn()}</section>`
+          : ''
+      }
+      ${
+        d.digest
+          ? `<section class="c156-card" aria-label="Недельная сводка продавцам"><h3>Недельная сводка продавцам</h3><p>Отправлено: ${num(d.digest.sent)} · продавцов: ${num(d.digest.sellers)} · вернулись за 48 часов: ${num(d.digest.returned)} (${pct(d.digest.returned, d.digest.sent)}).</p>
+      <p class="c156-note">Уходит тем, кто выбрал разделы и не заходил 7 дней, — только если в этих разделах есть новые желания. После трёх сводок подряд без захода отправка прекращается.</p></section>`
+          : ''
+      }
+      <section class="c156-card" aria-label="Воронка продавца"><h3>Воронка продавца</h3>${bars([
+        ['Регистрации', seller.registered],
+        ['Из них продавцы', seller.sellers],
+        ['Отправили предложение', seller.offered],
+        ['Их выбрали', seller.chosen],
+        ['Завершили сделку', seller.completed]
+      ])}<p class="c156-note">Те, кто зарегистрировался за период.
+      Продавец — подписался на категорию, указал в профиле компанию или отправил предложение.${seller.median_hours == null ? '' : ` До первого предложения — обычно ${E(String(seller.median_hours).replace('.', ','))} ч.`} Удержание по неделям — во вкладке «Удержание».</p></section>
+      ${
+        d.can_manage
+          ? `<section class="c156-card"><h3>Стоимость привлечения</h3><p class="c156-note">Расход на рекламу за месяц ÷ регистрации с этой меткой. Расход без кампании делится на все регистрации источника.</p>
+      ${channels ? `<div class="c156-wrap"><table><thead><tr>${['Месяц', 'Источник', 'Расход', 'Регистрации', 'Создали желание', 'Одна регистрация'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${channels}</tbody></table></div>` : '<p class="c156-note">Регистраций с метками и расходов пока нет</p>'}</section>
+      <form class="c156-card" data-c156-form="growth"><h3>Расход на рекламу</h3>
+      <div class="c156-row"><label>Месяц<input class="field" type="month" name="month" required value="${month}" max="${month}"></label>
+      <label>Источник (utm_source)<input class="field" name="source" required maxlength="60" autocapitalize="none" placeholder="vk"></label>
+      <label>Кампания (utm_campaign)<input class="field" name="campaign" maxlength="60" autocapitalize="none" placeholder="можно не указывать"></label>
+      <label>Сумма, ₽<input class="field" type="number" name="rub" required min="0" step="1" inputmode="decimal"></label></div>
+      <p class="c156-note">Чтобы убрать запись, укажи 0.</p><button class="btn" type="submit">Сохранить</button></form>`
+          : ''
+      }`;
   }
 
   /* ---------- AUD-080: источники ---------- */
   function sources(d, days) {
-    const rows = (d.rows || []).map(r => `<tr><td class="wrap">${E(r.source)}${r.medium ? ' <span class="c156-note">· ' + E(r.medium) + '</span>' : ''}</td><td>${num(r.visits)}</td><td>${num(r.users)}</td><td>${num(r.wishes)}</td><td>${num(r.deals)}</td><td>${pct(r.deals, r.users)}</td></tr>`).join('');
+    const rows = (d.rows || [])
+      .map(
+        r =>
+          `<tr><td class="wrap">${E(r.source)}${r.medium ? ' <span class="c156-note">· ' + E(r.medium) + '</span>' : ''}</td><td>${num(r.visits)}</td><td>${num(r.users)}</td><td>${num(r.wishes)}</td><td>${num(r.deals)}</td><td>${pct(r.deals, r.users)}</td></tr>`
+      )
+      .join('');
     const camps = (d.campaigns || []).map(c => `<li>${E(c.source)} · ${E(c.campaign)} — ${num(c.users)}</li>`).join('');
-    return `${period(days, [[30, '30 дней'], [90, '90 дней'], [365, 'год']])}
+    return `${period(days, [
+      [30, '30 дней'],
+      [90, '90 дней'],
+      [365, 'год']
+    ])}
       <section class="c156-card"><h3>Источник → пользователи → желания → сделки</h3><div class="c156-wrap"><table><thead><tr><th>Источник</th><th>Визиты</th><th>Пользователи</th><th>Желания</th><th>Сделки</th><th>Сделки на польз.</th></tr></thead><tbody>${rows || '<tr><td colspan="6">Пока нет данных</td></tr>'}</tbody></table></div>
       <p class="c156-note">Пользователи — зарегистрированные за период; желания и завершённые сделки — их (как покупателей). «direct» — без метки и без сайта-источника, «не определён» — зарегистрировались до версии 156 или на другом устройстве. Источник берётся из меток utm_source/utm_medium/utm_campaign или домена сайта, с которого пришли.</p></section>
       ${camps ? `<section class="c156-card"><h3>Кампании</h3><ul>${camps}</ul></section>` : ''}`;
@@ -129,11 +393,16 @@
 
   /* ---------- AUD-063: оценка ГИММИ ---------- */
   function nps(d, days) {
-    const scores = Array.isArray(d.scores) ? d.scores : [], max = Math.max(1, ...scores.map(Number));
-    const role = k => d.by_role?.[k] ? `${d.by_role[k].nps ?? '—'} (${num(d.by_role[k].total)})` : '—';
-    return `${period(days, [[30, '30 дней'], [90, '90 дней'], [365, 'год']])}
+    const scores = Array.isArray(d.scores) ? d.scores : [],
+      max = Math.max(1, ...scores.map(Number));
+    const role = k => (d.by_role?.[k] ? `${d.by_role[k].nps ?? '—'} (${num(d.by_role[k].total)})` : '—');
+    return `${period(days, [
+      [30, '30 дней'],
+      [90, '90 дней'],
+      [365, 'год']
+    ])}
       <div class="c156-grid">${stat(d.nps ?? '—', 'Индекс NPS (−100…100)')}${stat(num(d.total), 'Ответов')}${stat(pct(d.promoters, d.total), 'Сторонники (9–10)')}${stat(pct(d.detractors, d.total), 'Критики (0–6)')}${stat(num(d.dismissed), '«Не сейчас»')}</div>
-      <section class="c156-card"><h3>Оценки 0–10</h3>${scores.map((n, i) => `<div class="c156-bar"><span>${i}</span><i style="width:${Math.max(1, Math.round(Number(n) * 100 / max))}%"></i><b>${num(n)}</b></div>`).join('')}
+      <section class="c156-card"><h3>Оценки 0–10</h3>${scores.map((n, i) => `<div class="c156-bar"><span>${i}</span><i style="width:${Math.max(1, Math.round((Number(n) * 100) / max))}%"></i><b>${num(n)}</b></div>`).join('')}
       <p class="c156-note">Покупатели: ${role('buyer')} · Продавцы: ${role('seller')}. Вопрос задаётся после завершённой сделки, не чаще раза в 30 дней.</p></section>
       <section class="c156-card"><h3>Что улучшить</h3>${(d.comments || []).length ? `<ul>${d.comments.map(c => `<li><b>${Number(c.score)}</b> · ${c.role === 'seller' ? 'продавец' : 'покупатель'} · ${day(c.day)}<br>${E(c.comment)}</li>`).join('')}</ul>` : '<p class="c156-note">Пока нет комментариев</p>'}<p class="c156-note">Без имён: только оценка, роль и дата.</p></section>`;
   }
@@ -156,21 +425,44 @@
       <div class="c156-row c157-cell"><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(u.id)}">Карточка</button>${manage && !u.is_owner && typeof ownerToggleSuspension === 'function' ? `<details class="c156-more"><summary>⋯ Действия</summary><div class="c156-row"><button type="button" class="btn ghost c156-danger" data-c156-act="suspend" data-id="${E(u.id)}" data-on="${u.is_suspended ? 1 : 0}">${u.is_suspended ? 'Разблокировать' : 'Ограничить'}</button><button type="button" class="btn gray" data-c156-act="moder" data-id="${E(u.id)}" data-on="${u.is_admin ? 1 : 0}">${u.is_admin ? 'Снять модератора' : 'Назначить модератором'}</button></div></details>` : ''}</div><div data-c156-card></div></article>`;
   }
   async function search(root, more) {
-    const box = root.querySelector('[data-c156-users]'); if (!box) return;
+    const box = root.querySelector('[data-c156-users]');
+    if (!box) return;
     const st = userState.get(root) || { q: '', items: [], offset: 0 };
-    if (!more) { st.q = String(root.querySelector('[data-c156-form] [name=q]')?.value || '').trim(); st.items = []; st.offset = 0; box.innerHTML = '<div class="loader">Ищем…</div>'; }
+    if (!more) {
+      st.q = String(root.querySelector('[data-c156-form] [name=q]')?.value || '').trim();
+      st.items = [];
+      st.offset = 0;
+      box.innerHTML = '<div class="loader">Ищем…</div>';
+    }
     const s = stamp();
     try {
       const d = await people('search', { q: st.q, limit: 20, offset: st.offset });
       if (!alive(s, box)) return;
-      st.items = st.items.concat(d.items || []); st.offset += (d.items || []).length; st.manage = !!d.can_manage; st.more = !!d.has_more; userState.set(root, st);
-      box.innerHTML = st.items.length ? `<p class="c156-note">Показано: ${st.items.length}</p><div class="c157-uhead" aria-hidden="true"><span>Имя</span><span>Роль</span><span>Дата</span><span>Активность</span><span></span></div>${st.items.map(u => userCard(u, st.manage)).join('')}${st.more ? '<button type="button" class="btn ghost block" data-c156-act="more">Показать ещё</button>' : ''}` : '<div class="empty">Никого не нашли</div>';
-    } catch (err) { if (alive(s, box)) box.innerHTML = `<div class="notice" role="alert">${E(err?.message || 'Поиск не удался')}</div>`; }
+      st.items = st.items.concat(d.items || []);
+      st.offset += (d.items || []).length;
+      st.manage = !!d.can_manage;
+      st.more = !!d.has_more;
+      userState.set(root, st);
+      box.innerHTML = st.items.length
+        ? `<p class="c156-note">Показано: ${st.items.length}</p><div class="c157-uhead" aria-hidden="true"><span>Имя</span><span>Роль</span><span>Дата</span><span>Активность</span><span></span></div>${st.items.map(u => userCard(u, st.manage)).join('')}${st.more ? '<button type="button" class="btn ghost block" data-c156-act="more">Показать ещё</button>' : ''}`
+        : '<div class="empty">Никого не нашли</div>';
+    } catch (err) {
+      if (alive(s, box))
+        box.innerHTML = `<div class="notice" role="alert">${E(err?.message || 'Поиск не удался')}</div>`;
+    }
   }
-  const STATUS = { open: 'активно', closed: 'закрыто', completed: 'завершено', selected: 'выбран продавец', cancelled: 'отменена' };
+  const STATUS = {
+    open: 'активно',
+    closed: 'закрыто',
+    completed: 'завершено',
+    selected: 'выбран продавец',
+    cancelled: 'отменена'
+  };
   function cardMarkup(d) {
-    const c = d.counts || {}, u = d.user || {};
-    const li = (items, f) => items && items.length ? `<ul>${items.map(f).join('')}</ul>` : '<p class="c156-note">Нет</p>';
+    const c = d.counts || {},
+      u = d.user || {};
+    const li = (items, f) =>
+      items && items.length ? `<ul>${items.map(f).join('')}</ul>` : '<p class="c156-note">Нет</p>';
     return `<div class="c156-card"><div class="c156-grid">${stat(num(c.requests), 'Желаний')}${stat(num(c.offers), 'Предложений')}${stat(num(c.deals_completed) + ' / ' + num(c.deals), 'Сделок завершено')}${stat(num(c.reports_against), 'Жалоб на него')}${stat(num(c.reports_by), 'Его жалоб')}</div>
       <p class="small">Зарегистрирован ${when(u.created_at)} · последний вход ${when(u.last_sign_in_at)} · ${u.seller_type === 'business' ? 'бизнес' : 'частное лицо'}</p>
       ${d.suspension ? `<p class="notice small">Ограничен с ${when(d.suspension.created_at)}: ${E(d.suspension.reason)}</p>` : ''}
@@ -182,117 +474,288 @@
       <p class="c156-note">Просмотры карточки: ${(d.views || []).map(v => E(v.admin_name || 'администратор') + ' ' + when(v.at)).join(', ') || '—'}</p></div>`;
   }
   async function act(root, a) {
-    const kind = a.dataset.c156Act, id = a.dataset.id;
-    if (kind === 'more') { a.disabled = true; return search(root, true); }
+    const kind = a.dataset.c156Act,
+      id = a.dataset.id;
+    if (kind === 'more') {
+      a.disabled = true;
+      return search(root, true);
+    }
     if (kind === 'card') {
-      const host = a.closest('[data-c156-user]')?.querySelector('[data-c156-card]'); if (!host) return;
-      if (host.childElementCount) { host.replaceChildren(); return; }
+      const host = a.closest('[data-c156-user]')?.querySelector('[data-c156-card]');
+      if (!host) return;
+      if (host.childElementCount) {
+        host.replaceChildren();
+        return;
+      }
       host.innerHTML = '<div class="loader">Загрузка карточки…</div>';
-      try { const d = await people('card', { id }); if (host.isConnected) host.innerHTML = cardMarkup(d); }
-      catch (err) { if (host.isConnected) host.innerHTML = `<div class="notice" role="alert">${E(err?.message || 'Карточка недоступна')}</div>`; }
+      try {
+        const d = await people('card', { id });
+        if (host.isConnected) host.innerHTML = cardMarkup(d);
+      } catch (err) {
+        if (host.isConnected)
+          host.innerHTML = `<div class="notice" role="alert">${E(err?.message || 'Карточка недоступна')}</div>`;
+      }
       return;
     }
     if (kind === 'views') {
-      const box = root.querySelector('[data-c156-users]'); if (!box) return;
+      const box = root.querySelector('[data-c156-users]');
+      if (!box) return;
       box.innerHTML = '<div class="loader">Загрузка журнала…</div>';
-      try { const rows = await people('views'); if (box.isConnected) box.innerHTML = `<section class="c156-card"><h3>Журнал просмотров карточек</h3>${(rows || []).length ? `<div class="c156-wrap"><table><thead><tr><th>Когда</th><th>Кто смотрел</th><th>Чью карточку</th></tr></thead><tbody>${rows.map(v => `<tr><td>${when(v.at)}</td><td class="wrap">${E(v.admin_name || v.admin_id)}</td><td class="wrap">${E(v.target_name || v.target_id)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="c156-note">Пока пусто</p>'}</section>`; }
-      catch (err) { if (box.isConnected) box.innerHTML = `<div class="notice" role="alert">${E(err?.message || 'Журнал недоступен')}</div>`; }
+      try {
+        const rows = await people('views');
+        if (box.isConnected)
+          box.innerHTML = `<section class="c156-card"><h3>Журнал просмотров карточек</h3>${(rows || []).length ? `<div class="c156-wrap"><table><thead><tr><th>Когда</th><th>Кто смотрел</th><th>Чью карточку</th></tr></thead><tbody>${rows.map(v => `<tr><td>${when(v.at)}</td><td class="wrap">${E(v.admin_name || v.admin_id)}</td><td class="wrap">${E(v.target_name || v.target_id)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="c156-note">Пока пусто</p>'}</section>`;
+      } catch (err) {
+        if (box.isConnected)
+          box.innerHTML = `<div class="notice" role="alert">${E(err?.message || 'Журнал недоступен')}</div>`;
+      }
       return;
     }
     if (kind === 'wish' && typeof adminViewRequest === 'function') return adminViewRequest(id);
-    if (kind === 'suspend' && typeof ownerToggleSuspension === 'function') return ownerToggleSuspension(id, a.dataset.on === '1');
-    if (kind === 'moder' && typeof ownerToggleModerator === 'function') return ownerToggleModerator(id, a.dataset.on === '1');
+    if (kind === 'suspend' && typeof ownerToggleSuspension === 'function')
+      return ownerToggleSuspension(id, a.dataset.on === '1');
+    if (kind === 'moder' && typeof ownerToggleModerator === 'function')
+      return ownerToggleModerator(id, a.dataset.on === '1');
     if (kind === 'photo-status') return load(root, 'photos', { status: a.dataset.status });
     if (kind === 'review') {
       a.disabled = true;
-      try { await control('photo_review', { id: Number(id), status: a.dataset.status }); say(a.dataset.status === 'ok' ? 'Отмечено: не копия' : 'Отмечено: копия подтверждена'); a.closest('[data-c156-flag]')?.remove(); }
-      catch (err) { a.disabled = false; say(err?.message || 'Не удалось сохранить решение'); }
+      try {
+        await control('photo_review', { id: Number(id), status: a.dataset.status });
+        say(a.dataset.status === 'ok' ? 'Отмечено: не копия' : 'Отмечено: копия подтверждена');
+        a.closest('[data-c156-flag]')?.remove();
+      } catch (err) {
+        a.disabled = false;
+        say(err?.message || 'Не удалось сохранить решение');
+      }
       return;
     }
-    if (kind === 'mfa') { if (typeof window.openSecurityV144 === 'function') return window.openSecurityV144(); return say('Раздел защиты недоступен'); }
+    if (kind === 'mfa') {
+      if (typeof window.openSecurityV144 === 'function') return window.openSecurityV144();
+      return say('Раздел защиты недоступен');
+    }
     if (kind === 'signout-all') {
       if (!confirm('Выйти из аккаунта на всех устройствах, включая это?')) return;
       a.disabled = true;
-      try { await db.auth.signOut({ scope: 'global' }); location.reload(); }
-      catch (err) { a.disabled = false; say(err?.message || 'Не удалось выйти'); }
+      try {
+        await db.auth.signOut({ scope: 'global' });
+        location.reload();
+      } catch (err) {
+        a.disabled = false;
+        say(err?.message || 'Не удалось выйти');
+      }
       return;
     }
     if (kind === 'retention') {
       const next = a.dataset.on !== '1';
-      if (!confirm(next ? 'Включить автоматическое удаление по этому сроку? Записи старше срока будут удаляться каждый день. Сначала согласуйте срок с юристом.' : 'Выключить удаление по этому сроку?')) return;
+      if (
+        !confirm(
+          next
+            ? 'Включить автоматическое удаление по этому сроку? Записи старше срока будут удаляться каждый день. Сначала согласуй срок с юристом.'
+            : 'Выключить удаление по этому сроку?'
+        )
+      )
+        return;
       a.disabled = true;
-      try { await rpc('gimmi_ops_admin_v157', 'rule', { key: id, enabled: next }); say('Сохранено'); load(root, 'health', {}); }
-      catch (err) { a.disabled = false; say(err?.message || 'Не удалось сохранить'); }
+      try {
+        await rpc('gimmi_ops_admin', 'rule', { key: id, enabled: next });
+        say('Сохранено');
+        load(root, 'health', {});
+      } catch (err) {
+        a.disabled = false;
+        say(err?.message || 'Не удалось сохранить');
+      }
       return;
     }
     if (kind === 'copy') {
       const text = a.dataset.text || '';
-      try { await navigator.clipboard.writeText(text); say('Скопировано — вставь в сообщение'); }
-      catch (err) { gimmiCore.ask({ title: 'Скопируй текст', value: text, readonly: true, ok: 'Закрыть', cancel: null }); /* ignore: буфер обмена недоступен — показали текст для ручного копирования */ }
+      try {
+        await navigator.clipboard.writeText(text);
+        say('Скопировано — вставь в сообщение');
+      } catch (err) {
+        gimmiCore.ask({
+          title: 'Скопируй текст',
+          value: text,
+          readonly: true,
+          ok: 'Закрыть',
+          cancel: null
+        }); /* ignore: буфер обмена недоступен — показали текст для ручного копирования */
+      }
       return;
     }
     if (kind === 'clog') {
-      const box = a.closest('[data-c157-wish]'); if (!box) return;
-      const n = Number(box.querySelector('[name=sellers]')?.value || 0), channel = box.querySelector('[name=channel]')?.value || 'other';
+      const box = a.closest('[data-c157-wish]');
+      if (!box) return;
+      const n = Number(box.querySelector('[name=sellers]')?.value || 0),
+        channel = box.querySelector('[name=channel]')?.value || 'other';
       a.disabled = true;
-      try { await market('concierge_log', { request_id: id, kind: a.dataset.kind, sellers: Math.max(0, Math.min(100, Math.round(n))), channel }); say('Записано в журнал'); load(root, 'concierge', {}); }
-      catch (err) { a.disabled = false; say(err?.message || 'Не удалось записать'); }
+      try {
+        await control('concierge_log', {
+          request_id: id,
+          kind: a.dataset.kind,
+          sellers: Math.max(0, Math.min(100, Math.round(n))),
+          channel
+        });
+        say('Записано в журнал');
+        load(root, 'concierge', {});
+      } catch (err) {
+        a.disabled = false;
+        say(err?.message || 'Не удалось записать');
+      }
       return;
     }
     if (kind === 'flag') {
       const next = a.dataset.on !== '1';
       if (!confirm(next ? 'Включить функцию для всех?' : 'Выключить функцию для всех?')) return;
       a.disabled = true;
-      try { await rpc('gimmi_flags_admin_v156', 'set', { key: id, enabled: next }); say('Сохранено'); if (window.gimmiV156) { window.gimmiV156.flags = null; } load(root, 'flags', {}); }
-      catch (err) { a.disabled = false; say(err?.message || 'Не удалось сохранить'); }
+      try {
+        await rpc('gimmi_flags_admin_v156', 'set', { key: id, enabled: next });
+        say('Сохранено');
+        if (window.gimmiV156) {
+          window.gimmiV156.flags = null;
+        }
+        load(root, 'flags', {});
+      } catch (err) {
+        a.disabled = false;
+        say(err?.message || 'Не удалось сохранить');
+      }
     }
   }
   async function submit(root, f) {
     if (f.dataset.c156Form === 'niche') {
-      try { await owner('niche_set', { niche: f.elements.niche.value }); say('Пилотная ниша сохранена'); load(root, 'concierge', {}); }
-      catch (err) { say(err?.message || 'Не удалось сохранить'); }
+      try {
+        await owner('niche_set', { niche: f.elements.niche.value });
+        say('Пилотная ниша сохранена');
+        load(root, 'concierge', {});
+      } catch (err) {
+        say(err?.message || 'Не удалось сохранить');
+      }
       return;
     }
-    if (f.dataset.c156Form === 'search') { const q = String(f.elements.q.value || '').trim(); if (q.length === 1) return say('Введи хотя бы 2 символа'); return search(root, false); } }
+    if (f.dataset.c156Form === 'money') {
+      try {
+        el164(
+          root,
+          moneyView(
+            await rpc('gimmi_money', 'set', {
+              month: f.elements.month.value,
+              infra_rub: Number(f.elements.infra.value || 0),
+              ai_call_rub: Number(String(f.elements.ai.value || 0).replace(',', '.'))
+            })
+          )
+        );
+        say('Затраты сохранены');
+      } catch (err) {
+        say(gimmiCore.humanError(err));
+      }
+      return;
+    }
+    if (f.dataset.c156Form === 'growth') {
+      try {
+        const { error } = await db.rpc('gimmi_growth_cost', {
+          p_month: f.elements.month.value,
+          p_source: f.elements.source.value,
+          p_campaign: f.elements.campaign.value,
+          p_rub: Number(f.elements.rub.value || 0)
+        });
+        if (error) throw error;
+        say('Расход сохранён');
+        load(root, 'growth', {});
+      } catch (err) {
+        say(gimmiCore.humanError(err));
+      }
+      return;
+    }
+    if (f.dataset.c156Form === 'search') {
+      const q = String(f.elements.q.value || '').trim();
+      if (q.length === 1) return say('Введи хотя бы 2 символа');
+      return search(root, false);
+    }
+  }
 
   /* ---------- AUD-064: совпадения фото ---------- */
   function photos(d, status) {
-    const c = d.counts || {}, tabs = [['new', 'Новые', c.new], ['ok', 'Не копия', c.ok], ['confirmed', 'Копия подтверждена', c.confirmed]];
-    const items = (d.items || []).map(f => `<article class="c156-card" data-c156-flag="${Number(f.id)}"><div class="c156-photos">
+    const c = d.counts || {},
+      tabs = [
+        ['new', 'Новые', c.new],
+        ['ok', 'Не копия', c.ok],
+        ['confirmed', 'Копия подтверждена', c.confirmed]
+      ];
+    const items = (d.items || [])
+      .map(
+        f => `<article class="c156-card" data-c156-flag="${Number(f.id)}"><div class="c156-photos">
         <figure><img alt="Фото предложения" data-c156-img="${E(f.path)}"><figcaption>${E(f.owner_name || 'Продавец')} · загружено ${f.match_older ? 'позже' : 'раньше'}</figcaption></figure>
         <figure><img alt="Похожее фото другого продавца" data-c156-img="${E(f.match_path)}"><figcaption>${E(f.match_owner_name || 'Продавец')}</figcaption></figure></div>
         <p class="small">Отличие: ${Number(f.distance)} из 64 · ${when(f.created_at)}</p>
-        <div class="c156-row">${f.request_id && typeof adminViewRequest === 'function' ? `<button type="button" class="btn ghost" data-c156-act="wish" data-id="${E(f.request_id)}">Желание</button>` : ''}${status === 'new' ? `<button type="button" class="btn gray" data-c156-act="review" data-status="ok" data-id="${Number(f.id)}">Не копия</button><button type="button" class="btn warn" data-c156-act="review" data-status="confirmed" data-id="${Number(f.id)}">Копия</button>` : ''}</div></article>`).join('');
+        <div class="c156-row">${f.request_id && typeof adminViewRequest === 'function' ? `<button type="button" class="btn ghost" data-c156-act="wish" data-id="${E(f.request_id)}">Желание</button>` : ''}${status === 'new' ? `<button type="button" class="btn gray" data-c156-act="review" data-status="ok" data-id="${Number(f.id)}">Не копия</button><button type="button" class="btn warn" data-c156-act="review" data-status="confirmed" data-id="${Number(f.id)}">Копия</button>` : ''}</div></article>`
+      )
+      .join('');
     return `<div class="c156-row">${tabs.map(([k, t, n]) => `<button type="button" class="btn ${k === status ? '' : 'ghost'}" data-c156-act="photo-status" data-status="${k}">${t} · ${num(n)}</button>`).join('')}</div>
       <p class="c156-note">Отпечаток каждого фото предложения считается в браузере продавца при загрузке. Почти одинаковые фото разных продавцов (отличие до 6 из 64) попадают сюда. Это пометка для проверки, а не блокировка: продавец и покупатели её не видят.</p>${items || '<div class="empty">Нет пометок</div>'}`;
   }
   async function thumbs(el) {
     for (const img of el.querySelectorAll('img[data-c156-img]')) {
-      try { const { data, error } = await db.storage.from('hochu-offer-images').createSignedUrl(img.dataset.c156Img, 600); if (error) throw error; if (img.isConnected) img.src = data.signedUrl; }
-      catch { img.alt = 'Фото недоступно'; }
+      try {
+        const { data, error } = await db.storage.from('hochu-offer-images').createSignedUrl(img.dataset.c156Img, 600);
+        if (error) throw error;
+        if (img.isConnected) img.src = data.signedUrl;
+      } catch {
+        img.alt = 'Фото недоступно';
+      }
     }
   }
 
   /* ---------- AUD-078: здоровье ---------- */
-  function meter(p) { const v = Math.min(100, Number(p) || 0); return `<div class="c156-meter" role="img" aria-label="${v}%"><i class="${v >= 90 ? 'bad' : v >= 70 ? 'warn' : ''}" style="width:${Math.max(1, v)}%"></i></div>`; }
-  const LABEL = { catalog: 'Открытие каталога', photo: 'Загрузка фото', message: 'Сохранение сообщения', app: 'Ошибки приложения', ios: 'iPhone и iPad', android: 'Android', desktop: 'Компьютеры', other: 'Другие' };
+  function meter(p) {
+    const v = Math.min(100, Number(p) || 0);
+    return `<div class="c156-meter" role="img" aria-label="${v}%"><i class="${v >= 90 ? 'bad' : v >= 70 ? 'warn' : ''}" style="width:${Math.max(1, v)}%"></i></div>`;
+  }
+  const LABEL = {
+    catalog: 'Открытие каталога',
+    photo: 'Загрузка фото',
+    message: 'Сохранение сообщения',
+    app: 'Ошибки приложения',
+    ios: 'iPhone и iPad',
+    android: 'Android',
+    desktop: 'Компьютеры',
+    other: 'Другие'
+  };
   /* CL2-ADM-07: место к лимитам бесплатного тарифа и вызовы функций с сервера. */
   function usage(u) {
     if (!u) return '';
-    const usageBarV157 = (v, lim, t) => { const p = v == null ? null : Math.round(Number(v) * 100 / Number(lim)); return `<div class="c157-use"><div class="c156-row"><b>${t}</b><span class="c156-chip ${p >= 70 ? 'err' : ''}">${p == null ? 'нет данных' : size(v) + ' из ' + size(lim) + ' · ' + p + '%'}</span></div><div class="c157-bar"><i style="width:${Math.min(100, p || 0)}%"></i></div></div>`; };
+    const usageBarV157 = (v, lim, t) => {
+      const p = v == null ? null : Math.round((Number(v) * 100) / Number(lim));
+      return `<div class="c157-use"><div class="c156-row"><b>${t}</b><span class="c156-chip ${p >= 70 ? 'err' : ''}">${p == null ? 'нет данных' : size(v) + ' из ' + size(lim) + ' · ' + p + '%'}</span></div><div class="c157-bar"><i style="width:${Math.min(100, p || 0)}%"></i></div></div>`;
+    };
     return `<section class="c156-card"><h3>Лимиты бесплатного тарифа</h3>${usageBarV157(u.db_bytes, u.db_limit, 'База данных')}${usageBarV157(u.storage_bytes, u.storage_limit, 'Хранилище фото')}
       <p class="small">Вызовы функций с сервера за последние ~6 часов: <b>${num(u.http_calls)}</b>${Number(u.http_errors) ? ` · с ошибкой: <b>${num(u.http_errors)}</b>` : ''} · ошибок фоновых задач за сутки: <b>${num(u.task_errors_24h)}</b></p>
       <p class="c156-note">При 70% и выше раз в сутки приходит уведомление. Вызовы функций из браузера и трафик видны только в панели Supabase: <a href="https://supabase.com/dashboard/project/vpgzqrwjttyasympoxjm/usage" target="_blank" rel="noopener">Supabase → Usage</a>.</p></section>`;
   }
   function health(d) {
-    const cron = (d.cron || []).map(j => `<tr><td class="wrap">${E(j.name)}</td><td>${E(j.schedule || '')}</td><td>${j.active === false ? '<span class="c156-chip off">выкл.</span>' : j.last_status === 'failed' ? '<span class="c156-chip err">сбой</span>' : j.last_status ? '<span class="c156-chip">успех</span>' : '—'}</td><td>${when(j.last_ok)}</td><td>${when(j.last_fail)}</td><td>${j.runs_24h == null ? '—' : num(j.fails_24h) + ' / ' + num(j.runs_24h)}</td></tr>${j.last_error ? `<tr><td class="wrap" colspan="6"><span class="c156-note">Последняя ошибка: ${E(j.last_error)}</span></td></tr>` : ''}`).join('');
-    const errs = (d.client_errors || []).map(x => `<tr><td class="wrap">${E(x.code)}</td><td>${E(x.phase)}</td><td class="wrap">${E([x.module, x.fn].filter(Boolean).join(' · ') || '—')}</td><td>${E(x.version)}</td><td>${num(x.hits)}</td><td>${when(x.last_seen)}</td></tr>`).join('');
-    const perf = (d.perf || []).map(p => `<tr><td>${E(LABEL[p.task] || p.task)}</td><td>${E(LABEL[p.device] || p.device)}</td><td>${p.task === 'app' ? '—' : p.ms == null ? '—' : num(p.ms) + ' мс'}</td><td>${num(p.failed)} / ${num(p.n)}</td></tr>`).join('');
-    const disp = d.dispatcher ? `<p class="small">Диспетчер фоновых задач: последний проход ${when(d.dispatcher.last_tick_at)}${d.dispatcher.last_tick_ms != null ? ' · ' + num(d.dispatcher.last_tick_ms) + ' мс' : ''} · ошибок за сутки: ${num(d.dispatcher.errors_24h)}</p>` : '';
+    const cron = (d.cron || [])
+      .map(
+        j =>
+          `<tr><td class="wrap">${E(j.name)}</td><td>${E(j.schedule || '')}</td><td>${j.active === false ? '<span class="c156-chip off">выкл.</span>' : j.last_status === 'failed' ? '<span class="c156-chip err">сбой</span>' : j.last_status ? '<span class="c156-chip">успех</span>' : '—'}</td><td>${when(j.last_ok)}</td><td>${when(j.last_fail)}</td><td>${j.runs_24h == null ? '—' : num(j.fails_24h) + ' / ' + num(j.runs_24h)}</td></tr>${j.last_error ? `<tr><td class="wrap" colspan="6"><span class="c156-note">Последняя ошибка: ${E(j.last_error)}</span></td></tr>` : ''}`
+      )
+      .join('');
+    const errs = (d.client_errors || [])
+      .map(
+        x =>
+          `<tr><td class="wrap">${E(x.code)}</td><td>${E(x.phase)}</td><td class="wrap">${E([x.module, x.fn].filter(Boolean).join(' · ') || '—')}</td><td>${E(x.version)}</td><td>${num(x.hits)}</td><td>${when(x.last_seen)}</td></tr>`
+      )
+      .join('');
+    const perf = (d.perf || [])
+      .map(
+        p =>
+          `<tr><td>${E(LABEL[p.task] || p.task)}</td><td>${E(LABEL[p.device] || p.device)}</td><td>${p.task === 'app' ? '—' : p.ms == null ? '—' : num(p.ms) + ' мс'}</td><td>${num(p.failed)} / ${num(p.n)}</td></tr>`
+      )
+      .join('');
+    const disp = d.dispatcher
+      ? `<p class="small">Диспетчер фоновых задач: последний проход ${when(d.dispatcher.last_tick_at)}${d.dispatcher.last_tick_ms != null ? ' · ' + num(d.dispatcher.last_tick_ms) + ' мс' : ''} · ошибок за сутки: ${num(d.dispatcher.errors_24h)}</p>`
+      : '';
     return `<section class="c156-card"><h3>Использование лимитов</h3>
         <div><div class="c156-row small"><b>База данных</b> ${size(d.db_bytes)} из ${size(d.db_limit)} · ${Number(d.db_percent)}%</div>${meter(d.db_percent)}</div>
         <div><div class="c156-row small"><b>Хранилище файлов</b> ${size(d.storage_bytes)} из ${size(d.storage_limit)} · ${Number(d.storage_percent)}%</div>${meter(d.storage_percent)}</div>
-        <p class="c156-note">Лимиты бесплатного тарифа, проверьте свой тариф. Это ориентир: база 500 МБ, хранилище 1 ГБ.</p>
+        <p class="c156-note">Лимиты бесплатного тарифа, проверь свой тариф. Это ориентир: база 500 МБ, хранилище 1 ГБ.</p>
         ${(d.buckets || []).length ? `<details><summary>Файлы по разделам</summary><ul>${d.buckets.map(b => `<li>${E(b.bucket)} — ${size(b.bytes)} · ${num(b.files)} файлов</li>`).join('')}</ul></details>` : ''}</section>
       <section class="c156-card"><h3>10 крупнейших таблиц</h3><div class="c156-wrap"><table><thead><tr><th>Таблица</th><th>Размер</th><th>Строк (оценка)</th></tr></thead><tbody>${(d.tables || []).map(t => `<tr><td class="wrap">${E(t.name)}</td><td>${size(t.bytes)}</td><td>${num(t.rows)}</td></tr>`).join('')}</tbody></table></div></section>
       <section class="c156-card"><h3>Задания по расписанию (pg_cron)</h3>${disp}${d.cron_state !== 'ok' ? `<p class="c156-note">${d.cron_state === 'нет pg_cron' ? 'Расширение pg_cron недоступно.' : 'Журнал запусков недоступен — показан только список заданий.'}</p>` : ''}
@@ -308,19 +771,28 @@
     const tasks = Array.isArray(f.tasks) ? f.tasks : [];
     if (!tasks.length) return '';
     const off = tasks.filter(x => !x.enabled);
-    const warn = f.enabled && off.length ? `<p class="notice small" role="status">Работает частично: флаг включён, а фоновая задача выключена (${off.map(x => E(x.name)).join(', ')}). Включается во вкладке «Фоновые задачи».</p>` : '';
+    const warn =
+      f.enabled && off.length
+        ? `<p class="notice small" role="status">Работает частично: флаг включён, а фоновая задача выключена (${off.map(x => E(x.name)).join(', ')}). Включается во вкладке «Фоновые задачи».</p>`
+        : '';
     return `${warn}<p class="c156-note">Фоновые задачи: ${tasks.map(x => `${E(x.name)} — ${x.enabled ? 'включена' : 'выключена'}, запусков ${num(x.runs || 0)}${x.last_status ? ', последний: ' + E(x.last_status) : ''}`).join('; ')}</p>`;
   }
   /* CL2-DB-01, CL2-DB-02: резервные копии и сроки хранения. */
   function ops(d) {
     if (!d) return '';
-    const age = b => b ? Math.floor((Date.now() - new Date(b.made_at).getTime()) / 86400000) : null;
-    const dbAge = age(d.last_db), mb = b => b && b.bytes != null ? (b.bytes / 1048576).toFixed(1) + ' МБ' : '';
+    const age = b => (b ? Math.floor((Date.now() - new Date(b.made_at).getTime()) / 86400000) : null);
+    const dbAge = age(d.last_db),
+      mb = b => (b && b.bytes != null ? (b.bytes / 1048576).toFixed(1) + ' МБ' : '');
     const stale = dbAge == null || dbAge > 8;
     const rc = d.last_restore_check;
-    const rules = (d.rules || []).map(r => `<tr><td class="wrap">${E(r.label)}</td><td>${num(r.keep_days)} дн.</td><td>${r.candidates == null ? '—' : num(r.candidates)}</td><td>${r.enabled ? 'удаляется' : r.deletes ? 'выключено' : 'только подсчёт'}</td><td>${d.can_manage && r.deletes ? `<button type="button" class="btn ${r.enabled ? 'gray' : 'ghost'}" data-c156-act="retention" data-id="${E(r.key)}" data-on="${r.enabled ? 1 : 0}">${r.enabled ? 'Выключить' : 'Включить'}</button>` : ''}</td></tr>`).join('');
+    const rules = (d.rules || [])
+      .map(
+        r =>
+          `<tr><td class="wrap">${E(r.label)}</td><td>${num(r.keep_days)} дн.</td><td>${r.candidates == null ? '—' : num(r.candidates)}</td><td>${r.enabled ? 'удаляется' : r.needs_edition ? 'после новой Политики' : r.deletes ? 'выключено' : 'только подсчёт'}</td><td>${d.can_manage && r.deletes && (r.enabled || !r.needs_edition) ? `<button type="button" class="btn ${r.enabled ? 'gray' : 'ghost'}" data-c156-act="retention" data-id="${E(r.key)}" data-on="${r.enabled ? 1 : 0}">${r.enabled ? 'Выключить' : 'Включить'}</button>` : ''}</td></tr>`
+      )
+      .join('');
     return `<section class="c156-card" data-c157-ops><h3>Резервные копии</h3>
-      <p${stale ? ' class="notice small" role="alert"' : ''}>${d.last_db ? `Последняя копия базы: <b>${when(d.last_db.made_at)}</b> (${E(mb(d.last_db))}, ${dbAge} дн. назад)` : 'Копий базы ещё нет'}${stale ? ' — копия старше 8 дней или её нет: проверьте секреты SUPABASE_DB_URL и BACKUP_PASSPHRASE и запуск «Backup weekly v156».' : '. Следующая — в воскресенье.'}</p>
+      <p${stale ? ' class="notice small" role="alert"' : ''}>${d.last_db ? `Последняя копия базы: <b>${when(d.last_db.made_at)}</b> (${E(mb(d.last_db))}, ${dbAge} дн. назад)` : 'Копий базы ещё нет'}${stale ? ' — копия старше 8 дней или её нет: проверь секреты SUPABASE_DB_URL и BACKUP_PASSPHRASE и запуск «Backup weekly v156».' : '. Следующая — в воскресенье.'}</p>
       <p class="c156-note">Файлы: ${d.last_storage ? `${when(d.last_storage.made_at)}, ${E(mb(d.last_storage))}${d.last_storage.note ? ', ' + E(d.last_storage.note) : ''}` : 'копии нет (нужны секреты SUPABASE_S3_KEY_ID и SUPABASE_S3_SECRET)'}. Пробное восстановление: ${rc ? `${when(rc.made_at)} — ${rc.ok ? 'совпало с рабочей базой' : 'НЕ совпало'}` : 'ещё не проводилось'}.</p></section>
       <section class="c156-card"><h3>Сроки хранения</h3><p class="c156-note">Каждый день считается, сколько записей старше срока. Удаление включает владелец после согласования сроков с юристом; пока правило выключено, ничего не удаляется.</p>
       ${rules ? `<div class="c156-wrap"><table><thead><tr><th>Данные</th><th>Срок</th><th>Старше срока</th><th>Состояние</th><th></th></tr></thead><tbody>${rules}</tbody></table></div>` : ''}</section>`;
@@ -328,7 +800,8 @@
   /* CL2-SEC-01: двухфакторная защита команды: сводка, настройка своего фактора, выход на всех устройствах. */
   function mfaCard(m) {
     if (!m) return '';
-    const staff = m.staff == null ? '—' : num(m.staff), prot = m.protected == null ? '—' : num(m.protected);
+    const staff = m.staff == null ? '—' : num(m.staff),
+      prot = m.protected == null ? '—' : num(m.protected);
     const mine = m.current_aal === 'aal2' ? 'Ты вошёл с кодом из приложения.' : 'Ты вошёл без второго фактора.';
     return `<section class="c156-card"><h3>Защита входа команды</h3>
       <p>Двухфакторная защита у владельцев и модераторов: <b>${prot} из ${staff}</b>. ${E(mine)}</p>
@@ -337,11 +810,25 @@
   }
   function flags(d) {
     const manage = !!d.can_manage;
-    const rows = (d.flags || []).map(f => `<article class="c156-user"><div class="c156-row"><b>${E(f.description)}</b><span class="c156-chip ${f.enabled ? '' : 'off'}">${f.enabled ? ((f.tasks || []).some(x => !x.enabled) ? 'Включено частично' : 'Включено') : 'Выключено'}</span></div>
+    const rows = (d.flags || [])
+      .map(
+        f => `<article class="c156-user"><div class="c156-row"><b>${E(f.description)}</b><span class="c156-chip ${f.enabled ? '' : 'off'}">${f.enabled ? ((f.tasks || []).some(x => !x.enabled) ? 'Включено частично' : 'Включено') : 'Выключено'}</span></div>
       <p class="small muted">${E(f.key)} · изменено ${when(f.updated_at)}${f.updated_by_name ? ' · ' + E(f.updated_by_name) : ''}</p>${flagTasks(f)}
-      ${manage ? `<div class="c156-row"><button type="button" class="btn ${f.enabled ? 'gray' : ''}" data-c156-act="flag" data-id="${E(f.key)}" data-on="${f.enabled ? 1 : 0}">${f.enabled ? 'Выключить' : 'Включить'}</button></div>` : ''}</article>`).join('');
-    const legacy = (d.legacy || []).map(l => `<li><b>${E(l.title)}</b> — ${l.items ? l.items.map(i => E(i.title) + ': ' + (i.enabled ? 'вкл.' : 'выкл.')).join(', ') : l.total != null ? `включено ${num(l.on)} из ${num(l.total)}` : l.enabled ? 'включено' : 'выключено'}<br><span class="c156-note">${E(l.where)}</span></li>`).join('');
-    const log = (d.log || []).map(l => `<tr><td>${when(l.at)}</td><td class="wrap">${E(l.key)}</td><td>${l.enabled ? 'включил' : 'выключил'}</td><td class="wrap">${E(l.actor_name || '—')}</td><td class="wrap">${E(l.note || '')}</td></tr>`).join('');
+      ${f.needs_edition && !f.enabled ? '<p class="c156-note">Включить можно после новой редакции документов: в ней должно быть сказано об этой функции.</p>' : manage ? `<div class="c156-row"><button type="button" class="btn ${f.enabled ? 'gray' : ''}" data-c156-act="flag" data-id="${E(f.key)}" data-on="${f.enabled ? 1 : 0}">${f.enabled ? 'Выключить' : 'Включить'}</button></div>` : ''}</article>`
+      )
+      .join('');
+    const legacy = (d.legacy || [])
+      .map(
+        l =>
+          `<li><b>${E(l.title)}</b> — ${l.items ? l.items.map(i => E(i.title) + ': ' + (i.enabled ? 'вкл.' : 'выкл.')).join(', ') : l.total != null ? `включено ${num(l.on)} из ${num(l.total)}` : l.enabled ? 'включено' : 'выключено'}<br><span class="c156-note">${E(l.where)}</span></li>`
+      )
+      .join('');
+    const log = (d.log || [])
+      .map(
+        l =>
+          `<tr><td>${when(l.at)}</td><td class="wrap">${E(l.key)}</td><td>${l.enabled ? 'включил' : 'выключил'}</td><td class="wrap">${E(l.actor_name || '—')}</td><td class="wrap">${E(l.note || '')}</td></tr>`
+      )
+      .join('');
     return `${mfaCard(d.mfa)}${manage ? '' : '<p class="notice small">Менять переключатели может только владелец площадки.</p>'}${rows}
       <section class="c156-card"><h3>Журнал изменений</h3>${log ? `<div class="c156-wrap"><table><thead><tr><th>Когда</th><th>Ключ</th><th>Действие</th><th>Кто</th><th>Заметка</th></tr></thead><tbody>${log}</tbody></table></div>` : '<p class="c156-note">Изменений пока не было</p>'}</section>
       ${legacy ? `<section class="c156-card"><h3>Другие настройки (только просмотр)</h3><ul>${legacy}</ul><p class="c156-note">У этих функций свои настройки — меняются в своих разделах, чтобы не изменилось их поведение.</p></section>` : ''}`;
@@ -349,23 +836,49 @@
 
   /* ---------- CL2-ADM-02: желания без предложений (консьерж) ---------- */
   const age = v => mins((Date.now() - new Date(v).getTime()) / 60000);
-  const CHANNELS = [['phone', 'Звонок'], ['messenger', 'Мессенджер'], ['email', 'Почта'], ['site', 'Через сайт'], ['other', 'Другое']];
+  const CHANNELS = [
+    ['phone', 'Звонок'],
+    ['messenger', 'Мессенджер'],
+    ['email', 'Почта'],
+    ['site', 'Через сайт'],
+    ['other', 'Другое']
+  ];
   /* CL2-ADM-02: готовые тексты для ручной работы с желанием без предложений. */
   const SITE = 'https://kraftka98.github.io/-/';
-  const inviteText = w => `Привет! На ГИММИ покупатель ищет: «${w.title}»${w.city ? ', ' + w.city : ''}${w.budget != null ? ', бюджет до ' + num(w.budget) + ' ₽' : ''}. Если есть что предложить — ответь прямо на желание: ${SITE}?wish=${w.id}`;
+  const inviteText = w =>
+    `Привет! На ГИММИ покупатель ищет: «${w.title}»${w.city ? ', ' + w.city : ''}${w.budget != null ? ', бюджет до ' + num(w.budget) + ' ₽' : ''}. Если есть что предложить — ответь прямо на желание: ${SITE}?wish=${w.id}`;
   const TIPS = [
-    ['Уточни модель', 'Продавцам проще ответить, когда понятна точная модель или артикул. Допиши в желание модель, цвет и объём памяти — и предложения придут быстрее.'],
+    [
+      'Уточни модель',
+      'Продавцам проще ответить, когда понятна точная модель или артикул. Допиши в желание модель, цвет и объём памяти — и предложения придут быстрее.'
+    ],
     ['Добавь фото', 'Добавь в желание фото или ссылку-пример того, что ищешь: так продавцы сразу поймут, о чём речь.'],
-    ['Проверь бюджет', 'Сейчас бюджет ниже средних цен в этой категории. Если готов немного поднять бюджет или рассмотреть б/у — напиши об этом в желании.'],
-    ['Шире город', 'Если доставка подходит, отметь в желании «можно из другого города» — так его увидит больше продавцов.']];
-  const inNiche = (w, niche) => !!niche && (w.category === niche || (typeof categoryGroup === 'function' && categoryGroup(w.category)?.[1] === niche));
+    [
+      'Проверь бюджет',
+      'Сейчас бюджет ниже средних цен в этой категории. Если готов немного поднять бюджет или рассмотреть б/у — напиши об этом в желании.'
+    ],
+    [
+      'Шире город',
+      'Если доставка подходит, отметь в желании «можно из другого города» — так его увидит больше продавцов.'
+    ]
+  ];
+  const inNiche = (w, niche) =>
+    !!niche &&
+    (w.category === niche || (typeof categoryGroup === 'function' && categoryGroup(w.category)?.[1] === niche));
   function nicheForm(niche) {
-    const opts = typeof categoryTree !== 'undefined' ? categoryTree.map(([, n]) => `<option value="${E(n)}"${n === niche ? ' selected' : ''}>${E(n)}</option>`).join('') : '';
+    const opts =
+      typeof categoryTree !== 'undefined'
+        ? categoryTree
+            .map(([, n]) => `<option value="${E(n)}"${n === niche ? ' selected' : ''}>${E(n)}</option>`)
+            .join('')
+        : '';
     return `<form class="c156-row" data-c156-form="niche"><label class="small">Пилотная ниша <select class="field" name="niche" style="width:auto"><option value="">не выбрана</option>${opts}</select></label><button class="btn ghost" type="submit">Сохранить</button></form>`;
   }
   function concierge(d, niche) {
     const items = (d?.items || []).slice().sort((a, b) => inNiche(b, niche) - inNiche(a, niche));
-    const rows = items.map(w => `<article class="c156-user" data-c157-wish><div class="c156-row"><b>${E(w.title)}</b>${inNiche(w, niche) ? '<span class="c156-chip">пилотная ниша</span>' : ''}<span class="c156-chip ${Date.now() - new Date(w.created_at) > 7200000 ? 'err' : ''}">${age(w.created_at)} без ответа</span></div>
+    const rows = items
+      .map(
+        w => `<article class="c156-user" data-c157-wish><div class="c156-row"><b>${E(w.title)}</b>${inNiche(w, niche) ? '<span class="c156-chip">пилотная ниша</span>' : ''}<span class="c156-chip ${Date.now() - new Date(w.created_at) > 7200000 ? 'err' : ''}">${age(w.created_at)} без ответа</span></div>
       <p class="small muted">${E(w.category || 'Без категории')} · ${E(w.city || 'город не указан')} · бюджет ${w.budget != null ? num(w.budget) + ' ₽' : '—'}</p>
       <p class="small">Просмотров: <b>${num(w.views)}</b> · подписанных продавцов в категории: <b>${num(w.subscribed)}</b> · позвали вручную: <b>${num(w.invited)}</b>${w.last_at ? ' · последняя отметка ' + when(w.last_at) : ''}</p>
       <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="wish" data-id="${E(w.id)}">Открыть</button>
@@ -374,27 +887,67 @@
       <button type="button" class="btn" data-c156-act="clog" data-kind="invited" data-id="${E(w.id)}">Позвал продавцов</button>
       <button type="button" class="btn gray" data-c156-act="clog" data-kind="hinted" data-id="${E(w.id)}">Подсказал покупателю</button></div>
       <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="copy" data-text="${E(inviteText(w))}">Скопировать приглашение продавцу</button>
-      <details class="c157-tips"><summary class="small">Подсказки покупателю</summary>${TIPS.map(([t, x]) => `<p class="small"><b>${E(t)}.</b> ${E(x)} <button type="button" class="btn ghost" data-c156-act="copy" data-text="${E(x)}">Скопировать</button></p>`).join('')}</details></div></article>`).join('');
+      <details class="c157-tips"><summary class="small">Подсказки покупателю</summary>${TIPS.map(([t, x]) => `<p class="small"><b>${E(t)}.</b> ${E(x)} <button type="button" class="btn ghost" data-c156-act="copy" data-text="${E(x)}">Скопировать</button></p>`).join('')}</details></div></article>`
+      )
+      .join('');
     return `<section class="c156-card"><h3>Желания без предложений</h3><p class="c156-note">Открытые желания, на которые ещё никто не ответил, — от самых старых. Отметь, когда позвал продавцов или подсказал покупателю уточнить желание: так видно, где нужна ручная работа. Контакты продавцов в журнал не записываются.</p>${nicheForm(niche)}</section>${rows || '<p class="c156-note">Сейчас все открытые желания с предложениями</p>'}`;
   }
 
   /* ---------- CL2-ADM-05: продавцы, удержание, карта ниш ---------- */
   function sellers(d) {
-    const silent = (d.silent || []).map(s => `<article class="c156-user" data-c156-user="${E(s.id)}"><div class="c156-row"><b>${E(s.name)}</b><span class="c156-note">последний ответ ${day(s.last_at)}</span><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(s.id)}">Карточка</button></div><div data-c156-card></div></article>`).join('');
+    const silent = (d.silent || [])
+      .map(
+        s =>
+          `<article class="c156-user" data-c156-user="${E(s.id)}"><div class="c156-row"><b>${E(s.name)}</b><span class="c156-note">последний ответ ${day(s.last_at)}</span><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(s.id)}">Карточка</button></div><div data-c156-card></div></article>`
+      )
+      .join('');
     return `<section class="c156-card"><h3>Продавцы</h3><div class="c156-grid">${stat(num(d.active_7d), 'отвечали за 7 дней')}${stat(num(d.active_30d), 'отвечали за 30 дней')}${stat(num(d.subscribed), 'подписаны на категории')}${stat(num(d.offers_7d), 'предложений за 7 дней')}${stat(mins(d.median_minutes), 'медиана первого ответа')}${stat(d.answered_2h == null ? '—' : d.answered_2h + '%', 'ответов за 2 часа')}${stat(d.win_share == null ? '—' : d.win_share + '%', 'предложений выбрано')}</div><p class="c156-note">За 30 дней; ответы на свои желания не считаются.</p></section>
       <section class="c156-card"><h3>Перестали отвечать</h3><p class="c156-note">Отвечали раньше, но молчат больше 7 дней (до 60 дней).</p>${silent || '<p class="c156-note">Таких нет</p>'}</section>`;
   }
   // ГИММИ 158 (AUDIT-110): главная метрика — желания с предложением другого человека за 24 часа.
   function northStar(d) {
-    const weeks = d?.weeks || [], last = weeks[weeks.length - 1] || {};
-    const min = v => v == null ? '—' : v < 60 ? v + ' мин' : Math.round(v / 6) / 10 + ' ч';
-    const pct = v => v == null ? '—' : v + '%';
-    const rows = weeks.map(w => `<tr><td>${day(w.week)}</td><td>${num(w.wishes)}</td><td><b>${num(w.answered_24h)}</b> (${pct(w.answered_pct)})</td><td>${min(w.median_first_min)}</td><td>${w.offers_per_wish == null ? '—' : String(w.offers_per_wish).replace('.', ',')}</td><td>${pct(w.chosen_pct)}</td><td>${num(w.active_sellers)}</td><td>${num(w.returning_buyers)} из ${num(w.buyers)}</td></tr>`).join('');
+    const weeks = d?.weeks || [],
+      last = weeks[weeks.length - 1] || {};
+    const min = v => (v == null ? '—' : v < 60 ? v + ' мин' : Math.round(v / 6) / 10 + ' ч');
+    const pct = v => (v == null ? '—' : v + '%');
+    const rows = weeks
+      .map(
+        w =>
+          `<tr><td>${day(w.week)}</td><td>${num(w.wishes)}</td><td><b>${num(w.answered_24h)}</b> (${pct(w.answered_pct)})</td><td>${min(w.median_first_min)}</td><td>${w.offers_per_wish == null ? '—' : String(w.offers_per_wish).replace('.', ',')}</td><td>${pct(w.chosen_pct)}</td><td>${num(w.active_sellers)}</td><td>${num(w.returning_buyers)} из ${num(w.buyers)}</td></tr>`
+      )
+      .join('');
     return `<section class="c156-card"><h3>North Star: желания с предложением за 24 часа</h3><p class="c156-note">Эта неделя: <b>${num(last.answered_24h)}</b> из ${num(last.wishes)} желаний получили предложение другого человека за сутки. Медиана до первого предложения — ${min(last.median_first_min)}. Неделя — с понедельника по Екатеринбургу. Скрытые желания и предложения самому себе не считаются.</p><div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Желаний</th><th>С предложением за 24 ч</th><th>Медиана до 1-го</th><th>Предложений на желание</th><th>Выбран продавец</th><th>Активные продавцы</th><th>Вернувшиеся покупатели</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
+  /* 164.3.13 (аудит, п. 242): доход и затраты на одного активного пользователя по месяцам. */
+  const cost164 = v => (v == null ? '—' : Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽');
+  const el164 = (root, html) => {
+    const b = body(root);
+    if (b) b.innerHTML = html;
+  };
+  function moneyView(d) {
+    const list = d?.months || [],
+      cur = list[0] || {};
+    const rows = list
+      .map(
+        m =>
+          `<tr><td>${E(m.month)}</td><td>${num(m.active)}</td><td>${num(m.paying)}</td><td>${cost164(m.revenue_rub)}</td><td>${num(m.ai_calls)} · ${cost164(m.ai_rub)}</td><td>${cost164(m.infra_rub)}</td><td>${cost164(m.cost_rub)}</td><td>${cost164(m.revenue_per_active)}</td><td>${cost164(m.cost_per_active)}</td></tr>`
+      )
+      .join('');
+    return `<section class="c156-card"><h3>Доход и затраты на активного пользователя</h3><p class="c156-note">Активный — тот, кто за месяц создал желание, предложение или написал сообщение. Выручка — оплаченные заказы тарифов за вычетом возвратов, тестовые оплаты не считаются. Затраты на ИИ — число обращений из журнала × цена одного обращения, которую ты вводишь ниже; затраты на серверы и сервисы — вводятся вручную.</p><div class="c156-scroll"><table class="c156-table"><thead><tr><th>Месяц</th><th>Активные</th><th>Платящие</th><th>Выручка</th><th>ИИ: обращений · ₽</th><th>Серверы и сервисы</th><th>Затраты всего</th><th>Выручка на активного</th><th>Затраты на активного</th></tr></thead><tbody>${rows || '<tr><td colspan="9">Данных пока нет</td></tr>'}</tbody></table></div></section>
+    <form class="c156-card" data-c156-form="money"><h3>Затраты за месяц</h3><div class="c156-row"><label>Месяц<input class="field" type="month" name="month" required value="${E(cur.month || '')}" max="${E(cur.month || '')}"></label><label>Серверы и сервисы, ₽<input class="field" type="number" name="infra" min="0" step="1" inputmode="decimal" value="${E(cur.infra_rub ?? 0)}"></label><label>Цена одного обращения к ИИ, ₽<input class="field" name="ai" inputmode="decimal" maxlength="10" value="${E(cur.ai_call_rub ?? 0)}"></label></div><button class="btn" type="submit">Сохранить</button></form>`;
+  }
+
+  // Неделя «дозрела», когда у последнего зарегистрированного в ней закончился срок наблюдения; раньше показывался 0 %.
+  const ripe = (c, week, value) =>
+    Date.now() < Date.parse(c.week) + (7 + 7 * week + 7) * 864e5 ? 'рано' : value + '%';
   function retention(d) {
-    const rows = (d?.cohorts || []).map(c => `<tr><td>${day(c.week)}</td><td>${num(c.users)}</td><td>${num(c.sellers)}</td><td>${c.w1}%</td><td>${c.w2}%</td><td>${c.w4}%</td><td>${c.s_w1 == null ? '—' : c.s_w1 + '% / ' + c.s_w4 + '%'}</td></tr>`).join('');
-    return `<section class="c156-card"><h3>Удержание по неделе регистрации</h3><p class="c156-note">Доля людей, которые вернулись и что-то сделали (желание, предложение или сообщение) через 1, 2 и 4 недели после регистрации. Последние недели ещё не успели «дозреть».</p>${rows ? `<div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новых</th><th>Из них продавцов</th><th>Неделя 1</th><th>Неделя 2</th><th>Неделя 4</th><th>Продавцы: 1 / 4</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="c156-note">За 10 недель регистраций не было</p>'}</section>`;
+    const rows = (d?.cohorts || [])
+      .map(
+        c =>
+          `<tr><td>${day(c.week)}</td><td>${num(c.users)}</td><td>${num(c.sellers)}</td><td>${ripe(c, 1, c.w1)}</td><td>${ripe(c, 2, c.w2)}</td><td>${ripe(c, 4, c.w4)}</td><td>${c.s_w1 == null ? '—' : ripe(c, 1, c.s_w1) + ' / ' + ripe(c, 4, c.s_w4)}</td></tr>`
+      )
+      .join('');
+    return `<section class="c156-card"><h3>Удержание по неделе регистрации</h3><p class="c156-note">Доля людей, которые вернулись и что-то сделали (желание, предложение или сообщение) через 1, 2 и 4 недели после регистрации. «Рано» — срок ещё не прошёл.</p>${rows ? `<div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новых</th><th>Из них продавцов</th><th>Неделя 1</th><th>Неделя 2</th><th>Неделя 4</th><th>Продавцы: 1 / 4</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="c156-note">За 10 недель регистраций не было</p>'}</section>`;
   }
 
   // Поиск пользователей в панели владельца (вместо загрузки 500 человек в браузер).
@@ -402,8 +955,17 @@
     if (!host) return;
     host.innerHTML = `<div class="c156" data-c156="users"><div data-c156-body>${usersForm()}</div></div>`;
     const root = host.firstElementChild;
-    root.addEventListener('click', e => { const a = e.target.closest('[data-c156-act]'); if (a && !a.disabled) void act(root, a); });
-    root.addEventListener('submit', e => { const f = e.target.closest('[data-c156-form]'); if (f) { e.preventDefault(); void submit(root, f); } });
+    root.addEventListener('click', e => {
+      const a = e.target.closest('[data-c156-act]');
+      if (a && !a.disabled) void act(root, a);
+    });
+    root.addEventListener('submit', e => {
+      const f = e.target.closest('[data-c156-form]');
+      if (f) {
+        e.preventDefault();
+        void submit(root, f);
+      }
+    });
     void search(root, false);
   }
 

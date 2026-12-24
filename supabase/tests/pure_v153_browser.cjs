@@ -4,12 +4,15 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
  const port=Number(process.env.STAND_PORT||8956), origin='http://localhost:'+port+'/', server=await S.serve(port);
  const u=S.addUser('u153'), b=S.addUser('buyer153');
  S.admin(`set session_replication_role=replica;insert into public.requests (buyer_id,title,description,category,city,budget,created_at,expires_at,status) values ('${b.id}','Самокат для города','Срок покупки: Сегодня\nДата выбора срока: 2000-01-01','Спорт и отдых','Екатеринбург',35000,now()-interval '2 days',now()+interval '30 days','open');set session_replication_role=origin`);
- try{for(const kind of ['chromium','webkit','firefox']){
+ let wished=false; // желание одно на все браузеры: пользователь у них общий
+ try{for(const kind of (process.env.KINDS||'chromium,webkit,firefox').split(',')){
   const browser=await pw[kind].launch();
   try{
    const st=await S.openBrowser(browser,{origin,startAs:u,context:{permissions:[],isMobile:kind!=="firefox",hasTouch:kind!=="firefox",viewport:{width:390,height:844}}});
    const p=await st.open();
    await p.waitForFunction(()=>!!user);await p.evaluate(()=>refreshAll());
+   /* 164.3.14 (п. 039): статус на карточке видит продавец — на стенде включаем вид магазина */
+   await p.evaluate(()=>{profile.seller_type='business'});
    await p.evaluate(()=>navigate('catalog'));
    await p.waitForFunction(()=>document.querySelector('#catalogRequests .wchance-v152 summary b')?.textContent==='Уточнить срок');
    assert.match(await p.textContent('#catalogRequests .wchance-v152 summary b'),/Уточнить срок/);
@@ -30,6 +33,12 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
    await p.evaluate(()=>{for(const d of [1,30])document.querySelector('[data-days-v152="'+d+'"]').click()});
    await p.waitForSelector('.msum-v152');
    assert.equal(await p.getAttribute('[data-days-v152="30"]','aria-pressed'),'true');
+   // 164.3.77 (п. 007): достижения появляются после первого своего желания, предложения или сделки.
+   if(!wished){
+   assert.equal(await p.locator('summary').filter({hasText:'Мои достижения'}).count(),0);
+   S.runAs(u,`insert into public.requests (buyer_id,title,description,category,city,budget) values ('${u.id}','Рюкзак для поездок','Нужен новый, с гарантией','Другое','Екатеринбург',7000)`);
+   wished=true;}
+   await p.evaluate(()=>refreshAll());
    await p.evaluate(()=>navigate('profile'));
    await p.locator('summary').filter({hasText:'Мои достижения'}).first().click();
    await p.waitForSelector('.achievement153');
@@ -39,7 +48,7 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
    const result=await p.evaluate(()=>{
      const form=document.querySelector('[name=corp_lines153]').form,e=form.elements;
      e.corp_mode.value='unit';e.corp_vat.value='with';
-     const f=draftFieldsV52(form);
+     const f=gimmiDrafts.fields(form);
      e.corp_lines153.value='Блокнот;2;150;шт\nРучка;3;50;шт';lots153.sync(form);
      e.corp_freight153.value=50;e.corp_tax153.value=20;lots153.sync(form);
      const preview=form.querySelector('[data-preview153]').textContent;
@@ -56,8 +65,8 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
    });
    await p.locator('[data-corp-files-v145]').setInputFiles({name:'spec.pdf',mimeType:'application/pdf',buffer:Buffer.from(pdf)});
    await p.waitForFunction(()=>document.querySelector('[name=corp_on]').form.corpFilesV145.add.length===1);
-   await p.evaluate(()=>draftMediaQueuesV54.get(draftKeyV52('wish',user.id)));
-   await p.reload();
+   await p.evaluate(()=>gimmiDrafts.settled());
+   await S.reload(p,st);
    await p.waitForFunction(()=>!!user&&!!db);
    await p.evaluate(()=>openRequestEditor());
    await p.waitForFunction(()=>!!window.lots153&&!!document.querySelector('.draft-actions-v52 button'));

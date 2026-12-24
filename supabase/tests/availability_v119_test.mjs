@@ -34,15 +34,15 @@ const D5 = day(5), D9 = day(9), D12 = day(12), D20 = day(20);
 (async () => {
   // ───────────────────────── 1. Отправка предложения с наличием ─────────────────────────
   section('1. Предложение с наличием одной операцией');
-  check('гость не может вызвать функции', /permission denied|Войдите/.test(api(null, 'get', { offer_ids: [] }).error || '') && /permission denied|Войдите/.test(send(null, W, { status: 'in_stock' }).error || ''));
+  check('гость не может вызвать функции', /permission denied|Войди/.test(api(null, 'get', { offer_ids: [] }).error || '') && /permission denied|Войди/.test(send(null, W, { status: 'in_stock' }).error || ''));
   const before = offerCount(W);
   check('прошедшая дата отклоняется, предложение при этом не создаётся', /уже прошла/.test(send(seller, W, { status: 'expected', expected_from: day(-3) }).error || '') && offerCount(W) === before);
   check('конец периода раньше начала отклоняется', /раньше начала/.test(send(seller, W, { status: 'expected', expected_from: D9, expected_to: D5 }).error || '') && offerCount(W) === before);
   check('несуществующая дата отклоняется, а не подменяется', /Некорректная дата/.test(send(seller, W, { status: 'expected', expected_from: '2027-02-31' }).error || ''));
   check('дата в произвольном виде отклоняется', /Некорректная дата/.test(send(seller, W, { status: 'expected', expected_from: '20.12.2026' }).error || ''));
-  check('«ожидается» без даты отклоняется', /Укажите предполагаемую дату/.test(send(seller, W, { status: 'expected' }).error || ''));
+  check('«ожидается» без даты отклоняется', /Укажи предполагаемую дату/.test(send(seller, W, { status: 'expected' }).error || ''));
   check('дата дальше чем через год отклоняется', /не позже чем через год/.test(send(seller, W, { status: 'expected', expected_from: day(400) }).error || ''));
-  check('неизвестное наличие отклоняется', /Укажите наличие/.test(send(seller, W, { status: 'soon' }).error || ''));
+  check('неизвестное наличие отклоняется', /Укажи наличие/.test(send(seller, W, { status: 'soon' }).error || ''));
   check('комментарий длиннее 300 символов отклоняется', /не длиннее 300/.test(send(seller, W, { status: 'to_order', note: 'я'.repeat(301) }).error || '') && offerCount(W) === before);
   const sent = send(seller, W, { status: 'expected', expected_from: D5, expected_to: D9, note: '  Едет   со склада поставщика ' });
   const O = sent.id;
@@ -77,7 +77,7 @@ const D5 = day(5), D9 = day(9), D12 = day(12), D20 = day(20);
   section('3. «Готов ждать» и «Нужен раньше»');
   check('ответ по старому предложению без данных невозможен', /только для товара, который ожидается/.test(api(buyer, 'answer', { offer_id: O2, answer: 'wait', term_revision: 0 }).error || ''));
   check('ответ с устаревшей версией срока отклоняется', /Срок изменился/.test(api(buyer, 'answer', { offer_id: O, answer: 'wait', term_revision: 7 }).error || ''));
-  check('неизвестный ответ отклоняется', /Выберите ответ/.test(api(buyer, 'answer', { offer_id: O, answer: 'maybe', term_revision: 1 }).error || ''));
+  check('неизвестный ответ отклоняется', /Выбери ответ/.test(api(buyer, 'answer', { offer_id: O, answer: 'maybe', term_revision: 1 }).error || ''));
   const w1 = api(buyer, 'answer', { offer_id: O, answer: 'wait', term_revision: 1 });
   check('«Готов ждать» сохраняется', w1.changed === true && w1.answer?.answer === 'wait' && w1.answer.stale === false, w1);
   check('«Готов ждать» не выбирает продавца и не закрывает желание', admin(`select count(*) from public.deals where request_id = ${q(W)}`) === '0' && admin(`select status from public.requests where id = ${q(W)}`) === 'open');

@@ -1,0 +1,87 @@
+// ГИММИ 164.3.85 (аудит, п. 205): «Мы обновили документы» просит отметку только там, где она нужна.
+// 1) Старый аккаунт без согласий — две отметки, «Напомнить позже» нет, журнал: принял соглашение, правила и согласие, о Политике уведомлён.
+// 2) Изменилась только Политика — сообщение без отметок; «Понятно» и «×» пишут «уведомлён», повторно не показывается.
+// 3) Изменилось только Согласие — одна отметка, соглашение заново не принимают.
+// 4) Запись не удалась — сообщение придёт при следующем входе.
+// Только локальный стенд. Снимки: node supabase/tests/docs_update_v164_browser.cjs [папка]
+const S = require('./stand.cjs'), pw = require('playwright'), path = require('path');
+const SHOTS = process.argv[2] || '';
+(async () => {
+  const port = Number(process.env.STAND_PORT || 8992), origin = 'http://localhost:' + port + '/', server = await S.serve(port);
+  const n = Date.now() % 100000, q = S.q, old = S.addUser('doc1a' + n);
+  const log = who => S.admin(`select coalesce(string_agg(doc || ':' || kind || ':' || revision, ',' order by doc, revision, kind), '') from gimmi_v157_private.consents where user_id = ${q(who.id)}`).trim();
+  const revise = (doc, revision, accept) => S.admin(`update gimmi_v157_private.doc_revisions set revision = '${revision}'${accept ? `, accept_from = '${accept}'` : ''}, effective = '2027-02-01' where doc = '${doc}'`);
+  const browser = await pw.chromium.launch();
+  let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + String(JSON.stringify(extra)).slice(0, 700))); if (!ok) failed++; };
+  const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+  const enter = async who => {
+    const st = await S.openBrowser(browser, { origin, startAs: who, context: phone }), p = await st.open();
+    await p.waitForFunction(() => typeof user !== 'undefined' && !!user, null, { timeout: 20000 });
+    return { st, p };
+  };
+  const BAR = '[data-consent-bar-v157]', noBar = async p => { await S.settle(p, 8000, 1500); return await p.locator(BAR).count() === 0; };
+  const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+  const errors = [];
+  try {
+    /* ---------- старый аккаунт ---------- */
+    let { st, p } = await enter(old);
+    await p.waitForSelector(BAR, { timeout: 15000 });
+    check('старый аккаунт: просим принять, скрыть строку нельзя', /прими новую редакцию/.test(await p.textContent(BAR)) && await p.locator(BAR + ' [data-consent-later-v157]').count() === 0);
+    await p.click(BAR + ' [data-consent-open-v157]');
+    const form = p.locator('#modal [data-consent-form-v157]');
+    check('две отметки и дата вступления в силу', await form.locator('input[type=checkbox]').count() === 2 && /20 декабря 2026 г\.,? .*28 декабря 2026 г\. Что/.test(await form.textContent()), await form.textContent());
+    await shot(p, 'accept');
+    await form.locator('[name=terms]').check(); await form.locator('[name=consent]').check(); await form.locator('[type=submit]').click();
+    await p.waitForSelector(BAR, { state: 'detached' });
+    check('журнал: принял соглашение, правила и согласие; о Политике уведомлён', log(old) === 'consent:accepted:2026-12-20,privacy:notified:2026-12-20,rules:accepted:2026-12-20,terms:accepted:2026-12-20', log(old));
+    errors.push(...st.pageErrors); await st.ctx.close();
+
+    /* ---------- изменилась только Политика ---------- */
+    revise('privacy', '2027-01-20');
+    ({ st, p } = await enter(old));
+    await p.waitForSelector(BAR, { timeout: 15000 });
+    check('Политика: сообщение, принимать не просим', /Политику/.test(await p.textContent(BAR)) && /Принимать ничего не нужно/.test(await p.textContent(BAR)), await p.textContent(BAR));
+    await shot(p, 'notice-bar');
+    await p.click(BAR + ' [data-consent-open-v157]');
+    const note = p.locator('#modal [data-consent-notice-v164]');
+    check('в окне нет отметок, есть ссылка и даты', await note.locator('input').count() === 0 && await note.locator('a[href="./privacy.html"]').count() === 1 && /20 января 2027.*действует с 1 февраля 2027/.test(await note.textContent()), await note.textContent());
+    await shot(p, 'notice');
+    await note.locator('[data-consent-seen-v164]').click();
+    await p.waitForSelector(BAR, { state: 'detached' }); await S.settle(p, 5000);
+    check('журнал: «уведомлён», а не «принял»', /privacy:notified:2027-01-20/.test(log(old)) && !/privacy:accepted/.test(log(old)), log(old));
+    errors.push(...st.pageErrors); await st.ctx.close();
+    ({ st, p } = await enter(old));
+    check('второй раз не показываем', await noBar(p));
+    await st.ctx.close();
+
+    /* ---------- запись не удалась ---------- */
+    revise('terms', '2027-01-21');
+    ({ st, p } = await enter(old));
+    await p.waitForSelector(BAR, { timeout: 15000 });
+    check('мелкая правка соглашения: тоже только сообщение', /соглашение/.test(await p.textContent(BAR)) && await p.locator(BAR + '[data-consent-notice-v164]').count() === 1, await p.textContent(BAR));
+    let broken = true;
+    await p.route('**/rest/v1/rpc/gimmi_consent_seen', route => broken ? route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"сбой"}' }) : route.fallback());
+    await p.click(BAR + ' [data-consent-later-v157]'); await p.waitForSelector(BAR, { state: 'detached' }); await S.settle(p, 5000);
+    check('сбой: журнал не изменился', !/terms:notified/.test(log(old)), log(old));
+    await st.ctx.close();
+    ({ st, p } = await enter(old));
+    await p.waitForSelector(BAR, { timeout: 15000 });
+    await p.click(BAR + ' [data-consent-later-v157]'); await p.waitForSelector(BAR, { state: 'detached' }); await S.settle(p, 5000);
+    check('после сбоя показали снова, «×» записал «уведомлён»', /terms:notified:2027-01-21/.test(log(old)), log(old));
+    errors.push(...st.pageErrors); await st.ctx.close();
+
+    /* ---------- изменилось только Согласие ---------- */
+    revise('consent', '2027-01-22', '2027-01-22');
+    ({ st, p } = await enter(old));
+    await p.waitForSelector(BAR, { timeout: 15000 });
+    await p.click(BAR + ' [data-consent-open-v157]');
+    const f2 = p.locator('#modal [data-consent-form-v157]');
+    check('Согласие: одна отметка — о согласии, можно отложить', await f2.locator('input[type=checkbox]').count() === 1 && await f2.locator('[name=consent]').count() === 1 && await f2.locator('[data-consent-later-v157]').count() === 1, await f2.textContent());
+    await f2.locator('[name=consent]').check(); await f2.locator('[type=submit]').click();
+    await p.waitForSelector(BAR, { state: 'detached' });
+    check('журнал: новая редакция согласия принята', /consent:accepted:2027-01-22/.test(log(old)), log(old));
+    errors.push(...st.pageErrors); await st.ctx.close();
+    check('ошибок страницы нет', !errors.length, errors);
+  } finally { await browser.close(); server.close(); }
+  console.log(failed ? `Не пройдено: ${failed}` : 'Все проверки пройдены'); process.exitCode = failed ? 1 : 0;
+})().catch(e => { console.error(e); process.exitCode = 1; });

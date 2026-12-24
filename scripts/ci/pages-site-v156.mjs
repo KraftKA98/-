@@ -14,7 +14,7 @@ const jekyll = out === '--jekyll';
 if (!out) { console.error('Укажите папку: node scripts/ci/pages-site-v156.mjs ../site'); process.exit(2); }
 
 // Папки сайта целиком.
-const DIRS = ['icon', 'fonts', 'vendor', 'stt', 'prodavcam', 'продавцам', 'biznesu', 'category', 'wish', 'guide', 'pdf'];
+const DIRS = ['icon', 'fonts', 'vendor', 'stt', 'prodavcam', 'продавцам', 'biznesu', 'category', 'wish', 'open', 'guide', 'pdf', 'lazy'];
 // Файлы в корне: страницы, модули и стили сайта, данные, которые сайт загружает, лицензии.
 const ROOT_EXT = new Set(['.html', '.js', '.css', '.ico', '.webmanifest']);
 const ROOT_FILES = new Set(['robots.txt', 'sitemap.xml', 'CNAME', 'LICENSE', 'version.json', 'release.json',
@@ -31,6 +31,9 @@ const allowed = f => {
   return ROOT_FILES.has(f) || ROOT_EXT.has(extname(f)) || /LICENSE.*\.txt$/.test(f) || /(LICENSE|SOURCES|DISCLAIMER)\.md$/.test(f);
 };
 const publish = files.filter(allowed), skipped = files.filter(f => !allowed(f));
+// 164.3.89: новая папка со страницей не должна молча остаться без публикации (так было с open/ — ссылка «Поделиться» вела на 404).
+const pages = skipped.filter(f => /^[^/]+\/(.*\/)?index\.html$/.test(f) && !/^(archive|audit|deploy|docs|docs-src|ops|scripts|supabase|\.github)\//.test(f));
+if (pages.length) { console.error('Страницы есть в репозитории, но не попадут на сайт — добавь папку в DIRS: ' + pages.join(', ')); process.exit(1); }
 if (jekyll) {
   // ГИММИ 158 (AUDIT-013): Jekyll исключает всё, что НАЧИНАЕТСЯ с записи списка: «docs» убирал и docs.html, «ops» — ops-admin-v151.js,
   // «archive» — archives-protection.js. Папки пишутся со слешем («docs/»), а проверка ниже ловит любое такое совпадение.

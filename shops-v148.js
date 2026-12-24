@@ -37,7 +37,7 @@
   function cards(data, id) {
     const base = window.HOCHU_CONFIG?.supabaseUrl || '';
     return data.items.map(i => `<li><a class="shops-card-v148" href="${E(core.goUrl(base, i.id, id))}" target="_blank" rel="sponsored noopener noreferrer">
-      <span class="shops-pic-v148">${/^https?:\/\//i.test(i.picture || '') ? `<img src="${E(i.picture)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
+      <span class="shops-pic-v148">${/^https?:\/\//i.test(i.picture || '') ? `<img src="${E(i.picture)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-on-error="this.remove()">` : ''}</span>
       <span class="shops-name-v148">${E(i.name)}</span><b class="shops-price-v148">${E(core.price(i.price))}</b><span class="shops-shop-v148">${E(i.shop)}</span></a></li>`).join('');
   }
   function markup(data, id, folded) {
@@ -158,19 +158,19 @@
     catch (e) { if (typeof toast === 'function') toast(e?.message || 'Не удалось сохранить'); }
   });
   /* Встраиваемся в админку (она подгружается по требованию), как раздел «Проверка фото». */
-  const tabButton = () => `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'shops' ? '' : 'ghost'}" data-shops-admin-tab-v148 onclick="adminSwitchSection('shops')">${uiIcon('bag')}Магазины</button>`;
+  const tabButton = () => `<button class="btn ${typeof adminSection !== 'undefined' && adminSection === 'shops' ? '' : 'ghost'}" data-shops-admin-tab-v148 data-on-click="adminSwitchSection('shops')">${uiIcon('bag')}Магазины</button>`;
   function installAdmin() {
     if (typeof adminSectionTabs !== 'function' || typeof adminSwitchSection !== 'function' || typeof renderAdminPanel !== 'function') return;
     if (!adminSectionTabs.gimiV148) {
       const tabsBase = adminSectionTabs, switchBase = adminSwitchSection, renderBase = renderAdminPanel;
       adminSectionTabs = function () { const html = tabsBase.apply(this, arguments), at = html.lastIndexOf('</div>'); return at < 0 ? html + tabButton() : html.slice(0, at) + tabButton() + html.slice(at); };
-      adminSectionTabs.gimiV148 = true; if (tabsBase.gimiV147) adminSectionTabs.gimiV147 = true;
+      Object.assign(adminSectionTabs, tabsBase); adminSectionTabs.gimiV148 = true; // метки всех прежних обёрток (v147, ops v151 и др.)
       renderAdminPanel = function () { const r = renderBase.apply(this, arguments); if (adminSection === 'shops' && isAdm()) admRender(); return r; };
       adminSwitchSection = function (section) { if (section !== 'shops') return switchBase.apply(this, arguments); if (!isAdm()) return; adminSection = 'shops'; renderAdminPanel(); admLoad(); };
     }
-    const first = document.querySelector('#adminContent button[onclick^="adminSwitchSection("]');
+    const first = document.querySelector('#adminContent button[data-on-click^="adminSwitchSection("]');
     if (first && !first.parentElement.querySelector('[data-shops-admin-tab-v148]')) first.parentElement.insertAdjacentHTML('beforeend', tabButton());
   }
-  new MutationObserver(() => { if (document.getElementById('adminContent')?.querySelector('button[onclick^="adminSwitchSection("]')) installAdmin(); })
+  new MutationObserver(() => { if (document.getElementById('adminContent')?.querySelector('button[data-on-click^="adminSwitchSection("]')) installAdmin(); })
     .observe(document.getElementById('adminContent'), { childList: true, subtree: true });
 })();

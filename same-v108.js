@@ -7,7 +7,7 @@
   const KEY = 'gimi_same_return_v108';
   const signedIn = () => typeof user !== 'undefined' && !!user;
   const safe = gimmiCore.esc;
-  const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
+  const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   function cityWhere(city) {
     const name = String(city || '').trim();
     if (/^[А-ЯЁ][а-яё]+(-[А-ЯЁ][а-яё]+)*$/.test(name)) {
@@ -42,7 +42,7 @@
 
   const isOther = row => row && row.buyer_id !== (signedIn() ? user.id : null) && row.status === 'open' && !row.is_hidden && !row.expired_at
     && (typeof requestIsCurrent !== 'function' || requestIsCurrent(row));
-  function remember(ctx) { try { localStorage.setItem(KEY, JSON.stringify({ ...ctx, at: Date.now() })); } catch {} }
+  function remember(ctx) { try { localStorage.setItem(KEY, JSON.stringify({ ...ctx, at: Date.now() })); } catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ } }
   function take() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); localStorage.removeItem(KEY);
@@ -99,7 +99,8 @@
   gimmiCore.hooks.on('request:shown', ({ id }) => {
     try { addButton(id); } catch (e) { reportError('caught_error', 'same-v108', 'addButton', e); }
     /* Экран желания перестраивается чуть позже: ставим кнопку перед «Ещё действия», где раньше была «Хочу то же». */
-    for (const delay of [260, 700]) setTimeout(() => { try { addButton(id); const box = document.querySelector('#modal [data-same-box-v108]'), more = document.querySelector('#modal .more-v72'); if (box && more && box.nextElementSibling !== more) more.before(box); } catch (e) { reportError('caught_error', 'same-v108', 'placeBox', e); } }, delay);
+    /* Желание за это время могли закрыть и открыть другое окно — туда кнопка не нужна. */
+    for (const delay of [260, 700]) setTimeout(() => { if (viewCurrentV50?.key !== 'request:' + id) return; try { addButton(id); const box = document.querySelector('#modal [data-same-box-v108]'), more = document.querySelector('#modal .more-v72'); if (box && more && box.nextElementSibling !== more) more.before(box); } catch (e) { reportError('caught_error', 'same-v108', 'placeBox', e); } }, delay);
   }, { order: 110, module: 'same-v108' });
 
   /* После публикации — связать новое желание с исходной карточкой. Сама публикация идёт прежним путём. */
@@ -121,13 +122,11 @@
   if (typeof createRequest === 'function') createRequest = linkAfter(createRequest);
 
   /* Если человек восстановил свой старый черновик поверх подставленного — это уже не «такое же», связь не ставим. */
-  if (typeof restoreLocalDraftV52 === 'function') {
-    const baseRestore = restoreLocalDraftV52;
-    restoreLocalDraftV52 = function (binding, kind) {
-      if (kind === 'wish' && binding?.state?.sameSourceV108) { delete binding.state.sameSourceV108; binding.form?.querySelectorAll('[data-same-note-v108],[data-same-hint-v108]').forEach(node => node.remove()); }
-      return baseRestore.apply(this, arguments);
-    };
-  }
+  gimmiCore.hooks.on('draft:restore', ({ kind, form, state }) => {
+    if (kind !== 'wish' || !state.sameSourceV108) return;
+    delete state.sameSourceV108;
+    form.querySelectorAll('[data-same-note-v108],[data-same-hint-v108]').forEach(node => node.remove());
+  }, { module: 'same-v108' });
 
   /* Пометка для продавцов: «3 покупателя ищут похожее в Екатеринбурге». */
   const cache = new Map();
@@ -175,11 +174,12 @@
 
   /* Гость вошёл или зарегистрировался: возвращаем в его черновик. Ничего не публикуем. */
   let was = signedIn();
-  setInterval(() => {
+  /* Аудит, п. 090: вход — по событию gimmi:account вместо опроса раз в 0,6 с. */
+  document.addEventListener('gimmi:account', () => setTimeout(() => {
     const now = signedIn();
     if (now && !was) { const ctx = take(); if (ctx) setTimeout(() => { if (signedIn()) openDraft(ctx); }, 400); }
     was = now;
-  }, 600);
+  }, 0));
 
   window.gimiSameV108 = { neutralTitle, refresh: () => { cache.clear(); return fillCounts(); } };
 })();

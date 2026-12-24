@@ -6,7 +6,7 @@
   if (window.gimmiPartnersV151) return;
   const E = v => (typeof esc === 'function' ? esc(v) : String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]));
   const say = t => { if (typeof toast === 'function') toast(t); };
-  const rub = v => (Number(v) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }).replace(/ | /g, ' ') + ' ₽';
+  const rub = gimmiCore.rubWith({ digits: 2, space: true });
   const when = v => v ? new Date(v).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'ещё не было';
   const S = { info: null, stats: null, days: 7, error: '', secret: null, host: null };
   const COLS = [['id', 'Номер товара'], ['name', 'Название'], ['price', 'Цена'], ['url', 'Ссылка'], ['picture', 'Картинка'], ['category', 'Категория'], ['available', 'В наличии (да/нет)'], ['stock', 'Остаток'], ['currency', 'Валюта']];

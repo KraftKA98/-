@@ -28,7 +28,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     let p = await st.open();
     await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll());
 
-    /* ---------- 163 (было UX-05): одна панель «Желания · Совместная закупка · Идём вместе», карта — кнопкой вида ---------- */
+    /* ---------- 163 (было UX-05): одна панель «Желания · Совместная покупка · Идём вместе», карта — кнопкой вида ---------- */
     await p.click('.bottom [data-page="catalog"]');
     await p.waitForSelector('#catalogKindsV60 [data-section="joint"]', { timeout: 15000 });
     await p.waitForSelector('#catalogViewV163 [data-tab-v152="feed"]', { timeout: 15000 });
@@ -38,15 +38,15 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const card = [...document.querySelectorAll('#catalog .wcard-v152, #catalog .request-card, #catalog article')].find(x => x.offsetParent);
       return { names: bs.map(b => b.innerText.replace(/\s+/g, ' ').trim()), bars: document.querySelectorAll('#catalog [role="group"].catalog-kinds-v60').length, old: ['catalogTabsV152', 'catalogRowV157', 'catalogGroupsV157'].filter(id => document.getElementById(id)), joint: document.getElementById('catalogJointV163').hidden, card: card ? Math.round(card.getBoundingClientRect().top) : null };
     });
-    check('каталог: одна панель «Желания · Совместная закупка · Идём вместе», прежних рядов нет', cat.names.join('|') === 'Желания|Совместная закупка|Идём вместе' && cat.bars === 1 && !cat.old.length && cat.joint, cat);
+    check('каталог: одна панель «Желания · Совместная покупка · Идём вместе», прежних рядов нет', cat.names.join('|') === 'Желания|Совместная покупка|Идём вместе' && cat.bars === 1 && !cat.old.length && cat.joint, cat);
     console.log('     первая карточка ленты: ' + cat.card + ' px от верха');
     await p.click('#catalogKindsV60 [data-section="joint"]');
     await p.waitForFunction(() => catalogKindV60 === 'crowd' && !document.getElementById('catalogJointV163').hidden, null, { timeout: 5000 }).catch(() => null);
     const grp = await p.evaluate(() => ({ names: [...document.querySelectorAll('#catalogJointV163 button')].filter(b => b.offsetParent).map(b => b.innerText.trim()), pressed: document.querySelector('#catalogKindsV60 [data-section="joint"]').getAttribute('aria-pressed'), buy: document.querySelector('#catalogJointV163 [data-joint="buy"]').getAttribute('aria-pressed') }));
-    check('«Совместная закупка»: фильтр «Совместные покупки · Вместе дешевле», открыты совместные покупки', grp.names.join('|') === 'Совместные покупки|Вместе дешевле' && grp.pressed === 'true' && grp.buy === 'true', grp);
+    check('«Совместная покупка»: фильтр «Совместные покупки · Вместе дешевле», открыты совместные покупки', grp.names.join('|') === 'Совместные покупки|Вместе дешевле' && grp.pressed === 'true' && grp.buy === 'true', grp);
     await p.click('#catalogKindsV60 [data-section="wishes"]');
     await p.waitForFunction(() => catalogKindV60 === 'wishes' && document.getElementById('catalogJointV163').hidden, null, { timeout: 5000 }).catch(() => null);
-    check('из совместной закупки «Желания» возвращают ленту желаний', await p.evaluate(() => catalogKindV60 === 'wishes' && document.getElementById('catalogJointV163').hidden && document.querySelector('#catalogKindsV60 [data-section="wishes"]').getAttribute('aria-pressed') === 'true' && document.querySelector('#catalogViewV163 [data-tab-v152="feed"]').getAttribute('aria-pressed') === 'true'), await p.evaluate(() => ({ kind: catalogKindV60, hidden: document.getElementById('catalogJointV163').hidden })));
+    check('из совместной покупки «Желания» возвращают ленту желаний', await p.evaluate(() => catalogKindV60 === 'wishes' && document.getElementById('catalogJointV163').hidden && document.querySelector('#catalogKindsV60 [data-section="wishes"]').getAttribute('aria-pressed') === 'true' && document.querySelector('#catalogViewV163 [data-tab-v152="feed"]').getAttribute('aria-pressed') === 'true'), await p.evaluate(() => ({ kind: catalogKindV60, hidden: document.getElementById('catalogJointV163').hidden })));
     const scroll = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('каталог без горизонтальной прокрутки', scroll <= 1, scroll);
 
@@ -88,16 +88,17 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(id => openUserPage(id), s1.id);
     await p.waitForSelector('.overlay.show .person-blocks-v157 h4', { timeout: 15000 }).catch(() => null);
     await p.waitForFunction(() => /отвечает/.test(document.querySelector('.trust-line-v157')?.textContent || ''), null, { timeout: 10000 }).catch(() => null);
-    const person = await p.evaluate(() => ({ trust: document.querySelector('.trust-line-v157')?.textContent, blocks: document.querySelector('.person-blocks-v157')?.innerText.replace(/\s+/g, ' '), avatar: Math.round(document.querySelector('.overlay.show .user-avatar-v48')?.getBoundingClientRect().width || 0), more: !!document.querySelector('.overlay.show .person-more-v157 summary'), main: document.querySelectorAll('.overlay.show .person-actions-v157 > .btn, .overlay.show .person-actions-v157 > [data-contact-v122]').length }));
+    const person = await p.evaluate(() => ({ trust: document.querySelector('.trust-line-v157')?.textContent, blocks: document.querySelector('.person-blocks-v157')?.innerText.replace(/\s+/g, ' '), avatar: Math.round(document.querySelector('.overlay.show .user-avatar-v48')?.getBoundingClientRect().width || 0), history: document.querySelector('.overlay.show .person-links-v157 > button')?.innerText, main: document.querySelectorAll('.overlay.show .person-actions-v157 > .btn, .overlay.show .person-actions-v157 > [data-contact-v122]').length }));
     check('строка доверия: «на ГИММИ с …» и «отвечает в течение часа»', /на ГИММИ с/.test(person.trust || '') && /отвечает в течение часа/.test(person.trust || ''), person);
     check('блоки: категории, «Сейчас: N активных предложений», отзывы', /Категории/.test(person.blocks) && /Электроника/.test(person.blocks) && /4 активных предложения/.test(person.blocks) && /Отзывы/.test(person.blocks), person.blocks);
-    check('аватар 64 px, одна главная кнопка и меню «⋯»', person.avatar === 64 && person.more && person.main === 1, person);
+    check('аватар 64 px, одна главная кнопка и видимая история покупателя', person.avatar === 64 && /История покупателя/.test(person.history) && person.main === 1, person);
     await p.evaluate(() => closeModal());
 
     /* ---------- DES-14: счётчик на значке вкладки ---------- */
     S.admin(`insert into public.notifications (recipient_id, title, body) values (${q(u.id)}, 'Проверка значка', 'Новое предложение')`);
     await p.evaluate(() => refreshAll());
-    await p.waitForFunction(() => /^\(\d+\)/.test(document.title), null, { timeout: 15000 }).catch(() => null);
+    // значок рисуется после загрузки картинки, позже числа в заголовке: ждём оба
+    await p.waitForFunction(() => /^\(\d+\)/.test(document.title) && document.querySelector('link[rel="icon"]').href.startsWith('data:image/png'), null, { timeout: 15000 }).catch(() => null);
     const badge = await p.evaluate(() => ({ title: document.title, icon: document.querySelector('link[rel="icon"]').href.slice(0, 22) }));
     check('непрочитанное: число в заголовке вкладки и значок с меткой', /^\(\d+\) /.test(badge.title) && badge.icon === 'data:image/png;base64,', badge);
     await st.ctx.close();

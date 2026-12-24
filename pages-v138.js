@@ -1,6 +1,11 @@
 // The initial 40 rows are shared by the home feed and catalog. Extra account
 // rows and direct links remain accessible without leaking into either page.
-const requestFieldsV138='id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity';
+const requestFieldsV138='id,buyer_id,title,description,category,city,budget,status,created_at,is_hidden,image_paths,revision,valid_for_days,expires_at,last_confirmed_at,expired_at,quantity,attributes';
+/* Аудит, п. 137: гостю столбец buyer_id не выдаётся. Гостевые строки получают buyer_id: '' (как и из каталога
+   и главной): сравнения «r.buyer_id === user?.id» и «=== me()» у гостя дают undefined/null — пустая строка
+   не совпадает ни с тем, ни с другим, и чужое желание не становится «моим». */
+const requestSelectV164=()=>user?requestFieldsV138:requestFieldsV138.replace('buyer_id,','');
+const guestRowsV164=rows=>(rows||[]).map(r=>r&&r.buyer_id==null?{...r,buyer_id:''}:r);
 let initialV138=null;
 const pagesV138=new Map();
 function resetPagesV138(){
@@ -44,12 +49,12 @@ async function firstRequestsV138(valid){
   const offlineCopy=force=>(force||navigator.onLine===false)&&typeof homeBootV156!=='undefined'?homeBootV156.offline?.(user?.id||null):null;
   let data,count,saved=offlineCopy(false),slow=false;
   if(!saved)try{
-    const query=pageQueryV138(db.from('requests').select(requestFieldsV138,{count:'estimated'})
+    const query=pageQueryV138(db.from('requests').select(requestSelectV164(),{count:'estimated'})
       .eq('status','open').eq('is_hidden',false).is('expired_at',null).or('expires_at.is.null,expires_at.gt.now')
       .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40));
     const copy=offlineCopy(true);
     const result=copy?await Promise.race([query,new Promise(done=>setTimeout(()=>done(null),5000))]):await query;
-    if(result)({data,count}=result);
+    if(result){({data,count}=result);data=guestRowsV164(data)}
     else{saved=copy;slow=true;query.then(()=>{if(document.getElementById('offlineFeedV156'))void retryFeedV157(true)},()=>{})}
   }catch(error){
     saved=error?.code?null:offlineCopy(true);
@@ -107,6 +112,7 @@ function totalWishesV138(){
   return Math.max(0,initialV138.total-knownHidden);
 }
 function mergeRowsV138(rows){
+  rows=guestRowsV164(rows);
   const known=new Map(requests.map((r,i)=>[r.id,i]));
   for(const r of rows){
     const i=known.get(r.id);
@@ -118,18 +124,18 @@ async function includeRequestsV138(ids,valid){
   const known=new Set(requests.map(r=>r.id));
   const pending=[...new Set(ids)].filter(id=>uuidV138.test(id)&&!known.has(id));
   for(let i=0;i<pending.length && valid();i+=80){
-    const {data}=await pageQueryV138(db.from('requests').select(requestFieldsV138).in('id',pending.slice(i,i+80)));
+    const {data}=await pageQueryV138(db.from('requests').select(requestSelectV164()).in('id',pending.slice(i,i+80)));
     if(valid())mergeRowsV138(data||[]);
   }
 }
 let ownPage153=null;
-async function accountRequestsV138(valid,append=false){
+async function accountRequestsV138(valid,append=false,snap=null){
  if(!user)return;
  const buyer=user.id, older=append?ownPage153:null;
- const q=db.from('requests').select(requestFieldsV138,{count:'exact'}).eq('buyer_id',buyer)
+ const q=snap?null:db.from('requests').select(requestFieldsV138,{count:'exact'}).eq('buyer_id',buyer)
    .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40);
  if(older?.cursor)q.or(cursorBeforeV29(older.cursor));
- const {data,count}=await pageQueryV138(q);
+ const {data,count}=snap?{data:snap.own,count:snap.ownTotal}:await pageQueryV138(q);
  if(!valid()||user?.id!==buyer||append&&older!==ownPage153)return;
  const batch=data||[];
  mergeRowsV138(batch);
@@ -153,8 +159,34 @@ async function openMissingWishV138(id){
     await includeRequestsV138([id],valid);
     if(!valid())return;
     if(requests.some(r=>r.id===id))return showRequest(id);
-    toast('Желание недоступно.');
+    await showGoneWish(id,valid);
   }catch{if(valid())toast('Не удалось загрузить желание. Попробуй ещё раз.')}
+}
+/* 164.3.75 (аудит, п. 040): старая ссылка ведёт к живым желаниям той же категории. Сервер сообщает только состояние и id;
+   сами желания загружаются обычным запросом. */
+async function showGoneWish(id,valid){
+  let gone={state:'gone',ids:[]};
+  try{
+    const {data,error}=await db.rpc('gimmi_similar_wishes',{p_request:id});
+    if(error)throw error;
+    gone=data;
+    await includeRequestsV138(gone.ids,valid);
+  }catch(error){gimmiCore.report('similar_wishes','pages-v138',error)}
+  if(!valid())return;
+  const text={
+    closed:['Желание закрыто','Покупатель уже нашёл, что искал, или передумал.'],
+    expired:['Срок желания истёк','Покупатель пока не подтвердил, что покупка ещё нужна.'],
+    gone:['Желание недоступно','По этой ссылке его больше нет: желание скрыли или удалили.'],
+  }[gone.state];
+  const similar=gone.ids.map(x=>requests.find(r=>r.id===x)).filter(Boolean);
+  const {html}=gimmiCore, all=similar.length?'btn ghost block':'btn block';
+  const row=r=>html`<button type="button" class="similar-wish-v164" data-action="similar-wish" data-id="${r.id}">
+<span class="similar-art-v164" aria-hidden="true">${html.raw(gimmiWishArtV159(r.category,r.title))}</span>
+<span><b>${r.title}</b><small>${r.city||'Город не указан'} · до ${money(r.budget)}</small></span></button>`;
+  const list=similar.length?html`<h3>Похожие желания</h3><div class="similar-v164">${similar.map(row)}</div>`:'';
+  modal({title:text[0],body:html`<p>${text[1]}</p>${list}
+<button class="${all}" type="button" data-action="missing-catalog-v164">Смотреть все желания</button>
+<button class="btn ghost block" type="button" data-action="missing-want-v164">Создать своё желание</button>`.toString()});
 }
 function filterPayloadV138(source,f){
   const group=categoryGroup(f.category);
@@ -254,7 +286,7 @@ async function fetchNextV138(page,reload=false){
 }
 function loadingPageV138(page){
   if(!page)return '';
-  if(page.failed)return '<div class="empty page-more-v138">Не удалось загрузить желания. <button class="btn ghost" onclick="retryPageV138(\''+page.source+'\')">Повторить</button></div>';
+  if(page.failed)return '<div class="empty page-more-v138">Не удалось загрузить желания. <button class="btn ghost" data-on-click="retryPageV138(\''+page.source+'\')">Повторить</button></div>';
   return page.busy?'<div role="status" class="empty page-more-v138">Загружаем желания…</div>':'';
 }
 function retryPageV138(source){
@@ -313,3 +345,7 @@ function previewCountV138(source,f,button,note){
     }catch{if(current())note.textContent='Количество уточним при открытии списка.'}
   },300);
 }
+
+gimmiCore.actions.on('similar-wish',el=>showRequest(el.dataset.id));
+gimmiCore.actions.on('missing-catalog-v164',()=>{closeModal();navigate('catalog')});
+gimmiCore.actions.on('missing-want-v164',()=>{closeModal();wantV64()});

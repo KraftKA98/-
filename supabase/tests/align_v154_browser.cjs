@@ -30,59 +30,67 @@ async function scenario(browser, kind, tag, viewport, ids) {
 
   /* 1. Профиль: плитки разделов — ровная сетка */
   await page.evaluate(() => navigate('profile'));
-  await page.waitForFunction(() => document.querySelectorAll('#profileContent .actions153 > .btn').length >= 6, null, { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(800);
+  await page.waitForFunction(() => document.querySelectorAll('#profileContent .actions153 > .btn').length >= 5, null, { timeout: 15000 }).catch(() => {});
+  await S.settle(page, 800);
+  // 164.3.60 (п. 013): от 1280 px разделы и переключатель — в боковом меню (как в «Моих делах»), там они идут строками.
+  const side = await page.evaluate(() => { const n = document.getElementById('workNav'); return !!n && getComputedStyle(n).display !== 'none'; });
+  const navRoot = side ? '#workNav' : '#profileContent', tileSel = side ? '#workNav > .btn' : '#profileContent .actions153 > .btn';
   for (const mode of ['buyer', 'seller']) {
-    if (mode === 'seller') { await page.locator('#profileContent .switch154 [data-work="seller"]').click(); await page.waitForTimeout(600); }
-    const tiles = await boxes(page, '#profileContent .actions153 > .btn');
-    const rows = rowsOf(tiles), cols = narrow ? 2 : 4;
+    if (mode === 'seller') { await page.locator(`${navRoot} .switch154 [data-work="seller"]`).click(); await S.settle(page, 600); }
+    const tiles = await boxes(page, tileSel);
+    const rows = rowsOf(tiles), cols = narrow || side ? 1 : 4; // 164.3.24 (п. 007): на телефоне — списком строк
     const hs = tiles.map(x => x.h), ws = tiles.map(x => x.w);
-    check(`${T}: профиль (${mode === 'buyer' ? 'покупатель' : 'продавец'}) — плитки одной высоты и ширины, по ${cols} в ряд, текст в одну строку и целиком`,
-      tiles.length >= 6 && Math.max(...hs) - Math.min(...hs) <= 1 && Math.max(...ws) - Math.min(...ws) <= 1 && Math.min(...hs) >= 44 && rows.every((r, i) => r.length === cols || (i === rows.length - 1 && r.length <= cols)) && tiles.every(x => !x.cut && x.lines === 1),
+    check(`${T}: профиль (${mode === 'buyer' ? 'покупатель' : 'продавец'}) — плитки одной высоты и ширины, по ${cols} в ряд (на телефоне и в боковом меню — строками), текст в одну строку и целиком`,
+      tiles.length >= 5 && Math.max(...hs) - Math.min(...hs) <= 1 && Math.max(...ws) - Math.min(...ws) <= 1 && Math.min(...hs) >= 44 && rows.every((r, i) => r.length === cols || (i === rows.length - 1 && r.length <= cols)) && tiles.every(x => !x.cut && x.lines === 1),
       { rows: rows.map(r => r.map(x => `${x.t}:${x.w}x${x.h}/${x.lines}${x.cut ? '/cut' : ''}`)) });
-    if (SHOTS) await page.locator('#profileContent .actions153').first().screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-tiles-${mode}.png`) });
+    if (SHOTS) await page.locator(side ? '#workNav' : '#profileContent .actions153').first().screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-tiles-${mode}.png`) });
   }
-  await page.locator('#profileContent .switch154 [data-work="buyer"]').click(); await page.waitForTimeout(500);
+  await page.locator(`${navRoot} .switch154 [data-work="buyer"]`).click(); await S.settle(page, 500);
   await noScroll('профиль');
 
   /* 2. «Мои дела»: вкладки — на телефоне две ровные строки (2 + 3), слова не рвутся */
-  await page.evaluate(() => { navigate('activity'); setActivityV34('requests'); }); await page.waitForTimeout(1200);
+  await page.evaluate(() => { navigate('activity'); setActivityV34('requests'); }); await S.settle(page, 1200);
   const tabs = await boxes(page, '#activity .activity-tabs-v34 > .tab');
   const trows = rowsOf(tabs);
-  check(`${T}: «Мои дела» — ${narrow ? 'вкладки в две строки: 2 сверху, 3 снизу' : 'вкладки в одну строку'}, каждая в одну строку и целиком`,
-    tabs.length === 5 && tabs.every(x => x.lines === 1 && !x.cut) && (narrow ? trows.map(r => r.length).join() === '2,3' && trows.every(r => Math.max(...r.map(x => x.h)) - Math.min(...r.map(x => x.h)) <= 1) : trows.length === 1),
+  /* 164.3.16 (аудит, п. 079): вкладки пустых разделов скрыты; раскладка по числу видимых — 5 → 2+3, 4 → 2+2, 3 → одна строка */
+  const want = { 5: '2,3', 4: '2,2', 3: '3', 2: '2', 1: '1' }[tabs.length];
+  await page.waitForFunction(() => document.getElementById('tabCrowd')?.hidden, null, { timeout: 8000 }).catch(() => {});
+  const shownTabs = await page.evaluate(() => [...document.querySelectorAll('#activity .activity-tabs-v34 > .tab')].filter(b => !b.hidden).map(b => b.firstChild.textContent.trim()).join('|'));
+  check(`${T}: «Мои дела» — у покупателя с одним желанием без предложений и групп скрыты «Предложения» и «Группы»`, shownTabs === 'Желания|Сделки|Избранное', shownTabs);
+  check(`${T}: «Мои дела» — ${narrow ? 'ровные строки вкладок по числу видимых' : 'вкладки в одну строку'}, каждая в одну строку и целиком`,
+    tabs.length >= 2 && tabs.every(x => x.lines === 1 && !x.cut) && (narrow ? trows.map(r => r.length).join() === want && trows.every(r => Math.max(...r.map(x => x.h)) - Math.min(...r.map(x => x.h)) <= 1) : trows.length === 1),
     trows.map(r => r.map(x => `${x.t}:${x.w}x${x.h}/${x.lines}`)));
   if (SHOTS) await page.locator('#activity .activity-tabs-v34').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-activity.png`) });
   await noScroll('«Мои дела»');
 
   /* 3. Предложить вариант: быстрые цены целиком внутри окна */
-  await page.evaluate(id => openOffer(id), ids.other); await page.waitForTimeout(1500);
+  await page.evaluate(id => openOffer(id), ids.other); await S.settle(page, 1500);
   const chips = await boxes(page, '#modal .quick-v91 > button');
   const mr = await page.evaluate(() => { const r = document.querySelector('#modal .quick-v91')?.getBoundingClientRect(); return r ? Math.round(r.right) : -1; });
   check(`${T}: «Предложить вариант» — все три быстрые цены видны целиком, не за краем`, chips.length === 3 && chips.every(x => x.right <= mr + 1 && x.right <= viewport.width && !x.cut), { chips, mr });
   if (SHOTS) await page.locator('#modal .quick-v91').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-quick.png`) });
-  await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
 
   /* 4. Настройки: кнопки профиля по ширине окна, по центру, как соседние; версия — текущая */
-  await page.evaluate(() => openProfileSettingsV36()); await page.mouse.move(1, viewport.height - 1); await page.waitForTimeout(1200);
+  await page.evaluate(() => openProfileSettingsV36()); await page.mouse.move(1, viewport.height - 1); await S.settle(page, 1200);
   const set = await page.evaluate(() => {
     const ref = document.querySelector('#modal [data-corp-seller-v145]') || [...document.querySelectorAll('#modal section[data-workspace-private] > .btn.block')].find(b => b.getClientRects().length);
     const rr = ref?.getBoundingClientRect();
-    const grid = [...document.querySelectorAll('#modal section[data-workspace-private] > .profile-menu-grid > .btn')].map(b => { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { t: b.innerText.trim(), l: Math.round(r.left), w: Math.round(r.width), jc: cs.justifyContent, ta: cs.textAlign }; });
+    const grid = [...document.querySelectorAll('#modal section[data-workspace-private] > .profile-menu-grid > .btn, #modal section[data-workspace-private] > .settings-group-v164 > .profile-menu-grid > .btn') /* 164.3.21: кнопки — в группах настроек */].map(b => { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { t: b.innerText.trim(), l: Math.round(r.left), w: Math.round(r.width), jc: cs.justifyContent, ta: cs.textAlign }; });
     // 157.8 (CL2-UX-08): «Удалить аккаунт» — отдельным разделом «Аккаунт» с заголовком, в общий ряд не входит.
-    const seq = [...document.querySelectorAll('#modal section[data-workspace-private] .btn')].filter(b => b.getClientRects().length && !b.closest('.profile-footer, .settings-account-v157'));
-    const gaps = seq.slice(1).map((b, i) => +(b.getBoundingClientRect().top - seq[i].getBoundingClientRect().bottom).toFixed(1));
+    // 164.3.21 (п. 076): кнопки разложены по группам с заголовками — промежутки сравниваются внутри каждой группы.
+    const gaps = [...document.querySelectorAll('#modal .settings-group-v164')].flatMap(g => { const seq = [...g.querySelectorAll('.btn')].filter(b => b.getClientRects().length); return seq.slice(1).map((b, i) => +(b.getBoundingClientRect().top - seq[i].getBoundingClientRect().bottom).toFixed(1)); });
     return { ref: rr ? { l: Math.round(rr.left), w: Math.round(rr.width) } : null, grid, gaps, note: document.querySelector('#modal .version-v56')?.textContent || '' };
   });
   check(`${T}: настройки — «Редактировать профиль», «Чёрный список» и др. той же ширины и с того же края, что «Работа с юрлицами», текст по центру`,
     !!set.ref && set.grid.length >= 3 && set.grid.every(x => Math.abs(x.l - set.ref.l) <= 1 && Math.abs(x.w - set.ref.w) <= 1 && x.jc === 'center' && x.ta === 'center'), set);
-  check(`${T}: настройки — между кнопками одинаковые промежутки`, set.gaps.length >= 6 && Math.max(...set.gaps) - Math.min(...set.gaps) <= 1.5, set.gaps);
+  check(`${T}: настройки — между кнопками одинаковые промежутки`, set.gaps.length >= 4 && Math.max(...set.gaps) - Math.min(...set.gaps) <= 1.5, set.gaps);
   check(`${T}: настройки — показана текущая версия сайта (${RELEASE})`, set.note === 'ГИММИ · версия ' + RELEASE, set.note);
   if (SHOTS) await page.locator('#modal').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-settings.png`) });
-  await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
 
   /* 5. Совместные покупки: «Обновить» — значок и текст в одну строку; полоса разделов одной высоты */
-  await page.evaluate(() => navigate('crowd')); await page.waitForTimeout(1500);
+  await page.evaluate(() => navigate('crowd')); await S.settle(page, 1500);
   const ref = await page.evaluate(() => {
     const b = [...document.querySelectorAll('#crowd .row.between > .btn')].find(x => /Обновить/.test(x.textContent) && x.getClientRects().length);
     if (!b) return null;

@@ -28,11 +28,11 @@ jobs:
           TYPE=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/pages" | python3 -c "import sys,json;print(json.load(sys.stdin).get('build_type',''))" || true)
           echo "type=$TYPE" >> "$GITHUB_OUTPUT"
           if [ "$TYPE" = "workflow" ]; then echo "::notice::Источник Pages — GitHub Actions: страницы собирает Deploy Pages v151."; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.mode.outputs.type != 'workflow'
         with:
           ref: main
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: steps.mode.outputs.type != 'workflow'
         with:
           node-version: 22
@@ -48,7 +48,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git add -A wish category guide prodavcam biznesu sitemap.xml seo-report.json
+          # 164.3.37: папки может не быть (страницы желаний скрыты флагом --withhold-wishes) — добавляем только существующие и удалённые из git.
+          for path in wish open category guide prodavcam biznesu sitemap.xml seo-report.json; do if [ -e "$path" ] || git ls-files --error-unmatch "$path" >/dev/null 2>&1; then git add -A -- "$path"; fi; done
           if git diff --cached --quiet; then echo 'Изменений нет'; exit 0; fi
           git -c user.name='gimmi-pages' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Страницы желаний и категорий: обновление по расписанию'
           for attempt in 1 2 3; do

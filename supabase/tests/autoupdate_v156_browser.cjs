@@ -5,18 +5,23 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const S = require('./stand.cjs');
 
+/* 164.3.51 (аудит, п. 102): ждём условие, а не фиксированное время; предел — прежняя пауза. */
+async function until(page, ok, ms) { const end = Date.now() + ms; while (Date.now() < end && !(await ok())) await page.waitForTimeout(100); }
+/* Проверка версии отработала (и ушла при перезагрузке): дальше даём запас на её решение. */
+const checked = (o, n = 1) => () => o.checks() >= n;
+
 async function open(browser, origin, desktop, version) {
   const st = await S.openBrowser(browser, { origin, desktop });
   const page = await st.ctx.newPage();
   const errors = []; page.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
-  let loads = 0; page.on('load', () => { loads += 1; });
+  let loads = 0, checks = 0; page.on('load', () => { loads += 1; });
   /* Сервер «выпустил» новую сборку: в манифесте другой файл. */
   await page.route(/version\.json\?update-v152=/, async route => {
     const res = await route.fetch(); let body = (await res.text()).replace(/bundle-3-[0-9a-f]{10}\.js/g, 'bundle-3-0123456789.js');
     if (version) body = body.replace(/"version":"[^"]*"/, '"version":"' + version + '"');
-    await route.fulfill({ response: res, body });
+    await route.fulfill({ response: res, body }); checks += 1;
   });
-  return { st, page, errors, loads: () => loads };
+  return { st, page, errors, loads: () => loads, checks: () => checks };
 }
 
 (async () => {
@@ -30,10 +35,10 @@ async function open(browser, origin, desktop, version) {
       {
         const o = await open(browser, origin, desktop);
         await o.page.goto(origin, { waitUntil: 'load' });
-        await o.page.waitForTimeout(9000);
+        await until(o.page, async () => o.loads() === 2 && await o.page.locator('#updateV152').count() === 1, 9000);
         assert.equal(o.loads(), 2, T + ': ожидалась ровно одна тихая перезагрузка, загрузок ' + o.loads());
         assert.equal(await o.page.locator('#updateV152').count(), 1, T + ': после перезагрузки нет плашки');
-        await o.page.waitForTimeout(3000);
+        await S.settle(o.page, 3000);
         assert.equal(o.loads(), 2, T + ': перезагрузки пошли по кругу');
         assert.deepEqual(o.errors, []);
         await o.st.ctx.close();
@@ -44,7 +49,7 @@ async function open(browser, origin, desktop, version) {
         const o = await open(browser, origin, desktop);
         await o.page.goto(origin, { waitUntil: 'load' });
         await o.page.locator('#wishInputV64').click();
-        await o.page.waitForTimeout(6000);
+        await until(o.page, checked(o), 6000); await S.settle(o.page, 1500);
         assert.equal(o.loads(), 1, T + ': страница перезагрузилась, хотя человек уже начал пользоваться');
         assert.equal(await o.page.locator('#updateV152').count(), 1, T + ': нет плашки «Вышло обновление»');
         assert.deepEqual(o.errors, []);
@@ -55,7 +60,7 @@ async function open(browser, origin, desktop, version) {
       {
         const o = await open(browser, origin, desktop, '1.0.0');
         await o.page.goto(origin, { waitUntil: 'load' });
-        await o.page.waitForTimeout(7000);
+        await until(o.page, checked(o), 7000); await S.settle(o.page, 1500);
         assert.equal(o.loads(), 1, T + ': откат публикации вызвал перезагрузку');
         assert.equal(await o.page.locator('#updateV152').count(), 0, T + ': откат публикации показан как обновление');
         assert.deepEqual(o.errors, []);

@@ -1,14 +1,14 @@
-Гимми — гими.рф
-© 2026 Гимми. Все права защищены.
+ГИММИ — гими.рф
+© 2026 ГИММИ. Все права защищены.
 
-Исходный код, дизайн, тексты, структура базы данных, название «Гимми»
+Исходный код, дизайн, тексты, структура базы данных, название «ГИММИ»
 и логотип в этом репозитории принадлежат владельцу проекта (аккаунт GitHub KraftKA98).
 
 Без письменного разрешения владельца запрещено:
   • копировать, распространять и публиковать этот код или его части;
   • использовать его для создания или работы других сайтов и приложений;
   • изменять его и распространять изменённые версии;
-  • использовать название «Гимми» и логотип.
+  • использовать название «ГИММИ» и логотип.
 
 Репозиторий открыт только потому, что так устроена публикация сайта.
 Открытый доступ к файлам не даёт лицензии на их использование.
@@ -17,15 +17,17 @@
 распространяются на условиях их собственных лицензий — см. fonts/LICENSE.txt,
 CAR_LOGOS_LICENSE.txt, CAR_MODEL_LICENSE.txt, PHONE_MODEL_LICENSE.md,
 PRODUCT_ICONS_LICENSE.md, qrcode-generator-LICENSE.txt.
+Полный перечень с авторами и лицензиями — страница licenses.html («Лицензии и источники данных»).
+Сведения о владельце площадки — recommendations.html#contacts.
 
 По вопросам разрешений — через владельца репозитория на GitHub.
 
 ------------------------------------------------------------------------------
 
-Гимми — гими.рф
-Copyright © 2026 Гимми. All rights reserved.
+ГИММИ — гими.рф
+Copyright © 2026 ГИММИ. All rights reserved.
 
-The source code, design, texts, database structure, the name "Гимми" and the logo
+The source code, design, texts, database structure, the name "ГИММИ" and the logo
 in this repository are proprietary and belong to the project owner (GitHub account KraftKA98).
 
 No licence is granted. You may not copy, distribute, publish, modify, or use this code
@@ -33,3 +35,4 @@ or any part of it, or the name and logo, without the owner's prior written permi
 The repository is public only because the site is published from it.
 
 Third-party components remain under their own licences, listed in the files named above.
+The full list is published at licenses.html.

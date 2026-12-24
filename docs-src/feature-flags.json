@@ -1,0 +1,146 @@
+{
+  "comment": "ГИММИ 164.3.85 (аудит, п. 175). Реестр «переключатель функции → пункты документов». Порядок: 1) редакция документов с формулировкой on вступила в силу (для денег, передачи данных и ухудшающих условий — не раньше чем через 7 дней после публикации); 2) запись в docs/data-registry.md; 3) переключатель; 4) здесь state меняется на on. Проверка — scripts/doc-flags-v164.mjs: её запускают сборка документов и модульные тесты. off — фраза, которая есть в документе, пока функция выключена; on — чем её заменить.",
+  "flags": [
+    {
+      "key": "payments", "title": "Приём оплаты: тарифы и платные услуги", "state": "off",
+      "where": "секреты функции hochu-payments-v35", "env": ["HOCHU_BILLING_ENABLED", "HOCHU_APP_URL", "YOOKASSA_MODE", "YOOKASSA_SHOP_ID", "YOOKASSA_SECRET_KEY", "YOOKASSA_TAX_SYSTEM_CODE", "YOOKASSA_VAT_CODE", "YOOKASSA_WEBHOOK_TOKEN"],
+      "docs": [
+        { "doc": "terms", "item": "4.4", "off": "Платные услуги площадки на дату этой редакции не продаются", "on": "Платные услуги оказываются по оферте (paid.html); цена, срок и порядок возврата показываются до оплаты" },
+        { "doc": "posting-rules", "item": "2.11", "off": "приём оплаты не подключён", "on": "дополнительные публикации можно купить по оферте (paid.html)" },
+        { "doc": "privacy", "item": "2 «Расчёты»", "off": "Платные инструменты не продаются", "on": "Данные заказа: услуга, сумма, дата, адрес почты для чека; платёж проводит НКО «ЮМани» (ЮKassa), данные карты сервис не получает" },
+        { "doc": "privacy", "item": "5 «Будущие платежи»", "off": "не подтверждает приём оплаты", "on": "Получатель — ЮKassa: сумма, номер заказа, адрес почты для чека" },
+        { "doc": "paid", "item": "шапка", "off": "Проект", "on": "Действующая оферта со сведениями об исполнителе", "field": "revisionText" }
+      ]
+    },
+    {
+      "key": "meet_deposit", "title": "Аванс за участие во встрече «Идём вместе»", "state": "off",
+      "where": "gimi_meet_private.config, pay_mode",
+      "docs": [
+        { "doc": "terms", "item": "1.15", "off": "Приём аванса за участие во встречах на дату этой редакции не подключён", "on": "Условия аванса: кто получает деньги, срок удержания, возврат (только после договора с банком, п. 218 аудита)" },
+        { "doc": "rules", "item": "6", "off": "Приём аванса пока не подключён", "on": "Порядок аванса — по оферте" },
+        { "doc": "posting-rules", "item": "7.5", "off": "приём оплаты через «ГИММИ» не подключён", "on": "порядок оплаты через площадку — по оферте" },
+        { "doc": "posting-rules", "item": "10", "off": "Пока приём аванса не подключён", "on": "порядок удержания и возврата аванса" }
+      ]
+    },
+    {
+      "key": "phone_auth", "title": "Вход и регистрация по номеру телефона (SMS-код)", "state": "off",
+      "where": "config.js, phoneAuth; секреты функции gimi-sms-hook-v114", "file": "config.js", "off_pattern": "phoneAuth:\\s*false",
+      "docs": [
+        { "doc": "terms", "item": "2.3", "off": "Вход по номеру телефона и через сторонние сервисы не подключён", "on": "Войти можно по коду из SMS; номер передаётся оператору рассылки для доставки кода" },
+        { "doc": "terms", "item": "8.2", "off": "Подтверждение номера телефона кодом на дату этой редакции не подключено", "on": "Номер телефона подтверждается кодом из SMS" },
+        { "doc": "terms", "item": "13.3", "off": "Писем о событиях в сервисе и SMS-сообщений Оператор на дату этой редакции не направляет", "on": "SMS направляются только с кодом входа и подтверждения" }
+      ],
+      "missing": "В Политике и Согласии нет абзаца о передаче номера оператору SMS-рассылки — нужен до включения"
+    },
+    {
+      "key": "phone_steps", "title": "Телефон обязателен для четвёртого предложения, встречи и совместной покупки", "state": "off",
+      "where": "gimmi_v156_private.flags, phone_steps", "db_flag": "phone_steps",
+      "docs": [
+        { "doc": "terms", "item": "8.2", "off": "Подтверждение номера телефона кодом на дату этой редакции не подключено", "on": "Перед четвёртым предложением, встречей и совместной покупкой нужно подтвердить номер телефона" }
+      ]
+    },
+    {
+      "key": "vk_id", "title": "Вход через VK ID", "state": "off",
+      "where": "config.js, vkAppId; секреты функции gimi-social-login-v73", "file": "config.js", "off_pattern": "vkAppId:\\s*''", "env": ["GIMI_VK_CLIENT_ID", "GIMI_VK_CLIENT_SECRET"],
+      "docs": [
+        { "doc": "terms", "item": "2.3", "off": "Вход по номеру телефона и через сторонние сервисы не подключён", "on": "Войти можно через VK ID: сервис получает имя, адрес почты и идентификатор VK" }
+      ],
+      "missing": "В Политике и Согласии нет абзаца о получении данных от VK ID — нужен до включения"
+    },
+    {
+      "key": "yandex_id", "title": "Вход через Яндекс ID", "state": "off",
+      "where": "config.js, yandexAppId; секреты функции gimi-social-login-v73", "file": "config.js", "off_pattern": "yandexAppId:\\s*''", "env": ["GIMI_YA_CLIENT_ID", "GIMI_YA_CLIENT_SECRET"],
+      "docs": [
+        { "doc": "terms", "item": "2.3", "off": "Вход по номеру телефона и через сторонние сервисы не подключён", "on": "Войти можно через Яндекс ID: сервис получает имя и идентификатор Яндекса" }
+      ],
+      "missing": "В Политике и Согласии нет абзаца о получении данных от Яндекс ID — нужен до включения"
+    },
+    {
+      "key": "moderate_items", "title": "Скрытие отдельных предложений, отзывов и фото модератором", "state": "off",
+      "where": "gimmi_v156_private.flags, moderate_items", "db_flag": "moderate_items",
+      "docs": [
+        { "doc": "prohibited", "item": "28.3", "off": "скрыть отдельно предложение, встречу, совместную покупку, отзыв или сообщение модератор не может", "on": "Модератор может скрыть отдельное предложение, отзыв и фото; автор получает уведомление с пунктом правил и причиной" }
+      ]
+    },
+    {
+      "key": "seller_pro_sale", "title": "Самостоятельная покупка PRO продавца на 30 дней", "state": "off",
+      "where": "gimmi_v156_private.flags, seller_pro_sale; деньги принимает hochu-payments-v35 только при HOCHU_BILLING_ENABLED", "db_flag": "seller_pro_sale",
+      "docs": [
+        { "doc": "paid", "item": "шапка", "off": "Проект", "on": "Действующая оферта: PRO для продавца, 990 ₽ за 30 дней, без автопродления, порядок возврата", "field": "revisionText" }
+      ]
+    },
+    {
+      "key": "retention_wishes_mail", "title": "Удаление закрытых желаний и старой переписки по сроку", "state": "off",
+      "where": "gimmi_ops_v151.retention_rules: requests_closed (1 год), deal_messages и direct_messages (3 года); needs_edition = true не даёт включить их до новой Политики",
+      "docs": [],
+      "missing": "В Политике нет сроков: закрытые желания — 1 год, переписка — 3 года, предупреждение за 30 дней. После публикации — миграция needs_edition = false"
+    },
+    {
+      "key": "event_mail", "title": "Письма о предложениях, сделках и вопросах", "state": "off",
+      "where": "отправитель почты не подключён: очередь gimmi_mail157_private копится и чистится",
+      "docs": [
+        { "doc": "terms", "item": "13.3", "off": "Писем о событиях в сервисе и SMS-сообщений Оператор на дату этой редакции не направляет", "on": "Письма четырёх видов — о новом предложении, о сделке, о вопросе к желанию и продавцу о новых подходящих желаниях; каждый вид отключается в настройках. Рекламы в них нет" }
+      ],
+      "missing": "В Политике нет почтового сервиса как получателя адреса и текста письма — нужен до включения"
+    },
+    {
+      "key": "inn_lookup", "title": "Подсказка названия компании по ИНН (Дадата)", "state": "off",
+      "where": "gimi_v145_private.settings, inn_lookup; секрет функции gimi-company-v145", "env": ["DADATA_API_KEY"],
+      "docs": [ { "doc": "privacy", "item": "2 и 5", "always": "Дадата", "on": "формулировка уже есть: «если подсказка включена Оператором»" } ]
+    },
+    {
+      "key": "photo_web_search", "title": "Поиск фотографии отклика в интернете (Yandex Search API)", "state": "off",
+      "where": "gimi_v147_private.settings, layer2; секреты функции gimi-photo-auth-v147", "env": ["YANDEX_SEARCH_API_KEY", "YANDEX_FOLDER_ID"],
+      "docs": [ { "doc": "privacy", "item": "2 «Проверка подлинности фотографий»", "always": "Когда Оператор включает поиск в интернете", "on": "формулировка уже есть" } ]
+    },
+    {
+      "key": "partner_shops", "title": "Блок «Похожее в магазинах» (реклама)", "state": "off",
+      "where": "gimi_v148_private.settings, enabled",
+      "docs": [ { "doc": "privacy", "item": "2 «Блок „Похожее в магазинах“»", "always": "Похожее в магазинах", "on": "формулировка уже есть; до включения — договор с рекламной сетью и ОРД (п. 219 аудита)" } ]
+    },
+    {
+      "key": "ai_match", "title": "«Оценка ИИ»: насколько желание подходит продавцу (OpenAI)", "state": "on",
+      "where": "секрет OPENAI_API_KEY функции hochu-ai-match-v171: без ключа она отвечает отказом; есть ли ключ, из репозитория не видно", "env": ["OPENAI_API_KEY"],
+      "docs": [ { "doc": "privacy", "item": "5", "always": "проверки совпадения с помощью искусственного интеллекта", "on": "формулировка уже есть" } ]
+    },
+    {
+      "key": "ai_seller_draft", "title": "Черновик ответа продавца с помощью ИИ (OpenAI)", "state": "off",
+      "where": "секрет SELLER_AI_DRAFT_ENABLED=true функции hochu-sales-ai-v27 (164.3.85); без него — шаблон по каталогу", "env": ["SELLER_AI_DRAFT_ENABLED"],
+      "docs": [],
+      "missing": "В Политике и Согласии нет второй передачи в OpenAI (п. 187 аудита) — нужна до включения"
+    },
+    {
+      "key": "alice", "title": "Навык Алисы «ГИММИ»", "state": "on",
+      "where": "секреты функции gimi-alice-v146", "env": ["ALICE_WEBHOOK_TOKEN", "ALICE_SKILL_ID", "ALICE_IMAGE_ID", "ALICE_SITE_URL"],
+      "docs": [ { "doc": "privacy", "item": "2 «Навык Алисы»", "always": "Навык Алисы", "on": "формулировка уже есть" } ]
+    },
+    {
+      "key": "turn", "title": "Свой сервер TURN для звонков", "state": "off",
+      "where": "секреты функции hochu-call-ice-v38", "env": ["TURN_URLS", "TURN_SHARED_SECRET"],
+      "docs": [ { "doc": "privacy", "item": "2 «Звонки через сайт»", "always": "серверам STUN компаний Google LLC и Cloudflare", "on": "звонки идут через сервер Оператора в России; Google и Cloudflare не участвуют (п. 190 аудита)" } ]
+    },
+    {
+      "key": "seller_crm", "title": "Обмен с учётной системой продавца (МойСклад, amoCRM, Битрикс24)", "state": "on",
+      "where": "подключает сам продавец; секрет функции gimmi-integrations-v151", "env": ["GIMMI_INTEGRATIONS_KEY"],
+      "docs": [ { "doc": "privacy", "item": "5 «Другие получатели»", "always": "МойСклад, amoCRM или Битрикс24", "on": "формулировка уже есть" } ]
+    },
+    {
+      "key": "own_speech_model", "title": "Модель распознавания речи со своего хостинга", "state": "off",
+      "where": "config.js, speechModelBase", "file": "config.js", "off_pattern": "speechModelBase:\\s*''",
+      "docs": [ { "doc": "privacy", "item": "5 «Другие получатели»", "always": "Hugging Face", "on": "модель загружается с сервера Оператора; Hugging Face не участвует (п. 197 аудита)" } ]
+    },
+    { "key": "image_transform", "title": "Уменьшенные обложки на стороне Supabase", "state": "off", "where": "config.js, imageTransform", "file": "config.js", "off_pattern": "imageTransform:\\s*false", "docs": [], "note": "новых данных и получателей нет" },
+    { "key": "admin_mfa_required", "title": "Панель владельца — только со вторым фактором", "state": "off", "where": "gimmi_v156_private.flags", "db_flag": "admin_mfa_required", "docs": [], "note": "только для администраторов" },
+    { "key": "seller_response_time", "title": "«Обычно отвечает за ~N ч»", "state": "on", "where": "gimmi_v156_private.flags", "db_flag": "seller_response_time", "docs": [], "note": "считается по данным самой площадки" },
+    { "key": "no_offer_nudge", "title": "Напоминание автору, если за сутки нет предложений", "state": "on", "where": "gimmi_v156_private.flags", "db_flag": "no_offer_nudge", "docs": [ { "doc": "privacy", "item": "2 «Уведомления о событиях»", "always": "Уведомления о событиях" } ] },
+    { "key": "nps_after_deal", "title": "«Порекомендуете ГИММИ другу?»", "state": "on", "where": "gimmi_v156_private.flags", "db_flag": "nps_after_deal", "docs": [ { "doc": "privacy", "item": "2 «Оценка сервиса»", "always": "Порекомендуете ГИММИ другу?" } ] },
+    { "key": "photo_dhash", "title": "Проверка фото предложений на заимствование", "state": "on", "where": "gimmi_v156_private.flags", "db_flag": "photo_dhash", "docs": [ { "doc": "privacy", "item": "2 «Поиск заимствованных фотографий»", "always": "Поиск заимствованных фотографий" } ] },
+    { "key": "choice_reason", "title": "Причина выбора предложения", "state": "on", "where": "gimmi_v156_private.flags", "db_flag": "choice_reason", "docs": [ { "doc": "privacy", "item": "2 «Причина выбора предложения»", "always": "Причина выбора предложения" } ] },
+    { "key": "buyer_badges", "title": "Положительные признаки покупателя", "state": "on", "where": "gimmi_v156_private.flags", "db_flag": "buyer_badges", "docs": [], "note": "считается по данным самой площадки" },
+    { "key": "utm_sources", "title": "Учёт источников перехода", "state": "on", "where": "gimmi_v156_private.flags", "db_flag": "utm_sources", "docs": [ { "doc": "privacy", "item": "2 «Источник перехода на сайт»", "always": "Источник перехода на сайт" } ] },
+    {"key": "match_feed", "title": "«Подходит тебе»: подбор желаний по специализации продавца", "state": "off", "where": "gimmi_v156_private.flags", "db_flag": "match_feed", "docs": [], "missing": "Правила рекомендательных технологий и Политика: специализация продавца хранится в аккаунте, желания подбираются по совпавшим словам (п. 279)"},
+    {"key": "match_meaning", "title": "Подбор желаний по смыслу (Yandex AI Studio)", "state": "off", "where": "gimmi_v156_private.flags; секреты функции gimmi-match", "db_flag": "match_meaning", "env": ["YANDEX_AI_API_KEY", "YANDEX_FOLDER_ID"], "docs": [], "missing": "Политика, раздел 5, и Согласие: текст желания без контактов и специализация продавца передаются ООО «ЯНДЕКС» для сравнения по смыслу (п. 279)"},
+    {"key": "messenger_notify", "title": "Уведомления в Telegram", "state": "off", "where": "gimmi_v156_private.flags; секрет функции gimmi-telegram", "db_flag": "messenger_notify", "env": ["TELEGRAM_BOT_TOKEN"], "docs": [], "missing": "Политика и Согласие: номер чата и вид события передаются Telegram за границу; уведомление Роскомнадзора о трансграничной передаче (п. 290)"},
+    {"key": "photo_draft", "title": "«Заполнить по фото» в форме желания (Yandex AI Studio)", "state": "off", "where": "gimmi_v156_private.flags; секреты функции gimmi-photo-draft", "db_flag": "photo_draft", "env": ["YANDEX_AI_API_KEY", "YANDEX_FOLDER_ID", "YANDEX_VISION_MODEL"], "docs": [], "missing": "Политика, раздел 5, и Согласие: снимок вещи без геометки передаётся ООО «ЯНДЕКС» по нажатию человека и не хранится (п. 292)"}
+  ]
+}

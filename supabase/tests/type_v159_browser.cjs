@@ -1,7 +1,7 @@
 // ГИММИ 159.3 (AUDIT-039, AUDIT-102): слои каскада, библиотека компонентов и шкала шрифтов.
 // Проверяем: все стили сайта лежат в слоях (legacy — прежние, components — новые), стили модулей через gimmiCore.style
 // тоже в слое; на ключевых экранах (телефон 390 и компьютер 1440) не больше 8 разных кеглей, только ступени шкалы,
-// не больше 3 насыщенностей; каталог компонентов design.html: кнопки 36/44/52, компонент побеждает старое правило
+// не больше 3 насыщенностей; каталог компонентов design.html: кнопки 36/48/52, компонент побеждает старое правило
 // без пометки important. Только локальный стенд.
 const S = require('./stand.cjs'), pw = require('playwright');
 const SCALE = [13, 14, 16, 18, 22, 28, 40, 56], WEIGHTS = ['400', '600', '750'];
@@ -65,11 +65,11 @@ const SCALE = [13, 14, 16, 18, 22, 28, 40, 56], WEIGHTS = ['400', '600', '750'];
     await p.goto(origin + 'design.html');
     const d = await p.evaluate(() => {
       const h = sel => Math.round(document.querySelector(sel).getBoundingClientRect().height);
-      const probe = document.createElement('div'); probe.innerHTML = '<style>@layer legacy{main button.g-btn{min-height:61px;background:#eaf0e7}}</style><button class="g-btn g-btn--primary">x</button>'; document.querySelector('main').append(probe);
+      const probe = document.createElement('div'); probe.innerHTML = '<style>@layer legacy{main button.g-icon-btn{height:61px;background:#eaf0e7}}</style><button class="g-icon-btn">x</button>'; document.querySelector('main').append(probe);
       const won = Math.round(probe.querySelector('button').getBoundingClientRect().height); probe.remove();
       return { l: h('.g-btn--l'), m: h('.g-btn--primary:not(.g-btn--l):not(.g-btn--s)'), s: h('.g-btn--s'), robots: document.querySelector('meta[name=robots]')?.content, won };
     });
-    check('design.html: кнопки 52/44/36', d.l === 52 && d.m === 44 && d.s === 36, d);
+    check('design.html: кнопки 52/48/36', d.l === 52 && d.m === 48 && d.s === 36, d);
     check('design.html: закрыт от поиска', /noindex/.test(d.robots || ''), d.robots);
     check('компонент сильнее старого правила с большей специфичностью (слой components)', d.won === 44, d.won);
     await ctx.close();

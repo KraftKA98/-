@@ -104,17 +104,17 @@ async function signup(page, email) {
       check(`${tag}: фото отдаётся хранилищем как картинка`, !!stored && stored.status === 200 && /^image\//.test(stored.headers.get('content-type') || ''), stored && [stored.status, stored.headers.get('content-type')]);
 
       console.log('2. Ссылка «Поделиться» и продавец');
-      await b2.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, wish); await b2.waitForSelector(M + ' [onclick*="shareWish"]'); await b2.locator(M + ' [onclick*="shareWish"]').first().click(); await b2.waitForTimeout(1000);
+      await b2.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, wish); await b2.waitForSelector(M + ' [data-on-click*="shareWish"]'); await b2.locator(M + ' [data-on-click*="shareWish"]').first().click(); await b2.waitForTimeout(1000);
       const link = desktop ? await b2.evaluate(() => navigator.clipboard.readText()) : await b2.evaluate(() => window.__shared[0]?.url || '');
-      check(`${tag}: «Поделиться» выдаёт ссылку на эту карточку на адресе стенда`, link === `${ORIGIN}wish/${wish}/`, link);
+      check(`${tag}: «Поделиться» выдаёт ссылку на эту карточку на адресе стенда`, link === `${ORIGIN}open/?wish=${wish}`, link);
       /* ГИММИ 140: ссылка ведёт на отдельную страницу желания; на стенде её нет, поэтому гость открывает желание так же, как это делает кнопка на той странице. */
-      const Sx = await context(browser, desktop), s = await Sx.open(`${ORIGIN}?wish=${wish}`); await s.waitForSelector(M + ' [onclick*="openOffer"]', { timeout: 20000 });
+      const Sx = await context(browser, desktop), s = await Sx.open(`${ORIGIN}?wish=${wish}`); await s.waitForSelector(M + ' [data-on-click*="openOffer"]', { timeout: 20000 });
       const card = await modalText(s);
       check(`${tag}: чистый браузер по ссылке видит именно эту карточку, без почты покупателя`, card.includes(title) && !card.includes(buyerMail) && !/<!doctype|<html/i.test(card), card.slice(0, 200));
       await s.waitForTimeout(2000);
       check(`${tag}: фото в карточке у гостя загрузилось`, await s.evaluate(() => [...document.querySelectorAll('.overlay.show .modal .request-photo-gallery img')].some(i => !i.hidden && i.naturalWidth > 0)));
       await shot(s, pre + '-2-guest-card');
-      await s.locator(M + ' [onclick*="openOffer"]').first().click(); await s.waitForSelector(M + ' input[name=email]');
+      await s.locator(M + ' [data-on-click*="openOffer"]').first().click(); await s.waitForSelector(M + ' input[name=email]');
       const at2 = await signup(s, sellerMail), mail2 = await mailFor(sellerMail, at2);
       check(`${tag}: продавцу пришло письмо подтверждения`, !!mail2?.link, mail2);
       const s2 = await Sx.open(mail2.link); await s2.waitForSelector(M + ' form [name=price]', { timeout: 25000 }).catch(() => {}); await s2.waitForTimeout(800);
@@ -132,11 +132,11 @@ async function signup(page, email) {
       await b2.evaluate(id => showRequest(id), wish); await b2.waitForTimeout(2000);
       check(`${tag}: покупатель видит предложение в карточке`, /42[\s ]000/.test(await modalText(b2)), (await modalText(b2)).slice(0, 300));
       check(`${tag}: покупателю записано уведомление о предложении`, Number(sql(`select count(*) from public.notifications n join public.requests r on r.buyer_id = n.recipient_id where r.id = '${wish}'`)) >= 1);
-      await b2.evaluate(id => { closeModal(); openChat(id); }, offer); await b2.waitForSelector(M + ' form[onsubmit*="sendMessage"] textarea', { timeout: 15000 });
-      await b2.fill(M + ' form[onsubmit*="sendMessage"] textarea', 'Здравствуйте! Когда можно посмотреть?'); await b2.click(M + ' button[aria-label="Отправить сообщение"]'); await b2.waitForTimeout(2500);
-      await s2.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); openChat(id); }, offer); await s2.waitForSelector(M + ' form[onsubmit*="sendMessage"] textarea', { timeout: 15000 }); await s2.waitForTimeout(1500);
+      await b2.evaluate(id => { closeModal(); openChat(id); }, offer); await b2.waitForSelector(M + ' form[data-on-submit*="sendMessage"] textarea', { timeout: 15000 });
+      await b2.fill(M + ' form[data-on-submit*="sendMessage"] textarea', 'Здравствуйте! Когда можно посмотреть?'); await b2.click(M + ' button[aria-label="Отправить сообщение"]'); await b2.waitForTimeout(2500);
+      await s2.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); openChat(id); }, offer); await s2.waitForSelector(M + ' form[data-on-submit*="sendMessage"] textarea', { timeout: 15000 }); await s2.waitForTimeout(1500);
       check(`${tag}: покупатель открыл чат и написал; продавец видит сообщение`, /Когда можно посмотреть/.test(await modalText(s2)), (await modalText(s2)).slice(0, 300));
-      await s2.fill(M + ' form[onsubmit*="sendMessage"] textarea', 'Добрый день, сегодня в 19:00.'); await s2.click(M + ' button[aria-label="Отправить сообщение"]'); await s2.waitForTimeout(2500);
+      await s2.fill(M + ' form[data-on-submit*="sendMessage"] textarea', 'Добрый день, сегодня в 19:00.'); await s2.click(M + ' button[aria-label="Отправить сообщение"]'); await s2.waitForTimeout(2500);
       check(`${tag}: в чате два сообщения — по одному от каждого`, sql(`select count(distinct sender_id)||'/'||count(*) from public.messages where offer_id = '${offer}'`) === '2/2');
       await shot(s2, pre + '-4-chat');
       const Z = await context(browser, desktop), z = await Z.open(); await z.evaluate(() => openAuth()); await z.waitForSelector(M + ' input[name=email]');

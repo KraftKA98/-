@@ -7,13 +7,15 @@ window.HOCHU_CONFIG = {
   // Вход через VK ID. Пока поле пустое, кнопка не показывается.
   // vkAppId — идентификатор приложения VK ID.
   vkAppId: '',
+  // Вход через Яндекс ID (164.3.88): идентификатор приложения. Пусто — кнопки нет.
+  yandexAppId: '',
   // Вход по SMS-коду. Включать (true) только после подключения SMS-агрегатора в Supabase Auth —
   // см. supabase/functions/gimi-sms-hook-v114/README.md. Пока false, кнопка «Получить код» неактивна.
   phoneAuth: false,
-  // Серверная проверка фото (функция gimi-image-check-v116): после загрузки файл проверяется и очищается на сервере.
-  // Если функция недоступна, загрузка проходит как раньше. Выключить: false. Порядок включения и отката —
-  // supabase/functions/gimi-image-check-v116/README.md.
-  imageCheck: true,
   // Уменьшенные обложки через Supabase Image Transformations (только платный тариф). На бесплатном — false.
-  imageTransform: false
+  imageTransform: false,
+  // Откуда скачивается модель распознавания речи (около 70 МБ). Пусто — с Hugging Face. Со своим хостингом — адрес папки,
+  // например 'https://гими.рф/models/' : файлы кладёт node scripts/speech-model-v164.mjs <папка>. После сборки (node build.mjs)
+  // адреса Hugging Face сами уходят из политики содержимого (аудит, п. 197).
+  speechModelBase: ''
 };

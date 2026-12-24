@@ -33,7 +33,7 @@ async function scenario(browser, cfg, n) {
   st.ctx.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|WebSocket|realtime/i.test(m.text())) consoleErrors.push(m.text().slice(0, 200)); });
   if (cfg.dark) await st.ctx.addInitScript(() => { try { localStorage.setItem('gimi-theme-v78', 'dark'); } catch {} });
   const page = await st.ctx.newPage(); page.on('pageerror', e => st.pageErrors.push(e.message)); page.on('dialog', d => d.accept());
-  await page.goto(ORIGIN, { waitUntil: 'load' }); await ready(page); await page.waitForTimeout(2500);
+  await page.goto(ORIGIN, { waitUntil: 'load' }); await ready(page); await S.settle(page, 2500, 500);
 
   const base = await page.evaluate(() => ({ g: !!window.gData && gData.version, rpc: !!db.rpc.__gimmiV151, live: window.gimmiLiveV151?.state, dark: document.documentElement.dataset.themeV78 || '' }));
   check(T, 'слой данных подключён, db.rpc обёрнут', base.g === 151 && base.rpc, base);
@@ -57,19 +57,19 @@ async function scenario(browser, cfg, n) {
   check(T, 'три одновременных вызова читающей функции и повтор в пределах TTL — один запрос к серверу', cached.ok && sent === 1, { sent });
   // Страницы без ошибок и без горизонтальной прокрутки
   for (const p of ['home', 'catalog', 'activity', 'inbox', 'profile', 'home']) {
-    await page.evaluate(x => navigate(x), p); await page.waitForTimeout(900);
+    await page.evaluate(x => navigate(x), p); await S.settle(page, 900);
     check(T, `страница ${p}: нет горизонтальной прокрутки`, await noScroll(page));
   }
 
   // Открытое желание: новое предложение приходит событием Realtime и появляется без перезагрузки
-  await page.evaluate(id => showRequest(id), wish); await page.waitForTimeout(2000);
+  await page.evaluate(id => showRequest(id), wish); await S.settle(page, 2000, 500);
   const cards = () => page.evaluate(() => document.querySelectorAll('#requestOffers [data-offer-id]').length);
   const before = await cards();
   const offer2 = S.runAs(seller2, `insert into public.offers (request_id, seller_id, price, description) values (${q(wish)}, ${q(seller2.id)}, 17500, 'Новые, доставка завтра') returning id`).trim();
   const row = JSON.parse(admin(`select to_jsonb(o) from public.offers o where id = ${q(offer2)}`));
   const writesBefore = st.log.length;
   await page.evaluate(r => gimmiLiveV151._test.handle('offers', { eventType: 'INSERT', new: r, commit_timestamp: new Date().toISOString() }), row);
-  await page.waitForTimeout(2500);
+  await S.settle(page, 2500, 500);
   const after = await cards();
   check(T, 'событие offers INSERT: новое предложение видно в открытом желании без перезагрузки', after === before + 1 && after >= 2, { before, after });
   const label = await page.evaluate(id => document.querySelector(`#modal [data-wish-activity="${id}"]`)?.textContent || '', wish);
@@ -84,7 +84,7 @@ async function scenario(browser, cfg, n) {
   const nid = admin(`insert into public.notifications (recipient_id, title, body, request_id) values (${q(buyer.id)}, 'Проверка 151', 'Новое событие', ${q(wish)}) returning id`).split('\n').pop().trim();
   const nrow = JSON.parse(admin(`select to_jsonb(n) from public.notifications n where id = ${q(nid)}`));
   await page.evaluate(r => gimmiLiveV151._test.handle('notifications', { eventType: 'INSERT', new: r, commit_timestamp: new Date().toISOString() }), nrow);
-  await page.waitForTimeout(1500);
+  await S.settle(page, 1500, 500);
   const unread = Number(admin(`select count(*) from public.notifications where recipient_id = ${q(buyer.id)} and read_at is null`));
   const badge = await page.evaluate(id => ({ has: notifications.some(x => x.id === id), n: notifications.filter(x => !x.read_at).length, text: document.getElementById('unreadBadge')?.textContent || '' }), nid);
   check(T, 'событие notifications INSERT: уведомление в списке, бейдж равен числу непрочитанных в базе', badge.has && badge.n === unread && Number(badge.text) >= unread, { unread, badge });
@@ -93,15 +93,15 @@ async function scenario(browser, cfg, n) {
   check(T, 'уведомление другому пользователю отбрасывается', foreign === 1, foreign);
 
   // Переписка: сообщение в открытый чат появляется по событию
-  await page.evaluate(id => openChat(id), offer); await page.waitForTimeout(1800);
+  await page.evaluate(id => openChat(id), offer); await S.settle(page, 1800, 500);
   const mid = S.runAs(seller, `insert into public.messages (offer_id, sender_id, body) values (${q(offer)}, ${q(seller.id)}, 'Могу привезти сегодня') returning id`).trim();
   const mrow = JSON.parse(admin(`select to_jsonb(m) from public.messages m where id = ${q(mid)}`));
   await page.evaluate(r => gimmiLiveV151._test.handle('messages', { eventType: 'INSERT', new: r, commit_timestamp: new Date().toISOString() }), mrow);
-  await page.waitForTimeout(1500);
-  check(T, 'событие messages INSERT: сообщение в открытом чате без обновления', await page.evaluate(() => /Могу привезти сегодня/.test(document.getElementById('chatMessages')?.textContent || '')));
+  await S.settle(page, 1500, 500);
+  check(T, 'событие messages INSERT: сообщение в открытом чате без обновления', await page.waitForFunction(() => /Могу привезти сегодня/.test(document.getElementById('chatMessages')?.textContent || ''), null, { timeout: 8000 }).then(() => true, () => false));
   check(T, 'нет горизонтальной прокрутки в чате', await noScroll(page));
   if (SHOTS && cfg.desktop && !cfg.dark) await page.screenshot({ path: path.join(SHOTS, 'chat-live-light-1280.png') });
-  await page.evaluate(() => closeModal()); await page.waitForTimeout(400);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
 
   // Выход: кэш и личные ключи очищены, канал закрыт
   await page.evaluate(() => { try { localStorage.setItem('hochu_draft_v52_' + user.id + '_wish', '{"t":"черновик"}'); localStorage.setItem('gimi_offer_return_v115', '{"r":1}'); } catch {} });
@@ -111,7 +111,7 @@ async function scenario(browser, cfg, n) {
     return gData.keys().includes('u|…|infra-signout-marker');
   });
   check(T, 'до выхода в личном кэше есть контрольная запись', seeded);
-  await page.evaluate(() => signOut()); await page.waitForTimeout(2500);
+  await page.evaluate(() => signOut()); await S.settle(page, 2500, 500);
   const out = await page.evaluate(id => ({ user: typeof user !== 'undefined' && user ? user.id : null, keys: gData.keys(), draft: localStorage.getItem('hochu_draft_v52_' + id + '_wish'), ret: localStorage.getItem('gimi_offer_return_v115'), live: gimmiLiveV151.state, theme: localStorage.getItem('gimi-theme-v78') }), buyer.id);
   check(T, 'выход: пользователь сброшен', out.user === null, out.user);
   check(T, 'выход: в кэше нет личных записей прежнего пользователя', !out.keys.includes('u|…|infra-signout-marker') && !out.keys.some(k => k.startsWith('u|') && !k.startsWith('u|…|')) && out.keys.every(k => !k.includes(buyer.id)), out.keys);
@@ -123,7 +123,7 @@ async function scenario(browser, cfg, n) {
 
   // Вход другим пользователем: чужие данные не видны из кэша
   await page.evaluate(async email => { const { error } = await db.auth.signInWithPassword({ email, password: 'stand-password' }); if (error) throw error; }, other.email);
-  await page.waitForFunction(id => typeof user !== 'undefined' && user && user.id === id, other.id, { timeout: 15000 }); await page.waitForTimeout(2500);
+  await page.waitForFunction(id => typeof user !== 'undefined' && user && user.id === id, other.id, { timeout: 15000 }); await S.settle(page, 2500, 500);
   const second = await page.evaluate(() => gData.query('infra-signout-marker', async () => 'other', {scope:'user'}));
   check(T, 'другой аккаунт получает свой ответ по тому же ключу', second === 'other');
   const other2 = await page.evaluate(async () => { const r = await db.rpc('gimi_states_v121'); return { offers: offers.length, deals: deals.length, data: JSON.stringify(r.data || {}).length, live: gimmiLiveV151.state }; });

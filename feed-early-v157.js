@@ -12,30 +12,15 @@
   if (!boot || typeof boot.peek !== 'function' || !core) return;
   const run = boot.peek();
   if (!run || !run.promise) return;
-  const esc = core.esc, money = core.money;
   let pending = null, painted = false;
   const mainReady = () => typeof W.showRequest === 'function' && typeof W.renderHomeFeed === 'function';
-  function card(r, uid) {
-    const date = r.created_at ? new Date(r.created_at).toLocaleDateString('ru-RU') : '';
-    const mine = !!uid && r.buyer_id === uid;
-    const icon = typeof W.categoryIcon === 'function' ? W.categoryIcon(r.category) : '✨';
-    const many = Number(r.quantity) > 1;
-    return '<article class="card wish-card g-wish g-wish--tile" data-early-wish-v157="' + esc(r.id) + '" data-category="' + esc(r.category || '') + '"><div class="wish-top"><div class="wish-avatar" aria-hidden="true">' + esc(icon) +
-      '</div><div><div class="wish-author">' + (mine ? 'Моё желание' : 'Покупатель ищет') + '</div><div class="wish-date">' + esc(date) +
-      '</div></div><span class="chip green">Ищет предложения</span></div><h3>' + esc(r.title) +
-      '</h3><div class="wish-meta"><span><i class="ic-pin-v65" aria-hidden="true"></i>' + esc(r.city || 'Город не указан') + '</span><span>' + esc(r.category || 'Другое') +
-      '</span></div><div class="wish-footer"><div class="wish-price-row-v49"><div class="wish-budget"><small>' + (many ? 'Общий бюджет' : 'Бюджет покупателя') +
-      '</small><strong>' + (r.budget == null ? '—' : esc(money(r.budget))) + '</strong></div></div><button class="btn block" type="button" data-early-open-v157="' + esc(r.id) + '">' +
-      (mine ? 'Открыть желание' : 'Подробнее →') + '</button></div></article>';
-  }
   function paint(data) {
     if (painted || mainReady() || !data || !data.feed || !Array.isArray(data.feed.rows) || !data.feed.rows.length) return;
     const host = document.getElementById('homeRequests');
     if (!host || host.children.length !== 1 || !host.firstElementChild.classList.contains('loader')) return;
     painted = true;
-    host.innerHTML = data.feed.rows.slice(0, 20).map(r => card(r, run.uid)).join('');
+    host.innerHTML = data.feed.rows.slice(0, 20).map(r => gimmiCard.early(r, run.uid)).join('');
     host.setAttribute('aria-busy', 'true');
-    try { W.measure153?.('EarlyFeed', 1); } catch { /* замер не обязателен */ }
     try { performance.mark('gimmi-early-feed'); } catch { /* нет performance.mark */ }
   }
   run.promise.then(data => {

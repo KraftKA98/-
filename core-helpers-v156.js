@@ -6,13 +6,16 @@
                                  возвращает data или бросает ошибку;
    gimmiCore.lazy(file, ready) — ленивая загрузка скрипта: один запрос на файл, адрес с номером сборки (?v=…),
                                  после ошибки можно повторить; ready() — проверка, что раздел появился.
+   gimmiCore.preload(file)     — 164.3.78: скачать раздел заранее, не выполняя (выполнит lazy()).
    gimmiCore.pages(make, { size, max }) — ГИММИ 158 (AUDIT-079): все строки запроса PostgREST частями по size (1000),
                                  без молчаливой обрезки на max_rows; make() каждый раз строит запрос с устойчивым порядком.
                                  Возвращает { data, error } как обычный запрос.
    gimmiCore.ask({ title, text, value, input, multiline, readonly, ok, cancel }) — ГИММИ 158 (AUDIT-133): окно вместо
                                  системных окон ввода и подтверждения. Promise: введённый текст или null (отмена); с input:false —
                                  true/false. cancel:null — без кнопки отмены (окно «Скопируй ссылку»).
+   gimmiCore.wishAttrs(row)    — 164.3.71: марка, модель и срок покупки желания { brand, model, timing, timing_date }.
    gimmiCore.pdNote()          — 164: ссылка на Политику обработки ПДн в форме (новая вкладка, ввод не теряется).
+   gimmiCore.drafts            — 164.3.53: черновики на устройстве; forgetAccount(id) стирает их тексты и фото.
    Имена верхнего уровня (esc, money, lazyScriptV138 и обработчики onclick) остаются: они ссылаются сюда. */
 (function () {
   'use strict';
@@ -23,12 +26,34 @@
 
   const build = () => { try { return document.querySelector('meta[name=gimmi-build]')?.content || '156'; } catch { return '156'; } };
   const loading = new Map();
+  /* ГИММИ 164.3.35 (аудит, п. 104): адрес раздела с отпечатком содержимого из <meta name="gimmi-lazy"> (пишет build.mjs:
+     «имя.js=хэш» → lazy/имя-хэш.js).
+     Вкладка, открытая до выпуска, получает файлы своей сборки, а не новые под старым номером. Нет записи — прежний адрес. */
+  let lazyNames = null;
+  const lazyName = file => {
+    if (!lazyNames) {
+      lazyNames = new Map();
+      const meta = document.querySelector('meta[name=gimmi-lazy]')?.content || '';
+      for (const pair of meta.split(' ')) {
+        const [key, hash] = pair.split('=');
+        if (/^[\w.-]+\.js$/.test(key || '') && /^[0-9a-f]{10}$/.test(hash || '')) lazyNames.set(key, 'lazy/' + key.slice(0, -3) + '-' + hash + '.js');
+      }
+    }
+    return lazyNames.get(file);
+  };
+  const lazyUrl = file => { const named = lazyName(file); return named ? './' + named : './' + file + '?v=' + build(); };
+  /* 164.3.78 (аудит, п. 088): скачать раздел заранее, не выполняя: выполнит его lazy(). */
+  function preload(file) {
+    const link = document.createElement('link');
+    link.rel = 'preload'; link.as = 'script'; link.href = lazyUrl(file); link.setAttribute('fetchpriority', 'low');
+    document.head.append(link);
+  }
   function lazy(file, ready) {
     if (!/^[\w.-]+\.js$/.test(String(file))) return Promise.reject(new Error('Неизвестный раздел'));
     if (!loading.has(file)) {
       loading.set(file, new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = './' + file + '?v=' + build();
+        script.src = lazyUrl(file);
         script.onload = () => resolve();
         script.onerror = () => { script.remove(); loading.delete(file); reject(new Error('Проверь интернет и повтори загрузку.')); };
         document.head.append(script);
@@ -136,20 +161,23 @@
     once(name, fn, options) { const off = hooks.on(name, ctx => { off(); fn(ctx); }, options); return off; }
   });
   /* CL2-DEV-05: делегирование событий — один слушатель на документ по атрибуту data-action вместо onclick.
-     actions.on('open-offer', (el, event) => …); разметка: <button data-action="open-offer" data-id="…">. */
+     actions.on('open-offer', (el, event) => …); разметка: <button data-action="open-offer" data-id="…">.
+     164.3.84 (п. 135): другие события — data-action-change, -input, -submit, -toggle (event.preventDefault() — за обработчиком). */
   const actionMap = new Map();
   const actions = Object.freeze({
     on(name, fn) { if (typeof fn === 'function') actionMap.set(String(name), fn); },
     has(name) { return actionMap.has(String(name)); }
   });
+  const act = attr => event => {
+    const el = event.target?.closest?.('[' + attr + ']');
+    if (!el) return;
+    const fn = actionMap.get(el.getAttribute(attr));
+    if (!fn) return;
+    try { fn(el, event); } catch (error) { report('action:' + el.getAttribute(attr), 'actions', error); }
+  };
   try {
-    document.addEventListener('click', event => {
-      const el = event.target?.closest?.('[data-action]');
-      if (!el) return;
-      const fn = actionMap.get(el.getAttribute('data-action'));
-      if (!fn) return;
-      try { fn(el, event); } catch (error) { report('action:' + el.getAttribute('data-action'), 'actions', error); }
-    });
+    document.addEventListener('click', act('data-action'));
+    for (const type of ['change', 'input', 'submit', 'toggle']) document.addEventListener(type, act('data-action-' + type), type === 'toggle'); // toggle не всплывает
   } catch { /* вне браузера */ }
   /* CL2-DEV-05: html`…` — шаблон с автоматическим экранированием подстановок. Готовую разметку передают как html.raw(…). */
   const RAW = Symbol('gimmiRaw');
@@ -163,6 +191,34 @@
     const w = d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
     return a + ' ' + w;
   }
+  // Аудит, п. 099: только слово, без числа — вместо 13 копий в модулях: pluralWord(5, 'голос', 'голоса', 'голосов') → «голосов».
+  /* 164.3.45 (п. 099): сумма в рублях; digits — знаков после запятой, space — обычные пробелы. */
+  function rubV164(n, { digits = 0, space = false } = {}) {
+    const v = Number(n) || 0;
+    const s = (digits ? v : Math.round(v)).toLocaleString('ru-RU', { maximumFractionDigits: digits });
+    return (space ? s.replace(/\s/g, ' ') : s) + ' ₽';
+  }
+  const rubWithV164 = opts => n => rubV164(n, opts);
+  /* 164.3.82 (п. 099): «сколько времени назад» — одна функция для карточек и уведомлений.
+     clock — от шести часов показывать день и время: «сегодня, 09:15», «вчера, 21:40», «12 декабря, 09:15». */
+  function agoV164(value, { clock = false, now = new Date() } = {}) {
+    const d = new Date(value), min = Math.max(0, Math.floor((now - d) / 60000)), hours = Math.floor(min / 60);
+    if (!Number.isFinite(+d)) return '';
+    if (min < 1) return 'только что';
+    if (min < 60) return min + ' мин назад';
+    if (hours < (clock ? 6 : 24)) return hours + ' ч назад';
+    const start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), days = Math.round((start(now) - start(d)) / 86400000);
+    if (!clock) return days < 31 ? pluralV157(Math.max(1, days), 'день', 'дня', 'дней') + ' назад' : d.toLocaleDateString('ru-RU');
+    const hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    return (days === 0 ? 'сегодня' : days === 1 ? 'вчера' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })) + ', ' + hm;
+  }
+  function uuidV164() {
+    try { if (crypto.randomUUID) return crypto.randomUUID(); } catch { /* ignore: нет randomUUID — из случайных байтов */ }
+    const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  function pluralWordV164(n, one, few, many) { return pluralV157(n, one, few, many).replace(/^\d+ /, ''); }
   // CL2-DES-14: фирменный значок состояния на основе рамки логотипа ГИММИ.
   // 1 уголок — желание опубликовано, 2 — есть предложения, 3 — выбран продавец, рамка замкнута — сделка завершена;
   // золотая точка внутри — «нужно твоё действие».
@@ -227,5 +283,59 @@
     return node;
   };
   const pdNote = () => html`<p class="g-pd-note">Как мы обрабатываем данные — <a href="./privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a></p>`;
-  W.gimmiCore = Object.freeze({ esc, money, pdNote, rpc, lazy, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  // Аудит, п. 090: одна шина изменений страницы вместо своего наблюдателя за всем документом в каждом модуле.
+  // gimmiCore.dom.on(fn, { attributes: [...], text: true }) — fn(records) получает изменения состава (childList),
+  // а также атрибутов из своего списка и текста, если они заказаны; чужие записи модулю не передаются.
+  const domSubs = new Map();
+  let domObs = null;
+  function domOptions() {
+    const names = new Set(); let text = false;
+    for (const o of domSubs.values()) { o.attributes.forEach(n => names.add(n)); text = text || o.text; }
+    return { childList: true, subtree: true, ...(names.size ? { attributes: true, attributeFilter: [...names] } : {}), ...(text ? { characterData: true } : {}) };
+  }
+  function domStart() {
+    if (typeof MutationObserver !== 'function' || !document.body) return;
+    domObs = domObs || new MutationObserver(records => {
+      for (const [fn, o] of [...domSubs]) {
+        const own = records.filter(r => r.type === 'childList' || (r.type === 'attributes' ? o.attributes.includes(r.attributeName) : o.text));
+        if (own.length) try { fn(own); } catch (e) { report('dom_bus', 'core-helpers', e); }
+      }
+    });
+    domObs.observe(document.body, domOptions());   // повторный вызов для того же узла только обновляет список
+  }
+  const dom = Object.freeze({
+    on(fn, { attributes = [], text = false } = {}) {
+      if (typeof fn !== 'function') return () => {};
+      domSubs.set(fn, { attributes: [...attributes], text: !!text });
+      if (document.body) domStart(); else document.addEventListener('DOMContentLoaded', domStart, { once: true });
+      return () => domSubs.delete(fn);
+    }
+  });
+  /* 164.3.53 (п. 301): черновики на устройстве — тексты в localStorage под прежними ключами, фото в IndexedDB (drafts-v164.js). */
+  const drafts = Object.freeze({
+    read(key) { try { const raw = localStorage.getItem(key); return raw == null ? null : JSON.parse(raw); } catch { return null; } },
+    write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } },
+    remove(key) { try { localStorage.removeItem(key); } catch { /* ignore: хранилище недоступно */ } },
+    keys(part) { try { return Object.keys(localStorage).filter(k => k.includes(part)); } catch { return []; } },
+    // При удалении аккаунта: тексты и фото черновиков с его id.
+    async forgetAccount(actor) {
+      if (!/^[0-9a-f-]{36}$/i.test(String(actor || ''))) return 0;
+      const own = drafts.keys(actor); own.forEach(drafts.remove);
+      let n = own.length;
+      try {
+        n += await window.gimmiDrafts.forgetAccount(actor);
+      } catch (e) { report('drafts_forget', 'core-helpers', e); }
+      return n;
+    }
+  });
+  /* 164.3.71 (аудит, п. 091): марка, модель и срок покупки — поле желания attributes, его вычисляет база (gimmi_wish_attributes).
+     Описание разбирается только здесь и только у записи без поля: предпросмотр, группа, шаблон спроса, данные прежней версии. */
+  function wishAttrs(row) {
+    if (row?.attributes) return { brand: '', model: '', timing: '', timing_date: '', ...row.attributes };
+    const text = String(row?.description || '');
+    const line = label => (text.match(new RegExp('^[ \\t]*' + label + '[ \\t]*:[ \\t]*([^\\r\\n]+)', 'm'))?.[1] || '').trim();
+    const when = /^Срок покупки: (Сегодня|На этой неделе|Не спешу)(?:\r?\nДата выбора срока: (\d{4}-\d\d-\d\d))?(?:\r?\n|$)/.exec(text) || [];
+    return { brand: line('Бренд / марка'), model: line('Модель'), timing: when[1] || '', timing_date: when[2] || '' };
+  }
+  W.gimmiCore = Object.freeze({ wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

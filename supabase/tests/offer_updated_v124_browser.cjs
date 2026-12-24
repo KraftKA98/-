@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const S = require('./stand.cjs'), { admin, q } = S;
-const PORT = 8424, BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
+const PORT = Number(process.env.PORT) || 8424, BASE = '/gimi/', ORIGIN = `http://localhost:${PORT}${BASE}`, SHOTS = process.argv[2] || '';
 const ONLY = (process.env.ONLY || '1,2,3').split(',');
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let passed = 0, failed = 0;
@@ -12,13 +12,13 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
 const M = '.overlay.show .modal';
 /* Подписи «Было» и «Стало» набраны прописными только оформлением: при сравнении текста приводим их к обычному виду. */
 const flat = text => String(text || '').replace(/\u00A0/g, ' ').replace(/\s*\n+\s*/g, ' / ').replace(/БЫЛО/g, 'Было').replace(/СТАЛО/g, 'Стало');
-const blockText = (page, sel) => page.evaluate(s => document.querySelector(s)?.innerText || '', sel).then(flat);
-const shown = (page, sel) => page.evaluate(s => { const el = document.querySelector(s); return !!el && !el.hidden && el.offsetParent !== null; }, sel);
+const blockText = async (page, sel) => (await unfold(page, sel), page.evaluate(s => document.querySelector(s)?.innerText || '', sel).then(flat));
+const shown = async (page, sel) => (await unfold(page, sel), page.evaluate(s => { const el = document.querySelector(s); return !!el && !el.hidden && el.offsetParent !== null; }, sel));
 const toastText = page => page.evaluate(() => document.getElementById('toast')?.innerText || '');
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const one = sql => admin(sql);
 const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
-const press = async (page, selector, wait = 700) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
+const press = async (page, selector, wait = 700) => { if (!await unfold(page, selector)) await S.hideOffer(page); const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
 const calm = () => { try { admin('truncate gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); } catch {} }; /* только стенд: посев данных не должен упираться в ограничение частоты */
 const TEXT = 'Условия предложения:\nСостояние товара: Новый\nПолучение товара: Самовывоз\nГарантия: Есть\n\nНовый, гарантия год';
 const seedWish = (who, title, fields = {}) => { calm(); const f = { title, description: 'Нужен новый, с гарантией', category: 'Электроника', city: 'Екатеринбург', budget: 70000, ...fields }, cols = Object.keys(f); return S.runAs(who, `insert into public.requests (buyer_id, ${cols.join(', ')}) values (${q(who.id)}, ${cols.map(k => typeof f[k] === 'string' ? q(f[k]) : f[k]).join(', ')}) returning id`).trim(); };
@@ -32,18 +32,22 @@ const day = k => one(`select (gimi_v119_private.today() + (${k}))::text`);
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 /* Ожидаемый текст срока считаем здесь независимо от кода сайта. */
 const ru = (from, to) => { const [ay, am, ad] = from.split('-').map(Number); if (!to || to === from) return `${ad} ${MONTHS[am - 1]} ${ay}`; const [by, bm, bd] = to.split('-').map(Number); if (ay === by && am === bm) return `${ad}–${bd} ${MONTHS[bm - 1]} ${by}`; if (ay === by) return `${ad} ${MONTHS[am - 1]} — ${bd} ${MONTHS[bm - 1]} ${by}`; return `${ad} ${MONTHS[am - 1]} ${ay} — ${bd} ${MONTHS[bm - 1]} ${by}`; };
-const closeAll = page => page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); });
+/* Закрытие окна возвращает запись истории (history.back): дождаться его, иначе следующая перезагрузка страницы прерывается. */
+const closeAll = async page => { await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); }); await page.waitForFunction(() => !history.state?.gimiBackV63, null, { timeout: 3000 }).catch(() => {}); };
 const openWish = async (page, id, wait = 2200) => { await closeAll(page); await page.evaluate(id => showRequest(id), id); await page.waitForTimeout(wait); };
 const activity = async (page, wait = 1800) => { await closeAll(page); await page.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); }); await page.waitForTimeout(wait); };
-const reload = async page => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(1800); };
+const reload = async page => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db, null, { timeout: 30000 }).catch(() => {}); await S.settle(page, 1800, 500); };
 const until = async (fn, ms = 9000) => { const end = Date.now() + ms; for (;;) { try { if (await fn()) return true; } catch {} if (Date.now() > end) return false; await new Promise(r => setTimeout(r, 250)); } };
-const card = offer => `${M} #requestOffers [data-offer-id="${offer}"]`;
+const card = offer => `${M} :is(#requestOffers, .g-room-card) [data-offer-id="${offer}"]`;
+/* С версии 161 карточка предложения открывается из строки «Комнаты сделки»: перед обращением к ней нажимаем строку. */
+const unfold = async (page, sel) => { const m = /\[data-offer-id="([^"]+)"\]/.exec(sel); if (m) await S.showOffer(page, m[1]); return !!m; };
+const rowTag = (page, offer) => page.evaluate(id => document.querySelector(`.overlay.show .g-room-row[data-offer="${id}"] .g-room-tag`)?.textContent || '', offer);
 const mark = offer => `${card(offer)} [data-upd-v124]`;
 const wishBox = wish => `#activityContent article.wish-card[data-wish-id="${wish}"] [data-upd-wish-v124]`;
 const expand = async (page, sel, wait = 400) => { if (await page.evaluate(s => document.querySelector(s)?.getAttribute('aria-expanded') === 'false', sel)) await press(page, sel, wait); };
-const toView = async (page, sel, wait = 1700) => { await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(wait); };
+const toView = async (page, sel, wait = 1700) => { await unfold(page, sel); await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(wait); };
 /* Возврат на вкладку — тот же путь, что и проверка раз в 20 секунд, только без ожидания. */
-const comeBack = async (page, wait = 2200) => { await page.waitForTimeout(3200); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(wait); };
+const comeBack = async (page, wait = 2200) => { await S.settle(page, 3200, 500); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(wait); };
 const fits = page => page.evaluate(() => {
   const m = document.querySelector('.overlay.show .modal');
   const wide = [...document.querySelectorAll('.upd-v124, .upd-v124 *, .upd-compare-v124, .upd-select-v124, .upd-error-v124, .upd-error-v124 *')].filter(e => e.offsetParent !== null && !e.closest('.offer-comparison-scroll') && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1 || (!['SPAN', 'B'].includes(e.tagName) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible'))).map(e => (e.className || e.tagName) + ':' + (e.innerText || '').slice(0, 30));
@@ -52,7 +56,7 @@ const fits = page => page.evaluate(() => {
 });
 const fitOk = f => f.page && f.modal && !f.wide.length && !f.small.length;
 const rpcUrl = '**/rest/v1/rpc/gimi_offer_updates_v124';
-const intercept = async (page, st, action, mode) => { let used = false; const handler = async route => { let args = {}; try { args = JSON.parse(route.request().postData() || '{}'); } catch {} if (used || args.p_action !== action) return route.fallback(); used = true; if (mode === 'lost') { try { S.rpc(st.who, 'gimi_offer_updates_v124', args); } catch {} } await route.abort('internetdisconnected'); }; await page.route(rpcUrl, handler); return { undo: () => page.unroute(rpcUrl, handler), used: () => used }; };
+const intercept = async (page, st, action, mode) => { let used = false; const handler = async route => { let args = {}; try { args = JSON.parse(route.request().postData() || '{}'); } catch {} if ((used && mode !== 'down') || args.p_action !== action) return route.fallback(); used = true; if (mode === 'lost') { try { S.rpc(st.who, 'gimi_offer_updates_v124', args); } catch {} } await route.abort('internetdisconnected'); }; await page.route(rpcUrl, handler); return { undo: () => page.unroute(rpcUrl, handler), used: () => used }; };
 
 /* Желание с торгами (только так продавец сегодня может изменить цену уже отправленного предложения) и двумя предложениями. */
 function scene(n, tag) {
@@ -79,8 +83,9 @@ async function flow(browser, mode) {
   check(`${tag}: на карточке желания в «Моих делах» отметки нет — предложения новые, а не изменённые`, !await a.locator(wishBox(wish)).count());
   check(`${tag}: загрузка «Моих дел» просмотром не считается`, seen(buyer, o1) === 0 && seen(buyer, o2) === 0);
   await openWish(a, wish);
-  check(`${tag}: в списке предложений отметок нет`, !await shown(a, mark(o1)) && !await shown(a, mark(o2)));
+  // Замер — до shown(): она открывает карточку продавца, и та на самом деле появляется на экране.
   const before = [seen(buyer, o1), seen(buyer, o2)];
+  check(`${tag}: в списке предложений отметок нет`, !await shown(a, mark(o1)) && !await shown(a, mark(o2)));
   await toView(a, card(o1) + ' .offer-brief-v59'); await toView(a, card(o2) + ' .offer-brief-v59');
   check(`${tag}: пока карточки не были на экране, просмотр не записан; после показа — записана версия 1`, (desktop || before.every(x => x === 0)) && await until(() => seen(buyer, o1) === 1 && seen(buyer, o2) === 1), { before, after: [seen(buyer, o1), seen(buyer, o2)] });
   await closeAll(a);
@@ -103,7 +108,8 @@ async function flow(browser, mode) {
 
   console.log('  — открытие предложений: отметка и «Было → Стало» в карточке');
   await press(a, wishBox(wish) + ' [data-upd-open-v124]', 2600);
-  check(`${tag}: «Открыть предложения» открывает желание и показывает обновлённую карточку`, await shown(a, mark(o1)) && await shown(a, mark(o2)) && await a.evaluate(() => [...document.querySelectorAll('.overlay.show #requestOffers [data-upd-v124]:not([hidden])')].some(el => { const box = el.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; })));
+  check(`${tag}: «Открыть предложения» открывает желание, строки продавцов помечены «Обновлено» и видны`, await rowTag(a, o1) === 'Обновлено' && await rowTag(a, o2) === 'Обновлено' && await a.evaluate(() => [...document.querySelectorAll('.overlay.show .g-room-row')].some(el => { const box = el.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; })), [await rowTag(a, o1), await rowTag(a, o2)]);
+  check(`${tag}: в открытой карточке — отметка об изменении`, await shown(a, mark(o1)) && await shown(a, mark(o2)));
   const cardChip = await blockText(a, mark(o1) + ' .upd-chip-v124');
   check(`${tag}: на карточке — «Предложение обновлено», цена в карточке уже новая`, cardChip === 'Предложение обновлено' && /63 000 ₽/.test(await blockText(a, card(o1) + ' .offer-brief-v59')), cardChip);
   await press(a, mark(o1) + ' [data-upd-toggle-v124]', 1700);   /* покупатель читает раскрытое «Было → Стало» */
@@ -125,7 +131,7 @@ async function flow(browser, mode) {
   const liveText = await blockText(a, mark(o1));
   check(`${tag}: карточка обновилась без перезагрузки: новая цена и отметка`, /62 000 ₽/.test(await blockText(a, card(o1) + ' .offer-brief-v59')) && /Предложение обновлено/.test(liveText), liveText);
   check(`${tag}: покупателю сказано, что условия изменились у него на глазах`, /Продавец изменил условия, пока ты смотрел/.test(liveText) && await a.evaluate(sel => document.querySelector(sel + ' [data-upd-toggle-v124]')?.getAttribute('aria-expanded') === 'false', mark(o1)), liveText);
-  await a.waitForTimeout(1600);
+  await S.settle(a, 1600, 500);
   check(`${tag}: новая версия сама просмотренной не считается`, rev(o1) === 3 && seen(buyer, o1) === 2, [rev(o1), seen(buyer, o1)]);
   await press(a, mark(o1) + ' [data-upd-toggle-v124]', 500);
   const liveDiff = await blockText(a, mark(o1));
@@ -134,8 +140,7 @@ async function flow(browser, mode) {
   await shot(a, pre + '-03-live');
 
   console.log('  — сравнение и сводка перед выбором');
-  for (const box of await a.locator(M + ' #requestOffers .comparison-choice-v58 input').all()) { await box.scrollIntoViewIfNeeded(); await box.check(); await a.waitForTimeout(250); }
-  await press(a, M + ' #compareOffersButton', 2400);
+  await S.hideOffer(a); await press(a, M + ' [data-action="room-view"][data-view="cmp"]', 600); await press(a, M + ' [data-action="room-detail-cmp"]', 2400);
   const cmp = await blockText(a, M + ' [data-upd-compare-v124]'), cmpRow = await blockText(a, M + ' .upd-compare-row-v124');
   check(`${tag}: в сравнении — блок «Продавцы изменили условия» с обоими продавцами`, /Продавцы изменили условия/.test(cmp) && (cmp.match(/Предложение обновлено/g) || []).length === 2 && cmp.includes('Тест ' + seller.name) && cmp.includes('Тест ' + seller2.name), cmp);
   check(`${tag}: в таблице сравнения — строка «Обновления»`, /^Обновления/.test(cmpRow) || (await a.evaluate(() => { const row = document.querySelector('.overlay.show .upd-compare-row-v124'); return !!row && !row.hidden && row.querySelectorAll('.upd-chip-v124').length === 2; })), cmpRow);
@@ -146,14 +151,14 @@ async function flow(browser, mode) {
   await shot(a, pre + '-04-compare');
   await press(a, M + ' .back-arrow-v50', 1800);
   check(`${tag}: «Назад» из сравнения возвращает к желанию, отметки на месте`, await shown(a, mark(o1)) && await shown(a, mark(o2)));
-  await a.evaluate(id => selectOffer(id), o1); await a.waitForTimeout(1500);
+  await a.evaluate(id => selectOffer(id), o1); await S.settle(a, 1500, 500);
   const sum = await blockText(a, M + ' [data-upd-select-v124]');
   check(`${tag}: перед выбором продавца — предупреждение с изменением цены`, /Продавец обновил это предложение/.test(sum) && /Цена продавца: 65 000 ₽ → 62 000 ₽/.test(sum), sum);
   f = await fits(a); check(`${tag}: сводка перед выбором помещается по ширине`, fitOk(f), f);
   await press(a, M + ' .back-arrow-v50', 1500);
 
   console.log('  — закрытие и повторное открытие: отметка снята');
-  await closeAll(a); await a.waitForTimeout(1800);
+  await closeAll(a); await S.settle(a, 1800, 500);
   check(`${tag}: после просмотра отметки в «Моих делах» больше нет`, !await a.locator(wishBox(wish)).count(), await blockText(a, wishBox(wish)));
   await openWish(a, wish);
   check(`${tag}: при повторном открытии желания отметок нет`, !await shown(a, mark(o1)) && !await shown(a, mark(o2)));
@@ -164,7 +169,7 @@ async function flow(browser, mode) {
   setTerm(X, X.from1, X.to1);
   await reload(a); await openWish(a, wish, 1200);
   check(`${tag}: желание открыто, но обновлённая карточка ниже экрана: отметка не снята`, desktop || (seen(buyer, o2) === 2 && rev(o2) === 3), [seen(buyer, o2), rev(o2)]);
-  await closeAll(a); await a.waitForTimeout(1500); await activity(a, 1200);
+  await closeAll(a); await S.settle(a, 1500, 500); await activity(a, 1200);
   check(`${tag}: в «Моих делах» отметка по-прежнему есть`, desktop || /Предложение обновлено/.test(await blockText(a, wishBox(wish))), await blockText(a, wishBox(wish)));
   check(`${tag}: ошибок страницы нет`, pageErrs(A).length === 0, pageErrs(A));
   await A.ctx.close();
@@ -189,7 +194,7 @@ async function edges(browser) {
   check('продавец прямыми вызовами не получает отметки покупателя и не может отметить просмотр', sellerDirect.marks === 0 && sellerDirect.state === 'P0002' && sellerDirect.seen === 'P0002', sellerDirect);
   const Z = await open(stranger), z = await Z.open(), strangerDirect = await direct(z, o1);
   check('посторонний: то же самое', strangerDirect.marks === 0 && strangerDirect.state === 'P0002' && strangerDirect.seen === 'P0002', strangerDirect);
-  await z.evaluate(() => signOut()); await z.waitForTimeout(1500);
+  await z.evaluate(() => signOut()); await S.settle(z, 1500, 500);
   const guest = await direct(z, o1);
   check('гость функцию вызвать не может', Object.values(guest).every(v => v !== 'ok' && v !== 0), guest);
   check('чужие попытки ничего не записали', seen(buyer, o1) === 1 && Number(one(`select count(*) from gimi_v124_private.views where offer_id = ${q(o1)}`)) === 1);
@@ -197,8 +202,10 @@ async function edges(browser) {
 
   console.log('  — сеть: запрос не дошёл, ответ потерян');
   const A = await open(buyer), a = await A.open();
-  let net = await intercept(a, A, 'state', 'drop');
+  await S.noBatch(a);
+  let net = await intercept(a, A, 'state', 'down'); /* чтение повторяется само (data-v151), поэтому связи нет до конца проверки */
   await openWish(a, wish, 2000);
+  await until(async () => !!(await blockText(a, M + ' [data-upd-error-v124]')), 25000);
   const note = await blockText(a, M + ' [data-upd-error-v124]');
   check('нет связи при открытии желания: понятное сообщение и «Повторить», список предложений работает', /Не удалось проверить, менялись ли предложения/.test(note) && /Повторить/.test(note) && await a.locator(card(o1)).count() === 1 && !await shown(a, mark(o1)), note);
   let f = await fits(a); check('сообщение об ошибке помещается по ширине', fitOk(f), f);
@@ -208,19 +215,21 @@ async function edges(browser) {
   check('«Повторить»: сообщение исчезло, отметка появилась', !await a.locator(M + ' [data-upd-error-v124]').count() && await shown(a, mark(o1)));
   net = await intercept(a, A, 'seen', 'lost');
   await toView(a, card(o1) + ' .offer-brief-v59', 2200);
+  await until(() => net.used());
   check('ответ на отметку просмотра потерян: сервер записал её один раз', net.used() && seen(buyer, o1) === 2 && Number(one(`select count(*) from gimi_v124_private.views where offer_id = ${q(o1)} and buyer_id = ${q(buyer.id)}`)) === 1, [net.used(), seen(buyer, o1)]);
   await net.undo();
   lower(seller, o1, 62000, 63000);
-  await closeAll(a); await a.waitForTimeout(600); await reload(a);
+  await closeAll(a); await S.settle(a, 600); await reload(a);
   net = await intercept(a, A, 'seen', 'drop');
   await openWish(a, wish, 1500); await toView(a, card(o1) + ' .offer-brief-v59', 2200);
+  await until(() => net.used());
   check('отметка просмотра не дошла до сервера: версия остаётся непросмотренной, ошибок на экране нет', net.used() && seen(buyer, o1) === 2 && !await a.locator(M + ' [data-upd-error-v124]').count(), [net.used(), seen(buyer, o1)]);
   await net.undo();
   check('повтор происходит сам, без действий покупателя', await until(() => seen(buyer, o1) === 3, 12000), seen(buyer, o1));
 
   console.log('  — сервер без функции (сайт обновлён раньше базы)');
   const C = await open(buyer), c = await C.open();
-  await c.route(rpcUrl, route => route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function public.gimi_offer_updates_v124' }) }));
+  await S.noBatch(c); await c.route(rpcUrl, route => route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function public.gimi_offer_updates_v124' }) }));
   await activity(c); await openWish(c, wish);
   check('функции на сервере нет: отметок и сообщений об ошибке нет, желание и предложения открываются', !await c.locator(M + ' [data-upd-error-v124]').count() && !await shown(c, mark(o1)) && await c.locator(card(o1)).count() === 1 && pageErrs(C).length === 0, pageErrs(C));
   await C.ctx.close();
@@ -229,12 +238,13 @@ async function edges(browser) {
   setTerm(X, X.from2, X.to2); api(buyer, 'seen', { offer_id: o2, revision: 1 }); setTerm(X, X.from1, day(16));
   await closeAll(a); await reload(a); await activity(a);
   check('у покупателя есть отметка в «Моих делах»', /Предложение обновлено/.test(await blockText(a, wishBox(wish))), await blockText(a, wishBox(wish)));
-  await a.evaluate(() => signOut()); await a.waitForTimeout(1500);
+  await a.evaluate(() => signOut()); await S.settle(a, 1500, 500);
   check('после выхода отметок на странице не осталось', !await a.locator('[data-upd-wish-v124], [data-upd-v124]:not([hidden])').count() && await a.evaluate(() => window.gimiOfferUpdatesV124.marks().length === 0));
-  await a.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), other.email); await a.waitForTimeout(2500);
+  await a.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), other.email); await S.settle(a, 2500, 500);
   await activity(a);
   check('другой аккаунт на этом устройстве чужих отметок не видит', await a.locator(`#activityContent article.wish-card[data-wish-id="${otherWish}"]`).count() === 1 && !await a.locator('[data-upd-wish-v124]').count() && await a.evaluate(() => window.gimiOfferUpdatesV124.marks().length === 0));
   await openWish(a, otherWish); await toView(a, card(o3) + ' .offer-brief-v59', 2200);
+  await until(() => seen(other, o3) === 1);
   check('просмотр записан для нового аккаунта, у прежнего ничего не изменилось', seen(other, o3) === 1 && seen(buyer, o3) === 0 && seen(buyer, o2) === 1, [seen(other, o3), seen(buyer, o2)]);
   check('ошибок страницы нет', pageErrs(A).length === 0, pageErrs(A));
   await A.ctx.close();
@@ -274,7 +284,7 @@ async function layout(browser) {
   calm();
   const server = await S.serve(PORT, BASE), browser = await chromium.launch();
   try {
-    if (ONLY.includes('1')) for (const mode of [{ tag: 'телефон 390', pre: 'm' }, { tag: 'телефон 320', pre: 's', context: { viewport: { width: 320, height: 640 } } }, { tag: 'компьютер 1440', pre: 'd', desktop: true }]) { if (!process.env.MODE || mode.pre === process.env.MODE) await flow(browser, mode); }
+    if (ONLY.includes('1')) for (const mode of [{ tag: 'телефон 390', pre: 'm' }, { tag: 'телефон 320', pre: 's', context: { viewport: { width: 320, height: 640 } } }, { tag: 'компьютер 1440', pre: 'd', desktop: true }]) { if (process.env.MODE === 'all' || mode.pre === (process.env.MODE || 'm')) await flow(browser, mode); }
     if (ONLY.includes('2')) await edges(browser);
     if (ONLY.includes('3')) await layout(browser);
   } catch (error) { failed++; console.log('FAIL  тест прерван: ' + (error.stack || error.message).slice(0, 900)); }

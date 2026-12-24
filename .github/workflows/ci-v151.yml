@@ -23,8 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
       - run: npm ci
       - run: node scripts/ci/check-site-v151.mjs
@@ -49,21 +49,37 @@ jobs:
       - name: Архитектурный бюджет — только вниз (CL2-DEV-10)
         run: node scripts/ci/arch-budget-v157.mjs
 
+  analysis:
+    # ГИММИ 164.3.32 (аудит, п. 093): ESLint (только правила-ошибки) и проверка типов серверных функций.
+    name: Анализ (ESLint, типы функций)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: ESLint — ошибки, а не стиль
+        run: npx eslint .
+      - name: Типы серверных функций (deno check) — ошибок не больше записанных
+        run: node scripts/ci/deno-check-v164.mjs
+
   unit:
     name: Модульные тесты
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
       - run: npm ci
       - run: scripts/ci/run-tests-v151.sh unit
 
   db:
     name: Тестовая база, права доступа (RLS), SQL-логика
-    # ГИММИ 158 (AUDIT-014): полный набор — на каждой рабочей ветке ДО выкладки. Правило защиты main пропускает
-    # только коммит, у которого все четыре проверки уже зелёные; поэтому они должны пройти на ветке, а не после публикации.
+    # ГИММИ 158 (AUDIT-014): полный набор — на каждой рабочей ветке ДО выкладки.
+    # Правило защиты main пока не включено (аудит, п. 081: его включает владелец в настройках репозитория),
+    # поэтому проверки должны пройти на ветке до попадания коммита в main — после публикации уже поздно.
     # Ветки резервных копий (backup/*) не проверяются. Для публичного репозитория минуты Actions бесплатны.
     if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
     runs-on: ubuntu-latest
@@ -76,7 +92,7 @@ jobs:
         ports: ['54329:5432']
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Клиент PostgreSQL 17
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -86,10 +102,16 @@ jobs:
       - run: scripts/ci/run-tests-v151.sh db
 
   browser:
-    name: Сквозные браузерные тесты (Chromium, WebKit/Safari, Firefox; телефон и компьютер)
+    name: Браузерные тесты, часть ${{ matrix.part }} из 8
     if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    # ГИММИ 164.3.79 (аудит, п. 094): тесты делятся на части и идут одновременно — проверка короче, и в неё помещаются
+    # сценарии, которые раньше запускались только вручную. 164.3.84 (п. 102): частей 8, а не 3 — ответ за 15–20 минут, а не за 40.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     services:
       postgres:
         image: postgres:17
@@ -98,8 +120,8 @@ jobs:
         ports: ['54329:5432']
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
       - run: npm ci
       - name: Клиент PostgreSQL 17
@@ -113,9 +135,10 @@ jobs:
           npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium webkit firefox
       - name: Проверка старта и навигации при недоступном API
+        if: matrix.part == 1
         run: node scripts/ci/performance-v155.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && matrix.part == 1
         with:
           name: performance-${{ github.sha }}
           path: perf-ci.json
@@ -124,36 +147,70 @@ jobs:
         if: success() || failure()
         env:
           REQUIRE_ALL_BROWSERS: '1'
+          SHARD: ${{ matrix.part }}/8
           SHOTS_DIR: shots
         run: scripts/ci/run-tests-v151.sh browser
       - name: Отчёт о нестабильных тестах (прошли со второй попытки)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: flaky-tests-${{ github.sha }}
+          name: flaky-tests-${{ matrix.part }}-${{ github.sha }}
           path: flaky-tests.txt
           if-no-files-found: ignore
           retention-days: 30
       - name: Скриншоты
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: screenshots-v151
+          name: screenshots-v151-${{ matrix.part }}
           path: shots
           if-no-files-found: ignore
           retention-days: 7
+
+  browser-all:
+    # ГИММИ 164.3.87 (аудит, пп. 081 и 127): правило защиты main требует проверку с одним постоянным именем, а частей восемь.
+    # Это задание собирает их итог под прежним именем (docs/main-ruleset-v156.json).
+    name: Сквозные браузерные тесты (Chromium, WebKit/Safari, Firefox; телефон и компьютер)
+    if: ${{ always() && !startsWith(github.ref, 'refs/heads/backup/') }}
+    needs: [browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Все части прошли
+        env:
+          RESULT: ${{ needs.browser.result }}
+        run: |
+          echo "Браузерные части: $RESULT"
+          test "$RESULT" = success
+
+  smoke:
+    # ГИММИ 164.3.49 (аудит, п. 097): собранный сайт этого коммита против настоящей базы — только чтение от имени гостя
+    # (главная, каталог, карточка). Ловит расхождение кода страницы со схемой и правами рабочего проекта до публикации.
+    name: Дымовой тест с рабочей базой (гость, только чтение)
+    if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: Playwright (Chromium)
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - run: node scripts/ci/smoke-live-db-v164.cjs
 
   release-tag:
     # ГИММИ 156 (AUD-024): точка отката кода — тег release/<версия из release.json> на коммите main, прошедшем все проверки.
     name: Тег выпуска
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [site, unit, db, browser]
+    needs: [site, analysis, unit, db, browser, smoke]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
       - name: Создать тег, если его ещё нет
         run: |
@@ -167,11 +224,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write # пропуск GitHub для функции gimmi-jobs (аудит, п. 084)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
-      - name: Сверка (нужен секрет SUPABASE_ACCESS_TOKEN; без него — пропуск с пометкой)
+      - name: Сверка (миграции — всегда; серверные функции — если задан SUPABASE_ACCESS_TOKEN)
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           REQUIRE_DRIFT: ${{ vars.REQUIRE_DRIFT }}

@@ -74,7 +74,7 @@ const denied = r => /не участник|недоступ|permission denied|о
   check('сделка: покупатель попадает в переписку выбранного предложения', r.ok && r.role === 'buyer' && r.thread.kind === 'offer' && r.thread.id === O2, r);
   r = contact(seller, 'deal', D2);
   check('сделка: продавец попадает в ту же переписку', r.ok && r.role === 'seller' && r.thread.id === O2, r);
-  check('посторонний: чужое предложение — отказ', denied(contact(stranger, 'offer', O)) && /42501|не участник/.test(contact(stranger, 'offer', O).error), contact(stranger, 'offer', O));
+  check('посторонний: чужое предложение — отказ', denied(contact(stranger, 'offer', O)) && /42501|не участвуешь/.test(contact(stranger, 'offer', O).error), contact(stranger, 'offer', O));
   check('посторонний: чужая сделка — отказ', denied(contact(stranger, 'deal', D2)));
   check('несуществующие предложение и сделка отвечают так же, как чужие', contact(stranger, 'offer', uuid()).error === contact(stranger, 'offer', O).error && contact(stranger, 'deal', uuid()).error === contact(stranger, 'deal', D2).error);
   check('идентификатор сделки в виде «предложение» и наоборот не подходит', denied(contact(buyer, 'offer', D2)) && denied(contact(buyer, 'deal', O2)));
@@ -177,7 +177,7 @@ const denied = r => /не участник|недоступ|permission denied|о
   r = contact(stranger, 'user', seller);
   check('собеседник уже в звонке: «занят»', r.call.available === false && r.call.reason === 'busy', r);
   check('сам в звонке: по другой карточке тоже «занят»', contact(buyer, 'deal', D2).call.reason === 'busy');
-  check('совпадает с настоящей проверкой звонка', /уже участвуете/.test(startCall(stranger, 'direct', chat1).result.error || ''));
+  check('совпадает с настоящей проверкой звонка', /уже в звонке/.test(startCall(stranger, 'direct', chat1).result.error || ''));
   admin(`update hochu_calls_private.calls set created_at = clock_timestamp() - interval '2 minutes' where id = ${q(live.id)}`);
   check('оставшийся без ответа вызов старше 45 секунд занятостью не считается', contact(stranger, 'user', seller).call.available === true);
   calm();

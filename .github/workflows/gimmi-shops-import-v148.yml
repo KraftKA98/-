@@ -1,7 +1,8 @@
 name: Gimmi shops import v148
 
 # Раз в сутки скачивает товарные фиды (список и рекламодатели — в админке сайта, раздел «Похожее в магазинах»)
-# и обновляет товары в базе. Сервисный ключ — только в секретах репозитория, в коде его нет.
+# и обновляет товары в базе. 164.3.68 (аудит, п. 139): служебного ключа базы в GitHub нет — задача получает у GitHub
+# подписанный пропуск на несколько минут (id-token: write), его проверяет серверная функция gimmi-jobs.
 on:
   schedule:
     - cron: '41 21 * * *'  # 21:41 UTC = 02:41 по Екатеринбургу; GitHub может задержать запуск
@@ -9,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: gimmi-shops-import-v148
@@ -19,15 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
           sparse-checkout: scripts
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - name: Import feeds
-        env:
-          SUPABASE_URL: ${{ secrets.HOCHU_SUPABASE_URL }}
-          SERVICE_KEY: ${{ secrets.HOCHU_SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/shops-import-v148.mjs

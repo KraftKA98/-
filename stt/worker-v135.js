@@ -5,13 +5,15 @@ import { assessSpeech } from './quality-v137.js';
 const MODEL = 'onnx-community/whisper-tiny';
 const REVISION = 'ff4177021cc41f7db950912b73ea4fdf7d01d8e7';
 const assets = new URL('./', import.meta.url);
-const modelPath = `/${MODEL}/resolve/${REVISION}/`;
+// 164.3.89 (аудит, п. 197): адрес модели — Hugging Face или своя папка из config.js (speechModelBase); запросы — только туда.
+let modelHost = 'https://huggingface.co/';
+const modelUrl = () => modelHost + MODEL + '/resolve/' + REVISION + '/';
 const nativeFetch = self.fetch.bind(self);
 self.fetch = (input, init) => {
   const request = new Request(input, init), url = new URL(request.url);
   if (!['GET', 'HEAD'].includes(request.method) || !(
     url.origin === assets.origin && url.pathname.startsWith(assets.pathname)
-    || url.origin === 'https://huggingface.co' && url.pathname.startsWith(modelPath)
+    || url.href.startsWith(modelUrl())
   )) return Promise.reject(Error('Unexpected speech-model request'));
   return nativeFetch(request);
 };
@@ -26,6 +28,8 @@ self.onmessage = async ({ data }) => {
   if (data?.type !== 'transcribe' || busy || !(data.samples instanceof Float32Array)
       || data.samples.length < 1600 || data.samples.length > 16000 * 181) return;
   busy = true;
+  if (!recognizer && data.base) modelHost = data.base;
+  env.remoteHost = modelHost;
   const id = data.id, files = new Map();
   const post = (type, extra = {}) => self.postMessage({ type, id, ...extra });
   try {
