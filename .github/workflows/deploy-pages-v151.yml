@@ -1,10 +1,9 @@
 name: Deploy Pages v151
 
 # ГИММИ 151 (CL-056): публикация сайта только после успешного «CI v151» на ветке main.
-# Фактическое состояние на 21.12.2026 (аудит, пп. 081 и 105): в настройках Pages выбран источник «Deploy from a branch»,
-# поэтому GitHub публикует main сам, сразу после push и не дожидаясь проверок; ветка main не защищена.
-# Этот workflow начнёт публиковать сам, когда владелец выберет Settings → Pages → Source → «GitHub Actions».
-# До тех пор порядок такой: проверки запускаются на рабочей ветке ДО попадания коммита в main.
+# С 24.12.2026 (аудит, п. 081) источник в Settings → Pages — «GitHub Actions»: сайт выкладывает только эта задача.
+# С 164.3.92 (п. 092) собранных файлов в репозитории нет: их создаёт build.mjs здесь же, из проверенного коммита.
+# Источник «Deploy from a branch» больше не подходит: в ветке нет index.html, сайт бы не открылся.
 on:
   workflow_run:
     workflows: ['CI v151']
@@ -100,10 +99,16 @@ jobs:
       # ГИММИ 156 (AUD-007): на сайт — только файлы из списка разрешённых (scripts/ci/pages-site-v156.mjs), без служебных папок.
       # ГИММИ 157 (CL2-FIX-06): свежие страницы желаний и категорий собираются при каждой публикации, без коммита в main.
       # git add только в рабочей копии раннера — чтобы список файлов сайта (git ls-files) увидел новые страницы.
-      - name: Страницы желаний и категорий
+      # 164.3.92 (п. 092): прежние версии разделов — с сайта, остальное — из исходников. Откат на старый выпуск: там скрипта ещё нет.
+      - name: Сборка сайта
         if: steps.guard.outputs.go == 'true'
         run: |
           npm ci --ignore-scripts
+          if [ -f scripts/ci/lazy-history-v164.mjs ]; then node scripts/ci/lazy-history-v164.mjs; fi
+          node build.mjs
+      - name: Страницы желаний и категорий
+        if: steps.guard.outputs.go == 'true'
+        run: |
           node build-seo.mjs
           # 164.3.37: папки может не быть (страницы желаний скрыты флагом --withhold-wishes) — добавляем только существующие и удалённые из git.
           for path in wish open category guide prodavcam biznesu sitemap.xml; do if [ -e "$path" ] || git ls-files --error-unmatch "$path" >/dev/null 2>&1; then git add -A -- "$path"; fi; done
@@ -111,7 +116,7 @@ jobs:
         if: steps.guard.outputs.go == 'true'
         run: |
           node scripts/ci/pages-site-v156.mjs ../site
-          # Какой коммит на самом деле выложен (version.json хранит закреплённый коммит сборки).
+          # Какой коммит и каким запуском выложен. С 164.3.92 тот же коммит — в version.json.
           printf '{"commit":"%s","version":"%s","deployed":"%s","run":"%s"}\n' "$(git rev-parse HEAD)" "$(node -p "require('./release.json').version")" "$(date -u +%FT%TZ)" "$GITHUB_RUN_ID" > ../site/deploy.json
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
         if: steps.guard.outputs.go == 'true'

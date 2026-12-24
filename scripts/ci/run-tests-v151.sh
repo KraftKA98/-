@@ -13,7 +13,10 @@ FAILED=()
 list() { node scripts/ci/tests-manifest-v157.mjs list "$1"; }
 step() { local name=$1; shift; echo "::group::$name"; if "$@"; then echo "ok: $name"; else echo "FAIL: $name"; FAILED+=("$name"); fi; echo "::endgroup::"; }
 
+# 164.3.92 (аудит, п. 092): собранных файлов в репозитории нет — тесты всегда идут на свежей сборке.
+site() { step "сборка сайта" node build.mjs; }
 unit() {
+  site
   # Существующие тесты без сети и базы + все новые *_v151_test.mjs
   # ГИММИ 157 (CL2-FIX-04): списки тестов — из манифеста supabase/tests/tests.json (маска *_v15x_* ломалась на версии 160).
   step "манифест тестов" node scripts/ci/tests-manifest-v157.mjs check
@@ -51,6 +54,7 @@ browser() {
   # SHARD=<часть>/<всего> — только каждый N-й тест списка (в GitHub части идут одновременно); без SHARD — весь список.
   local port=8790 n=0 part=${SHARD%%/*} parts=${SHARD##*/}
   : "${part:=1}" "${parts:=1}"
+  site
   : > flaky-tests.txt
   for t in $(list ci_browser); do
     port=$((port+1)) n=$((n+1))

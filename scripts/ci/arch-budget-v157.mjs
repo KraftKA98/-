@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const read = f => readFileSync(ROOT + f, 'utf8');
-const VENDOR = /^(bundle-|supabase-js|qrcode-generator|model-keys-v138|sw\.js$|config\.js$)/;
+const VENDOR = /^(bundle-|supabase-js|qrcode-generator|model-keys-v138|sw\.js$|sw\.src\.js$|config\.js$)/;
 const js = readdirSync(ROOT).filter(f => f.endsWith('.js') && !VENDOR.test(f)).sort();
 const css = readdirSync(ROOT).filter(f => f.endsWith('.css') && !f.startsWith('bundle-')).sort();
 const index = read('index.src.html');

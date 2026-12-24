@@ -14,7 +14,7 @@
 - Название — **ГИММИ** (две «М»). Логотип и мягкую зелёную палитру не менять.
 
 ## Как устроен сайт
-- Источник страницы — `index.src.html` и файлы `*.js` / `*.css` в корне. Стили — восемь файлов (`tokens`, `base`, `sections`, `look`, `features`, `ui-kit`, `screens`, `late`; карта — `docs/CAPABILITIES.md`), новый файл стилей не заводим. После любой правки: `node build.mjs` (собирает `bundle-*`, `index.html`, `version.json`, строку VERSION в `sw.js`). Собранные файлы коммитятся вместе с исходниками.
+- Источник страницы — `index.src.html` и файлы `*.js` / `*.css` в корне. Стили — восемь файлов (`tokens`, `base`, `sections`, `look`, `features`, `ui-kit`, `screens`, `late`; карта — `docs/CAPABILITIES.md`), новый файл стилей не заводим. Собранных файлов в репозитории нет (п. 092): `index.html`, `bundle-*`, `lazy/`, `sw.js` (из `sw.src.js`), `design.html` и `brand.html` (из `*.src.html`), `version.json`, `performance.json` создаёт `node build.mjs` — у себя перед проверкой, на GitHub перед публикацией. Они в `.gitignore`, коммитить их нельзя; список — `scripts/ci/built-files-v164.mjs`.
 - Версия — `release.json`, описание выпуска — `RELEASE_V*.md`, ход работ по аудиту — `docs/cl2-progress.md`.
 - База — Supabase, проект `vpgzqrwjttyasympoxjm`. Изменения — только миграциями `supabase/migrations/<метка>_<имя>.sql`; метка не раньше последней.
 - Новая схема — `gimmi_<область>` и строка в реестре `gimmi_core.modules` (область и правило удаления данных); новая функция — с приставкой `gimmi_` и без суффикса `_v<номер>`; при изменении сигнатуры — новый параметр со значением по умолчанию, а не новая функция. Старые имена переименовываются только при переписывании модуля (счётчик `versionedRpc` в arch-budget не растёт). Столбец с id пользователя — в таблице, которая удаляется вместе с аккаунтом (проверка: `select * from gimmi_core.deletion_gaps()` пусто).
@@ -56,4 +56,4 @@
   - наборы: `scripts/ci/run-tests-v151.sh unit|db|browser`;
   - стенд PostgreSQL: `supabase/tests/ci/make-stand.sh <база>`;
   - каждый новый тест вносится в `supabase/tests/tests.json`.
-- Публикация: ветка → проверки → `main` (GitHub Pages). Откат сайта — workflow `rollback-v151`.
+- Публикация: ветка → проверки → `main` → зелёный «CI v151» → «Deploy Pages v151» собирает и выкладывает сайт (20–30 минут). Источник Pages — «GitHub Actions», на «Deploy from a branch» не переключать. Откат сайта — workflow `rollback-v151`.

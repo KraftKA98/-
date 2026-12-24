@@ -25,7 +25,7 @@ const textAll = all.map(f => rd(f)).join('\n') + src;
 const lazy = all.filter(f => !startup.includes(f) && new RegExp(`['"\`]${f.replace(/[.-]/g, c => '\\' + c)}['"\`?]`).test(textAll));
 const pages = ['docs.js'];
 const buildOnly = all.filter(f => /^build/.test(f));
-const service = ['sw.js', 'pwa.js'].filter(f => all.includes(f));
+const service = ['sw.src.js', 'pwa.js'].filter(f => all.includes(f));
 const startupSet = new Set(startup), lazySet = new Set(lazy);
 const other = all.filter(f => !startupSet.has(f) && !lazySet.has(f) && !pages.includes(f) && !service.includes(f));
 // orphan = нигде не упоминается по имени
@@ -45,7 +45,7 @@ for (const f of startup) {
   if (f === 'data-v151.js') units.push({ name: 'index.src.html<script>', code: inlineCode, kind: 'inline', order: order++, lineOffset: inlineLine0 - 1 });
 }
 for (const f of lazy) units.push({ name: f, code: rd(f), kind: 'lazy', order: 1000 + order++ });
-for (const f of other) if (f !== 'sw.js') units.push({ name: f, code: rd(f), kind: orphan.includes(f) ? 'orphan' : 'other', order: 2000 + order++ });
+for (const f of other) if (f !== 'sw.js' && f !== 'sw.src.js') units.push({ name: f, code: rd(f), kind: orphan.includes(f) ? 'orphan' : 'other', order: 2000 + order++ });
 for (const f of service.concat(pages)) units.push({ name: f, code: rd(f), kind: 'service', order: 3000 + order++ });
 
 const parseErrors = [];

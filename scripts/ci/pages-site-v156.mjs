@@ -6,6 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, copyFileSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join, basename, extname } from 'node:path';
+import { builtFiles } from './built-files-v164.mjs';
 
 const out = process.argv[2];
 // ГИММИ 157 (CL2-FIX-01): «--jekyll» пишет _config.yml со списком исключений для старой публикации «из ветки»,
@@ -19,14 +20,14 @@ const DIRS = ['icon', 'fonts', 'vendor', 'stt', 'prodavcam', 'продавцам
 const ROOT_EXT = new Set(['.html', '.js', '.css', '.ico', '.webmanifest']);
 const ROOT_FILES = new Set(['robots.txt', 'sitemap.xml', 'CNAME', 'LICENSE', 'version.json', 'release.json',
   'car-logos.json', 'product-logos.json', 'guide-source.json']);
-const ROOT_DENY = new Set(['index.src.html']);
+const ROOT_DENY = /\.src\.(?:html|js)$/; // исходники, из которых build.mjs делает index.html, design.html, brand.html и sw.js
 
 const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean)
-  .concat(['index.html', 'version.json', 'CNAME', 'robots.txt', 'sitemap.xml'].filter(f => existsSync(f)));
+  .concat(jekyll ? [] : builtFiles(), ['CNAME', 'robots.txt', 'sitemap.xml'].filter(f => existsSync(f))); // 164.3.92 (п. 092): собранных файлов в git нет
 const files = [...new Set(tracked)].filter(f => existsSync(f));
 const allowed = f => {
   if (f.includes('/')) return DIRS.includes(f.split('/')[0]) && !f.endsWith('.md');
-  if (ROOT_DENY.has(f)) return false;
+  if (ROOT_DENY.test(f)) return false;
   // Лицензии и описания источников данных публикуются: на них ссылаются опубликованные файлы (атрибуция CC BY-SA и др.).
   return ROOT_FILES.has(f) || ROOT_EXT.has(extname(f)) || /LICENSE.*\.txt$/.test(f) || /(LICENSE|SOURCES|DISCLAIMER)\.md$/.test(f);
 };
@@ -58,11 +59,19 @@ writeFileSync(join(out, '.nojekyll'), '');
 // Проверка: опубликованный текст не должен ссылаться на неопубликованный файл сайта.
 const text = publish.filter(f => /\.(html|js|css|webmanifest|json|xml)$/.test(f) && !f.startsWith('stt/transformers'))
   .map(f => readFileSync(f, 'utf8')).join('\n');
-const SERVICE = /^(supabase|scripts|audit|deploy|docs-src|ops|\.github)\/|^[A-Z_\d]+\.md$|^(package(-lock)?\.json|build[\w-]*\.mjs|index\.src\.html|\.gitignore|seo-report\.json|performance\.json)$/;
+const SERVICE = /^(supabase|scripts|audit|deploy|docs-src|ops|\.github)\/|^[A-Z_\d]+\.md$|^(package(-lock)?\.json|build[\w-]*\.mjs|[\w-]+\.src\.(html|js)|\.gitignore|seo-report\.json|performance\.json)$/;
 const missing = skipped.filter(f => !SERVICE.test(f)).filter(f => {
   const name = basename(f);
   return name.length > 4 && (text.includes('./' + f) || text.includes('"' + f + '"') || text.includes("'" + f + "'") || text.includes('/' + name + '"') || text.includes("/" + name + "'"));
 });
 if (!existsSync(join(out, 'index.html'))) missing.push('index.html (сначала node build.mjs)');
+else {
+  // 164.3.92 (п. 092): сборка идёт прямо перед публикацией — убеждаемся, что все её файлы попали на сайт.
+  const page = readFileSync(join(out, 'index.html'), 'utf8'), lazy = (page.match(/<meta name="gimmi-lazy" content="([^"]*)">/) || ['', ''])[1];
+  const need = ['sw.js', 'version.json', 'design.html', 'brand.html', 'lazy/manifest.json', ...(page.match(/bundle-\d+-[0-9a-f]{10}\.(?:js|css)/g) || []),
+    ...lazy.split(' ').filter(Boolean).map(x => 'lazy/' + x.replace(/\.js=/, '-') + '.js')];
+  if (!lazy) missing.push('список разделов (meta gimmi-lazy)');
+  for (const f of new Set(need)) if (!existsSync(join(out, f))) missing.push(f + ' (собранный файл)');
+}
 console.log(`На сайт: ${publish.length} файлов; не публикуются: ${skipped.length} (служебные папки, отчёты, исходники, скриншоты).`);
 if (missing.length) { console.error('Сайт ссылается на файлы, которых нет в списке публикации:\n  ' + missing.join('\n  ')); process.exit(1); }
