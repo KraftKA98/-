@@ -281,7 +281,7 @@ async function main() {
   const n = Date.now() % 1e7;
   const people = { owner: S.addUser('v156o' + n, { moderator: true }), moder: S.addUser('v156a' + n, { moderator: true }), plain: S.addUser('v156u' + n) };
   admin(`insert into public.hochu_owners (user_id) values (${q(people.owner.id)}) on conflict do nothing`);
-  admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required')`); // CL2-SEC-01: обязательный второй фактор не включаем
+  admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required' and not needs_edition)`); // CL2-SEC-01: обязательный второй фактор не включаем
   const server = await S.serve(PORT, BASE), browser = await chromium.launch();
   try {
     for (const size of SIZES) {
@@ -291,7 +291,7 @@ async function main() {
     await plainUser(browser, people);
   } finally {
     await browser.close(); server.close();
-    admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required')`); // CL2-SEC-01: обязательный второй фактор не включаем
+    admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required' and not needs_edition)`); // CL2-SEC-01: обязательный второй фактор не включаем
     admin(`delete from public.hochu_owners where user_id = ${q(people.owner.id)}; delete from public.hochu_admins where user_id in (${q(people.owner.id)}, ${q(people.moder.id)})`);
   }
   console.log(`\nИтого: ${passed} ok, ${failed} ошибок`);
