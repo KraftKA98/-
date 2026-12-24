@@ -137,7 +137,7 @@ jobs:
       - name: Проверка старта и навигации при недоступном API
         if: matrix.part == 1
         run: node build.mjs && node scripts/ci/performance-v155.cjs # 164.3.92: собранных файлов в репозитории нет
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && matrix.part == 1
         with:
           name: performance-${{ github.sha }}
@@ -152,7 +152,7 @@ jobs:
         run: scripts/ci/run-tests-v151.sh browser
       - name: Отчёт о нестабильных тестах (прошли со второй попытки)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flaky-tests-${{ matrix.part }}-${{ github.sha }}
           path: flaky-tests.txt
@@ -160,7 +160,7 @@ jobs:
           retention-days: 30
       - name: Скриншоты
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screenshots-v151-${{ matrix.part }}
           path: shots
