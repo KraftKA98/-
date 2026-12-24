@@ -37,6 +37,7 @@
     "infra_v151_test.mjs",
     "market_v156_test.mjs",
     "card_module_v164_test.mjs",
+    "wish_art_v164_test.mjs",
     "own_hosting_v164_test.mjs"
   ],
   "ci_db_sql": [

@@ -143,6 +143,31 @@
   }
 }
 
+/* Новый аудит, пп. 402 и 411: плитка ленты (главная и каталог, вид «плиткой»).
+   Одна метка словами слева сверху: «N предложений» или «Будь первым». Порядок у всех плиток один:
+   фото → название в две строки → цена (мелкая пометка рядом: «за 12 шт.», «3 из 8») → город — поэтому ряды одной высоты.
+   Пометка, которой не хватило места в строке цены, уходит на вторую строку и не показывается: высота не меняется.
+   Срок, счёт и НДС заказа компании — в строке каталога и внутри желания, на плитке их нет. */
+@layer components{
+  .wmark-v164{display:none}
+}
+@layer screens{
+  :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .g-wish>.wmark-v164{display:block;position:absolute;top:18px;left:18px;max-width:calc(100% - 36px);padding:3px 9px;border-radius:var(--g-radius-pill);border:1px solid var(--g-line);background:var(--g-paper);color:var(--g-ink);font-size:13px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+  :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .g-wish>.wmark-v164.is-first{border-color:var(--g-sage-soft);background:var(--g-moss);color:var(--g-green);font-weight:750}
+  /* самый узкий телефон (320 px): фото уже самой длинной метки «99+ предложений» — метка встаёт от края плитки */
+  @media (max-width:359px){
+    :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .g-wish>.wmark-v164{top:14px;left:5px;max-width:calc(100% - 10px);padding:3px 5px;letter-spacing:-.01em}
+    :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-budget>.calm-v164{font-size:13px}
+  }
+  :is(#catalogRequests,#homeRequests)[data-view-v69="grid"]>.card>h3{min-height:2.5em}
+  :is(#catalogRequests,#homeRequests)[data-view-v69="grid"]>.crowd-card-v44>h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+  :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-budget{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:baseline;column-gap:6px;width:100%;height:22px;overflow:hidden}
+  :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-budget>*{line-height:22px}
+  :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-budget>.unit-near-v122{display:block;margin:0;white-space:nowrap}
+  :is(#catalogRequests,#homeRequests)[data-view-v69="grid"] .wish-budget>.calm-v164{font-size:14px;font-weight:600;letter-spacing:0;color:var(--g-muted)}
+  :is(#catalogRequests,#homeRequests)[data-view-v69="grid"]>.wish-card>.corp-card-v145{display:none}
+}
+
 /* 164.3.12 (аудит, п. 059): плитки совместных покупок — в общей сетке, обложка не выше 200 px. */
 @layer screens{
   @media (min-width:600px){

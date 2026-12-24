@@ -22,7 +22,7 @@ check('к карточкам на странице обращаются толь
 check('в списке нет лишних модулей', Object.keys(READS).filter(f => !text[f] || !/wish-card|wcard-v152|data-wish-id/.test(text[f])));
 
 /* Части карточки ставит только её модуль: другой модуль не создаёт их узлы сам. */
-const PART = { 'ring-v76': 'число предложений', 'first-v77': '«Будь первым»', 'data-corp-card-v145': 'корпоративный заказ', 'data-upd-wish-v124': '«Было → Стало»', 'data-unit-near-v122="wish"': 'за что бюджет', 'data-cover-v77': 'рисунок без фото' };
+const PART = { 'wmark-v164': 'число предложений словами и «Будь первым»', 'data-corp-card-v145': 'корпоративный заказ', 'data-upd-wish-v124': '«Было → Стало»', 'data-unit-near-v122="wish"': 'за что бюджет', 'data-cover-v77': 'рисунок без фото' };
 for (const [mark, what] of Object.entries(PART))
   check('часть карточки «' + what + '» ставит модуль карточки', files.filter(f => f !== 'wish-card-v164.js' && text[f].includes(mark) && !/gimmiCard\.(from|emptyCover)/.test(text[f])));
 

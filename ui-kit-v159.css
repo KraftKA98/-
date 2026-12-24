@@ -155,9 +155,11 @@
   .g-rec-entry :is(a,button):focus-visible{outline:2px solid var(--g-green);outline-offset:2px;border-radius:var(--g-radius-sm,10px)}
 
   /* Одна заглушка загрузки вместо пяти (shimmer-v64, skel-v152, dm-shim-v151, trustShimmer151, biz-skel-v151):
-     форма и размер прежние, цвет и движение — общие. */
+     форма и размер прежние, цвет и движение — общие.
+     Новый аудит, п. 601: фото, которое ждёт прокрутки (photos-v70.js ставит data-cover-observed-v58), блик не гоняет —
+     остаётся спокойный фон обложки; иначе страница пересчитывалась 60 раз в секунду ради того, чего не видно. */
   .g-skel{display:block;min-height:14px;border-radius:var(--g-radius-sm,10px)}
-  :is(.g-skel,.loader:not(:has(*)),.request-cover:has(>img[hidden]),.request-cover:has(>img:not([src])),.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){
+  :is(.g-skel,.loader:not(:has(*)),.request-cover:has(>img:is([hidden],:not([src])):not([data-cover-observed-v58])),.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){
     background:linear-gradient(100deg,var(--g-mist) 20%,var(--g-milk) 40%,var(--g-mist) 60%) 0 0/220% 100%;animation:g-skel 1.4s linear infinite}
   html[data-motion-v64=off] :is(.g-skel,.loader,.request-cover,.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){animation:none}
   @media (prefers-reduced-motion:reduce){

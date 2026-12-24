@@ -157,7 +157,7 @@
       });
     const box = document.createElement('section');
     box.className = 'card';
-    box.innerHTML = `<p class="small muted">${password ? 'Вошли без пароля? ' : ''}Подтверди новый вход тем же способом: по телефону или через VK ID. Вход в другой аккаунт не подтвердит удаление.</p><button type="button" class="btn ghost block" data-delete-start-v133>Подтвердить вход${password ? ' вместо пароля' : ''}</button>`;
+    box.innerHTML = `<p class="small muted">${password ? 'Входишь без пароля? ' : ''}Подтверди новый вход тем же способом: по телефону или через VK ID. Вход в другой аккаунт не подтвердит удаление.</p><button type="button" class="btn ghost block" data-delete-start-v133>Подтвердить вход${password ? ' вместо пароля' : ''}</button>`;
     $('modal').append(box);
   };
   gimmiCore.hooks.on(

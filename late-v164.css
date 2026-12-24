@@ -846,7 +846,6 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 
 /* Карточка */
 #catalogRequests>.wcard-v152{display:flex;flex-direction:column;gap:12px;padding:16px 16px 14px;border-radius:var(--g-radius-lg,20px);cursor:pointer;content-visibility:auto;contain-intrinsic-block-size:auto 260px;min-width:0} /* 164.3.25 (п. 062): карточки вне экрана не отрисовываются — длинная лента легче на слабых телефонах */
-.wcard-v152>.ring-v76{display:none}
 /* 152.7: верхняя строка — категория и статус целиком; при нехватке места статус переходит ниже целиком */
 .wtop-v152{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;min-width:0;font-size:13px;flex-wrap:wrap}
 .wtop-v152 .pill-v152{display:inline-block;line-height:26px;min-height:26px;padding:0 10px;border-radius:var(--g-radius-pill,999px);background:var(--g-moss);color:var(--forest,var(--g-green));font-weight:750;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
@@ -1218,3 +1217,9 @@ dialog.ask-v158 input,dialog.ask-v158 textarea{width:100%;box-sizing:border-box;
 .stage-v64[data-live-v95] .fc-wish-v64 .tag-v64{margin-right:10px}
 .open-v95{display:inline-block;margin-top:9px;font-size:13px;font-weight:750;color:var(--forest);text-decoration:underline;text-decoration-color:rgba(47,74,58,.35);text-underline-offset:3px}
 @media(hover:hover){.stage-v64[data-live-v95] .stage-inner-v64:hover .open-v95{text-decoration-color:currentColor}}
+
+/* Новый аудит, п. 413: «Моя подборка» — пара кнопок под карточкой: «Предложить» на всю ширину и квадратная «Напомнить позже».
+   Вид кнопок — из ui-kit (g-btn--secondary, g-icon-btn); здесь только место. */
+.respond149{display:flex;align-items:center;gap:8px;margin-top:8px}
+.respond149>.g-btn{flex:1;min-width:0}
+.respond149>.g-icon-btn{flex:none}
