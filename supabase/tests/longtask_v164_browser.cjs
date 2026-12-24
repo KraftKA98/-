@@ -96,6 +96,54 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('после ухода из поля размер снят', await p.evaluate(() => !document.documentElement.style.getPropertyValue('--viewport-height-v54')));
     } else check('в окне карточки есть текстовое поле', false);
     await p.evaluate(() => closeModal());
+
+    // --- Новый аудит, п. 437: клавиатура открыта (экран стал ниже, как на Android) — поле целиком видно над кнопкой,
+    // прилипшей к низу окна («Далее: условия», «Отправить предложение»). Это Chromium с касаниями, не настоящий телефон.
+    // Доля поля, в точках которой сверху лежит само поле; заодно — сколько в окне прилипших к низу полос.
+    const shown = () => { const f = document.activeElement, r = f.getBoundingClientRect(); let hit = 0, all = 0;
+      for (let y = r.top + 2; y < r.bottom - 1; y += 4) for (let x = r.left + 8; x < r.right - 8; x += 24) { all++; const e = document.elementFromPoint(x, y); if (e === f || f.contains(e)) hit++; }
+      return { name: f.name, seen: all ? Math.round(100 * hit / all) : 0, bar: [...document.querySelectorAll('#modal *')].filter(e => getComputedStyle(e).position === 'sticky' && getComputedStyle(e).bottom !== 'auto' && e.getClientRects().length).length }; };
+    const typeAt = async (sel, low) => {
+      await p.setViewportSize({ width: 390, height: 844 });
+      const f = p.locator(sel).first(); await f.scrollIntoViewIfNeeded(); await f.tap();
+      await p.setViewportSize({ width: 390, height: low });
+      await p.waitForFunction(() => { const f = document.activeElement, r = f.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.bottom - 3); return e === f; }, null, { timeout: 3000 }).catch(() => {});
+      return { h: low, ...(await p.evaluate(shown)) };
+    };
+    const low = [];
+    await p.evaluate(() => openRequest());
+    await p.waitForSelector('#modal form [name=title]');
+    for (const h of [400, 450]) low.push(await typeAt('#modal form [name=title]', h), await typeAt('#modal form [name=description]', h));
+    await p.evaluate(() => showWizardStepV59(document.querySelector('#modal form'), 2, true));
+    for (const h of [400, 450]) low.push(await typeAt('#modal form [name=budget]', h));
+    check('новое желание на низком экране: название, пожелания и бюджет видны целиком над кнопкой', low.length === 6 && low.every(x => x.seen === 100 && x.bar > 0), low);
+    // Длинное поле, которое целиком не помещается: на виду строка с курсором.
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.evaluate(() => { showWizardStepV59(document.querySelector('#modal form'), 1, true); const t = document.querySelector('#modal form [name=description]'); t.style.height = '520px'; t.value = Array.from({ length: 14 }, (_, i) => 'строка ' + (i + 1)).join('\n'); t.blur(); });
+    await p.locator('#modal form [name=description]').focus();
+    await p.evaluate(() => { const t = document.activeElement; t.setSelectionRange(t.value.length, t.value.length); });
+    await p.setViewportSize({ width: 390, height: 400 });
+    // Середина последней строки текста: сверху должно лежать само поле, а не кнопка.
+    const caret = () => { const t = document.activeElement, r = t.getBoundingClientRect(), c = getComputedStyle(t), lines = t.value.split('\n').length, y = r.top + parseFloat(c.paddingTop) + (lines - 0.5) * parseFloat(c.lineHeight) - t.scrollTop;
+      return { y: Math.round(y), vh: innerHeight, lines, own: document.elementFromPoint(r.left + 40, y) === t, tall: r.height > innerHeight }; };
+    const caretSeen = () => { const t = document.activeElement, r = t.getBoundingClientRect(), c = getComputedStyle(t); return document.elementFromPoint(r.left + 40, r.top + parseFloat(c.paddingTop) + (t.value.split('\n').length - 0.5) * parseFloat(c.lineHeight) - t.scrollTop) === t; };
+    await p.waitForFunction(caretSeen, null, { timeout: 3000 }).catch(() => {});
+    const line = await p.evaluate(caret);
+    check('длинное поле: строка с курсором на виду, а не под кнопкой', line.tall && line.own && line.y > 0 && line.y < line.vh, line);
+    await p.keyboard.type('\nпятнадцатая\nшестнадцатая\nсемнадцатая');
+    await p.waitForFunction(caretSeen, null, { timeout: 3000 }).catch(() => {});
+    const typed = await p.evaluate(caret);
+    check('длинное поле: новая строка при вводе тоже остаётся над кнопкой', typed.lines === 17 && typed.own, typed);
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.evaluate(() => { document.querySelectorAll('#modal form input:not([type=checkbox]):not([type=hidden]), #modal form textarea').forEach(x => { x.value = ''; }); closeModal(); });
+    await p.waitForFunction(() => !document.getElementById('overlay').classList.contains('show'), null, { timeout: 5000 }).catch(() => {});
+    await p.evaluate(t => openOffer(requests.find(r => r.title === t).id), `Желание 1 ${n}`);
+    await p.waitForSelector('#modal form [name=price]');
+    const price = [];
+    for (const h of [400, 450]) price.push(await typeAt('#modal form [name=price]', h));
+    check('предложение продавца на низком экране: цена видна целиком над «Отправить предложение»', price.every(x => x.seen === 100 && x.bar > 0), price);
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.evaluate(() => closeModal());
     check('без ошибок страницы', !st.pageErrors.length, st.pageErrors);
     await st.ctx.close();
 
