@@ -101,6 +101,31 @@ const S = require('./stand.cjs'), pw = require('playwright');
     });
     check('шапка переписки: «Вело Мастер», продавец', /Вело Мастер/.test(chat.head || '') && /продавец/.test(chat.head || ''), chat);
     check('кнопка отправки 44 px справа от поля, в той же строке', chat.same && chat.size?.join('x') === '44x44', chat);
+    // Новый аудит, п. 438: клавиатура открыта (экран стал ниже, как на Android) — над перепиской остаются имя и товар
+    // с ценой, последнее сообщение видно целиком; клавиатура закрылась — «Связаться» и совет снова на месте.
+    // Это Chromium с касаниями: высота клавиатуры примерная, на настоящем телефоне не проверялось.
+    S.admin(`set session_replication_role=replica; insert into public.messages (offer_id,sender_id,body) select '${o1}', case when g % 2 = 0 then '${s1.id}' else '${u.id}' end::uuid, 'Реплика '||g||': рама M, гарантия год, могу привезти завтра' from generate_series(1,12) g; set session_replication_role=origin`);
+    await p.evaluate(id => loadMessages(id), o1);
+    await p.waitForFunction(() => document.querySelectorAll('#chatMessages [data-chat-message-v37]').length >= 12 && !!document.querySelector('#modal .safe-v143'), null, { timeout: 10000 }).catch(() => null);
+    const rows = () => p.evaluate(() => {
+      const m = document.getElementById('modal'), seen = q => { const e = m.querySelector(q); return !!e && e.getClientRects().length > 0; }, sc = m.querySelector('.chat-scroll').getBoundingClientRect(), last = [...m.querySelectorAll('#chatMessages [data-chat-message-v37]')].at(-1)?.getBoundingClientRect();
+      return { typing: m.classList.contains('is-typing'), buttons: seen('.chat-thread-heading-v36'), call: seen('.chat-thread-heading-v36 button'), safe: seen('.safe-v143'), name: seen('.chat-head-v157'), pin: seen('.chat-pin-v157'), scroll: Math.round(sc.height), vh: innerHeight, last: !!last && last.top >= sc.top - 1 && last.bottom <= sc.bottom + 1 };
+    });
+    const calm = await rows();
+    await p.locator('#modal .chat-composer textarea[name=body]').tap();
+    await p.setViewportSize({ width: 390, height: 450 });
+    await p.waitForFunction(() => document.getElementById('modal').classList.contains('is-typing'), null, { timeout: 4000 }).catch(() => null);
+    await p.waitForFunction(() => { const sc = document.querySelector('#modal .chat-scroll'); return sc.scrollHeight - sc.scrollTop - sc.clientHeight < 2; }, null, { timeout: 4000 }).catch(() => null);
+    const kb = await rows();
+    check('клавиатура открыта: над перепиской только имя и товар с ценой', !calm.typing && calm.buttons && calm.safe && kb.typing && !kb.buttons && !kb.safe && kb.name && kb.pin, { calm, kb });
+    check('клавиатура открыта: переписке — не меньше половины экрана, последнее сообщение видно целиком', kb.scroll >= kb.vh / 2 && kb.last, kb);
+    // «Отправить» под пальцем: курсор ушёл из поля, а клавиатура ещё открыта — шапка не возвращается рывком.
+    await p.evaluate(() => document.querySelector('#modal .chat-composer > .btn.primary-v56').focus());
+    check('пока клавиатура открыта, шапка не дёргается от нажатия на кнопку', (await rows()).typing);
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.waitForFunction(() => !document.getElementById('modal').classList.contains('is-typing'), null, { timeout: 4000 }).catch(() => null);
+    const back = await rows();
+    check('клавиатура закрылась: «Связаться», «Обновить» и совет о мошенниках снова на месте', !back.typing && back.buttons && back.call && back.safe && back.pin, back);
     await p.evaluate(() => closeModal());
 
     // DES-06: сравнение начинается с вывода, цена — первой строкой.
@@ -127,6 +152,16 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await d.waitForSelector('.overlay.show .wish-main-v157 .wish-offers-v132', { timeout: 10000 }).catch(() => null);
     const two = await d.evaluate(() => { const m = document.querySelector('.wish-main-v157').getBoundingClientRect(), s = document.querySelector('.wish-side-v157').getBoundingClientRect(); return { mw: Math.round(m.width), sw: Math.round(s.width), side: s.left > m.right, top: Math.abs(m.top - s.top) < 4 }; });
     check('десктоп: предложения слева, карточка желания справа', two.side && two.top && two.sw === 380 && two.mw > 600, two);
+    // п. 438: на компьютере окно могли просто уменьшить — шапка переписки остаётся целой.
+    await d.evaluate(id => openChat(id), o1);
+    await d.waitForSelector('.overlay.show .chat-head-v157', { timeout: 10000 }).catch(() => null);
+    await d.locator('#modal .chat-composer textarea[name=body]').focus();
+    const wide = d.viewportSize();
+    await d.setViewportSize({ width: wide.width, height: 480 });
+    await d.waitForFunction(() => innerHeight === 480);
+    const desk = await d.evaluate(() => ({ typing: document.getElementById('modal').classList.contains('is-typing'), buttons: document.querySelector('#modal .chat-thread-heading-v36').getClientRects().length > 0 }));
+    check('компьютер: окно стало ниже — шапка переписки не сворачивается', !desk.typing && desk.buttons, desk);
+    await d.setViewportSize(wide);
   } catch (e) { check('исключение: ' + (e.message || e).split('\n')[0], false); }
   await browser.close(); server.close();
   console.log(failed ? `\nНе пройдено: ${failed}` : '\nВсе проверки пройдены');

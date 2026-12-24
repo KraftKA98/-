@@ -94,6 +94,37 @@
     paint().catch(e => gimmiCore.report('chat-head', 'chat-head-v157', e));
   }).observe(box, { childList: true });
 
+  /* Новый аудит, п. 438: пока клавиатура открыта, над перепиской остаются имя собеседника и товар с ценой. Строка с
+     кнопками «Связаться», «Обновить», «⋯», совет о мошенниках и «был недавно» уходят (.is-typing в late-v164.css) и
+     возвращаются, когда клавиатура закрылась. Клавиатуру узнаём по высоте видимой части экрана: она стала заметно ниже,
+     чем была при этой же ширине. Только там, где работают пальцем: на компьютере окно могли просто уменьшить. */
+  const view = window.visualViewport,
+    finger = matchMedia('(pointer:coarse)');
+  let full = 0,
+    wide = 0;
+  function typing() {
+    const h = view?.height || innerHeight;
+    if (wide !== innerWidth) full = 0;
+    wide = innerWidth;
+    full = Math.max(full, h);
+    const was = box.classList.contains('is-typing');
+    // Включаем, когда курсор в поле; держим, пока клавиатура открыта: нажатие «Отправить» шапку не дёргает.
+    const now =
+      finger.matches &&
+      box.classList.contains('chat-modal') &&
+      h < full - 120 &&
+      (was || !!document.activeElement?.closest?.('#modal textarea,#modal input'));
+    if (now === was) return;
+    box.classList.toggle('is-typing', now);
+    // Переписке стало больше (или меньше) места — последнее сообщение остаётся перед глазами.
+    const state = typeof currentVisibleChatV54 === 'function' && currentVisibleChatV54();
+    if (state?.followBottom) positionChatV37(state, null, true);
+  }
+  view?.addEventListener('resize', typing);
+  addEventListener('resize', typing);
+  box.addEventListener('focusin', typing);
+  typing();
+
   /* ГИММИ 158 (AUDIT-037): список «По предложениям» — как в мессенджере: собеседник и его роль, время,
      желание и цена мелко, последняя реплика. Сверху — переписки с последними сообщениями. */
   let inboxSeq = 0;
