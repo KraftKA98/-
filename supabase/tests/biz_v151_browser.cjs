@@ -87,7 +87,7 @@ const openIntegrations = async page => {
   await new Promise(r => mock.listen(0, '127.0.0.1', r));
   const MOCK = `http://127.0.0.1:${mock.address().port}`;
   const { createService } = await import(path.join(S.ROOT, 'supabase/functions/gimmi-integrations-v151/integrations-core.mjs'));
-  service = createService({ svc, userFromToken, key: crypto.randomBytes(24).toString('hex'), bases: { moysklad: MOCK + '/api/remap/1.2' }, fetch });
+  service = createService({ origins: ['https://site.example'], svc, userFromToken, key: crypto.randomBytes(24).toString('hex'), bases: { moysklad: MOCK + '/api/remap/1.2' }, fetch });
   const server = await S.serve(PORT);
   const browser = await chromium.launch();
 
