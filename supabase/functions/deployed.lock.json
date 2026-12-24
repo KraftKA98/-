@@ -84,10 +84,10 @@
       "ezbr_sha256": "5169cb7541faa5bc15378d274dc5b120cff948fc537f215e86e05d8a64636120"
     },
     "hochu-call-ice-v38": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "ezbr_sha256": "8613e145260ac37e6253eb020d126a920044ea6b038fe79fdcf2ced18bee2c02",
-      "note": "164.3.36 (п. 095): CORS из ../_shared/cors.ts; выложена 22.12.2026"
+      "ezbr_sha256": "19a944c99a57636a8d315e0051b99846cdc69f2966b3c9a003d936b4527387b4",
+      "note": "164.3.89 (п. 190): при своём сервере TURN в ответе только он; выложена 24.12.2026"
     },
     "hochu-delete-account-v31": {
       "version": 6,

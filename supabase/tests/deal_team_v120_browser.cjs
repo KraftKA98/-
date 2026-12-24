@@ -146,7 +146,7 @@ async function flow(browser, mode) {
   await press(e, noteCard + ' button:has-text("Открыть задачу")', 2600);
   text = await modalText(e);
   check(`${tag}: уведомление ведёт в сделку магазина: товар, этап, покупатель, задачи`, await e.locator(`${M} [data-team-deal-v120]`).count() === 1 && text.includes(A.title) && text.includes('Тест ' + buyer.name) && /переписка, подготовка/.test(text) && text.includes(shopName), text);
-  check(`${tag}: сотруднику не показываются контакты покупателя`, !/@test\.local|\+7|8 ?\(?9\d\d/.test(text));
+  check(`${tag}: сотруднику не показываются контакты покупателя`, !/@test\.local|\+7|8 ?\(?9\d\d/.test(text.replaceAll(String(n), '')) /* номер прогона в названиях может начинаться с 89 */);
   check(`${tag}: до согласования условий отметок нет, есть объяснение; переписка доступна`, await e.locator(`${M} [data-team-step]`).count() === 0 && /Отметки появятся, когда покупатель и владелец магазина согласуют условия/.test(text) && await e.locator(`${M} [data-team-chat]`).count() === 1, text);
   check(`${tag}: окно сделки сотрудника помещается по ширине`, fitOk(await fits(e)), await fits(e));
   await shot(e, `${pre}-06-employee-deal`);
