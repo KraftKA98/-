@@ -1098,6 +1098,16 @@
     if (!target) return;
     const hit = selector => target.closest(selector);
     let el;
+    if (hit('.chat-refresh-compact-v36')) {
+      /* 164.3.93: «Обновить» сверяет и цитаты: удалённое собеседником сообщение исчезает из ответа сразу, а не через 30 секунд */
+      const meta = metas.get(context()?.key);
+      if (meta) {
+        meta.at = 0;
+        meta.again = meta.busy;
+        schedule();
+      }
+      return;
+    }
     if ((el = hit('[data-multi-start-v125]'))) {
       event.preventDefault();
       const ctx = context();

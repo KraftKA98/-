@@ -245,7 +245,12 @@ async function flow(browser, mode) {
   check(`${tag}: после «Убрать» ответ на оставшееся сообщение уходит`, offerMsgs(offer) === 20 && (await stepOf(p)).step === null && one(`select body from public.messages where id = ${q(afterDelete)}`) === 'Ответ на 1 сообщение:\n1) Черновик до перезагрузки');
 
   // ── Удаление исходного сообщения после цитирования ──
+  /* Ждём тишины дольше 5 с — отложенная сверка цитат уже прошла. Дальше обновить их может только кнопка «Обновить» (164.3.93). */
+  await S.settle(p, 9000, 5500);
   admin(`delete from public.messages where id = ${q(sq[1])}`);
+  await refreshChat(p);
+  await p.waitForFunction(id => !![...document.querySelectorAll('.overlay.show .modal .bubble')].find(b => b.dataset.chatMessageV37 === id)?.querySelector('.multi-gone-v125'), first, { timeout: 9000 }).catch(() => {});
+  check(`${tag}: у отправителя цитата удалённого сообщения тоже исчезла`, (v => v?.items[1].q === null && v.items[1].gone === 'Исходное сообщение удалено')(await structure(p, first)) && !/Вопрос 2: Длинное/.test(await multiText(p)), await whereText(p, 'Вопрос 2: Длинное'));
   await refreshChat(p2);
   await p2.waitForFunction(id => !![...document.querySelectorAll('.overlay.show .modal .bubble')].find(b => b.dataset.chatMessageV37 === id)?.querySelector('.multi-gone-v125'), first, { timeout: 9000 }).catch(() => {});
   view = await structure(p2, first);
@@ -255,9 +260,6 @@ async function flow(browser, mode) {
   await reload(p2); await openOffer(p2, offer);
   await p2.waitForFunction(id => !![...document.querySelectorAll('.overlay.show .modal .bubble')].find(b => b.dataset.chatMessageV37 === id)?.querySelector('.multi-gone-v125'), first, { timeout: 9000 }).catch(() => {});
   check(`${tag}: после открытия переписки заново текста удалённого сообщения нет нигде, пометка на месте`, !/Вопрос 2: Длинное/.test(await modalText(p2)) && (v => v?.items[1].q === null && v.items[1].gone === 'Исходное сообщение удалено')(await structure(p2, first)), await whereText(p2, 'Вопрос 2: Длинное'));
-  await refreshChat(p);
-  await p.waitForFunction(id => !![...document.querySelectorAll('.overlay.show .modal .bubble')].find(b => b.dataset.chatMessageV37 === id)?.querySelector('.multi-gone-v125'), first, { timeout: 9000 }).catch(() => {});
-  check(`${tag}: у отправителя цитата удалённого сообщения тоже исчезла`, (v => v?.items[1].q === null && v.items[1].gone === 'Исходное сообщение удалено')(await structure(p, first)) && !/Вопрос 2: Длинное/.test(await multiText(p)), await whereText(p, 'Вопрос 2: Длинное'));
   await shot(p, `${mode.pre}-5-deleted-source`);
 
   // ── Личный чат ──

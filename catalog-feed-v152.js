@@ -229,8 +229,9 @@
     const mine = r.buyer_id === me(),
       id = h(r.id);
     const share = typeof shareWish === 'function' ? item('share', 'Поделиться', `shareWish('${id}')`) : '';
+    /* На своём желании в «⋯» было бы одно действие, поэтому «Поделиться» стоит кнопкой сразу. */
     if (mine)
-      return `<div class="wacts-v152"><button type="button" class="btn primary-v152" data-on-click="showRequest('${id}')">${main('Открыть желание')}</button>${share ? more([share]) : ''}</div>`;
+      return `<div class="wacts-v152"><button type="button" class="btn primary-v152" data-on-click="showRequest('${id}')">${main('Открыть желание')}</button>${share ? `<button type="button" class="btn ghost wshare-v164" aria-label="Поделиться желанием" title="Поделиться" data-action="wish-share" data-id="${id}">${ic('share')}</button>` : ''}</div>`;
     const open = r.status === 'open' && !r.is_hidden && (typeof requestIsCurrent !== 'function' || requestIsCurrent(r));
     const offered = signedIn() && typeof myOfferForRequest === 'function' && !!myOfferForRequest(r.id);
     const first = !open
@@ -735,6 +736,7 @@
     },
     true
   );
+  gimmiCore.actions.on('wish-share', el => shareWish(el.dataset.id));
   /* Меню «⋯»: закрывается после выбора, при нажатии вне меню и по Esc; открыто только одно. */
   document.addEventListener('click', event => {
     for (const d of list.querySelectorAll('.wmore-v152[open]'))

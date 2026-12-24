@@ -236,6 +236,10 @@ async function clean(tag, st, page) {
       const { st, page } = await open(browser, b1, { ctx: SMALL, dark: true });
       const own = await text(page, card(w1));
       check('своё желание: без шанса и чужих подсказок, с «Открыть желание»', !/Шанс/.test(own) && !/твоё будет/.test(own) && /Открыть желание/.test(own), own);
+      // 164.3.92: на своём желании меню «⋯» из одного пункта нет — «Поделиться» стоит кнопкой сразу, 44×44, в строке действий
+      const ownShare = await page.evaluate(sel => { const c = document.querySelector(sel), b = c?.querySelector('.wacts-v152 .wshare-v164'), o = c?.querySelector('.wacts-v152 .primary-v152'), rb = b?.getBoundingClientRect(), ro = o?.getBoundingClientRect();
+        return { menu: c?.querySelectorAll('.wmore-v152').length, label: b?.getAttribute('aria-label'), act: b?.getAttribute('data-action'), w: b?.offsetWidth /* по вёрстке: анимация появления ненадолго сжимает карточку */, h: b?.offsetHeight, row: !!rb && !!ro && Math.abs(rb.top - ro.top) < 3 && rb.left >= ro.right, fits: !!rb && rb.right <= c.getBoundingClientRect().right + 1 }; }, card(w1));
+      check('своё желание: «Поделиться» кнопкой сразу, без «⋯»', ownShare.menu === 0 && ownShare.label === 'Поделиться желанием' && ownShare.act === 'wish-share' && ownShare.w >= 44 && ownShare.h >= 44 && ownShare.row && ownShare.fits, ownShare);
       const other = await text(page, card(w3));
       check('чужое желание: покупателю без статуса продавца (164.3.14), «Хочу то же» — в меню «⋯»', !/Без откликов|Открыто|Новое|твоё будет/.test(other) && await page.locator(`${card(w3)} .wmenu-v152 [data-same-v108]`).count() === 1, other);
       const rows3 = await oneRow(page);
