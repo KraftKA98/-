@@ -29,7 +29,7 @@
 | Реестр модулей базы, проверка полноты удаления аккаунта | — | `gimmi_core.modules`, `gimmi_core.personal_exceptions`, `gimmi_core.deletion_gaps()` | `modules_v159_test.sql` |
 | Резервные копии и сроки хранения | `backup-weekly-v156.yml`, CONTROL → «Здоровье» | `gimmi_ops_v151.backups`, `retention_rules` | `ops_v157_test.sql` |
 | Флаги функций | `gimmi-v156.js` | `gimmi_flags_v156` | `control_v156_test.sql` |
-| CONTROL (панель владельца) | `control-v156.js` | `gimmi_control_v156`, `gimmi_ops_admin_v157` | `control_v156_test.sql` |
+| CONTROL (панель владельца) | `control-v156.js` | `gimmi_control`, `gimmi_ops_admin` (части — в `gimmi_core`) | `control_v156_test.sql` |
 | Журнал ошибок и телеметрия | `diagnostics-v62.js`, `performance-v62.js` | `gimmi_diagnostics_*` | `diagnostics_v156_browser.cjs` |
 | Согласия и редакции документов: отметка или только сообщение | `consent-v157.js`; `docs-src/docs.json` (`acceptFrom`, `effective`) | `gimmi_v157_private.consents`, `doc_revisions`, `gimmi_consent_seen` | `consents_v157_test.sql`, `docs_update_v164_browser.cjs` |
 | Реестр обработок и переключателей: кому уходят данные, какие пункты документов зависят от функции | `scripts/doc-flags-v164.mjs` | `docs/data-registry.md`, `docs-src/feature-flags.json` | `registry_v164_test.mjs` |
@@ -46,6 +46,7 @@
 | Вход и регистрация: окно, вкладки, согласия, пароль из утечек, ошибка под полем. Другие способы входа и пояснения — подписчики `auth:opened`, `auth:submit`, `auth:done` | `auth-v164.js` (`openAuth()`, `authSubmit`) | `gimi-password-range-v138` | `auth_v164_browser.cjs` |
 | Доступ задач GitHub к базе без служебного ключа: пропуск OIDC, свой список функций у каждой задачи | `scripts/ci/jobs-client-v164.mjs` (`id-token: write` в задаче) | функция `gimmi-jobs` (`jobs-core.mjs`, `ALLOW`), `gimmi_applied_migrations()` | `jobs_v164_test.mjs`, `jobs_v164_test.sql` |
 | Панель разделов каталога «Желания · Совместная закупка · Идём вместе» (одна на каталог и «Идём вместе»), фильтр «Совместные покупки / Вместе дешевле», переключатель «Списком / Карта спроса» | `catalogSectionsV163` в `catalog-v60.js`, `sections-v164.css`, `catalog-feed-v152.js` | — | `catalog_v152_browser.cjs` |
+| Модуль карточки желания: виды (лента, окно, «Мои дела», строка каталога, ранняя лента), источники меток, один проход обновления | `wish-card-v164.js` | `gimmiCard.html / from / view / paint` | `card_module_v164_browser.cjs`, `card_module_v164_test.mjs` |
 | Карточка желания (общий класс `g-wish--tile/row/full`, значок по категории `gimmiWishArtV159`), карточка-строка каталога, колонка фильтров на компьютере, первый экран кабинета продавца | `screens-v159.css`, `catalog-feed-v152.js`, `polish-v77.js`, `seller-home-v157.js` | — | `wish_v159_browser.cjs` |
 | Рамка желания: уголки этапа на карточках `g-wish` (атрибуты `data-stage-v160`/`data-who-v160` у значка статуса), большая рамка `g-frame` и путь `ol.g-steps` на странице желания | `screens-v159.css` (раздел frame-v160), `clarity-v121.js` | — | `frame_v160_browser.cjs` |
 | «Комната сделки»: предложения своего желания строками, лист продавца с перепиской и выбором, сравнение на месте, три панели на компьютере | `room-v161.js`, `screens-v159.css` (раздел room-v161) | — | `room_v161_browser.cjs` |

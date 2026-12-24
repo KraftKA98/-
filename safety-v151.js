@@ -528,26 +528,12 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Тв�
   }
   const sigOf = item =>
     item.status + '|' + (item.reason || '') + '|' + (item.can_appeal ? 1 : 0) + '|' + (item.updated_at || '');
-  function paintCards() {
-    for (const card of document.querySelectorAll('article.wish-card[data-wish-id]')) {
-      const item = mine.get(card.dataset.wishId),
-        top = card.querySelector('.wish-top');
-      const old = card.querySelector('.safety-chip-v151');
-      if (!item || !top) {
-        if (old) old.remove();
-        delete card.dataset.safetyV151;
-        continue;
-      }
-      const [label, tone] = STATUS[item.status] || STATUS.pending;
-      card.dataset.safetyV151 = item.status;
-      if (old && old.textContent === label) continue;
-      if (old) old.remove();
-      top.insertAdjacentHTML(
-        'beforeend',
-        `<span class="chip safety-chip-v151" data-tone="${tone}" aria-label="Статус проверки: ${h(label)}">${h(label)}</span>`
-      );
-    }
-  }
+  gimmiCard.from('hold', id => {
+    const item = mine.get(id);
+    if (!item) return null;
+    const [label, tone] = STATUS[item.status] || STATUS.pending;
+    return { status: item.status, label, tone };
+  });
   function paintDetail() {
     const modalNode = document.querySelector('.overlay.show .modal');
     if (!modalNode) return;
@@ -610,7 +596,7 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Тв�
     frame = requestAnimationFrame(() => {
       frame = 0;
       try {
-        paintCards();
+        gimmiCard.paint();
         paintDetail();
         paintOffers();
       } catch (e) {

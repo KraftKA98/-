@@ -71,13 +71,15 @@ gimmiCore.hooks.on('request:published', ({ request } = {}) => {
         ],
         { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)', id: 'wish-morph-v164' }
       );
-      // Размытие фона под движущимся окном пересчитывается каждый кадр и съедало больше половины кадров (замер на
-      // стенде: 18 → 38 кадров/с на компьютере, 45 → 57 на телефонной ширине) — на время перехода выключено, затемнение остаётся.
-      const back = sheet.closest('.overlay').style;
-      const blur = v =>
-        ['backdrop-filter', '-webkit-backdrop-filter'].forEach(k =>
-          v ? back.setProperty(k, v) : back.removeProperty(k)
-        );
+      // Размытие фона под движущимся окном пересчитывается каждый кадр: на время перехода выключено, затемнение остаётся.
+      // 164.3.87 (п. 064, 069): выключаем и у стекла под окном — шапки, нижнего меню, поля «Хочу» и подписей на первом
+      // экране (замер при замедлении ×4, телефонная ширина: 41 → 48 кадров/с).
+      const glass = [sheet.closest('.overlay'), ...document.querySelectorAll('header,.bottom,.wishbar-v64,.fc-v64')];
+      const blur = v => {
+        for (const el of glass)
+          for (const k of ['backdrop-filter', '-webkit-backdrop-filter'])
+            v ? el.style.setProperty(k, v) : el.style.removeProperty(k);
+      };
       blur('none');
       run.onfinish = run.oncancel = () => blur('');
     });

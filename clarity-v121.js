@@ -239,18 +239,7 @@
 
   /* ---------- Отрисовка статуса ---------- */
   const chipLabel = s => 'Статус: ' + s.label + (s.whoText && s.key !== 'offer_wait_buyer' ? '. ' + s.whoText : '');
-  function setChip(chip, s) {
-    if (chip.dataset.stateV121 === s.key && chip.textContent === s.label && chip.dataset.tone === s.tone) return;
-    chip.textContent = s.label; chip.dataset.stateV121 = s.key; chip.dataset.tone = s.tone; chip.classList.add('state-chip-v121'); chip.setAttribute('aria-label', chipLabel(s));
-    const stage = gimmiCore.stageOf(s.key); if (stage) chip.insertAdjacentHTML('afterbegin', gimmiCore.statusMark(stage, s.who === 'you'));
-    /* ГИММИ 160 (концепция «Рамка»): этап и «чей шаг» — на саму карточку, для уголков рамки (screens-v159.css).
-       Атрибут на карточке, а не :has() по значку: так стили карточек ленты не пересчитываются на каждое изменение внутри. */
-    const card = chip.closest('.g-wish');
-    if (card) {
-      if (card.dataset.stageV160 !== String(stage)) card.dataset.stageV160 = String(stage);
-      if (card.dataset.whoV160 !== (s.who || '')) card.dataset.whoV160 = s.who || '';
-    }
-  }
+  const setChip = (chip, s) => gimmiCard.setChip(chip, { ...s, aria: chipLabel(s) });
   const chipHtml = s => `<span class="chip state-chip-v121" data-state-v121="${html(s.key)}" data-tone="${html(s.tone)}" aria-label="${html(chipLabel(s))}">${html(s.label)}</span>`;
   const whoHtml = s => (s.whoText && s.key !== 'offer_wait_buyer' ? `<span class="state-who-v121" data-who-v121="${html(s.who)}">${html(s.whoText)}</span>` : '');
   const actionHtml = (a, ghost) => (a ? `<button type="button" class="btn ${ghost ? 'ghost ' : ''}block" data-state-action-v121="${html(a.kind)}:${html(a.id)}">${html(a.label)}</button>` : '');
@@ -272,16 +261,8 @@
   const overlay = () => document.querySelector('.overlay.show .modal') || null;
   const viewKey = () => safe(() => String(viewCurrentV50.key || ''), '');
 
-  /* ---------- 1. Карточки желаний в лентах и «Моих делах» ---------- */
-  function paintWishCards() {
-    for (const card of document.querySelectorAll('article.wish-card[data-wish-id]')) {
-      const r = requestOf(card.dataset.wishId); if (!r) continue;
-      const s = wishState(r), chip = card.querySelector('.wish-top .chip'); if (!s || !chip) continue;
-      setChip(chip, s);
-      const button = card.querySelector('.wish-footer > button.btn.block');
-      if (button && s.key === 'wish_choose' && button.textContent !== s.action.label) button.textContent = s.action.label;
-    }
-  }
+  /* ---------- 1. Карточки желаний в лентах и «Моих делах»: этап и «чей шаг» для модуля карточки ---------- */
+  gimmiCard.from('status', r => { const s = wishState(r); return s && { ...s, aria: chipLabel(s) }; });
 
   /* ---------- 2. Карточка желания: статус и главное действие вверху ---------- */
   function paintWishDetail() {
@@ -543,7 +524,7 @@
     queued = false;
     if (st.actor !== me()) reset(me()); /* выход или смена аккаунта: состояния прежнего пользователя не используются */
     if (booted && me() && document.visibilityState !== 'hidden') load(false);   /* ГИММИ 151: скрытая вкладка не опрашивает; при возвращении — stale() и загрузка */
-    for (const step of [paintWishCards, paintWishDetail, paintOfferCards, paintDealsList, paintDealDialog, paintNotifications, paintCrowd, paintQuota, paintDisabled]) safe(step, null);
+    for (const step of [gimmiCard.paint, paintWishDetail, paintOfferCards, paintDealsList, paintDealDialog, paintNotifications, paintCrowd, paintQuota, paintDisabled]) safe(step, null);
   }
   function schedule() { if (queued) return; queued = true; requestAnimationFrame(paint); }
   function start() {

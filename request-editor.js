@@ -25,14 +25,10 @@ function requestPhotoPaths(request) {
     ? request.image_paths.filter(path => typeof path === 'string').slice(0, 5)
     : [];
 }
-function requestPhotosMarkup(request, cover = false) {
+/* Фото в окне желания; обложка карточки — в модуле карточки (wish-card-v164.js). */
+function requestPhotosMarkup(request) {
   const paths = requestPhotoPaths(request);
-  if (!paths.length)
-    return cover
-      ? '<div class="empty-cover-v56" aria-label="Объявление без фотографии"><span aria-hidden="true">▧</span>Без фото</div>'
-      : '';
-  if (cover)
-    return `<div class="request-cover"><img data-request-photo="${esc(paths[0])}" loading="lazy" alt="Фото к желанию" hidden><span class="chip">📷 ${paths.length}</span><button type="button" class="photo-retry-v51 btn ghost" aria-label="Повторить загрузку фото" data-on-click="retryRequestPhotoV51(this)" hidden>Повторить фото</button></div>`;
+  if (!paths.length) return '';
   return `<div class="request-photo-gallery">${paths.map(path => `<a data-request-photo-link="${esc(path)}" target="_blank" rel="noopener" hidden><img data-request-photo="${esc(path)}" loading="lazy" alt="Фото к желанию" hidden></a>`).join('')}</div>`;
 }
 function queueRequestPhotos() {

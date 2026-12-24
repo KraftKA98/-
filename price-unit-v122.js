@@ -1192,21 +1192,16 @@
       return null;
     }
   };
+  /* Подпись у бюджета на карточке. Чужое желание без единицы (старая запись): в ленте пометку не показываем — она нужна
+     автору и внутри желания. */
+  gimmiCard.from('unit', request => {
+    const unit = wishUnit(request.description, quantityOf(request));
+    return !unit.declared && unit.label === UNKNOWN ? null : { label: unit.label, kind: wishKind(unit) };
+  });
   function decorate() {
     try {
       const rows = typeof requests !== 'undefined' ? requests : [],
         list = typeof offers !== 'undefined' ? offers : [];
-      for (const card of document.querySelectorAll('.wish-card[data-wish-id] .wish-budget')) {
-        const request = rows.find(r => r.id === card.closest('[data-wish-id]').dataset.wishId);
-        if (!request) continue;
-        const unit = wishUnit(request.description, quantityOf(request));
-        /* Чужое желание без единицы (старая запись): в ленте пометку не показываем — она нужна автору и внутри желания. */
-        if (!unit.declared && unit.label === UNKNOWN) {
-          card.querySelector(':scope > [data-unit-near-v122="wish"]')?.remove();
-          continue;
-        }
-        note(card, 'wish', unit.label, wishKind(unit));
-      }
       const modalNode = document.querySelector('.overlay.show #modal');
       if (modalNode) {
         const id = modalNode.querySelector('#requestOffers')?.dataset.requestId,

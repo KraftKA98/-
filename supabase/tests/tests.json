@@ -32,7 +32,8 @@
     "lazy_names_v164_test.mjs",
     "demand_v151_test.mjs",
     "infra_v151_test.mjs",
-    "market_v156_test.mjs"
+    "market_v156_test.mjs",
+    "card_module_v164_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -214,7 +215,8 @@
     "multi_reply_v125_browser.cjs",
     "upload_v127_browser.cjs",
     "meet_outcomes_v164_browser.cjs",
-    "docs_update_v164_browser.cjs"
+    "docs_update_v164_browser.cjs",
+    "card_module_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

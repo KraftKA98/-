@@ -13,7 +13,7 @@ function shareIconV45() {
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M6 10H4v11h16V10h-2"/></svg>';
 }
 function quickCardActionsV45(kind, id, saved) {
-  return `<div class="quick-card-actions-v45"><button class="card-icon-v45 ${saved ? 'is-saved' : ''}" data-favorite-kind-v45="${kind}" data-favorite-id-v45="${id}" aria-label="${saved ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${saved}" data-on-click="${kind === 'crowd' ? 'toggleCrowdFavoriteV45' : 'toggleFavoriteFromFeed'}('${id}')"><span aria-hidden="true">${saved ? '♥' : '♡'}</span></button><button class="card-icon-v45" aria-label="${kind === 'crowd' ? 'Поделиться группой' : 'Поделиться желанием'}" data-on-click="${kind === 'crowd' ? 'inviteCrowdV44' : 'shareWish'}('${id}')">${shareIconV45()}</button></div>`;
+  return `<div class="quick-card-actions-v45"><button class="card-icon-v45 ${saved ? 'is-saved' : ''}" data-favorite-kind-v45="${kind}" data-favorite-id-v45="${id}" aria-label="${saved ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${saved}" data-on-click="${kind === 'crowd' ? 'toggleCrowdFavoriteV45' : 'toggleFavoriteFromFeed'}('${id}')"><span aria-hidden="true">${saved ? '♥' : '♡'}</span><span class="favorite-symbol-v56 line-icon-v56" aria-hidden="true">${lineIconV56('heart')}</span></button><button class="card-icon-v45" aria-label="${kind === 'crowd' ? 'Поделиться группой' : 'Поделиться желанием'}" data-on-click="${kind === 'crowd' ? 'inviteCrowdV44' : 'shareWish'}('${id}')">${shareIconV45()}</button></div>`;
 }
 function paintCrowdFavoritesV45() {
   for (const b of document.querySelectorAll('[data-favorite-kind-v45="crowd"]')) {
