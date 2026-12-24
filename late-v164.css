@@ -1064,6 +1064,9 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 #modal.chat-modal :is(.dm-chat-person,.chat-thread-heading-v36){margin-block:4px}
 #modal.chat-modal .safe-v143{margin:4px 0;padding:6px 10px;max-height:25dvh;overflow:auto;flex-shrink:0}
 #modal.chat-modal :is(#chatMessages,#directMessages,.dm-messages){min-height:80px}
+/* Новый аудит, п. 424: «Нужно сделать» — два столбца, значок и текст: вторая строка стоит под первой буквой. */
+.attention-v53 article{padding-left:26px}
+.attention-v53 strong>.ui-icon{margin:0 calc(26px - 1.15em) 0 -26px}
 /* Новый аудит, п. 404: полоса «Нет интернета» в открытом окне — строкой в его заголовке, под «Назад» и «×». */
 .modalhead:has(>.connection-v57:not([hidden])){flex-wrap:wrap}
 .modalhead>.connection-v57{position:static;flex:1 0 100%;border-radius:var(--g-radius-md,14px)}

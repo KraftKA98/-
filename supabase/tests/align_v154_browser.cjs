@@ -97,9 +97,22 @@ async function scenario(browser, kind, tag, viewport, ids) {
     const i = b.querySelector('.action-icon')?.getBoundingClientRect(), r = b.getBoundingClientRect();
     const n = [...b.childNodes].find(x => x.nodeType === 3 && x.data.trim()), rg = document.createRange(); rg.selectNodeContents(n); const t = rg.getBoundingClientRect();
     const bar = [...document.querySelectorAll('#crowd .extra-sections-v40 > *')].filter(x => x.getClientRects().length).map(x => { const k = x.getBoundingClientRect(); return { t: x.innerText.trim(), top: Math.round(k.top), h: Math.round(k.height) }; });
-    return { h: Math.round(r.height), iconMid: i ? Math.round(i.top + i.height / 2) : null, textMid: Math.round(t.top + t.height / 2), iconRight: i ? Math.round(i.right) : null, textLeft: Math.round(t.left), bar };
+    return { h: Math.round(r.height), iconMid: i ? Math.round(i.top + i.height / 2) : null, textMid: Math.round(t.top + t.height / 2), iconRight: i ? Math.round(i.right) : null, textLeft: Math.round(t.left), bar, icons: [...b.querySelectorAll('svg')].filter(x => x.getClientRects().length).length, label: b.textContent.trim() };
   });
   check(`${T}: «Совместные покупки» — у «Обновить» значок слева от текста на одной линии, кнопка не выше 48 px`, !!ref && ref.iconMid !== null && Math.abs(ref.iconMid - ref.textMid) <= 3 && ref.iconRight <= ref.textLeft && ref.h <= 48, ref);
+  // Новый аудит, п. 424: у «Обновить» одна стрелка (раньше рядом стояли значок кнопки и значок вместо символа «↻»),
+  // а значок в заголовке окна не касается слова: отступ задаёт сам значок, около 0,4 размера текста.
+  check(`${T}: у «Обновить» один значок, символа «↻» в подписи нет`, !!ref && ref.icons === 1 && ref.label === 'Обновить' && ref.textLeft - ref.iconRight >= 5 && ref.textLeft - ref.iconRight <= 9, ref);
+  await page.evaluate(() => openNotificationsV36());
+  await page.waitForSelector('#overlay.show .modalhead h2 > .ui-icon', { timeout: 10000 }).catch(() => {});
+  const head = await page.evaluate(() => {
+    const h = document.querySelector('#modal .modalhead h2'), i = h?.querySelector(':scope > .ui-icon'), n = i && [...h.childNodes].find(x => x.nodeType === 3 && x.data.trim());
+    if (!n) return null;
+    const rg = document.createRange(); rg.setStart(n, n.data.search(/\S/)); rg.setEnd(n, n.data.search(/\S/) + 1);
+    return { text: h.textContent.trim(), gap: Math.round((rg.getBoundingClientRect().left - i.getBoundingClientRect().right) * 10) / 10, size: parseFloat(getComputedStyle(h).fontSize) };
+  });
+  check(`${T}: заголовок окна «Уведомления» — между значком и словом около 0,4 размера текста`, !!head && head.gap >= 5 && head.gap <= head.size * 0.4 + 1.5, head);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
   const barRows = ref ? rowsOf(ref.bar) : [];
   check(`${T}: полоса разделов — элементы в одном ряду одной высоты`, !!ref && ref.bar.length >= 2 && barRows.every(r => Math.max(...r.map(x => x.h)) - Math.min(...r.map(x => x.h)) <= 1), ref?.bar);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-crowd.png`) });
