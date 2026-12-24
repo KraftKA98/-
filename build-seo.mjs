@@ -14,6 +14,7 @@ import vm from 'node:vm';
    (данные application/ld+json не исполняются и политикой не блокируются). Встроенные стили разрешены: логотип и подписи PDF. */
 // 164.3.57 (аудит, п. 002): выбор тёмного экрана — общий с приложением и документами.
 const THEME_JS = 'theme-static-v164.js';
+const OPEN_JS = 'open-wish-v164.js'; // п. 275: открывает желание по ссылке без своей страницы
 const STATIC_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -145,7 +146,7 @@ for (const w of wishes) {
    страница open/: в превью нет ни названия, ни цены, ни города, а само желание открывает приложение. */
 files.set('wish/pages.json', JSON.stringify(wishes.map(w => w.id).sort()) + '\n');
 files.set('open/index.html', page({ path: 'open/', depth: 1, noindex: true, title: 'Желание на ГИММИ', description: 'Открой желание покупателя и предложи свой вариант и цену.', image: SITE + 'icon/og-wish.png',
-  body: `<h1>Открываем желание…</h1><p class="lead">Сейчас откроется ГИММИ. Если этого не произошло — нажми кнопку.</p><div class="actions"><a class="btn" id="openWish" href="../">Открыть в ГИММИ</a></div><script src="../open-wish-v164.js"></script>` }));
+  body: `<h1>Открываем желание…</h1><p class="lead">Сейчас откроется ГИММИ. Если этого не произошло — нажми кнопку.</p><div class="actions"><a class="btn" id="openWish" href="../">Открыть в ГИММИ</a></div><script src="../${OPEN_JS}"></script>` }));
 const guides = JSON.parse(readFileSync(join(ROOT,'guide-source.json'),'utf8'));
 const cards = guides.map(([id,title,summary])=>`<li><a href="./${id}/"><b>${esc(title)}</b><span>${esc(summary)}</span></a></li>`).join('');
 files.set('guide/index.html',page({path:'guide/',depth:1,title:'Справочник покупателя и продавца | ГИММИ',description:'Как опубликовать желание, сравнить ответы, оформить закупку и проверить условия сделки.',body:`<h1>Справочник ГИММИ</h1><ul class="list">${cards}</ul>`}));
