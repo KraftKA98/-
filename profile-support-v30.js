@@ -38,7 +38,7 @@ function fullProfileMenuV36(btn) {
       ['Магазины, каталог и ГИММИ API', 'openShopsHub()'],
       ['Импорт, витрина и команда', 'openBusinessHub()'],
       ['ГИММИ Network', 'openNetworkHub()'],
-      ['🏢 Проверка ИП / компании', 'openBusinessVerification()']
+      ['🏢 Проверка: компания, ИП, самозанятый', 'openBusinessVerification()']
     ]) +
     group('📊 Аналитика', [
       ['Карта, индекс спроса и прогноз', 'openDemandMap()'],

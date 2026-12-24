@@ -145,7 +145,7 @@
       if(!current(job))return;
       if(error)throw error;
       if(!blob||blob.size<1||blob.size>10485760)throw Error('invalid_file');
-      modulePromise ||= import('./stt/client-v135.js?v=137').catch(error=>{modulePromise=null;throw error;});
+      modulePromise ||= import('./stt/client-v135.js?v=164').catch(error=>{modulePromise=null;throw error;});
       const module=await modulePromise;if(!current(job))return;
       set(s,id,{phase:'pending',message:'Готовим запись…'});
       const samples=await module.decodeVoice(await blob.arrayBuffer());

@@ -124,6 +124,11 @@
       "where": "подключает сам продавец; секрет функции gimmi-integrations-v151", "env": ["GIMMI_INTEGRATIONS_KEY"],
       "docs": [ { "doc": "privacy", "item": "5 «Другие получатели»", "always": "МойСклад, amoCRM или Битрикс24", "on": "формулировка уже есть" } ]
     },
+    {
+      "key": "own_speech_model", "title": "Модель распознавания речи со своего хостинга", "state": "off",
+      "where": "config.js, speechModelBase", "file": "config.js", "off_pattern": "speechModelBase:\\s*''",
+      "docs": [ { "doc": "privacy", "item": "5 «Другие получатели»", "always": "Hugging Face", "on": "модель загружается с сервера Оператора; Hugging Face не участвует (п. 197 аудита)" } ]
+    },
     { "key": "image_transform", "title": "Уменьшенные обложки на стороне Supabase", "state": "off", "where": "config.js, imageTransform", "file": "config.js", "off_pattern": "imageTransform:\\s*false", "docs": [], "note": "новых данных и получателей нет" },
     { "key": "admin_mfa_required", "title": "Панель владельца — только со вторым фактором", "state": "off", "where": "gimmi_v156_private.flags", "db_flag": "admin_mfa_required", "docs": [], "note": "только для администраторов" },
     { "key": "seller_response_time", "title": "«Обычно отвечает за ~N ч»", "state": "on", "where": "gimmi_v156_private.flags", "db_flag": "seller_response_time", "docs": [], "note": "считается по данным самой площадки" },

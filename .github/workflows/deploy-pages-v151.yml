@@ -97,7 +97,7 @@ jobs:
           npm ci --ignore-scripts
           node build-seo.mjs
           # 164.3.37: папки может не быть (страницы желаний скрыты флагом --withhold-wishes) — добавляем только существующие и удалённые из git.
-          for path in wish category guide prodavcam biznesu sitemap.xml; do if [ -e "$path" ] || git ls-files --error-unmatch "$path" >/dev/null 2>&1; then git add -A -- "$path"; fi; done
+          for path in wish open category guide prodavcam biznesu sitemap.xml; do if [ -e "$path" ] || git ls-files --error-unmatch "$path" >/dev/null 2>&1; then git add -A -- "$path"; fi; done
       - name: Содержимое сайта по списку разрешённых файлов
         if: steps.guard.outputs.go == 'true'
         run: |

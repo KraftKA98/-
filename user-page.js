@@ -92,7 +92,8 @@ function trustLineV157(host, p) {
             .replace(/^\d+\s/, '')
         : '';
   const parts = [
-    p.seller_type === 'business' ? (p.business_verified ? 'Проверенная компания' : 'Компания') : 'Частное лицо',
+    { company: 'Проверенная компания', ip: 'Проверенный ИП', self: 'Проверенный самозанятый' }[p.seller_status] ||
+      (p.seller_type === 'business' ? 'Компания' : 'Частное лицо'),
     since ? 'на ГИММИ с ' + since : '',
     deals ? gimmiCore.plural(deals, 'сделка', 'сделки', 'сделок') : 'пока без сделок'
   ].filter(Boolean);

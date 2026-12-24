@@ -13,5 +13,9 @@ window.HOCHU_CONFIG = {
   // см. supabase/functions/gimi-sms-hook-v114/README.md. Пока false, кнопка «Получить код» неактивна.
   phoneAuth: false,
   // Уменьшенные обложки через Supabase Image Transformations (только платный тариф). На бесплатном — false.
-  imageTransform: false
+  imageTransform: false,
+  // Откуда скачивается модель распознавания речи (около 70 МБ). Пусто — с Hugging Face. Со своим хостингом — адрес папки,
+  // например 'https://гими.рф/models/' : файлы кладёт node scripts/speech-model-v164.mjs <папка>. После сборки (node build.mjs)
+  // адреса Hugging Face сами уходят из политики содержимого (аудит, п. 197).
+  speechModelBase: ''
 };

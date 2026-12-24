@@ -291,7 +291,7 @@ async function loadAdminAudit() {
       : '<div class="empty">История пока пуста</div>';
   } catch (err) {
     if (!accountCurrentV29(stamp) || !el.isConnected) return;
-    el.innerHTML = `<div class="notice">Не удалось прочитать журнал: ${esc(err.message)}. Сначала установи SQL v16.1.</div>`;
+    el.innerHTML = `<div class="notice">Не удалось прочитать журнал: ${esc(err.message)}. Обнови страницу.</div>`;
   }
 }
 

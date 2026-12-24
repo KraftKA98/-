@@ -70,6 +70,13 @@ const S = require('./stand.cjs'), pw = require('playwright');
     const limits = await p.evaluate(() => document.getElementById('adminLimitsV164').nextElementSibling.innerText);
     check('ограничение: пункт правил, срок и «Пора пересмотреть» через 90 дней', /раздел 5 «Отзывы»/.test(limits) && /Пора пересмотреть/.test(limits) && /Оставить в силе/.test(limits) && /Ограничения старше 90 дней\s*\n?\s*1 · ждёт/.test(await p.innerText('#adminInboxV158')), limits);
     await p.locator('#adminLimitsV164 + .card').scrollIntoViewIfNeeded(); await shot(p, 'mod-limits');
+    // 164.3.89: «Проверка фото» — отдельный файл, его загружает открытая панель модерации.
+    await p.waitForSelector('[data-photo-admin-tab-v147]', { timeout: 10000 }); await p.click('[data-photo-admin-tab-v147]');
+    const photos = await p.waitForFunction(() => /Проверка фото/.test(document.getElementById('adminPhotosV147')?.innerText || '') && document.getElementById('photoAdminFormV147'), null, { timeout: 10000 }).then(() => true, () => false);
+    check('раздел «Проверка фото» открывается, фильтр меняет список', photos && await (async () => {
+      const asked = p.waitForRequest(r => /gimi_photo_admin_v147/.test(r.url()) && /"level":"web"/.test(r.postData() || ''), { timeout: 5000 }).then(() => true, () => false);
+      await p.selectOption('#photoAdminLevelV147', 'web'); return asked;
+    })());
     const wide = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('без горизонтальной прокрутки на 390 px', wide <= 1, wide);
     check('ошибок страницы нет', !(st.errors || []).length, st.errors);

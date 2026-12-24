@@ -34,7 +34,8 @@
     "demand_v151_test.mjs",
     "infra_v151_test.mjs",
     "market_v156_test.mjs",
-    "card_module_v164_test.mjs"
+    "card_module_v164_test.mjs",
+    "own_hosting_v164_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -101,7 +102,8 @@
     "digest_v164_test.sql",
     "trust_steps_v164_test.sql",
     "avatars_private_v164_test.sql",
-    "meet_outcomes_v164_test.sql"
+    "meet_outcomes_v164_test.sql",
+    "seller_status_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -220,7 +222,10 @@
     "upload_v127_browser.cjs",
     "meet_outcomes_v164_browser.cjs",
     "docs_update_v164_browser.cjs",
-    "card_module_v164_browser.cjs"
+    "card_module_v164_browser.cjs",
+    "seller_status_v164_browser.cjs",
+    "share_link_v164_browser.cjs",
+    "speech_model_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

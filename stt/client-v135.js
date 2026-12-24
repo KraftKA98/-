@@ -1,3 +1,5 @@
+// 164.3.89 (аудит, п. 197): своя папка с моделью — speechModelBase в config.js; пусто — Hugging Face.
+const modelBase = () => { const base = globalThis.HOCHU_CONFIG?.speechModelBase; return base ? new URL(base.replace(/\/?$/, '/'), document.baseURI).href : ''; };
 export class LocalSpeechClient {
   constructor() { this.worker = null; this.active = null; this.serial = 0; this.idle = null; }
   stop(reason = 'cancelled') {
@@ -9,7 +11,7 @@ export class LocalSpeechClient {
     if (this.active) return Promise.reject(Error('busy'));
     clearTimeout(this.idle);
     if (!this.worker) {
-      this.worker = new Worker(new URL('./worker-v135.js?v=137', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./worker-v135.js?v=164', import.meta.url), { type: 'module' });
       this.worker.onmessage = ({ data }) => {
         const job = this.active;
         if (!job || data?.id !== job.id) return;
@@ -31,7 +33,7 @@ export class LocalSpeechClient {
       this.active = { id, resolve, reject, progress, timer: setTimeout(() => {
         this.stop('timeout');
       }, 10 * 60 * 1000) };
-      this.worker.postMessage({ type: 'transcribe', id, samples }, [samples.buffer]);
+      this.worker.postMessage({ type: 'transcribe', id, samples, base: modelBase() }, [samples.buffer]);
     });
   }
 }

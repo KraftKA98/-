@@ -4,6 +4,7 @@
 // только внутренние имена функций. Имена верхнего уровня (общие функции и переменные, которые зовут другие файлы и
 // обработчики onclick) не меняются, поэтому поведение остаётся прежним. Нужен один раз: npm install.
 //   node build.mjs --no-minify   — собрать без сжатия (для отладки: в браузере будет исходный текст)
+import { sitePolicy } from './scripts/csp-v164.mjs';
 import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const MINIFY = !process.argv.includes('--no-minify');
@@ -92,7 +93,7 @@ html = html.replace('<script src="./frame-guard-v133.js"></script>', () => '<scr
    GitHub Pages заголовков не задаёт, поэтому политика ставится тегом meta первым элементом head. frame-ancestors в meta не действует:
    от встраивания в чужие страницы защищает frame-guard. upgrade-insecure-requests не нужен: Pages отдаёт только HTTPS (HSTS),
    а на локальном стенде (http://localhost) он ломал бы загрузку файлов. */
-const csp = readFileSync('deploy/regru/csp.txt', 'utf8').split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#') && !/^(frame-ancestors|upgrade-insecure-requests)\b/.test(line)).join(' ');
+const csp = sitePolicy(readFileSync('deploy/regru/csp.txt', 'utf8'), readFileSync('config.js', 'utf8'));
 if (!/object-src 'none'/.test(csp) || !/connect-src /.test(csp) || /["<>]/.test(csp)) throw Error('Unexpected CSP in deploy/regru/csp.txt');
 if (!html.includes('<meta charset="utf-8">')) throw Error('CSP: no <meta charset> in index.src.html');
 html = html.replace('<meta charset="utf-8">', () => '<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + csp + '">');
@@ -162,7 +163,7 @@ if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0
   const account = ['close-v117.js', 'team-v120.js', 'summary-v122.js', 'help-v123.js', 'voice-v124.js',
     'updated-v124.js', 'upload-v127.js', 'transcript-local-v135.js', 'chat-v137.js', 'export-v144.js',
     'photo-auth-v147.js', 'safety-v151.js', 'insight-v151.js', 'live-v151.js', 'ops-v151.js', 'offer-sent-v157.js', 'chosen-v157.js',
-    'tasks-v164.js', 'notices-v157.js', 'seller-home-v157.js', 'chat-head-v157.js', 'badge-v157.js'];
+    'tasks-v164.js', 'notices-v157.js', 'seller-home-v157.js', 'chat-head-v157.js', 'badge-v157.js', 'seller-status-v164.js'];
   {
     const code = account.map(file => `/* ${file} */\n` + shrink('js', readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), file)).join('\n;\n') + '\n';
     const name = `lazy/account-v164-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;

@@ -27,8 +27,8 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     own: [ownPage153?.total, ownPage153?.more], matching: matchingRequests.map(m => m.id).sort(), requests: requests.map(r => JSON.stringify(Object.entries(r).sort())).sort() }));
   const count = (st, name) => st.log.filter(x => x === 'RPC ' + name).length;
   try {
-    const sql = fs.readdirSync(path.join(S.ROOT, 'supabase/migrations')).filter(f => f.endsWith('.sql')).sort()
-      .map(f => fs.readFileSync(path.join(S.ROOT, 'supabase/migrations', f), 'utf8')).filter(t => /function public\.gimmi_batch\(/i.test(t)).pop();
+    // Перечень — из самой базы: миграции правят функцию и частями, не только целиком.
+    const sql = S.admin("select pg_get_functiondef('public.gimmi_batch(jsonb)'::regprocedure)");
     const spec = JSON.parse(sql.split('$json$')[1]);
 
     /* ---------- главная: последний файл сценариев задержан, данные приходят раньше ---------- */
