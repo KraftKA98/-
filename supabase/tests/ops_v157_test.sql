@@ -40,6 +40,10 @@ do $$ declare o uuid; a uuid; u uuid; r uuid; n bigint; j jsonb; ok boolean; beg
   begin perform public.gimmi_ops_admin('state'); ok := false; exception when sqlstate '42501' then ok := true; end;
   if not ok then raise exception 'FAIL: обычный пользователь видит сводку'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  -- 164.3.88 (аудит, п. 192): удаление готово у всех правил, но сроки желаний и переписки ждут новой Политики.
+  begin perform public.gimmi_ops_admin('rule', '{"key":"requests_closed","enabled":true}'); ok := false; exception when others then ok := sqlerrm like 'Сначала новая редакция Политики%'; end;
+  if not ok then raise exception 'FAIL: срок хранения желаний включён до новой Политики'; end if;
+  update gimmi_ops_v151.retention_rules set deletes = false, needs_edition = false where key = 'requests_closed';
   begin perform public.gimmi_ops_admin('rule', '{"key":"requests_closed","enabled":true}'); ok := false; exception when sqlstate '22023' then ok := true; end;
   if not ok then raise exception 'FAIL: включено правило без удаления'; end if;
   perform public.gimmi_ops_admin('rule', '{"key":"notifications_read","enabled":true}');
