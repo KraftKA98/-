@@ -25,7 +25,7 @@ with sync_playwright() as p:
    headers['Content-Range']=f'bytes {start}-{end}/{len(data)}';route.fulfill(status=206,body=data[start:end+1],content_type='audio/mp4',headers=headers)
   else:route.fulfill(body=data,content_type='audio/mp4',headers=headers)
  page.route('**/stt/test-ru.mp4',recording)
- page.route('**/stt/client-v135.js?v=137',lambda r:r.fulfill(content_type='application/javascript',body='''
+ page.route('**/stt/client-v135.js?v=164',lambda r:r.fulfill(content_type='application/javascript',body='''
  export async function decodeVoice(){return new Float32Array(16000)}
  export class LocalSpeechClient {
   transcribe(s,progress){window.__recognitions=(window.__recognitions||0)+1;progress({phase:'model',fileLoaded:25,fileTotal:100});

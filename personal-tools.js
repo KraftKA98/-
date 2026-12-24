@@ -197,24 +197,6 @@ function findNearbyWishes(e) {
         .join('') || '<p class="empty">В этом радиусе подходящих желаний нет</p>';
   });
 }
-/* Гимми 140: ссылка ведёт на отдельную страницу желания (wish/<id>/, собирает build-seo.mjs) — у неё своё превью с названием, ценой и фото.
-   Пока страница нового желания не собрана, по этой же ссылке 404.html сразу открывает желание в приложении. */
-async function shareWish(id) {
-  const app = new URL(window.location.href);
-  app.search = '';
-  app.hash = '';
-  const link = new URL('wish/' + encodeURIComponent(id) + '/', app.origin + app.pathname.replace(/[^/]*$/, '')).href;
-  try {
-    if (navigator.share) await navigator.share({ title: 'Желание в ГИММИ', url: link });
-    else if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(link);
-      toast('Ссылка скопирована');
-    } else
-      gimmiCore.ask({ title: 'Ссылка на публичное желание', value: link, readonly: true, ok: 'Закрыть', cancel: null });
-  } catch (e) {
-    if (e.name !== 'AbortError') toast('Не удалось поделиться ссылкой');
-  }
-}
 setInterval(() => {
   if (!user || !db || document.visibilityState !== 'visible') return;
   socialRpc('heartbeat').catch(() => {});

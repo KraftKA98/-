@@ -3,30 +3,26 @@
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   /* ---------- Ссылка на желание ----------
-     Гимми 140: ведёт на отдельную страницу желания wish/<id>/ (собирает build-seo.mjs) — у неё своё превью в мессенджерах:
-     название, цена, город и фото. Кнопка на странице открывает желание в приложении. Пока страница нового желания
-     не собрана, по этому же адресу 404.html сразу открывает желание в приложении. */
-  function wishLink(id) {
-    return new URL('wish/' + encodeURIComponent(id) + '/', location.origin + location.pathname.replace(/[^/]*$/, ''))
-      .href;
+     Если автор разрешил показ и страница собрана (wish/pages.json, build-seo.mjs) — wish/<id>/: в мессенджере видны название,
+     цена и город. Иначе — open/?wish=<id> с нейтральным превью «Желание на ГИММИ» (аудит, п. 275). Прежние ссылки wish/<id>/
+     без страницы по-прежнему открывает 404.html. Список берётся при открытии желания, чтобы «Поделиться» не ждал сеть. */
+  const site = path => new URL(path, location.origin + location.pathname.replace(/[^/]*$/, '')).href;
+  let pages = null;
+  function wishPages() {
+    if (pages && Date.now() - pages.at < 300000) return pages.list;
+    const list = fetch(site('wish/pages.json'), { cache: 'no-cache', credentials: 'omit', signal: AbortSignal.timeout(2500) })
+      .then(r => (r.ok ? r.json() : Promise.reject(Error('wish/pages.json: ' + r.status))))
+      .then(ids => new Set(ids))
+      .catch(e => {
+        gimmiCore.report('wish-pages', 'launch-v65', e);
+        pages = null;
+        return new Set();
+      });
+    pages = { at: Date.now(), list };
+    return list;
   }
-  window.publicWishLink = wishLink;
-  shareWish = async function (id) {
-    const wish = requests.find(item => item.id === id);
-    if (!wish || wish.is_hidden || wish.status !== 'open' || !requestIsCurrent(wish))
-      return toast('Ссылка доступна только для открытого желания');
-    const link = wishLink(id);
-    const title = 'Желание в ГИММИ';
-    try {
-      if (navigator.share) await navigator.share({ title, url: link });
-      else if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(link);
-        toast('Ссылка скопирована');
-      } else gimmiCore.ask({ title: 'Ссылка на желание', value: link, readonly: true, ok: 'Закрыть', cancel: null });
-    } catch (error) {
-      if (error.name !== 'AbortError') toast('Не удалось поделиться ссылкой');
-    }
-  };
+  gimmiCore.hooks.on('request:shown', () => void wishPages());
+  window.publicWishLink = async id => site((await wishPages()).has(id) ? `wish/${id}/` : `open/?wish=${id}`);
   async function openLinkedWish() {
     const id = new URLSearchParams(location.search).get('wish');
     if (!id || !UUID.test(id)) return;
@@ -65,3 +61,19 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openLinkedWish);
   else openLinkedWish();
 })();
+
+async function shareWish(id) {
+  const wish = requests.find(item => item.id === id);
+  if (!wish || wish.is_hidden || wish.status !== 'open' || !requestIsCurrent(wish))
+    return toast('Ссылка доступна только для открытого желания');
+  const link = await window.publicWishLink(id);
+  try {
+    if (navigator.share) await navigator.share({ title: 'Желание в ГИММИ', url: link });
+    else if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(link);
+      toast('Ссылка скопирована');
+    } else gimmiCore.ask({ title: 'Ссылка на желание', value: link, readonly: true, ok: 'Закрыть', cancel: null });
+  } catch (error) {
+    if (error.name !== 'AbortError') toast('Не удалось поделиться ссылкой');
+  }
+}

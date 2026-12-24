@@ -24,7 +24,7 @@ with sync_playwright() as p:
  pg.goto(BASE,wait_until='load');pg.wait_for_timeout(1800)
  assert not any('/stt/' in r['name'] for r in pg.evaluate("performance.getEntriesByType('resource').map(r=>({name:r.name}))")),'Model loaded before consent'
  empty=pg.evaluate('''async()=>{
-  const {LocalSpeechClient}=await import('./stt/client-v135.js?v=137');const client=new LocalSpeechClient();
+  const {LocalSpeechClient}=await import('./stt/client-v135.js?v=164');const client=new LocalSpeechClient();
   const silence=await client.transcribe(new Float32Array(32000),()=>{});
   let state=812;const noise=new Float32Array(32000);for(let i=0;i<noise.length;i++){state=(1664525*state+1013904223)>>>0;noise[i]=(state/2**32-.5)*.4;}
   const hiss=await client.transcribe(noise,()=>{});client.stop();return{silence,hiss};
@@ -134,7 +134,7 @@ with sync_playwright() as p:
  warm.route('**/stt/test-ru.mp4',lambda r:r.fulfill(path=str(FIX/'test-ru.mp4'),content_type='audio/mp4'))
  warm.goto(BASE,wait_until='load')
  quiet=warm.evaluate('''async()=>{
-  const {decodeVoice,LocalSpeechClient}=await import('./stt/client-v135.js?v=137');
+  const {decodeVoice,LocalSpeechClient}=await import('./stt/client-v135.js?v=164');
   const samples=await decodeVoice(await(await fetch('./stt/test-ru.mp4')).arrayBuffer());for(let i=0;i<samples.length;i++)samples[i]*=.015;
   const client=new LocalSpeechClient();const text=await client.transcribe(samples,()=>{});client.stop();return text;
  }''')

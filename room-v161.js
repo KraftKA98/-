@@ -46,7 +46,9 @@
       .join(' ')
       .trim();
   };
-  const trustLine = o => [trustChip(o), trustOf(o)].filter(Boolean).join(' · ');
+  /* 164.3.89 (аудит, п. 159): кто продаёт — компания, ИП или частное лицо — видно уже в списке, до открытия карточки. */
+  const statusOf = o => (typeof sellerStatus164 === 'object' ? sellerStatus164.text(o.seller_id) : '');
+  const trustLine = o => [statusOf(o), trustChip(o), trustOf(o)].filter(Boolean).join(' · ');
   const initial = s =>
     (
       String(s)
@@ -160,6 +162,7 @@
             ]
           ]
         : []),
+      ['Кто продаёт', o => statusOf(o) || 'Не указано', null, 0],
       [
         'Доверие',
         o => trustOf(o),
@@ -365,7 +368,7 @@
     room.from = from || null;
     const i = all.indexOf(o);
     room.pane.innerHTML =
-      h`<div class="g-room-veil" data-action="room-close" aria-hidden="true"></div><section class="g-room-sheet" id="gRoomSheet" role="region" aria-labelledby="gRoomSheetTitle"><header class="g-room-ph"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-pt"><b id="gRoomSheetTitle" tabindex="-1">${nameOf(o, i)}</b><span>${trustOf(o)} · ${C.money(o.price)}</span></span><button type="button" class="g-room-x" data-action="room-close" aria-label="Закрыть продавца">×</button></header><div class="g-room-body"><div class="g-room-card"></div><section class="g-room-chat" aria-label="Переписка с продавцом"><h4 class="g-room-ch">Переписка</h4><div class="g-room-msgs" aria-live="polite"></div><form class="g-room-send" data-offer="${o.id}"><label class="sr-only" for="gRoomText">Сообщение продавцу</label><textarea id="gRoomText" name="body" rows="2" maxlength="2000" placeholder="Сообщение продавцу"></textarea><button type="submit" class="g-btn g-btn--secondary">Отправить</button></form><button type="button" class="mini-link g-room-all" data-action="room-chat" data-offer="${o.id}">Вся переписка, файлы и звонок →</button></section></div><footer class="g-room-foot">${h.raw(footMarkup(r, o))}</footer></section>`.toString();
+      h`<div class="g-room-veil" data-action="room-close" aria-hidden="true"></div><section class="g-room-sheet" id="gRoomSheet" role="region" aria-labelledby="gRoomSheetTitle"><header class="g-room-ph"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-pt"><b id="gRoomSheetTitle" tabindex="-1">${nameOf(o, i)}</b><span>${[statusOf(o), trustOf(o), C.money(o.price)].filter(Boolean).join(' · ')}</span></span><button type="button" class="g-room-x" data-action="room-close" aria-label="Закрыть продавца">×</button></header><div class="g-room-body"><div class="g-room-card"></div><section class="g-room-chat" aria-label="Переписка с продавцом"><h4 class="g-room-ch">Переписка</h4><div class="g-room-msgs" aria-live="polite"></div><form class="g-room-send" data-offer="${o.id}"><label class="sr-only" for="gRoomText">Сообщение продавцу</label><textarea id="gRoomText" name="body" rows="2" maxlength="2000" placeholder="Сообщение продавцу"></textarea><button type="submit" class="g-btn g-btn--secondary">Отправить</button></form><button type="button" class="mini-link g-room-all" data-action="room-chat" data-offer="${o.id}">Вся переписка, файлы и звонок →</button></section></div><footer class="g-room-foot">${h.raw(footMarkup(r, o))}</footer></section>`.toString();
     const card = host.querySelector(':scope > [data-offer-id="' + CSS.escape(id) + '"]');
     if (card) room.pane.querySelector('.g-room-card').append(card);
     box.classList.add('g-room-open');

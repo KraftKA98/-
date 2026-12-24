@@ -8,6 +8,8 @@ The existing voice_meta RPC and private Storage download check access before rec
 
 Recognition needs modern WebAssembly/module-worker/Web Audio support. On older or low-memory phones it can be slow or fail; the user can still play the voice. No microphone permission is needed for a transcript. This client option does not use the older unconfigured server adapter in supabase/functions/gimi-voice-text-v123 or its pending SQL migration.
 
+Own hosting (164.3.89, audit item 197): `node scripts/speech-model-v164.mjs <folder>` downloads the pinned files and writes SHA256SUMS; put the folder on your server, set `speechModelBase` in `config.js` and run `node build.mjs`. The worker then requests the model only from that address, and Hugging Face hosts leave the page CSP. Another origin must answer with `Access-Control-Allow-Origin`.
+
 The worker only permits GET/HEAD requests for local runtime assets and this pinned model. There is no external inference endpoint. Future hosting CSP needs wasm-unsafe-eval, worker-src self, and access to the public model host/redirects (see deploy/regru/csp.txt).
 
 Validation:

@@ -1,6 +1,6 @@
 import {cover} from './scripts/preview.mjs';
 // Гимми 140 — публичные страницы для поисковиков и превью в мессенджерах.
-//   node build-seo.mjs            — собрать wish/<id>/index.html, category/<имя>/index.html и sitemap.xml
+//   node build-seo.mjs            — собрать wish/<id>/index.html, wish/pages.json, open/index.html, category/<имя>/index.html и sitemap.xml
 //   node build-seo.mjs --check    — ничего не писать; код 1, если страницы устарели
 // Берутся только открытые, не скрытые и не истёкшие желания — те же, что видит любой посетитель в ленте
 // (публичный ключ из config.js, правила доступа базы те же). Телефоны, авторы и переписка на страницы не попадают.
@@ -141,6 +141,11 @@ for (const w of wishes) {
   const url=null;
   files.set(wishPath(w)+'cover.png',await cover({title:w.title,kind:w.corp?'ЗАКУПКА ДЛЯ КОМПАНИИ':'ЖЕЛАНИЕ ПОКУПАТЕЛЯ',price:Number(w.budget)>0?'до '+rub(w.budget):'Бюджет обсуждается',subtitle:w.city+' · '+w.category,url}));
 }
+/* 164.3.89 (аудит, п. 275): «Поделиться» берёт отсюда, у каких желаний есть своя страница с превью. Для остальных — нейтральная
+   страница open/: в превью нет ни названия, ни цены, ни города, а само желание открывает приложение. */
+files.set('wish/pages.json', JSON.stringify(wishes.map(w => w.id).sort()) + '\n');
+files.set('open/index.html', page({ path: 'open/', depth: 1, noindex: true, title: 'Желание на ГИММИ', description: 'Открой желание покупателя и предложи свой вариант и цену.', image: SITE + 'icon/og-wish.png',
+  body: `<h1>Открываем желание…</h1><p class="lead">Сейчас откроется ГИММИ. Если этого не произошло — нажми кнопку.</p><div class="actions"><a class="btn" id="openWish" href="../">Открыть в ГИММИ</a></div><script src="../open-wish-v164.js"></script>` }));
 const guides = JSON.parse(readFileSync(join(ROOT,'guide-source.json'),'utf8'));
 const cards = guides.map(([id,title,summary])=>`<li><a href="./${id}/"><b>${esc(title)}</b><span>${esc(summary)}</span></a></li>`).join('');
 files.set('guide/index.html',page({path:'guide/',depth:1,title:'Справочник покупателя и продавца | ГИММИ',description:'Как опубликовать желание, сравнить ответы, оформить закупку и проверить условия сделки.',body:`<h1>Справочник ГИММИ</h1><ul class="list">${cards}</ul>`}));

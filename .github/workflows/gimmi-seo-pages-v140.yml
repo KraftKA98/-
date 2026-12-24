@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           # 164.3.37: папки может не быть (страницы желаний скрыты флагом --withhold-wishes) — добавляем только существующие и удалённые из git.
-          for path in wish category guide prodavcam biznesu sitemap.xml seo-report.json; do if [ -e "$path" ] || git ls-files --error-unmatch "$path" >/dev/null 2>&1; then git add -A -- "$path"; fi; done
+          for path in wish open category guide prodavcam biznesu sitemap.xml seo-report.json; do if [ -e "$path" ] || git ls-files --error-unmatch "$path" >/dev/null 2>&1; then git add -A -- "$path"; fi; done
           if git diff --cached --quiet; then echo 'Изменений нет'; exit 0; fi
           git -c user.name='gimmi-pages' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Страницы желаний и категорий: обновление по расписанию'
           for attempt in 1 2 3; do

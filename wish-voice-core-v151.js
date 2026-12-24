@@ -471,7 +471,7 @@
         w.client?.stop();
         textMode();
       });
-      const mod = await import('./stt/client-v135.js?v=137');
+      const mod = await import('./stt/client-v135.js?v=164');
       if (w.cancelled) return;
       const samples = await mod.decodeVoice(await blob.arrayBuffer());
       w.client = new mod.LocalSpeechClient();

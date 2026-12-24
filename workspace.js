@@ -88,8 +88,9 @@ const workspace = (() => {
       if(box.childElementCount)return box.replaceChildren();
       try{
         await lazyScriptV138('qrcode-generator-1.4.4.js');
+        const link=await window.publicWishLink(id);
         if(!host.isConnected||!visible(r))return;
-        const qr=qrcode(0,'M');qr.addData(window.publicWishLink(id));qr.make();
+        const qr=qrcode(0,'M');qr.addData(link);qr.make();
         box.innerHTML=qr.createSvgTag({cellSize:4,margin:16,scalable:true});
       }catch{toast('Не удалось создать QR-код')}
     }
