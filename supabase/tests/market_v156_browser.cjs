@@ -204,7 +204,8 @@ async function control(browser, size, people, d) {
   check(tag, 'здоровье без горизонтальной прокрутки', await noScroll(p));
   await shot(p, `${size.key}-control-health`);
   await go('flags');
-  check(tag, 'переключатели: 11 функций с кнопками у владельца', await p.locator('#adminControlV156 [data-c156-act="flag"]').count() === 11);
+  // Шесть функций ждут новой редакции документов (moderate_items, seller_pro_sale, match_feed, match_meaning, messenger_notify, photo_draft): вместо кнопки — пояснение.
+  check(tag, 'переключатели: 9 функций с кнопками у владельца, 6 ждут новой редакции', await p.locator('#adminControlV156 [data-c156-act="flag"]').count() === 9 && (await text(p, '#adminControlV156')).split('Включить можно после новой редакции документов').length === 7);
   check(tag, 'защита входа команды: сводка и «Выйти на всех устройствах»', (await text(p, '#adminControlV156')).includes('Защита входа команды') && await p.locator('#adminControlV156 [data-c156-act="signout-all"]').count() === 1);
   const flagBtn = p.locator('#adminControlV156 [data-c156-act="flag"][data-id="buyer_badges"]');
   await flagBtn.click();

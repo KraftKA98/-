@@ -13,9 +13,11 @@ const PUBLIC = {
   'gimi-password-range-v138': 'проверка пароля по префиксу хеша (k-анонимность), данных пользователя нет',
   'hochu-share-v27': 'публичная страница-превью желания для соцсетей',
   'gimmi-backup-v151': 'заглушка: всегда отвечает 410 и ничего не делает',
+  'gimmi-match': 'вызывает только база: пропуск в заголовке x-gimmi-token сверяет gimmi_match_pending',
+  'gimmi-telegram': 'вызывают база и Telegram: пропуск и секрет сверяет gimmi_messenger_hook',
   'gimi-sms-hook-v114': 'хук отправки SMS: вызывает Supabase Auth с подписью',
 };
-const NOT_DEPLOYED = new Set(['gimi-sms-hook-v114', 'gimi-voice-text-v123']);
+const NOT_DEPLOYED = new Set(['gimi-sms-hook-v114', 'gimi-voice-text-v123', 'gimmi-match', 'gimmi-telegram', 'gimmi-photo-draft']);
 let passed = 0, failed = 0;
 const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok || !detail ? '' : ' — ' + detail)); };
 

@@ -2,7 +2,7 @@
  "comment": "Создаётся build.mjs: файлы разделов трёх последних версий.",
  "versions": [
   {
-   "version": "164.3.89",
+   "version": "164.3.90",
    "files": [
     "lazy/account-v153-0ec5e67733.js",
     "lazy/admin-tools-v138-a69867a787.js",
@@ -13,19 +13,22 @@
     "lazy/car-model-data-cad903b22c.js",
     "lazy/catalog-feed-v152-dced51d9c4.js",
     "lazy/cities-data-8f0636920c.js",
-    "lazy/control-v156-d9474bcce3.js",
+    "lazy/control-v156-cb5b1c7369.js",
     "lazy/corp-screens-v164-5b137d5648.js",
     "lazy/demand-page-v151-d2464851ad.js",
     "lazy/docs-v164-d79900264f.js",
     "lazy/ideas-v126-bcac6c8455.js",
     "lazy/lots-v153-927cbd9ec1.js",
     "lazy/market-v156-51f1c23fc9.js",
+    "lazy/match-feed-v164-c124fc8f6c.js",
     "lazy/meet-v101-d1600e1781.js",
+    "lazy/messenger-v164-4b9eae070c.js",
     "lazy/moderation-v164-28892ac4a0.js",
     "lazy/multireply-v125-f364ca72d5.js",
     "lazy/ops-admin-v151-f02bbb5c4d.js",
     "lazy/phone-model-data-969a1bfb8b.js",
     "lazy/photo-auth-admin-v164-175431c901.js",
+    "lazy/photo-draft-v164-03852c411d.js",
     "lazy/point-v164-7f6e4e5654.js",
     "lazy/publish-frame-v164-f61fc509c4.js",
     "lazy/qrcode-generator-1.4.4-8a2a7d05ec.js",
@@ -47,7 +50,7 @@
     "lazy/team-screens-v164-b03db8553f.js",
     "lazy/voice-parse-v151-9bffb6cf00.js",
     "lazy/wish-voice-core-v151-ccf65a37db.js",
-    "lazy/account-v164-68a30fec48.js"
+    "lazy/account-v164-dc31d18431.js"
    ]
   },
   {

@@ -104,6 +104,7 @@ function renderRequestPhotoDraft() {
           )
           .join('');
   gimmiDrafts.save('wish');
+  gimmiCore.hooks.run('wish:photos', { host, state });
   queueRequestPhotos();
   if (typeof updateWishGuidanceV32 === 'function') updateWishGuidanceV32();
 }
