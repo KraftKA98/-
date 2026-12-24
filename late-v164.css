@@ -1198,12 +1198,18 @@ body:has(>.pwa-install) #profileContent>.profile-help-v154{margin-bottom:80px}
 
 /* ===== fixes-late-v158 ===== */
 /* ГИММИ 158 — поздние стили выпусков 158 (не задерживают первую отрисовку). */
-/* AUDIT-133: окно gimmiCore.ask вместо системных окон ввода и подтверждения. */
-dialog.ask-v158{border:0;border-radius:var(--g-radius-lg,20px);padding:20px;width:min(420px,92vw);background:var(--card,var(--g-surface));color:inherit;box-shadow:0 18px 48px rgba(31,61,45,.22)}
-dialog.ask-v158::backdrop{background:rgba(20,32,25,.42)}
-dialog.ask-v158 h3{margin:0 0 8px}
-dialog.ask-v158 input,dialog.ask-v158 textarea{width:100%;box-sizing:border-box;margin:8px 0 14px}
-.ask-actions-v158{display:flex;flex-direction:row-reverse;gap:10px;flex-wrap:wrap}
+/* AUDIT-133: окно gimmiCore.ask вместо системных окон ввода и подтверждения.
+   Новый аудит, п. 441: своё имя g-ask. На компьютере окно по центру, на телефоне — внизу, кнопки во всю ширину;
+   пока открыта клавиатура, окно стоит над ней (--viewport-height-v54 пишет chat-comfort-v54.js). */
+.g-ask{border:0;border-radius:var(--g-radius-lg,20px);padding:20px;width:min(420px,92vw);background:var(--card,var(--g-surface));color:inherit;box-shadow:0 18px 48px rgba(31,61,45,.22)}
+.g-ask::backdrop{background:rgba(20,32,25,.42)}
+.g-ask h3{margin:0 0 8px}
+.g-ask .field{margin:8px 0 14px}
+.g-ask-actions{display:flex;flex-direction:row-reverse;gap:10px;flex-wrap:wrap}
+@media (max-width:600px){
+ .g-ask{box-sizing:border-box;width:100%;max-width:none;margin:auto 0 calc(100dvh - var(--viewport-height-v54,100dvh) - var(--viewport-top-v54,0px));padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));border-radius:var(--g-radius-lg,20px) var(--g-radius-lg,20px) 0 0}
+ .g-ask-actions{flex-direction:column}
+}
 
 /* ===== stage-v95 ===== */
 /* Гимми 95 — живая сцена на главной: настоящие желания вместо примера. */
