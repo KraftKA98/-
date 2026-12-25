@@ -1241,8 +1241,9 @@ body:has(>.pwa-install) #profileContent>.profile-help-v154{margin-bottom:80px}
 .respond149>.g-icon-btn{flex:none}
 /* Новый аудит, п. 407: лист фильтров каталога — строки «название · значение», всё на одном экране телефона; над лентой — метки включённых условий */
 .frow-v164{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--g-line);font-weight:600}
-/* подсказки города — поверх следующих строк: список не сдвигает лист, и нажатие по строке ниже не промахивается */
-.frow-v164 .directory-options{position:absolute;left:0;right:0;top:100%}
+/* Новый аудит, п. 497: галочка в поле города, марки, модели — введено точное название из справочника. */
+.directory-picker[data-settled]::after{content:"";position:absolute;right:18px;top:16px;width:6px;height:12px;border:solid var(--g-green);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.directory-picker[data-settled]>.field{padding-right:40px}
 details.frow-v164{display:block}
 details.frow-v164>summary{display:flex;align-items:center;gap:10px;min-height:56px;cursor:pointer;list-style:none}
 details.frow-v164>summary::-webkit-details-marker{display:none}

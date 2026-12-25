@@ -201,6 +201,7 @@
     "b11_v157_browser.cjs",
     "reports_v158_browser.cjs",
     "seller_start_v158_browser.cjs",
+    "seller_desk_v164_browser.cjs",
     "card_requests_v158_browser.cjs",
     "ask_v158_browser.cjs",
     "design_v158_browser.cjs",
