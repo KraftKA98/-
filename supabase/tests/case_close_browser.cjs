@@ -70,15 +70,15 @@ function deal(buyer, seller, title) {
 
     /* Договорённость не выполнена: продавец открывает спор снова, потом отзывает его. */
     await sp.click('.overlay.show [data-action="case-reopen"]');
-    await sp.waitForSelector('dialog.ask-v158 textarea');
-    await sp.fill('dialog.ask-v158 textarea', 'Покупатель так и не подтвердил получение');
-    await sp.click('dialog.ask-v158 button[value="ok"]');
+    await sp.waitForSelector('dialog.g-ask textarea');
+    await sp.fill('dialog.g-ask textarea', 'Покупатель так и не подтвердил получение');
+    await sp.click('dialog.g-ask button[value="ok"]');
     check('продавец: спор открыт снова, есть «Отозвать спор»', await until(sp, () => [...document.querySelectorAll('.overlay.show [data-case-close] button')].some(b => b.textContent.trim() === 'Отозвать спор')), await panel(sp));
     await sp.click('.overlay.show [data-action="case-withdraw"]');
-    await sp.waitForSelector('dialog.ask-v158 textarea');
+    await sp.waitForSelector('dialog.g-ask textarea');
     await shot(sp, 'case-withdraw-ask-desktop');
-    await sp.fill('dialog.ask-v158 textarea', 'Разобрались по телефону');
-    await sp.click('dialog.ask-v158 button[value="ok"]');
+    await sp.fill('dialog.g-ask textarea', 'Разобрались по телефону');
+    await sp.click('dialog.g-ask button[value="ok"]');
     check('продавец: спор отозван', await until(sp, () => /Спор отозван тем, кто его открыл/.test(document.querySelector('.overlay.show #growthPanel')?.innerText || '')), await panel(sp));
     check('продавец: заголовок — «Спор отозван», а не «Претензия рассмотрена»', await until(sp, () => document.querySelector('.overlay.show #growthPanel article.card b')?.textContent === 'Спор отозван'), await panel(sp));
     await shot(sp, 'case-withdrawn-desktop');
