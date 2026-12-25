@@ -5,7 +5,7 @@
   'use strict';
   const P = {};
   gimmiCore.hooks.run('push:api', P);
-  const { call, current, subscribe, bind, mark, keep, me, owner, ios, standalone, supported } = P;
+  const { call, current, subscribe, bind, mark, keep, me, owner, repaint, ios, standalone, supported } = P;
   const report = e => gimmiCore.report('push-ui', 'push-ui-v164', e);
 
   /* ГИММИ 164 (аудит, п. 265): тихие часы считаются по часовому поясу устройства. */
@@ -141,6 +141,7 @@
     } finally {
       button.disabled = false;
       renderRow();
+      repaint();
     }
   });
   gimmiCore.actions.on('push-pref', box => {
@@ -205,8 +206,21 @@
       } catch (error) {
         toast('Не получилось: ' + String(error?.message || error));
       }
+      repaint();
     }
     bar?.remove();
   });
-  gimmiCore.hooks.on('push:ui', ({ name }) => (name === 'row' ? renderRow() : name === 'offer' ? offer() : null));
+  /* п. 610: кнопка «Включить уведомления» рядом с текстом о напоминаниях. */
+  async function quick() {
+    try {
+      await enable();
+      toast('Уведомления включены');
+    } catch (error) {
+      toast('Не получилось: ' + String(error?.message || error));
+    }
+    repaint();
+    if (document.getElementById('pushRowV67')?.closest('details')?.open) renderRow();
+  }
+
+  gimmiCore.hooks.on('push:ui', ({ name }) => (name === 'row' ? renderRow() : name === 'offer' ? offer() : name === 'enable' ? quick() : null));
 })();

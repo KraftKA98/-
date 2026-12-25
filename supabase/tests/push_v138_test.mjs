@@ -148,3 +148,29 @@ console.log('PASS push UUID, new tab, existing app tab, invalid target');
   assert.equal(sentAny,false);
   console.log('PASS функция отправки: предел ожидания, отчёт по устройствам, устаревший адрес, прежняя база');
 }
+
+/* ── Новый аудит, п. 610: сайт не пишет, что уведомлений на телефон нет; рядом с новым текстом — кнопка «Включить» ── */
+{
+  const { readdirSync }=await import('node:fs');
+  const root=new URL('../../',import.meta.url);
+  const BUILT=/^(?:bundle-|sw\.js$|index\.html$|design\.html$|brand\.html$)/;
+  const files=readdirSync(root).filter(f=>(/\.js$/.test(f)||/\.src\.html$/.test(f))&&!BUILT.test(f));
+  const OLD=[/push не подключ[её]н/i,/без SMS и push/i,/для системных push/i,/понадобится отдельное подключение/i,/после настройки GitHub Actions/i,/Время запуска не гарантировано/i];
+  const bad=[];
+  for(const f of files){
+    const text=readFileSync(new URL(f,root),'utf8');
+    for(const re of OLD)if(re.test(text))bad.push(f+': '+re.source);
+  }
+  assert.deepEqual(bad,[],'старые слова об уведомлениях вернулись');
+  const HINT='<gimmi-push-hint></gimmi-push-hint>';
+  const PLACES=[['deal-schedule-v32.js','Напомним за сутки до срока и после него'],['seller-screens-v153.js','Сообщим в колокольчике и на телефоне'],
+    ['outcomes-v33.js','сообщим в колокольчике и на телефоне'],['index.src.html','О новых желаниях сообщим в колокольчике и на телефоне'],['index.src.html','Новые желания проверяем каждые 15 минут']];
+  for(const [f,phrase] of PLACES){
+    const text=readFileSync(new URL(f,root),'utf8'), i=text.indexOf(phrase);
+    assert.ok(i>=0,f+': нет текста «'+phrase+'»');
+    const j=text.indexOf(HINT,i);
+    assert.ok(j>i&&j-i<200,f+': рядом с «'+phrase+'» нет кнопки-подсказки');
+  }
+  assert.ok(/customElements\.define\(\s*'gimmi-push-hint'/.test(readFileSync(new URL('push-v67.js',root),'utf8')),'подсказку рисует push-v67.js');
+  console.log('PASS тексты об уведомлениях: старых слов нет, у пяти мест есть кнопка-подсказка');
+}

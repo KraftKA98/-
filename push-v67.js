@@ -127,13 +127,44 @@
   /* Выход без кнопки (сессию отозвали, удалён аккаунт, вышли в другой вкладке) — то же самое, но уже без входа. */
   document.addEventListener('gimmi:account', event =>
     setTimeout(() => {
-      if (event.detail?.signedIn) return void check();
+      if (event.detail?.signedIn) return void check().then(repaint);
+      repaint();
       const fresh = Date.now() - left < 15000;
       left = 0;
       if (!fresh) void release();
     }, 0)
   );
   void check();
+
+  /* п. 610: рядом со словами «сообщим на телефоне» — кнопка «Включить», если на этом устройстве уведомления
+     выключены. Только там, где браузер умеет уведомления (на iPhone — после установки на экран «Домой»). */
+  const hints = new Set();
+  const here = async () => {
+    try {
+      return await current();
+    } catch {
+      return null; /* служебный сценарий не готов — считаем, что подписки нет */
+    }
+  };
+  const hint = async el => {
+    const who = me();
+    const off = !!who && supported && Notification.permission !== 'denied' && !(owner() === who && (await here()));
+    if (el.isConnected)
+      el.innerHTML = off ? '<button type="button" class="mini-link" data-action="push-enable">Включить уведомления</button>' : '';
+  };
+  const repaint = () => hints.forEach(hint);
+  window.customElements.define(
+    'gimmi-push-hint',
+    class extends HTMLElement {
+      connectedCallback() {
+        hints.add(this);
+        hint(this);
+      }
+      disconnectedCallback() {
+        hints.delete(this);
+      }
+    }
+  );
 
   /* Окно настроек и остальное — по требованию. */
   const ui = (name, ctx) =>
@@ -142,10 +173,14 @@
       .then(() => gimmiCore.hooks.runAsync('push:ui', { name, ...ctx }))
       .catch(report);
   gimmiCore.hooks.on('push:api', box =>
-    Object.assign(box, { call, current, subscribe, bind, mark, keep, me, owner, ios, standalone, supported })
+    Object.assign(box, { call, current, subscribe, bind, mark, keep, me, owner, repaint, ios, standalone, supported })
   );
   /* После публикации желания один раз предлагаем включить уведомления: в этот момент понятно, зачем они. */
   window.gimiPushOfferV67 = () => ui('offer');
+  gimmiCore.actions.on('push-enable', el => {
+    el.disabled = true;
+    ui('enable');
+  });
 
   /* Строка управления — внизу окна «Уведомления», в свёрнутом блоке (AUDIT-084). Рисуется, когда блок раскрыли. */
   gimmiCore.hooks.on('notices:opened', () => {

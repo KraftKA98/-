@@ -46,7 +46,7 @@ const login = (page, who) => page.evaluate(async email => {
   await refreshAll();
 }, who.email);
 const rowText = page => page.evaluate(() => document.querySelector('#pushRowV67')?.innerText || '');
-const eventually = async (fn, ms = 6000) => { for (let t = 0; t < ms; t += 200) { if (fn()) return true; await new Promise(r => setTimeout(r, 200)); } return fn(); };
+const eventually = async (fn, ms = 6000) => { for (let t = 0; t < ms; t += 200) { if (await fn()) return true; await new Promise(r => setTimeout(r, 200)); } return !!(await fn()); };
 const calls = (st, name) => st.log.filter(x => x === 'RPC ' + name).length;
 
 (async () => {
@@ -212,6 +212,53 @@ const calls = (st, name) => st.log.filter(x => x === 'RPC ' + name).length;
     check('530: CONTROL → «Здоровье» показывает отправленные и потерянные за сутки', new RegExp(`Отправлено:\\s*${want[0]}\\b[\\s\\S]*потеряно:\\s*${want[1]}\\b`).test(text) && Number(want[0]) >= 1 && Number(want[1]) >= 1, [text, want]);
     await shot(h, 'push-health');
     await H.ctx.close();
+
+    // ── п. 610: новый текст и кнопка «Включить уведомления» рядом с ним ──
+    const OLD = /не подключён|отдельное подключение|GitHub Actions|без SMS и push|не гарантировано/;
+    const seller = S.addUser('ps' + n);
+    const hintOf = (page, root) => page.evaluate(sel => { const el = document.querySelector(sel + ' gimmi-push-hint'); return el ? el.innerText.trim() : null; }, root);
+    for (const width of [390, 1280]) for (const scheme of ['light', 'dark']) {
+      const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: seller, desktop: width > 600, context: width > 600 ? { viewport: { width, height: 900 }, colorScheme: scheme } : { colorScheme: scheme } });
+      await st.ctx.addInitScript(fakePush);
+      const page = await st.open('');
+      await until(page, () => !!user && !!profile);
+      await page.evaluate(() => navigate('matches'));
+      const lead = await page.evaluate(() => document.querySelector('#matches .row.between + p, #matches > p')?.innerText || document.querySelector('#matches')?.innerText.slice(0, 600) || '');
+      check(`610 · ${width} · ${scheme}: кабинет продавца — «сообщим в колокольчике и на телефоне», старых слов нет`, /О новых желаниях сообщим в колокольчике и на телефоне/.test(lead) && !OLD.test(lead), lead.slice(0, 300));
+      check(`610 · ${width} · ${scheme}: уведомления выключены — рядом кнопка «Включить уведомления»`, await until(page, () => /^Включить уведомления$/.test(document.querySelector('#matches gimmi-push-hint')?.innerText.trim() || '')), await hintOf(page, '#matches'));
+      const box = await page.evaluate(() => { const b = document.querySelector('#matches gimmi-push-hint button'); if (!b) return null; const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { right: Math.round(r.right), w: innerWidth, h: Math.round(r.height), font: cs.fontSize }; });
+      check(`610 · ${width} · ${scheme}: кнопка помещается в экран, шрифт из шкалы`, !!box && box.right <= box.w && ['13px', '14px', '16px'].includes(box.font), box);
+      await page.evaluate(() => document.querySelector('#matches gimmi-push-hint')?.scrollIntoView({ block: 'center' }));
+      await shot(page, `push-hint-${width}-${scheme}`);
+      if (width === 390 && scheme === 'light') {
+        // окно PRO-оповещений
+        await page.evaluate(() => openProSmartAlertsV192());
+        await until(page, () => /Новые желания проверяем каждые 15 минут/.test(document.getElementById('modal')?.innerText || ''));
+        const pro = await page.evaluate(() => document.getElementById('modal')?.innerText || '');
+        check('610: PRO-оповещения — «Новые желания проверяем каждые 15 минут», старых слов нет, кнопка есть', /Новые желания проверяем каждые 15 минут/.test(pro) && !OLD.test(pro) && /Включить уведомления/.test(pro), pro.slice(0, 400));
+        await shot(page, 'push-hint-pro');
+        await page.evaluate(() => closeModal());
+        // согласие: кнопка пропадает везде
+        await page.click('#matches gimmi-push-hint button');
+        check('610: после согласия — «Уведомления включены», кнопка пропала', await until(page, () => /Уведомления включены/.test(document.getElementById('toast')?.textContent || '') && document.querySelector('#matches gimmi-push-hint')?.innerText.trim() === ''), await hintOf(page, '#matches'));
+        check('610: устройство записано за человеком', await eventually(() => one(`select count(*) from gimi_private.push_subscriptions_v67 where user_id = ${q(seller.id)}`) === '1'));
+        await page.reload();
+        await until(page, () => !!user && !!profile);
+        await page.evaluate(() => navigate('matches'));
+        check('610: после перезагрузки кнопки нет — уведомления включены', await until(page, () => !!document.querySelector('#matches gimmi-push-hint')) && await eventually(async () => (await hintOf(page, '#matches')) === '', 3000), await hintOf(page, '#matches'));
+        S.admin(`delete from gimi_private.push_subscriptions_v67 where user_id = ${q(seller.id)}`);
+      }
+      check(`610 · ${width} · ${scheme}: ошибок страницы нет`, st.pageErrors.length === 0, st.pageErrors.slice(0, 3));
+      await st.ctx.close();
+    }
+    // браузер без уведомлений сайта (например, iPhone до установки на экран «Домой»): кнопки нет, текст есть
+    const U = await S.openBrowser(browser, { origin: ORIGIN, startAs: seller });
+    await U.ctx.addInitScript(() => { try { delete window.PushManager; Object.defineProperty(window, 'PushManager', { value: undefined, configurable: true }); delete window.PushManager; } catch { /* ignore: стенд */ } });
+    const u = await U.open('');
+    await until(u, () => !!user && !!profile);
+    await u.evaluate(() => navigate('matches'));
+    check('610: браузер не умеет уведомления — кнопки нет', await u.evaluate(() => !('PushManager' in window)) && (await hintOf(u, '#matches')) === '', await hintOf(u, '#matches'));
+    await U.ctx.close();
   } finally { await browser.close(); server.close(); }
   console.log(`push_phone_v164_browser: пройдено ${passed}, не пройдено ${failed}`);
   process.exit(failed ? 1 : 0);
