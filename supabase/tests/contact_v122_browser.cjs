@@ -535,13 +535,22 @@ async function access(browser) {
 
   console.log('  — вёрстка: низкий экран, поле сообщения, список сохранённых продавцов');
   await view(b, 'openChat', A.offer); await S.settle(b, 1800, 500);
+  const size = b.viewportSize(), shown = () => b.evaluate(k => [...document.querySelectorAll('.overlay.show .modal [data-contact-v122^="' + k + '"]')].some(e => e.getClientRects().length), key);
+  /* Новый аудит, п. 438: пока клавиатура открыта (курсор в поле, экран стал заметно ниже), строка с кнопкой «Связаться»
+     убрана — над перепиской остаются имя и товар. Клавиатура закрылась — кнопка на прежнем месте. */
+  const before = await shown();
   await b.locator(`${M} .chat-composer textarea`).focus();
-  const size = b.viewportSize();
   await b.setViewportSize({ width: size.width, height: 300 }); await S.settle(b, 1500, 100); /* как при открытой экранной клавиатуре */
+  const typing = await shown();
+  await b.setViewportSize(size); await S.settle(b, 1500, 100);
+  check('чат: с открытой клавиатурой «Связаться» не занимает место, без клавиатуры — на месте', before && !typing && await shown(), { before, typing });
+  /* Низкий экран без клавиатуры (телефон на боку, курсор не в поле): кнопка видна, меню открывается и помещается. */
+  await b.evaluate(() => document.activeElement?.blur?.());
+  await b.setViewportSize({ width: size.width, height: 300 }); await S.settle(b, 1500, 100);
   await openMenu(b, key);
   const low = await fits(b);
-  check('при малой высоте экрана (как с клавиатурой) меню целиком в видимой области и прокручивается внутри', fitOk(low) && await b.evaluate(() => { const p = document.querySelector('.contact-pop-v122'); return p.scrollHeight <= p.clientHeight + 1 || getComputedStyle(p).overflowY === 'auto'; }), low);
-  check('фокус ушёл из поля сообщения в меню — клавиатура не перекрывает пункты', await b.evaluate(() => !document.activeElement?.matches('textarea') && !!document.activeElement?.closest('.contact-pop-v122')));
+  check('при малой высоте экрана меню целиком в видимой области и прокручивается внутри', fitOk(low) && await b.evaluate(() => { const p = document.querySelector('.contact-pop-v122'); return p.scrollHeight <= p.clientHeight + 1 || getComputedStyle(p).overflowY === 'auto'; }), low);
+  check('фокус — в меню, а не в поле сообщения', await b.evaluate(() => !document.activeElement?.matches('textarea') && !!document.activeElement?.closest('.contact-pop-v122')));
   await shot(b, '17-low-height');
   await closeMenu(b);
   await b.setViewportSize(size); await S.settle(b, 1500, 100);
