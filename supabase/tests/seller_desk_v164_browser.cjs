@@ -169,6 +169,45 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
       check('499: ошибок страницы нет', !st.pageErrors.length, st.pageErrors);
       await st.close?.();
     }
+
+    /* ── 496: гость видит спрос до регистрации ── */
+    if (part('496')) {
+      clean();
+      wish('Диван угловой', 'Диваны и кресла', 'Пермь', 40000); wish('Шкаф-купе', 'Мебель', 'Пермь', 25500); wish('Уборка квартиры', 'Уборка', 'Пермь', 3200); wish('Кресло-качалка', 'Мебель', 'Омск', 9000);
+      for (const w of (process.env.W || "390,320,1280").split(",").map(Number)) {
+        const guest = S.addUser('g496' + w + Date.now() % 1e6, 'Гость');
+        admin(`update public.profiles set city='' where id=${q(guest.id)}`);
+        const st = await S.openBrowser(browser, { origin: ORIGIN, desktop: w > 700, context: w > 700 ? { viewport: { width: w, height: 800 } } : { ...phone, viewport: { width: w, height: w === 320 ? 640 : 844 } } }), page = await st.open('');
+        await page.waitForFunction(() => typeof navigate === 'function' && typeof openOffer === 'function'); await page.evaluate(() => navigate('sellers'));
+        await page.click('[data-s-start-v100]');
+        check(`496, ${w}: «Выбрать категории» открывает разделы, а не вход`, await until(page, () => /2 желания|4 желания/.test(document.querySelector('[data-seller-start-v158]')?.textContent || '') && !document.querySelector('#modal form.auth-form-v65')), await page.evaluate(() => document.getElementById('modal').textContent.slice(0, 300)));
+        await page.fill('[data-seller-start-v158] [name=city]', 'Пермь'); await page.locator('[data-seller-start-v158] [name=city]').blur();
+        check(`496, ${w}: сводка считает по городу`, await until(page, () => /3 желания на 68\s700\s₽ ждут цены/.test(document.querySelector('[data-seller-start-sum]').textContent)), await page.evaluate(() => document.querySelector('[data-seller-start-sum]').textContent));
+        const tiles = await page.evaluate(() => [...document.querySelectorAll('.seller-tile-v164')].map(x => ({ t: x.textContent.replace(/\s+/g, ' ').trim(), svg: x.querySelector('svg')?.innerHTML })));
+        check(`496, ${w}: первыми разделы, где желаний больше; у каждого свой значок`, tiles.length === 24 && /Мебель ?2 желания/.test(tiles[0].t) && /Услуги ?1 желание/.test(tiles[1].t) && /пока нет/.test(tiles[2].t) && tiles.every(x => x.svg) && new Set(tiles.map(x => x.svg)).size >= 21, { n: tiles.length, first: tiles.slice(0, 3).map(x => x.t), icons: new Set(tiles.map(x => x.svg)).size });
+        const bar = await page.evaluate(() => { const b = document.querySelector('.seller-bar-v164 [type=submit]').getBoundingClientRect(); return { bottom: Math.round(b.bottom), h: innerHeight, x: document.documentElement.scrollWidth <= innerWidth + 1 && document.getElementById('modal').scrollWidth <= document.getElementById('modal').clientWidth + 1 }; });
+        check(`496, ${w}: «Показать желания» видна без прокрутки, экран не шире окна`, bar.bottom <= bar.h && bar.x, bar);
+        await shot(page, `496-${w}`);
+        await page.locator('.seller-tile-v164', { hasText: 'Мебель' }).click();
+        check(`496, ${w}: сводка меняется с выбором`, await until(page, () => /2 желания на 65\s500\s₽ ждут цены/.test(document.querySelector('[data-seller-start-sum]').textContent)));
+        await page.locator('.seller-tile-v164', { hasText: 'Услуги' }).click();
+        check(`496, ${w}: два раздела вместе`, await until(page, () => /3 желания на 68\s700\s₽ ждут цены/.test(document.querySelector('[data-seller-start-sum]').textContent)));
+        await page.click('[data-seller-start-v158] [type=submit]');
+        check(`496, ${w}: список желаний — без входа`, await until(page, () => document.querySelectorAll('[data-seller-start-done-v158] li').length === 3 && !user));
+        await shot(page, `496-list-${w}`);
+        if (w === 390) { // подписка — только если гость нажал «Предложить» или «Получать»
+          check('496: до «Предложить» выбор лежит только на телефоне', await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('gimi-seller-pick-v164')); return v.go === false && v.city === 'Пермь' && v.cats.length === 2; }));
+        }
+        await page.locator('[data-action="seller-start-offer-v158"]').first().click();
+        check(`496, ${w}: вход просят на «Предложить» и говорят про подписки`, await until(page, () => /сохраним подписками: .*Пермь/.test(document.querySelector('#modal .auth-draft-v113')?.textContent || '')), await page.evaluate(() => document.getElementById('modal').textContent.slice(0, 400)));
+        await page.fill('#modal input[name=email]', guest.email); await page.fill('#modal input[name=password]', 'secret-password'); await page.click('#modal button[type=submit][value=login]');
+        check(`496, ${w}: после входа разделы и город стали подписками`, await until(page, () => subscriptions.length === 2) && one(`select string_agg(category||'/'||city, ',' order by category) from public.seller_subscriptions where seller_id=${q(guest.id)}`) === 'Мебель/Пермь,Услуги/Пермь', one(`select string_agg(category||'/'||city, ',') from public.seller_subscriptions where seller_id=${q(guest.id)}`));
+        check(`496, ${w}: город второй раз не спрашиваем — он уже в профиле, выбор с телефона убран`, one(`select city from public.profiles where id=${q(guest.id)}`) === 'Пермь' && await page.evaluate(() => !localStorage.getItem('gimi-seller-pick-v164')));
+        check(`496, ${w}: открыта форма предложения того же желания, анкеты нет`, await until(page, () => !!document.querySelector('.overlay.show #modal [name=price]')), await page.evaluate(() => document.getElementById('modal').textContent.slice(0, 200)));
+        check(`496, ${w}: ошибок страницы нет`, !st.pageErrors.length, st.pageErrors);
+        await st.close?.();
+      }
+    }
   } catch (error) { failed++; console.error(error); }
   finally { await browser.close(); server.close(); }
   console.log(`Кабинет продавца: ${passed} пройдено, ${failed} не пройдено`);

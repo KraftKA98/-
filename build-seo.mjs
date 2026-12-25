@@ -211,7 +211,7 @@ const sellerTitle='Найди покупателей, которые уже хо
 files.set('prodavcam/index.html',page({path:'prodavcam/',depth:1,title:sellerTitle+' | ГИММИ',description:'Узнай, что ищут в твоём городе. Выбери покупателя, предложи цену и согласуй условия в чате ГИММИ.',image:SITE+'prodavcam/cover.png',body:`
 <p class="crumbs"><a href="../">ГИММИ</a> › Продавцам</p><h1>${sellerTitle}</h1>
 <p class="lead">Покупатель описывает задачу, город и бюджет. Ты выбираешь подходящие желания и отвечаешь конкретным предложением.</p>
-<div class="actions"><a class="btn" href="../?joinSeller=1#prodavcam">Регистрация продавца</a><a class="btn ghost" href="../#prodavcam">Актуальные желания</a></div>
+<div class="actions"><a class="btn" href="../?joinSeller=1#prodavcam">Выбрать, что продаю</a><a class="btn ghost" href="../#prodavcam">Актуальные желания</a></div>
 <h2>Как начать</h2><ol class="steps"><li><b>Выбери спрос</b><span>Смотри город, сроки и требования в каталоге.</span></li><li><b>Назови цену</b><span>Опиши комплектацию, наличие, стоимость и срок доставки.</span></li><li><b>Обсуди детали</b><span>Покупатель сравнит ответы. Согласуй условия в чате.</span></li></ol>
 <h2>Что ищут сейчас</h2>${wishes.length?'<ul class="list">'+wishes.slice(0,4).map(w=>wishCard(w,'../')).join('')+'</ul>':'<p>Пока нет открытых желаний.</p>'}
 <h2>Рабочее место продавца</h2><p>Радар помогает находить запросы, карта спроса показывает интерес по городам и категориям. В кабинете доступны переписка, предложения и статистика. <a href="../guide/tools/">Обзор инструментов</a></p>
