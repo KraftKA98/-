@@ -255,7 +255,7 @@
     "chat_v137_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
     "corp_v145_browser.cjs": "нужен рабочий проект (GIMI_BASE)",
     "access_old_client_v164_browser.cjs": "нужна сборка прежней версии сайта (собирает сама из origin/main или берёт папку из аргумента); новый аудит, пп. 567 и 587, стенд: 14 из 14",
-    "draft_v121_browser.cjs": "долгий (9 мин на трёх экранах); 164.3.73, стенд: 201 из 201. Главное проверяет drafts_v164_browser.cjs в CI",
+    "draft_v121_browser.cjs": "долгий (9 мин на трёх экранах); новый аудит (пп. 557, 572), стенд: 207 из 207. Главное проверяет drafts_v164_browser.cjs в CI",
     "home_feed_v105_browser.cjs": "рабочий проект (защищён prod-guard)",
     "ideas_v126_browser.cjs": "долгий (>5 мин), раздел заморожен",
     "image_core_v116_test.mjs": "нужен аргумент с файлом",

@@ -143,6 +143,11 @@ async function flow(browser, mode) {
       const again = page.locator('#wishPublishConfirmV42');
       if (await again.count()) { await again.scrollIntoViewIfNeeded(); await again.click(); } else await submit(page);
       await S.settle(page, 3500, 500);
+      /* Между ответом «такое желание уже создано» и началом загрузки фото сеть молчит: страница готовит файл. На занятой
+         машине это дольше 0,5 с (замер: от 0,1 до 1,3 с), и settle принимал паузу за конец публикации. Ждём, пока форма
+         перестанет быть занятой. */
+      await page.waitForFunction(() => typeof requestEditorState === 'undefined' || !requestEditorState || !requestEditorState.busy, null, { timeout: 15000 }).catch(() => { /* ignore: итог скажет проверка ниже */ });
+      await S.settle(page, 2500, 500);
       if (!await page.locator(form + ' [name=title]').count()) break;
     }
     await S.settle(page, 1500, 500);
@@ -174,13 +179,16 @@ async function flow(browser, mode) {
     await page.evaluate(() => closeModal()); await S.settle(page, 600);
     // На этом же устройстве входит другой аккаунт: чужой черновик ему не показывается и не теряется.
     await page.evaluate(() => openAuth()); await S.settle(page, 500);
-    st.confirmEmail = false; await login(page, b); await S.settle(page, 6500, 500);
+    st.confirmEmail = false; await login(page, b); const authAt = Date.now(); await S.settle(page, 6500, 500);
     check(`${tag}: другому аккаунту на этом устройстве ждущий черновик не открывается и не предлагается`, !(await values(page)) && (await bar(page)) === '' && (await stored(page))?.fields?.title === title, [await modalText(page), await bar(page)]);
     await want(page, 'Стол письменный'); await waitForm(page);
     text = await modalText(page);
     check(`${tag}: в форме другого аккаунта чужого текста нет`, !text.includes('Диван угловой') && (await values(page))?.title === 'Стол письменный' && !/Есть черновик желания/.test(text), text.slice(0, 300));
     await page.evaluate(() => closeModal()); await logout(page);
-    // Ссылка из письма открыта в новой вкладке этого же браузера.
+    // Ссылка из письма открыта в новой вкладке этого же браузера. Вкладка, где экран входа был открыт меньше 8 секунд назад,
+    // тоже считает вход своим и сама открывает черновик (drafts-v164.js, onAccount) — на быстрой машине обе вкладки
+    // делили черновик и фото. Письмо открывают не через секунду после чужого входа: ждём, пока это окно пройдёт.
+    await page.waitForFunction(at => Date.now() - at > 8500, authAt, { timeout: 20000 });
     const tab = await st.ctx.newPage(); tab.on('pageerror', e => st.pageErrors.push(String(e.message)));
     await tab.goto(ORIGIN + linkFor(who), { waitUntil: 'load' }); await ready(tab);
     await tab.waitForFunction(() => !!document.querySelector('.overlay.show .modal form [name=title]'), null, { timeout: 15000 }).catch(() => {});
