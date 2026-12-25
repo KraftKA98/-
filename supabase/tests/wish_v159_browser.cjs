@@ -121,8 +121,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const side = await p.evaluate(() => { const a = document.getElementById('catalogSideV159'), r = a?.getBoundingClientRect(), list = document.getElementById('catalogRequests').getBoundingClientRect();
         return a && { w: Math.round(r.width), left: r.right <= list.left, toggle: !!document.getElementById('catalogFiltersToggle')?.getClientRects().length, draft: !!catalogDraftV2321, overlay: document.getElementById('catalogFilterOverlayV2321').hidden }; });
       check('1440: фильтры — колонка 280 px слева от ленты, кнопка «Фильтры» не нужна', side && Math.abs(side.w - 280) <= 1 && side.left && !side.toggle && side.draft && side.overlay, side);
-      await p.fill('#catalogSideV159 #catalogCityV2321', 'Москва');
-      await p.click('#catalogSideV159 .mobile-filter-footer .btn:last-child');
+      await p.fill('#catalogSideV159 #catalogCityV2321', 'Москва'); /* новый аудит, п. 407: на компьютере условие действует сразу, кнопки «Показать» в колонке нет */
       await p.waitForFunction(() => { const c = [...document.querySelectorAll('#catalogRequests > .wcard-v152 .where-v152')]; return c.length > 0 && c.every(x => /Москва/.test(x.textContent)); }, null, { timeout: 10000 }).catch(() => {});
       const after = await p.evaluate(() => ({ cities: [...new Set([...document.querySelectorAll('#catalogRequests > .wcard-v152 .where-v152')].map(x => x.textContent.trim()))], draft: !!catalogDraftV2321, city: document.getElementById('catalogCityV2321').value }));
       check('фильтр из колонки применяется к ленте, колонка готова к следующему выбору', after.cities.length === 1 && after.cities[0] === 'Москва' && after.draft && after.city === 'Москва', after);

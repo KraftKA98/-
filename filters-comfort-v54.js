@@ -133,6 +133,10 @@ function filterChipsV54(source) {
           ': ' +
           value
       });
+  /* новый аудит, п. 407: у совместных покупок — только их условия; «Кто покупает» — такая же метка, как остальные */
+  if (source !== 'home' && catalogKindV60 !== 'wishes') return rows;
+  const who = source !== 'home' && document.querySelector('#corpFilterV145 [aria-pressed=true]:not([data-corp-filter-v145=""])');
+  if (who) rows.push({ key: 'who', label: 'Покупают: ' + who.textContent.trim().toLowerCase() });
   for (const [key, label] of [
     ['only', 'Активные торги'],
     ['soon', 'До конца торгов менее суток']
@@ -152,9 +156,15 @@ function renderFilterChipsV54(source) {
     anchor.after(host);
   }
   host.replaceChildren();
-  for (const item of filterChipsV54(source)) {
+  const rows = filterChipsV54(source),
+    on = rows.filter(x => x.key !== 'query').length;
+  /* на кнопке — сколько условий включено в листе (запрос из поля поиска виден в самом поле и в счёт не идёт) */
+  if (source === 'catalog' && $('catalogFiltersToggle')) $('catalogFiltersToggle').textContent = 'Фильтры' + (on ? ' ' + on : '');
+  for (const item of rows) {
     const b = document.createElement('button');
     b.type = 'button';
+    /* новый аудит, п. 407: в каталоге включённые условия — тёмные метки (нажатый чип из ui-kit) одной полосой над лентой */
+    if (source === 'catalog') b.className = 'g-chip is-on';
     b.textContent = item.label + ' ×';
     b.setAttribute('aria-label', 'Убрать фильтр ' + item.label);
     b.onclick = () => removeFilterV54(source, item.key);
@@ -163,6 +173,7 @@ function renderFilterChipsV54(source) {
   updateFilterPreviewV54(source);
 }
 function removeFilterV54(source, key) {
+  if (key === 'who') return void document.querySelector('#corpFilterV145 [data-corp-filter-v145=""]')?.click();
   if (key.startsWith('auction:')) auctionFeedFilters[source][key.slice(8)] = false;
   else if (source === 'home') {
     if (key === 'category') {

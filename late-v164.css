@@ -841,8 +841,6 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .fhead-v152>:not(.fttl-v152){grid-column:2;grid-row:1}
 .fhead-v152 .fttl-v152>p{grid-column:1/-1;grid-row:2}
 .fhead-v152 p{margin:0}
-.fsort-v152{display:flex;align-items:center;gap:8px}
-.fsort-v152 select{min-height:44px;width:auto;padding:0 34px 0 12px;border-radius:var(--g-radius-md,14px);font-size:16px}
 
 /* Карточка */
 #catalogRequests>.wcard-v152{display:flex;flex-direction:column;gap:12px;padding:16px 16px 14px;border-radius:var(--g-radius-lg,20px);cursor:pointer;content-visibility:auto;contain-intrinsic-block-size:auto 260px;min-width:0} /* 164.3.25 (п. 062): карточки вне экрана не отрисовываются — длинная лента легче на слабых телефонах */
@@ -977,7 +975,6 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .sbody-v152 .btn{min-height:44px;margin-top:4px}
 .sguest-v152 .btn{min-height:44px}
 .fsort-slot-v157{margin-top:14px}
-.fsort-slot-v157 .fsort-v152,.fsort-slot-v157 select{display:block;width:100%}
 .fsort-slot-v157 .corp-filter-v145{flex-wrap:wrap;padding:0}
 /* 163 · (файл собирается в слой legacy — вложенный @layer здесь не ставить: он ломает порядок правил карточки)
    Переключатель «Списком / Карта спроса» в строке итогов, фильтр «Совместные покупки / Вместе дешевле».
@@ -1223,3 +1220,25 @@ dialog.ask-v158 input,dialog.ask-v158 textarea{width:100%;box-sizing:border-box;
 .respond149{display:flex;align-items:center;gap:8px;margin-top:8px}
 .respond149>.g-btn{flex:1;min-width:0}
 .respond149>.g-icon-btn{flex:none}
+/* Новый аудит, п. 407: лист фильтров каталога — строки «название · значение», всё на одном экране телефона; над лентой — метки включённых условий */
+.frow-v164{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--g-line);font-weight:600}
+/* подсказки города — поверх следующих строк: список не сдвигает лист, и нажатие по строке ниже не промахивается */
+.frow-v164 .directory-options{position:absolute;left:0;right:0;top:100%}
+details.frow-v164{display:block}
+details.frow-v164>summary{display:flex;align-items:center;gap:10px;min-height:56px;cursor:pointer;list-style:none}
+details.frow-v164>summary::-webkit-details-marker{display:none}
+details.frow-v164>summary>b{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;color:var(--g-muted)}
+details.frow-v164>summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border:solid var(--g-muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+details.frow-v164[open]>summary::after{transform:rotate(45deg)}
+details.frow-v164[open]{padding-bottom:12px}
+.fbud-v164{grid-template-columns:minmax(0,2fr) minmax(0,1.5fr) minmax(0,1.5fr);column-gap:18px}
+.fbud-v164>label+label{position:relative}
+.fbud-v164>label+label::before{content:"—";position:absolute;left:-16px;top:50%;transform:translateY(-50%);color:var(--g-muted);font-weight:400}
+#catalogAuctionTools .auction-feed-tools{display:grid;gap:0;margin:8px 0 0}
+#catalogAuctionTools .auction-feed-tools label{min-height:44px;font-size:14px}
+.view-row-v69{flex-wrap:wrap}
+#catalogAppliedFiltersV54{order:-1;flex:0 0 100%;margin:0}
+.cside-v159 .frow-v164:not(details){grid-template-columns:1fr;gap:4px 18px;padding:8px 0}
+.cside-v159 .frow-v164.fbud-v164{grid-template-columns:1fr 1fr}
+.cside-v159 .fbud-v164>span{grid-column:1/-1}
+@media (max-width:359px){.fbud-v164{grid-template-columns:1fr 1fr;row-gap:4px;padding:8px 0}.fbud-v164>span{grid-column:1/-1}}

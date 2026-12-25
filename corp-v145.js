@@ -757,9 +757,9 @@ if (typeof document !== 'undefined')
       bar.setAttribute('role', 'group');
       bar.setAttribute('aria-label', 'Кто покупает');
       bar.innerHTML = [
-        ['', 'Все желания'],
-        ['corp', '🏢 Только корпоративные'],
-        ['private', 'Только частные']
+        ['', 'Все'],
+        ['corp', '🏢 Компании'],
+        ['private', 'Частные лица']
       ]
         .map(
           ([value, label]) =>

@@ -63,7 +63,10 @@
 
   const S = {
     tab: stored('gimmi-catalog-tab-v152') === 'map' ? 'map' : 'feed',
-    sort: stored('gimmi-catalog-sort-v152') === 'chance' ? 'chance' : 'default',
+    /* новый аудит, п. 407: порядок один — в общем состоянии фильтра (catalogFilterV2321.sort), «По шансу» больше не живёт отдельно */
+    get sort() {
+      return typeof catalogFilterV2321 !== 'undefined' && catalogFilterV2321.sort === 'chance' ? 'chance' : 'default';
+    },
     rows: [],
     cards: new Map(),
     same: new Map(),
@@ -402,25 +405,15 @@
     const zero = known.filter(x => Number(x.offers) === 0).length;
     const v76 = page.dataset.mapV76 === '1';
     const sub = !rows.length ? '' : zero ? 'Без предложений среди загруженных · ' + zero : '';
-    const select = `<label class="fsort-v152"><span class="sr-only">Порядок</span><select class="field" data-sort-v152 aria-label="Порядок желаний в ленте"><option value="default"${S.sort === 'default' ? ' selected' : ''}>По фильтрам</option><option value="chance"${S.sort === 'chance' ? ' selected' : ''}>По приоритету</option></select></label>`;
     const html =
       `<div class="fttl-v152"><h3>${v76 ? 'Бюджет × конкуренция' : 'Лента желаний'}</h3>${sub ? `<p class="small muted">${h(sub)}</p>` : ''}</div>` +
-      (v76
-        ? '<button type="button" class="btn ghost" data-v76-off-v152>Показать карточки</button>'
-        : sortSlot
-          ? ''
-          : select);
+      (v76 ? '<button type="button" class="btn ghost" data-v76-off-v152>Показать карточки</button>' : '');
     if (head.dataset.sig !== html) {
       head.innerHTML = html;
       head.dataset.sig = html;
     }
-    if (sortSlot) {
-      const inner = '<div class="mobile-filter-label">Порядок ленты</div>' + select;
-      if (sortSlot.dataset.sig !== inner) {
-        sortSlot.innerHTML = inner;
-        sortSlot.dataset.sig = inner;
-      }
-      // «Кто покупает» (корпоративные / частные) — тоже в окне «Фильтры».
+    if (corpSlot) {
+      // «Кто покупает» (корпоративные / частные) — в окне «Фильтры».
       const corpBar = document.getElementById('corpFilterV145');
       if (corpBar && corpBar.parentElement !== corpSlot) corpSlot.append(corpBar);
       corpSlot.hidden = !corpBar;
@@ -702,29 +695,17 @@
       list.scrollIntoView?.({ block: 'start' });
     }
   });
-  /* 157.11 · CL2-UX-05: порядок ленты и «Кто покупает» — внутри окна «Фильтры», над лентой остаются поиск и один ряд чипов. */
+  /* 157.11 · CL2-UX-05: «Кто покупает» — внутри окна «Фильтры», над лентой остаются поиск и один ряд чипов.
+     Новый аудит, п. 407: порядок ленты — один ряд в том же окне (index.src.html), отдельного списка «По приоритету» больше нет. */
   const filterBox = document.querySelector('#catalogFilterOverlayV2321 .mobile-filter-content');
-  let sortSlot = null,
-    corpSlot = null;
+  let corpSlot = null;
   if (filterBox) {
-    sortSlot = document.createElement('div');
-    sortSlot.id = 'catalogFeedSortV157';
-    sortSlot.className = 'fsort-slot-v157';
     corpSlot = document.createElement('div');
     corpSlot.id = 'catalogCorpSlotV157';
     corpSlot.className = 'fsort-slot-v157';
     corpSlot.hidden = true;
     corpSlot.innerHTML = '<div class="mobile-filter-label">Кто покупает</div>';
-    filterBox.append(sortSlot, corpSlot);
-    sortSlot.addEventListener('change', event => onSortV157(event));
-  }
-  page.addEventListener('change', event => onSortV157(event));
-  function onSortV157(event) {
-    const sel = event.target.closest?.('[data-sort-v152]');
-    if (!sel) return;
-    S.sort = sel.value === 'chance' ? 'chance' : 'default';
-    store('gimmi-catalog-sort-v152', S.sort === 'chance' ? 'chance' : null);
-    renderCatalog();
+    filterBox.insertBefore(corpSlot, filterBox.querySelector('#catalogAuctionTools'));
   }
   list.addEventListener(
     'toggle',
@@ -859,6 +840,69 @@
       }
       byIdV159('catalogCityV2321')?.focus({ preventScroll: true });
     }).observe(overlayV159, { attributes: true, attributeFilter: ['hidden'] });
+
+  /* ---------- Новый аудит, п. 407: фильтры на один экран ----------
+     Лист — строки «название · значение», один ряд порядка, «Кто покупает» и два переключателя торгов (разметка — index.src.html).
+     На компьютере колонка открыта всегда, поэтому условие действует сразу: поменял поле или выбрал значение — лента перестроилась;
+     набор в поле ждёт паузу 0,4 с, неверный диапазон не применяется (поле уже подсвечено — filters-comfort-v54). */
+  gimmiCore.style(
+    'catalog-filters-v164',
+    '#catalogSortChoicesV2321,.fsort-slot-v157 .corp-filter-v145{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}' +
+      '#catalogSortChoicesV2321>.g-chip,.fsort-slot-v157 .corp-filter-btn-v145{flex:1 1 auto;justify-content:center;padding-inline:8px}' +
+      '.cside-v159 .mobile-filter-footer>.btn:last-child,.cside-v159 .filter-coverage-v54{display:none}' +
+      '#catalogAppliedFiltersV54>.g-chip{flex:0 1 auto;min-width:0;white-space:normal;text-align:left}',
+    'screens'
+  );
+  const sheetV164 = byIdV159('catalogCityV2321')?.closest('.mobile-filter-sheet');
+  const dockedV164 = () => document.body.classList.contains('cside-on-v159');
+  let sideTimer = 0,
+    sideSeen = '';
+  const sideSig = f =>
+    JSON.stringify([f.category, f.city, f.brand, f.model, f.sort].map(x => x || '').concat(String(f.min ?? ''), String(f.max ?? ''), Object.entries(f.details || {}).filter(x => x[1] !== '' && x[1] != null).sort()));
+  const sideNext = () => {
+    const d = catalogDraftV2321;
+    return { ...d, details: { ...(d.details || {}) }, city: byIdV159('catalogCityV2321').value.trim(), min: byIdV159('catalogMinV2321').value, max: byIdV159('catalogMaxV2321').value };
+  };
+  function applySide() {
+    sideTimer = 0;
+    const d = catalogDraftV2321;
+    if (!d) return;
+    byIdV159('brandLabelV164').textContent = [d.brand, d.model].filter(Boolean).join(' ') || 'Любая';
+    if (!dockedV164()) return;
+    const next = sideNext(),
+      low = byIdV159('catalogMinV2321'),
+      high = byIdV159('catalogMaxV2321');
+    /* кнопки «Показать» в колонке нет — о неверной сумме говорит само поле */
+    for (const field of [low, high])
+      if (field.validity.valid) clearFieldErrorV54(field);
+      else fieldErrorV54(field);
+    if (next.min !== '' && next.max !== '' && Number(next.min) > Number(next.max)) fieldErrorV54(high, 'Цена до должна быть не меньше цены от');
+    if (!filterRangeValidV54(next) || sideSig(next) === sideSig(catalogFilterV2321)) return;
+    sideSeen = sideSig(next);
+    Object.assign(catalogFilterV2321, next);
+    renderCatalog();
+  }
+  for (const type of ['input', 'change', 'click'])
+    sheetV164?.addEventListener(type, event => {
+      clearTimeout(sideTimer);
+      sideTimer = setTimeout(applySide, event.type === 'input' ? 400 : 0);
+    });
+  gimmiCore.hooks.on(
+    'catalog:after',
+    () => {
+      if (corpSlot && !wishesKind()) corpSlot.hidden = true;
+      if (!dockedV164() || !catalogDraftV2321) return;
+      /* условие сняли меткой над лентой или сменили извне (сохранённый поиск, карта, цена из запроса) — колонка показывает то, что действует;
+         фоновая перерисовка без смены условий колонку не трогает (незаконченный ввод остаётся) */
+      const now = sideSig(catalogFilterV2321);
+      if (now === sideSeen) return;
+      clearTimeout(sideTimer);
+      sideTimer = 0;
+      sideSeen = now;
+      primeSideV159();
+    },
+    { order: 310, module: 'catalog-feed-v152' }
+  );
 
   /* ---------- Новый аудит, п. 417: поиск сам исправляет запрос, когда точных совпадений ноль ----------
      Порядок: цена («до 4000») уходит из слов в бюджет; чужая раскладка переводится; для слова с опечаткой база подбирает

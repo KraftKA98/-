@@ -198,7 +198,7 @@ function filterPayloadV138(source,f){
   // Новый аудит, п. 417: запрос из одних знаков («%», «_») слов не даёт — сервер ищет его буквально, как и список на экране.
   const aliases=named.length||canonical||!query?named:[query];
   return {terms:canonical.split(' ').filter(Boolean),aliases,categories,city:directoryNormalize(f.city),
-    min:f.min||'',max:f.max||'',sort:source==='catalog'&&window.catalogFeedV152?.state().sort==='chance'?'priority':f.sort,smart,band:map?null:band,comp:map?null:comp,map,
+    min:f.min||'',max:f.max||'',sort:source==='catalog'&&f.sort==='chance'?'priority':f.sort,smart,band:map?null:band,comp:map?null:comp,map,
     counts:map||comp!=null||smart.includes('zero'),auction:!!auctionFeedFilters[source]?.only,
     soon:!!auctionFeedFilters[source]?.soon,hidden:[...workspaceHidden],blocked:[...workspaceBlocks]};
 }

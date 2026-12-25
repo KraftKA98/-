@@ -54,7 +54,7 @@ async function open(browser, who, { ctx = PHONE, dark = false } = {}) {
   return { st, page };
 }
 const card = id => `#catalogRequests > .wcard-v152[data-wish-id="${id}"]`;
-const headRow = page => page.evaluate(() => { /* 157.11 · CL2-UX-05: выбор порядка перенесён в окно «Фильтры»; в шапке ленты — заголовок и подпись под ним */ const hd = document.getElementById('catalogFeedHeadV152'), t = hd?.querySelector('h3'), sel = document.querySelector('#catalogFeedSortV157 [data-sort-v152]'), sub = hd?.querySelector('.fttl-v152 > p'); if (!t || !sel) return { ok: false }; const a = t.getBoundingClientRect(), c = sub?.getBoundingClientRect(); return { ok: !hd.querySelector('[data-sort-v152]') && (!c || c.top >= a.bottom - 1), title: Math.round(a.top), sub: c && Math.round(c.top), subText: sub?.innerText }; });
+const headRow = page => page.evaluate(() => { /* 157.11 · CL2-UX-05: выбор порядка перенесён в окно «Фильтры»; в шапке ленты — заголовок и подпись под ним */ const hd = document.getElementById('catalogFeedHeadV152'), t = hd?.querySelector('h3'), sel = document.querySelector('#catalogSortChoicesV2321'), sub = hd?.querySelector('.fttl-v152 > p'); if (!t || !sel) return { ok: false }; const a = t.getBoundingClientRect(), c = sub?.getBoundingClientRect(); return { ok: !hd.querySelector('select') && (!c || c.top >= a.bottom - 1), title: Math.round(a.top), sub: c && Math.round(c.top), subText: sub?.innerText }; });
 const fullText = page => page.evaluate(() => [...document.querySelectorAll('#catalogRequests > .wcard-v152')].map(c => {
   const cut = el => !!el && (el.scrollWidth > el.clientWidth + 1 || /…/.test(el.innerText));
   const pill = c.querySelector('.wtop-v152 .pill-v152'), where = c.querySelector('.wloc-v152 .where-v152'), chips = [...c.querySelectorAll('.wtop-v152 .chip')];
@@ -192,7 +192,7 @@ async function clean(tag, st, page) {
       await shot(page, '1c-seller-menu-1280', false);
       await page.keyboard.press('Escape');
       check('Esc закрывает меню', await page.locator(`${card(w3)} .wmore-v152[open]`).count() === 0);
-      await page.evaluate(() => openCatalogFiltersV2321()); await page.selectOption('#catalogFeedSortV157 [data-sort-v152]', 'chance'); await page.evaluate(() => closeCatalogFiltersV2321());
+      /* новый аудит, п. 407: «По шансу» — в общем ряду порядка; на широком экране выбор из колонки действует сразу */ await page.click('#catalogSideV159 #catalogSortChoicesV2321 [data-sort="chance"]'); await page.waitForFunction(() => catalogFeedV152.state().sort === 'chance', null, { timeout: 5000 }).catch(() => {});
       await S.settle(page, 600);
       const order = await page.$$eval('#catalogRequests > .wcard-v152', c => c.map(x => x.dataset.wishId));
       const want = [...ids].sort((a, b) => server_cards[b].priority - server_cards[a].priority || ids.indexOf(b)-ids.indexOf(a));
