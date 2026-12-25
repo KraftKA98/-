@@ -414,6 +414,7 @@
         if (at(room.now) < 0) room.now = room.open;
         face(all);
         if (room.now === room.open) settle(all);
+        guard();
       }
     }
     if (room.view === 'cmp' && all.length < 2) room.view = 'feed';
@@ -815,6 +816,27 @@
     $in('#gRoomSheetTitle').focus({ preventScroll: true });
   }
 
+  /* На телефоне лист лежит поверх желания: пока он открыт, всё под ним выключено, а сам он — окно (новый аудит, п. 444).
+     Рядом со списком (от 1180 px) ничего не выключаем. Зовём при открытии, закрытии, перерисовке и смене ширины. */
+  const under = new Set();
+  function guard() {
+    const on = !!room?.open && cover.matches,
+      below = new Set();
+    for (let el = on && room.pane; el && el !== box; el = el.parentElement)
+      for (const other of el.parentElement?.children || []) if (other !== el) below.add(other);
+    for (const el of under) if (!below.has(el) && under.delete(el)) el.inert = false;
+    for (const el of below)
+      if (!el.inert) {
+        el.inert = true;
+        under.add(el);
+      }
+    const sheet = room?.open && $in('.g-room-sheet');
+    if (!sheet) return;
+    sheet.setAttribute('role', on ? 'dialog' : 'region');
+    sheet.toggleAttribute('aria-modal', on);
+    if (on) sheet.setAttribute('aria-modal', 'true');
+  }
+
   function close(focusBack = true) {
     if (!room || !room.open) return;
     const id = room.now || room.open,
@@ -825,9 +847,10 @@
     room.open = room.now = room.drag = room.pull = null;
     room.pane.replaceChildren();
     box.classList.remove('g-room-open');
+    guard();
     sync();
     if (focusBack && room)
-      (room.rows.querySelector('[data-offer="' + CSS.escape(id) + '"]') || room.from)?.focus?.({ preventScroll: true });
+      (room[room.view === 'cmp' ? 'cmp' : 'rows'].querySelector('[data-offer="' + CSS.escape(id) + '"]') || room.from)?.focus?.({ preventScroll: true });
   }
 
   function teardown() {
@@ -870,6 +893,8 @@
       room.wrap?.remove();
       room.nav?.remove();
       room.pane?.remove();
+      room.open = null;
+      guard();
     }
     const view = remember() === 'cmp' ? 'cmp' : 'feed';
     room = {
@@ -1024,6 +1049,7 @@
     room.now = room.open;
     face(allNow());
     place();
+    guard();
   });
   // Стрелки влево и вправо листают предложения (не в поле ответа); Escape закрывает сначала лист, потом — окно.
   document.addEventListener(
