@@ -310,8 +310,28 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     check('гостем сайт работает дальше: лента читается, окно входа одно', await b.p.evaluate(async () => !(await db.from('requests').select('id').limit(1)).error && document.querySelectorAll('#modal form.auth-form-v65').length === 1));
     await b.p.fill(M + '[name=email]', who.email); await b.p.fill(M + '[name=password]', PASS); await b.p.click(M + 'button[value=login]');
     check('можно войти заново', await signed(b.p, who) && await loaded(b.p));
-    check('ошибок на странице нет', a.st.pageErrors.length + b.st.pageErrors.length + c.st.pageErrors.length === 0, [a.st.pageErrors, b.st.pageErrors, c.st.pageErrors]);
-    await a.st.ctx.close(); await b.st.ctx.close(); await c.st.ctx.close();
+    /* Свой «Выйти» и запрос, отправленный за мгновение до него: сервер уже закрыл сеансы, ответ на «Выйти» ещё в пути,
+       а на прежний запрос приходит отказ «сеанс завершён». Это не чужое закрытие: окно входа с «Сеанс завершён» не нужно. */
+    const d = await start({ startAs: who });
+    await loaded(d.p);
+    await d.st.ctx.route('**/rest/v1/notifications*', async route => { await new Promise(resolve => setTimeout(resolve, 1000)); return route.fallback(); });
+    await d.st.ctx.route('**/auth/v1/logout*', async route => {
+      one(`delete from auth.sessions where user_id = ${S.q(who.id)}`);
+      await new Promise(resolve => setTimeout(resolve, 2200));
+      return route.fallback();
+    });
+    const race = await d.p.evaluate(async () => {
+      const early = db.from('notifications').select('id').then(r => r.error?.hint || 'без отказа');
+      await new Promise(resolve => setTimeout(resolve, 150));
+      await signOut('global');
+      const hint = await early;
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      return { hint, user: !!user, auth: !!document.querySelector('#modal form.auth-form-v65'), toast: document.getElementById('toast')?.textContent || '' };
+    });
+    check('свой «Выйти»: отказ на запрос, отправленный до выхода, не открывает вход с «Сеанс завершён»',
+      race.hint === 'session_ended' && !race.user && !race.auth && /вышел на всех устройствах/.test(race.toast), race);
+    check('ошибок на странице нет', a.st.pageErrors.length + b.st.pageErrors.length + c.st.pageErrors.length + d.st.pageErrors.length === 0, [a.st.pageErrors, b.st.pageErrors, c.st.pageErrors, d.st.pageErrors]);
+    await a.st.ctx.close(); await b.st.ctx.close(); await c.st.ctx.close(); await d.st.ctx.close();
   });
 
   await group('7. пп. 574, 575 — «Сменить пароль» и «Сменить почту» в настройках, уведомление и «Вернуть доступ»', async () => {

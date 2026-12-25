@@ -95,15 +95,19 @@
     if (event.detail === 'mfa_required') return void (gate() || checkGate(true)); // окно уже открыто — перечитывать нечего
     if (event.detail !== 'session_ended' || Date.now() - endedAt < 15000) return;
     endedAt = Date.now();
-    /* Вход на этом устройстве больше не действует: убираем данные аккаунта и открываем вход. Обычно данные убирает
-       событие выхода (stability-v29.js); если служба входа не ответила — убираем их сами. */
-    db.auth.signOut({ scope: 'local' })
-      .catch(error => gimmiCore.report('session_ended', 'mfa-v144', error))
-      .finally(() => {
-        hideGate();
-        if (user) setAccountV29(null);
-        navigate('home'); openAuth(); toast('Сеанс завершён. Войди заново.');
-      });
+    /* Свой выход отсеян раньше (diagnostics-v62.js). Остаётся отказ на запрос прежнего аккаунта или уже закрытого входа:
+       смотрим, остался ли вход на устройстве, и спрашиваем службу входа, жив ли нынешний сеанс. Закрытый сеанс
+       библиотека убирает с устройства сама (событие выхода очищает данные аккаунта). */
+    const actor = user.id;
+    (async () => {
+      const { data } = await db.auth.getSession();
+      if (!data?.session || user?.id !== actor) return; // вышел сам или сменил аккаунт — окно входа не нужно
+      const live = await db.auth.getUser();
+      if (live.data?.user || live.error?.name !== 'AuthSessionMissingError') return void (endedAt = 0); // сеанс жив или служба входа не ответила
+      hideGate();
+      if (user) setAccountV29(null);
+      navigate('home'); openAuth(); toast('Сеанс завершён. Войди заново.');
+    })().catch(error => gimmiCore.report('session_ended', 'mfa-v144', error));
   });
 
   /* ── Рекомендация продавцам ────────────────────────────────────────── */
