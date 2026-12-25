@@ -33,9 +33,10 @@ const feedV164={
     this.held=rows;
     let b=$('feedNewV164');
     if(!rows.length)return void b?.remove();
-    if(!b){b=document.createElement('button');b.id='feedNewV164';b.type='button';b.className='btn feed-new-v164';b.dataset.action='feed-new'}
+    if(!b){b=document.createElement('button');b.id='feedNewV164';b.type='button';b.className='g-btn g-btn--primary feed-new-v164';b.dataset.action='feed-new'}
     this.host().before(b);
     b.textContent='+'+countWordV37(rows.length,'новое','новых','новых');
+    b.setAttribute('aria-label','Показать новые желания: '+rows.length);
   }
 };
 gimmiCore.actions.on('feed-new',()=>{feedV164.show=true;feedV164.set([]);feedV164.host().scrollIntoView();void refreshAll()});
