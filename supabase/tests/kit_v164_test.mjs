@@ -28,4 +28,26 @@ const links = html => [...html.matchAll(/<link rel="stylesheet"[^>]*href="\.\/(b
 const page = readFileSync(new URL('design.html', root), 'utf8'), site = readFileSync(new URL('index.html', root), 'utf8');
 assert.deepEqual(links(page), links(site), 'design.html и сайт подключают одни и те же стили');
 assert.equal(links(page).length, 3);
+
+// Новый аудит, п. 446: наведение (:hover) — только внутри @media(hover:hover). На телефоне «наведения» нет: правило
+// вне этого условия срабатывает от касания и держится, пока не коснёшься другого места, — кнопка остаётся «нажатой».
+const loose = (name, text) => {
+  const src = text.replace(/\/\*[\s\S]*?\*\//g, ''), out = [], open = [];
+  let from = 0;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === '"' || ch === "'") { for (i++; i < src.length && src[i] !== ch; i++) if (src[i] === '\\') i++; }
+    else if (ch === '{') {
+      const head = src.slice(from, i).trim();
+      if (head[0] !== '@' && head.includes(':hover') && !open.some(x => /^@media[^{]*\(\s*hover\s*:\s*hover\s*\)/.test(x))) out.push(name + ' ' + head.slice(0, 80));
+      open.push(head); from = i + 1;
+    } else if (ch === '}') { open.pop(); from = i + 1; }
+    else if (ch === ';') from = i + 1;
+  }
+  return out;
+};
+const stuck = files.flatMap(f => loose(f, css[f]));
+assert.deepEqual(stuck, [], ':hover вне @media(hover:hover) — на телефоне останется после касания: ' + stuck.join('; '));
+assert.ok(files.reduce((n, f) => n + (css[f].match(/:hover/g) || []).length, 0) >= 60, 'правила наведения на месте');
+assert.deepEqual(loose('x.css', '@media(hover:hover){.a:hover{color:red}}@media(min-width:9px){.b:hover,.c{color:red}}'), ['x.css .b:hover,.c'], 'проверка видит наведение вне условия');
 console.log('ok: кнопка, поле и метка описаны в одном месте');

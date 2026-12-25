@@ -14,7 +14,7 @@
 .s-cta-v100{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
 .sellers-v100 .want-v64{height:auto;min-height:56px;padding:12px 24px;font-size:16px;line-height:1.2;white-space:normal;text-align:center}
 .s-ghost-v100{min-height:48px;padding:0 6px;background:none;color:var(--forest);font-size:16px;font-weight:750;text-decoration:underline;text-decoration-color:rgba(47,74,58,.3);text-underline-offset:5px}
-.s-ghost-v100:hover{text-decoration-color:currentColor}
+@media(hover:hover){.s-ghost-v100:hover{text-decoration-color:currentColor}}
 .s-stats-v100{margin:20px 0 0;font-size:14px;font-weight:600;color:var(--muted)}
 
 .s-chips-v100{display:flex;gap:8px;margin:0 -16px 14px;padding:2px 16px 6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -130,7 +130,7 @@ form.auth-form-v65>.social-auth-v73>span{grid-column:1 / -1;flex:none;font-size:
 .meet-list-v101>.empty h3{margin:0 0 6px;color:var(--graphite)}
 .meet-list-v101>.empty .btn{margin-top:12px}
 .meet-card-v101{display:flex;flex-direction:column;gap:10px;margin:0;padding:16px;cursor:pointer;text-align:left;transition:transform var(--motion-base) var(--ease),box-shadow var(--motion-base)}
-.meet-card-v101:hover{box-shadow:var(--shadow-2)}
+@media(hover:hover){.meet-card-v101:hover{box-shadow:var(--shadow-2)}}
 .meet-card-v101:active{transform:scale(.985)}
 .meet-card-v101:focus-visible{outline:3px solid var(--g-green);outline-offset:3px}
 .meet-card-v101.is-closed{opacity:.72}
@@ -542,7 +542,7 @@ p.empty+.why-v121{margin-top:12px}
 .contact-note-v122{margin:0 6px 8px;font-size:var(--fs-14);line-height:1.35;color:var(--c-green-43);overflow-wrap:anywhere}
 .contact-list-v122{display:flex;flex-direction:column;gap:2px;min-width:0;outline:none}
 .contact-item-v122{display:flex;align-items:flex-start;gap:10px;box-sizing:border-box;width:100%;min-height:44px;margin:0;padding:9px 10px;border:0;border-radius:var(--g-radius-sm,10px);background:none;color:inherit;font:inherit;font-size:16px;line-height:1.3;text-align:left;text-decoration:none;cursor:pointer;min-width:0}
-.contact-item-v122:hover,.contact-item-v122:focus{background:var(--g-soft);outline:none}
+.contact-item-v122:focus{background:var(--g-soft);outline:none}@media(hover:hover){.contact-item-v122:hover{background:var(--g-soft);outline:none}}
 .contact-item-v122:focus-visible{outline:3px solid var(--g-green);outline-offset:-3px}
 .contact-glyph-v122{flex:none;width:24px;text-align:center;font-size:18px;line-height:1.3}
 .contact-text-v122{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
@@ -550,12 +550,12 @@ p.empty+.why-v121{margin-top:12px}
 .contact-text-v122 small{font-size:13px;line-height:1.35;color:var(--g-muted);font-weight:400}
 .contact-off-v122{cursor:default}
 .contact-off-v122 b{color:var(--c-green-55);font-weight:600}
-.contact-off-v122:hover{background:none}
+@media(hover:hover){.contact-off-v122:hover{background:none}}
 .contact-off-v122:focus{background:var(--g-milk)}
 .contact-tel-v122{background:var(--g-mist)}
 .contact-tel-v122 b{color:var(--c-green-37)}
 .contact-step-v122{align-self:flex-start;min-height:44px;margin:0 0 2px 34px;padding:6px 10px;border:0;border-radius:var(--g-radius-sm,10px);background:none;color:var(--c-green-47);font:inherit;font-size:14px;font-weight:600;text-align:left;text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
-.contact-step-v122:hover,.contact-step-v122:focus{background:var(--g-soft);outline:none}
+.contact-step-v122:focus{background:var(--g-soft);outline:none}@media(hover:hover){.contact-step-v122:hover{background:var(--g-soft);outline:none}}
 .contact-step-v122:focus-visible{outline:3px solid var(--g-green);outline-offset:-3px}
 .contact-status-v122{margin:6px 10px 2px;font-size:13px;line-height:1.35;color:var(--c-green-38);overflow-wrap:anywhere}
 .contact-close-v122{display:none}
@@ -800,7 +800,7 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 @media (max-width:640px){.shops-row-v148{grid-auto-columns:46%}}
 .shops-row-v148 li{scroll-snap-align:start;min-width:0}
 .shops-card-v148{display:flex;flex-direction:column;gap:4px;height:100%;padding:8px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-surface);color:inherit;text-decoration:none}
-.shops-card-v148:hover{border-color:var(--g-sage-soft)}
+@media(hover:hover){.shops-card-v148:hover{border-color:var(--g-sage-soft)}}
 .shops-pic-v148{display:block;aspect-ratio:1;border-radius:var(--g-radius-sm,10px);overflow:hidden;background:var(--g-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8b2a4' stroke-width='1.5'%3E%3Cpath d='M6 7h12l-1 13H7z'/%3E%3Cpath d='M9 7a3 3 0 0 1 6 0'/%3E%3C/svg%3E") center/38% no-repeat}
 .shops-pic-v148 img{display:block;width:100%;height:100%;object-fit:contain;background:var(--g-surface)}
 .shops-name-v148{font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -1002,7 +1002,7 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .idea-status-v126[data-status=in_progress]{background:var(--c-blue-93);color:var(--c-blue-39)}
 .idea-flag-v126{background:var(--c-red-94);color:var(--c-red-49)}
 .idea-title-v126{display:inline;padding:0;margin:0;border:0;background:none;font:inherit;font-weight:750;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere;white-space:normal}
-.idea-title-v126:hover{text-decoration:underline}
+@media(hover:hover){.idea-title-v126:hover{text-decoration:underline}}
 .idea-title-v126:focus-visible,.idea-heading-v126:focus-visible{outline:2px solid var(--forest);outline-offset:3px;border-radius:4px}
 .idea-heading-v126:focus{outline:none}
 .idea-text-v126{white-space:pre-wrap;line-height:1.45;color:var(--ink)}
@@ -1216,7 +1216,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 .wf-v157{margin:-4px 0 12px;max-width:600px}
 /* Кнопка во всю ширину поля «Хочу»: мягкая шалфейная подложка, знак ГИММИ слева, стрелка справа. */
 .wf-btn-v157{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px 8px 10px;border-radius:var(--g-radius-lg,20px);border:1px solid rgba(47,74,58,.14);background:linear-gradient(100deg,rgba(227,234,215,.78),rgba(255,253,248,.7));color:var(--c-green-32);font:inherit;font-size:16px;font-weight:750;letter-spacing:-.01em;line-height:1.2;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(27,34,29,.04),0 10px 24px -20px rgba(31,51,39,.45);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background var(--motion-base),border-color var(--motion-base),box-shadow var(--motion-base)}
-.wf-btn-v157:hover{border-color:rgba(47,74,58,.26);box-shadow:0 1px 2px rgba(27,34,29,.05),0 14px 28px -20px rgba(31,51,39,.5)}
+@media(hover:hover){.wf-btn-v157:hover{border-color:rgba(47,74,58,.26);box-shadow:0 1px 2px rgba(27,34,29,.05),0 14px 28px -20px rgba(31,51,39,.5)}}
 .wf-mark-v157{flex:none;width:34px;height:34px;padding:7px;border-radius:var(--g-radius-md,14px);background:var(--g-paper);box-shadow:0 0 0 1px rgba(47,74,58,.08)}
 .wf-bt-v157{flex:1;min-width:0}
 .wf-chev-v157{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;color:var(--g-green);transition:transform var(--motion-slow) cubic-bezier(.22,.8,.24,1)}
@@ -1342,7 +1342,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 }
 /* CL2-UX-08: опасное действие — красный текст var(--g-danger). */
 .overlay #modal button[data-on-click="openAccountDeletionV31()"],button[data-on-click="openAccountDeletionV31()"]{color:var(--g-danger);border-color:var(--c-red-85)}
-button[data-on-click="openAccountDeletionV31()"]:hover{background:var(--g-danger-soft)}
+@media(hover:hover){button[data-on-click="openAccountDeletionV31()"]:hover{background:var(--g-danger-soft)}}
 /* CL2-UX-07: вкладки «Кабинета продавца» — один ряд, как вкладки каталога. */
 .seller-tabs-v157{display:flex;gap:4px;margin:8px 0 14px;padding:4px;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);overflow-x:auto;scrollbar-width:none}
 .seller-tabs-v157 button{flex:1 0 auto;min-height:44px;padding:0 14px;border:0;border-radius:var(--g-radius-pill,999px);background:transparent;color:var(--c-green-42);font:600 14px/1.15 inherit;white-space:nowrap;cursor:pointer}
@@ -1553,7 +1553,7 @@ label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
 /* ГИММИ 158 (AUDIT-037): строка списка переписок. */
 .inbox-list-v158{display:grid;gap:8px}
 .inbox-row-v158{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:var(--g-radius-md,14px);background:var(--card,var(--g-paper));color:inherit;text-align:left;font:inherit;cursor:pointer}
-.inbox-row-v158:hover{border-color:var(--g-sage-soft)}
+@media(hover:hover){.inbox-row-v158:hover{border-color:var(--g-sage-soft)}}
 .inbox-av-v158{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--g-mist);color:var(--c-green-40);font-weight:750}
 .inbox-body-v158{display:grid;gap:2px;min-width:0;flex:1}
 .inbox-top-v158{display:flex;gap:6px;align-items:baseline;min-width:0}

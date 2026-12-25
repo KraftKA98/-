@@ -86,6 +86,48 @@ const TYPES = { '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2'
       check(t + 'без ошибок на странице', errors.length === 0, errors);
       await page.context().close();
     }
+    /* Новый аудит, п. 446: наведение — только там, где есть мышь. На телефоне (касания, «наведения» нет) кнопка после
+       касания выглядит как до него: не остаётся подсвеченной и приподнятой. С мышью наведение работает по-прежнему.
+       Это Chromium с касаниями: на настоящем телефоне не проверялось. */
+    const SAMPLES = ['button.g-btn:not([class*="st-"]):not(:disabled):not([aria-busy])', 'button.btn.ghost:not([class*="st-"]):not(:disabled):not([aria-busy])', 'button.g-btn--danger:not([class*="st-"]):not(:disabled):not([aria-busy])', '.g-icon-btn:not([class*="st-"])', '.g-link:not([class*="st-"])', 'button.g-chip:not([class*="st-"]):not(:disabled), button.chip:not([class*="st-"]):not(:disabled)'];
+    const face = (page, sel) => page.evaluate(q => { const e = document.querySelector(q); if (!e) return null; e.style.transition = 'none'; const c = getComputedStyle(e); return { hover: e.matches(':hover'), look: [c.transform, c.backgroundColor, c.backgroundImage, c.borderTopColor, c.boxShadow, c.color, c.textDecorationColor].join(' | ') }; }, sel);
+    {
+      const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })).newPage();
+      await page.goto(origin + 'design.html');
+      await page.waitForSelector('html[data-states=ready]');
+      const stuck = []; let held = 0;
+      for (const sel of SAMPLES) {
+        const el = page.locator(sel).first(); await el.scrollIntoViewIfNeeded();
+        const before = await face(page, sel), box = await el.boundingBox();
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        await page.waitForFunction(q => document.querySelector(q).matches(':hover'), sel, { timeout: 1500 }).catch(() => {});
+        // «Нажатие» (:active) браузер снимает через долю секунды после касания — ждём, сравниваем уже спокойный вид.
+        await page.waitForFunction(q => !document.querySelector(q).matches(':active'), sel, { timeout: 5000 }).catch(() => {});
+        const after = await face(page, sel);
+        if (after.hover) held++;   // браузер после касания считает элемент «под указателем» — раньше он оставался подсвеченным
+        if (!before || after.look !== before.look) stuck.push({ sel, before, after });
+      }
+      const media = await page.evaluate(() => ({ hover: matchMedia('(hover:hover)').matches, sample: getComputedStyle(document.querySelector('.g-btn.st-hover')).transform }));
+      check('телефон: после касания кнопка, ссылка и чип выглядят как до касания', !media.hover && held > 0 && stuck.length === 0, { media, held, stuck });
+      check('телефон: образец «наведение» в каталоге виден и без мыши', media.sample !== 'none', media);
+      await page.context().close();
+    }
+    {
+      const page = await (await browser.newContext({ viewport: { width: 1240, height: 900 }, reducedMotion: 'reduce' })).newPage();
+      await page.goto(origin + 'design.html');
+      await page.waitForSelector('html[data-states=ready]');
+      const flat = [];
+      for (const sel of SAMPLES) {
+        const el = page.locator(sel).first(); await el.scrollIntoViewIfNeeded();
+        const before = await face(page, sel);
+        await el.hover();
+        const after = await face(page, sel);
+        if (!after.hover || after.look === before.look) flat.push({ sel, before, after });
+        await page.mouse.move(0, 0);
+      }
+      check('компьютер: под мышью кнопка, ссылка и чип меняют вид, как раньше', await page.evaluate(() => matchMedia('(hover:hover)').matches) && flat.length === 0, flat);
+      await page.context().close();
+    }
   } catch (error) { failed++; console.log('FAIL исключение', error.stack || error); }
   await browser.close(); server.close();
   console.log(`Итого: ${ok} пройдено, ${failed} не пройдено`);
