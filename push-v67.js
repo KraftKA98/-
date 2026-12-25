@@ -1,4 +1,6 @@
-/* Гимми 67 — уведомления на устройство. Подписка хранится на сервере и привязана к аккаунту. */
+/* Гимми 67 — уведомления на устройство. Подписка хранится на сервере и привязана к аккаунту.
+   Новый аудит, п. 522: здесь только то, что нужно всегда, — привязка устройства при входе и отвязка при выходе.
+   Окно настроек, «Проверить» и предложение после публикации — в push-ui-v164.js: он грузится по требованию. */
 (() => {
   const VAPID_PUBLIC = 'BFiF8Krb3vtmPlPanpvZRKiMfxV4LklDEI_34SohbNyPR2hiZy-CegNY8ZxJJuzwh_qopVCbEm6wpQmAS9lW44o';
   const ios =
@@ -32,262 +34,175 @@
         setTimeout(() => reject(new Error('Служебный скрипт сайта ещё не готов. Обнови страницу.')), 4000)
       )
     ]);
-  /* ГИММИ 164 (аудит, п. 265): тихие часы считаются по часовому поясу устройства. */
-  const quietPrefs = async (quiet, weekly) => {
-    /* пояс недоступен — сервер возьмёт московское время */ const tz =
-      window.Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone || null;
-    const { data, error } = await db.rpc('gimmi_push_prefs', { p_tz: tz, p_quiet: quiet ?? null, ...(weekly == null ? {} : { p_weekly: weekly }) });
-    if (error) throw error;
-    return data;
-  };
-  async function current() {
-    const reg = await ready();
-    return reg.pushManager.getSubscription();
-  }
+  const current = async () => (await ready()).pushManager.getSubscription();
+  const subscribe = async () =>
+    (await ready()).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes() });
+  const report = e => gimmiCore.report('push', 'push-v67', e);
 
-  async function state() {
-    if (!supported) return ios && !standalone ? 'ios-install' : 'unsupported';
-    if (Notification.permission === 'denied') return 'denied';
-    const sub = await current().catch(() => null);
-    if (!sub) return 'off';
+  /* Чьи уведомления включены на этом устройстве: хвост id аккаунта («-» — ничьи). Остаётся после выхода,
+     чтобы тому же человеку после входа вернуть уведомления, а другому — не включать их без спроса. */
+  const MARK = 'gimmi-push-device';
+  const me = () => (typeof user !== 'undefined' && user ? String(user.id).slice(-8) : '');
+  const owner = () => {
     try {
-      const status = await call('status', { endpoint: sub.endpoint });
-      return status.this_device ? 'on' : 'stale';
+      return localStorage.getItem(MARK) || '';
     } catch {
-      return 'on';
+      return '';
     }
-  }
-  async function enable() {
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted')
-      throw new Error(
-        permission === 'denied' ? 'Уведомления запрещены в настройках устройства' : 'Разрешение не выдано'
-      );
-    const reg = await ready();
-    const sub =
-      (await reg.pushManager.getSubscription()) ||
-      (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes() }));
+  };
+  const mark = value => {
+    try {
+      if (value) localStorage.setItem(MARK, value);
+      else localStorage.removeItem(MARK);
+    } catch (e) {
+      report(e);
+    }
+  };
+  /* п. 530: служебный сценарий сам сообщит серверу новый адрес, если браузер его сменит, — для этого ему нужны
+     прежний адрес и ключ подписки. Лежат в отдельном кэше устройства, после выхода и отключения стираются. */
+  const keep = async sub => {
+    if (!window.caches) return;
+    const cache = await caches.open('gimmi-push'),
+      cfg = window.HOCHU_CONFIG || {};
+    if (!sub) return void (await cache.delete('./push-state'));
+    const p = payload(sub);
+    await cache.put(
+      './push-state',
+      new Response(JSON.stringify({ api: String(cfg.supabaseUrl || '').replace(/\/$/, ''), key: cfg.supabaseKey, endpoint: p.endpoint, auth: p.auth, vapid: VAPID_PUBLIC }))
+    );
+  };
+  const bind = async sub => {
     await call('subscribe', payload(sub));
-    quietPrefs().catch(e => gimmiCore.report('push-quiet', 'push-v67', e));
-  }
-  async function disable() {
-    const sub = await current();
-    if (!sub) return;
-    await call('unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
-    await sub.unsubscribe();
-  }
-
-  const TEXT = {
-    'ios-install': [
-      'Уведомления на iPhone',
-      'Сначала добавь ГИММИ на экран «Домой»: в Safari нажми «Поделиться», затем «На экран „Домой“». Открой ГИММИ с иконки и вернись сюда.'
-    ],
-    unsupported: [
-      'Уведомления на устройство',
-      'Этот браузер не поддерживает уведомления сайта. Новые события видны в колокольчике.'
-    ],
-    denied: [
-      'Уведомления запрещены',
-      'Разреши уведомления для ГИММИ в настройках устройства, затем открой это окно снова.'
-    ],
-    off: [
-      'Уведомления на этом устройстве',
-      'Сообщим о новом предложении продавца и о сообщении, даже когда ГИММИ закрыт.'
-    ],
-    stale: ['Уведомления на этом устройстве', 'Устройство привязано к другому аккаунту. Включи уведомления заново.'],
-    on: ['Уведомления включены', 'Это устройство получает уведомления ГИММИ.']
+    mark(me());
+    keep(sub).catch(report);
   };
-  async function renderRow() {
-    const row = document.getElementById('pushRowV67');
-    if (!row || !user) return;
-    const kind = await state();
-    if (!row.isConnected) return;
-    const [title, text] = TEXT[kind];
-    const buttons =
-      kind === 'off' || kind === 'stale'
-        ? '<button type="button" class="btn" data-main-action-v51 data-push-v67="enable">Включить уведомления</button>'
-        : kind === 'on'
-          ? '<button type="button" class="btn ghost" data-push-v67="test">Проверить</button><button type="button" class="mini-link" data-push-v67="disable">Отключить</button>'
-          : '';
-    row.innerHTML = `<strong>${title}</strong><p class="small muted">${text}</p>${buttons ? `<div class="push-actions-v67">${buttons}</div>` : ''}`;
-    /* Настройки спрашиваем у сервера, только когда блок открыли: само окно «Уведомления» их не ждёт. */
-    const settings = row.closest('details');
-    const load = () =>
-      quietPrefs()
-        .then(p => {
-          if (!row.isConnected || row.querySelector('.growth-check')) return;
-          const check = (name, on, label) =>
-            `<label class="growth-check"><input type="checkbox" ${name} ${on === false ? '' : 'checked'}> ${label}</label>`;
-          row.insertAdjacentHTML(
-            'beforeend',
-            (kind === 'on'
-              ? check(
-                  'data-push-quiet-v164',
-                  p?.quiet,
-                  'Тихие часы: с 22:00 до 08:00 присылаем только сообщения по активной сделке, остальное — утром одним уведомлением'
-                )
-              : '') +
-              /* п. 264: сводка — только тем, кто выбрал разделы продавца. */
-              (p?.sections
-                ? check(
-                    'data-push-weekly-v164',
-                    p.weekly,
-                    'Сводка раз в неделю: сколько новых желаний в моих разделах, если я не захожу 7 дней'
-                  )
-                : '')
-          );
-        })
-        .catch(e => gimmiCore.report('push-quiet', 'push-v67', e));
-    if (!settings || settings.open) load();
-    else settings.addEventListener('toggle', load, { once: true });
-  }
-  document.addEventListener('click', async event => {
-    const button = event.target.closest?.('[data-push-v67]');
-    if (!button) return;
-    const action = button.dataset.pushV67;
-    button.disabled = true;
+  /* Убрать привязку на сервере без входа: доказательство — ключ подписки, его знает только этот браузер. */
+  const drop = async sub => {
+    const p = payload(sub);
+    const { error } = await db.rpc('gimmi_push_device', { p_endpoint: p.endpoint, p_proof: p.auth });
+    if (error) throw error;
+  };
+
+  /* Проверка при входе — один раз на вход; после отказа сервера не повторяем (раньше был опрос раз в 5 секунд). */
+  let checked = '';
+  async function check() {
+    const who = me();
+    if (!who || checked === who || !supported || Notification.permission !== 'granted') return;
+    checked = who;
     try {
-      if (action === 'enable') {
-        await enable();
-        toast('Уведомления включены');
-      }
-      if (action === 'disable') {
-        await disable();
-        toast('Уведомления отключены');
-      }
-      if (action === 'test') {
-        await call('test');
-        toast('Отправили проверочное уведомление');
-      }
-    } catch (error) {
-      const message = String(error?.message || error);
-      toast(
-        /Too many/.test(message)
-          ? 'Подожди 20 секунд и повтори'
-          : /No devices/.test(message)
-            ? 'Сначала включи уведомления'
-            : 'Не получилось: ' + message
-      );
-    } finally {
-      button.disabled = false;
-      renderRow();
+      const mine = owner() === who,
+        sub = await current();
+      if (mine) return void (await bind(sub || (await subscribe())));
+      if (!sub || owner() === '-') return;
+      /* Устройство включали до появления отметки: спрашиваем сервер, чьё оно. */
+      if (!owner() && (await call('status', { endpoint: sub.endpoint })).this_device) return void (mark(who), keep(sub).catch(report));
+      /* Уведомления здесь включал другой человек: его привязку убираем, новому сами не включаем. */
+      await drop(sub);
+      mark('-');
+    } catch (e) {
+      report(e);
     }
-  });
+  }
 
-  document.addEventListener('change', event => {
-    const box = event.target?.matches?.('[data-push-quiet-v164],[data-push-weekly-v164]') ? event.target : null;
-    if (!box) return;
-    const weekly = box.hasAttribute('data-push-weekly-v164');
-    (weekly ? quietPrefs(null, box.checked) : quietPrefs(box.checked))
-      .then(() =>
-        toast(
-          weekly
-            ? box.checked
-              ? 'Сводка раз в неделю включена'
-              : 'Сводка раз в неделю отключена'
-            : box.checked
-              ? 'Тихие часы включены'
-              : 'Тихие часы выключены'
-        )
-      )
-      .catch(e => {
-        box.checked = !box.checked;
-        toast('Не получилось сохранить');
-        gimmiCore.report('push-quiet', 'push-v67', e);
-      });
+  /* Выход: устройство перестаёт получать уведомления этого аккаунта. Ждём не дольше 2 секунд — выход не зависит от сети.
+     Сервер не ответил — рвём подписку в самом браузере: адрес перестаёт работать, а запись сервер уберёт при первой отправке. */
+  let left = 0;
+  const pause = (ms, value) => new Promise(resolve => setTimeout(resolve, ms, value));
+  async function release() {
+    checked = '';
+    if (!supported) return;
+    const work = (async () => {
+      /* Готовности служебного скрипта не ждём (на первом визите она занимает секунды, а выход не должен висеть):
+         берём уже записанную регистрацию. Нет её или подписки — отвязывать нечего. */
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && (await reg.pushManager.getSubscription());
+      if (!sub) return;
+      keep(null).catch(report);
+      const done = await Promise.race([drop(sub).then(() => true, () => false), pause(1500, false)]);
+      if (!done) await sub.unsubscribe();
+    })().catch(report);
+    await Promise.race([work, pause(2000)]);
+  }
+  gimmiCore.hooks.on('auth:leave', () => {
+    left = Date.now();
+    return release();
   });
+  /* Выход без кнопки (сессию отозвали, удалён аккаунт, вышли в другой вкладке) — то же самое, но уже без входа. */
+  document.addEventListener('gimmi:account', event =>
+    setTimeout(() => {
+      if (event.detail?.signedIn) return void check().then(repaint);
+      repaint();
+      const fresh = Date.now() - left < 15000;
+      left = 0;
+      if (!fresh) void release();
+    }, 0)
+  );
+  void check();
 
+  /* п. 610: рядом со словами «сообщим на телефоне» — кнопка «Включить», если на этом устройстве уведомления
+     выключены. Только там, где браузер умеет уведомления (на iPhone — после установки на экран «Домой»). */
+  const hints = new Set();
+  const here = async () => {
+    try {
+      return await current();
+    } catch {
+      return null; /* служебный сценарий не готов — считаем, что подписки нет */
+    }
+  };
+  const hint = async el => {
+    const who = me();
+    const off = !!who && supported && Notification.permission !== 'denied' && !(owner() === who && (await here()));
+    if (el.isConnected)
+      el.innerHTML = off ? '<button type="button" class="mini-link" data-action="push-enable">Включить уведомления</button>' : '';
+  };
+  const repaint = () => hints.forEach(hint);
+  window.customElements.define(
+    'gimmi-push-hint',
+    class extends HTMLElement {
+      connectedCallback() {
+        hints.add(this);
+        hint(this);
+      }
+      disconnectedCallback() {
+        hints.delete(this);
+      }
+    }
+  );
+
+  /* Окно настроек и остальное — по требованию. */
+  const ui = (name, ctx) =>
+    gimmiCore
+      .lazy('push-ui-v164.js', () => gimmiCore.hooks.count('push:ui'))
+      .then(() => gimmiCore.hooks.runAsync('push:ui', { name, ...ctx }))
+      .catch(report);
+  gimmiCore.hooks.on('push:api', box =>
+    Object.assign(box, { call, current, subscribe, bind, mark, keep, me, owner, repaint, ios, standalone, supported })
+  );
   /* После публикации желания один раз предлагаем включить уведомления: в этот момент понятно, зачем они. */
-  const ASK_KEY = 'gimi-push-asked-v72';
-  window.gimiPushOfferV67 = async () => {
-    if (typeof user === 'undefined' || !user || document.getElementById('pushOfferV72')) return;
-    try {
-      if (Date.now() - Number(localStorage.getItem(ASK_KEY) || 0) < 14 * 86400000) return;
-    } catch {
-      /* хранилище недоступно */
-    }
-    const kind = await state().catch(() => 'unsupported');
-    /* CL2-BIZ-02: «Как тебе сообщить о предложениях?» — письмо на почту включено по умолчанию, уведомление — по выбору. */
-    if (kind !== 'off' && kind !== 'ios-install') return;
-    const bar = document.createElement('aside');
-    bar.id = 'pushOfferV72';
-    bar.className = 'push-offer-v72';
-    bar.setAttribute('role', 'status');
-    const mail = '<button type="button" class="btn ghost" data-push-offer-v72="mail">Письма</button>';
-    bar.innerHTML =
-      kind === 'off'
-        ? '<div><strong>Как сообщить о предложениях?</strong><span>Письмо на почту придёт само. Ещё можем присылать уведомление на это устройство.</span></div><button type="button" class="btn" data-push-offer-v72="yes">Уведомлять</button>' +
-          mail +
-          '<button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Не сейчас">×</button>'
-        : '<div><strong>Как сообщить о предложениях?</strong><span>Письмо на почту придёт само. Для уведомлений на iPhone нажми «Поделиться» → «На экран Домой» и открой ГИММИ с экрана «Домой».</span></div>' +
-          mail +
-          '<button type="button" class="push-offer-close-v72" data-push-offer-v72="no" aria-label="Понятно">×</button>';
-    document.body.append(bar);
-    setTimeout(() => bar.remove(), 20000);
-  };
-  document.addEventListener('click', async event => {
-    const button = event.target.closest?.('[data-push-offer-v72]');
-    if (!button) return;
-    try {
-      localStorage.setItem(ASK_KEY, String(Date.now()));
-    } catch {
-      /* хранилище недоступно */
-    }
-    const bar = document.getElementById('pushOfferV72');
-    if (button.dataset.pushOfferV72 === 'mail' && typeof openNotificationsV36 === 'function') {
-      bar?.remove();
-      return void openNotificationsV36();
-    }
-    if (button.dataset.pushOfferV72 === 'yes') {
-      button.disabled = true;
-      try {
-        await enable();
-        toast('Уведомления включены');
-      } catch (error) {
-        toast('Не получилось: ' + String(error?.message || error));
-      }
-    }
-    bar?.remove();
+  window.gimiPushOfferV67 = () => ui('offer');
+  gimmiCore.actions.on('push-enable', el => {
+    el.disabled = true;
+    ui('enable');
   });
+  /* п. 485: «Не присылать на телефон» в меню переписки (кнопку ставит chat-head-v157.js). */
+  gimmiCore.actions.on('push-mute', el => ui('mute', { el }));
 
-  /* Строка управления появляется вверху окна «Уведомления». */
-  const modalBase = modal;
-  modal = function (html) {
-    const result = modalBase.apply(this, arguments);
-    if (user && /Уведомления/.test(String(html?.title || ''))) {
-      const head = document.querySelector('#modal .modalhead'),
-        box = document.getElementById('modal');
-      if (head && box && !document.getElementById('pushRowV67')) {
-        /* ГИММИ 158 (AUDIT-084): сначала события, настройки — внизу, в свёрнутом блоке. */
-        box.insertAdjacentHTML(
-          'beforeend',
-          '<details class="notice-settings-v158"><summary>Настройки уведомлений</summary><section id="pushRowV67" class="push-row-v67" aria-live="polite"><p class="small muted">Проверяем уведомления на устройстве…</p></section></details>'
-        );
-        renderRow();
-        /* CL2-BIZ-02: под строкой уведомлений на устройстве — настройки писем на почту. */
-        document
-          .getElementById('pushRowV67')
-          ?.insertAdjacentHTML(
-            'afterend',
-            '<section id="mailPrefsV157" class="push-row-v67" aria-live="polite"></section>'
-          );
-        window.gimmiMailV157?.mount(document.getElementById('mailPrefsV157'));
-        gimmiCore.hooks.run('notices:settings', { row: document.getElementById('pushRowV67') });
-      }
+  /* Строка управления — внизу окна «Уведомления», в свёрнутом блоке (AUDIT-084). Рисуется, когда блок раскрыли. */
+  gimmiCore.hooks.on('notices:opened', () => {
+    const box = document.getElementById('modal');
+    if (!user || !box || document.getElementById('pushRowV67')) return;
+    box.insertAdjacentHTML(
+      'beforeend',
+      '<details class="notice-settings-v158" data-action-toggle="push-settings"><summary>Настройки уведомлений</summary><section id="pushRowV67" class="push-row-v67" aria-live="polite"><p class="small muted">Проверяем уведомления на устройстве…</p></section><section id="mailPrefsV157" class="push-row-v67" aria-live="polite"></section></details>'
+    );
+    /* CL2-BIZ-02: под строкой уведомлений на устройстве — настройки писем на почту. */
+    window.gimmiMailV157?.mount(document.getElementById('mailPrefsV157'));
+    gimmiCore.hooks.run('notices:settings', { row: document.getElementById('pushRowV67') });
+  });
+  gimmiCore.actions.on('push-settings', el => {
+    if (el.open && !el.dataset.shown) {
+      el.dataset.shown = '1';
+      ui('row');
     }
-    return result;
-  };
-
-  /* Если разрешение уже есть, тихо обновляем привязку устройства после входа. */
-  let synced = false;
-  setInterval(async () => {
-    if (synced || typeof user === 'undefined' || !user || !supported || Notification.permission !== 'granted') return;
-    synced = true;
-    try {
-      const sub = await current();
-      if (sub) await call('subscribe', payload(sub));
-    } catch {
-      synced = false;
-    }
-  }, 5000);
+  });
 })();
