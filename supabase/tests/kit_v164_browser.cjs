@@ -63,7 +63,14 @@ const TYPES = { '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2'
         for (const p of PROPS) if (la[p] !== lb[p]) filters.push('mini-link ' + p);
         for (const e of [fresh('false'), fresh('true'), links[0]]) if (contrast(e) < 4.5) filters.push(e.className + ' контраст ' + contrast(e).toFixed(2));
         const spin = getComputedStyle(document.querySelector('[data-row="btn ghost"] [aria-busy]'), '::after');
-        return { ...out, chips, filters, old: old.length, spin: [spin.width, spin.height, spin.animationName] };
+        // Новый аудит, п. 414: опасная кнопка остаётся красной и как кнопка отправки формы; обычная кнопка отправки — зелёная.
+        const [warn, cancel] = document.querySelectorAll('[data-kit=danger-form] button'), tone = e => { const c = getComputedStyle(e); return [c.backgroundImage, c.backgroundColor, c.color].join(); };
+        const plain = document.createElement('form'); plain.innerHTML = '<button type="submit" class="btn">Сохранить</button><button type="submit" class="btn warn st-hover">Удалить</button>'; document.querySelector('main').append(plain);
+        const first = name => document.querySelector(`.st-row[data-row="${name}"] button`);
+        const danger = { warn: tone(warn) === tone(first('g-btn g-btn--danger')) && getComputedStyle(warn).backgroundImage === 'none', save: tone(plain.firstChild) === tone(first('g-btn g-btn--primary')),
+          hover: tone(plain.lastChild) === tone(document.querySelector('.st-row[data-row="g-btn g-btn--danger"] .st-hover:not(.st-active)')), gap: cancel.getBoundingClientRect().top - warn.getBoundingClientRect().bottom };
+        plain.remove();
+        return { ...out, chips, filters, old: old.length, spin: [spin.width, spin.height, spin.animationName], danger };
       });
       const t = theme === 'dark' ? 'тёмная: ' : 'светлая: ';
       check(t + 'в каталоге 14 строк с состояниями', r.rows === 14, r.rows);
@@ -75,7 +82,50 @@ const TYPES = { '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2'
       check(t + 'граница поля заметна: контраст не ниже 3', r.border.length === 0, r.border);
       check(t + 'у списка видна стрелка в каждом состоянии', r.arrow.length === 0, r.arrow);
       check(t + 'кружок ожидания 18×18; при «меньше движения» стоит', r.spin.join() === '18px,18px,none', r.spin);
+      check(t + 'опасная кнопка отправки формы — красная (и при наведении), обычная — зелёная, «Отмена» через 8 px', r.danger.warn && r.danger.save && r.danger.hover && r.danger.gap === 8, r.danger);
       check(t + 'без ошибок на странице', errors.length === 0, errors);
+      await page.context().close();
+    }
+    /* Новый аудит, п. 446: наведение — только там, где есть мышь. На телефоне (касания, «наведения» нет) кнопка после
+       касания выглядит как до него: не остаётся подсвеченной и приподнятой. С мышью наведение работает по-прежнему.
+       Это Chromium с касаниями: на настоящем телефоне не проверялось. */
+    const SAMPLES = ['button.g-btn:not([class*="st-"]):not(:disabled):not([aria-busy])', 'button.btn.ghost:not([class*="st-"]):not(:disabled):not([aria-busy])', 'button.g-btn--danger:not([class*="st-"]):not(:disabled):not([aria-busy])', '.g-icon-btn:not([class*="st-"])', '.g-link:not([class*="st-"])', 'button.g-chip:not([class*="st-"]):not(:disabled), button.chip:not([class*="st-"]):not(:disabled)'];
+    const face = (page, sel) => page.evaluate(q => { const e = document.querySelector(q); if (!e) return null; e.style.transition = 'none'; const c = getComputedStyle(e); return { hover: e.matches(':hover'), look: [c.transform, c.backgroundColor, c.backgroundImage, c.borderTopColor, c.boxShadow, c.color, c.textDecorationColor].join(' | ') }; }, sel);
+    {
+      const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })).newPage();
+      await page.goto(origin + 'design.html');
+      await page.waitForSelector('html[data-states=ready]');
+      const stuck = []; let held = 0;
+      for (const sel of SAMPLES) {
+        const el = page.locator(sel).first(); await el.scrollIntoViewIfNeeded();
+        const before = await face(page, sel), box = await el.boundingBox();
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        await page.waitForFunction(q => document.querySelector(q).matches(':hover'), sel, { timeout: 1500 }).catch(() => {});
+        // «Нажатие» (:active) браузер снимает через долю секунды после касания — ждём, сравниваем уже спокойный вид.
+        await page.waitForFunction(q => !document.querySelector(q).matches(':active'), sel, { timeout: 5000 }).catch(() => {});
+        const after = await face(page, sel);
+        if (after.hover) held++;   // браузер после касания считает элемент «под указателем» — раньше он оставался подсвеченным
+        if (!before || after.look !== before.look) stuck.push({ sel, before, after });
+      }
+      const media = await page.evaluate(() => ({ hover: matchMedia('(hover:hover)').matches, sample: getComputedStyle(document.querySelector('.g-btn.st-hover')).transform }));
+      check('телефон: после касания кнопка, ссылка и чип выглядят как до касания', !media.hover && held > 0 && stuck.length === 0, { media, held, stuck });
+      check('телефон: образец «наведение» в каталоге виден и без мыши', media.sample !== 'none', media);
+      await page.context().close();
+    }
+    {
+      const page = await (await browser.newContext({ viewport: { width: 1240, height: 900 }, reducedMotion: 'reduce' })).newPage();
+      await page.goto(origin + 'design.html');
+      await page.waitForSelector('html[data-states=ready]');
+      const flat = [];
+      for (const sel of SAMPLES) {
+        const el = page.locator(sel).first(); await el.scrollIntoViewIfNeeded();
+        const before = await face(page, sel);
+        await el.hover();
+        const after = await face(page, sel);
+        if (!after.hover || after.look === before.look) flat.push({ sel, before, after });
+        await page.mouse.move(0, 0);
+      }
+      check('компьютер: под мышью кнопка, ссылка и чип меняют вид, как раньше', await page.evaluate(() => matchMedia('(hover:hover)').matches) && flat.length === 0, flat);
       await page.context().close();
     }
   } catch (error) { failed++; console.log('FAIL исключение', error.stack || error); }

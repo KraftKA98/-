@@ -127,6 +127,12 @@
   const button = (x, i) => x.source === 'call' ? attentionCallButtonsV53(x.call)
     : x.source === 'notice' && !x.wish ? notificationActionMarkup(x.notice)
       : `<button type="button" class="mini-link" data-action="task-open" data-task="${i}">${x.wish ? 'Сравнить и выбрать' : 'Открыть'}</button>`;
+  /* Новый аудит, п. 424: у каждой строки дел есть значок (у звонка и уведомления — свой), текст стоит вторым столбцом:
+     вторая строка начинается под первой буквой, а не под значком (стили — .attention-v53 в late-v164.css). */
+  const mark = x => {
+    const label = uiIconLabel(esc(x.label));
+    return (label.startsWith('<span class="ui-icon') ? '' : uiIcon(x.source === 'call' ? 'phone' : 'bell')) + label;
+  };
   function paint() {
     const activity = $('activity');
     if (!activity) return;
@@ -145,7 +151,7 @@
     if (host.hidden) { host.replaceChildren(); return; }
     const extra = rows.length - SHOWN, list = st.open ? rows : rows.slice(0, SHOWN);
     host.innerHTML = `<div class="row between"><b>${rows.length ? `Нужно сделать <span class="attention-count-v97">${text()}</span>` : 'Не всё загрузилось'}</b>${partial ? '<button type="button" class="mini-link" data-action="tasks-retry">Повторить</button>' : ''}</div>${partial ? '<p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>' : ''}${list
-      .map((x, i) => `<article><strong>${uiIconLabel(esc(x.label))}</strong><span class="small muted">${esc(x.title || '')}</span>${button(x, i)}</article>`).join('')}${
+      .map((x, i) => `<article><strong>${mark(x)}</strong><span class="small muted">${esc(x.title || '')}</span>${button(x, i)}</article>`).join('')}${
       extra > 0 || st.calls?.length ? `<div class="attention-links-v53">${extra > 0 || st.more ? `<button type="button" class="mini-link" data-action="tasks-more" aria-expanded="${st.open}">${st.open ? 'Свернуть' : `Показать ещё ${extra}${st.more ? '+' : ''}`}</button>` : ''}${st.calls?.length ? '<button type="button" class="mini-link" data-on-click="openAttentionCallsV53()">Пропущенные звонки</button>' : ''}</div>` : ''}`;
   }
 

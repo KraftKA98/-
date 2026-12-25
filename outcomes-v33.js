@@ -135,18 +135,3 @@ function toggleWishWatchV33(id, enabled, button) {
     if (accountCurrentV29(stamp)) await loadWishToolsV33(id);
   });
 }
-function connectionStatusV33() {
-  let banner = $('connectionV33');
-  if (!banner) {
-    banner = document.createElement('div');
-    banner.id = 'connectionV33';
-    banner.setAttribute('role', 'status');
-    document.body.prepend(banner);
-  }
-  banner.hidden = navigator.onLine;
-  banner.textContent =
-    'Нет подключения к интернету. Не закрывай форму: введённый текст останется на экране. После восстановления связи повтори действие.';
-}
-window.addEventListener('online', connectionStatusV33);
-window.addEventListener('offline', connectionStatusV33);
-document.addEventListener('DOMContentLoaded', connectionStatusV33);

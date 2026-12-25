@@ -46,6 +46,20 @@ async function scenario(browser, kind, tag, viewport, ids) {
     if (SHOTS) await page.locator(side ? '#workNav' : '#profileContent .actions153').first().screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-tiles-${mode}.png`) });
   }
   await page.locator(`${navRoot} .switch154 [data-work="buyer"]`).click(); await S.settle(page, 500);
+  /* Новый аудит, п. 424: отступ до слова задаёт сам значок, поэтому в строке со своим зазором (gap) он не должен удвоиться:
+     «Пока нет отзывов», заголовки разделов профиля, кнопки разделов — везде 6–8 px (раньше было 0 или 13–14). */
+  const iconGaps = root => page.evaluate(sel => [...document.querySelectorAll(sel + ' .ui-icon,' + sel + ' .action-icon')].filter(i => i.getClientRects().length && !i.parentElement.matches('.ui-icon,.action-icon')).map(i => {
+    let c = null;
+    for (let n = i.nextSibling; n && !c; n = n.nextSibling) {
+      const t = n.nodeType === 3 ? n : n.nodeType === 1 && n.getClientRects().length && !n.matches('.ui-icon,.action-icon') ? document.createTreeWalker(n, NodeFilter.SHOW_TEXT, { acceptNode: x => (x.data.trim() && x.parentElement.getClientRects().length ? 1 : 2) }).nextNode() : null;
+      if (t && t.data.trim()) { const r = document.createRange(), k = t.data.search(/\S/); r.setStart(t, k); r.setEnd(t, k + 1); c = r.getBoundingClientRect(); }
+    }
+    const r = i.getBoundingClientRect();
+    return c && Math.abs((c.top + c.bottom) / 2 - (r.top + r.bottom) / 2) < r.height ? { text: i.parentElement.textContent.trim().slice(0, 24), gap: Math.round((c.left - r.right) * 10) / 10 } : null;
+  }).filter(Boolean), root);
+  const gapsOk = list => list.every(x => x.gap >= 4.5 && x.gap <= 9.5);
+  const profileGaps = [...await iconGaps('#profile'), ...(side ? await iconGaps('#workNav') : [])];
+  check(`${T}: профиль — от значка до слова 6–8 px, в строках со своим зазором отступ не удвоен`, profileGaps.length >= 3 && gapsOk(profileGaps), profileGaps.filter(x => x.gap < 4.5 || x.gap > 9.5).concat({ всего: profileGaps.length }));
   await noScroll('профиль');
 
   /* 2. «Мои дела»: вкладки — на телефоне две ровные строки (2 + 3), слова не рвутся */
@@ -97,9 +111,22 @@ async function scenario(browser, kind, tag, viewport, ids) {
     const i = b.querySelector('.action-icon')?.getBoundingClientRect(), r = b.getBoundingClientRect();
     const n = [...b.childNodes].find(x => x.nodeType === 3 && x.data.trim()), rg = document.createRange(); rg.selectNodeContents(n); const t = rg.getBoundingClientRect();
     const bar = [...document.querySelectorAll('#crowd .extra-sections-v40 > *')].filter(x => x.getClientRects().length).map(x => { const k = x.getBoundingClientRect(); return { t: x.innerText.trim(), top: Math.round(k.top), h: Math.round(k.height) }; });
-    return { h: Math.round(r.height), iconMid: i ? Math.round(i.top + i.height / 2) : null, textMid: Math.round(t.top + t.height / 2), iconRight: i ? Math.round(i.right) : null, textLeft: Math.round(t.left), bar };
+    return { h: Math.round(r.height), iconMid: i ? Math.round(i.top + i.height / 2) : null, textMid: Math.round(t.top + t.height / 2), iconRight: i ? Math.round(i.right) : null, textLeft: Math.round(t.left), bar, icons: [...b.querySelectorAll('svg')].filter(x => x.getClientRects().length).length, label: b.textContent.trim() };
   });
   check(`${T}: «Совместные покупки» — у «Обновить» значок слева от текста на одной линии, кнопка не выше 48 px`, !!ref && ref.iconMid !== null && Math.abs(ref.iconMid - ref.textMid) <= 3 && ref.iconRight <= ref.textLeft && ref.h <= 48, ref);
+  // Новый аудит, п. 424: у «Обновить» одна стрелка (раньше рядом стояли значок кнопки и значок вместо символа «↻»),
+  // а значок в заголовке окна не касается слова: отступ задаёт сам значок, около 0,4 размера текста.
+  check(`${T}: у «Обновить» один значок, символа «↻» в подписи нет`, !!ref && ref.icons === 1 && ref.label === 'Обновить' && ref.textLeft - ref.iconRight >= 5 && ref.textLeft - ref.iconRight <= 9, ref);
+  await page.evaluate(() => openNotificationsV36());
+  await page.waitForSelector('#overlay.show .modalhead h2 > .ui-icon', { timeout: 10000 }).catch(() => {});
+  const head = await page.evaluate(() => {
+    const h = document.querySelector('#modal .modalhead h2'), i = h?.querySelector(':scope > .ui-icon'), n = i && [...h.childNodes].find(x => x.nodeType === 3 && x.data.trim());
+    if (!n) return null;
+    const rg = document.createRange(); rg.setStart(n, n.data.search(/\S/)); rg.setEnd(n, n.data.search(/\S/) + 1);
+    return { text: h.textContent.trim(), gap: Math.round((rg.getBoundingClientRect().left - i.getBoundingClientRect().right) * 10) / 10, size: parseFloat(getComputedStyle(h).fontSize) };
+  });
+  check(`${T}: заголовок окна «Уведомления» — между значком и словом около 0,4 размера текста`, !!head && head.gap >= 5 && head.gap <= head.size * 0.4 + 1.5, head);
+  await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
   const barRows = ref ? rowsOf(ref.bar) : [];
   check(`${T}: полоса разделов — элементы в одном ряду одной высоты`, !!ref && ref.bar.length >= 2 && barRows.every(r => Math.max(...r.map(x => x.h)) - Math.min(...r.map(x => x.h)) <= 1), ref?.bar);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-crowd.png`) });
@@ -109,6 +136,8 @@ async function scenario(browser, kind, tag, viewport, ids) {
   await page.waitForFunction(() => !!document.querySelector('.wcard-v152 h3'), null, { timeout: 15000 }).catch(() => {});
   const hy = await page.evaluate(() => [...document.querySelectorAll('.wcard-v152 h3')].map(h => { const cs = getComputedStyle(h); return cs.hyphens || cs.webkitHyphens; }));
   check(`${T}: каталог — названия желаний переносятся по словам, без дефисов`, hy.length > 0 && hy.every(x => x === 'manual'), hy);
+  const catalogGaps = await iconGaps('#catalog');
+  check(`${T}: каталог — от значка до слова 6–8 px (чип «Только корпоративные», метки на карточках)`, gapsOk(catalogGaps), catalogGaps.filter(x => x.gap < 4.5 || x.gap > 9.5).concat({ всего: catalogGaps.length }));
   await noScroll('каталог');
   check(`${T}: нет ошибок на странице`, !st.pageErrors.length, st.pageErrors);
   await st.ctx.close();

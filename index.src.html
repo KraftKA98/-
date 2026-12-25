@@ -746,7 +746,7 @@ async function saveSubscription(e){
  }catch(err){toast('Ошибка подписки: '+(err.code==='23505'?'Для этой категории и города подписка уже существует':err.message))}finally{button.disabled=false}
 }
 async function toggleSubscription(id,enabled){if(!user)return;try{const {error}=await db.from('seller_subscriptions').update({enabled}).eq('id',id);if(error)throw error;await loadSellerSubscriptions();await loadMatchingRequests();renderMatches()}catch(e){toast(e.message)}}
-async function deleteSubscription(id){if(!user||!await gimmiCore.ask({title:'Удалить подписку?',input:false,ok:'Удалить'}))return;try{const {error}=await db.from('seller_subscriptions').delete().eq('id',id);if(error)throw error;await loadSellerSubscriptions();await loadMatchingRequests();renderMatches()}catch(e){toast(e.message)}}
+async function deleteSubscription(id){if(!user||!await gimmiCore.ask({title:'Удалить подписку?',input:false,ok:'Удалить',danger:true}))return;try{const {error}=await db.from('seller_subscriptions').delete().eq('id',id);if(error)throw error;await loadSellerSubscriptions();await loadMatchingRequests();renderMatches()}catch(e){toast(e.message)}}
 async function goToMatchedRequest(requestId,notificationId){return openMatchedNotification(requestId,notificationId)}
 
 
