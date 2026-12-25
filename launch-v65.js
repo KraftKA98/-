@@ -69,6 +69,6 @@ function shareWish(id) {
     .then(m => m.open(id))
     .catch(e => {
       gimmiCore.report('wish-share', 'launch-v65', e);
-      toast('Не удалось поделиться ссылкой');
+      toast('Проверь интернет и повтори загрузку.');
     });
 }

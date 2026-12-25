@@ -129,7 +129,7 @@
     byShare = here.searchParams.has('share');
   if (byShare) {
     here.searchParams.delete('share');
-    history.replaceState(history.state, '', here.pathname + here.search + here.hash);
+    history.replaceState(history.state, '', here);
   }
   const later = fn =>
     setTimeout(() => {
