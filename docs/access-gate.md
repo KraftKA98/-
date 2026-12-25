@@ -107,6 +107,8 @@ update gimmi_v156_private.flags set enabled = false where key = 'auth_gate';
 
 - `supabase/tests/access_v164_test.sql` — база: гость и служебные роли, закрытый и просроченный сеанс, код, исключения,
   RLS для файлов и живых обновлений, выключатель.
+- `supabase/tests/access_rules_v164_test.mjs` — сторож на каждый отказ схемы `gimmi_access`: запрещённое действие, точный
+  текст отказа, сверка, что в базе ничего не изменилось, и то же действие без нарушения. Новый отказ — новая проверка здесь.
 - `supabase/tests/access_v164_browser.cjs` — сайт на стенде в режиме «настоящего входа» (сеансы и коды настоящие).
 - `supabase/tests/access_old_client_v164_browser.cjs` — вручную: прежняя сборка сайта на новой базе.
 - Стенд (`supabase/tests/stand.cjs`) вызывает `pgrst.db_pre_request` перед каждым запросом, как PostgREST.

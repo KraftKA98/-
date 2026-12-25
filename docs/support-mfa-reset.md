@@ -71,4 +71,5 @@
 - Функция: `public.gimmi_mfa_reset(p_action, p_data)` — `state`, `cancel`, `request`, `list`; просьбы — таблица
   `gimmi_access.mfa_resets`; срок выполняет задание диспетчера `access:mfa_reset` (`gimmi_access.mfa_reset_run`).
 - Открытые просьбы: `select public.gimmi_mfa_reset('list')` от имени модератора или владельца.
-- Тест: `supabase/tests/access_v164_test.sql`, группа про снятие защиты.
+- Тесты: `supabase/tests/access_v164_test.sql`, группа про снятие защиты; отказы (кто может просить, себе, без защиты,
+  отмена без кода) — `supabase/tests/access_rules_v164_test.mjs`, группа 4.

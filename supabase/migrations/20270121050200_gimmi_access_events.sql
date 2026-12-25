@@ -37,6 +37,10 @@ begin
   select u.encrypted_password into v_hash from auth.users u where u.id = v;
   if p_password is null or char_length(p_password) > 128 or coalesce(v_hash, '') = '' then
     v_ok := false;
+  elsif v_hash !~ '^\$2[aby]\$' then
+    -- Пароль хранится не так, как его хранит служба входа (bcrypt): сравнить нечем. Это не «неверный пароль» —
+    -- попытку не считаем и говорим, что делать.
+    raise exception 'Не удалось проверить пароль. Выйди и нажми «Не помню пароль».' using errcode = 'P0001';
   else
     begin
       v_ok := v_hash = extensions.crypt(p_password, v_hash);
