@@ -105,6 +105,9 @@ begin
     ('hochu-offer-images', a || '/товар.jpg', a, 'dup', 'hochu-offer-images', ph || '/товар.jpg', ph);
   insert into public.hochu_pro_audit_v19 (seller_id, actor_id, action, days, valid_until) values (a, modr, 'grant', 30, now() + interval '30 days');
   insert into gimmi_v151_safety.decisions (actor, action, target_kind, target_id) values (modr, 'reject', 'user', a);
+  -- п. 593: просьбу снять вход с кодом записал и отменил сотрудник — его номер в файл человека не попадает,
+  -- а в файл сотрудника не попадает человек (проверки «номер модератора» и «файл модератора» ниже).
+  insert into gimmi_access.mfa_resets (user_id, asked_by, note, due_at, cancelled_at, cancelled_by) values (a, modr, 'ПРОСЬБА-СНЯТЬ-КОД', now() + interval '72 hours', now(), modr);
   set local session_replication_role = origin;
 
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated', 'aal', 'aal2')::text, true);
@@ -120,7 +123,8 @@ begin
   -- своё остаётся: собственная жалоба, решение по своему тексту, пометка своего фото, своё объяснение
   if t not like '%МОЯ-ЖАЛОБА%' or t not like '%Просьба о предоплате%' or t not like '%МОЁ-ОБЪЯСНЕНИЕ%'
      or e->'Прочие записи'->'photo_flags · owner_id'->0->>'path' <> a || '/мой.jpg' or e->'Прочие записи'->'marks · owner_id' is null
-     or e->'Прочие записи'->'hochu_pro_audit_v19 · seller_id'->0->>'action' <> 'grant' then
+     or e->'Прочие записи'->'hochu_pro_audit_v19 · seller_id'->0->>'action' <> 'grant'
+     or e->'Прочие записи'->'mfa_resets · user_id'->0->>'note' is distinct from 'ПРОСЬБА-СНЯТЬ-КОД' then
     raise exception 'FAIL из выгрузки пропали собственные записи человека'; end if;
   -- автор жалобы свою жалобу видит, модератор чужие дела в своём файле не получает
   perform set_config('request.jwt.claims', json_build_object('sub', rep, 'role', 'authenticated', 'aal', 'aal2')::text, true);
