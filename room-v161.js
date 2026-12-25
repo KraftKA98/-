@@ -304,6 +304,100 @@
     return h`<div class="g-room-scroll" role="region" tabindex="0" aria-label="Сравнение предложений"><table class="g-room-table"><thead><tr><th scope="col"><span class="sr-only">Условие</span></th>${all.map((o, i) => h`<th scope="col"><button type="button" class="g-room-colb" data-action="room-open" data-offer="${o.id}">${nameOf(o, i)}</button></th>`)}</tr></thead><tbody>${body}</tbody></table></div><p class="g-room-note">Выделено лучшее значение в строке. Нажми на продавца, чтобы открыть его предложение и переписку.</p><button type="button" class="g-btn g-btn--ghost g-btn--block" data-action="room-detail-cmp">Подробное сравнение с фото и описаниями</button>`.toString();
   }
 
+  /* ---- «Сравнить» на телефоне: список с полосами (новый аудит, п. 470). Все предложения сразу; условие выбирают сверху,
+     строки переезжают на новые места, лучшая выделена. Полоса — подсказка, число всегда рядом.
+     Таблица остаётся на широком экране и в подробном сравнении отмеченных. */
+  const narrow = matchMedia('(max-width: 900px)');
+  const monthsOf = o => Number(offerTerms(o).warranty_months) || null;
+  const rateOf = o => (repOf(o)?.count ? Number(repOf(o).average) || null : null);
+  const refused = o => offerTerms(o).warranty === 'Без гарантии';
+  const BY = {
+    sum: { label: 'Итого', of: totalOf, dir: 1, ask: 'стоимость доставки', about: 'доставке' },
+    time: { label: 'Срок', of: daysOf, dir: 1, text: d => (d ? d + ' дн.' : 'сегодня'), none: () => 'не указан', first: 'Сначала самые быстрые', ask: 'когда передашь вещь', about: 'сроке' },
+    warranty: { label: 'Гарантия', of: monthsOf, dir: -1, text: m => m + ' мес.', none: o => (refused(o) ? 'без гарантии' : 'не указана'),
+      first: 'Сначала самая долгая гарантия', ask: 'есть ли гарантия и на какой срок', about: 'гарантии' },
+    rate: { label: 'Оценка', of: rateOf, dir: -1, text: v => '★ ' + v.toFixed(1).replace('.', ','), none: () => 'пока нет', first: 'Сначала самая высокая оценка' }
+  };
+  const byNow = r => (BY[room.by] && (room.by !== 'warranty' || offerWarrantyCategory(r.category)) ? room.by : 'sum');
+  const questionOf = by => 'Подскажи, пожалуйста: ' + by.ask + '?';
+  /* Кого спросить: условие не названо, и этот вопрос ему ещё не задавали. */
+  const toAsk = (all, by) =>
+    by.ask && room.msgsReady
+      ? all.filter(o => !unavailable(o) && by.of(o) == null && !(by === BY.warranty && refused(o)) && !room.msgs.get(o.id)?.some(m => m.sender_id === me() && m.body === questionOf(by)))
+      : [];
+  function putBars(r, all) {
+    const key = byNow(r),
+      by = BY[key],
+      budget = Number(r.budget) || 0,
+      sum = key === 'sum',
+      known = all.filter(o => !unavailable(o) && by.of(o) != null).map(by.of),
+      best = known.length > 1 && new Set(known).size > 1 ? Math[by.dir > 0 ? 'min' : 'max'](...known) : null,
+      top = sum ? budget || Math.max(...all.map(costOf)) : Math.max(1, ...known);
+    const rank = o => (unavailable(o) ? 2 : by.of(o) == null ? 1 : 0);
+    const rows = [...all]
+      .sort((a, b) => rank(a) - rank(b) || (rank(a) ? 0 : by.dir * (by.of(a) - by.of(b))) || costOf(a) - costOf(b) || String(a.id).localeCompare(String(b.id)))
+      .map(o => {
+        const v = by.of(o),
+          win = v != null && v === best && !unavailable(o),
+          price = (totalOf(o) == null ? 'от ' : '') + C.money(costOf(o)),
+          size = sum ? costOf(o) : v || 0,
+          over = sum && budget && size > budget,
+          photo = room.photos.get(photosOf(o)[0]);
+        const about = unavailable(o)
+          ? ['уже недоступно']
+          : [goodsOf(r) && offerTerms(o).condition, sum ? shipOf(o, r).replace(/^\+ (?=доставка\?)/, '').replace(/^\+ .*/, 'с доставкой') : price, over && 'выше бюджета'].filter(Boolean);
+        return [
+          o.id,
+          h`<button type="button" class="g-room-line${win ? ' is-best' : ''}${rank(o) ? ' is-dim' : ''}${over ? ' is-over' : ''}" data-action="room-open" data-offer="${o.id}" aria-controls="gRoomSheet">
+            <span class="g-room-pic" aria-hidden="true">${photo ? h`<img src="${photo}" alt="" loading="lazy" decoding="async">` : artOf(r)}</span>
+            <b>${nameOf(o, all.indexOf(o))}</b><span class="g-room-val">${win ? h`<span class="sr-only">Лучше всех: </span>` : ''}${sum ? price : v == null ? by.none(o) : by.text(v)}</span>
+            <small>${about.join(' · ')}</small><i class="g-room-fill" aria-hidden="true" style="--part:${Math.min(1, size / top).toFixed(3)}"></i></button>`.toString()
+        ];
+      });
+    const { cmp } = room;
+    if (!cmp.querySelector('.g-room-lines')) {
+      cmp.innerHTML = '<div class="g-room-seg" role="group" aria-label="Сравнить по"></div><p class="g-room-note" role="status"></p><div class="g-room-lines"></div><div class="g-room-asks"></div>';
+      delete cmp.dataset.sig;
+    }
+    const [seg, note, lines, asks] = cmp.children,
+      ask = toAsk(all, by);
+    put(seg, h`${Object.entries(BY).filter(([k]) => k !== 'warranty' || offerWarrantyCategory(r.category)).map(([k, x]) => h`<button type="button" class="g-room-seg-b" data-action="room-by" data-by="${k}" aria-pressed="${k === key}">${x.label}</button>`)}`.toString());
+    put(note, sum ? (budget ? `Цена с доставкой · полоса — доля бюджета ${C.money(budget)}` : 'Цена с доставкой · чем длиннее полоса, тем дороже') : by.first);
+    // Условие сменили — строки едут со старых мест на новые; при «меньше движения» просто встают.
+    const from = lines.dataset.by && lines.dataset.by !== key && !still() ? new Map([...lines.querySelectorAll('li')].map(li => [li, li.getBoundingClientRect().top])) : null;
+    lines.dataset.by = key;
+    putRows(lines, rows);
+    if (from)
+      for (const [li, y] of from) {
+        const dy = y - li.getBoundingClientRect().top;
+        if (dy) li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }
+    put(asks, h`${ask.length ? h`<button type="button" class="g-btn g-btn--secondary g-btn--block" data-action="room-ask-all">Спросить о ${by.about} · ${ask.length}</button>` : ''}<button type="button" class="g-btn g-btn--ghost g-btn--block" data-action="room-detail-cmp">Подробное сравнение с фото и описаниями</button>`.toString());
+  }
+  /* Один вопрос каждому, кто не назвал условие: текст виден до отправки, уходит в переписку. */
+  async function askAll(el) {
+    const { rid } = room,
+      r = reqOf(rid),
+      by = BY[byNow(r)],
+      body = questionOf(by),
+      ids = toAsk(offersOf(r), by).map(o => o.id);
+    if (!ids.length || !approveMessageText(body)) return;
+    const who = C.plural(ids.length, 'продавцу', 'продавцам', 'продавцам');
+    if (!(await C.ask({ title: `Спросить о ${by.about}?`, text: `«${body}» — уйдёт ${who} в переписку.`, input: false, ok: 'Отправить' }))) return;
+    el.disabled = true;
+    let sent = 0;
+    for (const id of ids)
+      try {
+        await comfortRpcV54('send', { kind: 'offer', context_id: id, body, reply_id: null, token: crypto.randomUUID() });
+        sent++;
+      } catch (e) {
+        C.report('room-ask-all', 'room-v161', e);
+      }
+    el.disabled = false;
+    toast(sent === ids.length ? 'Вопрос отправлен — ответы придут в переписку' : `Отправлено ${sent} из ${ids.length}. Остальным напиши из карточки продавца.`);
+    if (sent && room?.rid === rid) await loadMsgs(ids);
+  }
+
   function navMarkup(r) {
     const mine = (typeof requests !== 'undefined' ? requests : []).filter(
       x => x.buyer_id === me() && x.status === 'open' && !x.is_hidden
@@ -423,7 +517,7 @@
     put(room.order, orderMarkup(r, all));
     putRows(room.rows, rowsMarkup(r, all));
     celebrate(r, all);
-    if (room.view === 'cmp') put(room.cmp, cmpMarkup(r, all));
+    if (room.view === 'cmp') narrow.matches ? putBars(r, all) : put(room.cmp, cmpMarkup(r, all));
     if (room.nav) put(room.nav, navMarkup(r));
   }
   const later = () => {
@@ -883,6 +977,7 @@
           drafts: room.drafts,
           whole: room.whole,
           kept: room.kept,
+          by: room.by,
           view: room.view,
           open: room.open,
           at: room.at
@@ -909,6 +1004,7 @@
       drafts: keep?.drafts || new Map(),
       whole: keep?.whole || new Set(),
       kept: keep?.kept || null,
+      by: keep?.by || 'sum',
       at: keep?.at || 0
     };
     room.wrap = document.createElement('div');
@@ -1017,6 +1113,13 @@
     }
     openOfferComparison();
   });
+  C.actions.on('room-by', el => {
+    if (!room) return;
+    room.by = el.dataset.by;
+    sync();
+    room.cmp.querySelector('[data-by="' + room.by + '"]')?.focus({ preventScroll: true });
+  });
+  C.actions.on('room-ask-all', el => room && askAll(el));
   C.actions.on('room-select', el => {
     if (typeof selectOffer === 'function') selectOffer(el.dataset.offer);
   });
@@ -1050,6 +1153,12 @@
     face(allNow());
     place();
     guard();
+  });
+  narrow.addEventListener('change', () => {
+    if (!room) return;
+    room.cmp.replaceChildren(); // таблица и список с полосами меняются местами
+    delete room.cmp.dataset.sig;
+    later();
   });
   // Стрелки влево и вправо листают предложения (не в поле ответа); Escape закрывает сначала лист, потом — окно.
   document.addEventListener(
@@ -1174,6 +1283,23 @@
   .g-room-table td.is-best { background: var(--g-soft); color: var(--g-green-deep); font-weight: 750; }
   .g-room-colb { padding: 0; border: 0; background: none; color: var(--g-green); font: inherit; font-weight: 750; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .g-room-note { margin: 0; font-size: var(--fs-13, 13px); color: var(--g-muted); }
+  .g-room-cmp > .g-room-seg { display: flex; }
+  .g-room-cmp > .g-room-seg > * { flex: 1 1 auto; padding-inline: 8px; }
+  .g-room-line { position: relative; display: grid; grid-template: auto auto 6px / 40px minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; width: 100%; min-height: 64px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--g-line);
+    background: none; color: var(--g-ink); font: inherit; text-align: left; cursor: pointer; }
+  .g-room-line > .g-room-pic { grid-row: 1 / span 3; align-self: center; width: 40px; height: 40px; }
+  .g-room-line > b { font-size: var(--fs-14); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g-room-line > small { grid-column: 2 / 4; grid-row: 2; font-size: var(--fs-13, 13px); color: var(--g-muted); }
+  .g-room-val { font-size: var(--fs-16); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .g-room-fill { grid-column: 2 / 4; align-self: center; height: 6px; border-radius: var(--g-radius-pill,999px); overflow: hidden; background: var(--g-mist); }
+  .g-room-fill::before { content: ""; display: block; width: max(4%, calc(100% * var(--part))); height: 100%; border-radius: var(--g-radius-pill,999px); background: var(--g-sage); }
+  .g-room-fill[style$=":0.000"]::before { width: 0; }
+  .g-room-line.is-over > .g-room-fill::before { background: var(--g-turn); }
+  .g-room-line.is-best > .g-room-fill::before { background: var(--g-green); }
+  .g-room-line.is-best > .g-room-val { font-weight: 750; color: var(--g-green); }
+  .g-room-line.is-dim > .g-room-val { font-size: var(--fs-14); font-weight: 400; color: var(--g-muted); }
+  .g-room-asks { display: grid; gap: 8px; }
+  @media (max-width: 900px) { .g-room-wrap[data-view="cmp"] .g-room-order { display: none; } }
 
   /* Лист продавца. */
   .g-room-sheet { display: flex; flex-direction: column; background: var(--g-milk); outline: none; }
