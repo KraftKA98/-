@@ -3,6 +3,26 @@ let accountEpochV29 = 0,
   recoverySessionV29 = null,
   recoveryNoticeV29 = false;
 const messageWindowsV29 = new Map();
+/* Новый аудит, пп. 557, 572, 574: окна писем, восстановления и смены пароля — в файле по требованию (security-v164.js).
+   Ключ входа из ссылки письма забираем из адреса сами (у supabase-js это выключено — detectSessionInUrl): сначала
+   выясняем, чей он, и спрашиваем, если на устройстве открыт другой аккаунт. Из адресной строки ключ убирается,
+   как только страница разобрана (до этого его читают drafts-v164.js и offer-return-v115.js). */
+let linkV164 = null;
+{
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (['access_token', 'error_code', 'error', 'message'].some(key => hash.has(key))) {
+    linkV164 = Object.fromEntries(hash);
+    document.addEventListener('DOMContentLoaded', () => history.replaceState(history.state, '', location.pathname + location.search), { once: true });
+  }
+}
+const securityV164 = (name, ...args) =>
+  gimmiCore
+    .lazy('security-v164.js', () => window.gimmiSecurity)
+    .then(windows => windows[name](...args))
+    .catch(error => {
+      gimmiCore.report('security_window', 'stability-v29', error);
+      toast(gimmiCore.humanError(error));
+    });
 function accountStampV29() {
   return accountEpochV29 + ':' + (user?.id || 'guest');
 }
@@ -158,108 +178,6 @@ async function loadChatWindowLegacyV29(kind, id, { older = false, silent = false
     state.busy = false;
   }
 }
-function openPasswordRecoveryV29() {
-  if (!db) return toast('Подключение недоступно');
-  modal({
-    title: '🔑 Восстановление пароля',
-    body: `<p class="small muted">Введи email, указанный при регистрации.</p><form data-on-submit="sendPasswordRecoveryV29(event)"><label class="fieldlabel">Email</label><input class="field" name="email" type="email" autocomplete="email" maxlength="254" required>
-      <p role="alert" class="notice small" hidden></p>${gimmiCore.pdNote()}<button class="btn block" type="submit">Отправить письмо</button></form>`
-  });
-}
-async function sendPasswordRecoveryV29(e) {
-  e.preventDefault();
-  const form = e.currentTarget,
-    button = form.querySelector('button');
-  if (button.disabled) return;
-  button.disabled = true;
-  const stamp = accountStampV29();
-  try {
-    const url = new URL(location.href);
-    url.search = '?recovery=1';
-    url.hash = '';
-    const { error } = await db.auth.resetPasswordForEmail(new FormData(form).get('email').trim(), {
-      redirectTo: url.href
-    });
-    if (!accountCurrentV29(stamp) || !form.isConnected) return;
-    if (error) throw error;
-    modal({
-      title: '📨 Проверь почту',
-      body: '<p class="notice">Если аккаунт с таким email существует, на него придёт письмо со ссылкой для смены пароля. Проверь также папку «Спам». Ссылка действует ограниченное время.</p><button class="btn ghost block" data-on-click="openAuth()">Вернуться ко входу</button>'
-    });
-  } catch (error) {
-    if (form.isConnected && accountCurrentV29(stamp)) {
-      const el = form.querySelector('[role=alert]');
-      el.hidden = false;
-      el.textContent = 'Не удалось отправить письмо. Попробуй позже; возможно, действует ограничение частоты запросов.';
-    }
-  } finally {
-    if (button.isConnected) button.disabled = false;
-  }
-}
-function openNewPasswordV29() {
-  const stamp = accountStampV29();
-  if (!user || recoverySessionV29 !== stamp) {
-    modal({
-      title: '🔑 Ссылка восстановления',
-      body: '<p class="notice">Ссылка недействительна, истекла или уже использована. Запроси новое письмо.</p><button class="btn block" data-on-click="openPasswordRecoveryV29()">Запросить новую ссылку</button>'
-    });
-    return;
-  }
-  modal({
-    title: '🔑 Новый пароль',
-    body: `<form data-on-submit="saveNewPasswordV29(event)"><label class="fieldlabel">Новый пароль — от 8 символов</label><input class="field" type="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required><label class="fieldlabel">Повтори пароль</label><input class="field" type="password" name="confirm" minlength="8" maxlength="128" autocomplete="new-password" required><p role="alert" class="notice small" hidden></p><button class="btn block" type="submit">Сохранить новый пароль</button></form>`
-  });
-}
-async function saveNewPasswordV29(e) {
-  e.preventDefault();
-  const form = e.currentTarget,
-    button = form.querySelector('button'),
-    stamp = accountStampV29();
-  if (button.disabled) return;
-  const f = new FormData(form),
-    password = f.get('password');
-  const alert = message => {
-    const el = form.querySelector('[role=alert]');
-    if (el) {
-      el.hidden = false;
-      el.textContent = message;
-    }
-  };
-  if (!user || recoverySessionV29 !== stamp) return alert('Открой действующую ссылку из письма.');
-  if (password.length < 8 || password.length > 128 || password !== f.get('confirm'))
-    return alert('Пароли должны совпадать и содержать 8–128 символов.');
-  button.disabled = true;
-  try {
-    const warning = await passwordWarningV138(password);
-    if (
-      !accountCurrentV29(stamp) ||
-      recoverySessionV29 !== stamp ||
-      !form.isConnected ||
-      !$('overlay').classList.contains('show')
-    )
-      return;
-    if (warning) return alert(warning);
-    if (form.elements.password.value !== password || form.elements.confirm.value !== password)
-      return alert('Проверь введённый пароль и повтори попытку.');
-    const { error } = await db.auth.updateUser({ password });
-    if (!accountCurrentV29(stamp) || !form.isConnected) return;
-    if (error) throw error;
-    recoverySessionV29 = null;
-    const clean = new URL(location.href);
-    clean.searchParams.delete('recovery');
-    clean.hash = '';
-    history.replaceState(null, '', clean);
-    modal({
-      title: '✅ Пароль изменён',
-      body: '<p class="notice">Новый пароль сохранён. Используй его при следующем входе.</p><button class="btn block" data-on-click="closeModal();navigate(\'profile\')">Открыть профиль</button>'
-    });
-  } catch (error) {
-    if (accountCurrentV29(stamp) && form.isConnected)
-      alert('Не удалось изменить пароль. Проверь срок действия ссылки и требования к паролю.');
-  } finally {
-    if (button.isConnected) button.disabled = false;
-  }
-}
 function handleAuthV29(event, session) {
   // Never await Supabase inside its auth callback (including Safari token refresh).
   const before = accountStampV29(),
@@ -269,12 +187,12 @@ function handleAuthV29(event, session) {
   if (authWakeV601) authWakeV601();
   if (event === 'SIGNED_OUT' && wasRecovery) {
     recoveryNoticeV29 = true;
-    setTimeout(openNewPasswordV29, 0);
+    setTimeout(() => securityV164('newPassword'), 0);
   }
   if (event === 'PASSWORD_RECOVERY') {
     recoveryNoticeV29 = true;
     recoverySessionV29 = accountStampV29();
-    setTimeout(openNewPasswordV29, 0);
+    setTimeout(() => securityV164('newPassword'), 0);
   }
   const changed = before !== accountStampV29();
   if (changed || event === 'USER_UPDATED' || (!refreshFlightV601 && event === 'INITIAL_SESSION')) {
@@ -285,16 +203,16 @@ function handleAuthV29(event, session) {
     }, 0);
   }
 }
+/* Человек пришёл по ссылке из письма. true — это восстановление пароля или ссылка с ошибкой: другие входные окна не открываем. */
 function recoveryLandingV29() {
   if (recoveryNoticeV29) return true;
-  const q = new URLSearchParams(location.search),
-    h = new URLSearchParams(location.hash.slice(1));
-  if (q.has('recovery') || h.get('type') === 'recovery' || h.has('error_code')) {
-    recoveryNoticeV29 = true;
-    openNewPasswordV29();
-    return true;
-  }
-  return false;
+  const link = linkV164,
+    recovery = new URLSearchParams(location.search).has('recovery');
+  if (!link && !recovery) return false;
+  linkV164 = null;
+  recoveryNoticeV29 = recovery || !link.access_token || link.type === 'recovery';
+  void securityV164('landing', link, recovery);
+  return recoveryNoticeV29;
 }
 
 async function loadChatWindowV29(kind, id, options = {}) {

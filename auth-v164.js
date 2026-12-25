@@ -2,7 +2,8 @@
    Раньше окно собиралось из замены openAuth и ещё шести обёрток, отправка — из пяти. Остальные модули теперь подписываются:
      auth:opened { form, dialog }                — окно показано: добавить пояснение или другой способ входа;
      auth:submit { form, signup, email, data }   — перед запросом; data — что записать в аккаунт при регистрации;
-     auth:done   { signup, email, waitingMail }  — вход выполнен или ждём подтверждения почты (waitingMail).
+     auth:done   { signup, email, waitingMail, notes } — вход выполнен или ждём подтверждения почты (waitingMail);
+                 notes — абзацы для окна «Проверь почту»: что будет с черновиком или карточкой после подтверждения.
    Переопределять openAuth и authSubmit нельзя: счётчик coreOverrides в scripts/ci/arch-budget-v157.mjs.
    Файл стоит рядом с ядром: окно должно открываться, даже если остальные скрипты ещё грузятся. */
 (() => {
@@ -98,6 +99,17 @@ ${consent('consent', `Даю согласие на обработку моих �
     return agreed(form);
   }
 
+  /* Новый аудит, п. 557: окна «Проверь почту» и восстановления пароля — в файле по требованию (security-v164.js). */
+  const security = () => gimmiCore.lazy('security-v164.js', () => window.gimmiSecurity);
+  const mailWindow = (email, sent, notes) =>
+    security().then(
+      windows => windows.mail(email, sent, notes),
+      error => {
+        gimmiCore.report('auth_mail_window', 'auth-v164', error);
+        modal({ title: 'Проверь почту', body: `<p>Подтверди почту: открой ссылку из письма, которое мы отправили.</p>${notes.join('')}` });
+      }
+    );
+
   window.authSubmit = async function (event) {
     event.preventDefault();
     const form = event.target,
@@ -107,11 +119,12 @@ ${consent('consent', `Даю согласие на обработку моих �
       password = form.elements.password.value;
     if (!db || button.disabled || (signup && !agreed(form))) return;
     if (!email || password.length < 6) return toast('Проверь почту и пароль');
-    const step = { form, signup, email, data: {}, waitingMail: false };
+    const step = { form, signup, email, data: {}, notes: [], waitingMail: false };
     button.disabled = true;
     form.setAttribute('aria-busy', 'true');
     try {
       if (signup && !(await passwordAllowed(form, email, password))) return;
+      if (signup) gimmiCore.preload('security-v164.js');
       gimmiCore.hooks.run('auth:submit', step);
       const consents = { docs: ['terms', 'rules', 'consent', 'privacy'], source: 'email' };
       const { data, error } = signup
@@ -123,6 +136,8 @@ ${consent('consent', `Даю согласие на обработку моих �
       toast(step.waitingMail ? 'Проверь почту и подтверди регистрацию' : 'Вход в ГИММИ выполнен');
       if (!step.waitingMail) await refreshAll();
     } catch (error) {
+      /* Пароль верный, но почта не подтверждена — то же окно, что после регистрации: адрес и «Отправить ещё раз». */
+      if (!signup && error?.code === 'email_not_confirmed') return void mailWindow(email, false, []);
       const text = gimmiCore.humanError(error);
       toast(text);
       fail(form, text, !signup && error?.code === 'invalid_credentials');
@@ -132,9 +147,10 @@ ${consent('consent', `Даю согласие на обработку моих �
       form.removeAttribute('aria-busy');
     }
     await gimmiCore.hooks.runAsync('auth:done', step);
+    if (step.waitingMail) await mailWindow(email, true, step.notes);
   };
 
-  gimmiCore.actions.on('auth-forgot', () => openPasswordRecoveryV29());
+  gimmiCore.actions.on('auth-forgot', () => security().then(windows => windows.recover(), error => toast(gimmiCore.humanError(error))));
   gimmiCore.actions.on('password-eye-v158', eye => {
     const input = eye.parentElement?.querySelector('input');
     if (!input) return;

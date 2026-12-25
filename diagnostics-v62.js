@@ -115,16 +115,28 @@ function diagnosticStatusV157(status) {
 async function fetchDiagnosticsV62(input, init) {
   const start = performance.now();
   let telemetry = false,
+    rest = false,
     target = '';
   try {
     const url = new URL(typeof input === 'string' ? input : input.url, location.href);
     telemetry = url.pathname.endsWith('/rpc/gimi_launch_v62');
+    rest = url.pathname.includes('/rest/v1/');
     target = diagnosticTargetV157(url);
   } catch {
     /* ignore: адрес без разбора — запишем без имени */
   }
   try {
     const response = await fetch(input, init);
+    /* Новый аудит, пп. 567, 587: сервер отказал запросу целиком — нужен код второго шага (mfa_required) или сеанс закрыт
+       с другого устройства (session_ended). Сообщаем странице: mfa-v144.js спросит код или откроет вход. */
+    if (rest && response.status === 403)
+      response
+        .clone()
+        .json()
+        .then(
+          body => ['mfa_required', 'session_ended'].includes(body?.hint) && document.dispatchEvent(new CustomEvent('gimmi:access', { detail: body.hint })),
+          () => false /* ignore: тело ответа не разобрано — значит, это не отказ проверки входа */
+        );
     if (!telemetry) {
       if (response.status >= 400) recordDiagnosticV62('api_error', diagnosticStatusV157(response.status), target);
       else if (performance.now() - start > 10000) recordDiagnosticV62('slow_api', 'slow', target);
