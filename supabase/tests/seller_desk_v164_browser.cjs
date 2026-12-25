@@ -82,6 +82,8 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
     const clean = () => admin(`set session_replication_role=replica; delete from public.offers where seller_id in (select id from public.profiles where id in (${q(seller.id)})); update public.requests set status='closed' where status='open'; delete from public.seller_subscriptions where seller_id=${q(seller.id)}`);
     const swipe = async (page, sel, dx) => { // настоящее касание: pointer-события с pointerType=touch
       await page.evaluate(s => { stopRestoreV36(); document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' }); }, sel);
+      // палец ставим, когда строка на месте и ничем не закрыта (окно уже уехало, прокрутка закончилась)
+      await until(page, s => { const c = document.querySelector(s), b = c.getBoundingClientRect(), k = [b.top, b.height, scrollY].join(), same = window.__still === k; window.__still = k; if (b.top < 0 || b.bottom > innerHeight) { c.scrollIntoView({ block: 'center', behavior: 'instant' }); return false; } return same && c.contains(document.elementFromPoint(b.left + b.width / 2, b.top + 14)); }, sel);
       const box = await page.locator(sel).first().boundingBox(), y = box.y + 14, x = box.x + box.width / 2;
       const cdp = await page.context().newCDPSession(page), send = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: at, y }] });
       await send('touchStart', x); for (let i = 1; i <= 8; i++) await send('touchMove', x + dx * i / 8); await send('touchEnd', x + dx); await cdp.detach();
