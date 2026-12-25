@@ -67,7 +67,7 @@ begin
   if exists (select 1 from gimmi_digest.sent where user_id = empty) then raise exception 'FAIL сводка после отключения'; end if;
   perform set_config('request.jwt.claims', '', true);
 
-  if has_function_privilege('anon', 'public.gimmi_push_prefs(text, boolean, boolean)', 'execute') then raise exception 'FAIL настройка доступна гостю'; end if;
+  if has_function_privilege('anon', 'public.gimmi_push_prefs(text, boolean, boolean, jsonb)', 'execute') then raise exception 'FAIL настройка доступна гостю'; end if;
   if has_function_privilege('authenticated', 'gimmi_digest.run()', 'execute') or has_table_privilege('authenticated', 'gimmi_digest.sent', 'select')
      or has_schema_privilege('authenticated', 'gimmi_digest', 'usage') then raise exception 'FAIL права на сводки'; end if;
   if exists (select 1 from gimmi_core.deletion_gaps()) then raise exception 'FAIL deletion_gaps не пуст'; end if;

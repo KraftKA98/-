@@ -207,3 +207,26 @@ self.addEventListener('notificationclick', event => {
     return self.clients.openWindow(target.href);
   }));
 });
+
+/* Новый аудит, п. 530: браузер сменил адрес уведомлений (бывает после обновления браузера или очистки) — сообщаем серверу
+   новый адрес сразу, не дожидаясь захода на сайт. Прежний адрес и ключ подписки страница кладёт в кэш «gimmi-push»
+   (push-v67.js): по ним сервер находит запись (gimmi_push_device). Не получилось — страница сверит подписку при входе. */
+const PUSH = 'gimmi-push';
+const pushKey = text => Uint8Array.from(atob((text + '='.repeat((4 - (text.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+self.addEventListener('pushsubscriptionchange', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(PUSH), hit = await cache.match(at('./push-state'));
+    const state = hit ? await hit.json() : null;
+    if (!state || !state.api || !state.endpoint || !state.auth) return;
+    const sub = event.newSubscription || (await self.registration.pushManager.getSubscription()) ||
+      (await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKey(state.vapid) }));
+    const next = sub.toJSON();
+    if (!next.endpoint || next.endpoint === state.endpoint) return;
+    const res = await fetch(state.api + '/rest/v1/rpc/gimmi_push_device', {
+      method: 'POST',
+      headers: { apikey: state.key, Authorization: 'Bearer ' + state.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_endpoint: state.endpoint, p_proof: state.auth, p_new: { endpoint: next.endpoint, p256dh: next.keys.p256dh, auth: next.keys.auth } })
+    });
+    if (res.ok) await cache.put(at('./push-state'), new Response(JSON.stringify({ ...state, endpoint: next.endpoint, auth: next.keys.auth })));
+  })().catch(() => false));
+});

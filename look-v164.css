@@ -332,7 +332,7 @@ html[data-motion-v64="off"] .request-cover{animation:none!important}
 .seller-stats-v72 span{font-size:13px;color:var(--muted)}
 .seller-steps-v72{margin:0 0 14px;padding-left:22px;display:grid;gap:8px}
 .seller-intro-v72 .btn+.btn{margin-top:8px}
-.push-offer-v72{position:fixed;z-index:19;left:50%;transform:translateX(-50%);bottom:calc(var(--dock-h) + 34px + env(safe-area-inset-bottom));width:min(calc(100vw - 24px),480px);display:flex;align-items:center;gap:12px;padding:14px 14px 14px 18px;border-radius:var(--g-radius-lg,20px);background:linear-gradient(160deg,var(--c-green-48),var(--c-green-32));color:var(--g-bg);box-shadow:var(--shadow-3);--rise:60px;animation:g-rise .45s var(--ease)}
+.push-offer-v72{position:fixed;z-index:19;left:50%;transform:translateX(-50%);bottom:calc(var(--dock-h) + 34px + env(safe-area-inset-bottom));width:min(calc(100vw - 24px),480px);display:flex;align-items:center;gap:12px;padding:14px 14px 14px 18px;border-radius:var(--g-radius-lg,20px);background:linear-gradient(160deg,var(--c-green-48),var(--c-green-32));color:var(--g-bg);box-shadow:var(--shadow-3);--rise:60px;--rise-x:-50%;animation:g-rise .45s var(--ease)}
 .push-offer-v72>div{flex:1;min-width:0;display:grid;gap:2px}
 .push-offer-v72 span{font-size:14px;color:var(--c-olive-86)}
 .push-offer-v72 .btn{background:var(--g-bg);color:var(--c-green-32);min-height:42px;flex:none}

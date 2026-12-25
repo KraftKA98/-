@@ -53,7 +53,7 @@ begin
 
   -- права
   perform set_config('request.jwt.claims', '', true);
-  if has_function_privilege('anon', 'public.gimmi_push_prefs(text, boolean, boolean)', 'execute') then raise exception 'FAIL anon может вызвать настройку'; end if;
+  if has_function_privilege('anon', 'public.gimmi_push_prefs(text, boolean, boolean, jsonb)', 'execute') then raise exception 'FAIL anon может вызвать настройку'; end if;
   if has_function_privilege('authenticated', 'gimmi_push.flush()', 'execute') or has_function_privilege('authenticated', 'gimmi_push.route(uuid, text, text, text, boolean, boolean)', 'execute') then raise exception 'FAIL служебные функции доступны пользователю'; end if;
   if has_table_privilege('authenticated', 'gimmi_push.held', 'select') then raise exception 'FAIL очередь читается пользователем'; end if;
   if exists (select 1 from gimmi_core.deletion_gaps()) then raise exception 'FAIL deletion_gaps не пуст'; end if;

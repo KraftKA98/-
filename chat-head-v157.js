@@ -57,6 +57,13 @@
   const CHIPS_BUYER = ['Когда сможешь отправить?', 'Есть гарантия?', 'Пришли, пожалуйста, фото', 'Договорились'];
   const CHIPS_SELLER = ['Да, есть в наличии', 'Могу отправить сегодня', 'Сейчас пришлю фото', 'Договорились'];
   function extras(form, offer, wish, mine) {
+    /* Новый аудит, п. 485: «Не присылать на телефон» — в меню «⋯» переписки; выбор срока рисует push-ui-v164.js. */
+    const menu = box.querySelector('.chat-menu-v37 > div');
+    if (menu && !menu.querySelector('[data-action="push-mute"]'))
+      menu.insertAdjacentHTML(
+        'beforeend',
+        String(gimmiCore.html`<button type="button" class="btn ghost block" data-action="push-mute" data-id="${offer.id}">Не присылать на телефон</button>`)
+      );
     const scroll = box.querySelector('.chat-scroll');
     if (scroll && !box.querySelector('.chat-pin-v157')) {
       const pin = document.createElement('button');
