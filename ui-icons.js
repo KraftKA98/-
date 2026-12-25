@@ -323,7 +323,7 @@ function iconizeChromeV156(root = document) {
     if (!m) continue;
     const name = uiEmojiIcons[m[2].replace(/[\uFE0F\u200D]/g, '')];
     first.data = m[1] + first.data.slice(m[0].length);
-    if (name && !el.querySelector(':scope>.ui-icon')) el.insertAdjacentHTML('afterbegin', uiIcon(name));
+    if (name && !el.querySelector(':scope>.ui-icon')) el.insertAdjacentHTML('afterbegin', uiIcon(name, el.textContent.trim() ? '' : 'only'));
   }
 }
 /* ГИММИ 157.7 · CL2-DES-05: эмодзи и символы в любом месте подписей интерфейса (кнопки, заголовки, вкладки, метки, меню)
@@ -346,6 +346,9 @@ function iconizeAnyV157(root = document) {
   const els = [...(root.matches?.(uiIconAnyScopeV157) ? [root] : []), ...root.querySelectorAll(uiIconAnyScopeV157)];
   for (const el of els) {
     if (el.closest(uiIconSkipV157)) continue;
+    // Новый аудит, п. 424: у кнопки уже есть свой значок (.action-icon) — второй не ставим, символ просто убираем:
+    // у «↻ Обновить» стояли две одинаковые стрелки подряд.
+    const has = !!el.querySelector(':scope>.action-icon:not([data-line-v56=grid])');
     for (const node of [...el.childNodes]) {
       if (node.nodeType !== 3 || !uiIconCharsV157.test(node.data)) {
         uiIconCharsV157.lastIndex = 0;
@@ -358,9 +361,10 @@ function iconizeAnyV157(root = document) {
         frag.append(node.data.slice(last, i));
         const key = m.replace(/[\uFE0F\u200D\s]/g, '');
         const name = uiEmojiIcons[key] || uiEmojiIcons[key.replace(/\uFE0F/g, '')];
-        if (name) {
+        if (name && !has) {
           const s = document.createElement('span');
-          s.innerHTML = uiIcon(name);
+          // Отступ до слова задаёт сам значок (.ui-icon); без подписи рядом он не нужен — пометка only.
+          s.innerHTML = uiIcon(name, el.textContent.replace(uiIconCharsV157, '').trim() ? '' : 'only');
           frag.append(s.firstChild);
         }
         last = i + m.length;

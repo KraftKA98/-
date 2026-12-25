@@ -42,10 +42,22 @@ export function transient(status, body) {
   return code === 'QUERY_LIMIT_EXCEEDED' || code === 1049 || code === 1073;
 }
 
+// Сервис отказал, не начав работу (ограничение частоты): запись точно не создана — такой запрос можно повторить сразу.
+export function refused(status, body) {
+  const code = body && typeof body === 'object' ? (body.error || body.errors?.[0]?.code) : null;
+  return status === 429 || code === 'QUERY_LIMIT_EXCEEDED' || code === 1049 || code === 1073;
+}
+
 /**
  * Запрос к внешнему API с ограничением частоты и повторами.
- * spec: { url, method, headers, json, body, timeoutMs }
- * Возвращает { ok, status, data, headers, retryAfterMs, attempts, error } — без исключений.
+ * spec: { url, method, headers, json, body, timeoutMs, once }
+ * Возвращает { ok, status, data, headers, retryAfterMs, attempts, error, temporary, lost } — без исключений.
+ *
+ * once (новый аудит, п. 540) — запрос создаёт запись в чужой системе. Если ответ на него потерян (сеть, тайм-аут, 5xx),
+ * сервис мог успеть создать запись, поэтому сразу такой запрос НЕ повторяется: возвращается lost = true, а вызывающий
+ * перед новой попыткой ищет запись по номеру ГИММИ. Повтор остаётся только там, где сервис сам отказал до начала работы
+ * (ограничение частоты: 429, QUERY_LIMIT_EXCEEDED, 1049, 1073).
+ * temporary — сбой временный (сеть, 429, 5xx): это не ошибка токена или настроек.
  */
 export async function call(spec, { fetch, slot = async () => {}, sleep = ms => new Promise(r => setTimeout(r, ms)), maxAttempts = 3, random } = {}) {
   let last = { ok: false, status: 0, data: null, headers: null, error: 'нет ответа' };
@@ -59,7 +71,8 @@ export async function call(spec, { fetch, slot = async () => {}, sleep = ms => n
       if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) init.signal = AbortSignal.timeout(spec.timeoutMs || 15000);
       res = await fetch(spec.url, init);
     } catch (e) {
-      last = { ok: false, status: 0, data: null, headers: null, error: e?.name === 'TimeoutError' ? 'нет ответа (таймаут)' : 'сеть недоступна', attempts: attempt };
+      last = { ok: false, status: 0, data: null, headers: null, error: e?.name === 'TimeoutError' ? 'нет ответа (таймаут)' : 'сеть недоступна', attempts: attempt, temporary: true };
+      if (spec.once) { last.lost = true; return last; }
       if (attempt < maxAttempts) { await sleep(retryDelay(attempt, null, { random })); continue; }
       return last;
     }
@@ -69,7 +82,9 @@ export async function call(spec, { fetch, slot = async () => {}, sleep = ms => n
     if (res.ok) return last;
     last.error = describeError(res.status, data);
     if (transient(res.status, data)) {
+      last.temporary = true;
       last.retryAfterMs = retryDelay(attempt, res.headers, { random });
+      if (spec.once && !refused(res.status, data)) { last.lost = true; return last; }
       if (attempt < maxAttempts && last.retryAfterMs <= 15000) { await sleep(last.retryAfterMs); continue; }
     }
     return last;

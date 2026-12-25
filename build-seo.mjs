@@ -1,13 +1,21 @@
 import {cover} from './scripts/preview.mjs';
+import { brief, cityKey, cityNames, commonest, each, prepare, slugCut, tooMany } from './scripts/wish-pages-v164.mjs';
 // Гимми 140 — публичные страницы для поисковиков и превью в мессенджерах.
 //   node build-seo.mjs            — собрать wish/<id>/index.html, wish/pages.json, open/index.html, category/<имя>/index.html и sitemap.xml
 //   node build-seo.mjs --check    — ничего не писать; код 1, если страницы устарели
 // Берутся только открытые, не скрытые и не истёкшие желания — те же, что видит любой посетитель в ленте
 // (публичный ключ из config.js, правила доступа базы те же). Телефоны, авторы и переписка на страницы не попадают.
 // Страницы без дат сборки: если желания не менялись, повторный запуск не меняет ни одного файла.
-// Запускается по расписанию раз в 20 минут: .github/workflows/gimmi-seo-pages-v140.yml
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+// Запускается при каждой публикации сайта и по расписанию: .github/workflows/deploy-pages-v151.yml
+// Новый аудит, п. 565: одно необычное желание не останавливает публикацию. Текст желаний чистится (scripts/wish-pages-v164.mjs),
+// «Москва», «москва» и «Москва » — один город, имя папки города не длиннее 60 знаков. Желание, на котором сборка споткнулась,
+// остаётся без своей страницы и называется в предупреждении; остальные страницы собираются. Если таких много — сообщение владельцу
+// (в GitHub: выходные значения skipped, total, many → задача «Желания без страницы» в deploy-pages-v151.yml).
+// Ошибка самой сборки (нет связи с базой, сломан шаблон или рисование обложки) по-прежнему останавливает публикацию.
+//   node build-seo.mjs --wishes <файл.json> --out <папка> — проверочная сборка: желания из файла, страницы — в отдельную папку
+//   (только вместе: проверочные желания не должны попасть в папку сайта). Так работает supabase/tests/wish_pages_v164_test.mjs.
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync, appendFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 /* 164.3.56 (аудит, п. 135): строгая политика для статических страниц — только свои скрипты, без 'unsafe-inline' для скриптов
@@ -22,11 +30,16 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const SITE = (process.env.SITE_URL || JSON.parse(readFileSync(new URL('./site.config.json', import.meta.url), 'utf8')).site).replace(/\/?$/, '/'); // 164.3.28 (п. 110): адрес — из site.config.json
 const CHECK = process.argv.includes('--check');
 const LIMIT = 5000;
+const option = name => { const i = process.argv.indexOf(name); return i > 0 ? String(process.argv[i + 1] || '') : ''; };
+const OUT = option('--out') ? resolve(option('--out')) : ROOT, SAMPLE = option('--wishes');
+if (SAMPLE && OUT === ROOT) throw Error('--wishes работает только вместе с --out: проверочные желания не должны попасть в папку сайта');
 
 const sandbox = { window: {} }; vm.runInNewContext(readFileSync(join(ROOT, 'config.js'), 'utf8'), sandbox);
 const { supabaseUrl, supabaseKey } = sandbox.window.HOCHU_CONFIG;
 const catBox = {}; vm.runInNewContext(readFileSync(join(ROOT, 'categories.js'), 'utf8') + '\n;globalThis.__tree = categoryTree;', catBox);
 const TREE = catBox.__tree.map(([icon, name, subs]) => ({ icon, name, subs: [...subs] }));
+const cityBox = {}; vm.runInNewContext(readFileSync(join(ROOT, 'cities-data.js'), 'utf8') + '\n;globalThis.__cities = russianCities;', cityBox);
+const CITIES = cityNames(cityBox.__cities); // п. 565: «москва» и «Москва » показываются как «Москва»
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /* 164.3.20 (аудит, п. 012): линейные значки из общего набора ui-icons.js вместо эмодзи */
@@ -102,6 +115,7 @@ function categoryIndex(wishes) {
 }
 
 async function load() {
+  if (SAMPLE) { const sample = JSON.parse(readFileSync(SAMPLE, 'utf8')); if (!Array.isArray(sample)) throw Error('В файле --wishes должен быть список желаний'); return sample; }
   const rows = [];
   for (let from = 0; from < LIMIT; from += 1000) {
     const q = new URLSearchParams({ select: 'id,title,description,category,city,budget,created_at,image_paths,expires_at,quantity', status: 'eq.open', is_hidden: 'eq.false', expired_at: 'is.null', or: '(expires_at.is.null,expires_at.gt.now)', order: 'created_at.desc,id.asc', limit: '1000', offset: String(from) });
@@ -120,6 +134,13 @@ async function load() {
   const hidden = new Set(denied);
   return rows.filter(w => !hidden.has(w.id)).filter(w => UUID.test(w.id) && String(w.title || '').trim() && String(w.city || '').trim()).map(w => marks.has(w.id) ? { ...w, corp: marks.get(w.id) } : w);
 }
+/* Страница и обложка одного желания. Сбой здесь оставляет без страницы только это желание (п. 565). */
+async function wishFiles(w) {
+  const html = wishPage(w); wishCard(w, '../');
+  /* CL2-LAW-12: обложка собирается без фото покупателя — фото не попадает в git и удаляется вместе с желанием. */
+  const png = await cover({title:w.title,kind:w.corp?'ЗАКУПКА ДЛЯ КОМПАНИИ':'ЖЕЛАНИЕ ПОКУПАТЕЛЯ',price:Number(w.budget)>0?'до '+rub(w.budget):'Бюджет обсуждается',subtitle:w.city+' · '+w.category,url:null});
+  return [[wishPath(w) + 'index.html', html], [wishPath(w) + 'cover.png', png]];
+}
 
 /* Лендинг для компаний: biznesu/. Кнопка ведёт в форму желания с включённым «Покупаю для компании». */
 function businessPage() {
@@ -134,14 +155,16 @@ function businessPage() {
   return page({ path: 'biznesu/', depth: 1, title: 'Закупки для бизнеса — сравни предложения поставщиков | ГИММИ', description: 'Опиши заказ для компании: количество, бюджет, срок, счёт и НДС. Поставщики сами пришлют цены за штуку и сроки. Сравнение предложений в одной таблице. Размещение бесплатное.', image: SITE + 'icon/og-biznesu.png', body });
 }
 
-const wishes = (process.argv.includes('--withhold-wishes') ? [] : await load()).filter(w=>![w.title,w.city,w.category].some(t=>PRIVATE.test(String(t))||/телефон для связи|звоните|паспорт|адрес:|t\.me\//i.test(t)));
+const withheld = w => [w.title,w.city,w.category].some(t=>PRIVATE.test(String(t))||/телефон для связи|звоните|паспорт|адрес:|t\.me\//i.test(t));
+const loaded = (process.argv.includes('--withhold-wishes') ? [] : await load()).filter(w => UUID.test(String(w?.id)));
+/* Самопроверка (п. 565): обычное желание обязано собраться. Если нет — сломана сама сборка, а не чьё-то желание: публикация останавливается. */
+await wishFiles(prepare({ id: '00000000-0000-4000-8000-000000000000', title: 'Проверка сборки', description: 'Цвет: зелёный\nОбычный текст', category: TREE[0].name, city: 'москва ', budget: 1000, created_at: '2026-01-01T00:00:00Z', expires_at: '2027-01-01T00:00:00Z', quantity: 2, corp: { quantity: 2, need_by: '2027-01-01' } }, CITIES));
 const files = new Map();
-for (const w of wishes) {
-  files.set(wishPath(w) + 'index.html', wishPage(w));
-  /* CL2-LAW-12: обложка собирается без фото покупателя — фото не попадает в git и удаляется вместе с желанием. */
-  const url=null;
-  files.set(wishPath(w)+'cover.png',await cover({title:w.title,kind:w.corp?'ЗАКУПКА ДЛЯ КОМПАНИИ':'ЖЕЛАНИЕ ПОКУПАТЕЛЯ',price:Number(w.budget)>0?'до '+rub(w.budget):'Бюджет обсуждается',subtitle:w.city+' · '+w.category,url}));
-}
+/* Желания по одному: чистка текста → проверка на личные данные (такие молча не публикуются, как и раньше) → страница и обложка. */
+const { done, skipped } = await each(loaded, async row => { const w = prepare(row, CITIES); return withheld(w) ? null : { w, pieces: await wishFiles(w) }; });
+const wishes = done.filter(Boolean).map(d => d.w);
+for (const d of done.filter(Boolean)) for (const [f, body] of d.pieces) files.set(f, body);
+const warnings = skipped.map(x => `Желание ${x.id} осталось без страницы для поиска: ${x.why}`);
 /* 164.3.89 (аудит, п. 275): «Поделиться» берёт отсюда, у каких желаний есть своя страница с превью. Для остальных — нейтральная
    страница open/: в превью нет ни названия, ни цены, ни города, а само желание открывает приложение. */
 files.set('wish/pages.json', JSON.stringify(wishes.map(w => w.id).sort()) + '\n');
@@ -160,23 +183,29 @@ for(const [i,[id,title,summary,...steps]] of guides.entries()){
    body:`<p class="crumbs"><a href="../">Справочник</a> › ${esc(title)}</p><article class="guide"><h1>${esc(title)}</h1><time datetime="${published}">${new Date(published).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time><h2>${esc(summary)}</h2>${steps.map(t=>'<p>'+esc(t)+'</p>').join('')}<a href="../${next[0]}/">Далее · ${esc(next[1])} →</a></article>`}));
 }
 const cityLinks=[];
-for(const city of new Set(wishes.map(w=>w.city))){
- const local=wishes.filter(w=>w.city===city), base='category/city/'+slug(city)+'/';
+/* п. 565: город — по ключу без регистра, «ё» и лишних пробелов; на странице — самое частое написание. Сбой на одном городе
+   оставляет без страницы только его: совпавший адрес или ошибка — предупреждение, а не остановка сборки. */
+const byCity=new Map(); for(const w of wishes){const key=cityKey(w.city); byCity.set(key,[...(byCity.get(key)||[]),w]);}
+for(const local of byCity.values()){
+ const city=commonest(local.map(w=>w.city)), name=slugCut(slug(city)), base='category/city/'+name+'/';
  const enough=rows=>new Set(rows.map(r=>r.title.trim().toLowerCase())).size>=3;
- if(!slug(city)||!enough(local))continue;
- const links=[];
- for(const c of [...TREE,null]){
+ if(!name||!enough(local))continue;
+ if(files.has(base+'index.html')){warnings.push(`Страница города не собрана: адрес ${base} уже занят другим городом (желаний: ${local.length})`);continue}
+ try{
+  const links=[], made=[];
+  for(const c of [...TREE,null]){
    const rows=c?local.filter(w=>parentOf(w.category)===c):local;
    if(!enough(rows))continue;
    const path=base+(c?slug(c.name)+'/':''),up=c?'../../../../':'../../../';
-   if(files.has(path+'index.html'))throw Error('Совпали адреса городов');
    const label=(c?c.name+' · ':'Что хотят купить · ')+city;
    const description='Открытые желания покупателей · '+(c?c.name+' · ':'')+city+'. '+rows.slice(0,3).map(w=>w.title).join(', ')+'.';
-   files.set(path+'index.html',page({path,depth:c?4:3,title:label+' | ГИММИ',description,
-     ld:collection(rows),body:`<p class="crumbs"><a href="${up}category/">Каталог</a> › ${c?'<a href="../">'+esc(city)+'</a> › '+esc(c.name):esc(city)}</p><h1>${esc(label)}</h1><ul class="cats">${c?'':links.join('')}</ul><ul class="list">${rows.map(w=>wishCard(w,up)).join('')}</ul><a class="btn" href="${up}prodavcam/">Предложить товар местным покупателям</a>`}));
+   made.push([path+'index.html',page({path,depth:c?4:3,title:label+' | ГИММИ',description,
+     ld:collection(rows),body:`<p class="crumbs"><a href="${up}category/">Каталог</a> › ${c?'<a href="../">'+esc(city)+'</a> › '+esc(c.name):esc(city)}</p><h1>${esc(label)}</h1><ul class="cats">${c?'':links.join('')}</ul><ul class="list">${rows.map(w=>wishCard(w,up)).join('')}</ul><a class="btn" href="${up}prodavcam/">Предложить товар местным покупателям</a>`})]);
    if(c)links.push('<li><a href="./'+slug(c.name)+'/">'+esc(c.name)+'</a></li>');
- }
- cityLinks.push('<li><a href="../'+base+'">'+esc(city)+'</a></li>');
+  }
+  for(const [f,body] of made)files.set(f,body);
+  cityLinks.push('<li><a href="../'+base+'">'+esc(city)+'</a></li>');
+ }catch(e){warnings.push(`Страница города не собрана (адрес ${base}): ${brief(e)}`)}
 }
 const sellerTitle='Найди покупателей, которые уже хотят купить твой товар';
 files.set('prodavcam/index.html',page({path:'prodavcam/',depth:1,title:sellerTitle+' | ГИММИ',description:'Узнай, что ищут в твоём городе. Выбери покупателя, предложи цену и согласуй условия в чате ГИММИ.',image:SITE+'prodavcam/cover.png',body:`
@@ -201,13 +230,20 @@ DOC_DATE.set('docs.html', DOCS.map(d => d.revision).sort().pop());
 const STATIC = ['', 'prodavcam/', 'biznesu/', 'docs.html', ...DOCS.map(d => d.slug + '.html'), 'category/'];
 files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc>${DOC_DATE.get(p) ? `<lastmod>${DOC_DATE.get(p)}</lastmod>` : ''}</url>`), ...[...files.keys()].filter(f=>/^(guide|category\/city)\/.*index\.html$/.test(f)).map(f=>`  <url><loc>${SITE}${f.replace(/index\.html$/,'')}</loc></url>`), ...TREE.filter(c=>wishes.some(w=>parentOf(w.category)===c)).map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc><lastmod>${String(w.created_at).slice(0, 10)}</lastmod></url>`)].join('\n')}\n</urlset>\n`);
 
+/* п. 565: что пропущено — в журнал; в GitHub ещё и в выходные значения шага: по ним задача «Желания без страницы» сообщает владельцу. */
+const many = tooMany(skipped.length, loaded.length);
+for (const text of warnings) console.log('::warning::' + text);
+if (many) console.log(`::error::Без страницы для поиска осталось ${skipped.length} из ${loaded.length} желаний — это много. Сайт обновлён, но причину нужно найти: список выше.`);
+if (process.env.GITHUB_OUTPUT && !CHECK) appendFileSync(process.env.GITHUB_OUTPUT, `skipped=${skipped.length}\ntotal=${loaded.length}\nmany=${many}\n`);
+if (process.env.GITHUB_STEP_SUMMARY && warnings.length && !CHECK) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Страницы желаний: предупреждения (${warnings.length})\n\n${warnings.map(t => '- ' + t).join('\n')}\n`);
+
 /* Что лежит сейчас: страницы закрытых и скрытых желаний удаляются. */
-const walk = dir => existsSync(join(ROOT, dir)) ? readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(dir + '/' + e.name) : [dir + '/' + e.name]) : [];
+const walk = dir => existsSync(join(OUT, dir)) ? readdirSync(join(OUT, dir), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(dir + '/' + e.name) : [dir + '/' + e.name]) : [];
 const existing = [...walk('wish'), ...walk('category'),...walk('guide')];
 const stale = existing.filter(f => !files.has(f));
-const changed = [...files].filter(([f, text]) => !existsSync(join(ROOT, f)) || !readFileSync(join(ROOT,f)).equals(Buffer.from(text))).map(([f]) => f);
+const changed = [...files].filter(([f, text]) => !existsSync(join(OUT, f)) || !readFileSync(join(OUT,f)).equals(Buffer.from(text))).map(([f]) => f);
 if (CHECK) { if (stale.length || changed.length) { console.error(`Страницы устарели: изменить ${changed.length}, удалить ${stale.length}`); process.exit(1); } console.log('Страницы актуальны'); process.exit(0); }
-for (const f of stale) rmSync(join(ROOT, f));
-for (const f of changed) { mkdirSync(dirname(join(ROOT, f)), { recursive: true }); writeFileSync(join(ROOT, f), files.get(f)); }
-for (const dir of ['wish', 'category']) for (const e of existsSync(join(ROOT, dir)) ? readdirSync(join(ROOT, dir), { withFileTypes: true }) : []) if (e.isDirectory() && !readdirSync(join(ROOT, dir, e.name)).length) rmSync(join(ROOT, dir, e.name), { recursive: true });
-console.log(`Желаний: ${wishes.length}, категорий: ${TREE.length}; записано файлов: ${changed.length}, удалено: ${stale.length}`);
+for (const f of stale) rmSync(join(OUT, f));
+for (const f of changed) { mkdirSync(dirname(join(OUT, f)), { recursive: true }); writeFileSync(join(OUT, f), files.get(f)); }
+for (const dir of ['wish', 'category']) for (const e of existsSync(join(OUT, dir)) ? readdirSync(join(OUT, dir), { withFileTypes: true }) : []) if (e.isDirectory() && !readdirSync(join(OUT, dir, e.name)).length) rmSync(join(OUT, dir, e.name), { recursive: true });
+console.log(`Желаний: ${wishes.length}${skipped.length ? `, без страницы: ${skipped.length}` : ''}, категорий: ${TREE.length}; записано файлов: ${changed.length}, удалено: ${stale.length}`);

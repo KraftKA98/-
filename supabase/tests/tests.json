@@ -37,7 +37,11 @@
     "infra_v151_test.mjs",
     "market_v156_test.mjs",
     "card_module_v164_test.mjs",
-    "own_hosting_v164_test.mjs"
+    "own_hosting_v164_test.mjs",
+    "wish_pages_v164_test.mjs",
+    "crm_exchange_v164_test.mjs",
+    "partner_postback_v164_test.mjs",
+    "db_naming_v164_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -107,7 +111,11 @@
     "meet_outcomes_v164_test.sql",
     "seller_status_v164_test.sql",
     "match_v164_test.sql",
-    "messenger_v164_test.sql"
+    "messenger_v164_test.sql",
+    "deal_data_guard_test.sql",
+    "offer_review_paths_test.sql",
+    "case_close_test.sql",
+    "postback_network_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -135,7 +143,11 @@
     "multi_reply_v125_test.mjs",
     "same_v108_test.mjs",
     "meet_v102_test.mjs",
-    "numbers_v115_test.mjs"
+    "numbers_v115_test.mjs",
+    "backup_restore_v164_test.mjs",
+    "deal_rules_v164_test.mjs",
+    "wish_text_v164_test.mjs",
+    "crm_queue_v164_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -230,7 +242,8 @@
     "seller_status_v164_browser.cjs",
     "share_link_v164_browser.cjs",
     "speech_model_v164_browser.cjs",
-    "assistants_v164_browser.cjs"
+    "assistants_v164_browser.cjs",
+    "case_close_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
@@ -245,7 +258,8 @@
     "meet_v101_stubs.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
     "same_v108_stubs.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
     "shops_v148_stubs.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
-    "roles_v116_lib.mjs": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)"
+    "roles_v116_lib.mjs": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
+    "crm_fake_v164.mjs": "поддельные МойСклад, amoCRM и Битрикс24 для crm_exchange_v164_test.mjs и crm_queue_v164_test.mjs"
   },
   "manual": {
     "alice_v146_live.cjs": "ручной запуск: не проверялся в CL2 или требует особой среды",

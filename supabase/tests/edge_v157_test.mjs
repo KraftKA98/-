@@ -36,7 +36,7 @@ for (const n of fns) {
   const deployed = Object.prototype.hasOwnProperty.call(lock, n);
   check(`${n}: записана в deployed.lock.json или помечена как не развёрнутая`, deployed || NOT_DEPLOYED.has(n));
   const open = deployed ? lock[n].verify_jwt === false : true;
-  const ownAuth = /auth\.getUser|getUser\(|[Aa]uthorization/.test(src);
+  const ownAuth = /auth\.getUser|getUser\(|[Aa]uthorization/.test(code); // весь код функции: обработчик может лежать рядом с index.ts (п. 532)
   check(`${n}: без verify_jwt — своя проверка входа или причина`, !open || ownAuth || !!PUBLIC[n], 'добавьте проверку входа или причину в PUBLIC');
 }
 console.log(`edge_v157_test: пройдено ${passed}, не пройдено ${failed}`);

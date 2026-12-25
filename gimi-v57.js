@@ -292,25 +292,83 @@ hideDiscoveryRequest = async function (id, button) {
       renderMatches();
     });
 };
-function retryConnectionV57() {
-  if (navigator.onLine === false) return toast('Подключись к интернету и повтори');
-  return refreshAll();
-}
-function updateConnectionV57() {
-  let host = $('connectionV57');
-  if (!host) {
-    host = document.createElement('aside');
-    host.id = 'connectionV57';
-    host.className = 'connection-v57';
-    host.setAttribute('role', 'status');
-    document.querySelector('header').after(host);
+/* Новый аудит, п. 404: одна тонкая полоса о связи вместо двух. На экране она под шапкой сайта; в открытом окне —
+   строкой в его заголовке, под «Назад» и «×» (прежняя connectionV33 лежала поверх этих кнопок). Про введённый текст
+   говорим только в окне, где форма начата (у чата своя строка над полем). Связь вернулась — две секунды «Снова на
+   связи», данные обновляются сами. Сбой обновления ленты (feedFailureV57) показывает та же полоса на экране. */
+const connectionBarV57 = (() => {
+  let backUntil = 0,
+    failed = false,
+    typedForm = null;
+  const host = document.createElement('aside');
+  host.id = 'connectionV57';
+  host.className = 'connection-v57';
+  host.setAttribute('role', 'status');
+  host.hidden = true;
+  const windowOpen = () => !!$('overlay')?.classList.contains('show');
+  function place() {
+    if (host.hidden) return;
+    // О сбое обновления ленты говорим на экране; о связи — и в открытом окне: экран под ним не виден.
+    const head = host.dataset.state !== 'failed' && windowOpen() && $('modal').querySelector('.modalhead');
+    if (head) {
+      if (host.parentNode !== head) head.append(host);
+    } else {
+      const header = document.querySelector('header');
+      if (header.nextElementSibling !== host) header.after(host);
+    }
   }
-  host.hidden = navigator.onLine !== false;
-  if (!host.hidden)
-    host.innerHTML =
-      '<span>Нет интернета. Показаны ранее загруженные данные.</span><button type="button" class="mini-link" data-on-click="retryConnectionV57()">Повторить</button>';
-  paintPopulationV57();
-}
+  function update() {
+    const off = navigator.onLine === false,
+      back = !off && backUntil > Date.now(),
+      state = off ? 'off' : back ? 'back' : failed ? 'failed' : '';
+    const typed =
+      off &&
+      windowOpen() &&
+      !!typedForm?.closest('#modal:not(.chat-modal)') &&
+      [...typedForm.elements].some(f => f.matches('textarea,input:not([type=hidden],[type=checkbox],[type=radio],[type=file])') && f.value.trim());
+    const text =
+      { off: 'Нет интернета' + (typed ? '. Не закрывай окно — текст останется' : ''), back: 'Снова на связи', failed: 'Не удалось обновить. Показаны последние загруженные данные.' }[state] || '';
+    host.hidden = !text;
+    host.dataset.state = state;
+    // Разметку меняем только вместе с текстом: экранный диктор не повторяет одно и то же.
+    if (text && host.dataset.text !== text) {
+      host.dataset.text = text;
+      host.innerHTML = `${uiIcon(back ? 'check' : 'alert')}<span>${text}</span>${back ? '' : '<button type="button" class="mini-link" data-action="connection-retry">Повторить</button>'}`;
+    }
+    place();
+    paintPopulationV57();
+  }
+  // Полоса в заголовке окна уезжает вместе с ним при прокрутке — тогда о перемене связи говорит ещё и короткая подсказка.
+  function changed() {
+    update();
+    const box = host.getBoundingClientRect();
+    if (!host.hidden && (box.bottom <= 0 || box.top >= innerHeight)) toast(host.dataset.state === 'off' ? 'Нет интернета' : 'Снова на связи');
+  }
+  window.addEventListener('offline', changed);
+  window.addEventListener('online', () => {
+    backUntil = Date.now() + 2000;
+    changed();
+    setTimeout(update, 2050);
+    void loadPopulationV57();
+    Promise.resolve(refreshAll()).catch(e => gimmiCore.report('online_refresh', 'gimi-v57', e));
+  });
+  // Начатая форма: по ней полоса решает, говорить ли про введённый текст.
+  document.addEventListener('input', e => {
+    if (!e.target?.form) return;
+    typedForm = e.target.form;
+    if (navigator.onLine === false && !/текст/.test(host.dataset.text || '')) update();
+  });
+  gimmiCore.hooks.on('modal:closed', place);
+  gimmiCore.actions.on('connection-retry', () => (navigator.onLine === false ? toast('Подключись к интернету и повтори') : refreshAll()));
+  return {
+    place,
+    update,
+    fail(now) {
+      failed = now;
+      update();
+    }
+  };
+})();
 function enhanceEmptyV57() {
   for (const empty of document.querySelectorAll(
     '#homeRequests>.empty,#catalogRequests>.empty,#activityContent>.empty,#crowdList>.empty'
@@ -359,12 +417,6 @@ function enhanceEmptyV57() {
     empty.append(hint, button);
   }
 }
-window.addEventListener('offline', updateConnectionV57);
-window.addEventListener('online', () => {
-  updateConnectionV57();
-  void loadPopulationV57();
-  toast('Соединение восстановлено. Можно обновить данные.');
-});
 window.addEventListener('pagehide', () => {
   rememberPageV36(mode);
   saveContextV57();
@@ -376,6 +428,7 @@ setInterval(() => {
 let emptyQueuedV57 = false;
 gimmiCore.dom.on(records => {
   if (records.every(r => r.target.closest?.('.population-v57,.undo-v57,#connectionV57'))) return;
+  connectionBarV57.place(); // окно открылось или перерисовалось — полоса о связи переезжает в его заголовок
   if (emptyQueuedV57) return;
   emptyQueuedV57 = true;
   queueMicrotask(() => {
@@ -385,31 +438,18 @@ gimmiCore.dom.on(records => {
 });
 function startGimiV57() {
   restoreContextV57();
-  updateConnectionV57();
+  connectionBarV57.update();
   enhanceEmptyV57();
   if (user && configured && !document.querySelector('.population-v57')) renderProfile();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startGimiV57, { once: true });
 else startGimiV57();
 
-let feedFailedV57 = false;
-const connectionBaseV57 = updateConnectionV57;
-updateConnectionV57 = function () {
-  connectionBaseV57();
-  if (feedFailedV57 && navigator.onLine !== false) {
-    const host = $('connectionV57');
-    host.hidden = false;
-    host.innerHTML =
-      '<span>Не удалось обновить. Показаны последние загруженные данные.</span><button class="mini-link" type="button" data-on-click="retryConnectionV57()">Повторить</button>';
-  }
-};
 function feedFailureV57() {
-  feedFailedV57 = true;
-  updateConnectionV57();
+  connectionBarV57.fail(true);
 }
 function feedHealthyV57() {
-  feedFailedV57 = false;
-  updateConnectionV57();
+  connectionBarV57.fail(false);
 }
 
 function clearCatalogSearchV57(category = '') {

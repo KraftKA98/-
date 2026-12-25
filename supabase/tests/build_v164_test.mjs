@@ -1,10 +1,13 @@
 // ГИММИ 164.3.92 (аудит, п. 092): собранных файлов в репозитории нет, сайт собирает «Deploy Pages v151». Без сети.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { builtFiles, isBuilt } from '../../scripts/ci/built-files-v164.mjs';
-import { history, intact } from '../../scripts/ci/lazy-history-v164.mjs';
+import { fetcher, history, intact, NET_LOST_MAX } from '../../scripts/ci/lazy-history-v164.mjs';
 
 process.chdir(new URL('../../', import.meta.url).pathname);
 let passed = 0;
@@ -25,17 +28,80 @@ const site = (versions, files = all) => async path => (path === 'lazy/manifest.j
 const names = (...x) => x.map(([n]) => n);
 let got = await history(site([{ version: '164.3.91', files: names(a, b) }, { version: '164.3.90', files: names(c, b) }]));
 ok('берёт обе прежние версии, общий файл — один раз', got.versions.length === 2 && got.files.size === 3 && !got.lost.length);
-got = await history(site([{ version: '164.3.91', files: names(a) }, { version: '164.3.90', files: names(c) }], new Map([a, [c[0], Buffer.from('подмена')]])));
-ok('файл с чужим содержимым не берёт, и его версию тоже', got.versions.map(v => v.version).join() === '164.3.91' && got.lost.join() === c[0] && !got.files.has(c[0]));
+got = await history(site([{ version: '164.3.91', files: names(a) }, { version: '164.3.90', files: names(c, b) }], new Map([a, b, [c[0], Buffer.from('подмена')]])));
+ok('файл с чужим содержимым не берёт, остальные файлы его версии остаются', got.versions.map(v => v.version + ':' + v.files.join()).join(' ') === `164.3.91:${a[0]} 164.3.90:${b[0]}` && got.lost.join() === c[0] && !got.files.has(c[0]) && /отпечатк/.test(got.why.get(c[0])) && got.stop === null, got);
 got = await history(site([{ version: '164.3.91', files: ['lazy/../../x-0123456789.js'] }, { version: 'x', files: [] }, { version: '164.3.90', files: 'нет' }]));
-ok('чужие пути и повреждённый журнал не принимает', !got.versions.length && !got.files.size);
+ok('чужие пути и повреждённый журнал не принимает', !got.versions.length && !got.files.size && got.stop === null);
 got = await history(site(null));
-ok('журнала нет — собираем без прежних версий', !got.versions.length && !got.lost.length);
+ok('журнала на сайте нет (404) — собираем без прежних версий, публикацию не останавливаем', !got.versions.length && !got.lost.length && got.stop === null);
+// Новый аудит, п. 544: «файла нет» и «сеть подвела» — разные случаи.
+const d = file('chat-v137', 'd'), e = file('calls-v164', 'e'), five = new Map([a, b, c, d, e]);
+const log = [{ version: '164.3.92', files: names(a, b, d) }, { version: '164.3.91', files: names(c, b, e) }];
+const flaky = (down, gone = []) => async path => { if (down.includes(path)) throw Error('ответ 503 (попыток: 3)'); if (gone.includes(path)) return null; return site(log, five)(path); };
+got = await history(flaky([d[0]]));
+ok('сеть не отдала один файл — из журнала убран только он, обе версии и остальные разделы на месте', got.stop === null && got.versions.length === 2 && got.versions[0].files.join() === names(a, b).join() && got.versions[1].files.join() === names(c, b, e).join() && got.lost.join() === d[0] && /^сеть: ответ 503/.test(got.why.get(d[0])) && got.files.size === 4, got);
+got = await history(flaky([], [b[0]]));
+ok('общего файла на сайте нет (404) — убран только он, из обеих версий; сбоем сети это не считается', got.stop === null && got.versions.map(v => v.files.length).join() === '2,2' && got.lost.join() === b[0] && /такого файла нет/.test(got.why.get(b[0])), got);
+got = await history(flaky([d[0], e[0]]));
+ok(`сеть не отдала больше ${NET_LOST_MAX} файла — публикация останавливается`, /сеть не отдала 2 файлов/.test(got.stop) && got.lost.length === 2, got.stop);
+got = await history(flaky(['lazy/manifest.json']));
+ok('сеть не отдала журнал — публикация останавливается, а не идёт без прежних версий', /журнал прежних версий .* не получен: ответ 503/.test(got.stop) && !got.versions.length && !got.files.size, got.stop);
+let tries = 0;
+got = await history(async path => (path === d[0] && !tries++ ? Buffer.from('обрыв') : site(log, five)(path)));
+ok('обрезанный по дороге файл запрашивается ещё раз', got.stop === null && !got.lost.length && got.files.size === 5 && tries === 2, got.lost);
+
+// То же по настоящему HTTP: местный сайт с тремя прежними версиями и заказанными сбоями.
+const plan = new Map(); let hits = new Map();
+const server = createServer((req, res) => {
+  const path = req.url.split('?')[0].slice(1), n = (hits.get(path) || 0) + 1, fault = plan.get(path); hits.set(path, n);
+  const body = path === 'lazy/manifest.json' ? Buffer.from(JSON.stringify({ versions: log })) : five.get(path);
+  if (fault === 'hang') return; // ответа нет вовсе
+  if (fault && (fault.times === undefined || n <= fault.times)) { res.writeHead(fault.status); return res.end('сбой'); }
+  if (!body) { res.writeHead(404); return res.end('нет'); }
+  res.writeHead(200); res.end(body);
+});
+await new Promise(done => server.listen(0, '127.0.0.1', done));
+const base = `http://127.0.0.1:${server.address().port}/`, quick = { pause: 5, timeout: 400 };
+const outcome = async path => { try { return await fetcher(base, quick)(path); } catch (e) { return 'сбой: ' + e.message; } };
+ok('чтение с сайта: есть файл — содержимое, нет файла (404) — null без повторов', (await outcome(a[0])).equals(a[1]) && (await outcome('lazy/none-0123456789.js')) === null && hits.get('lazy/none-0123456789.js') === 1);
+plan.set(b[0], { status: 503, times: 2 }); hits = new Map();
+ok('чтение с сайта: два ответа 503, третий удачный — файл получен', (await outcome(b[0])).equals(b[1]) && hits.get(b[0]) === 3);
+plan.set(b[0], { status: 503 }); hits = new Map();
+ok('чтение с сайта: три ответа 503 — это сбой сети, а не «файла нет»', (await outcome(b[0])) === 'сбой: ответ 503 (попыток: 3)' && hits.get(b[0]) === 3);
+plan.set(b[0], 'hang');
+ok('чтение с сайта: нет ответа — сбой сети', /^сбой: нет ответа за 0\.4 с \(попыток: 3\)$/.test(await outcome(b[0])), await outcome(b[0]));
+ok('чтение с сайта: сервер недоступен — сбой сети', /^сбой: .*\(попыток: 3\)$/.test(await fetcher('http://127.0.0.1:1/', quick)(a[0]).catch(e => 'сбой: ' + e.message)));
+
+// Сам скрипт публикации: код возврата и то, что он оставил в папке lazy.
+const cli = (faults, env = {}) => new Promise(done => {
+  plan.clear(); for (const [path, fault] of faults) plan.set(path, fault);
+  const dir = mkdtempSync(join(tmpdir(), 'gimmi-lazy-')), child = spawn(process.execPath, [join(process.cwd(), 'scripts/ci/lazy-history-v164.mjs'), base], { cwd: dir, env: { ...process.env, LAZY_HISTORY_PAUSE: '5', LAZY_HISTORY: '', ...env } });
+  let out = ''; child.stdout.on('data', x => { out += x; }); child.stderr.on('data', x => { out += x; });
+  child.on('close', code => {
+    const saved = existsSync(join(dir, 'lazy')) ? readdirSync(join(dir, 'lazy')).sort() : [], kept = saved.includes('manifest.json') ? JSON.parse(readFileSync(join(dir, 'lazy/manifest.json'), 'utf8')).versions : null;
+    rmSync(dir, { recursive: true, force: true }); done({ code, out, saved, kept });
+  });
+});
+let run = await cli([]);
+ok('скрипт: всё скачалось — обе версии, пять файлов, код 0', run.code === 0 && run.saved.length === 6 && run.kept.map(v => v.files.length).join() === '3,3' && !/::(warning|error)::/.test(run.out), run);
+run = await cli([[d[0], { status: 503 }]]);
+ok('скрипт: один файл отвечает 503 — код 0, убран только он, остальные файлы обеих версий записаны', run.code === 0 && run.kept.map(v => v.version + ':' + v.files.length).join() === '164.3.92:2,164.3.91:3' && run.saved.length === 5 && !run.saved.includes(d[0].slice(5)) && run.out.includes('::warning::Из журнала прежних версий убраны только эти файлы') && run.out.includes(d[0] + ' — сеть: ответ 503'), run);
+run = await cli([['lazy/manifest.json', { status: 500 }]]);
+ok('скрипт: журнал отвечает 500 — публикация остановлена (код 1), в папку ничего не записано', run.code === 1 && run.saved.length === 0 && /::error::Публикация остановлена: журнал прежних версий/.test(run.out), run);
+run = await cli([[d[0], { status: 502 }], [e[0], { status: 502 }]]);
+ok('скрипт: сеть не отдала два файла — публикация остановлена (код 1)', run.code === 1 && run.saved.length === 0 && /::error::Публикация остановлена: сеть не отдала 2 файлов/.test(run.out), run);
+run = await cli([['lazy/manifest.json', { status: 500 }]], { LAZY_HISTORY: 'optional' });
+ok('скрипт: при срочном откате (LAZY_HISTORY=optional) тот же сбой публикацию не останавливает', run.code === 0 && run.kept?.length === 0 && /::warning::журнал прежних версий/.test(run.out), run);
+run = await cli([['lazy/manifest.json', { status: 404 }]]);
+ok('скрипт: журнала на сайте нет (404) — код 0, прежних версий нет', run.code === 0 && run.kept?.length === 0 && /Прежних версий разделов нет/.test(run.out), run);
+await new Promise(done => server.close(done));
 ok('отпечаток сверяется с содержимым', intact(...a) && !intact(a[0], b[1]) && !intact('sw.js', a[1]));
 
 // Порядок в задачах GitHub
 const flow = name => readFileSync('.github/workflows/' + name, 'utf8'), deploy = flow('deploy-pages-v151.yml');
 const order = ['lazy-history-v164.mjs; fi', 'node build.mjs\n', 'node build-seo.mjs', 'pages-site-v156.mjs ../site', 'uses: actions/deploy-pages@'].map(x => deploy.indexOf(x));
 ok('публикация: прежние версии → сборка → страницы желаний → список файлов → сайт', order.every((x, i) => x > 0 && (!i || x > order[i - 1])), order);
+const buildStep = deploy.slice(deploy.indexOf('- name: Сборка сайта'), deploy.indexOf('- name: Страницы желаний и категорий'));
+ok('публикация: сбой скачивания журнала не глушится, а при ручном откате не останавливает', !/\|\| true|continue-on-error/.test(buildStep) && buildStep.includes("LAZY_HISTORY: ${{ inputs.rollback && 'optional' || 'required' }}"), buildStep);
 ok('дымовой тест собирает сайт сам', /node build\.mjs[\s\S]*smoke-live-db-v164\.cjs/.test(flow('ci-v151.yml')));
 console.log(`build_v164: пройдено ${passed}`);

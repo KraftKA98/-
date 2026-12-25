@@ -35,9 +35,19 @@ export function createService(deps) {
     return ctx;
   }
 
-  async function check(integ, ctx) {
+  // Новый аудит, п. 540: сервис временно не отвечает (сеть, 429, 5xx) — это не ошибка подключения. Состояние не меняется,
+  // выгрузка не останавливается; продавец видит «Сервис сейчас не отвечает». После удаления токена («Нужен доступ») новый
+  // сохранённый токен переводит подключение в «Не проверено», чтобы осталась кнопка «Проверить».
+  const away = r => !r.ok && (r.temporary ?? (r.status === 0 || r.status === 429 || r.status >= 500));
+  const AWAY = 'Сервис сейчас не отвечает';
+
+  async function check(integ, ctx, was) {
     const adapter = ADAPTERS[integ.provider];
     const r = await adapter.check(ctx).catch(e => ({ ok: false, error: e?.message || 'ошибка проверки' }));
+    if (away(r)) {
+      const st = await svc('state', { id: integ.id, ...(was === 'off' ? { status: 'new' } : {}), level: 'warn', log: 'Проверка не прошла: сервис сейчас не отвечает. Подключение не изменено' });
+      return { ok: false, temporary: true, error: AWAY, item: st?.item };
+    }
     const error = r.ok ? '' : scrub(r.error, ctx.secrets());
     const st = await svc('state', { id: integ.id, status: r.ok ? 'ok' : 'error', checked: true, error, config: r.config || {},
       level: r.ok ? 'info' : 'error', log: r.ok ? (r.message || 'Подключение проверено') : 'Проверка не прошла: ' + error });
@@ -73,10 +83,12 @@ export function createService(deps) {
     if (!ctx) { await svc('outbox_fail', { outbox: outboxId, retry: false, error: 'нет токена', message: 'Не отправлено: токен удалён' }); return { ok: false }; }
     const r = await ADAPTERS[t.provider].exportItem(ctx, t.payload).catch(e => ({ ok: false, retry: true, error: e?.message || 'сбой' }));
     if (r.ok) { await svc('outbox_done', { outbox: outboxId, ext_id: r.ext_id || '', message: r.skip ? 'Пропущено: не требуется для этого сервиса' : r.message }); return { ok: true }; }
-    const error = scrub(r.error, ctx.secrets());
-    await svc('outbox_fail', { outbox: outboxId, retry: r.retry !== false, error, retry_after_ms: r.retryAfterMs ? String(Math.round(r.retryAfterMs)) : undefined,
-      message: (t.payload.kind === 'deal' ? 'Выбор покупателя' : 'Отклик') + ' не отправлен: ' + error });
-    if (/Токен не принят/.test(error)) await svc('state', { id: t.id, status: 'error', error, level: 'error', log: 'Сервис не принимает токен — обновите его в настройках' });
+    const error = scrub(r.error, ctx.secrets()), what = t.payload.kind === 'deal' ? 'Выбор покупателя' : 'Отклик';
+    // Токен не принят: подключение уходит в «Ошибку», а сама запись остаётся в очереди (hold) и уйдёт после починки (п. 540).
+    const stopped = /Токен не принят/.test(error);
+    await svc('outbox_fail', { outbox: outboxId, retry: stopped || r.retry !== false, hold: stopped || undefined, error, retry_after_ms: r.retryAfterMs ? String(Math.round(r.retryAfterMs)) : undefined,
+      message: r.lost ? `${what}: сервис не подтвердил запись (${error}). Перед повтором проверим, нет ли её уже` : `${what} не отправлен: ${error}` });
+    if (stopped) await svc('state', { id: t.id, status: 'error', error, level: 'error', log: 'Сервис не принимает токен — обнови его в настройках. Отклики и сделки копятся в очереди и уйдут после починки' });
     return { ok: false, error };
   }
 
@@ -114,6 +126,7 @@ export function createService(deps) {
       let secret = v.secret, expires = null;
       if (v.exchange) {
         const t = await adapter.token({ secret, config: prep.config, now, http: http(provider), base: deps.bases?.[provider] }, 'authorization_code');
+        if (!t.ok && t.temporary) return [503, { error: 'amoCRM сейчас не отвечает. Попробуй ещё раз через минуту; если не получится — получи новый код авторизации.' }];
         if (!t.ok) {
           await svc('state', { id: prep.id, status: 'error', checked: true, error: scrub(t.error, Object.values(secret)), level: 'error', log: 'amoCRM не приняла код авторизации' });
           return [400, { error: 'amoCRM не приняла код авторизации: ' + scrub(t.error, Object.values(secret)) + '. Код действует 20 минут — получи новый.' }];
@@ -122,9 +135,9 @@ export function createService(deps) {
       }
       try { await svc('secret_put', { id: prep.id, secret: JSON.stringify(secret), key, mask: mask(v.show) }); }
       catch (e) { return [503, { error: 'Не удалось сохранить токен: ' + e.message }]; }
-      await svc('state', { id: prep.id, token_expires_at: expires || '', level: 'info', log: 'Токен сохранён на сервере' });
+      const saved = await svc('state', { id: prep.id, token_expires_at: expires || '', level: 'info', log: 'Токен сохранён на сервере' });
       const ctx = await context({ id: prep.id, provider, config: prep.config, token_expires_at: expires });
-      return [200, await check({ id: prep.id, provider }, ctx)];
+      return [200, await check({ id: prep.id, provider }, ctx, saved?.item?.status)];
     }
     const g = await svc('get', { user, provider });
     if (!g?.ok) return [404, { error: 'Сначала подключи сервис' }];

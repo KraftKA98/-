@@ -26,7 +26,7 @@
   /* 164.3.1 (аудит, п. 199): отзыв согласия на обработку данных — кнопкой, с объяснением последствий. */
   const revoke = () => typeof user !== 'undefined' && user ? '<p><button type="button" class="btn ghost" data-action="consent-revoke-v164">Отозвать согласие на обработку данных</button></p>' : '';
   gimmiCore.actions.on('consent-revoke-v164', async button => {
-    const yes = await gimmiCore.ask({ input: false, title: 'Отозвать согласие?', ok: 'Отозвать',
+    const yes = await gimmiCore.ask({ input: false, danger: true, title: 'Отозвать согласие?', ok: 'Отозвать',
       text: 'Без согласия мы не можем вести твой аккаунт. После отзыва ты выйдешь из аккаунта, твои желания перестанут показываться в поиске, а при следующем входе сайт снова попросит согласие. Чтобы данные удалили совсем — удали аккаунт в настройках.' });
     if (!yes) return;
     button.disabled = true;

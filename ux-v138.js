@@ -63,10 +63,18 @@
     }
     if (event.key !== 'Tab' || event.metaKey || event.altKey || event.ctrlKey) return;
     const items = Array.from(dialog.querySelectorAll(control)).filter(visible);
-    const i = items.indexOf(document.activeElement);
-    if (i < 0 || (event.shiftKey ? i === 0 : i === items.length-1)) {
+    const now = document.activeElement, i = items.indexOf(now), back = event.shiftKey;
+    // Новый аудит, п. 442: выделение стоит на заголовке (tabindex="-1", его нет в списке) — идём от него к соседней
+    // кнопке, а не в начало окна. Раньше после «Смотреть предложения» Tab возвращал к стрелке «Назад» в самом верху.
+    let next = null;
+    if (i < 0 && now !== dialog && dialog.contains(now)) {
+      const near = items.filter(el => now.compareDocumentPosition(el) & (back ? 2 : 4)); // 2 — раньше в окне, 4 — дальше
+      next = back ? near.at(-1) : near[0];
+    }
+    if (next || i < 0 || (back ? i === 0 : i === items.length-1)) {
       event.preventDefault();
-      focus((event.shiftKey ? items.at(-1) : items[0]) || dialog);
+      // Без preventScroll: при переходе через край окно прокручивается к выделенному, рамка не остаётся за экраном.
+      (next || (back ? items.at(-1) : items[0]) || dialog).focus({focusVisible:true});
     }
   });
 })();

@@ -75,6 +75,62 @@ const S = require('./stand.cjs');
       assert.equal(await page.locator('#homeRequests .wish-card', { hasText: 'Лента без сети ' + stamp }).count(), 1);
     });
 
+    // Новый аудит, п. 404: без сети — одна тонкая полоса. На экране она под шапкой, в окне — в его заголовке, под
+    // «Назад» и «×»; про введённый текст говорит только в окне с начатой формой; связь вернулась — «Снова на связи»
+    // на две секунды, данные обновляются сами.
+    const strips = () => page.evaluate(() => {
+      const seen = [...document.querySelectorAll('#connectionV33,#connectionV57,body>[role=status],.app>[role=status],.modalhead>[role=status]')].filter(e => e.getClientRects().length);
+      const own = q => { const e = document.querySelector(q); if (!e?.getClientRects().length) return null; const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t === e || e.contains(t); };
+      const s = seen[0], r = s?.getBoundingClientRect(), head = document.querySelector('.app > header').getBoundingClientRect(), title = document.querySelector('#modal .modalhead h2')?.getBoundingClientRect();
+      return { n: seen.length, id: s?.id, role: s?.getAttribute('role'), where: s?.parentElement.className, h: r && Math.round(r.height), top: r && Math.round(r.top), headBottom: Math.round(head.bottom), titleBottom: title && Math.round(title.bottom), text: s?.innerText.replace(/\s+/g, ' ').trim(), retry: !!s?.querySelector('button'), back: own('#modal .back-arrow-v50'), close: own('#modal .close'), open: document.getElementById('overlay').classList.contains('show') };
+    });
+    await check('без сети: одна полоса 44 px под шапкой — «Нет интернета», «Повторить»', async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => { scrollTo(0, 0); });
+      await offline(true);
+      await page.waitForSelector('#connectionV57:not([hidden])', { timeout: 10000 });
+      const a = await strips();
+      assert.equal(a.n, 1, JSON.stringify(a));
+      assert.deepEqual([a.id, a.role, a.h, a.text, a.retry], ['connectionV57', 'status', 44, 'Нет интернета Повторить', true], JSON.stringify(a));
+      assert(a.top >= a.headBottom - 1, 'полоса лежит на шапке: ' + JSON.stringify(a));
+    });
+    await check('без сети в окне: полоса в заголовке окна, «Назад» и «×» нажимаются', async () => {
+      await page.evaluate(t => showRequest(requests.find(r => r.title === t).id), 'Лента без сети ' + stamp);
+      await page.waitForSelector('#modal .modalhead > #connectionV57', { timeout: 10000 });
+      const a = await strips();
+      assert.equal(a.n, 1, JSON.stringify(a));
+      assert.deepEqual([a.where, a.h, a.back, a.close, a.text], ['modalhead', 44, true, true, 'Нет интернета Повторить'], JSON.stringify(a));
+      assert(a.top >= a.titleBottom - 1, 'полоса закрывает заголовок окна: ' + JSON.stringify(a));
+      await page.locator('#modal .modalhead .close').click();
+      await page.waitForFunction(() => !document.getElementById('overlay').classList.contains('show'), null, { timeout: 5000 });
+      const b = await strips();
+      assert.deepEqual([b.n, b.where, b.open], [1, 'app', false], JSON.stringify(b));
+    });
+    await check('про введённый текст полоса говорит только в окне с начатой формой', async () => {
+      // Окно с формой открываем общей функцией modal(): разделы по требованию (вход, новое желание) без сети не грузятся.
+      await page.evaluate(() => modal({ title: 'Заметка', body: '<form><label class="fieldlabel" for="note404">Текст</label><textarea class="field" id="note404" name="note"></textarea></form>' }));
+      await page.waitForSelector('#modal .modalhead > #connectionV57', { timeout: 10000 });
+      assert.equal((await strips()).text, 'Нет интернета Повторить');
+      await page.locator('#note404').fill('Самокат для города');
+      await page.waitForFunction(() => /текст останется/.test(document.getElementById('connectionV57').textContent), null, { timeout: 5000 });
+      const a = await strips();
+      assert.deepEqual([a.n, a.back, a.close, a.text], [1, true, true, 'Нет интернета. Не закрывай окно — текст останется Повторить'], JSON.stringify(a));
+    });
+    await check('связь вернулась: «Снова на связи» на две секунды, данные обновляются сами, текст в форме цел', async () => {
+      await page.evaluate(() => { window.__done404 = 0; gimmiCore.hooks.on('refresh:done', () => window.__done404++); });
+      await offline(false);
+      await page.waitForFunction(() => /Снова на связи/.test(document.getElementById('connectionV57').textContent) && !document.getElementById('connectionV57').hidden, null, { timeout: 5000 });
+      const a = await strips();
+      assert.deepEqual([a.n, a.text, a.retry], [1, 'Снова на связи', false], JSON.stringify(a));
+      const t0 = Date.now();
+      await page.waitForFunction(() => document.getElementById('connectionV57')?.hidden !== false, null, { timeout: 6000 });
+      assert(Date.now() - t0 < 4000, 'полоса висит дольше двух секунд: ' + (Date.now() - t0));
+      await page.waitForFunction(() => window.__done404 > 0, null, { timeout: 20000 });
+      assert.equal(await page.locator('#note404').inputValue(), 'Самокат для города');
+      assert.equal((await strips()).n, 0);
+      await page.evaluate(() => closeModal());
+    });
+
     await check('другие страницы без сети — offline.html', async () => {
       await offline(true);
       const other = await st.ctx.newPage();
@@ -85,6 +141,8 @@ const S = require('./stand.cjs');
     });
 
     await check('копия ленты другого аккаунта без сети не показывается', async () => {
+      // п. 404: когда связь вернулась, лента обновляется сама — дожидаемся, чтобы обновление не переписало копию после нас.
+      await page.evaluate(() => refreshAll()).catch(() => {});
       await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('gimmi_feed_v156')); s.uid = '00000000-0000-4000-8000-000000000001'; localStorage.setItem('gimmi_feed_v156', JSON.stringify(s)); sessionStorage.clear(); });
       await offline(true);
       await page.reload({ waitUntil: 'domcontentloaded' });

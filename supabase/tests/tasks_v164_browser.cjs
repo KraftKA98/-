@@ -60,11 +60,21 @@ const SHOTS = process.argv[2] || '';
     b = await block(p);
     check('ответ дан — число уменьшилось в меню и в блоке', await nav(p) === '2' && b.count === '2', { nav: await nav(p), b });
     /* много дел: «Показать ещё» на месте */
-    for (let i = 1; i <= 6; i++) note(buyer, 'Новое сообщение', 'Ещё одна переписка ' + i, null, offer(wish('Лишнее ' + i)), i + ' minutes');
+    for (let i = 1; i <= 6; i++) note(buyer, 'Новое сообщение' + (i === 1 ? ' от продавца по желанию с длинным названием' : ''), 'Ещё одна переписка ' + i, null, offer(wish('Лишнее ' + i)), i + ' minutes');
     await p.evaluate(() => loadNotifications()); await settle(p); b = await block(p);
     check('больше пяти дел: пять строк и «Показать ещё»', b.count === '8' && b.rows.length === 5 && /Показать ещё 3/.test(b.links), b);
     await p.locator('#attentionV53 [data-action="tasks-more"]').click(); await settle(p); b = await block(p);
     check('«Показать ещё» раскрывает все дела на месте', b.rows.length === 8 && /Свернуть/.test(b.links) && await p.evaluate(() => mode === 'activity' && !document.getElementById('overlay').classList.contains('show')), b);
+    /* Новый аудит, п. 424: строка дела — два столбца, значок и текст. У каждой строки есть значок, до слова 6–8 px,
+       вторая строка подписи и строка под ней начинаются под первой буквой, а не под значком. */
+    const cols = await p.evaluate(() => [...document.querySelectorAll('#attentionV53 article')].map(a => {
+      const s = a.querySelector('strong'), i = s.querySelector(':scope > .ui-icon'), t = [...s.childNodes].find(x => x.nodeType === 3 && x.data.trim()), r = document.createRange(), m = document.createRange();
+      r.selectNodeContents(t); m.selectNodeContents(a.querySelector('.muted'));
+      return { text: t.data.slice(0, 24), icon: !!i, gap: i ? Math.round((r.getClientRects()[0].left - i.getBoundingClientRect().right) * 10) / 10 : null, label: [...r.getClientRects()].map(x => Math.round(x.left)), under: [...m.getClientRects()].map(x => Math.round(x.left)) };
+    }));
+    check('строки дел: у каждой значок в своём столбце, до слова 6–8 px', cols.length === 8 && cols.every(c => c.icon && c.gap >= 6 && c.gap <= 8), cols);
+    check('строки дел: длинная подпись и строка под ней начинаются под первой буквой', cols.some(c => c.label.length > 1) && cols.every(c => new Set([...c.label, ...c.under]).size === 1) && new Set(cols.map(c => c.label[0])).size === 1, cols);
+    await shot(p, 'buyer-tasks-open');
     check('страница без ошибок и горизонтальной прокрутки', !st.pageErrors.length && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), st.pageErrors);
     await st.ctx.close();
 

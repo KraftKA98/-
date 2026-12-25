@@ -82,12 +82,21 @@ begin
   if public.gimmi_safety_v151('mine') -> 0 ->> 'status' <> 'rejected' then raise exception 'FAIL решение не видно продавцу'; end if;
   perform pg_temp.told(s, 'Предложение скрыто модератором');
   perform pg_temp.act(adm);
-  if not pg_temp.fails(format('select public.gimmi_moderate(''offer'', %L, true, ''forbidden'', ''Запрещённый товар'')', o2), '%уже есть сделка%') then raise exception 'FAIL скрыто предложение со сделкой'; end if;
+  -- Новый аудит, п. 564: предложение со сделкой скрыть можно — сделка остаётся, покупатель предупреждён и по-прежнему его видит.
+  perform public.gimmi_moderate('offer', o2, true, 'forbidden', 'Запрещённый товар');
+  if public.gimmi_offer_visible_v151(o2) or (select status from public.deals where id = d) <> 'completed' then raise exception 'FAIL предложение со сделкой не скрыто или сделка изменилась'; end if;
+  if pg_temp.told(b, 'Модератор скрыл предложение по твоей сделке') not like '%Сделка не отменена%' then raise exception 'FAIL покупатель сделки не предупреждён'; end if;
+  perform pg_temp.told(s, 'Предложение скрыто модератором');
+  perform pg_temp.act(b); set local role authenticated;
+  if not exists (select 1 from public.offers where id = o2) then raise exception 'FAIL покупатель потерял предложение своей сделки'; end if;
+  reset role; perform pg_temp.act(adm);
+  perform public.gimmi_moderate('offer', o2, false);
+  perform pg_temp.told(b, 'Предложение по твоей сделке снова видно'); perform pg_temp.told(s, 'Предложение снова видно');
   perform public.gimmi_moderate('offer', o, false);
   perform pg_temp.act(b); set local role authenticated;
   if not exists (select 1 from public.offers where id = o) then raise exception 'FAIL предложение не вернулось'; end if;
   reset role;
-  raise notice 'ok  предложение: скрыто от покупателя, при сделке — отказ, возврат';
+  raise notice 'ok  предложение: скрыто от покупателя, при сделке — с предупреждением обеим сторонам, возврат';
 
   -- Отзыв: пропадает у всех, кроме автора; оценка продавца пересчитана.
   perform pg_temp.act(adm);

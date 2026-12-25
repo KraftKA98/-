@@ -380,10 +380,32 @@ function viewportComfortV54() {
   const box = field?.matches?.('input,textarea,select,[contenteditable]') ? field.closest('.mobile-filter-content,#modal:not(.chat-modal)') : null;
   if (box) {
     const r = field.getBoundingClientRect(),
-      m = box.getBoundingClientRect();
+      m = box.getBoundingClientRect(),
+      floor = Math.min(m.bottom, top + height);
+    // Новый аудит, п. 437: внизу окна может лежать прилипшая кнопка («Далее: условия», «Отправить предложение»).
+    // Поле ставим над ней, а не под неё: смотрим, что лежит у нижнего края видимой части, и вычитаем высоту полосы.
+    let bar = 0;
+    for (const dy of [12, 40, 68])
+      for (let e = document.elementFromPoint(r.left + r.width / 2, floor - dy); e && e !== box && box.contains(e) && !e.contains(field); e = e.parentElement) {
+        const look = getComputedStyle(e);
+        if (look.position !== 'sticky' || look.bottom === 'auto') continue;
+        bar = Math.max(bar, floor - e.getBoundingClientRect().top);
+        break;
+      }
     const start = Math.max(m.top, top) + 24,
-      end = Math.min(m.bottom, top + height) - 24;
-    if (r.height <= end - start) box.scrollTop += Math.min(0, r.top - start) + Math.max(0, r.bottom - end);
+      end = floor - Math.max(24, bar + 12);
+    let a = r.top,
+      b = r.bottom;
+    if (b - a > end - start && field.matches('textarea')) {
+      // Длинное поле целиком не помещается — держим на виду строку с курсором (оценка по числу строк до курсора).
+      const look = getComputedStyle(field),
+        line = parseFloat(look.lineHeight) || 22,
+        perLine = Math.max(8, field.clientWidth / (parseFloat(look.fontSize) * 0.55));
+      const lines = field.value.slice(0, field.selectionStart).split('\n').reduce((n, l) => n + 1 + Math.floor(l.length / perLine), 0);
+      b = Math.min(r.bottom, r.top + parseFloat(look.paddingTop) + lines * line - field.scrollTop + 8);
+      a = Math.max(r.top, b - line - 16);
+    }
+    if (b - a <= end - start) box.scrollTop += Math.min(0, a - start) + Math.max(0, b - end);
   }
   const state = currentVisibleChatV54();
   // 164.3.65: если фокус внутри самой переписки (форма жалобы под сообщением), к последнему сообщению не прокручиваем:
@@ -393,7 +415,11 @@ function viewportComfortV54() {
 window.visualViewport?.addEventListener('resize', viewportComfortV54);
 window.visualViewport?.addEventListener('scroll', viewportComfortV54);
 window.addEventListener('resize', viewportComfortV54);
-document.addEventListener('input', e => growChatTextV54(e.target));
+document.addEventListener('input', e => {
+  growChatTextV54(e.target);
+  // п. 437: в длинном поле новая строка не уходит под кнопку внизу окна
+  if (e.target.matches?.('#modal:not(.chat-modal) textarea')) requestAnimationFrame(viewportComfortV54);
+});
 document.addEventListener('focusin', e => {
   growChatTextV54(e.target);
   if (e.target.matches('input,textarea,select,[contenteditable]')) viewportComfortV54();

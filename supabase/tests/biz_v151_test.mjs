@@ -93,15 +93,16 @@ const parseCsv = (bytes, chunk = 4096, map = MAP, encoding) => { const offers = 
   const canon = Object.keys(params).sort().map(k => `${k}=${params[k]}`).join('&'), sign = createHmac('sha256', 'sekret').update(canon).digest('hex');
   ok('HMAC: верная подпись принимается, чужая — нет', await verifyHmac('sekret', params, sign) && !(await verifyHmac('other', params, sign)) && !(await verifyHmac('sekret', params, 'ab')));
   const seen = [];
-  const handle = createPostbackHandler({ svc: async (program, key, data) => { seen.push({ program, key, data }); return key === 'good' ? { ok: true } : { ok: false, code: 'forbidden' }; }, hmacSecrets: { cityads: 'sekret' } });
-  const P = 'cccccccc-0000-4000-8000-000000000001';
+  // Новый аудит, п. 594: сеть программы называет база (probe), а не запрос; подробные проверки — partner_postback_v164_test.mjs.
+  const P = 'cccccccc-0000-4000-8000-000000000001', P2 = 'cccccccc-0000-4000-8000-000000000002', NET = { [P]: 'admitad', [P2]: 'cityads' };
+  const handle = createPostbackHandler({ svc: async (program, key, data) => { if (key !== 'good') return { ok: false, code: 'forbidden' }; if (data.probe) return { ok: true, network: NET[program] }; seen.push({ program, key, data }); return { ok: true }; }, hmacSecrets: { cityads: 'sekret' } });
   const r1 = await handle(new Request(`https://x/functions/v1/gimmi-partners-v151?program=${P}&key=good&admitad_id=1&payment_status=pending&payment_sum=5`));
   const r2 = await handle(new Request(`https://x/functions/v1/gimmi-partners-v151?program=${P}&key=bad&admitad_id=1&payment_status=pending`));
   const r3 = await handle(new Request(`https://x/functions/v1/gimmi-partners-v151?program=nope&key=good`));
   const r4 = await handle(new Request(`https://x/f?program=${P}&key=good`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'admitad_id=2&payment_status=declined' }));
-  const r5 = await handle(new Request(`https://x/f?program=${P}&key=good&network=cityads&id=3&status=approved&sign=${'0'.repeat(64)}`));
+  const r5 = await handle(new Request(`https://x/f?program=${P2}&key=good&id=3&status=approved&sign=${'0'.repeat(64)}`));
   ok('постбэк: верный секрет — 200 ok, неверный — 403, мусор — 400, POST-форма принимается', r1.status === 200 && (await r1.text()) === 'ok' && r2.status === 403 && r3.status === 400 && r4.status === 200 && seen.at(-1).data.status === 'declined');
-  ok('постбэк с неверной HMAC-подписью — 403 до обращения к базе', r5.status === 403 && seen.length === 3);
+  ok('постбэк с неверной HMAC-подписью — 403, в базу не записан', r5.status === 403 && seen.length === 2);
 }
 
 /* ================================ HTTP-слой ================================ */
@@ -297,7 +298,7 @@ const PAY = { kind: 'offer', ref_id: 'dddddddd-0000-4000-8000-000000000001', tit
       case 'due': return { outbox: [...db.outbox.keys()].filter(k => db.outbox.get(k).state === 'pending'), imports: [] };
       case 'outbox_take': { const o = db.outbox.get(d.outbox); o.attempt++; const i = db.integ.get(o.integ); return { ok: true, id: i.id, user: i.user, provider: i.provider, config: i.config, attempt: o.attempt, payload: o.payload }; }
       case 'outbox_done': db.outbox.get(d.outbox).state = 'done'; db.outbox.get(d.outbox).ext = d.ext_id; db.events.push(d.message); return { ok: true };
-      case 'outbox_fail': db.outbox.get(d.outbox).state = d.retry ? 'pending' : 'failed'; db.outbox.get(d.outbox).fail = d; db.events.push(d.message); return { ok: true };
+      case 'outbox_fail': db.outbox.get(d.outbox).state = d.retry ? 'pending' : 'failed'; if (d.hold) db.outbox.get(d.outbox).attempt--; db.outbox.get(d.outbox).fail = d; db.events.push(d.message); return { ok: true };
       case 'tick_auth': return { ok: d.token === 't'.repeat(48) };
       case 'onec_auth': return d.login === 'g1' && d.password === 'pw' ? { ok: true, id: 'i-onec', config: { import: true, orders: true }, session: 'f'.repeat(48) } : d.session === 'f'.repeat(48) ? { ok: true, id: 'i-onec', config: { import: true, orders: true } } : { ok: false };
       case 'onec_file': db.files.set(d.filename, (db.files.get(d.filename) || '') + Buffer.from(d.b64, 'base64').toString('latin1')); return { ok: true };
@@ -337,7 +338,9 @@ const PAY = { kind: 'offer', ref_id: 'dddddddd-0000-4000-8000-000000000001', tit
   ok('фон: чужой токен вызова — 404', tickBad.status === 404);
   const tick = await (await service.handle(new Request('https://fn.example/x', { method: 'POST', headers: { 'x-gimmi-tick': 't'.repeat(48) }, body: '{}' }))).json();
   ok('фон: МойСклад — заказ создан; Битрикс24 перегружен — запись остаётся в очереди на повтор', tick.sent === 1 && db.outbox.get(2).state === 'done' && db.outbox.get(1).state === 'pending' && db.outbox.get(1).fail.retry === true);
-  ok('фон: отозванный токен amoCRM — без повторов, подключение помечено ошибкой', db.outbox.get(3).state === 'failed' && db.integ.get('i-amo-bad').status === 'error');
+  // Новый аудит, п. 540: запись, на которой сервис не принял токен, не теряется — ждёт в очереди починки подключения.
+  ok('фон: отозванный токен amoCRM — подключение помечено ошибкой, запись ждёт в очереди и попытку не тратит', db.outbox.get(3).state === 'pending' && db.outbox.get(3).fail.hold === true && db.outbox.get(3).attempt === 0 && db.integ.get('i-amo-bad').status === 'error');
+  db.outbox.get(3).state = 'held'; // настоящая база не отдаёт очередь подключения в «Ошибке» (проверяет crm_queue_v164_test.mjs)
   ok('фон: в журнале нет токенов', !db.events.join('\n').match(/k3yW3bh00kCode1|ms-token-0123|revoked-token/), db.events.join(' | '));
   state.b24Limit = 0;
   const tick2 = await (await service.handle(new Request('https://fn.example/x', { method: 'POST', headers: { 'x-gimmi-tick': 't'.repeat(48) }, body: '{}' }))).json();

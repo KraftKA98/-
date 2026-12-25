@@ -186,7 +186,7 @@ html.mfa-locked-v144 body{overflow:hidden}
 .trust-chip-v151 svg{width:15px;height:15px;flex:none}
 .trust-chip-v151 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trust-chip-v151 b{padding-left:6px;margin-left:2px;border-left:1px solid var(--line,var(--g-line-warm))}
-.trust-chip-v151:hover,.trust-chip-v151[aria-expanded="true"]{background:var(--moss,var(--g-moss));border-color:transparent}
+.trust-chip-v151[aria-expanded="true"]{background:var(--moss,var(--g-moss));border-color:transparent}@media(hover:hover){.trust-chip-v151:hover{background:var(--moss,var(--g-moss));border-color:transparent}}
 .trust-chip-v151.tone-good{color:var(--c-green-51)}
 .trust-chip-v151.tone-basic{color:var(--c-sand-55)}
 .trust-chip-v151.tone-none{color:var(--g-muted)}
@@ -335,7 +335,7 @@ article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 
 /* Плашка на карточке своего желания */
 .sv151-plaque{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;width:100%;margin:10px 0 2px;padding:8px 12px 8px 10px;border-radius:var(--g-radius-md,14px);border:1px dashed var(--sage,var(--g-sage-soft));background:linear-gradient(135deg,rgba(227,234,215,.55),rgba(255,253,248,.4));color:var(--forest,var(--g-green));font:600 13px/1.35 Manrope,system-ui,sans-serif;text-align:left;cursor:pointer;transition:background var(--motion-base) var(--ease,ease),border-color var(--motion-base)}
-.sv151-plaque:hover{background:var(--moss,var(--g-moss));border-color:var(--forest,var(--g-green))}
+@media(hover:hover){.sv151-plaque:hover{background:var(--moss,var(--g-moss));border-color:var(--forest,var(--g-green))}}
 .sv151-plaque:focus-visible{outline:2px solid var(--forest,var(--g-green));outline-offset:2px}
 .sv151-plaque[data-role="member"]{border-style:solid}
 .sv151-plaque-text{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
@@ -516,7 +516,7 @@ article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 .dm-bar-v151{display:block;width:min(70%,22px);height:var(--h);min-height:0;border-radius:4px 4px 0 0;background:var(--forest);transform-origin:bottom;--grow:1,0;animation:g-grow .7s var(--ease) both}
 .dm-bar-v151.zero{height:2px;background:var(--line);border-radius:1px}
 .dm-col-v151 small{margin-top:6px;font-size:var(--fs-13);color:var(--muted);white-space:nowrap}
-.dm-col-v151:hover .dm-bar-v151:not(.zero){background:var(--c-green-48)}
+@media(hover:hover){.dm-col-v151:hover .dm-bar-v151:not(.zero){background:var(--c-green-48)}}
 .dm-cats-v151{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .dm-cats-v151 li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
 .dm-cat-name-v151{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -679,7 +679,7 @@ article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 .wv-got-v151{margin:4px 0 8px;font-size:16px;color:var(--muted);font-weight:600}
 .wv-chips-v151{display:flex;flex-wrap:wrap;gap:8px}
 .wv-chip-v151{display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:100%;padding:8px 12px;border-radius:var(--g-radius-md,14px);border:1px solid var(--line);background:var(--card,var(--g-surface));box-shadow:var(--shadow-1);text-align:left;cursor:pointer;font:inherit;color:var(--ink);transition:transform var(--motion-base) var(--spring),border-color var(--motion-base) var(--ease);--rise:6px;--rise-scale:.97;animation:g-rise .35s var(--spring) both}
-.wv-chip-v151:hover{border-color:var(--g-sage);transform:translateY(-1px)}
+@media(hover:hover){.wv-chip-v151:hover{border-color:var(--g-sage);transform:translateY(-1px)}}
 .wv-chip-v151 small{font-size:var(--fs-13);font-weight:750;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .wv-chip-v151 b{font-size:16px;font-weight:600;overflow-wrap:anywhere}
 .wv-chip-v151.miss{border-style:dashed;background:transparent;box-shadow:none}
@@ -687,7 +687,7 @@ article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 .wv-chip-v151:focus-visible,.wv-add-v151:focus-visible,.wv-barmic-v151:focus-visible,.wv-formmic-v151:focus-visible,.wv-x-v151:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
 .wv-more-v151{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .wv-add-v151{border:0;background:none;padding:6px 8px;border-radius:var(--g-radius-sm,10px);font:inherit;font-size:13px;color:var(--forest);cursor:pointer}
-.wv-add-v151:hover{background:var(--milk-2,var(--g-milk))}
+@media(hover:hover){.wv-add-v151:hover{background:var(--milk-2,var(--g-milk))}}
 .wv-edit-v151{margin-top:12px;padding:12px;border-radius:var(--g-radius-md,14px);border:1px solid var(--line);background:var(--milk-2,var(--g-milk))}
 .wv-ask-v151{margin-top:14px;padding:14px;border-radius:var(--g-radius-lg,20px);background:linear-gradient(150deg,var(--moss,var(--g-moss)),var(--card,var(--g-paper)))}
 .wv-ask-q-v151{margin:0 0 8px;font-size:18px;font-weight:750;color:var(--graphite,var(--g-ink))}
@@ -699,9 +699,9 @@ article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 
 /* кнопки микрофона */
 .wv-barmic-v151{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid rgba(47,74,58,.14);background:var(--milk-2,var(--g-milk));color:var(--forest,var(--g-green));display:grid;place-items:center;cursor:pointer;transition:transform var(--motion-base) var(--spring),background var(--motion-base) var(--ease)}
-.wv-barmic-v151:hover{background:var(--moss,var(--g-moss));transform:scale(1.05)}
+@media(hover:hover){.wv-barmic-v151:hover{background:var(--moss,var(--g-moss));transform:scale(1.05)}}
 .wv-formmic-v151{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 12px;padding:11px 14px;border-radius:var(--g-radius-md,14px);border:1px dashed rgba(47,74,58,.3);background:var(--milk-2,var(--g-milk));color:var(--forest,var(--g-green));font:inherit;font-weight:750;cursor:pointer}
-.wv-formmic-v151:hover{background:var(--moss,var(--g-moss))}
+@media(hover:hover){.wv-formmic-v151:hover{background:var(--moss,var(--g-moss))}}
 .wv-filled-v151{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;padding:10px 12px;border-radius:var(--g-radius-md,14px);background:var(--moss,var(--g-moss));color:var(--forest,var(--g-green));font-size:14px;line-height:1.4}
 @media (max-width:380px){.wv-barmic-v151{width:40px;height:40px}}
 
@@ -715,7 +715,7 @@ article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 /* ===== biz-v151 ===== */
 /* ГИММИ 151 (поток biz): интеграции продавца и партнёрские программы. Тёмная тема — общая инверсия (theme-v78). */
 .biz-entry-v151{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin:12px 0;padding:12px 14px;border-radius:var(--g-radius-md,14px);border:1px solid var(--g-line);background:var(--g-bg);color:var(--g-green);text-align:left}
-.biz-entry-v151:hover{border-color:var(--g-sage)}.biz-entry-v151:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
+@media(hover:hover){.biz-entry-v151:hover{border-color:var(--g-sage)}}.biz-entry-v151:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
 .biz-entry-ico-v151{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:var(--g-radius-md,14px);background:var(--g-green);color:var(--g-bg);font-size:18px;font-weight:750}
 .biz-entry-text-v151{display:grid;gap:2px;min-width:0;flex:1}.biz-entry-text-v151 small{color:var(--g-muted);font-size:var(--fs-13);overflow-wrap:anywhere}
 .biz-entry-go-v151{font-size:22px;color:var(--g-sage)}
@@ -813,7 +813,7 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .consent-bar-v157 span{flex:1 1 220px;min-width:0}
 .consent-bar-v157 .btn{min-height:36px;padding:6px 14px;font-size:14px}
 .consent-x-v157{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--g-muted);font-size:22px;line-height:1;cursor:pointer}
-.consent-x-v157:hover{background:var(--g-surface)}
+@media(hover:hover){.consent-x-v157:hover{background:var(--g-surface)}}
 .rec-note-v157{margin:4px 0 12px;font-size:var(--fs-14);line-height:1.45;color:var(--g-muted)}
 .wv-privacy-v157{font-size:var(--fs-13);opacity:.85}
 
@@ -862,7 +862,7 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .wtxt-v152{display:flex;flex-direction:column;gap:10px;min-width:0}
 .wcard-v152 h3{margin:0;font-size:18px;font-weight:750;line-height:1.3;hyphens:manual;-webkit-hyphens:manual;overflow-wrap:break-word}
 .wtitle-v152{display:block;width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.wtitle-v152:hover{color:var(--forest,var(--g-green));text-decoration:underline;text-underline-offset:3px}
+@media(hover:hover){.wtitle-v152:hover{color:var(--forest,var(--g-green));text-decoration:underline;text-underline-offset:3px}}
 .wtitle-v152:focus-visible{outline:2px solid var(--forest,var(--g-green));outline-offset:3px;border-radius:var(--g-radius-sm,10px)}
 .wfacts-v152{flex-wrap:wrap;gap:6px 20px}
 .wfacts-v152>*{display:block;min-width:0}
@@ -895,7 +895,7 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .wchance-v152{flex:1 1 100%}
 .wchance-v152>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px 4px 6px;border:1px solid var(--line);border-radius:var(--g-radius-pill,999px);background:var(--g-paper);font-size:14px;cursor:pointer;list-style:none;user-select:none}
 .wchance-v152>summary::-webkit-details-marker{display:none}
-.wchance-v152>summary:hover{border-color:var(--g-sage-soft)}
+@media(hover:hover){.wchance-v152>summary:hover{border-color:var(--g-sage-soft)}}
 .wchance-v152>summary:focus-visible{outline:2px solid var(--forest,var(--g-green));outline-offset:2px}
 .wchance-v152>summary b{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums}
 .why-l-v152{color:var(--muted);font-size:13px;font-weight:600}
@@ -922,7 +922,7 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .wmore-v152[open]>summary{background:var(--g-moss);border-color:var(--g-sage-soft)}
 .wmenu-v152{position:absolute;right:0;bottom:calc(100% + 8px);z-index:4;min-width:220px;display:flex;flex-direction:column;padding:6px;border-radius:var(--g-radius-lg,20px);border:1px solid var(--line);background:var(--g-paper);box-shadow:0 12px 32px rgba(31,51,39,.18)}
 .wmi-v152{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:var(--g-radius-md,14px);background:none;color:var(--ink);font:600 16px/1.2 inherit;text-align:left;cursor:pointer;white-space:nowrap}
-.wmi-v152:hover,.wmi-v152:focus-visible{background:var(--g-mist);outline:none}
+.wmi-v152:focus-visible{background:var(--g-mist);outline:none}@media(hover:hover){.wmi-v152:hover{background:var(--g-mist);outline:none}}
 .wmi-v152 .ic-v152{color:var(--forest,var(--g-green))}
 @media (max-width:400px){.wacts-v152{gap:6px}.wacts-v152 .btn{padding:0 11px;font-size:14px}.wacts-v152 .same-v152 .ic-v152{display:none}}
 
@@ -953,7 +953,7 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .hexrow-v152.odd>:first-child{margin-left:calc(100% / (var(--cols) + .5) / 2)}
 .hexcell-v152{--p:30%;position:relative;flex:0 0 var(--w);width:var(--w);aspect-ratio:1/1.1547;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:18px 14px;border:0;background:var(--g-sage-soft);background:color-mix(in srgb,var(--forest,var(--g-green)) var(--p),var(--g-mist));color:var(--ink);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transform:scale(.95);cursor:pointer;font:inherit;text-align:center;transition:transform var(--motion-base),filter var(--motion-base)}
 .hexcell-v152.dark{color:var(--g-paper)}
-.hexcell-v152:hover{transform:scale(.99);filter:brightness(1.04)}
+@media(hover:hover){.hexcell-v152:hover{transform:scale(.99);filter:brightness(1.04)}}
 .hexcell-v152:focus-visible{outline:none;filter:drop-shadow(0 0 0 #000) brightness(1.12);transform:scale(1)}
 .hexcell-v152 .hc-name{font-size:13px;font-weight:750;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:break-word;hyphens:auto;max-width:100%}
 .hexcell-v152 b{font-size:22px;font-weight:750;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -1064,6 +1064,17 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 #modal.chat-modal :is(.dm-chat-person,.chat-thread-heading-v36){margin-block:4px}
 #modal.chat-modal .safe-v143{margin:4px 0;padding:6px 10px;max-height:25dvh;overflow:auto;flex-shrink:0}
 #modal.chat-modal :is(#chatMessages,#directMessages,.dm-messages){min-height:80px}
+/* Новый аудит, п. 424: «Нужно сделать» — два столбца, значок и текст: вторая строка стоит под первой буквой. */
+.attention-v53 article{padding-left:26px}
+.attention-v53 strong>.ui-icon{margin:0 calc(26px - 1.15em) 0 -26px}
+/* Там же: в строке со своим зазором (gap) отступ значка лишний — иначе зазор удваивается (значок задаёт отступ сам, см. .ui-icon
+   в features-v164.css). Новая строка-flex со значком и gap — добавь её сюда. */
+:is(summary,.g-btn,.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.wv-s-v151,.profile-reviews-link-v46,.person-links-v157>.btn,#modal section[data-workspace-private] .profile-menu-grid>.btn)>.ui-icon,#profileContent>.profile-shortcuts>.btn>.action-icon{margin-right:0}
+/* Новый аудит, п. 404: полоса «Нет интернета» в открытом окне — строкой в его заголовке, под «Назад» и «×». */
+.modalhead:has(>.connection-v57:not([hidden])){flex-wrap:wrap}
+.modalhead>.connection-v57{position:static;flex:1 0 100%;border-radius:var(--g-radius-md,14px)}
+/* Новый аудит, п. 438: клавиатура открыта (chat-head-v157.js) — над перепиской только имя и товар с ценой. */
+#modal.chat-modal.is-typing :is(.chat-thread-heading-v36,.safe-v143,.presence-v41){display:none}
 @media(max-height:570px){
  #modal.chat-modal .modalhead{margin-bottom:0}
  #modal.chat-modal .safe-v143{font-size:var(--fs-13)}
@@ -1114,7 +1125,7 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 @media(min-width:1280px){
  #workNav:not([hidden]){display:grid;gap:4px;align-content:start;position:fixed;top:94px;left:max(20px,calc(50% - 794px));width:246px;max-height:calc(100dvh - 120px);overflow:auto;background:var(--surface);padding:12px;box-shadow:var(--lift);border-radius:var(--card-radius)}
  #workNav>.btn{justify-content:flex-start;text-align:left;min-height:var(--touch);color:var(--pine);background:transparent;border:none;box-shadow:none}
- #workNav>.btn:hover{background:var(--mist)}
+ @media(hover:hover){#workNav>.btn:hover{background:var(--mist)}}
  #workNav:not([hidden])~.page.active,#workNav:not([hidden])~#main>.page.active,#workNav:not([hidden])~.page-back-row-v50{width:min(calc(100% - 320px),1280px);max-width:none;margin-left:max(288px,calc(50% - 520px));margin-right:0}
  .app #catalogRequests:has(>.wcard-v152){display:grid;gap:var(--s4);grid-template-columns:repeat(auto-fit,minmax(335px,1fr))}
  #catalogRequests>:not(.wcard-v152,.crowd-card-v44){grid-column:1/-1}
@@ -1198,12 +1209,18 @@ body:has(>.pwa-install) #profileContent>.profile-help-v154{margin-bottom:80px}
 
 /* ===== fixes-late-v158 ===== */
 /* ГИММИ 158 — поздние стили выпусков 158 (не задерживают первую отрисовку). */
-/* AUDIT-133: окно gimmiCore.ask вместо системных окон ввода и подтверждения. */
-dialog.ask-v158{border:0;border-radius:var(--g-radius-lg,20px);padding:20px;width:min(420px,92vw);background:var(--card,var(--g-surface));color:inherit;box-shadow:0 18px 48px rgba(31,61,45,.22)}
-dialog.ask-v158::backdrop{background:rgba(20,32,25,.42)}
-dialog.ask-v158 h3{margin:0 0 8px}
-dialog.ask-v158 input,dialog.ask-v158 textarea{width:100%;box-sizing:border-box;margin:8px 0 14px}
-.ask-actions-v158{display:flex;flex-direction:row-reverse;gap:10px;flex-wrap:wrap}
+/* AUDIT-133: окно gimmiCore.ask вместо системных окон ввода и подтверждения.
+   Новый аудит, п. 441: своё имя g-ask. На компьютере окно по центру, на телефоне — внизу, кнопки во всю ширину;
+   пока открыта клавиатура, окно стоит над ней (--viewport-height-v54 пишет chat-comfort-v54.js). */
+.g-ask{border:0;border-radius:var(--g-radius-lg,20px);padding:20px;width:min(420px,92vw);background:var(--card,var(--g-surface));color:inherit;box-shadow:0 18px 48px rgba(31,61,45,.22)}
+.g-ask::backdrop{background:rgba(20,32,25,.42)}
+.g-ask h3{margin:0 0 8px}
+.g-ask .field{margin:8px 0 14px}
+.g-ask-actions{display:flex;flex-direction:row-reverse;gap:10px;flex-wrap:wrap}
+@media (max-width:600px){
+ .g-ask{box-sizing:border-box;width:100%;max-width:none;margin:auto 0 calc(100dvh - var(--viewport-height-v54,100dvh) - var(--viewport-top-v54,0px));padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));border-radius:var(--g-radius-lg,20px) var(--g-radius-lg,20px) 0 0}
+ .g-ask-actions{flex-direction:column}
+}
 
 /* ===== stage-v95 ===== */
 /* Гимми 95 — живая сцена на главной: настоящие желания вместо примера. */
