@@ -39,7 +39,8 @@
     "card_module_v164_test.mjs",
     "own_hosting_v164_test.mjs",
     "wish_pages_v164_test.mjs",
-    "crm_exchange_v164_test.mjs"
+    "crm_exchange_v164_test.mjs",
+    "partner_postback_v164_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -109,7 +110,8 @@
     "meet_outcomes_v164_test.sql",
     "seller_status_v164_test.sql",
     "match_v164_test.sql",
-    "messenger_v164_test.sql"
+    "messenger_v164_test.sql",
+    "postback_network_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",

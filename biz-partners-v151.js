@@ -8,7 +8,7 @@
   const say = t => { if (typeof toast === 'function') toast(t); };
   const rub = gimmiCore.rubWith({ digits: 2, space: true });
   const when = v => v ? new Date(v).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'ещё не было';
-  const S = { info: null, stats: null, days: 7, error: '', secret: null, host: null };
+  const S = { info: null, stats: null, days: 7, error: '', secret: null, host: null, signed: null };
   const COLS = [['id', 'Номер товара'], ['name', 'Название'], ['price', 'Цена'], ['url', 'Ссылка'], ['picture', 'Картинка'], ['category', 'Категория'], ['available', 'В наличии (да/нет)'], ['stock', 'Остаток'], ['currency', 'Валюта']];
   const STATUS = { pending: 'Ожидают', approved: 'Подтверждены', declined: 'Отклонены', returned: 'Возвраты' };
 
@@ -17,8 +17,21 @@
     if (r.error) throw Error(r.error.message || 'Не удалось выполнить');
     return r.data;
   }
+  // Новый аудит, п. 594: у каких сетей задан секрет подписи, знает только функция приёма сообщений — спрашиваем её.
+  // Ответа нет (функция не обновлена или недоступна) — S.signed остаётся null, в карточке «не удалось узнать».
+  async function signedNetworks() {
+    try {
+      const { data, error } = await db.functions.invoke('gimmi-partners-v151', { body: { action: 'signed' } });
+      S.signed = !error && Array.isArray(data?.signed) ? new Set(data.signed) : null;
+    } catch (e) { S.signed = null; gimmiCore.report('partners-signed', 'biz-partners', e); }
+  }
+  const signNote = p => (!S.signed ? 'подпись: не удалось узнать' : S.signed.has(p.network) ? '<b>Подпись включена</b>' : 'Только ключ в адресе');
+  const signHelp = p =>
+    !S.signed ? 'Не удалось узнать, проверяется ли подпись сообщений этой сети.'
+    : S.signed.has(p.network) ? 'Подпись включена: сообщение сети без верной подписи не принимается.'
+    : 'Только ключ в адресе: подпись не проверяется. Если сеть умеет подписывать сообщения, задай её секрет в настройках функции — тогда сообщения без подписи приниматься не будут.';
   async function load() {
-    try { [S.info, S.stats] = await Promise.all([rpc('overview'), rpc('stats', { days: S.days })]); S.error = ''; }
+    try { [S.info, S.stats] = await Promise.all([rpc('overview'), rpc('stats', { days: S.days }), signedNetworks()]); S.error = ''; }
     catch (e) { S.error = e.message; }
     render();
   }
@@ -26,15 +39,15 @@
     const base = (window.HOCHU_CONFIG?.supabaseUrl || '').replace(/\/$/, '') + '/functions/v1/gimmi-partners-v151';
     const q = `program=${p.id}&key=${key || '<секрет>'}`;
     return p.network === 'admitad'
-      ? `${base}?${q}&network=admitad&admitad_id=[[[admitad_id]]]&payment_status=[[[payment_status]]]&payment_sum=[[[payment_sum]]]&order_sum=[[[order_sum]]]&currency=[[[currency]]]&subid=[[[subid]]]`
-      : `${base}?${q}&network=${encodeURIComponent(p.network)}&action_id={номер действия}&status={статус}&order_sum={сумма заказа}&commission={вознаграждение}&currency={валюта}&subid={subid}`;
+      ? `${base}?${q}&admitad_id=[[[admitad_id]]]&payment_status=[[[payment_status]]]&payment_sum=[[[payment_sum]]]&order_sum=[[[order_sum]]]&currency=[[[currency]]]&subid=[[[subid]]]`
+      : `${base}?${q}&action_id={номер действия}&status={статус}&order_sum={сумма заказа}&commission={вознаграждение}&currency={валюта}&subid={subid}`;
   };
 
   function programForm(p, s) {
     const off = s.can_save ? '' : ' disabled', nets = s.networks || [], net = nets.find(n => n.code === (p?.network || 'admitad'));
     return `<form class="card biz-prog-v151" data-biz-prog-v151="${p ? E(p.id) : ''}">
       ${p ? `<div class="biz-row-v151"><b>${E(p.title)}</b><span class="biz-chip-v151 ${p.enabled ? 'biz-chip-ok-v151' : 'biz-chip-soon-v151'}">${p.enabled ? 'Включена' : 'Выключена'}</span></div>
-        <p class="small muted">Фидов: ${Number(p.feeds) || 0} · постбэк: ${p.has_secret ? 'секрет выдан' : 'секрета нет — конверсии не принимаются'}</p>` : '<b>Новая программа</b>'}
+        <p class="small muted">Фидов: ${Number(p.feeds) || 0} · постбэк: ${p.has_secret ? 'секрет выдан' : 'секрета нет — конверсии не принимаются'} · ${signNote(p)}</p>` : '<b>Новая программа</b>'}
       <div class="biz-grid-v151">
         <label class="biz-field-v151"><span class="fieldlabel">Сеть</span><select class="field" name="network"${off}>${nets.map(n => `<option value="${E(n.code)}"${(p?.network || 'admitad') === n.code ? ' selected' : ''}>${E(n.title)}</option>`).join('')}</select></label>
         <label class="biz-field-v151"><span class="fieldlabel">Название</span><input class="field" name="title" required maxlength="120" value="${E(p?.title || '')}"${off}></label>
@@ -50,6 +63,7 @@
       <label class="biz-check-v151"><input type="checkbox" name="enabled"${p?.enabled ? ' checked' : ''}${off}><span>Программа включена (только после договора с сетью и получения erid)</span></label>
       ${p ? `<details class="biz-details-v151"><summary>Адрес постбэка</summary>
         <p class="small muted">Укажи в кабинете сети. Секрет показывается один раз; в базе хранится только его хеш.</p>
+        <p class="small muted" data-biz-sign-v164>${E(signHelp(p))}</p>
         <code class="biz-code-v151">${E(postbackUrl(p, S.secret?.id === p.id ? S.secret.value : ''))}</code>
         <div class="biz-actions-v151"><button type="button" class="mini-link" data-biz-copy-v151="${E(postbackUrl(p, S.secret?.id === p.id ? S.secret.value : ''))}">Скопировать</button>
         ${s.can_save ? `<button type="button" class="btn ghost biz-btn-v151" data-biz-padm-v151="secret" data-id="${E(p.id)}">${p.has_secret ? 'Выдать новый секрет' : 'Выдать секрет'}</button>` : ''}</div></details>` : ''}

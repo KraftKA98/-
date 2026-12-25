@@ -93,15 +93,16 @@ const parseCsv = (bytes, chunk = 4096, map = MAP, encoding) => { const offers = 
   const canon = Object.keys(params).sort().map(k => `${k}=${params[k]}`).join('&'), sign = createHmac('sha256', 'sekret').update(canon).digest('hex');
   ok('HMAC: верная подпись принимается, чужая — нет', await verifyHmac('sekret', params, sign) && !(await verifyHmac('other', params, sign)) && !(await verifyHmac('sekret', params, 'ab')));
   const seen = [];
-  const handle = createPostbackHandler({ svc: async (program, key, data) => { seen.push({ program, key, data }); return key === 'good' ? { ok: true } : { ok: false, code: 'forbidden' }; }, hmacSecrets: { cityads: 'sekret' } });
-  const P = 'cccccccc-0000-4000-8000-000000000001';
+  // Новый аудит, п. 594: сеть программы называет база (probe), а не запрос; подробные проверки — partner_postback_v164_test.mjs.
+  const P = 'cccccccc-0000-4000-8000-000000000001', P2 = 'cccccccc-0000-4000-8000-000000000002', NET = { [P]: 'admitad', [P2]: 'cityads' };
+  const handle = createPostbackHandler({ svc: async (program, key, data) => { if (key !== 'good') return { ok: false, code: 'forbidden' }; if (data.probe) return { ok: true, network: NET[program] }; seen.push({ program, key, data }); return { ok: true }; }, hmacSecrets: { cityads: 'sekret' } });
   const r1 = await handle(new Request(`https://x/functions/v1/gimmi-partners-v151?program=${P}&key=good&admitad_id=1&payment_status=pending&payment_sum=5`));
   const r2 = await handle(new Request(`https://x/functions/v1/gimmi-partners-v151?program=${P}&key=bad&admitad_id=1&payment_status=pending`));
   const r3 = await handle(new Request(`https://x/functions/v1/gimmi-partners-v151?program=nope&key=good`));
   const r4 = await handle(new Request(`https://x/f?program=${P}&key=good`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'admitad_id=2&payment_status=declined' }));
-  const r5 = await handle(new Request(`https://x/f?program=${P}&key=good&network=cityads&id=3&status=approved&sign=${'0'.repeat(64)}`));
+  const r5 = await handle(new Request(`https://x/f?program=${P2}&key=good&id=3&status=approved&sign=${'0'.repeat(64)}`));
   ok('постбэк: верный секрет — 200 ok, неверный — 403, мусор — 400, POST-форма принимается', r1.status === 200 && (await r1.text()) === 'ok' && r2.status === 403 && r3.status === 400 && r4.status === 200 && seen.at(-1).data.status === 'declined');
-  ok('постбэк с неверной HMAC-подписью — 403 до обращения к базе', r5.status === 403 && seen.length === 3);
+  ok('постбэк с неверной HMAC-подписью — 403, в базу не записан', r5.status === 403 && seen.length === 2);
 }
 
 /* ================================ HTTP-слой ================================ */

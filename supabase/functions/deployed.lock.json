@@ -76,7 +76,8 @@
     "gimmi-partners-v151": {
       "version": 1,
       "verify_jwt": false,
-      "ezbr_sha256": "1b30de65f65ee76216430704f6f08cf6add4efb9097c68aead2c954ff79474ec"
+      "ezbr_sha256": "1b30de65f65ee76216430704f6f08cf6add4efb9097c68aead2c954ff79474ec",
+      "note": "в репозитории код новее (новый аудит, п. 594: сеть — по программе, подпись обязательна); выкладывать только после миграции 20270121040400_gimmi_postback_network, иначе сетям пойдёт ответ 503"
     },
     "hochu-ai-match-v171": {
       "version": 2,
