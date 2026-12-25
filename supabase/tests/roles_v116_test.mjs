@@ -163,10 +163,14 @@ check('гость не может загружать файлы', refused(put(nu
 // правило загрузки требует открытое желание без сделки, поэтому здесь ожидаем именно отказ.
 check('фото желания: после выбора продавца добавить фото нельзя', admin(`select count(*) from public.deals where request_id = ${q(rid)}`) === '1' && refused(put(A, 'hochu-request-images', `${A}/${rid}/one.jpg`), RLS) && admin(`select count(*) from storage.objects where name = ${q(`${A}/${rid}/one.jpg`)}`) === '0');
 const r3 = req(B, B, 'Желание продавца для фото'); const rid3 = r3.out?.split('\n')[0];
-check('фото желания: автор загружает в папку своего открытого желания', put(B, 'hochu-request-images', `${B}/${rid3}/one.jpg`).ok);
-check('фото желания: чужая папка и чужое желание — нельзя', refused(put(A, 'hochu-request-images', `${B}/${rid3}/hack.jpg`), RLS) && refused(put(A, 'hochu-request-images', `${A}/${rid3}/hack.jpg`), RLS));
-check('аватар: только в свою папку', put(A, 'hochu-avatars', `${A}/me.jpg`).ok && refused(put(A, 'hochu-avatars', `${B}/me.jpg`), RLS));
-check('чужой файл нельзя удалить или заменить', denied(run(A, `delete from storage.objects where name = ${q(`${B}/${rid3}/one.jpg`)} returning id`)) && denied(run(A, `update storage.objects set name = 'x' where name = ${q(`${B}/${rid3}/one.jpg`)} returning id`)));
+// Новый аудит, п. 566: в папки фото принимаются только имена, которые создаёт сайт, — случайный код и .jpg/.png/.webp.
+const UID_NAME = '0f0f0f0f-1111-4222-8333-444444444444', own3 = `${B}/${rid3}/${UID_NAME}.jpg`;
+check('фото желания: автор загружает в папку своего открытого желания', put(B, 'hochu-request-images', own3).ok);
+check('фото желания: чужая папка и чужое желание — нельзя', refused(put(A, 'hochu-request-images', `${B}/${rid3}/5${UID_NAME.slice(1)}.jpg`), RLS) && refused(put(A, 'hochu-request-images', `${A}/${rid3}/5${UID_NAME.slice(1)}.jpg`), RLS));
+check('фото желания: имя не от сайта (программа, архив, вложенная папка) — нельзя (п. 566)', refused(put(B, 'hochu-request-images', `${B}/${rid3}/one.jpg`), RLS) && refused(put(B, 'hochu-request-images', `${B}/${rid3}/setup.exe`), RLS)
+  && refused(put(B, 'hochu-request-images', `${B}/${rid3}/6${UID_NAME.slice(1)}.zip`), RLS) && refused(put(B, 'hochu-request-images', `${B}/${rid3}/sub/7${UID_NAME.slice(1)}.jpg`), RLS));
+check('аватар: только в свою папку', put(A, 'hochu-avatars', `${A}/${UID_NAME}.jpg`).ok && refused(put(A, 'hochu-avatars', `${B}/${UID_NAME}.jpg`), RLS) && refused(put(A, 'hochu-avatars', `${A}/me.html`), RLS));
+check('чужой файл нельзя удалить или заменить', denied(run(A, `delete from storage.objects where name = ${q(own3)} returning id`)) && denied(run(A, `update storage.objects set name = 'x' where name = ${q(own3)} returning id`)));
 admin(`insert into storage.objects (bucket_id, name, owner) values ('hochu-chat-files-v30', 'chat/private-file.pdf', ${q(A)}), ('hochu-offer-images', ${q(`${B}/${oid}/offer.jpg`)}, ${q(B)}), ('hochu-voice-v55', 'v/voice.webm', ${q(A)}), ('hochu-deal-evidence-v26', 'e/evidence.pdf', ${q(A)})`);
 check('закрытые бакеты (чат, фото предложений, голос, доказательства) не читаются посторонним и гостем', run(C, `select count(*) from storage.objects where bucket_id in ('hochu-chat-files-v30','hochu-offer-images','hochu-voice-v55','hochu-deal-evidence-v26')`).out === '0' && denied(run(null, `select count(*) from storage.objects where bucket_id in ('hochu-chat-files-v30','hochu-offer-images','hochu-voice-v55','hochu-deal-evidence-v26')`)));
 check('фото предложения видят только покупатель и продавец', run(A, `select count(*) from storage.objects where bucket_id = 'hochu-offer-images'`).out === '1' && run(B, `select count(*) from storage.objects where bucket_id = 'hochu-offer-images'`).out === '1');

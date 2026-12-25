@@ -76,7 +76,7 @@ function fullProfileMenuV36(btn) {
           ...(isOwner ? [['👑 Панель владельца', "navigate('owner')"]] : [])
         ])
       : '') +
-    `<div class="profile-footer"><span class="small muted">${esc(user.email || '')}</span>${btn('Выйти', 'signOut()')}</div><p class="small muted" data-last-login-v164>${user.last_sign_in_at ? 'Последний вход: ' + esc(new Date(user.last_sign_in_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) + '. ' : ''}«Выйти» завершает сеансы на всех устройствах. Если не заходить 30 дней, сайт попросит войти заново.</p>`
+    `<div class="profile-footer"><span class="small muted">${esc(user.email || '')}</span>${btn('Выйти', "signOut('ask')")}</div><p class="small muted" data-last-login-v164>${user.last_sign_in_at ? 'Последний вход: ' + esc(new Date(user.last_sign_in_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) + '. ' : ''}«Выйти» спросит, где закрыть вход: только здесь или на всех устройствах. Если не заходить 30 дней, сайт попросит войти заново.</p>`
   );
 }
 async function serviceRpcV30(action, data = {}) {

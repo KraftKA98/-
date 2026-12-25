@@ -154,7 +154,7 @@ async function loadChatFilesV30(chat, host, messages, stamp) {
     for (const f of files) {
       const cell = [...host.querySelectorAll('[data-dm-files]')].find(el => el.dataset.dmFiles === f.message_id);
       if (!cell) continue;
-      cell.innerHTML = `<div class="dm-file"><b>📎 ${esc(f.name)}</b><p class="small muted">${Math.ceil(Number(f.size) / 1024)} КБ</p>${f.mime.startsWith('image/') ? '<div data-dm-preview></div>' : ''}<button class="btn ghost" data-dm-download>Скачать файл</button><p class="dm-file-note">${/zip|officedocument/.test(f.mime) ? 'Архивы и офисные файлы могут содержать вирусы и макросы. Открывай только от того, кому доверяешь, и не включай макросы.' : 'Файл пользователя. Автоматическая проверка на вирусы не выполнялась.'}</p></div>`;
+      cell.innerHTML = `<div class="dm-file"><b>📎 ${esc(f.name)}</b><p class="small muted">${{ pdf: 'Документ PDF', docx: 'Документ Word', xlsx: 'Таблица Excel', txt: 'Текст', jpg: 'Фото JPEG', png: 'Картинка PNG', webp: 'Картинка WebP' }[String(f.path).split('.').pop()] || 'Файл'} · ${Math.ceil(Number(f.size) / 1024)} КБ</p>${f.mime.startsWith('image/') ? '<div data-dm-preview></div>' : ''}<button class="btn ghost" data-dm-download>Скачать файл</button><p class="dm-file-note">${/zip|officedocument/.test(f.mime) ? 'Архивы и офисные файлы могут содержать вирусы и макросы. Открывай только от того, кому доверяешь, и не включай макросы.' : 'Файл пользователя. Автоматическая проверка на вирусы не выполнялась.'}</p></div>`;
       cell.querySelector('[data-dm-download]').onclick = () => downloadChatFileV30(f, stamp);
       if (f.mime.startsWith('image/')) {
         const target = cell.querySelector('[data-dm-preview]');

@@ -424,7 +424,7 @@
       <div class="c157-cell"><span class="c156-chip ${u.is_owner || u.is_admin ? '' : 'off'}">${role}</span><span class="c156-chip ${u.is_suspended ? 'err' : ''}">${u.is_suspended ? 'Ограничен' : 'Активен'}</span></div>
       <div class="c157-cell small">с ${day(u.created_at)}</div>
       <div class="c157-cell small">Желаний: ${num(u.requests_count)} · Предложений: ${num(u.offers_count)} · Сделок: ${num(u.deals_count)}</div>
-      <div class="c156-row c157-cell"><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(u.id)}">Карточка</button>${manage && !u.is_owner && typeof ownerToggleSuspension === 'function' ? `<details class="c156-more"><summary>⋯ Действия</summary><div class="c156-row"><button type="button" class="btn ghost c156-danger" data-c156-act="suspend" data-id="${E(u.id)}" data-on="${u.is_suspended ? 1 : 0}">${u.is_suspended ? 'Разблокировать' : 'Ограничить'}</button><button type="button" class="btn gray" data-c156-act="moder" data-id="${E(u.id)}" data-on="${u.is_admin ? 1 : 0}">${u.is_admin ? 'Снять модератора' : 'Назначить модератором'}</button></div></details>` : ''}</div><div data-c156-card></div></article>`;
+      <div class="c156-row c157-cell"><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(u.id)}">Карточка</button>${manage && !u.is_owner && typeof ownerToggleSuspension === 'function' ? `<details class="c156-more"><summary>⋯ Действия</summary><div class="c156-row"><button type="button" class="btn ghost c156-danger" data-c156-act="suspend" data-id="${E(u.id)}" data-on="${u.is_suspended ? 1 : 0}">${u.is_suspended ? 'Разблокировать' : 'Ограничить'}</button><button type="button" class="btn gray" data-c156-act="moder" data-id="${E(u.id)}" data-on="${u.is_admin ? 1 : 0}">${u.is_admin ? 'Снять модератора' : 'Назначить модератором'}</button><button type="button" class="btn ghost" data-c156-act="mfa-reset" data-id="${E(u.id)}">Снять вход с кодом…</button></div></details>` : ''}</div><div data-c156-card></div></article>`;
   }
   async function search(root, more) {
     const box = root.querySelector('[data-c156-users]');
@@ -528,6 +528,33 @@
       } catch (err) {
         a.disabled = false;
         say(err?.message || 'Не удалось сохранить решение');
+      }
+      return;
+    }
+    /* Новый аудит, п. 593: человек потерял устройство с кодами и написал в поддержку. Защита снимается не сразу, а через
+       72 часа; владелец аккаунта получает уведомление и может отменить. Что проверить до нажатия — docs/support-mfa-reset.md. */
+    if (kind === 'mfa-reset') {
+      a.disabled = true;
+      try {
+        const reset = (action, data) => gimmiCore.rpc('gimmi_mfa_reset', { p_action: action, p_data: { user: id, ...data } }, { retry: 0, module: 'control-v156' });
+        const now = await reset('state');
+        if (now?.pending) {
+          const cancel = await gimmiCore.ask({ title: 'Просьба уже есть', text: `Вход с кодом снимется ${when(now.due_at)}. Отменить просьбу?`, input: false, ok: 'Отменить просьбу', cancel: 'Оставить' });
+          if (cancel) { await reset('cancel'); say('Просьба отменена: вход с кодом остаётся'); }
+        } else if (!now?.enabled) say('У этого аккаунта вход с кодом не включён');
+        else {
+          const recent = (now.recent || []).map(e => `${e.title} — ${when(e.at)}`).join('; ');
+          const text = `Сначала проверь по памятке поддержки, что пишет владелец аккаунта. Он получит уведомление и сможет отменить. ${recent ? `За 30 дней в аккаунте: ${recent}. Если почту или пароль меняли на этой неделе — не снимай, спроси владельца площадки. ` : ''}Запиши, как проверил.`;
+          const note = await gimmiCore.ask({ title: 'Снять вход с кодом через 72 часа?', text, ok: 'Снять через 72 часа' });
+          if (note === null) return;
+          if (note.trim().length < 5) return say('Запиши, как проверил человека');
+          const done = await reset('request', { note });
+          say(`Готово: вход с кодом снимется ${when(done.due_at)}`);
+        }
+      } catch (err) {
+        say(gimmiCore.humanError(err));
+      } finally {
+        a.disabled = false;
       }
       return;
     }
@@ -754,7 +781,13 @@
     const disp = d.dispatcher
       ? `<p class="small">Диспетчер фоновых задач: последний проход ${when(d.dispatcher.last_tick_at)}${d.dispatcher.last_tick_ms != null ? ' · ' + num(d.dispatcher.last_tick_ms) + ' мс' : ''} · ошибок за сутки: ${num(d.dispatcher.errors_24h)}</p>`
       : '';
-    return `<section class="c156-card"><h3>Использование лимитов</h3>
+    /* Новый аудит, п. 530: уведомления на устройство за сутки — сколько отправлено и сколько потеряно. */
+    const push = d.push
+      ? `<section class="c156-card" data-push-health><h3>Уведомления на устройство за сутки</h3>
+        <p class="small">Отправлено: <b>${num(d.push.sent)}</b> · потеряно: <b>${num(d.push.lost)}</b> · адрес устарел: ${num(d.push.gone)} · ждут повтора: ${num(d.push.wait)}</p>
+        <p class="c156-note">«Потеряно» — служба доставки не приняла уведомление за три попытки; событие осталось в колокольчике. «Адрес устарел» — устройство отписалось, его запись удалена.</p></section>`
+      : '';
+    return `${push}<section class="c156-card"><h3>Использование лимитов</h3>
         <div><div class="c156-row small"><b>База данных</b> ${size(d.db_bytes)} из ${size(d.db_limit)} · ${Number(d.db_percent)}%</div>${meter(d.db_percent)}</div>
         <div><div class="c156-row small"><b>Хранилище файлов</b> ${size(d.storage_bytes)} из ${size(d.storage_limit)} · ${Number(d.storage_percent)}%</div>${meter(d.storage_percent)}</div>
         <p class="c156-note">Лимиты бесплатного тарифа, проверь свой тариф. Это ориентир: база 500 МБ, хранилище 1 ГБ.</p>

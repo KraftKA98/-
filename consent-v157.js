@@ -173,7 +173,7 @@ ${need.has('consent') ? '<label class="auth-consent-v65"><input type="checkbox" 
       list.className = 'profile-menu-grid'; list.append(...nodes); box.append(h, list); return box;
     };
     const profile = group('Профиль', [...pick('[data-on-click^="openEditProfile"]'), ...pick('[data-corp-seller-v145]')]);
-    const privacy = group('Приватность и безопасность', pick('[data-mfa-open-v144],[data-publicity-open-v157],[data-on-click^="openCommunicationV40"],[data-on-click^="openBlockedUsers"]'));
+    const privacy = group('Приватность и безопасность', pick('[data-mfa-open-v144],[data-action="sec-open"],[data-publicity-open-v157],[data-on-click^="openCommunicationV40"],[data-on-click^="openBlockedUsers"]'));
     sec.prepend(...[profile, privacy].filter(Boolean));
     const account = sec.querySelector('.settings-account-v157:not(.settings-group-v164)');
     if (account) {
