@@ -136,7 +136,7 @@ function nextV149(move=1){
  const r=q.list[q.index];q.current=r?.id;
  if(r)mergeRowsV138([r]);
  modal({title:'Желания для тебя',body:`${r?`<p class="small muted">${q.index+1} из ${q.list.length} · ${esc(r.city)}</p>
- <h3>${esc(r.title)}</h3><b>Бюджет до ${money(r.budget)}</b><p class="small">${esc(String(r.description||'').slice(0,210))}</p>
+ <h3>${esc(r.title)}</h3><b>Бюджет до ${money(r.budget)}</b>${requestDetailsMarkupV51(r)}
  <button class="mini-link" data-on-click="showRequest('${r.id}')">Открыть желание</button>
  <div class="actions149"><button class="btn" data-on-click="quickV149('${r.id}')">Предложить</button><button class="btn ghost" data-on-click="laterV149('${r.id}')">Позже</button><button class="mini-link" data-on-click="nextV149()">Пропустить</button></div>`:'<p>Все совпадения по подпискам просмотрены.</p>'}
  ${q.index?'<button class="mini-link" data-on-click="nextV149(-1)">← Предыдущее</button>':''}

@@ -1314,6 +1314,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 .offer-sent-head-v157{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .offer-sent-x-v157{min-width:44px;min-height:44px;border:0;background:transparent;font-size:22px;color:var(--g-muted);cursor:pointer}
 .offer-sent-mini-v157{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;margin:8px 0;border-radius:var(--g-radius-md,14px);background:var(--g-surface);overflow-wrap:anywhere}
+.offer-sent-mini-v157 b{flex:none;white-space:nowrap}
 .offer-sent-acts-v157{display:flex;flex-wrap:wrap;gap:8px}.offer-sent-acts-v157 .btn{flex:1 1 160px}
 /* CL2-UX-11: после выбора продавца остальное свёрнуто */
 #requestOffers.chosen-v157:not(.chosen-open-v157)>:not(.chosen-top-v157):not(.is-chosen-v157){display:none}
@@ -1347,7 +1348,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 @media(hover:hover){button[data-on-click="openAccountDeletionV31()"]:hover{background:var(--g-danger-soft)}}
 /* CL2-UX-07: вкладки «Кабинета продавца» — один ряд, как вкладки каталога. */
 .seller-tabs-v157{display:flex;gap:4px;margin:8px 0 14px;padding:4px;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);overflow-x:auto;scrollbar-width:none}
-.seller-tabs-v157 button{flex:1 0 auto;min-height:44px;padding:0 14px;border:0;border-radius:var(--g-radius-pill,999px);background:transparent;color:var(--c-green-42);font:600 14px/1.15 inherit;white-space:nowrap;cursor:pointer}
+.seller-tabs-v157 button{flex:1 0 auto;min-height:44px;padding:0 clamp(6px,2.6vw,14px);border:0;border-radius:var(--g-radius-pill,999px);background:transparent;color:var(--c-green-42);font:600 14px/1.15 inherit;white-space:nowrap;cursor:pointer}
 .seller-tabs-v157 button[aria-current="page"]{background:var(--g-paper);color:var(--g-green);box-shadow:0 1px 4px rgba(31,51,39,.14)}
 /* CL2-UX-08: «Опубликованные / Черновики» — фильтр под вкладками «Моих дел». */
 #activity .activity-view-v59{margin:10px 0 0}
