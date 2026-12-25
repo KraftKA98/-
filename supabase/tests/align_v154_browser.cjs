@@ -46,6 +46,20 @@ async function scenario(browser, kind, tag, viewport, ids) {
     if (SHOTS) await page.locator(side ? '#workNav' : '#profileContent .actions153').first().screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-tiles-${mode}.png`) });
   }
   await page.locator(`${navRoot} .switch154 [data-work="buyer"]`).click(); await S.settle(page, 500);
+  /* Новый аудит, п. 424: отступ до слова задаёт сам значок, поэтому в строке со своим зазором (gap) он не должен удвоиться:
+     «Пока нет отзывов», заголовки разделов профиля, кнопки разделов — везде 6–8 px (раньше было 0 или 13–14). */
+  const iconGaps = root => page.evaluate(sel => [...document.querySelectorAll(sel + ' .ui-icon,' + sel + ' .action-icon')].filter(i => i.getClientRects().length && !i.parentElement.matches('.ui-icon,.action-icon')).map(i => {
+    let c = null;
+    for (let n = i.nextSibling; n && !c; n = n.nextSibling) {
+      const t = n.nodeType === 3 ? n : n.nodeType === 1 && n.getClientRects().length && !n.matches('.ui-icon,.action-icon') ? document.createTreeWalker(n, NodeFilter.SHOW_TEXT, { acceptNode: x => (x.data.trim() && x.parentElement.getClientRects().length ? 1 : 2) }).nextNode() : null;
+      if (t && t.data.trim()) { const r = document.createRange(), k = t.data.search(/\S/); r.setStart(t, k); r.setEnd(t, k + 1); c = r.getBoundingClientRect(); }
+    }
+    const r = i.getBoundingClientRect();
+    return c && Math.abs((c.top + c.bottom) / 2 - (r.top + r.bottom) / 2) < r.height ? { text: i.parentElement.textContent.trim().slice(0, 24), gap: Math.round((c.left - r.right) * 10) / 10 } : null;
+  }).filter(Boolean), root);
+  const gapsOk = list => list.every(x => x.gap >= 4.5 && x.gap <= 9.5);
+  const profileGaps = [...await iconGaps('#profile'), ...(side ? await iconGaps('#workNav') : [])];
+  check(`${T}: профиль — от значка до слова 6–8 px, в строках со своим зазором отступ не удвоен`, profileGaps.length >= 3 && gapsOk(profileGaps), profileGaps.filter(x => x.gap < 4.5 || x.gap > 9.5).concat({ всего: profileGaps.length }));
   await noScroll('профиль');
 
   /* 2. «Мои дела»: вкладки — на телефоне две ровные строки (2 + 3), слова не рвутся */
@@ -122,6 +136,8 @@ async function scenario(browser, kind, tag, viewport, ids) {
   await page.waitForFunction(() => !!document.querySelector('.wcard-v152 h3'), null, { timeout: 15000 }).catch(() => {});
   const hy = await page.evaluate(() => [...document.querySelectorAll('.wcard-v152 h3')].map(h => { const cs = getComputedStyle(h); return cs.hyphens || cs.webkitHyphens; }));
   check(`${T}: каталог — названия желаний переносятся по словам, без дефисов`, hy.length > 0 && hy.every(x => x === 'manual'), hy);
+  const catalogGaps = await iconGaps('#catalog');
+  check(`${T}: каталог — от значка до слова 6–8 px (чип «Только корпоративные», метки на карточках)`, gapsOk(catalogGaps), catalogGaps.filter(x => x.gap < 4.5 || x.gap > 9.5).concat({ всего: catalogGaps.length }));
   await noScroll('каталог');
   check(`${T}: нет ошибок на странице`, !st.pageErrors.length, st.pageErrors);
   await st.ctx.close();

@@ -1067,6 +1067,9 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 /* Новый аудит, п. 424: «Нужно сделать» — два столбца, значок и текст: вторая строка стоит под первой буквой. */
 .attention-v53 article{padding-left:26px}
 .attention-v53 strong>.ui-icon{margin:0 calc(26px - 1.15em) 0 -26px}
+/* Там же: в строке со своим зазором (gap) отступ значка лишний — иначе зазор удваивается (значок задаёт отступ сам, см. .ui-icon
+   в features-v164.css). Новая строка-flex со значком и gap — добавь её сюда. */
+:is(summary,.g-btn,.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.wv-s-v151,.profile-reviews-link-v46,.person-links-v157>.btn,#modal section[data-workspace-private] .profile-menu-grid>.btn)>.ui-icon,#profileContent>.profile-shortcuts>.btn>.action-icon{margin-right:0}
 /* Новый аудит, п. 404: полоса «Нет интернета» в открытом окне — строкой в его заголовке, под «Назад» и «×». */
 .modalhead:has(>.connection-v57:not([hidden])){flex-wrap:wrap}
 .modalhead>.connection-v57{position:static;flex:1 0 100%;border-radius:var(--g-radius-md,14px)}
