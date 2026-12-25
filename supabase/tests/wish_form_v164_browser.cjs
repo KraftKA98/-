@@ -4,7 +4,8 @@
 //           не загрузился, работает запасной, и он тоже не портит название; в поле бюджета понятно «15к»;
 //  п. 403 · новая фраза гостя открывает новое желание, прежний черновик предлагается одной строкой и не теряется;
 //  п. 465 · выбрал шесть фото — добавлено пять, лишнее и неподходящее названы;
-//  п. 466 · «Назад» на втором и третьем шаге (стрелка в шапке и системная кнопка) — на шаг назад, а не прочь.
+//  п. 466 · «Назад» на втором и третьем шаге (стрелка в шапке и системная кнопка) — на шаг назад, а не прочь;
+//           шаг запоминается в черновике.
 // Запуск: STAND_DB=<база> PORT=<порт> node supabase/tests/wish_form_v164_browser.cjs
 const pw = require('playwright');
 const S = require('./stand.cjs');
@@ -177,10 +178,11 @@ const closeForm = page => page.evaluate(() => closeModal()).then(() => page.wait
       check('гость с новым текстом идёт дальше: открыт вход с названием нового желания, а не «Сначала выбери…»', await page.evaluate(() => /опубликовать желание «Гитара акустическая»/.test(document.querySelector('#modal .auth-lead-v65')?.textContent || '') && !/Сначала выбери/.test(document.getElementById('toast')?.textContent || '')), await page.evaluate(() => [document.getElementById('toast')?.textContent, document.querySelector('#modal')?.innerText.slice(0, 200)]));
       // «Назад» с экрана входа открывает ту же форму заново — это не новый текст: возвращается то, что человек уже ввёл.
       await page.click('#overlay.show .back-arrow-v50');
-      await page.waitForSelector(FORM + ' [name=title]');
+      await page.waitForSelector(FORM + ' [name=title]', { state: 'attached' });
       await S.settle(page, 2000);
       v = await fields(page); k = await kept();
       check('«Назад» с экрана входа: в форме введённое («Гитара акустическая», город), а не исходная фраза', v.title === 'Гитара акустическая' && v.city === 'Екатеринбург' && v.budget === '20000', v);
+      check('и форма на том шаге, с которого ушли на вход (п. 466)', v.step === 2, v.step);
       check('при этом ничего не отложено заново: строкой по-прежнему предложен диван с фото', k.now === 'Гитара акустическая' && k.prev === 'Диван угловой' && k.prevPhotos === 1 && k.rows.length === 1 && k.rows[0] === 'Черновик «Диван угловой» с фото' && k.asks === 0, k);
       await page.evaluate(() => closeModal());
       await S.settle(page, 1500);
@@ -242,6 +244,73 @@ const closeForm = page => page.evaluate(() => closeModal()).then(() => page.wait
       check('обложкой можно сделать другой снимок', b.photos[0] === 'в.png' && b.cover[0] === 'Обложка', b.photos);
       check('ошибок страницы нет (фото)', !st.pageErrors.length, st.pageErrors);
       await st.ctx.close();
+    }
+
+    console.log('п. 466. «Назад» на втором и третьем шаге — на шаг назад');
+    {
+      const who = S.addUser('g14step');
+      const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who });
+      const page = await st.open('');
+      const at = () => page.evaluate(() => { const f = document.querySelector('#overlay.show #modal form'); return f ? (document.getElementById('wishPreviewV42') ? 3 : f.wizardV59?.step) + ':' + f.elements.title.value + ':' + f.elements.city.value : 'закрыто'; });
+      const arrow = async () => { await page.click('#overlay.show .back-arrow-v50'); await S.settle(page, 1000); return at(); };
+      const system = async () => { await page.waitForFunction(() => !!history.state?.gimiBackV63); await page.evaluate(() => history.back()); await S.settle(page, 1200); return at(); };
+      const next = async () => { await page.click(FORM + ' [data-wizard-step-v59="1"] .wizard-actions-v59 button'); await S.settle(page, 800); };
+      const review = async () => { await page.evaluate(() => document.querySelector('#modal form').requestSubmit()); await page.waitForSelector('#wishPreviewV42'); await S.settle(page, 800); };
+      const open = async (prefill = { title: 'Диван угловой', category: 'Диваны и кресла', city: 'Екатеринбург', budget: 40000 }) => { await page.evaluate(p => openRequest(p), prefill); await page.waitForSelector(FORM + ' [name=title]'); await S.settle(page, 1500); };
+      await open();
+      await next();
+      check('форма на шаге «Условия»', await at() === '2:Диван угловой:Екатеринбург', await at());
+      check('стрелка в шапке на шаге 2 — шаг 1, форма не закрыта', await arrow() === '1:Диван угловой:Екатеринбург', await at());
+      await next();
+      check('системный «Назад» на шаге 2 — шаг 1, форма не закрыта', await system() === '1:Диван угловой:Екатеринбург', await at());
+      await next();
+      await page.click(FORM + ' [data-wizard-step-v59="2"] .wizard-actions-v59 button:has-text("Назад")');
+      check('кнопка «Назад» внизу ведёт туда же — на шаг 1', await at() === '1:Диван угловой:Екатеринбург', await at());
+      await next(); await review();
+      check('шаг 3 — проверка желания', await at() === '3:Диван угловой:Екатеринбург', await at());
+      check('с шага 3: стрелка — шаг 2', await arrow() === '2:Диван угловой:Екатеринбург', await at());
+      check('с шага 2: стрелка — шаг 1', await arrow() === '1:Диван угловой:Екатеринбург', await at());
+      check('с шага 1: стрелка закрывает форму', await arrow() === 'закрыто', await at());
+      await open();
+      await next(); await review();
+      const steps = [await system(), await system(), await system()];
+      check('то же системной кнопкой: шаг 2, шаг 1, закрытие', steps.join(' | ') === '2:Диван угловой:Екатеринбург | 1:Диван угловой:Екатеринбург | закрыто', steps);
+      check('ничего не опубликовано само', Number(S.admin(`select count(*) from public.requests where buyer_id = ${S.q(who.id)}`)) === 0);
+
+      // Шаг запоминается в черновике: «Продолжить» возвращает на шаг, где человек остановился.
+      await open();
+      await next();
+      await page.fill(FORM + ' [name=city]', 'Пермь');
+      await S.settle(page, 800);
+      await page.click('#overlay.show #modal button.close');
+      await S.settle(page, 1200);
+      check('крестик закрывает форму с любого шага', await at() === 'закрыто', await at());
+      await open({});
+      await page.waitForSelector(FORM + ' [data-guest-resume-v121]');
+      check('новая форма открыта на шаге 1 и предлагает черновик', (await at()).startsWith('1:') && await page.evaluate(() => /Есть черновик «Диван угловой»/.test(document.querySelector('#modal form .guest-ask-v121').textContent)), await at());
+      await page.click(FORM + ' [data-guest-resume-v121]');
+      await page.waitForFunction(() => document.querySelector('#modal form').elements.city.value === 'Пермь', null, { timeout: 8000 }).catch(() => {});
+      check('«Продолжить» открывает шаг, на котором остановился', await at() === '2:Диван угловой:Пермь', await at());
+      check('ошибок страницы нет (шаги)', !st.pageErrors.length, st.pageErrors);
+      await st.ctx.close();
+
+      // Гость: форма, открытая повторно в той же вкладке, — на том же шаге.
+      const guest = await S.openBrowser(browser, { origin: ORIGIN });
+      const g = await guest.open('');
+      const gat = () => g.evaluate(() => { const f = document.querySelector('#overlay.show #modal form'); return f ? f.wizardV59?.step + ':' + f.elements.title.value + ':' + f.elements.city.value : 'закрыто'; });
+      await g.evaluate(() => openRequest({ title: 'Кресло офисное', category: 'Диваны и кресла' }));
+      await g.waitForSelector(FORM + ' [name=title]'); await S.settle(g, 1500);
+      await g.click(FORM + ' [data-wizard-step-v59="1"] .wizard-actions-v59 button');
+      await g.fill(FORM + ' [name=city]', 'Казань'); await S.settle(g, 800);
+      await g.click('#overlay.show .back-arrow-v50'); await S.settle(g, 800);
+      check('гость: стрелка на шаге 2 — шаг 1', await gat() === '1:Кресло офисное:Казань', await gat());
+      await g.click(FORM + ' [data-wizard-step-v59="1"] .wizard-actions-v59 button'); await S.settle(g, 500);
+      await g.evaluate(() => closeModal()); await S.settle(g, 1000);
+      await g.evaluate(() => openRequest()); await g.waitForSelector(FORM + ' [name=title]');
+      await g.waitForFunction(() => document.querySelector('#modal form').elements.city.value === 'Казань', null, { timeout: 8000 }).catch(() => {});
+      check('гость: черновик этой вкладки возвращается на шаг 2', await gat() === '2:Кресло офисное:Казань', await gat());
+      check('ошибок страницы нет (шаги, гость)', !guest.pageErrors.length, guest.pageErrors);
+      await guest.ctx.close();
     }
   } catch (error) {
     failed++; console.log('FAIL  сценарий прерван — ' + (error.stack || error).toString().slice(0, 900));

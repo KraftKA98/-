@@ -266,6 +266,7 @@
     if (!b || !b.before || b.paused || !alive(b) || b.state.editing || b.state.published) return;
     const id = idOf(b),
       fields = fieldsOf(b.form),
+      step = b.form.wizardV59?.step, // новый аудит, п. 466: «Продолжить» вернёт на шаг, где человек остановился
       { files, docs } = attachments(b),
       count = files.length + docs.length,
       touched = count > 0 || differs(b.before, fields);
@@ -279,7 +280,7 @@
           return note(b, 'На устройстве не хватает места: этот текст не сохранён. Не закрывай форму до публикации.', true);
         parked.catch(error => failed('archive', error));
       }
-      if (!store.write(b.key, { kind, actor: b.actor, id, fields, updated: Date.now(), photos: files.length }))
+      if (!store.write(b.key, { kind, actor: b.actor, id, fields, updated: Date.now(), photos: files.length, step }))
         return note(b, 'Не удалось сохранить черновик на устройстве. Не закрывай форму до публикации.', true);
     } else {
       const previous = readGuest(),
@@ -294,6 +295,7 @@
         updated: Date.now(),
         wait: own ? previous.wait || '' : '',
         photos: files.length,
+        step,
         edited: touched || (own && previous.edited) // человек что-то изменил в форме или добавил фото
       });
     }
@@ -370,6 +372,7 @@
       state.photos = photos.map(p => ({ ...p, id: crypto.randomUUID(), path: null }));
       renderCrowdDraftV43();
     }
+    if (draft.step) showWizardStepV59(form, draft.step > 1 ? 2 : 1); // третий шаг — проверка, её собирают заново
     form.dispatchEvent(new Event('input', { bubbles: true }));
     const count = Number(draft.photo_count ?? draft.photos) || 0;
     return { photos: files.length, lost: Math.max(0, count - files.length) };
@@ -391,7 +394,6 @@
     if (!b || !alive(b)) return null;
     await b.ready;
     const result = await restore(b, draft, key);
-    if (result) showWizardStepV59(b.form, 1);
     return result && { ...result, b };
   }
 
