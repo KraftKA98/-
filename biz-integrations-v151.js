@@ -373,7 +373,9 @@
       } else if (Object.keys(secret).length || !it) {
         const r = await edge({ action: 'save', provider: k, config, secret });
         if (me() !== actor) return;
-        say(r?.ok ? 'Подключено и проверено' : 'Сохранили, но проверка не прошла: ' + (r?.error || 'ошибка'));
+        // Новый аудит, п. 540: сервис временно не отвечает — это не ошибка подключения.
+        if (r?.temporary) say('Токен сохранён. Сервис сейчас не отвечает — нажми «Проверить» позже');
+        else say(r?.ok ? 'Подключено и проверено' : 'Сохранили, но проверка не прошла: ' + (r?.error || 'ошибка'));
         if (r?.pipelines?.length) S.pipes[k] = r.pipelines;
       } else {
         await rpc('config', { provider: k, config });
@@ -429,7 +431,8 @@
           S.open.add(k);
           S.force = new Set([k]);
           say(S.pipes[k].length ? 'Выбери воронку и этап' : 'Воронок не нашлось');
-        } else if (a === 'check') say(r.ok ? 'Подключение работает' : 'Проверка не прошла: ' + (r.error || 'ошибка'));
+        } else if (a === 'check' && r.temporary) say('Сервис сейчас не отвечает. Подключение не изменено — попробуй позже');
+        else if (a === 'check') say(r.ok ? 'Подключение работает' : 'Проверка не прошла: ' + (r.error || 'ошибка'));
         else say(r.ok ? `Остатки обновлены: ${num(r.stored ?? 0)}` : 'Не удалось обновить: ' + (r.error || 'ошибка'));
       } else if (a === 'onec_pass') {
         const r = await rpc('onec_credentials', { provider: k });
@@ -464,6 +467,9 @@
     } finally {
       S.busy.delete(k + a);
       if (b.isConnected) b.disabled = false;
+      // Карточку успели перерисовать с «занятой» кнопкой — рисуем ещё раз, иначе «Проверить» останется выключенной
+      // и нажать её «позже» не получится (новый аудит, п. 540).
+      else if (me() === actor) render();
     }
   }
 

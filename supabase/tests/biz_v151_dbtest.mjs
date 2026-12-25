@@ -101,7 +101,9 @@ ok('временная ошибка: запись остаётся в очере
 psql(`update gimmi_v151_biz.outbox set attempts = 6 where id = ${oid}`);
 ok('после 6 попыток — «не отправлено», в журнале ошибка', svc('outbox_fail', { outbox: Number(oid), retry: true, error: 'x' }).state === 'failed' && q(null, `select level from gimmi_v151_biz.events where integration_id = '${b24.id}' order by id desc limit 1`) === 'error');
 J(S, `select public.gimmi_biz_integration_v151('retry', '{"provider":"bitrix24"}')`);
-ok('«Повторить»: продавец возвращает неотправленное в очередь', q(null, `select state || attempts from gimmi_v151_biz.outbox where id = ${oid}`) === 'pending0');
+// Новый аудит, п. 540: запись, которую уже пробовали отправить, возвращается со счётчиком 1, а не 0 — следующая попытка будет «второй»,
+// и перед созданием функция поищет запись в CRM по номеру ГИММИ (ответ на прошлую попытку мог потеряться).
+ok('«Повторить»: продавец возвращает неотправленное в очередь (перед созданием будет поиск)', q(null, `select state || attempts from gimmi_v151_biz.outbox where id = ${oid}`) === 'pending1');
 svc('outbox_take', { outbox: Number(oid) }); svc('outbox_done', { outbox: Number(oid), ext_id: '3000', message: 'Битрикс24: создан лид №3000' });
 const dOut = q(null, `select o.id from gimmi_v151_biz.outbox o where o.kind = 'deal' and o.integration_id = '${b24.id}'`);
 ok('сделка знает номер лида из CRM (для связи)', svc('outbox_take', { outbox: Number(dOut) }).payload.lead_ext_id === '3000');

@@ -5,6 +5,10 @@
 // Без персональных данных: из запроса берутся только номер действия, статус, суммы, валюта и номер перехода (subid).
 //
 //   GET|POST /functions/v1/gimmi-partners-v151?program=<uuid>&key=<секрет>&<параметры сети>
+//
+// Новый аудит, п. 594: сеть берётся из программы в базе, а не из запроса. Если для сети программы задан секрет подписи,
+// сообщение без подписи отклоняется так же, как с неверной. Название сети в запросе ничего не решает.
+//   POST {action:'signed'} с сессией админа — у каких сетей задан секрет (для карточки программы в админке).
 
 const STATUS = {
   pending: 'pending', new: 'pending', hold: 'pending', waiting: 'pending', processing: 'pending', open: 'pending', created: 'pending',
@@ -56,27 +60,53 @@ export function yandexMarketLinkRequest({ url, clid, placeId, vid, erid, token }
 }
 export const yandexMarketLink = data => data?.link?.url || data?.link?.shortUrl || null;
 
-export function createPostbackHandler({ svc, hmacSecrets = {} }) {
+// svc(program, key, data) — служебный вызов базы; isAdmin(token) — может ли вошедший смотреть партнёрскую админку;
+// origins — адреса сайта для CORS (нужен только админке: сети шлют сообщения с сервера, без браузера).
+/**
+ * @param {{ svc: (program: string, key: string, data: Record<string, unknown>) => Promise<any>, hmacSecrets?: Record<string, string>,
+ *   isAdmin?: (token: string) => Promise<boolean>, origins?: string[] }} deps
+ */
+export function createPostbackHandler({ svc, hmacSecrets = {}, isAdmin = async () => false, origins = [] }) {
   return async function handle(request) {
-    const url = new URL(request.url);
+    const url = new URL(request.url), origin = request.headers.get('origin') || '';
+    const cors = origins.length ? { 'Access-Control-Allow-Origin': origins.includes(origin) ? origin : origins[0], 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+      'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', Vary: 'Origin' } : {};
     const text = (status, body) => new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+    const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (!['GET', 'POST'].includes(request.method)) return text(405, 'method not allowed');
     const params = Object.fromEntries(url.searchParams);
+    let fromJson = null;
     if (request.method === 'POST') {
       const type = request.headers.get('content-type') || '';
       try {
-        if (/json/.test(type)) Object.assign(params, await request.json());
+        if (/json/.test(type)) { fromJson = await request.json(); Object.assign(params, fromJson); }
         else Object.assign(params, Object.fromEntries(new URLSearchParams(await request.text())));
       } catch { return text(400, 'bad request'); }
     }
-    const program = String(params.program || '');
+    // Вопрос админки: у каких сетей включена подпись. Только телом JSON и только вошедшему админу или владельцу.
+    if (fromJson && fromJson.action === 'signed' && !params.program) {
+      const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+      let allowed = false;
+      try { allowed = !!token && (await isAdmin(token)) === true; }
+      catch (e) { console.error('gimmi-partners-v151:', e?.message || e); return json(503, { error: 'retry later' }); }
+      if (!allowed) return json(403, { error: 'forbidden' });
+      return json(200, { signed: Object.keys(hmacSecrets).filter(k => hmacSecrets[k]).sort() });
+    }
+    const program = String(params.program || ''), key = String(params.key || '');
     if (!/^[0-9a-f-]{36}$/i.test(program)) return text(400, 'bad request');
-    const network = String(params.network || 'admitad').toLowerCase();
-    if (params.sign && hmacSecrets[network] && !(await verifyHmac(hmacSecrets[network], params, params.sign))) return text(403, 'forbidden');
-    const data = parsePostback(network, params);
-    if (!data) return text(400, 'bad request');
     try {
-      const r = await svc(program, String(params.key || ''), data);
+      // Программа и её сеть — из базы; там же сверяется ключ программы. Сообщение при этом ещё не записывается.
+      const known = await svc(program, key, { probe: true });
+      if (known?.code === 'forbidden') return text(403, 'forbidden');
+      // База не назвала сеть (миграция 20270121040400 ещё не применена): ничего не принимаем, сеть повторит позже.
+      if (!known?.ok || typeof known.network !== 'string' || !known.network) { console.error('gimmi-partners-v151: база не назвала сеть программы'); return text(503, 'retry later'); }
+      const network = known.network.toLowerCase(), secret = Object.hasOwn(hmacSecrets, network) ? hmacSecrets[network] : '';
+      // Секрет задан — подпись обязательна: без подписи такой же отказ, как с неверной.
+      if (secret && !(await verifyHmac(secret, params, params.sign))) return text(403, 'forbidden');
+      const data = parsePostback(network, params);
+      if (!data) return text(400, 'bad request');
+      const r = await svc(program, key, data);
       if (r?.code === 'forbidden') return text(403, 'forbidden');
       if (!r?.ok) return text(400, 'bad request');
       return text(200, 'ok');

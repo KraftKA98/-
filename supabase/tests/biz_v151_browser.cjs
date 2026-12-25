@@ -20,10 +20,12 @@ let expect400 = false;
 KNOWN.push({ test: e => expect400 && /^HTTP 400 .*gimmi-integrations-v151/.test(e) });
 
 /* ---------- Макет API МойСклад (формат ответов JSON API 1.2) ---------- */
+let mockDown = 0; // новый аудит, п. 540: код ответа «сервис временно лежит» (0 — работает)
 const mock = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x'), p = url.pathname.replace(/^\/api\/remap\/1\.2/, ''), send = (s, o) => { res.writeHead(s, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   let body = ''; req.on('data', c => { body += c; });
   req.on('end', () => {
+    if (mockDown) return send(mockDown, { errors: [{ error: 'Сервис временно недоступен' }] });
     if (req.headers.authorization !== 'Bearer ' + TOKEN) return send(401, { errors: [{ error: 'Ошибка аутентификации', code: 1056 }] });
     if (p === '/entity/organization') return send(200, { meta: { size: 1 }, rows: [{ meta: { href: 'https://api.moysklad.ru/api/remap/1.2/entity/organization/org-1', type: 'organization' }, id: 'org-1', name: 'ИП Тест' }] });
     if (p === '/entity/counterparty' && req.method === 'GET') return send(200, { meta: { size: 0 }, rows: [] });
@@ -45,8 +47,20 @@ const svc = async (action, data) => {
   const last = out.split('\n').pop(); return last ? JSON.parse(last) : null;
 };
 const userFromToken = async token => { try { const sub = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).sub; return S.people && Object.values(S.people).find(x => x.id === sub) ? { id: sub } : null; } catch { return null; } };
-let service;
+// Новый аудит, п. 594: функция приёма сообщений партнёрских сетей — тот же обработчик (partners-core.mjs), база стенда.
+// У сети CityAds на стенде задан секрет подписи, у Admitad — нет.
+const HMAC = 'stand-cityads-hmac-secret';
+const postbackSvc = async (program, key, data) => JSON.parse(admin(`set role service_role; select set_config('request.jwt.claims', '{"role":"service_role"}', false) is null; select public.gimmi_partners_postback_v151(${q(program)}, ${q(key)}, ${q(JSON.stringify(data))}::jsonb)`).split('\n').pop());
+const isAdminToken = async token => { const who = await userFromToken(token); return !!who && admin(`select exists (select 1 from public.hochu_admins where user_id = ${q(who.id)})`) === 't'; };
+let service, postback;
 async function withFunction(st) {
+  await st.ctx.route(/\/functions\/v1\/gimmi-partners-v151/, async route => {
+    const r = route.request(), method = r.method();
+    const res = await postback(new Request(r.url(), { method, headers: r.headers(), body: ['GET', 'HEAD'].includes(method) ? undefined : r.postDataBuffer() }));
+    const headers = Object.fromEntries(res.headers); headers['access-control-allow-origin'] = '*'; headers['access-control-allow-headers'] = '*';
+    st.log.push('PARTNERS ' + method + ' ' + res.status);
+    return route.fulfill({ status: res.status, headers, body: Buffer.from(await res.arrayBuffer()) });
+  });
   await st.ctx.route(/\/functions\/v1\/gimmi-integrations-v151/, async route => {
     const r = route.request(), method = r.method();
     const res = await service.handle(new Request(r.url(), { method, headers: r.headers(), body: ['GET', 'HEAD'].includes(method) ? undefined : r.postDataBuffer() }));
@@ -87,6 +101,8 @@ const openIntegrations = async page => {
   await new Promise(r => mock.listen(0, '127.0.0.1', r));
   const MOCK = `http://127.0.0.1:${mock.address().port}`;
   const { createService } = await import(path.join(S.ROOT, 'supabase/functions/gimmi-integrations-v151/integrations-core.mjs'));
+  const { createPostbackHandler } = await import(path.join(S.ROOT, 'supabase/functions/gimmi-partners-v151/partners-core.mjs'));
+  postback = createPostbackHandler({ svc: postbackSvc, hmacSecrets: { cityads: HMAC }, isAdmin: isAdminToken, origins: ['https://site.example'] });
   service = createService({ origins: ['https://site.example'], svc, userFromToken, key: crypto.randomBytes(24).toString('hex'), bases: { moysklad: MOCK + '/api/remap/1.2' }, fetch });
   const server = await S.serve(PORT);
   const browser = await chromium.launch();
@@ -147,6 +163,27 @@ const openIntegrations = async page => {
     const key = pb.match(/key=([0-9a-f]{48})/)[1];
     check('адрес постбэка Admitad с макросами и секретом (показан один раз)', /payment_status=\[\[\[payment_status\]\]\]/.test(pb) && /subid=\[\[\[subid\]\]\]/.test(pb), pb);
     check('в базе только sha256 секрета', one(`select postback_hash = encode(extensions.digest(${q(key)}, 'sha256'), 'hex') and postback_hash <> ${q(key)} from gimmi_v151_biz.programs where id = ${q(pid)}`) === 't');
+    // Новый аудит, п. 594: подпись сообщений. Сеть берётся из программы; у CityAds на стенде секрет задан, у Admitad — нет.
+    const cardText = id => page.locator(`${P} form[data-biz-prog-v151="${id}"]`).innerText();
+    check('в адресе сообщения названия сети больше нет', !/[?&]network=/.test(pb), pb);
+    check('карточка программы Admitad: «Только ключ в адресе» и пояснение', /Только ключ в адресе/.test(await cardText(pid)) && /подпись не проверяется/.test(await cardText(pid)), await cardText(pid));
+    await page.locator(`${nf} [name=network]`).selectOption('cityads');
+    await page.locator(`${nf} [name=title]`).fill('Тест v151 CityAds');
+    await page.locator(`${nf} [type=submit]`).click();
+    const pid2 = await until('вторая программа создана', () => one(`select id from gimmi_v151_biz.programs where title = 'Тест v151 CityAds'`));
+    await page.waitForSelector(`${P} form[data-biz-prog-v151="${pid2}"]`);
+    check('карточка программы CityAds: «Подпись включена»', /Подпись включена/.test(await cardText(pid2)) && !/Только ключ в адресе/.test(await cardText(pid2)), await cardText(pid2));
+    const key2 = 'c'.repeat(48); one(`update gimmi_v151_biz.programs set postback_hash = encode(extensions.digest(${q(key2)}, 'sha256'), 'hex') where id = ${q(pid2)}`);
+    const send = async params => (await postback(new Request('https://fn.example/functions/v1/gimmi-partners-v151?' + new URLSearchParams(params)))).status;
+    const sign = params => crypto.createHmac('sha256', HMAC).update(Object.keys(params).filter(k => k !== 'sign' && k !== 'key').sort().map(k => `${k}=${params[k]}`).join('&')).digest('hex');
+    const convs = id => one(`select count(*) || ':' || coalesce(string_agg(external_id || '=' || status, ',' order by external_id), '') from gimmi_v151_biz.conversions where program_id = ${q(id)}`);
+    const buy = { program: pid2, key: key2, action_id: 'c-1', status: 'approved', order_sum: '5000', commission: '150' };
+    const refusals = [await send(buy), await send({ ...buy, network: 'admitad' }), await send({ ...buy, network: 'admitad', sign: '0'.repeat(64) }), await send({ ...buy, sign: '0'.repeat(64) }), await send({ ...buy, commission: '9999', sign: sign(buy) })];
+    check('CityAds (секрет задан): без подписи, с чужим названием сети, с неверной подписью и с подменённой суммой — отказ, в базе пусто', refusals.join() === '403,403,403,403,403' && convs(pid2) === '0:', [refusals, convs(pid2)]);
+    check('CityAds: с верной подписью — принято и записано в базу', await send({ ...buy, sign: sign(buy) }) === 200 && convs(pid2) === '1:c-1=approved', convs(pid2));
+    const plain = { program: pid, key, admitad_id: 'a-1', payment_status: 'pending', payment_sum: '50' };
+    check('Admitad (секрета нет): по ключу программы принимается как раньше, чужое название сети ничего не меняет', await send(plain) === 200 && await send({ ...plain, admitad_id: 'a-2', network: 'cityads' }) === 200 && convs(pid) === '2:a-1=pending,a-2=pending', convs(pid));
+    check('Admitad: неверный ключ программы — отказ', await send({ ...plain, key: 'x'.repeat(48), admitad_id: 'a-3' }) === 403 && convs(pid) === '2:a-1=pending,a-2=pending');
     const ff = `${P} form[data-biz-feed-v151="${feedId}"]`;
     check('фид без erid помечен «не показывается»', /Без erid/.test(await page.locator(ff).innerText()));
     await page.locator(`${ff} [name=format]`).selectOption('csv');
@@ -234,6 +271,17 @@ const openIntegrations = async page => {
     check('чужой продавец подсказку не получает', JSON.parse(S.runAs(other, `select public.gimmi_biz_stock_hint_v151(${q(wish)})`)).items.length === 0);
     // Пауза и удаление токена.
     await openIntegrations(page);
+    // Новый аудит, п. 540: сервис временно лежит — «Проверить» не переводит подключение в «Ошибку».
+    mockDown = 503;
+    await page.locator(M + ' [data-biz-act-v151=check][data-p=moysklad]').click();
+    await until('сообщение о недоступности', async () => /Сервис сейчас не отвечает/.test(await toastText(page)));
+    check('«Проверить» при лежащем сервисе: «Сервис сейчас не отвечает», подключение остаётся «Подключено»', (await chipOf(page, 'moysklad')) === 'Подключено' && one(`select status || '|' || last_error from gimmi_v151_biz.integrations where seller_id = ${q(seller.id)}`) === 'ok|' && !(await page.locator(M + ' [data-biz-card-v151=moysklad] .biz-error-v151').count()), await toastText(page));
+    check('продавцу при временном сбое уведомление не приходит', one(`select count(*) from public.notifications where recipient_id = ${q(seller.id)} and title like 'Обмен с %'`) === '0');
+    mockDown = 0;
+    await page.waitForFunction(() => !document.querySelector('#modal [data-biz-act-v151=check]:disabled'));
+    await page.locator(M + ' [data-biz-act-v151=check][data-p=moysklad]').click();
+    await until('проверка прошла', async () => /Подключение работает/.test(await toastText(page)));
+    check('сервис ответил — «Подключение работает»', (await chipOf(page, 'moysklad')) === 'Подключено');
     await page.locator(M + ' [data-biz-act-v151=pause][data-p=moysklad]').click();
     await until('пауза', async () => (await chipOf(page, 'moysklad')) === 'Пауза');
     await page.locator(M + ' [data-biz-act-v151=resume][data-p=moysklad]').click();
