@@ -181,6 +181,8 @@
     el.disabled = true;
     ui('enable');
   });
+  /* п. 485: «Не присылать на телефон» в меню переписки (кнопку ставит chat-head-v157.js). */
+  gimmiCore.actions.on('push-mute', el => ui('mute', { el }));
 
   /* Строка управления — внизу окна «Уведомления», в свёрнутом блоке (AUDIT-084). Рисуется, когда блок раскрыли. */
   gimmiCore.hooks.on('notices:opened', () => {

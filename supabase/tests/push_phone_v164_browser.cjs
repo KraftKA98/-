@@ -227,7 +227,7 @@ const calls = (st, name) => st.log.filter(x => x === 'RPC ' + name).length;
       check(`610 · ${width} · ${scheme}: кабинет продавца — «сообщим в колокольчике и на телефоне», старых слов нет`, /О новых желаниях сообщим в колокольчике и на телефоне/.test(lead) && !OLD.test(lead), lead.slice(0, 300));
       check(`610 · ${width} · ${scheme}: уведомления выключены — рядом кнопка «Включить уведомления»`, await until(page, () => /^Включить уведомления$/.test(document.querySelector('#matches gimmi-push-hint')?.innerText.trim() || '')), await hintOf(page, '#matches'));
       const box = await page.evaluate(() => { const b = document.querySelector('#matches gimmi-push-hint button'); if (!b) return null; const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { right: Math.round(r.right), w: innerWidth, h: Math.round(r.height), font: cs.fontSize }; });
-      check(`610 · ${width} · ${scheme}: кнопка помещается в экран, шрифт из шкалы`, !!box && box.right <= box.w && ['13px', '14px', '16px'].includes(box.font), box);
+      check(`610 · ${width} · ${scheme}: кнопка видна, помещается в экран, шрифт из шкалы`, !!box && box.h > 0 && box.right > 0 && box.right <= box.w && ['13px', '14px', '16px'].includes(box.font), box);
       await page.evaluate(() => document.querySelector('#matches gimmi-push-hint')?.scrollIntoView({ block: 'center' }));
       await shot(page, `push-hint-${width}-${scheme}`);
       if (width === 390 && scheme === 'light') {
@@ -259,6 +259,90 @@ const calls = (st, name) => st.log.filter(x => x === 'RPC ' + name).length;
     await u.evaluate(() => navigate('matches'));
     check('610: браузер не умеет уведомления — кнопки нет', await u.evaluate(() => !('PushManager' in window)) && (await hintOf(u, '#matches')) === '', await hintOf(u, '#matches'));
     await U.ctx.close();
+
+    // ── п. 485: четыре переключателя и «не присылать на телефон» из переписки ──
+    const tina = S.addUser('pt' + n), ugo = S.addUser('pu' + n);
+    const wish = S.runAs(tina, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(tina.id)}, 'Стол', '', 'Мебель', 'Екатеринбург', 9000) returning id`).trim();
+    const offer = S.runAs(ugo, `insert into public.offers (request_id, seller_id, price, description) values (${q(wish)}, ${q(ugo.id)}, 8000, 'Белый') returning id`).trim();
+    const sends = like => Number(one(`select count(*) from gimmi_push.sends where user_id = ${q(tina.id)} and (title like ${q(like)} or body like ${q(like)})`));
+    const bell = like => Number(one(`select count(*) from public.notifications where recipient_id = ${q(tina.id)} and body like ${q(like)}`));
+    const topics = () => one(`select coalesce(array_to_string(off, ','), '') from gimmi_push.prefs where user_id = ${q(tina.id)}`);
+    const toggles = page => page.evaluate(() => [...document.querySelectorAll('#pushRowV67 .push-topics-v164 label')].map(l => l.innerText.trim() + (l.querySelector('input').checked ? ' +' : ' -')));
+    // строка настроек дорисована: уведомления включены и переключатели на месте
+    const ready = page => until(page, () => !!document.querySelector('#pushRowV67 [data-kind="test"]') && !!document.querySelector('#pushRowV67 .push-topics-v164'));
+    const NAMES = ['Мои желания и сделки +', 'Сообщения +', 'Встречи и совместные покупки +', 'Новости разделов и сводки +'];
+    for (const width of [390, 1280]) for (const scheme of ['light', 'dark']) {
+      const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: tina, desktop: width > 600, context: width > 600 ? { viewport: { width, height: 900 }, colorScheme: scheme } : { colorScheme: scheme } });
+      await st.ctx.addInitScript(fakePush);
+      const page = await st.open('');
+      await until(page, () => !!user && !!profile);
+      const first = width === 390 && scheme === 'light';
+      if (first) {
+        await openSettings(page);
+        await eventually(() => calls(st, 'gimmi_push_prefs') > 0);
+        check('485: пока уведомления выключены, переключателей видов нет', (await toggles(page)).length === 0, await toggles(page));
+        await page.click('#pushRowV67 [data-kind="enable"]');
+        await ready(page);
+        // тихие часы выключены, чтобы проверка не зависела от времени запуска
+        S.admin(`insert into gimmi_push.prefs (user_id, quiet) values (${q(tina.id)}, false) on conflict (user_id) do update set quiet = false`);
+        check('485: четыре переключателя, сначала все включены', JSON.stringify(await toggles(page)) === JSON.stringify(NAMES), await toggles(page));
+        check('485: рядом сказано, что деньги, спор и безопасность присылаем всегда, а колокольчик получает всё', /Деньги, спор и безопасность присылаем всегда\. В колокольчике на сайте остаётся всё/.test(await rowText(page)), await rowText(page));
+        await page.click('#pushRowV67 [data-topic="meet"]');
+        check('485: выключили «Встречи и совместные покупки» — сохранено', await until(page, () => /На телефон присылать не будем/.test(document.getElementById('toast')?.textContent || '')) && await eventually(() => topics() === 'meet'), topics());
+        S.admin(`insert into public.notifications (recipient_id, title, body) values (${q(tina.id)}, 'Приглашение в совместную покупку', 'приглашение-485'), (${q(tina.id)}, 'Что-то совсем новое', 'незнакомое-485'), (${q(tina.id)}, 'Открыта претензия по сделке', 'спор-485')`);
+        S.admin(`insert into public.notifications (recipient_id, offer_id, title, body) values (${q(tina.id)}, ${q(offer)}, 'Новое предложение по твоему желанию', 'предложение-485')`);
+        check('485: приглашение есть в колокольчике, на телефон не ушло', bell('приглашение-485') === 1 && sends('приглашение-485') === 0, [bell('приглашение-485'), sends('приглашение-485')]);
+        check('485: предложение продавца ушло на телефон', sends('Новое предложение%') === 1, sends('Новое предложение%'));
+        check('485: незнакомый вид и спор ушли на телефон', sends('незнакомое-485') === 1 && sends('спор-485') === 1, [sends('незнакомое-485'), sends('спор-485')]);
+        await page.evaluate(async () => { closeModal(); await refreshAll(); return openNotifications(); });
+        check('485: в колокольчике на сайте приглашение видно', await until(page, () => /Приглашение в совместную покупку/.test(document.getElementById('modal')?.innerText || '')), (await page.evaluate(() => document.getElementById('modal')?.innerText || '')).slice(0, 300));
+      }
+      await openSettings(page);
+      if (!first) { await page.click('#pushRowV67 [data-kind="enable"]'); await ready(page); }
+      else await ready(page);
+      const seen = await toggles(page);
+      check(`485 · ${width} · ${scheme}: выбор сохранился — выключен только вид «Встречи и совместные покупки»`, JSON.stringify(seen) === JSON.stringify(NAMES.map(x => x.replace('покупки +', 'покупки -'))), seen);
+      const fit = await page.evaluate(() => { const g = document.querySelector('#pushRowV67 .push-topics-v164'); if (!g) return null; g.scrollIntoView({ block: 'center' }); const r = g.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), w: innerWidth, fonts: [...new Set([...g.querySelectorAll('strong,label,p')].map(x => getComputedStyle(x).fontSize))] }; });
+      check(`485 · ${width} · ${scheme}: блок помещается в экран, шрифты из шкалы`, !!fit && fit.left >= 0 && fit.right <= fit.w && fit.fonts.every(f => ['13px', '14px', '16px', '18px'].includes(f)), fit);
+      await shot(page, `push-topics-${width}-${scheme}`);
+      // переписка: «Не присылать на телефон»
+      await page.evaluate(id => { closeModal(); return openChat(id); }, offer);
+      check(`485 · ${width} · ${scheme}: в меню переписки есть «Не присылать на телефон»`, await until(page, () => !!document.querySelector('#modal .chat-menu-v37 [data-action="push-mute"]')), '');
+      await page.click('#modal .chat-menu-v37 > summary');
+      await page.click('#modal .chat-menu-v37 [data-action="push-mute"]');
+      await until(page, () => !!document.querySelector('#modal .push-mute-v164'));
+      const modes = await page.evaluate(() => [...document.querySelectorAll('#modal .push-mute-v164 button')].map(b => b.innerText.trim()));
+      if (first) {
+        check('485: три срока — 8 часов, неделя, навсегда', JSON.stringify(modes) === JSON.stringify(['На 8 часов', 'На неделю', 'Навсегда']), modes);
+        await page.click('#modal .push-mute-v164 [data-mode="week"]');
+        check('485: приглушили на неделю — запись в базе и срок на экране', await until(page, () => /не присылаем на телефон до /.test(document.querySelector('#modal .push-mute-v164')?.innerText || ''))
+          && one(`select count(*) from gimmi_push.muted where user_id = ${q(tina.id)} and offer_id = ${q(offer)} and until between now() + interval '6 days 23 hours' and now() + interval '7 days 1 hour'`) === '1', await page.evaluate(() => document.querySelector('#modal .push-mute-v164')?.innerText));
+        S.admin(`insert into public.notifications (recipient_id, offer_id, title, body) values (${q(tina.id)}, ${q(offer)}, 'Новое сообщение', 'сообщение-485а')`);
+        check('485: сообщение приглушённой переписки — в колокольчике, не на телефоне', bell('сообщение-485а') === 1 && sends('сообщение-485а') === 0, [bell('сообщение-485а'), sends('сообщение-485а')]);
+      } else {
+        check(`485 · ${width} · ${scheme}: переписка приглушена — виден срок и «Снова присылать»`, modes.includes('Снова присылать') && await page.evaluate(() => /не присылаем на телефон до /.test(document.querySelector('#modal .push-mute-v164')?.innerText || '')), modes);
+      }
+      const menu = await page.evaluate(() => { const g = document.querySelector('#modal .push-mute-v164'); g.scrollIntoView({ block: 'center' }); const r = g.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), w: innerWidth, h: Math.round(r.height) }; });
+      check(`485 · ${width} · ${scheme}: выбор срока виден и помещается в экран`, menu.h > 0 && menu.left >= 0 && menu.right <= menu.w, menu);
+      await shot(page, `push-mute-${width}-${scheme}`);
+      if (width === 1280 && scheme === 'dark') {
+        await page.click('#modal .push-mute-v164 [data-mode="off"]');
+        check('485: «Снова присылать» — приглушение снято', await until(page, () => /снова приходят на телефон/.test(document.getElementById('toast')?.textContent || '')) && one(`select count(*) from gimmi_push.muted where user_id = ${q(tina.id)}`) === '0', one(`select count(*) from gimmi_push.muted where user_id = ${q(tina.id)}`));
+        S.admin(`insert into public.notifications (recipient_id, offer_id, title, body) values (${q(tina.id)}, ${q(offer)}, 'Новое сообщение', 'сообщение-485б')`);
+        check('485: после снятия сообщение приходит на телефон', sends('сообщение-485б') === 1, sends('сообщение-485б'));
+      }
+      check(`485 · ${width} · ${scheme}: ошибок страницы нет`, st.pageErrors.length === 0, st.pageErrors.slice(0, 3));
+      await st.ctx.close();
+    }
+    // чужую переписку приглушить нельзя: отказ сервера показан человеку, записи нет
+    const X = await S.openBrowser(browser, { origin: ORIGIN, startAs: vera });
+    await X.ctx.addInitScript(fakePush);
+    const x = await X.open('');
+    await until(x, () => !!user && !!profile);
+    const refusal = await x.evaluate(async id => { const { error } = await db.rpc('gimmi_push_mute', { p_offer: id, p_mode: 'forever' }); return error?.message || ''; }, offer);
+    check('485: чужую переписку приглушить нельзя', refusal === 'Приглушить можно только свою переписку' && one(`select count(*) from gimmi_push.muted where user_id = ${q(vera.id)}`) === '0', refusal);
+    await X.ctx.close();
+
   } finally { await browser.close(); server.close(); }
   console.log(`push_phone_v164_browser: пройдено ${passed}, не пройдено ${failed}`);
   process.exit(failed ? 1 : 0);

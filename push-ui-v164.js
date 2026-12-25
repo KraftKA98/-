@@ -7,12 +7,21 @@
   gimmiCore.hooks.run('push:api', P);
   const { call, current, subscribe, bind, mark, keep, me, owner, repaint, ios, standalone, supported } = P;
   const report = e => gimmiCore.report('push-ui', 'push-ui-v164', e);
+  const H = gimmiCore.html;
+  gimmiCore.style(
+    'push-ui-v164',
+    `.push-topics-v164{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+    .push-topics-v164 .growth-check{margin:6px 0}
+    .push-mute-v164{display:flex;flex-wrap:wrap;gap:8px;padding:4px 2px 10px}
+    .push-mute-v164 p{flex:1 0 100%;margin:0}`,
+    'components'
+  );
 
   /* ГИММИ 164 (аудит, п. 265): тихие часы считаются по часовому поясу устройства. */
-  const prefs = async (quiet, weekly) => {
+  const prefs = async (quiet, weekly, topics) => {
     /* пояс недоступен — сервер возьмёт московское время */
     const tz = window.Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone || null;
-    const { data, error } = await db.rpc('gimmi_push_prefs', { p_tz: tz, p_quiet: quiet ?? null, ...(weekly == null ? {} : { p_weekly: weekly }) });
+    const { data, error } = await db.rpc('gimmi_push_prefs', { p_tz: tz, p_quiet: quiet ?? null, ...(weekly == null ? {} : { p_weekly: weekly }), ...(topics ? { p_topics: topics } : {}) });
     if (error) throw error;
     return data;
   };
@@ -90,6 +99,20 @@
   };
   const check = (name, on, label) =>
     `<label class="growth-check"><input type="checkbox" data-action-change="push-pref" ${name} ${on === false ? '' : 'checked'}> ${label}</label>`;
+  /* п. 485: о чём присылать на телефон. Колокольчик на сайте получает всё; деньги, спор и безопасность — всегда. */
+  const TOPICS = [
+    ['deals', 'Мои желания и сделки'],
+    ['chat', 'Сообщения'],
+    ['meet', 'Встречи и совместные покупки'],
+    ['news', 'Новости разделов и сводки']
+  ];
+  const topicsView = on =>
+    on
+      ? H`<div class="push-topics-v164" role="group" aria-label="О чём присылать на телефон"><strong>О чём присылать на телефон</strong>${TOPICS.map(
+          ([key, label]) =>
+            H`<label class="growth-check"><input type="checkbox" data-action-change="push-topic" data-topic="${key}" ${H.raw(on[key] === false ? '' : 'checked')}> ${label}</label>`
+        )}<p class="small muted">Деньги, спор и безопасность присылаем всегда. В колокольчике на сайте остаётся всё.</p></div>`
+      : '';
   async function renderRow() {
     const row = document.getElementById('pushRowV67');
     if (!row || !user) return;
@@ -112,7 +135,9 @@
           ? check('data-push-quiet-v164', p?.quiet, 'Тихие часы: с 22:00 до 08:00 присылаем только сообщения по активной сделке, остальное — утром одним уведомлением')
           : '') +
           /* п. 264: сводка — только тем, кто выбрал разделы продавца. */
-          (p?.sections ? check('data-push-weekly-v164', p.weekly, 'Сводка раз в неделю: сколько новых желаний в моих разделах, если я не захожу 7 дней') : '')
+          (p?.sections ? check('data-push-weekly-v164', p.weekly, 'Сводка раз в неделю: сколько новых желаний в моих разделах, если я не захожу 7 дней') : '') +
+          /* п. 485: виды — там, где уведомления включены: выбор общий для всех устройств человека. */
+          (kind === 'on' ? topicsView(p?.topics) : '')
       );
     } catch (e) {
       report(e);
@@ -155,6 +180,64 @@
         toast('Не получилось сохранить');
         report(e);
       });
+  });
+
+  gimmiCore.actions.on('push-topic', box => {
+    box.disabled = true;
+    prefs(null, null, { [box.dataset.topic]: box.checked })
+      .then(() => toast(box.checked ? 'Будем присылать на телефон' : 'На телефон присылать не будем. В колокольчике останется'))
+      .catch(e => {
+        box.checked = !box.checked;
+        toast('Не получилось сохранить');
+        report(e);
+      })
+      .finally(() => {
+        box.disabled = false;
+      });
+  });
+
+  /* п. 485: «Не присылать на телефон» из одной переписки — на 8 часов, неделю или навсегда. Кнопка — в меню «⋯»
+     переписки (chat-head-v157.js), здесь — выбор срока. */
+  const MUTE = [
+    ['8h', 'На 8 часов'],
+    ['week', 'На неделю'],
+    ['forever', 'Навсегда']
+  ];
+  const muteCall = async (offer, mode) => {
+    const { data, error } = await db.rpc('gimmi_push_mute', { p_offer: offer, p_mode: mode ?? null });
+    if (error) throw error;
+    return data;
+  };
+  const day = at => new Date(at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const muteView = (offer, s) =>
+    H`<div class="push-mute-v164" data-offer="${offer}" role="group" aria-label="Сообщения этой переписки на телефон"><p class="small muted">${
+      s.muted
+        ? s.forever
+          ? 'Сообщения этой переписки на телефон не присылаем.'
+          : 'Сообщения этой переписки не присылаем на телефон до ' + day(s.until) + '.'
+        : 'Не присылать сообщения этой переписки на телефон:'
+    } В колокольчике на сайте они остаются.</p>${MUTE.map(
+      ([mode, label]) => H`<button type="button" class="chip" data-action="push-mute-set" data-mode="${mode}">${label}</button>`
+    )}${s.muted ? H`<button type="button" class="chip" data-action="push-mute-set" data-mode="off">Снова присылать</button>` : ''}</div>`;
+  async function mute(el) {
+    if (el.nextElementSibling?.matches('.push-mute-v164')) return void el.nextElementSibling.remove();
+    try {
+      el.insertAdjacentHTML('afterend', String(muteView(el.dataset.id, await muteCall(el.dataset.id))));
+    } catch (e) {
+      toast(gimmiCore.humanError(e));
+      report(e);
+    }
+  }
+  gimmiCore.actions.on('push-mute-set', async button => {
+    const host = button.closest('.push-mute-v164');
+    try {
+      const s = await muteCall(host.dataset.offer, button.dataset.mode);
+      host.outerHTML = String(muteView(host.dataset.offer, s));
+      toast(s.muted ? 'Сообщения этой переписки на телефон не присылаем' : 'Сообщения этой переписки снова приходят на телефон');
+    } catch (e) {
+      toast(gimmiCore.humanError(e));
+      report(e);
+    }
   });
 
   /* После публикации желания один раз предлагаем включить уведомления: в этот момент понятно, зачем они. */
@@ -222,5 +305,7 @@
     if (document.getElementById('pushRowV67')?.closest('details')?.open) renderRow();
   }
 
-  gimmiCore.hooks.on('push:ui', ({ name }) => (name === 'row' ? renderRow() : name === 'offer' ? offer() : name === 'enable' ? quick() : null));
+  gimmiCore.hooks.on('push:ui', ({ name, el }) =>
+    name === 'row' ? renderRow() : name === 'offer' ? offer() : name === 'enable' ? quick() : name === 'mute' ? mute(el) : null
+  );
 })();
