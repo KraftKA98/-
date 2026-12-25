@@ -295,12 +295,17 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     check('«Только здесь»: это устройство вышло, остальные сеансы целы', await signed(a.p, null) && sessions(who) === 2 && calls(a.st, /AUTH POST logout\?scope=local/).length === 1, [sessions(who), calls(a.st, /AUTH/)]);
     check('другое устройство продолжает работать', await b.p.evaluate(async () => { const r = await db.from('notifications').select('title'); return !r.error && r.data.some(x => x.title === 'Личное'); }));
     // На всех устройствах: устройство C закрывает вход везде, B узнаёт об этом при первом же запросе.
+    // Ключ устройства B запоминаем заранее: ответ сервера на закрытый сеанс проверяется этим ключом, даже если страница B
+    // успела сама заметить закрытие и убрать сеанс (тогда её обычный запрос ушёл бы уже от гостя).
+    const keyB = await b.p.evaluate(async () => (await db.auth.getSession()).data.session?.access_token || '');
     await settings(c.p);
     await c.p.click(M + '.settings-account-v157 [data-on-click^="signOut"], ' + M + '.profile-footer [data-on-click^="signOut"]');
     await waitTitle(c.p, /Выйти из аккаунта/);
     await c.p.click(M + '[data-action="sec-exit"][data-scope="global"]');
+    // Подпись появляется после обновления данных гостя — ждём её, а не только смену аккаунта (под нагрузкой это разные моменты).
+    await c.p.waitForFunction(() => /на всех устройствах/.test(document.getElementById('toast')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
     check('«На всех устройствах»: сеансов не осталось', await signed(c.p, null) && sessions(who) === 0 && calls(c.st, /AUTH POST logout\?scope=global/).length === 1 && /на всех устройствах/.test(await toast(c.p)), [sessions(who), await toast(c.p), calls(c.st, /AUTH/), await c.p.evaluate(() => user?.id || null)]);
-    const answer = await b.p.evaluate(async () => { const r = await db.from('notifications').select('title'); return [r.error?.code, r.error?.hint, r.error?.message, (r.data || []).length]; });
+    const answer = await b.p.evaluate(async key => { const r = await db.from('notifications').select('title').setHeader('Authorization', 'Bearer ' + key); return [r.error?.code, r.error?.hint, r.error?.message, (r.data || []).length]; }, keyB);
     check('сервер сразу отказывает закрытому сеансу: «Сеанс завершён. Войди заново»', answer[0] === '42501' && answer[1] === 'session_ended' && /Сеанс завершён\. Войди заново/.test(answer[2]) && answer[3] === 0, answer);
     await b.p.waitForFunction(() => !user && !!document.querySelector('#modal form.auth-form-v65'), null, { timeout: 15000 }).catch(() => {});
     const gone = await b.p.evaluate(() => ({ user: !user, profile: profile === null, notices: notifications.length, deals: deals.length, auth: !!document.querySelector('#modal form.auth-form-v65'), stored: !localStorage.getItem('sb-vpgzqrwjttyasympoxjm-auth-token'), toast: document.getElementById('toast')?.textContent || '' }));
@@ -477,24 +482,24 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     await d.fill('#adminControlV156 [data-c156-form="search"] [name=q]', who.id); await d.click('#adminControlV156 [data-c156-form="search"] [type=submit]');
     await d.waitForSelector(row, { timeout: 15000 }).catch(() => {});
     await d.click(row + '.c156-more summary'); await d.click(row + '[data-c156-act="mfa-reset"]');
-    await d.waitForSelector('dialog.ask-v158', { timeout: 10000 }).catch(() => {});
-    const asked = await d.evaluate(() => document.querySelector('dialog.ask-v158')?.innerText.replace(/\s+/g, ' ') || '');
+    await d.waitForSelector('dialog.g-ask', { timeout: 10000 }).catch(() => {});
+    const asked = await d.evaluate(() => document.querySelector('dialog.g-ask')?.innerText.replace(/\s+/g, ' ') || '');
     check('панель владельца: окно «Снять вход с кодом через 72 часа?» показывает недавние события аккаунта',
       /Снять вход с кодом через 72 часа\?/.test(asked) && /За 30 дней в аккаунте: .*(включён вход с кодом|добавлено устройство для кодов)/.test(asked) && /не снимай, спроси владельца площадки/.test(asked), asked);
     await shot(d, '593-owner-ask-1280');
-    await d.fill('dialog.ask-v158 input', 'да'); await d.click('dialog.ask-v158 button[value=ok]');
-    await d.waitForFunction(() => !document.querySelector('dialog.ask-v158'), null, { timeout: 5000 }).catch(() => {});
+    await d.fill('dialog.g-ask input', 'да'); await d.click('dialog.g-ask button[value=ok]');
+    await d.waitForFunction(() => !document.querySelector('dialog.g-ask'), null, { timeout: 5000 }).catch(() => {});
     check('без записи о проверке просьба не ставится', one('select count(*) from gimmi_access.mfa_resets') === '0' && /Запиши, как проверил/.test(await toast(d)));
-    await d.click(row + '[data-c156-act="mfa-reset"]'); await d.waitForSelector('dialog.ask-v158', { timeout: 10000 }).catch(() => {});
-    await d.fill('dialog.ask-v158 input', 'письмо с почты аккаунта, три вопроса'); await d.click('dialog.ask-v158 button[value=ok]');
+    await d.click(row + '[data-c156-act="mfa-reset"]'); await d.waitForSelector('dialog.g-ask', { timeout: 10000 }).catch(() => {});
+    await d.fill('dialog.g-ask input', 'письмо с почты аккаунта, три вопроса'); await d.click('dialog.g-ask button[value=ok]');
     await d.waitForFunction(() => /снимется/.test(document.getElementById('toast')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
     const due = JSON.parse(one(`select coalesce((select jsonb_build_object('due_at', due_at, 'note', note, 'by', asked_by) from gimmi_access.mfa_resets where user_id = ${S.q(who.id)} and cancelled_at is null and done_at is null), '{}'::jsonb)`));
     const hours = Math.round((Date.parse(due.due_at) - Date.now()) / 36e5);
     check('владелец площадки просит снять защиту: срок — через 72 часа, запись о проверке сохранена, защита пока на месте',
       hours === 72 && due.note === 'письмо с почты аккаунта, три вопроса' && due.by === staff.id && Number(one(`select count(*) from auth.mfa_factors where user_id = ${S.q(who.id)}`)) === 1 && /Готово: вход с кодом снимется/.test(await toast(d)), due);
-    await d.click(row + '[data-c156-act="mfa-reset"]'); await d.waitForSelector('dialog.ask-v158', { timeout: 10000 }).catch(() => {});
-    check('повторное нажатие: «Просьба уже есть» и предложение отменить', /Просьба уже есть/.test(await d.evaluate(() => document.querySelector('dialog.ask-v158')?.innerText || '')));
-    await d.click('dialog.ask-v158 button[value=cancel]');
+    await d.click(row + '[data-c156-act="mfa-reset"]'); await d.waitForSelector('dialog.g-ask', { timeout: 10000 }).catch(() => {});
+    check('повторное нажатие: «Просьба уже есть» и предложение отменить', /Просьба уже есть/.test(await d.evaluate(() => document.querySelector('dialog.g-ask')?.innerText || '')));
+    await d.click('dialog.g-ask button[value=cancel]');
     check('панель владельца: ошибок на странице нет', desk.st.pageErrors.length === 0, desk.st.pageErrors);
     await desk.st.ctx.close();
     drain();
