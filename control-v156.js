@@ -941,14 +941,26 @@
   // Неделя «дозрела», когда у последнего зарегистрированного в ней закончился срок наблюдения; раньше показывался 0 %.
   const ripe = (c, week, value) =>
     Date.now() < Date.parse(c.week) + (7 + 7 * week + 7) * 864e5 ? 'рано' : value + '%';
+  // Новый аудит, п. 553: итог считает ночная задача, экран показывает готовое — и говорит, когда посчитано.
+  function countedAt(v) {
+    const t = v ? new Date(v) : null;
+    if (!t || Number.isNaN(+t)) return '';
+    const today = t.toDateString() === new Date().toDateString();
+    const hm = t.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    return (
+      (today ? (t.getHours() < 7 ? 'Посчитано сегодня ночью' : 'Посчитано сегодня в ' + hm) : 'Посчитано ' + day(v)) +
+      '. Обновляется раз в сутки, ночью.'
+    );
+  }
   function retention(d) {
+    const when = countedAt(d?.computed_at);
     const rows = (d?.cohorts || [])
       .map(
         c =>
           `<tr><td>${day(c.week)}</td><td>${num(c.users)}</td><td>${num(c.sellers)}</td><td>${ripe(c, 1, c.w1)}</td><td>${ripe(c, 2, c.w2)}</td><td>${ripe(c, 4, c.w4)}</td><td>${c.s_w1 == null ? '—' : ripe(c, 1, c.s_w1) + ' / ' + ripe(c, 4, c.s_w4)}</td></tr>`
       )
       .join('');
-    return `<section class="c156-card"><h3>Удержание по неделе регистрации</h3><p class="c156-note">Доля людей, которые вернулись и что-то сделали (желание, предложение или сообщение) через 1, 2 и 4 недели после регистрации. «Рано» — срок ещё не прошёл.</p>${rows ? `<div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новых</th><th>Из них продавцов</th><th>Неделя 1</th><th>Неделя 2</th><th>Неделя 4</th><th>Продавцы: 1 / 4</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="c156-note">За 10 недель регистраций не было</p>'}</section>`;
+    return `<section class="c156-card"><h3>Удержание по неделе регистрации</h3><p class="c156-note">Доля людей, которые вернулись и что-то сделали (желание, предложение или сообщение) через 1, 2 и 4 недели после регистрации. «Рано» — срок ещё не прошёл.${when ? ' ' + E(when) : ''}</p>${rows ? `<div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новых</th><th>Из них продавцов</th><th>Неделя 1</th><th>Неделя 2</th><th>Неделя 4</th><th>Продавцы: 1 / 4</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="c156-note">За 10 недель регистраций не было</p>'}</section>`;
   }
 
   // Поиск пользователей в панели владельца (вместо загрузки 500 человек в браузер).

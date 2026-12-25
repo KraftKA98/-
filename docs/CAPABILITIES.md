@@ -32,6 +32,7 @@
 | Резервные копии и сроки хранения | `backup-weekly-v156.yml`, CONTROL → «Здоровье» | `gimmi_ops_v151.backups`, `retention_rules` | `ops_v157_test.sql` |
 | Флаги функций | `gimmi-v156.js` | `gimmi_flags_v156` | `control_v156_test.sql` |
 | CONTROL (панель владельца) | `control-v156.js` | `gimmi_control`, `gimmi_ops_admin` (части — в `gimmi_core`) | `control_v156_test.sql` |
+| Тяжёлый раздел CONTROL считается ночью и хранится готовым («Удержание»); новый тяжёлый раздел — ключ в `control_cache` и расчёт в `gimmi_control_nightly` | подпись «Посчитано …» в `control-v156.js` (`countedAt`) | `gimmi_core.control_cache`, `gimmi_core.gimmi_control_retention`, `gimmi_core.gimmi_control_nightly`, задача `gimmi-control-nightly` | `control_retention_test.sql`, `b9_v157_browser.cjs` |
 | Журнал ошибок и телеметрия | `diagnostics-v62.js`, `performance-v62.js` | `gimmi_diagnostics_*` | `diagnostics_v156_browser.cjs` |
 | Согласия и редакции документов: отметка или только сообщение | `consent-v157.js`; `docs-src/docs.json` (`acceptFrom`, `effective`) | `gimmi_v157_private.consents`, `doc_revisions`, `gimmi_consent_seen` | `consents_v157_test.sql`, `docs_update_v164_browser.cjs` |
 | Реестр обработок и переключателей: кому уходят данные, какие пункты документов зависят от функции | `scripts/doc-flags-v164.mjs` | `docs/data-registry.md`, `docs-src/feature-flags.json` | `registry_v164_test.mjs` |
