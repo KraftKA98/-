@@ -498,7 +498,7 @@ async function reviewBusinessVerification(sellerId,decision){
  const note=await gimmiCore.ask({title:decision==='approve'?'Подтвердить проверку':'Причина решения',text:promptLabel,multiline:true});if(note===null||note.trim().length<12||note.trim().length>500)return toast('Нужно 12–500 символов');
  if(!await gimmiCore.ask({title:decision==='approve'?'Ты самостоятельно проверил ИНН, ОГРН и название в официальном реестре?':'Подтвердить действие?',input:false,ok:'Да'}))return;
  if(!startAction('verify:'+sellerId))return;
- try{const {error}=await db.rpc('hochu_verification_review_v181',{p_seller_id:sellerId,p_decision:decision,p_note:note.trim()});if(error)throw error;toast('Решение сохранено');await loadVerificationQueue()}
+ try{const {error}=await db.rpc('hochu_verification_review_v181',{p_seller_id:sellerId,p_decision:decision,p_note:note.trim()});if(error)throw error;toast('Решение сохранено');await loadVerificationQueue();void adminModV158.load()}
  catch(e){toast('Ошибка решения: '+e.message)}finally{endAction('verify:'+sellerId)}
 }
 function sellerPublicLinkV235(id){

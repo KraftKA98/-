@@ -72,6 +72,7 @@ function renderAdminPanel() {
     open = adminReports.filter(r => r.status === 'new');
   el.innerHTML = `<section id="adminInboxV158" class="card admin-inbox-v158" aria-label="Входящие модерации">${adminModV158.inbox(adminInboxV158)}</section>${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection === 'reports' ? 'block' : 'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">Статус жалобы и видимость заявки отображаются отдельно. У каждой меры — нарушенный пункт и пояснение: автор получает их уведомлением.</p></div>${adminModV158.find()}<h2>Жалобы</h2>${adminModV158.filter()}${adminModV158.filtered().length ? adminModV158.filtered().map(adminReportCard).join('') : '<div class="empty">Жалоб нет</div>'}<h2 id="adminLimitsV164">Ограниченные аккаунты</h2>${adminModV158.limits()}</div><div id="adminRequestsSection" style="display:${adminSection === 'requests' ? 'block' : 'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection === 'audit' ? 'block' : 'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection === 'verification' ? 'block' : 'none'}">${verificationAdminMarkup()}</div><div id="adminControlV156" style="display:${adminSection === 'control156' ? 'block' : 'none'}"></div>`;
   if (adminSection === 'control156') openControlV156($('adminControlV156'));
+  if (adminSection === 'verification') loadVerificationQueue();
   if (!adminInboxV158) adminModV158.load();
 }
 // ГИММИ 156: «Метрики и система» (воронка, источники, оценка ГИММИ, пользователи, фото, здоровье, переключатели) — лениво.
@@ -188,7 +189,6 @@ function adminSwitchSection(section) {
   adminSection = section;
   renderAdminPanel();
   if (section === 'requests') loadAdminRequests();
-  if (section === 'verification') loadVerificationQueue();
   if (section === 'audit') loadAdminAudit();
 }
 function adminRequestsMarkup() {
@@ -355,7 +355,11 @@ const TODAY_GO_V157 = {
   social: () => openSocialModeration(),
   ads: () => openCampaignReview(),
   cases: () => openCaseQueue(),
-  questions: () => openQuestionReports()
+  questions: () => openQuestionReports(),
+  verification: () => {
+    adminSection = 'verification';
+    navigate('admin');
+  }
 };
 gimmiCore.actions.on('today-go', el => {
   try {
@@ -386,11 +390,10 @@ async function todayPanelV157(stamp) {
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
     const H = gimmiCore.html,
       n = x => Number(x || 0).toLocaleString('ru-RU'),
-      q = d.queues || {};
-    const mod = ['reports', 'support', 'social', 'ads', 'cases', 'questions'].reduce(
-      (a, k) => a + Number(q[k] || 0),
-      0
-    );
+      q = d.queues || {},
+      old = d.queues_oldest || {};
+    // Новый аудит, п. 405: сумма и состав — те же, что во «Входящих модерации» (одна функция базы gimmi_moderation.queues).
+    const mod = Object.values(q).reduce((a, x) => a + Number(x || 0), 0);
     const tiles = [
       [`${n(d.users_today)} / ${n(d.users_7d)}`, 'новых людей: сегодня / 7 дней', 'funnel'],
       [`${n(d.wishes_today)} / ${n(d.wishes_7d)}`, 'новых желаний: сегодня / 7 дней', 'funnel'],
@@ -401,14 +404,18 @@ async function todayPanelV157(stamp) {
     ];
     const queues = [
       ['reports', 'Жалобы', 'admin'],
+      ['verification', 'Проверка продавцов', 'verification'],
+      ['safety', 'Проверка публикаций', 'admin'],
+      ['chat_safety', 'Сигналы из переписки', 'admin'],
       ['support', 'Поддержка', 'support'],
       ['social', 'Соцраздел', 'social'],
       ['ads', 'Реклама', 'ads'],
       ['cases', 'Претензии', 'cases'],
-      ['questions', 'Вопросы', 'questions']
+      ['questions', 'Вопросы', 'questions'],
+      ['suspensions', 'Ограничения старше 90 дней', 'admin']
     ];
     host.innerHTML = H`<h2>Сегодня</h2><div class="today-grid-v157">${tiles.map(([v, t, go, hot]) => H`<button type="button" class="today-tile-v157${hot ? ' is-hot' : ''}" data-action="today-go" data-go="${go}"><b>${v}</b><span>${t}</span></button>`)}</div>
-   <div class="today-queues-v157" aria-label="Входящие модерации"><span>Входящие модерации:</span>${queues.map(([k, t, go]) => H`<button type="button" class="today-q-v157${Number(q[k]) ? ' is-hot' : ''}" data-action="today-go" data-go="${go}">${t} ${n(q[k])}</button>`)}</div>`;
+   <div class="today-queues-v157" aria-label="Входящие модерации"><span>Входящие модерации:</span>${queues.map(([k, t, go]) => H`<button type="button" class="today-q-v157${Number(q[k]) ? ' is-hot' : ''}" data-action="today-go" data-go="${go}">${t} ${n(q[k])}${Number(q[k]) && old[k] ? ' · ждёт ' + adminModV158.wait(old[k]) : ''}</button>`)}</div>`;
   } catch (e) {
     if (!host.isConnected) return;
     host.innerHTML = '<p class="notice small">Блок «Сегодня» недоступен: ' + esc(gimmiCore.humanError(e)) + '</p>';
@@ -751,6 +758,7 @@ const ADMIN_QUEUES_V158 = [
   ['reports', 'Жалобы на желания, продавцов и переписку', 'admin-section-v158', 'reports'],
   ['safety', 'Проверка желаний и предложений', 'admin-section-v158', 'safety'],
   ['chat_safety', 'Сигналы из переписки', 'admin-section-v158', 'safety'],
+  ['verification', 'Проверка продавцов', 'admin-section-v158', 'verification'],
   ['support', 'Очередь поддержки', 'admin-queue-v158', 'support'],
   ['cases', 'Претензии по сделкам', 'admin-queue-v158', 'cases'],
   ['social', 'Жалобы социального раздела', 'admin-queue-v158', 'social'],
@@ -850,7 +858,7 @@ gimmiCore.actions.on('admin-section-v158', el => {
   const limits = el.dataset.target === 'limits';
   adminSwitchSection(limits ? 'reports' : el.dataset.target);
   document
-    .getElementById(limits ? 'adminLimitsV164' : el.dataset.target === 'safety' ? 'adminSafetyV151' : 'adminReportsSection')
+    .getElementById(limits ? 'adminLimitsV164' : { safety: 'adminSafetyV151', verification: 'adminVerificationSection' }[el.dataset.target] || 'adminReportsSection')
     ?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 });
 gimmiCore.actions.on('admin-queue-v158', el => {

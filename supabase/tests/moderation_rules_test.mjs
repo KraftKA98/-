@@ -99,6 +99,38 @@ console.log('2. Два модератора — одно решение по ж�
   check('внутренние функции закрыты от сайта', refused(run(M, `select gimmi_moderation.report_open(${q(R)})`), /permission denied/) && refused(run(M, `select gimmi_moderation.report_close('request', ${q(W)}, 'x')`), /permission denied/));
 }
 
+console.log('3. Заявка продавца — среди дел модерации (п. 405)');
+const seller = (name, type = 'business') => { const id = mkUser(name); force(`update public.profiles set display_name = ${q(name)}, seller_type = ${q(type)} where id = ${q(id)}`); return id; };
+const submit = (who, inn = '500100732259', legal = 'ИП Иванов Иван Иванович') => run(who, `select public.hochu_verification_submit_v181('ip', ${q(legal)}, ${q(inn)}, '304500116000157')`);
+const review = (who, id, decision, note = 'Сверено с открытым реестром ФНС', repeat) => run(who, `select public.hochu_verification_review_v181(${q(id)}, ${q(decision)}, ${q(note)}${repeat === undefined ? '' : ', ' + q(repeat)})`);
+const verified = id => admin(`select status from public.hochu_business_verifications_v181 where seller_id = ${q(id)}`);
+const drain = () => admin('select gimmi_outbox.drain()');
+const told = (who, title) => Number(admin(`select count(*) from public.notifications where recipient_id = ${q(who)} and title = ${q(title)}`));
+{
+  const NEW = 'Новая заявка продавца на проверку';
+  const inbox = () => Object.fromEntries(JSON.parse(run(BOSS, 'select public.gimmi_moderation_inbox_v158()').out).map(x => [x.queue, x]));
+  const today = () => JSON.parse(run(BOSS, `select public.gimmi_control('today')`).out);
+  const sum = o => Object.values(o).reduce((a, b) => a + Number(b), 0), total = b => sum(Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.open])));
+  const S1 = seller('Мебель Урала'), i0 = inbox(), t0 = today();
+  check('две панели считают одно и то же: состав и сумма очередей совпадают', Object.keys(i0).length === 10 && Object.keys(i0).sort().join() === Object.keys(t0.queues).sort().join() && total(i0) === sum(t0.queues), [Object.keys(i0), t0.queues]);
+  const sent = submit(S1); drain();
+  const i1 = inbox(), t1 = today();
+  check('заявка отправлена: в обеих панелях на одно дело больше, видно, с какого времени ждёт', sent.ok && total(i1) === total(i0) + 1 && sum(t1.queues) === sum(t0.queues) + 1 && i1.verification.open === i0.verification.open + 1 && !!i1.verification.oldest && !!t1.queues_oldest.verification, [sent, i1.verification, t1.queues]);
+  check('уведомление — по одному каждому из команды, продавцу и постороннему — нет', told(BOSS, NEW) === 1 && told(M, NEW) === 1 && told(M2, NEW) === 1 && told(S1, NEW) === 0 && told(X, NEW) === 0, [told(BOSS, NEW), told(M, NEW)]);
+  check('в уведомлении — имя и вид, без ИНН', /^«Мебель Урала» · ИП\. Открой «Модерация» → «Верификация»\.$/.test(admin(`select body from public.notifications where recipient_id = ${q(BOSS)} and title = ${q(NEW)}`)));
+  const mine = JSON.parse(run(S1, 'select public.hochu_verification_mine_v181()').out);
+  check('продавец видит дату отправки', Math.abs(Date.now() - new Date(mine.submitted_at)) < 600000, mine);
+  const ok = review(M, S1, 'approve');
+  check('одобрили — число вернулось в обеих панелях', ok.ok && total(inbox()) === total(i0) && sum(today().queues) === sum(t0.queues), ok);
+  force(`insert into public.hochu_suspensions (user_id, reason) values (${q(M2)}, 'посев: ограничен')`);
+  const S0 = seller('Кофейня на углу'); submit(S0, '500100732259'); admin(`update public.hochu_business_verifications_v181 set inn = '772816897563' where seller_id = ${q(S0)}`); drain();
+  check('ограниченному модератору уведомления не приходят', told(M, NEW) === 2 && told(M2, NEW) === 1);
+  admin(`delete from public.hochu_suspensions where user_id = ${q(M2)}`);
+  const S00 = seller('Лавка у дома'); submit(S00, '772816897563'); review(M, S00, 'reject', 'Реквизиты не найдены в реестре'); drain();
+  check('заявку решили раньше, чем ушло уведомление, — его нет', told(M, NEW) === 2);
+  check('очереди и список команды с сайта не вызвать', refused(run(M, 'select * from gimmi_moderation.staff()'), /permission denied/) && refused(run(M, 'select * from gimmi_moderation.queues()'), /permission denied/));
+}
+
 admin(`delete from public.hochu_owners where user_id = ${q(BOSS)}; delete from public.hochu_admins where user_id in (${q(M)}, ${q(M2)}, ${q(BOSS)})`);
 console.log(`moderation_rules: пройдено ${passed}, не пройдено ${failed}`);
 process.exit(failed ? 1 : 0);

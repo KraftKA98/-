@@ -8,7 +8,7 @@ async function sellerVerification164() {
     if (error) throw error;
     const status = s?.status || 'none', shop = profile?.seller_type === 'business';
     const statuses = { none: 'Не подавали заявку', pending: 'На ручной проверке', verified: 'Проверка пройдена', rejected: 'Отклонено', revoked: 'Проверка отозвана' };
-    const existing = s?.legal_name ? gimmiCore.html`<div class="card"><b>${s.legal_name}</b><p class="small muted">Статус: ${statuses[status] || status}</p>${s.review_note ? gimmiCore.html`<p class="small">Комментарий модератора: ${s.review_note}</p>` : ''}</div>` : '';
+    const existing = s?.legal_name ? gimmiCore.html`<div class="card"><b>${s.legal_name}</b><p class="small muted">Статус: ${statuses[status] || status}${s.submitted_at ? '. Заявка отправлена ' + new Date(s.submitted_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : ''}</p>${s.review_note ? gimmiCore.html`<p class="small">Комментарий модератора: ${s.review_note}</p>` : ''}</div>` : '';
     const form = ['pending', 'verified'].includes(status)
       ? `<p class="notice">${status === 'verified' ? 'Статус уже подтверждён — покупатели видят его в твоих предложениях.' : 'Заявка рассматривается. Повторная подача пока недоступна.'}</p>`
       : `<form data-action-submit="verify-submit" novalidate>
