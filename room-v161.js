@@ -161,6 +161,7 @@
     if (unavailable(o)) return ['Недоступно'];
     return [
       window.gimiOfferUpdatesV124?.mark(o.id) && 'Обновлено',
+      room.kept === o.id && 'Запомнено',
       winners?.has(o.id) && TAGS[prio],
       mk.cheap === o.id && 'Дешевле всех',
       mk.fast === o.id && 'Быстрее всех'
@@ -409,10 +410,10 @@
       if (!all.some(o => o.id === room.open)) close(false);
       else {
         // Прежний код перерисовал список — свежую карточку открытого предложения переносим в лист.
-        const fresh = host.querySelector(':scope > [data-offer-id="' + CSS.escape(room.open) + '"]');
-        const slot = room.pane.querySelector('.g-room-card');
-        if (fresh && slot) slot.replaceChildren(fresh);
-        face(r, all, all.find(o => o.id === room.open));
+        tape(all);
+        if (at(room.now) < 0) room.now = room.open;
+        face(all);
+        if (room.now === room.open) settle(all);
       }
     }
     if (room.view === 'cmp' && all.length < 2) room.view = 'feed';
@@ -492,6 +493,22 @@
       until && Date.parse(until) > Date.now() && 'цена до ' + day(until)
     ].filter(Boolean);
   }
+  /* «Запомнить» закрепляет одно предложение: у остальных — чем они отличаются от него (новый аудит, п. 429). */
+  function diffMarkup(o, r) {
+    const k = room.kept && room.kept !== o.id && offers.find(x => x.id === room.kept);
+    if (room.kept === o.id) return h`<p class="g-room-diff">Запомнено, сравниваем с ним</p>`;
+    if (!k) return '';
+    const known = totalOf(o) != null && totalOf(k) != null,
+      money = known ? costOf(o) - costOf(k) : o.price - k.price,
+      days = daysOf(o) != null && daysOf(k) != null ? daysOf(o) - daysOf(k) : 0,
+      months = Number(offerTerms(o).warranty_months || 0) - Number(offerTerms(k).warranty_months || 0);
+    const out = [
+      money && ['на ' + C.money(Math.abs(money)) + (money > 0 ? ' дороже' : ' дешевле') + (known || !goodsOf(r) ? '' : ' без доставки'), money < 0],
+      days && ['на ' + C.plural(Math.abs(days), 'день', 'дня', 'дней') + (days > 0 ? ' позже' : ' раньше'), days < 0],
+      months && ['гарантия на ' + Math.abs(months) + ' мес. ' + (months > 0 ? 'дольше' : 'короче'), months > 0]
+    ].filter(Boolean);
+    return h`<ul class="g-room-diff" aria-label="Чем отличается от запомненного">${out.length ? out.map(([t, good]) => h`<li class="${good ? 'is-good' : ''}">${t}</li>`) : h`<li>цена и срок как у запомненного</li>`}</ul>`;
+  }
   function factsMarkup(o, r) {
     const t = offerTerms(o),
       term = termOf(o),
@@ -521,7 +538,7 @@
       off = unavailable(o),
       long = item.prose.length > 150 || item.prose.split('\n').length > 3;
     return h`${mediaMarkup(o, r)}<div class="g-room-in">${h.raw(window.gimiOfferUpdatesV124?.host(o.id) || '')}
-      <div class="g-room-lead"><h3 class="g-room-name">${item.title}</h3><p class="g-room-cost">${C.money(costOf(o))}</p><p class="g-room-note">${costNote(o, r).join(' · ')}</p></div>
+      <div class="g-room-lead"><h3 class="g-room-name">${item.title}</h3><p class="g-room-cost">${C.money(costOf(o))}</p><p class="g-room-note">${costNote(o, r).join(' · ')}</p>${diffMarkup(o, r)}</div>
       ${off ? h`<p class="g-room-off">${off}</p>` : ''}${factsMarkup(o, r)}
       <button type="button" class="g-room-by" data-action="room-seller" data-seller="${o.seller_id}" aria-label="${nameOf(o, i)}: профиль и отзывы"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-pt"><b>${nameOf(o, i)}${verified(o) ? CHECK : ''}</b><span>${trustLine(o)}</span></span>${h.raw(uiIcon('right'))}</button>
       ${item.prose && item.prose !== item.title ? h`<p class="g-room-prose${long && !room.whole.has(o.id) ? ' is-short' : ''}">${item.prose}</p>${long && !room.whole.has(o.id) ? h`<button type="button" class="mini-link g-room-whole" data-action="room-whole" data-offer="${o.id}">Показать целиком</button>` : ''}` : ''}</div>`.toString();
@@ -541,39 +558,233 @@
     const pick = r.status === 'open' && !r.is_hidden;
     return h`<button type="button" class="card-icon-v45" data-saved-seller="${o.seller_id}" data-saved-seller-icon></button>
       <button type="button" class="card-icon-v45" data-action="room-write" aria-label="Написать продавцу" title="Написать продавцу">${h.raw(uiIcon('chat'))}</button>
-      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать продавца</button>` : ''}`.toString();
+      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать за ${C.money(costOf(o)).replace(/\s/g, '\u00a0')}</button>` : ''}`.toString();
   }
 
-  /* Собрать лист для предложения: лицо, прежняя карточка, переписка, низ. */
-  function show(r, all, o) {
-    const strip = room.pane.querySelector('.g-room-strip');
-    let slide = strip.firstElementChild;
-    if (!slide) {
-      slide = document.createElement('article');
-      slide.innerHTML = '<div class="g-room-face"></div>';
-      strip.append(slide);
-    }
-    slide.className = 'g-room-slide is-now';
-    slide.dataset.slide = o.id;
-    slide.append(room.heavy);
-    const card = list().querySelector(':scope > [data-offer-id="' + CSS.escape(o.id) + '"]');
-    if (card) room.heavy.querySelector('.g-room-card').replaceChildren(card);
-    room.heavy.querySelector('form').dataset.offer = room.heavy.querySelector('.g-room-all').dataset.offer = o.id;
-    room.heavy.querySelector('details').open = !!unavailable(o);
-    room.heavy.querySelector('textarea').value = room.drafts.get(o.id) || '';
-    face(r, all, o);
+  /* ---- Лента предложений (новый аудит, п. 429). На телефоне слайды стоят в ряд, сдвиг вбок — родная прокрутка браузера
+     с остановкой на каждом: скорость пальца она подхватывает сама. На компьютере виден один слайд, листают стрелки.
+     Порядок — по цене, как на шкале. Лицо рисуем у соседей заранее, тяжёлая часть (heavyNode) — у того, на ком остановились. */
+  const cover = matchMedia('(max-width: 1179.98px)'); // лист поверх окна; шире — рядом со списком
+  const at = id => room.tape.indexOf(id);
+  const $in = sel => room.pane.querySelector(sel);
+  const slideOf = id => $in(`[data-slide="${CSS.escape(id)}"]`);
+  function tape(all) {
+    const ids = all
+      .filter(o => !unavailable(o) || o.id === room.open)
+      .sort((a, b) => costOf(a) - costOf(b) || String(a.id).localeCompare(String(b.id)))
+      .map(o => o.id);
+    if (ids.join() === room.tape?.join()) return;
+    room.tape = ids;
+    const strip = $in('.g-room-strip'),
+      old = new Map([...strip.children].map(el => [el.dataset.slide, el]));
+    ids.forEach((id, i) => {
+      let el = old.get(id);
+      old.delete(id);
+      if (!el) {
+        el = document.createElement('article');
+        el.className = 'g-room-slide';
+        el.dataset.slide = id;
+        el.innerHTML = '<i class="g-room-edge" aria-hidden="true"></i><div class="g-room-face"></div>';
+      }
+      if (strip.children[i] !== el) strip.insertBefore(el, strip.children[i] || null);
+    });
+    for (const el of old.values()) el.remove();
+    $in('.g-room-sheet').classList.toggle('is-tape', ids.length > 1);
+    place();
   }
-  function face(r, all, o) {
-    const { pane } = room;
-    pane.querySelector('#gRoomSheetTitle').textContent = nameOf(o, all.indexOf(o));
-    put(pane.querySelector('.is-now > .g-room-face'), faceMarkup(r, all, o));
-    const foot = pane.querySelector('.g-room-foot'),
+  /* Точки шкалы: доля цены, но не ближе друг к другу, чем можно различить пальцем. */
+  function dots(all) {
+    const cost = room.tape.map(id => costOf(all.find(o => o.id === id))),
+      n = cost.length,
+      min = cost[0],
+      span = cost[n - 1] - min || 1,
+      gap = Math.min(0.06, 1 / Math.max(1, n - 1));
+    const x = cost.map(v => (v - min) / span);
+    for (let i = 1; i < n; i++) x[i] = Math.max(x[i], x[i - 1] + gap);
+    x[n - 1] = Math.min(1, x[n - 1]);
+    for (let i = n - 2; i >= 0; i--) x[i] = Math.min(x[i], x[i + 1] - gap);
+    return x;
+  }
+  /* Капля: место между точками — туда, где сейчас лента (pos — дробный номер слайда). */
+  function drop(pos) {
+    const scale = $in('.g-room-scale'),
+      x = room.dots;
+    if (!scale || !x?.length) return;
+    const i = Math.min(x.length - 1, Math.max(0, Math.floor(pos))),
+      next = x[Math.min(x.length - 1, i + 1)];
+    scale.style.setProperty('--at', String(x[i] + (next - x[i]) * Math.min(1, Math.max(0, pos - i))));
+  }
+  const place = () => {
+    const strip = $in('.g-room-strip');
+    room.step = strip.clientWidth;
+    if (cover.matches) strip.scrollTo({ left: at(room.now) * room.step, behavior: 'instant' });
+    drop(at(room.now));
+  };
+
+  /* Рамка листа для видимого предложения: имя, номер, цена на кнопке, шкала. Вызывается прямо во время сдвига. */
+  function face(all) {
+    const r = reqOf(room.rid),
+      i = at(room.now),
+      o = all.find(x => x.id === room.now),
+      name = nameOf(o, all.indexOf(o)),
+      many = room.tape.length > 1,
+      { pane } = room;
+    for (const el of pane.querySelectorAll('.g-room-slide')) {
+      const id = el.dataset.slide,
+        near = Math.abs(at(id) - i) <= 1;
+      el.classList.toggle('is-now', id === room.now);
+      if (near || el.firstElementChild.nextElementSibling.dataset.sig) put(el.querySelector('.g-room-face'), faceMarkup(r, all, all.find(x => x.id === id)));
+    }
+    put($in('#gRoomSheetTitle'), h`${many ? h`<span class="sr-only">${name}, </span>${i + 1} из ${room.tape.length}` : name}`.toString());
+    $in('[data-step="-1"]').disabled = i < 1;
+    $in('[data-step="1"]').disabled = i >= room.tape.length - 1;
+    const kept = room.kept === o.id,
+      keep = $in('.g-room-keep');
+    keep.setAttribute('aria-pressed', String(kept));
+    keep.lastElementChild.textContent = kept ? 'Запомнено' : 'Запомнить';
+    if (many) {
+      const scale = $in('.g-room-scale');
+      room.dots = dots(all);
+      put(scale.firstElementChild, h`${room.dots.map((x, n) => h`<i class="${room.tape[n] === room.kept ? 'is-kept' : ''}" style="--x:${x.toFixed(4)}"></i>`)}`.toString());
+      scale.querySelector('b').textContent = C.money(costOf(o));
+      const attrs = { valuemax: room.tape.length, valuenow: i + 1, valuetext: `${C.money(costOf(o))}, ${name}, ${i + 1} из ${room.tape.length}` };
+      for (const [k, v] of Object.entries(attrs)) scale.setAttribute('aria-' + k, v);
+    }
+    const foot = $in('.g-room-foot'),
       markup = footMarkup(r, o);
     if (foot.dataset.sig === markup) return;
     put(foot, markup);
     updateSavedSellerButtons();
     scheduleSavedSellerIds();
     updateAuctionControls(r.id);
+  }
+  /* Остановились: переписка и прежняя карточка переезжают сюда. */
+  function settle(all) {
+    const id = room.now,
+      o = all.find(x => x.id === id),
+      { heavy } = room;
+    room.open = id;
+    room.goal = null;
+    const slide = slideOf(id);
+    for (const el of slide.parentNode.children) el.inert = el !== slide;
+    if (heavy.parentNode !== slide) {
+      const held = heavy.querySelector('.g-room-card > [data-offer-id]'),
+        lost = heavy.contains(document.activeElement);
+      if (held) list().append(held);
+      slide.append(heavy);
+      heavy.querySelector('form').dataset.offer = heavy.querySelector('.g-room-all').dataset.offer = id;
+      heavy.querySelector('details').open = !!unavailable(o);
+      heavy.querySelector('textarea').value = room.drafts.get(id) || '';
+      if (lost) $in('#gRoomSheetTitle').focus({ preventScroll: true });
+      if (!room.msgs.has(id)) loadMsgs([id]).catch(e => C.report('room-msgs', 'room-v161', e));
+      paintChat();
+    }
+    const card = list().querySelector(':scope > [data-offer-id="' + CSS.escape(id) + '"]');
+    if (card) heavy.querySelector('.g-room-card').replaceChildren(card);
+  }
+  const allNow = () => offersOf(reqOf(room.rid));
+  function look(i) {
+    const id = room.tape[i];
+    if (!id || id === room.now) return;
+    room.now = id;
+    face(allNow());
+  }
+  function go(i) {
+    i = Math.max(0, Math.min(room.tape.length - 1, i));
+    if (cover.matches) {
+      room.goal = i;
+      $in('.g-room-strip').scrollTo({ left: i * room.step, behavior: still() ? 'instant' : 'smooth' });
+    } else {
+      look(i);
+      drop(i);
+      settle(allNow());
+      sync();
+      room.pane.parentElement.scrollTop = 0; // новое предложение — с фото и шкалой, а не с середины
+    }
+  }
+  const step = way => go((room.goal ?? at(room.now)) + way); // нажали несколько раз подряд — шаги складываются
+  function onScroll() {
+    const strip = $in('.g-room-strip');
+    if (!room.open || !cover.matches || !strip) return;
+    if (strip.clientWidth !== room.step) return void place(); // повернули экран — остаёмся на том же предложении
+    const pos = strip.scrollLeft / room.step;
+    drop(pos);
+    look(Math.round(pos));
+    clearTimeout(room.rest);
+    room.rest = setTimeout(() => {
+      if (!room?.open || room.drag) return;
+      room.goal = null;
+      if (room.open !== room.now) {
+        settle(allNow());
+        sync();
+      }
+    }, 140);
+  }
+  /* По шкале можно вести пальцем: лента идёт следом. */
+  function onScale(e) {
+    const scale = e.target.closest?.('.g-room-scale');
+    if (!scale) return;
+    if (e.type === 'pointerdown') {
+      room.drag = true;
+      scale.setPointerCapture(e.pointerId);
+    }
+    if (!room.drag) return;
+    const box = scale.getBoundingClientRect(),
+      f = (e.clientX - box.left - 12) / (box.width - 24),
+      x = room.dots;
+    let i = x.findIndex(v => v >= f);
+    if (i < 0) i = x.length - 1;
+    const pos = i && f < x[i] ? i - 1 + (f - x[i - 1]) / (x[i] - x[i - 1]) : i,
+      strip = $in('.g-room-strip');
+    if (e.type === 'pointerup' || e.type === 'pointercancel') {
+      room.drag = false;
+      strip.style.scrollSnapType = '';
+      go(Math.round(pos));
+      onScroll(); // лента могла уже стоять на месте — события прокрутки тогда не будет
+    } else if (cover.matches) {
+      strip.style.scrollSnapType = 'none';
+      strip.scrollLeft = pos * room.step;
+    } else {
+      look(Math.round(pos));
+      drop(pos);
+    }
+  }
+  /* Смахнуть вниз: за верх листа — всегда, за карточку — когда она прокручена к началу. */
+  function onPull(e) {
+    const sheet = $in('.g-room-sheet');
+    if (!sheet || !cover.matches) return;
+    const t = e.touches[0] || e.changedTouches[0];
+    if (e.type === 'touchstart') {
+      e.stopPropagation(); // смахивание всего окна (premium-v64) листа не касается
+      const slide = e.target.closest('.g-room-slide');
+      room.pull = e.touches.length > 1 || e.target.closest('.g-room-scale, textarea, .g-room-foot') || slide?.scrollTop > 0 ? null : { x: t.clientX, y: t.clientY, at: e.timeStamp, dy: 0 };
+      return;
+    }
+    const pull = room.pull;
+    if (!pull) return;
+    const dy = t.clientY - pull.y,
+      dx = Math.abs(t.clientX - pull.x);
+    if (e.type === 'touchmove') {
+      if (!pull.on) {
+        if (Math.abs(dy) < 6 && dx < 6) return;
+        if (dy <= 0 || dx > dy * 0.8 || !e.cancelable) return void (room.pull = null);
+        pull.on = true;
+      }
+      e.preventDefault();
+      pull.speed = (dy - pull.dy) / Math.max(1, e.timeStamp - pull.at);
+      Object.assign(pull, { dy, at: e.timeStamp });
+      sheet.style.transition = 'none';
+      sheet.style.transform = `translateY(${Math.max(0, dy)}px)`;
+      return;
+    }
+    room.pull = null;
+    if (!pull.on) return;
+    sheet.style.transition = '';
+    if (e.type === 'touchend' && (pull.dy > sheet.clientHeight * 0.3 || (pull.dy > 40 && pull.speed > 0.5))) {
+      if (still()) return void close();
+      sheet.style.transform = 'translateY(100%)';
+      setTimeout(() => room?.open && close(), 180);
+    } else sheet.style.transform = '';
   }
 
   function open(id, from) {
@@ -584,28 +795,34 @@
       o = all.find(x => x.id === id);
     if (!o) return;
     if (room.open && room.open !== id) close(false);
-    room.open = id;
+    room.open = room.now = id;
     room.from = from || null;
-    room.pane.innerHTML = `<div class="g-room-veil" data-action="room-close" aria-hidden="true"></div><section class="g-room-sheet" id="gRoomSheet" role="region" aria-labelledby="gRoomSheetTitle">
-      <header class="g-room-ph"><b id="gRoomSheetTitle" tabindex="-1"></b><button type="button" class="g-room-x" data-action="room-close" aria-label="Закрыть продавца">×</button></header>
-      <div class="g-room-strip"></div><footer class="g-room-foot"></footer></section>`;
+    room.tape = null;
+    room.pane.innerHTML = h`<div class="g-room-veil" data-action="room-close" aria-hidden="true"></div><section class="g-room-sheet" id="gRoomSheet" role="region" aria-labelledby="gRoomSheetTitle">
+      <header class="g-room-ph"><button type="button" class="g-room-step" data-action="room-step" data-step="-1" aria-label="Предыдущее предложение">${h.raw(uiIcon('left'))}</button><b id="gRoomSheetTitle" tabindex="-1"></b><button type="button" class="g-room-step" data-action="room-step" data-step="1" aria-label="Следующее предложение">${h.raw(uiIcon('right'))}</button>
+      <button type="button" class="g-room-keep" data-action="room-keep" aria-pressed="false">${h.raw(uiIcon('bookmark'))}<span></span></button><button type="button" class="g-room-x" data-action="room-close" aria-label="Закрыть предложение">×</button></header>
+      <div class="g-room-scale" role="slider" tabindex="0" aria-label="Предложения по цене" aria-valuemin="1"><span class="g-room-dots"></span><b aria-hidden="true"></b></div>
+      <div class="g-room-strip"></div><footer class="g-room-foot"></footer></section>`.toString();
     room.heavy = heavyNode();
-    show(r, all, o);
     box.classList.add('g-room-open');
-    paintChat();
+    tape(all);
+    face(all);
+    settle(all);
+    place();
+    $in('.g-room-strip').addEventListener('scroll', onScroll, { passive: true });
     sync();
-    // Фокус — на имя продавца вверху листа: фокус на всём листе заставлял окно прокручиваться (viewportComfortV54).
-    room.pane.querySelector('#gRoomSheetTitle').focus({ preventScroll: true });
-    if (!room.msgs.has(id)) loadMsgs([id]).catch(e => C.report('room-msgs', 'room-v161', e));
+    // Фокус — на заголовок листа: фокус на всём листе заставлял окно прокручиваться (viewportComfortV54).
+    $in('#gRoomSheetTitle').focus({ preventScroll: true });
   }
 
   function close(focusBack = true) {
     if (!room || !room.open) return;
-    const id = room.open,
+    const id = room.now || room.open,
       host = list(),
       card = room.pane.querySelector('.g-room-card > [data-offer-id]');
     if (card && host) host.append(card);
-    room.open = null;
+    clearTimeout(room.rest);
+    room.open = room.now = room.drag = room.pull = null;
     room.pane.replaceChildren();
     box.classList.remove('g-room-open');
     sync();
@@ -618,6 +835,7 @@
     room.observer?.disconnect();
     if (room.raf) cancelAnimationFrame(room.raf);
     if (room.open) close(false);
+    if (!room) return; // закрытие листа само разобрало комнату
     room.wrap?.remove();
     room.nav?.remove();
     room.pane?.remove();
@@ -641,6 +859,7 @@
           photos: room.photos,
           drafts: room.drafts,
           whole: room.whole,
+          kept: room.kept,
           view: room.view,
           open: room.open,
           at: room.at
@@ -664,6 +883,7 @@
       photos: keep?.photos || new Map(),
       drafts: keep?.drafts || new Map(),
       whole: keep?.whole || new Set(),
+      kept: keep?.kept || null,
       at: keep?.at || 0
     };
     room.wrap = document.createElement('div');
@@ -681,6 +901,8 @@
     room.pane.className = 'g-room-pane';
     side.append(room.pane);
     room.pane.addEventListener('submit', send);
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) room.pane.addEventListener(type, onScale);
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) room.pane.addEventListener(type, onPull, { passive: type !== 'touchmove' });
     room.pane.addEventListener('input', e => e.target.id === 'gRoomText' && room.drafts.set(room.open, e.target.value));
     room.nav = document.createElement('nav');
     room.nav.className = 'g-room-nav';
@@ -776,6 +998,12 @@
   C.actions.on('room-chat', el => {
     if (typeof openChat === 'function') openChat(el.dataset.offer);
   });
+  C.actions.on('room-step', el => room?.open && step(Number(el.dataset.step)));
+  C.actions.on('room-keep', () => {
+    if (!room?.open) return;
+    room.kept = room.kept === room.now ? null : room.now;
+    sync();
+  });
   C.actions.on('room-seller', el => showSeller(el.dataset.seller));
   C.actions.on('room-ask', el => clarifyOffer(el.dataset.offer));
   C.actions.on('room-write', () => {
@@ -791,11 +1019,25 @@
     if (room && el.dataset.id !== room.rid && typeof showRequest === 'function') showRequest(el.dataset.id);
   });
 
-  // Escape закрывает сначала лист продавца, потом — окно.
+  cover.addEventListener('change', () => {
+    if (!room?.open) return;
+    room.now = room.open;
+    face(allNow());
+    place();
+  });
+  // Стрелки влево и вправо листают предложения (не в поле ответа); Escape закрывает сначала лист, потом — окно.
   document.addEventListener(
     'keydown',
     e => {
-      if (e.key !== 'Escape' || !room?.open || !box.contains(room.pane)) return;
+      if (!room?.open || !box.contains(room.pane)) return;
+      const way = { ArrowLeft: -1, ArrowRight: 1, ...(e.target.closest?.('.g-room-scale') && { ArrowDown: -1, ArrowUp: 1, Home: -999, End: 999 }) }[e.key];
+      if (way && room.pane.contains(e.target) && !e.altKey && !e.ctrlKey && !e.metaKey && !e.target.closest('input, textarea, select')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        step(way);
+        return;
+      }
+      if (e.key !== 'Escape') return;
       e.preventDefault();
       e.stopImmediatePropagation();
       close();
@@ -887,6 +1129,8 @@
   .g-room-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   .g-room-tag { padding: 2px 8px; border-radius: var(--g-radius-pill,999px); background: var(--g-moss); color: var(--g-green-deep); font-size: var(--fs-13, 13px); font-weight: 600; white-space: nowrap; }
   @media (max-width: 359.98px) {
+    .g-room-pick { font-size: var(--fs-14); }
+    .g-room-keep > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .g-room-row { grid-template: auto auto 1fr / 56px minmax(0, 1fr); }
     .g-room-pic { width: 56px; height: 56px; grid-row: 1 / span 3; }
     .g-room-price { grid-column: 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; text-align: left; }
@@ -909,6 +1153,26 @@
   .g-room-sheet { display: flex; flex-direction: column; background: var(--g-milk); outline: none; }
   .g-room-ph { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 8px 4px 16px; border: 0; background: var(--g-milk); }
   #gRoomSheetTitle { flex: 1 1 auto; min-width: 0; font-size: var(--fs-16); font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-room-sheet:not(.is-tape) :is(.g-room-step, .g-room-keep, .g-room-scale) { display: none; }
+  .is-tape #gRoomSheetTitle { flex: 0 0 auto; min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
+  .g-room-step { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--g-ink); cursor: pointer; }
+  .g-room-step:disabled { opacity: .3; cursor: default; }
+  .is-tape .g-room-ph { gap: 0; padding-left: 4px; }
+  .g-room-keep { min-height: 44px; margin: 0 8px 0 auto; display: flex; align-items: center; gap: 4px; padding: 0 12px; border: 0; border-radius: var(--g-radius-pill,999px); background: var(--g-mist); color: var(--g-ink); font: inherit; font-size: var(--fs-14); font-weight: 600; cursor: pointer; }
+  .g-room-keep[aria-pressed="true"] { background: color-mix(in srgb, var(--g-turn) 18%, var(--g-surface)); }
+  .g-room-keep[aria-pressed="true"] svg { fill: currentColor; }
+  /* Шкала цен: точка — предложение, капля с ценой едет вслед за лентой. */
+  .g-room-scale { position: relative; flex: none; height: 52px; margin: 0 16px; touch-action: none; cursor: pointer; user-select: none; }
+  .g-room-scale::before { content: ""; position: absolute; left: 12px; right: 12px; bottom: 15px; height: 2px; background: var(--g-line-strong, var(--g-sage)); }
+  .g-room-dots i, .g-room-scale::after { position: absolute; bottom: 10px; left: calc(12px + (100% - 24px) * var(--x)); width: 12px; height: 12px; margin-left: -6px; border: 2px solid var(--g-sage); border-radius: 50%; background: var(--g-milk); }
+  .g-room-dots i.is-kept { border-color: var(--g-turn); background: var(--g-turn); }
+  .g-room-scale::after { content: ""; --x: var(--at, 0); box-sizing: border-box; bottom: 5px; width: 22px; height: 22px; margin-left: -11px; border: 3px solid var(--g-milk); background: var(--g-green); box-shadow: 0 0 0 2px var(--g-green); }
+  .g-room-scale > b { position: absolute; top: 0; left: calc((100% - 88px) * var(--at, 0)); width: 88px;
+    padding: 2px 0; border-radius: var(--g-radius-pill,999px); background: var(--g-green); color: var(--g-paper); font-size: var(--fs-13, 13px); font-weight: 750; text-align: center; white-space: nowrap; }
+  .g-room-diff { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; font-size: var(--fs-14); color: var(--g-ink); }
+  .g-room-diff > li, p.g-room-diff { padding: 2px 8px; border-radius: var(--g-radius-pill,999px); background: color-mix(in srgb, var(--g-turn) 14%, transparent); }
+  p.g-room-diff { justify-self: start; }
+  .g-room-diff > .is-good { background: var(--g-moss); color: var(--g-green-deep); }
   .g-room-pt { display: grid; min-width: 0; }
   .g-room-pt b { font-size: var(--fs-16); font-weight: 750; overflow-wrap: anywhere; }
   .g-room-pt span { font-size: var(--fs-14); color: var(--g-muted); }
@@ -969,9 +1233,15 @@
     .modal.wish-2col-v157.g-room-open { overflow: hidden; }
     .modal.wish-2col-v157.g-room-open .g-room-pane { display: block; position: fixed; inset: 0; z-index: 40; }
     .g-room-veil { position: absolute; inset: 0; background: rgba(27, 34, 29, .42); }
-    .g-room-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; margin: 0 auto; max-width: 640px; border-radius: var(--g-radius-lg,20px) var(--g-radius-lg,20px) 0 0; box-shadow: var(--g-shadow-3); --rise:40%;--rise-from:1;animation: g-rise .28s cubic-bezier(.2, .8, .2, 1); }
-    .g-room-strip { flex: 1 1 auto; min-height: 0; display: flex; }
-    .g-room-slide { flex: 0 0 100%; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .g-room-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; margin: 0 auto; max-width: 640px; border-radius: var(--g-radius-lg,20px) var(--g-radius-lg,20px) 0 0; box-shadow: var(--g-shadow-3); --rise:40%;--rise-from:1;animation: g-rise .28s cubic-bezier(.2, .8, .2, 1); transition: transform .18s ease-out; }
+    .g-room-sheet.is-tape { height: 88%; }
+    .g-room-ph::before { content: ""; position: absolute; top: 6px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: var(--g-sage-soft); }
+    .g-room-ph { padding-top: 12px; }
+    .g-room-strip { flex: 1 1 auto; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .g-room-strip::-webkit-scrollbar { display: none; }
+    .g-room-slide { flex: 0 0 100%; min-width: 0; overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-align: start; scroll-snap-stop: always; }
+    /* Первые 24 px слева — для жеста «назад» телефона: ленту отсюда не сдвинуть, прокрутка вниз работает. */
+    .g-room-edge { position: sticky; top: 0; z-index: 1; float: left; width: 24px; height: 100%; margin-right: -24px; touch-action: pan-y; }
     .g-room-foot { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     .modal.wish-owner-v158 .wish-main-v157 > .g-room-nav { display: none; }
   }
@@ -986,7 +1256,7 @@
     .modal.wish-2col-v157.g-room-open .g-room-pane { display: block; }
     /* Низ листа («Выбрать») виден и тогда, когда окно не прокручено: над колонкой — шапка окна. */
     .modal.wish-2col-v157.g-room-open > .wish-side-v157 { max-height: calc(100vh - 220px); padding: 0; }
-    .g-room-veil { display: none; }
+    .g-room-veil, .g-room-edge, .g-room-slide:not(.is-now) { display: none; }
     .g-room-sheet { border: 1px solid var(--g-line); border-radius: var(--g-radius-lg,20px); overflow: clip; }
     .g-room-ph { position: sticky; top: 0; z-index: 2; }
     .g-room-foot { position: sticky; bottom: 0; z-index: 2; }
@@ -999,8 +1269,8 @@
   .g-room-wt { font-size: var(--fs-14); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .g-room-wn { font-size: var(--fs-13, 13px); color: var(--g-muted); }
 
-  @media (prefers-reduced-motion: reduce) { .g-room-sheet { animation: none; } .g-room-row { transition: none; } }
-  html[data-motion-v64="off"] .g-room-sheet { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .g-room-sheet { animation: none; transition: none; } .g-room-row { transition: none; } }
+  html[data-motion-v64="off"] .g-room-sheet { animation: none; transition: none; }
   html[data-motion-v64="off"] .g-room-row { transition: none; }
 
   /* 164.3.61 (аудит, п. 071): «Ответ пришёл» — новое предложение ждёт ответа покупателя, это «твой ход» (--g-turn, п. 020);
