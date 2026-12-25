@@ -63,7 +63,7 @@
     if (!why || !form.isConnected) return;
     form.hidden = true;
     for (const b of box.querySelectorAll('[data-on-click^="openDealScheduleV32("]')) b.hidden = true;
-    gimmiCore.style('chat-closed', '@layer screens{#modal:has([data-chat-closed]) .message-actions-v54{display:none}}');
+    gimmiCore.style('chat-closed', '#modal:has([data-chat-closed]) .message-actions-v54{display:none}', 'screens');
     box.querySelector('.chat-chips-v157')?.remove();
     const who = why === 'me' ? 'Общение закрыто тобой' : why === 'gone' ? 'Собеседник удаляет аккаунт' : (mine ? 'Покупатель' : 'Продавец') + ' закрыл общение';
     form.insertAdjacentHTML(

@@ -195,7 +195,8 @@ async function looks(browser, who, name, show) {
       await sp.evaluate(id => toggleContactBlock(id, document.querySelector('#modal button')), A.id);
       check('тому, кто блокирует: вопрос о сделке с суммой', await see(sp, /У тебя с этим человеком сделка на 4 680 ₽\. Отменить её\?/, 'dialog.g-ask'), await text(sp, 'dialog.g-ask'));
       await shot(sp, '477-question-390');
-      await sp.click('dialog.g-ask button[value="cancel"]');
+      /* Вопрос — о каждой идущей сделке с этим человеком (в полном прогоне есть сделки прежних частей). */
+      do { await sp.click('dialog.g-ask button[value="cancel"]'); } while (await until(sp, () => !!document.querySelector('dialog.g-ask[open]'), null, 2500));
       check('«Оставить» — сделка идёт', stageOf(x.d) === 'agreed:selected');
       const st = await enter(browser, A), page = st.page; yes(page);
       const bad = []; page.on('response', r => { if (r.status() >= 400) bad.push(r.url() + ' ' + r.status()); });
