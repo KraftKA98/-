@@ -9,7 +9,7 @@ let passed = 0, failed = 0;
 const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + JSON.stringify(detail).slice(0, 700))); };
 const q = t => "'" + String(t).replace(/'/g, "''") + "'";
 const until = (page, fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout }).then(() => true, () => false);
-const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
+const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, animations: 'disabled' }); };
 const one = sql => S.admin(sql).trim();
 
 /* Подмена уведомлений браузера: подписка переживает перезагрузку и смену аккаунта, как на настоящем устройстве. */
@@ -228,7 +228,7 @@ const calls = (st, name) => st.log.filter(x => x === 'RPC ' + name).length;
       check(`610 · ${width} · ${scheme}: уведомления выключены — рядом кнопка «Включить уведомления»`, await until(page, () => /^Включить уведомления$/.test(document.querySelector('#matches gimmi-push-hint')?.innerText.trim() || '')), await hintOf(page, '#matches'));
       const box = await page.evaluate(() => { const b = document.querySelector('#matches gimmi-push-hint button'); if (!b) return null; const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { right: Math.round(r.right), w: innerWidth, h: Math.round(r.height), font: cs.fontSize }; });
       check(`610 · ${width} · ${scheme}: кнопка видна, помещается в экран, шрифт из шкалы`, !!box && box.h > 0 && box.right > 0 && box.right <= box.w && ['13px', '14px', '16px'].includes(box.font), box);
-      await page.evaluate(() => document.querySelector('#matches gimmi-push-hint')?.scrollIntoView({ block: 'center' }));
+      await page.evaluate(() => document.querySelector('#matches gimmi-push-hint')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await shot(page, `push-hint-${width}-${scheme}`);
       if (width === 390 && scheme === 'light') {
         // окно PRO-оповещений
@@ -302,7 +302,7 @@ const calls = (st, name) => st.log.filter(x => x === 'RPC ' + name).length;
       else await ready(page);
       const seen = await toggles(page);
       check(`485 · ${width} · ${scheme}: выбор сохранился — выключен только вид «Встречи и совместные покупки»`, JSON.stringify(seen) === JSON.stringify(NAMES.map(x => x.replace('покупки +', 'покупки -'))), seen);
-      const fit = await page.evaluate(() => { const g = document.querySelector('#pushRowV67 .push-topics-v164'); if (!g) return null; g.scrollIntoView({ block: 'center' }); const r = g.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), w: innerWidth, fonts: [...new Set([...g.querySelectorAll('strong,label,p')].map(x => getComputedStyle(x).fontSize))] }; });
+      const fit = await page.evaluate(() => { const g = document.querySelector('#pushRowV67 .push-topics-v164'); if (!g) return null; g.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = g.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), w: innerWidth, fonts: [...new Set([...g.querySelectorAll('strong,label,p')].map(x => getComputedStyle(x).fontSize))] }; });
       check(`485 · ${width} · ${scheme}: блок помещается в экран, шрифты из шкалы`, !!fit && fit.left >= 0 && fit.right <= fit.w && fit.fonts.every(f => ['13px', '14px', '16px', '18px'].includes(f)), fit);
       await shot(page, `push-topics-${width}-${scheme}`);
       // переписка: «Не присылать на телефон»
@@ -322,7 +322,7 @@ const calls = (st, name) => st.log.filter(x => x === 'RPC ' + name).length;
       } else {
         check(`485 · ${width} · ${scheme}: переписка приглушена — виден срок и «Снова присылать»`, modes.includes('Снова присылать') && await page.evaluate(() => /не присылаем на телефон до /.test(document.querySelector('#modal .push-mute-v164')?.innerText || '')), modes);
       }
-      const menu = await page.evaluate(() => { const g = document.querySelector('#modal .push-mute-v164'); g.scrollIntoView({ block: 'center' }); const r = g.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), w: innerWidth, h: Math.round(r.height) }; });
+      const menu = await page.evaluate(() => { const g = document.querySelector('#modal .push-mute-v164'); g.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = g.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), w: innerWidth, h: Math.round(r.height) }; });
       check(`485 · ${width} · ${scheme}: выбор срока виден и помещается в экран`, menu.h > 0 && menu.left >= 0 && menu.right <= menu.w, menu);
       await shot(page, `push-mute-${width}-${scheme}`);
       if (width === 1280 && scheme === 'dark') {
@@ -343,6 +343,47 @@ const calls = (st, name) => st.log.filter(x => x === 'RPC ' + name).length;
     check('485: чужую переписку приглушить нельзя', refusal === 'Приглушить можно только свою переписку' && one(`select count(*) from gimmi_push.muted where user_id = ${q(vera.id)}`) === '0', refusal);
     await X.ctx.close();
 
+    // ── п. 439: установка на iPhone — три шага со значками, один текст в настройках и в просьбе об уведомлениях ──
+    const IOS = (v, pad) => `Mozilla/5.0 (${pad ? 'iPad; CPU OS 18_6' : 'iPhone; CPU iPhone OS 18_6'} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${v} Mobile/15E148 Safari/604.1`;
+    // Safari на iPhone до установки на экран «Домой»: уведомлений сайта у браузера нет
+    const noPush = () => { try { Object.defineProperty(window, 'PushManager', { value: undefined, configurable: true }); delete window.PushManager; } catch { /* ignore: стенд */ } };
+    const guideOf = (page, root) => page.evaluate(sel => {
+      const g = document.querySelector(sel + ' .ios-guide-v164'); if (!g) return null;
+      g.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = g.getBoundingClientRect(), clean = t => t.replace(/\s+/g, ' ').trim();
+      return { kind: g.dataset.iosGuide, steps: [...g.querySelectorAll('li')].map(li => clean(li.innerText)), icons: [...g.querySelectorAll('li svg')].map(x => Math.round(x.getBoundingClientRect().width)), left: Math.round(r.left), right: Math.round(r.right), w: innerWidth,
+        text: clean(g.innerText), fonts: [...new Set([...g.querySelectorAll('p,span,small,b')].map(x => getComputedStyle(x).fontSize))] };
+    }, root);
+    for (const [width, scheme, version] of [[390, 'light', '26.0'], [390, 'dark', '26.0'], [1280, 'light', '26.0'], [1280, 'dark', '26.0'], [390, 'light', '17.4']]) {
+      const tag = `439 · ${width} · ${scheme} · Safari ${version}`, fresh = version === '26.0';
+      const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: tina, desktop: width > 600, context: { userAgent: IOS(version, width > 600), colorScheme: scheme, ...(width > 600 ? { viewport: { width, height: 900 } } : {}) } });
+      await st.ctx.addInitScript(noPush);
+      const page = await st.open('');
+      await until(page, () => !!user && !!profile);
+      await openSettings(page);
+      await until(page, () => !!document.querySelector('#pushRowV67 .ios-guide-v164 li'));
+      const g = await guideOf(page, '#pushRowV67');
+      check(`${tag}: в настройках уведомлений — три шага со значками`, !!g && g.steps.length === 3 && g.icons.length === 3 && g.icons.every(x => x === 24), g);
+      check(`${tag}: ${fresh ? 'начинаем с «•••» и подсказываем про «Поделиться»' : 'начинаем сразу с «Поделиться»'}`, !!g && g.kind === (fresh ? 'new' : 'old')
+        && (fresh ? /^Нажми «•••» рядом с адресом сайта\. Видишь «Поделиться» сразу — начни с него\.$/.test(g.steps[0]) && /«Поделиться»/.test(g.steps[1]) : /^Нажми «Поделиться»/.test(g.steps[0]) && !/•••/.test(g.text)), g && g.steps);
+      check(`${tag}: сказано, зачем это нужно, и что делать потом`, !!g && /об ответе продавца узнаешь сразу/.test(g.text) && /На экран „Домой“/.test(g.text) && /включи уведомления/.test(g.text), g && g.text);
+      check(`${tag}: подсказка помещается в экран, шрифты из шкалы`, !!g && g.left >= 0 && g.right <= g.w && g.fonts.every(f => ['13px', '14px', '16px'].includes(f)), g);
+      await shot(page, `ios-guide-settings-${width}-${scheme}-${version}`);
+      if (width === 390) {
+        // просьба об уведомлениях после публикации желания: кнопка «Как установить» раскрывает те же шаги
+        await page.evaluate(() => { closeModal(); localStorage.removeItem('gimi-push-asked-v72'); return gimiPushOfferV67(); });
+        check(`${tag}: в просьбе об уведомлениях есть «Как установить»`, await until(page, () => !!document.querySelector('#pushOfferV72 [data-kind="guide"]')), '');
+        await page.click('#pushOfferV72 [data-kind="guide"]');
+        await until(page, () => !!document.querySelector('#pushOfferV72 .ios-guide-v164 li'));
+        const o = await guideOf(page, '#pushOfferV72');
+        const bar = await page.evaluate(() => { const r = document.getElementById('pushOfferV72').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), w: innerWidth, h: innerHeight }; });
+        check(`${tag}: в просьбе — тот же текст, что в настройках`, !!o && !!g && o.text === g.text, o && o.text);
+        check(`${tag}: раскрытая просьба помещается в экран`, bar.top >= 0 && bar.bottom <= bar.h && bar.left >= 0 && bar.right <= bar.w, bar);
+        await shot(page, `ios-guide-offer-${width}-${scheme}-${version}`);
+      }
+      check(`${tag}: ошибок страницы нет`, st.pageErrors.length === 0, st.pageErrors.slice(0, 3));
+      await st.ctx.close();
+    }
   } finally { await browser.close(); server.close(); }
   console.log(`push_phone_v164_browser: пройдено ${passed}, не пройдено ${failed}`);
   process.exit(failed ? 1 : 0);

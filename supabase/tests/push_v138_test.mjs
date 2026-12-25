@@ -174,3 +174,57 @@ console.log('PASS push UUID, new tab, existing app tab, invalid target');
   assert.ok(/customElements\.define\(\s*'gimmi-push-hint'/.test(readFileSync(new URL('push-v67.js',root),'utf8')),'подсказку рисует push-v67.js');
   console.log('PASS тексты об уведомлениях: старых слов нет, у пяти мест есть кнопка-подсказка');
 }
+
+/* ── Новый аудит, п. 439: установка на iPhone — три шага со значками, один текст на все места ── */
+{
+  const { readdirSync }=await import('node:fs');
+  const root=new URL('../../',import.meta.url);
+  const BUILT=/^(?:bundle-|sw\.js$|index\.html$|design\.html$|brand\.html$)/;
+  const files=readdirSync(root).filter(f=>(/\.js$/.test(f)||/\.src\.html$/.test(f))&&!BUILT.test(f));
+  // прежняя строка «нажми „Поделиться“…» не осталась нигде, кроме общей подсказки
+  const OLD=[/нажми «Поделиться», затем «На экран/i,/«Поделиться»\s*→\s*«На экран/i];
+  const bad=[];
+  for(const f of files){
+    if(f==='ios-install-v164.js')continue;
+    const text=readFileSync(new URL(f,root),'utf8');
+    for(const re of OLD)if(re.test(text))bad.push(f+': '+re.source);
+    if(/На экран [„«]?Домой/.test(text)&&!/ios-install-v164\.js/.test(text))bad.push(f+': свой текст про экран «Домой» вместо общей подсказки');
+  }
+  assert.deepEqual(bad,[],'в местах показа должен быть один общий текст');
+  // три места зовут одну подсказку
+  const pwa=readFileSync(new URL('pwa.js',root),'utf8'), ui=readFileSync(new URL('push-ui-v164.js',root),'utf8');
+  assert.ok(/'ios-install-v164\.js'/.test(pwa)&&/hooks\.run\('ios:guide'/.test(pwa),'полоса установки зовёт общую подсказку');
+  assert.ok(/'ios-install-v164\.js'/.test(ui)&&/kind === 'ios-install'\) guide\(/.test(ui),'настройки уведомлений показывают общую подсказку');
+  assert.ok(/data-kind="guide"/.test(ui)&&/dataset\.kind === 'guide'/.test(ui),'просьба об уведомлениях раскрывает общую подсказку');
+  // сама подсказка: выполняем файл с подставным ядром
+  const src=readFileSync(new URL('ios-install-v164.js',root),'utf8');
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(src),'в подсказке нет своих цветов — только цвет места и токены');
+  const RAW=Symbol('raw'), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const part=v=>v&&v[RAW]?v.value:Array.isArray(v)?v.map(part).join(''):esc(v);
+  const html=(s,...v)=>{let out=s[0];for(let i=0;i<v.length;i++)out+=part(v[i])+s[i+1];return {[RAW]:true,value:out,toString(){return out}}};
+  html.raw=value=>({[RAW]:true,value:String(value??''),toString(){return this.value}});
+  const hooks={}, styles=[];
+  const gimmiCore={html,style:(id,css,layer)=>styles.push({id,css,layer}),hooks:{on:(n,fn)=>{hooks[n]=fn}}};
+  vm.runInNewContext(src,{gimmiCore,navigator:{userAgent:''}});
+  const show=ua=>{const host={innerHTML:''};hooks['ios:guide']({host,ua});return host.innerHTML};
+  const UA=v=>`Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${v} Mobile/15E148 Safari/604.1`;
+  const steps=markup=>[...markup.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m=>m[1]);
+  const text=markup=>markup.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+  const fresh=show(UA('Version/26.0')), old=show(UA('Version/17.4')), other=show(UA('CriOS/140.0.0.0'));
+  for(const [name,markup] of [['Safari 26',fresh],['Safari 17',old],['другой браузер',other]]){
+    const list=steps(markup);
+    assert.equal(list.length,3,name+': ровно три шага');
+    assert.ok(list.every(li=>/<svg[^>]*stroke="currentColor"/.test(li)),name+': у каждого шага значок цветом текста');
+    assert.match(text(markup),/об ответе продавца узнаешь сразу/,name+': сказано, зачем это нужно');
+    assert.match(text(markup),/На экран „Домой“/,name+': есть шаг «На экран „Домой“»');
+    assert.match(text(markup),/открой ГИММИ с иконки на экране «Домой» и включи уведомления/,name+': сказано, что делать после установки');
+  }
+  assert.match(text(steps(fresh)[0]),/^Нажми «•••» рядом с адресом сайта\. Видишь «Поделиться» сразу — начни с него\.$/,'Safari 26: первый шаг — «•••» с подсказкой');
+  assert.match(text(steps(fresh)[1]),/«Поделиться»/,'Safari 26: второй шаг — «Поделиться»');
+  assert.match(text(steps(old)[0]),/^Нажми «Поделиться»/,'Safari 17: первый шаг — «Поделиться»');
+  assert.ok(!/•••/.test(old)&&!/•••/.test(other),'в прежних Safari и других браузерах шага «•••» нет');
+  assert.equal(other,old,'другой браузер — как прежний Safari');
+  assert.ok(styles.length===1&&styles[0].layer==='components'&&!/!important/.test(styles[0].css),'стили — в своём слое, без !important');
+  assert.ok([...styles[0].css.matchAll(/font-size:(\d+)px/g)].every(m=>['13','14','16','18'].includes(m[1])),'размеры шрифта — из шкалы');
+  console.log('PASS установка на iPhone: три шага со значками, для Safari 26 — с «•••», один текст на три места');
+}

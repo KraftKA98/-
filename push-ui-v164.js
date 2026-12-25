@@ -13,7 +13,9 @@
     `.push-topics-v164{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
     .push-topics-v164 .growth-check{margin:6px 0}
     .push-mute-v164{display:flex;flex-wrap:wrap;gap:8px;padding:4px 2px 10px}
-    .push-mute-v164 p{flex:1 0 100%;margin:0}`,
+    .push-mute-v164 p{flex:1 0 100%;margin:0}
+    .push-offer-v72.is-guide{flex-wrap:wrap;max-height:calc(100dvh - var(--dock-h) - 60px);overflow:auto}
+    .push-offer-v72.is-guide>div:last-child{flex-basis:100%}`,
     'components'
   );
 
@@ -88,10 +90,8 @@
   }
 
   const TEXT = {
-    'ios-install': [
-      'Уведомления на iPhone',
-      'Сначала добавь ГИММИ на экран «Домой»: в Safari нажми «Поделиться», затем «На экран „Домой“». Открой ГИММИ с иконки и вернись сюда.'
-    ],
+    /* п. 439: шаги со значками — общая подсказка ios-install-v164.js, здесь только заголовок. */
+    'ios-install': ['Уведомления на iPhone', 'На iPhone уведомления приходят в ГИММИ, добавленный на экран «Домой».'],
     unsupported: ['Уведомления на устройство', 'Этот браузер не поддерживает уведомления сайта. Новые события видны в колокольчике.'],
     denied: ['Уведомления запрещены', 'Разреши уведомления для ГИММИ в настройках устройства, затем открой это окно снова.'],
     off: ['Уведомления на этом устройстве', 'Сообщим о новом предложении продавца и о сообщении, даже когда ГИММИ закрыт.'],
@@ -99,6 +99,12 @@
   };
   const check = (name, on, label) =>
     `<label class="growth-check"><input type="checkbox" data-action-change="push-pref" ${name} ${on === false ? '' : 'checked'}> ${label}</label>`;
+  /* п. 439: как добавить ГИММИ на экран «Домой» на iPhone — общая подсказка, грузится, когда её показывают. */
+  const guide = host =>
+    gimmiCore
+      .lazy('ios-install-v164.js', () => gimmiCore.hooks.count('ios:guide'))
+      .then(() => gimmiCore.hooks.run('ios:guide', { host }))
+      .catch(report);
   /* п. 485: о чём присылать на телефон. Колокольчик на сайте получает всё; деньги, спор и безопасность — всегда. */
   const TOPICS = [
     ['deals', 'Мои желания и сделки'],
@@ -126,6 +132,7 @@
           ? '<button type="button" class="btn ghost" data-action="push-act" data-kind="test">Проверить</button><button type="button" class="mini-link" data-action="push-act" data-kind="disable">Отключить</button>'
           : '';
     row.innerHTML = `<strong>${title}</strong><p class="small muted">${text}</p>${buttons ? `<div class="push-actions-v67">${buttons}</div>` : ''}`;
+    if (kind === 'ios-install') guide(row.appendChild(document.createElement('div')));
     try {
       const p = await prefs();
       if (!row.isConnected || row.querySelector('.growth-check')) return;
@@ -249,6 +256,7 @@
       return false;
     }
   };
+  let offerTimer;
   async function offer() {
     if (!user || document.getElementById('pushOfferV72') || asked()) return;
     const kind = await state().catch(() => 'unsupported');
@@ -264,13 +272,22 @@
         ? '<div><strong>Как сообщить о предложениях?</strong><span>Письмо на почту придёт само. Ещё можем присылать уведомление на это устройство.</span></div><button type="button" class="btn" data-action="push-offer" data-kind="yes">Уведомлять</button>' +
           mail +
           '<button type="button" class="push-offer-close-v72" data-action="push-offer" data-kind="no" aria-label="Не сейчас">×</button>'
-        : '<div><strong>Как сообщить о предложениях?</strong><span>Письмо на почту придёт само. Для уведомлений на iPhone нажми «Поделиться» → «На экран Домой» и открой ГИММИ с экрана «Домой».</span></div>' +
+        : '<div><strong>Как сообщить о предложениях?</strong><span>Письмо на почту придёт само. Уведомления на iPhone — после установки ГИММИ на экран «Домой».</span></div>' +
+          '<button type="button" class="btn" data-action="push-offer" data-kind="guide">Как установить</button>' +
           mail +
           '<button type="button" class="push-offer-close-v72" data-action="push-offer" data-kind="no" aria-label="Понятно">×</button>';
     document.body.append(bar);
-    setTimeout(() => bar.remove(), 20000);
+    offerTimer = setTimeout(() => bar.remove(), 20000);
   }
   gimmiCore.actions.on('push-offer', async button => {
+    if (button.dataset.kind === 'guide') {
+      /* п. 439: шаги раскрываются прямо в полосе; пока человек их читает, полоса сама не уходит. */
+      const bar = button.closest('.push-offer-v72');
+      clearTimeout(offerTimer);
+      bar.classList.add('is-guide');
+      button.remove();
+      return void guide(bar.appendChild(document.createElement('div')));
+    }
     try {
       localStorage.setItem(ASK_KEY, String(Date.now()));
     } catch (e) {
