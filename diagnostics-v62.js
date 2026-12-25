@@ -112,19 +112,39 @@ function diagnosticStatusV157(status) {
         ? 'http-5xx'
         : 'http-4xx';
 }
+/* Новый аудит, п. 587: человек сам выходит на этом устройстве («Выйти», удаление аккаунта). Пока запрос выхода в пути и
+   ещё 5 секунд после него, отказ «сеанс завершён» на запросы, отправленные раньше, ожидаем: вход закрыл он сам. */
+let leavingV164 = 0;
 async function fetchDiagnosticsV62(input, init) {
   const start = performance.now();
   let telemetry = false,
+    rest = false,
+    leave = false,
     target = '';
   try {
     const url = new URL(typeof input === 'string' ? input : input.url, location.href);
     telemetry = url.pathname.endsWith('/rpc/gimi_launch_v62');
+    rest = url.pathname.includes('/rest/v1/');
+    leave = url.pathname.endsWith('/auth/v1/logout');
     target = diagnosticTargetV157(url);
   } catch {
     /* ignore: адрес без разбора — запишем без имени */
   }
+  if (leave) leavingV164 = Infinity;
   try {
     const response = await fetch(input, init);
+    /* Новый аудит, пп. 567, 587: сервер отказал запросу целиком — нужен код второго шага (mfa_required) или сеанс закрыт
+       с другого устройства (session_ended). Сообщаем странице: mfa-v144.js спросит код или откроет вход. */
+    if (rest && response.status === 403)
+      response
+        .clone()
+        .json()
+        .then(
+          body =>
+            (body?.hint === 'mfa_required' || (body?.hint === 'session_ended' && Date.now() - leavingV164 > 5000)) &&
+            document.dispatchEvent(new CustomEvent('gimmi:access', { detail: body.hint })),
+          () => false /* ignore: тело ответа не разобрано — значит, это не отказ проверки входа */
+        );
     if (!telemetry) {
       if (response.status >= 400) recordDiagnosticV62('api_error', diagnosticStatusV157(response.status), target);
       else if (performance.now() - start > 10000) recordDiagnosticV62('slow_api', 'slow', target);
@@ -133,6 +153,8 @@ async function fetchDiagnosticsV62(input, init) {
   } catch (error) {
     if (!telemetry && error?.name !== 'AbortError') recordDiagnosticV62('network_error');
     throw error;
+  } finally {
+    if (leave) leavingV164 = Date.now();
   }
 }
 /* ГИММИ 158 (AUDIT-080): место ошибки — имя файла сборки своего сайта без пути и номер строки (это код, не данные человека).

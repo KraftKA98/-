@@ -23,7 +23,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const screens = [['Главная', () => navigate('home')], ['Каталог', () => navigate('catalog')], ['Мои дела', () => navigate('activity')], ['Чаты', () => navigate('inbox')], ['Профиль', () => navigate('profile')],
         ['Уведомления', () => openNotificationsV36()], ['Продавцам', () => { closeModal(); navigate('home'); document.querySelector('[data-on-click*="openSellerLanding"], [data-seller-entry]')?.click(); }],
         ['Желание со сделкой', id => { closeModal(); showRequest(id); }, rid], ['Страница продавца', id => { closeModal(); showSeller(id); }, s1.id],
-        ['Восстановление пароля', () => { closeModal(); openPasswordRecoveryV29(); }]];
+        ['Восстановление пароля', () => { closeModal(); return securityV164('recover'); }], // окно — в security-v164.js (по требованию)
+        ['Безопасность', () => { closeModal(); return securityV164('open'); }], ['Сменить пароль', () => { closeModal(); return securityV164('password'); }], ['Выйти', () => { closeModal(); return securityV164('exit'); }]];
       for (const [name, go, arg] of screens) {
         await p.evaluate(go, arg).catch(() => {});
         await p.waitForFunction(() => !document.querySelector('#modal .loader'), null, { timeout: 5000 }).catch(() => null);
