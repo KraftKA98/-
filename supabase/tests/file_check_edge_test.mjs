@@ -56,9 +56,10 @@ await new Promise(resolve => mock.listen(MOCK, '127.0.0.1', resolve));
 
 /* ---------- Функция в Deno ---------- */
 const deno = spawn('npx', ['-y', 'deno@2.9.6', 'run', '--quiet', '--allow-net=127.0.0.1', '--allow-env', '--config', path('../../scripts/ci/deno-check-v164.config.json'), path('../functions/gimi-image-check-v116/index.ts')],
-  { env: { ...process.env, NO_COLOR: '1', SUPABASE_URL: `http://127.0.0.1:${MOCK}`, SUPABASE_SERVICE_ROLE_KEY: 'service-key', DENO_SERVE_ADDRESS: `tcp:127.0.0.1:${FN}` }, stdio: ['ignore', 'pipe', 'pipe'] });
+  { env: { ...process.env, NO_COLOR: '1', SUPABASE_URL: `http://127.0.0.1:${MOCK}`, SUPABASE_SERVICE_ROLE_KEY: 'service-key', DENO_SERVE_ADDRESS: `tcp:127.0.0.1:${FN}` }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 let denoOut = ''; deno.stdout.on('data', c => { denoOut += c; }); deno.stderr.on('data', c => { denoOut += c; });
-const stop = code => { deno.kill('SIGTERM'); mock.close(); process.exit(code); };
+/* npx запускает Deno дочерним процессом: останавливаем всю группу, иначе Deno остаётся работать после теста */
+const stop = code => { try { process.kill(-deno.pid, 'SIGTERM'); } catch { deno.kill('SIGTERM'); } mock.close(); process.exit(code); };
 const call = async (bucket, name, token = 'token-me') => {
   const r = await fetch(`http://127.0.0.1:${FN}/`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ bucket, path: name }) });
   return { status: r.status, body: await r.json().catch(() => null) };
