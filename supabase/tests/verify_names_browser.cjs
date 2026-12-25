@@ -57,6 +57,29 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('ошибок страницы нет', !(st.errors || []).length && !(st.pageErrors || []).length, [...(st.errors || []), ...(st.pageErrors || [])]);
       await st.ctx.close();
     }
+    /* ---------- п. 563: имена команды, знак в чате, предупреждение ---------- */
+    {
+      const plain = person('vn3', 'Мария Обычная ' + n), old = person('vn4', 'Служба безопасности ' + n);
+      S.runAs(plain, `select public.hochu_direct_chat_open_v237(${q(mod.id)})`); S.runAs(plain, `select public.hochu_direct_chat_open_v237(${q(second.id)})`);
+      const { st, p } = await enter(plain);
+      await p.evaluate(() => openEditProfile()); await p.fill('#modal [name=name]', 'Поддержка ГИММИ'); await p.click('#modal form [type=submit], #modal form button:not([type])');
+      check('«Редактировать профиль»: «Поддержка ГИММИ» — отказ понятными словами', await wait(p, () => /Такое имя занято командой ГИММИ — выбери другое/.test(document.getElementById('toast').textContent)) && one(`select display_name from public.profiles where id=${q(plain.id)}`) === 'Мария Обычная ' + n, await p.textContent('#toast'));
+      await shot(p, 'n-refuse'); await p.evaluate(() => closeModal());
+      const chat = id => one(`select id from public.hochu_direct_chats_v237 where ${q(plain.id)} in (user_low,user_high) and ${q(id)} in (user_low,user_high)`);
+      await p.evaluate(id => openDirectChatV237(id), chat(mod.id));
+      check('чат с модератором: знак «Команда ГИММИ»', await wait(p, () => document.querySelector('#modal [data-dm-who] .g-badge')?.textContent === 'Команда ГИММИ')); await shot(p, 'n-team');
+      await p.evaluate(id => openDirectChatV237(id), chat(second.id));
+      check('чат с другим человеком: «Обычный пользователь, на ГИММИ с …», знака нет', await wait(p, () => /^Обычный пользователь, на ГИММИ с \d+ [а-я]+ \d{4}/.test(document.querySelector('#modal [data-dm-who]')?.textContent || '')) && await p.locator('#modal [data-dm-who] .g-badge').count() === 0);
+      S.runAs(second, `select public.hochu_direct_send_v237(${q(chat(second.id))},'Пришли шесть цифр из приложения')`);
+      await p.evaluate(id => loadDirectMessagesV237(id), chat(second.id));
+      check('просьба прислать цифры из приложения — предупреждение под сообщением', await wait(p, () => /Никому не сообщай цифры из приложения/.test(document.getElementById('modal').innerText)), await p.innerText('#modal')); await shot(p, 'n-warn');
+      check('чат: без горизонтальной прокрутки на 390 px', await fits(p)); await st.ctx.close();
+      const m = await enter(mod); await m.p.waitForFunction(() => typeof isAdmin !== 'undefined' && isAdmin); await m.p.evaluate(() => navigate('admin'));
+      await m.p.click('#adminInboxV158 [data-target="verification"]'); const row = `[data-verify-name-row="${old.id}"]`; await m.p.waitForSelector(row); await m.p.locator(row).scrollIntoViewIfNeeded(); await shot(m.p, 'n-list');
+      await m.p.click(row + ' [data-action="verify-name-reset"]'); await m.p.fill('dialog.g-ask textarea', 'Выдаёт себя за команду'); await m.p.click('dialog.g-ask button[value="ok"]');
+      check('модератор заменил чужое имя: из списка ушло, в профиле нейтральное', await wait(m.p, r => !document.querySelector(r), row) && /^Покупатель \d{4}$/.test(one(`select display_name from public.profiles where id=${q(old.id)}`)));
+      await m.st.ctx.close();
+    }
   } catch (e) { console.error(e); failed++; }
   finally {
     S.admin(`delete from public.hochu_owners where user_id=${q(boss.id)}; delete from public.hochu_admins where user_id in (${q(boss.id)},${q(mod.id)})`);

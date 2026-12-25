@@ -175,6 +175,64 @@ console.log('4. Повтор реквизитов и своя заявка (п. 
   }
 }
 
+console.log('5. Имена команды (п. 563)');
+const nameOf = id => admin(`select display_name from public.profiles where id = ${q(id)}`);
+const rename = (who, to) => run(who, `update public.profiles set display_name = ${q(to)} where id = ${q(who)}`);
+{
+  const TEAM = /^Такое имя занято командой ГИММИ — выбери другое\. Если это название твоей компании, напиши в поддержку$/;
+  const bad = ['Поддержка ГИММИ', 'поддержка', 'Техподдержка', 'ГИММИ', 'Гимми', 'GIMMI', 'Gimmi Support', 'Команда ГИММИ', 'Администратор', 'Админ', 'администрация сайта', 'Admin', 'Administrator', 'Модератор', 'Moderator Anna',
+    'Служба безопасности', 'служба  безопасности ГИММИ', 'Официальный магазин', 'Проверенный продавец', 'Проверенная компания', 'Verified seller', 'Official shop', 'Верифицирован',
+    'Пoддepжкa', 'Aдминиcтpaтop', 'Mодeратор', 'ГИMMИ', 'гиммi', 'П о д д е р ж к а', 'П.о.д.д.е.р.ж.к.а', 'Г-И-М-М-И', 'Поддержжка', 'Поддерж\u0301ка', 'ＡＤＭＩＮ', '𝐀𝐝𝐦𝐢𝐧', 'Αдмин', 'Адm1н', 'ООО «Поддержка плюс»', 'Служба_безопасности'];
+  const good = ['Анна', 'Анна-Мария О\u2019Нил', 'José', 'Йозеф Ёлкин', 'ИП Иванов И. И.', 'ООО «Ромашка»', 'Мебель Урала', 'Подержанные авто', 'Бадминтон клуб', 'Другим миром', 'Джимми', 'Jimmy', 'Магимикс сервис', 'Модерн', 'Moderato', 'Гимназия № 1',
+    'Гимнаст Гим', 'Адмирал', 'Служба доставки цветов', 'Безопасные окна', 'Официант Пётр', 'Дом проверенных рецептов', 'Sport Support'.replace(' Support', 'ivo'), 'Командор', 'Семья \u{1F468}\u200D\u{1F469}\u200D\u{1F467}', 'Роза \u2764\uFE0F', 'Покупатель 4821', 'Дмитрий 96', '7 цветов', 'Свет&Тень', 'Gimmick studio', 'Василий Б.', 'Олександр Їжак'];
+  const said = list => admin(list.map(x => `select coalesce(gimmi_moderation.name_problem(${q(x)}), '-')`).join('; ')).split('\n');
+  const b = said(bad), g = said(good);
+  check(`имена команды отклоняются (${bad.length})`, b.every(x => x === 'team'), bad.filter((_, i) => b[i] !== 'team'));
+  check(`обычные имена и названия магазинов проходят (${good.length})`, g.every(x => x === '-'), good.map((x, i) => [x, g[i]]).filter(x => x[1] !== '-'));
+  check('галочки и невидимые знаки — свой ответ', said(['✓ Анна', 'Анна ✅', 'Анна ☑', 'Анна\u200B', 'Ан\u00ADна', '\u202EаннА', 'Анна\u3164']).join() === 'tick,tick,tick,hidden,hidden,hidden,hidden', said(['✓ Анна', 'Анна ✅', 'Анна ☑', 'Анна\u200B', 'Ан\u00ADна', '\u202EаннА', 'Анна\u3164']));
+  const U = mkUser('named'); force(`update public.profiles set display_name = 'Анна Обычная' where id = ${q(U)}`);
+  check('профиль: «Поддержка ГИММИ» — отказ точным текстом, имя прежнее', refused(rename(U, 'Поддержка ГИММИ'), TEAM) && nameOf(U) === 'Анна Обычная', rename(U, 'Поддержка ГИММИ'));
+  check('профиль: галочка — отказ с объяснением', refused(rename(U, '✓ Анна'), /^Галочку в имени поставить нельзя: её заменяет проверка продавца на ГИММИ$/) && nameOf(U) === 'Анна Обычная');
+  check('профиль: обычное имя сохраняется', rename(U, 'Анна Весёлая').ok && nameOf(U) === 'Анна Весёлая');
+  force(`update public.profiles set display_name = 'Администратор' where id = ${q(U)}`);
+  check('имя задано раньше правила — остальной профиль сохраняется', run(U, `update public.profiles set display_name = 'Администратор', city = 'Пермь' where id = ${q(U)}`).ok && admin(`select city from public.profiles where id = ${q(U)}`) === 'Пермь');
+  /* Новый профиль: вход не ломается, имя нейтральное. */
+  const N = mkUser('fresh'); force(`delete from public.profiles where id = ${q(N)}`);
+  check('новый профиль с именем команды создаётся с нейтральным именем', run(N, `insert into public.profiles (id, display_name) values (${q(N)}, 'admin')`).ok && /^Покупатель \d{4}$/.test(nameOf(N)), nameOf(N));
+  const N2 = mkUser('fresh2'); force(`delete from public.profiles where id = ${q(N2)}`);
+  admin(`begin; select set_config('request.jwt.claims', '{"role":"service_role"}', true); insert into public.profiles (id, display_name) values (${q(N2)}, 'Поддержка'); commit;`);
+  check('вход через соцсеть — то же правило', /^Покупатель \d{4}$/.test(nameOf(N2)), nameOf(N2));
+  /* Обращение: модератор смотрит список, разрешает название компании, заменяет чужое. */
+  const names = (who, action, data) => run(who, `select public.gimmi_names(${q(action)}, ${q(JSON.stringify(data || {}))}::jsonb)`);
+  const listed = () => JSON.parse(names(M, 'list').out).map(x => x.user_id);
+  check('список уже заданных имён — только модератору', listed().includes(U) && !listed().includes(N) && refused(names(X, 'list'), /^Доступ запрещён$/));
+  check('разрешить имя может только модератор и только с пояснением', refused(names(U, 'allow', { user_id: U, name: 'Поддержка плюс', note: 'это название моей компании' }), /^Доступ запрещён$/)
+    && refused(names(M, 'allow', { user_id: U, name: 'Поддержка плюс', note: 'да' }), /^Поясни решение: 12–500 символов$/) && admin(`select count(*) from gimmi_moderation.names_allowed where user_id = ${q(U)}`) === '0');
+  check('имя с галочкой разрешить нельзя', refused(names(M, 'allow', { user_id: U, name: '✓ Поддержка плюс', note: 'название по реестру ФНС' }), /^Имя с галочкой или невидимыми знаками разрешить нельзя$/));
+  check('после обращения имя сохраняется — у этого человека и только это', names(M, 'allow', { user_id: U, name: 'ООО «Поддержка плюс»', note: 'Название по реестру ФНС, обращение 12' }).ok && rename(U, 'ООО «Поддержка плюс»').ok && refused(rename(U, 'Поддержка ГИММИ'), TEAM) && refused(rename(X, 'ООО «Поддержка плюс»'), TEAM) && !listed().includes(U));
+  check('человеку пришло уведомление, решение — в журнале', told(U, 'Имя «ООО «Поддержка плюс»» разрешено') === 1 && admin(`select admin_id from public.hochu_admin_audit_v16 where action = 'name_allow' and target_id = ${q(U)}`) === M);
+  const V = mkUser('oldname'); force(`update public.profiles set display_name = 'Служба безопасности' where id = ${q(V)}`);
+  const reset = names(M, 'reset', { user_id: V, note: 'Выдаёт себя за команду' });
+  check('чужое имя заменяется на нейтральное, человек знает почему', reset.ok && /^Покупатель \d{4}$/.test(nameOf(V)) && told(V, 'Имя в профиле изменено') === 1, reset);
+  check('обычное имя модератор заменить не может', refused(names(M, 'reset', { user_id: X, note: 'Просто так, для проверки' }), /^С этим именем всё в порядке/));
+  /* Знак команды и «на ГИММИ с …». */
+  const inboxOf = who => JSON.parse(run(who, 'select coalesce(jsonb_agg(to_jsonb(i)), \'[]\') from public.hochu_direct_inbox_v237() i').out);
+  const plain = mkUser('plain');
+  for (const other of [M, plain]) run(X, `select public.hochu_direct_chat_open_v237(${q(other)})`);
+  const rows = inboxOf(X), withM = rows.find(r => r.other_user_id === M), withA = rows.find(r => r.other_user_id === plain);
+  check('личный чат: у модератора — знак команды, у обычного человека — нет, дата есть у обоих', withM?.other_team === true && withA?.other_team === false && !!withA.other_since && !!withM.other_since, rows);
+  force(`insert into public.hochu_suspensions (user_id, reason) values (${q(M)}, 'посев: ограничен')`);
+  check('ограниченный модератор — без знака команды', inboxOf(X).find(r => r.other_user_id === M).other_team === false);
+  admin(`delete from public.hochu_suspensions where user_id = ${q(M)}`);
+  /* Правила чата. */
+  const scan = list => admin(list.map(x => `select coalesce((select string_agg(h.code, ',' order by h.code) from gimmi_v151_safety.scan(${q(x)}, 'chat') h where h.code in ('chat_app_code', 'chat_forward_mail', 'chat_sms_code')), '-')`).join('; ')).split('\n');
+  const ask = ['Пришли шесть цифр из приложения', 'продиктуй 6 цифр, которые видишь', 'Назовите цифры из приложения Яндекс', 'скажи код на экране телефона', 'Нужен код из приложения', 'пришлите шестизначный код', 'Перешли письмо от сайта', 'перешлите мне, пожалуйста, письмо', 'скопируй ссылку из письма', 'Пришли письмо от банка'];
+  const calm = ['Скинь последние 4 цифры трек-номера', 'Код ошибки на экране E21', 'Перешли письмо с чеком, пожалуйста', 'Пришли фото экрана', 'Номер заказа в приложении СДЭК', 'Отправлю письмом Почты России', 'Экран 6 дюймов, цифры на клавиатуре стёрты', 'В приложении магазина дешевле'];
+  const s1 = scan(ask), s2 = scan(calm);
+  check('просьба прислать цифры из приложения или переслать письмо — предупреждение', s1.every(x => x !== '-'), ask.filter((_, i) => s1[i] === '-'));
+  check('обычные фразы предупреждения не вызывают', s2.every(x => x === '-'), calm.map((x, i) => [x, s2[i]]).filter(x => x[1] !== '-'));
+}
+
 admin(`delete from public.hochu_owners where user_id = ${q(BOSS)}; delete from public.hochu_admins where user_id in (${q(M)}, ${q(M2)}, ${q(BOSS)})`);
 console.log(`moderation_rules: пройдено ${passed}, не пройдено ${failed}`);
 process.exit(failed ? 1 : 0);
