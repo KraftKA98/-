@@ -40,7 +40,11 @@
   /* Прежние окна настроек открываются теми же функциями своих модулей. */
   const OPEN = {
     profile: () => openEditProfile(), contact: () => openCommunicationV40(), social: () => openSocialSettings(), blocked: () => openBlockedUsers(),
-    notices: () => { void openNotificationsV36(); const box = document.querySelector('#modal .notice-settings-v158'); if (box) box.open = true; }, 'phone-check': () => openPhoneVerification(), unsent: button => cleanUnsentFilesV30(button),
+    notices: () => { // окно колокольчика с раскрытым блоком настроек (блок появляется, когда окно готово)
+      const until = Date.now() + 8000;
+      gimmiCore.hooks.once('notices:settings', ({ row }) => { const box = row?.closest('details'); if (box && Date.now() < until) box.open = true; });
+      void openNotificationsV36();
+    }, 'phone-check': () => openPhoneVerification(), unsent: button => cleanUnsentFilesV30(button),
     check: () => openConnectionCheckV62(), status: () => openLaunchStatusV62(), exit: () => signOut('ask')
   };
   const GO = name => `data-action="set-go" data-go="${name}"`;
