@@ -43,6 +43,8 @@ function archiveOfferV34(o) {
   const r = requests.find(r => r.id === o.request_id),
     d = deals.find(d => d.request_id === o.request_id);
   if (d) return d.offer_id !== o.id || ['completed', 'cancelled'].includes(d.status);
+  // Новый аудит, п. 588: желание на паузе (автор пока не может отвечать) — предложение остаётся «в работе».
+  if (r && window.gimiStatesV121?.paused().includes(r.id)) return false;
   return r ? archiveWishV34(r) : false;
 }
 function moreMenuV34(label, body) {
@@ -262,3 +264,8 @@ function restoreCardsV34(host, state) {
     }
   }
 }
+// Новый аудит, п. 588: пришли статусы паузы — «Мои дела» → «Предложения» раскладываются заново
+// (предложение на желание, автор которого пока не может отвечать, остаётся «в работе», а не уходит в архив).
+document.addEventListener('gimmi:states', () => {
+  if (mode === 'activity' && activityMode === 'offers' && user) renderActivity();
+});

@@ -82,8 +82,13 @@ const p2 = wish(b2, 'Пылесос для дома', '', { cat: CAT5, budget: 2
 const p3 = wish(b3, 'Хороший пылесос', '', { cat: CAT5, budget: 29000 });
 check('разные названия без связи — не объединяются', count('gimmi_v151_stars.stars', `category = ${q(CAT5)}`) === 0);
 admin(`insert into gimi_same_private.links (request_id, source_request_id, buyer_id) values (${q(p2)}, ${q(p1)}, ${q(b2)}), (${q(p3)}, ${q(p1)}, ${q(b3)})`);
+// Новый аудит, п. 551: связь добавлена уже после публикации — такие изменения подхватывает полная сверка раздела.
+// Она идёт ночью (здесь — принудительно); дневной проход задачи новый круг по разделу не начинает.
 admin(`select gimmi_v151_stars.tick()`);
-check('связь «Хочу то же» с одной карточкой — объединяет (задача диспетчера)', count('gimmi_v151_stars.stars', `category = ${q(CAT5)}`) === 1);
+const dayTick = count('gimmi_v151_stars.stars', `category = ${q(CAT5)}`);
+const isNight = admin(`select gimmi_v151_stars.night()`) === 't';
+admin(`select gimmi_v151_stars.sweep(interval '60 seconds', true)`);
+check('связь «Хочу то же» с одной карточкой — объединяет (полная сверка раздела)', count('gimmi_v151_stars.stars', `category = ${q(CAT5)}`) === 1 && (isNight || dayTick === 0), dayTick);
 
 console.log('\n— Видимость: созвездие не попадает в публичные списки «Толпой»');
 const feed = run(stranger, `select public.hochu_crowd_v43('feed', '{}'::jsonb)`);
@@ -131,7 +136,12 @@ check('цена ступени выше предыдущей — отказ', !!
 check('ступень дороже цены при одном покупателе — отказ', !!st(s1, 'offer', { id: star, base_price: 70000, tiers: [{ min: 3, price: 80000 }] }).error);
 check('порог 1 — отказ (ступени от 2 участников)', !!st(s1, 'offer', { id: star, base_price: 90000, tiers: [{ min: 1, price: 80000 }] }).error);
 check('участник не может сделать предложение', /желание/.test(st(b1, 'offer', { id: star, base_price: 90000, tiers: [{ min: 3, price: 80000 }] }).error || ''));
+// Новый аудит, п. 591: участник b3 занёс продавца в чёрный список — уведомлений о его групповом предложении не получает.
+admin(`insert into hochu_workspace_private.blocks (owner_id, other_id) values (${q(b3)}, ${q(s1)})`);
+const before3 = notes(b3, '👥 ТОЛПОЙ · Новая доступная цена');
 const of = st(s1, 'offer', { id: star, base_price: 90000, tiers: [{ min: 3, price: 80000 }, { min: 5, price: 76000 }], max_buyers: 10, stock: 10, days: 7, details: 'Официальная гарантия' });
+check('п. 591: участнику, заблокировавшему продавца, уведомления о его групповом предложении не приходят', !of.error && notes(b3, '✨ Вместе дешевле · Групповое предложение') === 0 && notes(b3, '👥 ТОЛПОЙ · Новая доступная цена') === before3, [notes(b3, '✨ Вместе дешевле · Групповое предложение'), notes(b3, '👥%')]);
+admin(`delete from hochu_workspace_private.blocks where owner_id = ${q(b3)}`);
 check('предложение создано: две ступени = две заявки «Толпой»', !of.error && count('public.hochu_crowd_bids_v200', `campaign_id = ${q(camp)} and seller_id = ${q(s1)}`) === 2, of);
 check('сработало прежнее уведомление «Новая доступная цена» (один раз)', notes(b1, '👥 ТОЛПОЙ · Новая доступная цена') === before + 1, notes(b1, '👥%'));
 check('уведомление о групповом предложении — участникам и кандидатам', notes(b2, '✨ Вместе дешевле · Групповое предложение') === 1 && notes(fresh, '✨ Вместе дешевле · Групповое предложение') === 1);
