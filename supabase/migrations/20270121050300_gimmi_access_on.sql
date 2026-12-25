@@ -49,32 +49,3 @@ begin
   end;
 end $do$;
 notify pgrst, 'reload config';
---   update gimmi_v156_private.flags set enabled = false where key = 'auth_gate';
--- Быстрый выключатель без SQL: CONTROL → «Переключатели» → auth_gate (проверка остаётся подключённой, но всех пропускает).
-do $do$
-begin
-  if pg_catalog.to_regprocedure('gimmi_access.pre_request()') is null then
-    raise exception 'Нет функции gimmi_access.pre_request(): сначала примени 20270121050100_gimmi_access.sql';
-  end if;
-  if not has_function_privilege('anon', 'gimmi_access.pre_request()', 'execute')
-     or not has_function_privilege('authenticated', 'gimmi_access.pre_request()', 'execute')
-     or not has_function_privilege('service_role', 'gimmi_access.pre_request()', 'execute')
-     or not has_schema_privilege('anon', 'gimmi_access', 'usage') then
-    raise exception 'У ролей API нет права вызвать gimmi_access.pre_request(): включать нельзя — гость получил бы отказ на любой запрос';
-  end if;
-end $do$;
-
-update gimmi_v156_private.flags set enabled = true, updated_at = now() where key = 'auth_gate';
-insert into gimmi_v156_private.flag_log (key, enabled, note) values ('auth_gate', true, 'миграция 20270121050300: проверка каждого запроса включена');
-
--- Настройка — на роль в этой базе (PostgREST читает и такие настройки, они важнее общих для роли). Если база не даёт
--- задать её на уровне базы — на роль целиком, как в документации Supabase.
-do $do$
-begin
-  execute pg_catalog.format('alter role authenticator in database %I set pgrst.db_pre_request = %L',
-    pg_catalog.current_database(), 'gimmi_access.pre_request');
-exception when others then
-  raise notice 'gimmi_access: настройка на уровне базы не принята (%), задаём на роль', sqlerrm;
-  alter role authenticator set pgrst.db_pre_request = 'gimmi_access.pre_request';
-end $do$;
-notify pgrst, 'reload config';
