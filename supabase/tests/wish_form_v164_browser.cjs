@@ -193,6 +193,56 @@ const closeForm = page => page.evaluate(() => closeModal()).then(() => page.wait
       check('ошибок страницы нет (черновики)', !st.pageErrors.length, st.pageErrors);
       await st.ctx.close();
     }
+
+    console.log('п. 465. Выбрал шесть фото — добавлено пять');
+    {
+      const st = await S.openBrowser(browser, { origin: ORIGIN });
+      const page = await st.open('');
+      const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+      const pic = name => ({ name, mimeType: 'image/png', buffer: PNG });
+      const INPUT = FORM + ' input[data-request-photos]';
+      const box = () => page.evaluate(() => {
+        const s = document.querySelector('#modal form .photo-ask-v81'), note = s.querySelector('#requestPhotoNote'), label = s.querySelector('label.request-photo-add'), shown = el => !!el && el.getClientRects().length > 0;
+        return { photos: requestEditorState.files.map(x => x.file.name), title: s.firstChild.textContent, note: note.hidden ? '' : note.textContent, hints: [...s.querySelectorAll(':scope > p')].filter(shown).length, add: shown(label), inLabel: label.contains(note) || /Не добавлен|не больше/i.test(label.textContent),
+          cover: [...s.querySelectorAll('.ordered-photo-v54')].map(x => x.querySelector('.photo-order-v54 span')?.textContent || ''), cross: [...s.querySelectorAll('.request-photo-remove')].map(x => Math.round(x.getBoundingClientRect().width)), toast: document.getElementById('toast')?.textContent || '' };
+      });
+      const add = async files => { await page.setInputFiles(INPUT, files); await S.settle(page, 1500); return box(); };
+      await page.evaluate(() => openRequest({ title: 'Диван угловой' }));
+      await page.waitForSelector(INPUT, { state: 'attached' });
+      await S.settle(page, 1500);
+      let b = await box();
+      check('до первого снимка: подсказки на месте, счётчика нет', b.hints === 2 && b.title === 'Фото-пример желания' && b.add && !b.note, b);
+
+      b = await add([1, 2, 3, 4, 5, 6].map(i => pic(`фото-${i}.png`)));
+      check('шесть фото: добавлены первые пять', b.photos.length === 5 && b.photos.join() === [1, 2, 3, 4, 5].map(i => `фото-${i}.png`).join(), b.photos);
+      check('шестое названо с причиной — под снимками, а не внутри кнопки', b.note === 'Добавили 5. Не добавлены: «фото-6.png» — не вошло: больше 5 фото нельзя' && !b.inLabel && /Добавили 5 из 6/.test(b.toast), b);
+      check('счётчик «5 из 5», кнопки «Добавить» больше нет, длинные подсказки убраны', b.title === 'Фото-пример желания · 5 из 5' && !b.add && b.hints === 0, b);
+      check('у первого снимка подпись «Обложка», у остальных её нет', b.cover.length === 5 && b.cover[0] === 'Обложка' && b.cover.slice(1).every(x => !x), b.cover);
+      check('крестик крупный — 40 пикселей', b.cross.length === 5 && b.cross.every(w => w >= 40), b.cross);
+      check('полоса снимков помещается по ширине', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#modal form .photo-ask-v81 *')].every(e => e.getBoundingClientRect().right <= innerWidth + 1)));
+
+      for (let i = 0; i < 5; i++) await page.click(FORM + ' .request-photo-remove >> nth=0');
+      await S.settle(page, 1000);
+      b = await box();
+      check('все снимки убраны: подсказки и кнопка вернулись, счётчика нет', b.photos.length === 0 && b.hints === 2 && b.add && b.title === 'Фото-пример желания', b);
+
+      b = await add([pic('а.png'), { name: 'договор.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }, pic('б.png'), pic('в.png')]);
+      check('три фото и PDF: три добавлены, PDF назван с причиной', b.photos.join() === 'а.png,б.png,в.png' && b.note === 'Добавили 3. Не добавлены: «договор.pdf» — Поддерживаются JPEG, PNG и WebP' && b.title.endsWith('· 3 из 5') && b.add, b);
+      b = await add([pic('г.png'), pic('д.png'), pic('е.png'), pic('ж.png')]);
+      check('ещё четыре к трём: вошли два, два названы', b.photos.join() === 'а.png,б.png,в.png,г.png,д.png' && b.note === 'Добавили 2. Не добавлены: «е.png» — не вошло: больше 5 фото нельзя; «ж.png» — не вошло: больше 5 фото нельзя' && b.title.endsWith('· 5 из 5') && !b.add, b);
+      await page.click(FORM + ' .request-photo-remove >> nth=4');
+      b = await add([{ name: 'пустой.png', mimeType: 'image/png', buffer: Buffer.alloc(0) }, pic('з.png')]);
+      check('пустой файл пропущен с названием, хороший рядом с ним добавлен', b.photos.join() === 'а.png,б.png,в.png,г.png,з.png' && b.note === 'Добавили 1. Не добавлены: «пустой.png» — пустой файл', b);
+      await page.click(FORM + ' .request-photo-remove >> nth=4');
+      b = await add([pic('и.png')]);
+      check('всё добавлено — замечание убрано', b.photos.length === 5 && !b.note, b);
+      await page.click(FORM + ' .ordered-photo-v54 >> nth=2 >> text=На обложку');
+      await S.settle(page, 800);
+      b = await box();
+      check('обложкой можно сделать другой снимок', b.photos[0] === 'в.png' && b.cover[0] === 'Обложка', b.photos);
+      check('ошибок страницы нет (фото)', !st.pageErrors.length, st.pageErrors);
+      await st.ctx.close();
+    }
   } catch (error) {
     failed++; console.log('FAIL  сценарий прерван — ' + (error.stack || error).toString().slice(0, 900));
   } finally {
