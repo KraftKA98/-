@@ -54,9 +54,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('статус «почему» и действия не перекрываются, есть карточка с «Моё предложение»', m.every(x => !x.overlap) && m.some(x => x.mine), m);
       check('название не длиннее двух строк, длинное — с многоточием', m.every(x => x.lines <= 2) && m.some(x => x.clamp), m);
       const acts = await p.evaluate(() => { const c = [...document.querySelectorAll('#catalogRequests > .wcard-v152')].find(x => x.querySelector('.wmi-same-v159'));
-        return c && { sameShown: !!c.querySelector('.wacts-v152 .same-v152')?.getClientRects().length, inMenu: c.querySelectorAll('.wmenu-v152 [data-same-v108]').length, heart: c.querySelector('.price-tools153 .wfav-v152')?.offsetHeight /* по вёрстке: анимация появления ненадолго сжимает карточку */,
+        return c && { sameShown: !!c.querySelector('.wacts-v152 .same-v152')?.getClientRects().length, inMenu: c.querySelectorAll('.wmenu-v152 [data-same-v108]').length, heart: !!c.querySelector('.price-tools153 .wfav-v152')?.offsetHeight === favorites.has(c.dataset.wishId) /* новый аудит, п. 426: на телефоне сердечко на фото — только у отслеживаемых, действие есть в «⋯» и в сдвиге строки */, follow: /Следить|Не следить/.test(c.querySelector('.wmenu-v152 [data-follow-v164]')?.textContent || ''),
           share: !!c.querySelector('.price-tools153 button:not(.wfav-v152)')?.getClientRects().length, menuShare: /Поделиться/.test(c.querySelector('.wmenu-v152')?.textContent || '') }; });
-      check('«Хочу то же» и «Поделиться» — в «⋯», в строке одно главное действие', acts && !acts.sameShown && acts.inMenu === 1 && !acts.share && acts.menuShare && acts.heart >= 44, acts);
+      check('«Хочу то же» и «Поделиться» — в «⋯», в строке одно главное действие', acts && !acts.sameShown && acts.inMenu === 1 && !acts.share && acts.menuShare && acts.heart && acts.follow, acts);
       // Значки: у одной категории — один и тот же на всех карточках и местах
       await p.evaluate(() => navigate('home'));
       await p.waitForFunction(() => document.querySelectorAll('.g-wish--tile .wish-avatar svg').length > 0, null, { timeout: 10000 }).catch(() => {});

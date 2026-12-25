@@ -49,6 +49,7 @@
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     check: '<path d="M5 12l5 5 9-10"/>',
     dots: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+    heart: '<path d="M12 20s-7-4.4-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4C19 15.6 12 20 12 20z"/>',
     share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'
   };
   const ic = (name, cls = 'ic-v152') =>
@@ -261,7 +262,9 @@
     );
     /* 164.3.14 (п. 039): у гостя меню «⋯» нет — «Хочу то же» и «Поделиться» есть в окне желания. */
     if (!signedIn()) return `<div class="wacts-v152">${first}${same}</div>`;
-    return `<div class="wacts-v152">${first}${same}${more([sameItem, later, share, hide].filter(Boolean))}</div>`;
+    /* новый аудит, п. 426: «Слежу» и «Скрыть» открывает и сдвиг строки влево, но оба действия остаются здесь — жест сам по себе не виден */
+    const follow = item('heart', typeof favorites !== 'undefined' && favorites.has?.(r.id) ? 'Не следить' : 'Следить', `toggleFavoriteFromFeed('${id}')`, ' data-follow-v164');
+    return `<div class="wacts-v152">${first}${same}${more([follow, sameItem, later, share, hide].filter(Boolean))}</div>`;
   }
   const actsOf = actions;
   /* Сердечко «В избранное» — в углу фото, как в каталогах магазинов. */
@@ -902,6 +905,179 @@
       primeSideV159();
     },
     { order: 310, module: 'catalog-feed-v152' }
+  );
+
+  /* ---------- Новый аудит, п. 426: сдвиг строки влево открывает «Слежу» и «Скрыть» ----------
+     Только касание, только вошедшему (гостю «Скрыть» недоступно), только строка каталога. Вертикальную прокрутку ведёт сам браузер
+     (touch-action: pan-y) и забирает жест себе — тогда строка не трогается. Вправо жест не занят, касание у края экрана не берём:
+     там системные «назад» и «вперёд». Кнопки — одна общая панель под сдвинутой строкой, в разметку карточки ничего не добавляется.
+     Оба действия есть и в «⋯»; при «меньше движения» строка встаёт на место без пружины, а подсказка — текстом. */
+  const SW = { wide: 164, card: null, id: '', x: 0, open: false, drag: null, panel: null, endAt: 0, hinted: false, timer: 0 };
+  const stillV164 = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motionV64 === 'off';
+  const springV164 = () => (stillV164() ? 'none' : '.38s cubic-bezier(.2,1.4,.4,1)');
+  gimmiCore.style(
+    'catalog-swipe-v164',
+    '#catalogRequests>.g-wish--row{touch-action:pan-y pinch-zoom}' +
+      '.wswipe-v164{position:fixed;z-index:1;display:flex;justify-content:flex-end;gap:8px;overflow:hidden;box-sizing:border-box}' +
+      '.wswipe-v164>button{flex:0 0 74px;display:grid;place-content:center;justify-items:center;gap:6px;padding:0;border:0;border-radius:var(--g-radius-md,14px);background:var(--g-mist);color:var(--g-green);font:inherit;font-size:14px;font-weight:600;cursor:pointer}' +
+      '.wswipe-v164>button:first-child{background:var(--g-pine);color:var(--g-surface)}' +
+      '.wswipe-v164>button[aria-pressed=true] svg{fill:currentColor}' +
+      '.wswipe-v164>button:focus-visible{outline:3px solid var(--g-green);outline-offset:-3px}' +
+      '.wswipe-v164 svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+      '@media (pointer:coarse){#catalog.swipe-v164 #catalogRequests>.g-wish--row .wfav-v152:not(.is-saved){display:none}}',
+    'screens'
+  );
+  const swipeRow = t => t.closest?.('#catalogRequests > .g-wish--row');
+  function swipePanel() {
+    if (SW.panel) return SW.panel;
+    const el = document.createElement('div');
+    el.className = 'wswipe-v164';
+    el.hidden = true;
+    el.innerHTML = `<button type="button" data-action="swipe-follow">${ic('heart', '')}<span>Слежу</span></button><button type="button" data-action="swipe-hide">${ic('eyeoff', '')}<span>Скрыть</span></button>`;
+    document.body.append(el);
+    return (SW.panel = el);
+  }
+  function swipeSet(x, smooth) {
+    const card = SW.card,
+      panel = swipePanel();
+    if (!card) return;
+    SW.x = x;
+    card.style.transition = smooth ? 'translate ' + springV164() : 'none';
+    card.style.translate = x ? x + 'px 0' : '';
+    panel.style.transition = smooth ? 'width ' + springV164() : 'none';
+    panel.style.width = Math.max(0, -x) + 'px';
+  }
+  function swipeTake(card) {
+    if (SW.card === card) return; // панель уже стоит под этой строкой
+    swipeClose(true);
+    const box = card.getBoundingClientRect(),
+      panel = swipePanel();
+    SW.card = card;
+    SW.id = card.dataset.wishId || '';
+    panel.style.top = box.top + 'px';
+    panel.style.height = box.height + 'px';
+    panel.style.right = Math.max(0, document.documentElement.clientWidth - box.right) + 'px';
+    panel.firstElementChild.setAttribute('aria-pressed', String(typeof favorites !== 'undefined' && !!favorites.has?.(SW.id)));
+    panel.hidden = false;
+  }
+  function swipeClose(now) {
+    const card = SW.card;
+    if (!card) return;
+    SW.open = false;
+    swipeSet(0, !now);
+    const done = () => {
+      if (SW.card !== card || SW.x || SW.drag) return;
+      card.style.transition = '';
+      swipePanel().hidden = true;
+      SW.card = null;
+      SW.id = '';
+    };
+    if (now || stillV164()) done();
+    else setTimeout(done, 420);
+  }
+  list.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch' || !event.isPrimary || !signedIn() || !wishesKind()) return;
+    const card = swipeRow(event.target);
+    if (!card || event.clientX < 24 || event.clientX > innerWidth - 24) return;
+    SW.drag = { card, id: event.pointerId, x: event.clientX, y: event.clientY, from: SW.open && SW.card === card ? -SW.wide : 0, on: false };
+  });
+  list.addEventListener('pointermove', event => {
+    const d = SW.drag;
+    if (!d || event.pointerId !== d.id) return;
+    const dx = event.clientX - d.x,
+      dy = event.clientY - d.y;
+    if (!d.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) return void (SW.drag = null); // это прокрутка
+      if (Math.abs(dx) < 10) return;
+      if (dx > 0 && !d.from) return void (SW.drag = null); // вправо жест не занят
+      d.on = true; // касание и так ведёт тот узел, с которого началось, — отдельно захватывать указатель не нужно
+      swipeTake(d.card);
+    }
+    const x = Math.min(0, d.from + dx);
+    swipeSet(x < -SW.wide ? -SW.wide - (-SW.wide - x) * 0.3 : x, false); // дальше кнопок — с сопротивлением
+  });
+  const swipeEnd = event => {
+    const d = SW.drag;
+    if (!d || event.pointerId !== d.id) return;
+    SW.drag = null;
+    SW.endAt = d.on || d.from ? event.timeStamp : SW.endAt;
+    if (!d.on) return void (d.from && swipeClose()); // касание открытой строки просто закрывает кнопки
+    const open = event.type === 'pointerup' && SW.x < -SW.wide * (d.from ? 0.65 : 0.35);
+    if (!open) return void swipeClose();
+    SW.open = true;
+    swipeSet(-SW.wide, true); // упругий доезд до кнопок
+  };
+  list.addEventListener('pointerup', swipeEnd);
+  list.addEventListener('pointercancel', swipeEnd);
+  /* палец отпущен после сдвига или кнопки закрыты касанием мимо — это не нажатие на то, что оказалось под пальцем */
+  list.addEventListener('click', event => {
+    if (!SW.endAt || event.timeStamp - SW.endAt > 350) return;
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
+  document.addEventListener('pointerdown', event => {
+    if (event.isPrimary) SW.drag = null; // прежнее касание могло оборваться без pointerup (строку перерисовали под пальцем)
+    if (!SW.card || event.target.closest?.('.wswipe-v164') || swipeRow(event.target) === SW.card) return;
+    if (SW.open) SW.endAt = event.timeStamp;
+    swipeClose();
+  }, true);
+  addEventListener(
+    'scroll',
+    () => {
+      if (SW.card && !SW.drag) swipeClose(true);
+      if (!SW.hinted && !SW.timer && onCatalog()) SW.timer = setTimeout(swipeHint, 700);
+    },
+    { passive: true }
+  );
+  gimmiCore.hooks.on('navigate:before', () => swipeClose(true), { module: 'catalog-feed-v152' });
+  gimmiCore.actions.on('swipe-follow', () => {
+    const id = SW.id,
+      was = favorites.has(id);
+    swipeClose(true);
+    if (!id) return;
+    Promise.resolve(toggleFavoriteFromFeed(id))
+      .then(() => {
+        if (!was && favorites.has(id) && typeof offerUndoV57 === 'function') offerUndoV57('Слежу за желанием', () => toggleFavoriteFromFeed(id));
+      })
+      .catch(error => gimmiCore.report('swipe_follow', 'catalog-feed-v152', error));
+  });
+  gimmiCore.actions.on('swipe-hide', el => {
+    const id = SW.id;
+    swipeClose(true);
+    if (id && typeof hideDiscoveryRequest === 'function') Promise.resolve(hideDiscoveryRequest(id, el)).catch(error => gimmiCore.report('swipe_hide', 'catalog-feed-v152', error));
+  });
+  /* первый раз — показать жест: верхняя строка на миг сдвигается и возвращается (при «меньше движения» — одна строка текста) */
+  function swipeHint() {
+    SW.timer = 0;
+    if (SW.hinted) return;
+    if (!matchMedia('(pointer:coarse)').matches) return void (SW.hinted = true); // без касаний жеста нет — и подсказывать нечего
+    if (SW.card || !signedIn() || !onCatalog() || !wishesKind() || S.tab !== 'feed') return;
+    /* строка, которая сейчас на виду (шапка каталога на телефоне высокая — первая строка может начинаться у нижнего края) */
+    const card = [...list.querySelectorAll(':scope > .g-wish--row')].slice(0, 12).find(c => {
+      const box = c.getBoundingClientRect();
+      return box.top >= 60 && box.top <= innerHeight - 200;
+    });
+    if (!card) return; // ни одной строки на виду — попробуем после прокрутки
+    SW.hinted = true;
+    try {
+      if (localStorage.getItem('gimmi-swipe-hint-v164')) return;
+      localStorage.setItem('gimmi-swipe-hint-v164', '1');
+    } catch {
+      return; /* хранилище недоступно — подсказку не показываем, чтобы не повторять её каждый раз */
+    }
+    if (stillV164()) return void toast('Сдвинь строку влево — «Слежу» или «Скрыть»');
+    swipeTake(card);
+    swipeSet(-74, true);
+    setTimeout(() => void (SW.card === card && !SW.open && !SW.drag && swipeClose()), 900);
+  }
+  gimmiCore.hooks.on(
+    'catalog:after',
+    () => {
+      page.classList.toggle('swipe-v164', signedIn());
+      swipeClose(true);
+      if (!SW.hinted && !SW.timer) SW.timer = setTimeout(swipeHint, 1200);
+    },
+    { order: 330, module: 'catalog-feed-v152' }
   );
 
   /* ---------- Новый аудит, п. 417: поиск сам исправляет запрос, когда точных совпадений ноль ----------

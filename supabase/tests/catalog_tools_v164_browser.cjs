@@ -6,6 +6,11 @@
 //      один порядок «Новые · Дешевле · Дороже · По шансу», «Кто покупает» и два переключателя торгов. Два условия — две тёмные метки
 //      над лентой и «Фильтры 2»; «×» снимает условие. У совместных покупок — только их условия. 320 px и тёмная тема — без выхода за край.
 //      На компьютере условие из колонки действует сразу, без кнопки.
+// 426: сдвиг строки каталога влево (касание, вошедший продавец) открывает крупные «Слежу» и «Скрыть» и упруго встаёт на место;
+//      после действия — сообщение с «Вернуть»; сердечко на фото — только у отслеживаемых; первый раз строка сама показывает жест.
+//      Прокрутка вверх-вниз строки не цепляет, вправо и от края экрана жест не занят, оба действия есть в «⋯»,
+//      при «меньше движения» — без пружины и с подсказкой текстом. Касания подаются через CDP: браузер сам решает,
+//      прокрутка это или жест (touch-action), как на настоящем экране. Настоящий iPhone этим не заменяется.
 // Запуск: STAND_DB=gimi_ci STAND_PORT=9320 node supabase/tests/catalog_tools_v164_browser.cjs
 const S = require('./stand.cjs'), pw = require('playwright');
 (async () => {
@@ -163,7 +168,127 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('407 · компьютер: «×» у метки города очищает и поле в колонке', await feedIs(p, ['Букет пионов', 'Настольная лампа', 'Букет роз']) && await p.evaluate(() => document.getElementById('catalogCityV2321').value === '' && document.getElementById('catalogMaxV2321').value === '6000'), await p.evaluate(() => [document.getElementById('catalogCityV2321').value, JSON.stringify(catalogFilterV2321)]));
       await p.click('#catalogSideV159 .mobile-filter-footer .btn');
       check('407 · компьютер: «Сбросить» возвращает всю ленту и пустую колонку', await feedIs(p, ALL) && await p.evaluate(() => !document.getElementById('catalogMaxV2321').value && catalogFilterV2321.sort === 'new' && !document.querySelectorAll('#catalogAppliedFiltersV54 > button').length));
+      const desk = await p.evaluate(() => { const c = document.querySelector('#catalogRequests > .g-wish--row'); c.querySelector('.wmore-v152 > summary').click();
+        return { hearts: [...document.querySelectorAll('#catalogRequests .wfav-v152')].filter(x => x.getClientRects().length).length, rows: document.querySelectorAll('#catalogRequests > .g-wish--row').length, menu: [...c.querySelectorAll('.wmenu-v152 [role=menuitem]')].filter(x => x.getClientRects().length).map(x => x.textContent.trim()), panel: !!document.querySelector('.wswipe-v164:not([hidden])') }; });
+      check('426 · компьютер: жеста нет, сердечко на фото у каждой строки, «Следить» и «Скрыть из ленты» — в «⋯»', desk.rows === 9 && desk.hearts === 9 && desk.menu.includes('Следить') && desk.menu.includes('Скрыть из ленты') && !desk.panel, desk);
+      await p.keyboard.press('Escape');
       check('407 · компьютер: ошибок страницы нет', !st.pageErrors.length && !st.unhandled.length, st.pageErrors.concat(st.unhandled));
+      await st.ctx.close();
+    }
+    /* ---------- 426 · сдвиг строки: телефон 390×844, касания ---------- */
+    const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const touches = async p => { const cdp = await p.context().newCDPSession(p), send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+      return async (x1, y1, x2, y2, steps = 8) => { await send('touchStart', [{ x: x1, y: y1 }]); for (let i = 1; i <= steps; i++) { await send('touchMove', [{ x: x1 + (x2 - x1) * i / steps, y: y1 + (y2 - y1) * i / steps }]); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => r()))); } await send('touchEnd', []); }; };
+    const rowBox = (p, title) => p.evaluate(t => { const c = [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === t); c.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, id: c.dataset.wishId }; }, title);
+    const swipeState = (p, title) => p.evaluate(t => { const c = [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === t), panel = document.querySelector('.wswipe-v164'), seen = x => !!x && x.getClientRects().length > 0;
+      return { shift: c ? getComputedStyle(c).translate : 'нет строки', moved: [...document.querySelectorAll('#catalogRequests > .g-wish--row')].filter(x => x.style.translate).length, panel: seen(panel) && !panel.hidden && panel.getBoundingClientRect().width > 1 ? [...panel.children].map(b => { const r = b.getBoundingClientRect(); return [b.textContent.trim(), Math.round(r.width), Math.round(r.height), b.getAttribute('aria-pressed')]; }) : null,
+        y: Math.round(scrollY), x: Math.round(scrollX), heart: seen(c?.querySelector('.wfav-v152')), saved: c ? favorites.has(c.dataset.wishId) : null, undo: (() => { const u = document.querySelector('.undo-v57'); return u ? [u.querySelector('span').textContent, u.querySelector('button').textContent] : null; })() }; }, title);
+    const settled = (p, title, want) => p.waitForFunction(([t, w]) => { const c = [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === t); const now = getComputedStyle(c).translate; return !!c && (w === 'none' ? !c.style.translate && /^(none|0px)$/.test(now) : now === w) && !c.getAnimations().length; }, [title, want], { timeout: 4000 }).then(() => true, () => false);
+    /* Открыть кнопки у нужной строки. Лента после действий дорисовывается (статусы строк приходят позже) и строки сдвигаются,
+       поэтому ждём покоя, меряем и проверяем, что сдвинулась именно эта строка; случайно задетую соседнюю закрывает прокрутка на точку. */
+    const openRow = async (p, drag, title) => { for (let i = 0; i < 3; i++) { await S.settle(p, 6000, 700); const b = await rowBox(p, title); await drag(300, b.y + 60, 150, b.y + 64); if (await settled(p, title, '-164px')) return b; await p.evaluate(() => scrollBy(0, 2)); } return rowBox(p, title); };
+    const watchHint = p => p.evaluate(() => new Promise(done => { const t0 = performance.now(); let far = 0, back = false; const tick = () => { const c = [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.style.translate), x = c ? Math.abs(parseFloat(getComputedStyle(c).translate) || 0) : 0;
+      if (x > far) far = x; if (far > 20 && !c) back = true; if (back || performance.now() - t0 > 6000) done({ far: Math.round(far), back, flag: localStorage.getItem('gimmi-swipe-hint-v164'), toast: document.getElementById('toast').textContent }); else requestAnimationFrame(tick); }; tick(); }));
+    {
+      const st = await S.openBrowser(browser, { origin, startAs: seller, context: PHONE }), p = await st.open();
+      await p.waitForSelector('#homeRequests .card', { timeout: 20000 }); await p.evaluate(() => navigate('catalog')); await p.waitForSelector('#catalogRequests > .g-wish--row', { timeout: 20000 });
+      const hint = await watchHint(p);
+      check('426 · первый раз жест показывает сама строка: сдвинулась и встала на место, один раз', hint.far >= 40 && hint.far <= 90 && hint.back && hint.flag === '1', hint);
+      await S.settle(p, 8000, 900);
+      const drag = await touches(p);
+      const hearts = await p.evaluate(() => ({ shown: [...document.querySelectorAll('#catalogRequests .wfav-v152')].filter(x => x.getClientRects().length).length, all: document.querySelectorAll('#catalogRequests .wfav-v152').length }));
+      check('426 · сердечка на фото нет, пока не следишь (фото чистое)', hearts.all >= 9 && hearts.shown === 0, hearts);
+      await S.settle(p, 6000, 700);
+      let b = await rowBox(p, 'Букет роз');
+      const y0 = (await swipeState(p, 'Букет роз')).y;
+      await drag(200, b.y + 40, 204, b.y - 220);
+      await p.waitForFunction(y => Math.abs(scrollY - y) > 100, y0, { timeout: 4000 }).catch(() => {});
+      const scrolled = await swipeState(p, 'Букет роз');
+      check('426 · прокрутка вверх-вниз по строкам листает страницу и строки не цепляет', Math.abs(scrolled.y - y0) > 100 && scrolled.moved === 0 && !scrolled.panel, { y0, scrolled });
+      b = await rowBox(p, 'Букет роз');
+      await drag(150, b.y + 60, 300, b.y + 62);
+      const right = await swipeState(p, 'Букет роз');
+      check('426 · вправо жест не занят: строка на месте', right.moved === 0 && !right.panel && right.x === 0, right);
+      await drag(8, b.y + 60, 200, b.y + 62); const edgeL = await swipeState(p, 'Букет роз');
+      await drag(384, b.y + 60, 200, b.y + 62); const edgeR = await swipeState(p, 'Букет роз');
+      check('426 · касание от края экрана не берём — там системные «назад» и «вперёд»', edgeL.moved === 0 && !edgeL.panel && edgeR.moved === 0 && !edgeR.panel, { edgeL, edgeR });
+      await drag(300, b.y + 60, 270, b.y + 61, 4);
+      check('426 · короткое движение — не жест: строка упруго возвращается', await settled(p, 'Букет роз', 'none') && !(await swipeState(p, 'Букет роз')).panel, await swipeState(p, 'Букет роз'));
+      b = await openRow(p, drag, 'Букет роз');
+      const opened = await settled(p, 'Букет роз', '-164px'), open = await swipeState(p, 'Букет роз');
+      check('426 · сдвиг влево открывает две крупные кнопки «Слежу» и «Скрыть»', opened && open.panel && open.panel.map(x => x[0]).join() === 'Слежу,Скрыть' && open.panel.every(x => x[1] >= 64 && x[2] >= 100) && open.moved === 1 && open.x === 0, open);
+      await shot(p, '426-open-390');
+      const other = await p.evaluate(() => { const r = [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => !x.style.translate && x.getBoundingClientRect().top > 120 && x.getBoundingClientRect().top < innerHeight - 220).getBoundingClientRect(); return { x: r.left + 30, y: r.top + 12 }; });
+      await p.touchscreen.tap(other.x, other.y);
+      check('426 · касание мимо закрывает кнопки и ничего не открывает, строка встаёт на место', await settled(p, 'Букет роз', 'none') && await p.waitForFunction(() => document.querySelector('.wswipe-v164').hidden, null, { timeout: 3000 }).then(() => true, () => false) && await p.evaluate(() => !document.getElementById('overlay').classList.contains('show') && !document.querySelector('#overlay.show, .wmore-v152[open]')), await swipeState(p, 'Букет роз'));
+      b = await openRow(p, drag, 'Букет роз');
+      await p.touchscreen.tap(60, b.y + 30);
+      check('426 · касание самой сдвинутой строки тоже только закрывает кнопки', await settled(p, 'Букет роз', 'none') && await p.evaluate(() => !document.querySelector('#overlay.show')), await swipeState(p, 'Букет роз'));
+      /* «Слежу» → сердечко и «Вернуть» */
+      b = await openRow(p, drag, 'Букет роз');
+      await p.click('.wswipe-v164 [data-action="swipe-follow"]');
+      await p.waitForFunction(() => !!document.querySelector('.undo-v57'), null, { timeout: 8000 }).catch(() => {});
+      const follow = await swipeState(p, 'Букет роз');
+      check('426 · «Слежу»: желание в избранном, сердечко появилось только у него, сообщение с «Вернуть»', follow.saved === true && follow.heart && follow.undo?.join('|') === 'Слежу за желанием|Вернуть' && !follow.panel && await p.evaluate(() => [...document.querySelectorAll('#catalogRequests .wfav-v152')].filter(x => x.getClientRects().length).length === 1), follow);
+      await shot(p, '426-follow-390');
+      await p.click('.undo-v57 button');
+      await p.waitForFunction(id => !favorites.has(id), b.id, { timeout: 8000 }).catch(() => {});
+      const unfollow = await swipeState(p, 'Букет роз');
+      check('426 · «Вернуть» после «Слежу» снимает отслеживание, сердечко уходит', unfollow.saved === false && !unfollow.heart, unfollow);
+      /* «Скрыть» → строка ушла, «Вернуть» возвращает */
+      await p.evaluate(() => document.querySelector('.undo-v57 button')?.closest('.undo-v57').remove());
+      b = await openRow(p, drag, 'Букет роз');
+      await p.click('.wswipe-v164 [data-action="swipe-hide"]');
+      const hiddenOk = await feedIs(p, ALL.filter(x => x !== 'Букет роз')) && await p.waitForFunction(() => /Желание скрыто/.test(document.querySelector('.undo-v57')?.textContent || ''), null, { timeout: 8000 }).then(() => true, () => false);
+      const bar2 = await p.evaluate(() => { const u = document.querySelector('.undo-v57'); return u && [u.querySelector('span').textContent, u.querySelector('button').textContent]; });
+      check('426 · «Скрыть»: строка ушла из ленты, сообщение с «Вернуть»', hiddenOk && bar2?.[1] === 'Вернуть' && await p.evaluate(() => document.querySelector('.wswipe-v164').hidden), { bar2, hiddenOk, panel: await p.evaluate(() => document.querySelector('.wswipe-v164').hidden), feed: await p.$$eval('#catalogRequests [data-wish-id] h3', a => a.map(x => x.textContent.trim())) });
+      await shot(p, '426-hidden-390');
+      await p.click('.undo-v57 button');
+      check('426 · «Вернуть» возвращает скрытое желание в ленту', await feedIs(p, ALL));
+      /* без жеста: оба действия в «⋯» */
+      await rowBox(p, 'Букет роз');
+      await p.evaluate(() => [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === 'Букет роз').querySelector('.wmore-v152 > summary').click());
+      const menu = await p.evaluate(() => [...[...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === 'Букет роз').querySelectorAll('.wmenu-v152 [role=menuitem]')].filter(x => x.getClientRects().length).map(x => x.textContent.trim()));
+      check('426 · оба действия остаются в «⋯»: «Следить» и «Скрыть из ленты»', menu.includes('Следить') && menu.includes('Скрыть из ленты'), menu);
+      await p.evaluate(() => [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === 'Букет роз').querySelector('.wmenu-v152 [data-follow-v164]').click());
+      await p.waitForFunction(id => favorites.has(id), b.id, { timeout: 8000 }).catch(() => {});
+      const viaMenu = await swipeState(p, 'Букет роз');
+      const menu2 = await p.evaluate(() => [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === 'Букет роз').querySelector('.wmenu-v152 [data-follow-v164]').textContent.trim());
+      check('426 · «Следить» из «⋯» делает то же: избранное и сердечко; пункт становится «Не следить»', viaMenu.saved === true && viaMenu.heart && menu2 === 'Не следить', { viaMenu, menu2 });
+      b = await openRow(p, drag, 'Букет роз');
+      check('426 · у отслеживаемого кнопка «Слежу» показана нажатой', (await swipeState(p, 'Букет роз')).panel?.[0]?.[3] === 'true', await swipeState(p, 'Букет роз'));
+      await p.click('.wswipe-v164 [data-action="swipe-follow"]');
+      await p.waitForFunction(id => !favorites.has(id), b.id, { timeout: 8000 }).catch(() => {});
+      check('426 · повторное «Слежу» снимает отслеживание (с «Вернуть»)', await p.evaluate(id => !favorites.has(id) && document.querySelector('.undo-v57 button')?.textContent === 'Вернуть', b.id));
+      await p.reload(); await p.waitForSelector('#homeRequests .card', { timeout: 20000 }); await p.evaluate(() => navigate('catalog')); await p.waitForSelector('#catalogRequests > .g-wish--row', { timeout: 20000 });
+      const again = await p.evaluate(() => new Promise(done => { const t0 = performance.now(); let seen = false; const tick = () => { if ([...document.querySelectorAll('#catalogRequests > .g-wish--row')].some(x => x.style.translate)) seen = true; if (performance.now() - t0 > 2600) done(seen); else requestAnimationFrame(tick); }; tick(); }));
+      check('426 · во второй раз подсказка жеста не повторяется', again === false);
+      check('426 · телефон: ошибок страницы нет', !st.pageErrors.length && !st.unhandled.length, st.pageErrors.concat(st.unhandled));
+      await st.ctx.close();
+    }
+    /* меньше движения: без пружины, подсказка — текстом */
+    {
+      const st = await S.openBrowser(browser, { origin, startAs: seller, context: { ...PHONE, reducedMotion: 'reduce' } }), p = await st.open();
+      await p.waitForSelector('#homeRequests .card', { timeout: 20000 }); await p.evaluate(() => navigate('catalog')); await p.waitForSelector('#catalogRequests > .g-wish--row', { timeout: 20000 });
+      const calmHint = await p.waitForFunction(() => /Сдвинь строку влево/.test(document.getElementById('toast').textContent) && ![...document.querySelectorAll('#catalogRequests > .g-wish--row')].some(x => x.style.translate), null, { timeout: 6000 }).then(() => true, () => false);
+      check('426 · «меньше движения»: подсказка текстом, строка не двигается сама', calmHint, await p.evaluate(() => document.getElementById('toast').textContent));
+      await S.settle(p, 8000, 900);
+      const drag = await touches(p), b = await rowBox(p, 'Букет роз');
+      await drag(300, b.y + 60, 150, b.y + 64);
+      const still = await p.evaluate(() => { const c = [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.style.translate); return c && { shift: getComputedStyle(c).translate, transition: c.style.transition, anim: c.getAnimations().length, panel: document.querySelector('.wswipe-v164').style.transition }; });
+      check('426 · «меньше движения»: кнопки открываются сразу, без пружины', !!still && still.shift === '-164px' && /none/.test(still.transition) && still.anim === 0 && /none/.test(still.panel), still);
+      check('426 · «меньше движения»: ошибок страницы нет', !st.pageErrors.length && !st.unhandled.length, st.pageErrors.concat(st.unhandled));
+      await st.ctx.close();
+    }
+    /* гость: жеста нет («Скрыть» ему недоступно), сердечко остаётся на фото */
+    {
+      const st = await S.openBrowser(browser, { origin, context: PHONE }), p = await st.open();
+      await p.waitForSelector('#homeRequests .card', { timeout: 20000 }); await p.evaluate(() => navigate('catalog')); await p.waitForSelector('#catalogRequests > .g-wish--row', { timeout: 20000 }); await S.settle(p, 8000, 900);
+      const drag = await touches(p), b = await rowBox(p, 'Букет роз');
+      await drag(300, b.y + 60, 150, b.y + 64);
+      const guest = await p.evaluate(() => ({ moved: [...document.querySelectorAll('#catalogRequests > .g-wish--row')].filter(x => x.style.translate).length, panel: !!document.querySelector('.wswipe-v164:not([hidden])'), hearts: [...document.querySelectorAll('#catalogRequests .wfav-v152')].filter(x => x.getClientRects().length).length, flag: localStorage.getItem('gimmi-swipe-hint-v164') }));
+      check('426 · гость: жеста и подсказки нет, сердечко на фото остаётся', guest.moved === 0 && !guest.panel && guest.hearts >= 9 && !guest.flag, guest);
+      check('426 · гость: ошибок страницы нет', !st.pageErrors.length && !st.unhandled.length, st.pageErrors.concat(st.unhandled));
       await st.ctx.close();
     }
     for (const mode of ['все желания загружены', 'каталог больше страницы — поиск на сервере']) {
