@@ -56,6 +56,8 @@
       if (data?.currentLevel === 'aal2' || (!force && data?.nextLevel !== 'aal2')) { hideGate(); return false; }
       const list = await db.auth.mfa.listFactors();
       if (list.error || user?.id !== actor) return !!gate();
+      /* Пока читали список, человек мог ввести код в уже открытом окне — тогда окно не возвращаем. */
+      if ((await db.auth.mfa.getAuthenticatorAssuranceLevel()).data?.currentLevel === 'aal2') { hideGate(); return false; }
       const ids = (list.data?.totp || []).filter(f => f.status === 'verified').map(f => f.id);
       if (ids.length) showGate(ids); else hideGate();
       return ids.length > 0;
@@ -90,7 +92,7 @@
   let endedAt = 0;
   document.addEventListener('gimmi:access', event => {
     if (!user || typeof db === 'undefined' || !db) return;
-    if (event.detail === 'mfa_required') return void checkGate(true);
+    if (event.detail === 'mfa_required') return void (gate() || checkGate(true)); // окно уже открыто — перечитывать нечего
     if (event.detail !== 'session_ended' || Date.now() - endedAt < 15000) return;
     endedAt = Date.now();
     /* Вход на этом устройстве больше не действует: убираем данные аккаунта и открываем вход. Обычно данные убирает

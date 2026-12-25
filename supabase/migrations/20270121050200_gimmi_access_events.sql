@@ -125,7 +125,7 @@ declare
   v_user uuid := (p ->> 'user')::uuid; v_event text := p ->> 'event'; v_ctx jsonb := coalesce(p -> 'ctx', '{}'::jsonb);
   v_at timestamptz := coalesce((p ->> 'at')::timestamptz, now());
   v_tz text; v_when text; v_title text; v_body text; v_id uuid; v_mail text;
-  c_help constant text := ' Если это не ты — нажми «Вернуть доступ»: закроем входы на других устройствах и поможем сменить пароль.';
+  c_help constant text := ' Это не ты? Нажми «Вернуть доступ»: закроем входы на других устройствах и поможем сменить пароль.';
 begin
   select u.email into v_mail from auth.users u where u.id = v_user;
   if not found then return 'аккаунта уже нет'; end if;
@@ -133,7 +133,7 @@ begin
   v_when := pg_catalog.to_char(v_at at time zone v_tz, 'DD.MM в HH24:MI') || case when v_tz = 'Europe/Moscow' then ' (мск)' else '' end;
   case v_event
     when 'password' then v_title := 'Безопасность: пароль изменён';
-      v_body := 'Пароль от аккаунта изменён ' || v_when || '.' || c_help;
+      v_body := 'Пароль изменён ' || v_when || '.' || c_help;
     when 'email' then v_title := 'Безопасность: почта изменена';
       v_body := 'Почта для входа изменена ' || v_when || ': была ' || gimmi_access.mask(v_ctx ->> 'old') || ', стала ' || gimmi_access.mask(v_mail) || '.' || c_help;
     when 'email_asked' then v_title := 'Безопасность: запрошена смена почты';
@@ -149,9 +149,9 @@ begin
     when 'identity' then v_title := 'Безопасность: добавлен способ входа';
       v_body := 'К аккаунту добавлен вход через ' || pg_catalog.left(coalesce(v_ctx ->> 'provider', 'другой сервис'), 40) || ' ' || v_when || '.' || c_help;
     when 'reset_asked' then v_title := 'Безопасность: попросили снять вход с кодом';
-      v_body := 'В поддержку пришла просьба снять вход с кодом. Защиту снимем '
+      v_body := 'Попросили снять защиту: поддержка отключит вход с кодом '
         || pg_catalog.to_char((v_ctx ->> 'due')::timestamptz at time zone v_tz, 'DD.MM в HH24:MI')
-        || case when v_tz = 'Europe/Moscow' then ' (мск)' else '' end || '. Если это не ты — нажми «Отменить».';
+        || case when v_tz = 'Europe/Moscow' then ' (мск)' else '' end || '. Это не ты? Нажми «Отменить».';
     else raise exception 'Неизвестное событие безопасности: %', v_event;
   end case;
   insert into public.notifications (recipient_id, title, body) values (v_user, v_title, v_body) returning id into v_id;

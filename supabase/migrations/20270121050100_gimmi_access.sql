@@ -130,7 +130,9 @@ begin
     'pre_request', v_pre,
     'reads_sessions', v_sessions, 'reads_factors', v_factors, 'error', v_err,
     'policies', (select count(*) from pg_catalog.pg_policies p where p.policyname = 'gimmi_access_gate'),
-    'event_triggers', (select count(*) from pg_catalog.pg_trigger t where t.tgname like 'gimmi_access_%' and not t.tgisinternal));
+    'event_triggers', (select count(*) from pg_catalog.pg_trigger t where t.tgname like 'gimmi_access_%' and not t.tgisinternal),
+    -- Снятие защиты через поддержку (п. 593) удаляет строки auth.mfa_factors: есть ли на это право у владельца функций.
+    'deletes_factors', pg_catalog.has_table_privilege('auth.mfa_factors', 'DELETE'));
 end $function$;
 revoke all on function gimmi_access.selfcheck() from public, anon, authenticated;
 grant execute on function gimmi_access.selfcheck() to service_role;

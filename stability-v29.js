@@ -9,11 +9,21 @@ const messageWindowsV29 = new Map();
    как только страница разобрана (до этого его читают drafts-v164.js и offer-return-v115.js). */
 let linkV164 = null;
 {
-  const hash = new URLSearchParams(location.hash.slice(1));
-  if (['access_token', 'error_code', 'error', 'message'].some(key => hash.has(key))) {
+  const take = () => {
+    const hash = new URLSearchParams(location.hash.slice(1));
+    if (!['access_token', 'error_code', 'error', 'message'].some(key => hash.has(key))) return false;
     linkV164 = Object.fromEntries(hash);
-    document.addEventListener('DOMContentLoaded', () => history.replaceState(history.state, '', location.pathname + location.search), { once: true });
-  }
+    return true;
+  };
+  const strip = () => history.replaceState(history.state, '', location.pathname + location.search);
+  if (take()) document.addEventListener('DOMContentLoaded', strip, { once: true });
+  /* Ссылку вставили в адрес уже открытой вкладки: страница не перезагружается, меняется только часть после «#». */
+  addEventListener('hashchange', () => {
+    if (!take()) return;
+    strip();
+    recoveryNoticeV29 = false;
+    recoveryLandingV29();
+  });
 }
 const securityV164 = (name, ...args) =>
   gimmiCore
