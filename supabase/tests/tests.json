@@ -40,7 +40,8 @@
     "own_hosting_v164_test.mjs",
     "wish_pages_v164_test.mjs",
     "crm_exchange_v164_test.mjs",
-    "partner_postback_v164_test.mjs"
+    "partner_postback_v164_test.mjs",
+    "db_naming_v164_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",

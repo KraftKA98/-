@@ -11,7 +11,36 @@ const FREEZE = '20270111320000';
 const DIR = 'supabase/migrations';
 const files = readdirSync(DIR).filter(f => f.endsWith('.sql')).sort();
 const stamp = f => f.split('_')[0];
-const strip = sql => sql.replace(/--[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+// Комментарии убираются разбором по порядку, а не двумя заменами: замена «-- до конца строки» съедала конец заголовка
+// вида «/* ---- раздел ---- */», блочный комментарий тянулся до следующего «*/» и прятал функции между ними.
+// Так семь функций из 20270107128000_gimmi_biz_v151.sql считались неизвестными, и их правка (create or replace)
+// выглядела «новой функцией с номером версии» (новый аудит, п. 540). Строки в кавычках не трогаем: в них «--» — не комментарий.
+function strip(sql) {
+  let out = '', i = 0;
+  const n = sql.length;
+  while (i < n) {
+    const c = sql[i], d = sql[i + 1];
+    if (c === '-' && d === '-') { while (i < n && sql[i] !== '\n') i++; continue; }
+    if (c === '/' && d === '*') {
+      let depth = 1;
+      for (i += 2; i < n && depth; ) {
+        if (sql[i] === '/' && sql[i + 1] === '*') { depth++; i += 2; }
+        else if (sql[i] === '*' && sql[i + 1] === '/') { depth--; i += 2; }
+        else i++;
+      }
+      out += ' ';
+      continue;
+    }
+    if (c === "'") {
+      let j = i + 1;
+      for (; j < n; j++) { if (sql[j] !== "'") continue; if (sql[j + 1] === "'") j++; else break; }
+      out += sql.slice(i, j + 1); i = j + 1;
+      continue;
+    }
+    out += c; i++;
+  }
+  return out;
+}
 const id = '(?:"[^"]+"|[A-Za-z_][A-Za-z0-9_$]*)';
 const unq = s => s.replace(/"/g, '').toLowerCase();
 const fnRe = new RegExp(`create\\s+(?:or\\s+replace\\s+)?(?:function|procedure)\\s+(${id})\\s*\\.\\s*(${id})\\s*\\(`, 'gi');
