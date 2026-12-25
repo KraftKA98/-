@@ -20,7 +20,7 @@ const spare = new Function(core.slice(from, to) + '; return parseWish;')();
 globalThis.parseWishV72 = spare; // как в браузере: полный разбор запоминает запасной и подменяет его
 const require = createRequire(import.meta.url);
 const { parseWishSpeechV151: speech } = require('../../voice-parse-v151.js');
-const { parse: full } = require('../../wish-phrase-v164.js');
+const { parse: full, modelOf } = require('../../wish-phrase-v164.js');
 
 let passed = 0, failed = 0;
 const check = (name, ok, detail) => { if (ok) passed++; else { failed++; console.log('FAIL ' + name + (detail === undefined ? '' : ' — ' + JSON.stringify(detail))); } };
@@ -143,6 +143,15 @@ check('город в конце без предлога — только кру�
   check('«S24 512 ГБ» и «15 128» не склеиваются', t('Samsung Galaxy S24 512 ГБ') === 'Samsung Galaxy S24 512 ГБ' && t('айфон 15 128 до 60 тысяч') === 'iPhone 15 128' && full('айфон 15 128 до 60 тысяч').budget === 60000, [t('Samsung Galaxy S24 512 ГБ'), t('айфон 15 128 до 60 тысяч')]);
   check('память и цвет рядом с суммой: слова на месте, сумма — в бюджете', t('айфон 15 256 гб чёрный до 60 000 в Казани') === 'iPhone 15 256 ГБ, чёрный' && full('айфон 15 256 гб чёрный до 60 000 в Казани').budget === 60000 && full('айфон 15 256 гб чёрный до 60 000 в Казани').city === 'Казань', full('айфон 15 256 гб чёрный до 60 000 в Казани'));
   check('суммы с пробелом по-прежнему одно число', full('куплю диван до 15 500 рублей').budget === 15500 && full('ноутбук за 15 256').budget === 15256 && full('ноутбук 15 256 рублей').budget === 15256 && full('диван угловой до 40 000 ₽ Казань').budget === 40000 && speech('квартира до 2 500 000').budget === 2500000, [full('ноутбук за 15 256').budget, full('ноутбук 15 256 рублей').budget, speech('квартира до 2 500 000').budget]);
+}
+
+/* В поле «Модель» — только модель: по нему сайт ищет похожие желания, «Смартфон iPhone 15 37412» спрятал бы совпадение. */
+{
+  const m = s => modelOf(speech(s));
+  const want = [['Смартфон iPhone 15 256 ГБ 37412', 'iPhone 15'], ['хочу купить чёрный айфон 15 про на 256 гигабайт до 70 тысяч', 'iPhone 15 Pro'], ['samsung galaxy s24 ultra', 'Galaxy S24 Ultra'],
+    ['ноутбук asus vivobook 15', 'vivobook 15'], ['пылесос dyson v15', 'v15'], ['лада веста до 900 тысяч', 'Веста'], ['телевизор lg 55 дюймов', ''], ['кроссовки найк 42 размер', ''],
+    ['холодильник бош двухкамерный', ''], ['смартфон самсунг', '']];
+  for (const [text, model] of want) check(`модель из «${text}»`, m(text) === model, m(text));
 }
 
 console.log('3. Запасной разбор (core-v72.js): без обрывков, слова на месте');

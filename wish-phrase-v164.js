@@ -44,9 +44,23 @@
     if (more.length) out.more = more; // строка «Распознали» под полем на главной
     return out;
   }
+  /* Модель для поля «Модель». Разбор отдаёт в model всё название товара («Телевизор LG», «Смартфон iPhone 15 33829»),
+     а по этому полю сайт ищет похожие желания: мусор в нём прячет совпадения. Берём то, что стоит после марки (или с
+     первого латинского слова), без длинных чисел; годится только то, что похоже на модель: с цифрой, латиницей или с
+     заглавной буквы («Веста»), а не «двухкамерный». */
+  function modelOf(p) {
+    const brand = String(p.brand || ''),
+      all = String(p.model || ''),
+      at = brand ? all.toLowerCase().indexOf(brand.toLowerCase()) : -1,
+      rest = (at >= 0 ? all.slice(at + brand.length) : all.replace(/^(?:[а-яё-]+\s+)+/i, ''))
+        .split(/\s+/)
+        .filter(w => w && !/^\d{5,}$/.test(w))
+        .join(' ');
+    return /[a-z0-9]/i.test(rest) || /^[А-ЯЁ]/.test(rest) ? rest.slice(0, 120) : '';
+  }
   root.parseWishV72 = parse;
   if (typeof document === 'undefined') {
-    if (typeof module !== 'undefined' && module.exports) module.exports = { parse };
+    if (typeof module !== 'undefined' && module.exports) module.exports = { parse, modelOf };
     return;
   }
 
@@ -76,8 +90,7 @@
     if (p.urgent) extra.push('Нужно срочно');
     if (p.brand) {
       put(form, 'detail_brand', p.brand);
-      const skip = new RegExp('^' + p.brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+', 'i');
-      put(form, 'detail_model', String(p.model || '').replace(skip, '').slice(0, 120));
+      put(form, 'detail_model', modelOf(p));
     }
     if (p.storage && !(phone && (has(form, 'detail_storage') || put(form, 'detail_storage', p.storage)))) specs.push(p.storage);
     if (p.ram) specs.push('ОЗУ ' + p.ram);
