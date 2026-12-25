@@ -67,7 +67,7 @@ async function openReplyTemplatesV138(target = null) {
     $('templateSaveFormV25').addEventListener('submit', e =>
       workspaceAction(e, async (owner, form) => {
         const f = new FormData(form);
-        await workspaceRpc('templates_save', { title: f.get('title'), body: f.get('body') });
+        await workspaceRpc('templates_save', gimmiCore.once(form, { title: f.get('title'), body: f.get('body') })); // п. 525
         if (user?.id === owner && form.isConnected) openReplyTemplates(target);
       })
     );

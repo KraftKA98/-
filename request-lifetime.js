@@ -133,7 +133,8 @@ async function renewRequestLifetime(event, request) {
     toast('Актуальность подтверждена');
   } catch (error) {
     if (form.isConnected && user?.id === owner)
-      alert.textContent =
+      alert.textContent = /* новый аудит, п. 525: ответа нет — повтор безопасен, сервер узнаёт уже сделанное продление */
+        gimmiCore.once.lost(error) ||
         (error.message || 'Не удалось продлить желание') + ' Можно закрыть это окно и повторить после обновления.';
   } finally {
     delete form.dataset.busy;

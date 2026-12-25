@@ -658,7 +658,7 @@ function openReview(id){
 }
 async function submitReview(e,id){
  e.preventDefault();/* ГИММИ 158 (AUDIT-029): касание сразу после открытия окна — это второй тап по кнопке «Оставить отзыв», не отправка. */if(Date.now()-Number(e.target.dataset.opened||0)<600||!new FormData(e.target).get('rating'))return;const f=new FormData(e.target),btn=e.target.querySelector('[type=submit]');btn.disabled=true;
- try{const {error}=await db.rpc('hochu_review_seller_v8',{p_deal_id:id,p_rating:Number(f.get('rating')),p_comment:String(f.get('comment')||'').trim()});if(error)throw error;await refreshAll();showDeal(id);toast('Спасибо за отзыв!')}catch(err){toast('Ошибка отзыва: '+err.message)}finally{btn.disabled=false}
+ try{const {error}=await db.rpc('hochu_review_seller_v8',{p_deal_id:id,p_rating:Number(f.get('rating')),p_comment:String(f.get('comment')||'').trim()});if(error)throw error;await refreshAll();showDeal(id);toast('Спасибо за отзыв!')}catch(err){toast(gimmiCore.once.lost(err)||'Ошибка отзыва: '+err.message)/* п. 525 */}finally{btn.disabled=false}
 }
 
 // ===== Гимми 9.0 — подбор по подпискам =====

@@ -19,6 +19,7 @@
    gimmiCore.drafts            — 164.3.53: черновики на устройстве; forgetAccount(id) стирает их тексты и фото.
    gimmiCore.again(key[, run]) — новый аудит, п. 527: пометка «прочитать ещё раз» и один повтор после идущего чтения.
    gimmiCore.same([title])     — новый аудит, п. 533: проверка «человек всё ещё там же» перед показом окна после ответа сервера.
+   gimmiCore.once(form, data)  — новый аудит, п. 525: номер отправки формы (client_key), повтор после обрыва не создаёт вторую запись.
    Имена верхнего уровня (esc, money, lazyScriptV138 и обработчики onclick) остаются: они ссылаются сюда. */
 (function () {
   'use strict';
@@ -367,5 +368,15 @@
       return ok;
     };
   };
-  W.gimmiCore = Object.freeze({ again, same, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  /* Новый аудит, п. 525: номер отправки формы. once(форма, данные) дописывает к данным client_key — один и тот же, пока данные
+     те же и ответа «готово» не было; сервер по нему узнаёт повтор после оборванного ответа и вторую запись не создаёт
+     (gimmi_once в базе). once.done(форма) после успеха забывает номер; once.lost(ошибка) — текст для человека, когда ответа не было. */
+  const once = (form, data) => {
+    const text = JSON.stringify(data);
+    if (form.sendText !== text) { form.sendText = text; form.sendKey = uuidV164(); }
+    return { ...data, client_key: form.sendKey };
+  };
+  once.done = form => { if (form) form.sendText = form.sendKey = ''; };
+  once.lost = error => (error?.code === '408' || error?.name === 'TimeoutError' || network(error) ? 'Не знаем, дошло ли. Нажми ещё раз — второй записи не будет.' : '');
+  W.gimmiCore = Object.freeze({ again, same, once, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();
