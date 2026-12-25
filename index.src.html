@@ -501,11 +501,9 @@ async function reviewBusinessVerification(sellerId,decision){
  try{const {error}=await db.rpc('hochu_verification_review_v181',{p_seller_id:sellerId,p_decision:decision,p_note:note.trim()});if(error)throw error;toast('Решение сохранено');await loadVerificationQueue()}
  catch(e){toast('Ошибка решения: '+e.message)}finally{endAction('verify:'+sellerId)}
 }
+/* Новый аудит, п. 401: ссылка — от чистого адреса сайта, без параметров открытого сейчас экрана. */
 function sellerPublicLinkV235(id){
- const u=new URL(window.location.href);
- u.searchParams.set('seller',id);
- u.hash='';
- return u.toString();
+ return new URL('?seller='+id,location.origin+location.pathname).href;
 }
 async function shareSellerV235(id){
  const link=sellerPublicLinkV235(id);

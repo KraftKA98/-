@@ -253,7 +253,8 @@
     "speech_model_v164_browser.cjs",
     "assistants_v164_browser.cjs",
     "case_close_browser.cjs",
-    "files_clean_browser.cjs"
+    "files_clean_browser.cjs",
+    "route_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

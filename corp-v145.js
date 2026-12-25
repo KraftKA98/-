@@ -1050,7 +1050,7 @@ if (typeof document !== 'undefined')
       const url = new URL(location.href);
       if (url.searchParams.get('business') !== '1') return;
       url.searchParams.delete('business');
-      history.replaceState(null, '', url);
+      history.replaceState(history.state, '', url);
       const wait = setInterval(() => {
         if (typeof configured !== 'undefined' && (!configured || ready())) {
           clearInterval(wait);
