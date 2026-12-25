@@ -6,9 +6,16 @@ const S = require('./stand.cjs'), pw = require('playwright');
   const n = Date.now() % 100000, q = S.q, one = sql => S.admin(sql).trim().split('\n').filter(Boolean).pop() || '';
   const browser = await pw.chromium.launch();
   let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + JSON.stringify(extra))); if (!ok) failed++; };
-  const shot = async (p, name) => { if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${name}.png` }); };
-  const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+  const shot = async (p, name) => { // светлая и тёмная тема; проверки идут дальше в светлой
+    if (!process.env.SHOT) return;
+    await p.screenshot({ path: `${process.env.SHOT}/${name}.png` });
+    const was = await p.evaluate(async () => { const t = document.documentElement.getAttribute('data-theme-v78'), sheet = document.querySelector('link[data-dark-v164]'); if (sheet) { sheet.media = 'all'; if (!sheet.sheet) await new Promise(done => { sheet.onload = done; setTimeout(done, 3000); }); } document.documentElement.setAttribute('data-theme-v78', 'dark'); return t; });
+    await p.screenshot({ path: `${process.env.SHOT}/${name}-dark.png` });
+    await p.evaluate(t => (t === null ? document.documentElement.removeAttribute('data-theme-v78') : document.documentElement.setAttribute('data-theme-v78', t)), was);
+  };
+  const phone = process.env.WIDE ? { viewport: { width: 1280, height: 900 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }; // WIDE=1 — те же проверки на 1280 px
   const wait = (p, fn, arg, timeout = 12000) => p.waitForFunction(fn, arg, { timeout }).then(() => true, () => false);
+  const inBase = async (read, want) => { for (const end = Date.now() + 15000; Date.now() < end; await new Promise(done => setTimeout(done, 200))) if (read() === want) return true; return false; }; // ждём состояние базы
   const person = (key, name, type = 'individual') => { const u = S.addUser(key + n); S.admin(`set session_replication_role=replica; update public.profiles set display_name=${q(name)}, seller_type=${q(type)} where id=${q(u.id)}; set session_replication_role=origin`); return u; };
   const enter = async (u, context = phone) => { const st = await S.openBrowser(browser, { origin, startAs: u, context }), p = await st.open(); await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll()); return { st, p }; };
   const fits = p => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1);
@@ -106,7 +113,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const { st, p } = await enter(fresh);
       check('новый аккаунт: имя нейтральное, не начало почты', /^Покупатель \d{4}$/.test(nameOf(fresh)), nameOf(fresh));
       const chat = S.runAs(fresh, `select public.hochu_direct_chat_open_v237(${q(second.id)})`).trim().split('\n').pop(), sent = () => one(`select count(*) from public.hochu_direct_messages_v237 where sender_id=${q(fresh.id)}`);
-      const arrived = async k => { for (let i = 0; i < 60 && sent() !== k; i++) await p.waitForTimeout(250); return sent() === k; }; // текст в окне виден раньше, чем сообщение дошло
+      const arrived = k => inBase(sent, k); // текст в окне виден раньше, чем сообщение дошло
       await p.evaluate(id => openDirectChatV237(id), chat); await p.waitForSelector('#modal form.chat-composer');
       const send = async text => { await p.fill('#modal .chat-composer [name=body]', text); await p.click('#modal .chat-composer button[type=submit]'); };
       await send('Добрый день! Лампа ещё есть?');
@@ -130,8 +137,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const go = '#wishPreviewV42 [data-on-click^="confirmWishV42"]'; await m.p.waitForSelector(go); await m.p.click(go);
       check('первая публикация: тот же вопрос, про почту сказано', await wait(m.p, () => /Это начало твоей почты/.test(document.querySelector('dialog.g-ask')?.innerText || '')) && one(`select count(*) from public.requests where buyer_id=${q(past.id)}`) === '0'); await shot(m.p, 'a-mail');
       await m.p.click('dialog.g-ask button[value="cancel"]');
-      let made = ''; for (let i = 0; i < 40 && made !== '1'; i++) { made = one(`select count(*) from public.requests where buyer_id=${q(past.id)}`); if (made !== '1') await m.p.waitForTimeout(250); }
-      check('«Оставить как есть»: желание опубликовано, имя прежнее, отметка в профиле', made === '1' && nameOf(past) === prefix && one(`select name_asked_at is not null from public.profiles where id=${q(past.id)}`) === 't', [made, nameOf(past)]);
+      const made = await inBase(() => one(`select count(*) from public.requests where buyer_id=${q(past.id)}`), '1');
+      check('«Оставить как есть»: желание опубликовано, имя прежнее, отметка в профиле', made && nameOf(past) === prefix && one(`select name_asked_at is not null from public.profiles where id=${q(past.id)}`) === 't', [made, nameOf(past)]);
       await m.st.ctx.close();
     }
     /* ---------- п. 579: одобрен текст — «было» и «стало» ---------- */

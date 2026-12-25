@@ -204,6 +204,10 @@ const rename = (who, to) => run(who, `update public.profiles set display_name = 
   check('вход через соцсеть — то же правило', /^Покупатель \d{4}$/.test(nameOf(N2)), nameOf(N2));
   /* Обращение: модератор смотрит список, разрешает название компании, заменяет чужое. */
   const names = (who, action, data) => run(who, `select public.gimmi_names(${q(action)}, ${q(JSON.stringify(data || {}))}::jsonb)`);
+  {
+    const log = () => admin(`select count(*) from public.hochu_admin_audit_v16 where action like 'name_%'`), n0 = log();
+    check('пустое действие с именами — отказ, в журнале ничего', refused(run(M, `select public.gimmi_names(null, '{}'::jsonb)`), /^Неизвестное действие$/) && log() === n0);
+  }
   const listed = () => JSON.parse(names(M, 'list').out).map(x => x.user_id);
   check('список уже заданных имён — только модератору', listed().includes(U) && !listed().includes(N) && refused(names(X, 'list'), /^Доступ запрещён$/));
   check('разрешить имя может только модератор и только с пояснением', refused(names(U, 'allow', { user_id: U, name: 'Поддержка плюс', note: 'это название моей компании' }), /^Доступ запрещён$/)

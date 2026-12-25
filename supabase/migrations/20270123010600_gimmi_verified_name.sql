@@ -347,7 +347,7 @@ begin
              where gimmi_moderation.name_problem(p.display_name) is not null and gimmi_moderation.name_refusal(p.id, p.display_name) is not null
              order by p.created_at desc limit 200) x);
   end if;
-  if p_action not in ('allow', 'reset') then raise exception 'Неизвестное действие' using errcode = '22023'; end if;
+  if p_action is null or p_action not in ('allow', 'reset') then raise exception 'Неизвестное действие' using errcode = '22023'; end if;
   if pg_catalog.char_length(v_note) not between 12 and 500 then raise exception 'Поясни решение: 12–500 символов' using errcode = '22023'; end if;
   begin v_id := (p_data ->> 'user_id')::uuid; exception when invalid_text_representation then raise exception 'Проверь номер профиля (UID)' using errcode = '22023'; end;
   select p.display_name into v_old from public.profiles p where p.id = v_id for update;
