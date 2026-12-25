@@ -70,13 +70,17 @@ for (const [file, text, lineBase] of sources) {
 const shared = o => /\bsame\((1)?\)/.test(o.between) && /=\s*gimmiCore\.same\(/.test(o.whole);
 /* Своя проверка старых мест: экран, окно, узел на странице, счётчик запроса. */
 const own = o => /viewCurrentV50|firstElementChild|\.isConnected|classList\.contains\('show'\)|overlayOpen\(\)|valid\(\)|current\(\)/.test(o.between);
+/* Исключение (закрытый список): вход по ссылке из письма. Страница только что открыта этой ссылкой, вопрос «в какой аккаунт
+   войти» задать нужно обязательно — «человек ушёл на другой экран» здесь означало бы молча потерянную ссылку. */
+const MUST = o => o.file === 'security-v164.js' && o.fn === 'landing';
 let failed = 0;
 const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + String(typeof extra === 'string' ? extra : JSON.stringify(extra)).slice(0, 1500))); if (!ok) failed++; };
 const place = o => `${o.file}:${o.line} ${o.fn}`;
-const viaShared = found.filter(shared), viaOwn = found.filter(o => !shared(o) && own(o)), bare = found.filter(o => !shared(o) && !own(o));
+const viaShared = found.filter(shared), viaOwn = found.filter(o => !shared(o) && own(o)), bare = found.filter(o => !shared(o) && !own(o) && !MUST(o));
 check('разбор нашёл окна после ответа сервера', found.length >= 30, found.length);
 check('окон после ответа сервера без проверки нет', bare.length === 0, bare.map(place).join('; '));
 check('через общую проверку gimmiCore.same() идёт не меньше 19 мест', viaShared.length >= 19, viaShared.length);
+check('исключение одно: окно входа по ссылке из письма', found.filter(o => !shared(o) && !own(o) && MUST(o)).length <= 1, null);
 check(`своих проверок в старых местах не больше ${OWN_MAX}`, viaOwn.length <= OWN_MAX, viaOwn.map(place).join('; '));
 const core = readFileSync(path.join(ROOT, 'core-helpers-v156.js'), 'utf8');
 check('общая проверка сверяет аккаунт, экран и открытое окно', /const same = title =>/.test(core) && /accountCurrentV29\(stamp\) && was === place\(\)/.test(core) && /viewCurrentV50\?\.key/.test(core) && /\.modalhead h2/.test(core), null);
