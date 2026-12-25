@@ -194,7 +194,7 @@ function openRequestEditor(id = null, prefill = {}) {
     actorV54: user?.id || null
   };
   const form = $('modal').querySelector('form');
-  if (!original) window.suggestWishCategory?.(form);
+  if (!original) window.suggestWishCategory?.(form, prefill);
   if (original && !isKnownCategory(original.category)) {
     const option = new Option(original.category, original.category, true, true);
     form.elements.categoryParent.add(option);

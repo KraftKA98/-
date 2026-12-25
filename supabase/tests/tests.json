@@ -149,6 +149,7 @@
     "backup_restore_v164_test.mjs",
     "deal_rules_v164_test.mjs",
     "wish_text_v164_test.mjs",
+    "wish_phrase_v164_test.mjs",
     "crm_queue_v164_test.mjs"
   ],
   "ci_browser": [
@@ -169,6 +170,7 @@
     "brand_v164_browser.cjs",
     "profile_layout_v164_browser.cjs",
     "drafts_v164_browser.cjs",
+    "wish_form_v164_browser.cjs",
     "calls_v164_browser.cjs",
     "select_v164_browser.cjs",
     "growth_v164_browser.cjs",
