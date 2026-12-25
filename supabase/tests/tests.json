@@ -107,7 +107,10 @@
     "meet_outcomes_v164_test.sql",
     "seller_status_v164_test.sql",
     "match_v164_test.sql",
-    "messenger_v164_test.sql"
+    "messenger_v164_test.sql",
+    "deal_data_guard_test.sql",
+    "offer_review_paths_test.sql",
+    "case_close_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -230,7 +233,8 @@
     "seller_status_v164_browser.cjs",
     "share_link_v164_browser.cjs",
     "speech_model_v164_browser.cjs",
-    "assistants_v164_browser.cjs"
+    "assistants_v164_browser.cjs",
+    "case_close_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
