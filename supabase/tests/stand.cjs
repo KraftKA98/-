@@ -43,7 +43,11 @@ const as = (who, call = {}) => {
     + ` select set_config('request.path', ${q(call.path || '')}, false), set_config('request.method', ${q(call.method || 'POST')}, false);`
     + (fn ? ` select ${fn}();` : '');
 };
-const runAs = (who, sql, call) => psql(`${as(who, call)} ${sql};`).split('\n').filter(Boolean).pop() || 'null';
+/* Строки настройки (роль, ключ входа, адрес запроса) psql тоже печатает. Ответ самого запроса — то, что после метки:
+   пустой ответ (функция вернула NULL) — это 'null', как у PostgREST, а не последняя строка настройки
+   («/rpc/имя|POST» разбиралась как JSON и давала ошибку XX000 там, где настоящий сервер отвечает null). */
+const ANSWER = '--stand:answer--';
+const runAs = (who, sql, call) => { const out = psql(`${as(who, call)} select ${q(ANSWER)}; ${sql};`); return out.slice(out.lastIndexOf(ANSWER) + ANSWER.length).split('\n').filter(Boolean).pop() || 'null'; };
 
 /* ---------- Разбор запросов в стиле PostgREST ---------- */
 function splitTop(text) { const out = []; let depth = 0, quote = false, cur = ''; for (const ch of text) { if (ch === '"') quote = !quote; if (!quote && ch === '(') depth += 1; if (!quote && ch === ')') depth -= 1; if (!quote && depth === 0 && ch === ',') { out.push(cur); cur = ''; } else cur += ch; } if (cur) out.push(cur); return out; }
