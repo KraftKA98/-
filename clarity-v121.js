@@ -17,10 +17,16 @@
   const WHO = { you: 'Твой шаг', seller: 'Шаг продавца', buyer: 'Шаг покупателя', sellers: 'Шаг продавцов', both: 'Нужны обе стороны', members: 'Шаг участников', none: '' };
   const make = (key, label, who, hint, action, tone) => ({ key, label, who, whoText: WHO[who] || '', hint: hint || '', action: action || null, tone: tone || (who === 'you' ? 'act' : who === 'none' ? 'done' : 'wait') });
 
+  /* Новый аудит, п. 588: состояния «вторая сторона пока не может отвечать» добавляет модуль кабинета
+     (paused-v164.js) через gimiStatesV121.extend — гостю этот код не нужен. */
+  let ext = null;
+  const extra = (...args) => { if (!ext) return null; try { return ext(...args) || null; } catch (e) { root.gimmiCore?.report('state_ext', 'clarity-v121', e); return null; } };
+
   /* ---------- Сделка: чистая функция (её же проверяет supabase/tests/states_v121_unit.mjs) ---------- */
   /* d — строка gimi_states_v121().deals; ctx: { deliveryUnknown, service, period } — то, что известно из снимка условий. */
   function dealState(d, ctx) {
     ctx = ctx || {};
+    const over = extra('deal', d); if (over) return over;
     const buyer = d.role === 'buyer', other = buyer ? 'seller' : 'buyer';
     const open = { kind: 'deal', id: d.deal_id, label: 'Открыть сделку' }, chat = { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' };
     const stage = d.status === 'cancelled' ? 'cancelled' : d.status === 'completed' ? 'completed' : d.stage;
@@ -70,14 +76,14 @@
 
   /* ---------- Состояния с сервера ---------- */
   const TTL_BASE = 25000, ttl = () => (window.pollIntervalV151 ? pollIntervalV151(TTL_BASE, 120000) : TTL_BASE); /* ГИММИ 151: при live события приходят сами */
-  const st = { actor: null, at: 0, ok: false, deals: new Map(), offers: new Map(), loading: null, serial: 0 };
+  const st = { actor: null, at: 0, ok: false, deals: new Map(), offers: new Map(), loading: null, serial: 0, paused: [], sig: '' };
   const safe = (fn, fallback) => { try { const v = fn(); return v === undefined ? fallback : v; } catch { return fallback; } };
   const me = () => safe(() => (user ? user.id : null), null);
   const list = name => safe(() => (name === 'requests' ? requests : name === 'offers' ? offers : name === 'deals' ? deals : name === 'crowd' ? crowdV200 : notifications) || [], []);
   const html = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-  function reset(actor) { st.actor = actor; st.at = 0; st.ok = false; st.deals = new Map(); st.offers = new Map(); st.serial++; st.loading = null; }
+  function reset(actor) { st.actor = actor; st.at = 0; st.ok = false; st.deals = new Map(); st.offers = new Map(); st.paused = []; st.sig = ''; st.serial++; st.loading = null; }
   function load(force) {
     const actor = me();
     if (st.actor !== actor) reset(actor);
@@ -95,6 +101,10 @@
         for (const d of (data && data.deals) || []) dealsMap.set(d.deal_id, d);
         for (const o of (data && data.offers) || []) offersMap.set(o.offer_id, o);
         st.deals = dealsMap; st.offers = offersMap; st.ok = true; fine = true;
+        /* п. 588: кто-то стал недоступен или вернулся — списки предложений перерисуются по событию gimmi:states. */
+        st.paused = (data && data.paused) || [];
+        const sig = [...st.paused, ...[...offersMap.values()].filter(o => o.seller_off).map(o => o.offer_id)].join();
+        if (sig !== st.sig) { st.sig = sig; document.dispatchEvent(new Event('gimmi:states')); }
       } catch { /* Статусы остаются в прежнем общем виде; следующая попытка — чуть позже. */ }
       finally {
         if (me() === actor && serial === st.serial) { st.at = fine ? Date.now() : Date.now() - ttl() + 9000; st.loading = null; schedule(); }
@@ -129,6 +139,7 @@
     if (!seller && !buyer) return null;
     const local = localDeal(o.request_id);
     if (local) return local.offer_id === o.id ? dealStateFor(local, request) : make('offer_other', 'Выбрано другое предложение', 'none', seller ? 'Покупатель выбрал другого продавца.' : '', null, 'stop');
+    const over = extra('offer', o, st.offers.get(o.id)); if (over) return over;
     if (request && (request.status !== 'open' || request.is_hidden)) return make('wish_closed', 'Желание закрыто', 'none', '', null, 'stop');
     const chat = { kind: 'chat', id: o.id, label: 'Открыть переписку' }, card = { kind: 'wish', id: o.request_id, label: 'Открыть предложение' };
     if (o.valid_until && Date.parse(o.valid_until) <= Date.now()) return seller ? make('offer_expired', 'Срок предложения истёк', 'you', 'Обнови условия, если предложение ещё в силе.', card) : make('offer_expired', 'Срок предложения истёк', 'seller', 'Уточни у продавца, в силе ли условия.', chat);
@@ -151,6 +162,7 @@
     if (r.is_hidden) return make('wish_hidden', 'Скрыто модератором', 'none', '', null, 'stop');
     const local = localDeal(r.id);
     if (local) return dealStateFor(local, r);
+    const over = extra('wish', r); if (over) return over;
     if (r.status !== 'open') return make('wish_closed', 'Желание закрыто', 'none', mine ? 'История желания сохранена.' : '', null, 'stop');
     if (expired(r)) return mine ? make('wish_expired', 'Срок актуальности истёк', 'you', 'Подтверди желание, если покупка ещё нужна.', { kind: 'lifetime', id: r.id, label: 'Подтвердить или продлить' }) : make('wish_expired', 'Срок актуальности истёк', 'buyer', '', null, 'stop');
     const own = list('offers').filter(o => o.request_id === r.id);
@@ -403,7 +415,7 @@
     panel.dataset.seenV121 = shown;
     const s = dealState(row, ctx), blocked = dealBlocked(row, ctx);
     if (!block) { block = document.createElement('section'); block.className = 'deal-state-v121'; panel.prepend(block); }
-    const why = blocked ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="dealWhyV121">${html(blocked.label)}</button>${whyHtml('Пока недоступно: ' + blocked.reason.charAt(0).toLowerCase() + blocked.reason.slice(1) + '.', blocked.next, 'dealWhyV121')}</div>` : '';
+    const why = s.why ? whyHtml(s.why, s.action) : blocked ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="dealWhyV121">${html(blocked.label)}</button>${whyHtml('Пока недоступно: ' + blocked.reason.charAt(0).toLowerCase() + blocked.reason.slice(1) + '.', blocked.next, 'dealWhyV121')}</div>` : '';
     fillBlock(block, { ...s, action: null }, why);
     if (block.nextElementSibling !== next) block.after(next);
     const stageChip = panel.querySelector(':scope > span.chip:not(.state-chip-v121)');
@@ -539,5 +551,5 @@
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
   root.gimmiCore.hooks.on('refresh:done', () => { booted = true; if (me()) { stale(); void load(true); } }, { order: 120, module: 'clarity-v121' });
 
-  root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
+  root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []), extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);

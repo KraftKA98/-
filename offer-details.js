@@ -320,7 +320,10 @@ async function loadOfferReputations(rows) {
     );
 }
 function sortedRequestOffers(rows, sort) {
+  // Новый аудит, п. 588: предложения продавцов, которые сейчас недоступны, — в конце списка при любой сортировке.
+  const off = o => Number(!!window.gimiStatesV121?.row(o.id)?.seller_off);
   return [...rows].sort((a, b) => {
+    if (off(a) !== off(b)) return off(a) - off(b);
     if (typeof offerSortValueV33 === 'function' && ['total', 'days'].includes(sort)) {
       const x = offerSortValueV33(a, sort),
         y = offerSortValueV33(b, sort);
