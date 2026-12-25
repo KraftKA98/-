@@ -108,7 +108,8 @@
     "seller_status_v164_test.sql",
     "match_v164_test.sql",
     "messenger_v164_test.sql",
-    "deal_data_guard_test.sql"
+    "deal_data_guard_test.sql",
+    "offer_review_paths_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
