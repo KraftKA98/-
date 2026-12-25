@@ -6,6 +6,29 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 DB=${1:-gimi_full}
 P="psql -X -q -v ON_ERROR_STOP=1"
+# 164.3.94: база собирается один раз на набор исходников, для каждого следующего теста — чистая копия готовой.
+# Раньше каждый из ~105 тестов заново проигрывал все миграции: набор db в CI вышел за 20 минут. Имя образца — отпечаток
+# снимка, миграций и этого файла: изменился хоть один — собирается новый. Сборка без образца: STAND_FRESH=1.
+if [ -z "${STAND_FRESH:-}" ]; then
+  KEY=$(cat supabase/tests/ci/make-stand.sh supabase/tests/ci/bootstrap.sql supabase/schema/baseline-v150.1.sql supabase/tests/ci/reference-data.sql supabase/migrations/*.sql | md5sum | cut -c1-16)
+  TPL=stand_tpl_$KEY
+  exec 9>"${TMPDIR:-/tmp}/$TPL.lock"; flock 9   # две дорожки сразу не собирают один и тот же образец
+  if [ -z "$(psql -X -At -d postgres -c "select 1 from pg_database where datname = '$TPL'")" ]; then
+    STAND_FRESH=1 "$0" "${TPL}_new" >/dev/null 9>&-
+    psql -X -q -d postgres -c "alter database ${TPL}_new rename to $TPL"
+  fi
+  flock -u 9
+  psql -X -q -d postgres -c "drop database if exists $DB" -c "create database $DB template $TPL"
+  # Копия не переносит настройки уровня базы (search_path и настройки ролей в этой базе) — повторяем их.
+  psql -X -At -d postgres -c "
+    select case when s.setrole = 0 then format('alter database %I set %I = ', '$DB', split_part(c, '=', 1))
+                else format('alter role %I in database %I set %I = ', r.rolname, '$DB', split_part(c, '=', 1)) end
+        || case when split_part(c, '=', 1) = 'search_path' then substr(c, strpos(c, '=') + 1) else quote_literal(substr(c, strpos(c, '=') + 1)) end || ';'
+    from pg_db_role_setting s join pg_database d on d.oid = s.setdatabase left join pg_roles r on r.oid = s.setrole, unnest(s.setconfig) c
+    where d.datname = '$TPL'" | $P -d postgres
+  echo "стенд $DB готов (копия $TPL)"
+  exit 0
+fi
 psql -X -q -d postgres -c "drop database if exists $DB" -c "create database $DB template template0 encoding 'UTF8' lc_collate 'C.UTF-8' lc_ctype 'C.UTF-8'"
 psql -X -q -d postgres -c "alter database $DB set search_path = \"\$user\", public, extensions"
 $P -d $DB -f supabase/tests/ci/bootstrap.sql >/dev/null
