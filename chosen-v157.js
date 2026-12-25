@@ -98,6 +98,8 @@
     // ГИММИ 158 (AUDIT-132): окно закрыли — наблюдатель больше не нужен (раньше ждал следующей перерисовки).
     gimmiCore.hooks.once('modal:closed', () => mo.disconnect(), { module: 'chosen-v157' });
   }, { module: 'chosen-v157' });
+  // п. 477: заблокировал человека, с которым идёт сделка, — вопрос, отменить ли её (deal-rules-v164.js, по требованию).
+  gimmiCore.hooks.on('user:blocked', ({ id }) => gimmiCore.lazy('deal-rules-v164.js', () => window.gimmiDealRules).then(r => r.blocked(id)), { module: 'chosen-v157' });
   gimmiCore.actions.on('chosen-deal', el => { if (typeof openDealFlow === 'function') openDealFlow(el.dataset.deal); });
   gimmiCore.actions.on('chosen-chat', el => { if (typeof openChat === 'function') openChat(el.dataset.offer); });
   gimmiCore.actions.on('chosen-more', el => {

@@ -17,6 +17,7 @@
       other = mine ? wish?.buyer_id : offer.seller_id;
     if (!other) return;
     title.dataset.chatHeadV157 = '1';
+    closed(form, id, other, mine).catch(e => gimmiCore.report('chat-closed', 'chat-head-v157', e));
     let name = names.get(other);
     if (name === undefined) {
       try {
@@ -56,6 +57,26 @@
      Фраза только подставляется в поле — отправляет человек сам. */
   const CHIPS_BUYER = ['Когда сможешь отправить?', 'Есть гарантия?', 'Пришли, пожалуйста, фото', 'Договорились'];
   const CHIPS_SELLER = ['Да, есть в наличии', 'Могу отправить сегодня', 'Сейчас пришлю фото', 'Договорились'];
+  /* Новый аудит, п. 477: общение закрыто — вместо поля ввода причина; переписку можно читать. */
+  async function closed(form, id, other, mine) {
+    const why = await gimmiCore.rpc('gimmi_chat_closed', { p_offer_id: id }, { module: 'chat-head-v157' });
+    if (!why || !form.isConnected) return;
+    form.hidden = true;
+    for (const b of box.querySelectorAll('[data-on-click^="openDealScheduleV32("]')) b.hidden = true;
+    gimmiCore.style('chat-closed', '@layer screens{#modal:has([data-chat-closed]) .message-actions-v54{display:none}}');
+    box.querySelector('.chat-chips-v157')?.remove();
+    const who = why === 'me' ? 'Общение закрыто тобой' : why === 'gone' ? 'Собеседник удаляет аккаунт' : (mine ? 'Покупатель' : 'Продавец') + ' закрыл общение';
+    form.insertAdjacentHTML(
+      'afterend',
+      String(gimmiCore.html`<p class="notice small" data-chat-closed>${who}. Переписку можно читать, написать нельзя. ${
+        why === 'me' ? gimmiCore.html`<button type="button" class="mini-link" data-action="chat-unblock" data-user="${other}" data-id="${id}">Снять блокировку</button>` : ''
+      }</p>`)
+    );
+  }
+  gimmiCore.actions.on('chat-unblock', async el => {
+    await toggleContactBlock(el.dataset.user, el);
+    if (!workspaceBlocks.has(el.dataset.user)) openChat(el.dataset.id);
+  });
   function extras(form, offer, wish, mine) {
     const scroll = box.querySelector('.chat-scroll');
     if (scroll && !box.querySelector('.chat-pin-v157')) {
@@ -67,7 +88,7 @@
       pin.setAttribute('aria-label', 'Показать предложение целиком');
       scroll.before(pin);
     }
-    if (!form.previousElementSibling?.classList.contains('chat-chips-v157')) {
+    if (!form.hidden && !form.previousElementSibling?.classList.contains('chat-chips-v157')) {
       const row = document.createElement('div');
       row.className = 'chat-chips-v157';
       row.setAttribute('role', 'group');
