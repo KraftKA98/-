@@ -34,15 +34,19 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAADAAAAAkCAIAAABAJy5dAAAAQUlEQVR
       for (let i = 0; i < 3 && !await g.locator(M + ' form [type=submit]').isVisible(); i += 1) await next();
       const sub = g.locator(M + ' form [type=submit]').first(); await sub.scrollIntoViewIfNeeded(); await sub.click(); await S.settle(g, 700);
       const confirm = g.locator('#wishPublishConfirmV42'); if (await confirm.count()) { await confirm.scrollIntoViewIfNeeded(); await confirm.click(); }
-      await S.settle(g, 4000, 500);
-      const wish = admin(`select id from public.requests where buyer_id = ${q(buyer.id)} and title like ${q('%' + tag + ' ' + n)}`);
+      /* Ждём само событие, а не секунды: на загруженной машине публикация с фото занимает дольше четырёх секунд. */
+      const wishId = () => admin(`select id from public.requests where buyer_id = ${q(buyer.id)} and title like ${q('%' + tag + ' ' + n)}`);
+      for (let i = 0; i < 60 && !(/^[0-9a-f-]{36}$/.test(wishId()) && G.log.some(x => x.startsWith('STORAGE'))); i += 1) await S.settle(g, 500, 0);
+      await S.settle(g, 1500, 500);
+      const wish = wishId();
       check(`${tag}: желание с фото опубликовано, фото ушло в хранилище`, /^[0-9a-f-]{36}$/.test(wish) && G.log.some(x => x.startsWith('STORAGE')), { wish, errors: G.errors.slice(-3), text: await g.evaluate(() => document.querySelector('.overlay.show .modal')?.innerText.slice(0, 200)) });
       const offer = S.runAs(seller, `insert into public.offers (request_id,seller_id,price,description) values (${q(wish)},${q(seller.id)},${desktop ? 28000 : 27000},'Есть диван в наличии, привезу завтра') returning id`).trim();
-      await g.reload({ waitUntil: 'load' }); await g.waitForFunction(() => typeof offers !== 'undefined' && offers.length > 0, null, { timeout: 20000 }).catch(() => {});
+      await g.reload({ waitUntil: 'load' }); await g.waitForFunction(() => typeof offers !== 'undefined' && offers.length > 0 && typeof openChat === 'function', null, { timeout: 30000 }).catch(() => {});
       await g.evaluate(id => openChat(id), offer); await g.waitForSelector(M + ' form[data-on-submit*="sendMessage"] textarea', { timeout: 10000 });
       await g.fill(M + ' form[data-on-submit*="sendMessage"] textarea', 'Добрый день, когда можно посмотреть?'); await g.click(M + ' button[aria-label="Отправить сообщение"]'); await S.settle(g, 1800, 500);
       check(`${tag}: сообщение в чате отправлено`, admin(`select count(*) from public.messages where offer_id = ${q(offer)} and sender_id = ${q(buyer.id)}`) === '1', G.errors.slice(-3));
-      await g.evaluate(id => { closeModal(); showRequest(id); }, wish); await S.settle(g, 2500, 500);
+      await g.evaluate(id => { closeModal(); showRequest(id); }, wish); await S.settle(g, 1000, 500);
+      await g.waitForFunction(() => [...document.querySelectorAll('.overlay.show .modal .request-photo-gallery img')].some(i => !i.hidden && i.naturalWidth > 0), null, { timeout: 20000 }).catch(() => { /* ignore: итог — в проверке ниже */ });
       check(`${tag}: фото в карточке желания показывается`, await g.evaluate(() => [...document.querySelectorAll('.overlay.show .modal .request-photo-gallery img')].some(i => !i.hidden && i.naturalWidth > 0)));
       await g.evaluate(() => { closeModal(); navigate('meet'); }); await S.settle(g, 1500, 500);
       await g.evaluate(() => signOut()); await S.settle(g, 1500, 500);

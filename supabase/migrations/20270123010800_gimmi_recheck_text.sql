@@ -354,147 +354,20 @@ AS $function$
   union all select 10, 'suspensions', count(*), min(coalesce(reviewed_at, created_at)) from public.hochu_suspensions where coalesce(reviewed_at, created_at) < now() - interval '90 days'
 $function$;
 
-CREATE OR REPLACE FUNCTION gimmi_moderation.apply(p_kind text, p_target uuid, p_hide boolean, p_rule text, p_reason text, p_path text DEFAULT NULL::text)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  v_me uuid := auth.uid(); v_reason text := pg_catalog.btrim(coalesce(p_reason, '')); v_again boolean := false; v_n integer;
-  v_req public.requests%rowtype; v_off public.offers%rowtype; v_rev public.seller_reviews%rowtype; v_ph gimmi_moderation.hidden_photos%rowtype;
-  v_user uuid; v_name text; v_request uuid; v_offer uuid; v_bucket text; v_paths text[]; v_details jsonb;
+-- Точечная замена в живом тексте: другие выпуски меняют эту же функцию, их правки остаются на месте.
+create function pg_temp.patch(p_fn regprocedure, p_from text, p_to text)
+returns void language plpgsql as $patch$
+declare v_def text := pg_get_functiondef(p_fn); v_n integer := (length(v_def) - length(replace(v_def, p_from, ''))) / length(p_from);
 begin
-  if p_target is null or p_hide is null then raise exception 'Не указана цель действия' using errcode = '22023'; end if;
-  if char_length(v_reason) > 500 then raise exception 'Пояснение — не длиннее 500 символов' using errcode = '22023'; end if;
-  if p_hide and p_kind in ('offer', 'review', 'photo') and not gimmi_v156_private.flag('moderate_items') then
-    raise exception 'Скрывать отдельное предложение, отзыв или фото можно после новой редакции соглашения: включи переключатель «moderate_items»' using errcode = '55000';
-  end if;
-  -- Изменение фото модератором не считается правкой условий (торги) и не требует повторной проверки файла.
-  perform pg_catalog.set_config('gimmi.moderation', 'on', true);
-
-  if p_kind = 'request' then
-    select * into v_req from public.requests where id = p_target for update;
-    if v_req.id is null then raise exception 'Заявка не найдена'; end if;
-    if v_req.is_hidden is not distinct from p_hide then raise exception '%', case when p_hide then 'Заявка уже скрыта' else 'Заявка уже видима' end; end if;
-    update public.requests set is_hidden = p_hide where id = p_target;
-    -- Решение видно автору в карточке, оттуда же его можно обжаловать.
-    update gimmi_v151_safety.queue set status = case when p_hide then 'rejected' else 'approved' end, reason = case when p_hide then nullif(v_reason, '') end,
-           decided_by = v_me, decided_at = now(), updated_at = now(), recheck_at = null, -- вернул — одобрил текст, который стоит сейчас
-           approved_text = case when p_hide then approved_text else gimmi_v151_safety.listing_fields(to_jsonb(v_req)) end where request_id = p_target;
-    if not found and p_hide then
-      insert into gimmi_v151_safety.queue (kind, request_id, user_id, status, reason, decided_by, decided_at)
-      values ('request', p_target, v_req.buyer_id, 'rejected', nullif(v_reason, ''), v_me, now());
-    end if;
-    v_user := v_req.buyer_id; v_name := v_req.title; v_request := p_target;
-
-  elsif p_kind = 'offer' then
-    select * into v_off from public.offers where id = p_target for update;
-    if v_off.id is null then raise exception 'Предложение не найдено'; end if;
-    -- Новый аудит, п. 564: скрыть можно и при начатой сделке. Сделку это не отменяет: её стороны по-прежнему видят предложение
-    -- и переписку и получают предупреждение (ниже). Отменят сделку — предложение пропадёт у покупателя и выбрать его снова нельзя.
-    if p_hide = not public.gimmi_offer_visible_v151(p_target) then raise exception '%', case when p_hide then 'Предложение уже скрыто' else 'Предложение уже видно' end; end if;
-    update gimmi_v151_safety.queue set status = case when p_hide then 'rejected' else 'approved' end, reason = case when p_hide then nullif(v_reason, '') end,
-           decided_by = v_me, decided_at = now(), updated_at = now(), recheck_at = null,
-           approved_text = case when p_hide then approved_text else gimmi_v151_safety.listing_fields(to_jsonb(v_off)) end where offer_id = p_target;
-    if not found then
-      insert into gimmi_v151_safety.queue (kind, offer_id, user_id, status, reason, decided_by, decided_at)
-      values ('offer', p_target, v_off.seller_id, 'rejected', nullif(v_reason, ''), v_me, now());
-    end if;
-    v_user := v_off.seller_id; v_offer := p_target; v_request := v_off.request_id;
-    select r.title into v_name from public.requests r where r.id = v_off.request_id;
-
-  elsif p_kind = 'review' then
-    select * into v_rev from public.seller_reviews where id = p_target for update;
-    if v_rev.id is null then raise exception 'Отзыв не найден'; end if;
-    if (v_rev.hidden_at is not null) = p_hide then raise exception '%', case when p_hide then 'Отзыв уже скрыт' else 'Отзыв уже виден' end; end if;
-    update public.seller_reviews set hidden_at = case when p_hide then now() end where id = p_target;
-    v_user := v_rev.buyer_id;
-    select r.title into v_name from public.deals d join public.requests r on r.id = d.request_id where d.id = v_rev.deal_id;
-
-  elsif p_kind = 'photo' then
-    if coalesce(p_path, '') = '' then raise exception 'Не указано фото' using errcode = '22023'; end if;
-    if p_hide then
-      if exists (select 1 from gimmi_moderation.hidden_photos h where h.path = p_path and h.target_id = p_target) then raise exception 'Фото уже скрыто'; end if;
-      select * into v_req from public.requests where id = p_target and p_path = any (image_paths) for update;
-      if v_req.id is not null then
-        v_bucket := 'hochu-request-images'; v_user := v_req.buyer_id; v_name := v_req.title; v_request := p_target;
-        v_n := array_position(v_req.image_paths, p_path);
-        update public.requests set image_paths = array_remove(image_paths, p_path) where id = p_target;
-      elsif exists (select 1 from public.offer_images i where i.offer_id = p_target and i.path = p_path) then
-        select o.seller_id, r.title, r.id into v_user, v_name, v_request from public.offers o join public.requests r on r.id = o.request_id where o.id = p_target;
-        v_bucket := 'hochu-offer-images'; v_offer := p_target; v_n := 1;
-        delete from public.offer_images where offer_id = p_target and path = p_path;
-      elsif exists (select 1 from public.profiles p where p.id = p_target and p.avatar_path = p_path) then
-        v_bucket := 'hochu-avatars'; v_user := p_target; v_name := 'Фото профиля'; v_n := 1;
-        update public.profiles set avatar_path = null where id = p_target;
-      else
-        raise exception 'Фото не найдено' using errcode = 'P0002';
-      end if;
-      insert into gimmi_moderation.hidden_photos (bucket, path, author_id, target_id, place, rule, reason, hidden_by)
-      values (v_bucket, p_path, v_user, p_target, v_n, p_rule, v_reason, v_me);
-    else
-      delete from gimmi_moderation.hidden_photos where path = p_path and target_id = p_target returning * into v_ph;
-      if v_ph.path is null then raise exception 'Фото не скрыто'; end if;
-      v_user := v_ph.author_id; v_bucket := v_ph.bucket;
-      if v_bucket = 'hochu-request-images' then
-        select * into v_req from public.requests where id = p_target for update;
-        if v_req.id is null then raise exception 'Желание не найдено'; end if;
-        if cardinality(v_req.image_paths) >= 5 then raise exception 'У желания уже пять фото — вернуть это некуда'; end if;
-        v_paths := v_req.image_paths[1 : v_ph.place - 1] || p_path || v_req.image_paths[v_ph.place :];
-        update public.requests set image_paths = v_paths where id = p_target;
-        v_name := v_req.title; v_request := p_target;
-      elsif v_bucket = 'hochu-offer-images' then
-        select r.title, r.id into v_name, v_request from public.offers o join public.requests r on r.id = o.request_id where o.id = p_target;
-        if v_request is null then raise exception 'Предложение не найдено'; end if;
-        insert into public.offer_images (offer_id, path) values (p_target, p_path);
-        v_offer := p_target;
-      else
-        update public.profiles set avatar_path = p_path where id = p_target and avatar_path is null;
-        v_name := 'Фото профиля';
-      end if;
-    end if;
-
-  elsif p_kind = 'user' then
-    if p_target = v_me then raise exception 'Нельзя заблокировать себя'; end if;
-    if exists (select 1 from public.hochu_owners where user_id = p_target) then raise exception 'Нельзя заблокировать владельца'; end if;
-    if exists (select 1 from public.hochu_admins where user_id = p_target) and not coalesce(public.hochu_is_owner_v11(), false) then
-      raise exception 'Нельзя заблокировать администратора';
-    end if;
-    if not exists (select 1 from auth.users where id = p_target) then raise exception 'Пользователь не найден'; end if;
-    if p_hide then
-      v_again := exists (select 1 from public.hochu_suspensions where user_id = p_target);
-      insert into public.hochu_suspensions (user_id, reason, rule) values (p_target, v_reason, p_rule)
-      on conflict (user_id) do update set reason = excluded.reason, rule = excluded.rule, reviewed_at = now();
-    else
-      delete from public.hochu_suspensions where user_id = p_target;
-      if not found then raise exception 'Аккаунт уже не ограничен'; end if;
-    end if;
-    v_user := p_target;
-  else
-    raise exception 'Неизвестный вид материала' using errcode = '22023';
-  end if;
-  perform pg_catalog.set_config('gimmi.moderation', '', true);
-
-  v_details := pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object('reason', nullif(v_reason, ''), 'rule', p_rule, 'path', p_path, 'again', case when v_again then true end));
-  insert into public.hochu_admin_audit_v16 (admin_id, action, target_id, details)
-  values (v_me, case when p_kind = 'user' then case when p_hide then 'suspend_user' else 'unsuspend_user' end
-                     else case when p_hide then 'hide_' else 'show_' end || p_kind end, p_target, v_details);
-  perform gimmi_moderation.tell(v_user, p_kind, p_hide, v_name, p_rule, v_reason, v_request, v_offer, v_again);
-  -- Новый аудит, п. 564: по предложению есть сделка — предупреждаем обе стороны, что она не отменена.
-  if p_kind = 'offer' then
-    insert into public.notifications (recipient_id, request_id, offer_id, title, body)
-    select d.buyer_id, d.request_id, d.offer_id,
-           case when p_hide then 'Модератор скрыл предложение по твоей сделке' else 'Предложение по твоей сделке снова видно' end,
-           '«' || pg_catalog.left(coalesce(v_name, ''), 80) || '». ' || case when p_hide
-             then 'Предложение нарушает правила ГИММИ. Сделка не отменена: если уже заплатил или что-то идёт не так — открой спор в сделке или напиши в «Поддержку».'
-             else 'Модератор отменил прежнее решение.' end
-      from public.deals d where d.offer_id = p_target and d.status <> 'cancelled';
-    if p_hide then
-      insert into public.notifications (recipient_id, request_id, offer_id, title, body)
-      select d.seller_id, d.request_id, d.offer_id, 'Сделка по скрытому предложению не отменена',
-             '«' || pg_catalog.left(coalesce(v_name, ''), 80) || '». Доведи сделку до конца или отмени её сам. Покупатель предупреждён.'
-        from public.deals d where d.offer_id = p_target and d.status = 'selected';
-    end if;
-  end if;
-end $function$;
+  if v_n <> 1 then raise exception '%: ожидалось одно совпадение, найдено %', p_fn, v_n; end if;
+  execute replace(v_def, p_from, p_to);
+end $patch$;
+select pg_temp.patch('gimmi_moderation.apply(text,uuid,boolean,text,text,text)',
+$q$decided_by = v_me, decided_at = now(), updated_at = now() where request_id = p_target;$q$,
+$q$decided_by = v_me, decided_at = now(), updated_at = now(), recheck_at = null, -- вернул — одобрил текст, который стоит сейчас
+           approved_text = case when p_hide then approved_text else gimmi_v151_safety.listing_fields(to_jsonb(v_req)) end where request_id = p_target;$q$);
+select pg_temp.patch('gimmi_moderation.apply(text,uuid,boolean,text,text,text)',
+$q$decided_by = v_me, decided_at = now(), updated_at = now() where offer_id = p_target;$q$,
+$q$decided_by = v_me, decided_at = now(), updated_at = now(), recheck_at = null,
+           approved_text = case when p_hide then approved_text else gimmi_v151_safety.listing_fields(to_jsonb(v_off)) end where offer_id = p_target;$q$);
+drop function pg_temp.patch(regprocedure, text, text);

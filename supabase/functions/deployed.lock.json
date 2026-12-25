@@ -2,7 +2,7 @@
   "comment": "ГИММИ 151 (CL-055): отпечатки функций, развёрнутых из репозитория. Проверяет scripts/supabase-drift-v151.mjs (CI, ветка main).",
   "project": "vpgzqrwjttyasympoxjm",
   "recorded_at": "2026-12-25",
-  "release": "164.3.94",
+  "release": "164.3.97",
   "functions": {
     "gimi-alice-v146": {
       "version": 4,
@@ -27,9 +27,9 @@
       "ezbr_sha256": "ae70c3485757a583ed5ac362896d687cb4d4f7858bb1b23e7b21fe12f1549109"
     },
     "gimi-image-check-v116": {
-      "version": 4,
+      "version": 5,
       "verify_jwt": false,
-      "ezbr_sha256": "3058af74a6efa2711e7047e5cf83f523b200b4993f07b6ce5755657575b532de"
+      "ezbr_sha256": "56f58214fb0b3b7e99668c4f55ef27d2e383eef437a345c8cc783b51bec75060"
     },
     "gimi-password-range-v138": {
       "version": 3,
@@ -44,10 +44,10 @@
       "note": "164.3.82 (п. 095): CORS из ../_shared/cors.ts; выложена 23.12.2026"
     },
     "gimi-push-v67": {
-      "version": 5,
+      "version": 6,
       "verify_jwt": false,
-      "ezbr_sha256": "5f823cd1539a6c5a95359962db60a2ad63596747fde81787e1f26bef97ad3f4a",
-      "note": "164.3.88 (п. 095): адрес сайта из ../_shared/cors.ts; выложена 24.12.2026"
+      "ezbr_sha256": "bd5d06d3bfc1c2204b4f9a97c9cff9893f54632141d11b66db5041e0d153aee5",
+      "note": "164.3.97 (новый аудит, п. 530): ожидание службы доставки 8 секунд, отчёт базе по устройствам, ядро push-core.mjs; выложена 25.12.2026"
     },
     "gimi-social-login-v73": {
       "version": 5,

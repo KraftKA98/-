@@ -3,19 +3,23 @@
 // Развёрнута в проекте Supabase с verify_jwt = false; доступ проверяет gimi_push_hook_v67.
 // ГИММИ 156 (AUD-002): проверка секрета идёт служебным ключом — анонимной роли функция gimi_push_hook_v67 больше недоступна.
 // ГИММИ 164.3.74 (аудит, п. 089): вызов живёт 45 секунд — опоздавшее уведомление о нём push-служба не доставляет.
+// Новый аудит, п. 530: каждую службу доставки ждём не дольше 8 секунд; устаревший адрес убираем сразу; базе уходит отчёт
+// по устройствам (кому дошло, кому повторить) — повтор делает база (gimmi_push.retry). Отчёт уходит, только если база
+// прислала ключ доставки (key): с прежней базой функция работает как раньше.
 import webpush from "npm:web-push@3.6.7";
 import { SITE_URL } from "../_shared/cors.ts"; // 164.3.88 (аудит, п. 095): адрес сайта — в одном месте
+import { deliver, report, WAIT_MS } from "./push-core.mjs";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
-async function hook(secret: string, gone: string[]): Promise<boolean> {
+async function hook(secret: string, gone: string[], attempt?: unknown): Promise<boolean> {
   const base = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!base || !key) return false;
   const r = await fetch(base + "/rest/v1/rpc/gimi_push_hook_v67", {
     method: "POST",
     headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_secret: secret, p_gone: gone }),
+    body: JSON.stringify(attempt ? { p_secret: secret, p_gone: gone, p_report: attempt } : { p_secret: secret, p_gone: gone }),
     signal: AbortSignal.timeout(6000),
   });
   return r.ok && (await r.json()) === true;
@@ -36,19 +40,16 @@ Deno.serve(async (req) => {
     tag: data.tag ? String(data.tag).slice(0, 60) : undefined,
   });
   const ttl = data.title === "Входящий звонок" ? 40 : 3600;
-  const gone: string[] = [];
-  const errors: string[] = [];
-  let sent = 0;
-  await Promise.all(subs.map(async (s: any) => {
-    try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: ttl, urgency: "high" });
-      sent += 1;
-    } catch (e: any) {
-      if (e?.statusCode === 404 || e?.statusCode === 410) gone.push(s.endpoint);
-      else errors.push(String(e?.statusCode || e?.message || e).slice(0, 80));
-    }
-  }));
-  if (gone.length) await hook(secret, gone).catch(() => false);
-  if (errors.length) console.error("push errors", errors.join("; "));
-  return json({ sent, gone: gone.length, errors: errors.length });
+  const out = await deliver({
+    subs,
+    send: (s: any) => webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: ttl, urgency: "high", timeout: WAIT_MS }),
+    gone: (s: any) => hook(secret, [String(s.endpoint)]),
+  });
+  if (out.why.length) console.error("push errors", out.why.join("; "));
+  const key = typeof data.key === "string" ? data.key.slice(0, 40) : "";
+  if (!key) return json({ sent: out.sent, gone: out.gone, errors: out.errors });
+  const attempt = report(key, data.try, out);
+  await hook(secret, [], attempt).catch(() => false);
+  // Отчёт повторён в ответе: если вызов выше не дошёл, база прочитает его отсюда.
+  return json({ sent: out.sent, gone: out.gone, errors: out.errors, report: attempt });
 });
