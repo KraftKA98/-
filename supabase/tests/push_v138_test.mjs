@@ -228,3 +228,17 @@ console.log('PASS push UUID, new tab, existing app tab, invalid target');
   assert.ok([...styles[0].css.matchAll(/font-size:(\d+)px/g)].every(m=>['13','14','16','18'].includes(m[1])),'размеры шрифта — из шкалы');
   console.log('PASS установка на iPhone: три шага со значками, для Safari 26 — с «•••», один текст на три места');
 }
+
+/* ── Новый аудит, п. 522: выход не ждёт готовности служебного скрипта ──
+   На первом визите navigator.serviceWorker.ready отвечает через секунды: выход висел до двух секунд, и быстрый вход
+   другого человека пересекался с запоздавшим выходом (ловит multi_reply_v125_browser.cjs: «неожиданных отказов нет»). */
+{
+  const src=readFileSync(new URL('../../push-v67.js',import.meta.url),'utf8');
+  const from=src.indexOf('async function release()'), to=src.indexOf("gimmiCore.hooks.on('auth:leave'");
+  assert.ok(from>0&&to>from,'в push-v67.js есть release() и подписка на выход');
+  const body=src.slice(from,to);
+  assert.ok(/navigator\.serviceWorker\.getRegistration\(\)/.test(body),'при выходе берётся уже записанная регистрация');
+  assert.ok(!/\bcurrent\(\)|\bready\(\)|serviceWorker\.ready/.test(body),'при выходе готовности служебного скрипта не ждём');
+  assert.ok(/Promise\.race\(\[work, pause\(2000\)\]\)/.test(body),'отвязка при выходе ограничена двумя секундами');
+  console.log('PASS выход: отвязка устройства не ждёт готовности служебного скрипта');
+}

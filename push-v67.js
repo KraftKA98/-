@@ -112,7 +112,10 @@
     checked = '';
     if (!supported) return;
     const work = (async () => {
-      const sub = await current();
+      /* Готовности служебного скрипта не ждём (на первом визите она занимает секунды, а выход не должен висеть):
+         берём уже записанную регистрацию. Нет её или подписки — отвязывать нечего. */
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && (await reg.pushManager.getSubscription());
       if (!sub) return;
       keep(null).catch(report);
       const done = await Promise.race([drop(sub).then(() => true, () => false), pause(1500, false)]);
