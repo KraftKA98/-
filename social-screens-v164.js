@@ -169,7 +169,9 @@ async function submitSocialPost(event, kind) {
     let media_path = null,
       posted = false;
     try {
-      if (file) {
+      /* п. 562: фото в ленту уходит без места съёмки и данных телефона (files-v164.js); видео — как раньше */
+      if (file && /^image\//.test(file.type)) media_path = (await (await gimmiCore.lazy('files-v164.js', () => window.gimmiFiles)).send('hochu-social-v27', actor + '/', file)).path;
+      else if (file) {
         const ext = {
           'image/jpeg': 'jpg',
           'image/png': 'png',

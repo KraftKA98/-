@@ -48,11 +48,12 @@ set session_replication_role = origin;
 -- ── 576. В профиль принимается только файл из своей папки ──
 do $$ declare v text; begin
   v := pg_temp.avatar(1, pg_temp.p('b1'));
-  perform pg_temp.need(v like 'Фото профиля можно поставить только из своих файлов%', '576: чужое фото принято в профиль: ' || v);
+  perform pg_temp.need(v = 'Фото профиля можно поставить только из своих файлов. Загрузи снимок заново', '576: чужое фото принято в профиль: ' || v);
   v := pg_temp.avatar(1, pg_temp.u(1) || '/вложенная/' || gen_random_uuid() || '.jpg');
   perform pg_temp.need(v like 'Фото профиля можно поставить только из своих файлов%', '576: принят адрес с вложенной папкой: ' || v);
   v := pg_temp.avatar(1, '../' || pg_temp.p('b1'));
   perform pg_temp.need(v <> 'ok', '576: принят адрес с выходом из папки');
+  perform pg_temp.need((select avatar_path from public.profiles where id = pg_temp.u(1)) is null, '576: после отказов адрес фото в профиле изменился');
   perform pg_temp.need(pg_temp.avatar(1, pg_temp.p('a1')) = 'ok', '576: своё фото не принято');
   perform pg_temp.need((select avatar_path from public.profiles where id = pg_temp.u(1)) = pg_temp.p('a1'), '576: своё фото не сохранилось');
 end $$;

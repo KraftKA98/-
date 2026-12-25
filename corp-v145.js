@@ -182,11 +182,9 @@ if (typeof document !== 'undefined')
         file = await svgToPng(file);
         kind = 'png';
       }
-      const path = `${actor}/${requestId}/${crypto.randomUUID()}.${kind}`;
-      const types = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml' };
-      const { error } = await db.storage.from(BUCKET).upload(path, file, { contentType: types[kind], upsert: false });
-      if (error) throw Error('Не загрузился файл «' + file.name + '». Проверь интернет и повтори.');
-      return { path, name: file.name };
+      /* пп. 561, 562: тип — по содержимому, картинка — без места съёмки и данных телефона (files-v164.js) */
+      const sent = await (await gimmiCore.lazy('files-v164.js', () => window.gimmiFiles)).send(BUCKET, `${actor}/${requestId}/`, file, { only: kind });
+      return { path: sent.path, name: file.name };
     }
 
     /* ── 1. Форма желания ───────────────────────────────────────────────── */

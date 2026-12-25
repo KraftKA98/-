@@ -286,6 +286,13 @@ async function sendChatComfortV54(event, kind, id) {
     const payload = { kind, context_id: id, body, reply_id: reply?.id || null, token: form.sendTokenV54 };
     if (draft) {
       draft.sending = true;
+      if (!draft.uploadAttempted && !draft.checkedV561) {
+        /* п. 561: по первым байтам — «не PDF, значит не отправлять» */
+        const bad = await (await gimmiCore.lazy('files-v164.js', () => window.gimmiFiles)).check(draft.file, draft.ext);
+        if (!accountCurrentV29(stamp) || draft.cancelled || !form.isConnected) return;
+        if (bad) throw Error(bad);
+        draft.checkedV561 = true;
+      }
       if (draft.mime?.startsWith('image/') && !draft.uploadAttempted && !draft.sanitized) {
         const clean = await window.gimiSafeImageV115(draft.file);
         if (!accountCurrentV29(stamp) || draft.cancelled || !form.isConnected) return;

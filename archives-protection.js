@@ -86,22 +86,8 @@ async function addDealEvidence(event, id) {
     let path = null,
       registered = false;
     try {
-      if (file) {
-        if (file.size > 5242880 || !['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type))
-          throw Error('Допустимы JPEG, PNG, WebP или PDF до 5 МБ');
-        path =
-          id +
-          '/' +
-          actor +
-          '/' +
-          crypto.randomUUID() +
-          '.' +
-          { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[file.type];
-        const { error } = await db.storage
-          .from('hochu-deal-evidence-v26')
-          .upload(path, file, { contentType: file.type, upsert: false });
-        if (error) throw error;
-      }
+      /* п. 562: снимок уходит без места съёмки и данных телефона, тип — по содержимому (files-v164.js) */
+      if (file) path = (await (await gimmiCore.lazy('files-v164.js', () => window.gimmiFiles)).send('hochu-deal-evidence-v26', id + '/' + actor + '/', file)).path;
       if (user?.id !== actor) throw Error('Аккаунт изменился');
       await growthRpc('evidence_add', { deal_id: id, note: f.get('note'), path });
       registered = true;

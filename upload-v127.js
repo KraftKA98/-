@@ -250,7 +250,14 @@
               return fail(lostAnswer(fresh.error) ? T.sessionNet : T.session, { authV127: true });
             } catch (error) { return fail(lostAnswer(error) ? T.sessionNet : T.session, { authV127: true }); }
           }
-          fail(expired(status, info) ? T.session : reasonOf(status, info), { statusV127: status });
+          let text = expired(status, info) ? T.session : reasonOf(status, info);
+          if (text === T.denied) {
+            /* п. 584: сервер называет одну причину — «Переписка закрыта», «Аккаунт ограничен» или предел на сутки */
+            clearTimeout(watchdog);
+            try { text = (await db.rpc('gimmi_upload_why', { p_bucket: bucket, p_path: path })).data || text; } catch (e) { gimmiCore.report('upload_why', 'upload-v127', e); }
+            if (!live()) return;
+          }
+          fail(text, { statusV127: status });
         };
         xhr.onerror = () => fail(T.network, { networkV127: true });
         xhr.onabort = () => fail(T.cancel, { cancelledV127: true });

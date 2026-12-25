@@ -84,11 +84,12 @@ do $$ declare i int; v text; begin
   for i in 1..5 loop v := pg_temp.upload(1, 'gimi-corp-files-v145', pg_temp.corp(1)); perform pg_temp.need(v = 'ok', '583: файл компании ' || i || ' не принят: ' || v); end loop;
   -- 31-я — отказ, в любой корзине
   v := pg_temp.upload(1, 'hochu-chat-files-v30', pg_temp.chat(1));
-  perform pg_temp.need(v like 'Слишком много файлов подряд%', '583: 31-я загрузка за минуту принята: ' || v);
+  perform pg_temp.need(v = 'Слишком много файлов подряд. Подожди минуту и повтори попытку.', '583: 31-я загрузка за минуту принята: ' || v);
   v := pg_temp.upload(1, 'gimi-corp-files-v145', pg_temp.corp(1));
   perform pg_temp.need(v like 'Слишком много файлов подряд%', '583: файл компании не считается в частоте: ' || v);
   v := pg_temp.upload(1, 'gimmi-docs-v151', pg_temp.doc());
   perform pg_temp.need(v like 'Слишком много файлов подряд%', '583: документ сделки не считается в частоте: ' || v);
+  perform pg_temp.need((select count(*) from storage.objects where owner = pg_temp.u(1)) = 30, '583: после отказов число сохранённых файлов изменилось');
   -- у другого человека свой счёт
   v := pg_temp.upload(2, 'hochu-chat-files-v30', pg_temp.chat(2));
   perform pg_temp.need(v = 'ok', '583: чужие файлы попали в счёт: ' || v);
@@ -100,7 +101,8 @@ do $$ declare i int; v text; begin
   perform pg_temp.put(1, 'gimi-corp-files-v145', pg_temp.corp(1), now() - interval '30 minutes') from generate_series(1, 169);
   perform pg_temp.need((select count(*) from storage.objects where owner = pg_temp.u(1)) = 200, '583: подготовка часа');
   v := pg_temp.upload(1, 'gimmi-docs-v151', pg_temp.doc());
-  perform pg_temp.need(v like 'За час загружено 200 файлов%', '583: 201-й файл за час принят: ' || v);
+  perform pg_temp.need(v = 'За час загружено 200 файлов — это предел. Попробуй через час.', '583: 201-й файл за час принят: ' || v);
+  perform pg_temp.need((select count(*) from storage.objects where owner = pg_temp.u(1)) = 200, '583: после отказа по часу число файлов изменилось');
   update storage.objects set created_at = now() - interval '61 minutes' where owner = pg_temp.u(1) and bucket_id = 'gimi-corp-files-v145';
   v := pg_temp.upload(1, 'gimmi-docs-v151', pg_temp.doc());
   perform pg_temp.need(v = 'ok', '583: через час загрузка не принята: ' || v);
@@ -162,6 +164,7 @@ do $$ declare v text; p text; i int; begin
   exception when others then v := sqlerrm; end;
   perform pg_temp.as_service();
   perform pg_temp.need(v = 'Ты приложил 20 материалов — это предел. Допиши важное в споре', '582: 21-я запись продавца: ' || v);
+  perform pg_temp.need((select count(*) from hochu_growth_private.evidence where deal_id = pg_temp.id('deal') and author_id = pg_temp.u(1)) = 20, '582: после отказа записей продавца не 20');
   -- у покупателя места свободны: 40 чужих файлов в сделке ему не мешают
   for i in 1..20 loop
     p := pg_temp.proof(2);
@@ -208,7 +211,15 @@ do $$ declare v text; p text; i int; begin
   begin perform public.gimmi_demand_doc_add_v151(pg_temp.id('deal'), p, 'receipt', 'Одиннадцатый'); v := 'ok';
   exception when others then v := sqlerrm; end;
   perform pg_temp.as_service();
-  perform pg_temp.need(v like 'Ты приложил 10 документов%', '582: 11-й документ продавца записан: ' || v);
+  perform pg_temp.need(v = 'Ты приложил 10 документов к этой сделке — это предел. Удали лишний, чтобы добавить новый', '582: 11-й документ продавца записан: ' || v);
+  perform pg_temp.need((select count(*) from gimmi_v151_demand.documents where deal_id = pg_temp.id('deal') and uploader_id = pg_temp.u(1)) = 10, '582: после отказа документов продавца не 10');
+  -- удалил лишний — место освободилось, тот же файл записывается
+  delete from gimmi_v151_demand.documents where id = (select id from gimmi_v151_demand.documents where deal_id = pg_temp.id('deal') and uploader_id = pg_temp.u(1) limit 1);
+  perform pg_temp.as_user(1);
+  begin perform public.gimmi_demand_doc_add_v151(pg_temp.id('deal'), p, 'receipt', 'Вместо удалённого'); v := 'ok';
+  exception when others then v := sqlerrm; end;
+  perform pg_temp.as_service();
+  perform pg_temp.need(v = 'ok', '582: после удаления лишнего документ не записан: ' || v);
   for i in 1..10 loop
     p := pg_temp.doc();
     v := pg_temp.upload(2, 'gimmi-docs-v151', p);

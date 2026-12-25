@@ -33,8 +33,12 @@ function png(w, h, [r, g, b]) {
 }
 const PHOTO = { name: 'Фото велосипеда.png', mimeType: 'image/png', buffer: png(160, 120, [40, 110, 80]) };
 const PDF = { name: 'Договор.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(40 * 1024, 32)]) };
-const BIG = { name: 'Архив с документами.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.alloc(9.5 * 1024 * 1024, 7) };
-const MID = { name: 'Чертежи.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.alloc(2 * 1024 * 1024, 5) };
+/* Новый аудит, п. 561: перед отправкой содержимое сверяется с типом, поэтому «документ Word» теста начинается как настоящий:
+   подпись архива, оглавление типов и папка word/. */
+const DOCX_HEAD = Buffer.from('PK\x03\x04\x14\0\0\0\b\0[Content_Types].xml word/document.xml ', 'latin1');
+const docx = (bytes, fill) => Buffer.concat([DOCX_HEAD, Buffer.alloc(bytes - DOCX_HEAD.length, fill)]);
+const BIG = { name: 'Архив с документами.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: docx(9.5 * 1024 * 1024, 7) };
+const MID = { name: 'Чертежи.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: docx(2 * 1024 * 1024, 5) };
 const LONG = { name: 'Оченьдлинноеназваниефайлабезпробеловкотороенедолжноломатьвёрсткуформысообщениянаузкомтелефоне_2026_12_24_итоговая_версия_исправленная.pdf', mimeType: 'application/pdf', buffer: PDF.buffer };
 
 /* ---------- Хранилище стенда: настоящий сервер для передачи файла ---------- */
@@ -325,13 +329,36 @@ async function failures(browser, mode) {
 
   console.log('  — ограничение частоты загрузок');
   calm(); resetStore();
-  admin(`insert into gimi_launch_private.rate_windows (actor, kind, window_at, seconds, used) select ${q(a.id)}, 'upload', to_timestamp(floor(extract(epoch from clock_timestamp()) / 60) * 60 + shift), 60, 12 from (values (0), (60)) as t(shift) on conflict (actor, kind, seconds, window_at) do update set used = excluded.used`);
+  /* Новый аудит, п. 583: считаются уже сохранённые файлы человека за минуту (30) во всех корзинах — здесь это 30 файлов компании. */
+  admin(`insert into storage.objects (id, bucket_id, name, owner, created_at) select gen_random_uuid(), 'gimi-corp-files-v145', ${q(a.id)} || '/' || gen_random_uuid() || '/' || gen_random_uuid() || '.pdf', ${q(a.id)}, now() from generate_series(1, 30)`);
   await attach(p, PDF); await type(p, 'Ещё файл'); await send(p);
   check(`${tag}: серверный предел частоты соблюдается: «Слишком много загрузок подряд»`, await state(p, 'failed') && /Слишком много загрузок подряд/.test((await row(p)).reason) && objs(a) === 3, await row(p));
-  calm(); await p.click(ACT('retry'));
+  calm(); admin(`update storage.objects set created_at = now() - interval '2 minutes' where bucket_id = 'gimi-corp-files-v145' and owner = ${q(a.id)}`); await p.click(ACT('retry'));
   check(`${tag}: после паузы «Повторить» проходит`, await state(p, 'ready') && objs(a) === 4, await row(p));
   await p.click(ACT('remove')); await S.settle(p, 600);
   check(`${tag}: «Убрать» у загруженного, но не отправленного файла удаляет его из хранилища; отправленные не тронуты`, await until(() => objs(a) === 3) && linked(chat) === 3 && store.removes.length === 1, [objs(a), store.removes]);
+  console.log('  — новый аудит, п. 561: содержимое файла и тип рядом с размером');
+  calm(); resetStore();
+  const sentBefore = msgs(chat);
+  await attach(p, { name: 'Счёт на оплату.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([Buffer.from('MZ\x90\0', 'latin1'), Buffer.alloc(4096, 9)]) }); await type(p, 'Счёт');
+  await send(p, 1800); v = await view(p);
+  check(`${tag}: «PDF» с содержимым программы не отправляется: причина названа, в хранилище ничего не ушло`, /Это не документ PDF/.test([v.feedback, v.alert, v.rows[0]?.reason].join(' ')) && store.posts.length === 0 && msgs(chat) === sentBefore && objs(a) === 3, v);
+  await p.click(ACT('remove')); await S.settle(p, 600);
+  check(`${tag}: у отправленного файла рядом с размером назван тип`, await p.evaluate(() => [...document.querySelectorAll('.overlay.show .dm-file p.small')].some(el => /^(Документ PDF|Картинка PNG|Документ Word) · \d+ КБ$/.test(el.textContent.trim()))), await p.evaluate(() => [...document.querySelectorAll('.overlay.show .dm-file p.small')].map(el => el.textContent).slice(0, 4)));
+
+  console.log('  — новый аудит, п. 584: предел на сутки и причина отказа словами');
+  calm(); resetStore();
+  admin(`insert into storage.objects (id, bucket_id, name, owner, created_at) select gen_random_uuid(), ${q(FILES)}, ${q(a.id + '/' + chat + '/')} || gen_random_uuid() || '.pdf', ${q(a.id)}, now() - interval '3 hours' from generate_series(1, 47)`);
+  await attach(p, PDF); await type(p, 'Пятьдесят первый файл за сутки'); await send(p);
+  check(`${tag}: 51-й файл за сутки — «Сегодня отправлено 50 файлов — завтра можно снова»`, await state(p, 'failed') && /Сегодня отправлено 50 файлов — завтра можно снова/.test((await row(p)).reason) && objs(a) === 50, await row(p));
+  admin(`delete from storage.objects where bucket_id = ${q(FILES)} and owner = ${q(a.id)} and created_at < now() - interval '2 hours'`);
+  admin(`insert into public.hochu_suspensions (user_id, reason) values (${q(b.id)}, 'стенд: собеседник ограничен')`);
+  await p.click(ACT('retry'));
+  check(`${tag}: переписка недоступна — «Переписка закрыта», а не общая фраза`, await until(async () => /Переписка закрыта/.test((await row(p))?.reason || '')) && !/достигнут предел/.test((await row(p)).reason), await row(p));
+  admin(`delete from public.hochu_suspensions where user_id = ${q(b.id)}`);
+  await p.click(ACT('retry'));
+  check(`${tag}: ограничение снято — «Повторить» проходит`, await state(p, 'ready') && objs(a) === 4, await row(p));
+  await p.click(ACT('remove')); await S.settle(p, 600);
   check(`${tag}: ошибок страницы нет`, pageErrs(A).length === 0, pageErrs(A));
   await A.ctx.close();
 }
