@@ -5,6 +5,8 @@ function notificationActionMarkup(notice){
  if(gimmiCallsEntry.isNotice(notice))return `<button class="btn ghost" data-action="call-notice" data-id="${notice.id}">${notice.title==='Входящий звонок'?'Ответить':'Открыть переписку'}</button>`;
  if(['question_asked','question_answered'].includes(notice.qa_event))return `<button class="btn ghost" data-on-click="openQuestionNotification('${notice.id}')">Открыть вопросы</button>`;
  if(notice.request_event==='request_expiring')return `<button class="btn" data-on-click="renewFromNoticeV143('${notice.id}',this)">Продлить желание</button>${notice.request_id?`<button class="btn ghost" data-on-click="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть</button>`:''}`;
+ /* п. 474: продавцу о закрытом желании — сразу к похожим открытым (обработчик — close-v117.js, код кабинета). */
+ if(notice.request_id&&/^Желание закрыто/.test(notice.title))return `<button class="btn ghost" data-action="notice-similar" data-id="${notice.request_id}">Похожие желания</button>`;
  if(notice.request_event==='request_expired')return `<button class="btn ghost" data-on-click="openExpiredRequestNotification('${notice.id}')">Проверить актуальность</button>`;
  if(auctionNoticeEvents.has(notice.auction_event))return `<button class="btn ghost" data-on-click="openAuctionNotification('${notice.id}')">${notice.auction_event==='auction_ended_seller'?'Открыть моё предложение':'Открыть предложения'}</button>`;
  /* №074: событие сделки ведёт в «Этапы сделки»; в переписку — только сообщения. */

@@ -296,7 +296,8 @@ async function featureClose(browser, desktop) {
   await refresh(a); await openWish(a, w2, 2200);
   cv = await blockText(a, M + ' [data-close-view-v117]');
   check(`${tag}: в карточке истёкшего желания нет выбора причины`, /закрылось по истечении срока/.test(cv) && !/Указать причину|Изменить причину/.test(cv), cv);
-  check(`${tag}: причину нельзя приписать истёкшему желанию даже прямым запросом`, sqlAs(buyer, `select public.gimi_request_close_v117(${q(w2)}::uuid, 'changed_mind', null)`).reason_saved === false && closures(w2)[0].reason === null);
+  // Новый аудит, п. 464: автор истёкшего желания может ответить «уже купил» — закрытие становится его решением.
+  check(`${tag}: автор сам закрывает истёкшее желание — итог «закрыто автором», причина сохранена`, sqlAs(buyer, `select public.gimi_request_close_v117(${q(w2)}::uuid, 'changed_mind', null)`).reason_saved === true && closures(w2)[0].kind === 'self' && closures(w2)[0].reason === 'changed_mind' && status(w2) === 'closed');
   S.runAs(buyer, `delete from public.requests where id = ${q(w5)} returning id`);
   cl = closures(w5);
   check(`${tag}: удаление открытого желания учтено отдельно, без автора и без причины`, count('public.requests', `id = ${q(w5)}`) === 0 && cl.length === 1 && cl[0].kind === 'deleted' && cl[0].reason === null && cl[0].buyer_id === null, cl);

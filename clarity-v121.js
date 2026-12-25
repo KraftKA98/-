@@ -129,7 +129,7 @@
     if (!seller && !buyer) return null;
     const local = localDeal(o.request_id);
     if (local) return local.offer_id === o.id ? dealStateFor(local, request) : make('offer_other', 'Выбрано другое предложение', 'none', seller ? 'Покупатель выбрал другого продавца.' : '', null, 'stop');
-    if (request && (request.status !== 'open' || request.is_hidden)) return make('wish_closed', 'Желание закрыто', 'none', '', null, 'stop');
+    if (request && (request.status !== 'open' || request.is_hidden)) return make('wish_closed', 'Желание закрыто', 'none', '', null, request.is_hidden ? 'stop' : 'done');
     const chat = { kind: 'chat', id: o.id, label: 'Открыть переписку' }, card = { kind: 'wish', id: o.request_id, label: 'Открыть предложение' };
     if (o.valid_until && Date.parse(o.valid_until) <= Date.now()) return seller ? make('offer_expired', 'Срок предложения истёк', 'you', 'Обнови условия, если предложение ещё в силе.', card) : make('offer_expired', 'Срок предложения истёк', 'seller', 'Уточни у продавца, в силе ли условия.', chat);
     const row = st.offers.get(o.id);
@@ -151,8 +151,12 @@
     if (r.is_hidden) return make('wish_hidden', 'Скрыто модератором', 'none', '', null, 'stop');
     const local = localDeal(r.id);
     if (local) return dealStateFor(local, r);
-    if (r.status !== 'open') return make('wish_closed', 'Желание закрыто', 'none', mine ? 'История желания сохранена.' : '', null, 'stop');
-    if (expired(r)) return mine ? make('wish_expired', 'Срок актуальности истёк', 'you', 'Подтверди желание, если покупка ещё нужна.', { kind: 'lifetime', id: r.id, label: 'Подтвердить или продлить' }) : make('wish_expired', 'Срок актуальности истёк', 'buyer', '', null, 'stop');
+    /* Новый аудит, п. 464: сначала срок, потом «закрыто». Ночная задача ставит истёкшему желанию status = closed, и раньше
+       автор видел красное «Желание закрыто», хотя сам его не закрывал. Теперь — вопрос с двумя ответами: «Да, ищу»
+       продлевает прежней функцией, «Уже купил» открывает окно закрытия. Красная метка — только у снятого модератором.
+       У закрытого желания смотрим на отметку сервера expired_at: закрытое самим автором истёкшим не считается. */
+    if (r.status === 'open' ? expired(r) : r.expired_at) return mine ? { ...make('wish_expired', 'Срок желания вышел', 'you', 'Всё ещё ищешь?', { kind: 'renew', id: r.id, label: 'Да, ищу' }), more: { kind: 'bought', id: r.id, label: 'Уже купил' } } : make('wish_expired', 'Срок желания вышел', 'buyer', '', null, 'done');
+    if (r.status !== 'open') return make('wish_closed', 'Желание закрыто', 'none', mine ? 'История желания сохранена.' : '');
     const own = list('offers').filter(o => o.request_id === r.id);
     if (mine) {
       if (!own.length) return make('wish_wait_offers', 'Ждём предложений', 'sellers', 'Продавцы видят желание в каталоге. Новые предложения появятся в уведомлениях.', { kind: 'share', id: r.id, label: 'Поделиться желанием' });
@@ -209,6 +213,8 @@
     if (kind === 'offer') return call('openOffer', id);
     if (kind === 'share') return call('shareWish', id);
     if (kind === 'lifetime') return call('openRequestLifetime', id);
+    if (kind === 'renew') return gimiCloseV117.renew(requestOf(id), source); // код кабинета: своё желание видит только вошедший
+    if (kind === 'bought') return call('toggleStatus', id, 'closed');
     if (kind === 'invite') return call('inviteCrowdV44', id);
     if (kind === 'support') return call('openSupportV30');
     if (kind === 'mywishes') return safe(() => { activityMode = 'requests'; renderActivity(); return true; }, false);
@@ -288,7 +294,7 @@
       if (!low) { const box = document.createElement('div'); box.className = 'share-bottom-v141'; box.dataset.shareBottomV141 = ''; box.innerHTML = actionHtml(a, true); block.parentElement.append(box); }
     } else {
       if (low) low.remove();
-      if (a && !existing && !own) slot.insertAdjacentHTML('beforeend', actionHtml(a, false));
+      if (a && !existing && !own) slot.insertAdjacentHTML('beforeend', actionHtml(a, false) + actionHtml(s.more, true));
     }
     if (existing && own) own.remove();
     /* Пока предложений нет, кнопка «Смотреть предложения» не нужна: она остаётся в карточке, но не занимает первый экран. */

@@ -106,7 +106,9 @@ admin(`update public.requests set expires_at = now() - interval '1 minute' where
 admin(`select hochu_lifetime_private.expire_due(array[${q(wExp)}::uuid], clock_timestamp(), 10)`);
 check('истечение срока записывается отдельно, без причины', row(wExp).status === 'closed' && closures(wExp).length === 1 && closures(wExp)[0].kind === 'expired' && closures(wExp)[0].reason === null, [row(wExp).status, closures(wExp)]);
 const cExp = close(member1, wExp, 'changed_mind');
-check('истёкшему желанию причину автора не приписываем', cExp.kind === 'expired' && cExp.reason_saved === false && closures(wExp)[0].reason === null, cExp);
+// Новый аудит, п. 464: раньше истёкшему желанию причину не приписывали вовсе. Теперь автор может ответить «уже купил» —
+// тогда закрытие становится его решением (подробно — wish_close_delete_test.mjs); само истечение причины по-прежнему не несёт.
+check('автор сам закрывает истёкшее желание: итог «закрыто автором», причина сохранена', cExp.kind === 'self' && cExp.reason_saved === true && closures(wExp).length === 1 && closures(wExp)[0].kind === 'self' && closures(wExp)[0].reason === 'changed_mind' && row(wExp).status === 'closed', cExp);
 // Выбор продавца — настоящей функцией сделки.
 const sel = run(author, `select to_jsonb(public.gimi_select_offer_v58(${q(oPlain)}::uuid, 65000, 'Есть в наличии, новый, гарантия год')::text)`);
 const dealRow = () => JSON.parse(admin(`select coalesce((select to_jsonb(d) from public.deals d where request_id = ${q(wOld)}), 'null')`));
