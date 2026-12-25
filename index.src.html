@@ -430,77 +430,7 @@ setInterval(()=>{if(db&&user&&document.visibilityState==='visible'&&!$('noticePa
 
 
 // Проверка статуса продавца (компания, ИП, самозанятый) — seller-status-v164.js, у вошедшего.
-// Гимми v18.3 — серверный поиск и все статусы верификации.
-let verificationAdminStatus='all',verificationAdminQuery='',verificationAdminOffset=0;
-const verificationAdminPageSize=30;
-function verificationStatusLabel(status){
- return ({pending:'⏳ На проверке',verified:'✅ Проверена',rejected:'❌ Отклонена',revoked:'⚠️ Отозвана'})[status]||status;
-}
-function verificationAdminMarkup(){
- const statuses=[['all','Все статусы'],['pending','На проверке'],['verified','Проверена'],['rejected','Отклонена'],['revoked','Отозвана']];
- return `<div class="notice">${uiIcon('lock')}Одобряй только после независимой проверки реестра и полномочий заявителя. Реквизиты видны только модераторам. Не отправляй их в открытые чаты.</div>
- <form class="card" data-on-submit="searchVerificationAdmin(event)">
- <label class="fieldlabel" for="verificationAdminSearch">Поиск по названию ИП / компании или UID продавца</label>
- <input class="field" id="verificationAdminSearch" maxlength="120" placeholder="Введи название или UUID" value="${esc(verificationAdminQuery)}">
- <label class="fieldlabel" for="verificationAdminStatus">Статус проверки</label>
- <select class="field" id="verificationAdminStatus">${statuses.map(([value,label])=>`<option value="${value}" ${verificationAdminStatus===value?'selected':''}>${label}</option>`).join('')}</select>
- <button class="btn block" type="submit">${uiIcon('search')}Найти желания</button>
- </form><div id="verificationStats" class="small muted">Загрузка статистики…</div>
- <div id="verificationQueue" class="empty">Загружаем желания…</div>
- <div id="verificationPagination"></div>`;
-}
-function searchVerificationAdmin(event){
- event.preventDefault();
- verificationAdminQuery=String($('verificationAdminSearch')?.value||'').trim();
- verificationAdminStatus=String($('verificationAdminStatus')?.value||'all');
- verificationAdminOffset=0;loadVerificationQueue();
-}
-function verificationPageNext(){verificationAdminOffset+=verificationAdminPageSize;loadVerificationQueue()}
-function verificationPagePrevious(){verificationAdminOffset=Math.max(0,verificationAdminOffset-verificationAdminPageSize);loadVerificationQueue()}
-async function loadVerificationQueue(){
- const el=$('verificationQueue');if(!el||!isAdmin||!user)return;
- const pagination=$('verificationPagination'),stats=$('verificationStats');
- el.innerHTML='<div class="empty">Загружаем…</div>';
- if(pagination)pagination.innerHTML='';
- try{
-  const {data,error}=await db.rpc('hochu_verification_admin_list_v183',{
-   p_status:verificationAdminStatus,p_search:verificationAdminQuery,
-   p_limit:verificationAdminPageSize,p_offset:verificationAdminOffset
-  });if(error)throw error;
-  // Не показываем результаты предыдущего запроса после ухода с экрана.
-  if(!isAdmin||!user||!document.contains(el))return;
-  const rows=Array.isArray(data?.items)?data.items:[];
-  const counts=data?.stats||{};
-  if(stats)stats.innerHTML=`<div class="card"><b>Всего: ${Number(counts.all)||0}</b><p class="small muted">${uiIcon('hourglass')}На проверке: ${Number(counts.pending)||0} · ✅ Проверены: ${Number(counts.verified)||0}<br>${uiIcon('close')}Отклонены: ${Number(counts.rejected)||0} · ⚠️ Отозваны: ${Number(counts.revoked)||0}</p><p class="muted small">Найдено по фильтру: ${Number(data?.total)||0}</p></div>`;
-  el.innerHTML=rows.length?rows.map(v=>{
-   const sellerId=String(v.seller_id||'');
-   const stamp=v.reviewed_at?`<br>Решение: ${esc(new Date(v.reviewed_at).toLocaleString('ru-RU'))}`:'';
-   const review=v.review_note?`<p class="small"><b>Причина решения:</b> ${esc(v.review_note)}</p>`:'';
-   return `<div class="card"><div class="row between" style="flex-wrap:wrap"><b>${esc(v.legal_name)}</b><span class="chip">${esc(verificationStatusLabel(v.status))}</span></div>
-    <p class="small muted">${esc({ip:'ИП',self:'Самозанятый — сверь статус по ИНН на сайте ФНС'}[v.kind]||'Юридическое лицо')}<br>UID: ${esc(sellerId)}<br>ИНН: ${esc(v.inn)}${v.ogrn?' · ОГРН: '+esc(v.ogrn):''}<br>Создана: ${esc(new Date(v.created_at).toLocaleString('ru-RU'))}<br>Последняя подача/изменение: ${esc(new Date(v.updated_at).toLocaleString('ru-RU'))}${stamp}</p>${review}
-    <div class="row" style="flex-wrap:wrap">${v.status==='pending'?`<button class="btn" data-id="${esc(sellerId)}" data-on-click="reviewBusinessVerification(this.dataset.id,'approve')">${uiIcon('check')}Одобрить</button><button class="btn warn" data-id="${esc(sellerId)}" data-on-click="reviewBusinessVerification(this.dataset.id,'reject')">Отклонить</button>`:v.status==='verified'?`<button class="btn warn" data-id="${esc(sellerId)}" data-on-click="reviewBusinessVerification(this.dataset.id,'revoke')">Отозвать проверку</button>`:''}
-    <button class="btn ghost" data-id="${esc(sellerId)}" data-on-click="showVerificationHistoryV182(this.dataset.id)">${uiIcon('clock')}История решений</button></div></div>`;
-  }).join(''):'<div class="empty">Заявок по выбранному фильтру нет</div>';
-  if(pagination){const total=Number(data?.total)||0;pagination.innerHTML=`<div class="row" style="flex-wrap:wrap;align-items:center;margin-top:12px"><button class="btn ghost" data-on-click="verificationPagePrevious()" ${verificationAdminOffset===0?'disabled':''}>← Назад</button><span class="small muted">${total?verificationAdminOffset+1:0}–${Math.min(verificationAdminOffset+rows.length,total)} из ${total}</span><button class="btn ghost" data-on-click="verificationPageNext()" ${data?.has_more?'':'disabled'}>Вперёд →</button></div>`;}
- }catch(e){el.innerHTML=`<div class="notice">Ошибка загрузки: ${esc(e.message)}. Обнови страницу.</div>`}
-}
-async function showVerificationHistoryV182(sellerId){
- if(!isAdmin||!user)return;
- try{
-  const {data,error}=await db.rpc('hochu_verification_history_v182',{p_seller_id:sellerId});if(error)throw error;
-  const entries=Array.isArray(data)?data:[];
-  modal({title:'🕓 История решений',body:entries.length?entries.map(x=>`<div class="card"><b>${esc(x.action)}</b><p class="muted small">${esc(new Date(x.created_at).toLocaleString('ru-RU'))}</p><p>${esc(x.note)}</p><p class="muted small">Инициатор: ${esc(x.reviewer_id)}</p></div>`).join(''):'<div class="empty">Решений пока нет</div>'});
- }catch(e){toast('Не удалось загрузить историю: '+gimmiCore.humanError(e))}
-}
-async function reviewBusinessVerification(sellerId,decision){
- if(!user||!isAdmin)return;
- const promptLabel=decision==='approve'?'Укажи проверенный источник, дату и результат сверки с ЕГРЮЛ/ЕГРИП (не менее 12 символов).':'Укажи причину решения (не менее 12 символов).';
- const note=await gimmiCore.ask({title:decision==='approve'?'Подтвердить проверку':'Причина решения',text:promptLabel,multiline:true});if(note===null||note.trim().length<12||note.trim().length>500)return toast('Нужно 12–500 символов');
- if(!await gimmiCore.ask({title:decision==='approve'?'Ты самостоятельно проверил ИНН, ОГРН и название в официальном реестре?':'Подтвердить действие?',input:false,ok:'Да'}))return;
- if(!startAction('verify:'+sellerId))return;
- try{const {error}=await db.rpc('hochu_verification_review_v181',{p_seller_id:sellerId,p_decision:decision,p_note:note.trim()});if(error)throw error;toast('Решение сохранено');await loadVerificationQueue();void adminModV158.load()}
- catch(e){toast('Ошибка решения: '+e.message)}finally{endAction('verify:'+sellerId)}
-}
+// Заявки продавцов у модератора — verify-admin-v164.js, по требованию.
 function sellerPublicLinkV235(id){
  const u=new URL(window.location.href);
  u.searchParams.set('seller',id);

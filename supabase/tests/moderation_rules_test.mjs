@@ -123,12 +123,56 @@ const told = (who, title) => Number(admin(`select count(*) from public.notificat
   const ok = review(M, S1, 'approve');
   check('одобрили — число вернулось в обеих панелях', ok.ok && total(inbox()) === total(i0) && sum(today().queues) === sum(t0.queues), ok);
   force(`insert into public.hochu_suspensions (user_id, reason) values (${q(M2)}, 'посев: ограничен')`);
-  const S0 = seller('Кофейня на углу'); submit(S0, '500100732259'); admin(`update public.hochu_business_verifications_v181 set inn = '772816897563' where seller_id = ${q(S0)}`); drain();
+  const S0 = seller('Кофейня на углу'); submit(S0, '500100732259'); admin(`update public.hochu_business_verifications_v181 set inn = '772816897505' where seller_id = ${q(S0)}`); drain();
   check('ограниченному модератору уведомления не приходят', told(M, NEW) === 2 && told(M2, NEW) === 1);
   admin(`delete from public.hochu_suspensions where user_id = ${q(M2)}`);
-  const S00 = seller('Лавка у дома'); submit(S00, '772816897563'); review(M, S00, 'reject', 'Реквизиты не найдены в реестре'); drain();
-  check('заявку решили раньше, чем ушло уведомление, — его нет', told(M, NEW) === 2);
+  const S00 = seller('Лавка у дома'), quick = submit(S00, '772816897505').ok && review(M, S00, 'reject', 'Реквизиты не найдены в реестре').ok; drain();
+  check('заявку решили раньше, чем ушло уведомление, — его нет', quick && told(M, NEW) === 2);
   check('очереди и список команды с сайта не вызвать', refused(run(M, 'select * from gimmi_moderation.staff()'), /permission denied/) && refused(run(M, 'select * from gimmi_moderation.queues()'), /permission denied/));
+}
+
+console.log('4. Повтор реквизитов и своя заявка (п. 569)');
+{
+  const list = (who, search) => JSON.parse(run(who, `select public.hochu_verification_admin_list_v183('all', ${q(search)}, 100, 0)`).out);
+  const notes = id => admin(`select string_agg(action || ':' || note, ' | ' order by id) from public.hochu_business_verification_audit_v181 where seller_id = ${q(id)}`);
+  const A1 = seller('Дом света'), A2 = seller('Дом света на Мира'), INN = '7707083893', OGRN = '1027700132195';
+  const send = who => run(who, `select public.hochu_verification_submit_v181('company', 'ООО Дом света', ${q(INN)}, ${q(OGRN)})`);
+  send(A1); review(M, A1, 'approve');
+  check('первая заявка с этим ИНН одобряется как раньше, предупреждения нет', verified(A1) === 'verified' && list(M, INN).items.find(x => x.seller_id === A1).same.length === 0, verified(A1));
+  send(A2);
+  const row = list(M, INN).items.find(x => x.seller_id === A2);
+  check('вторая заявка: видно, у кого ИНН уже подтверждён и когда', row?.same.length === 1 && row.same[0].seller_id === A1 && row.same[0].name === 'Дом света' && row.same[0].inn === true && !!row.same[0].at, row);
+  check('поиск по ИНН и ОГРН (пробелы не мешают) находит обе заявки, по чужому номеру — ничего', list(M, INN).total === 2 && list(M, '1027 7001 32195').total === 2 && list(M, '9999999999').total === 0, [list(M, INN).total, list(M, '1027 7001 32195').total]);
+  const no = review(M, A2, 'approve'), before = notes(A2);
+  check('без пояснения повтор не одобряется, отказ называет продавца', refused(no, /Эти реквизиты уже подтверждены у «Дом света»\. Одобрить повтор можно только с пояснением \(12–500 символов\)/), no);
+  check('короткое пояснение не годится', refused(review(M, A2, 'approve', 'Сверено с открытым реестром ФНС', 'второй'), /только с пояснением/));
+  check('после отказа в базе ничего не изменилось', verified(A2) === 'pending' && notes(A2) === before && admin(`select reviewer_id is null from public.hochu_business_verifications_v181 where seller_id = ${q(A2)}`) === 't');
+  check('с пояснением — одобрено, пояснение осталось в журнале', review(M, A2, 'approve', 'Сверено с открытым реестром ФНС', 'Второй магазин той же компании').ok && verified(A2) === 'verified' && /Повтор реквизитов, подтверждены у «Дом света»: Второй магазин той же компании/.test(notes(A2)), notes(A2));
+  const A3 = seller('Тёплый пол'); run(A3, `select public.hochu_verification_submit_v181('company', 'ООО Пол', '7728168971', ${q(OGRN)})`);
+  check('чужой ОГРН при своём ИНН тоже виден', list(M, '7728168971').items[0]?.same.length === 2 && list(M, '7728168971').items[0].same.every(x => x.inn === false));
+  check('отклонить повтор можно без пояснения о повторе', review(M, A3, 'reject', 'ОГРН принадлежит другой компании').ok && verified(A3) === 'rejected');
+
+  /* Два одобрения одного ИНН в один миг: второе ждёт первое и получает тот же отказ. */
+  const B1 = seller('Рыба и лёд'), B2 = seller('Лёд и рыба'), inn2 = '7736050003';
+  for (const b of [B1, B2]) run(b, `select public.hochu_verification_submit_v181('company', 'ООО Рыба', ${q(inn2)}, '1027700070518')`);
+  const both = await Promise.all([[M, B1], [M2, B2]].map(([who, id]) => session(who, `select public.hochu_verification_review_v181(${q(id)}, 'approve', 'Сверено с открытым реестром ФНС')`, 1)));
+  check('два модератора одобряют один ИНН одновременно — проходит одно', [B1, B2].filter(b => verified(b) === 'verified').length === 1, [both, verified(B1), verified(B2)]);
+
+  /* Своя заявка. */
+  force(`update public.profiles set seller_type = 'business' where id in (${q(M)}, ${q(BOSS)})`);
+  submit(M, '500100732259');
+  const own = review(M, M, 'approve', 'Сверено с открытым реестром ФНС', 'Повтор разрешён для проверки');
+  check('свою заявку модератор одобрить не может', refused(own, /Свою заявку проверяет другой человек/) && verified(M) === 'pending', own);
+  check('в списке своя заявка помечена, чужая — нет', list(M, M).items[0]?.own === true && list(M2, M).items[0]?.own === false);
+  check('другой модератор — может', review(M2, M, 'approve', 'Сверено с открытым реестром ФНС', 'Повтор разрешён для проверки').ok && verified(M) === 'verified');
+  submit(BOSS, '772816897505');
+  check('у владельца есть модераторы — свою заявку он не решает', refused(review(BOSS, BOSS, 'approve'), /Свою заявку проверяет другой человек/) && verified(BOSS) === 'pending');
+  const mods = [...new Set(admin('select user_id from public.hochu_admins').split('\n').filter(Boolean))], owners = admin('select user_id from public.hochu_owners').split('\n').filter(Boolean);
+  if (owners.length === 1) {
+    admin(`delete from public.hochu_admins where user_id <> ${q(BOSS)}`);
+    check('владелец один, без модераторов — решает сам', review(BOSS, BOSS, 'approve', 'Сверено с открытым реестром ФНС', 'Проверяю сам: в команде больше никого').ok && verified(BOSS) === 'verified');
+    for (const m of mods) admin(`insert into public.hochu_admins (user_id) values (${q(m)}) on conflict do nothing`);
+  }
 }
 
 admin(`delete from public.hochu_owners where user_id = ${q(BOSS)}; delete from public.hochu_admins where user_id in (${q(M)}, ${q(M2)}, ${q(BOSS)})`);

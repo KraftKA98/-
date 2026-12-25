@@ -70,9 +70,9 @@ function adminReportCard(r) {
 function renderAdminPanel() {
   const el = $('adminContent'),
     open = adminReports.filter(r => r.status === 'new');
-  el.innerHTML = `<section id="adminInboxV158" class="card admin-inbox-v158" aria-label="Входящие модерации">${adminModV158.inbox(adminInboxV158)}</section>${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection === 'reports' ? 'block' : 'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">Статус жалобы и видимость заявки отображаются отдельно. У каждой меры — нарушенный пункт и пояснение: автор получает их уведомлением.</p></div>${adminModV158.find()}<h2>Жалобы</h2>${adminModV158.filter()}${adminModV158.filtered().length ? adminModV158.filtered().map(adminReportCard).join('') : '<div class="empty">Жалоб нет</div>'}<h2 id="adminLimitsV164">Ограниченные аккаунты</h2>${adminModV158.limits()}</div><div id="adminRequestsSection" style="display:${adminSection === 'requests' ? 'block' : 'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection === 'audit' ? 'block' : 'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection === 'verification' ? 'block' : 'none'}">${verificationAdminMarkup()}</div><div id="adminControlV156" style="display:${adminSection === 'control156' ? 'block' : 'none'}"></div>`;
+  el.innerHTML = `<section id="adminInboxV158" class="card admin-inbox-v158" aria-label="Входящие модерации">${adminModV158.inbox(adminInboxV158)}</section>${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection === 'reports' ? 'block' : 'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">Статус жалобы и видимость заявки отображаются отдельно. У каждой меры — нарушенный пункт и пояснение: автор получает их уведомлением.</p></div>${adminModV158.find()}<h2>Жалобы</h2>${adminModV158.filter()}${adminModV158.filtered().length ? adminModV158.filtered().map(adminReportCard).join('') : '<div class="empty">Жалоб нет</div>'}<h2 id="adminLimitsV164">Ограниченные аккаунты</h2>${adminModV158.limits()}</div><div id="adminRequestsSection" style="display:${adminSection === 'requests' ? 'block' : 'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection === 'audit' ? 'block' : 'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection === 'verification' ? 'block' : 'none'}"></div><div id="adminControlV156" style="display:${adminSection === 'control156' ? 'block' : 'none'}"></div>`;
   if (adminSection === 'control156') openControlV156($('adminControlV156'));
-  if (adminSection === 'verification') loadVerificationQueue();
+  if (adminSection === 'verification') adminModV158.verify();
   if (!adminInboxV158) adminModV158.load();
 }
 // ГИММИ 156: «Метрики и система» (воронка, источники, оценка ГИММИ, пользователи, фото, здоровье, переключатели) — лениво.
@@ -815,6 +815,18 @@ const adminModV158 = {
       .catch(e => {
         gimmiCore.report('moderate-open', 'admin-tools-v138', e);
         toast('Окно мер не загрузилось. Повтори');
+      });
+  },
+  /* Новый аудит, пп. 405, 569: заявки продавцов — отдельный файл по требованию. */
+  verify() {
+    const host = $('adminVerificationSection');
+    host.innerHTML = '<div class="loader">Загружаем заявки…</div>';
+    return gimmiCore
+      .lazy('verify-admin-v164.js', () => window.gimmiVerifyAdmin)
+      .then(() => host.isConnected && window.gimmiVerifyAdmin.open(host))
+      .catch(e => {
+        gimmiCore.report('verify-open', 'admin-tools-v138', e);
+        host.innerHTML = '<div class="notice">Раздел не загрузился. Проверь связь и открой его снова.</div>';
       });
   },
   async reload() {

@@ -1,0 +1,67 @@
+// Новый аудит, пп. 405, 563, 569, 570, 573, 579: заявки продавцов, имена и повторная проверка текста — в браузере.
+// Только локальный стенд: STAND_DB=<база> STAND_PORT=<порт> node supabase/tests/verify_names_browser.cjs
+const S = require('./stand.cjs'), pw = require('playwright');
+(async () => {
+  const port = Number(process.env.STAND_PORT || 8984), origin = 'http://localhost:' + port + '/', server = await S.serve(port);
+  const n = Date.now() % 100000, q = S.q, one = sql => S.admin(sql).trim().split('\n').filter(Boolean).pop() || '';
+  const browser = await pw.chromium.launch();
+  let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + JSON.stringify(extra))); if (!ok) failed++; };
+  const shot = async (p, name) => { if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${name}.png` }); };
+  const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+  const wait = (p, fn, arg, timeout = 12000) => p.waitForFunction(fn, arg, { timeout }).then(() => true, () => false);
+  const person = (key, name, type = 'individual') => { const u = S.addUser(key + n); S.admin(`set session_replication_role=replica; update public.profiles set display_name=${q(name)}, seller_type=${q(type)} where id=${q(u.id)}; set session_replication_role=origin`); return u; };
+  const enter = async (u, context = phone) => { const st = await S.openBrowser(browser, { origin, startAs: u, context }), p = await st.open(); await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll()); return { st, p }; };
+  const fits = p => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1);
+  const boss = S.addUser('vnb' + n, { moderator: true }), mod = S.addUser('vnm' + n, { moderator: true });
+  S.admin(`insert into public.hochu_owners (user_id) values (${q(boss.id)}) on conflict do nothing`);
+  try {
+    /* ---------- пп. 405, 569: очередь «Проверка продавцов», повтор реквизитов, своя заявка ---------- */
+    const first = person('vn1', 'Дом света ' + n, 'business'), second = person('vn2', 'Дом света на Мира ' + n, 'business'), INN = '7707083893';
+    S.admin(`set session_replication_role=replica;
+      delete from public.hochu_business_verifications_v181 where inn=${q(INN)};
+      insert into public.hochu_business_verifications_v181 (seller_id,kind,legal_name,inn,ogrn,status,review_note,reviewed_at) values (${q(first.id)},'company','ООО Дом света',${q(INN)},'1027700132195','verified','Сверено с реестром','2026-12-20T09:00:00Z');
+      set session_replication_role=origin`);
+    S.runAs(second, `select public.hochu_verification_submit_v181('company','ООО Дом света',${q(INN)},'1027700132195')`);
+    S.runAs(mod, `update public.profiles set seller_type='business' where id=${q(mod.id)}`);
+    S.runAs(mod, `select public.hochu_verification_submit_v181('ip','ИП Модератов','500100732259','304500116000157')`);
+    {
+      const { st, p } = await enter(second);
+      await p.evaluate(() => openBusinessVerification());
+      check('продавец видит дату отправки заявки', await wait(p, () => /На ручной проверке\. Заявка отправлена \d+ [а-я]+ в \d\d:\d\d/.test(document.querySelector('.overlay.show #modal')?.innerText || '')), await p.innerText('.overlay.show #modal').catch(() => ''));
+      await shot(p, 'v-sent'); await st.ctx.close();
+    }
+    {
+      const { st, p } = await enter(mod);
+      await p.waitForFunction(() => typeof isAdmin !== 'undefined' && isAdmin); await p.evaluate(() => navigate('admin'));
+      const tile = '#adminInboxV158 [data-action="admin-section-v158"][data-target="verification"]';
+      check('«Входящие модерации»: строка «Проверка продавцов» с числом и сроком', await wait(p, t => /Проверка продавцов[\s\S]*\d/.test(document.querySelector(t)?.innerText || ''), tile), await p.innerText('#adminInboxV158').catch(() => ''));
+      await shot(p, 'v-inbox');
+      await p.click(tile); await p.waitForSelector('[data-verify-card]');
+      const card = `[data-verify-card="${second.id}"]`;
+      check('в заявке видно, что ИНН уже подтверждён, у кого и когда', /Этот ИНН уже подтверждён у «Дом света \d+» — 20\.12\.2026/.test((await p.innerText(card + ' [data-verify-same]')).replace(/\s+/g, ' ')), await p.innerText(card));
+      check('у своей заявки кнопок решения нет', await p.locator(`[data-verify-card="${mod.id}"] [data-verify-own]`).count() === 1 && await p.locator(`[data-verify-card="${mod.id}"] [data-action="verify-approve"]`).count() === 0);
+      await p.fill('#verificationAdminSearch', INN); await p.click('#adminVerificationSection [type=submit]');
+      check('поиск по ИНН: нужные заявки, чужих нет', await wait(p, ([a, b]) => !!document.querySelector(`[data-verify-card="${a}"]`) && !document.querySelector(`[data-verify-card="${b}"]`), [second.id, mod.id]));
+      await p.locator(card).scrollIntoViewIfNeeded(); await shot(p, 'v-same');
+      check('без горизонтальной прокрутки на 390 px', await fits(p));
+      const say = async text => { await p.fill('dialog.g-ask textarea', text); await p.click('dialog.g-ask button[value="ok"]'); };
+      await p.click(card + ' [data-action="verify-approve"]'); await say('Сверено с открытым реестром ФНС');
+      check('перед одобрением повтора — вопрос, почему это не чужие документы', await wait(p, () => /Реквизиты уже подтверждены у другого/.test(document.querySelector('dialog.g-ask')?.innerText || '')));
+      await shot(p, 'v-repeat'); await say('второй');
+      check('короткое пояснение — решения нет', await wait(p, () => /12–500/.test(document.getElementById('toast').textContent)) && one(`select status from public.hochu_business_verifications_v181 where seller_id=${q(second.id)}`) === 'pending');
+      await p.click(card + ' [data-action="verify-approve"]'); await say('Сверено с открытым реестром ФНС'); await wait(p, () => /уже подтверждены/.test(document.querySelector('dialog.g-ask')?.innerText || '')); await say('Второй магазин той же компании');
+      await wait(p, () => /Реквизиты, название и имя/.test(document.querySelector('dialog.g-ask')?.innerText || '')); await p.click('dialog.g-ask button[value="ok"]');
+      check('с пояснением заявка одобрена, список обновился', await wait(p, c => /Проверена/.test(document.querySelector(c)?.innerText || ''), card) && one(`select status from public.hochu_business_verifications_v181 where seller_id=${q(second.id)}`) === 'verified');
+      await p.click(card + ' [data-action="verify-history"]');
+      check('пояснение — в истории решений', await wait(p, () => /Второй магазин той же компании/.test(document.querySelector('.overlay.show #modal')?.innerText || '')));
+      check('ошибок страницы нет', !(st.errors || []).length && !(st.pageErrors || []).length, [...(st.errors || []), ...(st.pageErrors || [])]);
+      await st.ctx.close();
+    }
+  } catch (e) { console.error(e); failed++; }
+  finally {
+    S.admin(`delete from public.hochu_owners where user_id=${q(boss.id)}; delete from public.hochu_admins where user_id in (${q(boss.id)},${q(mod.id)})`);
+    await browser.close(); server.close();
+  }
+  console.log(failed ? `\nНе пройдено: ${failed}` : '\nВсе проверки пройдены');
+  process.exit(failed ? 1 : 0);
+})();

@@ -172,6 +172,7 @@
     "docs_v164_browser.cjs",
     "tariffs_v164_browser.cjs",
     "moderation_v164_browser.cjs",
+    "verify_names_browser.cjs",
     "wishattrs_v164_browser.cjs",
     "brand_v164_browser.cjs",
     "profile_layout_v164_browser.cjs",
