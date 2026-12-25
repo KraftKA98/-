@@ -99,6 +99,41 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('модератор видит имя для покупателей, прежнее имя и ссылку на профиль', /Покупатели видят имя «IKEA» · Открыть профиль/.test(text) && /было «Дом света \d+», стало «IKEA»/.test(text), text); await m.p.locator(card).scrollIntoViewIfNeeded(); await shot(m.p, 'b-admin');
       await m.st.ctx.close();
     }
+    /* ---------- п. 570: «Как тебя называть?» — один раз ---------- */
+    {
+      const fresh = S.addUser('vn5' + n), nameOf = u => one(`select display_name from public.profiles where id=${q(u.id)}`), asked = p => p.evaluate(() => !!document.querySelector('dialog.g-ask[open]'));
+      S.admin(`delete from public.profiles where id=${q(fresh.id)}`);
+      const { st, p } = await enter(fresh);
+      check('новый аккаунт: имя нейтральное, не начало почты', /^Покупатель \d{4}$/.test(nameOf(fresh)), nameOf(fresh));
+      const chat = S.runAs(fresh, `select public.hochu_direct_chat_open_v237(${q(second.id)})`).trim().split('\n').pop(), sent = () => one(`select count(*) from public.hochu_direct_messages_v237 where sender_id=${q(fresh.id)}`);
+      const arrived = async k => { for (let i = 0; i < 60 && sent() !== k; i++) await p.waitForTimeout(250); return sent() === k; }; // текст в окне виден раньше, чем сообщение дошло
+      await p.evaluate(id => openDirectChatV237(id), chat); await p.waitForSelector('#modal form.chat-composer');
+      const send = async text => { await p.fill('#modal .chat-composer [name=body]', text); await p.click('#modal .chat-composer button[type=submit]'); };
+      await send('Добрый день! Лампа ещё есть?');
+      check('первое сообщение: вопрос «Как тебя называть?» и кто увидит имя', await wait(p, () => /Как тебя называть\?[\s\S]*увидят продавцы и покупатели/.test(document.querySelector('dialog.g-ask')?.innerText || '')) && sent() === '0'); await shot(p, 'a-ask');
+      await p.fill('dialog.g-ask input', 'Администратор'); await p.click('dialog.g-ask button[value="ok"]');
+      check('имя команды — отказ, вопрос остаётся', await wait(p, () => /занято командой/.test(document.querySelector('dialog.g-ask[open]')?.innerText || ''))); await shot(p, 'a-no');
+      await p.fill('dialog.g-ask input', 'Аня'); await p.click('dialog.g-ask button[value="ok"]');
+      check('ответил — имя сохранено, сообщение ушло само', await wait(p, () => /Лампа ещё есть/.test(document.getElementById('directMessagesV237')?.innerText || '')) && nameOf(fresh) === 'Аня' && await arrived('1'), [nameOf(fresh), sent()]);
+      await send('Заберу сегодня'); await wait(p, () => /Заберу сегодня/.test(document.getElementById('directMessagesV237')?.innerText || ''));
+      check('второе сообщение — без вопроса', !(await asked(p)) && await arrived('2')); await st.ctx.close();
+
+      const past = S.addUser('vn6' + n), prefix = past.email.split('@')[0]; S.admin(`update public.profiles set display_name=${q(prefix)} where id=${q(past.id)}`);
+      const m = await enter(past), title = 'Лампа настольная ' + n;
+      check('прежний человек: при входе имя не изменилось и ничего не спросили', nameOf(past) === prefix && !(await asked(m.p)));
+      await m.p.evaluate(() => openRequestEditor()); await m.p.waitForSelector('#modal form [name=title]');
+      await m.p.evaluate(t => {
+        const f = document.querySelector('#modal form'), set = (name, v) => { const el = f.elements[name]; if (el) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } };
+        set('title', t); set('city', 'Екатеринбург'); set('budget', '4500'); set('categoryParent', 'Электроника'); set('category', 'Электроника');
+        return submitRequestEditor({ preventDefault() {}, target: f });
+      }, title);
+      const go = '#wishPreviewV42 [data-on-click^="confirmWishV42"]'; await m.p.waitForSelector(go); await m.p.click(go);
+      check('первая публикация: тот же вопрос, про почту сказано', await wait(m.p, () => /Это начало твоей почты/.test(document.querySelector('dialog.g-ask')?.innerText || '')) && one(`select count(*) from public.requests where buyer_id=${q(past.id)}`) === '0'); await shot(m.p, 'a-mail');
+      await m.p.click('dialog.g-ask button[value="cancel"]');
+      let made = ''; for (let i = 0; i < 40 && made !== '1'; i++) { made = one(`select count(*) from public.requests where buyer_id=${q(past.id)}`); if (made !== '1') await m.p.waitForTimeout(250); }
+      check('«Оставить как есть»: желание опубликовано, имя прежнее, отметка в профиле', made === '1' && nameOf(past) === prefix && one(`select name_asked_at is not null from public.profiles where id=${q(past.id)}`) === 't', [made, nameOf(past)]);
+      await m.st.ctx.close();
+    }
   } catch (e) { console.error(e); failed++; }
   finally {
     S.admin(`delete from public.hochu_owners where user_id=${q(boss.id)}; delete from public.hochu_admins where user_id in (${q(boss.id)},${q(mod.id)})`);

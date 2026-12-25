@@ -272,6 +272,25 @@ console.log('6. Проверенный продавец сменил имя (п.
   const S3 = seller('Лавка'); check('непроверенный продавец: имя меняется, заявок не появляется', rename(S3, 'Другая лавка').ok && verified(S3) === '');
 }
 
+console.log('7. Имя нового человека (п. 570)');
+{
+  const fresh = (prefix, name) => {
+    const id = mkUser(prefix), mail = prefix + '.' + String(id).slice(0, 6);
+    force(`delete from public.profiles where id = ${q(id)}; update auth.users set email = ${q(mail + '@test.local')} where id = ${q(id)}`);
+    const r = run(id, name === null ? `insert into public.profiles (id) values (${q(id)})` : `insert into public.profiles (id, display_name) values (${q(id)}, ${q(name || mail)})`);
+    return { id, mail, r };
+  };
+  const old = fresh('ivan.petrov'), now = fresh('petr', null), own = fresh('olga', 'Ольга');
+  check('прежняя страница шлёт начало почты — имя всё равно нейтральное', old.r.ok && /^Покупатель \d{4}$/.test(nameOf(old.id)), nameOf(old.id));
+  check('новая страница имени не шлёт — имя нейтральное', now.r.ok && /^Покупатель \d{4}$/.test(nameOf(now.id)), nameOf(now.id));
+  check('настоящее имя (вход через соцсеть) не заменяется', nameOf(own.id) === 'Ольга');
+  force(`update public.profiles set display_name = ${q(old.mail)} where id = ${q(old.id)}`);
+  check('у прежних людей имя само не меняется', run(old.id, `update public.profiles set city = 'Пермь' where id = ${q(old.id)}`).ok && nameOf(old.id) === old.mail);
+  check('отметку «спросили» человек ставит себе, другому — нет', run(old.id, `update public.profiles set name_asked_at = now() where id in (${q(old.id)}, ${q(now.id)})`).ok
+    && admin(`select string_agg((name_asked_at is not null)::text, ',' order by id = ${q(now.id)}) from public.profiles where id in (${q(old.id)}, ${q(now.id)})`) === 'true,false');
+}
+
+
 admin(`delete from public.hochu_owners where user_id = ${q(BOSS)}; delete from public.hochu_admins where user_id in (${q(M)}, ${q(M2)}, ${q(BOSS)})`);
 console.log(`moderation_rules: пройдено ${passed}, не пройдено ${failed}`);
 process.exit(failed ? 1 : 0);
