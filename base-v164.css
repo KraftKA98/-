@@ -57,7 +57,6 @@
 /* v17: продавец — подбор и аналитика */
 .match-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .match-controls .field{min-width:0}
-.match-score{display:inline-flex;border-radius:var(--g-radius-lg);background:var(--g-bg);color:var(--c-green-47);padding:6px 10px;font-size:var(--fs-13);font-weight:750}
 .match-tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
 .match-kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
 .match-kpis .card{margin:0}

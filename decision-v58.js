@@ -188,14 +188,6 @@ toggleOfferComparison = function (input) {
   for (const box of document.querySelectorAll('.comparison-choice-v58 input'))
     box.checked = comparisonOfferIds.has(box.value);
 };
-const matchBaseV58 = matchCard;
-matchCard = function (item) {
-  const html = matchBaseV58(item);
-  return html
-    .replace(/<span class="match-score">[\s\S]*?<\/span>/, '<span class="chip">По твоим условиям</span>')
-    .replace('<span class="chip">Рейтинг правил</span>', '<span class="small muted">Бюджет покупателя</span>')
-    .replace('<div class="match-tags">', '<p class="small muted">Почему в подборке:</p><div class="match-tags">');
-};
 // Small cover images; original signed links are preserved for full-screen viewing.
 // CL2-ADM-07: уменьшение картинок на сервере (/render) есть только на платном тарифе Supabase — на бесплатном каждый запрос
 // давал ошибку 403 и лишний вызов. Пока в config.js нет imageTransform: true, обложка сразу берёт оригинал (он уже сжат до 1280 px при загрузке).
