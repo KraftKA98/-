@@ -443,9 +443,40 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     await p.waitForFunction(() => document.querySelectorAll('.g-sec-devices li').length === 1, null, { timeout: 15000 }).catch(() => {});
     check('с кодом запасное устройство удалено, основное осталось, защита включена', await p.locator('.g-sec-devices li').count() === 1 && one(`select string_agg(secret, ',') from auth.mfa_factors where user_id = ${S.q(who.id)} and status = 'verified'`) === main && await p.locator('.mfa-state-v144.on').count() === 1);
     // Поддержка просит снять защиту: 72 часа и уведомление с отменой.
-    const due = S.rpc(staff, 'gimmi_mfa_reset', { p_action: 'request', p_data: { user: who.id, note: 'паспорт и последние сделки сверены' } });
+    let refused = '';
+    try { S.rpc(staff, 'gimmi_mfa_reset', { p_action: 'request', p_data: { user: who.id, note: 'модератор' } }); } catch (e) { refused = e.message; }
+    check('модератору сервер отказывает: просит только владелец площадки', /только владелец площадки/.test(refused) && one('select count(*) from gimmi_access.mfa_resets') === '0', refused);
+    // Владелец площадки ставит просьбу кнопкой в панели: окно показывает, что недавно меняли в аккаунте.
+    one(`insert into public.hochu_owners (user_id) values (${S.q(staff.id)}) on conflict do nothing`);
+    const desk = await start({ startAs: staff, context: { viewport: { width: 1280, height: 900 } } }), d = desk.p, row = `#adminControlV156 [data-c156-user="${who.id}"] `;
+    await d.waitForFunction(() => !!user && profile?.id === user.id, null, { timeout: 20000 }).catch(() => {});
+    await d.evaluate(() => navigate('owner'));
+    await d.waitForFunction(() => typeof showControlV156 === 'function', null, { timeout: 20000 }).catch(() => {});
+    await d.evaluate(() => showControlV156('users'));
+    await d.waitForSelector('#adminControlV156 [data-c156-form="search"] [name=q]', { timeout: 15000 }).catch(() => {});
+    await d.fill('#adminControlV156 [data-c156-form="search"] [name=q]', who.id); await d.click('#adminControlV156 [data-c156-form="search"] [type=submit]');
+    await d.waitForSelector(row, { timeout: 15000 }).catch(() => {});
+    await d.click(row + '.c156-more summary'); await d.click(row + '[data-c156-act="mfa-reset"]');
+    await d.waitForSelector('dialog.ask-v158', { timeout: 10000 }).catch(() => {});
+    const asked = await d.evaluate(() => document.querySelector('dialog.ask-v158')?.innerText.replace(/\s+/g, ' ') || '');
+    check('панель владельца: окно «Снять вход с кодом через 72 часа?» показывает недавние события аккаунта',
+      /Снять вход с кодом через 72 часа\?/.test(asked) && /За 30 дней в аккаунте: .*(включён вход с кодом|добавлено устройство для кодов)/.test(asked) && /не снимай, спроси владельца площадки/.test(asked), asked);
+    await shot(d, '593-owner-ask-1280');
+    await d.fill('dialog.ask-v158 input', 'да'); await d.click('dialog.ask-v158 button[value=ok]');
+    await d.waitForFunction(() => !document.querySelector('dialog.ask-v158'), null, { timeout: 5000 }).catch(() => {});
+    check('без записи о проверке просьба не ставится', one('select count(*) from gimmi_access.mfa_resets') === '0' && /Запиши, как проверил/.test(await toast(d)));
+    await d.click(row + '[data-c156-act="mfa-reset"]'); await d.waitForSelector('dialog.ask-v158', { timeout: 10000 }).catch(() => {});
+    await d.fill('dialog.ask-v158 input', 'письмо с почты аккаунта, три вопроса'); await d.click('dialog.ask-v158 button[value=ok]');
+    await d.waitForFunction(() => /снимется/.test(document.getElementById('toast')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
+    const due = JSON.parse(one(`select coalesce((select jsonb_build_object('due_at', due_at, 'note', note, 'by', asked_by) from gimmi_access.mfa_resets where user_id = ${S.q(who.id)} and cancelled_at is null and done_at is null), '{}'::jsonb)`));
     const hours = Math.round((Date.parse(due.due_at) - Date.now()) / 36e5);
-    check('поддержка просит снять защиту: срок — через 72 часа, защита пока на месте', due.changed === true && hours === 72 && Number(one(`select count(*) from auth.mfa_factors where user_id = ${S.q(who.id)}`)) === 1, due);
+    check('владелец площадки просит снять защиту: срок — через 72 часа, запись о проверке сохранена, защита пока на месте',
+      hours === 72 && due.note === 'письмо с почты аккаунта, три вопроса' && due.by === staff.id && Number(one(`select count(*) from auth.mfa_factors where user_id = ${S.q(who.id)}`)) === 1 && /Готово: вход с кодом снимется/.test(await toast(d)), due);
+    await d.click(row + '[data-c156-act="mfa-reset"]'); await d.waitForSelector('dialog.ask-v158', { timeout: 10000 }).catch(() => {});
+    check('повторное нажатие: «Просьба уже есть» и предложение отменить', /Просьба уже есть/.test(await d.evaluate(() => document.querySelector('dialog.ask-v158')?.innerText || '')));
+    await d.click('dialog.ask-v158 button[value=cancel]');
+    check('панель владельца: ошибок на странице нет', desk.st.pageErrors.length === 0, desk.st.pageErrors);
+    await desk.st.ctx.close();
     drain();
     const told = one(`select title || ' | ' || body from public.notifications where recipient_id = ${S.q(who.id)} and title like '%попросили снять%'`);
     check('человеку пришло уведомление «Попросили снять защиту. Это не ты?»', /попросили снять вход с кодом \| Попросили снять защиту: поддержка отключит вход с кодом .*Это не ты\?.*Отменить/.test(told), told);

@@ -100,7 +100,7 @@
 <p class="g-sec-address">${esc(mailTo)}</p>
 <p>Открой письмо и перейди по ссылке — после этого ты войдёшь в ГИММИ.</p>
 ${notes.join('')}
-<button class="btn block" type="button" data-action="sec-resend">Отправить ещё раз</button>
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-resend">Отправить ещё раз</button>
 <button class="btn ghost block" type="button" data-action="sec-other-mail">Указать другой адрес</button>
 <p class="small" role="status" data-sec-status></p>
 <p class="small muted">Письма нет? Загляни в «Спам». Если ты уже регистрировался с этой почтой, письмо не придёт:
@@ -148,7 +148,7 @@ ${notes.join('')}
       title: 'Ссылка устарела',
       body: `<div class="g-sec" data-sec="stale"><p>Эта ссылка из письма уже использована или её срок вышел.</p>${inside
         ? `<p>Ты уже в аккаунте — делать ничего не нужно. Если ты менял почту, запроси смену ещё раз в настройках.</p>
-<button class="btn block" type="button" data-action="sec-close">Понятно</button>`
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-close">Понятно</button>`
         : `<p>${recovery ? 'Введи почту — пришлём новую ссылку для смены пароля.' : 'Введи почту, с которой регистрировался, — пришлём новое письмо для подтверждения.'}</p>
 <form data-action-submit="sec-fresh" data-kind="${recovery ? 'recovery' : 'signup'}">
 <label class="fieldlabel" for="secFreshMailV164">Электронная почта</label>
@@ -233,7 +233,7 @@ ${notes.join('')}
   const changed = () => modal({
     title: 'Пароль изменён',
     body: `<div class="g-sec" data-sec="password-done"><p>Новый пароль сохранён. На других устройствах нужно будет войти заново — уже с новым паролем.</p>
-<button class="btn block" type="button" data-action="sec-close">Готово</button></div>`
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-close">Готово</button></div>`
   });
   function newPassword() {
     if (!user || recoverySessionV29 !== accountStampV29()) return stale(true);
@@ -294,7 +294,7 @@ ${notes.join('')}
       return modal({
         title: 'Почти готово',
         body: `<div class="g-sec" data-sec="link-half"><p>Ссылка принята. Чтобы почта изменилась, открой ссылку и из второго письма — оно пришло на другой адрес.</p>
-<button class="btn block" type="button" data-action="sec-close">Понятно</button></div>`
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-close">Понятно</button></div>`
       });
     }
     if (link.error || link.error_code || !link.access_token || !link.refresh_token) return stale(back);
@@ -313,11 +313,11 @@ ${notes.join('')}
         ? `<p>Сейчас на этом устройстве открыт аккаунт <b>${esc(mask(now.email) || 'без почты')}</b>.</p>
 <p>Ссылка из письма входит в другой: <b>${other}</b>.</p>
 <p class="small muted">Если ты не просил такое письмо, останься в своём аккаунте: всё, что ты сделаешь после перехода, попадёт в чужой.</p>
-<button class="btn block" type="button" data-action="sec-link-stay">Остаться в своём</button>
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-link-stay">Остаться в своём</button>
 <button class="btn ghost block" type="button" data-action="sec-link-go">Перейти</button>`
         : `<p>Ссылка из письма входит в аккаунт <b>${other}</b>.</p>
 <p class="small muted">Письмо с этой ссылкой запрашивали не на этом устройстве. Если его просил не ты — не входи: всё, что ты сделаешь на сайте, останется в чужом аккаунте.</p>
-<button class="btn block" type="button" data-action="sec-link-go">Войти в этот аккаунт</button>
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-link-go">Войти в этот аккаунт</button>
 <button class="btn ghost block" type="button" data-action="sec-link-stay">Не входить</button>`}</div>`
     });
   }
@@ -343,7 +343,7 @@ ${notes.join('')}
     modal({
       title: 'Выйти из аккаунта',
       body: `<div class="g-sec" data-sec="exit"><p>Где выйти?</p>
-<button class="btn block" type="button" data-action="sec-exit" data-scope="local">Только здесь</button>
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-exit" data-scope="local">Только здесь</button>
 <p class="small muted">На других устройствах ты останешься в аккаунте.</p>
 <button class="btn ghost block" type="button" data-action="sec-exit" data-scope="global">На всех устройствах</button>
 <p class="small muted">Закроем вход везде: в телефоне, на компьютере, в других браузерах. Сработает сразу.</p></div>`
@@ -365,7 +365,7 @@ ${notes.join('')}
   const noPassword = title => modal({
     title,
     body: `<div class="g-sec" data-sec="no-password"><p>Ты входишь через другой сервис или по номеру телефона — пароля и почты для входа у этого аккаунта нет.</p>
-<button class="btn block" type="button" data-action="sec-close">Понятно</button></div>`
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-close">Понятно</button></div>`
   });
   function password() {
     if (!requireAuth()) return;
@@ -440,7 +440,7 @@ ${user.new_email ? `<p class="notice" data-sec-pending>Ждём подтверж
           body: `<div class="g-sec" data-sec="email-sent"><p>${waiting
             ? `Мы отправили письма на старый адрес и на <b>${esc(next)}</b>. Открой ссылки в обоих письмах — после этого почта изменится. До тех пор входи со старой почтой.`
             : `Теперь для входа используется <b>${esc(next)}</b>.`}</p>
-<button class="btn block" type="button" data-action="sec-close">Понятно</button></div>`
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-close">Понятно</button></div>`
         });
       } catch (error) {
         if (form.isConnected) say(form, reason(error));
@@ -499,7 +499,7 @@ ${user.new_email ? `<p class="notice" data-sec-pending>Ждём подтверж
 <p>С ней для входа нужен не только пароль, но и шестизначный код из приложения на твоём телефоне. Даже если пароль узнает посторонний, войти в аккаунт он не сможет.</p>
 <ol class="mfa-steps-v144"><li>Установи на телефон приложение для кодов: «Яндекс Ключ», Google Authenticator или другое с поддержкой TOTP.</li>
 <li>Нажми «Включить защиту» и отсканируй QR-код этим приложением.</li><li>Введи первый код из приложения — защита включится.</li></ol>
-<button type="button" class="btn block" data-action="sec-mfa-enroll" data-mfa-enroll-v144>Включить защиту</button>
+<button type="button" class="btn block" data-main-action-v51 data-action="sec-mfa-enroll" data-mfa-enroll-v144>Включить защиту</button>
 <p class="small muted">Защита необязательна. Мы особенно советуем её проверенным продавцам и тем, у кого подключён платный тариф.</p>`;
   const onMarkup = (list, reset) => `<h3>Двухфакторная защита</h3><p class="mfa-state-v144 on">Включена</p>
 ${reset?.pending ? `<div class="notice" data-sec-reset><p><b>Попросили снять защиту.</b> Поддержка отключит вход с кодом ${esc(when(reset.due_at))}. Это не ты?</p>
@@ -649,7 +649,7 @@ ${codeField('Код из приложения')}<button type="submit" class="btn
       body: `<div class="g-sec" data-sec="restore"><p>Если пароль или настройки входа менял не ты, сделаем так:</p>
 <ol><li>закроем вход на всех других устройствах — посторонний сразу потеряет доступ;</li>
 <li>${plain ? 'пришлём на твою почту ссылку для нового пароля.' : 'проверь, кто ещё может войти в сервис, через который ты входишь в ГИММИ.'}</li></ol>
-<button class="btn block" type="button" data-action="sec-restore">${plain ? 'Закрыть другие входы и сменить пароль' : 'Закрыть другие входы'}</button>
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-restore">${plain ? 'Закрыть другие входы и сменить пароль' : 'Закрыть другие входы'}</button>
 <button class="btn ghost block" type="button" data-action="sec-close">Это был я</button></div>`
     });
   }

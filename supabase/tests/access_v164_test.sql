@@ -231,6 +231,13 @@ begin
   end;
   perform set_config('request.jwt.claims', pg_temp.claims(adm, null), true);
   begin
+    perform public.gimmi_mfa_reset('request', jsonb_build_object('user', m, 'note', 'модератор')); raise exception 'FAIL модератор попросил снять чужую защиту';
+  exception when insufficient_privilege then
+    if sqlerrm not like '%только владелец площадки%' then raise; end if;
+  end;
+  if jsonb_array_length(public.gimmi_mfa_reset('list')) <> 0 then raise exception 'FAIL отказанная просьба записана'; end if;
+  insert into public.hochu_owners (user_id) values (adm) on conflict do nothing; -- дальше adm — владелец площадки
+  begin
     perform public.gimmi_mfa_reset('request', jsonb_build_object('user', b)); raise exception 'FAIL просьба для аккаунта без защиты принята';
   exception when invalid_parameter_value then null;
   end;
@@ -242,6 +249,11 @@ begin
   perform gimmi_outbox.drain();
   if (select count(*) from public.notifications where recipient_id = m and title = 'Безопасность: попросили снять вход с кодом' and body like '%Отменить%') <> 1 then
     raise exception 'FAIL о просьбе снять защиту хозяин не узнал'; end if;
+  -- Поддержка видит, что недавно меняли в аккаунте (названия и даты), сам человек такого списка не получает.
+  j := public.gimmi_mfa_reset('state', jsonb_build_object('user', m));
+  if not (j->>'pending')::boolean or not exists (select 1 from jsonb_array_elements(j->'recent') e where e->>'title' = 'попросили снять вход с кодом')
+     or exists (select 1 from jsonb_array_elements(j->'recent') e where e ? 'body' or e->>'title' like 'Безопасность%') then
+    raise exception 'FAIL поддержка не видит недавние события аккаунта: %', j; end if;
   select id into v_job from gimmi_ops_v151.jobs where kind = 'access:mfa_reset' and status = 'pending' order by id desc limit 1;
   if v_job is null or (select run_at from gimmi_ops_v151.jobs where id = v_job) < now() + interval '71 hours' then raise exception 'FAIL задание снятия защиты не отложено на 72 часа'; end if;
   perform gimmi_ops_v151.run_job(v_job, now());  -- раньше срока: ничего не снимается
@@ -253,7 +265,7 @@ begin
   exception when insufficient_privilege then null;
   end;
   perform set_config('request.jwt.claims', pg_temp.claims(m, sm, 'aal2'), true);
-  if not (public.gimmi_mfa_reset('state')->>'pending')::boolean then raise exception 'FAIL хозяин не видит просьбу'; end if;
+  if not (public.gimmi_mfa_reset('state')->>'pending')::boolean or public.gimmi_mfa_reset('state') ? 'recent' then raise exception 'FAIL хозяин не видит просьбу'; end if;
   if not (public.gimmi_mfa_reset('cancel')->>'changed')::boolean or (public.gimmi_mfa_reset('state')->>'pending')::boolean then raise exception 'FAIL отмена не сработала'; end if;
   update gimmi_access.mfa_resets set due_at = now() - interval '1 minute' where user_id = m;
   for x in select id from gimmi_ops_v151.jobs where kind = 'access:mfa_reset' and status = 'pending' loop perform gimmi_ops_v151.run_job(x, now()); end loop;
@@ -271,7 +283,7 @@ begin
   if (select count(*) from public.notifications where recipient_id = m and title = 'Безопасность: вход с кодом отключён') <> n0 + 1 then
     raise exception 'FAIL о снятой защите хозяин не узнал'; end if;
   if pg_temp.gate('authenticated', pg_temp.claims(m, sm)) <> 'ok' then raise exception 'FAIL после снятия защиты вход по паролю не работает'; end if;
-  raise notice 'ok  593: снять защиту просит только поддержка; срок 72 часа; хозяин отменяет с кодом; без отмены — снята с уведомлением';
+  raise notice 'ok  593: снять защиту просит только владелец площадки; срок 72 часа; хозяин отменяет с кодом; без отмены — снята с уведомлением';
   raise notice 'ok access_v164';
 end $$;
 rollback;

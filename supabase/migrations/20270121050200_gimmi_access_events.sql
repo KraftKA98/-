@@ -234,7 +234,8 @@ insert into gimmi_ops_v151.handlers (kind, fn, timeout, priority, max_attempts) 
 on conflict (kind) do nothing;
 
 -- p_action: state — своя просьба; cancel — отменить (сам человек или поддержка, p_data.user);
---           request — поддержка просит снять защиту у p_data.user (через 72 часа); list — открытые просьбы (поддержка).
+--           request — владелец площадки просит снять защиту у p_data.user (через 72 часа); list — открытые просьбы
+--           (модератор и владелец); state с p_data.user — просьба и недавние события аккаунта (модератор и владелец).
 create function public.gimmi_mfa_reset(p_action text, p_data jsonb default '{}'::jsonb)
 returns jsonb
 language plpgsql
@@ -242,14 +243,19 @@ security definer
 set search_path = ''
 as $function$
 declare
-  v_uid uuid := auth.uid(); v_user uuid; r gimmi_access.mfa_resets; v_staff boolean := false;
+  v_uid uuid := auth.uid(); v_user uuid; r gimmi_access.mfa_resets; v_staff boolean := false; v_level text;
   c_user constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
 begin
   if v_uid is null then raise exception 'Войди в аккаунт' using errcode = '42501'; end if;
   -- У кого защита включена, тот управляет просьбой только после входа с кодом: одного пароля мало.
   perform gimi_v144_private.require_aal2();
   if p_action in ('request', 'list') or (p_data ? 'user') then
-    perform gimmi_v156_private.admin_level(); -- отказ, если не модератор и не владелец
+    v_level := gimmi_v156_private.admin_level(); -- отказ, если не модератор и не владелец
+    -- Снять чужую защиту просит только владелец площадки (как «Ограничить» и «Назначить модератором» в панели);
+    -- модератор видит просьбы и может отменить.
+    if p_action = 'request' and v_level <> 'owner' then
+      raise exception 'Снять вход с кодом может только владелец площадки' using errcode = '42501';
+    end if;
     v_staff := true;
   end if;
   if p_data ? 'user' then
@@ -269,7 +275,15 @@ begin
   select * into r from gimmi_access.mfa_resets x where x.user_id = v_user and x.done_at is null and x.cancelled_at is null;
   if p_action = 'state' then
     return jsonb_build_object('pending', r.id is not null, 'asked_at', r.asked_at, 'due_at', r.due_at,
-      'enabled', gimi_v144_private.mfa_enabled(v_user));
+      'enabled', gimi_v144_private.mfa_enabled(v_user))
+      -- Поддержке — что недавно меняли в аккаунте (памятка docs/support-mfa-reset.md): свежая смена пароля или почты
+      -- перед просьбой снять защиту похожа на захват аккаунта. Только названия событий и даты.
+      || case when v_staff then jsonb_build_object('recent', coalesce((
+           select jsonb_agg(jsonb_build_object('title', pg_catalog.replace(e.title, 'Безопасность: ', ''), 'at', e.created_at) order by e.created_at desc)
+           from (select n.title, n.created_at from public.notifications n
+                 where n.recipient_id = v_user and n.title like 'Безопасность: %' and n.created_at > now() - interval '30 days'
+                 order by n.created_at desc limit 8) e), '[]'::jsonb))
+         else '{}'::jsonb end;
   elsif p_action = 'cancel' then
     if r.id is null then return jsonb_build_object('ok', true, 'changed', false); end if;
     update gimmi_access.mfa_resets set cancelled_at = now(), cancelled_by = v_uid where id = r.id;
