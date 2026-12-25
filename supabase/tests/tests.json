@@ -42,7 +42,8 @@
     "crm_exchange_v164_test.mjs",
     "partner_postback_v164_test.mjs",
     "db_naming_v164_test.mjs",
-    "wish_art_v164_test.mjs"
+    "wish_art_v164_test.mjs",
+    "late_modal_v164_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -246,7 +247,12 @@
     "share_link_v164_browser.cjs",
     "speech_model_v164_browser.cjs",
     "assistants_v164_browser.cjs",
-    "case_close_browser.cjs"
+    "case_close_browser.cjs",
+    "refresh_again_v164_browser.cjs",
+    "write_deadline_v164_browser.cjs",
+    "clock_behind_v164_browser.cjs",
+    "chat_again_v164_browser.cjs",
+    "late_modal_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

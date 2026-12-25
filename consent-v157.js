@@ -117,9 +117,10 @@ ${need.has('consent') ? '<label class="auth-consent-v65"><input type="checkbox" 
     if (!requireAuth()) return;
     const id = user.id;
     let state = { photo_guests: false, seo: false };
+    const same = gimmiCore.same('Распространение персональных данных'); // новый аудит, п. 533
     try { const { data, error } = await db.rpc('gimmi_publicity_v157'); if (error) throw error; if (data) state = data; }
-    catch (error) { toast(error.message || 'Не удалось загрузить настройки'); return; }
-    if (user?.id !== id) return;
+    catch (error) { same(1); toast(error.message || 'Не удалось загрузить настройки'); return; }
+    if (!same()) return;
     modal({
       title: 'Распространение персональных данных',
       body: `<form class="consent-v157" data-publicity-form-v157>

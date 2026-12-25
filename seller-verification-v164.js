@@ -3,8 +3,10 @@
 const VERIFY_TITLE_V164 = 'Проверка статуса продавца';
 async function sellerVerification164() {
   modal({ title: VERIFY_TITLE_V164, body: '<div class="empty">Загрузка статуса…</div>' });
+  const same = gimmiCore.same(); // новый аудит, п. 533: ответ опоздал, а человек уже в другом окне — его не трогаем
   try {
     const { data: s, error } = await db.rpc('hochu_verification_mine_v181');
+    if (!same()) return;
     if (error) throw error;
     const status = s?.status || 'none', shop = profile?.seller_type === 'business';
     const statuses = { none: 'Не подавали заявку', pending: 'На ручной проверке', verified: 'Проверка пройдена', rejected: 'Отклонено', revoked: 'Проверка отозвана' };
@@ -25,7 +27,7 @@ ${gimmiCore.pdNote()}<button class="btn block" type="submit">Отправить 
     const select = $('verifyKind');
     if (select) verifyKindV164(select);
   } catch (e) {
-    modal({ title: VERIFY_TITLE_V164, body: gimmiCore.html`<div class="notice">Не удалось получить статус: ${gimmiCore.humanError(e)}. Попробуй ещё раз позже.</div>` });
+    if (same()) modal({ title: VERIFY_TITLE_V164, body: gimmiCore.html`<div class="notice">Не удалось получить статус: ${gimmiCore.humanError(e)}. Попробуй ещё раз позже.</div>` });
   }
 }
 function verifyKindV164(select) {

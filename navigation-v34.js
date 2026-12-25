@@ -110,6 +110,13 @@ function renderActivityListV34() {
     loadActivityDealsV34(host, serial);
     return;
   }
+  /* Новый аудит, п. 528: свои данные ещё ни разу не пришли — не «Нет желаний в работе», а загрузка или честный сбой. */
+  if (activityMode !== 'favorites' && !refreshV164.own()) {
+    host.innerHTML = feedLoadErrorV601
+      ? '<div class="empty">Не удалось загрузить твои желания и предложения. <button class="btn ghost" type="button" data-action="refresh-all">Повторить</button></div>'
+      : '<div class="loader">Загружаем твои дела…</div>';
+    return;
+  }
   if (activityMode === 'requests') {
     const rows = requests.filter(r => r.buyer_id === user.id && archiveWishV34(r) === activityArchiveV34);
     host.innerHTML =

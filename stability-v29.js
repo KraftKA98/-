@@ -346,6 +346,12 @@ const refreshV164 = {
       gimmiCore.report('account_code', 'stability-v29', error);
     }
   },
+  /* Новый аудит, п. 528: свои данные этого аккаунта пришли хотя бы раз (метку ставит проход перед отрисовкой) — до тех пор
+     «Мои дела» не пишут «0» и «Нет желаний». */
+  mine: '',
+  own() {
+    return this.mine === accountStampV29();
+  },
   /* Данные этого аккаунта только что прочитаны целиком и с тех пор ничего не меняли — второй проход подряд не нужен
      (после отправки предложения открываются «Чаты» и раньше перечитывали всё ещё раз). */
   recent(ms = 3000) {
@@ -377,6 +383,7 @@ const refreshV164 = {
     return null;
   }
 };
+gimmiCore.actions.on('refresh-all', () => void refreshAll());
 // Гость открыл окно входа — код кабинета скачивается, пока он вводит данные.
 gimmiCore.hooks.on('auth:opened', () => { if (document.readyState !== 'loading') void refreshV164.account(); }, { order: 300, module: 'stability-v29' });
 async function resolveAuthV601() {
@@ -423,8 +430,10 @@ function showLoadFailureV601(message, bootstrap = false) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn ghost';
-    b.textContent = 'Повторить';
-    b.onclick = () => (bootstrap ? location.reload() : refreshAll());
+    /* Новый аудит, п. 528: сервер не принимает ключ входа и после обновления — не «Повторить», а «Войти». */
+    b.textContent = bootstrap === 'auth' ? 'Войти' : 'Повторить';
+    b.onclick = () =>
+      bootstrap === 'auth' ? db.auth.signOut({ scope: 'local' }).finally(() => openAuth()) : bootstrap ? location.reload() : refreshAll();
     panel.append(text, b);
     const check = document.createElement('button');
     check.type = 'button';
@@ -446,16 +455,22 @@ function clearLoadFailureV601() {
 }
 function refreshSingleFlightV601() {
   // п. 114: refresh:done — один раз на проход
-  const current = accountStampV29();
-  if (refreshFlightV601 && refreshFlightV601.stamp === current) return refreshFlightV601.done;
-  if (refreshFlightV601) refreshFlightV601.active = false;
-  const run = { stamp: current, active: true, promise: null };
+  const current = accountStampV29(),
+    flight = refreshFlightV601;
+  /* Новый аудит, п. 521: данные меняли уже после начала идущего прохода — он прочитал базу до действия. Ждём его и сразу
+     делаем ещё один, один на всех ждущих; без записи с тех пор — как раньше, ответ идущего. */
+  if (flight && flight.stamp === current)
+    return gData.lastWrite() < flight.from
+      ? flight.done
+      : flight.next || (flight.next = flight.promise.then(refreshSingleFlightV601));
+  if (flight) flight.active = false;
+  const run = { stamp: current, active: true, promise: null, from: Date.now() };
   refreshFlightV601 = run;
   // Assign the promise before starting: auth events cannot create a second same-account run.
   run.promise = Promise.resolve()
     .then(async () => {
       clearLoadFailureV601();
-      const from = Date.now();
+      const from = run.from;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const result = await loadDeadlineV601(refreshPassV601(run), loadTimingV601.refresh, () => {
@@ -480,11 +495,13 @@ function refreshSingleFlightV601() {
           if (typeof recordDiagnosticV62 === 'function')
             recordDiagnosticV62(error.name === 'LoadTimeoutError' ? 'feed_timeout' : 'feed_failure');
           if (typeof feedFailureV57 === 'function') feedFailureV57();
-          showLoadFailureV601(
-            navigator.onLine === false
-              ? 'Нет подключения к интернету. Проверь соединение и повтори попытку.'
-              : 'ГИММИ сейчас не отвечает. Это на нашей стороне — попробуй через минуту.'
-          );
+          if (gData.classify(error, error?.status).kind === 'auth' || /JWT/.test(error?.message)) showLoadFailureV601('Вход истёк. Войди снова.', 'auth');
+          else
+            showLoadFailureV601(
+              navigator.onLine === false
+                ? 'Нет подключения к интернету. Проверь соединение и повтори попытку.'
+                : 'ГИММИ сейчас не отвечает. Это на нашей стороне — попробуй через минуту.'
+            );
           /* ГИММИ 158 (AUDIT-143): сбой сервера — не совет «проверь интернет» */ return false;
         }
       }

@@ -323,6 +323,8 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
     patchChatRowsV137 = keep(function (s) {
       const result = base.apply(this, arguments);
       try {
+        /* Новый аудит, п. 603: переписки с закрытым окном забываем сразу — иначе каждая открытая держала в памяти своё окно. */
+        for (const old of states) if (!old.host?.isConnected) states.delete(old);
         if (s) states.add(s);
         paintBubbles(s);
         void loadFlags(s);

@@ -189,9 +189,10 @@ function enhanceDesignV56(root = document, iconsDone = false) {
       });
     }
   }
+  const own = user && refreshV164.own(); // новый аудит, п. 528: пока свои данные не загрузились, числа нет (а не «0»)
   const counts = {
-    Requests: user ? requests.filter(r => r.buyer_id === user.id).length : null,
-    Offers: user ? offers.filter(o => o.seller_id === user.id).length : null,
+    Requests: own ? requests.filter(r => r.buyer_id === user.id).length : null,
+    Offers: own ? offers.filter(o => o.seller_id === user.id).length : null,
     Favorites: favorites.size + crowdSavedV45.size
   };
   for (const [key, count] of Object.entries(counts)) {

@@ -45,6 +45,8 @@ function requestLifetimePanel(request) {
 async function loadRequestLifetimeClock(now) {
   const set = value => {
     if (Number.isFinite(Date.parse(value))) requestLifetimeClockOffset = Date.parse(value) - Date.now();
+    /* Новый аудит, п. 528: часы устройства расходятся с сервером больше чем на 5 минут — в журнал (без личных данных). */
+    if (Math.abs(requestLifetimeClockOffset) > 3e5) window.recordDiagnosticV62?.('caught_error', 'clock', requestLifetimeClockOffset > 0 ? 'behind' : 'ahead');
   };
   if (now) return set(now);
   if (!db || requestLifetimeClockPending) return requestLifetimeClockPending;
@@ -79,7 +81,8 @@ async function ensureCurrentRequestLifetime(id) {
 }
 async function openRequestLifetime(id) {
   if (!requireAuth()) return;
-  const owner = user.id;
+  const owner = user.id,
+    same = gimmiCore.same('Подтвердить актуальность'); // новый аудит, п. 533
   try {
     const { data: request, error } = await db
       .from('requests')
@@ -89,7 +92,7 @@ async function openRequestLifetime(id) {
       .eq('id', id)
       .maybeSingle();
     if (error) throw error;
-    if (user?.id !== owner) return;
+    if (!same()) return;
     if (!request || request.buyer_id !== owner || request.is_hidden) throw Error('Желание недоступно');
     modal({
       title: 'Подтвердить актуальность',
@@ -98,6 +101,7 @@ async function openRequestLifetime(id) {
     const form = $('requestLifetimeForm');
     if (form) form.addEventListener('submit', event => renewRequestLifetime(event, request));
   } catch (error) {
+    same(1);
     if (user?.id === owner) toast(error.message || 'Не удалось открыть желание');
   }
 }

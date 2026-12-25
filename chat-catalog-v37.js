@@ -143,7 +143,9 @@ function chatRowsMarkupV37(s) {
 async function loadChatHistoryV37(kind, id, { older = false, silent = false } = {}) {
   if (!user) return;
   const s = getChatStateV37(kind, id);
-  if (!s || s.busy || (older && !s.more)) return;
+  if (!s || (older && !s.more)) return;
+  /* Новый аудит, п. 527: сообщение пришло, пока переписка читалась, — не пропускаем, а читаем ещё раз после этого чтения. */
+  if (s.busy) return void (older || gimmiCore.again(s));
   s.busy = true;
   const oldButton = s.host.querySelector('[data-load-older-v37]');
   if (oldButton) oldButton.disabled = true;
@@ -237,6 +239,7 @@ async function loadChatHistoryV37(kind, id, { older = false, silent = false } = 
     if (validChatV37(s) && !silent) toast('Не удалось загрузить историю: ' + gimmiCore.humanError(e));
   } finally {
     s.busy = false;
+    gimmiCore.again(s, () => validChatV37(s) && loadChatHistoryV37(kind, id, { silent: true }));
     if (oldButton?.isConnected) oldButton.disabled = false;
     if (s.queuedJump && validChatV37(s)) {
       s.queuedJump = false;

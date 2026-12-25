@@ -606,7 +606,9 @@
       authSeenAt = Date.now();
       const draft = readGuest();
       if (!waitingMail || !draft || accountId() || overlayOpen()) return;
+      const same = gimmiCore.same(); // новый аудит, п. 533
       writeGuest({ ...draft, wait: await emailMark(email), updated: Date.now() });
+      if (!same()) return;
       modal({
         title: 'Подтверди почту',
         body: `<p>Мы отправили письмо со ссылкой для подтверждения.</p>

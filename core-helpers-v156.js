@@ -17,6 +17,8 @@
    gimmiCore.wishAttrs(row)    — 164.3.71: марка, модель и срок покупки желания { brand, model, timing, timing_date }.
    gimmiCore.pdNote()          — 164: ссылка на Политику обработки ПДн в форме (новая вкладка, ввод не теряется).
    gimmiCore.drafts            — 164.3.53: черновики на устройстве; forgetAccount(id) стирает их тексты и фото.
+   gimmiCore.again(key[, run]) — новый аудит, п. 527: пометка «прочитать ещё раз» и один повтор после идущего чтения.
+   gimmiCore.same([title])     — новый аудит, п. 533: проверка «человек всё ещё там же» перед показом окна после ответа сервера.
    Имена верхнего уровня (esc, money, lazyScriptV138 и обработчики onclick) остаются: они ссылаются сюда. */
 (function () {
   'use strict';
@@ -343,5 +345,27 @@
     const when = /^Срок покупки: (Сегодня|На этой неделе|Не спешу)(?:\r?\nДата выбора срока: (\d{4}-\d\d-\d\d))?(?:\r?\n|$)/.exec(text) || [];
     return { brand: line('Бренд / марка'), model: line('Модель'), timing: when[1] || '', timing_date: when[2] || '' };
   }
-  W.gimmiCore = Object.freeze({ wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  /* Новый аудит, п. 527: «прочитать ещё раз». Чтение уже идёт, а данные изменились (пришло сообщение) — again(ключ) ставит
+     пометку; когда чтение закончилось, again(ключ, повтор) снимает её и повторяет один раз. */
+  const marks = new Set();
+  const again = (key, run) => (run ? marks.delete(key) && run() : marks.add(key));
+  /* Новый аудит, п. 533: проверка перед показом окна, которое ждало ответ сервера. same(заголовок) запоминает аккаунт, экран
+     и открытое окно; заголовок задан и окна нет — сразу ставит окно-заготовку «Загружаем…» (окно уже открыто — через 0,7 с
+     пишет «Загружаем…»). Возвращает проверку: true — человек всё ещё там же и окно можно показывать. Опоздавший ответ не
+     закрывает то, что человек открыл за это время. same(1) — окна не будет (ошибка): заготовка убирается.
+     «Там же» — тот же экран (ключ вида) и то же окно по заголовку: перерисовка открытого окна ответу не мешает. */
+  const same = title => {
+    const open = () => document.getElementById('overlay').classList.contains('show');
+    const place = () => (viewCurrentV50?.key || 'page:' + mode) + (open() ? '|' + document.querySelector('#modal .modalhead h2')?.textContent : '');
+    let placed = 0, note = 0;
+    if (title != null) { if (open()) note = setTimeout(W.toast, 700, 'Загружаем…'); else { W.modal({ title, body: '<div class="loader">Загружаем…</div>' }); placed = 1; } }
+    const stamp = accountStampV29(), was = place();
+    return end => {
+      clearTimeout(note);
+      const ok = accountCurrentV29(stamp) && was === place();
+      if (ok && end && placed) W.closeModal();
+      return ok;
+    };
+  };
+  W.gimmiCore = Object.freeze({ again, same, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();
