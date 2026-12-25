@@ -121,7 +121,7 @@
     try {
       const { error } = await db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } });
       if (Number(error?.context?.status) === 422) info = await error.context.clone().json();
-    } catch { /* ignore: проверка недоступна — файл уже очищен в браузере */ }
+    } catch (e) { gimmiCore.report('file_verify', 'files-v164', e); /* проверка недоступна — файл уже очищен в браузере */ }
     if (info?.ok === false) throw Error(info.message || 'Файл не прошёл проверку. Выбери другой.');
   }
 
