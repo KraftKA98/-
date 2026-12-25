@@ -1,33 +1,6 @@
-let businessShops = [],
-  businessShop = null;
+/* Новый аудит, п. 504: «Бизнес-инструменты» и «Интернет-магазины · API» — одно окно «Мой магазин» (seller-desk-v164.js). */
 function openBusinessHub() {
-  return growthView(
-    'Бизнес-инструменты ГИММИ',
-    () => Promise.all([socialRpc('business_shops'), socialRpc('plans'), socialRpc('team_invitations')]),
-    ([shops, plan, invites]) => {
-      businessShops = shops;
-      return `<p class="notice small">Твой тариф: ${['Бесплатно', 'PRO', 'Для бизнеса'][plan.level]}. Оплата не подключена, деньги не списываются.</p><button class="btn ghost block" data-on-click="openBusinessPlans()">Тарифы</button>${invites.map(i => `<article class="card"><b>Приглашение: ${esc(i.name)}</b><p>${i.role === 'manager' ? 'Менеджер' : 'Наблюдатель'}</p><button class="btn" data-on-click="socialDo(this,'team_accept',{shop_id:'${i.shop_id}',accept:true},()=>openBusinessHub())">Принять</button><button class="btn gray" data-on-click="socialDo(this,'team_accept',{shop_id:'${i.shop_id}',accept:false},()=>openBusinessHub())">Отклонить</button></article>`).join('')}<button class="btn ghost block" data-on-click="openShopsHub()">Подключить или настроить магазин</button>${
-        shops
-          .map(
-            s =>
-              `<article class="card"><b>${esc(s.name)}</b><p class="small muted">${{ 3: 'Владелец', 2: 'Менеджер', 1: 'Наблюдатель' }[s.role]} · тариф владельца: ${['Бесплатно', 'PRO', 'Для бизнеса'][s.level]}</p><div class="workspace-actions">${[
-                ['Импорт CSV / XML / YML', 'openCatalogImport'],
-                ['Брендированная витрина', 'openStorefrontSettings'],
-                ['Команда и показатели', 'openShopTeam'],
-                ['Заявки команды', 'openShopTasks'],
-                ['Автопродавец · ИИ и черновики', 'openAiSeller'],
-                ['Правила и мониторинг', 'openBusinessRules'],
-                ['Квалифицированные заявки', 'openQualifiedLeads'],
-                ['Постоянные клиенты', 'openRecurringCustomers'],
-                ['Спонсируемые предложения', 'openCampaigns']
-              ]
-                .map(([label, fn]) => `<button class="btn ghost" data-on-click="${fn}('${s.id}')">${label}</button>`)
-                .join('')}</div></article>`
-          )
-          .join('') || '<p class="empty">Магазин ещё не подключён, приглашение в команду не принято.</p>'
-      }<button class="btn ghost block" data-on-click="openManufacturerReport()">Отчёт для производителя · PRO</button><p class="small muted">Команда не получает доступ к личным чатам владельца. Менеджеры готовят задачи и предложения, публикация отклика от магазина выполняется владельцем.</p>`;
-    }
-  );
+  return openSellerCabinetV36('stores');
 }
 /* ГИММИ 164.3.70 (аудит, п. 238): одна страница «Тарифы» (tariffs-v164.js); заказы, оплата, цены владельца и набор
    для индивидуального договора — в tariff-builder-v35.js. Оба файла загружаются при первом открытии. */
@@ -56,20 +29,27 @@ if (/[?&]payment_order=/.test(location.search))
 function openPlanRequests(...args) {
   return sellerScreen153('openPlanRequests', args);
 }
-function openShopTeam(...args) {
-  return sellerScreen153('openShopTeam', args);
+/* Новый аудит, пп. 506, 592, 612: команда и витрина — свои файлы по требованию. Витрина открывается и гостю. */
+function shopWindow(file, key, what, ...args) {
+  return gimmiCore
+    .lazy(file, () => window[key])
+    .then(m => m[what](...args))
+    .catch(e => {
+      gimmiCore.report('shop-window', 'business-tools', e);
+      toast('Проверь соединение и открой раздел ещё раз.');
+    });
 }
-function inviteShopMember(...args) {
-  return sellerScreen153('inviteShopMember', args);
+function openShopTeam(shop) {
+  if (requireAuth()) return shopWindow('shop-team-v164.js', 'gimmiCrewV164', 'open', shop);
 }
 function openShopTasks(...args) {
   return sellerScreen153('openShopTasks', args);
 }
-function openStorefrontSettings(...args) {
-  return sellerScreen153('openStorefrontSettings', args);
+function openStorefrontSettings(shop) {
+  if (requireAuth()) return shopWindow('store-v164.js', 'gimmiStoreV164', 'settings', shop);
 }
-function openPublicStore(...args) {
-  return sellerScreen153('openPublicStore', args);
+function openPublicStore(slug) {
+  return shopWindow('store-v164.js', 'gimmiStoreV164', 'open', slug);
 }
 function openBusinessRules(...args) {
   return sellerScreen153('openBusinessRules', args);

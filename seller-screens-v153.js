@@ -12,26 +12,6 @@ function openPlanRequestsImpl153() {
         .join('') || '<p class="empty">Запросов нет</p>'
   );
 }
-function openShopTeamImpl153(shop) {
-  return growthView(
-    'Команда и показатели магазина',
-    () => socialRpc('team_get', { shop_id: shop }),
-    rows =>
-      `<p class="small muted">Наблюдатель читает доступные данные; менеджер ведёт только назначенные заявки. Владелец приглашает и назначает. Конверсия считается по реальному выбору предложения магазина, а не ручной отметке.</p>${rows.map(r => `<article class="card"><b>${esc(r.name)}</b><p>${esc(r.role)} · ${esc(r.status)}</p><p>Назначено ${Number(r.assigned)} · выбрано покупателем ${Number(r.won)} · ${Number(r.assigned) ? Math.round((Number(r.won) / Number(r.assigned)) * 100) + '%' : '—'}</p><button class="btn gray" data-on-click="socialDo(this,'team_remove',{shop_id:'${shop}',user_id:'${r.user_id}'},()=>openShopTeam('${shop}'))">Удалить из команды</button></article>`).join('')}<form data-on-submit="inviteShopMember(event,'${shop}')">${growthField('Ссылка на профиль сотрудника или его ID', 'user', 'text', 'required maxlength="400"')}<select class="field" name="role"><option value="manager">Менеджер</option><option value="viewer">Наблюдатель</option></select>${growthAlert()}<button class="btn block" type="submit">Отправить приглашение</button></form>`
-  );
-}
-function inviteShopMemberImpl153(e, shop) {
-  return socialMutate(
-    e,
-    'team_invite',
-    f => {
-      const id = String(f.get('user')).match(/[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}/i)?.[0];
-      if (!id) throw Error('Нужна ссылка на профиль с ID пользователя');
-      return { shop_id: shop, user_id: id, role: f.get('role') };
-    },
-    () => openShopTeam(shop)
-  );
-}
 function openShopTasksImpl153(shop) {
   return growthView(
     'Заявки и сроки команды',
@@ -39,9 +19,10 @@ function openShopTasksImpl153(shop) {
       Promise.all([
         socialRpc('tasks', { shop_id: shop }),
         socialRpc('team_get', { shop_id: shop }),
-        socialRpc('shop_requests', { shop_id: shop })
+        socialRpc('shop_requests', { shop_id: shop }),
+        gimmiCore.rpc('gimmi_seller_desk')
       ]),
-    ([tasks, team, requests]) =>
+    ([tasks, team, requests, desk]) =>
       `${
         tasks
           .map(
@@ -58,12 +39,15 @@ function openShopTasksImpl153(shop) {
                 )}</select>${growthField('Заметка / подготовленный ответ', 'note', 'textarea', `maxlength="1500"`)}${growthAlert()}<button class="btn ghost block" type="submit">Сохранить задачу</button></form></article>`
           )
           .join('') || '<p class="empty">Назначенных задач нет</p>'
-      }<h3>Назначить заявку (владелец)</h3><form data-on-submit="socialMutate(event,'task_save',f=>({shop_id:'${shop}',request_id:f.get('request_id'),assignee_id:f.get('assignee_id'),due_at:f.get('due_at')}),()=>openShopTasks('${shop}'))"><select class="field" name="request_id" required>${requests.map(r => `<option value="${r.id}">${esc(r.title)}</option>`).join('')}</select><select class="field" name="assignee_id"><option value="">Не назначена</option>${team
+      }${
+        /* Новый аудит, п. 592: назначает только владелец — сотруднику форму не показываем. */
+        desk.shops.find(s => s.id === shop)?.role !== 3 ? '' : `<h3>Назначить заявку</h3><form data-on-submit="socialMutate(event,'task_save',f=>({shop_id:'${shop}',request_id:f.get('request_id'),assignee_id:f.get('assignee_id'),due_at:f.get('due_at')}),()=>openShopTasks('${shop}'))"><select class="field" name="request_id" required>${requests.map(r => `<option value="${r.id}">${esc(r.title)}</option>`).join('')}</select><select class="field" name="assignee_id"><option value="">Не назначена</option>${team
         .filter(t => t.status === 'active' && t.role === 'manager')
         .map(t => `<option value="${t.user_id}">${esc(t.name)}</option>`)
         .join(
           ''
-        )}</select>${growthField('Ответить до', 'due_at', 'datetime-local')}${growthAlert()}<button class="btn block" type="submit">Назначить</button></form><p class="small muted">Клиентские сообщения от имени владельца не отправляются автоматически. Заметки — только внутри команды.</p>`
+        )}</select>${growthField('Ответить до', 'due_at', 'datetime-local')}${growthAlert()}<button class="btn block" type="submit">Назначить</button></form>`
+      }<p class="small muted">Клиентские сообщения от имени владельца не отправляются автоматически. Заметки — только внутри команды.</p>`
   ).then(view => {
     if (view)
       for (const t of view.data[0]) {
@@ -71,26 +55,6 @@ function openShopTasksImpl153(shop) {
         if (form) form.elements.note.value = t.note;
       }
   });
-}
-function openStorefrontSettingsImpl153(shop) {
-  return growthView(
-    'Магазин PRO · витрина',
-    () => socialRpc('storefront_get', { shop_id: shop }),
-    s =>
-      `<form data-on-submit="socialMutate(event,'storefront_save',f=>({shop_id:'${shop}',slug:f.get('slug'),about:f.get('about'),color:f.get('color'),enabled:f.get('enabled')==='on'}),()=>openStorefrontSettings('${shop}'))">${growthField('Адрес витрины (латиница, цифры, дефис)', 'slug', 'text', `pattern="[a-z0-9-]{3,60}" required value="${esc(s.slug || '')}"`)}${growthField('Описание магазина', 'about', 'textarea', 'maxlength="1000"')}${growthField('Фирменный цвет', 'color', 'color', `value="${esc(s.color || '#526f5b')}"`)}<label class="growth-check"><input type="checkbox" name="enabled" ${s.enabled ? 'checked' : ''}> Открыть витрину</label>${growthAlert()}<button class="btn block" type="submit">Сохранить витрину</button></form>${s.slug ? `<button class="btn ghost block" data-on-click="openPublicStore('${s.slug}')">Посмотреть витрину</button>` : ''}<p class="small muted">Показываются только активные товары с остатками не старше суток. Остаток числом и клиентские данные не раскрываются.</p>`
-  ).then(view => {
-    if (view) view.host.querySelector('[name=about]').value = view.data.about || '';
-  });
-}
-function openPublicStoreImpl153(slug) {
-  return growthView(
-    'Витрина магазина',
-    () => socialRpc('public_store', { slug }),
-    s =>
-      s
-        ? `<section style="border-top:5px solid ${esc(s.color)}"><h3>${esc(s.name)}</h3><p>${esc(s.city)}</p><p class="qa-text">${esc(s.about)}</p>${growthExternal(s.url, 'Сайт магазина')}${s.items.map(p => `<article class="card"><b>${esc(p.title)}</b><p>${money(p.price)} · ${p.in_stock ? 'В наличии' : 'Нет в наличии'}</p>${growthExternal(p.url, 'Товар в магазине')}</article>`).join('')}</section>`
-        : '<p class="empty">Витрина закрыта или доступ закончился</p>'
-  );
 }
 function openBusinessRulesImpl153(shop) {
   return growthView(
@@ -145,7 +109,7 @@ function openContactInboxImpl153() {
       rows
         .map(
           r =>
-            `<article class="card"><b>${esc(r.shop_name)}</b><p>${esc(r.title)}</p><p class="small muted">${esc(r.contact_status)}</p><button class="btn" data-on-click="socialDo(this,'contact_review',{shop_id:'${r.shop_id}',request_id:'${r.request_id}',approve:true},()=>openContactInbox())">Разрешить мой указанный контакт</button><button class="btn gray" data-on-click="socialDo(this,'contact_review',{shop_id:'${r.shop_id}',request_id:'${r.request_id}',approve:false},()=>openContactInbox())">Отказать / отозвать</button></article>`
+            `<article class="card"><b>${esc(r.shop_name)}</b><p>${esc(r.title)}</p><p class="small muted">${{ pending: 'Магазин ждёт ответа', approved: 'Ты разрешил контакт', declined: 'Ты отказал' }[r.contact_status] || ''}</p><button class="btn" data-on-click="socialDo(this,'contact_review',{shop_id:'${r.shop_id}',request_id:'${r.request_id}',approve:true},()=>openContactInbox())">Разрешить мой указанный контакт</button><button class="btn gray" data-on-click="socialDo(this,'contact_review',{shop_id:'${r.shop_id}',request_id:'${r.request_id}',approve:false},()=>openContactInbox())">Отказать / отозвать</button></article>`
         )
         .join('') || '<p class="empty">Запросов нет</p>'
   );
@@ -240,7 +204,7 @@ function openCampaignsImpl153(shop) {
     'Спонсируемые предложения',
     () => Promise.all([socialRpc('campaigns', { shop_id: shop }), socialRpc('owned_offers', { shop_id: shop })]),
     ([rows, offers]) =>
-      `<p class="notice small">Оплата не подключена. Кампания сначала проходит независимую проверку реквизитов и ERID. В приложении она отмечается «Реклама» отдельным блоком; сортировка предложений по цене и качеству не меняется. Получение и регистрация ERID выполняются вне приложения через оператора.</p>${rows.map(c => `<article class="card"><b>${esc(c.title)}</b><p>${esc(c.status)} · до ${esc(new Date(c.ends_at).toLocaleDateString('ru-RU'))}</p><p>Уникальных просмотров по дням: ${Number(c.viewer_days)} · дней с переходом: ${Number(c.clicks)}</p></article>`).join('')}<form data-on-submit="socialMutate(event,'campaign_create',f=>({shop_id:'${shop}',offer_id:f.get('offer_id'),title:f.get('title'),body:f.get('body'),advertiser:f.get('advertiser'),inn:f.get('inn'),erid:f.get('erid'),days:Number(f.get('days'))}),()=>openCampaigns('${shop}'))"><select class="field" name="offer_id" required>${offers.map(o => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select>${growthField('Заголовок', 'title', 'text', 'minlength="4" maxlength="120" required')}${growthField('Рекламный текст', 'body', 'textarea', 'minlength="4" maxlength="500" required')}${growthField('Рекламодатель', 'advertiser', 'text', 'minlength="4" maxlength="150" required')}${growthField('ИНН рекламодателя', 'inn', 'text', 'pattern="[0-9]{10}([0-9]{2})?" required')}${growthField('ERID, полученный у оператора', 'erid', 'text', 'pattern="[a-zA-Z0-9_-]{5,100}" required')}${growthField('Срок, дней', 'days', 'number', 'min="1" max="14" value="7" required')}${growthAlert()}<button class="btn block" type="submit">Передать кампанию на проверку</button></form>`
+      `<p class="notice small">Оплата не подключена. Кампания сначала проходит независимую проверку реквизитов и ERID. В приложении она отмечается «Реклама» отдельным блоком; сортировка предложений по цене и качеству не меняется. Получение и регистрация ERID выполняются вне приложения через оператора.</p>${rows.map(c => `<article class="card"><b>${esc(c.title)}</b><p>${{ pending: 'Ждёт проверки', approved: 'Одобрено', rejected: 'Отклонено', stopped: 'Остановлено' }[c.status] || ''} · до ${esc(new Date(c.ends_at).toLocaleDateString('ru-RU'))}</p><p>Уникальных просмотров по дням: ${Number(c.viewer_days)} · дней с переходом: ${Number(c.clicks)}</p></article>`).join('')}<form data-on-submit="socialMutate(event,'campaign_create',f=>({shop_id:'${shop}',offer_id:f.get('offer_id'),title:f.get('title'),body:f.get('body'),advertiser:f.get('advertiser'),inn:f.get('inn'),erid:f.get('erid'),days:Number(f.get('days'))}),()=>openCampaigns('${shop}'))"><select class="field" name="offer_id" required>${offers.map(o => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select>${growthField('Заголовок', 'title', 'text', 'minlength="4" maxlength="120" required')}${growthField('Рекламный текст', 'body', 'textarea', 'minlength="4" maxlength="500" required')}${growthField('Рекламодатель', 'advertiser', 'text', 'minlength="4" maxlength="150" required')}${growthField('ИНН рекламодателя', 'inn', 'text', 'pattern="[0-9]{10}([0-9]{2})?" required')}${growthField('ERID, полученный у оператора', 'erid', 'text', 'pattern="[a-zA-Z0-9_-]{5,100}" required')}${growthField('Срок, дней', 'days', 'number', 'min="1" max="14" value="7" required')}${growthAlert()}<button class="btn block" type="submit">Передать кампанию на проверку</button></form>`
   );
 }
 function openCampaignReviewImpl153() {
@@ -588,16 +552,6 @@ function filterDemandMapImpl153(e) {
   growthDemandFilter = { city: String(f.get('city')).trim(), category: f.get('category') };
   openDemandMap();
 }
-function openShopsHubImpl153() {
-  return growthView(
-    'Интернет-магазины · ГИММИ API',
-    () => growthRpc('shops_mine'),
-    rows => {
-      growthShops = rows;
-      return `<p class="small muted">Создай магазин, получи ключ и настрой обмен на его сервере. API принимает каталог и продажи, отдаёт разрешённые покупателем желания и создаёт черновики предложений. Для публикации предложения нужен вход владельца магазина.</p><button class="btn block" data-on-click="editGrowthShop()">Подключить свой магазин</button>${rows.map(s => `<article class="card"><b>${esc(s.name)}</b><p class="small muted">${esc(s.city || 'Все города')} · ${s.active ? 'Активен' : 'Отключён'} · ${s.network_enabled ? 'Участвует в Network' : 'Network выключен'}</p>${growthExternal(s.url, 'Открыть сайт магазина')}<div class="workspace-actions"><button class="btn ghost" data-on-click="editGrowthShop('${s.id}')">Настройки</button><button class="btn ghost" data-on-click="openShopCatalog('${s.id}')">Каталог и прогноз остатков</button><button class="btn ghost" data-on-click="openCatalogQuotes('${s.id}')">Черновики предложений</button><button class="btn ghost" data-on-click="issueShopKey('${s.id}',this)">${s.token_prefix ? 'Перевыпустить' : 'Создать'} API-ключ</button>${s.token_prefix ? `<p class="small muted">Ключ: ${esc(s.token_prefix)}…</p><button class="btn gray" data-on-click="revokeShopKey('${s.id}',this)">Отозвать ключ</button>` : ''}</div></article>`).join('') || '<p class="empty">Магазины ещё не подключены. Учетные данные чужих магазинов не добавляются автоматически.</p>'}<p class="notice small">Ключ храни на сервере магазина. Не вставляй его в публичный HTML, GitHub или браузерный виджет. Примеры подключения и формат API — в файле HOCHU_API_V26.md внутри архива.</p>`;
-    }
-  );
-}
 function editGrowthShopImpl153(id = null) {
   if (!requireAuth()) return;
   const s = growthShops.find(x => x.id === id) || {};
@@ -634,8 +588,9 @@ function issueShopKeyImpl153(id, button) {
     return;
   return growthDo(button, 'shop_key', { id }, r =>
     modal({
-      title: 'API-ключ магазина',
-      body: `<section data-workspace-private><p class="notice small">Ключ показан один раз. Скопируй его в защищённую настройку сервера магазина. Не публикуй ключ.</p><textarea class="field growth-secret" readonly aria-label="Новый ключ магазина">${esc(r.token)}</textarea><p class="small muted">Адрес API: ${esc(window.HOCHU_CONFIG.supabaseUrl)}/rest/v1/rpc/hochu_shop_v26</p><button class="btn ghost block" data-on-click="openShopsHub()">Вернуться к магазинам</button></section>`
+      title: 'Ключ магазина',
+      body: `<section data-workspace-private><p class="notice small">Ключ показан один раз. Скопируй его в защищённые настройки сервера магазина и никому не показывай: с ним можно изменить твой каталог.</p><textarea class="field growth-secret" readonly aria-label="Новый ключ магазина">${esc(r.token)}</textarea><label class="fieldset"><span class="fieldlabel">Адрес для запросов</span><input class="field" readonly value="${esc(window.HOCHU_CONFIG.supabaseUrl)}/rest/v1/rpc/hochu_shop_v26"></label>
+<label class="fieldset"><span class="fieldlabel">Публичный ключ сайта (не секретный)</span><input class="field" readonly value="${esc(window.HOCHU_CONFIG.supabaseKey)}"></label><a class="btn ghost block" href="./guide/shop-api/" target="_blank" rel="noopener">Как подключить магазин</a><button class="btn ghost block" data-on-click="openShopsHub()">Вернуться к магазинам</button></section>`
     })
   );
 }
@@ -648,7 +603,7 @@ function openShopCatalogImpl153(id, offset = 0) {
     'Каталог и прогноз дефицита магазина',
     () => growthRpc('shop_catalog', { id, offset }),
     s =>
-      `<p class="small muted">Каталог обновляется через API. Для прогноза нужно 7 последних завершённых дней продаж (среднее берётся за доступные дни из последних 14) и остатки не старше суток. Дни без продаж передаются с нулём. Это условная оценка по данным магазина, без учёта будущих поставок.</p>${s.items.map(p => `<article class="card"><b>${esc(p.title)}</b><p class="small muted">SKU: ${esc(p.sku)} · ${esc(p.category)} · ${esc(p.brand)}</p><p>${money(p.price)} · остаток: ${Number(p.stock)}</p><p>${p.days_cover != null ? `Запаса примерно на ${Number(p.days_cover)} дн. · ${Number(p.days_cover) < 7 ? 'Риск нехватки в ближайшую неделю' : 'Запаса больше недели'}` : p.fresh ? 'Недостаточно истории продаж для прогноза' : 'Остатки устарели: обнови каталог'}</p><p class="small muted">Дней истории: ${Number(p.sales_days)} · продано: ${Number(p.units_14d)}</p>${growthExternal(p.url, 'Товар в магазине')}</article>`).join('') || '<p class="empty">Каталог пуст. Отправь товары через API catalog_upsert; пример есть в архиве.</p>'}${growthPager(offset, s.total, 'pageGrowthShopCatalog')}<button class="btn ghost block" data-on-click="openShopsHub()">Мои магазины</button>`
+      `<p class="small muted">Каталог обновляет твой сайт или файл с товарами. Для прогноза нужно 7 последних завершённых дней продаж (среднее берётся за доступные дни из последних 14) и остатки не старше суток. Дни без продаж передаются с нулём. Это условная оценка по данным магазина, без учёта будущих поставок.</p>${s.items.map(p => `<article class="card"><b>${esc(p.title)}</b><p class="small muted">SKU: ${esc(p.sku)} · ${esc(p.category)} · ${esc(p.brand)}</p><p>${money(p.price)} · остаток: ${Number(p.stock)}</p><p>${p.days_cover != null ? `Запаса примерно на ${Number(p.days_cover)} дн. · ${Number(p.days_cover) < 7 ? 'Риск нехватки в ближайшую неделю' : 'Запаса больше недели'}` : p.fresh ? 'Недостаточно истории продаж для прогноза' : 'Остатки устарели: обнови каталог'}</p><p class="small muted">Дней истории: ${Number(p.sales_days)} · продано: ${Number(p.units_14d)}</p>${growthExternal(p.url, 'Товар в магазине')}</article>`).join('') || `<p class="empty">Каталог пуст. Загрузи товары файлом или подключи свой сайт.</p><button class="btn block" data-on-click="openCatalogImport('${esc(id)}')">Загрузить товары файлом</button><a class="btn ghost block" href="./guide/shop-api/" target="_blank" rel="noopener">Как подключить магазин</a>`}${growthPager(offset, s.total, 'pageGrowthShopCatalog')}<button class="btn ghost block" data-on-click="openShopsHub()">Мои магазины</button>`
   ).then(view => {
     if (view) window.growthCatalogShop = id;
   });
@@ -661,7 +616,7 @@ function openCatalogQuotesImpl153(id) {
     'Предложения из интеграции магазина',
     () => growthRpc('shop_quotes', { id }),
     rows =>
-      `${rows.map(q => `<article class="card"><b>${esc(q.title)}</b><p>${esc(q.sku)} · ${money(q.price)}</p><p class="qa-text">${esc(q.terms)}</p>${q.offer_id ? `<button class="btn ghost" data-on-click="openChat('${q.offer_id}')">Переписка по опубликованному предложению</button>` : `<button class="btn" data-on-click="growthDo(this,'catalog_publish',{shop_id:'${id}',quote_id:'${q.id}'},()=>openCatalogQuotes('${id}'))">Опубликовать от своего аккаунта</button>`}</article>`).join('') || '<p class="empty">Черновиков пока нет. Интеграция создаёт их вызовом API quote.</p>'}<button class="btn ghost block" data-on-click="openShopsHub()">Мои магазины</button>`
+      `${rows.map(q => `<article class="card"><b>${esc(q.title)}</b><p>${esc(q.sku)} · ${money(q.price)}</p><p class="qa-text">${esc(q.terms)}</p>${q.offer_id ? `<button class="btn ghost" data-on-click="openChat('${q.offer_id}')">Переписка по опубликованному предложению</button>` : `<button class="btn" data-on-click="growthDo(this,'catalog_publish',{shop_id:'${id}',quote_id:'${q.id}'},()=>openCatalogQuotes('${id}'))">Опубликовать от своего аккаунта</button>`}</article>`).join('') || '<p class="empty">Черновиков пока нет. Их готовит твой сайт, если подключён к ГИММИ.</p><a class="btn ghost block" href="./guide/shop-api/" target="_blank" rel="noopener">Как подключить магазин</a>'}<button class="btn ghost block" data-on-click="openShopsHub()">Мои магазины</button>`
   );
 }
 function openNetworkHubImpl153(offset = 0) {

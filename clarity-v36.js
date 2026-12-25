@@ -21,18 +21,17 @@ function compactProfileV30(btn) {
   );
   return `<div class="profile-shortcuts">${btn('Поддержка', 'openSupportV30()')}${btn('🏪 Кабинет продавца', 'openSellerCabinetV36()')}${btn('⚙️ Настройки', 'openProfileSettingsV36()')}</div><details class="profile-more-v36"><summary>Покупки, общение и другие возможности</summary>${rest.map(g => g.outerHTML).join('')}</details>`;
 }
-function openSellerCabinetV36() {
+/* Новый аудит, п. 504: карточка магазина, девять плиток и «Все инструменты» — seller-desk-v164.js, при первом открытии. */
+function openSellerCabinetV36(what = 'open', ...args) {
   if (!requireAuth()) return;
-  const t = profilePartsV36((label, action) => `<button class="btn ghost block" data-on-click="${action}">${label}</button>`),
-    groups = [...t.content.querySelectorAll('.profile-group')].filter(g =>
-      ['🎯 Продажи', '🏪 Магазин', '📊 Аналитика', '📣 Продвижение', '⭐ Тарифы'].includes(
-        g.querySelector('summary').dataset.profileGroup
-      )
-    );
-  modal({
-    title: '🏪 Кабинет продавца',
-    body: `<section data-workspace-private><nav class="seller-tabs-v157" aria-label="Разделы кабинета продавца"><button type="button" data-action="seller-tab-v157" data-tab="demand" aria-label="Спрос для меня">Спрос</button><button type="button" data-action="seller-tab-v157" data-tab="offers" aria-label="Мои предложения">Предложения</button><button type="button" data-action="seller-tab-v157" data-tab="settings" aria-current="page">Настройки</button></nav><p class="small muted">Продажи, магазин, аналитика и продвижение — все твои инструменты в одном месте.</p>${groups.map(g => g.outerHTML).join('')}</section>`
-  });
+  const actor = user.id;
+  return gimmiCore
+    .lazy('seller-desk-v164.js', () => window.gimmiDeskV164)
+    .then(m => user?.id === actor && m[what](...args))
+    .catch(e => {
+      gimmiCore.report('desk-load', 'clarity-v36', e);
+      toast('Проверь соединение и открой раздел ещё раз.');
+    });
 }
 function openProfileSettingsV36() {
   if (!requireAuth()) return;
