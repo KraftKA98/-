@@ -104,6 +104,8 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     await p.waitForFunction(() => /Удержание по неделе регистрации/.test(document.querySelector('[data-c156="retention"]')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
     const ret = await p.evaluate(() => document.querySelector('[data-c156="retention"]')?.innerText || '');
     check('«Удержание»: таблица недель 1 / 2 / 4 и отдельно продавцы', /Неделя 1/.test(ret) && /Неделя 4/.test(ret) && /Продавцы: 1 \/ 4/.test(ret), ret.slice(0, 300));
+    // Новый аудит, п. 553: итог посчитан заранее — экран говорит когда.
+    check('«Удержание»: подпись «Посчитано …» и «раз в сутки, ночью»', /Посчитано (сегодня ночью|сегодня в \d{2}:\d{2}|\d)/.test(ret) && /Обновляется раз в сутки, ночью/.test(ret), ret.slice(0, 300));
     // ГИММИ 158 (AUDIT-110): вкладка «Рынок» — North Star по неделям.
     await p.click('[data-c156-tab="market"]');
     await p.waitForFunction(() => /North Star/.test(document.querySelector('[data-c156="market"]')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
