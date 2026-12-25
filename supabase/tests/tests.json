@@ -257,7 +257,8 @@
     "files_clean_browser.cjs",
     "route_v164_browser.cjs",
     "wish_early_v164_browser.cjs",
-    "limited_v164_browser.cjs"
+    "limited_v164_browser.cjs",
+    "settings_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

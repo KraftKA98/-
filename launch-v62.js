@@ -112,25 +112,7 @@ async function openLaunchStatusV62() {
     }
   }
 }
-const settingsBaseV62 = openProfileSettingsV36;
-openProfileSettingsV36 = function () {
-  const r = settingsBaseV62();
-  if (!user) return r;
-  const host = $('modal'),
-    b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'btn ghost block';
-  b.textContent = 'Проверка подключения';
-  b.onclick = openConnectionCheckV62;
-  host.append(b);
-  if (isAdmin || isOwner) {
-    const status = b.cloneNode(true);
-    status.textContent = 'Состояние сайта';
-    status.onclick = openLaunchStatusV62;
-    host.append(status);
-  }
-  return r;
-};
+/* Новый аудит, п. 421: «Проверка подключения» и «Состояние сайта» — строки общего списка настроек (settings-v164.js). */
 // Notice repetition is folded, never discarded or marked read automatically.
 function noticeClustersV62(rows) {
   const groups = new Map();

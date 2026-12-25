@@ -980,21 +980,7 @@ if (typeof document !== 'undefined')
       }
       highlightBusiness();
     }
-    const baseSettingsMenu = typeof openProfileSettingsV36 === 'function' ? openProfileSettingsV36 : null;
-    if (baseSettingsMenu)
-      openProfileSettingsV36 = function () {
-        const result = baseSettingsMenu.apply(this, arguments),
-          section = $('modal')?.querySelector('[data-workspace-private]');
-        if (user && section && !section.querySelector('[data-corp-seller-v145]')) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'btn ghost block';
-          b.dataset.corpSellerV145 = '';
-          b.textContent = '🏢 Работа с юрлицами';
-          (section.querySelector('.security-v144') || section.firstElementChild)?.after(b);
-        }
-        return result;
-      };
+    /* Новый аудит, п. 421: строка «Работа с юрлицами» стоит в общем списке настроек (settings-v164.js) с той же отметкой. */
 
     document.addEventListener('click', event => {
       const t = event.target;
