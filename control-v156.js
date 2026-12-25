@@ -752,7 +752,13 @@
     const disp = d.dispatcher
       ? `<p class="small">Диспетчер фоновых задач: последний проход ${when(d.dispatcher.last_tick_at)}${d.dispatcher.last_tick_ms != null ? ' · ' + num(d.dispatcher.last_tick_ms) + ' мс' : ''} · ошибок за сутки: ${num(d.dispatcher.errors_24h)}</p>`
       : '';
-    return `<section class="c156-card"><h3>Использование лимитов</h3>
+    /* Новый аудит, п. 530: уведомления на устройство за сутки — сколько отправлено и сколько потеряно. */
+    const push = d.push
+      ? `<section class="c156-card" data-push-health><h3>Уведомления на устройство за сутки</h3>
+        <p class="small">Отправлено: <b>${num(d.push.sent)}</b> · потеряно: <b>${num(d.push.lost)}</b> · адрес устарел: ${num(d.push.gone)} · ждут повтора: ${num(d.push.wait)}</p>
+        <p class="c156-note">«Потеряно» — служба доставки не приняла уведомление за три попытки; событие осталось в колокольчике. «Адрес устарел» — устройство отписалось, его запись удалена.</p></section>`
+      : '';
+    return `${push}<section class="c156-card"><h3>Использование лимитов</h3>
         <div><div class="c156-row small"><b>База данных</b> ${size(d.db_bytes)} из ${size(d.db_limit)} · ${Number(d.db_percent)}%</div>${meter(d.db_percent)}</div>
         <div><div class="c156-row small"><b>Хранилище файлов</b> ${size(d.storage_bytes)} из ${size(d.storage_limit)} · ${Number(d.storage_percent)}%</div>${meter(d.storage_percent)}</div>
         <p class="c156-note">Лимиты бесплатного тарифа, проверь свой тариф. Это ориентир: база 500 МБ, хранилище 1 ГБ.</p>

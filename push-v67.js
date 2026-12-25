@@ -58,9 +58,23 @@
       report(e);
     }
   };
+  /* п. 530: служебный сценарий сам сообщит серверу новый адрес, если браузер его сменит, — для этого ему нужны
+     прежний адрес и ключ подписки. Лежат в отдельном кэше устройства, после выхода и отключения стираются. */
+  const keep = async sub => {
+    if (!window.caches) return;
+    const cache = await caches.open('gimmi-push'),
+      cfg = window.HOCHU_CONFIG || {};
+    if (!sub) return void (await cache.delete('./push-state'));
+    const p = payload(sub);
+    await cache.put(
+      './push-state',
+      new Response(JSON.stringify({ api: String(cfg.supabaseUrl || '').replace(/\/$/, ''), key: cfg.supabaseKey, endpoint: p.endpoint, auth: p.auth, vapid: VAPID_PUBLIC }))
+    );
+  };
   const bind = async sub => {
     await call('subscribe', payload(sub));
     mark(me());
+    keep(sub).catch(report);
   };
   /* Убрать привязку на сервере без входа: доказательство — ключ подписки, его знает только этот браузер. */
   const drop = async sub => {
@@ -81,7 +95,7 @@
       if (mine) return void (await bind(sub || (await subscribe())));
       if (!sub || owner() === '-') return;
       /* Устройство включали до появления отметки: спрашиваем сервер, чьё оно. */
-      if (!owner() && (await call('status', { endpoint: sub.endpoint })).this_device) return void mark(who);
+      if (!owner() && (await call('status', { endpoint: sub.endpoint })).this_device) return void (mark(who), keep(sub).catch(report));
       /* Уведомления здесь включал другой человек: его привязку убираем, новому сами не включаем. */
       await drop(sub);
       mark('-');
@@ -100,6 +114,7 @@
     const work = (async () => {
       const sub = await current();
       if (!sub) return;
+      keep(null).catch(report);
       const done = await Promise.race([drop(sub).then(() => true, () => false), pause(1500, false)]);
       if (!done) await sub.unsubscribe();
     })().catch(report);
@@ -127,7 +142,7 @@
       .then(() => gimmiCore.hooks.runAsync('push:ui', { name, ...ctx }))
       .catch(report);
   gimmiCore.hooks.on('push:api', box =>
-    Object.assign(box, { call, current, subscribe, bind, mark, me, owner, ios, standalone, supported })
+    Object.assign(box, { call, current, subscribe, bind, mark, keep, me, owner, ios, standalone, supported })
   );
   /* После публикации желания один раз предлагаем включить уведомления: в этот момент понятно, зачем они. */
   window.gimiPushOfferV67 = () => ui('offer');

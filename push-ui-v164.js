@@ -5,7 +5,7 @@
   'use strict';
   const P = {};
   gimmiCore.hooks.run('push:api', P);
-  const { call, current, subscribe, bind, mark, me, owner, ios, standalone, supported } = P;
+  const { call, current, subscribe, bind, mark, keep, me, owner, ios, standalone, supported } = P;
   const report = e => gimmiCore.report('push-ui', 'push-ui-v164', e);
 
   /* ГИММИ 164 (аудит, п. 265): тихие часы считаются по часовому поясу устройства. */
@@ -48,9 +48,34 @@
   async function disable() {
     const sub = await current();
     mark('');
+    keep(null).catch(report);
     if (!sub) return;
     await call('unsubscribe', { endpoint: sub.endpoint }).catch(report);
     await sub.unsubscribe();
+  }
+  /* п. 530: «Проверить» отвечает по факту. Сервер шлёт уведомление только на это устройство и через несколько секунд
+     знает, что ответила служба доставки: приняла, или адрес устарел (тогда подписку браузера убираем — её надо включить заново). */
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const STALE = 'Уведомления устарели, включи заново';
+  async function test() {
+    const sub = await current();
+    const lost = async () => {
+      mark('');
+      keep(null).catch(report);
+      if (sub) await sub.unsubscribe().catch(report);
+      return STALE;
+    };
+    if (!sub) return lost();
+    const sent = await call('test', { endpoint: sub.endpoint });
+    if (sent.state === 'gone') return lost();
+    let result = { state: 'wait', this_device: true };
+    for (const ms of sent.key ? [3000, 4000] : []) {
+      await wait(ms);
+      result = await call('result', { key: sent.key, endpoint: sub.endpoint });
+      if (result.state !== 'wait') break;
+    }
+    if (result.state === 'gone' || result.this_device === false) return lost();
+    return result.state === 'lost' ? 'Служба доставки сейчас не отвечает. Попробуй позже' : 'Отправили. Пришло? Если нет — включи заново';
   }
 
   const TEXT = {
@@ -107,8 +132,8 @@
         toast('Уведомления отключены');
       }
       if (action === 'test') {
-        await call('test');
-        toast('Отправили проверочное уведомление');
+        button.textContent = 'Проверяем…';
+        toast(await test());
       }
     } catch (error) {
       const message = String(error?.message || error);
@@ -183,6 +208,5 @@
     }
     bar?.remove();
   });
-
   gimmiCore.hooks.on('push:ui', ({ name }) => (name === 'row' ? renderRow() : name === 'offer' ? offer() : null));
 })();

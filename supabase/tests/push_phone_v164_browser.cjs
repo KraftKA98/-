@@ -53,6 +53,8 @@ const calls = (st, name) => st.log.filter(x => x === 'RPC ' + name).length;
   const server = await S.serve(PORT), browser = await pw.chromium.launch();
   try {
     const n = Date.now() % 1e6, anna = S.addUser('pa' + n), boris = S.addUser('pb' + n), vera = S.addUser('pv' + n);
+    // ключи отправки стенда (ненастоящие): без них база закрывает отправку сразу, не обращаясь к функции
+    S.admin(`insert into gimi_private.push_config_v67 (key, value) values ('hook_secret', 'stand-secret-0123456789abcdef'), ('vapid_private', 'stand-private'), ('vapid_public', 'stand-public') on conflict (key) do update set value = excluded.value`);
 
     // ── п. 522: два человека на одном устройстве ──
     const D = await S.openBrowser(browser, { origin: ORIGIN, startAs: anna });
@@ -135,6 +137,81 @@ const calls = (st, name) => st.log.filter(x => x === 'RPC ' + name).length;
     await r.clock.runFor(61000);
     check('522: сервер отказал — за минуту один запрос привязки, повторов нет', calls(R, 'gimi_push_v67') === 1, R.log.filter(x => /push/.test(x)));
     await R.ctx.close();
+
+    // ── п. 530: «Проверить» отвечает по факту ──
+    // Функции отправки и службы доставки на стенде нет: её отчёт базе (gimmi_push.report) подаём сами.
+    const T = await S.openBrowser(browser, { origin: ORIGIN, startAs: vera });
+    await T.ctx.addInitScript(fakePush);
+    const t = await T.open('');
+    await until(t, () => !!user && !!profile);
+    await openSettings(t);
+    await t.click('#pushRowV67 [data-kind="enable"]');
+    await until(t, () => !!document.querySelector('#pushRowV67 [data-kind="test"]'));
+    const dev = await device(t), subId = one(`select id from gimi_private.push_subscriptions_v67 where endpoint = ${q(dev.endpoint)}`);
+    const toastIs = re => until(t, src => new RegExp(src).test(document.getElementById('toast')?.textContent || ''), re.source, 12000);
+    const lastSend = () => one(`select id || '|' || cardinality(pending) from gimmi_push.sends where user_id = ${q(vera.id)} and tag = 'test' order by created_at desc limit 1`).split('|');
+    const answer = async body => { // отчёт «функции» о проверочном уведомлении
+      await eventually(() => lastSend()[0] && one(`select state from gimmi_push.sends where id = ${q(lastSend()[0])}`) === 'wait');
+      const [id] = lastSend();
+      S.admin(`select gimmi_push.report(${q(JSON.stringify({ key: id, try: 1, ok: [], gone: [], retry: [], ...body }))}::jsonb)`);
+    };
+    await t.click('#pushRowV67 [data-kind="test"]');
+    await answer({ ok: [subId] });
+    check('530: служба приняла — «Отправили. Пришло? Если нет — включи заново»', await toastIs(/^Отправили\. Пришло\? Если нет — включи заново$/), await t.evaluate(() => document.getElementById('toast')?.textContent));
+    check('530: проверочное уведомление ушло только на это устройство', lastSend()[1] === '0' && one(`select state || ':' || delivered from gimmi_push.sends where id = ${q(lastSend()[0])}`) === 'sent:1', lastSend());
+    await shot(t, 'push-test-sent');
+
+    // служба ответила «адрес устарел»: честный ответ, подписка убрана, снова кнопка «Включить уведомления»
+    S.admin(`update gimi_private.push_subscriptions_v67 set last_test_at = null where user_id = ${q(vera.id)}`);
+    await until(t, () => !document.querySelector('#pushRowV67 [data-kind="test"]')?.disabled);
+    await t.click('#pushRowV67 [data-kind="test"]');
+    await answer({ gone: [subId] });
+    check('530: адрес устарел — «Уведомления устарели, включи заново»', await toastIs(/^Уведомления устарели, включи заново$/), await t.evaluate(() => document.getElementById('toast')?.textContent));
+    check('530: после этого — кнопка «Включить уведомления», подписка браузера убрана', await until(t, () => !!document.querySelector('#pushRowV67 [data-kind="enable"]') && !localStorage.getItem('fake-push')), await rowText(t));
+    check('530: устаревший адрес удалён на сервере', owner(dev.endpoint) === '');
+
+    // сервер уже не знает это устройство (адрес убрали раньше): тот же честный ответ сразу, без отправки
+    await t.click('#pushRowV67 [data-kind="enable"]');
+    await until(t, () => !!document.querySelector('#pushRowV67 [data-kind="test"]'));
+    const dev5 = await device(t), sends0 = one(`select count(*) from gimmi_push.sends where user_id = ${q(vera.id)}`);
+    S.admin(`delete from gimi_private.push_subscriptions_v67 where endpoint = ${q(dev5.endpoint)}`);
+    await t.evaluate(() => { document.getElementById('toast').textContent = ''; });
+    await t.click('#pushRowV67 [data-kind="test"]');
+    check('530: сервер не знает устройство — «Уведомления устарели, включи заново», отправки нет',
+      await toastIs(/^Уведомления устарели, включи заново$/) && one(`select count(*) from gimmi_push.sends where user_id = ${q(vera.id)}`) === sends0);
+
+    // служба не приняла за три попытки — так и говорим
+    await until(t, () => !!document.querySelector('#pushRowV67 [data-kind="enable"]'));
+    await t.click('#pushRowV67 [data-kind="enable"]');
+    await until(t, () => !!document.querySelector('#pushRowV67 [data-kind="test"]'));
+    await t.click('#pushRowV67 [data-kind="test"]');
+    await eventually(() => !!lastSend()[0] && one(`select state from gimmi_push.sends where id = ${q(lastSend()[0])}`) === 'wait');
+    S.admin(`update gimmi_push.sends set state = 'lost', done_at = now() where id = ${q(lastSend()[0])}`);
+    check('530: потеряно — «Служба доставки сейчас не отвечает»', await toastIs(/^Служба доставки сейчас не отвечает\. Попробуй позже$/), await t.evaluate(() => document.getElementById('toast')?.textContent));
+    check('530: адрес и ключ подписки сохранены для служебного сценария', await t.evaluate(async () => { const hit = await (await caches.open('gimmi-push')).match('./push-state'); const j = hit && await hit.json(); const sub = JSON.parse(localStorage.getItem('fake-push')); return !!j && j.endpoint === sub.endpoint && j.auth === sub.auth && /^https:\/\//.test(j.api) && !!j.key; }));
+    await t.evaluate(() => signOut());
+    await until(t, () => user === null);
+    check('530: после выхода сохранённый адрес стёрт', await until(t, async () => !(await (await caches.open('gimmi-push')).match('./push-state'))));
+    check('530: ошибок страницы нет', T.pageErrors.length === 0, T.pageErrors.slice(0, 3));
+    await T.ctx.close();
+
+    // CONTROL → «Здоровье»: счёт за сутки
+    const boss = S.addUser('po' + n);
+    S.admin(`insert into public.hochu_owners (user_id) values (${q(boss.id)}) on conflict do nothing`);
+    const H = await S.openBrowser(browser, { origin: ORIGIN, startAs: boss, desktop: true });
+    const h = await H.open('');
+    await until(h, () => !!user && !!profile);
+    const want = one(`select count(*) filter (where state = 'sent') || ':' || count(*) filter (where state = 'lost') from gimmi_push.sends where created_at > now() - interval '24 hours'`).split(':');
+    const text = await h.evaluate(async () => {
+      await gimmiCore.lazy('control-v156.js', () => window.gimmiControlV156);
+      const host = document.createElement('main'); host.id = 'pushHealth'; document.body.prepend(host);
+      window.gimmiControlV156.open(host, 'health');
+      for (let i = 0; i < 100 && !document.querySelector('[data-push-health]'); i++) await new Promise(r => setTimeout(r, 100));
+      return document.querySelector('[data-push-health]')?.innerText || '';
+    }).catch(e => String(e));
+    check('530: CONTROL → «Здоровье» показывает отправленные и потерянные за сутки', new RegExp(`Отправлено:\\s*${want[0]}\\b[\\s\\S]*потеряно:\\s*${want[1]}\\b`).test(text) && Number(want[0]) >= 1 && Number(want[1]) >= 1, [text, want]);
+    await shot(h, 'push-health');
+    await H.ctx.close();
   } finally { await browser.close(); server.close(); }
   console.log(`push_phone_v164_browser: пройдено ${passed}, не пройдено ${failed}`);
   process.exit(failed ? 1 : 0);
