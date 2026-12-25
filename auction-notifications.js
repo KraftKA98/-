@@ -4,6 +4,8 @@ function notificationActionMarkup(notice){
  if(/^Безопасность: /.test(notice.title||'')){const reset=/попросили снять/.test(notice.title);return `<button class="btn ghost" data-action="sec-open" data-name="${reset?'resetCancel':'restore'}">${reset?'Отменить':'Вернуть доступ'}</button>`}
  /* п. 264: недельная сводка продавцу — открыть подборку или отказаться от сводок одной кнопкой. */
  if(notice.title==='Неделя в твоих разделах')return `<button class="btn ghost" data-action="weekly-open" data-id="${notice.id}">Открыть подборку</button> <button class="mini-link" data-action="weekly-off">Не присылать сводку</button>`;
+ /* п. 450: «Цена ещё в силе?» — ответ продавца (chosen-v157.js). */
+ if(notice.title==='Покупатель снова выбирает'&&notice.offer_id&&!notice.read_at&&window.gimmiAgain)return gimmiAgain.notice(notice);
  if(gimmiCallsEntry.isNotice(notice))return `<button class="btn ghost" data-action="call-notice" data-id="${notice.id}">${notice.title==='Входящий звонок'?'Ответить':'Открыть переписку'}</button>`;
  if(['question_asked','question_answered'].includes(notice.qa_event))return `<button class="btn ghost" data-on-click="openQuestionNotification('${notice.id}')">Открыть вопросы</button>`;
  if(notice.request_event==='request_expiring')return `<button class="btn" data-on-click="renewFromNoticeV143('${notice.id}',this)">Продлить желание</button>${notice.request_id?`<button class="btn ghost" data-on-click="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть</button>`:''}`;

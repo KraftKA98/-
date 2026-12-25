@@ -150,12 +150,26 @@ declare j jsonb; begin
   reset role;
   return j;
 end $$;
+-- Новый аудит, п. 457: после «Получил» отмена закрыта. Сделка 17 — из времени до этого правила: отмену записываем напрямую.
 -- 1. Продавец отменяет после «Отправлено» (сделка 11) и до отправки (сделка 12) — тем же способом, что на сайте.
 select pg_temp.as_user(10);
 select public.hochu_workspace_v25('deal_step', jsonb_build_object('deal_id', (select deal from pg_temp.d where n = 11), 'step', 'cancel', 'revision', 0, 'reason', 'Передумал продавать')) \g /dev/null
 select public.hochu_workspace_v25('deal_step', jsonb_build_object('deal_id', (select deal from pg_temp.d where n = 12), 'step', 'cancel', 'revision', 0, 'reason', 'Товар продан другому')) \g /dev/null
 select pg_temp.as_user(15);
-select public.hochu_workspace_v25('deal_step', jsonb_build_object('deal_id', (select deal from pg_temp.d where n = 17), 'step', 'cancel', 'revision', 0, 'reason', 'Вернул товар, договорились')) \g /dev/null
+do $$ begin
+  perform public.hochu_workspace_v25('deal_step', jsonb_build_object('deal_id', (select deal from pg_temp.d where n = 17), 'step', 'cancel', 'revision', 0, 'reason', 'Вернул товар, договорились'));
+  raise exception 'FAIL сделка отменена после получения';
+exception when insufficient_privilege then
+  if sqlerrm <> 'Получение уже подтверждено: отменить сделку нельзя. Если что-то не так, открой «Спор по сделке»' then raise exception 'FAIL текст отказа: %', sqlerrm; end if;
+end $$;
+reset role;
+do $$ declare v uuid := (select deal from pg_temp.d where n = 17); begin
+  perform set_config('session_replication_role', 'replica', true);
+  update public.deals set status = 'cancelled' where id = v;
+  update hochu_workspace_private.flow set stage = 'cancelled', revision = revision + 1 where deal_id = v;
+  insert into hochu_workspace_private.events (deal_id, actor_id, stage, note) values (v, pg_temp.u(15), 'cancelled', 'Вернул товар, договорились');
+  perform set_config('session_replication_role', 'origin', true);
+end $$;
 select pg_temp.as_user(12);
 select public.hochu_review_seller_v8((select deal from pg_temp.d where n = 12), 1, 'Продавец отказался ещё до отправки товара') \g /dev/null
 do $$ declare j jsonb := pg_temp.rep10(); begin

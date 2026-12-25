@@ -69,6 +69,7 @@ function offerUnavailableV55(o) {
     expires = o.valid_until || m?.valid_until;
   if (expires && Date.parse(expires) <= Date.now()) return 'Срок цены истёк. Уточни новое предложение в чате';
   if (m?.feedback) return 'Предложение отклонено. Сначала верни его на рассмотрение';
+  if (m?.again?.answer === false) return 'Продавец ответил, что предложение уже не в силе';
   return '';
 }
 function offerStatusMarkupV55(o) {
@@ -76,7 +77,7 @@ function offerStatusMarkupV55(o) {
     until = o.valid_until || meta?.valid_until,
     expired = until && Date.parse(until) <= Date.now(),
     chosen = deals.some(d => d.offer_id === o.id);
-  return `<section data-trade-status-v55="${esc(o.id)}" class="offer-status-v55">${until ? `<p class="${expired ? 'expired-v55' : 'small muted'}">${expired ? 'Срок цены истёк' : 'Цена действует до ' + esc(new Date(until).toLocaleString('ru-RU'))}${expired && chosen ? ' · выбранная сделка сохраняется' : ''}</p>` : ''}${meta?.feedback ? `<p class="declined-v55">Покупатель отклонил: ${esc(feedbackLabelsV55[meta.feedback.reason] || 'Причина не указана')}${meta.feedback.note ? `<br>${esc(meta.feedback.note)}` : ''}</p>` : ''}</section>`;
+  return `<section data-trade-status-v55="${esc(o.id)}" class="offer-status-v55">${until ? `<p class="${expired ? 'expired-v55' : 'small muted'}">${expired ? 'Срок цены истёк' : 'Цена действует до ' + esc(new Date(until).toLocaleString('ru-RU'))}${expired && chosen ? ' · выбранная сделка сохраняется' : ''}</p>` : ''}${meta?.feedback ? `<p class="declined-v55">Покупатель отклонил: ${esc(feedbackLabelsV55[meta.feedback.reason] || 'Причина не указана')}${meta.feedback.note ? `<br>${esc(meta.feedback.note)}` : ''}</p>` : ''}${window.gimmiAgain?.offer(o, meta?.again) || ''}</section>`;
 }
 function tradeOfferToolsV55(o) {
   const r = requests.find(x => x.id === o.request_id);
@@ -84,13 +85,13 @@ function tradeOfferToolsV55(o) {
     user &&
     o.seller_id === user.id &&
     r?.status === 'open' &&
-    !deals.some(d => d.request_id === r.id) &&
+    !gimmiCore.dealOf(r.id) &&
     offerUnavailableV55(o).startsWith('Срок')
   )
     return `<button type="button" class="mini-link" data-on-click="openRenewOfferV55('${o.id}')">Подтвердить прежнюю цену</button>`;
   if (!user || r?.buyer_id !== user.id) return '';
   const active = tradeOfferMetaV55.get(o.id)?.feedback;
-  return `<div class="trade-offer-tools-v55"><button type="button" class="mini-link" data-on-click="openSellerNoteV55('${o.seller_id}')">Личная заметка</button>${!deals.some(d => d.request_id === r.id) ? `<button type="button" class="mini-link" data-on-click="${active ? `restoreOfferV55('${o.id}',this)` : `openOfferFeedbackV55('${o.id}')`}">${active ? 'Вернуть на рассмотрение' : 'Отклонить с причиной'}</button>` : ''}</div>`;
+  return `<div class="trade-offer-tools-v55"><button type="button" class="mini-link" data-on-click="openSellerNoteV55('${o.seller_id}')">Личная заметка</button>${!gimmiCore.dealOf(r.id) ? `<button type="button" class="mini-link" data-on-click="${active ? `restoreOfferV55('${o.id}',this)` : `openOfferFeedbackV55('${o.id}')`}">${active ? 'Вернуть на рассмотрение' : 'Отклонить с причиной'}</button>` : ''}</div>`;
 }
 async function hydrateTradeOffersV55(rows = offers) {
   if (!user || !db) return;
@@ -158,7 +159,7 @@ function guardOfferButtonsV55(id = null) {
         if (
           r.buyer_id !== user?.id ||
           r.status !== 'open' ||
-          deals.some(d => d.request_id === r.id) ||
+          gimmiCore.dealOf(r.id) ||
           !state ||
           ['selected', 'closed'].includes(state.status) ||
           (state.status === 'active' && auctionRemaining(state) > 0)
@@ -343,7 +344,7 @@ async function loadHandoverV55(id, host) {
     if (!accountCurrentV29(stamp) || !target.isConnected) return;
     const offer = { price: d.price, description: d.description },
       schedule = d.schedule;
-    target.innerHTML = `<h3>Передача товара или результата</h3><p><small>Цена продавца без доставки</small><br><b>${money(d.price)}</b>${d.quantity > 1 ? ' за ' + d.quantity + ' шт.' : ''}</p><p><b>Итог: ${esc(dealOutcomeTextV157(id, d, offer))}</b></p>${d.quantity > 1 ? quantityMarkupV55({ quantity: d.quantity, budget: d.price }) : ''}<dl><div><dt>Способ получения</dt><dd>${esc(offerGoodsCategory(d.category) ? offerDeliveryText(offer) : 'Выполнение работы по согласованным условиям')}</dd></div><div><dt>Согласованная дата</dt><dd>${esc(scheduleDateV32(schedule.agreed_at))}</dd></div><div><dt>Город</dt><dd>${esc(d.city)}</dd></div></dl>${schedule.proposal_at ? `<p class="small">Предложенная дата ещё ожидает подтверждения: ${esc(scheduleDateV32(schedule.proposal_at))}</p>` : ''}<details><summary>Условия выбранного предложения</summary><p class="qa-text">${esc(d.description || 'Подробности уточняются в переписке')}</p></details><div class="row"><button class="btn ghost" data-on-click="openChat('${d.offer_id}')">Переписка</button><button class="mini-link" data-on-click="openDealScheduleV32('${id}')">Предложить дату (необязательно)</button></div>`;
+    target.innerHTML = `<h3>Передача товара или результата</h3><p><small>Цена продавца без доставки</small><br><b>${window.gimmiDealRules?.agreed(d.price, d.was) || money(d.price)}</b>${d.quantity > 1 ? ' за ' + d.quantity + ' шт.' : ''}</p><p><b>Итог: ${esc(dealOutcomeTextV157(id, d, offer))}</b></p>${d.quantity > 1 ? quantityMarkupV55({ quantity: d.quantity, budget: d.price }) : ''}<dl><div><dt>Способ получения</dt><dd>${esc(offerGoodsCategory(d.category) ? offerDeliveryText(offer) : 'Выполнение работы по согласованным условиям')}</dd></div><div><dt>Согласованная дата</dt><dd>${esc(scheduleDateV32(schedule.agreed_at))}</dd></div><div><dt>Город</dt><dd>${esc(d.city)}</dd></div></dl>${schedule.proposal_at ? `<p class="small">Предложенная дата ещё ожидает подтверждения: ${esc(scheduleDateV32(schedule.proposal_at))}</p>` : ''}<details><summary>Условия выбранного предложения</summary><p class="qa-text">${esc(d.description || 'Подробности уточняются в переписке')}</p></details><div class="row"><button class="btn ghost" data-on-click="openChat('${d.offer_id}')">Переписка</button><button class="mini-link" data-on-click="openDealScheduleV32('${id}')">Предложить дату (необязательно)</button></div>`;
   } catch {
     if (target.isConnected && accountCurrentV29(stamp))
       target.innerHTML = '<p class="small">Не удалось загрузить сводку передачи. Этапы сделки остаются доступны.</p>';

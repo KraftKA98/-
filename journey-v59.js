@@ -75,4 +75,4 @@ renderProfile = function () {
   return result;
 };
 const needsReplyBaseV59 = noticeNeedsReplyV36;
-noticeNeedsReplyV36 = n => (!n.read_at && n.title === 'Сделка ждёт следующего шага') || needsReplyBaseV59(n);
+noticeNeedsReplyV36 = n => (!n.read_at && ['Сделка ждёт следующего шага', 'Получилось?'].includes(n.title)) || needsReplyBaseV59(n);

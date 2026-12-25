@@ -23,7 +23,7 @@
     const note = card.querySelector('[data-case-note]');
     if (c.status === 'open') {
       // Спор продавца не мешает покупателю завершить сделку и поставить оценку.
-      if (note)
+      if (note && v.data.deal_status === 'selected')
         note.textContent =
           c.opened_role === 'seller'
             ? c.mine

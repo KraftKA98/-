@@ -188,10 +188,10 @@ async function dealsFlow(browser) {
   check('условия согласованы: покупателю везде «Продавец готовит заказ»', same(ob, 'Продавец готовит заказ'), ob);
   check('продавцу везде «Подготовь заказ к передаче»', same(os, 'Подготовь заказ к передаче'), os);
   await p.evaluate(id => openDealFlow(id), A.deal); await S.settle(p, 2600, 500);
-  why = await p.evaluate(() => { const w = document.querySelector('#dealFlowPanel > .deal-state-v121 .blocked-v121'); return w ? { note: w.querySelector('.why-v121')?.innerText.replace(/\s+/g, ' ').trim(), next: w.querySelector('.why-next-v121')?.innerText.trim() } : null; });
-  check('причина недоступного получения совпадает с этапом: «продавец готовит заказ» → «Открыть переписку»', why && /продавец готовит заказ/.test(why.note) && why.next === 'Открыть переписку', why);
-  await press(p, '#dealFlowPanel .blocked-v121 .why-next-v121', 1800);
-  check('следующий шаг открывает переписку по сделке', await p.evaluate(() => !!document.querySelector('.overlay.show .chat-composer, .overlay.show textarea[name=body]')));
+  /* Новый аудит, п. 451: отметку продавца ждать не нужно. */
+  check('условия согласованы: «Получил — завершить сделку» доступно, недоступной копии нет', await p.evaluate(() => /Получил — завершить сделку/.test(document.querySelector('#dealFlowPanel .deal-next-v36 button.btn:not([disabled])')?.innerText || '') && !document.querySelector('#dealFlowPanel .blocked-v121')));
+  await press(p, '#dealFlowPanel .actions153 [data-on-click^="openChat("]', 1800);
+  check('кнопка «Чат» открывает переписку по сделке', await p.evaluate(() => !!document.querySelector('.overlay.show .chat-composer, .overlay.show textarea[name=body]')));
   await press(p, '.overlay.show .back-arrow-v50', 1800);
   check('«назад» из переписки возвращает в сделку', await p.evaluate(() => !!document.querySelector('.overlay.show #dealFlowPanel')), await txt(p, M + ' .modalhead h2'));
   // ожидаемое поступление по условиям сделки
@@ -210,7 +210,8 @@ async function dealsFlow(browser) {
   const all = notes; // 164.3.83: одна лента без вкладок
   check('уведомления: у группы событий желания тот же статус, что в карточке', all.some(t => t.includes('Roborock') && t.includes('Заказ готов к передаче')) && all.some(t => t.includes('приставка') && t.includes('Нужно согласовать доставку')), all);
   check('уведомления без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-notices');
-  stepAs(buyer, A.deal, 'received'); await fresh(p); await fresh(sp); ob = await surfaces(p, A, 'buyer'); os = await surfaces(sp, A, 'seller');
+  /* Новый аудит, п. 451: получение и завершение — одно действие; этап «получено» остался только у прежних сделок. */
+  admin(`update hochu_workspace_private.flow set stage = 'received', revision = revision + 1 where deal_id = ${q(A.deal)}; insert into hochu_workspace_private.events (deal_id, actor_id, stage) values (${q(A.deal)}, ${q(buyer.id)}, 'received')`); await fresh(p); await fresh(sp); ob = await surfaces(p, A, 'buyer'); os = await surfaces(sp, A, 'seller');
   check('получение подтверждено: покупателю «Заверши сделку», продавцу «Покупатель завершает сделку»', same(ob, 'Заверши сделку') && same(os, 'Покупатель завершает сделку'), [ob, os]);
   stepAs(buyer, A.deal, 'complete'); await reload(p); await reload(sp);
   ob = await surfaces(p, { ...A, archive: true }, 'buyer'); os = await surfaces(sp, { ...A, archive: true }, 'seller');

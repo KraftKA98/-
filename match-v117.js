@@ -166,7 +166,7 @@
       request = typeof requests !== 'undefined' ? requests.find(item => item.id === id) : null;
     if (!host || !request || !user || request.buyer_id !== user.id || !current(id)) return;
     let data;
-    const hasDeal = typeof deals !== 'undefined' && deals.some(item => item.request_id === id);
+    const hasDeal = !!gimmiCore.dealOf(id);
     try {
       data = await loadWish(id, fresh, request.status + (hasDeal ? ':deal' : ''));
     } catch {
