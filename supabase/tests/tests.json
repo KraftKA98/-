@@ -41,7 +41,8 @@
     "wish_pages_v164_test.mjs",
     "crm_exchange_v164_test.mjs",
     "partner_postback_v164_test.mjs",
-    "db_naming_v164_test.mjs"
+    "db_naming_v164_test.mjs",
+    "file_core_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -292,7 +293,8 @@
     "voice_local_v135_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
     "voice_local_v135_client.mjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
     "voice_text_v123_browser.cjs": "архив: модуль transcript-v123 не подключён",
-    "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123"
+    "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123",
+    "file_check_edge_test.mjs": "запускает серверную функцию в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno и supabase-js"
   },
   "waitsMax": 195
 }

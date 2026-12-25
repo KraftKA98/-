@@ -416,6 +416,7 @@
         .from(BUCKET)
         .upload(path, ready, { contentType: ready.type, upsert: false, cacheControl: '0' });
       if (error) throw Error((await files.why(BUCKET, path)) || 'Хранилище не приняло файл. Повтори попытку');
+      await files.verify(BUCKET, path); /* вторая линия: сервер пересобирает снимок и сверяет начало PDF */
       try {
         await rpc('gimmi_demand_doc_add_v151', { p_deal_id: dealId, p_path: path, p_kind: kind, p_title: title });
       } catch (e) {

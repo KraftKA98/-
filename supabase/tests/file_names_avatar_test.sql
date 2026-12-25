@@ -189,4 +189,31 @@ do $$ declare c uuid := gen_random_uuid(); p text; p2 text; m uuid; m2 uuid; j j
   perform pg_temp.need(j -> 0 -> 'file' ->> 'name' = 'КПfdp.pdf', '561: старое имя коммерческого предложения отдано как есть: ' || j::text);
   raise notice 'ok file_names_avatar (пп. 576, 585, 561)';
 end $$;
+
+-- ===== 561, 562: вторая линия — серверная проверка трогает только свежий файл самого человека =====
+do $$
+declare d uuid := gen_random_uuid(); mine text; old text; v text;
+begin
+  mine := d || '/' || pg_temp.u(1) || '/' || gen_random_uuid() || '.jpg';
+  old := d || '/' || gen_random_uuid() || '.pdf';
+  insert into storage.objects (id, bucket_id, name, owner, created_at) values
+    (gen_random_uuid(), 'hochu-deal-evidence-v26', mine, pg_temp.u(1), now() - interval '5 minutes'),
+    (gen_random_uuid(), 'gimmi-docs-v151', old, pg_temp.u(1), now() - interval '2 hours'),
+    (gen_random_uuid(), 'hochu-chat-files-v30', mine, pg_temp.u(1), now());
+  perform pg_temp.need(public.gimmi_file_owned('hochu-deal-evidence-v26', mine, pg_temp.u(1)), '562: свой свежий файл спора не признан своим');
+  perform pg_temp.need(not public.gimmi_file_owned('hochu-deal-evidence-v26', mine, pg_temp.u(2)), '562: чужой файл спора признан своим');
+  perform pg_temp.need(not public.gimmi_file_owned('gimmi-docs-v151', old, pg_temp.u(1)), '562: документ старше часа отдан на проверку');
+  perform pg_temp.need(not public.gimmi_file_owned('hochu-chat-files-v30', mine, pg_temp.u(1)), '562: корзина не из списка принята');
+  perform pg_temp.need(not public.gimmi_file_owned('hochu-deal-evidence-v26', mine, null), '562: без человека ответ «свой»');
+  perform pg_temp.need(not public.gimmi_file_owned('hochu-deal-evidence-v26', mine || 'x', pg_temp.u(1)), '562: несуществующий файл признан своим');
+  -- человеку функция недоступна: её вызывает только серверная проверка
+  perform pg_temp.as_user(1);
+  begin perform public.gimmi_file_owned('hochu-deal-evidence-v26', mine, pg_temp.u(1)); v := 'ok';
+  exception when insufficient_privilege then v := 'нет права'; end;
+  perform pg_temp.as_service();
+  perform pg_temp.need(v = 'нет права', '562: gimmi_file_owned доступна вошедшему человеку');
+  perform pg_temp.need(has_function_privilege('service_role', 'public.gimmi_file_owned(text, text, uuid)', 'execute')
+    and not has_function_privilege('anon', 'public.gimmi_file_owned(text, text, uuid)', 'execute'), '562: права на gimmi_file_owned не те');
+  raise notice 'ok file_owned (пп. 561, 562)';
+end $$;
 rollback;

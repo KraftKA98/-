@@ -51,6 +51,21 @@ function watchUploads(page) {
   });
   return sent;
 }
+/* Серверная проверка файла (вторая линия): на стенде отвечает этот заменитель — так, как велит сценарий.
+   Саму функцию с настоящим разбором файлов проверяют file_core_test.mjs и file_check_edge_test.mjs. */
+function watchChecks(page) {
+  const state = { answer: 'pass', calls: [] }, cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  page.route('**/functions/v1/gimi-image-check-v116', route => {
+    const r = route.request();
+    if (r.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
+    state.calls.push(JSON.parse(r.postData() || '{}'));
+    if (state.answer === 'down') return route.abort();
+    const [status, body] = { pass: [200, { ok: true, kind: 'image' }], old: [400, { ok: false, code: 'bad_request' }], busy: [503, { ok: false, code: 'store', message: 'Проверка файла временно недоступна. Повтори попытку.' }],
+      reject: [422, { ok: false, code: 'not_an_image', message: 'Файл повреждён или не является фотографией' }] }[state.answer];
+    return route.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+  });
+  return state;
+}
 async function open(browser, who, size, theme) {
   const st = await S.openBrowser(browser, { desktop: size === 'd', origin: ORIGIN, startAs: who, context: size === 'd' ? { viewport: { width: 1280, height: 860 }, deviceScaleFactor: SHOTS ? 2 : 1 } : { deviceScaleFactor: SHOTS ? 2 : 1 } });
   await st.ctx.addInitScript(t => { try { localStorage.setItem('gimi-theme-v78', t); } catch { /* хранилище недоступно */ } }, theme);
@@ -75,7 +90,7 @@ async function open(browser, who, size, theme) {
     /* ───────── 562. Спор, документы, файлы компании, лента: снимок без места съёмки ───────── */
     console.log('— п. 562: снимок с геометкой');
     let { st, page } = await open(browser, B, 'm', 'light');
-    const sent = watchUploads(page);
+    const sent = watchUploads(page), server = watchChecks(page);
     const jpg = withGps(await canvasFile(page, 'image/jpeg')), png = Buffer.from(await canvasFile(page, 'image/png'), 'base64');
     check('исходный снимок содержит место съёмки и модель телефона (иначе проверка пустая)', leaks(jpg).length === 3 && isJpeg(jpg), leaks(jpg));
     check('браузер открывает такой снимок как фото', await page.evaluate(async b => { const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'image/jpeg' })); return bmp.width === 1600; }, jpg.toString('base64')));
@@ -139,6 +154,29 @@ async function open(browser, who, size, theme) {
     const src = f => fs.readFileSync(path.join(S.ROOT, f), 'utf8');
     check('формы компании, ленты, спора и документов отправляют файл только через общий модуль', /gimmiFiles\)\)\.send\(BUCKET/.test(src('corp-v145.js')) && !/\.upload\(path, file/.test(src('corp-v145.js'))
       && /gimmiFiles\)\)\.send\('hochu-social-v27'/.test(src('social-screens-v164.js')) && /gimmiFiles\)\)\.send\('hochu-deal-evidence-v26'/.test(src('archives-protection.js')) && /files\.clean\(file, 10\)/.test(src('demand-page-v151.js')));
+    /* Вторая линия: после каждой загрузки сайт просит сервер проверить файл и слушается только явного отказа */
+    console.log('— пп. 561, 562: серверная проверка после загрузки');
+    const uploaded = sent.map(x => x.bucket + ' ' + x.name).sort(), asked = server.calls.map(x => x.bucket + ' ' + x.path).sort();
+    check('после каждой загрузки сайт вызвал серверную проверку с адресом этого файла (спор, документы, компания, лента)', uploaded.length === 6 && JSON.stringify(uploaded) === JSON.stringify(asked), [uploaded, asked]);
+    const before = evidenceCount(), files = () => sent.filter(x => x.bucket === 'hochu-deal-evidence-v26').length, filesBefore = files();
+    server.answer = 'reject';
+    await addEvidence({ name: 'IMG_2042.jpg', mimeType: 'image/jpeg', buffer: jpg }, 'Второй снимок коробки, сервер его не принял');
+    check('сервер отклонил файл — в форме его причина, запись в споре не появилась', await until(async () => /Файл повреждён или не является фотографией/.test(await page.locator(evidenceForm + ' [role=alert]').innerText())) && files() === filesBefore + 1 && evidenceCount() === before,
+      await page.locator(evidenceForm + ' [role=alert]').innerText().catch(() => ''));
+    for (const [answer, what] of [['old', 'функция прежней версии отвечает 400'], ['busy', 'проверка временно недоступна (503)'], ['down', 'сеть оборвалась']]) {
+      server.answer = answer;
+      const n = evidenceCount();
+      await addEvidence({ name: 'IMG_2043.jpg', mimeType: 'image/jpeg', buffer: jpg }, 'Снимок коробки, проверка сервера недоступна: ' + answer);
+      check(`${what} — снимок, очищенный в браузере, всё равно прикладывается`, await until(() => evidenceCount() === n + 1) && leaks(sent[sent.length - 1].body).length === 0, st.errors.slice(-2));
+    }
+    await page.evaluate(() => closeModal());
+    server.answer = 'reject';
+    await page.evaluate(id => openDealFlow(id), deal); await S.settle(page, 3000);
+    const docsBefore = docs();
+    await page.locator(docInput).setInputFiles({ name: 'Чек второй.jpg', mimeType: 'image/jpeg', buffer: jpg });
+    check('документы: отказ сервера показан, документ не записан', await until(async () => /Файл повреждён или не является фотографией/.test(await page.evaluate(() => document.querySelector('#toast')?.textContent || ''))) && docs() === docsBefore,
+      await page.evaluate(() => document.querySelector('#toast')?.textContent || ''));
+    await page.evaluate(() => closeModal());
     check('п. 562: ошибок страницы нет', st.pageErrors.length === 0, st.pageErrors.slice(0, 3));
     await st.ctx.close();
 
