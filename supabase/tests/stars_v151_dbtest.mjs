@@ -82,8 +82,13 @@ const p2 = wish(b2, 'Пылесос для дома', '', { cat: CAT5, budget: 2
 const p3 = wish(b3, 'Хороший пылесос', '', { cat: CAT5, budget: 29000 });
 check('разные названия без связи — не объединяются', count('gimmi_v151_stars.stars', `category = ${q(CAT5)}`) === 0);
 admin(`insert into gimi_same_private.links (request_id, source_request_id, buyer_id) values (${q(p2)}, ${q(p1)}, ${q(b2)}), (${q(p3)}, ${q(p1)}, ${q(b3)})`);
+// Новый аудит, п. 551: связь добавлена уже после публикации — такие изменения подхватывает полная сверка раздела.
+// Она идёт ночью (здесь — принудительно); дневной проход задачи новый круг по разделу не начинает.
 admin(`select gimmi_v151_stars.tick()`);
-check('связь «Хочу то же» с одной карточкой — объединяет (задача диспетчера)', count('gimmi_v151_stars.stars', `category = ${q(CAT5)}`) === 1);
+const dayTick = count('gimmi_v151_stars.stars', `category = ${q(CAT5)}`);
+const isNight = admin(`select gimmi_v151_stars.night()`) === 't';
+admin(`select gimmi_v151_stars.sweep(interval '60 seconds', true)`);
+check('связь «Хочу то же» с одной карточкой — объединяет (полная сверка раздела)', count('gimmi_v151_stars.stars', `category = ${q(CAT5)}`) === 1 && (isNight || dayTick === 0), dayTick);
 
 console.log('\n— Видимость: созвездие не попадает в публичные списки «Толпой»');
 const feed = run(stranger, `select public.hochu_crowd_v43('feed', '{}'::jsonb)`);
