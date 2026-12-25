@@ -99,10 +99,11 @@ async function scenario(browser, data, { desktop, dark }) {
     // ГИММИ 161: в «комнате сделки» карточки предложений спрятаны до открытия продавца — текст значка собираем по частям.
     const chipText = await page.evaluate(() => [...document.querySelectorAll('#modal [data-trust-chip-v151]')].map(n => [...n.children].map(c => c.textContent).join(' ').replace(/\s+/g, ' ')));
     check(tag, 'значки: у нового продавца «Новый продавец» и положительные факты (AUDIT-088), у опытного — уровень с оценкой', chipText.some(t => /Новый продавец/.test(t) && /Нарушений нет/.test(t)) && chipText.some(t => /доверие \d+/.test(t)), chipText);
-    check(tag, '«комната сделки»: уровень доверия виден в строке продавца', await page.evaluate(() => !document.querySelector('.g-room-row') || [...document.querySelectorAll('.g-room-trust')].some(t => /доверие \d+|Новый продавец/.test(t.textContent))));
     // ГИММИ 161: в «комнате сделки» значок — в карточке, которая открывается листом продавца
     const roomRow = page.locator(`.g-room-row[data-offer="${await page.evaluate(id => offers.find(o => o.seller_id === id[0] && o.request_id === id[1])?.id, [data.seller.id, data.wish])}"]`);
     if (await roomRow.count()) await roomRow.click();
+    // Новый аудит, п. 453: в строке — вещь, условия и оценка; уровень доверия — в листе продавца
+    check(tag, '«комната сделки»: уровень доверия виден в листе продавца', await page.evaluate(() => !document.querySelector('.g-room-sheet') || /доверие\s*\d+|Новый продавец/.test(document.querySelector('.g-room-sheet').textContent)));
     const chip = page.locator(`#modal .g-room-card [data-trust-chip-v151="${data.seller.id}"], #modal:not(.g-room) [data-trust-chip-v151="${data.seller.id}"]`).first();
     await chip.scrollIntoViewIfNeeded();
     // 164.3.80 (п. 283): у продавца с оценкой рядом с уровнем — простые признаки

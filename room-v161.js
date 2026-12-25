@@ -1,10 +1,12 @@
 /* ГИММИ 161 (AUDIT-156, DES-30): «Комната сделки» — своё желание с предложениями как рабочее место.
-   Предложения — строками (продавец, доверие, последняя реплика, цена). Строка открывает продавца: на телефоне —
+   Предложения — строками: фото, вещь и условия, продавец, цена с доставкой (новый аудит, п. 453); реплика продавца —
+   пока не прочитана. Порядок — один выбор вместо двух. Строка открывает продавца: на телефоне —
    нижним листом, на компьютере — в правой панели вместо карточки желания. В листе — полное предложение
    (та же карточка со всеми кнопками), последние сообщения и поле ответа; там же — «Выбрать продавца».
    «Сравнить» превращает строки в таблицу на месте. На компьютере слева — список своих желаний (три панели).
    Карточки предложений рисует прежний код (drawDetailedRequestOffers); здесь они только прячутся в списке
-   и переносятся в лист при открытии. Ничего из прежних действий не убрано. */
+   и переносятся в лист при открытии. Ничего из прежних действий не убрано.
+   Файл по требованию: загружает room-entry-v164.js, когда у вошедшего есть желание с предложениями. Стили — внизу файла. */
 (() => {
   const box = document.getElementById('modal');
   if (!box || !window.gimmiCore) return;
@@ -16,24 +18,28 @@
   const list = () => (room?.list?.isConnected ? room.list : null);
   const reqOf = id => (typeof requests !== 'undefined' ? requests : []).find(r => r.id === id);
   const dealOf = id => (typeof deals !== 'undefined' ? deals : []).find(d => d.request_id === id);
+  /* Выбор «Порядок»: сортировка (offerSortByRequest) или «сначала лучшие» — прежнее «Что для тебя важнее?» (priorities149). */
+  const prioKey = r => accountStampV29() + r.id;
+  const prioOf = r => priorities149.get(prioKey(r)) || '';
   const offersOf = r => {
-    const all = (typeof offers !== 'undefined' ? offers : []).filter(o => o.request_id === r.id);
-    return typeof sortedRequestOffers === 'function'
-      ? sortedRequestOffers(all, (typeof offerSortByRequest !== 'undefined' && offerSortByRequest.get(r.id)) || 'new')
-      : all;
+    const all = offers.filter(o => o.request_id === r.id),
+      prio = prioOf(r),
+      rows = sortedRequestOffers(all, { sum: 'total', time: 'days' }[prio] || offerSortByRequest.get(r.id) || 'new');
+    if (!prio) return rows;
+    const { winners } = priorityV149(r, rows);
+    return [...rows.filter(o => winners.has(o.id)), ...rows.filter(o => !winners.has(o.id))];
   };
   const repOf = o => (typeof offerReputation === 'function' ? offerReputation(o) : null);
   const nameOf = (o, i) => {
     const rep = repOf(o);
     return rep && !rep.error && rep.name ? rep.name : 'Продавец ' + (i + 1);
   };
+  const stars = rep => '★ ' + rep.average.toFixed(1).replace('.', ',');
   const trustOf = o => {
     const rep = repOf(o);
     if (!rep) return 'Загружаем рейтинг…';
     if (rep.error) return 'Рейтинг недоступен';
-    return rep.count
-      ? '★ ' + rep.average.toFixed(1).replace('.', ',') + ' · ' + C.plural(rep.count, 'оценка', 'оценки', 'оценок')
-      : 'Пока без оценок';
+    return rep.count ? stars(rep) + ' · ' + C.plural(rep.count, 'оценка', 'оценки', 'оценок') : 'Пока без оценок';
   };
   /* Уровень доверия — из значка, который trust-v151.js рисует в карточке предложения («Высокое доверие 81», «Новый продавец»). */
   const trustChip = o => {
@@ -81,20 +87,145 @@
   };
   const me = () => (typeof user !== 'undefined' && user ? user.id : null);
 
+  /* Вещь: модель из полей предложения, а без неё — первые слова продавца (не строка условий). */
+  const named = new Map();
+  function itemOf(o, r) {
+    if (!named.has(o.description)) {
+      const field = label => [label, offerField(o.description, label)],
+        text = document.createElement('template');
+      text.innerHTML = offerDescriptionMarkupV51(o, r.category);
+      const words = text.content.querySelector('.request-prose-v51')?.textContent.replace(/\s+/g, ' ').trim() || '';
+      const model = productIdentityV5102([field('Бренд / марка'), field('Модель')].filter(([, v]) => v));
+      named.set(o.description, { model, words, title: model || words.slice(0, 120) || 'Продавец не описал вещь' });
+    }
+    return named.get(o.description);
+  }
+  const goodsOf = r => offerGoodsCategory(r.category);
+  /* Срок коротко: «за 9 дн.», «до 26 декабря», «срок уточни» — если названный продавцом день уже прошёл. */
+  const termOf = o => {
+    const t = offerTermV33(o);
+    if (t.stale) return 'срок уточни';
+    const text = [t.lead.replace(/^В течение/, 'за').replace(/, по словам продавца$/, ''), t.rest].filter(Boolean).join(' · ');
+    return text.charAt(0).toLowerCase() + text.slice(1);
+  };
+  const termsLine = (o, r) =>
+    [goodsOf(r) && offerTerms(o).condition, termOf(o)].filter(Boolean).join(' · ') || 'Условия не указаны';
+  function shipOf(o, r) {
+    if (!goodsOf(r)) return '';
+    const t = offerTerms(o),
+      cost = offerShippingCost(o);
+    if (t.delivery === 'Самовывоз') return 'самовывоз';
+    return cost == null ? '+ доставка?' : cost ? '+ ' + C.money(cost).replace(' ₽', '') + ' доставка' : 'доставка 0 ₽';
+  }
+  const verified = o => /^Проверенн/.test(statusOf(o));
+  const CHECK = h.raw('<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4l3 3 6.6-7"/></svg>');
+  const sellerLine = (o, i) => {
+    const rep = repOf(o),
+      status = statusOf(o);
+    const rest = [rep?.count ? stars(rep) : '', status && !verified(o) ? status.toLowerCase() : ''].filter(Boolean);
+    return h`${verified(o) ? CHECK : ''}${[nameOf(o, i), ...rest].join(' · ')}${verified(o) ? h`<span class="sr-only"> · ${status}</span>` : ''}`;
+  };
+
+  /* Непрочитанное: о сообщении есть уведомление без отметки, и последнее слово — за продавцом. */
+  const unreadOf = id => notifications.filter(n => n.offer_id === id && !n.read_at && n.title === 'Новое сообщение');
   function lastLine(id) {
-    const rows = room.msgs.get(id);
-    const m = rows && rows[rows.length - 1];
-    if (!m) return room.msgsReady ? 'Переписки пока нет' : '';
-    return (m.sender_id === me() ? 'Ты: ' : '') + (m.body || 'Вложение');
+    const m = room.msgs.get(id)?.at(-1);
+    return m && m.sender_id !== me() && unreadOf(id).length ? m.body || 'Вложение' : '';
+  }
+
+  /* Сообщение показано в листе — его уведомление прочитано: реплика уходит из строки, счётчик колокольчика уменьшается. */
+  async function markRead(id) {
+    const rows = unreadOf(id),
+      at = new Date().toISOString();
+    if (!rows.length || document.visibilityState !== 'visible') return;
+    for (const n of rows) n.read_at = at;
+    updateBadge();
+    later();
+    const { error } = await db.from('notifications').update({ read_at: at }).in('id', rows.map(n => n.id)).eq('recipient_id', me());
+    if (!error) return;
+    for (const n of rows) n.read_at = null;
+    C.report('room-read', 'room-v161', error);
+  }
+
+  /* Первое фото каждого предложения: ссылки — одним запросом на весь список (gimmiCore.photoLinks), сами фото — по мере прокрутки. */
+  const photosOf = o => offerImages.filter(x => x.offer_id === o.id).slice(0, 5).map(x => x.path);
+  function wantPhotos(paths) {
+    const { photos } = room,
+      ask = paths.filter(p => !photos.has(p));
+    if (!ask.length) return;
+    for (const p of ask) photos.set(p, null);
+    C.photoLinks('hochu-offer-images', ask).then(urls => {
+      ask.forEach((p, i) => (urls[i] ? photos.set(p, urls[i]) : photos.delete(p)));
+      if (room?.photos === photos && urls.some(Boolean)) later();
+    });
+  }
+  const artOf = r => h.raw(window.gimmiWishArtV159?.(r.category, r.title) || '');
+
+  const TAGS = { sum: 'Лучший итог', time: 'Раньше всех', exact: 'Точное совпадение' };
+  function tagsOf(o, mk, prio, winners) {
+    if (unavailable(o)) return ['Недоступно'];
+    return [
+      window.gimiOfferUpdatesV124?.mark(o.id) && 'Обновлено',
+      winners?.has(o.id) && TAGS[prio],
+      mk.cheap === o.id && 'Дешевле всех',
+      mk.fast === o.id && 'Быстрее всех'
+    ].filter(Boolean);
   }
 
   function rowsMarkup(r, all) {
-    const mk = offerMarksV33(all);
-    return h`<ul class="g-room-rows" aria-label="Предложения продавцов">${all.map((o, i) => {
-      const off = unavailable(o);
-      const tag = off ? 'Недоступно' : window.gimiOfferUpdatesV124?.mark(o.id) ? 'Обновлено' : mk.cheap === o.id ? 'Дешевле всех' : mk.fast === o.id ? 'Быстрее всех' : '';
-      return h`<li><button type="button" class="g-room-row${off ? ' is-off' : ''}" data-action="room-open" data-offer="${o.id}" aria-expanded="${room.open === o.id}" aria-controls="gRoomSheet"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-who"><b>${nameOf(o, i)}</b><span class="g-room-trust">${trustLine(o)}</span><span class="g-room-last">${lastLine(o.id)}</span></span><span class="g-room-price"><b>${C.money(o.price)}</b>${tag ? h`<span class="g-room-tag">${tag}</span>` : ''}</span></button></li>`;
-    })}</ul>`.toString();
+    const mk = offerMarksV33(all.filter(o => !unavailable(o))),
+      prio = prioOf(r),
+      winners = prio ? priorityV149(r, all).winners : null;
+    wantPhotos(all.flatMap(o => photosOf(o).slice(0, 1)));
+    return all.map((o, i) => {
+      const tags = tagsOf(o, mk, prio, winners),
+        last = lastLine(o.id),
+        photo = room.photos.get(photosOf(o)[0]);
+      const pic = photo ? h`<img src="${photo}" alt="" loading="lazy" decoding="async">` : artOf(r);
+      return [
+        o.id,
+        h`<button type="button" class="g-room-row${unavailable(o) ? ' is-off' : ''}" data-action="room-open" data-offer="${o.id}" aria-controls="gRoomSheet">
+          <span class="g-room-pic" aria-hidden="true">${pic}</span>
+          <b class="g-room-item">${itemOf(o, r).title}</b>
+          <span class="g-room-price"><b>${C.money(o.price)}</b><span class="g-room-ship">${shipOf(o, r)}</span></span>
+          <span class="g-room-who"><span class="g-room-terms">${termsLine(o, r)}</span><span class="g-room-seller">${sellerLine(o, i)}</span>
+          ${last ? h`<span class="g-room-last">${last}</span>` : ''}${tags.length ? h`<span class="g-room-tags">${tags.map(t => h`<span class="g-room-tag">${t}</span>`)}</span>` : ''}</span></button>`.toString()
+      ];
+    });
+  }
+  /* Строки живут по номеру предложения: меняется только та, у которой изменились данные, — выделение и фото на месте. */
+  function putRows(host, rows) {
+    let ul = host.firstElementChild;
+    if (!ul) {
+      ul = document.createElement('ul');
+      ul.className = 'g-room-rows';
+      ul.setAttribute('aria-label', 'Предложения продавцов');
+      host.append(ul);
+    }
+    const old = new Map([...ul.children].map(li => [li.dataset.key, li]));
+    rows.forEach(([key, markup], i) => {
+      const li = old.get(key) || document.createElement('li');
+      old.delete(key);
+      li.dataset.key = key;
+      if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null);
+      const held = li.contains(document.activeElement);
+      put(li, markup);
+      const row = li.firstElementChild;
+      row.setAttribute('aria-expanded', String(room.open === key));
+      if (held && document.activeElement !== row) row.focus({ preventScroll: true });
+    });
+    for (const li of old.values()) li.remove();
+  }
+
+  function orderMarkup(r, all) {
+    if (all.length < 2) return '';
+    const prio = prioOf(r),
+      sort = offerSortByRequest.get(r.id) || 'new';
+    // Варианты — из прежних двух списков: они остаются в #requestOffers и скрыты.
+    const options = (kind, now) => [...(list()?.querySelectorAll(`:scope > label select${kind}`)[0]?.options || [])]
+      .filter(x => x.value)
+      .map(x => h`<option value="${x.value}" ${x.value === now ? h.raw('selected') : ''}>${x.textContent}</option>`);
+    return h`<label class="g-room-order"><span>Порядок</span><select class="field" data-action-change="room-order"><optgroup label="Сортировка">${options('[aria-label]', prio ? '' : sort)}</optgroup><optgroup label="Сначала лучшие">${options('[data-key]', prio)}</optgroup></select></label>`.toString();
   }
 
   function barMarkup(r, all) {
@@ -291,7 +422,8 @@
     if (room.view === 'cmp' && all.length < 2) room.view = 'feed';
     room.wrap.dataset.view = room.view;
     put(room.bar, barMarkup(r, all));
-    put(room.rows, rowsMarkup(r, all));
+    put(room.order, orderMarkup(r, all));
+    putRows(room.rows, rowsMarkup(r, all));
     celebrate(r, all);
     if (room.view === 'cmp') put(room.cmp, cmpMarkup(r, all));
     if (room.nav) put(room.nav, navMarkup(r));
@@ -333,6 +465,7 @@
       : room.msgsReady
         ? '<p class="g-room-empty">Переписки пока нет. Задай вопрос продавцу — ответ придёт сюда и в уведомления.</p>'
         : '<p class="g-room-empty">Загружаем переписку…</p>';
+    if (rows.length) markRead(room.open).catch(e => C.report('room-read', 'room-v161', e));
   }
 
   function footMarkup(r, o) {
@@ -403,6 +536,7 @@
       ? {
           msgs: room.msgs,
           msgsReady: room.msgsReady,
+          photos: room.photos,
           view: room.view,
           open: room.open,
           draft: room.pane?.querySelector('textarea')?.value || '',
@@ -424,17 +558,19 @@
       view: keep?.view || view,
       msgs: keep?.msgs || new Map(),
       msgsReady: !!keep?.msgsReady,
+      photos: keep?.photos || new Map(),
       at: keep?.at || 0
     };
     room.wrap = document.createElement('div');
     room.wrap.className = 'g-room-wrap';
     room.bar = document.createElement('div');
     room.bar.className = 'g-room-bar';
+    room.order = document.createElement('div');
     room.rows = document.createElement('div');
     room.rows.className = 'g-room-list';
     room.cmp = document.createElement('div');
     room.cmp.className = 'g-room-cmp';
-    room.wrap.append(room.bar, room.rows, room.cmp);
+    room.wrap.append(room.bar, room.order, room.rows, room.cmp);
     host.after(room.wrap);
     room.pane = document.createElement('div');
     room.pane.className = 'g-room-pane';
@@ -510,6 +646,15 @@
     remember(room.view);
     sync();
   });
+  C.actions.on('room-order', el => {
+    const r = room && reqOf(room.rid);
+    if (!r) return;
+    const best = el.value in TAGS;
+    priorities149.set(prioKey(r), best ? el.value : '');
+    if (best) drawDetailedRequestOffers(r.id, list());
+    else sortDetailedRequestOffers(r.id, el.value);
+    sync();
+  });
   C.actions.on('room-detail-cmp', () => {
     if (!room || typeof comparisonOfferIds === 'undefined' || typeof openOfferComparison !== 'function') return;
     const r = reqOf(room.rid),
@@ -546,7 +691,7 @@
   /* Своё желание без предложений в момент показа (например, окно перерисовали посреди обновления, когда список
      предложений ещё пуст) — запоминаем его и собираем «комнату», когда после обновления предложения появятся. */
   let waiting = null;
-  C.hooks.on('request:shown', ({ request } = {}) => {
+  const shown = ({ request } = {}) => {
     try {
       const mine = !!request && !!me() && request.buyer_id === me();
       waiting = mine ? request.id : null;
@@ -555,7 +700,8 @@
     } catch (e) {
       C.report('room-setup', 'room-v161', e);
     }
-  });
+  };
+  C.hooks.on('request:shown', shown);
   C.hooks.on('refresh:done', () => {
     try {
       if (room && list()) {
@@ -578,4 +724,153 @@
     waiting = null;
     teardown();
   });
+
+  C.style(
+    'room-v161',
+    `
+  /* Прежние большие карточки в списке спрятаны: открытая карточка переезжает в лист продавца. */
+  .g-room #requestOffers > .detailed-offer,
+  .g-room #requestOffers > .choice149,
+  .g-room #requestOffers > label.fieldlabel,
+  .g-room #requestOffers > #compareOffersButton,
+  .g-room #requestOffers > #compareOffersButton + .disabled-note-v54,
+  .g-room #requestOffers > p.small.muted:has(+ #compareOffersButton) { display: none; }
+
+  .g-room-nav, .g-room-pane { display: none; }
+
+  /* Закреплённая полоса: «Лента · Сравнить» и выбранный продавец. */
+  .g-room-bar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; background: var(--g-milk); }
+  .g-room-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--g-radius-pill,999px); background: var(--g-mist); }
+  .g-room-seg-b { min-height: var(--g-h-s); padding: 0 16px; border: 0; border-radius: var(--g-radius-pill,999px); background: transparent; color: var(--g-muted); font: inherit; font-size: var(--fs-14); font-weight: 600; cursor: pointer; }
+  .g-room-seg-b[aria-pressed="true"] { background: var(--g-paper); color: var(--g-ink); box-shadow: var(--g-shadow-1); }
+  .g-room-seg-b:disabled { cursor: default; opacity: .5; }
+  /* Один выбор «Порядок» вместо двух: сортировка и «сначала лучшие» (новый аудит, п. 453). */
+  .g-room-order { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: var(--fs-14); font-weight: 600; color: var(--g-muted); }
+  .g-room-order .field { flex: 1 1 auto; min-width: 0; margin: 0; }
+  .g-room-hint { flex: 1 1 200px; margin: 0; font-size: var(--fs-13, 13px); color: var(--g-muted); }
+
+  /* Строки предложений: фото, вещь и условия, продавец; справа — цена и доставка. */
+  .g-room-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .g-room-row { width: 100%; display: grid; grid-template: auto 1fr / 72px minmax(0, 1fr) auto; gap: 2px 12px; align-items: start;
+    min-height: 96px; padding: 12px; border: 1px solid var(--g-line); border-radius: var(--g-radius-md,14px); background: var(--g-paper); color: var(--g-ink); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--motion-base) ease, background-color var(--motion-base) ease; }
+  @media(hover:hover){.g-room-row:hover{ border-color: var(--g-sage); }}
+  .g-room-row[aria-expanded="true"] { border-color: var(--g-green); background: var(--g-soft); }
+  .g-room-row.is-off > * { opacity: .6; }
+  .g-room-pic { width: 72px; height: 72px; grid-row: 1 / span 2; display: grid; place-items: center; overflow: hidden; border-radius: var(--g-radius-sm,10px); background: var(--g-moss); color: var(--g-sage); }
+  .g-room-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .g-room-pic svg { width: 32px; height: 32px; }
+  .g-room-ava { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--g-moss); color: var(--g-green-deep); font-size: var(--fs-16); font-weight: 750; }
+  .g-room-who { grid-column: 2 / -1; display: grid; gap: 2px; min-width: 0; }
+  .g-room-item { font-size: var(--fs-16); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .g-room-terms, .g-room-seller, .g-room-last { font-size: var(--fs-14); color: var(--g-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-room-seller svg { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; color: var(--g-green); fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .g-room-last { color: var(--g-ink); font-weight: 600; }
+  .g-room-last::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--g-turn); }
+  .g-room-price { display: grid; justify-items: end; gap: 2px; text-align: right; }
+  .g-room-price b { font-size: var(--fs-16); font-weight: 750; line-height: 1.3; white-space: nowrap; }
+  .g-room-ship { white-space: nowrap; font-size: var(--fs-13, 13px); color: var(--g-muted); }
+  .g-room-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .g-room-tag { padding: 2px 8px; border-radius: var(--g-radius-pill,999px); background: var(--g-moss); color: var(--g-green-deep); font-size: var(--fs-13, 13px); font-weight: 600; white-space: nowrap; }
+  @media (max-width: 359.98px) {
+    .g-room-row { grid-template: auto auto 1fr / 56px minmax(0, 1fr); }
+    .g-room-pic { width: 56px; height: 56px; grid-row: 1 / span 3; }
+    .g-room-price { grid-column: 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; text-align: left; }
+  }
+
+  /* Сравнение на месте. */
+  .g-room-cmp { display: none; }
+  .g-room-wrap[data-view="cmp"] .g-room-list { display: none; }
+  .g-room-wrap[data-view="cmp"] .g-room-cmp { display: grid; gap: 12px; }
+  .g-room-scroll { overflow-x: auto; border: 1px solid var(--g-line); border-radius: var(--g-radius-md,14px); background: var(--g-paper); }
+  .g-room-table { width: 100%; border-collapse: collapse; font-size: var(--fs-14); }
+  .g-room-table th, .g-room-table td { padding: 8px 12px; border-bottom: 1px solid var(--g-line); text-align: left; vertical-align: top; min-width: 120px; }
+  .g-room-table tbody tr:last-child > * { border-bottom: 0; }
+  .g-room-table tbody th { position: sticky; left: 0; min-width: 96px; background: var(--g-paper); color: var(--g-muted); font-weight: 600; }
+  .g-room-table td.is-best { background: var(--g-soft); color: var(--g-green-deep); font-weight: 750; }
+  .g-room-colb { padding: 0; border: 0; background: none; color: var(--g-green); font: inherit; font-weight: 750; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .g-room-note { margin: 0; font-size: var(--fs-13, 13px); color: var(--g-muted); }
+
+  /* Лист продавца. */
+  .g-room-sheet { display: flex; flex-direction: column; background: var(--g-milk); outline: none; }
+  .g-room-ph { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--g-line); }
+  .g-room-pt { display: grid; min-width: 0; }
+  .g-room-pt b { font-size: var(--fs-18); font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-room-pt span { font-size: var(--fs-13, 13px); color: var(--g-muted); }
+  .g-room-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--g-mist); color: var(--g-ink); font-size: var(--fs-22); line-height: 1; cursor: pointer; }
+  .g-room-body { display: grid; gap: 16px; padding: 16px; }
+  .g-room-card > .detailed-offer { margin: 0; }
+  /* «Написать» и «Выбрать» карточки заменены перепиской в листе и кнопкой выбора внизу листа. */
+  .g-room-card .card-primary-v34 { display: none; }
+  #gRoomSheetTitle:focus { outline: none; }
+  #gRoomSheetTitle:focus-visible { outline: 2px solid var(--g-green); outline-offset: 2px; }
+  .g-room-chat { display: grid; gap: 8px; }
+  .g-room-ch { margin: 0; font-size: var(--fs-16); font-weight: 750; }
+  .g-room-msgs { display: grid; gap: 8px; }
+  .g-room-msg { justify-self: start; max-width: 85%; margin: 0; padding: 8px 12px; border-radius: var(--g-radius-md,14px) var(--g-radius-md,14px) var(--g-radius-md,14px) 4px; background: var(--g-mist); color: var(--g-ink); font-size: var(--fs-14); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .g-room-msg.is-me { justify-self: end; border-radius: var(--g-radius-md,14px) var(--g-radius-md,14px) 4px var(--g-radius-md,14px); background: var(--g-green); color: var(--g-paper); }
+  .g-room-msg time { display: block; margin-top: 2px; font-size: var(--fs-13, 13px); opacity: .75; }
+  .g-room-empty { margin: 0; font-size: var(--fs-14); color: var(--g-muted); }
+  .g-room-send { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+  .g-room-send textarea { min-height: var(--g-h-m); max-height: 160px; padding: 10px 12px; border: 1px solid var(--g-line-warm); border-radius: var(--g-radius-md,14px); background: var(--g-paper); color: var(--g-ink); font: inherit; font-size: var(--fs-16); resize: vertical; }
+  .g-room-all { justify-self: start; }
+  .g-room-foot { padding: 12px 16px; border-top: 1px solid var(--g-line); background: var(--g-milk); }
+  .g-room-foot:empty { display: none; }
+  .g-room-foot .g-room-note { text-align: center; }
+
+  /* Телефон и планшет: лист снизу поверх окна. */
+  @media (max-width: 1179.98px) {
+    .modal.wish-2col-v157.g-room-open { overflow: hidden; }
+    .modal.wish-2col-v157.g-room-open .g-room-pane { display: block; position: fixed; inset: 0; z-index: 40; }
+    .g-room-veil { position: absolute; inset: 0; background: rgba(27, 34, 29, .42); }
+    .g-room-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; margin: 0 auto; max-width: 640px; border-radius: var(--g-radius-lg,20px) var(--g-radius-lg,20px) 0 0; box-shadow: var(--g-shadow-3); --rise:40%;--rise-from:1;animation: g-rise .28s cubic-bezier(.2, .8, .2, 1); }
+    .g-room-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .g-room-foot { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    .modal.wish-owner-v158 .wish-main-v157 > .g-room-nav { display: none; }
+  }
+
+  /* Компьютер: три панели — мои желания · предложения · продавец и переписка. */
+  @media (min-width: 1180px) {
+    .modal.wish-2col-v157.g-room { width: min(1440px, 96vw); }
+    .modal.wish-2col-v157.g-room > .wish-main-v157 { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: 24px; align-items: start; }
+    .modal.wish-2col-v157.g-room > .wish-main-v157 > * { grid-column: 2; }
+    .modal.wish-2col-v157.g-room > .wish-main-v157 > .g-room-nav { display: block; grid-column: 1; grid-row: 1 / span 8; position: sticky; top: 0; max-height: calc(100vh - 140px); overflow-y: auto; padding-right: 8px; border-right: 1px solid var(--g-line); }
+    .modal.wish-2col-v157.g-room-open > .wish-side-v157 > :not(.g-room-pane) { display: none; }
+    .modal.wish-2col-v157.g-room-open .g-room-pane { display: block; }
+    .g-room-veil { display: none; }
+    .g-room-sheet { border: 1px solid var(--g-line); border-radius: var(--g-radius-lg,20px); overflow: hidden; }
+    .g-room-foot { position: sticky; bottom: 0; }
+  }
+  .g-room-navh { margin: 4px 0 8px; font-size: var(--fs-14); font-weight: 750; color: var(--g-muted); }
+  .g-room-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .g-room-wish { width: 100%; display: grid; gap: 2px; padding: 8px 12px; border: 0; border-radius: var(--g-radius-sm,10px); background: transparent; color: var(--g-ink); font: inherit; text-align: left; cursor: pointer; }
+  @media(hover:hover){.g-room-wish:hover{ background: var(--g-mist); }}
+  .g-room-wish[aria-current="page"] { background: var(--g-soft); box-shadow: inset 3px 0 0 var(--g-green); }
+  .g-room-wt { font-size: var(--fs-14); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .g-room-wn { font-size: var(--fs-13, 13px); color: var(--g-muted); }
+
+  @media (prefers-reduced-motion: reduce) { .g-room-sheet { animation: none; } .g-room-row { transition: none; } }
+  html[data-motion-v64="off"] .g-room-sheet { animation: none; }
+  html[data-motion-v64="off"] .g-room-row { transition: none; }
+
+  /* 164.3.61 (аудит, п. 071): «Ответ пришёл» — новое предложение ждёт ответа покупателя, это «твой ход» (--g-turn, п. 020);
+     выезжает из-под шапки желания с подсветкой
+     (≈0,5 с), счётчик «+N новых» перелистывается. При выключенных анимациях остаётся только подсветка. */
+  .g-room-row.is-new { box-shadow: inset 3px 0 0 var(--g-turn); background: color-mix(in srgb, var(--g-turn) 9%, var(--g-surface)); }
+  .g-room-new { display: inline-block; margin-left: 4px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--g-turn) 18%, transparent); color: var(--g-ink); font-weight: 600; }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion-v64="off"]) .g-room-row.is-new:not(.is-seen) { animation: g-room-arrive 520ms var(--ease-spring) both; transform-origin: 24px 0; }
+    html:not([data-motion-v64="off"]) .g-room-new:not(.is-seen) { animation: g-room-flip 360ms var(--ease-out) both; }
+  }
+  @keyframes g-room-arrive {
+    from { opacity: 0; transform: translateY(-14px) scale(.94); box-shadow: inset 3px 0 0 var(--g-turn), 0 0 0 0 color-mix(in srgb, var(--g-turn) 50%, transparent); }
+    60% { opacity: 1; box-shadow: inset 3px 0 0 var(--g-turn), 0 0 0 6px color-mix(in srgb, var(--g-turn) 18%, transparent); }
+    to { transform: none; box-shadow: inset 3px 0 0 var(--g-turn), 0 0 0 0 transparent; }
+  }
+  @keyframes g-room-flip { from { opacity: 0; transform: perspective(200px) rotateX(-90deg); } to { opacity: 1; transform: none; } }
+`,
+    'screens'
+  );
+  // Файл загрузился, когда желание уже открыто.
+  const now = box.closest('.show') && reqOf(box.querySelector('#requestOffers')?.dataset.requestId);
+  if (now) shown({ request: now });
 })();
