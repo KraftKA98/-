@@ -56,7 +56,8 @@ const INN12 = '500100732259';
       await page.locator(`.g-room-card [data-status-v164="${people.ip.id}"]`).first().click();
       check(`${tag}: у проверенного — дата сверки и «не гарантия качества»`, await page.evaluate(() => /Дата сверки — 20\.12\.2026\. Это не гарантия качества/.test(document.querySelector('.seller-status-hint-v164')?.innerText || '')));
       await page.evaluate(() => { document.querySelector('.g-room-x').click(); document.querySelector('.g-room-seg-b[data-view="cmp"]').click(); });
-      check(`${tag}: в сравнении — строка «Кто продаёт»`, await until(page, () => { const r = [...document.querySelectorAll('.g-room-table tr')].find(x => /^Кто продаёт/.test(x.innerText)); return !!r && /Частное лицо/.test(r.innerText) && /Проверенный ИП/.test(r.innerText); }, null, 5000));
+      // Новый аудит, п. 470: на телефоне вместо таблицы — список; проверенный статус — галочкой у имени (диктору — словами)
+      check(`${tag}: в сравнении видно, кто продаёт`, await until(page, () => { const line = [...document.querySelectorAll('.g-room-line > b')].filter(x => x.querySelector('svg')); if (line.length) return ['Проверенный ИП', 'Проверенная компания'].every(t => line.some(x => x.textContent.includes(t))) && line.length === 2; const r = [...document.querySelectorAll('.g-room-table tr')].find(x => /^Кто продаёт/.test(x.innerText)); return !!r && /Частное лицо/.test(r.innerText) && /Проверенный ИП/.test(r.innerText); }, null, 5000));
       await shot(page, 'status-cmp-' + (desktop ? 'desktop' : 'phone'));
       await page.evaluate(() => document.querySelector('.g-room-seg-b[data-view="feed"]').click());
       await page.evaluate(id => { closeModal(); showSeller(id); }, people.ip.id);

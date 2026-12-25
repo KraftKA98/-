@@ -350,7 +350,7 @@
           o.id,
           h`<button type="button" class="g-room-line${win ? ' is-best' : ''}${rank(o) ? ' is-dim' : ''}${over ? ' is-over' : ''}" data-action="room-open" data-offer="${o.id}" aria-controls="gRoomSheet">
             <span class="g-room-pic" aria-hidden="true">${photo ? h`<img src="${photo}" alt="" loading="lazy" decoding="async">` : artOf(r)}</span>
-            <b>${nameOf(o, all.indexOf(o))}</b><span class="g-room-val">${win ? h`<span class="sr-only">Лучше всех: </span>` : ''}${sum ? price : v == null ? by.none(o) : by.text(v)}</span>
+            <b>${nameOf(o, all.indexOf(o))}${verified(o) ? h`${CHECK}<span class="sr-only">, ${statusOf(o)}</span>` : ''}</b><span class="g-room-val">${win ? h`<span class="sr-only">Лучше всех: </span>` : ''}${sum ? price : v == null ? by.none(o) : by.text(v)}</span>
             <small>${about.join(' · ')}</small><i class="g-room-fill" aria-hidden="true" style="--part:${Math.min(1, size / top).toFixed(3)}"></i></button>`.toString()
         ];
       });
@@ -807,7 +807,7 @@
     look(Math.round(pos));
     clearTimeout(room.rest);
     room.rest = setTimeout(() => {
-      if (!room?.open || room.drag) return;
+      if (!room?.open || room.drag || !box.contains(room.pane)) return; // окно могли сменить: нажали «Выбрать» сразу после сдвига
       room.goal = null;
       if (room.open !== room.now) {
         settle(allNow());
@@ -1255,7 +1255,7 @@
   .g-room-who { grid-column: 2 / -1; display: grid; gap: 2px; min-width: 0; }
   .g-room-item { font-size: var(--fs-16); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
   .g-room-terms, .g-room-seller, .g-room-last { font-size: var(--fs-14); color: var(--g-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .g-room-seller svg { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; color: var(--g-green); fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .g-room-seller svg, .g-room-line > b > svg { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; color: var(--g-green); fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .g-room-last { color: var(--g-ink); font-weight: 600; }
   .g-room-last::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--g-turn); }
   .g-room-price { display: grid; justify-items: end; gap: 2px; text-align: right; }
