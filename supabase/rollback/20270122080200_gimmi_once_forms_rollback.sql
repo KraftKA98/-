@@ -1,4 +1,4 @@
--- Откат 20270122040200_gimmi_once_forms: прежние тела четырёх функций (без правок п. 525).
+-- Откат 20270122080200_gimmi_once_forms: прежние тела четырёх функций (без правок п. 525).
 CREATE OR REPLACE FUNCTION public.hochu_review_seller_v8(p_deal_id uuid, p_rating integer, p_comment text)
  RETURNS uuid
  LANGUAGE plpgsql
