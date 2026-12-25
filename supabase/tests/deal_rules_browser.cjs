@@ -4,6 +4,7 @@
 //  · п. 452: карточка «Спор открыт» у обеих сторон, «Вопрос решён, завершить», «Идёт спор» в делах;
 //  · п. 457: сделку отменил продавец — претензия до назначенного дня, потом причина; окно отмены без неверных слов;
 //  · п. 477: продавец закрыл общение — причина и выход в сделке, строка вместо поля ввода в чате, вопрос тому, кто блокирует;
+//  · п. 458: окно удаления называет незаконченное; второй стороне — уведомление, запись в архиве и открытое желание;
 //  · п. 456: согласованная скидка — одна сумма в сделке, условиях и передаче, рядом прежняя; список расхождений у модератора.
 // Запуск: STAND_DB=<стенд> node supabase/tests/deal_rules_browser.cjs [папка для снимков]
 const pw = require('playwright');
@@ -241,6 +242,42 @@ async function looks(browser, who, name, show) {
       await shot(mp, '456-gaps-1280');
       check('456: ошибок на страницах нет', !clean(st, ms).length, clean(st, ms));
       await st.ctx.close(); await ms.ctx.close();
+    }
+
+    /* Последняя часть: второй участник здесь стирается. */
+    if (part('п. 458. Участник удалил аккаунт')) {
+      const x = deal(A, B, 'Ищу мольберт', 'agreed'), y = deal(A, B, 'Ищу телескоп', 'shipped');
+      calm(); S.rpc(A, 'hochu_growth_v26', { p_action: 'case_open', p_data: { deal_id: y.d, reason: 'Перевёл предоплату, продавец не отвечает' } });
+      const st = await enter(browser, B), page = st.page; yes(page);
+      await page.evaluate(() => openAccountDeletionV31());
+      check('перед удалением: сколько не закончено и кнопки', await see(page, /незаконченн\S+ сдел\S+ и \d+ открыт\S+ спор.*Ищу телескоп.*Открыть спор.*Ищу мольберт · 4 680 ₽.*Завершить.*Отменить/), await text(page));
+      check('удалить можно и так: форма на месте', await page.evaluate(() => !!document.querySelector('#modal form [type=submit]:not([disabled])') && document.querySelectorAll('#modal [data-leaving]').length === 1));
+      if (SHOTS) await looks(browser, B, '458-leaving', async p => { await p.evaluate(() => openAccountDeletionV31()); return see(p, /открыт\S+ спор/); });
+      await page.click('#modal [data-leaving] [data-action="deal-no"]');
+      check('«Отменить» открывает отмену сделки', await until(page, () => !!document.querySelector('.overlay.show #dealCancelForm')), await text(page));
+      await page.evaluate(() => openAccountDeletionV31()); await see(page, /открыт\S+ спор/);
+      await page.click('#modal [data-leaving] [data-action="deal-open"]');
+      check('«Завершить» открывает этапы сделки', await see(page, /Этапы сделки/), await text(page));
+      await st.ctx.close();
+      /* Удаление теми же шагами, что у серверной функции. */
+      admin(`do $$ declare j uuid; begin
+        j := (hochu_deletion_private.worker('begin', jsonb_build_object('user_id', ${q(B.id)}, 'token', repeat('a', 64)))->>'id')::uuid;
+        perform hochu_deletion_private.worker('prepare', jsonb_build_object('id', j));
+        delete from hochu_deletion_private.files where job_id = j;
+        perform hochu_deletion_private.worker('purge', jsonb_build_object('id', j)); end $$`);
+      const buy = await enter(browser, A), bp = buy.page; yes(bp);
+      await bp.evaluate(() => openNotifications());
+      await until(bp, () => !!document.querySelector('#noticePanelV36 details')); await bp.evaluate(() => document.querySelectorAll('#noticePanelV36 details').forEach(d => { d.open = true; }));
+      check('покупателю: уведомление с причиной и что делать', await see(bp, /Продавец удалил аккаунт.*Ищу мольберт.*на 4 680 ₽ закрыта\. Если ты уже заплатил — напиши в поддержку\. Желание снова открыто/), await text(bp));
+      await bp.click('.overlay.show [data-action="departed-archive"]');
+      check('в архиве: что, сумма, дата и поддержка', await see(bp, /Архив покупок.*Ищу мольберт.*4 680 ₽.*Закрыта \d\d\.\d\d\.\d{4}.*Вторая сторона удалила аккаунт.*Написать в поддержку/) && /Спор передан в поддержку: обращение №\d+/.test(await text(bp)), await text(bp));
+      if (SHOTS) await looks(browser, A, '458-archive', async p => { await p.evaluate(() => openDealArchive('buyer', 0)); return see(p, /Вторая сторона удалила/); });
+      await bp.evaluate(() => [...document.querySelectorAll('#modal [data-action="departed-help"]')].find(b => /обращения/.test(b.textContent)).click());
+      check('обращение по спору — в поддержке', await see(bp, /Спор по сделке: вторая сторона удалила аккаунт/), await text(bp));
+      await bp.evaluate(id => showRequest(id), x.w);
+      check('желание снова открыто', await until(bp, () => !!document.querySelector('#requestOffers')) && admin(`select status from public.requests where id = ${q(x.w)}`) === 'open', await text(bp));
+      check('458: ошибок на страницах нет', !clean(st, buy).length, clean(st, buy));
+      await buy.ctx.close();
     }
   } catch (e) { failed++; console.log('FAIL  сценарий прерван — ' + (e.stack || e)); }
   finally { await browser.close(); server.close?.(); }

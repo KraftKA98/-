@@ -1,3 +1,16 @@
+/* Новый аудит, п. 458: сделки, закрытые удалением аккаунта второй стороны: что, сумма, дата — без имени и контактов. */
+const departedDeals = data =>
+    (data.departed || [])
+      .map(d => {
+        const day = at => new Date(at).toLocaleDateString('ru-RU');
+        return String(gimmiCore.html`<article class="card" data-departed><b>${d.title}</b><p class="small muted">Выбор ${day(d.selected_at)}</p>
+          ${d.price == null ? '' : gimmiCore.html`<p class="price">${money(d.price)}</p>`}<span class="chip">Закрыта ${day(d.closed_at)}</span>
+          <p class="small">Вторая сторона удалила аккаунт. ${d.ticket ? `Спор передан в поддержку: обращение №${d.ticket}.` : 'Если остались вопросы по деньгам или товару — напиши в поддержку.'}</p>
+          <button type="button" class="btn ghost block" data-action="departed-help">${d.ticket ? 'Открыть обращения' : 'Написать в поддержку'}</button></article>`);
+      })
+      .join('');
+gimmiCore.actions.on('departed-help', () => openSupportV30());
+gimmiCore.actions.on('departed-archive', el => openDealArchive(el.dataset.role));
 let growthArchive = { role: 'buyer', status: 'archive', search: '', offset: 0 };
 function openDealArchive(role = 'buyer', offset = 0) {
   growthArchive = { ...growthArchive, role, offset };
@@ -16,7 +29,7 @@ function openDealArchive(role = 'buyer', offset = 0) {
         .map(([value, label]) => `<option value="${value}" ${value === f.status ? 'selected' : ''}>${label}</option>`)
         .join(
           ''
-        )}</select></div><button class="btn ghost block" type="submit">Найти в архиве</button></form><p class="small muted">Архив хранится в аккаунте. Цена и условия новых сделок фиксируются при выборе.</p>${data.items.length ? data.items.map(d => `<article class="card"><b>${esc(d.title)}</b><p class="small muted">${esc(d.city)} · ${esc(d.category)} · ${esc(new Date(d.selected_at).toLocaleDateString('ru-RU'))}</p><p class="price">${money(d.price)}</p><span class="chip">${d.status === 'completed' ? 'Завершена' : d.status === 'cancelled' ? 'Отменена' : 'В работе'}</span><button class="btn ghost block" data-on-click="openArchivedDeal('${d.id}')">Открыть сделку и историю</button></article>`).join('') : '<p class="empty">Сделок по этим условиям нет</p>'}${growthPager(f.offset, data.total, 'pageDealArchive')}`
+        )}</select></div><button class="btn ghost block" type="submit">Найти в архиве</button></form><p class="small muted">Архив хранится в аккаунте. Цена и условия новых сделок фиксируются при выборе.</p>${departedDeals(data)}${data.items.length ? data.items.map(d => `<article class="card"><b>${esc(d.title)}</b><p class="small muted">${esc(d.city)} · ${esc(d.category)} · ${esc(new Date(d.selected_at).toLocaleDateString('ru-RU'))}</p><p class="price">${money(d.price)}</p><span class="chip">${d.status === 'completed' ? 'Завершена' : d.status === 'cancelled' ? 'Отменена' : 'В работе'}</span><button class="btn ghost block" data-on-click="openArchivedDeal('${d.id}')">Открыть сделку и историю</button></article>`).join('') : data.departed?.length ? '' : '<p class="empty">Сделок по этим условиям нет</p>'}${growthPager(f.offset, data.total, 'pageDealArchive')}`
   );
 }
 function filterDealArchive(e) {

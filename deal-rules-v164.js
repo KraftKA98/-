@@ -4,6 +4,7 @@
 //  · п. 452 — «Спор открыт» вместо обычной карточки;
 //  · п. 457 — претензия после отмены: до какого дня и почему уже нельзя;
 //  · п. 477 — вторая сторона закрыла общение: причина, отмена и помощь; тому, кто блокирует, — вопрос о сделке;
+//  · п. 458 — незаконченные сделки и споры в окне «Удаление аккаунта»;
 //  · п. 456 — «Согласовано 45 000 ₽, было 52 990 ₽»; модератору — сделки, где цена не равна цене чека.
 // Подгружается при открытии сделки (gimmiCore.lazy в deal-flow.js), в стартовый объём не входит.
 // Данные — поля ответа deal_get; next(s, main) возвращает замену блока «Следующий шаг» или '' (оставить обычный).
@@ -84,6 +85,28 @@
     }
   }
 
+  /* п. 458: перед удалением аккаунта — что не закончено. Удалить можно и так: форма ниже остаётся. */
+  async function leaving() {
+    const before = document.querySelector('#modal .notice');
+    const x = before && (await gimmiCore.rpc('gimmi_leaving', {}, { module: 'deal-rules' }));
+    if (!x?.items.length || !before.isConnected || document.querySelector('#modal [data-leaving]')) return;
+    const n = [
+      x.deals ? gimmiCore.plural(x.deals, 'незаконченная сделка', 'незаконченные сделки', 'незаконченных сделок') : '',
+      x.claims ? gimmiCore.plural(x.claims, 'открытый спор', 'открытых спора', 'открытых споров') : ''
+    ];
+    const act = (d, name, label) => H`<button type="button" class="btn ghost" data-action="${name}" data-deal="${d.id}" data-rev="${d.revision}">${label}</button>`;
+    before.insertAdjacentHTML(
+      'beforebegin',
+      String(H`<section class="card" data-leaving><b>У тебя ${n.filter(Boolean).join(' и ')}</b>
+        <p class="small">Лучше сначала закончить. Можно удалить аккаунт и сейчас: вторая сторона узнает, что сделка закрыта${x.claims ? ', а спор перейдёт в поддержку' : ''}.</p>
+        ${x.items.map(
+          d => H`<p class="small"><b>${d.title}</b>${d.price == null ? '' : ' · ' + money(d.price)}</p><div class="row">${
+            d.claim ? act(d, 'deal-case', 'Открыть спор') : [act(d, 'deal-open', 'Завершить'), act(d, 'deal-no', 'Отменить')]
+          }</div>`
+        )}</section>`)
+    );
+  }
+
   /* После вывода: заголовок по делу, спор — первым на экране. true — дату предлагать не нужно. */
   function place(s, host) {
     const box = host.querySelector('.deal-next-v36');
@@ -101,6 +124,7 @@
   gimmiCore.actions.on('deal-yes', el => act(el, 'received'));
   gimmiCore.actions.on('deal-wait', el => act(el, 'wait'));
   gimmiCore.actions.on('deal-back', el => act(el, 'return'));
+  gimmiCore.actions.on('deal-open', el => openDealFlow(el.dataset.deal));
   gimmiCore.actions.on('deal-help', el => window.gimiDealHelpV123?.open(el.dataset.deal));
   gimmiCore.actions.on('deal-unblock', async el => {
     const d = deals.find(x => x.id === el.dataset.deal);
@@ -126,5 +150,5 @@
   }
   gimmiCore.actions.on('gap-open', el => openDealProtection(el.dataset.deal));
 
-  window.gimmiDealRules = { next, place, agreed, gaps, blocked };
+  window.gimmiDealRules = { next, place, agreed, gaps, blocked, leaving };
 })();
