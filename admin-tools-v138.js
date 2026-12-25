@@ -13,7 +13,7 @@ async function startAdminPanelV138() {
     const [a, b] = await Promise.all([
       db
         .from('hochu_reports')
-        .select('id,reporter_id,target_type,target_id,reason,details,status,created_at,reported_user_id,evidence')
+        .select('id,reporter_id,target_type,target_id,reason,details,status,created_at,reviewed_at,reported_user_id,evidence')
         .order('created_at', { ascending: false })
         .limit(100),
       db.rpc('gimmi_suspensions')
@@ -63,9 +63,9 @@ function adminReportCard(r) {
         : '';
   return `<div class="card"><div class="row between" style="flex-wrap:wrap"><b>${esc(reasons[r.reason] || r.reason)}</b><span class="chip">Жалоба: ${complaintStatus}</span></div>
  ${isRequest ? `<p><span class="chip ${known && !hidden ? 'green' : ''}">Заявка: ${requestStatus}</span></p>` : ''}
- <p class="muted small">${esc(kindLabel)} · ${esc(r.target_id)}<br>${new Date(r.created_at).toLocaleString('ru-RU')}${r.status === 'new' ? ' · ждёт ' + esc(adminModV158.wait(r.created_at)) : ''}</p>
+ <p class="muted small">${esc(kindLabel)} · ${esc(r.target_id)}<br>${new Date(r.created_at).toLocaleString('ru-RU')}${r.status === 'new' ? ' · ждёт ' + esc(adminModV158.wait(r.created_at)) : r.reviewed_at ? '<br>Решение: ' + new Date(r.reviewed_at).toLocaleString('ru-RU') : ''}</p>
  <p>${esc(r.details || 'Без комментария')}</p>${r.evidence ? gimmiCore.html`<blockquote class="admin-evidence-v158"><span class="small muted">Текст из переписки (снят при жалобе)</span><br>${r.evidence}</blockquote>` : ''}
- <div class="row" style="flex-wrap:wrap">${requestActions}${r.status === 'new' ? `<button class="btn gray" data-on-click="adminAction('resolve_report','${r.id}')">Рассмотрено</button><button class="btn gray" data-on-click="adminAction('dismiss_report','${r.id}')">Отклонить</button>` : ''}</div></div>`;
+ <div class="row" style="flex-wrap:wrap">${requestActions}${r.status === 'new' ? `<button class="btn gray" data-on-click="adminAction('resolve_report','${r.id}')">Рассмотрено</button><button class="btn gray" data-on-click="adminAction('dismiss_report','${r.id}')">Отклонить</button>` : `<button type="button" class="btn gray" data-action="report-reopen" data-id="${r.id}">Пересмотреть</button>`}</div></div>`;
 }
 function renderAdminPanel() {
   const el = $('adminContent'),
@@ -120,19 +120,21 @@ async function adminViewRequest(id) {
   showRequest(id);
 }
 // Рассмотреть или отклонить жалобу; меры к самому материалу — окно «Материал и меры».
-async function adminAction(action, id) {
+// Новый аудит, п. 486: решение по жалобе одно; второй модератор видит, что вопрос закрыт, и список обновляется.
+async function adminAction(action, id, reason) {
   if (!isAdmin || !user) return toast('Недостаточно прав');
-  if (!(await gimmiCore.ask({ title: 'Подтвердить действие модерации?', input: false, ok: 'Да' }))) return;
+  if (reason === undefined && !(await gimmiCore.ask({ title: 'Подтвердить действие модерации?', input: false, ok: 'Да' }))) return;
   const key = 'admin:' + action + ':' + id;
   if (!startAction(key)) return;
   try {
-    const { error } = await db.rpc('hochu_admin_action_v10', { p_action: action, p_target: id, p_reason: '' });
+    const { error } = await db.rpc('hochu_admin_action_v10', { p_action: action, p_target: id, p_reason: reason || '' });
     if (error) throw error;
     toast('Действие выполнено');
     adminInboxV158 = null;
     await loadAdminPanel();
   } catch (err) {
-    toast('Ошибка модерации: ' + (err.message || err));
+    toast((err.hint === 'report_decided' ? '' : 'Ошибка модерации: ') + (err.message || err));
+    if (err.hint === 'report_decided') await adminModV158.reload();
   } finally {
     endAction(key);
   }
@@ -871,6 +873,12 @@ gimmiCore.actions.on('admin-person-v158', el => {
   } catch (e) {
     gimmiCore.report('admin-person', 'admin-tools-v138', e);
   }
+});
+gimmiCore.actions.on('report-reopen', async el => {
+  const reason = await gimmiCore.ask({ title: 'Пересмотреть решение по жалобе', text: 'Жалоба снова станет открытой. Напиши почему (8–500 символов) — причина останется в журнале.', multiline: true, ok: 'Открыть снова' });
+  if (reason === null) return;
+  if (reason.trim().length < 8) return toast('Напиши причину: 8–500 символов');
+  return adminAction('reopen_report', el.dataset.id, reason.trim());
 });
 gimmiCore.actions.on('moderate', el => {
   const { kind, id, step, report, why, hide } = el.dataset;

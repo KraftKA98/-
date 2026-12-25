@@ -1,6 +1,7 @@
 // Новый аудит, группа «Имена, проверки и модерация»: правила на стороне базы. На каждое — запрещённое действие,
 // точный текст отказа, сверка, что в базе ничего не изменилось, и то же действие без нарушения.
 //   STAND_DB=<стенд> node supabase/tests/moderation_rules_test.mjs
+import { spawn } from 'node:child_process';
 import { q, admin, run, mkUser } from './roles_v116_lib.mjs';
 let passed = 0, failed = 0;
 const check = (name, ok, detail = '') => { if (ok) passed++; else failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + JSON.stringify(detail).slice(0, 700))); };
@@ -8,6 +9,13 @@ const refused = (r, reason) => !r.ok && reason.test(r.err || '');
 // Посев в обход триггеров: правило проверяем мы, а не они.
 const force = sql => admin(`set session_replication_role = replica; ${sql}`);
 const uuid = () => crypto.randomUUID();
+// Отдельное соединение: транзакция открыта, пока идёт pause секунд, — так два модератора действуют одновременно.
+const session = (uid, sql, pause = 0) => new Promise(done => {
+  const text = `begin; set local role authenticated; select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: uid, role: 'authenticated' }))}, true); ${sql}; select pg_sleep(${pause}); commit;`;
+  const p = spawn('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', text], { env: { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: process.env.STAND_DB || 'gimi_full' } });
+  let err = ''; p.stderr.on('data', d => { err += d; });
+  p.on('close', code => done(code ? { ok: false, err: err.replace(/^.*?ERROR:\s*/s, '').split('\n')[0] } : { ok: true }));
+});
 const M = mkUser('moderator'), M2 = mkUser('moderator2'), BOSS = mkUser('boss'), A = mkUser('author'), X = mkUser('visitor');
 admin(`insert into public.hochu_admins (user_id) values (${q(M)}), (${q(M2)}), (${q(BOSS)}); insert into public.hochu_owners (user_id) values (${q(BOSS)})`);
 const wish = title => { const id = uuid(); force(`insert into public.requests (id, buyer_id, title, description, category, city, budget, status, is_hidden) values (${q(id)}, ${q(A)}, ${q(title)}, 'Обычное описание', 'Спорт', 'Екатеринбург', 5000, 'open', false)`); return id; };
@@ -43,6 +51,52 @@ console.log('1. Ограничили модератора — права мод�
   force(`insert into public.hochu_suspensions (user_id, reason) values (${q(BOSS)}, 'посев: такого быть не должно')`);
   check('владелец не запирает сам себя даже при записи об ограничении', run(BOSS, 'select public.hochu_is_admin()').out === 't' && run(BOSS, acts['входящие модерации']).ok);
   admin(`delete from public.hochu_suspensions where user_id in (${q(BOSS)}, ${q(X)})`);
+}
+
+console.log('2. Два модератора — одно решение по жалобе (п. 486)');
+{
+  const report = (type, target, who = X) => { const id = uuid(); force(`insert into public.hochu_reports (id, reporter_id, target_type, target_id, reason, reported_user_id) values (${q(id)}, ${q(who)}, ${q(type)}, ${q(target)}, 'fraud', ${q(A)})`); return id; };
+  const status = id => admin(`select status from public.hochu_reports where id = ${q(id)}`), log = id => admin(`select coalesce(string_agg(action, ',' order by id), '') from public.hochu_admin_audit_v16 where target_id = ${q(id)}`);
+  const act = (a, id, why = '') => `select public.hochu_admin_action_v10(${q(a)}, ${q(id)}, ${q(why)})`;
+  const hideBy = (w, r) => `select public.gimmi_moderate('request', ${q(w)}, true, 'forbidden', 'Запрещённый товар', null, ${q(r)})`;
+  const hidden = w => admin(`select is_hidden from public.requests where id = ${q(w)}`);
+
+  const W = wish('Ищу самокат электрический'), R = report('request', W);
+  const first = run(M, act('resolve_report', R)), second = run(M2, act('dismiss_report', R));
+  check('второй модератор: «Уже рассмотрел другой модератор: принята, ЧЧ:ММ по Москве»', first.ok && refused(second, /^Уже рассмотрел другой модератор: принята, \d\d:\d\d по Москве$/), [first, second]);
+  check('решение не переписано, в журнале одна запись', status(R) === 'resolved' && log(R) === 'resolve_report', [status(R), log(R)]);
+  const own = run(M, act('dismiss_report', R));
+  check('своё решение второй кнопкой тоже не меняется', refused(own, /^По этой жалобе уже есть твоё решение: принята, \d\d:\d\d по Москве$/) && log(R) === 'resolve_report', own);
+  const late = run(M2, hideBy(W, R));
+  check('мера по решённой жалобе не применяется: желание не скрыто, журнал без изменений', refused(late, /^Уже рассмотрел другой модератор: принята/) && hidden(W) === 'f' && log(W) === '', [late, hidden(W), log(W)]);
+  const noWhy = run(M2, act('reopen_report', R, 'мало')), stranger = run(X, act('reopen_report', R, 'Хочу пересмотреть решение'));
+  check('пересмотр без причины и не модератором — отказ, решение на месте', refused(noWhy, /^Укажи, почему решение пересматривается/) && refused(stranger, /^Доступ запрещён$/) && status(R) === 'resolved', [noWhy, stranger]);
+  const reopen = run(M2, act('reopen_report', R, 'Продавец прислал документы'));
+  check('пересмотр с причиной: жалоба открыта, причина в журнале', reopen.ok && status(R) === 'new' && admin(`select details ->> 'reason' || '/' || (details ->> 'was') from public.hochu_admin_audit_v16 where target_id = ${q(R)} and action = 'reopen_report'`) === 'Продавец прислал документы/resolved', reopen);
+  check('открытую жалобу пересматривать нечего', refused(run(M, act('reopen_report', R, 'Ещё раз посмотреть')), /^Жалоба уже открыта$/));
+  check('после пересмотра решение снова одно', run(M2, act('dismiss_report', R)).ok && status(R) === 'dismissed' && log(R) === 'resolve_report,reopen_report,dismiss_report', log(R));
+
+  const W2 = wish('Ищу коньки хоккейные'), R2 = report('request', W2), R3 = report('request', W2, BOSS);
+  const [a, b] = await Promise.all([session(M, act('resolve_report', R2), 1.5), new Promise(r => setTimeout(r, 500)).then(() => session(M2, act('dismiss_report', R2)))]);
+  check('два нажатия одновременно: проходит одно, второй получает отказ, запись одна', a.ok && refused(b, /^Уже рассмотрел другой модератор: принята/) && status(R2) === 'resolved' && log(R2) === 'resolve_report', [a, b, log(R2)]);
+  const W3 = wish('Ищу лыжи беговые'), R4 = report('request', W3), R5 = report('request', W3, BOSS);
+  const both = await Promise.all([session(M, hideBy(W3, R4), 1.5), new Promise(r => setTimeout(r, 500)).then(() => session(M2, act('dismiss_report', R4)))]);
+  check('один скрывает по жалобе, другой в тот же миг отклоняет: желание скрыто и жалоба принята', both[0].ok && refused(both[1], /^Уже рассмотрел другой модератор: принята/) && hidden(W3) === 't' && status(R4) === 'resolved', both);
+  check('соседняя жалоба на то же желание закрыта той же мерой и записана в журнал', status(R5) === 'resolved' && log(R5) === 'resolve_report' && status(R3) === 'new', [status(R5), log(R5)]);
+  check('следующая мера того же модератора по этой жалобе проходит', run(M, `select public.gimmi_moderate('user', ${q(A)}, true, 'talk', 'Повторное нарушение правил', null, ${q(R4)})`).ok);
+
+  run(M, act('reopen_report', R4, 'Желание исправлено автором'));
+  const split = run(M, act('dismiss_report', R4));
+  check('отклонить жалобу, пока желание скрыто модератором, нельзя', refused(split, /^Это скрыто модератором\. Чтобы отклонить жалобу, сначала верни публикацию в окне «Материал и меры»$/) && status(R4) === 'new' && hidden(W3) === 't', split);
+  const back = run(M, `select public.gimmi_moderate('request', ${q(W3)}, false, null, '', null, ${q(R4)})`);
+  check('вернул желание из жалобы — жалоба отклонена тем же действием', back.ok && hidden(W3) === 'f' && status(R4) === 'dismissed' && log(R4) === 'resolve_report,reopen_report,dismiss_report', [back, log(R4)]);
+  force(`update public.requests set is_hidden = true where id = ${q(W2)}`);
+  check('желание скрыто проверкой текста, а не модератором, — жалобу отклонить можно', run(M, act('dismiss_report', R3)).ok && status(R3) === 'dismissed');
+  const W4 = wish('Ищу ролики детские'), R6 = report('request', W4), old = run(M, `select public.gimmi_report_hide_close_v158(${q(R6)}, 'Нарушение правил')`), again = run(M2, `select public.gimmi_report_hide_close_v158(${q(R6)}, 'Нарушение правил')`);
+  check('прежняя кнопка «Скрыть и закрыть»: одно действие, второму — отказ', old.ok && hidden(W4) === 't' && status(R6) === 'resolved' && refused(again, /^Уже рассмотрел другой модератор/), [old, again]);
+  force(`update public.hochu_reports set reviewed_at = now() - interval '2 days' where id = ${q(R6)}`); admin(`delete from public.hochu_admin_audit_v16 where target_id = ${q(R6)}`);
+  check('решение без записи в журнале (до выпуска): дата и нейтральный текст', refused(run(M2, act('dismiss_report', R6)), /^Жалоба уже рассмотрена: принята, \d\d\.\d\d, \d\d:\d\d по Москве$/));
+  check('внутренние функции закрыты от сайта', refused(run(M, `select gimmi_moderation.report_open(${q(R)})`), /permission denied/) && refused(run(M, `select gimmi_moderation.report_close('request', ${q(W)}, 'x')`), /permission denied/));
 }
 
 admin(`delete from public.hochu_owners where user_id = ${q(BOSS)}; delete from public.hochu_admins where user_id in (${q(M)}, ${q(M2)}, ${q(BOSS)})`);
