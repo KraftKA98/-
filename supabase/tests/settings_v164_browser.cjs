@@ -63,6 +63,8 @@ const FORMER = { 'Редактировать профиль': '[data-go="profile
       right: Math.round((r.querySelector('.g-set-switch:not([hidden])') || r.querySelector('.g-set-state')).getBoundingClientRect().right), w: Math.round(r.getBoundingClientRect().right) })));
     check('в каждой строке слева название, справа состояние или переключатель', rows.length >= 20 && rows.every(r => r.name && r.left < 60 && r.w - r.right <= 40), rows.filter(r => !(r.name && r.left < 60 && r.w - r.right <= 40)));
     check('вопросы без «не»: названия переключателей утвердительные', rows.filter(r => ['phone-show', 'calls', 'quiet', 'weekly', 'dark', 'motion'].includes(r.id)).every(r => !/(^|\s)(не|скрыть|запретить|отключить)\s/i.test(r.name)), rows.map(r => r.name));
+    const knob = await page.evaluate(() => [...document.querySelectorAll('#modal .g-set .g-set-switch:not([hidden])')].map(b => { const r = b.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); }));
+    check('переключатели одного размера 48×28', knob.length >= 5 && knob.every(k => k === '48x28'), knob);
     const emoji = await page.evaluate(() => (document.querySelector('#modal .g-set').innerText.match(/\p{Extended_Pictographic}/gu) || []).join(''));
     check('в списке нет эмодзи', emoji === '', emoji);
     const start = { phone: await state('phone-show'), calls: await state('calls'), mfa: await state('mfa'), guests: await state('photo-guests'), seo: await state('seo'), quiet: await state('quiet'), weekly: await state('weekly'), dark: await state('dark'), number: await state('phone') };

@@ -57,7 +57,7 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
     check('в быстром окне название, раздел, город и бюджет', seen.title === 'Комод в спальню ' + n && /Мебель · Казань/.test(seen.text) && /18\s?000/.test(seen.text), seen);
     check('на месте кнопок — заглушка, самих кнопок ещё нет', seen.skeleton === 3 && seen.buttons === 0 && seen.mark === 1, seen);
     check('фото желания показано', await v.page.waitForFunction(() => { const i = document.querySelector('#modal [data-wish-early-photo] img'); return i && !i.hidden && i.naturalWidth > 0; }).then(() => true, () => false));
-    const place = () => v.page.evaluate(async () => { await Promise.all(document.getAnimations().map(a => a.finished.catch(() => null))); // окно выезжает снизу — меряем, когда встало
+    const place = () => v.page.evaluate(async () => { await Promise.all(document.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished.catch(() => null))); // окно выезжает снизу — меряем, когда встало (мерцание заглушки бесконечно, его не ждём)
       const r = document.getElementById('modal').getBoundingClientRect(); return { left: Math.round(r.left), width: Math.round(r.width), bottom: Math.round(r.bottom) }; });
     const box = await place();
     await shot(v.page, 'early-390-light');
