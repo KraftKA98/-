@@ -178,6 +178,14 @@ $function$;
 revoke all on all functions in schema t550 from public;
 grant execute on all functions in schema t550 to authenticated;
 
+-- Поля, добавленные в статусы позже (п. 588: paused, other_off, seller_off), в прежнем теле нет — при сверке их убираем.
+create function t550.plain(s jsonb) returns jsonb language sql immutable as $$
+  select case when s is null or jsonb_typeof(s) <> 'object' then s else
+    (s - 'paused') || jsonb_build_object(
+      'deals', coalesce((select jsonb_agg(e - 'other_off' order by o) from jsonb_array_elements(s->'deals') with ordinality x(e, o)), '[]'::jsonb),
+      'offers', coalesce((select jsonb_agg(e - 'seller_off' order by o) from jsonb_array_elements(s->'offers') with ordinality x(e, o)), '[]'::jsonb)) end $$;
+grant execute on function t550.plain(jsonb) to authenticated;
+
 create table t550.people (name text primary key, id uuid not null unique);
 create table t550.report (name text, part text, same boolean, note text);
 grant select on t550.people to authenticated;
@@ -261,13 +269,13 @@ begin
     set local role authenticated;
     -- сводка
     a := null; b := null; ea := null; eb := null;
-    begin a := public.gimmi_account_snapshot() - 'now'; exception when others then ea := sqlstate || ' ' || sqlerrm; end;
+    begin a := public.gimmi_account_snapshot() - 'now'; a := a || jsonb_build_object('states', t550.plain(a->'states')); exception when others then ea := sqlstate || ' ' || sqlerrm; end;
     begin b := t550.snapshot_old() - 'now'; exception when others then eb := sqlstate || ' ' || sqlerrm; end;
     insert into t550.report values (p.name, 'сводка', a is not distinct from b and ea is not distinct from eb,
       coalesce(ea, '') || ' / ' || coalesce(eb, '') || ' предложений ' || coalesce(jsonb_array_length(a->'offers'), -1) || ' / ' || coalesce(jsonb_array_length(b->'offers'), -1));
     -- статусы
     a := null; b := null; ea := null; eb := null;
-    begin a := public.gimi_states_v121(); exception when others then ea := sqlstate || ' ' || sqlerrm; end;
+    begin a := t550.plain(public.gimi_states_v121()); exception when others then ea := sqlstate || ' ' || sqlerrm; end;
     begin b := t550.states_old(); exception when others then eb := sqlstate || ' ' || sqlerrm; end;
     insert into t550.report values (p.name, 'статусы', a is not distinct from b and ea is not distinct from eb, coalesce(ea, '') || ' / ' || coalesce(eb, ''));
     -- переписки (порядок строк тоже сверяется)

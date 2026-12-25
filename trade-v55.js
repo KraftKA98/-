@@ -63,6 +63,8 @@ function offerExpiryValueV55(form) {
 }
 function offerUnavailableV55(o) {
   if (!o) return 'Предложение недоступно';
+  // Новый аудит, п. 588: продавец пока не может продолжить (аккаунт ограничен). Причину не называем.
+  if (window.gimiStatesV121?.row(o.id)?.seller_off) return 'Продавец сейчас недоступен. Выбери другое предложение';
   const m = tradeOfferMetaV55.get(o.id),
     expires = o.valid_until || m?.valid_until;
   if (expires && Date.parse(expires) <= Date.now()) return 'Срок цены истёк. Уточни новое предложение в чате';
@@ -137,6 +139,11 @@ function guardOfferButtonsV55(id = null) {
       o = offers.find(o => o.id === oid);
     if (!o || (id && o.request_id !== id)) continue;
     const reason = offerUnavailableV55(o);
+    // п. 588: у недоступного продавца кнопки «Выбрать» нет вовсе (после обновления списка она вернётся сама).
+    if (window.gimiStatesV121?.row(o.id)?.seller_off) {
+      button.remove();
+      continue;
+    }
     if (reason) {
       button.disabled = true;
       button.title = reason;
@@ -399,3 +406,5 @@ comparisonRowsV54 = function (r, selected) {
     );
   return rows;
 };
+// Новый аудит, п. 588: статусы обновились (продавец стал недоступен или вернулся) — пересматриваем кнопки «Выбрать».
+document.addEventListener('gimmi:states', () => guardOfferButtonsV55());
