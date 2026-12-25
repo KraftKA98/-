@@ -401,7 +401,7 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
           /* Ссылки пачкой (createSignedUrls): POST /object/sign/<bucket> с перечнем путей — выдаём только те, что разрешает право чтения. */
           if (!path.includes('/')) {
             const list = JSON.parse(request.postData() || '{}').paths || [];
-            const open = new Set(!list.length || !who ? [] : runAs(who, `select name from storage.objects where bucket_id = ${q(path)} and name in (${list.map(q).join(',')})`, { pre: false }).trim().split('\n'));
+            const open = new Set(!list.length || !who ? [] : JSON.parse(runAs(who, `select coalesce(jsonb_agg(name), '[]') from storage.objects where bucket_id = ${q(path)} and name in (${list.map(q).join(',')})`, { pre: false }))); // одной строкой: runAs отдаёт только последнюю
             return json(200, list.map(x => who && !open.has(x) ? { path: x, signedURL: null, error: 'Either the object does not exist or you do not have access to it' } : { path: x, signedURL: '/object/sign/' + path + '/' + x + '?token=stand', error: null }));
           }
           return json(200, { signedURL: '/object/sign/' + path + '?token=stand' });

@@ -349,10 +349,7 @@ function chatOfferSummary(o,r){
 async function loadChatOfferPhotos(id){
  const host=$('chatOfferPhotos');if(!host)return;
  const images=offerImages.filter(x=>x.offer_id===id).slice(0,5);
- const parts=await Promise.all(images.map(async x=>{
-  const {data,error}=await db.storage.from('hochu-offer-images').createSignedUrl(x.path,3600);
-  return error?null:data?.signedUrl;
- }));
+ const parts=await Promise.all(images.map(x=>gimmiCore.photoLink('hochu-offer-images',x.path).catch(()=>null)));
  // Не записываем ответ в уже закрытое или переключённое окно чата.
  if($('chatOfferPhotos')!==host||$('chatMessages')?.dataset.offerId!==id)return;
  host.innerHTML=parts.filter(Boolean).map(url=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Открыть фотографию предложения"><img src="${esc(url)}" alt="Фото предложения продавца" loading="lazy"></a>`).join('')||'<div class="muted small">Фотографии временно недоступны</div>';
@@ -389,12 +386,7 @@ function imageExt(file){return ({'image/jpeg':'jpg','image/png':'png','image/web
 function validateImage(file,maxMb){if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Поддерживаются JPEG, PNG и WebP');if(typeof createImageBitmap==='function')maxMb=25;if(file.size>maxMb*1024*1024)throw Error(`Файл ${file.name} превышает ${maxMb} МБ`)}
 function previewPhotoCount(input){if(typeof chooseOfferPhotosV54==='function')chooseOfferPhotosV54(input);const el=$('photoPreview');if(el)el.textContent=`Выбрано фотографий: ${input.files.length} (максимум 5)`}
 /* 164.3.80 (п. 194): фото профиля — в закрытом хранилище. Ссылка живёт час, её выдают только тем, кому этот профиль можно видеть. */
-const avatarLinks=new Map();
-function avatarURL(path){
- const known=avatarLinks.get(path);if(known&&known.until>Date.now())return known.url;
- const url=db.storage.from('hochu-avatars').createSignedUrl(path,3600).then(({data,error})=>{if(error)throw error;return data.signedUrl});
- avatarLinks.set(path,{until:Date.now()+50*60e3,url});url.catch(()=>avatarLinks.delete(path));return url;
-}
+const avatarURL=path=>gimmiCore.photoLink('hochu-avatars',path);
 /* В разметке — значок с адресом фото; само фото подставляется, когда загрузится. */
 const avatarMark=(path,alt)=>`<div class="avatar"${path?` data-avatar-path="${esc(path)}" data-avatar-alt="${esc(alt)}"`:''}>${uiIcon('user')}</div>`;
 gimmiCore.dom.on(()=>document.querySelectorAll('[data-avatar-path]').forEach(async mark=>{
@@ -405,7 +397,7 @@ gimmiCore.dom.on(()=>document.querySelectorAll('[data-avatar-path]').forEach(asy
 async function loadOfferGallery(offerId){
  const hosts=[$('gallery-'+offerId),$('galleryMobile-'+offerId)].filter(Boolean),stamp=accountStampV29();if(!hosts.length)return;
  const images=offerImages.filter(x=>x.offer_id===offerId).slice(0,5);
- try{const parts=await Promise.all(images.map(async x=>{const {data,error}=await db.storage.from('hochu-offer-images').createSignedUrl(x.path,3600);return error?null:{url:data.signedUrl,path:x.path,preview:typeof coverUrlV58==='function'?await coverUrlV58('hochu-offer-images',x.path):null}}));
+ try{const parts=await Promise.all(images.map(async x=>{const url=await gimmiCore.photoLink('hochu-offer-images',x.path).catch(()=>null);return !url?null:{url,path:x.path,preview:typeof coverUrlV58==='function'?await coverUrlV58('hochu-offer-images',x.path):null}}));
  if(!accountCurrentV29(stamp))return;
  const html=parts.filter(Boolean).map(item=>`<a href="${esc(item.url)}" target="_blank" rel="noopener"><img loading="lazy" alt="Фото товара" data-original-src-v58="${esc(item.url)}" data-preview-path-v58="${esc(item.path)}" data-on-error="fallbackPreviewV58(this)" src="${esc(item.preview||item.url)}"></a>`).join('');
  for(const host of hosts)if(host.isConnected)host.innerHTML=html||`<div class="muted small">Не удалось загрузить фотографии</div><button class="btn ghost" data-on-click="loadOfferGallery('${offerId}')">Повторить загрузку фото</button>`;
