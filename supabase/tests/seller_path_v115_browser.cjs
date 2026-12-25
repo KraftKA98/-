@@ -44,9 +44,11 @@ const noisy = st => [...new Set(st.errors)].filter(e => !/42501/.test(e));
       check(`${tag}: покупатель опубликовал желание кнопками (одна запись в базе стенда)`, /^[0-9a-f-]{36}$/.test(wish) && count('public.requests', `buyer_id = ${q(buyer.id)}`) === 1, { wish, errors: noisy(A), text: await modalText(a) });
       await a.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, wish); await S.settle(a, 900);
       await press(a, M + ' [data-on-click*="shareWish"]');
-      await a.waitForFunction(d => d || window.__shared?.length, desktop).catch(() => {}); if (desktop) await a.waitForFunction(() => /скопирована/.test(document.getElementById('toast')?.innerText || '')).catch(() => {});
-      const link = desktop ? await a.evaluate(() => navigator.clipboard.readText()) : await a.evaluate(() => window.__shared[0]?.url || '');
-      check(`${tag}: «Поделиться» ${desktop ? 'копирует' : 'передаёт в системное меню'} ссылку open/?wish=<id> от текущего базового пути (своей страницы у нового желания ещё нет)`, link === `${ORIGIN}open/?wish=${wish}`, link);
+      /* Новый аудит, п. 509: сначала окно «Отправить желание» с готовым текстом; ссылка — в конце текста, с меткой share=1. */
+      await press(a, `dialog.wsend-v164 [data-share-go="${desktop ? 'copy' : 'send'}"]`);
+      await a.waitForFunction(d => d || window.__shared?.length, desktop).catch(() => {}); if (desktop) await a.waitForFunction(() => /скопированы/.test(document.getElementById('toast')?.innerText || '')).catch(() => {});
+      const sharedText = desktop ? await a.evaluate(() => navigator.clipboard.readText()) : await a.evaluate(() => window.__shared[0]?.text || ''), link = (sharedText.match(/https?:\/\/\S+$/) || [''])[0];
+      check(`${tag}: «Поделиться» ${desktop ? 'копирует' : 'передаёт в системное меню'} текст с названием и ссылкой open/?wish=<id> от текущего базового пути (своей страницы у нового желания ещё нет)`, link === `${ORIGIN}open/?wish=${wish}&share=1` && sharedText.includes(title), sharedText);
       check(`${tag}: в ссылке нет старого домена, адреса сервера и личных данных`, !/supabase|functions\/v1|hochu-share|github\.io|@|buyer/.test(link), link);
       await shot(a, pre + '-01-share');
 

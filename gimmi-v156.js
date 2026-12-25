@@ -72,7 +72,7 @@
       /* неверный адрес — без источника */
     }
     // Пришёл по приглашению покупателя (п. 256) — «invite», с таблички магазина (п. 258) — «point».
-    return { s: pick('utm_source') || (q.has('invite') ? 'invite' : q.has('point') ? 'point' : null), m: pick('utm_medium'), c: pick('utm_campaign'), r: ref };
+    return { s: pick('utm_source') || (q.has('invite') ? 'invite' : q.has('point') ? 'point' : q.has('share') ? 'share' : null), m: pick('utm_medium'), c: pick('utm_campaign'), r: ref };
   }
   /* source-end */
   S.firstVisit = firstVisit;
@@ -124,6 +124,13 @@
       /* повторим при следующем обновлении */
     }
   }
+  /* п. 509: метку share=1 читаем сразу и убираем из адреса — повторное открытие и пересылка адреса её не несут. */
+  const here = new URL(location.href),
+    byShare = here.searchParams.has('share');
+  if (byShare) {
+    here.searchParams.delete('share');
+    history.replaceState(history.state, '', here.pathname + here.search + here.hash);
+  }
   const later = fn =>
     setTimeout(() => {
       (window.requestIdleCallback || (f => f()))(() => {
@@ -135,6 +142,7 @@
     await countVisit();
     await countSession().catch(e => gimmiCore.report('session-count', 'gimmi-v156', e));
     step('open');
+    if (byShare) step('shared'); // новый аудит, п. 509: пришёл по ссылке из «Поделиться»
   });
 
   /* ---------- 164.3.76 (аудит, п. 272, вариант Б): шаги на сайте — только суммы за день ---------- */
@@ -187,6 +195,7 @@
   count('wish:asked', 'asked'); // и человек ответил хотя бы на один
   count('offer:sent', 'offer');
   count('seller:chosen', 'choose');
+  count('wish:shared', 'share'); // п. 509: отправил или скопировал текст желания
   gimmiCore.hooks.on(
     'view:entered',
     ({ key }) => {

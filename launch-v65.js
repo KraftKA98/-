@@ -62,18 +62,13 @@
   else openLinkedWish();
 })();
 
-async function shareWish(id) {
-  const wish = requests.find(item => item.id === id);
-  if (!wish || wish.is_hidden || wish.status !== 'open' || !requestIsCurrent(wish))
-    return toast('Ссылка доступна только для открытого желания');
-  const link = await window.publicWishLink(id);
-  try {
-    if (navigator.share) await navigator.share({ title: 'Желание в ГИММИ', url: link });
-    else if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(link);
-      toast('Ссылка скопирована');
-    } else gimmiCore.ask({ title: 'Ссылка на желание', value: link, readonly: true, ok: 'Закрыть', cancel: null });
-  } catch (error) {
-    if (error.name !== 'AbortError') toast('Не удалось поделиться ссылкой');
-  }
+/* Новый аудит, п. 509: окно «Отправить желание» с готовым текстом — в файле по требованию wish-share-v164.js. */
+function shareWish(id) {
+  return gimmiCore
+    .lazy('wish-share-v164.js', () => window.gimmiWishShare)
+    .then(m => m.open(id))
+    .catch(e => {
+      gimmiCore.report('wish-share', 'launch-v65', e);
+      toast('Не удалось поделиться ссылкой');
+    });
 }
