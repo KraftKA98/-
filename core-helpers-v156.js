@@ -17,6 +17,7 @@
    gimmiCore.wishAttrs(row)    — 164.3.71: марка, модель и срок покупки желания { brand, model, timing, timing_date }.
    gimmiCore.photoLink(bucket, path) — новый аудит, п. 602: временная ссылка на закрытое фото (Promise). Одна на файл:
                                  просьбы одного мига уходят одним запросом, ссылка помнится до выхода из аккаунта.
+   gimmiCore.photoLinks(bucket, paths) — то же списком; недоступное фото — null.
    gimmiCore.pdNote()          — 164: ссылка на Политику обработки ПДн в форме (новая вкладка, ввод не теряется).
    gimmiCore.drafts            — 164.3.53: черновики на устройстве; forgetAccount(id) стирает их тексты и фото.
    Имена верхнего уровня (esc, money, lazyScriptV138 и обработчики onclick) остаются: они ссылаются сюда. */
@@ -376,6 +377,7 @@
     url.catch(() => { if (photoLinks.get(key)?.url === url) photoLinks.delete(key); }); // не вышло — в следующий раз спросим снова
     return url;
   }
-  try { document.addEventListener('gimmi:account', () => photoLinks.clear()); } catch { /* ignore: вне браузера */ }
-  W.gimmiCore = Object.freeze({ photoLink, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  const linksOf = async (bucket, paths) => (await Promise.allSettled(paths.map(p => photoLink(bucket, p)))).map(x => x.value || null);
+  document.addEventListener?.('gimmi:account', () => photoLinks.clear());
+  W.gimmiCore = Object.freeze({ photoLink, photoLinks: linksOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

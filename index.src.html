@@ -349,7 +349,7 @@ function chatOfferSummary(o,r){
 async function loadChatOfferPhotos(id){
  const host=$('chatOfferPhotos');if(!host)return;
  const images=offerImages.filter(x=>x.offer_id===id).slice(0,5);
- const parts=await Promise.all(images.map(x=>gimmiCore.photoLink('hochu-offer-images',x.path).catch(()=>null)));
+ const parts=await gimmiCore.photoLinks('hochu-offer-images',images.map(x=>x.path));
  // Не записываем ответ в уже закрытое или переключённое окно чата.
  if($('chatOfferPhotos')!==host||$('chatMessages')?.dataset.offerId!==id)return;
  host.innerHTML=parts.filter(Boolean).map(url=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Открыть фотографию предложения"><img src="${esc(url)}" alt="Фото предложения продавца" loading="lazy"></a>`).join('')||'<div class="muted small">Фотографии временно недоступны</div>';
@@ -397,7 +397,8 @@ gimmiCore.dom.on(()=>document.querySelectorAll('[data-avatar-path]').forEach(asy
 async function loadOfferGallery(offerId){
  const hosts=[$('gallery-'+offerId),$('galleryMobile-'+offerId)].filter(Boolean),stamp=accountStampV29();if(!hosts.length)return;
  const images=offerImages.filter(x=>x.offer_id===offerId).slice(0,5);
- try{const parts=await Promise.all(images.map(async x=>{const url=await gimmiCore.photoLink('hochu-offer-images',x.path).catch(()=>null);return !url?null:{url,path:x.path,preview:typeof coverUrlV58==='function'?await coverUrlV58('hochu-offer-images',x.path):null}}));
+ try{const urls=await gimmiCore.photoLinks('hochu-offer-images',images.map(x=>x.path));
+ const parts=await Promise.all(images.map(async(x,i)=>{const url=urls[i];return !url?null:{url,path:x.path,preview:typeof coverUrlV58==='function'?await coverUrlV58('hochu-offer-images',x.path):null}}));
  if(!accountCurrentV29(stamp))return;
  const html=parts.filter(Boolean).map(item=>`<a href="${esc(item.url)}" target="_blank" rel="noopener"><img loading="lazy" alt="Фото товара" data-original-src-v58="${esc(item.url)}" data-preview-path-v58="${esc(item.path)}" data-on-error="fallbackPreviewV58(this)" src="${esc(item.preview||item.url)}"></a>`).join('');
  for(const host of hosts)if(host.isConnected)host.innerHTML=html||`<div class="muted small">Не удалось загрузить фотографии</div><button class="btn ghost" data-on-click="loadOfferGallery('${offerId}')">Повторить загрузку фото</button>`;

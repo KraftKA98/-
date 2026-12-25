@@ -81,22 +81,6 @@
   };
   const me = () => (typeof user !== 'undefined' && user ? user.id : null);
 
-  /* Отметки «Дешевле всех» и «Быстрее всех» — только когда есть с чем сравнить и победитель один. */
-  function marks(all) {
-    if (all.length < 2) return {};
-    const one = vals => {
-      const ok = vals.filter(([, v]) => v != null && Number.isFinite(v));
-      if (ok.length < 2) return null;
-      const min = Math.min(...ok.map(([, v]) => v));
-      const w = ok.filter(([, v]) => v === min);
-      return w.length === 1 ? w[0][0] : null;
-    };
-    return {
-      cheap: one(all.map(o => [o.id, totalOf(o) ?? Number(o.price)])),
-      fast: one(all.map(o => [o.id, daysOf(o)]))
-    };
-  }
-
   function lastLine(id) {
     const rows = room.msgs.get(id);
     const m = rows && rows[rows.length - 1];
@@ -105,7 +89,7 @@
   }
 
   function rowsMarkup(r, all) {
-    const mk = marks(all);
+    const mk = offerMarksV33(all);
     return h`<ul class="g-room-rows" aria-label="Предложения продавцов">${all.map((o, i) => {
       const off = unavailable(o);
       const tag = off ? 'Недоступно' : window.gimiOfferUpdatesV124?.mark(o.id) ? 'Обновлено' : mk.cheap === o.id ? 'Дешевле всех' : mk.fast === o.id ? 'Быстрее всех' : '';

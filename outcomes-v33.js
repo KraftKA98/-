@@ -13,23 +13,44 @@ function resetOutcomesV33() {
   priorStampV33 = null;
   document.querySelectorAll('[data-prior-v33]').forEach(n => n.remove());
 }
-function offerDaysV33(o) {
-  const v = offerTerms(o).handover_days;
-  return v == null ? null : Number(v);
-}
-function offerDaysTextV33(o) {
+/* Новый аудит, п. 467: срок словами («завтра», «3–5 дней», «неделя») — это дата, считая от дня отправки предложения.
+   Число дней продавца (handover_days) и «3 дня после оплаты» — длительность: она отсчитывается от сделки и не стареет. */
+function offerTermV33(o) {
   const t = offerTerms(o),
-    days = offerDaysV33(o),
-    handover = String(t.handover || '').trim();
-  const today = days === 0 || /^сегодня$/iu.test(handover);
-  const sent = new Date(o.updated_at || o.created_at || NaN),
-    now = new Date();
-  if (today && (!Number.isFinite(sent.getTime()) || sent.toDateString() !== now.toDateString()))
-    return 'Уточнить у продавца';
-  if (today) return /^сегодня$/iu.test(handover) || !handover ? 'Сегодня, по словам продавца' : 'Сегодня · ' + handover;
-  const lead = days == null ? '' : 'В течение ' + days + ' дн.';
-  return [...new Set([lead, handover].filter(Boolean))].join(' · ') || 'Уточнить у продавца';
+    words = String(t.handover || '').trim(),
+    days = t.handover_days == null ? null : Number(t.handover_days);
+  const near = words.match(
+      /^(?:сегодня|завтра|послезавтра)(?:\s*(?:[-–—/,]|или)\s*(завтра|послезавтра))?(?!\p{L})/iu
+    ),
+    span = words.match(
+      /^(?:(?:в течени[еи]|через|за|до)\s+)?(?:(\d+)\s*(?:[-–—]\s*(\d+)\s*)?)?(рабочи\p{L}+\s+)?(дн\p{L}+|день|недел\p{L}+)(?!\p{L})/iu
+    ),
+    week = /^недел/iu.test(span?.[4] || '');
+  const found = near || (span && (span[1] || week) ? span : null),
+    rest = found ? words.slice(found[0].length).replace(/^[\s,.;·—–-]+/u, '') : words;
+  let n = null;
+  if (near) n = { сегодня: 0, завтра: 1, послезавтра: 2 }[(near[1] || near[0]).toLowerCase()];
+  else if (found) n = Number(span[2] || span[1] || 1) * (week ? 7 : 1);
+  if (n != null && !near && span[3]) n += 2 * Math.ceil(n / 5); // рабочие дни: с выходными
+  if (days > 0) return { left: days, lead: `В течение ${days} дн.`, rest: found ? '' : words };
+  if (days == null && n == null) return { left: null, lead: '', rest: words };
+  if (days == null && !near && /^(?:после|со?|от|как)\s(?!\d)/iu.test(rest)) return { left: n, lead: '', rest: words };
+  /* Продавец переписал условия — слова отсчитываем от дня правки, а не первой отправки. */
+  const edit = window.gimiOfferUpdatesV124?.state(o.id),
+    now = new Date(),
+    end = new Date((edit && edit.was?.description !== edit.now?.description && edit.changed_at) || o.created_at || NaN);
+  end.setHours(0, 0, 0, 0);
+  end.setDate(end.getDate() + (days ?? n));
+  const left = Math.round((end - now.setHours(0, 0, 0, 0)) / 864e5);
+  if (!(left >= 0)) return { left: null, stale: true, lead: '', rest: '' };
+  if ((days ?? n) === 0) return { left, lead: rest ? 'Сегодня' : 'Сегодня, по словам продавца', rest };
+  return { left, lead: 'До ' + end.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }), rest };
 }
+const offerDaysV33 = o => offerTermV33(o).left; // дней до получения или null: срок неизвестен либо прошёл
+const offerDaysTextV33 = o => {
+  const { lead, rest } = offerTermV33(o);
+  return [lead, rest].filter(Boolean).join(' · ') || 'Уточнить у продавца';
+};
 function offerTotalV33(o) {
   const r = requests.find(r => r.id === o.request_id);
   if (!r) return null;
@@ -38,6 +59,19 @@ function offerTotalV33(o) {
 }
 function offerSortValueV33(o, sort) {
   return (sort === 'days' ? offerDaysV33(o) : offerTotalV33(o)) ?? Infinity;
+}
+/* «Дешевле всех» и «Быстрее всех»: победитель один, сравнить есть с чем; срок — только если он известен у большинства. */
+function offerMarksV33(all) {
+  const one = (value, least) => {
+    const known = all.map(o => [o.id, value(o)]).filter(([, v]) => v != null && Number.isFinite(v)),
+      min = Math.min(...known.map(([, v]) => v)),
+      top = known.filter(([, v]) => v === min);
+    return known.length >= least && top.length === 1 ? top[0][0] : null;
+  };
+  return {
+    cheap: one(o => offerTotalV33(o) ?? Number(o.price), 2),
+    fast: one(offerDaysV33, Math.max(2, Math.floor(all.length / 2) + 1))
+  };
 }
 function offerBadgesV33(o) {
   const rows = offers.filter(x => x.request_id === o.request_id),
