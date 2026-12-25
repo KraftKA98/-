@@ -38,7 +38,8 @@
     "market_v156_test.mjs",
     "card_module_v164_test.mjs",
     "own_hosting_v164_test.mjs",
-    "wish_pages_v164_test.mjs"
+    "wish_pages_v164_test.mjs",
+    "crm_exchange_v164_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -139,7 +140,8 @@
     "numbers_v115_test.mjs",
     "backup_restore_v164_test.mjs",
     "deal_rules_v164_test.mjs",
-    "wish_text_v164_test.mjs"
+    "wish_text_v164_test.mjs",
+    "crm_queue_v164_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -249,7 +251,8 @@
     "meet_v101_stubs.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
     "same_v108_stubs.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
     "shops_v148_stubs.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
-    "roles_v116_lib.mjs": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)"
+    "roles_v116_lib.mjs": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
+    "crm_fake_v164.mjs": "поддельные МойСклад, amoCRM и Битрикс24 для crm_exchange_v164_test.mjs и crm_queue_v164_test.mjs"
   },
   "manual": {
     "alice_v146_live.cjs": "ручной запуск: не проверялся в CL2 или требует особой среды",

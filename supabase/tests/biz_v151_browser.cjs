@@ -20,10 +20,12 @@ let expect400 = false;
 KNOWN.push({ test: e => expect400 && /^HTTP 400 .*gimmi-integrations-v151/.test(e) });
 
 /* ---------- Макет API МойСклад (формат ответов JSON API 1.2) ---------- */
+let mockDown = 0; // новый аудит, п. 540: код ответа «сервис временно лежит» (0 — работает)
 const mock = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x'), p = url.pathname.replace(/^\/api\/remap\/1\.2/, ''), send = (s, o) => { res.writeHead(s, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   let body = ''; req.on('data', c => { body += c; });
   req.on('end', () => {
+    if (mockDown) return send(mockDown, { errors: [{ error: 'Сервис временно недоступен' }] });
     if (req.headers.authorization !== 'Bearer ' + TOKEN) return send(401, { errors: [{ error: 'Ошибка аутентификации', code: 1056 }] });
     if (p === '/entity/organization') return send(200, { meta: { size: 1 }, rows: [{ meta: { href: 'https://api.moysklad.ru/api/remap/1.2/entity/organization/org-1', type: 'organization' }, id: 'org-1', name: 'ИП Тест' }] });
     if (p === '/entity/counterparty' && req.method === 'GET') return send(200, { meta: { size: 0 }, rows: [] });
@@ -234,6 +236,17 @@ const openIntegrations = async page => {
     check('чужой продавец подсказку не получает', JSON.parse(S.runAs(other, `select public.gimmi_biz_stock_hint_v151(${q(wish)})`)).items.length === 0);
     // Пауза и удаление токена.
     await openIntegrations(page);
+    // Новый аудит, п. 540: сервис временно лежит — «Проверить» не переводит подключение в «Ошибку».
+    mockDown = 503;
+    await page.locator(M + ' [data-biz-act-v151=check][data-p=moysklad]').click();
+    await until('сообщение о недоступности', async () => /Сервис сейчас не отвечает/.test(await toastText(page)));
+    check('«Проверить» при лежащем сервисе: «Сервис сейчас не отвечает», подключение остаётся «Подключено»', (await chipOf(page, 'moysklad')) === 'Подключено' && one(`select status || '|' || last_error from gimmi_v151_biz.integrations where seller_id = ${q(seller.id)}`) === 'ok|' && !(await page.locator(M + ' [data-biz-card-v151=moysklad] .biz-error-v151').count()), await toastText(page));
+    check('продавцу при временном сбое уведомление не приходит', one(`select count(*) from public.notifications where recipient_id = ${q(seller.id)} and title like 'Обмен с %'`) === '0');
+    mockDown = 0;
+    await page.waitForFunction(() => !document.querySelector('#modal [data-biz-act-v151=check]:disabled'));
+    await page.locator(M + ' [data-biz-act-v151=check][data-p=moysklad]').click();
+    await until('проверка прошла', async () => /Подключение работает/.test(await toastText(page)));
+    check('сервис ответил — «Подключение работает»', (await chipOf(page, 'moysklad')) === 'Подключено');
     await page.locator(M + ' [data-biz-act-v151=pause][data-p=moysklad]').click();
     await until('пауза', async () => (await chipOf(page, 'moysklad')) === 'Пауза');
     await page.locator(M + ' [data-biz-act-v151=resume][data-p=moysklad]').click();

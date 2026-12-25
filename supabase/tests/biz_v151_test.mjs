@@ -297,7 +297,7 @@ const PAY = { kind: 'offer', ref_id: 'dddddddd-0000-4000-8000-000000000001', tit
       case 'due': return { outbox: [...db.outbox.keys()].filter(k => db.outbox.get(k).state === 'pending'), imports: [] };
       case 'outbox_take': { const o = db.outbox.get(d.outbox); o.attempt++; const i = db.integ.get(o.integ); return { ok: true, id: i.id, user: i.user, provider: i.provider, config: i.config, attempt: o.attempt, payload: o.payload }; }
       case 'outbox_done': db.outbox.get(d.outbox).state = 'done'; db.outbox.get(d.outbox).ext = d.ext_id; db.events.push(d.message); return { ok: true };
-      case 'outbox_fail': db.outbox.get(d.outbox).state = d.retry ? 'pending' : 'failed'; db.outbox.get(d.outbox).fail = d; db.events.push(d.message); return { ok: true };
+      case 'outbox_fail': db.outbox.get(d.outbox).state = d.retry ? 'pending' : 'failed'; if (d.hold) db.outbox.get(d.outbox).attempt--; db.outbox.get(d.outbox).fail = d; db.events.push(d.message); return { ok: true };
       case 'tick_auth': return { ok: d.token === 't'.repeat(48) };
       case 'onec_auth': return d.login === 'g1' && d.password === 'pw' ? { ok: true, id: 'i-onec', config: { import: true, orders: true }, session: 'f'.repeat(48) } : d.session === 'f'.repeat(48) ? { ok: true, id: 'i-onec', config: { import: true, orders: true } } : { ok: false };
       case 'onec_file': db.files.set(d.filename, (db.files.get(d.filename) || '') + Buffer.from(d.b64, 'base64').toString('latin1')); return { ok: true };
@@ -337,7 +337,9 @@ const PAY = { kind: 'offer', ref_id: 'dddddddd-0000-4000-8000-000000000001', tit
   ok('фон: чужой токен вызова — 404', tickBad.status === 404);
   const tick = await (await service.handle(new Request('https://fn.example/x', { method: 'POST', headers: { 'x-gimmi-tick': 't'.repeat(48) }, body: '{}' }))).json();
   ok('фон: МойСклад — заказ создан; Битрикс24 перегружен — запись остаётся в очереди на повтор', tick.sent === 1 && db.outbox.get(2).state === 'done' && db.outbox.get(1).state === 'pending' && db.outbox.get(1).fail.retry === true);
-  ok('фон: отозванный токен amoCRM — без повторов, подключение помечено ошибкой', db.outbox.get(3).state === 'failed' && db.integ.get('i-amo-bad').status === 'error');
+  // Новый аудит, п. 540: запись, на которой сервис не принял токен, не теряется — ждёт в очереди починки подключения.
+  ok('фон: отозванный токен amoCRM — подключение помечено ошибкой, запись ждёт в очереди и попытку не тратит', db.outbox.get(3).state === 'pending' && db.outbox.get(3).fail.hold === true && db.outbox.get(3).attempt === 0 && db.integ.get('i-amo-bad').status === 'error');
+  db.outbox.get(3).state = 'held'; // настоящая база не отдаёт очередь подключения в «Ошибке» (проверяет crm_queue_v164_test.mjs)
   ok('фон: в журнале нет токенов', !db.events.join('\n').match(/k3yW3bh00kCode1|ms-token-0123|revoked-token/), db.events.join(' | '));
   state.b24Limit = 0;
   const tick2 = await (await service.handle(new Request('https://fn.example/x', { method: 'POST', headers: { 'x-gimmi-tick': 't'.repeat(48) }, body: '{}' }))).json();

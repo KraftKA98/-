@@ -793,7 +793,8 @@
       .join('');
     return `<section class="c156-card" data-c157-ops><h3>Резервные копии</h3>
       <p${stale ? ' class="notice small" role="alert"' : ''}>${d.last_db ? `Последняя копия базы: <b>${when(d.last_db.made_at)}</b> (${E(mb(d.last_db))}, ${dbAge} дн. назад)` : 'Копий базы ещё нет'}${stale ? ' — копия старше 8 дней или её нет: проверь секреты SUPABASE_DB_URL и BACKUP_PASSPHRASE и запуск «Backup weekly v156».' : '. Следующая — в воскресенье.'}</p>
-      <p class="c156-note">Файлы: ${d.last_storage ? `${when(d.last_storage.made_at)}, ${E(mb(d.last_storage))}${d.last_storage.note ? ', ' + E(d.last_storage.note) : ''}` : 'копии нет (нужны секреты SUPABASE_S3_KEY_ID и SUPABASE_S3_SECRET)'}. Пробное восстановление: ${rc ? `${when(rc.made_at)} — ${rc.ok ? 'совпало с рабочей базой' : 'НЕ совпало'}${rc.note ? ' (' + E(rc.note) + ')' : ''}` : 'ещё не проводилось'}.</p></section>
+      <p class="c156-note">Файлы: ${d.last_storage ? `${when(d.last_storage.made_at)}, ${E(mb(d.last_storage))}${d.last_storage.note ? ', ' + E(d.last_storage.note) : ''}` : 'копии нет (нужны секреты SUPABASE_S3_KEY_ID и SUPABASE_S3_SECRET)'}.
+        Пробное восстановление: ${rc ? `${when(rc.made_at)} — ${rc.ok ? 'совпало с рабочей базой' : 'НЕ совпало'}${rc.note ? ' (' + E(rc.note) + ')' : ''}` : 'ещё не проводилось'}.</p></section>
       <section class="c156-card"><h3>Сроки хранения</h3><p class="c156-note">Каждый день считается, сколько записей старше срока. Удаление включает владелец после согласования сроков с юристом; пока правило выключено, ничего не удаляется.</p>
       ${rules ? `<div class="c156-wrap"><table><thead><tr><th>Данные</th><th>Срок</th><th>Старше срока</th><th>Состояние</th><th></th></tr></thead><tbody>${rules}</tbody></table></div>` : ''}</section>`;
   }
