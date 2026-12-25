@@ -15,6 +15,7 @@
                                  true/false. cancel:null — без кнопки отмены (окно «Скопируй ссылку»). В вопросе без поля курсор
                                  стоит на «Отмена»: случайный Enter ничего не подтверждает. danger — кнопка согласия красная.
    gimmiCore.wishAttrs(row)    — 164.3.71: марка, модель и срок покупки желания { brand, model, timing, timing_date }.
+   gimmiCore.dealOf(id, offer) — новый аудит, п. 450: сделка желания (действующая; отменённая — пока желание не открыто снова).
    gimmiCore.pdNote()          — 164: ссылка на Политику обработки ПДн в форме (новая вкладка, ввод не теряется).
    gimmiCore.drafts            — 164.3.53: черновики на устройстве; forgetAccount(id) стирает их тексты и фото.
    Имена верхнего уровня (esc, money, lazyScriptV138 и обработчики onclick) остаются: они ссылаются сюда. */
@@ -343,5 +344,13 @@
     const when = /^Срок покупки: (Сегодня|На этой неделе|Не спешу)(?:\r?\nДата выбора срока: (\d{4}-\d\d-\d\d))?(?:\r?\n|$)/.exec(text) || [];
     return { brand: line('Бренд / марка'), model: line('Модель'), timing: when[1] || '', timing_date: when[2] || '' };
   }
-  W.gimmiCore = Object.freeze({ wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  /* Новый аудит, п. 450: сделка желания. Занимает желание действующая (идёт или завершена); отменённую показываем, только пока
+     желание не открыто снова. offerId — для строки одного предложения: у сорванной сделки её предложение своё место помнит. */
+  function dealOf(requestId, offerId) {
+    const all = typeof deals === 'undefined' ? [] : deals.filter(d => d.request_id === requestId), live = all.find(d => d.status !== 'cancelled');
+    if (live || !all.length) return live;
+    const own = offerId && all.find(d => d.offer_id === offerId), r = requests.find(x => x.id === requestId);
+    return own || (r && (r.status === 'open' || r.expired_at) ? undefined : all[0]);
+  }
+  W.gimmiCore = Object.freeze({ dealOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

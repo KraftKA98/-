@@ -29,9 +29,9 @@
   /* 164.3.3 (п. 075): «Новое предложение» по желанию, где продавец уже выбран или желание закрыто, — не задача:
      в список не попадает и помечается прочитанным. */
   const staleOffer = n => {
-    if (!n.request_id || !/^Новое предложение/.test(n.title || '')) return false;
+    if (!n.request_id || !/^(Новое предложение|Покупатель снова выбирает)/.test(n.title || '')) return false;
     const r = requests.find(x => x.id === n.request_id);
-    return deals.some(d => d.request_id === n.request_id) || (!!r && r.status !== 'open');
+    return !!gimmiCore.dealOf(n.request_id) || (!!r && r.status !== 'open');
   };
   function readStale(ids) {
     const at = new Date().toISOString();

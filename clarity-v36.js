@@ -121,6 +121,7 @@ function dealMarkupV36(s) {
   if (s.is_buyer && s.stage === 'completed')
     main +=
       '<button type="button" class="btn ghost block" data-action="share-bought-v164">Рассказать, как получилось купить</button>';
+  main = window.gimmiDealRules?.next(s, main) || main; // новый аудит, пп. 450–477: отмена, спор, закрытое общение
   return `<h3>${esc(s.title || 'Сделка')}</h3><div data-growth-deal-extras></div><span class="chip ${s.stage === 'cancelled' ? '' : 'green'}">${esc(dealStageLabels[s.stage] || s.stage)}</span>${s.stage === 'selected' ? `<p class="small">Покупатель ${s.buyer_agreed ? '✓ согласовал' : 'ещё не подтвердил'} условия · продавец ${s.seller_agreed ? '✓ согласовал' : 'ещё не подтвердил'}.</p>` : ''}${s.cancel_reason ? `<p class="notice qa-text">Причина отмены: ${esc(s.cancel_reason)}</p>` : ''}<section class="deal-next-v36"><b>Следующий шаг</b>${main}</section><details class="deal-more-v36"><summary>Все действия и подробности</summary><div class="workspace-actions">${actions.map(([step, label], i) => `<button class="btn ghost block" data-secondary-step-v36 ${i === 0 ? 'hidden' : ''} data-on-click="updateDealFlow('${s.deal_id}','${step}',${Number(s.revision)},this)">${label}</button>`).join('')}<button class="btn ghost" data-on-click="openDealScheduleV32('${s.deal_id}')">${uiIcon('calendar')}Дата передачи или выполнения</button><button class="btn ghost" data-on-click="openDealProtection('${s.deal_id}')">Спор по сделке · доказательства и претензия</button>${!s.is_buyer && s.stage === 'completed' ? `<button class="btn ghost" data-on-click="openBuyerReview('${s.deal_id}')">Оставить отзыв покупателю</button>` : ''}<button class="btn ghost block" data-on-click="openChat('${s.offer_id}')">Переписка по сделке</button><button class="btn ghost block" data-on-click="openDealFlow('${s.deal_id}')">Обновить этап</button>${!['completed', 'cancelled'].includes(s.stage) ? `<button class="btn warn block" data-on-click="openDealCancellation('${s.deal_id}',${Number(s.revision)})">Отменить сделку с причиной</button>` : ''}</div></details>${review ? `<p>Твой отзыв: ${'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 1)))}</p>` : ''}<details class="deal-history-v36"><summary>История сделки</summary><ol class="deal-timeline">${(s.events || []).map(e => `<li><b>${esc(dealStageLabels[e.stage] || e.stage)}</b><p class="small muted">${e.actor === 'buyer' ? 'Покупатель' : 'Продавец'} · ${esc(new Date(e.created_at).toLocaleString('ru-RU'))}</p>${e.note ? `<p class="qa-text">${esc(e.note)}</p>` : ''}</li>`).join('') || '<li>Сделка создана до включения истории этапов.</li>'}</ol></details>`;
 }
 async function refreshDealNextV36(s, host) {
@@ -162,7 +163,8 @@ function noticeNeedsReplyV36(n) {
         'Новое сообщение',
         'Новое предложение',
         'Новое предложение по твоему желанию',
-        'Срок сделки · предложена дата'
+        'Срок сделки · предложена дата',
+        'Покупатель снова выбирает'
       ].includes(n.title))
   );
 }

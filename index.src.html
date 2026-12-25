@@ -289,7 +289,7 @@ async function createRequest(e){return submitRequestEditor(e)}
 function showRequest(id){
  const r=requests.find(x=>x.id===id);if(!r){const missing=openMissingWishV138(id);gimmiCore.hooks.run('request:shown',{id,request:null});return missing}enterViewV50('request:'+id,()=>showRequest(id));
  if(typeof recordSellerViewV33==='function')recordSellerViewV33(r);setTimeout(()=>loadWishToolsV33(id),0);
- const mine=r.buyer_id===user?.id,star=favorites.has(id),deal=deals.find(d=>d.request_id===id);
+ const mine=r.buyer_id===user?.id,star=favorites.has(id),deal=gimmiCore.dealOf(id);
  const status=deal?(deal.status==='completed'?'Сделка завершена':deal.status==='cancelled'?'Сделка отменена':'Продавец выбран'):(requestLifetimeExpired(r)?'Срок актуальности истёк':r.status==='open'?'Активна':'Закрыта');
  const dealButton=mine&&deal?`<button class="btn ghost" data-on-click="showDeal('${deal.id}')">🤝 ${deal.status==='completed'?'Детали сделки':'Управление сделкой'}</button>`:'';
  modal({title:esc(r.title),body:`${nextMarkupV58(r)}${workspace.passport(r)}<p class="muted small">${esc(r.category)} · <i class="ic-pin-v65" aria-hidden="true"></i>${esc(r.city)} · ${status}</p><div class="request-price-v49"><div class="price">${money(r.budget)}</div>${requestFavoriteIconsV49(r)}</div>${requestPhotosMarkup(r)}${buyerIdentityMarkupV50(r)}${requestLifetimePanel(r)}${reviveV149(r)}${auctionPanelMarkup(r)}${requestDetailsMarkupV51(r)}${wishActivityMarkupV32(r)}${mine?wishToolsMarkupV33(r):''}${mine&&!deal?'<button class="btn block wish-next-v51" data-on-click="scrollToOffersV51()">Смотреть предложения продавцов</button>':''}${requestActionIconsV49(r,deal)}${mine?`<button class="purchase-settings-v50" data-on-click="openBuyerQualification('${r.id}')"><span class="purchase-settings-icon-v50" aria-hidden="true">${uiIcon('calendar','only')}</span><span><strong>Срок покупки и согласия</strong><small>Дата покупки и разрешения для подбора</small></span><span aria-hidden="true">›</span></button>`:''}<div id="sponsoredRequestOffer"></div><section class="wish-offers-v132" aria-label="Предложения продавцов"><h2>Предложения продавцов</h2><div id="requestOffers">Загрузка…</div></section>${requestQuestionsMarkup(r.id)}${!mine?`<footer class="request-report-footer-v5101"><button type="button" class="btn warn block" data-on-click="openReport('request','${r.id}')">${uiIcon('flag')}Пожаловаться</button></footer>`:''}`});loadBuyerIdentityV50(r.buyer_id,$('modal').querySelector('[data-buyer-identity-v50]'));loadRequestOffers(id);loadAuctionPanel(id);loadRequestQuestions(id);queueRequestPhotos();scheduleWishActivityV32();if(user)socialRpc('seen',{id}).catch(()=>{});loadSponsoredOffer(id,$('sponsoredRequestOffer'))
@@ -337,7 +337,7 @@ async function loadInbox(){if(user&&!refreshV164.recent())await refreshAll();els
 
 // v17.3: статус берётся из выбранной сделки, а не из несуществующего поля offers.status.
 function chatOfferStatus(o){
- const deal=deals.find(d=>d.request_id===o.request_id);
+ const deal=gimmiCore.dealOf(o.request_id,o.id);
  if(!deal)return '⏳ Предложение отправлено';
  if(deal.offer_id===o.id)return deal.status==='completed'?'✅ Сделка завершена':deal.status==='cancelled'?'Сделка отменена':'🤝 Предложение выбрано';
  return 'ℹ️ По желанию выбран другой вариант';
@@ -358,7 +358,7 @@ async function loadChatOfferPhotos(id){
  host.innerHTML=parts.filter(Boolean).map(url=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Открыть фотографию предложения"><img src="${esc(url)}" alt="Фото предложения продавца" loading="lazy"></a>`).join('')||'<div class="muted small">Фотографии временно недоступны</div>';
 }
 function chatDealActions(o,r){
- const d=deals.find(x=>x.request_id===o.request_id);
+ const d=gimmiCore.dealOf(o.request_id,o.id);
  const buyer=r?.buyer_id===user?.id;
  const review=d?reviews.find(x=>x.deal_id===d.id):null;
  let actions='';
@@ -708,7 +708,7 @@ function myOfferForRequest(requestId){
 function sellerOfferMarkup(r){
  const existing=myOfferForRequest(r.id);
  if(existing){
-  const deal=deals.find(d=>d.request_id===r.id);
+  const deal=gimmiCore.dealOf(r.id,existing.id);
   const selected=deal?.offer_id===existing.id;
   const status=selected?(deal.status==='completed'?'Сделка завершена':deal.status==='cancelled'?'Сделка отменена':'Тебя выбрали продавцом'):
     deal?'Покупатель выбрал другое предложение':'Ожидает решения покупателя';

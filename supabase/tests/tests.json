@@ -154,7 +154,8 @@
     "deal_rules_v164_test.mjs",
     "wish_text_v164_test.mjs",
     "crm_queue_v164_test.mjs",
-    "access_rules_v164_test.mjs"
+    "access_rules_v164_test.mjs",
+    "deal_again_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -253,7 +254,8 @@
     "speech_model_v164_browser.cjs",
     "assistants_v164_browser.cjs",
     "case_close_browser.cjs",
-    "files_clean_browser.cjs"
+    "files_clean_browser.cjs",
+    "deal_rules_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
@@ -268,6 +270,7 @@
     "meet_v101_stubs.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
     "same_v108_stubs.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
     "shops_v148_stubs.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
+    "deal_lib.mjs": "библиотека для тестов сделки (deal_*_test.mjs)",
     "roles_v116_lib.mjs": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
     "crm_fake_v164.mjs": "поддельные МойСклад, amoCRM и Битрикс24 для crm_exchange_v164_test.mjs и crm_queue_v164_test.mjs"
   },

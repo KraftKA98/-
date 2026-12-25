@@ -106,7 +106,7 @@
 
   /* ---------- Желание, предложение, совместная покупка ---------- */
   const requestOf = id => list('requests').find(r => r.id === id) || null;
-  const localDeal = requestId => list('deals').find(d => d.request_id === requestId) || null;
+  const localDeal = (requestId, offerId) => safe(() => gimmiCore.dealOf(requestId, offerId)) || null;
   const expired = r => safe(() => requestLifetimeExpired(r), false);
   const period = (from, to) => (from ? safe(() => window.gimiAvailabilityV119.period(from, to || from), '') : '');
   function dealContext(local, request) {
@@ -127,7 +127,7 @@
     const uid = me(); request = request || requestOf(o.request_id);
     const seller = !!uid && o.seller_id === uid, buyer = !!uid && !!request && request.buyer_id === uid;
     if (!seller && !buyer) return null;
-    const local = localDeal(o.request_id);
+    const local = localDeal(o.request_id, o.id);
     if (local) return local.offer_id === o.id ? dealStateFor(local, request) : make('offer_other', 'Выбрано другое предложение', 'none', seller ? 'Покупатель выбрал другого продавца.' : '', null, 'stop');
     if (request && (request.status !== 'open' || request.is_hidden)) return make('wish_closed', 'Желание закрыто', 'none', '', null, 'stop');
     const chat = { kind: 'chat', id: o.id, label: 'Открыть переписку' }, card = { kind: 'wish', id: o.request_id, label: 'Открыть предложение' };

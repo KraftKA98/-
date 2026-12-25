@@ -31,7 +31,11 @@ async function openDealFlow(id) {
   });
   const host = $('dealFlowPanel');
   try {
-    const data = await workspaceRpc('deal_get', { deal_id: id });
+    /* Новый аудит, пп. 450–477: правила сделки (отмена, спор, закрытое общение) — файл по требованию, вместе с данными. */
+    const [data] = await Promise.all([
+      workspaceRpc('deal_get', { deal_id: id }),
+      gimmiCore.lazy('deal-rules-v164.js', () => window.gimmiDealRules).catch(e => gimmiCore.report('deal_rules', 'deal-flow', e))
+    ]);
     if (user?.id !== actor || !host.isConnected) return;
     host.className = '';
     host.innerHTML = dealFlowMarkup(data);

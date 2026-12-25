@@ -464,7 +464,7 @@
     if (!requireAuth()) return;
     const [o, r] = listRow(id);
     if (!o || r?.buyer_id !== me()) return say('Выбор доступен покупателю');
-    if (list('deals').some(d => d.request_id === r.id)) return say('Продавец уже выбран');
+    if (gimmiCore.dealOf(r.id)) return say('Продавец уже выбран');
     const ctx = (sel = {
       id,
       chat: !!chat,
