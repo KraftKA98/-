@@ -186,6 +186,7 @@ console.log('10. Хранение номеров отправки (gimmi_once.se
   admin(`insert into gimmi_once.sent (user_id, key, kind, result) values (${q(T)}, gen_random_uuid(), 'social:x', '1')`);
   admin(`delete from auth.users where id = ${q(T)}`);
   check('с аккаунтом номера удаляются; пробелов в правилах удаления нет', num(`select count(*) from gimmi_once.sent where user_id = ${q(T)}`) === 0 && admin('select count(*) from gimmi_core.deletion_gaps()') === '0');
+  check('в «Скачать мои данные» номера отправки не идут (в ответах бывают чужие номера)', admin("select count(*) from gimi_v144_private.other_columns() where s = 'gimmi_once'") === '0');
 }
 
 console.log(`\nИтог: ${passed} из ${passed + failed}` + (failed ? ' · не прошли: ' + fails.join('; ') : ''));
