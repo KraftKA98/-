@@ -8,19 +8,37 @@ const requestSelectV164=()=>user?requestFieldsV138:requestFieldsV138.replace('bu
 const guestRowsV164=rows=>(rows||[]).map(r=>r&&r.buyer_id==null?{...r,buyer_id:''}:r);
 let initialV138=null;
 const pagesV138=new Map();
-function resetPagesV138(){
-  for(const page of pagesV138.values())cancelPageV138(page);
-  pagesV138.clear();
+/* Новый аудит, п. 523: обновление у того же человека (keep) ленту не сбрасывает. Отфильтрованная страница остаётся на экране и
+   перечитывается на месте, сведения о торгах держатся до новых. Полный сброс — при смене аккаунта и при чтении из сохранённой копии. */
+function resetPagesV138(keep){
+  for(const [source,page] of pagesV138)if(!keep||page.base){cancelPageV138(page);pagesV138.delete(source)}
   for(const preview of previewsV138.values())cancelPageV138(preview);
   previewsV138.clear();
   initialV138=null;
   auctionFeedSequence++;
   auctionFeedLoading=false;
   auctionFeedError='';
-  auctionFeedSummaries.clear();
   auctionFeedSeen.clear();
+  if(keep)return;
+  auctionFeedSummaries.clear();
   auctionFeedLatest.clear();
+  feedV164.set([]);
 }
+/* п. 523: новые чужие желания не вставляются под палец. Пока человек листает ленту, они ждут за кнопкой «+3 новых» над лентой;
+   нажатие поднимает к началу ленты и показывает их. */
+const feedV164={
+  held:[],show:false,
+  host:()=>$(mode==='catalog'?'catalogRequests':'homeRequests'),
+  set(rows){
+    this.held=rows;
+    let b=$('feedNewV164');
+    if(!rows.length)return void b?.remove();
+    if(!b){b=document.createElement('button');b.id='feedNewV164';b.type='button';b.className='btn feed-new-v164';b.dataset.action='feed-new'}
+    this.host().before(b);
+    b.textContent='+'+countWordV37(rows.length,'новое','новых','новых');
+  }
+};
+gimmiCore.actions.on('feed-new',()=>{feedV164.show=true;feedV164.set([]);feedV164.host().scrollIntoView();void refreshAll()});
 function cancelPageV138(page){
   clearTimeout(page.timer);
   page.controller?.abort();
@@ -47,11 +65,17 @@ async function firstRequestsV138(valid){
   // ГИММИ 156 (AUD-015): без сети — последняя сохранённая лента этого же аккаунта с пометкой «нет сети».
   // CL2-PERF-08: сохранённая копия показывается и при плохой связи — ошибка сети или нет ответа за 5 с, а не только без сети.
   const offlineCopy=force=>(force||navigator.onLine===false)&&typeof homeBootV156!=='undefined'?homeBootV156.offline?.(user?.id||null):null;
+  /* Новый аудит, п. 523: тот же человек обновляет ленту — читаем столько карточек, сколько у него было загружено (не больше 120),
+     а если он листает общую ленту, ещё 20 про запас: новые желания подождут за кнопкой и не сдвинут то, что на экране. */
+  const keep=refreshV164.own()&&!!initialV138,feed=mode==='home'||mode==='catalog'?pagesV138.get(mode):null;
+  const under=keep&&!feedV164.show&&(mode==='home'||mode==='catalog')&&(!feed||feed.base)&&feedV164.host().getBoundingClientRect().top<0;
+  feedV164.show=false;
+  const loaded=keep?Math.min(120,Math.max(40,initialV138.ids.length,...[...pagesV138.values()].filter(p=>p.base).map(p=>p.ids.length))):40;
   let data,count,saved=offlineCopy(false),slow=false;
   if(!saved)try{
     const query=pageQueryV138(db.from('requests').select(requestSelectV164(),{count:'estimated'})
       .eq('status','open').eq('is_hidden',false).is('expired_at',null).or('expires_at.is.null,expires_at.gt.now')
-      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40));
+      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(loaded+(under?20:0)));
     const copy=offlineCopy(true);
     const result=copy?await Promise.race([query,new Promise(done=>setTimeout(()=>done(null),5000))]):await query;
     if(result){({data,count}=result);data=guestRowsV164(data)}
@@ -71,11 +95,25 @@ async function firstRequestsV138(valid){
   }
   retryFeedV157.step=0;
   if(!valid())return null;
-  resetPagesV138();
-  initialV138={ids:(data||[]).map(r=>r.id),total:count??data?.length??0};
+  let rows=data||[],extra=[],total=count??rows.length;
+  if(keep){
+    /* новые сверху: строки до первой знакомой, кроме своих (своё новое желание человек должен увидеть сразу) */
+    const known=new Set(requests.map(r=>r.id)),first=rows.findIndex(r=>known.has(r.id));
+    const fresh=under&&first>0?rows.slice(0,first).filter(r=>r.buyer_id!==user?.id):[];
+    feedV164.set(fresh);total-=fresh.length;
+    rows=rows.filter(r=>!fresh.includes(r)).slice(0,loaded);
+    /* желания отфильтрованной страницы остаются известными, пока она перечитывается */
+    const need=new Set([...pagesV138.values()].filter(p=>!p.base).flatMap(p=>p.ids)),have=new Set(rows.map(r=>r.id));
+    extra=requests.filter(r=>need.has(r.id)&&!have.has(r.id));
+  }
+  resetPagesV138(keep);
+  initialV138={ids:rows.map(r=>r.id),total};
   offlineFeedV156(false);
-  if(typeof homeBootV156!=='undefined')homeBootV156.keep?.(user?.id||null,data||[],initialV138.total);
-  return data||[];
+  if(typeof homeBootV156!=='undefined')homeBootV156.keep?.(user?.id||null,rows.slice(0,40),initialV138.total);
+  /* оставшиеся страницы перечитываются с начала и до прежней длины — после того как лента заменит список желаний */
+  const rest=[...pagesV138.values()];
+  if(keep)setTimeout(()=>{for(const page of rest)if(pagesV138.get(page.source)===page&&!page.fetching&&page.ids.length){page.want=Math.min(120,page.ids.length);void fetchNextV138(page,true)}},0);
+  return [...rows,...extra];
 }
 /* Пометка над лентой, когда она показана из сохранённой копии; при появлении сети лента обновляется сама. */
 /* CL2-PERF-08: при плохой связи — повторы с растущей паузой 2, 4, 8, 16, 30, 60 с; пока вкладка скрыта, не повторяем. */
@@ -230,7 +268,7 @@ function remoteResultsV138(source){
   const base=!product && !filter.terms.length&&!filter.aliases.length&&!filter.categories.length&&!filter.city&&!filter.min&&!filter.max
     &&(!filter.sort||filter.sort==='new')&&!filter.smart.length&&filter.band==null&&!filter.counts
     &&!filter.auction&&!filter.hidden.length&&!filter.blocked.length;
-  page={source,key,filter,f,product,ids:base?[...initialV138.ids]:[],total:base?initialV138.total:null,
+  page={source,key,filter,f,product,base,ids:base?[...initialV138.ids]:[],total:base?initialV138.total:null,
     offset:base?initialV138.ids.length:0,stamp:accountStampV29(),busy:!base,failed:false,controller:new AbortController()};
   if(base){
     const last=requests.find(r=>r.id===page.ids.at(-1));
@@ -269,21 +307,26 @@ async function fetchNextV138(page,reload=false){
     if(!current())return;
     if(!Array.isArray(data?.items)||!Number.isInteger(data.total)||(!last&&!data.items.length&&offset<data.total))throw Error();
     for(const a of data.activity||[])wishActivityV32.set(a.request_id,{...a,fetched:Date.now()});
-    mergeRowsV138(data.items);
+    /* п. 523: желания, которые ждут за кнопкой «+N новых», следующая страница в ленту не приносит */
+    const items=data.items.filter(r=>!feedV164.held.some(h=>h.id===r.id));
+    mergeRowsV138(items);
     for(const s of data.auctions||[]){
       rememberAuctionSummary(s);
       auctionFeedSeen.set(s.request_id,Date.now());
     }
-    page.ids=[...new Set([...(reload?[]:page.ids),...data.items.map(r=>r.id)])];
+    const ids=[...new Set([...(reload?[]:page.next||page.ids),...items.map(r=>r.id)])];
     page.offset=offset+data.items.length;
     const tail=data.items.at(-1);
     if(tail)page.cursor={priority:tail.priority,id:tail.id,budget:tail.budget,created_at:tail.created_at};
-    page.total=data.remaining==null?data.total:page.ids.length+data.remaining;
+    page.total=data.remaining==null?data.total:ids.length+data.remaining;
     page.cells=data.cells;
+    /* п. 523: страница перечитывается на месте (want) — на экране прежний список, пока новый не дочитан до прежней длины */
+    if(page.want>ids.length&&page.offset<page.total)page.next=ids;else{page.ids=ids;page.next=null}
   }catch{if(current()){page.failed=true;page.retryReload=reload}}
   finally{
     page.fetching=page.busy=false;
-    if(current())pageRepaintV138(source);
+    if(current()&&!page.failed&&page.next)void fetchNextV138(page);
+    else{page.want=0;if(current())pageRepaintV138(source)}
   }
 }
 function loadingPageV138(page){

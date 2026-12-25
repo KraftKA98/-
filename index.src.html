@@ -89,7 +89,10 @@ async function refreshPassV601(run){
   retainedV57={stamp:accountStampV29(),requests,offers,offerImages,deals,reviews,initial:initialV138};
   /* 164.3.66 (п. 114): данные вошедшего — одним ответом, параллельно с лентой; null — прежние отдельные запросы. */
   const snapP=user?refreshV164.snapshot(valid):null;
-  const rows=await loadReadableRequestsV29(valid);await refreshV164.scripts();if(!valid()||!rows)return;requestsReadyV138=true;requests=rows;attentionCacheV138=null;offers=[];offerImages=[];wishActivityV32.clear();if(typeof priorOffersV33!=='undefined')priorOffersV33.clear();if(user)renderAll();
+  const rows=await loadReadableRequestsV29(valid);await refreshV164.scripts();if(!valid()||!rows)return;requestsReadyV138=true;requests=rows;attentionCacheV138=null;
+  /* Новый аудит, п. 523: у того же человека прежние статусы и число предложений держатся, пока не пришли новые (карточки не мигают). */
+  if(refreshV164.mine===stamp)for(const a of wishActivityV32.values())a.fetched=0;else{offers=[];offerImages=[];wishActivityV32.clear()}
+  if(typeof priorOffersV33!=='undefined')priorOffersV33.clear();if(user)renderAll();
   if(user){
    // The profile must exist before account reads. Publish one consistent snapshot only for this refresh.
    const snap=await snapP;if(!valid())return;
@@ -170,7 +173,7 @@ function renderHomeFeed(){
  const counter=$('homeFeedCountV231');
  if(counter)counter.textContent=page&&page.total===null?'':`Найдено желаний: ${total}${total>homeFeedLimitV29?' · показано '+Math.min(current.length,homeFeedLimitV29):''}`;
  const more=loadingPageV138(page)||(total>homeFeedLimitV29?'<button class="btn ghost block page-more-v138" type="button" data-page-more-v138 data-on-click="homeFeedMoreV29()">Показать ещё желания</button>':'');
- host.innerHTML=current.length?current.slice(0,homeFeedLimitV29).map(r=>r._crowd_v43?crowdCardV43(r):gimmiCard.html(r,'feed')).join('')+more:more||auctionFeedEmptyMarkup('home');
+ gimmiCard.into(host,current.slice(0,homeFeedLimitV29).map(r=>r._crowd_v43?crowdCardV43(r):gimmiCard.html(r,'feed')),current.length?more:more||auctionFeedEmptyMarkup('home'));
  observeMoreV138(host);queueRequestPhotos();scheduleAuctionFeedLoad();scheduleWishActivityV32();queueCrowdPhotosV43(host);
 }
 function renderAll(){workspace.sync(mode);syncWorkspaceIdentity();syncSocialIdentity();syncGuidanceIdentityV32();syncQuestionIdentity();syncMyAuctionIdentity();syncSavedSellerIdentity();{const c=$('countRequests');if(c)c.textContent=totalWishesV138()+crowdHomeV43.length;}if(mode==='home')renderHomeFeed();if(mode==='catalog')renderCatalog();if(mode==='activity')renderActivity();renderProfile();if(mode==='inbox')renderInbox()}
