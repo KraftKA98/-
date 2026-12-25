@@ -91,6 +91,108 @@ const closeForm = page => page.evaluate(() => closeModal()).then(() => page.wait
       check('ошибок страницы нет (форма)', !st.pageErrors.length, st.pageErrors);
       await st.ctx.close();
     }
+
+    console.log('п. 403. Новая фраза гостя — новое желание, прежний черновик рядом');
+    {
+      const st = await S.openBrowser(browser, { origin: ORIGIN });
+      const page = await st.open('');
+      const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+      const KEY = 'gimi_guest_wish_v121';
+      const kept = () => page.evaluate(async key => {
+        const read = k => JSON.parse(localStorage.getItem(k) || 'null');
+        const photos = k => new Promise(done => { const r = indexedDB.open('hochu-device-drafts-v54', 1); r.onsuccess = () => { const g = r.result.transaction('media').objectStore('media').get(k); g.onsuccess = () => { r.result.close(); done(g.result?.files?.length || 0); }; g.onerror = () => done(-1); }; r.onerror = () => done(-1); });
+        const f = document.querySelector('#overlay.show #modal form');
+        return { now: read(key)?.fields.title || null, nowId: read(key)?.id, nowPhotos: await photos(key), prev: read(key + '_prev')?.fields.title || null, prevPhotos: await photos(key + '_prev'),
+          rows: f ? [...f.querySelectorAll('.guest-bar-v121')].map(x => x.querySelector('p').textContent) : [], asks: f ? f.querySelectorAll('.guest-ask-v121').length : 0, bar: document.getElementById('guestDraftBarV121')?.querySelector('p').textContent || '' };
+      }, KEY);
+      const row = FORM + ' .guest-bar-v121';
+      await page.focus('#wishInputV64');
+      await page.waitForFunction(() => !!window.gimmiPhrase, null, { timeout: 20000 });
+      await want(page, 'Диван угловой');
+      await page.setInputFiles(FORM + ' input[type=file]', [{ name: 'divan.png', mimeType: 'image/png', buffer: PNG }]);
+      await S.settle(page, 2000);
+      let v = await fields(page), k = await kept();
+      const divan = v.id;
+      check('первое желание: черновик с фото сохранён', v.title === 'Диван угловой' && v.photos === 1 && k.now === 'Диван угловой' && k.nowPhotos === 1 && !k.prev && !k.rows.length, { v, k });
+      await closeForm(page);
+
+      await want(page, 'Кофемашина до 45 000 ₽');
+      await S.settle(page, 2000);
+      v = await fields(page); k = await kept();
+      check('новая фраза: в форме она, а не прежний черновик', v.title === 'Кофемашина' && v.budget === '45000' && v.photos === 0 && v.id !== divan, v);
+      check('прежний черновик предложен одной строкой и лежит отдельно вместе с фото', k.rows.length === 1 && k.rows[0] === 'Черновик «Диван угловой» с фото' && k.prev === 'Диван угловой' && k.prevPhotos === 1 && k.now === 'Кофемашина' && k.asks === 0, k);
+      check('в строке два действия: «Открыть» и «×» (удалить)', await page.evaluate(sel => { const b = [...document.querySelectorAll(sel + ' button')]; return b.length === 2 && b[0].textContent === 'Открыть' && b[1].textContent === '×' && b[1].getAttribute('aria-label') === 'Удалить черновик' && b.every(x => x.getBoundingClientRect().height >= 44); }, row));
+      check('строка помещается по ширине', await page.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(); return r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }, row));
+
+      await page.click(row + ' [data-guest-resume-v121]');
+      await page.waitForFunction(() => document.querySelector('#modal form').elements.title.value === 'Диван угловой', null, { timeout: 8000 }).catch(() => {});
+      await S.settle(page, 2000);
+      v = await fields(page); k = await kept();
+      check('«Открыть» возвращает диван вместе с фото', v.title === 'Диван угловой' && v.photos === 1 && v.id === divan && v.budget === '', v);
+      check('кофемашина не пропала: теперь строкой предложена она', k.rows.length === 1 && k.rows[0] === 'Черновик «Кофемашина»' && k.prev === 'Кофемашина' && k.now === 'Диван угловой' && k.nowPhotos === 1, k);
+      await closeForm(page);
+
+      await page.evaluate(() => openRequest());
+      await page.waitForSelector(FORM + ' [name=title]');
+      await S.settle(page, 2000);
+      v = await fields(page);
+      check('пустое поле — как раньше: черновик этой вкладки возвращается без вопросов', v.title === 'Диван угловой' && v.photos === 1 && v.id === divan && (await kept()).asks === 0, v);
+      await closeForm(page);
+      await want(page, 'Диван угловой');
+      await S.settle(page, 2000);
+      v = await fields(page); k = await kept();
+      check('тот же текст — тот же черновик, второго не появилось', v.title === 'Диван угловой' && v.photos === 1 && v.id === divan && k.prev === 'Кофемашина' && k.rows.length === 1, { v, k });
+
+      await page.click(row + ' [data-guest-discard-v121]');
+      await page.waitForSelector('dialog.g-ask');
+      check('«×» сначала спрашивает и называет черновик', await page.evaluate(() => /Удалить черновик\?/.test(document.querySelector('dialog.g-ask h3').textContent) && /«Кофемашина» сотрётся с этого устройства/.test(document.querySelector('dialog.g-ask p').textContent)));
+      await page.click('dialog.g-ask button[value=cancel]');
+      check('«Отмена» — черновик и строка на месте', (await kept()).prev === 'Кофемашина' && (await kept()).rows.length === 1);
+      await page.click(row + ' [data-guest-discard-v121]');
+      await page.click('dialog.g-ask button[value=ok]');
+      await page.waitForSelector(row, { state: 'detached' });
+      k = await kept();
+      check('после подтверждения отложенный черновик удалён, текущий цел', !k.prev && k.prevPhotos === 0 && k.now === 'Диван угловой' && k.nowPhotos === 1, k);
+      await closeForm(page);
+
+      // После перезагрузки: новый текст тоже не теряется и не ждёт выбора, пустое поле — прежний вопрос.
+      await S.reload(page, st);
+      await page.waitForFunction(() => typeof requests !== 'undefined' && !!window.gimmiDrafts && typeof openRequest === 'function');
+      await S.settle(page, 3000);
+      await page.evaluate(() => openRequest());
+      await page.waitForSelector(FORM + ' .guest-ask-v121');
+      check('после перезагрузки пустое поле — прежний вопрос «Есть черновик…»', await page.evaluate(() => /Есть черновик желания «Диван угловой»/.test(document.querySelector('#modal form .guest-ask-v121').textContent)));
+      await closeForm(page);
+      await page.focus('#wishInputV64');
+      await page.waitForFunction(() => !!window.gimmiPhrase, null, { timeout: 20000 });
+      await want(page, 'Гитара до 20 000 ₽');
+      await S.settle(page, 2000);
+      v = await fields(page); k = await kept();
+      check('после перезагрузки новая фраза — в форме, диван — строкой, вопроса нет', v.title === 'Гитара' && v.budget === '20000' && k.rows[0] === 'Черновик «Диван угловой» с фото' && k.asks === 0 && k.now === 'Гитара' && k.prev === 'Диван угловой' && k.prevPhotos === 1, { v, k });
+      // Публикация гостем не упирается в «Сначала выбери…»: открывается вход.
+      await page.selectOption(FORM + ' [name=categoryParent]', { index: 1 }).catch(() => {});
+      await page.evaluate(() => { const f = document.querySelector('#modal form'), put = (n, v) => { f.elements[n].value = v; f.elements[n].dispatchEvent(new Event('input', { bubbles: true })); }; put('title', 'Гитара акустическая'); showWizardStepV59(f, 2); put('city', 'Екатеринбург'); });
+      await page.evaluate(() => document.querySelector('#modal form').requestSubmit());
+      await S.settle(page, 2000);
+      check('гость с новым текстом идёт дальше: открыт вход с названием нового желания, а не «Сначала выбери…»', await page.evaluate(() => /опубликовать желание «Гитара акустическая»/.test(document.querySelector('#modal .auth-lead-v65')?.textContent || '') && !/Сначала выбери/.test(document.getElementById('toast')?.textContent || '')), await page.evaluate(() => [document.getElementById('toast')?.textContent, document.querySelector('#modal')?.innerText.slice(0, 200)]));
+      // «Назад» с экрана входа открывает ту же форму заново — это не новый текст: возвращается то, что человек уже ввёл.
+      await page.click('#overlay.show .back-arrow-v50');
+      await page.waitForSelector(FORM + ' [name=title]');
+      await S.settle(page, 2000);
+      v = await fields(page); k = await kept();
+      check('«Назад» с экрана входа: в форме введённое («Гитара акустическая», город), а не исходная фраза', v.title === 'Гитара акустическая' && v.city === 'Екатеринбург' && v.budget === '20000', v);
+      check('при этом ничего не отложено заново: строкой по-прежнему предложен диван с фото', k.now === 'Гитара акустическая' && k.prev === 'Диван угловой' && k.prevPhotos === 1 && k.rows.length === 1 && k.rows[0] === 'Черновик «Диван угловой» с фото' && k.asks === 0, k);
+      await page.evaluate(() => closeModal());
+      await S.settle(page, 1500);
+      // Текущий черновик удалён — отложенный занимает его место, о нём напоминает главная.
+      await page.evaluate(() => gimmiDrafts.guest.drop());
+      await page.waitForFunction(() => /Диван угловой/.test(document.getElementById('guestDraftBarV121')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
+      await S.settle(page, 1500);
+      k = await kept();
+      check('текущий черновик удалён — отложенный с фото занял его место и виден на главной', k.now === 'Диван угловой' && k.nowPhotos === 1 && !k.prev && k.prevPhotos === 0 && /«Диван угловой» с фото/.test(k.bar), k);
+      check('ошибок страницы нет (черновики)', !st.pageErrors.length, st.pageErrors);
+      await st.ctx.close();
+    }
   } catch (error) {
     failed++; console.log('FAIL  сценарий прерван — ' + (error.stack || error).toString().slice(0, 900));
   } finally {
