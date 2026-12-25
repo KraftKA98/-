@@ -55,6 +55,7 @@
  <label class="fieldlabel" for="modReasonV164">Пояснение — его увидит автор (8–500 символов)</label>
  <textarea id="modReasonV164" class="field" name="reason" rows="3" minlength="8" maxlength="500" required placeholder="Что именно нарушено и что можно исправить"></textarea>
  <p class="small muted">Не указывай имён и данных того, кто пожаловался.${s.name === 'user' ? ' Срока у ограничения нет: через 90 дней оно появится во входящих для пересмотра.' : ''}${state.report ? ' Открытые жалобы на это будут закрыты.' : ''}</p>
+ ${s.name === 'user' && c.author_staff ? html`<p class="notice small">Это модератор. Права модератора тоже приостановятся: пока действует ограничение, он не сможет скрывать материалы, ограничивать людей и видеть заявки продавцов.</p>` : ''}
  <button class="btn warn block" type="submit">${again ? 'Оставить ограничение' : NAMES[s.name][1]}</button>
  <button class="btn gray block" type="button" data-action="moderate-back">Назад</button></form>`;
   }

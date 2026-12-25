@@ -1,0 +1,50 @@
+// Новый аудит, группа «Имена, проверки и модерация»: правила на стороне базы. На каждое — запрещённое действие,
+// точный текст отказа, сверка, что в базе ничего не изменилось, и то же действие без нарушения.
+//   STAND_DB=<стенд> node supabase/tests/moderation_rules_test.mjs
+import { q, admin, run, mkUser } from './roles_v116_lib.mjs';
+let passed = 0, failed = 0;
+const check = (name, ok, detail = '') => { if (ok) passed++; else failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + JSON.stringify(detail).slice(0, 700))); };
+const refused = (r, reason) => !r.ok && reason.test(r.err || '');
+// Посев в обход триггеров: правило проверяем мы, а не они.
+const force = sql => admin(`set session_replication_role = replica; ${sql}`);
+const uuid = () => crypto.randomUUID();
+const M = mkUser('moderator'), M2 = mkUser('moderator2'), BOSS = mkUser('boss'), A = mkUser('author'), X = mkUser('visitor');
+admin(`insert into public.hochu_admins (user_id) values (${q(M)}), (${q(M2)}), (${q(BOSS)}); insert into public.hochu_owners (user_id) values (${q(BOSS)})`);
+const wish = title => { const id = uuid(); force(`insert into public.requests (id, buyer_id, title, description, category, city, budget, status, is_hidden) values (${q(id)}, ${q(A)}, ${q(title)}, 'Обычное описание', 'Спорт', 'Екатеринбург', 5000, 'open', false)`); return id; };
+
+console.log('1. Ограничили модератора — права модератора тоже приостановлены (п. 580)');
+{
+  const W = wish('Ищу велосипед детский'), audit = () => admin(`select count(*) from public.hochu_admin_audit_v16 where admin_id = ${q(M)}`);
+  const hide = `select public.gimmi_moderate('request', ${q(W)}, true, 'forbidden', 'Проверка прав модератора')`;
+  const block = `select public.gimmi_moderate('user', ${q(X)}, true, 'talk', 'Проверка прав модератора')`;
+  const acts = {
+    'скрыть желание (окно мер)': hide, 'ограничить человека': block,
+    'скрыть желание (прежняя кнопка)': `select public.hochu_admin_action_v10('hide_request', ${q(W)}, 'Проверка прав модератора')`,
+    'заявки продавцов с ИНН': 'select public.hochu_verification_admin_list_v183()',
+    'входящие модерации': 'select public.gimmi_moderation_inbox_v158()', 'очередь проверки текстов': `select public.gimmi_safety_admin_v151('queue')`,
+    'список ограничений': 'select public.gimmi_suspensions()', 'история решений': 'select public.hochu_admin_audit_list_v161()'
+  };
+  check('(посев) модератор работает: список заявок и входящие открываются', run(M, acts['заявки продавцов с ИНН']).ok && run(M, acts['входящие модерации']).ok);
+  const card = JSON.parse(run(BOSS, `select public.gimmi_moderation_card('seller', ${q(M)})`).out || '{}'), plain = JSON.parse(run(BOSS, `select public.gimmi_moderation_card('seller', ${q(X)})`).out || '{}');
+  check('окно «Ограничить» знает, что это модератор', card.author_staff === true && plain.author_staff === false, [card.author_staff, plain.author_staff]);
+  const limit = run(BOSS, `select public.gimmi_moderate('user', ${q(M)}, true, 'talk', 'Проверка ограничения модератора')`);
+  check('владелец ограничил модератора; роль на месте', limit.ok && admin(`select count(*) from public.hochu_admins where user_id = ${q(M)}`) === '1', limit);
+  const before = audit();
+  for (const [name, sql] of Object.entries(acts)) {
+    const r = run(M, sql);
+    check(`ограниченному модератору отказано: ${name}`, refused(r, /^(Доступ запрещён|Admin only|Administrator access required)$/), r);
+  }
+  check('после отказов ничего не изменилось: желание видно, человек не ограничен, в журнале пусто', audit() === before
+    && admin(`select is_hidden from public.requests where id = ${q(W)}`) === 'f' && admin(`select count(*) from public.hochu_suspensions where user_id = ${q(X)}`) === '0');
+  check('чужие профили ограниченный модератор не читает', run(M, `select count(*) from public.profiles where id = ${q(X)}`).out === '0' && run(M, 'select public.hochu_is_admin()').out === 'f');
+  check('другой модератор работает как раньше', run(M2, acts['заявки продавцов с ИНН']).ok);
+  const free = run(BOSS, `select public.gimmi_moderate('user', ${q(M)}, false)`), again = run(M, hide), people = run(M, block);
+  check('сняли ограничение — те же действия проходят', free.ok && again.ok && people.ok && admin(`select is_hidden from public.requests where id = ${q(W)}`) === 't', [free, again, people]);
+  force(`insert into public.hochu_suspensions (user_id, reason) values (${q(BOSS)}, 'посев: такого быть не должно')`);
+  check('владелец не запирает сам себя даже при записи об ограничении', run(BOSS, 'select public.hochu_is_admin()').out === 't' && run(BOSS, acts['входящие модерации']).ok);
+  admin(`delete from public.hochu_suspensions where user_id in (${q(BOSS)}, ${q(X)})`);
+}
+
+admin(`delete from public.hochu_owners where user_id = ${q(BOSS)}; delete from public.hochu_admins where user_id in (${q(M)}, ${q(M2)}, ${q(BOSS)})`);
+console.log(`moderation_rules: пройдено ${passed}, не пройдено ${failed}`);
+process.exit(failed ? 1 : 0);
