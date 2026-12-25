@@ -119,7 +119,8 @@
     "wish_waves_test.sql",
     "stars_incremental_test.sql",
     "digest_all_test.sql",
-    "control_retention_test.sql"
+    "control_retention_test.sql",
+    "snapshot_mine_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
