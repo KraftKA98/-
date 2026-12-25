@@ -302,6 +302,8 @@
         const fresh = host.querySelector(':scope > [data-offer-id="' + CSS.escape(room.open) + '"]');
         const slot = room.pane.querySelector('.g-room-card');
         if (fresh && slot) slot.replaceChildren(fresh);
+        // п. 588: продавец стал недоступен или вернулся — кнопка «Выбрать» в открытом листе меняется сразу.
+        put(room.pane.querySelector('.g-room-foot'), footMarkup(r, all.find(o => o.id === room.open)));
       }
     }
     if (room.view === 'cmp' && all.length < 2) room.view = 'feed';
@@ -353,6 +355,9 @@
 
   function footMarkup(r, o) {
     if (r.status !== 'open' || r.is_hidden) return '';
+    // Новый аудит, п. 588: продавец пока недоступен — «Выбрать» не показываем.
+    if (window.gimiStatesV121?.row(o.id)?.seller_off)
+      return '<p class="g-room-note">Продавец сейчас недоступен — выбрать его пока нельзя.</p>';
     return h`<button type="button" class="g-btn g-btn--primary g-btn--l g-btn--block" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать продавца</button>`.toString();
   }
 
@@ -586,6 +591,8 @@
       C.report('room-refresh', 'room-v161', e);
     }
   });
+  // Новый аудит, п. 588: продавец стал недоступен или вернулся — список и лист продавца перерисовываются.
+  document.addEventListener('gimmi:states', later);
   C.hooks.on('modal:closed', () => {
     waiting = null;
     teardown();

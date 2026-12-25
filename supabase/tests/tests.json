@@ -124,7 +124,13 @@
     "postback_network_v164_test.sql",
     "search_fix_v164_test.sql",
     "upload_limits_test.sql",
-    "file_names_avatar_test.sql"
+    "file_names_avatar_test.sql",
+    "wish_waves_test.sql",
+    "stars_incremental_test.sql",
+    "digest_all_test.sql",
+    "control_retention_test.sql",
+    "snapshot_mine_test.sql",
+    "author_pause_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -215,6 +221,7 @@
     "wish_v159_browser.cjs",
     "frame_v160_browser.cjs",
     "room_v161_browser.cjs",
+    "author_pause_browser.cjs",
     "arrive_v164_browser.cjs",
     "pubframe_v164_browser.cjs",
     "morph_v164_browser.cjs",
