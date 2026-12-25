@@ -80,6 +80,25 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('модератор заменил чужое имя: из списка ушло, в профиле нейтральное', await wait(m.p, r => !document.querySelector(r), row) && /^Покупатель \d{4}$/.test(one(`select display_name from public.profiles where id=${q(old.id)}`)));
       await m.st.ctx.close();
     }
+    /* ---------- п. 573: проверенный продавец меняет имя ---------- */
+    {
+      S.runAs(mod, `select public.hochu_verification_review_v181(${q(second.id)},'revoke','Для следующей проверки')`);
+      S.admin(`update public.hochu_business_verifications_v181 set checked_name=(select display_name from public.profiles where id=${q(first.id)}) where seller_id=${q(first.id)}`);
+      const { st, p } = await enter(first), status = () => one(`select status from public.hochu_business_verifications_v181 where seller_id=${q(first.id)}`);
+      const save = async name => { await p.evaluate(() => openEditProfile()); await p.fill('#modal [name=name]', name); await p.click('#modal form [type=submit], #modal form button:not([type])'); };
+      await save('IKEA');
+      check('до сохранения — предупреждение, что значок скроется', await wait(p, () => /Значок проверки скроется/.test(document.querySelector('dialog.g-ask')?.innerText || ''))); await shot(p, 'b-warn');
+      await p.click('dialog.g-ask button[value="cancel"], dialog.g-ask button:not([value="ok"])'); await wait(p, () => !document.querySelector('dialog.g-ask[open]'));
+      check('отказался — имя и значок прежние, форма жива', status() === 'verified' && one(`select display_name from public.profiles where id=${q(first.id)}`) !== 'IKEA' && await wait(p, () => !document.querySelector('#modal form button:disabled')));
+      await p.click('#modal form [type=submit], #modal form button:not([type])'); await p.click('dialog.g-ask button[value="ok"]');
+      check('согласился — имя новое, заявка снова у модератора', await wait(p, () => /Профиль сохранён/.test(document.getElementById('toast').textContent)) && status() === 'pending');
+      await p.evaluate(() => openBusinessVerification());
+      check('продавец видит «Имя изменено, проверяем» и как вернуть значок', await wait(p, () => /Имя изменено, проверяем[\s\S]*Вернёшь прежнее/.test(document.querySelector('.overlay.show #modal')?.innerText || ''))); await shot(p, 'b-mine'); await st.ctx.close();
+      const m = await enter(mod); await m.p.waitForFunction(() => typeof isAdmin !== 'undefined' && isAdmin); await m.p.evaluate(() => navigate('admin'));
+      await m.p.click('#adminInboxV158 [data-target="verification"]'); const card = `[data-verify-card="${first.id}"]`; await m.p.waitForSelector(card); const text = (await m.p.innerText(card)).replace(/\s+/g, ' ');
+      check('модератор видит имя для покупателей, прежнее имя и ссылку на профиль', /Покупатели видят имя «IKEA» · Открыть профиль/.test(text) && /было «Дом света \d+», стало «IKEA»/.test(text), text); await m.p.locator(card).scrollIntoViewIfNeeded(); await shot(m.p, 'b-admin');
+      await m.st.ctx.close();
+    }
   } catch (e) { console.error(e); failed++; }
   finally {
     S.admin(`delete from public.hochu_owners where user_id=${q(boss.id)}; delete from public.hochu_admins where user_id in (${q(boss.id)},${q(mod.id)})`);

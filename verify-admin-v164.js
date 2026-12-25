@@ -110,7 +110,7 @@ ${rows.map(x => html`<div class="card" data-verify-name-row="${x.user_id}"><b>${
     if (!(await gimmiCore.ask({ title: ok ? 'Реквизиты, название и имя сверены с официальным реестром?' : 'Подтвердить действие?', input: false, ok: 'Да' }))) return;
     if (!startAction('verify:' + id)) return;
     try {
-      const { error } = await db.rpc('hochu_verification_review_v181', { p_seller_id: id, p_decision: decision, p_note: note, ...(repeat ? { p_repeat: repeat } : {}) });
+      const { error } = await db.rpc('hochu_verification_review_v181', { p_seller_id: id, p_decision: decision, p_note: note, ...(ok && v.display_name ? { p_name: v.display_name } : {}), ...(repeat ? { p_repeat: repeat } : {}) });
       if (error) throw error;
       toast('Решение сохранено');
     } catch (e) {

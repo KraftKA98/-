@@ -279,6 +279,7 @@ async function saveProfile(e){
  e.preventDefault();const form=e.target,f=new FormData(form),btn=form.querySelector('button[type=submit],button:not([type])');btn.disabled=true;
  try{
   const update={display_name:String(f.get('name')).trim(),city:String(f.get('city')).trim(),about:String(f.get('about')).trim(),seller_type:String(f.get('seller_type'))};
+  if(!await sellerStatus164.nameOk(update.display_name))return;
   const file=f.get('avatar');if(file&&file.size){validateImage(file,3);const path=`${user.id}/${crypto.randomUUID()}.${imageExt(file)}`;const up=await uploadFileV54('hochu-avatars',path,file,form);if(up.error)throw up.error;update.avatar_path=path;}
   const {error}=await db.from('profiles').update(update).eq('id',user.id);if(error)throw error;
   closeModal();await refreshAll();toast('Профиль сохранён');

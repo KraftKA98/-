@@ -289,6 +289,7 @@
     const stamp = me();
     button.disabled = true;
     try {
+      if (!(await sellerStatus164.nameOk(name))) return;
       /* То же обновление своей строки профиля, что делает окно «Настройки профиля». */
       const { error } = await db.from('profiles').update({ display_name: name, city, seller_type: data.get('seller_type') === 'business' ? 'business' : 'individual' }).eq('id', stamp);
       if (error) throw error;

@@ -233,6 +233,45 @@ const rename = (who, to) => run(who, `update public.profiles set display_name = 
   check('обычные фразы предупреждения не вызывают', s2.every(x => x === '-'), calm.map((x, i) => [x, s2[i]]).filter(x => x[1] !== '-'));
 }
 
+console.log('6. Проверенный продавец сменил имя (п. 573)');
+{
+  const badge = id => admin(`select gimmi_core.seller_status(${q(id)})`);
+  const log = id => admin(`select string_agg(action || ':' || note, ' | ' order by id) from public.hochu_business_verification_audit_v181 where seller_id = ${q(id)}`);
+  const sold = (name, legal) => { const id = seller(name); submit(id, '500100732259', legal); const r = review(M, id, 'approve', 'Сверено с открытым реестром ФНС', 'Повтор разрешён для проверки'); if (!r.ok) throw Error(r.err); return id; };
+  const pairs = admin([['мебель урала', 'Мебель Урала'], ['Мастерская «Мебель Урала»', 'Мебель Урала'], ['Урала мебель', 'Мебель Урала'], ['МебельУрала', 'Мебель Урала'], ['Мебел Урала', 'Мебель Урала'],
+    ['IKEA', 'Мебель Урала'], ['Мебель Урала IKEA', 'Мебель Урала'], ['Мастерская', 'Мебель Урала'], ['Магнит', 'Магнитик'], ['Озон', 'Озен']].map(([a, b]) => `select gimmi_moderation.name_similar(${q(a)}, array[${q(b)}])`).join('; ')).split('\n').join('');
+  check('похожее и другое имя различаются', pairs === 'tttttfffff', pairs);
+  const S1 = sold('Мебель Урала', 'ИП Петров Пётр Петрович');
+  check('одобрили — значок есть', badge(S1) === 'ip');
+  check('регистр и «мастерская» — значок на месте', rename(S1, 'МЕБЕЛЬ УРАЛА').ok && badge(S1) === 'ip' && rename(S1, 'Мастерская «Мебель Урала»').ok && badge(S1) === 'ip');
+  check('своё имя из документов — значок на месте', rename(S1, 'Пётр Петров').ok && badge(S1) === 'ip');
+  const ask = name => JSON.parse(run(S1, `select public.gimmi_names('check', ${q(JSON.stringify({ name }))}::jsonb)`).out);
+  check('до сохранения: чужой бренд скроет значок, похожее имя — нет', ask('IKEA').badge === true && ask('Мебель урала').badge === false && ask('IKEA').refusal === null, ask('IKEA'));
+  drain(); const before = [M, BOSS].map(x => told(x, 'Проверенный продавец сменил имя')).join();
+  check('сменил на чужой бренд — имя сохранилось, значка нет, заявка в очереди', rename(S1, 'IKEA').ok && badge(S1) === 'business' && verified(S1) === 'pending' && run(X, `select public.gimi_verified_sellers_v140(array[${q(S1)}::uuid])`).out === '{}', [badge(S1), verified(S1)]);
+  drain();
+  check('уведомления: продавцу и команде — по одному', told(S1, 'Имя изменено, проверяем') === 1 && before === '0,0' && told(M, 'Проверенный продавец сменил имя') === 1 && told(BOSS, 'Проверенный продавец сменил имя') === 1);
+  const row = JSON.parse(run(M, `select public.hochu_verification_admin_list_v183('pending', ${q(S1)}, 5, 0)`).out).items[0];
+  check('модератор видит имя для покупателей и прежнее', row.display_name === 'IKEA' && row.name_was === 'Мебель Урала' && !!row.name_changed_at, row);
+  check('в истории оба имени', /name_changed:Было «Пётр Петров», стало «IKEA»/.test(log(S1)), log(S1));
+  check('вернул сверенное имя — значок вернулся сам', rename(S1, 'Мебель Урала').ok && badge(S1) === 'ip' && /name_back/.test(log(S1)));
+  rename(S1, 'Adidas'); drain();
+  check('второй раз за сутки — без повторных уведомлений', verified(S1) === 'pending' && told(S1, 'Имя изменено, проверяем') === 1 && told(M, 'Проверенный продавец сменил имя') === 1);
+  /* Имя сменили, пока модератор читал заявку. */
+  const decide = name => run(M, `select public.hochu_verification_review_v181(${q(S1)}, 'approve', 'Сверено с открытым реестром ФНС', 'Повтор разрешён для проверки', ${q(name)})`);
+  const late = decide('IKEA');
+  check('модератор решал про другое имя — отказ, решения нет', refused(late, /^Продавец сменил имя: теперь «Adidas»\. Посмотри заявку ещё раз$/) && verified(S1) === 'pending', late);
+  check('одобрил текущее имя — оно и есть сверенное', decide('Adidas').ok && badge(S1) === 'ip' && admin(`select checked_name || coalesce(name_was, '-') from public.hochu_business_verifications_v181 where seller_id = ${q(S1)}`) === 'Adidas-');
+  /* Проверенный до правила: сверенного имени нет. */
+  const S2 = sold('Кофе и чай', 'ИП Сидоров Сидор Сидорович'); admin(`update public.hochu_business_verifications_v181 set checked_name = null where seller_id = ${q(S2)}`);
+  check('проверен до правила: пометка у модератора, похожее имя значок не снимает', JSON.parse(run(M, `select public.hochu_verification_admin_list_v183('all', ${q(S2)}, 5, 0)`).out).items[0].name_unchecked === true && rename(S2, 'Чай и кофе').ok && badge(S2) === 'ip');
+  check('проверен до правила: чужой бренд значок снимает', rename(S2, 'Старбакс').ok && verified(S2) === 'pending');
+  run(S2, `update public.profiles set seller_type = 'individual' where id = ${q(S2)}`);
+  check('сменил ещё и тип профиля — проверка отозвана, а не ждёт', verified(S2) === 'revoked');
+  /* Непроверенный продавец меняет имя свободно. */
+  const S3 = seller('Лавка'); check('непроверенный продавец: имя меняется, заявок не появляется', rename(S3, 'Другая лавка').ok && verified(S3) === '');
+}
+
 admin(`delete from public.hochu_owners where user_id = ${q(BOSS)}; delete from public.hochu_admins where user_id in (${q(M)}, ${q(M2)}, ${q(BOSS)})`);
 console.log(`moderation_rules: пройдено ${passed}, не пройдено ${failed}`);
 process.exit(failed ? 1 : 0);
