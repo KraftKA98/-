@@ -104,7 +104,7 @@ function renderAuctionFeedControls(source) {
   if (!host) return;
   if (!host.dataset.ready) {
     host.dataset.ready = 'true';
-    host.innerHTML = `<div class="auction-feed-tools"><label><input type="checkbox" data-auction-only data-on-change="setAuctionFeedFilter('${source}','only',this.checked)"> Только активные торги</label><label><input type="checkbox" data-auction-soon data-on-change="setAuctionFeedFilter('${source}','soon',this.checked)"> Закончаются за 24 часа</label>${source === 'home' ? '' : '<button class="btn ghost" data-on-click="openMyAuctions()">Мои торги</button>'}</div><p class="small muted" data-auction-feed-status role="status"></p>`;
+    host.innerHTML = `<div class="auction-feed-tools"><label><input type="checkbox" data-auction-only data-on-change="setAuctionFeedFilter('${source}','only',this.checked)"> Только активные торги</label><label><input type="checkbox" data-auction-soon data-on-change="setAuctionFeedFilter('${source}','soon',this.checked)"> Заканчиваются за 24 часа</label></div><p class="small muted" data-auction-feed-status role="status"></p>`;
   }
   host.querySelector('[data-auction-only]').checked = auctionFeedFilters[source].only;
   host.querySelector('[data-auction-soon]').checked = auctionFeedFilters[source].soon;

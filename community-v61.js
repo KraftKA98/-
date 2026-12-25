@@ -10,6 +10,7 @@ drawCatalogFilterChoicesV2321 = function () {
   ]) {
     const b = document.createElement('button');
     b.type = 'button';
+    b.className = 'g-chip';
     b.dataset.sort = value;
     b.textContent = label;
     b.classList.toggle('selected', catalogDraftV2321.sort === value);

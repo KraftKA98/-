@@ -194,9 +194,11 @@ function filterPayloadV138(source,f){
   const smartState=source==='catalog'?window.smartV138?.():null;
   const {smart=[],band=null,comp=null,map=false}=smartState||{};
   const query=directoryNormalize(f.query), canonical=searchWordsV149(query),brand=canonicalBrand(query);
-  const aliases=query && directoryNormalize(brand)!==query?[brand,...(brandAliases[brand]||[])].map(directoryNormalize):[];
+  const named=query && directoryNormalize(brand)!==query?[brand,...(brandAliases[brand]||[])].map(directoryNormalize).filter(Boolean):[];
+  // Новый аудит, п. 417: запрос из одних знаков («%», «_») слов не даёт — сервер ищет его буквально, как и список на экране.
+  const aliases=named.length||canonical||!query?named:[query];
   return {terms:canonical.split(' ').filter(Boolean),aliases,categories,city:directoryNormalize(f.city),
-    min:f.min||'',max:f.max||'',sort:source==='catalog'&&window.catalogFeedV152?.state().sort==='chance'?'priority':f.sort,smart,band:map?null:band,comp:map?null:comp,map,
+    min:f.min||'',max:f.max||'',sort:source==='catalog'&&f.sort==='chance'?'priority':f.sort,smart,band:map?null:band,comp:map?null:comp,map,
     counts:map||comp!=null||smart.includes('zero'),auction:!!auctionFeedFilters[source]?.only,
     soon:!!auctionFeedFilters[source]?.soon,hidden:[...workspaceHidden],blocked:[...workspaceBlocks]};
 }
@@ -225,7 +227,7 @@ function remoteResultsV138(source){
   if(mode!==source)return null;
   if(page)cancelPageV138(page);
   const product=!!(f.brand||f.model||Object.values(f.details||{}).some(Boolean));
-  const base=!product && !filter.terms.length&&!filter.categories.length&&!filter.city&&!filter.min&&!filter.max
+  const base=!product && !filter.terms.length&&!filter.aliases.length&&!filter.categories.length&&!filter.city&&!filter.min&&!filter.max
     &&(!filter.sort||filter.sort==='new')&&!filter.smart.length&&filter.band==null&&!filter.counts
     &&!filter.auction&&!filter.hidden.length&&!filter.blocked.length;
   page={source,key,filter,f,product,ids:base?[...initialV138.ids]:[],total:base?initialV138.total:null,

@@ -49,7 +49,7 @@
     const details = document.getElementById('detailFiltersV25');
     if (!details || details.querySelector('.date-chips-v87')) return;
     const city = document.getElementById('catalogCityV2321'),
-      budget = document.getElementById('catalogMinV2321')?.closest('.home-filter-grid');
+      budget = document.getElementById('catalogMinV2321')?.closest('.fbud-v164');
     if (!city || !budget) return;
     details.dataset.orderV87 = '1';
     const label = details.parentElement.querySelector('label[for="catalogCityV2321"]'),

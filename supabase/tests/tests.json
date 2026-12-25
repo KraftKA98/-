@@ -41,7 +41,8 @@
     "wish_pages_v164_test.mjs",
     "crm_exchange_v164_test.mjs",
     "partner_postback_v164_test.mjs",
-    "db_naming_v164_test.mjs"
+    "db_naming_v164_test.mjs",
+    "wish_art_v164_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -115,7 +116,8 @@
     "deal_data_guard_test.sql",
     "offer_review_paths_test.sql",
     "case_close_test.sql",
-    "postback_network_v164_test.sql"
+    "postback_network_v164_test.sql",
+    "search_fix_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -239,6 +241,7 @@
     "meet_outcomes_v164_browser.cjs",
     "docs_update_v164_browser.cjs",
     "card_module_v164_browser.cjs",
+    "catalog_tools_v164_browser.cjs",
     "seller_status_v164_browser.cjs",
     "share_link_v164_browser.cjs",
     "speech_model_v164_browser.cjs",
