@@ -121,7 +121,8 @@
     "postback_network_v164_test.sql",
     "search_fix_v164_test.sql",
     "upload_limits_test.sql",
-    "file_names_avatar_test.sql"
+    "file_names_avatar_test.sql",
+    "account_state_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -255,7 +256,8 @@
     "case_close_browser.cjs",
     "files_clean_browser.cjs",
     "route_v164_browser.cjs",
-    "wish_early_v164_browser.cjs"
+    "wish_early_v164_browser.cjs",
+    "limited_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
