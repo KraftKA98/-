@@ -25,9 +25,9 @@ grant execute on all functions in schema t156s to anon, authenticated, service_r
 -- ── AUD-002: gimi_push_hook_v67 ──
 insert into gimi_private.push_config_v67 (key, value) values ('hook_secret', 'test-secret-0123456789abcdef')
   on conflict (key) do update set value = excluded.value;
-select t156s.ok(not has_function_privilege('anon', 'public.gimi_push_hook_v67(text,text[])', 'execute'), 'anon не может вызвать gimi_push_hook_v67');
-select t156s.ok(not has_function_privilege('authenticated', 'public.gimi_push_hook_v67(text,text[])', 'execute'), 'authenticated не может вызвать gimi_push_hook_v67');
-select t156s.ok(has_function_privilege('service_role', 'public.gimi_push_hook_v67(text,text[])', 'execute'), 'service_role может вызвать gimi_push_hook_v67');
+select t156s.ok(not has_function_privilege('anon', 'public.gimi_push_hook_v67(text,text[],jsonb)', 'execute'), 'anon не может вызвать gimi_push_hook_v67');
+select t156s.ok(not has_function_privilege('authenticated', 'public.gimi_push_hook_v67(text,text[],jsonb)', 'execute'), 'authenticated не может вызвать gimi_push_hook_v67');
+select t156s.ok(has_function_privilege('service_role', 'public.gimi_push_hook_v67(text,text[],jsonb)', 'execute'), 'service_role может вызвать gimi_push_hook_v67');
 set role anon;
 select t156s.err($q$select public.gimi_push_hook_v67('test-secret-0123456789abcdef', '{}')$q$, 'anon: вызов отклонён', '42501');
 reset role;
