@@ -5,6 +5,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const S = require('./stand.cjs'), { admin, q } = S;
+const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const PORT = Number(process.env.PORT || 8706), ORIGIN = `http://localhost:${PORT}/`, SHOTS = process.argv[2] || '';
 const SIZES = (process.env.SIZES || 'm,d').split(','), THEMES = (process.env.THEMES || 'light,dark').split(',');
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -279,7 +280,9 @@ async function sellerAndStranger(browser, size, theme) {
   await page.evaluate(id => openDealFlow(id), d1); await S.settle(page, 3000);
   check('окно сделки продавца: раздел «Чеки и документы» с загрузкой', await page.locator('#dealFlowPanel [data-deal-docs-v151] [data-dm-file]').count() === 1);
   await page.locator('#dealFlowPanel [data-deal-docs-v151] [data-dm-kind]').selectOption('warranty');
-  await page.locator('#dealFlowPanel [data-deal-docs-v151] [data-dm-file]').setInputFiles({ name: 'Гарантийный талон.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') });
+  await page.locator('#dealFlowPanel [data-deal-docs-v151] [data-dm-file]').setInputFiles({ name: 'Гарантийный талон.png', mimeType: 'image/png', buffer: PNG_1X1 }); /* настоящая картинка: с п. 562 фото перед отправкой заново сохраняется в браузере */
+  /* пересохранение снимка идёт без запросов к серверу, поэтому ждём саму запись о документе, а не тишину в сети */
+  for (let i = 0; i < 80 && one(`select count(*) from gimmi_v151_demand.documents where deal_id = ${q(d1)} and kind = 'warranty'`) === '0'; i++) await new Promise(r => setTimeout(r, 100));
   await S.settle(page, 2200);
   check('продавец загрузил гарантийный талон для покупателя', /Гарантийный талон/.test(await page.locator('#dealFlowPanel').innerText()));
   check('продавец видит чек покупателя (участник сделки)', /Кассовый чек/.test(await page.locator('#dealFlowPanel').innerText()));
