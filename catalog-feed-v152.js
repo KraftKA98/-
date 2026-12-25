@@ -966,7 +966,7 @@
     SW.open = false;
     swipeSet(0, !now);
     const done = () => {
-      if (SW.card !== card || SW.x || SW.drag) return;
+      if (SW.card !== card || SW.x || SW.drag?.on) return; // палец ещё может лежать на экране (долгое касание мимо) — это не новый сдвиг
       card.style.transition = '';
       swipePanel().hidden = true;
       SW.card = null;
@@ -979,7 +979,7 @@
     if (event.pointerType !== 'touch' || !event.isPrimary || !signedIn() || !wishesKind()) return;
     const card = swipeRow(event.target);
     if (!card || event.clientX < 24 || event.clientX > innerWidth - 24) return;
-    SW.drag = { card, id: event.pointerId, x: event.clientX, y: event.clientY, from: SW.open && SW.card === card ? -SW.wide : 0, on: false };
+    SW.drag = { card, id: event.pointerId, x: event.clientX, y: event.clientY, from: SW.open && SW.card === card ? -SW.wide : 0, on: false, shut: SW.endAt === event.timeStamp };
   });
   list.addEventListener('pointermove', event => {
     const d = SW.drag;
@@ -1000,7 +1000,7 @@
     const d = SW.drag;
     if (!d || event.pointerId !== d.id) return;
     SW.drag = null;
-    SW.endAt = d.on || d.from ? event.timeStamp : SW.endAt;
+    SW.endAt = d.on || d.from || d.shut ? event.timeStamp : SW.endAt; // shut: это касание закрыло кнопки другой строки — и долгое тоже ничего не нажмёт
     if (!d.on) return void (d.from && swipeClose()); // касание открытой строки просто закрывает кнопки
     const open = event.type === 'pointerup' && SW.x < -SW.wide * (d.from ? 0.65 : 0.35);
     if (!open) return void swipeClose();

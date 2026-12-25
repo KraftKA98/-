@@ -844,6 +844,8 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 
 /* Карточка */
 #catalogRequests>.wcard-v152{display:flex;flex-direction:column;gap:12px;padding:16px 16px 14px;border-radius:var(--g-radius-lg,20px);cursor:pointer;content-visibility:auto;contain-intrinsic-block-size:auto 260px;min-width:0} /* 164.3.25 (п. 062): карточки вне экрана не отрисовываются — длинная лента легче на слабых телефонах */
+/* Новый аудит, п. 426: меню «⋯» выше короткой строки — пока оно открыто, строка не обрезает то, что выступает за её край (верхние пункты, «Следить») */
+#catalogRequests>.wcard-v152:has(.wmore-v152[open]){content-visibility:visible}
 /* 152.7: верхняя строка — категория и статус целиком; при нехватке места статус переходит ниже целиком */
 .wtop-v152{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;min-width:0;font-size:13px;flex-wrap:wrap}
 .wtop-v152 .pill-v152{display:inline-block;line-height:26px;min-height:26px;padding:0 10px;border-radius:var(--g-radius-pill,999px);background:var(--g-moss);color:var(--forest,var(--g-green));font-weight:750;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}

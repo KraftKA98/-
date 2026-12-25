@@ -50,6 +50,22 @@ const S = require('./stand.cjs'), pw = require('playwright');
   const titles = list => list.map(x => x.replace(/\s+/g, ' ')).join(' | ');
   const count = st => Number((st.summary.match(/(\d+) желани/) || [])[1] ?? -1);
   const ALL = ['Велосипед горный', 'Велосипед детский', 'Кофемашина рожковая', 'Букет пионов', 'Букет роз', 'Пылесос робот', 'iPhone 15 Pro 256 ГБ', 'Настольная лампа', 'Ёлка искусственная'];
+  /* Меню «⋯» строки: пункты, и в каждый ли можно попасть (строка не обрезает меню, которое выше неё). Возвращает и точку пункта «Следить». */
+  const rowMenu = (p, title) => p.evaluate(async t => {
+    const c = [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === t);
+    /* после «Вернуть» лента переставляет строки с движением (catalog-v76.js): соседняя строка на миг проезжает поверх — ждём, пока строки встанут */
+    const stand = () => Promise.all(document.getAnimations().filter(a => a.effect?.target?.closest?.('#catalogRequests') && Number.isFinite(a.effect.getComputedTiming().endTime)).map(a => a.finished.catch(() => null)));
+    await stand();
+    c.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const d = c.querySelector('.wmore-v152'); if (!d.open) d.querySelector('summary').click();
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await stand();
+    /* кто перекрыл пункт: цепочка от узла вверх с тем, что влияет на порядок слоёв (для разбора отказа) */
+    const chain = el => { const out = []; for (let x = el; x && x !== document.body && out.length < 7; x = x.parentElement) { const cs = getComputedStyle(x); const bits = [cs.position !== 'static' ? cs.position : '', cs.zIndex !== 'auto' ? 'z' + cs.zIndex : '', cs.animationName !== 'none' ? 'anim:' + cs.animationName : '', cs.transform !== 'none' ? 'tf' : '', cs.translate !== 'none' ? 'tr:' + cs.translate : '', cs.opacity !== '1' ? 'op' + cs.opacity : '', cs.contain !== 'none' ? 'contain:' + cs.contain : '', cs.contentVisibility !== 'visible' ? 'cv:' + cs.contentVisibility : '', cs.overflow !== 'visible' ? 'ov:' + cs.overflow : ''].filter(Boolean).join(','); out.push((x.id ? '#' + x.id : '.' + String(x.className).split(' ')[0]) + (x.matches('.g-wish') ? '«' + (x.querySelector('h3')?.textContent.trim().slice(0, 12) || '') + '»' : '') + (bits ? '[' + bits + ']' : '')); } return out.join(' < '); };
+    const items = [...d.querySelectorAll('.wmenu-v152 [role=menuitem]')].filter(x => x.getClientRects().length).map(x => { const b = x.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return { text: x.textContent.trim(), hit: !!hit && x.contains(hit), by: hit && !x.contains(hit) ? chain(hit) : '', x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2), follow: x.hasAttribute('data-follow-v164') }; });
+    return { items, texts: items.map(x => x.text), reach: items.length > 0 && items.every(x => x.hit), follow: items.find(x => x.follow), above: Math.round(c.getBoundingClientRect().top - d.querySelector('.wmenu-v152').getBoundingClientRect().top), row: chain(d.querySelector('.wmenu-v152')) };
+  }, title);
   const SHEET = '.mobile-filter-sheet:has(#catalogCityV2321)', SHOW = SHEET + ' .mobile-filter-footer .btn:last-child';
   const feedIs = (p, want) => p.waitForFunction(w => JSON.stringify([...document.querySelectorAll('#catalogRequests [data-wish-id] h3')].map(x => x.textContent.trim()).sort()) === JSON.stringify(w), [...want].sort(), { timeout: 8000 }).then(() => true, () => false);
   const bar = p => p.evaluate(() => ({ toggle: document.getElementById('catalogFiltersToggle').textContent.trim(), chips: [...document.querySelectorAll('#catalogAppliedFiltersV54 > button')].map(b => b.textContent.replace(/\s+/g, ' ').trim()) }));
@@ -168,9 +184,10 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('407 · компьютер: «×» у метки города очищает и поле в колонке', await feedIs(p, ['Букет пионов', 'Настольная лампа', 'Букет роз']) && await p.evaluate(() => document.getElementById('catalogCityV2321').value === '' && document.getElementById('catalogMaxV2321').value === '6000'), await p.evaluate(() => [document.getElementById('catalogCityV2321').value, JSON.stringify(catalogFilterV2321)]));
       await p.click('#catalogSideV159 .mobile-filter-footer .btn');
       check('407 · компьютер: «Сбросить» возвращает всю ленту и пустую колонку', await feedIs(p, ALL) && await p.evaluate(() => !document.getElementById('catalogMaxV2321').value && catalogFilterV2321.sort === 'new' && !document.querySelectorAll('#catalogAppliedFiltersV54 > button').length));
-      const desk = await p.evaluate(() => { const c = document.querySelector('#catalogRequests > .g-wish--row'); c.querySelector('.wmore-v152 > summary').click();
-        return { hearts: [...document.querySelectorAll('#catalogRequests .wfav-v152')].filter(x => x.getClientRects().length).length, rows: document.querySelectorAll('#catalogRequests > .g-wish--row').length, menu: [...c.querySelectorAll('.wmenu-v152 [role=menuitem]')].filter(x => x.getClientRects().length).map(x => x.textContent.trim()), panel: !!document.querySelector('.wswipe-v164:not([hidden])') }; });
-      check('426 · компьютер: жеста нет, сердечко на фото у каждой строки, «Следить» и «Скрыть из ленты» — в «⋯»', desk.rows === 9 && desk.hearts === 9 && desk.menu.includes('Следить') && desk.menu.includes('Скрыть из ленты') && !desk.panel, desk);
+      const desk = await p.evaluate(() => ({ hearts: [...document.querySelectorAll('#catalogRequests .wfav-v152')].filter(x => x.getClientRects().length).length, rows: document.querySelectorAll('#catalogRequests > .g-wish--row').length, panel: !!document.querySelector('.wswipe-v164:not([hidden])') }));
+      const deskMenu = await rowMenu(p, 'Букет роз');
+      check('426 · компьютер: жеста нет, сердечко на фото у каждой строки, «Следить» и «Скрыть из ленты» — в «⋯»', desk.rows === 9 && desk.hearts === 9 && deskMenu.texts.includes('Следить') && deskMenu.texts.includes('Скрыть из ленты') && !desk.panel, { desk, menu: deskMenu.texts });
+      check('426 · компьютер: меню «⋯» строка не обрезает, в каждый пункт можно попасть', deskMenu.reach, deskMenu);
       await p.keyboard.press('Escape');
       check('407 · компьютер: ошибок страницы нет', !st.pageErrors.length && !st.unhandled.length, st.pageErrors.concat(st.unhandled));
       await st.ctx.close();
@@ -178,7 +195,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     /* ---------- 426 · сдвиг строки: телефон 390×844, касания ---------- */
     const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
     const touches = async p => { const cdp = await p.context().newCDPSession(p), send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
-      return async (x1, y1, x2, y2, steps = 8) => { await send('touchStart', [{ x: x1, y: y1 }]); for (let i = 1; i <= steps; i++) { await send('touchMove', [{ x: x1 + (x2 - x1) * i / steps, y: y1 + (y2 - y1) * i / steps }]); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => r()))); } await send('touchEnd', []); }; };
+      return async (x1, y1, x2, y2, steps = 8, hold = 0) => { await send('touchStart', [{ x: x1, y: y1 }]); if (hold) await p.evaluate(ms => new Promise(r => setTimeout(r, ms)), hold); for (let i = 1; i <= steps; i++) { await send('touchMove', [{ x: x1 + (x2 - x1) * i / steps, y: y1 + (y2 - y1) * i / steps }]); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => r()))); } await send('touchEnd', []); }; };
     const rowBox = (p, title) => p.evaluate(t => { const c = [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === t); c.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, id: c.dataset.wishId }; }, title);
     const swipeState = (p, title) => p.evaluate(t => { const c = [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === t), panel = document.querySelector('.wswipe-v164'), seen = x => !!x && x.getClientRects().length > 0;
       return { shift: c ? getComputedStyle(c).translate : 'нет строки', moved: [...document.querySelectorAll('#catalogRequests > .g-wish--row')].filter(x => x.style.translate).length, panel: seen(panel) && !panel.hidden && panel.getBoundingClientRect().width > 1 ? [...panel.children].map(b => { const r = b.getBoundingClientRect(); return [b.textContent.trim(), Math.round(r.width), Math.round(r.height), b.getAttribute('aria-pressed')]; }) : null,
@@ -224,6 +241,13 @@ const S = require('./stand.cjs'), pw = require('playwright');
       b = await openRow(p, drag, 'Букет роз');
       await p.touchscreen.tap(60, b.y + 30);
       check('426 · касание самой сдвинутой строки тоже только закрывает кнопки', await settled(p, 'Букет роз', 'none') && await p.evaluate(() => !document.querySelector('#overlay.show')), await swipeState(p, 'Букет роз'));
+      /* долгое касание мимо (палец лежит дольше, чем живёт защита от случайного нажатия): тоже только закрывает кнопки */
+      b = await openRow(p, drag, 'Букет роз');
+      const slow = await p.evaluate(() => { const r = [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => !x.style.translate && x.getBoundingClientRect().top > 120 && x.getBoundingClientRect().top < innerHeight - 220).getBoundingClientRect(); return { x: r.left + 64, y: r.top + 40 }; });
+      await drag(slow.x, slow.y, slow.x, slow.y, 0, 420);
+      await calm(p);
+      check('426 · долгое касание мимо тоже только закрывает кнопки: желание под пальцем не открывается', await settled(p, 'Букет роз', 'none') && await p.evaluate(() => document.querySelector('.wswipe-v164').hidden && !document.querySelector('#overlay.show, .wmore-v152[open]')), await p.evaluate(() => ({ overlay: !!document.querySelector('#overlay.show'), panelHidden: document.querySelector('.wswipe-v164').hidden })));
+      if (await p.evaluate(() => !!document.querySelector('#overlay.show'))) await p.evaluate(() => closeModal());
       /* «Слежу» → сердечко и «Вернуть» */
       b = await openRow(p, drag, 'Букет роз');
       await p.click('.wswipe-v164 [data-action="swipe-follow"]');
@@ -247,10 +271,10 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('426 · «Вернуть» возвращает скрытое желание в ленту', await feedIs(p, ALL));
       /* без жеста: оба действия в «⋯» */
       await rowBox(p, 'Букет роз');
-      await p.evaluate(() => [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === 'Букет роз').querySelector('.wmore-v152 > summary').click());
-      const menu = await p.evaluate(() => [...[...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === 'Букет роз').querySelectorAll('.wmenu-v152 [role=menuitem]')].filter(x => x.getClientRects().length).map(x => x.textContent.trim()));
-      check('426 · оба действия остаются в «⋯»: «Следить» и «Скрыть из ленты»', menu.includes('Следить') && menu.includes('Скрыть из ленты'), menu);
-      await p.evaluate(() => [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === 'Букет роз').querySelector('.wmenu-v152 [data-follow-v164]').click());
+      const menu = await rowMenu(p, 'Букет роз');
+      check('426 · оба действия остаются в «⋯»: «Следить» и «Скрыть из ленты»', menu.texts.includes('Следить') && menu.texts.includes('Скрыть из ленты'), menu.texts);
+      check('426 · меню «⋯» выше короткой строки: строка его не обрезает, в каждый пункт можно попасть', menu.above > 0 && menu.reach, menu);
+      await p.mouse.click(menu.follow.x, menu.follow.y);
       await p.waitForFunction(id => favorites.has(id), b.id, { timeout: 8000 }).catch(() => {});
       const viaMenu = await swipeState(p, 'Букет роз');
       const menu2 = await p.evaluate(() => [...document.querySelectorAll('#catalogRequests > .g-wish--row')].find(x => x.querySelector('h3').textContent.trim() === 'Букет роз').querySelector('.wmenu-v152 [data-follow-v164]').textContent.trim());
