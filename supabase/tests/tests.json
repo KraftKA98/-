@@ -94,6 +94,7 @@
     "reports_more_v164_test.sql",
     "notice_texts_v164_test.sql",
     "push_quiet_v164_test.sql",
+    "push_device_v164_test.sql",
     "alerts_v164_test.sql",
     "sessions_v164_test.sql",
     "vitals_v164_test.sql",
@@ -246,7 +247,8 @@
     "share_link_v164_browser.cjs",
     "speech_model_v164_browser.cjs",
     "assistants_v164_browser.cjs",
-    "case_close_browser.cjs"
+    "case_close_browser.cjs",
+    "push_phone_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
