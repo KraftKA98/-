@@ -589,8 +589,8 @@ function issueShopKeyImpl153(id, button) {
   return growthDo(button, 'shop_key', { id }, r =>
     modal({
       title: 'Ключ магазина',
-      body: `<section data-workspace-private><p class="notice small">Ключ показан один раз. Скопируй его в защищённые настройки сервера магазина и никому не показывай: с ним можно изменить твой каталог.</p><textarea class="field growth-secret" readonly aria-label="Новый ключ магазина">${esc(r.token)}</textarea><label class="fieldset"><span class="fieldlabel">Адрес для запросов</span><input class="field" readonly value="${esc(window.HOCHU_CONFIG.supabaseUrl)}/rest/v1/rpc/hochu_shop_v26"></label>
-<label class="fieldset"><span class="fieldlabel">Публичный ключ сайта (не секретный)</span><input class="field" readonly value="${esc(window.HOCHU_CONFIG.supabaseKey)}"></label><a class="btn ghost block" href="./guide/shop-api/" target="_blank" rel="noopener">Как подключить магазин</a><button class="btn ghost block" data-on-click="openShopsHub()">Вернуться к магазинам</button></section>`
+      body: `<section data-workspace-private><p class="notice small">Ключ показан один раз. Скопируй его в защищённые настройки сервера магазина и никому не показывай: с ним можно изменить твой каталог.</p><textarea class="field growth-secret" rows="4" readonly aria-label="Новый ключ магазина">${esc(r.token)}</textarea><label class="fieldset"><span class="fieldlabel">Адрес для запросов</span><input class="field" readonly value="${esc(window.HOCHU_CONFIG.supabaseUrl)}/rest/v1/rpc/hochu_shop_v26"></label>
+<label class="fieldset"><span class="fieldlabel">Публичный ключ сайта (не секретный)</span><input class="field" readonly value="${esc(window.HOCHU_CONFIG.supabaseKey)}"></label><div class="workspace-actions"><a class="btn ghost block" href="./guide/shop-api/" target="_blank" rel="noopener">Как подключить магазин</a><button class="btn ghost block" data-on-click="openShopsHub()">Вернуться к магазинам</button></div></section>`
     })
   );
 }
