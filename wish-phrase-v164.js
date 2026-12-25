@@ -14,7 +14,14 @@
   let last = null;
   const full = text => {
     text = String(text || '').trim();
-    if (!last || last[0] !== text) last = [text, root.parseWishSpeechV151(text)];
+    if (!last || last[0] !== text) {
+      const p = root.parseWishSpeechV151(text);
+      /* Разбор вернул те же слова, но переставил их или добавил запятую («Смартфон iPhone 15 256 ГБ чёрный» →
+         «…256 ГБ, чёрный»): во фразе одно название — оставляем его таким, как напечатали. Регистр («iPhone») — от разбора. */
+      const bag = s => s.toLowerCase().replace(/ё/g, 'е').split(/[\s,]+/).filter(Boolean).sort().join(' ');
+      if (p.title && p.title.toLowerCase() !== text.toLowerCase() && bag(p.title) === bag(text)) p.title = text[0].toUpperCase() + text.slice(1);
+      last = [text, p];
+    }
     return last[1];
   };
   const dateRu = iso => new Date(iso + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });

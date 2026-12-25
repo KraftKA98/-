@@ -1062,12 +1062,20 @@
       .join(' ');
     return cap(out);
   }
+  /* «70 000» — одно число, а «айфон 15 256 гб» и «S24 512» — модель и память (новый аудит, п. 449). Склеиваются только
+     отдельные числа; 128, 256 и 512 после числа — лишь там, где это явно сумма («до 15 256», «15 256 рублей»). */
+  const glue = s =>
+    s.replace(/(^|[^\dа-яa-z.,])(\d{1,3})((?: \d{3})+)(?!\d)/g, (m, pre, a, rest, at, all) => {
+      const tail = all.slice(at + m.length),
+        head = all.slice(0, at) + pre;
+      if (/^ ?(?:гб|gb|гиг|тб|tb|тераб)/.test(tail)) return m;
+      if (/ (?:128|256|512)$/.test(rest) && !/^ ?(?:руб|₽|р(?![а-яa-z])|тыс)/.test(tail) && !/(?:^| )(?:до|за|от|около|примерно|дороже|дешевле|максимум|бюджет[а-я]*|цен[а-я]*) $/.test(head)) return m;
+      return pre + a + rest.replace(/ /g, '');
+    });
   function parseWishSpeechV151(text, opts) {
     const now = (opts && opts.now) || new Date();
     const original = String(text || '').trim();
-    let s = clean(original)
-      .replace(/(\d)[\s ](\d{3})(?!\d)/g, '$1$2')
-      .replace(/(\d)[\s ](\d{3})(?!\d)/g, '$1$2');
+    let s = glue(clean(original));
     s = wordsToDigits(s);
     s = s
       .replace(
