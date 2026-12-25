@@ -114,4 +114,103 @@ do $$ declare j jsonb; begin
   if (j->>'review_count')::int <> 0 or (j->>'unchecked_review_count')::int <> 1 then raise exception 'FAIL отзыв по встречной сделке учтён: %', j; end if;
   raise notice 'ok failed_reviews_v164';
 end $$;
+
+-- ГИММИ (новый аудит, п. 577): поздняя отмена продавцом и «худший отзыв пары».
+-- 10 — продавец, 11–15 — покупатели. Сделки: 11 — отправлено, потом продавец отменил; 12 — отменена до отправки;
+-- 13 — две завершённые (5, затем 1); 14 — две завершённые (5 и 5); 15 — получено, потом отменил ПОКУПАТЕЛЬ.
+set session_replication_role = replica;
+do $$ declare n integer; begin
+  for n in 10..15 loop
+    insert into auth.users (id, email, email_confirmed_at, created_at) values (pg_temp.u(n), 't179-' || n || '@example.invalid', now(), now() - interval '90 days');
+    insert into public.profiles (id, display_name, city) values (pg_temp.u(n), 'Тест ' || n, 'Екатеринбург') on conflict (id) do nothing;
+  end loop;
+end $$;
+create function pg_temp.deal2(p_n integer, p_buyer integer, p_status text, p_stage text) returns uuid language plpgsql as $$
+declare r uuid; o uuid; v uuid; begin
+  insert into public.requests (buyer_id, title, category, city, budget, expires_at) values (pg_temp.u(p_buyer), 'Желание ' || p_n, 'Электроника', 'Екатеринбург', 1000, now() + interval '20 days') returning id into r;
+  insert into public.offers (request_id, seller_id, price, description) values (r, pg_temp.u(10), 900, 'Хорошее состояние') returning id into o;
+  insert into public.deals (request_id, offer_id, buyer_id, seller_id, status, selected_at, completed_at)
+    values (r, o, pg_temp.u(p_buyer), pg_temp.u(10), p_status, now() - interval '5 days', case when p_status = 'completed' then now() - interval '3 days' end) returning id into v;
+  insert into hochu_workspace_private.flow (deal_id, stage) values (v, p_stage) on conflict (deal_id) do update set stage = excluded.stage;
+  if p_stage in ('shipped', 'received') then
+    insert into hochu_workspace_private.events (deal_id, actor_id, stage, created_at) values (v, pg_temp.u(10), 'shipped', now() - interval '4 days');
+  end if;
+  if p_stage = 'received' then
+    insert into hochu_workspace_private.events (deal_id, actor_id, stage, created_at) values (v, pg_temp.u(p_buyer), 'received', now() - interval '3 days');
+  end if;
+  insert into pg_temp.d values (p_n, v);
+  return v; end $$;
+select pg_temp.deal2(11, 11, 'selected', 'shipped'), pg_temp.deal2(12, 12, 'selected', 'agreed'), pg_temp.deal2(13, 13, 'completed', 'completed'), pg_temp.deal2(14, 13, 'completed', 'completed'),
+       pg_temp.deal2(15, 14, 'completed', 'completed'), pg_temp.deal2(16, 14, 'completed', 'completed'), pg_temp.deal2(17, 15, 'selected', 'received') \g /dev/null
+set session_replication_role = origin;
+create function pg_temp.rep10() returns jsonb language plpgsql as $$
+declare j jsonb; begin
+  perform pg_temp.as_user(9);
+  j := public.hochu_seller_reputation_v18(pg_temp.u(10));
+  reset role;
+  return j;
+end $$;
+-- 1. Продавец отменяет после «Отправлено» (сделка 11) и до отправки (сделка 12) — тем же способом, что на сайте.
+select pg_temp.as_user(10);
+select public.hochu_workspace_v25('deal_step', jsonb_build_object('deal_id', (select deal from pg_temp.d where n = 11), 'step', 'cancel', 'revision', 0, 'reason', 'Передумал продавать')) \g /dev/null
+select public.hochu_workspace_v25('deal_step', jsonb_build_object('deal_id', (select deal from pg_temp.d where n = 12), 'step', 'cancel', 'revision', 0, 'reason', 'Товар продан другому')) \g /dev/null
+select pg_temp.as_user(15);
+select public.hochu_workspace_v25('deal_step', jsonb_build_object('deal_id', (select deal from pg_temp.d where n = 17), 'step', 'cancel', 'revision', 0, 'reason', 'Вернул товар, договорились')) \g /dev/null
+select pg_temp.as_user(12);
+select public.hochu_review_seller_v8((select deal from pg_temp.d where n = 12), 1, 'Продавец отказался ещё до отправки товара') \g /dev/null
+do $$ declare j jsonb := pg_temp.rep10(); begin
+  if (j->>'review_count')::int <> 0 or j->>'average_rating' is not null or (j->>'late_cancel_count')::int <> 0 then
+    raise exception 'FAIL отмена до отправки повлияла на оценку: %', j; end if;
+end $$;
+select pg_temp.as_user(11);
+select public.hochu_review_seller_v8((select deal from pg_temp.d where n = 11), 1, 'Деньги взял, отправил и отменил сделку') \g /dev/null
+do $$ declare j jsonb := pg_temp.rep10(); r jsonb; begin
+  select x into r from jsonb_array_elements(j->'recent_reviews') x where (x->>'late_cancel')::boolean;
+  if (j->>'review_count')::int <> 1 or (j->>'average_rating')::numeric <> 1.0 or (j->>'late_cancel_count')::int <> 1
+     or r is null or not (r->>'counted')::boolean or not (r->>'failed')::boolean or (j->'rating_distribution'->>'1')::int <> 1 then
+    raise exception 'FAIL отзыв после поздней отмены не вошёл в оценку: %', j; end if;
+  if not gimmi_reviews.late_cancel((select deal from pg_temp.d where n = 11)) or gimmi_reviews.late_cancel((select deal from pg_temp.d where n = 12))
+     or gimmi_reviews.late_cancel((select deal from pg_temp.d where n = 17)) then raise exception 'FAIL признак поздней отмены'; end if;
+  if has_function_privilege('authenticated', 'gimmi_reviews.late_cancel(uuid)', 'execute') or has_function_privilege('anon', 'gimmi_reviews.deal_counts(uuid)', 'execute') then
+    raise exception 'FAIL внутренние функции доступны клиенту'; end if;
+  raise notice 'ok failed_reviews_v164: 577 поздняя отмена продавцом — 1 звезда даёт среднюю 1,0; отмена до отправки не влияет';
+end $$;
+-- Скрытый модератором отзыв из оценки уходит, после возврата — снова считается.
+update public.seller_reviews set hidden_at = now() where deal_id = (select deal from pg_temp.d where n = 11);
+do $$ begin if (pg_temp.rep10()->>'review_count')::int <> 0 then raise exception 'FAIL скрытый отзыв считается'; end if; end $$;
+update public.seller_reviews set hidden_at = null where deal_id = (select deal from pg_temp.d where n = 11);
+-- 2. Пара за 30 дней: пятёрка, затем единица — считается единица.
+set session_replication_role = replica;
+insert into public.seller_reviews (deal_id, seller_id, buyer_id, rating, comment, created_at)
+  select deal, pg_temp.u(10), pg_temp.u(13), 5, 'Чехол пришёл быстро', now() - interval '10 days' from pg_temp.d where n = 13;
+set session_replication_role = origin;
+do $$ declare j jsonb := pg_temp.rep10(); begin
+  if (j->>'review_count')::int <> 2 or (j->>'average_rating')::numeric <> 3.0 then raise exception 'FAIL первая пятёрка пары не учтена: %', j; end if;
+end $$;
+set session_replication_role = replica;
+insert into public.seller_reviews (deal_id, seller_id, buyer_id, rating, comment, created_at)
+  select deal, pg_temp.u(10), pg_temp.u(13), 1, 'Ноутбук не включается', now() - interval '1 day' from pg_temp.d where n = 14;
+set session_replication_role = origin;
+do $$ declare j jsonb := pg_temp.rep10(); begin
+  if (j->>'review_count')::int <> 2 or (j->>'average_rating')::numeric <> 1.0 or (j->>'unchecked_review_count')::int <> 1
+     or (j->'rating_distribution'->>'5')::int <> 0 or (j->'rating_distribution'->>'1')::int <> 2 then
+    raise exception 'FAIL пара «5, затем 1»: считается не худший отзыв: %', j; end if;
+  raise notice 'ok failed_reviews_v164: 577 пара «5, затем 1» даёт 1,0';
+end $$;
+-- 3. Две пятёрки одной пары считаются одной (накрутка не проходит) — раньше учитывалась первая, так и осталось.
+set session_replication_role = replica;
+insert into public.seller_reviews (deal_id, seller_id, buyer_id, rating, comment, created_at)
+  select deal, pg_temp.u(10), pg_temp.u(14), 5, case n when 15 then 'Первая пятёрка' else 'Вторая пятёрка' end, now() - (case n when 15 then 6 else 2 end) * interval '1 day' from pg_temp.d where n in (15, 16);
+set session_replication_role = origin;
+do $$ declare j jsonb := pg_temp.rep10(); r jsonb; begin
+  if (j->>'review_count')::int <> 3 or (j->>'average_rating')::numeric <> 2.3 or (j->'rating_distribution'->>'5')::int <> 1 or (j->>'unchecked_review_count')::int <> 2 then
+    raise exception 'FAIL две пятёрки пары: %', j; end if;
+  select x into r from jsonb_array_elements(j->'recent_reviews') x where x->>'comment' = 'Первая пятёрка';
+  if not (r->>'counted')::boolean then raise exception 'FAIL из двух пятёрок считается не первая: %', j; end if;
+  -- Отзыв старше 30 дней от худшего снова считается сам по себе.
+  update public.seller_reviews set created_at = now() - interval '45 days' where comment = 'Чехол пришёл быстро';
+  j := pg_temp.rep10();
+  if (j->>'review_count')::int <> 4 or (j->>'average_rating')::numeric <> 3.0 then raise exception 'FAIL отзывы пары с разницей больше 30 дней: %', j; end if;
+  raise notice 'ok failed_reviews_v164: 577 две пятёрки пары считаются одной';
+end $$;
 rollback;
