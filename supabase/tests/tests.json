@@ -42,7 +42,8 @@
     "crm_exchange_v164_test.mjs",
     "partner_postback_v164_test.mjs",
     "db_naming_v164_test.mjs",
-    "wish_art_v164_test.mjs"
+    "wish_art_v164_test.mjs",
+    "file_core_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -118,7 +119,9 @@
     "offer_review_paths_test.sql",
     "case_close_test.sql",
     "postback_network_v164_test.sql",
-    "search_fix_v164_test.sql"
+    "search_fix_v164_test.sql",
+    "upload_limits_test.sql",
+    "file_names_avatar_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -249,7 +252,8 @@
     "share_link_v164_browser.cjs",
     "speech_model_v164_browser.cjs",
     "assistants_v164_browser.cjs",
-    "case_close_browser.cjs"
+    "case_close_browser.cjs",
+    "files_clean_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
@@ -296,7 +300,8 @@
     "voice_local_v135_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
     "voice_local_v135_client.mjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
     "voice_text_v123_browser.cjs": "архив: модуль transcript-v123 не подключён",
-    "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123"
+    "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123",
+    "file_check_edge_test.mjs": "запускает серверную функцию в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno и supabase-js"
   },
   "waitsMax": 195
 }

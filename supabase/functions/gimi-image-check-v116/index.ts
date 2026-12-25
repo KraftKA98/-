@@ -7,6 +7,7 @@
 // Секреты: только стандартные SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY из окружения функции.
 import { createClient } from "npm:@supabase/supabase-js@2.120.1"; // CL2-SEC-11: одна закреплённая версия во всех функциях
 import { LIMITS, messageFor, sanitizeImage } from "./image-core.mjs";
+import { checkFile, fileMessage, fileRule } from "./file-core.mjs";
 import { selfTest } from "./selftest.mjs";
 import { cors, preflight } from "../_shared/cors.ts";
 
@@ -36,6 +37,31 @@ Deno.serve(async (request) => {
   let body: { bucket?: unknown; path?: unknown };
   try { body = await request.json(); } catch { return reply({ ok: false, code: "bad_request" }, 400); }
   const bucket = String(body.bucket || ""), path = String(body.path || "");
+  // Новый аудит, пп. 561, 562: файлы спора, документов сделки, файлов компании и ленты — вторая линия после браузера.
+  // Картинка пересобирается без места съёмки, у PDF сверяется начало файла; файл, который не прошёл, удаляется.
+  // Отметок в базе для этих корзин нет: проверка дополняет очистку в браузере, а не заменяет её.
+  const rule = fileRule(bucket, path);
+  if (rule) {
+    // Чей файл и свежий ли он, отвечает база: давно приложенные файлы функция не трогает.
+    const { data: owned, error: ownError } = await admin.rpc("gimmi_file_owned", { p_bucket: bucket, p_name: path, p_user: auth.user.id });
+    if (ownError) return reply({ ok: false, code: "store", message: "Проверка файла временно недоступна. Повтори попытку." }, 503);
+    if (owned !== true) return reply({ ok: false, code: "forbidden", message: "Это не твой файл" }, 403);
+    const { data: blob, error: readError } = await admin.storage.from(bucket).download(path);
+    if (readError || !blob) return reply({ ok: false, code: "not_found", message: "Файл не найден" }, 404);
+    let checked;
+    try {
+      checked = await checkFile(new Uint8Array(await blob.arrayBuffer()), path.split(".").pop() || "", rule.max);
+    } catch (error) {
+      const code = String((error as { code?: string }).code || "invalid");
+      await admin.storage.from(bucket).remove([path]);
+      return reply({ ok: false, code, message: fileMessage(code, rule.max) }, 422);
+    }
+    if (checked.bytes) {
+      const { error: writeError } = await admin.storage.from(bucket).upload(path, checked.bytes, { contentType: checked.type, upsert: true, cacheControl: rule.cache });
+      if (writeError) return reply({ ok: false, code: "store", message: "Не удалось сохранить файл. Попробуй ещё раз" }, 500);
+    }
+    return reply({ ok: true, kind: checked.kind, type: checked.type });
+  }
   if (!BUCKETS.has(bucket) || !PATH.test(path) || path.includes("..") || path.includes("//")) return reply({ ok: false, code: "bad_request" }, 400);
   if (!path.startsWith(auth.user.id + "/")) return reply({ ok: false, code: "forbidden", message: "Это не твой файл" }, 403);
 

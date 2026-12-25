@@ -105,11 +105,15 @@ check('имя файла с косой чертой отклоняется', /Н
 removes(A, FILES, big); removes(A, FILES, fake); removes(A, FILES, named);
 check('настройки хранилища: закрытое, до 10 МБ, только разрешённые типы', admin(`select public::text || '|' || file_size_limit || '|' || array_length(allowed_mime_types, 1) from storage.buckets where id = ${q(FILES)}`) === 'false|10485760|7');
 calm();
-// ГИММИ 158: ограничение считается по календарной минуте — 14 загрузок не должны перейти через её границу (в CI тест падал с [14,null]).
-if (new Date().getSeconds() > 35) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, (61 - new Date().getSeconds()) * 1000);
+// Новый аудит, п. 583: частота считается по уже сохранённым файлам человека за последнюю минуту (30) и час (200),
+// а не по счётчику пробной вставки, которую хранилище отменяет. Прежние файлы теста отодвигаем на 10 минут назад.
+admin(`update storage.objects set created_at = now() - interval '10 minutes' where owner = ${q(A)}`);
 let accepted = 0, refused = null;
-for (let i = 0; i < 14; i++) { const r = upload(A, FILES, file(A, chat)); if (uploaded(r)) accepted++; else { refused = r; break; } }
-check('ограничение частоты: не больше 12 загрузок в минуту, тринадцатая отклоняется', accepted === 12 && /Слишком много действий/.test(refused?.error || ''), [accepted, refused]);
+for (let i = 0; i < 32; i++) { const r = upload(A, FILES, file(A, chat)); if (uploaded(r)) accepted++; else { refused = r; break; } }
+check('ограничение частоты: не больше 30 загрузок в минуту, тридцать первая отклоняется', accepted === 30 && /Слишком много файлов подряд/.test(refused?.error || ''), [accepted, refused]);
+admin(`update storage.objects set created_at = now() - interval '10 minutes' where owner = ${q(A)}`);
+check('через минуту загрузка снова принимается', uploaded(upload(A, FILES, file(A, chat))));
+admin(`update storage.objects set created_at = now() - interval '2 days' where owner = ${q(A)}`); /* дальше тест не должен упираться в предел на сутки (п. 584) */
 calm();
 for (const name of service(A, 'file_orphans')) removes(A, FILES, name);
 check('очистка неотправленных файлов не тронула отправленные', exists(FILES, p1) === 1 && exists(FILES, p2) === 1 && links(chat) === 2 && JSON.stringify(service(A, 'file_orphans')) === '[]');

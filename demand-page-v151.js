@@ -372,15 +372,16 @@
               ? 'image/heic'
               : '';
     if (!mime) return toast('Подходят PDF, JPG, PNG или HEIC');
-    if (file.size > MAX) return toast('Файл больше 10 МБ — уменьши его или сохрани в PDF');
+    /* п. 562: фото сжимается при очистке, поэтому исходник принимается до 25 МБ; PDF — до 10 МБ, как раньше */
+    if (file.size > (mime === 'application/pdf' ? MAX : 25 * 1048576))
+      return toast(mime === 'application/pdf' ? 'Файл больше 10 МБ — уменьши его или сохрани в PDF' : 'Фото больше 25 МБ — выбери другой снимок');
     if (!file.size) return toast('Файл пустой');
     const box = input.closest('.dm-docs-v151'),
       kind = box?.querySelector('[data-dm-kind]')?.value || 'receipt';
     const label = input.closest('label');
     label?.classList.add('busy');
     input.disabled = true;
-    const path = `${dealId}/${crypto.randomUUID()}.${TYPES[mime]}`,
-      stamp = stampNow();
+    const stamp = stampNow();
     const title =
       file.name
         .replace(/\.[^.]+$/, '')
@@ -406,10 +407,16 @@
         /\/(JavaScript|JS|Launch|EmbeddedFile|OpenAction)\b/i.test(new TextDecoder('latin1').decode(bytes))
       )
         return toast('Выбери PDF без сценариев, вложений и автоматических действий');
+      /* п. 562: фото чека уходит без места съёмки и данных телефона; HEIC превращается в JPEG или честно отклоняется */
+      const files = await gimmiCore.lazy('files-v164.js', () => window.gimmiFiles);
+      const ready = mime === 'application/pdf' ? file : await files.clean(file, 10);
+      if (!stillMine(stamp)) return;
+      const path = `${dealId}/${crypto.randomUUID()}.${TYPES[ready.type]}`;
       const { error } = await db.storage
         .from(BUCKET)
-        .upload(path, file, { contentType: mime, upsert: false, cacheControl: '0' });
-      if (error) throw error;
+        .upload(path, ready, { contentType: ready.type, upsert: false, cacheControl: '0' });
+      if (error) throw Error((await files.why(BUCKET, path)) || 'Хранилище не приняло файл. Повтори попытку');
+      await files.verify(BUCKET, path); /* вторая линия: сервер пересобирает снимок и сверяет начало PDF */
       try {
         await rpc('gimmi_demand_doc_add_v151', { p_deal_id: dealId, p_path: path, p_kind: kind, p_title: title });
       } catch (e) {
