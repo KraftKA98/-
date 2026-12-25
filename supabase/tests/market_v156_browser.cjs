@@ -14,6 +14,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let passed = 0, failed = 0;
 const check = (tag, name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + tag + ' · ' + name + (ok ? '' : ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 600))); };
 const one = sql => admin(sql).split('\n').pop();
+const RESTORE_NOTE = 'после восстановления пусты: public.requests'; // пояснение к пробному восстановлению (п. 524)
 const id = () => crypto.randomUUID();
 const replica = sql => admin(`set session_replication_role = replica;\n${sql};\nset session_replication_role = origin`);
 const calm = () => { try { admin('truncate gimi_launch_private.rate_windows'); } catch {} };
@@ -201,6 +202,8 @@ async function control(browser, size, people, d) {
   const h = await text(p, '#adminControlV156');
   check(tag, 'здоровье: лимиты с пометкой о бесплатном тарифе', h.includes('Лимиты бесплатного тарифа, проверь свой тариф') && h.includes('База данных') && h.includes('10 крупнейших таблиц'));
   check(tag, 'здоровье: задания по расписанию и ошибки приложения', h.includes('Задания по расписанию') && h.includes('Ошибки в приложении'));
+  // Новый аудит, п. 524: владелец видит не только «совпало / не совпало», но и что именно показало пробное восстановление.
+  check(tag, 'резервные копии: итог пробного восстановления с пояснением', h.includes('Пробное восстановление') && h.includes('НЕ совпало') && h.includes(RESTORE_NOTE), h.slice(h.indexOf('Резервные копии'), h.indexOf('Резервные копии') + 500));
   check(tag, 'здоровье без горизонтальной прокрутки', await noScroll(p));
   await shot(p, `${size.key}-control-health`);
   await go('flags');
@@ -281,6 +284,7 @@ async function main() {
   const n = Date.now() % 1e7;
   const people = { owner: S.addUser('v156o' + n, { moderator: true }), moder: S.addUser('v156a' + n, { moderator: true }), plain: S.addUser('v156u' + n) };
   admin(`insert into public.hochu_owners (user_id) values (${q(people.owner.id)}) on conflict do nothing`);
+  admin(`insert into gimmi_ops_v151.backups (kind, bytes, ok, note) values ('db', 5242880, true, null), ('restore_check', null, false, ${q(RESTORE_NOTE)})`);
   admin(`update gimmi_v156_private.flags set enabled = (key <> 'admin_mfa_required' and not needs_edition)`); // CL2-SEC-01: обязательный второй фактор не включаем
   const server = await S.serve(PORT, BASE), browser = await chromium.launch();
   try {
