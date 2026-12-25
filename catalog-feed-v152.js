@@ -49,6 +49,7 @@
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     check: '<path d="M5 12l5 5 9-10"/>',
     dots: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+    heart: '<path d="M12 20s-7-4.4-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4C19 15.6 12 20 12 20z"/>',
     share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'
   };
   const ic = (name, cls = 'ic-v152') =>
@@ -63,7 +64,10 @@
 
   const S = {
     tab: stored('gimmi-catalog-tab-v152') === 'map' ? 'map' : 'feed',
-    sort: stored('gimmi-catalog-sort-v152') === 'chance' ? 'chance' : 'default',
+    /* новый аудит, п. 407: порядок один — в общем состоянии фильтра (catalogFilterV2321.sort), «По шансу» больше не живёт отдельно */
+    get sort() {
+      return typeof catalogFilterV2321 !== 'undefined' && catalogFilterV2321.sort === 'chance' ? 'chance' : 'default';
+    },
     rows: [],
     cards: new Map(),
     same: new Map(),
@@ -258,7 +262,9 @@
     );
     /* 164.3.14 (п. 039): у гостя меню «⋯» нет — «Хочу то же» и «Поделиться» есть в окне желания. */
     if (!signedIn()) return `<div class="wacts-v152">${first}${same}</div>`;
-    return `<div class="wacts-v152">${first}${same}${more([sameItem, later, share, hide].filter(Boolean))}</div>`;
+    /* новый аудит, п. 426: «Слежу» и «Скрыть» открывает и сдвиг строки влево, но оба действия остаются здесь — жест сам по себе не виден */
+    const follow = item('heart', typeof favorites !== 'undefined' && favorites.has?.(r.id) ? 'Не следить' : 'Следить', `toggleFavoriteFromFeed('${id}')`, ' data-follow-v164');
+    return `<div class="wacts-v152">${first}${same}${more([follow, sameItem, later, share, hide].filter(Boolean))}</div>`;
   }
   const actsOf = actions;
   /* Сердечко «В избранное» — в углу фото, как в каталогах магазинов. */
@@ -402,25 +408,15 @@
     const zero = known.filter(x => Number(x.offers) === 0).length;
     const v76 = page.dataset.mapV76 === '1';
     const sub = !rows.length ? '' : zero ? 'Без предложений среди загруженных · ' + zero : '';
-    const select = `<label class="fsort-v152"><span class="sr-only">Порядок</span><select class="field" data-sort-v152 aria-label="Порядок желаний в ленте"><option value="default"${S.sort === 'default' ? ' selected' : ''}>По фильтрам</option><option value="chance"${S.sort === 'chance' ? ' selected' : ''}>По приоритету</option></select></label>`;
     const html =
       `<div class="fttl-v152"><h3>${v76 ? 'Бюджет × конкуренция' : 'Лента желаний'}</h3>${sub ? `<p class="small muted">${h(sub)}</p>` : ''}</div>` +
-      (v76
-        ? '<button type="button" class="btn ghost" data-v76-off-v152>Показать карточки</button>'
-        : sortSlot
-          ? ''
-          : select);
+      (v76 ? '<button type="button" class="btn ghost" data-v76-off-v152>Показать карточки</button>' : '');
     if (head.dataset.sig !== html) {
       head.innerHTML = html;
       head.dataset.sig = html;
     }
-    if (sortSlot) {
-      const inner = '<div class="mobile-filter-label">Порядок ленты</div>' + select;
-      if (sortSlot.dataset.sig !== inner) {
-        sortSlot.innerHTML = inner;
-        sortSlot.dataset.sig = inner;
-      }
-      // «Кто покупает» (корпоративные / частные) — тоже в окне «Фильтры».
+    if (corpSlot) {
+      // «Кто покупает» (корпоративные / частные) — в окне «Фильтры».
       const corpBar = document.getElementById('corpFilterV145');
       if (corpBar && corpBar.parentElement !== corpSlot) corpSlot.append(corpBar);
       corpSlot.hidden = !corpBar;
@@ -702,29 +698,17 @@
       list.scrollIntoView?.({ block: 'start' });
     }
   });
-  /* 157.11 · CL2-UX-05: порядок ленты и «Кто покупает» — внутри окна «Фильтры», над лентой остаются поиск и один ряд чипов. */
+  /* 157.11 · CL2-UX-05: «Кто покупает» — внутри окна «Фильтры», над лентой остаются поиск и один ряд чипов.
+     Новый аудит, п. 407: порядок ленты — один ряд в том же окне (index.src.html), отдельного списка «По приоритету» больше нет. */
   const filterBox = document.querySelector('#catalogFilterOverlayV2321 .mobile-filter-content');
-  let sortSlot = null,
-    corpSlot = null;
+  let corpSlot = null;
   if (filterBox) {
-    sortSlot = document.createElement('div');
-    sortSlot.id = 'catalogFeedSortV157';
-    sortSlot.className = 'fsort-slot-v157';
     corpSlot = document.createElement('div');
     corpSlot.id = 'catalogCorpSlotV157';
     corpSlot.className = 'fsort-slot-v157';
     corpSlot.hidden = true;
     corpSlot.innerHTML = '<div class="mobile-filter-label">Кто покупает</div>';
-    filterBox.append(sortSlot, corpSlot);
-    sortSlot.addEventListener('change', event => onSortV157(event));
-  }
-  page.addEventListener('change', event => onSortV157(event));
-  function onSortV157(event) {
-    const sel = event.target.closest?.('[data-sort-v152]');
-    if (!sel) return;
-    S.sort = sel.value === 'chance' ? 'chance' : 'default';
-    store('gimmi-catalog-sort-v152', S.sort === 'chance' ? 'chance' : null);
-    renderCatalog();
+    filterBox.insertBefore(corpSlot, filterBox.querySelector('#catalogAuctionTools'));
   }
   list.addEventListener(
     'toggle',
@@ -859,6 +843,380 @@
       }
       byIdV159('catalogCityV2321')?.focus({ preventScroll: true });
     }).observe(overlayV159, { attributes: true, attributeFilter: ['hidden'] });
+
+  /* ---------- Новый аудит, п. 407: фильтры на один экран ----------
+     Лист — строки «название · значение», один ряд порядка, «Кто покупает» и два переключателя торгов (разметка — index.src.html).
+     На компьютере колонка открыта всегда, поэтому условие действует сразу: поменял поле или выбрал значение — лента перестроилась;
+     набор в поле ждёт паузу 0,4 с, неверный диапазон не применяется (поле уже подсвечено — filters-comfort-v54). */
+  gimmiCore.style(
+    'catalog-filters-v164',
+    '#catalogSortChoicesV2321,.fsort-slot-v157 .corp-filter-v145{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}' +
+      '#catalogSortChoicesV2321>.g-chip,.fsort-slot-v157 .corp-filter-btn-v145{flex:1 1 auto;justify-content:center;padding-inline:8px}' +
+      '.cside-v159 .mobile-filter-footer>.btn:last-child,.cside-v159 .filter-coverage-v54{display:none}' +
+      '#catalogAppliedFiltersV54>.g-chip{flex:0 1 auto;min-width:0;white-space:normal;text-align:left}',
+    'screens'
+  );
+  const sheetV164 = byIdV159('catalogCityV2321')?.closest('.mobile-filter-sheet');
+  const dockedV164 = () => document.body.classList.contains('cside-on-v159');
+  let sideTimer = 0,
+    sideSeen = '';
+  const sideSig = f =>
+    JSON.stringify([f.category, f.city, f.brand, f.model, f.sort].map(x => x || '').concat(String(f.min ?? ''), String(f.max ?? ''), Object.entries(f.details || {}).filter(x => x[1] !== '' && x[1] != null).sort()));
+  const sideNext = () => {
+    const d = catalogDraftV2321;
+    return { ...d, details: { ...(d.details || {}) }, city: byIdV159('catalogCityV2321').value.trim(), min: byIdV159('catalogMinV2321').value, max: byIdV159('catalogMaxV2321').value };
+  };
+  function applySide() {
+    sideTimer = 0;
+    const d = catalogDraftV2321;
+    if (!d) return;
+    byIdV159('brandLabelV164').textContent = [d.brand, d.model].filter(Boolean).join(' ') || 'Любая';
+    if (!dockedV164()) return;
+    const next = sideNext(),
+      low = byIdV159('catalogMinV2321'),
+      high = byIdV159('catalogMaxV2321');
+    /* кнопки «Показать» в колонке нет — о неверной сумме говорит само поле */
+    for (const field of [low, high])
+      if (field.validity.valid) clearFieldErrorV54(field);
+      else fieldErrorV54(field);
+    if (next.min !== '' && next.max !== '' && Number(next.min) > Number(next.max)) fieldErrorV54(high, 'Цена до должна быть не меньше цены от');
+    if (!filterRangeValidV54(next) || sideSig(next) === sideSig(catalogFilterV2321)) return;
+    sideSeen = sideSig(next);
+    Object.assign(catalogFilterV2321, next);
+    renderCatalog();
+  }
+  for (const type of ['input', 'change', 'click'])
+    sheetV164?.addEventListener(type, event => {
+      clearTimeout(sideTimer);
+      sideTimer = setTimeout(applySide, event.type === 'input' ? 400 : 0);
+    });
+  gimmiCore.hooks.on(
+    'catalog:after',
+    () => {
+      if (corpSlot && !wishesKind()) corpSlot.hidden = true;
+      if (!dockedV164() || !catalogDraftV2321) return;
+      /* условие сняли меткой над лентой или сменили извне (сохранённый поиск, карта, цена из запроса) — колонка показывает то, что действует;
+         фоновая перерисовка без смены условий колонку не трогает (незаконченный ввод остаётся) */
+      const now = sideSig(catalogFilterV2321);
+      if (now === sideSeen) return;
+      clearTimeout(sideTimer);
+      sideTimer = 0;
+      sideSeen = now;
+      primeSideV159();
+    },
+    { order: 310, module: 'catalog-feed-v152' }
+  );
+
+  /* ---------- Новый аудит, п. 426: сдвиг строки влево открывает «Слежу» и «Скрыть» ----------
+     Только касание, только вошедшему (гостю «Скрыть» недоступно), только строка каталога. Вертикальную прокрутку ведёт сам браузер
+     (touch-action: pan-y) и забирает жест себе — тогда строка не трогается. Вправо жест не занят, касание у края экрана не берём:
+     там системные «назад» и «вперёд». Кнопки — одна общая панель под сдвинутой строкой, в разметку карточки ничего не добавляется.
+     Оба действия есть и в «⋯»; при «меньше движения» строка встаёт на место без пружины, а подсказка — текстом. */
+  const SW = { wide: 164, card: null, id: '', x: 0, open: false, drag: null, panel: null, endAt: 0, hinted: false, timer: 0 };
+  const stillV164 = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motionV64 === 'off';
+  const springV164 = () => (stillV164() ? 'none' : '.38s cubic-bezier(.2,1.4,.4,1)');
+  gimmiCore.style(
+    'catalog-swipe-v164',
+    '#catalogRequests>.g-wish--row{touch-action:pan-y pinch-zoom}' +
+      '.wswipe-v164{position:fixed;z-index:1;display:flex;justify-content:flex-end;gap:8px;overflow:hidden;box-sizing:border-box}' +
+      '.wswipe-v164>button{flex:0 0 74px;display:grid;place-content:center;justify-items:center;gap:6px;padding:0;border:0;border-radius:var(--g-radius-md,14px);background:var(--g-mist);color:var(--g-green);font:inherit;font-size:14px;font-weight:600;cursor:pointer}' +
+      '.wswipe-v164>button:first-child{background:var(--g-pine);color:var(--g-surface)}' +
+      '.wswipe-v164>button[aria-pressed=true] svg{fill:currentColor}' +
+      '.wswipe-v164>button:focus-visible{outline:3px solid var(--g-green);outline-offset:-3px}' +
+      '.wswipe-v164 svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+      '@media (pointer:coarse){#catalog.swipe-v164 #catalogRequests>.g-wish--row .wfav-v152:not(.is-saved){display:none}}',
+    'screens'
+  );
+  const swipeRow = t => t.closest?.('#catalogRequests > .g-wish--row');
+  function swipePanel() {
+    if (SW.panel) return SW.panel;
+    const el = document.createElement('div');
+    el.className = 'wswipe-v164';
+    el.hidden = true;
+    el.innerHTML = `<button type="button" data-action="swipe-follow">${ic('heart', '')}<span>Слежу</span></button><button type="button" data-action="swipe-hide">${ic('eyeoff', '')}<span>Скрыть</span></button>`;
+    document.body.append(el);
+    return (SW.panel = el);
+  }
+  function swipeSet(x, smooth) {
+    const card = SW.card,
+      panel = swipePanel();
+    if (!card) return;
+    SW.x = x;
+    card.style.transition = smooth ? 'translate ' + springV164() : 'none';
+    card.style.translate = x ? x + 'px 0' : '';
+    panel.style.transition = smooth ? 'width ' + springV164() : 'none';
+    panel.style.width = Math.max(0, -x) + 'px';
+  }
+  function swipeTake(card) {
+    if (SW.card === card) return; // панель уже стоит под этой строкой
+    swipeClose(true);
+    const box = card.getBoundingClientRect(),
+      panel = swipePanel();
+    SW.card = card;
+    SW.id = card.dataset.wishId || '';
+    panel.style.top = box.top + 'px';
+    panel.style.height = box.height + 'px';
+    panel.style.right = Math.max(0, document.documentElement.clientWidth - box.right) + 'px';
+    panel.firstElementChild.setAttribute('aria-pressed', String(typeof favorites !== 'undefined' && !!favorites.has?.(SW.id)));
+    panel.hidden = false;
+  }
+  function swipeClose(now) {
+    const card = SW.card;
+    if (!card) return;
+    SW.open = false;
+    swipeSet(0, !now);
+    const done = () => {
+      if (SW.card !== card || SW.x || SW.drag?.on) return; // палец ещё может лежать на экране (долгое касание мимо) — это не новый сдвиг
+      card.style.transition = '';
+      swipePanel().hidden = true;
+      SW.card = null;
+      SW.id = '';
+    };
+    if (now || stillV164()) done();
+    else setTimeout(done, 420);
+  }
+  list.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch' || !event.isPrimary || !signedIn() || !wishesKind()) return;
+    const card = swipeRow(event.target);
+    if (!card || event.clientX < 24 || event.clientX > innerWidth - 24) return;
+    SW.drag = { card, id: event.pointerId, x: event.clientX, y: event.clientY, from: SW.open && SW.card === card ? -SW.wide : 0, on: false, shut: SW.endAt === event.timeStamp };
+  });
+  list.addEventListener('pointermove', event => {
+    const d = SW.drag;
+    if (!d || event.pointerId !== d.id) return;
+    const dx = event.clientX - d.x,
+      dy = event.clientY - d.y;
+    if (!d.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) return void (SW.drag = null); // это прокрутка
+      if (Math.abs(dx) < 10) return;
+      if (dx > 0 && !d.from) return void (SW.drag = null); // вправо жест не занят
+      d.on = true; // касание и так ведёт тот узел, с которого началось, — отдельно захватывать указатель не нужно
+      swipeTake(d.card);
+    }
+    const x = Math.min(0, d.from + dx);
+    swipeSet(x < -SW.wide ? -SW.wide - (-SW.wide - x) * 0.3 : x, false); // дальше кнопок — с сопротивлением
+  });
+  const swipeEnd = event => {
+    const d = SW.drag;
+    if (!d || event.pointerId !== d.id) return;
+    SW.drag = null;
+    SW.endAt = d.on || d.from || d.shut ? event.timeStamp : SW.endAt; // shut: это касание закрыло кнопки другой строки — и долгое тоже ничего не нажмёт
+    if (!d.on) return void (d.from && swipeClose()); // касание открытой строки просто закрывает кнопки
+    const open = event.type === 'pointerup' && SW.x < -SW.wide * (d.from ? 0.65 : 0.35);
+    if (!open) return void swipeClose();
+    SW.open = true;
+    swipeSet(-SW.wide, true); // упругий доезд до кнопок
+  };
+  list.addEventListener('pointerup', swipeEnd);
+  list.addEventListener('pointercancel', swipeEnd);
+  /* палец отпущен после сдвига или кнопки закрыты касанием мимо — это не нажатие на то, что оказалось под пальцем */
+  list.addEventListener('click', event => {
+    if (!SW.endAt || event.timeStamp - SW.endAt > 350) return;
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
+  document.addEventListener('pointerdown', event => {
+    if (event.isPrimary) SW.drag = null; // прежнее касание могло оборваться без pointerup (строку перерисовали под пальцем)
+    if (!SW.card || event.target.closest?.('.wswipe-v164') || swipeRow(event.target) === SW.card) return;
+    if (SW.open) SW.endAt = event.timeStamp;
+    swipeClose();
+  }, true);
+  addEventListener(
+    'scroll',
+    () => {
+      if (SW.card && !SW.drag) swipeClose(true);
+      if (!SW.hinted && !SW.timer && onCatalog()) SW.timer = setTimeout(swipeHint, 700);
+    },
+    { passive: true }
+  );
+  gimmiCore.hooks.on('navigate:before', () => swipeClose(true), { module: 'catalog-feed-v152' });
+  gimmiCore.actions.on('swipe-follow', () => {
+    const id = SW.id,
+      was = favorites.has(id);
+    swipeClose(true);
+    if (!id) return;
+    Promise.resolve(toggleFavoriteFromFeed(id))
+      .then(() => {
+        if (!was && favorites.has(id) && typeof offerUndoV57 === 'function') offerUndoV57('Слежу за желанием', () => toggleFavoriteFromFeed(id));
+      })
+      .catch(error => gimmiCore.report('swipe_follow', 'catalog-feed-v152', error));
+  });
+  gimmiCore.actions.on('swipe-hide', el => {
+    const id = SW.id;
+    swipeClose(true);
+    if (id && typeof hideDiscoveryRequest === 'function') Promise.resolve(hideDiscoveryRequest(id, el)).catch(error => gimmiCore.report('swipe_hide', 'catalog-feed-v152', error));
+  });
+  /* первый раз — показать жест: верхняя строка на миг сдвигается и возвращается (при «меньше движения» — одна строка текста) */
+  function swipeHint() {
+    SW.timer = 0;
+    if (SW.hinted) return;
+    if (!matchMedia('(pointer:coarse)').matches) return void (SW.hinted = true); // без касаний жеста нет — и подсказывать нечего
+    if (SW.card || !signedIn() || !onCatalog() || !wishesKind() || S.tab !== 'feed') return;
+    /* строка, которая сейчас на виду (шапка каталога на телефоне высокая — первая строка может начинаться у нижнего края) */
+    const card = [...list.querySelectorAll(':scope > .g-wish--row')].slice(0, 12).find(c => {
+      const box = c.getBoundingClientRect();
+      return box.top >= 60 && box.top <= innerHeight - 200;
+    });
+    if (!card) return; // ни одной строки на виду — попробуем после прокрутки
+    SW.hinted = true;
+    try {
+      if (localStorage.getItem('gimmi-swipe-hint-v164')) return;
+      localStorage.setItem('gimmi-swipe-hint-v164', '1');
+    } catch {
+      return; /* хранилище недоступно — подсказку не показываем, чтобы не повторять её каждый раз */
+    }
+    if (stillV164()) return void toast('Сдвинь строку влево — «Слежу» или «Скрыть»');
+    swipeTake(card);
+    swipeSet(-74, true);
+    setTimeout(() => void (SW.card === card && !SW.open && !SW.drag && swipeClose()), 900);
+  }
+  gimmiCore.hooks.on(
+    'catalog:after',
+    () => {
+      page.classList.toggle('swipe-v164', signedIn());
+      swipeClose(true);
+      if (!SW.hinted && !SW.timer) SW.timer = setTimeout(swipeHint, 1200);
+    },
+    { order: 330, module: 'catalog-feed-v152' }
+  );
+
+  /* ---------- Новый аудит, п. 417: поиск сам исправляет запрос, когда точных совпадений ноль ----------
+     Порядок: цена («до 4000») уходит из слов в бюджет; чужая раскладка переводится; для слова с опечаткой база подбирает
+     похожее из названий и категорий (gimmi_search_fix). Поле поиска не трогаем: человек видит свой текст, а над лентой —
+     «Показаны желания по запросу «велосипед» · Искать «велосипида»». Исправленный запрос лежит в data-fix-v164 поля:
+     его читают renderCatalog и filterStateV54. Верный запрос сюда не попадает: исправляем только при нуле совпадений. */
+  const FX = { tried: new Set(), from: '', back: null, timer: 0, busy: '', plan: null };
+  const KEYS_EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`",
+    KEYS_RU = 'йцукенгшщзхъфывапролджэячсмитьбюё';
+  const flipKeys = text => {
+    const low = text.toLowerCase(),
+      toRu = /[a-z]/.test(low) && !/[а-яё]/.test(low);
+    if (!toRu && (!/[а-яё]/.test(low) || /[a-z]/.test(low))) return '';
+    const from = toRu ? KEYS_EN : KEYS_RU,
+      to = toRu ? KEYS_RU : KEYS_EN;
+    return [...low].map(c => (from.includes(c) ? to[from.indexOf(c)] : c)).join('');
+  };
+  /* «букет до 4000», «от 2 тыс до 5к» → слова отдельно, суммы отдельно */
+  const PRICE = /(?:^|\s)(до|не дороже|дешевле|от)\s*(\d(?:[\d \u00a0]*\d)?)(к(?![а-яё])|\s*тыс\.?|\s*млн)?\s*(?:₽|руб(?:лей|ля|\.)?|р\.?(?![а-яё]))?(?=\s|$)/i;
+  const priceOut = text => {
+    const out = { text };
+    for (let m, i = 0; i < 2 && (m = out.text.match(PRICE)); i++) {
+      const sum = Math.round(parseFloat(m[2].replace(/[\s\u00a0]/g, '')) * (/млн/i.test(m[3] || '') ? 1e6 : m[3] ? 1e3 : 1));
+      if (!(sum >= 1 && sum <= 1e9)) break;
+      out[/^от$/i.test(m[1]) ? 'min' : 'max'] = String(sum);
+      out.text = out.text.replace(m[0], ' ').replace(/\s+/g, ' ').trim();
+    }
+    return out.text !== text && out.text.length > 1 ? out : null;
+  };
+  const fixWords = text => (text ? searchWordsV149(text).split(' ').filter(Boolean) : []);
+  async function fixPlan(raw) {
+    const cut = priceOut(raw),
+      text = cut ? cut.text : raw,
+      alt = flipKeys(text);
+    let known = null;
+    try {
+      const { data, error } = await db.rpc('gimmi_search_fix', { p_words: [...new Set([...fixWords(text), ...fixWords(alt)])].slice(0, 12) });
+      if (error) throw error;
+      known = new Map((data || []).map(x => [x.word, x]));
+    } catch (e) {
+      gimmiCore.report('search_fix', 'catalog-feed-v152', e);
+    }
+    /* база недоступна — пробуем по очереди то, что умеем сами: цену и раскладку */
+    if (!known) return [cut && text, alt].filter(Boolean).map(q => ({ q, cut }));
+    const sure = t => fixWords(t).length > 0 && fixWords(t).every(w => known.get(w)?.known);
+    const mend = t => {
+      let fixed = 0,
+        lost = !t;
+      const out = t.split(/\s+/).map(token => {
+        const w = fixWords(token),
+          k = w.length === 1 ? known.get(w[0]) : null;
+        if (w.every(x => known.get(x)?.known)) return token;
+        if (k?.near) return fixed++, k.near;
+        lost = true;
+        return token;
+      });
+      return fixed && !lost ? out.join(' ') : '';
+    };
+    const q = (cut && sure(text) && text) || (sure(alt) && alt) || mend(text) || mend(alt);
+    return q ? [{ q, cut }] : [];
+  }
+  const fixInput = () => byIdV159('search');
+  const fixKey = raw => [raw, catalogFilterV2321.city, catalogFilterV2321.category, catalogFilterV2321.min, catalogFilterV2321.max].join('|');
+  function fixDrop(asIs) {
+    const input = fixInput(),
+      was = !!input?.dataset.fixV164;
+    if (FX.back) Object.assign(catalogFilterV2321, FX.back);
+    if (asIs && FX.from) FX.tried.add(fixKey(FX.from));
+    if (input) delete input.dataset.fixV164;
+    FX.from = '';
+    FX.back = FX.plan = null;
+    return was;
+  }
+  function fixTry() {
+    const input = fixInput(),
+      next = FX.plan?.shift();
+    if (!input || !next) return fixDrop(true) && renderCatalog();
+    if (FX.back) Object.assign(catalogFilterV2321, FX.back);
+    FX.back = next.cut ? { min: catalogFilterV2321.min, max: catalogFilterV2321.max } : null;
+    if (next.cut) Object.assign(catalogFilterV2321, next.cut.min ? { min: next.cut.min } : {}, next.cut.max ? { max: next.cut.max } : {});
+    input.dataset.fixV164 = next.q;
+    renderCatalog();
+  }
+  function fixNote() {
+    const input = fixInput(),
+      shown = input?.dataset.fixV164 || '';
+    let note = byIdV159('catalogFixV164');
+    if (!shown) return void note?.remove();
+    if (!note) {
+      note = document.createElement('p');
+      note.id = 'catalogFixV164';
+      note.className = 'small muted';
+      note.setAttribute('role', 'status');
+      input.closest('.catalog-tools-v37').after(note);
+    }
+    const sums = FX.back ? [FX.back.min !== catalogFilterV2321.min && 'от ' + rub(catalogFilterV2321.min), FX.back.max !== catalogFilterV2321.max && 'до ' + rub(catalogFilterV2321.max)].filter(Boolean).join(' ') : '';
+    const html = `Показаны желания по запросу «${h(shown)}»${sums ? ' ' + h(sums) : ''} · <button type="button" class="mini-link" data-action="search-as-is">Искать «${h(FX.from)}»</button>`;
+    if (note.dataset.sig !== html) {
+      note.innerHTML = html;
+      note.dataset.sig = html;
+    }
+  }
+  gimmiCore.actions.on('search-as-is', () => {
+    fixDrop(true);
+    renderCatalog();
+  });
+  gimmiCore.hooks.on(
+    'catalog:after',
+    ctx => {
+      const input = fixInput();
+      if (ctx.error || !input || typeof catalogKindV60 === 'undefined') return;
+      const raw = input.value.trim();
+      /* запрос поменяли или стёрли — исправление больше не действует */
+      if (FX.from && raw !== FX.from) return void (fixDrop(false) && renderCatalog());
+      clearTimeout(FX.timer);
+      const page = remoteResultsV138('catalog');
+      if (page && (page.busy || page.total == null)) return fixNote();
+      const empty = catalogKindV60 === 'wishes' && (page ? page.total === 0 : !byIdV159('catalogRequests').querySelector('[data-wish-id]'));
+      /* исправленный запрос тоже пуст — пробуем следующий способ или возвращаем как было */
+      if (input.dataset.fixV164 && empty) return void fixTry();
+      fixNote();
+      if (!raw || !empty || input.dataset.fixV164 || FX.busy === raw || FX.tried.has(fixKey(raw))) return;
+      /* ждём паузу в наборе: пока человек печатает, запрос не трогаем */
+      FX.timer = setTimeout(async () => {
+        FX.busy = raw;
+        const plan = await fixPlan(raw);
+        FX.busy = '';
+        if (fixInput()?.value.trim() !== raw || !onCatalog()) return;
+        if (!plan.length) return void FX.tried.add(fixKey(raw));
+        FX.from = raw;
+        FX.plan = plan;
+        fixTry();
+      }, 600);
+    },
+    { order: 320, module: 'catalog-feed-v152' }
+  );
+  /* набор в поле — раньше общего обработчика: прежнее исправление снимается до перерисовки */
+  fixInput()?.addEventListener('input', () => void fixDrop(false));
 
   /* ---------- Запуск: ждём стили (они приходят отдельным файлом без блокировки), затем перерисовываем каталог ---------- */
   const styled = () => getComputedStyle(page).getPropertyValue('--catalog-v152').trim() === '1';

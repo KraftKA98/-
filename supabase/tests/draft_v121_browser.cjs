@@ -143,6 +143,11 @@ async function flow(browser, mode) {
       const again = page.locator('#wishPublishConfirmV42');
       if (await again.count()) { await again.scrollIntoViewIfNeeded(); await again.click(); } else await submit(page);
       await S.settle(page, 3500, 500);
+      /* Между ответом «такое желание уже создано» и началом загрузки фото сеть молчит: страница готовит файл. На занятой
+         машине это дольше 0,5 с (замер: от 0,1 до 1,3 с), и settle принимал паузу за конец публикации. Ждём, пока форма
+         перестанет быть занятой. */
+      await page.waitForFunction(() => typeof requestEditorState === 'undefined' || !requestEditorState || !requestEditorState.busy, null, { timeout: 15000 }).catch(() => { /* ignore: итог скажет проверка ниже */ });
+      await S.settle(page, 2500, 500);
       if (!await page.locator(form + ' [name=title]').count()) break;
     }
     await S.settle(page, 1500, 500);
@@ -169,16 +174,21 @@ async function flow(browser, mode) {
     check(`${tag}: в регистрацию ушла только отметка времени о черновике — без текста желания`, !!who?.meta?.wish_draft_v121 && !JSON.stringify(who.meta).includes('Диван') && Object.keys(who.meta).filter(k => k !== 'gimmi_consent').length === 1, who?.meta);
     check(`${tag}: до подтверждения почты ничего не опубликовано`, total(who) === 0);
     await shot(page, `${pre}-07-confirm`);
-    await page.click('.overlay.show .modal button:has-text("Понятно")'); await S.settle(page, 600);
+    /* Новый аудит, п. 557: пояснение о черновике — абзац общего окна «Проверь почту»; окно закрывается крестиком. */
+    check(`${tag}: окно «Проверь почту» показывает адрес и кнопку «Отправить ещё раз»`, /Проверь почту/.test(text) && text.includes(name + '@test.local') && /Отправить ещё раз/.test(text), text.slice(0, 300));
+    await page.evaluate(() => closeModal()); await S.settle(page, 600);
     // На этом же устройстве входит другой аккаунт: чужой черновик ему не показывается и не теряется.
     await page.evaluate(() => openAuth()); await S.settle(page, 500);
-    st.confirmEmail = false; await login(page, b); await S.settle(page, 6500, 500);
+    st.confirmEmail = false; await login(page, b); const authAt = Date.now(); await S.settle(page, 6500, 500);
     check(`${tag}: другому аккаунту на этом устройстве ждущий черновик не открывается и не предлагается`, !(await values(page)) && (await bar(page)) === '' && (await stored(page))?.fields?.title === title, [await modalText(page), await bar(page)]);
     await want(page, 'Стол письменный'); await waitForm(page);
     text = await modalText(page);
     check(`${tag}: в форме другого аккаунта чужого текста нет`, !text.includes('Диван угловой') && (await values(page))?.title === 'Стол письменный' && !/Есть черновик желания/.test(text), text.slice(0, 300));
     await page.evaluate(() => closeModal()); await logout(page);
-    // Ссылка из письма открыта в новой вкладке этого же браузера.
+    // Ссылка из письма открыта в новой вкладке этого же браузера. Вкладка, где экран входа был открыт меньше 8 секунд назад,
+    // тоже считает вход своим и сама открывает черновик (drafts-v164.js, onAccount) — на быстрой машине обе вкладки
+    // делили черновик и фото. Письмо открывают не через секунду после чужого входа: ждём, пока это окно пройдёт.
+    await page.waitForFunction(at => Date.now() - at > 8500, authAt, { timeout: 20000 });
     const tab = await st.ctx.newPage(); tab.on('pageerror', e => st.pageErrors.push(String(e.message)));
     await tab.goto(ORIGIN + linkFor(who), { waitUntil: 'load' }); await ready(tab);
     await tab.waitForFunction(() => !!document.querySelector('.overlay.show .modal form [name=title]'), null, { timeout: 15000 }).catch(() => {});
@@ -194,6 +204,11 @@ async function flow(browser, mode) {
     // Письмо открыто на другом устройстве: черновика там нет — объясняем, где он остался.
     const other = await open(), far = await other.ctx.newPage(); far.on('dialog', d => d.accept());
     await far.goto(ORIGIN + linkFor(who), { waitUntil: 'load' }); await ready(far);
+    /* Новый аудит, п. 572: письмо запрашивали не здесь — сайт сначала спрашивает, входить ли в этот аккаунт. */
+    await far.waitForSelector('.overlay.show .modal [data-action="sec-link-go"]', { timeout: 15000 }).catch(() => {});
+    text = await modalText(far);
+    check(`${tag}: на другом устройстве ссылка из письма сначала спрашивает, входить ли; почта скрыта звёздочками, ключа в адресе нет`, /Ссылка открывает аккаунт/.test(text) && text.includes(name[0] + '***@test.local') && !text.includes(name + '@') && !/access_token/.test(far.url()) && await far.evaluate(() => !user), [text.slice(0, 300), far.url()]);
+    await far.click('.overlay.show .modal [data-action="sec-link-go"]');
     await far.waitForFunction(() => /другом устройстве/.test(document.querySelector('.overlay.show .modal')?.innerText || ''), null, { timeout: 15000 }).catch(() => {});
     text = await modalText(far);
     check(`${tag}: на другом устройстве объяснено, что черновик остался на исходном, и предложено создать желание заново`, /Черновик остался на другом устройстве/.test(text) && /сохранён только на том устройстве и в том браузере/.test(text) && /Создать желание здесь/.test(text) && !text.includes('Диван угловой'), text.slice(0, 500));

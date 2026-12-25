@@ -1,5 +1,7 @@
 const auctionNoticeEvents=new Set(['auction_ended_buyer','auction_ended_seller','auction_choice_reminder']);
 function notificationActionMarkup(notice){
+ /* Новый аудит, пп. 575, 593: уведомления о защите аккаунта — «Вернуть доступ» или «Отменить» (окна в security-v164.js). */
+ if(/^Безопасность: /.test(notice.title||'')){const reset=/попросили снять/.test(notice.title);return `<button class="btn ghost" data-action="sec-open" data-name="${reset?'resetCancel':'restore'}">${reset?'Отменить':'Вернуть доступ'}</button>`}
  /* п. 264: недельная сводка продавцу — открыть подборку или отказаться от сводок одной кнопкой. */
  if(notice.title==='Неделя в твоих разделах')return `<button class="btn ghost" data-action="weekly-open" data-id="${notice.id}">Открыть подборку</button> <button class="mini-link" data-action="weekly-off">Не присылать сводку</button>`;
  if(gimmiCallsEntry.isNotice(notice))return `<button class="btn ghost" data-action="call-notice" data-id="${notice.id}">${notice.title==='Входящий звонок'?'Ответить':'Открыть переписку'}</button>`;

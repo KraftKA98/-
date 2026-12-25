@@ -49,8 +49,10 @@ function deadlineV149(id){
 }
 function sellerButtonsV149(r){
  if(!user||r.buyer_id===user.id||r.status!=='open'||r.is_hidden||!requestIsCurrent(r)||myOfferForRequest(r.id))return '';
- return `<div class="respond149"><button type="button" data-on-click="quickV149('${r.id}')">Предложить</button>
- <button type="button" aria-label="Напомнить позже" title="Напомнить позже" data-on-click="laterV149('${r.id}')"><svg viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></button></div>`;
+ /* Новый аудит, п. 413: готовые кнопки сайта — второстепенная «Предложить» и квадратная 44×44 «Напомнить позже»
+    (раньше у обеих не было оформления, а значок часов сжимался в ноль). Раскладка пары — .respond149 в late-v164.css. */
+ return `<div class="respond149"><button type="button" class="g-btn g-btn--secondary" data-on-click="quickV149('${r.id}')">Предложить</button>
+ <button type="button" class="g-icon-btn" aria-label="Напомнить позже" title="Напомнить позже" data-on-click="laterV149('${r.id}')"><svg viewBox="0 0 24 24" width="22" height="22" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></button></div>`;
 }
 function quickV149(id){
  openOffer(id);

@@ -5,7 +5,7 @@
      feed  — плитка в лентах главной и каталога;   tile — та же плитка в окнах (поиск, скрытые);
      full  — «Мои дела» и избранное;               early — первая страница ленты до загрузки основного кода;
      row   — строка каталога: шаблон вида лежит в файле каталога (gimmiCard.view), на главной его не скачивают.
-   Источники данных: status (этап и чей шаг), art (рисунок категории), unit (за что бюджет), offers (число предложений),
+   Источники данных: status (этап и чей шаг), art (рисунок категории), unit (за что бюджет), offers (число предложений — метка словами),
    activity (строка о предложениях), updates («Было → Стало»), hold (проверка модератором), corp (корпоративный заказ), group (группа «Вместе»). */
 (W => {
   'use strict';
@@ -55,9 +55,10 @@
     return `<div class="request-cover"><img data-request-photo="${esc(paths[0])}" loading="lazy" alt="Фото к желанию" hidden><span class="chip">📷 ${paths.length}</span>` +
       '<button type="button" class="photo-retry-v51 btn ghost" aria-label="Повторить загрузку фото" data-on-click="retryRequestPhotoV51(this)" hidden>Повторить фото</button></div>';
   }
-  const offersMark = n => `<span class="ring-v76${n ? '' : ' zero'}" data-count="${n}" role="img" aria-label="${n ? W.gimmiCore.plural(n, 'предложение', 'предложения', 'предложений') : 'Пока нет предложений'}">` +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 17a9 9 0 1 1 4 3l-6 1z"/><path d="M8 10h8M8 14h5"/></svg>' +
-    `<b>${n > 99 ? '99+' : n}</b></span>`;
+  /* Новый аудит, п. 402: число предложений — одна метка словами слева сверху; предложений нет — «Будь первым»
+     (на своём или закрытом желании без предложений метки нет). */
+  const offersMark = (n, first) => (n || first
+    ? `<span class="wmark-v164${n ? '' : ' is-first'}">${n ? (n > 99 ? '99+ предложений' : W.gimmiCore.plural(n, 'предложение', 'предложения', 'предложений')) : 'Будь первым'}</span>` : '');
 
   /* Всё, что может измениться после показа. Шаблон вставляет эти части сразу; проход сверяет их отпечаток (key). */
   function parts(r, view) {
@@ -69,10 +70,10 @@
       unit: unit ? `<span class="unit-near-v122" data-unit-near-v122="wish" data-unit-v122="${esc(unit.kind)}">${esc(unit.label)}</span>` : '',
       activity: view === 'row' && !mine ? '' : `<div class="wish-activity-v32" data-wish-activity="${esc(r.id)}" aria-live="polite">${ask('activity', r.id) ?? 'Загружаем сведения о предложениях…'}</div>`,
       updates: news ? `<div class="upd-v124 upd-activity-v124" data-upd-wish-v124="${esc(r.id)}">${news}</div>` : '',
-      offers: n == null ? '' : offersMark(n), corp: ask('corp', r) || '', group: ask('group', r) || ''
+      corp: ask('corp', r) || '', group: ask('group', r) || ''
     };
-    p.first = n === 0 && !mine && p.open ? '<span class="first-v77">Будь первым</span>' : '';
-    p.key = hash([s ? s.key + s.label + s.tone : '', p.holdChip, p.unit, p.activity, p.updates, p.offers, p.first, p.corp, p.group, sources.has('art')].join('|'));
+    p.offers = n == null ? '' : offersMark(n, !mine && p.open);
+    p.key = hash([s ? s.key + s.label + s.tone : '', p.holdChip, p.unit, p.activity, p.updates, p.offers, p.corp, p.group, sources.has('art')].join('|'));
     return p;
   }
   /* Этап и «чей шаг» — на самой карточке, для уголков рамки (ГИММИ 160): так стили не пересчитываются через :has(). */
@@ -94,7 +95,7 @@
       `<div class="wish-top">${face(r, call('requestBrandBadge', r) || call('gimmiWishArtV159', r.category, r.title) || call('categoryIcon', r.category), p.mine, call('presenceMarkupV41', r.buyer_id, true))}${statusChip(p.s, baseStatus(r) || 'Ищет предложения', p.open ? 'green' : '')}${p.holdChip}</div>` +
       `<h3>${esc(r.title)}</h3>${p.corp}${call('quantityMarkupV55', r)}${call('timingMarkupV41', r)}${call('requestLifetimeBadge', r)}${call('auctionFeedBadgeMarkup', r)}${cover(r)}${place(r)}${p.group}${p.activity}${p.updates}` +
       `<div class="wish-footer"><div class="wish-price-row-v49">${price(many, money(r.budget), p.unit)}${call('wishMenuV34', r)}</div>` +
-      `<button class="btn block primary-v56" data-on-click="showRequest('${id}')">${icon(label)}${esc(label)}</button></div>${call('sellerButtonsV149', r)}${p.offers}${p.first}</article>`;
+      `<button class="btn block primary-v56" data-on-click="showRequest('${id}')">${icon(label)}${esc(label)}</button></div>${call('sellerButtonsV149', r)}${p.offers}</article>`;
   }
   /* Первая страница ленты рисуется до загрузки основного кода (feed-early-v157): только то, что пришло стартовым запросом. */
   function early(r, uid) {
@@ -148,8 +149,7 @@
     if (blank) blank.replaceWith(lone(emptyCover(r.id, r.category, r.title)));
     put(card, '[data-corp-card-v145]', p.corp, node => card.querySelector('h3')?.after(node));
     put(card, '[data-sv151-plaque]', p.group, node => card.querySelector('.wish-meta')?.after(node));
-    put(card, '.ring-v76', p.offers, node => card.append(node));
-    put(card, '.first-v77', p.first, node => card.append(node));
+    put(card, '.wmark-v164', p.offers, node => card.append(node));
   }
   let queued = false;
   const deep = new Set();

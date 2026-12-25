@@ -211,7 +211,7 @@ function offerUndoV57(message, work) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn ghost';
-  button.textContent = 'Отменить';
+  button.textContent = 'Вернуть'; // новый аудит, п. 426: так называется обратное действие и у «Скрыть», и у избранного
   host.append(label, button);
   document.body.append(host);
   const item = (undoV57 = {

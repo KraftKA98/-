@@ -54,9 +54,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('статус «почему» и действия не перекрываются, есть карточка с «Моё предложение»', m.every(x => !x.overlap) && m.some(x => x.mine), m);
       check('название не длиннее двух строк, длинное — с многоточием', m.every(x => x.lines <= 2) && m.some(x => x.clamp), m);
       const acts = await p.evaluate(() => { const c = [...document.querySelectorAll('#catalogRequests > .wcard-v152')].find(x => x.querySelector('.wmi-same-v159'));
-        return c && { sameShown: !!c.querySelector('.wacts-v152 .same-v152')?.getClientRects().length, inMenu: c.querySelectorAll('.wmenu-v152 [data-same-v108]').length, heart: c.querySelector('.price-tools153 .wfav-v152')?.offsetHeight /* по вёрстке: анимация появления ненадолго сжимает карточку */,
+        return c && { sameShown: !!c.querySelector('.wacts-v152 .same-v152')?.getClientRects().length, inMenu: c.querySelectorAll('.wmenu-v152 [data-same-v108]').length, heart: !!c.querySelector('.price-tools153 .wfav-v152')?.offsetHeight === favorites.has(c.dataset.wishId) /* новый аудит, п. 426: на телефоне сердечко на фото — только у отслеживаемых, действие есть в «⋯» и в сдвиге строки */, follow: /Следить|Не следить/.test(c.querySelector('.wmenu-v152 [data-follow-v164]')?.textContent || ''),
           share: !!c.querySelector('.price-tools153 button:not(.wfav-v152)')?.getClientRects().length, menuShare: /Поделиться/.test(c.querySelector('.wmenu-v152')?.textContent || '') }; });
-      check('«Хочу то же» и «Поделиться» — в «⋯», в строке одно главное действие', acts && !acts.sameShown && acts.inMenu === 1 && !acts.share && acts.menuShare && acts.heart >= 44, acts);
+      check('«Хочу то же» и «Поделиться» — в «⋯», в строке одно главное действие', acts && !acts.sameShown && acts.inMenu === 1 && !acts.share && acts.menuShare && acts.heart && acts.follow, acts);
       // Значки: у одной категории — один и тот же на всех карточках и местах
       await p.evaluate(() => navigate('home'));
       await p.waitForFunction(() => document.querySelectorAll('.g-wish--tile .wish-avatar svg').length > 0, null, { timeout: 10000 }).catch(() => {});
@@ -121,8 +121,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const side = await p.evaluate(() => { const a = document.getElementById('catalogSideV159'), r = a?.getBoundingClientRect(), list = document.getElementById('catalogRequests').getBoundingClientRect();
         return a && { w: Math.round(r.width), left: r.right <= list.left, toggle: !!document.getElementById('catalogFiltersToggle')?.getClientRects().length, draft: !!catalogDraftV2321, overlay: document.getElementById('catalogFilterOverlayV2321').hidden }; });
       check('1440: фильтры — колонка 280 px слева от ленты, кнопка «Фильтры» не нужна', side && Math.abs(side.w - 280) <= 1 && side.left && !side.toggle && side.draft && side.overlay, side);
-      await p.fill('#catalogSideV159 #catalogCityV2321', 'Москва');
-      await p.click('#catalogSideV159 .mobile-filter-footer .btn:last-child');
+      await p.fill('#catalogSideV159 #catalogCityV2321', 'Москва'); /* новый аудит, п. 407: на компьютере условие действует сразу, кнопки «Показать» в колонке нет */
       await p.waitForFunction(() => { const c = [...document.querySelectorAll('#catalogRequests > .wcard-v152 .where-v152')]; return c.length > 0 && c.every(x => /Москва/.test(x.textContent)); }, null, { timeout: 10000 }).catch(() => {});
       const after = await p.evaluate(() => ({ cities: [...new Set([...document.querySelectorAll('#catalogRequests > .wcard-v152 .where-v152')].map(x => x.textContent.trim()))], draft: !!catalogDraftV2321, city: document.getElementById('catalogCityV2321').value }));
       check('фильтр из колонки применяется к ленте, колонка готова к следующему выбору', after.cities.length === 1 && after.cities[0] === 'Москва' && after.draft && after.city === 'Москва', after);
