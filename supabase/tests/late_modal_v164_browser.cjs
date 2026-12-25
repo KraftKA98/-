@@ -103,6 +103,11 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.waitForSelector('#requestLifetimeForm', { timeout: 6000 }).catch(() => null);
     const over = await view();
     check('ответ пришёл — окно срока показано', over.form && over.title === 'Подтвердить актуальность', over);
+    /* Окно с эмодзи в заголовке: оформление убирает значок уже после открытия — проверка «то же окно» должна его узнать. */
+    await p.evaluate(() => { closeModal(); void openProSmartAlertsV192(); });
+    await p.waitForFunction(() => !/Проверяем статус подписки/.test(document.getElementById('modal').innerText), null, { timeout: 8000 }).catch(() => null);
+    const pro = await p.evaluate(() => ({ shown: document.getElementById('overlay').classList.contains('show'), title: document.querySelector('#modal .modalhead h2')?.textContent.trim(), text: document.getElementById('modal').innerText.replace(/\s+/g, ' ').slice(0, 200) }));
+    check('окно «PRO · Умные оповещения» (эмодзи в заголовке) после ответа показывает содержимое, а не «Проверяем…»', pro.shown && /PRO · Умные оповещения/.test(pro.title) && !/Проверяем статус подписки/.test(pro.text), pro);
     check('ошибок страницы нет', !st.pageErrors.length, st.pageErrors);
     await st.ctx.close();
   } catch (error) { failed++; console.log('FAIL исключение ' + (error.stack || error)); }

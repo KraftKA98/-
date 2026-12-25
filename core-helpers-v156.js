@@ -357,7 +357,8 @@
      «Там же» — тот же экран (ключ вида) и то же окно по заголовку: перерисовка открытого окна ответу не мешает. */
   const same = title => {
     const open = () => document.getElementById('overlay').classList.contains('show');
-    const place = () => (viewCurrentV50?.key || 'page:' + mode) + (open() ? '|' + document.querySelector('#modal .modalhead h2')?.textContent : '');
+    /* заголовок сверяем по буквам и цифрам: оформление позже убирает из него значок-эмодзи, и окно «PRO · …» иначе не узнать */
+    const place = () => (viewCurrentV50?.key || 'page:' + mode) + (open() ? '|' + (document.querySelector('#modal .modalhead h2')?.textContent || '').replace(/[^\p{L}\p{N}]+/gu, '') : '');
     let placed = 0, note = 0;
     if (title != null) { if (open()) note = setTimeout(W.toast, 700, 'Загружаем…'); else { W.modal({ title, body: '<div class="loader">Загружаем…</div>' }); placed = 1; } }
     const stamp = accountStampV29(), was = place();
