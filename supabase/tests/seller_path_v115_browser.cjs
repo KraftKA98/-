@@ -149,9 +149,10 @@ const noisy = st => [...new Set(st.errors)].filter(e => !/42501/.test(e));
       for (const name of ['consent_terms', 'consent']) await e.check(`${M} input[name=${name}]`);
       await e.click(M + ' button[type=submit][value=signup]'); await S.settle(e, 1500, 500);
       const note = await modalText(e);
-      check('после регистрации объяснено, как вернуться в карточку; почта в тексте не показана', /Подтверди почту/.test(note) && /в этом же браузере/.test(note) && /вернём тебя в карточку желания/.test(note) && !note.includes(fresh.email), note.slice(0, 300));
+      /* Новый аудит, п. 557: окно «Проверь почту» показывает адрес, на который ушло письмо (решение владельца). */
+      check('после регистрации объяснено, как вернуться в карточку; в окне виден адрес, куда ушло письмо', /Проверь почту/.test(note) && /Подтверди почту/.test(note) && /в этом же браузере/.test(note) && /вернём тебя в карточку желания/.test(note) && note.includes(fresh.email), note.slice(0, 300));
       const exp = Math.floor(Date.now() / 1000) + 86400, b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
-      const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: fresh.id, role: 'authenticated', exp, email: fresh.email })}.stand`;
+      const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: fresh.id, role: 'authenticated', exp, email: fresh.email })}.c3RhbmQ`; // подпись — строка в base64url: сайт сам разбирает ключ из ссылки (п. 572), supabase-js проверяет формат
       const tab = await E.open(`#access_token=${token}&refresh_token=stand&expires_in=86400&expires_at=${exp}&token_type=bearer&type=signup`);
       await tab.waitForSelector(form + ' [name=price]', { timeout: 20000 }).catch(() => {}); const t = await modalText(tab);
       check('ссылка из письма в новой вкладке: открыта форма ответа на то же желание, ничего не отправлено', /Предложить вариант/.test(t) && /Стол письменный для подтверждения/.test(t) && count('public.offers', `request_id = ${q(wish)}`) === 0, t.slice(0, 300));

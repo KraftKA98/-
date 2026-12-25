@@ -43,6 +43,7 @@
     "partner_postback_v164_test.mjs",
     "db_naming_v164_test.mjs",
     "wish_art_v164_test.mjs",
+    "file_core_test.mjs",
     "late_modal_v164_test.mjs"
   ],
   "ci_db_sql": [
@@ -97,6 +98,7 @@
     "push_quiet_v164_test.sql",
     "alerts_v164_test.sql",
     "sessions_v164_test.sql",
+    "access_v164_test.sql",
     "vitals_v164_test.sql",
     "chat_zip_api_v164_test.sql",
     "ops_quiet_log_v164_test.sql",
@@ -118,7 +120,9 @@
     "offer_review_paths_test.sql",
     "case_close_test.sql",
     "postback_network_v164_test.sql",
-    "search_fix_v164_test.sql"
+    "search_fix_v164_test.sql",
+    "upload_limits_test.sql",
+    "file_names_avatar_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -151,10 +155,12 @@
     "deal_rules_v164_test.mjs",
     "wish_text_v164_test.mjs",
     "crm_queue_v164_test.mjs",
+    "access_rules_v164_test.mjs",
     "once_v164_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
+    "access_v164_browser.cjs",
     "alice_entry_v156_browser.cjs",
     "align_v154_browser.cjs",
     "autoupdate_v156_browser.cjs",
@@ -249,6 +255,7 @@
     "speech_model_v164_browser.cjs",
     "assistants_v164_browser.cjs",
     "case_close_browser.cjs",
+    "files_clean_browser.cjs",
     "refresh_again_v164_browser.cjs",
     "write_deadline_v164_browser.cjs",
     "clock_behind_v164_browser.cjs",
@@ -277,7 +284,8 @@
     "alice_v146_live.cjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
     "chat_v137_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
     "corp_v145_browser.cjs": "нужен рабочий проект (GIMI_BASE)",
-    "draft_v121_browser.cjs": "долгий (9 мин на трёх экранах); 164.3.73, стенд: 201 из 201. Главное проверяет drafts_v164_browser.cjs в CI",
+    "access_old_client_v164_browser.cjs": "нужна сборка прежней версии сайта (собирает сама из origin/main или берёт папку из аргумента); новый аудит, пп. 567 и 587, стенд: 14 из 14",
+    "draft_v121_browser.cjs": "долгий (9 мин на трёх экранах); новый аудит (пп. 557, 572), стенд: 207 из 207. Главное проверяет drafts_v164_browser.cjs в CI",
     "home_feed_v105_browser.cjs": "рабочий проект (защищён prod-guard)",
     "ideas_v126_browser.cjs": "долгий (>5 мин), раздел заморожен",
     "image_core_v116_test.mjs": "нужен аргумент с файлом",
@@ -301,7 +309,8 @@
     "voice_local_v135_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
     "voice_local_v135_client.mjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
     "voice_text_v123_browser.cjs": "архив: модуль transcript-v123 не подключён",
-    "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123"
+    "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123",
+    "file_check_edge_test.mjs": "запускает серверную функцию в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno и supabase-js"
   },
   "waitsMax": 195
 }

@@ -394,7 +394,7 @@ gimmiCore.actions.on('report-v164', el => {
       now = Date.now();
     mark();
     if (seen && now - seen > LIMIT && now - signed > LIMIT)
-      void signOut().then(() => toast('Ты не заходил больше 30 дней — войди заново'));
+      void signOut('local').then(() => toast('Ты не заходил больше 30 дней — войди заново')); // только это устройство: на других человек мог заходить вчера
   };
   document.addEventListener('gimmi:account', check);
   gimmiCore.hooks.on('refresh:done', check, { module: 'active-v164' });

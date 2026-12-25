@@ -50,18 +50,14 @@
   /* Регистрация с подтверждением почты: объясняем, как вернуться. */
   let actedHere = /[#&]access_token=/.test(location.hash);
   gimmiCore.hooks.on('auth:submit', ({ signup }) => { if (!signup) actedHere = true; }, { order: 106, module: 'offer-return-v115' });
-  gimmiCore.hooks.on('auth:done', async ({ email, waitingMail }) => {
+  gimmiCore.hooks.on('auth:done', async ({ email, waitingMail, notes }) => {
     if (signedIn()) actedHere = true;
     const saved = read();
     if (waitingMail && saved && !signedIn()) {
       write({ ...saved, wait: await emailMark(email), at: Date.now() });
-      if (!overlayOpen()) modal({
-        title: 'Подтверди почту',
-        body: `<p>Мы отправили письмо со ссылкой для подтверждения.</p>
-<p>Открой ссылку из письма <strong>на этом же устройстве и в этом же браузере</strong> — вернём тебя в карточку желания, чтобы ты мог предложить свой вариант.</p>
-<p class="small muted">На другом устройстве карточку нужно будет открыть заново по той же ссылке.</p>
-<button class="btn block" type="button" data-on-click="closeModal()">Понятно</button>`
-      });
+      /* Новый аудит, п. 557: пояснение — абзацем в общем окне «Проверь почту» (security-v164.js). */
+      notes.push(`<p>Открой ссылку из письма <strong>на этом же устройстве и в этом же браузере</strong> — вернём тебя в карточку желания, чтобы ты мог предложить свой вариант.</p>
+<p class="small muted">На другом устройстве карточку нужно будет открыть заново по той же ссылке.</p>`);
     }
   }, { order: 106, module: 'offer-return-v115' });
 

@@ -602,20 +602,14 @@
   );
   gimmiCore.hooks.on(
     'auth:done',
-    async ({ email, waitingMail }) => {
+    async ({ email, waitingMail, notes }) => {
       authSeenAt = Date.now();
       const draft = readGuest();
-      if (!waitingMail || !draft || accountId() || overlayOpen()) return;
-      const same = gimmiCore.same(); // новый аудит, п. 533
+      if (!waitingMail || !draft || accountId()) return;
       writeGuest({ ...draft, wait: await emailMark(email), updated: Date.now() });
-      if (!same()) return;
-      modal({
-        title: 'Подтверди почту',
-        body: `<p>Мы отправили письмо со ссылкой для подтверждения.</p>
-<p>Черновик желания ${safe(named(draft))}${storageFailed ? ' сохранить на устройстве не получилось: после подтверждения почты желание нужно будет ввести заново.' : (draft.photos && !photosFailed ? ' и фото сохранены' : ' сохранён') + ' на этом устройстве. Открой ссылку из письма <strong>на этом же устройстве и в этом же браузере</strong> — форма откроется заполненной, а публиковать её будешь ты.'}</p>
-<p class="small muted">Если открыть письмо на другом устройстве или в другом браузере, черновика там не будет: он останется здесь и будет ждать 3 дня. Войди здесь — и он откроется.</p>
-<button class="btn block" type="button" data-action="draft-close">Понятно</button>`
-      });
+      /* Новый аудит, п. 557: пояснение о черновике — абзацем в общем окне «Проверь почту», а не отдельным окном. */
+      notes.push(`<p>Черновик желания ${safe(named(draft))}${storageFailed ? ' сохранить на устройстве не получилось: после подтверждения почты желание нужно будет ввести заново.' : (draft.photos && !photosFailed ? ' и фото сохранены' : ' сохранён') + ' на этом устройстве. Открой ссылку из письма <strong>на этом же устройстве и в этом же браузере</strong> — форма откроется заполненной, а публиковать её будешь ты.'}</p>
+<p class="small muted">Если открыть письмо на другом устройстве или в другом браузере, черновика там не будет: он останется здесь и будет ждать 3 дня. Войди здесь — и он откроется.</p>`);
     },
     order
   );
