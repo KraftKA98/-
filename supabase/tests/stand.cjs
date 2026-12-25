@@ -12,13 +12,38 @@ const q = text => "'" + String(text).replace(/'/g, "''") + "'";
 const ident = name => { if (!/^[a-z_][a-z0-9_]*$/i.test(name)) throw Object.assign(Error('bad identifier ' + name), { code: 'PGRST100' }); return '"' + name + '"'; };
 function psql(sql) {
   try { return execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose', '-c', sql], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }).trim(); }
-  catch (e) { const m = String(e.stderr || e).match(/ERROR:\s+([0-9A-Z]{5}):\s*([^\n]*)/); throw Object.assign(Error(m ? m[2] : String(e.stderr || e).slice(0, 300)), { code: m ? m[1] : 'XX000' }); }
+  catch (e) {
+    const text = String(e.stderr || e), m = text.match(/ERROR:\s+([0-9A-Z]{5}):\s*([^\n]*)/), part = name => (text.match(new RegExp('\\n' + name + ':\\s+([^\\n]*)')) || [])[1] || null;
+    throw Object.assign(Error(m ? m[2] : text.slice(0, 300)), { code: m ? m[1] : 'XX000', hint: part('HINT'), details: part('DETAIL') });
+  }
 }
 const admin = psql;
-const as = who => who
-  ? `set role authenticated; select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: who.id, role: 'authenticated', email: who.email }))}, false);`
-  : `set role anon; select set_config('request.jwt.claims', '{"role":"anon"}', false);`;
-const runAs = (who, sql) => psql(`${as(who)} ${sql};`).split('\n').filter(Boolean).pop() || 'null';
+/* Новый аудит, пп. 567, 587: PostgREST перед каждым запросом выполняет функцию из настройки pgrst.db_pre_request роли
+   authenticator (общую или для этой базы — вторая важнее). Стенд читает ту же настройку и вызывает ту же функцию после
+   роли и ключа входа и до самого запроса: отказ функции — отказ запроса. Настройки нет — ничего не вызывается.
+   preRequest.reload() — перечитать настройку (тест включил или выключил проверку). */
+let preFn;
+function preRequest() {
+  if (preFn === undefined) {
+    const name = admin(`select coalesce((select split_part(c, '=', 2) from pg_db_role_setting s, unnest(s.setconfig) c
+      where s.setrole = (select oid from pg_roles where rolname = 'authenticator') and c like 'pgrst.db_pre_request=%'
+        and s.setdatabase in (0, (select oid from pg_database where datname = current_database())) order by s.setdatabase desc limit 1), '')`);
+    preFn = /^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$/.test(name) && admin(`select to_regprocedure(${q(name + '()')}) is not null`) === 't' ? name : '';
+  }
+  return preFn;
+}
+preRequest.reload = () => { preFn = undefined; };
+/* who.claims — что ещё лежит в ключе входа: номер сеанса и уровень входа (session_id, aal), см. «Настоящий вход» ниже.
+   call: { path, method } — адрес запроса, как его видит функция проверки (request.path); pre: false — запрос идёт не через
+   PostgREST (Storage, Realtime), проверка перед запросом не вызывается, действуют только права строк. */
+const as = (who, call = {}) => {
+  const claims = who ? { sub: who.id, role: 'authenticated', email: who.email, ...(who.claims || {}) } : { role: 'anon' };
+  const fn = call.pre === false ? '' : preRequest();
+  return `set role ${who ? 'authenticated' : 'anon'}; select set_config('request.jwt.claims', ${q(JSON.stringify(claims))}, false);`
+    + ` select set_config('request.path', ${q(call.path || '')}, false), set_config('request.method', ${q(call.method || 'POST')}, false);`
+    + (fn ? ` select ${fn}();` : '');
+};
+const runAs = (who, sql, call) => psql(`${as(who, call)} ${sql};`).split('\n').filter(Boolean).pop() || 'null';
 
 /* ---------- Разбор запросов в стиле PostgREST ---------- */
 function splitTop(text) { const out = []; let depth = 0, quote = false, cur = ''; for (const ch of text) { if (ch === '"') quote = !quote; if (!quote && ch === '(') depth += 1; if (!quote && ch === ')') depth -= 1; if (!quote && depth === 0 && ch === ',') { out.push(cur); cur = ''; } else cur += ch; } if (cur) out.push(cur); return out; }
@@ -87,32 +112,33 @@ function rpc(who, name, args) {
   const fn = list.find(f => keys.every(k => f.args.includes(k)) && f.args.length >= keys.length) || list[0];
   if (!fn) throw Object.assign(Error(`function public.${name} not found`), { code: 'PGRST202' });
   const call = `public.${ident(name)}(${keys.map(k => `${ident(k)} => ${literal(args[k], fn.types[fn.args.indexOf(k)] || 'text')}`).join(', ')})`;
-  if (fn.ret === 'void') { runAs(who, `select ${call}`); return null; }
+  const at = { path: '/rpc/' + name, method: 'POST' };
+  if (fn.ret === 'void') { runAs(who, `select ${call}`, at); return null; }
   const table = fn.set || fn.ret === 'record';
-  return JSON.parse(runAs(who, fn.set ? `select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from ${call} t` : `select to_jsonb(${call})`) || 'null') ?? (table ? [] : null);
+  return JSON.parse(runAs(who, fn.set ? `select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from ${call} t` : `select to_jsonb(${call})`, at) || 'null') ?? (table ? [] : null);
 }
 function rest(who, method, table, params, body, prefer) {
-  const t = 'public.' + ident(table), w = where(params);
+  const t = 'public.' + ident(table), w = where(params), go = (actor, sql) => runAs(actor, sql, { path: '/' + table, method });
   if (method === 'GET' || method === 'HEAD') {
-    const rows = method === 'HEAD' ? [] : JSON.parse(runAs(who, `select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) from (select ${columns(params.get('select'))} from ${t}${w}${tail(params)}) r`));
-    const count = /count=(exact|estimated|planned)/.test(prefer) ? Number(runAs(who, `select count(*) from ${t}${w}`)) : null;
+    const rows = method === 'HEAD' ? [] : JSON.parse(go(who, `select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) from (select ${columns(params.get('select'))} from ${t}${w}${tail(params)}) r`));
+    const count = /count=(exact|estimated|planned)/.test(prefer) ? Number(go(who, `select count(*) from ${t}${w}`)) : null;
     return { rows, count };
   }
   const returning = `returning *`, wrap = dml => `with done as (${dml} ${returning}) select coalesce(jsonb_agg(to_jsonb(d)), '[]'::jsonb) from (select ${columns(params.get('select'))} from done) d`;
   if (method === 'POST') {
     const list = Array.isArray(body) ? body : [body || {}], keys = [...new Set(list.flatMap(item => Object.keys(item)))];
-    if (!keys.length) return { rows: JSON.parse(runAs(who, wrap(`insert into ${t} default values`))) };
+    if (!keys.length) return { rows: JSON.parse(go(who, wrap(`insert into ${t} default values`))) };
     const cols = keys.map(ident).join(', '), conflict = params.get('on_conflict');
     let tailSql = '';
     if (/resolution=ignore-duplicates/.test(prefer)) tailSql = ` on conflict${conflict ? ' (' + conflict.split(',').map(ident).join(', ') + ')' : ''} do nothing`;
     else if (/resolution=merge-duplicates/.test(prefer) && conflict) tailSql = ` on conflict (${conflict.split(',').map(ident).join(', ')}) do update set ${keys.map(k => `${ident(k)} = excluded.${ident(k)}`).join(', ')}`;
-    return { rows: JSON.parse(runAs(who, wrap(`insert into ${t} (${cols}) select ${cols} from jsonb_populate_recordset(null::${t}, ${q(JSON.stringify(list))}::jsonb)${tailSql}`))) };
+    return { rows: JSON.parse(go(who, wrap(`insert into ${t} (${cols}) select ${cols} from jsonb_populate_recordset(null::${t}, ${q(JSON.stringify(list))}::jsonb)${tailSql}`))) };
   }
   if (method === 'PATCH') {
     const keys = Object.keys(body || {}); if (!keys.length) return { rows: [] };
-    return { rows: JSON.parse(runAs(who, wrap(`update ${t} set ${keys.map(k => `${ident(k)} = (select ${ident(k)} from jsonb_populate_record(null::${t}, ${q(JSON.stringify(body))}::jsonb))`).join(', ')}${w}`))) };
+    return { rows: JSON.parse(go(who, wrap(`update ${t} set ${keys.map(k => `${ident(k)} = (select ${ident(k)} from jsonb_populate_record(null::${t}, ${q(JSON.stringify(body))}::jsonb))`).join(', ')}${w}`))) };
   }
-  if (method === 'DELETE') return { rows: JSON.parse(runAs(who, wrap(`delete from ${t}${w}`))) };
+  if (method === 'DELETE') return { rows: JSON.parse(go(who, wrap(`delete from ${t}${w}`))) };
   throw Object.assign(Error('method'), { code: 'PGRST100' });
 }
 
@@ -125,8 +151,10 @@ function extraHeaders() {
     .replace('%INLINE%', () => (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/'sha256-[\w+/=]+'/g) || []).join(' ')).trim();
   return { [mode === 'enforce' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only']: policy, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY' };
 }
-/* options.gzip (ГИММИ 157.5, замер скорости): текстовые файлы сжимаются, как на GitHub Pages. */
+/* options.gzip (ГИММИ 157.5, замер скорости): текстовые файлы сжимаются, как на GitHub Pages.
+   options.root — отдать сайт из другой папки (уже выложенная сборка против новой базы). */
 function serve(port, base = '/', options = {}) {
+  const ROOT = options.root || module.exports.ROOT;
   const server = http.createServer((req, res) => {
     let url = decodeURIComponent(req.url.split('?')[0]);
     if (base !== '/' && !url.startsWith(base)) { res.writeHead(404); return res.end('not found'); }
@@ -142,9 +170,13 @@ function serve(port, base = '/', options = {}) {
 /* ---------- Люди и сессии ---------- */
 const people = {};
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
-function addUser(name, { moderator = false, city = 'Екатеринбург' } = {}) {
-  const email = name + '@test.local';
-  const id = admin(`insert into auth.users (email) values (${q(name + '-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@test.local')}) returning id`);
+/* email, password, confirmed — для «настоящего входа» (ниже): адрес в базе совпадает с адресом человека, пароль хранится
+   как в Supabase Auth (bcrypt), confirmed: false — почта ещё не подтверждена. Без них — прежний условный аккаунт. */
+function addUser(name, { moderator = false, city = 'Екатеринбург', email: exact, password, confirmed = true } = {}) {
+  const real = exact !== undefined || password !== undefined, email = exact || name + '@test.local';
+  const id = real
+    ? admin(`insert into auth.users (email, encrypted_password, email_confirmed_at) values (${q(email)}, ${password === undefined ? 'null' : `extensions.crypt(${q(password)}, extensions.gen_salt('bf', 4))`}, ${confirmed ? 'now()' : 'null'}) returning id`)
+    : admin(`insert into auth.users (email) values (${q(name + '-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@test.local')}) returning id`);
   admin(`insert into public.profiles (id, display_name, city) values (${q(id)}, ${q('Тест ' + name)}, ${q(city)}) on conflict (id) do nothing`);
   if (moderator) admin(`insert into public.hochu_admins (user_id) values (${q(id)}) on conflict do nothing`);
   return people[name] = { id, email, name };
@@ -152,21 +184,170 @@ function addUser(name, { moderator = false, city = 'Екатеринбург' } 
 function session(who) {
   const exp = Math.floor(Date.now() / 1000) + 86400;
   const user = { id: who.id, aud: 'authenticated', role: 'authenticated', email: who.email, email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: who.meta || {}, created_at: '2026-01-01T00:00:00Z' };
-  return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: who.id, role: 'authenticated', exp, email: who.email })}.stand`, token_type: 'bearer', expires_in: 86400, expires_at: exp, refresh_token: 'stand-' + who.name, user };
+  return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: who.id, role: 'authenticated', exp, email: who.email })}.c3RhbmQ`, token_type: 'bearer', expires_in: 86400, expires_at: exp, refresh_token: 'stand-' + who.name, user };
+}
+
+/* ---------- Настоящий вход (новый аудит, пп. 557–593) ----------
+   Обычный стенд выдаёт ключ входа без сеанса: кто вошёл в этом «браузере», тот и делает запросы. Этого мало, чтобы проверить
+   «Выйти на всех устройствах», вход с кодом, смену пароля и почты. С openBrowser({ realAuth: true }) стенд ведёт себя как
+   Supabase Auth: сеансы лежат в auth.sessions, в ключе входа есть session_id и aal, запросы к данным идут от имени ключа из
+   заголовка Authorization (а не «кто последний вошёл»), пароли и коды приложения проверяются по-настоящему.
+   Письма не отправляются: что «ушло» — в auth.mail. Настройки панели Supabase — поля auth:
+     minPassword — наименьшая длина пароля; requireCurrentPassword — «Require current password when changing password»;
+     resendWait — сколько секунд сервер ещё не разрешает повторное письмо (ответ 429, как у Supabase). */
+const nodeCrypto = require('crypto');
+const auth = { mail: [], minPassword: 6, requireCurrentPassword: false, resendWait: 0, refresh: new Map() };
+const one = sql => JSON.parse(admin(sql) || 'null');
+function account(id) { // пользователь, как его отдаёт Supabase Auth
+  const u = one(`select to_jsonb(x) from (select u.id, u.email, u.phone, u.email_confirmed_at, nullif(u.email_change, '') as new_email, u.raw_user_meta_data, u.raw_app_meta_data, u.created_at, u.last_sign_in_at,
+    (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'friendly_name', f.friendly_name, 'factor_type', f.factor_type, 'status', f.status, 'created_at', f.created_at, 'updated_at', coalesce(f.updated_at, f.created_at)) order by f.created_at), '[]'::jsonb)
+       from auth.mfa_factors f where f.user_id = u.id) as factors from auth.users u where u.id = ${q(id)}) x`);
+  if (!u) return null;
+  return { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, phone: u.phone || '', email_confirmed_at: u.email_confirmed_at, confirmed_at: u.email_confirmed_at, ...(u.new_email ? { new_email: u.new_email } : {}),
+    app_metadata: { provider: 'email', providers: ['email'], ...(u.raw_app_meta_data || {}) }, user_metadata: u.raw_user_meta_data || {}, ...(u.factors.length ? { factors: u.factors } : {}),
+    created_at: u.created_at, last_sign_in_at: u.last_sign_in_at, is_anonymous: false };
+}
+function grant(id, sid, aal) { // ключ входа и ключ обновления для сеанса
+  const user = account(id), now = Math.floor(Date.now() / 1000), exp = now + 3600, refresh = nodeCrypto.randomBytes(8).toString('hex');
+  auth.refresh.set(refresh, { sid, id });
+  const claims = { iss: HOST + '/auth/v1', sub: id, aud: 'authenticated', role: 'authenticated', exp, iat: now, email: user.email, session_id: sid, aal, amr: [{ method: aal === 'aal2' ? 'totp' : 'password', timestamp: now }], is_anonymous: false };
+  return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64(claims)}.c3RhbmQ`, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: refresh, user };
+}
+/* Новый сеанс человека: как после входа с паролем (aal1) или с кодом (aal2). */
+function login(who, { aal = 'aal1' } = {}) {
+  const sid = admin(`insert into auth.sessions (id, user_id, aal, created_at) values (gen_random_uuid(), ${q(who.id)}, ${q(aal)}, now()) returning id`);
+  admin(`update auth.users set last_sign_in_at = now() where id = ${q(who.id)}`);
+  return grant(who.id, sid, aal);
+}
+/* Адрес из письма: Supabase Auth возвращает на сайт с ключом входа в адресе. type: signup, recovery, magiclink, email_change. */
+const linkFor = (who, type = 'signup') => { const s = login(who); return `#access_token=${s.access_token}&expires_at=${s.expires_at}&expires_in=${s.expires_in}&refresh_token=${s.refresh_token}&token_type=bearer&type=${type}`; };
+/* Код приложения (TOTP, RFC 6238) по ключу фактора. */
+function totp(secret, at = Date.now()) {
+  let bits = '';
+  for (const ch of String(secret).replace(/=+$/, '').toUpperCase()) bits += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(ch).toString(2).padStart(5, '0');
+  const key = Buffer.from((bits.match(/.{8}/g) || []).map(b => parseInt(b, 2))), counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30000)));
+  const mac = nodeCrypto.createHmac('sha1', key).update(counter).digest(), o = mac[19] & 15;
+  return String((mac.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
+}
+const bearer = request => { try { return JSON.parse(Buffer.from((request.headers().authorization || '').split('.')[1] || '', 'base64url').toString()) || {}; } catch { return {}; } };
+/* Ответ Supabase Auth на запрос «настоящего входа»: { status, body }. */
+function gotrue(st, method, p, query, body, token) {
+  const fail = (status, error_code, msg) => ({ status, body: { code: status, error_code, msg } });
+  const mine = token.role === 'authenticated' && token.sub && token.session_id ? token : null;
+  const need = () => !mine ? fail(401, 'no_authorization', 'This endpoint requires a Bearer token')
+    : admin(`select count(*) from auth.sessions where id = ${q(mine.session_id)}`) !== '1' ? fail(403, 'session_not_found', 'Session from session_id claim in JWT does not exist') : null;
+  const byMail = email => one(`select to_jsonb(x) from (select id, email, email_confirmed_at from auth.users where lower(email) = lower(${q(String(email || '').trim())}) limit 1) x`);
+  const letter = (type, email) => auth.mail.push({ type, email: String(email || '').trim().toLowerCase(), at: Date.now() });
+  const passOk = (id, password) => admin(`select coalesce((select encrypted_password = extensions.crypt(${q(password)}, encrypted_password) from auth.users where id = ${q(id)} and coalesce(encrypted_password, '') <> ''), false)`) === 't';
+  const verified = id => Number(admin(`select count(*) from auth.mfa_factors where user_id = ${q(id)} and status = 'verified'`));
+  const weak = password => String(password || '').length < auth.minPassword ? fail(422, 'weak_password', `Password should be at least ${auth.minPassword} characters.`) : null;
+  const ok = (data, status = 200) => ({ status, body: data });
+
+  if (p === '/auth/v1/token') {
+    if (query.get('grant_type') === 'password') {
+      const u = byMail(body.email);
+      if (!u || !passOk(u.id, String(body.password || ''))) return fail(400, 'invalid_credentials', 'Invalid login credentials');
+      if (!u.email_confirmed_at) return fail(400, 'email_not_confirmed', 'Email not confirmed');
+      return ok(login(u));
+    }
+    const kept = auth.refresh.get(body.refresh_token), aal = kept && admin(`select aal from auth.sessions where id = ${q(kept.sid)}`);
+    if (!aal) return fail(400, 'refresh_token_not_found', 'Invalid Refresh Token: Refresh Token Not Found');
+    return ok(grant(kept.id, kept.sid, aal));
+  }
+  if (p === '/auth/v1/signup') {
+    const email = String(body.email || '').trim().toLowerCase(), had = byMail(email), stamp = new Date().toISOString();
+    const bad = weak(body.password); if (bad) return bad;
+    /* Занятый адрес: Supabase отвечает так же, как новому, но письма не шлёт и аккаунт не трогает. */
+    if (had?.email_confirmed_at) return ok({ id: nodeCrypto.randomUUID(), aud: 'authenticated', role: '', email, phone: '', confirmation_sent_at: stamp, app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, identities: [], created_at: stamp, is_anonymous: false });
+    const who = had ? Object.values(people).find(x => x.id === had.id) || (people[email.split('@')[0]] = { id: had.id, email, name: email.split('@')[0] })
+      : addUser(email.split('@')[0], { email, password: String(body.password), confirmed: !st.confirmEmail });
+    if (body.data && typeof body.data === 'object') { who.meta = { ...(who.meta || {}), ...body.data }; admin(`update auth.users set raw_user_meta_data = ${q(JSON.stringify(who.meta))}::jsonb where id = ${q(who.id)}`); }
+    if (!st.confirmEmail && !had) return ok(login(who));
+    letter('signup', email);
+    return ok({ ...account(who.id), confirmation_sent_at: stamp, identities: [{}] });
+  }
+  if (p === '/auth/v1/resend' || p === '/auth/v1/recover') {
+    if (auth.resendWait > 0) return fail(429, 'over_email_send_rate_limit', `For security purposes, you can only request this after ${auth.resendWait} seconds.`);
+    const u = byMail(body.email);
+    /* Письмо уходит, только если его есть кому слать; ответ в обоих случаях одинаковый. */
+    if (p === '/auth/v1/recover' ? u : u && !u.email_confirmed_at) letter(p === '/auth/v1/recover' ? 'recovery' : body.type || 'signup', body.email);
+    return ok({});
+  }
+  if (p === '/auth/v1/logout') {
+    const no = need(); if (no) return no;
+    const scope = query.get('scope') || 'global';
+    admin(`delete from auth.sessions where user_id = ${q(mine.sub)}` + (scope === 'local' ? ` and id = ${q(mine.session_id)}` : scope === 'others' ? ` and id <> ${q(mine.session_id)}` : ''));
+    return { status: 204 };
+  }
+  if (p === '/auth/v1/user') {
+    const no = need(); if (no) return no;
+    if (method === 'GET') return ok(account(mine.sub));
+    if (body.password !== undefined) {
+      const bad = weak(body.password); if (bad) return bad;
+      /* Точный код ошибки Supabase для неверного текущего пароля в документации не назван — сайт на него не опирается. */
+      if (auth.requireCurrentPassword && !passOk(mine.sub, String(body.current_password || ''))) return fail(400, 'validation_failed', 'Current password is invalid');
+      if (passOk(mine.sub, String(body.password))) return fail(422, 'same_password', 'New password should be different from the old password.');
+      admin(`update auth.users set encrypted_password = extensions.crypt(${q(String(body.password))}, extensions.gen_salt('bf', 4)), updated_at = now() where id = ${q(mine.sub)}`);
+      admin(`delete from auth.sessions where user_id = ${q(mine.sub)} and id <> ${q(mine.session_id)}`); // смена пароля закрывает остальные сеансы
+    }
+    if (body.email !== undefined) {
+      const next = String(body.email).trim().toLowerCase();
+      if (byMail(next)) return fail(422, 'email_exists', 'A user with this email address has already been registered');
+      admin(`update auth.users set email_change = ${q(next)}, email_change_sent_at = now() where id = ${q(mine.sub)}`);
+      letter('email_change_current', account(mine.sub).email); letter('email_change_new', next); // «Secure email change»: письма на оба адреса
+    }
+    if (body.data && typeof body.data === 'object') admin(`update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || ${q(JSON.stringify(body.data))}::jsonb where id = ${q(mine.sub)}`);
+    return ok(account(mine.sub));
+  }
+  const factor = p.match(/^\/auth\/v1\/factors(?:\/([0-9a-f-]{36})(?:\/(challenge|verify))?)?$/);
+  if (factor) {
+    const no = need(); if (no) return no;
+    const [, id, step] = factor, row = id && one(`select to_jsonb(x) from (select id, status, secret, friendly_name from auth.mfa_factors where id = ${q(id)} and user_id = ${q(mine.sub)}) x`);
+    if (!id && method === 'POST') { // новое приложение с кодами; второе и следующие — только после входа с кодом
+      if (verified(mine.sub) && mine.aal !== 'aal2') return fail(403, 'insufficient_aal', 'AAL2 required to enroll a new factor');
+      if (body.friendly_name && admin(`select count(*) from auth.mfa_factors where user_id = ${q(mine.sub)} and friendly_name = ${q(body.friendly_name)}`) !== '0') return fail(422, 'mfa_factor_name_conflict', 'A factor with the friendly name already exists for this user');
+      const secret = Array.from(nodeCrypto.randomBytes(32), b => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[b % 32]).join('');
+      const fid = admin(`insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret) values (gen_random_uuid(), ${q(mine.sub)}, ${q(body.friendly_name || '')}, 'totp', 'unverified', now(), now(), ${q(secret)}) returning id`);
+      return ok({ id: fid, type: 'totp', friendly_name: body.friendly_name || '', totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg"/>', secret, uri: `otpauth://totp/GIMMI:stand?secret=${secret}&issuer=GIMMI` } });
+    }
+    if (!row) return fail(404, 'mfa_factor_not_found', 'Factor not found');
+    if (step === 'challenge') return ok({ id: nodeCrypto.randomUUID(), type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 });
+    if (step === 'verify') {
+      const code = String(body.code || '');
+      if (![0, -30000, 30000].some(shift => totp(row.secret, Date.now() + shift) === code)) return fail(422, 'mfa_verification_failed', 'Invalid TOTP code entered');
+      admin(`update auth.mfa_factors set status = 'verified', updated_at = now() where id = ${q(id)} and status <> 'verified'`);
+      admin(`update auth.sessions set aal = 'aal2' where id = ${q(mine.session_id)}`);
+      admin(`delete from auth.sessions where user_id = ${q(mine.sub)} and aal <> 'aal2'`); // остальные сеансы без кода закрываются
+      return ok(grant(mine.sub, mine.session_id, 'aal2'));
+    }
+    if (method === 'DELETE') {
+      if (row.status === 'verified' && mine.aal !== 'aal2') return fail(400, 'insufficient_aal', 'AAL2 required to unenroll verified factor');
+      admin(`delete from auth.mfa_factors where id = ${q(id)}`);
+      return ok({ id });
+    }
+  }
+  return ok({});
 }
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 /* Один «браузер»: телефон или компьютер. origin — адрес, с которого открыт сайт (для проверки базового пути). */
-async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false, context = {} } = {}) {
+async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false, realAuth = false, context = {} } = {}) {
   const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']), serviceWorkers: 'block', locale: 'ru-RU', timezoneId: 'Asia/Yekaterinburg', permissions: ['clipboard-read', 'clipboard-write'], ...context });
-  const st = { ctx, who: startAs, confirmEmail, log: [], errors: [], unhandled: [], pageErrors: [], writes: [], http: 0, origin };
+  const st = { ctx, who: startAs, confirmEmail, realAuth, log: [], errors: [], unhandled: [], pageErrors: [], writes: [], http: 0, origin };
+  /* Кто делает запрос к данным: в «настоящем входе» — владелец ключа из заголовка (с номером сеанса и уровнем входа). */
+  const actor = request => {
+    if (!realAuth) return st.who;
+    const t = bearer(request), person = t.role === 'authenticated' && Object.values(people).find(x => x.id === t.sub);
+    return person ? { ...person, claims: { session_id: t.session_id, aal: t.aal || 'aal1' } } : null;
+  };
   /* 164.3.84 (п. 135): запрещённый политикой скрипт (встроенный обработчик, чужой адрес) — ошибка страницы в любом сценарии. */
   await ctx.addInitScript(idleProbe);
   await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => { if (e.disposition === 'enforce' && /^script-src/.test(e.effectiveDirective)) setTimeout(() => { throw Error('Политика содержимого: ' + e.effectiveDirective + ' ' + e.blockedURI + ' ' + (e.sourceFile || '') + ':' + e.lineNumber + ' ' + e.sample); }); }));
   /* Нарушения политики безопасности содержимого складываем в общий журнал (STAND_CSP_LOG), если он задан. */
   if (process.env.STAND_CSP) { await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.log('CSPV ' + JSON.stringify({ d: e.effectiveDirective, u: String(e.blockedURI).slice(0, 120), s: String(e.sourceFile || '').split('/').pop().slice(0, 60), l: e.lineNumber, m: e.disposition, x: String(e.sample || '').slice(0, 60) }))));
     ctx.on('console', m => { const t = m.text(); if (t.startsWith('CSPV ') && process.env.STAND_CSP_LOG) fs.appendFileSync(process.env.STAND_CSP_LOG, t.slice(5) + '\n'); }); }
-  if (startAs) await ctx.addInitScript(v => { try { if (!sessionStorage.getItem('stand-init')) { sessionStorage.setItem('stand-init', '1'); localStorage.setItem('sb-vpgzqrwjttyasympoxjm-auth-token', v); } } catch {} }, JSON.stringify(session(startAs)));
+  if (startAs) await ctx.addInitScript(v => { try { if (!sessionStorage.getItem('stand-init')) { sessionStorage.setItem('stand-init', '1'); localStorage.setItem('sb-vpgzqrwjttyasympoxjm-auth-token', v); } } catch {} }, JSON.stringify(realAuth ? login(startAs, startAs.aal ? { aal: startAs.aal } : {}) : session(startAs)));
   if(process.env.STAND_SUPABASE_JS) await ctx.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@\d+\.\d+\.\d+$/,route=>route.fulfill({path:process.env.STAND_SUPABASE_JS,contentType:"application/javascript",headers:{"access-control-allow-origin":"*"}}));
   await ctx.routeWebSocket(/supabase\.co/, () => { /* realtime на стенде не подключается */ });
   await ctx.route(HOST + '/**', async route => {
@@ -175,6 +356,12 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
     if (method === 'OPTIONS') return route.fulfill({ status: 200, headers: { ...cors, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     const p = url.pathname;
     try {
+      const who = actor(request);
+      if (realAuth && p.startsWith('/auth/v1/')) {
+        const reply = gotrue(st, method, p, url.searchParams, ['POST', 'PUT'].includes(method) ? JSON.parse(request.postData() || '{}') : {}, bearer(request));
+        st.log.push(`AUTH ${method} ${p.slice(9)}${url.searchParams.get('scope') ? '?scope=' + url.searchParams.get('scope') : ''}`);
+        return reply.body === undefined ? route.fulfill({ status: reply.status, headers: cors }) : json(reply.status, reply.body);
+      }
       if (p.startsWith('/auth/v1/')) {
         const body = method === 'POST' ? JSON.parse(request.postData() || '{}') : {};
         const byEmail = email => Object.values(people).find(x => x.email === String(email || '').trim().toLowerCase());
@@ -190,14 +377,14 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
         /* 164.3.66 (п. 114): общий запрос gimmi_batch — в журнал идут вызовы внутри него (тесты ищут функции по имени), а http — сколько запросов ушло на самом деле. */
         st.http += 1;
         if (name === 'gimmi_batch') for (const c of args.p_calls || []) st.log.push(`RPC ${c.n}`); else st.log.push(`RPC ${name}`);
-        const data = rpc(st.who, name, args);
+        const data = rpc(who, name, args);
         return data === null ? json(200, null) : json(200, data);
       }
       if (p.startsWith('/rest/v1/')) {
         const table = p.split('/')[3], headers = request.headers(), prefer = headers.prefer || '', single = /vnd\.pgrst\.object/.test(headers.accept || '');
         const body = ['POST', 'PATCH'].includes(method) ? JSON.parse(request.postData() || 'null') : null;
         st.http += 1; st.log.push(`${method} ${table}`); if (method !== 'GET' && method !== 'HEAD') st.writes.push(`${method} ${table}`);
-        const { rows, count } = rest(st.who, method, table, url.searchParams, body, prefer);
+        const { rows, count } = rest(who, method, table, url.searchParams, body, prefer);
         const range = count === null || count === undefined ? {} : { 'content-range': `${rows.length ? '0-' + (rows.length - 1) : '*'}/${count}` };
         if (method === 'HEAD') return route.fulfill({ status: 200, headers: { ...cors, ...range } });
         if (method !== 'GET' && !/return=representation/.test(prefer)) return route.fulfill({ status: method === 'POST' ? 201 : 204, headers: cors });
@@ -209,28 +396,28 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
         if (/\/object\/sign\//.test(p)) {
           const path = p.split('/object/sign/')[1];
           /* 164.3.80 (п. 194): фото профиля — ссылку выдаёт только право чтения, как настоящий Storage. */
-          if (path.startsWith('hochu-avatars/') && runAs(st.who, `select count(*) from storage.objects where bucket_id = 'hochu-avatars' and name = ${q(decodeURIComponent(path.slice(14)))}`).trim() !== '1')
+          if (path.startsWith('hochu-avatars/') && runAs(who, `select count(*) from storage.objects where bucket_id = 'hochu-avatars' and name = ${q(decodeURIComponent(path.slice(14)))}`, { pre: false }).trim() !== '1')
             return json(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
           /* Ссылки пачкой (createSignedUrls): POST /object/sign/<bucket> с перечнем путей — выдаём только те, что разрешает право чтения. */
           if (!path.includes('/')) {
             const list = JSON.parse(request.postData() || '{}').paths || [];
-            const open = new Set(!list.length || !st.who ? [] : runAs(st.who, `select name from storage.objects where bucket_id = ${q(path)} and name in (${list.map(q).join(',')})`).trim().split('\n'));
-            return json(200, list.map(x => st.who && !open.has(x) ? { path: x, signedURL: null, error: 'Either the object does not exist or you do not have access to it' } : { path: x, signedURL: '/object/sign/' + path + '/' + x + '?token=stand', error: null }));
+            const open = new Set(!list.length || !who ? [] : runAs(who, `select name from storage.objects where bucket_id = ${q(path)} and name in (${list.map(q).join(',')})`, { pre: false }).trim().split('\n'));
+            return json(200, list.map(x => who && !open.has(x) ? { path: x, signedURL: null, error: 'Either the object does not exist or you do not have access to it' } : { path: x, signedURL: '/object/sign/' + path + '/' + x + '?token=stand', error: null }));
           }
           return json(200, { signedURL: '/object/sign/' + path + '?token=stand' });
         }
         st.log.push('STORAGE ' + method);
         /* Загрузка: записываем объект в storage.objects стенда от имени вошедшего, чтобы серверные проверки пути и наличия файла работали как на рабочем проекте. */
         const up = p.match(/^\/storage\/v1\/object\/([^/]+)\/(.+)$/);
-        if (up && method === 'POST' && st.who && !['sign', 'public', 'list', 'move', 'copy'].includes(up[1])) admin(`insert into storage.objects (bucket_id, name, owner) values (${q(up[1])}, ${q(decodeURIComponent(up[2]))}, ${q(st.who.id)}) on conflict do nothing`);
+        if (up && method === 'POST' && who && !['sign', 'public', 'list', 'move', 'copy'].includes(up[1])) admin(`insert into storage.objects (bucket_id, name, owner) values (${q(up[1])}, ${q(decodeURIComponent(up[2]))}, ${q(who.id)}) on conflict do nothing`);
         return json(200, { Key: 'stand', Id: 'stand' });
       }
       /* ГИММИ 156: серверная проверка фото (gimi-image-check-v116) на стенде считается пройденной — как у настоящей функции для
          корректного файла. Без этого фото не прикреплялось к желанию, и проверка «фото в карточке» не могла пройти. */
       if (p === '/functions/v1/gimi-image-check-v116' && method === 'POST') {
         const body = JSON.parse(request.postData() || '{}'), bucket = String(body.bucket || ''), path = String(body.path || '');
-        if (!st.who) return json(401, { ok: false, code: 'auth', message: 'Войди, чтобы загрузить фото' });
-        if (!path.startsWith(st.who.id + '/')) return json(403, { ok: false, code: 'forbidden', message: 'Это не твой файл' });
+        if (!who) return json(401, { ok: false, code: 'auth', message: 'Войди, чтобы загрузить фото' });
+        if (!path.startsWith(who.id + '/')) return json(403, { ok: false, code: 'forbidden', message: 'Это не твой файл' });
         markPhoto(bucket, path);
         return json(200, { ok: true, width: 48, height: 36, type: 'image/png' });
       }
@@ -238,9 +425,9 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
       st.unhandled.push(method + ' ' + p); return json(404, { message: 'stand: not handled' });
     } catch (error) {
       const code = error.code || 'XX000';
-      const status = code === '42501' ? (st.who ? 403 : 401) : code === '23505' ? 409 : /^PGRST2/.test(code) || code === '42P01' || code === '42883' ? 404 : 400;
+      const status = code === '42501' ? (actor(request) ? 403 : 401) : code === '23505' ? 409 : /^PGRST2/.test(code) || code === '42P01' || code === '42883' ? 404 : 400;
       st.errors.push(`${method} ${p}${url.search.slice(0, 80)} → ${code} ${error.message.slice(0, 140)}`);
-      return json(status, { code, message: error.message, details: null, hint: null });
+      return json(status, { code, message: error.message, details: error.details ?? null, hint: error.hint ?? null });
     }
   });
   st.open = async (suffix = '') => {
@@ -319,4 +506,4 @@ const showOffer = async (page, id, wait = 500) => {
   if (!(await row.isVisible())) { await page.locator('.overlay.show [data-action="room-view"][data-view="feed"]').first().click({ timeout: 8000 }); await page.waitForTimeout(250); } // был вид «Сравнить»
   await row.click({ timeout: 8000 }); await page.waitForTimeout(wait);
 };
-module.exports = { markPhoto, showOffer, hideOffer, noBatch, settle, reload, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT };
+module.exports = { markPhoto, showOffer, hideOffer, noBatch, settle, reload, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT, auth, login, linkFor, totp, preRequest };
