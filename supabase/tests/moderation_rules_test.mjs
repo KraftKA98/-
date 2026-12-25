@@ -290,6 +290,56 @@ console.log('7. Имя нового человека (п. 570)');
     && admin(`select string_agg((name_asked_at is not null)::text, ',' order by id = ${q(now.id)}) from public.profiles where id in (${q(old.id)}, ${q(now.id)})`) === 'true,false');
 }
 
+console.log('8. Одобренный текст заменили (п. 579)');
+{
+  const buyer = mkUser('swap'), other = mkUser('swapseller');
+  const adm = (action, data, who = M) => run(who, `select public.gimmi_safety_admin_v151(${q(action)}, ${q(JSON.stringify(data || {}))}::jsonb)`);
+  const queue = () => JSON.parse(adm('queue', { filter: 'listings' }).out), item = id => queue().find(x => x.target_id === id);
+  const publish = (title, description) => { const id = uuid(); const r = run(buyer, `insert into public.requests (id, buyer_id, title, description, category, city, budget, expires_at) values (${q(id)}, ${q(buyer)}, ${q(title)}, ${q(description)}, 'Хобби', 'Пермь', 5000, now() + interval '30 days')`); if (!r.ok) throw Error(r.err); return id; };
+  const hidden = id => admin(`select is_hidden from public.requests where id = ${q(id)}`) === 't';
+  const edit = (id, set) => run(buyer, `update public.requests set ${set} where id = ${q(id)}`);
+  // Срок желания и текст предложения с сайта напрямую не меняются (прав нет) — меняем, как это делает функция базы от имени человека.
+  const server = (who, sql) => { try { admin(`begin; select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: who, role: 'authenticated' }))}, true); ${sql}; commit;`); return { ok: true }; } catch (e) { return { ok: false, err: String(e.stderr || e) }; } };
+  const TITLE = 'Пистолет для театра', TEXT = 'Нужен реквизит для школьного спектакля';
+  const id = publish(TITLE, TEXT), first = item(id);
+  check('первая проверка: желание скрыто и в очереди, «было» нет', hidden(id) && first?.status === 'pending' && first.repeat === false && first.was === null, first);
+  check('модератор одобрил — желание видно', adm('decide', { id: first.id, decision: 'approve', seen: first.updated_at }).ok && !hidden(id) && !item(id));
+  const subs = () => admin(`select count(*) from public.notifications where request_id = ${q(id)} and title = 'Желание на проверке'`), n0 = subs();
+  check('цена и срок одобрение не снимают', edit(id, `budget = 7000, image_paths = '{}'`).ok && server(buyer, `update public.requests set expires_at = now() + interval '20 days' where id = ${q(id)}`).ok && !hidden(id) && !item(id));
+  check('другой город — тоже', edit(id, `city = 'Казань'`).ok && !hidden(id) && !item(id));
+  check('опечатка: желание видно, но в очереди, автора не беспокоим', edit(id, `title = 'Пистолет для театора'`).ok && !hidden(id) && item(id)?.visible === true && subs() === n0, item(id));
+  const typo = item(id);
+  check('модератору — «было» и «стало»', typo.was === TITLE + '\n' + TEXT && typo.now === 'Пистолет для театора\n' + TEXT && typo.repeat === true, typo);
+  check('вернул одобренный текст — смотреть нечего', edit(id, `title = ${q(TITLE)}`).ok && !item(id) && !hidden(id));
+  const swap = edit(id, `title = 'Пистолет', description = 'Куплю настоящий, для охоты'`), s1 = item(id);
+  check('подмена текста: желание скрыто, в очереди «было» и «стало», автору сказано', swap.ok && hidden(id) && s1?.visible === false && s1.was === TITLE + '\n' + TEXT && /^Пистолет\nКуплю/.test(s1.now) && Number(subs()) === Number(n0) + 1, s1);
+  check('чужие подменённое желание не видят', run(other, `select count(*) from public.requests where id = ${q(id)}`).out === '0');
+  const later = publish('Пистолет для сцены', 'Реквизит для спектакля');
+  check('повторная проверка — первой в очереди, хотя новая заявка позже', queue()[0].target_id === id && !!item(later), queue().map(x => x.target_id));
+  edit(id, `description = 'Куплю настоящий, срочно'`);
+  const stale = adm('decide', { id: s1.id, decision: 'approve', seen: s1.updated_at });
+  check('автор сменил текст, пока модератор читал, — отказ, желание скрыто', refused(stale, /^Автор изменил текст, пока ты читал\. Посмотри публикацию ещё раз$/) && hidden(id), stale);
+  const before = admin(`select count(*) from public.notifications where title = 'Подходящая заявка' and request_id = ${q(id)}`);
+  check('одобрил заново — желание видно, подписчикам второй раз не пишем', adm('decide', { id: s1.id, decision: 'approve', seen: item(id).updated_at }).ok && !hidden(id) && admin(`select count(*) from public.notifications where title = 'Подходящая заявка' and request_id = ${q(id)}`) === before);
+  edit(id, `description = 'Куплю настаящий, срочно'`);
+  check('мелкую правку модератор отклонил — желание скрыто', item(id)?.visible === true && adm('decide', { id: s1.id, decision: 'reject', reason: 'Оружие запрещено' }).ok && hidden(id));
+  check('модератор вернул желание кнопкой «Показать» — одобрен текст, который стоит сейчас', run(M, `select public.gimmi_moderate('request', ${q(id)}, false)`).ok && !hidden(id)
+    && edit(id, `description = 'Куплю настаящий, срочна'`).ok && !hidden(id) && item(id)?.was === 'Пистолет\nКуплю настаящий, срочно', item(id));
+  check('смена категории при том же тексте одобрение не снимает', edit(id, `category = 'Другое'`).ok && !hidden(id));
+  /* Мелкие правки по одной не накапливаются: сравнение всегда с одобренным текстом. */
+  const small = admin([['сигнальный пистолет', 'сигнальный пистолед'], ['не настоящий', 'настоящий'], ['калибр 4 мм', 'калибр 9 мм'], ['игрушечный пистолет', 'травматический пистолет'], ['один два', 'один двести']].map(([a, b]) => `select gimmi_v151_safety.small_edit(${q(a)}, ${q(b)})`).join('; ')).split('\n').join('');
+  check('смысл сменился («не», число, слово) — это не опечатка', small === 'tffff', small);
+  /* Предложения. */
+  const wishId = publish('Реквизит для театра', 'Обычное описание'), off = uuid();
+  check('предложение с тем же правилом — на проверке', run(other, `insert into public.offers (id, request_id, seller_id, price, description) values (${q(off)}, ${q(wishId)}, ${q(other)}, 4000, 'Есть пистолет для спектакля')`).ok && !!item(off));
+  const seen = () => run(buyer, `select count(*) from public.offers where id = ${q(off)}`).out;
+  adm('decide', { id: item(off).id, decision: 'approve' });
+  check('сегодня текст отправленного предложения продавец не меняет вовсе', refused(run(other, `update public.offers set description = 'Другой текст' where id = ${q(off)}`), /permission denied for table offers/) && /Изменение цены доступно только в торгах/.test(server(other, `update public.offers set description = 'Другой текст' where id = ${q(off)}`).err));
+  // Правило проверки должно держаться и тогда, когда правку предложений разрешат: сторож торгов отключён только внутри этой правки.
+  const edited = text => server(other, `alter table public.offers disable trigger a_auction_offer_guard; update public.offers set description = ${q(text)} where id = ${q(off)}; alter table public.offers enable trigger a_auction_offer_guard`);
+  check('предложение одобрено — покупатель видит; опечатка видимость не меняет', seen() === '1' && edited('Есть пистолет для спектокля').ok && seen() === '1' && item(off)?.visible === true, item(off));
+  check('текст предложения заменили — покупатель не видит, в очереди «было» и «стало»', edited('Продам пистолет настоящий').ok && seen() === '0' && item(off)?.was === 'Есть пистолет для спектакля' && item(off).now === 'Продам пистолет настоящий', item(off));
+}
 
 admin(`delete from public.hochu_owners where user_id = ${q(BOSS)}; delete from public.hochu_admins where user_id in (${q(M)}, ${q(M2)}, ${q(BOSS)})`);
 console.log(`moderation_rules: пройдено ${passed}, не пройдено ${failed}`);

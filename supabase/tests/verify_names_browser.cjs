@@ -134,6 +134,29 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('«Оставить как есть»: желание опубликовано, имя прежнее, отметка в профиле', made === '1' && nameOf(past) === prefix && one(`select name_asked_at is not null from public.profiles where id=${q(past.id)}`) === 't', [made, nameOf(past)]);
       await m.st.ctx.close();
     }
+    /* ---------- п. 579: одобрен текст — «было» и «стало» ---------- */
+    {
+      const author = person('vn7', 'Режиссёр ' + n), titled = 'Пистолет для театра ' + n, mk = t => { S.runAs(author, `insert into public.requests (buyer_id,title,description,category,city,budget,expires_at) values (${q(author.id)},${q(t)},'Реквизит для школьного спектакля','Хобби','Екатеринбург',5000,now()+interval '30 days')`); return one(`select id from public.requests where title=${q(t)}`); };
+      const swapped = mk(titled), typo = mk('Пистолет для сцены ' + n); mk('Пистолет для клуба ' + n);
+      for (const id of [swapped, typo]) S.runAs(mod, `select public.gimmi_safety_admin_v151('decide', jsonb_build_object('id', ${one(`select id from gimmi_v151_safety.queue where request_id=${q(id)}`)}, 'decision', 'approve'))`);
+      S.runAs(author, `update public.requests set title='Пистолет', description='Куплю настоящий, для охоты' where id=${q(swapped)}`);
+      S.runAs(author, `update public.requests set description='Реквизит для школьного спектокля' where id=${q(typo)}`);
+      const { st, p } = await enter(mod);
+      await p.waitForFunction(() => typeof isAdmin !== 'undefined' && isAdmin); await p.evaluate(() => navigate('admin'));
+      await p.locator('[data-safety-admin-tab-v151]').first().click();
+      const items = '#adminSafetyV151 [data-sa-item-v151]';
+      check('повторные проверки — раньше новой заявки', await wait(p, ([sel, last]) => { const t = [...document.querySelectorAll(sel)].map(x => x.innerText), at = t.findIndex(x => x.includes(last)); return at > 1 && t.filter((x, i) => i < at && /Было \(одобрено\)/.test(x)).length >= 2; }, [items, 'Пистолет для клуба ' + n]), await p.innerText('#adminSafetyV151').catch(() => ''));
+      const bad = p.locator(items).filter({ hasText: titled }), small = p.locator(items).filter({ hasText: 'Пистолет для сцены ' + n });
+      check('подмена: «было» и «стало» рядом, сказано, что скрыто', (await bad.locator('[data-sa-was]').innerText()).includes(titled) && /Куплю настоящий, для охоты/.test(await bad.locator('[data-sa-now]').innerText()) && /скрыта до твоего решения/.test(await bad.innerText()) && one(`select is_hidden from public.requests where id=${q(swapped)}`) === 't');
+      check('опечатка: сказано, что публикация видна', /публикация видна/.test(await small.innerText()) && one(`select is_hidden from public.requests where id=${q(typo)}`) === 'f');
+      await bad.scrollIntoViewIfNeeded(); await shot(p, 't-swap'); check('без горизонтальной прокрутки на 390 px (безопасность)', await fits(p));
+      S.runAs(author, `update public.requests set description='Куплю настоящий, срочно' where id=${q(swapped)}`);
+      await bad.locator('[data-sa-decide-v151="approve"]').click();
+      check('автор сменил текст, пока модератор читал: решение не принято, показан новый текст', await wait(p, () => /Куплю настоящий, срочно/.test(document.querySelector('#adminSafetyV151')?.innerText || '')) && one(`select is_hidden from public.requests where id=${q(swapped)}`) === 't');
+      await small.locator('[data-sa-decide-v151="approve"]').click();
+      check('«Всё в порядке» — правка ушла из очереди, желание видно', await wait(p, ([sel, t]) => ![...document.querySelectorAll(sel)].some(x => x.innerText.includes(t)), [items, 'Пистолет для сцены ' + n]) && one(`select is_hidden from public.requests where id=${q(typo)}`) === 'f');
+      await st.ctx.close();
+    }
   } catch (e) { console.error(e); failed++; }
   finally {
     S.admin(`delete from public.hochu_owners where user_id=${q(boss.id)}; delete from public.hochu_admins where user_id in (${q(boss.id)},${q(mod.id)})`);
