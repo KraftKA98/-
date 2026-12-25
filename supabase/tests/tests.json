@@ -91,6 +91,7 @@
     "push_quiet_v164_test.sql",
     "alerts_v164_test.sql",
     "sessions_v164_test.sql",
+    "access_v164_test.sql",
     "vitals_v164_test.sql",
     "chat_zip_api_v164_test.sql",
     "ops_quiet_log_v164_test.sql",
