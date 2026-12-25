@@ -56,7 +56,7 @@ async function loadGrowthDealExtras(id, host) {
   try {
     const data = await growthRpc('deal_context', { deal_id: id });
     if (user?.id !== actor || !target.isConnected) return;
-    target.innerHTML = `<p class="price">${money(data.receipt.price)}</p><p class="small muted">Согласованная сумма сделки. Оплата проводится напрямую между участниками.</p>`;
+    target.innerHTML = `<p class="price">${window.gimmiDealRules?.agreed(data.receipt.price, data.was) || money(data.receipt.price)}</p><p class="small muted">Согласованная сумма сделки. Оплата проводится напрямую между участниками.</p>`;
   } catch {
     if (target.isConnected) target.textContent = 'Сумма доступна в архиве сделки';
   }
@@ -112,7 +112,7 @@ function openCaseQueue(offset = 0) {
     () => growthRpc('case_queue', { status: growthCaseStatus, offset }),
     s =>
       `<select class="field" data-action-change="case-status"><option value="open" ${growthCaseStatus === 'open' ? 'selected' : ''}>Открытые</option><option value="resolved" ${growthCaseStatus === 'resolved' ? 'selected' : ''}>Рассмотренные</option></select>${s.items.map(c => `<article class="card"><b>${esc(c.title)}</b><p class="qa-text">${esc(c.reason)}</p><button class="btn ghost block" data-on-click="openDealProtection('${c.deal_id}')">Материалы и разбор</button></article>`).join('') || '<p class="empty">Претензий нет</p>'}${growthPager(offset, s.total, 'openCaseQueue')}`
-  );
+  ).then(v => v?.data.price_gaps?.length && gimmiCore.lazy('deal-rules-v164.js', () => window.gimmiDealRules).then(r => r.gaps(v)));
 }
 function openBuyerReputation(id) {
   if (user) enterViewV50('buyer-history:' + id, () => openBuyerReputation(id));

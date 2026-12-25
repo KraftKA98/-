@@ -1,10 +1,12 @@
 // ГИММИ (новый аудит, правила сделки) на закрытом стенде, Chromium:
-//  · п. 450: сделка сорвалась — «Есть ещё N предложений», «Выбрать другого продавца», ответы продавцов о цене, новая сделка.
+//  · п. 450: сделка сорвалась — «Есть ещё N предложений», «Выбрать другого продавца», ответы продавцов о цене, новая сделка;
+//  · п. 456: согласованная скидка — одна сумма в сделке, условиях и передаче, рядом прежняя; список расхождений у модератора.
 // Запуск: STAND_DB=<стенд> node supabase/tests/deal_rules_browser.cjs [папка для снимков]
 const pw = require('playwright');
 const S = require('./stand.cjs');
 const { admin, q } = S, PORT = Number(process.env.PORT || 8766), ORIGIN = `http://localhost:${PORT}/`;
 const SHOTS = process.argv[2] || process.env.SHOTS || '';
+const ONLY = process.env.ONLY || ''; // одна часть при отладке: ONLY=456
 let passed = 0, failed = 0;
 const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + JSON.stringify(detail).slice(0, 700))); };
 const calm = () => admin('delete from gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15');
@@ -21,6 +23,7 @@ const deal = (b, s, title, to = 'selected', price = 4680) => { const w = wish(b,
 const drain = () => admin('select gimmi_outbox.drain()');
 const openDeal = async (page, d) => { await page.evaluate(id => { closeModal(); openDealFlow(id); }, d); return until(page, () => !!document.querySelector('.overlay.show #dealFlowPanel .deal-next-v36')); };
 const enter = async (browser, who, desktop = false, extra = {}) => { const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, desktop, ...extra }), page = await st.open(''); page.setDefaultTimeout(12000); await page.waitForFunction(() => !!user && !!profile); return { ...st, page }; };
+const part = name => (ONLY && !name.includes(ONLY) ? false : (console.log(name), true));
 const clean = (...list) => list.flatMap(st => [...st.errors, ...st.pageErrors]);
 /* Снимки одного окна: телефон и компьютер, светлая и тёмная тема; кнопки не выходят за окно. */
 async function looks(browser, who, name, show) {
@@ -37,11 +40,11 @@ async function looks(browser, who, name, show) {
 (async () => {
   const server = await S.serve(PORT), browser = await pw.chromium.launch();
   try {
-    const n = Date.now() % 1e6, A = S.addUser('dr_a' + n), B = S.addUser('dr_b' + n), C = S.addUser('dr_c' + n), E = S.addUser('dr_e' + n);
-    admin(`update auth.users set created_at = now() - interval '90 days' where id in (${[A, B, C, E].map(x => q(x.id)).join(',')})`);
+    const n = Date.now() % 1e6, A = S.addUser('dr_a' + n), B = S.addUser('dr_b' + n), C = S.addUser('dr_c' + n), E = S.addUser('dr_e' + n), M = S.addUser('dr_m' + n);
+    admin(`insert into public.hochu_admins (user_id) values (${q(M.id)}) on conflict do nothing`);
+    admin(`update auth.users set created_at = now() - interval '90 days' where id in (${[A, B, C, E, M].map(x => q(x.id)).join(',')})`);
 
-    console.log('п. 450. Сделка сорвалась — другой продавец');
-    {
+    if (part('п. 450. Сделка сорвалась — другой продавец')) {
       const w = wish(A, 'Ищу кофемашину'), o1 = offer(B, w, 45000), o2 = offer(C, w, 47000), o3 = offer(E, w, 49000), d1 = pick(A, o1); drain();
       const bs = await enter(browser, A), bp = bs.page;
       await openDeal(bp, d1);
@@ -83,6 +86,26 @@ async function looks(browser, who, name, show) {
       check('в сорванной сделке второго выбора уже нет', await see(bp, /Продавец уже выбран/), await text(bp));
       check('450: ошибок на страницах нет', !clean(bs, cs, es).length, clean(bs, cs, es));
       await bs.ctx.close(); await cs.ctx.close(); await es.ctx.close();
+    }
+
+    if (part('п. 456. Согласованная цена в сделке')) {
+      const w = wish(A, 'Ищу ноутбук для учёбы'), o = offer(B, w, 52990), g = (who, action, data) => { calm(); return S.rpc(who, 'hochu_growth_v26', { p_action: action, p_data: data }); };
+      g(B, 'discount_create', { offer_id: o, price: 45000 });
+      const k = admin(`select id from hochu_growth_private.quotes where offer_id = ${q(o)}`); g(A, 'quote_accept', { quote_id: k }); g(B, 'quote_accept', { quote_id: k }); g(A, 'quote_select', { quote_id: k });
+      const d = admin(`select id from public.deals where offer_id = ${q(o)}`), both = /Согласовано 45 000 ₽, было 52 990 ₽/;
+      const st = await enter(browser, A), page = st.page;
+      await openDeal(page, d);
+      check('сделка: «Согласовано 45 000 ₽, было 52 990 ₽»', await see(page, both, '.overlay.show [data-growth-deal-extras]'), await text(page));
+      check('передача: то же', await see(page, both, '.overlay.show [data-handover-v55]'), await text(page, '.overlay.show [data-handover-v55]'));
+      check('условия: то же, предупреждений о сумме нет', await see(page, both, '.overlay.show [data-deal-terms-v122]') && !/не сходится/.test(await text(page)), await text(page, '.overlay.show [data-deal-terms-v122]'));
+      if (SHOTS) await looks(browser, A, '456-price', async p => { await openDeal(p, d); const ok = await see(p, both, '.overlay.show [data-deal-terms-v122]'); await p.evaluate(() => document.querySelector('.overlay.show [data-handover-v55]').scrollIntoView({ block: 'center' })); return ok; });
+      force(`update public.deals set offer_price = 52990 where id = ${q(d)}`);
+      const ms = await enter(browser, M, true), mp = ms.page;
+      await mp.evaluate(() => openCaseQueue());
+      check('модератор: список расхождений с двумя суммами', await until(mp, () => { const x = document.querySelector('.overlay.show [data-price-gaps]'); if (x) x.open = true; return /в сделке 52 990 ₽, в чеке 45 000 ₽/.test((x?.innerText || '').replace(/\s+/g, ' ')); }), await text(mp));
+      await shot(mp, '456-gaps-1280');
+      check('456: ошибок на страницах нет', !clean(st, ms).length, clean(st, ms));
+      await st.ctx.close(); await ms.ctx.close();
     }
   } catch (e) { failed++; console.log('FAIL  сценарий прерван — ' + (e.stack || e)); }
   finally { await browser.close(); server.close?.(); }

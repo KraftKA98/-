@@ -24,8 +24,10 @@ alter table public.deals drop constraint if exists deals_request_id_key;
 
 -- ── 2. Проверки «по желанию уже есть сделка»: отменённая больше не в счёт ──
 do $do$
-declare r record; v_def text; v_new text; v_n integer;
-  c_re constant text := '(exists ?\(select 1 from public\.deals( d)? where )(d\.)?(request_id ?= ?[a-z_]+\.(id|request_id))\)';
+-- Столбец назван вместе с таблицей: у части функций есть своё имя status, и без таблицы запрос двусмысленный.
+declare r record; v_def text; v_n integer;
+  c_as constant text := '(exists ?\(select 1 from public\.deals d where d\.request_id ?= ?[a-z_]+\.(?:id|request_id))\)';
+  c_no constant text := '(exists ?\(select 1 from public\.deals where request_id ?= ?[a-z_]+\.(?:id|request_id))\)';
 begin
   for r in select * from (values
     ('gimi_v117_private.match', 1), ('gimi_v117_private.request_status_event', 1), ('gimi_v122_private.blockers', 1),
@@ -40,17 +42,16 @@ begin
     ('public.gimi_wish_match_v117', 3), ('public.hochu_guard_request_edit_v240', 1)) x(fn, n)
   loop
     v_def := pg_get_functiondef(r.fn::regproc);
-    select count(*) into v_n from regexp_matches(v_def, c_re, 'g');
+    select (select count(*) from regexp_matches(v_def, c_as, 'g')) + (select count(*) from regexp_matches(v_def, c_no, 'g')) into v_n;
     if v_n <> r.n then raise exception '%: ожидалось проверок %, найдено %', r.fn, r.n, v_n; end if;
-    v_new := regexp_replace(v_def, c_re, '\1\3\4 and \3status<>''cancelled'')', 'g');
-    execute v_new;
+    execute regexp_replace(regexp_replace(v_def, c_as, '\1 and d.status<>''cancelled'')', 'g'), c_no, '\1 and deals.status<>''cancelled'')', 'g');
   end loop;
 end $do$;
 
 select pg_temp.patch('hochu_growth_private.reward_api(text,jsonb)',
-  $$exists(select 1 from public.deals where request_id=id)$$, $$exists(select 1 from public.deals where request_id=id and status<>'cancelled')$$);
+  $$exists(select 1 from public.deals where request_id=id)$$, $$exists(select 1 from public.deals where request_id=id and deals.status<>'cancelled')$$);
 select pg_temp.patch('public.hochu_request_edit_v240(uuid,bigint,text,text,text,text,numeric,text[])',
-  $$exists(select 1 from public.deals where request_id=p_request_id)$$, $$exists(select 1 from public.deals where request_id=p_request_id and status<>'cancelled')$$);
+  $$exists(select 1 from public.deals where request_id=p_request_id)$$, $$exists(select 1 from public.deals where request_id=p_request_id and deals.status<>'cancelled')$$);
 select pg_temp.patch('gimi_v119_private.active(uuid)',
   $$left join public.deals d on d.request_id = r.id$$, $$left join public.deals d on d.request_id = r.id and d.status <> 'cancelled'$$);
 select pg_temp.patch('public.gimi_corp_feed_v145()',

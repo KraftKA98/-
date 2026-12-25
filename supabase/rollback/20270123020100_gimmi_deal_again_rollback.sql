@@ -84,15 +84,15 @@ select pg_temp.patch('gimi_v119_private.active(uuid)',
   $$left join public.deals d on d.request_id = r.id and d.status <> 'cancelled'$$,
   $$left join public.deals d on d.request_id = r.id$$);
 select pg_temp.patch('public.hochu_request_edit_v240(uuid,bigint,text,text,text,text,numeric,text[])',
-  $$exists(select 1 from public.deals where request_id=p_request_id and status<>'cancelled')$$,
+  $$exists(select 1 from public.deals where request_id=p_request_id and deals.status<>'cancelled')$$,
   $$exists(select 1 from public.deals where request_id=p_request_id)$$);
 select pg_temp.patch('hochu_growth_private.reward_api(text,jsonb)',
-  $$exists(select 1 from public.deals where request_id=id and status<>'cancelled')$$,
+  $$exists(select 1 from public.deals where request_id=id and deals.status<>'cancelled')$$,
   $$exists(select 1 from public.deals where request_id=id)$$);
 
 do $do$
 declare r record; v_def text; v_n integer;
-  c_re constant text := '(exists ?\(select 1 from public\.deals( d)? where (d\.)?request_id ?= ?[a-z_]+\.(id|request_id)) and (d\.)?status<>''cancelled''\)';
+  c_re constant text := '(exists ?\(select 1 from public\.deals( d)? where (d\.)?request_id ?= ?[a-z_]+\.(id|request_id)) and (d|deals)\.status<>''cancelled''\)';
 begin
   for r in select * from (values
     ('gimi_v117_private.match', 1), ('gimi_v117_private.request_status_event', 1), ('gimi_v122_private.blockers', 1),
