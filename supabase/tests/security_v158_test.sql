@@ -78,7 +78,9 @@ begin
   if not ok then raise exception 'FAIL принят чужой адрес push'; end if;
   perform public.gimi_push_v67('subscribe', '{"endpoint":"https://fcm.googleapis.com/fcm/send/s158-test-endpoint","p256dh":"BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA","auth":"tBHItJI5svbpez7KI4CCXg"}');
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
-  begin perform public.gimi_push_v67('subscribe', '{"endpoint":"https://fcm.googleapis.com/fcm/send/s158-test-endpoint","p256dh":"BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA","auth":"tBHItJI5svbpez7KI4CCXg"}'); ok := false;
+  -- Новый аудит, п. 522: по одному адресу (ключи подписки не те) чужую подписку не забрать; тот же браузер с теми же
+  -- ключами — это вошёл другой человек, устройство переходит к нему (push_device_v164_test.sql).
+  begin perform public.gimi_push_v67('subscribe', '{"endpoint":"https://fcm.googleapis.com/fcm/send/s158-test-endpoint","p256dh":"BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA","auth":"AAAAAAAAAAAAAAAAAAAAAA"}'); ok := false;
   exception when sqlstate '42501' then ok := true; end;
   if not ok then raise exception 'FAIL чужая подписка перехвачена'; end if;
   raise notice 'ok  push: адреса push-сервисов, без перехвата';

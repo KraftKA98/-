@@ -190,6 +190,7 @@ async function openNotificationsV36() {
     title: '🔔 Уведомления',
     body: '<section id="noticePanelV36" data-workspace-private>Загружаем события…</section>'
   });
+  gimmiCore.hooks.run('notices:opened'); // блок «Настройки уведомлений» дописывает push-v67.js
   const host = $('noticePanelV36');
   try {
     await loadNotifications();

@@ -12,14 +12,17 @@
     .desk-shop-v164 b,.desk-shop-v164 small{display:block;overflow-wrap:anywhere}
     .desk-shop-v164 small{margin-top:2px;font-size:13px;color:var(--g-muted)}
     .desk-tiles-v164{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-    .desk-tile-v164{display:grid;justify-items:start;align-content:space-between;gap:6px;min-height:88px;padding:10px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-surface);color:inherit;font:600 14px/1.2 inherit;font-family:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+    .desk-tile-v164{display:grid;justify-items:start;align-content:space-between;gap:6px;min-height:88px;padding:10px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-surface);color:inherit;font-family:inherit;font-size:14px;font-weight:600;line-height:1.2;text-align:left;cursor:pointer}
+    @media (max-width:360px){.desk-tiles-v164{gap:6px}.desk-tile-v164{padding:10px 7px;font-size:13px}}
     .desk-tile-v164>span{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:24px;color:var(--g-green)}
     .desk-tile-v164 i{font-style:normal;font-size:16px}
     .desk-tile-v164 small{font-size:13px;font-weight:400;color:var(--g-muted)}
     .desk-all-v164>summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
     .desk-soon-v164{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 2px;border:0;border-top:1px solid var(--g-line);background:none;color:var(--g-muted);font:inherit;text-align:left;cursor:pointer}
-    .desk-group-v164{margin:0;padding:0;border:0}
-    .desk-group-v164 h4{margin:14px 0 6px}
+    .desk-store-v164>summary{display:block;cursor:pointer}
+    .desk-store-v164>summary>span{display:block;margin-top:2px;font-weight:400}
+    .desk-group-v164{margin-top:16px}
+    .desk-group-v164 h4{margin:0 0 6px}
     .desk-group-v164 .workspace-actions .btn small{font-weight:400;color:var(--g-muted)}
     .desk-v164 :is(.desk-shop-v164,.desk-tile-v164,.desk-soon-v164):focus-visible{outline:2px solid var(--g-green);outline-offset:2px}`, 'screens');
 
@@ -42,7 +45,7 @@
       <div class="workspace-actions"><button type="button" class="btn" data-action="desk-invite" data-shop="${i.shop_id}" data-accept="1">Принять</button><button type="button" class="btn gray" data-action="desk-invite" data-shop="${i.shop_id}">Отказаться</button>${i.change ? '' : html`<button type="button" class="btn gray" data-action="desk-invite" data-shop="${i.shop_id}" data-never="1">Не приглашать меня</button>`}</div></article>`)}`;
   function shopCard(s, open) {
     const groups = TOOLS.map(([title, items]) => [title, items.filter(t => can(s, t))]).filter(([, items]) => items.length);
-    return html`<details class="card desk-store-v164" ${open ? 'open' : ''}><summary><b>${s.name}</b> <span class="small muted">· ${facts(s)}</span></summary>
+    return html`<details class="card desk-store-v164" ${open ? 'open' : ''}><summary><b>${s.name}</b><span class="small muted">${facts(s)}</span></summary>
       <p class="small muted">${s.city || 'Все города'} · тариф владельца: ${PLANS[s.level] || PLANS[0]}${s.role === OWNER ? ' · ' + (s.network_enabled ? 'участвует в Network' : 'Network выключен') : ''}</p>
       ${html.raw(growthExternal(s.url, 'Сайт магазина'))}
       ${groups.map(([title, items]) => html`<section class="desk-group-v164"><h4>${title}</h4>

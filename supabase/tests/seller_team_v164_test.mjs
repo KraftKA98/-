@@ -141,6 +141,7 @@ check('владелец видит магазин, товары и команд�
 check('посторонний чужой магазин не видит', desk(stranger).shops.length === 0);
 const helper = desk(clerk).shops[0];
 check('сотрудник не видит начало ключа и число сотрудников', helper.role === 1 && !('token_prefix' in helper) && !('team' in helper), helper);
+calm(); run(buyer, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(buyer)},'Детский велосипед','Нужен новый','Велосипеды','Пермь',9000)`);
 const wishes = run(null, `select public.gimi_catalog_v138(${J({ seller: true, limit: 5 })})`);
 check('гость-продавец видит открытые желания', wishes.ok && (JSON.parse(wishes.out).rows || JSON.parse(wishes.out).items || []).length > 0, wishes);
 console.log(`Команда и витрина: ${passed} пройдено, ${failed} не пройдено`);

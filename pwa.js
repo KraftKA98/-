@@ -8,7 +8,7 @@
   // ГИММИ 158 (AUDIT-070): надпись полосы — в одну строку (в WebKit и Firefox с другим шрифтом полоса вырастала до 69 px).
   gimmiCore.style(
     'pwaCssV159',
-    '.pwa-install{position:fixed;z-index:18;left:50%;transform:translateX(-50%);bottom:calc(var(--dock-h,72px) + 12px + env(safe-area-inset-bottom));width:min(92vw,480px);min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;background:var(--g-paper,#fffdf8);color:var(--g-green,#2f4a3a);border:1px solid var(--g-line,#dce4da);border-radius:var(--g-radius-md,14px);box-shadow:0 4px 18px #1b2a2014;font:14px Manrope,system-ui,sans-serif}.pwa-install strong{flex:1;min-width:0;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pwa-install.pwa-open strong{white-space:normal}.pwa-install p{margin:0;flex-basis:100%;line-height:1.45;color:var(--g-muted,#5f6b60)}.pwa-install.pwa-open{flex-wrap:wrap;padding-bottom:12px}.pwa-install button{min-height:44px;border:0;border-radius:var(--g-radius-md,14px);font:inherit;cursor:pointer}.pwa-install .pwa-accept{background:var(--g-moss,#e3ead7);color:var(--g-green,#2f4a3a);padding:0 14px;font-weight:600}.pwa-install .pwa-close{background:transparent;color:var(--g-muted,#5f6b60);font-size:22px;min-width:44px}'
+    '.pwa-install{position:fixed;z-index:18;left:50%;transform:translateX(-50%);bottom:calc(var(--dock-h,72px) + 12px + env(safe-area-inset-bottom));width:min(92vw,480px);min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;background:var(--g-paper,#fffdf8);color:var(--g-green,#2f4a3a);border:1px solid var(--g-line,#dce4da);border-radius:var(--g-radius-md,14px);box-shadow:0 4px 18px #1b2a2014;font:14px Manrope,system-ui,sans-serif}.pwa-install strong{flex:1;min-width:0;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pwa-install.pwa-open strong{white-space:normal}.pwa-install p{margin:0;flex-basis:100%;line-height:1.45;color:var(--g-muted,#5f6b60)}.pwa-install.pwa-open{flex-wrap:wrap;padding-bottom:12px;max-height:calc(100dvh - var(--dock-h,72px) - 40px);overflow:auto}.pwa-install>div{flex-basis:100%}.pwa-install button{min-height:44px;border:0;border-radius:var(--g-radius-md,14px);font:inherit;cursor:pointer}.pwa-install .pwa-accept{background:var(--g-moss,#e3ead7);color:var(--g-green,#2f4a3a);padding:0 14px;font-weight:600}.pwa-install .pwa-close{background:transparent;color:var(--g-muted,#5f6b60);font-size:22px;min-width:44px}'
   ); // AUDIT-039: в слой legacy
   let promptEvent, panel, timer;
   const pwaStoreV157 = (k, v) => {
@@ -61,9 +61,20 @@
     const accept = panel.querySelector('.pwa-accept');
     accept.addEventListener('click', async () => {
       if (ios) {
-        if (panel.querySelector('p')) return;
+        /* Новый аудит, п. 439: три шага со значками — один текст на все места (ios-install-v164.js, по требованию). */
+        if (panel.querySelector('div')) return;
         panel.classList.add('pwa-open');
-        panel.insertAdjacentHTML('beforeend', '<p>В Safari нажми «Поделиться», затем «На экран Домой».</p>');
+        const host = panel.appendChild(document.createElement('div'));
+        gimmiCore
+          .lazy('ios-install-v164.js', () => gimmiCore.hooks.count('ios:guide'))
+          .then(() => {
+            gimmiCore.hooks.run('ios:guide', { host });
+            accept.hidden = true; // шаги уже открыты — кнопка больше не нужна
+          })
+          .catch(e => {
+            host.remove();
+            gimmiCore.report('ios-guide', 'pwa', e);
+          });
         return;
       }
       if (!promptEvent) return;

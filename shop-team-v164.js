@@ -14,7 +14,7 @@
     .crew-row-v164>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:6px 14px;cursor:pointer;list-style:none}
     .crew-row-v164>summary::-webkit-details-marker{display:none}
     .crew-row-v164>summary b{overflow-wrap:anywhere}
-    .crew-row-v164>summary span{flex:none;font-size:13px;color:var(--g-muted)}
+    .crew-row-v164>summary span{flex:none;font-weight:400;font-size:13px;color:var(--g-muted)}
     .crew-row-v164>div{display:grid;gap:8px;padding:0 14px 12px}
     .crew-row-v164 p{margin:0}
     .crew-link-v164{display:grid;gap:8px}

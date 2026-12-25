@@ -115,7 +115,7 @@ function rpc(who, name, args) {
   const at = { path: '/rpc/' + name, method: 'POST' };
   if (fn.ret === 'void') { runAs(who, `select ${call}`, at); return null; }
   const table = fn.set || fn.ret === 'record';
-  return JSON.parse(runAs(who, fn.set ? `select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from ${call} t` : `select to_jsonb(${call})`, at) || 'null') ?? (table ? [] : null);
+  return JSON.parse(runAs(who, fn.set ? `select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from ${call} t` : `select coalesce(to_jsonb(${call}), 'null'::jsonb)`, at) || 'null') ?? (table ? [] : null);
 }
 function rest(who, method, table, params, body, prefer) {
   const t = 'public.' + ident(table), w = where(params), go = (actor, sql) => runAs(actor, sql, { path: '/' + table, method });
