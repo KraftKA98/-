@@ -173,6 +173,7 @@
     "drafts_v164_browser.cjs",
     "wish_form_v164_browser.cjs",
     "wish_close_v164_browser.cjs",
+    "wish_reader_v164_browser.cjs",
     "calls_v164_browser.cjs",
     "select_v164_browser.cjs",
     "growth_v164_browser.cjs",

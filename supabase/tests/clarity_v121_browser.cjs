@@ -132,7 +132,10 @@ async function wishes(browser) {
   const x = await open(browser, stranger), xp = x.page;
   await openWish(xp, wA); blk = await blockOf(xp, M + ' aside.next-step-v58');
   check('посторонний продавец: «Ищет предложения», главное действие — существующая кнопка «Предложить вариант» наверху', blk && blk.chip === 'Ищет предложения' && /Предложить/.test(blk.action) && await xp.evaluate(() => !!document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > button[data-on-click^="openOffer("]')) && await xp.evaluate(() => document.querySelectorAll('.overlay.show .modal button[data-on-click^="openOffer("]').length === 1), blk);
-  check('посторонний: главное действие на первом экране', await xp.evaluate(() => document.querySelector('.overlay.show .modal aside.next-step-v58 button[data-on-click^="openOffer("]').getBoundingClientRect().bottom <= window.innerHeight));
+  /* Новый аудит, п. 463: на телефоне блок «Ищет предложения» стоит ниже требований, а главное действие закреплено внизу экрана
+     (полоса .wbar-v164 нажимает ту же кнопку блока состояния); на широком экране — прежняя кнопка наверху. */
+  await xp.waitForFunction(() => !!window.gimmiWishReader);
+  check('посторонний: главное действие на первом экране', await xp.evaluate(() => [...document.querySelectorAll('.overlay.show .modal aside.next-step-v58 button[data-on-click^="openOffer("], .overlay.show .modal .wbar-v164 [data-action="wish-bar-go"]')].some(b => { const r = b.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight && /Предложить/.test(b.textContent); })));
   await press(xp, M + ' aside.next-step-v58 button[data-on-click^="openOffer("]', 1500);
   check('перенесённая кнопка открывает форму предложения', await xp.evaluate(() => !!document.querySelector('.overlay.show .modal form [name=price]')));
   await press(xp, '.overlay.show .back-arrow-v50', 1500);
