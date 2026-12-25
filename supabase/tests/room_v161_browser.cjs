@@ -90,6 +90,14 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const s = await sheetInfo(p); if (s) s.scrolled = s.scrollTop - before;
       check('строка открывает нижний лист продавца: прижат к низу экрана, полная карточка предложения внутри', s && s.pos === 'fixed' && s.bottom === 844 && s.top > 60 && s.card === o275, s);
       check('в листе — переписка и «Выбрать продавца»; кнопка выбора одна', s && /Крылья и багажник/.test(s.msgs) && s.foot === 'Выбрать продавца' && !s.innerChoose, s);
+      // Новый аудит, п. 462: сначала вещь и цена, потом условия, продавец, слова продавца и переписка; остальное — под строкой «Условия…»
+      const face = await p.evaluate(() => { const q = x => document.querySelector('.is-now ' + x), cost = q('.g-room-cost'), more = q('.g-room-more'), pick = document.querySelector('.g-room-pick').getBoundingClientRect();
+        const chain = ['.g-room-media', '.g-room-name', '.g-room-cost', '.g-room-by', '.g-room-msgs', '.g-room-more'].map(x => q(x));
+        const res = { order: chain.every(Boolean) && chain.every((e, i) => !i || !!(chain[i - 1].compareDocumentPosition(e) & 4)), photos: q('.g-room-media').querySelectorAll('img').length, cost: cost.textContent.replace(/\s/g, ' '), oneLine: cost.getBoundingClientRect().height < 40,
+          closed: !more.open, pick: pick.top > 0 && pick.bottom <= innerHeight, heart: !!document.querySelector('.g-room-foot [data-saved-seller]').getAttribute('aria-label') };
+        more.open = true; res.inside = ['.offer-fit', '.offer-brief-v59', '[data-on-click*="toggleOfferComparison"],[data-on-change*="toggleOfferComparison"],.comparison-choice-v58'].map(x => !!q('.g-room-card ' + x)); more.open = false; return res; });
+      check('лист: фото лентой, вещь, цена в одну строку, продавец, переписка; «Выбрать» на экране', face.order && face.photos === 2 && face.cost === '27 500 ₽' && face.oneLine && face.pick && face.heart, face);
+      check('сверка, итог и сравнение — на месте, под свёрнутой строкой «Условия, сверка с желанием, заметка»', face.closed && face.inside.every(Boolean), face);
       check('фокус переходит в лист, окно под листом не прокручивается', s && s.focusIn && s.scrolled === 0, s);
       await p.fill('.g-room-send textarea', 'Можно посмотреть в субботу? ' + n);
       await p.click('.g-room-send [type=submit]');
@@ -173,6 +181,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.evaluate(() => { document.getElementById('modal').scrollTop = 0; });
       await p.locator('.g-room-row').first().click();
       const s = await sheetInfo(p);
+      const low = await p.evaluate(() => { const b = document.querySelector('.g-room-pick').getBoundingClientRect(), m = document.getElementById('modal').getBoundingClientRect(); return { b: Math.round(b.bottom), m: Math.round(m.bottom) }; });
+      check('на компьютере «Выбрать продавца» видна сразу, без прокрутки', low.b <= low.m, low);
       check('продавец открывается в правой панели вместо карточки желания (не поверх окна)', s && s.pos !== 'fixed' && s.statusHidden && s.foot === 'Выбрать продавца', s);
       await p.click('.g-room-x');
       const back = await p.evaluate(() => getComputedStyle(document.querySelector('.wish-side-v157 > .next-step-v58')).display !== 'none');

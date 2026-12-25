@@ -40,9 +40,11 @@ const reload = async page => { await page.reload({ waitUntil: 'load' }); await p
 const until = async (fn, ms = 9000) => { const end = Date.now() + ms; for (;;) { try { if (await fn()) return true; } catch {} if (Date.now() > end) return false; await new Promise(r => setTimeout(r, 250)); } };
 const card = offer => `${M} :is(#requestOffers, .g-room-card) [data-offer-id="${offer}"]`;
 /* С версии 161 карточка предложения открывается из строки «Комнаты сделки»: перед обращением к ней нажимаем строку. */
-const unfold = async (page, sel) => { const m = /\[data-offer-id="([^"]+)"\]/.exec(sel); if (m) await S.showOffer(page, m[1]); return !!m; };
+/* Новый аудит, п. 462: в листе суть предложения (вещь, цена, срок) и отметка об изменении стоят сверху, прежняя карточка — ниже. */
+const slide = offer => `${M} .g-room-slide.is-now[data-slide="${offer}"]`, lead = offer => slide(offer) + ' .g-room-lead';
+const unfold = async (page, sel) => { const m = /\[data-(?:offer-id|slide)="([^"]+)"\]/.exec(sel); if (m) await S.showOffer(page, m[1]); return !!m; };
 const rowTag = (page, offer) => page.evaluate(id => document.querySelector(`.overlay.show .g-room-row[data-offer="${id}"] .g-room-tag`)?.textContent || '', offer);
-const mark = offer => `${card(offer)} [data-upd-v124]`;
+const mark = offer => `${slide(offer)} .g-room-face [data-upd-v124]`;
 const wishBox = wish => `#activityContent article.wish-card[data-wish-id="${wish}"] [data-upd-wish-v124]`;
 const expand = async (page, sel, wait = 400) => { if (await page.evaluate(s => document.querySelector(s)?.getAttribute('aria-expanded') === 'false', sel)) await press(page, sel, wait); };
 const toView = async (page, sel, wait = 1700) => { await unfold(page, sel); await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(wait); };
@@ -86,7 +88,7 @@ async function flow(browser, mode) {
   // Замер — до shown(): она открывает карточку продавца, и та на самом деле появляется на экране.
   const before = [seen(buyer, o1), seen(buyer, o2)];
   check(`${tag}: в списке предложений отметок нет`, !await shown(a, mark(o1)) && !await shown(a, mark(o2)));
-  await toView(a, card(o1) + ' .offer-brief-v59'); await toView(a, card(o2) + ' .offer-brief-v59');
+  await toView(a, lead(o1)); await toView(a, lead(o2));
   check(`${tag}: пока карточки не были на экране, просмотр не записан; после показа — записана версия 1`, (desktop || before.every(x => x === 0)) && await until(() => seen(buyer, o1) === 1 && seen(buyer, o2) === 1), { before, after: [seen(buyer, o1), seen(buyer, o2)] });
   await closeAll(a);
 
@@ -111,11 +113,11 @@ async function flow(browser, mode) {
   check(`${tag}: «Открыть предложения» открывает желание, строки продавцов помечены «Обновлено» и видны`, await rowTag(a, o1) === 'Обновлено' && await rowTag(a, o2) === 'Обновлено' && await a.evaluate(() => [...document.querySelectorAll('.overlay.show .g-room-row')].some(el => { const box = el.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; })), [await rowTag(a, o1), await rowTag(a, o2)]);
   check(`${tag}: в открытой карточке — отметка об изменении`, await shown(a, mark(o1)) && await shown(a, mark(o2)));
   const cardChip = await blockText(a, mark(o1) + ' .upd-chip-v124');
-  check(`${tag}: на карточке — «Предложение обновлено», цена в карточке уже новая`, cardChip === 'Предложение обновлено' && /63 000 ₽/.test(await blockText(a, card(o1) + ' .offer-brief-v59')), cardChip);
+  check(`${tag}: на карточке — «Предложение обновлено», цена в карточке уже новая`, cardChip === 'Предложение обновлено' && /63 000 ₽/.test(await blockText(a, lead(o1))), cardChip);
   await press(a, mark(o1) + ' [data-upd-toggle-v124]', 1700);   /* покупатель читает раскрытое «Было → Стало» */
   const cardText = await blockText(a, mark(o1));
   check(`${tag}: в карточке «Было 65 000 ₽ → Стало 63 000 ₽»`, /Цена продавца \/ Было ?\/? ?65 000 ₽ \/ Стало ?\/? ?63 000 ₽/.test(cardText), cardText);
-  await toView(a, card(o2) + ' .offer-brief-v59', 600);
+  await toView(a, lead(o2), 600);
   await press(a, mark(o2) + ' [data-upd-toggle-v124]', 400);
   const card2 = await blockText(a, mark(o2));
   check(`${tag}: у второго предложения — прежний и новый срок поступления`, card2.includes(ru(X.from1, X.to1)) && card2.includes(ru(X.from2, X.to2)) && !/Цена продавца/.test(card2), card2);
@@ -125,11 +127,11 @@ async function flow(browser, mode) {
   check(`${tag}: до закрытия желания отметка остаётся на экране — «Было → Стало» можно дочитать`, await shown(a, mark(o1)) && await shown(a, mark(o2)));
 
   console.log('  — продавец меняет условия, пока покупатель смотрит');
-  await toView(a, card(o1) + ' .offer-brief-v59', 400);
+  await toView(a, lead(o1), 400);
   lower(seller, o1, 62000, 63000);
   await comeBack(a);
   const liveText = await blockText(a, mark(o1));
-  check(`${tag}: карточка обновилась без перезагрузки: новая цена и отметка`, /62 000 ₽/.test(await blockText(a, card(o1) + ' .offer-brief-v59')) && /Предложение обновлено/.test(liveText), liveText);
+  check(`${tag}: карточка обновилась без перезагрузки: новая цена и отметка`, /62 000 ₽/.test(await blockText(a, lead(o1))) && /Предложение обновлено/.test(liveText), liveText);
   check(`${tag}: покупателю сказано, что условия изменились у него на глазах`, /Продавец изменил условия, пока ты смотрел/.test(liveText) && await a.evaluate(sel => document.querySelector(sel + ' [data-upd-toggle-v124]')?.getAttribute('aria-expanded') === 'false', mark(o1)), liveText);
   await S.settle(a, 1600, 500);
   check(`${tag}: новая версия сама просмотренной не считается`, rev(o1) === 3 && seen(buyer, o1) === 2, [rev(o1), seen(buyer, o1)]);
@@ -214,14 +216,14 @@ async function edges(browser) {
   await press(a, M + ' [data-upd-retry-v124]', 1800);
   check('«Повторить»: сообщение исчезло, отметка появилась', !await a.locator(M + ' [data-upd-error-v124]').count() && await shown(a, mark(o1)));
   net = await intercept(a, A, 'seen', 'lost');
-  await toView(a, card(o1) + ' .offer-brief-v59', 2200);
+  await toView(a, lead(o1), 2200);
   await until(() => net.used());
   check('ответ на отметку просмотра потерян: сервер записал её один раз', net.used() && seen(buyer, o1) === 2 && Number(one(`select count(*) from gimi_v124_private.views where offer_id = ${q(o1)} and buyer_id = ${q(buyer.id)}`)) === 1, [net.used(), seen(buyer, o1)]);
   await net.undo();
   lower(seller, o1, 62000, 63000);
   await closeAll(a); await S.settle(a, 600); await reload(a);
   net = await intercept(a, A, 'seen', 'drop');
-  await openWish(a, wish, 1500); await toView(a, card(o1) + ' .offer-brief-v59', 2200);
+  await openWish(a, wish, 1500); await toView(a, lead(o1), 2200);
   await until(() => net.used());
   check('отметка просмотра не дошла до сервера: версия остаётся непросмотренной, ошибок на экране нет', net.used() && seen(buyer, o1) === 2 && !await a.locator(M + ' [data-upd-error-v124]').count(), [net.used(), seen(buyer, o1)]);
   await net.undo();
@@ -243,7 +245,7 @@ async function edges(browser) {
   await a.evaluate(email => db.auth.signInWithPassword({ email, password: 'stand' }), other.email); await S.settle(a, 2500, 500);
   await activity(a);
   check('другой аккаунт на этом устройстве чужих отметок не видит', await a.locator(`#activityContent article.wish-card[data-wish-id="${otherWish}"]`).count() === 1 && !await a.locator('[data-upd-wish-v124]').count() && await a.evaluate(() => window.gimiOfferUpdatesV124.marks().length === 0));
-  await openWish(a, otherWish); await toView(a, card(o3) + ' .offer-brief-v59', 2200);
+  await openWish(a, otherWish); await toView(a, lead(o3), 2200);
   await until(() => seen(other, o3) === 1);
   check('просмотр записан для нового аккаунта, у прежнего ничего не изменилось', seen(other, o3) === 1 && seen(buyer, o3) === 0 && seen(buyer, o2) === 1, [seen(other, o3), seen(buyer, o2)]);
   check('ошибок страницы нет', pageErrs(A).length === 0, pageErrs(A));

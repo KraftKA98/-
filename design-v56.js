@@ -214,7 +214,7 @@ function enhanceDesignV56(root = document, iconsDone = false) {
 }
 let photoStateV56 = null;
 function showPhotoGroupV56(source) {
-  const group = source.closest('.request-photo-gallery,.crowd-photos-v43,.photo-grid,.request-cover') || source,
+  const group = source.closest('.request-photo-gallery,.crowd-photos-v43,.photo-grid,.g-room-media,.request-cover') || source,
     images = [...group.querySelectorAll('img')].filter(
       img => !img.hidden && img.getAttribute('src') && !img.closest('[hidden]')
     );
@@ -284,7 +284,7 @@ document.addEventListener(
   'click',
   e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    const target = e.target.closest?.('.request-cover,.request-photo-gallery a,.crowd-photos-v43 a,.photo-grid a');
+    const target = e.target.closest?.('.request-cover,.request-photo-gallery a,.crowd-photos-v43 a,.photo-grid a,.g-room-media a');
     if (!target || e.target.closest('button')) return;
     e.preventDefault();
     showPhotoGroupV56(target);

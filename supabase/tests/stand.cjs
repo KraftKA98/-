@@ -504,6 +504,8 @@ const showOffer = async (page, id, wait = 500) => {
   if (!(await row.count()) || (await row.getAttribute('aria-expanded')) === 'true') return;
   await hideOffer(page);
   if (!(await row.isVisible())) { await page.locator('.overlay.show [data-action="room-view"][data-view="feed"]').first().click({ timeout: 8000 }); await page.waitForTimeout(250); } // был вид «Сравнить»
-  await row.click({ timeout: 8000 }); await page.waitForTimeout(wait);
+  await row.click({ timeout: 8000 });
+  await page.evaluate(() => { const more = document.querySelector('.overlay.show .g-room-more'); if (more) more.open = true; }); // прежняя карточка — под строкой «Условия, сверка…»
+  await page.waitForTimeout(wait);
 };
 module.exports = { markPhoto, showOffer, hideOffer, noBatch, settle, reload, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT, auth, login, linkFor, totp, preRequest };

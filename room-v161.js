@@ -43,18 +43,12 @@
   };
   /* Уровень доверия — из значка, который trust-v151.js рисует в карточке предложения («Высокое доверие 81», «Новый продавец»). */
   const trustChip = o => {
-    const c =
-      list()?.querySelector('[data-offer-id="' + CSS.escape(o.id) + '"] [data-trust-chip-v151]') ||
-      room?.pane?.querySelector('.g-room-card [data-trust-chip-v151]');
-    if (!c || (room?.open !== o.id && !list()?.contains(c))) return '';
-    return [c.querySelector(':scope > span')?.textContent, c.querySelector(':scope > b')?.textContent]
-      .filter(Boolean)
-      .join(' ')
-      .trim();
+    const c = box.querySelector(`:is(#requestOffers, .g-room-card) [data-offer-id="${CSS.escape(o.id)}"] [data-trust-chip-v151]`);
+    return [c?.querySelector(':scope > span')?.textContent, c?.querySelector(':scope > b')?.textContent].filter(Boolean).join(' ').trim();
   };
   /* 164.3.89 (аудит, п. 159): кто продаёт — компания, ИП или частное лицо — видно уже в списке, до открытия карточки. */
   const statusOf = o => (typeof sellerStatus164 === 'object' ? sellerStatus164.text(o.seller_id) : '');
-  const trustLine = o => [statusOf(o), trustChip(o), trustOf(o)].filter(Boolean).join(' · ');
+  const trustLine = o => [trustOf(o), statusOf(o), trustChip(o)].filter(Boolean).join(' · ');
   const initial = s =>
     (
       String(s)
@@ -94,9 +88,10 @@
       const field = label => [label, offerField(o.description, label)],
         text = document.createElement('template');
       text.innerHTML = offerDescriptionMarkupV51(o, r.category);
-      const words = text.content.querySelector('.request-prose-v51')?.textContent.replace(/\s+/g, ' ').trim() || '';
+      const prose = text.content.querySelector('.request-prose-v51')?.textContent.trim() || '',
+        words = prose.replace(/\s+/g, ' ');
       const model = productIdentityV5102([field('Бренд / марка'), field('Модель')].filter(([, v]) => v));
-      named.set(o.description, { model, words, title: model || words.slice(0, 120) || 'Продавец не описал вещь' });
+      named.set(o.description, { model, prose, title: model || words.slice(0, 120) || 'Продавец не описал вещь' });
     }
     return named.get(o.description);
   }
@@ -417,6 +412,7 @@
         const fresh = host.querySelector(':scope > [data-offer-id="' + CSS.escape(room.open) + '"]');
         const slot = room.pane.querySelector('.g-room-card');
         if (fresh && slot) slot.replaceChildren(fresh);
+        face(r, all, all.find(o => o.id === room.open));
       }
     }
     if (room.view === 'cmp' && all.length < 2) room.view = 'feed';
@@ -456,10 +452,12 @@
     paintChat();
   }
 
+  /* Последнее слово продавца и ответы на него; вся переписка — в чате. */
   function paintChat() {
     const host = room?.pane?.querySelector('.g-room-msgs');
     if (!host || !room.open) return;
-    const rows = (room.msgs.get(room.open) || []).slice(-6);
+    const all = room.msgs.get(room.open) || [],
+      rows = all.slice(Math.max(0, all.map(m => m.sender_id !== me()).lastIndexOf(true), all.length - 6));
     host.innerHTML = rows.length
       ? h`${rows.map(m => h`<p class="g-room-msg${m.sender_id === me() ? ' is-me' : ''}"><span>${m.body || 'Вложение'}</span><time datetime="${m.created_at}">${clock(m.created_at)}</time></p>`)}`.toString()
       : room.msgsReady
@@ -468,9 +466,114 @@
     if (rows.length) markRead(room.open).catch(e => C.report('room-read', 'room-v161', e));
   }
 
+  /* ---- Лист предложения (новый аудит, п. 462): фото → вещь, цена, срок → три факта → продавец → описание → переписка.
+     Прежняя карточка целиком — в «Условия, сверка с желанием, заметка»: все её кнопки и дорисовки других модулей на месте. */
+  const day = iso => new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  /* Цена, которую видно крупно и на кнопке: с доставкой, если она известна. */
+  const costOf = o => totalOf(o) ?? Number(o.price);
+  function costNote(o, r) {
+    const cost = offerShippingCost(o),
+      total = offerTotalText(o, r.category),
+      count = quantityForV55(r),
+      until = o.valid_until || tradeOfferMetaV55.get(o.id)?.valid_until;
+    const ship = !goodsOf(r)
+      ? ''
+      : offerTerms(o).delivery === 'Самовывоз'
+        ? 'самовывоз'
+        : cost == null
+          ? 'доставку уточни'
+          : cost
+            ? `${C.money(o.price)} + доставка ${C.money(cost)}`
+            : 'доставка бесплатно';
+    return [
+      total.startsWith('Ставка ') && 'оплата по часам: ' + total.charAt(0).toLowerCase() + total.slice(1),
+      ship,
+      count > 1 && `за всё количество: ${count} шт.`,
+      until && Date.parse(until) > Date.now() && 'цена до ' + day(until)
+    ].filter(Boolean);
+  }
+  function factsMarkup(o, r) {
+    const t = offerTerms(o),
+      term = termOf(o),
+      none = 'Не указано',
+      facts = goodsOf(r)
+        ? [[t.condition || none, 'состояние'], [t.availability || none, term || 'наличие']]
+        : [[term ? term.charAt(0).toUpperCase() + term.slice(1) : 'Не указан', 'срок']];
+    if (offerWarrantyCategory(r.category))
+      facts.push([
+        t.warranty === 'Без гарантии' ? 'Нет' : t.warranty_months ? C.plural(t.warranty_months, 'месяц', 'месяца', 'месяцев') : t.warranty || none,
+        'гарантия' + (t.warranty_months ? ' ' + t.warranty.toLowerCase().replace('произво', 'произво\u00ad') : '')
+      ]);
+    if (!term && !t.condition && !t.availability && !t.warranty)
+      return h`<p class="g-room-ask">Условия и срок продавец не указал. <button type="button" class="mini-link" data-action="room-ask" data-offer="${o.id}">Спросить</button></p>`;
+    return h`<dl class="g-room-facts">${facts.map(([v, k]) => h`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>`;
+  }
+  function mediaMarkup(o, r) {
+    const paths = photosOf(o),
+      ready = paths.map(p => room.photos.get(p)).filter(Boolean);
+    wantPhotos(paths);
+    if (!ready.length) return h`<div class="g-room-media is-art">${paths.length ? '' : artOf(r)}<span>${paths.length ? 'Загружаем фото…' : 'Без фото'}</span></div>`;
+    return h`<div class="g-room-media" role="group" aria-label="Фото продавца, ${ready.length}">${ready.map((url, i) => h`<a href="${url}" target="_blank" rel="noopener" aria-label="Открыть фото ${i + 1} из ${ready.length}"><img src="${url}" alt="Фото товара" decoding="async"></a>`)}</div>`;
+  }
+  function faceMarkup(r, all, o) {
+    const i = all.indexOf(o),
+      item = itemOf(o, r),
+      off = unavailable(o),
+      long = item.prose.length > 150 || item.prose.split('\n').length > 3;
+    return h`${mediaMarkup(o, r)}<div class="g-room-in">${h.raw(window.gimiOfferUpdatesV124?.host(o.id) || '')}
+      <div class="g-room-lead"><h3 class="g-room-name">${item.title}</h3><p class="g-room-cost">${C.money(costOf(o))}</p><p class="g-room-note">${costNote(o, r).join(' · ')}</p></div>
+      ${off ? h`<p class="g-room-off">${off}</p>` : ''}${factsMarkup(o, r)}
+      <button type="button" class="g-room-by" data-action="room-seller" data-seller="${o.seller_id}" aria-label="${nameOf(o, i)}: профиль и отзывы"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-pt"><b>${nameOf(o, i)}${verified(o) ? CHECK : ''}</b><span>${trustLine(o)}</span></span>${h.raw(uiIcon('right'))}</button>
+      ${item.prose && item.prose !== item.title ? h`<p class="g-room-prose${long && !room.whole.has(o.id) ? ' is-short' : ''}">${item.prose}</p>${long && !room.whole.has(o.id) ? h`<button type="button" class="mini-link g-room-whole" data-action="room-whole" data-offer="${o.id}">Показать целиком</button>` : ''}` : ''}</div>`.toString();
+  }
+  /* Тяжёлая часть — одна на лист: переписка с полем ответа и прежняя карточка. */
+  function heavyNode() {
+    const node = document.createElement('div');
+    node.className = 'g-room-heavy';
+    node.innerHTML = `<section class="g-room-chat" aria-label="Переписка с продавцом"><div class="g-room-msgs" aria-live="polite"></div>
+      <form class="g-room-send"><label class="sr-only" for="gRoomText">Сообщение продавцу</label><textarea id="gRoomText" name="body" rows="2" maxlength="2000" placeholder="Сообщение продавцу"></textarea><button type="submit" class="g-btn g-btn--secondary">Отправить</button></form>
+      <button type="button" class="mini-link g-room-all" data-action="room-chat">Вся переписка, файлы и звонок →</button></section>
+      <details class="g-room-more"><summary>Условия, сверка с желанием, заметка</summary><div class="g-room-card"></div></details>`;
+    return node;
+  }
+
   function footMarkup(r, o) {
-    if (r.status !== 'open' || r.is_hidden) return '';
-    return h`<button type="button" class="g-btn g-btn--primary g-btn--l g-btn--block" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать продавца</button>`.toString();
+    const pick = r.status === 'open' && !r.is_hidden;
+    return h`<button type="button" class="card-icon-v45" data-saved-seller="${o.seller_id}" data-saved-seller-icon></button>
+      <button type="button" class="card-icon-v45" data-action="room-write" aria-label="Написать продавцу" title="Написать продавцу">${h.raw(uiIcon('chat'))}</button>
+      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать продавца</button>` : ''}`.toString();
+  }
+
+  /* Собрать лист для предложения: лицо, прежняя карточка, переписка, низ. */
+  function show(r, all, o) {
+    const strip = room.pane.querySelector('.g-room-strip');
+    let slide = strip.firstElementChild;
+    if (!slide) {
+      slide = document.createElement('article');
+      slide.innerHTML = '<div class="g-room-face"></div>';
+      strip.append(slide);
+    }
+    slide.className = 'g-room-slide is-now';
+    slide.dataset.slide = o.id;
+    slide.append(room.heavy);
+    const card = list().querySelector(':scope > [data-offer-id="' + CSS.escape(o.id) + '"]');
+    if (card) room.heavy.querySelector('.g-room-card').replaceChildren(card);
+    room.heavy.querySelector('form').dataset.offer = room.heavy.querySelector('.g-room-all').dataset.offer = o.id;
+    room.heavy.querySelector('details').open = !!unavailable(o);
+    room.heavy.querySelector('textarea').value = room.drafts.get(o.id) || '';
+    face(r, all, o);
+  }
+  function face(r, all, o) {
+    const { pane } = room;
+    pane.querySelector('#gRoomSheetTitle').textContent = nameOf(o, all.indexOf(o));
+    put(pane.querySelector('.is-now > .g-room-face'), faceMarkup(r, all, o));
+    const foot = pane.querySelector('.g-room-foot'),
+      markup = footMarkup(r, o);
+    if (foot.dataset.sig === markup) return;
+    put(foot, markup);
+    updateSavedSellerButtons();
+    scheduleSavedSellerIds();
+    updateAuctionControls(r.id);
   }
 
   function open(id, from) {
@@ -483,13 +586,12 @@
     if (room.open && room.open !== id) close(false);
     room.open = id;
     room.from = from || null;
-    const i = all.indexOf(o);
-    room.pane.innerHTML =
-      h`<div class="g-room-veil" data-action="room-close" aria-hidden="true"></div><section class="g-room-sheet" id="gRoomSheet" role="region" aria-labelledby="gRoomSheetTitle"><header class="g-room-ph"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-pt"><b id="gRoomSheetTitle" tabindex="-1">${nameOf(o, i)}</b><span>${[statusOf(o), trustOf(o), C.money(o.price)].filter(Boolean).join(' · ')}</span></span><button type="button" class="g-room-x" data-action="room-close" aria-label="Закрыть продавца">×</button></header><div class="g-room-body"><div class="g-room-card"></div><section class="g-room-chat" aria-label="Переписка с продавцом"><h4 class="g-room-ch">Переписка</h4><div class="g-room-msgs" aria-live="polite"></div><form class="g-room-send" data-offer="${o.id}"><label class="sr-only" for="gRoomText">Сообщение продавцу</label><textarea id="gRoomText" name="body" rows="2" maxlength="2000" placeholder="Сообщение продавцу"></textarea><button type="submit" class="g-btn g-btn--secondary">Отправить</button></form><button type="button" class="mini-link g-room-all" data-action="room-chat" data-offer="${o.id}">Вся переписка, файлы и звонок →</button></section></div><footer class="g-room-foot">${h.raw(footMarkup(r, o))}</footer></section>`.toString();
-    const card = host.querySelector(':scope > [data-offer-id="' + CSS.escape(id) + '"]');
-    if (card) room.pane.querySelector('.g-room-card').append(card);
+    room.pane.innerHTML = `<div class="g-room-veil" data-action="room-close" aria-hidden="true"></div><section class="g-room-sheet" id="gRoomSheet" role="region" aria-labelledby="gRoomSheetTitle">
+      <header class="g-room-ph"><b id="gRoomSheetTitle" tabindex="-1"></b><button type="button" class="g-room-x" data-action="room-close" aria-label="Закрыть продавца">×</button></header>
+      <div class="g-room-strip"></div><footer class="g-room-foot"></footer></section>`;
+    room.heavy = heavyNode();
+    show(r, all, o);
     box.classList.add('g-room-open');
-    if (typeof updateAuctionControls === 'function') updateAuctionControls(r.id);
     paintChat();
     sync();
     // Фокус — на имя продавца вверху листа: фокус на всём листе заставлял окно прокручиваться (viewportComfortV54).
@@ -537,9 +639,10 @@
           msgs: room.msgs,
           msgsReady: room.msgsReady,
           photos: room.photos,
+          drafts: room.drafts,
+          whole: room.whole,
           view: room.view,
           open: room.open,
-          draft: room.pane?.querySelector('textarea')?.value || '',
           at: room.at
         }
       : null;
@@ -559,6 +662,8 @@
       msgs: keep?.msgs || new Map(),
       msgsReady: !!keep?.msgsReady,
       photos: keep?.photos || new Map(),
+      drafts: keep?.drafts || new Map(),
+      whole: keep?.whole || new Set(),
       at: keep?.at || 0
     };
     room.wrap = document.createElement('div');
@@ -576,6 +681,7 @@
     room.pane.className = 'g-room-pane';
     side.append(room.pane);
     room.pane.addEventListener('submit', send);
+    room.pane.addEventListener('input', e => e.target.id === 'gRoomText' && room.drafts.set(room.open, e.target.value));
     room.nav = document.createElement('nav');
     room.nav.className = 'g-room-nav';
     room.nav.setAttribute('aria-label', 'Мои желания');
@@ -587,11 +693,7 @@
     room.observer.observe(host, { childList: true, subtree: true });
     sync();
     // Окно перерисовали (обновление данных) — открытый продавец и недописанное сообщение остаются.
-    if (keep?.open && offersOf(request).some(o => o.id === keep.open)) {
-      open(keep.open);
-      const t = room.pane.querySelector('textarea');
-      if (t && keep.draft) t.value = keep.draft;
-    }
+    if (keep?.open && offersOf(request).some(o => o.id === keep.open)) open(keep.open);
     fresh();
   }
   /* Последние сообщения — одним запросом на все предложения желания, не чаще раза в 15 секунд. */
@@ -622,8 +724,10 @@
     btn.disabled = true;
     try {
       await comfortRpcV54('send', { kind: 'offer', context_id: id, body, reply_id: null, token: crypto.randomUUID() });
-      if (!room || room.open !== id) return;
+      if (!room) return;
+      if (room.open !== id) return void room.drafts.delete(id);
       input.value = '';
+      room.drafts.delete(id);
       await loadMsgs([id]);
     } catch (err) {
       C.report('room-send', 'room-v161', err);
@@ -671,6 +775,17 @@
   });
   C.actions.on('room-chat', el => {
     if (typeof openChat === 'function') openChat(el.dataset.offer);
+  });
+  C.actions.on('room-seller', el => showSeller(el.dataset.seller));
+  C.actions.on('room-ask', el => clarifyOffer(el.dataset.offer));
+  C.actions.on('room-write', () => {
+    const text = room?.pane.querySelector('textarea');
+    text?.scrollIntoView({ block: 'center' });
+    text?.focus({ preventScroll: true });
+  });
+  C.actions.on('room-whole', el => {
+    room?.whole.add(el.dataset.offer);
+    sync();
   });
   C.actions.on('room-wish', el => {
     if (room && el.dataset.id !== room.rid && typeof showRequest === 'function') showRequest(el.dataset.id);
@@ -792,19 +907,51 @@
 
   /* Лист продавца. */
   .g-room-sheet { display: flex; flex-direction: column; background: var(--g-milk); outline: none; }
-  .g-room-ph { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--g-line); }
+  .g-room-ph { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 8px 4px 16px; border: 0; background: var(--g-milk); }
+  #gRoomSheetTitle { flex: 1 1 auto; min-width: 0; font-size: var(--fs-16); font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .g-room-pt { display: grid; min-width: 0; }
-  .g-room-pt b { font-size: var(--fs-18); font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .g-room-pt span { font-size: var(--fs-13, 13px); color: var(--g-muted); }
-  .g-room-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--g-mist); color: var(--g-ink); font-size: var(--fs-22); line-height: 1; cursor: pointer; }
-  .g-room-body { display: grid; gap: 16px; padding: 16px; }
+  .g-room-pt b { font-size: var(--fs-16); font-weight: 750; overflow-wrap: anywhere; }
+  .g-room-pt span { font-size: var(--fs-14); color: var(--g-muted); }
+  .g-room-by svg { flex: none; width: 16px; height: 16px; margin-left: 4px; vertical-align: -2px; color: var(--g-green); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .g-room-x { width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: var(--g-mist); color: var(--g-ink); font-size: var(--fs-22); line-height: 1; cursor: pointer; }
+  /* Предложение: фото во всю ширину, под ним — вещь, цена и условия. */
+  .g-room-media { display: flex; gap: 2px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; background: var(--g-moss); }
+  .g-room-media::-webkit-scrollbar { display: none; }
+  .g-room-media a { flex: 0 0 100%; scroll-snap-align: start; display: block; }
+  .g-room-media a:not(:only-child) { flex-basis: 90%; }
+  .g-room-media img { display: block; width: 100%; height: clamp(180px, 30vh, 300px); object-fit: cover; }
+  .g-room-media.is-art { justify-content: center; align-items: center; gap: 8px; min-height: 72px; color: var(--g-muted); font-size: var(--fs-14); }
+  .g-room-media.is-art svg { width: 32px; height: 32px; color: var(--g-sage); }
+  .g-room-in, .g-room-heavy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
+  .g-room-heavy { padding-top: 0; }
+  .g-room-lead { display: grid; gap: 4px; }
+  .g-room-name { margin: 0; font-size: var(--fs-18); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .g-room-cost { margin: 0; font-size: var(--fs-28); font-weight: 750; line-height: 1.2; white-space: nowrap; }
+  .g-room-note { margin: 0; font-size: var(--fs-14); color: var(--g-muted); }
+  .g-room-note:empty { display: none; }
+  .g-room-off { margin: 0; padding: 12px; border-radius: var(--g-radius-md,14px); background: var(--g-warn-bg); color: var(--g-ink); font-size: var(--fs-14); }
+  .g-room-ask { margin: 0; font-size: var(--fs-14); color: var(--g-muted); }
+  .g-room-facts { display: flex; margin: 0; padding: 12px 0; border-block: 1px solid var(--g-line); }
+  .g-room-facts > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0 8px; border-left: 1px solid var(--g-line); }
+  .g-room-facts > div:first-child { padding-left: 0; border-left: 0; }
+  .g-room-facts dt { font-size: var(--fs-13, 13px); color: var(--g-muted); overflow-wrap: anywhere; }
+  .g-room-facts dd { margin: 0; font-size: var(--fs-14); font-weight: 600; overflow-wrap: anywhere; }
+  .g-room-by { width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 0; border: 0; background: none; color: var(--g-ink); font: inherit; text-align: left; cursor: pointer; }
+  .g-room-prose { margin: 0; font-size: var(--fs-16); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+  .g-room-prose.is-short { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .g-room-whole { justify-self: start; margin-top: -8px; }
+  .g-room-more { border-top: 1px solid var(--g-line); }
+  .g-room-more > summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-16); font-weight: 600; cursor: pointer; list-style: none; }
+  .g-room-more > summary::-webkit-details-marker { display: none; }
+  .g-room-more > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 8px; border: solid var(--g-muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .g-room-more[open] > summary::after { transform: rotate(-135deg); }
   .g-room-card > .detailed-offer { margin: 0; }
-  /* «Написать» и «Выбрать» карточки заменены перепиской в листе и кнопкой выбора внизу листа. */
-  .g-room-card .card-primary-v34 { display: none; }
+  /* То, что лист уже показал выше, в прежней карточке не повторяем; «Выбрать» и «Написать» — внизу листа. */
+  .g-room-card .card-primary-v34, .g-room-card [data-upd-v124], .g-room-card .photo-grid, .g-room-card .offer-quick-v51 [data-saved-seller] { display: none; }
+  .g-room-card .offer-brief-v59 { grid-template-columns: minmax(0, 1fr); }
   #gRoomSheetTitle:focus { outline: none; }
   #gRoomSheetTitle:focus-visible { outline: 2px solid var(--g-green); outline-offset: 2px; }
   .g-room-chat { display: grid; gap: 8px; }
-  .g-room-ch { margin: 0; font-size: var(--fs-16); font-weight: 750; }
   .g-room-msgs { display: grid; gap: 8px; }
   .g-room-msg { justify-self: start; max-width: 85%; margin: 0; padding: 8px 12px; border-radius: var(--g-radius-md,14px) var(--g-radius-md,14px) var(--g-radius-md,14px) 4px; background: var(--g-mist); color: var(--g-ink); font-size: var(--fs-14); overflow-wrap: anywhere; white-space: pre-wrap; }
   .g-room-msg.is-me { justify-self: end; border-radius: var(--g-radius-md,14px) var(--g-radius-md,14px) 4px var(--g-radius-md,14px); background: var(--g-green); color: var(--g-paper); }
@@ -813,9 +960,9 @@
   .g-room-send { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
   .g-room-send textarea { min-height: var(--g-h-m); max-height: 160px; padding: 10px 12px; border: 1px solid var(--g-line-warm); border-radius: var(--g-radius-md,14px); background: var(--g-paper); color: var(--g-ink); font: inherit; font-size: var(--fs-16); resize: vertical; }
   .g-room-all { justify-self: start; }
-  .g-room-foot { padding: 12px 16px; border-top: 1px solid var(--g-line); background: var(--g-milk); }
-  .g-room-foot:empty { display: none; }
-  .g-room-foot .g-room-note { text-align: center; }
+  .g-room-foot { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--g-line); background: var(--g-milk); }
+  .g-room-foot > .card-icon-v45 { flex: none; width: 48px; height: 48px; }
+  .g-room-pick { flex: 1 1 auto; min-width: 0; padding-inline: 8px; }
 
   /* Телефон и планшет: лист снизу поверх окна. */
   @media (max-width: 1179.98px) {
@@ -823,7 +970,8 @@
     .modal.wish-2col-v157.g-room-open .g-room-pane { display: block; position: fixed; inset: 0; z-index: 40; }
     .g-room-veil { position: absolute; inset: 0; background: rgba(27, 34, 29, .42); }
     .g-room-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; margin: 0 auto; max-width: 640px; border-radius: var(--g-radius-lg,20px) var(--g-radius-lg,20px) 0 0; box-shadow: var(--g-shadow-3); --rise:40%;--rise-from:1;animation: g-rise .28s cubic-bezier(.2, .8, .2, 1); }
-    .g-room-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .g-room-strip { flex: 1 1 auto; min-height: 0; display: flex; }
+    .g-room-slide { flex: 0 0 100%; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
     .g-room-foot { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     .modal.wish-owner-v158 .wish-main-v157 > .g-room-nav { display: none; }
   }
@@ -836,9 +984,12 @@
     .modal.wish-2col-v157.g-room > .wish-main-v157 > .g-room-nav { display: block; grid-column: 1; grid-row: 1 / span 8; position: sticky; top: 0; max-height: calc(100vh - 140px); overflow-y: auto; padding-right: 8px; border-right: 1px solid var(--g-line); }
     .modal.wish-2col-v157.g-room-open > .wish-side-v157 > :not(.g-room-pane) { display: none; }
     .modal.wish-2col-v157.g-room-open .g-room-pane { display: block; }
+    /* Низ листа («Выбрать») виден и тогда, когда окно не прокручено: над колонкой — шапка окна. */
+    .modal.wish-2col-v157.g-room-open > .wish-side-v157 { max-height: calc(100vh - 220px); padding: 0; }
     .g-room-veil { display: none; }
-    .g-room-sheet { border: 1px solid var(--g-line); border-radius: var(--g-radius-lg,20px); overflow: hidden; }
-    .g-room-foot { position: sticky; bottom: 0; }
+    .g-room-sheet { border: 1px solid var(--g-line); border-radius: var(--g-radius-lg,20px); overflow: clip; }
+    .g-room-ph { position: sticky; top: 0; z-index: 2; }
+    .g-room-foot { position: sticky; bottom: 0; z-index: 2; }
   }
   .g-room-navh { margin: 4px 0 8px; font-size: var(--fs-14); font-weight: 750; color: var(--g-muted); }
   .g-room-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
