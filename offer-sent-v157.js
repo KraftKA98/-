@@ -9,8 +9,8 @@
   const H = gimmiCore.html;
   gimmiCore.style('offer-sent-v164', `
 .offer-sent-v157 form{margin:var(--g-space-3) 0}
-.offer-sent-name-v164{display:flex;gap:var(--g-space-2);margin-top:var(--g-space-2)}
-.offer-sent-name-v164 .field{flex:1 1 0;min-width:0;margin:0}
+.offer-sent-name-v164{display:flex;flex-wrap:wrap;gap:var(--g-space-2);margin-top:var(--g-space-2)}
+.offer-sent-name-v164 .field{flex:1 1 150px;min-width:0;margin:0}
 .offer-sent-name-v164 .btn{flex:none;width:auto}
 .offer-sent-v157 [role=alert]{margin:var(--g-space-1) 0 0;color:var(--g-danger)}
 .offer-sent-sub-v164{display:flex;align-items:center;gap:var(--g-space-3);min-height:52px;margin:var(--g-space-2) 0;cursor:pointer}

@@ -534,8 +534,9 @@
 .offer-wish-v164{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:14px}
 .offer-wish-v164>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .offer-wish-v164>span{white-space:nowrap;color:var(--g-muted)}
-.offer-price-v164{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.offer-price-v164 .fieldset{margin:0 0 8px}
+.offer-price-v164{display:grid;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.offer-price-v164 .fieldset{display:block;margin:0 0 8px}
+.offer-price-v164 .money-hint-v121:not(.bad){display:none}
 .offer-price-v164 .field{height:56px;margin:0;padding:0 12px}
 .offer-price-v164 .fieldlabel{display:block;margin:0 0 8px}
 .offer-price-v164 [name=price]{font-size:22px;font-weight:600}
@@ -641,7 +642,7 @@
     if (!plan.error && !bad && !multiplied && limitKop > 0)
       text += gap ? ` · на ${minorText(Math.abs(gap))} ${gap > 0 ? 'меньше' : 'больше'} бюджета` : ' · ровно в бюджет';
     const budget =
-      request && wish.declared && (multiplied || wish.code !== unit)
+      request && wish.declared && (multiplied || wish.code !== unit || unit === 'hour')
         ? `Бюджет покупателя (${minorText(limitKop)}) указан ${wish.label}.`
         : '';
     const full = [text, budget].filter(Boolean).join(' ');

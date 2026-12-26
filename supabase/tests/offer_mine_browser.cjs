@@ -64,7 +64,7 @@ const mine = async page => { await page.evaluate(() => refreshAll().then(() => {
     admin(`update public.profiles set display_name = 'Покупатель 4821', name_asked_at = now() where id = ${q(N.id)}`);
     const W = wish('Палатка на четверых', 'Спорт', Z), s2 = await enter(browser, N), e = s2.page, CARD = '#inbox .offer-sent-v157', subs = () => admin(`select coalesce(string_agg(category || '/' || city || '/' || enabled, ','), '') from public.seller_subscriptions where seller_id = ${q(N.id)}`);
     const send = async (page, id, price) => {
-      calm(); await page.evaluate(id => openOffer(id), id); await page.waitForSelector('.overlay.show form [name=price]');
+      calm(); await page.evaluate(id => { document.querySelector('#inbox .offer-sent-v157')?.remove(); openOffer(id); }, id); await page.waitForSelector('.overlay.show form [name=price]');
       await page.fill('.overlay.show form [name=price]', String(price)); await page.fill('.overlay.show form [name=description]', 'Новая, в чехле, отдам завтра');
       await page.locator('.overlay.show form [type=submit]').last().click(); await page.waitForSelector(CARD);
     };

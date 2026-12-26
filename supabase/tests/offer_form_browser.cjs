@@ -21,12 +21,14 @@ const said = page => page.evaluate(() => document.getElementById('unitTotalV122'
     const n = Date.now() % 1e6, A = S.addUser('of_a' + n); calm();
     const wish = (title, category, budget, text = 'Описание') => { calm(); return S.runAs(A, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(A.id)}, ${q(title)}, ${q(text)}, ${q(category)}, 'Тюмень', ${budget}) returning id`); };
     const work = wish('Сайт-визитка для цветочной лавки', 'Услуги', 40000), thing = wish('Самокат взрослый', 'Спорт', 15000), strict = wish('Стол письменный', 'Мебель', 9000, 'Нужен устойчивый\nПолучение: Доставка');
+    const firm = wish('Футболки с логотипом', 'Одежда', 50000); calm();
+    S.rpc(A, 'gimi_corp_save_v145', { p_request: firm, p_data: { quantity: 50, need_by: new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10), company_name: 'ООО Ромашка', inn: '7707083893', contact_name: 'Иван Петров', need_invoice: true, vat: 'with', need_upd: true } });
     for (const [width, height, colorScheme] of [[390, 844, 'light'], [320, 640, 'light'], [390, 844, 'dark'], [1280, 900, 'light']]) {
       const B = S.addUser('of_b' + width + colorScheme + n), st = await S.openBrowser(browser, { origin: ORIGIN, startAs: B, context: { viewport: { width, height }, colorScheme, ...(width < 700 && { isMobile: true, hasTouch: true }) } }), p = await st.open('');
       await p.waitForFunction(id => typeof user !== 'undefined' && !!user && requests.some(r => r.id === id), work);
       const T = `${width} · ${colorScheme}: `;
       await open(p, work);
-      check(T + 'у услуги нет поля марки', await p.evaluate(f => !document.querySelector(f).elements.offer_brand, F));
+      check(T + 'у услуги нет поля марки', await p.evaluate(f => !document.querySelector(f).elements.detail_brand, F));
       await p.click(F + ' [data-quick-v91]:has-text("−5 %")');
       check(T + '«−5 %» ставит цену, рядом разница словами', await p.inputValue(F + ' [name=price]') === '38000' && /на 2 000 ₽ меньше бюджета/.test(await said(p)), await said(p));
       await p.fill(F + ' [name=description]', 'Сделаю за неделю, правки включены');
@@ -40,9 +42,11 @@ const said = page => page.evaluate(() => document.getElementById('unitTotalV122'
       }
       if (width === 390 && colorScheme === 'light') {
         await open(p, thing);
-        check('у товара марка осталась, «Срок и условия» свёрнуты', await p.evaluate(f => { const x = document.querySelector(f); return !!x.elements.offer_brand && !x.querySelector('.terms-fold-v87').open; }, F));
+        check('у товара марка осталась, «Срок и условия» свёрнуты', await p.evaluate(f => { const x = document.querySelector(f); return !!x.elements.detail_brand && !x.querySelector('.terms-fold-v87').open; }, F), await p.evaluate(f => { const x = document.querySelector(f); return [!!x.elements.detail_brand, x.querySelector('.terms-fold-v87').open, [...x.querySelectorAll('.terms-fold-v87 :is(select,input)')].filter(e => e.value).map(e => e.name + '=' + e.value)]; }, F));
         await p.fill(F + ' [name=price]', '16000');
         check('цена выше бюджета названа словами', /на 1 000 ₽ больше бюджета/.test(await said(p)), await said(p));
+        await p.waitForFunction(id => !!document.querySelector('[data-corp-offer-form-v145]') || (openOffer(id), false), firm, { polling: 1500, timeout: 15000 }).catch(() => {});
+        check('заказ компании по-прежнему спрашивает НДС и документы, условия раскрыты', await p.evaluate(f => { const x = document.querySelector(f); return !!x?.querySelector('[name=corp_ovat]')?.closest('fieldset').checkVisibility() && /УПД/.test(x.innerText) && x.querySelector('.terms-fold-v87').open; }, F));
         await open(p, strict);
         check('покупатель отметил способ получения — условия раскрыты сразу', await p.evaluate(f => document.querySelector(f + ' .terms-fold-v87').open, F));
       }

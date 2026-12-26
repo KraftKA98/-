@@ -83,10 +83,10 @@ async function offerForm(browser) {
   // за час без часов
   ({ page: p, st } = await as(sellers[2]));
   await openForm(p, wWork);
-  check('для услуги по умолчанию «за всю работу»', await p.inputValue(M + ' [name=offer_unit]') === 'job' && /Цена за всю работу, ₽/.test(await txt(p, M + ' form')));
+  check('для услуги по умолчанию «за всю работу»', await p.inputValue(M + ' [name=offer_unit]') === 'job' && await p.getAttribute(M + ' [name=price]', 'aria-label') === 'Цена за всю работу, ₽');
   await p.selectOption(M + ' [name=offer_unit]', 'hour'); await S.settle(p, 1500, 100);
   await fill(p, 'price', '1200'); await fill(p, 'description', 'Настрою сеть и роутер');
-  check('за час без часов: «Итоговая сумма не определена», подпись — «Ставка за час, ₽»', /Итоговая сумма не определена: часы не согласованы/.test(await total(p)) && /Ставка за час, ₽/.test(await txt(p, M + ' form')), await total(p));
+  check('за час без часов: «Итоговая сумма не определена», подпись — «Ставка за час, ₽»', /Итоговая сумма не определена: часы не согласованы/.test(await total(p)) && await p.getAttribute(M + ' [name=price]', 'aria-label') === 'Ставка за час, ₽', await total(p));
   await send(p);
   o = offerOf(wWork, sellers[2]);
   check('отправлено: сумма равна ставке, строки «Согласовано часов» нет', !!o && o.price === '1200.00' && /Единица цены: за час\nЦена за единицу, ₽: 1200/.test(o.description) && !/Согласовано часов/.test(o.description), o);
