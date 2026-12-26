@@ -109,7 +109,8 @@ const win = page => page.evaluate(sel => { const d = document.querySelector(sel)
     const G = await S.openBrowser(browser, { origin: ORIGIN });
     const g = await G.open(LINK.slice(ORIGIN.length));
     check('ссылка открывает само желание', await g.waitForFunction(t => (document.querySelector('.overlay.show #modal')?.innerText || '').includes(t), 'Диван раскладной серый ' + n, { timeout: 20000 }).then(() => true, () => false), g.url());
-    check('метки в адресе после открытия нет: дальше она не пересылается', !/share|wish=/.test(g.url()), g.url());
+    /* 164.3.99 (п. 401): у открытого желания свой адрес ?wish=<id> — его можно обновить и переслать; метки share в нём нет. */
+    check('метки в адресе после открытия нет: дальше она не пересылается', !/share/.test(g.url()) && /[?&]wish=[0-9a-f-]{36}(&|$)/.test(g.url()), g.url());
     check('шаг «пришёл по ссылке» посчитан, источник — share', await wait(() => /shared:phone:share:1/.test(steps()), 20000), steps());
     check('в шагах нет ни человека, ни желания: только день, шаг, устройство, источник и число', S.admin(`select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns where table_schema = 'gimmi_growth' and table_name = 'steps'`) === 'day,step,device,source,n');
     /* Своя страница желания (wish/<id>/) собирается отдельно; здесь — её кнопки и тот же сценарий open-wish-v164.js. */
