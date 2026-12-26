@@ -372,30 +372,8 @@ header .brand{gap:11px;color:var(--g-ink);letter-spacing:0}
 /* ---------- Быстрые подборки ---------- */
 .smart-v76{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:12px -16px 4px;padding:2px 16px}
 .smart-v76::-webkit-scrollbar{display:none}
-.pill-v76{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:7px 14px;border-radius:var(--g-radius-pill,999px);font-weight:600;font-size:14px;white-space:nowrap;transition:background var(--motion-base),color var(--motion-base),box-shadow var(--motion-base),transform var(--motion-base) var(--spring);-webkit-tap-highlight-color:transparent}
-.pill-v76{background:var(--g-moss);color:var(--g-green);border:1px solid var(--g-sage-soft)}
-.pill-v76:active{transform:scale(.95)}
-.pill-v76:focus-visible,.map-cell-v76:focus-visible{outline:3px solid var(--g-green);outline-offset:3px}
 @media(min-width:900px){.smart-v76{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}}
 #catalogStatusV76{margin:4px 0 10px}
-
-/* ---------- Кнопка карты в переключателе вида ---------- */
-#catalog[data-map-v76] .view-toggle-v69 button[data-view-v69]{background:none;color:var(--c-green-55);box-shadow:none}
-
-/* ---------- Карта спроса ---------- */
-.map-v76{padding:18px;border-radius:var(--g-radius-lg,20px);--rise:14px;--rise-scale:.992;animation:g-rise .46s var(--ease)}
-.map-v76>p{margin:0 0 14px;max-width:62ch}
-.map-grid-v76{max-width:640px;display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:6px;align-items:center}
-.map-axis-v76{font-size:var(--fs-13);line-height:1.2;color:var(--muted);text-align:center}
-.map-axis-y-v76{text-align:right;padding-right:4px;max-width:88px}
-.map-cell-v76{aspect-ratio:1;display:grid;place-items:center;min-width:0;padding:0;border:0;border-radius:var(--g-radius-lg,20px);background:var(--mist);cursor:pointer}
-.map-cell-v76:disabled{cursor:default;opacity:.6}
-.map-cell-v76 i{display:grid;place-items:center;border-radius:50%;background:linear-gradient(160deg,var(--c-green-51),var(--c-green-32));color:var(--g-surface);font-style:normal;font-weight:750;font-size:var(--fs-13);font-variant-numeric:tabular-nums;transition:width .5s var(--spring),height .5s var(--spring),box-shadow var(--motion-base)}
-.map-cell-v76.zero{background:var(--g-warn-bg)}
-.map-cell-v76.zero i{background:var(--c-clay-75);color:var(--graphite)}
-@media(hover:hover){.map-cell-v76:not(:disabled):hover i{box-shadow:0 0 0 4px var(--g-surface),var(--shadow-2)}}
-
-@media(prefers-reduced-motion:reduce){.map-v76{animation:none}.pill-v76,.map-cell-v76 i{transition:none}}
 
 /* ===== polish-v77 ===== */
 /* Гимми 77 — шлифовка интерфейса. Только внешний вид; логика — в polish-v77.js. */
@@ -498,7 +476,7 @@ html[data-theme-v78="dark"]{background:#0f1512;color-scheme:dark}
 html[data-theme-v78="dark"] :is(.brand-g-v74,.wf-mark-v157) path[fill="#2f4a3a"]{fill:#e6ebe3}
 html[data-theme-v78="dark"] :is(.brand-g-v74,.wf-mark-v157) path[fill="#86a58c"]{fill:#a9d1b4}
 /* Тени на тёмном фоне превращаются в свечение — приглушаем их. */
-html[data-theme-v78="dark"] :is(.card,.wish-card,.bottom,.modal,.map-v76,.btn,.field){box-shadow:none}
+html[data-theme-v78="dark"] :is(.card,.wish-card,.bottom,.modal,.btn,.field){box-shadow:none}
 html[data-theme-v78="dark"] .card{border-color:rgba(230,235,227,.12)}
 #themeToggleV78 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #themeToggleV78[aria-pressed="true"]{background:var(--moss);color:var(--forest)}
@@ -539,8 +517,6 @@ html[data-theme-v78="dark"] .qr154 svg,html[data-theme-v78="dark"] .mfa-qr-v144{
 #matchingInfo b{display:block;font-size:18px;letter-spacing:-.02em;color:var(--graphite)}
 
 /* ---------- Тёмный экран: крупные тёмно-зелёные блоки и аватары остаются тёмно-зелёными ---------- */
-
-
 
 /* ---------- Клавиатура на телефоне: под окном формы не просвечивает страница ---------- */
 @media(max-width:759px){

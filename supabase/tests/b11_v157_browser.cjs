@@ -28,11 +28,11 @@ const S = require('./stand.cjs'), pw = require('playwright');
     let p = await st.open();
     await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll());
 
-    /* ---------- 163 (было UX-05): одна панель «Желания · Совместная покупка · Идём вместе», карта — кнопкой вида ---------- */
+    /* ---------- 163 (было UX-05): одна панель «Желания · Совместная покупка · Идём вместе», вид ленты — кнопками ---------- */
     await p.click('.bottom [data-page="catalog"]');
     await p.waitForSelector('#catalogKindsV60 [data-section="joint"]', { timeout: 15000 });
-    await p.waitForSelector('#catalogViewV163 [data-tab-v152="feed"]', { timeout: 15000 });
-    await p.click('#catalogViewV163 [data-tab-v152="feed"]');
+    await p.waitForSelector('#catalogViewV163 [data-look="list"]', { timeout: 15000 });
+    await p.click('#catalogViewV163 [data-look="list"]');
     const cat = await p.evaluate(() => {
       const bs = [...document.querySelectorAll('#catalogKindsV60 button')].filter(b => b.offsetParent);
       const card = [...document.querySelectorAll('#catalog .wcard-v152, #catalog .request-card, #catalog article')].find(x => x.offsetParent);
@@ -46,7 +46,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('«Совместная покупка»: фильтр «Совместные покупки · Вместе дешевле», открыты совместные покупки', grp.names.join('|') === 'Совместные покупки|Вместе дешевле' && grp.pressed === 'true' && grp.buy === 'true', grp);
     await p.click('#catalogKindsV60 [data-section="wishes"]');
     await p.waitForFunction(() => catalogKindV60 === 'wishes' && document.getElementById('catalogJointV163').hidden, null, { timeout: 5000 }).catch(() => null);
-    check('из совместной покупки «Желания» возвращают ленту желаний', await p.evaluate(() => catalogKindV60 === 'wishes' && document.getElementById('catalogJointV163').hidden && document.querySelector('#catalogKindsV60 [data-section="wishes"]').getAttribute('aria-pressed') === 'true' && document.querySelector('#catalogViewV163 [data-tab-v152="feed"]').getAttribute('aria-pressed') === 'true'), await p.evaluate(() => ({ kind: catalogKindV60, hidden: document.getElementById('catalogJointV163').hidden })));
+    check('из совместной покупки «Желания» возвращают ленту желаний', await p.evaluate(() => catalogKindV60 === 'wishes' && document.getElementById('catalogJointV163').hidden && document.querySelector('#catalogKindsV60 [data-section="wishes"]').getAttribute('aria-pressed') === 'true' && document.querySelector('#catalogViewV163 [data-look="list"]').getAttribute('aria-pressed') === 'true'), await p.evaluate(() => ({ kind: catalogKindV60, hidden: document.getElementById('catalogJointV163').hidden })));
     const scroll = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('каталог без горизонтальной прокрутки', scroll <= 1, scroll);
 

@@ -813,19 +813,17 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .wv-privacy-v157{font-size:var(--fs-13);opacity:.85}
 
 /* ===== catalog-v152 ===== */
-/* ГИММИ 152 · Каталог: вкладки «Лента · Карта спроса · Созвездия» и карточка желания с фото справа.
+/* ГИММИ 152 · Каталог: лента желаний, «Вместе дешевле» и карточка желания с фото справа.
    Тёмная тема получается обращением (theme-v78), поэтому здесь только светлые цвета палитры. */
 #catalog{--catalog-v152:1}
 /* Атрибут hidden сильнее собственных display этих блоков */
 .ic-v152{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 
-/* 163: на карте остаются заголовок, панель разделов, строка вида и сама карта; во «Вместе дешевле» — фильтр «Совместные покупки / Вместе дешевле».
+/* 163: во «Вместе дешевле» остаются заголовок, панель разделов и фильтр «Совместные покупки / Вместе дешевле».
    Подвал каталога с уведомлением о рекомендательных технологиях виден всегда. */
-#catalog[data-tab-v152="map"]>:not(.row,#catalogKindsV60,.g-rec-entry,.view-row-v69,#catalogPaneV152),
 #catalog[data-tab-v152="stars"]>:not(.row,#catalogKindsV60,.g-rec-entry,#catalogJointV163,#catalogPaneV152){display:none}
-#catalog[data-tab-v152="map"] .view-row-v69>#catalogFilterSummary{visibility:hidden}
-/* В ленте вид задаёт новая карточка: прежний переключатель «плитка/список» скрыт только здесь */
+/* У ленты желаний свой переключатель вида: прежний переключатель «плитка/список» скрыт только здесь */
 #catalog[data-tab-v152] .view-row-v69 .view-toggle-v69{display:none}
 
 /* Заголовок ленты */
@@ -931,33 +929,11 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .cpane-v152{display:flex;flex-direction:column;gap:12px;margin:4px 0 18px}
 .phead-v152 h3{margin:0;font-size:22px;font-weight:750;color:var(--ink)}
 .phead-v152 p{margin:4px 0 0}
-.mchips-v152{display:flex;gap:6px;flex-wrap:wrap}
-.mchips-v152.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px 2px}
-.mchips-v152.scroll::-webkit-scrollbar{display:none}
-.chip-v152[aria-pressed="true"] .muted{color:var(--g-moss)}
-.msum-v152{margin:0;font-size:16px}
 .mbody-v152{display:flex;flex-direction:column;gap:10px}
-.mlegend-v152{margin:0;line-height:1.6}
-.mlegend-v152 .lg-cell{display:inline-block;vertical-align:-3px;width:14px;height:16px;background:var(--forest,var(--g-green));clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-.mlegend-v152 .lg-free{display:inline-grid;vertical-align:1px;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:var(--g-radius-pill,999px);background:var(--g-moss);color:var(--g-green);font-weight:750;font-size:var(--fs-13);font-style:normal}
 
 /* Соты: ширина соты W = 100% / (столбцов + ½); ряды заходят друг на друга на четверть высоты */
-.hex-v152{--w:calc(100% / (var(--cols) + .5));width:100%;max-width:820px;padding:4px 0 calc(100% / (var(--cols) + .5) * .29)}
-.hexrow-v152{display:flex;margin-bottom:calc(-100% / (var(--cols) + .5) * .2887)}
-.hexrow-v152.odd>:first-child{margin-left:calc(100% / (var(--cols) + .5) / 2)}
-.hexcell-v152{--p:30%;position:relative;flex:0 0 var(--w);width:var(--w);aspect-ratio:1/1.1547;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:18px 14px;border:0;background:var(--g-sage-soft);background:color-mix(in srgb,var(--forest,var(--g-green)) var(--p),var(--g-mist));color:var(--ink);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transform:scale(.95);cursor:pointer;font:inherit;text-align:center;transition:transform var(--motion-base),filter var(--motion-base)}
-.hexcell-v152.dark{color:var(--g-paper)}
-@media(hover:hover){.hexcell-v152:hover{transform:scale(.99);filter:brightness(1.04)}}
-.hexcell-v152:focus-visible{outline:none;filter:drop-shadow(0 0 0 #000) brightness(1.12);transform:scale(1)}
-.hexcell-v152 .hc-name{font-size:13px;font-weight:750;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:break-word;hyphens:auto;max-width:100%}
-.hexcell-v152 b{font-size:22px;font-weight:750;line-height:1.1;font-variant-numeric:tabular-nums}
-.hexcell-v152 .hc-sub{font-size:var(--fs-13);opacity:.85;white-space:nowrap}
-.hexcell-v152 .hc-free{position:absolute;top:13%;right:24%;min-width:20px;height:20px;padding:0 5px;border-radius:var(--g-radius-pill,999px);background:var(--g-moss);color:var(--g-green);font:750 11px/20px inherit;font-style:normal}
-@media (min-width:720px){.hexcell-v152 .hc-name{font-size:14px}.hexcell-v152 b{font-size:22px}}
 .mskel-v152{display:grid;gap:10px}
 .mskel-v152 span{display:block;height:64px;border-radius:var(--g-radius-md,14px)}
-@media (prefers-reduced-motion:reduce){.hexcell-v152{transition:none}}
-.mv76-v152{min-height:44px}
 
 /* Созвездия */
 .sacts-v152{display:flex;gap:8px;flex-wrap:wrap}
@@ -974,7 +950,7 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .fsort-slot-v157{margin-top:14px}
 .fsort-slot-v157 .corp-filter-v145{flex-wrap:wrap;padding:0}
 /* 163 · (файл собирается в слой legacy — вложенный @layer здесь не ставить: он ломает порядок правил карточки)
-   Переключатель «Списком / Карта спроса» в строке итогов, фильтр «Совместные покупки / Вместе дешевле».
+   Переключатель «Списком / Плиткой по две» рядом с заголовком ленты, фильтр «Совместные покупки / Вместе дешевле».
    (164: подвал каталога убран — уведомление о рекомендательных технологиях в подвале главной и строкой .g-rec-entry при прямом входе.) */
 .cview-v163{display:inline-flex;flex:none;gap:2px;margin-left:auto;padding:2px;border-radius:var(--g-radius-md,14px);background:rgba(227,234,215,.75);border:1px solid rgba(47,74,58,.06)}
 .cview-v163 button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:var(--g-radius-sm,10px);background:none;color:var(--c-green-55);cursor:pointer;transition:background var(--motion-base),color var(--motion-base)}
@@ -1124,7 +1100,7 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
  @media(hover:hover){#workNav>.btn:hover{background:var(--mist)}}
  #workNav:not([hidden])~.page.active,#workNav:not([hidden])~#main>.page.active,#workNav:not([hidden])~.page-back-row-v50{width:min(calc(100% - 320px),1280px);max-width:none;margin-left:max(288px,calc(50% - 520px));margin-right:0}
  .app #catalogRequests:has(>.wcard-v152){display:grid;gap:var(--s4);grid-template-columns:repeat(auto-fit,minmax(335px,1fr))}
- #catalogRequests>:not(.wcard-v152,.crowd-card-v44){grid-column:1/-1}
+ #catalogRequests>:not(.wish-card,.crowd-card-v44){grid-column:1/-1}
  #catalogRequests>.wcard-v152{margin:0}
  #modal.chat-modal{width:min(880px,86vw);max-width:880px}
 }

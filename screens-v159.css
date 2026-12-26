@@ -82,7 +82,7 @@
   /* ---------- Каталог на широком экране: фильтры — левой колонкой 280 px (AUDIT-104) ---------- */
   @media (min-width:1180px){
     .cside-on-v159 #catalog{position:relative;padding-left:328px}
-    .cside-on-v159 #catalog:is([data-tab-v152="map"],[data-tab-v152="stars"]){padding-left:24px}
+    .cside-on-v159 #catalog[data-tab-v152="stars"]{padding-left:24px}
     .cside-v159{position:absolute;top:28px;bottom:28px;left:24px;width:280px}
     .cside-v159>.mobile-filter-sheet{position:sticky;top:calc(var(--header-h-v77,58px) + 16px);width:100%;max-width:none;max-height:calc(100dvh - var(--header-h-v77,58px) - 32px);padding:16px;border-radius:var(--g-radius-lg,20px);border:1px solid var(--line);background:var(--g-paper);box-shadow:none;animation:none}
     .cside-v159 .mobile-filter-content>*{animation:none}
@@ -93,13 +93,13 @@
     /* «Категория · Все категории» в узкой колонке — значение второй строкой, без разрыва слов */
     .cside-v159 .fold149>summary{flex-wrap:wrap;row-gap:2px}
     .cside-v159 .fold149>summary>span{white-space:nowrap}
-    .cside-on-v159 #catalogRequests{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+    .cside-on-v159 #catalogRequests:not([data-view-v69="grid"]){grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
   }
   /* 1180–1439 px: у вошедшего слева ещё рабочее меню — колонка фильтра уже, чтобы лента оставалась в две колонки */
   @media (min-width:1180px) and (max-width:1439px){
     .cside-on-v159 #catalog{padding-left:272px}
     .cside-v159{width:232px}
-    .cside-on-v159 #catalogRequests{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+    .cside-on-v159 #catalogRequests:not([data-view-v69="grid"]){grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
   }
 
   /* ---------- Кабинет продавца: спрос — на первом экране (AUDIT-094) ---------- */
@@ -128,7 +128,7 @@
 }
 
 /* 163 · Каталог: на телефоне у кнопки создания короткая подпись — нужна до первой отрисовки (кнопка в первом экране).
-   Переключатель «Списком / Карта спроса», фильтр «Совместные покупки / Вместе дешевле» и подвал каталога — в catalog-v152.css. */
+   Переключатель «Списком / Плиткой по две», фильтр «Совместные покупки / Вместе дешевле» и подвал каталога — в catalog-v152.css. */
 @layer screens{
   :is(#catalogCreateV60,#meet [data-meet-new-v101]) .cc-short-v163{display:none}
   @media (max-width:520px){
@@ -170,6 +170,8 @@
 /* 164.3.12 (аудит, п. 059): плитки совместных покупок — в общей сетке, обложка не выше 200 px. */
 @layer screens{
   @media (min-width:600px){
+    /* 164.3.106: плитка желаний на планшете и компьютере — по ширине, фото не разрастаются */
+    #catalogRequests[data-view-v69="grid"]{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
     #catalogRequests[data-view-v69="grid"]:has(>.crowd-card-v44){grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
     #catalogRequests[data-view-v69="grid"]>.crowd-card-v44>:is(.crowd-cover-v44,.empty-cover-v56){aspect-ratio:4/3;max-height:200px}
   }
