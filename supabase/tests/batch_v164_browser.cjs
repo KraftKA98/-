@@ -107,6 +107,11 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     check('публикация желания: не больше 11 отдельных запросов и 16 всего', single.length <= 11 && sent.length <= 16, sent);
     check('после публикации нет чтений того, что уже известно', !sent.some(x => /select=(is_hidden|id,alt_options|id,is_alternative)/.test(x)), sent.filter(x => x.startsWith('GET')));
     check('охват и просмотры видны, ошибок страницы нет', await p.waitForSelector('#modal [data-reach-v164]', { timeout: 6000 }).then(() => true, () => false) && !st.pageErrors.length, st.pageErrors);
+    // Новый аудит, п. 511: заголовок не обещает продавцов, а при нуле подписанных текст с ним не спорит.
+    const done = await p.evaluate(() => document.querySelector('#modal [data-published-v158]').innerText.replace(/\s+/g, ' '));
+    check('после публикации: «Желание опубликовано», без «Продавцы уже видят»; подписанных нет — сказано прямо и что сделать', /^Желание опубликовано Оно в каталоге\./.test(done) && !/Продавцы уже видят|Готово!/.test(done)
+      && /Продавцов с подпиской на эту категорию в твоём городе пока нет, поэтому предложения могут прийти не сразу\..*кнопка «Поделиться»/.test(done), done);
+    if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/published-390.png' });
     await st.ctx.close();
   } catch (e) { console.error(e); failed++; } finally { await browser.close(); server.close(); }
   console.log(failed ? `batch_v164: не пройдено ${failed}` : 'batch_v164: все проверки пройдены');
