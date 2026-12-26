@@ -104,7 +104,7 @@ begin
   end if;
 
   -- Дальше — только модератор.
-  if p_action not in ('queue', 'verify', 'reject') then raise exception 'Неизвестное действие'; end if;
+  if p_action is null or p_action not in ('queue', 'verify', 'reject') then raise exception 'Неизвестное действие'; end if;
   if not public.hochu_is_admin() then raise exception 'Проверять отзывы с другой площадки может только модератор' using errcode = '42501'; end if;
 
   if p_action = 'queue' then

@@ -48,7 +48,7 @@
   };
   /* 164.3.89 (аудит, п. 159): кто продаёт — компания, ИП или частное лицо — видно уже в списке, до открытия карточки. */
   const statusOf = o => (typeof sellerStatus164 === 'object' ? sellerStatus164.text(o.seller_id) : '');
-  const trustLine = o => [statusOf(o), trustChip(o), trustOf(o)].filter(Boolean).join(' · ');
+  const trustLine = o => [statusOf(o), trustChip(o), trustOf(o), window.gimmiRepute?.line(o.seller_id)].filter(Boolean).join(' · ');
   const initial = s =>
     (
       String(s)

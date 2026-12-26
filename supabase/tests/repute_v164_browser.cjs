@@ -3,6 +3,7 @@
 //  · продавец в своём профиле даёт ссылку и получает код; чужая ссылка не из списка — отказ словами;
 //  · модератор без кода подтвердить не может; с кодом вносит год, оценку и число отзывов;
 //  · покупатель видит в профиле продавца строку «На Авито с 2019 года: 4,8, 132 отзыва. Проверено …»;
+//  · та же строка — в списке предложений и в открытом предложении;
 //  · через 90 дней строка исчезает.
 // Запуск: STAND_DB=<база> PORT=<порт> node supabase/tests/repute_v164_browser.cjs
 const pw = require('playwright');
@@ -74,6 +75,13 @@ const start = async (st) => { const page = await st.open(''); page.setDefaultTim
     check('в профиле продавца — строка с площадкой, годом, оценкой, числом отзывов и датой проверки', await until(b, sel => /^На Авито с 2019 года: 4,8, 132 отзыва\. Проверено \d+ [а-я]+ Модератор ГИММИ видел страницу/.test(document.querySelector(sel)?.innerText.replace(/\s+/g, ' ') || ''), R), await text(b, R));
     check('ссылки и кода покупателю нет', !(await text(b, R)).includes('avito.ru') && !(await text(b, R)).includes(code));
     await shot(b, 'line-390');
+    await b.evaluate(id => { closeModal(); showRequest(id); }, wish);
+    const LINE = /На Авито с 2019 года: 4,8, 132 отзыва\. Проверено \d+ [а-я]+/;
+    check('в списке предложений у продавца — та же строка', await until(b, ([sel, re]) => new RegExp(re).test(document.querySelector(sel)?.innerText || ''), [M + ' .g-room-row .g-room-trust', LINE.source]), await text(b, M + ' .g-room-rows'));
+    await shot(b, 'offers-390');
+    await b.click(M + ' .g-room-row');
+    check('в открытом предложении — строка один раз и с пометкой «в рейтинг не входит»', await until(b, () => { const x = [...document.querySelectorAll('.g-room-card [data-repute-line]')]; return x.length === 1 && x[0].offsetHeight > 0 && /132 отзыва\. Проверено \d+ [а-я]+\. В рейтинг ГИММИ не входит\./.test(x[0].innerText); }), await text(b, '.g-room-card'));
+    await shot(b, 'offer-390');
     await profile(a, seller.id);
     check('продавец видит свою строку и срок', await until(a, sel => /На Авито с 2019 года: 4,8, 132 отзыва.*Покупатели видят эту строку до/.test(document.querySelector(sel)?.innerText.replace(/\s+/g, ' ') || ''), R), await text(a, R));
     S.admin(`update gimmi_repute.claims set checked_at = now() - interval '91 days'`);

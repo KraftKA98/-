@@ -4,6 +4,8 @@
 -- желание (название, описание, категория, город, бюджет, количество — как у готового «Повторить желание», без фото).
 -- Ограничения: магазин с проверкой или человек с подтверждённым телефоном; не больше трёх открытых таких желаний;
 -- не для телефонов и ювелирных изделий (риск скупки краденого); раз в 30 дней автор подтверждает «Ещё беру».
+-- Продлил само желание — это тоже «Ещё беру». Не подтвердил 30 дней — раз в сутки задача gimmi-standing-remind спрашивает
+-- «Ещё берёшь?» (один раз на каждый срок); пока переключатель выключен, задача не запускается.
 -- Новое желание публикуется от имени автора: пределы публикаций и проверки текста действуют как обычно.
 -- Переключатель standing_wishes выключен: правила постоянной скупки владелец сначала показывает юристу (карточка п. 520).
 -- Пока он выключен, отметок на карточках нет, включить «Беру постоянно» нельзя, желания не повторяются.
@@ -34,6 +36,14 @@ alter table gimmi_standing.wishes enable row level security;
 drop policy if exists deny_clients on gimmi_standing.wishes;
 create policy deny_clients on gimmi_standing.wishes to anon, authenticated using (false) with check (false);
 revoke all on gimmi_standing.wishes from public, anon, authenticated;
+
+-- Когда автор в последний раз сказал «Ещё беру»: кнопкой или продлив желание. Дата самой публикации не считается:
+-- иначе каждый повтор подтверждал бы сам себя.
+create or replace function gimmi_standing.fresh_at(p_confirmed timestamptz, p_created timestamptz, p_renewed timestamptz) returns timestamptz
+language sql immutable set search_path = '' as $fn$
+  select case when p_renewed > p_created + interval '1 minute' and p_renewed > p_confirmed then p_renewed else p_confirmed end
+$fn$;
+revoke all on function gimmi_standing.fresh_at(timestamptz, timestamptz, timestamptz) from public, anon, authenticated;
 
 -- Сколько покупок в цепочке: завершённые сделки по всем желаниям с тем же началом.
 create or replace function gimmi_standing.bought(p_root uuid) returns integer
@@ -98,8 +108,8 @@ begin
   if p_action = 'state' then
     return jsonb_build_object('on', w.request_id is not null, 'open', r.status = 'open',
       'bought', case when w.request_id is not null then gimmi_standing.bought(w.root_id) else 0 end,
-      'confirmed_at', w.confirmed_at,
-      'stale', w.request_id is not null and w.confirmed_at < clock_timestamp() - interval '30 days',
+      'confirmed_at', gimmi_standing.fresh_at(w.confirmed_at, r.created_at, r.last_confirmed_at),
+      'stale', w.request_id is not null and gimmi_standing.fresh_at(w.confirmed_at, r.created_at, r.last_confirmed_at) < clock_timestamp() - interval '30 days',
       'why', case when w.request_id is null then gimmi_standing.why_not(a, r) end,
       'next', (select x.request_id from gimmi_standing.wishes x where x.root_id = w.root_id and x.created_at > w.created_at order by x.created_at limit 1));
 
@@ -130,6 +140,7 @@ begin
        order by x.created_at
     loop
       select * into r from public.requests where id = w.request_id for update;
+      w.confirmed_at := gimmi_standing.fresh_at(w.confirmed_at, r.created_at, r.last_confirmed_at);
       v_fresh := w.confirmed_at >= clock_timestamp() - interval '30 days';
       v_why := case when not v_fresh then 'Подтверди, что ещё берёшь' else gimmi_standing.why_not(a, r) end;
       if v_why is null then
@@ -147,7 +158,7 @@ begin
       end if;
       if v_why is not null then
         v_skipped := v_skipped || jsonb_build_object('id', w.request_id, 'title', r.title, 'why', v_why);
-        if not v_fresh and w.asked_at is null then
+        if not v_fresh and (w.asked_at is null or w.asked_at < w.confirmed_at) then
           update gimmi_standing.wishes set asked_at = clock_timestamp() where request_id = w.request_id;
           insert into public.notifications (recipient_id, request_id, title, body)
           values (a, w.request_id, 'Ещё берёшь?', '«' || left(r.title, 80) || '»: подтверди на странице желания, что ещё берёшь, — и оно появится в каталоге снова.');
@@ -172,10 +183,38 @@ language sql stable security definer set search_path = '' as $fn$
       from gimmi_standing.wishes w join public.requests r on r.id = w.request_id
      where gimmi_v156_private.flag('standing_wishes')
        and r.status = 'open' and not r.is_hidden and (r.expires_at is null or r.expires_at > clock_timestamp())
-       and w.confirmed_at >= clock_timestamp() - interval '30 days'
+       and gimmi_standing.fresh_at(w.confirmed_at, r.created_at, r.last_confirmed_at) >= clock_timestamp() - interval '30 days'
        and (p_ids is null or w.request_id = any (p_ids))
      order by w.created_at desc limit 500) x
 $fn$;
 revoke all on function public.gimmi_standing_marks(uuid[]) from public;
 grant execute on function public.gimmi_standing_marks(uuid[]) to anon, authenticated;
 comment on function public.gimmi_standing_marks(uuid[]) is 'Метки «Берёт постоянно» для карточек желаний (п. 520): номер открытого желания → число покупок';
+
+-- Открытое желание, 30 дней без «Ещё беру»: спросить автора один раз. Сначала замок на желание, потом отметка.
+create or replace function gimmi_standing.remind() returns integer
+language plpgsql security definer set search_path = '' as $fn$
+declare x record; n integer := 0;
+begin
+  if not gimmi_v156_private.flag('standing_wishes') then return 0; end if;
+  for x in
+    select r.id, r.buyer_id, r.title from public.requests r join gimmi_standing.wishes w on w.request_id = r.id
+     where r.status = 'open' and not r.is_hidden and (r.expires_at is null or r.expires_at > clock_timestamp())
+       and gimmi_standing.fresh_at(w.confirmed_at, r.created_at, r.last_confirmed_at) < clock_timestamp() - interval '30 days'
+       and (w.asked_at is null or w.asked_at < gimmi_standing.fresh_at(w.confirmed_at, r.created_at, r.last_confirmed_at))
+       and not exists (select 1 from public.hochu_suspensions s where s.user_id = r.buyer_id)
+     order by w.confirmed_at limit 200 for update of r skip locked
+  loop
+    update gimmi_standing.wishes set asked_at = clock_timestamp() where request_id = x.id;
+    insert into public.notifications (recipient_id, request_id, title, body)
+    values (x.buyer_id, x.id, 'Ещё берёшь?', '«' || left(x.title, 80) || '»: подтверди на странице желания, что ещё берёшь. Пока не подтвердишь, метки «Берёт постоянно» на карточке нет.');
+    n := n + 1;
+  end loop;
+  return n;
+end
+$fn$;
+revoke all on function gimmi_standing.remind() from public, anon, authenticated;
+insert into gimmi_ops_v151.tasks (name, fn, every, priority, enabled, anchor_at, guard, description)
+values ('gimmi-standing-remind', 'gimmi_standing.remind()', interval '1 day', 86, true, '2026-01-01 08:47:00+00',
+        'gimmi_v156_private.flag(''standing_wishes'')', 'новый аудит, п. 520: раз в 30 дней спросить автора «Беру постоянно» — ещё берёшь?')
+on conflict (name) do nothing;

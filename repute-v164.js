@@ -2,6 +2,7 @@
    Файл по требованию (вход — repute-entry-v164.js, только при включённом переключателе outside_reviews).
    • Профиль продавца: строка «На Авито с 2019 года: 4,8, 132 отзыва. Проверено 24 декабря». Через 90 дней без новой
      проверки сервер её не отдаёт. В рейтинг и уровень доверия ГИММИ она не входит — так и написано рядом.
+   • Предложения к своему желанию: та же короткая строка — в списке («комната», room-v161.js) и в открытом предложении.
    • Свой профиль: ссылка на свою страницу → код → вставить код на день в описание той страницы → ждать модератора.
    • Модерация: список заявок; модератор открывает ссылку сам, вводит код, который увидел, год, оценку и число отзывов.
      Без кода сервер не подтверждает.
@@ -110,5 +111,36 @@
     button.disabled = true;
     try { await rpc('reject', { user_id: button.dataset.user, note: 'Кода на странице нет' }); toast('Заявка отклонена, продавец получил уведомление'); await admin(); } catch (error) { say(error, 'reject'); button.disabled = false; }
   });
-  window.gimmiRepute = { seller, admin };
+  /* Предложения: строка в карточке предложения (она же — в открытом листе) и в списке «комнаты». Спрашиваем пачкой, один раз. */
+  const known = new Map();
+  let busy = false, queued = false;
+  const short = id => { const x = known.get(id); return x ? line(x) : ''; };
+  async function paint() {
+    queued = false;
+    if (!user || busy) return;
+    const nodes = [...document.querySelectorAll('#modal [data-offer-id] > [data-offer-rating]')], fresh = [...new Set(nodes.map(n => n.dataset.offerRating))].filter(id => !known.has(id)).slice(0, 100);
+    if (fresh.length) {
+      const actor = user.id;
+      busy = true;
+      fresh.forEach(id => known.set(id, null));
+      try {
+        const items = (await rpc('lines', { ids: fresh })).items || {};
+        if (user?.id === actor) for (const id of fresh) known.set(id, items[id] || null);
+      } catch (error) { core.report('repute-offers', 'repute-v164', error); }
+      busy = false;
+    }
+    for (const node of nodes) {
+      const text = short(node.dataset.offerRating), card = node.parentElement;
+      if (!text || !card || card.querySelector(':scope > [data-repute-line]')) continue;
+      const p = document.createElement('p');
+      p.className = 'small';
+      p.dataset.reputeLine = '';
+      p.textContent = text + '. В рейтинг ГИММИ не входит.';
+      (card.querySelector(':scope > [data-trust-chip-v151]') || node).after(p);
+    }
+  }
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(() => void paint()); } };
+  core.dom.on(queue);
+  document.addEventListener('gimmi:account', () => known.clear());
+  window.gimmiRepute = { seller, admin, offers: queue, line: short };
 })();

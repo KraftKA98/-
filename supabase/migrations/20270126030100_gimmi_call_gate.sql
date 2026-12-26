@@ -2,6 +2,7 @@
 -- 1) В личном чате звонок доступен, если собеседник ответил, есть сделка или предложение.
 -- 2) После «Отклонить» — пауза для пары: 10 минут, после второго отказа за сутки — сутки.
 -- 3) Настройка «только от тех, кому я отвечал» (known_only): у новых людей включена, у прежних — как было.
+--    Продавец с действующим предложением дозванивается и при ней: общее дело уже есть. Не нужен — «Больше не звонить».
 -- 4) «Больше не звонить» на входящем от незнакомого: hochu_calls_private.gimmi_no_calls.
 -- Прежняя страница: настройку шлёт одним полем incoming (работает), отказ видит текстом сервера.
 
@@ -51,7 +52,11 @@ begin
     where o.seller_id=p_from and r.buyer_id=p_to or o.seller_id=p_to and r.buyer_id=p_from) then
    return jsonb_build_object('reason','need_reply','text','Позвонить можно, когда собеседник ответит.','refusal','Позвонить можно, когда собеседник ответит');
   end if;
-  if coalesce((select known_only from hochu_calls_private.preferences where user_id=p_to),true) then
+  -- Действующее предложение (желание открыто, срок предложения не вышел, проверку прошло) — общее дело: звонок проходит.
+  if coalesce((select known_only from hochu_calls_private.preferences where user_id=p_to),true)
+    and not exists(select 1 from public.offers o join public.requests r on r.id=o.request_id
+     where o.seller_id=p_from and r.buyer_id=p_to and r.status='open' and not r.is_hidden and (r.expires_at is null or r.expires_at>clock_timestamp())
+      and (o.valid_until is null or o.valid_until>clock_timestamp()) and public.gimmi_offer_visible_v151(o.id)) then
    return jsonb_build_object('reason','known_only','text','Собеседник принимает звонки только от тех, кому отвечал. Напиши ему сообщение.','refusal','Собеседник принимает звонки только от тех, кому отвечал. Напиши ему сообщение');
   end if;
  end if;

@@ -105,7 +105,22 @@ console.log('2. После выбора продавца такое же жел�
 
   console.log('3. Раз в 30 дней — «Ещё беру»');
   force(`update gimmi_standing.wishes set confirmed_at = now() - interval '31 days' where root_id = ${q(W)}`);
+  force(`update public.requests set created_at = now() - interval '31 days', last_confirmed_at = now() - interval '31 days' where id = ${q(N)}`);
   check('без подтверждения 31 день метка с карточки пропадает', !(N in marks()) && json(st(A, 'state', { request_id: N }))?.stale === true);
+  // Открытое желание: спрашивает задача, один раз; продлил желание — это тоже «Ещё беру».
+  const asked = () => admin(`select count(*) from public.notifications where recipient_id = ${q(A)} and request_id = ${q(N)} and title = 'Ещё берёшь?'`), remind = () => admin('select gimmi_standing.remind()');
+  admin('delete from public.notifications');
+  check('задача в диспетчере есть и при выключенном переключателе не работает', admin(`select fn || '|' || every || '|' || guard from gimmi_ops_v151.tasks where name = 'gimmi-standing-remind'`) === "gimmi_standing.remind()|1 day|gimmi_v156_private.flag('standing_wishes')"
+    && (admin(`update gimmi_v156_private.flags set enabled = false where key = 'standing_wishes'`), remind()) === '0' && asked() === '0');
+  admin(`update gimmi_v156_private.flags set enabled = true where key = 'standing_wishes'`);
+  const first = remind(), second = remind();
+  check('автора открытого желания спрашивают «Ещё берёшь?» — один раз', first === '1' && second === '0' && asked() === '1', [first, second, asked()]);
+  calm(); const longer = run(A, `select (public.hochu_request_renew_v248(${q(N)}::uuid, 90, (select revision from public.requests where id = ${q(N)}))).id`);
+  check('продлил желание — метка вернулась, больше не спрашивают', longer.ok && N in marks() && json(st(A, 'state', { request_id: N }))?.stale === false && remind() === '0', [longer, marks()]);
+  force(`update public.requests set last_confirmed_at = now() - interval '40 days', created_at = now() - interval '80 days' where id = ${q(N)}; update gimmi_standing.wishes set asked_at = now() - interval '50 days' where request_id = ${q(N)}`);
+  check('следующие 30 дней прошли — спрашивают снова', remind() === '1' && asked() === '2' && !(N in marks()), asked());
+  force(`update public.requests set created_at = last_confirmed_at where id = ${q(N)}; update gimmi_standing.wishes set asked_at = null where request_id = ${q(N)}`);
+  check('дата самой публикации подтверждением не считается', json(st(A, 'state', { request_id: N }))?.stale === true && json(st(A, 'state', { request_id: N }))?.confirmed_at.slice(0, 10) === admin(`select to_char(now() - interval '31 days', 'YYYY-MM-DD')`));
   const O2 = offer(B, N, 2700), chosen2 = pick(A, O2);
   admin('delete from public.notifications');
   const before = admin('select count(*) from public.requests');

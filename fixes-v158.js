@@ -267,7 +267,14 @@ gimmiCore.hooks.on('request:shown', ctx => void gimmiCore.lazy('tips-v164.js', (
 // Новый аудит, п. 520: метка «Берёт постоянно» на карточке (место — в wish-card-v164.js) и строка на странице желания.
 {
   let work, map = {};
-  const load = () => (work ||= db.rpc('gimmi_standing_marks').then(({ data, error }) => { if (error) gimmiCore.report('standing', 'standing-v164', error); map = data || {}; gimmiCard.paint(); }));
+  // Пока переключатель выключен, лишнего запроса нет: список переключателей страница и так читает один раз.
+  const load = () => (work ||= (async () => {
+    if (!(await window.gimmiV156?.loadFlags())?.has('standing_wishes')) return void (work = null);
+    const { data, error } = await db.rpc('gimmi_standing_marks');
+    if (error) gimmiCore.report('standing', 'standing-v164', error);
+    map = data || {};
+    gimmiCard.paint();
+  })());
   gimmiCard.from('standing', id => map[id] != null && `<span class="chip" data-standing>Берёт постоянно${map[id] ? ' · ' + gimmiCore.plural(map[id], 'покупка', 'покупки', 'покупок') : ''}</span>`);
   gimmiCore.hooks.on('catalog:after', load);
   gimmiCore.hooks.on('standing:changed', () => { work = null; void load(); });

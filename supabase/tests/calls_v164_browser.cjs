@@ -141,13 +141,15 @@ const hears = page => page.evaluate(async () => {
     calm();
     const third = S.addUser('cbt' + n);
     const offer2 = S.runAs(third, `insert into public.offers (request_id, seller_id, price, description) values ('${wish}', '${third.id}', 8500, 'Серый') returning id`).trim();
+    // Действующее предложение звонить разрешает (calls_v164_test.sql); здесь — срок предложения вышел.
+    S.admin(`set session_replication_role = replica; update public.offers set valid_until = now() - interval '1 day' where id = '${offer2}'`);
     const C = await start(third);
     await C.page.evaluate(id => { localStorage.setItem('gimmi-call-note-v157', '1'); return gimmiCallsEntry.start('offer', id); }, offer2);
-    check('продавец, которому покупатель не отвечал: отказ словами, вызова нет', await until(C.page, () => !document.querySelector('#callPanelV38') && /только от тех, кому отвечал/.test(document.getElementById('toast')?.innerText || '')) && S.admin(`select count(*) from hochu_calls_private.calls where caller_id = '${third.id}'`) === '0', await C.page.evaluate(() => document.getElementById('toast')?.innerText));
+    check('продавец с истёкшим предложением, которому покупатель не отвечал: отказ словами, вызова нет', await until(C.page, () => !document.querySelector('#callPanelV38') && /только от тех, кому отвечал/.test(document.getElementById('toast')?.innerText || '')) && S.admin(`select count(*) from hochu_calls_private.calls where caller_id = '${third.id}'`) === '0', await C.page.evaluate(() => document.getElementById('toast')?.innerText));
     await A.page.evaluate(() => { closeModal(); openProfileSettingsV36(); });
     const known = '#modal .g-set [data-set="calls-known"] .g-set-switch';
     await A.page.waitForSelector(known + ':not([hidden])', { timeout: 15000 });
-    check('в настройках — «Звонки только от тех, кому я отвечал», у нового человека включено', await A.page.evaluate(sel => document.querySelector(sel).checked && /только от тех, кому я отвечал/.test(document.querySelector(sel).closest('[data-set]').innerText), known));
+    check('в настройках — «Звонки только от тех, кому я отвечал», у нового человека включено', await A.page.evaluate(sel => document.querySelector(sel).checked && /только от тех, кому я отвечал, и по предложениям/.test(document.querySelector(sel).closest('[data-set]').innerText), known));
     if (process.env.SHOTS) await A.page.screenshot({ path: process.env.SHOTS + '/call-settings.png' });
     await A.page.click(known);
     check('переключил — на сервере «от всех»', await wait(() => S.admin(`select known_only::text || incoming::text from hochu_calls_private.preferences where user_id = '${buyer.id}'`) === 'falsetrue'));
