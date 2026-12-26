@@ -52,6 +52,26 @@ async function open(browser, who, size, opts = {}) {
 const noScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 const openWish = async (page, wish, wait = 2600) => { await page.evaluate(w => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(w); }, wish); await page.waitForTimeout(wait); };
 const text = (page, sel) => page.evaluate(s => document.querySelector(s)?.innerText.replace(/ /g, ' ') || '', sel);
+/* Тёмный экран: у каждой надписи блока считаем контраст с её настоящим фоном (WCAG 4,5; у недоступных кнопок не проверяем). */
+const darkRead = async (page, sel) => {
+  await page.evaluate(() => { document.documentElement.dataset.themeV78 = 'dark'; document.querySelector('link[data-dark-v164]').media = 'all'; });
+  await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--g-paper').trim() !== '#fffdf8', null, { timeout: 8000 });
+  await S.settle(page, 900);
+  const out = await page.evaluate(sel => {
+    const rgb = c => (c.match(/[\d.]+/g) || []).map(Number), lum = c => { const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const back = e => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length === 3 || c[3] > 0.9) return c; } return [15, 21, 18]; };
+    const box = document.querySelector(sel), rows = [];
+    for (const e of [box, ...box.querySelectorAll('*')]) {
+      const own = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || e.tagName === 'TEXTAREA';
+      if (!own || !e.offsetHeight || e.closest(':disabled')) continue;
+      const a = lum(rgb(getComputedStyle(e).color)), b = lum(back(e));
+      rows.push([(e.textContent || e.placeholder).trim().slice(0, 24), +((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(1)]);
+    }
+    return { back: lum(back(box)), low: rows.filter(x => x[1] < 4.5), n: rows.length };
+  }, sel);
+  return { ...out, ok: out.back < 0.05 && out.n > 0 && !out.low.length };
+};
+const lightAgain = page => page.evaluate(() => { delete document.documentElement.dataset.themeV78; });
 const shot = async (page, name, sel) => { if (!SHOTS) return; const el = sel ? page.locator(sel).first() : null; if (el && await el.count()) { await el.scrollIntoViewIfNeeded().catch(() => {}); await S.settle(page, 1500, 100); } await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 /* AUD-064: один и тот же снимок у двух продавцов. Сам файл кладём в хранилище стенда напрямую (проверка фото v147 на стенде
    не подключена), отпечаток считает браузер тем же кодом, что вызывается после загрузки (gimmiMarketV156.hashPhoto). */
@@ -90,11 +110,15 @@ async function userScreens(browser, size) {
   if (npsShown) {
     check(tag, 'карточка оценки помещается в экран', await noScroll(p) && await p.evaluate(() => { const r = document.querySelector('.v156-nps').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
     await shot(p, `${size.key}-nps`);
+    check(tag, '«Отправить» недоступна до выбора оценки', await p.locator('.v156-nps [data-nps-send]').isDisabled());
+    await p.click('.v156-nps [data-nps-score="7"]');
+    const npsDark = await darkRead(p, '.v156-nps');
+    check(tag, 'опрос в тёмной теме: фон тёмный, все надписи и выбранная оценка читаются', npsDark.ok, npsDark);
+    await shot(p, `${size.key}-nps-dark`); await lightAgain(p);
     if (size.desktop) {
       await p.click('.v156-nps [data-nps-later]'); await S.settle(p, 900);
       check(tag, '«Не сейчас» закрывает и записывает отказ', !(await p.locator('.v156-nps').count()) && one(`select coalesce(score::text, 'null') from gimmi_v156_private.nps where user_id = ${q(d.buyer.id)}`) === 'null');
     } else {
-      check(tag, '«Отправить» недоступна до выбора оценки', await p.locator('.v156-nps [data-nps-send]').isDisabled());
       await p.click('.v156-nps [data-nps-score="9"]');
       await p.fill('.v156-nps [data-nps-text]', 'Добавьте фильтр по району');
       await p.click('.v156-nps [data-nps-send]'); await S.settle(p, 900);
@@ -122,6 +146,9 @@ async function userScreens(browser, size) {
   const boxSize = await p.evaluate(sel => { const e = document.querySelector(sel); return { h: e.offsetHeight, low: [...e.querySelectorAll('button')].some(b => b.offsetHeight < 44) }; }, box);
   check(tag, 'блок компактный (не выше 140 px), кнопки не ниже 44 px', boxSize.h <= 140 && !boxSize.low, boxSize);
   await shot(p, `${size.key}-nudge`, box);
+  const boxDark = await darkRead(p, box);
+  check(tag, 'блок «Нет предложений» в тёмной теме читается', boxDark.ok, boxDark);
+  await shot(p, `${size.key}-nudge-dark`, box); await lightAgain(p);
   if (await p.locator(`${box} [data-nudge-act="call"]`).count()) {
     await p.click(`${box} [data-nudge-act="call"]`); await S.settle(p, 1200);
     check(tag, '«Позвать продавцов» уведомляет подписчиков категории', Number(one(`select count(*) from public.notifications where recipient_id = ${q(d.sub.id)} and request_id = ${q(d.empty)}`)) === 1);
