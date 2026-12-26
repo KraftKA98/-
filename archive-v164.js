@@ -37,7 +37,9 @@ button.deal-row-v164{cursor:pointer}
     let last = '';
     return items.map(d => {
       const head = month(d.selected_at), who = d.peer || (role === 'seller' ? 'Покупатель' : 'Продавец');
-      const line = `<button type="button" class="deal-row-v164" data-action="archive-open" data-id="${esc(d.id)}">${pic(d.photo, gimmiWishArtV159(d.category, d.title))}<span class="deal-text-v164"><b>${esc(d.title)}</b><span class="small muted">${esc(who)}, ${STATE[d.status] || 'в работе'}</span></span><span class="deal-sum-v164"><b>${money(d.price)}</b><span class="small muted">${esc(date(d.completed_at || d.selected_at))}</span></span></button>`;
+      const line = `<button type="button" class="deal-row-v164" data-action="archive-open" data-id="${esc(d.id)}">${pic(d.photo, gimmiWishArtV159(d.category, d.title))}<span class="deal-text-v164"><b>${
+        esc(d.title)}</b><span class="small muted">${esc(who)}, ${STATE[d.status] || 'в работе'}</span></span><span class="deal-sum-v164"><b>${money(d.price)}</b><span class="small muted">${
+        esc(date(d.completed_at || d.selected_at))}</span></span></button>`;
       if (head === last) return line;
       last = head;
       return `<h3 class="deal-month-v164">${esc(head)}</h3>` + line;
@@ -52,7 +54,8 @@ button.deal-row-v164{cursor:pointer}
       <button type="button" class="btn ghost block" data-action="departed-help">${d.ticket ? 'Открыть обращения' : 'Написать в поддержку'}</button></article>`);
   }).join('');
   const pager = (offset, total) => (total > PAGE
-    ? `<div class="row between growth-pager"><button type="button" class="btn ghost" ${offset ? '' : 'disabled'} data-action="archive-page" data-offset="${Math.max(0, offset - PAGE)}">Назад</button><span class="small">Всего: ${Number(total) || 0}</span><button type="button" class="btn ghost" ${offset + PAGE >= total ? 'disabled' : ''} data-action="archive-page" data-offset="${offset + PAGE}">Дальше</button></div>`
+    ? `<div class="row between growth-pager"><button type="button" class="btn ghost" ${offset ? '' : 'disabled'} data-action="archive-page" data-offset="${Math.max(0, offset - PAGE)}">Назад</button><span class="small">Всего: ${
+      Number(total) || 0}</span><button type="button" class="btn ghost" ${offset + PAGE >= total ? 'disabled' : ''} data-action="archive-page" data-offset="${offset + PAGE}">Дальше</button></div>`
     : '');
   const listMarkup = (data, f) => departed(data) + (rows(data.items, f.role) || (data.departed?.length ? '' : '<p class="empty">Сделок по этим условиям нет</p>')) + pager(f.offset, data.total);
 
@@ -60,11 +63,13 @@ button.deal-row-v164{cursor:pointer}
   let seq = 0, timer = 0;
   function open(role = 'buyer', offset = 0) {
     growthArchive = { ...growthArchive, role, offset };
-    const f = { ...growthArchive };
-    return growthView(role === 'buyer' ? 'Архив покупок' : 'Архив продаж', () => growthRpc('archive', f), data =>
-      `<div class="archive-v164"><input class="field" type="search" id="archiveSearchV164" maxlength="100" value="${esc(f.search)}" placeholder="Вещь, ${role === 'buyer' ? 'продавец' : 'покупатель'} или город" aria-label="Поиск по архиву" data-action-input="archive-search"><div class="archive-filter-v164" role="group" aria-label="Какие сделки показать">${STATUS
-        .map(([value, label]) => `<button type="button" class="chip" data-action="archive-status" data-status="${value}" aria-pressed="${value === f.status}">${label}</button>`).join('')}</div><div id="archiveListV164">${listMarkup(data, f)}</div></div>`
-    ).then(v => { queueRequestPhotos(); return v; });
+    /* условия поиска берутся в момент загрузки: «Назад» из сделки возвращает архив с тем же поиском и фильтром */
+    return growthView(role === 'buyer' ? 'Архив покупок' : 'Архив продаж', () => growthRpc('archive', (growthArchive = { ...growthArchive, role })), data => {
+      const f = growthArchive;
+      return `<div class="archive-v164"><input class="field" type="search" id="archiveSearchV164" maxlength="100" value="${esc(f.search)}" placeholder="Вещь, ${role === 'buyer' ? 'продавец' : 'покупатель'} или город" aria-label="Поиск по архиву" data-action-input="archive-search">` +
+        `<div class="archive-filter-v164" role="group" aria-label="Какие сделки показать">${STATUS.map(([value, label]) => `<button type="button" class="chip" data-action="archive-status" data-status="${value}" aria-pressed="${value === f.status}">${label}</button>`).join('')}</div>` +
+        `<div id="archiveListV164">${listMarkup(data, f)}</div></div>`;
+    }).then(v => { queueRequestPhotos(); return v; });
   }
   /* Список под поиском обновляется на месте: поле не теряет курсор, опоздавший ответ не затирает свежий. */
   async function refill() {
@@ -105,7 +110,11 @@ button.deal-row-v164{cursor:pointer}
       const time = at => new Date(at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace('.', '');
       if (!host.dataset.swipe) { host.dataset.swipe = '1'; swipe(host); }
       host.innerHTML = `<div class="row between"><p class="small muted">Звонки за 30 дней, на которые ты не ответил.${data.rows.length ? ' Смахни строку, чтобы отметить её просмотренной.' : ''}</p>${data.rows.length ? '<button type="button" class="mini-link" data-action="calls-seen-all">Отметить все</button>' : ''}</div>${data.rows.map(c =>
-        `<div class="deal-row-v164" data-call="${esc(c.id)}"><button type="button" class="deal-open-v164" data-action="call-chat" data-kind="${esc(c.kind)}" data-id="${esc(c.context_id)}" aria-label="${esc(c.peer_name)}: открыть чат">${pic('', uiIcon('phone'))}<span class="deal-text-v164"><b>${esc(c.peer_name)}</b><span class="small muted">${esc(time(c.created_at))}</span></span></button><button type="button" class="btn" data-action="call-back" data-kind="${esc(c.kind)}" data-id="${esc(c.context_id)}">Перезвонить</button></div>`).join('') || EMPTY}<div class="attention-links-v53">${offset ? `<button type="button" class="btn ghost" data-action="calls-page" data-offset="${Math.max(0, offset - CALLS)}">Назад</button>` : ''}${data.more ? `<button type="button" class="btn ghost" data-action="calls-page" data-offset="${offset + CALLS}">Далее</button>` : ''}</div>`;
+        `<div class="deal-row-v164" data-call="${esc(c.id)}"><button type="button" class="deal-open-v164" data-action="call-chat" data-kind="${esc(c.kind)}" data-id="${esc(c.context_id)}" aria-label="${esc(c.peer_name)}: открыть чат">${
+          pic('', uiIcon('phone'))}<span class="deal-text-v164"><b>${esc(c.peer_name)}</b><span class="small muted">${esc(time(c.created_at))}</span></span></button><button type="button" class="btn" data-action="call-back" data-kind="${
+          esc(c.kind)}" data-id="${esc(c.context_id)}">Перезвонить</button></div>`).join('') || EMPTY}<div class="attention-links-v53">${
+          offset ? `<button type="button" class="btn ghost" data-action="calls-page" data-offset="${Math.max(0, offset - CALLS)}">Назад</button>` : ''}${
+          data.more ? `<button type="button" class="btn ghost" data-action="calls-page" data-offset="${offset + CALLS}">Далее</button>` : ''}</div>`;
     } catch (e) {
       if (accountCurrentV29(stamp) && host.isConnected)
         host.innerHTML = `<p role="alert">${esc(gimmiCore.humanError(e))}</p><button type="button" class="btn ghost" data-action="calls-page" data-offset="${offset}">Повторить</button>`;
@@ -155,5 +164,5 @@ button.deal-row-v164{cursor:pointer}
     });
   }
 
-  window.gimmiArchive = { open, rows, calls };
+  window.gimmiArchive = { open, calls };
 })();

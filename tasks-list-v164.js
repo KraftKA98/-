@@ -29,7 +29,6 @@
 .attention-v53:has(>.task-fold-v164){padding-block:var(--g-space-1)}`, 'screens');
 
   /* ---------- Что написать в строке ---------- */
-  const rub = v => money(Number(v));
   const day = at => {
     const d = new Date(at), now = new Date(), near = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -50,7 +49,7 @@
     case: x => [x.info?.mine ? 'Твой спор открыт' : (x.info?.by === 'seller' ? 'Продавец' : 'Покупатель') + ' открыл спор — ответь', x.info?.mine ? 'Открыть' : 'Ответить'],
     due: () => ['Согласованный срок наступил', 'Проверить'],
     terms: x => [Number(x.info?.new) !== Number(x.info?.old)
-      ? `Продавец просит ${rub(x.info.new)} вместо ${rub(x.info.old)} — согласиться?` : 'Продавец просит изменить условия — согласиться?', 'Проверить'],
+      ? `Продавец просит ${money(Number(x.info.new))} вместо ${money(Number(x.info.old))} — согласиться?` : 'Продавец просит изменить условия — согласиться?', 'Проверить'],
     staff: x => [STAFF[x.info?.step] || 'Задача по сделке магазина', 'Открыть']
   };
   const wishOf = x => {
@@ -70,6 +69,7 @@
     /* «Новое сообщение по сделке» (сотруднику магазина) открывает своя кнопка уведомления */
     if (/^Новое сообщение/.test(n.title)) return { q: n.title, sub: r?.title || n.body, a: n.offer_id && n.title === 'Новое сообщение' ? 'Ответить' : '' };
     if (n.qa_event === 'question_asked') return { q: 'Продавец задал вопрос', sub: r?.title || n.body, a: 'Ответить' };
+    if (/^Новое предложение/.test(n.title) && r) return { q: 'Новое предложение', sub: r.title, a: 'Сравнить' };
     return { q: n.title, sub: n.body || r?.title || '' };
   }
   function pic(x) {
@@ -113,8 +113,14 @@
       return;
     }
     const extra = rows.length - SHOWN, list = st.open ? rows : rows.slice(0, SHOWN);
-    host.innerHTML = `<div class="row between"><b>${rows.length ? `Нужно сделать <span class="attention-count-v97">${text}</span>` : 'Не всё загрузилось'}</b>${partial ? '<button type="button" class="mini-link" data-action="tasks-retry">Повторить</button>' : ''}</div>${partial ? '<p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>' : ''}${list.map(row).join('')}${
-      extra > 0 || st.calls?.length ? `<div class="attention-links-v53">${extra > 0 || st.more ? `<button type="button" class="mini-link" data-action="tasks-more" aria-expanded="${st.open}">${st.open ? 'Свернуть' : `Показать ещё ${extra}${st.more ? '+' : ''}`}</button>` : ''}${st.calls?.length ? '<button type="button" class="mini-link" data-action="calls-open">Пропущенные звонки</button>' : ''}</div>` : ''}`;
+    const head = `<div class="row between"><b>${rows.length ? `Нужно сделать <span class="attention-count-v97">${text}</span>` : 'Не всё загрузилось'}</b>${
+      partial ? '<button type="button" class="mini-link" data-action="tasks-retry">Повторить</button>' : ''}</div>${
+      partial ? '<p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>' : ''}`;
+    const fold = extra > 0 || st.more
+      ? `<button type="button" class="mini-link" data-action="tasks-more" aria-expanded="${st.open}">${st.open ? 'Свернуть' : `Показать ещё ${extra}${st.more ? '+' : ''}`}</button>`
+      : '';
+    const missed = st.calls?.length ? '<button type="button" class="mini-link" data-action="calls-open">Пропущенные звонки</button>' : '';
+    host.innerHTML = head + list.map(row).join('') + (fold || missed ? `<div class="attention-links-v53">${fold}${missed}</div>` : '');
     queueRequestPhotos();
   }
 
@@ -129,6 +135,7 @@
       const n = x.notice;
       if (n.title === 'Новое сообщение' && n.offer_id && face(x).a) return void goFromNotification(n.offer_id, n.id);
       if (n.qa_event === 'question_asked') return void openQuestionNotification(n.id);
+      if (face(x).a === 'Сравнить') return void showRequest(n.request_id);
       return void el.closest('article').querySelector('.task-act-v164 button')?.click();
     }
     if (x.kind === 'chat') return void openDirectChatV237(x.id);
@@ -145,7 +152,7 @@
     if (!p) return;
     pending = null;
     clearTimeout(p.timer);
-    clearUndoV57();
+    if (undoV57 === p.bar) clearUndoV57(); // чужую полосу «Вернуть» (другое действие за эти секунды) не трогаем
     if (!accountCurrentV29(p.stamp)) return;
     p.work().then(reload, e => { toast(gimmiCore.humanError(e)); return reload(); }).finally(() => { view.gone.delete(p.key); view.recount(); });
   }
@@ -161,6 +168,7 @@
       view.gone.delete(key);
       view.recount();
     });
+    p.bar = undoV57;
   }
   addEventListener('pagehide', send);
 

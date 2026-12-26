@@ -36,7 +36,9 @@
       const q = S.asked().find(x => x.request_id === item.id);
       if (q) {
         const s = S.make('wish_answer', 'Ответь на вопрос', 'you', 'Продавец ждёт ответ, чтобы предложить подходящий вариант.');
-        s.more = String(gimmiCore.html`<form class="state-ask-v164" data-action-submit="wish-answer" data-id="${q.id}" data-wish="${item.id}"><p><b>Вопрос продавца${q.more ? ` · ещё ${q.more}` : ''}:</b> ${q.body}</p><textarea class="field" name="answer_${q.id}" required minlength="2" maxlength="1500" rows="2" aria-label="Ответ продавцу" placeholder="Ответ увидят все"></textarea><p class="small qa-error" role="alert"></p><button type="submit" class="btn block">Ответить</button></form>`);
+        s.more = gimmiCore.html`<form class="state-ask-v164" data-action-submit="wish-answer" data-id="${q.id}" data-wish="${item.id}"><p><b>Вопрос продавца${q.more ? ` · ещё ${q.more}` : ''}:</b> ${q.body}</p>` +
+          gimmiCore.html`<textarea class="field" name="answer_${q.id}" required minlength="2" maxlength="1500" rows="2" aria-label="Ответ продавцу" placeholder="Ответ увидят все"></textarea>` +
+          '<p class="small qa-error" role="alert"></p><button type="submit" class="btn block">Ответить</button></form>';
         return s;
       }
       // Своё желание: все предложения — от недоступных продавцов. Не зовём «выбрать», ждём новых.
