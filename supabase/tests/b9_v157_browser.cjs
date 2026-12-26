@@ -105,15 +105,18 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     check('«Продавцы»: активные, время до первого предложения со сроком, доля выигрышей', /Отвечали\s+за 7 дней/i.test(sel) && /Первое предложение\s+за 8 недель/i.test(sel) && /Желаний ждут ответа/i.test(sel) && /Предложений выбрано/i.test(sel), sel.slice(0, 300));
     await p.selectOption('[data-c156-pick]', 'retention');
     await p.waitForFunction(() => /Удержание по неделе регистрации/.test(document.querySelector('[data-c156="retention"]')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
-    const ret = await p.evaluate(() => document.querySelector('[data-c156="retention"]')?.innerText || '');
+    // Новый аудит, п. 418: на телефоне таблица идёт строками, название столбца — подпись у числа (data-th), поэтому к тексту добавляем подписи.
+    const withHeads = k => p.evaluate(key => { const el = document.querySelector(`[data-c156="${key}"]`); return (el?.innerText || '') + '\n' + [...new Set([...(el?.querySelectorAll('td[data-th]') || [])].map(td => td.dataset.th))].join('\n'); }, k);
+    const ret = await withHeads('retention');
     check('«Удержание»: таблица недель 1 / 2 / 4 и отдельно продавцы', /Неделя 1/.test(ret) && /Неделя 4/.test(ret) && /Продавцы: 1 \/ 4/.test(ret), ret.slice(0, 300));
     // Новый аудит, п. 553: итог посчитан заранее — экран говорит когда.
     check('«Удержание»: подпись «Посчитано …» и «раз в сутки, ночью»', /Посчитано (сегодня ночью|сегодня в \d{2}:\d{2}|\d)/.test(ret) && /Обновляется раз в сутки, ночью/.test(ret), ret.slice(0, 300));
     // ГИММИ 158 (AUDIT-110): вкладка «Рынок» — North Star по неделям.
     await p.selectOption('[data-c156-pick]', 'market');
     await p.waitForFunction(() => /North Star/.test(document.querySelector('[data-c156="market"]')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
-    const mkt = await p.evaluate(() => document.querySelector('[data-c156="market"]')?.innerText || '');
-    check('«Рынок»: North Star и 8 недель с медианой и выбором продавца', /North Star/.test(mkt) && /Первое предложение/i.test(mkt) && /Выбран продавец/i.test(mkt) && (mkt.match(/\n\d{1,2} [а-я]{3}/g) || []).length >= 8, mkt.slice(0, 400));
+    const mkt = await withHeads('market');
+    const mktRows = await p.locator('[data-c156="market"] table tbody tr').count();
+    check('«Рынок»: North Star и 8 недель с медианой и выбором продавца', /North Star/.test(mkt) && /Первое предложение/i.test(mkt) && /Выбран продавец/i.test(mkt) && mktRows >= 8, mkt.slice(0, 400));
     const scroll = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('CONTROL без горизонтальной прокрутки страницы', scroll <= 1, scroll);
     await st.ctx.close();

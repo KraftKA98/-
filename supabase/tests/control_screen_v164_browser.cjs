@@ -35,7 +35,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     const st = await S.openBrowser(browser, { origin, startAs: owner, context });
     const p = await st.open();
     // «Поделиться» телефона: что ушло — в window.__shared; __shareFail — человек закрыл окно, ничего не отправив.
-    await p.evaluate(() => { window.__shared = []; if (matchMedia('(pointer:coarse)').matches) navigator.share = async d => { if (window.__shareFail) throw new DOMException('закрыто', 'AbortError'); window.__shared.push(d.text); }; });
+    await p.evaluate(() => { window.__shared = []; if (innerWidth >= 1024) navigator.share = undefined; /* компьютер: «Поделиться» нет (в браузере без окна указатель считается «грубым») */ else navigator.share = async d => { if (window.__shareFail) throw new DOMException('закрыто', 'AbortError'); window.__shared.push(d.text); }; });
     await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll());
     await p.waitForFunction(() => typeof isAdmin !== 'undefined' && isAdmin && isOwner, null, { timeout: 15000 });
     // Панель модерации — файл по требованию: открываем её, как это делает кнопка «Модерация».
@@ -106,7 +106,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('418: таблица на телефоне — строками «название — число»', fun.th === 'Желания' && /Желания/.test(fun.before) && fun.tdDisplay !== 'table-cell' && fun.thead === 'none', fun);
 
     /* ---------- 412: одно число в трёх разделах ---------- */
-    const speed = async k => { await go(k); return p.evaluate(() => { const pickStat = t => { const s = [...document.querySelectorAll('#adminControlV156 .c156-stat')].find(x => x.querySelector('span').textContent === t && /недел/.test(x.querySelector('small')?.textContent || '')); return s ? s.querySelector('b').textContent + ' | ' + s.querySelector('small').textContent : ''; }; return { first: pickStat('Первое предложение'), waiting: pickStat('Желаний ждут ответа'), text: document.querySelector('#adminControlV156 [data-c156-body]').innerText }; }); };
+    const speed = async k => { await go(k); return p.evaluate(() => { const pickStat = t => { const s = [...document.querySelectorAll('#adminControlV156 .c156-stat')].find(x => x.querySelector('span').textContent === t && /за \d+ недел/.test(x.querySelector('small')?.textContent || '')); return s ? s.querySelector('b').textContent + ' | ' + s.querySelector('small').textContent : ''; }; return { first: pickStat('Первое предложение'), waiting: pickStat('Желаний ждут ответа'), text: document.querySelector('#adminControlV156 [data-c156-body]').innerText }; }); };
     const sp = { funnel: await speed('funnel'), sellers: await speed('sellers'), market: await speed('market') };
     check('412: желание с предложениями через 1, 50 и 100 часов — «1 ч» в «Воронке», «Продавцах» и «Рынке»', ['funnel', 'sellers', 'market'].every(k => sp[k].first === '1 ч | за 8 недель'), [sp.funnel.first, sp.sellers.first, sp.market.first]);
     check('412: желания, которые ещё ждут, — отдельной долей, одной и той же в трёх разделах', sp.funnel.waiting === '82% | 9 из 11 · за 8 недель' && sp.sellers.waiting === sp.funnel.waiting && sp.market.waiting === sp.funnel.waiting, [sp.funnel.waiting, sp.sellers.waiting, sp.market.waiting]);
@@ -137,7 +137,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(() => { window.__shareFail = true; });
     await p.click(row(waits[1]) + '[data-c156-act="call"]');
     await S.settle(p, 1200, 300);
-    check('408: закрыл без отправки — записи нет, кнопка прежняя', logOf(waits[1].id).startsWith('0 ') && (await p.innerText(row(waits[1]) + '.btn')).trim() === 'Позвать', logOf(waits[1].id));
+    check('408: закрыл без отправки — записи нет, кнопка прежняя', logOf(waits[1].id).split(' ')[0] === '0' && (await p.innerText(row(waits[1]) + '.btn')).trim() === 'Позвать', logOf(waits[1].id));
     await p.evaluate(() => { window.__shareFail = false; });
     // Отмена.
     await p.click(row(waits[2]) + '[data-c156-act="call"]');
@@ -145,7 +145,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     const had = logOf(waits[2].id);
     await p.click(row(waits[2]) + '[data-c156-act="call-undo"]');
     await p.waitForSelector(row(waits[2]) + '[data-c156-act="call"]', { timeout: 10000 }).catch(() => null);
-    check('408: «Отменить» убирает запись из журнала и отметку из строки', had.startsWith('1 ') && logOf(waits[2].id).startsWith('0 ') && !/позвали/.test(await p.innerText(row(waits[2]))), [had, logOf(waits[2].id)]);
+    check('408: «Отменить» убирает запись из журнала и отметку из строки', had.startsWith('1 ') && logOf(waits[2].id).split(' ')[0] === '0' && !/позвали/.test(await p.innerText(row(waits[2]))), [had, logOf(waits[2].id)]);
     // Способ связи, число продавцов и подсказки — внутри строки.
     await p.click(row(waits[3]) + '[data-c156-act="wish-more"]');
     const inner = await p.innerText(row(waits[3]) + '.c164-wish-more');

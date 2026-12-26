@@ -100,6 +100,7 @@
 .c164-pick{font:inherit;font-size:22px;font-weight:750;color:inherit;background:none;border:0;padding:0;min-height:44px;min-width:0;max-width:100%;cursor:pointer}
 .c164-pick option{font-size:16px;font-weight:400;color:var(--g-text);background:var(--g-paper)}
 .c156-tabs{display:none}
+.c156-card,.c156-user{background:var(--g-paper);border-color:var(--g-line)}
 .c156-stat small{display:block;font-size:13px;opacity:.7}
 .c164-step small{display:block;font-size:13px;color:var(--g-muted)}
 .c164-step.is-loss i{background:var(--g-amber);opacity:1}
