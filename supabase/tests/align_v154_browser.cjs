@@ -132,7 +132,7 @@ async function scenario(browser, kind, tag, viewport, ids) {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-crowd.png`) });
 
   /* 6. Каталог: названия желаний без автоматических дефисов посреди слова */
-  await page.evaluate(() => navigate('catalog'));
+  await page.evaluate(() => { navigate('catalog'); setCatalogKindV60('wishes'); });
   await page.waitForFunction(() => !!document.querySelector('.wcard-v152 h3'), null, { timeout: 15000 }).catch(() => {});
   const hy = await page.evaluate(() => [...document.querySelectorAll('.wcard-v152 h3')].map(h => { const cs = getComputedStyle(h); return cs.hyphens || cs.webkitHyphens; }));
   check(`${T}: каталог — названия желаний переносятся по словам, без дефисов`, hy.length > 0 && hy.every(x => x === 'manual'), hy);
