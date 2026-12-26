@@ -6,6 +6,9 @@ main{max-width:1180px;margin:0 auto;padding:32px 20px 48px}main>section{margin:0
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;align-items:start}code{display:block;font-size:var(--fs-13);font-weight:400;color:var(--g-muted)}p code{display:inline}
 .scale>*{margin:6px 0;line-height:var(--lh-title)}.st{overflow-x:auto;padding:6px}.st-row{display:grid;grid-template-columns:190px repeat(6,minmax(132px,1fr));gap:12px;align-items:center;min-width:1060px;margin:0 0 10px}
 .st-row>button{width:auto}.st-head{font-size:var(--fs-13);color:var(--g-muted)}.st-name{font-size:var(--fs-14);font-weight:var(--fw-semi)}
+.mv{position:relative;display:grid;gap:10px;align-content:start;overflow:hidden}.mv h3{margin:0;font-size:var(--fs-18)}.mv p{margin:0;font-size:var(--fs-14)}.mv-stage{position:relative;height:132px;border-radius:var(--g-radius-md,14px);background:var(--g-soft);overflow:hidden}
+.mv-thing{position:absolute;left:16px;top:16px;width:150px;padding:10px 12px;border-radius:var(--g-radius-md,14px);background:var(--g-surface);border:1px solid var(--g-line);font-size:var(--fs-14);touch-action:pan-y;user-select:none;-webkit-user-select:none}.mv-thing[data-mv-pull]{touch-action:none}
+.mv-thing[aria-pressed=true]{outline:2px solid var(--g-green)}.mv-place{position:absolute;right:12px;bottom:12px;padding:8px 12px;border-radius:var(--g-radius-md,14px);background:var(--g-moss);font-size:var(--fs-14)}.mv-note{min-height:3em;color:var(--g-muted)}
 iframe{display:block;width:100%;height:60vh;border:0}[data-theme-v78="dark"] .only-light{display:none}}</style></head>
 <body><main>
 <h1 class="g-t-28">Компоненты ГИММИ</h1>
@@ -72,8 +75,60 @@ iframe{display:block;width:100%;height:60vh;border:0}[data-theme-v78="dark"] .on
 <section><h2>Пустое состояние</h2><div class="g-card"><div class="g-empty"><p class="g-empty__title">Пока нет предложений</p><p class="g-empty__text">Продавцы увидят желание в каталоге. Обычно первое предложение приходит в течение дня.</p><button type="button" class="g-btn g-btn--secondary">Поделиться желанием</button></div></div></section>
 
 <section><h2>Заглушка загрузки</h2><div class="grid"><div class="g-card"><span class="g-skel" style="height:18px;width:70%"></span><br><span class="g-skel" style="height:14px"></span><br><span class="g-skel" style="height:14px;width:50%"></span></div></div></section>
+<section data-kit="motion"><h2>Движение</h2>
+<p class="g-t-14">У движения на сайте пять смыслов. Нового движения без смысла из этого списка не добавляем. Общий модуль — <code>motion-v164.js</code> (<code>gimmiMotion</code>), длительности — токены <code>--motion-fast</code>, <code>--motion-base</code>, <code>--motion-return</code>, <code>--motion-slow</code>; числа в миллисекундах в стилях и скриптах не пишем.</p>
+<ul class="g-t-14"><li><b>Один порог.</b> Довёл или передумал — решает <code>gimmiCore.flung(путь, скорость, размер)</code>: путь плюс скорость × 170 мс больше 35% размера, но не больше 120 пикселей. Он общий для закрытия окна, сдвига строки, капсулы сделки и голосового.</li>
+<li><b>Одна пружина.</b> <code>spring</code> подхватывает скорость пальца. <b>Одно сопротивление у края</b> — <code>rubber</code>.</li>
+<li><b>У каждого жеста есть кнопка</b>, которая делает то же самое. Край экрана — 24 пикселя с каждой стороны — остаётся жесту «назад» телефона.</li>
+<li><b>«Меньше движения»</b> в телефоне или «Анимации» в настройках сайта: всё встаёт на место сразу.</li></ul>
+<p><label><input type="checkbox" data-mv-still> Показать без анимации</label></p>
+<div class="grid">
+<div class="g-card mv" data-mv="come"><h3>Пришло</h3><div class="mv-stage"><div class="mv-thing">Никита: 27 000 ₽, привезу сегодня</div></div><p>Приезжает со стороны того, кто сделал: чужое — справа, своё — слева. <code>come(узел, 'right')</code></p><button type="button" class="btn ghost">Пришло предложение</button></div>
+<div class="g-card mv" data-mv="pick"><h3>Выбрал</h3><div class="mv-stage"><div class="mv-thing">Велосипед городской</div></div><p>Рамка сходится к вещи и остаётся. <code>pick(узел)</code></p><button type="button" class="btn ghost" aria-pressed="false">Выбрать</button></div>
+<div class="g-card mv" data-mv="go"><h3>Отложил</h3><div class="mv-stage"><div class="mv-thing">Потяни вправо</div><div class="mv-place">Отложенные</div></div><p>Уходит туда, где вещь потом искать. <code>go(узел, место)</code></p><button type="button" class="btn ghost">Отложить</button></div>
+<div class="g-card mv" data-mv="back"><h3>Вернул</h3><div class="mv-stage"><div class="mv-thing" hidden>Самокат взрослый</div><div class="mv-place">Отложенные</div></div><p>Та же дорога назад — закрытое окно так садится в свою карточку. <code>back(узел, место)</code></p><button type="button" class="btn ghost">Вернуть</button></div>
+<div class="g-card mv" data-mv="refuse"><h3>Не вышло</h3><div class="mv-stage"><div class="mv-thing" data-mv-pull>Потяни вниз и отпусти</div></div><p>Садится на место и говорит почему. Без тряски. <code>refuse(узел, откуда, почему, строка)</code></p><p class="mv-note" role="status"></p><button type="button" class="btn ghost">Попробовать</button></div>
+</div></section>
 </main>
 <iframe class="only-light" title="Те же компоненты в тёмной теме" src="./design.html?theme=dark" loading="lazy"></iframe>
+<script src="./core-helpers-v156.js"></script><script src="./motion-v164.js"></script>
+<script>
+(() => {
+  // Живые примеры раздела «Движение»: те же функции, что на сайте.
+  const M = gimmiMotion, card = name => document.querySelector(`[data-mv="${name}"]`), thing = name => card(name).querySelector('.mv-thing');
+  const on = (name, fn) => card(name).querySelector('button').addEventListener('click', e => fn(thing(name), card(name).querySelector('.mv-place'), e.target));
+  const shift = (el, x, y) => { el.style.transform = x || y ? `translate(${x}px,${y}px)` : ''; };
+  document.querySelector('[data-mv-still]').addEventListener('change', e => { document.documentElement.dataset.motionV64 = e.target.checked ? 'off' : 'on'; });
+  on('come', el => M.come(el, 'right'));
+  on('pick', (el, place, button) => {
+    const chosen = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', chosen);
+    el.style.outline = chosen ? '2px solid var(--g-green)' : '';
+    if (chosen) M.pick(el);
+  });
+  const away = async (el, place) => { await M.go(el, place); el.hidden = true; shift(el, 0, 0); place.textContent = 'Отложенные · 1'; card('go').querySelector('button').textContent = 'Показать снова'; };
+  on('go', async (el, place, button) => {
+    if (!el.hidden) return void away(el, place);
+    el.hidden = false; place.textContent = 'Отложенные'; button.textContent = 'Отложить';
+  });
+  M.drag(thing('go'), {
+    axis: 'x', dir: 1, mouse: true,
+    move: dx => shift(thing('go'), Math.max(0, dx), 0),
+    end({ dx, vx, lost }) {
+      const el = thing('go');
+      if (!lost && gimmiCore.flung(dx, vx, el.offsetWidth)) return void away(el, card('go').querySelector('.mv-place'));
+      M.spring(Math.max(0, dx), 0, vx, x => shift(el, x, 0));
+    }
+  });
+  on('back', async (el, place, button) => {
+    if (el.hidden) { el.hidden = false; button.textContent = 'Отложить снова'; await M.back(el, place); return; }
+    await M.go(el, place); el.hidden = true; button.textContent = 'Вернуть';
+  });
+  const note = card('refuse').querySelector('.mv-note'), why = 'Не сохранилось: нет связи. Проверь интернет и повтори.';
+  on('refuse', el => { note.textContent = ''; M.refuse(el, 60, why, note); });
+  M.drag(thing('refuse'), { axis: 'y', dir: 1, hold: true, mouse: true, start() { note.textContent = ''; }, move: (dx, dy) => shift(thing('refuse'), 0, M.rubber(Math.max(0, dy), 60)), end: ({ dy }) => M.refuse(thing('refuse'), M.rubber(Math.max(0, dy), 60), why, note) });
+})();
+</script>
 <script>
 (() => {
   // Тёмный вид — та же страница с признаком темы; тёмный файл стилей включается вместе с ним.

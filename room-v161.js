@@ -877,7 +877,7 @@
     room.pull = null;
     if (!pull.on) return;
     sheet.style.transition = '';
-    if (e.type === 'touchend' && (pull.dy > sheet.clientHeight * 0.3 || (pull.dy > 40 && pull.speed > 0.5))) {
+    if (e.type === 'touchend' && gimmiCore.flung(pull.dy, pull.speed, sheet.clientHeight)) {
       if (still()) return void close();
       sheet.style.transform = 'translateY(100%)';
       setTimeout(() => room?.open && close(), 180);
