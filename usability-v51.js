@@ -64,7 +64,12 @@ function requestDetailsMarkupV51(r) {
     prose = '';
   }
   const identity = productIdentityV5102(rows);
-  if (identity && prose.toLocaleLowerCase('ru') === identity.toLocaleLowerCase('ru')) prose = '';
+  /* Описание, которое слово в слово повторяет название или одну из характеристик («Цвет: Бурунди» и «Бурунди»), второй раз не пишем. */
+  const plain = text => String(text || '').trim().replace(/[.!]+$/, '').toLocaleLowerCase('ru');
+  if ([identity, ...rows.map(([, value]) => value)].some(value => value && plain(value) === plain(prose))) prose = '';
+  for (const row of rows)
+    if (row[0] === 'Желаемый срок' && /^\d{4}-\d\d-\d\d$/.test(row[1]) && Number.isFinite(Date.parse(row[1])))
+      row[1] = gimmiCore.day(row[1] + 'T12:00:00', true);
   const long = prose.length > 240 || prose.split('\n').length > 4;
   return `<section class="request-details-v51" aria-label="Характеристики и описание">${compactSpecsV5101(rows)}${budgetNotes.map(note => `<p class="budget-note-v51">${esc(note)}</p>`).join('')}${long ? `<div class="description-block-v51 additional-copy-v5101"><p class="description-preview-v51">${esc(prose.slice(0, 160))}…</p><details><summary>Подробнее об описании</summary><p class="request-prose-v51">${esc(prose)}</p></details></div>` : prose ? `<div class="additional-copy-v5101"><p class="request-prose-v51">${esc(prose)}</p></div>` : ''}</section>`;
 }
