@@ -575,7 +575,6 @@ html[data-theme-v78="dark"] .qr154 svg,html[data-theme-v78="dark"] .mfa-qr-v144{
 .quick-v91::-webkit-scrollbar{display:none}
 .quick-v91 button{flex:none;min-height:38px;padding:6px 12px;border:0;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);color:var(--c-green-43);font-weight:600;font-size:14px;white-space:nowrap}
 .quick-v91 button:active{transform:scale(.96)}
-.budget-hint-v91{margin:0 0 6px}
 
 /* ---------- Закреплённая панель действий в окне ---------- */
 #modal .wizard-actions-v59,

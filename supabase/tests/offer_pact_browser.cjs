@@ -1,0 +1,106 @@
+// ГИММИ (новый аудит, пп. 515, 516) на закрытом стенде, Chromium: «Попроси придержать» от просьбы до «Пора решить»
+// и «Нужно проверить? Ответь позже» от обещания до строки у автора; 390 и 320, светлая и тёмная тема.
+//   STAND_DB=<стенд> STAND_PORT=… node supabase/tests/offer_pact_browser.cjs [папка для снимков]
+const pw = require('playwright');
+const S = require('./stand.cjs');
+const { admin, q } = S, PORT = Number(process.env.PORT || 8767), ORIGIN = `http://localhost:${PORT}/`, SHOTS = process.argv[2] || '';
+let passed = 0, failed = 0;
+const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + JSON.stringify(detail).slice(0, 700))); };
+const calm = () => admin('delete from gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15');
+const M = '.overlay.show #modal', LIST = '#activityContent';
+const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 15000 }).then(() => true, () => false);
+const text = (page, sel = M) => page.evaluate(s => (document.querySelector(s)?.innerText || '').replace(/\s+/g, ' '), sel);
+const see = (page, re, sel = M) => until(page, ([s, r]) => new RegExp(r).test((document.querySelector(s)?.innerText || '').replace(/\s+/g, ' ')), [sel, re.source]);
+const shot = async (page, name) => { if (SHOTS) { await S.settle(page, 1200, 100); await page.screenshot({ path: `${SHOTS}/${name}.png` }); } };
+const enter = async (browser, who, context = {}) => { const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, context }), page = await st.open(''); page.setDefaultTimeout(15000); await page.waitForFunction(() => typeof user !== 'undefined' && !!user && typeof window.gimmiOffers === 'object' && requests.length > 0); return { ...st, page }; };
+const wide = page => page.evaluate(() => { const m = document.querySelector('.overlay.show #modal'); return !!m && m.scrollWidth > m.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1; });
+const fresh = async (page, id) => { await page.evaluate(id => { closeModal(); return refreshAll().then(() => showRequest(id)); }, id); };
+/* «Мои дела → Предложения», строка раскрыта */
+const row = async (page, o) => { await page.evaluate(() => { closeModal(); return refreshAll().then(() => { navigate('activity'); setActivityV34('offers'); }); }); const sel = `.offer-row-v164[data-offer="${o}"]`; await page.waitForSelector(sel); if (await page.getAttribute(sel, 'aria-expanded') !== 'true') await page.click(sel); };
+const FACE = '.overlay.show .g-room-face';
+
+(async () => {
+  const server = await S.serve(PORT), browser = await pw.chromium.launch();
+  try {
+    const n = Date.now() % 1e6, A = S.addUser('pa_a' + n), B = S.addUser('pa_b' + n), C = S.addUser('pa_c' + n); calm();
+    admin(`update public.profiles set display_name = 'Тимур' where id = ${q(B.id)}`);
+    const wish = t => S.runAs(A, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(A.id)}, ${q(t)}, 'Нужен рабочий', 'Электроника', 'Тюмень', 30000) returning id`);
+    const W = wish('Холодильник для дачи'), W2 = wish('Кофемашина для дома');
+    const O = S.runAs(B, `insert into public.offers (request_id, seller_id, price, description) values (${q(W)}, ${q(B.id)}, 25000, 'Рабочий холодильник, привезу сам') returning id`);
+    const as = await enter(browser, A), bs = await enter(browser, B), cs = await enter(browser, C), a = as.page, b = bs.page, c = cs.page;
+    const held = () => JSON.parse(admin(`select coalesce((select json_build_object('until', until, 'answer', answer, 'extended', extended, 'left', extract(epoch from until - now())) from gimmi_market.holds where offer_id = ${q(O)}), 'null')`));
+
+    console.log('Придержать');
+    await fresh(a, W); await S.showOffer(a, O);
+    check('у покупателя в листе предложения — «Ещё думаешь? Попроси придержать»', await see(a, /Ещё думаешь\? Попроси придержать/, FACE), await text(a));
+    await a.click(FACE + ' [data-hold] > summary');
+    check('сказано: договорённость, а не бронь', /договорённость, а не бронь/.test(await text(a, FACE)), await text(a, FACE));
+    check('список сроков не закрывается сам', await a.evaluate(() => new Promise(r => { renderTradeOffersV55(); requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => r(!!document.querySelector('.overlay.show .g-room-face details[data-hold][open]'))))); })));
+    await shot(a, 'hold-ask-390');
+    calm(); await a.click(FACE + ' [data-action="hold-ask"]:has-text("До завтра")');
+    check('после просьбы — «Ждём ответ продавца»', await see(a, /Ты просишь придержать до завтра, 20:00\. Ждём ответ продавца/, FACE), await text(a, FACE));
+    check('в базе — просьба без ответа, не дальше трёх дней', held()?.answer === null && held().left < 3 * 86400, held());
+    await row(b, O);
+    check('у продавца просьба — в группе «Твой шаг»', await see(b, /Твой шаг · 1 Холодильник для дачи Просит придержать · ответь/, LIST), await text(b, LIST));
+    check('и в карточке — «Придержу» и «Не могу»', await until(b, () => ['hold-yes', 'hold-no'].every(x => document.querySelector(`#activityContent [data-action="${x}"]`)?.checkVisibility())), await text(b, LIST));
+    await shot(b, 'hold-answer-390');
+    calm(); await b.click(LIST + ' [data-action="hold-yes"]');
+    check('ответ «Придержу» записан', await see(b, /Ты держишь предложение до завтра, 20:00/, LIST) && held().answer === true, held());
+    await fresh(a, W); await S.showOffer(a, O);
+    check('покупатель видит, до какого часа держат', await see(a, /Продавец придержит до завтра, 20:00/, FACE), await text(a, FACE));
+    admin(`update gimmi_market.holds set until = now() - interval '1 minute' where offer_id = ${q(O)}; select gimmi_market.hold_tick(); select gimmi_outbox.drain()`);
+    check('в назначенный час покупателю пришло «Пора решить»', admin(`select count(*) from public.notifications where recipient_id = ${q(A.id)} and title like 'Пора решить%'`) === '1', admin(`select title from public.notifications where recipient_id = ${q(A.id)}`));
+    await fresh(a, W); await S.showOffer(a, O);
+    check('в листе — «Выбираю», «Ещё день», «Не подходит»', await until(a, () => ['hold-pick', 'hold-more', 'hold-bad'].every(x => document.querySelector(`.overlay.show .g-room-face [data-action="${x}"]`))), await text(a, FACE));
+    await shot(a, 'hold-decide-390');
+    calm(); await a.click(FACE + ' [data-action="hold-more"]');
+    check('«Ещё день» продлевает один раз', await see(a, /до завтра/, FACE) && held().extended === true && held().left > 82800, held());
+    admin(`update gimmi_market.holds set until = now() - interval '1 minute' where offer_id = ${q(O)}`);
+    await fresh(a, W); await S.showOffer(a, O);
+    check('второй раз «Ещё день» не предлагают', await until(a, () => !!document.querySelector('.overlay.show .g-room-face [data-action="hold-pick"]') && !document.querySelector('.overlay.show .g-room-face [data-action="hold-more"]')), await text(a, FACE));
+    await a.click(FACE + ' [data-action="hold-bad"]');
+    check('«Не подходит» спрашивает причину', await see(a, /причин/i), await text(a));
+
+    console.log('Отвечу позже');
+    await fresh(b, W2);
+    check('у продавца на чужом желании — «Нужно проверить? Ответь позже»', await see(b, /Нужно проверить\? Ответь позже/), await text(b));
+    check('подсказка стоит сразу под главной кнопкой', await b.evaluate(() => { const x = document.querySelector('#modal [data-promise]'), m = document.querySelector('#modal aside.next-step-v58'); return !!x && !!m && x.getBoundingClientRect().top >= m.getBoundingClientRect().bottom - 1 && x.getBoundingClientRect().top - m.getBoundingClientRect().bottom < 60; }));
+    await b.click(M + ' [data-promise] > summary');
+    await shot(b, 'promise-390');
+    calm(); await b.click(M + ' [data-action="promise-give"]:has-text("Завтра до 12:00")');
+    check('обещание дано: срок и «Не нашёл»', await see(b, /Ты обещаешь ответить до завтра, 12:00/) && await until(b, () => !!document.querySelector('#modal [data-action="promise-none"]')), await text(b));
+    await fresh(a, W2);
+    check('автор видит «Тимур ищет для тебя, ответит до …»', await see(a, /Тимур ищет для тебя, ответит до завтра, 12:00/), await text(a));
+    await shot(a, 'promise-author-390');
+    admin('select gimmi_outbox.drain()');
+    check('и получил уведомление', admin(`select count(*) from public.notifications where recipient_id = ${q(A.id)} and request_id = ${q(W2)}`) === '1', admin(`select title from public.notifications where recipient_id = ${q(A.id)}`));
+    await fresh(c, W2);
+    check('другой продавец об обещании не знает и может ответить сам', await see(c, /Нужно проверить\? Ответь позже/) && !/Тимур/.test(await text(c)), await text(c));
+    calm(); await b.click(M + ' [data-action="promise-none"]');
+    check('«Не нашёл» снимает обещание', await until(b, () => !document.querySelector('#modal [data-action="promise-none"]')) && admin(`select result from gimmi_market.promises where request_id = ${q(W2)}`) === 'none', admin(`select result from gimmi_market.promises where request_id = ${q(W2)}`));
+    await fresh(a, W2); await S.settle(a, 2500);
+    check('у автора строки больше нет', !/ищет для тебя/.test(await text(a)), await text(a));
+    check('без ошибок страницы', ![...as.pageErrors, ...bs.pageErrors, ...cs.pageErrors].length, [as.pageErrors, bs.pageErrors, cs.pageErrors]);
+    for (const s of [as, bs, cs]) await s.ctx.close();
+
+    console.log('Вид');
+    admin(`delete from gimmi_market.holds; delete from gimmi_market.promises`);
+    for (const [width, height, colorScheme] of [[320, 640, 'light'], [390, 844, 'dark'], [1280, 900, 'light']]) {
+      const context = { viewport: { width, height }, colorScheme, ...(width < 700 && { isMobile: true, hasTouch: true }) }, bad = [];
+      const x = await enter(browser, A, context);
+      await fresh(x.page, W); await S.showOffer(x.page, O); await see(x.page, /Попроси придержать/, FACE);
+      await x.page.click(FACE + ' [data-hold] > summary');
+      if (await wide(x.page)) bad.push('придержать');
+      await shot(x.page, `hold-${width}-${colorScheme}`);
+      const y = await enter(browser, C, context);
+      await fresh(y.page, W2); await see(y.page, /Ответь позже/); await y.page.click(M + ' [data-promise] > summary');
+      if (await wide(y.page)) bad.push('отвечу позже');
+      await shot(y.page, `promise-${width}-${colorScheme}`);
+      check(`${width} · ${colorScheme}: ничего не вылезает, ошибок нет`, !bad.length && !x.pageErrors.length && !y.pageErrors.length, [bad, x.pageErrors, y.pageErrors]);
+      await x.ctx.close(); await y.ctx.close();
+    }
+  } catch (e) { check('прогон без сбоев', false, String(e.stack || e)); }
+  await browser.close(); server.close();
+  console.log(`\nДоговорённости до выбора: пройдено ${passed}, не пройдено ${failed}`);
+  process.exit(failed ? 1 : 0);
+})();

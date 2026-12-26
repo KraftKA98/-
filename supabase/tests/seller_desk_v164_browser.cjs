@@ -329,6 +329,7 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
         }
         await page.evaluate(() => { closeModal(); return refreshAll(); });
         await page.evaluate(id => { navigate('inbox'); gimmiCore.hooks.run('offer:sent', { requestId: id, offerId: '', price: 2800 }); }, w);
+        await page.waitForSelector('.offer-sent-mini-v157 b', { timeout: 8000 }); // п. 501: карточка — файлом по требованию
         const price = await page.evaluate(() => { const b = document.querySelector('.offer-sent-mini-v157 b'), r = document.createRange(); r.selectNodeContents(b); return { lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size, text: b.textContent, fits: b.getBoundingClientRect().right <= innerWidth }; });
         check(`506, ${width}: цена «2 800 ₽» в одну строку`, price.lines === 1 && price.fits && /2.800.₽/.test(price.text), price); await shot(page, '506-sent-' + width);
         const count = await page.evaluate(id => { const r = requests.find(x => x.id === id) || matchingRequests.find(x => x.id === id); const box = document.createElement('div'); box.innerHTML = r ? cardMarkup?.(r) || '' : ''; return { r: !!r, text: box.textContent }; }, w).catch(e => String(e));

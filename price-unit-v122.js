@@ -529,6 +529,23 @@
     }
   };
   const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  /* Новый аудит, п. 500: форма предложения на одном экране. */
+  gimmiCore.style('offer-form-v164', `
+.offer-wish-v164{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:14px}
+.offer-wish-v164>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.offer-wish-v164>span{white-space:nowrap;color:var(--g-muted)}
+.offer-price-v164{display:grid;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.offer-price-v164 .fieldset{display:block;margin:0 0 8px}
+.offer-price-v164 .money-hint-v121:not(.bad){display:none}
+.offer-price-v164 .field{height:56px;margin:0;padding:0 12px}
+.offer-price-v164 .fieldlabel{display:block;margin:0 0 8px}
+.offer-price-v164 [name=price]{font-size:22px;font-weight:600}
+.unit-form-v122{min-height:21px}
+@media(max-width:359px){.offer-price-v164 select.field{font-size:14px}}
+.offer-acts-v164{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 12px}
+.offer-acts-v164>.offer-photo-preview-v54{flex:1 1 100%}
+.terms-fold-v87>:not(summary,.offer-terms-form){margin-inline:16px}
+.terms-fold-v87 .offer-terms-form>h3{display:none}`, 'screens');
   function unitFormMarkup(request) {
     const wish = wishUnit(request?.description, quantityOf(request));
     const preset = wish.own ? wish.code : isService(request?.category) ? 'job' : 'piece';
@@ -575,15 +592,14 @@
       row.querySelector('input').disabled = !on;
       row.querySelector('input').required = on && row.dataset.unitRowV122 !== 'hours';
     }
-    const label = price?.closest('.fieldset')?.querySelector('.fieldlabel');
     const caption = {
       piece: 'Цена за штуку, ₽',
       kit: 'Цена за комплект, ₽',
       hour: 'Ставка за час, ₽',
       job: 'Цена за всю работу, ₽'
     }[unit];
-    if (label && label.textContent !== caption) label.textContent = caption;
     if (price) {
+      price.setAttribute('aria-label', caption); // рядом стоит «Цена указана: за …»
       if (price.getAttribute('step') !== '0.01') price.setAttribute('step', '0.01');
       if (price.getAttribute('min') !== '0.01') price.setAttribute('min', '0.01');
     }
@@ -604,7 +620,7 @@
       text =
         n > 1
           ? `Итого за ${n}${NBSP}шт.: ${minorText(plan.priceKop)} без доставки`
-          : `Итого за 1${NBSP}шт.: ${minorText(plan.priceKop)} без доставки`;
+          : `${minorText(plan.priceKop)} без доставки`;
     else if (unit === 'kit')
       text = `${minorText(plan.rateKop)} × ${plan.count}${NBSP}${plural(plan.count, 'комплект', 'комплекта', 'комплектов')} = ${minorText(plan.priceKop)} без доставки`;
     else if (unit === 'hour')
@@ -617,25 +633,28 @@
       text = `Итого ${minorText(plan.priceKop)} — выше допустимого: не больше ${minorText(limit)} за всё.`;
       bad = true;
     }
-    const budget =
-      request && wish.declared
-        ? `Бюджет покупателя (${minorText(kop(Number(request.budget).toFixed(2)))}) указан ${wish.label}.`
-        : '';
-    const full = [text, budget].filter(Boolean).join(' ');
-    if (status.textContent !== full) status.textContent = full;
-    status.classList.toggle('bad', bad);
-    /* Быстрые суммы «в бюджет» считаются от бюджета за всё: при цене за единицу с множителем они вводили бы в заблуждение. */
-    /* Расчёт — сразу под суммой и быстрыми кнопками, где бы другие модули ни разместили остальные поля. */
-    const quick = form.querySelector('.quick-v91[aria-label="Быстрый выбор цены"]'),
-      holder = price?.closest('.fieldset'),
-      after = quick && holder && quick.parentElement === holder.parentElement ? quick : holder;
-    if (after && after.nextElementSibling !== box) after.after(box);
+    /* Быстрые суммы и сравнение с бюджетом считаются от бюджета за всё: при цене за единицу с множителем они вводили бы в заблуждение. */
     const multiplied =
       (unit === 'piece' && n > 1) ||
       (unit === 'kit' && Number(form.elements.offer_unit_count.value) > 1) ||
       (unit === 'hour' && wish.code !== 'hour');
-    for (const row of form.querySelectorAll('.quick-v91[aria-label="Быстрый выбор цены"]'))
-      if (row.hidden !== multiplied) row.hidden = multiplied;
+    const limitKop = kop(Number(request?.budget || 0).toFixed(2)), gap = limitKop - plan.priceKop;
+    if (!plan.error && !bad && !multiplied && limitKop > 0)
+      text += gap ? ` · на ${minorText(Math.abs(gap))} ${gap > 0 ? 'меньше' : 'больше'} бюджета` : ' · ровно в бюджет';
+    const budget =
+      request && wish.declared && (multiplied || wish.code !== unit || unit === 'hour')
+        ? `Бюджет покупателя (${minorText(limitKop)}) указан ${wish.label}.`
+        : '';
+    const full = [text, budget].filter(Boolean).join(' ');
+    if (status.textContent !== full) status.textContent = full;
+    status.classList.toggle('bad', bad);
+    for (const row of form.querySelectorAll('.quick-v91')) row.hidden = multiplied;
+    /* Кнопка называет сумму, которую увидит покупатель. Пока форма отправляется или догружает фото, её подпись не трогаем. */
+    const send = form.querySelector(':scope > [type=submit]');
+    if (send && form.getAttribute('aria-busy') !== 'true' && !form.offerMediaV54?.id) {
+      const name = plan.error ? 'Отправить предложение' : `Предложить ${minorText(plan.priceKop)}${plan.open ? ' за час' : ''}`;
+      if (send.textContent !== name) send.textContent = name;
+    }
   }
   function mountOfferForm(id) {
     const form = document.querySelector('#modal form[data-on-submit*="sendOffer"]');
@@ -645,16 +664,35 @@
     if (!anchor) return;
     const request = (typeof requests !== 'undefined' ? requests : []).find(r => r.id === id) || null;
     form.dataset.unitRequestV122 = id;
-    anchor.insertAdjacentHTML('afterend', unitFormMarkup(request));
-    const box = form.querySelector('[data-unit-form-v122]');
-    anchor.before(box.querySelector('label')); // выбор единицы — прямо над суммой
+    const row = anchor.parentElement, limit = Number(request?.budget) || 0, round = v => (v >= 1000 ? Math.round(v / 100) * 100 : Math.round(v));
+    row.insertAdjacentHTML('afterend', unitFormMarkup(request));
+    const box = form.querySelector('[data-unit-form-v122]'),
+      fold = form.querySelector('.terms-fold-v87');
+    row.append(box.querySelector('label')); // единица — рядом с суммой
+    fold.append(box.querySelector('.unit-extras-v122'));
+    /* Новый аудит, п. 500: цена от бюджета в одно касание. */
+    if (limit)
+      row.insertAdjacentHTML('afterend', `<div class="quick-v91" role="group" aria-label="Быстрый выбор цены">${[[limit, 'В бюджет'], [round(limit * 0.95), '−5 %'], [round(limit * 0.9), '−10 %']]
+        .map(([v, text]) => `<button type="button" data-quick-v91="${v}">${text}</button>`).join('')}</div>`);
+    form.addEventListener('click', e => {
+      const v = e.target.closest('[data-quick-v91]')?.dataset.quickV91;
+      if (!v) return;
+      price.value = v;
+      price.dispatchEvent(new Event('input', { bubbles: true }));
+      price.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    /* Незаполненное поле под свёрнутыми условиями: раскрываем их, иначе подсказку браузера не видно. */
+    form.addEventListener('invalid', e => { for (let d = e.target.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; }, true);
     form.addEventListener('input', () => syncOfferForm(form));
     form.addEventListener('change', () => syncOfferForm(form));
     syncOfferForm(form);
+    /* Условия торгов и черновик приходят позже; заполненные условия из черновика показываем сразу. */
     for (const delay of [300, 1200])
       setTimeout(() => {
-        if (form.isConnected) syncOfferForm(form);
-      }, delay); // кнопки быстрых сумм и условия торгов появляются позже
+        if (!form.isConnected) return;
+        syncOfferForm(form);
+        fold.open ||= [...fold.querySelectorAll('select,input:not([type=checkbox],[type=radio]),textarea')].some(x => x.value) || !!fold.querySelector(':checked:not(option)');
+      }, delay);
   }
   /* ГИММИ 159 (AUDIT-023): подписчик offer:opened вместо обёртки openOffer. */
   gimmiCore.hooks.on('offer:opened', ({ id }) => mountOfferForm(id), { order: 140, module: 'price-unit-v122' });
