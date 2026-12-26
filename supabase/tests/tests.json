@@ -170,6 +170,8 @@
     "backup_restore_v164_test.mjs",
     "deal_rules_v164_test.mjs",
     "offer_edit_test.mjs",
+    "offer_hold_test.mjs",
+    "promise_test.mjs",
     "wish_text_v164_test.mjs",
     "wish_phrase_v164_test.mjs",
     "wish_close_delete_test.mjs",
