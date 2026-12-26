@@ -38,7 +38,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(() => { window.__shared = []; if (matchMedia('(pointer:coarse)').matches) navigator.share = async d => { if (window.__shareFail) throw new DOMException('закрыто', 'AbortError'); window.__shared.push(d.text); }; });
     await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll());
     await p.waitForFunction(() => typeof isAdmin !== 'undefined' && isAdmin && isOwner, null, { timeout: 15000 });
-    await p.waitForFunction(() => typeof showControlV156 === 'function', null, { timeout: 20000 });
+    // Панель модерации — файл по требованию: открываем её, как это делает кнопка «Модерация».
+    await p.evaluate(() => navigate('admin'));
+    await p.waitForFunction(() => typeof showControlV156 === 'function' && !!document.getElementById('adminInboxV158'), null, { timeout: 20000 });
     const go = async k => {
       await p.selectOption('#adminControlV156 [data-c156-pick]', k);
       await p.waitForFunction(x => document.querySelector('#adminControlV156 .c156')?.dataset.c156 === x && !document.querySelector('#adminControlV156 [data-c156-body] .loader'), k, { timeout: 20000 }).catch(() => {});

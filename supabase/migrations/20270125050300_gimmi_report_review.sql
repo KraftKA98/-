@@ -108,6 +108,9 @@ begin
   new.reported_user_id := owner_id;
   new.evidence := v_text;
   -- Новый аудит, п. 419: модератор видит материал таким, каким он был в момент жалобы, даже если автор потом его исправил.
+  -- Строки жалобы ещё нет (триггер — до вставки), поэтому ссылка на неё проверяется в конце транзакции. Удаление аккаунта
+  -- (hochu_deletion_private.purge) включает немедленную проверку всех ссылок до конца своей транзакции — возвращаем отложенную.
+  set constraints gimmi_moderation.report_material_report_id_fkey deferred;
   insert into gimmi_moderation.report_material (report_id, author_id, material)
   select new.id, owner_id, m.material from (
     select case new.target_type

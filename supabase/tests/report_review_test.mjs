@@ -99,6 +99,11 @@ console.log('4. Жалоба из переписки и удаление');
   check('жалобу удалили — снимок удалён вместе с ней', admin(`select count(*) from gimmi_moderation.report_material where report_id = ${q(onSeller)}`) === '0');
   check('снимок удаляется вместе с аккаунтом автора (правило удаления данных)', admin(`select confdeltype from pg_constraint where conrelid = 'gimmi_moderation.report_material'::regclass and confrelid = 'auth.users'::regclass`) === 'c'
     && admin('select count(*) from gimmi_core.deletion_gaps()') === '0');
+  // Удаление аккаунта до конца своей транзакции проверяет все ссылки сразу; жалоба в такой транзакции должна приниматься.
+  const W9 = wish(A, 'Ищу полку', 'Навесную');
+  calm();
+  const strict = run(D, `set constraints all immediate; insert into public.hochu_reports (reporter_id,target_type,target_id,reason) values (${q(D)},'request',${q(W9)},'spam') returning id`);
+  check('жалоба принимается и там, где ссылки проверяются сразу; снимок сделан', strict.ok && admin(`select count(*) from gimmi_moderation.report_material where report_id = ${q(id(strict))}`) === '1', strict);
   const self = report(A, 'request', W, 'spam');
   check('прежний отказ на месте: на себя пожаловаться нельзя, снимка нет', refused(self, /^Нельзя жаловаться на себя$/) && admin(`select count(*) from gimmi_moderation.report_material m join public.hochu_reports h on h.id = m.report_id where h.reporter_id = ${q(A)} and h.target_id = ${q(W)}`) === '0', self);
 }

@@ -90,7 +90,13 @@
 .c156-photos figcaption{font-size:13px;color:var(--muted,#6f6a5f);overflow-wrap:anywhere}
 .c156 ul{margin:0;padding-left:18px}
 .c156 details>summary{cursor:pointer;font-weight:750}
-.c164-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;min-width:0}
+`;
+  gimmiCore.style('c156css', css); // AUDIT-039: в слой legacy
+  /* Новый аудит, пп. 418, 408: заголовок-выбор раздела, шаги воронки, строки «Без предложений», таблицы строками на телефоне —
+     в слое экранов: здесь меняются место и размер, цвета — из токенов. */
+  gimmiCore.style(
+    'c164css',
+    `.c164-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;min-width:0}
 .c164-pick{font:inherit;font-size:22px;font-weight:750;color:inherit;background:none;border:0;padding:0;min-height:44px;min-width:0;max-width:100%;cursor:pointer}
 .c164-pick option{font-size:16px;font-weight:400;color:var(--g-text);background:var(--g-paper)}
 .c156-tabs{display:none}
@@ -117,8 +123,9 @@
 .c156 td:first-child{font-weight:750;text-align:left}
 .c156 td:first-child::before{content:none}
 }
-`;
-  gimmiCore.style('c156css', css); // AUDIT-039: в слой legacy
+`,
+    'screens'
+  );
 
   const SECTIONS = [
     ['funnel', 'Воронка'],

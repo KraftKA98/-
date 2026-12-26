@@ -23,10 +23,11 @@
 .rr-box-v164 h3{font-size:18px;overflow-wrap:anywhere}
 .rr-undo-v164{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:var(--g-radius-md);background:var(--g-warn-bg);color:var(--g-warn-ink);border:1px solid var(--g-warn-line);font-size:14px}
 .rr-undo-v164 .btn{min-height:40px;padding:6px 14px;flex:none}
-.rr-actions-v164{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--g-surface);border-top:1px solid var(--g-line)}
+.rr-actions-v164{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--milk-2);border-top:1px solid var(--g-line)}
 .rr-actions-v164 .btn{min-height:52px}
 .rr-more-v164{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.rr-more-v164 .mini-link{min-height:40px}`
+.rr-more-v164 .mini-link{min-height:40px}`,
+    'components'
   );
   let q = null;
 
@@ -77,7 +78,7 @@
     const a = d.author;
     if (!a) return html`<section class="rr-box-v164"><p class="small muted">Автор удалил аккаунт.</p></section>`;
     const list = a.measures || [];
-    return html`<section class="rr-box-v164" data-rr-author><p><b>${a.name}</b>${a.limited ? html` <span class="chip">аккаунт ограничен</span>` : ''}${a.staff ? html` <span class="chip">модератор</span>` : ''}</p>
+    return html`<section class="rr-box-v164" data-rr-author><p class="muted small">Автор</p><p><b>${a.name}</b>${a.limited ? html` <span class="chip">аккаунт ограничен</span>` : ''}${a.staff ? html` <span class="chip">модератор</span>` : ''}</p>
       <p class="small muted">${a.since ? 'На сайте с ' + when(a.since) + ' · ' : ''}подтверждённых жалоб: ${a.confirmed}</p>
       ${list.length
         ? html`<details><summary>Прошлые меры · ${list.length}</summary>${list.map(m => html`<p class="small">${when(m.at)} — ${NAMES[m.action] || m.action}${m.rule ? html`<br>${m.rule}` : ''}${m.reason ? html`<br>${m.reason}` : ''}</p>`)}</details>`

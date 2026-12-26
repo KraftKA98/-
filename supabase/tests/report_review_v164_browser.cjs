@@ -140,7 +140,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('мера записана в журнал с пунктом правил', one(`select count(*) from public.hochu_admin_audit_v16 where action='hide_request' and target_id=${q(w1.id)} and admin_id=${q(mod.id)}`) === '1');
 
     // Новая жалоба на того же автора: видны прошлые меры; общий список называет действие в подтверждении.
-    const more = report(who, 'request', wishes[1].id, 'spam', 'Опять реклама');
+    const more = report(seller, 'request', wishes[1].id, 'spam', 'Опять реклама');
     await p.evaluate(() => loadAdminPanel());
     await p.waitForSelector(`#adminReportsSection [data-action="report-review"][data-id="${more}"]`, { timeout: 15000 });
     await p.click(`#adminReportsSection [data-action="report-review"][data-id="${more}"]`);
@@ -169,7 +169,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
 
     // Снимки: компьютер и тёмная тема (проверок нет — экран тот же).
     if (process.env.SHOT) {
-      const again = report(who, 'request', wishes[2].id, 'fraud', 'Просит перевод до встречи');
+      const again = report(seller, 'request', wishes[2].id, 'fraud', 'Просит перевод до встречи');
       for (const [name, context] of [['1280-light', { viewport: { width: 1280, height: 900 }, colorScheme: 'light' }], ['1280-dark', { viewport: { width: 1280, height: 900 }, colorScheme: 'dark' }], ['390-dark', { ...phone, colorScheme: 'dark' }]]) {
         const s2 = await S.openBrowser(browser, { origin, startAs: mod, context }), p2 = await s2.open();
         await p2.waitForFunction(() => !!user); await p2.evaluate(() => refreshAll());
