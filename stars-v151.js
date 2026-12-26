@@ -39,6 +39,8 @@
       body: `<section class="sv151-guest"><div class="sv151-guest-sky" aria-hidden="true">${ICON}</div><h3>Покупатели объединяются, чтобы купить выгоднее</h3><p class="muted">Группа «Вместе дешевле» собирает людей с похожими желаниями. Продавцы видят только число участников и общий объём — и делают групповое предложение со ступенями цены.</p><p class="small muted">Войди, чтобы увидеть, подходит ли тебе эта группа. Присоединиться можно только со своим желанием.</p><button type="button" class="btn block" data-sv151-login="${safe(id)}">Войти</button></section>`
     });
   }
+  /* Новый аудит, п. 409: гость по точной ссылке видит, куда его зовут (stars-guest-v164.js, по требованию) */
+  const star = () => gimmiCore.lazy('stars-guest-v164.js', () => window.starsGuestV164);
   async function open(id) {
     if (!UUID.test(String(id || ''))) return typeof toast === 'function' && toast('Ссылка на группу повреждена');
     if (!signedIn()) {
@@ -47,7 +49,8 @@
       } catch {
         /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */
       }
-      return guest(id);
+      guest(id);
+      return void star().then(m => m.preview(id)).catch(e => gimmiCore.report('star-preview', 'stars-v151', e));
     }
     try {
       (await screens()).openStar(id);
@@ -288,7 +291,7 @@
   function fromHash() {
     const id = hashId();
     if (!id) return;
-    if (!ready() || (!signedIn() && hashTries < 12)) {
+    if (!ready() || (!signedIn() && hashTries < 12 && !requestsReadyV138)) {
       hashTries += 1;
       return void setTimeout(fromHash, 400);
     }
@@ -307,14 +310,18 @@
       if (now && !was) {
         reset();
         schedule(600);
-        let id = null;
+        let id = null,
+          wish = null;
         try {
           id = sessionStorage.getItem('gimmi-star-v151');
           sessionStorage.removeItem('gimmi-star-v151');
+          wish = localStorage.getItem('gimmi-star-wish-v164');
         } catch {
           /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */
         }
-        if (id && UUID.test(id)) setTimeout(() => void open(id), 900);
+        setTimeout(async () => {
+          if (!(wish && (await (await star()).finish(wish))) && id && UUID.test(id)) void open(id);
+        }, 900);
       }
       if (!now && was) reset();
       was = now;

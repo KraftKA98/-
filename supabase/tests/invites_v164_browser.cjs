@@ -48,7 +48,7 @@ const open = async (browser, who, path = '', context = {}) => {
     const sent = (await p.evaluate(() => window.shared))[0] || {}, url = new URL(sent.url || ORIGIN);
     check('в сообщении — название желания, в адресе — только желание и код', /Проектор для дачи/.test(sent.text) && [...url.searchParams.keys()].join() === 'wish,invite' && /^[a-z0-9]{12}$/.test(url.searchParams.get('invite')), sent);
 
-    const g = await open(browser, null, url.search), gp = g.page;
+    const g = await open(browser, null, url.pathname.slice(1) + url.search), gp = g.page;
     const HINT = M + ' [data-invited-v164]';
     await gp.waitForSelector(HINT, { timeout: 20000 }).catch(() => {});
     check('гость по ссылке видит желание и «Предложить цену»', /Тебя позвали ответить/.test(await text(gp, HINT)) && /Проектор для дачи/.test(await text(gp, M)), await text(gp, M));

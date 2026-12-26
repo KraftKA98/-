@@ -535,9 +535,6 @@ html[data-theme-v78="dark"] .qr154 svg,html[data-theme-v78="dark"] .mfa-qr-v144{
 #activity #draftViewToggleV59{margin-bottom:8px}
 #activity #draftViewToggleV59>button{min-height:38px;font-size:14px}
 
-/* ---------- «Вместе»: одна кнопка создания на пустой странице ---------- */
-#crowdList>.empty[data-guided-v57]>button{display:none}
-
 /* ---------- Подсказка продавцу на пустой странице ---------- */
 #matchingInfo b{display:block;font-size:18px;letter-spacing:-.02em;color:var(--graphite)}
 

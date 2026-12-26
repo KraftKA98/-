@@ -1,11 +1,11 @@
 // Short-lived state is scoped to one account. Only simultaneous profile reads are shared.
-let requestsReadyV138=false, crowdFinishedV138=false, attentionCacheV138=null;
+let requestsReadyV138=false, attentionCacheV138=null;
 const profileLoadsV138=new Map();
 function resetDataV138() {
   requestsReadyV138=false;ownPage153=null;
   profileLoadsV138.clear();
   attentionCacheV138=null;
-  crowdFinishedV138=false;
+  crowdStateV164='open';crowdListAtV164=0;crowdListErrorV164='';
   resetPagesV138();
   catalogWindowsV62.clear();
   if(typeof priorities149!=='undefined'){priorities149.clear();queue149=null;window149=null;activityReadsV149.clear()}
@@ -32,20 +32,6 @@ function resetCatalogExtrasV138(){
   catalogWindowsV62.clear();
   if(typeof priorities149!=='undefined'){priorities149.clear();queue149=null;window149=null;activityReadsV149.clear()}
 }
-function renderCrowdGroupsV138() {
-  const host=$('crowdList');
-  if (!host) return;
-  const open=[],closed=[],now=Date.now();
-  for(const c of crowdV200) (c.status==='open' && Date.parse(c.ends_at)>now ? open : closed).push(c);
-  const rows=crowdFinishedV138?closed:open;
-  const tab=(archive,label,count)=>`<button type="button" class="btn ghost" aria-pressed="${crowdFinishedV138===archive}" data-action="crowd-archive" data-archive="${archive}">${label} <span>${count}</span></button>`;
-  const tabs=`<div class="crowd-tabs-v138" role="group" aria-label="Статус совместной покупки">${tab(false,'Набор открыт',open.length)}${tab(true,'Завершённые',closed.length)}</div>`;
-  host.innerHTML=tabs+(rows.length ? rows.map(crowdCardV43).join('') :
-    crowdFinishedV138?'<div class="empty">Завершённых групп пока нет.</div>':
-      '<div class="empty">Сейчас нет открытых групп. Создай свою, чтобы пригласить участников.</div>');
-  queueCrowdPhotosV43(host);
-}
-
 // Pwned Passwords range protocol. Only the five-character prefix leaves the browser.
 // Never apply this to login, OTP, reauthentication or account deletion.
 async function passwordWarningV138(password) {
@@ -186,4 +172,3 @@ function openSellerStatistics(){return sellerToolV138('stats')}
 function openReplyTemplates(target){return sellerToolV138('templates',target)}
 function openPrivateFloor(id){return sellerToolV138('floor',id)}
 /* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */
-gimmiCore.actions.on('crowd-archive', el => { crowdFinishedV138 = el.dataset.archive === 'true'; renderCrowdV200(); });

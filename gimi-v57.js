@@ -120,7 +120,7 @@ function saveContextV57() {
   if (typeof mode === 'undefined') return;
   try {
     const positions = {};
-    for (const page of ['home', 'catalog', 'activity', 'crowd']) {
+    for (const page of ['home', 'catalog', 'activity']) {
       const state = pageMemoryV36.get(accountStampV29() + ':' + page);
       if (state) positions[page] = state;
     }
@@ -174,7 +174,7 @@ function restoreContextV57() {
   if (c.details && typeof c.details === 'object') catalogFilterV2321.details = c.details;
   if ($('search') && typeof c.query === 'string') $('search').value = c.query.slice(0, 200);
   if (Number.isInteger(s.limit) && s.limit >= 20 && s.limit <= 1000) homeFeedLimitV29 = s.limit;
-  for (const page of ['home', 'catalog', 'activity', 'crowd'])
+  for (const page of ['home', 'catalog', 'activity'])
     if (s.positions?.[page] && Number.isFinite(s.positions[page].y))
       pageMemoryV36.set(accountStampV29() + ':' + page, s.positions[page]);
   for (const source of ['home', 'catalog'])
@@ -371,12 +371,11 @@ const connectionBarV57 = (() => {
 })();
 function enhanceEmptyV57() {
   for (const empty of document.querySelectorAll(
-    '#homeRequests>.empty,#catalogRequests>.empty,#activityContent>.empty,#crowdList>.empty'
+    '#homeRequests>.empty,#catalogRequests>.empty,#activityContent>.empty'
   )) {
     if (
       empty.dataset.guidedV57 ||
       empty.dataset.feedStateV116 ||
-      empty.closest('#crowdList') ||
       empty.classList.contains('page-more-v138')
     )
       continue;
@@ -402,7 +401,6 @@ function enhanceEmptyV57() {
       button.textContent = 'Сбросить поиск';
       button.onclick = () => (where === 'home' ? resetHomeFiltersV231() : clearCatalogSearchV57());
     } else if (
-      where !== 'crowd' &&
       typeof activityMode !== 'undefined' &&
       activityMode === 'requests' &&
       typeof wantV64 === 'function'
@@ -411,8 +409,8 @@ function enhanceEmptyV57() {
       button.textContent = 'Создать желание';
       button.onclick = () => wantV64();
     } else {
-      button.textContent = where === 'crowd' ? 'Создать группу' : 'Открыть каталог';
-      button.onclick = () => (where === 'crowd' ? newCrowdV200() : navigate('catalog'));
+      button.textContent = 'Открыть каталог';
+      button.onclick = () => navigate('catalog');
     }
     empty.append(hint, button);
   }

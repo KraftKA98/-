@@ -122,7 +122,7 @@ console.log('4. Уведомление помнит, о чём оно (п. 475)'
          select gimi_meet_private.say(${q(B)}, 'Освободилось место', '«Настолки в субботу»: освободилось место.', ${q(meet)})`);
   const m1 = told(B, 'Встреча отменена')[0], m2 = told(B, 'Освободилось место')[0];
   check('встреча: вид meet и номер встречи; «Освободилось место» — вид seat', m1?.kind === 'meet' && m1.ref === meet && m2?.kind === 'seat' && m2.ref === meet, [m1, m2]);
-  const bare = admin(`select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') from pg_proc p where p.prosrc ~ 'gimi_meet_private\\.say\\(' and p.prosrc ~ 'gimi_meet_private\\.say\\([^;]*''\\);'`);
+  const bare = admin(`select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') from pg_proc p where p.prosrc ~ 'gimi_meet_private\\.say\\(' and regexp_replace(p.prosrc, ', ''(quiet|again|seat|moved)''', '', 'g') ~ 'gimi_meet_private\\.say\\([^;]*''\\);'`);
   check('все вызовы помощника встреч передают номер встречи', bare === '', bare);
 
   // совместная покупка и команда: записи соседних модулей получают вид и номер объекта, сами записи не дублируются

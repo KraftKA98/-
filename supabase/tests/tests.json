@@ -167,6 +167,7 @@
     "client_rpc_v164_test.mjs",
     "multi_reply_v125_test.mjs",
     "same_v108_test.mjs",
+    "meet_rules_test.mjs",
     "meet_v102_test.mjs",
     "numbers_v115_test.mjs",
     "backup_restore_v164_test.mjs",
@@ -344,7 +345,8 @@
     "check_message_v164_browser.cjs",
     "tips_v164_browser.cjs",
     "standing_v164_browser.cjs",
-    "repute_v164_browser.cjs"
+    "repute_v164_browser.cjs",
+    "groups_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

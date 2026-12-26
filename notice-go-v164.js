@@ -12,6 +12,8 @@
   const KINDS = {
     meet: ['Открыть встречу', meet, 1],
     seat: ['Занять место', meet, 1],
+    /* п. 479: бесплатную встречу перенесли — ответ одним нажатием */
+    moved: ['Открыть встречу', meet, 1, ['Иду', 'Не смогу'], (n, yes) => [yes ? 'stay' : 'decline', { id: n.ref }], 'gimi_meet_v101'],
     crowd: ['Открыть группу', n => (n.ref ? openCrowdV43(n.ref) : navigate('crowd'))],
     pro: ['Открыть тарифы', () => openProPlansV19()],
     repeat: ['Повторить покупку', () => openRecurringPurchases()],
@@ -39,7 +41,7 @@
     reported: ['Посмотреть жалобу', n => complaint(n.ref)]
   };
   /* Виды, которым нужен номер объекта: без него вести некуда. */
-  const NEEDS = { meet: 'ref', seat: 'ref', lead: 'ref', task: 'ref', post: 'ref', reported: 'ref', comment: 'request_id' };
+  const NEEDS = { meet: 'ref', seat: 'ref', moved: 'ref', lead: 'ref', task: 'ref', post: 'ref', reported: 'ref', comment: 'request_id' };
   const gone = new Set();
   const find = id => notifications.find(x => x.id === id);
 
@@ -106,9 +108,9 @@
     if (!n || !user) return;
     for (const b of el.parentElement.querySelectorAll('[data-action="notice-answer"]')) b.disabled = true;
     try {
-      const { error } = await db.rpc('hochu_social_v27', (([p_action, p_data]) => ({ p_action, p_data }))(KINDS[n.kind][4](n, yes)));
+      const { error } = await db.rpc(KINDS[n.kind][5] || 'hochu_social_v27', (([p_action, p_data]) => ({ p_action, p_data }))(KINDS[n.kind][4](n, yes)));
       if (error) throw error;
-      toast(n.kind === 'invite' ? (yes ? 'Ты в команде магазина' : 'Приглашение отклонено') : yes ? 'Магазин увидит твой контакт' : 'Магазин не увидит твои контакты');
+      toast(n.kind === 'moved' ? (yes ? 'Ты идёшь — место за тобой' : 'Место освобождено') : n.kind === 'invite' ? (yes ? 'Ты в команде магазина' : 'Приглашение отклонено') : yes ? 'Магазин увидит твой контакт' : 'Магазин не увидит твои контакты');
       await read(n);
     } catch (e) {
       gimmiCore.report('notice-answer', 'notice-go-v164', e);

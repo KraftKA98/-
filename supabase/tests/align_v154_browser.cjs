@@ -101,17 +101,17 @@ async function scenario(browser, kind, tag, viewport, ids) {
   if (SHOTS) await page.locator('#modal').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-settings.png`) });
   await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
 
-  /* 5. Совместные покупки: «Обновить» — значок и текст в одну строку; полоса разделов одной высоты */
-  await page.evaluate(() => navigate('crowd')); await S.settle(page, 1500);
+  /* 5. «Обновить» — значок и текст в одну строку; строка вкладки одной высоты. Отдельной страницы «Совместные покупки»
+     больше нет (новый аудит, п. 416): кнопку смотрим в «Избранных продавцах», строку — во вкладке каталога. */
+  await page.evaluate(() => navigate('saved-sellers')); await S.settle(page, 1500);
   const ref = await page.evaluate(() => {
-    const b = [...document.querySelectorAll('#crowd .row.between > .btn')].find(x => /Обновить/.test(x.textContent) && x.getClientRects().length);
+    const b = [...document.querySelectorAll('#saved-sellers .row.between > .btn')].find(x => /Обновить/.test(x.textContent) && x.getClientRects().length);
     if (!b) return null;
     const i = b.querySelector('.action-icon')?.getBoundingClientRect(), r = b.getBoundingClientRect();
     const n = [...b.childNodes].find(x => x.nodeType === 3 && x.data.trim()), rg = document.createRange(); rg.selectNodeContents(n); const t = rg.getBoundingClientRect();
-    const bar = [...document.querySelectorAll('#crowd .extra-sections-v40 > *')].filter(x => x.getClientRects().length).map(x => { const k = x.getBoundingClientRect(); return { t: x.innerText.trim(), top: Math.round(k.top), h: Math.round(k.height) }; });
-    return { h: Math.round(r.height), iconMid: i ? Math.round(i.top + i.height / 2) : null, textMid: Math.round(t.top + t.height / 2), iconRight: i ? Math.round(i.right) : null, textLeft: Math.round(t.left), bar, icons: [...b.querySelectorAll('svg')].filter(x => x.getClientRects().length).length, label: b.textContent.trim() };
+    return { h: Math.round(r.height), iconMid: i ? Math.round(i.top + i.height / 2) : null, textMid: Math.round(t.top + t.height / 2), iconRight: i ? Math.round(i.right) : null, textLeft: Math.round(t.left), icons: [...b.querySelectorAll('svg')].filter(x => x.getClientRects().length).length, label: b.textContent.trim() };
   });
-  check(`${T}: «Совместные покупки» — у «Обновить» значок слева от текста на одной линии, кнопка не выше 48 px`, !!ref && ref.iconMid !== null && Math.abs(ref.iconMid - ref.textMid) <= 3 && ref.iconRight <= ref.textLeft && ref.h <= 48, ref);
+  check(`${T}: «Избранные продавцы» — у «Обновить» значок слева от текста на одной линии, кнопка не выше 48 px`, !!ref && ref.iconMid !== null && Math.abs(ref.iconMid - ref.textMid) <= 3 && ref.iconRight <= ref.textLeft && ref.h <= 48, ref);
   // Новый аудит, п. 424: у «Обновить» одна стрелка (раньше рядом стояли значок кнопки и значок вместо символа «↻»),
   // а значок в заголовке окна не касается слова: отступ задаёт сам значок, около 0,4 размера текста.
   check(`${T}: у «Обновить» один значок, символа «↻» в подписи нет`, !!ref && ref.icons === 1 && ref.label === 'Обновить' && ref.textLeft - ref.iconRight >= 5 && ref.textLeft - ref.iconRight <= 9, ref);
@@ -125,12 +125,14 @@ async function scenario(browser, kind, tag, viewport, ids) {
   });
   check(`${T}: заголовок окна «Уведомления» — между значком и словом около 0,4 размера текста`, !!head && head.gap >= 5 && head.gap <= head.size * 0.4 + 1.5, head);
   await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
-  const barRows = ref ? rowsOf(ref.bar) : [];
-  check(`${T}: полоса разделов — элементы в одном ряду одной высоты`, !!ref && ref.bar.length >= 2 && barRows.every(r => Math.max(...r.map(x => x.h)) - Math.min(...r.map(x => x.h)) <= 1), ref?.bar);
+  await page.evaluate(() => navigate('crowd')); await S.settle(page, 1500);
+  const strip = await page.evaluate(() => [...document.querySelectorAll('#catalog .cstate-v164 .chip-v76')].filter(x => x.getClientRects().length).map(x => { const k = x.getBoundingClientRect(); return { t: x.innerText.trim(), top: Math.round(k.top), h: Math.round(k.height) }; }));
+  const barRows = rowsOf(strip);
+  check(`${T}: совместные покупки: «Набирают · Завершённые · Мои» и колокольчик — в одном ряду одной высоты`, strip.length === 4 && barRows.length === 1 && barRows.every(r => Math.max(...r.map(x => x.h)) - Math.min(...r.map(x => x.h)) <= 1), strip);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-crowd.png`) });
 
   /* 6. Каталог: названия желаний без автоматических дефисов посреди слова */
-  await page.evaluate(() => navigate('catalog'));
+  await page.evaluate(() => { navigate('catalog'); setCatalogKindV60('wishes'); });
   await page.waitForFunction(() => !!document.querySelector('.wcard-v152 h3'), null, { timeout: 15000 }).catch(() => {});
   const hy = await page.evaluate(() => [...document.querySelectorAll('.wcard-v152 h3')].map(h => { const cs = getComputedStyle(h); return cs.hyphens || cs.webkitHyphens; }));
   check(`${T}: каталог — названия желаний переносятся по словам, без дефисов`, hy.length > 0 && hy.every(x => x === 'manual'), hy);

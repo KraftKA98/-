@@ -73,11 +73,10 @@ const clean = st => !st.errors.length && !st.pageErrors.length;
     await shot(buyer.page, 'crowd-notice-phone');
     await buyer.page.evaluate(() => [...document.querySelectorAll('.overlay.show .notif')].find(x => /Подтверди совместную/.test(x.querySelector('b').textContent)).querySelector('[data-action="crowd-notice"]').click());
     check('кнопка открыла группу; в панели — продавец и счёт «Подтвердили 0, нужно не меньше 2, не ответили 4»',
-      await until(buyer.page, () => /Подтвердили 0, нужно не меньше 2, не ответили 4/.test(document.querySelector('.overlay.show #crowdDealPanelV213 [data-crowd-count]')?.textContent || '') && /Продавец: Склад «Тёплый дом» · оценок пока нет/.test(document.querySelector('.overlay.show [data-crowd-seller]').textContent), null, 20000), await text(buyer.page, PANEL));
-    await buyer.page.evaluate(() => document.querySelector('.overlay.show #crowdDealPanelV213').scrollIntoView({ block: 'start' }));
+      await until(buyer.page, () => /Подтвердили 0, нужно не меньше 2, не ответили 4/.test(document.querySelector('.overlay.show .crowd-step-v164 [data-crowd-count]')?.textContent || '') && /Продавец: Склад «Тёплый дом» · оценок пока нет/.test(document.querySelector('.overlay.show [data-crowd-seller]').textContent), null, 20000), await text(buyer.page, PANEL));
     await shot(buyer.page, 'crowd-confirming-phone');
-    await buyer.page.click(`${PANEL} [data-crowd-respond]`);
-    check('участник подтвердил: «Твой ответ: Подтверждено», счёт 1 из 2', await until(buyer.page, () => /Твой ответ: Подтверждено/.test(document.querySelector('.overlay.show #crowdDealPanelV213').textContent) && /Подтвердили 1, нужно не меньше 2, не ответили 3/.test(document.querySelector('.overlay.show #crowdDealPanelV213 [data-crowd-count]').textContent), null, 20000), await text(buyer.page, PANEL));
+    await buyer.page.click('.overlay.show .crowd-foot-v164 [data-main-action-v51]');
+    check('участник подтвердил: «Твой ответ: Подтверждено», счёт 1 из 2', await until(buyer.page, () => /Твой ответ: Подтверждено/.test(document.querySelector('.overlay.show .crowd-step-v164')?.textContent || '') && /Подтвердили 1, нужно не меньше 2, не ответили 3/.test(document.querySelector('.overlay.show .crowd-step-v164 [data-crowd-count]').textContent), null, 20000), await text(buyer.page, '.overlay.show .crowd-step-v164'));
 
     /* ── 459 и 472. Итог: второй согласен, третий отказался, четвёртый молчит → состоялась ── */
     as(C, `select public.hochu_crowd_respond_deal_v211(${q(deal)}::uuid, 'confirmed')`);

@@ -14,7 +14,7 @@
     .store-goods-v164 b{overflow-wrap:anywhere}
     .store-goods-v164 span{white-space:nowrap}
     .store-link-v164{display:grid;gap:8px;margin:12px 0}`, 'screens');
-  const linkOf = slug => { const u = new URL('./', location.href); u.search = '?store=' + encodeURIComponent(slug); return u.href; };
+  const linkOf = slug => { const u = new URL('./open/store/', location.href); u.search = '?store=' + encodeURIComponent(slug); return u.href; };
   const linkBox = slug => html`<div class="store-link-v164"><label class="fieldset"><span class="fieldlabel">Ссылка на витрину</span><input class="field" readonly value="${linkOf(slug)}"></label><div class="workspace-actions"><button type="button" class="btn" data-action="store-copy">Скопировать ссылку</button>${navigator.share ? html`<button type="button" class="btn ghost" data-action="store-share">Поделиться</button>` : ''}</div></div>`;
 
   let shown = null, waiting = '', held = false;

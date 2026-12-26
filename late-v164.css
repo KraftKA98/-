@@ -982,6 +982,12 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .cview-v163 button:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
 .cview-v163 .ic-v152{width:20px;height:20px}
 .cjoint-v163{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}
+/* п. 416: какие группы показать и колокольчик — одной строкой */
+.cstate-v164{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:7px;margin:0 0 10px}
+.cstate-v164>div{display:flex;gap:7px;min-width:0}
+.cstate-v164>.chip-v76{padding-inline:11px}
+.cstate-v164>.chip-v76 .ui-icon{margin:0}
+@media(max-width:360px){.cstate-v164,.cstate-v164>div{gap:4px}.cstate-v164 .chip-v76{padding-inline:9px}}
 @media (prefers-reduced-motion:reduce){.cview-v163 button{transition:none}}
 
 /* ===== update-v152 ===== */
@@ -1259,6 +1265,5 @@ details.frow-v164[open]{padding-bottom:12px}
 #catalog .feed-new-v164{top:calc(var(--header-h-v77,58px) + 72px)}
 /* Новый аудит, пп. 459, 472: панель подтверждения совместной покупки (crowd-deal-v164.js) */
 .crowd-head-v164{flex-wrap:wrap}
-.crowd-answer-v164{display:grid;gap:8px}
 .crowd-people-v164{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
 .crowd-people-v164 li{display:flex;justify-content:space-between;align-items:center;gap:12px}
