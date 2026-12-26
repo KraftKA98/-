@@ -248,19 +248,15 @@ async function loadChatHistoryV37(kind, id, { older = false, silent = false } = 
   }
 }
 async function markChatReadV37(s) {
-  if (
-    !validChatV37(s) ||
-    s.kind !== 'direct' ||
-    s.searchOpen ||
-    s.gap ||
-    !s.followBottom ||
-    document.visibilityState !== 'visible' ||
-    s.readBusy ||
-    !s.rows.some(m => m.sender_id !== user.id && !m.read_at)
-  )
-    return;
+  if (!validChatV37(s) || s.searchOpen || s.gap || !s.followBottom || document.visibilityState !== 'visible' || s.readBusy) return;
   const last = s.rows[s.rows.length - 1]?.id;
   if (!last || s.markedThrough === last) return;
+  /* Новый аудит, п. 454: переписку по предложению дочитали до последнего сообщения — отметку ставит подписчик chat:seen. */
+  if (s.kind !== 'direct') {
+    s.markedThrough = last;
+    return void (s.kind === 'offer' && gimmiCore.hooks.run('chat:seen', { id: s.id }));
+  }
+  if (!s.rows.some(m => m.sender_id !== user.id && !m.read_at)) return;
   s.readBusy = true;
   try {
     const { error } = await db.rpc('hochu_direct_mark_read_v237', { p_chat: s.id });

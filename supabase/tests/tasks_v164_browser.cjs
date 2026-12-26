@@ -29,7 +29,7 @@ const SHOTS = process.argv[2] || '';
   const ready = p => p.waitForFunction(() => !!window.gimmiTasks && typeof user !== 'undefined' && !!user, null, { timeout: 20000 });
   const settle = p => S.settle(p, 12000, 900);
   const nav = p => p.evaluate(() => { const el = document.getElementById('tasksNavV164'); return el.hidden ? '' : el.textContent.trim(); });
-  const block = p => p.evaluate(() => { const h = document.getElementById('attentionV53'); return { shown: !!h && !h.hidden, count: h?.querySelector('.attention-count-v97')?.textContent.trim() || '', rows: [...(h?.querySelectorAll('article') || [])].map(a => a.querySelector('strong').innerText.trim() + ' | ' + a.querySelector('.muted').innerText.trim()), links: h?.querySelector('.attention-links-v53')?.innerText || '' }; });
+  const block = p => p.evaluate(() => { const h = document.getElementById('attentionV53'); return { shown: !!h && !h.hidden, count: h?.querySelector('.attention-count-v97')?.textContent.trim() || '', rows: [...(h?.querySelectorAll('article') || [])].map(a => a.querySelector('strong').innerText.trim() + ' | ' + (a.querySelector('.muted')?.innerText.trim() || '')), links: h?.querySelector('.attention-links-v53')?.innerText || '' }; });
   const bell = p => p.evaluate(async () => { await openNotificationsV36(); const h = document.getElementById('noticePanelV36'); return { line: document.getElementById('noticeTasksV164')?.innerText.trim() || '', tabs: h.querySelectorAll('[aria-label="Тип уведомлений"]').length, events: h.querySelectorAll('#notificationsList article.notif').length, text: h.textContent }; });
   const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   try {
@@ -42,7 +42,7 @@ const SHOTS = process.argv[2] || '';
     check('покупатель: в «Моих делах» то же число и столько же строк', b.shown && b.count === home && b.rows.length === 3, b);
     check('два предложения по одному желанию — одна строка с названием желания', b.rows.filter(x => /Новые предложения · 2 \| Велосипед городской/.test(x)).length === 1, b.rows);
     check('два сообщения одной переписки — одна строка', b.rows.filter(x => /^Новое сообщение/.test(x)).length === 1, b.rows);
-    check('напоминание о сделке не повторяет её действие', b.rows.filter(x => /Подтвердить условия/.test(x)).length === 1 && !b.rows.some(x => /Сделка ждёт/.test(x)), b.rows);
+    check('напоминание о сделке не повторяет её действие', b.rows.filter(x => /Условия сделки: всё верно\? \| Лыжи беговые/.test(x)).length === 1 && !b.rows.some(x => /Сделка ждёт/.test(x)), b.rows);
     check('предложение по желанию с выбранным продавцом — не дело и отмечено прочитанным', S.admin(`select count(*) from public.notifications where recipient_id=${q(buyer.id)} and body like 'Устаревшее%' and read_at is not null`).trim() === '1', b.rows);
     let g = await bell(p); await settle(p); await shot(p, 'buyer-bell');
     check('уведомления: то же число дел и ссылка на «Мои дела»', g.line === 'Нужно сделать: 3 →', g.line);
@@ -65,15 +65,14 @@ const SHOTS = process.argv[2] || '';
     check('больше пяти дел: пять строк и «Показать ещё»', b.count === '8' && b.rows.length === 5 && /Показать ещё 3/.test(b.links), b);
     await p.locator('#attentionV53 [data-action="tasks-more"]').click(); await settle(p); b = await block(p);
     check('«Показать ещё» раскрывает все дела на месте', b.rows.length === 8 && /Свернуть/.test(b.links) && await p.evaluate(() => mode === 'activity' && !document.getElementById('overlay').classList.contains('show')), b);
-    /* Новый аудит, п. 424: строка дела — два столбца, значок и текст. У каждой строки есть значок, до слова 6–8 px,
-       вторая строка подписи и строка под ней начинаются под первой буквой, а не под значком. */
+    /* Новый аудит, п. 469: строка дела — картинка, вопрос и название вещи, справа ответ. Картинки стоят в один столбец,
+       тексты начинаются на одной линии, ответ не выходит за край и нажимается пальцем (не ниже 44 px). */
     const cols = await p.evaluate(() => [...document.querySelectorAll('#attentionV53 article')].map(a => {
-      const s = a.querySelector('strong'), i = s.querySelector(':scope > .ui-icon'), t = [...s.childNodes].find(x => x.nodeType === 3 && x.data.trim()), r = document.createRange(), m = document.createRange();
-      r.selectNodeContents(t); m.selectNodeContents(a.querySelector('.muted'));
-      return { text: t.data.slice(0, 24), icon: !!i, gap: i ? Math.round((r.getClientRects()[0].left - i.getBoundingClientRect().right) * 10) / 10 : null, label: [...r.getClientRects()].map(x => Math.round(x.left)), under: [...m.getClientRects()].map(x => Math.round(x.left)) };
+      const pic = a.querySelector('.task-pic-v164').getBoundingClientRect(), text = a.querySelector('.task-text-v164').getBoundingClientRect(), act = a.querySelector('.task-act-v164 button')?.getBoundingClientRect(), box = a.getBoundingClientRect();
+      return { pic: [Math.round(pic.left), Math.round(pic.width), Math.round(pic.height)], text: Math.round(text.left), act: act ? [Math.round(act.right), Math.round(act.height)] : null, right: Math.round(box.right), art: !!a.querySelector('.task-pic-v164 :is(svg, img)') };
     }));
-    check('строки дел: у каждой значок в своём столбце, до слова 6–8 px', cols.length === 8 && cols.every(c => c.icon && c.gap >= 6 && c.gap <= 8), cols);
-    check('строки дел: длинная подпись и строка под ней начинаются под первой буквой', cols.some(c => c.label.length > 1) && cols.every(c => new Set([...c.label, ...c.under]).size === 1) && new Set(cols.map(c => c.label[0])).size === 1, cols);
+    check('строки дел: у каждой картинка 44×44 в своём столбце, тексты на одной линии', cols.length === 8 && cols.every(c => c.art && c.pic[1] === 44 && c.pic[2] === 44) && new Set(cols.map(c => c.pic[0])).size === 1 && new Set(cols.map(c => c.text)).size === 1, cols);
+    check('строки дел: ответ справа, внутри строки и не ниже 44 px', cols.every(c => c.act && c.act[0] <= c.right + 1 && c.act[1] >= 44), cols);
     await shot(p, 'buyer-tasks-open');
     check('страница без ошибок и горизонтальной прокрутки', !st.pageErrors.length && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), st.pageErrors);
     await st.ctx.close();
@@ -81,7 +80,7 @@ const SHOTS = process.argv[2] || '';
     /* ---------- продавец, компьютер ---------- */
     st = await S.openBrowser(browser, { origin, startAs: seller, desktop: true }); p = await st.open(); await ready(p); await settle(p);
     await p.evaluate(() => navigate('activity')); await settle(p); await shot(p, 'seller-activity'); b = await block(p); g = await bell(p);
-    check('продавец: одно дело — одно число везде', b.count === '1' && await nav(p) === '1' && /^Нужно сделать: 1 /.test(g.line) && /Подтвердить условия/.test(b.rows[0] || ''), { b, line: g.line, nav: await nav(p) });
+    check('продавец: одно дело — одно число везде', b.count === '1' && await nav(p) === '1' && /^Нужно сделать: 1 /.test(g.line) && /Условия сделки: всё верно/.test(b.rows[0] || ''), { b, line: g.line, nav: await nav(p) });
     await p.evaluate(() => closeModal());
     /* сбой сервера */
     const cors = { 'access-control-allow-origin': '*' }, bad = { code: '57014', message: 'canceling statement due to statement timeout', details: null, hint: null };

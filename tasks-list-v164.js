@@ -1,0 +1,200 @@
+/* ГИММИ 164 (новый аудит, пп. 469, 476, 503, 406): список «Нужно сделать» на экране «Мои дела».
+   Какие дела есть и сколько их — считает tasks-v164.js (код кабинета, нужен сразу после входа). Здесь — только вид списка,
+   поэтому файл загружается при первом входе на «Мои дела»:
+   • п. 469 — строка дела: фото вещи (нет фото — рисунок раздела), короткий вопрос, название вещи, справа ответ.
+     Простой ответ («Подходит» на дату) выполняется на месте, пять секунд его можно вернуть; «Да» о получении открывает
+     подтверждение; нажатие на строку открывает прежний экран. Необратимое одним нажатием из списка не выполняется;
+   • п. 476 — «Продавец просит 41 000 ₽ вместо 38 000 ₽ — согласиться?» и «Покупатель открыл спор — ответь»;
+   • п. 503 — задача сотрудника магазина: что сделать, какой товар, какой магазин;
+   • п. 406 — раздел открыт из профиля или по ссылке: дела свёрнуты в строку «24 дела ждут тебя». */
+(() => {
+  'use strict';
+  const SHOWN = 5, WAIT = 5000, { esc, plural } = gimmiCore;
+  let view = null, unfolded = false, pending = null;
+
+  gimmiCore.style('tasks-list-v164', `
+.attention-v53 .task-v164{display:flex;align-items:center;gap:var(--g-space-2);padding:var(--g-space-2) 0;border-top:1px solid var(--g-line)}
+.attention-v53 .task-v164:first-of-type{margin-top:var(--g-space-2)}
+.task-main-v164{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:var(--g-space-3);min-height:48px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.task-pic-v164{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:var(--g-radius-sm);background:var(--g-surface);color:var(--g-green);overflow:hidden}
+.task-pic-v164>svg,.task-pic-v164>.ui-icon{width:26px;height:26px;margin:0}
+.task-pic-v164>.ui-icon svg{width:100%;height:100%}
+.task-pic-v164>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.task-text-v164{min-width:0;display:grid;gap:2px}
+.task-text-v164>strong{font-size:var(--fs-14);font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.task-text-v164>.muted{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.task-act-v164{flex:none;display:flex;align-items:center;gap:var(--g-space-1);max-width:46%}
+.task-act-v164 .btn{min-height:44px;padding:var(--g-space-2) var(--g-space-3);font-size:var(--fs-14);white-space:normal}
+.task-fold-v164{display:flex;align-items:center;justify-content:space-between;gap:var(--g-space-3);width:100%;min-height:48px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.attention-v53:has(>.task-fold-v164){padding-block:var(--g-space-1)}`, 'screens');
+
+  /* ---------- Что написать в строке ---------- */
+  const rub = v => money(Number(v));
+  const day = at => {
+    const d = new Date(at), now = new Date(), near = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const date = d.toDateString() === now.toDateString() ? 'сегодня' : d.toDateString() === near.toDateString() ? 'завтра'
+      : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    return date + ', ' + time;
+  };
+  const STAFF = { ready: 'Подготовить заказ', started: 'Начать работу', shipped: 'Выдать заказ', work_done: 'Отметить, что работа выполнена' };
+  /* вид дела → [вопрос, ответ] */
+  const ACTION = {
+    chat: () => ['Новое сообщение в личном чате', 'Ответить'],
+    date: x => ['Дата: ' + day(x.at), 'Подходит'],
+    agree: () => ['Условия сделки: всё верно?', 'Проверить'],
+    handover: () => ['Заказ передан или работа начата?', 'Отметить'],
+    work_done: () => ['Работа выполнена?', 'Отметить'],
+    receive: () => ['Заказ получен?', 'Да'],
+    complete: () => ['Завершить сделку?', 'Завершить'],
+    case: x => [x.info?.mine ? 'Твой спор открыт' : (x.info?.by === 'seller' ? 'Продавец' : 'Покупатель') + ' открыл спор — ответь', x.info?.mine ? 'Открыть' : 'Ответить'],
+    due: () => ['Согласованный срок наступил', 'Проверить'],
+    terms: x => [Number(x.info?.new) !== Number(x.info?.old)
+      ? `Продавец просит ${rub(x.info.new)} вместо ${rub(x.info.old)} — согласиться?` : 'Продавец просит изменить условия — согласиться?', 'Проверить'],
+    staff: x => [STAFF[x.info?.step] || 'Задача по сделке магазина', 'Открыть']
+  };
+  const wishOf = x => {
+    const n = x.notice, offer = x.source === 'msg' ? x.id : n?.offer_id;
+    const id = x.request_id || x.wish || n?.request_id || (offer && offers.find(o => o.id === offer)?.request_id);
+    return id ? requests.find(r => r.id === id) : null;
+  };
+  function face(x) {
+    const r = wishOf(x), n = x.notice;
+    if (x.source === 'action') {
+      const [q, a] = ACTION[x.kind](x);
+      return { q, a, sub: x.kind === 'staff' && x.info?.shop ? x.title + ' · ' + x.info.shop : x.kind === 'chat' ? '' : x.title };
+    }
+    if (x.source === 'call') return { q: 'Пропущенный звонок', sub: x.title, a: 'Перезвонить' };
+    if (x.source === 'msg') return { q: 'Новое сообщение', sub: r?.title || 'Переписка по предложению', a: 'Ответить' };
+    if (x.wish) return { q: x.label, sub: x.title, a: 'Сравнить' };
+    /* «Новое сообщение по сделке» (сотруднику магазина) открывает своя кнопка уведомления */
+    if (/^Новое сообщение/.test(n.title)) return { q: n.title, sub: r?.title || n.body, a: n.offer_id && n.title === 'Новое сообщение' ? 'Ответить' : '' };
+    if (n.qa_event === 'question_asked') return { q: 'Продавец задал вопрос', sub: r?.title || n.body, a: 'Ответить' };
+    return { q: n.title, sub: n.body || r?.title || '' };
+  }
+  function pic(x) {
+    const r = wishOf(x), photo = x.photo || r?.image_paths?.[0], category = x.category || r?.category;
+    const art = x.source === 'call' ? uiIcon('phone') : category ? gimmiWishArtV159(category, x.title || r?.title)
+      : uiIcon(x.source === 'notice' && !/сообщени/i.test(x.notice.title) ? 'bell' : 'chat');
+    return `<span class="task-pic-v164" aria-hidden="true">${art}${photo ? `<img data-request-photo="${esc(photo)}" alt="" loading="lazy" hidden>` : ''}</span>`;
+  }
+  function row(x, i) {
+    const f = face(x);
+    const act = f.a
+      ? `<button type="button" class="btn ghost" data-action="task-answer" data-task="${i}">${esc(f.a)}</button>${x.source === 'call' ? `<button type="button" class="g-icon-btn" data-action="task-seen" data-task="${i}" aria-label="Отметить звонок просмотренным" title="Просмотрено">${uiIcon('check')}</button>` : ''}`
+      : notificationActionMarkup(x.notice);
+    return `<article class="task-v164" data-kind="${esc(x.kind || x.source)}"><button type="button" class="task-main-v164" data-action="task-open" data-task="${i}">${pic(x)}<span class="task-text-v164"><strong>${esc(f.q)}</strong>${f.sub ? `<span class="small muted">${esc(f.sub)}</span>` : ''}</span></button><span class="task-act-v164">${act}</span></article>`;
+  }
+
+  /* ---------- Вывод ---------- */
+  function paint(v) {
+    view = v || view;
+    const activity = $('activity');
+    if (!view || !activity) return;
+    const { st } = view, rows = view.rows(), text = view.text();
+    let host = $('attentionV53');
+    if (!host) {
+      host = document.createElement('section');
+      host.id = 'attentionV53';
+      host.className = 'attention-v53';
+      host.setAttribute('data-workspace-private', '');
+      host.setAttribute('aria-label', 'Нужно сделать');
+      /* CL2-UX-08: один блок сверху, над вкладками «Моих дел». */
+      (activity.querySelector('.activity-tabs-v34') || $('activityToolsV34')).before(host);
+    }
+    /* новый аудит, п. 420: ограниченному аккаунту сервер отказывает в части чтений — это не сбой, «Повторить» не поможет */
+    const partial = st.ready && (!st.actions || !st.calls || !st.notices) && !window.gimmiLimited?.on;
+    host.hidden = !user || !st.ready || (!rows.length && !partial);
+    if (host.hidden) { host.replaceChildren(); return; }
+    if (!activityFocusV164) unfolded = false;
+    /* п. 406: пришли за разделом — дела одной строкой, число заметное; раскрываются нажатием */
+    if (activityFocusV164 && !unfolded && rows.length && !partial) {
+      host.innerHTML = `<button type="button" class="task-fold-v164" data-action="tasks-unfold" aria-expanded="false"><span>${plural(rows.length, 'дело ждёт', 'дела ждут', 'дел ждут')} тебя</span><span class="attention-count-v97">${text}</span></button>`;
+      return;
+    }
+    const extra = rows.length - SHOWN, list = st.open ? rows : rows.slice(0, SHOWN);
+    host.innerHTML = `<div class="row between"><b>${rows.length ? `Нужно сделать <span class="attention-count-v97">${text}</span>` : 'Не всё загрузилось'}</b>${partial ? '<button type="button" class="mini-link" data-action="tasks-retry">Повторить</button>' : ''}</div>${partial ? '<p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>' : ''}${list.map(row).join('')}${
+      extra > 0 || st.calls?.length ? `<div class="attention-links-v53">${extra > 0 || st.more ? `<button type="button" class="mini-link" data-action="tasks-more" aria-expanded="${st.open}">${st.open ? 'Свернуть' : `Показать ещё ${extra}${st.more ? '+' : ''}`}</button>` : ''}${st.calls?.length ? '<button type="button" class="mini-link" data-action="calls-open">Пропущенные звонки</button>' : ''}</div>` : ''}`;
+    queueRequestPhotos();
+  }
+
+  /* ---------- Действия ---------- */
+  const pick = el => (view?.current() ? view.rows()[Number(el.dataset.task)] : null);
+  const reload = () => { attentionCacheV138 = null; return view.load(); };
+  function open(x, el) {
+    if (x.source === 'call') return void openAttentionCallV53(x.call.kind, x.call.context_id);
+    if (x.source === 'msg') return void openChat(x.id);
+    if (x.wish) return void showRequest(x.wish);
+    if (x.source === 'notice') {
+      const n = x.notice;
+      if (n.title === 'Новое сообщение' && n.offer_id && face(x).a) return void goFromNotification(n.offer_id, n.id);
+      if (n.qa_event === 'question_asked') return void openQuestionNotification(n.id);
+      return void el.closest('article').querySelector('.task-act-v164 button')?.click();
+    }
+    if (x.kind === 'chat') return void openDirectChatV237(x.id);
+    if (['date', 'due'].includes(x.kind)) return void openDealScheduleV32(x.id);
+    if (x.kind === 'terms') return void gimiSummaryV122.review(x.id);
+    if (x.kind === 'case') return void openDealProtection(x.id);
+    if (x.kind === 'staff') return void gimiTeamV120.openDeal(x.id);
+    void openDealFlow(x.id);
+  }
+  /* Ответ на месте: строка уходит сразу, число у «Моих дел» уменьшается, пять секунд действие можно вернуть — и только
+     потом оно уходит на сервер. Отказ сервера возвращает строку. */
+  function send() {
+    const p = pending;
+    if (!p) return;
+    pending = null;
+    clearTimeout(p.timer);
+    clearUndoV57();
+    if (!accountCurrentV29(p.stamp)) return;
+    p.work().then(reload, e => { toast(gimmiCore.humanError(e)); return reload(); }).finally(() => { view.gone.delete(p.key); view.recount(); });
+  }
+  function quick(x, message, work) {
+    send();
+    const key = x.kind + ':' + x.id, p = (pending = { key, work, stamp: accountStampV29(), timer: setTimeout(send, WAIT) });
+    view.gone.add(key);
+    view.recount();
+    offerUndoV57(message, async () => {
+      if (pending !== p) return;
+      pending = null;
+      clearTimeout(p.timer);
+      view.gone.delete(key);
+      view.recount();
+    });
+  }
+  addEventListener('pagehide', send);
+
+  gimmiCore.actions.on('task-open', el => { const x = pick(el); if (x) open(x, el); });
+  gimmiCore.actions.on('task-answer', el => {
+    const x = pick(el);
+    if (!x) return;
+    if (x.kind === 'date' && x.info?.rev != null)
+      return quick(x, 'Дата подтверждена', () => guidanceReadV32('accept', { deal_id: x.id, revision: x.info.rev }));
+    /* получение необратимо: спрашиваем подтверждение (то же, что в сделке), из списка одним нажатием не выполняем */
+    if (x.kind === 'receive' && x.info?.rev != null)
+      return void Promise.resolve(updateDealFlow(x.id, 'received', x.info.rev, document.createElement('button'))).then(reload);
+    if (x.source === 'call') return void gimmiCallsEntry.start(x.call.kind, x.call.context_id);
+    open(x, el);
+  });
+  gimmiCore.actions.on('task-seen', el => {
+    const x = pick(el);
+    if (!x || el.disabled) return;
+    el.disabled = true;
+    attentionCallsRpcV53('seen', { id: x.call.id }).then(reload).catch(e => { el.disabled = false; toast(gimmiCore.humanError(e)); });
+  });
+  gimmiCore.actions.on('tasks-unfold', () => { unfolded = true; paint(); $('attentionV53')?.querySelector('button')?.focus(); });
+  gimmiCore.actions.on('tasks-retry', () => { attentionCacheV138 = null; void view.load(true); });
+  gimmiCore.actions.on('calls-open', () => void openAttentionCallsV53());
+  gimmiCore.actions.on('tasks-more', async el => {
+    const { st } = view;
+    st.open = !st.open;
+    if (st.open && st.more) {
+      el.disabled = true;
+      try { await view.loadRest(); return; } catch (e) { gimmiCore.report('tasks-more', 'tasks-list-v164', e); toast('Не все дела загрузились. Повтори попытку.'); }
+    }
+    paint();
+  });
+  gimmiCore.hooks.on('navigate:after', ({ page, from }) => { if (page === 'activity' && from !== 'activity') unfolded = false; }, { module: 'tasks-list-v164' });
+
+  window.gimmiTaskList = { paint };
+})();

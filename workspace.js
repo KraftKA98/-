@@ -65,9 +65,9 @@ const workspace = (() => {
   document.addEventListener('click',async e=>{
     const b=e.target.closest('button[data-work]');if(!b||b.disabled)return;
     const op=b.dataset.work;
-    if(['home','catalog','inbox','activity','social','profile','matches','admin'].includes(op))return navigate(op);
+    if(['home','catalog','inbox','activity','social','profile','matches','admin'].includes(op)){if(op==='activity')activityFocusV164=false;return navigate(op)}
     if(Object.hasOwn(routes,op))return routes[op]();
-    if(['requests','offers','deals','favorites','crowd'].includes(op)){navigate('activity');return setActivityV34(op)}
+    if(['requests','offers','deals','favorites','crowd'].includes(op)){activityFocusV164=true;navigate('activity');return setActivityV34(op)} /* п. 406: раздел назван в заголовке */
     if(['seller','buyer'].includes(op)&&user){
       write('mode',op);sync(mode);if(mode==='profile')renderProfile();return;
     }

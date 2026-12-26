@@ -84,7 +84,7 @@
   const html = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-  function reset(actor) { st.actor = actor; st.at = 0; st.ok = false; st.deals = new Map(); st.offers = new Map(); st.paused = []; st.sig = ''; st.serial++; st.loading = null; }
+  function reset(actor) { st.actor = actor; st.at = 0; st.ok = false; st.deals = new Map(); st.offers = new Map(); st.paused = []; st.asked = []; st.sig = ''; st.serial++; st.loading = null; }
   function load(force) {
     const actor = me();
     if (st.actor !== actor) reset(actor);
@@ -104,7 +104,8 @@
         st.deals = dealsMap; st.offers = offersMap; st.ok = true; fine = true;
         /* п. 588: кто-то стал недоступен или вернулся — списки предложений перерисуются по событию gimmi:states. */
         st.paused = (data && data.paused) || [];
-        const sig = [...st.paused, ...[...offersMap.values()].filter(o => o.seller_off).map(o => o.offer_id)].join();
+        st.asked = (data && data.asked) || []; // новый аудит, п. 461: свои желания с вопросом продавца без ответа
+        const sig = [...st.paused, ...[...offersMap.values()].filter(o => o.seller_off).map(o => o.offer_id), ...st.asked.map(q => q.id)].join();
         if (sig !== st.sig) { st.sig = sig; document.dispatchEvent(new Event('gimmi:states')); }
       } catch { /* Статусы остаются в прежнем общем виде; следующая попытка — чуть позже. */ }
       finally {
@@ -284,7 +285,7 @@
     const r = requestOf(key.slice(8)); if (!r) return;
     const s = wishState(r); if (!s) return;
     const mine = r.buyer_id === me(), a = s.action;
-    fillBlock(block, s);
+    fillBlock(block, s, s.more); // more — добавка расширения к рамке (п. 461: вопрос продавца и поле ответа)
     frameSteps(block, s);
     const slot = block.querySelector('.state-action-v121');
     /* Главное действие — существующая кнопка карточки, перенесённая наверх; новой кнопки нет, если есть прежняя. */
@@ -552,5 +553,5 @@
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
   root.gimmiCore.hooks.on('refresh:done', () => { booted = true; if (me()) { stale(); void load(true); } }, { order: 120, module: 'clarity-v121' });
 
-  root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []), extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
+  root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []), asked: () => (st.actor === me() ? st.asked : []), extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);
