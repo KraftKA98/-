@@ -378,7 +378,7 @@
     "image_function_local_v116_test.mjs": "нужен локальный Supabase CLI с Docker (supabase status)",
     "infra_v151_perf.cjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
     "local_supabase_v116_e2e.cjs": "рабочий проект (защищён prod-guard)",
-    "meet_v102_browser.cjs": "долгий (>5 мин), раздел заморожен",
+    "meet_v102_browser.cjs": "долгий (5–6 мин): оплата аванса в тестовом режиме и вся встреча целиком; под окно-билет переписан (новый аудит, п. 423). Главное проверяет groups_v164_browser.cjs в CI",
     "phone_auth_v114_browser.cjs": "рабочий проект (защищён prod-guard)",
     "photo_auth_v147_browser.cjs": "нужен рабочий проект",
     "release_v138_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
