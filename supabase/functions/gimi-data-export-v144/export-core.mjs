@@ -18,7 +18,7 @@ export function ownFiles(list) {
 /** Ссылки на файлы. sign(bucket, paths) возвращает массив { path, signedURL, error } или бросает ошибку.
  *  Корзина не ответила — одна повторная попытка, затем причина у каждого её файла и запись в журнал (log).
  *  Итог: links — строки раздела «Мои файлы», made — сколько ссылок получилось, down — хранилище не ответило ни по одной корзине. */
-export async function linkFiles(files, sign, base, log = () => {}) {
+export async function linkFiles(files, sign, base, log = (_bucket, _count, _why) => {}) {
   const links = [], buckets = [...new Set(files.map(f => f.bucket))];
   let made = 0, failed = 0;
   for (const bucket of buckets) {

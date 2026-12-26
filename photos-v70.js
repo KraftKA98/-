@@ -75,7 +75,14 @@
   window.gimiVerifyPhotoV133 = async (bucket, path, actor = typeof user !== 'undefined' ? user?.id : null) => {
     if (!actor || !SHRINK_BUCKETS.has(bucket)) return { error: Error('Фотография недоступна') };
     try {
-      const { data, error } = await db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } });
+      /* Новый аудит, п. 538: проверку ждём не дольше 20 секунд; опоздала — следующие фото той же отправки ждут секунду. */
+      const verify = window.gimiVerifyPhotoV133;
+      let timer;
+      const answer = await Promise.race([db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } }),
+        new Promise(done => { timer = setTimeout(done, Date.now() - (verify.hurry || 0) < 30000 ? 1000 : 20000); })]);
+      clearTimeout(timer);
+      if (!answer) { verify.hurry = Date.now(); return { late: true, error: Error('Фото ещё проверяется. Повтори чуть позже — файл передавать заново не нужно.') }; }
+      const { data, error } = answer;
       if (typeof user === 'undefined' || user?.id !== actor) return { error: Error('Аккаунт изменился. Войди заново') };
       if (!error && data?.ok === true) return { gimiVerifiedV133: true };
       let info = data;

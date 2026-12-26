@@ -9,7 +9,7 @@ export const failCode = (step, e) => step + '_' + (Number(e?.status) || (e?.name
 
 // rpc(action, data) → данные или исключение с кодом; removeFiles(bucket, paths) → исключение с кодом при сбое;
 // removeUser(id) → { ok, status }. Возвращает null (заявок нет) или { id, state: 'done' | 'more' | 'failed', code }.
-export async function runDeletion({ rpc, removeFiles, removeUser, log = () => {} }) {
+export async function runDeletion({ rpc, removeFiles, removeUser, log = _text => {} }) {
   let job;
   try {
     job = await rpc('claim');

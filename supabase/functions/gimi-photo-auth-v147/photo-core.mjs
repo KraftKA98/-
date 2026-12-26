@@ -174,7 +174,7 @@ export async function checkFull({ bucket, path, bytes, clientPrint = null, db, e
 // остальные считаются пропущенными с причиной, и неудача записывается в базу: после трёх попыток фото уходит из очереди
 // и не заслоняет новые. download(bucket, path) → { bytes } или { reason }; check(...) → итог checkFull.
 // Возвращает null, если токен досчитки не принят.
-export async function runSweep({ token, db, download, check, limit = 8, log = () => {} }) {
+export async function runSweep({ token, db, download, check, limit = 8, log = _text => {} }) {
   const pending = await db.rpc('gimi_photo_pending_v147', { p_token: token, p_limit: limit });
   if (!pending?.ok) return null;
   const items = Array.isArray(pending.items) ? pending.items : [], skipped = {};
