@@ -9,6 +9,7 @@
 // Запуск: STAND_DB=<стенд> node supabase/tests/deal_rules_browser.cjs [папка для снимков]
 const pw = require('playwright');
 const S = require('./stand.cjs');
+const D = require('./deal_screen_lib.cjs'); // новый аудит, пп. 460, 481, 482: строки экрана сделки, «Проведи, чтобы завершить», причины отмены
 const { admin, q } = S, PORT = Number(process.env.PORT || 8766), ORIGIN = `http://localhost:${PORT}/`;
 const SHOTS = process.argv[2] || process.env.SHOTS || '';
 const ONLY = process.env.ONLY || ''; // одна часть при отладке: ONLY=456
@@ -94,14 +95,17 @@ async function looks(browser, who, name, show) {
     }
 
     const stageOf = d => admin(`select f.stage || ':' || x.status from public.deals x join hochu_workspace_private.flow f on f.deal_id = x.id where x.id = ${q(d)}`);
-    const yes = page => page.on('dialog', x => x.accept().catch(() => {}));
+    const yes = () => {}; // новый аудит, п. 481: окна браузера больше нет — завершение подтверждается жестом (D.slide)
+    const rated = page => see(page, /Сделка завершена\. Как всё прошло\?/, D.FINISH);
     if (part('п. 451. Покупатель завершает сам')) {
       const x = deal(A, B, 'Ищу лампу', 'agreed'), st = await enter(browser, A), page = st.page; yes(page);
       await openDeal(page, x.d);
       check('условия согласованы: «Получил» доступно сразу, с пояснением', await see(page, /Продавец ещё не отметил передачу.*Получил — завершить сделку/, '.overlay.show .deal-next-v36'), await text(page));
-      await page.click('.overlay.show .deal-next-v36 [data-on-click*="\'received\'"]');
-      check('сделка завершена, открылся отзыв', await see(page, /Отзыв о продавце/) && stageOf(x.d) === 'completed:completed', [stageOf(x.d), await text(page)]);
-      await openDeal(page, x.d);
+      await page.click('.overlay.show .deal-next-v36 [data-step="received"]'); await D.slide(page, 0.5);
+      check('круг отпустили на середине — сделка не завершена (пп. 481, 543)', await until(page, () => document.querySelector('dialog.g-deal-finish .g-slide-knob')?.style.transform === 'translateX(0px)') && stageOf(x.d) === 'agreed:selected', stageOf(x.d));
+      await D.slide(page);
+      check('сделка завершена, то же окно просит оценку', await rated(page) && stageOf(x.d) === 'completed:completed', [stageOf(x.d), await text(page, D.FINISH)]);
+      await D.later(page); await openDeal(page, x.d);
       check('в истории — передачу отметил покупатель; есть возврат', await see(page, /Вернуть в работу/) && await page.evaluate(() => /Передачу отметил покупатель/.test(document.querySelector('.overlay.show .deal-history-v36').textContent)), await text(page));
       await shot(page, '451-done-390');
       await page.click('.overlay.show [data-action="deal-back"]');
@@ -112,14 +116,14 @@ async function looks(browser, who, name, show) {
       admin(`update gimi_journey_private.launch set started_at = now() - interval '90 days'; select gimi_journey_private.remind()`);
       if (SHOTS) await looks(browser, A, '451-ask', async p => await openDeal(p, x.d) && see(p, /Получилось\?.*Ещё жду/, '.overlay.show .deal-next-v36'));
       await page.evaluate(async () => { closeModal(); await refreshAll(); openNotifications(); });
-      check('уведомление «Получилось?» ведёт в сделку', await until(page, () => [...document.querySelectorAll('.overlay.show button')].some(b => /Открыть этапы сделки/.test(b.innerText))) && await see(page, /Получилось\?/, '.overlay.show'), await text(page, '.overlay.show'));
-      await page.evaluate(() => [...document.querySelectorAll('.overlay.show button')].find(b => /Открыть этапы сделки/.test(b.innerText)).click());
+      check('уведомление «Получилось?» ведёт в сделку', await until(page, () => [...document.querySelectorAll('.overlay.show button')].some(b => /Открыть сделку/.test(b.innerText))) && await see(page, /Получилось\?/, '.overlay.show'), await text(page, '.overlay.show'));
+      await page.evaluate(() => [...document.querySelectorAll('.overlay.show button')].find(b => /Открыть сделку/.test(b.innerText)).click());
       check('в сделке три ответа', await see(page, /Получилось\?.*Да, получил.*Ещё жду.*Не состоялось/, '.overlay.show .deal-next-v36'), await text(page));
       await page.click('.overlay.show [data-action="deal-wait"]');
-      check('«Ещё жду» убирает вопрос', await see(page, /Следующий шаг.*Получил — завершить сделку/, '.overlay.show .deal-next-v36') && stageOf(x.d) === 'agreed:selected', await text(page));
+      check('«Ещё жду» убирает вопрос', await see(page, /Получил — завершить сделку/, '.overlay.show .deal-next-v36') && !/Получилось\?/.test(await text(page, '.overlay.show .deal-next-v36')) && stageOf(x.d) === 'agreed:selected', await text(page));
       force(`update gimi_journey_private.reminders set answered_at = now() - interval '4 days' where deal_id = ${q(x.d)}`);
       await openDeal(page, x.d); await page.click('.overlay.show [data-action="deal-no"]');
-      check('«Не состоялось» открывает отмену с причиной', await see(page, /Причина, которую увидит второй участник/));
+      check('«Не состоялось» открывает отмену с причиной', await see(page, /Почему отменяешь\? Причину увидит продавец/));
       check('451: ошибок на страницах нет', !clean(st, sel).length, clean(st, sel));
       await st.ctx.close(); await sel.ctx.close();
     }
@@ -132,8 +136,8 @@ async function looks(browser, who, name, show) {
       await openDeal(page, x.d);
       check('покупателю: спор вместо обычной карточки, на первом экране', await see(page, /Спор открыт.*Усилитель пришёл с трещиной.*Спор открыт тобой.*Ждём ответ второй стороны.*Ответить в споре.*Вопрос решён, завершить.*Чат/, '.overlay.show .deal-next-v36') && await top(page), await text(page));
       check('«Получил» и «Отменить» не предлагаются', !/Получил — завершить|Отменить сделку/.test(await page.evaluate(() => document.querySelector('.overlay.show #dealFlowPanel').textContent)));
-      check('статус сверху — «Идёт спор»', await see(page, /Идёт спор/, '.overlay.show .deal-state-v121'), await text(page));
-      if (SHOTS) await looks(browser, A, '452-case', async p => await openDeal(p, x.d) && see(p, /Идёт спор/, '.overlay.show .deal-state-v121'));
+      check('карточка одна: второго блока состояния над спором нет', await page.evaluate(() => !document.querySelector('.overlay.show .deal-state-v121')), await text(page));
+      if (SHOTS) await looks(browser, A, '452-case', async p => await openDeal(p, x.d) && see(p, /Спор открыт/, '.overlay.show .deal-next-v36'));
       await openDeal(sel.page, x.d);
       check('продавцу — такая же карточка: нужен его ответ', await see(sel.page, /Спор открыт.*Спор открыл покупатель.*Нужен твой ответ.*Ответить в споре/, '.overlay.show .deal-next-v36') && !/Вопрос решён/.test(await text(sel.page)), await text(sel.page));
       await shot(sel.page, '452-seller-390');
@@ -141,17 +145,17 @@ async function looks(browser, who, name, show) {
       check('«Ответить в споре» открывает спор', await see(sel.page, /Спор по сделке.*Усилитель пришёл с трещиной/), await text(sel.page));
       for (const p of [page, sel.page]) {
         await p.evaluate(() => { closeModal(); attentionCacheV138 = null; return gimmiTasks.open(); });
-        check('в «Моих делах» — «Идёт спор», получение не зовёт', await see(p, /Идёт спор/, '#attentionV53') && await p.evaluate(() => [...document.querySelectorAll('#attentionV53 article')].filter(x => /Ищу усилитель/.test(x.innerText)).length === 1), await text(p, '#attentionV53'));
+        check('в «Моих делах» — строка спора одна, получение не зовёт', await see(p, /спор/i, '#attentionV53') && await p.evaluate(() => [...document.querySelectorAll('#attentionV53 article')].filter(x => /Ищу усилитель/.test(x.innerText)).length === 1), await text(p, '#attentionV53'));
       }
       await shot(page, '452-tasks-390');
-      await openDeal(page, x.d); await page.click('.overlay.show .deal-next-v36 [data-on-click*="\'settle\'"]');
-      check('«Вопрос решён, завершить» закрывает спор и сделку', await see(page, /Отзыв о продавце/) && stageOf(x.d) === 'completed:completed' && admin(`select status from hochu_growth_private.cases where deal_id = ${q(x.d)}`) === 'resolved', [stageOf(x.d), await text(page)]);
+      await openDeal(page, x.d); await page.click('.overlay.show .deal-next-v36 [data-step="settle"]'); await D.slide(page);
+      check('«Вопрос решён, завершить» закрывает спор и сделку', await rated(page) && stageOf(x.d) === 'completed:completed' && admin(`select status from hochu_growth_private.cases where deal_id = ${q(x.d)}`) === 'resolved', [stageOf(x.d), await text(page)]);
       const y = deal(A, B, 'Ищу проигрыватель', 'shipped');
       calm(); S.rpc(B, 'hochu_growth_v26', { p_action: 'case_open', p_data: { deal_id: y.d, reason: 'Покупатель не отвечает и не платит' } });
-      await page.evaluate(() => refreshAll()); await openDeal(page, y.d);
+      await D.later(page); await page.evaluate(() => refreshAll()); await openDeal(page, y.d);
       check('спор продавца: покупателю — спор и обычное «Получил»', await see(page, /Спор открыт.*Спор открыл продавец.*Нужен твой ответ.*Получил — завершить сделку/, '.overlay.show .deal-next-v36'), await text(page));
-      await page.click('.overlay.show .deal-next-v36 [data-on-click*="\'received\'"]');
-      check('завершает как обычно, спор остаётся у модератора', await until(page, () => true) && await see(page, /Отзыв о продавце/) && stageOf(y.d) === 'completed:completed' && admin(`select status from hochu_growth_private.cases where deal_id = ${q(y.d)}`) === 'open', stageOf(y.d));
+      await page.click('.overlay.show .deal-next-v36 [data-step="received"]'); await D.slide(page);
+      check('завершает как обычно, спор остаётся у модератора', await until(page, () => true) && await rated(page) && stageOf(y.d) === 'completed:completed' && admin(`select status from hochu_growth_private.cases where deal_id = ${q(y.d)}`) === 'open', stageOf(y.d));
       check('452: ошибок на страницах нет', !clean(st, sel).length, clean(st, sel));
       await st.ctx.close(); await sel.ctx.close();
     }
@@ -159,10 +163,10 @@ async function looks(browser, who, name, show) {
     if (part('п. 457. Претензия после отмены')) {
       const x = deal(A, B, 'Ищу кофемолку', 'agreed'), sel = await enter(browser, B); yes(sel.page);
       await openDeal(sel.page, x.d);
-      await sel.page.evaluate(() => { document.querySelector('.overlay.show .deal-more-v36').open = true; });
-      await sel.page.click('.overlay.show [data-on-click^="openDealCancellation("]');
+      await D.rows(sel.page, 'trouble');
+      await sel.page.click('.overlay.show [data-deal-row="trouble"] [data-action="deal-no"]');
       check('окно отмены: про возможный отзыв и претензию, без «оставить отзыв нельзя»', await see(sel.page, /ещё 14 дней сможет открыть претензию.*оставить отзыв о несостоявшейся сделке/) && !/оставить отзыв нельзя/.test(await text(sel.page)), await text(sel.page));
-      await sel.page.fill('.overlay.show textarea[name=reason]', 'Уже продали другому'); await sel.page.click('.overlay.show #dealCancelForm [type=submit]');
+      await D.cancel(sel.page, 'Другое', 'Уже продали другому');
       check('продавец отменил', await see(sel.page, /Сделка отменена/) && stageOf(x.d) === 'cancelled:cancelled');
       const st = await enter(browser, A), page = st.page, day = admin(`select gimmi_market.day_text(now() + interval '14 days')`);
       await openDeal(page, x.d);
@@ -201,9 +205,9 @@ async function looks(browser, who, name, show) {
       const st = await enter(browser, A), page = st.page; yes(page);
       const bad = []; page.on('response', r => { if (r.status() >= 400) bad.push(r.url() + ' ' + r.status()); });
       await openDeal(page, x.d);
-      check('покупателю: причина, отмена, помощь — первой карточкой', await see(page, /Общение закрыто.*Продавец закрыл общение\. Написать и согласовать дату уже нельзя\..*Отменить сделку.*Нужна помощь/, '.overlay.show .deal-next-v36') && await page.evaluate(() => document.querySelector('.overlay.show #dealFlowPanel').firstElementChild.classList.contains('deal-next-v36')), await text(page));
+      check('покупателю: причина, отмена, помощь — первой карточкой', await see(page, /Общение закрыто.*Продавец закрыл общение\. Написать и согласовать дату уже нельзя\..*Отменить сделку.*Нужна помощь/, '.overlay.show .deal-next-v36') && await page.evaluate(() => { const k = document.querySelector('.overlay.show #dealFlowPanel').children, b = k[1].getBoundingClientRect(); return k[0].classList.contains('g-deal-thing') && k[1].classList.contains('deal-next-v36') && b.top < innerHeight / 2; }), await text(page));
       await S.settle(page, 2500, 300);
-      check('ошибок загрузки нет, дату и «готовит заказ» не показываем', !/Не удалось|недоступн/.test(await text(page)) && await page.evaluate(() => ![...document.querySelectorAll('.overlay.show [data-on-click^="openDealScheduleV32("]')].some(b => !b.hidden) && !document.querySelector('.overlay.show .deal-state-v121')) && !bad.length, [await text(page), bad]);
+      check('ошибок загрузки нет, дату и «готовит заказ» не показываем', !/Не удалось|недоступн/.test(await text(page)) && await page.evaluate(() => ![...document.querySelectorAll('.overlay.show [data-action="deal-date"], .overlay.show [data-action="deal-date-ok"]')].some(b => b.offsetParent) && !document.querySelector('.overlay.show .deal-state-v121')) && !bad.length, [await text(page), bad]);
       if (SHOTS) await looks(browser, A, '477-deal', async p => await openDeal(p, x.d) && see(p, /Продавец закрыл общение/, '.overlay.show .deal-next-v36'));
       await page.click('.overlay.show [data-action="deal-help"]');
       check('«Нужна помощь» открывает обращение по сделке', await until(page, () => !!document.querySelector('#modal [data-help-form-v123] form')), await text(page));
@@ -218,7 +222,7 @@ async function looks(browser, who, name, show) {
       check('у покупателя сделка снова обычная', await see(page, /Получил — завершить сделку/, '.overlay.show .deal-next-v36'), await text(page));
       calm(); S.rpc(B, 'hochu_workspace_v25', { p_action: 'block_set', p_data: { user_id: A.id, blocked: true } });
       await openDeal(page, x.d); await page.click('.overlay.show [data-action="deal-no"]');
-      await page.fill('.overlay.show textarea[name=reason]', 'Продавец закрыл общение'); await page.click('.overlay.show #dealCancelForm [type=submit]');
+      await D.cancel(page, 'Продавец не отвечает');
       check('отмена работает, можно выбрать другого', await see(page, /Сделка отменена.*(Открыть желание|Выбрать другого)/) && stageOf(x.d) === 'cancelled:cancelled', await text(page));
       calm(); S.rpc(B, 'hochu_workspace_v25', { p_action: 'block_set', p_data: { user_id: A.id, blocked: false } });
       check('477: ошибок на страницах нет', !clean(st, sel).length, clean(st, sel));
@@ -232,10 +236,10 @@ async function looks(browser, who, name, show) {
       const d = admin(`select id from public.deals where offer_id = ${q(o)}`), both = /Согласовано 45 000 ₽, было 52 990 ₽/;
       const st = await enter(browser, A), page = st.page;
       await openDeal(page, d);
-      check('сделка: «Согласовано 45 000 ₽, было 52 990 ₽»', await see(page, both, '.overlay.show [data-growth-deal-extras]'), await text(page));
+      check('сделка: «Согласовано 45 000 ₽, было 52 990 ₽»', await see(page, both, '.overlay.show .g-deal-thing .g-deal-price'), await text(page)); await D.rows(page);
       check('передача: то же', await see(page, both, '.overlay.show [data-handover-v55]'), await text(page, '.overlay.show [data-handover-v55]'));
       check('условия: то же, предупреждений о сумме нет', await see(page, both, '.overlay.show [data-deal-terms-v122]') && !/не сходится/.test(await text(page)), await text(page, '.overlay.show [data-deal-terms-v122]'));
-      if (SHOTS) await looks(browser, A, '456-price', async p => { await openDeal(p, d); const ok = await see(p, both, '.overlay.show [data-deal-terms-v122]'); await p.evaluate(() => document.querySelector('.overlay.show [data-handover-v55]').scrollIntoView({ block: 'center' })); return ok; });
+      if (SHOTS) await looks(browser, A, '456-price', async p => { await openDeal(p, d); await D.rows(p); const ok = await see(p, both, '.overlay.show [data-deal-terms-v122]'); await p.evaluate(() => document.querySelector('.overlay.show [data-handover-v55]').scrollIntoView({ block: 'center' })); return ok; });
       force(`update public.deals set offer_price = 52990 where id = ${q(d)}`);
       const ms = await enter(browser, M, true), mp = ms.page;
       await mp.evaluate(() => openCaseQueue());
@@ -258,7 +262,7 @@ async function looks(browser, who, name, show) {
       check('«Отменить» открывает отмену сделки', await until(page, () => !!document.querySelector('.overlay.show #dealCancelForm')), await text(page));
       await page.evaluate(() => openAccountDeletionV31()); await see(page, /открыт\S+ спор/);
       await page.click('#modal [data-leaving] [data-action="deal-open"]');
-      check('«Завершить» открывает этапы сделки', await see(page, /Этапы сделки/), await text(page));
+      check('«Завершить» открывает сделку', await until(page, () => !!document.querySelector('.overlay.show #dealFlowPanel .deal-next-v36')), await text(page));
       await st.ctx.close();
       /* Удаление теми же шагами, что у серверной функции. */
       admin(`do $$ declare j uuid; begin

@@ -91,7 +91,7 @@ const open = async (browser, who, path = '', context = {}) => {
     await p.waitForFunction(() => Date.now() - Number(document.querySelector('[data-review-v158]').dataset.opened) > 650);
     await p.locator(M + ' [data-review-v158] [type=submit]').click();
     for (let i = 0; i < 80 && admin(`select count(*) from public.seller_reviews where deal_id = ${q(deal)}`).trim() !== '1'; i++) await new Promise(r => setTimeout(r, 100));
-    await p.waitForSelector('#dealFlowPanel h3', { timeout: 15000 });
+    await p.waitForSelector('#dealFlowPanel .deal-next-v36', { timeout: 15000 }); // новый аудит, п. 460: карточка «сейчас»
     await p.waitForFunction(() => !document.querySelector('[data-action="review-failed"]'), null, { timeout: 15000 }).catch(() => {});
     check('отзыв сохранён, второй раз не предлагается', admin(`select count(*) from public.seller_reviews where deal_id = ${q(deal)}`).trim() === '1' && await p.locator(ASK).count() === 0);
 

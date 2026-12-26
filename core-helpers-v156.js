@@ -15,6 +15,9 @@
                                  true/false. cancel:null — без кнопки отмены (окно «Скопируй ссылку»). В вопросе без поля курсор
                                  стоит на «Отмена»: случайный Enter ничего не подтверждает. danger — кнопка согласия красная.
    gimmiCore.wishAttrs(row)    — 164.3.71: марка, модель и срок покупки желания { brand, model, timing, timing_date }.
+   gimmiCore.photoLink(bucket, path) — новый аудит, п. 602: временная ссылка на закрытое фото (Promise). Одна на файл:
+                                 просьбы одного мига уходят одним запросом, ссылка помнится до выхода из аккаунта.
+   gimmiCore.photoLinks(bucket, paths) — то же списком; недоступное фото — null.
    gimmiCore.dealOf(id, offer) — новый аудит, п. 450: сделка желания (действующая; отменённая — пока желание не открыто снова).
    gimmiCore.pdNote()          — 164: ссылка на Политику обработки ПДн в форме (новая вкладка, ввод не теряется).
    gimmiCore.drafts            — 164.3.53: черновики на устройстве; forgetAccount(id) стирает их тексты и фото.
@@ -207,16 +210,34 @@
   const rubWithV164 = opts => n => rubV164(n, opts);
   /* 164.3.82 (п. 099): «сколько времени назад» — одна функция для карточек и уведомлений.
      clock — от шести часов показывать день и время: «сегодня, 09:15», «вчера, 21:40», «12 декабря, 09:15». */
+  /* Новый аудит, п. 611: день и время без секунд — «сегодня, 09:15», «вчера, 21:40», «завтра, 09:00», «12 декабря, 09:15». */
+  const daysV164 = (d, now, start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate())) => Math.round((start(now) - start(d)) / 86400000);
+  function dayTimeV164(d, now) {
+    const days = daysV164(d, now);
+    const hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    return (days === 0 ? 'сегодня' : days === 1 ? 'вчера' : days === -1 ? 'завтра' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })) + ', ' + hm;
+  }
   function agoV164(value, { clock = false, now = new Date() } = {}) {
     const d = new Date(value), min = Math.max(0, Math.floor((now - d) / 60000)), hours = Math.floor(min / 60);
     if (!Number.isFinite(+d)) return '';
+    if (d - now > 6e4) return dayTimeV164(d, now);
     if (min < 1) return 'только что';
     if (min < 60) return min + ' мин назад';
     if (hours < (clock ? 6 : 24)) return hours + ' ч назад';
-    const start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), days = Math.round((start(now) - start(d)) / 86400000);
-    if (!clock) return days < 31 ? pluralV157(Math.max(1, days), 'день', 'дня', 'дней') + ' назад' : d.toLocaleDateString('ru-RU');
-    const hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-    return (days === 0 ? 'сегодня' : days === 1 ? 'вчера' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })) + ', ' + hm;
+    if (clock) return dayTimeV164(d, now);
+    const days = daysV164(d, now);
+    return days < 31 ? pluralV157(Math.max(1, days), 'день', 'дня', 'дней') + ' назад' : d.toLocaleDateString('ru-RU');
+  }
+  /* п. 611: срок словами — «14 января, 16:01»; в последние сутки ещё и сколько осталось: «сегодня, 16:01 · ещё 5 ч». */
+  function untilV164(value, now = new Date()) {
+    const d = new Date(value), min = Math.round((d - now) / 60000);
+    return Number.isFinite(+d) ? dayTimeV164(d, now) + (min > 0 && min <= 1440 ? ' · ещё ' + (min < 90 ? min + ' мин' : Math.round(min / 60) + ' ч') : '') : '';
+  }
+  /* п. 611: время разметкой, точное — в подсказке; deadline — это срок, а не событие. Одна функция на все экраны;
+     панель управления и выгрузки показывают точное время сами. */
+  function whenV164(value, deadline) {
+    const d = new Date(value);
+    return html.raw(Number.isFinite(+d) ? `<time datetime="${d.toISOString()}" title="${d.toLocaleString('ru-RU')}">${deadline ? untilV164(d) : agoV164(d, { clock: true })}</time>` : '');
   }
   function uuidV164() {
     try { if (crypto.randomUUID) return crypto.randomUUID(); } catch { /* ignore: нет randomUUID — из случайных байтов */ }
@@ -348,6 +369,39 @@
     const when = /^Срок покупки: (Сегодня|На этой неделе|Не спешу)(?:\r?\nДата выбора срока: (\d{4}-\d\d-\d\d))?(?:\r?\n|$)/.exec(text) || [];
     return { brand: line('Бренд / марка'), model: line('Модель'), timing: when[1] || '', timing_date: when[2] || '' };
   }
+  /* Новый аудит, п. 602: закрытые фото (предложения, профиль). Раньше каждая перерисовка просила новую ссылку на каждое фото:
+     20 запросов на одно открытие желания, а новый адрес заставлял браузер скачивать то же фото заново. Ссылка живёт час,
+     отдаём её 50 минут — только из памяти вкладки: на устройстве не сохраняется, при смене аккаунта забывается. */
+  const photoLinks = new Map();
+  let photoAsk = null, photoOwner = '';
+  async function photoFlush() {
+    const work = photoAsk;
+    photoAsk = null;
+    await Promise.all([...work].map(async ([bucket, list]) => {
+      try {
+        const { data, error } = await db.storage.from(bucket).createSignedUrls(list.map(x => x.path), 3600);
+        if (error) throw error;
+        const urls = new Map((data || []).map(d => [d.path, d.signedUrl]));
+        for (const x of list) urls.get(x.path) ? x.done(urls.get(x.path)) : x.fail(Error('Фото недоступно'));
+      } catch (e) { for (const x of list) x.fail(e); }
+    }));
+  }
+  function photoLink(bucket, path) {
+    const owner = (typeof user !== 'undefined' && user?.id) || '', key = bucket + '/' + path;
+    if (photoOwner !== owner) { photoLinks.clear(); photoOwner = owner; }
+    const known = photoLinks.get(key);
+    if (known?.until > Date.now()) return known.url;
+    const url = new Promise((done, fail) => {
+      if (!photoAsk) { photoAsk = new Map(); setTimeout(photoFlush); }
+      if (!photoAsk.has(bucket)) photoAsk.set(bucket, []);
+      photoAsk.get(bucket).push({ path, done, fail });
+    });
+    photoLinks.set(key, { until: Date.now() + 50 * 60e3, url });
+    url.catch(() => { if (photoLinks.get(key)?.url === url) photoLinks.delete(key); }); // не вышло — в следующий раз спросим снова
+    return url;
+  }
+  const linksOf = async (bucket, paths) => (await Promise.allSettled(paths.map(p => photoLink(bucket, p)))).map(x => x.value || null);
+  globalThis.document?.addEventListener?.('gimmi:account', () => photoLinks.clear()); // модуль читают и тесты без страницы
   /* Новый аудит, п. 450: сделка желания. Занимает желание действующая (идёт или завершена); отменённую показываем, только пока
      желание не открыто снова. offerId — для строки одного предложения: у сорванной сделки её предложение своё место помнит. */
   function dealOf(requestId, offerId) {
@@ -389,5 +443,5 @@
   };
   once.done = form => { if (form) form.sendText = form.sendKey = ''; };
   once.lost = error => (error?.code === '408' || error?.name === 'TimeoutError' || network(error) ? 'Не знаем, дошло ли. Нажми ещё раз — второй записи не будет.' : '');
-  W.gimmiCore = Object.freeze({ again, same, once, dealOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  W.gimmiCore = Object.freeze({ again, same, once, dealOf, photoLink, photoLinks: linksOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, when: whenV164, until: untilV164, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

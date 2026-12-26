@@ -40,7 +40,7 @@ const surfaces = async (page, d, role) => {
   const out = {};
   if (role === 'buyer') { await tab(page, 'requests', 'activityArchiveV34 = true'); out.card = await cardChip(page, d.wish); } /* после выбора продавца желание закрыто для новых предложений и лежит в архиве желаний */
   await tab(page, 'deals', `activityRoleV34 = '${role}'; activityArchiveV34 = ${d.archive ? 'true' : 'false'}`); out.list = (await dealsChip(page, d.deal)).split('|')[0];
-  await closeAll(page); await page.evaluate(id => openDealFlow(id), d.deal); await S.settle(page, 2600, 500); out.dialog = (await blockOf(page, '#dealFlowPanel > .deal-state-v121') || {}).chip;
+  await closeAll(page); await page.evaluate(id => openDealFlow(id), d.deal); await S.settle(page, 2600, 500); out.dialog = (await blockOf(page, '#dealFlowPanel .deal-next-v36 > .deal-state-v121') || {}).chip;
   if (role === 'buyer') { await openWish(page, d.wish); out.detail = (await blockOf(page, M + ' aside.next-step-v58') || {}).chip; }
   await closeAll(page); return out;
 };
@@ -95,10 +95,10 @@ async function wishes(browser) {
   let c2 = await cardOf(o2), c1 = await cardOf(o1);
   check('предложение: статус «Ждёт твоего решения», твой шаг', c1 && c1.state === 'Ждёт твоего решения' && c1.who === 'Твой шаг' && c2.state === 'Ждёт твоего решения', [c1, c2]);
   check('предложение: «Выбрать продавца» стоит сразу после сути, цены и наличия — до раскрывающихся подробностей', /Выбрать продавца$/.test(c1.primaryText) && c1.brief >= 0 && c1.brief < c1.primary && c1.primary < c1.financial, c1);
-  const sheet = await p.evaluate(id => { const s = document.querySelector('.overlay.show .g-room-sheet'), brief = s?.querySelector(`article.detailed-offer[data-offer-id="${id}"] .offer-brief-v59`), b = s?.querySelector('[data-action="room-select"]'); if (!brief || !b) return null; const r = b.getBoundingClientRect(); return { text: brief.innerText.replace(/\s+/g, ' '), brief: Math.round(brief.getBoundingClientRect().top), button: b.innerText.trim(), top: Math.round(r.top), bottom: Math.round(r.bottom), h: window.innerHeight }; }, o1);
-  check('предложение: что предлагается и итог с доставкой видны сразу, выше кнопки выбора', !!sheet && /Предложение продавца/.test(sheet.text) && /Итого 65 000 ₽ · самовывоз/.test(sheet.text.replace(/\u00a0/g, ' ')) && sheet.brief < sheet.top, sheet);
+  const sheet = await p.evaluate(id => { const s = document.querySelector('.overlay.show .g-room-sheet'), brief = s?.querySelector(`.g-room-slide[data-slide="${id}"] .g-room-lead`), b = s?.querySelector('[data-action="room-select"]'); if (!brief || !b) return null; const r = b.getBoundingClientRect(); return { text: brief.innerText.replace(/\s+/g, ' '), brief: Math.round(brief.getBoundingClientRect().top), button: b.innerText.trim(), top: Math.round(r.top), bottom: Math.round(r.bottom), h: window.innerHeight }; }, o1);
+  check('предложение: что предлагается и итог с доставкой видны сразу, выше кнопки выбора', !!sheet && /Новый, гарантия год/.test(sheet.text) && /65 000 ₽ самовывоз/.test(sheet.text.replace(/\u00a0/g, ' ')) && sheet.brief < sheet.top, sheet);
   check('предложение: сверка с желанием, заметка и история убраны в один раскрывающийся блок и сохранены', c1.fold && c1.inFold >= 3 && c1.history && c1.loose === 0, c1);
-  check('предложение: «Выбрать продавца» закреплено внизу листа и видно без прокрутки', !!sheet && sheet.button === 'Выбрать продавца' && sheet.top > 0 && sheet.bottom <= sheet.h, sheet);
+  check('предложение: «Выбрать за 65 000 ₽» закреплено внизу листа и видно без прокрутки', !!sheet && /^Выбрать за 65\s000\s₽$/.test(sheet.button) && sheet.top > 0 && sheet.bottom <= sheet.h, sheet);
   await press(p, `${M} article.detailed-offer[data-offer-id="${o1}"] > details.offer-more-v121 > summary`, 300);
   await press(p, `${M} article.detailed-offer[data-offer-id="${o1}"] > details.offer-more-v121 button[data-on-click^="openOfferHistoryV54("]`, 1500);
   check('действие из раскрытого блока работает (история условий открылась)', /Истори/.test(await txt(p, M + ' .modalhead h2')), await txt(p, M + ' .modalhead h2'));
@@ -169,21 +169,22 @@ async function dealsFlow(browser) {
   check('перенесённая кнопка открывает сделку', await p.evaluate(() => !!document.querySelector('.overlay.show #dealFlowPanel .deal-next-v36')));
   // сделка: статус и следующий шаг вверху
   await closeAll(p); await p.evaluate(id => openDealFlow(id), A.deal); await S.settle(p, 2600, 500);
-  const top = await p.evaluate(() => { const panel = document.getElementById('dealFlowPanel'), k = [...panel.children]; const btn = panel.querySelector('.deal-next-v36 button'); return { first: k[0]?.className || '', second: k[1]?.className || '', button: btn ? btn.innerText.trim() : '', onScreen: !!btn && btn.getBoundingClientRect().bottom <= window.innerHeight, stage: panel.querySelector(':scope > span.chip:not(.state-chip-v121)')?.textContent || '' }; });
-  check('сделка: статус и «Следующий шаг» с главным действием — вверху, на первом экране', /deal-state-v121/.test(top.first) && /deal-next-v36/.test(top.second) && /Подтвердить/.test(top.button) && top.onScreen, top);
-  check('прежняя метка этапа сохранена и подписана как этап', /^Этап: /.test(top.stage), top);
+  const top = await p.evaluate(() => { const panel = document.getElementById('dealFlowPanel'), k = [...panel.children]; const btn = panel.querySelector('.deal-next-v36 [data-action="deal-step"]'); return { first: k[0]?.className || '', second: k[1]?.className || '', button: btn ? btn.innerText.trim() : '', onScreen: !!btn && btn.getBoundingClientRect().bottom <= window.innerHeight, stage: panel.querySelector('.deal-next-v36 .g-deal-stage')?.textContent.trim() || '', state: !!panel.querySelector('.deal-next-v36 > .deal-state-v121:first-child') }; });
+  /* Новый аудит, п. 460: сверху вещь, под ней одна карточка «сейчас» — состояние сделки стоит в ней первым, главное действие — на первом экране. */
+  check('сделка: вещь, под ней карточка «сейчас» с состоянием и главным действием — на первом экране', /g-deal-thing/.test(top.first) && /deal-next-v36/.test(top.second) && top.state && /Подтвердить/.test(top.button) && top.onScreen, top);
+  check('этап назван под полоской этапов, рядом — следующий', top.stage === 'Продавец выбран · дальше — условия', top);
   check('сделка без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-deal-selected');
   // покупатель подтверждает кнопкой
-  await press(p, '#dealFlowPanel .deal-next-v36 button', 2600);
+  await press(p, '#dealFlowPanel .deal-next-v36 [data-step="agree"]', 2600);
   // v122: перед подтверждением условий открывается сводка — подтверждаем её главной кнопкой (без v122 строки ниже ничего не делают)
   if (await p.locator('[data-terms-agree-confirm-v122]').count()) await press(p, '[data-terms-agree-confirm-v122]', 2600);
-  await p.waitForFunction(() => document.querySelector('#dealFlowPanel > .deal-state-v121 .state-chip-v121')?.textContent === 'Продавец подтверждает условия', null, { timeout: 9000 }).catch(() => {});
-  blk = await blockOf(p, '#dealFlowPanel > .deal-state-v121');
+  await p.waitForFunction(() => document.querySelector('#dealFlowPanel .deal-next-v36 > .deal-state-v121 .state-chip-v121')?.textContent === 'Продавец подтверждает условия', null, { timeout: 9000 }).catch(() => {});
+  blk = await blockOf(p, '#dealFlowPanel .deal-next-v36 > .deal-state-v121');
   check('после подтверждения кнопкой статус в открытой сделке обновился сам: «Продавец подтверждает условия», шаг продавца', blk && blk.chip === 'Продавец подтверждает условия' && blk.who === 'Шаг продавца', blk);
-  let why = await p.evaluate(() => { const w = document.querySelector('#dealFlowPanel > .deal-state-v121 .blocked-v121'); if (!w) return null; const btn = w.querySelector('button[disabled]'), note = document.getElementById(btn.getAttribute('aria-describedby')); return { button: btn.innerText.trim(), note: note?.innerText.replace(/\s+/g, ' ').trim() || '', role: note?.getAttribute('role'), next: w.querySelector('.why-next-v121')?.innerText.trim() || '', visible: note ? getComputedStyle(note).display !== 'none' && note.getBoundingClientRect().height > 0 : false }; });
+  let why = await p.evaluate(() => { const w = document.querySelector('#dealFlowPanel .deal-next-v36 > .deal-state-v121 .blocked-v121'); if (!w) return null; const btn = w.querySelector('button[disabled]'), note = document.getElementById(btn.getAttribute('aria-describedby')); return { button: btn.innerText.trim(), note: note?.innerText.replace(/\s+/g, ' ').trim() || '', role: note?.getAttribute('role'), next: w.querySelector('.why-next-v121')?.innerText.trim() || '', visible: note ? getComputedStyle(note).display !== 'none' && note.getBoundingClientRect().height > 0 : false }; });
   check('недоступное «Получил — завершить сделку»: причина текстом рядом и следующий шаг', why && why.button === 'Получил — завершить сделку' && /Пока недоступно: требуется подтверждение условий продавцом/.test(why.note) && why.next === 'Открыть условия' && why.role === 'note' && why.visible, why);
   await press(p, '#dealFlowPanel .blocked-v121 .why-next-v121', 600);
-  check('«Открыть условия» раскрывает условия выбранного предложения', await p.evaluate(() => { const d = document.querySelector('#dealFlowPanel .handover-v55 details'); return !!d && d.open && d.getBoundingClientRect().top < window.innerHeight; }));
+  check('«Открыть условия» раскрывает условия выбранного предложения', await p.evaluate(() => { const d = document.querySelector('#dealFlowPanel .handover-v55 details'); return !!d && d.open && d.closest('details.g-deal-row').open && d.getBoundingClientRect().top < window.innerHeight; }));
   ob = await surfaces(p, A, 'buyer'); await fresh(sp); os = await surfaces(sp, A, 'seller');
   check('покупатель подтвердил: у него везде «Продавец подтверждает условия»', same(ob, 'Продавец подтверждает условия'), ob);
   check('у продавца везде «Требуется подтверждение условий» (его шаг)', same(os, 'Требуется подтверждение условий'), os);
@@ -193,7 +194,12 @@ async function dealsFlow(browser) {
   await p.evaluate(id => openDealFlow(id), A.deal); await S.settle(p, 2600, 500);
   /* Новый аудит, п. 451: отметку продавца ждать не нужно. */
   check('условия согласованы: «Получил — завершить сделку» доступно, недоступной копии нет', await p.evaluate(() => /Получил — завершить сделку/.test(document.querySelector('#dealFlowPanel .deal-next-v36 button.btn:not([disabled])')?.innerText || '') && !document.querySelector('#dealFlowPanel .blocked-v121')));
-  await press(p, '#dealFlowPanel .actions153 [data-on-click^="openChat("]', 1800);
+  /* Новый аудит, пп. 481 и 543: «Получил» только открывает окно «Проведи, чтобы завершить»; закрыли его — сделка не завершена. */
+  await press(p, '#dealFlowPanel .deal-next-v36 [data-step="received"]', 600);
+  const asked = await p.evaluate(() => !!document.querySelector('dialog.g-deal-finish[open] .g-slide-knob'));
+  await p.keyboard.press('Escape'); await S.settle(p, 1500, 300);
+  check('«Получил» сначала спрашивает; окно закрыли — сделка не завершена', asked && await p.evaluate(() => !document.querySelector('dialog.g-deal-finish')) && one(`select f.stage || ':' || d.status from hochu_workspace_private.flow f join public.deals d on d.id = f.deal_id where f.deal_id = ${q(A.deal)}`) === 'agreed:selected', asked);
+  await press(p, '#dealFlowPanel .deal-next-v36 [data-action="deal-chat"]', 1800);
   check('кнопка «Чат» открывает переписку по сделке', await p.evaluate(() => !!document.querySelector('.overlay.show .chat-composer, .overlay.show textarea[name=body]')));
   await press(p, '.overlay.show .back-arrow-v50', 1800);
   check('«назад» из переписки возвращает в сделку', await p.evaluate(() => !!document.querySelector('.overlay.show #dealFlowPanel')), await txt(p, M + ' .modalhead h2'));

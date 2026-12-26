@@ -84,7 +84,7 @@
   const html = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-  function reset(actor) { st.actor = actor; st.at = 0; st.ok = false; st.deals = new Map(); st.offers = new Map(); st.paused = []; st.sig = ''; st.serial++; st.loading = null; }
+  function reset(actor) { st.actor = actor; st.at = 0; st.ok = false; st.deals = new Map(); st.offers = new Map(); st.paused = []; st.asked = []; st.sig = ''; st.serial++; st.loading = null; }
   function load(force) {
     const actor = me();
     if (st.actor !== actor) reset(actor);
@@ -104,7 +104,8 @@
         st.deals = dealsMap; st.offers = offersMap; st.ok = true; fine = true;
         /* п. 588: кто-то стал недоступен или вернулся — списки предложений перерисуются по событию gimmi:states. */
         st.paused = (data && data.paused) || [];
-        const sig = [...st.paused, ...[...offersMap.values()].filter(o => o.seller_off).map(o => o.offer_id)].join();
+        st.asked = (data && data.asked) || []; // новый аудит, п. 461: свои желания с вопросом продавца без ответа
+        const sig = [...st.paused, ...[...offersMap.values()].filter(o => o.seller_off).map(o => o.offer_id), ...st.asked.map(q => q.id)].join();
         if (sig !== st.sig) { st.sig = sig; document.dispatchEvent(new Event('gimmi:states')); }
       } catch { /* Статусы остаются в прежнем общем виде; следующая попытка — чуть позже. */ }
       finally {
@@ -198,7 +199,7 @@
   function rememberDeal(source) {
     safe(() => {
       const panel = source && source.closest && source.closest('#dealFlowPanel'); if (!panel || typeof enterViewV50 !== 'function' || viewRestoringV50) return;
-      const probe = panel.querySelector('[data-on-click^="openDealScheduleV32("]'), id = probe && (probe.getAttribute('data-on-click').match(UUID) || [])[0]; if (!id) return;
+      const id = panel.dataset.deal; if (!id) return;
       if (viewCurrentV50 && viewCurrentV50.key === 'deal-flow:' + id) return;
       enterViewV50('deal-flow:' + id, () => reopenDeal(id));
       if (typeof viewModalOpenedV50 === 'function') viewModalOpenedV50();
@@ -238,7 +239,7 @@
     }
     if (kind === 'terms') {
       const panel = document.getElementById('dealFlowPanel'), fold = panel && panel.querySelector('.handover-v55 details');
-      if (fold) { fold.open = true; fold.scrollIntoView({ block: 'center' }); const s = fold.querySelector('summary'); if (s) s.focus({ preventScroll: true }); return true; }
+      if (fold) { const row = fold.closest('details.g-deal-row'); if (row) row.open = true; /* новый аудит, п. 460: сводка передачи — в строке «Передача» */ fold.open = true; fold.scrollIntoView({ block: 'center' }); const s = fold.querySelector('summary'); if (s) s.focus({ preventScroll: true }); return true; }
       return call('showDeal', id);
     }
     if (kind === 'quota') {
@@ -290,7 +291,7 @@
     const r = requestOf(key.slice(8)); if (!r) return;
     const s = wishState(r); if (!s) return;
     const mine = r.buyer_id === me(), a = s.action;
-    fillBlock(block, s);
+    fillBlock(block, s, s.more); // more — добавка расширения к рамке (п. 461: вопрос продавца и поле ответа)
     frameSteps(block, s);
     const slot = block.querySelector('.state-action-v121');
     /* Главное действие — существующая кнопка карточки, перенесённая наверх; новой кнопки нет, если есть прежняя. */
@@ -404,10 +405,12 @@
   /* ---------- 5. Сделка: статус и следующий шаг вверху, причина недоступного действия ---------- */
   function paintDealDialog() {
     const panel = document.getElementById('dealFlowPanel'); if (!panel || panel.classList.contains('loader')) return;
-    const next = panel.querySelector('section.deal-next-v36'), probe = panel.querySelector('[data-on-click^="openDealScheduleV32("]'); if (!next || !probe) return;
-    const id = (probe.getAttribute('data-on-click').match(UUID) || [])[0], row = id && st.deals.get(id);
-    let block = panel.querySelector(':scope > section.deal-state-v121');
-    if (!row || panel.dataset.flowClosed) { if (block && !st.loading) block.remove(); return; }
+    const next = panel.querySelector('section.deal-next-v36'), id = panel.dataset.deal; if (!next || !id) return;
+    const row = st.deals.get(id);
+    /* Новый аудит, п. 460: состояние («чей шаг» и одна фраза) стоит внутри карточки «сейчас», а не отдельным блоком над ней.
+       Спор, закрытое общение и вопрос «Получилось?» карточка описывает сама (deal-rules-v164.js) — там состояние не дублируем. */
+    let block = next.querySelector(':scope > section.deal-state-v121');
+    if (!row || panel.dataset.flowOwn) { if (block && !st.loading) block.remove(); return; }
     /* ГИММИ 158 (AUDIT-031): сводка статусов отстаёт от открытой сделки — не показываем противоречивую подсказку, перечитываем. */
     const flowStage = panel.dataset.flowStage, flowAgreed = panel.dataset.flowAgreed;
     if (flowStage && (row.stage !== flowStage || Boolean(row.dispute) !== (panel.dataset.flowCase === '1') || (flowAgreed && flowAgreed !== Boolean(row.buyer_agreed) + '|' + Boolean(row.seller_agreed)))) {
@@ -417,16 +420,13 @@
     }
     const local = list('deals').find(d => d.id === id), request = requestOf(row.request_id), ctx = dealContext(local, request); ctx.period = period(row.expected_from, row.expected_to);
     /* Этап на экране мог обновиться раньше, чем перечитаны состояния: тогда ждём свежих данных. */
-    const shown = (panel.dataset.flowRevision || '') + '|' + next.textContent.length;
+    const shown = (panel.dataset.flowRevision || '') + '|' + (next.textContent.length - (block ? block.textContent.length : 0)); // без своего блока внутри карточки
     if (panel.dataset.seenV121 && panel.dataset.seenV121 !== shown) stale();
     panel.dataset.seenV121 = shown;
     const s = dealState(row, ctx), blocked = dealBlocked(row, ctx);
-    if (!block) { block = document.createElement('section'); block.className = 'deal-state-v121'; panel.prepend(block); }
+    if (!block) { block = document.createElement('section'); block.className = 'deal-state-v121'; next.prepend(block); }
     const why = s.why ? whyHtml(s.why, s.action) : blocked ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="dealWhyV121">${html(blocked.label)}</button>${whyHtml('Пока недоступно: ' + blocked.reason.charAt(0).toLowerCase() + blocked.reason.slice(1) + '.', blocked.next, 'dealWhyV121')}</div>` : '';
     fillBlock(block, { ...s, action: null }, why);
-    if (block.nextElementSibling !== next) block.after(next);
-    const stageChip = panel.querySelector(':scope > span.chip:not(.state-chip-v121)');
-    if (stageChip && !stageChip.dataset.stageV121) { stageChip.dataset.stageV121 = '1'; stageChip.textContent = 'Этап: ' + stageChip.textContent; }
   }
 
   /* ---------- 6. Уведомления: статус желания в заголовке группы ---------- */
@@ -558,5 +558,6 @@
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
   root.gimmiCore.hooks.on('refresh:done', () => { booted = true; if (me()) { stale(); void load(true); } }, { order: 120, module: 'clarity-v121' });
 
-  root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []), extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
+  root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []),
+    asked: () => (st.actor === me() ? st.asked : []), extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);

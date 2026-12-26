@@ -248,19 +248,15 @@ async function loadChatHistoryV37(kind, id, { older = false, silent = false } = 
   }
 }
 async function markChatReadV37(s) {
-  if (
-    !validChatV37(s) ||
-    s.kind !== 'direct' ||
-    s.searchOpen ||
-    s.gap ||
-    !s.followBottom ||
-    document.visibilityState !== 'visible' ||
-    s.readBusy ||
-    !s.rows.some(m => m.sender_id !== user.id && !m.read_at)
-  )
-    return;
+  if (!validChatV37(s) || s.searchOpen || s.gap || !s.followBottom || document.visibilityState !== 'visible' || s.readBusy) return;
   const last = s.rows[s.rows.length - 1]?.id;
   if (!last || s.markedThrough === last) return;
+  /* Новый аудит, п. 454: переписку по предложению дочитали до последнего сообщения — отметку ставит подписчик chat:seen. */
+  if (s.kind !== 'direct') {
+    s.markedThrough = last;
+    return void (s.kind === 'offer' && gimmiCore.hooks.run('chat:seen', { id: s.id }));
+  }
+  if (!s.rows.some(m => m.sender_id !== user.id && !m.read_at)) return;
   s.readBusy = true;
   try {
     const { error } = await db.rpc('hochu_direct_mark_read_v237', { p_chat: s.id });
@@ -362,7 +358,7 @@ async function loadChatSearchV37(kind, id, offset = 0) {
       (result.rows || [])
         .map(
           m =>
-            `<article class="chat-search-result-v37"><b>${m.sender_id === user.id ? 'Ты' : 'Собеседник'}</b><span class="small muted"> · ${esc(new Date(m.created_at).toLocaleString('ru-RU'))}</span><p class="qa-text">${esc(m.body || '')}</p>${m.file ? `<div class="dm-file"><b>📎 ${esc(m.file.name)}</b><p class="small muted">${Math.ceil(Number(m.file.size) / 1024)} КБ</p><button type="button" class="btn ghost" data-search-download-v37="${m.id}">Скачать файл</button></div>` : ''}</article>`
+            `<article class="chat-search-result-v37"><b>${m.sender_id === user.id ? 'Ты' : 'Собеседник'}</b><span class="small muted"> · ${gimmiCore.when(m.created_at)}</span><p class="qa-text">${esc(m.body || '')}</p>${m.file ? `<div class="dm-file"><b>📎 ${esc(m.file.name)}</b><p class="small muted">${Math.ceil(Number(m.file.size) / 1024)} КБ</p><button type="button" class="btn ghost" data-search-download-v37="${m.id}">Скачать файл</button></div>` : ''}</article>`
         )
         .join('') || '<p class="empty">По этим условиям ничего не найдено.</p>';
     host.insertAdjacentHTML(

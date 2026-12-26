@@ -174,13 +174,14 @@ async function control(browser, size, people, d) {
   const tab = p.locator('#adminContent button', { hasText: 'Метрики и система' }).first();
   check(tag, 'у владельца есть вкладка «Метрики и система»', await tab.count() === 1);
   await tab.click();
-  await p.waitForSelector('#adminControlV156 [data-c156-tab]', { timeout: 15000 });
+  await p.waitForSelector('#adminControlV156 [data-c156-pick]', { timeout: 15000 });
   // 157.9: + «Без предложений», «Продавцы», «Удержание» (CL2-ADM-02, ADM-05).
   check(tag, 'двенадцать разделов (158: «Рынок», AUDIT-110; 164.3.76: «Рост») и «Доход и затраты» только владельцу (164.3.13)', await p.evaluate(() => document.querySelectorAll('#adminControlV156 .c156-tabs [data-c156-tab]').length === (isOwner ? 13 : 12) && !!document.querySelector('#adminControlV156 [data-c156-tab=market]') && !!document.querySelector('#adminControlV156 [data-c156-tab=growth]') && !!document.querySelector('#adminControlV156 [data-c156-tab=money]') === !!isOwner));
   const wait = sel => p.waitForSelector(sel, { timeout: 12000 }).then(() => true).catch(() => false);
-  const go = async k => { await p.click(`#adminControlV156 [data-c156-tab="${k}"]`); await p.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {}); await S.settle(p, 1500, 100); };
+  // Новый аудит, п. 418: раздел выбирается в заголовке (на телефоне вкладок нет).
+  const go = async k => { await p.selectOption('#adminControlV156 [data-c156-pick]', k); await p.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {}); await S.settle(p, 1500, 100); };
   await go('funnel');
-  check(tag, 'воронка: этапы и когорты', (await text(p, '#adminControlV156')).includes('Воронка за период') && (await text(p, '#adminControlV156')).includes('Недельные когорты'));
+  check(tag, 'воронка: этапы и когорты', (await text(p, '#adminControlV156')).includes('От желания до отзыва') && (await text(p, '#adminControlV156')).includes('По неделям публикации желания'));
   check(tag, 'воронка без горизонтальной прокрутки', await noScroll(p));
   await shot(p, `${size.key}-control-funnel`);
   await go('sources');
@@ -198,8 +199,19 @@ async function control(browser, size, people, d) {
     check(tag, '«Не копия» сохраняет решение и пишет журнал модерации', one(`select status || '|' || (reviewed_by = ${q(people.owner.id)}) from gimmi_v156_private.photo_flags where id = ${flagId}`) === 'ok|true'
       && Number(one(`select count(*) from public.hochu_admin_audit_v16 where action = 'photo_copy_review_v156' and admin_id = ${q(people.owner.id)}`)) >= 1);
   }
+  // Новый аудит, п. 526: в «Здоровье» строка на каждую серверную функцию — последний успех или причина отказа.
+  admin(`update gimmi_ops_v151.call_health set fails = 3, last_code = 403, last_why = 'код 403', last_fail_at = now() where fn = 'gimi-push-v67';
+       update gimmi_ops_v151.call_health set fails = 0, last_ok_at = now() where fn = 'hochu-delete-account-v31';
+       delete from hochu_deletion_private.jobs;
+       insert into hochu_deletion_private.jobs (token_hash, stage, fails, last_error, created_at) values ('t1', 'files', 7, 'storage_503', now() - interval '3 hours'), ('t2', 'prepare', 0, null, now())`);
   await go('health');
   const h = await text(p, '#adminControlV156');
+  const fnRow = fn => p.locator(`#adminControlV156 [data-c164-fn="${fn}"]`);
+  check(tag, 'здоровье: сломанная функция названа, видна причина', /Уведомления на устройства\s*не отвечает: код 403 · подряд 3/.test(await fnRow('gimi-push-v67').innerText()) && await fnRow('gimi-push-v67').locator('.c156-chip.err').count() === 1);
+  // Новый аудит, п. 537: очередь удаления аккаунтов — сколько ждёт, сколько с ошибкой и причина.
+  check(tag, 'здоровье: «Удаление аккаунтов: в очереди 2, с ошибкой 1» и причина', /Удаление аккаунтов: в очереди 2, с ошибкой 1\s*причина storage_503 · самая старая с /.test(await p.locator('#adminControlV156 [data-c164-deletion]').innerText().catch(() => '')));
+  check(tag, 'здоровье: работающая функция без пометки ошибки, без вызовов — «ещё не было»', /Удаление аккаунтов\s*работает/.test(await fnRow('hochu-delete-account-v31').innerText())
+    && await fnRow('hochu-delete-account-v31').locator('.c156-chip.err').count() === 0 && /Проверка фото\s*вызовов ещё не было/.test(await fnRow('gimi-photo-auth-v147').innerText()));
   check(tag, 'здоровье: лимиты с пометкой о бесплатном тарифе', h.includes('Лимиты бесплатного тарифа, проверь свой тариф') && h.includes('База данных') && h.includes('10 крупнейших таблиц'));
   check(tag, 'здоровье: задания по расписанию и ошибки приложения', h.includes('Задания по расписанию') && h.includes('Ошибки в приложении'));
   // Новый аудит, п. 524: владелец видит не только «совпало / не совпало», но и что именно показало пробное восстановление.
@@ -255,7 +267,7 @@ async function control(browser, size, people, d) {
   /* ---------- модератор ---------- */
   const a = await open(browser, people.moder, size), pa = a.page;
   await pa.evaluate(() => { sessionStorage.setItem('gimmi_control_v156', 'flags'); adminSection = 'control156'; navigate('admin'); });
-  const ok = await pa.waitForSelector('#adminControlV156 [data-c156-tab]', { timeout: 15000 }).then(() => true).catch(() => false);
+  const ok = await pa.waitForSelector('#adminControlV156 [data-c156-pick]', { timeout: 15000 }).then(() => true).catch(() => false);
   await pa.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {});
   check(tag, 'модератор видит «Метрики и система»', ok);
   check(tag, 'модератор не может менять переключатели', await pa.locator('#adminControlV156 [data-c156-act="flag"]').count() === 0 && (await text(pa, '#adminControlV156')).includes('только владелец'));

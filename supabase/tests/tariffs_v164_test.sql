@@ -255,7 +255,7 @@ begin
       raise exception 'FAIL п. 586: оплата ограниченного аккаунта не записана как «оплачен, нужен разбор»: %, %', r, (select to_jsonb(x) from hochu_guidance_private.tariff_orders x where id = o_sub); end if;
     if gimi_buyer_private.quota(lim) ->> 'plan' <> 'free' then raise exception 'FAIL п. 586: ограниченному включилась подписка покупателя'; end if;
     if (select string_agg(kind, ',' order by id) from hochu_guidance_private.tariff_events where order_id = o_sub) <> 'payment_verified,needs_review' then raise exception 'FAIL п. 586: журнал заказа: %', (select string_agg(kind, ',' order by id) from hochu_guidance_private.tariff_events where order_id = o_sub); end if;
-    select count(*) into n from public.notifications where recipient_id = w and title = 'Оплата от ограниченного аккаунта' and body like '%' || o_sub || '%' and body like '%199.00 ₽%';
+    select count(*) into n from public.notifications where recipient_id = w and title = 'Оплата от ограниченного аккаунта' and body like '%' || o_sub || '%' and body like '%199 ₽%'; -- суммы в уведомлениях одним видом (новый аудит, п. 609)
     if n <> 1 then raise exception 'FAIL п. 586: уведомлений владельцу об оплате ограниченного: % вместо 1', n; end if;
     -- 10.2. PRO продавца: оплата записана, срок PRO не прибавился.
     r := public.hochu_payment_sync_v35(pay || jsonb_build_object('order_id', o_pro, 'payment_id', gen_random_uuid(), 'amount_minor', 99000));

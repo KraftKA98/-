@@ -1057,10 +1057,7 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 #modal.chat-modal :is(.dm-chat-person,.chat-thread-heading-v36){margin-block:4px}
 #modal.chat-modal .safe-v143{margin:4px 0;padding:6px 10px;max-height:25dvh;overflow:auto;flex-shrink:0}
 #modal.chat-modal :is(#chatMessages,#directMessages,.dm-messages){min-height:80px}
-/* Новый аудит, п. 424: «Нужно сделать» — два столбца, значок и текст: вторая строка стоит под первой буквой. */
-.attention-v53 article{padding-left:26px}
-.attention-v53 strong>.ui-icon{margin:0 calc(26px - 1.15em) 0 -26px}
-/* Там же: в строке со своим зазором (gap) отступ значка лишний — иначе зазор удваивается (значок задаёт отступ сам, см. .ui-icon
+/* Новый аудит, п. 424: в строке со своим зазором (gap) отступ значка лишний — иначе зазор удваивается (значок задаёт отступ сам, см. .ui-icon
    в features-v164.css). Новая строка-flex со значком и gap — добавь её сюда. */
 :is(summary,.g-btn,.g-chip:not(.g-chip--status),button.chip,label.chip,.chip-v76,.chip-v152,.dr-chip-v151,.wv-s-v151,.profile-reviews-link-v46,.person-links-v157>.btn,#modal section[data-workspace-private] .profile-menu-grid>.btn)>.ui-icon,#profileContent>.profile-shortcuts>.btn>.action-icon{margin-right:0}
 /* Новый аудит, п. 404: полоса «Нет интернета» в открытом окне — строкой в его заголовке, под «Назад» и «×». */

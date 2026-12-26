@@ -193,6 +193,11 @@ async function sendOfferWithPhotosV54(event, id) {
       try {
         if (!p.uploaded) {
           const result = await uploadFileV54('hochu-offer-images', p.path, p.file, form);
+          /* Новый аудит, п. 538: проверка не ответила за 20 секунд — предложение уходит без этого фото, его добавит photo-late-v164.js */
+          if (result.late) {
+            p.late = p.skip = true;
+            continue;
+          }
           if (result.error) {
             const probe = await db.storage.from('hochu-offer-images').createSignedUrl(p.path, 30);
             if (probe.error) throw result.error;
@@ -242,7 +247,9 @@ async function sendOfferWithPhotosV54(event, id) {
       offerId: state.id,
       price: Number(form.querySelector('[name=price]')?.value) || null
     });
-    toast('Предложение отправлено' + (state.files.some(p => p.skip) ? ' без пропущенных фото' : ''));
+    const late = state.files.filter(p => p.late).map(p => p.path);
+    if (late.length) void gimmiCore.lazy('photo-late-v164.js', () => window.gimmiPhotoLate).then(m => m.keep('offer', state.id, late));
+    toast('Предложение отправлено' + (late.length ? '' : state.files.some(p => p.skip) ? ' без пропущенных фото' : ''));
   } catch (error) {
     if (accountCurrentV29(stamp) && form.isConnected) {
       failSubmitV52(form, error.message || 'Не удалось отправить');

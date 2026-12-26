@@ -358,7 +358,7 @@ function chatTimelineV41(s) {
   );
 }
 function missedMarkupV41(c, s) {
-  return `<div class="missed-call-v41" data-chat-message-v37="call-${c.id}"><b>${uiIcon('phone')}Пропущенный аудиозвонок</b><span class="small muted">${esc(new Date(c.created_at).toLocaleString('ru-RU'))}</span><button class="mini-link" type="button" data-action="call-start" data-kind="${s.kind}" data-id="${s.id}">Перезвонить через интернет</button></div>`;
+  return `<div class="missed-call-v41" data-chat-message-v37="call-${c.id}"><b>${uiIcon('phone')}Пропущенный аудиозвонок</b><span class="small muted">${gimmiCore.when(c.created_at)}</span><button class="mini-link" type="button" data-action="call-start" data-kind="${s.kind}" data-id="${s.id}">Перезвонить через интернет</button></div>`;
 }
 const loadChatBaseV41 = loadChatHistoryV37;
 loadChatHistoryV37 = async function (kind, id, options = {}) {

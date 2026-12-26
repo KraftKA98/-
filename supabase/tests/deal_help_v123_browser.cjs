@@ -18,7 +18,9 @@ const toastText = page => page.evaluate(() => document.getElementById('toast')?.
 const shot = async (page, name, sel = '') => { if (!SHOTS) return; if (sel) await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const one = sql => admin(sql);
-const press = async (page, selector, wait = 700) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
+/* Новый аудит, п. 460: блок помощи — в строке «Что-то не так»; нажимаем, раскрыв строку. */
+const unfold = (page, selector) => page.locator(selector).first().evaluate(el => { for (let d = el.closest('details:not([open])'); d; d = d.parentElement.closest('details:not([open])')) d.open = true; }, null, { timeout: 8000 }).catch(() => {});
+const press = async (page, selector, wait = 700) => { await unfold(page, selector); const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
 const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
 const calm = () => { try { admin('truncate gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); } catch {} }; /* только стенд: посев данных не должен упираться в ограничение частоты */
 const call = (who, name, action, data = {}) => { try { return S.rpc(who, name, { p_action: action, p_data: data }); } catch (e) { return { error: e.message, code: e.code }; } };
@@ -43,6 +45,7 @@ const slotOf = deal => `${M} [data-deal-help-v123="${deal}"]`;
 const openDeal = async (page, deal, expectSlot = true) => {
   await page.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); openDealFlow(id); }, deal);
   await page.waitForSelector(`${M} #dealFlowPanel:not(.loader)`, { timeout: 15000 }).catch(() => {});
+  await page.evaluate(() => { const row = document.querySelector('.overlay.show #dealFlowPanel [data-deal-row="trouble"]'); if (row) row.open = true; }); // новый аудит, п. 460: помощь — в строке «Что-то не так»
   if (expectSlot) await page.waitForSelector(`${M} #dealFlowPanel [data-deal-help-v123="${deal}"]`, { timeout: 9000 }).catch(() => {});
   await S.settle(page, 900);
 };
@@ -92,7 +95,7 @@ async function flow(browser, mode) {
   await openDeal(u, A.deal);
   let text = await blockText(u, slotOf(A.deal));
   check(`${tag}: в подробной карточке сделки есть блок «Помощь по сделке» с кнопкой`, /Помощь по сделке/.test(text) && await u.locator(`${slotOf(A.deal)} [data-help-act=open]`).count() === 1, text || await modalText(u));
-  check(`${tag}: прежняя ссылка «Сообщить о проблеме» в сделке заменена блоком, действия сделки на месте`, await u.locator(`${M} #dealFlowPanel [data-support-v61]`).count() === 0 && await u.locator(`${M} #dealFlowPanel button[data-on-click*="updateDealFlow"]`).count() > 0);
+  check(`${tag}: прежняя ссылка «Сообщить о проблеме» в сделке заменена блоком, действия сделки на месте`, await u.locator(`${M} #dealFlowPanel [data-support-v61]`).count() === 0 && await u.locator(`${M} #dealFlowPanel button[data-action="deal-step"]`).count() > 0);
   check(`${tag}: блок помещается по ширине, кнопка не ниже 44 px`, fitOk(await fits(u)), await fits(u));
   await shot(u, `${pre}-01-deal-block`, slotOf(A.deal));
   const before = tickets(buyer); sent.length = 0;
@@ -396,9 +399,11 @@ async function neighbours(browser) {
   const D = makeDeal(buyer, seller, `Сделка с этапами ${n}`); calm();
   const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: buyer }), p = await st.open();
   await openDeal(p, D.deal);
-  const order = await p.evaluate(() => [...document.querySelectorAll('.overlay.show .modal #dealFlowPanel > *')].map(e => e.dataset.dealHelpV123 !== undefined ? 'help' : e.dataset.teamV120 !== undefined ? 'team' : e.className || e.tagName.toLowerCase()));
-  check('блок помощи стоит в конце карточки и не вытесняет этапы и историю', order.indexOf('help') > order.indexOf('deal-history-v36') && order.indexOf('deal-history-v36') > 0 && order.slice(order.indexOf('help') + 1).every(x => x.startsWith('dm-dealdocs')), order);
-  const stepButton = `${M} #dealFlowPanel button[data-on-click*="updateDealFlow"]`;
+  /* Новый аудит, п. 460: помощь — в последней строке «Что-то не так», между спором и отменой; этапы и история — выше. */
+  const order = await p.evaluate(() => [...document.querySelectorAll('.overlay.show .modal #dealFlowPanel > *')].map(e => e.dataset.dealRow || e.className || e.tagName.toLowerCase()));
+  const inside = await p.evaluate(() => [...document.querySelector('.overlay.show #dealFlowPanel [data-deal-row="trouble"]').children].map(e => e.dataset.dealHelpV123 !== undefined ? 'help' : e.dataset.action || e.tagName.toLowerCase()));
+  check('блок помощи стоит в строке «Что-то не так» и не вытесняет этапы и историю', order.filter(x => x !== 'team-v120').join() === 'g-deal-thing,deal-next-v36,terms,handover,docs,history,trouble' && inside.join() === 'summary,deal-case,help,deal-no', [order, inside]);
+  const stepButton = `${M} #dealFlowPanel button[data-action="deal-step"]`;
   const had = await p.locator(stepButton).count();
   if (had) { await press(p, stepButton, 2600); }
   // v122: перед подтверждением условий открывается сводка — подтверждаем её главной кнопкой (без v122 строка ничего не делает)

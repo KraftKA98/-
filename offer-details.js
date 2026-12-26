@@ -215,14 +215,17 @@ function offerFit(request, offer) {
     });
   };
   add('Цена продавца', String(request.budget), String(offer.price), (a, b) => Number(b) <= Number(a));
-  const { brand, model } = gimmiCore.wishAttrs(request);
-  add(
-    'Бренд',
-    brand,
-    actual('Бренд / марка'),
-    (a, b) => directoryNormalize(canonicalBrand(a)) === directoryNormalize(canonicalBrand(b))
-  );
-  add('Модель', model, actual('Модель'), (a, b) => modelKeyForBrand(a, brand) === modelKeyForBrand(b, brand));
+  /* Новый аудит, п. 467: «Stels, Forward или Merida» — это три подходящие марки, а не одна длинная. Делим по запятым и «или»
+     (марки с «и» в названии — нет); «любая» и «не важно» — не условие. Модель сверяем с маркой, которую предложил продавец. */
+  const anyOf = text => [text, ...text.split(/\s*[,;/]\s*|\s+или\s+/iu)].filter(Boolean);
+  const wants = text => (anyOf(text).some(x => /^(?:не ?важн|люб(?:ая|ой|ые)(?!\p{L}))/iu.test(x)) ? '' : text);
+  const sameBrand = (a, b) => directoryNormalize(canonicalBrand(a)) === directoryNormalize(canonicalBrand(b));
+  const { brand = '', model = '' } = gimmiCore.wishAttrs(request);
+  add('Бренд', wants(brand), actual('Бренд / марка'), (a, b) => anyOf(a).some(x => sameBrand(x, b)));
+  add('Модель', wants(model), actual('Модель'), (a, b) => {
+    const made = anyOf(brand).find(x => sameBrand(x, actual('Бренд / марка'))) || brand;
+    return anyOf(a).some(x => modelKeyForBrand(x, made) === modelKeyForBrand(b, made));
+  });
   const condition = req('Состояние');
   if (condition !== 'Не имеет значения') add('Состояние', condition, term.condition, (a, b) => a === b);
   const delivery = req('Получение');

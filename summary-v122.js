@@ -19,11 +19,6 @@
 
   const NBSP = ' ';
   const safe = gimmiCore.esc;
-  const tpl = html => {
-    const t = document.createElement('template');
-    t.innerHTML = html;
-    return t;
-  };
   const me = () => (typeof user !== 'undefined' && user ? user.id : null);
   const list = name => {
     try {
@@ -630,7 +625,7 @@
       : '';
     return `<h3>Условия сделки${s.revision > 1 ? ` <span class="chip">версия ${Number(s.revision)}</span>` : ''}</h3>
       ${s.was ? `<p>${window.gimmiDealRules?.agreed(s.price, s.was) || ''}</p>` : ''}${built.html}${unknownNotes(v, s.offer_id, false)}
-      ${pending}
+      ${pending}${!p && /^снято/.test(s.history?.[0]?.status) ? `<p class="notice" data-terms-lapsed>Предложение ${safe(s.history[0].status)}.</p>` : '' /* новый аудит, п. 476 */}
       ${s.can_propose ? `<button type="button" class="btn ghost block" data-deal-propose-v122 data-on-click="gimiSummaryV122.propose('${id}')">${v.known ? 'Изменить условия сделки' : 'Уточнить единицу цены и условия'}</button><p class="small muted">Новые условия начнут действовать только после согласия покупателя.</p>` : ''}
       ${s.role === 'buyer' && !p && s.open && (!v.clear || v.total.totalKop === null) ? `<p class="small" data-deal-ask-v122>Чтобы зафиксировать недостающее, попроси продавца уточнить условия: ты увидишь «было → стало» и сможешь принять их или отклонить. <button type="button" class="mini-link" data-on-click="openChat('${safe(s.offer_id)}')">Написать продавцу</button></p>` : ''}
       ${s.role === 'staff' ? '<p class="small muted" data-deal-staff-v122>Условия согласуют покупатель и продавец. Тебе они доступны для просмотра.</p>' : ''}
@@ -644,6 +639,12 @@
       const state = await dealGet(id);
       if (me() !== actor || !host.isConnected) return;
       host.innerHTML = dealTermsMarkup(state);
+      /* Новый аудит, п. 460: условия — в строке «Условия». Изменение условий ждёт ответа — строка раскрыта и подписана. */
+      const row = state.pending && host.closest('details.g-deal-row');
+      if (row) {
+        row.open = true;
+        row.querySelector('small').textContent = 'изменение ждёт ответа';
+      }
     } catch (error) {
       if (me() !== actor || !host.isConnected) return;
       if (missing(error)) {
@@ -662,12 +663,7 @@
       const html = base.apply(this, arguments);
       try {
         if (unavailable || !s?.deal_id) return html;
-        const block = termsBlock(s.deal_id);
-        const t = tpl(html),
-          anchor = t.content.querySelector('[data-handover-v55]');
-        if (anchor) anchor.insertAdjacentHTML('afterend', block);
-        else t.content.prepend(tpl(block).content);
-        return t.innerHTML;
+        return html.replace('<!--deal-terms-->', termsBlock(s.deal_id)); // новый аудит, п. 460: строка «Условия»
       } catch {
         return html;
       }

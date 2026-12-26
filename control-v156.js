@@ -39,7 +39,7 @@
       : m < 60
         ? Math.round(m) + ' мин'
         : m < 2880
-          ? (m / 60).toFixed(m < 600 ? 1 : 0) + ' ч'
+          ? (m / 60).toLocaleString('ru-RU', { maximumFractionDigits: m < 600 ? 1 : 0 }) + ' ч'
           : Math.round(m / 1440) + ' дн';
   const stamp = () => (typeof accountStampV29 === 'function' ? accountStampV29() : null);
   const alive = (s, el) => (typeof accountCurrentV29 !== 'function' || accountCurrentV29(s)) && (!el || el.isConnected);
@@ -92,6 +92,41 @@
 .c156 details>summary{cursor:pointer;font-weight:750}
 `;
   gimmiCore.style('c156css', css); // AUDIT-039: в слой legacy
+  /* Новый аудит, пп. 418, 408: заголовок-выбор раздела, шаги воронки, строки «Без предложений», таблицы строками на телефоне —
+     в слое экранов: здесь меняются место и размер, цвета — из токенов. */
+  gimmiCore.style(
+    'c164css',
+    `.c164-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;min-width:0}
+.c164-pick{font:inherit;font-size:22px;font-weight:750;color:inherit;background:none;border:0;padding:0;min-height:44px;min-width:0;max-width:100%;cursor:pointer}
+.c164-pick option{font-size:16px;font-weight:400;color:var(--g-text);background:var(--g-paper)}
+.c156-tabs{display:none}
+.c156-card,.c156-user{background:var(--g-paper);border-color:var(--g-line)}
+.c156-stat small{display:block;font-size:13px;opacity:.7}
+.c164-step small{display:block;font-size:13px;color:var(--g-muted)}
+.c164-step.is-loss i{background:var(--g-amber);opacity:1}
+.c164-step.is-loss small{color:var(--g-warn-ink);font-weight:600}
+.c164-wish{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--g-line)}
+.c164-wish-main{display:grid;gap:2px;min-width:0;min-height:44px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.c164-wish-main b,.c164-wish-main span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c164-wish-main span{font-size:13px;color:var(--g-muted)}
+.c164-wish.is-called .c164-wish-main span{color:var(--g-green);font-weight:600}
+.c164-wish>.btn{min-height:44px;padding:8px 14px}
+.c164-wish-more{grid-column:1/-1;display:grid;gap:8px;padding:6px 0 10px}
+.c164-wish-more[hidden]{display:none}
+.c164-filter select{flex:1 1 140px;min-width:0}
+@media (min-width:1024px){.c156-tabs{display:flex}}
+@media (max-width:640px){
+.c156 table,.c156 tbody,.c156 tr,.c156 td{display:block}
+.c156 thead{display:none}
+.c156 tr{padding:8px 0;border-bottom:1px solid var(--g-line)}
+.c156 td{display:flex;justify-content:space-between;gap:12px;padding:2px 0;border:0;white-space:normal;text-align:right;overflow-wrap:anywhere}
+.c156 td::before{content:attr(data-th);flex:none;max-width:60%;color:var(--g-muted);text-align:left}
+.c156 td:first-child{font-weight:750;text-align:left}
+.c156 td:first-child::before{content:none}
+}
+`,
+    'screens'
+  );
 
   const SECTIONS = [
     ['funnel', 'Воронка'],
@@ -127,11 +162,23 @@
     }
   };
 
+  /* Новый аудит, п. 418: раздел — свой экран. Название раздела стоит в заголовке и само выбирает раздел; под ним — срок
+     и сразу содержимое. Входящие модерации остались на экране «Модерация» (admin-tools-v138.js), сюда ведёт ссылка. */
   function open(host, section) {
     if (!host) return;
     const sec = SECTIONS.some(x => x[0] === section) ? section : recall();
     remember(sec);
-    host.innerHTML = `<div class="c156" data-c156="${sec}"><h2>Метрики и система</h2><div class="c156-tabs" role="tablist" aria-label="Разделы">${SECTIONS.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === sec}" class="btn ${k === sec ? '' : 'ghost'}" data-c156-tab="${k}">${t}</button>`).join('')}</div><div data-c156-body><div class="loader">Загрузка…</div></div></div>`;
+    const back =
+      host.id === 'adminControlV156'
+        ? '<button type="button" class="mini-link" data-action="admin-section-v158" data-target="reports">Модерация</button>'
+        : '';
+    const pick = SECTIONS.map(([k, t]) => `<option value="${k}"${k === sec ? ' selected' : ''}>${t}</option>`).join('');
+    const tabs = SECTIONS.map(
+      ([k, t]) =>
+        `<button type="button" role="tab" aria-selected="${k === sec}" class="btn ${k === sec ? '' : 'ghost'}" data-c156-tab="${k}">${t}</button>`
+    ).join('');
+    host.innerHTML = `<div class="c156" data-c156="${sec}"><h2 class="c164-head"><select class="c164-pick" data-c156-pick aria-label="Раздел">${pick}</select>${back}</h2>
+      <div class="c156-tabs" role="tablist" aria-label="Разделы">${tabs}</div><div data-c156-body><div class="loader">Загрузка…</div></div></div>`;
     const root = host.firstElementChild;
     root.addEventListener('click', e => {
       const t = e.target.closest('[data-c156-tab]');
@@ -150,10 +197,26 @@
       }
     });
     root.addEventListener('change', e => {
+      const p = e.target.closest('[data-c156-pick]');
+      if (p) return open(host, p.value);
       const s = e.target.closest('[data-c156-period]');
-      if (s) void load(root, sec, { period: Number(s.value) });
+      if (s) return void load(root, sec, { period: Number(s.value) });
+      // п. 408: отбор желаний по городу и категории
+      const f = e.target.closest('[data-c164-filter]');
+      if (f) void load(root, 'concierge', { ...calls.filter, [f.dataset.c164Filter]: f.value });
     });
     void load(root, sec, {});
+  }
+  /* п. 418: на телефоне таблица читается строками «название — число»: подпись столбца берётся из заголовка. */
+  function fill(el, html) {
+    el.innerHTML = html;
+    for (const table of el.querySelectorAll('table')) {
+      const heads = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+      for (const tr of table.querySelectorAll('tbody tr'))
+        [...tr.children].forEach((td, i) => {
+          if (td.colSpan === 1 && heads[i]) td.dataset.th = heads[i];
+        });
+    }
   }
   const body = root => root.querySelector('[data-c156-body]');
   async function load(root, sec, opts) {
@@ -177,8 +240,10 @@
           health(await control('health')) +
           ops(await rpc('gimmi_ops_admin', 'state').catch(() => null));
       else if (sec === 'flags') html = flags(await rpc('gimmi_flags_admin_v156', 'list'));
-      else if (sec === 'concierge')
-        html = concierge(await control('concierge'), (await owner('niche').catch(() => null))?.niche || '');
+      else if (sec === 'concierge') {
+        const filter = { city: opts.city || '', category: opts.category || '' };
+        html = concierge(await control('concierge', filter), (await owner('niche').catch(() => null))?.niche || '', filter);
+      }
       else if (sec === 'sellers') html = sellers(await control('sellers'));
       else if (sec === 'retention') html = retention(await control('retention'));
       else if (sec === 'market')
@@ -190,7 +255,7 @@
         );
       else if (sec === 'money') html = moneyView(await rpc('gimmi_money', 'get'));
       if (!alive(s, el)) return;
-      el.innerHTML = html;
+      fill(el, html);
       if (sec === 'users') void search(root, false);
       if (sec === 'photos') void thumbs(el);
     } catch (err) {
@@ -200,38 +265,65 @@
   }
   const period = (value, items) =>
     `<label class="c156-row small">Период <select class="field" data-c156-period style="width:auto">${items.map(([v, t]) => `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
-  const stat = (v, label) => `<div class="c156-stat"><b>${v}</b><span>${E(label)}</span></div>`;
+  // Новый аудит, п. 412: под числом — срок, за который оно посчитано («за 8 недель», «за эту неделю»).
+  const stat = (v, label, per) =>
+    `<div class="c156-stat"><b>${v}</b><span>${E(label)}</span>${per ? `<small>${E(per)}</small>` : ''}</div>`;
+  const term = w => (Number(w) === 1 ? 'за эту неделю' : Number(w) === 26 ? 'за полгода' : `за ${Number(w)} ${Number(w) < 5 ? 'недели' : 'недель'}`);
+  // Одни и те же три числа о скорости ответа — в «Воронке», «Продавцах» и «Рынке» (сервер: gimmi_core.first_offer).
+  const firstStats = (f, per) =>
+    stat(mins(f.median_minutes), 'Первое предложение', per) +
+    (f.wishes == null ? '' : stat(pct(f.waiting, f.wishes), 'Желаний ждут ответа', `${num(f.waiting)} из ${num(f.wishes)} · ${per}`));
 
   /* ---------- AUD-076: воронка ---------- */
+  /* Новый аудит, п. 418: воронка начинается с желаний. У каждого шага — доля от прошлого, самая большая потеря выделена;
+     посещения и регистрации — отдельной строкой: рядом с ними остальные шаги выглядели одинаковой точкой. */
   function funnel(d, weeks) {
     const t = d.total || {},
-      base = Math.max(1, Number(t.visits) || 0, Number(t.wishes) || 0);
+      f = t.first_offer || { median_minutes: t.median_mins },
+      per = term(weeks);
     const steps = [
-      ['Новые браузеры', t.visits],
-      ['Регистрации', t.signups],
       ['Желания', t.wishes],
-      ['Предложение за 24 ч', t.offer24],
-      ['Предложение за 48 ч', t.offer48],
+      ['Получили предложение', t.with_offer],
       ['Выбран продавец', t.chosen],
       ['Сделка завершена', t.completed],
       ['Оставлен отзыв', t.reviewed]
-    ];
+    ].map(([k, v]) => [k, Number(v) || 0]);
+    const share = i => (i && steps[i - 1][1] > 0 ? steps[i][1] / steps[i - 1][1] : null);
+    let loss = 0;
+    steps.forEach((x, i) => {
+      if (share(i) != null && (!loss || share(i) < share(loss))) loss = i;
+    });
+    const top = Math.max(1, steps[0][1]);
+    const bar = ([k, v], i) => {
+      const part = share(i) == null ? '—' : Math.round(share(i) * 100) + '%';
+      const note = i ? `<small>${part} от прошлого шага${i === loss ? ' — самая большая потеря' : ''}</small>` : '';
+      const width = Math.min(100, Math.max(1, Math.round((v * 100) / top)));
+      return `<div class="c156-bar c164-step${i === loss ? ' is-loss' : ''}" data-step="${v}"><span>${k}${note}</span><i style="width:${width}%"></i><b>${num(v)}</b></div>`;
+    };
     const rows = (d.cohorts || [])
-      .map(
-        c =>
-          `<tr><td>${day(c.week)}</td><td>${num(c.visits)}</td><td>${num(c.signups)}</td><td>${num(c.wishes)}</td><td>${pct(c.offer24, c.mature24)}</td><td>${pct(c.offer48, c.mature48)}</td><td>${mins(c.median_mins)}</td><td>${num(c.chosen)}</td><td>${num(c.completed)}</td><td>${num(c.reviewed)}</td><td>${pct(c.repeat_buyers, c.buyers)}</td></tr>`
-      )
+      .map(c => {
+        const w = c.first_offer || { median_minutes: c.median_mins };
+        return `<tr><td>${day(c.week)}</td><td>${num(c.visits)}</td><td>${num(c.signups)}</td><td>${num(c.wishes)}</td>
+          <td>${pct(c.offer24, c.mature24)}</td><td>${pct(c.offer48, c.mature48)}</td><td>${mins(w.median_minutes)}</td><td>${w.waiting == null ? '—' : num(w.waiting)}</td>
+          <td>${num(c.chosen)}</td><td>${num(c.completed)}</td><td>${num(c.reviewed)}</td><td>${pct(c.repeat_buyers, c.buyers)}</td></tr>`;
+      })
       .join('');
+    const heads = ['Неделя', 'Новые браузеры', 'Регистрации', 'Желания', 'За 24 ч', 'За 48 ч', 'Первое предложение', 'Ждут ответа', 'Выбор', 'Сделка', 'Отзыв', 'Повторные'];
     return `${period(weeks, [
       [4, '4 недели'],
       [8, '8 недель'],
       [12, '12 недель'],
       [26, 'полгода']
     ])}
-      <div class="c156-grid">${stat(pct(t.offer24, t.mature24), 'Желаний с предложением за 24 ч')}${stat(pct(t.offer48, t.mature48), 'За 48 ч')}${stat(mins(t.median_mins), 'Медиана до первого предложения')}${stat(pct(t.repeat_buyers, t.buyers), 'Повторные покупатели')}${stat(num(d.sessions?.fresh), 'Посещения: новые')}${stat(num(d.sessions?.back), 'Посещения: повторные')}</div>
-      <section class="c156-card" aria-label="Воронка"><h3>Воронка за период</h3>${steps.map(([k, v]) => `<div class="c156-bar"><span>${k}</span><i style="width:${Math.min(100, Math.max(1, Math.round((Number(v || 0) * 100) / base)))}%"></i><b>${num(v)}</b></div>`).join('')}
-      <p class="c156-note">Доля «за 24/48 ч» считается по желаниям старше суток / двух суток. «Новые браузеры» — первые открытия сайта на устройстве, учитываются с ${d.visits_since ? day(d.visits_since) : 'выхода версии 156'}. «Посещения»${d.sessions?.since ? ' (считаются с ' + day(d.sessions.since) + ')' : ''} — один раз в день с браузера: новое или повторное. Повторный покупатель — уже публиковал желание раньше. Только суммы, без личных данных.</p></section>
-      <section class="c156-card"><h3>Недельные когорты (по неделе публикации желания)</h3><div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новые браузеры</th><th>Регистрации</th><th>Желания</th><th>24 ч</th><th>48 ч</th><th>Медиана</th><th>Выбор</th><th>Сделка</th><th>Отзыв</th><th>Повторные</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <section class="c156-card" aria-label="Воронка"><h3>От желания до отзыва, ${per}</h3>${steps.map(bar).join('')}
+      <p class="small" data-c164-visits>До желания: новых браузеров ${num(t.visits)} · регистраций ${num(t.signups)} · посещений: новых ${num(d.sessions?.fresh)}, повторных ${num(d.sessions?.back)}</p></section>
+      <div class="c156-grid">${firstStats(f, per)}${stat(pct(t.offer24, t.mature24), 'С предложением за 24 ч', per)}${stat(pct(t.offer48, t.mature48), 'За 48 ч', per)}${stat(pct(t.repeat_buyers, t.buyers), 'Повторные покупатели', per)}</div>
+      <p class="c156-note">«Первое предложение» — сколько обычно ждёт желание до первого ответа другого человека; скрытые желания не считаются.
+      Доля «за 24/48 ч» считается по желаниям старше суток / двух суток.
+      «Новые браузеры» — первые открытия сайта на устройстве, учитываются с ${d.visits_since ? day(d.visits_since) : 'выхода версии 156'}.
+      «Посещения»${d.sessions?.since ? ' (считаются с ' + day(d.sessions.since) + ')' : ''} — один раз в день с браузера: новое или повторное.
+      Повторный покупатель — уже публиковал желание раньше. Только суммы, без личных данных.</p>
+      <section class="c156-card"><h3>По неделям публикации желания</h3><div class="c156-wrap"><table><thead><tr>${heads.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
 
   /* ---------- 164.3.76 (аудит, п. 272): рост ---------- */
@@ -506,7 +598,7 @@
       try {
         const rows = await people('views');
         if (box.isConnected)
-          box.innerHTML = `<section class="c156-card"><h3>Журнал просмотров карточек</h3>${(rows || []).length ? `<div class="c156-wrap"><table><thead><tr><th>Когда</th><th>Кто смотрел</th><th>Чью карточку</th></tr></thead><tbody>${rows.map(v => `<tr><td>${when(v.at)}</td><td class="wrap">${E(v.admin_name || v.admin_id)}</td><td class="wrap">${E(v.target_name || v.target_id)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="c156-note">Пока пусто</p>'}</section>`;
+          fill(box, `<section class="c156-card"><h3>Журнал просмотров карточек</h3>${(rows || []).length ? `<div class="c156-wrap"><table><thead><tr><th>Когда</th><th>Кто смотрел</th><th>Чью карточку</th></tr></thead><tbody>${rows.map(v => `<tr><td>${when(v.at)}</td><td class="wrap">${E(v.admin_name || v.admin_id)}</td><td class="wrap">${E(v.target_name || v.target_id)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="c156-note">Пока пусто</p>'}</section>`);
       } catch (err) {
         if (box.isConnected)
           box.innerHTML = `<div class="notice" role="alert">${E(err?.message || 'Журнал недоступен')}</div>`;
@@ -611,21 +703,54 @@
       }
       return;
     }
+    if (kind === 'wish-more') {
+      const more = a.parentElement.querySelector('.c164-wish-more'),
+        w = wishOf(id);
+      if (!more || !w) return;
+      more.hidden = !more.hidden;
+      a.setAttribute('aria-expanded', String(!more.hidden));
+      if (!more.hidden) more.innerHTML = wishMore(w);
+      return;
+    }
+    if (kind === 'call') {
+      const w = wishOf(id);
+      return w ? callOut(root, a, [w]) : undefined;
+    }
+    if (kind === 'call-all') return calls.items.length ? callOut(root, a, calls.items.slice(0, 10)) : undefined;
+    if (kind === 'call-undo') {
+      const u = a.undo164;
+      if (!u) return;
+      clearTimeout(u.timer);
+      a.disabled = true;
+      try {
+        await control('concierge_undo', { ids: String(a.dataset.ids || '').split(',').filter(Boolean).map(Number) });
+        for (const w of u.list) {
+          w.invited = Math.max(0, Number(w.invited || 0) - 1);
+          repaint(root, w);
+        }
+        say('Отметка отменена');
+      } catch (err) {
+        say(gimmiCore.humanError(err));
+      } finally {
+        a.disabled = false;
+        u.back();
+      }
+      return;
+    }
     if (kind === 'clog') {
-      const box = a.closest('[data-c157-wish]');
-      if (!box) return;
-      const n = Number(box.querySelector('[name=sellers]')?.value || 0),
+      const box = a.closest('[data-c157-wish]'),
+        w = wishOf(id);
+      if (!box || !w) return;
+      const n = Math.max(0, Math.min(100, Math.round(Number(box.querySelector('[name=sellers]')?.value || 0)))),
         channel = box.querySelector('[name=channel]')?.value || 'other';
       a.disabled = true;
       try {
-        await control('concierge_log', {
-          request_id: id,
-          kind: a.dataset.kind,
-          sellers: Math.max(0, Math.min(100, Math.round(n))),
-          channel
-        });
+        await control('concierge_log', { request_id: id, kind: a.dataset.kind, sellers: n, channel });
+        // п. 408: строка обновляется на месте — список не загружается заново
+        if (a.dataset.kind === 'invited') w.invited = Number(w.invited || 0) + n;
+        w.last_at = new Date().toISOString();
+        repaint(root, w);
         say('Записано в журнал');
-        load(root, 'concierge', {});
       } catch (err) {
         a.disabled = false;
         say(err?.message || 'Не удалось записать');
@@ -755,7 +880,19 @@
       const p = v == null ? null : Math.round((Number(v) * 100) / Number(lim));
       return `<div class="c157-use"><div class="c156-row"><b>${t}</b><span class="c156-chip ${p >= 70 ? 'err' : ''}">${p == null ? 'нет данных' : size(v) + ' из ' + size(lim) + ' · ' + p + '%'}</span></div><div class="c157-bar"><i style="width:${Math.min(100, p || 0)}%"></i></div></div>`;
     };
-    return `<section class="c156-card"><h3>Лимиты бесплатного тарифа</h3>${usageBarV157(u.db_bytes, u.db_limit, 'База данных')}${usageBarV157(u.storage_bytes, u.storage_limit, 'Хранилище фото')}
+    /* Новый аудит, п. 526: строка на каждую серверную функцию, которую вызывает база, — последний успех или причина отказа. */
+    const fnRow = f => {
+      const bad = Number(f.fails) > 0;
+      const t = bad ? `не отвечает: ${f.why || 'отказ'} · подряд ${num(f.fails)} · ${when(f.fail_at)}` : f.ok_at ? `работает · ${when(f.ok_at)}` : 'вызовов ещё не было';
+      return `<div class="c156-row" data-c164-fn="${E(f.fn)}"><b>${E(f.title)}</b><span class="c156-chip ${bad ? 'err' : f.ok_at ? '' : 'off'}">${E(t)}</span></div>`;
+    };
+    /* Новый аудит, п. 537: очередь удаления аккаунтов — сколько заявок ждёт и сколько из них с ошибкой. */
+    const q = u.deletion;
+    const gone = q
+      ? `<div class="c156-row" data-c164-deletion><b>Удаление аккаунтов: в очереди ${num(q.queue)}, с ошибкой ${num(q.failed)}</b>${Number(q.queue) ? `<span class="c156-chip ${Number(q.failed) ? 'err' : ''}">${E((Number(q.failed) ? 'причина ' + (q.last_error || 'не записана') + ' · ' : '') + 'самая старая с ' + when(q.oldest_at))}</span>` : ''}</div>`
+      : '';
+    const fns = (Array.isArray(u.functions) && u.functions.length) || gone ? `<section class="c156-card"><h3>Серверные функции</h3>${(u.functions || []).map(fnRow).join('')}${gone}</section>` : '';
+    return `${fns}<section class="c156-card"><h3>Лимиты бесплатного тарифа</h3>${usageBarV157(u.db_bytes, u.db_limit, 'База данных')}${usageBarV157(u.storage_bytes, u.storage_limit, 'Хранилище фото')}
       <p class="small">Вызовы функций с сервера за последние ~6 часов: <b>${num(u.http_calls)}</b>${Number(u.http_errors) ? ` · с ошибкой: <b>${num(u.http_errors)}</b>` : ''} · ошибок фоновых задач за сутки: <b>${num(u.task_errors_24h)}</b></p>
       <p class="c156-note">При 70% и выше раз в сутки приходит уведомление. Вызовы функций из браузера и трафик видны только в панели Supabase: <a href="https://supabase.com/dashboard/project/vpgzqrwjttyasympoxjm/usage" target="_blank" rel="noopener">Supabase → Usage</a>.</p></section>`;
   }
@@ -910,23 +1047,116 @@
         : '';
     return `<form class="c156-row" data-c156-form="niche"><label class="small">Пилотная ниша <select class="field" name="niche" style="width:auto"><option value="">не выбрана</option>${opts}</select></label><button class="btn ghost" type="submit">Сохранить</button></form>`;
   }
-  function concierge(d, niche) {
-    const items = (d?.items || []).slice().sort((a, b) => inNiche(b, niche) - inNiche(a, niche));
-    const rows = items
-      .map(
-        w => `<article class="c156-user" data-c157-wish><div class="c156-row"><b>${E(w.title)}</b>${inNiche(w, niche) ? '<span class="c156-chip">пилотная ниша</span>' : ''}<span class="c156-chip ${Date.now() - new Date(w.created_at) > 7200000 ? 'err' : ''}">${age(w.created_at)} без ответа</span></div>
-      <p class="small muted">${E(w.category || 'Без категории')} · ${E(w.city || 'город не указан')} · бюджет ${w.budget != null ? num(w.budget) + ' ₽' : '—'}</p>
-      <p class="small">Просмотров: <b>${num(w.views)}</b> · подписанных продавцов в категории: <b>${num(w.subscribed)}</b> · позвали вручную: <b>${num(w.invited)}</b>${w.last_at ? ' · последняя отметка ' + when(w.last_at) : ''}</p>
-      <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="wish" data-id="${E(w.id)}">Открыть</button>
+  /* Новый аудит, п. 408: желания без ответа — коротким списком. Строка: название, сколько ждёт, город, бюджет и «Позвать».
+     «Позвать» открывает «Поделиться» телефона с готовым текстом и ссылкой (на компьютере — копирует текст) и после отправки
+     само пишет отметку в журнал; пять секунд её можно отменить. Способ связи, число продавцов и подсказки покупателю —
+     внутри строки. Отбор по городу и категории: одного продавца можно позвать сразу на несколько желаний.
+     Уведомления на сайте здесь не рассылаются: подходящих продавцов сайт зовёт сам (волны gimmi_outbox.wish_calls,
+     с учётом чёрного списка) — в строке видно, скольких он уже позвал. */
+  const calls = { items: [], filter: {}, niche: '' };
+  const budget = w => (w.budget != null ? 'до ' + num(w.budget) + ' ₽' : 'бюджет не указан');
+  const wishOf = id => calls.items.find(w => w.id === id);
+  const wishMeta = w =>
+    `${inNiche(w, calls.niche) ? 'пилотная ниша · ' : ''}ждёт ${age(w.created_at)} · ${E(w.city || 'город не указан')} · ${budget(w)}${Number(w.invited) ? ' · позвали ' + num(w.invited) : ''}`;
+  const wishRow = w =>
+    `<article class="c164-wish${Number(w.invited) ? ' is-called' : ''}" data-c157-wish="${E(w.id)}">
+      <button type="button" class="c164-wish-main" data-c156-act="wish-more" data-id="${E(w.id)}" aria-expanded="false"><b>${E(w.title)}</b><span>${wishMeta(w)}</span></button>
+      <button type="button" class="btn" data-c156-act="call" data-id="${E(w.id)}">Позвать</button><div class="c164-wish-more" hidden></div></article>`;
+  const wishMore = w =>
+    `<p class="small">${E(w.category || 'Без категории')}<br>
+      Просмотров: <b>${num(w.views)}</b> · подписано на категорию: <b>${num(w.subscribed)}</b>${w.called == null ? '' : ` · сайт позвал сам: <b>${num(w.called)}</b>`} · позвали вручную: <b>${num(w.invited)}</b>${w.last_at ? ' · последняя отметка ' + when(w.last_at) : ''}</p>
+      <div class="c156-row"><label class="small">Как звал <select class="field" name="channel" style="width:auto">${CHANNELS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
       <label class="small">Продавцов <input class="field" name="sellers" type="number" min="0" max="100" value="1" inputmode="numeric" style="width:5em"></label>
-      <select class="field" name="channel" aria-label="Канал" style="width:auto">${CHANNELS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
-      <button type="button" class="btn" data-c156-act="clog" data-kind="invited" data-id="${E(w.id)}">Позвал продавцов</button>
+      <button type="button" class="btn ghost" data-c156-act="clog" data-kind="invited" data-id="${E(w.id)}">Записать</button></div>
+      <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="wish" data-id="${E(w.id)}">Открыть желание</button>
+      <button type="button" class="btn ghost" data-c156-act="copy" data-text="${E(inviteText(w))}">Скопировать приглашение</button>
       <button type="button" class="btn gray" data-c156-act="clog" data-kind="hinted" data-id="${E(w.id)}">Подсказал покупателю</button></div>
-      <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="copy" data-text="${E(inviteText(w))}">Скопировать приглашение продавцу</button>
-      <details class="c157-tips"><summary class="small">Подсказки покупателю</summary>${TIPS.map(([t, x]) => `<p class="small"><b>${E(t)}.</b> ${E(x)} <button type="button" class="btn ghost" data-c156-act="copy" data-text="${E(x)}">Скопировать</button></p>`).join('')}</details></div></article>`
-      )
-      .join('');
-    return `<section class="c156-card"><h3>Желания без предложений</h3><p class="c156-note">Открытые желания, на которые ещё никто не ответил, — от самых старых. Отметь, когда позвал продавцов или подсказал покупателю уточнить желание: так видно, где нужна ручная работа. Контакты продавцов в журнал не записываются.</p>${nicheForm(niche)}</section>${rows || '<p class="c156-note">Сейчас все открытые желания с предложениями</p>'}`;
+      <details class="c157-tips"><summary class="small">Подсказки покупателю</summary>${TIPS.map(([t, x]) => `<p class="small"><b>${E(t)}.</b> ${E(x)} <button type="button" class="btn ghost" data-c156-act="copy" data-text="${E(x)}">Скопировать</button></p>`).join('')}</details>`;
+  const inviteMany = list =>
+    [
+      `Привет! На ГИММИ покупатели ищут${calls.filter.category ? ' в разделе «' + calls.filter.category + '»' : ''}${calls.filter.city ? ', ' + calls.filter.city : ''}:`,
+      ...list.map(w => `• «${w.title}»${w.budget != null ? ' — до ' + num(w.budget) + ' ₽' : ''}: ${SITE}?wish=${w.id}`),
+      'Если есть что предложить — ответь прямо на желание.'
+    ].join('\n');
+  const facet = (name, label, list, value) =>
+    `<select class="field" data-c164-filter="${name}" aria-label="${label}"><option value="">${label}</option>${(list || [])
+      .map(x => `<option value="${E(x.name)}"${x.name === value ? ' selected' : ''}>${E(x.name)} · ${num(x.n)}</option>`)
+      .join('')}</select>`;
+  function concierge(d, niche, filter = {}) {
+    calls.items = (d?.items || []).slice().sort((a, b) => inNiche(b, niche) - inNiche(a, niche));
+    calls.filter = filter;
+    calls.niche = niche;
+    const n = calls.items.length,
+      total = d?.total ?? n,
+      picked = !!(filter.city || filter.category);
+    const many =
+      picked && n > 1
+        ? `<button type="button" class="btn ghost block" data-c156-act="call-all">Позвать на ${n > 10 ? 'первые 10' : 'все ' + n} одним сообщением</button>`
+        : '';
+    return `<div class="c156-row c164-filter">${facet('city', 'Все города', d?.cities, filter.city)}${facet('category', 'Все категории', d?.categories, filter.category)}</div>
+      <p class="c156-note" data-c164-count>Без предложений: ${num(total)}${total > n ? ` · показаны ${num(n)} самых старых` : ''}</p>
+      ${calls.items.map(wishRow).join('') || '<p class="c156-note">Здесь все открытые желания уже с предложениями</p>'}${many}
+      <details class="c156-card"><summary>Как работать с разделом и пилотная ниша</summary><p class="c156-note">Открытые желания, на которые ещё никто не ответил, — от самых старых.
+      «Позвать» открывает «Поделиться» с готовым текстом и ссылкой, на компьютере — копирует текст. После отправки отметка ставится сама, пять секунд её можно отменить.
+      Нажми на название, чтобы записать другой способ связи, число продавцов или подсказать покупателю. Контакты продавцов в журнал не записываются.</p>${nicheForm(niche)}</details>`;
+  }
+  /* «Поделиться» телефона; на компьютере и там, где его нет, — копирование. Возвращает способ связи или null, если человек
+     закрыл окно, ничего не отправив: тогда отметки не будет. */
+  async function shareOut(text) {
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+      try {
+        await navigator.share({ text });
+        return 'messenger';
+      } catch (err) {
+        if (err?.name === 'AbortError') return null;
+        gimmiCore.report('call-share', 'control-v156', err);
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      say('Приглашение скопировано — отправь его продавцу');
+      return 'other';
+    } catch (err) {
+      /* ignore: буфер обмена недоступен — показываем текст, человек копирует сам */
+      const ok = await gimmiCore.ask({ title: 'Скопируй приглашение', value: text, readonly: true, ok: 'Скопировал', cancel: 'Не отправлял' });
+      return ok === null ? null : 'other';
+    }
+  }
+  const repaint = (root, w) => {
+    const row = root.querySelector(`[data-c157-wish="${CSS.escape(w.id)}"]`);
+    if (!row) return;
+    row.classList.toggle('is-called', Number(w.invited) > 0);
+    row.querySelector('.c164-wish-main span').innerHTML = wishMeta(w);
+    const more = row.querySelector('.c164-wish-more');
+    if (!more.hidden) more.innerHTML = wishMore(w);
+  };
+  /* Отметка «позвал» без перезагрузки списка: место в нём не теряется. Пять секунд кнопка говорит «Отменить». */
+  async function callOut(root, a, list) {
+    const channel = await shareOut(list.length > 1 ? inviteMany(list) : inviteText(list[0]));
+    if (!channel || !a.isConnected) return;
+    const label = a.textContent;
+    a.disabled = true;
+    try {
+      const d = await control('concierge_log', { request_ids: list.map(w => w.id), kind: 'invited', sellers: 1, channel });
+      for (const w of list) {
+        w.invited = Number(w.invited || 0) + 1;
+        repaint(root, w);
+      }
+      const back = () => {
+        a.textContent = label;
+        a.dataset.c156Act = list.length > 1 ? 'call-all' : 'call';
+        delete a.dataset.ids;
+      };
+      a.textContent = 'Отменить';
+      a.dataset.c156Act = 'call-undo';
+      a.dataset.ids = (d.ids || []).join(',');
+      a.undo164 = { list, back, timer: setTimeout(back, 5000) };
+      say(list.length > 1 ? `Отмечено: позвал на ${list.length} желаний` : 'Отмечено: позвал');
+    } catch (err) {
+      say(gimmiCore.humanError(err));
+    } finally {
+      a.disabled = false;
+    }
   }
 
   /* ---------- CL2-ADM-05: продавцы, удержание, карта ниш ---------- */
@@ -937,28 +1167,48 @@
           `<article class="c156-user" data-c156-user="${E(s.id)}"><div class="c156-row"><b>${E(s.name)}</b><span class="c156-note">последний ответ ${day(s.last_at)}</span><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(s.id)}">Карточка</button></div><div data-c156-card></div></article>`
       )
       .join('');
-    return `<section class="c156-card"><h3>Продавцы</h3><div class="c156-grid">${stat(num(d.active_7d), 'отвечали за 7 дней')}${stat(num(d.active_30d), 'отвечали за 30 дней')}${stat(num(d.subscribed), 'подписаны на категории')}${stat(num(d.offers_7d), 'предложений за 7 дней')}${stat(mins(d.median_minutes), 'медиана первого ответа')}${stat(d.answered_2h == null ? '—' : d.answered_2h + '%', 'ответов за 2 часа')}${stat(d.win_share == null ? '—' : d.win_share + '%', 'предложений выбрано')}</div><p class="c156-note">За 30 дней; ответы на свои желания не считаются.</p></section>
+    // Новый аудит, п. 412: скорость ответа — по первому предложению на желание, тем же расчётом, что «Воронка» и «Рынок».
+    const f = d.first_offer || { median_minutes: d.median_minutes },
+      per = term(f.weeks || 8);
+    const since = d.first_offer_since
+      ? ` С ${new Date(d.first_offer_since).toLocaleDateString('ru-RU')} скорость ответа считается по первому предложению на каждое желание — так же, как в «Воронке» и «Рынке». Раньше считались все предложения подряд, поэтому число было больше.`
+      : '';
+    return `<section class="c156-card"><h3>Продавцы</h3><div class="c156-grid">${firstStats(f, per)}${
+      f.mature_2h == null ? '' : stat(pct(f.answered_2h, f.mature_2h), 'Желаний с ответом за 2 часа', per)
+    }${stat(num(d.active_7d), 'Отвечали', 'за 7 дней')}${stat(num(d.active_30d), 'Отвечали', 'за 30 дней')}${stat(num(d.offers_7d), 'Предложений', 'за 7 дней')}${stat(
+      d.win_share == null ? '—' : d.win_share + '%',
+      'Предложений выбрано',
+      'за 30 дней'
+    )}${stat(num(d.subscribed), 'Подписаны на категории', 'сейчас')}</div>
+      <p class="c156-note">Ответы на свои желания не считаются.${since}</p></section>
       <section class="c156-card"><h3>Перестали отвечать</h3><p class="c156-note">Отвечали раньше, но молчат больше 7 дней (до 60 дней).</p>${silent || '<p class="c156-note">Таких нет</p>'}</section>`;
   }
   // ГИММИ 158 (AUDIT-110): главная метрика — желания с предложением другого человека за 24 часа.
   function northStar(d) {
     const weeks = d?.weeks || [],
       last = weeks[weeks.length - 1] || {};
-    const min = v => (v == null ? '—' : v < 60 ? v + ' мин' : Math.round(v / 6) / 10 + ' ч');
     const pct = v => (v == null ? '—' : v + '%');
+    // Новый аудит, п. 412: время до первого предложения — общим расчётом и в том же виде, что в «Воронке» и «Продавцах».
+    const f = d?.first_offer || {},
+      per = term(f.weeks || weeks.length || 8);
     const rows = weeks
       .map(
         w =>
-          `<tr><td>${day(w.week)}</td><td>${num(w.wishes)}</td><td><b>${num(w.answered_24h)}</b> (${pct(w.answered_pct)})</td><td>${min(w.median_first_min)}</td><td>${w.offers_per_wish == null ? '—' : String(w.offers_per_wish).replace('.', ',')}</td><td>${pct(w.chosen_pct)}</td><td>${num(w.active_sellers)}</td><td>${num(w.returning_buyers)} из ${num(w.buyers)}</td></tr>`
+          `<tr><td>${day(w.week)}</td><td>${num(w.wishes)}</td><td><b>${num(w.answered_24h)}</b> (${pct(w.answered_pct)})</td><td>${mins(w.median_first_min)}</td><td>${w.waiting == null ? '—' : num(w.waiting)}</td>
+          <td>${w.offers_per_wish == null ? '—' : String(w.offers_per_wish).replace('.', ',')}</td><td>${pct(w.chosen_pct)}</td><td>${num(w.active_sellers)}</td><td>${num(w.returning_buyers)} из ${num(w.buyers)}</td></tr>`
       )
       .join('');
-    return `<section class="c156-card"><h3>North Star: желания с предложением за 24 часа</h3><p class="c156-note">Эта неделя: <b>${num(last.answered_24h)}</b> из ${num(last.wishes)} желаний получили предложение другого человека за сутки. Медиана до первого предложения — ${min(last.median_first_min)}. Неделя — с понедельника по Екатеринбургу. Скрытые желания и предложения самому себе не считаются.</p><div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Желаний</th><th>С предложением за 24 ч</th><th>Медиана до 1-го</th><th>Предложений на желание</th><th>Выбран продавец</th><th>Активные продавцы</th><th>Вернувшиеся покупатели</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    const heads = ['Неделя', 'Желаний', 'С предложением за 24 ч', 'Первое предложение', 'Ждут ответа', 'Предложений на желание', 'Выбран продавец', 'Активные продавцы', 'Вернувшиеся покупатели'];
+    return `<section class="c156-card"><h3>North Star: желания с предложением за 24 часа</h3>
+      <div class="c156-grid">${stat(`${num(last.answered_24h)} из ${num(last.wishes)}`, 'Желаний с предложением за сутки', 'за эту неделю')}${stat(mins(last.median_first_min), 'Первое предложение', 'за эту неделю')}${f.wishes == null ? '' : firstStats(f, per)}</div>
+      <p class="c156-note">Неделя — с понедельника по Екатеринбургу. Скрытые желания и предложения самому себе не считаются.</p>
+      <div class="c156-wrap"><table><thead><tr>${heads.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   /* 164.3.13 (аудит, п. 242): доход и затраты на одного активного пользователя по месяцам. */
   const cost164 = v => (v == null ? '—' : Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽');
   const el164 = (root, html) => {
     const b = body(root);
-    if (b) b.innerHTML = html;
+    if (b) fill(b, html);
   };
   function moneyView(d) {
     const list = d?.months || [],

@@ -1,45 +1,14 @@
-/* Новый аудит, п. 458: сделки, закрытые удалением аккаунта второй стороны: что, сумма, дата — без имени и контактов. */
-const departedDeals = data =>
-    (data.departed || [])
-      .map(d => {
-        const day = at => new Date(at).toLocaleDateString('ru-RU');
-        return String(gimmiCore.html`<article class="card" data-departed><b>${d.title}</b><p class="small muted">Выбор ${day(d.selected_at)}</p>
-          ${d.price == null ? '' : gimmiCore.html`<p class="price">${money(d.price)}</p>`}<span class="chip">Закрыта ${day(d.closed_at)}</span>
-          <p class="small">Вторая сторона удалила аккаунт. ${d.ticket ? `Спор передан в поддержку: обращение №${d.ticket}.` : 'Если остались вопросы по деньгам или товару — напиши в поддержку.'}</p>
-          <button type="button" class="btn ghost block" data-action="departed-help">${d.ticket ? 'Открыть обращения' : 'Написать в поддержку'}</button></article>`);
-      })
-      .join('');
 gimmiCore.actions.on('departed-help', () => openSupportV30());
 gimmiCore.actions.on('departed-archive', el => openDealArchive(el.dataset.role));
 let growthArchive = { role: 'buyer', status: 'archive', search: '', offset: 0 };
+/* Новый аудит, п. 483: окно архива (строки с фото и второй стороной, поиск при вводе, сделки удалённых аккаунтов, п. 458) —
+   archive-v164.js, по требованию. */
 function openDealArchive(role = 'buyer', offset = 0) {
-  growthArchive = { ...growthArchive, role, offset };
-  const f = { ...growthArchive };
-  return growthView(
-    role === 'buyer' ? 'Архив покупок' : 'Архив продаж',
-    () => growthRpc('archive', f),
-    data =>
-      `<form id="growthArchiveFilter" data-on-submit="filterDealArchive(event)"><div class="workspace-grid"><input class="field" name="search" maxlength="100" value="${esc(f.search)}" placeholder="Название, город, категория"><select class="field" name="status">${[
-        ['archive', 'Завершённые и отменённые'],
-        ['all', 'Все сделки'],
-        ['selected', 'В работе'],
-        ['completed', 'Завершённые'],
-        ['cancelled', 'Отменённые']
-      ]
-        .map(([value, label]) => `<option value="${value}" ${value === f.status ? 'selected' : ''}>${label}</option>`)
-        .join(
-          ''
-        )}</select></div><button class="btn ghost block" type="submit">Найти в архиве</button></form><p class="small muted">Архив хранится в аккаунте. Цена и условия новых сделок фиксируются при выборе.</p>${departedDeals(data)}${data.items.length ? data.items.map(d => `<article class="card"><b>${esc(d.title)}</b><p class="small muted">${esc(d.city)} · ${esc(d.category)} · ${esc(new Date(d.selected_at).toLocaleDateString('ru-RU'))}</p><p class="price">${money(d.price)}</p><span class="chip">${d.status === 'completed' ? 'Завершена' : d.status === 'cancelled' ? 'Отменена' : 'В работе'}</span><button class="btn ghost block" data-on-click="openArchivedDeal('${d.id}')">Открыть сделку и историю</button></article>`).join('') : data.departed?.length ? '' : '<p class="empty">Сделок по этим условиям нет</p>'}${growthPager(f.offset, data.total, 'pageDealArchive')}`
+  if (!requireAuth()) return;
+  return gimmiCore.lazy('archive-v164.js', () => window.gimmiArchive).then(
+    a => a.open(role, offset),
+    e => { gimmiCore.report('archive', 'archives-protection', e); toast('Раздел не загрузился. Проверь интернет и нажми ещё раз.'); }
   );
-}
-function filterDealArchive(e) {
-  e.preventDefault();
-  const f = new FormData(e.currentTarget);
-  Object.assign(growthArchive, { status: f.get('status'), search: String(f.get('search')).trim() });
-  openDealArchive(growthArchive.role, 0);
-}
-function pageDealArchive(offset) {
-  openDealArchive(growthArchive.role, offset);
 }
 async function openArchivedDeal(id) {
   if (!requireAuth()) return;
@@ -61,26 +30,13 @@ async function openArchivedDeal(id) {
     if (user?.id === actor) toast(workspaceError(e));
   }
 }
-async function loadGrowthDealExtras(id, host) {
-  const actor = user?.id;
-  if (!actor || !host) return;
-  const target = host.querySelector('[data-growth-deal-extras]');
-  if (!target) return;
-  try {
-    const data = await growthRpc('deal_context', { deal_id: id });
-    if (user?.id !== actor || !target.isConnected) return;
-    target.innerHTML = `<p class="price">${window.gimmiDealRules?.agreed(data.receipt.price, data.was) || money(data.receipt.price)}</p><p class="small muted">Согласованная сумма сделки. Оплата проводится напрямую между участниками.</p>`;
-  } catch {
-    if (target.isConnected) target.textContent = 'Сумма доступна в архиве сделки';
-  }
-}
 function openDealProtection(id) {
   return growthView(
     'Спор по сделке',
     () => growthRpc('protection_get', { deal_id: id }),
     s => {
       const c = s.case;
-      return `<p class="notice small">ГИММИ не хранит и не возвращает деньги. Здесь собираются доказательства и подаётся претензия: модератор оценит их и примет меры на площадке.</p>${c ? `<article class="card"><b>${c.status === 'open' ? 'Претензия открыта' : 'Претензия рассмотрена'}</b><p class="qa-text">${esc(c.reason)}</p>${c.resolution ? `<h3>Решение</h3><p class="qa-text">${esc(c.resolution)}</p><p class="small muted">${esc({ agreement: 'Стороны договорились', buyer: 'Позиция покупателя', seller: 'Позиция продавца', no_agreement: 'Соглашение не достигнуто' }[c.decision] || '')}</p>` : `<p class="small muted" data-case-note>${s.deal_status === 'selected' ? 'До рассмотрения нельзя завершить или отменить сделку.' : 'Модератор рассмотрит материалы обеих сторон.'}</p>`}</article>` : ''}<h3>Доказательства передачи / выполнения</h3>${s.evidence.map(e => `<article class="card"><span class="small muted">${e.role === 'buyer' ? 'Покупатель' : 'Продавец'} · ${esc(new Date(e.created_at).toLocaleString('ru-RU'))}</span><p class="qa-text">${esc(e.note)}</p>${e.path ? `<button class="btn ghost" data-on-click="openEvidenceFile('${e.path}',this)">Открыть приложение</button>` : ''}</article>`).join('') || '<p class="empty">Доказательств пока нет</p>'}${s.can_submit ? `<form data-on-submit="addDealEvidence(event,'${id}')">${growthField('Что подтверждает передачу или выполнение', 'note', 'textarea', 'minlength="10" maxlength="1500" required')}${growthField('Фото или PDF, до 5 МБ', 'file', 'file', 'accept="image/jpeg,image/png,image/webp,application/pdf"')}<p class="small muted">Материалы видны только участникам и модератору. Загруженная запись сохраняется в истории.</p>${growthAlert()}<button class="btn block" type="submit">Добавить доказательство</button></form>` : ''}${s.claim?.why && !s.can_submit ? `<p class="notice small">${esc(s.claim.why)}.</p>` : ''}${!c && s.can_submit ? `<h3>Открыть претензию</h3><form data-on-submit="growthSubmit(event,'case_open',f=>({deal_id:'${id}',reason:f.get('reason')}),()=>openDealProtection('${id}'))">${growthField('Опиши проблему и желаемое решение', 'reason', 'textarea', 'minlength="10" maxlength="2000" required')}${growthAlert()}<button class="btn warn block" type="submit">Передать на разбор</button></form>` : ''}${c ? `<h3>Обсуждение претензии</h3>${s.messages.map(m => `<article class="card"><b>${{ buyer: 'Покупатель', seller: 'Продавец', moderator: 'Модератор' }[m.role]}</b><p class="qa-text">${esc(m.body)}</p></article>`).join('')}${c.status === 'open' ? `<form data-on-submit="growthSubmit(event,'case_message',f=>({case_id:'${c.id}',body:f.get('body')}),()=>openDealProtection('${id}'))">${growthField('Сообщение участникам и модератору', 'body', 'textarea', 'minlength="2" maxlength="2000" required')}${growthAlert()}<button class="btn block" type="submit">Отправить в претензию</button></form>${s.is_admin ? `<h3>Решение модератора</h3><form data-on-submit="growthSubmit(event,'case_resolve',f=>({case_id:'${c.id}',decision:f.get('decision'),body:f.get('body')}),()=>openDealProtection('${id}'))"><select class="field" name="decision"><option value="agreement">Стороны договорились</option><option value="buyer">Позиция покупателя</option><option value="seller">Позиция продавца</option><option value="no_agreement">Соглашение не достигнуто</option></select>${growthField('Обоснование решения', 'body', 'textarea', 'minlength="20" maxlength="2000" required')}${growthAlert()}<button class="btn block" type="submit">Зафиксировать решение</button></form>` : ''}` : ''}` : ''}<button class="btn ghost block" data-on-click="openArchivedDeal('${id}')">Вернуться к сделке</button>`;
+      return `<p class="notice small">ГИММИ не хранит и не возвращает деньги. Здесь собираются доказательства и подаётся претензия: модератор оценит их и примет меры на площадке.</p>${c ? `<article class="card"><b>${c.status === 'open' ? 'Претензия открыта' : 'Претензия рассмотрена'}</b><p class="qa-text">${esc(c.reason)}</p>${c.resolution ? `<h3>Решение</h3><p class="qa-text">${esc(c.resolution)}</p><p class="small muted">${esc({ agreement: 'Стороны договорились', buyer: 'Позиция покупателя', seller: 'Позиция продавца', no_agreement: 'Соглашение не достигнуто' }[c.decision] || '')}</p>` : `<p class="small muted" data-case-note>${s.deal_status === 'selected' ? 'До рассмотрения нельзя завершить или отменить сделку.' : 'Модератор рассмотрит материалы обеих сторон.'}</p>`}</article>` : ''}<h3>Доказательства передачи / выполнения</h3>${s.evidence.map(e => `<article class="card"><span class="small muted">${e.role === 'buyer' ? 'Покупатель' : 'Продавец'} · ${gimmiCore.when(e.created_at)}</span><p class="qa-text">${esc(e.note)}</p>${e.path ? `<button class="btn ghost" data-on-click="openEvidenceFile('${e.path}',this)">Открыть приложение</button>` : ''}</article>`).join('') || '<p class="empty">Доказательств пока нет</p>'}${s.can_submit ? `<form data-on-submit="addDealEvidence(event,'${id}')">${growthField('Что подтверждает передачу или выполнение', 'note', 'textarea', 'minlength="10" maxlength="1500" required')}${growthField('Фото или PDF, до 5 МБ', 'file', 'file', 'accept="image/jpeg,image/png,image/webp,application/pdf"')}<p class="small muted">Материалы видны только участникам и модератору. Загруженная запись сохраняется в истории.</p>${growthAlert()}<button class="btn block" type="submit">Добавить доказательство</button></form>` : ''}${s.claim?.why && !s.can_submit ? `<p class="notice small">${esc(s.claim.why)}.</p>` : ''}${!c && s.can_submit ? `<h3>Открыть претензию</h3><form data-on-submit="growthSubmit(event,'case_open',f=>({deal_id:'${id}',reason:f.get('reason')}),()=>openDealProtection('${id}'))">${growthField('Опиши проблему и желаемое решение', 'reason', 'textarea', 'minlength="10" maxlength="2000" required')}${growthAlert()}<button class="btn warn block" type="submit">Передать на разбор</button></form>` : ''}${c ? `<h3>Обсуждение претензии</h3>${s.messages.map(m => `<article class="card"><b>${{ buyer: 'Покупатель', seller: 'Продавец', moderator: 'Модератор' }[m.role]}</b><p class="qa-text">${esc(m.body)}</p></article>`).join('')}${c.status === 'open' ? `<form data-on-submit="growthSubmit(event,'case_message',f=>({case_id:'${c.id}',body:f.get('body')}),()=>openDealProtection('${id}'))">${growthField('Сообщение участникам и модератору', 'body', 'textarea', 'minlength="2" maxlength="2000" required')}${growthAlert()}<button class="btn block" type="submit">Отправить в претензию</button></form>${s.is_admin ? `<h3>Решение модератора</h3><form data-on-submit="growthSubmit(event,'case_resolve',f=>({case_id:'${c.id}',decision:f.get('decision'),body:f.get('body')}),()=>openDealProtection('${id}'))"><select class="field" name="decision"><option value="agreement">Стороны договорились</option><option value="buyer">Позиция покупателя</option><option value="seller">Позиция продавца</option><option value="no_agreement">Соглашение не достигнуто</option></select>${growthField('Обоснование решения', 'body', 'textarea', 'minlength="20" maxlength="2000" required')}${growthAlert()}<button class="btn block" type="submit">Зафиксировать решение</button></form>` : ''}` : ''}` : ''}<button class="btn ghost block" data-on-click="openArchivedDeal('${id}')">Вернуться к сделке</button>`;
     }
   ).then(v => {
     // Новый аудит, п. 578: «Отозвать спор» и «Мы договорились» — файл по требованию.

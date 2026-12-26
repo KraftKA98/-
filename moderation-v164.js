@@ -2,7 +2,10 @@
    Скрыть и вернуть можно желание, предложение, отзыв и отдельное фото, ограничить — аккаунт. У каждой меры — пункт правил
    и пояснение; сервер (gimmi_moderate) отправляет их автору уведомлением и пишет в журнал.
    Файл по требованию: загружает admin-tools-v138.js. Вызов — data-action="moderate" data-kind data-id [data-step data-report]
-   или gimmiModeration.open({ kind, id, step, report, done }). */
+   или gimmiModeration.open({ kind, id, step, report, done }).
+   Новый аудит, п. 419: разбор жалоб по одной (report-review-v164.js) берёт эту же форму меры. defer(данные, подпись) —
+   мера не отправляется сразу, а отдаётся разбору: он выполнит её через пять секунд, если модератор не отменит;
+   back() — куда вернуться кнопкой «Назад» и «Вернуться к жалобе». */
 (() => {
   'use strict';
   const { html } = gimmiCore;
@@ -44,6 +47,7 @@
  ${off ? html`<p class="notice small">${AFTER_EDITION}</p>` : ''}
  ${c.photos.length ? html`<div class="mod-photos-v164">${c.photos.map((x, i) => html`<figure class="${x.hidden ? 'is-hidden' : ''}"><img alt="Фото ${i + 1}" data-mod-photo="${x.path}">${button('photo', !x.hidden, x.hidden ? 'Вернуть' : 'Скрыть фото', '', x.path)}</figure>`)}</div>` : ''}
  <div class="row" style="flex-wrap:wrap">${own ? '' : button(c.kind, !c.hidden, NAMES[c.kind][c.hidden ? 2 : 1])}${button('user', !c.author_limited, c.author_limited ? NAMES.user[2] : own ? NAMES.user[1] : 'Ограничить автора', own ? '' : 'ghost')}</div>
+ ${state.back ? html`<button class="btn gray block" type="button" data-action="moderate-back">Вернуться к жалобе</button>` : ''}
  ${c.history.length ? html`<details><summary>Прежние меры · ${c.history.length}</summary>${c.history.map(a => html`<p class="small">${new Date(a.at).toLocaleString('ru-RU')} — ${DONE[a.action] || a.action}${a.rule ? html`<br>${a.rule}` : ''}${a.reason ? html`<br>${a.reason}` : ''}</p>`)}</details>` : ''}`;
   }
   function form() {
@@ -78,20 +82,23 @@
   }
   async function send(step, hide, rule = null, reason = '') {
     const c = state.card, user = step.name === 'user';
-    const { error } = await db.rpc('gimmi_moderate', {
+    const name = DONE[(user ? (hide ? 'suspend_' : 'unsuspend_') : hide ? 'hide_' : 'show_') + step.name];
+    const args = {
       p_kind: step.name, p_target: user ? c.author_id : c.id, p_hide: hide, p_rule: rule, p_reason: reason,
       // Решение по жалобе и мера — одним действием: скрыли — жалоба принята, вернули саму публикацию — отклонена (новый аудит, п. 486).
       p_path: step.path || null, p_report: hide || step.name === c.kind ? state.report || null : null
-    });
+    };
+    if (state.defer) return state.defer(args, name);
+    const { error } = await db.rpc('gimmi_moderate', args);
     if (error) {
       if (error.hint === 'report_decided' && state.done) { closeModal(); await state.done(); }
       throw error;
     }
-    toast(DONE[(user ? (hide ? 'suspend_' : 'unsuspend_') : hide ? 'hide_' : 'show_') + step.name] + '. Автор получил уведомление');
-    const { kind, id, done, direct, why } = state, report = hide || step.name === c.kind ? '' : state.report;
+    toast(name + '. Автор получил уведомление');
+    const { kind, id, done, direct, why, back } = state, report = hide || step.name === c.kind ? '' : state.report;
     if (direct) closeModal();
     if (done) await done();
-    if (!direct) await open({ kind, id, done, report, why });
+    if (!direct) await open({ kind, id, done, report, why, back });
   }
   async function open(o) {
     const stamp = accountStampV29();
@@ -114,6 +121,7 @@
   }
   gimmiCore.actions.on('moderate-step', el => pick(el.dataset.step, el.dataset.hide === '1', el.dataset.path));
   gimmiCore.actions.on('moderate-back', () => {
+    if (state.back && (state.direct || !state.step)) return state.back();
     if (state.direct) return closeModal();
     state.step = null;
     render();

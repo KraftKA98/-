@@ -732,9 +732,18 @@
     const list = document.getElementById('requestOffers');
     if (list?.isConnected && sheet.contains(list) && list.dataset.requestId === requestId) {
       /* Открытое предложение «Комната сделки» (161) держит в своём листе, а не в списке: его просмотр тоже считается. */
+      /* Новый аудит, п. 462: в листе «Комнаты сделки» отметка стоит над ценой, актуальные условия — рядом с ней. */
+      const slide = sheet.querySelector('.g-room-slide.is-now'),
+        mark = slide?.querySelector('.g-room-face [data-upd-v124]');
+      if (mark) {
+        const body = mark.hidden ? null : mark.querySelector('.upd-body-v124:not([hidden])');
+        const lead = slide.querySelector('.g-room-lead'),
+          brief = slide.querySelector('.g-room-card .offer-brief-v59'); // читают прежнюю карточку ниже — тоже просмотр
+        out.push([mark.dataset.updV124, mark, brief && !onScreen(lead) ? brief : lead, body]);
+      }
       for (const host of sheet.querySelectorAll('#requestOffers [data-upd-v124],.g-room-card [data-upd-v124]')) {
         const card = host.closest('[data-offer-id]');
-        if (card)
+        if (card && card.dataset.offerId !== mark?.dataset.updV124)
           out.push([
             host.dataset.updV124,
             host,
@@ -1076,6 +1085,10 @@
     rows,
     loadMarks,
     loadState,
+    host: id => {
+      fresh();
+      return hostMarkup(id, 'room'); // место для отметки «Предложение обновлено» в листе «Комнаты сделки»
+    },
     mark: id => {
       fresh();
       return markOf(id);

@@ -32,6 +32,9 @@
     "security_v133_db.cjs",
     "biz_v151_test.mjs",
     "core_helpers_v156_test.mjs",
+    "offer_hints_test.mjs",
+    "time_v164_test.mjs",
+    "notice_kinds_v164_test.mjs",
     "lazy_names_v164_test.mjs",
     "demand_v151_test.mjs",
     "infra_v151_test.mjs",
@@ -44,7 +47,8 @@
     "db_naming_v164_test.mjs",
     "wish_art_v164_test.mjs",
     "file_core_test.mjs",
-    "late_modal_v164_test.mjs"
+    "late_modal_v164_test.mjs",
+    "deletion_delay_v164_test.cjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -130,9 +134,11 @@
     "stars_incremental_test.sql",
     "digest_all_test.sql",
     "control_retention_test.sql",
+    "first_offer_test.sql",
     "snapshot_mine_test.sql",
     "author_pause_test.sql",
-    "account_state_v164_test.sql"
+    "account_state_v164_test.sql",
+    "fn_calls_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -172,6 +178,7 @@
     "shop_api_guide_v164_test.mjs",
     "deal_again_test.mjs",
     "deal_price_test.mjs",
+    "deal_card_test.mjs",
     "deal_finish_test.mjs",
     "deal_claim_test.mjs",
     "deal_contact_test.mjs",
@@ -182,7 +189,15 @@
     "auction_fair_test.mjs",
     "auto_limit_test.mjs",
     "crowd_rules_test.mjs",
-    "crowd_after_test.mjs"
+    "crowd_after_test.mjs",
+    "control_calls_test.mjs",
+    "report_review_test.mjs",
+    "notices_v164_test.mjs",
+    "tasks_waiting_test.mjs",
+    "alice_draft_v164_test.mjs",
+    "photo_sweep_v164_test.mjs",
+    "deletion_queue_v164_test.mjs",
+    "export_files_v164_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -199,9 +214,12 @@
     "docs_v164_browser.cjs",
     "tariffs_v164_browser.cjs",
     "moderation_v164_browser.cjs",
+    "report_review_v164_browser.cjs",
+    "control_screen_v164_browser.cjs",
     "verify_names_browser.cjs",
     "wishattrs_v164_browser.cjs",
     "brand_v164_browser.cjs",
+    "docs_read_v164_browser.cjs",
     "profile_layout_v164_browser.cjs",
     "drafts_v164_browser.cjs",
     "wish_form_v164_browser.cjs",
@@ -244,6 +262,7 @@
     "wish_v159_browser.cjs",
     "frame_v160_browser.cjs",
     "room_v161_browser.cjs",
+    "offer_tape_browser.cjs",
     "author_pause_browser.cjs",
     "arrive_v164_browser.cjs",
     "pubframe_v164_browser.cjs",
@@ -272,6 +291,9 @@
     "seller_path_v115_browser.cjs",
     "digest_v164_browser.cjs",
     "tasks_v164_browser.cjs",
+    "notice_go_v164_browser.cjs",
+    "tasks_rows_browser.cjs",
+    "chat_read_browser.cjs",
     "avatars_private_v164_browser.cjs",
     "features_v117_browser.cjs",
     "clarity_v121_browser.cjs",
@@ -290,6 +312,7 @@
     "case_close_browser.cjs",
     "files_clean_browser.cjs",
     "deal_rules_browser.cjs",
+    "deal_screen_browser.cjs",
     "push_phone_v164_browser.cjs",
     "refresh_again_v164_browser.cjs",
     "write_deadline_v164_browser.cjs",
@@ -303,13 +326,15 @@
     "limited_v164_browser.cjs",
     "settings_v164_browser.cjs",
     "auction_fair_browser.cjs",
-    "crowd_fair_browser.cjs"
+    "crowd_fair_browser.cjs",
+    "photo_late_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
     "csp_v116_browser.cjs": "browser: строгая CSP (отдельный шаг run-tests)"
   },
   "helpers": {
+    "deal_screen_lib.cjs": "общие шаги экрана сделки для браузерных тестов: строки, «Проведи, чтобы завершить», причины отмены (новый аудит, пп. 460, 481, 482)",
     "stand.cjs": "общий стенд",
     "prod-guard.cjs": "защита рабочего проекта",
     "alice_v146_link.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
@@ -352,7 +377,8 @@
     "voice_local_v135_client.mjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
     "voice_text_v123_browser.cjs": "архив: модуль transcript-v123 не подключён",
     "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123",
-    "file_check_edge_test.mjs": "запускает серверную функцию в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno и supabase-js"
+    "file_check_edge_test.mjs": "запускает серверную функцию в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno и supabase-js",
+    "export_edge_v164_test.mjs": "запускает серверную функцию gimi-data-export-v144 в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno"
   },
   "waitsMax": 195
 }

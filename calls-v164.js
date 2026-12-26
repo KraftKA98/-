@@ -392,7 +392,7 @@
         rows
           .map(
             ({ call: c }) =>
-              `<article class="card"><b>${c.incoming ? 'Входящий' : 'Исходящий'} · ${gimmiCore.esc(c.peer_name)}</b><p>${STATES[c.state] || ''}</p><p class="small muted">${gimmiCore.esc(new Date(c.created_at).toLocaleString('ru-RU'))}</p></article>`
+              `<article class="card"><b>${c.incoming ? 'Входящий' : 'Исходящий'} · ${gimmiCore.esc(c.peer_name)}</b><p>${STATES[c.state] || ''}</p><p class="small muted">${gimmiCore.when(c.created_at)}</p></article>`
           )
           .join('') || '<p class="empty">Звонков пока нет.</p>'
     });

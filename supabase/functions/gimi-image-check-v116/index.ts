@@ -17,6 +17,22 @@ const PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[A-
 // 164.3.81 (аудит, п. 095): адреса сайта — общий список ../_shared/cors.ts (секрет SITE_ORIGINS).
 const CORS = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-region, x-supabase-api-version", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
 
+// Новый аудит, п. 538: чтение и запись файла ждём не дольше 10 секунд, а сбой хранилища не выдаём за «файла нет».
+// Ответ 404 сайт понимает как отказ и забывает снимок; сбой и молчание хранилища — это 503 «повтори», файл остаётся.
+const STORE_WAIT = 10000;
+const SLOW = { error: { slow: true } };
+function within<T>(work: PromiseLike<T>, ms = STORE_WAIT): Promise<T | typeof SLOW> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([Promise.resolve(work), new Promise<typeof SLOW>((done) => { timer = setTimeout(() => done(SLOW), ms); })]).finally(() => clearTimeout(timer));
+}
+// Файла действительно нет: хранилище ответило 404 (или 400 «Object not found» в прежних версиях).
+function missing(error: unknown): boolean {
+  const e = error as { status?: number; statusCode?: string | number; message?: string; originalError?: { status?: number } } | null;
+  const status = Number(e?.status || e?.statusCode || e?.originalError?.status) || 0;
+  return status === 404 || (status === 400 && /not.?found/i.test(String(e?.message || "")));
+}
+const BUSY = { ok: false, code: "store_busy", message: "Хранилище не ответило. Повтори попытку — файл передавать заново не нужно." };
+
 Deno.serve(async (request) => {
   const headers = { ...cors(request, CORS), "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
@@ -46,7 +62,8 @@ Deno.serve(async (request) => {
     const { data: owned, error: ownError } = await admin.rpc("gimmi_file_owned", { p_bucket: bucket, p_name: path, p_user: auth.user.id });
     if (ownError) return reply({ ok: false, code: "store", message: "Проверка файла временно недоступна. Повтори попытку." }, 503);
     if (owned !== true) return reply({ ok: false, code: "forbidden", message: "Это не твой файл" }, 403);
-    const { data: blob, error: readError } = await admin.storage.from(bucket).download(path);
+    const { data: blob, error: readError } = await within(admin.storage.from(bucket).download(path)) as { data: Blob | null; error: unknown };
+    if (readError && !missing(readError)) return reply(BUSY, 503);
     if (readError || !blob) return reply({ ok: false, code: "not_found", message: "Файл не найден" }, 404);
     let checked;
     try {
@@ -57,7 +74,8 @@ Deno.serve(async (request) => {
       return reply({ ok: false, code, message: fileMessage(code, rule.max) }, 422);
     }
     if (checked.bytes) {
-      const { error: writeError } = await admin.storage.from(bucket).upload(path, checked.bytes, { contentType: checked.type, upsert: true, cacheControl: rule.cache });
+      const { error: writeError } = await within(admin.storage.from(bucket).upload(path, checked.bytes, { contentType: checked.type, upsert: true, cacheControl: rule.cache })) as { error: { slow?: boolean } | null };
+      if (writeError?.slow) return reply(BUSY, 503);
       if (writeError) return reply({ ok: false, code: "store", message: "Не удалось сохранить файл. Попробуй ещё раз" }, 500);
     }
     return reply({ ok: true, kind: checked.kind, type: checked.type });
@@ -71,7 +89,8 @@ Deno.serve(async (request) => {
   if (!locked) return reply({ ok: false, code: 'busy', message: 'Фотография уже проверяется. Повтори попытку.' }, 409);
   try {
 
-  const { data: file, error: readError } = await admin.storage.from(bucket).download(path);
+  const { data: file, error: readError } = await within(admin.storage.from(bucket).download(path)) as { data: Blob | null; error: unknown };
+  if (readError && !missing(readError)) return reply(BUSY, 503);
   if (readError || !file) return reply({ ok: false, code: "not_found", message: "Файл не найден" }, 404);
   const reject = async (code: string) => {
     await admin.storage.from(bucket).remove([path]);
@@ -86,7 +105,8 @@ Deno.serve(async (request) => {
     return await reject(String((error as { code?: string }).code || "invalid"));
   }
   // Перезаписываем всегда: тип содержимого объекта выставляет сервер, а не клиент.
-  const { error: writeError } = await admin.storage.from(bucket).upload(path, clean.bytes, { contentType: clean.type, upsert: true, cacheControl: "31536000" });
+  const { error: writeError } = await within(admin.storage.from(bucket).upload(path, clean.bytes, { contentType: clean.type, upsert: true, cacheControl: "31536000" })) as { error: { slow?: boolean } | null };
+  if (writeError?.slow) return reply(BUSY, 503);
   if (writeError) return reply({ ok: false, code: "store", message: "Не удалось сохранить фото. Попробуй ещё раз" }, 500);
   const { error: markError } = await admin.rpc("gimi_image_mark_v133", { p_bucket: bucket, p_name: path, p_token: lockToken, p_width: clean.width, p_height: clean.height, p_bytes: clean.bytes.length });
   if (markError) return reply({ ok: false, code: "store", message: "Не удалось сохранить фото. Попробуй ещё раз" }, 500);

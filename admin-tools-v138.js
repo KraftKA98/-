@@ -9,6 +9,8 @@ async function startAdminPanelV138() {
   }
   el.innerHTML = '<div class="empty">Загрузка модерации…</div>';
   adminInboxV158 = null;
+  // Новый аудит, п. 418: раздел CONTROL — свой экран, жалоб он не ждёт.
+  if (adminSection === 'control156') renderAdminPanel();
   try {
     const [a, b] = await Promise.all([
       db
@@ -27,12 +29,15 @@ async function startAdminPanelV138() {
     const requestIds = [...new Set(adminReports.filter(r => r.target_type === 'request').map(r => r.target_id))];
     adminReportRequestStates = new Map();
     if (requestIds.length) {
-      const rs = await db.from('requests').select('id,is_hidden').in('id', requestIds);
+      const rs = await db.from('requests').select('id,is_hidden,title').in('id', requestIds);
       if (!accountCurrentV29(stamp) || !el.isConnected) return;
       if (rs.error) throw rs.error;
-      for (const row of rs.data || []) adminReportRequestStates.set(row.id, !!row.is_hidden);
+      for (const row of rs.data || []) {
+        adminReportRequestStates.set(row.id, !!row.is_hidden);
+        adminModV158.titles.set(row.id, row.title);
+      }
     }
-    renderAdminPanel();
+    if (adminSection !== 'control156' || !$('adminControlV156')) renderAdminPanel();
     if (adminSection === 'requests') await loadAdminRequests();
     if (adminSection === 'audit') await loadAdminAudit();
   } catch (err) {
@@ -52,6 +57,9 @@ function adminReportCard(r) {
   // ГИММИ 164.3.88 (аудит, пп. 170 и 179): все меры — в одном окне с пунктом правил (moderation-v164.js).
   const measure = (label, cls, extra = {}) =>
     gimmiCore.html`<button type="button" class="btn ${cls}" data-action="moderate" data-kind="${extra.kind || r.target_type}" data-id="${extra.id || r.target_id}" data-step="${extra.step || ''}" data-report="${r.status === 'new' ? r.id : ''}" data-why="${r.reason}">${label}</button>`;
+  // Новый аудит, п. 419: название вместо одного кода; открытую жалобу разбирают в окне «по одной».
+  const title = adminModV158.titles.get(r.target_id);
+  const review = r.status === 'new' ? gimmiCore.html`<button type="button" class="btn" data-action="report-review" data-id="${r.id}">Разобрать</button>` : '';
   const requestActions = isRequest
     ? gimmiCore.html`<button class="btn ghost" data-on-click="adminViewRequest('${r.target_id}')">Открыть желание</button>
       ${known ? (hidden ? '' : hideAndClose ? measure('Скрыть и закрыть жалобу', 'warn', { step: 'request' }) : measure('Скрыть желание', 'warn', { step: 'request' })) : ''}
@@ -63,15 +71,24 @@ function adminReportCard(r) {
         : '';
   return `<div class="card"><div class="row between" style="flex-wrap:wrap"><b>${esc(reasons[r.reason] || r.reason)}</b><span class="chip">Жалоба: ${complaintStatus}</span></div>
  ${isRequest ? `<p><span class="chip ${known && !hidden ? 'green' : ''}">Заявка: ${requestStatus}</span></p>` : ''}
- <p class="muted small">${esc(kindLabel)} · ${esc(r.target_id)}<br>${new Date(r.created_at).toLocaleString('ru-RU')}${r.status === 'new' ? ' · ждёт ' + esc(adminModV158.wait(r.created_at)) : r.reviewed_at ? '<br>Решение: ' + new Date(r.reviewed_at).toLocaleString('ru-RU') : ''}</p>
+ <p class="muted small">${esc(kindLabel)}${title ? ' · «' + esc(title) + '»' : ''}<br>Номер: ${esc(r.target_id)}<br>${new Date(r.created_at).toLocaleString('ru-RU')}${r.status === 'new' ? ' · ждёт ' + esc(adminModV158.wait(r.created_at)) : r.reviewed_at ? '<br>Решение: ' + new Date(r.reviewed_at).toLocaleString('ru-RU') : ''}</p>
  <p>${esc(r.details || 'Без комментария')}</p>${r.evidence ? gimmiCore.html`<blockquote class="admin-evidence-v158"><span class="small muted">Текст из переписки (снят при жалобе)</span><br>${r.evidence}</blockquote>` : ''}
- <div class="row" style="flex-wrap:wrap">${requestActions}${r.status === 'new' ? `<button class="btn gray" data-on-click="adminAction('resolve_report','${r.id}')">Рассмотрено</button><button class="btn gray" data-on-click="adminAction('dismiss_report','${r.id}')">Отклонить</button>` : `<button type="button" class="btn gray" data-action="report-reopen" data-id="${r.id}">Пересмотреть</button>`}</div></div>`;
+ <div class="row" style="flex-wrap:wrap">${review}${requestActions}${r.status === 'new' ? `<button class="btn gray" data-on-click="adminAction('resolve_report','${r.id}')">Закрыть: меры приняты</button><button class="btn gray" data-on-click="adminAction('dismiss_report','${r.id}')">Нарушения нет</button>` : `<button type="button" class="btn gray" data-action="report-reopen" data-id="${r.id}">Пересмотреть</button>`}</div></div>`;
 }
 function renderAdminPanel() {
   const el = $('adminContent'),
-    open = adminReports.filter(r => r.status === 'new');
-  el.innerHTML = `<section id="adminInboxV158" class="card admin-inbox-v158" aria-label="Входящие модерации">${adminModV158.inbox(adminInboxV158)}</section>${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection === 'reports' ? 'block' : 'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">Статус жалобы и видимость заявки отображаются отдельно. У каждой меры — нарушенный пункт и пояснение: автор получает их уведомлением.</p></div>${adminModV158.find()}<h2>Жалобы</h2>${adminModV158.filter()}${adminModV158.filtered().length ? adminModV158.filtered().map(adminReportCard).join('') : '<div class="empty">Жалоб нет</div>'}<h2 id="adminLimitsV164">Ограниченные аккаунты</h2>${adminModV158.limits()}</div><div id="adminRequestsSection" style="display:${adminSection === 'requests' ? 'block' : 'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection === 'audit' ? 'block' : 'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection === 'verification' ? 'block' : 'none'}"></div><div id="adminControlV156" style="display:${adminSection === 'control156' ? 'block' : 'none'}"></div>`;
-  if (adminSection === 'control156') openControlV156($('adminControlV156'));
+    open = adminReports.filter(r => r.status === 'new'),
+    control = adminSection === 'control156';
+  /* Новый аудит, п. 418: раздел CONTROL — свой экран: название раздела в заголовке, срок и сразу цифры. Входящие и вкладки
+     модерации остаются на экране «Модерация»; сюда они не выводятся, обратно ведёт ссылка «Модерация» в заголовке раздела. */
+  gimmiCore.style('adminControlV164', '.admin-control-v164>.row,.admin-control-v164>p{display:none}');
+  $('admin')?.classList.toggle('admin-control-v164', control);
+  if (control) {
+    el.innerHTML = '<div id="adminControlV156"></div>';
+    return openControlV156($('adminControlV156'));
+  }
+  const byOne = `<button type="button" class="btn block" data-action="report-review"${open.length ? '' : ' disabled'}>Разобрать по одной${open.length ? ' · ' + open.length : ''}</button>`;
+  el.innerHTML = `<section id="adminInboxV158" class="card admin-inbox-v158" aria-label="Входящие модерации">${adminModV158.inbox(adminInboxV158)}</section>${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection === 'reports' ? 'block' : 'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">По одной — сам материал, автор и два решения. Список ниже — для поиска и пересмотра.</p>${byOne}</div>${adminModV158.find()}<h2>Жалобы</h2>${adminModV158.filter()}${adminModV158.filtered().length ? adminModV158.filtered().map(adminReportCard).join('') : '<div class="empty">Жалоб нет</div>'}<h2 id="adminLimitsV164">Ограниченные аккаунты</h2>${adminModV158.limits()}</div><div id="adminRequestsSection" style="display:${adminSection === 'requests' ? 'block' : 'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection === 'audit' ? 'block' : 'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection === 'verification' ? 'block' : 'none'}"></div>`;
   if (adminSection === 'verification') adminModV158.verify();
   if (!adminInboxV158) adminModV158.load();
 }
@@ -98,7 +115,10 @@ function showControlV156(section) {
   if (isAdmin) {
     adminSection = 'control156';
     if (mode === 'admin') renderAdminPanel();
-    else navigate('admin');
+    else {
+      adminModV158.toControl = true;
+      navigate('admin');
+    }
     return;
   }
   modal({ title: 'Метрики и система', body: '<div id="ownerControlV156"></div>' });
@@ -124,13 +144,19 @@ async function adminViewRequest(id) {
 // Новый аудит, п. 486: решение по жалобе одно; второй модератор видит, что вопрос закрыт, и список обновляется.
 async function adminAction(action, id, reason) {
   if (!isAdmin || !user) return toast('Недостаточно прав');
-  if (reason === undefined && !(await gimmiCore.ask({ title: 'Подтвердить действие модерации?', input: false, ok: 'Да' }))) return;
+  // Новый аудит, п. 419: подтверждение называет действие и говорит, что будет с публикацией.
+  const say = {
+    resolve_report: ['Закрыть жалобу: меры приняты?', 'Жалоба будет отмечена как верная. Сама публикация не изменится — скрыть её можно кнопкой «Скрыть».', 'Закрыть жалобу', 'Жалоба закрыта: меры приняты'],
+    dismiss_report: ['Закрыть жалобу: нарушения нет?', 'Публикация останется на сайте, автор ничего не узнает.', 'Нарушения нет', 'Жалоба закрыта: нарушения нет'],
+    reopen_report: ['', '', '', 'Жалоба снова открыта']
+  }[action] || ['Подтвердить действие модерации?', '', 'Да', 'Действие выполнено'];
+  if (reason === undefined && !(await gimmiCore.ask({ title: say[0], text: say[1], input: false, ok: say[2] }))) return;
   const key = 'admin:' + action + ':' + id;
   if (!startAction(key)) return;
   try {
     const { error } = await db.rpc('hochu_admin_action_v10', { p_action: action, p_target: id, p_reason: reason || '' });
     if (error) throw error;
-    toast('Действие выполнено');
+    toast(say[3]);
     adminInboxV158 = null;
     await loadAdminPanel();
   } catch (err) {
@@ -769,6 +795,17 @@ const ADMIN_QUEUES_V158 = [
 let adminInboxV158 = null,
   adminReportKindV158 = 'open';
 const adminModV158 = {
+  /* Новый аудит, п. 419: названия желаний для списка жалоб и окно «по одной» (report-review-v164.js) — файл по требованию. */
+  titles: new Map(),
+  review(report) {
+    return gimmiCore
+      .lazy('report-review-v164.js', () => window.gimmiReportReview)
+      .then(() => window.gimmiReportReview.open({ report, done: adminModV158.reload }))
+      .catch(e => {
+        gimmiCore.report('review-open', 'admin-tools-v138', e);
+        toast('Разбор жалоб не загрузился. Повтори');
+      });
+  },
   wait(at) {
     const h = Math.max(0, (Date.now() - new Date(at).getTime()) / 3600000);
     return h < 1 ? 'меньше часа' : h < 48 ? Math.floor(h) + ' ч' : Math.floor(h / 24) + ' дн';
@@ -900,6 +937,17 @@ gimmiCore.actions.on('report-reopen', async el => {
   if (reason.trim().length < 8) return toast('Напиши причину: 8–500 символов');
   return adminAction('reopen_report', el.dataset.id, reason.trim());
 });
+gimmiCore.actions.on('report-review', el => adminModV158.review(el.dataset.id || ''));
+/* Новый аудит, п. 418: CONTROL открывают showControlV156 и вкладка «Метрики и система». Кнопки «Модерация» в профиле и в
+   кабинете ведут к жалобам, а не к разделу цифр, который смотрели в прошлый раз. */
+gimmiCore.hooks.on(
+  'navigate:before',
+  ctx => {
+    if (ctx.page === 'admin' && ctx.from !== 'admin' && adminSection === 'control156' && !adminModV158.toControl) adminSection = 'reports';
+    adminModV158.toControl = false;
+  },
+  { module: 'admin-tools-v138' }
+);
 gimmiCore.actions.on('moderate', el => {
   const { kind, id, step, report, why, hide } = el.dataset;
   return adminModV158.measure({ kind, id, step, report, why, hide: hide !== '0' });

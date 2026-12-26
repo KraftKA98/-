@@ -5,6 +5,7 @@
 // 4) Новый аудит, пп. 402 и 411: число предложений — метка словами; плитки ленты одной высоты (фото → название → цена → город).
 // 5) Новый аудит, п. 413: кнопки продавца под карточкой подборки — не ниже 44 px, значок часов виден.
 // 6) Новый аудит, п. 601: у фото, которое ждёт прокрутки, блик не бежит; после прокрутки загружены все фото.
+// 7) Новый аудит, п. 543: цена на карточке (главная и «Мои дела») — та, что в базе; значки разметки в названии — обычный текст.
 // Только локальный стенд.
 const S = require('./stand.cjs'), pw = require('playwright');
 (async () => {
@@ -12,7 +13,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
   const n = Date.now() % 100000, buyer = S.addUser('cm1b' + n), seller = S.addUser('cm1s' + n), q = S.q;
   S.admin(`set session_replication_role=replica;
     insert into public.requests (buyer_id,title,description,category,city,budget,expires_at,status)
-      select ${q(buyer.id)},'Карточка '||g||' ${n}','Описание',(array['Спорт','Электроника','Мебель','Услуги'])[g],'Екатеринбург',1000*g,now()+interval '10 days','open' from generate_series(1,4) g;
+      select ${q(buyer.id)},'Карточка '||g||' <b>${n}</b>','Описание',(array['Спорт','Электроника','Мебель','Услуги'])[g],'Екатеринбург',1000*g,now()+interval '10 days','open' from generate_series(1,4) g;
     insert into public.offers (request_id,seller_id,price,description) select id,${q(seller.id)},900,'Есть в наличии' from public.requests where buyer_id=${q(buyer.id)} and title like 'Карточка 1 %';
     set session_replication_role=origin`);
   const browser = await pw.chromium.launch();
@@ -29,6 +30,10 @@ const S = require('./stand.cjs'), pw = require('playwright');
     window.cardWatch.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
   });
   const changes = p => p.evaluate(() => window.cardChanges);
+  /* Новый аудит, п. 543: что стоит на карточках этого покупателя — цена и название как текст. Сверяем с базой. */
+  const real = Object.fromEntries(S.admin(`select id || '=' || budget::numeric::bigint || '=' || title from public.requests where buyer_id=${q(buyer.id)}`).split('\n').map(x => { const [id, sum, ...t] = x.split('='); return [id, { price: Number(sum).toLocaleString('ru-RU') + ' ₽', title: t.join('=') }]; }));
+  const cards = (p, box) => p.evaluate(sel => [...document.querySelectorAll(sel + ' .wish-card[data-wish-id]')].map(c => ({ id: c.dataset.wishId, price: c.querySelector('.wish-budget strong')?.textContent.replace(/\s/g, ' '), title: c.querySelector('h3').textContent, tags: c.querySelector('h3').children.length })), box);
+  const exact = list => list.filter(c => real[c.id]).map(c => ({ ...c, want: real[c.id].price.replace(/\s/g, ' '), name: real[c.id].title }));
   try {
     for (const [who, person] of [['покупатель', buyer], ['продавец', seller]]) {
       const st = await S.openBrowser(browser, { origin, startAs: person }), p = await st.open();
@@ -36,6 +41,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await watch(p); await p.evaluate(() => renderHomeFeed()); await S.settle(p, 8000, 900);
       const home = await changes(p), whole = await p.evaluate(() => [...document.querySelectorAll('#homeRequests .wish-card')].every(c => c.querySelector('.state-chip-v121') && !c.querySelector('.ring-v76,.first-v77') && c.querySelector('.wish-footer .action-icon svg') && c.querySelector('.empty-cover-v56 svg')));
       check(who + ', главная: карточка собрана целиком и после показа не меняется', whole && !home.length, { whole, home: home.slice(0, 12), n: home.length });
+      const front = exact(await cards(p, '#homeRequests'));
+      check(who + ', главная: цена на карточке — та, что указал покупатель (п. 543)', front.length > 0 && front.every(c => c.price === c.want), front);
+      check(who + ', главная: значки разметки в названии — обычный текст (п. 543)', front.length > 0 && front.every(c => c.title === c.name && /<b>\d+<\/b>$/.test(c.title) && c.tags === 0), front);
       await p.evaluate(() => navigate('catalog')); await p.waitForSelector('#catalogRequests .g-wish--row', { timeout: 20000 }); await S.settle(p, 12000, 1200);
       await watch(p); await p.evaluate(() => renderCatalog()); await S.settle(p, 8000, 900);
       const rows = await changes(p);
@@ -43,6 +51,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
       if (person === buyer) {
         await p.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); }); await p.waitForSelector('#activityContent .g-wish--full'); await S.settle(p, 8000, 900);
         const full = await p.evaluate(() => [...document.querySelectorAll('#activityContent .g-wish--full')].map(c => [c.querySelector('h3').textContent.slice(0, 10), c.querySelector('.state-chip-v121')?.dataset.stateV121, c.querySelector('.wish-footer > .btn.block').textContent.trim(), c.dataset.whoV160]));
+        const own = exact(await cards(p, '#activityContent'));
+        check('«Мои дела»: цена на каждой карточке — та, что в базе (п. 543)', own.length === 4 && own.every(c => c.price === c.want) && new Set(own.map(c => c.price)).size === 4, own);
+        check('«Мои дела»: значки разметки в названии — обычный текст (п. 543)', own.length === 4 && own.every(c => c.title === c.name && c.tags === 0), own);
         check('«Мои дела»: у желания с предложением — «Выбери предложение» и своя кнопка', full.length === 4 && full.some(x => x[1] === 'wish_choose' && x[3] === 'you' && !/Открыть/.test(x[2])) && full.filter(x => x[1] === 'wish_wait' || x[3] === 'sellers').length === 3, full);
       }
       check(who + ': ошибок страницы нет', !st.pageErrors.length && !st.unhandled.length, st.pageErrors.concat(st.unhandled));

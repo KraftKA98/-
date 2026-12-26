@@ -81,12 +81,57 @@ mark{background:var(--mark);color:inherit;padding:0 3px;border-radius:4px}
   .pdf,.hub-actions .read{padding:10px 14px}
 }
 
+/* Новый аудит, п. 615: длинный документ на телефоне. Кнопки документов — одной строкой, сверху полоса «Раздел 9 из 20 · название»,
+   поиск по тексту и список разделов снизу. Всё это рисует и включает docs.js (класс doc-js на странице): без скриптов,
+   на широком экране и в печати страница остаётся прежней. */
+.doc-bar,.doc-more{display:none}
+@media screen and (max-width:666px){
+  .doc-js nav.docs{align-items:center;margin-bottom:18px}
+  .doc-js nav.docs:not(.all) a:not([aria-current]){display:none}
+  .doc-js nav.docs:not(.all){flex-wrap:nowrap}
+  .doc-js nav.docs:not(.all) a{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .doc-js .doc-more{flex:none;display:inline-flex;white-space:nowrap;align-items:center;gap:6px;padding:11px 14px;border:1px solid var(--line);border-radius:var(--g-radius-pill,999px);background:transparent;color:var(--link);font:inherit;font-size:14px;font-weight:600;line-height:1.3;cursor:pointer}
+  .doc-more::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+  .doc-more[aria-expanded="true"]::after{transform:translateY(2px) rotate(225deg)}
+  .doc-js h2{scroll-margin-top:64px}
+  .doc-js .doc-bar{display:flex;align-items:center;gap:6px;position:fixed;z-index:5;top:0;left:0;right:0;height:52px;padding:0 8px 0 14px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--b-shadow-1);transition:transform .18s,visibility .18s}
+  .doc-js .doc-bar.off{transform:translateY(-100%);visibility:hidden}
+  .doc-bar-at{flex:1;min-width:0;display:grid;line-height:1.3}
+  .doc-bar-at small{color:var(--muted);font-size:13px;font-weight:600}
+  .doc-bar-at b{font-size:14px;font-weight:600}
+  .doc-bar-at small,.doc-bar-at b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .doc-bar button{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:var(--g-radius-sm,10px);background:transparent;color:var(--ink);display:inline-grid;place-items:center;font:inherit;cursor:pointer}
+  .doc-bar button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .doc-bar .doc-bar-toc{width:auto;height:40px;padding:0 12px;background:var(--chip);color:var(--chip-ink);font-size:14px;font-weight:600}
+  .doc-bar.find{padding-left:8px}
+  .doc-bar.find>:not(.doc-find),.doc-bar:not(.find)>.doc-find{display:none}
+  .doc-find{flex:1;min-width:0;display:flex;align-items:center}
+  .doc-find input{flex:1;min-width:0;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:var(--g-radius-sm,10px);background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+  .doc-find-n{flex:none;padding:0 2px 0 8px;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
+  .doc-find button:disabled{color:var(--muted);opacity:.5;cursor:default}
+  mark.doc-hit{padding:0;border-radius:2px}
+  mark.doc-hit.on{background:var(--main);color:var(--main-ink)}
+  dialog.doc-sheet{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:76vh;margin:0;padding:0 0 env(safe-area-inset-bottom,0px);border:0;border-radius:var(--g-radius-lg,20px) var(--g-radius-lg,20px) 0 0;background:var(--card);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+  dialog.doc-sheet::backdrop{background:rgba(0,0,0,.45)}
+  .doc-sheet-top{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px;background:var(--card);border-bottom:1px solid var(--line);font-size:18px}
+  .doc-sheet-top b{font-weight:750}
+  .doc-sheet-top button{width:44px;height:44px;padding:0;border:0;border-radius:var(--g-radius-sm,10px);background:transparent;color:var(--ink);display:inline-grid;place-items:center;cursor:pointer}
+  .doc-sheet-top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .doc-sheet ol{list-style:none;margin:0;padding:8px}
+  .doc-sheet li{margin:0}
+  .doc-sheet a{display:block;padding:11px 10px;border-radius:var(--g-radius-sm,10px);text-decoration:none;font-size:16px;line-height:1.4}
+  .doc-sheet a[aria-current]{background:var(--chip);color:var(--chip-ink);font-weight:750}
+  @media (prefers-reduced-motion:reduce){.doc-js .doc-bar{transition:none}}
+  @media (max-width:360px){.doc-js nav.docs:not(.all){gap:6px}.doc-js nav.docs:not(.all) a{padding-left:12px;padding-right:12px}.doc-js .doc-more{padding-left:10px;padding-right:10px}}
+}
+
 /* Печать и PDF: только текст документа, всегда светлая схема. */
 @media print{
   :root,html[data-theme="dark"]{--bg:#fff;--ink:#111;--muted:#444;--link:#1d3a2a;--chip:#eee;--chip-ink:#111;--card:#fff;--line:#bbb;--note-bg:#fff;--note-line:#bbb;--note-ink:#222;--mark:#fff;color-scheme:light}
   body{font-size:11.5pt;line-height:1.5}
   .wrap,.wrap.with-toc{display:block;max-width:none;padding:0}
   .doc-top,nav.docs,.doc-actions,.to-top,.doc-foot{display:none!important}
+  .doc-bar,dialog.doc-sheet{display:none}
   .print-only{display:block;color:#444;font-size:9.5pt;margin:0 0 14pt}
   h1{font-size:22pt;letter-spacing:-.02em}
   h2{font-size:13.5pt;margin:18pt 0 5pt;break-after:avoid;page-break-after:avoid}

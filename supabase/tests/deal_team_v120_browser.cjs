@@ -131,7 +131,7 @@ async function flow(browser, mode) {
   await openDeal(u, A.deal);
   text = await blockText(u, blockOf(A.deal));
   check(`${tag}: покупатель видит «Твой заказ ведёт …» с рабочим именем, ролью, магазином и задачами`, text.includes(`Твой заказ ведёт ${workA}`) && /[Мм]енеджер/.test(text) && text.includes(shopName) && /переписка, подготовка/.test(text), text || await modalText(u));
-  check(`${tag}: у покупателя нет кнопок управления назначением, его собственные действия на месте`, await u.locator(`${M} [data-team-act]`).count() === 0 && await u.locator(`${M} #dealFlowPanel button[data-on-click*="updateDealFlow"]`).count() > 0);
+  check(`${tag}: у покупателя нет кнопок управления назначением, его собственные действия на месте`, await u.locator(`${M} [data-team-act]`).count() === 0 && await u.locator(`${M} #dealFlowPanel button[data-action="deal-step"]`).count() > 0);
   check(`${tag}: настоящее имя сотрудника покупателю не показывается, когда задано рабочее`, !(await modalText(u)).includes(nameA));
   check(`${tag}: блок покупателя помещается по ширине`, fitOk(await fits(u)), await fits(u));
   await shot(u, `${pre}-05-buyer-block`, blockOf(A.deal));
@@ -291,6 +291,8 @@ async function flow(browser, mode) {
   check(`${tag}: удалённый сотрудник через прямые запросы не читает сделку и переписку`, out.view !== 'ok' && out.list !== 'ok' && out.get !== 'ok' && out.messages === 0, out);
   await reload(o);
   await o.evaluate(() => openNotifications()); await S.settle(o, 1800, 500);
+  /* Группа событий по желанию свёрнута, когда в ней ничего не ждёт ответа (сообщения уже прочитаны, п. 454): раскрываем. */
+  await o.evaluate(() => { for (const d of document.querySelectorAll('#notificationsList details')) d.open = true; });
   const backCard = `${M} article:has-text("Сделка вернулась к тебе")`;
   check(`${tag}: у владельца уведомление «Сделка вернулась к тебе» с переходом в сделку`, await o.locator(backCard).count() >= 1 && /Открыть сделку/.test(await o.locator(backCard).first().innerText()), await modalText(o));
   await press(o, backCard + ' button:has-text("Открыть сделку")', 2600);
@@ -299,7 +301,7 @@ async function flow(browser, mode) {
   check(`${tag}: уведомление открывает сделку: ответственного нет, сделку ведёт владелец`, /Сделку ведёшь ты/.test(text) && /Назначить сотрудника/.test(text), text || await modalText(o));
   check(`${tag}: в истории видно, что сделка вернулась владельцу`, /больше не в команде\. Сделка вернулась владельцу магазина/.test(await o.evaluate(() => document.querySelector('.overlay.show .modal [data-team-history-v120]')?.textContent || '')));
   await reload(u); await openDeal(u, A.deal);
-  check(`${tag}: у покупателя блок «Твой заказ ведёт …» исчез, сделка работает как обычно`, await blockText(u, blockOf(A.deal)) === '' && await u.locator(`${M} #dealFlowPanel button[data-on-click*="updateDealFlow"]`).count() > 0);
+  check(`${tag}: у покупателя блок «Твой заказ ведёт …» исчез, сделка работает как обычно`, await blockText(u, blockOf(A.deal)) === '' && await u.locator(`${M} #dealFlowPanel button[data-action="deal-step"]`).count() > 0);
 
   console.log('  — снятие ответственного кнопкой, «Назад», смена аккаунта');
   await press(o, blockOf(A.deal) + ' [data-team-act=assign]', 1400);

@@ -1326,3 +1326,46 @@
 | 472 | сделано | Экран после итога, `gimmi_crowd_tell_buyers` (три раза в сутки, с учётом чёрного списка). Тест `crowd_after_test.mjs`. |
 
 Не проверялось: настоящие телефоны и Safari, системное окно «Поделиться»; «Написать всем» в группе больше 30 покупателей (упрётся в общий предел 30 сообщений в минуту); доли спроса гостя на рабочих данных; WebKit и Firefox локально (только в CI).
+
+## J108 — 164.3.101 (предложения покупателю, экран сделки, «Мои дела», уведомления, CONTROL и серверные задачи (новый аудит, 36 пунктов))
+
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 453 | сделано | Строка предложения в комнате выбора. Тест `offer_tape_browser.cjs` (47). |
+| 462 | сделано | `room-v161.js` (по требованию через `room-entry-v164.js`). Тест `offer_tape_browser.cjs`. |
+| 429 | сделано | Лента и шкала цен. Тест `offer_tape_browser.cjs`. |
+| 470 | сделано | Список с полосами на телефоне. Тест `offer_tape_browser.cjs`. |
+| 467 | сделано | Разбор марок и сроков. Тест `offer_hints_test.mjs` (76). |
+| 444 | сделано | Фон выключается до 1179 px. Тест `offer_tape_browser.cjs`. |
+| 602 | сделано | `gimmiCore.photoLink`, `photoLinks`. Тест `offer_tape_browser.cjs`. |
+| 460 | сделано | `deal-screen-v164.js`, `gimmi_market.deal_card`. Тесты `deal_screen_browser.cjs` (71), `deal_card_test.mjs` (28). |
+| 468 | сделано | `deal-date-v164.js`, `gimmi_market.date_text`. Те же тесты. |
+| 481 | сделано | Окно `finish` в `deal-screen-v164.js`, в том числе из списка дел. Тесты `deal_screen_browser.cjs`, `tasks_rows_browser.cjs`. |
+| 482 | сделано | Готовые причины, причина в уведомлении. Тест `deal_screen_browser.cjs`. |
+| 519 | сделано частично | Место и файл календаря. Не сделано: адрес магазина одним нажатием — адрес не хранится, решение за владельцем. |
+| 543 | сделано | Проверки в `card_module_v164_browser.cjs` и `deal_rules_browser.cjs`. |
+| 469 | сделано | `tasks-list-v164.js`. Тест `tasks_rows_browser.cjs`. |
+| 476 | сделано | Миграция `gimmi_terms_lapse`. Тесты `tasks_waiting_test.mjs` (52), `tasks_rows_browser.cjs`. |
+| 503 | сделано | Миграция `gimmi_tasks_waiting`. Тест `tasks_rows_browser.cjs`. |
+| 406 | сделано | Метка `?tab=` в адресе. Тест `tasks_rows_browser.cjs`. |
+| 454 | сделано | Таблица `gimmi_market.chat_reads`, точка `chat:seen`. Тест `chat_read_browser.cjs` (33). |
+| 461 | сделано | Ответ в рамке (`clarity-v121.js`). Тест `clarity_v121_browser.cjs`. |
+| 483 | сделано | `archive-v164.js`, миграция `gimmi_archive_rows`. Тест `chat_read_browser.cjs`. |
+| 609 | сделано | Миграция `gimmi_notice_subject`, переключатель «Называть товар…». Тест `notices_v164_test.mjs` (63). |
+| 475 | сделано | `notice-go-v164.js` (таблица видов). Тесты `notice_kinds_v164_test.mjs`, `notice_go_v164_browser.cjs` (26). |
+| 473 | сделано | Миграция `gimmi_notice_answers`. Тест `notices_v164_test.mjs`. |
+| 484 | сделано | Миграция `gimmi_notice_once`. Тест `notices_v164_test.mjs`. |
+| 611 | сделано частично | `gimmiCore.ago`, `until`, `when`; 40 мест. 76 мест с датой без времени не менялись. Тест `time_v164_test.mjs` (21). |
+| 412 | сделано | Миграция `gimmi_first_offer`. Тест `first_offer_test.sql`. |
+| 418 | сделано | `control-v156.js`. Тест `control_screen_v164_browser.cjs` (35). |
+| 408 | сделано | Миграция `gimmi_concierge_calls`. Тест `control_calls_test.mjs` (21). |
+| 419 | сделано | `report-review-v164.js`, миграция `gimmi_report_review`. Тесты `report_review_test.mjs` (27), `report_review_v164_browser.cjs` (34). |
+| 526 | сделано | Миграция `gimmi_calls`, задача `gimmi-calls-check`. Тест `fn_calls_v164_test.sql`. |
+| 535 | сделано | Миграция `gimmi_alice_draft`, `alice-core.mjs`. Тесты `alice_v146_test.mjs` (127), `alice_draft_v164_test.mjs` (17). |
+| 536 | сделано | Миграция `gimmi_photo_miss`. Тест `photo_sweep_v164_test.mjs` (20). |
+| 537 | сделано | Миграция `gimmi_deletion_queue`. Тесты `deletion_queue_v164_test.mjs` (19), `deletion_delay_v164_test.cjs`. |
+| 538 | сделано | `photo-late-v164.js`, пределы ожидания в проверке. Тест `photo_late_v164_browser.cjs` (36). |
+| 529 | сделано | Миграция `gimmi_export_files`. Тесты `export_files_v164_test.mjs` (22), `export_edge_v164_test.mjs` (14). |
+| 615 | сделано | `docs.js`, `docs.css`, `build-docs.mjs`. Тест `docs_read_v164_browser.cjs` (110). |
+
+Не проверялось: настоящие телефоны (жесты, программы чтения с экрана, файл календаря), доставка уведомлений на телефон, звонок «Перезвонить» с настоящим соединением; журнал ответов серверных функций на рабочей базе; WebKit и Firefox локально (только на GitHub).

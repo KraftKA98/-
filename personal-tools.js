@@ -106,7 +106,7 @@ function openRequestDrafts() {
       rows
         .map(
           d =>
-            `<article class="card"><b>${esc(d.data.title || 'Без названия')}</b><p class="small muted">${esc(d.data.category || '')} · ${esc(new Date(d.updated_at).toLocaleString('ru-RU'))}</p><button class="btn ghost" data-restore-draft="${d.id}">Продолжить</button>
+            `<article class="card"><b>${esc(d.data.title || 'Без названия')}</b><p class="small muted">${esc(d.data.category || '')} · ${gimmiCore.when(d.updated_at)}</p><button class="btn ghost" data-restore-draft="${d.id}">Продолжить</button>
               <button class="btn gray" data-on-click="socialDo(this,'draft_delete',{id:'${d.id}'},()=>openRequestDrafts())">Удалить</button></article>`
         )
         .join('') || '<p class="empty">Новых незавершённых желаний пока нет</p>'
@@ -136,7 +136,7 @@ function openViewHistory() {
     'История просмотров',
     () => socialRpc('history'),
     rows =>
-      `<p class="small muted">Последние 200 желаний только для твоего аккаунта. Закрытые или скрытые желания не раскрываются через историю.</p><button class="btn gray block" data-on-click="socialDo(this,'history_clear',{},()=>openViewHistory())">Очистить историю</button>${rows.map(r => `<article class="card"><b>${esc(r.title)}</b><p class="small muted">${esc(new Date(r.seen_at).toLocaleString('ru-RU'))}</p>${r.available ? `<button class="btn ghost" data-on-click="growthOpenRequest('${r.request_id}')">Открыть снова</button>` : ''}</article>`).join('') || '<p class="empty">История пуста</p>'}`
+      `<p class="small muted">Последние 200 желаний только для твоего аккаунта. Закрытые или скрытые желания не раскрываются через историю.</p><button class="btn gray block" data-on-click="socialDo(this,'history_clear',{},()=>openViewHistory())">Очистить историю</button>${rows.map(r => `<article class="card"><b>${esc(r.title)}</b><p class="small muted">${gimmiCore.when(r.seen_at)}</p>${r.available ? `<button class="btn ghost" data-on-click="growthOpenRequest('${r.request_id}')">Открыть снова</button>` : ''}</article>`).join('') || '<p class="empty">История пуста</p>'}`
   );
 }
 async function socialToggleFavorite(id, open = true) {

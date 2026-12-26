@@ -52,7 +52,16 @@
       if (user?.id !== actor || !form.isConnected) return;
       if (error) {
         status.textContent = error.code === '23505' ? 'Жалоба на это уже отправлена' : String(error.message || 'Не удалось отправить жалобу');
-        button.disabled = false; return;
+        button.disabled = false;
+        /* Новый аудит, п. 473: вместо отказа — что с прежней жалобой и когда она отправлена. */
+        if (error.code === '23505') {
+          const [go, old] = await Promise.all([
+            gimmiCore.lazy('notice-go-v164.js', () => window.gimmiNoticeGo),
+            db.from('hochu_reports').select('status,created_at,reviewed_at').eq('reporter_id', actor).eq('target_type', form.dataset.type).eq('target_id', form.dataset.id).maybeSingle()
+          ]);
+          if (old.data && form.isConnected) status.textContent = go.reportState(old.data);
+        }
+        return;
       }
       const other = data?.reported_user_id;
       const blocked = other && typeof workspaceBlocks !== 'undefined' && workspaceBlocks.has(other);

@@ -15,7 +15,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
   let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + String(JSON.stringify(extra)).slice(0, 500))); if (!ok) failed++; };
   const info = p => p.evaluate(() => {
     const m = document.getElementById('modal');
-    return { rows: [...m.querySelectorAll('.g-room-row')].map(r => ({ price: r.innerText.replace(/\D+/g, ' ').trim().split(' ').pop(), isNew: r.classList.contains('is-new'),
+    return { rows: [...m.querySelectorAll('.g-room-row')].map(r => ({ price: r.querySelector('.g-room-price b').textContent.replace(/\D+/g, ' ').trim().split(' ').pop(), isNew: r.classList.contains('is-new'),
       anim: r.getAnimations().map(a => a.animationName + ':' + a.effect.getTiming().duration), shadow: getComputedStyle(r).boxShadow })),
       badge: m.querySelector('.g-room-new')?.textContent || null, started: window.__arrive || [] };
   });

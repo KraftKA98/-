@@ -140,7 +140,7 @@ function nextV149(move=1){
  <button class="mini-link" data-on-click="showRequest('${r.id}')">Открыть желание</button>
  <div class="actions149"><button class="btn" data-on-click="quickV149('${r.id}')">Предложить</button><button class="btn ghost" data-on-click="laterV149('${r.id}')">Позже</button><button class="mini-link" data-on-click="nextV149()">Пропустить</button></div>`:'<p>Все совпадения по подпискам просмотрены.</p>'}
  ${q.index?'<button class="mini-link" data-on-click="nextV149(-1)">← Предыдущее</button>':''}
- ${q.later.length?'<h3>Отложенные</h3>':''}${q.later.map(item=>`<div class="hint149"><button class="mini-link" data-on-click="showRequest('${item.id}')">${esc(item.title)}</button><p>${new Date(item.at).toLocaleString('ru-RU')}</p><button class="mini-link" data-on-click="queueV149('${item.id}')">Убрать напоминание</button></div>`).join('')}`});
+ ${q.later.length?'<h3>Отложенные</h3>':''}${q.later.map(item=>`<div class="hint149"><button class="mini-link" data-on-click="showRequest('${item.id}')">${esc(item.title)}</button><p>${gimmiCore.when(item.at)}</p><button class="mini-link" data-on-click="queueV149('${item.id}')">Убрать напоминание</button></div>`).join('')}`});
 }
 const noticeMarketBase=notificationActionMarkup;
 notificationActionMarkup=function(n){
@@ -167,9 +167,9 @@ function priorityV149(r,a){
  const key=accountStampV29()+r.id, choice=priorities149.get(key)||'';
  const u=window.gimiPriceUnitV122;
  const scores=a.map(o=>{
-   const info=u.parse(o.price,o.description),t=offerTerms(o),fit=offerFit(r,o);
+   const info=u.parse(o.price,o.description),fit=offerFit(r,o);
    const total=u.totals(info,u.shipping(o.description),{goods:offerGoodsCategory(r.category)});
-   const value=choice==='sum'?(info.error||!info.declared?null:total.totalKop):choice==='time'?(t.handover_days==null||t.handover_days===''?null:Number(t.handover_days)):
+   const value=choice==='sum'?(info.error||!info.declared?null:total.totalKop):choice==='time'?offerDaysV33(o):
     choice==='exact'&&fit.checks.length>1&&!fit.unknown&&!fit.mismatch&&!o.is_alternative?0:null;
    return {id:o.id,value:offerUnavailableV55(o)||o.valid_until&&Date.parse(o.valid_until)<=Date.now()?null:value};
  });

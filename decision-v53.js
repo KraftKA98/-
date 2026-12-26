@@ -109,45 +109,16 @@ async function attentionCallsRpcV53(action, data = {}) {
   if (r.error) throw r.error;
   return r.data;
 }
-function attentionCallButtonsV53(c, offset = null) {
-  return `<div class="attention-call-actions-v53"><button type="button" class="mini-link" data-on-click="openAttentionCallV53('${c.kind}','${c.context_id}')">В чат</button><button type="button" class="mini-link" aria-label="Отметить вызов просмотренным" data-on-click="markAttentionCallV53('${c.id}',this,${offset})">✓ Просмотрено</button></div>`;
-}
 function openAttentionCallV53(kind, id) {
   if (!requireAuth()) return;
   if (kind === 'direct') return openDirectChatV237(id);
   if (kind === 'offer') return openChat(id);
 }
-async function markAttentionCallV53(id, button, offset = null) {
-  if (!requireAuth() || button.disabled) return;
-  const stamp = accountStampV29();
-  button.disabled = true;
-  try {
-    await attentionCallsRpcV53('seen', { id });
-    if (!accountCurrentV29(stamp) || !button.isConnected) return;
-    if (offset !== null) return openAttentionCallsV53(offset);
-    return void gimmiTasks.load();
-  } catch (e) {
-    if (accountCurrentV29(stamp)) toast(e.message || 'Не удалось отметить вызов');
-  } finally {
-    if (button.isConnected) button.disabled = false;
-  }
-}
-async function openAttentionCallsV53(offset = 0) {
+/* Новый аудит, п. 483: окно пропущенных звонков (строки, «Перезвонить», «Отметить все») — archive-v164.js, по требованию. */
+function openAttentionCallsV53(offset = 0) {
   if (!requireAuth()) return;
-  const stamp = accountStampV29();
-  enterViewV50('attention-calls:' + offset, () => openAttentionCallsV53(offset));
-  modal({
-    title: 'Пропущенные звонки',
-    body: '<section id="attentionCallsV53" data-workspace-private role="status">Загружаем вызовы…</section>'
-  });
-  const host = $('attentionCallsV53');
-  try {
-    const data = await attentionCallsRpcV53('list', { offset });
-    if (!accountCurrentV29(stamp) || !host.isConnected) return;
-    if (!Array.isArray(data?.rows)) throw Error('Список вызовов недоступен');
-    host.innerHTML = `<p class="small muted">Непросмотренные входящие вызовы за последние 30 дней. Отметка просмотра не удаляет историю переписки.</p>${data.rows.map(c => `<article class="card"><strong>${esc(c.peer_name)}</strong><p class="small muted">${esc(new Date(c.created_at).toLocaleString('ru-RU'))}</p>${attentionCallButtonsV53(c, offset)}</article>`).join('') || '<p class="empty">Непросмотренных вызовов на этой странице нет.</p>'}<div class="attention-links-v53">${offset ? `<button type="button" class="btn ghost" data-on-click="openAttentionCallsV53(${Math.max(0, offset - 20)})">Назад</button>` : ''}${data.more ? `<button type="button" class="btn ghost" data-on-click="openAttentionCallsV53(${offset + 20})">Далее</button>` : ''}</div>`;
-  } catch (e) {
-    if (accountCurrentV29(stamp) && host.isConnected)
-      host.innerHTML = `<p role="alert">${esc(e.message || 'Не удалось загрузить вызовы')}</p><button class="btn ghost" data-on-click="openAttentionCallsV53(${offset})">Повторить</button>`;
-  }
+  return gimmiCore.lazy('archive-v164.js', () => window.gimmiArchive).then(
+    a => a.calls(offset),
+    e => { gimmiCore.report('calls-list', 'decision-v53', e); toast('Раздел не загрузился. Проверь интернет и нажми ещё раз.'); }
+  );
 }
