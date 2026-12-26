@@ -81,7 +81,8 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
     const subscribe = (who, category, city) => admin(`insert into public.seller_subscriptions (seller_id,category,city) values (${q(who.id)},${q(category)},${q(city)})`);
     const clean = () => admin(`set session_replication_role=replica; delete from public.offers where seller_id in (select id from public.profiles where id in (${q(seller.id)})); update public.requests set status='closed' where status='open'; delete from public.seller_subscriptions where seller_id=${q(seller.id)}`);
     const swipe = async (page, sel, dx) => { // настоящее касание: pointer-события с pointerType=touch
-      await page.evaluate(s => { stopRestoreV36(); document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' }); }, sel);
+      // сайт до 1,3 с держит место страницы после закрытия окна и отпускает, когда человек прокручивает сам (ux-v87.js)
+      await page.evaluate(s => { document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true })); document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' }); }, sel);
       // палец ставим, когда строка на месте и ничем не закрыта (окно уже уехало, прокрутка закончилась)
       await until(page, s => { const c = document.querySelector(s), b = c.getBoundingClientRect(), k = [b.top, b.height, scrollY].join(), same = window.__still === k; window.__still = k; if (b.top < 0 || b.bottom > innerHeight) { c.scrollIntoView({ block: 'center', behavior: 'instant' }); return false; } return same && c.contains(document.elementFromPoint(b.left + b.width / 2, b.top + 14)); }, sel);
       const box = await page.locator(sel).first().boundingBox(), y = box.y + 14, x = box.x + box.width / 2;
