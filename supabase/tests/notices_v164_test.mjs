@@ -125,6 +125,13 @@ console.log('4. Уведомление помнит, о чём оно (п. 475)'
   const bare = admin(`select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') from pg_proc p where p.prosrc ~ 'gimi_meet_private\\.say\\(' and p.prosrc ~ 'gimi_meet_private\\.say\\([^;]*''\\);'`);
   check('все вызовы помощника встреч передают номер встречи', bare === '', bare);
 
+  // совместная покупка и команда: записи соседних модулей получают вид и номер объекта, сами записи не дублируются
+  const crowdSrc = admin(`select count(*) from pg_proc p where p.oid in ('gimmi_crowd.tell(uuid,text,text,uuid,uuid,text)'::regprocedure, 'public.gimmi_crowd_close_bid(uuid,text)'::regprocedure, 'public.hochu_crowd_price_change_v203(uuid,numeric)'::regprocedure)
+    and p.prosrc ~ 'recipient_id,\\s*kind,\\s*ref' and p.prosrc ~ '''crowd'''`);
+  check('совместная покупка: все три записи передают вид crowd и номер группы', crowdSrc === '3', crowdSrc);
+  const teamSrc = admin(`select (length(p.prosrc) - length(replace(p.prosrc, '''team'', v_shop', ''))) / length('''team'', v_shop') from pg_proc p where p.oid = 'public.gimmi_team(text,jsonb)'::regprocedure`);
+  check('команда: «Роль изменена», «Новый сотрудник», «Сотрудник вышел» и ответ на приглашение — вид team и номер магазина', teamSrc === '4', teamSrc);
+
   const W = wish(A, 'Самокат детский'); drain();
   const rep = run(B, `insert into public.hochu_reports (reporter_id, target_type, target_id, reason, details) values (${q(B)}, 'request', ${q(W)}, 'spam', 'Похоже на рекламу') returning id`); drain();
   const rid = rep.out?.split('\n')[0], r1 = told(M, 'Новая жалоба')[0];
@@ -149,6 +156,7 @@ console.log('4. Уведомление помнит, о чём оно (п. 475)'
   /* Сторож: запись уведомления без желания, предложения и вопроса должна либо передать kind, либо иметь заголовок из таблицы
      gimmi_outbox.notice_kind, либо быть из тех, что сайт открывает по самой записи (перечень ниже — с причиной). */
   const LINKED = {
+    'gimmi_wish_delete(uuid,boolean)': 'желание удалено: открывать больше нечего, название — в тексте (п. 409)',
     'gimi_meet_private.ask_outcome(uuid)': 'ответ о встрече: связь в gimi_meet_private.outcomes, кнопка «Ответить»',
     'gimi_meet_private.next_notify()': 'новый сбор: связь в gimi_meet_private.next_subs, кнопка «Открыть встречу»',
     'gimi_v126_private.note(uuid,uuid,text,text)': 'идея: связь в gimi_v126_private.notices, кнопка «Открыть идею»',
@@ -214,8 +222,8 @@ console.log('5. Решения, которых ждут (п. 473)');
   const acc = social(EMP, 'team_accept', { shop_id: SHOP, accept: true }); drain();
   const accepted = told(OWN, 'Приглашение в команду принято');
   check('принял — владелец магазина узнал', acc.ok && accepted.length === 1 && accepted[0].kind === 'team' && accepted[0].ref === SHOP && /теперь в команде магазина «ТехноДом 96»/.test(accepted[0].body), [acc, accepted]);
-  social(EMP, 'team_accept', { shop_id: SHOP, accept: true }); drain();
-  check('повторный ответ на приглашение не уведомляет', count(OWN, 'Приглашение в команду принято') === 1);
+  try { social(EMP, 'team_accept', { shop_id: SHOP, accept: true }); } catch { /* ignore: «Приглашение больше не действует» — отказ проверяет team_v164 */ } drain();
+  check('повторный ответ на приглашение отклонён и не уведомляет', count(OWN, 'Приглашение в команду принято') === 1);
 
   // контакты покупателя
   const W = wish(A, 'Диван угловой серый', 'Диваны и кресла', 90000); drain();
@@ -240,6 +248,9 @@ console.log('5. Решения, которых ждут (п. 473)');
   check('назначили желание: сотруднику одно уведомление с названием', task.ok && mine.length === 1 && mine[0].kind === 'task' && mine[0].ref === SHOP && mine[0].subject === 'Диван угловой серый' && /в задачах магазина «ТехноДом 96»\.$/.test(mine[0].body), [task, mine]);
   social(OWN, 'task_save', { shop_id: SHOP, request_id: W, assignee_id: EMP, due_at: '' }); drain();
   check('тот же исполнитель ещё раз — без второго уведомления', count(EMP, 'Тебе назначили желание') === 1);
+  const left = json(run(EMP, `select public.gimmi_team('leave', ${q(JSON.stringify({ shop_id: SHOP }))}::jsonb)`)); drain();
+  const leftNote = told(OWN, 'Сотрудник вышел из команды');
+  check('вышел из команды: одно уведомление владельцу (его пишет сама команда), с видом и номером магазина', leftNote.length === 1 && leftNote[0].kind === 'team' && leftNote[0].ref === SHOP && told(OWN, 'Приглашение в команду отклонено').length === 0, [left, leftNote]);
 
   // комментарий
   admin(`insert into hochu_social_private.settings (user_id, enabled) values (${q(A)}, true), (${q(B)}, true) on conflict (user_id) do update set enabled = true`);

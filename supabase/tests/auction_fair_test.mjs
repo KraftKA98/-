@@ -125,7 +125,7 @@ console.log('4. Продавец отзывает первую ставку и �
   const re = lower(E, E1, 64000, 1), s2 = re.ok ? JSON.parse(re.out) : re;
   check('продавец ставит цену заново — 64 000 (выше ошибочной): ставка снова участвует и лучшая', re.ok && price(E1) === '64000.00' && s2.own_state === null && s2.is_leader === true && Number(s2.best_price) === 64000, [re, s2]);
   check('в истории — отзыв и новая ставка', marks(W) === 'withdrawn:1.00: | rebid:64000.00:', marks(W));
-  check('прежнему лидеру пришло «Твою цену перебили»', admin(`select count(*) from public.notifications where recipient_id = ${q(B)} and title = 'Твою цену перебили' and body like '%64000%'`) === '1');
+  check('прежнему лидеру пришло «Твою цену перебили»', admin(`select count(*) from public.notifications where recipient_id = ${q(B)} and title = 'Твою цену перебили' and body like '%64 000 ₽%'`) === '1');
   const raise = lower(E, E1, 64500, 64000);
   check('обычную ставку поднять по-прежнему нельзя', refused(raise, /^Новая цена должна быть ниже твоей предыдущей$/) && price(E1) === '64000.00', raise);
   force(`update hochu_auction_private.auctions set starts_at = clock_timestamp() - interval '1 day', ends_at = clock_timestamp() - interval '1 minute' where request_id = ${q(W)}`);

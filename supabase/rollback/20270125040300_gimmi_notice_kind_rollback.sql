@@ -17,6 +17,34 @@ begin
   execute regexp_replace(v_def, p_re, p_to, 'g');
 end $function$;
 
+-- совместная покупка: записи снова без вида и номера группы
+select pg_temp.patch('public.hochu_crowd_price_change_v203(uuid,numeric)',
+  $$    recipient_id,
+    kind,
+    ref,
+    title,
+    body
+  )
+  SELECT
+    m.buyer_id,
+    'crowd',
+    p_campaign_id,
+    '👥 ТОЛПОЙ · Новая доступная цена',$$,
+  $$    recipient_id,
+    title,
+    body
+  )
+  SELECT
+    m.buyer_id,
+    '👥 ТОЛПОЙ · Новая доступная цена',$$);
+select pg_temp.patch('public.gimmi_crowd_close_bid(uuid,text)',
+  $$  insert into public.notifications (recipient_id, kind, ref, title, body)
+  select v_bid.seller_id, 'crowd', v_campaign.id, left('Организатор закрыл твоё предложение: ' || v_campaign.title, 200),$$,
+  $$  insert into public.notifications (recipient_id, title, body)
+  select v_bid.seller_id, left('Организатор закрыл твоё предложение: ' || v_campaign.title, 200),$$);
+select pg_temp.patch('gimmi_crowd.tell(uuid,text,text,uuid,uuid,text)',
+  $$  insert into public.notifications (recipient_id, kind, ref, title, body) values (p_user, 'crowd', p_campaign, left(p_title, 200), left(p_body, 1000)) returning id into v_id;$$,
+  $$  insert into public.notifications (recipient_id, title, body) values (p_user, left(p_title, 200), left(p_body, 1000)) returning id into v_id;$$);
 select pg_temp.patch('gimmi_ops_v151.alert(text,text,text)',
   $$    insert into public.notifications (recipient_id, kind, title, body)
     select h.user_id, 'ops', left(p_title, 120), left(p_body, 400)$$,

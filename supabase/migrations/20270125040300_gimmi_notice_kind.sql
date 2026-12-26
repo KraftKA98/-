@@ -3,6 +3,7 @@
 -- сайту не с чем было открыть нужный экран (41 вид из 122 без кнопки).
 -- Стало: 1) в поле kind — вид объекта, в ref — его номер (поля добавлены миграцией 20270125040100):
 --    • встречи: помощник gimi_meet_private.say получил параметр p_meet — kind 'meet' (для «Освободилось место» — 'seat');
+--    • совместная покупка (gimmi_crowd.tell, закрытие предложения, новая цена) — kind 'crowd' и номер группы;
 --    • жалоба модератору — kind 'report' и номер жалобы; сигналы владельцу — 'owner'; сигналы о сбоях — 'ops';
 --    • записи напрямую без ссылки (PRO, регулярные покупки, скорое удаление, имя, обмен, партнёры, очереди модератора,
 --      цена закупки) — вид по таблице gimmi_outbox.notice_kind(заголовок), её применяет общая функция записи;
@@ -121,3 +122,34 @@ select pg_temp.patch('gimmi_ops_v151.alert(text,text,text)',
     select h.user_id, left(p_title, 120), left(p_body, 400)$$,
   $$    insert into public.notifications (recipient_id, kind, title, body)
     select h.user_id, 'ops', left(p_title, 120), left(p_body, 400)$$);
+
+-- ---------- 4. Совместная покупка ----------
+-- Уведомления совместной покупки (п. 471) получают вид 'crowd' и номер группы: нажатие на телефоне открывает саму группу.
+-- Связь gimmi_crowd.notice_links и кнопка по заголовку остаются как были — запись делает тот же код, меняется только её состав.
+select pg_temp.patch('gimmi_crowd.tell(uuid,text,text,uuid,uuid,text)',
+  $$  insert into public.notifications (recipient_id, title, body) values (p_user, left(p_title, 200), left(p_body, 1000)) returning id into v_id;$$,
+  $$  insert into public.notifications (recipient_id, kind, ref, title, body) values (p_user, 'crowd', p_campaign, left(p_title, 200), left(p_body, 1000)) returning id into v_id;$$);
+select pg_temp.patch('public.gimmi_crowd_close_bid(uuid,text)',
+  $$  insert into public.notifications (recipient_id, title, body)
+  select v_bid.seller_id, left('Организатор закрыл твоё предложение: ' || v_campaign.title, 200),$$,
+  $$  insert into public.notifications (recipient_id, kind, ref, title, body)
+  select v_bid.seller_id, 'crowd', v_campaign.id, left('Организатор закрыл твоё предложение: ' || v_campaign.title, 200),$$);
+select pg_temp.patch('public.hochu_crowd_price_change_v203(uuid,numeric)',
+  $$    recipient_id,
+    title,
+    body
+  )
+  SELECT
+    m.buyer_id,
+    '👥 ТОЛПОЙ · Новая доступная цена',$$,
+  $$    recipient_id,
+    kind,
+    ref,
+    title,
+    body
+  )
+  SELECT
+    m.buyer_id,
+    'crowd',
+    p_campaign_id,
+    '👥 ТОЛПОЙ · Новая доступная цена',$$);
