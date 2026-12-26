@@ -18,8 +18,8 @@
     try {
       if (list.length) localStorage.setItem(KEY, JSON.stringify(list.slice(-20)));
       else localStorage.removeItem(KEY);
-    } catch {
-      /* ignore: хранилище браузера недоступно — фото можно добавить через редактирование */
+    } catch (e) {
+      gimmiCore.report('photo_late_store', 'photo-late-v164', e); /* хранилище браузера недоступно — фото можно добавить через редактирование */
     }
   };
   const mine = () => (typeof user !== 'undefined' && user?.id ? read().filter(x => x.user === user.id) : []);

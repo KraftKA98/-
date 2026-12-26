@@ -81,7 +81,7 @@
       const answer = await Promise.race([db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } }),
         new Promise(done => { timer = setTimeout(done, Date.now() - (verify.hurry || 0) < 30000 ? 1000 : 20000); })]);
       clearTimeout(timer);
-      if (!answer) { verify.hurry = Date.now(); return { late: true, error: Error('Фото ещё проверяется. Повтори чуть позже — файл передавать заново не нужно.') }; }
+      if (!answer) { verify.hurry = Date.now(); return { late: true, error: Error('Фото ещё проверяется. Повтори чуть позже.') }; }
       const { data, error } = answer;
       if (typeof user === 'undefined' || user?.id !== actor) return { error: Error('Аккаунт изменился. Войди заново') };
       if (!error && data?.ok === true) return { gimiVerifiedV133: true };

@@ -21,7 +21,7 @@ async function open(state) {
 }
 (async () => {
   let r = await open({ stage: 'files', finished: false, delayed: true });
-  check('заявка ждёт больше часа: «Удаление задерживается, мы уже разбираемся» и адрес поддержки', /Удаление задерживается, мы уже разбираемся\./.test(r.text) && /напиши в поддержку/.test(r.text) && r.link === 'mailto:гими@гими.рф' && !/Удаляем файлы/.test(r.text), r);
+  check('заявка ждёт больше часа: «Удаление задерживается, мы уже разбираемся» и адрес поддержки', /Удаление задерживается, мы уже разбираемся\./.test(r.text) && /Поддержка: гими@гими\.рф/.test(r.text) && r.link === 'mailto:гими@гими.рф' && !/Удаляем файлы/.test(r.text), r);
   r = await open({ stage: 'files', finished: false, delayed: false });
   check('обычное ожидание: название шага, без слов о задержке', /Удаляем файлы/.test(r.text) && !/задерживается/.test(r.text) && r.link === '', r);
   r = await open({ stage: 'files', finished: false });
