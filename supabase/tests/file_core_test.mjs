@@ -68,7 +68,7 @@ const at = text => fn.indexOf(text);
 check('файловая ветка стоит до проверки корзин фото и после входа', at('const rule = fileRule(bucket, path);') > at('admin.auth.getUser(token)') && at('const rule = fileRule(bucket, path);') < at('if (!BUCKETS.has(bucket)'));
 check('чей файл — спрашивается у базы до скачивания, чужой файл не скачивается и не удаляется',
   at('admin.rpc("gimmi_file_owned", { p_bucket: bucket, p_name: path, p_user: auth.user.id })') > at('const rule = fileRule(bucket, path);')
-  && at('if (owned !== true) return reply({ ok: false, code: "forbidden"') < at('admin.storage.from(bucket).download(path);') && at('if (owned !== true)') > 0);
+  && at('if (owned !== true) return reply({ ok: false, code: "forbidden"') < at('admin.storage.from(bucket).download(path)') && at('if (owned !== true)') > 0);
 check('отказ — код 422 с текстом, файл удаляется; картинка перезаписывается с типом от сервера', /remove\(\[path\]\);\s+return reply\(\{ ok: false, code, message: fileMessage\(code, rule\.max\) \}, 422\);/.test(fn)
   && fn.includes('upload(path, checked.bytes, { contentType: checked.type, upsert: true, cacheControl: rule.cache })'));
 check('проверка фото желаний, откликов и профиля не изменена', fn.includes('const BUCKETS = new Set(["hochu-request-images", "hochu-offer-images", "hochu-avatars", "hochu-crowd-images-v43"]);')

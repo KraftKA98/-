@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { verifiedSessionId, statusToken } from '../functions/hochu-delete-account-v31/reauth-core.mjs';
+import { runDeletion, failCode } from '../functions/hochu-delete-account-v31/delete-core.mjs';
 const A='00000000-0000-4000-a000-000000000001', B='00000000-0000-4000-a000-000000000002', SID='00000000-0000-4000-a000-000000000012';
 const J='00000000-0000-4000-a000-000000000099', INT='00000000-0000-4000-a000-000000000088';
 const jwt = claims => 'header.'+Buffer.from(JSON.stringify(claims)).toString('base64url')+'.signature';
 let handler, calls=[], current={id:A,phone:'+79990000000'}, verified=true, authOk=true, mfaOk=true, count=0, trash=[], storageOk=true; // trash — очередь файлов по сроку хранения (164.3.88)
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
-const context={Request,Response,URL,JSON,crypto,atob,TextEncoder,AbortSignal,verifiedSessionId,statusToken,
+const logged=[]; // журнал функции (новый аудит, п. 537)
+const context={Request,Response,URL,JSON,crypto,atob,TextEncoder,AbortSignal,verifiedSessionId,statusToken,runDeletion,failCode,console:{error:(...a)=>logged.push(a.join(' '))},
  Deno:{env:{get:k=>({SUPABASE_URL:'https://db.invalid',SUPABASE_ANON_KEY:'anon-test',SUPABASE_SERVICE_ROLE_KEY:'service-test'}[k])},serve:h=>handler=h},
  EdgeRuntime:{waitUntil:()=>{}},
  fetch:async(url,options={})=>{
@@ -56,4 +58,5 @@ trash=[{bucket:'hochu-voice-v55',path:'a/1.webm'},{bucket:'hochu-offer-images',p
 const removed=calls.filter(c=>c.url.includes('/storage/')),acks=calls.filter(c=>c.body.p_action==='trash_ack');
 check('expired files are removed by bucket and acknowledged; request paths ignored',r.status===200&&removed.length===2&&JSON.stringify(removed[0].body.prefixes)===JSON.stringify(['a/1.webm','a/3.webm'])&&acks.length===2&&acks[0].body.p_data.files.length===2&&!JSON.stringify(calls).includes('"y"'));
 storageOk=false;r=await call({op:'tick'},null);check('storage failure keeps files in the queue',r.status===400&&!calls.some(c=>c.body.p_action==='trash_ack'));
+check('storage failure is logged with a short reason code only',logged.some(t=>/запрос не выполнен: storage_500$/.test(t))&&!logged.some(t=>/webm|jpg|@/.test(t)));
 console.log(`Passed ${count} Edge checks; no real network or accounts used`);

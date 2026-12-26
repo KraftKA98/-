@@ -260,6 +260,7 @@ async function submitRequestEditor(event) {
   };
   const controlStates = [...form.elements].map(control => [control, control.disabled]);
   let uploaded = [],
+    late = [],
     createdNow = false,
     feedback = null;
   try {
@@ -315,6 +316,11 @@ async function submitRequestEditor(event) {
                   .from('hochu-request-images')
                   .upload(path, item.file, { contentType: item.file.type, upsert: false });
           if (result.error) {
+            /* Новый аудит, п. 538: проверка не ответила за 20 секунд — сохраняем без этого фото, его добавит photo-late-v164.js */
+            if (result.late) {
+              late.push(path);
+              continue;
+            }
             const probe = await db.storage.from('hochu-request-images').createSignedUrl(path, 30);
             if (probe.error) throw result.error;
             if (typeof showUploadProgressV54 === 'function')
@@ -354,6 +360,11 @@ async function submitRequestEditor(event) {
     state.busy = false;
     gimmiDrafts.remove('wish', actor, record.id);
     if (typeof socialDraftPublished === 'function') socialDraftPublished(state.id);
+    if (late.length) {
+      /* закрытие формы стирает незакреплённые загрузки — фото, которое ещё проверяется, из списка убираем и запоминаем */
+      state.files = state.files.filter(item => !late.includes(item.uploadPathV54) || void URL.revokeObjectURL(item.url));
+      void gimmiCore.lazy('photo-late-v164.js', () => window.gimmiPhotoLate).then(m => m.keep('wish', saved.id, late));
+    }
     closeModal();
     requests = requests.filter(request => request.id !== saved.id);
     requests.unshift(saved);
@@ -366,7 +377,8 @@ async function submitRequestEditor(event) {
     }
     const message =
       (createdNow ? 'Желание опубликовано' : 'Изменения сохранены') +
-      (failed ? `. Не загрузилось фото: ${failed}. Их можно добавить через редактирование.` : '');
+      (failed ? `. Не загрузилось фото: ${failed}. Их можно добавить через редактирование.` : '') +
+      (late.length ? '. Фото ещё проверяется, добавим сами' : '');
     if (failed) {
       const notice = document.createElement('p');
       notice.className = 'notice';

@@ -65,7 +65,10 @@ const LOGO = readFileSync(join(ROOT, 'icon/logo.svg'), 'utf8').replace(/<svg /, 
 const top = `<div class="doc-top"><a class="back" href="./" aria-label="ГИММИ — на главную">${LOGO}</a><a class="open" href="./">Открыть ГИММИ →</a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
 /* Прежняя редакция остаётся доступной, пока новая не вступила в силу: ссылка на её PDF рядом с датой. */
 const previous = doc => doc.archive ? doc.archive.map(a => `<p class="meta previous">${esc(a.text)} · <a href="./${a.pdf}" type="application/pdf">PDF</a></p>`).join('') : doc.previous ? `<p class="meta previous">${esc(doc.previous.text)} — <a href="./${doc.previous.pdf}" type="application/pdf">PDF</a></p>` : '';
-const tabs = current => `<nav class="docs" aria-label="Документы"><a href="./${cfg.hub.file}"${current === 'hub' ? ' aria-current="page"' : ''}>Все документы</a>${cfg.docs.map(d => `<a href="./${d.slug}.html"${current === d.slug ? ' aria-current="page"' : ''}>${esc(d.nav)}</a>`).join('')}</nav>`;
+/* Новый аудит, п. 615: на телефоне кнопки документов свёрнуты в одну строку «Соглашение · Другие документы». Кнопку показывает
+   docs.css только на узком экране и только когда работает docs.js; без скриптов, на компьютере и в печати её нет. */
+const MORE = '<button type="button" class="doc-more" id="docMore" aria-expanded="false">Другие документы</button>';
+const tabs = current => `<nav class="docs" aria-label="Документы"><a href="./${cfg.hub.file}"${current === 'hub' ? ' aria-current="page"' : ''}>Все документы</a>${cfg.docs.map(d => `<a href="./${d.slug}.html"${current === d.slug ? ' aria-current="page"' : ''}>${esc(d.nav)}</a>`).join('')}${MORE}</nav>`;
 const pdfButton = doc => { const info = pdfInfo(doc); return info ? `<a class="pdf" href="./${pdfPath(doc)}" download type="application/pdf">${ICON_PDF}Скачать PDF</a><span class="pdf-note">PDF · ${info.pages} стр. · ${info.kb} КБ</span>` : ''; };
 
 function docPage(doc) {

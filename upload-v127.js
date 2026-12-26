@@ -337,6 +337,13 @@
     else remove(item);
   });
 
+  /* Новый аудит, п. 538: на устройстве запомнены фото, проверка которых не ответила, — повторяем только проверку. */
+  gimmiCore.hooks.on('refresh:done', () => {
+    let late;
+    try { late = localStorage.getItem('gimmi_photo_late_v164'); } catch (e) { late = null; /* ignore: хранилище браузера недоступно — запомненных фото нет */ }
+    if (late) void gimmiCore.lazy('photo-late-v164.js', () => window.gimmiPhotoLate).then(m => m.retry());
+  });
+
   /* ---------- Обёртки прежней логики ---------- */
   /* Общая загрузка: для вложения сообщения — своя передача с прогрессом и отменой; для остальных форм — прежняя. */
   const uploadBase = uploadFileV54;

@@ -122,6 +122,20 @@ db = fakeDb({ layer2: true }); f = yandex([hit('avito.ru', 7)], { served: { 'htt
 r = await run(db, A, 1, 'scene1-same', { env: KEYS, fetcher: f });
 check('слой 2 включён: первое фото отклика проверено, оранжевая пометка, ссылки сохранены для админки', r.level === 'ads' && db.s.marks.get(`${A}/${OFFER(1)}/scene1-same.jpg`).pages[0].page === 'https://avito.ru/item/7' && db.s.used === 1, r);
 check('покупателю и продавцу ссылки не отдаются — только уровень и тип', JSON.stringify(r) === JSON.stringify({ ok: true, level: 'ads', kind: 'ad' }), r);
+// Новый аудит, п. 536: досчитка считает «обработано» только фото с отпечатком, остальные — пропущены с причиной и записаны.
+{
+  const { runSweep, checkFull } = await import('../functions/gimi-photo-auth-v147/photo-core.mjs');
+  const inner = fakeDb(), misses = [], files = { 'a/1/ok.jpg': file('scene1-same'), 'a/1/flat.png': encodePng({ width: 64, height: 64, data: white, channels: 4 }), 'a/1/x.webp': new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 1, 2, 3]) };
+  const queue = [...Object.keys(files), 'a/1/gone.jpg', 'a/1/boom.jpg'].map(path => ({ bucket: 'hochu-offer-images', path, silent: false }));
+  const sdb = { rpc: async (name, a) => name === 'gimi_photo_pending_v147' ? (a.p_token === 'tok' ? { ok: true, items: queue } : { ok: false }) : name === 'gimmi_photo_miss' ? (misses.push(a.p_path + ':' + a.p_reason), { ok: true }) : inner.rpc(name, a) };
+  const download = async (b, path) => { if (path.endsWith('boom.jpg')) throw new Error('обрыв'); return files[path] ? { bytes: files[path] } : { reason: 'download' }; };
+  const chk = (bucket, path, bytes, print, silent) => checkFull({ bucket, path, bytes, clientPrint: print, db: sdb, decode, silent, fetcher: async () => { throw new Error('сети нет'); } });
+  let s = await runSweep({ token: 'tok', db: sdb, download, check: chk });
+  check('досчитка: обработано только фото с отпечатком, остальные пропущены с причиной', s.ok && s.done === 1 && s.left === 4 && JSON.stringify(s.skipped) === JSON.stringify({ flat: 1, format: 1, download: 1, error: 1 }), s);
+  check('досчитка: каждая неудача записана с причиной', misses.join() === 'a/1/flat.png:flat,a/1/x.webp:format,a/1/gone.jpg:download,a/1/boom.jpg:error', misses);
+  check('досчитка: неверный токен — отказ', await runSweep({ token: 'не тот', db: sdb, download, check: chk }) === null);
+  check('итог проверки для владельца фото без служебного признака', !('stored' in await runCheck({ bucket: 'hochu-offer-images', path: 'a/1/ok.jpg', bytes: files['a/1/ok.jpg'], db: inner, decode, fetcher: async () => { throw new Error('сети нет'); } })));
+}
 const n1 = f.calls.length; r = await run(db, A, 1, 'scene2-same', { env: KEYS, fetcher: f });
 check('второе фото того же отклика в Яндекс не отправляется', f.calls.length === n1 && r.level === null);
 r = await run(db, A, 2, 'scene1-same', { env: KEYS, fetcher: f });

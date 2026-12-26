@@ -23,7 +23,7 @@ const ME = U(1), OTHER = U(2), DEAL = U(10), REQ = U(11);
 
 /* ---------- Supabase «понарошку» ---------- */
 const store = new Map(), owners = new Map(), log = [];
-let ownedBroken = false;
+let ownedBroken = false, storeDown = '', storeHang = ''; /* п. 538: хранилище отвечает ошибкой или молчит на чтении (get) или записи (put) */
 const put = (bucket, name, bytes, owner = ME) => { store.set(bucket + '/' + name, { bytes: Buffer.from(bytes), type: 'application/octet-stream' }); owners.set(bucket + '/' + name, owner); };
 const body = req => new Promise(resolve => { const parts = []; req.on('data', c => parts.push(c)); req.on('end', () => resolve(Buffer.concat(parts))); });
 const mock = http.createServer(async (req, res) => {
@@ -41,6 +41,8 @@ const mock = http.createServer(async (req, res) => {
     return json(404, { message: 'нет такой функции' });
   }
   const obj = p.match(/^\/storage\/v1\/object\/([^/]+)(?:\/(.+))?$/);
+  if (obj && storeDown === req.method) { log.push({ down: req.method }); return json(503, { message: 'Service Unavailable' }); }
+  if (obj && storeHang === req.method) { log.push({ hang: req.method }); return; /* ответа нет: соединение закроется вместе с тестом */ }
   if (obj && req.method === 'GET') { const f = store.get(obj[1] + '/' + obj[2]); log.push({ get: obj[1] + '/' + obj[2] }); if (!f) return json(404, { message: 'not found' }); res.writeHead(200, { 'content-type': f.type }); return res.end(f.bytes); }
   if (obj && req.method === 'POST') {
     /* supabase-js шлёт двоичные данные как есть; форма — только для Blob и File */
@@ -121,6 +123,25 @@ try {
     && !store.get(`hochu-request-images/${ME}/${U(30)}.jpg`).bytes.includes(Buffer.from(MARK, 'latin1')), [r, log]);
   r = await call('hochu-request-images', `${OTHER}/${U(31)}.jpg`);
   check('фото желания из чужой папки — отказ 403, как раньше', r.status === 403 && r.body?.code === 'forbidden', r);
+
+  console.log('— новый аудит, п. 538: хранилище отказало или молчит');
+  const LATE = `${ME}/${U(40)}.jpg`, BUSY = 'Хранилище не ответило. Повтори попытку — файл передавать заново не нужно.';
+  put('hochu-request-images', LATE, PHOTO);
+  storeDown = 'GET'; log.length = 0; r = await call('hochu-request-images', LATE);
+  check('хранилище ответило 503 на чтение: не «Файл не найден», а 503 с просьбой повторить', r.status === 503 && r.body?.ok === false && r.body.code === 'store_busy' && r.body.message === BUSY, r);
+  check('файл при этом не удалён и не переписан, отметки в базе нет, замок снят', store.get('hochu-request-images/' + LATE).bytes.equals(PHOTO) && !log.some(x => x.del || x.put || x.rpc === 'gimi_image_mark_v133') && log.at(-1)?.rpc === 'gimi_image_lock_v133' && log.at(-1).args.p_release === true, log);
+  storeDown = ''; storeHang = 'GET'; let t0 = Date.now(); r = await call('hochu-request-images', LATE);
+  check('хранилище молчит на чтении: ответ 503 через 10 секунд, а не вечное ожидание', r.status === 503 && r.body?.code === 'store_busy' && Date.now() - t0 >= 9500 && Date.now() - t0 < 16000, [r, Date.now() - t0]);
+  storeHang = 'POST'; t0 = Date.now(); log.length = 0; r = await call('hochu-request-images', LATE);
+  check('хранилище молчит на записи: ответ 503 с просьбой повторить, отметки «проверено» нет', r.status === 503 && r.body?.code === 'store_busy' && r.body.message === BUSY && Date.now() - t0 >= 9500 && Date.now() - t0 < 16000 && !log.some(x => x.rpc === 'gimi_image_mark_v133'), [r, log]);
+  storeHang = ''; log.length = 0; r = await call('hochu-request-images', LATE);
+  check('хранилище снова отвечает: тот же файл проверен без новой загрузки', r.status === 200 && r.body?.ok === true && !!log.find(x => x.rpc === 'gimi_image_mark_v133') && !store.get('hochu-request-images/' + LATE).bytes.includes(Buffer.from(MARK, 'latin1')), [r, log]);
+  r = await call('hochu-request-images', `${ME}/${U(41)}.jpg`);
+  check('файла действительно нет: по-прежнему 404 «Файл не найден»', r.status === 404 && r.body?.code === 'not_found' && r.body.message === 'Файл не найден', r);
+  put('hochu-deal-evidence-v26', `${DEAL}/${ME}/${U(42)}.jpg`, PHOTO);
+  storeDown = 'GET'; r = await call('hochu-deal-evidence-v26', `${DEAL}/${ME}/${U(42)}.jpg`);
+  storeDown = ''; storeHang = 'POST'; const w = await call('hochu-deal-evidence-v26', `${DEAL}/${ME}/${U(42)}.jpg`); storeHang = '';
+  check('файл спора: сбой чтения и молчание записи — тоже 503 «повтори», файл на месте', r.status === 503 && r.body?.code === 'store_busy' && w.status === 503 && w.body?.code === 'store_busy' && store.get(`hochu-deal-evidence-v26/${DEAL}/${ME}/${U(42)}.jpg`).bytes.equals(PHOTO), [r, w]);
 } catch (e) { check('сценарий прерван', false, String(e?.stack || e) + '\n' + denoOut.slice(-1500)); }
 
 console.log(`\nfile_check_edge: пройдено ${passed}, не пройдено ${failed}`);
