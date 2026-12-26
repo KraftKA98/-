@@ -20,21 +20,13 @@
   gimmiCore.actions.on('match-open-v159', (el) => {
     try { showRequest(el.dataset.id); } catch (e) { gimmiCore.report('match-open', 'seller-home-v157', e); }
   });
-  /* 157.11: «Мои дела → Предложения» — тоже раздел кабинета: над списком те же три вкладки, текущая — «Мои предложения».
+  /* Новый аудит, п. 502: на вкладке «Предложения» — кнопка «Кабинет» в заголовке вместо второго ряда вкладок.
      Наблюдатель — только на кнопке вкладки «Предложения» (класс active), без опросов. */
-  const tab = document.getElementById('tabOffers'), bar = document.querySelector('#activity .activity-tabs-v34');
-  if (tab && bar) {
-    const syncSellerTabsV157 = () => {
-      const on = tab.classList.contains('active');
-      let nav = document.getElementById('activitySellerTabsV157');
-      if (!on) { nav?.remove(); return; }
-      if (nav) return;
-      nav = document.createElement('nav');
-      nav.id = 'activitySellerTabsV157'; nav.className = 'seller-tabs-v157'; nav.setAttribute('aria-label', 'Разделы кабинета продавца');
-      nav.innerHTML = '<button type="button" data-action="seller-tab-v157" data-tab="demand" aria-label="Спрос для меня">Спрос</button><button type="button" data-action="seller-tab-v157" data-tab="offers" aria-current="page" aria-label="Мои предложения">Предложения</button><button type="button" data-action="seller-tab-v157" data-tab="settings">Настройки</button>';
-      (document.getElementById('draftViewToggleV59') || bar).after(nav);
-    };
-    new MutationObserver(syncSellerTabsV157).observe(tab, { attributes: true, attributeFilter: ['class'] });
-    syncSellerTabsV157();
+  const tab = document.getElementById('tabOffers'), links = document.querySelector('#activity .activity-links-v158');
+  if (tab && links) {
+    links.insertAdjacentHTML('beforeend', '<button class="btn ghost" type="button" id="activityDeskV164" data-action="seller-tab-v157" data-tab="settings" aria-label="Кабинет продавца">Кабинет</button>');
+    const desk = links.lastChild, sync = () => { desk.hidden = !tab.classList.contains('active'); };
+    new MutationObserver(sync).observe(tab, { attributes: true, attributeFilter: ['class'] });
+    sync();
   }
 })();

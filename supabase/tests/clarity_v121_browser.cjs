@@ -122,6 +122,9 @@ async function wishes(browser) {
   await press(sp, '.overlay.show .back-arrow-v50', 1500);
   check('«назад» из переписки возвращает к желанию', (await txt(sp, M + ' .modalhead h2')).includes('Samsung Galaxy'), await txt(sp, M + ' .modalhead h2'));
   await tab(sp, 'offers');
+  await sp.waitForSelector(`.offer-row-v164[data-offer="${o1}"]`); // п. 502: карточка раскрывается из строки
+  check('в строке предложения — тот же статус', /Покупатель ждёт ответа/.test(await txt(sp, `.offer-row-v164[data-offer="${o1}"]`)));
+  await press(sp, `.offer-row-v164[data-offer="${o1}"]`, 1500);
   check('«Мои дела» → предложения: тот же статус в карточке предложения', await txt(sp, `#activityContent article.detailed-offer[data-offer-id="${o1}"] > .offer-state-v121 .state-chip-v121`) === 'Покупатель ждёт ответа', await txt(sp, `#activityContent article.detailed-offer[data-offer-id="${o1}"] > .offer-state-v121`));
   check('«Мои дела» → предложения без горизонтальной прокрутки', await noScroll(sp));
   say(seller, o1, 'Да, чек есть'); await fresh(sp); await openWish(sp, wB); blk = await blockOf(sp, M + ' aside.next-step-v58');

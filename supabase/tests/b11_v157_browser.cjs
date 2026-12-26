@@ -109,12 +109,13 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll());
     await p.click('.bottom [data-page="activity"]');
     await p.evaluate(() => setActivityV34('offers'));
-    await p.waitForSelector('#activitySellerTabsV157', { timeout: 5000 }).catch(() => null);
-    check('«Мои дела → Предложения»: вкладки кабинета продавца, текущая — «Мои предложения»', await p.evaluate(() => { const b = document.querySelector('#activitySellerTabsV157 [aria-current="page"]'); return b && (b.getAttribute('aria-label') || b.textContent) + '|' + b.textContent; }) === 'Мои предложения|Предложения'); // 159.4: короткая подпись, полное название — для диктора
-    await p.evaluate(() => setActivityV34('requests'));
-    await p.waitForFunction(() => !document.getElementById('activitySellerTabsV157'), null, { timeout: 5000 }).catch(() => null);
-    check('на вкладке «Желания» вкладок кабинета нет', await p.evaluate(() => !document.getElementById('activitySellerTabsV157')));
-    await p.click('#activity .seller-tabs-v157 [data-tab="demand"]').catch(() => null);
+    /* Новый аудит, п. 502: вместо второго ряда вкладок — кнопка «Кабинет» в заголовке */
+    const desk = () => p.evaluate(() => !!document.getElementById('activityDeskV164')?.checkVisibility());
+    check('«Мои дела → Предложения»: «Кабинет» — кнопкой в заголовке, второго ряда вкладок нет', await desk() && await p.evaluate(() => !document.querySelector('#activity .seller-tabs-v157')));
+    await p.click('#activityDeskV164');
+    check('«Кабинет» открывает кабинет продавца, оттуда — спрос и предложения', await p.waitForSelector('.overlay.show .seller-tabs-v157 [data-tab="demand"]', { timeout: 8000 }).then(() => true, () => false));
+    await p.evaluate(() => { closeModal(); setActivityV34('requests'); });
+    check('на вкладке «Желания» кнопки «Кабинет» нет', await p.waitForFunction(() => !document.getElementById('activityDeskV164')?.checkVisibility(), null, { timeout: 5000 }).then(() => true, () => false));
     await st.ctx.close();
 
     /* ---------- DES-11: таблица пользователей на компьютере ---------- */

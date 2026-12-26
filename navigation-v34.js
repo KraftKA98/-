@@ -98,7 +98,7 @@ function renderActivityListV34() {
       '<div class="empty">Войди, чтобы видеть свои желания, предложения и сделки.</div><button class="btn block" data-on-click="openAuth()">Войти</button>';
     return;
   }
-  if (activityMode !== 'favorites')
+  if (!['favorites', 'offers'].includes(activityMode)) // у предложений «Архив» — последней строкой (п. 502)
     tools.innerHTML = `<div class="activity-filter-v34" role="group" aria-label="Состояние записей"><button class="btn ${activityArchiveV34 ? 'ghost' : ''}" data-on-click="setArchiveV34(false)" aria-pressed="${!activityArchiveV34}">В работе</button>
       <button class="btn ${activityArchiveV34 ? '' : 'ghost'}" data-on-click="setArchiveV34(true)" aria-pressed="${activityArchiveV34}">Архив</button></div>`;
   if (activityMode === 'crowd') {
@@ -133,11 +133,19 @@ function renderActivityListV34() {
       (rows.map(requestCard).join('') ||
         `<div class="empty">${activityArchiveV34 ? 'В архиве пока нет желаний' : 'Нет желаний в работе'}</div>`);
   } else if (activityMode === 'offers') {
-    const rows = offers.filter(o => o.seller_id === user.id && archiveOfferV34(o) === activityArchiveV34);
-    host.innerHTML =
-      rows.map(offerCard).join('') ||
-      `<div class="empty">${activityArchiveV34 ? 'В архиве пока нет предложений' : 'Нет предложений в работе'}</div>`;
-    for (const o of rows) loadOfferGallery(o.id);
+    const own = offers.filter(o => o.seller_id === user.id),
+      rows = own.filter(o => archiveOfferV34(o) === activityArchiveV34);
+    /* Новый аудит, п. 502: строками, полная карточка — под строкой. Файл не загрузился — прежние карточки. */
+    const show = m => serial === activitySequenceV34 && m.paint(host, rows, activityArchiveV34, own.length - rows.length);
+    if (window.gimmiOfferRows) show(gimmiOfferRows);
+    else {
+      host.innerHTML = '<div class="loader">Загружаем предложения…</div>';
+      gimmiCore.lazy('offer-rows-v164.js', () => window.gimmiOfferRows).then(show).catch(e => {
+        gimmiCore.report('offer-rows', 'navigation-v34', e);
+        if (serial !== activitySequenceV34) return;
+        host.innerHTML = `${rows.map(offerCard).join('') || '<div class="empty">Нет предложений</div>'}<button class="btn ghost block" data-on-click="setArchiveV34(${!activityArchiveV34})">${activityArchiveV34 ? 'В работе' : 'Архив'}</button>`;
+      });
+    }
   } else {
     loadAllFavoritesV45(host, serial);
     return;
@@ -171,7 +179,7 @@ function renderActivityListV34() {
     const mine = document.querySelector('#activity [data-action="open-demand-v158"]');
     if (mine) mine.hidden = !R;
     const state = document.querySelector('#activityToolsV34 .activity-filter-v34[aria-label="Состояние записей"]');
-    if (state && ((activityMode === 'requests' && !R) || (activityMode === 'offers' && !O))) state.hidden = true;
+    if (state && activityMode === 'requests' && !R) state.hidden = true;
   };
   /* Группы известны только серверу: при каждом входе в «Мои дела» — одна проверка (действующие и архив). До ответа вкладка видна. */
   let groups = { uid: null, has: true };
