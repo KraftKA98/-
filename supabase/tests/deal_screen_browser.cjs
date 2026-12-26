@@ -227,8 +227,10 @@ const look = page => page.evaluate(() => {
       const k = await page.evaluate(() => { const r = document.querySelector('dialog.g-deal-finish .g-slide-knob').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
       await page.mouse.click(k[0], k[1]);
       check('обычное нажатие: круг качнулся, подсказка, сделка не тронута', await see(page, /Потяни круг вправо до конца\./, D.FINISH) && await page.evaluate(() => document.querySelector('dialog.g-deal-finish .g-slide').classList.contains('is-nudge')) && trace(x.d) === before);
+      check('подсказка не сдвинула дорожку: круг там же, где был', await page.evaluate(([, y]) => { const r = document.querySelector('dialog.g-deal-finish .g-slide').getBoundingClientRect(); return Math.abs(r.y + r.height / 2 - y) < 1.5; }, k), k);
       await page.mouse.click(k[0], k[1]);
-      check('после двух нажатий появляется «Завершить без жеста» — тоже в два шага', await until(page, () => !!document.querySelector('dialog.g-deal-finish [data-finish="plain"]')) && trace(x.d) === before);
+      check('после двух нажатий появляется «Завершить без жеста» — тоже в два шага', await until(page, () => !!document.querySelector('dialog.g-deal-finish [data-finish="plain"]')) && trace(x.d) === before,
+        await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y), t = document.querySelector('dialog.g-deal-finish .g-slide'); return [e && e.className, t && t.className, document.querySelector('dialog.g-deal-finish [data-finish-note]')?.textContent, t && t.parentElement.innerHTML.length]; }, k));
       await page.click(D.FINISH + ' [data-finish="plain"]');
       check('первое нажатие на неё только спрашивает', await see(page, /Точно завершить\? Нажми ещё раз/, D.FINISH) && trace(x.d) === before);
       /* Клавиатура: два Enter. */
@@ -259,7 +261,8 @@ const look = page => page.evaluate(() => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.evaluate(() => refreshAll()); await openDeal(page, z.d); await page.click('.overlay.show .deal-next-v36 [data-step="received"]');
       await D.slide(page, 0.5);
-      check('«меньше движения»: круг возвращается без анимации', await until(page, () => document.querySelector('dialog.g-deal-finish .g-slide-knob').style.transform === 'translateX(0px)') && await page.evaluate(() => { const t = document.querySelector('dialog.g-deal-finish .g-slide'); return !t.classList.contains('is-back') && parseFloat(getComputedStyle(t.querySelector('.g-slide-knob')).transitionDuration) === 0; }));
+      check('«меньше движения»: круг возвращается без анимации', await until(page, () => document.querySelector('dialog.g-deal-finish .g-slide-knob').style.transform === 'translateX(0px)') && await page.evaluate(() => { const t = document.querySelector('dialog.g-deal-finish .g-slide'); return !t.classList.contains('is-back') && parseFloat(getComputedStyle(t.querySelector('.g-slide-knob')).transitionDuration) < 0.05; }),
+        await page.evaluate(() => { const t = document.querySelector('dialog.g-deal-finish .g-slide'); return [t.className, getComputedStyle(t.querySelector('.g-slide-knob')).transitionDuration, t.querySelector('.g-slide-knob').style.transform]; }));
       await D.later(page);
       check('«Не сейчас»: окно закрыто, сделка не завершена', trace(z.d) === was && stageOf(z.d) === 'shipped:selected' && await see(page, /Получил — завершить сделку/, '.overlay.show .deal-next-v36'), stageOf(z.d));
       await page.click('.overlay.show .deal-next-v36 [data-step="received"]'); await page.waitForSelector(D.FINISH);

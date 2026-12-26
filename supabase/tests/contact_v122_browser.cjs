@@ -529,7 +529,9 @@ async function access(browser) {
   }
   await openMenu(b, key);
   await b.goBack().catch(() => {}); await S.settle(b, 900);
-  check('системная кнопка «назад» закрывает меню и оставляет переписку', await b.locator(POP).count() === 0 && await b.locator(`${M} #chatMessages`).count() === 1, await modalText(b));
+  /* Новый аудит, п. 460: переписка открыта из сделки, поэтому системное «назад» — шаг назад по сайту: меню закрыто, на экране сделка или переписка, окно не пропало. */
+  check('системная кнопка «назад» закрывает меню; на экране остаётся сделка или переписка', await b.locator(POP).count() === 0 && await b.locator(`${M} #chatMessages, ${M} #dealFlowPanel`).count() === 1, await modalText(b));
+  if (!await b.locator(`${M} #chatMessages`).count()) await openDealChat(b, A);
   await openMenu(b, key);
   await b.evaluate(() => arrowBackV50()); await S.settle(b, 600);
   const stay = await b.locator(POP).count() === 0 && await b.locator(`${M} #chatMessages`).count() === 1;

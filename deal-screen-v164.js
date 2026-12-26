@@ -50,6 +50,7 @@
       '.g-deal-finish .g-deal-thing{margin-bottom:12px}.g-deal-finish .g-ask-actions{margin-top:12px}' +
       '.g-slide{position:relative;height:56px;margin:14px 0 6px;border-radius:var(--g-radius-pill,999px);overflow:hidden;background:var(--g-moss);touch-action:none;user-select:none;-webkit-user-select:none}' +
       '.g-slide-fill{position:absolute;inset:0 auto 0 0;width:56px;border-radius:inherit;background:var(--g-sage)}' +
+      '[data-finish-note]{min-height:1.5em}' + // место под подсказку занято заранее: дорожка не уезжает из-под пальца
       '.g-slide-label{position:absolute;inset:0;display:grid;place-items:center;padding-left:56px;color:var(--g-green-2);font-size:var(--fs-14);font-weight:600;pointer-events:none}' +
       '.g-slide-knob{position:absolute;top:4px;left:4px;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--g-pine);color:var(--g-surface);font-size:var(--fs-22);line-height:1;cursor:grab;touch-action:none}' +
       '.g-slide.is-back .g-slide-knob{transition:transform .38s cubic-bezier(.2,1.4,.4,1)}.g-slide.is-back .g-slide-fill{transition:width .38s cubic-bezier(.2,1.4,.4,1)}' +

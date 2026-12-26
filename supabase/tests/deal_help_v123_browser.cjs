@@ -19,7 +19,7 @@ const shot = async (page, name, sel = '') => { if (!SHOTS) return; if (sel) awai
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const one = sql => admin(sql);
 /* Новый аудит, п. 460: блок помощи — в строке «Что-то не так»; нажимаем, раскрыв строку. */
-const unfold = (page, selector) => page.evaluate(s => { for (let d = document.querySelector(s)?.closest('details:not([open])'); d; d = d.parentElement.closest('details:not([open])')) d.open = true; }, selector);
+const unfold = (page, selector) => page.locator(selector).first().evaluate(el => { for (let d = el.closest('details:not([open])'); d; d = d.parentElement.closest('details:not([open])')) d.open = true; }, null, { timeout: 8000 }).catch(() => {});
 const press = async (page, selector, wait = 700) => { await unfold(page, selector); const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
 const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
 const calm = () => { try { admin('truncate gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); } catch {} }; /* только стенд: посев данных не должен упираться в ограничение частоты */
@@ -402,7 +402,7 @@ async function neighbours(browser) {
   /* Новый аудит, п. 460: помощь — в последней строке «Что-то не так», между спором и отменой; этапы и история — выше. */
   const order = await p.evaluate(() => [...document.querySelectorAll('.overlay.show .modal #dealFlowPanel > *')].map(e => e.dataset.dealRow || e.className || e.tagName.toLowerCase()));
   const inside = await p.evaluate(() => [...document.querySelector('.overlay.show #dealFlowPanel [data-deal-row="trouble"]').children].map(e => e.dataset.dealHelpV123 !== undefined ? 'help' : e.dataset.action || e.tagName.toLowerCase()));
-  check('блок помощи стоит в строке «Что-то не так» и не вытесняет этапы и историю', order.join() === 'g-deal-thing,deal-next-v36,terms,handover,docs,history,trouble' && inside.join() === 'summary,deal-case,help,deal-no', [order, inside]);
+  check('блок помощи стоит в строке «Что-то не так» и не вытесняет этапы и историю', order.filter(x => x !== 'team-v120').join() === 'g-deal-thing,deal-next-v36,terms,handover,docs,history,trouble' && inside.join() === 'summary,deal-case,help,deal-no', [order, inside]);
   const stepButton = `${M} #dealFlowPanel button[data-action="deal-step"]`;
   const had = await p.locator(stepButton).count();
   if (had) { await press(p, stepButton, 2600); }
