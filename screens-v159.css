@@ -220,7 +220,7 @@
   .wish-footer{display:block}
   .wish-tools-v33{padding:8px 12px;margin:8px 0}
   /* Публикация: порядок фото */
-  .photo-order-v54 button{position:static}
+  .photo-order-v54 button{position:relative;inset:auto}
   /* Шапка, обложки, путь на главной */
   header .btn,header #headerProfileV43{padding:8px;border-radius:var(--g-radius-md,14px)}
   .request-cover,.crowd-cover-v44{height:auto}
