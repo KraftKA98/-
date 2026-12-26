@@ -60,5 +60,6 @@ const bell = read('auction-notifications.js'), phone = read('ux-v138.js');
 ok(/if\(notice\.kind\)return window\.gimmiNoticeGo\?\.markup\(notice\)/.test(bell) && bell.indexOf('if(notice.kind)') < bell.indexOf('const noticeDeal='), 'колокольчик: вид проверяется раньше запасной кнопки');
 ok(/if\(n\.kind\)return await \(await gimmiCore\.lazy\('notice-go-v164\.js'/.test(phone), 'телефон: тот же файл и та же таблица');
 ok(/document\.body\.append\(container\)/.test(phone), 'телефон: кнопка прежней записи нажимается в документе');
-ok(read('data-v138.js').includes("noticeFieldsV138='*'"), 'сайт читает вид и номер объекта');
+const fields = (/noticeFieldsV138='([^']+)'/.exec(read('data-v138.js')) || ['', ''])[1].split(',');
+ok(['kind', 'ref', 'subject'].every(x => fields.includes(x)), 'сайт читает вид, номер объекта и название');
 console.log(`notice_kinds_v164: ${passed} проверок пройдено, видов ${Object.keys(go.KINDS).length}`);
