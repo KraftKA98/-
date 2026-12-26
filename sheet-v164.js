@@ -34,7 +34,7 @@
   }
   function leave(id) {
     if (!box.classList.contains('is-leaving') || box.classList.contains('show')) return stop(); // за это время открылось другое окно
-    const card = id && cardOf(id), a = sheet.getBoundingClientRect(), from = sheet.style.transform || 'none';
+    const card = id ? cardOf(id) : null, a = sheet.getBoundingClientRect(), from = sheet.style.transform || 'none';
     sheet.style.transform = '';
     const home = sheet.getBoundingClientRect(), opt = { duration: M.time('return'), easing: M.ease(), fill: 'forwards' };
     if (!home.width) return stop();

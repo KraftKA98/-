@@ -69,7 +69,8 @@ async function finger(page) {
             const time = run.effect.getComputedTiming().duration;
             run.pause(); run.currentTime = time - 0.01;
             const m = document.getElementById('modal').getBoundingClientRect(), hit = document.elementFromPoint(195, 300);
-            window.__back.push({ time, left: m.left, top: m.top, width: m.width, through: !document.getElementById('overlay').contains(hit), props: Object.keys(run.effect.getKeyframes()[1]).join() });
+            const card = document.querySelector(`#catalogRequests [data-wish-id="${window.__card}"]`)?.getBoundingClientRect();
+            window.__back.push({ card: card && { x: card.left, y: card.top, w: card.width }, time, left: m.left, top: m.top, width: m.width, through: !document.getElementById('overlay').contains(hit), props: Object.keys(run.effect.getKeyframes()[1]).join() });
             run.play();
           }
           requestAnimationFrame(watch);
@@ -84,12 +85,13 @@ async function finger(page) {
         await p.touchscreen.tap(c.x + 130, c.y + 24);
         await until(p, () => !!document.querySelector('.overlay.show #modal .modalhead') && !document.getElementById('modal').getAnimations().some(a => a.playState === 'running') && window.gimmiSheet);
         await S.settle(p, 1500, 200);
-        await p.evaluate(() => { window.__back.length = 0; });
+        await p.evaluate(id => { window.__back.length = 0; window.__card = id; }, c.id);
         return c;
       };
       const isOpen = () => p.evaluate(() => document.getElementById('overlay').classList.contains('show'));
       const rest = () => until(p, () => !document.querySelector('.is-leaving,.is-pulled'));
-      const lands = (c, b) => b && Math.abs(b.left - c.x) < 3 && Math.abs(b.top - c.y) < 3 && Math.abs(b.width - c.w) < 3;
+      /* место карточки — в тот же миг: «назад» сам восстанавливает прокрутку страницы */
+      const lands = (c, b) => b?.card && Math.abs(b.left - b.card.x) < 3 && Math.abs(b.top - b.card.y) < 3 && Math.abs(b.width - b.card.w) < 3;
 
       let c = await open();
       check('желание открылось из третьей карточки', await p.evaluate(t => document.querySelector('#modal .modalhead h2').textContent.includes(t), c.title));
@@ -122,7 +124,7 @@ async function finger(page) {
       c = await open();
       await p.waitForFunction(() => /wish=/.test(location.search));
       await p.evaluate(() => history.back());
-      check('системный «назад»: тот же путь в карточку', await until(p, () => window.__back.length === 1) && !(await isOpen()) && lands(c, await p.evaluate(() => window.__back[0])), await p.evaluate(() => window.__back));
+      check('системный «назад»: тот же путь в карточку', await until(p, () => window.__back.length === 1) && !(await isOpen()) && lands(c, await p.evaluate(() => window.__back[0])), [c, await p.evaluate(() => window.__back)]);
       await rest();
 
       c = await open();
@@ -255,6 +257,7 @@ async function finger(page) {
       await shot(ps, 'g21-433-320-dark');
       check('у продавца кнопка шага — «Собрал»', await ps.evaluate(() => document.querySelector('.g-cap-mini .g-cap-go').innerText) === 'Собрал');
       calm();
+      await ps.evaluate(() => document.querySelector('[data-nps-v156]')?.remove()); // опрос о сайте пришёл из-за двух завершённых сделок
       await ps.tap('.g-cap-mini .g-cap-go');
       check('нажал — этап сохранён в базе, кнопка стала следующей', await until(ps, () => document.querySelector('.g-cap-mini .g-cap-go').innerText === 'Выехал') && admin(`select stage from hochu_workspace_private.flow where deal_id = ${q(D3.d)}`) === 'ready');
       check('у продавца ошибок нет', !clean(se).length, clean(se));

@@ -10,8 +10,8 @@
   const M = window.gimmiMotion, H = gimmiCore.html, ST = window.gimiStatesV121, root = document.documentElement;
   const TITLE = 'gimmi_capsule_title_v164', OFF = 'gimmi_capsule_off_v164', MINI = 64;
   gimmiCore.style('capsule-v164',
-    '.g-cap{position:fixed;z-index:12;left:50%;bottom:calc(var(--dock-h) + 20px + env(safe-area-inset-bottom));box-sizing:border-box;width:min(calc(100vw - 24px),460px);margin-left:calc(min(100vw - 24px,460px)/-2);' +
-      'color:rgb(255 255 255);background:var(--g-green-deep);border-radius:var(--g-radius-lg,20px);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;transition:translate var(--motion-slow) var(--ease-out),visibility 0s}' +
+    '.g-cap{position:fixed;z-index:12;left:50%;bottom:calc(var(--dock-h) + 32px + env(safe-area-inset-bottom));box-sizing:border-box;width:min(calc(100vw - 24px),460px);margin-left:calc(min(100vw - 24px,460px)/-2);' +
+      'color:var(--g-surface);background:var(--g-green-deep);border-radius:var(--g-radius-lg,20px);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;transition:translate var(--motion-slow) var(--ease-out),visibility 0s}' +
       '.g-cap[hidden]{display:none}.g-cap.is-away{translate:0 calc(100% + var(--dock-h) + 60px);visibility:hidden;transition:translate var(--motion-slow) var(--ease-out),visibility 0s var(--motion-slow)}' +
       '.g-cap-mini{position:absolute;inset:auto 0 0;height:64px;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:0 10px 0 14px}' +
       '.g-cap button{font:inherit;color:inherit}.g-cap :focus-visible{outline:3px solid var(--g-sage);outline-offset:2px}' +
@@ -21,13 +21,13 @@
       '.g-cap-mark{width:34px;height:34px;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.g-cap-mark path{stroke:currentColor;opacity:.28;transition:opacity var(--motion-base)}' +
       '.g-cap-mark .ok{opacity:1}.g-cap-mark .me{opacity:1;stroke:var(--c-sand-76)}' +
       '.g-cap-full{display:flex;flex-direction:column;padding:12px 16px 14px;visibility:hidden}.g-cap-full::before{content:"";align-self:center;width:40px;height:4px;margin-bottom:10px;border-radius:4px;background:currentColor;opacity:.4}' +
-      '.g-cap-full h2{margin:0;font-size:var(--fs-22);line-height:1.25;overflow-wrap:anywhere}.g-cap-full p{margin:4px 0 0}.g-cap-hint{font-size:var(--fs-14);opacity:.86}' +
+      '.g-cap-full h2{margin:0;color:inherit;font-size:var(--fs-22);line-height:1.25;overflow-wrap:anywhere}.g-cap-full p{margin:4px 0 0}.g-cap-hint{font-size:var(--fs-14);opacity:.86}' +
       '.g-cap-steps{display:flex;gap:6px;margin:14px 0;padding:0;list-style:none;font-size:var(--fs-13);line-height:1.3}.g-cap-steps li{flex:1 1 0;min-width:0;padding-top:8px;border-top:4px solid currentColor;opacity:.4;overflow-wrap:anywhere}' +
       '.g-cap-steps .ok{opacity:.9}.g-cap-steps .me{border-color:var(--c-sand-76);opacity:1;font-weight:600}' +
       '.g-cap-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g-cap-acts button{min-height:48px;padding:0 8px;border:1px solid var(--g-sage);border-radius:var(--g-radius-md,14px);background:none;font-weight:600;cursor:pointer}' +
       '.g-cap-acts .g-cap-go{grid-column:1/-1;max-width:none}' +
       /* место под капсулу в конце страницы и над сообщениями: ничего не закрывает и ничего не двигает */
-      'html[data-deal-capsule] #main{padding-bottom:80px}html[data-deal-capsule] :is(.toast,.push-offer-v72){bottom:calc(var(--dock-h) + 100px + env(safe-area-inset-bottom))}' +
+      'html[data-deal-capsule] #main{padding-bottom:92px}html[data-deal-capsule] :is(.toast,.push-offer-v72){bottom:calc(var(--dock-h) + 112px + env(safe-area-inset-bottom))}' +
       '@media(min-width:1024px){.g-cap{left:auto;right:24px;bottom:24px;width:400px;margin:0}html[data-deal-capsule] :is(.toast,.push-offer-v72){bottom:104px}}' +
       '@media(max-width:350px){.g-cap-mini{grid-template-columns:28px minmax(0,1fr) auto;gap:8px;padding-left:10px}.g-cap-mark{width:28px;height:28px}.g-cap .g-cap-go{padding:0 10px}}' +
       'html[data-motion-v64=off] .g-cap{transition:none}@media(prefers-reduced-motion:reduce){.g-cap{transition:none}}', 'screens');
@@ -58,7 +58,7 @@
     else if (!buyer && row.stage === 'agreed') act = work ? ['started', 'Начал'] : ['ready', 'Собрал'];
     else if (!buyer && row.stage === 'ready') act = ['shipped', at ? 'Выехал' : 'Отправил'];
     else if (!buyer && row.stage === 'started') act = ['work_done', 'Сделал'];
-    const names = ['Условия', work ? 'Начало' : 'Сборка', work ? 'Работа' : 'Готово', work ? 'Проверка' : 'В пути', 'Получение'];
+    const names = ['Условия', work ? 'Начало' : 'Сборка', work ? 'Работа' : 'Готово', work ? 'Проверка' : 'В пути', work ? 'Приёмка' : 'Получил'];
     const step = row.stage === 'received' ? 4 : order.indexOf(row.stage), near = live ? gimmiCore.until(at) : '';
     return { d, r, row, act, names, step, at: live ? at : 0, you: state.who === 'you' || act[0] !== 'chat', label: state.label, hint: state.hint,
       when: near && (work ? 'договорились на ' : 'встреча ') + near, sig: [d.id, row.stage, row.agreed_at, row.buyer_agreed, row.seller_agreed, row.date_proposed, row.dispute].join() };
@@ -83,7 +83,7 @@
     .map((path, i) => `<path d="${path}" class="${i < step ? 'ok' : i === step ? 'me' : ''}"/>`).join('')}</svg>`);
   const title = x => (memory(localStorage, TITLE) ? 'Сделка' : x.r?.title || 'Сделка');
   function draw(x) {
-    const sub = [x.when, title(x), more ? 'ещё ' + more : ''].filter(Boolean).join(' · ');
+    const sub = [x.when.replace(/ · ещё .*/, '').replace('сегодня, ', 'в '), more ? 'ещё ' + more : '', title(x)].filter(Boolean).join(' · '); // название — последним: его и обрежет узкий экран
     const first = H`<button type="button" class="g-cap-go" data-action="capsule-act" data-step="${x.act[0]}">${x.act[1]}</button>`;
     box.innerHTML = String(H`<div class="g-cap-full" id="dealCapsuleMore"><h2>${x.label}</h2><p>${title(x)}${x.when ? ' · ' + x.when : ''}</p>${x.hint ? H`<p class="g-cap-hint">${x.hint}</p>` : ''}
         <ol class="g-cap-steps" aria-label="Этапы сделки">${x.names.map((n, i) => H.raw(`<li class="${i < x.step ? 'ok' : i === x.step ? 'me' : ''}"${i === x.step ? ' aria-current="step"' : ''}>${n}</li>`))}</ol>
