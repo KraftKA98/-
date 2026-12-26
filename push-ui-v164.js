@@ -113,14 +113,14 @@
     ['news', 'Новости разделов и сводки']
   ];
   /* Новый аудит, п. 609: название товара на экране блокировки можно закрыть (names нет в ответе — база ещё прежняя). */
-  const topicsView = (on, names) =>
+  const namesView = names =>
+    names == null ? '' : H`<label class="growth-check"><input type="checkbox" data-action-change="push-names" ${H.raw(names ? 'checked' : '')}> Называть товар и показывать текст вопроса на экране телефона</label>`;
+  const topicsView = on =>
     on
       ? H`<div class="push-topics-v164" role="group" aria-label="О чём присылать на телефон"><strong>О чём присылать на телефон</strong>${TOPICS.map(
           ([key, label]) =>
             H`<label class="growth-check"><input type="checkbox" data-action-change="push-topic" data-topic="${key}" ${H.raw(on[key] === false ? '' : 'checked')}> ${label}</label>`
-        )}${
-          names == null ? '' : H`<label class="growth-check"><input type="checkbox" data-action-change="push-names" ${H.raw(names ? 'checked' : '')}> Называть товар и показывать текст вопроса на экране телефона</label>`
-        }<p class="small muted">Деньги, спор и безопасность присылаем всегда. В колокольчике на сайте остаётся всё.</p></div>`
+        )}<p class="small muted">Деньги, спор и безопасность присылаем всегда. В колокольчике на сайте остаётся всё.</p></div>`
       : '';
   async function renderRow() {
     const row = document.getElementById('pushRowV67');
@@ -147,7 +147,7 @@
           /* п. 264: сводка — только тем, кто выбрал разделы продавца. */
           (p?.sections ? check('data-push-weekly-v164', p.weekly, 'Сводка раз в неделю: сколько новых желаний в моих разделах, если я не захожу 7 дней') : '') +
           /* п. 485: виды — там, где уведомления включены: выбор общий для всех устройств человека. */
-          (kind === 'on' ? topicsView(p?.topics, p?.names) : '')
+          (kind === 'on' ? topicsView(p?.topics) + namesView(p?.names) : '')
       );
     } catch (e) {
       report(e);
