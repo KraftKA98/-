@@ -57,6 +57,15 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
       await S.settle(page, 3000);
     };
 
+    { /* Замечание владельца 26.12.2026: дата словами, описание не повторяет характеристику; своё описание остаётся. */
+      const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: A }), page = await st.open('');
+      const year = new Date().getFullYear(), draw = (extra, prose) => page.evaluate(([e, t]) => { const d = document.createElement('div'); d.innerHTML = requestDetailsMarkupV51({ category: 'Телефоны и аксессуары', description: 'Цвет: Бурунди\n' + e + '\n\n' + t }); return { rows: [...d.querySelectorAll('.spec-list-v51 > div')].map(x => x.innerText || x.textContent), prose: d.querySelector('.request-prose-v51')?.textContent || '' }; }, [extra, prose]);
+      const same = await draw(`Желаемый срок: ${year}-12-31`, 'бурунди.'), next = await draw(`Желаемый срок: ${year + 1}-01-05`, 'Бурунди или серый'), odd = await draw('Желаемый срок: скоро', 'Срочно');
+      check('желаемый срок — «31 декабря», на следующий год — с годом, чужой текст не трогаем', same.rows[1] === 'Желаемый срок31 декабря' && next.rows[1].startsWith('Желаемый срок5 января ' + (year + 1)) && odd.rows[1] === 'Желаемый срокскоро', [same, next, odd]);
+      check('описание «Бурунди» при «Цвет: Бурунди» не повторяется, другое описание на месте', same.prose === '' && next.prose === 'Бурунди или серый' && odd.prose === 'Срочно', [same, next, odd]);
+      await st.ctx.close();
+    }
+
     for (const [tag, viewport] of [['390', { width: 390, height: 844 }], ['320', { width: 320, height: 568 }]]) {
       console.log(`\n=== Продавец, телефон ${tag} ===`);
       const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: B, context: { viewport } });

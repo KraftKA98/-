@@ -29,10 +29,16 @@ const S=require('./stand.cjs'), pw=require('playwright'), assert=require('node:a
    await p.keyboard.press('Shift+Tab');
    assert.ok(await p.evaluate(()=>$('catalogFilterOverlayV2321').contains(document.activeElement)));
    await p.keyboard.press('Escape');
-   await p.click('[data-tab-v152=map]');
-   await p.evaluate(()=>{for(const d of [1,30])document.querySelector('[data-days-v152="'+d+'"]').click()});
-   await p.waitForSelector('.msum-v152');
-   assert.equal(await p.getAttribute('[data-days-v152="30"]','aria-pressed'),'true');
+   // 164.3.106: вид «плиткой по две» — на всех ширинах без горизонтальной прокрутки
+   await p.click('#catalogViewV163 [data-look=grid]');
+   await p.waitForFunction(()=>!document.querySelector('#catalogRequests>.wcard-v152')&&document.querySelector('#catalogRequests>.wish-card'));
+   for (const width of [320,390,768,1440]){
+    await p.setViewportSize({width,height:844});
+    await p.waitForTimeout(100);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=1,'плитка '+width);
+   }
+   await p.setViewportSize({width:390,height:844});
+   await p.click('#catalogViewV163 [data-look=list]');
    // 164.3.77 (п. 007): достижения появляются после первого своего желания, предложения или сделки.
    if(!wished){
    assert.equal(await p.locator('summary').filter({hasText:'Мои достижения'}).count(),0);

@@ -1,4 +1,4 @@
-/* Гимми 76 — интерактивный каталог: быстрые подборки, карта спроса, кольцо откликов и плавная перестройка карточек.
+/* Гимми 76 — интерактивный каталог: быстрые подборки, кольцо откликов и плавная перестройка карточек.
    Слой поверх прежних файлов: данные, права, фильтры и обработчики остаются прежними. Число предложений берётся
    тем же запросом, что и подпись «N предложений» на карточке (hochu_guidance_v32 → activity). */
 (() => {
@@ -14,32 +14,14 @@
   )
     return;
 
-  const state = { smart: new Set(), band: null, comp: null, map: false, rows: [], loading: false, failedAt: 0 };
+  const state = { smart: new Set(), rows: [], loading: false, failedAt: 0 };
   window.resetSmartV138 = () => {
     state.smart.clear();
-    state.band = state.comp = null;
-    state.map = false;
   };
-  window.smartV138 = () => ({ smart: [...state.smart], band: state.band, comp: state.comp, map: state.map });
-  const BANDS = [
-    [0, 10000, 'до 10 тыс.'],
-    [10000, 30000, '10–30 тыс.'],
-    [30000, 70000, '30–70 тыс.'],
-    [70000, 150000, '70–150 тыс.'],
-    [150000, Infinity, 'от 150 тыс.']
-  ];
-  const COMPS = [
-    ['Без предложений', n => n === 0],
-    ['1–4 предложения', n => n > 0 && n < 5],
-    ['5 и больше', n => n >= 5]
-  ];
+  window.smartV138 = () => ({ smart: [...state.smart] });
   const offerCount = row => {
     const s = wishActivityV32.get(row.id);
     return s && !s.unavailable ? Math.max(0, Number(s.offer_count) || 0) : null;
-  };
-  const bandOf = row => {
-    const b = Number(row.budget) || 0;
-    return BANDS.findIndex(([from, to]) => b >= from && b < to);
   };
   const SMART = {
     zero: ['Без конкуренции', row => offerCount(row) === 0],
@@ -48,21 +30,10 @@
     big: ['От 100 000 ₽', row => Number(row.budget) >= 100000]
   };
   const wishesKind = () => typeof catalogKindV60 === 'undefined' || catalogKindV60 === 'wishes';
-  const needCounts = () => state.map || state.smart.has('zero') || state.comp != null;
+  const needCounts = () => state.smart.has('zero');
   const motionOn = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const words = (n, one, few, many) =>
-    typeof countWordV37 === 'function' ? countWordV37(n, one, few, many) : n + ' ' + many;
 
-  function pass(row) {
-    for (const key of state.smart) if (!SMART[key][1](row)) return false;
-    if (state.map) return true; /* карта показывает все группы, выбранная ячейка действует только в ленте */
-    if (state.band != null && bandOf(row) !== state.band) return false;
-    if (state.comp != null) {
-      const n = offerCount(row);
-      if (n == null || !COMPS[state.comp][1](n)) return false;
-    }
-    return true;
-  }
+  const pass = row => [...state.smart].every(key => SMART[key][1](row));
 
   /* ---------- Дополнительные условия подмешиваются только на время отрисовки каталога ---------- */
   let inCatalog = false;
@@ -77,7 +48,7 @@
     return baseMarkup.apply(this, arguments);
   };
 
-  /* ---------- Разметка: заголовок, подборки, кнопка и панель карты ---------- */
+  /* ---------- Разметка: заголовок и подборки ---------- */
   const title = page.querySelector(':scope > .row h2');
   if (title) {
     title.classList.add('title-v76');
@@ -95,32 +66,13 @@
   status.className = 'small muted';
   status.setAttribute('role', 'status');
   status.hidden = true;
-  const panel = document.createElement('div');
-  panel.id = 'catalogMapV76';
-  panel.className = 'map-v76 card';
-  panel.hidden = true;
-  list.before(status, panel);
-  const toggle = page.querySelector('.view-toggle-v69');
-  if (toggle)
-    toggle.insertAdjacentHTML(
-      'beforeend',
-      '<button type="button" data-map-v76 aria-pressed="false" aria-label="Карта спроса" title="Карта спроса"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><circle cx="16.5" cy="8" r="3"/><circle cx="18" cy="17.5" r="1.6"/></svg></button>'
-    );
+  list.before(status);
 
   function paintTools() {
     const on = wishesKind();
     tools.hidden = !on;
-    const mapButton = page.querySelector('[data-map-v76]');
-    if (mapButton) {
-      mapButton.hidden = !on;
-      mapButton.setAttribute('aria-pressed', String(on && state.map));
-    }
-    if (on && state.map) page.dataset.mapV76 = '1';
-    else delete page.dataset.mapV76;
     if (!on) {
       status.hidden = true;
-      panel.hidden = true;
-      list.hidden = false;
       return;
     }
     tools.innerHTML =
@@ -129,61 +81,13 @@
           key =>
             `<button type="button" class="chip-v76" data-smart-v76="${key}" aria-pressed="${state.smart.has(key)}">${SMART[key][0]}</button>`
         )
-        .join('') +
-      (state.band != null
-        ? `<button type="button" class="pill-v76" data-clear-v76="band" aria-label="Убрать условие: бюджет ${BANDS[state.band][2]}">Бюджет ${BANDS[state.band][2]} <span aria-hidden="true">✕</span></button>`
-        : '') +
-      (state.comp != null
-        ? `<button type="button" class="pill-v76" data-clear-v76="comp" aria-label="Убрать условие: ${COMPS[state.comp][0]}">${COMPS[state.comp][0]} <span aria-hidden="true">✕</span></button>`
-        : '');
+        .join('');
     const waiting = needCounts() && (state.loading || pending().length > 0);
     status.hidden = !(needCounts() && (waiting || state.failedAt));
     status.textContent =
       state.failedAt && !state.loading
         ? 'Сведения о предложениях сейчас недоступны. Подборка может быть неполной.'
         : 'Считаем предложения по желаниям…';
-    panel.hidden = !state.map;
-    list.hidden = state.map;
-  }
-
-  function paintMap() {
-    if (!state.map || !wishesKind()) return;
-    const cells = COMPS.map(() => BANDS.map(() => 0));
-    let unknown = 0;
-    const page = pagesV138.get('catalog');
-    if (page?.filter.map && (page.failed || page.busy)) {
-      panel.innerHTML = loadingPageV138(page);
-      return;
-    }
-    if (page?.filter.map && page.cells)
-      for (const item of page.cells) {
-        if (item.comp == null) unknown += item.n;
-        else cells[item.comp][item.price_band] = item.n;
-      }
-    else
-      for (const row of state.rows) {
-        const n = offerCount(row);
-        if (n == null) {
-          unknown++;
-          continue;
-        }
-        cells[COMPS.findIndex(c => c[1](n))][bandOf(row)]++;
-      }
-    const top = Math.max(1, ...cells.flat());
-    panel.innerHTML =
-      `<p class="small muted">Каждый круг — группа желаний под текущие фильтры: чем он больше, тем больше желаний. Янтарный ряд — желания, на которые ещё никто не ответил. Нажми на круг, чтобы открыть группу.${unknown ? ' Ещё считаем: ' + unknown + '.' : ''}</p><div class="map-grid-v76">` +
-      COMPS.map(
-        (comp, ci) =>
-          `<span class="map-axis-v76 map-axis-y-v76">${comp[0]}</span>` +
-          BANDS.map((band, bi) => {
-            const n = cells[ci][bi],
-              size = n ? 30 + Math.sqrt(n / top) * 62 : 0;
-            return `<button type="button" class="map-cell-v76${ci === 0 ? ' zero' : ''}" data-cell-v76="${bi},${ci}" ${n ? '' : 'disabled'} aria-label="${comp[0]}, бюджет ${band[2]}: ${words(n, 'желание', 'желания', 'желаний')}"><i style="width:${size}%;height:${size}%">${n || ''}</i></button>`;
-          }).join('')
-      ).join('') +
-      '<span></span>' +
-      BANDS.map(band => `<span class="map-axis-v76">${band[2]}</span>`).join('') +
-      '</div>';
   }
 
   /* ---------- Число предложений для всех желаний под фильтрами (а не только видимых на экране) ---------- */
@@ -290,7 +194,7 @@
     'catalog:before',
     ctx => {
       const on = wishesKind();
-      ctx.v76 = { on, before: on && !list.hidden && !justNavigated ? snapshot() : null };
+      ctx.v76 = { on, before: on && !justNavigated ? snapshot() : null };
       state.rows = [];
       inCatalog = on;
     },
@@ -304,8 +208,7 @@
       const { on, before } = ctx.v76;
       paintTools();
       if (on) {
-        paintMap();
-        if (!state.map) play(before);
+        play(before);
         void ensureCounts();
       }
     },
@@ -320,33 +223,19 @@
     'click',
     event => {
       const target = event.target.closest?.(
-        '[data-smart-v76],[data-clear-v76],[data-map-v76],[data-cell-v76],.view-toggle-v69 button[data-view-v69]'
+        '[data-smart-v76],.view-toggle-v69 button[data-view-v69]'
       );
       if (!target) return;
       if (target.matches('[data-view-v69]')) {
-        /* Переключение «плитка / список» выполняет прежний слой; здесь — выход из карты и плавный переезд карточек. */
-        const before = snapshot(),
-          wasMap = state.map && page.contains(target);
-        if (wasMap) state.map = false;
-        requestAnimationFrame(() => {
-          if (wasMap) renderCatalog();
-          else play(before);
-        });
+        /* Переключение «плитка / список» выполняет прежний слой; здесь — плавный переезд карточек. */
+        const before = snapshot();
+        requestAnimationFrame(() => play(before));
         return;
       }
       if (!page.contains(target) || target.disabled) return;
-      if (target.dataset.smartV76) {
-        const key = target.dataset.smartV76;
-        if (state.smart.has(key)) state.smart.delete(key);
-        else state.smart.add(key);
-      } else if (target.dataset.clearV76) state[target.dataset.clearV76] = null;
-      else if (target.matches('[data-map-v76]')) state.map = !state.map;
-      else if (target.dataset.cellV76) {
-        const [band, comp] = target.dataset.cellV76.split(',').map(Number);
-        state.band = band;
-        state.comp = comp;
-        state.map = false;
-      }
+      const key = target.dataset.smartV76;
+      if (state.smart.has(key)) state.smart.delete(key);
+      else state.smart.add(key);
       renderCatalog();
     },
     true

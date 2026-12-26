@@ -52,6 +52,26 @@ async function open(browser, who, size, opts = {}) {
 const noScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 const openWish = async (page, wish, wait = 2600) => { await page.evaluate(w => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(w); }, wish); await page.waitForTimeout(wait); };
 const text = (page, sel) => page.evaluate(s => document.querySelector(s)?.innerText.replace(/ /g, ' ') || '', sel);
+/* Тёмный экран: у каждой надписи блока считаем контраст с её настоящим фоном (WCAG 4,5; у недоступных кнопок не проверяем). */
+const darkRead = async (page, sel) => {
+  await page.evaluate(() => { document.documentElement.dataset.themeV78 = 'dark'; document.querySelector('link[data-dark-v164]').media = 'all'; });
+  await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--g-paper').trim() !== '#fffdf8', null, { timeout: 8000 });
+  await S.settle(page, 900);
+  const out = await page.evaluate(sel => {
+    const rgb = c => (c.match(/[\d.]+/g) || []).map(Number), lum = c => { const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const back = e => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length === 3 || c[3] > 0.9) return c; } return [15, 21, 18]; };
+    const box = document.querySelector(sel), rows = [];
+    for (const e of [box, ...box.querySelectorAll('*')]) {
+      const own = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || e.tagName === 'TEXTAREA';
+      if (!own || !e.offsetHeight || e.closest(':disabled')) continue;
+      const a = lum(rgb(getComputedStyle(e).color)), b = lum(back(e));
+      rows.push([(e.textContent || e.placeholder).trim().slice(0, 24), +((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(1)]);
+    }
+    return { back: lum(back(box)), low: rows.filter(x => x[1] < 4.5), n: rows.length };
+  }, sel);
+  return { ...out, ok: out.back < 0.05 && out.n > 0 && !out.low.length };
+};
+const lightAgain = page => page.evaluate(() => { delete document.documentElement.dataset.themeV78; });
 const shot = async (page, name, sel) => { if (!SHOTS) return; const el = sel ? page.locator(sel).first() : null; if (el && await el.count()) { await el.scrollIntoViewIfNeeded().catch(() => {}); await S.settle(page, 1500, 100); } await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 /* AUD-064: один и тот же снимок у двух продавцов. Сам файл кладём в хранилище стенда напрямую (проверка фото v147 на стенде
    не подключена), отпечаток считает браузер тем же кодом, что вызывается после загрузки (gimmiMarketV156.hashPhoto). */
@@ -90,11 +110,15 @@ async function userScreens(browser, size) {
   if (npsShown) {
     check(tag, 'карточка оценки помещается в экран', await noScroll(p) && await p.evaluate(() => { const r = document.querySelector('.v156-nps').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
     await shot(p, `${size.key}-nps`);
+    check(tag, '«Отправить» недоступна до выбора оценки', await p.locator('.v156-nps [data-nps-send]').isDisabled());
+    await p.click('.v156-nps [data-nps-score="7"]');
+    const npsDark = await darkRead(p, '.v156-nps');
+    check(tag, 'опрос в тёмной теме: фон тёмный, все надписи и выбранная оценка читаются', npsDark.ok, npsDark);
+    await shot(p, `${size.key}-nps-dark`); await lightAgain(p);
     if (size.desktop) {
       await p.click('.v156-nps [data-nps-later]'); await S.settle(p, 900);
       check(tag, '«Не сейчас» закрывает и записывает отказ', !(await p.locator('.v156-nps').count()) && one(`select coalesce(score::text, 'null') from gimmi_v156_private.nps where user_id = ${q(d.buyer.id)}`) === 'null');
     } else {
-      check(tag, '«Отправить» недоступна до выбора оценки', await p.locator('.v156-nps [data-nps-send]').isDisabled());
       await p.click('.v156-nps [data-nps-score="9"]');
       await p.fill('.v156-nps [data-nps-text]', 'Добавьте фильтр по району');
       await p.click('.v156-nps [data-nps-send]'); await S.settle(p, 900);
@@ -118,8 +142,13 @@ async function userScreens(browser, size) {
   /* Нет предложений 24 ч: три действия. */
   await openWish(p, d.empty);
   const box = '#modal [data-nudge-box-v156]';
-  check(tag, 'блок «Пока нет предложений» с тремя действиями', (await text(p, box)).includes('Пока нет предложений') && await p.locator(`${box} [data-nudge-act]`).count() === 3, await text(p, '#modal'));
+  check(tag, 'блок «Нет предложений» с тремя действиями', (await text(p, box)).includes('Нет предложений') && await p.locator(`${box} [data-nudge-act]`).count() === 3, await text(p, '#modal'));
+  const boxSize = await p.evaluate(sel => { const e = document.querySelector(sel); return { h: e.offsetHeight, low: [...e.querySelectorAll('button')].some(b => b.offsetHeight < 44) }; }, box);
+  check(tag, 'блок компактный (не выше 140 px), кнопки не ниже 44 px', boxSize.h <= 140 && !boxSize.low, boxSize);
   await shot(p, `${size.key}-nudge`, box);
+  const boxDark = await darkRead(p, box);
+  check(tag, 'блок «Нет предложений» в тёмной теме читается', boxDark.ok, boxDark);
+  await shot(p, `${size.key}-nudge-dark`, box); await lightAgain(p);
   if (await p.locator(`${box} [data-nudge-act="call"]`).count()) {
     await p.click(`${box} [data-nudge-act="call"]`); await S.settle(p, 1200);
     check(tag, '«Позвать продавцов» уведомляет подписчиков категории', Number(one(`select count(*) from public.notifications where recipient_id = ${q(d.sub.id)} and request_id = ${q(d.empty)}`)) === 1);
@@ -127,6 +156,16 @@ async function userScreens(browser, size) {
     await p.click(`${box} [data-nudge-act="budget"]`); await S.settle(p, 1200);
     check(tag, '«Поднять бюджет» открывает редактор желания', await p.locator('#modal form [name="budget"]').count() === 1);
   }
+  /* Торги без ставок: условия менять нельзя — кнопок бюджета и города нет; строка о предложениях не висит на «Загружаем…». */
+  const lot = one(`set session_replication_role = replica; insert into public.requests (buyer_id, title, description, category, city, budget, created_at, expires_at, status) values (${q(d.buyer.id)}, 'Лампа в торгах', 'Для дома', 'Электроника', 'Екатеринбург', 5000, now() - interval '3 days', now() + interval '10 days', 'open') returning id`).split('\n').pop();
+  S.admin(`set session_replication_role = replica; insert into hochu_auction_private.auctions (request_id, buyer_id, ends_at, min_step) values (${q(lot)}, ${q(d.buyer.id)}, now() + interval '2 days', 100)`);
+  await p.evaluate(async () => { closeModal(); await refreshAll(); }); await S.settle(p, 1200);
+  await openWish(p, lot); await p.waitForSelector(box, { timeout: 15000 });
+  await p.waitForFunction(id => auctionFeedSummaries.has(id), lot, { timeout: 15000 });
+  await p.evaluate(() => closeModal()); await p.evaluate(() => wishActivityV32.clear());
+  await openWish(p, lot); await p.waitForSelector(box, { timeout: 15000 });
+  check(tag, 'в торгах блок без «Поднять бюджет» и «Расширить город»', await p.waitForFunction(sel => [...document.querySelectorAll(sel + ' [data-nudge-act]')].map(b => b.dataset.nudgeAct).join() === 'call', box, { timeout: 8000 }).then(() => true, () => false), await text(p, box));
+  check(tag, 'торги без ставок: «Загружаем сведения о предложениях…» не остаётся', await p.waitForFunction(id => wishActivityV32.has(id) && !document.querySelector('#modal').innerText.includes('Загружаем сведения'), lot, { timeout: 8000 }).then(() => true, () => false), await text(p, '#modal'));
   const markup = await p.evaluate(w => notificationActionMarkup({ id: 'n1', title: 'Пока нет предложений', request_id: w, offer_id: null }), d.empty);
   check(tag, 'уведомление «Пока нет предложений» с тремя действиями', (markup.match(/data-nudge-act=/g) || []).length === 3 && markup.includes('Открыть желание'));
   check(tag, 'нет ошибок страницы и консоли (покупатель)', !errsOf(b).length && !ownErr(b.st).length, [errsOf(b), ownErr(b.st)]);

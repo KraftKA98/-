@@ -235,7 +235,8 @@
     return Number.isFinite(+d) ? dayTimeV164(d, now) + (min > 0 && min <= 1440 ? ' · ещё ' + (min < 90 ? min + ' мин' : Math.round(min / 60) + ' ч') : '') : '';
   }
   /* День без времени: «24 декабря». */
-  const dayV164 = value => new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  /* year — добавить год, если он не текущий: «31 декабря», но «5 января 2027 г.» */
+  const dayV164 = (value, year) => { const d = new Date(value); return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(year && d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
   /* п. 611: время разметкой, точное — в подсказке; deadline — это срок, а не событие. Одна функция на все экраны;
      панель управления и выгрузки показывают точное время сами. */
   function whenV164(value, deadline) {

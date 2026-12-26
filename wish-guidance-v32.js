@@ -19,7 +19,8 @@ function syncGuidanceIdentityV32() {
   guidanceBusyV32 = false;
   clearTimeout(guidanceTimerV32);
 }
-/* Строка о предложениях: на карточку её ставит модуль карточки, в окне желания — renderWishActivityV32. */
+/* Строка о предложениях: на карточку её ставит модуль карточки, в окне желания — renderWishActivityV32.
+   null — ещё не загрузилось; пустая строка — показывать нечего (торги без ставок: об этом говорит панель торгов). */
 const wishActivityLateV32 = new Set();
 function wishActivityHtmlV32(id) {
   const s = wishActivityV32.get(id);
@@ -31,7 +32,7 @@ function wishActivityHtmlV32(id) {
 }
 gimmiCard.from('activity', wishActivityHtmlV32);
 function wishActivityMarkupV32(r) {
-  return `<div class="wish-activity-v32" data-wish-activity="${r.id}" aria-live="polite">${wishActivityHtmlV32(r.id) || 'Загружаем сведения о предложениях…'}</div>`;
+  return `<div class="wish-activity-v32" data-wish-activity="${r.id}" aria-live="polite">${wishActivityHtmlV32(r.id) ?? 'Загружаем сведения о предложениях…'}</div>`;
 }
 function scheduleWishActivityV32() {
   clearTimeout(guidanceTimerV32);
@@ -69,8 +70,8 @@ async function loadWishActivityV32() {
 }
 function renderWishActivityV32() {
   for (const el of document.querySelectorAll('#modal [data-wish-activity]')) {
-    const html = !el.closest('.wish-card') && wishActivityHtmlV32(el.dataset.wishActivity);
-    if (html) el.innerHTML = html;
+    const html = el.closest('.wish-card') ? null : wishActivityHtmlV32(el.dataset.wishActivity);
+    if (html !== null) el.innerHTML = html;
   }
   gimmiCard.paint();
 }

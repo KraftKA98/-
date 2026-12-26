@@ -52,24 +52,33 @@
 .v156-chip{display:inline-flex;align-items:center;gap:5px;margin:4px 6px 0 0;padding:3px 10px;border-radius:999px;font-size:13px;line-height:1.35;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a)}
 .v156-chip.soft{background:var(--milk-2,#ece8dc);color:var(--ink,#2b2b2b)}
 .v156-badges{display:flex;flex-wrap:wrap;align-items:center;margin:6px 0 2px}
-.v156-box{margin:12px 0;padding:14px;border-radius:var(--g-radius-md,14px);border:1px solid var(--line,#e2ddcf);background:var(--card,#fffdf8);display:grid;gap:8px;min-width:0}
+.v156-box{margin:12px 0;padding:14px;border-radius:var(--g-radius-md,14px);border:1px solid var(--line,#e2ddcf);background:var(--g-paper);display:grid;gap:8px;min-width:0}
 .v156-box b{font-size:16px}
 .v156-box p{margin:0}
 .v156-acts{display:flex;flex-wrap:wrap;gap:8px}
 .v156-acts .btn{min-height:40px;padding:8px 14px}
 .v156-pick{display:flex;flex-wrap:wrap;gap:8px}
-.v156-pick button{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--line,#d9d3c4);background:var(--card,#fffdf8);color:inherit;font:inherit;cursor:pointer}
+.v156-pick button{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--line,#d9d3c4);background:var(--g-paper);color:inherit;font:inherit;cursor:pointer}
 .v156-pick button[aria-pressed=true]{background:var(--forest,#2f4a3a);border-color:var(--forest,#2f4a3a);color:var(--g-surface,#fff)}
-.v156-nps{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;width:min(560px,calc(100vw - 20px));box-sizing:border-box;padding:16px;border-radius:var(--g-radius-lg,20px);background:var(--card,#fffdf8);border:1px solid var(--line,#e2ddcf);box-shadow:0 10px 30px rgba(0,0,0,.16);display:grid;gap:10px;max-height:calc(100vh - 40px);overflow:auto}
+.v156-nps{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;width:min(560px,calc(100vw - 20px));box-sizing:border-box;padding:16px;border-radius:var(--g-radius-lg,20px);background:var(--g-paper);border:1px solid var(--line,#e2ddcf);box-shadow:0 10px 30px rgba(0,0,0,.16);display:grid;gap:10px;max-height:calc(100vh - 40px);overflow:auto}
 .v156-nps h3{margin:0;font-size:18px}
 .v156-scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
-.v156-scale button{min-height:40px;padding:0;border-radius:var(--g-radius-sm,10px);border:1px solid var(--line,#d9d3c4);background:var(--card,#fffdf8);color:inherit;font:inherit;font-weight:750;cursor:pointer}
+.v156-scale button{min-height:40px;padding:0;border-radius:var(--g-radius-sm,10px);border:1px solid var(--line,#d9d3c4);background:var(--g-paper);color:inherit;font:inherit;font-weight:750;cursor:pointer}
 .v156-scale button[aria-checked=true]{background:var(--forest,#2f4a3a);border-color:var(--forest,#2f4a3a);color:var(--g-surface,#fff)}
 .v156-ends{display:flex;justify-content:space-between;font-size:13px;color:var(--muted,#6f6a5f)}
 .v156-nps textarea{width:100%;box-sizing:border-box;min-height:64px}
 @media (max-width:420px){.v156-scale{grid-template-columns:repeat(6,minmax(0,1fr))}}
 `;
   gimmiCore.style('v156css', css); // AUDIT-039: в слой legacy
+  gimmiCore.style(
+    'nudge-v156',
+    `.v156-box[data-nudge-box-v156]{padding:4px 14px}
+.v156-nudge-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px}
+.v156-nudge-top .g-btn{min-height:44px;padding-inline:0}
+.v156-nudge-terms{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:10px}
+.v156-nudge-terms .btn{min-height:44px;padding:4px 6px}`,
+    'screens'
+  );
 
   /* ======================= AUD-064: отпечаток фото (dHash) ======================= */
   /* dhash-start */
@@ -368,9 +377,23 @@
 
   /* ======================= AUD-060: нет предложений ======================= */
   const DAY = 86400000;
-  function noOfferActions(id, called) {
-    return `<div class="v156-acts" data-nudge-v156="${E(id)}"><button type="button" class="btn" data-nudge-act="budget">Поднять бюджет</button><button type="button" class="btn ghost" data-nudge-act="city">Расширить город или доставку</button><button type="button" class="btn ghost" data-nudge-act="call"${called ? ' disabled' : ''}>${called ? 'Продавцов уже позвали' : 'Позвать продавцов'}</button></div>`;
+  /* Компактно: заголовок и «Позвать продавцов» в одной строке, под ними две кнопки пополам. После начала торгов
+     условия желания менять нельзя (так решает база) — кнопок бюджета и города в этом случае нет. */
+  const auctioned = id => typeof cachedAuction === 'function' && !['none', undefined].includes(cachedAuction(id)?.status);
+  function noOfferActions(id, called, title = '') {
+    const terms = auctioned(id)
+      ? ''
+      : `<div class="v156-nudge-terms" data-nudge-terms><button type="button" class="btn g-btn--s" data-nudge-act="budget">Поднять бюджет</button><button type="button" class="btn g-btn--s" data-nudge-act="city" aria-label="Расширить город или доставку">Расширить город</button></div>`;
+    return `<div class="v156-nudge" data-nudge-v156="${E(id)}"><div class="v156-nudge-top">${title && `<b>${title}</b>`}<button type="button" class="g-btn g-btn--ghost g-btn--s" data-nudge-act="call"${called ? ' disabled' : ''}>${called ? 'Продавцов уже позвали' : 'Позвать продавцов'}</button></div>${terms}</div>`;
   }
+  gimmiCore.hooks.on(
+    'auction:shown',
+    c => {
+      if (c.state.status !== 'none')
+        document.querySelectorAll(`[data-nudge-v156="${c.request.id}"] [data-nudge-terms]`).forEach(x => x.remove());
+    },
+    { module: 'market-v156' }
+  );
   async function nudgeBox(r, host) {
     if (!on('no_offer_nudge') || host.querySelector('[data-nudge-box-v156]')) return;
     if (r.status !== 'open' || r.is_hidden || Date.now() - Date.parse(r.created_at) < DAY) return;
@@ -380,7 +403,7 @@
     const box = document.createElement('section');
     box.className = 'v156-box';
     box.dataset.nudgeBoxV156 = r.id;
-    box.innerHTML = `<b>Пока нет предложений</b><p class="small muted">Можно сделать желание заметнее. Цена и город сами не изменятся — решаешь ты.</p>${noOfferActions(r.id, s.called)}`;
+    box.innerHTML = noOfferActions(r.id, s.called, 'Нет предложений');
     place(host, box);
   }
   async function nudge(act, id, button) {
