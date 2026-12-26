@@ -260,8 +260,8 @@
   /* п. 114: готовый ответ для следующего вызова функции без аргументов (данные уже пришли в составе другого ответа).
      Выдаётся один раз, тому же аккаунту, не позже 10 с и только если с тех пор ничего не меняли. */
   const primedRpc = new Map();
-  let lastWriteAt = 0;         // когда данные меняли с этого устройства в последний раз
-  const wrote = () => { lastWriteAt = now(); dropBoot(); primedRpc.clear(); };
+  let lastWriteAt = 0, loud = 0;   // когда данные меняли с этого устройства в последний раз; сколько раз
+  const wrote = () => { lastWriteAt = now(); loud++; dropBoot(); primedRpc.clear(); };
   function prime(fn, data) { primedRpc.set(fn, { data, uid: uidNow(), at: now() }); }
   function takePrimed(fn, args) {
     const hit = primedRpc.get(fn);
@@ -369,6 +369,41 @@
     await sleep(100 + Math.random() * 200);
     return go();
   }
+  /* Предел ожидания ответа: чтение — 12 с, действие — 20 с (новый аудит, п. 534). По истечении запрос прерывается с ошибкой
+     TimeoutError — в любом браузере, а не только там, где есть AbortSignal.any. */
+  function capped(go, init, outer, ms) {
+    if (typeof AbortController === 'undefined') return go(init);
+    const c = new AbortController(), stop = () => c.abort(outer.reason);
+    let late = null;
+    if (outer) { if (outer.aborted) stop(); else outer.addEventListener('abort', stop, { once: true }); }
+    setTimeout(() => { late = Object.assign(Error('Сервер не ответил'), { name: 'TimeoutError' }); c.abort(late); }, ms);
+    return go({ ...init, signal: c.signal }).catch(error => { throw late || error; });
+  }
+  /* п. 534: на нажатие сервер молчит 5 с — «Медленная связь, ждём ответ…» на нажатой кнопке (если действие её заблокировало),
+     иначе сообщением. Записи без нажатия перед ними (присутствие, отметки о прочтении) человеку не показываются. */
+  const SLOW = 'Медленная связь, ждём ответ…';
+  let pressed = null, pressedAt = 0;
+  W.document?.addEventListener?.('click', event => { pressed = event.target.closest?.('button'); pressedAt = now(); }, true);
+  function slowNote() {
+    const button = pressed;
+    if (now() - pressedAt > 4000) return null;
+    let label = null;
+    const timer = setTimeout(() => {
+      if (button?.isConnected && button.disabled) { label = button.innerHTML; button.textContent = SLOW; } else W.toast?.(SLOW);
+    }, 5000);
+    return () => { clearTimeout(timer); if (label !== null && button.textContent === SLOW) button.innerHTML = label; };
+  }
+  /* Новый аудит, п. 528: сервер отверг ключ входа, хотя сайт считал его свежим (часы устройства отстают). Один раз обновляем
+     вход и повторяем тот же запрос с новым ключом: ответ 401 значит, что сервер ничего не выполнил. Обновление — одно на все
+     запросы и не чаще раза в минуту; пришёл тот же ключ или отказ — запрос больше не повторяется (круга нет). */
+  let renewing = null, renewedAt = 0;
+  function renewed(used) {
+    if (now() - renewedAt > 60000) {
+      renewedAt = now();
+      renewing = Promise.resolve().then(() => db.auth.refreshSession()).then(r => r.data?.session?.access_token || '', () => '');
+    }
+    return renewing.then(token => (token && 'Bearer ' + token !== used ? token : ''));
+  }
   function dataFetch(inner) {
     const send = batching(inner);
     const wrapped = async function (input, init) {
@@ -381,16 +416,32 @@
       const go = init2 => (plain ? send(input, init2, name, base) : inner(input, init2));
       const read = method === 'GET' || method === 'HEAD' || (isRpc && Object.prototype.hasOwnProperty.call(READ_RPC, name));
       if (isRpc && name === 'gimmi_pure_v153') return inner(input,init);
+      const outer = init?.signal || input?.signal;
+      const call = async ms => {
+        const res = await capped(go, init, outer, ms);
+        if (res?.status !== 401) return res;
+        /* п. 528: только запрос с ключом входа человека (не с общим ключом сайта) */
+        const headers = new Headers(init?.headers || {}), used = headers.get('authorization') || '';
+        const token = used && used !== 'Bearer ' + W.HOCHU_CONFIG?.supabaseKey ? await renewed(used) : '';
+        if (!token) return res;
+        headers.set('Authorization', 'Bearer ' + token);
+        return capped(go, { ...init, headers }, outer, ms);
+      };
       if (!read) {
         counters.writes++;
+        const before = loud;
         afterWrite(isRpc, name, init);                 // до ответа: параллельное чтение не возьмёт прежнее значение из кэша
-        try { return await again(() => go(init)); }
-        finally { afterWrite(isRpc, name, init); }      // после ответа: сбросить то, что успели прочитать во время записи
+        const noted = loud !== before && slowNote();
+        try { return await again(() => call(20000)); }
+        catch (error) {
+          /* п. 534: ответа нет 20 с — действие получает ошибку и возвращает кнопку. Сам сайт запись не повторяет: сервер мог её выполнить. */
+          if (error?.name !== 'TimeoutError') throw error;
+          return reply(408, { code: '408', message: 'Ответ не пришёл. Проверь, сохранилось ли, и повтори', details: null, hint: null });
+        }
+        finally { if (noted) noted(); afterWrite(isRpc, name, init); }      // после ответа: сбросить то, что успели прочитать во время записи
       }
       const response = await withRetry(async () => {
-        const signal = init?.signal || input?.signal;
-        const bounded=typeof AbortSignal!=='undefined' && AbortSignal.any && AbortSignal.timeout;
-        const res = await go(bounded ? {...init,signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(12000)])} : init);
+        const res = await call(12000);
         if(res.status>=400)W.measure153?.('APIError',1);
         /* Ответ с временной ошибкой превращаем в «ошибку» для повтора; последний ответ возвращаем как есть. */
         return res && (res.status === 429 || (res.status >= 500 && res.status !== 501)) ? { error: { status: res.status }, status: res.status, res } : { res };

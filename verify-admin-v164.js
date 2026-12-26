@@ -120,12 +120,14 @@ ${rows.map(x => html`<div class="card" data-verify-name-row="${x.user_id}"><b>${
     void adminModV158.load();
   }
   async function history(id) {
+    const same = gimmiCore.same('История решений'); /* новый аудит, п. 533 */
     try {
       const { data, error } = await db.rpc('hochu_verification_history_v182', { p_seller_id: id });
+      if (!same()) return;
       if (error) throw error;
       const rows = data || [];
       modal({ title: 'История решений', body: rows.length ? rows.map(x => html`<div class="card"><b>${ACTION[x.action] || x.action}</b><p class="muted small">${time(x.created_at)}</p><p>${x.note}</p>${x.reviewer_id && x.reviewer_id !== id ? html`<p class="muted small">Решение: ${x.reviewer_id}</p>` : ''}</div>`).join('') : '<div class="empty">Решений пока нет</div>' });
-    } catch (e) { toast('Не удалось загрузить историю: ' + gimmiCore.humanError(e)); }
+    } catch (e) { same(1); toast('Не удалось загрузить историю: ' + gimmiCore.humanError(e)); }
   }
   gimmiCore.actions.on('verify-search', (form, event) => {
     event.preventDefault();

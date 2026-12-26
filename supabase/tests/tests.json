@@ -43,7 +43,8 @@
     "partner_postback_v164_test.mjs",
     "db_naming_v164_test.mjs",
     "wish_art_v164_test.mjs",
-    "file_core_test.mjs"
+    "file_core_test.mjs",
+    "late_modal_v164_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -171,7 +172,8 @@
     "deal_contact_test.mjs",
     "deal_locks_test.mjs",
     "deal_leave_test.mjs",
-    "moderation_rules_test.mjs"
+    "moderation_rules_test.mjs",
+    "once_v164_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -274,7 +276,14 @@
     "case_close_browser.cjs",
     "files_clean_browser.cjs",
     "deal_rules_browser.cjs",
-    "push_phone_v164_browser.cjs"
+    "push_phone_v164_browser.cjs",
+    "refresh_again_v164_browser.cjs",
+    "write_deadline_v164_browser.cjs",
+    "clock_behind_v164_browser.cjs",
+    "chat_again_v164_browser.cjs",
+    "late_modal_v164_browser.cjs",
+    "once_v164_browser.cjs",
+    "feed_keep_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

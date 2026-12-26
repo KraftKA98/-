@@ -91,7 +91,10 @@ async function refreshPassV601(run){
   retainedV57={stamp:accountStampV29(),requests,offers,offerImages,deals,reviews,initial:initialV138};
   /* 164.3.66 (п. 114): данные вошедшего — одним ответом, параллельно с лентой; null — прежние отдельные запросы. */
   const snapP=user?refreshV164.snapshot(valid):null;
-  const rows=await loadReadableRequestsV29(valid);await refreshV164.scripts();if(!valid()||!rows)return;requestsReadyV138=true;requests=rows;attentionCacheV138=null;offers=[];offerImages=[];wishActivityV32.clear();if(typeof priorOffersV33!=='undefined')priorOffersV33.clear();if(user)renderAll();
+  const rows=await loadReadableRequestsV29(valid);await refreshV164.scripts();if(!valid()||!rows)return;requestsReadyV138=true;requests=rows;attentionCacheV138=null;
+  /* Новый аудит, п. 523: у того же человека прежние статусы и число предложений держатся, пока не пришли новые (карточки не мигают). */
+  if(refreshV164.mine===stamp)for(const a of wishActivityV32.values())a.fetched=0;else{offers=[];offerImages=[];wishActivityV32.clear()}
+  if(typeof priorOffersV33!=='undefined')priorOffersV33.clear();if(user)renderAll();
   if(user){
    // The profile must exist before account reads. Publish one consistent snapshot only for this refresh.
    const snap=await snapP;if(!valid())return;
@@ -113,7 +116,7 @@ async function refreshPassV601(run){
   }else{notifications=[];deals=[];reviews=[];subscriptions=[];matchingRequests=[];updateBadge()}
   await includeRequestsV138([...favorites,...offers.map(o=>o.request_id),...deals.map(d=>d.request_id),...matchingRequests.map(m=>m.id||m.request_id)],valid);
   if(!valid())return;
-  workspace.check();renderAll();document.dispatchEvent(new Event("gimmi:refreshed"));renderMatches();if(mode==='my-auctions')loadMyAuctions();if(mode==='saved-sellers')loadSavedSellers();
+  workspace.check();refreshV164.mine=stamp;renderAll();document.dispatchEvent(new Event("gimmi:refreshed"));renderMatches();if(mode==='my-auctions')loadMyAuctions();if(mode==='saved-sellers')loadSavedSellers();
   /* Гимми 151: желание открыли, пока шло обновление (список предложений был пуст), — перерисовать его предложения. */
   {const ro=$('requestOffers');if(ro?.isConnected&&ro.dataset.requestId&&typeof loadDetailedRequestOffers==='function')void loadDetailedRequestOffers(ro.dataset.requestId)}
   if(typeof feedHealthyV57==='function')feedHealthyV57();
@@ -172,7 +175,7 @@ function renderHomeFeed(){
  const counter=$('homeFeedCountV231');
  if(counter)counter.textContent=page&&page.total===null?'':`Найдено желаний: ${total}${total>homeFeedLimitV29?' · показано '+Math.min(current.length,homeFeedLimitV29):''}`;
  const more=loadingPageV138(page)||(total>homeFeedLimitV29?'<button class="btn ghost block page-more-v138" type="button" data-page-more-v138 data-on-click="homeFeedMoreV29()">Показать ещё желания</button>':'');
- host.innerHTML=current.length?current.slice(0,homeFeedLimitV29).map(r=>r._crowd_v43?crowdCardV43(r):gimmiCard.html(r,'feed')).join('')+more:more||auctionFeedEmptyMarkup('home');
+ gimmiCard.into(host,current.slice(0,homeFeedLimitV29).map(r=>r._crowd_v43?crowdCardV43(r):gimmiCard.html(r,'feed')),current.length?more:more||auctionFeedEmptyMarkup('home'));
  observeMoreV138(host);queueRequestPhotos();scheduleAuctionFeedLoad();scheduleWishActivityV32();queueCrowdPhotosV43(host);
 }
 function renderAll(){workspace.sync(mode);syncWorkspaceIdentity();syncSocialIdentity();syncGuidanceIdentityV32();syncQuestionIdentity();syncMyAuctionIdentity();syncSavedSellerIdentity();{const c=$('countRequests');if(c)c.textContent=totalWishesV138()+crowdHomeV43.length;}if(mode==='home')renderHomeFeed();if(mode==='catalog')renderCatalog();if(mode==='activity')renderActivity();renderProfile();if(mode==='inbox')renderInbox()}
@@ -502,7 +505,7 @@ function updateDirectBadgeV238(){
 async function loadDirectInboxV237(silent=false){
  const host=$('directChatListV237');if(!host)return;
  if(!user){host.innerHTML='<div class="empty">Войди, чтобы увидеть личные сообщения.</div>';return}
- if(dmInboxBusyV237)return;
+ if(dmInboxBusyV237)return void gimmiCore.again('dm');/* п. 527 */
  const stamp=accountStampV29();dmInboxBusyV237=true;
  if(!silent)host.innerHTML='<div class="loader">Загрузка личных чатов…</div>';
  try{
@@ -511,7 +514,7 @@ async function loadDirectInboxV237(silent=false){
   updateDirectBadgeV238();
   renderDirectInboxV238();
  }catch(e){if(accountCurrentV29(stamp)&&!silent&&host.isConnected)host.innerHTML='<div class="notice">Не удалось загрузить личные чаты: '+esc(e.message||e)+'</div>'}
- finally{if(accountCurrentV29(stamp))dmInboxBusyV237=false}
+ finally{if(accountCurrentV29(stamp)){dmInboxBusyV237=false;gimmiCore.again('dm',()=>void loadDirectInboxV237(true))}}
 }
 async function openDirectChatV237(id){
  if(!requireAuth())return;
@@ -537,7 +540,7 @@ function dmStartPollingV237(){
 }
 async function dmRefreshBadgeV237(){
  if(!user||!db)return;
- if(dmInboxBusyV237)return;const stamp=accountStampV29();
+ if(dmInboxBusyV237)return void gimmiCore.again('dm');const stamp=accountStampV29();
  const {data,error}=await db.rpc('hochu_direct_inbox_v237');
  if(!accountCurrentV29(stamp)||error)return;
  directInboxV237=Array.isArray(data)?data:[];
@@ -593,7 +596,7 @@ function openReview(id){
 }
 async function submitReview(e,id){
  e.preventDefault();/* ГИММИ 158 (AUDIT-029): касание сразу после открытия окна — это второй тап по кнопке «Оставить отзыв», не отправка. */if(Date.now()-Number(e.target.dataset.opened||0)<600||!new FormData(e.target).get('rating'))return;const f=new FormData(e.target),btn=e.target.querySelector('[type=submit]');btn.disabled=true;
- try{const {error}=await db.rpc('hochu_review_seller_v8',{p_deal_id:id,p_rating:Number(f.get('rating')),p_comment:String(f.get('comment')||'').trim()});if(error)throw error;await refreshAll();showDeal(id);toast('Спасибо за отзыв!')}catch(err){toast('Ошибка отзыва: '+err.message)}finally{btn.disabled=false}
+ try{const {error}=await db.rpc('hochu_review_seller_v8',{p_deal_id:id,p_rating:Number(f.get('rating')),p_comment:String(f.get('comment')||'').trim()});if(error)throw error;await refreshAll();showDeal(id);toast('Спасибо за отзыв!')}catch(err){toast(gimmiCore.once.lost(err)||'Ошибка отзыва: '+err.message)/* п. 525 */}finally{btn.disabled=false}
 }
 
 // ===== Гимми 9.0 — подбор по подпискам =====
@@ -709,8 +712,9 @@ function openProPlansV19(){return openBusinessPlans()}
 async function openProDemandAnalyticsV191(){
  if(!requireAuth())return;
  modal({title:'📈 PRO · Аналитика спроса',body:'<div class="loader">Получаем агрегированную статистику…</div>'});
+ const same=gimmiCore.same();/* новый аудит, п. 533: опоздавший ответ не закрывает то, что человек открыл за это время */
  try{
-  const {data,error}=await db.rpc('hochu_pro_demand_analytics_v191');
+  const {data,error}=await db.rpc('hochu_pro_demand_analytics_v191');if(!same())return;
   if(error){
    if(error.code==='42501'){
     modal({title:'📈 PRO · Аналитика спроса',body:'<div class="notice">'+uiIcon('lock')+'Эта статистика доступна только с действующим PRO. Проверка подписки выполняется на сервере.</div><button class="btn block" data-on-click="openProPlansV19()">'+uiIcon('star')+'Посмотреть тариф</button>'});
@@ -744,7 +748,7 @@ async function openProDemandAnalyticsV191(){
    <div class="card"><b>${uiIcon('pin')}Топ городов за 30 дней</b>${rows(data?.cities_30d)}</div>
    <p class="small muted">Показатели рассчитаны сервером. В выборку не входят скрытые модератором заявки. Пустая статистика означает отсутствие подходящих записей, а не ошибку.</p>
    <button class="btn ghost block" data-on-click="openProDemandAnalyticsV191()">↻ Обновить данные</button>`});
- }catch(e){modal({title:'📈 PRO · Аналитика спроса',body:'<div class="notice">Не удалось получить статистику: '+esc(e.message||'Ошибка')+'. Попробуй ещё раз.</div>'})}
+ }catch(e){if(same())modal({title:'📈 PRO · Аналитика спроса',body:'<div class="notice">Не удалось получить статистику: '+esc(e.message||'Ошибка')+'. Попробуй ещё раз.</div>'})}
 }
 
 function initialize(){if(db)return;if(!configured){refreshAll();return}if(!window.supabase?.createClient){showLoadFailureV601('Не удалось загрузить библиотеку подключения.',true);return}db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{global:{fetch:fetchDiagnosticsV62},auth:{detectSessionInUrl:false}});db.auth.onAuthStateChange(handleAuthV29);recoveryLandingV29();refreshAll().then(()=>{if(deletionLandingV31())return;if(recoveryLandingV29())return;if(new URLSearchParams(window.location.search).has('social'))openSocialProfile(new URLSearchParams(window.location.search).get('social'));else if(new URLSearchParams(window.location.search).has('store'))openPublicStore(new URLSearchParams(window.location.search).get('store'));else if(new URLSearchParams(window.location.search).has('seller'))openSharedSellerV235();else openCrowdInviteV201()})}
@@ -756,13 +760,14 @@ initialize();
 async function openProSmartAlertsV192(){
  if(!requireAuth())return;
  modal({title:'🔔 PRO · Умные оповещения',body:'<div class="loader">Проверяем статус подписки и оповещений…</div>'});
+ const same=gimmiCore.same();/* п. 533 */
  try{
   const [{data:status,error:se},{data:recent,error:ne}]=await Promise.all([
    db.rpc('hochu_my_pro_alert_status_v192'),
    db.from('notifications').select('id,title,body,request_id,created_at,read_at')
      .eq('title','⭐ PRO · Умное совпадение').order('created_at',{ascending:false}).limit(10)
   ]);
-  if(se)throw se;if(ne)throw ne;
+  if(!same())return;if(se)throw se;if(ne)throw ne;
   const active=!!status?.active_pro;
   const cnt=Number(status?.enabled_subscriptions)||0;
   const last=status?.last_pro_alert_at?new Date(status.last_pro_alert_at).toLocaleString('ru-RU'):'ещё не было';
@@ -774,7 +779,7 @@ async function openProSmartAlertsV192(){
    ${!active?'<button class="btn block" style="margin-top:10px" data-on-click="openProPlansV19()">'+uiIcon('star')+'Тарифы</button>':''}
    <h3 style="margin-top:18px">Последние умные оповещения</h3>${items}
    <button class="btn ghost block" data-on-click="openProSmartAlertsV192()">↻ Обновить статус</button>`});
- }catch(e){modal({title:'🔔 PRO · Умные оповещения',body:'<div class="notice">Не удалось проверить оповещения: '+esc(e.message||'Ошибка')+'. Попробуй ещё раз.</div>'})}
+ }catch(e){if(same())modal({title:'🔔 PRO · Умные оповещения',body:'<div class="notice">Не удалось проверить оповещения: '+esc(e.message||'Ошибка')+'. Попробуй ещё раз.</div>'})}
 }
 
 // v19.3: server-backed read-only PRO history and owner aggregates.
@@ -782,8 +787,9 @@ function openProHistoryV193(){return openLicenseHistory()}
 async function openLegacyProHistoryV193(){
  if(!requireAuth())return;
  modal({title:'📜 История подписки PRO',body:'<div class="loader">Загружаем историю…</div>'});
+ const same=gimmiCore.same();/* п. 533 */
  try{
-  const {data:d,error}=await db.rpc('hochu_my_pro_history_v193');if(error)throw error;
+  const {data:d,error}=await db.rpc('hochu_my_pro_history_v193');if(!same())return;if(error)throw error;
   const format=x=>x?new Date(x).toLocaleString('ru-RU'):'—';
   const grants=Array.isArray(d?.grants)?d.grants:[];
   const reminders=Array.isArray(d?.reminders)?d.reminders:[];
@@ -797,13 +803,14 @@ async function openLegacyProHistoryV193(){
     <h3>Напоминания</h3>
     ${reminders.length?reminders.map(r=>`<div class="card"><b>${r.type==='expired'?'PRO завершился':'Скоро закончится PRO'}</b><p class="small muted">${esc(format(r.sent_at))}</p></div>`).join(''):'<div class="empty">Напоминаний пока нет</div>'}
     <button class="btn ghost block" data-on-click="openProHistoryV193()">↻ Обновить историю</button>`});
- }catch(e){modal({title:'📜 История подписки PRO',body:'<div class="notice">Ошибка загрузки: '+esc(e.message||'Ошибка')+'. Попробуй ещё раз.</div>'})}
+ }catch(e){if(same())modal({title:'📜 История подписки PRO',body:'<div class="notice">Ошибка загрузки: '+esc(e.message||'Ошибка')+'. Попробуй ещё раз.</div>'})}
 }
 async function openOwnerProStatsV193(){
  if(!user||!isOwner)return toast('Доступ только владельцу');
  modal({title:'⭐ PRO · Статистика подписок',body:'<div class="loader">Получаем агрегаты…</div>'});
+ const same=gimmiCore.same();/* п. 533 */
  try{
-  const {data:d,error}=await db.rpc('hochu_owner_pro_stats_v193');if(error)throw error;
+  const {data:d,error}=await db.rpc('hochu_owner_pro_stats_v193');if(!same())return;if(error)throw error;
   const s=d?.stats||{}, rows=Array.isArray(d?.recent_grants)?d.recent_grants:[];
   const labels=[['Активных PRO',s.active_pro],['Истекают за 3 дня',s.expiring_3d],['Истекли',s.expired],['Всего выдано аккаунтам',s.total_entitlements]];
   modal({title:'⭐ PRO · Статистика подписок',body:`
@@ -812,7 +819,7 @@ async function openOwnerProStatsV193(){
     <h3>Последние выдачи (до 20)</h3>
     ${rows.length?rows.map(r=>`<div class="card"><b>${esc(r.action||'Выдача')}</b> · ${Number(r.days)||0} дн.<p class="small muted">${esc(new Date(r.created_at).toLocaleString('ru-RU'))}</p><p class="small muted" style="overflow-wrap:anywhere">UID: ${esc(r.seller_id||'—')}<br>До: ${esc(new Date(r.valid_until).toLocaleString('ru-RU'))}</p></div>`).join(''):'<div class="empty">Выдач пока нет</div>'}
     <button class="btn ghost block" data-on-click="openOwnerProStatsV193()">↻ Обновить статистику</button>`});
- }catch(e){modal({title:'⭐ PRO · Статистика подписок',body:'<div class="notice">Ошибка загрузки: '+esc(e.message||'Ошибка')+'. Попробуй ещё раз.</div>'})}
+ }catch(e){if(same())modal({title:'⭐ PRO · Статистика подписок',body:'<div class="notice">Ошибка загрузки: '+esc(e.message||'Ошибка')+'. Попробуй ещё раз.</div>'})}
 }
 
 // Гимми v20.1 — умная цена, прогресс до скидки и приглашения.

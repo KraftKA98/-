@@ -18,6 +18,9 @@
    gimmiCore.dealOf(id, offer) — новый аудит, п. 450: сделка желания (действующая; отменённая — пока желание не открыто снова).
    gimmiCore.pdNote()          — 164: ссылка на Политику обработки ПДн в форме (новая вкладка, ввод не теряется).
    gimmiCore.drafts            — 164.3.53: черновики на устройстве; forgetAccount(id) стирает их тексты и фото.
+   gimmiCore.again(key[, run]) — новый аудит, п. 527: пометка «прочитать ещё раз» и один повтор после идущего чтения.
+   gimmiCore.same([title])     — новый аудит, п. 533: проверка «человек всё ещё там же» перед показом окна после ответа сервера.
+   gimmiCore.once(form, data)  — новый аудит, п. 525: номер отправки формы (client_key), повтор после обрыва не создаёт вторую запись.
    Имена верхнего уровня (esc, money, lazyScriptV138 и обработчики onclick) остаются: они ссылаются сюда. */
 (function () {
   'use strict';
@@ -353,5 +356,38 @@
     const own = offerId && all.find(d => d.offer_id === offerId), r = requests.find(x => x.id === requestId);
     return own || (r && (r.status === 'open' || r.expired_at) ? undefined : all[0]);
   }
-  W.gimmiCore = Object.freeze({ dealOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  /* Новый аудит, п. 527: «прочитать ещё раз». Чтение уже идёт, а данные изменились (пришло сообщение) — again(ключ) ставит
+     пометку; когда чтение закончилось, again(ключ, повтор) снимает её и повторяет один раз. */
+  const marks = new Set();
+  const again = (key, run) => (run ? marks.delete(key) && run() : marks.add(key));
+  /* Новый аудит, п. 533: проверка перед показом окна, которое ждало ответ сервера. same(заголовок) запоминает аккаунт, экран
+     и открытое окно; заголовок задан и окна нет — сразу ставит окно-заготовку «Загружаем…» (окно уже открыто — через 0,7 с
+     пишет «Загружаем…»). Возвращает проверку: true — человек всё ещё там же и окно можно показывать. Опоздавший ответ не
+     закрывает то, что человек открыл за это время. same(1) — окна не будет (ошибка): заготовка убирается.
+     «Там же» — тот же экран (ключ вида) и то же окно по заголовку: перерисовка открытого окна ответу не мешает. */
+  const same = title => {
+    const open = () => document.getElementById('overlay').classList.contains('show');
+    /* заголовок сверяем по буквам и цифрам: оформление позже убирает из него значок-эмодзи, и окно «PRO · …» иначе не узнать */
+    const place = () => (viewCurrentV50?.key || 'page:' + mode) + (open() ? '|' + (document.querySelector('#modal .modalhead h2')?.textContent || '').replace(/[^\p{L}\p{N}]+/gu, '') : '');
+    let placed = 0, note = 0;
+    if (title != null) { if (open()) note = setTimeout(W.toast, 700, 'Загружаем…'); else { W.modal({ title, body: '<div class="loader">Загружаем…</div>' }); placed = 1; } }
+    const stamp = accountStampV29(), was = place();
+    return end => {
+      clearTimeout(note);
+      const ok = accountCurrentV29(stamp) && was === place();
+      if (ok && end && placed) W.closeModal();
+      return ok;
+    };
+  };
+  /* Новый аудит, п. 525: номер отправки формы. once(форма, данные) дописывает к данным client_key — один и тот же, пока данные
+     те же и ответа «готово» не было; сервер по нему узнаёт повтор после оборванного ответа и вторую запись не создаёт
+     (gimmi_once в базе). once.done(форма) после успеха забывает номер; once.lost(ошибка) — текст для человека, когда ответа не было. */
+  const once = (form, data) => {
+    const text = JSON.stringify(data);
+    if (form.sendText !== text) { form.sendText = text; form.sendKey = uuidV164(); }
+    return { ...data, client_key: form.sendKey };
+  };
+  once.done = form => { if (form) form.sendText = form.sendKey = ''; };
+  once.lost = error => (error?.code === '408' || error?.name === 'TimeoutError' || network(error) ? 'Не знаем, дошло ли. Нажми ещё раз — второй записи не будет.' : '');
+  W.gimmiCore = Object.freeze({ again, same, once, dealOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

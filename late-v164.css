@@ -1261,3 +1261,6 @@ details.frow-v164[open]{padding-bottom:12px}
 .cside-v159 .frow-v164.fbud-v164{grid-template-columns:1fr 1fr}
 .cside-v159 .fbud-v164>span{grid-column:1/-1}
 @media (max-width:359px){.fbud-v164{grid-template-columns:1fr 1fr;row-gap:4px;padding:8px 0}.fbud-v164>span{grid-column:1/-1}}
+/* Новый аудит, п. 523: кнопка «+3 новых» над лентой — новые желания ждут за ней и не сдвигают то, что на экране */
+.feed-new-v164{position:fixed;top:calc(var(--header-h-v77,58px) + 12px);left:50%;translate:-50% 0;z-index:6}
+#catalog .feed-new-v164{top:calc(var(--header-h-v77,58px) + 72px)}
