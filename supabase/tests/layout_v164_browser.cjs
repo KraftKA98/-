@@ -58,6 +58,8 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     const follow = await p.evaluate(() => { const row = document.querySelector('#modal .g-follow'), b = row.querySelector('b').getBoundingClientRect(), a = [...row.querySelectorAll('button')].pop().getBoundingClientRect(); return { gap: a.left - b.right, right: row.getBoundingClientRect().right - a.right }; });
     check('п. 625: имя слева, «Отписаться» справа, не слиплись', follow.gap >= 8 && follow.right < 30, follow);
     /* п. 637: палец на 14 px выше и ниже строки ссылки всё ещё попадает в неё */
+    /* окно ещё выезжает — position:fixed внутри него считается от окна, а не от экрана: ждём конца движения */
+    await p.waitForFunction(() => !document.getElementById('modal').getAnimations().length, null, { timeout: 5000 });
     const reach = await p.evaluate(() => {
       const a = document.createElement('button'); a.className = 'mini-link'; a.textContent = 'Проверка'; a.style.cssText = 'position:fixed;left:40px;top:300px;z-index:99999'; document.getElementById('modal').append(a);
       const r = a.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, out = [document.elementFromPoint(x, y - 20) === a, document.elementFromPoint(x, y + 20) === a, Math.round(r.height)]; a.remove(); return out;
