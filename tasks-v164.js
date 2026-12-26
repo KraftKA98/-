@@ -156,6 +156,12 @@
 
   gimmiCore.actions.on('tasks-open', () => void open());
   gimmiCore.hooks.on('refresh:done', () => { attentionCacheV138 = null; void load(); }, { order: 400, module: 'tasks-v164' });
+  /* Новый аудит, п. 433: идёт сделка — капсула над меню (файл по требованию; дальше она сверяется сама). */
+  gimmiCore.hooks.on('states:loaded', () => {
+    if (window.gimmiCapsule || !deals.some(d => d.status === 'selected')) return;
+    gimmiCore.lazy('motion-v164.js', () => window.gimmiMotion).then(() => gimmiCore.lazy('capsule-v164.js', () => window.gimmiCapsule))
+      .then(c => c.sync(), e => gimmiCore.report('capsule', 'tasks-v164', e));
+  }, { module: 'tasks-v164' });
   /* Новый аудит, п. 420: ограничен ли аккаунт. Спрашиваем один раз после входа и снова, когда пришло уведомление о решении
      модератора; полоса, окно с причиной и «Возразить» — в limited-v164.js (по требованию, только ограниченному). */
   let limitFor = '', limitNotice = '';
