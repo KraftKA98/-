@@ -1,7 +1,7 @@
 // ГИММИ 157 — «Рамка желания» на главной: закрыт при входе (гость и вошедший), открывается кнопкой, автопоказ 1,3× проходит
 // все шесть шагов и начинает новый круг, пауза останавливает показ, закрытие останавливает кадры, повторное открытие — с первого шага.
 // 164.3.69 (аудит, п. 036): на компьютере сцена стоит на первом экране и идёт сама — один круг, потом последний кадр; на телефоне под полем
-// три шага и «Смотреть пример».
+// три шага, без отдельной кнопки примера.
 // Прокрутка блок не раскрывает. Без анимаций — статичные шаги. На телефоне нет горизонтальной прокрутки и перекрытия нижним меню.
 // Запуск: STAND_DB=gimi_ci STAND_PORT=8791 node supabase/tests/wishframe_v157_browser.cjs [папка для скриншотов]
 const { chromium } = require('playwright');
@@ -226,18 +226,18 @@ async function firstScreen(browser, origin) {
   const q = await state(page); assert(q.still && !q.raf && !q.playing && !q.open, T + ': без анимаций ' + JSON.stringify(q));
   assert.deepEqual(st.pageErrors, []); await st.ctx.close();
   console.log('ok  ' + T + ': без анимаций — статичный последний кадр');
-  /* Телефон: три шага одной строкой под полем и ссылка на тот же пример. */
+  /* Телефон: три шага одной строкой под полем; пример — в «Как работает ГИММИ?». */
   for (const width of [320, 390]) {
     st = await stand.openBrowser(browser, { origin, context: { viewport: { width, height: 740 } } }); page = await st.open();
-    const m = await page.evaluate(() => { const box = document.querySelector('.wf-short-v164'), ol = box.querySelector('ol').getBoundingClientRect(), f = document.getElementById('wishBarV64').getBoundingClientRect(), a = box.querySelector('button').getBoundingClientRect(); return { steps: [...box.querySelectorAll('li')].map(e => e.textContent).join(' '), line: ol.height < 30, fits: ol.right <= f.right + 1, under: ol.top >= f.bottom, link: a.height >= 44, hero: document.getElementById('wishFrameHeroV164').checkVisibility(), sw: document.documentElement.scrollWidth <= innerWidth }; });
-    assert.deepEqual(m, { steps: 'Желание Предложения Выбор', line: true, fits: true, under: true, link: true, hero: false, sw: true }, T + ': телефон ' + width);
+    const m = await page.evaluate(() => { const box = document.querySelector('.wf-short-v164'), ol = box.querySelector('ol').getBoundingClientRect(), f = document.getElementById('wishBarV64').getBoundingClientRect(), a = document.querySelector('[data-action="wish-example"]'); return { steps: [...box.querySelectorAll('li')].map(e => e.textContent).join(' '), line: ol.height < 30, fits: ol.right <= f.right + 1, under: ol.top >= f.bottom, link: !!a, hero: document.getElementById('wishFrameHeroV164').checkVisibility(), sw: document.documentElement.scrollWidth <= innerWidth }; });
+    assert.deepEqual(m, { steps: 'Желание Предложения Выбор', line: true, fits: true, under: true, link: false, hero: false, sw: true }, T + ': телефон ' + width);
     /* Живые карточки коллажа загружаются отдельно и показывают настоящее желание вместо примера. */
     await page.waitForFunction(() => document.querySelector('.stage-v64').dataset.liveV95 === '1' && !document.querySelector('.stage-v64').hasAttribute('aria-hidden'), null, { timeout: 15000 });
-    await page.locator('.wf-short-v164 button').click();
+    await page.locator('#wishFrameBtnV157').click(); // кнопку «Смотреть пример» убрал владелец (26.12.2026): тот же пример — в «Как работает ГИММИ?»
     await page.waitForFunction(() => window.wishFrameV157.state().open && document.querySelector('.wf-sheet-v157 .wf-stage-v157 > svg'), null, { timeout: 5000 });
     assert.deepEqual(st.pageErrors, []); await st.ctx.close();
   }
-  console.log('ok  ' + T + ': телефон — три шага одной строкой, «Смотреть пример» открывает лист');
+  console.log('ok  ' + T + ': телефон — три шага одной строкой, пример открывает «Как работает ГИММИ?»');
 }
 
 (async () => {

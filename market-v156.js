@@ -70,6 +70,15 @@
 @media (max-width:420px){.v156-scale{grid-template-columns:repeat(6,minmax(0,1fr))}}
 `;
   gimmiCore.style('v156css', css); // AUDIT-039: в слой legacy
+  gimmiCore.style(
+    'nudge-v156',
+    `.v156-box[data-nudge-box-v156]{padding:4px 14px}
+.v156-nudge-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px}
+.v156-nudge-top .g-btn{min-height:44px;padding-inline:0}
+.v156-nudge-terms{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:10px}
+.v156-nudge-terms .btn{min-height:44px;padding:4px 6px}`,
+    'screens'
+  );
 
   /* ======================= AUD-064: отпечаток фото (dHash) ======================= */
   /* dhash-start */
@@ -368,9 +377,23 @@
 
   /* ======================= AUD-060: нет предложений ======================= */
   const DAY = 86400000;
-  function noOfferActions(id, called) {
-    return `<div class="v156-acts" data-nudge-v156="${E(id)}"><button type="button" class="btn" data-nudge-act="budget">Поднять бюджет</button><button type="button" class="btn ghost" data-nudge-act="city">Расширить город или доставку</button><button type="button" class="btn ghost" data-nudge-act="call"${called ? ' disabled' : ''}>${called ? 'Продавцов уже позвали' : 'Позвать продавцов'}</button></div>`;
+  /* Компактно: заголовок и «Позвать продавцов» в одной строке, под ними две кнопки пополам. После начала торгов
+     условия желания менять нельзя (так решает база) — кнопок бюджета и города в этом случае нет. */
+  const auctioned = id => typeof cachedAuction === 'function' && !['none', undefined].includes(cachedAuction(id)?.status);
+  function noOfferActions(id, called, title = '') {
+    const terms = auctioned(id)
+      ? ''
+      : `<div class="v156-nudge-terms" data-nudge-terms><button type="button" class="btn g-btn--s" data-nudge-act="budget">Поднять бюджет</button><button type="button" class="btn g-btn--s" data-nudge-act="city" aria-label="Расширить город или доставку">Расширить город</button></div>`;
+    return `<div class="v156-nudge" data-nudge-v156="${E(id)}"><div class="v156-nudge-top">${title && `<b>${title}</b>`}<button type="button" class="g-btn g-btn--ghost g-btn--s" data-nudge-act="call"${called ? ' disabled' : ''}>${called ? 'Продавцов уже позвали' : 'Позвать продавцов'}</button></div>${terms}</div>`;
   }
+  gimmiCore.hooks.on(
+    'auction:shown',
+    c => {
+      if (c.state.status !== 'none')
+        document.querySelectorAll(`[data-nudge-v156="${c.request.id}"] [data-nudge-terms]`).forEach(x => x.remove());
+    },
+    { module: 'market-v156' }
+  );
   async function nudgeBox(r, host) {
     if (!on('no_offer_nudge') || host.querySelector('[data-nudge-box-v156]')) return;
     if (r.status !== 'open' || r.is_hidden || Date.now() - Date.parse(r.created_at) < DAY) return;
@@ -380,7 +403,7 @@
     const box = document.createElement('section');
     box.className = 'v156-box';
     box.dataset.nudgeBoxV156 = r.id;
-    box.innerHTML = `<b>Пока нет предложений</b><p class="small muted">Можно сделать желание заметнее. Цена и город сами не изменятся — решаешь ты.</p>${noOfferActions(r.id, s.called)}`;
+    box.innerHTML = noOfferActions(r.id, s.called, 'Нет предложений');
     place(host, box);
   }
   async function nudge(act, id, button) {

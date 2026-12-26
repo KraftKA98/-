@@ -118,7 +118,9 @@ async function userScreens(browser, size) {
   /* Нет предложений 24 ч: три действия. */
   await openWish(p, d.empty);
   const box = '#modal [data-nudge-box-v156]';
-  check(tag, 'блок «Пока нет предложений» с тремя действиями', (await text(p, box)).includes('Пока нет предложений') && await p.locator(`${box} [data-nudge-act]`).count() === 3, await text(p, '#modal'));
+  check(tag, 'блок «Нет предложений» с тремя действиями', (await text(p, box)).includes('Нет предложений') && await p.locator(`${box} [data-nudge-act]`).count() === 3, await text(p, '#modal'));
+  const boxSize = await p.evaluate(sel => { const e = document.querySelector(sel); return { h: e.offsetHeight, low: [...e.querySelectorAll('button')].some(b => b.offsetHeight < 44) }; }, box);
+  check(tag, 'блок компактный (не выше 140 px), кнопки не ниже 44 px', boxSize.h <= 140 && !boxSize.low, boxSize);
   await shot(p, `${size.key}-nudge`, box);
   if (await p.locator(`${box} [data-nudge-act="call"]`).count()) {
     await p.click(`${box} [data-nudge-act="call"]`); await S.settle(p, 1200);
@@ -127,6 +129,16 @@ async function userScreens(browser, size) {
     await p.click(`${box} [data-nudge-act="budget"]`); await S.settle(p, 1200);
     check(tag, '«Поднять бюджет» открывает редактор желания', await p.locator('#modal form [name="budget"]').count() === 1);
   }
+  /* Торги без ставок: условия менять нельзя — кнопок бюджета и города нет; строка о предложениях не висит на «Загружаем…». */
+  const lot = one(`set session_replication_role = replica; insert into public.requests (buyer_id, title, description, category, city, budget, created_at, expires_at, status) values (${q(d.buyer.id)}, 'Лампа в торгах', 'Для дома', 'Электроника', 'Екатеринбург', 5000, now() - interval '3 days', now() + interval '10 days', 'open') returning id`).split('\n').pop();
+  S.admin(`set session_replication_role = replica; insert into hochu_auction_private.auctions (request_id, buyer_id, ends_at, min_step) values (${q(lot)}, ${q(d.buyer.id)}, now() + interval '2 days', 100)`);
+  await p.evaluate(async () => { closeModal(); await refreshAll(); }); await S.settle(p, 1200);
+  await openWish(p, lot); await p.waitForSelector(box, { timeout: 15000 });
+  await p.waitForFunction(id => auctionFeedSummaries.has(id), lot, { timeout: 15000 });
+  await p.evaluate(() => closeModal()); await p.evaluate(() => wishActivityV32.clear());
+  await openWish(p, lot); await p.waitForSelector(box, { timeout: 15000 });
+  check(tag, 'в торгах блок без «Поднять бюджет» и «Расширить город»', await p.waitForFunction(sel => [...document.querySelectorAll(sel + ' [data-nudge-act]')].map(b => b.dataset.nudgeAct).join() === 'call', box, { timeout: 8000 }).then(() => true, () => false), await text(p, box));
+  check(tag, 'торги без ставок: «Загружаем сведения о предложениях…» не остаётся', await p.waitForFunction(id => wishActivityV32.has(id) && !document.querySelector('#modal').innerText.includes('Загружаем сведения'), lot, { timeout: 8000 }).then(() => true, () => false), await text(p, '#modal'));
   const markup = await p.evaluate(w => notificationActionMarkup({ id: 'n1', title: 'Пока нет предложений', request_id: w, offer_id: null }), d.empty);
   check(tag, 'уведомление «Пока нет предложений» с тремя действиями', (markup.match(/data-nudge-act=/g) || []).length === 3 && markup.includes('Открыть желание'));
   check(tag, 'нет ошибок страницы и консоли (покупатель)', !errsOf(b).length && !ownErr(b.st).length, [errsOf(b), ownErr(b.st)]);

@@ -418,7 +418,6 @@
   button.addEventListener('click', () => {
     isOpen ? close() : open();
   });
-  gimmiCore.actions.on('wish-example', () => isOpen || open()); /* «Смотреть пример» под полем на телефоне */
   bar.querySelector('button').addEventListener('click', () => {
     if (isOpen) close();
   });
