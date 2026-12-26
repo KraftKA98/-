@@ -133,13 +133,10 @@ select pg_temp.patch('hochu_questions_private.answer_question(uuid,text)',
   $$'Покупатель ответил на вопрос',left(answer_body,500));$$);
 
 -- ---------- 6. Торги: лучшая цена и твоя ----------
+-- Условие «новая цена ниже лучшей чужой» уже стоит в функции (миграция gimmi_auction_fair): меняется только текст.
 select pg_temp.patch('hochu_auction_private.record_bid()',
-  $$ if previous_offer is not null and (tg_op='INSERT' or old.price>best_other) then
-  insert into public.notifications(recipient_id,offer_id,title,body)
-  values(previous_seller,previous_offer,'Твою цену перебили','В торгах появилась цена '||new.price||' ₽. Можно снизить свою ставку до окончания торгов.');$$,
-  $$ if previous_offer is not null and new.price<best_other and (tg_op='INSERT' or old.price>best_other) then
-  insert into public.notifications(recipient_id,offer_id,title,body)
-  values(previous_seller,previous_offer,'Твою цену перебили','Лучшая цена теперь '||new.price||' ₽, твоя — '||best_other||' ₽. Можно снизить свою ставку до окончания торгов.');$$);
+  $$  values(previous_seller,previous_offer,'Твою цену перебили','В торгах появилась цена '||new.price||' ₽. Можно снизить свою ставку до окончания торгов.');$$,
+  $$  values(previous_seller,previous_offer,'Твою цену перебили','Лучшая цена теперь '||new.price||' ₽, твоя — '||best_other||' ₽. Можно снизить свою ставку до окончания торгов.');$$);
 
 -- ---------- 7. Сайт получает новые поля вместе со снимком аккаунта ----------
 select pg_temp.patch('public.gimmi_account_snapshot()',
