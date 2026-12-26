@@ -261,6 +261,8 @@ window.addEventListener('load', () => {
     inviteMemoV164 = invite;
   }
 })();
+// Новый аудит, п. 510: «Знаю, где купить» и «Люди подсказали» на странице желания — файл по требованию tips-v164.js.
+gimmiCore.hooks.on('request:shown', ctx => void gimmiCore.lazy('tips-v164.js', () => window.gimmiTips).then(t => t.show(ctx), e => gimmiCore.report('tips', 'tips-v164', e)), { order: 190, module: 'tips-v164' });
 let inviteSeenV164 = '';
 gimmiCore.hooks.on('request:shown', ({ id }) => {
   const v = invitedV164(),
