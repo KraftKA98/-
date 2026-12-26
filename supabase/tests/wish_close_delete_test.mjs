@@ -1,4 +1,4 @@
-// Новый аудит, пп. 464, 474, 514: закрытие и удаление желания (миграции 20270122070100, 20270122070200).
+// Новый аудит, пп. 464, 474, 514: закрытие и удаление желания (миграции 20270124010100, 20270124010200).
 //   п. 474 · закрыл желание без выбора — ответившим продавцам по одному уведомлению (шаг очереди requests.closed);
 //            «Удалить желание» — функция gimmi_wish_delete: что сотрётся, когда нельзя, служебные отметки магазинов.
 //   п. 514 · после «Нашёл вне ГИММИ» — два ответа «где нашёл» и «что решило»; хранятся только варианты из списка.
@@ -208,6 +208,14 @@ console.log('4. п. 474: «Удалить желание» (gimmi_wish_delete)')
   const sel = run(A, `select public.gimi_selection_v122('select', jsonb_build_object('offer_id', ${q(oD)}, 'expected', public.gimi_selection_v122('terms', jsonb_build_object('offer_id', ${q(oD)}))->'version'))`);
   const sD = state(WD), dealAsk = json(del(A, WD, false)), deal = del(A, WD);
   check('отказ: желание со сделкой удалить нельзя — точный текст, сделка и предложение на месте', sel.ok && refused(deal, /^Желание со сделкой удалить нельзя — его можно закрыть$/) && state(WD) === sD && admin(`select count(*) from public.deals where request_id = ${q(WD)}`) === '1' && dealAsk.can === false && dealAsk.why === 'Желание со сделкой удалить нельзя — его можно закрыть', [sel, deal, dealAsk]);
+  // 164.3.99: сделку отменили, желание снова открыто. Закрытие без нового выбора — снова «закрыто без выбора продавца»:
+  // ответившим приходит уведомление (действующей сделки нет), а удалить такое желание по-прежнему нельзя — сделка в истории.
+  force(`update public.deals set status = 'cancelled' where request_id = ${q(WD)}; update hochu_workspace_private.flow set stage = 'cancelled' where deal_id in (select id from public.deals where request_id = ${q(WD)})`);
+  const reopened = run(A, `select public.hochu_request_set_status_v220(${q(WD)}, 'open')`), oD2 = offer(S2, WD, 31000);
+  const againClose = json(close(A, WD, 'changed_mind')); drain();
+  const nD = notes(S2, 'Желание закрыто%').filter(n => n.request === WD);
+  check('после отменённой сделки желание снова открыли и закрыли без выбора — ответившему приходит «Желание закрыто», продавцу сорванной сделки — нет', reopened.ok && !!oD2 && againClose.closed_now === true && nD.length === 1 && nD[0].offer === oD2 && !notes(B, 'Желание закрыто%').some(n => n.request === WD), [reopened, againClose, nD]);
+  check('отказ: желание с отменённой сделкой тоже не удаляется — тот же текст', refused(del(A, WD), /^Желание со сделкой удалить нельзя — его можно закрыть$/) && state(WD).startsWith('1/2/'), state(WD));
   const WA = wish(A, 'Ищу холодильник двухкамерный');
   const started = run(A, `select public.hochu_auction_start_v244(${q(WA)}::uuid, 24, 500)`);
   const auc = del(A, WA);

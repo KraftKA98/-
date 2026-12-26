@@ -1,4 +1,4 @@
--- Откат 20270122070300_gimmi_step_share.sql (новый аудит, п. 509): шаги share и shared снова не считаются.
+-- Откат 20270124010300_gimmi_step_share.sql (новый аудит, п. 509): шаги share и shared снова не считаются.
 -- Накопленные суммы этих двух шагов стираются: прежняя проверка таблицы их не допускает. Других данных откат не трогает.
 delete from gimmi_growth.steps where step in ('share', 'shared');
 alter table gimmi_growth.steps drop constraint steps_step_check;

@@ -1,4 +1,4 @@
--- Откат 20270122070100_gimmi_wish_close.sql (новый аудит, пп. 464, 474, 514): закрытие желания работает как раньше —
+-- Откат 20270124010100_gimmi_wish_close.sql (новый аудит, пп. 464, 474, 514): закрытие желания работает как раньше —
 -- продавцам о закрытии не сообщается, ответы «где нашёл / что решило» не принимаются и стираются, истёкшее желание
 -- автор закрыть сам не может. Тела функций — как были до миграции. Задания очереди с видом CLOSE, которые не успели
 -- выполниться, после отката завершаются без шагов.
@@ -28,7 +28,7 @@ begin
 
   select * into r from public.requests where id = p_request_id for update;
   if not found or r.buyer_id <> v_uid then raise exception 'Желание не найдено' using errcode = 'P0002'; end if;
-  select d.id into v_deal from public.deals d where d.request_id = r.id order by d.selected_at desc limit 1;
+  select d.id into v_deal from public.deals d where d.request_id = r.id order by (d.status = 'cancelled'), d.selected_at desc limit 1;
 
   if r.status = 'open' then
     perform gimi_launch_private.consume(v_uid, 'close_v117', 3600, 30);
@@ -76,7 +76,7 @@ begin
     'items', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'reason', c.reason, 'comment', c.comment,
         'closed_at', c.closed_at, 'reopened_at', c.reopened_at) order by c.closed_at desc, c.id desc)
       from gimi_v117_private.closures c where c.request_id = p_request_id), '[]'::jsonb),
-    'deal_id', (select d.id from public.deals d where d.request_id = p_request_id order by d.selected_at desc limit 1));
+    'deal_id', (select d.id from public.deals d where d.request_id = p_request_id order by (d.status = 'cancelled'), d.selected_at desc limit 1));
 end $function$
 
 ;
@@ -144,7 +144,7 @@ end $function$
 
 ;
 
--- Список шагов и обработчик очереди — как после 20270122060100_gimmi_wish_waves.sql (без CLOSE и requests.closed).
+-- Список шагов и обработчик очереди — как после 20270123020100_gimmi_deal_again.sql (без CLOSE и requests.closed).
 create or replace function gimmi_outbox.steps(p_table text, p_op text)
 returns text[] language sql immutable set search_path = '' as $function$
   select case p_table || ':' || p_op
@@ -152,6 +152,7 @@ returns text[] language sql immutable set search_path = '' as $function$
     when 'requests:WAVE' then array['requests.match']
     when 'requests:AFTER' then array['requests.stars']
     when 'requests:MAIL' then array['requests.mail']
+    when 'requests:AGAIN' then array['requests.again']
     when 'offers:INSERT' then array['offers.notify', 'offers.mail', 'offers.biz', 'offers.price']
     when 'offers:UPDATE' then array['offers.price']
     when 'deals:INSERT' then array['deals.lost', 'deals.mail', 'deals.biz']
@@ -190,6 +191,7 @@ begin
         when 'requests.monitor' then perform gimmi_outbox.request_monitor(r);
         when 'requests.stars' then perform gimmi_outbox.request_stars(r, coalesce(p->'ctx', '{}'::jsonb));
         when 'requests.mail' then perform gimmi_outbox.request_mail(r);
+        when 'requests.again' then perform gimmi_outbox.request_again(r);
         when 'offers.notify' then perform gimmi_outbox.offer_notify(o);
         when 'offers.mail' then perform gimmi_outbox.offer_mail(o);
         when 'offers.biz' then perform gimmi_outbox.offer_biz(o);

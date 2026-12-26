@@ -45,6 +45,7 @@ declare
   v_where text := nullif(btrim(coalesce(p_where, '')), '');
   v_why text := nullif(btrim(coalesce(p_why, '')), '');
   v_deal uuid;
+  v_live boolean;  -- есть действующая (не отменённая) сделка
   v_closed_now boolean := false;
   v_own_now boolean := false;
 begin
@@ -63,14 +64,16 @@ begin
 
   select * into r from public.requests where id = p_request_id for update;
   if not found or r.buyer_id <> v_uid then raise exception 'Желание не найдено' using errcode = 'P0002'; end if;
-  select d.id into v_deal from public.deals d where d.request_id = r.id order by d.selected_at desc limit 1;
+  -- 164.3.99: по желанию бывает несколько сделок — сначала действующая, потом последняя отменённая.
+  select d.id into v_deal from public.deals d where d.request_id = r.id order by (d.status = 'cancelled'), d.selected_at desc limit 1;
+  v_live := exists (select 1 from public.deals d where d.request_id = r.id and d.status <> 'cancelled');
 
   if r.status = 'open' then
     perform gimi_launch_private.consume(v_uid, 'close_v117', 3600, 30);
     -- Прежняя проверенная функция: владелец, активный аккаунт, нет сделки.
     perform public.hochu_request_set_status_v220(p_request_id, 'closed');
     v_closed_now := true;
-  elsif r.expired_at is not null and v_deal is null and not r.is_hidden then
+  elsif r.expired_at is not null and not v_live and not r.is_hidden then
     -- п. 464: срок вышел, автор сам отвечает «уже купил». Дальше это его закрытие: метка срока снимается
     -- (продлить такое желание уже нельзя — только открыть снова), а итог «истёк срок» становится «закрыто тобой».
     perform gimi_launch_private.consume(v_uid, 'close_v117', 3600, 30);
@@ -82,7 +85,7 @@ begin
 
   -- п. 474: закрыто без выбора продавца — сказать ответившим. Рассылает шаг requests.closed диспетчера,
   -- уже после этой транзакции; он читает причину на момент обработки.
-  if (v_closed_now or v_own_now) and v_deal is null then
+  if (v_closed_now or v_own_now) and not v_live then
     perform gimmi_ops_v151.enqueue('outbox:requests',
       jsonb_build_object('t', 'requests', 'op', 'CLOSE', 'id', r.id, 'ctx', '{}'::jsonb), now(), 'wish-closed:' || r.id);
   end if;
@@ -132,7 +135,7 @@ begin
         'closed_at', c.closed_at, 'reopened_at', c.reopened_at, 'found_where', c.found_where, 'found_why', c.found_why)
         order by c.closed_at desc, c.id desc)
       from gimi_v117_private.closures c where c.request_id = p_request_id), '[]'::jsonb),
-    'deal_id', (select d.id from public.deals d where d.request_id = p_request_id order by d.selected_at desc limit 1));
+    'deal_id', (select d.id from public.deals d where d.request_id = p_request_id order by (d.status = 'cancelled'), d.selected_at desc limit 1));
 end $function$;
 
 -- Сводка владельцу: рядом с причинами — где нашли и что решило (только счётчики, без имён и ссылок на желания).
@@ -217,7 +220,7 @@ declare v_reason text;
 begin
   -- К моменту обработки желание могли открыть снова, скрыть или выбрать продавца — тогда молчим.
   if n.status <> 'closed' or n.is_hidden or n.expired_at is not null
-     or exists (select 1 from public.deals d where d.request_id = n.id)
+     or exists (select 1 from public.deals d where d.request_id = n.id and d.status <> 'cancelled')
      or exists (select 1 from public.hochu_suspensions s where s.user_id = n.buyer_id) then
     return;
   end if;
@@ -239,6 +242,8 @@ begin
   where o.request_id = n.id and o.seller_id <> n.buyer_id
     and public.gimmi_offer_visible_v151(o.id)
     and not exists (select 1 from public.hochu_suspensions s where s.user_id = o.seller_id)
+    -- 164.3.99: продавцу сорванной сделки не пишем — он уже знает, что сделки нет (как и шаг deals.lost)
+    and not exists (select 1 from public.deals c where c.offer_id = o.id)
     and not hochu_workspace_private.blocked(n.buyer_id, o.seller_id)
     -- одно уведомление на предложение в сутки: открыл и закрыл снова — продавцов не засыпаем
     and not exists (select 1 from public.notifications x
@@ -246,8 +251,8 @@ begin
 end $$;
 revoke all on function gimmi_outbox.request_closed(public.requests) from public, anon, authenticated;
 
--- Список шагов и обработчик очереди — свежие тела из 20270122060100_gimmi_wish_waves.sql (волны, очередь «следом»):
--- добавлены только вид CLOSE и шаг requests.closed.
+-- Список шагов и обработчик очереди — свежие тела: 20270122060100_gimmi_wish_waves.sql (волны, очередь «следом»)
+-- и 20270123020100_gimmi_deal_again.sql (вид AGAIN). Добавлены только вид CLOSE и шаг requests.closed.
 create or replace function gimmi_outbox.steps(p_table text, p_op text)
 returns text[] language sql immutable set search_path = '' as $function$
   select case p_table || ':' || p_op
@@ -256,6 +261,7 @@ returns text[] language sql immutable set search_path = '' as $function$
     when 'requests:AFTER' then array['requests.stars']
     when 'requests:MAIL' then array['requests.mail']
     when 'requests:CLOSE' then array['requests.closed']
+    when 'requests:AGAIN' then array['requests.again']
     when 'offers:INSERT' then array['offers.notify', 'offers.mail', 'offers.biz', 'offers.price']
     when 'offers:UPDATE' then array['offers.price']
     when 'deals:INSERT' then array['deals.lost', 'deals.mail', 'deals.biz']
@@ -295,6 +301,7 @@ begin
         when 'requests.stars' then perform gimmi_outbox.request_stars(r, coalesce(p->'ctx', '{}'::jsonb));
         when 'requests.mail' then perform gimmi_outbox.request_mail(r);
         when 'requests.closed' then perform gimmi_outbox.request_closed(r);
+        when 'requests.again' then perform gimmi_outbox.request_again(r);
         when 'offers.notify' then perform gimmi_outbox.offer_notify(o);
         when 'offers.mail' then perform gimmi_outbox.offer_mail(o);
         when 'offers.biz' then perform gimmi_outbox.offer_biz(o);
