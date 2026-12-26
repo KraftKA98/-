@@ -98,9 +98,9 @@ function renderActivityListV34() {
       '<div class="empty">Войди, чтобы видеть свои желания, предложения и сделки.</div><button class="btn block" data-on-click="openAuth()">Войти</button>';
     return;
   }
-  if (!['favorites', 'offers'].includes(activityMode)) // у предложений «Архив» — последней строкой (п. 502)
-    tools.innerHTML = `<div class="activity-filter-v34" role="group" aria-label="Состояние записей"><button class="btn ${activityArchiveV34 ? 'ghost' : ''}" data-on-click="setArchiveV34(false)" aria-pressed="${!activityArchiveV34}">В работе</button>
+  const states = `<div class="activity-filter-v34" role="group" aria-label="Состояние записей"><button class="btn ${activityArchiveV34 ? 'ghost' : ''}" data-on-click="setArchiveV34(false)" aria-pressed="${!activityArchiveV34}">В работе</button>
       <button class="btn ${activityArchiveV34 ? '' : 'ghost'}" data-on-click="setArchiveV34(true)" aria-pressed="${activityArchiveV34}">Архив</button></div>`;
+  if (!['favorites', 'offers'].includes(activityMode)) tools.innerHTML = states; // у предложений «Архив» — последней строкой (п. 502)
   if (activityMode === 'crowd') {
     loadMyCrowdV43(host, serial);
     return;
@@ -143,7 +143,8 @@ function renderActivityListV34() {
       gimmiCore.lazy('offer-rows-v164.js', () => window.gimmiOfferRows).then(show).catch(e => {
         gimmiCore.report('offer-rows', 'navigation-v34', e);
         if (serial !== activitySequenceV34) return;
-        host.innerHTML = `${rows.map(offerCard).join('') || '<div class="empty">Нет предложений</div>'}<button class="btn ghost block" data-on-click="setArchiveV34(${!activityArchiveV34})">${activityArchiveV34 ? 'В работе' : 'Архив'}</button>`;
+        tools.innerHTML = states;
+        host.innerHTML = rows.map(offerCard).join('') || '<div class="empty">Нет предложений</div>';
       });
     }
   } else {

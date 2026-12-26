@@ -529,6 +529,22 @@
     }
   };
   const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  /* Новый аудит, п. 500: форма предложения на одном экране. */
+  gimmiCore.style('offer-form-v164', `
+.offer-wish-v164{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:14px}
+.offer-wish-v164>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.offer-wish-v164>span{white-space:nowrap;color:var(--g-muted)}
+.offer-price-v164{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.offer-price-v164 .fieldset{margin:0 0 8px}
+.offer-price-v164 .field{height:56px;margin:0;padding:0 12px}
+.offer-price-v164 .fieldlabel{display:block;margin:0 0 8px}
+.offer-price-v164 [name=price]{font-size:22px;font-weight:600}
+.unit-form-v122{min-height:21px}
+@media(max-width:359px){.offer-price-v164 select.field{font-size:14px}}
+.offer-acts-v164{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 12px}
+.offer-acts-v164>.offer-photo-preview-v54{flex:1 1 100%}
+.terms-fold-v87>:not(summary,.offer-terms-form){margin-inline:16px}
+.terms-fold-v87 .offer-terms-form>h3{display:none}`, 'screens');
   function unitFormMarkup(request) {
     const wish = wishUnit(request?.description, quantityOf(request));
     const preset = wish.own ? wish.code : isService(request?.category) ? 'job' : 'piece';
