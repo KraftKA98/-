@@ -97,7 +97,7 @@ const INN12 = '500100732259';
       const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: boss, desktop: true }), page = await st.open('');
       await page.waitForFunction(() => !!user && isAdmin);
       S.rpc && calm();
-      const mark = S.runAs(boss, `select public.hochu_verification_review_v181(${q(people.individual.id)}, 'approve', 'Сверено с открытым реестром')`);
+      const mark = S.runAs(boss, `select public.hochu_verification_review_v181(${q(people.individual.id)}, 'approve', 'Сверено с открытым реестром', 'ИП и самозанятый — один человек')`);
       check('модератор одобрил — статус «Самозанятый»', admin(`select public.gimmi_seller_status(array[${q(people.individual.id)}::uuid]) #>> array[${q(people.individual.id)}, 's']`) === 'self', mark);
       await st.ctx.close();
     }

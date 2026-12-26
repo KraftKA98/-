@@ -125,14 +125,16 @@
   /* ---------- Имя, город и тип продавца (sellers-v100.js, Гимми 101): больше не стоит на пути, но доступно здесь ---------- */
   function who() {
     enterViewV50('seller-who', who);
-    const business = profile?.seller_type === 'business';
+    /* п. 570: имя, которое поставил сайт («Покупатель 4821», раньше — начало почты), не предлагаем: пусть человек напишет своё */
+    const business = profile?.seller_type === 'business', now = String(profile?.display_name || '').trim();
+    const name = /^Покупатель \d{4}$/.test(now) || now === String(user?.email || '').split('@')[0] ? '' : now;
     modal({
       title: 'Как тебя видят покупатели',
       body: html`<form class="seller-form-v101" data-action-submit="desk-who-save" novalidate>
 <div class="fieldset" role="radiogroup" aria-label="Кто продаёт"><span class="fieldlabel">Кто продаёт</span><div class="seller-type-v101">
 <label><input type="radio" name="seller_type" value="individual" ${business ? '' : 'checked'}><span><b>Частное лицо</b><small>Продаю сам или под заказ</small></span></label>
 <label><input type="radio" name="seller_type" value="business" ${business ? 'checked' : ''}><span><b>Магазин или компания</b><small>Продаю от имени бизнеса</small></span></label></div></div>
-<div class="fieldset"><label class="fieldlabel" for="sellerNameV101">Имя или название</label><input class="field" id="sellerNameV101" name="name" maxlength="60" required autocomplete="organization" placeholder="Например, Мебель на заказ" value="${profile?.display_name || ''}"></div>
+<div class="fieldset"><label class="fieldlabel" for="sellerNameV101">Имя или название</label><input class="field" id="sellerNameV101" name="name" maxlength="60" required autocomplete="organization" placeholder="Например, Мебель на заказ" value="${name}"></div>
 <div class="fieldset"><label class="fieldlabel" for="sellerCityV101">Город</label><input class="field" id="sellerCityV101" name="city" maxlength="100" autocomplete="address-level2" placeholder="Например, Екатеринбург" value="${profile?.city || ''}"><p class="small muted">Можно оставить пустым, если работаешь по всей России.</p></div>
 <p class="small seller-error-v101" role="alert" hidden></p><button class="btn block" type="submit" data-main-action-v51>Сохранить</button></form>`.toString()
     });
@@ -147,6 +149,7 @@
     if (!actor || button.disabled) return;
     button.disabled = true;
     try {
+      if (!(await sellerStatus164.nameOk(name))) return; // п. 573: новое имя скроет значок проверки — сначала вопрос
       const { error } = await db.from('profiles').update({ display_name: name, city: String(data.get('city') || '').trim(), seller_type: data.get('seller_type') === 'business' ? 'business' : 'individual' }).eq('id', actor);
       if (error) throw error;
       if (user?.id !== actor) return;

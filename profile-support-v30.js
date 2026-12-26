@@ -87,7 +87,7 @@ async function serviceRpcV30(action, data = {}) {
 function serviceSubmitV30(event, action, values, after) {
   return workspaceAction(event, async (actor, form) => {
     const stamp = accountStampV29(),
-      result = await serviceRpcV30(action, values(new FormData(form)));
+      result = await serviceRpcV30(action, gimmiCore.once(form, values(new FormData(form)))); // п. 525: с номером отправки
     if (accountCurrentV29(stamp) && form.isConnected) await after?.(result);
   });
 }

@@ -384,7 +384,9 @@ function viewportComfortV54() {
     if (rootStyle.getPropertyValue('--viewport-height-v54') !== height + 'px') rootStyle.setProperty('--viewport-height-v54', height + 'px');
     if (rootStyle.getPropertyValue('--viewport-top-v54') !== top + 'px') rootStyle.setProperty('--viewport-top-v54', top + 'px');
   }
-  const box = field?.matches?.('input,textarea,select,[contenteditable]') ? field.closest('.mobile-filter-content,#modal:not(.chat-modal)') : null;
+  // Новый аудит, доработка п. 437: поле, на которое нажали мышью (галочка, список), уже под указателем — окно под ним не двигаем:
+  // иначе оно уезжало между нажатием и отпусканием, и галочка у нижней кнопки не ставилась. Текстовое поле :focus-visible всегда.
+  const box = field?.matches?.('input:focus-visible,textarea,select:focus-visible,[contenteditable]') ? field.closest('.mobile-filter-content,#modal:not(.chat-modal)') : null;
   if (box) {
     const r = field.getBoundingClientRect(),
       m = box.getBoundingClientRect(),

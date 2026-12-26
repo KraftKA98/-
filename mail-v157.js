@@ -41,7 +41,8 @@
     let text;
     try { await mailRpcV157('unsubscribe', { token, kind }); text = `Готово: письма ${NAMES[kind] || NAMES.all} больше не придут. Включить снова можно в профиле: Уведомления → Письма на почту.`; }
     catch (e) { text = gimmiCore.humanError(e); }
-    if (typeof modal === 'function') modal({ title: 'Письма на почту', body: String(H`<p>${text}</p><button type="button" class="btn block" data-action="mail-close">Понятно</button>`) });
+    /* новый аудит, п. 533: пока шёл ответ, человек мог что-то открыть — тогда сообщением, а не окном поверх */
+    if (typeof modal === 'function' && !document.getElementById('overlay').classList.contains('show')) modal({ title: 'Письма на почту', body: String(H`<p>${text}</p><button type="button" class="btn block" data-action="mail-close">Понятно</button>`) });
     else say(text);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', unsubscribe, { once: true }); else void unsubscribe();

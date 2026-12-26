@@ -33,30 +33,26 @@ function openSellerCabinetV36(what = 'open', ...args) {
       toast('Проверь соединение и открой раздел ещё раз.');
     });
 }
+/* Новый аудит, п. 421: настройки — один список с состояниями и переключателями (settings-v164.js, по требованию).
+   Пока список загружается, окно уже открыто и держит место заглушкой. Прежние пять обёрток этой функции (защита входа,
+   «Что видно без входа», юрлица, проверка подключения, «О приложении») убраны: их строки стоят в самом списке. */
 function openProfileSettingsV36() {
   if (!requireAuth()) return;
-  const t = profilePartsV36((label, action) => `<button class="btn ghost block" data-on-click="${action}">${label}</button>`);
-  const group = [...t.content.querySelectorAll('.profile-group')].find(
-    g => g.querySelector('summary').dataset.profileGroup === '⚙️ Настройки и безопасность'
+  const stamp = accountStampV29();
+  enterViewV50('settings', () => openProfileSettingsV36());
+  modal({ title: 'Настройки', body: '<section data-workspace-private data-settings-wait-v164><p class="loader"></p><p class="loader"></p><p class="loader"></p></section>' });
+  gimmiCore.lazy('settings-v164.js', () => window.gimmiSettings).then(
+    list => { if (accountCurrentV29(stamp) && viewCurrentV50?.key === 'settings') list.draw(); },
+    e => {
+      gimmiCore.report('settings', 'clarity-v36', e);
+      const host = document.querySelector('#modal [data-settings-wait-v164]');
+      if (host) host.innerHTML = '<p role="alert">Настройки не загрузились. Проверь интернет и открой их ещё раз.</p>';
+    }
   );
-  modal({
-    title: '⚙️ Настройки',
-    body: `<section data-workspace-private>${(() => {
-      const grid = group?.querySelector('.profile-menu-grid');
-      grid?.querySelector('[data-on-click="openPhoneVerification()"]')?.remove();
-      return grid?.outerHTML || '';
-    })()}<button class="btn ghost block" data-on-click="openCommunicationV40()">${uiIcon('phone')}Связь и приватность</button>${(() => {
-      /* CL2-UX-08: «Удалить аккаунт» — отдельным разделом «Аккаунт» в конце настроек. */ const acc = [
-        ...t.content.querySelectorAll('.profile-group')
-      ]
-        .find(g => g.querySelector('summary').dataset.profileGroup === 'Аккаунт')
-        ?.querySelector('.profile-menu-grid');
-      return acc
-        ? `<section class="settings-account-v157" aria-label="Аккаунт"><h3>Аккаунт</h3>${acc.outerHTML}</section>`
-        : '';
-    })()}${t.content.querySelector('.profile-footer')?.outerHTML || ''}${t.content.querySelector('[data-last-login-v164]')?.outerHTML || ''}</section>`
-  });
 }
+/* п. 421: из окна колокольчика — в тот же общий список настроек. */
+gimmiCore.actions.on('settings-open', () => openProfileSettingsV36());
+gimmiCore.hooks.on('notices:settings', ({ row }) => row?.closest('details')?.insertAdjacentHTML('beforeend', '<button type="button" class="g-link" data-action="settings-open">Все настройки</button>'), { module: 'clarity-v36' });
 function simplifyWishFormV36(form) {
   if (form.querySelector('#wishAdvancedV36')) return;
   const basic = ['title', 'city', 'budget'].map(name => form.elements[name]?.closest('label')),

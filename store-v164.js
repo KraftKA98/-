@@ -26,6 +26,7 @@
   async function open(slug) {
     slug = String(slug || '').trim().toLowerCase();
     enterViewV50('store:' + slug, () => open(slug));
+    setTimeout(() => gimmiCore.hooks.run('view:address', { name: 'store', value: slug }), 0); // п. 401: адрес окна — ?store=
     modal({ title: 'Витрина магазина', body: '<section id="storeV164" class="loader">Загрузка…</section>' });
     const host = $('storeV164');
     try {
