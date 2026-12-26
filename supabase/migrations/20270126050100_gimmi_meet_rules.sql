@@ -50,7 +50,7 @@ revoke all on function gimi_meet_private.paid_words(uuid) from public, anon, aut
 drop function if exists gimi_meet_private.say(uuid, text, text, uuid);
 create or replace function gimi_meet_private.say(p_user uuid, p_title text, p_body text, p_meet uuid default null, p_merge text default null, p_kind text default null)
 returns void language plpgsql security definer set search_path = '' as $function$
-declare v_kind text := coalesce(p_kind, 'meet');
+declare v_kind text := coalesce(p_kind, case when p_title = 'Освободилось место' then 'seat' else 'meet' end);
 begin
   if p_user is null then return; end if;
   begin

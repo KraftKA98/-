@@ -8,7 +8,7 @@
   const PAGE = 30, PAGES = 10;
   const st = { stamp: null, actions: null, calls: null, notices: true, more: false, ready: false, open: false, seq: 0, busy: null, chats: {} };
   /* Виды дел с сервера, которые знает сайт; подписи, фото и ответ в строке — в tasks-list-v164.js (новый аудит, п. 469). */
-  const KINDS = ['chat', 'date', 'agree', 'handover', 'work_done', 'receive', 'complete', 'case', 'due', 'terms', 'staff'];
+  const KINDS = ['chat', 'date', 'agree', 'handover', 'work_done', 'receive', 'complete', 'case', 'due', 'terms', 'staff', 'moved', 'seat'];
   let rows = [];
   const gone = new Set(); // дела, на которые только что ответили в строке: «вид:id»
 
