@@ -598,4 +598,5 @@
 @layer screens{
   .wish-ask-v164{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
   .wish-ask-v164>p{flex:1 1 100%;margin:0;font-weight:600}
+  [data-standing]{align-self:flex-start;width:fit-content}
 }
