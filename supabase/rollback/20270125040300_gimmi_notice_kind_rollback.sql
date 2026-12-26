@@ -43,6 +43,7 @@ select pg_temp.patch('gimmi_outbox.notice(jsonb)',
 select pg_temp.patch_re(p.oid::regprocedure, $$(perform gimi_meet_private\.say\([^;]*'), pay\.meet_id\);$$, $$\1);$$, n)
   from (values ('provider_event', 4), ('refund', 1)) x(name, n)
   join pg_proc p on p.proname = x.name and p.pronamespace = 'gimi_meet_private'::regnamespace;
+select pg_temp.patch_re('public.gimmi_meet_outcome(uuid,boolean)', $$(perform gimi_meet_private\.say\([^;]*'), m\.id\);$$, $$\1);$$, 1);
 select pg_temp.patch_re('public.gimi_meet_v101(text,jsonb)', $$(perform gimi_meet_private\.say\([^;]*'), m\.id\);$$, $$\1);$$, 4);
 select pg_temp.patch('gimi_meet_private.tell(uuid,uuid,text,text,text)',
   $$perform gimi_meet_private.say(r.user_id, p_title, p_body, p_meet);$$,
