@@ -93,7 +93,8 @@
     return out;
   }
   const api = (G.gimmiSafetyV151 = { norm, scan, setRules, ready: () => !!rules });
-  if (typeof document === 'undefined') return;
+  // Новый аудит, п. 513: открытая страница guide/check/ берёт отсюда только проверку текста — приложения на ней нет.
+  if (typeof document === 'undefined' || typeof gimmiCore === 'undefined') return;
 
   /* ---------- Общее ---------- */
   const h = v =>
