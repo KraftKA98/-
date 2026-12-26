@@ -102,6 +102,12 @@ function updateViewBackV50() {
 }
 async function arrowBackV50() {
   if (requestEditorState?.busy || crowdDraftV43?.busy) return toast('Дождись сохранения');
+  /* Новый аудит, п. 466: на втором и третьем шаге формы стрелка, системный «Назад» и жест делают то же, что кнопка
+     «Назад» внизу, — шаг назад. Форма закрывается только с первого шага или крестиком. */
+  const form = $('overlay').classList.contains('show') && $('modal').querySelector('form'),
+    step = form?.wizardV59?.step;
+  if (form && wishPreviewV42?.form === form) return backWishPreviewV42();
+  if (step > 1) return showWizardStepV59(form, step - 1, true);
   const stamp = accountStampV29();
   viewRestoreCleanupV50?.();
   if ($('overlay').classList.contains('show') && !viewCurrentV50?.modal) {

@@ -316,22 +316,6 @@ gimmiCore.actions.on('offer-ask-v158', el => {
     gimmiCore.report('offer-ask', 'fixes-v158', e);
   }
 });
-// AUDIT-106: экран «Что ты продаёшь и где» — переходы к желаниям и пропуск.
-gimmiCore.actions.on('seller-start-skip-v158', () => closeModal());
-gimmiCore.actions.on('seller-start-open-v158', el => {
-  try {
-    showRequest(el.dataset.id);
-  } catch (e) {
-    gimmiCore.report('seller-start-open', 'fixes-v158', e);
-  }
-});
-gimmiCore.actions.on('seller-start-offer-v158', el => {
-  try {
-    openOffer(el.dataset.id);
-  } catch (e) {
-    gimmiCore.report('seller-start-offer', 'fixes-v158', e);
-  }
-});
 // 164.3.1 (п. 263): число оповещаемых продавцов — отдельным файлом, после блока «Готово».
 gimmiCore.hooks.on(
   'request:published',

@@ -236,7 +236,7 @@
      Удаляются только «адреса возврата» после входа (куда вернуть человека): следующему, кто войдёт на этом устройстве,
      они не нужны. Черновики, локальное избранное, согласия, очередь загрузки фото и прочие данные пользователя
      НЕ удаляются: они привязаны к его id и чужому аккаунту не показываются, а удаление стёрло бы его работу. */
-  const PERSONAL_KEYS = ['gimi_offer_return_v115', 'gimi_contact_return_v122', 'gimi_ideas_return_v126', 'gimi_meet_return_v106', 'gimi_same_return_v108'];
+  const PERSONAL_KEYS = ['gimi_offer_return_v115', 'gimi_contact_return_v122', 'gimi_ideas_return_v126', 'gimi_meet_return_v106', 'gimi_same_return_v108', 'gimi-seller-pick-v164'];
   function purgeStorage() {
     let removed = 0;
     for (const store of [W.localStorage, W.sessionStorage]) {

@@ -33,6 +33,10 @@ select pg_temp.ok(pg_temp.fails('select public.gimmi_growth(''get'')', '42501'),
 reset role;
 select pg_temp.ok((select n from gimmi_growth.steps where step = 'open' and device = 'phone' and source = 'vk') = 2, 'метка источника в одном виде, повторы складываются');
 select pg_temp.ok((select count(*) from gimmi_growth.steps where source = 'vk') = 3 and (select n from gimmi_growth.steps where source = 'vk' and step = 'look') = 1, 'шаг считается один раз за вызов, незнакомые шаги пропущены');
+-- Новый аудит, п. 509: «поделился желанием» и «пришёл по ссылке из „Поделиться“» — такие же суммы без человека.
+select public.gimmi_step(array['share', 'shared', 'shared'], 'phone', 'vk');
+select public.gimmi_step(array['shared'], 'desktop', 'vk');
+select pg_temp.ok((select n from gimmi_growth.steps where source = 'vk' and step = 'share' and device = 'phone') = 1 and (select sum(n) from gimmi_growth.steps where source = 'vk' and step = 'shared') = 2, 'шаги «поделился» и «пришёл по ссылке» считаются');
 select pg_temp.ok((select n from gimmi_growth.steps where step = 'open' and device = 'desktop' and source = 'example.org') = 1 and (select n from gimmi_growth.steps where step = 'open' and device = 'desktop' and source = 'direct') = 1, 'сайт-источник — только домен; адрес страницы не сохраняется, незнакомое устройство — компьютер');
 do $$ begin for i in 1..130 loop perform public.gimmi_step(array['open'], 'phone', 'spam' || i); end loop; end $$;
 select pg_temp.ok((select count(distinct source) from gimmi_growth.steps) <= 101 and (select n from gimmi_growth.steps where source = 'other' and step = 'open') >= 30, 'не больше 100 источников в день, остальные — в «other»');
@@ -62,6 +66,7 @@ reset role;
 select pg_temp.act('00000000-0000-4000-8000-000000005001');
 set local role authenticated;
 select pg_temp.ok((g #>> '{steps,open,phone}')::int >= 32 and (g #>> '{steps,open,desktop}')::int = 2 and (g #>> '{steps,form,n}')::int = 1 and jsonb_array_length(g -> 'by_week') = 1 and jsonb_array_length(g -> 'by_source') = 12, 'шаги: сумма, устройства, недели и источники') from (select public.gimmi_growth('get', '{"weeks":4}') g) x;
+select pg_temp.ok((g #>> '{steps,share,n}')::int = 1 and (g #>> '{steps,shared,n}')::int = 2 and (g #>> '{steps,shared,desktop}')::int = 1, 'владелец видит, сколько раз поделились и пришли по ссылке: ' || (g -> 'steps')::text) from (select public.gimmi_growth('get') as g) x;
 select pg_temp.ok(g -> 'sellers' = '{"registered":3,"sellers":1,"offered":1,"chosen":1,"completed":1,"median_hours":3.0}'::jsonb, 'воронка продавца: регистрация → предложение → выбран → сделка: ' || (g -> 'sellers')::text) from (select public.gimmi_growth('get', '{"weeks":4}') g) x;
 select public.gimmi_growth_cost(to_char(now() at time zone 'Asia/Yekaterinburg', 'YYYY-MM'), ' VK ', 'Zima', 1000);
 select pg_temp.ok(jsonb_array_length(c) = 2 and c #>> '{0,campaign}' = 'zima' and (c #>> '{0,signups}')::int = 2 and (c #>> '{0,wishers}')::int = 1 and (c #>> '{0,cac}')::numeric = 500 and c -> 1 -> 'cac' = 'null'::jsonb, 'кампания: 1000 ₽ на 2 регистрации — 500 ₽; без расхода стоимость не выдумывается') from (select public.gimmi_growth('get') -> 'channels' c) x;

@@ -82,50 +82,49 @@ function queueRequestPhotos() {
     .catch(() => {});
 }
 function requestPhotoEditorMarkup() {
-  return `<section class="fieldset photo-ask-v81"><span class="fieldlabel">Фото-пример желания</span><p class="photo-ask-lead-v81">Добавь фото или скриншот похожей вещи — продавцу проще понять, что ты ищешь. Без фото на карточке будет рисунок по смыслу.</p><p class="small muted">До 5 фотографий. JPEG, PNG или WebP; большие снимки сожмём сами.</p><label class="btn ghost request-photo-add">＋ Добавить фото или скриншот<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request-photos data-on-change="addRequestPhotos(this)"></label><div id="requestPhotoDraft" class="request-photo-draft"></div><div id="requestEditorError" class="notice" role="alert" hidden></div></section>`;
+  return `<section class="fieldset photo-ask-v81"><span class="fieldlabel">Фото-пример желания</span><p class="photo-ask-lead-v81">Добавь фото или скриншот похожей вещи — продавцу проще понять, что ты ищешь. Без фото на карточке будет рисунок по смыслу.</p><p class="small muted">До 5 фотографий. JPEG, PNG или WebP; большие снимки сожмём сами.</p><label class="btn ghost request-photo-add">＋ Добавить фото или скриншот<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request-photos data-on-change="addRequestPhotos(this)"></label><div id="requestPhotoDraft" class="request-photo-draft"></div><div id="requestPhotoNote" class="notice" role="status" hidden></div><div id="requestEditorError" class="notice" role="alert" hidden></div></section>`;
 }
 function renderRequestPhotoDraft() {
   const host = $('requestPhotoDraft'),
     state = requestEditorState;
   if (!host || !state) return;
-  host.innerHTML =
-    typeof requestPhotoDraftMarkupV54 === 'function'
-      ? requestPhotoDraftMarkupV54(state)
-      : state.keep
-          .map(
-            (path, i) =>
-              `<div class="request-photo-item"><img data-request-photo="${esc(path)}" alt="Прикреплённое фото" hidden><button type="button" class="request-photo-remove" aria-label="Убрать фото ${i + 1}" data-on-click="removeRequestPhoto('keep',${i})">×</button></div>`
-          )
-          .join('') +
-        state.files
-          .map(
-            (item, i) =>
-              `<div class="request-photo-item"><img src="${esc(item.url)}" alt="Новое фото ${i + 1}"><button type="button" class="request-photo-remove" aria-label="Убрать новое фото ${i + 1}" data-on-click="removeRequestPhoto('new',${i})">×</button></div>`
-          )
-          .join('');
+  host.innerHTML = requestPhotoDraftMarkupV54(state);
+  /* Новый аудит, п. 465: у названия раздела счётчик «3 из 5»; длинные подсказки — только до первого снимка;
+     когда все пять мест заняты, кнопки «Добавить» нет. */
+  const count = state.keep.length + state.files.length,
+    box = host.parentElement;
+  box.firstChild.textContent = 'Фото-пример желания' + (count ? ` · ${count} из 5` : '');
+  for (const hint of box.querySelectorAll(':scope > p')) hint.hidden = count > 0;
+  box.querySelector('label').style.display = count > 4 ? 'none' : '';
   gimmiDrafts.save('wish');
   gimmiCore.hooks.run('wish:photos', { host, state });
   queueRequestPhotos();
   if (typeof updateWishGuidanceV32 === 'function') updateWishGuidanceV32();
 }
+/* Новый аудит, п. 465: берём столько снимков, сколько помещается; каждый непринятый файл называем с причиной.
+   Раньше лишний или неподходящий файл отменял весь выбор. */
 function addRequestPhotos(input) {
   const state = requestEditorState;
   if (!state || state.busy) return;
-  const files = Array.from(input.files || []);
-  input.value = '';
-  try {
-    if (files.length + state.keep.length + state.files.length > 5)
-      throw Error('Можно прикрепить не больше 5 фотографий');
-    files.forEach(file => {
+  const out = [];
+  let added = 0;
+  for (const file of Array.from(input.files || [])) {
+    try {
       validateImage(file, 5);
-      if (!file.size) throw Error('Пустой файл нельзя загрузить');
-    });
-    for (const file of files) state.files.push({ file, url: URL.createObjectURL(file) });
-    renderRequestPhotoDraft();
-  } catch (error) {
-    if (typeof fieldErrorV54 === 'function' && input.form) fieldErrorV54(input, error.message);
-    toast(error.message);
+      if (!file.size) throw Error('пустой файл');
+      if (state.keep.length + state.files.length > 4) throw Error('не вошло: больше 5 фото нельзя');
+      state.files.push({ file, url: URL.createObjectURL(file) });
+      added++;
+    } catch (error) {
+      out.push(`«${file.name}» — ${error.message.replace('Файл ' + file.name + ' ', '')}`);
+    }
   }
+  input.value = '';
+  renderRequestPhotoDraft();
+  const note = $('requestPhotoNote');
+  note.hidden = !out.length;
+  note.textContent = `Добавили ${added}. Не добавлены: ${out.join('; ')}`;
+  if (out.length) toast(`Добавили ${added} из ${added + out.length} — причины под снимками`);
 }
 function removeRequestPhoto(kind, index) {
   const state = requestEditorState;
@@ -194,7 +193,7 @@ function openRequestEditor(id = null, prefill = {}) {
     actorV54: user?.id || null
   };
   const form = $('modal').querySelector('form');
-  if (!original) window.suggestWishCategory?.(form);
+  if (!original) window.suggestWishCategory?.(form, prefill);
   if (original && !isKnownCategory(original.category)) {
     const option = new Option(original.category, original.category, true, true);
     form.elements.categoryParent.add(option);

@@ -6,9 +6,11 @@
   if (window.openWishVoiceV151) return;
   const MIC = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.6a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.7a6 6 0 0 0 5-5.9Z"/></svg>';
   let loading = null, parsing = null;
+  const quiet = e => gimmiCore.report('phrase', 'wish-voice-v151', e); // без разбора форма работает как раньше
+  /* Новый аудит, п. 449: вместе с разбором приходит его слой для напечатанной фразы (wish-phrase-v164.js). */
   function parser(){
-    if(typeof window.guessWishCategoryV151==='function')return Promise.resolve();
-    if(!parsing)parsing=one('voice-parse-v151.js').catch(e=>{parsing=null;throw e});
+    if(window.gimmiPhrase)return Promise.resolve();
+    if(!parsing)parsing=one('voice-parse-v151.js').then(()=>one('wish-phrase-v164.js')).catch(e=>{parsing=null;throw e});
     return parsing;
   }
       const one = file => gimmiCore.lazy(file).catch(() => { throw new Error('Не удалось загрузить голосовой ввод. Проверь интернет и попробуй ещё раз.'); });
@@ -46,6 +48,7 @@
       b.type = 'button'; b.className = 'wv-barmic-v151'; b.dataset.wvBar = ''; b.setAttribute('aria-label', 'Сказать желание голосом'); b.title = 'Сказать голосом'; b.innerHTML = MIC;
       b.addEventListener('click', () => { const t = document.getElementById('wishInputV64')?.value.trim(); openVoice({ source: 'home', text: t && t.length >= 8 ? t : '' }); });
       bar.querySelector('button[type="submit"]')?.before(b);
+      bar.addEventListener('focusin', () => parser().catch(quiet), { once: true });
     }
     if (document.querySelector('[data-wv-bar],[data-wv-form]')) preloadSoon();
     const form = document.querySelector('#modal form[data-on-submit*="createRequest"]');
@@ -65,32 +68,6 @@
   window.openWishVoiceV151 = openVoice;
   window.closeWishVoiceV151 = () => window.__wishVoiceCoreV151?.close();
   window.preloadWishVoiceV151 = load;
-  window.suggestWishCategory = form => {
-    const title=form.elements.title, category=form.elements.category;
-    if(!title||!category)return;
-    let timer;
-    const hint=document.createElement('button');
-    hint.type='button';hint.className='mini-link';hint.hidden=true;
-    form.querySelector('.category-picker')?.before(hint);
-    hint.addEventListener('click',()=>{
-      if(category.value||!hint.dataset.category)return;
-      setWishCategory(form,hint.dataset.category);
-      category.dispatchEvent(new Event('change',{bubbles:true}));hint.hidden=true;
-    });
-    const update=()=>{
-      clearTimeout(timer);hint.hidden=true;
-      const text=title.value.trim();
-      if(category.value||text.length<4)return;
-      timer=setTimeout(async()=>{
-        if(!form.isConnected)return;
-        try{await parser()}catch{return}
-        if(category.value||text!==title.value.trim()||!form.isConnected)return;
-        const guess=window.guessWishCategoryV151(text);
-        if(guess){hint.dataset.category=guess;hint.textContent='Выбрать категорию «'+guess+'»';hint.hidden=false}
-      },350);
-    };
-    title.addEventListener('input',update);
-    form.addEventListener('change',e=>{if(e.target.closest('.category-picker'))update()});
-    update();
-  };
+  /* Форма нового желания: раздел по названию и понятое из фразы — в wish-phrase-v164.js. */
+  window.suggestWishCategory = (form, prefill) => parser().then(() => window.gimmiPhrase.form(form, prefill)).catch(quiet);
 })();

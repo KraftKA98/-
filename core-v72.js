@@ -3,21 +3,7 @@
   const esc72 = gimmiCore.esc;
   const money72 = value => gimmiCore.rub(value);
 
-  /* ---------- 1. Разбор желания из одной фразы: бюджет, город, категория ---------- */
-  const CATEGORY_WORDS = [
-    [/айфон|iphone|смартфон|телефон|ноутбук|планшет|наушник|телевизор|приставк|playstation|фотоаппарат/i, 'Электроника'],
-    [/диван|шкаф|кроват|кресл|комод|стол(?!ов)|стул|матрас/i, 'Мебель'],
-    [/холодильник|стиральн|пылесос|чайник|микроволнов|кофемашин|посудомо/i, 'Бытовая техника'],
-    [/велосипед|самокат|лыж|сноуборд|гантел|тренаж[её]р|палатк/i, 'Спорт'],
-    [/ремонт|мастер|уборк|репетитор|переезд|грузчик|няня|сантехник|электрик/i, 'Услуги'],
-    [/автомобил|машин[ауы]\b|\bавто\b|toyota|kia|hyundai|lada|bmw/i, 'Авто'],
-    [/шин[ыа]?\b|диск[иа]?\b|запчаст|аккумулятор|бампер/i, 'Запчасти и аксессуары'],
-    [/коляск|детск|игрушк|автокресл|подгузник/i, 'Детские товары'],
-    [/куртк|пальто|кроссовк|плать|джинс|обув|сумк/i, 'Одежда'],
-    [/квартир|комнат[ау]|дом в|участок|аренд/i, 'Недвижимость'],
-    [/дрел|перфоратор|шуруповерт|шуруповёрт|болгарк|инструмент/i, 'Инструменты'],
-    [/корм|аквариум|щен|кот[её]н|переноск/i, 'Животные']
-  ];
+  /* ---------- 1. Разбор желания из одной фразы: бюджет и город (раздел — в полном разборе) ---------- */
   let cityIndex = null;
   function findCity(candidate) {
     if (typeof russianCities === 'undefined') return '';
@@ -33,39 +19,43 @@
     const hit = cityIndex.find(([low]) => stem(low) === target && Math.abs(low.length - words.length) <= 2);
     return hit ? hit[1] : '';
   }
+  /* Запасной разбор: работает, пока не загрузился полный (wish-phrase-v164.js — тот же, что у голоса); раздел
+     по названию подбирает только полный.
+     Новый аудит, п. 449: единица суммы — слово целиком («тысяч», «рубля»), иначе в названии оставались «яч» и «ля»;
+     граница \b рядом с русскими буквами не действует, поэтому слова отделяются пробелом или началом строки. */
+  const END = '(?![а-яёa-z])', CUR = '(?:₽|руб(?:л[а-яё]*|\\.)?|р\\.?)' + END;
+  const MONEY = new RegExp('(?:(?:^|\\s)(?:от\\s*[\\d\\s.,]+(?:(?:тыс|тыщ|млн|руб)[а-яё.]*\\s*)*)?(?:до|за|бюджет|не дороже)\\s*)?(\\d[\\d\\s.,]*)\\s*(?:' +
+    '((?:млн|миллион[а-я]*|тыс(?:яч[а-я]*|\\.)?|тыщ[а-я]*|т\\.?\\s?р\\.?|(?<=\\d)к)' + END + ')(?:\\s*' + CUR + ')?|' + CUR + ')', 'i');
   function parseWish(text) {
     const source = String(text || ''), out = { title: source.trim() };
-    const money = source.match(/(?:\b(?:до|за|бюджет|не дороже)\s*)?(\d[\d\s.,]*)\s*(млн|тыс\.?|т\.?\s?р\.?|к(?![а-яё])|₽|руб(?:лей|\.)?|р\.?(?![а-яё]))/i) || source.match(/\b(?:до|бюджет|не дороже)\s*(\d[\d\s]{2,})()/i);
+    const money = source.match(MONEY) || source.match(/(?:^|\s)(?:до|бюджет|не дороже)\s*(\d[\d\s]{2,})()/i);
     if (money) {
       let amount = parseFloat(money[1].replace(/\s/g, '').replace(',', '.'));
       const unit = (money[2] || '').toLowerCase();
-      if (/^(тыс|т\.?\s?р|к)/.test(unit)) amount *= 1000;
-      if (/^млн/.test(unit)) amount *= 1000000;
-      if (amount >= 100 && amount <= 1000000000) { out.budget = Math.round(amount); out.title = out.title.replace(money[0], ' '); }
+      if (/^(ты|т\.?\s?р|к)/.test(unit)) amount *= 1000;
+      if (/^(млн|мил)/.test(unit)) amount *= 1000000;
+      if (amount >= 100 && amount <= 1000000000) { out.budget = Math.round(amount); out.title = out.title.replace(money[0].trim(), ' '); }
     }
-    const place = source.match(/(?:^|\s)(?:в|во|из|г\.|город[еау]?)\s+([А-ЯЁ][а-яё]+(?:[-\s][А-ЯЁа-яё][а-яё]+){0,2})/);
+    const place = source.match(/(?:^|\s)(?:в|во|из|г\.|город[еау]?)\s+([а-яё]+(?:[-\s][а-яё]+){0,2})/i);
     if (place) {
       const parts = place[1].split(/\s+/);
       for (let count = parts.length; count > 0 && !out.city; count -= 1) {
         const city = findCity(parts.slice(0, count).join(' '));
-        if (city) { out.city = city; out.title = out.title.replace(new RegExp('\\s*(?:в|во|из|г\\.|город[еау]?)\\s+' + parts.slice(0, count).join('\\s+')), ' '); }
+        if (city) { out.city = city; out.title = out.title.replace(new RegExp('\\s*(?:в|во|из|г\\.|город[еау]?)\\s+' + parts.slice(0, count).join('\\s+'), 'i'), ' '); }
       }
     }
-    const category = CATEGORY_WORDS.find(([pattern]) => pattern.test(source));
-    if (category && typeof isKnownCategory === 'function' && isKnownCategory(category[1])) out.category = category[1];
-    out.title = out.title.replace(/\s+(?:до|за|бюджет|не дороже)\s*$/i, '').replace(/\s{2,}/g, ' ').replace(/^[\s,.;—-]+|[\s,;—-]+$/g, '');
+    out.title = out.title.replace(/^\s*(?:куплю|купить|ищу|нужен|нужна|нужно|нужны|хочу(?:\s+купить)?)\s+/i, '').replace(/\s+(?:до|за|от|бюджет|не дороже)\s*$/i, '')
+      .replace(/[\s,]*,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,.;—-]+|[\s,;—-]+$/g, '');
     if (out.title.length < 4) out.title = source.trim();
     return out;
   }
   window.parseWishV72 = parseWish;
 
-  /* Любое открытие формы только с названием дополняем распознанными полями. */
+  /* Любое открытие формы только с названием дополняем распознанными полями; said — фраза как её написали. */
   const openRequestBase = openRequest;
   openRequest = function (prefill = {}) {
-    if (prefill && prefill.title && !prefill.budget && !prefill.city && !prefill.category && !prefill.id) {
-      const parsed = parseWish(prefill.title);
-      prefill = { ...prefill, ...parsed };
-    }
+    if (prefill && prefill.title && !prefill.budget && !prefill.city && !prefill.category && !prefill.id)
+      prefill = { ...prefill, ...parseWishV72(prefill.title), said: prefill.title };
     return openRequestBase.call(this, prefill);
   };
 
@@ -80,10 +70,11 @@
     bar.after(host);
     let last = '';
     const show = () => {
-      const parsed = parseWish(input.value), chips = [];
+      const parsed = parseWishV72(input.value), chips = [];
       if (parsed.category) chips.push(parsed.category);
       if (parsed.budget) chips.push('до ' + money72(parsed.budget));
       if (parsed.city) chips.push(parsed.city);
+      chips.push(...(parsed.more || []));
       const key = chips.join('|');
       if (key === last) return;
       last = key;
@@ -104,7 +95,7 @@
   };
 
   /* ---------- 3. Экран желания: главное действие сверху, редкие — под «Ещё действия» ---------- */
-  const SECONDARY = /^(?:[^A-Za-zА-Яа-яЁё]*)(Похожие желания|Скрыть: неинтересно|Пожаловаться|Сообщить о проблеме|Уведомить о цене|Статистика желания|Закрыть желание|Обновить)\s*$/;
+  const SECONDARY = /^(?:[^A-Za-zА-Яа-яЁё]*)(Похожие желания|Скрыть: неинтересно|Пожаловаться|Сообщить о проблеме|Уведомить о цене|Статистика желания|Закрыть желание|Удалить желание|Обновить)\s*$/;
   const PRIMARY = /Предложить вариант|Смотреть предложения продавцов/;
   let tidyTimer = 0;
   function currentWishId() { const key = typeof viewCurrentV50 !== 'undefined' && viewCurrentV50?.key; return key && key.startsWith('request:') ? key.slice(8) : ''; }

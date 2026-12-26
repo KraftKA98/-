@@ -3,7 +3,7 @@
 
 /* ===== search-directory ===== */
 .directory-picker{position:relative;width:100%;min-width:0}
-.directory-options{position:relative;z-index:2;margin-top:5px;max-height:230px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--c-olive-86);border-radius:var(--g-radius-md,14px);background:var(--g-surface);box-shadow:0 6px 20px #233b2510}
+.directory-options{position:absolute;left:0;right:0;z-index:5;margin-top:8px;max-height:230px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--c-olive-86);border-radius:var(--g-radius-md,14px);background:var(--g-surface);box-shadow:0 6px 20px #233b2510}
 .directory-option{padding:11px 13px;cursor:pointer;color:var(--g-green);min-height:45px;display:flex;align-items:center;gap:12px}
 .directory-option+.directory-option{border-top:1px solid var(--g-soft)}
 .directory-option strong{display:block;font-size:14px;font-weight:600}
@@ -26,7 +26,7 @@
 .request-photo-draft{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:10px}
 .request-photo-item{position:relative;aspect-ratio:1;border-radius:var(--g-radius-md,14px);background:var(--g-soft);overflow:hidden}
 .request-photo-item img{width:100%;height:100%;object-fit:cover}
-.request-photo-remove{position:absolute;right:4px;top:4px;background:var(--g-surface);border-radius:50%;width:28px;height:28px;font-size:22px;box-shadow:0 1px 5px #0003}
+.request-photo-remove{position:absolute;right:4px;top:4px;background:var(--g-surface);border-radius:50%;width:40px;height:40px;font-size:28px;box-shadow:0 1px 5px #0003}
 .request-cover{margin:12px 0}
 .request-photo-gallery{display:flex;overflow-x:auto;padding:5px 0 10px}.request-photo-gallery a{flex:0 0 140px;height:140px;cursor:zoom-in}.request-photo-gallery img{width:140px;height:140px}
 
@@ -57,7 +57,6 @@
 /* v17: продавец — подбор и аналитика */
 .match-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .match-controls .field{min-width:0}
-.match-score{display:inline-flex;border-radius:var(--g-radius-lg);background:var(--g-bg);color:var(--c-green-47);padding:6px 10px;font-size:var(--fs-13);font-weight:750}
 .match-tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
 .match-kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
 .match-kpis .card{margin:0}

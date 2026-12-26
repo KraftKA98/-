@@ -25,7 +25,10 @@
     try {
       layout();
       const me = typeof user !== 'undefined' && user ? user.id : null;
-      box.classList.toggle('wish-reader-v158', !!request && request.buyer_id !== me);
+      const reader = !!request && request.buyer_id !== me;
+      box.classList.toggle('wish-reader-v158', reader);
+      /* Новый аудит, п. 463: порядок страницы для гостя и продавца — в файле по требованию. */
+      if (reader) gimmiCore.lazy('wish-reader-v164.js', () => window.gimmiWishReader).then((m) => m.paint(request)).catch((e) => gimmiCore.report('wish-reader', 'wish-desktop-v157', e));
       /* ГИММИ 158 (AUDIT-036): у автора с предложениями на телефоне сначала статус, затем предложения и вопросы, всё остальное — ниже. */
       box.classList.toggle('wish-owner-v158', !!request && !!me && request.buyer_id === me && typeof offers !== 'undefined' && offers.some((o) => o.request_id === request.id));
     } catch (e) { gimmiCore.report('wish-2col', 'wish-desktop-v157', e); }

@@ -1,0 +1,85 @@
+<!doctype html><!-- Собрано build-seo.mjs. Не править вручную. --><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1e8"><title>Как подключить магазин | ГИММИ</title><meta name="description" content="Передавай товары и остатки со своего сайта в ГИММИ: ключ, пять шагов, готовые примеры запросов и список ошибок."><link rel="canonical" href="https://kraftka98.github.io/-/guide/shop-api/"><link rel="icon" href="../../icon/favicon.svg" type="image/svg+xml"><link rel="icon" href="../../icon/icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="../../icon/icon-180.png"><meta property="og:type" content="website"><meta property="og:site_name" content="ГИММИ"><meta property="og:locale" content="ru_RU"><meta property="og:url" content="https://kraftka98.github.io/-/guide/shop-api/"><meta property="og:title" content="Как подключить магазин | ГИММИ"><meta property="og:description" content="Передавай товары и остатки со своего сайта в ГИММИ: ключ, пять шагов, готовые примеры запросов и список ошибок."><meta property="og:image" content="https://kraftka98.github.io/-/icon/og-image.png"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="../../seo.css"><link rel="stylesheet" href="../../brand-v164.css"><script src="../../theme-static-v164.js"></script><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Как подключить магазин | ГИММИ","url":"https://kraftka98.github.io/-/guide/shop-api/","description":"Передавай товары и остатки со своего сайта в ГИММИ: ключ, пять шагов, готовые примеры запросов и список ошибок."},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ГИММИ","item":"https://kraftka98.github.io/-/"},{"@type":"ListItem","position":2,"name":"Справочник","item":"https://kraftka98.github.io/-/guide/"},{"@type":"ListItem","position":3,"name":"Как подключить магазин","item":"https://kraftka98.github.io/-/guide/shop-api/"}]},{"@type":"Article","headline":"Как подключить магазин","datePublished":"2026-12-25","author":{"@type":"Organization","name":"ГИММИ"},"url":"https://kraftka98.github.io/-/guide/shop-api/"}]}</script></head><body><header class="top"><a class="logo" href="../../" aria-label="ГИММИ — на главную"><svg role="img" aria-label="ГИММИ" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 379.6 90"><svg x="0" y="0" width="90" height="90" viewBox="15 15 90 90"><path class="b" d="M15 105V18Q15 15 18 15H78V33H33V105Z" fill="#2f4a3a"/><path class="s" d="M105 15V102Q105 105 102 105H42V87H87V15Z" fill="#86a58c"/><circle class="d" cx="60" cy="60" r="10" fill="#c9a25a"/></svg><svg x="117" y="25" width="262.6" height="40" viewBox="-2 44 302 46"><g fill="#1b221d"><path d="M0.00 88.00L0.00 46.00L30.00 46.00L30.00 58.00L12.00 58.00L12.00 88.00Z"/><path d="M45.00 46.00L57.00 46.00L57.00 68.23L77.00 46.00L89.00 46.00L89.00 88.00L77.00 88.00L77.00 65.77L57.00 88.00L45.00 88.00Z"/><path d="M104.00 88.00L104.00 46.00L116.00 46.00L134.00 60.66L152.00 46.00L164.00 46.00L164.00 88.00L152.00 88.00L152.00 63.34L134.00 78.00L116.00 63.34L116.00 88.00Z"/><path d="M179.00 88.00L179.00 46.00L191.00 46.00L209.00 60.66L227.00 46.00L239.00 46.00L239.00 88.00L227.00 88.00L227.00 63.34L209.00 78.00L191.00 63.34L191.00 88.00Z"/><path d="M254.00 46.00L266.00 46.00L266.00 68.23L286.00 46.00L298.00 46.00L298.00 88.00L286.00 88.00L286.00 65.77L266.00 88.00L254.00 88.00Z"/></g></svg></svg></a><a class="open" href="../../">Открыть ГИММИ →</a><button type="button" class="theme-btn" data-theme-toggle aria-label="Тёмный экран" hidden></button></header><main><p class="crumbs"><a href="../">Справочник</a> › Как подключить магазин</p><article class="guide"><h1>Как подключить магазин</h1><p>Твой сайт сам передаёт в ГИММИ товары, цены и остатки. Тогда работают витрина магазина, черновики предложений и прогноз остатков. Понадобится программист или настройщик сайта. Без программиста загрузи товары файлом: «Мой магазин» → «Загрузить товары файлом».</p>
+<h2>Пять шагов</h2><ol><li><b>Подключи магазин.</b> Войди в ГИММИ и открой: профиль → «Кабинет продавца» → «Подключить магазин». Укажи название, город и адрес сайта с https.</li><li><b>Получи ключ.</b> В окне «Мой магазин» нажми «Получить ключ для обмена». Ключ покажем один раз — сохрани его в защищённых настройках своего сервера. Рядом будет публичный ключ сайта: он нужен для адреса и не секретный.</li><li><b>Отправь один товар.</b> Скопируй пример «Передать товары и остатки», подставь оба ключа и выполни на своём сервере. В ответ придёт {&quot;processed&quot;: 1}.</li><li><b>Проверь каталог.</b> Открой «Мой магазин» → «Товары и прогноз остатков». Товар уже там.</li><li><b>Настрой обмен.</b> Передавай товары и остатки хотя бы раз в сутки: товары, которые не обновлялись дольше, не показываем на витрине и не предлагаем покупателям.</li></ol>
+<p><b>Ключ магазина никому не показывай.</b> Не вставляй его в страницы сайта, приложения и переписку: с ним можно изменить твой каталог. Если ключ увидел посторонний — выпусти новый, прежний сразу перестанет работать.</p>
+<h2>Как устроен запрос</h2><p>Адрес один, метод POST. Меняются только действие p_action и данные p_data. Не больше 60 запросов в минуту на магазин.</p>
+<h2>Передать товары и остатки</h2><p>Добавляет товары и обновляет уже переданные: товар узнаём по артикулу sku. За один раз — от 1 до 100 товаров, в магазине — до 2000. Категорию пиши так же, как она называется в каталоге ГИММИ. Чтобы убрать товар, передай его с active: false.</p><pre tabindex="0" aria-label="Пример запроса">curl -X POST 'https://vpgzqrwjttyasympoxjm.supabase.co/rest/v1/rpc/hochu_shop_v26' \
+  -H 'apikey: ПУБЛИЧНЫЙ_КЛЮЧ' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  &quot;p_token&quot;: &quot;КЛЮЧ_МАГАЗИНА&quot;,
+  &quot;p_action&quot;: &quot;catalog_upsert&quot;,
+  &quot;p_data&quot;: {
+    &quot;items&quot;: [
+      {
+        &quot;sku&quot;: &quot;BIKE-26&quot;,
+        &quot;title&quot;: &quot;Велосипед горный, 26 дюймов&quot;,
+        &quot;category&quot;: &quot;Велосипеды&quot;,
+        &quot;brand&quot;: &quot;Stels&quot;,
+        &quot;price&quot;: 32000,
+        &quot;stock&quot;: 4,
+        &quot;url&quot;: &quot;https://shop.example/bike-26&quot;,
+        &quot;active&quot;: true
+      }
+    ]
+  }
+}'</pre><p>Ответ:</p><pre tabindex="0" aria-label="Пример ответа">{
+  &quot;processed&quot;: 1
+}</pre>
+<h2>Передать продажи за день</h2><p>Нужно для прогноза остатков. Передавай завершённые дни за последние 90 дней; день без продаж — с нулём. Повтор за тот же день заменяет число.</p><pre tabindex="0" aria-label="Пример запроса">curl -X POST 'https://vpgzqrwjttyasympoxjm.supabase.co/rest/v1/rpc/hochu_shop_v26' \
+  -H 'apikey: ПУБЛИЧНЫЙ_КЛЮЧ' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  &quot;p_token&quot;: &quot;КЛЮЧ_МАГАЗИНА&quot;,
+  &quot;p_action&quot;: &quot;sales_upsert&quot;,
+  &quot;p_data&quot;: {
+    &quot;items&quot;: [
+      {
+        &quot;sku&quot;: &quot;BIKE-26&quot;,
+        &quot;day&quot;: &quot;ГГГГ-ММ-ДД&quot;,
+        &quot;units&quot;: 2
+      }
+    ]
+  }
+}'</pre><p>Ответ:</p><pre tabindex="0" aria-label="Пример ответа">{
+  &quot;processed&quot;: 1
+}</pre>
+<h2>Получить подходящие желания</h2><p>Только желания, автор которых разрешил показывать их магазинам, из города магазина и из разделов, где у тебя есть товар в наличии, обновлённый за последние сутки. По 50 желаний за раз; следующая страница — offset: 50.</p><pre tabindex="0" aria-label="Пример запроса">curl -X POST 'https://vpgzqrwjttyasympoxjm.supabase.co/rest/v1/rpc/hochu_shop_v26' \
+  -H 'apikey: ПУБЛИЧНЫЙ_КЛЮЧ' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  &quot;p_token&quot;: &quot;КЛЮЧ_МАГАЗИНА&quot;,
+  &quot;p_action&quot;: &quot;wishes&quot;,
+  &quot;p_data&quot;: {
+    &quot;offset&quot;: 0
+  }
+}'</pre><p>Ответ:</p><pre tabindex="0" aria-label="Пример ответа">[
+  {
+    &quot;id&quot;: &quot;ID_ЖЕЛАНИЯ&quot;,
+    &quot;title&quot;: &quot;Горный велосипед&quot;,
+    &quot;description&quot;: &quot;Для подростка&quot;,
+    &quot;category&quot;: &quot;Велосипеды&quot;,
+    &quot;city&quot;: &quot;Пермь&quot;,
+    &quot;budget&quot;: 35000,
+    &quot;created_at&quot;: &quot;ДАТА&quot;
+  }
+]</pre>
+<h2>Подготовить предложение</h2><p>Создаёт черновик: покупатель его ещё не видит. Без price возьмём цену товара. В terms напиши условия: доставку, срок, гарантию. Черновик действует 48 часов. Отправляешь его ты сам: «Мой магазин» → «Черновики предложений».</p><pre tabindex="0" aria-label="Пример запроса">curl -X POST 'https://vpgzqrwjttyasympoxjm.supabase.co/rest/v1/rpc/hochu_shop_v26' \
+  -H 'apikey: ПУБЛИЧНЫЙ_КЛЮЧ' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  &quot;p_token&quot;: &quot;КЛЮЧ_МАГАЗИНА&quot;,
+  &quot;p_action&quot;: &quot;quote&quot;,
+  &quot;p_data&quot;: {
+    &quot;request_id&quot;: &quot;ID_ЖЕЛАНИЯ&quot;,
+    &quot;sku&quot;: &quot;BIKE-26&quot;,
+    &quot;price&quot;: 31500,
+    &quot;terms&quot;: &quot;Соберём и привезём завтра, гарантия 1 год&quot;
+  }
+}'</pre><p>Ответ:</p><pre tabindex="0" aria-label="Пример ответа">{
+  &quot;quote_id&quot;: &quot;ID_ЧЕРНОВИКА&quot;,
+  &quot;offer_id&quot;: null,
+  &quot;status&quot;: &quot;draft&quot;
+}</pre>
+<h2>Чего по ключу сделать нельзя</h2><p>Отправить предложение покупателю, прочитать переписку и заказы. Это делаешь ты сам после входа в ГИММИ.</p>
+<h2>Если пришла ошибка</h2><p>Текст ошибки — в поле message ответа.</p><dl><dt>Неверный ключ магазина</dt><dd>Ключ набран с ошибкой, отозван или заменён новым, либо магазин отключён. Выпусти новый ключ в окне «Мой магазин».</dd><dt>Лимит API — 60 запросов в минуту</dt><dd>Подожди минуту. Передавай товары пакетами до 100 штук, а не по одному.</dd><dt>В пакете 1–100 товаров</dt><dd>Раздели каталог на части по 100 товаров.</dd><dt>Неизвестная категория</dt><dd>Название раздела должно совпадать с каталогом ГИММИ. Весь пакет не сохранился — исправь и отправь снова.</dd><dt>До 2000 товаров на магазин</dt><dd>В магазине уже предел товаров. Отключённые товары тоже считаются.</dd><dt>В пакете 1–100 записей</dt><dd>Раздели продажи на части по 100 записей.</dd><dt>Передай SKU и завершённый день за последние 90 дней</dt><dd>Такого артикула нет среди переданных товаров, или день ещё не закончился, или он старше 90 дней.</dd><dt>Некорректная страница</dt><dd>offset — число от 0 до 100000.</dd><dt>Желание недоступно магазину</dt><dd>Желание закрыли или скрыли от магазинов, либо товара нет в наличии или он не обновлялся больше суток.</dd><dt>Город магазина не совпадает с желанием</dt><dd>Магазин работает в другом городе. Город меняется в настройках магазина; пусто — все города.</dd><dt>Категория товара не соответствует желанию</dt><dd>Предложи товар из того же раздела, что и желание.</dd><dt>До 2000 черновиков магазина</dt><dd>Накопилось слишком много черновиков. Напиши в поддержку.</dd><dt>Для заказов нужен JWT владельца</dt><dd>Заказы по ключу магазина не отдаются. Смотри их в разделе «Мои дела».</dd><dt>Неизвестное действие API</dt><dd>Проверь p_action: он должен быть одним из действий на этой странице.</dd></dl>
+<a href="../seller/">Далее · Как работать продавцу →</a></article></main><footer><p>ГИММИ — маркетплейс желаний: покупатель пишет, что хочет купить, продавцы предлагают варианты и цену.</p><p><a href="../../">Главная</a> · <a href="../../prodavcam/">Продавцам</a> · <a href="../../guide/">Справочник</a> · <a href="../../docs.html">Документы и правила</a></p></footer></body></html>

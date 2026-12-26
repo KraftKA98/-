@@ -714,11 +714,6 @@ article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 
 /* ===== biz-v151 ===== */
 /* ГИММИ 151 (поток biz): интеграции продавца и партнёрские программы. Тёмная тема — общая инверсия (theme-v78). */
-.biz-entry-v151{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin:12px 0;padding:12px 14px;border-radius:var(--g-radius-md,14px);border:1px solid var(--g-line);background:var(--g-bg);color:var(--g-green);text-align:left}
-@media(hover:hover){.biz-entry-v151:hover{border-color:var(--g-sage)}}.biz-entry-v151:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
-.biz-entry-ico-v151{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:var(--g-radius-md,14px);background:var(--g-green);color:var(--g-bg);font-size:18px;font-weight:750}
-.biz-entry-text-v151{display:grid;gap:2px;min-width:0;flex:1}.biz-entry-text-v151 small{color:var(--g-muted);font-size:var(--fs-13);overflow-wrap:anywhere}
-.biz-entry-go-v151{font-size:22px;color:var(--g-sage)}
 
 .biz-v151{min-width:0}.biz-lead-v151{margin:0 0 14px;line-height:1.45}
 .biz-cards-v151{display:grid;gap:12px}
@@ -1241,8 +1236,9 @@ body:has(>.pwa-install) #profileContent>.profile-help-v154{margin-bottom:80px}
 .respond149>.g-icon-btn{flex:none}
 /* Новый аудит, п. 407: лист фильтров каталога — строки «название · значение», всё на одном экране телефона; над лентой — метки включённых условий */
 .frow-v164{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--g-line);font-weight:600}
-/* подсказки города — поверх следующих строк: список не сдвигает лист, и нажатие по строке ниже не промахивается */
-.frow-v164 .directory-options{position:absolute;left:0;right:0;top:100%}
+/* Новый аудит, п. 497: галочка в поле города, марки, модели — введено точное название из справочника. */
+.directory-picker[data-settled]::after{content:"";position:absolute;right:18px;top:16px;width:6px;height:12px;border:solid var(--g-green);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.directory-picker[data-settled]>.field{padding-right:40px}
 details.frow-v164{display:block}
 details.frow-v164>summary{display:flex;align-items:center;gap:10px;min-height:56px;cursor:pointer;list-style:none}
 details.frow-v164>summary::-webkit-details-marker{display:none}
@@ -1264,3 +1260,8 @@ details.frow-v164[open]{padding-bottom:12px}
 /* Новый аудит, п. 523: кнопка «+3 новых» над лентой — новые желания ждут за ней и не сдвигают то, что на экране */
 .feed-new-v164{position:fixed;top:calc(var(--header-h-v77,58px) + 12px);left:50%;translate:-50% 0;z-index:6}
 #catalog .feed-new-v164{top:calc(var(--header-h-v77,58px) + 72px)}
+/* Новый аудит, пп. 459, 472: панель подтверждения совместной покупки (crowd-deal-v164.js) */
+.crowd-head-v164{flex-wrap:wrap}
+.crowd-answer-v164{display:grid;gap:8px}
+.crowd-people-v164{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.crowd-people-v164 li{display:flex;justify-content:space-between;align-items:center;gap:12px}

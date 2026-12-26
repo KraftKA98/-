@@ -108,17 +108,16 @@
   #matches .seller-tabs-v157 button{padding:0 14px;font-size:16px}
   /* Подсказка о подборе — строкой, а не жёлтым блоком */
   #matches #matchingInfo{margin:0 2px 8px;padding:0;border:0;background:none;box-shadow:none;font-size:13px;line-height:1.4;color:var(--muted)}
-  /* Четыре раздела — одной строкой фишек, при нехватке места прокручиваются */
-  #matches .seller-chips-v159{display:flex;gap:6px;margin:0 -16px 8px;padding:0 16px 2px;overflow-x:auto;scrollbar-width:none}
-  #matches .seller-chips-v159::-webkit-scrollbar{display:none}
-  #matches .seller-chips-v159 .g-chip{flex:none;font-size:14px;padding:0 14px}
+  /* Очередь, торги, подборка, скрытые — внутри «Ещё» (новый аудит, п. 498) */
+  #matches .seller-chips-v159{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+  #matches .seller-chips-v159 .g-chip{font-size:14px;padding:0 14px}
   #matches .match-controls{margin:0 0 10px}
   #matches>h2{margin:14px 0 8px;font-size:18px}
   /* Подбор по смыслу — свёрнутой строкой */
-  #matches .seller-ai-v159>summary{display:flex;align-items:baseline;gap:6px;min-height:44px;cursor:pointer;list-style:none}
-  #matches .seller-ai-v159>summary::-webkit-details-marker{display:none}
-  #matches .seller-ai-v159>summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);align-self:center;opacity:.6}
-  #matches .seller-ai-v159[open]>summary::after{transform:rotate(-135deg)}
+  #matches .seller-fold-v164>summary{display:flex;align-items:baseline;gap:6px;min-height:44px;cursor:pointer;list-style:none}
+  #matches .seller-fold-v164>summary::-webkit-details-marker{display:none}
+  #matches .seller-fold-v164>summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);align-self:center;opacity:.6}
+  #matches .seller-fold-v164[open]>summary::after{transform:rotate(-135deg)}
   /* Название в карточке совпадения — кнопка без рамки, открывает желание */
   .match-title-v159{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
   @media(hover:hover){.match-title-v159:hover{color:var(--forest,var(--g-green));text-decoration:underline;text-underline-offset:3px}}

@@ -1,7 +1,7 @@
 let growthShops = [],
   growthNetwork = { search: '' };
-function openShopsHub(...args) {
-  return sellerScreen153('openShopsHub', args);
+function openShopsHub() {
+  return openBusinessHub();
 }
 function editGrowthShop(...args) {
   return sellerScreen153('editGrowthShop', args);

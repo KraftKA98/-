@@ -25,14 +25,17 @@
     return String(rub).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP) + (kop ? ',' + String(kop).padStart(2, '0') : '') + NBSP + '₽';
   }
   /* Разбор суммы. decimals: 0 — только рубли, 2 — допустимы копейки. min/max — в копейках или null. */
-  function parse(raw, { decimals = 0, min = null, max = null, required = false } = {}) {
+  function parse(raw, { decimals = 0, min = null, max = null, required = false, words = false } = {}) {
     let text = String(raw ?? '').replace(/[−‒–—]/g, '-').replace(/^[\s    ]+|[\s    ]+$/g, '');
     if (!text) return required ? { ok: false, empty: true, error: 'Укажи сумму' } : { ok: true, empty: true, value: '', minor: null, text: '' };
     text = text.replace(CURRENCY, '').replace(/^₽/, '').replace(/^[\s    ]+|[\s    ]+$/g, '');
     if (!text) return bad('Укажи сумму цифрами, например 40 000');
     if (text.startsWith('-')) return bad('Сумма не может быть отрицательной');
     if (text.startsWith('+')) return bad('Убери знак «+» перед суммой');
-    if (!new RegExp('^(?:[0-9.,]|' + GROUP + ')+$').test(text)) return bad('Сумму нужно указать цифрами, например 40 000. Слова и сокращения вроде «тыс.» не распознаются');
+    /* Новый аудит, п. 449: в поле бюджета (words) понятны «15к», «15 тыс», «1,5 млн» — итог виден под полем: «Сумма: 15 000 ₽». */
+    const short = words && text.match(/^(.*\d)\s*(?:[кk]|т\.?|ты[сщ][а-я]*\.?|(м)(?:лн|иллион[а-я]*)\.?)$/i);
+    if (short) text = short[1];
+    if (!new RegExp('^(?:[0-9.,]|' + GROUP + ')+$').test(text)) return bad('Сумму нужно указать цифрами, например 40 000');
     const marks = text.match(/[.,]/g) || [];
     if (marks.length > 1) return bad('Лишний разделитель: оставь одну запятую перед копейками, а тысячи отделяй пробелом');
     let whole = text, cents = '';
@@ -55,7 +58,9 @@
     if (!/^\d+$/.test(digits)) return bad('Сумму нужно указать цифрами, например 40 000');
     digits = digits.replace(/^0+(?=\d)/, '');
     if (digits.length > 12) return bad('Слишком большая сумма');
-    const kop = Number((cents + '00').slice(0, 2)), minor = Number(digits) * 100 + kop;
+    let kop = Number((cents + '00').slice(0, 2));
+    const minor = (Number(digits) * 100 + kop) * (short ? short[2] ? 1e6 : 1e3 : 1);
+    if (short) { digits = String(minor / 100); kop = 0; }
     const value = kop ? `${digits}.${String(kop).padStart(2, '0')}` : digits;
     const out = error => ({ ok: false, empty: false, error, value, minor });   // запись понятна, но сумма не подходит полю
     if (!decimals && kop) return out('В этом поле сумма указывается без копеек — целыми рублями');
@@ -86,7 +91,7 @@
   function options(input) {
     const fixed = TEXT_FIELDS[input.name] && !input.hasAttribute('min') ? TEXT_FIELDS[input.name] : null;
     if (fixed) return { decimals: fixed.decimals, min: fixed.min, max: fixed.max, required: input.required };
-    return { decimals: /\./.test(input.getAttribute('step') || '') ? 2 : 0, min: attrMinor(input.getAttribute('min')), max: attrMinor(input.getAttribute('max')), required: input.required };
+    return { decimals: /\./.test(input.getAttribute('step') || '') ? 2 : 0, min: attrMinor(input.getAttribute('min')), max: attrMinor(input.getAttribute('max')), required: input.required, words: input.name === 'budget' };
   }
   let serial = 0;
   function hintOf(input) {
@@ -117,7 +122,7 @@
     input.setAttribute('maxlength', '24');
     Object.defineProperty(input, 'value', {
       configurable: true, enumerable: true,
-      get() { const result = parse(typed(this), { decimals: 2 }); return result.value ?? ''; },
+      get() { const result = parse(typed(this), { decimals: 2, words: this.name === 'budget' }); return result.value ?? ''; },
       set(next) { native.set.call(this, next === null || next === undefined ? '' : String(next)); check(this); }
     });
     check(input);

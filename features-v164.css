@@ -1314,6 +1314,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 .offer-sent-head-v157{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .offer-sent-x-v157{min-width:44px;min-height:44px;border:0;background:transparent;font-size:22px;color:var(--g-muted);cursor:pointer}
 .offer-sent-mini-v157{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;margin:8px 0;border-radius:var(--g-radius-md,14px);background:var(--g-surface);overflow-wrap:anywhere}
+.offer-sent-mini-v157 b{flex:none;white-space:nowrap}
 .offer-sent-acts-v157{display:flex;flex-wrap:wrap;gap:8px}.offer-sent-acts-v157 .btn{flex:1 1 160px}
 /* CL2-UX-11: после выбора продавца остальное свёрнуто */
 #requestOffers.chosen-v157:not(.chosen-open-v157)>:not(.chosen-top-v157):not(.is-chosen-v157){display:none}
@@ -1348,6 +1349,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 /* CL2-UX-07: вкладки «Кабинета продавца» — один ряд, как вкладки каталога. */
 .seller-tabs-v157{display:flex;gap:4px;margin:8px 0 14px;padding:4px;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);overflow-x:auto;scrollbar-width:none}
 .seller-tabs-v157 button{flex:1 0 auto;min-height:44px;padding:0 14px;border:0;border-radius:var(--g-radius-pill,999px);background:transparent;color:var(--c-green-42);font:600 14px/1.15 inherit;white-space:nowrap;cursor:pointer}
+@media (max-width:360px){.seller-tabs-v157 button{padding:0 8px;font-size:14px}}
 .seller-tabs-v157 button[aria-current="page"]{background:var(--g-paper);color:var(--g-green);box-shadow:0 1px 4px rgba(31,51,39,.14)}
 /* CL2-UX-08: «Опубликованные / Черновики» — фильтр под вкладками «Моих дел». */
 #activity .activity-view-v59{margin:10px 0 0}
@@ -1536,18 +1538,6 @@ label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
 .ask-v158 .mini-link{font-weight:600}
 .trust-chip-v151 .trust-facts-v158{flex-basis:100%;font-size:var(--fs-13);font-weight:400;color:var(--c-green-48);text-align:left;white-space:normal}
 .trust-chip-v151:has(.trust-facts-v158){flex-wrap:wrap;border-radius:var(--g-radius-md,14px);padding:6px 12px 6px 8px}
-/* AUDIT-106: первый экран продавца. */
-.seller-start-v158{display:grid;gap:10px}
-.seller-start-cats-v158{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0}
-.seller-start-cats-v158 legend{margin-bottom:6px}
-.seller-start-cats-v158 .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer}
-.seller-start-cats-v158 .chip:has(input:checked){background:var(--g-moss);border-color:var(--c-green-61)}
-.seller-start-cats-v158 .chip:has(input:disabled){opacity:.55}
-.seller-start-all-v158{display:flex;gap:8px;align-items:center;min-height:44px}
-.seller-start-list-v158{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.seller-start-list-v158 li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:var(--g-radius-md,14px);background:var(--g-surface)}
-.seller-start-wish-v158{display:grid;gap:2px;flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;cursor:pointer;overflow-wrap:anywhere}
-.seller-start-list-v158 .btn{flex:none}
 /* ГИММИ 158 (AUDIT-087): «Мои покупки» и «Мои торги» в шапке «Моих дел» — одной строкой под заголовком. */
 #activity>.row.between:has(>.activity-links-v158){flex-wrap:wrap;row-gap:4px}
 .activity-links-v158{gap:8px;flex-wrap:wrap;flex-basis:100%;justify-content:flex-start;margin:0 0 8px}

@@ -21,15 +21,23 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
     const page = await st.open('');
     page.setDefaultTimeout(10000);
     await page.waitForFunction(ids => !!user && ids.every(id => requests.some(r => r.id === id)), [shown, closed]);
-    const share = id => page.evaluate(async i => { window.shared.length = 0; await shareWish(i); return window.shared[0]; }, id);
-    check('желание со своей страницей: wish/<id>/', (await share(shown))?.url === `${ORIGIN}wish/${shown}/`, await share(shown));
+    /* Новый аудит, п. 509: «Поделиться» открывает окно «Отправить желание»; системному окну уходит текст со ссылкой в конце,
+       в адресе — метка share=1 (посчитать, сколько людей пришло по ссылкам). */
+    const share = async id => {
+      await page.evaluate(i => { window.shared.length = 0; return shareWish(i); }, id);
+      await page.click('dialog.wsend-v164 [data-share-go="send"]');
+      await page.waitForFunction(() => window.shared.length === 1 && !document.querySelector('dialog.wsend-v164'));
+      const sent = await page.evaluate(() => window.shared[0]);
+      return { ...sent, url: (String(sent.text || '').match(/https?:\/\/\S+$/) || [''])[0] };
+    };
+    check('желание со своей страницей: wish/<id>/', (await share(shown))?.url === `${ORIGIN}wish/${shown}/?share=1`, await share(shown));
     const link = (await share(closed))?.url;
-    check('желание без страницы: open/?wish=<id>', link === `${ORIGIN}open/?wish=${closed}`, link);
-    check('в тексте ссылки нет названия и цены', !/Кресло|70/.test(JSON.stringify({ ...(await share(closed)), url: '' })));
+    check('желание без страницы: open/?wish=<id>', link === `${ORIGIN}open/?wish=${closed}&share=1`, link);
+    check('в адресе ссылки нет названия и цены', !/Кресло|70|%D0/.test(link.replace(closed, '').replace(ORIGIN, '')), link);
     mode = 'off';
     await page.reload();
     await page.waitForFunction(i => !!user && requests.some(r => r.id === i), shown);
-    check('список страниц недоступен: нейтральная ссылка, «Поделиться» работает', (await share(shown))?.url === `${ORIGIN}open/?wish=${shown}`);
+    check('список страниц недоступен: нейтральная ссылка, «Поделиться» работает', (await share(shown))?.url === `${ORIGIN}open/?wish=${shown}&share=1`);
 
     /* Что видит мессенджер: разметка страницы без выполнения скриптов. */
     const html = await (await st.ctx.request.get(link)).text(), og = k => (html.match(new RegExp(`<meta property="og:${k}" content="([^"]*)"`)) || [])[1];

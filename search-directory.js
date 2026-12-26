@@ -131,6 +131,11 @@ function directoryCategory(input) {
   return input.dataset.category || input.closest('form')?.querySelector('[name="category"]')?.value || '';
 }
 let directorySequence = 0;
+/* Новый аудит, п. 497: список закрывается ПОСЛЕ нажатия, которое увело фокус, — иначе окно укорачивалось между
+   «нажал» и «отпустил», кнопка уезжала из-под пальца и нажатие пропадало. */
+let directoryPressed = false;
+for (const type of ['pointerdown', 'pointerup', 'pointercancel'])
+  document.addEventListener(type, () => (directoryPressed = type === 'pointerdown'), true);
 function attachDirectory(input) {
   if (input.dataset.directoryReady) return;
   input.dataset.directoryReady = 'true';
@@ -185,6 +190,20 @@ function attachDirectory(input) {
     input.removeAttribute('aria-activedescendant');
     active = -1;
   }
+  /* Введено точное название из справочника: список больше не нужен, в поле — галочка. У марок и моделей список остаётся,
+     пока есть варианты, начинающиеся так же («iPhone 15» и «iPhone 15 Pro»). */
+  function settle() {
+    const key = directoryNormalize(input.value),
+      exact = !!key && results.some(r => directoryNormalize(r.value) === key),
+      longer = !city && results.some(r => directoryNormalize(r.value) !== key && directoryNormalize(r.value).startsWith(key));
+    wrapper.toggleAttribute('data-settled', exact);
+    return exact && !longer;
+  }
+  function leave() {
+    const end = () => document.activeElement !== input && close();
+    if (directoryPressed) document.addEventListener('pointerup', () => setTimeout(end), { once: true });
+    else setTimeout(end);
+  }
   function highlight() {
     list.querySelectorAll('[role="option"]').forEach((option, i) => {
       option.setAttribute('aria-selected', String(i === active));
@@ -204,7 +223,7 @@ function attachDirectory(input) {
     close();
   }
   let pendingDraw = 0;
-  function draw(showAll = false) {
+  function draw(showAll = false, open = showAll) {
     const current = ++pendingDraw;
     if (city && !citiesReadyV157()) {
       list.hidden = false;
@@ -215,7 +234,7 @@ function attachDirectory(input) {
       loadCitiesV157()
         .then(ok => {
           if (!ok) throw Error();
-          if (current === pendingDraw && input.isConnected && document.activeElement === input) draw(showAll);
+          if (current === pendingDraw && input.isConnected && document.activeElement === input) draw(showAll, open);
         })
         .catch(() => {
           if (current === pendingDraw && input.isConnected && !list.hidden)
@@ -238,7 +257,7 @@ function attachDirectory(input) {
         wait
           .then(() => {
             if (!modelsReadyV138(modelKind)) throw Error();
-            if (activeDraw()) draw(showAll);
+            if (activeDraw()) draw(showAll, open);
           })
           .catch(() => {
             if (activeDraw())
@@ -256,6 +275,7 @@ function attachDirectory(input) {
         ? searchBrands(query, directoryCategory(input))
         : searchModelField(input, query);
     active = -1;
+    if (settle() && !open) return close();
     const summary = !city
       ? `<div class="directory-summary" role="presentation">${brand ? (directoryNormalize(query) ? 'Найдено брендов' : 'Все бренды') : kind === 'model' ? 'Модели' : kind === 'generation' ? 'Поколения' : 'Варианты памяти'}: ${results.length} · можно прокручивать</div>`
       : '';
@@ -308,7 +328,7 @@ function attachDirectory(input) {
     if (brandInput) syncModelControls(brandInput);
     input.addEventListener('input', () => syncModelDependents(input));
   }
-  input.addEventListener('blur', close);
+  input.addEventListener('blur', leave);
   list.addEventListener('mousedown', e => e.preventDefault());
   list.addEventListener('click', e => {
     const option = e.target.closest('[data-option]');
@@ -324,7 +344,7 @@ function attachDirectory(input) {
     }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      if (list.hidden) draw(!city);
+      if (list.hidden) draw(!city, true);
       if (results.length) {
         active =
           active < 0
