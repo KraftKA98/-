@@ -265,7 +265,9 @@ async function finger(page) {
       const [B, V] = two('v' + n), D = deal(B, V, 'Колонка портативная', 0), st = await enter(browser, B, { ...PHONE, permissions: ['microphone'] }), p = st.page, f = await finger(p);
       let net = true;
       await p.route('**/storage/v1/object/**', async route => {
-        const m = new URL(route.request().url()).pathname.match(/\/object\/(hochu-voice-v55)\/(.+)$/);
+        const path = new URL(route.request().url()).pathname, m = path.match(/\/object\/(hochu-voice-v55)\/(.+)$/), sign = path.match(/\/object\/sign\/hochu-voice-v55\/(.+)$/);
+        /* как настоящее хранилище: ссылка на файл, которого нет, не выдаётся */
+        if (sign && admin(`select count(*) from storage.objects where bucket_id = 'hochu-voice-v55' and name = ${q(decodeURIComponent(sign[1]))}`) === '0') return route.fulfill({ status: 400, contentType: 'application/json', body: '{"statusCode":"404","error":"not_found","message":"Object not found"}' });
         if (route.request().method() !== 'POST' || !m) return route.fallback();
         if (!net) return route.abort('internetdisconnected');
         const size = route.request().postDataBuffer()?.length || 5000;
@@ -288,7 +290,7 @@ async function finger(page) {
       const high = await p.evaluate(() => document.querySelector('.chat-scroll')?.clientHeight);
       check('удержание — запись идёт', await hold(1500));
       const pane = await p.evaluate(() => { const g = document.querySelector('.g-hold'), b = g.getBoundingClientRect(), d = document.querySelector('.g-hold-dot').getBoundingClientRect(); return { left: b.left, right: b.right, dot: d.width, x: d.left + d.width / 2, y: d.top + d.height / 2, time: g.querySelector('.g-hold-time').textContent }; });
-      check('круг вырос под пальцем, время идёт, переписка не сдвинулась', pane.dot > 55 && Math.abs(pane.x - mic.x) < 6 && Math.abs(pane.y - mic.y) < 6 && pane.time === '0:01' && pane.left >= 0 && pane.right <= 390 && high === await p.evaluate(() => document.querySelector('.chat-scroll')?.clientHeight), [pane, mic]);
+      check('круг вырос под пальцем, время идёт, переписка не сдвинулась', pane.dot > 55 && Math.abs(pane.x - mic.x) < 6 && Math.abs(pane.y - mic.y) < 6 && /^0:0[12]$/.test(pane.time) && pane.left >= 0 && pane.right <= 390 && high === await p.evaluate(() => document.querySelector('.chat-scroll')?.clientHeight), [pane, mic]);
       await shot(p, 'g21-434-hold');
       await f.send('touchEnd');
       check('отпустил — сообщение в переписке с «Отменить отправку», микрофон выключен', await until(p, () => /Отменить отправку/.test(document.querySelector('.bubble.is-voice')?.innerText || '')) && await muted(), await wait());

@@ -15,9 +15,9 @@
       '.g-hold{position:fixed;z-index:30;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:52px;padding:4px 12px;border-radius:var(--g-radius-md,14px);background:var(--g-surface);color:var(--g-ink);box-shadow:0 0 0 1px var(--g-line)}' +
       '.g-hold-time{font-weight:600;font-variant-numeric:tabular-nums}.g-hold-time::before{content:"";display:inline-block;width:10px;height:10px;margin-inline-end:8px;border-radius:50%;background:var(--g-danger)}' +
       '.g-hold-hint{flex:1;color:var(--g-muted);font-size:var(--fs-14)}.g-hold-lock{position:absolute;right:46px;bottom:calc(100% + 52px);padding:8px 12px;border-radius:var(--g-radius-md,14px);background:var(--g-surface);box-shadow:0 0 0 1px var(--g-line);font-size:var(--fs-14)}' +
-      '.g-hold-dot{position:absolute;right:50px;top:4px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--g-green);color:var(--g-surface);font-size:var(--fs-22)}' +
+      '.g-hold-dot{position:absolute;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--g-green);color:var(--g-surface);font-size:var(--fs-22)}' +
       '.g-hold.is-locked{padding:10px 12px}.g-hold.is-locked .g-hold-hint{flex:1 0 60%}.g-hold.is-locked .btn{flex:1 1 auto;min-height:44px;padding:0 10px}' +
-      '.g-hold-wait{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.g-hold-wait .mini-link{min-height:44px}.g-hold-line{height:3px;margin-top:4px;border-radius:3px;background:var(--g-green);transform-origin:0 50%}', 'screens');
+      '.g-hold-wait{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.g-hold-wait .mini-link{min-height:44px}.g-hold-line{height:3px;margin-top:4px;border-radius:3px;background:currentColor;opacity:.7;transform-origin:0 50%}', 'screens');
 
   /* ---------- Запись ---------- */
   let now = null; // текущее удержание: { d, held, how, pane }
@@ -61,6 +61,10 @@
     s.left = b.left + 'px';
     s.width = b.width + 'px';
     s.bottom = innerHeight - b.bottom - 4 + 'px';
+    /* круг — ровно под пальцем, где бы ни стояла кнопка */
+    const at = h.button.getBoundingClientRect(), box = h.pane.getBoundingClientRect(), dot = h.pane.querySelector('.g-hold-dot').style;
+    dot.left = at.left + at.width / 2 - box.left - 22 + 'px';
+    dot.top = at.top + at.height / 2 - box.top - 22 + 'px';
   }
   function show(h) {
     const pane = (h.pane = document.createElement('section'));
@@ -111,7 +115,7 @@
     pane.querySelector('.g-hold-lock').remove();
     pane.querySelector('.g-hold-dot').remove();
     pane.querySelector('.g-hold-hint').textContent = 'Запись закреплена — говори';
-    pane.insertAdjacentHTML('beforeend', String(H`<button type="button" class="btn ghost" data-action="voice-hold" data-do="drop">Удалить</button><button type="button" class="btn ghost" data-action="voice-hold" data-do="listen">Прослушать</button><button type="button" class="btn" data-action="voice-hold" data-do="send">Отправить</button>`));
+    pane.insertAdjacentHTML('beforeend', String(H`<button type="button" class="btn ghost" data-action="voice-hold" data-do="drop">Удалить</button><button type="button" class="btn ghost" data-action="voice-hold" data-do="listen">Прослушать</button><button type="button" class="btn primary-v56" data-action="voice-hold" data-do="send">Отправить</button>`));
     pane.querySelector('[data-do=send]').focus({ preventScroll: true });
   }
   gimmiCore.actions.on('voice-hold', el => {
