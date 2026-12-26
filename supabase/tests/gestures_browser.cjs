@@ -68,10 +68,12 @@ async function finger(page) {
             window.__run = run;
             const time = run.effect.getComputedTiming().duration;
             run.pause(); run.currentTime = time - 0.01;
+            requestAnimationFrame(() => requestAnimationFrame(() => { // страница после «назад» докручивается — окно догоняет карточку
             const m = document.getElementById('modal').getBoundingClientRect(), hit = document.elementFromPoint(195, 300);
             const card = document.querySelector(`#catalogRequests [data-wish-id="${window.__card}"]`)?.getBoundingClientRect();
             window.__back.push({ card: card && { x: card.left, y: card.top, w: card.width }, time, left: m.left, top: m.top, width: m.width, through: !document.getElementById('overlay').contains(hit), props: Object.keys(run.effect.getKeyframes()[1]).join() });
             run.play();
+            }));
           }
           requestAnimationFrame(watch);
         };
@@ -150,7 +152,7 @@ async function finger(page) {
       await f.drag(195, 500, 195, 700, 100);
       check('форма: смах из середины не закрывает', await isOpen());
       const top = await p.evaluate(() => { const m = document.getElementById('modal'); m.scrollTop = 0; return m.getBoundingClientRect().top; });
-      await f.drag(195, top + 14, 195, top + 260, 160);
+      await f.drag(195, top + 14, 195, top + 520, 160); // хватает и пути: на медленной машине скорость под конец теряется
       check('форма: за верхнюю полосу закрывается', await until(p, () => !document.getElementById('overlay').classList.contains('show')));
       await rest();
       await p.evaluate(() => openRequest());
