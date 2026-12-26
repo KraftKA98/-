@@ -69,7 +69,7 @@
     if (typeof requireAuth === 'function' && !requireAuth()) return;
     const request = typeof requests !== 'undefined' ? requests.find(item => item.id === id) : null;
     if (!request || request.buyer_id !== user?.id) return say('Закрыть можно только своё желание');
-    const deal = typeof deals !== 'undefined' ? deals.find(item => item.request_id === id) : null;
+    const deal = gimmiCore.dealOf(id);
     const offerCount = typeof offers !== 'undefined' ? offers.filter(item => item.request_id === id).length : 0;
     if (typeof enterViewV50 === 'function')
       enterViewV50('close-reason:' + id, () => openDialog(id, onlyReason, current));
@@ -233,7 +233,7 @@
     const request = typeof requests !== 'undefined' ? requests.find(item => item.id === id) : null;
     if (!host || !request || !user || request.buyer_id !== user.id || !current()) return;
     let value;
-    const hasDeal = typeof deals !== 'undefined' && deals.some(item => item.request_id === id);
+    const hasDeal = !!gimmiCore.dealOf(id);
     try {
       value = await loadOutcomes(id, false, request.status + (hasDeal ? ':deal' : ''));
     } catch {
@@ -250,7 +250,7 @@
     const last = value.items[0],
       open = request.status === 'open',
       active = !open && !last.reopened_at ? last : null;
-    const deal = typeof deals !== 'undefined' ? deals.find(item => item.request_id === id) : null;
+    const deal = gimmiCore.dealOf(id);
     const box = document.createElement('section');
     box.className = 'close-view-v117';
     box.dataset.closeViewV117 = id;

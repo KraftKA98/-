@@ -23,7 +23,7 @@
   const hash = text => { let x = 5381; for (let i = 0; i < text.length; i++) x = (x * 33 + text.charCodeAt(i)) | 0; return String(x >>> 0); };
 
   /* ---------- Части карточки ---------- */
-  const dealOf = r => (typeof deals !== 'undefined' ? deals.find(d => d.request_id === r.id) : null);
+  const dealOf = r => W.gimmiCore.dealOf(r.id);
   function baseStatus(r) {
     const deal = dealOf(r);
     if (r.is_hidden) return 'Скрыта модератором';

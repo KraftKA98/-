@@ -15,6 +15,7 @@
     work_done: '🛠 Указать выполнение работы',
     receive: '✅ Проверить получение товара или результат работы',
     complete: '🏁 Завершить сделку',
+    case: 'Идёт спор: ответить или закрыть',
     due: '⏰ Проверить сделку: согласованный срок наступил'
   };
   let rows = [];
@@ -29,9 +30,9 @@
   /* 164.3.3 (п. 075): «Новое предложение» по желанию, где продавец уже выбран или желание закрыто, — не задача:
      в список не попадает и помечается прочитанным. */
   const staleOffer = n => {
-    if (!n.request_id || !/^Новое предложение/.test(n.title || '')) return false;
+    if (!n.request_id || !/^(Новое предложение|Покупатель снова выбирает)/.test(n.title || '')) return false;
     const r = requests.find(x => x.id === n.request_id);
-    return deals.some(d => d.request_id === n.request_id) || (!!r && r.status !== 'open');
+    return !!gimmiCore.dealOf(n.request_id) || (!!r && r.status !== 'open');
   };
   function readStale(ids) {
     const at = new Date().toISOString();
@@ -57,7 +58,7 @@
     for (const n of notifications) {
       if (!noticeNeedsReplyV36(n)) continue;
       if (staleOffer(n)) { stale.push(n.id); continue; }
-      if (n.title === 'Сделка ждёт следующего шага' && dealt.has('step:' + n.offer_id)) continue;
+      if (['Сделка ждёт следующего шага', 'Получилось?'].includes(n.title) && dealt.has('step:' + n.offer_id)) continue;
       if (n.title === 'Срок сделки · предложена дата' && dealt.has('date:' + n.offer_id)) continue;
       const wish = /^Новое предложение/.test(n.title || '') && n.request_id;
       if (wish && offersOf.has(wish)) { offersOf.get(wish).count++; continue; }
@@ -131,7 +132,7 @@
      вторая строка начинается под первой буквой, а не под значком (стили — .attention-v53 в late-v164.css). */
   const mark = x => {
     const label = uiIconLabel(esc(x.label));
-    return (label.startsWith('<span class="ui-icon') ? '' : uiIcon(x.source === 'call' ? 'phone' : 'bell')) + label;
+    return (label.startsWith('<span class="ui-icon') ? '' : uiIcon(x.source === 'call' ? 'phone' : x.kind === 'case' ? 'alert' : 'bell')) + label;
   };
   function paint() {
     const activity = $('activity');
