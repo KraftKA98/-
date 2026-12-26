@@ -1369,3 +1369,35 @@
 | 615 | сделано | `docs.js`, `docs.css`, `build-docs.mjs`. Тест `docs_read_v164_browser.cjs` (110). |
 
 Не проверялось: настоящие телефоны (жесты, программы чтения с экрана, файл календаря), доставка уведомлений на телефон, звонок «Перезвонить» с настоящим соединением; журнал ответов серверных функций на рабочей базе; WebKit и Firefox локально (только на GitHub).
+
+## J109 — 164.3.102 (встречи и группы, предложение продавца, жесты, доверие (новый аудит, 25 пунктов))
+
+| Пункт | Статус | Что сделано |
+|---|---|---|
+| 416 | сделано | Вкладка в «Желаниях», отдельный экран убран. Тест `groups_v164_browser.cjs`. |
+| 422 | сделано | Карточка шага в группе. Тест `groups_v164_browser.cjs`. |
+| 409 | сделано | Миграция `gimmi_star_preview`. Тест `groups_v164_browser.cjs` (103), права гостя — `anon_rights_v164_test.sql`. |
+| 423 | сделано | Билет в окне встречи. Тест `groups_v164_browser.cjs`. |
+| 479 | сделано | Миграции `gimmi_meet_rules`, `gimmi_meet_tasks`. |
+| 480 | сделано | Те же миграции: очередь резерва со сроком. |
+| 589 | сделано | Миграция `gimmi_meet_rules`. |
+| 613 | сделано | Общие страницы ссылок `open/<вид>/` со своей картинкой. |
+| 455 | сделано | Миграция `gimmi_offer_edit`, `offer-edit-v164.js`. Тесты `offer_edit_test.mjs` (33), `offer_edit_browser.cjs` (15). |
+| 500 | сделано | `seller-offer-v164.js`. Тест `offer_form_browser.cjs` (26). |
+| 501 | сделано | `offer-sent-v157.js` по требованию. Тест `offer_mine_browser.cjs` (34). |
+| 502 | сделано | `offer-rows-v164.js`. Тест `offer_mine_browser.cjs`. |
+| 515 | сделано | Миграция `gimmi_offer_hold`, `offer-pact-v164.js`. Тесты `offer_hold_test.mjs` (40), `offer_pact_browser.cjs` (26). |
+| 516 | сделано | Миграция `gimmi_promise`. Тест `promise_test.mjs` (29). |
+| 431 | сделано | `sheet-v164.js`. Тест `gestures_browser.cjs`. |
+| 433 | сделано | `capsule-v164.js`. Тест `gestures_browser.cjs`. |
+| 434 | сделано | `voice-hold-v164.js`. Тест `gestures_browser.cjs`. |
+| 435 | сделано | `motion-v164.js`, раздел «Движение» в `design.html`, счётчик `rawDurations`. Прежние жесты переведены на общий порог, их обработчики касаний прежние. |
+| 436 | сделано | `tag-v164.js`, миграция `gimmi_deal_sign`. Тест `deal_sign_test.mjs` (19). |
+| 571 | сделано | Миграция `gimmi_call_gate`. Тесты `calls_v164_test.sql`, `calls_v164_browser.cjs` (37). |
+| 513 | сделано | `guide/check/`, миграция `gimmi_safety_more`. Тест `check_message_v164_browser.cjs` (24). |
+| 510 | сделано | `tips-v164.js`, миграция `gimmi_tips`. Тесты `tips_test.sql`, `tips_v164_browser.cjs` (21). |
+| 511 | сделано частично | Честный текст после публикации. Не сделано: магазины с телефонами — открытая карта из среды разработки недоступна, сколько у неё телефонов, не посчитано. |
+| 520 | сделано, выключено | Миграция `gimmi_standing`, переключатель `standing_wishes`. Тесты `standing_test.mjs` (38), `standing_v164_browser.cjs` (16). |
+| 518 | сделано, выключено | Миграция `gimmi_repute`, переключатель `outside_reviews`. Тесты `repute_test.mjs` (32), `repute_v164_browser.cjs` (15). |
+
+Не проверялось: настоящие телефоны: жесты, микрофон, вибрация, стык линий «Бирки» на двух экранах; входящий звонок во время жеста; доставка уведомлений на телефон; WebKit и Firefox локально (только на GitHub).
