@@ -113,7 +113,8 @@ async function wire(st, page) {
 const aim = page => page.evaluate(port => { window.HOCHU_CONFIG.supabaseUrl = 'http://localhost:' + port; }, SPORT); /* только адрес передачи файла; остальное идёт в стенд */
 const ready = page => page.waitForFunction(() => typeof requests !== 'undefined' && typeof db !== 'undefined' && !!db && !!window.gimiUploadV127, null, { timeout: 30000 }).then(() => S.settle(page, 1500));
 const start = async (browser, mode, who, extra = {}) => { const st = await S.openBrowser(browser, { desktop: !!mode.desktop, origin: ORIGIN, startAs: who, context: { ...(mode.context || {}), bypassCSP: true /* политика страницы не знает локальное хранилище стенда */, permissions: ['clipboard-read', 'clipboard-write', 'microphone'], ...extra } }), page = await st.open(); await wire(st, page); await ready(page); await aim(page); st.console = []; page.on('console', m => st.console.push(m.text())); return [st, page]; };
-const reload = async page => { await page.reload({ waitUntil: 'load' }); await ready(page); await aim(page); };
+/* п. 401: после обновления сайт сам возвращает открытую переписку — ждём её и второй раз не открываем */
+const reload = async page => { await page.reload({ waitUntil: 'load' }); await ready(page); await aim(page); page.__back = await page.waitForSelector('.overlay.show form.chat-composer', { timeout: 5000 }).then(() => true, () => false); };
 
 /* ---------- База стенда ---------- */
 const chatOpen = (a, b) => { calm(); return S.rpc(a, 'hochu_direct_chat_open_v237', { p_other: b.id }); };
@@ -126,8 +127,8 @@ const seedWish = (who, title) => { calm(); return S.runAs(who, `insert into publ
 const seedOffer = (who, wish) => { calm(); return S.runAs(who, `insert into public.offers (request_id, seller_id, price, description) values (${q(wish)}, ${q(who.id)}, 65000, 'Новый, гарантия год') returning id`).trim(); };
 
 /* ---------- Страница ---------- */
-const openDirect = async (page, chat) => { await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); }); await page.evaluate(id => openDirectChatV237(id), chat); await page.waitForSelector(F, { timeout: 15000 }); await S.settle(page, 1600, 500); };
-const openOfferChat = async (page, offer) => { await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); }); await page.evaluate(id => openChat(id), offer); await page.waitForSelector(F, { timeout: 15000 }); await S.settle(page, 1800, 500); };
+const openDirect = async (page, chat) => { page.__back = false; await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); }); await page.evaluate(id => openDirectChatV237(id), chat); await page.waitForSelector(F, { timeout: 15000 }); await S.settle(page, 1600, 500); };
+const openOfferChat = async (page, offer) => { if (page.__back) { page.__back = false; await S.settle(page, 1800, 500); return; } await page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); }); await page.evaluate(id => openChat(id), offer); await page.waitForSelector(F, { timeout: 15000 }); await S.settle(page, 1800, 500); };
 const view = page => page.evaluate(() => {
   const f = document.querySelector('.overlay.show form.chat-composer'); if (!f) return null;
   const t = f.querySelector('[data-upload-tray-v127]'), shown = el => !!el && !el.hidden && el.offsetParent !== null, text = el => shown(el) ? el.innerText.replace(/\s+/g, ' ').trim() : '';

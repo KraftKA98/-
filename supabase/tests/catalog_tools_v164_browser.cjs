@@ -284,7 +284,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.click('.wswipe-v164 [data-action="swipe-follow"]');
       await p.waitForFunction(id => !favorites.has(id), b.id, { timeout: 8000 }).catch(() => {});
       check('426 · повторное «Слежу» снимает отслеживание (с «Вернуть»)', await p.evaluate(id => !favorites.has(id) && document.querySelector('.undo-v57 button')?.textContent === 'Вернуть', b.id));
-      await p.reload(); await p.waitForSelector('#homeRequests .card', { timeout: 20000 }); await p.evaluate(() => navigate('catalog')); await p.waitForSelector('#catalogRequests > .g-wish--row', { timeout: 20000 });
+      /* п. 401: после обновления страница остаётся в каталоге — главную не ждём */
+      await p.reload(); await p.waitForFunction(() => typeof navigate === 'function' && [...document.querySelectorAll('#homeRequests .card, #catalogRequests > .g-wish--row')].some(x => x.offsetParent), null, { timeout: 20000 }); await p.evaluate(() => { if (mode !== 'catalog') navigate('catalog'); }); await p.waitForSelector('#catalogRequests > .g-wish--row', { timeout: 20000 });
       const again = await p.evaluate(() => new Promise(done => { const t0 = performance.now(); let seen = false; const tick = () => { if ([...document.querySelectorAll('#catalogRequests > .g-wish--row')].some(x => x.style.translate)) seen = true; if (performance.now() - t0 > 2600) done(seen); else requestAnimationFrame(tick); }; tick(); }));
       check('426 · во второй раз подсказка жеста не повторяется', again === false);
       check('426 · телефон: ошибок страницы нет', !st.pageErrors.length && !st.unhandled.length, st.pageErrors.concat(st.unhandled));
