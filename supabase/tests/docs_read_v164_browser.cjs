@@ -21,8 +21,8 @@ const state = page => page.evaluate(() => {
     head: h ? Math.round(h.getBoundingClientRect().top) : null, headText: h?.textContent.trim(), overflow: document.documentElement.scrollWidth > innerWidth + 1,
     cut: bar ? [...bar.children].filter(e => e.offsetParent).some(e => e.getBoundingClientRect().right > innerWidth + 1) : false };
 });
-const barShown = (page, on = true) => page.waitForFunction(want => { const b = document.getElementById('docBar'); return !!b && (!b.classList.contains('off') && getComputedStyle(b).visibility === 'visible') === want; }, on, { timeout: 8000 }).then(() => true, () => false);
-const settled = page => page.waitForFunction(() => document.fonts.status === 'loaded' && document.readyState === 'complete');
+const barShown = (page, on = true) => page.waitForFunction(want => { const b = document.getElementById('docBar'); return !!b && (!b.classList.contains('off') && getComputedStyle(b).visibility === 'visible' && Math.round(b.getBoundingClientRect().top) === 0) === want; }, on, { timeout: 8000 }).then(() => true, () => false);
+const settled = page => page.evaluate(async () => { await Promise.all(['400 16px Manrope', '600 14px Manrope', '750 16px Manrope'].map(f => document.fonts.load(f, 'Раздел'))); await document.fonts.ready; await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); });
 
 (async () => {
   const server = await S.serve(PORT);
@@ -86,7 +86,7 @@ const settled = page => page.waitForFunction(() => document.fonts.status === 'lo
       check(`${width}: в начале страницы полоса снова убрана`, await barShown(page, false));
 
       /* 5. Поиск «возврат»: все места, переход между ними, текст документа не меняется */
-      for (const file of ['terms.html#content', 'paid.html#s5']) {
+      for (const file of ['terms.html#content', 'paid.html#refund']) {
         await page.goto(ORIGIN + file, { waitUntil: 'load' }); await settled(page); await barShown(page);
         const before = await page.evaluate(() => { const a = document.querySelector('article'), t = a.textContent.toLowerCase().replace(/ё/g, 'е'); return { html: a.innerHTML, text: a.textContent, n: t.split('возврат').length - 1 }; });
         await page.click('#docBar button[aria-label="Поиск по документу"]');
@@ -146,6 +146,9 @@ const settled = page => page.waitForFunction(() => document.fonts.status === 'lo
         check(`${width}: ${doc.slug}.html#${second.id} — «Раздел ${num} из ${second.last}», заголовок не закрыт, строка документов одна`, s.bar && s.small === `Раздел ${num} из ${second.last}` && s.name === second.text.replace(/^\d+\.\s*/, '') && s.head >= s.bottom && s.head < 660 && !s.overflow && !s.cut, { s, second });
       }
       /* Оглавление раздела: полосы нет (разделов нет), строка документов свёрнута */
+      await page.goto(ORIGIN + 'privacy.html', { waitUntil: 'load' }); await settled(page);
+      const long = await page.evaluate(() => { const n = document.querySelector('nav.docs'), more = document.getElementById('docMore').getBoundingClientRect(), a = n.querySelector('a[aria-current]').getBoundingClientRect(); return { h: Math.round(n.getBoundingClientRect().height), right: Math.round(more.right), row: Math.abs(a.top + a.height / 2 - more.top - more.height / 2) < 4, a: Math.round(a.width) }; });
+      check(`${width}: самое длинное название документа — строка всё равно одна, кнопка помещается`, long.h <= 48 && long.row && long.right <= width - 14 && long.a >= 60, long);
       await page.goto(ORIGIN + 'docs.html', { waitUntil: 'load' });
       const hub = await page.evaluate(() => ({ bar: !!document.getElementById('docBar'), links: [...document.querySelectorAll('nav.docs a')].filter(a => a.offsetParent).map(a => a.textContent).join(), more: !!document.getElementById('docMore').offsetParent }));
       check(`${width}: docs.html — строка «Все документы · Другие документы», полосы нет`, !hub.bar && hub.links === 'Все документы' && hub.more, hub);

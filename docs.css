@@ -88,7 +88,9 @@ mark{background:var(--mark);color:inherit;padding:0 3px;border-radius:4px}
 @media screen and (max-width:666px){
   .doc-js nav.docs{align-items:center;margin-bottom:18px}
   .doc-js nav.docs:not(.all) a:not([aria-current]){display:none}
-  .doc-js .doc-more{display:inline-flex;align-items:center;gap:6px;padding:11px 14px;border:1px solid var(--line);border-radius:var(--g-radius-pill,999px);background:transparent;color:var(--link);font:inherit;font-size:14px;font-weight:600;line-height:1.3;cursor:pointer}
+  .doc-js nav.docs:not(.all){flex-wrap:nowrap}
+  .doc-js nav.docs:not(.all) a{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .doc-js .doc-more{flex:none;display:inline-flex;white-space:nowrap;align-items:center;gap:6px;padding:11px 14px;border:1px solid var(--line);border-radius:var(--g-radius-pill,999px);background:transparent;color:var(--link);font:inherit;font-size:14px;font-weight:600;line-height:1.3;cursor:pointer}
   .doc-more::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
   .doc-more[aria-expanded="true"]::after{transform:translateY(2px) rotate(225deg)}
   .doc-js h2{scroll-margin-top:64px}
@@ -120,6 +122,7 @@ mark{background:var(--mark);color:inherit;padding:0 3px;border-radius:4px}
   .doc-sheet a{display:block;padding:11px 10px;border-radius:var(--g-radius-sm,10px);text-decoration:none;font-size:16px;line-height:1.4}
   .doc-sheet a[aria-current]{background:var(--chip);color:var(--chip-ink);font-weight:750}
   @media (prefers-reduced-motion:reduce){.doc-js .doc-bar{transition:none}}
+  @media (max-width:360px){.doc-js nav.docs:not(.all){gap:6px}.doc-js nav.docs:not(.all) a{padding-left:12px;padding-right:12px}.doc-js .doc-more{padding-left:10px;padding-right:10px}}
 }
 
 /* Печать и PDF: только текст документа, всегда светлая схема. */
