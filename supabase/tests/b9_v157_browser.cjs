@@ -88,29 +88,32 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     await p.click('#todayV157 [data-go="concierge"]');
     await p.waitForSelector('[data-c157-wish]', { timeout: 15000 }).catch(() => null);
     const wishBox = p.locator('[data-c157-wish]', { hasText: 'Редкая книга б9-' + n });
-    check('«Без предложений»: желание в очереди с возрастом и бюджетом', await wishBox.count() === 1 && /без ответа/.test(await wishBox.innerText()) && /3\s000\s₽/.test(await wishBox.innerText()));
+    check('«Без предложений»: желание в очереди с возрастом и бюджетом', await wishBox.count() === 1 && /ждёт 2 д/.test(await wishBox.innerText()) && /3\s000\s₽/.test(await wishBox.innerText()));
     check('«Без предложений»: желание с предложением в очередь не попало', await p.locator('[data-c157-wish]', { hasText: 'Смартфон на замену ' + n }).count() === 0);
+    // Новый аудит, п. 408: способ связи и число продавцов — внутри строки, она раскрывается по названию.
+    await wishBox.locator('[data-c156-act="wish-more"]').click();
     await wishBox.locator('[name=sellers]').fill('3');
     await wishBox.locator('[name=channel]').selectOption('phone');
     await wishBox.locator('[data-kind="invited"]').click();
     await p.waitForFunction(() => /позвали вручную: 3/.test([...document.querySelectorAll('[data-c157-wish]')].map(x => x.innerText).join(' ')), null, { timeout: 10000 }).catch(() => null);
     check('«Без предложений»: отметка «позвал 3 продавцов» записана в журнал', one(`select sellers||' '||channel from gimmi_ctl157_private.concierge_log where request_id=${q(rid2)}`) === '3 phone');
     check('журнал консьержа без контактов продавцов', one(`select count(*) from information_schema.columns where table_schema='gimmi_ctl157_private' and table_name='concierge_log' and column_name ~ '(phone|email|contact)'`) === '0');
-    await p.click('[data-c156-tab="sellers"]');
+    await p.selectOption('[data-c156-pick]', 'sellers');
     await p.waitForFunction(() => /Перестали отвечать/.test(document.querySelector('[data-c156="sellers"]')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
     const sel = await p.evaluate(() => document.querySelector('[data-c156="sellers"]')?.innerText || '');
-    check('«Продавцы»: активные, медиана ответа, доля выигрышей', /отвечали за 7 дней/.test(sel) && /медиана первого ответа/.test(sel) && /предложений выбрано/.test(sel), sel.slice(0, 300));
-    await p.click('[data-c156-tab="retention"]');
+    // Новый аудит, п. 412: скорость ответа — время до первого предложения, под каждым числом срок.
+    check('«Продавцы»: активные, время до первого предложения со сроком, доля выигрышей', /Отвечали\s+за 7 дней/i.test(sel) && /Первое предложение\s+за 8 недель/i.test(sel) && /Желаний ждут ответа/i.test(sel) && /Предложений выбрано/i.test(sel), sel.slice(0, 300));
+    await p.selectOption('[data-c156-pick]', 'retention');
     await p.waitForFunction(() => /Удержание по неделе регистрации/.test(document.querySelector('[data-c156="retention"]')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
     const ret = await p.evaluate(() => document.querySelector('[data-c156="retention"]')?.innerText || '');
     check('«Удержание»: таблица недель 1 / 2 / 4 и отдельно продавцы', /Неделя 1/.test(ret) && /Неделя 4/.test(ret) && /Продавцы: 1 \/ 4/.test(ret), ret.slice(0, 300));
     // Новый аудит, п. 553: итог посчитан заранее — экран говорит когда.
     check('«Удержание»: подпись «Посчитано …» и «раз в сутки, ночью»', /Посчитано (сегодня ночью|сегодня в \d{2}:\d{2}|\d)/.test(ret) && /Обновляется раз в сутки, ночью/.test(ret), ret.slice(0, 300));
     // ГИММИ 158 (AUDIT-110): вкладка «Рынок» — North Star по неделям.
-    await p.click('[data-c156-tab="market"]');
+    await p.selectOption('[data-c156-pick]', 'market');
     await p.waitForFunction(() => /North Star/.test(document.querySelector('[data-c156="market"]')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
     const mkt = await p.evaluate(() => document.querySelector('[data-c156="market"]')?.innerText || '');
-    check('«Рынок»: North Star и 8 недель с медианой и выбором продавца', /North Star/.test(mkt) && /Медиана до 1-го/.test(mkt) && /Выбран продавец/.test(mkt) && (mkt.match(/\n\d{1,2} [а-я]{3}/g) || []).length >= 8, mkt.slice(0, 400));
+    check('«Рынок»: North Star и 8 недель с медианой и выбором продавца', /North Star/.test(mkt) && /Первое предложение/i.test(mkt) && /Выбран продавец/i.test(mkt) && (mkt.match(/\n\d{1,2} [а-я]{3}/g) || []).length >= 8, mkt.slice(0, 400));
     const scroll = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('CONTROL без горизонтальной прокрутки страницы', scroll <= 1, scroll);
     await st.ctx.close();

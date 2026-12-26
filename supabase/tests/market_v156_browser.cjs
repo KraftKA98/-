@@ -174,13 +174,14 @@ async function control(browser, size, people, d) {
   const tab = p.locator('#adminContent button', { hasText: 'Метрики и система' }).first();
   check(tag, 'у владельца есть вкладка «Метрики и система»', await tab.count() === 1);
   await tab.click();
-  await p.waitForSelector('#adminControlV156 [data-c156-tab]', { timeout: 15000 });
+  await p.waitForSelector('#adminControlV156 [data-c156-pick]', { timeout: 15000 });
   // 157.9: + «Без предложений», «Продавцы», «Удержание» (CL2-ADM-02, ADM-05).
   check(tag, 'двенадцать разделов (158: «Рынок», AUDIT-110; 164.3.76: «Рост») и «Доход и затраты» только владельцу (164.3.13)', await p.evaluate(() => document.querySelectorAll('#adminControlV156 .c156-tabs [data-c156-tab]').length === (isOwner ? 13 : 12) && !!document.querySelector('#adminControlV156 [data-c156-tab=market]') && !!document.querySelector('#adminControlV156 [data-c156-tab=growth]') && !!document.querySelector('#adminControlV156 [data-c156-tab=money]') === !!isOwner));
   const wait = sel => p.waitForSelector(sel, { timeout: 12000 }).then(() => true).catch(() => false);
-  const go = async k => { await p.click(`#adminControlV156 [data-c156-tab="${k}"]`); await p.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {}); await S.settle(p, 1500, 100); };
+  // Новый аудит, п. 418: раздел выбирается в заголовке (на телефоне вкладок нет).
+  const go = async k => { await p.selectOption('#adminControlV156 [data-c156-pick]', k); await p.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {}); await S.settle(p, 1500, 100); };
   await go('funnel');
-  check(tag, 'воронка: этапы и когорты', (await text(p, '#adminControlV156')).includes('Воронка за период') && (await text(p, '#adminControlV156')).includes('Недельные когорты'));
+  check(tag, 'воронка: этапы и когорты', (await text(p, '#adminControlV156')).includes('От желания до отзыва') && (await text(p, '#adminControlV156')).includes('По неделям публикации желания'));
   check(tag, 'воронка без горизонтальной прокрутки', await noScroll(p));
   await shot(p, `${size.key}-control-funnel`);
   await go('sources');
@@ -255,7 +256,7 @@ async function control(browser, size, people, d) {
   /* ---------- модератор ---------- */
   const a = await open(browser, people.moder, size), pa = a.page;
   await pa.evaluate(() => { sessionStorage.setItem('gimmi_control_v156', 'flags'); adminSection = 'control156'; navigate('admin'); });
-  const ok = await pa.waitForSelector('#adminControlV156 [data-c156-tab]', { timeout: 15000 }).then(() => true).catch(() => false);
+  const ok = await pa.waitForSelector('#adminControlV156 [data-c156-pick]', { timeout: 15000 }).then(() => true).catch(() => false);
   await pa.waitForFunction(() => !document.querySelector('#adminControlV156 [data-c156-body] .loader'), null, { timeout: 12000 }).catch(() => {});
   check(tag, 'модератор видит «Метрики и система»', ok);
   check(tag, 'модератор не может менять переключатели', await pa.locator('#adminControlV156 [data-c156-act="flag"]').count() === 0 && (await text(pa, '#adminControlV156')).includes('только владелец'));

@@ -39,7 +39,7 @@
       : m < 60
         ? Math.round(m) + ' мин'
         : m < 2880
-          ? (m / 60).toFixed(m < 600 ? 1 : 0) + ' ч'
+          ? (m / 60).toLocaleString('ru-RU', { maximumFractionDigits: m < 600 ? 1 : 0 }) + ' ч'
           : Math.round(m / 1440) + ' дн';
   const stamp = () => (typeof accountStampV29 === 'function' ? accountStampV29() : null);
   const alive = (s, el) => (typeof accountCurrentV29 !== 'function' || accountCurrentV29(s)) && (!el || el.isConnected);
@@ -1035,13 +1035,13 @@
   const budget = w => (w.budget != null ? 'до ' + num(w.budget) + ' ₽' : 'бюджет не указан');
   const wishOf = id => calls.items.find(w => w.id === id);
   const wishMeta = w =>
-    `${age(w.created_at)} · ${E(w.city || 'город не указан')} · ${budget(w)}${Number(w.invited) ? ' · позвали ' + num(w.invited) : ''}`;
+    `${inNiche(w, calls.niche) ? 'пилотная ниша · ' : ''}ждёт ${age(w.created_at)} · ${E(w.city || 'город не указан')} · ${budget(w)}${Number(w.invited) ? ' · позвали ' + num(w.invited) : ''}`;
   const wishRow = w =>
     `<article class="c164-wish${Number(w.invited) ? ' is-called' : ''}" data-c157-wish="${E(w.id)}">
       <button type="button" class="c164-wish-main" data-c156-act="wish-more" data-id="${E(w.id)}" aria-expanded="false"><b>${E(w.title)}</b><span>${wishMeta(w)}</span></button>
       <button type="button" class="btn" data-c156-act="call" data-id="${E(w.id)}">Позвать</button><div class="c164-wish-more" hidden></div></article>`;
   const wishMore = w =>
-    `<p class="small">${E(w.category || 'Без категории')}${inNiche(w, calls.niche) ? ' · <span class="c156-chip">пилотная ниша</span>' : ''}<br>
+    `<p class="small">${E(w.category || 'Без категории')}<br>
       Просмотров: <b>${num(w.views)}</b> · подписано на категорию: <b>${num(w.subscribed)}</b>${w.called == null ? '' : ` · сайт позвал сам: <b>${num(w.called)}</b>`} · позвали вручную: <b>${num(w.invited)}</b>${w.last_at ? ' · последняя отметка ' + when(w.last_at) : ''}</p>
       <div class="c156-row"><label class="small">Как звал <select class="field" name="channel" style="width:auto">${CHANNELS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
       <label class="small">Продавцов <input class="field" name="sellers" type="number" min="0" max="100" value="1" inputmode="numeric" style="width:5em"></label>

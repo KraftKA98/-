@@ -113,11 +113,14 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('прежнее окно статистики доступно в «Подробной аналитике»', await p.locator('.owner-details-v157 [data-go="classic"]').count() === 1);
     await p.evaluate(() => showControlV156('concierge'));
     await p.waitForSelector('[data-c156-form="niche"]', { timeout: 15000 }).catch(() => null);
+    // Новый аудит, п. 408: настройка ниши и пояснения свёрнуты под списком, приглашение и подсказки — внутри строки желания.
+    await p.click('details:has([data-c156-form="niche"]) > summary');
     await p.selectOption('[data-c156-form="niche"] [name=niche]', 'Компьютеры');
     await p.click('[data-c156-form="niche"] [type=submit]');
     await p.waitForFunction(t => [...document.querySelectorAll('[data-c157-wish]')].some(x => x.innerText.includes(t) && /пилотная ниша/.test(x.innerText)), 'Монитор б10-' + n, { timeout: 15000 }).catch(() => null);
     const box = p.locator('[data-c157-wish]', { hasText: 'Монитор б10-' + n });
     check('пилотная ниша сохранена и желание помечено', one(`select value from gimmi_own157_private.settings where key='pilot_niche'`) === 'Компьютеры' && /пилотная ниша/.test(await box.innerText()));
+    await box.locator('[data-c156-act="wish-more"]').click();
     const invite = await box.locator('[data-c156-act="copy"]').first().getAttribute('data-text');
     check('приглашение продавцу: название, бюджет и ссылка на желание', invite.includes('Монитор б10-' + n) && /25\s000 ₽/.test(invite) && invite.includes('?wish=' + rid3), invite);
     check('подсказки покупателю: 4 готовых текста', await box.locator('.c157-tips [data-c156-act="copy"]').count() === 4);

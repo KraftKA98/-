@@ -130,6 +130,7 @@
     "stars_incremental_test.sql",
     "digest_all_test.sql",
     "control_retention_test.sql",
+    "first_offer_test.sql",
     "snapshot_mine_test.sql",
     "author_pause_test.sql",
     "account_state_v164_test.sql"
@@ -174,6 +175,8 @@
     "deal_locks_test.mjs",
     "deal_leave_test.mjs",
     "moderation_rules_test.mjs",
+    "control_calls_test.mjs",
+    "report_review_test.mjs",
     "once_v164_test.mjs"
   ],
   "ci_browser": [
@@ -191,6 +194,8 @@
     "docs_v164_browser.cjs",
     "tariffs_v164_browser.cjs",
     "moderation_v164_browser.cjs",
+    "report_review_v164_browser.cjs",
+    "control_screen_v164_browser.cjs",
     "verify_names_browser.cjs",
     "wishattrs_v164_browser.cjs",
     "brand_v164_browser.cjs",
