@@ -134,7 +134,7 @@ function noticeClustersV62(rows) {
   );
 }
 function noticeEntryV62(n) {
-  return `<article class="card notif ${n.read_at ? 'read' : ''}"><b>${esc(n.title)}</b><p class="small muted">${esc(n.body)} · ${esc(new Date(n.created_at).toLocaleString('ru-RU'))}</p>${notificationActionMarkup(n)}</article>`;
+  return `<article class="card notif ${n.read_at ? 'read' : ''}"><b>${esc(n.title)}</b><p class="small muted">${esc(n.body)} · ${gimmiCore.when(n.created_at)}</p>${notificationActionMarkup(n)}</article>`;
 }
 /* 164.3.83 (аудит, п. 073): окно уведомлений — одна лента событий по времени; дела, которые ждут ответа, — в «Моих делах»
    (tasks-v164.js), сверху строка с их числом. */
@@ -145,7 +145,7 @@ function renderNotificationsV36() {
     noticeGroupsV36(notifications)
       .map(
         g =>
-          `<details class="notice-group-v36" ${g.needs || g.rows.length === 1 ? 'open' : ''}><summary><span class="notice-title-v164">${esc(requests.find(r => r.id === g.rid)?.title || g.rows[0].title)}</span> <span class="chip">${gimmiCore.plural(g.rows.filter(n => !n.read_at).length, 'новое', 'новых', 'новых')} · ${gimmiCore.plural(g.rows.length, 'событие', 'события', 'событий')}</span></summary>${noticeClustersV62(
+          `<details class="notice-group-v36" ${g.needs || g.rows.length === 1 ? 'open' : ''}><summary><span class="notice-title-v164">${esc(requests.find(r => r.id === g.rid)?.title || g.rows[0].subject || g.rows[0].title)}</span> <span class="chip">${gimmiCore.plural(g.rows.filter(n => !n.read_at).length, 'новое', 'новых', 'новых')} · ${gimmiCore.plural(g.rows.length, 'событие', 'события', 'событий')}</span></summary>${noticeClustersV62(
             g.rows
           )
             .map(

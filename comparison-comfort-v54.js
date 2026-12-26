@@ -25,7 +25,7 @@ function comparisonRowsV54(r, selected) {
     ['Рейтинг', offerRatingText],
     ['Доступность', o => offerUnavailableV55(o) || 'Можно рассмотреть'],
     ['Отличия', o => o.alternative_diff || 'Не указаны'],
-    ['Действует до', o => (o.valid_until ? new Date(o.valid_until).toLocaleString('ru-RU') : 'Без указанного срока')]
+    ['Действует до', o => (o.valid_until ? gimmiCore.until(o.valid_until) : 'Без указанного срока')]
   ];
   return definitions.map(([label, render, primary]) => ({
     label,
@@ -123,7 +123,7 @@ async function openOfferHistoryV54(id, offset = 0) {
   try {
     const data = await comfortRpcV54('history', { offer_id: id, offset });
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
-    host.innerHTML = `<p class="small muted">Изменения цены и описания записываются с v54. Предыдущие версии предложения не восстанавливаются. История не подтверждает оплату или передачу.</p>${data.rows.map(x => `<article class="card"><span class="small muted">${esc(new Date(x.created_at).toLocaleString('ru-RU'))}</span>${Number(x.old_price) !== Number(x.new_price) ? `<p><b>Цена: ${money(x.old_price)} → ${money(x.new_price)}</b></p>` : ''}${x.old_description !== x.new_description ? `<details><summary>Изменились описание или условия</summary><b>Было</b><p class="qa-text">${esc(x.old_description || 'Не указано')}</p><b>Стало</b><p class="qa-text">${esc(x.new_description || 'Не указано')}</p></details>` : ''}</article>`).join('') || '<p class="small muted">Записанных изменений цены и описания на этой странице нет.</p>'}<div class="row">${offset ? `<button class="btn ghost" data-on-click="openOfferHistoryV54('${id}',${Math.max(0, offset - 20)})">Назад</button>` : ''}${data.more ? `<button class="btn ghost" data-on-click="openOfferHistoryV54('${id}',${offset + 20})">Далее</button>` : ''}</div>${data.deal_id ? '<section id="conditionDatesV54">Загружаем согласование условий и дат…</section>' : ''}`;
+    host.innerHTML = `<p class="small muted">Изменения цены и описания записываются с v54. Предыдущие версии предложения не восстанавливаются. История не подтверждает оплату или передачу.</p>${data.rows.map(x => `<article class="card"><span class="small muted">${gimmiCore.when(x.created_at)}</span>${Number(x.old_price) !== Number(x.new_price) ? `<p><b>Цена: ${money(x.old_price)} → ${money(x.new_price)}</b></p>` : ''}${x.old_description !== x.new_description ? `<details><summary>Изменились описание или условия</summary><b>Было</b><p class="qa-text">${esc(x.old_description || 'Не указано')}</p><b>Стало</b><p class="qa-text">${esc(x.new_description || 'Не указано')}</p></details>` : ''}</article>`).join('') || '<p class="small muted">Записанных изменений цены и описания на этой странице нет.</p>'}<div class="row">${offset ? `<button class="btn ghost" data-on-click="openOfferHistoryV54('${id}',${Math.max(0, offset - 20)})">Назад</button>` : ''}${data.more ? `<button class="btn ghost" data-on-click="openOfferHistoryV54('${id}',${offset + 20})">Далее</button>` : ''}</div>${data.deal_id ? '<section id="conditionDatesV54">Загружаем согласование условий и дат…</section>' : ''}`;
     if (data.deal_id) void loadConditionDatesV54(data.deal_id, host, stamp);
   } catch (e) {
     if (host.isConnected && accountCurrentV29(stamp))
@@ -151,7 +151,7 @@ async function loadConditionDatesV54(dealId, host, stamp) {
             decline: 'Дата отклонена',
             delay: 'Сообщение о задержке'
           }[x.kind] || 'Изменение срока',
-        text: x.at ? new Date(x.at).toLocaleString('ru-RU') : x.note || ''
+        text: x.at ? gimmiCore.until(x.at) : x.note || ''
       })),
       ...flow
         .filter(x => ['agreement', 'agreed'].includes(x.stage))
@@ -164,7 +164,7 @@ async function loadConditionDatesV54(dealId, host, stamp) {
       .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
       .map(
         x =>
-          `<p><b>${esc(x.label)}</b> · ${esc(x.text)}<br><span class="small muted">${esc(new Date(x.date).toLocaleString('ru-RU'))}</span></p>`
+          `<p><b>${esc(x.label)}</b> · ${esc(x.text)}<br><span class="small muted">${gimmiCore.when(x.date)}</span></p>`
       )
       .join('') +
     (results.some(x => x.status === 'rejected')

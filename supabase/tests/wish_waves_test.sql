@@ -184,7 +184,7 @@ begin
 
   -- Сила совпадения: подписка на город желания — 90, на все города — 75 (свежее желание даёт +5).
   select body into t from public.notifications where request_id = w and recipient_id = md5('wp-p600')::uuid;
-  if t not like 'Совпадение 90/100 · «Наушники wp-1» · Екатеринбург · бюджет 5000 ₽' then raise exception 'FAIL текст PRO-оповещения: %', t; end if;
+  if t not like 'Совпадение 90/100 · «Наушники wp-1» · Екатеринбург · бюджет 5 000 ₽' then raise exception 'FAIL текст PRO-оповещения: %', t; end if;
   select body into t from public.notifications where request_id = w and recipient_id = md5('wp-p1')::uuid;
   if t not like 'Совпадение 75/100 %' then raise exception 'FAIL сила совпадения без города: %', t; end if;
   raise notice 'ok  п. 552: в оповещении — сила совпадения';

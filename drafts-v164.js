@@ -821,7 +821,7 @@
     const inAccount = !d.fields,
       label = inAccount ? 'Покупка · в аккаунте' : d.kind === 'crowd' ? 'Совместная покупка' : 'Покупка',
       data = `data-kind="${safe(d.kind || '')}" data-id="${safe(d.id || '')}"`,
-      stamp = new Date(d.updated_at || d.updated).toLocaleString('ru-RU');
+      stamp = gimmiCore.ago(d.updated_at || d.updated, { clock: true });
     return `<article class="card draft-card-v59"><span class="chip">Черновик · ${label}</span><h3>${safe((d.fields || d.data)?.title || 'Без названия')}</h3><p class="small muted">${safe(stamp)}</p><div class="row"><button type="button" class="btn" data-main-action-v51 data-action="draft-continue" ${data}>Продолжить</button><button type="button" class="btn ghost" data-action="draft-delete" ${data}>${inAccount ? 'Удалить из аккаунта' : 'Удалить с устройства'}</button></div></article>`;
   }
   function renderDrafts() {

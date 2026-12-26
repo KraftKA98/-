@@ -727,8 +727,8 @@ async function openProSmartAlertsV192(){
   if(!same())return;if(se)throw se;if(ne)throw ne;
   const active=!!status?.active_pro;
   const cnt=Number(status?.enabled_subscriptions)||0;
-  const last=status?.last_pro_alert_at?new Date(status.last_pro_alert_at).toLocaleString('ru-RU'):'ещё не было';
-  const items=(recent||[]).map(n=>`<div class="card"><b>${esc(n.title||'PRO')}</b><p class="small muted">${esc(n.body||'')}</p><p class="small muted">${new Date(n.created_at).toLocaleString('ru-RU')}</p>${n.request_id?`<button class="btn ghost" data-on-click="goToMatchedRequest('${n.request_id}','${n.id}')">Открыть желание</button>`:''}</div>`).join('')||'<div class="empty">PRO-оповещений пока нет. Они появятся при новых совпадениях.</div>';
+  const last=status?.last_pro_alert_at?gimmiCore.ago(status.last_pro_alert_at,{clock:true}):'ещё не было';
+  const items=(recent||[]).map(n=>`<div class="card"><b>${esc(n.title||'PRO')}</b><p class="small muted">${esc(n.body||'')}</p><p class="small muted">${gimmiCore.when(n.created_at)}</p>${n.request_id?`<button class="btn ghost" data-on-click="goToMatchedRequest('${n.request_id}','${n.id}')">Открыть желание</button>`:''}</div>`).join('')||'<div class="empty">PRO-оповещений пока нет. Они появятся при новых совпадениях.</div>';
   modal({title:'🔔 PRO · Умные оповещения',body:`
    <div class="notice">${active?'✅ У тебя активен PRO. Умные оповещения доступны.':'🔒 Для умных оповещений нужен действующий PRO. Бесплатные уведомления продолжают работать.'}</div>
    <div class="card"><b>Активных подписок: ${cnt}</b><p class="small muted">PRO-совпадений обработано: ${Number(status?.pro_alerts_sent)||0}<br>Последняя обработка: ${esc(last)}</p><p class="small muted">Новые желания проверяем каждые 15 минут. Сообщим в колокольчике и на телефоне. <gimmi-push-hint></gimmi-push-hint></p></div>
@@ -747,7 +747,7 @@ async function openLegacyProHistoryV193(){
  const same=gimmiCore.same();/* п. 533 */
  try{
   const {data:d,error}=await db.rpc('hochu_my_pro_history_v193');if(!same())return;if(error)throw error;
-  const format=x=>x?new Date(x).toLocaleString('ru-RU'):'—';
+  const format=x=>x?gimmiCore.until(x):'—';
   const grants=Array.isArray(d?.grants)?d.grants:[];
   const reminders=Array.isArray(d?.reminders)?d.reminders:[];
   const countDays=Math.max(0,Number(d?.days_remaining)||0);
