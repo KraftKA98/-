@@ -70,7 +70,7 @@
       ${s.active && s.agreed_at ? H`<details><summary>Сообщить о задержке</summary><form data-action-submit="date-late"><label class="fieldset"><span class="fieldlabel">Что изменилось</span>
         <textarea class="field" name="note" minlength="4" maxlength="500" required></textarea></label><p class="qa-error" role="alert"></p><button class="btn ghost block" type="submit">Отправить сообщение о задержке</button></form></details>` : ''}
       <details><summary>История согласования</summary>${s.events.length ? s.events.map(e => { const n = split(e.note); return H`<article class="small schedule-event-v32"><b>${NAMES[e.kind] || e.kind}</b> · ${e.own ? 'Ты' : 'Вторая сторона'}
-        <p>${scheduleDateV32(e.at)}</p>${n.place ? H`<p>Место: ${n.place}</p>` : ''}${n.text ? H`<p class="qa-text">${n.text}</p>` : ''}<span class="muted">${new Date(e.created_at).toLocaleString('ru-RU')}</span></article>`; })
+        <p>${scheduleDateV32(e.at)}</p>${n.place ? H`<p>Место: ${n.place}</p>` : ''}${n.text ? H`<p class="qa-text">${n.text}</p>` : ''}<span class="muted">${gimmiCore.when(e.created_at)}</span></article>`; })
         : H`<p class="small muted">Изменений даты пока нет.</p>`}</details>
       <button type="button" class="btn ghost block" data-action="deal-open" data-deal="${id}">К сделке</button></div>`);
   }

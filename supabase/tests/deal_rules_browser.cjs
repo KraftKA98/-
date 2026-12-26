@@ -116,8 +116,8 @@ async function looks(browser, who, name, show) {
       admin(`update gimi_journey_private.launch set started_at = now() - interval '90 days'; select gimi_journey_private.remind()`);
       if (SHOTS) await looks(browser, A, '451-ask', async p => await openDeal(p, x.d) && see(p, /Получилось\?.*Ещё жду/, '.overlay.show .deal-next-v36'));
       await page.evaluate(async () => { closeModal(); await refreshAll(); openNotifications(); });
-      check('уведомление «Получилось?» ведёт в сделку', await until(page, () => [...document.querySelectorAll('.overlay.show button')].some(b => /Открыть этапы сделки/.test(b.innerText))) && await see(page, /Получилось\?/, '.overlay.show'), await text(page, '.overlay.show'));
-      await page.evaluate(() => [...document.querySelectorAll('.overlay.show button')].find(b => /Открыть этапы сделки/.test(b.innerText)).click());
+      check('уведомление «Получилось?» ведёт в сделку', await until(page, () => [...document.querySelectorAll('.overlay.show button')].some(b => /Открыть сделку/.test(b.innerText))) && await see(page, /Получилось\?/, '.overlay.show'), await text(page, '.overlay.show'));
+      await page.evaluate(() => [...document.querySelectorAll('.overlay.show button')].find(b => /Открыть сделку/.test(b.innerText)).click());
       check('в сделке три ответа', await see(page, /Получилось\?.*Да, получил.*Ещё жду.*Не состоялось/, '.overlay.show .deal-next-v36'), await text(page));
       await page.click('.overlay.show [data-action="deal-wait"]');
       check('«Ещё жду» убирает вопрос', await see(page, /Получил — завершить сделку/, '.overlay.show .deal-next-v36') && !/Получилось\?/.test(await text(page, '.overlay.show .deal-next-v36')) && stageOf(x.d) === 'agreed:selected', await text(page));

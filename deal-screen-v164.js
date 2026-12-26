@@ -165,7 +165,7 @@
       ${s.contact ? '' : row(s, 'handover', 'Передача', when, H.raw(handoverCardV55(s)))}
       ${row(s, 'docs', 'Чеки и гарантия', '', H`<section class="dm-dealdocs-v151" data-deal-docs-v151="${s.deal_id}"><p class="small muted">Загрузка…</p></section>`)}
       ${row(s, 'history', 'История', events.length ? gimmiCore.plural(events.length, 'событие', 'события', 'событий') : '', H`<ol class="deal-timeline">${
-        events.length ? events.map(e => H`<li><b>${dealStageLabels[e.stage] || e.stage}</b><p class="small muted">${e.actor === 'buyer' ? 'Покупатель' : 'Продавец'} · ${new Date(e.created_at).toLocaleString('ru-RU')}</p>${e.note ? H`<p class="qa-text">${e.note}</p>` : ''}</li>`)
+        events.length ? events.map(e => H`<li><b>${dealStageLabels[e.stage] || e.stage}</b><p class="small muted">${e.actor === 'buyer' ? 'Покупатель' : 'Продавец'} · ${gimmiCore.when(e.created_at)}</p>${e.note ? H`<p class="qa-text">${e.note}</p>` : ''}</li>`)
           : H`<li>Сделка создана до включения истории этапов.</li>`}</ol>
         ${c.date ? H`<button type="button" class="btn ghost block" data-action="deal-date" data-deal="${s.deal_id}">История дат</button>` : ''}
         <button type="button" class="btn ghost block" data-action="deal-open" data-deal="${s.deal_id}">Обновить</button>`, ' deal-history-v36')}
