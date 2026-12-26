@@ -44,19 +44,46 @@ select pg_temp.patch('hochu_social_private.business(text,jsonb)',
    end if;
    return '{}'::jsonb;$$,
   $$   insert into hochu_social_private.tasks(shop_id,request_id,assignee_id,due_at) values(v_shop,v_id,v_user,nullif(p_data->>'due_at','')::timestamptz) on conflict(shop_id,request_id) do update set assignee_id=excluded.assignee_id,due_at=excluded.due_at;return '{}'::jsonb;$$);
-select pg_temp.patch('hochu_social_private.business(text,jsonb)',
-  $$on conflict(shop_id,user_id) do update set role=excluded.role,status='pending';
-   perform gimmi_outbox.tell(v_user,'invite',v_shop,'Приглашение в команду','«'||left(s.name,80)||'» приглашает тебя в команду магазина: роль — '||case p_data->>'role' when 'manager' then 'менеджер' else 'наблюдатель' end||'. Прими приглашение или откажись.')
-   from hochu_growth_private.shops s where s.id=v_shop;
-   return '{}'::jsonb;$$,
-  $$on conflict(shop_id,user_id) do update set role=excluded.role,status='pending';return '{}'::jsonb;$$);
-select pg_temp.patch('hochu_social_private.business(text,jsonb)',
-  $$where shop_id=(p_data->>'shop_id')::uuid and user_id=v_actor and status='pending';
-  if found then perform gimmi_outbox.tell(s.owner_id,'team',s.id,case when coalesce((p_data->>'accept')::boolean,false) then 'Приглашение в команду принято' else 'Приглашение в команду отклонено' end,
-   '«'||left(coalesce((select p.display_name from public.profiles p where p.id=v_actor),'Сотрудник'),80)||'» '||case when coalesce((p_data->>'accept')::boolean,false) then 'теперь в команде' else 'не будет работать в команде' end||' магазина «'||left(s.name,80)||'».')
-   from hochu_growth_private.shops s where s.id=(p_data->>'shop_id')::uuid;end if;
-  return '{}'::jsonb;$$,
-  $$where shop_id=(p_data->>'shop_id')::uuid and user_id=v_actor and status='pending';return '{}'::jsonb;$$);
+select pg_temp.patch('public.gimmi_team(text,jsonb)',
+  $$  insert into public.notifications (recipient_id, kind, ref, title, body)
+  values (s.owner_id, 'team', v_shop, 'Сотрудник вышел из команды',$$,
+  $$  insert into public.notifications (recipient_id, title, body)
+  values (s.owner_id, 'Сотрудник вышел из команды',$$);
+select pg_temp.patch('public.gimmi_team(text,jsonb)',
+  $$    insert into public.notifications (recipient_id, kind, ref, title, body)
+    values (s.owner_id, 'team', v_shop, 'Новый сотрудник в команде',$$,
+  $$    insert into public.notifications (recipient_id, title, body)
+    values (s.owner_id, 'Новый сотрудник в команде',$$);
+select pg_temp.patch('public.gimmi_team(text,jsonb)',
+  $$        insert into public.notifications (recipient_id, kind, ref, title, body)
+        values (v_user, 'team', v_shop, 'Роль в команде изменена',$$,
+  $$        insert into public.notifications (recipient_id, title, body)
+        values (v_user, 'Роль в команде изменена',$$);
+select pg_temp.patch('public.gimmi_team(text,jsonb)',
+  $$       where x.shop_id = v_shop and x.user_id = v_me;
+    end if;
+    perform gimmi_outbox.tell(s.owner_id, 'team', v_shop, case when coalesce((v_data->>'accept')::boolean, false) then 'Приглашение в команду принято' else 'Приглашение в команду отклонено' end,
+      '«' || left(gimi_v120_private.shown_name(v_shop, v_me), 80) || '» ' || case when coalesce((v_data->>'accept')::boolean, false) then 'теперь в команде' else 'не будет работать в команде' end || ' магазина «' || left(s.name, 80) || '».');
+    return '{}'::jsonb;
+  end if;
+$$,
+  $$       where x.shop_id = v_shop and x.user_id = v_me;
+    end if;
+    return '{}'::jsonb;
+  end if;
+$$);
+select pg_temp.patch('public.gimmi_team(text,jsonb)',
+  $$        update hochu_social_private.team x set asked_role = v_role where x.shop_id = v_shop and x.user_id = v_user;
+        perform gimmi_outbox.tell(v_user, 'invite', v_shop, 'Приглашение в команду', '«' || left(s.name, 80) || '» предлагает тебе новую роль в команде: менеджер. Прими приглашение или откажись — до ответа ты остаёшься наблюдателем.');
+$$,
+  $$        update hochu_social_private.team x set asked_role = v_role where x.shop_id = v_shop and x.user_id = v_user;
+$$);
+select pg_temp.patch('public.gimmi_team(text,jsonb)',
+  $$    on conflict (shop_id, user_id) do update set role = excluded.role, status = 'pending', asked_role = null, decided_at = null;
+    perform gimmi_outbox.tell(v_user, 'invite', v_shop, 'Приглашение в команду', '«' || left(s.name, 80) || '» приглашает тебя в команду магазина: роль — ' || case v_role when 'manager' then 'менеджер' else 'наблюдатель' end || '. Прими приглашение или откажись.');
+    return jsonb_build_object('status', 'pending');$$,
+  $$    on conflict (shop_id, user_id) do update set role = excluded.role, status = 'pending', asked_role = null, decided_at = null;
+    return jsonb_build_object('status', 'pending');$$);
 select pg_temp.patch('hochu_social_private.business(text,jsonb)',
   $$update hochu_social_private.lead_access set contact_status=case when coalesce((p_data->>'approve')::boolean,false) then 'approved' else 'declined' end where shop_id=v_shop and request_id=v_id
    and contact_status is distinct from case when coalesce((p_data->>'approve')::boolean,false) then 'approved' else 'declined' end;

@@ -30,7 +30,7 @@
     verified: ['Открыть проверку', () => openBusinessVerification()],
     plan: ['Открыть тарифы', () => openBusinessPlans()],
     invite: ['Открыть приглашения', () => openBusinessHub(), 0, ['Принять', 'Отказаться'], (n, yes) => ['team_accept', { shop_id: n.ref, accept: yes }]],
-    team: ['Открыть команду', n => openShopTeam(n.ref)],
+    team: ['Открыть команду', n => (n.ref ? openShopTeam(n.ref) : openBusinessHub())],
     contact: ['Открыть запросы магазинов', () => openContactInbox(), 0, ['Показать', 'Не показывать'], (n, yes) => ['contact_review', { shop_id: n.ref, request_id: n.request_id, approve: yes }]],
     lead: ['Открыть заявки', n => openQualifiedLeads(n.ref)],
     task: ['Открыть задачи', n => openShopTasks(n.ref)],
@@ -39,7 +39,7 @@
     reported: ['Посмотреть жалобу', n => complaint(n.ref)]
   };
   /* Виды, которым нужен номер объекта: без него вести некуда. */
-  const NEEDS = { meet: 'ref', seat: 'ref', team: 'ref', lead: 'ref', task: 'ref', post: 'ref', reported: 'ref', comment: 'request_id' };
+  const NEEDS = { meet: 'ref', seat: 'ref', lead: 'ref', task: 'ref', post: 'ref', reported: 'ref', comment: 'request_id' };
   const gone = new Set();
   const find = id => notifications.find(x => x.id === id);
 

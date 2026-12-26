@@ -50,7 +50,8 @@
       if (c?.id && ['direct', 'offer'].includes(c.kind)) list.push({ source: 'call', call: c, title: c.peer_name || 'Пользователь' });
     const offersOf = new Map();
     for (const n of notifications) {
-      if (!noticeNeedsReplyV36(n)) continue;
+      /* п. 473: приглашение в команду и запрос контактов ждут ответа прямо в уведомлении (notice-go-v164.js). */
+      if (!noticeNeedsReplyV36(n) && (n.read_at || !['invite', 'contact'].includes(n.kind))) continue;
       if (n.offer_id && /^Новое сообщение/.test(n.title)) told.add(n.offer_id);
       if (staleOffer(n)) { stale.push(n.id); continue; }
       if (['Сделка ждёт следующего шага', 'Получилось?'].includes(n.title) && dealt.has('step:' + n.offer_id)) continue;
