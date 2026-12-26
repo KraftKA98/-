@@ -9,7 +9,7 @@
 -- Владелец из своей команды выйти не может: магазин не остаётся без хозяина.
 -- Прежние действия hochu_social_v27 (team_invite, team_accept, team_invitations, team_get) работают по тем же правилам:
 -- уже открытый сайт пользуется ими.
--- Откат: supabase/rollback/20270123040300_gimmi_team_rollback.sql
+-- Откат: supabase/rollback/20270124040300_gimmi_team_rollback.sql
 
 alter table hochu_social_private.team
   add column if not exists asked_role text check (asked_role in ('manager', 'viewer')),

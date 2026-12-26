@@ -2,7 +2,7 @@
 -- Было: запрос каталога «для продавца» убирает свои желания сравнением «автор не я». Гостю автор не выдаётся (null),
 -- «я» у гостя тоже null — «null отличается от null» ложно, и гостю приходило «0 желаний», хотя каталог их показывает.
 -- Стало: у гостя своих желаний нет, условие для него не действует. Новых полей гость не получает: автор по-прежнему пустой.
--- Откат: supabase/rollback/20270123040100_gimmi_guest_demand_rollback.sql
+-- Откат: supabase/rollback/20270124040100_gimmi_guest_demand_rollback.sql
 do $migration$
 declare
   v_def text := pg_get_functiondef('public.gimi_catalog_v138(jsonb,integer)'::regprocedure);

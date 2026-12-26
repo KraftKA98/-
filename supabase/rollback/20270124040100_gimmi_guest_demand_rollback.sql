@@ -1,4 +1,4 @@
--- Откат 20270123040100_gimmi_guest_demand: гостю снова «0 желаний» в запросе «для продавца».
+-- Откат 20270124040100_gimmi_guest_demand: гостю снова «0 желаний» в запросе «для продавца».
 do $rollback$
 begin
   execute replace(pg_get_functiondef('public.gimi_catalog_v138(jsonb,integer)'::regprocedure),

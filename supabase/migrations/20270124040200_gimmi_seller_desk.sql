@@ -1,7 +1,7 @@
 -- Новый аудит, п. 504: «Кабинет продавца → Настройки» — карточка магазина и девять плиток с живыми числами.
 -- Одна функция вместо семи запросов: магазины человека (и как владельца, и как сотрудника), приглашения и числа.
 -- Отдаёт только своё: чужие магазины, ключи целиком (хранится только отпечаток) и данные покупателей в ответ не входят.
--- Откат: supabase/rollback/20270123040200_gimmi_seller_desk_rollback.sql
+-- Откат: supabase/rollback/20270124040200_gimmi_seller_desk_rollback.sql
 create function public.gimmi_seller_desk()
 returns jsonb language plpgsql stable security definer set search_path = '' as $function$
 declare v_me uuid := auth.uid();

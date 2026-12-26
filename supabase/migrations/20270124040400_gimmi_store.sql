@@ -2,7 +2,7 @@
 -- public_store был открыт гостю и раньше. Меняется одно: владелец узнаёт свою витрину (own) — ему показываем ссылку, а не «Написать».
 -- Размер ответа ограничен: до 100 товаров, длины строк — ограничениями таблиц. Людей, почты и телефонов в ответе нет.
 -- gimmi_store_chat открывает личную переписку с владельцем открытой витрины; id владельца сайту не отдаётся.
--- Откат: supabase/rollback/20270123040400_gimmi_store_rollback.sql
+-- Откат: supabase/rollback/20270124040400_gimmi_store_rollback.sql
 create or replace function pg_temp.patch(p_fn regprocedure, p_from text, p_to text)
 returns void language plpgsql as $function$
 declare v_def text := pg_get_functiondef(p_fn); v_n integer;

@@ -1,4 +1,4 @@
--- Откат 20270123040400_gimmi_store
+-- Откат 20270124040400_gimmi_store
 create or replace function pg_temp.patch(p_fn regprocedure, p_from text, p_to text)
 returns void language plpgsql as $function$
 declare v_def text := pg_get_functiondef(p_fn); v_n integer;

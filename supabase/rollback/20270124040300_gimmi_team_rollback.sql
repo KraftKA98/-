@@ -1,4 +1,4 @@
--- Откат 20270123040300_gimmi_team: прежние правила команды. Выход, «Не приглашать меня» и ссылки-приглашения пропадают.
+-- Откат 20270124040300_gimmi_team: прежние правила команды. Выход, «Не приглашать меня» и ссылки-приглашения пропадают.
 -- Данные: пометки asked_role, decided_at, never и неиспользованные ссылки удаляются; сами строки команды остаются.
 create or replace function pg_temp.patch(p_fn regprocedure, p_from text, p_to text)
 returns void language plpgsql as $function$
