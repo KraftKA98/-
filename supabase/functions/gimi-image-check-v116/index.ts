@@ -19,7 +19,7 @@ const CORS = { "Access-Control-Allow-Headers": "authorization, apikey, content-t
 
 // Новый аудит, п. 538: чтение и запись файла ждём не дольше 10 секунд, а сбой хранилища не выдаём за «файла нет».
 // Ответ 404 сайт понимает как отказ и забывает снимок; сбой и молчание хранилища — это 503 «повтори», файл остаётся.
-const STORE_WAIT = Number(Deno.env.get("GIMMI_STORE_WAIT_MS")) || 10000;
+const STORE_WAIT = 10000;
 const SLOW = { error: { slow: true } };
 function within<T>(work: PromiseLike<T>, ms = STORE_WAIT): Promise<T | typeof SLOW> {
   let timer: ReturnType<typeof setTimeout> | undefined;

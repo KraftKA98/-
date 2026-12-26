@@ -58,7 +58,7 @@ await new Promise(resolve => mock.listen(MOCK, '127.0.0.1', resolve));
 
 /* ---------- Функция в Deno ---------- */
 const deno = spawn('npx', ['-y', 'deno@2.9.6', 'run', '--quiet', '--allow-net=127.0.0.1', '--allow-env', '--config', path('../../scripts/ci/deno-check-v164.config.json'), path('../functions/gimi-image-check-v116/index.ts')],
-  { env: { ...process.env, NO_COLOR: '1', SUPABASE_URL: `http://127.0.0.1:${MOCK}`, SUPABASE_SERVICE_ROLE_KEY: 'service-key', GIMMI_STORE_WAIT_MS: '1500', DENO_SERVE_ADDRESS: `tcp:127.0.0.1:${FN}` }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  { env: { ...process.env, NO_COLOR: '1', SUPABASE_URL: `http://127.0.0.1:${MOCK}`, SUPABASE_SERVICE_ROLE_KEY: 'service-key', DENO_SERVE_ADDRESS: `tcp:127.0.0.1:${FN}` }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 let denoOut = ''; deno.stdout.on('data', c => { denoOut += c; }); deno.stderr.on('data', c => { denoOut += c; });
 /* npx запускает Deno дочерним процессом: останавливаем всю группу, иначе Deno остаётся работать после теста */
 const stop = code => { try { process.kill(-deno.pid, 'SIGTERM'); } catch { deno.kill('SIGTERM'); } mock.close(); process.exit(code); };
@@ -131,9 +131,9 @@ try {
   check('хранилище ответило 503 на чтение: не «Файл не найден», а 503 с просьбой повторить', r.status === 503 && r.body?.ok === false && r.body.code === 'store_busy' && r.body.message === BUSY, r);
   check('файл при этом не удалён и не переписан, отметки в базе нет, замок снят', store.get('hochu-request-images/' + LATE).bytes.equals(PHOTO) && !log.some(x => x.del || x.put || x.rpc === 'gimi_image_mark_v133') && log.at(-1)?.rpc === 'gimi_image_lock_v133' && log.at(-1).args.p_release === true, log);
   storeDown = ''; storeHang = 'GET'; let t0 = Date.now(); r = await call('hochu-request-images', LATE);
-  check('хранилище молчит на чтении: ответ 503 через 1,5 с (в работе — 10 с), а не вечное ожидание', r.status === 503 && r.body?.code === 'store_busy' && Date.now() - t0 >= 1400 && Date.now() - t0 < 6000, [r, Date.now() - t0]);
+  check('хранилище молчит на чтении: ответ 503 через 10 секунд, а не вечное ожидание', r.status === 503 && r.body?.code === 'store_busy' && Date.now() - t0 >= 9500 && Date.now() - t0 < 16000, [r, Date.now() - t0]);
   storeHang = 'POST'; t0 = Date.now(); log.length = 0; r = await call('hochu-request-images', LATE);
-  check('хранилище молчит на записи: ответ 503 с просьбой повторить, отметки «проверено» нет', r.status === 503 && r.body?.code === 'store_busy' && r.body.message === BUSY && Date.now() - t0 < 6000 && !log.some(x => x.rpc === 'gimi_image_mark_v133'), [r, log]);
+  check('хранилище молчит на записи: ответ 503 с просьбой повторить, отметки «проверено» нет', r.status === 503 && r.body?.code === 'store_busy' && r.body.message === BUSY && Date.now() - t0 >= 9500 && Date.now() - t0 < 16000 && !log.some(x => x.rpc === 'gimi_image_mark_v133'), [r, log]);
   storeHang = ''; log.length = 0; r = await call('hochu-request-images', LATE);
   check('хранилище снова отвечает: тот же файл проверен без новой загрузки', r.status === 200 && r.body?.ok === true && !!log.find(x => x.rpc === 'gimi_image_mark_v133') && !store.get('hochu-request-images/' + LATE).bytes.includes(Buffer.from(MARK, 'latin1')), [r, log]);
   r = await call('hochu-request-images', `${ME}/${U(41)}.jpg`);
