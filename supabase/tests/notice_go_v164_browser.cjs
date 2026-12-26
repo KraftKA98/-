@@ -40,7 +40,7 @@ const SHOTS = process.argv[2] || '';
   /* Группа с несколькими событиями свёрнута: раскрываем, чтобы видеть кнопки. */
   const open = p => p.evaluate(() => { for (const d of document.querySelectorAll('#notificationsList details')) d.open = true; });
   const bell = async p => { await p.evaluate(() => openNotificationsV36()); await p.waitForFunction(() => !document.querySelector('#notificationsList [data-notice-go]') && !!document.querySelector('#notificationsList article'), null, { timeout: 10000 }).catch(() => null); await settle(p); await open(p); };
-  const card = (p, id) => p.evaluate(id => { const b = document.querySelector(`#notificationsList [data-id="${id}"]`), a = b?.closest('article'); return a ? { buttons: [...a.querySelectorAll('button')].map(x => x.innerText.trim()), text: a.innerText, read: a.classList.contains('read') } : null; }, id);
+  const card = (p, id) => p.evaluate(id => { const b = document.querySelector(`#notificationsList [data-id="${id}"]`), a = b?.closest('article'); return a ? { buttons: [...a.querySelectorAll('.notice-acts-v164 button')].map(x => x.textContent.trim()), text: a.innerText, read: a.classList.contains('read') } : null; }, id);
   const modalText = p => p.evaluate(() => (document.getElementById('overlay').classList.contains('show') ? document.getElementById('modal').innerText : ''));
   try {
     /* ---------- покупатель: колокольчик ---------- */
@@ -52,7 +52,7 @@ const SHOTS = process.argv[2] || '';
     check('запрос контактов: «Показать» и «Не показывать»', c?.buttons.join() === 'Показать,Не показывать', c);
     c = await card(p, nSeat);
     check('освободилось место: «Занять место»', c?.buttons.join() === 'Занять место', c);
-    const old = await p.evaluate(id => { const a = [...document.querySelectorAll('#notificationsList article')].find(x => /Старая запись без вида/.test(x.innerText)), t = a?.querySelector('time'); return a ? { buttons: [...a.querySelectorAll('button')].map(x => x.innerText.trim()), time: t?.innerText, title: t?.title, stamp: t?.dateTime } : null; }, nOld);
+    const old = await p.evaluate(id => { const a = [...document.querySelectorAll('#notificationsList article')].find(x => /Старая запись без вида/.test(x.innerText)), t = a?.querySelector('time'); return a ? { buttons: [...a.querySelectorAll('.notice-acts-v164 button')].map(x => x.textContent.trim()), time: t?.innerText, title: t?.title, stamp: t?.dateTime } : null; }, nOld);
     check('прежняя запись без вида — кнопка как раньше', old?.buttons.join() === 'Открыть желание', old);
     check('время словами: «вчера, ЧЧ:ММ», без секунд', /^вчера, \d{2}:\d{2}$/.test(old?.time || ''), old);
     check('точное время — в подсказке', /^\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}:\d{2}$/.test(old?.title || '') && !Number.isNaN(Date.parse(old?.stamp)), old);
@@ -60,13 +60,13 @@ const SHOTS = process.argv[2] || '';
     check('заголовок группы называет товар: из желания и из записи', heads.includes('Городской велосипед') && heads.includes('Палатка на троих'), heads);
     check('старого вида даты «ДД.ММ.ГГГГ, ЧЧ:ММ:СС» в ленте нет', !/\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}/.test(await p.evaluate(() => document.getElementById('notificationsList').innerText)), '');
     /* удалённая встреча */
-    await p.locator(`#notificationsList [data-id="${nSeat}"]`).click();
+    await p.locator(`#notificationsList [data-notice="${nSeat}"]`).click(); // п. 494: открывает вся строка
     await p.waitForFunction(() => /Уже неактуально/.test(document.getElementById('notificationsList')?.innerText || ''), null, { timeout: 10000 }).catch(() => null); await settle(p); await open(p);
-    const seat = await p.evaluate(() => { const a = [...document.querySelectorAll('#notificationsList article')].find(x => /Освободилось место/.test(x.innerText)); return a ? { text: a.innerText, buttons: a.querySelectorAll('button').length } : null; });
+    const seat = await p.evaluate(() => { const a = [...document.querySelectorAll('#notificationsList article')].find(x => /Освободилось место/.test(x.innerText)); return a ? { text: a.innerText, buttons: a.querySelectorAll('.notice-acts-v164 button').length } : null; });
     check('встречи больше нет: «Уже неактуально» вместо кнопки', /Уже неактуально/.test(seat?.text || '') && seat.buttons === 0, seat);
     check('…и запись погашена в базе', one(`select (read_at is not null)::text from public.notifications where id=${q(nSeat)}`) === 'true', '');
     /* жалоба */
-    await p.locator(`#notificationsList [data-id="${nReport}"]`).click();
+    await p.locator(`#notificationsList [data-notice="${nReport}"]`).click(); // п. 494: открывает вся строка
     await p.waitForFunction(() => /Жалоба отправлена/.test(document.getElementById('modal')?.innerText || ''), null, { timeout: 10000 }).catch(() => null); await settle(p); await shot(p, 'report-phone');
     let text = await modalText(p);
     check('«Посмотреть жалобу»: состояние и день отправки по-русски', /Жалоба отправлена вчера, \d{2}:\d{2} — ждёт проверки модератором/.test(text) && !/new|pending/.test(text), text.slice(0, 300));

@@ -451,7 +451,7 @@ input[data-money-v121][aria-invalid=true]{border-color:var(--g-danger);box-shado
 .crowd-state-v121{margin:6px 0 8px;min-width:0}
 article.card>.state-who-v121{margin-left:8px;vertical-align:middle}
 .wish-top .state-chip-v121{max-width:46%;text-align:center}
-.notice-group-v36>summary .state-chip-v121{margin-top:4px}
+.notice-wish-v164>.state-chip-v121{flex:none;max-width:60%;min-height:0;padding:0;border:0;background:none;color:var(--g-muted);font-size:var(--fs-13)}.notice-wish-v164>.state-chip-v121>*{display:none}
 .fold-v121{margin:12px 0;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-milk);min-width:0}
 .fold-v121>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:44px;padding:11px 14px;cursor:pointer;font-weight:600;font-size:16px;overflow-wrap:anywhere}
 .fold-v121>summary small{font-weight:400;font-size:13px;color:var(--g-muted)}
@@ -1411,7 +1411,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 
 /* AUDIT-038: опрос «Порекомендуешь ГИММИ?» не перекрывает открытые окна (переписку, сравнение, желание)
    и возвращается сам после закрытия; шкала 0–10 — в одну строку на любом телефоне. */
-body:has(.overlay.show) .v156-nps,body:has(#overlay.show) .v156-nps,body:has(dialog[open]) .v156-nps{display:none}
+.v156-nps[hidden],body:has(.overlay.show) .v156-nps,body:has(dialog[open]) .v156-nps{display:none}
 .v156-nps .v156-scale{grid-template-columns:repeat(11,minmax(0,1fr));gap:3px}
 .v156-nps .v156-scale button{min-height:44px}
 @media (max-width:420px){.v156-nps .v156-scale{gap:2px}.v156-nps .v156-scale button{font-size:14px;border-radius:var(--g-radius-sm,10px)}}
@@ -1506,12 +1506,21 @@ label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
 .activity-links-v158{gap:8px;flex-wrap:wrap;flex-basis:100%;justify-content:flex-start;margin:0 0 8px}
 .activity-links-v158>.btn{flex:none;width:auto;white-space:nowrap}
 /* ГИММИ 158 (AUDIT-037): строка списка переписок. */
-.inbox-list-v158{display:grid;gap:8px}
-.inbox-row-v158{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:var(--g-radius-md,14px);background:var(--card,var(--g-paper));color:inherit;text-align:left;font:inherit;cursor:pointer}
-@media(hover:hover){.inbox-row-v158:hover{border-color:var(--g-sage-soft)}}
-.inbox-av-v158{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--g-mist);color:var(--c-green-40);font-weight:750}
+.inbox-list-v158{display:grid}
+.inbox-row-v158{display:flex;gap:12px;align-items:center;width:100%;min-height:72px;padding:10px 8px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.inbox-row-v158:last-child{border-bottom:0}
+@media(hover:hover){.inbox-row-v158:hover{background:var(--g-soft)}}
+.inbox-av-v158{position:relative;flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--g-mist);color:var(--c-green-40);font-weight:750}
+.inbox-av-v158.is-thing{border-radius:var(--g-radius-sm,10px);overflow:hidden}
+.inbox-av-v158>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.inbox-av-v158>svg,.inbox-av-v158>.ui-icon{width:28px;height:28px;margin:0}
+.inbox-av-v158>.presence-v41{display:none}
+.inbox-av-v158>.presence-v41.online-v41{display:block;position:absolute;right:1px;bottom:1px;width:12px;height:12px;overflow:hidden;border:2px solid var(--g-surface);border-radius:50%;background:var(--g-green);color:transparent}
 .inbox-body-v158{display:grid;gap:2px;min-width:0;flex:1}
 .inbox-top-v158{display:flex;gap:6px;align-items:baseline;min-width:0}
 .inbox-top-v158>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inbox-top-v158>time{margin-left:auto;flex:none;font-size:var(--fs-13);color:var(--muted)}
+.inbox-row-v158 .inbox-last-v158{color:var(--g-muted)}
+.inbox-row-v158.is-unread .inbox-last-v158{color:var(--ink);font-weight:600}
+.inbox-row-v158>.attention-count-v97{flex:none;align-self:center}
 .inbox-wish-v158,.inbox-last-v158{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

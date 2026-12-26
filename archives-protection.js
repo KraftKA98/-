@@ -104,12 +104,61 @@ function openBuyerReputation(id) {
         )}</div><p class="small muted">Актуальность подтверждает сам покупатель.</p><h3>Отзывы продавцов (${Number(s.review_count)})</h3>${s.reviews.map(r => `<article class="card"><b>${'★'.repeat(r.rating)}</b><p class="qa-text">${esc(r.comment || 'Без комментария')}</p></article>`).join('') || '<p class="empty">Отзывов пока нет</p>'}`
   );
 }
+/* Новый аудит, п. 492: отзыв о покупателе. Звёзды без готовой оценки, сверху — кто и за что, готовые метки.
+   Какие отзывы о покупателях уже оставлены, сервер продавцу не сообщает: помним на этом устройстве, а на другом
+   устройстве повторная отправка честно отвечает «Отзыв уже оставлен» и тоже запоминается (оценка тогда неизвестна). */
+const BUYER_TAGS_V164 = ['Быстро отвечает', 'Без опозданий', 'Всё как договорились'];
+const buyerReviewKeyV164 = () => `gimmi-buyer-reviews-v164:${user?.id}`;
+function buyerReviewDoneV164(deal, rating) {
+  const all = gimmiCore.drafts.read(buyerReviewKeyV164()) || {};
+  if (rating !== undefined) gimmiCore.drafts.write(buyerReviewKeyV164(), { ...all, [deal]: rating });
+  return all[deal];
+}
+/* Кнопка в сделке или, если отзыв уже есть, — оценка вместо неё. */
+function buyerReviewV164(deal) {
+  const done = buyerReviewDoneV164(deal);
+  if (done === undefined)
+    return `<button type="button" class="btn ghost block" data-action="deal-review-buyer" data-deal="${esc(deal)}">Оставить отзыв покупателю</button>`;
+  return `<p class="notice small" data-buyer-review-done>${done ? `Ты поставил покупателю ${Number(done)} ★` : 'Отзыв покупателю уже оставлен'}</p>`;
+}
 function openBuyerReview(deal) {
   if (!requireAuth()) return;
   modal({
     title: 'Отзыв о покупателе',
-    body: `<form data-workspace-private data-on-submit="growthSubmit(event,'buyer_review',f=>({deal_id:'${deal}',rating:Number(f.get('rating')),comment:f.get('comment')}),()=>openArchivedDeal('${deal}'))"><p class="small muted">Публичный отзыв только о завершённой сделке. Не указывай телефон и адрес.</p><select class="field" name="rating">${[5, 4, 3, 2, 1].map(v => `<option value="${v}">${v} ★</option>`).join('')}</select>${growthField('Комментарий', 'comment', 'textarea', 'maxlength="500"')}${growthAlert()}<button class="btn block" type="submit">Опубликовать отзыв</button></form>`
+    body: `<form data-workspace-private data-review-v158 data-action-submit="buyer-review" data-deal="${esc(deal)}">${window.gimmiDealScreen?.head(deal) || ''}
+      <fieldset class="fieldset review-stars-v158"><legend class="fieldlabel">Оценка покупателю — от 1 до 5 звёзд</legend><div class="stars-v158">${[5, 4, 3, 2, 1]
+        .map(n => `<label><input type="radio" name="rating" value="${n}" required><span aria-hidden="true">★</span><span class="sr-only">${n} из 5</span></label>`)
+        .join('')}</div></fieldset>
+      <div class="g-deal-tags" role="group" aria-label="Готовые слова для отзыва">${BUYER_TAGS_V164.map(t => `<button type="button" class="chip" aria-pressed="false" data-action="buyer-review-tag">${t}</button>`).join('')}</div>
+      <label class="fieldset"><span class="fieldlabel">Пара слов (по желанию)</span><textarea class="field" name="comment" maxlength="400" placeholder="Как прошла сделка?"></textarea></label>
+      <p class="small muted">Отзыв увидят все. Телефон и адрес не пиши.</p>
+      <p class="qa-error" role="alert"></p><button class="btn block" type="submit" disabled>Опубликовать отзыв</button></form>`
   });
 }
+gimmiCore.actions.on('buyer-review-tag', el => el.setAttribute('aria-pressed', String(el.getAttribute('aria-pressed') !== 'true')));
+gimmiCore.actions.on('buyer-review', (form, event) =>
+  workspaceAction({ currentTarget: form, preventDefault: () => event.preventDefault() }, async actor => {
+    const f = new FormData(form),
+      deal = form.dataset.deal,
+      rating = Number(f.get('rating'));
+    if (!rating) return;
+    const tags = [...form.querySelectorAll('[data-action="buyer-review-tag"][aria-pressed=true]')].map(t => t.textContent);
+    const comment = [...tags, String(f.get('comment') || '').trim()].filter(Boolean).join('. ');
+    try {
+      await growthRpc('buyer_review', gimmiCore.once(form, { deal_id: deal, rating, comment }));
+    } catch (e) {
+      if (e?.code !== '23505' && !/уже есть/.test(e?.message || '')) throw e;
+      if (user?.id !== actor) return;
+      buyerReviewDoneV164(deal, 0);
+      toast('Отзыв уже оставлен');
+      if (form.isConnected) openArchivedDeal(deal);
+      return;
+    }
+    if (user?.id !== actor) return;
+    buyerReviewDoneV164(deal, rating);
+    toast('Спасибо за отзыв!');
+    if (form.isConnected) openArchivedDeal(deal);
+  })
+);
 /* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */
 gimmiCore.actions.on('case-status', el => { growthCaseStatus = el.value; openCaseQueue(); });

@@ -123,6 +123,21 @@ function updateChatNewV37(s) {
   const b = $('chatNewV37');
   if (b) b.hidden = !(s.waiting || s.gap);
 }
+/* Новый аудит, п. 490: день — одной строкой между сообщениями, время — внутри пузыря, подряд от одного человека — плотнее.
+   Действия с сообщением скрыты до «⋯», долгого нажатия или правой кнопки (chat-message-v164.js). */
+function chatStepV164(m, prev) {
+  const day = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
+  return {
+    day: day ? `<div class="chat-day-v164">${gimmiCore.dayName(m.created_at)}</div>` : '',
+    next: !day && !m.call_v41 && !prev.call_v41 && prev.sender_id === m.sender_id && Date.parse(m.created_at) - Date.parse(prev.created_at) < 3e5
+  };
+}
+function chatMetaV164(s, m, mine) {
+  const read = s.kind === 'direct' && mine ? `<span class="dm-message-state-v238">${m.read_at ? '✓✓ Прочитано' : '✓ Отправлено'}</span>` : '';
+  const more = typeof chatMessageActionsV54 === 'function' && !m.pending_v94
+    ? '<button type="button" class="msg-more-v164" data-action="msg-menu" aria-label="Действия с сообщением" aria-expanded="false">⋯</button>' : '';
+  return `<div class="msg-meta-v164"><time class="small muted" datetime="${esc(m.created_at)}">${gimmiCore.clock(m.created_at)}</time>${read}${more}</div>`;
+}
 function chatRowsMarkupV37(s) {
   const actor = user.id;
   return (
@@ -131,11 +146,12 @@ function chatRowsMarkupV37(s) {
       : '') +
     (chatTimelineV41(s).length
       ? chatTimelineV41(s)
-          .map(m =>
-            m.call_v41
+          .map((m, i, all) => {
+            const step = chatStepV164(m, all[i - 1]);
+            return step.day + (m.call_v41
               ? missedMarkupV41(m, s)
-              : `<div class="bubble ${m.sender_id === actor ? '' : 'other'}" data-chat-message-v37="${m.id}">${typeof chatQuoteSlotV54 === 'function' ? chatQuoteSlotV54(s, m) : ''}${esc(m.body)}${typeof voiceSlotV55 === 'function' ? voiceSlotV55(m) : ''}${s.kind === 'direct' ? `<div data-dm-files="${m.id}"></div>` : ''}<div class="small muted">${esc(new Date(m.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</div>${s.kind === 'direct' && m.sender_id === actor ? `<div class="dm-message-state-v238">${m.read_at ? '✓✓ Прочитано' : '✓ Отправлено'}</div>` : ''}${typeof chatMessageActionsV54 === 'function' ? chatMessageActionsV54(s, m) : ''}</div>`
-          )
+              : `<div class="bubble ${m.sender_id === actor ? '' : 'other'}${step.next ? ' is-next-v164' : ''}" data-chat-message-v37="${m.id}">${typeof chatQuoteSlotV54 === 'function' ? chatQuoteSlotV54(s, m) : ''}${esc(m.body)}${typeof voiceSlotV55 === 'function' ? voiceSlotV55(m) : ''}${s.kind === 'direct' ? `<div data-dm-files="${m.id}"></div>` : ''}${chatMetaV164(s, m, m.sender_id === actor)}${typeof chatMessageActionsV54 === 'function' ? chatMessageActionsV54(s, m) : ''}</div>`);
+          })
           .join('')
       : '<div class="empty">Напиши первое сообщение</div>')
   );
@@ -220,6 +236,7 @@ async function loadChatHistoryV37(kind, id, { older = false, silent = false } = 
     if (s.host.dataset.messageState !== signature) {
       s.host.dataset.messageState = signature;
       patchChatRowsV137(s, chatRowsMarkupV37(s));
+      gimmiCore.hooks.run('chat:rows', { state: s }); // переписка нарисована или дополнилась
       s.host.dataset.filesReady = '0';
       if (typeof restorePendingV94 === 'function') restorePendingV94(s, startedV94);
     }

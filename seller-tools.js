@@ -1,3 +1,50 @@
+/* Новый аудит, п. 505: главное число крупно, одна шкала «отправил — выбрали — завершил», ниже строки, которые открывают список.
+   Пока решённых предложений меньше пяти, доля ничего не говорит — вместо «0 %» пишем, сколько ждут решения. */
+function offersWaitingV164() {
+  return offers.filter(o => o.seller_id === user?.id && !gimmiCore.dealOf(o.request_id) && requests.find(r => r.id === o.request_id)?.status === 'open').length;
+}
+function sellerStatsMarkupV164(s, waiting) {
+  const H = gimmiCore.html,
+    n = key => Number(s[key]) || 0,
+    sent = n('offers'),
+    decided = Math.max(n('selected'), sent - waiting),
+    comma = x => String(x).replace('.', ','),
+    offersWord = x => gimmiCore.pluralWord(x, 'предложение', 'предложения', 'предложений');
+  const big =
+    decided >= 5
+      ? [`${Math.round((n('selected') / sent) * 100)} %`, `выбрали ${n('selected')} из ${sent}`]
+      : waiting
+        ? [String(waiting), `${offersWord(waiting)} ${gimmiCore.pluralWord(waiting, 'ждёт', 'ждут', 'ждут')} решения`]
+        : [String(sent), sent ? `${offersWord(sent)} отправлено` : 'предложений: отправь первое из каталога'];
+  const bar = (label, value) =>
+    H`<li><span>${label}</span><b>${value}</b><span class="stat-line-v164" aria-hidden="true"><i data-part="${sent ? Math.round((value / sent) * 100) : 0}"></i></span></li>`;
+  const row = (label, value, action) =>
+    action
+      ? H`<li><button type="button" class="stat-row-v164" data-action="${action}"><span>${label}</span><b>${value}</b></button></li>`
+      : H`<li><span class="stat-row-v164"><span>${label}</span><b>${value}</b></span></li>`;
+  return H`<p class="stat-big-v164"><b>${big[0]}</b><span>${big[1]}</span></p>
+    <ul class="stat-bars-v164" aria-label="Путь предложений">${bar('Отправил', sent)}${bar('Выбрали', n('selected'))}${bar('Завершил', n('completed'))}</ul>
+    <ul class="stat-rows-v164">${waiting && decided >= 5 ? row('Ждут решения', waiting, 'stat-offers') : ''}${row('Сделки в работе', n('active'), 'stat-deals')}${
+      n('cancelled') ? row('Отменено сделок', n('cancelled')) : ''}${
+      row('Оценка', n('reviews') ? `${comma(s.average_rating)} ★ · ${n('reviews')} ${reviewWordV47(n('reviews'))}` : 'отзывов пока нет', 'my-seller-page')}</ul>
+    <p class="small muted">За всё время. «Выбрали» считает и сделки, которые потом отменили.</p>`;
+}
+gimmiCore.style(
+  'seller-stats',
+  '.stat-big-v164{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 16px}.stat-big-v164>b{font-size:var(--fs-40);font-weight:750;line-height:1.1}.stat-big-v164>span{color:var(--g-muted)}' +
+    '.stat-bars-v164,.stat-rows-v164{list-style:none;margin:0 0 16px;padding:0}.stat-bars-v164{display:grid;gap:12px}.stat-bars-v164>li{display:grid;grid-template-columns:1fr auto;gap:4px 12px}' +
+    '.stat-line-v164{grid-column:1/-1;height:8px;border-radius:var(--g-radius-pill,999px);background:var(--g-moss);overflow:hidden}.stat-line-v164>i{display:block;width:0;height:100%;border-radius:inherit;background:var(--g-green)}' +
+    '.stat-row-v164{display:flex;justify-content:space-between;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:48px;padding:8px 0;border:0;border-top:1px solid var(--g-line);background:none;color:inherit;font:inherit;text-align:left}' +
+    '.stat-row-v164>b{margin-left:auto;text-align:right}button.stat-row-v164{cursor:pointer}button.stat-row-v164::after{content:"›";color:var(--g-muted);font-size:var(--fs-22);line-height:1}',
+  'screens'
+);
+for (const tab of ['offers', 'deals'])
+  gimmiCore.actions.on('stat-' + tab, () => {
+    closeModal();
+    activityFocusV164 = true;
+    navigate('activity');
+    setActivityV34(tab);
+  });
 async function openSellerStatisticsV138() {
   if (!requireAuth()) return;
   const actor = user.id;
@@ -9,25 +56,8 @@ async function openSellerStatisticsV138() {
   try {
     const s = await workspaceRpc('stats');
     if (user?.id !== actor || !host.isConnected) return;
-    const rows = [
-      ['Отправлено предложений', s.offers],
-      ['Предложение выбрано', s.selected],
-      ['В работе', s.active],
-      ['Завершено', s.completed],
-      ['Отменено', s.cancelled],
-      ['Отзывы', s.reviews],
-      ['Средняя оценка', s.average_rating ?? '—'],
-      ['Доля выбранных предложений', s.offers ? Math.round((s.selected / s.offers) * 100) + '%' : '—']
-    ];
-    host.innerHTML =
-      '<div class="workspace-grid">' +
-      rows
-        .map(
-          ([label, value]) =>
-            `<div class="card"><b>${esc(String(value))}</b><p class="small muted">${esc(label)}</p></div>`
-        )
-        .join('') +
-      '</div><p class="small muted">За всё время по твоему аккаунту, включая записи за пределами загруженной ленты. Выбранные предложения включают позднее отменённые сделки.</p>';
+    host.innerHTML = String(sellerStatsMarkupV164(s, offersWaitingV164()));
+    host.querySelectorAll('[data-part]').forEach(i => (i.style.width = i.dataset.part + '%')); // адресом, а не в разметке: политика содержимого
   } catch (e) {
     if (user?.id === actor && host.isConnected) host.textContent = workspaceError(e);
   }

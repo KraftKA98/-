@@ -505,19 +505,29 @@
   /* ======================= AUD-063: оценка ГИММИ ======================= */
   let npsOpen = false,
     npsWait = null;
-  const busyScreen = () => !!document.querySelector('.overlay.show, #overlay.show, dialog[open]');
+  /* п. 495: занят экран, если открыто любое окно, а не три известных: слой, <dialog>, окно голоса, просмотр фото, меню.
+     Прозрачность не считаем: окно, которое ещё проявляется, уже открыто. */
+  const busyScreen = () =>
+    [...document.querySelectorAll('.overlay.show, dialog[open], [role=dialog], [aria-modal=true], [popover]:popover-open')].some(
+      el => !el.closest('.v156-nps') && (el.matches('.overlay.show') || el.checkVisibility({ visibilityProperty: true }))
+    );
+  /* Следим общим наблюдателем за любым окном: открылось или закрылось. toggle — для всплывающих меню (popover). */
+  const WATCH = { attributes: ['class', 'open', 'hidden', 'aria-modal'] };
+  function watchScreen(fn) {
+    const off = gimmiCore.dom.on(fn, WATCH);
+    document.addEventListener('toggle', fn, true);
+    return () => { off(); document.removeEventListener('toggle', fn, true); };
+  }
   function waitFree(actor) {
     if (npsWait) return;
-    const host = document.getElementById('overlay') || document.body;
-    npsWait = new MutationObserver(() => {
+    npsWait = watchScreen(() => {
       if (busyScreen()) return;
-      npsWait.disconnect();
+      npsWait();
       npsWait = null;
       setTimeout(() => {
-        if (me() === actor && !busyScreen()) void nps();
+        if (me() === actor) void nps();
       }, 1200);
     });
-    npsWait.observe(host, { attributes: true, attributeFilter: ['class', 'open'], subtree: host === document.body });
   }
   async function nps() {
     const actor = me();
@@ -540,7 +550,13 @@
       <div class="v156-acts"><button type="button" class="btn" data-nps-send disabled>Отправить</button><button type="button" class="btn ghost" data-nps-later>Не сейчас</button></div>`;
     let score = null,
       busy = false;
+    /* Окно открыли уже поверх опроса — он прячется и возвращается сам, выбранная оценка остаётся. */
+    const unwatch = watchScreen(() => {
+      const hide = busyScreen();
+      if (box.hidden !== hide) box.hidden = hide; // запись того же значения — тоже изменение: наблюдатель вызвал бы себя без конца
+    });
     const close = () => {
+      unwatch();
       box.remove();
       npsOpen = false;
     };

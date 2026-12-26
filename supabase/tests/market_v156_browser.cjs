@@ -102,12 +102,21 @@ async function userScreens(browser, size) {
   const overModal = await p.waitForSelector('.v156-nps', { timeout: 9000 }).then(() => true).catch(() => false);
   check(tag, 'оценка ГИММИ не появляется поверх открытого окна', !overModal);
   await p.evaluate(() => closeModal());
+  /* п. 495: любое другое окно тоже считается — голос открыт, опроса нет. */
+  const voiceOpen = await p.evaluate(() => openWishVoiceV151()).then(() => p.waitForSelector('.wv-sheet-v151', { timeout: 9000 })).then(() => true, () => false);
+  const overVoice = await p.waitForSelector('.v156-nps', { state: 'visible', timeout: 5000 }).then(() => true).catch(() => false);
+  check(tag, 'голос открыт — опроса нет', voiceOpen && !overVoice, { voiceOpen, overVoice });
+  await p.locator('.wv-sheet-v151 [data-wv-close]').first().click();
   /* Оценка ГИММИ появляется после завершённой сделки (когда экран свободен). */
   const npsShown = await p.waitForSelector('.v156-nps', { timeout: 15000 }).then(() => true).catch(() => false);
   check(tag, 'после сделки показана оценка ГИММИ 0–10', npsShown && await p.locator('.v156-nps [data-nps-score]').count() === 11);
   check(tag, 'источник визита передан на сервер после входа', one(`select coalesce(source, '') || '|' || coalesce(campaign, '') from gimmi_v156_private.user_sources where user_id = ${q(d.buyer.id)}`) === 'telegram|zima');
   check(tag, 'визит учтён в агрегатах', Number(one(`select coalesce(sum(n), 0) from gimmi_v156_private.visits where source = 'telegram' and campaign = 'zima'`)) >= 1);
   if (npsShown) {
+    await p.evaluate(() => openWishVoiceV151()); await p.waitForSelector('.wv-sheet-v151');
+    const under = await p.waitForSelector('.v156-nps', { state: 'hidden', timeout: 3000 }).then(() => true, () => false);
+    await p.locator('.wv-sheet-v151 [data-wv-close]').first().click();
+    check(tag, 'голос открыли при показанном опросе — опрос спрятался и вернулся', under && await p.waitForSelector('.v156-nps', { state: 'visible', timeout: 5000 }).then(() => true, () => false));
     check(tag, 'карточка оценки помещается в экран', await noScroll(p) && await p.evaluate(() => { const r = document.querySelector('.v156-nps').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
     await shot(p, `${size.key}-nps`);
     check(tag, '«Отправить» недоступна до выбора оценки', await p.locator('.v156-nps [data-nps-send]').isDisabled());

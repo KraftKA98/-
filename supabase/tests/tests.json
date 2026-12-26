@@ -231,6 +231,8 @@
     "docs_read_v164_browser.cjs",
     "profile_layout_v164_browser.cjs",
     "layout_v164_browser.cjs",
+    "chat_rows_v164_browser.cjs",
+    "seller_stats_v164_browser.cjs",
     "drafts_v164_browser.cjs",
     "wish_form_v164_browser.cjs",
     "wish_close_v164_browser.cjs",

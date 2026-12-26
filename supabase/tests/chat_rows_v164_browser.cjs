@@ -1,0 +1,86 @@
+// Новый аудит, пп. 490, 631: переписка и список чатов как в мессенджере.
+// День одной строкой, время внутри пузыря; действия — по «⋯», долгому нажатию и правой кнопке; сдвиг вправо — ответ;
+// подсказка один раз; шапка у обоих чатов одна; список: кто, время, последнее сообщение, число.
+const { chromium } = require('playwright');
+const S = require('./stand.cjs');
+const PORT = Number(process.env.PORT || 8743), ORIGIN = `http://localhost:${PORT}/`, q = S.q;
+let pass = 0, fail = 0;
+const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  ' + name); } else { fail++; console.log('FAIL  ' + name + ' — ' + JSON.stringify(extra)); } };
+(async () => {
+  const server = await S.serve(PORT), browser = await chromium.launch();
+  const buyer = S.addUser('row490b'), seller = S.addUser('row490s');
+  S.admin(`update public.profiles set display_name='Марина Белова' where id=${q(buyer.id)}; update public.profiles set display_name='Олег Седов' where id=${q(seller.id)}`);
+  const wish = S.runAs(buyer, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(buyer.id)}, 'Велосипед городской', 'Нужен в хорошем состоянии', 'Электроника', 'Екатеринбург', 30000) returning id`).trim();
+  const offer = S.runAs(seller, `insert into public.offers (request_id, seller_id, price, description) values (${q(wish)}, ${q(seller.id)}, 25000, 'Новый, гарантия год') returning id`).trim();
+  const say = (who, body, ago) => { const id = S.runAs(who, `insert into public.messages (offer_id, sender_id, body) values (${q(offer)}, ${q(who.id)}, ${q(body)}) returning id`).trim(); S.admin(`update public.messages set created_at = now() - interval '${ago}' where id = ${q(id)}`); };
+  say(seller, 'Добрый день! Велосипед в наличии', '1 day'); say(seller, 'Рама 19 дюймов', '23 hours 59 minutes'); say(buyer, 'Подойдёт. Гарантия есть?', '4 minutes'); say(seller, 'Гарантия год', '3 minutes'); say(seller, 'Могу привезти вечером', '2 minutes');
+  const dm = S.runAs(seller, `select public.hochu_direct_chat_open_v237(${q(buyer.id)})`).trim();
+  S.runAs(seller, `select public.hochu_direct_send_v237(${q(dm)}, 'Напишу, когда выеду')`);
+  const open = async (who, context) => { const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, desktop: !context.isMobile, context }), p = await st.open(); await p.waitForFunction(() => typeof offers !== 'undefined' && offers.length > 0 && !!user, null, { timeout: 30000 }); await S.settle(p, 8000, 600); return { st, p }; };
+  const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 12000 }).then(() => true, () => false);
+  const bubble = text => `#modal .bubble:has-text("${text}")`;
+  const menu = p => p.evaluate(() => { const b = document.querySelectorAll('.bubble.is-open-v164'); return { n: b.length, text: b[0]?.firstChild ? b[0].innerText : '', buttons: b[0] ? [...b[0].querySelectorAll('.message-actions-v54 button')].map(x => ({ t: x.innerText.trim(), h: Math.round(x.getBoundingClientRect().height) })) : [] }; });
+  try {
+    /* ---------- телефон ---------- */
+    let { st, p } = await open(buyer, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await p.evaluate(() => { navigate('inbox'); switchInboxV237('direct'); });
+    await until(p, () => !!document.querySelector('#directChatListV237 .inbox-row-v158'));
+    const row = await p.evaluate(() => { const r = document.querySelector('#directChatListV237 .inbox-row-v158'); return { t: r.innerText.replace(/\s+/g, ' ').trim(), n: r.querySelector('.attention-count-v97')?.textContent, h: Math.round(r.getBoundingClientRect().height), wide: document.documentElement.scrollWidth > innerWidth }; });
+    check('п. 631: личный чат — строка: имя, время, последнее сообщение, число', /Олег Седов/.test(row.t) && /\d\d:\d\d/.test(row.t) && /Напишу, когда выеду/.test(row.t) && row.n === '1' && row.h < 90 && !row.wide, row);
+    await p.evaluate(() => switchInboxV237('offers')); await until(p, () => !!document.querySelector('#chatList .inbox-row-v158'));
+    const thing = await p.evaluate(() => { const r = document.querySelector('#chatList .inbox-row-v158'); return { art: !!r.querySelector('.inbox-av-v158.is-thing :is(svg,img)'), t: r.innerText.replace(/\s+/g, ' ') }; });
+    check('п. 631: чат по предложению — картинка вещи, имя, товар и последняя реплика', thing.art && /Олег Седов/.test(thing.t) && /Велосипед городской/.test(thing.t) && /Могу привезти вечером/.test(thing.t), thing);
+
+    await p.evaluate(id => openChat(id), offer); await until(p, () => document.querySelectorAll('#chatMessages .bubble').length === 5);
+    const look = await p.evaluate(() => ({
+      days: [...document.querySelectorAll('.chat-day-v164')].map(x => x.textContent), times: [...document.querySelectorAll('.bubble time')].map(x => x.textContent),
+      links: [...document.querySelectorAll('.message-actions-v54')].filter(x => x.offsetParent).length, next: [...document.querySelectorAll('.bubble')].map(x => x.classList.contains('is-next-v164')),
+      head: document.querySelector('.chat-head-v157')?.innerText.replace(/\s+/g, ' '), wide: document.getElementById('modal').scrollWidth > document.getElementById('modal').clientWidth }));
+    check('п. 490: дни строками «Вчера», «Сегодня»; в пузыре только время', look.days.join() === 'Вчера,Сегодня' && look.times.length === 5 && look.times.every(t => /^\d\d:\d\d$/.test(t)), look);
+    check('под сообщениями нет ссылок, подряд от одного человека — плотнее', look.links === 0 && look.next.join() === 'false,true,false,false,true', look);
+    check('подсказка про удержание показана', await until(p, () => /Удержи сообщение/.test(document.querySelector('.toast')?.innerText || '')));
+    /* долгое нажатие */
+    const spot = async text => { await p.locator(bubble(text)).evaluate(x => x.scrollIntoView({ block: 'center' })); await p.waitForTimeout(150); const b = await p.locator(bubble(text)).boundingBox(); return { x: b.x + 30, y: b.y + 18 }; };
+    const cdp = await st.ctx.newCDPSession(p), touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] });
+    await p.waitForTimeout(400); let at = await spot('Гарантия год'); await touch('touchStart', at); await p.waitForTimeout(700); await touch('touchEnd'); await p.waitForTimeout(300);
+    let m = await menu(p);
+    check('удержал сообщение — действия под ним: «Ответить», «Закрепить», «Копировать», «Пожаловаться», по 44 px', m.n === 1 && /Гарантия год/.test(m.text) && ['Ответить', 'Закрепить', 'Копировать', 'Пожаловаться'].every(t => m.buttons.some(b => b.t === t && b.h >= 44)), m);
+    await p.locator(bubble('Гарантия год') + ' .message-actions-v54 button', { hasText: 'Ответить' }).click();
+    check('«Ответить» — цитата над полем, действия закрылись', await until(p, () => /Гарантия год/.test(document.querySelector('[data-reply-draft-v54]')?.innerText || '') && !document.querySelector('.bubble.is-open-v164')));
+    await p.evaluate(() => document.querySelector('[data-reply-draft-v54] button').click());
+    await p.waitForFunction(() => !document.querySelector('.toast.show'), null, { timeout: 9000 }).catch(() => null); // подсказка лежит поверх нижних сообщений
+    /* короткое касание ничего не раскрывает, сдвиг вправо — ответ */
+    at = await spot('Рама 19'); await touch('touchStart', at); await touch('touchEnd'); await p.waitForTimeout(600);
+    check('короткое касание ничего не раскрывает', (await menu(p)).n === 0);
+    at = await spot('Могу привезти'); await touch('touchStart', at); for (let i = 1; i <= 12; i++) { await touch('touchMove', { x: at.x + i * 10, y: at.y }); await p.waitForTimeout(12); } await touch('touchEnd');
+    check('сдвинул вправо — ответ на это сообщение, пузырь вернулся на место', await until(p, () => /Могу привезти вечером/.test(document.querySelector('[data-reply-draft-v54]')?.innerText || '') && ![...document.querySelectorAll('.bubble')].some(b => b.style.transform)), await p.evaluate(() => document.querySelector('[data-reply-draft-v54]')?.innerText));
+    await p.evaluate(() => document.querySelector('[data-reply-draft-v54] button')?.click());
+    at = await spot('Могу привезти'); await touch('touchStart', at); for (let i = 1; i <= 3; i++) { await touch('touchMove', { x: at.x + i * 8, y: at.y }); await p.waitForTimeout(40); } await p.waitForTimeout(150); await touch('touchEnd'); await p.waitForTimeout(500);
+    check('чуть сдвинул и отпустил — ответа нет', await p.evaluate(() => !document.querySelector('[data-reply-draft-v54]')));
+    /* второй чат: та же шапка, подсказки больше нет */
+    await p.evaluate(() => { document.querySelector('.toast')?.remove(); closeModal(); }); await p.evaluate(id => openDirectChatV237(id), dm); await until(p, () => !!document.querySelector('#directMessagesV237 .bubble') && !!document.querySelector('.chat-head-v157'));
+    const second = await p.evaluate(() => ({ head: document.querySelector('.chat-head-v157')?.innerText.replace(/\s+/g, ' ').trim(), profile: !!document.querySelector('.chat-head-v157 .dm-profile-link'), toast: /Удержи/.test(document.querySelector('.toast.show')?.innerText || ''),
+      order: [...document.querySelectorAll('.chat-composer :is(.dm-attachment-row,textarea,.voice-start-v55,[type=submit])')].filter(x => x.offsetParent).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(x => x.matches('textarea') ? 'поле' : x.matches('[type=submit]') ? 'отправить' : x.matches('.voice-start-v55') ? 'голос' : 'файл') }));
+    check('личный чат: имя в шапке открывает профиль; порядок у поля — файл, поле, голос, отправить; подсказки второй раз нет', /^Олег Седов/.test(second.head) && second.profile && second.order.join() === 'файл,поле,голос,отправить' && !second.toast, second);
+    check('телефон: ошибок страницы нет', !st.pageErrors.length, st.pageErrors); await st.ctx.close();
+
+    /* ---------- компьютер ---------- */
+    ({ st, p } = await open(seller, { viewport: { width: 1280, height: 860 } }));
+    await p.evaluate(id => openChat(id), offer); await until(p, () => document.querySelectorAll('#chatMessages .bubble').length === 5);
+    const dots = bubble('Подойдёт') + ' [data-action="msg-menu"]', shade = () => p.locator(dots).evaluate(x => Number(getComputedStyle(x).opacity));
+    const before = await shade(); await p.locator(bubble('Подойдёт')).hover(); await p.waitForTimeout(300);
+    check('компьютер: «⋯» появляется при наведении', before === 0 && await shade() > 0.5, { before });
+    await p.locator(dots).click(); m = await menu(p); const label = await p.locator(dots).getAttribute('aria-expanded');
+    check('«⋯» раскрывает действия, об этом знает экранный чтец', m.n === 1 && label === 'true', { m, label });
+    await p.keyboard.press('Escape');
+    check('Escape закрывает действия, а не переписку', (await menu(p)).n === 0 && await p.evaluate(() => document.getElementById('overlay').classList.contains('show') && document.activeElement.classList.contains('msg-more-v164')));
+    await p.locator(bubble('Подойдёт')).click({ button: 'right', position: { x: 20, y: 12 } });
+    check('правая кнопка открывает те же действия', (await menu(p)).n === 1);
+    await p.locator(bubble('Подойдёт') + ' [data-action="msg-copy"]').click();
+    check('«Копировать» кладёт текст в буфер', await until(p, async () => (await navigator.clipboard.readText()) === 'Подойдёт. Гарантия есть?'));
+    await p.locator(bubble('Подойдёт')).hover(); await p.locator(dots).click(); await p.locator(bubble('Подойдёт') + ' .message-actions-v54 button', { hasText: 'Закрепить' }).click();
+    check('«Закрепить» закрепляет сообщение', await until(p, () => /Закреплённые сообщения \(1\)/.test(document.getElementById('chatPinsV54')?.innerText || '')));
+    check('компьютер: ошибок страницы нет', !st.pageErrors.length, st.pageErrors); await st.ctx.close();
+  } finally { await browser.close(); server.close?.(); }
+  console.log(`chat_rows_v164: пройдено ${pass}, не пройдено ${fail}`); process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

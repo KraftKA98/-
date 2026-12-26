@@ -216,14 +216,14 @@
     if (!box) return;
     const head = box.querySelector('.chat-thread-heading-v36, .dm-chat-person');
     if (!head) return;
-    if (head.parentElement.querySelector(':scope > [data-safe-v143]')) return;
+    if (head.querySelector(':scope > [data-safe-v143]')) return;
     const note = document.createElement('aside');
     note.className = 'safe-v143';
     note.dataset.safeV143 = '';
     note.setAttribute('aria-label', 'Памятка о безопасной сделке');
     note.dataset.folded = '1';
     note.innerHTML = SAFE_HTML(true);
-    head.after(note);
+    head.prepend(note); // п. 490: одна строка с кнопками переписки, одинаковая в обоих чатах
   }
   document.addEventListener('click', event => {
     const fold = event.target.closest?.('[data-safe-fold-v143]'),

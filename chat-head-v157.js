@@ -5,7 +5,29 @@
   if (!box) return;
   const names = new Map(),
     speed = new Map();
+  /* Новый аудит, п. 490: шапка у обоих чатов одна — имя, роль и «был недавно» в заголовке окна. */
+  function face(title, name, role) {
+    title.dataset.chatHeadV157 = '1';
+    title.innerHTML = gimmiCore.html`<span class="chat-head-v157"><b>${name}</b><small><span data-role>${role}</span><span data-speed></span></small></span>`;
+    const seen = box.querySelector(':scope > .modal-body > .presence-v41, :scope > .presence-v41, .presence-v41');
+    if (seen && !title.contains(seen)) title.querySelector('[data-role]').after(seen);
+  }
+  function direct() {
+    const form = box.querySelector('form.chat-composer[data-recover^="chat-dm-"]'), title = document.getElementById('dialogTitleV138');
+    const link = form && box.querySelector('.dm-chat-person > .dm-profile-link');
+    if (!title || title.dataset.chatHeadV157 || !link) return;
+    const person = directInboxV237.find(c => c.chat_id === form.dataset.recover.slice('chat-dm-'.length));
+    if (!person) return;
+    face(title, '', '');
+    /* имя открывает страницу человека — та же кнопка, что стояла строкой ниже */
+    link.textContent = person.other_name || 'Пользователь';
+    link.setAttribute('aria-label', link.textContent + ' — открыть профиль');
+    title.querySelector('b').append(link);
+    if (person.other_team) title.querySelector('[data-role]').textContent = 'команда ГИММИ';
+    title.setAttribute('title', 'Личный чат');
+  }
   async function paint() {
+    direct();
     const form = box.querySelector('form.chat-composer[data-recover^="chat-offer-"]');
     const title = document.getElementById('dialogTitleV138');
     if (!form || !title || title.dataset.chatHeadV157 || typeof user === 'undefined' || !user) return;
@@ -31,7 +53,7 @@
     }
     if (!title.isConnected || !box.contains(form)) return;
     const role = mine ? 'покупатель' : 'продавец';
-    title.innerHTML = gimmiCore.html`<span class="chat-head-v157"><b>${name || (mine ? 'Покупатель' : 'Продавец')}</b><small>${role}${wish?.title ? ' · ' + wish.title : ''}</small></span>`;
+    face(title, name || (mine ? 'Покупатель' : 'Продавец'), role);
     title.setAttribute('title', 'Переписка');
     extras(form, offer, wish, mine);
     // 157.11: у продавца — как быстро он обычно отвечает (медиана за 180 дней, если предложений не меньше трёх).
@@ -49,8 +71,8 @@
         speed.set(other, min);
       }
       const text = typeof responseTextV157 === 'function' ? responseTextV157(min) : '';
-      const small = title.querySelector('.chat-head-v157 small');
-      if (text && small && title.isConnected) small.textContent = role + ' · ' + text;
+      const small = title.querySelector('.chat-head-v157 [data-speed]');
+      if (text && small && title.isConnected) small.textContent = ' · ' + text;
     }
   }
   /* 157.11 · CL2-DES-07: закреплённая мини-карточка предложения над перепиской и быстрые фразы над полем ввода.
@@ -156,14 +178,10 @@
   /* ГИММИ 158 (AUDIT-037): список «По предложениям» — как в мессенджере: собеседник и его роль, время,
      желание и цена мелко, последняя реплика. Сверху — переписки с последними сообщениями. */
   let inboxSeq = 0;
-  const when = iso => {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '';
-    const today = new Date().toDateString() === d.toDateString();
-    return d.toLocaleString(
-      'ru-RU',
-      today ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit' }
-    );
+  /* п. 631: слева — вещь, о которой переписка: фото желания, пока его нет или если его не добавили — рисунок раздела. */
+  const pic = (wish, name) => {
+    const photo = wish?.image_paths?.[0], art = wish && gimmiWishArtV159(wish.category, wish.title);
+    return gimmiCore.html`<span class="inbox-av-v158${wish ? ' is-thing' : ''}" aria-hidden="true">${art ? gimmiCore.html.raw(art) : name.trim().charAt(0).toUpperCase()}${photo ? gimmiCore.html`<img data-request-photo="${photo}" alt="" loading="lazy" hidden>` : ''}</span>`;
   };
   gimmiCore.hooks.on('inbox:rendered', async ({ offers: list } = {}) => {
     const host = document.getElementById('chatList');
@@ -189,7 +207,7 @@
       const price = typeof money === 'function' ? money(o.price) : o.price + ' ₽';
       const last = t.last_body ? (t.last_mine ? 'Ты: ' : '') + t.last_body : 'Сообщений пока нет';
       const fresh = window.gimmiTasks?.chats(id) || 0; // новый аудит, п. 454: непрочитанное — строка выделена и с числом
-      return gimmiCore.html`<button type="button" class="inbox-row-v158${fresh ? ' is-unread' : ''}" data-action="open-offer-chat-v158" data-id="${id}"><span class="inbox-av-v158" aria-hidden="true">${name.trim().charAt(0).toUpperCase()}</span><span class="inbox-body-v158"><span class="inbox-top-v158"><b>${name}</b><span class="small muted">${role}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${when(t.last_at)}</time>` : ''}</span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span></span>${fresh ? gimmiCore.html`<span class="attention-count-v97" aria-label="непрочитанных: ${fresh}">${fresh > 99 ? '99+' : fresh}</span>` : ''}</button>`;
+      return gimmiCore.html`<button type="button" class="inbox-row-v158${fresh ? ' is-unread' : ''}" data-action="open-offer-chat-v158" data-id="${id}">${pic(wish, name)}<span class="inbox-body-v158"><span class="inbox-top-v158"><b>${name}</b><span class="small muted">${role}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${gimmiCore.stamp(t.last_at)}</time>` : ''}</span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span></span>${fresh ? gimmiCore.html`<span class="attention-count-v97" aria-label="непрочитанных: ${fresh}">${fresh > 99 ? '99+' : fresh}</span>` : ''}</button>`;
     });
     host.innerHTML = gimmiCore.html`<div class="inbox-list-v158">${rows}</div>`.toString();
   });
@@ -197,7 +215,6 @@
     const row = document.querySelector(`.inbox-row-v158.is-unread[data-id="${id}"]`);
     if (row) { row.classList.remove('is-unread'); row.querySelector('.attention-count-v97')?.remove(); }
   }, { module: 'chat-head-v157' });
-  gimmiCore.style('inbox-unread', '.inbox-row-v158.is-unread{border-color:var(--g-green);background:var(--g-soft)}.inbox-row-v158>.attention-count-v97{flex:none;align-self:center}', 'screens');
   gimmiCore.actions.on('open-offer-chat-v158', el => {
     if (typeof openChat === 'function') openChat(el.dataset.id);
   });

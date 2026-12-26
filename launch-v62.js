@@ -119,29 +119,42 @@ async function openLaunchStatusV62() {
   }
 }
 /* Новый аудит, п. 421: «Проверка подключения» и «Состояние сайта» — строки общего списка настроек (settings-v164.js). */
-// Notice repetition is folded, never discarded or marked read automatically.
-function noticeClustersV62(rows) {
-  const groups = new Map();
-  for (const n of rows) {
-    const key = JSON.stringify([
-      n.title,
-      n.offer_id || '',
-      n.request_id || '',
-      n.question_id || '',
-      n.qa_event || '',
-      n.auction_event || '',
-      n.request_event || ''
-    ]);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(n);
+/* Новый аудит, п. 494: одно событие — одна строка: фото вещи, что случилось, о чём, справа время. Нажатие на строку
+   открывает то же, что раньше открывала кнопка; кнопки видны там, где ответ — одно слово («Принять», «Продлить»…).
+   События одного желания собраны под последним (или под тем, что ждёт ответа): ничего не выброшено и само не читается. */
+const noticeWishV164 = n => requests.find(r => r.id === (n.request_id || offers.find(o => o.id === n.offer_id)?.request_id));
+function noticePicV164(n) {
+  const r = noticeWishV164(n), photo = r?.image_paths?.[0], text = n.title || '',
+    icon = /сообщени|комментари|вопрос/i.test(text) ? 'chat' : /звонок/i.test(text) ? 'phone' : /встреч|место|Идём вместе/i.test(text) ? 'calendar' : /^Безопасность/.test(text) ? 'key' : 'bell';
+  return `<span class="notice-pic-v164" aria-hidden="true">${r ? gimmiWishArtV159(r.category, r.title) : uiIcon(icon)}${photo ? `<img data-request-photo="${esc(photo)}" alt="" loading="lazy" hidden>` : ''}</span>`;
+}
+function noticeEntryV164(n, lead = true) {
+  const name = lead ? noticeWishV164(n)?.title || n.subject || '' : '', turn = noticeNeedsReplyV36(n);
+  /* Название уже стоит строкой выше: в тексте его не повторяем. */
+  const own = String(n.body || ''), body = name && own.startsWith(`«${name}»: `) ? own.slice(name.length + 4).replace(/^./, c => c.toUpperCase()) : own;
+  return `<article class="notif${n.read_at ? ' read' : turn ? ' is-turn' : ''}"><button type="button" class="notice-row-v164" data-action="notice-row" data-notice="${esc(n.id)}">${lead ? noticePicV164(n) : ''}<span class="notice-text-v164"><span class="notice-top-v164"><b>${esc(n.title)}</b>${gimmiCore.when(n.created_at)}</span>${name ? `<span class="notice-wish-v164"><span class="notice-title-v164">${esc(name)}</span></span>` : ''}<span class="notice-body-v164 small muted">${esc(body)}</span>${n.read_at ? '' : `<span class="sr-only">${turn ? 'Ждёт твоего ответа' : 'Новое'}</span>`}</span></button><span class="notice-acts-v164">${notificationActionMarkup(n)}</span></article>`;
+}
+function noticeGroupV164(g) {
+  const lead = g.rows.find(noticeNeedsReplyV36) || g.rows[0], rest = g.rows.filter(n => n !== lead), fresh = rest.filter(n => !n.read_at).length;
+  return `<section class="notice-group-v36">${noticeEntryV164(lead)}${rest.length ? `<details class="notice-repeats-v62"><summary>Ещё ${gimmiCore.plural(rest.length, 'событие', 'события', 'событий')}${fresh ? ` · ${gimmiCore.plural(fresh, 'новое', 'новых', 'новых')}` : ''}</summary>${rest.map(n => noticeEntryV164(n, false)).join('')}</details>` : ''}</section>`;
+}
+/* Кнопки, которые сразу что-то меняют: нажатие на строку их не нажимает. */
+const NOTICE_ANSWERS_V164 = '[data-nudge-act],[data-action="weekly-off"],[data-action="sec-open"],[data-action="notice-answer"],[data-action="call-notice"],[data-action^="again-"],[data-on-click^="renewFromNotice"]';
+gimmiCore.actions.on('notice-row', el => {
+  const n = notifications.find(x => x.id === el.dataset.notice), card = el.closest('.notif');
+  if (!n || !user) return;
+  if (n.kind && window.gimmiNoticeGo?.KINDS[n.kind]) return void gimmiNoticeGo.open(n);
+  const go = [...card.querySelectorAll('.notice-acts-v164 button')].find(b => !b.matches(NOTICE_ANSWERS_V164));
+  if (go) return void go.click();
+  if (n.request_id) return void goToMatchedRequest(n.request_id, n.id);
+  /* Открывать нечего (вход с нового устройства, сервисная новость): показываем текст целиком и отмечаем прочитанным. */
+  card.classList.toggle('is-open');
+  if (!n.read_at) {
+    card.classList.remove('is-turn');
+    card.classList.add('read');
+    markAuctionNoticeRead(n.id, user.id).catch(e => gimmiCore.report('notice-read', 'launch-v62', e));
   }
-  return [...groups.values()].map(items =>
-    items.sort((a, b) => Number(!b.read_at) - Number(!a.read_at) || Date.parse(b.created_at) - Date.parse(a.created_at))
-  );
-}
-function noticeEntryV62(n) {
-  return `<article class="card notif ${n.read_at ? 'read' : ''}"><b>${esc(n.title)}</b><p class="small muted">${esc(n.body)} · ${gimmiCore.when(n.created_at)}</p>${notificationActionMarkup(n)}</article>`;
-}
+});
 /* 164.3.83 (аудит, п. 073): окно уведомлений — одна лента событий по времени; дела, которые ждут ответа, — в «Моих делах»
    (tasks-v164.js), сверху строка с их числом. */
 function renderNotificationsV36() {
@@ -149,20 +162,7 @@ function renderNotificationsV36() {
   if (!host) return;
   host.innerHTML = `<div id="noticeTasksV164" class="notice-tasks-v164">${window.gimmiTasks?.bellLine() || ''}</div><p class="small muted">13 декабря обновили <a href="./privacy.html#s5" target="_blank" rel="noopener">политику обработки данных</a>. Уточнили, где хранятся голосовые сообщения и как проверяются пароли.</p><p class="small muted">Загружено событий · ${notifications.length}</p><button class="btn ghost block" data-on-click="markAllRead()">Отметить всё прочитанным</button><div id="notificationsList">${
     noticeGroupsV36(notifications)
-      .map(
-        g =>
-          `<details class="notice-group-v36" ${g.needs || g.rows.length === 1 ? 'open' : ''}><summary><span class="notice-title-v164">${esc(requests.find(r => r.id === g.rid)?.title || g.rows[0].subject || g.rows[0].title)}</span> <span class="chip">${gimmiCore.plural(g.rows.filter(n => !n.read_at).length, 'новое', 'новых', 'новых')} · ${gimmiCore.plural(g.rows.length, 'событие', 'события', 'событий')}</span></summary>${noticeClustersV62(
-            g.rows
-          )
-            .map(
-              items =>
-                noticeEntryV62(items[0]) +
-                (items.length > 1
-                  ? `<details class="notice-repeats-v62"><summary>Ещё ${gimmiCore.plural(items.length - 1, 'событие', 'события', 'событий')}</summary>${items.slice(1).map(noticeEntryV62).join('')}</details>`
-                  : '')
-            )
-            .join('')}</details>`
-      )
+      .map(noticeGroupV164)
       .join('') || '<p class="empty">Событий пока нет.</p>'
   }</div>${noticeMoreV138 ? '<button type="button" class="btn ghost block" data-on-click="olderAlertsV138(this)">Показать ещё</button>' : ''}<button class="btn ghost block" data-on-click="openSavedSearches()">Сохранённые поиски</button>`;
 }

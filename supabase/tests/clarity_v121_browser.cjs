@@ -218,7 +218,7 @@ async function dealsFlow(browser) {
   check('заказ готов: покупателю «Заказ готов к передаче», продавцу «Ждём подтверждения получения»', same(ob, 'Заказ готов к передаче') && same(os, 'Ждём подтверждения получения'), [ob, os]);
   // уведомления
   await closeAll(p); await p.evaluate(() => openNotifications()); await S.settle(p, 2500, 500);
-  const notes = await p.evaluate(() => [...document.querySelectorAll('#notificationsList > details.notice-group-v36 > summary')].map(x => x.innerText.replace(/\s+/g, ' ').trim()));
+  const notes = await p.evaluate(() => [...document.querySelectorAll('#notificationsList > .notice-group-v36 > .notif .notice-wish-v164')].map(x => x.innerText.replace(/\s+/g, ' ').trim()));
   const all = notes; // 164.3.83: одна лента без вкладок
   check('уведомления: у группы событий желания тот же статус, что в карточке', all.some(t => t.includes('Roborock') && t.includes('Заказ готов к передаче')) && all.some(t => t.includes('приставка') && t.includes('Нужно согласовать доставку')), all);
   check('уведомления без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-notices');

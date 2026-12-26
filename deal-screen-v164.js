@@ -150,7 +150,7 @@
     if (s.is_buyer && s.stage === 'completed') // 164.3.79 (п. 256): «поделись, как купил»
       act += '<button type="button" class="btn ghost block" data-action="share-bought-v164">Рассказать, как получилось купить</button>';
     if (!s.is_buyer && s.stage === 'completed')
-      act += `<button type="button" class="btn ghost block" data-action="deal-review-buyer" data-deal="${gimmiCore.esc(s.deal_id)}">Оставить отзыв покупателю</button>`;
+      act += buyerReviewV164(s.deal_id);
     act = window.gimmiDealRules?.next(s, act) || act; // пп. 450–477: отмена, спор, закрытое общение
     const agreed = s.stage === 'selected' ? `Покупатель ${s.buyer_agreed ? 'согласен' : 'ещё не подтвердил'}, продавец ${s.seller_agreed ? 'согласен' : 'ещё не подтвердил'}` : '';
     const when = c.date?.agreed_at ? scheduleDateV32(c.date.agreed_at) : !live ? '' : c.date?.proposal_at ? 'дата предложена' : 'дата не назначена';
@@ -422,5 +422,11 @@
     return new Promise(done => d.addEventListener('close', () => { d.remove(); done(); }, { once: true }));
   }
 
-  window.gimmiDealScreen = { markup, after, cancel, finish, steps };
+  /* п. 492: кто и за какую вещь — тем же блоком, что в сделке. Нет данных сделки на экране — пусто. */
+  const head = id => {
+    const s = seen.get(id);
+    return s ? String(H`<div class="g-deal-thing">${pic(s, s.card || {})}${what(s, s.card || {})}</div>`) : '';
+  };
+
+  window.gimmiDealScreen = { markup, after, cancel, finish, steps, head };
 })();
