@@ -19,14 +19,17 @@ function dealFlowMarkup(s) {
 const dealScreenV164 = () => gimmiCore.lazy('deal-screen-v164.js', () => window.gimmiDealScreen);
 async function openDealFlow(id) {
   if (!requireAuth()) return;
-  const actor = user.id;
   /* 164.3.79: окно сделки — в истории переходов, поэтому «←» из него и из окон поверх него ведёт на шаг назад. */
   enterViewV50('deal-flow:' + id, () => openDealFlow(id));
   modal({
     title: 'Сделка',
     body: '<section data-workspace-private id="dealFlowPanel" class="loader">Загрузка…</section>'
   });
-  const host = $('dealFlowPanel');
+  await fillDealFlow(id, $('dealFlowPanel'));
+}
+/* Сделка в отведённом месте: в своём окне или рядом с перепиской (chat-desk-v164.js, п. 639). */
+async function fillDealFlow(id, host) {
+  const actor = user.id;
   try {
     /* Новый аудит, пп. 450–477: правила сделки (отмена, спор, закрытое общение) и сам экран — файлы по требованию, вместе с данными. */
     const [data, screen] = await Promise.all([

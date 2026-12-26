@@ -229,7 +229,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await drag(8, b.y + 60, 200, b.y + 62); const edgeL = await swipeState(p, 'Букет роз');
       await drag(384, b.y + 60, 200, b.y + 62); const edgeR = await swipeState(p, 'Букет роз');
       check('426 · касание от края экрана не берём — там системные «назад» и «вперёд»', edgeL.moved === 0 && !edgeL.panel && edgeR.moved === 0 && !edgeR.panel, { edgeL, edgeR });
-      await drag(300, b.y + 60, 270, b.y + 61, 4);
+      await drag(300, b.y + 60, 270, b.y + 61, 8);
       check('426 · короткое движение — не жест: строка упруго возвращается', await settled(p, 'Букет роз', 'none') && !(await swipeState(p, 'Букет роз')).panel, await swipeState(p, 'Букет роз'));
       b = await openRow(p, drag, 'Букет роз');
       const opened = await settled(p, 'Букет роз', '-164px'), open = await swipeState(p, 'Букет роз');

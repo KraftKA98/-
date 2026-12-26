@@ -210,10 +210,15 @@
       return gimmiCore.html`<button type="button" class="inbox-row-v158${fresh ? ' is-unread' : ''}" data-action="open-offer-chat-v158" data-id="${id}">${pic(wish, name)}<span class="inbox-body-v158"><span class="inbox-top-v158"><b>${name}</b><span class="small muted">${role}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${gimmiCore.stamp(t.last_at)}</time>` : ''}</span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span></span>${fresh ? gimmiCore.html`<span class="attention-count-v97" aria-label="непрочитанных: ${fresh}">${fresh > 99 ? '99+' : fresh}</span>` : ''}</button>`;
     });
     host.innerHTML = gimmiCore.html`<div class="inbox-list-v158">${rows}</div>`.toString();
+    gimmiCore.hooks.run('inbox:drawn', {});
   });
   /* п. 490: меню сообщения, удержание и сдвиг — файлом по требованию: он нужен, только когда переписка открыта. */
   gimmiCore.hooks.on('chat:rows', () => {
     if (!window.gimmiMessage) gimmiCore.lazy('chat-message-v164.js', () => window.gimmiMessage).catch(e => gimmiCore.report('chat-message', 'chat-head-v157', e));
+  }, { module: 'chat-head-v157' });
+  /* пп. 638, 639: на компьютере рядом с перепиской — список чатов и сделка */
+  gimmiCore.hooks.on('modal:opened', () => {
+    if (innerWidth > 1023 && !window.gimmiDesk && /^(offer|direct)-chat:/.test(viewCurrentV50?.key)) gimmiCore.lazy('chat-desk-v164.js', () => window.gimmiDesk).then(m => m.sync(), e => gimmiCore.report('chat-desk', 'chat-head-v157', e));
   }, { module: 'chat-head-v157' });
   gimmiCore.hooks.on('chat:seen', ({ id }) => {
     const row = document.querySelector(`.inbox-row-v158.is-unread[data-id="${id}"]`);

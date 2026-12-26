@@ -199,7 +199,7 @@
   function reopenDeal(id) { safe(() => enterViewV50('deal-flow:' + id, () => reopenDeal(id)), null); return safe(() => openDealFlow(id), null); }
   function rememberDeal(source) {
     safe(() => {
-      const panel = source && source.closest && source.closest('#dealFlowPanel'); if (!panel || typeof enterViewV50 !== 'function' || viewRestoringV50) return;
+      const panel = source && source.closest && source.closest('#modal #dealFlowPanel'); if (!panel || typeof enterViewV50 !== 'function' || viewRestoringV50) return;
       const id = panel.dataset.deal; if (!id) return;
       if (viewCurrentV50 && viewCurrentV50.key === 'deal-flow:' + id) return;
       enterViewV50('deal-flow:' + id, () => reopenDeal(id));
