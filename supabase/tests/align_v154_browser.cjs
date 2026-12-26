@@ -101,8 +101,8 @@ async function scenario(browser, kind, tag, viewport, ids) {
   if (SHOTS) await page.locator('#modal').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-settings.png`) });
   await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
 
-  /* 5. «Обновить» — значок и текст в одну строку; полоса разделов ленты одной высоты. Отдельной страницы «Совместные покупки»
-     больше нет (новый аудит, п. 416): кнопку смотрим в «Избранных продавцах», полосу — в ленте. */
+  /* 5. «Обновить» — значок и текст в одну строку; строка вкладки одной высоты. Отдельной страницы «Совместные покупки»
+     больше нет (новый аудит, п. 416): кнопку смотрим в «Избранных продавцах», строку — во вкладке каталога. */
   await page.evaluate(() => navigate('saved-sellers')); await S.settle(page, 1500);
   const ref = await page.evaluate(() => {
     const b = [...document.querySelectorAll('#saved-sellers .row.between > .btn')].find(x => /Обновить/.test(x.textContent) && x.getClientRects().length);
@@ -125,11 +125,11 @@ async function scenario(browser, kind, tag, viewport, ids) {
   });
   check(`${T}: заголовок окна «Уведомления» — между значком и словом около 0,4 размера текста`, !!head && head.gap >= 5 && head.gap <= head.size * 0.4 + 1.5, head);
   await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
-  await page.evaluate(() => navigate('social')); await S.settle(page, 1500);
-  const strip = await page.evaluate(() => [...document.querySelectorAll('#social .extra-sections-v40 > *')].filter(x => x.getClientRects().length).map(x => { const k = x.getBoundingClientRect(); return { t: x.innerText.trim(), top: Math.round(k.top), h: Math.round(k.height) }; }));
+  await page.evaluate(() => navigate('crowd')); await S.settle(page, 1500);
+  const strip = await page.evaluate(() => [...document.querySelectorAll('#catalog .cstate-v164 .chip-v76')].filter(x => x.getClientRects().length).map(x => { const k = x.getBoundingClientRect(); return { t: x.innerText.trim(), top: Math.round(k.top), h: Math.round(k.height) }; }));
   const barRows = rowsOf(strip);
-  check(`${T}: полоса разделов — элементы в одном ряду одной высоты`, strip.length >= 2 && barRows.every(r => Math.max(...r.map(x => x.h)) - Math.min(...r.map(x => x.h)) <= 1), strip);
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-social.png`) });
+  check(`${T}: совместные покупки: «Набирают · Завершённые · Мои» и колокольчик — в одном ряду одной высоты`, strip.length === 4 && barRows.length === 1 && barRows.every(r => Math.max(...r.map(x => x.h)) - Math.min(...r.map(x => x.h)) <= 1), strip);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-crowd.png`) });
 
   /* 6. Каталог: названия желаний без автоматических дефисов посреди слова */
   await page.evaluate(() => navigate('catalog'));
