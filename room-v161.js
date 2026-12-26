@@ -50,7 +50,7 @@
   const statusOf = o => (typeof sellerStatus164 === 'object' ? sellerStatus164.text(o.seller_id) : '');
   const trustLine = o => [trustOf(o), statusOf(o), trustChip(o)].filter(Boolean).join(' · ');
   /* Новый аудит, п. 518: проверенные отзывы с другой площадки — своей строкой: в строке доверия её обрезало бы многоточием. */
-  const reputeLine = o => { const x = window.gimmiRepute?.line(o.seller_id); return x ? h`<span class="g-room-repute">${x}</span>` : ''; };
+  const reputeLine = (o, note = '') => { const x = window.gimmiRepute?.line(o.seller_id); return x ? h`<span class="g-room-repute">${x + note}</span>` : ''; };
   const initial = s =>
     (
       String(s)
@@ -638,7 +638,7 @@
     return h`${mediaMarkup(o, r)}<div class="g-room-in">${h.raw(window.gimiOfferUpdatesV124?.host(o.id) || '')}
       <div class="g-room-lead"><h3 class="g-room-name">${item.title}</h3><p class="g-room-cost">${C.money(costOf(o))}</p><p class="g-room-note">${costNote(o, r).join(' · ')}</p>${diffMarkup(o, r)}</div>
       <div class="offer-status-v55">${h.raw(window.gimmiOffers?.changed(o, true) || '')}</div>${off ? h`<p class="g-room-off">${off}</p>` : ''}${factsMarkup(o, r)}
-      <button type="button" class="g-room-by" data-action="room-seller" data-seller="${o.seller_id}" aria-label="${nameOf(o, i)}: профиль и отзывы"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-pt"><b>${nameOf(o, i)}${verified(o) ? CHECK : ''}</b><span>${trustLine(o)}</span></span>${h.raw(uiIcon('right'))}</button>
+      <button type="button" class="g-room-by" data-action="room-seller" data-seller="${o.seller_id}" aria-label="${nameOf(o, i)}: профиль и отзывы"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-pt"><b>${nameOf(o, i)}${verified(o) ? CHECK : ''}</b><span>${trustLine(o)}</span></span>${h.raw(uiIcon('right'))}</button>${reputeLine(o, '. В рейтинг ГИММИ не входит.')}
       ${item.prose && item.prose !== item.title ? h`<p class="g-room-prose${long && !room.whole.has(o.id) ? ' is-short' : ''}">${item.prose}</p>${long && !room.whole.has(o.id) ? h`<button type="button" class="mini-link g-room-whole" data-action="room-whole" data-offer="${o.id}">Показать целиком</button>` : ''}` : ''}${h.raw(window.gimmiOffers?.hold(o) || '')}</div>`.toString();
   }
   /* Тяжёлая часть — одна на лист: переписка с полем ответа и прежняя карточка. */

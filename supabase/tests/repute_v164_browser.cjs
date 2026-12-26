@@ -81,8 +81,8 @@ const start = async (st) => { const page = await st.open(''); page.setDefaultTim
     await b.locator(M + ' .g-room-rows').scrollIntoViewIfNeeded();
     await shot(b, 'offers-390');
     await b.click(M + ' .g-room-row');
-    check('в открытом предложении — строка один раз и с пометкой «в рейтинг не входит»', await until(b, () => { const x = [...document.querySelectorAll('.g-room-card [data-repute-line]')]; return x.length === 1 && x[0].offsetHeight > 0 && /132 отзыва\. Проверено \d+ [а-я]+\. В рейтинг ГИММИ не входит\./.test(x[0].innerText); }), await text(b, '.g-room-card'));
-    await b.locator('.g-room-card [data-repute-line]').scrollIntoViewIfNeeded();
+    check('в открытом предложении — строка один раз и с пометкой «в рейтинг не входит»', await until(b, () => { const x = [...document.querySelectorAll('.g-room-sheet .g-room-repute, .g-room-sheet [data-repute-line]')].filter(n => n.offsetHeight > 0); return x.length === 1 && /132 отзыва\. Проверено \d+ [а-я]+\. В рейтинг ГИММИ не входит\./.test(x[0].innerText); }), await text(b, '.g-room-sheet'));
+    await b.locator('.g-room-sheet .g-room-repute').first().scrollIntoViewIfNeeded();
     await shot(b, 'offer-390');
     await profile(a, seller.id);
     check('продавец видит свою строку и срок', await until(a, sel => /На Авито с 2019 года: 4,8, 132 отзыва.*Покупатели видят эту строку до/.test(document.querySelector(sel)?.innerText.replace(/\s+/g, ' ') || ''), R), await text(a, R));

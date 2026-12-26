@@ -16,7 +16,7 @@
     '.g-repute{margin:var(--g-space-3,12px) 0;padding:var(--g-space-3,12px) var(--g-space-4,16px);border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-surface)}' +
       '.g-repute p{margin:0 0 var(--g-space-2,8px);overflow-wrap:anywhere}.g-repute>:last-child{margin-bottom:0}.g-repute h3{margin:0 0 var(--g-space-2,8px)}' +
       '.g-repute-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--g-space-2,8px) var(--g-space-4,16px)}.g-repute .field{margin:0 0 var(--g-space-2,8px)}' +
-      '.g-room-repute{display:block;font-size:var(--fs-13);color:var(--g-muted);overflow-wrap:anywhere}' +
+      '.g-room-repute{display:block;font-size:var(--fs-13);color:var(--g-muted);overflow-wrap:anywhere}.g-room-card [data-repute-line]{display:none}' +
       '.g-repute-code{font-size:var(--fs-18);font-weight:750;letter-spacing:.04em;user-select:all}' +
       '.g-repute-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--g-space-2,8px)}.g-repute-row label{font-weight:600}.g-repute-item{margin:0 0 var(--g-space-4,16px);padding:0 0 var(--g-space-4,16px);border-bottom:1px solid var(--g-line)}',
     'screens'
@@ -112,7 +112,7 @@
     button.disabled = true;
     try { await rpc('reject', { user_id: button.dataset.user, note: 'Кода на странице нет' }); toast('Заявка отклонена, продавец получил уведомление'); await admin(); } catch (error) { say(error, 'reject'); button.disabled = false; }
   });
-  /* Предложения: строка в карточке предложения (она же — в открытом листе) и в списке «комнаты». Спрашиваем пачкой, один раз. */
+  /* Предложения: строка в прежней карточке предложения; в списке «комнаты» и в открытом листе её рисует room-v161.js (в листе прежняя карточка свёрнута, её строка там скрыта). Спрашиваем пачкой, один раз. */
   const known = new Map();
   let busy = false, queued = false;
   const short = id => { const x = known.get(id); return x ? line(x) : ''; };
