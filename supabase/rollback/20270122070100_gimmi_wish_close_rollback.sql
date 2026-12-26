@@ -144,31 +144,27 @@ end $function$
 
 ;
 
-CREATE OR REPLACE FUNCTION gimmi_outbox.steps(p_table text, p_op text)
- RETURNS text[]
- LANGUAGE sql
- IMMUTABLE
- SET search_path TO ''
-AS $function$
+-- Список шагов и обработчик очереди — как после 20270122060100_gimmi_wish_waves.sql (без CLOSE и requests.closed).
+create or replace function gimmi_outbox.steps(p_table text, p_op text)
+returns text[] language sql immutable set search_path = '' as $function$
   select case p_table || ':' || p_op
-    when 'requests:INSERT' then array['requests.match', 'requests.monitor', 'requests.stars', 'requests.mail']
+    when 'requests:INSERT' then array['requests.match', 'requests.monitor']
+    when 'requests:WAVE' then array['requests.match']
+    when 'requests:AFTER' then array['requests.stars']
+    when 'requests:MAIL' then array['requests.mail']
     when 'offers:INSERT' then array['offers.notify', 'offers.mail', 'offers.biz', 'offers.price']
     when 'offers:UPDATE' then array['offers.price']
     when 'deals:INSERT' then array['deals.lost', 'deals.mail', 'deals.biz']
     when 'hochu_reports:INSERT' then array['reports.notify']
     else '{}'::text[] end
-$function$
+$function$;
 
-;
-
-CREATE OR REPLACE FUNCTION gimmi_outbox.run(p jsonb)
- RETURNS text
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+create or replace function gimmi_outbox.run(p jsonb)
+returns text language plpgsql security definer set search_path = '' as $function$
 declare
   v_t text := p->>'t'; v_id uuid := (p->>'id')::uuid; v_try int := coalesce((p->>'try')::int, 0);
+  -- Задание «следом» (подбор групп, письма) живёт в своей очереди с меньшей важностью; повтор шага остаётся в ней же.
+  v_kind text := 'outbox:' || (p->>'t') || coalesce('.' || nullif(p->>'q', ''), '');
   v_steps text[]; v_failed text[] := '{}'; v_errs text[] := '{}'; v_done int := 0; s text;
   r public.requests; o public.offers; d public.deals; h public.hochu_reports;
 begin
@@ -190,7 +186,7 @@ begin
   foreach s in array v_steps loop
     begin
       case s
-        when 'requests.match' then perform gimmi_outbox.request_match(r);
+        when 'requests.match' then perform gimmi_outbox.request_match(r, coalesce(p->'ctx', '{}'::jsonb));
         when 'requests.monitor' then perform gimmi_outbox.request_monitor(r);
         when 'requests.stars' then perform gimmi_outbox.request_stars(r, coalesce(p->'ctx', '{}'::jsonb));
         when 'requests.mail' then perform gimmi_outbox.request_mail(r);
@@ -214,18 +210,17 @@ begin
   if cardinality(v_failed) = 0 then return 'шагов: ' || v_done; end if;
   if v_try < 4 then
     -- Повторяем только неудавшиеся шаги — удачные не дублируются.
-    perform gimmi_ops_v151.enqueue('outbox:' || v_t,
+    perform gimmi_ops_v151.enqueue(v_kind,
       jsonb_build_object('t', v_t, 'op', p->>'op', 'id', v_id, 'ctx', coalesce(p->'ctx', '{}'::jsonb),
-                         'steps', to_jsonb(v_failed), 'try', v_try + 1),
+                         'steps', to_jsonb(v_failed), 'try', v_try + 1)
+        || case when nullif(p->>'q', '') is null then '{}'::jsonb else jsonb_build_object('q', p->>'q') end,
       now() + gimmi_ops_v151.backoff(v_try + 1));
   else
-    perform gimmi_ops_v151.alert('outbox:' || v_t, 'Побочное действие не выполнено',
-      'Задание outbox:' || v_t || ' (' || v_id || '): ' || array_to_string(v_errs, '; '));
+    perform gimmi_ops_v151.alert(v_kind, 'Побочное действие не выполнено',
+      'Задание ' || v_kind || ' (' || v_id || '): ' || array_to_string(v_errs, '; '));
   end if;
   return 'шагов: ' || v_done || '; ошибки: ' || array_to_string(v_errs, '; ');
-end $function$
-
-;
+end $function$;
 
 revoke all on function public.gimi_request_close_v117(uuid, text, text) from public, anon;
 grant execute on function public.gimi_request_close_v117(uuid, text, text) to authenticated;
