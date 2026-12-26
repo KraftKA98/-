@@ -359,6 +359,7 @@ async function finger(page) {
             await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
             const moved = thing.getAnimations().length > 0 || !!thing.style.transform;
             await Promise.all(thing.getAnimations().map(a => a.finished));
+            while (thing.style.transform) await new Promise(requestAnimationFrame); // пружина примера «Не вышло» идёт по кадрам
             return moved;
           }, name);
           const five = ['come', 'pick', 'go', 'back', 'refuse'], list = [];
