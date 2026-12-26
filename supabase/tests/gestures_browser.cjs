@@ -252,12 +252,13 @@ async function finger(page) {
       await until(ps, () => document.getElementById('dealCapsule')?.hidden === false, null, 20000);
       await ps.evaluate(() => { document.getElementById('themeToggleV78')?.click(); });
       await S.settle(ps, 1500, 300);
+      await until(ps, () => !!document.querySelector('[data-nps-v156]'), null, 4000);
+      await ps.evaluate(() => document.querySelector('[data-nps-v156]')?.remove()); // опрос о сайте пришёл из-за двух завершённых сделок
       room = await ps.evaluate(() => { const c = document.querySelector('.g-cap-mini').getBoundingClientRect(), t = document.querySelector('.g-cap-tx').getBoundingClientRect(); return { left: c.left, right: c.right, text: t.width, below: c.bottom, menu: document.querySelector('nav.bottom').getBoundingClientRect().top, wide: document.documentElement.scrollWidth <= innerWidth }; });
       check('320 px: капсула в экране, меню свободно, тексту есть место', room.left >= 0 && room.right <= 320 && room.wide && room.text > 110 && room.below <= room.menu + 1, room);
       await shot(ps, 'g21-433-320-dark');
       check('у продавца кнопка шага — «Собрал»', await ps.evaluate(() => document.querySelector('.g-cap-mini .g-cap-go').innerText) === 'Собрал');
       calm();
-      await ps.evaluate(() => document.querySelector('[data-nps-v156]')?.remove()); // опрос о сайте пришёл из-за двух завершённых сделок
       await ps.tap('.g-cap-mini .g-cap-go');
       check('нажал — этап сохранён в базе, кнопка стала следующей', await until(ps, () => document.querySelector('.g-cap-mini .g-cap-go').innerText === 'Выехал') && admin(`select stage from hochu_workspace_private.flow where deal_id = ${q(D3.d)}`) === 'ready');
       check('у продавца ошибок нет', !clean(se).length, clean(se));
