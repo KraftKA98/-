@@ -47,7 +47,8 @@
     "db_naming_v164_test.mjs",
     "wish_art_v164_test.mjs",
     "file_core_test.mjs",
-    "late_modal_v164_test.mjs"
+    "late_modal_v164_test.mjs",
+    "deletion_delay_v164_test.cjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -136,7 +137,8 @@
     "first_offer_test.sql",
     "snapshot_mine_test.sql",
     "author_pause_test.sql",
-    "account_state_v164_test.sql"
+    "account_state_v164_test.sql",
+    "fn_calls_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -191,7 +193,11 @@
     "control_calls_test.mjs",
     "report_review_test.mjs",
     "notices_v164_test.mjs",
-    "tasks_waiting_test.mjs"
+    "tasks_waiting_test.mjs",
+    "alice_draft_v164_test.mjs",
+    "photo_sweep_v164_test.mjs",
+    "deletion_queue_v164_test.mjs",
+    "export_files_v164_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -320,7 +326,8 @@
     "limited_v164_browser.cjs",
     "settings_v164_browser.cjs",
     "auction_fair_browser.cjs",
-    "crowd_fair_browser.cjs"
+    "crowd_fair_browser.cjs",
+    "photo_late_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
@@ -370,7 +377,8 @@
     "voice_local_v135_client.mjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
     "voice_text_v123_browser.cjs": "архив: модуль transcript-v123 не подключён",
     "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123",
-    "file_check_edge_test.mjs": "запускает серверную функцию в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno и supabase-js"
+    "file_check_edge_test.mjs": "запускает серверную функцию в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno и supabase-js",
+    "export_edge_v164_test.mjs": "запускает серверную функцию gimi-data-export-v144 в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno"
   },
   "waitsMax": 195
 }

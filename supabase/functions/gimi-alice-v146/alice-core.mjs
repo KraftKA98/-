@@ -141,7 +141,7 @@ export function extractCity(text, { loose = false } = {}) {
 // ---------- Состояние и название
 const RE_USED = new RegExp(B + '(?:б\\/у|б у|бу|б\\.у\\.?|подержанн\\S*|с рук|с пробегом|не нов\\S*)' + W);
 const RE_NEW = new RegExp('(?<!не )' + B + 'нов(?:ый|ая|ое|ые|ую|ого|ой|ых|енький|енькая|енькое)' + W + '(?! год)');
-const LEAD = new RegExp('^(?:алиса|пожалуйста|мне|я|хочу|хотел бы|хотела бы|хочется|купить|куплю|приобрести|найти|найди|ищу|нужен|нужна|нужно|нужны|надо|требуется|заказать|закажи|подыщи|подобрать|опубликуй|опубликовать|добавь|создай|размести|запиши|(?:новое )?желание|попроси гим+и|спроси у гим+и|гим+и)' + W + ' ?');
+const LEAD = new RegExp('^(?:алиса|пожалуйста|помоги|мне|я|хочу|хотел бы|хотела бы|хочется|купить|куплю|приобрести|найти|найди|ищу|нужен|нужна|нужно|нужны|надо|требуется|заказать|закажи|подыщи|подобрать|опубликуй|опубликовать|добавь|создай|размести|запиши|(?:новое )?желание|попроси гим+и|спроси у гим+и|гим+и)' + W + ' ?');
 const TAIL = / (?:в|во|до|за|и|с|на|по|от|для|примерно|около|или)$/;
 export function tidyTitle(text) {
   let s = clean(text), prev;
@@ -191,6 +191,15 @@ const T = {
   unlinked: 'Аккаунт отвязан. Чтобы привязать снова, запусти навык ещё раз.',
   notLinkedUnlink: 'Аккаунт и не был привязан.',
   danger: 'Такое желание опубликовать не получится. Попробуй назвать что-нибудь другое.',
+  thanks: 'Пожалуйста! Если нужно что-то ещё, скажи, что хочешь найти. Чтобы закончить, скажи «хватит».',
+  removeOnSite: 'Закрыть или удалить желание можно на сайте, в разделе «Мои желания». Здесь я только публикую новые.',
+  shortTitle: 'Название слишком короткое. Скажи чуть подробнее — например: «фен для волос».',
+  tooFast: 'Слишком много желаний подряд. Я запомнила это желание: подожди минуту и скажи «да» ещё раз.',
+  publishLater: 'Не получилось опубликовать желание. Я его запомнила: скажи «да» ещё раз чуть позже или «отмена».',
+  hintTitle: 'Не разобрала. Назови одну вещь или услугу — например: «детский велосипед». Чтобы закончить, скажи «хватит».',
+  hintCity: 'Назови только город — например: «Казань». Чтобы не публиковать, скажи «отмена».',
+  hintBudget: 'Назови только сумму — например: «15 тысяч». Чтобы не публиковать, скажи «отмена».',
+  hintConfirm: 'Скажи «да» — и я опубликую. Скажи «нет» — поправим. Скажи «отмена» — не буду публиковать.',
   linkedNow: 'Аккаунт привязан! Что хочешь найти? Например: хочу купить зимние шины R16 до 20 тысяч.',
   reasons: {
     limit_day: 'Сегодня уже опубликовано десять желаний — это максимум за сутки. Попробуй завтра.',
@@ -205,19 +214,23 @@ const T = {
 export const TEXTS = T;
 
 const RE = {
-  help: /^(помощь|помоги|справка|что ты можешь|что можно сказать|как пользоваться)|что делать/,
-  can: /что ты умеешь|что умеешь|что ты можешь/,
-  exit: /^(хватит|стоп|выход|выйти|выйди|закончи|закончить|закрой|пока|до свидания|завершить|заверши|останови|все|спасибо все|на этом все)(\s|$)/,
+  // Новый аудит, п. 535: справка, привязка и выход — только точные команды целиком. «Помоги найти диван» — это желание,
+  // «хочу кодовый замок» — тоже, «всё хорошо» и «пока не знаю» — ответы на вопрос, а не прощание.
+  help: /^(помощь|помоги|помоги мне|справка|что ты можешь|что можно сказать|что можно сказать тебе|как пользоваться|как тобой пользоваться|что делать|что мне делать)$/,
+  can: /^(а )?(что ты умеешь|что умеешь|что ты можешь|что можешь)$/,
+  exit: /^(ну )?(хватит|стоп|выход|выйти|выйди|закончи|закончить|закрой|закрой навык|пока|пока пока|до свидания|завершить|заверши|останови|остановись|все|это все|все спасибо|спасибо все|на этом все|все пока|хватит спасибо|спасибо хватит)$/,
+  thanks: /^(спасибо|спасибо большое|большое спасибо|благодарю|спасибо тебе|ок спасибо|хорошо спасибо|понятно спасибо|ясно спасибо|отлично спасибо)$/,
+  remove: /^(удали|удалить|убери|убрать|сними|снять|закрой|закрыть)(?: \S+){0,3} желани/,
   unlink: /отвяж|отвязать|отключи аккаунт|удали привязку/,
-  link: /привяж|привязать|код/,
+  link: /^(привяжи|привязать|привязка|привяжи аккаунт|привязать аккаунт|привязка аккаунта|код|дай код|назови код|скажи код|новый код|какой код)$/,
   wishes: /отклик|что по моим желани|мои желани|мо(е|ё) желани|кто.{0,12}ответил|есть (ли )?ответ|что нового|предложени[яй] есть|есть (ли )?предложени/,
-  yes: /^(да|ага|угу|верно|все верно|все правильно|все так|правильно|точно|публикуй|опубликуй|подтверждаю|давай|конечно|ок|окей|хорошо|именно)(\s|$)/,
+  yes: /^(?:ну |да )?(?:да|ага|угу|верно|правильно|точно|публикуй|опубликуй|подтверждаю|давай|конечно|ок|окей|хорошо|именно|годится|подходит|(?:все|вроде|вроде все) (?:верно|правильно|так|хорошо|ок|окей|нормально|отлично|супер|замечательно|в порядке|устраивает|подходит))(\s|$)/,
   no: /^(нет|не|неверно|не верно|неправильно|не правильно|не так|не то)(\s|$)/,
   cancel: /отмен|не надо|не нужно|не публикуй|передумал|забудь/,
   editBudget: /бюджет|цен[ауы]|сумм|дороже|дешевле|рубл|тысяч/,
   editCity: /город/,
   editTitle: /назван|товар|ищу|хочу/,
-  skipBudget: /не знаю|любой|люб(ая|ую)|неважно|не важно|без разницы|договорн/,
+  skipBudget: /не знаю|не решил|любой|люб(ая|ую)|неважно|не важно|без разницы|все равно|договорн|как получится/,
 };
 
 const idsOf = body => ({ user: body?.session?.user?.user_id || '', app: body?.session?.application?.application_id || '' });
@@ -237,12 +250,22 @@ const siteButton = env => ({ title: 'Открыть гими.рф', url: siteOf(
 
 function confirmText(d) { return `Публикую: ${d.t.charAt(0).toLowerCase() + d.t.slice(1)}${d.n ? ', ' + d.n.toLowerCase() : ''}, до ${rub(d.b)}, ${d.c}. Верно?`; }
 function confirmTts(d) { return `Публикую: ${d.t}${d.n ? ', ' + d.n.toLowerCase() : ''}, до ${rubTts(d.b)}, ${d.c}. Верно?`; }
+// Номер черновика (п. 535): с ним повторное «да» после заминки базы возвращает уже созданное желание, а не копию.
+// Меняется при каждой правке черновика: у исправленного желания номер другой.
+const draftId = () => { const a = new Uint8Array(9); globalThis.crypto.getRandomValues(a); return [...a].map(x => x.toString(36).padStart(2, '0')).join('').slice(0, 16); };
 function nextStep(body, d, state, lead = '') {
+  d = { ...d }; delete d.i;
   const say = (step, text) => reply(body, { text: lead + text, state: { ...state, step, d }, buttons: step === 'confirm' ? [hint('Да'), hint('Нет')] : [] });
   if (!d.t) return say('title', T.askTitle);
   if (!d.c) return say('city', T.askCity);
   if (!d.b) return say('budget', T.askBudget);
+  d.i = draftId();
   return reply(body, { text: lead + confirmText(d), tts: lead + confirmTts(d), state: { ...state, step: 'confirm', d }, buttons: [hint('Да'), hint('Нет')] });
+}
+// Непонятый ответ: первый раз — обычный вопрос, со второго — подсказка, что именно сказать (счётчик m в состоянии).
+function missed(body, state, first, hintText, extra = {}) {
+  const m = (Number(state.m) || 0) + 1;
+  return reply(body, { ...extra, ...(m >= 2 ? { text: hintText, tts: undefined } : first), state: { ...state, m } });
 }
 function draftFrom(p, profileCity) { return { t: p.title, k: p.category, b: p.budget || 0, c: p.city || profileCity || '', n: p.condition || '' }; }
 
@@ -277,12 +300,21 @@ async function wishesReply(body, db, env, ids, state) {
 
 async function publish(body, db, env, ids, state) {
   const d = state.d, description = [d.n ? 'Состояние: ' + d.n : '', 'Желание записано голосом через Алису.'].filter(Boolean).join('\n\n');
-  const r = await db.rpc('gimi_alice_publish_v146', { p_user_id: ids.user, p_app_id: ids.app, p_title: d.t, p_description: description, p_category: CATEGORIES.includes(d.k) ? d.k : 'Другое', p_city: d.c, p_budget: d.b });
+  const args = { p_user_id: ids.user, p_app_id: ids.app, p_title: d.t, p_description: description, p_category: CATEGORIES.includes(d.k) ? d.k : 'Другое', p_city: d.c, p_budget: d.b };
+  let r;
+  try { r = await db.rpc('gimi_alice_publish_v146', d.i ? { ...args, p_draft: d.i } : args); }
+  catch (error) {
+    // База ещё без параметра p_draft (функция выложена раньше миграции): публикуем по-старому, без номера.
+    if (!d.i || !/: (404|400)$/.test(String(error?.message || ''))) throw error;
+    r = await db.rpc('gimi_alice_publish_v146', args);
+  }
   if (!r?.ok) {
-    const reason = r?.reason || 'other', text = T.reasons[reason] || 'Не получилось опубликовать желание. Попробуй ещё раз чуть позже.';
+    const reason = r?.reason || 'other';
+    // «Слишком часто» и неизвестный сбой: черновик остаётся, достаточно ещё раз сказать «да».
+    if (reason === 'too_fast' || !T.reasons[reason]) return reply(body, { text: reason === 'too_fast' ? T.tooFast : T.publishLater, state, buttons: [hint('Да'), hint('Отмена')] });
     const keep = ['title', 'city', 'budget'].includes(reason);
     const next = keep ? { step: reason, d: { ...d, ...(reason === 'title' ? { t: '' } : reason === 'city' ? { c: '' } : { b: 0 }) } } : {};
-    return reply(body, { text, state: next, buttons: ['quota', 'account'].includes(reason) ? [siteButton(env)] : [] });
+    return reply(body, { text: T.reasons[reason], state: next, buttons: ['quota', 'account'].includes(reason) ? [siteButton(env)] : [] });
   }
   const url = siteOf(env) + '?wish=' + r.id, button = { title: 'Открыть желание', url, hide: false };
   const card = env.ALICE_IMAGE_ID ? { type: 'BigImage', image_id: env.ALICE_IMAGE_ID, title: d.t.slice(0, 128), description: `До ${rub(d.b)} · ${d.c}`, button: { text: 'Открыть желание', url } } : null;
@@ -321,8 +353,11 @@ export async function handleAlice({ body, db, env = {}, log = () => {} }) {
     // Команды, которым не нужна база.
     if (RE.can.test(command)) return ok(reply(body, { text: T.can, state, buttons: HINTS }));
     if (RE.help.test(command)) return ok(reply(body, { text: T.help, state, buttons: HINTS }));
-    const short = command.split(' ').length <= 3;
-    if (short && RE.exit.test(command) && !(state.step === 'confirm' && RE.yes.test(command))) return ok(reply(body, { text: T.bye, state: {}, end: true }));
+    // Сначала ответ на заданный вопрос, потом команда выхода (п. 535). Выход — только команда целиком, поэтому
+    // с ответом на вопрос её не спутать; на подтверждении согласие проверяется раньше.
+    const bye = () => ok(reply(body, { text: T.bye, state: {}, end: true }));
+    const leaving = RE.exit.test(command);
+    if (leaving && state.step !== 'confirm') return bye();
 
     const touchArgs = { p_user_id: ids.user, p_app_id: ids.app };
     const touch = await db.rpc('gimi_alice_touch_v146', touchArgs).catch(() => db.rpc('gimi_alice_touch_v146', touchArgs));
@@ -341,6 +376,10 @@ export async function handleAlice({ body, db, env = {}, log = () => {} }) {
     if (!command) return ok(reply(body, { text: T.greet, state: session.new ? {} : state, buttons: HINTS }));
     if (RE.wishes.test(command) && state.step !== 'title') return ok(await wishesReply(body, db, env, ids, state));
     if (RE.link.test(command) && !state.step) return ok(reply(body, { text: 'Аккаунт уже привязан. Скажи, что хочешь найти.', state, buttons: HINTS }));
+    if (!state.step && RE.thanks.test(command)) return ok(reply(body, { text: T.thanks, state, buttons: HINTS }));
+    if (!state.step && RE.remove.test(command)) return ok(reply(body, { text: T.removeOnSite, state, buttons: [siteButton(env), ...HINTS] }));
+    // «Да», «нет», «хорошо» без вопроса (например, после публикации) — не название желания.
+    if (!state.step && command.split(' ').length <= 3 && (RE.yes.test(command) || RE.no.test(command))) return ok(reply(body, { text: T.askTitle, state, buttons: HINTS }));
     if (req.markup?.dangerous_context) return ok(reply(body, { text: T.danger, state: {} }));
 
     const d = state.d || null;
@@ -350,25 +389,28 @@ export async function handleAlice({ body, db, env = {}, log = () => {} }) {
       if (edited) return ok(nextStep(body, edited, {}, 'Поправила. '));
       if (RE.yes.test(command)) return ok(await publish(body, db, env, ids, state));
       if (RE.no.test(command)) return ok(reply(body, { text: T.askEdit, state }));
-      return ok(reply(body, { text: 'Скажи «да», чтобы опубликовать, или назови, что изменить. ' + confirmText(d), tts: 'Скажи «да», чтобы опубликовать, или назови, что изменить. ' + confirmTts(d), state, buttons: [hint('Да'), hint('Нет')] }));
+      if (leaving) return bye();
+      return ok(missed(body, state, { text: 'Скажи «да», чтобы опубликовать, или назови, что изменить. ' + confirmText(d), tts: 'Скажи «да», чтобы опубликовать, или назови, что изменить. ' + confirmTts(d) }, T.hintConfirm, { buttons: [hint('Да'), hint('Нет')] }));
     }
     if (state.step && d && RE.cancel.test(command)) return ok(reply(body, { text: T.cancelled, state: {} }));
     if (state.step === 'title' && d) {
       const p = parseWish(command, nlu);
-      if (!p.title) return ok(reply(body, { text: T.askTitle, state }));
+      if (!p.title) return ok(missed(body, state, { text: tidyTitle(command) ? T.shortTitle : T.askTitle }, T.hintTitle));
       return ok(nextStep(body, { ...d, t: p.title, k: p.category, b: d.b || p.budget || 0, c: d.c || p.city || '', n: d.n || p.condition }, {}));
     }
     if (state.step === 'city' && d) {
       const p = parseWish(command, nlu, { looseCity: true });
-      if (!p.city) return ok(reply(body, { text: T.askCityAgain, state }));
+      if (!p.city) return ok(missed(body, state, { text: T.askCityAgain }, T.hintCity));
       return ok(nextStep(body, { ...d, c: p.city, b: d.b || p.budget || 0 }, {}));
     }
     if (state.step === 'budget' && d) {
       const b = extractBudget(command, { loose: true });
-      if (!b.budget) return ok(reply(body, { text: RE.skipBudget.test(command) ? T.askBudgetAgain : T.askBudgetAgain, state }));
+      if (!b.budget) return ok(missed(body, state, { text: T.askBudgetAgain }, T.hintBudget));
       return ok(nextStep(body, { ...d, b: b.budget }, {}));
     }
     const p = parseWish(command, nlu);
+    // Название короче четырёх знаков («фен», «дом») сайт не примет: объясняем, а не повторяем тот же вопрос.
+    if (!p.title && tidyTitle(command)) return ok(reply(body, { text: T.shortTitle, state: { step: 'title', d: draftFrom(p, canonicalCity(touch.city) || ''), m: 1 } }));
     return ok(nextStep(body, draftFrom(p, canonicalCity(touch.city) || (String(touch.city || '').trim().length >= 2 ? String(touch.city).trim().slice(0, 100) : '')), {}));
   } catch (error) {
     log('gimi-alice-v146: ' + (error?.message || error));

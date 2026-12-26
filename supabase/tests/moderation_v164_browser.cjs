@@ -96,12 +96,17 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('ограничение: пункт правил, срок и «Пора пересмотреть» через 90 дней', /раздел 5 «Отзывы»/.test(limits) && /Пора пересмотреть/.test(limits) && /Оставить в силе/.test(limits) && /Ограничения старше 90 дней\s*\n?\s*1 · ждёт/.test(await p.innerText('#adminInboxV158')), limits);
     await p.locator('#adminLimitsV164 + .card').scrollIntoViewIfNeeded(); await shot(p, 'mod-limits');
     // 164.3.89: «Проверка фото» — отдельный файл, его загружает открытая панель модерации.
+    // Новый аудит, п. 536: фото, которые сервер трижды не прочитал, видны модератору числом и причиной.
+    S.admin(`insert into gimi_v147_private.misses (bucket, path, reason, tries) values ('hochu-offer-images', 'mod/a.png', 'flat', 3), ('hochu-offer-images', 'mod/b.webp', 'format', 3), ('hochu-offer-images', 'mod/c.webp', 'format', 3), ('hochu-offer-images', 'mod/d.webp', 'format', 1)`);
     await p.waitForSelector('[data-photo-admin-tab-v147]', { timeout: 10000 }); await p.click('[data-photo-admin-tab-v147]');
     const photos = await p.waitForFunction(() => /Проверка фото/.test(document.getElementById('adminPhotosV147')?.innerText || '') && document.getElementById('photoAdminFormV147'), null, { timeout: 10000 }).then(() => true, () => false);
     check('раздел «Проверка фото» открывается, фильтр меняет список', photos && await (async () => {
       const asked = p.waitForRequest(r => /gimi_photo_admin_v147/.test(r.url()) && /"level":"web"/.test(r.postData() || ''), { timeout: 5000 }).then(() => true, () => false);
       await p.selectOption('#photoAdminLevelV147', 'web'); return asked;
     })());
+    const missText = await p.locator('#adminPhotosV147 [data-photo-miss]').innerText().catch(() => '');
+    check('«Проверка фото»: сколько снимков не удалось проверить и почему', /Не удалось проверить: 3 \((однотонные — 1, формат не читается — 2|формат не читается — 2, однотонные — 1)\)/.test(missText), missText);
+    await shot(p, 'mod-photo-miss');
     const wide = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('без горизонтальной прокрутки на 390 px', wide <= 1, wide);
     const errors = (st.errors || []).filter(x => !/Уже рассмотрел другой модератор/.test(x)); // ожидаемый отказ второму модератору

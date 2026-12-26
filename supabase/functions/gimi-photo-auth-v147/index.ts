@@ -4,7 +4,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import jpeg from "npm:jpeg-js@0.4.4";
 import { decode as decodePng } from "npm:fast-png@6.2.0";
-import { runCheck } from "./photo-core.mjs";
+import { runCheck, checkFull, runSweep } from "./photo-core.mjs";
 import { cors, preflight } from "../_shared/cors.ts";
 
 const URL_BASE = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -19,12 +19,16 @@ async function rpc(name: string, args: Record<string, unknown>) {
   if (!res.ok) throw new Error(`${name}: ${res.status}`);
   return await res.json();
 }
-async function download(bucket: string, path: string) {
+// Файл из хранилища с причиной неудачи (п. 536): storage — хранилище не ответило (попробуем позже), download — файла нет,
+// empty и size — файл пустой или больше 6 МБ.
+async function fetchFile(bucket: string, path: string): Promise<{ bytes?: Uint8Array; reason?: string }> {
   const res = await fetch(`${URL_BASE}/storage/v1/object/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`, { signal: AbortSignal.timeout(8000), headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
-  if (!res.ok) return null;
+  if (!res.ok) { await res.body?.cancel(); return { reason: res.status >= 500 || res.status === 429 ? "storage" : "download" }; }
   const bytes = new Uint8Array(await res.arrayBuffer());
-  return bytes.length > 0 && bytes.length <= 6 * 1024 * 1024 ? bytes : null;
+  if (!bytes.length) return { reason: "empty" };
+  return bytes.length <= 6 * 1024 * 1024 ? { bytes } : { reason: "size" };
 }
+async function download(bucket: string, path: string) { return (await fetchFile(bucket, path)).bytes ?? null; }
 // Декодирование в пиксели: JPEG — jpeg-js (BSD-3), PNG — fast-png (MIT). Обе библиотеки — чистый JavaScript.
 function decode(bytes: Uint8Array, format: string) {
   if (format === "jpeg") return jpeg.decode(bytes, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: 40, maxMemoryUsageInMB: 400, tolerantDecoding: true });
@@ -37,8 +41,10 @@ function decode(bytes: Uint8Array, format: string) {
   return { data: out, width: png.width, height: png.height };
 }
 const env = () => ({ YANDEX_SEARCH_API_KEY: Deno.env.get("YANDEX_SEARCH_API_KEY") ?? "", YANDEX_FOLDER_ID: Deno.env.get("YANDEX_FOLDER_ID") ?? "" });
-const check = (bucket: string, path: string, bytes: Uint8Array, clientPrint: unknown, silent: boolean) =>
-  runCheck({ bucket, path, bytes, clientPrint, db: { rpc }, env: env(), fetcher: fetch, decode, silent, log: (t: string) => console.warn("gimi-photo-auth-v147:", t) });
+const argsOf = (bucket: string, path: string, bytes: Uint8Array, clientPrint: unknown, silent: boolean) =>
+  ({ bucket, path, bytes, clientPrint, db: { rpc }, env: env(), fetcher: fetch, decode, silent, log: (t: string) => console.warn("gimi-photo-auth-v147:", t) });
+const check = (bucket: string, path: string, bytes: Uint8Array, clientPrint: unknown, silent: boolean) => runCheck(argsOf(bucket, path, bytes, clientPrint, silent));
+const checkSweep = (bucket: string, path: string, bytes: Uint8Array, clientPrint: unknown, silent: boolean) => checkFull(argsOf(bucket, path, bytes, clientPrint, silent));
 
 Deno.serve(async (request) => {
   const headers = { ...cors(request, CORS), "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
@@ -51,13 +57,11 @@ Deno.serve(async (request) => {
     // Фоновая досчитка по расписанию: фото без отпечатка, порциями.
     const sweep = request.headers.get("x-gimi-sweep") || "";
     if (sweep) {
-      const pending = await rpc("gimi_photo_pending_v147", { p_token: sweep, p_limit: 8 });
-      if (!pending?.ok) return reply({ ok: false }, 404);
-      let done = 0;
-      for (const item of pending.items || []) {
-        try { const bytes = await download(item.bucket, item.path); if (bytes) { await check(item.bucket, item.path, bytes, null, Boolean(item.silent)); done++; } } catch (e) { console.warn("gimi-photo-auth-v147 sweep:", (e as Error)?.message); }
-      }
-      return reply({ ok: true, done, left: (pending.items || []).length - done });
+      // Новый аудит, п. 536: «обработано» — только фото с отпечатком; пропущенные — отдельно, с причиной, и записываются в базу.
+      const result = await runSweep({ token: sweep, db: { rpc }, download: fetchFile, check: checkSweep, limit: 8, log: (t: string) => console.warn("gimi-photo-auth-v147:", t) });
+      if (!result) return reply({ ok: false }, 404);
+      if (Object.keys(result.skipped).length) console.warn("gimi-photo-auth-v147 sweep: пропущено", JSON.stringify(result.skipped));
+      return reply(result);
     }
     const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const who = await fetch(`${URL_BASE}/auth/v1/user`, { signal: AbortSignal.timeout(6000), headers: { apikey: KEY, Authorization: `Bearer ${token}` } });
