@@ -1260,3 +1260,8 @@ details.frow-v164[open]{padding-bottom:12px}
 /* Новый аудит, п. 523: кнопка «+3 новых» над лентой — новые желания ждут за ней и не сдвигают то, что на экране */
 .feed-new-v164{position:fixed;top:calc(var(--header-h-v77,58px) + 12px);left:50%;translate:-50% 0;z-index:6}
 #catalog .feed-new-v164{top:calc(var(--header-h-v77,58px) + 72px)}
+/* Новый аудит, пп. 459, 472: панель подтверждения совместной покупки (crowd-deal-v164.js) */
+.crowd-head-v164{flex-wrap:wrap}
+.crowd-answer-v164{display:grid;gap:8px}
+.crowd-people-v164{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.crowd-people-v164 li{display:flex;justify-content:space-between;align-items:center;gap:12px}

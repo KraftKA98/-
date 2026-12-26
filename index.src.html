@@ -869,7 +869,7 @@ function crowdPricingV201(c){
 function crowdInviteUrlV201(id){const url=new URL(window.location.href);url.search='';url.searchParams.set('crowd',id);url.hash='';return url.toString()}
 async function openCrowdInviteV201(){const id=new URLSearchParams(window.location.search).get('crowd');if(!id||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||!db)return;navigate('crowd');await openCrowdV43(id)}
 function showCrowdV200(id){const c=crowdV200.find(x=>x.id===id);if(!c)return;enterViewV50('crowd:'+id,()=>openCrowdV43(id));
- const active=c.status==='open'&&new Date(c.ends_at)>new Date(),m=Number(c.members)||0;
+ const active=c.status==='open'&&new Date(c.ends_at)>new Date()&&!c.done,m=Number(c.members)||0;
  const pricing=crowdPricingV201(c),bids=pricing.bids;
  const cards=bids.length?bids.map(b=>{const eligible=m>=Number(b.min_buyers);const own=!!user&&b.seller_id===user.id;const bidId=typeof b.id==='string'&&/^[0-9a-f-]{36}$/i.test(b.id)?b.id:null;return `<div class="card"><b>${money(b.unit_price)} / шт.</b> <span class="chip ${eligible?'green':''}">${eligible?'Порог достигнут':'От '+Number(b.min_buyers)+' участников'}</span><p class="small muted">Минимум покупателей: ${Number(b.min_buyers)}</p><p>${esc(b.details||'Без дополнительных условий')}</p><p class="small muted">Предложение продавца, не окончательная сделка</p>${own&&bidId?`<div class="card" style="background:var(--g-lilac,#f8f7ff)"><b>${uiIcon('spark')}Управление предложением</b><p class="small muted">Автозапуск: ${b.auto_open_enabled===true?'включён':'выключен'}</p><button class="btn ghost block" data-on-click="crowdToggleAutoV213('${bidId}',${b.auto_open_enabled!==true},'${c.id}')">${b.auto_open_enabled===true?'Отключить автозапуск':'Включить автозапуск'}</button>${eligible?`<div class="crowd-manual-action" data-bid-id="${bidId}"><button class="btn gray block" style="margin-top:8px" disabled>${uiIcon('hourglass')}Проверяем статус сделки…</button></div>`:''}</div>`:own?'<p class="notice">Для управления сделкой требуется обновить серверную выдачу предложений: идентификатор предложения отсутствует.</p>':''}</div>`}).join(''):'<div class="empty">Предложений продавцов ещё нет</div>';
  modal({title:'👥 '+esc(c.title),body:`<section class="crowd-detail-v52"><p class="notice small">Сбор интереса, не оплаченный заказ. Оплата и доставка — вне платформы. Не переводи деньги по требованию из группы.</p><p>${esc(c.category)} · <i class="ic-pin-v65" aria-hidden="true"></i>${esc(c.city)}</p>${crowdPhotosV44(c)}${requestDetailsMarkupV51(c)}${crowdPricePanelV44(c,true)}${crowdProgressV52(c)}
@@ -886,7 +886,7 @@ async function changeCrowdV200(id,join){if(!requireAuth()||!startAction('crowd:m
  catch(e){toast(e.message||'Ошибка')}finally{endAction('crowd:member')}
 }
 function newCrowdBidV200(id){if(!requireAuth())return;const c=crowdV200.find(x=>x.id===id);if(!c)return;
- modal({title:'💼 Предложить групповую цену',body:`<div class="notice">Укажи цену за одну единицу и число покупателей, при котором готов её предоставить. Предложение нельзя изменить или удалить в этой тестовой версии.</div><form data-on-submit="sendCrowdBidV200(event,'${id}')"><div class="fieldset"><label class="fieldlabel">Порог покупателей (от 2 до ${Number(c.target_size)})</label><input name="min" type="number" class="field" required min="2" max="${Number(c.target_size)}" value="2"></div><div class="fieldset"><label class="fieldlabel">Цена за единицу, ₽</label><input name="price" type="number" class="field" required min="1" max="1000000000" step="0.01"></div><div class="fieldset"><label class="fieldlabel">Условия поставки</label><textarea name="details" class="field" maxlength="500" placeholder="Комплектация, сроки, самовывоз или доставка"></textarea></div><button class="btn block">Разместить предложение</button></form>`})}
+ modal({title:'💼 Предложить групповую цену',body:`<div class="notice">Укажи цену за одну единицу и число покупателей, при котором готов её предоставить. Ошибся в цене — отправь её ещё раз для того же числа покупателей: цена заменится, пока её не подтверждают.</div><form data-on-submit="sendCrowdBidV200(event,'${id}')"><div class="fieldset"><label class="fieldlabel">Порог покупателей (от 2 до ${Number(c.target_size)})</label><input name="min" type="number" class="field" required min="2" max="${Number(c.target_size)}" value="2"></div><div class="fieldset"><label class="fieldlabel">Цена за единицу, ₽</label><input name="price" type="number" class="field" required min="1" max="1000000000" step="0.01"></div><div class="fieldset"><label class="fieldlabel">Условия поставки</label><textarea name="details" class="field" maxlength="500" placeholder="Комплектация, сроки, самовывоз или доставка"></textarea></div><button class="btn block">Разместить предложение</button></form>`});gimmiCore.hooks.run('crowd:form',{id})}
 async function sendCrowdBidV200(e,id){e.preventDefault();if(!requireAuth()||!startAction('crowd:bid'))return;const f=new FormData(e.target),feedback=beginSubmitV52(e.target,'Отправляем…');let sent=false;
  try{const {error}=await db.rpc('hochu_crowd_bid_v200',{p_campaign_id:id,p_min_buyers:Number(f.get('min')),p_unit_price:Number(f.get('price')),p_details:String(f.get('details')||'')});if(error)throw error;sent=true;closeModal();await loadCrowdV200();showCrowdV200(id);toast('Предложение добавлено')}
  catch(error){failSubmitV52(e.target,error.message||error);toast('Не удалось разместить: '+(error.message||error))}finally{endSubmitV52(feedback,!sent);endAction('crowd:bid')}
@@ -909,7 +909,7 @@ function crowdRenderManualActionsV217(id,deal,verified){
    host.innerHTML='<p class="small muted">Статус сделки недоступен. Повтори проверку, чтобы запустить подтверждение.</p>';
    return;
   }
-  if(deal?.has_deal===true){
+  if(['confirming','completed'].includes(deal?.status)){
    const labels={confirming:'⏳ Подтверждение уже запущено',completed:'✅ Сделка завершена',confirmed:'✅ Сделка подтверждена',cancelled:'Сделка отменена',expired:'Срок подтверждения истёк',failed:'Сделка не состоялась'};
    host.innerHTML='<p class="small muted">'+esc(labels[deal.status]||'Сделка уже существует')+'. Повторный запуск недоступен.</p>';
    return;
@@ -927,19 +927,11 @@ async function crowdLoadDealV213(id){
   if(error)throw error;
   if(crowdOpenDialogId!==id||$('crowdDealPanelV213')!==host)return;
   crowdDealsErrorsV213.delete(id);
-  if(!data||data.has_deal!==true){crowdRenderManualActionsV217(id,null,true);crowdDealsV213.delete(id);host.innerHTML='<b>'+uiIcon('handshake')+'Подтверждение групповой сделки</b><p class="small muted">Для этого запроса подтверждение пока не открыто.</p>';return}
-  crowdDealsV213.set(id,data);crowdRenderManualActionsV217(id,data,true);revealCrowdDealV52(host,data);
-  const deadline=data.confirmation_deadline?new Date(data.confirmation_deadline):null;
-  const valid=!!deadline&&Number.isFinite(deadline.getTime());
-  const expired=valid&&deadline.getTime()<=Date.now();
-  const isBuyer=data.is_member===true&&data.is_seller!==true;
-  const canRespond=isBuyer&&data.status==='confirming'&&valid&&!expired&&!['confirmed','declined'].includes(data.my_decision);
-  const statusLabels={confirming:'Ожидаем подтверждения',confirmed:'Подтверждена',completed:'Завершена',cancelled:'Отменена',expired:'Срок истёк',failed:'Не состоялась'};
-  const count=Math.max(0,Number(data.confirmed_count)||0),declined=Math.max(0,Number(data.declined_count)||0),min=Math.max(1,Number(data.min_buyers)||1);
-  const percent=Math.min(100,Math.round(count/min*100));
-  const statusLabel=data.status==='confirming'&&expired?'Время подтверждения истекло · ожидается обновление сервера':(statusLabels[data.status]||data.status||'Статус неизвестен');
-  host.innerHTML=`<div class="row between" style="flex-wrap:wrap"><b>${uiIcon('handshake')}Групповая сделка</b><span class="crowd-status ${data.status==='confirming'&&!expired?'ok':expired||['cancelled','failed','expired'].includes(data.status)?'alert':''}">${esc(statusLabel)}</span></div><div class="price" style="margin:12px 0">${money(data.locked_price)} / шт.</div><p class="small muted">Подтверждение до: ${valid?esc(deadline.toLocaleString('ru-RU')):'срок не указан'}</p><p>${uiIcon('clock')}Осталось: <span class="crowd-clock" id="crowdDealClockV213" data-deadline="${valid?esc(deadline.toISOString()):''}">${esc(crowdFormatRemainingV216(deadline))}</span></p><div class="crowd-kpis"><div class="crowd-kpi"><strong>${count}</strong><span class="small muted">Подтвердили</span></div><div class="crowd-kpi"><strong>${declined}</strong><span class="small muted">Отказались</span></div><div class="crowd-kpi"><strong>${Math.max(0,min-count)}</strong><span class="small muted">До порога</span></div></div><div class="crowd-deal-bar" role="progressbar" aria-valuenow="${count}" aria-valuemin="0" aria-valuemax="${min}"><div style="width:${percent}%"></div></div><p class="small muted">${count} из ${min} необходимых подтверждений (${percent}%). Итоговый статус определяет сервер.</p>${isBuyer?`<p class="small">Твой ответ: <b>${esc(crowdDecisionV213(data.my_decision))}</b></p>`:''}${data.is_seller===true?'<p class="notice">'+uiIcon('bag')+'Ты продавец этой сделки. Следи за подтверждениями покупателей.</p>':''}${canRespond?`<div style="display:grid;gap:8px"><button class="btn block" data-crowd-respond data-on-click="crowdRespondV213('${data.deal_id}','confirmed','${id}')">${uiIcon('check')}Подтверждаю участие</button><button class="btn warn block" data-crowd-respond data-on-click="crowdRespondV213('${data.deal_id}','declined','${id}')">Отказываюсь</button></div>`:''}<button class="btn ghost block" style="margin-top:10px" data-on-click="crowdLoadDealV213('${id}')">↻ Обновить статус</button><p class="small muted">Подтверждение намерения, не оплата и не договор. Доставка и расчёты через ГИММИ не проводятся.</p>`;
-  crowdUpdateClockV216();
+  /* Новый аудит, пп. 459, 471, 472, 590: саму панель и кнопки организатора рисует crowd-deal-v164.js (по требованию, точка crowd:deal). */
+  const deal=data?.has_deal===true?data:null;
+  deal?crowdDealsV213.set(id,deal):crowdDealsV213.delete(id);crowdRenderManualActionsV217(id,deal,true);
+  if(deal)revealCrowdDealV52(host,deal);else host.innerHTML='<b>'+uiIcon('handshake')+'Подтверждение групповой сделки</b><p class="small muted">Для этого запроса подтверждение пока не открыто.</p>';
+  gimmiCore.hooks.run('crowd:deal',{id,host,deal});
  }catch(e){
   if(crowdOpenDialogId!==id||$('crowdDealPanelV213')!==host)return;
   crowdDealsErrorsV213.set(id,crowdDealErrorV213(e));crowdRenderManualActionsV217(id,null,false);const terms=host.closest('.crowd-terms-v52');if(terms)terms.open=true;
@@ -992,7 +984,7 @@ async function crowdOpenDealV213(bidId,campaignId){
  try{
   const check=await db.rpc('hochu_crowd_deal_status_v213',{p_campaign_id:campaignId});
   if(check.error)throw check.error;
-  if(check.data?.has_deal===true){toast('По группе уже существует сделка. Повторный запуск недоступен.');await crowdLoadDealV213(campaignId);return}
+  if(['confirming','completed'].includes(check.data?.status)){toast('По группе уже существует сделка. Повторный запуск недоступен.');await crowdLoadDealV213(campaignId);return}
   if(!confirm('Открыть подтверждение на 48 часов для участников по выбранной цене?'))return;
   const {error}=await db.rpc('hochu_crowd_open_deal_v211',{p_bid_id:bidId});if(error)throw error;
   toast('Подтверждение открыто');await crowdLoadDealV213(campaignId);

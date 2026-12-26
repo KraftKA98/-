@@ -154,6 +154,7 @@ function noticeNeedsReplyV36(n) {
   return (
     !n.read_at &&
     (n.qa_event === 'question_asked' ||
+      /^Подтверди совместную/.test(n.title) ||
       n.request_event === 'request_expired' ||
       n.request_event === 'request_expiring' ||
       ['auction_ended_buyer', 'auction_choice_reminder'].includes(n.auction_event) ||
