@@ -30,7 +30,7 @@ create table if not exists gimmi_crowd.notice_links (
   notification_id uuid primary key references public.notifications(id) on delete cascade,
   campaign_id uuid not null references public.hochu_crowd_campaigns_v200(id) on delete cascade,
   deal_id uuid references public.hochu_crowd_deals_v210(id) on delete cascade,
-  stage text not null check (stage in ('opened', 'opened_seller', 'remind', 'done', 'price'))
+  stage text not null check (stage in ('opened', 'opened_seller', 'remind', 'done', 'price', 'closed'))
 );
 create index if not exists notice_links_deal_idx on gimmi_crowd.notice_links (deal_id, stage);
 create index if not exists notice_links_campaign_idx on gimmi_crowd.notice_links (campaign_id);
@@ -105,8 +105,8 @@ begin
         || '. Подтверди или откажись на странице группы. ГИММИ деньги не списывает.', c.id, d.id, 'opened') then v_sent := v_sent + 1; end if;
     end loop;
     if v_by is distinct from d.seller_id then
-      if gimmi_crowd.tell(d.seller_id, 'По твоей цене открыто подтверждение: ' || c.title,
-        'Совместная покупка «' || c.title || '»: ' || v_price || ', в составе ' || gimmi_v151_stars.word_buyers(v_total)
+      if gimmi_crowd.tell(d.seller_id, 'Открыто подтверждение совместной покупки: ' || c.title,
+        'По твоей цене ' || v_price || ' в группе «' || c.title || '», в составе ' || gimmi_v151_stars.word_buyers(v_total)
         || '. Ответы принимаются до ' || v_until || '.', c.id, d.id, 'opened_seller') then v_sent := v_sent + 1; end if;
     end if;
 
@@ -193,6 +193,24 @@ select pg_temp.patch('public.gimmi_crowd_close_bid(uuid,text)',
   $$  get diagnostics v_cancelled = row_count;$$,
   $$  get diagnostics v_cancelled = row_count;
   perform gimmi_crowd.closed(x.id) from public.hochu_crowd_deals_v210 x where x.bid_id = p_bid_id and x.status = 'cancelled' and x.updated_at = now();$$);
+
+-- Уведомление продавцу о закрытии предложения тоже помнит группу.
+select pg_temp.patch('public.gimmi_crowd_close_bid(uuid,text)',
+  $$  insert into public.notifications (recipient_id, title, body)
+  select v_bid.seller_id, left('Организатор закрыл твоё предложение: ' || v_campaign.title, 200),
+    left('В совместной покупке «' || v_campaign.title || '» закрыто твоё предложение ' || gimmi_market.rub(v_bid.unit_price)
+      || ' за штуку от ' || v_bid.min_buyers || ' покупателей. Причина: ' || v_reason || '.', 1000)
+   where exists (select 1 from auth.users u where u.id = v_bid.seller_id)
+     and not hochu_workspace_private.blocked(v_uid, v_bid.seller_id);$$,
+  $$  with sent as (
+  insert into public.notifications (recipient_id, title, body)
+  select v_bid.seller_id, left('Организатор закрыл твоё предложение: ' || v_campaign.title, 200),
+    left('В совместной покупке «' || v_campaign.title || '» закрыто твоё предложение ' || gimmi_market.rub(v_bid.unit_price)
+      || ' за штуку от ' || v_bid.min_buyers || ' покупателей. Причина: ' || v_reason || '.', 1000)
+   where exists (select 1 from auth.users u where u.id = v_bid.seller_id)
+     and not hochu_workspace_private.blocked(v_uid, v_bid.seller_id)
+  returning id)
+  insert into gimmi_crowd.notice_links (notification_id, campaign_id, stage) select id, v_campaign.id, 'closed' from sent;$$);
 
 -- «Новая доступная цена»: уведомление помнит группу (для кнопки «Открыть группу»).
 select pg_temp.patch('public.hochu_crowd_price_change_v203(uuid,numeric)',

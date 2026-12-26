@@ -58,6 +58,22 @@ select pg_temp.patch('public.hochu_crowd_price_change_v203(uuid,numeric)',
   FROM public.hochu_crowd_members_v200 m
   WHERE m.campaign_id = p_campaign_id AND NOT hochu_workspace_private.blocked(m.buyer_id, (SELECT b.seller_id FROM public.hochu_crowd_bids_v200 b WHERE b.id = v_bid.id));$$);
 select pg_temp.patch('public.gimmi_crowd_close_bid(uuid,text)',
+  $$  with sent as (
+  insert into public.notifications (recipient_id, title, body)
+  select v_bid.seller_id, left('Организатор закрыл твоё предложение: ' || v_campaign.title, 200),
+    left('В совместной покупке «' || v_campaign.title || '» закрыто твоё предложение ' || gimmi_market.rub(v_bid.unit_price)
+      || ' за штуку от ' || v_bid.min_buyers || ' покупателей. Причина: ' || v_reason || '.', 1000)
+   where exists (select 1 from auth.users u where u.id = v_bid.seller_id)
+     and not hochu_workspace_private.blocked(v_uid, v_bid.seller_id)
+  returning id)
+  insert into gimmi_crowd.notice_links (notification_id, campaign_id, stage) select id, v_campaign.id, 'closed' from sent;$$,
+  $$  insert into public.notifications (recipient_id, title, body)
+  select v_bid.seller_id, left('Организатор закрыл твоё предложение: ' || v_campaign.title, 200),
+    left('В совместной покупке «' || v_campaign.title || '» закрыто твоё предложение ' || gimmi_market.rub(v_bid.unit_price)
+      || ' за штуку от ' || v_bid.min_buyers || ' покупателей. Причина: ' || v_reason || '.', 1000)
+   where exists (select 1 from auth.users u where u.id = v_bid.seller_id)
+     and not hochu_workspace_private.blocked(v_uid, v_bid.seller_id);$$);
+select pg_temp.patch('public.gimmi_crowd_close_bid(uuid,text)',
   $$
   perform gimmi_crowd.closed(x.id) from public.hochu_crowd_deals_v210 x where x.bid_id = p_bid_id and x.status = 'cancelled' and x.updated_at = now();$$,
   $$$$);

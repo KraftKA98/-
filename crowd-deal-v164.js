@@ -15,7 +15,8 @@
   const until = at => new Date(at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const group = id => crowdV200.find(c => c.id === id);
   const rpc = (name, args) => gimmiCore.rpc(name, args, { retry: 0, module: 'crowd-deal' });
-  const reload = async id => { await loadCrowdV200(); if (crowdOpenDialogId === id) { closeModal(); showCrowdV200(id); } };
+  /* После действия группу читаем заново по номеру: в общей ленте её может уже не быть. */
+  const reload = id => { if (crowdOpenDialogId !== id) return null; closeModal(); return openCrowdV43(id); };
 
   function sellerLine(s) {
     if (!s) return '';
