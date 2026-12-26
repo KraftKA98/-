@@ -160,6 +160,26 @@ check('продавец видит спрос: участники, объём, �
 check('в спросе нет ни имён, ни ссылок на желания и покупателей', ![w1, w2, w3, b1, b2, b3, fresh].some(x => dtext.includes(x)) && !/Тест b/.test(dtext));
 check('прямая заявка в «Толпой» к созвездию отклонена', /групповым предложением/.test(run(s2, `select public.hochu_crowd_bid_v200(${q(camp)}, 3, 70000, '')`).error || ''));
 check('продавец с предложением не может вступить', !!st(s1, 'join', { id: star }).error);
+// Новый аудит, п. 409: что видит гость по точной ссылке. Ответ сверяем целиком: лишнего поля в нём быть не должно.
+const look = id => run(null, `select coalesce(public.gimmi_star_preview(${q(id)})::text, 'пусто')`);
+const pv = look(star);
+check('п. 409: гость видит товар, категорию, город, 3 человека, порог 5 и дни; продавец не проверен', Object.keys(pv).sort().join() === 'category,city,days,goal,people,title,verified'
+  && /iPhone 15/i.test(pv.title) && pv.category === CAT && pv.city === 'Екатеринбург' && pv.people === 3 && pv.goal === 5 && pv.days > 0 && pv.verified === false, pv);
+check('п. 409: в ответе нет цен, бюджетов, имён и номеров людей', !/80000|76000|90000|75000|70000|77000|Тест|гаранти/.test(JSON.stringify(pv)) && ![b1, b2, b3, s1, w1, w2, w3, camp].some(x => JSON.stringify(pv).includes(x)), pv);
+admin(`insert into public.hochu_business_verifications_v181 (seller_id, status, kind, legal_name, inn, ogrn) select ${q(s1)}, 'verified', 'self', 'Проверка', '500100732259', '' where not exists (select 1 from public.hochu_business_verifications_v181 where seller_id = ${q(s1)})`);
+check('п. 409: проверенный продавец отмечен', look(star).verified === true, look(star));
+admin(`delete from public.hochu_business_verifications_v181 where seller_id = ${q(s1)}`);
+const few = look(admin(`select id from gimmi_v151_stars.stars where category = ${q(CAT2)}`));
+check('п. 409: меньше трёх участников — без числа, без предложений — без порога и отметки о продавце', few.title && few.people === null && few.goal === null && few.verified === null, few);
+check('п. 409: неизвестная группа — пусто', look('00000000-0000-4000-8000-000000000000') === 'пусто', look('00000000-0000-4000-8000-000000000000'));
+admin(`update public.hochu_crowd_campaigns_v200 set status = 'closed' where id = ${q(camp)}`);
+const shut = look(star);
+admin(`update public.hochu_crowd_campaigns_v200 set status = 'open' where id = ${q(camp)}`);
+check('п. 409: закрытая группа — пусто', shut === 'пусто', shut);
+admin(`update gimmi_v151_stars.stars set title = 'iPhone до 50 000 ₽', profile.model = null where id = ${q(star)}`);
+const priced = look(star);
+admin(`update gimmi_v151_stars.stars set title = ${q('Apple iPhone 15')}, profile.model = 'iPhone 15' where id = ${q(star)}`);
+check('п. 409: сумма из названия желания гостю не показана', priced.title === CAT, priced);
 const none = st(b1, 'for_requests', { ids: [w1] });
 check('плашка в карточке своего желания', none[w1]?.star_id === star && none[w1]?.role === 'member' && Number(none[w1]?.best_price) === 80000, none);
 check('чужие желания в for_requests не раскрываются', Object.keys(st(b1, 'for_requests', { ids: [w2] })).length === 0);

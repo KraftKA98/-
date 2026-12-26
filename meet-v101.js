@@ -1054,11 +1054,7 @@ ${gimmiCore.pdNote()}
 
   /* ---------- Ссылка на желание ---------- */
   function link(id) {
-    const url = new URL(location.href);
-    url.search = '';
-    url.hash = '';
-    url.searchParams.set('meet', id);
-    return url.href;
+    return new URL('./open/meet/?meet=' + id, location.href).href; // п. 613: страница со своим превью
   }
   async function share(id) {
     const url = link(id),

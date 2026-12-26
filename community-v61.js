@@ -67,26 +67,6 @@ openDealFlow = async function (id) {
   await promise;
   if (user?.id === actor && host?.isConnected) supportButtonV61('deal', id, host);
 };
-const crowdDealBaseV61 = crowdLoadDealV213;
-crowdLoadDealV213 = async function (id) {
-  await crowdDealBaseV61.apply(this, arguments);
-  if (crowdOpenDialogId !== id) return;
-  const host = $('crowdDealPanelV213'),
-    status = $('modal').querySelector('.participation-v61');
-  if (status && host?.querySelector('[data-crowd-respond]')) {
-    status.replaceChildren();
-    const b = document.createElement('button');
-    b.className = 'btn ghost';
-    b.type = 'button';
-    b.textContent = 'Нужно подтвердить условия';
-    b.onclick = () => {
-      host.closest('details').open = true;
-      host.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      host.querySelector('[data-crowd-respond]')?.focus();
-    };
-    status.append(b);
-  }
-};
 const profileBaseV61 = renderProfile;
 renderProfile = function () {
   const result = profileBaseV61.apply(this, arguments),

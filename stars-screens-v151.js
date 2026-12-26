@@ -274,7 +274,7 @@
       ${facts(d)}${dealPanel(d)}${buyerBlock(d)}
       ${offers.length || d.offers_visible ? `<section class="sv151-offers"><h3>Цены для группы</h3>${offersHtml}</section>` : ''}${hidden}${sellerBlock(d)}
       <details class="sv151-rules"><summary>Условия участия</summary><p>${safe(d.rules)}</p><p class="small muted">Группу собирает система по похожим желаниям: категория, товар, бренд и модель, характеристики, состояние, город или регион с доставкой, бюджет и срок. Участвуют только вошедшие активные аккаунты, у каждого — своё открытое желание. Новые аккаунты учитываются, но двигают ступень цены через ${safe(d.me?.new_account_hours || 48)} ч.</p></details>
-      <div class="sv151-share"><button type="button" class="btn ghost block" data-sv151-act="share">Поделиться ссылкой</button><p class="small muted">По ссылке группа откроется после входа; цены увидят только те, у кого есть подходящее желание.</p></div>
+      <div class="sv151-share"><button type="button" class="btn ghost block" data-sv151-act="share">Поделиться ссылкой</button><p class="small muted">По ссылке видно товар и сколько людей собралось. Цены — после входа и только тем, у кого есть подходящее желание.</p></div>
     </section>`;
   }
 
@@ -549,7 +549,7 @@
         'Подтверждение открыто: у участников 48 часов'
       );
     if (a === 'share') {
-      const url = location.origin + location.pathname + '#star/' + id,
+      const url = new URL('./open/crowd/?star=' + id, location.href).href,
         text = `ГИММИ · Вместе дешевле: «${d.title}» — покупаем вместе`;
       if (navigator.share) return void navigator.share({ title: 'ГИММИ · Вместе дешевле', text, url }).catch(() => {});
       return void navigator.clipboard?.writeText(url).then(

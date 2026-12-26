@@ -93,7 +93,7 @@
   addEventListener('resize', () => requestAnimationFrame(placeIndicator));
 
   /* ---------- Появление карточек при прокрутке ---------- */
-  const revealSelector = '.social-feed>.card,#catalogRequests>.card,#crowdList>.card,.home-path-v32,.cat,.seller-entry-v35,#activityContent>.card,#directChatListV237>.card,#chatList>.card';
+  const revealSelector = '.social-feed>.card,#catalogRequests>.card,.home-path-v32,.cat,.seller-entry-v35,#activityContent>.card,#directChatListV237>.card,#chatList>.card';
   let firstPaint = true;
   setTimeout(() => { firstPaint = false; }, 2500);
   const revealObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {

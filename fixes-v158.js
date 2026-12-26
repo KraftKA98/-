@@ -188,8 +188,7 @@ gimmiCore.actions.on('invite-seller-v158', async el => {
   if (!/^[0-9a-f-]{36}$/i.test(id || '')) return;
   const code = inviteCodeV164(),
     wish = requests.find(r => r.id === id),
-    link = new URL('./', location.href);
-  link.hash = '';
+    link = new URL('./open/invite/', location.href); // п. 613: своё превью «У тебя есть такое?»
   link.search = new URLSearchParams({ wish: id, invite: code });
   const text = `Ищу${wish ? ': ' + wish.title : ' это'}. Если у тебя есть — предложи свою цену и условия:`;
   const note = async action => {
