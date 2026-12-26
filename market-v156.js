@@ -374,7 +374,7 @@
   async function nudgeBox(r, host) {
     if (!on('no_offer_nudge') || host.querySelector('[data-nudge-box-v156]')) return;
     if (r.status !== 'open' || r.is_hidden || Date.now() - Date.parse(r.created_at) < DAY) return;
-    if (list('offers').some(o => o.request_id === r.id) || list('deals').some(d => d.request_id === r.id)) return;
+    if (list('offers').some(o => o.request_id === r.id) || gimmiCore.dealOf(r.id)) return;
     const s = await rpc('gimmi_no_offer_v156', { p_action: 'state', p_data: { request_id: r.id } });
     if (!current(r.id) || host.querySelector('[data-nudge-box-v156]') || Number(s?.offers) > 0 || !s?.enabled) return;
     const box = document.createElement('section');
@@ -466,7 +466,7 @@
       r = list('requests').find(x => x.id === id);
     if (!host || !r || !me() || !current(id)) return;
     const tasks = [];
-    const deal = list('deals').find(d => d.request_id === id);
+    const deal = gimmiCore.dealOf(id);
     if (r.buyer_id === me()) {
       if (deal) tasks.push(choiceBuyer(r, host));
       else tasks.push(nudgeBox(r, host));

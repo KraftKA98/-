@@ -10,7 +10,7 @@ async function toggleContactBlock(id, button) {
     if (
       blocked &&
       !confirm(
-        'Заблокировать пользователя? Новые сообщения и предложения между вами будут запрещены. История и управление существующей сделкой сохранятся.'
+        'Заблокировать пользователя? Новые сообщения и предложения между вами будут запрещены. История сохранится, а идущую сделку можно будет завершить или отменить.'
       )
     )
       return;
@@ -24,6 +24,7 @@ async function toggleContactBlock(id, button) {
     renderHomeFeed();
     renderCatalog();
     if ($('blockedUsersV25')) openBlockedUsers();
+    if (blocked) void gimmiCore.hooks.run('user:blocked', { id });
   });
 }
 async function openBlockedUsers() {

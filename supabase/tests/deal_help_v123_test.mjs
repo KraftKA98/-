@@ -205,7 +205,7 @@ admin(`insert into public.hochu_admins (user_id) values (${q(op)}), (${q(op2)}) 
   // ───────────────────────── 8. Старые записи, удаление, прямой доступ ─────────────────────────
   section('8. Старые записи, удалённая сделка, прямые обращения к таблицам');
   check('обращение, созданное до обновления (без связи), открывается и отображается как раньше', (g => g.ticket?.id === plain.id && g.replies.length === 1)(support(buyer, 'ticket_get', { id: plain.id })) && help(buyer, 'labels', { ids: [plain.id] }).items.length === 0);
-  check('завершённая сделка: участник по-прежнему может обратиться', (() => { flow(solo, 'deal_step', { deal_id: A.deal, step: 'shipped', revision: rev(A.deal) }); flow(buyer, 'deal_step', { deal_id: A.deal, step: 'received', revision: rev(A.deal) }); const s = help(buyer, 'state', { deal_id: A.deal }); return s.deal.stage === 'received' && s.deal.role === 'buyer'; })());
+  check('завершённая сделка: участник по-прежнему может обратиться', (() => { flow(solo, 'deal_step', { deal_id: A.deal, step: 'shipped', revision: rev(A.deal) }); flow(buyer, 'deal_step', { deal_id: A.deal, step: 'received', revision: rev(A.deal) }); const s = help(buyer, 'state', { deal_id: A.deal }); return s.deal.stage === 'completed' && s.deal.role === 'buyer'; })());
   const G = makeDeal(stranger, solo, 'Сделка, которую удалят'); calm();
   const idG = uuid(); help(stranger, 'create', { deal_id: G.deal, id: idG, topic: 'technical', body: 'Кнопка этапа не нажимается на телефоне.' });
   admin(`delete from public.requests where id = ${q(G.wish)}`);

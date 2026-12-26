@@ -125,7 +125,13 @@
     "postback_network_v164_test.sql",
     "search_fix_v164_test.sql",
     "upload_limits_test.sql",
-    "file_names_avatar_test.sql"
+    "file_names_avatar_test.sql",
+    "wish_waves_test.sql",
+    "stars_incremental_test.sql",
+    "digest_all_test.sql",
+    "control_retention_test.sql",
+    "snapshot_mine_test.sql",
+    "author_pause_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -158,7 +164,14 @@
     "deal_rules_v164_test.mjs",
     "wish_text_v164_test.mjs",
     "crm_queue_v164_test.mjs",
-    "access_rules_v164_test.mjs"
+    "access_rules_v164_test.mjs",
+    "deal_again_test.mjs",
+    "deal_price_test.mjs",
+    "deal_finish_test.mjs",
+    "deal_claim_test.mjs",
+    "deal_contact_test.mjs",
+    "deal_locks_test.mjs",
+    "deal_leave_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -215,6 +228,7 @@
     "frame_v160_browser.cjs",
     "room_v161_browser.cjs",
     "offer_tape_browser.cjs",
+    "author_pause_browser.cjs",
     "arrive_v164_browser.cjs",
     "pubframe_v164_browser.cjs",
     "morph_v164_browser.cjs",
@@ -259,6 +273,7 @@
     "assistants_v164_browser.cjs",
     "case_close_browser.cjs",
     "files_clean_browser.cjs",
+    "deal_rules_browser.cjs",
     "push_phone_v164_browser.cjs"
   ],
   "special": {
@@ -274,6 +289,7 @@
     "meet_v101_stubs.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
     "same_v108_stubs.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
     "shops_v148_stubs.sql": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
+    "deal_lib.mjs": "библиотека для тестов сделки (deal_*_test.mjs)",
     "roles_v116_lib.mjs": "вспомогательный файл (заглушки, ручная проверка или библиотека для других тестов)",
     "crm_fake_v164.mjs": "поддельные МойСклад, amoCRM и Битрикс24 для crm_exchange_v164_test.mjs и crm_queue_v164_test.mjs"
   },

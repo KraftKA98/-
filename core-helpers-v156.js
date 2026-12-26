@@ -18,6 +18,7 @@
    gimmiCore.photoLink(bucket, path) — новый аудит, п. 602: временная ссылка на закрытое фото (Promise). Одна на файл:
                                  просьбы одного мига уходят одним запросом, ссылка помнится до выхода из аккаунта.
    gimmiCore.photoLinks(bucket, paths) — то же списком; недоступное фото — null.
+   gimmiCore.dealOf(id, offer) — новый аудит, п. 450: сделка желания (действующая; отменённая — пока желание не открыто снова).
    gimmiCore.pdNote()          — 164: ссылка на Политику обработки ПДн в форме (новая вкладка, ввод не теряется).
    gimmiCore.drafts            — 164.3.53: черновики на устройстве; forgetAccount(id) стирает их тексты и фото.
    Имена верхнего уровня (esc, money, lazyScriptV138 и обработчики onclick) остаются: они ссылаются сюда. */
@@ -116,6 +117,7 @@
     [/Public seller profile not found/i, 'Профиль не найден'],
     [/Owner access required/i, 'Нужны права владельца'],
     [/Lockout|mfa_required/i, 'Нужен вход с кодом из приложения'],
+    [/deadlock detected/i, 'Два действия совпали — нажми ещё раз'],
     [/canceling statement due to statement timeout/i, 'Сервер отвечает слишком долго — попробуй ещё раз'],
     [/Failed to fetch|NetworkError[^\n]*|Load failed|Network request failed/i, 'Нет связи с сервером — проверь интернет']
   ];
@@ -379,5 +381,13 @@
   }
   const linksOf = async (bucket, paths) => (await Promise.allSettled(paths.map(p => photoLink(bucket, p)))).map(x => x.value || null);
   document.addEventListener?.('gimmi:account', () => photoLinks.clear());
-  W.gimmiCore = Object.freeze({ photoLink, photoLinks: linksOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  /* Новый аудит, п. 450: сделка желания. Занимает желание действующая (идёт или завершена); отменённую показываем, только пока
+     желание не открыто снова. offerId — для строки одного предложения: у сорванной сделки её предложение своё место помнит. */
+  function dealOf(requestId, offerId) {
+    const all = typeof deals === 'undefined' ? [] : deals.filter(d => d.request_id === requestId), live = all.find(d => d.status !== 'cancelled');
+    if (live || !all.length) return live;
+    const own = offerId && all.find(d => d.offer_id === offerId), r = requests.find(x => x.id === requestId);
+    return own || (r && (r.status === 'open' || r.expired_at) ? undefined : all[0]);
+  }
+  W.gimmiCore = Object.freeze({ dealOf, photoLink, photoLinks: linksOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

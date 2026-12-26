@@ -464,7 +464,7 @@
     if (!requireAuth()) return;
     const [o, r] = listRow(id);
     if (!o || r?.buyer_id !== me()) return say('Выбор доступен покупателю');
-    if (list('deals').some(d => d.request_id === r.id)) return say('Продавец уже выбран');
+    if (gimmiCore.dealOf(r.id)) return say('Продавец уже выбран');
     const ctx = (sel = {
       id,
       chat: !!chat,
@@ -629,7 +629,7 @@
       ? `<details class="deal-terms-history-v122"><summary>История изменений условий</summary><ol>${s.history.map(h => `<li><b>${safe(when(h.created_at))}</b> — ${safe(historyLabel[h.status] || h.status)}${h.comment ? `<br><span class="small muted">Комментарий: ${safe(h.comment)}</span>` : ''}${diffMarkup({ price: h.old_price, description: h.old_description, quantity: s.quantity }, { price: h.new_price, description: h.new_description, quantity: s.quantity }, s.category, s.quantity, 'Было и стало')}</li>`).join('')}</ol></details>`
       : '';
     return `<h3>Условия сделки${s.revision > 1 ? ` <span class="chip">версия ${Number(s.revision)}</span>` : ''}</h3>
-      ${built.html}${unknownNotes(v, s.offer_id, false)}
+      ${s.was ? `<p>${window.gimmiDealRules?.agreed(s.price, s.was) || ''}</p>` : ''}${built.html}${unknownNotes(v, s.offer_id, false)}
       ${pending}
       ${s.can_propose ? `<button type="button" class="btn ghost block" data-deal-propose-v122 data-on-click="gimiSummaryV122.propose('${id}')">${v.known ? 'Изменить условия сделки' : 'Уточнить единицу цены и условия'}</button><p class="small muted">Новые условия начнут действовать только после согласия покупателя.</p>` : ''}
       ${s.role === 'buyer' && !p && s.open && (!v.clear || v.total.totalKop === null) ? `<p class="small" data-deal-ask-v122>Чтобы зафиксировать недостающее, попроси продавца уточнить условия: ты увидишь «было → стало» и сможешь принять их или отклонить. <button type="button" class="mini-link" data-on-click="openChat('${safe(s.offer_id)}')">Написать продавцу</button></p>` : ''}

@@ -183,12 +183,14 @@ notificationActionMarkup = function (n) {
   if (
     /^Поддержка.*№/.test(n.title || '') ||
     (n.offer_id &&
-      (['Сделка ждёт следующего шага', 'Наступил согласованный срок сделки', 'Напоминание о сроке сделки'].includes(
+      (['Сделка ждёт следующего шага', 'Получилось?', 'Наступил согласованный срок сделки', 'Напоминание о сроке сделки'].includes(
         n.title
       ) ||
         (n.title || '').startsWith('Срок сделки')))
   )
     return `<button class="btn ghost" data-on-click="openNoticeTargetV62('${n.id}')">${(n.title || '').startsWith('Поддержка') ? 'Открыть обращение' : 'Открыть этапы сделки'}</button>`;
+  if (/^(Продавец|Покупатель) удалил аккаунт$/.test(n.title || ''))
+    return `${n.request_id ? noticeActionBaseV62(n) : ''}<button class="btn ghost" data-action="departed-archive" data-role="${n.title.startsWith('Прод') ? 'buyer' : 'seller'}">Архив сделок</button>`;
   return noticeActionBaseV62(n);
 };
 async function openNoticeTargetV62(id) {

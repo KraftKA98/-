@@ -177,8 +177,11 @@ async function flow(browser, mode) {
   await shotOf(a, blk, pre + '-07-buyer-changed');
   check(`${tag}: блок с изменением срока помещается по ширине`, fitOk(await fits(a)), await fits(a));
   /* Пока покупатель смотрит, продавец ещё раз меняет срок: ответ на устаревший срок сервер не принимает. */
+  /* Живое обновление (updated-v124) иногда успевало показать новый срок до нажатия, и ответ был уже не устаревшим: на этот шаг его выключаем. */
+  const live = '**/rpc/gimi_offer_updates_v124', still = route => route.abort(); await a.route(live, still);
   const from3 = day(25); calm(); avail(seller, 'set', { offer_id: offer, status: 'expected', expected_from: from3, note: note1 });
   await press(a, blk + ' [data-avail-act=wait]', 2600);
+  await a.unroute(live, still);
   text = await blockText(a, blk);
   check(`${tag}: ответ на устаревший срок не записан; покупателю показан новый срок`, one(`select term_revision::text from gimi_v119_private.wait_answers where offer_id = ${q(offer)}`) === '1' && text.includes(ru(from3)) && /Подтверждаю: готов ждать/.test(text), { text, toast: await toastText(a) });
   check(`${tag}: повторное изменение срока не плодит уведомления: непрочитанное обновлено`, count('public.notifications', `recipient_id = ${q(buyer.id)} and offer_id = ${q(offer)} and title = 'Продавец изменил срок поступления' and read_at is null`) <= 1 && notices(buyer, 'Продавец изменил срок поступления', offer) <= 2, notices(buyer, 'Продавец изменил срок поступления', offer));

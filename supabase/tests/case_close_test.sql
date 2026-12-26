@@ -171,7 +171,10 @@ do $$ declare j jsonb; v text; c hochu_growth_private.cases; v_id uuid; begin
   if not pg_temp.refused(format('select pg_temp.growth(2, ''case_open'', %L)', jsonb_build_object('deal_id', pg_temp.deal(3), 'reason', 'Третья попытка открыть спор')), '%уже открывали три раза%') then
     raise exception 'FAIL спор открыт в четвёртый раз'; end if;
   perform pg_temp.as_service();
-  -- после отзыва сделку можно отменить
+  -- после отзыва: получение подтверждено — отмена закрыта (новый аудит, п. 457), до получения — сделку можно отменить
+  v := pg_temp.step(1, 3, 'cancel');
+  if v not like '%Получение уже подтверждено: отменить сделку нельзя%' then raise exception 'FAIL отмена после получения: %', v; end if;
+  update hochu_workspace_private.flow set stage = 'shipped' where deal_id = pg_temp.deal(3);
   v := pg_temp.step(1, 3, 'cancel');
   if v <> 'ok' then raise exception 'FAIL после отзыва спора сделку нельзя отменить: %', v; end if;
   raise notice 'ok  отзыв спора: только открывший, с записью в истории; доказательства на месте; повторно — до двух раз';

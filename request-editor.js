@@ -17,7 +17,7 @@ function editableWish(request) {
     request.status === 'open' &&
     !request.is_hidden &&
     (typeof requestIsCurrent !== 'function' || requestIsCurrent(request)) &&
-    !deals.some(deal => deal.request_id === request.id)
+    !gimmiCore.dealOf(request.id)
   );
 }
 function requestPhotoPaths(request) {

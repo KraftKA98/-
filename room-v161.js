@@ -17,7 +17,7 @@
 
   const list = () => (room?.list?.isConnected ? room.list : null);
   const reqOf = id => (typeof requests !== 'undefined' ? requests : []).find(r => r.id === id);
-  const dealOf = id => (typeof deals !== 'undefined' ? deals : []).find(d => d.request_id === id);
+  const dealOf = id => C.dealOf(id);
   /* Выбор «Порядок»: сортировка (offerSortByRequest) или «сначала лучшие» — прежнее «Что для тебя важнее?» (priorities149). */
   const prioKey = r => accountStampV29() + r.id;
   const prioOf = r => priorities149.get(prioKey(r)) || '';
@@ -71,6 +71,7 @@
       return null;
     }
   };
+  const sellerOff = o => !!window.gimiStatesV121?.row(o.id)?.seller_off;
   const unavailable = o => (typeof offerUnavailableV55 === 'function' ? offerUnavailableV55(o) : '');
   const clock = iso => {
     const d = new Date(iso);
@@ -650,10 +651,11 @@
   }
 
   function footMarkup(r, o) {
-    const pick = r.status === 'open' && !r.is_hidden;
+    const off = sellerOff(o),
+      pick = r.status === 'open' && !r.is_hidden && !off; // п. 588: продавец пока недоступен — «Выбрать» не показываем
     return h`<button type="button" class="card-icon-v45" data-saved-seller="${o.seller_id}" data-saved-seller-icon></button>
       <button type="button" class="card-icon-v45" data-action="room-write" aria-label="Написать продавцу" title="Написать продавцу">${h.raw(uiIcon('chat'))}</button>
-      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать за ${C.money(costOf(o)).replace(/\s/g, '\u00a0')}</button>` : ''}`.toString();
+      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать за ${C.money(costOf(o)).replace(/\s/g, '\u00a0')}</button>` : ''}${off ? h`<p class="g-room-note">Продавец сейчас недоступен — выбрать его пока нельзя.</p>` : ''}`.toString();
   }
 
   /* ---- Лента предложений (новый аудит, п. 429). На телефоне слайды стоят в ряд, сдвиг вбок — родная прокрутка браузера
@@ -1208,6 +1210,8 @@
       C.report('room-refresh', 'room-v161', e);
     }
   });
+  // Новый аудит, п. 588: продавец стал недоступен или вернулся — список и лист продавца перерисовываются.
+  document.addEventListener('gimmi:states', later);
   C.hooks.on('modal:closed', () => {
     waiting = null;
     teardown();

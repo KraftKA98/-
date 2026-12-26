@@ -8,12 +8,13 @@ const dealStageLabels = {
   work_done: 'Работа выполнена',
   received: 'Получение подтверждено',
   completed: 'Сделка завершена',
+  returned: 'Возвращена в работу',
   cancelled: 'Сделка отменена'
 };
 function dealFlowMarkup(s) {
   return (
-    dealProgress153(s) +
-    (typeof handoverCardV55 === 'function' ? handoverCardV55(s) : '') +
+    (s.case || (s.contact && !['completed', 'cancelled'].includes(s.stage)) ? '' : dealProgress153(s)) +
+    (typeof handoverCardV55 === 'function' && !s.contact ? handoverCardV55(s) : '') +
     dealMarkupV36(s) +
     (typeof openOfferHistoryV54 === 'function' && s.offer_id
       ? `<button type="button" class="btn ghost block" data-on-click="openOfferHistoryV54('${s.offer_id}')">История условий и цены</button>`
@@ -31,7 +32,11 @@ async function openDealFlow(id) {
   });
   const host = $('dealFlowPanel');
   try {
-    const data = await workspaceRpc('deal_get', { deal_id: id });
+    /* Новый аудит, пп. 450–477: правила сделки (отмена, спор, закрытое общение) — файл по требованию, вместе с данными. */
+    const [data] = await Promise.all([
+      workspaceRpc('deal_get', { deal_id: id }),
+      gimmiCore.lazy('deal-rules-v164.js', () => window.gimmiDealRules).catch(e => gimmiCore.report('deal_rules', 'deal-flow', e))
+    ]);
     if (user?.id !== actor || !host.isConnected) return;
     host.className = '';
     host.innerHTML = dealFlowMarkup(data);
@@ -46,23 +51,18 @@ async function openDealFlow(id) {
 async function updateDealFlow(id, step, revision, button) {
   return workspaceBusy(button, async actor => {
     if (
-      ['received', 'complete'].includes(step) &&
+      ['received', 'settle', 'complete'].includes(step) &&
       !confirm(
-        step === 'received'
-          ? 'Товар получен или работа принята? Сделка будет завершена, после этого можно оставить отзыв.'
-          : 'Завершить сделку и открыть возможность оставить отзыв?'
+        {
+          received: 'Товар получен или работа принята? Сделка будет завершена, после этого можно оставить отзыв.',
+          settle: 'Вопрос решён? Твой спор закроется, сделка будет завершена.'
+        }[step] || 'Завершить сделку и открыть возможность оставить отзыв?'
       )
     )
       return;
-    let s = await workspaceRpc('deal_step', { deal_id: id, step, revision });
+    const s = await workspaceRpc('deal_step', { deal_id: id, step, revision });
     if (user?.id !== actor) return;
-    /* 164.3.17 (аудит, п. 048): получение и завершение — одним нажатием покупателя */ if (
-      step === 'received' &&
-      s.stage === 'received'
-    ) {
-      s = await workspaceRpc('deal_step', { deal_id: id, step: 'complete', revision: Number(s.revision) });
-      if (user?.id !== actor) return;
-    }
+    /* Новый аудит, п. 452: получение, закрытие своего спора и завершение — одно действие на сервере. */
     if (s.stage === 'completed' && typeof priorOffersV33 !== 'undefined') priorOffersV33.clear();
     const d = deals.find(x => x.id === id);
     if (d) d.status = s.stage === 'completed' ? 'completed' : s.stage === 'cancelled' ? 'cancelled' : 'selected';
@@ -72,11 +72,11 @@ async function updateDealFlow(id, step, revision, button) {
       loadGrowthDealExtras(id, $('dealFlowPanel'));
       refreshDealNextV36(s, $('dealFlowPanel'));
     }
-    toast(s.stage === 'completed' ? 'Сделка завершена' : 'Этап сохранён');
+    toast({ wait: 'Хорошо, спросим позже', return: 'Сделка снова в работе' }[step] || (s.stage === 'completed' ? 'Сделка завершена' : 'Этап сохранён'));
     if (
       s.stage === 'completed' &&
       s.is_buyer &&
-      step === 'received' &&
+      step !== 'complete' &&
       typeof openReview === 'function' &&
       !reviews.some(r => r.deal_id === id)
     )
@@ -88,7 +88,7 @@ gimmiCore.actions.on('review-failed', el => openReview(el.dataset.deal));
 function openDealCancellation(id, revision) {
   modal({
     title: 'Отмена сделки',
-    body: `<form data-workspace-private id="dealCancelForm"><label class="fieldlabel">Причина, которую увидит второй участник</label><textarea class="field" name="reason" minlength="5" maxlength="500" required></textarea><p class="small muted">Отмена не возвращает деньги автоматически. После отмены завершить сделку и оставить отзыв нельзя.</p><p role="alert" class="qa-error"></p><button class="btn warn block" type="submit">Подтвердить отмену</button><button class="btn ghost block" type="button" data-on-click="openDealFlow('${id}')">Назад к сделке</button></form>`
+    body: `<form data-workspace-private id="dealCancelForm"><label class="fieldlabel">Причина, которую увидит второй участник</label><textarea class="field" name="reason" minlength="5" maxlength="500" required></textarea><p class="small muted">Отмена не возвращает деньги автоматически. После отмены продолжить сделку нельзя. Вторая сторона ещё 14 дней сможет открыть претензию, а если отменяет продавец — покупатель сможет оставить отзыв о несостоявшейся сделке.</p><p role="alert" class="qa-error"></p><button class="btn warn block" type="submit">Подтвердить отмену</button><button class="btn ghost block" type="button" data-on-click="openDealFlow('${id}')">Назад к сделке</button></form>`
   });
   $('dealCancelForm').addEventListener('submit', event =>
     workspaceAction(event, async (actor, form) => {

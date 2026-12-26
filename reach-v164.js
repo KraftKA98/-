@@ -12,7 +12,10 @@ window.gimmiReachV164 = async function ({ id }) {
   const note = document.createElement('p');
   note.className = 'small'; note.dataset.reachV164 = '';
   const n = Number(data), word = typeof countWordV37 === 'function' ? countWordV37(n, 'продавец', 'продавца', 'продавцов') : n + ' продавцов';
-  note.textContent = n > 0
+  // Новый аудит, п. 549: сразу зовём не больше 250 продавцов, остальных — через час и через сутки, пока нет предложений.
+  note.textContent = n > 250
+    ? 'О желании узнают подписанные на эту категорию: ' + word + '. Часть — сразу, остальные — через час и через сутки, если предложений ещё не будет.'
+    : n > 0
     ? 'Оповещение о желании получат подписанные на эту категорию: ' + word + '.'
     : 'На эту категорию в твоём городе пока никто из продавцов не подписан. Желание видно всем в каталоге — позови знакомого продавца кнопкой ниже.';
   box.querySelector('.published-acts-v158')?.before(note);

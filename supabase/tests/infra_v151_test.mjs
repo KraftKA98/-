@@ -93,8 +93,8 @@ function makePage({ elements = {} } = {}) {
   check('data: исключение сети — повтор и затем ошибка вызывающему', thrown && r4 === 3, r4);
 
   // Обёртка fetch: чтения повторяются, записи — нет и сбрасывают кэш
-  const statuses = []; let fetches = 0;
-  const inner = async (url, init) => { fetches++; const s = statuses.shift() ?? 200; return { status: s, ok: s < 400, url }; };
+  const statuses = []; let fetches = 0, dead = false;
+  const inner = async (url, init) => { fetches++; const s = statuses.shift() ?? 200; return { status: s, ok: s < 400, url, clone: () => ({ text: async () => JSON.stringify({ code: dead ? '40P01' : 'XX000' }) }) }; };
   const f = g._fetch(inner);
   statuses.push(503, 200); let res = await f('https://x.supabase.co/rest/v1/offers?select=id', { method: 'GET' });
   check('fetch: GET с 503 повторяется', res.status === 200 && fetches === 2, fetches);
@@ -104,6 +104,12 @@ function makePage({ elements = {} } = {}) {
   check('fetch: читающая функция из белого списка повторяется', res.status === 200 && fetches === 2, fetches);
   fetches = 0; statuses.push(500); res = await f('https://x.supabase.co/rest/v1/rpc/gimi_select_offer_v58', { method: 'POST', body: '{}' });
   check('fetch: изменяющая функция не повторяется', res.status === 500 && fetches === 1, fetches);
+  // Новый аудит, п. 487: взаимная блокировка — действие отменено целиком, один повтор без участия человека.
+  dead = true; fetches = 0; statuses.push(500); res = await f('https://x.supabase.co/rest/v1/rpc/hochu_workspace_v25', { method: 'POST', body: '{"p_action":"deal_step"}' });
+  check('fetch: действие, отменённое взаимной блокировкой, повторяется один раз и проходит', res.status === 200 && fetches === 2, fetches);
+  fetches = 0; statuses.push(500, 500, 500); res = await f('https://x.supabase.co/rest/v1/rpc/hochu_workspace_v25', { method: 'POST', body: '{"p_action":"deal_step"}' });
+  check('fetch: второй раз подряд — ошибка отдаётся сайту, третьего запроса нет', res.status === 500 && fetches === 2, fetches);
+  dead = false; statuses.length = 0;
   fetches = 0; statuses.push(400); res = await f('https://x.supabase.co/rest/v1/requests?id=eq.1', { method: 'GET' });
   check('fetch: 4xx не повторяется', fetches === 1, fetches);
   fetches = 0; statuses.push(503); res = await f('https://x.supabase.co/auth/v1/token', { method: 'POST' });

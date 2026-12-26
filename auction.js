@@ -73,7 +73,7 @@ function auctionPanelContent(request, state) {
       request.status === 'open' &&
       !request.is_hidden &&
       !offers.some(o => o.request_id === request.id) &&
-      !deals.some(d => d.request_id === request.id)
+      !gimmiCore.dealOf(request.id)
       ? `<h3>Торги между продавцами</h3><p class="small muted">Продавцы смогут снижать цену. Выбор продавца — за тобой после окончания торгов.</p><button class="btn ghost block" data-on-click="openAuctionSetup('${request.id}')">Включить торги</button>`
       : '';
   const active = state.status === 'active' && auctionRemaining(state) > 0;

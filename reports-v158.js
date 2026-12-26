@@ -75,6 +75,7 @@
       for (const b of document.querySelectorAll('[data-contact-user]')) if (b.dataset.contactUser === id) b.textContent = 'Разблокировать пользователя';
       el.closest('[data-report-v158]')?.remove();
       toast('Пользователь заблокирован');
+      void gimmiCore.hooks.run('user:blocked', { id });
     } catch (e) {
       gimmiCore.report('report-block', 'reports-v158', e);
       el.disabled = false; toast(typeof workspaceError === 'function' ? workspaceError(e) : 'Не удалось заблокировать');

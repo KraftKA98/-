@@ -102,7 +102,7 @@ check('недоступное действие покупателя объясн
 check('у продавца на этом шаге недоступных действий нет (его шаг — подтвердить)', dealBlocked(ds, {}) === null);
 step(seller, D, 'agree'); db_ = dealRow(buyer, D); ds = dealRow(seller, D);
 check('обе стороны подтвердили: этап «agreed»; покупателю «Продавец готовит заказ», продавцу «Подготовь заказ к передаче»', db_.stage === 'agreed' && dealState(db_, {}).label === 'Продавец готовит заказ' && dealState(ds, {}).label === 'Подготовь заказ к передаче' && dealState(ds, {}).who === 'you', { db_, ds });
-check('причина недоступного «Подтвердить получение» у покупателя — продавец готовит заказ', (() => { const w = dealBlocked(db_, {}); return w && w.reason === 'Продавец готовит заказ' && w.next.kind === 'chat'; })());
+check('товар покупатель отмечает полученным сам, услугу — после начала работы (новый аудит, п. 451)', dealBlocked(db_, {}) === null && dealBlocked(db_, { service: true })?.reason === 'Продавец ещё не начал работу');
 admin(`insert into gimi_v119_private.deal_terms (deal_id, status, expected_from, expected_to, term_revision) values (${q(D)}, 'expected', ${q(D5)}, ${q(D9)}, 1) on conflict (deal_id) do update set status = 'expected', expected_from = excluded.expected_from, expected_to = excluded.expected_to`);
 db_ = dealRow(buyer, D);
 check('условия сделки с ожидаемым поступлением: «Ожидаем поступление товара» с периодом', db_.availability === 'expected' && db_.expected_from === D5 && db_.overdue === false && dealState(db_, { period: '1–5 января' }).label === 'Ожидаем поступление товара' && /1–5 января/.test(dealState(db_, { period: '1–5 января' }).hint), db_);
@@ -114,7 +114,8 @@ step(seller, D, 'ready'); db_ = dealRow(buyer, D); ds = dealRow(seller, D);
 check('продавец отметил готовность: покупателю «Заказ готов к передаче» (его шаг), продавцу «Ждём подтверждения получения»', db_.stage === 'ready' && dealState(db_, {}).label === 'Заказ готов к передаче' && dealState(db_, {}).who === 'you' && dealState(ds, {}).label === 'Ждём подтверждения получения' && dealState(ds, {}).who === 'buyer', { db_, ds });
 step(seller, D, 'shipped'); db_ = dealRow(buyer, D);
 check('отправлено: покупателю «Заказ отправлен», продавцу «Ждём подтверждения получения»', db_.stage === 'shipped' && dealState(db_, {}).label === 'Заказ отправлен' && dealState(dealRow(seller, D), {}).label === 'Ждём подтверждения получения');
-step(buyer, D, 'received'); db_ = dealRow(buyer, D); ds = dealRow(seller, D);
+// Этап «получено» без завершения остался только у прежних сделок: сейчас получение и завершение — одно действие.
+admin(`update hochu_workspace_private.flow set stage = 'received', revision = revision + 1 where deal_id = ${q(D)}; insert into hochu_workspace_private.events (deal_id, actor_id, stage) values (${q(D)}, ${q(buyer)}, 'received')`); db_ = dealRow(buyer, D); ds = dealRow(seller, D);
 check('получение подтверждено: покупателю «Заверши сделку», продавцу «Покупатель завершает сделку»', db_.stage === 'received' && dealState(db_, {}).label === 'Заверши сделку' && dealState(ds, {}).label === 'Покупатель завершает сделку', { db_, ds });
 step(buyer, D, 'complete'); db_ = dealRow(buyer, D);
 check('сделка завершена: «Сделка завершена» у обоих, недоступных действий нет', db_.status === 'completed' && dealState(db_, {}).label === 'Сделка завершена' && dealState(dealRow(seller, D), {}).label === 'Сделка завершена' && dealBlocked(db_, {}) === null, db_);

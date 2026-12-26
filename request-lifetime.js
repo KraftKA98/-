@@ -22,7 +22,7 @@ function requestLifetimeCreatedFields(days) {
 }
 function requestLifetimeBadge(request) {
   if (
-    deals.some(d => d.request_id === request.id) ||
+    gimmiCore.dealOf(request.id) ||
     (typeof auctionFeedSummaries !== 'undefined' && auctionFeedSummaries.has(request.id))
   )
     return '';
@@ -35,7 +35,7 @@ function requestLifetimeBadge(request) {
 function requestLifetimePanel(request) {
   if (!request) return '';
   const mine = request.buyer_id === user?.id,
-    deal = deals.some(d => d.request_id === request.id);
+    deal = gimmiCore.dealOf(request.id);
   if (deal) return '';
   const expired = requestLifetimeExpired(request),
     renew = mine && !request.is_hidden && (request.status === 'open' || !!request.expired_at);
