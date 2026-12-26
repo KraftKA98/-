@@ -194,7 +194,8 @@
           if (states.has(id)) paint(id);
           loadState(id);
         }, 0);
-        return html + slotMarkup(s.deal_id);
+        /* новый аудит, п. 460: блок помощи — в строке «Что-то не так» */
+        return html.replace('<!--deal-help-->', slotMarkup(s.deal_id));
       } catch {
         return html;
       }

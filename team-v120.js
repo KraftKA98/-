@@ -157,11 +157,11 @@
         fresh();
         if (!s?.deal_id || unavailable || typeof html !== 'string') return html;
         const slot = `<section class="team-v120" data-team-v120="${safe(s.deal_id)}" aria-label="Кто ведёт сделку" hidden></section>`,
-          marker = '<section class="deal-next-v36">';
+          marker = '<!--deal-team-->'; // новый аудит, п. 460: место под карточкой «сейчас»
         setTimeout(() => {
           loadDeal(s.deal_id);
         }, 0);
-        return html.includes(marker) ? html.replace(marker, slot + marker) : slot + html;
+        return html.replace(marker, slot + marker);
       } catch {
         return html;
       }

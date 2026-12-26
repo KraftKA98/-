@@ -1,0 +1,70 @@
+// Новый аудит, пп. 460, 468, 482, 519: данные верхней части экрана сделки и тексты уведомлений о дате и об отмене.
+//  · deal_get.card: согласованная цена, имя второй стороны, категория и первое фото желания, дата и место встречи;
+//  · уведомление о дате называет дату по часам того, кто нажал («по Москве» или «МСК+2»), об отмене — причину;
+//  · место встречи видят только две стороны; служебные функции напрямую с сайта не вызываются.
+//   STAND_DB=<стенд> node supabase/tests/deal_card_test.mjs
+import { q, admin, run, mkUser, tally, json, elder, deal, view, step, space, calm } from './deal_lib.mjs';
+const { check, done } = tally('deal_card');
+const A = mkUser('buyer'), S = mkUser('seller'), X = mkUser('outsider');
+elder(A, S, X);
+admin(`update public.profiles set display_name = 'Анна' where id = ${q(A)}; update public.profiles set display_name = 'Магазин Кроха' where id = ${q(S)}`);
+const date = (uid, action, data) => { calm(); return run(uid, `select public.hochu_guidance_v32(${q(action)}, ${q(JSON.stringify(data))}::jsonb)`); };
+const rev = d => Number(admin(`select coalesce((select revision from hochu_guidance_private.schedule where deal_id = ${q(d)}), 0)`));
+const notice = uid => admin(`select title || ' | ' || body from public.notifications where recipient_id = ${q(uid)} order by created_at desc, id desc limit 1`);
+const at = new Date(Date.UTC(new Date().getUTCFullYear() + 1, 2, 14, 15, 0)).toISOString(); // 14 марта будущего года, 18:00 по Москве
+
+console.log('1. Верх экрана сделки');
+const x = deal(A, S, 'Ищу автокресло', { price: 4680 });
+admin(`set session_replication_role = replica; update public.requests set image_paths = array['${A}/first.jpg', '${A}/second.jpg'] where id = ${q(x.w)}`);
+{
+  const b = view(A, x.d), s = view(S, x.d);
+  check('покупателю: цена, продавец, категория, первое фото', b.card?.price === 4680 && b.card.peer === 'Магазин Кроха' && b.card.category === 'Электроника' && b.card.photo === `${A}/first.jpg` && b.card.was == null, b.card);
+  check('продавцу: та же цена, имя покупателя', s.card?.price === 4680 && s.card.peer === 'Анна', s.card);
+  check('даты ещё нет', b.card.date == null, b.card.date);
+  check('прежние поля сделки на месте', b.stage === 'selected' && b.is_buyer === true && s.is_buyer === false && b.title === 'Ищу автокресло' && Array.isArray(b.events), b);
+  const out = space(X, 'deal_get', { deal_id: x.d });
+  check('чужому сделка недоступна', !out.ok && out.err === 'Сделка недоступна', out);
+  for (const sql of [`select gimmi_market.deal_card(${q(x.d)}, ${q(A)})`, `select gimmi_market.date_text(now(), null)`, `select gimmi_market.date_notice('propose', now(), '', null)`, `select gimmi_market.place_of('Место: дом')`])
+    check('служебная функция с сайта не вызывается: ' + sql.slice(7, 35), !run(X, sql).ok, run(X, sql));
+  check('служебная функция чужому ничего не отдаёт', admin(`select gimmi_market.deal_card(${q(x.d)}, ${q(X)}) is null`) === 't');
+}
+
+console.log('2. Дата и место встречи');
+{
+  const p = date(S, 'propose', { deal_id: x.d, revision: rev(x.d), at, note: 'Место: вход в ТЦ «Гринвич»\nБуду с коробкой', tz: 'Asia/Yekaterinburg' });
+  check('продавец предложил дату', p.ok, p);
+  check('уведомление покупателю называет дату по часам продавца', notice(A) === 'Срок сделки · предложена дата | Вторая сторона предлагает 14 марта, 20:00 (МСК+2). Открой сделку: согласиться можно одним нажатием.', notice(A));
+  const b = view(A, x.d).card.date, s = view(S, x.d).card.date;
+  check('покупатель видит дату и место, предложение — не его', Date.parse(b.proposal_at) === Date.parse(at) && b.proposal_place === 'вход в ТЦ «Гринвич»' && b.own === false && b.agreed_at == null, b);
+  check('продавец видит то же, предложение — его', s.own === true && s.proposal_place === 'вход в ТЦ «Гринвич»' && s.revision === b.revision, s);
+  check('место есть только в сделке: в уведомлении его нет', !/Гринвич/.test(admin(`select coalesce(string_agg(body, ' '), '') from public.notifications`)));
+  const ok = date(A, 'accept', { deal_id: x.d, revision: rev(x.d) });
+  check('покупатель согласился', ok.ok, ok);
+  check('уведомление продавцу: договорились, время по Москве', notice(S) === 'Срок сделки · дата согласована | Договорились: 14 марта, 18:00 по Москве. Напомним за сутки.', notice(S));
+  const c = view(S, x.d).card.date;
+  check('дата согласована, место осталось', Date.parse(c.agreed_at) === Date.parse(at) && c.place === 'вход в ТЦ «Гринвич»' && c.proposal_at == null, c);
+  const late = date(S, 'delay', { deal_id: x.d, revision: rev(x.d), note: 'Задержусь на час' });
+  check('задержка: слова и дата в уведомлении', late.ok && notice(A) === 'Срок сделки · сообщение о задержке | Вторая сторона сообщила о задержке: «Задержусь на час». Согласованная дата — 14 марта, 18:00 по Москве.', notice(A));
+  const again = date(A, 'propose', { deal_id: x.d, revision: rev(x.d), at: new Date(Date.parse(at) + 864e5).toISOString(), note: 'Не успеваю', tz: 'Нет/Такого' });
+  check('перенос без места: прежнее место к новой дате не приписано', again.ok && view(S, x.d).card.date.proposal_place == null && view(S, x.d).card.date.place === 'вход в ТЦ «Гринвич»', view(S, x.d).card.date);
+  check('неизвестный пояс — время по Москве', /предлагает 15 марта, 18:00 по Москве/.test(notice(S)), notice(S));
+  const no = date(S, 'decline', { deal_id: x.d, revision: rev(x.d) });
+  check('отказ: дата названа', no.ok && notice(A) === 'Срок сделки · предложение даты изменено | Дата 15 марта, 18:00 по Москве второй стороне не подошла. Предложи другую в сделке.', notice(A));
+  check('пояс: Калининград — «МСК−1», лишние знаки в имени пояса не выполняются', admin(`select gimmi_market.date_text(${q(at)}, 'Europe/Kaliningrad') || ' | ' || gimmi_market.date_text(${q(at)}, 'x''; select 1')`) === '14 марта, 17:00 (МСК−1) | 14 марта, 18:00 по Москве');
+}
+
+console.log('3. Отмена: причина в уведомлении и в истории');
+{
+  const before = admin(`select count(*) from public.notifications where recipient_id = ${q(S)}`);
+  const r = step(A, x.d, 'cancel', { reason: 'Нашёл в другом месте' });
+  check('покупатель отменил готовой причиной', r.ok && view(S, x.d).stage === 'cancelled', r);
+  const n = notice(S);
+  check('продавцу: причина прямо в уведомлении', n.startsWith('Сделка отменена | Вторая сторона отменила сделку. Причина: «Нашёл в другом месте». Если уже есть оплата или передача, спор можно открыть до ') && Number(admin(`select count(*) from public.notifications where recipient_id = ${q(S)}`)) === Number(before) + 1, n);
+  const s = view(S, x.d);
+  check('и в истории сделки у продавца', s.cancel_reason === 'Нашёл в другом месте' && s.events.at(-1).stage === 'cancelled' && s.events.at(-1).note === 'Нашёл в другом месте' && s.events.at(-1).actor === 'buyer', s.events.at(-1));
+  const y = deal(A, S, 'Ищу коляску'), long = 'Очень длинная причина. '.repeat(12).trim();
+  check('длинная причина в уведомлении обрезана, в истории — целиком', step(S, y.d, 'cancel', { reason: long }).ok && notice(A).includes('Причина: «' + long.slice(0, 160) + '…».') && view(A, y.d).cancel_reason === long, notice(A));
+  const z = deal(A, S, 'Ищу самокат'), short = step(A, z.d, 'cancel', { reason: 'нет' });
+  check('короткая причина по-прежнему не принимается', !short.ok && short.err === 'Причина отмены — от 5 до 500 символов' && view(A, z.d).stage === 'selected', short);
+}
+done();

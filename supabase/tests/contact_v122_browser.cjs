@@ -44,6 +44,8 @@ const view = (page, code, arg) => page.evaluate(([c, a]) => { if (document.query
 /* Карточки открываем теми же вызовами, что и нажатие на карточку в ленте. */
 const openWish = async (page, id) => { await view(page, 'showRequest', id); await S.settle(page, 1500, 500); };
 const openDeal = async (page, id) => { await view(page, 'openDealFlow', id); await page.waitForSelector(`${M} #dealFlowPanel:not(.loader)`, { timeout: 15000 }).catch(() => {}); await S.settle(page, 1500, 500); };
+/* Новый аудит, п. 460: в сделке один вход в переписку — кнопка «Чат»; меню «Связаться» (звонок, номер) — в шапке переписки. */
+const openDealChat = async (page, d) => { await openDeal(page, d.deal); await page.click(`${M} #dealFlowPanel .deal-next-v36 [data-action="deal-chat"]`, { timeout: 8000 }); await page.waitForSelector(`${M} #chatMessages[data-offer-id="${d.offer}"]`, { timeout: 15000 }).catch(() => {}); await S.settle(page, 1500, 500); };
 /* Кнопка «Связаться»: первая видимая в открытом окне (или на странице) с нужной карточкой. */
 const trigger = (page, key, scope = M) => page.locator(`${scope} ${T}[data-contact-v122^="${key}"]:visible`).first();
 const openMenu = async (page, key, scope = M) => {
@@ -125,8 +127,9 @@ async function pair(browser) {
 
   console.log('  — покупатель: карточка сделки, телефон');
   await openDeal(b, A.deal);
-  info = await b.evaluate(() => ({ contact: [...document.querySelectorAll('.overlay.show #dealFlowPanel [data-contact-v122]')].map(e => e.textContent.trim()), old: [...document.querySelectorAll('.overlay.show #dealFlowPanel button')].filter(e => /^(Переписка|Переписка по сделке|Написать участнику сделки)$/.test(e.textContent.trim())).length, state: [...document.querySelectorAll('.overlay.show [data-state-action-v121^="chat:"]')].map(e => e.hasAttribute('data-contact-v122')) }));
-  check('в сделке действия связи объединены в «Связаться»; кнопка шага «Открыть переписку» (v121) не тронута', info.contact.length >= 1 && info.contact.every(t => /^Связаться/.test(t)) && info.old === 0 && info.state.every(x => x === false), info);
+  info = await b.evaluate(() => ({ chat: [...document.querySelectorAll('.overlay.show #dealFlowPanel button')].filter(e => e.checkVisibility() && /чат|переписк|связаться|написать/i.test(e.textContent)).map(e => e.textContent.trim()), menu: document.querySelectorAll('.overlay.show #dealFlowPanel [data-contact-v122]').length }));
+  check('в сделке один вход в переписку — кнопка «Чат»; меню «Связаться» — в шапке переписки (новый аудит, п. 460)', info.chat.join('|') === 'Чат' && info.menu === 0, info);
+  await openDealChat(b, A);
   await openMenu(b, 'offer:' + A.offer);
   check('сделка: скрытый телефон — причина вместо действия, номера на странице нет', !await can(b, 'phone') && /скрыл номер/.test(await row(b, 'phone')) && (await numberSeen(b)).html === 0, await menuText(b));
   await closeMenu(b);
@@ -194,7 +197,7 @@ async function pair(browser) {
   check('пока главный шаг — «Открыть переписку», кнопка «Связаться» его не повторяет', await step1.isVisible() && !await trigger(s, 'request:' + W).count());
   await step1.click(); await S.settle(s, 1800, 500);
   check('связь с покупателем из желания открывает существующую переписку по предложению, личный чат не создаётся', await s.locator(`${M} #chatMessages[data-offer-id="${O}"]`).count() === 1 && chats(seller, buyer) === 0 && /Есть ли гарантия/.test(await modalText(s)));
-  await openDeal(s, A.deal);
+  await openDealChat(s, A);
   await openMenu(s, 'offer:' + A.offer);
   check('продавец в сделке: собеседник — покупатель; номер покупатель не указал — причина названа', (await menuText(s)).includes('Тест ' + buyer.name) && await can(s, 'message') && await can(s, 'call') && /не указал номер/.test(await row(s, 'phone')), await menuText(s));
   await closeMenu(s);
@@ -249,7 +252,7 @@ async function pair(browser) {
   check('прямой вызов API посторонним по чужому предложению отклоняется, номер не выдаётся', direct.code === '42501' && foreign.code === '42501' && !JSON.stringify([direct, foreign]).includes(DIGITS), [direct, foreign]);
 
   console.log('  — выход из аккаунта при показанном номере');
-  await openDeal(b, A.deal);
+  await openDealChat(b, A);
   await openMenu(b, 'offer:' + A.offer);
   await act(b, 'phone', 1200);
   check('номер показан в меню перед выходом', (await numberSeen(b)).menu > 0);
@@ -334,7 +337,7 @@ async function reasons(browser) {
   const A = makeDeal(buyer, seller, `Пылесос для дома ${n}`), W = seedWish(buyer, `Кресло в офис ${n}`);
   call(seller, 'hochu_phone_v39', 'save', { phone: NUMBER, hidden: false });
   const B = await open(browser, buyer), b = await B.open();
-  await openDeal(b, A.deal);
+  await openDealChat(b, A);
   const key = 'offer:' + A.offer;
 
   console.log('  — блокировка');
@@ -349,7 +352,7 @@ async function reasons(browser) {
   await step(b, 'read', 1800);
   check('следующий шаг при блокировке — открыть переписку для чтения', await b.locator(`${M} #chatMessages[data-offer-id="${A.offer}"]`).count() === 1);
   unblock(seller, buyer);
-  await openDeal(b, A.deal);
+  await openDealChat(b, A);
 
   console.log('  — входящие отключены, занято, лимит звонков');
   call(seller, 'hochu_calls_v38', 'preferences', { incoming: false });
@@ -454,7 +457,7 @@ async function staff(browser) {
   let gone; try { gone = S.rpc(anna, 'gimi_contact_v122', { p_kind: 'deal', p_id: A.deal }); } catch (err) { gone = { error: err.message, code: err.code }; }
   check('снятый сотрудник: способы связи по сделке сервер больше не выдаёт', gone.code === '42501', gone);
   const O = await open(browser, owner), o = await O.open();
-  await openDeal(o, A.deal);
+  await openDealChat(o, A);
   await openMenu(o, 'offer:' + A.offer);
   check('владелец магазина — обычный продавец: написать, позвонить и запросить открытый номер покупателя', await can(o, 'message') && await can(o, 'call') && await can(o, 'phone') && (await numberSeen(o)).html === 0, await menuText(o));
   await closeMenu(o);
@@ -471,7 +474,7 @@ async function access(browser) {
   call(seller, 'hochu_phone_v39', 'save', { phone: NUMBER, hidden: true });
   const B = await open(browser, buyer), b = await B.open(), key = 'offer:' + A.offer;
   await iceStub(b);
-  await openDeal(b, A.deal);
+  await openDealChat(b, A);
   const focusTrigger = () => b.evaluate(k => { const el = [...document.querySelectorAll('.overlay.show [data-contact-v122]')].find(e => e.dataset.contactV122 === k && e.offsetParent !== null); el.scrollIntoView({ block: 'center' }); el.focus(); return el.tagName; }, key);
   const active = () => b.evaluate(() => { const a = document.activeElement; return { role: a?.getAttribute('role'), text: (a?.innerText || '').replace(/\s+/g, ' ').slice(0, 60), off: a?.getAttribute('aria-disabled'), trigger: !!a?.hasAttribute?.('data-contact-v122'), inMenu: !!a?.closest?.('.contact-pop-v122') }; });
   const ready = () => until(b, () => { const m = document.querySelector('.contact-pop-v122 [role=menu]'); return m && !m.hasAttribute('aria-busy') && m.querySelector('[role=menuitem]'); });
@@ -495,7 +498,7 @@ async function access(browser) {
   await b.keyboard.press('ArrowUp'); a = await active(); await b.keyboard.press('Home'); const first = await active();
   check('стрелка вверх и Home работают', a.text === last.text && /Написать сообщение/.test(first.text), [a, first]);
   await b.keyboard.press('Escape'); await S.settle(b, 1500, 100); a = await active();
-  check('Escape закрывает меню, окно сделки остаётся, фокус возвращается на кнопку', await b.locator(POP).count() === 0 && a.trigger && await b.locator(`${M} #dealFlowPanel`).count() === 1 && await b.evaluate(() => document.activeElement.getAttribute('aria-expanded')) === 'false', a);
+  check('Escape закрывает меню, переписка остаётся, фокус возвращается на кнопку', await b.locator(POP).count() === 0 && a.trigger && await b.locator(`${M} #chatMessages`).count() === 1 && await b.evaluate(() => document.activeElement.getAttribute('aria-expanded')) === 'false', a);
   await b.keyboard.press('Space'); await ready(); await S.settle(b, 1500, 100);
   check('пробел тоже открывает меню', await b.locator(POP).count() === 1 && (await active()).inMenu);
   await b.keyboard.press('Tab'); await S.settle(b, 1500, 100); a = await active();
@@ -509,29 +512,31 @@ async function access(browser) {
   await b.evaluate(() => { if (typeof finishCallV38 === 'function') finishCallV38('end'); }); await S.settle(b, 800); endCalls(); calm();
 
   console.log('  — закрытие: нажатие вне меню, двойное нажатие, «назад»');
-  await openDeal(b, A.deal);
+  await openDealChat(b, A);
   await trigger(b, key).scrollIntoViewIfNeeded(); await trigger(b, key).dblclick(); await ready(); await S.settle(b, 1500, 100);
   check('двойное нажатие на «Связаться» оставляет одно открытое меню', await b.locator(POP).count() === 1 && await b.locator('.contact-wrap-v122').count() === 1);
   if (phone) {
     check('на телефоне меню — лист у нижнего края с кнопкой «Закрыть»', await b.evaluate(() => { const p = document.querySelector('.contact-pop-v122').getBoundingClientRect(); return innerHeight - p.bottom < 40 && p.left <= 12; }) && await b.locator(`${POP} .contact-close-v122:visible`).count() === 1);
     await b.mouse.click(20, 20); await S.settle(b, 1500, 100);
-    check('нажатие мимо листа закрывает меню, карточка под ним не срабатывает, фокус — на кнопке', await b.locator(POP).count() === 0 && await b.locator(`${M} #dealFlowPanel`).count() === 1 && (await active()).trigger);
+    check('нажатие мимо листа закрывает меню, карточка под ним не срабатывает, фокус — на кнопке', await b.locator(POP).count() === 0 && await b.locator(`${M} #chatMessages`).count() === 1 && (await active()).trigger);
     await openMenu(b, key);
     await b.locator(`${POP} .contact-close-v122`).click(); await S.settle(b, 1500, 100);
     check('кнопка «Закрыть» закрывает меню и возвращает фокус', await b.locator(POP).count() === 0 && (await active()).trigger);
   } else {
     check('на компьютере меню открывается рядом с кнопкой', await b.evaluate(() => { const p = document.querySelector('.contact-pop-v122').getBoundingClientRect(), t = document.querySelector('[data-contact-v122][aria-expanded=true]').getBoundingClientRect(); return Math.abs(p.top - t.bottom) < 12 || Math.abs(t.top - p.bottom) < 12; }));
     await b.locator(`${M} .modalhead h2`).click(); await S.settle(b, 1500, 100);
-    check('нажатие вне меню закрывает его, окно сделки остаётся', await b.locator(POP).count() === 0 && await b.locator(`${M} #dealFlowPanel`).count() === 1);
+    check('нажатие вне меню закрывает его, переписка остаётся', await b.locator(POP).count() === 0 && await b.locator(`${M} #chatMessages`).count() === 1);
   }
   await openMenu(b, key);
   await b.goBack().catch(() => {}); await S.settle(b, 900);
-  check('системная кнопка «назад» закрывает меню и оставляет карточку сделки', await b.locator(POP).count() === 0 && await b.locator(`${M} #dealFlowPanel`).count() === 1, await modalText(b));
+  /* Новый аудит, п. 460: переписка открыта из сделки, поэтому системное «назад» — шаг назад по сайту: меню закрыто, на экране сделка или переписка, окно не пропало. */
+  check('системная кнопка «назад» закрывает меню; на экране остаётся сделка или переписка', await b.locator(POP).count() === 0 && await b.locator(`${M} #chatMessages, ${M} #dealFlowPanel`).count() === 1, await modalText(b));
+  if (!await b.locator(`${M} #chatMessages`).count()) await openDealChat(b, A);
   await openMenu(b, key);
   await b.evaluate(() => arrowBackV50()); await S.settle(b, 600);
-  const stay = await b.locator(POP).count() === 0 && await b.locator(`${M} #dealFlowPanel`).count() === 1;
+  const stay = await b.locator(POP).count() === 0 && await b.locator(`${M} #chatMessages`).count() === 1;
   await b.evaluate(() => arrowBackV50()); await S.settle(b, 900);
-  check('«назад» сначала закрывает меню, следующим нажатием — карточку', stay && await b.locator(`${M} #dealFlowPanel`).count() === 0);
+  check('«назад» сначала закрывает меню, следующим нажатием — переписку', stay && await b.locator(`${M} #chatMessages`).count() === 0);
 
   console.log('  — вёрстка: низкий экран, поле сообщения, список сохранённых продавцов');
   await view(b, 'openChat', A.offer); await S.settle(b, 1800, 500);

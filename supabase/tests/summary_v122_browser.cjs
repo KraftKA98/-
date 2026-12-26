@@ -34,7 +34,7 @@ const txt = (page, sel) => page.evaluate(s => (document.querySelector(s)?.innerT
 const row = (page, key, scope = M) => txt(page, `${scope} [data-sum-row-v122="${key}"]`);
 const closeAll = page => page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); });
 const openWish = async (page, id) => { await closeAll(page); await page.evaluate(id => showRequest(id), id); await S.settle(page, 2300, 500); };
-const openDeal = async (page, id, sel = '#dealFlowPanel .deal-terms-v122 .summary-list-v122') => { await closeAll(page); await page.evaluate(async id => { await refreshAll(); openDealFlow(id); }, id); await page.waitForSelector(sel, { timeout: 12000 }).catch(() => {}); await S.settle(page, 900); };
+const openDeal = async (page, id, sel = '#dealFlowPanel .deal-terms-v122 .summary-list-v122') => { await closeAll(page); await page.evaluate(async id => { await refreshAll(); await openDealFlow(id); const row = document.querySelector('#dealFlowPanel [data-deal-row="terms"]'); if (row) row.open = true; /* новый аудит, п. 460: условия — в строке «Условия» */ }, id); await page.waitForSelector(sel, { timeout: 12000 }).catch(() => {}); await S.settle(page, 900); };
 const openSummary = async (page, wish, offer) => { await openWish(page, wish); await press(page, `${M} [data-action="room-open"][data-offer="${offer}"]`, 0); await press(page, `${M} [data-action="room-select"][data-offer="${offer}"]`, 300); /* с 161: предложения — строки, условия и «Выбрать продавца» — в листе */ await page.waitForSelector(M + ' section.summary-v122', { timeout: 8000 }); await page.waitForFunction(() => !/загружается|Сверяем/.test(document.querySelector('.overlay.show .modal section.summary-v122')?.textContent || 'загружается') || !!document.querySelector('.overlay.show .modal [data-summary-error-v122]:not([hidden])'), null, { timeout: 8000 }).catch(() => {}); await S.settle(page, 1500, 100); await page.evaluate(() => { const d = document.querySelector('.overlay.show .summary-all-v164'); if (d) d.open = true; }); /* 164.3.75: всё уточнено — условия свёрнуты */ };
 const RPC = '**/rest/v1/rpc/';
 const argsOf = route => { try { return JSON.parse(route.request().postData() || '{}'); } catch { return {}; } };
@@ -236,7 +236,7 @@ async function dealTerms(browser) {
   // подтверждение согласованных условий
   termsApi(seller, 'propose', { deal_id: D.deal, revision: 2, key: one('select gen_random_uuid()'), terms: { unit: 'piece', unit_price: '19400' } });
   await openDeal(bp, D.deal, block + ' [data-deal-review-v122]');
-  const agreeButton = `#dealFlowPanel button[data-on-click*="'agree'"]`;
+  const agreeButton = `#dealFlowPanel button[data-step="agree"]`;
   await bp.evaluate(sel => { const x = [...document.querySelectorAll(sel)].find(b => !b.hidden) || document.querySelector(sel); x.click(); }, agreeButton);
   await bp.waitForSelector(M + ' [data-terms-agree-v122]', { timeout: 10000 }); await S.settle(bp, 1500, 100);
   check('«Подтвердить согласованные условия» открывает сводку; при неотвеченном изменении подтверждение недоступно и названа причина', /Проверь условия перед подтверждением/.test(await txt(bp, M + ' .modalhead h2')) && /Подтвердить сейчас нельзя/.test(await txt(bp, M + ' [data-summary-blocker-v122]')) && /сначала ответь/.test(await txt(bp, M + ' [data-summary-blocker-v122]')) && await bp.isDisabled(M + ' [data-terms-agree-confirm-v122]') && await bp.locator(M + ' [data-summary-blocker-v122] button').count() === 1 && flowRow(D.deal).buyer === false, await txt(bp, M + ' [data-summary-blocker-v122]'));

@@ -84,7 +84,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(() => closeModal()); await p.waitForFunction(() => !document.getElementById('overlay').classList.contains('show'), null, { timeout: 10000 }).catch(() => {});
 
     /* ---------- 2а. Идёт сделка, продавец ограничен: уведомление и «Поддержка» ---------- */
-    const dealBlock = async () => { await p.evaluate(() => refreshAll()); await p.evaluate(id => openDealFlow(id), deal); await S.settle(p, 2600, 500); return p.evaluate(() => { const b = document.querySelector('#dealFlowPanel > .deal-state-v121'); return { chip: b?.querySelector('.state-chip-v121')?.textContent || '', hint: b?.querySelector('.state-hint-v121')?.textContent || '', why: b?.querySelector('.why-text-v121')?.textContent || '', support: b?.querySelector('[data-state-action-v121^="support:"]')?.textContent || '', rest: (() => { const c = document.getElementById('dealFlowPanel').cloneNode(true); for (const x of c.querySelectorAll('.deal-state-v121, [data-handover-v55]')) x.remove(); return c.textContent.replace(/\s+/g, ' ').trim(); })() }; }); };
+    const dealBlock = async () => { await p.evaluate(() => refreshAll()); await p.evaluate(id => openDealFlow(id), deal); await S.settle(p, 2600, 500); return p.evaluate(() => { const b = document.querySelector('#dealFlowPanel .deal-next-v36 > .deal-state-v121'); return { chip: b?.querySelector('.state-chip-v121')?.textContent || '', hint: b?.querySelector('.state-hint-v121')?.textContent || '', why: b?.querySelector('.why-text-v121')?.textContent || '', support: b?.querySelector('[data-state-action-v121^="support:"]')?.textContent || '', rest: (() => { const c = document.getElementById('dealFlowPanel').cloneNode(true); for (const x of c.querySelectorAll('.deal-state-v121, [data-handover-v55]')) x.remove(); return c.textContent.replace(/\s+/g, ' ').trim(); })() }; }); };
     const before = await dealBlock();
     check('сделка до ограничения: обычный статус, строки про вторую сторону нет', before.chip && before.chip !== 'Вторая сторона пока не может отвечать' && !before.support, before);
     await p.evaluate(() => closeModal());
@@ -98,7 +98,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     const note = one(`select count(*)||'|'||coalesce(max(title),'')||'|'||coalesce(max(body),'') from public.notifications where recipient_id=${q(buyer.id)} and title like 'Вторая сторона сделки пока%'`);
     check('сделка: покупателю одно нейтральное уведомление со словом «Поддержку»', /^1\|Вторая сторона сделки пока не может отвечать\|/.test(note) && /Поддержку/.test(note) && !HIDE.test(note), note);
     if (shots) await p.screenshot({ path: `${shots}/588-deal-off-390-light.png` });
-    await p.click('#dealFlowPanel > .deal-state-v121 [data-state-action-v121^="support:"]'); await S.settle(p, 1500, 300);
+    await p.click('#dealFlowPanel .deal-next-v36 > .deal-state-v121 [data-state-action-v121^="support:"]'); await S.settle(p, 1500, 300);
     check('сделка: «Поддержка» открывает обращение в поддержку', await p.evaluate(() => /поддержк/i.test(document.querySelector('.overlay.show .modal')?.innerText || '')), await p.evaluate(() => (document.querySelector('.overlay.show .modal')?.innerText || '').slice(0, 200)));
     await p.evaluate(() => closeModal());
     limit(s3, false);
