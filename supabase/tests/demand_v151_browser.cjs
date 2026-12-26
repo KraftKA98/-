@@ -277,7 +277,7 @@ async function demandFlow(browser, size, theme) {
 async function sellerAndStranger(browser, size, theme) {
   // Продавец: документ для покупателя из окна сделки
   let { st, page } = await open(browser, SE, size, theme);
-  await page.evaluate(id => openDealFlow(id), d1); await S.settle(page, 3000);
+  await page.evaluate(async id => { await openDealFlow(id); document.querySelector('#dealFlowPanel [data-deal-row="docs"]').open = true; /* новый аудит, п. 460: чеки — в строке «Чеки и гарантия» */ }, d1); await S.settle(page, 3000);
   check('окно сделки продавца: раздел «Чеки и документы» с загрузкой', await page.locator('#dealFlowPanel [data-deal-docs-v151] [data-dm-file]').count() === 1);
   await page.locator('#dealFlowPanel [data-deal-docs-v151] [data-dm-kind]').selectOption('warranty');
   await page.locator('#dealFlowPanel [data-deal-docs-v151] [data-dm-file]').setInputFiles({ name: 'Гарантийный талон.png', mimeType: 'image/png', buffer: PNG_1X1 }); /* настоящая картинка: с п. 562 фото перед отправкой заново сохраняется в браузере */

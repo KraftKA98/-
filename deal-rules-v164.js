@@ -7,7 +7,8 @@
 //  · п. 458 — незаконченные сделки и споры в окне «Удаление аккаунта»;
 //  · п. 456 — «Согласовано 45 000 ₽, было 52 990 ₽»; модератору — сделки, где цена не равна цене чека.
 // Подгружается при открытии сделки (gimmiCore.lazy в deal-flow.js), в стартовый объём не входит.
-// Данные — поля ответа deal_get; next(s, main) возвращает замену блока «Следующий шаг» или '' (оставить обычный).
+// Данные — поля ответа deal_get; next(s, main) возвращает замену главного действия карточки «сейчас» (deal-screen-v164.js)
+// или '' (оставить обычное).
 (() => {
   const H = gimmiCore.html, money = gimmiCore.money;
   const ghost = main => String(main).replace('class="btn block"', 'class="btn ghost block"');
@@ -33,9 +34,7 @@
       wait = c.answer === 'both' ? 'Нужен ответ обеих сторон.' : c.answer === (s.is_buyer ? 'buyer' : 'seller') ? 'Нужен твой ответ.' : 'Ждём ответ второй стороны.';
     return H`<p class="qa-text" data-deal-case>«${c.reason}»</p>${shut(s) ? H`<p class="small">${closedText(s)}</p>` : ''}
       <p class="small muted">${who} ${new Date(c.opened_at).toLocaleDateString('ru-RU')}. ${wait}${['completed', 'cancelled'].includes(s.stage) ? '' : ' Пока спор открыт, отменить сделку нельзя.'}</p>
-      <button type="button" class="btn block" data-action="deal-case" data-deal="${s.deal_id}">Ответить в споре</button>${work(main)}
-      <div class="row"><button type="button" class="btn ghost" data-action="chosen-chat" data-offer="${s.offer_id}">Чат</button>
-      <button type="button" class="mini-link" data-action="deal-wish" data-request="${s.request_id}">Желание</button></div>`;
+      <button type="button" class="btn block" data-action="deal-case" data-deal="${s.deal_id}">Ответить в споре</button>${work(main)}`;
   }
 
   /* п. 451: сделка стоит на месте — спрашиваем покупателя. */
@@ -59,8 +58,8 @@
     if (shut(s)) return closed(s, main);
     if (s.ask) return ask(s);
     if (s.back_until) return main + back(s);
-    if (s.is_buyer && (s.stage === 'agreed' || s.stage === 'started') && /'received'/.test(main))
-      return H`<p class="small muted">Продавец ещё не отметил ${s.service ? 'выполнение' : 'передачу'}. Если всё уже у тебя, ждать отметку не нужно.</p>` + main;
+    if (s.is_buyer && (s.stage === 'agreed' || s.stage === 'started') && /data-step="received"/.test(main))
+      return H`<p class="small muted g-deal-note">Продавец ещё не отметил ${s.service ? 'выполнение' : 'передачу'}. Если всё уже у тебя, ждать отметку не нужно.</p>` + main;
     if (s.stage === 'cancelled') {
       const more = /data-action="review-failed"/.test(main) ? ghost(main) : '';
       return s.is_buyer && s.again ? window.gimmiAgain.markup({ ...s.again, request_id: s.request_id }) + claim(s) + more : main + claim(s);
@@ -81,7 +80,7 @@
         ok: 'Отменить сделку',
         cancel: 'Оставить'
       });
-      if (yes) return openDealCancellation(d.id, Number(s.revision));
+      if (yes) return cancel(d.id, Number(s.revision));
     }
   }
 
@@ -107,17 +106,20 @@
     );
   }
 
-  /* После вывода: заголовок по делу, спор — первым на экране. true — дату предлагать не нужно. */
+  /* После вывода: заголовок карточки «сейчас» по делу. Спор, закрытое общение и вопрос «Получилось?» карточка описывает
+     сама (flowOwn) — обычное состояние сделки над ними не показывается (clarity-v121.js). */
   function place(s, host) {
-    const box = host.querySelector('.deal-next-v36');
+    const box = host.querySelector('.deal-next-v36'), own = !!box && !!(s.case || shut(s) || s.ask);
     host.dataset.flowCase = s.case ? '1' : '';
     host.dataset.flowClosed = shut(s);
-    if (shut(s)) for (const b of host.querySelectorAll('[data-on-click^="openDealScheduleV32("]')) b.hidden = true;
-    if (!box || !(s.case || shut(s) || s.ask)) return false;
+    host.dataset.flowOwn = own ? '1' : '';
+    if (!own) return false;
     box.querySelector('b').textContent = s.case ? 'Спор открыт' : shut(s) ? 'Общение закрыто' : 'Получилось?';
-    if (s.case || shut(s)) host.prepend(box);
     return true;
   }
+  /* п. 482: окно отмены — в файле экрана сделки; блокировка и удаление аккаунта открывают его без самой сделки. */
+  const cancel = (id, revision) =>
+    gimmiCore.lazy('deal-screen-v164.js', () => window.gimmiDealScreen).then(m => m.cancel(id, revision), e => gimmiCore.report('deal_cancel', 'deal-rules', e));
   const act = (el, step) => updateDealFlow(el.dataset.deal, step, Number(el.dataset.rev), el);
   gimmiCore.actions.on('deal-case', el => openDealProtection(el.dataset.deal));
   gimmiCore.actions.on('deal-wish', el => showRequest(el.dataset.request));
@@ -132,7 +134,7 @@
     await toggleContactBlock(d.buyer_id === user.id ? d.seller_id : d.buyer_id, el);
     openDealFlow(d.id);
   });
-  gimmiCore.actions.on('deal-no', el => openDealCancellation(el.dataset.deal, Number(el.dataset.rev)));
+  gimmiCore.actions.on('deal-no', el => cancel(el.dataset.deal, Number(el.dataset.rev)));
 
   /* Согласованная скидка или вариант автоторга: новая цена и прежняя рядом. Нет прежней — '' (обычная цена). */
   const agreed = (price, was) =>

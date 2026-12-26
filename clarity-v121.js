@@ -199,7 +199,7 @@
   function rememberDeal(source) {
     safe(() => {
       const panel = source && source.closest && source.closest('#dealFlowPanel'); if (!panel || typeof enterViewV50 !== 'function' || viewRestoringV50) return;
-      const probe = panel.querySelector('[data-on-click^="openDealScheduleV32("]'), id = probe && (probe.getAttribute('data-on-click').match(UUID) || [])[0]; if (!id) return;
+      const id = panel.dataset.deal; if (!id) return;
       if (viewCurrentV50 && viewCurrentV50.key === 'deal-flow:' + id) return;
       enterViewV50('deal-flow:' + id, () => reopenDeal(id));
       if (typeof viewModalOpenedV50 === 'function') viewModalOpenedV50();
@@ -239,7 +239,7 @@
     }
     if (kind === 'terms') {
       const panel = document.getElementById('dealFlowPanel'), fold = panel && panel.querySelector('.handover-v55 details');
-      if (fold) { fold.open = true; fold.scrollIntoView({ block: 'center' }); const s = fold.querySelector('summary'); if (s) s.focus({ preventScroll: true }); return true; }
+      if (fold) { const row = fold.closest('details.g-deal-row'); if (row) row.open = true; /* новый аудит, п. 460: сводка передачи — в строке «Передача» */ fold.open = true; fold.scrollIntoView({ block: 'center' }); const s = fold.querySelector('summary'); if (s) s.focus({ preventScroll: true }); return true; }
       return call('showDeal', id);
     }
     if (kind === 'quota') {
@@ -405,10 +405,12 @@
   /* ---------- 5. Сделка: статус и следующий шаг вверху, причина недоступного действия ---------- */
   function paintDealDialog() {
     const panel = document.getElementById('dealFlowPanel'); if (!panel || panel.classList.contains('loader')) return;
-    const next = panel.querySelector('section.deal-next-v36'), probe = panel.querySelector('[data-on-click^="openDealScheduleV32("]'); if (!next || !probe) return;
-    const id = (probe.getAttribute('data-on-click').match(UUID) || [])[0], row = id && st.deals.get(id);
-    let block = panel.querySelector(':scope > section.deal-state-v121');
-    if (!row || panel.dataset.flowClosed) { if (block && !st.loading) block.remove(); return; }
+    const next = panel.querySelector('section.deal-next-v36'), id = panel.dataset.deal; if (!next || !id) return;
+    const row = st.deals.get(id);
+    /* Новый аудит, п. 460: состояние («чей шаг» и одна фраза) стоит внутри карточки «сейчас», а не отдельным блоком над ней.
+       Спор, закрытое общение и вопрос «Получилось?» карточка описывает сама (deal-rules-v164.js) — там состояние не дублируем. */
+    let block = next.querySelector(':scope > section.deal-state-v121');
+    if (!row || panel.dataset.flowOwn) { if (block && !st.loading) block.remove(); return; }
     /* ГИММИ 158 (AUDIT-031): сводка статусов отстаёт от открытой сделки — не показываем противоречивую подсказку, перечитываем. */
     const flowStage = panel.dataset.flowStage, flowAgreed = panel.dataset.flowAgreed;
     if (flowStage && (row.stage !== flowStage || Boolean(row.dispute) !== (panel.dataset.flowCase === '1') || (flowAgreed && flowAgreed !== Boolean(row.buyer_agreed) + '|' + Boolean(row.seller_agreed)))) {
@@ -418,16 +420,13 @@
     }
     const local = list('deals').find(d => d.id === id), request = requestOf(row.request_id), ctx = dealContext(local, request); ctx.period = period(row.expected_from, row.expected_to);
     /* Этап на экране мог обновиться раньше, чем перечитаны состояния: тогда ждём свежих данных. */
-    const shown = (panel.dataset.flowRevision || '') + '|' + next.textContent.length;
+    const shown = (panel.dataset.flowRevision || '') + '|' + (next.textContent.length - (block ? block.textContent.length : 0)); // без своего блока внутри карточки
     if (panel.dataset.seenV121 && panel.dataset.seenV121 !== shown) stale();
     panel.dataset.seenV121 = shown;
     const s = dealState(row, ctx), blocked = dealBlocked(row, ctx);
-    if (!block) { block = document.createElement('section'); block.className = 'deal-state-v121'; panel.prepend(block); }
+    if (!block) { block = document.createElement('section'); block.className = 'deal-state-v121'; next.prepend(block); }
     const why = s.why ? whyHtml(s.why, s.action) : blocked ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="dealWhyV121">${html(blocked.label)}</button>${whyHtml('Пока недоступно: ' + blocked.reason.charAt(0).toLowerCase() + blocked.reason.slice(1) + '.', blocked.next, 'dealWhyV121')}</div>` : '';
     fillBlock(block, { ...s, action: null }, why);
-    if (block.nextElementSibling !== next) block.after(next);
-    const stageChip = panel.querySelector(':scope > span.chip:not(.state-chip-v121)');
-    if (stageChip && !stageChip.dataset.stageV121) { stageChip.dataset.stageV121 = '1'; stageChip.textContent = 'Этап: ' + stageChip.textContent; }
   }
 
   /* ---------- 6. Уведомления: статус желания в заголовке группы ---------- */

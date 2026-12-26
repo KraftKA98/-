@@ -22,35 +22,6 @@ function published153(row) {
  <button class="mini-link" type="button" data-on-click="openRequestEditor('${row.id}')">Уточнить желание</button></section>`
   );
 }
-function dealProgress153(s) {
-  const order = [
-    'selected',
-    'agreed',
-    ...(s.service ? ['started', 'work_done'] : ['ready', 'shipped']),
-    'received',
-    'completed'
-  ];
-  const stage = s.stage === 'agreement' ? 'selected' : s.stage;
-  if (!order.includes(stage)) return '';
-  const actor =
-    stage === 'selected'
-      ? !s.buyer_agreed && !s.seller_agreed
-        ? 'Обе стороны'
-        : s.buyer_agreed
-          ? 'Продавец'
-          : 'Покупатель'
-      : stage === 'completed'
-        ? ''
-        : ['work_done', 'shipped', 'received'].includes(stage)
-          ? 'Покупатель'
-          : stage === 'ready'
-            ? 'Участники сделки'
-            : 'Продавец';
-  return `<div class="panel153"><b>${esc(dealStageLabels[s.stage])}</b>${steps153(['Выбор', 'Условия', s.service ? 'Работа' : 'Подготовка', s.service ? 'Результат' : 'Отправка', 'Получение', 'Итог'], order.indexOf(stage))}
- ${actor ? '<p class="small">Следующий шаг · ' + actor + '</p>' : ''}
- <div class="actions153">${s.request_id ? `<button class="btn ghost" data-id="${esc(s.request_id)}" data-on-click="showRequest(this.dataset.id)">Желание</button>` : ''}
- ${s.offer_id ? `<button class="btn ghost" data-id="${esc(s.offer_id)}" data-on-click="openChat(this.dataset.id)">Чат</button>` : ''}</div></div>`;
-}
 function roles153(id, seller) {
   if (!/^[a-f0-9-]{36}$/i.test(id)) return '';
   return `<div class="actions153"><button class="btn ${seller ? 'ghost' : ''}" aria-pressed="${!seller}" data-on-click="openBuyerReputation('${id}')">Покупатель</button><button class="btn ${seller ? '' : 'ghost'}" aria-pressed="${seller}" data-on-click="showSeller('${id}')">Продавец</button></div>`;
