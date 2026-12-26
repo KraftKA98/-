@@ -273,7 +273,7 @@
     try {
       if (typeof enterViewV50 !== 'function' || viewRestoringV50 || !id || typeof openDealFlow !== 'function') return;
       if (
-        document.querySelector(`#overlay.show #dealFlowPanel [data-deal-help-v123="${CSS.escape(id)}"]`) &&
+        document.querySelector(`#overlay.show #modal #dealFlowPanel [data-deal-help-v123="${CSS.escape(id)}"]`) &&
         viewCurrentV50?.key !== 'deal-flow:' + id
       ) {
         enterViewV50('deal-flow:' + id, () => reopenDeal(id));

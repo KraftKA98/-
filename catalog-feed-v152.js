@@ -45,14 +45,7 @@
     ['list', 'Списком'],
     ['grid', 'Плиткой']
   ];
-  const LOOK = 'gimmi-wishes-look-v164';
-  const savedLook = () => {
-    try {
-      return localStorage.getItem(LOOK) === 'grid' ? 'grid' : 'list';
-    } catch {
-      return 'list';
-    }
-  };
+  const savedLook = () => window.gimmiLook?.get('list', 'gimmi-wishes-look-v164') || 'list';
   const cheaper = () => !wishesKind() && typeof catalogJointV163 !== 'undefined' && catalogJointV163 === 'cheaper';
   const view = () => (wishesKind() ? 'feed' : cheaper() ? 'stars' : null);
 
@@ -100,13 +93,7 @@
   };
 
   /* Прежний выбор «плитка/список» (view-v69) действует в разделе «Вместе» и на главной. */
-  const savedView = () => {
-    try {
-      return localStorage.getItem('gimi-catalog-view-v69') === 'list' ? 'list' : 'grid';
-    } catch {
-      return 'grid';
-    }
-  };
+  const savedView = () => window.gimmiLook?.get('grid') || 'grid';
 
   function paintFrame() {
     const v = view();
@@ -534,14 +521,13 @@
     else renderCatalog();
   }
   gimmiCore.actions.on('wishes-look', el => {
-    if (S.look === el.dataset.look) return;
-    S.look = el.dataset.look === 'grid' ? 'grid' : 'list';
-    try {
-      localStorage.setItem(LOOK, S.look);
-    } catch {
-      /* ignore: хранилище недоступно — вид действует до закрытия страницы */
-    }
-    renderCatalog();
+    if (S.look !== el.dataset.look) window.gimmiLook.set(el.dataset.look === 'grid' ? 'grid' : 'list');
+  });
+  /* п. 640: вид выбрали здесь, на главной или в избранном — он один */
+  document.addEventListener('gimmi:look', event => {
+    S.look = event.detail;
+    if (mode === 'catalog') renderCatalog();
+    else if (list.dataset.v152View) list.dataset.viewV69 = S.look;
   });
 
   /* ---------- Действия ---------- */

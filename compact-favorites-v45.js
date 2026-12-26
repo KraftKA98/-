@@ -95,8 +95,9 @@ async function loadAllFavoritesV45(host, serial) {
     '<div class="activity-filter-v34"><button class="btn ghost" data-on-click="openSavedSellers()">♥ Избранные продавцы</button></div>';
   const wishes = requests.filter(r => favorites.has(r.id));
   host.innerHTML =
-    (wishes.length ? '<h3>Желания</h3>' + wishes.map(requestCard).join('') : '') +
+    (wishes.length ? `<section class="fav-wishes-v164"><div class="view-row-v69"><h3>Желания</h3>${gimmiLook.toggle('Вид избранного')}</div><div id="favoriteWishesV164" class="social-feed">${wishes.map(requestCard).join('')}</div></section>` : '') +
     '<div id="favoriteCrowdListV45"><p class="small muted">Загружаем избранные группы…</p></div>';
+  gimmiLook.paint();
   queueRequestPhotos();
   scheduleWishActivityV32();
   try {

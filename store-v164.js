@@ -13,6 +13,8 @@
     .store-goods-v164 li{display:grid;align-content:space-between;gap:8px;padding:12px 14px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-surface)}
     .store-goods-v164 b{overflow-wrap:anywhere}
     .store-goods-v164 span{white-space:nowrap}
+    .store-goods-v164 .store-pic-v164{display:grid;place-items:center;height:96px;border-radius:var(--g-radius-sm,10px);background:var(--g-soft);color:var(--g-green)}
+    .store-pic-v164 svg{width:44px;height:44px}
     .store-link-v164{display:grid;gap:8px;margin:12px 0}`, 'screens');
   const linkOf = slug => { const u = new URL('./open/store/', location.href); u.search = '?store=' + encodeURIComponent(slug); return u.href; };
   const linkBox = slug => html`<div class="store-link-v164"><label class="fieldset"><span class="fieldlabel">Ссылка на витрину</span><input class="field" readonly value="${linkOf(slug)}"></label><div class="workspace-actions"><button type="button" class="btn" data-action="store-copy">Скопировать ссылку</button>${navigator.share ? html`<button type="button" class="btn ghost" data-action="store-share">Поделиться</button>` : ''}</div></div>`;
@@ -22,7 +24,7 @@
   const view = s => html`<section class="store-v164"><h3>${s.name}</h3><p class="small muted">${s.city || 'Все города'}</p>${s.about ? html`<p class="qa-text">${s.about}</p>` : ''}
       ${s.own ? html`<p class="notice small">Так витрину видит любой, у кого есть ссылка.</p>${linkBox(s.slug)}` : html`<button type="button" class="btn block" data-main-action-v51 data-action="store-write" data-slug="${s.slug}">Написать магазину</button>`}
       ${html.raw(growthExternal(s.url, 'Сайт магазина'))}
-      ${s.items.length ? html`<ul class="store-goods-v164">${s.items.map((p, i) => html`<li><b>${p.title}</b><span>${money(p.price)} · в наличии</span><div class="workspace-actions">${s.own ? '' : html`<button type="button" class="btn ghost" data-action="store-want" data-i="${i}">Хочу такой</button>`}${html.raw(growthExternal(p.url, 'На сайте магазина'))}</div></li>`)}</ul>` : html`<p class="empty">${s.own ? 'Товаров на витрине нет: сюда попадают только товары в наличии, обновлённые за последние сутки.' : 'Товаров на витрине сейчас нет. Напиши магазину, что ищешь.'}</p>`}</section>`;
+      ${s.items.length ? html`<ul class="store-goods-v164">${s.items.map((p, i) => html`<li><span class="store-pic-v164" aria-hidden="true">${html.raw(gimmiWishArtV159(p.category, p.title))}</span><b>${p.title}</b><span>${money(p.price)} · в наличии</span><div class="workspace-actions">${s.own ? '' : html`<button type="button" class="btn ghost" data-action="store-want" data-i="${i}">Хочу такой</button>`}${html.raw(growthExternal(p.url, 'На сайте магазина'))}</div></li>`)}</ul>` : html`<p class="empty">${s.own ? 'Товаров на витрине нет: сюда попадают только товары в наличии, обновлённые за последние сутки.' : 'Товаров на витрине сейчас нет. Напиши магазину, что ищешь.'}</p>`}</section>`;
   async function open(slug) {
     slug = String(slug || '').trim().toLowerCase();
     enterViewV50('store:' + slug, () => open(slug));

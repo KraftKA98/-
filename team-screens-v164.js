@@ -17,7 +17,7 @@
         typeof enterViewV50 === 'function' &&
         !viewRestoringV50 &&
         viewCurrentV50?.key !== 'deal-flow:' + id &&
-        document.querySelector(`#dealFlowPanel [data-team-v120="${CSS.escape(id)}"]`) &&
+        document.querySelector(`#modal #dealFlowPanel [data-team-v120="${CSS.escape(id)}"]`) &&
         typeof openDealFlow === 'function'
       )
         enterViewV50('deal-flow:' + id, () => openDealFlow(id));

@@ -1,42 +1,51 @@
-/* Гимми 69 — вид ленты: плитка по две карточки (по умолчанию) или список. Выбор общий для главной и каталога и запоминается на устройстве. */
+/* Гимми 69 — вид желаний: списком или плиткой по две карточки. Переключатель один и тот же на главной, в каталоге и в избранном
+   (п. 640): выбрал на одном экране — так же на остальных, выбор помнит устройство. Пока не выбирали, главная — плиткой,
+   каталог и избранное — списком. window.gimmiLook: get(по умолчанию), set(вид), toggle(подпись) — разметка переключателя. */
 (() => {
-  const KEY = 'gimi-catalog-view-v69';
-  const read = () => { try { return localStorage.getItem(KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } };
-  const icons = {
-    list: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>',
-    grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>'
+  const KEYS = ['gimi-catalog-view-v69', 'gimmi-wishes-look-v164']; // первый — главная и «Вместе», второй — желания каталога
+  const LISTS = { homeRequests: 'grid', catalogRequests: 'grid', favoriteWishesV164: 'list' };
+  const get = (byDefault, key = KEYS[0]) => {
+    try {
+      const saved = localStorage.getItem(key);
+      return saved === 'list' || saved === 'grid' ? saved : byDefault;
+    } catch { return byDefault; /* ignore: хранилище недоступно — вид по умолчанию */ }
   };
-  const feeds = [];
-  /* label — подпись со счётчиком, рядом с которой встаёт переключатель. */
-  for (const [listId, labelId, name] of [['catalogRequests', 'catalogFilterSummary', 'Вид каталога'], ['homeRequests', 'homeFeedCountV231', 'Вид ленты']]) {
-    const list = document.getElementById(listId), label = document.getElementById(labelId);
-    if (!list || !label) continue;
+  const icon = body => `<svg class="ic-v152" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
+  const VIEWS = [
+    ['list', 'Списком', icon('<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/>')],
+    ['grid', 'Плиткой', icon('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>')]
+  ];
+  const toggle = name => `<div class="cview-v163 view-toggle-v69" role="group" aria-label="${name}">${VIEWS.map(([key, label, svg]) => `<button type="button" data-action="look" data-view-v69="${key}" aria-pressed="false" aria-label="${label}" title="${label}">${svg}</button>`).join('')}</div>`;
+  /* Подпись со счётчиком, рядом с которой встаёт переключатель. */
+  for (const [labelId, name] of [['catalogFilterSummary', 'Вид каталога'], ['homeFeedCountV231', 'Вид ленты']]) {
+    const label = document.getElementById(labelId);
+    if (!label) continue;
     const row = document.createElement('div');
     row.className = 'view-row-v69';
     label.before(row);
     row.append(label);
-    row.insertAdjacentHTML('beforeend', `<div class="view-toggle-v69" role="group" aria-label="${name}"><button type="button" data-view-v69="grid" aria-label="Плиткой" title="Плиткой">${icons.grid}</button><button type="button" data-view-v69="list" aria-label="Списком" title="Списком">${icons.list}</button></div>`);
-    feeds.push({ list, row });
-    list.addEventListener('keydown', event => {
-      if (list.dataset.viewV69 !== 'grid' || event.key !== 'Enter') return;
-      const card = event.target.closest('.wish-card');
-      if (card?.dataset.wishId && event.target === card) showRequest(card.dataset.wishId);
-    });
+    row.insertAdjacentHTML('beforeend', toggle(name));
   }
-  if (!feeds.length) return;
-  function apply(view) {
-    for (const { list, row } of feeds) {
+  function paint() {
+    for (const [id, byDefault] of Object.entries(LISTS)) {
+      const list = document.getElementById(id);
+      if (!list) continue;
+      const view = get(byDefault), box = id === 'favoriteWishesV164' ? list.parentElement : list.closest('.page') || document;
       list.dataset.viewV69 = view;
-      for (const button of row.querySelectorAll('button[data-view-v69]')) button.setAttribute('aria-pressed', String(button.dataset.viewV69 === view));
+      for (const button of box.querySelectorAll('.view-toggle-v69 button')) button.setAttribute('aria-pressed', String(button.dataset.viewV69 === view));
     }
   }
-  document.addEventListener('click', event => {
-    const button = event.target.closest?.('.view-toggle-v69 button[data-view-v69]');
-    if (!button) return;
-    try { localStorage.setItem(KEY, button.dataset.viewV69); } catch { /* хранилище недоступно */ }
-    apply(button.dataset.viewV69);
+  function set(view) {
+    try { for (const key of KEYS) localStorage.setItem(key, view); } catch { /* ignore: хранилище недоступно — вид действует до закрытия страницы */ }
+    paint();
+    document.dispatchEvent(new CustomEvent('gimmi:look', { detail: view }));
+  }
+  gimmiCore.actions.on('look', el => set(el.dataset.viewV69));
+  /* В плитке кнопки «Подробнее» нет: карточка открывается нажатием в любом месте и клавишей Enter. */
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || !event.target.matches?.('[data-view-v69="grid"] > .wish-card')) return;
+    if (event.target.dataset.wishId) showRequest(event.target.dataset.wishId);
   });
-  /* В плитке кнопки «Подробнее» нет: карточка открывается нажатием в любом месте. */
   window.addEventListener('click', event => {
     if (event.defaultPrevented) return;
     const card = event.target.closest?.('[data-view-v69="grid"] > .wish-card');
@@ -47,5 +56,6 @@
     event.stopPropagation();
     showRequest(id);
   }, true);
-  apply(read());
+  window.gimmiLook = { get, set, toggle, paint, KEYS };
+  paint();
 })();
