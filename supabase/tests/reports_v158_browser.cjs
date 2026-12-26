@@ -41,6 +41,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     const msgBtn = p.locator(`[data-chat-message-v37="${mid}"] [data-action="report-message-v158"]`);
     await msgBtn.waitFor({ timeout: 10000 }).catch(() => null);
     check('у сообщения собеседника — «Пожаловаться», у своих — нет', await msgBtn.count() === 1 && await p.locator('.bubble:not(.other) [data-action="report-message-v158"]').count() === 0);
+    await p.locator(`[data-chat-message-v37="${mid}"] [data-action="msg-menu"]`).click(); // п. 490: действия — под «⋯»
     await msgBtn.click();
     await p.waitForSelector(`[data-chat-message-v37="${mid}"] + [data-report-v158]`, { timeout: 10000 }).catch(() => null);
     check('форма жалобы на сообщение открывается под ним', await p.locator(`[data-chat-message-v37="${mid}"] + [data-report-v158]`).count() === 1);

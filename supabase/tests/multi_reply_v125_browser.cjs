@@ -18,7 +18,11 @@ const toastText = page => page.evaluate(() => { const t = document.getElementByI
 const shot = async (page, name) => { if (!SHOTS) return; await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const count = (table, where = 'true') => Number(admin(`select count(*) from ${table} where ${where}`));
 const one = sql => admin(sql);
-const press = async (page, selector, wait = 500) => { const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
+const press = async (page, selector, wait = 500) => {
+  /* п. 490: действия с сообщением раскрывает «⋯» в самом сообщении */
+  const inside = /^(.*\.bubble\[[^\]]+\]) (?:\[data-multi-choose|\.message-actions)/.exec(selector);
+  if (inside) { const b = page.locator(inside[1]).first(); if (!(await b.evaluate(x => x.classList.contains('is-open-v164')))) { await b.scrollIntoViewIfNeeded().catch(() => {}); await b.locator('[data-action="msg-menu"]').click({ timeout: 8000 }); } }
+  const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ timeout: 8000 }); await page.waitForTimeout(wait); };
 const pageErrs = st => st.pageErrors.filter(e => !e.startsWith('$ is not defined'));
 const calm = () => { try { admin('truncate gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); } catch {} }; /* только стенд: посев данных не должен упираться в ограничение частоты */
 const call = (who, name, action, data = {}) => { try { return S.rpc(who, name, { p_action: action, p_data: data }); } catch (e) { return { error: e.message, code: e.code }; } };

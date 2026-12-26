@@ -6,7 +6,8 @@ function patchChatRowsV137(s,html){
   const nodes=[...template.content.childNodes].map(fresh=>{
     const id=fresh.dataset?.chatMessageV37,old=previous.get(id);
     if(!old||s.bodiesV137?.has(id)&&s.bodiesV137.get(id)!==bodies.get(id))return fresh;
-    for(const selector of [':scope > .small.muted',':scope > .dm-message-state-v238']){
+    old.classList.toggle('is-next-v164',fresh.classList.contains('is-next-v164'));
+    for(const selector of [':scope > .small.muted','.msg-meta-v164 > .dm-message-state-v238']){
       const a=old.querySelector(selector),b=fresh.querySelector(selector);
       if(a&&b&&a.textContent!==b.textContent)a.textContent=b.textContent;
     }

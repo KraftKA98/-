@@ -1,6 +1,6 @@
 function chatMessageActionsV54(s, m) {
   const pinned = (s.pinsV54 || []).some(p => p.id === m.id);
-  return `<div class="message-actions-v54"><button type="button" class="mini-link" data-on-click="replyToMessageV54('${s.kind}','${s.id}','${m.id}')">Ответить</button><button type="button" class="mini-link" data-on-click="pinChatMessageV54('${s.kind}','${s.id}','${m.id}',${!pinned},this)">${pinned ? 'Открепить' : 'Закрепить'}</button>${m.sender_id && m.sender_id !== user?.id && (s.kind === 'offer' || s.kind === 'direct') ? `<button type="button" class="mini-link" data-action="report-message-v158" data-kind="${s.kind}-message" data-id="${m.id}">Пожаловаться</button>` : ''}</div>`;
+  return `<div class="message-actions-v54"><button type="button" class="mini-link" data-on-click="replyToMessageV54('${s.kind}','${s.id}','${m.id}')">Ответить</button><button type="button" class="mini-link" data-on-click="pinChatMessageV54('${s.kind}','${s.id}','${m.id}',${!pinned},this)">${pinned ? 'Открепить' : 'Закрепить'}</button>${m.body && !/^\u{1F3A4}/u.test(m.body) ? `<button type="button" class="mini-link" data-action="msg-copy">Копировать</button>` : ''}${m.sender_id && m.sender_id !== user?.id && (s.kind === 'offer' || s.kind === 'direct') ? `<button type="button" class="mini-link" data-action="report-message-v158" data-kind="${s.kind}-message" data-id="${m.id}">Пожаловаться</button>` : ''}</div>`;
 }
 function chatQuoteSlotV54(s, m) {
   return `<div data-quote-v54="${m.id}"></div>`;
@@ -181,12 +181,7 @@ function settlePendingV94(item) {
   if (!item) return;
   item.settledAt = performance.now();
   item.node.classList.add('sent-v94');
-  item.node.lastElementChild.textContent = new Date().toLocaleString('ru-RU', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  item.node.lastElementChild.textContent = gimmiCore.clock(Date.now());
 }
 function dropPendingV94(s, item) {
   item.node.remove();

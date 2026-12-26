@@ -60,12 +60,12 @@ const S = require('./stand.cjs'), pw = require('playwright');
     // UX-06: уведомления — список сверху, служебное внизу одной строкой, относительное время, склонение.
     S.admin(`insert into public.notifications (recipient_id,title,body,created_at) values ('${u.id}','Новое сообщение','Тебе написал продавец',now()-interval '5 minutes'),('${u.id}','Новое предложение по вашему желанию','Сравните цену',now()-interval '1 day')`);
     await p.evaluate(() => { closeModal(); openNotificationsV36(); });
-    await p.waitForFunction(() => document.querySelector('#noticePanelV36 > .notice-service-v157'), null, { timeout: 8000 }).catch(() => null);
+    await p.waitForFunction(() => document.querySelector('#noticePanelV36 > .notice-service-v157, #modal .notice-settings-v158 .notice-extra-v164'), null, { timeout: 8000 }).catch(() => null);
     const nt = await p.evaluate(() => { const panel = document.getElementById('noticePanelV36'), kids = [...panel.children]; const list = panel.querySelector('#notificationsList');
-      return { order: kids.map(k => k.id || k.className.split(' ')[0]), text: list?.innerText || '' }; });
-    check('уведомления: список выше служебного блока', nt.order.indexOf('notificationsList') > -1 && nt.order.indexOf('notificationsList') < nt.order.indexOf('notice-service-v157') && nt.order.indexOf('notificationsList') <= 1, nt.order);
+      const last = document.querySelector('#modal .notice-settings-v158, .notice-service-v157'); return { order: kids.map(k => k.id || k.className.split(' ')[0]), below: !!last && !!(list.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING) && !last.open && /Отметить всё прочитанным/.test(last.textContent), dots: list?.querySelectorAll('.notif:not(.read)').length, turn: list?.querySelectorAll('.notif.is-turn').length, text: list?.innerText || '' }; });
+    check('уведомления: список выше служебного блока', nt.order.indexOf('notificationsList') > -1 && nt.order.indexOf('notificationsList') <= 1 && nt.below, nt);
     check('уведомления: время «N мин назад» и «вчера, ЧЧ:ММ», без секунд', /\d+ мин назад/.test(nt.text) && /вчера, \d{2}:\d{2}/.test(nt.text) && !/\d{2}:\d{2}:\d{2}/.test(nt.text), nt.text.slice(0, 300));
-    check('уведомления: «1 новое», тексты на «ты»', /1 новое/.test(nt.text) && !/1 новых/.test(nt.text) && /по твоему желанию/.test(nt.text) && !/вашему/.test(nt.text), nt.text.slice(0, 300));
+    check('уведомления: новое отмечено точкой, ждёт ответа — янтарной; тексты на «ты»', nt.dots >= 2 && nt.turn >= 1 && /по твоему желанию/.test(nt.text) && !/вашему/.test(nt.text), nt.text.slice(0, 300));
     check('без ошибок на странице', st.pageErrors.length === 0, st.pageErrors.slice(-3));
   } finally { await browser.close(); server.close(); }
   process.exit(failed ? 1 : 0);

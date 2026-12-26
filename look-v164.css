@@ -97,9 +97,6 @@ h2{margin:20px 0 12px;font-size:22px;font-weight:750;letter-spacing:-.03em;line-
 .bubble:not(.other) .small,.bubble:not(.other) .muted,.bubble:not(.other) small,.bubble:not(.other) time{color:rgba(244,241,232,.72)}
 .bubble:not(.other) .mini-link,.bubble:not(.other) button:not(.btn){color:var(--g-moss);text-decoration-color:rgba(227,234,215,.45)}
 .modal.chat-modal .chat-composer,.chat-modal .chat-composer{background:var(--milk-2)}
-.notif{border-left:0;position:relative;padding-left:26px}
-.notif::before{content:"";position:absolute;left:12px;top:22px;width:7px;height:7px;border-radius:50%;background:var(--olive);box-shadow:0 0 0 4px rgba(111,125,76,.18)}
-.notif.read::before{background:var(--c-olive-86);box-shadow:none}
 
 /* ---------- Нижний док ---------- */
 .bottom{position:fixed;justify-content:space-around;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(100vw - 24px),460px);max-width:none;height:var(--dock-h);padding:6px;border:1px solid rgba(255,255,255,.75);border-radius:var(--g-radius-lg,20px);background:rgba(251,249,243,.96);-webkit-backdrop-filter:saturate(1.6) blur(24px);backdrop-filter:saturate(1.6) blur(24px);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 22px 50px -20px rgba(22,30,24,.45),0 2px 8px rgba(22,30,24,.06);justify-content:stretch;gap:0;z-index:11}
@@ -464,7 +461,6 @@ html[data-motion-v64="off"] .ticker-mask-v64::-webkit-scrollbar{display:none}
 
 /* ---------- Кнопки без своего цвета: на iPhone браузер красит их текст в синий. Берём цвет окружения. ---------- */
 :where(button){color:inherit}
-.dm-inbox-card-v238{color:var(--ink)}
 
 /* ---------- Главная на телефоне: компактнее первый экран ---------- */
 /* Пустая строка подсказок под полем «Хочу» не держит место, пока в ней ничего нет. */

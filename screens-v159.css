@@ -220,7 +220,7 @@
   .wish-footer{display:block}
   .wish-tools-v33{padding:8px 12px;margin:8px 0}
   /* Публикация: порядок фото */
-  .photo-order-v54 button{position:static}
+  .photo-order-v54 button{position:relative;inset:auto}
   /* Шапка, обложки, путь на главной */
   header .btn,header #headerProfileV43{padding:8px;border-radius:var(--g-radius-md,14px)}
   .request-cover,.crowd-cover-v44{height:auto}
@@ -462,9 +462,31 @@
 @layer screens{
   /* Число дел и непрочитанных чатов — у значка в нижнем меню, а не под подписью. */
   @media(max-width:1023px){.bottom .nav>.dm-nav-badge:not([hidden]){position:absolute;top:2px;left:calc(50% + 7px)}}
-  /* Заголовок события: название желания целиком, метки — строкой ниже. */
-  .notice-group-v36>summary{flex-wrap:wrap}
-  .notice-group-v36>summary>.notice-title-v164{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+  /* Уведомления — строкой на событие (п. 494): точка зелёная — новое, янтарная — ждёт ответа, прочитанное без точки. */
+  .notice-group-v36{border-bottom:1px solid var(--g-line)}.notice-group-v36:last-child{border-bottom:0}
+  .notif{position:relative}
+  .notice-row-v164{display:flex;align-items:flex-start;gap:12px;box-sizing:border-box;width:100%;min-height:64px;padding:12px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .notice-pic-v164{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:var(--g-radius-sm);background:var(--g-mist);color:var(--g-green)}
+  .notice-pic-v164>svg,.notice-pic-v164>.ui-icon{width:26px;height:26px;margin:0}
+  .notice-pic-v164>img{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover}
+  .notice-text-v164{flex:1 1 0;min-width:0;display:grid;gap:2px}
+  .notice-top-v164{display:flex;align-items:baseline;gap:8px;min-width:0}
+  .notice-top-v164>b{flex:1 1 0;min-width:0;font-weight:750;line-height:1.3;overflow-wrap:anywhere}.notif.read .notice-top-v164>b{font-weight:600}
+  .notice-top-v164>time{flex:none;color:var(--g-muted);font-size:var(--fs-13)}
+  .notice-top-v164::after{content:"";flex:none;align-self:center;width:8px;height:8px;border-radius:50%;background:var(--g-green)}
+  .notif.is-turn .notice-top-v164::after{background:var(--g-turn)}.notif.read .notice-top-v164::after{content:none}
+  .notice-wish-v164{display:flex;align-items:center;gap:8px;min-width:0}
+  .notice-title-v164{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--fs-14)}
+  .notice-body-v164{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+  .notice-wish-v164+.notice-body-v164{-webkit-line-clamp:1}.notif.is-open .notice-body-v164{-webkit-line-clamp:none}
+  /* Одна кнопка «Открыть…» повторяет нажатие на строку — её не показываем. Две и больше — это ответ. */
+  .notice-acts-v164{display:none;flex-wrap:wrap;gap:8px;padding:0 0 12px 56px}
+  .notice-acts-v164:is(:has(button~button),:has([data-action="sec-open"]),:has(.small)){display:flex}
+  .notice-acts-v164 [data-nudge-v156]{display:flex;flex-wrap:wrap;gap:8px}
+  .notice-repeats-v62>summary{display:flex;align-items:center;min-height:44px;padding-left:56px;color:var(--g-muted);font-size:var(--fs-14);cursor:pointer;list-style:none}
+  .notice-repeats-v62>summary::-webkit-details-marker{display:none}
+  .notice-repeats-v62>summary::after{content:"›";margin-left:6px;font-size:var(--fs-18);line-height:1}.notice-repeats-v62[open]>summary::after{transform:rotate(90deg)}
+  .notice-repeats-v62 .notice-row-v164{padding-left:56px}.notif:has(+.notice-repeats-v62)>.notice-row-v164{padding-bottom:0}
 }
 
 /* ===== Вопросы перед публикацией (164.3.86, аудит, п. 278) ===== */

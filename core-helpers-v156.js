@@ -213,9 +213,10 @@
      clock — от шести часов показывать день и время: «сегодня, 09:15», «вчера, 21:40», «12 декабря, 09:15». */
   /* Новый аудит, п. 611: день и время без секунд — «сегодня, 09:15», «вчера, 21:40», «завтра, 09:00», «12 декабря, 09:15». */
   const daysV164 = (d, now, start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate())) => Math.round((start(now) - start(d)) / 86400000);
+  const clockV164 = value => new Date(value).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); // «09:15»
   function dayTimeV164(d, now) {
     const days = daysV164(d, now);
-    const hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const hm = clockV164(d);
     return (days === 0 ? 'сегодня' : days === 1 ? 'вчера' : days === -1 ? 'завтра' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })) + ', ' + hm;
   }
   function agoV164(value, { clock = false, now = new Date() } = {}) {
@@ -239,6 +240,13 @@
   /* «Декабрь 2026» — заголовок месяца. */
   const monthV164 = value => { const t = new Date(value).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
   const dayV164 = (value, year) => { const d = new Date(value); return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(year && d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
+  /* «Сегодня», «Вчера», «12 декабря» — строка дня в переписке (п. 490). */
+  const dayNameV164 = value => ['Сегодня', 'Вчера'][daysV164(new Date(value), new Date())] || dayV164(value, true);
+  /* Коротко для списков: «09:15», «вчера», «25.12». */
+  const stampV164 = value => {
+    const d = new Date(value), days = Number.isFinite(+d) ? daysV164(d, new Date()) : null;
+    return days === null ? '' : days <= 0 ? clockV164(d) : days === 1 ? 'вчера' : d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+  };
   /* п. 611: время разметкой, точное — в подсказке; deadline — это срок, а не событие. Одна функция на все экраны;
      панель управления и выгрузки показывают точное время сами. */
   function whenV164(value, deadline) {
@@ -452,5 +460,5 @@
   /* Новый аудит, п. 435: одно решение на все жесты — «бросил» или «передумал». Считаем, куда вещь долетела бы сама
      (скорость, пикселей в миллисекунду), и сравниваем с порогом: 120 px или 35 % размера, что меньше. */
   const flung = (path, speed, size) => path + speed * 170 > Math.min(120, size * 0.35);
-  W.gimmiCore = Object.freeze({ flung, again, same, once, dealOf, photoLink, photoLinks: linksOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, when: whenV164, until: untilV164, day: dayV164, month: monthV164, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  W.gimmiCore = Object.freeze({ flung, again, same, once, dealOf, photoLink, photoLinks: linksOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, when: whenV164, until: untilV164, day: dayV164, dayName: dayNameV164, clock: clockV164, stamp: stampV164, month: monthV164, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

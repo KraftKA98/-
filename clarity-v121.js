@@ -433,11 +433,11 @@
   /* ---------- 6. Уведомления: статус желания в заголовке группы ---------- */
   function paintNotifications() {
     const host = document.getElementById('noticePanelV36'); if (!host) return;
-    const nodes = host.querySelectorAll('#notificationsList > details.notice-group-v36'); if (!nodes.length) return;
+    const nodes = host.querySelectorAll('#notificationsList > .notice-group-v36'); if (!nodes.length) return;
     const shown = safe(() => noticeGroupsV36(notifications), []);
     if (shown.length !== nodes.length) return;
     shown.forEach((group, index) => {
-      const summary = nodes[index].querySelector(':scope > summary'), r = group.rid ? requestOf(group.rid) : null; if (!summary) return;
+      const summary = nodes[index].querySelector(':scope > .notif .notice-wish-v164'), r = group.rid ? requestOf(group.rid) : null; if (!summary) return;
       const uid = me(), involved = r && uid && (r.buyer_id === uid || !!localDeal(r.id) || list('offers').some(o => o.request_id === r.id && o.seller_id === uid));
       const s = involved ? wishState(r) : null; let chip = summary.querySelector('.state-chip-v121');
       if (!s) { if (chip) chip.remove(); return; }
