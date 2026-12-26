@@ -66,6 +66,14 @@
       }
       <div class="photo-mark-actions-v147" data-case="${index}">${row.status !== 'false_positive' ? '<button type="button" class="btn ghost" data-pm-act="admin-status" data-status="false_positive">Ложное срабатывание</button>' : ''}${row.status !== 'confirmed' ? '<button type="button" class="btn ghost" data-pm-act="admin-status" data-status="confirmed">Подтвердить</button>' : ''}${row.status !== 'new' ? '<button type="button" class="mini-link" data-pm-act="admin-status" data-status="new">Вернуть в новые</button>' : ''}</div></article>`;
   }
+  /* Новый аудит, п. 536: фото, которые сервер трижды не смог прочитать, — сколько их и почему. */
+  const MISS = { flat: 'однотонные', format: 'формат не читается', download: 'файл не найден', empty: 'пустой файл', size: 'больше 6 МБ', storage: 'хранилище не ответило', error: 'сбой проверки' };
+  function missLine(s) {
+    const n = Number(s.unreadable) || 0;
+    if (!n) return '';
+    const why = Object.entries(s.misses || {}).map(([k, v]) => `${E(MISS[k] || k)} — ${Number(v) || 0}`).join(', ');
+    return `<p class="small muted" data-photo-miss>Не удалось проверить: ${n}${why ? ' (' + why + ')' : ''}. Эти фото остаются без пометки, очередь новых они не задерживают.</p>`;
+  }
   function adminRender() {
     const host = adminHost();
     if (!host) return;
@@ -73,7 +81,7 @@
       off = s && !s.can_save ? ' disabled' : '';
     host.innerHTML = `<h2>Проверка фото</h2>${admin.error ? `<div class="notice">${E(admin.error)}</div>` : ''}${
       s
-        ? `<div class="card"><b>Отпечатков: ${Number(s.prints) || 0} · открытых случаев: ${Number(s.open_cases) || 0}</b>
+        ? `<div class="card"><b>Отпечатков: ${Number(s.prints) || 0} · открытых случаев: ${Number(s.open_cases) || 0}</b>${missLine(s)}
       <p class="small muted">Запросы к поиску Яндекса: сегодня ${Number(s.used_today) || 0} из ${Number(s.daily_limit) || 0}, за месяц ${Number(s.used_month) || 0}. Поиск в интернете ${s.layer2 ? 'включён' : 'выключен'}.</p></div>`
         : ''
     }

@@ -143,7 +143,9 @@ export async function checkWeb({ bytes, print, env = {}, fetcher, decode, lists 
 }
 
 // Полная проверка одного фото. db.rpc(name, args) → данные. Возвращает то, что можно отдать владельцу фото: { ok, level, kind }.
-export async function runCheck({ bucket, path, bytes, clientPrint = null, db, env = {}, fetcher, decode, silent = false, log = () => {} }) {
+export async function runCheck(args) { const { stored: _stored, ...rest } = await checkFull(args); return rest; }
+// То же с признаком stored: отпечаток записан в базу (нужен фоновой досчитке, владельцу фото не отдаётся).
+export async function checkFull({ bucket, path, bytes, clientPrint = null, db, env = {}, fetcher, decode, silent = false, log = () => {} }) {
   let print = null, source = 'server';
   try { print = printOf(bytes, decode); } catch (e) { log('decode: ' + (e?.message || e)); }
   if (print?.flat) return { ok: true, level: null, reason: 'flat' };
@@ -155,15 +157,44 @@ export async function runCheck({ bucket, path, bytes, clientPrint = null, db, en
   for (const c of r.candidates || []) { const s = similarity(print.sig, c.sig); if (s >= min && (!best || s > best.similarity)) best = { bucket: c.bucket, path: c.path, owner: c.owner, distance: c.distance, similarity: Math.round(s * 1000) / 1000 }; }
   if (best) {
     await db.rpc('gimi_photo_mark_v147', { p_bucket: bucket, p_path: path, p_level: 'dup', p_kind: '', p_match: best, p_pages: [], p_hash: null, p_silent: silent });
-    return { ok: true, level: silent ? null : 'dup', kind: '' };
+    return { ok: true, level: silent ? null : 'dup', kind: '', stored: true };
   }
-  if (bucket !== 'hochu-offer-images' || (r.web !== 'call' && r.web !== 'cached')) return { ok: true, level: null };
+  if (bucket !== 'hochu-offer-images' || (r.web !== 'call' && r.web !== 'cached')) return { ok: true, level: null, stored: true };
   const lists = { ads: r.ads, shops: r.shops };
   let web;
   if (r.web === 'cached') { const v = webVerdict(Array.isArray(r.pages) ? r.pages : [], lists, r.condition); web = { status: 'done', level: v.level, kind: v.kind, pages: v.pages }; }
   else if (source === 'client') web = { status: 'skip', reason: 'format' };
   else web = await checkWeb({ bytes, print, env, fetcher, decode, lists, condition: r.condition, minSimilarity: min });
-  if (web.status !== 'done') { log('layer2 skip: ' + web.reason); return { ok: true, level: null, reason: web.reason }; }
+  if (web.status !== 'done') { log('layer2 skip: ' + web.reason); return { ok: true, level: null, reason: web.reason, stored: true }; }
   await db.rpc('gimi_photo_mark_v147', { p_bucket: bucket, p_path: path, p_level: web.level, p_kind: web.kind, p_match: null, p_pages: web.pages, p_hash: print.hash, p_silent: silent });
-  return { ok: true, level: silent ? null : web.level, kind: web.kind };
+  return { ok: true, level: silent ? null : web.level, kind: web.kind, stored: true };
+}
+
+// Фоновая досчитка (новый аудит, п. 536). «Обработано» — только фото, у которых появился отпечаток (stored);
+// остальные считаются пропущенными с причиной, и неудача записывается в базу: после трёх попыток фото уходит из очереди
+// и не заслоняет новые. download(bucket, path) → { bytes } или { reason }; check(...) → итог checkFull.
+// Возвращает null, если токен досчитки не принят.
+export async function runSweep({ token, db, download, check, limit = 8, log = () => {} }) {
+  const pending = await db.rpc('gimi_photo_pending_v147', { p_token: token, p_limit: limit });
+  if (!pending?.ok) return null;
+  const items = Array.isArray(pending.items) ? pending.items : [], skipped = {};
+  let done = 0, journal = true;
+  for (const item of items) {
+    let reason = 'error';
+    try {
+      const file = await download(item.bucket, item.path);
+      if (!file?.bytes) reason = file?.reason || 'download';
+      else {
+        const r = await check(item.bucket, item.path, file.bytes, null, Boolean(item.silent));
+        if (r?.stored) { done++; continue; }
+        reason = r?.reason || 'error';
+      }
+    } catch (e) { log('sweep: ' + (e?.message || e)); }
+    skipped[reason] = (skipped[reason] || 0) + 1;
+    if (!journal) continue;
+    // База без журнала неудач (функция выложена раньше миграции) — работаем как прежде, без записи.
+    try { await db.rpc('gimmi_photo_miss', { p_token: token, p_bucket: item.bucket, p_path: item.path, p_reason: reason }); }
+    catch (e) { journal = false; log('sweep miss: ' + (e?.message || e)); }
+  }
+  return { ok: true, done, skipped, left: items.length - done };
 }
