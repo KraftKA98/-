@@ -1,0 +1,106 @@
+/* ГИММИ 164 (новый аудит, п. 455): окно «Изменить предложение» — по требованию (seller-offer-v164.js).
+   Те же поля, что в форме предложения: цена, описание, срок и условия. Единица цены, фото, наличие и отметка «альтернатива»
+   здесь не меняются: наличие — кнопкой «Изменить наличие». Строки условий, которых в форме нет, остаются как были. */
+(() => {
+  'use strict';
+  const C = gimmiCore, H = C.html;
+  const LABELS = { piece: 'Цена за штуку, ₽', kit: 'Цена за комплект, ₽', hour: 'Ставка за час, ₽', job: 'Цена за всю работу, ₽' };
+  const fromChat = new WeakMap();
+  const body = text => String(text || '').startsWith('Условия предложения:\n') ? text.split('\n\n').slice(1).join('\n\n') : String(text || '');
+  const infoOf = (o, r) => gimiPriceUnitV122.parse(o.price, o.description, quantityForV55(r));
+
+  async function open(id, chat) {
+    const same = C.same();
+    if (!tradeOfferMetaV55.has(id)) await hydrateTradeOffersV55(offers.filter(x => x.id === id)); // срок и число правок
+    if (!same()) return;
+    const o = offers.find(x => x.id === id), r = o && requests.find(x => x.id === o.request_id);
+    if (!r) return toast('Предложение недоступно');
+    enterViewV50('offer-edit:' + id, () => open(id, chat));
+    const i = infoOf(o, r), used = tradeOfferMetaV55.get(id)?.edit?.used || 0, until = o.valid_until || tradeOfferMetaV55.get(id)?.valid_until;
+    const fixed = i.count > 1 ? ` × ${i.count} шт.` : i.hours ? ` × ${i.hours} ч` : '';
+    modal({
+      title: 'Изменить предложение',
+      body: String(H`<p class="muted">${r.title} · бюджет ${C.money(r.budget)}</p>
+        <form data-action-submit="offer-edit-save" data-offer="${id}">
+        <div class="fieldset"><label class="fieldlabel" for="offerEditPrice">${LABELS[i.unit] || 'Твоя цена, ₽'}</label><input class="field" id="offerEditPrice" type="number" name="price" min="0.01" max="1000000000" step="0.01" required><span class="small muted" data-offer-edit-total role="status"></span></div>
+        <div class="fieldset"><label class="fieldlabel" for="offerEditText">Что предлагаешь?</label><textarea class="field" id="offerEditText" name="description" minlength="4" maxlength="2000" required>${body(o.description)}</textarea></div>
+        <details class="terms-fold-v87"><summary>Срок и условия</summary>${H.raw(offerTermsMarkup(r.category))}${H.raw(offerExpiryFormV55())}</details>
+        <p class="small muted">Покупатель увидит «было → стало» и уведомление. Правка ${used + 1} из 5; после выбора условия меняются только с его согласия.</p>
+        <button type="submit" class="btn block">Сохранить изменения</button></form>`)
+    });
+    const form = document.querySelector('#modal form[data-action-submit="offer-edit-save"]'), f = form.elements;
+    fromChat.set(form, chat);
+    f.price.value = String((i.rateKop ?? Math.round(o.price * 100)) / 100);
+    /* Условия: сначала поле, от которого зависят остальные, потом они. */
+    const terms = offerTerms(o);
+    for (const key of ['delivery', 'warranty', 'shipping', 'shipping_cost', 'warranty_months', 'condition', 'handover', 'handover_days']) {
+      if (terms[key] && f['offer_' + key]) f['offer_' + key].value = terms[key];
+      syncOfferTermFields(form);
+    }
+    if (f.offer_availability) f.offer_availability.closest('.fieldset').hidden = f.offer_availability.disabled = true;
+    if (until && Date.parse(until) > Date.now()) f.valid_until.value = f.valid_until.dataset.was = localDateTimeV55(until);
+    else if (until) f.valid_until.closest('label').insertAdjacentHTML('beforeend', '<span class="small">Прежний срок вышел: укажи новый или оставь поле пустым.</span>');
+    form.dataset.until = until || '';
+    const total = () => {
+      let text = '';
+      try { if (fixed) text = 'Итого: ' + C.money(planOf(form, o, r).priceKop / 100) + ' (' + fixed.slice(3) + ')'; } catch { /* ignore: цена ещё не дописана */ }
+      form.querySelector('[data-offer-edit-total]').textContent = text;
+    };
+    form.addEventListener('input', total);
+    total();
+  }
+  function planOf(form, o, r) {
+    const i = infoOf(o, r), price = form.elements.price.value;
+    if (!i.declared || i.error) {
+      if (!(Number(price) > 0)) throw Error('Укажи цену');
+      return { priceKop: Math.round(Number(price) * 100), lines: [] };
+    }
+    const plan = gimiPriceUnitV122.compose({ unit: i.unit, unitPrice: price, count: i.count, hours: i.hours ?? '', kit: i.kit, quantity: i.count || 1, extras: i.extras || '', extrasCost: i.extrasKop == null ? '' : i.extrasKop / 100 });
+    if (plan.error) throw Error(plan.error);
+    return plan;
+  }
+  /* Новый текст: прежний блок условий с заменёнными строками и новое описание. */
+  function textOf(form, o, r, plan) {
+    const f = new FormData(form), terms = offerTerms({ description: offerDescription(f, r.category) }), was = offerTerms(o),
+      head = gimiPriceUnitV122.block(o.description), text = String(f.get('description')).trim();
+    const pairs = Object.entries(offerTermLabels)
+      .filter(([key, label]) => key !== 'availability' && (terms[key] || was[key] || !head.some(x => x.startsWith(label + ':'))))
+      .map(([key, label]) => [label, terms[key] || null]);
+    const out = gimiPriceUnitV122.setLines(head.length ? head.join('\n') + '\n\n' + text : text, [...pairs, ...plan.lines]);
+    if (out.length > 2000) throw Error('Сократи описание и условия: вместе допускается 2000 символов');
+    return out;
+  }
+  async function save(form) {
+    const o = offers.find(x => x.id === form.dataset.offer), r = o && requests.find(x => x.id === o.request_id), same = C.same();
+    if (!r || !form.reportValidity() || !startAction('offer-edit:' + o.id)) return;
+    const busy = beginSubmitV52(form, 'Сохраняем…');
+    try {
+      const plan = planOf(form, o, r), field = form.elements.valid_until;
+      const res = await C.rpc('gimmi_offer_edit', {
+        p_offer: o.id,
+        p_data: {
+          price: plan.priceKop / 100,
+          description: textOf(form, o, r, plan),
+          valid_until: field.value && field.value === field.dataset.was ? form.dataset.until : offerExpiryValueV55(form),
+          expected_price: o.price,
+          expected_description: o.description
+        }
+      }, { retry: 0, module: 'offer-edit-v164' });
+      if (!same()) return;
+      const chat = fromChat.get(form);
+      closeModal();
+      await refreshAll();
+      await hydrateTradeOffersV55(offers.filter(x => x.id === o.id));
+      toast(res.changed ? 'Предложение изменено. Покупатель увидит, что поменялось' : 'Ничего не изменилось');
+      if (chat && C.same()()) void openChat(o.id);
+    } catch (e) {
+      if (same()) failSubmitV52(form, C.humanError(e));
+      if (e.code === '40001') void refreshAll();
+    } finally {
+      endSubmitV52(busy, true);
+      endAction('offer-edit:' + o.id);
+    }
+  }
+  C.actions.on('offer-edit-save', (el, e) => { e.preventDefault(); void save(el); });
+  window.gimmiOfferEdit = { open };
+})();

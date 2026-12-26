@@ -52,7 +52,7 @@ function localDateTimeV55(iso) {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 function offerExpiryFormV55() {
-  return `<label class="fieldset"><span class="fieldlabel">Цена действует до — необязательно</span><input name="valid_until" class="field" type="datetime-local" min="${localDateTimeV55(new Date(Date.now() + 60000).toISOString())}"><span class="small muted">До 90 дней. В торгах — не раньше их окончания. После отправки срок фиксируется.</span></label>`;
+  return `<label class="fieldset"><span class="fieldlabel">Цена действует до — необязательно</span><input name="valid_until" class="field" type="datetime-local" min="${localDateTimeV55(new Date(Date.now() + 60000).toISOString())}"><span class="small muted">До 90 дней. В торгах — не раньше их окончания.</span></label>`;
 }
 function offerExpiryValueV55(form) {
   const raw = form.elements.valid_until?.value;
@@ -78,7 +78,7 @@ function offerStatusMarkupV55(o) {
     until = o.valid_until || meta?.valid_until,
     expired = until && Date.parse(until) <= Date.now(),
     chosen = deals.some(d => d.offer_id === o.id);
-  return `<section data-trade-status-v55="${esc(o.id)}" class="offer-status-v55">${until ? `<p class="${expired ? 'expired-v55' : 'small muted'}">${expired ? 'Срок цены истёк' : 'Цена действует до ' + gimmiCore.when(until, 1)}${expired && chosen ? ' · выбранная сделка сохраняется' : ''}</p>` : ''}${meta?.feedback ? `<p class="declined-v55">Покупатель отклонил: ${esc(feedbackLabelsV55[meta.feedback.reason] || 'Причина не указана')}${meta.feedback.note ? `<br>${esc(meta.feedback.note)}` : ''}</p>` : ''}${window.gimmiAgain?.offer(o, meta?.again) || ''}</section>`;
+  return `<section data-trade-status-v55="${esc(o.id)}" class="offer-status-v55">${until ? `<p class="${expired ? 'expired-v55' : 'small muted'}">${expired ? 'Срок цены истёк' : 'Цена действует до ' + gimmiCore.when(until, 1)}${expired && chosen ? ' · выбранная сделка сохраняется' : ''}</p>` : ''}${meta?.feedback ? `<p class="declined-v55">Покупатель отклонил: ${esc(feedbackLabelsV55[meta.feedback.reason] || 'Причина не указана')}${meta.feedback.note ? `<br>${esc(meta.feedback.note)}` : ''}</p>` : ''}${window.gimmiOffers?.changed(o) || ''}${window.gimmiAgain?.offer(o, meta?.again) || ''}</section>`;
 }
 function tradeOfferToolsV55(o) {
   const r = requests.find(x => x.id === o.request_id);
@@ -89,8 +89,8 @@ function tradeOfferToolsV55(o) {
     !gimmiCore.dealOf(r.id) &&
     offerUnavailableV55(o).startsWith('Срок')
   )
-    return `<button type="button" class="mini-link" data-on-click="openRenewOfferV55('${o.id}')">Подтвердить прежнюю цену</button>`;
-  if (!user || r?.buyer_id !== user.id) return '';
+    return `<button type="button" class="mini-link" data-on-click="openRenewOfferV55('${o.id}')">Подтвердить прежнюю цену</button>${window.gimmiOffers?.tools(o) || ''}`;
+  if (!user || r?.buyer_id !== user.id) return window.gimmiOffers?.tools(o) || ''; // продавцу — «Изменить предложение» (п. 455)
   const active = tradeOfferMetaV55.get(o.id)?.feedback;
   return `<div class="trade-offer-tools-v55"><button type="button" class="mini-link" data-on-click="openSellerNoteV55('${o.seller_id}')">Личная заметка</button>${!gimmiCore.dealOf(r.id) ? `<button type="button" class="mini-link" data-on-click="${active ? `restoreOfferV55('${o.id}',this)` : `openOfferFeedbackV55('${o.id}')`}">${active ? 'Вернуть на рассмотрение' : 'Отклонить с причиной'}</button>` : ''}</div>`;
 }
