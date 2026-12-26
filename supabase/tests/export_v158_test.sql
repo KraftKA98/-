@@ -64,6 +64,7 @@ declare a uuid; rep uuid; rep2 uuid; modr uuid; ph uuid; other uuid; e jsonb; t 
     'hochu_questions_private.questions.answered_by',                                           -- автор желания, ответивший на вопрос
     'hochu_social_private.follows.target_id', 'hochu_trade_private.notes.seller_id',           -- на кого подписан, о ком своя заметка
     'hochu_workspace_private.blocks.other_id',                                                 -- кого заблокировал сам
+    'hochu_calls_private.gimmi_no_calls.peer_id',                                              -- кому сам запретил звонить (п. 571)
     'public.hochu_reports.reported_user_id'];                                                  -- на кого пожаловался сам
 begin
   if has_function_privilege('authenticated', 'gimi_v144_private.other_columns()', 'execute') or has_function_privilege('anon', 'gimi_v144_private.other_columns()', 'execute') then

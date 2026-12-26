@@ -108,10 +108,11 @@ const denied = r => /не участник|недоступ|permission denied|о
   const racers = await together([[other, `select to_jsonb(public.hochu_direct_chat_open_v237(${q(seller)}::uuid)::text)`], [seller, `select to_jsonb(public.hochu_direct_chat_open_v237(${q(other)}::uuid)::text)`], [other, `select to_jsonb(public.hochu_direct_chat_open_v237(${q(seller)}::uuid)::text)`]]);
   check('одновременное открытие с двух сторон и двойное нажатие создают один диалог', new Set(racers).size === 1 && admin(`select count(*) from public.hochu_direct_chats_v237 where user_low = least(${q(other)}::uuid, ${q(seller)}::uuid) and user_high = greatest(${q(other)}::uuid, ${q(seller)}::uuid)`) === '1', racers);
   r = contact(stranger, 'user', seller);
-  check('существующий диалог: возвращается его идентификатор, новый не предлагается, звонок доступен', r.ok && r.thread.kind === 'direct' && r.thread.id === chat1 && r.message.available && !r.message.new_dialog && r.call.available, r);
+  check('существующий диалог: возвращается его идентификатор, новый не предлагается; звонок — когда собеседник ответит (п. 571)', r.ok && r.thread.kind === 'direct' && r.thread.id === chat1 && r.message.available && !r.message.new_dialog && r.call.available === false && r.call.reason === 'need_reply' && r.call.text === 'Позвонить можно, когда собеседник ответит.' && !('refusal' in r.call), r);
+  check('совпадает с настоящей проверкой звонка: незнакомцу без ответа — отказ', startCall(stranger, 'direct', chat1).result.error === 'Позвонить можно, когда собеседник ответит', startCall(stranger, 'direct', chat1).result);
   check('желание того же покупателя: после начала личной переписки используется существующий диалог', (() => { const c = openDirect(stranger, buyer), x = contact(stranger, 'request', W); return x.thread.id === c && !x.message.new_dialog; })());
   r = contact(seller, 'chat', chat1);
-  check('открытый личный чат: собеседник определяется по чату, ответ тот же, что по карточке пользователя', r.ok && r.thread.kind === 'direct' && r.thread.id === chat1 && r.peer_id === stranger && r.peer_name === 'Тест stranger' && r.message.available && r.call.available, r);
+  check('открытый личный чат: собеседник определяется по чату, ответ тот же, что по карточке пользователя', r.ok && r.thread.kind === 'direct' && r.thread.id === chat1 && r.peer_id === stranger && r.peer_name === 'Тест stranger' && r.message.available && r.call.reason === 'need_reply', r);
   check('чужой и несуществующий личный чат — одинаковый отказ', denied(contact(buyer, 'chat', chat1)) && contact(buyer, 'chat', chat1).error === contact(buyer, 'chat', uuid()).error, contact(buyer, 'chat', chat1));
   check('чужой личный чат: прямой запрос номера и звонка отклоняется сервером', /недоступ/.test(phone(buyer, 'contact', { kind: 'direct', context_id: chat1 }).error || '') && /недоступ/.test(startCall(buyer, 'direct', chat1).result.error || ''));
 
@@ -128,6 +129,7 @@ const denied = r => /не участник|недоступ|permission denied|о
   check('в личном диалоге номер скрыт, пока собеседник не ответил (AUDIT-057)', phone(stranger, 'contact', { kind: 'direct', context_id: chat1 }).status === 'need_reply' && contact(stranger, 'user', seller).phone.reason === 'need_reply');
   run(seller, `select to_jsonb(public.hochu_direct_send_v237(${q(chat1)}::uuid, 'Здравствуй')::text)`);
   r = contact(stranger, 'user', seller);
+  check('собеседник ответил в чате: звонок доступен (п. 571)', r.call.available === true, r);
   check('участник личного диалога видит, что номер можно запросить; без диалога — нет', r.phone.available === true && noNumber(r) && contact(limited, 'user', seller).phone.reason === 'need_dialog', r);
   check('после ответа собеседника номер отдаёт прежняя функция', phone(stranger, 'contact', { kind: 'direct', context_id: chat1 }).phone === NUMBER);
   check('по всем видам карточек ответ не содержит номера', [contact(buyer, 'deal', D2), contact(buyer, 'user', seller), contact(stranger, 'request', W), contact(seller, 'offer', O)].every(noNumber));
