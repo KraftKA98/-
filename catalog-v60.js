@@ -407,7 +407,8 @@ gimmiCore.hooks.on(
     if (mode !== 'catalog') return;
     crowdSubscribeV204();
     void loadCatalogGroupsV60();
-    if (crowdStateV164 !== 'open' && Date.now() - crowdListAtV164 > 60000) void loadCrowdV200();
+    /* полный список: завершённые, «Мои» и состояние на карточках (clarity-v121.js) */
+    if (Date.now() - crowdListAtV164 > 60000) void loadCrowdV200(crowdStateV164 === 'open');
   },
   { order: 200, module: 'catalog-v60' }
 );

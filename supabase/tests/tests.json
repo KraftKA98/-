@@ -328,6 +328,7 @@
     "settings_v164_browser.cjs",
     "auction_fair_browser.cjs",
     "crowd_fair_browser.cjs",
+    "groups_v164_browser.cjs",
     "photo_late_v164_browser.cjs"
   ],
   "special": {
