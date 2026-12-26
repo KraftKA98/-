@@ -116,6 +116,7 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
             await page.evaluate(() => { document.getElementById('matchMoreV164').open = true; });
             await page.click(`#matchMoreV164 [data-go="${go}"]`);
             check(`498: «Ещё» → ${go}`, await until(page, src => new RegExp(src, 'i').test((document.querySelector('.overlay.show .modal') || document.querySelector('.page.active')).textContent), want.source));
+            await S.settle(page, 4000, 300); // окно могло ещё догружаться
             await page.evaluate(() => { closeModal(); if (mode !== 'matches') return openSellerMatches(); });
             await until(page, () => document.querySelectorAll('#matchingRequests [data-action="demand-offer"]').length === 3);
           }

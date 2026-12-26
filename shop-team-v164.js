@@ -97,14 +97,14 @@
       if (lead) lead.textContent = 'Тебя зовут в команду магазина. Войди — покажем, в какой и с какой ролью.';
       return;
     }
-    const actor = user.id;
+    const same = gimmiCore.same(); // п. 533: пока шёл ответ, человек мог открыть другое окно
     waiting = '';
     try {
       const info = await team('link_view', { token });
-      if (user?.id !== actor) return;
+      if (!same()) return;
       modal({ title: 'Приглашение в команду', body: html`<section data-workspace-private><h3>${info.name}</h3>${info.own ? html`<p>Это твой магазин. Отправь ссылку сотруднику — она сработает один раз.</p>` : info.member ? html`<p>Ты уже в этой команде.</p>` : html`<p>Роль: <b>${ROLE[info.role].toLowerCase()}</b> — ${ABOUT[info.role]}.</p><p class="small muted">Твоё имя увидят владелец и команда, а по назначенным сделкам — и покупатели. Выйти из команды можно в любой момент.</p><button type="button" class="btn block" data-main-action-v51 data-action="crew-join" data-token="${token}">Вступить в команду</button>`}<button type="button" class="btn ghost block" data-action="crew-later">Закрыть</button></section>`.toString() });
     } catch (e) {
-      if (user?.id !== actor) return;
+      if (!same()) return;
       forget();
       modal({ title: 'Приглашение не открылось', body: html`<p>${workspaceError(e)}</p><button type="button" class="btn block" data-on-click="closeModal()">Понятно</button>`.toString() });
     }
