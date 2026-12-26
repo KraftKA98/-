@@ -3,6 +3,7 @@
 // 2) Деньги и «сколько времени назад» — только из ядра, копий в модулях нет.
 // 3) gimmiCore.rpc: таймаут, один повтор при сетевой ошибке, без повтора при ошибке сервера, reportError без текста.
 // 4) gimmiCore.lazy: один запрос на файл, номер сборки в адресе, повтор после ошибки.
+// 5) gimmiCore.photoLink (новый аудит, п. 602): просьбы одного мига — один запрос, повтор — из памяти, другой аккаунт — заново.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -100,4 +101,29 @@ assert.equal(scripts.length, 3, 'после ошибки загрузка пов
 assert.equal(scripts[2].src, './lazy/ops-admin-v151-0123456789.js');
 await assert.rejects(core.lazy('../evil.js'));
 await assert.rejects(core.lazy('demand-page-v151.js', () => null), /не загрузился/);
+
+// 5. Ссылки на закрытые фото: пять фото, четыре перерисовки — один запрос за ссылками, адреса не меняются.
+{
+  const asked = [];
+  let turn = 0;
+  ctx.user = { id: 'buyer' };
+  ctx.db = { storage: { from: bucket => ({ createSignedUrls: async (paths, seconds) => {
+    asked.push([bucket, paths.length, seconds, ctx.user.id]);
+    turn += 1; // настоящий сервер каждый раз даёт новый адрес
+    return { error: null, data: paths.map(path => (path === 'нет.jpg' ? { path, signedUrl: null, error: 'not found' } : { path, signedUrl: `https://x/${path}?t=${turn}`, error: null })) };
+  } }) } };
+  const files = ['a', 'b', 'c', 'd', 'e'], draw = () => Promise.all(files.map(f => core.photoLink('offers', f)));
+  const first = await draw();
+  for (let i = 0; i < 3; i++) assert.deepEqual([...await draw()], [...first], 'перерисовка получает те же адреса');
+  assert.deepEqual(asked, [['offers', 5, 3600, 'buyer']], 'один запрос вместо двадцати');
+  await Promise.all([core.photoLink('offers', 'f'), core.photoLink('avatars', 'a')]);
+  assert.deepEqual(asked.slice(1).map(x => x.slice(0, 2)), [['offers', 1], ['avatars', 1]], 'разные хранилища — разными запросами, известные ссылки не запрашиваются');
+  await assert.rejects(core.photoLink('offers', 'нет.jpg'), /недоступно/, 'нет доступа — честный отказ');
+  await assert.rejects(core.photoLink('offers', 'нет.jpg'));
+  assert.equal(asked.length, 5, 'неудача не запоминается: следующий показ спрашивает снова');
+  ctx.user = { id: 'other' };
+  const mine = await core.photoLink('offers', 'a');
+  assert.notEqual(mine, first[0], 'другой аккаунт не получает чужую ссылку');
+  assert.equal(asked.at(-1)[3], 'other');
+}
 console.log('core_helpers_v156: все проверки пройдены');

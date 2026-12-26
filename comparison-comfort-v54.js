@@ -213,13 +213,11 @@ function cmpPrioV157() {
 function cmpBestV157(key, selected, name) {
   const H = gimmiCore.html;
   if (key === 'speed') {
-    const fast = selected
-      .map(o => [o, typeof offerDaysV33 === 'function' ? offerDaysV33(o) : null])
-      .filter(([, d]) => Number.isFinite(d))
-      .sort((a, b) => a[1] - b[1])[0];
+    const known = selected.filter(o => offerDaysV33(o) != null).sort((a, b) => offerDaysV33(a) - offerDaysV33(b)),
+      fast = known.length > selected.length / 2 && known[0];
     return fast
-      ? H`<p><span>Быстрее всего получить</span><b>${name(fast[0])}</b><small>${typeof offerDaysTextV33 === 'function' ? offerDaysTextV33(fast[0]) : ''}</small></p>`
-      : H`<p><span>Скорость</span><b>Срок не указал никто</b><small>Спроси продавцов</small></p>`;
+      ? H`<p><span>Быстрее всего получить</span><b>${name(fast)}</b><small>${offerDaysTextV33(fast)}</small></p>`
+      : H`<p><span>Скорость</span><b>${known.length ? 'Срок известен не у всех' : 'Срок не указал никто'}</b><small>Спроси продавцов</small></p>`;
   }
   if (key === 'trust') {
     const top = selected

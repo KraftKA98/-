@@ -405,7 +405,7 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
           /* Ссылки пачкой (createSignedUrls): POST /object/sign/<bucket> с перечнем путей — выдаём только те, что разрешает право чтения. */
           if (!path.includes('/')) {
             const list = JSON.parse(request.postData() || '{}').paths || [];
-            const open = new Set(!list.length || !who ? [] : runAs(who, `select name from storage.objects where bucket_id = ${q(path)} and name in (${list.map(q).join(',')})`, { pre: false }).trim().split('\n'));
+            const open = new Set(!list.length || !who ? [] : JSON.parse(runAs(who, `select coalesce(jsonb_agg(name), '[]') from storage.objects where bucket_id = ${q(path)} and name in (${list.map(q).join(',')})`, { pre: false }))); // одной строкой: runAs отдаёт только последнюю
             return json(200, list.map(x => who && !open.has(x) ? { path: x, signedURL: null, error: 'Either the object does not exist or you do not have access to it' } : { path: x, signedURL: '/object/sign/' + path + '/' + x + '?token=stand', error: null }));
           }
           return json(200, { signedURL: '/object/sign/' + path + '?token=stand' });
@@ -508,6 +508,8 @@ const showOffer = async (page, id, wait = 500) => {
   if (!(await row.count()) || (await row.getAttribute('aria-expanded')) === 'true') return;
   await hideOffer(page);
   if (!(await row.isVisible())) { await page.locator('.overlay.show [data-action="room-view"][data-view="feed"]').first().click({ timeout: 8000 }); await page.waitForTimeout(250); } // был вид «Сравнить»
-  await row.click({ timeout: 8000 }); await page.waitForTimeout(wait);
+  await row.click({ timeout: 8000 });
+  await page.evaluate(() => { const more = document.querySelector('.overlay.show .g-room-more'); if (more) more.open = true; }); // прежняя карточка — под строкой «Условия, сверка…»
+  await page.waitForTimeout(wait);
 };
 module.exports = { markPhoto, showOffer, hideOffer, noBatch, settle, reload, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT, auth, login, linkFor, totp, preRequest };

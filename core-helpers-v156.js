@@ -15,6 +15,9 @@
                                  true/false. cancel:null — без кнопки отмены (окно «Скопируй ссылку»). В вопросе без поля курсор
                                  стоит на «Отмена»: случайный Enter ничего не подтверждает. danger — кнопка согласия красная.
    gimmiCore.wishAttrs(row)    — 164.3.71: марка, модель и срок покупки желания { brand, model, timing, timing_date }.
+   gimmiCore.photoLink(bucket, path) — новый аудит, п. 602: временная ссылка на закрытое фото (Promise). Одна на файл:
+                                 просьбы одного мига уходят одним запросом, ссылка помнится до выхода из аккаунта.
+   gimmiCore.photoLinks(bucket, paths) — то же списком; недоступное фото — null.
    gimmiCore.dealOf(id, offer) — новый аудит, п. 450: сделка желания (действующая; отменённая — пока желание не открыто снова).
    gimmiCore.pdNote()          — 164: ссылка на Политику обработки ПДн в форме (новая вкладка, ввод не теряется).
    gimmiCore.drafts            — 164.3.53: черновики на устройстве; forgetAccount(id) стирает их тексты и фото.
@@ -348,6 +351,39 @@
     const when = /^Срок покупки: (Сегодня|На этой неделе|Не спешу)(?:\r?\nДата выбора срока: (\d{4}-\d\d-\d\d))?(?:\r?\n|$)/.exec(text) || [];
     return { brand: line('Бренд / марка'), model: line('Модель'), timing: when[1] || '', timing_date: when[2] || '' };
   }
+  /* Новый аудит, п. 602: закрытые фото (предложения, профиль). Раньше каждая перерисовка просила новую ссылку на каждое фото:
+     20 запросов на одно открытие желания, а новый адрес заставлял браузер скачивать то же фото заново. Ссылка живёт час,
+     отдаём её 50 минут — только из памяти вкладки: на устройстве не сохраняется, при смене аккаунта забывается. */
+  const photoLinks = new Map();
+  let photoAsk = null, photoOwner = '';
+  async function photoFlush() {
+    const work = photoAsk;
+    photoAsk = null;
+    await Promise.all([...work].map(async ([bucket, list]) => {
+      try {
+        const { data, error } = await db.storage.from(bucket).createSignedUrls(list.map(x => x.path), 3600);
+        if (error) throw error;
+        const urls = new Map((data || []).map(d => [d.path, d.signedUrl]));
+        for (const x of list) urls.get(x.path) ? x.done(urls.get(x.path)) : x.fail(Error('Фото недоступно'));
+      } catch (e) { for (const x of list) x.fail(e); }
+    }));
+  }
+  function photoLink(bucket, path) {
+    const owner = (typeof user !== 'undefined' && user?.id) || '', key = bucket + '/' + path;
+    if (photoOwner !== owner) { photoLinks.clear(); photoOwner = owner; }
+    const known = photoLinks.get(key);
+    if (known?.until > Date.now()) return known.url;
+    const url = new Promise((done, fail) => {
+      if (!photoAsk) { photoAsk = new Map(); setTimeout(photoFlush); }
+      if (!photoAsk.has(bucket)) photoAsk.set(bucket, []);
+      photoAsk.get(bucket).push({ path, done, fail });
+    });
+    photoLinks.set(key, { until: Date.now() + 50 * 60e3, url });
+    url.catch(() => { if (photoLinks.get(key)?.url === url) photoLinks.delete(key); }); // не вышло — в следующий раз спросим снова
+    return url;
+  }
+  const linksOf = async (bucket, paths) => (await Promise.allSettled(paths.map(p => photoLink(bucket, p)))).map(x => x.value || null);
+  document.addEventListener?.('gimmi:account', () => photoLinks.clear());
   /* Новый аудит, п. 450: сделка желания. Занимает желание действующая (идёт или завершена); отменённую показываем, только пока
      желание не открыто снова. offerId — для строки одного предложения: у сорванной сделки её предложение своё место помнит. */
   function dealOf(requestId, offerId) {
@@ -389,5 +425,5 @@
   };
   once.done = form => { if (form) form.sendText = form.sendKey = ''; };
   once.lost = error => (error?.code === '408' || error?.name === 'TimeoutError' || network(error) ? 'Не знаем, дошло ли. Нажми ещё раз — второй записи не будет.' : '');
-  W.gimmiCore = Object.freeze({ again, same, once, dealOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  W.gimmiCore = Object.freeze({ again, same, once, dealOf, photoLink, photoLinks: linksOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

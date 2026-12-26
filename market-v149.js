@@ -167,9 +167,9 @@ function priorityV149(r,a){
  const key=accountStampV29()+r.id, choice=priorities149.get(key)||'';
  const u=window.gimiPriceUnitV122;
  const scores=a.map(o=>{
-   const info=u.parse(o.price,o.description),t=offerTerms(o),fit=offerFit(r,o);
+   const info=u.parse(o.price,o.description),fit=offerFit(r,o);
    const total=u.totals(info,u.shipping(o.description),{goods:offerGoodsCategory(r.category)});
-   const value=choice==='sum'?(info.error||!info.declared?null:total.totalKop):choice==='time'?(t.handover_days==null||t.handover_days===''?null:Number(t.handover_days)):
+   const value=choice==='sum'?(info.error||!info.declared?null:total.totalKop):choice==='time'?offerDaysV33(o):
     choice==='exact'&&fit.checks.length>1&&!fit.unknown&&!fit.mismatch&&!o.is_alternative?0:null;
    return {id:o.id,value:offerUnavailableV55(o)||o.valid_until&&Date.parse(o.valid_until)<=Date.now()?null:value};
  });
