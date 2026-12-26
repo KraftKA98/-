@@ -82,6 +82,7 @@ function enterPageV50(page) {
 function viewModalOpenedV50() {
   viewOpeningV50 = false;
   updateViewBackV50();
+  gimmiCore.hooks.run('modal:opened', {});
 }
 function viewModalClosedV50() {
   if (viewRestoringV50) return;

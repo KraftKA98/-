@@ -993,6 +993,9 @@
       d.on = true; // касание и так ведёт тот узел, с которого началось, — отдельно захватывать указатель не нужно
       swipeTake(d.card);
     }
+    d.v = (event.clientX - (d.last ?? d.x)) / Math.max(1, event.timeStamp - (d.at || 0)); // скорость пальца — для общего решения gimmiCore.flung (п. 435)
+    d.last = event.clientX;
+    d.at = event.timeStamp;
     const x = Math.min(0, d.from + dx);
     swipeSet(x < -SW.wide ? -SW.wide - (-SW.wide - x) * 0.3 : x, false); // дальше кнопок — с сопротивлением
   });
@@ -1002,7 +1005,8 @@
     SW.drag = null;
     SW.endAt = d.on || d.from || d.shut ? event.timeStamp : SW.endAt; // shut: это касание закрыло кнопки другой строки — и долгое тоже ничего не нажмёт
     if (!d.on) return void (d.from && swipeClose()); // касание открытой строки просто закрывает кнопки
-    const open = event.type === 'pointerup' && SW.x < -SW.wide * (d.from ? 0.65 : 0.35);
+    const v = event.timeStamp - d.at > 90 ? 0 : d.v; // палец остановился — скорости нет
+    const open = event.type === 'pointerup' && (d.from ? !gimmiCore.flung(SW.x + SW.wide, v, SW.wide) : gimmiCore.flung(-SW.x, -v, SW.wide));
     if (!open) return void swipeClose();
     SW.open = true;
     swipeSet(-SW.wide, true); // упругий доезд до кнопок

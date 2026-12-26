@@ -72,6 +72,10 @@ const now = {
   longLines: sources.reduce((n, [, t]) => n + t.split('\n').filter(l => l.length > 400).length, 0),
   // 164.3.51 (аудит, п. 025): скругления — только ступени --g-radius-sm/md/lg, круг и «таблетка»; мелкие детали до 5 px допустимы.
   radiusOffScale: [...css.map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + [...t.matchAll(/border(?:-(?:top|bottom)-(?:left|right))?-radius\s*:\s*([^;}!"'`]+)/g)].filter(m => (m[1].replace(/var\([^)]*\)/g, '').match(/(\d+(?:\.\d+)?)(?:px|pt)/g) || []).some(v => { const x = parseFloat(v); return x > 5 && x < 40; })).length, 0),
+  // Новый аудит, п. 435: длительности движения, вписанные числом (в transition и animation стилей и в { duration: 240 } скриптов),
+  // вместо токенов --motion-… . Правила движения — раздел «Движение» каталога design.html. Только уменьшаются.
+  rawDurations: [...css.map(f => read(f)), index, ...js.map(f => read(f))].reduce((n, t) => n + [...t.matchAll(/(?:transition|animation)(?:-duration)?\s*:\s*([^;}"'`]+)/g)]
+    .reduce((k, m) => k + (m[1].match(/(?<![\w.-])(?:\d*\.)?\d+m?s\b/g) || []).filter(x => parseFloat(x) > 0).length, 0) + (t.match(/\bduration:\s*\d{2,}/g) || []).length, 0),
   emojiInTemplates: sources.filter(([f]) => !/^(ui-icons|categories)\.js$/.test(f)).reduce((n, [, t]) => n + (strip(t).match(/\p{Extended_Pictographic}/gu) || []).length, 0)
 };
 

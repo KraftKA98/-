@@ -107,6 +107,7 @@
         st.asked = (data && data.asked) || []; // новый аудит, п. 461: свои желания с вопросом продавца без ответа
         const sig = [...st.paused, ...[...offersMap.values()].filter(o => o.seller_off).map(o => o.offer_id), ...st.asked.map(q => q.id)].join();
         if (sig !== st.sig) { st.sig = sig; document.dispatchEvent(new Event('gimmi:states')); }
+        root.gimmiCore.hooks.run('states:loaded', {}); // новый аудит, п. 433: капсула сделки сверяется с новым состоянием
       } catch { /* Статусы остаются в прежнем общем виде; следующая попытка — чуть позже. */ }
       finally {
         if (me() === actor && serial === st.serial) { st.at = fine ? Date.now() : Date.now() - ttl() + 9000; st.loading = null; schedule(); }

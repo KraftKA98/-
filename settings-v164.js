@@ -78,7 +78,8 @@
     ]],
     ['Вид', [
       { id: 'dark', label: 'Тёмный экран', on: () => document.documentElement.dataset.themeV78 === 'dark', save: async () => { const button = $('themeToggleV78'); if (!button) throw new Error('Переключатель темы недоступен'); button.click(); } },
-      { id: 'motion', label: 'Анимации', on: () => document.documentElement.dataset.motionV64 !== 'off', save: async () => { toggleMotionV64(); } }
+      { id: 'motion', label: 'Анимации', on: () => document.documentElement.dataset.motionV64 !== 'off', save: async () => { toggleMotionV64(); } },
+      { id: 'capsule', label: 'Название вещи в строке сделки над меню', hide: () => !window.gimmiCapsule, on: () => gimmiCapsule.plain(), save: async on => { gimmiCapsule.plain(on); } } // п. 433
     ]],
     ['Данные', [
       { id: 'export', label: 'Скачать мои данные', attrs: 'data-export-v144' },
