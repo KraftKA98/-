@@ -72,6 +72,12 @@
 
   /* Кнопка-ссылка внутри текста и строк */
   .mini-link,.g-link{padding:2px 0;border:0;background:transparent;color:var(--forest);font-size:14px;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:rgba(47,74,58,.3);text-underline-offset:4px;text-overflow:ellipsis;transition:text-decoration-color var(--motion-base),color var(--motion-base)}
+  /* п. 637: на касании ссылка и заголовок-кнопка ловят палец в поле 44 px, вид и место не меняются */
+  @media (max-width:760px),(pointer:coarse){
+    :is(button,a).mini-link,:is(button,a).g-link,.idea-title-v126,.seller-status-v164{position:relative}
+    :is(button,a).mini-link::after,:is(button,a).g-link::after,.idea-title-v126::after,.seller-status-v164::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px)/2)) -4px}
+    .directory-browse,.chat-older-v37 button,label:has(>:is(input[type=checkbox],input[type=radio])){min-height:44px}
+  }
   @media(hover:hover){.mini-link:hover,.g-link:hover{text-decoration-color:var(--forest);color:var(--forest-deep)}}
   .mini-link:focus-visible,.g-link:focus-visible{outline:3px solid var(--g-green);outline-offset:3px}
   .mini-link:disabled,.g-link:disabled{opacity:.55;cursor:not-allowed}

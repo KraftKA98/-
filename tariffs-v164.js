@@ -13,7 +13,7 @@
     .tariffs-grid-v164>.g-card{grid-template-rows:auto auto 1fr}
     .tariffs-head-v164{min-height:24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
     .tariffs-price-v164 b{font-size:var(--fs-22);font-weight:var(--fw-bold)}
-    .tariffs-list-v164{display:grid;gap:8px;padding:0;list-style:none;font-size:var(--fs-14);line-height:var(--lh-text)}
+    .tariffs-list-v164{display:grid;gap:8px;align-content:start;padding:0;list-style:none;font-size:var(--fs-14);line-height:var(--lh-text)}
     .tariffs-list-v164 li{position:relative;padding-left:20px}
     .tariffs-list-v164 li::before{content:"";position:absolute;left:2px;top:.35em;width:5px;height:10px;border:solid var(--g-green);border-width:0 2px 2px 0;transform:rotate(45deg)}
     .tariffs-ask-v164 summary{list-style:none}

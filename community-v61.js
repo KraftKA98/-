@@ -28,7 +28,7 @@ function supportContextV61(kind, id) {
   const names = { request: 'Желание', crowd: 'Совместная покупка', deal: 'Сделка' };
   form.elements.namedItem('subject').value = 'Проблема: ' + (names[kind] || 'Объявление');
   form.elements.namedItem('body').value =
-    (names[kind] || 'Объявление') + ': ' + String(id) + '\nВерсия сайта: 151.0.0\n\nЧто произошло: ';
+    (names[kind] || 'Объявление') + ': ' + String(id) + '\nВерсия сайта: ' + (document.querySelector('meta[name="gimmi-version"]')?.content || 'неизвестна') + '\n\nЧто произошло: ';
   form.elements.namedItem('body').focus();
 }
 function supportButtonV61(kind, id, host) {

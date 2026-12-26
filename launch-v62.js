@@ -27,7 +27,7 @@ async function openConnectionCheckV62() {
       'Сервер ответил за ' +
       Math.round(performance.now() - started) +
       ' мс. Версия сайта: ' +
-      (document.querySelector('meta[name="gimmi-version"]')?.content || 'неизвестна') +
+      siteVersionV62() +
       '. ' +
       (user ? 'Вход в аккаунт выполнен.' : 'Гостевой режим.');
   } catch {
@@ -58,7 +58,9 @@ async function openConnectionCheckV62() {
       if (form) {
         form.elements.subject.value = 'Проблема с подключением';
         form.elements.body.value =
-          'Версия: 151.0.0\nРежим: ' +
+          'Версия: ' +
+          siteVersionV62() +
+          '\nРежим: ' +
           (user ? 'вход выполнен' : 'гость') +
           '\nКоды ошибок: ' +
           (diagnosticLocalV62.map(x => x.code).join(', ') || 'не зарегистрированы') +
@@ -68,8 +70,12 @@ async function openConnectionCheckV62() {
     host.append(help);
   }
 }
+/* Номер выпуска из сборки: им подписаны обращения и технический отчёт (п. 621). */
+function siteVersionV62() {
+  return document.querySelector('meta[name="gimmi-version"]')?.content || 'неизвестна';
+}
 function downloadDiagnosticV62() {
-  const report = { version: '151.0.0', online: navigator.onLine !== false, events: diagnosticLocalV62 };
+  const report = { version: siteVersionV62(), online: navigator.onLine !== false, events: diagnosticLocalV62 };
   const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }),
     url = URL.createObjectURL(blob),
     a = document.createElement('a');

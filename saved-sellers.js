@@ -146,7 +146,7 @@ function savedSellerRating(row) {
   const count = Number(row.review_count),
     average = Number(row.average_rating);
   return count > 0 && Number.isFinite(average) && average >= 1 && average <= 5
-    ? `⭐ ${average.toFixed(1)} / 5 · ${count} оценок`
+    ? `⭐ ${average.toFixed(1)} / 5 · ${gimmiCore.plural(count, 'оценка', 'оценки', 'оценок')}`
     : '☆ Пока без оценок';
 }
 function filteredSavedSellers(rows, query, sort) {

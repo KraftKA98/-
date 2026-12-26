@@ -978,14 +978,14 @@
     const mine = m.current_aal === 'aal2' ? 'Ты вошёл с кодом из приложения.' : 'Ты вошёл без второго фактора.';
     return `<section class="c156-card"><h3>Защита входа команды</h3>
       <p>Двухфакторная защита у владельцев и модераторов: <b>${prot} из ${staff}</b>. ${E(mine)}</p>
-      <p class="c156-note">${m.required ? 'CONTROL открывается только со вторым фактором, сессия — до 12 часов.' : 'Переключатель «admin_mfa_required» ниже включает обязательный второй фактор для CONTROL. Включить его можно только после входа с кодом — так доступ не потеряется.'}</p>
+      <p class="c156-note">${m.required ? 'CONTROL открывается только со вторым фактором, сессия — до 12 часов.' : 'Переключатель «CONTROL только со вторым фактором» ниже включает обязательный второй фактор для CONTROL. Включить его можно только после входа с кодом — так доступ не потеряется.'}</p>
       <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="mfa">Настроить защиту</button><button type="button" class="btn gray" data-c156-act="signout-all">Выйти на всех устройствах</button></div></section>`;
   }
   function flags(d) {
     const manage = !!d.can_manage;
     const rows = (d.flags || [])
       .map(
-        f => `<article class="c156-user"><div class="c156-row"><b>${E(f.description)}</b><span class="c156-chip ${f.enabled ? '' : 'off'}">${f.enabled ? ((f.tasks || []).some(x => !x.enabled) ? 'Включено частично' : 'Включено') : 'Выключено'}</span></div>
+        f => `<article class="c156-user"><div class="c156-row"><b>${E(String(f.description || '').replace(/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+: /, ''))}</b><span class="c156-chip ${f.enabled ? '' : 'off'}">${f.enabled ? ((f.tasks || []).some(x => !x.enabled) ? 'Включено частично' : 'Включено') : 'Выключено'}</span></div>
       <p class="small muted">${E(f.key)} · изменено ${when(f.updated_at)}${f.updated_by_name ? ' · ' + E(f.updated_by_name) : ''}</p>${flagTasks(f)}
       ${f.needs_edition && !f.enabled ? '<p class="c156-note">Включить можно после новой редакции документов: в ней должно быть сказано об этой функции.</p>' : manage ? `<div class="c156-row"><button type="button" class="btn ${f.enabled ? 'gray' : ''}" data-c156-act="flag" data-id="${E(f.key)}" data-on="${f.enabled ? 1 : 0}">${f.enabled ? 'Выключить' : 'Включить'}</button></div>` : ''}</article>`
       )
@@ -1199,7 +1199,7 @@
       )
       .join('');
     const heads = ['Неделя', 'Желаний', 'С предложением за 24 ч', 'Первое предложение', 'Ждут ответа', 'Предложений на желание', 'Выбран продавец', 'Активные продавцы', 'Вернувшиеся покупатели'];
-    return `<section class="c156-card"><h3>North Star: желания с предложением за 24 часа</h3>
+    return `<section class="c156-card"><h3>Главный показатель: желания с предложением за 24 часа</h3>
       <div class="c156-grid">${stat(`${num(last.answered_24h)} из ${num(last.wishes)}`, 'Желаний с предложением за сутки', 'за эту неделю')}${stat(mins(last.median_first_min), 'Первое предложение', 'за эту неделю')}${f.wishes == null ? '' : firstStats(f, per)}</div>
       <p class="c156-note">Неделя — с понедельника по Екатеринбургу. Скрытые желания и предложения самому себе не считаются.</p>
       <div class="c156-wrap"><table><thead><tr>${heads.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;

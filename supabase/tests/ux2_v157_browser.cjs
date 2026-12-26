@@ -49,15 +49,20 @@ const S = require('./stand.cjs'), pw = require('playwright');
     // UX-08: «Мои дела» — вкладки одной строкой с короткими названиями.
     await p.click('.bottom [data-page="activity"]');
     await p.waitForSelector('#draftViewToggleV59', { state: 'attached', timeout: 10000 }).catch(() => null);
-    const act = await p.evaluate(() => { const tabs = document.querySelector('#activity .activity-tabs-v34'), bar = document.getElementById('draftViewToggleV59'); return { names: [...tabs.querySelectorAll('.tab')].map(b => b.firstChild.textContent.trim()), below: bar?.previousElementSibling === tabs, shown: !!bar && !bar.hidden, bar: bar?.innerText.replace(/\s+/g, ' ') }; });
+    const act = await p.evaluate(() => { const tabs = document.querySelector('#activity .activity-tabs-v34'), bar = document.getElementById('draftViewToggleV59'); return { names: [...tabs.querySelectorAll('.tab')].map(b => b.firstChild.textContent.trim()), below: bar?.previousElementSibling?.id === 'activityShowV164' && bar.previousElementSibling.previousElementSibling === tabs, folded: !bar?.offsetParent, show: document.getElementById('activityShowV164')?.innerText.trim(), shown: !!bar && !bar.hidden, bar: [...(bar?.children || [])].map(b => b.textContent).join(' ') }; });
     check('«Мои дела»: один уровень вкладок Желания · Предложения · Сделки · Избранное · Группы', act.names.join('|') === 'Желания|Предложения|Сделки|Избранное|Группы', act);
     check('«Опубликованные / Черновики» — фильтр под вкладками на «Желаниях»', act.below && act.shown && /Опубликованные Черновики/.test(act.bar || ''), act);
     /* 164.3.16 (п. 079): у покупателя без предложений вкладка «Предложения» скрыта — переключаемся кодом */
     await p.evaluate(() => setActivityV34('offers'));
     check('на «Предложениях» фильтра черновиков нет', await p.evaluate(() => document.getElementById('draftViewToggleV59').hidden));
     await p.click('#tabRequests');
+    /* п. 629: переключатели свёрнуты в одну кнопку «Показать: …» */
+    check('под вкладками одна кнопка «Показать: в работе»', act.folded && act.show === 'Показать: в работе', act);
+    await p.click('#activityShowV164');
     await p.click('#draftViewToggleV59 button:nth-child(2)');
+    check('выбрали черновики — кнопка называет их и ряды закрыты', await p.evaluate(() => document.getElementById('activityShowV164').innerText.trim() === 'Показать: черновики' && !document.getElementById('draftViewToggleV59').offsetParent));
     check('в черновиках вкладки остаются на месте', await p.evaluate(() => !document.querySelector('#activity .activity-tabs-v34').hidden && gimmiDrafts.view.open === true));
+    await p.click('#activityShowV164');
     await p.click('#draftViewToggleV59 button:nth-child(1)');
 
     // UX-08: профиль — заголовки «Обо мне», «Настройки», «Помощь и сообщество»; «Удалить аккаунт» отдельно и красным.

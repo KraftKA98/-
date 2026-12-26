@@ -46,7 +46,7 @@
   function shopCard(s, open) {
     const groups = TOOLS.map(([title, items]) => [title, items.filter(t => can(s, t))]).filter(([, items]) => items.length);
     return html`<details class="card desk-store-v164" ${open ? 'open' : ''}><summary><b>${s.name}</b><span class="small muted">${facts(s)}</span></summary>
-      <p class="small muted">${s.city || 'Все города'} · тариф владельца: ${PLANS[s.level] || PLANS[0]}${s.role === OWNER ? ' · ' + (s.network_enabled ? 'участвует в Network' : 'Network выключен') : ''}</p>
+      <p class="small muted">${s.city || 'Все города'} · тариф владельца: ${PLANS[s.level] || PLANS[0]}${s.role === OWNER ? ' · ' + (s.network_enabled ? 'в сети магазинов' : 'не в сети магазинов') : ''}</p>
       <div class="workspace-actions">${html.raw(growthExternal(s.url, 'Сайт магазина'))}</div>
       ${groups.map(([title, items]) => html`<section class="desk-group-v164"><h4>${title}</h4>
         ${title === 'Подключение сайта' ? html`<p class="small muted">${s.token_prefix ? 'Ключ: ' + s.token_prefix + '…' : 'Ключ нужен, чтобы сайт сам передавал товары и остатки.'} Никому его не показывай.</p><a class="btn ghost" href="./guide/shop-api/" target="_blank" rel="noopener">Как подключить магазин</a>` : ''}

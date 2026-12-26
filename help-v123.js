@@ -82,7 +82,7 @@
         .map(node => (node.getAttribute('src').match(/bundle-\d+-([0-9a-f]{10})\.js/) || [])[1])
         .filter(Boolean)
         .pop() || '';
-    versionText = ['151.0.0', build ? 'сборка ' + build : ''].filter(Boolean).join(' ') || 'не определена';
+    versionText = [document.querySelector('meta[name="gimmi-version"]')?.content, build ? 'сборка ' + build : ''].filter(Boolean).join(' ') || 'не определена';
     return versionText;
   }
 

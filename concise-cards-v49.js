@@ -51,7 +51,7 @@ function addSharingFieldsV49(form, requestId = null) {
   const box = document.createElement('details');
   box.className = 'sharing-options-v49';
   box.innerHTML =
-    '<summary>Магазины, Network и район — необязательно</summary><label class="growth-check"><input type="checkbox" name="sharing_enabled_v49"> Разрешить магазинам и их партнёрам получать это желание</label><p class="small muted">Передаются только название, публичное описание, категория, город и бюджет. Телефон и переписка не передаются. Согласие можно отозвать при редактировании желания.</p><label class="fieldlabel">Район для обезличенной аналитики<input class="field" name="district_v49" maxlength="80" placeholder="Необязательно, без адреса"></label><p class="small muted">На карте показываются агрегаты минимум трёх покупателей, а не твоё местоположение.</p>';
+    '<summary>Магазины, сеть магазинов и район — необязательно</summary><label class="growth-check"><input type="checkbox" name="sharing_enabled_v49"> Разрешить магазинам и их партнёрам получать это желание</label><p class="small muted">Передаются только название, публичное описание, категория, город и бюджет. Телефон и переписка не передаются. Согласие можно отозвать при редактировании желания.</p><label class="fieldlabel">Район для обезличенной аналитики<input class="field" name="district_v49" maxlength="80" placeholder="Необязательно, без адреса"></label><p class="small muted">На карте показываются агрегаты минимум трёх покупателей, а не твоё местоположение.</p>';
   (form.querySelector('#wishAdvancedV36') || form).append(box);
   if (requestId) loadEditingSharingV50(form, box, requestId);
 }
@@ -71,7 +71,7 @@ async function saveCreationSharingV49(id, values, actor) {
   } catch {
     return (
       (editing ? 'Изменения желания сохранены' : 'Желание опубликовано') +
-      ', но дополнительные параметры магазинов, Network или района не сохранены. Открой редактирование желания и повтори настройку.'
+      ', но дополнительные параметры магазинов, сети или района не сохранены. Открой редактирование желания и повтори настройку.'
     );
   }
 }
