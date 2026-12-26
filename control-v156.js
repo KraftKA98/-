@@ -755,7 +755,14 @@
       const p = v == null ? null : Math.round((Number(v) * 100) / Number(lim));
       return `<div class="c157-use"><div class="c156-row"><b>${t}</b><span class="c156-chip ${p >= 70 ? 'err' : ''}">${p == null ? 'нет данных' : size(v) + ' из ' + size(lim) + ' · ' + p + '%'}</span></div><div class="c157-bar"><i style="width:${Math.min(100, p || 0)}%"></i></div></div>`;
     };
-    return `<section class="c156-card"><h3>Лимиты бесплатного тарифа</h3>${usageBarV157(u.db_bytes, u.db_limit, 'База данных')}${usageBarV157(u.storage_bytes, u.storage_limit, 'Хранилище фото')}
+    /* Новый аудит, п. 526: строка на каждую серверную функцию, которую вызывает база, — последний успех или причина отказа. */
+    const fnRow = f => {
+      const bad = Number(f.fails) > 0;
+      const t = bad ? `не отвечает: ${f.why || 'отказ'} · подряд ${num(f.fails)} · ${when(f.fail_at)}` : f.ok_at ? `работает · ${when(f.ok_at)}` : 'вызовов ещё не было';
+      return `<div class="c156-row" data-c164-fn="${E(f.fn)}"><b>${E(f.title)}</b><span class="c156-chip ${bad ? 'err' : f.ok_at ? '' : 'off'}">${E(t)}</span></div>`;
+    };
+    const fns = Array.isArray(u.functions) && u.functions.length ? `<section class="c156-card"><h3>Серверные функции</h3>${u.functions.map(fnRow).join('')}</section>` : '';
+    return `${fns}<section class="c156-card"><h3>Лимиты бесплатного тарифа</h3>${usageBarV157(u.db_bytes, u.db_limit, 'База данных')}${usageBarV157(u.storage_bytes, u.storage_limit, 'Хранилище фото')}
       <p class="small">Вызовы функций с сервера за последние ~6 часов: <b>${num(u.http_calls)}</b>${Number(u.http_errors) ? ` · с ошибкой: <b>${num(u.http_errors)}</b>` : ''} · ошибок фоновых задач за сутки: <b>${num(u.task_errors_24h)}</b></p>
       <p class="c156-note">При 70% и выше раз в сутки приходит уведомление. Вызовы функций из браузера и трафик видны только в панели Supabase: <a href="https://supabase.com/dashboard/project/vpgzqrwjttyasympoxjm/usage" target="_blank" rel="noopener">Supabase → Usage</a>.</p></section>`;
   }
