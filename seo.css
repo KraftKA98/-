@@ -57,6 +57,8 @@ html[data-theme=dark]{--bg:#0f1512;--ink:#e6ebe3;--muted:#9aa79c;--main:#a9d1b4;
 .what li{background:var(--card);border:1px solid var(--line);border-radius:var(--g-radius-lg,20px);padding:16px}
 .what li>span{display:block;width:28px;height:28px;margin-bottom:6px;color:var(--main)}
 .guide{max-width:72ch;margin:auto;padding:clamp(18px,4vw,36px);background:var(--card);border-radius:var(--g-radius-lg,20px)}
+.guide :is(ol,dd,dt){font-size:16px;line-height:1.6}.guide dt{margin-top:12px;font-weight:600}.guide dd{margin:0}
+.guide pre{overflow-x:auto;padding:14px;border-radius:var(--g-radius-md,14px);background:var(--g-mist);font-size:14px;line-height:1.5}
 .guide time{color:var(--muted);font-size:14px}
 .guide p{font-size:18px;line-height:1.72}
 main details{border-top:1px solid var(--line);padding:8px 0}

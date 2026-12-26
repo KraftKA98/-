@@ -75,11 +75,10 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.waitForFunction(() => !!document.querySelector('#matchingRequests .g-wish'), null, { timeout: 20000 }).catch(() => {});
       await p.evaluate(() => scrollTo(0, 0));
       const cab = await p.evaluate(() => { const f = document.querySelector('#matchingRequests .g-wish'), nav = document.querySelector('#matches .seller-tabs-v157');
-        return { top: f && Math.round(f.getBoundingClientRect().top + scrollY), row: f?.classList.contains('g-wish--row'), chips: document.querySelectorAll('#matches .seller-chips-v159 .g-chip').length,
-          chipsRow: new Set([...document.querySelectorAll('#matches .seller-chips-v159 .g-chip')].map(x => Math.round(x.getBoundingClientRect().top))).size, nav: nav && nav.scrollWidth <= nav.clientWidth + 1,
+        return { top: f && Math.round(f.getBoundingClientRect().top + scrollY), row: f?.classList.contains('g-wish--row'), chips: document.querySelectorAll('#matchMoreV164:not([open]) .seller-chips-v159 .g-chip').length, nav: nav && nav.scrollWidth <= nav.clientWidth + 1,
           ai: document.querySelector('#matches .seller-ai-v159')?.open === false }; });
       check('кабинет продавца 390: первая карточка совпадения не ниже 600 px', cab.top && cab.top <= 600 && cab.row, cab);
-      check('четыре раздела — фишками в одну строку, «Подбор по смыслу» свёрнут', cab.chips === 4 && cab.chipsRow === 1 && cab.ai, cab);
+      check('четыре раздела — внутри свёрнутого «Ещё», «Подбор по смыслу» свёрнут', cab.chips === 4 && cab.ai, cab);
       await p.locator('#matchingRequests .g-wish [data-action="match-open-v159"]').first().click();
       await p.waitForSelector('.overlay.show .modal', { timeout: 10000 }).catch(() => {});
       check('название в карточке совпадения открывает желание', await p.locator('.overlay.show .modal').count() === 1);

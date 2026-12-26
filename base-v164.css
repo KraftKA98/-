@@ -3,7 +3,7 @@
 
 /* ===== search-directory ===== */
 .directory-picker{position:relative;width:100%;min-width:0}
-.directory-options{position:relative;z-index:2;margin-top:5px;max-height:230px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--c-olive-86);border-radius:var(--g-radius-md,14px);background:var(--g-surface);box-shadow:0 6px 20px #233b2510}
+.directory-options{position:absolute;left:0;right:0;z-index:5;margin-top:8px;max-height:230px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--c-olive-86);border-radius:var(--g-radius-md,14px);background:var(--g-surface);box-shadow:0 6px 20px #233b2510}
 .directory-option{padding:11px 13px;cursor:pointer;color:var(--g-green);min-height:45px;display:flex;align-items:center;gap:12px}
 .directory-option+.directory-option{border-top:1px solid var(--g-soft)}
 .directory-option strong{display:block;font-size:14px;font-weight:600}
@@ -57,7 +57,6 @@
 /* v17: продавец — подбор и аналитика */
 .match-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .match-controls .field{min-width:0}
-.match-score{display:inline-flex;border-radius:var(--g-radius-lg);background:var(--g-bg);color:var(--c-green-47);padding:6px 10px;font-size:var(--fs-13);font-weight:750}
 .match-tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
 .match-kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
 .match-kpis .card{margin:0}

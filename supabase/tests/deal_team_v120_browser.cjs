@@ -124,7 +124,7 @@ async function flow(browser, mode) {
   await press(o, memberForm + ' [type=submit]', 1800);
   check(`${tag}: владелец задал сотруднику рабочее имя для покупателей`, one(`select work_name from gimi_v120_private.member_settings where shop_id = ${q(shop)} and user_id = ${q(anna.id)}`) === workA && /Сохранено/.test(await toastText(o)), await toastText(o));
   await press(o, `${M} [data-team-board-v120] [data-team-back]`, 1200);
-  check(`${tag}: «Назад» из кабинета команды возвращает в бизнес-инструменты`, /Бизнес-инструменты/.test(await modalText(o)) || await o.locator(`${M} #growthPanel`).count() > 0, await modalText(o));
+  check(`${tag}: «Назад» из кабинета команды возвращает в «Мой магазин»`, /Мой магазин/.test(await modalText(o)) || await o.locator(`${M} #growthPanel`).count() > 0, await modalText(o));
 
   console.log('  — покупатель');
   const U = await open(buyer), u = await U.open();
@@ -222,7 +222,7 @@ async function flow(browser, mode) {
   console.log('  — неназначенный сотрудник, посторонний, гость');
   const N = await open(boris), b = await N.open();
   await b.evaluate(() => openBusinessHub()); await S.settle(b, 2600, 500);
-  check(`${tag}: у неназначенного сотрудника нет задач по сделкам и входа в чужие`, await b.locator(`${M} [data-team-hub-v120]`).count() === 0 && /Бизнес-инструменты/.test(await modalText(b)), await modalText(b));
+  check(`${tag}: у неназначенного сотрудника нет задач по сделкам и входа в чужие`, await b.locator(`${M} [data-team-hub-v120]`).count() === 0 && /Мой магазин/.test(await modalText(b)), await modalText(b));
   const direct = await b.evaluate(async ([deal, offer]) => {
     const out = {};
     for (const [key, action, data] of [['view', 'view', { deal_id: deal }], ['list', 'chat_list', { deal_id: deal }], ['send', 'chat_send', { deal_id: deal, body: 'проверка', client_id: crypto.randomUUID() }], ['step', 'step', { deal_id: deal, step: 'shipped', revision: 1 }], ['get', 'get', { deal_id: deal }], ['authors', 'authors', { offer_id: offer }]]) { const r = await db.rpc('gimi_deal_team_v120', { p_action: action, p_data: data }); out[key] = r.error ? r.error.code : 'ok'; }
@@ -351,7 +351,7 @@ async function fallback(browser) {
     await p.evaluate(id => openChat(id), D.offer); await S.settle(p, 2000, 500);
     check(`откат, ${role}: обычный диалог работает`, await p.locator(`${M} .chat-composer [name=body]`).count() === 1);
     await p.evaluate(() => { closeModal(); openBusinessHub(); }); await S.settle(p, 2200, 500);
-    check(`откат, ${role}: бизнес-инструменты открываются без карточки команды`, /Бизнес-инструменты/.test(await modalText(p)) && await p.locator(`${M} [data-team-hub-v120]`).count() === 0);
+    check(`откат, ${role}: «Мой магазин» открывается без карточки команды`, /Мой магазин/.test(await modalText(p)) && await p.locator(`${M} [data-team-hub-v120]`).count() === 0);
     check(`откат, ${role}: ошибок страницы нет`, pageErrs(st).length === 0, pageErrs(st).slice(0, 2));
     await st.ctx.close();
   }

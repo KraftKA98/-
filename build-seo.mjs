@@ -171,7 +171,29 @@ files.set('wish/pages.json', JSON.stringify(wishes.map(w => w.id).sort()) + '\n'
 files.set('open/index.html', page({ path: 'open/', depth: 1, noindex: true, title: 'Желание на ГИММИ', description: 'Открой желание покупателя и предложи свой вариант и цену.', image: SITE + 'icon/og-wish.png',
   body: `<h1>Открываем желание…</h1><p class="lead">Сейчас откроется ГИММИ. Если этого не произошло — нажми кнопку.</p><div class="actions"><a class="btn" id="openWish" href="../">Открыть в ГИММИ</a></div><script src="../${OPEN_JS}"></script>` }));
 const guides = JSON.parse(readFileSync(join(ROOT,'guide-source.json'),'utf8'));
-const cards = guides.map(([id,title,summary])=>`<li><a href="./${id}/"><b>${esc(title)}</b><span>${esc(summary)}</span></a></li>`).join('');
+/* Новый аудит, п. 614: «Как подключить магазин» — примеры и ошибки из docs-src/shop-api.json; те же примеры выполняет на стенде
+   supabase/tests/shop_api_guide_v164_test.mjs, поэтому страница не расходится с базой. Ключей на странице нет — только места для них. */
+function shopApiPage() {
+  const api = JSON.parse(readFileSync(join(ROOT, 'docs-src/shop-api.json'), 'utf8')), json = v => esc(JSON.stringify(v, null, 2));
+  const call = a => esc(`curl -X POST '${supabaseUrl}/rest/v1/rpc/hochu_shop_v26' \\\n  -H 'apikey: ПУБЛИЧНЫЙ_КЛЮЧ' \\\n  -H 'Content-Type: application/json' \\\n  -d '${JSON.stringify({ p_token: 'КЛЮЧ_МАГАЗИНА', p_action: a.action, p_data: a.data }, null, 2)}'`);
+  const steps = [['Подключи магазин', 'Войди в ГИММИ и открой: профиль → «Кабинет продавца» → «Подключить магазин». Укажи название, город и адрес сайта с https.'],
+    ['Получи ключ', 'В окне «Мой магазин» нажми «Получить ключ для обмена». Ключ покажем один раз — сохрани его в защищённых настройках своего сервера. Рядом будет публичный ключ сайта: он нужен для адреса и не секретный.'],
+    ['Отправь один товар', 'Скопируй пример «Передать товары и остатки», подставь оба ключа и выполни на своём сервере. В ответ придёт {"processed": 1}.'],
+    ['Проверь каталог', 'Открой «Мой магазин» → «Товары и прогноз остатков». Товар уже там.'],
+    ['Настрой обмен', 'Передавай товары и остатки хотя бы раз в сутки: товары, которые не обновлялись дольше, не показываем на витрине и не предлагаем покупателям.']];
+  const title = 'Как подключить магазин';
+  return page({ path: 'guide/shop-api/', depth: 2, title: title + ' | ГИММИ', description: 'Передавай товары и остатки со своего сайта в ГИММИ: ключ, пять шагов, готовые примеры запросов и список ошибок.',
+    ld: { '@type': 'Article', headline: title, datePublished: '2026-12-25', author: { '@type': 'Organization', name: 'ГИММИ' }, url: SITE + 'guide/shop-api/' },
+    body: `<p class="crumbs"><a href="../">Справочник</a> › ${title}</p><article class="guide"><h1>${title}</h1><p>Твой сайт сам передаёт в ГИММИ товары, цены и остатки. Тогда работают витрина магазина, черновики предложений и прогноз остатков. Понадобится программист или настройщик сайта. Без программиста загрузи товары файлом: «Мой магазин» → «Загрузить товары файлом».</p>
+<h2>Пять шагов</h2><ol>${steps.map(([b, t]) => `<li><b>${b}.</b> ${esc(t)}</li>`).join('')}</ol>
+<p><b>Ключ магазина никому не показывай.</b> Не вставляй его в страницы сайта, приложения и переписку: с ним можно изменить твой каталог. Если ключ увидел посторонний — выпусти новый, прежний сразу перестанет работать.</p>
+<h2>Как устроен запрос</h2><p>Адрес один, метод POST. Меняются только действие p_action и данные p_data. Не больше 60 запросов в минуту на магазин.</p>
+${api.actions.map(a => `<h2>${esc(a.title)}</h2><p>${esc(a.about)}</p><pre tabindex="0" aria-label="Пример запроса">${call(a)}</pre><p>Ответ:</p><pre tabindex="0" aria-label="Пример ответа">${json(a.answer)}</pre>`).join('\n')}
+<h2>Чего по ключу сделать нельзя</h2><p>Отправить предложение покупателю, прочитать переписку и заказы. Это делаешь ты сам после входа в ГИММИ.</p>
+<h2>Если пришла ошибка</h2><p>Текст ошибки — в поле message ответа.</p><dl>${api.errors.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>
+<a href="../seller/">Далее · Как работать продавцу →</a></article>` });
+}
+const cards = guides.concat([['shop-api', 'Как подключить магазин', 'Передавай товары и остатки со своего сайта']]).map(([id,title,summary])=>`<li><a href="./${id}/"><b>${esc(title)}</b><span>${esc(summary)}</span></a></li>`).join('');
 files.set('guide/index.html',page({path:'guide/',depth:1,title:'Справочник покупателя и продавца | ГИММИ',description:'Как опубликовать желание, сравнить ответы, оформить закупку и проверить условия сделки.',body:`<h1>Справочник ГИММИ</h1><ul class="list">${cards}</ul>`}));
 for(const [i,[id,title,summary,...steps]] of guides.entries()){
   if(!/^[a-z]+(-[a-z]+)*$/.test(id)||steps.length<3||files.has('guide/'+id+'/index.html'))throw Error('Проверь статью '+id);
@@ -182,6 +204,7 @@ for(const [i,[id,title,summary,...steps]] of guides.entries()){
    ld:{'@type':'Article',headline:title,datePublished:published,author:{'@type':'Organization',name:'ГИММИ'},url:SITE+path},
    body:`<p class="crumbs"><a href="../">Справочник</a> › ${esc(title)}</p><article class="guide"><h1>${esc(title)}</h1><time datetime="${published}">${new Date(published).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time><h2>${esc(summary)}</h2>${steps.map(t=>'<p>'+esc(t)+'</p>').join('')}<a href="../${next[0]}/">Далее · ${esc(next[1])} →</a></article>`}));
 }
+files.set('guide/shop-api/index.html', shopApiPage());
 const cityLinks=[];
 /* п. 565: город — по ключу без регистра, «ё» и лишних пробелов; на странице — самое частое написание. Сбой на одном городе
    оставляет без страницы только его: совпавший адрес или ошибка — предупреждение, а не остановка сборки. */
@@ -211,7 +234,7 @@ const sellerTitle='Найди покупателей, которые уже хо
 files.set('prodavcam/index.html',page({path:'prodavcam/',depth:1,title:sellerTitle+' | ГИММИ',description:'Узнай, что ищут в твоём городе. Выбери покупателя, предложи цену и согласуй условия в чате ГИММИ.',image:SITE+'prodavcam/cover.png',body:`
 <p class="crumbs"><a href="../">ГИММИ</a> › Продавцам</p><h1>${sellerTitle}</h1>
 <p class="lead">Покупатель описывает задачу, город и бюджет. Ты выбираешь подходящие желания и отвечаешь конкретным предложением.</p>
-<div class="actions"><a class="btn" href="../?joinSeller=1#prodavcam">Регистрация продавца</a><a class="btn ghost" href="../#prodavcam">Актуальные желания</a></div>
+<div class="actions"><a class="btn" href="../?joinSeller=1#prodavcam">Выбрать, что продаю</a><a class="btn ghost" href="../#prodavcam">Актуальные желания</a></div>
 <h2>Как начать</h2><ol class="steps"><li><b>Выбери спрос</b><span>Смотри город, сроки и требования в каталоге.</span></li><li><b>Назови цену</b><span>Опиши комплектацию, наличие, стоимость и срок доставки.</span></li><li><b>Обсуди детали</b><span>Покупатель сравнит ответы. Согласуй условия в чате.</span></li></ol>
 <h2>Что ищут сейчас</h2>${wishes.length?'<ul class="list">'+wishes.slice(0,4).map(w=>wishCard(w,'../')).join('')+'</ul>':'<p>Пока нет открытых желаний.</p>'}
 <h2>Рабочее место продавца</h2><p>Радар помогает находить запросы, карта спроса показывает интерес по городам и категориям. В кабинете доступны переписка, предложения и статистика. <a href="../guide/tools/">Обзор инструментов</a></p>

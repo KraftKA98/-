@@ -22,21 +22,7 @@
   }
   window.gimmiBizV151 = { load, openIntegrations };
 
-  /* ---------- Кабинет продавца: карточка «Интеграции» ---------- */
-  const entry = () => `<button type="button" class="biz-entry-v151" data-biz-open-v151>
-    <span class="biz-entry-ico-v151" aria-hidden="true">⇄</span>
-    <span class="biz-entry-text-v151"><b>Интеграции</b><small>1С, МойСклад, amoCRM, Битрикс24</small></span>
-    <span class="biz-entry-go-v151" aria-hidden="true">›</span></button>`;
-  if (typeof openSellerCabinetV36 === 'function' && !openSellerCabinetV36.bizV151) {
-    const base = openSellerCabinetV36;
-    openSellerCabinetV36 = function () {
-      const r = base.apply(this, arguments);
-      const sec = document.querySelector('#modal section[data-workspace-private]');
-      if (sec && !sec.querySelector('[data-biz-open-v151]')) (sec.querySelector('p') || sec.firstChild)?.insertAdjacentHTML?.('afterend', entry());
-      return r;
-    };
-    openSellerCabinetV36.bizV151 = true;
-  }
+  /* ---------- Кабинет продавца: строка «Интеграции» (seller-desk-v164.js) ---------- */
   document.addEventListener('click', e => { if (e.target.closest?.('[data-biz-open-v151]')) openIntegrations(); });
 
   /* ---------- Форма предложения: «есть у тебя на складе» (только своё, только если подключён учёт) ---------- */

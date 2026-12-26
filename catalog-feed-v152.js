@@ -202,7 +202,7 @@
         ? `Предложений: <b>${n}</b>`
         : 'Предложений пока нет'
       : offered
-        ? `${ic('check')}Ты уже предложил цену · всего предложений: <b>${n}</b>`
+        ? `${ic('check')}Ты уже предложил цену · всего предложений: <b>${Math.max(n, 1)}</b>`
         : queueText(n);
     const factors = (x.factors || []).filter(f => !String(f.t).includes('срочно') || urgentV149(r));
     const end = purchaseEndV149(r);
