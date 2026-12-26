@@ -57,7 +57,7 @@ check('сумма читается с пробелами', rub(20000) === '20 00
 
 // ---------- Диалог на подставной базе
 function fakeDb() {
-  const s = { failOnce: false, links: new Map(), codes: new Map(), wishes: [], calls: [], limit: false, fail: false, publishReason: '' , profileCity: '' };
+  const s = { drafts: new Map(), oldDb: false, slow: false, failOnce: false, links: new Map(), codes: new Map(), wishes: [], calls: [], limit: false, fail: false, publishReason: '' , profileCity: '' };
   const key = a => a.p_user_id || a.p_app_id;
   return { s, async rpc(name, a) {
     s.calls.push(name);
@@ -66,7 +66,9 @@ function fakeDb() {
     if (name === 'gimi_alice_touch_v146') return s.limit ? { limited: true, linked: false } : { limited: false, linked: s.links.has(a.p_user_id) || s.links.has(a.p_app_id), city: s.profileCity };
     if (name === 'gimi_alice_code_v146') { const code = String(100000 + s.codes.size * 7919 + 381527).slice(-6); s.codes.set(code, key(a)); return { ok: true, code }; }
     if (name === 'gimi_alice_unlink_voice_v146') { s.links.delete(a.p_user_id); s.links.delete(a.p_app_id); return { ok: true }; }
-    if (name === 'gimi_alice_publish_v146') { if (s.publishReason) return { ok: false, reason: s.publishReason }; const id = '00000000-0000-4000-8000-00000000000' + (s.wishes.length + 1); s.wishes.push({ id, title: a.p_title, city: a.p_city, budget: a.p_budget, category: a.p_category, description: a.p_description, offers: 0, min_price: null }); return { ok: true, id }; }
+    if (name === 'gimi_alice_publish_v146' && s.oldDb && 'p_draft' in a) throw new Error('gimi_alice_publish_v146: 404'); // база без параметра p_draft
+    if (name === 'gimi_alice_publish_v146' && a.p_draft && s.drafts.has(a.p_draft)) return { ok: true, id: s.drafts.get(a.p_draft), repeat: true };
+    if (name === 'gimi_alice_publish_v146') { if (s.publishReason) return { ok: false, reason: s.publishReason }; const id = '00000000-0000-4000-8000-00000000000' + (s.wishes.length + 1); s.wishes.push({ id, title: a.p_title, city: a.p_city, budget: a.p_budget, category: a.p_category, description: a.p_description, offers: 0, min_price: null }); if (a.p_draft) s.drafts.set(a.p_draft, id); if (s.slow) throw new Error('gimi_alice_publish_v146: The operation was aborted due to timeout'); return { ok: true, id }; }
     if (name === 'gimi_alice_wishes_v146') return { ok: true, wishes: s.wishes.slice(-3).reverse() };
     throw new Error('unexpected ' + name);
   } };
@@ -169,6 +171,84 @@ db.s.failOnce = true; r = await run(db, 'хочу купить шины', {}); c
 db.s.fail = true; r = await run(db, 'хочу купить шины', { step: 'city', d: { t: 'Шины', k: 'Шины и диски', b: 0, c: '', n: '' } });
 check('сбой базы: вежливая фраза, код 200, черновик сохранён', valid(r) && r.json.response.text === TEXTS.fail && r.json.session_state.step === 'city'); db.s.fail = false;
 r = await handleAlice({ body: { nonsense: true }, db, env: {} }); check('мусор вместо запроса: 400', r.status === 400);
+
+// ---------- Новый аудит, п. 535: обычные ответы не закрывают навык и не создают случайных желаний; повторное «да» — одно желание.
+{
+  const D = { t: 'Диван', k: 'Диваны и кресла', b: 30000, c: 'Москва', n: '' }, U = 'U'.repeat(64);
+  const fresh = () => { const x = fakeDb(); x.s.links.set(U, 'user-1'); return x; };
+  for (const say of ['все хорошо', 'всё хорошо', 'все ок', 'все нормально публикуй', 'все отлично', 'да все верно', 'вроде все правильно', 'хорошо']) {
+    const x = fresh(), a = await run(x, say, { step: 'confirm', d: { ...D, i: 'draft00000000001' } });
+    check(`подтверждение: «${say}» — согласие, желание опубликовано`, a.json.response.text === TEXTS.done && a.json.response.end_session === false && x.s.wishes.length === 1, a.json.response.text);
+  }
+  for (const say of ['все равно', 'всё равно', 'пока не знаю', 'не знаю пока', 'как получится']) {
+    const x = fresh(), a = await run(x, say, { step: 'budget', d: { ...D, b: 0 } });
+    check(`бюджет: «${say}» не закрывает навык, черновик цел`, a.json.response.end_session === false && a.json.response.text === TEXTS.askBudgetAgain && a.json.session_state.step === 'budget' && a.json.session_state.d.t === 'Диван', a.json);
+  }
+  for (const say of ['хватит', 'стоп', 'пока', 'все', 'всё', 'до свидания']) {
+    for (const step of ['confirm', 'budget', 'city', 'title', '']) {
+      const x = fresh(), a = await run(x, say, step ? { step, d: { ...D, i: 'draft00000000001' } } : {});
+      if (!(a.json.response.end_session === true && a.json.response.text === TEXTS.bye && x.s.wishes.length === 0)) check(`выход: «${say}» на шаге «${step}»`, false, a.json.response.text);
+    }
+  }
+  check('выход: «хватит», «стоп», «пока», «всё» целиком завершают разговор на любом шаге', true);
+  let x = fresh(), a = await run(x, 'помоги найти диван до 30 тысяч', {});
+  check('«помоги найти диван до 30 тысяч» — желание, а не справка', a.json.response.text !== TEXTS.help && a.json.session_state.d?.t === 'Диван' && a.json.session_state.d.b === 30000, a.json.response.text);
+  a = await run(x, 'помоги', {}); check('«помоги» целиком — справка', a.json.response.text === TEXTS.help);
+  a = await run(x, 'хочу купить кодовый замок', {});
+  check('«хочу купить кодовый замок» — желание, а не привязка', !/привязан/.test(a.json.response.text) && a.json.session_state.d?.t === 'Кодовый замок', a.json.response.text);
+  a = await run(x, 'привязать аккаунт', {}); check('«привязать аккаунт» целиком — ответ о привязке', /Аккаунт уже привязан/.test(a.json.response.text));
+  a = await run(x, 'спасибо', {});
+  check('«спасибо» после публикации не начинает желание «Спасибо»', a.json.response.text === TEXTS.thanks && !a.json.session_state.step && a.json.response.end_session === false, a.json);
+  a = await run(x, 'удали желание про диван', {});
+  check('«удали желание про диван» не создаёт черновик', a.json.response.text === TEXTS.removeOnSite && !a.json.session_state.step, a.json);
+  a = await run(x, 'да', {}); check('«да» без вопроса не становится названием', a.json.response.text === TEXTS.askTitle && !a.json.session_state.d);
+  for (const say of ['фен', 'дом']) {
+    a = await run(x, say, {});
+    check(`«${say}»: объясняет, что название короткое`, a.json.response.text === TEXTS.shortTitle && a.json.session_state.step === 'title', a.json.response.text);
+    a = await run(x, say, a.json.session_state);
+    check(`«${say}» второй раз: подсказка, что сказать`, a.json.response.text === TEXTS.hintTitle && a.json.response.end_session === false, a.json.response.text);
+    a = await run(x, say === 'фен' ? 'фен для волос' : 'дом в деревне', a.json.session_state);
+    check(`после подсказки «${say}…» принимается`, /Фен для волос|Дом в деревне/.test(a.json.session_state.d?.t || ''), a.json.session_state);
+  }
+  // Второй непонятый ответ — подсказка, что сказать.
+  a = await run(x, 'ну такое', { step: 'city', d: { ...D, c: '' } }); const c1 = a.json.response.text;
+  a = await run(x, 'ну такое', a.json.session_state);
+  check('город: первый раз вопрос, второй — подсказка', c1 === TEXTS.askCityAgain && a.json.response.text === TEXTS.hintCity && a.json.session_state.step === 'city', [c1, a.json.response.text]);
+  a = await run(x, 'казань', a.json.session_state);
+  check('после подсказки ответ принят, счётчик непонятых сброшен', a.json.session_state.d?.c === 'Казань' && !a.json.session_state.m, a.json.session_state);
+  a = await run(x, 'ну дорого наверное', { step: 'budget', d: { ...D, b: 0 } }); a = await run(x, 'много', a.json.session_state);
+  check('бюджет: второй непонятый ответ — подсказка', a.json.response.text === TEXTS.hintBudget && a.json.session_state.step === 'budget', a.json.response.text);
+  a = await run(x, 'ну не знаю', { step: 'confirm', d: { ...D, i: 'draft00000000001' } }); a = await run(x, 'может быть', a.json.session_state);
+  check('подтверждение: второй непонятый ответ — подсказка, желание не опубликовано', a.json.response.text === TEXTS.hintConfirm && a.json.session_state.step === 'confirm' && x.s.wishes.length === 0, a.json.response.text);
+
+  // Номер черновика: база записала желание, но ответила позже предела — второе «да» копию не создаёт.
+  x = fresh(); a = await run(x, 'ищу диван до 30 тысяч в москве', {});
+  const num = a.json.session_state.d?.i;
+  check('у черновика на подтверждении есть номер', /^[a-z0-9]{16}$/.test(num || '') && valid(a), a.json.session_state);
+  x.s.slow = true; a = await run(x, 'да', a.json.session_state);
+  check('база ответила с задержкой: «попробуй ещё раз», черновик и номер сохранены', a.json.response.text === TEXTS.fail && a.json.session_state.d?.i === num && x.s.wishes.length === 1, a.json);
+  x.s.slow = false; a = await run(x, 'да', a.json.session_state);
+  check('второе «да»: «Готово», желание одно, ссылка на него', a.json.response.text === TEXTS.done && x.s.wishes.length === 1 && a.json.response.buttons.some(b => b.url.endsWith('?wish=' + x.s.wishes[0].id)) && !a.json.session_state.step, a.json);
+  x.s.slow = true; a = await run(x, 'ищу диван до 30 тысяч в москве', {}); const s1 = a.json.session_state;
+  a = await run(x, 'да', s1); const again = await run(x, 'да', s1), third = await run(x, 'да', s1); x.s.slow = false;
+  check('три «да» с одним черновиком при медленной базе — одно новое желание', x.s.wishes.length === 2 && a.json.response.text === TEXTS.fail && again.json.response.text === TEXTS.done && third.json.response.text === TEXTS.done, [x.s.wishes.length, again.json.response.text]);
+  a = await run(x, 'ищу диван до 30 тысяч в москве', {}); const n1 = a.json.session_state.d.i;
+  a = await run(x, 'бюджет 35 тысяч', a.json.session_state);
+  check('правка черновика меняет номер', a.json.session_state.d.i && a.json.session_state.d.i !== n1 && a.json.session_state.d.b === 35000, a.json.session_state);
+  // «Слишком часто» и неизвестный сбой: черновик остаётся.
+  x.s.publishReason = 'too_fast'; let b = await run(x, 'да', a.json.session_state);
+  check('«слишком часто»: черновик сохранён, просит подождать минуту', b.json.response.text === TEXTS.tooFast && b.json.session_state.step === 'confirm' && b.json.session_state.d.i === a.json.session_state.d.i, b.json);
+  x.s.publishReason = 'other'; b = await run(x, 'да', b.json.session_state);
+  check('неизвестный сбой публикации: черновик сохранён', /Не получилось опубликовать/.test(b.json.response.text) && b.json.session_state.step === 'confirm', b.json);
+  x.s.publishReason = ''; const was = x.s.wishes.length; b = await run(x, 'да', b.json.session_state);
+  check('после паузы то же «да» публикует сохранённый черновик', b.json.response.text === TEXTS.done && x.s.wishes.length === was + 1 && x.s.wishes.at(-1).budget === 35000);
+  // Новая функция со старой базой (параметра p_draft ещё нет): публикация проходит по-старому.
+  x = fresh(); x.s.oldDb = true; a = await run(x, 'да', { step: 'confirm', d: { ...D, i: 'draft00000000001' } });
+  check('база ещё без номера черновика: желание публикуется без него', a.json.response.text === TEXTS.done && x.s.wishes.length === 1 && x.s.calls.filter(c => c === 'gimi_alice_publish_v146').length === 2, a.json);
+  // Старое состояние разговора (черновик без номера, начат до обновления функции) публикуется.
+  x = fresh(); a = await run(x, 'да', { step: 'confirm', d: D });
+  check('черновик без номера (разговор начат до обновления) публикуется', a.json.response.text === TEXTS.done && x.s.wishes.length === 1);
+}
 const src = readFileSync(new URL('../functions/gimi-alice-v146/index.ts', import.meta.url), 'utf8');
 check('вебхук: без верного токена в адресе — 404, токен в коде не записан', /if \(!\(await tokenOk\(token\)\)\) return notFound\(\)/.test(src) && !/[A-Za-z0-9_-]{40,}/.test(src.replace(/https?:\/\/\S+/g, '')));
 console.log(`\nИтого: ${passed} пройдено, ${failed} не пройдено`);

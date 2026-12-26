@@ -132,7 +132,8 @@
     "control_retention_test.sql",
     "snapshot_mine_test.sql",
     "author_pause_test.sql",
-    "account_state_v164_test.sql"
+    "account_state_v164_test.sql",
+    "calls_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -182,7 +183,8 @@
     "auction_fair_test.mjs",
     "auto_limit_test.mjs",
     "crowd_rules_test.mjs",
-    "crowd_after_test.mjs"
+    "crowd_after_test.mjs",
+    "alice_draft_v164_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
