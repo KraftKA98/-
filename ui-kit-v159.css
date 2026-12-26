@@ -75,7 +75,7 @@
   /* п. 637: на касании ссылка и заголовок-кнопка ловят палец в поле 44 px, вид и место не меняются */
   @media (max-width:760px),(pointer:coarse){
     :is(button,a).mini-link,:is(button,a).g-link,.idea-title-v126,.seller-status-v164{position:relative}
-    :is(button,a).mini-link::after,:is(button,a).g-link::after,.idea-title-v126::after,.seller-status-v164::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px)/2)) -4px}
+    :is(button,a).mini-link::after,:is(button,a).g-link::after,.idea-title-v126::after,.seller-status-v164::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px)/2)) 0}
     .directory-browse,.chat-older-v37 button,label:has(>:is(input[type=checkbox],input[type=radio])){min-height:44px}
   }
   @media(hover:hover){.mini-link:hover,.g-link:hover{text-decoration-color:var(--forest);color:var(--forest-deep)}}
