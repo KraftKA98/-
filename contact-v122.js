@@ -178,7 +178,7 @@
   function item(way, state) {
     if (state?.available)
       return `<button type="button" role="menuitem" tabindex="-1" class="contact-item-v122" data-contact-act-v122="${way}"><span class="contact-glyph-v122" aria-hidden="true">${GLYPH[way]}</span><span class="contact-text-v122"><b>${NAMES[way]}</b>${state.hint ? `<small>${safe(state.hint)}</small>` : ''}</span></button>`;
-    let why = TEXT[way][state?.reason] || 'Сейчас недоступно.';
+    let why = TEXT[way][state?.reason] || state?.text || 'Сейчас недоступно.'; // п. 571: причину звонка называет сервер
     if (state?.retry_at && when(state.retry_at)) why += ' Повторить можно после ' + when(state.retry_at) + '.';
     return `<div role="menuitem" aria-disabled="true" tabindex="-1" class="contact-item-v122 contact-off-v122" data-contact-off-v122="${way}"><span class="contact-glyph-v122" aria-hidden="true">${GLYPH[way]}</span><span class="contact-text-v122"><b>${NAMES[way]}</b><small>${safe(why)}</small></span></div>`;
   }

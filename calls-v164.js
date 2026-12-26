@@ -54,7 +54,9 @@
 <p class="small muted">${incoming ? 'Собеседник услышит тебя после того, как ты примешь вызов.' : 'Номер телефона не передаётся. Запись разговора не ведётся.'}</p>
 <div class="call-actions-v38">${
       incoming
-        ? button('call-accept', 'Принять', 'g-btn--primary', c.busy) + button('call-decline', 'Отклонить', 'warn')
+        ? button('call-accept', 'Принять', 'g-btn--primary', c.busy) +
+          button('call-decline', 'Отклонить', 'warn') +
+          (c.row.stranger ? button('call-never', 'Больше не звонить') : '') // новый аудит, п. 571: ты этому человеку ещё не отвечал
         : button('call-mute', c.muted ? 'Включить микрофон' : 'Выключить микрофон', 'ghost', c.busy, `aria-pressed="${!!c.muted}"`) +
           button('call-end', 'Завершить', 'warn') +
           (c.silent ? button('call-sound', 'Включить звук') : '')
@@ -401,6 +403,7 @@
   const on = gimmiCore.actions.on;
   on('call-accept', () => void accept());
   on('call-decline', () => void finish('decline'));
+  on('call-never', () => void finish('mute', 'Этот человек больше не сможет тебе звонить. Позвонишь ему сам — запрет снимется.'));
   on('call-end', () => void finish('end'));
   on('call-sound', () => call && void play(call));
   on('call-mute', () => {

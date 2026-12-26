@@ -193,7 +193,27 @@ ${api.actions.map(a => `<h2>${esc(a.title)}</h2><p>${esc(a.about)}</p><pre tabin
 <h2>Если пришла ошибка</h2><p>Текст ошибки — в поле message ответа.</p><dl>${api.errors.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>
 <a href="../seller/">Далее · Как работать продавцу →</a></article>` });
 }
-const cards = guides.concat([['shop-api', 'Как подключить магазин', 'Передавай товары и остатки со своего сайта']]).map(([id,title,summary])=>`<li><a href="./${id}/"><b>${esc(title)}</b><span>${esc(summary)}</span></a></li>`).join('');
+/* Новый аудит, п. 513: «Проверить сообщение» — открытая страница с проверкой текста на признаки обмана. Правила чата ГИММИ
+   вставляются в страницу как данные (docs-src/safety-rules.json — копия правил базы, сверяет safety_v151_dbtest.mjs);
+   проверяет safety-v151.js на устройстве человека, текст никуда не уходит (check-message-v164.js). */
+function checkPage() {
+  const rules = JSON.parse(readFileSync(join(ROOT, 'docs-src/safety-rules.json'), 'utf8')), title = 'Проверить сообщение';
+  const signs = [...new Set(rules.rules.filter(r => r.severity === 'high').map(r => r.title))];
+  return page({ path: 'guide/check/', depth: 2, title: title + ': похоже ли оно на обман | ГИММИ', description: 'Вставь сообщение от продавца или покупателя с любого сайта — покажем признаки обмана: поддельные ссылки на доставку, предоплату, коды из SMS. Текст никуда не отправляется.',
+    ld: { '@type': 'WebApplication', name: title, applicationCategory: 'SecurityApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: 0, priceCurrency: 'RUB' }, url: SITE + 'guide/check/' },
+    body: `<p class="crumbs"><a href="../">Справочник</a> › ${title}</p><article class="guide check"><h1>${title}</h1>
+<p>Прислали странное сообщение на доске объявлений, в мессенджере или по почте? Вставь его сюда — покажем, похоже ли оно на обман.</p>
+<form id="checkForm"><label for="checkText">Текст сообщения</label><textarea id="checkText" rows="7" maxlength="6000" placeholder="Например: Оформил доставку, оплатите по ссылке…"></textarea>
+<p class="hint">Текст никуда не отправляется: проверка идёт на твоём устройстве.</p>
+<div class="actions"><button class="btn" type="submit">Проверить</button><button class="btn ghost" type="button" id="checkClear">Очистить</button></div></form>
+<section id="checkResult" class="check-result" tabindex="-1" role="status" hidden></section>
+<h2>Что мы ищем</h2><ul class="check-signs">${signs.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+<h2>Если уже перевёл деньги или назвал код</h2><p>Сразу позвони в банк по номеру на карте и попроси заблокировать её. Смени пароли. Сохрани переписку и подай заявление в полицию.</p>
+<h2>Как покупать спокойнее</h2><p>На ГИММИ ты пишешь, что хочешь купить, а продавцы сами предлагают цену. Сайт не принимает оплату, а в переписке такие сообщения помечаются сразу. <a href="../../">Написать желание</a></p>
+<a href="../safe/">Далее · Как безопасно договориться о покупке →</a></article>
+<template id="checkRules">${esc(JSON.stringify(rules))}</template>${['safety-v151.js', 'check-message-v164.js'].map(file => `<script src="../../${file}"></script>`).join('')}` });
+}
+const cards = guides.concat([['shop-api', 'Как подключить магазин', 'Передавай товары и остатки со своего сайта'], ['check', 'Проверить сообщение', 'Похоже ли оно на обман: вставь текст и узнай']]).map(([id,title,summary])=>`<li><a href="./${id}/"><b>${esc(title)}</b><span>${esc(summary)}</span></a></li>`).join('');
 files.set('guide/index.html',page({path:'guide/',depth:1,title:'Справочник покупателя и продавца | ГИММИ',description:'Как опубликовать желание, сравнить ответы, оформить закупку и проверить условия сделки.',body:`<h1>Справочник ГИММИ</h1><ul class="list">${cards}</ul>`}));
 for(const [i,[id,title,summary,...steps]] of guides.entries()){
   if(!/^[a-z]+(-[a-z]+)*$/.test(id)||steps.length<3||files.has('guide/'+id+'/index.html'))throw Error('Проверь статью '+id);
@@ -202,9 +222,10 @@ for(const [i,[id,title,summary,...steps]] of guides.entries()){
   const path='guide/'+id+'/',next=guides[(i+1)%guides.length];
   files.set(path+'index.html',page({path,depth:2,title:title+' | ГИММИ',description:summary+'. '+steps[0].split('.')[0]+'.',
    ld:{'@type':'Article',headline:title,datePublished:published,author:{'@type':'Organization',name:'ГИММИ'},url:SITE+path},
-   body:`<p class="crumbs"><a href="../">Справочник</a> › ${esc(title)}</p><article class="guide"><h1>${esc(title)}</h1><time datetime="${published}">${new Date(published).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time><h2>${esc(summary)}</h2>${steps.map(t=>'<p>'+esc(t)+'</p>').join('')}<a href="../${next[0]}/">Далее · ${esc(next[1])} →</a></article>`}));
+   body:`<p class="crumbs"><a href="../">Справочник</a> › ${esc(title)}</p><article class="guide"><h1>${esc(title)}</h1><time datetime="${published}">${new Date(published).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time><h2>${esc(summary)}</h2>${steps.map(t=>'<p>'+esc(t)+'</p>').join('')}${id==='safe'?'<p><a href="../check/">Проверить сообщение: похоже ли оно на обман</a></p>':''}<a href="../${next[0]}/">Далее · ${esc(next[1])} →</a></article>`}));
 }
 files.set('guide/shop-api/index.html', shopApiPage());
+files.set('guide/check/index.html', checkPage());
 const cityLinks=[];
 /* п. 565: город — по ключу без регистра, «ё» и лишних пробелов; на странице — самое частое написание. Сбой на одном городе
    оставляет без страницы только его: совпавший адрес или ошибка — предупреждение, а не остановка сборки. */

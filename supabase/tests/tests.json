@@ -48,7 +48,8 @@
     "wish_art_v164_test.mjs",
     "file_core_test.mjs",
     "late_modal_v164_test.mjs",
-    "deletion_delay_v164_test.cjs"
+    "deletion_delay_v164_test.cjs",
+    "check_message_v164_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -138,7 +139,8 @@
     "snapshot_mine_test.sql",
     "author_pause_test.sql",
     "account_state_v164_test.sql",
-    "fn_calls_v164_test.sql"
+    "fn_calls_v164_test.sql",
+    "tips_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -169,6 +171,8 @@
     "numbers_v115_test.mjs",
     "backup_restore_v164_test.mjs",
     "deal_rules_v164_test.mjs",
+    "standing_test.mjs",
+    "repute_test.mjs",
     "wish_text_v164_test.mjs",
     "wish_phrase_v164_test.mjs",
     "wish_close_delete_test.mjs",
@@ -327,7 +331,11 @@
     "settings_v164_browser.cjs",
     "auction_fair_browser.cjs",
     "crowd_fair_browser.cjs",
-    "photo_late_v164_browser.cjs"
+    "photo_late_v164_browser.cjs",
+    "check_message_v164_browser.cjs",
+    "tips_v164_browser.cjs",
+    "standing_v164_browser.cjs",
+    "repute_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
