@@ -22,6 +22,8 @@ const OLD = /гипотез|ориентир|Собрать свой тариф/
   const lazyLoaded = p => p.evaluate(() => typeof gimmiTariffs === 'function' || typeof paymentCallV35 === 'function');
   const ready = p => p.waitForSelector('#modal .tariffs-v164', { timeout: 15000 });
   const text = p => p.evaluate(() => document.getElementById('modal').innerText);
+  /* Окно уходит с анимацией (новый аудит, п. 431) и до её конца хранит прежнее содержимое: ждём, иначе примем его за новое. */
+  const shut = async p => { await p.evaluate(() => closeModal()); await p.waitForFunction(() => !document.querySelector('.overlay.show,.overlay.is-leaving')); };
   const act = (p, name, value) => p.locator(`#modal [data-action="${name}"]${value ? `[data-value="${value}"]` : ''}`);
   try {
     { // 1. Гость: просим войти, код страницы не загружается.
@@ -64,7 +66,7 @@ const OLD = /гипотез|ориентир|Собрать свой тариф/
 
       // 3. Старые входы ведут на ту же страницу; конструктор продавцу не открывается.
       for (const name of ['openProPlansV19', 'openTariffBuilderV35']) {
-        await p.evaluate(() => closeModal());
+        await shut(p);
         await p.evaluate(n => { window[n](); }, name); await ready(p);
         check(`${name} открывает «Тарифы»`, await p.evaluate(() => !document.getElementById('tariffFormV35') && document.querySelectorAll('#modal [data-plan]').length === 3));
       }
