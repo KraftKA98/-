@@ -231,9 +231,20 @@ async function finger(page) {
       await p.evaluate(() => { navigate('home'); scrollTo(0, 0); });
       await S.settle(p, 1500, 200);
       await p.evaluate(() => scrollTo(0, 500));
-      const down = await until(p, () => document.getElementById('dealCapsule').classList.contains('is-away'));
+      const down = await until(p, () => document.getElementById('dealCapsule').classList.contains('is-small'));
+      await pause(p, 700);
+      const hit = (x, y) => p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#dealCapsule'), [x, y]);
+      c = await spot();
+      const dot = [await hit(c.x + 32, c.y + c.h - 32), await hit(c.x + 160, c.y + c.h - 32)];
+      check('п. 630: листают вниз — кружок 64 px, рядом с ним нажимается страница', down && dot[0] && !dot[1], dot);
+      await shot(p, 'g21-630-dot-390');
+      await p.mouse.click(c.x + 32, c.y + c.h - 32);
+      check('п. 630: нажали на кружок — снова строка', await until(p, () => !document.getElementById('dealCapsule').classList.contains('is-small') && document.querySelector('.g-cap-tx').getAttribute('aria-expanded') === 'false'));
+      await p.evaluate(() => scrollTo(0, 200)); await pause(p, 200);
+      await p.evaluate(() => scrollTo(0, 500));
+      const again = await until(p, () => document.getElementById('dealCapsule').classList.contains('is-small'));
       await p.evaluate(() => scrollTo(0, 300));
-      check('листают вниз — прячется, вверх — возвращается', down && await until(p, () => !document.getElementById('dealCapsule').classList.contains('is-away')));
+      check('листают вверх — строка возвращается', again && await until(p, () => !document.getElementById('dealCapsule').classList.contains('is-small')));
       /* клавиатура */
       await p.focus('.g-cap-tx'); await p.keyboard.press('Enter');
       const opened = await until(p, () => document.activeElement.closest('.g-cap-acts'));

@@ -6,21 +6,7 @@
   'use strict';
   const HOLD = 450, HINT = 'gimmi-chat-hint-v164', SIZE = 150; // SIZE — «размер» жеста для общего порога «довёл или передумал»
   const SKIP = 'button,a,input,textarea,select,audio,video,summary,label,img', ROW = '#modal .chat .bubble';
-  gimmiCore.style('chat-message-v164', `
-.chat-day-v164{margin:14px auto 8px;width:max-content;max-width:100%;padding:4px 12px;border-radius:999px;background:var(--g-surface);color:var(--g-muted);font-size:var(--fs-13);font-weight:600;text-align:center}
-.bubble.is-next-v164{margin-top:3px}
-.msg-meta-v164{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:2px;white-space:nowrap}
-.msg-meta-v164 .dm-message-state-v238{margin:0}
-.bubble:not(.other) .dm-message-state-v238{color:inherit;opacity:.8}
-.bubble .msg-more-v164{position:relative;min-width:28px;height:24px;min-height:0;margin-right:-6px;padding:0;border-radius:8px;background:none;color:inherit;font-weight:750;line-height:1;opacity:.75}
-.bubble .msg-more-v164::after{content:"";position:absolute;inset:-10px -8px}
-.bubble>.message-actions-v54{display:none}
-.bubble.is-open-v164>.message-actions-v54{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:4px;padding-top:2px;border-top:1px solid currentColor}
-.bubble.is-open-v164>.message-actions-v54 .mini-link{min-height:44px;padding:0;border:0;text-decoration:none;font-weight:600}
-#modal:has([data-chat-closed]) .msg-more-v164,.multi-on-v125 .msg-more-v164{display:none}
-.chat .bubble{touch-action:pan-y pinch-zoom}
-@media(hover:hover){.bubble .msg-more-v164{opacity:0}.bubble:is(:hover,:focus-within,.is-open-v164) .msg-more-v164{opacity:.85}}
-@media(hover:none){.chat .bubble:has(>.message-actions-v54){user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}}`, 'screens');
+  /* Оформление — в features-v164.css: пузыри видны раньше, чем загрузится этот файл. */
 
   const able = bubble => !!bubble?.querySelector(':scope>.message-actions-v54') && !document.querySelector('#modal.multi-on-v125,#modal [data-chat-closed]');
   const find = bubble => {
@@ -125,7 +111,7 @@
   }
 
   /* ---------- Подсказка — один раз на устройстве ---------- */
-  gimmiCore.hooks.on('chat:rows', () => {
+  const drawn = () => {
     if (!matchMedia('(hover:none)').matches || !document.querySelector(ROW)) return;
     gimmiCore.lazy('motion-v164.js', () => window.gimmiMotion).catch(e => gimmiCore.report('chat-swipe', 'chat-message-v164', e));
     try {
@@ -133,5 +119,8 @@
       localStorage.setItem(HINT, '1');
     } catch { return; /* ignore: память браузера закрыта — подсказка только мешала бы каждый раз */ }
     toast('Удержи сообщение — ответить или закрепить');
-  }, { module: 'chat-message-v164' });
+  };
+  gimmiCore.hooks.on('chat:rows', drawn, { module: 'chat-message-v164' });
+  window.gimmiMessage = true;
+  drawn(); // первая переписка уже на экране: из-за неё файл и загрузили
 })();

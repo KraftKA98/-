@@ -1065,7 +1065,7 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 .modalhead:has(>.connection-v57:not([hidden])){flex-wrap:wrap}
 .modalhead>.connection-v57{position:static;flex:1 0 100%;border-radius:var(--g-radius-md,14px)}
 /* Новый аудит, п. 438: клавиатура открыта (chat-head-v157.js) — над перепиской только имя и товар с ценой. */
-#modal.chat-modal.is-typing :is(.chat-thread-heading-v36,.safe-v143,.presence-v41){display:none}
+#modal.chat-modal.is-typing :is(.chat-thread-heading-v36,.safe-v143,.presence-v41,.chat-chips-v157){display:none}
 @media(max-height:570px){
  #modal.chat-modal .modalhead{margin-bottom:0}
  #modal.chat-modal .safe-v143{font-size:var(--fs-13)}

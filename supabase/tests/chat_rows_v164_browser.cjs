@@ -40,9 +40,12 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     check('под сообщениями нет ссылок, подряд от одного человека — плотнее', look.links === 0 && look.next.join() === 'false,true,false,false,true', look);
     check('подсказка про удержание показана', await until(p, () => /Удержи сообщение/.test(document.querySelector('.toast')?.innerText || '')));
     /* долгое нажатие */
-    const spot = async text => { await p.locator(bubble(text)).evaluate(x => x.scrollIntoView({ block: 'center' })); await p.waitForTimeout(150); const b = await p.locator(bubble(text)).boundingBox(); return { x: b.x + 30, y: b.y + 18 }; };
+    const frames = (n = 2) => p.evaluate(n => new Promise(r => { const go = () => (n-- > 0 ? requestAnimationFrame(go) : r()); go(); }), n);
+    const still = text => p.locator(bubble(text)).evaluate(x => new Promise(r => { let was = '', same = 0; const go = () => { const b = x.getBoundingClientRect(), now = b.top + '/' + b.left; same = now === was ? same + 1 : 0; was = now; if (same > 5) r(); else requestAnimationFrame(go); }; go(); }));
+    const longer = () => p.evaluate(() => new Promise(r => setTimeout(r, 520))); // дольше порога удержания: проверяем, что НЕ произошло
+    const spot = async text => { await p.locator(bubble(text)).evaluate(x => x.scrollIntoView({ block: 'center' })); await still(text); const b = await p.locator(bubble(text)).boundingBox(); return { x: b.x + 30, y: b.y + 18 }; };
     const cdp = await st.ctx.newCDPSession(p), touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] });
-    await p.waitForTimeout(400); let at = await spot('Гарантия год'); await touch('touchStart', at); await p.waitForTimeout(700); await touch('touchEnd'); await p.waitForTimeout(300);
+    await until(p, () => !!window.gimmiMessage && !!window.gimmiMotion); let at = await spot('Гарантия год'); await touch('touchStart', at); await until(p, () => !!document.querySelector('.bubble.is-open-v164')); await touch('touchEnd'); await still('Гарантия год');
     let m = await menu(p);
     check('удержал сообщение — действия под ним: «Ответить», «Закрепить», «Копировать», «Пожаловаться», по 44 px', m.n === 1 && /Гарантия год/.test(m.text) && ['Ответить', 'Закрепить', 'Копировать', 'Пожаловаться'].every(t => m.buttons.some(b => b.t === t && b.h >= 44)), m);
     await p.locator(bubble('Гарантия год') + ' .message-actions-v54 button', { hasText: 'Ответить' }).click();
@@ -50,12 +53,12 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     await p.evaluate(() => document.querySelector('[data-reply-draft-v54] button').click());
     await p.waitForFunction(() => !document.querySelector('.toast.show'), null, { timeout: 9000 }).catch(() => null); // подсказка лежит поверх нижних сообщений
     /* короткое касание ничего не раскрывает, сдвиг вправо — ответ */
-    at = await spot('Рама 19'); await touch('touchStart', at); await touch('touchEnd'); await p.waitForTimeout(600);
+    at = await spot('Рама 19'); await touch('touchStart', at); await touch('touchEnd'); await longer();
     check('короткое касание ничего не раскрывает', (await menu(p)).n === 0);
-    at = await spot('Могу привезти'); await touch('touchStart', at); for (let i = 1; i <= 12; i++) { await touch('touchMove', { x: at.x + i * 10, y: at.y }); await p.waitForTimeout(12); } await touch('touchEnd');
+    at = await spot('Могу привезти'); await touch('touchStart', at); for (let i = 1; i <= 12; i++) { await touch('touchMove', { x: at.x + i * 10, y: at.y }); await frames(1); } await touch('touchEnd');
     check('сдвинул вправо — ответ на это сообщение, пузырь вернулся на место', await until(p, () => /Могу привезти вечером/.test(document.querySelector('[data-reply-draft-v54]')?.innerText || '') && ![...document.querySelectorAll('.bubble')].some(b => b.style.transform)), await p.evaluate(() => document.querySelector('[data-reply-draft-v54]')?.innerText));
     await p.evaluate(() => document.querySelector('[data-reply-draft-v54] button')?.click());
-    at = await spot('Могу привезти'); await touch('touchStart', at); for (let i = 1; i <= 3; i++) { await touch('touchMove', { x: at.x + i * 8, y: at.y }); await p.waitForTimeout(40); } await p.waitForTimeout(150); await touch('touchEnd'); await p.waitForTimeout(500);
+    at = await spot('Могу привезти'); await touch('touchStart', at); for (let i = 1; i <= 3; i++) { await touch('touchMove', { x: at.x + i * 8, y: at.y }); await frames(3); } await frames(10); await touch('touchEnd'); await longer();
     check('чуть сдвинул и отпустил — ответа нет', await p.evaluate(() => !document.querySelector('[data-reply-draft-v54]')));
     /* второй чат: та же шапка, подсказки больше нет */
     await p.evaluate(() => { document.querySelector('.toast')?.remove(); closeModal(); }); await p.evaluate(id => openDirectChatV237(id), dm); await until(p, () => !!document.querySelector('#directMessagesV237 .bubble') && !!document.querySelector('.chat-head-v157'));
@@ -68,8 +71,8 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     ({ st, p } = await open(seller, { viewport: { width: 1280, height: 860 } }));
     await p.evaluate(id => openChat(id), offer); await until(p, () => document.querySelectorAll('#chatMessages .bubble').length === 5);
     const dots = bubble('Подойдёт') + ' [data-action="msg-menu"]', shade = () => p.locator(dots).evaluate(x => Number(getComputedStyle(x).opacity));
-    const before = await shade(); await p.locator(bubble('Подойдёт')).hover(); await p.waitForTimeout(300);
-    check('компьютер: «⋯» появляется при наведении', before === 0 && await shade() > 0.5, { before });
+    const before = await shade(); await p.locator(bubble('Подойдёт')).hover(); const seen = await p.waitForFunction(q => Number(getComputedStyle(q).opacity) > 0.5, await p.locator(dots).elementHandle(), { timeout: 3000 }).then(() => true, () => false);
+    check('компьютер: «⋯» появляется при наведении', before === 0 && seen, { before });
     await p.locator(dots).click(); m = await menu(p); const label = await p.locator(dots).getAttribute('aria-expanded');
     check('«⋯» раскрывает действия, об этом знает экранный чтец', m.n === 1 && label === 'true', { m, label });
     await p.keyboard.press('Escape');

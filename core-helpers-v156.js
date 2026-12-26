@@ -236,10 +236,10 @@
     return Number.isFinite(+d) ? dayTimeV164(d, now) + (min > 0 && min <= 1440 ? ' · ещё ' + (min < 90 ? min + ' мин' : Math.round(min / 60) + ' ч') : '') : '';
   }
   /* День без времени: «24 декабря». */
-  /* year — добавить год, если он не текущий: «31 декабря», но «5 января 2027 г.» */
+  /* year — добавить год, если он не текущий: «31 декабря», но «5 января 2027 г.»; 'full' — год всегда («на ГИММИ с 27 декабря 2026 г.») */
   /* «Декабрь 2026» — заголовок месяца. */
   const monthV164 = value => { const t = new Date(value).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
-  const dayV164 = (value, year) => { const d = new Date(value); return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(year && d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
+  const dayV164 = (value, year) => { const d = new Date(value); return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(year === 'full' || (year && d.getFullYear() !== new Date().getFullYear()) ? { year: 'numeric' } : {}) }); };
   /* «Сегодня», «Вчера», «12 декабря» — строка дня в переписке (п. 490). */
   const dayNameV164 = value => ['Сегодня', 'Вчера'][daysV164(new Date(value), new Date())] || dayV164(value, true);
   /* Коротко для списков: «09:15», «вчера», «25.12». */

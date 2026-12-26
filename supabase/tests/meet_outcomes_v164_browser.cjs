@@ -28,9 +28,10 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
       await until(page, () => !!user && notifications.some(x => x.title === 'Как прошла встреча?'));
       await page.evaluate(() => openNotificationsV36());
       const open = page.locator('#modal [data-meet-notice-v101]').first();
-      await open.waitFor({ timeout: 10000 });
-      check(`${tag}: в уведомлении — кнопка «Ответить»`, (await open.innerText()).trim() === 'Ответить', await text(page));
-      await open.click();
+      await open.waitFor({ state: 'attached', timeout: 10000 });
+      const row = page.locator('#notificationsList .notif', { has: page.locator('[data-meet-notice-v101]') }).first();
+      check(`${tag}: в списке — строка «Как прошла встреча?»`, /Как прошла встреча\?/.test(await row.locator('.notice-row-v164').innerText()), await text(page));
+      await row.locator('.notice-row-v164').click(); // п. 494: открывает вся строка
       check(`${tag}: открыта эта встреча с вопросом`, await until(page, id => !!document.querySelector(`#modal [data-meet-detail-v101="${id}"] .meet-outcome-v164`), meet), await text(page));
       const t = await text(page);
       check(`${tag}: два ответа и пояснение, что организатор их не видит`, /Встреча состоялась/.test(t) && /Организатор не пришёл/.test(t) && /Организатор не видит, кто как ответил/.test(t), t);

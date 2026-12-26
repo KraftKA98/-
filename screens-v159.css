@@ -183,6 +183,13 @@
   @media (min-width:1280px){
     body:has(#workNav:not([hidden])) #profile .account-nav164{display:none}
     #workNav>.btn[aria-current=page]{background:var(--g-moss);color:var(--g-green)}
+    /* п. 636: панель модератора — разделы столбцом слева, как меню кабинета; очередь и раздел справа */
+    #adminContent:has(>.admin-tabs-v164){display:grid;grid-template-columns:246px minmax(0,1fr);gap:0 24px;align-items:start}
+    #admin.active:has(>#adminContent>.admin-tabs-v164){width:min(calc(100% - 64px),1200px);max-width:none}
+    #adminContent:has(>.admin-tabs-v164)>*{grid-column:2}
+    #adminContent>.admin-tabs-v164{grid-column:1;grid-row:1/span 9;display:grid;gap:4px;position:sticky;top:94px;margin:0;padding:12px;background:var(--surface);border-radius:var(--card-radius);box-shadow:var(--lift)}
+    #adminContent>.admin-tabs-v164>.btn{justify-content:flex-start;text-align:start;border:0;box-shadow:none}
+    #adminContent>.admin-tabs-v164>.btn.ghost{background:none}
   }
 }
 /* ---------- 164.3.67 (аудит, пп. 027 и 100): бывшие !important ----------
@@ -481,7 +488,7 @@
   .notice-wish-v164+.notice-body-v164{-webkit-line-clamp:1}.notif.is-open .notice-body-v164{-webkit-line-clamp:none}
   /* Одна кнопка «Открыть…» повторяет нажатие на строку — её не показываем. Две и больше — это ответ. */
   .notice-acts-v164{display:none;flex-wrap:wrap;gap:8px;padding:0 0 12px 56px}
-  .notice-acts-v164:is(:has(button~button),:has([data-action="sec-open"]),:has(.small)){display:flex}
+  .notice-acts-v164:is(:not(:has(button)):not(:empty),:has(button~button),:has([data-action="sec-open"]),:has(.small)){display:flex}
   .notice-acts-v164 [data-nudge-v156]{display:flex;flex-wrap:wrap;gap:8px}
   .notice-repeats-v62>summary{display:flex;align-items:center;min-height:44px;padding-left:56px;color:var(--g-muted);font-size:var(--fs-14);cursor:pointer;list-style:none}
   .notice-repeats-v62>summary::-webkit-details-marker{display:none}

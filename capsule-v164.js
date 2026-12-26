@@ -2,7 +2,7 @@
 //  · одна строка: что сейчас, вещь и время встречи, знак ГИММИ с этапами и одна кнопка («Написать», «Выехал», «Забрал»…);
 //  · потянул вверх (или нажал) — этапы и действия; смахнул вниз — свернулась, ещё раз вниз — ушла в «Мои дела» до следующей новости;
 //  · сделок несколько — ближайшая по времени и «ещё N»; завершена — капсула уходит в «Мои дела»;
-//  · прячется при прокрутке вниз и при открытой клавиатуре; название вещи можно скрыть (Настройки → «Вид», на этом устройстве).
+//  · при прокрутке вниз сворачивается в кружок со знаком (п. 630: нажал — снова строка), при открытой клавиатуре прячется; название вещи можно скрыть (Настройки → «Вид», на этом устройстве).
 // Свои запросы не делает: этап, дата и чей шаг — из общего состояния сделок (gimiStatesV121, точка states:loaded), живые
 // обновления — из уведомлений. Действия — те же функции, что на экране сделки. Загружает tasks-v164.js, когда есть идущая сделка.
 (() => {
@@ -13,6 +13,9 @@
     '.g-cap{position:fixed;z-index:12;left:50%;bottom:calc(var(--dock-h) + 32px + env(safe-area-inset-bottom));box-sizing:border-box;width:min(calc(100vw - 24px),460px);margin-left:calc(min(100vw - 24px,460px)/-2);' +
       'color:var(--g-surface);background:var(--g-green-deep);border-radius:var(--g-radius-lg,20px);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;transition:translate var(--motion-slow) var(--ease-out),visibility 0s}' +
       '.g-cap[hidden]{display:none}.g-cap.is-away{translate:0 calc(100% + var(--dock-h) + 60px);visibility:hidden;transition:translate var(--motion-slow) var(--ease-out),visibility 0s var(--motion-slow)}' +
+      /* п. 630: кружок — та же капсула, обрезанная вокруг знака; нажатие мимо кружка попадает на страницу */
+      '.g-cap.is-small,.g-cap.is-turning{transition:clip-path var(--motion-slow) var(--ease-out),translate var(--motion-slow) var(--ease-out)}.g-cap-mini>*{transition:opacity var(--motion-base)}.g-cap.is-small .g-cap-mini>button{opacity:0}' +
+      '.g-cap.is-small .g-cap-tx::before{content:"";position:absolute;inset:0 auto 0 0;width:64px}' +
       '.g-cap-mini{position:absolute;inset:auto 0 0;height:64px;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:0 10px 0 14px}' +
       '.g-cap button{font:inherit;color:inherit}.g-cap :focus-visible{outline:3px solid var(--g-sage);outline-offset:2px}' +
       '.g-cap-tx{display:grid;align-content:center;min-width:0;height:100%;padding:0;border:0;background:none;text-align:start;cursor:pointer}' +
@@ -28,7 +31,7 @@
       '.g-cap-acts .g-cap-go,.g-cap-acts>:last-child:nth-child(even){grid-column:1/-1}.g-cap-acts .g-cap-go{max-width:none}' +
       /* место под капсулу в конце страницы и над сообщениями: ничего не закрывает и ничего не двигает */
       'html[data-deal-capsule] #main{padding-bottom:92px}html[data-deal-capsule] :is(.toast,.push-offer-v72){bottom:calc(var(--dock-h) + 112px + env(safe-area-inset-bottom))}' +
-      '@media(min-width:1024px){.g-cap{left:auto;right:24px;bottom:24px;width:400px;margin:0}html[data-deal-capsule] :is(.toast,.push-offer-v72){bottom:104px}}' +
+      '@media(min-width:1024px){.g-cap{left:auto;right:24px;bottom:24px;width:400px;margin:0}.g-cap.is-small:not(.is-away){translate:336px 0}html[data-deal-capsule] :is(.toast,.push-offer-v72){bottom:104px}}' +
       '@media(max-width:350px){.g-cap-mini{grid-template-columns:28px minmax(0,1fr) auto;gap:8px;padding-left:10px}.g-cap-mark{width:28px;height:28px}.g-cap .g-cap-go{padding:0 10px}}' +
       'html[data-motion-v64=off] .g-cap{transition:none}@media(prefers-reduced-motion:reduce){.g-cap{transition:none}}', 'screens');
 
@@ -76,7 +79,7 @@
   say.className = 'sr-only';
   say.setAttribute('role', 'status');
   document.querySelector('nav.bottom').before(box, say);
-  let now = null, open = 0, moving = null, more = 0;
+  let now = null, open = 0, moving = null, more = 0, small = false;
   const node = sel => box.querySelector(sel);
   /* Знак ГИММИ: четыре уголка — четыре первых этапа. */
   const mark = step => H.raw(`<svg class="g-cap-mark" viewBox="0 0 24 24" aria-hidden="true">${['M3 9V4.5A1.5 1.5 0 014.5 3H9', 'M15 3h4.5A1.5 1.5 0 0121 4.5V9', 'M21 15v4.5a1.5 1.5 0 01-1.5 1.5H15', 'M9 21H4.5A1.5 1.5 0 013 19.5V15']
@@ -97,7 +100,7 @@
     open = t;
     const full = node('.g-cap-full'), mini = node('.g-cap-mini'), h = box.offsetHeight, top = Math.max(0, (h - MINI) * (1 - Math.min(1, t)));
     if (!full || !h) return;
-    box.style.clipPath = `inset(${top}px 0 0 0 round 20px)`;
+    box.style.clipPath = small && t < 0.01 ? `inset(${h - MINI}px calc(100% - ${MINI}px) 0 0 round ${MINI / 2}px)` : `inset(${top}px 0 0 0 round 20px)`;
     box.style.transform = t > 1 ? `translateY(${(1 - t) * 60}px)` : '';
     full.style.transform = top ? `translateY(${top}px)` : '';
     full.style.opacity = Math.max(0, Math.min(1, t * 2.4 - 0.4));
@@ -105,6 +108,18 @@
     mini.style.opacity = Math.max(0, 1 - t * 5);
     mini.style.visibility = t > 0.2 ? 'hidden' : '';
     node('.g-cap-tx').setAttribute('aria-expanded', String(t > 0.5));
+  }
+  /* п. 630: строка ↔ кружок. is-turning — только на время превращения: в остальное время обрезку ведёт палец. */
+  let turning = 0;
+  function shrink(on) {
+    on = !!on && open < 0.5 && !box.querySelector(':focus-visible');
+    if (on === small) return;
+    small = on;
+    clearTimeout(turning);
+    box.classList.add('is-turning');
+    box.classList.toggle('is-small', small);
+    put(open);
+    turning = setTimeout(() => box.classList.remove('is-turning'), M.time('slow'));
   }
   function to(t, v = 0, focus) {
     moving?.stop();
@@ -153,7 +168,7 @@
 
   /* ---------- Действия ---------- */
   const chat = x => openChat(x.d.offer_id);
-  gimmiCore.actions.on('capsule-open', () => to(1, 0, true));
+  gimmiCore.actions.on('capsule-open', () => (small ? shrink(false) : to(1, 0, true)));
   gimmiCore.actions.on('capsule-fold', () => to(0, 0, true));
   gimmiCore.actions.on('capsule-list', () => {
     to(0);
@@ -190,7 +205,7 @@
   let from = 0;
   M.drag(box, {
     axis: 'y', mouse: true,
-    start() { moving?.stop(); moving = null; from = open; },
+    start() { shrink(false); moving?.stop(); moving = null; from = open; },
     move(dx, dy) {
       const h = Math.max(1, box.offsetHeight - MINI), t = from - dy / h;
       if (t < 0) { put(0); box.style.transform = `translateY(${-t * h}px)`; box.style.opacity = Math.max(0.3, 1 + (t * h) / 160); } // ниже строки — уходит в «Мои дела»
@@ -211,15 +226,15 @@
   });
   document.addEventListener('pointerdown', e => { if (open > 0.5 && !box.contains(e.target)) to(0); }, { passive: true });
   box.addEventListener('keydown', e => { if (e.key === 'Escape' && open > 0.5) { e.stopPropagation(); to(0, 0, true); } });
-  /* Вниз — читают, капсула уходит; вверх или у конца прокрутки — возвращается. Клавиатура — тоже уходит. */
-  let y = scrollY, low = false;
-  const hide = () => box.classList.toggle('is-away', (low && open < 0.5) || (!!window.visualViewport && innerHeight - visualViewport.height > 150));
+  box.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) shrink(false); }); // с клавиатуры в кружке ничего не спрятано
+  /* Вниз — читают, капсула сворачивается в кружок; вверх — снова строка. Клавиатура — прячется целиком. */
+  let y = scrollY;
+  const hide = () => box.classList.toggle('is-away', !!window.visualViewport && innerHeight - visualViewport.height > 150);
   addEventListener('scroll', () => {
     const d = scrollY - y;
     if (Math.abs(d) < 8) return;
     y = scrollY;
-    low = d > 0 && y > 80 && !box.contains(document.activeElement);
-    hide();
+    shrink(d > 0 && y > 80);
   }, { passive: true });
   window.visualViewport?.addEventListener('resize', hide);
 
@@ -228,7 +243,7 @@
   const newest = () => { const n = notifications.find(x => x.offer_id && deals.some(d => d.offer_id === x.offer_id && d.status === 'selected')); return n ? n.id + n.created_at : ''; };
   let told = newest();
   gimmiCore.hooks.on('states:loaded', sync, watch);
-  gimmiCore.hooks.on('navigate:after', () => { low = false; y = scrollY; hide(); sync(); }, watch);
+  gimmiCore.hooks.on('navigate:after', () => { shrink(false); y = scrollY; hide(); sync(); }, watch);
   /* Вторая сторона сделала шаг — приходит уведомление по сделке: перечитываем состояние (один раз на уведомление). */
   gimmiCore.hooks.on('notices:loaded', () => {
     const last = newest();

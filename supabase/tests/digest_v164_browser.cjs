@@ -42,7 +42,7 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     check('галочка включает сводку снова', await until(a, () => /Сводка раз в неделю включена/.test(document.body.innerText)) && S.admin(`select weekly from gimmi_push.prefs where user_id = ${q(seller.id)}`).trim() === 't');
     await shot(a, 'digest-settings');
 
-    await a.click('[data-action="weekly-open"]');
+    await a.locator('#notificationsList .notif', { has: a.locator('[data-action="weekly-open"]') }).first().locator('.notice-row-v164').click(); // п. 494: открывает вся строка
     check('«Открыть подборку» ведёт в кабинет продавца к этому желанию', await until(a, t => document.querySelector('#matches.active') && document.querySelector('#matches').innerText.includes(t), 'Кресло ' + n), await a.evaluate(() => document.querySelector('.page.active')?.id));
     check('уведомление прочитано', await until(a, () => true) && await (async () => { for (let i = 0; i < 50; i++) { if (S.admin(`select read_at is not null from public.notifications where recipient_id = ${q(seller.id)} and title = 'Неделя в твоих разделах'`).trim() === 't') return true; await new Promise(r => setTimeout(r, 200)); } return false; })());
 
