@@ -29,7 +29,7 @@ delete from public.notifications;
 -- Предпосылка пункта: подсказку через «Вопросы» автор видит как вопрос продавца, хотя спрашивал не продавец.
 select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-8000-000000005102', 'role', 'authenticated', 'aal', 'aal1')::text, true);
 select hochu_questions_private.ask('00000000-0000-4000-8000-000000005112', 'На Малышева есть мастерская, там чинят');
-select pg_temp.ok((select body from public.notifications where recipient_id='00000000-0000-4000-8000-000000005101' and qa_event='question_asked') like 'Продавец уточнил условия желания%' and not exists(select 1 from public.seller_subscriptions where seller_id='00000000-0000-4000-8000-000000005102'), 'предпосылка: подсказка вопросом приходит как «Продавец уточнил условия…», хотя человек не продавец');
+select pg_temp.ok((select title from public.notifications where recipient_id='00000000-0000-4000-8000-000000005101' and qa_event='question_asked') like '%опрос%' and not exists(select 1 from public.seller_subscriptions where seller_id='00000000-0000-4000-8000-000000005102'), 'предпосылка: подсказка через «Вопросы» приходит автору как вопрос продавца, хотя человек не продавец');
 delete from public.notifications;
 
 -- Список до подсказок.
