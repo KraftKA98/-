@@ -61,19 +61,6 @@ async function openArchivedDeal(id) {
     if (user?.id === actor) toast(workspaceError(e));
   }
 }
-async function loadGrowthDealExtras(id, host) {
-  const actor = user?.id;
-  if (!actor || !host) return;
-  const target = host.querySelector('[data-growth-deal-extras]');
-  if (!target) return;
-  try {
-    const data = await growthRpc('deal_context', { deal_id: id });
-    if (user?.id !== actor || !target.isConnected) return;
-    target.innerHTML = `<p class="price">${window.gimmiDealRules?.agreed(data.receipt.price, data.was) || money(data.receipt.price)}</p><p class="small muted">Согласованная сумма сделки. Оплата проводится напрямую между участниками.</p>`;
-  } catch {
-    if (target.isConnected) target.textContent = 'Сумма доступна в архиве сделки';
-  }
-}
 function openDealProtection(id) {
   return growthView(
     'Спор по сделке',

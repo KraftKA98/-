@@ -123,7 +123,7 @@ async function open(browser, who, size, theme) {
     await page.evaluate(() => closeModal());
 
     /* «Чеки и документы» в окне сделки */
-    await page.evaluate(id => openDealFlow(id), deal); await S.settle(page, 3000);
+    await page.evaluate(async id => { await openDealFlow(id); document.querySelector('#dealFlowPanel [data-deal-row="docs"]').open = true; /* новый аудит, п. 460: чеки — в строке «Чеки и гарантия» */ }, deal); await S.settle(page, 3000);
     const docInput = '#dealFlowPanel [data-deal-docs-v151] [data-dm-file]';
     check('документы: в окне сделки есть загрузка', await page.locator(docInput).count() === 1);
     await page.locator(docInput).setInputFiles({ name: 'Чек из магазина.jpg', mimeType: 'image/jpeg', buffer: jpg });
@@ -171,7 +171,7 @@ async function open(browser, who, size, theme) {
     }
     await page.evaluate(() => closeModal());
     server.answer = 'reject';
-    await page.evaluate(id => openDealFlow(id), deal); await S.settle(page, 3000);
+    await page.evaluate(async id => { await openDealFlow(id); document.querySelector('#dealFlowPanel [data-deal-row="docs"]').open = true; /* новый аудит, п. 460: чеки — в строке «Чеки и гарантия» */ }, deal); await S.settle(page, 3000);
     const docsBefore = docs();
     await page.locator(docInput).setInputFiles({ name: 'Чек второй.jpg', mimeType: 'image/jpeg', buffer: jpg });
     check('документы: отказ сервера показан, документ не записан', await until(async () => /Файл повреждён или не является фотографией/.test(await page.evaluate(() => document.querySelector('#toast')?.textContent || ''))) && docs() === docsBefore,

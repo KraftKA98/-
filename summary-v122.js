@@ -19,11 +19,6 @@
 
   const NBSP = ' ';
   const safe = gimmiCore.esc;
-  const tpl = html => {
-    const t = document.createElement('template');
-    t.innerHTML = html;
-    return t;
-  };
   const me = () => (typeof user !== 'undefined' && user ? user.id : null);
   const list = name => {
     try {
@@ -644,6 +639,12 @@
       const state = await dealGet(id);
       if (me() !== actor || !host.isConnected) return;
       host.innerHTML = dealTermsMarkup(state);
+      /* Новый аудит, п. 460: условия — в строке «Условия». Изменение условий ждёт ответа — строка раскрыта и подписана. */
+      const row = state.pending && host.closest('details.g-deal-row');
+      if (row) {
+        row.open = true;
+        row.querySelector('small').textContent = 'изменение ждёт ответа';
+      }
     } catch (error) {
       if (me() !== actor || !host.isConnected) return;
       if (missing(error)) {
@@ -662,12 +663,7 @@
       const html = base.apply(this, arguments);
       try {
         if (unavailable || !s?.deal_id) return html;
-        const block = termsBlock(s.deal_id);
-        const t = tpl(html),
-          anchor = t.content.querySelector('[data-handover-v55]');
-        if (anchor) anchor.insertAdjacentHTML('afterend', block);
-        else t.content.prepend(tpl(block).content);
-        return t.innerHTML;
+        return html.replace('<!--deal-terms-->', termsBlock(s.deal_id)); // новый аудит, п. 460: строка «Условия»
       } catch {
         return html;
       }

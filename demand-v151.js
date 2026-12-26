@@ -113,22 +113,6 @@
   const profilePage = document.getElementById('profile');
   if (profilePage) new MutationObserver(() => { if (!timer) timer = setTimeout(paint, 150); }).observe(profilePage, { childList: true, subtree: true });
 
-  /* ---------- Окно сделки: чеки и документы для обоих участников ---------- */
-  if (typeof openDealFlow === 'function' && !openDealFlow.demandV151) {
-    const base = openDealFlow;
-    openDealFlow = async function (id) {
-      const r = await base.apply(this, arguments);
-      const host = document.getElementById('dealFlowPanel');
-      if (host && host.isConnected && !host.querySelector('[data-deal-docs-v151]')) {
-        const box = document.createElement('section'); box.className = 'dm-dealdocs-v151'; box.dataset.dealDocsV151 = id;
-        box.innerHTML = '<h3>Чеки и документы</h3><p class="small muted">Загрузка…</p>';
-        host.append(box);
-        try { const m = await load(); if (box.isConnected) m.dealDocs(box, id); }
-        catch { if (box.isConnected) box.innerHTML = '<h3>Чеки и документы</h3><p class="small muted">Раздел документов не загрузился. Закрой окно и открой сделку снова.</p>'; }
-      }
-      return r;
-    };
-    openDealFlow.demandV151 = true;
-  }
+  /* Чеки и документы в окне сделки — строка «Чеки и гарантия» (deal-screen-v164.js): читаются, когда её раскрыли. */
   window.demandV151 = { load };
 })();
