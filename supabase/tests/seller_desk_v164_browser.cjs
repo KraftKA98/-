@@ -329,6 +329,7 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
         }
         await page.evaluate(() => { closeModal(); return refreshAll(); });
         await page.evaluate(id => { navigate('inbox'); gimmiCore.hooks.run('offer:sent', { requestId: id, offerId: '', price: 2800 }); }, w);
+        await page.waitForSelector('.offer-sent-mini-v157 b', { timeout: 8000 }); // п. 501: карточка — файлом по требованию
         const price = await page.evaluate(() => { const b = document.querySelector('.offer-sent-mini-v157 b'), r = document.createRange(); r.selectNodeContents(b); return { lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size, text: b.textContent, fits: b.getBoundingClientRect().right <= innerWidth }; });
         check(`506, ${width}: цена «2 800 ₽» в одну строку`, price.lines === 1 && price.fits && /2.800.₽/.test(price.text), price); await shot(page, '506-sent-' + width);
         const count = await page.evaluate(id => { const r = requests.find(x => x.id === id) || matchingRequests.find(x => x.id === id); const box = document.createElement('div'); box.innerHTML = r ? cardMarkup?.(r) || '' : ''; return { r: !!r, text: box.textContent }; }, w).catch(e => String(e));
@@ -347,7 +348,7 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
       check('612: перед включением продавец предупреждён, что витрину увидят все', /увидит любой, даже без входа/.test(await modalText(page)));
       await page.fill('#modal [name=slug]', slug); await page.fill('#modal [name=about]', 'Велосипеды и ремонт'); await page.check('#modal [name=enabled]'); await page.click('#modal form [type=submit]');
       const link = await until(page, () => !!document.querySelector('.store-link-v164 input')) && await page.inputValue('.store-link-v164 input');
-      check('612: после сохранения — полный адрес и «Скопировать ссылку»', link === ORIGIN + '?store=' + slug && await page.locator('[data-action=store-copy]').isVisible(), link); await shot(page, '612-settings');
+      check('612: после сохранения — полный адрес и «Скопировать ссылку»', link === ORIGIN + 'open/store/?store=' + slug && await page.locator('[data-action=store-copy]').isVisible(), link); await shot(page, '612-settings');
       for (const w of [390, 1280]) {
         const guest = await S.openBrowser(browser, { origin: ORIGIN, desktop: w > 700, context: w > 700 ? { viewport: { width: w, height: 800 } } : phone }), g = await guest.open('?store=' + slug);
         check(`612, ${w}: гость сразу видит магазин и товары, окна входа нет`, await until(g, () => /Велосипед горный Stels/.test(document.getElementById('modal').textContent)) && !await g.locator('#modal [name=password]').count(), await modalText(g)); await shot(g, '612-guest-' + w);

@@ -49,6 +49,8 @@
   /* 164.3.89 (аудит, п. 159): кто продаёт — компания, ИП или частное лицо — видно уже в списке, до открытия карточки. */
   const statusOf = o => (typeof sellerStatus164 === 'object' ? sellerStatus164.text(o.seller_id) : '');
   const trustLine = o => [trustOf(o), statusOf(o), trustChip(o)].filter(Boolean).join(' · ');
+  /* Новый аудит, п. 518: проверенные отзывы с другой площадки — своей строкой: в строке доверия её обрезало бы многоточием. */
+  const reputeLine = (o, note = '') => { const x = window.gimmiRepute?.line(o.seller_id); return x ? h`<span class="g-room-repute">${x + note}</span>` : ''; };
   const initial = s =>
     (
       String(s)
@@ -185,7 +187,7 @@
           <span class="g-room-pic" aria-hidden="true">${pic}</span>
           <b class="g-room-item">${itemOf(o, r).title}</b>
           <span class="g-room-price"><b>${C.money(o.price)}</b><span class="g-room-ship">${shipOf(o, r)}</span></span>
-          <span class="g-room-who"><span class="g-room-terms">${termsLine(o, r)}</span><span class="g-room-seller">${sellerLine(o, i)}</span>
+          <span class="g-room-who"><span class="g-room-terms">${termsLine(o, r)}</span><span class="g-room-seller">${sellerLine(o, i)}</span>${reputeLine(o)}
           ${last ? h`<span class="g-room-last">${last}</span>` : ''}${tags.length ? h`<span class="g-room-tags">${tags.map(t => h`<span class="g-room-tag">${t}</span>`)}</span>` : ''}</span></button>`.toString()
       ];
     });
@@ -635,9 +637,9 @@
       long = item.prose.length > 150 || item.prose.split('\n').length > 3;
     return h`${mediaMarkup(o, r)}<div class="g-room-in">${h.raw(window.gimiOfferUpdatesV124?.host(o.id) || '')}
       <div class="g-room-lead"><h3 class="g-room-name">${item.title}</h3><p class="g-room-cost">${C.money(costOf(o))}</p><p class="g-room-note">${costNote(o, r).join(' · ')}</p>${diffMarkup(o, r)}</div>
-      ${off ? h`<p class="g-room-off">${off}</p>` : ''}${factsMarkup(o, r)}
-      <button type="button" class="g-room-by" data-action="room-seller" data-seller="${o.seller_id}" aria-label="${nameOf(o, i)}: профиль и отзывы"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-pt"><b>${nameOf(o, i)}${verified(o) ? CHECK : ''}</b><span>${trustLine(o)}</span></span>${h.raw(uiIcon('right'))}</button>
-      ${item.prose && item.prose !== item.title ? h`<p class="g-room-prose${long && !room.whole.has(o.id) ? ' is-short' : ''}">${item.prose}</p>${long && !room.whole.has(o.id) ? h`<button type="button" class="mini-link g-room-whole" data-action="room-whole" data-offer="${o.id}">Показать целиком</button>` : ''}` : ''}</div>`.toString();
+      <div class="offer-status-v55">${h.raw(window.gimmiOffers?.changed(o, true) || '')}</div>${off ? h`<p class="g-room-off">${off}</p>` : ''}${factsMarkup(o, r)}
+      <button type="button" class="g-room-by" data-action="room-seller" data-seller="${o.seller_id}" aria-label="${nameOf(o, i)}: профиль и отзывы"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-pt"><b>${nameOf(o, i)}${verified(o) ? CHECK : ''}</b><span>${trustLine(o)}</span></span>${h.raw(uiIcon('right'))}</button>${reputeLine(o, '. В рейтинг ГИММИ не входит.')}
+      ${item.prose && item.prose !== item.title ? h`<p class="g-room-prose${long && !room.whole.has(o.id) ? ' is-short' : ''}">${item.prose}</p>${long && !room.whole.has(o.id) ? h`<button type="button" class="mini-link g-room-whole" data-action="room-whole" data-offer="${o.id}">Показать целиком</button>` : ''}` : ''}${h.raw(window.gimmiOffers?.hold(o) || '')}</div>`.toString();
   }
   /* Тяжёлая часть — одна на лист: переписка с полем ответа и прежняя карточка. */
   function heavyNode() {
@@ -877,7 +879,7 @@
     room.pull = null;
     if (!pull.on) return;
     sheet.style.transition = '';
-    if (e.type === 'touchend' && (pull.dy > sheet.clientHeight * 0.3 || (pull.dy > 40 && pull.speed > 0.5))) {
+    if (e.type === 'touchend' && gimmiCore.flung(pull.dy, pull.speed, sheet.clientHeight)) {
       if (still()) return void close();
       sheet.style.transform = 'translateY(100%)';
       setTimeout(() => room?.open && close(), 180);

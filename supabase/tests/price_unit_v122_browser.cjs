@@ -48,7 +48,7 @@ async function offerForm(browser) {
   let { page: p, st } = await as(sellers[0]);
   await openForm(p, wGoods);
   check('в форме есть выбор «Цена указана» с четырьмя единицами', (await all(p, M + ' [name=offer_unit] option')).sort().join('|') === 'за всю работу|за комплект|за час|за штуку', await all(p, M + ' [name=offer_unit] option'));
-  check('для товара с бюджетом «за штуку» по умолчанию выбрано «за штуку», подпись поля — «Цена за штуку, ₽»', await p.inputValue(M + ' [name=offer_unit]') === 'piece' && /Цена за штуку, ₽/.test(await txt(p, M + ' form')), await p.inputValue(M + ' [name=offer_unit]'));
+  check('для товара с бюджетом «за штуку» по умолчанию выбрано «за штуку», поле суммы так и названо', await p.inputValue(M + ' [name=offer_unit]') === 'piece' && await p.getAttribute(M + ' [name=price]', 'aria-label') === 'Цена за штуку, ₽', await p.inputValue(M + ' [name=offer_unit]'));
   check('выбор единицы подписан и доступен с клавиатуры', await p.evaluate(() => { const s = document.querySelector('.overlay.show [name=offer_unit]'); s.focus(); return document.activeElement === s && !!s.closest('label')?.querySelector('.fieldlabel') && s.getAttribute('aria-describedby') === 'unitTotalV122' && document.getElementById('unitTotalV122').getAttribute('role') === 'status'; }));
   await fill(p, 'price', '1500,50');
   check('цена за штуку × количество из желания считается сразу: 1 500,50 × 3 = 4 501,50 ₽', /Итого за 3 шт\.: 4 501,50 ₽ без доставки/.test(await total(p)) && /указан за 3 шт\./.test(await total(p)), await total(p));
@@ -68,12 +68,12 @@ async function offerForm(browser) {
   await fill(p, 'price', '10,555'); await send(p, 1200);
   check('три знака копеек не отправляются', offerOf(wGoods, sellers[1]) === null);
   await p.selectOption(M + ' [name=offer_unit]', 'kit'); await S.settle(p, 1500, 100);
-  check('для комплекта появляются количество комплектов и состав, подпись — «Цена за комплект, ₽»', await p.isVisible(M + ' [name=offer_unit_count]') && await p.isVisible(M + ' [name=offer_unit_kit]') && !(await p.isVisible(M + ' [name=offer_unit_hours]')) && /Цена за комплект, ₽/.test(await txt(p, M + ' form')));
+  check('для комплекта появляются количество комплектов и состав, поле суммы — «Цена за комплект, ₽»', await p.isVisible(M + ' [name=offer_unit_count]') && await p.isVisible(M + ' [name=offer_unit_kit]') && !(await p.isVisible(M + ' [name=offer_unit_hours]')) && await p.getAttribute(M + ' [name=price]', 'aria-label') === 'Цена за комплект, ₽');
   await fill(p, 'price', '2000'); await fill(p, 'offer_unit_count', '2'); await send(p, 1200);
   check('комплект без состава не отправляется, причина показана', offerOf(wGoods, sellers[1]) === null && /состав комплекта/i.test(await txt(p, M + ' form') + await txt(p, '#toast')), await txt(p, '#toast'));
   await fill(p, 'offer_unit_kit', 'телефон, чехол, защитное стекло');
   check('комплекты: 2 000 × 2 комплекта = 4 000 ₽', /2 000 ₽ × 2 комплекта = 4 000 ₽ без доставки/.test(await total(p)), await total(p));
-  await p.evaluate(() => { document.querySelector('.overlay.show .unit-extras-v122').open = true; });
+  await p.evaluate(() => { document.querySelectorAll('.overlay.show :is(.terms-fold-v87,.unit-extras-v122)').forEach(x => { x.open = true; }); });
   await fill(p, 'offer_extras', 'подъём на этаж'); await fill(p, 'price_extras', '300');
   await shot(p, '1-kit'); check('форма комплекта без горизонтальной прокрутки', await noScroll(p));
   await send(p);
@@ -83,10 +83,10 @@ async function offerForm(browser) {
   // за час без часов
   ({ page: p, st } = await as(sellers[2]));
   await openForm(p, wWork);
-  check('для услуги по умолчанию «за всю работу»', await p.inputValue(M + ' [name=offer_unit]') === 'job' && /Цена за всю работу, ₽/.test(await txt(p, M + ' form')));
+  check('для услуги по умолчанию «за всю работу»', await p.inputValue(M + ' [name=offer_unit]') === 'job' && await p.getAttribute(M + ' [name=price]', 'aria-label') === 'Цена за всю работу, ₽');
   await p.selectOption(M + ' [name=offer_unit]', 'hour'); await S.settle(p, 1500, 100);
   await fill(p, 'price', '1200'); await fill(p, 'description', 'Настрою сеть и роутер');
-  check('за час без часов: «Итоговая сумма не определена», подпись — «Ставка за час, ₽»', /Итоговая сумма не определена: часы не согласованы/.test(await total(p)) && /Ставка за час, ₽/.test(await txt(p, M + ' form')), await total(p));
+  check('за час без часов: «Итоговая сумма не определена», подпись — «Ставка за час, ₽»', /Итоговая сумма не определена: часы не согласованы/.test(await total(p)) && await p.getAttribute(M + ' [name=price]', 'aria-label') === 'Ставка за час, ₽', await total(p));
   await send(p);
   o = offerOf(wWork, sellers[2]);
   check('отправлено: сумма равна ставке, строки «Согласовано часов» нет', !!o && o.price === '1200.00' && /Единица цены: за час\nЦена за единицу, ₽: 1200/.test(o.description) && !/Согласовано часов/.test(o.description), o);

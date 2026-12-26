@@ -1,9 +1,8 @@
-/* Гимми 91 — два главных пути: покупатель публикует желание, продавец отвечает.
-   Слой переставляет и дополняет уже отрисованные формы; данные и обработчики остаются прежними. */
+/* Гимми 91 — покупатель публикует желание: бюджет в одно касание. Слой дополняет уже отрисованную форму;
+   данные и обработчики остаются прежними. Форма продавца — index.src.html и price-unit-v122.js (новый аудит, п. 500). */
 (() => {
   if (!document.body) return;
   const modalNode = () => document.getElementById('modal');
-  const { money } = gimmiCore; // раньше запятая в дробной сумме становилась пробелом: «1 234 5 ₽»
   const setValue = (field, value) => { field.value = value; field.dispatchEvent(new Event('input', { bubbles: true })); field.dispatchEvent(new Event('change', { bubbles: true })); };
   const chipRow = (label, items) => { const row = document.createElement('div'); row.className = 'quick-v91'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', label); row.innerHTML = items.map(([value, text]) => `<button type="button" data-quick-v91="${value}">${text}</button>`).join(''); return row; };
 
@@ -24,34 +23,8 @@
     }
   }
 
-  /* ---------- Продавец: цена и описание сверху, подсказка от бюджета покупателя ---------- */
-  function offerForm() {
-    const form = modalNode()?.querySelector('form[data-on-submit^="sendOffer"]:not([data-flow-v91])');
-    if (!form) return;
-    form.dataset.flowV91 = '1';
-    const price = form.querySelector('input[name="price"]'), priceBox = price?.closest('.fieldset');
-    const text = form.querySelector('textarea[name="description"]')?.closest('.fieldset'), photos = form.querySelector('input[name="photos"]')?.closest('.fieldset');
-    const until = form.querySelector('input[name="valid_until"]')?.closest('label'), fold = form.querySelector('.terms-fold-v87');
-    if (!price || !priceBox) return;
-    /* Обязательное — сразу: цена, что предлагаешь, фото. Остальное ниже. */
-    let anchor = priceBox;
-    for (const node of [text, photos]) if (node) { anchor.after(node); anchor = node; }
-    if (until && fold) fold.append(until);
-    const id = (form.getAttribute('data-on-submit') || '').match(/'([0-9a-f-]{36})'/)?.[1];
-    const wish = id && typeof requests !== 'undefined' ? requests.find(r => r.id === id) : null, limit = Number(wish?.budget) || 0;
-    if (limit > 0 && !form.querySelector('[data-auction-form] input')) {
-      const round = n => n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n);
-      const row = chipRow('Быстрый выбор цены', [[limit, 'В бюджет — ' + money(limit)], [round(limit * .95), 'На 5% ниже'], [round(limit * .9), 'На 10% ниже']]);
-      priceBox.after(row);
-      row.addEventListener('click', event => { const b = event.target.closest('[data-quick-v91]'); if (b) setValue(price, b.dataset.quickV91); });
-      const hint = document.createElement('p');
-      hint.className = 'small muted budget-hint-v91'; hint.textContent = 'Бюджет покупателя — до ' + money(limit) + '.';
-      priceBox.before(hint);
-    }
-  }
-
   let queued = false;
-  function run() { queued = false; try { wishForm(); offerForm(); } catch (error) { console.warn('flow-v91', error); } }
+  function run() { queued = false; try { wishForm(); } catch (error) { console.warn('flow-v91', error); } }
   const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
   gimmiCore.dom.on(schedule); // аудит, п. 090
   schedule();

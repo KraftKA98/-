@@ -54,32 +54,7 @@ function sellerButtonsV149(r){
  return `<div class="respond149"><button type="button" class="g-btn g-btn--secondary" data-on-click="quickV149('${r.id}')">Предложить</button>
  <button type="button" class="g-icon-btn" aria-label="Напомнить позже" title="Напомнить позже" data-on-click="laterV149('${r.id}')"><svg viewBox="0 0 24 24" width="22" height="22" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></button></div>`;
 }
-function quickV149(id){
- openOffer(id);
- const form=$('modal').querySelector('form[data-on-submit*="sendOffer"]');
- if(!form||form.dataset.unitRequestV122!==id)return;
- const fold=form.querySelector('.terms-fold-v87');if(fold)fold.open=true;
- // Only change visibility. Keep unit pricing, auction limits, delivery rules and the original submit handler.
- const terms=form.querySelector('.offer-terms-form');
- const fields=[form.querySelector('[data-avail-form-block-v119]'),form.elements.price,form.elements.offer_unit,form.elements.offer_handover_days,form.elements.offer_availability];
- const top=Array.from(form.children).filter(el=>el!==fold&&!fields.some(i=>i&&el.contains(i))&&!el.matches('[data-unit-form-v122],[data-auction-form],.offer-terms-form'));
- const other=terms?Array.from(terms.children).filter(el=>!fields.some(i=>i&&el.contains(i))):[];
- const detail=[...top,...other];
- detail.forEach(el=>el.classList.add('extra149'));
- const next=document.createElement('button');
- next.type='button';next.className='btn block';next.textContent='Проверить условия и продолжить →';
- form.append(next);form.classList.add('quick149');
- function expand(){
-   form.classList.remove('quick149');next.remove();
-   detail.forEach(el=>el.classList.remove('extra149'));
-   form.removeEventListener('submit',guard,true);
-   form.removeEventListener('invalid',expand,true);
- }
- function guard(e){e.preventDefault();e.stopImmediatePropagation();expand()}
- form.addEventListener('submit',guard,true);
- form.addEventListener('invalid',expand,true);
- next.onclick=expand;
-}
+function quickV149(id){openOffer(id)} // новый аудит, п. 500: сама форма теперь короткая
 async function watchV149(action='list',data={}){
  if(!requireAuth())return;
  const f=filterStateV54('catalog');

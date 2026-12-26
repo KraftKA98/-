@@ -93,7 +93,7 @@
   addEventListener('resize', () => requestAnimationFrame(placeIndicator));
 
   /* ---------- Появление карточек при прокрутке ---------- */
-  const revealSelector = '.social-feed>.card,#catalogRequests>.card,#crowdList>.card,.home-path-v32,.cat,.seller-entry-v35,#activityContent>.card,#directChatListV237>.card,#chatList>.card';
+  const revealSelector = '.social-feed>.card,#catalogRequests>.card,.home-path-v32,.cat,.seller-entry-v35,#activityContent>.card,#directChatListV237>.card,#chatList>.card';
   let firstPaint = true;
   setTimeout(() => { firstPaint = false; }, 2500);
   const revealObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
@@ -238,32 +238,9 @@
     ticker.hidden = false;
   }
 
-  /* ---------- Жест: смахнуть окно вниз, чтобы закрыть ---------- */
-  function initSwipe() {
-    const sheet = document.getElementById('modal');
-    if (!sheet) return;
-    let startY = 0, deltaY = 0, active = false;
-    sheet.addEventListener('touchstart', event => {
-      active = sheet.scrollTop <= 0 && !sheet.classList.contains('chat-modal') && event.touches.length === 1 && event.touches[0].clientY - sheet.getBoundingClientRect().top < 72 && !event.target.closest('input,textarea,select');
-      startY = event.touches[0].clientY; deltaY = 0;
-    }, { passive: true });
-    sheet.addEventListener('touchmove', event => {
-      if (!active) return;
-      deltaY = Math.max(0, event.touches[0].clientY - startY);
-      sheet.style.transition = 'none';
-      sheet.style.transform = `translateY(${deltaY}px)`;
-    }, { passive: true });
-    const finish = () => {
-      if (!active) return;
-      active = false;
-      sheet.style.transition = 'transform .3s cubic-bezier(.22,.8,.24,1)';
-      sheet.style.transform = '';
-      setTimeout(() => { sheet.style.transition = ''; }, 320);
-      if (deltaY > 110) closeModal();
-    };
-    sheet.addEventListener('touchend', finish);
-    sheet.addEventListener('touchcancel', finish);
-  }
+  /* ---------- Жест закрытия окна и его обратный путь — sheet-v164.js, вместе с первым открытым окном ---------- */
+  const initSwipe = () => gimmiCore.hooks.once('modal:opened', () => gimmiCore.lazy('motion-v164.js', () => window.gimmiMotion)
+    .then(() => gimmiCore.lazy('sheet-v164.js', () => window.gimmiSheet)).catch(error => gimmiCore.report('sheet', 'premium-v64', error)));
 
   /* ---------- Запуск ---------- */
   let syncTimer = 0;

@@ -11,7 +11,7 @@ const TEMPLATE = { 'wish-card-v164.js': 'плитка, полная и ранн�
 check('разметка карточки — только в модуле карточки и в виде каталога', files.filter(f => /<article class="card wish-card/.test(text[f]) && !TEMPLATE[f]));
 
 const READS = {
-  'auction-discovery.js': 'какие карточки на экране', 'catalog-feed-v152.js': 'нажатие на строку', 'catalog-v149.js': 'длинный список: сколько рядов держать',
+  'auction-discovery.js': 'какие карточки на экране', 'catalog-feed-v152.js': 'нажатие на строку', 'sheet-v164.js': 'место карточки, в которую садится закрытое окно', 'catalog-v149.js': 'длинный список: сколько рядов держать',
   'catalog-v76.js': 'плавная перестановка при сортировке', 'clarity-v36.js': 'возврат к месту в ленте', 'corp-v145.js': 'есть ли карточки, ради которых читать данные',
   'insight-v151.js': 'учёт показов', 'premium-v64.js': 'наклон под курсором и строка подсказок', 'stars-v151.js': 'для каких желаний спросить группу',
   'updated-v124.js': 'видны ли «Мои дела»', 'ux-v138.js': 'возврат фокуса после окна', 'view-v69.js': 'нажатие на плитку', 'core-v72.js': 'какие тексты не трогать', 'ui-icons.js': 'какие тексты не трогать',
@@ -26,7 +26,7 @@ const PART = { 'wmark-v164': 'число предложений словами �
 for (const [mark, what] of Object.entries(PART))
   check('часть карточки «' + what + '» ставит модуль карточки', files.filter(f => f !== 'wish-card-v164.js' && text[f].includes(mark) && !/gimmiCard\.(from|emptyCover)/.test(text[f])));
 
-const SOURCES = ['status', 'art', 'unit', 'offers', 'activity', 'updates', 'hold', 'corp', 'group'];
+const SOURCES = ['status', 'art', 'unit', 'offers', 'activity', 'updates', 'hold', 'corp', 'group', 'standing'];
 const given = [...files.filter(f => f !== 'wish-card-v164.js').map(f => text[f]).join('\n').matchAll(/gimmiCard\.from\('(\w+)'/g)].map(m => m[1]);
 check('у каждого источника ровно один поставщик', SOURCES.filter(s => given.filter(g => g === s).length !== 1).concat(given.filter(g => !SOURCES.includes(g))));
 if (failed) { console.log(`card_module_v164: не пройдено ${failed}`); process.exit(1); }

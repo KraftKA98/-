@@ -50,7 +50,10 @@
     due: () => ['Согласованный срок наступил', 'Проверить'],
     terms: x => [Number(x.info?.new) !== Number(x.info?.old)
       ? `Продавец просит ${money(Number(x.info.new))} вместо ${money(Number(x.info.old))} — согласиться?` : 'Продавец просит изменить условия — согласиться?', 'Проверить'],
-    staff: x => [STAFF[x.info?.step] || 'Задача по сделке магазина', 'Открыть']
+    staff: x => [STAFF[x.info?.step] || 'Задача по сделке магазина', 'Открыть'],
+    /* пп. 479, 480: встречу перенесли; место из резерва ждёт до срока */
+    moved: x => ['Встречу перенесли на ' + day(x.at) + ' — ты идёшь?', 'Иду'],
+    seat: x => ['Место за тобой до ' + day(x.info?.until), 'Занять']
   };
   const wishOf = x => {
     const n = x.notice, offer = x.source === 'msg' ? x.id : n?.offer_id;
@@ -75,7 +78,7 @@
   function pic(x) {
     const r = wishOf(x), photo = x.photo || r?.image_paths?.[0], category = x.category || r?.category;
     const art = x.source === 'call' ? uiIcon('phone') : category ? gimmiWishArtV159(category, x.title || r?.title)
-      : uiIcon(x.source === 'notice' && !/сообщени/i.test(x.notice.title) ? 'bell' : 'chat');
+      : uiIcon(['moved', 'seat'].includes(x.kind) ? 'calendar' : x.source === 'notice' && !/сообщени/i.test(x.notice.title) ? 'bell' : 'chat');
     return `<span class="task-pic-v164" aria-hidden="true">${art}${photo ? `<img data-request-photo="${esc(photo)}" alt="" loading="lazy" hidden>` : ''}</span>`;
   }
   function row(x, i) {
@@ -139,6 +142,7 @@
       return void el.closest('article').querySelector('.task-act-v164 button')?.click();
     }
     if (x.kind === 'chat') return void openDirectChatV237(x.id);
+    if (['moved', 'seat'].includes(x.kind)) return void gimiMeetV101.open(x.id);
     if (['date', 'due'].includes(x.kind)) return void openDealScheduleV32(x.id);
     if (x.kind === 'terms') return void gimiSummaryV122.review(x.id);
     if (x.kind === 'case') return void openDealProtection(x.id);
@@ -183,6 +187,12 @@
         const ids = notifications.filter(n => !n.read_at && n.offer_id === x.offer_id && n.title === 'Срок сделки · предложена дата').map(n => n.id);
         if (!ids.length) return;
         const { error } = await db.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids).eq('recipient_id', user.id);
+        if (error) throw error;
+        await loadNotifications();
+      });
+    if (x.kind === 'moved')
+      return quick(x, 'Ты идёшь', async () => {
+        const { error } = await db.rpc('gimi_meet_v101', { p_action: 'stay', p_data: { id: x.id } });
         if (error) throw error;
         await loadNotifications();
       });

@@ -282,8 +282,7 @@
       <p class="small muted" data-alt-hint-v117>Отметь, если предлагаете другой цвет, модель, бренд, состояние или иной вариант. Покупатель увидит отличия и решит сам.</p>
       <label class="alt-diff-v117" data-alt-diff-v117 hidden><span class="fieldlabel">Чем отличается от желания · что совпадает, плюсы и минусы</span><textarea class="field" name="alt_diff_v117" minlength="5" maxlength="500" disabled placeholder="Например: модель 2023 года вместо 2024, цвет чёрный вместо белого"></textarea><span class="small muted">Конкретно и по пунктам: что именно не так, как просил покупатель.</span></label>`;
     box.addEventListener('change', () => syncOffer(form));
-    const anchor = form.elements.description.closest('.fieldset') || form.elements.description;
-    anchor.after(box);
+    form.querySelector('.terms-fold-v87').append(box);
     loadWish(id)
       .then(value => {
         const hint = box.querySelector('[data-alt-hint-v117]');

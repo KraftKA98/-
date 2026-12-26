@@ -10,6 +10,12 @@
   // null — ещё не спрашивали; undefined — база пока без отметки, спрашивать нельзя: вопрос повторялся бы каждый раз.
   const need = () => typeof user !== 'undefined' && !!user && !!profile && profile.name_asked_at === null && given(String(profile.display_name || '').trim());
 
+  /* Пустое имя — только отметка «спросили». Возвращает ошибку сервера или null. */
+  async function save(name, id = user.id) {
+    const at = new Date().toISOString(), { error } = await db.from('profiles').update({ name_asked_at: at, ...(name ? { display_name: name } : {}) }).eq('id', id);
+    if (profile?.id === id && (!error || !name)) Object.assign(profile, { name_asked_at: at }, name && { display_name: name });
+    return error;
+  }
   async function ask() {
     const id = user.id, now = profile.display_name, stamp = accountStampV29();
     const about = now.toLowerCase() === mail() ? ' Это начало твоей почты: по нему можно угадать адрес.' : '';
@@ -22,12 +28,10 @@
       if (!accountCurrentV29(stamp)) return false;
       value = String(answer ?? '').trim();
       if (answer !== null && !value) { wrong = 'Впиши имя или нажми «Оставить как есть»'; continue; }
-      const { error } = await db.from('profiles').update({ name_asked_at: new Date().toISOString(), ...(value ? { display_name: value } : {}) }).eq('id', id);
+      const error = await save(value, id);
       if (!accountCurrentV29(stamp)) return false;
       if (error && value) { wrong = gimmiCore.humanError(error).replace(/\.$/, ''); continue; }
       if (error) gimmiCore.report('name-ask', 'name-ask-v164', error);
-      profile.name_asked_at = new Date().toISOString();
-      if (value) profile.display_name = value;
       return true;
     }
   }
@@ -48,4 +52,5 @@
     const button = event.target.closest?.('[data-on-click^="confirmWishV42("]');
     if (button) gate(event, () => button.isConnected && button.click());
   }, true);
+  window.gimmiName = { unset: () => given(String(profile?.display_name || '').trim()), save }; // п. 501: карточка «Предложение отправлено»
 })();

@@ -161,7 +161,8 @@ async function clean(tag, st, page) {
     {
       const { st, page } = await open(browser, null, { dark: true, hash: '#star/' + star });
       await page.waitForSelector(`${M} .sv151-guest`, { timeout: 15000 }).catch(() => {});
-      check('гость по ссылке видит просьбу войти', /Войти|Войди/.test(await text(page, `${M} .sv151-guest`)) && await page.locator(`${M} [data-sv151-login]`).count() === 1);
+      await page.waitForSelector(`${M} [data-star-want]`, { timeout: 15000 }).catch(() => {});
+      check('гость по ссылке видит товар, «Хочу такой же» и вход (новый аудит, п. 409)', /WH-1000XM5[\s\S]*Хочу такой же[\s\S]*войти/.test(await text(page, `${M} .sv151-guest`)) && await page.locator(`${M} [data-sv151-login]`).count() === 1);
       check('гостю не показаны цены и участники', !/27 000/.test(await text(page, M)));
       await clean('гость 390 тёмная', st, page);
       await st.ctx.close();

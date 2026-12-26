@@ -147,14 +147,15 @@ button.deal-row-v164{cursor:pointer}
   function swipe(host) {
     let from = null;
     let swiped = 0;
-    host.addEventListener('pointerdown', e => { const row = e.target.closest('[data-call]'); from = row ? { row, x: e.clientX, y: e.clientY } : null; });
+    host.addEventListener('pointerdown', e => { const row = e.target.closest('[data-call]'); from = row ? { row, x: e.clientX, y: e.clientY, at: e.timeStamp } : null; });
     /* после смахивания нажатие на кнопку под пальцем не выполняется */
     host.addEventListener('click', e => { if (Date.now() - swiped < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
     host.addEventListener('pointercancel', () => { from = null; });
     host.addEventListener('pointerup', e => {
       const s = from, stamp = accountStampV29();
       from = null;
-      if (!s || Math.abs(e.clientX - s.x) < 60 || Math.abs(e.clientY - s.y) > 40) return;
+      const way = s ? Math.abs(e.clientX - s.x) : 0;
+      if (!s || !gimmiCore.flung(way, way / Math.max(1, e.timeStamp - s.at), s.row.offsetWidth) || Math.abs(e.clientY - s.y) > 40) return;
       swiped = Date.now();
       attentionCallsRpcV53('seen', { id: s.row.dataset.call }).then(() => {
         if (!accountCurrentV29(stamp)) return;

@@ -38,7 +38,7 @@ const workspace = (() => {
   function sync(page){
     const nav=document.getElementById('workNav');
     if(!nav)return;
-    const hidden=!user||!['catalog','activity','inbox','matches','owner','admin','crowd','profile'].includes(page);
+    const hidden=!user||!['catalog','activity','inbox','matches','owner','admin','profile'].includes(page);
     if(nav.hidden!==hidden)nav.hidden=hidden;
     if(hidden){if(nav.firstChild)nav.replaceChildren();delete nav.dataset.role;return}
     const role=seller()?'seller':'buyer';

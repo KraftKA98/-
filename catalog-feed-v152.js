@@ -287,7 +287,7 @@
       `<article class="card wish-card wcard-v152 g-wish g-wish--row" ${attrs}>` +
       /* 152.7: категория и город — полностью, без многоточий; статус справа (при нехватке места — целиком ниже). */
       `<div class="wish-top wtop-v152"><span class="pill-v152">${h(r.category || 'Другое')}</span>${p.mine || status ? gimmiCard.statusChip(p.s, p.mine ? 'Моё' : status) : ''}${p.mine && status ? gimmiCard.statusChip(null, status) : ''}${p.holdChip}</div>` +
-      `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" data-on-click="showRequest('${id}')">${h(r.title)}</button></h3>${p.corp}` +
+      `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" data-on-click="showRequest('${id}')">${h(r.title)}</button></h3>${p.corp}${p.keep}` +
       `<p class="wloc-v152"><span class="where-v152"><svg class="pin-v152" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>${h(r.city || 'Город не указан')}</span><span class="ago-v152"><svg class="clock-v152" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${h(ago(r.created_at))}</span></p>` +
       `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b>${p.unit}</div><div class="price-tools153">${heart(r)}${signedIn() ? `<button type="button" aria-label="Поделиться" data-on-click="shareWish('${id}')">${ic('share')}</button>` : ''}</div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div>${p.group}</div>` +
       `<div class="wphoto-v152">${gimmiCard.cover(r)}</div></div>` +
@@ -993,6 +993,9 @@
       d.on = true; // касание и так ведёт тот узел, с которого началось, — отдельно захватывать указатель не нужно
       swipeTake(d.card);
     }
+    d.v = (event.clientX - (d.last ?? d.x)) / Math.max(1, event.timeStamp - (d.at || 0)); // скорость пальца — для общего решения gimmiCore.flung (п. 435)
+    d.last = event.clientX;
+    d.at = event.timeStamp;
     const x = Math.min(0, d.from + dx);
     swipeSet(x < -SW.wide ? -SW.wide - (-SW.wide - x) * 0.3 : x, false); // дальше кнопок — с сопротивлением
   });
@@ -1002,7 +1005,8 @@
     SW.drag = null;
     SW.endAt = d.on || d.from || d.shut ? event.timeStamp : SW.endAt; // shut: это касание закрыло кнопки другой строки — и долгое тоже ничего не нажмёт
     if (!d.on) return void (d.from && swipeClose()); // касание открытой строки просто закрывает кнопки
-    const open = event.type === 'pointerup' && SW.x < -SW.wide * (d.from ? 0.65 : 0.35);
+    const v = event.timeStamp - d.at > 90 ? 0 : d.v; // палец остановился — скорости нет
+    const open = event.type === 'pointerup' && (d.from ? !gimmiCore.flung(SW.x + SW.wide, v, SW.wide) : gimmiCore.flung(-SW.x, -v, SW.wide));
     if (!open) return void swipeClose();
     SW.open = true;
     swipeSet(-SW.wide, true); // упругий доезд до кнопок

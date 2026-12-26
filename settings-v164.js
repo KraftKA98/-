@@ -62,6 +62,7 @@
     ]],
     ['Уведомления и связь', [
       { id: 'calls', label: 'Принимать звонки через сайт', from: 'calls', on: p => p?.incoming !== false, save: on => gimmiCallsEntry.rpc('preferences', { incoming: on }) },
+      { id: 'calls-known', label: 'Звонки только от тех, кому я отвечал, и по предложениям', from: 'calls', on: p => p?.known !== false, save: on => gimmiCallsEntry.rpc('preferences', { known: on }) }, // новый аудит, п. 571
       { id: 'device', label: 'Уведомления на этом устройстве', from: 'device', attrs: GO('notices'), value: v => v },
       { id: 'quiet', label: 'Тихие часы с 22:00 до 08:00', from: 'push', on: p => p?.quiet !== false, save: on => pushPrefs(on) },
       { id: 'weekly', label: 'Сводка продавцу раз в неделю', from: 'push', none: p => (p?.sections ? '' : 'для продавцов'), on: p => p.weekly !== false, save: on => pushPrefs(null, on) },
@@ -77,7 +78,8 @@
     ]],
     ['Вид', [
       { id: 'dark', label: 'Тёмный экран', on: () => document.documentElement.dataset.themeV78 === 'dark', save: async () => { const button = $('themeToggleV78'); if (!button) throw new Error('Переключатель темы недоступен'); button.click(); } },
-      { id: 'motion', label: 'Анимации', on: () => document.documentElement.dataset.motionV64 !== 'off', save: async () => { toggleMotionV64(); } }
+      { id: 'motion', label: 'Анимации', on: () => document.documentElement.dataset.motionV64 !== 'off', save: async () => { toggleMotionV64(); } },
+      { id: 'capsule', label: 'Название вещи в строке сделки над меню', hide: () => !window.gimmiCapsule, on: () => gimmiCapsule.plain(), save: async on => { gimmiCapsule.plain(on); } } // п. 433
     ]],
     ['Данные', [
       { id: 'export', label: 'Скачать мои данные', attrs: 'data-export-v144' },

@@ -5,6 +5,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
+// Палитра вместо полного цвета: обложка весит десятки килобайт, а не 570 (новый аудит, п. 613: не больше 100 КБ).
+const squeeze = png => createRequire(import.meta.url)('sharp')(png).png({ palette: true, colours: 256, dither: 0.6, effort: 10 }).toBuffer();
 const root = new URL('../', import.meta.url);
 
 const COVERS = {
@@ -18,6 +20,32 @@ const COVERS = {
     file: 'icon/og-wish.png', size: [1200, 630], dark: false,
     kicker: 'ЖЕЛАНИЕ ПОКУПАТЕЛЯ', title: 'Желание на ГИММИ',
     sub: 'Открой, посмотри и предложи свой вариант.', note: 'Покупатель ждёт предложений продавцов'
+  },
+  // Новый аудит, п. 613: пять общих страниц open/<вид>/ — без имён и названий, только что это за ссылка.
+  meet: {
+    file: 'icon/og-meet.png', size: [1200, 630], dark: false,
+    kicker: 'ИДЁМ ВМЕСТЕ', title: 'Тебя зовут на встречу',
+    sub: 'Когда, где и сколько людей уже собралось.', note: 'Отметить интерес можно бесплатно'
+  },
+  crowd: {
+    file: 'icon/og-crowd.png', size: [1200, 630], dark: false,
+    kicker: 'СОВМЕСТНАЯ ПОКУПКА', title: 'Купим вместе дешевле?',
+    sub: 'Чем больше покупателей, тем ниже цена за штуку.', note: 'Участие не обязывает покупать'
+  },
+  seller: {
+    file: 'icon/og-seller.png', size: [1200, 630], dark: false,
+    kicker: 'ПРОФИЛЬ', title: 'Профиль на ГИММИ',
+    sub: 'Отзывы, рейтинг и предложения.', note: 'Посмотри, с кем имеешь дело'
+  },
+  store: {
+    file: 'icon/og-store.png', size: [1200, 630], dark: false,
+    kicker: 'ВИТРИНА МАГАЗИНА', title: 'Витрина на ГИММИ',
+    sub: 'Товары и цены в одном месте.', note: 'Посмотреть можно без входа'
+  },
+  invite: {
+    file: 'icon/og-invite.png', size: [1200, 630], dark: true,
+    kicker: 'ТЕБЯ ЗОВЁТ ПОКУПАТЕЛЬ', title: 'У тебя есть такое?<br>Предложи цену',
+    sub: 'Покупатель написал, что ищет, и ждёт твоего ответа.', note: 'Отправить предложение бесплатно'
   },
   // Вертикальная обложка: сверху 250 и снизу 340 точек пусты — там историю закрывают кнопки приложения.
   story: {
@@ -67,7 +95,7 @@ for (const [name, cover] of Object.entries(COVERS)) {
       || [...document.querySelectorAll('h1,.sub,.note')].some(e => e.scrollWidth > e.clientWidth);
   }, [height, cover.title.split('<br>').length]);
   if (bad) throw Error(name + ': текст обложки не помещается');
-  writeFileSync(new URL(cover.file, root), await page.screenshot({ type: 'png' }));
+  writeFileSync(new URL(cover.file, root), await squeeze(await page.screenshot({ type: 'png' })));
   await page.close();
   console.log(cover.file + ' готов');
 }

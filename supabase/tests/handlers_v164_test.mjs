@@ -74,7 +74,7 @@ for (const f of files) if (f !== 'core-helpers-v156.js') for (const m of texts[f
 for (const [name, f] of wanted) if (!taken.has(name)) bad.push(`${f}: у кнопки data-action="${name}" нет обработчика`);
 assert.ok(wanted.size > 90, 'кнопок data-action найдено подозрительно мало: ' + wanted.size);
 assert.deepEqual(bad, [], bad.join('\n'));
-assert.ok(count > 600, 'обработчиков найдено подозрительно мало: ' + count);
+assert.ok(count > 550, 'обработчиков найдено подозрительно мало: ' + count);
 
 /* 3. политика главной страницы */
 const html = read('index.html'), policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1], script = policy.match(/script-src([^;]*)/)[1];

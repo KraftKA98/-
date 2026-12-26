@@ -57,7 +57,7 @@
     if (mode === 'sellers') hash = '#prodavcam';
     else if (mode === 'demand') hash = '#demand';
     else if (mode === 'inbox') q.set('go', 'chats');
-    else if (mode !== 'home') q.set('go', mode);
+    else if (mode !== 'home') q.set('go', crowdTabV164() ? 'crowd' : mode); // п. 416: совместные покупки — вкладка каталога со своим адресом
     if (mode === 'activity' && activityFocusV164) q.set('tab', activityMode); // п. 406: раздел «Моих дел», открытый из профиля
     if (mode === 'catalog')
       for (const [name, field] of FILTERS) {
@@ -81,7 +81,7 @@
   }
   function retitle() {
     const [kind, id] = cut(windowKey()), win = WINDOWS[kind];
-    const name = win ? win.title(id) : (mode === 'activity' && activityFocusV164 && $('activity').querySelector('h2').textContent) || PAGES[mode] || '';
+    const name = win ? win.title(id) : (mode === 'activity' && activityFocusV164 && $('activity').querySelector('h2').textContent) || PAGES[crowdTabV164() ? 'crowd' : mode] || '';
     const count = (document.title.match(/^\(\d+\+?\)\s*/) || [''])[0], next = count + (name ? name + ' · ГИММИ' : HOME);
     if (document.title !== next) document.title = next;
   }
@@ -93,13 +93,14 @@
     if (url.hash === '#prodavcam' || q.has('prodavcam')) want.page = 'sellers';
     else if (url.hash === '#demand') want.page = 'demand';
     else if (go === 'chats') want.page = 'inbox';
+    else if (go === 'crowd') want.page = go;
     else if (go && go !== 'home' && $(go)?.classList.contains('page')) want.page = go;
     for (const [kind, win] of Object.entries(WINDOWS)) {
       const id = q.get(win.name);
       if (id && UUID.test(id) && !want.kind) { want.kind = kind; want.id = id.toLowerCase(); want.own = !!win.own; if (!want.page && win.page) want.page = win.page; }
     }
     for (const name of Object.keys(EXTRA)) if (!want.kind && q.get(name)) { want.kind = name; want.id = q.get(name).slice(0, 120); }
-    if (want.page === 'catalog') {
+    if (['catalog', 'crowd'].includes(want.page)) {
       const f = {};
       for (const [name, field] of FILTERS) {
         const value = (q.get(name) || '').slice(0, 100);
@@ -244,7 +245,7 @@
     /* входные окна письма (новый пароль, удаление аккаунта) важнее экрана из адреса */
     if (typeof recoveryNoticeV29 !== 'undefined' && recoveryNoticeV29) return;
     if (want.own && (!uid() || (owner && owner !== uid()))) return;
-    if (want.page && want.page !== mode && $(want.page)?.classList.contains('page')) {
+    if (want.page && want.page !== mode && (want.page === 'crowd' || $(want.page)?.classList.contains('page'))) {
       if (want.tab) { activityFocusV164 = true; activityMode = want.tab; }
       if (want.filters) Object.assign(catalogFilterV2321, { category: '', city: '', brand: '', model: '', min: '', max: '', sort: 'new' }, want.filters);
       navigate(want.page);

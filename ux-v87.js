@@ -25,25 +25,6 @@
       device.hidden = true;
   }
 
-  /* ---------- Предложение продавца: цена сразу, условия — по желанию ---------- */
-  function offerForm() {
-    const terms = modalNode()?.querySelector('form .offer-terms-form:not([data-fold-v87])');
-    if (!terms || terms.closest('details')) return;
-    terms.dataset.foldV87 = '1';
-    if (terms.closest('.quick149')) return;
-    const fold = document.createElement('details');
-    fold.className = 'terms-fold-v87';
-    fold.innerHTML = '<summary>Добавить условия: наличие, доставка, гарантия</summary>';
-    terms.before(fold);
-    fold.append(terms);
-    /* Если условия уже заполнены (правка предложения), блок сразу открыт. */
-    fold.open =
-      [...terms.querySelectorAll('select')].some(field => field.selectedIndex > 0) ||
-      [...terms.querySelectorAll('input')].some(field => field.value);
-    const heading = terms.querySelector(':scope > h3');
-    if (heading) heading.hidden = true;
-  }
-
   /* ---------- Фильтры каталога: город и бюджет — сразу после категории, быстрый выбор даты ---------- */
   function filters() {
     const details = document.getElementById('detailFiltersV25');
@@ -116,7 +97,6 @@
     queued = false;
     try {
       wishForm();
-      offerForm();
       filters();
       texts();
     } catch (error) {

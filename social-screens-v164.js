@@ -251,9 +251,7 @@ function openOwnSocialPosts() {
   );
 }
 async function shareSocialProfile(id) {
-  const u = new URL(location.href);
-  u.search = '';
-  u.hash = '';
+  const u = new URL('./open/seller/', location.href); // п. 613
   u.searchParams.set('social', id);
   try {
     await navigator.clipboard.writeText(u.href);

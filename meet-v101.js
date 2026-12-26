@@ -5,6 +5,37 @@
   const home = document.getElementById('home');
   if (!home || typeof navigate !== 'function') return;
 
+
+  /* Окно-билет (п. 423): файл загружается по требованию, поэтому и вид окна — здесь. */
+  gimmiCore.style('meet-ticket-v164', `
+.meet-ticket-v164{display:grid;gap:var(--g-space-2);padding:var(--g-space-4);border:1px solid var(--g-line);border-radius:var(--g-radius-lg);background:var(--g-surface)}
+.meet-ticket-v164>*{margin:0}
+.meet-when-v164{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 var(--g-space-3);color:var(--g-ink)}
+.meet-when-v164 span{font-size:var(--fs-18);font-weight:600}
+.meet-when-v164 strong{font-size:var(--fs-40);font-weight:750;line-height:1.05}
+.meet-when-v164 strong.is-text{font-size:var(--fs-22);line-height:1.25}
+.meet-when-v164 strong.is-text+span{font-size:var(--fs-14);font-weight:400;color:var(--g-muted)}
+.meet-place-v164{display:flex;gap:var(--g-space-2);font-size:var(--fs-16);line-height:1.4;overflow-wrap:anywhere}
+.meet-place-v164 .ui-icon{flex:none;width:20px;height:20px;margin:1px 0 0;color:var(--g-green)}
+.meet-cut-v164{height:0;margin:var(--g-space-1) calc(-1*var(--g-space-4));border-top:2px dashed var(--g-line)}
+.meet-dots-v164{display:flex;flex-wrap:wrap;gap:6px}
+.meet-dots-v164 i{width:20px;height:20px;border:2px solid var(--g-sage);border-radius:50%}
+.meet-dots-v164 i.is-on{background:var(--g-green);border-color:var(--g-green)}
+.meet-left-v164{font-size:var(--fs-18);font-weight:600;color:var(--g-ink)}
+.meet-ask-v164{padding:var(--g-space-3) var(--g-space-4);border-radius:var(--g-radius-md);background:var(--g-warn-bg);color:var(--g-warn-ink)}
+.meet-detail-v101 .meet-ask-v164>*{margin:0;color:inherit}
+.meet-rows-v164{padding:0;list-style:none;border-bottom:1px solid var(--g-line)}
+.meet-rows-v164 li{border-top:1px solid var(--g-line)}
+.meet-rows-v164 button,.meet-rows-v164 .is-text{display:flex;align-items:center;justify-content:space-between;gap:var(--g-space-3);width:100%;min-height:48px;padding:var(--g-space-2) 0;border-inline:0;border-bottom:0;font:inherit;color:inherit;text-align:left}
+.meet-rows-v164 button{border:0;background:none;cursor:pointer}
+.meet-rows-v164 b{display:block;font-weight:600}
+.meet-rows-v164 small{display:block;font-size:var(--fs-13);color:var(--g-muted)}
+.meet-rows-v164 .ui-icon{flex:none;width:18px;height:18px;margin:0;color:var(--g-muted)}
+.meet-foot-v164{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:3;display:flex;gap:var(--g-space-2);margin:0 -18px;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--milk-2,var(--g-milk));border-top:1px solid var(--g-line)}
+.meet-detail-v101>.meet-foot-v164{margin:0 -18px}
+.meet-foot-v164 .btn{flex:1 1 auto;min-width:0;margin:0;padding-inline:10px}
+.modal:has(.meet-foot-v164){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}`, 'screens');
+
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const ICON = {
     football:
@@ -178,9 +209,10 @@ ${hasTerms ? `<small>Интересуются: ${people(row.interested)}${row.ho
         index => index >= 0
       );
     if (!named.length || named.includes(start.getDay())) return null;
+    /* «назначена на среду»: день — в винительном падеже */
     return {
       said: DAYS[named[0]][1],
-      real: start.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })
+      real: DAYS[start.getDay()][1].replace(/а$/, 'у') + ', ' + start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
     };
   }
   function myBadge(row) {
@@ -188,6 +220,7 @@ ${hasTerms ? `<small>Интересуются: ${people(row.interested)}${row.ho
     if (row.is_author) return '<span class="meet-me-v101">Твоё желание</span>';
     if (!me) return '';
     const pay = me.payment;
+    if (me.state === 'confirmed' && me.asked_from) return '<span class="meet-me-v101 is-alert">Встречу перенесли — нужен ответ</span>';
     if (me.state === 'confirmed')
       return `<span class="meet-me-v101">${pay && pay.status === 'paid' ? 'Место оплачено' : 'Ты участвуешь'}</span>`;
     if (me.state === 'paying') return '<span class="meet-me-v101 is-alert">Заверши оплату аванса</span>';
@@ -195,7 +228,7 @@ ${hasTerms ? `<small>Интересуются: ${people(row.interested)}${row.ho
       return '<span class="meet-me-v101 is-alert">Условия изменились — нужно твоё решение</span>';
     if (me.state === 'reserve')
       return `<span class="meet-me-v101">${me.spot_open ? 'Место освободилось — займи его' : 'Ты в резерве'}</span>`;
-    if (me.state === 'stale') return '<span class="meet-me-v101 is-alert">Условия изменились — подтверди заново</span>';
+    if (me.state === 'stale') return '<span class="meet-me-v101 is-alert">Условия изменились — займи место снова</span>';
     if (pay && pay.status === 'refund_pending')
       return '<span class="meet-me-v101 is-alert">Возврат аванса оформляется</span>';
     if (pay && pay.status === 'refunded') return '<span class="meet-me-v101">Аванс возвращён</span>';
@@ -206,9 +239,9 @@ ${hasTerms ? `<small>Интересуются: ${people(row.interested)}${row.ho
     const f = format(row.format),
       closed = CLOSED.includes(row.status);
     const price = row.terms
-      ? priceText(row.terms.price) + ' с человека'
+      ? priceText(row.terms.price) + (Number(row.terms.price) ? ' с человека' : '')
       : row.budget != null
-        ? 'до ' + priceText(row.budget).replace('бесплатно', '0 ₽') + ' с человека'
+        ? (Number(row.budget) ? 'до ' + priceText(row.budget) + ' с человека' : 'бесплатно')
         : 'бюджет обсуждается';
     const time = mainTime(row);
     return `<article class="card meet-card-v101${closed ? ' is-closed' : ''}" data-meet-card-v101="${row.id}" tabindex="0" role="button" aria-label="${esc(row.title)}">
@@ -314,49 +347,69 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
 <div class="meet-manage-actions-v101">${button(true, 'Встреча состоялась')}${button(false, 'Организатор не пришёл')}</div>
 <p class="small muted">${answer == null ? 'Ответь одним нажатием.' : 'Ответ записан, его можно изменить в течение 14 дней.'} Организатор не видит, кто как ответил.</p></section>`;
   }
-  function termsBlock(d) {
-    return d.terms
-      ? `<section class="meet-terms-v101" aria-label="Условия встречи"><h3>Условия встречи</h3>${termsRows(d.terms)}</section>`
-      : '';
+  /* Новый аудит, п. 423: окно встречи — билет. Каждый факт один раз: день и время крупно, место, ряд кружков и «Ещё 4 человека
+     до четверга»; ниже описание и строки; «Интересно» и «Участвую» закреплены внизу. Слова об авансе — только у платной встречи. */
+  const paidMeet = d => Number(d.terms?.deposit) > 0 || !!d.me?.payment;
+  const back = (d, text) => (paidMeet(d) ? ' ' + text : '');
+  const CIRCLES = 24;
+  /* «до четверга, 18:00» — в ближайшие шесть дней, дальше — датой. */
+  const DAY_BY = ['воскресенья', 'понедельника', 'вторника', 'среды', 'четверга', 'пятницы', 'субботы'];
+  function byDay(iso) {
+    const at = new Date(iso), now = new Date();
+    if (isNaN(at)) return '';
+    const days = Math.round((new Date(at.getFullYear(), at.getMonth(), at.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+    const day = days <= 0 ? 'сегодня' : days === 1 ? 'завтра' : days < 7 ? DAY_BY[at.getDay()] : at.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    return day + ', ' + clock(iso);
   }
-  function numbers(d) {
-    if (d.status === 'cancelled' || d.status === 'expired')
-      return `<div class="meet-numbers-v101"><div><strong>${d.interested}</strong><span>интересовались</span></div><div><strong>${d.needed}</strong><span>было нужно</span></div></div>`;
-    return `<div class="meet-numbers-v101"><div><strong>${d.interested}</strong><span>интересуются</span></div>
-<div><strong>${d.terms ? d.confirmed : '—'}</strong><span>${d.terms ? 'заняли место' : 'заняли место — после выбора условий'}</span></div>
-<div><strong>${d.needed}</strong><span>нужно</span></div>${d.holding ? `<div><strong>${d.holding}</strong><span>оплачивают сейчас</span></div>` : ''}${d.reserve ? `<div><strong>${d.reserve}</strong><span>в резерве</span></div>` : ''}</div>`;
+  const until = iso => (byDay(iso).startsWith('сегодня') ? 'сегодня до ' + clock(iso) : 'до ' + byDay(iso));
+  function seats(d) {
+    const terms = !!d.terms, taken = Math.min(terms ? d.confirmed : d.interested, d.needed), left = d.needed - (terms ? d.confirmed : d.interested);
+    const label = `${terms ? 'Занято' : 'Интересуются'} ${terms ? d.confirmed : d.interested} из ${d.needed}`;
+    const row = d.needed <= CIRCLES
+      ? `<div class="meet-dots-v164" role="img" aria-label="${label}">${Array.from({ length: d.needed }, (_, i) => `<i${i < taken ? ' class="is-on"' : ''}></i>`).join('')}</div>`
+      : `<div class="meet-bar-v101" role="img" aria-label="${label}"><i style="width:${Math.round((taken / d.needed) * 100)}%"></i></div>`;
+    const closed = CLOSED.includes(d.status);
+    const line = closed
+      ? d.status === 'done' ? 'Участвовали: ' + people(d.confirmed) : ''
+      : ['group_ready', 'booked'].includes(d.status) || left <= 0
+        ? terms ? 'Группа собрана' + (left < 0 || d.confirmed > d.needed ? ': ' + people(d.confirmed) : '') : 'Желающих хватает — осталось выбрать время и место'
+        : terms && d.terms.deadline_invalid
+          ? 'Срок сбора нужно исправить'
+          : `Ещё ${people(left)}${terms ? ' ' + esc(until(d.terms.confirm_deadline)) : ' — и можно собираться'}`;
+    const extra = closed ? '' : [terms && d.interested ? 'интересуются: ' + d.interested : '', d.holding ? 'оплачивают: ' + d.holding : '', d.reserve ? 'в резерве: ' + d.reserve : ''].filter(Boolean).join(' · ');
+    return `${row}${line ? `<p class="meet-left-v164">${line}</p>` : ''}${extra ? `<p class="small muted">${extra}</p>` : ''}`;
   }
-  /* Сбор группы и подтверждение площадки — два разных этапа, показываем их отдельно. */
-  function stages(d) {
-    if (CLOSED.includes(d.status)) return '';
-    const group = ['group_ready', 'booked'].includes(d.status),
-      venue = d.status === 'booked';
-    return `<ol class="meet-stages-v101" aria-label="Этапы встречи"><li data-state="${group ? 'done' : 'now'}"><span>1. Группа</span><strong>${group ? 'собрана' : d.terms ? `${d.confirmed} из ${d.needed}` : 'собираем'}</strong></li><li data-state="${venue ? 'done' : group ? 'now' : 'wait'}"><span>2. Площадка</span><strong>${venue ? 'подтверждена' : group ? 'ждём бронь' : 'после сбора группы'}</strong></li></ol>`;
+  function ticket(d) {
+    const t = d.terms, start = t ? new Date(t.starts_at) : null;
+    const day = start && !isNaN(start) ? start.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' }) : '';
+    const price = t || d.budget == null ? '' : Number(d.budget) ? 'до ' + cash(d.budget) + ' с человека' : 'бесплатно';
+    const was = d.me?.asked_from;
+    return `<section class="meet-ticket-v164" aria-label="Когда и где">
+<div class="meet-when-v164">${day ? `<span>${esc(day)}</span><strong>${esc(clock(t.starts_at))}</strong>` : `<strong class="is-text">${esc(d.time_hint || 'Дата обсуждается')}</strong>${d.time_hint ? '<span>предварительно</span>' : ''}`}</div>
+${was ? `<p class="small muted">Раньше: <s>${esc(when(was))}</s></p>` : ''}
+<p class="meet-place-v164">${uiIcon('pin')}<span>${t ? esc(t.address) + ', ' : ''}${esc(d.city)}</span></p>
+${price ? `<p class="small muted">Бюджет: ${esc(price)}</p>` : ''}
+<div class="meet-cut-v164" aria-hidden="true"></div>
+${seats(d)}
+${t && Number(t.deposit) > 0 ? `<p class="small meet-deposit-v164">Аванс 30%: ${esc(split(t))}. Группа не соберётся — аванс вернётся полностью.</p>` : ''}</section>`;
   }
   function statusNote(d) {
-    const t = d.terms;
-    if (d.status === 'cancelled')
-      return `<p class="notice meet-alert-v101">Встреча отменена. ${esc(d.closed_reason)}. Мест и брони нет; внесённые авансы возвращаются полностью.</p>`;
-    if (d.status === 'expired')
-      return `<p class="notice meet-alert-v101">${esc(d.closed_reason || 'Срок истёк')}. Встреча не состоялась; внесённые авансы возвращаются полностью.</p>`;
+    const note = (text, tone = '') => `<p class="notice${tone ? ' ' + tone : ''}">${text}</p>`;
+    if (d.status === 'cancelled') return note(`Встреча отменена. ${esc(d.closed_reason)}.${back(d, 'Внесённые авансы возвращаются полностью.')}`, 'meet-alert-v101');
+    if (d.status === 'expired') return note(`${esc(d.closed_reason || 'Срок истёк')}. Встреча не состоится.${back(d, 'Внесённые авансы возвращаются полностью.')}`, 'meet-alert-v101');
     if (d.status === 'done')
       return d.missed
-        ? '<p class="notice meet-alert-v101">По ответам участников встреча не состоялась: организатор не пришёл.</p>' + outcomeBlock(d)
-        : `<p class="notice">${d.outcome?.open && d.outcome.answer == null ? 'Встреча завершена.' : 'Встреча состоялась.'}</p>${outcomeBlock(d)}`;
-    if (d.status === 'booked')
-      return '<p class="notice meet-ok-v101">Площадка подтверждена организатором. Что дальше: приходи к назначенному времени, остаток оплачивается на месте.</p>';
-    if (d.status === 'group_ready')
-      return '<p class="notice meet-ok-v101">Группа собрана, ждём бронь. Что дальше: организатор подтверждает площадку и отмечает это отдельно. Если площадка откажет, авансы вернутся полностью.</p>';
-    if (d.status === 'terms_set')
-      return t.deadline_invalid
-        ? '<p class="notice meet-alert-v101">Срок сбора совпадает с началом встречи — так собрать группу заранее нельзя. Организатор должен исправить условия; до этого занять место нельзя.</p>'
-        : `<p class="notice">Собираем группу: нужно ${people(d.needed)} с занятым местом, сейчас ${d.confirmed}. Что дальше: займи место до ${esc(when(t.confirm_deadline))}. Не наберётся группа к сроку — авансы вернутся полностью.</p>`;
-    return '<p class="notice">Собираем группу. Что дальше: организатор предлагает место, дату, время и цену, автор выбирает вариант. «Мне интересно» ни к чему не обязывает.</p>';
+        ? note('По ответам участников встреча не состоялась: организатор не пришёл.', 'meet-alert-v101') + outcomeBlock(d)
+        : note(d.outcome?.open && d.outcome.answer == null ? 'Встреча завершена.' : 'Встреча состоялась.') + outcomeBlock(d);
+    if (d.status === 'booked') return note('Площадка подтверждена. Приходи к назначенному времени.' + back(d, 'Остаток оплачивается на месте.'), 'meet-ok-v101');
+    if (d.status === 'group_ready') return note('Ждём, когда организатор подтвердит площадку.' + back(d, 'Если площадка откажет, авансы вернутся полностью.'), 'meet-ok-v101');
+    if (d.status === 'terms_set') return d.terms.deadline_invalid ? note('Срок сбора совпадает с началом встречи — так собрать группу заранее нельзя. Организатор должен исправить условия; до этого занять место нельзя.', 'meet-alert-v101') : '';
+    return note('Организатор предложит место, дату и цену, автор выберет вариант — тогда можно будет занять место.');
   }
   function dayNote(d) {
     const clash = titleDayClash(d);
     if (!clash) return '';
-    return `<div class="meet-dayclash-v101"><p>В названии — ${esc(clash.said)}, а встреча назначена на <strong>${esc(clash.real)}</strong>. Ориентируйся на условия ниже.</p>${d.is_author ? `<button type="button" class="btn ghost" data-meet-form-v101="rename" data-id="${d.id}">Обновить название</button>` : ''}</div>`;
+    return `<div class="meet-dayclash-v101"><p>В названии — ${esc(clash.said)}, а встреча назначена на <strong>${esc(clash.real)}</strong>. Верь дате в билете.</p>${d.is_author ? `<button type="button" class="btn ghost" data-meet-form-v101="rename" data-id="${d.id}">Обновить название</button>` : ''}</div>`;
   }
   function paymentNote(pay) {
     if (!pay) return '';
@@ -370,7 +423,6 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
       return '<p class="meet-mine-v101 is-alert">Время на оплату истекло — место освобождено. Можно попробовать ещё раз.</p>';
     return '';
   }
-  /* Два разных действия: «Участвую» — основное, занимает место авансом; «Мне интересно» — бесплатная отметка. */
   /* «Позови на следующую»: разовое бесплатное уведомление о новом сборе того же формата в том же городе.
      Место не бронирует, интерес не отмечает, с оплатой не связано. */
   const NEXT_WHAT = {
@@ -391,14 +443,6 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
     return 'в городе ' + name;
   }
   const nextText = d => `новый сбор ${NEXT_WHAT[d.format] || 'на такую встречу'} ${cityWhere(d.city)}`;
-  function nextBlock(d) {
-    const on = !!d.me?.next;
-    return `<div class="meet-next-v101" data-meet-next-box-v101>${
-      on
-        ? `<p class="meet-mine-v101" role="status">Сообщим, когда появится ${esc(nextText(d))}.</p><button type="button" class="btn ghost block" data-meet-next-v101="off" data-id="${d.id}">Отменить уведомление</button>`
-        : `<button type="button" class="btn ghost block" data-meet-next-v101="on" data-id="${d.id}">Позови на следующую</button><p class="small muted meet-hint-v101">Не подходит дата, нет мест или встречу отменили? Один раз бесплатно сообщим про ${esc(nextText(d))}. Место не бронируется.</p>`
-    }</div>`;
-  }
   async function nextAct(action, id, button) {
     if (!UUID.test(String(id)) || !['on', 'off'].includes(action)) return;
     if (!signedIn()) rememberReturn(id);
@@ -444,117 +488,83 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
       toast(error.message || 'Не удалось открыть встречу');
     }
   }
-  function myActions(d) {
-    const id = d.id,
-      me = d.me || {},
-      t = d.terms,
-      pay = me.payment,
-      out = [];
+  /* Моё место: пояснения — под билетом, кнопки — в полосе внизу окна. */
+  function myPlace(d) {
+    const id = d.id, me = d.me || {}, t = d.terms, pay = me.payment, note = [], bar = [];
+    const say = (text, alert) => note.push(`<p class="meet-mine-v101${alert ? ' is-alert' : ''}">${text}</p>`);
+    const act = (action, text, ghost, ask) => `<button type="button" class="btn${ghost ? ' ghost' : ''}"${ghost ? '' : ' data-main-action-v51'} data-meet-act-v101="${action}" data-id="${id}"${ask ? ` data-ask="${esc(ask)}"` : ''}>${text}</button>`;
+    const form = (kind, text) => `<button type="button" class="btn" data-main-action-v51 data-meet-form-v101="${kind}" data-id="${id}">${text}</button>`;
+    const off = text => `<button type="button" class="btn" data-main-action-v51 disabled>${text}</button>`;
     if (CLOSED.includes(d.status))
-      return (
-        paymentNote(pay) +
-        '<button type="button" class="btn ghost block" data-meet-active-v101>Смотреть актуальные встречи</button>'
-      );
-    const open =
-      t &&
-      !t.deadline_invalid &&
-      ['terms_set', 'group_ready', 'booked'].includes(d.status) &&
-      new Date(t.confirm_deadline) > new Date();
-    const paid = pay && pay.status === 'paid',
-      dep = t ? Number(t.deposit) : 0;
-    const joinLabel = dep > 0 ? `Участвую · аванс 30% · ${cash(dep)}` : 'Участвую · бесплатно';
-    /* Рядом с основной кнопкой — на что именно соглашается участник. */
-    const brief = t
-      ? `<dl class="meet-brief-v101"><div><dt>Где</dt><dd>${esc(t.address)}</dd></div><div><dt>Когда</dt><dd>${esc(when(t.starts_at))}</dd></div><div><dt>Сбор до</dt><dd>${esc(when(t.confirm_deadline))}</dd></div>${dep > 0 ? `<div><dt>Сейчас</dt><dd>${cash(dep)} — аванс 30%</dd></div><div><dt>На месте</dt><dd>${cash(t.rest)}</dd></div>` : ''}</dl>`
-      : '';
-    const testNote =
-      d.pay_mode === 'test' && dep > 0
-        ? '<p class="meet-test-v101 is-small"><strong>Тестовый режим.</strong> Деньги не списываются, оплата — имитация.</p>'
-        : '';
-    const joinButton =
-      dep > 0
-        ? d.pay_mode === 'off'
-          ? '<button type="button" class="btn block" data-main-action-v51 disabled>Бронь недоступна</button><p class="small muted meet-hint-v101">Оплата аванса пока не подключена.</p>'
-          : `${brief}${testNote}<button type="button" class="btn block" data-main-action-v51 data-meet-form-v101="pay" data-id="${id}">${joinLabel}</button><p class="small muted meet-hint-v101">Место твоё только после подтверждения оплаты аванса.</p>`
-        : `${brief}<button type="button" class="btn block" data-main-action-v51 data-meet-form-v101="join" data-id="${id}">${joinLabel}</button>`;
-    const join = [];
-    if (me.minor && !me.state) {
-      join.push(
-        '<p class="meet-mine-v101 is-alert">Участие во встречах доступно только с 18 лет. Смотреть встречи и отмечать интерес можно.</p>'
-      );
-    } else if (!t) {
-      join.push(
-        '<button type="button" class="btn block" data-main-action-v51 disabled>Бронь недоступна</button><p class="small muted meet-hint-v101">Занять место пока нельзя: ещё не выбраны место, дата, время и цена.</p>'
-      );
-    } else if (t.deadline_invalid && ['terms_set', 'group_ready', 'booked'].includes(d.status) && !me.state) {
-      join.push(
-        `<button type="button" class="btn block" data-main-action-v51 disabled>${joinLabel}</button><p class="small muted meet-hint-v101">Занять место пока нельзя: организатор должен исправить срок сбора.</p>`
-      );
+      return { note: paymentNote(pay), bar: '<button type="button" class="btn ghost" data-meet-active-v101>Смотреть актуальные встречи</button>' };
+    const live = t && ['terms_set', 'group_ready', 'booked'].includes(d.status);
+    const open = live && !t.deadline_invalid && new Date(t.confirm_deadline) > new Date();
+    const paid = pay && pay.status === 'paid', dep = t ? Number(t.deposit) : 0;
+    const price = t ? priceText(t.price) : '';
+    const join = text => dep > 0 && d.pay_mode === 'off' ? off('Бронь недоступна') : form(dep > 0 ? 'pay' : 'join', text);
+    const joinNote = () => {
+      if (dep > 0 && d.pay_mode === 'off') note.push('<p class="small muted">Оплата аванса пока не подключена — занять место нельзя.</p>');
+      else if (dep > 0) note.push(`<p class="small muted">${d.pay_mode === 'test' ? 'Тестовый режим: деньги не списываются. ' : ''}Место твоё только после подтверждения оплаты аванса.</p>`);
+    };
+    const interest = !d.is_author && !me.state && !paid && ['gathering', 'terms_set', 'group_ready'].includes(d.status);
+    if (interest)
+      bar.push(`<button type="button" class="btn${t ? ' ghost' : me.interested ? ' ghost' : ''}" aria-pressed="${!!me.interested}" data-meet-act-v101="${me.interested ? 'uninterest' : 'interest'}" data-id="${id}">${me.interested ? 'Тебе интересно' : t ? 'Интересно' : 'Мне интересно'}</button>`);
+    if (me.minor && !me.state) say('Участие во встречах доступно только с 18 лет. Смотреть встречи и отмечать интерес можно.', true);
+    else if (!t) {
+      if (d.is_author) bar.push(form('propose', 'Назначить время и место'));
+      else note.push('<p class="small muted">Отметка бесплатная и ни к чему не обязывает.</p>');
+    } else if (t.deadline_invalid && live && !me.state) bar.push(off('Участвую · ' + price));
+    else if (me.state === 'confirmed' && me.asked_from) {
+      /* п. 479: встречу перенесли, место пока за человеком */
+      note.push(`<section class="meet-ask-v164" aria-label="Встречу перенесли"><h3>Встречу перенесли. Ты идёшь?</h3><p class="small">Место пока за тобой. Ответь, чтобы организатор знал, сколько будет людей.</p></section>`);
+      bar.push(act('decline', 'Не смогу', true), act('stay', 'Иду'));
     } else if (me.state === 'confirmed') {
-      join.push(
-        `<p class="meet-mine-v101">${paid ? `Место за тобой. Аванс ${cash(pay.amount)} внесён, на месте — ${cash(pay.rest)}.` : 'Ты участвуешь.'}</p>`
-      );
-      if (open)
-        join.push(
-          `<button type="button" class="btn ghost block" data-meet-act-v101="decline" data-id="${id}" data-ask="Отказаться от участия?${paid ? ' Аванс ' + cash(pay.amount) + ' вернётся полностью.' : ''} Место освободится для других.">Отказаться от участия</button>`
-        );
-      else if (paid)
-        join.push(
-          '<p class="small muted meet-hint-v101">Срок сбора прошёл: отказ с возвратом аванса уже недоступен.</p>'
-        );
+      say(paid ? `Место за тобой. Аванс ${cash(pay.amount)} внесён, на месте — ${cash(pay.rest)}.` : 'Ты участвуешь — место за тобой.');
+      if (open || (!paid && new Date(t.starts_at) > new Date())) bar.push(act('decline', 'Отказаться от участия', true, `Отказаться от участия?${paid ? ' Аванс ' + cash(pay.amount) + ' вернётся полностью.' : ''} Место освободится для других.`));
+      else if (paid) note.push('<p class="small muted">Срок сбора прошёл: отказ с возвратом аванса уже недоступен.</p>');
     } else if (me.state === 'paying') {
-      join.push(
-        `<p class="meet-mine-v101 is-alert">Место держим за тобой до ${clock(pay.hold_until)}. Заверши оплату аванса ${cash(pay.amount)}.</p>`,
-        `<button type="button" class="btn block" data-main-action-v51 data-meet-provider-v101="${id}">Продолжить оплату</button>`,
-        `<button type="button" class="btn ghost block" data-meet-act-v101="pay_cancel" data-id="${id}">Отменить оплату и освободить место</button>`
-      );
+      say(`Место держим за тобой до ${clock(pay.hold_until)}. Заверши оплату аванса ${cash(pay.amount)}.`, true);
+      bar.push(act('pay_cancel', 'Отменить оплату', true), `<button type="button" class="btn" data-main-action-v51 data-meet-provider-v101="${id}">Продолжить оплату</button>`);
     } else if (me.state === 'stale_paid') {
-      join.push(
-        '<p class="meet-mine-v101 is-alert">Условия изменились после твоей оплаты. Новые условия — выше. Место пока держим за тобой, но участие не переносится автоматически.</p>',
-        `<button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="reconfirm" data-id="${id}">Согласен с новыми условиями</button>`,
-        `<p class="small muted meet-hint-v101">Аванс ${cash(pay.amount)} засчитается, на месте — ${cash(Math.max(Number(t.price) - Number(pay.amount), 0))}.</p>`,
-        `<button type="button" class="btn ghost block" data-meet-act-v101="decline" data-id="${id}" data-ask="Отказаться от участия? Аванс ${cash(pay.amount)} вернётся полностью.">Отказаться и вернуть ${cash(pay.amount)}</button>`
-      );
+      say(`Условия изменились после твоей оплаты. Место пока держим за тобой, но участие само не переносится. Согласишься — аванс ${cash(pay.amount)} засчитается, на месте — ${cash(Math.max(Number(t.price) - Number(pay.amount), 0))}.`, true);
+      bar.push(act('decline', 'Отказаться и вернуть ' + cash(pay.amount), true, `Отказаться от участия? Аванс ${cash(pay.amount)} вернётся полностью.`), act('reconfirm', 'Согласен с новыми'));
     } else if (me.state === 'reserve') {
-      if (me.spot_open && open)
-        join.push('<p class="meet-mine-v101 is-alert">Место освободилось — твоя очередь в резерве.</p>', joinButton);
-      else
-        join.push(
-          `<p class="meet-mine-v101">Ты в резерве, твоя очередь — ${me.reserve_rank}. Платить не нужно: если место освободится, мы пришлём уведомление.</p>`
-        );
-      join.push(
-        `<button type="button" class="btn ghost block" data-meet-act-v101="decline" data-id="${id}">Выйти из резерва</button>`
-      );
+      /* п. 480: место ждёт приглашённого до срока, потом его предлагают следующему */
+      if (me.spot_open && open) {
+        say(me.seat_until ? `Место за тобой ${esc(until(me.seat_until))}, потом предложим следующему.` : 'Место свободно, его может занять любой. Успей первым.', true);
+        joinNote();
+        bar.push(act('decline', 'Выйти из резерва', true), join('Занять место'));
+      } else {
+        say(me.seat_missed ? 'Срок вышел — место предложили следующему. Ты остаёшься в резерве: освободится ещё одно — напишем.' : `Ты в резерве, твоя очередь — ${me.reserve_rank}. Освободится место — пришлём уведомление. Платить не нужно.`);
+        bar.push(act('decline', 'Выйти из резерва', true));
+      }
     } else if (open) {
-      join.push(paymentNote(pay));
-      if (me.state === 'stale')
-        join.push(
-          '<p class="meet-mine-v101 is-alert">Время, адрес или цена изменились. Прежнее подтверждение не действует.</p>'
-        );
-      if (d.free - d.reserve > 0) join.push(joinButton);
-      else
-        join.push(
-          '<p class="meet-mine-v101">Все места заняты. Можно встать в резерв без оплаты: если кто-то откажется, первый из резерва сможет занять место.</p>',
-          `<button type="button" class="btn block" data-main-action-v51 data-meet-form-v101="reserve" data-id="${id}">Встать в резерв — без оплаты</button>`
-        );
-    } else {
-      join.push(
-        paymentNote(pay),
-        '<p class="small muted meet-hint-v101">Срок сбора прошёл — занять место уже нельзя.</p>'
-      );
-    }
-    out.push(`<div class="meet-join-v101">${join.join('')}</div>`);
-    if (
-      !d.is_author &&
-      !me.state &&
-      !(pay && pay.status === 'paid') &&
-      ['gathering', 'terms_set', 'group_ready'].includes(d.status)
-    ) {
-      out.push(
-        `<div class="meet-interest-v101"><button type="button" class="btn ghost block" aria-pressed="${!!me.interested}" data-meet-act-v101="${me.interested ? 'uninterest' : 'interest'}" data-id="${id}">${me.interested ? 'Тебе интересно · снять отметку' : 'Мне интересно'}</button><p class="small muted meet-hint-v101">Бесплатно и без брони — только отметка в счётчике интереса.</p></div>`
-      );
-    }
-    return out.join('');
+      note.push(paymentNote(pay));
+      if (me.state === 'stale') say('Условия изменились, прежнее место снято. Займи его снова, если новые условия подходят.', true);
+      if (d.open > 0) {
+        joinNote();
+        bar.push(join('Участвую · ' + price));
+      } else {
+        note.push('<p class="small muted">Все места заняты или ждут людей из резерва. Освободится место — резерв получит его первым.</p>');
+        bar.push(form('reserve', 'Встать в резерв'));
+      }
+    } else note.push(paymentNote(pay), '<p class="small muted">Срок сбора прошёл — занять место уже нельзя.</p>');
+    return { note: note.join(''), bar: bar.join('') };
+  }
+  /* Редкие действия — строками. */
+  function rowsBlock(d) {
+    const out = [], t = d.terms, row = (attrs, text, sub = '') => `<li><button type="button" ${attrs}><span><b>${text}</b>${sub ? `<small>${sub}</small>` : ''}</span>${uiIcon('right')}</button></li>`;
+    const host = t && !t.by_author ? t.organizer_name : d.author_name;
+    out.push(`<li class="is-text"><span><b>${t ? (t.by_author ? 'Зовёт и организует' : 'Организует') : 'Зовёт'}: ${esc(host)}${(t ? t.by_author && d.is_author : d.is_author) || (t && !t.by_author && d.is_organizer) ? ' (это ты)' : ''}</b>${t && !t.by_author ? `<small>Зовёт: ${esc(d.author_name)}</small>` : ''}${t && organizerRecord(t.organizer) ? `<small>${organizerRecord(t.organizer).replace(/^ · /, '')}</small>` : ''}</span></li>`);
+    const mine = (d.proposals || []).some(item => item.is_mine);
+    if (!mine && !d.is_author && ['gathering', 'terms_set'].includes(d.status))
+      out.push(row(`data-meet-form-v101="propose" data-id="${d.id}"`, t ? 'Предложить другую дату' : 'Предложить время и место', 'Автор выберет вариант'));
+    out.push(d.me?.next
+      ? row(`data-meet-next-v101="off" data-id="${d.id}"`, 'Не звать на следующую', 'Сейчас: сообщим, когда появится ' + esc(nextText(d)))
+      : row(`data-meet-next-v101="on" data-id="${d.id}"`, 'Позвать на следующую', 'Один раз сообщим, когда появится ' + esc(nextText(d))));
+    out.push(row(`data-meet-share-v101="${d.id}"`, 'Поделиться'));
+    if (signedIn() && !d.is_author) out.push(row(`data-action="report-v164" data-type="meet" data-id="${d.id}"`, 'Пожаловаться на встречу'));
+    return `<ul class="meet-rows-v164">${out.join('')}</ul>`;
   }
   function proposalsBlock(d) {
     if (CLOSED.includes(d.status) || d.status === 'booked') return '';
@@ -562,7 +572,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
     const rows = (d.proposals || []).filter(
       item => item.status === 'offered' && (!d.terms || d.is_author || item.is_mine)
     );
-    const mine = (d.proposals || []).find(item => item.is_mine);
+    const other = 'Выбрать другие условия? ' + (paidMeet(d) ? 'Оплатившим придётся принять их заново или вернуть аванс.' : 'Занятые места снимутся — людям придётся занять их снова.');
     const out = [];
     if (rows.length) {
       out.push(
@@ -571,16 +581,9 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
             item => `<article class="meet-offer-v101">
 <p><strong>${esc(when(item.starts_at))}</strong> · ${esc(priceText(item.price))}${Number(item.price) ? ' с человека' : ''}</p><p>${esc(item.address)}</p>${item.note ? `<p class="small muted">${esc(item.note)}</p>` : ''}
 <p class="small muted">Предлагает: ${esc(item.by_author ? 'автор' : item.by_name)} · сбор до ${esc(when(item.confirm_deadline))}</p>
-<div class="meet-offer-actions-v101">${d.is_author ? `<button type="button" class="btn" data-meet-act-v101="accept" data-id="${d.id}" data-proposal="${item.id}"${d.terms ? ' data-ask="Выбрать другие условия? Оплатившим придётся принять их заново или вернуть аванс."' : ''}>Выбрать эти условия</button>` : ''}${item.chat_user ? `<button type="button" class="btn ghost" data-meet-chat-v101="${item.chat_user}">Написать</button>` : ''}${item.is_mine ? `<button type="button" class="btn ghost" data-meet-act-v101="withdraw" data-id="${d.id}" data-proposal="${item.id}" data-ask="Отозвать предложение?">Отозвать</button>` : ''}</div></article>`
+<div class="meet-offer-actions-v101">${d.is_author ? `<button type="button" class="btn" data-meet-act-v101="accept" data-id="${d.id}" data-proposal="${item.id}"${d.terms ? ` data-ask="${other}"` : ''}>Выбрать эти условия</button>` : ''}${item.chat_user ? `<button type="button" class="btn ghost" data-meet-chat-v101="${item.chat_user}">Написать</button>` : ''}${item.is_mine ? `<button type="button" class="btn ghost" data-meet-act-v101="withdraw" data-id="${d.id}" data-proposal="${item.id}" data-ask="Отозвать предложение?">Отозвать</button>` : ''}</div></article>`
           )
           .join('')}</section>`
-      );
-    }
-    if (!mine && ['gathering', 'terms_set'].includes(d.status) && !(d.is_author && d.terms)) {
-      out.push(
-        d.is_author
-          ? `<button type="button" class="btn ${rows.length ? 'ghost' : ''} block" data-meet-form-v101="propose" data-id="${d.id}">Организую сам — назначить время и место</button>`
-          : `<div class="meet-venue-v101"><p class="small muted">Есть площадка или готов организовать? Предложи точное время, адрес и цену — автор выберет вариант.</p><button type="button" class="btn ghost block" data-meet-form-v101="propose" data-id="${d.id}">Предложить условия</button></div>`
       );
     }
     return out.join('');
@@ -604,11 +607,11 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
       );
     if (d.is_organizer && !d.is_author && t && !CLOSED.includes(d.status))
       out.push(
-        `<button type="button" class="btn ghost" data-meet-act-v101="withdraw" data-id="${id}" data-proposal="${t.proposal_id}" data-ask="Отозвать условия? Все внесённые авансы вернутся участникам полностью.">Отозвать условия</button>`
+        `<button type="button" class="btn ghost" data-meet-act-v101="withdraw" data-id="${id}" data-proposal="${t.proposal_id}" data-ask="Отозвать условия?${back(d, 'Все внесённые авансы вернутся участникам полностью.')}">Отозвать условия</button>`
       );
     if ((d.is_author || d.is_organizer) && ['terms_set', 'group_ready'].includes(d.status))
       out.push(
-        `<button type="button" class="btn ghost meet-danger-v101" data-meet-act-v101="no_booking" data-id="${id}" data-ask="Площадка не подтвердила бронь? Встреча закроется, все авансы вернутся участникам полностью.">Площадка не подтвердила бронь</button>`
+        `<button type="button" class="btn ghost meet-danger-v101" data-meet-act-v101="no_booking" data-id="${id}" data-ask="Площадка не подтвердила бронь? Встреча закроется.${back(d, 'Все авансы вернутся участникам полностью.')}">Площадка не подтвердила бронь</button>`
       );
     if (d.author_chat_user)
       out.push(
@@ -628,25 +631,19 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
       );
     const peopleList =
       Array.isArray(d.people) && d.people.length
-        ? `<details class="meet-people-v101"><summary>Кто занял место (${d.people.filter(p => p.state === 'confirmed').length})${d.reserve ? ' и резерв (' + d.reserve + ')' : ''}</summary><ol>${d.people.map(p => `<li>${esc(p.name)}${p.state === 'reserve' ? ' — резерв' : ''}</li>`).join('')}</ol></details>`
+        ? `<details class="meet-people-v101"><summary>Кто занял место (${d.people.filter(p => p.state === 'confirmed').length})${d.reserve ? ' и резерв (' + d.reserve + ')' : ''}</summary><ol>${d.people.map(p => `<li>${esc(p.name)}${p.state === 'reserve' ? ' — резерв' : p.asked ? ' — ещё не ответил, идёт ли' : ''}</li>`).join('')}</ol></details>`
         : '';
     if (!out.length && !peopleList) return '';
     return `<section class="meet-manage-v101"><h3>${d.is_author ? 'Управление' : 'Ты организатор'}</h3>${peopleList}<div class="meet-manage-actions-v101">${out.join('')}</div></section>`;
   }
   function detailBody(d) {
-    const f = format(d.format);
-    const price =
-      d.budget != null ? 'до ' + priceText(d.budget).replace('бесплатно', '0 ₽') + ' с человека' : 'бюджет обсуждается';
+    const f = format(d.format), place = myPlace(d);
     return `<div class="meet-detail-v101" data-meet-detail-v101="${d.id}">
 <div class="meet-card-top-v101"><span class="meet-format-v101">${icon(d.format)}${f[1]}</span><span class="meet-status-v101" data-status="${d.missed ? 'cancelled' : d.status}">${d.missed ? 'Не состоялась' : d.outcome?.open && d.outcome.answer == null ? 'Завершена' : STATUS[d.status] || ''}</span></div>
-<ul class="meet-meta-v101"><li>${esc(d.city)}</li><li>${esc(mainTime(d))}</li><li>${esc(price)}</li></ul>
-${d.description ? `<p class="meet-desc-v101">${esc(d.description)}</p>` : ''}
-<p class="small muted">Зовёт: ${esc(d.author_name)}${d.is_author ? ' (это ты)' : ''}</p>
-${stages(d)}${numbers(d)}${statusNote(d)}${dayNote(d)}${termsBlock(d)}
-<div class="meet-actions-v101">${myActions(d)}</div>
-${nextBlock(d)}
-${proposalsBlock(d)}${manageBlock(d)}
-<button type="button" class="mini-link meet-share-v101" data-meet-share-v101="${d.id}">Поделиться ссылкой</button>${typeof user !== 'undefined' && user && !d.is_author ? ` <button type="button" class="mini-link" data-action="report-v164" data-type="meet" data-id="${d.id}">Пожаловаться на встречу</button>` : ''}</div>`;
+${ticket(d)}${dayNote(d)}${statusNote(d)}${place.note}
+${d.description ? `<p class="meet-desc-v101">${esc(d.description)}</p>` : ''}${d.terms?.note ? `<p class="meet-note-v101">${esc(d.terms.note)}</p>` : ''}
+${rowsBlock(d)}${proposalsBlock(d)}${manageBlock(d)}
+${place.bar ? `<div class="meet-foot-v164">${place.bar}</div>` : ''}</div>`;
   }
   const detailKey = id => 'meet:' + id;
   const detailShown = id =>
@@ -711,8 +708,9 @@ ${proposalsBlock(d)}${manageBlock(d)}
     mark_booked: 'Отмечено: площадка подтверждена',
     rename: 'Название обновлено',
     mark_done: 'Отмечено: встреча состоялась',
-    cancel: 'Встреча отменена — авансы возвращаются',
-    no_booking: 'Встреча закрыта — авансы возвращаются',
+    cancel: 'Встреча отменена',
+    no_booking: 'Встреча закрыта',
+    stay: 'Ты идёшь — место за тобой',
     pay_cancel: 'Оплата отменена, место освобождено',
     reconfirm: 'Новые условия приняты — место за тобой'
   };
@@ -724,6 +722,8 @@ ${proposalsBlock(d)}${manageBlock(d)}
     if (button) button.disabled = true;
     try {
       const real = action === 'uninterest' ? 'interest' : action;
+      /* пояс организатора: «было — стало» в уведомлениях пишется по его часам */
+      if (['propose', 'change_terms'].includes(action)) extra.tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       let payload = { id, ...extra, ...(action === 'uninterest' ? { on: false } : {}) };
       if (action === 'repeat') payload = gimmiCore.once(button || state, payload); // п. 525: на прошлую встречу — одна новая
       const before = state.detail?.id === id ? state.detail : null;
@@ -759,7 +759,7 @@ ${proposalsBlock(d)}${manageBlock(d)}
             ? 'Место освобождено — возврат аванса оформляется'
             : 'Место освобождено'
         );
-      else if (DONE[action]) toast(DONE[action]);
+      else if (DONE[action]) toast(DONE[action] + (['cancel', 'no_booking'].includes(action) && before && paidMeet(before) ? ' — авансы возвращаются' : ''));
       if (action === 'accept' && d.is_author && titleDayClash(d))
         toast('Встреча назначена на другой день, чем в названии — обнови название');
       if (viewCurrentV50?.key === detailKey(id) || viewCurrentV50?.key?.startsWith('meet-form:')) showDetailFromForm(d);
@@ -817,8 +817,8 @@ ${
 <section class="meet-rules-v101"><h3>Когда аванс вернётся полностью</h3><ul><li>группа не набралась к сроку сбора;</li><li>площадка не подтвердила бронь;</li><li>автор отменил встречу или организатор отозвал условия;</li><li>изменились время, адрес или цена, а нет твоего согласия;</li><li>твой отказ получен до срока сбора — ${esc(when(t.confirm_deadline))}.</li></ul>
 <p>После срока сбора при твоём отказе аванс не возвращается: место уже учтено в брони. Место держим за тобой 10 минут, пока идёт оплата. Статус «Площадка подтверждена» появится только после отметки организатора.</p></section>`
     : reserve
-      ? '<p class="notice small">Резерв бесплатный и место не занимает. Если место освободится, первый в очереди получит уведомление и сможет занять его авансом.</p>'
-      : '<p class="notice small">Встреча бесплатная: аванс не нужен, место займётся сразу. Если планы изменятся, откажись заранее.</p>'
+      ? '<p class="notice small">Резерв бесплатный и место не занимает. Если место освободится, зовём по очереди: у первого 12 часов, потом место предложим следующему.</p>'
+      : '<p class="notice small">Место займётся сразу. Если планы изменятся, откажись заранее.</p>'
 }
 <fieldset class="meet-consent-v101"><legend>Подтверди перед ${reserve ? 'вступлением в резерв' : 'записью'}</legend>
 <label><input type="checkbox" name="adult"><span>Подтверждаю, что мне исполнилось 18 лет</span></label>
@@ -924,11 +924,13 @@ ${gimmiCore.pdNote()}
       dead.setMinutes(0, 0, 0);
     }
     return `<form class="meet-form-v101" data-meet-submit-v101="${kind}" data-id="${d.id}" novalidate>
-<p class="notice small">${kind === 'change' ? 'Если изменить время, адрес или цену, занятые места не перенесутся автоматически: каждый оплативший сам примет новые условия или вернёт аванс полностью.' : d.is_author ? 'Ты назначаешь условия — они сразу станут условиями встречи, и участники смогут занять место авансом 30% от цены.' : 'Автор увидит твоё предложение и сможет его выбрать. Контакты в карточке не показываются — связь через чат ГИММИ.'}</p>
+<p class="notice small">${kind === 'change' ? Number(d.terms.deposit) > 0
+            ? 'Если изменить время, адрес или цену, занятые места не перенесутся автоматически: каждый оплативший сам примет новые условия или вернёт аванс полностью.'
+            : 'Занятые места сохранятся. Перенесёшь время — каждый получит вопрос «Ты идёшь?». Об адресе просто сообщим. Если сделать встречу платной, места придётся занимать заново.' : d.is_author ? 'Ты назначаешь условия — они сразу станут условиями встречи, и участники смогут занять место. У бесплатной встречи — сразу, у платной — авансом 30% от цены.' : 'Автор увидит твоё предложение и сможет его выбрать. Контакты в карточке не показываются — связь через чат ГИММИ.'}</p>
 <div class="fieldset"><label class="fieldlabel" for="meetStartInV101">Дата и время встречи</label><input class="field" id="meetStartInV101" name="starts_at" type="datetime-local" required value="${localInput(start)}" min="${localInput(now)}"></div>
 <div class="fieldset"><label class="fieldlabel" for="meetAddrInV101">Адрес</label><input class="field" id="meetAddrInV101" name="address" required minlength="4" maxlength="300" value="${esc(t?.address || '')}" placeholder="Улица, дом, название площадки"></div>
 <div class="fieldset"><label class="fieldlabel" for="meetPriceInV101">Цена с человека, ₽</label><input class="field" id="meetPriceInV101" name="price" type="number" inputmode="numeric" min="0" max="1000000" required value="${t ? Number(t.price) : d.budget != null ? Number(d.budget) : ''}" placeholder="600"></div>
-<div class="fieldset"><label class="fieldlabel" for="meetDeadInV101">Срок сбора группы</label><input class="field" id="meetDeadInV101" name="confirm_deadline" type="datetime-local" required value="${badDead ? '' : localInput(dead)}" min="${localInput(now)}"><p class="small muted">Раньше начала встречи: к этому времени группа должна внести авансы, чтобы успеть подтвердить площадку.${badDead ? ' Сейчас срок совпадает с началом — выбери время.' : ''}</p></div>
+<div class="fieldset"><label class="fieldlabel" for="meetDeadInV101">Срок сбора группы</label><input class="field" id="meetDeadInV101" name="confirm_deadline" type="datetime-local" required value="${badDead ? '' : localInput(dead)}" min="${localInput(now)}"><p class="small muted">Раньше начала встречи: к этому времени группа должна собраться, чтобы успеть подтвердить площадку.${badDead ? ' Сейчас срок совпадает с началом — выбери время.' : ''}</p></div>
 <div class="fieldset"><label class="fieldlabel" for="meetNoteInV101">Примечание <span class="muted">(необязательно)</span></label><textarea class="field" id="meetNoteInV101" name="note" rows="2" maxlength="500" placeholder="Что входит в цену, как пройти">${esc(t?.note || '')}</textarea></div>
 <button class="btn block" type="submit" data-main-action-v51>${kind === 'change' ? 'Сохранить условия' : d.is_author ? 'Назначить условия' : 'Отправить предложение'}</button></form>`;
   }
@@ -942,7 +944,7 @@ ${gimmiCore.pdNote()}
     if (kind === 'cancel') {
       modal({
         title: 'Отменить встречу',
-        body: `<form class="meet-form-v101" data-meet-submit-v101="cancel" data-id="${id}" novalidate><p class="notice small">Все, кто отметил интерес или занял место, получат уведомление об отмене. Внесённые авансы вернутся участникам полностью. Вернуть желание будет нельзя.</p><div class="fieldset"><label class="fieldlabel" for="meetReasonInV101">Причина <span class="muted">(необязательно)</span></label><textarea class="field" id="meetReasonInV101" name="reason" rows="2" maxlength="300" placeholder="Например: поле закрыто на ремонт"></textarea></div><button class="btn block meet-danger-v101" type="submit">Отменить встречу</button><button class="btn ghost block" type="button" data-meet-back-v101="${id}">Не отменять</button></form>`
+        body: `<form class="meet-form-v101" data-meet-submit-v101="cancel" data-id="${id}" novalidate><p class="notice small">Все, кто отметил интерес или занял место, получат уведомление об отмене.${back(d, 'Внесённые авансы вернутся участникам полностью.')} Вернуть желание будет нельзя.</p><div class="fieldset"><label class="fieldlabel" for="meetReasonInV101">Причина <span class="muted">(необязательно)</span></label><textarea class="field" id="meetReasonInV101" name="reason" rows="2" maxlength="300" placeholder="Например: поле закрыто на ремонт"></textarea></div><button class="btn block meet-danger-v101" type="submit">Отменить встречу</button><button class="btn ghost block" type="button" data-meet-back-v101="${id}">Не отменять</button></form>`
       });
       return;
     }
@@ -1044,8 +1046,8 @@ ${gimmiCore.pdNote()}
     if (kind === 'change')
       toast(
         before?.terms && d.terms.version !== before.terms.version
-          ? 'Условия изменены — оплатившие решат, остаться или вернуть аванс'
-          : 'Условия сохранены'
+          ? paidMeet(before) ? 'Условия изменены — оплатившие решат, остаться или вернуть аванс' : 'Условия изменены — места нужно занять заново'
+          : before?.terms && d.terms.starts_at !== before.terms.starts_at ? 'Время изменено — участники получили вопрос, идут ли они' : 'Условия сохранены'
       );
     else toast(d.is_author ? 'Условия назначены — участники получат уведомление' : 'Предложение отправлено автору');
     if (d.is_author && titleDayClash(d)) toast('Встреча назначена на другой день, чем в названии — обнови название');
@@ -1053,11 +1055,7 @@ ${gimmiCore.pdNote()}
 
   /* ---------- Ссылка на желание ---------- */
   function link(id) {
-    const url = new URL(location.href);
-    url.search = '';
-    url.hash = '';
-    url.searchParams.set('meet', id);
-    return url.href;
+    return new URL('./open/meet/?meet=' + id, location.href).href; // п. 613: страница со своим превью
   }
   async function share(id) {
     const url = link(id),
@@ -1150,7 +1148,7 @@ ${gimmiCore.pdNote()}
     load();
   });
   const box = document.getElementById('modal');
-  box?.addEventListener('click', event => {
+  box?.addEventListener('click', async event => {
     const nextButton = event.target.closest('[data-meet-next-v101],[data-meet-notice-v101]');
     if (nextButton && !nextButton.disabled)
       return nextButton.dataset.meetNoticeV101
@@ -1178,7 +1176,10 @@ ${gimmiCore.pdNote()}
       return;
     }
     if (target.dataset.meetFormV101) return openForm(target.dataset.meetFormV101, target.dataset.id);
-    if (target.dataset.ask && !confirm(target.dataset.ask)) return;
+    if (target.dataset.ask) {
+      const [title, ...rest] = target.dataset.ask.split(/(?<=\?)\s+/);
+      if (!(await gimmiCore.ask({ title, text: rest.join(' '), input: false, ok: 'Да', cancel: 'Нет' })) || !target.isConnected) return;
+    }
     const sheet = target.closest('[data-meet-pay-v101]'),
       extra = target.dataset.proposal ? { proposal_id: target.dataset.proposal } : {};
     if (sheet && ['pay_start', 'reserve'].includes(target.dataset.meetActV101)) {

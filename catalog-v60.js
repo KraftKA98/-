@@ -20,6 +20,55 @@ function setCatalogKindV60(kind) {
   }
   renderCatalog();
 }
+/* Новый аудит, п. 416: совместные покупки — одна вкладка каталога. navigate('crowd') (плитка главной, меню, прежние ссылки
+   и уведомления) открывает её; внутри — «Набирают · Завершённые · Мои» и колокольчик, «Как это работает» — в «⋯». */
+let crowdStateV164 = 'open',
+  crowdListAtV164 = 0,
+  crowdListErrorV164 = '';
+const crowdTabV164 = () => mode === 'catalog' && catalogKindV60 === 'crowd' && catalogJointV163 === 'buy';
+gimmiCore.hooks.on(
+  'navigate:before',
+  ctx => {
+    if (ctx.page !== 'crowd') return;
+    ctx.page = 'catalog';
+    catalogKindV60 = 'crowd';
+    catalogJointV163 = 'buy';
+    crowdStateV164 = 'open';
+    try {
+      sessionStorage.setItem(catalogKindKeyV60(), 'crowd');
+      sessionStorage.setItem(catalogSectionsV163.key(), 'buy');
+    } catch {
+      /* ignore: хранилище браузера недоступно (приватный режим) — вкладка откроется и без него */
+    }
+  },
+  { order: 10, module: 'catalog-v60' }
+);
+gimmiCore.actions.on('crowd-state', el => {
+  if (el.dataset.state === 'mine' && !requireAuth()) return;
+  crowdStateV164 = el.dataset.state;
+  renderCatalog();
+});
+gimmiCore.actions.on('crowd-watch', () => watchV149());
+gimmiCore.actions.on('crowd-all-mine', () => {
+  navigate('activity');
+  setActivityV34('crowd');
+});
+gimmiCore.actions.on('crowd-list-retry', () => loadCrowdV200());
+gimmiCore.actions.on('crowd-how', el =>
+  gimmiCore
+    .lazy('crowd-deal-v164.js', () => window.gimmiCrowdDeal)
+    .then(m => m.how(el))
+    .catch(e => gimmiCore.report('crowd-how', 'catalog-v60', e))
+);
+const crowdGatherV164 = c => c.status === 'open' && Date.parse(c.ends_at) > Date.now();
+function crowdRowsV164() {
+  if (crowdStateV164 === 'open') return catalogGroupsV60.filter(crowdGatherV164);
+  return crowdV200.filter(
+    crowdStateV164 === 'closed'
+      ? c => !crowdGatherV164(c)
+      : c => c.creator || c.joined || (user && c.bids?.some(b => b.seller_id === user.id))
+  );
+}
 /* ГИММИ 163: одна панель разделов «Желания · Совместная покупка · Идём вместе» — общая для каталога и страницы «Идём вместе».
    «Совместная покупка» — прежний вид «crowd»; внутри неё фильтр «Совместные покупки / Вместе дешевле» (catalogJointV163). */
 let catalogJointV163 = 'buy';
@@ -172,6 +221,15 @@ function prepareCatalogKindsV60() {
   joint.hidden = !crowd;
   for (const b of joint.querySelectorAll('[data-joint]'))
     b.setAttribute('aria-pressed', String(crowd && b.dataset.joint === catalogJointV163));
+  $('crowdHowV164').hidden = !crowd;
+  let mine = $('crowdMineV164');
+  if (!mine) {
+    mine = document.createElement('div');
+    mine.id = 'crowdMineV164';
+    mine.innerHTML = '<div id="crowdSellerDashboardV216"></div>';
+    $('catalogRequests').after(mine);
+  }
+  mine.hidden = !crowdTabV164() || crowdStateV164 !== 'mine';
   if (!crowd && ['ending', 'collected'].includes(catalogFilterV2321.sort)) catalogFilterV2321.sort = 'new';
   $('catalogAuctionTools').hidden = catalogKindV60 === 'crowd';
   const create = $('catalogCreateV60');
@@ -218,10 +276,8 @@ function prepareCatalogKindsV60() {
 function filteredGroupsV60(f) {
   const details = { ...(f.details || {}) };
   delete details.requestStatus;
-  return catalogGroupsV60.filter(
+  return crowdRowsV164().filter(
     c =>
-      c.status === 'open' &&
-      Date.parse(c.ends_at) > Date.now() &&
       categoryMatches(c.category, f.category) &&
       brandMatchesRequest(c, f.brand) &&
       modelMatchesRequest(c, f.model, f.brand) &&
@@ -253,22 +309,45 @@ function paintCatalogGroupsV60() {
             ? (a, b) => knownFirst(a, b) || Number(b.wanted_price) - Number(a.wanted_price)
             : (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
   );
+  const listed = crowdStateV164 !== 'open',
+    failed = listed ? crowdListErrorV164 : catalogGroupErrorV60,
+    waiting = listed ? !crowdListAtV164 && !failed : catalogGroupBusyV60;
   host.innerHTML =
-    '<div class="watch-row149"><button class="mini-link" data-on-click="watchV149()">Сообщить о новом наборе</button></div>' +
-    (catalogGroupErrorV60
-      ? '<p class="notice" role="status">Не удалось обновить группы. Ранее загруженные записи сохранены.</p><button type="button" class="mini-link" data-on-click="loadCatalogGroupsV60(true)">Повторить загрузку</button>'
+    `<div class="cstate-v164"><div role="group" aria-label="Какие группы показать">${[
+      ['open', 'Набирают'],
+      ['closed', 'Завершённые'],
+      ['mine', 'Мои']
+    ]
+      .map(
+        ([k, t]) =>
+          `<button type="button" class="chip-v76" data-action="crowd-state" data-state="${k}" aria-pressed="${k === crowdStateV164}">${t}</button>`
+      )
+      .join(
+        ''
+      )}</div><button type="button" class="chip-v76" data-action="crowd-watch" aria-label="Сообщить о новом наборе" title="Сообщить о новом наборе">${uiIcon('bell')}</button></div>` +
+    (failed
+      ? '<p class="notice" role="status">Не удалось обновить группы. Ранее загруженные записи сохранены.</p><button type="button" class="mini-link" ' +
+        (listed ? 'data-action="crowd-list-retry"' : 'data-on-click="loadCatalogGroupsV60(true)"') +
+        '>Повторить загрузку</button>'
       : '') +
     (rows.length
       ? catalogMarkupV62(rows, 'crowd', crowdCardV43)
-      : catalogGroupBusyV60
+      : waiting
         ? '<p class="loader" role="status">Загружаем группы…</p>'
-        : catalogGroupErrorV60
+        : failed
           ? '<p class="small muted">Список пока недоступен. Повтори загрузку.</p>'
-          : groupEmptyV149(f));
+          : listed
+            ? `<div class="empty" data-guided-v57="true">${crowdStateV164 === 'closed' ? 'Завершённых групп пока нет' : 'Здесь будут группы, которые ты создашь или к которым присоединишься'}</div>`
+            : groupEmptyV149(f)) +
+    (crowdStateV164 === 'mine'
+      ? '<button type="button" class="mini-link" data-action="crowd-all-mine">Архив моих групп</button>'
+      : '');
   $('catalogFilterSummary').textContent =
-    catalogGroupErrorV60 && !catalogGroupAtV60
+    failed && !rows.length
       ? 'Совместные покупки · список пока недоступен'
-      : 'Совместные покупки · открытый набор · ' +
+      : 'Совместные покупки · ' +
+        { open: 'открытый набор', closed: 'завершённые', mine: 'мои' }[crowdStateV164] +
+        ' · ' +
         countWordV37(rows.length, 'группа', 'группы', 'групп') +
         ' · цена за единицу';
   renderFilterChipsV54('catalog');
@@ -320,18 +399,23 @@ gimmiCore.hooks.on(
   'catalog:before',
   ctx => {
     prepareCatalogKindsV60();
+    if (!crowdTabV164() && crowdRealtimeTables && !crowdOpenDialogId) crowdStopRealtimeV204();
     if (catalogKindV60 === 'wishes') return;
     ctx.skip = true;
     if (catalogJointV163 === 'cheaper') return;
     /* «Вместе дешевле» рисует catalog-feed-v152 */ paintCatalogGroupsV60();
-    if (mode === 'catalog') void loadCatalogGroupsV60();
+    if (mode !== 'catalog') return;
+    crowdSubscribeV204();
+    void loadCatalogGroupsV60();
+    /* полный список: завершённые, «Мои» и состояние на карточках (clarity-v121.js) */
+    if (Date.now() - crowdListAtV164 > 60000) void loadCrowdV200(crowdStateV164 === 'open');
   },
   { order: 200, module: 'catalog-v60' }
 );
 const filterCountBaseV60 = countFilterResultsV54;
 countFilterResultsV54 = function (source, f) {
   if (source === 'catalog' && catalogKindV60 === 'crowd')
-    return filterRangeValidV54(f) && catalogGroupAtV60 ? filteredGroupsV60(f).length : null;
+    return filterRangeValidV54(f) && (crowdStateV164 === 'open' ? catalogGroupAtV60 : crowdListAtV164) ? filteredGroupsV60(f).length : null;
   return filterCountBaseV60(source, f);
 };
 const chipsBaseV60 = filterChipsV54;

@@ -111,6 +111,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('автор ограничен: желание закрыто на время, отметка паузы есть', one(`select r.status||' '||(select count(*) from gimmi_market.paused_wishes p where p.request_id=r.id) from public.requests r where r.id=${q(wishA)}`) === 'closed 1');
     ({ st, p } = await login(s1));
     await p.evaluate(() => { navigate('activity'); activityMode = 'offers'; renderActivity(); });
+    await p.click(`.offer-row-v164[data-offer="${oA}"]`); // п. 502: карточка раскрывается из строки
     const chipSel = `#activityContent article.detailed-offer[data-offer-id="${oA}"] > .offer-state-v121 .state-chip-v121`;
     await p.waitForFunction(sel => /Автор пока не может отвечать/.test(document.querySelector(sel)?.textContent || ''), chipSel, { timeout: 20000 }).catch(() => {});
     const seller = await p.evaluate(sel => ({ chip: document.querySelector(sel)?.textContent || '', hint: document.querySelector(sel)?.closest('.offer-state-v121')?.title || '', page: document.querySelector(sel)?.closest('article')?.innerText || '' }), chipSel);

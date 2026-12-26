@@ -305,10 +305,8 @@ async function loadAuctionOfferForm(id, form) {
   try {
     const state = await auctionRead(id);
     if (!form.isConnected || user?.id !== owner) return;
-    if (state.status === 'none') {
-      host.hidden = true;
-      return;
-    }
+    if (state.status === 'none') return;
+    host.hidden = false;
     const active = state.status === 'active' && state.can_bid && auctionRemaining(state) > 0;
     host.innerHTML = active
       ? `<b>Торги идут</b><p class="small">${state.best_price == null ? 'Первая ставка — не выше бюджета' : 'Лучшая цена: ' + money(state.best_price)}. Твоя цена — не выше ${money(state.max_next_price)}. Шаг ${money(state.min_step)}.</p>`
@@ -320,6 +318,7 @@ async function loadAuctionOfferForm(id, form) {
       gimmiCore.hooks.run('auction:form', { form, state });
     }
   } catch (error) {
+    host.hidden = false;
     if (host.isConnected)
       host.textContent = 'Не удалось проверить торги. При отправке сервер проверит допустимую цену.';
   }

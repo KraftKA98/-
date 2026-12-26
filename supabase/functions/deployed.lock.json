@@ -5,10 +5,10 @@
   "release": "164.3.97",
   "functions": {
     "gimi-alice-v146": {
-      "version": 4,
+      "version": 5,
       "verify_jwt": false,
-      "ezbr_sha256": "40c0cec4d5b4feff2f6d9ef24a2aa45004416d7542aa9b1d8e2057af334515f5",
-      "note": "выложена в 164.3.72, код совпадает с репозиторием (сверка 23.12.2026)"
+      "ezbr_sha256": "f403873e3ad6492b5929513d1a0726dbc98827cc6f1e2fefc467f1c32f077224",
+      "note": "164.3.101 (новый аудит, п. 535): точные команды, номер черновика от повторной публикации; выложена 26.12.2026"
     },
     "gimi-company-v145": {
       "version": 3,
@@ -16,10 +16,10 @@
       "ezbr_sha256": "1fe9b1d00fca3bfc8328d4ec6ce09333ef691434e26fcdea45e2871e95bb8dde"
     },
     "gimi-data-export-v144": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "ezbr_sha256": "e3fcce0440fa7fd2ccc1437c5424d47d5749620f7d8447c228222cf66dc45a33",
-      "note": "164.3.36 (п. 095): CORS из ../_shared/cors.ts; выложена 22.12.2026"
+      "ezbr_sha256": "a038be497d278bd890c0c3a3f7965e2dea51ec84932744ffe367eb0885e2df6b",
+      "note": "164.3.101 (новый аудит, п. 529): файлы сделок в выгрузке, причина у файла без ссылки; выложена 26.12.2026"
     },
     "gimi-go-v148": {
       "version": 2,
@@ -27,9 +27,10 @@
       "ezbr_sha256": "ae70c3485757a583ed5ac362896d687cb4d4f7858bb1b23e7b21fe12f1549109"
     },
     "gimi-image-check-v116": {
-      "version": 5,
+      "version": 6,
       "verify_jwt": false,
-      "ezbr_sha256": "56f58214fb0b3b7e99668c4f55ef27d2e383eef437a345c8cc783b51bec75060"
+      "ezbr_sha256": "5a5984133904b255b949abdfe44703eacd03c419c7ab7ad03249fc87a9b347c8",
+      "note": "164.3.101 (новый аудит, п. 538): молчание хранилища — «повтори», а не «файла нет»; выложена 26.12.2026"
     },
     "gimi-password-range-v138": {
       "version": 3,
@@ -38,10 +39,10 @@
       "note": "164.3.36 (п. 095): CORS из ../_shared/cors.ts; выложена 22.12.2026"
     },
     "gimi-photo-auth-v147": {
-      "version": 4,
+      "version": 5,
       "verify_jwt": false,
-      "ezbr_sha256": "72f89eb723abb96e2397aa4da58c8d82e0021a04956b61c58b81651b611d888f",
-      "note": "164.3.82 (п. 095): CORS из ../_shared/cors.ts; выложена 23.12.2026"
+      "ezbr_sha256": "3e277c85272818aa001b006ce9b9f206ad6656616e92b39b7cc1f073e3bf4930",
+      "note": "164.3.101 (новый аудит, п. 536): нечитаемые фото не останавливают досчитку; выложена 26.12.2026"
     },
     "gimi-push-v67": {
       "version": 6,
@@ -91,10 +92,10 @@
       "note": "164.3.89 (п. 190): при своём сервере TURN в ответе только он; выложена 24.12.2026"
     },
     "hochu-delete-account-v31": {
-      "version": 6,
+      "version": 7,
       "verify_jwt": false,
-      "ezbr_sha256": "7f96ba74cc390b391aa5514764aa4c6b75b241215ade54851fdebe2252e68872",
-      "note": "164.3.88 (п. 192): заодно удаляет файлы из очереди file_trash; выложена 24.12.2026"
+      "ezbr_sha256": "e03b3b5176a73dd6a3e17cdf800f4f5ac88f5105da633dccaa190f910f72eb99",
+      "note": "164.3.101 (новый аудит, п. 537): причина сбоя шага записывается; выложена 26.12.2026"
     },
     "hochu-payments-v35": {
       "version": 3,

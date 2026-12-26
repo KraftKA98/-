@@ -7,7 +7,9 @@ const env = { ...process.env, PGHOST: process.env.PGHOST || '127.0.0.1', PGPORT:
 const q = text => "'" + String(text).replace(/'/g, "''") + "'";
 const psql = sql => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const admin = psql;
-const as = uid => uid === 'service' ? 'set role service_role;' : uid ? `set role authenticated; select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: uid }))}, false);` : 'set role anon;';
+// Предел 20 действий в минуту на человека (новый аудит, п. 589) длинному сценарию не мешает: перед действием счётчик этого человека
+// обнуляется. Сам предел проверяет meet_rules_test.mjs.
+const as = uid => uid === 'service' ? 'set role service_role;' : uid ? `delete from gimi_launch_private.rate_windows where actor = ${q(uid)}; set role authenticated; select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: uid }))}, false);` : 'set role anon;';
 const last = out => out.split('\n').filter(Boolean).pop() || '';
 const fail = error => ({ error: String(error.stderr || error.message || error).replace(/^.*ERROR:\s*/s, '').split('\n')[0] });
 function run(uid, sql, json = true) { try { const out = last(psql(`${as(uid)} ${sql};`)); return json ? JSON.parse(out) : out; } catch (error) { return json ? fail(error) : 'ERROR: ' + fail(error).error; } }

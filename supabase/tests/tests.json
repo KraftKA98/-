@@ -48,7 +48,8 @@
     "wish_art_v164_test.mjs",
     "file_core_test.mjs",
     "late_modal_v164_test.mjs",
-    "deletion_delay_v164_test.cjs"
+    "deletion_delay_v164_test.cjs",
+    "check_message_v164_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -138,7 +139,8 @@
     "snapshot_mine_test.sql",
     "author_pause_test.sql",
     "account_state_v164_test.sql",
-    "fn_calls_v164_test.sql"
+    "fn_calls_v164_test.sql",
+    "tips_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -165,10 +167,17 @@
     "client_rpc_v164_test.mjs",
     "multi_reply_v125_test.mjs",
     "same_v108_test.mjs",
+    "meet_rules_test.mjs",
     "meet_v102_test.mjs",
     "numbers_v115_test.mjs",
     "backup_restore_v164_test.mjs",
+    "deal_sign_test.mjs",
     "deal_rules_v164_test.mjs",
+    "standing_test.mjs",
+    "repute_test.mjs",
+    "offer_edit_test.mjs",
+    "offer_hold_test.mjs",
+    "promise_test.mjs",
     "wish_text_v164_test.mjs",
     "wish_phrase_v164_test.mjs",
     "wish_close_delete_test.mjs",
@@ -263,6 +272,10 @@
     "frame_v160_browser.cjs",
     "room_v161_browser.cjs",
     "offer_tape_browser.cjs",
+    "offer_edit_browser.cjs",
+    "offer_form_browser.cjs",
+    "offer_pact_browser.cjs",
+    "offer_mine_browser.cjs",
     "author_pause_browser.cjs",
     "arrive_v164_browser.cjs",
     "pubframe_v164_browser.cjs",
@@ -294,6 +307,7 @@
     "notice_go_v164_browser.cjs",
     "tasks_rows_browser.cjs",
     "chat_read_browser.cjs",
+    "gestures_browser.cjs",
     "avatars_private_v164_browser.cjs",
     "features_v117_browser.cjs",
     "clarity_v121_browser.cjs",
@@ -327,7 +341,12 @@
     "settings_v164_browser.cjs",
     "auction_fair_browser.cjs",
     "crowd_fair_browser.cjs",
-    "photo_late_v164_browser.cjs"
+    "photo_late_v164_browser.cjs",
+    "check_message_v164_browser.cjs",
+    "tips_v164_browser.cjs",
+    "standing_v164_browser.cjs",
+    "repute_v164_browser.cjs",
+    "groups_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

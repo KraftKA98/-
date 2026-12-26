@@ -224,16 +224,17 @@
       if (Math.abs(dx) < 12) return;
       drag.on = true; drag.card.classList.add('is-dragged');
     }
+    drag.v = (dx - drag.dx) / Math.max(1, event.timeStamp - (drag.at || 0)); drag.at = event.timeStamp; // скорость — для общего решения (п. 435)
     drag.dx = dx; drag.card.style.translate = dx + 'px 0';
   });
   const drop = event => {
     if (!drag || event.pointerId !== drag.id) return;
-    const { card, dx, on } = drag; drag = null;
+    const { card, dx, on, v, at } = drag, side = Math.sign(dx); drag = null;
     if (late) { late = false; setTimeout(render); }
     if (!on) return;
     endAt = event.timeStamp;
     card.classList.remove('is-dragged'); card.style.translate = '';
-    if (event.type !== 'pointerup' || Math.abs(dx) < Math.min(120, card.offsetWidth * 0.35)) return;
+    if (event.type !== 'pointerup' || !gimmiCore.flung(dx * side, event.timeStamp - at > 90 ? 0 : v * side, card.offsetWidth)) return;
     try { localStorage.setItem(KEY, '1'); } catch { told = true; }
     if (dx > 0) openOffer(card.dataset.id); else hideDiscoveryRequest(card.dataset.id, card);
   };
