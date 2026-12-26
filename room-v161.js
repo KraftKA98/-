@@ -48,7 +48,9 @@
   };
   /* 164.3.89 (аудит, п. 159): кто продаёт — компания, ИП или частное лицо — видно уже в списке, до открытия карточки. */
   const statusOf = o => (typeof sellerStatus164 === 'object' ? sellerStatus164.text(o.seller_id) : '');
-  const trustLine = o => [statusOf(o), trustChip(o), trustOf(o), window.gimmiRepute?.line(o.seller_id)].filter(Boolean).join(' · ');
+  const trustLine = o => [statusOf(o), trustChip(o), trustOf(o)].filter(Boolean).join(' · ');
+  /* Новый аудит, п. 518: проверенные отзывы с другой площадки — своей строкой: в строке доверия её обрезало бы многоточием. */
+  const reputeLine = o => { const x = window.gimmiRepute?.line(o.seller_id); return x ? h`<span class="g-room-repute">${x}</span>` : ''; };
   const initial = s =>
     (
       String(s)
@@ -109,7 +111,7 @@
     return h`<ul class="g-room-rows" aria-label="Предложения продавцов">${all.map((o, i) => {
       const off = unavailable(o);
       const tag = off ? 'Недоступно' : window.gimiOfferUpdatesV124?.mark(o.id) ? 'Обновлено' : mk.cheap === o.id ? 'Дешевле всех' : mk.fast === o.id ? 'Быстрее всех' : '';
-      return h`<li><button type="button" class="g-room-row${off ? ' is-off' : ''}" data-action="room-open" data-offer="${o.id}" aria-expanded="${room.open === o.id}" aria-controls="gRoomSheet"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-who"><b>${nameOf(o, i)}</b><span class="g-room-trust">${trustLine(o)}</span><span class="g-room-last">${lastLine(o.id)}</span></span><span class="g-room-price"><b>${C.money(o.price)}</b>${tag ? h`<span class="g-room-tag">${tag}</span>` : ''}</span></button></li>`;
+      return h`<li><button type="button" class="g-room-row${off ? ' is-off' : ''}" data-action="room-open" data-offer="${o.id}" aria-expanded="${room.open === o.id}" aria-controls="gRoomSheet"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-who"><b>${nameOf(o, i)}</b><span class="g-room-trust">${trustLine(o)}</span>${reputeLine(o)}<span class="g-room-last">${lastLine(o.id)}</span></span><span class="g-room-price"><b>${C.money(o.price)}</b>${tag ? h`<span class="g-room-tag">${tag}</span>` : ''}</span></button></li>`;
     })}</ul>`.toString();
   }
 
