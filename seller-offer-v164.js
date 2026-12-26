@@ -1,6 +1,7 @@
 /* ГИММИ 164 (новый аудит): предложение продавца после отправки. Код кабинета (build.mjs), окна — по требованию.
    п. 455: пока продавца не выбрали, он может изменить цену, условия и срок (offer-edit-v164.js), до пяти раз; покупатель
-   видит «Цена изменена: было → стало». Данные — поле edit в hochu_trade_v55('meta'). */
+   видит «Цена изменена: было → стало». Данные — поле edit в hochu_trade_v55('meta').
+   пп. 515, 516: «придержать» и «отвечу позже» рисует offer-pact-v164.js, п. 501: итог отправки — offer-sent-v157.js. */
 (() => {
   'use strict';
   const C = gimmiCore, H = C.html;
@@ -10,7 +11,7 @@
   function changed(o, exact) {
     const e = meta(o);
     if (!e?.was || Number(e.now) !== Number(o.price)) return '';
-    return String(H`<p class="${e.now > e.was ? 'expired-v55' : ''}" data-price-changed>Цена изменена: ${C.money(e.was).replace(/\s*₽$/, '')} → <b>${C.money(e.now)}</b>, ${exact ? new Date(e.price_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : C.ago(e.price_at)}</p>`);
+    return String(H`<p class="${e.now > e.was ? 'expired-v55' : ''}" data-price-changed>Цена изменена: ${C.money(e.was).replace(/\s*₽$/, '')} → <b>${C.money(e.now)}</b>, ${exact ? C.until(e.price_at) : C.ago(e.price_at)}</p>`);
   }
   /* Кнопка продавцу: желание открыто, никого не выбрали, торги не идут. */
   function tools(o, cls = 'mini-link') {
@@ -20,5 +21,17 @@
     return String(H`<button type="button" class="${cls}" data-action="offer-edit" data-offer="${o.id}">Изменить предложение</button>`);
   }
   C.actions.on('offer-edit', el => C.lazy('offer-edit-v164.js', () => window.gimmiOfferEdit).then(m => m.open(el.dataset.offer, !!el.closest('.chat-modal'))).catch(e => toast(C.humanError(e))));
-  window.gimmiOffers = { changed, tools };
+  const pact = () => C.lazy('offer-pact-v164.js', () => window.gimmiPact);
+  const safe = (work, code) => work.catch(e => C.report(code, 'seller-offer-v164', e));
+  /* Просьба придержать: пока файла нет — пусто, после загрузки блоки статуса перерисовываются. Нужна автору желания и продавцу, которого просят. */
+  const hold = o => {
+    if (window.gimmiPact) return gimmiPact.hold(o);
+    if (user && (tradeOfferMetaV55.get(o.id)?.hold || requests.find(r => r.id === o.request_id)?.buyer_id === user.id)) safe(pact().then(() => { renderTradeOffersV55(); document.dispatchEvent(new Event('gimmi:states')); }), 'offer-pact');
+    return '';
+  };
+  C.hooks.on('request:shown', ({ id, request }) => {
+    if (user && request?.status === 'open') safe(pact().then(m => { renderTradeOffersV55(); return m.wish(id); }), 'offer-pact');
+  }, { order: 190, module: 'seller-offer-v164' });
+  C.hooks.on('offer:sent', x => safe(C.lazy('offer-sent-v157.js', () => window.gimmiOfferSent).then(m => m.paint(x)), 'offer-sent'));
+  window.gimmiOffers = { changed, tools, hold, pact };
 })();

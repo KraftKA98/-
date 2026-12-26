@@ -14,7 +14,7 @@ const see = (page, re, sel = M) => until(page, ([s, r]) => new RegExp(r).test((d
 const shot = async (page, name) => { if (SHOTS) { await S.settle(page, 1200, 100); await page.screenshot({ path: `${SHOTS}/${name}.png` }); } };
 const enter = async (browser, who, context = {}) => { const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, context }), page = await st.open(''); page.setDefaultTimeout(12000); await page.waitForFunction(() => typeof user !== 'undefined' && !!user && typeof window.gimmiOffers === 'object' && offers.length > 0); return { ...st, page }; };
 const now = o => JSON.parse(admin(`select json_build_object('price', price, 'text', description, 'until', valid_until) from public.offers where id = ${q(o)}`));
-const mine = async page => { await page.evaluate(() => { closeModal(); navigate('activity'); setActivityV34('offers'); }); };
+const mine = async page => { await page.evaluate(() => { closeModal(); navigate('activity'); setActivityV34('offers'); }); await page.waitForSelector('.offer-row-v164'); if (!await page.$('.offer-row-v164[aria-expanded="true"]')) await page.click('.offer-row-v164'); };
 const editor = async (page, o) => { await page.evaluate(id => { const b = document.createElement('button'); b.dataset.action = 'offer-edit'; b.dataset.offer = id; document.body.append(b); b.click(); b.remove(); }, o); return until(page, () => !!document.querySelector('.overlay.show #offerEditPrice')); };
 const save = async page => { calm(); await page.locator(M + ' form[data-action-submit="offer-edit-save"] [type=submit]').click(); };
 

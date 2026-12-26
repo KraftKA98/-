@@ -10,7 +10,7 @@
   const infoOf = (o, r) => gimiPriceUnitV122.parse(o.price, o.description, quantityForV55(r));
 
   async function open(id, chat) {
-    const same = C.same();
+    const same = gimmiCore.same();
     if (!tradeOfferMetaV55.has(id)) await hydrateTradeOffersV55(offers.filter(x => x.id === id)); // срок и число правок
     if (!same()) return;
     const o = offers.find(x => x.id === id), r = o && requests.find(x => x.id === o.request_id);
@@ -71,7 +71,7 @@
     return out;
   }
   async function save(form) {
-    const o = offers.find(x => x.id === form.dataset.offer), r = o && requests.find(x => x.id === o.request_id), same = C.same();
+    const o = offers.find(x => x.id === form.dataset.offer), r = o && requests.find(x => x.id === o.request_id), same = gimmiCore.same();
     if (!r || !form.reportValidity() || !startAction('offer-edit:' + o.id)) return;
     const busy = beginSubmitV52(form, 'Сохраняем…');
     try {
@@ -92,7 +92,7 @@
       await refreshAll();
       await hydrateTradeOffersV55(offers.filter(x => x.id === o.id));
       toast(res.changed ? 'Предложение изменено. Покупатель увидит, что поменялось' : 'Ничего не изменилось');
-      if (chat && C.same()()) void openChat(o.id);
+      if (chat && gimmiCore.same()()) void openChat(o.id);
     } catch (e) {
       if (same()) failSubmitV52(form, C.humanError(e));
       if (e.code === '40001') void refreshAll();

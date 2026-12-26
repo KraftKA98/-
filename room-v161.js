@@ -637,7 +637,7 @@
       <div class="g-room-lead"><h3 class="g-room-name">${item.title}</h3><p class="g-room-cost">${C.money(costOf(o))}</p><p class="g-room-note">${costNote(o, r).join(' · ')}</p>${diffMarkup(o, r)}</div>
       <div class="offer-status-v55">${h.raw(window.gimmiOffers?.changed(o, true) || '')}</div>${off ? h`<p class="g-room-off">${off}</p>` : ''}${factsMarkup(o, r)}
       <button type="button" class="g-room-by" data-action="room-seller" data-seller="${o.seller_id}" aria-label="${nameOf(o, i)}: профиль и отзывы"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-pt"><b>${nameOf(o, i)}${verified(o) ? CHECK : ''}</b><span>${trustLine(o)}</span></span>${h.raw(uiIcon('right'))}</button>
-      ${item.prose && item.prose !== item.title ? h`<p class="g-room-prose${long && !room.whole.has(o.id) ? ' is-short' : ''}">${item.prose}</p>${long && !room.whole.has(o.id) ? h`<button type="button" class="mini-link g-room-whole" data-action="room-whole" data-offer="${o.id}">Показать целиком</button>` : ''}` : ''}</div>`.toString();
+      ${item.prose && item.prose !== item.title ? h`<p class="g-room-prose${long && !room.whole.has(o.id) ? ' is-short' : ''}">${item.prose}</p>${long && !room.whole.has(o.id) ? h`<button type="button" class="mini-link g-room-whole" data-action="room-whole" data-offer="${o.id}">Показать целиком</button>` : ''}` : ''}${h.raw(window.gimmiOffers?.hold(o) || '')}</div>`.toString();
   }
   /* Тяжёлая часть — одна на лист: переписка с полем ответа и прежняя карточка. */
   function heavyNode() {
