@@ -208,7 +208,7 @@ function adminSectionTabs() {
     ['verification', '🏢 Верификация'],
     ['control156', '📊 Метрики и система']
   ];
-  return `<div class="row" style="flex-wrap:wrap;margin:12px 0">${tabs.map(([id, label]) => `<button class="btn ${adminSection === id ? '' : 'ghost'}" data-on-click="adminSwitchSection('${id}')">${label}</button>`).join('')}</div>`;
+  return `<div class="row admin-tabs-v164">${tabs.map(([id, label]) => `<button class="btn ${adminSection === id ? '' : 'ghost'}" data-on-click="adminSwitchSection('${id}')">${label}</button>`).join('')}</div>`;
 }
 function adminSwitchSection(section) {
   if (!isAdmin || !['reports', 'requests', 'audit', 'verification', 'control156'].includes(section)) return;

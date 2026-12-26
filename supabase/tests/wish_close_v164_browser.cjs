@@ -120,7 +120,7 @@ const one = sql => S.admin(sql);
       const p2 = await sb.open('');
       await p2.evaluate(() => openNotifications());
       await p2.waitForSelector('#notificationsList [data-action="notice-similar"]', { state: 'attached', timeout: 15000 }).catch(() => {});
-      const notice = await p2.evaluate(id => { const b = document.querySelector(`#notificationsList [data-action="notice-similar"][data-id="${id}"]`), card = b?.closest('.notif'); return b ? { label: b.textContent, text: card?.innerText || '', chat: !!card?.querySelector('[data-on-click^="goFromNotification"]') } : null; }, W1);
+      const notice = await p2.evaluate(id => { const b = document.querySelector(`#notificationsList [data-action="notice-similar"][data-id="${id}"]`), card = b?.closest('.notif'); return b ? { label: b.textContent, text: card?.querySelector('.notice-row-v164')?.textContent || '', chat: !!card?.querySelector('[data-on-click^="goFromNotification"]') } : null; }, W1);
       check('продавец видит «Желание закрыто: покупатель нашёл в другом месте» с кнопкой «Похожие желания»', !!notice && notice.label === 'Похожие желания' && /Желание закрыто: покупатель нашёл в другом месте/.test(notice.text) && !notice.chat, notice);
       await p2.evaluate(id => { const b = document.querySelector(`#notificationsList [data-action="notice-similar"][data-id="${id}"]`); b.closest('details')?.setAttribute('open', ''); b.click(); }, W1);
       await p2.waitForSelector('#discoveryV25', { timeout: 15000 }).catch(() => {});

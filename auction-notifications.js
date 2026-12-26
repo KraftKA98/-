@@ -82,7 +82,7 @@ gimmiCore.actions.on('weekly-off',async el=>{
  el.disabled=true;
  try{const {error}=await db.rpc('gimmi_push_prefs',{p_weekly:false});if(error)throw error;
   document.querySelectorAll('[data-push-weekly-v164]').forEach(b=>{b.checked=false});
-  el.replaceWith('Сводка отключена. Включить снова можно ниже, в «Настройках уведомлений».')}
+  el.replaceWith(Object.assign(document.createElement('span'),{className:'small muted',textContent:'Сводка отключена. Включить снова можно ниже, в «Настройках уведомлений».'}))}
  catch(e){el.disabled=false;toast(gimmiCore.humanError(e))}
 });
 gimmiCore.actions.on('notice-deal',el=>{

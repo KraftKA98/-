@@ -211,6 +211,10 @@
     });
     host.innerHTML = gimmiCore.html`<div class="inbox-list-v158">${rows}</div>`.toString();
   });
+  /* п. 490: меню сообщения, удержание и сдвиг — файлом по требованию: он нужен, только когда переписка открыта. */
+  gimmiCore.hooks.on('chat:rows', () => {
+    if (!window.gimmiMessage) gimmiCore.lazy('chat-message-v164.js', () => window.gimmiMessage).catch(e => gimmiCore.report('chat-message', 'chat-head-v157', e));
+  }, { module: 'chat-head-v157' });
   gimmiCore.hooks.on('chat:seen', ({ id }) => {
     const row = document.querySelector(`.inbox-row-v158.is-unread[data-id="${id}"]`);
     if (row) { row.classList.remove('is-unread'); row.querySelector('.attention-count-v97')?.remove(); }

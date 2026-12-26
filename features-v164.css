@@ -1488,6 +1488,7 @@ label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
 .chat-modal .report-v158{max-height:45%;overflow-y:auto}
 /* AUDIT-086: входящие модерации и карточка жалобы. */
 .mod-entry-v158{margin:10px 0}
+.admin-tabs-v164{flex-wrap:wrap;margin:12px 0}
 .admin-inbox-v158{display:grid;gap:8px}
 .admin-inbox-list-v158{display:grid;gap:4px}
 .admin-inbox-row-v158{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--g-radius-md,14px);background:var(--g-surface);color:inherit;text-align:left;cursor:pointer}
@@ -1521,6 +1522,21 @@ label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
 .inbox-top-v158>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inbox-top-v158>time{margin-left:auto;flex:none;font-size:var(--fs-13);color:var(--muted)}
 .inbox-row-v158 .inbox-last-v158{color:var(--g-muted)}
+/* п. 490: пузырь — время и «⋯» в углу, действия раскрываются (chat-message-v164.js) */
+.chat-day-v164{margin:14px auto 8px;width:max-content;max-width:100%;padding:4px 12px;border-radius:999px;background:var(--g-surface);color:var(--g-muted);font-size:var(--fs-13);font-weight:600;text-align:center}
+.bubble.is-next-v164{margin-top:3px}
+.msg-meta-v164{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:2px;white-space:nowrap}
+.msg-meta-v164 .dm-message-state-v238{margin:0}
+.bubble:not(.other) .dm-message-state-v238{color:inherit;opacity:.8}
+.bubble .msg-more-v164{position:relative;min-width:28px;height:24px;min-height:0;margin-right:-6px;padding:0;background:none;color:inherit;font-weight:750;line-height:1;opacity:.75}
+.bubble .msg-more-v164::after{content:"";position:absolute;inset:-10px -8px}
+.bubble>.message-actions-v54{display:none}
+.bubble.is-open-v164>.message-actions-v54{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:4px;padding-top:2px;border-top:1px solid currentColor}
+.bubble.is-open-v164>.message-actions-v54 .mini-link{min-height:44px;padding:0;border:0;text-decoration:none;font-weight:600}
+#modal:has([data-chat-closed]) .msg-more-v164,.multi-on-v125 .msg-more-v164{display:none}
+.chat .bubble{touch-action:pan-y pinch-zoom}
+@media(hover:hover){.bubble .msg-more-v164{opacity:0}.bubble:is(:hover,:focus-within,.is-open-v164) .msg-more-v164{opacity:.85}}
+@media(hover:none){.chat .bubble:has(>.message-actions-v54){user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}}
 .inbox-row-v158.is-unread .inbox-last-v158{color:var(--ink);font-weight:600}
 .inbox-row-v158>.attention-count-v97{flex:none;align-self:center}
 .inbox-wish-v158,.inbox-last-v158{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

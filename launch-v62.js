@@ -139,7 +139,7 @@ function noticeGroupV164(g) {
   return `<section class="notice-group-v36">${noticeEntryV164(lead)}${rest.length ? `<details class="notice-repeats-v62"><summary>Ещё ${gimmiCore.plural(rest.length, 'событие', 'события', 'событий')}${fresh ? ` · ${gimmiCore.plural(fresh, 'новое', 'новых', 'новых')}` : ''}</summary>${rest.map(n => noticeEntryV164(n, false)).join('')}</details>` : ''}</section>`;
 }
 /* Кнопки, которые сразу что-то меняют: нажатие на строку их не нажимает. */
-const NOTICE_ANSWERS_V164 = '[data-nudge-act],[data-action="weekly-off"],[data-action="sec-open"],[data-action="notice-answer"],[data-action="call-notice"],[data-action^="again-"],[data-on-click^="renewFromNotice"]';
+const NOTICE_ANSWERS_V164 = '[data-nudge-act],[data-action="weekly-off"],[data-action="sec-open"],[data-action="notice-answer"],[data-action="call-notice"],[data-action="price-answer"],[data-action^="again-"],[data-on-click^="renewFromNotice"]';
 gimmiCore.actions.on('notice-row', el => {
   const n = notifications.find(x => x.id === el.dataset.notice), card = el.closest('.notif');
   if (!n || !user) return;

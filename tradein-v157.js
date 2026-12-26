@@ -81,7 +81,8 @@
       const holder = document.createElement('div');
       holder.innerHTML = markup;
       const anchor = m.querySelector('.wish-offers-v132') || m.querySelector('#requestOffers');
-      (anchor?.parentElement || m).insertBefore(holder.firstElementChild, anchor || null);
+      /* п. 633: у автора наверху — предложения, зачёт под ними; продавцу он нужен до предложения — остаётся сверху. */
+      (anchor?.parentElement || m).insertBefore(holder.firstElementChild, (request.buyer_id === user?.id ? anchor?.nextElementSibling : anchor) || null);
     }
     offerLines(id);
   }

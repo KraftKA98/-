@@ -111,7 +111,7 @@ const SHOTS = process.argv[2] || '';
     /* ---------- сотрудник: приглашение в команду ---------- */
     st = await S.openBrowser(browser, { origin, startAs: worker, desktop: true }); p = await st.open(); await ready(p); await settle(p);
     await bell(p); await shot(p, 'invite-desktop');
-    const inv = await p.evaluate(() => { const x = notifications.find(v => v.kind === 'invite'), a = document.querySelector(`#notificationsList [data-id="${x?.id}"]`)?.closest('article'); return x ? { id: x.id, title: x.title, body: x.body, buttons: [...(a?.querySelectorAll('button') || [])].map(b => b.innerText.trim()) } : null; });
+    const inv = await p.evaluate(() => { const x = notifications.find(v => v.kind === 'invite'), a = document.querySelector(`#notificationsList [data-id="${x?.id}"]`)?.closest('article'); return x ? { id: x.id, title: x.title, body: x.body, buttons: [...(a?.querySelectorAll('.notice-acts-v164 button') || [])].map(b => b.innerText.trim()) } : null; });
     check('приглашение пришло уведомлением: магазин назван, кнопки «Принять» и «Отказаться»', inv?.title === 'Приглашение в команду' && /ВелоДом/.test(inv.body) && inv.buttons.join() === 'Принять,Отказаться', inv);
     check('приглашение ждёт ответа: колокольчик не пишет «ничего не ждёт»', /Нужно сделать: 1/.test(await p.evaluate(() => document.getElementById('noticeTasksV164')?.innerText || '')), await p.evaluate(() => document.getElementById('noticeTasksV164')?.innerText));
     await p.locator(`#notificationsList [data-action="notice-answer"][data-id="${inv?.id}"]`).first().click();
@@ -128,7 +128,7 @@ const SHOTS = process.argv[2] || '';
     /* ---------- владелец: открыть команду из уведомления ---------- */
     st = await S.openBrowser(browser, { origin, startAs: owner, desktop: true }); p = await st.open(); await ready(p); await settle(p);
     await bell(p);
-    await p.locator('#notificationsList [data-action="notice-go"]', { hasText: 'Открыть команду' }).first().click();
+    await p.locator('#notificationsList article.notif', { has: p.locator('[data-action="notice-go"]', { hasText: 'Открыть команду' }) }).first().locator('.notice-row-v164').click(); // п. 494: открывает вся строка
     await p.waitForFunction(() => /Магазин «ВелоДом»/.test(document.getElementById('modal')?.innerText || ''), null, { timeout: 12000 }).catch(() => null); await settle(p); await shot(p, 'team-desktop');
     text = await modalText(p);
     check('«Открыть команду» ведёт в окно команды этого магазина, роль по-русски', /Команда/.test(text) && /Магазин «ВелоДом»/.test(text) && /Менеджер/.test(text) && !/manager|active|pending/.test(text), text.slice(0, 400));

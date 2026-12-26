@@ -9,7 +9,13 @@ function requestDetailsMarkupV51(r) {
         'Бренд / марка',
         'Модель',
         'Память и важные характеристики',
-        ...requestFieldDefinitions(r.category).map(x => x[1])
+        ...requestFieldDefinitions(r.category).map(x => x[1]),
+        /* п. 632: эти строки пишут и мастер, и голосовой ввод в любой категории (размер рамы, цвет дивана) — всегда строками, не сплошным текстом */
+        'Размер',
+        'Цвет',
+        'Состояние',
+        'Получение',
+        'Желаемый срок'
       ])
     ].sort((a, b) => b.length - a.length),
     notes = ['Зарплата указана за месяц', 'Бюджет указан за месяц', 'Бюджет указан за сутки'];
@@ -63,6 +69,9 @@ function requestDetailsMarkupV51(r) {
     rows.push(['Модель', prose]);
     prose = '';
   }
+  /* п. 632: «Не имеет значения» и «Любой вариант» — не требование: в чужом желании таких строк нет. Автор свои видит. */
+  if (r.buyer_id && r.buyer_id !== user?.id)
+    for (let i = rows.length; i--; ) if (/^(Не имеет значения|Любой вариант)$/i.test(rows[i][1].trim())) rows.splice(i, 1);
   const identity = productIdentityV5102(rows);
   /* Описание, которое слово в слово повторяет название или одну из характеристик («Цвет: Бурунди» и «Бурунди»), второй раз не пишем. */
   const plain = text => String(text || '').trim().replace(/[.!]+$/, '').toLocaleLowerCase('ru');
