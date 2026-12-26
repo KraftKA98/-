@@ -57,6 +57,7 @@
     else if (mode === 'demand') hash = '#demand';
     else if (mode === 'inbox') q.set('go', 'chats');
     else if (mode !== 'home') q.set('go', mode);
+    if (mode === 'activity' && activityFocusV164) q.set('tab', activityMode); // п. 406: раздел «Моих дел», открытый из профиля
     if (mode === 'catalog')
       for (const [name, field] of FILTERS) {
         const value = String(catalogFilterV2321[field] || '');
@@ -76,7 +77,7 @@
   }
   function retitle() {
     const [kind, id] = cut(windowKey()), win = WINDOWS[kind];
-    const name = win ? win.title(id) : PAGES[mode] || '';
+    const name = win ? win.title(id) : (mode === 'activity' && activityFocusV164 && $('activity').querySelector('h2').textContent) || PAGES[mode] || '';
     const count = (document.title.match(/^\(\d+\+?\)\s*/) || [''])[0], next = count + (name ? name + ' · ГИММИ' : HOME);
     if (document.title !== next) document.title = next;
   }
@@ -104,6 +105,7 @@
       }
       if (Object.keys(f).length) want.filters = f;
     }
+    if (want.page === 'activity' && ['requests', 'offers', 'deals', 'favorites', 'crowd'].includes(q.get('tab'))) want.tab = q.get('tab');
     if (want.page && !OPEN_PAGES.includes(want.page)) want.own = true;
     return want.page || want.kind ? want : null;
   }
@@ -239,6 +241,7 @@
     if (typeof recoveryNoticeV29 !== 'undefined' && recoveryNoticeV29) return;
     if (want.own && (!uid() || (owner && owner !== uid()))) return;
     if (want.page && want.page !== mode && $(want.page)?.classList.contains('page')) {
+      if (want.tab) { activityFocusV164 = true; activityMode = want.tab; }
       if (want.filters) Object.assign(catalogFilterV2321, { category: '', city: '', brand: '', model: '', min: '', max: '', sort: 'new' }, want.filters);
       navigate(want.page);
     } else if (want.kind === 'request' && mode === 'home' && !want.page) navigate('catalog'); // прежние ссылки на желание

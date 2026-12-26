@@ -189,7 +189,8 @@
     "crowd_after_test.mjs",
     "control_calls_test.mjs",
     "report_review_test.mjs",
-    "notices_v164_test.mjs"
+    "notices_v164_test.mjs",
+    "tasks_waiting_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -283,6 +284,8 @@
     "digest_v164_browser.cjs",
     "tasks_v164_browser.cjs",
     "notice_go_v164_browser.cjs",
+    "tasks_rows_browser.cjs",
+    "chat_read_browser.cjs",
     "avatars_private_v164_browser.cjs",
     "features_v117_browser.cjs",
     "clarity_v121_browser.cjs",

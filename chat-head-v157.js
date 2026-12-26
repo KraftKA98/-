@@ -188,10 +188,16 @@
         name = t.other_name || (sellerSide ? 'Покупатель' : 'Продавец');
       const price = typeof money === 'function' ? money(o.price) : o.price + ' ₽';
       const last = t.last_body ? (t.last_mine ? 'Ты: ' : '') + t.last_body : 'Сообщений пока нет';
-      return gimmiCore.html`<button type="button" class="inbox-row-v158" data-action="open-offer-chat-v158" data-id="${id}"><span class="inbox-av-v158" aria-hidden="true">${name.trim().charAt(0).toUpperCase()}</span><span class="inbox-body-v158"><span class="inbox-top-v158"><b>${name}</b><span class="small muted">${role}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${when(t.last_at)}</time>` : ''}</span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span></span></button>`;
+      const fresh = window.gimmiTasks?.chats(id) || 0; // новый аудит, п. 454: непрочитанное — строка выделена и с числом
+      return gimmiCore.html`<button type="button" class="inbox-row-v158${fresh ? ' is-unread' : ''}" data-action="open-offer-chat-v158" data-id="${id}"><span class="inbox-av-v158" aria-hidden="true">${name.trim().charAt(0).toUpperCase()}</span><span class="inbox-body-v158"><span class="inbox-top-v158"><b>${name}</b><span class="small muted">${role}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${when(t.last_at)}</time>` : ''}</span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span></span>${fresh ? gimmiCore.html`<span class="attention-count-v97" aria-label="непрочитанных: ${fresh}">${fresh > 99 ? '99+' : fresh}</span>` : ''}</button>`;
     });
     host.innerHTML = gimmiCore.html`<div class="inbox-list-v158">${rows}</div>`.toString();
   });
+  gimmiCore.hooks.on('chat:seen', ({ id }) => {
+    const row = document.querySelector(`.inbox-row-v158.is-unread[data-id="${id}"]`);
+    if (row) { row.classList.remove('is-unread'); row.querySelector('.attention-count-v97')?.remove(); }
+  }, { module: 'chat-head-v157' });
+  gimmiCore.style('inbox-unread', '.inbox-row-v158.is-unread{border-color:var(--g-green);background:var(--g-soft)}.inbox-row-v158>.attention-count-v97{flex:none;align-self:center}', 'screens');
   gimmiCore.actions.on('open-offer-chat-v158', el => {
     if (typeof openChat === 'function') openChat(el.dataset.id);
   });

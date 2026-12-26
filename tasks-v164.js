@@ -5,25 +5,18 @@
    осталась одна лента событий. Действия выполняют прежние проверенные обработчики: сам модуль ничего не подтверждает. */
 (() => {
   'use strict';
-  const SHOWN = 5, PAGE = 30, PAGES = 10;
-  const st = { stamp: null, actions: null, calls: null, notices: true, more: false, ready: false, open: false, seq: 0, busy: null };
-  const LABELS = {
-    chat: '💬 Прочитать сообщение и ответить',
-    date: '📅 Ответить на предложение даты',
-    agree: '🤝 Подтвердить условия',
-    handover: '📦 Указать передачу товара или начало работы',
-    work_done: '🛠 Указать выполнение работы',
-    receive: '✅ Проверить получение товара или результат работы',
-    complete: '🏁 Завершить сделку',
-    case: 'Идёт спор: ответить или закрыть',
-    due: '⏰ Проверить сделку: согласованный срок наступил'
-  };
+  const PAGE = 30, PAGES = 10;
+  const st = { stamp: null, actions: null, calls: null, notices: true, more: false, ready: false, open: false, seq: 0, busy: null, chats: {} };
+  /* Виды дел с сервера, которые знает сайт; подписи, фото и ответ в строке — в tasks-list-v164.js (новый аудит, п. 469). */
+  const KINDS = ['chat', 'date', 'agree', 'handover', 'work_done', 'receive', 'complete', 'case', 'due', 'terms', 'staff'];
   let rows = [];
+  const gone = new Set(); // дела, на которые только что ответили в строке: «вид:id»
 
   function forget() {
-    Object.assign(st, { stamp: accountStampV29(), actions: null, calls: null, notices: true, more: false, ready: false, open: false, busy: null });
+    Object.assign(st, { stamp: accountStampV29(), actions: null, calls: null, notices: true, more: false, ready: false, open: false, busy: null, chats: {} });
     st.seq++;
     rows = [];
+    gone.clear();
   }
   const current = () => !!user && st.stamp === accountStampV29();
 
@@ -45,21 +38,24 @@
   /* Одно дело — одна строка: напоминание о сделке не повторяет её же действие, несколько предложений по одному желанию —
      один выбор, несколько сообщений одной переписки — один ответ. */
   function collect() {
-    const list = [], seen = new Set(), dealt = new Set(), stale = [];
+    const list = [], seen = new Set(), dealt = new Set(), stale = [], told = new Set();
     for (const x of st.actions || []) {
-      if (!x?.id || !LABELS[x.kind] || seen.has(x.kind + ':' + x.id)) continue;
+      if (!x?.id || !KINDS.includes(x.kind) || seen.has(x.kind + ':' + x.id)) continue;
       seen.add(x.kind + ':' + x.id);
-      if (x.offer_id) dealt.add((x.kind === 'date' ? 'date:' : 'step:') + x.offer_id);
-      list.push({ source: 'action', kind: x.kind, id: x.id, title: x.title, label: LABELS[x.kind] });
+      if (x.offer_id) dealt.add((['date', 'terms'].includes(x.kind) ? x.kind + ':' : 'step:') + x.offer_id);
+      if (gone.has(x.kind + ':' + x.id)) continue; // только что ответили в строке: уведомление о том же деле тоже не показываем
+      list.push({ source: 'action', ...x });
     }
     for (const c of st.calls || [])
-      if (c?.id && ['direct', 'offer'].includes(c.kind)) list.push({ source: 'call', call: c, title: c.peer_name || 'Пользователь', label: 'Пропущенный звонок' });
+      if (c?.id && ['direct', 'offer'].includes(c.kind)) list.push({ source: 'call', call: c, title: c.peer_name || 'Пользователь' });
     const offersOf = new Map();
     for (const n of notifications) {
       if (!noticeNeedsReplyV36(n)) continue;
+      if (n.offer_id && /^Новое сообщение/.test(n.title)) told.add(n.offer_id);
       if (staleOffer(n)) { stale.push(n.id); continue; }
       if (['Сделка ждёт следующего шага', 'Получилось?'].includes(n.title) && dealt.has('step:' + n.offer_id)) continue;
       if (n.title === 'Срок сделки · предложена дата' && dealt.has('date:' + n.offer_id)) continue;
+      if (n.title === 'Продавец предложил изменить условия сделки' && dealt.has('terms:' + n.offer_id)) continue; // п. 476: одна строка
       const wish = /^Новое предложение/.test(n.title || '') && n.request_id;
       if (wish && offersOf.has(wish)) { offersOf.get(wish).count++; continue; }
       const key = 'notice:' + (n.qa_event || n.auction_event || n.request_event || n.title) + ':' + (n.offer_id || n.request_id || n.id);
@@ -74,6 +70,8 @@
       row.title = requests.find(r => r.id === wish)?.title || row.title;
       row.wish = wish;
     }
+    /* Новый аудит, п. 454: непрочитанная переписка — дело, даже если уведомление о ней уже погашено. */
+    for (const id in st.chats) if (!told.has(id)) list.push({ source: 'msg', id, label: 'Новое сообщение' });
     if (stale.length) readStale(stale);
     return list;
   }
@@ -90,6 +88,7 @@
     }
     paint();
     paintBell();
+    updateDirectBadgeV238();
   }
 
   /* Сервер отвечает раз в 12 с (attentionReadV138); уведомления уже в памяти — их перечитываем только на самом экране. */
@@ -106,6 +105,7 @@
       const ok = r => r.status === 'fulfilled' && Array.isArray(r.value?.rows);
       st.actions = ok(actions) ? actions.value.rows : null;
       st.more = ok(actions) && !!actions.value.more;
+      if (ok(actions)) st.chats = actions.value.chats || {};
       st.calls = ok(calls) ? calls.value.rows : null;
       st.notices = notices.status === 'fulfilled';
       st.ready = true;
@@ -125,36 +125,12 @@
     recount();
   }
 
-  const button = (x, i) => x.source === 'call' ? attentionCallButtonsV53(x.call)
-    : x.source === 'notice' && !x.wish ? notificationActionMarkup(x.notice)
-      : `<button type="button" class="mini-link" data-action="task-open" data-task="${i}">${x.wish ? 'Сравнить и выбрать' : 'Открыть'}</button>`;
-  /* Новый аудит, п. 424: у каждой строки дел есть значок (у звонка и уведомления — свой), текст стоит вторым столбцом:
-     вторая строка начинается под первой буквой, а не под значком (стили — .attention-v53 в late-v164.css). */
-  const mark = x => {
-    const label = uiIconLabel(esc(x.label));
-    return (label.startsWith('<span class="ui-icon') ? '' : uiIcon(x.source === 'call' ? 'phone' : x.kind === 'case' ? 'alert' : 'bell')) + label;
-  };
+  /* Новый аудит, п. 469: сам список (фото, короткий вопрос, ответ в строке) рисует tasks-list-v164.js — он нужен только
+     на экране «Мои дела», поэтому загружается при первом входе на него. */
+  const view = { st, rows: () => rows, text, load, loadRest, current, recount, gone };
   function paint() {
-    const activity = $('activity');
-    if (!activity) return;
-    let host = $('attentionV53');
-    if (!host) {
-      host = document.createElement('section');
-      host.id = 'attentionV53';
-      host.className = 'attention-v53';
-      host.setAttribute('data-workspace-private', '');
-      host.setAttribute('aria-label', 'Нужно сделать');
-      /* CL2-UX-08: один блок сверху, над вкладками «Моих дел». */
-      (activity.querySelector('.activity-tabs-v34') || $('activityToolsV34')).before(host);
-    }
-    /* новый аудит, п. 420: ограниченному аккаунту сервер отказывает в части чтений — это не сбой, «Повторить» не поможет */
-    const partial = st.ready && (!st.actions || !st.calls || !st.notices) && !window.gimmiLimited?.on;
-    host.hidden = !user || !st.ready || (!rows.length && !partial);
-    if (host.hidden) { host.replaceChildren(); return; }
-    const extra = rows.length - SHOWN, list = st.open ? rows : rows.slice(0, SHOWN);
-    host.innerHTML = `<div class="row between"><b>${rows.length ? `Нужно сделать <span class="attention-count-v97">${text()}</span>` : 'Не всё загрузилось'}</b>${partial ? '<button type="button" class="mini-link" data-action="tasks-retry">Повторить</button>' : ''}</div>${partial ? '<p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>' : ''}${list
-      .map((x, i) => `<article><strong>${mark(x)}</strong><span class="small muted">${esc(x.title || '')}</span>${button(x, i)}</article>`).join('')}${
-      extra > 0 || st.calls?.length ? `<div class="attention-links-v53">${extra > 0 || st.more ? `<button type="button" class="mini-link" data-action="tasks-more" aria-expanded="${st.open}">${st.open ? 'Свернуть' : `Показать ещё ${extra}${st.more ? '+' : ''}`}</button>` : ''}${st.calls?.length ? '<button type="button" class="mini-link" data-on-click="openAttentionCallsV53()">Пропущенные звонки</button>' : ''}</div>` : ''}`;
+    if ((mode !== 'activity' && !$('attentionV53')) || !$('activity')) return;
+    gimmiCore.lazy('tasks-list-v164.js', () => window.gimmiTaskList).then(list => list.paint(view)).catch(e => gimmiCore.report('tasks-list', 'tasks-v164', e));
   }
 
   /* В окне уведомлений — одна лента; строка сверху ведёт к делам. */
@@ -169,6 +145,7 @@
   async function open() {
     if (!requireAuth()) return;
     closeModal();
+    activityFocusV164 = false;
     navigate('activity');
     await load(true);
     if (mode !== 'activity') return;
@@ -177,23 +154,6 @@
   }
 
   gimmiCore.actions.on('tasks-open', () => void open());
-  gimmiCore.actions.on('tasks-retry', () => { attentionCacheV138 = null; void load(true); });
-  gimmiCore.actions.on('tasks-more', async el => {
-    st.open = !st.open;
-    if (st.open && st.more) {
-      el.disabled = true;
-      try { await loadRest(); return; } catch (e) { gimmiCore.report('tasks-more', 'tasks-v164', e); toast('Не все дела загрузились. Повтори попытку.'); }
-    }
-    paint();
-  });
-  gimmiCore.actions.on('task-open', el => {
-    const x = rows[Number(el.dataset.task)];
-    if (!x || !current()) return;
-    if (x.wish) return void showRequest(x.wish);
-    if (x.kind === 'chat') return void openDirectChatV237(x.id);
-    if (['date', 'due'].includes(x.kind)) return void openDealScheduleV32(x.id);
-    void openDealFlow(x.id);
-  });
   gimmiCore.hooks.on('refresh:done', () => { attentionCacheV138 = null; void load(); }, { order: 400, module: 'tasks-v164' });
   /* Новый аудит, п. 420: ограничен ли аккаунт. Спрашиваем один раз после входа и снова, когда пришло уведомление о решении
      модератора; полоса, окно с причиной и «Возразить» — в limited-v164.js (по требованию, только ограниченному). */
@@ -211,11 +171,37 @@
   gimmiCore.hooks.on('refresh:done', limitCheck, { order: 410, module: 'tasks-v164' });
   gimmiCore.hooks.on('notices:loaded', limitCheck, { module: 'tasks-v164' });
 
+  /* Новый аудит, п. 454: переписку по предложению открыли и дочитали — сервер ставит отметку и гасит уведомления
+     «Новое сообщение» по ней; число у «Чатов», строка переписки и дело «ответить» гаснут сразу. */
+  const reading = new Set();
+  const seen = id => {
+    const stamp = st.stamp, fresh = n => n.offer_id === id && !n.read_at && /^Новое сообщение/.test(n.title);
+    if (reading.has(id) || !current() || (!st.chats[id] && !notifications.some(fresh))) return;
+    reading.add(id);
+    db.rpc('gimmi_chat_read', { p_offer: id }).then(({ data, error }) => {
+      if (error) throw error;
+      if (!accountCurrentV29(stamp)) return;
+      const at = new Date().toISOString();
+      for (const n of notifications) if (fresh(n)) n.read_at = at;
+      st.chats = data?.chats || {};
+      attentionCacheV138 = null;
+      updateBadge(); // пересчитывает и дела, и число у «Чатов»
+    }).catch(e => gimmiCore.report('chat-read', 'tasks-v164', e)).finally(() => reading.delete(id));
+  };
+  gimmiCore.hooks.on('chat:seen', ({ id }) => seen(id), { module: 'tasks-v164' });
+  /* Уведомление о сообщении приходит позже самого сообщения: переписка открыта и дочитана — гасим и его. */
+  gimmiCore.hooks.on('notices:loaded', () => {
+    const key = String(viewCurrentV50?.key || ''), s = key.startsWith('offer-chat:') && getChatStateV37('offer', key.slice(11));
+    if (s && s.followBottom && !s.gap && document.visibilityState === 'visible') seen(s.id);
+  }, { module: 'tasks-v164' });
+
   /* direct — число непрочитанных личных сообщений: изменилось — список чатов на сервере другой. */
   let direct = null;
   window.gimmiTasks = Object.freeze({
     load, recount, open, bellLine,
     count: () => rows.length, rows: () => rows.slice(),
+    /* непрочитанное в переписках по предложениям: всего или в одной */
+    chats: id => (!current() ? 0 : id ? st.chats[id] || 0 : Object.values(st.chats).reduce((a, b) => a + b, 0)),
     direct(n) { if (direct !== null && direct !== n && current()) { attentionCacheV138 = null; void load(); } direct = n; }
   });
 })();

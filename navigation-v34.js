@@ -3,8 +3,11 @@ let activityArchiveV34 = false,
   activityRoleV34 = 'buyer',
   activityPageV34 = 0,
   activitySequenceV34 = 0,
-  activityRolePickedV158 = false;
+  activityRolePickedV158 = false,
+  /* Новый аудит, п. 406: раздел открыт из профиля или по ссылке — заголовок называет его, дела свёрнуты в строку. */
+  activityFocusV164 = false;
 function resetNavigationV34() {
+  activityFocusV164 = false;
   activityArchiveV34 = false;
   activityRoleV34 = 'buyer';
   activityRolePickedV158 = false;
@@ -69,6 +72,8 @@ function renderActivityV34() {
     drafts.render();
   } else renderActivityListV34();
   $('activity').querySelector('.activity-tabs-v34').hidden = false;
+  $('activity').querySelector('h2').textContent =
+    (activityFocusV164 && { requests: 'Мои желания', offers: 'Мои предложения', deals: 'Мои сделки', favorites: 'Избранное', crowd: 'Вместе' }[activityMode]) || 'Мои дела';
   drafts.toggle();
   window.activityTrimV164?.();
 }

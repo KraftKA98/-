@@ -141,7 +141,7 @@ async function looks(browser, who, name, show) {
       check('«Ответить в споре» открывает спор', await see(sel.page, /Спор по сделке.*Усилитель пришёл с трещиной/), await text(sel.page));
       for (const p of [page, sel.page]) {
         await p.evaluate(() => { closeModal(); attentionCacheV138 = null; return gimmiTasks.open(); });
-        check('в «Моих делах» — «Идёт спор», получение не зовёт', await see(p, /Идёт спор/, '#attentionV53') && await p.evaluate(() => [...document.querySelectorAll('#attentionV53 article')].filter(x => /Ищу усилитель/.test(x.innerText)).length === 1), await text(p, '#attentionV53'));
+        check('в «Моих делах» — строка спора одна, получение не зовёт', await see(p, /спор/i, '#attentionV53') && await p.evaluate(() => [...document.querySelectorAll('#attentionV53 article')].filter(x => /Ищу усилитель/.test(x.innerText)).length === 1), await text(p, '#attentionV53'));
       }
       await shot(page, '452-tasks-390');
       await openDeal(page, x.d); await page.click('.overlay.show .deal-next-v36 [data-on-click*="\'settle\'"]');
