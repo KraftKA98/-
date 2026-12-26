@@ -40,15 +40,25 @@
     if (!home.width) return stop();
     let end = { transform: `translateY(${Math.round(innerHeight - home.top)}px)` };
     if (matchMedia('(min-width:760px)').matches) end = { transform: 'translateY(48px)', opacity: 0 };
-    if (card) {
-      const b = card.getBoundingClientRect(), k = Math.min(1, b.width / home.width);
+    /* Место в карточке: после системного «назад» страница ещё докручивается, поэтому считаем его заново, если карточка сдвинулась. */
+    const seat = b => {
+      const k = Math.min(1, b.width / home.width);
       const x = b.left - home.left - (home.width / 2) * (1 - k), y = b.top - home.top - (home.height / 2) * (1 - k);
       /* окно выше карточки — нижнее лишнее прячется, чтобы сесть ровно в её размер */
-      end = { transform: `translate(${x}px,${y}px) scale(${k})`, opacity: 0.25, clipPath: `inset(0 0 ${Math.max(0, 100 - (b.height / (home.height * k)) * 100)}% 0 round 20px)` };
-    }
+      return { transform: `translate(${x}px,${y}px) scale(${k})`, opacity: 0.25, clipPath: `inset(0 0 ${Math.max(0, 100 - (b.height / (home.height * k)) * 100)}% 0 round 20px)` };
+    };
+    let at = card?.getBoundingClientRect();
+    if (at) end = seat(at);
     const start = { transform: from, opacity: 1, ...(card ? { clipPath: 'inset(0 0 0% 0 round 20px)' } : {}) };
     const move = sheet.animate([start, end], { ...opt, id: 'sheet-return-v164' });
     runs = [move, box.animate([{ background: veil(1 - (a.top - home.top) / innerHeight) }, { background: veil(0) }], opt)];
+    const follow = () => {
+      if (runs[0] !== move) return;
+      const b = card.getBoundingClientRect();
+      if (b.width && Math.abs(b.top - at.top) > 1) move.effect.setKeyframes([start, seat(at = b)]);
+      requestAnimationFrame(follow);
+    };
+    if (card) requestAnimationFrame(follow);
     move.onfinish = () => {
       stop();
       card?.animate([{ boxShadow: '0 0 0 3px var(--g-sage)' }, { boxShadow: '0 0 0 3px transparent' }], { duration: 2 * M.time('slow'), easing: 'ease-in', id: 'sheet-home-v164' });
