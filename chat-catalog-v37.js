@@ -362,7 +362,7 @@ async function loadChatSearchV37(kind, id, offset = 0) {
       (result.rows || [])
         .map(
           m =>
-            `<article class="chat-search-result-v37"><b>${m.sender_id === user.id ? 'Ты' : 'Собеседник'}</b><span class="small muted"> · ${esc(new Date(m.created_at).toLocaleString('ru-RU'))}</span><p class="qa-text">${esc(m.body || '')}</p>${m.file ? `<div class="dm-file"><b>📎 ${esc(m.file.name)}</b><p class="small muted">${Math.ceil(Number(m.file.size) / 1024)} КБ</p><button type="button" class="btn ghost" data-search-download-v37="${m.id}">Скачать файл</button></div>` : ''}</article>`
+            `<article class="chat-search-result-v37"><b>${m.sender_id === user.id ? 'Ты' : 'Собеседник'}</b><span class="small muted"> · ${gimmiCore.when(m.created_at)}</span><p class="qa-text">${esc(m.body || '')}</p>${m.file ? `<div class="dm-file"><b>📎 ${esc(m.file.name)}</b><p class="small muted">${Math.ceil(Number(m.file.size) / 1024)} КБ</p><button type="button" class="btn ghost" data-search-download-v37="${m.id}">Скачать файл</button></div>` : ''}</article>`
         )
         .join('') || '<p class="empty">По этим условиям ничего не найдено.</p>';
     host.insertAdjacentHTML(
