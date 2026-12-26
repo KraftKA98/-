@@ -131,6 +131,7 @@
     "stars_incremental_test.sql",
     "digest_all_test.sql",
     "control_retention_test.sql",
+    "first_offer_test.sql",
     "snapshot_mine_test.sql",
     "author_pause_test.sql",
     "account_state_v164_test.sql"
@@ -183,7 +184,9 @@
     "auction_fair_test.mjs",
     "auto_limit_test.mjs",
     "crowd_rules_test.mjs",
-    "crowd_after_test.mjs"
+    "crowd_after_test.mjs",
+    "control_calls_test.mjs",
+    "report_review_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -200,6 +203,8 @@
     "docs_v164_browser.cjs",
     "tariffs_v164_browser.cjs",
     "moderation_v164_browser.cjs",
+    "report_review_v164_browser.cjs",
+    "control_screen_v164_browser.cjs",
     "verify_names_browser.cjs",
     "wishattrs_v164_browser.cjs",
     "brand_v164_browser.cjs",
