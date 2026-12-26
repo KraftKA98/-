@@ -44,7 +44,7 @@ begin
   -- 3. Решение модератора.
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   if not public.hochu_is_admin() then raise exception 'FAIL стенд: модератор не назначен'; end if;
-  foreach u in array array[c, i, f] loop perform public.hochu_verification_review_v181(u, 'approve', 'Сверено с открытым реестром'); end loop;
+  foreach u in array array[c, i, f] loop perform public.hochu_verification_review_v181(u, 'approve', 'Сверено с открытым реестром', 'ИП и самозанятый — один человек'); end loop; -- п. 569: ИНН повторяется, нужно пояснение
   j := public.gimmi_seller_status(array[c, i, f, g]);
   if j -> c::text ->> 's' <> 'company' or j -> i::text ->> 's' <> 'ip' or j -> f::text ->> 's' <> 'self' or j -> g::text ->> 's' <> 'business' then raise exception 'FAIL статусы: %', j; end if;
   if (j -> f::text ->> 'at')::date <> (now() at time zone 'Europe/Moscow')::date then raise exception 'FAIL дата сверки: %', j; end if;

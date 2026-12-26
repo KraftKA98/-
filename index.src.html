@@ -74,7 +74,7 @@ function closeModal(){socialFlushDraft();if(!clearRequestEditor()||!clearCrowdDr
 function navigate(p){const ctx={page:p,from:mode};gimmiCore.hooks.run('navigate:before',ctx);p=ctx.page;const out=(()=>{if(typeof rememberPageV36==='function')rememberPageV36(mode);closeHomeFiltersV232();if(!$('catalogFilterOverlayV2321')?.hidden)closeCatalogFiltersV2321();if(p!=='crowd')crowdStopRealtimeV204();if(p==='owner'&&!isOwner)return toast('Доступ только владельцу');if(p==='admin'&&!isAdmin)return toast('Доступ только модератору');enterPageV50(p);if($('overlay').classList.contains('show')){const restoring=viewRestoringV50;viewRestoringV50=true;try{closeModal()}finally{viewRestoringV50=restoring}}if(mode==='profile'&&p!=='profile'&&typeof stopPopulationV57==='function')stopPopulationV57();if(mode!==p)attentionCacheV138=null;mode=p;workspace.sync(p);$('headerProfileV43')?.classList.toggle('active',p==='profile');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===p));if(p==='social')loadSocialFeed();if(p==='crowd')loadCrowdV200();if(p==='inbox')loadInboxV237();if(p==='profile')renderProfile();if(p==='activity')renderActivity();if(p==='catalog')renderCatalog();if(p==='home')renderHomeFeed();if(p==='my-auctions')loadMyAuctions();if(p==='saved-sellers')loadSavedSellers();if(p==='admin')loadAdminPanel();if(p==='owner')loadOwnerPanel();restorePageV36(p)})();gimmiCore.hooks.run('navigate:after',ctx);return out}
 function setCategory(c){navigate('catalog');catalogFilterV2321.category=c;catalogFilterV2321.brand='';catalogFilterV2321.model='';renderCatalog()}
 function requireAuth(){if(!configured){toast('Нужно подключить Supabase — см. config.js');return false}if(!user){openAuth();return false}return true}
-async function ensureProfile(){if(!user)return;const actor=user,stamp=accountStampV29();let {data,error}=await db.from('profiles').select('*').eq('id',actor.id).maybeSingle();if(!accountCurrentV29(stamp))return;if(error)throw error;if(!data){const {error:ie}=await db.from('profiles').insert({id:actor.id,display_name:actor.email?.split('@')[0]||'Пользователь'});if(!accountCurrentV29(stamp))return;if(ie&&ie.code!=='23505')throw ie;const res=await db.from('profiles').select('*').eq('id',actor.id).single();if(!accountCurrentV29(stamp))return;if(res.error)throw res.error;data=res.data}profile=data}
+async function ensureProfile(){if(!user)return;const actor=user,stamp=accountStampV29();let {data,error}=await db.from('profiles').select('*').eq('id',actor.id).maybeSingle();if(!accountCurrentV29(stamp))return;if(error)throw error;if(!data){const {error:ie}=await db.from('profiles').insert({id:actor.id});if(!accountCurrentV29(stamp))return;if(ie&&ie.code!=='23505')throw ie;const res=await db.from('profiles').select('*').eq('id',actor.id).single();if(!accountCurrentV29(stamp))return;if(res.error)throw res.error;data=res.data}profile=data}
 /* ГИММИ 159 (AUDIT-023): после загрузки — подписчики хука refresh:done по порядку (order), вместо 11 обёрток refreshAll. */
 async function refreshAll(){return refreshSingleFlightV601()}
 async function refreshPassV601(run){
@@ -279,6 +279,7 @@ async function saveProfile(e){
  e.preventDefault();const form=e.target,f=new FormData(form),btn=form.querySelector('button[type=submit],button:not([type])');btn.disabled=true;
  try{
   const update={display_name:String(f.get('name')).trim(),city:String(f.get('city')).trim(),about:String(f.get('about')).trim(),seller_type:String(f.get('seller_type'))};
+  if(!await sellerStatus164.nameOk(update.display_name))return;
   const file=f.get('avatar');if(file&&file.size){validateImage(file,3);const path=`${user.id}/${crypto.randomUUID()}.${imageExt(file)}`;const up=await uploadFileV54('hochu-avatars',path,file,form);if(up.error)throw up.error;update.avatar_path=path;}
   const {error}=await db.from('profiles').update(update).eq('id',user.id);if(error)throw error;
   closeModal();await refreshAll();toast('Профиль сохранён');
@@ -430,77 +431,7 @@ setInterval(()=>{if(db&&user&&document.visibilityState==='visible'&&!$('noticePa
 
 
 // Проверка статуса продавца (компания, ИП, самозанятый) — seller-status-v164.js, у вошедшего.
-// Гимми v18.3 — серверный поиск и все статусы верификации.
-let verificationAdminStatus='all',verificationAdminQuery='',verificationAdminOffset=0;
-const verificationAdminPageSize=30;
-function verificationStatusLabel(status){
- return ({pending:'⏳ На проверке',verified:'✅ Проверена',rejected:'❌ Отклонена',revoked:'⚠️ Отозвана'})[status]||status;
-}
-function verificationAdminMarkup(){
- const statuses=[['all','Все статусы'],['pending','На проверке'],['verified','Проверена'],['rejected','Отклонена'],['revoked','Отозвана']];
- return `<div class="notice">${uiIcon('lock')}Одобряй только после независимой проверки реестра и полномочий заявителя. Реквизиты видны только модераторам. Не отправляй их в открытые чаты.</div>
- <form class="card" data-on-submit="searchVerificationAdmin(event)">
- <label class="fieldlabel" for="verificationAdminSearch">Поиск по названию ИП / компании или UID продавца</label>
- <input class="field" id="verificationAdminSearch" maxlength="120" placeholder="Введи название или UUID" value="${esc(verificationAdminQuery)}">
- <label class="fieldlabel" for="verificationAdminStatus">Статус проверки</label>
- <select class="field" id="verificationAdminStatus">${statuses.map(([value,label])=>`<option value="${value}" ${verificationAdminStatus===value?'selected':''}>${label}</option>`).join('')}</select>
- <button class="btn block" type="submit">${uiIcon('search')}Найти желания</button>
- </form><div id="verificationStats" class="small muted">Загрузка статистики…</div>
- <div id="verificationQueue" class="empty">Загружаем желания…</div>
- <div id="verificationPagination"></div>`;
-}
-function searchVerificationAdmin(event){
- event.preventDefault();
- verificationAdminQuery=String($('verificationAdminSearch')?.value||'').trim();
- verificationAdminStatus=String($('verificationAdminStatus')?.value||'all');
- verificationAdminOffset=0;loadVerificationQueue();
-}
-function verificationPageNext(){verificationAdminOffset+=verificationAdminPageSize;loadVerificationQueue()}
-function verificationPagePrevious(){verificationAdminOffset=Math.max(0,verificationAdminOffset-verificationAdminPageSize);loadVerificationQueue()}
-async function loadVerificationQueue(){
- const el=$('verificationQueue');if(!el||!isAdmin||!user)return;
- const pagination=$('verificationPagination'),stats=$('verificationStats');
- el.innerHTML='<div class="empty">Загружаем…</div>';
- if(pagination)pagination.innerHTML='';
- try{
-  const {data,error}=await db.rpc('hochu_verification_admin_list_v183',{
-   p_status:verificationAdminStatus,p_search:verificationAdminQuery,
-   p_limit:verificationAdminPageSize,p_offset:verificationAdminOffset
-  });if(error)throw error;
-  // Не показываем результаты предыдущего запроса после ухода с экрана.
-  if(!isAdmin||!user||!document.contains(el))return;
-  const rows=Array.isArray(data?.items)?data.items:[];
-  const counts=data?.stats||{};
-  if(stats)stats.innerHTML=`<div class="card"><b>Всего: ${Number(counts.all)||0}</b><p class="small muted">${uiIcon('hourglass')}На проверке: ${Number(counts.pending)||0} · ✅ Проверены: ${Number(counts.verified)||0}<br>${uiIcon('close')}Отклонены: ${Number(counts.rejected)||0} · ⚠️ Отозваны: ${Number(counts.revoked)||0}</p><p class="muted small">Найдено по фильтру: ${Number(data?.total)||0}</p></div>`;
-  el.innerHTML=rows.length?rows.map(v=>{
-   const sellerId=String(v.seller_id||'');
-   const stamp=v.reviewed_at?`<br>Решение: ${esc(new Date(v.reviewed_at).toLocaleString('ru-RU'))}`:'';
-   const review=v.review_note?`<p class="small"><b>Причина решения:</b> ${esc(v.review_note)}</p>`:'';
-   return `<div class="card"><div class="row between" style="flex-wrap:wrap"><b>${esc(v.legal_name)}</b><span class="chip">${esc(verificationStatusLabel(v.status))}</span></div>
-    <p class="small muted">${esc({ip:'ИП',self:'Самозанятый — сверь статус по ИНН на сайте ФНС'}[v.kind]||'Юридическое лицо')}<br>UID: ${esc(sellerId)}<br>ИНН: ${esc(v.inn)}${v.ogrn?' · ОГРН: '+esc(v.ogrn):''}<br>Создана: ${esc(new Date(v.created_at).toLocaleString('ru-RU'))}<br>Последняя подача/изменение: ${esc(new Date(v.updated_at).toLocaleString('ru-RU'))}${stamp}</p>${review}
-    <div class="row" style="flex-wrap:wrap">${v.status==='pending'?`<button class="btn" data-id="${esc(sellerId)}" data-on-click="reviewBusinessVerification(this.dataset.id,'approve')">${uiIcon('check')}Одобрить</button><button class="btn warn" data-id="${esc(sellerId)}" data-on-click="reviewBusinessVerification(this.dataset.id,'reject')">Отклонить</button>`:v.status==='verified'?`<button class="btn warn" data-id="${esc(sellerId)}" data-on-click="reviewBusinessVerification(this.dataset.id,'revoke')">Отозвать проверку</button>`:''}
-    <button class="btn ghost" data-id="${esc(sellerId)}" data-on-click="showVerificationHistoryV182(this.dataset.id)">${uiIcon('clock')}История решений</button></div></div>`;
-  }).join(''):'<div class="empty">Заявок по выбранному фильтру нет</div>';
-  if(pagination){const total=Number(data?.total)||0;pagination.innerHTML=`<div class="row" style="flex-wrap:wrap;align-items:center;margin-top:12px"><button class="btn ghost" data-on-click="verificationPagePrevious()" ${verificationAdminOffset===0?'disabled':''}>← Назад</button><span class="small muted">${total?verificationAdminOffset+1:0}–${Math.min(verificationAdminOffset+rows.length,total)} из ${total}</span><button class="btn ghost" data-on-click="verificationPageNext()" ${data?.has_more?'':'disabled'}>Вперёд →</button></div>`;}
- }catch(e){el.innerHTML=`<div class="notice">Ошибка загрузки: ${esc(e.message)}. Обнови страницу.</div>`}
-}
-async function showVerificationHistoryV182(sellerId){
- if(!isAdmin||!user)return;
- try{
-  const {data,error}=await db.rpc('hochu_verification_history_v182',{p_seller_id:sellerId});if(error)throw error;
-  const entries=Array.isArray(data)?data:[];
-  modal({title:'🕓 История решений',body:entries.length?entries.map(x=>`<div class="card"><b>${esc(x.action)}</b><p class="muted small">${esc(new Date(x.created_at).toLocaleString('ru-RU'))}</p><p>${esc(x.note)}</p><p class="muted small">Инициатор: ${esc(x.reviewer_id)}</p></div>`).join(''):'<div class="empty">Решений пока нет</div>'});
- }catch(e){toast('Не удалось загрузить историю: '+gimmiCore.humanError(e))}
-}
-async function reviewBusinessVerification(sellerId,decision){
- if(!user||!isAdmin)return;
- const promptLabel=decision==='approve'?'Укажи проверенный источник, дату и результат сверки с ЕГРЮЛ/ЕГРИП (не менее 12 символов).':'Укажи причину решения (не менее 12 символов).';
- const note=await gimmiCore.ask({title:decision==='approve'?'Подтвердить проверку':'Причина решения',text:promptLabel,multiline:true});if(note===null||note.trim().length<12||note.trim().length>500)return toast('Нужно 12–500 символов');
- if(!await gimmiCore.ask({title:decision==='approve'?'Ты самостоятельно проверил ИНН, ОГРН и название в официальном реестре?':'Подтвердить действие?',input:false,ok:'Да'}))return;
- if(!startAction('verify:'+sellerId))return;
- try{const {error}=await db.rpc('hochu_verification_review_v181',{p_seller_id:sellerId,p_decision:decision,p_note:note.trim()});if(error)throw error;toast('Решение сохранено');await loadVerificationQueue()}
- catch(e){toast('Ошибка решения: '+e.message)}finally{endAction('verify:'+sellerId)}
-}
+// Заявки продавцов у модератора — verify-admin-v164.js, по требованию.
 function sellerPublicLinkV235(id){
  const u=new URL(window.location.href);
  u.searchParams.set('seller',id);
@@ -559,7 +490,7 @@ function renderDirectInboxV238(){
   const unread=Math.max(0,Number(c.unread_count)||0);
   const date=c.last_message_at?new Date(c.last_message_at):null;
   const when=date&&!isNaN(date.getTime())?date.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-  return `<button type="button" class="card dm-inbox-card-v238" style="display:block;width:100%;text-align:left;cursor:pointer" data-id="${esc(c.chat_id)}" data-on-click="openDirectChatV237(this.dataset.id)"><div class="row between"><b>👤 ${esc(c.other_name||'Пользователь')}</b>${presenceMarkupV41(c.other_user_id)}${unread?`<span class="chip green">${unread} новых</span>`:''}</div><p class="small muted dm-inbox-preview">${esc(String(c.last_message||'Начни переписку').slice(0,160))}</p>${when?`<div class="dm-inbox-meta-v238">${esc(when)}</div>`:''}</button>`;
+  return `<button type="button" class="card dm-inbox-card-v238" style="display:block;width:100%;text-align:left;cursor:pointer" data-id="${esc(c.chat_id)}" data-on-click="openDirectChatV237(this.dataset.id)"><div class="row between"><b>👤 ${esc(c.other_name||'Пользователь')}</b>${c.other_team?'<span class="g-badge">Команда ГИММИ</span>':''}${presenceMarkupV41(c.other_user_id)}${unread?`<span class="chip green">${unread} новых</span>`:''}</div><p class="small muted dm-inbox-preview">${esc(String(c.last_message||'Начни переписку').slice(0,160))}</p>${when?`<div class="dm-inbox-meta-v238">${esc(when)}</div>`:''}</button>`;
  }).join(''):q?'<div class="empty">По твоему запросу чаты не найдены.</div>':(typeof offers!=='undefined'&&offers.some(o=>o.seller_id===user?.id)?'<div class="empty">Личных переписок пока нет. Покупатели напишут сюда, если откроют твой профиль. Переписка по твоим предложениям — во вкладке «По предложениям».</div>':'<div class="empty">Личных переписок пока нет. Открой профиль продавца и нажми «Написать продавцу».</div>');
 }
 function updateDirectBadgeV238(){
@@ -586,7 +517,7 @@ async function openDirectChatV237(id){
  if(!requireAuth())return;
  if(!/^[0-9a-f-]{36}$/i.test(String(id)))return toast('Некорректный чат');
  enterViewV50('direct-chat:'+id,()=>openDirectChatV237(id));const viewer=user.id,chatStamp=accountStampV29();let person=directInboxV237.find(c=>c.chat_id===id);if(!person){const {data,error}=await db.rpc('hochu_direct_inbox_v237');if(!accountCurrentV29(chatStamp)||viewCurrentV50?.key!=='direct-chat:'+id)return;if(error){navigationFailedOpenV50('direct-chat:'+id);return toast('Не удалось загрузить собеседника')}directInboxV237=Array.isArray(data)?data:[];person=directInboxV237.find(c=>c.chat_id===id)}if(!person?.other_user_id){navigationFailedOpenV50('direct-chat:'+id);return toast('Чат недоступен')}dmLastChatV237=id;
- modal({title:'💬 Личный чат',body:`<div class="dm-chat-person"><button class="dm-profile-link" data-on-click="openUserPage('${person.other_user_id}','${id}')">👤 ${esc(person.other_name||'Пользователь')} ↗</button>${callButtonV38('direct',id)}${compactChatRefreshV36('direct',id)}${chatMenuV37('direct',id,`${person?.other_user_id?trustContactMarkup(person.other_user_id):''}${templateButtonMarkup('direct',id)}`)}</div>${presenceMarkupV41(person.other_user_id)}<div class="chat-scroll">${chatExploreMarkupV37('direct',id)}<div class="chat" id="directMessagesV237" data-chat-id="${id}">Загрузка…</div></div>${chatNewMarkupV37('direct',id)}<form class="chat-composer" data-recover="chat-dm-${id}" data-on-submit="sendChatWithFileV30(event,'${id}')">${chatFilePickerV30()}${linkWarningMarkup()}<textarea rows="1" data-on-input="updateLinkWarning(this)" class="field" name="body" maxlength="2000" placeholder="Сообщение…" aria-label="Сообщение"></textarea><button class="btn" type="submit">➤</button></form>`});
+ modal({title:'💬 Личный чат',body:`<div class="dm-chat-person"><button class="dm-profile-link" data-on-click="openUserPage('${person.other_user_id}','${id}')">👤 ${esc(person.other_name||'Пользователь')} ↗</button>${callButtonV38('direct',id)}${compactChatRefreshV36('direct',id)}${chatMenuV37('direct',id,`${person?.other_user_id?trustContactMarkup(person.other_user_id):''}${templateButtonMarkup('direct',id)}`)}</div>${person.other_since?`<p class="small muted" data-dm-who>${person.other_team?'<span class="g-badge">Команда ГИММИ</span>':'Обычный пользователь, на ГИММИ с '+new Date(person.other_since).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})}</p>`:''}${presenceMarkupV41(person.other_user_id)}<div class="chat-scroll">${chatExploreMarkupV37('direct',id)}<div class="chat" id="directMessagesV237" data-chat-id="${id}">Загрузка…</div></div>${chatNewMarkupV37('direct',id)}<form class="chat-composer" data-recover="chat-dm-${id}" data-on-submit="sendChatWithFileV30(event,'${id}')">${chatFilePickerV30()}${linkWarningMarkup()}<textarea rows="1" data-on-input="updateLinkWarning(this)" class="field" name="body" maxlength="2000" placeholder="Сообщение…" aria-label="Сообщение"></textarea><button class="btn" type="submit">➤</button></form>`});
  $('modal').classList.add('chat-modal');await loadDirectMessagesV237(id);
 }
 async function loadDirectMessagesV237(id,silent=false){return loadChatWindowV29('direct',id,{silent})}

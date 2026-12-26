@@ -78,13 +78,23 @@ const sellerStatus164 = (() => {
     const hint = document.createElement('p');
     hint.className = 'seller-status-hint-v164 small';
     hint.setAttribute('role', 'note');
-    hint.textContent = kind.hint + (kind.ok && info.at ? ' Дата сверки — ' + new Date(info.at + 'T12:00:00').toLocaleDateString('ru-RU') + '. Это не гарантия качества товара.' : '');
+    hint.textContent = (info.n ? kind.hint.replace('модератор сверил ', 'модератор сверил имя, ') : kind.hint) + (kind.ok && info.at ? ' Дата сверки — ' + new Date(info.at + 'T12:00:00').toLocaleDateString('ru-RU') + '. Это не гарантия качества товара.' : '');
     el.after(hint);
   });
   document.addEventListener('gimmi:account', () => { known.clear(); waiting.clear(); schedule(); });
   gimmiCore.dom.on(schedule);
   schedule();
-  return { text: id => KINDS[known.get(String(id).toLowerCase())?.s]?.text || '', refresh: schedule };
+  /* Новый аудит, п. 573: до сохранения профиля — предупредить, что с другим именем значок скроется. true — можно сохранять. */
+  async function nameOk(name) {
+    if (!name || name === profile?.display_name) return true;
+    try {
+      const { data, error } = await db.rpc('gimmi_names', { p_action: 'check', p_data: { name } });
+      if (error) throw error;
+      return !data?.badge || !!data.refusal || await gimmiCore.ask({ title: 'Значок проверки скроется', input: false, ok: 'Сменить имя',
+        text: 'Модератор сверял другое имя. Новое он посмотрит заново, а до его решения покупатели не увидят значок. Вернёшь прежнее имя — значок появится сразу.' });
+    } catch (e) { gimmiCore.report('name-check', 'seller-status-v164', e); return true; } // решает сервер
+  }
+  return { nameOk, text: id => KINDS[known.get(String(id).toLowerCase())?.s]?.text || '', refresh: schedule };
 })();
 
 /* Заявка на проверку статуса — редкое окно: файл seller-verification-v164.js загружается по нажатию. */

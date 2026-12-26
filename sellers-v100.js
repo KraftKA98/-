@@ -251,16 +251,17 @@
   }
   window.openSellerAuthV101 = () => { try { localStorage.setItem(INTENT, String(Date.now())); } catch { /* */ } openSellerAuth(); };
 
-  /* Профиль ещё «по умолчанию», если имя — это начало почты или не указан город. */
+  /* Профиль ещё «по умолчанию», если имя поставил сайт (п. 570: «Покупатель 4821», раньше — начало почты) или не указан город. */
+  const nameGiven = name => /^Покупатель \d{4}$/.test(name) || name === String(user?.email || '').split('@')[0];
   const profileIsBlank = () => {
     if (typeof profile === 'undefined' || !profile || typeof user === 'undefined' || !user) return false;
     const name = String(profile.display_name || '').trim();
-    return !name || name === String(user.email || '').split('@')[0] || !String(profile.city || '').trim();
+    return !name || nameGiven(name) || !String(profile.city || '').trim();
   };
 
   function openSellerProfile() {
     const esc101 = value => String(value || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-    const guess = String(profile?.display_name || '').trim() === String(user?.email || '').split('@')[0] ? '' : String(profile?.display_name || '').trim();
+    const guess = nameGiven(String(profile?.display_name || '').trim()) ? '' : String(profile?.display_name || '').trim();
     const business = profile?.seller_type === 'business';
     modal({
       title: 'Аккаунт продавца',
@@ -289,6 +290,7 @@
     const stamp = me();
     button.disabled = true;
     try {
+      if (!(await sellerStatus164.nameOk(name))) return;
       /* То же обновление своей строки профиля, что делает окно «Настройки профиля». */
       const { error } = await db.from('profiles').update({ display_name: name, city, seller_type: data.get('seller_type') === 'business' ? 'business' : 'individual' }).eq('id', stamp);
       if (error) throw error;

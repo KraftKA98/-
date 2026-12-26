@@ -72,9 +72,9 @@ begin
   if has_function_privilege('anon', 'public.gimmi_report_hide_close_v158(uuid,text)', 'execute') then raise exception 'FAIL anon может скрывать'; end if;
   raise notice 'ok  «Скрыть и закрыть жалобу» — одно действие модератора';
 
-  -- Входящие модерации: девять очередей, обычному пользователю — отказ.
+  -- Входящие модерации: десять очередей, обычному пользователю — отказ.
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
-  if jsonb_array_length(public.gimmi_moderation_inbox_v158()) <> 9 then raise exception 'FAIL очередей во входящих: %', public.gimmi_moderation_inbox_v158(); end if;
+  if jsonb_array_length(public.gimmi_moderation_inbox_v158()) <> 10 then raise exception 'FAIL очередей во входящих: %', public.gimmi_moderation_inbox_v158(); end if;
   if (select (q.e->>'open')::int from jsonb_array_elements(public.gimmi_moderation_inbox_v158()) q(e) where q.e->>'queue' = 'reports') < 3 then raise exception 'FAIL открытые жалобы не посчитаны'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', x, 'role', 'authenticated')::text, true);
   begin perform public.gimmi_moderation_inbox_v158(); ok := false;
