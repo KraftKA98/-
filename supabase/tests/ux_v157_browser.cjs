@@ -31,6 +31,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(() => navigate('inbox'));
     check('заголовок раздела — «Чаты»', (await p.textContent('#inbox h2')).trim() === 'Чаты');
     await p.evaluate(id => gimmiCore.hooks.run('offer:sent', { requestId: id, offerId: '00000000-0000-4000-8000-000000000001', price: 28500 }), rid);
+    await p.waitForSelector('#inbox .offer-sent-v157', { timeout: 8000 }).catch(() => null); // п. 501: карточка — файлом по требованию
     const card = await p.evaluate(() => { const c = document.querySelector('#inbox .offer-sent-v157'); return c && { text: c.innerText, role: c.getAttribute('role'), btns: [...c.querySelectorAll('[data-action]')].map(x => x.dataset.action) }; });
     check('итог: «Предложение отправлено покупателю» и срок ответа', !!card && /Предложение отправлено покупателю/.test(card.text) && /в течение дня/.test(card.text), card);
     check('итог: мини-карточка с названием и ценой', !!card && /Кофемашина для дома/.test(card.text) && /28\s?500/.test(card.text), card);
