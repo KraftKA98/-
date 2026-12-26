@@ -2,6 +2,8 @@ const auctionNoticeEvents=new Set(['auction_ended_buyer','auction_ended_seller',
 function notificationActionMarkup(notice){
  /* Новый аудит, пп. 575, 593: уведомления о защите аккаунта — «Вернуть доступ» или «Отменить» (окна в security-v164.js). */
  if(/^Безопасность: /.test(notice.title||'')){const reset=/попросили снять/.test(notice.title);return `<button class="btn ghost" data-action="sec-open" data-name="${reset?'resetCancel':'restore'}">${reset?'Отменить':'Вернуть доступ'}</button>`}
+ /* Новый аудит, п. 471: уведомления совместной покупки ведут в свою группу (crowd-deal-v164.js). */
+ if(/овместн\S+ покупк|ТОЛПОЙ · Нов|закрыл твоё пред/.test(notice.title||''))return `<button class="btn ghost" data-action="crowd-notice" data-id="${notice.id}">Открыть группу</button>`;
  /* п. 264: недельная сводка продавцу — открыть подборку или отказаться от сводок одной кнопкой. */
  if(notice.title==='Неделя в твоих разделах')return `<button class="btn ghost" data-action="weekly-open" data-id="${notice.id}">Открыть подборку</button> <button class="mini-link" data-action="weekly-off">Не присылать сводку</button>`;
  /* п. 450: «Цена ещё в силе?» — ответ продавца (chosen-v157.js). */

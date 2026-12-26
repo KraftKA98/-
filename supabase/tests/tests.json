@@ -177,7 +177,8 @@
     "once_v164_test.mjs",
     "auction_fair_test.mjs",
     "auto_limit_test.mjs",
-    "crowd_rules_test.mjs"
+    "crowd_rules_test.mjs",
+    "crowd_after_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -292,7 +293,8 @@
     "wish_early_v164_browser.cjs",
     "limited_v164_browser.cjs",
     "settings_v164_browser.cjs",
-    "auction_fair_browser.cjs"
+    "auction_fair_browser.cjs",
+    "crowd_fair_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

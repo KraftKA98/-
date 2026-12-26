@@ -177,9 +177,9 @@
     return make('wish_open', 'Ищет предложения', 'sellers', uid ? 'Проверь характеристики и предложи свой вариант.' : 'Войди, чтобы предложить свой вариант.', { kind: 'offer', id: r.id, label: 'Предложить вариант' }, 'open');
   }
   function crowdState(c) {
-    const active = c.status === 'open' && new Date(c.ends_at) > new Date(), member = !!(c.joined || c.creator);
+    const active = c.status === 'open' && new Date(c.ends_at) > new Date() && !c.done, member = !!(c.joined || c.creator);
     const members = Math.max(0, Number(c.members) || 0), target = Math.max(1, Number(c.target_size) || 1);
-    if (!active) return make('crowd_closed', 'Группа закрыта для новых участников', 'none', member ? 'Набор завершён. Условия и предложения продавцов сохранены ниже.' : 'Набор в эту группу завершён.', member ? null : { kind: 'crowds', id: c.id, label: 'Смотреть другие группы' }, 'stop');
+    if (!active) return make('crowd_closed', c.done ? 'Покупка состоялась' : 'Группа закрыта для новых участников', 'none', member ? 'Набор завершён. Условия и предложения продавцов сохранены ниже.' : 'Набор в эту группу завершён.', member ? null : { kind: 'crowds', id: c.id, label: 'Смотреть другие группы' }, c.done ? 'done' : 'stop');
     const pricing = safe(() => crowdPricingV201(c), null), bids = pricing ? pricing.bids || [] : [], next = pricing ? pricing.next : null;
     const join = member ? { kind: 'invite', id: c.id, label: 'Пригласить участников' } : null;
     if (!bids.length) return make('crowd_wait_bids', 'Ждём предложений продавцов', 'sellers', 'Участников: ' + members + ' из ' + target + '. Продавцы предложат цену за штуку при нужном числе покупателей.', join);
@@ -453,7 +453,7 @@
     let block = detail.querySelector(':scope > .crowd-block-v121');
     if (!block) { block = document.createElement('div'); block.className = 'crowd-block-v121'; detail.prepend(block); }
     const closed = s.key === 'crowd_closed' && !member;
-    const why = closed ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="crowdWhyV121">Присоединиться</button>${whyHtml('Группа закрыта для новых участников.', s.action, 'crowdWhyV121')}</div>` : '';
+    const why = closed ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="crowdWhyV121">Присоединиться</button>${whyHtml(c.done ? 'Покупка уже состоялась — набор закрыт.' : 'Группа закрыта для новых участников.', s.action, 'crowdWhyV121')}</div>` : '';
     fillBlock(block, { ...s, action: null }, why);
     /* Главное действие — сразу после цены и набора; характеристики — ниже него. */
     const join = detail.querySelector(':scope > button[data-on-click^="changeCrowdV200("]'), progress = detail.querySelector(':scope > section.crowd-progress-v52'), specs = detail.querySelector(':scope > section.request-details-v51');
