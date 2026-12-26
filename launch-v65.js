@@ -1,7 +1,5 @@
 /* Гимми 65 — прямые ссылки на желания, лента для гостей. Права и данные проверяет сервер, как и раньше. */
 (() => {
-  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
   /* ---------- Ссылка на желание ----------
      Если автор разрешил показ и страница собрана (wish/pages.json, build-seo.mjs) — wish/<id>/: в мессенджере видны название,
      цена и город. Иначе — open/?wish=<id> с нейтральным превью «Желание на ГИММИ» (аудит, п. 275). Прежние ссылки wish/<id>/
@@ -23,32 +21,7 @@
   }
   gimmiCore.hooks.on('request:shown', () => void wishPages());
   window.publicWishLink = async id => site((await wishPages()).has(id) ? `wish/${id}/` : `open/?wish=${id}`);
-  async function openLinkedWish() {
-    const id = new URLSearchParams(location.search).get('wish');
-    if (!id || !UUID.test(id)) return;
-    const clean = new URL(location.href);
-    clean.searchParams.delete('wish');
-    history.replaceState(history.state, '', clean.pathname + clean.search + clean.hash);
-    /* Ждём первую загрузку ленты, затем при необходимости дозагружаем само желание. */
-    for (let tries = 0; tries < 40 && !(db && requestsReadyV138); tries += 1)
-      await new Promise(resolve => setTimeout(resolve, 250));
-    if (!db) return;
-    if (!requests.some(item => item.id === id)) {
-      try {
-        const stamp = accountStampV29();
-        const { data } = await db.from('requests').select(requestSelectV164()).eq('id', id).maybeSingle();
-        if (!accountCurrentV29(stamp)) return;
-        if (data && !data.is_hidden) mergeRowsV138([data]);
-      } catch {
-        /* покажем понятное сообщение ниже */
-      }
-    }
-    if (requests.some(item => item.id === id)) {
-      navigate('catalog');
-      showRequest(id);
-    } else await openMissingWishV138(id); // закрыто, просрочено или скрыто — окно с похожими желаниями
-  }
-
+  /* Новый аудит, п. 401: желание по ссылке ?wish= открывает route-v164.js — вместе с остальными экранами из адреса. */
   /* ---------- Лента для гостей: объясняем раздел вместо окна входа ---------- */
   const loadSocialBase = loadSocialFeed;
   loadSocialFeed = function () {
@@ -57,9 +30,6 @@
     if (!host) return;
     host.innerHTML = `<section class="guest-v65"><h3>Лента сообщества</h3><p>Здесь покупатели и продавцы делятся находками, отзывами и историями сделок. Читать и публиковать могут участники ГИММИ.</p><ul><li>Публикации и Stories по твоим интересам</li><li>Сообщества по категориям</li><li>Реакции и обсуждения желаний</li></ul><button class="btn block" type="button" data-main-action-v51 data-on-click="openAuth()">Войти или создать аккаунт</button><button class="btn ghost block" type="button" data-on-click="navigate('catalog')">Смотреть желания без входа</button></section>`;
   };
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openLinkedWish);
-  else openLinkedWish();
 })();
 
 /* Новый аудит, п. 509: окно «Отправить желание» с готовым текстом — в файле по требованию wish-share-v164.js. */

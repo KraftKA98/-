@@ -63,6 +63,7 @@ window.loadSocialFeedImplV164 = async function () {
   }
 };
 async function openSocialProfile(id) {
+  setTimeout(() => gimmiCore.hooks.run('view:address', { name: 'social', value: id }), 0); // п. 401: адрес окна — ?social=
   const view = await growthView(
     'Социальный профиль',
     () => Promise.all([socialRpc('profile', { user_id: id }), socialRpc('feed', { author_id: id, offset: 0 })]),

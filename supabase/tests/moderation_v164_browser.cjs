@@ -62,7 +62,32 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.click('#modal [data-step="review"]'); await p.waitForSelector('[data-moderate-v164="review"]'); await submit('Оскорбления в тексте отзыва');
     check('отзыв скрыт: у продавца его нет', one(`select (hidden_at is not null) from public.seller_reviews where id=${q(rev)}`) === 't' && !S.runAs(seller, `select id from public.seller_reviews where id=${q(rev)}`).includes(rev));
 
+    /* Новый аудит, п. 486: вторую жалобу успел решить другой модератор — отказ, строка обновилась, «Пересмотреть» открывает снова. */
+    const mod2 = S.addUser('mdn' + n, { moderator: true }), rep = id();
+    S.admin(`insert into public.hochu_reports (id,reporter_id,target_type,target_id,reason) values (${q(rep)},${q(seller.id)},'request',${q(rid)},'spam')`);
+    await p.evaluate(() => closeModal()); await panel();
+    const dismiss = `[data-on-click="adminAction('dismiss_report','${rep}')"]`, row = `#adminReportsSection .card:has([data-action="report-reopen"][data-id="${rep}"])`;
+    await p.waitForSelector(dismiss);
+    S.runAs(mod2, `select public.hochu_admin_action_v10('resolve_report', ${q(rep)}, '')`);
+    await p.click(dismiss); await p.click('dialog.g-ask button[value="ok"]');
+    const twice = await p.waitForFunction(() => /Уже рассмотрел другой модератор: принята, \d\d:\d\d/.test(document.getElementById('toast').textContent), null, { timeout: 10000 }).then(() => true, () => false);
+    await p.evaluate(() => { adminReportKindV158 = 'all'; });
+    check('жалобу уже решил другой модератор: понятный отказ, решение не изменилось', twice && one(`select status from public.hochu_reports where id=${q(rep)}`) === 'resolved', await p.textContent('#toast'));
+    await p.evaluate(() => renderAdminPanel()); await p.waitForSelector(row);
+    check('у решённой жалобы видны время решения и одна кнопка «Пересмотреть»', /Решение: /.test(await p.innerText(row)) && !(await p.$(dismiss)), await p.innerText(row));
+    await p.locator(row).scrollIntoViewIfNeeded(); await shot(p, 'mod-decided');
+    await p.click(row + ' [data-action="report-reopen"]'); await p.fill('dialog.g-ask textarea', 'Автор прислал пояснение'); await shot(p, 'mod-reopen'); await p.click('dialog.g-ask button[value="ok"]');
+    check('«Пересмотреть» с причиной: жалоба снова открыта', await p.waitForSelector(dismiss, { timeout: 10000 }).then(() => true, () => false) && one(`select status from public.hochu_reports where id=${q(rep)}`) === 'new');
+    await p.evaluate(() => { adminReportKindV158 = 'open'; });
+    S.admin(`delete from public.hochu_reports where id=${q(rep)}`);
+    /* п. 580: ограничивают модератора — окно предупреждает, что его права тоже приостановятся. */
+    await p.evaluate(x => adminModV158.measure({ kind: 'seller', id: x, step: 'user' }), mod2.id); await p.waitForSelector('[data-moderate-v164="user"]');
+    check('«Ограничить» модератора: сказано, что права тоже приостановятся', /Права модератора тоже приостановятся/.test(await p.innerText('[data-moderate-v164="user"]')));
+    await shot(p, 'mod-staff'); await p.evaluate(() => closeModal());
+    S.admin(`delete from public.hochu_admins where user_id=${q(mod2.id)}`);
+    await p.evaluate(x => adminModV158.measure({ kind: 'review', id: x }), rev);
     await p.waitForSelector('#modal [data-step="user"]'); await p.click('#modal [data-step="user"]'); await p.waitForSelector('[data-moderate-v164="user"]');
+    check('у обычного человека такого предупреждения нет', !/Права модератора/.test(await p.innerText('[data-moderate-v164="user"]')));
     await p.selectOption('[data-moderate-v164] [name=rule]', 'reviews'); await submit('Повторные оскорбления в отзывах');
     S.admin(`update public.hochu_suspensions set created_at = now() - interval '100 days' where user_id = ${q(buyer.id)}`);
     await p.evaluate(() => closeModal()); await panel();
@@ -79,7 +104,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
     })());
     const wide = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('без горизонтальной прокрутки на 390 px', wide <= 1, wide);
-    check('ошибок страницы нет', !(st.errors || []).length, st.errors);
+    const errors = (st.errors || []).filter(x => !/Уже рассмотрел другой модератор/.test(x)); // ожидаемый отказ второму модератору
+    check('ошибок страницы нет', !errors.length, errors);
     await st.ctx.close();
 
     /* ---------- ограниченный пользователь видит причину в уведомлениях ---------- */

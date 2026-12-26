@@ -189,9 +189,10 @@ function enhanceDesignV56(root = document, iconsDone = false) {
       });
     }
   }
+  const own = user && refreshV164.own(); // новый аудит, п. 528: пока свои данные не загрузились, числа нет (а не «0»)
   const counts = {
-    Requests: user ? requests.filter(r => r.buyer_id === user.id).length : null,
-    Offers: user ? offers.filter(o => o.seller_id === user.id).length : null,
+    Requests: own ? requests.filter(r => r.buyer_id === user.id).length : null,
+    Offers: own ? offers.filter(o => o.seller_id === user.id).length : null,
     Favorites: favorites.size + crowdSavedV45.size
   };
   for (const [key, count] of Object.entries(counts)) {
@@ -320,23 +321,6 @@ const resetDesignBaseV56 = resetViewNavigationV50;
 resetViewNavigationV50 = function () {
   closePhotoViewerV56();
   return resetDesignBaseV56();
-};
-const settingsBaseV56 = openProfileSettingsV36;
-openProfileSettingsV36 = function () {
-  if (!user) return settingsBaseV56();
-  enterViewV50('settings', () => openProfileSettingsV36());
-  settingsBaseV56();
-  const about = document.createElement('section');
-  about.className = 'about-v156';
-  about.dataset.aboutV156 = '';
-  about.setAttribute('aria-label', 'О приложении');
-  about.innerHTML = '<h3>О приложении</h3>';
-  const note = document.createElement('p');
-  note.className = 'version-v56';
-  const v = appVersionV156();
-  note.textContent = v ? 'ГИММИ · версия ' + v : 'ГИММИ';
-  about.append(note);
-  $('modal').append(about);
 };
 // ГИММИ 156 (AUD-034): номер версии больше не показывается в шапке. Он хранится в <meta name="gimmi-version"> и виден в настройках («О приложении») и в CONTROL.
 function appVersionV156() {

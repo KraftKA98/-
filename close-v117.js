@@ -142,9 +142,11 @@
     });
   }
 
-  let busy = false;
+  /* Новый аудит, пп. 521, 534: замок «идёт закрытие» — свой у каждого желания и только на время самого запроса:
+     обновление данных после ответа его уже не держит, а нажатие во время запроса получает ответ. */
+  const busy = new Set();
   async function submit(id, form, reason, onlyReason) {
-    if (busy) return;
+    if (busy.has(id)) return say('Ещё сохраняем…');
     const stamp = typeof accountStampV29 === 'function' ? accountStampV29() : null,
       alive = () => typeof accountCurrentV29 !== 'function' || accountCurrentV29(stamp);
     const errorBox = form.querySelector('[data-close-error-v117]'),
@@ -153,7 +155,7 @@
     const comment = reason === 'other' ? String(form.elements.comment.value || '').trim() : '';
     const pick = name => (reason === 'found_elsewhere' && form.querySelector(`[data-close-pick-v117="${name}"][aria-pressed="true"]`)?.value) || null;
     const where = pick('where'), why = pick('why');
-    busy = true;
+    busy.add(id);
     errorBox.hidden = true;
     buttons.forEach(button => {
       button.disabled = true;
@@ -166,12 +168,10 @@
         p_comment: comment || null,
         ...(where || why ? { p_where: where, p_why: why } : {})
       });
+      busy.delete(id);
       if (error) {
         /* Сервер без новой функции (откат): закрываем прежним способом, без причины. */
-        if (missing(error) && !onlyReason && baseToggle) {
-          busy = false;
-          return baseToggle(id, 'closed');
-        }
+        if (missing(error) && !onlyReason && baseToggle) return baseToggle(id, 'closed');
         throw error;
       }
       if (!alive()) return;
@@ -195,15 +195,18 @@
     } catch (error) {
       if (!alive() || !form.isConnected) return;
       errorBox.hidden = false;
+      /* п. 534: сервер не ответил за 20 секунд (код 408 ставит data-v151.js) */
       errorBox.textContent =
-        'Не удалось сохранить: ' +
-        (error?.message && !/fetch|network|load failed/i.test(error.message) ? error.message : 'нет связи с сервером') +
+        (error?.code === '408'
+          ? 'Ответ не пришёл'
+          : 'Не удалось сохранить: ' +
+            (error?.message && !/fetch|network|load failed/i.test(error.message) ? error.message : 'нет связи с сервером')) +
         '. Повтори — второго закрытия не будет.';
       buttons.forEach((button, index) => {
         button.disabled = states[index];
       });
     } finally {
-      busy = false;
+      busy.delete(id);
     }
   }
 

@@ -55,6 +55,7 @@
  <label class="fieldlabel" for="modReasonV164">Пояснение — его увидит автор (8–500 символов)</label>
  <textarea id="modReasonV164" class="field" name="reason" rows="3" minlength="8" maxlength="500" required placeholder="Что именно нарушено и что можно исправить"></textarea>
  <p class="small muted">Не указывай имён и данных того, кто пожаловался.${s.name === 'user' ? ' Срока у ограничения нет: через 90 дней оно появится во входящих для пересмотра.' : ''}${state.report ? ' Открытые жалобы на это будут закрыты.' : ''}</p>
+ ${s.name === 'user' && c.author_staff ? html`<p class="notice small">Это модератор. Права модератора тоже приостановятся: пока действует ограничение, он не сможет скрывать материалы, ограничивать людей и видеть заявки продавцов.</p>` : ''}
  <button class="btn warn block" type="submit">${again ? 'Оставить ограничение' : NAMES[s.name][1]}</button>
  <button class="btn gray block" type="button" data-action="moderate-back">Назад</button></form>`;
   }
@@ -79,11 +80,15 @@
     const c = state.card, user = step.name === 'user';
     const { error } = await db.rpc('gimmi_moderate', {
       p_kind: step.name, p_target: user ? c.author_id : c.id, p_hide: hide, p_rule: rule, p_reason: reason,
-      p_path: step.path || null, p_report: hide ? state.report || null : null
+      // Решение по жалобе и мера — одним действием: скрыли — жалоба принята, вернули саму публикацию — отклонена (новый аудит, п. 486).
+      p_path: step.path || null, p_report: hide || step.name === c.kind ? state.report || null : null
     });
-    if (error) throw error;
+    if (error) {
+      if (error.hint === 'report_decided' && state.done) { closeModal(); await state.done(); }
+      throw error;
+    }
     toast(DONE[(user ? (hide ? 'suspend_' : 'unsuspend_') : hide ? 'hide_' : 'show_') + step.name] + '. Автор получил уведомление');
-    const { kind, id, done, direct, report, why } = state;
+    const { kind, id, done, direct, why } = state, report = hide || step.name === c.kind ? '' : state.report;
     if (direct) closeModal();
     if (done) await done();
     if (!direct) await open({ kind, id, done, report, why });
@@ -104,7 +109,7 @@
   async function pick(name, hide, path) {
     const step = { name, path };
     if (hide) { state.step = step; return render(); }
-    if (!(await gimmiCore.ask({ title: NAMES[name][2] + '?', text: 'Автор получит уведомление, что решение отменено.', input: false, ok: NAMES[name][2] }))) return;
+    if (!(await gimmiCore.ask({ title: NAMES[name][2] + '?', text: 'Автор получит уведомление, что решение отменено.' + (state.report && name === state.card.kind ? ' Жалоба будет отклонена.' : ''), input: false, ok: NAMES[name][2] }))) return;
     try { await send(step, false); } catch (e) { toast('Ошибка модерации: ' + (e.message || e)); }
   }
   gimmiCore.actions.on('moderate-step', el => pick(el.dataset.step, el.dataset.hide === '1', el.dataset.path));
