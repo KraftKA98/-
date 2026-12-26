@@ -68,7 +68,8 @@ async function passwordWarningV138(password) {
   finally{clearTimeout(timer)}
 }
 
-const noticeFieldsV138='*'; /* п. 475: все поля записи — в том числе вид и номер объекта, когда они есть в базе */
+/* п. 475: вид события, номер объекта и название вещи — те же поля, что отдаёт снимок аккаунта */
+const noticeFieldsV138='id,title,body,offer_id,request_id,read_at,created_at,auction_event,request_event,question_id,qa_event,subject,kind,ref';
 const uuidV138=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 let noticeCursorV138=null,unreadExtraV138=0,noticeMoreV138=false,noticeLoadV138=null,noticeSeqV138=0;
 function resetAlertsV138(){

@@ -84,8 +84,10 @@ const overflowers = page => page.evaluate(() => { const W = document.documentEle
       ok(/48[\s ]?000/.test(modalText), `${kind} ${label}: предложение продавца видно в карточке`, modalText.slice(0, 200));
       if (SHOTS && kind === 'chromium') await bp.screenshot({ path: `${SHOTS}/core-wish-${label}.png` });
       await bp.evaluate(() => closeModal());
-      const unread = await bp.evaluate(async () => { await loadNotifications(); return notifications.filter(n => !n.read_at).length; });
-      ok(unread >= 1, `${kind} ${label}: уведомления загружаются (непрочитанных ${unread})`);
+      /* новый аудит, пп. 454, 462: желание открыто, сообщение продавца показано в листе — его уведомление прочитано, остальные на месте */
+      const box = await bp.evaluate(async () => { await loadNotifications(); return { all: notifications.length, message: notifications.filter(n => n.title === 'Новое сообщение' && !n.read_at).length }; });
+      ok(box.all >= 1, `${kind} ${label}: уведомления загружаются (всего ${box.all})`);
+      if (desktop) ok(box.message === 0, `${kind} ${label}: показанное сообщение отмечено прочитанным`, JSON.stringify(box)); // на телефоне сообщение видно только в открытом листе
       await bp.evaluate(id => openChat(id), offerId); await S.settle(bp, 1500, 500);
       const chat = await bp.locator('#modal').innerText().catch(() => '');
       ok(/Есть в наличии/.test(chat), `${kind} ${label}: чат открывается, сообщение продавца видно`);
