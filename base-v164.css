@@ -26,7 +26,7 @@
 .request-photo-draft{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:10px}
 .request-photo-item{position:relative;aspect-ratio:1;border-radius:var(--g-radius-md,14px);background:var(--g-soft);overflow:hidden}
 .request-photo-item img{width:100%;height:100%;object-fit:cover}
-.request-photo-remove{position:absolute;right:4px;top:4px;background:var(--g-surface);border-radius:50%;width:28px;height:28px;font-size:22px;box-shadow:0 1px 5px #0003}
+.request-photo-remove{position:absolute;right:4px;top:4px;background:var(--g-surface);border-radius:50%;width:40px;height:40px;font-size:28px;box-shadow:0 1px 5px #0003}
 .request-cover{margin:12px 0}
 .request-photo-gallery{display:flex;overflow-x:auto;padding:5px 0 10px}.request-photo-gallery a{flex:0 0 140px;height:140px;cursor:zoom-in}.request-photo-gallery img{width:140px;height:140px}
 

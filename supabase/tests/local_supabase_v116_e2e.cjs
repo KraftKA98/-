@@ -104,9 +104,11 @@ async function signup(page, email) {
       check(`${tag}: фото отдаётся хранилищем как картинка`, !!stored && stored.status === 200 && /^image\//.test(stored.headers.get('content-type') || ''), stored && [stored.status, stored.headers.get('content-type')]);
 
       console.log('2. Ссылка «Поделиться» и продавец');
-      await b2.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, wish); await b2.waitForSelector(M + ' [data-on-click*="shareWish"]'); await b2.locator(M + ' [data-on-click*="shareWish"]').first().click(); await b2.waitForTimeout(1000);
-      const link = desktop ? await b2.evaluate(() => navigator.clipboard.readText()) : await b2.evaluate(() => window.__shared[0]?.url || '');
-      check(`${tag}: «Поделиться» выдаёт ссылку на эту карточку на адресе стенда`, link === `${ORIGIN}open/?wish=${wish}`, link);
+      await b2.evaluate(id => { if (document.querySelector('.overlay.show')) closeModal(); showRequest(id); }, wish); await b2.waitForSelector(M + ' [data-on-click*="shareWish"]'); await b2.locator(M + ' [data-on-click*="shareWish"]').first().click();
+      /* Новый аудит, п. 509: окно «Отправить желание»; ссылка — в конце текста, с меткой share=1. */
+      await b2.locator(`dialog.wsend-v164 [data-share-go="${desktop ? 'copy' : 'send'}"]`).click(); await b2.waitForTimeout(1000);
+      const link = ((desktop ? await b2.evaluate(() => navigator.clipboard.readText()) : await b2.evaluate(() => window.__shared[0]?.text || '')).match(/https?:\/\/\S+$/) || [''])[0];
+      check(`${tag}: «Поделиться» выдаёт ссылку на эту карточку на адресе стенда`, link === `${ORIGIN}open/?wish=${wish}&share=1`, link);
       /* ГИММИ 140: ссылка ведёт на отдельную страницу желания; на стенде её нет, поэтому гость открывает желание так же, как это делает кнопка на той странице. */
       const Sx = await context(browser, desktop), s = await Sx.open(`${ORIGIN}?wish=${wish}`); await s.waitForSelector(M + ' [data-on-click*="openOffer"]', { timeout: 20000 });
       const card = await modalText(s);

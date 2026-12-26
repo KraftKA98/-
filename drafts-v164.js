@@ -16,6 +16,7 @@
     KINDS = ['wish', 'crowd'],
     UUID = /^[0-9a-f-]{36}$/i,
     GUEST = 'gimi_guest_wish_v121',
+    PREV = GUEST + '_prev', // новый аудит, п. 403: прежний черновик гостя, пока в форме новый текст
     GUEST_TTL = 72 * 3600 * 1000,
     ARCHIVE = 'gimi_draft_archive_v59_',
     NOTE = 'gimi_wish_draft_note_v121_',
@@ -130,12 +131,10 @@
     return rows.sort((a, b) => (Number(b.updated) || 0) - (Number(a.updated) || 0));
   }
   /* Прежний черновик уступает место новому и остаётся в списке — вместе с фото. null — на устройстве нет места. */
-  function archive(kind, draft) {
-    const from = ownKey(kind, draft.actor),
-      to = archiveKey(kind, draft.id, draft.actor),
-      row = { ...draft, archived: true, photo_count: Number(draft.photos) || 0 };
+  function archive(kind, draft, from = ownKey(kind, draft.actor), to = archiveKey(kind, draft.id, draft.actor)) {
+    const row = { ...draft, archived: true, photo_count: Number(draft.photos) || 0 };
     if (!store.write(to, row)) return null;
-    return queue(from, async () => {
+    return queue(from === PREV ? to : from, async () => {
       const { files, docs, broken } = await readMedia(from, draft.id);
       if (broken && globalThis.indexedDB && row.photo_count) throw Error('Не удалось проверить сохранённые фото. Повтори попытку.');
       if (!files.length && !docs.length) return;
@@ -170,14 +169,24 @@
     storageFailed = false,
     photosFailed = false,
     live = ''; // черновик, который заполняется в этой вкладке: его возвращаем в форму без вопросов
-  function readGuest() {
-    const fresh = draft => {
-      const age = Date.now() - Number(draft?.updated);
-      return draft?.v === 1 && UUID.test(draft.id) && draft.fields && age < GUEST_TTL && age > -60000 ? draft : null;
-    };
-    const draft = store.read(GUEST);
-    if (draft && !fresh(draft)) erase(GUEST);
-    return fresh(draft) || (storageFailed ? fresh(memory) : null);
+  const fresh = draft => {
+    const age = Date.now() - Number(draft?.updated);
+    return draft?.v === 1 && UUID.test(draft.id) && draft.fields && age < GUEST_TTL && age > -60000 ? draft : null;
+  };
+  function readGuest(key = GUEST) {
+    const draft = store.read(key);
+    if (draft && !fresh(draft)) erase(key);
+    return fresh(draft) || (storageFailed && key === GUEST ? fresh(memory) : null);
+  }
+  /* Новый аудит, п. 403: у гостя два места — текущий черновик и отложенный (PREV). Фото переезжают вместе с текстом,
+     все переезды стоят в одной очереди — у текущего.
+     park: новый текст занимает место черновика, прежний ждёт рядом. false — отложить некуда (нет места на устройстве). */
+  function park(previous, id) {
+    const prev = readGuest(PREV);
+    if (prev && prev.id !== id && !previous.edited) return true; // фраза, к которой не притронулись, не вытесняет отложенный черновик
+    const moved = archive('wish', previous, GUEST, PREV);
+    moved?.catch(error => failed('guest_prev', error));
+    return !!moved;
   }
   function writeGuest(draft) {
     memory = draft;
@@ -188,6 +197,12 @@
     memory = null;
     live = '';
     erase(GUEST);
+    const prev = readGuest(PREV),
+      moved = prev && archive('wish', prev, PREV, GUEST); // отложенный черновик — снова текущий: о нём напомнит главная
+    if (moved) {
+      store.remove(PREV);
+      moved.then(() => erase(PREV), error => failed('guest_prev', error));
+    }
     paintBar();
   }
 
@@ -251,6 +266,7 @@
     if (!b || !b.before || b.paused || !alive(b) || b.state.editing || b.state.published) return;
     const id = idOf(b),
       fields = fieldsOf(b.form),
+      step = b.form.wizardV59?.step, // новый аудит, п. 466: «Продолжить» вернёт на шаг, где человек остановился
       { files, docs } = attachments(b),
       count = files.length + docs.length,
       touched = count > 0 || differs(b.before, fields);
@@ -264,18 +280,23 @@
           return note(b, 'На устройстве не хватает места: этот текст не сохранён. Не закрывай форму до публикации.', true);
         parked.catch(error => failed('archive', error));
       }
-      if (!store.write(b.key, { kind, actor: b.actor, id, fields, updated: Date.now(), photos: files.length }))
+      if (!store.write(b.key, { kind, actor: b.actor, id, fields, updated: Date.now(), photos: files.length, step }))
         return note(b, 'Не удалось сохранить черновик на устройстве. Не закрывай форму до публикации.', true);
     } else {
-      const previous = readGuest();
+      const previous = readGuest(),
+        own = previous?.id === id;
+      if (previous && !own && !park(previous, id))
+        return note(b, 'На устройстве не хватает места: этот текст не сохранён. Не закрывай форму до публикации.', true);
       live = id;
       writeGuest({
         v: 1,
         id,
         fields,
         updated: Date.now(),
-        wait: previous?.id === id ? previous.wait || '' : '',
-        photos: files.length
+        wait: own ? previous.wait || '' : '',
+        photos: files.length,
+        step,
+        edited: touched || (own && previous.edited) // человек что-то изменил в форме или добавил фото
       });
     }
     b.saved = true;
@@ -351,6 +372,7 @@
       state.photos = photos.map(p => ({ ...p, id: crypto.randomUUID(), path: null }));
       renderCrowdDraftV43();
     }
+    if (draft.step) showWizardStepV59(form, draft.step > 1 ? 2 : 1); // третий шаг — проверка, её собирают заново
     form.dispatchEvent(new Event('input', { bubbles: true }));
     const count = Number(draft.photo_count ?? draft.photos) || 0;
     return { photos: files.length, lost: Math.max(0, count - files.length) };
@@ -372,7 +394,6 @@
     if (!b || !alive(b)) return null;
     await b.ready;
     const result = await restore(b, draft, key);
-    if (result) showWizardStepV59(b.form, 1);
     return result && { ...result, b };
   }
 
@@ -420,15 +441,21 @@
     paintBar();
   }
   /* Вопрос о найденном черновике: всегда наверху формы, на любом шаге. */
-  function ask(form, text, onResume, onDiscard) {
+  function ask(form, text, onResume, onDiscard, row) {
     const box = document.createElement('section');
-    box.className = 'guest-ask-v121';
+    box.className = row ? 'guest-bar-v121' : 'guest-ask-v121';
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Найден черновик');
     box.innerHTML =
       '<p></p><div class="draft-actions-v52"><button type="button" class="btn ghost" data-guest-resume-v121>Продолжить</button><button type="button" class="mini-link" data-guest-discard-v121>Удалить черновик</button></div>';
     box.firstChild.textContent = text;
     const [resume, discard] = box.querySelectorAll('button');
+    if (row) {
+      resume.textContent = 'Открыть';
+      discard.textContent = '×';
+      discard.className = resume.className;
+      discard.setAttribute('aria-label', 'Удалить черновик');
+    }
     resume.addEventListener('click', async () => {
       resume.disabled = true;
       try {
@@ -437,7 +464,9 @@
         resume.disabled = false;
       }
     });
-    discard.addEventListener('click', () => {
+    discard.addEventListener('click', async () => {
+      const sure = { title: 'Удалить черновик?', text: text + ' сотрётся с этого устройства.', input: false, ok: 'Удалить', danger: true };
+      if (row && !(await gimmiCore.ask(sure))) return;
       onDiscard();
       box.remove();
       toast('Черновик удалён');
@@ -489,8 +518,38 @@
   }
 
   /* ---------- Желание до входа ---------- */
+  /* Отложенный черновик — одной строкой над формой: «Черновик «Диван угловой» · Открыть · ×». «Открыть» возвращает его
+     вместе с фото, а то, что было в форме, занимает его место (это делает save: чужой черновик он не затирает). */
+  function offerPrev(b) {
+    const prev = readGuest(PREV);
+    if (prev)
+      ask(
+        b.form,
+        `Черновик ${named(prev)}${prev.photos ? ' с фото' : ''}`,
+        async () => {
+          const result = await restore(b, prev, PREV);
+          if (!result) return null;
+          if (readGuest(PREV)?.id === prev.id) erase(PREV);
+          note(b, restoredText(result), true);
+          offerPrev(b);
+          return result;
+        },
+        () => erase(PREV),
+        true
+      );
+  }
+  const opened = new WeakSet(); // с чем форма уже открывалась
   function guestForm(b, prefill) {
-    const stored = readGuest();
+    let stored = readGuest();
+    /* Новый аудит, п. 403: пришёл новый текст — в форме остаётся он, а прежний черновик ждёт рядом. Без вопросов
+       черновик возвращается, только если поле было пустым или текст тот же. */
+    const text = !opened.has(prefill) && String(prefill.title || '').trim();
+    opened.add(prefill); // та же форма, открытая повторно («Назад» с экрана входа), — не новый текст
+    if (stored && text && text !== String(stored.fields.title || '').trim() && park(stored, idOf(b))) {
+      store.remove(GUEST);
+      stored = memory = null;
+    }
+    if (!stored || stored.id === live) offerPrev(b);
     if (!stored) return void (b.filled && save('wish'));
     if (stored.id === live)
       return void restore(b, stored, GUEST).then(result => {
@@ -498,13 +557,9 @@
       });
     /* На устройстве уже есть черновик: молча не заменяем. Пока человек не выбрал, новый текст не сохраняется. */
     b.paused = true;
-    const other = b.filled && String(prefill.title || '').trim() !== String(stored.fields.title || '').trim();
     ask(
       b.form,
-      `Есть черновик желания ${named(stored)} от ${when(stored.updated)}${stored.photos ? ', с фото' : ''}. ` +
-        (other
-          ? 'Новый текст пока не сохраняется, чтобы не стереть прежний: выбери, что сделать с черновиком.'
-          : 'Продолжить его или начать заново?'),
+      `Есть черновик желания ${named(stored)} от ${when(stored.updated)}${stored.photos ? ', с фото' : ''}. Продолжить его или начать заново?`,
       async () => {
         const result = await restore(b, stored, GUEST);
         if (result) {

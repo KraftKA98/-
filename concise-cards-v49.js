@@ -33,7 +33,9 @@ function requestActionIconsV49(r, deal) {
       `toggleStatus('${r.id}','${r.status === 'open' ? 'closed' : 'open'}')`,
       r.status === 'open' ? '⏹' : '▶'
     );
-  else if (!mine && r.status === 'open' && !r.is_hidden && requestIsCurrent(r)) {
+  /* Новый аудит, п. 474: удалить можно только желание без сделки (остальное проверит сервер и объяснит). */
+  if (mine && !deal) actions += `<button type="button" class="btn ghost" data-action="wish-delete" data-id="${r.id}">Удалить желание</button>`;
+  if (!mine && r.status === 'open' && !r.is_hidden && requestIsCurrent(r)) {
     if (!myOfferForRequest(r.id))
       actions += textActionV50('Предложить вариант', `openOffer('${r.id}')`, '＋', 'data-main-action-v51');
   }

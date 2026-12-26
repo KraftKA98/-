@@ -13,6 +13,13 @@
     ['other', 'Другое']
   ];
   const LABEL = Object.fromEntries(REASONS);
+  const low = text => text[0].toLowerCase() + text.slice(1); // «Нашёл вне ГИММИ» → «нашёл вне ГИММИ»: название не трогаем
+  /* Новый аудит, п. 514: два вопроса после «Нашёл вне ГИММИ». Хранятся только эти варианты — без текста и цены. */
+  const WHERE = [['marketplace', 'На маркетплейсе'], ['shop', 'В магазине рядом'], ['ads', 'В объявлениях'], ['friends', 'У знакомых']];
+  const WHY = [['price', 'Цена'], ['see', 'Можно посмотреть'], ['faster', 'Быстрее'], ['no_answer', 'Здесь никто не ответил']];
+  const found = item => [[WHERE, item.found_where], [WHY, item.found_why]].map(([list, key]) => (list.find(x => x[0] === key) || [])[1]).filter(Boolean).join(', ').toLowerCase();
+  const picks = (name, list, title, current) => `<p class="fieldlabel">${title}</p><div class="close-presets-v117" role="group" aria-label="${title}">${list.map(([key, label]) => `<button type="button" class="chip" data-close-pick-v117="${name}" value="${key}" aria-pressed="${current === key}">${label}</button>`).join('')}</div>`;
+  const FOUND = current => `<div data-close-found-v117 hidden>${picks('where', WHERE, 'Где нашёл?', current?.found_where)}${picks('why', WHY, 'Что решило?', current?.found_why)}<p class="small muted">Оба вопроса можно пропустить. Ответы видят только ты и администрация.</p></div>`;
   const KIND = {
     self: 'закрыто тобой',
     expired: 'закрыто по истечении срока',
@@ -70,12 +77,12 @@
       title: onlyReason ? 'Причина закрытия' : 'Закрыть желание',
       body: `<section class="close-v117" data-close-v117="${safe(id)}"><p class="muted">${safe(request.title)}</p>
         <form data-close-form-v117 novalidate>
-          <fieldset class="close-reasons-v117"><legend>${onlyReason ? 'Почему желание закрыто?' : 'Почему закрываете?'} <span class="small muted">— можно не отвечать</span></legend>
-            ${REASONS.map(([key, label]) => `<label class="close-reason-v117"><input type="radio" name="reason" value="${key}"${current?.reason === key ? ' checked' : ''}><span>${label}</span></label>`).join('')}
+          <fieldset class="close-reasons-v117"><legend>${onlyReason ? 'Почему желание закрыто?' : 'Почему закрываешь?'} <span class="small muted">— можно не отвечать</span></legend>
+            ${REASONS.map(([key, label]) => `<label class="close-reason-v117"><input type="radio" name="reason" value="${key}"${current?.reason === key ? ' checked' : ''}><span>${label}</span></label>${key === 'found_elsewhere' ? FOUND(current) : ''}`).join('')}
           </fieldset>
           <label class="close-comment-v117" data-close-comment-v117 hidden><span class="fieldlabel">Комментарий — необязательно</span><textarea class="field" name="comment" maxlength="300" placeholder="Что произошло? Комментарий увидишь только ты и администрация ГИММИ.">${safe(current?.comment || '')}</textarea></label>
           <div class="close-hint-v117" data-close-hint-v117 hidden></div>
-          <p class="small muted">Ответ помогает улучшать ГИММИ. Он не меняет сделки, отзывы и рейтинг. Желание можно открыть снова — история закрытий сохранится.</p>
+          <p class="small muted">Ответ помогает улучшать ГИММИ. Он не меняет сделки, отзывы и рейтинг. Желание можно открыть снова — история закрытий сохранится.${offerCount && !deal && !onlyReason ? ' Продавцам, которые ответили, придёт уведомление, что желание закрыто, с причиной из списка — без комментария.' : ''}</p>
           <p class="notice" role="alert" data-close-error-v117 hidden></p>
           <button class="btn block" type="submit" data-main-action-v51 data-close-send-v117 disabled>${onlyReason ? 'Сохранить причину' : 'Закрыть с этой причиной'}</button>
           ${onlyReason ? '' : '<button class="btn ghost block" type="button" data-close-skip-v117>Закрыть без ответа</button>'}
@@ -91,6 +98,7 @@
       const reason = form.elements.reason.value;
       send.disabled = !reason;
       comment.hidden = reason !== 'other';
+      form.querySelector('[data-close-found-v117]').hidden = reason !== 'found_elsewhere';
       if (reason === 'bought_here') {
         hint.hidden = false;
         hint.innerHTML = deal
@@ -108,7 +116,10 @@
     form.addEventListener('click', event => {
       const target = event.target.closest('button');
       if (!target) return;
-      if (target.matches('[data-close-cancel-v117]')) {
+      if (target.dataset.closePickV117) {
+        /* один ответ в строке; повторное нажатие снимает выбор */
+        for (const chip of target.parentElement.children) chip.setAttribute('aria-pressed', chip === target && target.getAttribute('aria-pressed') !== 'true');
+      } else if (target.matches('[data-close-cancel-v117]')) {
         if (typeof arrowBackV50 === 'function') arrowBackV50();
         else closeModal();
       } else if (target.matches('[data-close-skip-v117]')) void submit(id, form, null, onlyReason);
@@ -142,16 +153,20 @@
       buttons = [...form.querySelectorAll('button')],
       states = buttons.map(button => button.disabled);
     const comment = reason === 'other' ? String(form.elements.comment.value || '').trim() : '';
+    const pick = name => (reason === 'found_elsewhere' && form.querySelector(`[data-close-pick-v117="${name}"][aria-pressed="true"]`)?.value) || null;
+    const where = pick('where'), why = pick('why');
     busy.add(id);
     errorBox.hidden = true;
     buttons.forEach(button => {
       button.disabled = true;
     });
     try {
+      /* Ответы на два вопроса уходят, только если выбраны: без них вызов тот же, что и раньше. */
       const { data, error } = await db.rpc('gimi_request_close_v117', {
         p_request_id: id,
         p_reason: reason,
-        p_comment: comment || null
+        p_comment: comment || null,
+        ...(where || why ? { p_where: where, p_why: why } : {})
       });
       busy.delete(id);
       if (error) {
@@ -209,7 +224,7 @@
     if (item.kind === 'self')
       parts.push(
         item.reason
-          ? 'причина: ' + LABEL[item.reason].toLowerCase() + (item.comment ? ' («' + item.comment + '»)' : '')
+          ? 'причина: ' + low(LABEL[item.reason]) + (item.comment ? ' («' + item.comment + '»)' : '') + (found(item) ? ' — ' + found(item) : '')
           : 'без ответа о причине'
       );
     if (item.reopened_at) parts.push('открыто снова ' + day(item.reopened_at));
@@ -245,7 +260,7 @@
     box.dataset.closeState = state;
     let html = '';
     if (active) {
-      html += `<b>Итог желания</b><p class="small">${safe(active.kind === 'self' ? 'Желание закрыто ' + day(active.closed_at) + '. ' + (active.reason ? 'Причина: ' + LABEL[active.reason].toLowerCase() + (active.comment ? ' — «' + active.comment + '»' : '') + '.' : 'Причина не указана.') : active.kind === 'expired' ? 'Желание закрылось по истечении срока ' + day(active.closed_at) + '.' : active.kind === 'deal' ? 'Желание закрыто выбором продавца ' + day(active.closed_at) + '.' : 'Желание закрыто ' + day(active.closed_at) + '.')}</p>`;
+      html += `<b>Итог желания</b><p class="small">${safe(active.kind === 'self' ? 'Желание закрыто ' + day(active.closed_at) + '. ' + (active.reason ? 'Причина: ' + low(LABEL[active.reason]) + (active.comment ? ' — «' + active.comment + '»' : '') + (found(active) ? ' — ' + found(active) : '') + '.' : 'Причина не указана.') : active.kind === 'expired' ? 'Желание закрылось по истечении срока ' + day(active.closed_at) + '.' : active.kind === 'deal' ? 'Желание закрыто выбором продавца ' + day(active.closed_at) + '.' : 'Желание закрыто ' + day(active.closed_at) + '.')}</p>`;
       if (active.kind === 'self')
         html += `<button class="btn ghost" type="button" data-close-edit-v117>${active.reason ? 'Изменить причину' : 'Указать причину'}</button>`;
       if (active.kind === 'deal' && deal)
@@ -286,78 +301,31 @@
     { order: 130, module: 'close-v117' }
   );
 
-  /* ---------- Владелец площадки: сводка причин за период ---------- */
-  const iso = date => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  function statsMarkup(data, comments) {
-    const number = value => Number(value || 0).toLocaleString('ru-RU'),
-      self = Number(data.self_total || 0);
-    const share = value => (self ? ' · ' + Math.round((Number(value || 0) * 100) / self) + '%' : '');
-    const rows = [...REASONS.map(([key, label]) => [label, data.reasons?.[key]]), ['Без ответа', data.reasons?.none]];
-    return `<p class="small muted">Период: ${safe(day(data.from))} — ${safe(day(data.to))}. Всего закрытий: ${number(data.total)}.</p>
-      <table class="close-table-v117"><caption>Автор закрыл сам · ${number(self)}</caption><tbody>${rows.map(([label, value]) => `<tr><th scope="row">${label}</th><td>${number(value)}${share(value)}</td></tr>`).join('')}</tbody></table>
-      <table class="close-table-v117"><caption>Другие закрытия — причина автора к ним не относится</caption><tbody>
-        <tr><th scope="row">Истёк срок</th><td>${number(data.kinds?.expired)}</td></tr>
-        <tr><th scope="row">Выбран продавец</th><td>${number(data.kinds?.deal)}</td></tr>
-        <tr><th scope="row">Удалено открытым</th><td>${number(data.kinds?.deleted)}</td></tr>
-        <tr><th scope="row">Закрыто площадкой</th><td>${number(data.kinds?.system)}</td></tr>
-        <tr><th scope="row">Открыто снова</th><td>${number(data.reopened)}</td></tr></tbody></table>
-      ${Array.isArray(comments) && comments.length ? `<details class="close-comments-v117"><summary>Комментарии к «Другое» · ${comments.length}</summary><ul>${comments.map(item => `<li><span class="small muted">${safe(day(item.closed_at))}</span> ${safe(item.comment)}</li>`).join('')}</ul></details>` : ''}
-      <p class="small muted">Сводка без имён и ссылок на желания. Даты — по времени Екатеринбурга.</p>`;
-  }
-  async function loadStats(box) {
-    const body = box.querySelector('[data-close-stats-body-v117]'),
-      from = box.querySelector('[name=close_from_v117]').value,
-      to = box.querySelector('[name=close_to_v117]').value;
-    const stamp = typeof accountStampV29 === 'function' ? accountStampV29() : null;
-    body.innerHTML = '<div class="loader">Загружаем сводку…</div>';
-    try {
-      const [stats, comments] = await Promise.all([
-        db.rpc('gimi_owner_close_stats_v117', { p_from: from || null, p_to: to || null }),
-        db.rpc('gimi_close_comments_v117', { p_from: from || null, p_to: to || null })
-      ]);
-      if ((typeof accountCurrentV29 === 'function' && !accountCurrentV29(stamp)) || !body.isConnected) return;
-      if (stats.error) throw stats.error;
-      body.innerHTML = statsMarkup(stats.data || {}, comments.error ? [] : comments.data);
-    } catch (error) {
-      if (!body.isConnected) return;
-      if (missing(error)) {
-        box.remove();
-        return;
-      } /* сервер без функции сводки (откат): блок не показываем */
-      body.innerHTML = `<p class="notice small" role="alert">Сводка не загрузилась: ${safe(error?.message || 'нет связи')}</p><button class="btn ghost" type="button" data-close-stats-retry-v117>Повторить</button>`;
+  /* Новый аудит, п. 464: «Да, ищу» у истёкшего желания — продление в одно нажатие, на прежний срок (существующая функция
+     сервера; месячный лимит публикаций она не расходует — лимит считается только при создании желания). */
+  async function renew(r, button) {
+    if (!r || button.disabled) return;
+    const stamp = accountStampV29();
+    button.disabled = true;
+    const { data, error } = await db.rpc('hochu_request_renew_v248', { p_request_id: r.id, p_days: [7, 14, 90].includes(r.valid_for_days) ? r.valid_for_days : 30, p_expected_revision: r.revision });
+    if (!accountCurrentV29(stamp)) return;
+    if (error || !data?.id) {
+      button.disabled = false;
+      return say((error?.message || 'Не удалось продлить') + '. Обнови страницу и повтори.');
     }
+    Object.assign(r, data);
+    say('Желание снова в каталоге — до ' + day(data.expires_at).replace(/ \d{4}$/, ''));
+    renderAll();
+    showRequest(r.id);
   }
-  function addStats() {
-    const host = document.getElementById('ownerAnalytics');
-    if (!host || host.querySelector('[data-close-stats-v117]') || (typeof isOwner !== 'undefined' && !isOwner)) return;
-    const today = new Date(),
-      start = new Date(today.getTime() - 29 * 86400000);
-    const box = document.createElement('section');
-    box.className = 'card close-stats-v117';
-    box.dataset.closeStatsV117 = '';
-    box.innerHTML = `<h3>Причины закрытия желаний</h3>
-      <form class="close-period-v117" data-close-period-v117><label>С<input class="field" type="date" name="close_from_v117" value="${iso(start)}" max="${iso(today)}"></label><label>По<input class="field" type="date" name="close_to_v117" value="${iso(today)}" max="${iso(today)}"></label><button class="btn ghost" type="submit">Показать</button></form>
-      <div class="close-presets-v117" role="group" aria-label="Быстрый выбор периода"><button class="mini-link" type="button" data-close-days-v117="7">7 дней</button><button class="mini-link" type="button" data-close-days-v117="30">30 дней</button><button class="mini-link" type="button" data-close-days-v117="90">90 дней</button></div>
-      <div data-close-stats-body-v117></div>`;
-    box.addEventListener('submit', event => {
-      event.preventDefault();
-      void loadStats(box);
-    });
-    box.addEventListener('click', event => {
-      const preset = event.target.closest('[data-close-days-v117]');
-      if (preset) {
-        const now = new Date();
-        box.querySelector('[name=close_to_v117]').value = iso(now);
-        box.querySelector('[name=close_from_v117]').value = iso(
-          new Date(now.getTime() - (Number(preset.dataset.closeDaysV117) - 1) * 86400000)
-        );
-        void loadStats(box);
-      } else if (event.target.closest('[data-close-stats-retry-v117]')) void loadStats(box);
-    });
-    host.append(box);
-    void loadStats(box);
-  }
-  /* 164.3.79: сводку вызывает сам кабинет владельца (admin-tools-v138.js). Раньше модуль дополнял его функцию при
-     запуске, но кабинет загружается по требованию — дополнять было нечего, и сводка не показывалась. */
-  window.gimiCloseV117 = { openDialog, loadOutcomes, addStats };
+
+  /* Новый аудит, пп. 474 и 514: редкие части модуля — удаление желания и сводка владельца — в файле по требованию
+     close-rare-v164.js: в код кабинета, который скачивает каждый вошедший, они не входят. */
+  const rare = () => gimmiCore.lazy('close-rare-v164.js', () => window.gimmiCloseRare);
+  const quiet = error => gimmiCore.report('close_rare', 'close-v117', error);
+  gimmiCore.actions.on('wish-delete', el => { rare().then(m => m.remove(el.dataset.id)).catch(error => { quiet(error); say(error.message); }); });
+  /* п. 474: уведомление продавцу «Желание закрыто» ведёт к похожим открытым желаниям. */
+  gimmiCore.actions.on('notice-similar', el => openDiscovery(el.dataset.id));
+  /* 164.3.79: сводку причин закрытия вызывает сам кабинет владельца (admin-tools-v138.js). */
+  window.gimiCloseV117 = { openDialog, loadOutcomes, renew, addStats: () => rare().then(m => m.stats()).catch(quiet), REASONS, WHERE, WHY, day, missing };
 })();

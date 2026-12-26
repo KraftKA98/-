@@ -16,6 +16,7 @@ const modalText = page => page.evaluate(() => document.querySelector('.overlay.s
 const toastText = page => page.evaluate(() => document.getElementById('toast')?.innerText || '');
 const shot = async (page, name) => { if (!SHOTS) return; await S.settle(page, 1500, 100); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const stored = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
+const parked = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), KEY + '_prev'); // прежний черновик гостя, пока в форме новый текст (п. 403)
 const ownDraft = (page, id) => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), `hochu_draft_v52_${id}_wish`);
 const values = page => page.evaluate(() => { const f = document.querySelector('.overlay.show .modal form'); return f && f.elements.title ? { title: f.elements.title.value, category: f.elements.category?.value || '', city: f.elements.city?.value || '', budget: f.elements.budget?.value || '', description: f.elements.description?.value || '', photos: requestEditorState?.files?.length ?? -1, id: requestEditorState?.id || '' } : null; });
 const fits = page => page.evaluate(() => { const m = document.querySelector('.overlay.show .modal'); return document.documentElement.scrollWidth <= window.innerWidth + 1 && (!m || m.scrollWidth <= m.clientWidth + 1); });
@@ -94,19 +95,20 @@ async function flow(browser, mode) {
     check(`${tag}: после перезагрузки на главной есть напоминание с действиями «Продолжить» и «Удалить черновик»`, note.includes(title) && /с фото/.test(note) && /Продолжить/.test(note) && /Удалить черновик/.test(note), note);
     check(`${tag}: напоминание помещается по ширине`, await fits(page), await wide(page));
     await shot(page, `${pre}-02-home-bar`);
-    // Открыли форму обычным путём — черновик не подставляется молча, а предлагается.
+    // Новый аудит, п. 403: новый текст остаётся в форме, а прежний черновик предложен одной строкой и лежит отдельно.
     await want(page, 'Велосипед для города'); await waitForm(page);
     text = await modalText(page);
-    check(`${tag}: при новом тексте прежний черновик не заменяется молча: есть выбор «Продолжить черновик» / «Удалить черновик»`, text.includes(title) && /Есть черновик желания/.test(text) && /Удалить черновик/.test(text) && /Новый текст пока не сохраняется/.test(text) && (await values(page))?.title === 'Велосипед для города' && (await stored(page))?.id === draftId, text.slice(0, 500));
-    check(`${tag}: вопрос о черновике помещается по ширине`, await fits(page), await wide(page));
+    check(`${tag}: при новом тексте в форме он, а прежний черновик предложен строкой «Открыть» / «×»`, text.includes('Черновик «' + title + '» с фото') && /Открыть/.test(text) && !/Есть черновик желания/.test(text) && (await values(page))?.title === 'Велосипед для города' && (await parked(page))?.id === draftId, text.slice(0, 500));
+    check(`${tag}: строка о черновике помещается по ширине`, await fits(page), await wide(page));
     await shot(page, `${pre}-03-ask`);
     await pickCategory(page); await toStep2(page); await page.fill(form + ' [name=city]', 'Пермь'); await page.fill(form + ' [name=budget]', '15000'); await S.settle(page, 700);
-    check(`${tag}: пока выбор не сделан, новый текст прежний черновик не перезаписывает`, (await stored(page))?.fields?.title === title);
-    await submit(page);
-    check(`${tag}: публикация не начинается, пока не решено, что делать с прежним черновиком`, /Сначала выбери/.test(await toastText(page)) && /Новое желание/.test(await modalText(page)), await toastText(page));
-    await page.click(form + ' [data-guest-resume-v121]'); await S.settle(page, 1500, 500);
+    check(`${tag}: новый текст сохраняется, прежний черновик цел и лежит отдельно вместе с фото`, (await stored(page))?.fields?.title === 'Велосипед для города' && (await parked(page))?.fields?.title === title && await photosOf(page, KEY + '_prev') === 1, { now: (await stored(page))?.fields?.title, parked: (await parked(page))?.fields?.title });
+    await page.click(form + ' .guest-bar-v121 [data-guest-resume-v121]'); await S.settle(page, 1500, 500);
     let v = await values(page);
-    check(`${tag}: «Продолжить черновик» возвращает поля и фото`, v?.title === title && v.city === 'Екатеринбург' && v.budget === '40000' && v.description === 'Нужен лёгкий, с хорошей батареей' && v.photos === 1 && v.id === draftId, v);
+    check(`${tag}: «Открыть» возвращает поля и фото прежнего черновика`, v?.title === title && v.city === 'Екатеринбург' && v.budget === '40000' && v.description === 'Нужен лёгкий, с хорошей батареей' && v.photos === 1 && v.id === draftId, v);
+    check(`${tag}: то, что было в форме, не пропало: теперь строкой предложен новый текст`, (await parked(page))?.fields?.title === 'Велосипед для города' && /Черновик «Велосипед для города»/.test(await modalText(page)), await parked(page));
+    await page.click(form + ' .guest-bar-v121 [data-guest-discard-v121]'); await page.click('dialog.g-ask button[value=ok]'); await S.settle(page, 700);
+    check(`${tag}: «×» после подтверждения удаляет отложенный черновик, текущий на месте`, !(await parked(page)) && (await stored(page))?.id === draftId && await page.locator(form + ' .guest-bar-v121').count() === 0, await parked(page));
 
     // Публикация гостем → вход.
     await submit(page);
@@ -256,7 +258,7 @@ async function flow(browser, mode) {
     const d = S.addUser('dd' + n + pre), st = await open(), oldId = '11111111-2222-4333-8444-' + String(n).padStart(12, '0');
     await st.ctx.addInitScript(([id, old]) => { try { if (!sessionStorage.getItem('seed-v121')) { sessionStorage.setItem('seed-v121', '1'); localStorage.setItem('hochu_draft_v52_' + id + '_wish', JSON.stringify({ kind: 'wish', actor: id, id: old, fields: { title: 'Старый черновик: холодильник', city: 'Екатеринбург', budget: '30000', category: '', categoryParent: '', description: 'Двухкамерный' }, updated: Date.now() - 3600000 })); } } catch {} }, [d.id, oldId]);
     const page = await st.open(''); await ready(page);
-    const title = 'Новое желание: пылесос';
+    const title = 'Пылесос моющий'; // п. 449: фразу с главной разбирает общий разбор — «Новое желание: пылесос» стало бы «Пылесос» с состоянием «Новое»
     await want(page, title); await waitForm(page); await fillWish(page, { budget: '9000' });
     const newId = (await stored(page))?.id;
     await submit(page); await login(page, d);

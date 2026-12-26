@@ -296,7 +296,8 @@ async function featureClose(browser, desktop) {
   await refresh(a); await openWish(a, w2, 2200);
   cv = await blockText(a, M + ' [data-close-view-v117]');
   check(`${tag}: в карточке истёкшего желания нет выбора причины`, /закрылось по истечении срока/.test(cv) && !/Указать причину|Изменить причину/.test(cv), cv);
-  check(`${tag}: причину нельзя приписать истёкшему желанию даже прямым запросом`, sqlAs(buyer, `select public.gimi_request_close_v117(${q(w2)}::uuid, 'changed_mind', null)`).reason_saved === false && closures(w2)[0].reason === null);
+  // Новый аудит, п. 464: автор истёкшего желания может ответить «уже купил» — закрытие становится его решением.
+  check(`${tag}: автор сам закрывает истёкшее желание — итог «закрыто автором», причина сохранена`, sqlAs(buyer, `select public.gimi_request_close_v117(${q(w2)}::uuid, 'changed_mind', null)`).reason_saved === true && closures(w2)[0].kind === 'self' && closures(w2)[0].reason === 'changed_mind' && status(w2) === 'closed');
   S.runAs(buyer, `delete from public.requests where id = ${q(w5)} returning id`);
   cl = closures(w5);
   check(`${tag}: удаление открытого желания учтено отдельно, без автора и без причины`, count('public.requests', `id = ${q(w5)}`) === 0 && cl.length === 1 && cl[0].kind === 'deleted' && cl[0].reason === null && cl[0].buyer_id === null, cl);
@@ -544,9 +545,12 @@ async function featureMatch(browser, desktop) {
   const members = cid => count('public.hochu_crowd_members_v200', `campaign_id = ${q(cid)}`);
   const phone = 'Бренд / марка: Apple\nМодель: iPhone 15\nВстроенная память: 256 ГБ';
   const gTitle = `iPhone 15 256 ГБ берём вместе ${n}`, gCityTitle = `iPhone 15 256 ГБ Москва ${n}`;
-  const gSame = makeGroup(u2, { title: gTitle }).id, gCity = makeGroup(u2b, { title: gCityTitle, city: 'Москва' }).id;
+  /* Новый аудит, п. 449: раздел по названию теперь ставит общий разбор фразы — «Телефоны и аксессуары», а не «Электроника»;
+     подбор сравнивает раздел точно, поэтому записи стенда лежат в том же разделе. */
+  const CAT = 'Телефоны и аксессуары';
+  const gSame = makeGroup(u2, { title: gTitle, category: CAT }).id, gCity = makeGroup(u2b, { title: gCityTitle, city: 'Москва', category: CAT }).id;
   const wSameTitle = `Смартфон iPhone 15 256 ГБ синий ${n}`, wHiddenTitle = `Смартфон iPhone 15 256 ГБ скрытый ${n}`, wClosedTitle = `Смартфон iPhone 15 256 ГБ закрытый ${n}`, wSixTitle = `Смартфон iPhone 15 256 ГБ белый ${n}`;
-  const wSame = seedWish(u3, wSameTitle, { description: phone }), wHidden = seedWish(u4, wHiddenTitle, { description: phone }), wClosed = seedWish(u5, wClosedTitle, { description: phone }), wSix = seedWish(u6, wSixTitle, { description: phone });
+  const wSame = seedWish(u3, wSameTitle, { description: phone, category: CAT }), wHidden = seedWish(u4, wHiddenTitle, { description: phone, category: CAT }), wClosed = seedWish(u5, wClosedTitle, { description: phone, category: CAT }), wSix = seedWish(u6, wSixTitle, { description: phone, category: CAT });
   admin(`update public.requests set is_hidden = true where id = ${q(wHidden)}`);
   S.rpc(u5, 'gimi_request_close_v117', { p_request_id: wClosed, p_reason: null, p_comment: null });
   const title = `Смартфон iPhone 15 256 ГБ ${n}`;
@@ -607,7 +611,7 @@ async function featureMatch(browser, desktop) {
   const pubs1 = pubs(buyer);
   await press(a, MB + ' [data-match-create-v117]', 1800);
   const CF = M + ' #crowdFormV43';
-  check(`${tag}: открыта действующая форма группы с данными желания и пояснением`, (await a.locator(CF).count()) === 1 && await a.inputValue(CF + ' [name=title]') === title && await a.inputValue(CF + ' [name=city]') === 'Екатеринбург' && await a.evaluate(() => new FormData(document.getElementById('crowdFormV43')).get('category')) === 'Электроника' && /Группа создаётся на основе твоего желания/.test(await blockText(a, CF + ' [data-match-banner-v117]')) && /один раз/.test(await blockText(a, CF + ' [data-match-banner-v117]')), { title: await a.inputValue(CF + ' [name=title]').catch(() => ''), text: (await modalText(a)).slice(0, 300) });
+  check(`${tag}: открыта действующая форма группы с данными желания и пояснением`, (await a.locator(CF).count()) === 1 && await a.inputValue(CF + ' [name=title]') === title && await a.inputValue(CF + ' [name=city]') === 'Екатеринбург' && await a.evaluate(() => new FormData(document.getElementById('crowdFormV43')).get('category')) === CAT && /Группа создаётся на основе твоего желания/.test(await blockText(a, CF + ' [data-match-banner-v117]')) && /один раз/.test(await blockText(a, CF + ' [data-match-banner-v117]')), { title: await a.inputValue(CF + ' [name=title]').catch(() => ''), text: (await modalText(a)).slice(0, 300) });
   check(`${tag}: открытие формы само ничего не создаёт и не расходует`, pubs(buyer) === pubs1 && count('public.hochu_crowd_campaigns_v200', `creator_id = ${q(buyer.id)}`) === 0);
   await shot(a, pre + '-03-group-form');
   undo = await loseAnswerOnce(a, A, 'hochu_crowd_v43', x => x.p_action === 'create');
