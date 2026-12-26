@@ -20,6 +20,7 @@
     oldwish: ['Открыть мои желания', () => navigate('activity')],
     oldchat: ['Открыть переписку', () => navigate('inbox')],
     name: ['Открыть профиль', () => openEditProfile()],
+    repute: ['Открыть профиль', () => showSeller(user.id)],
     biz: ['Открыть обмен', () => gimmiBizV151.openIntegrations()],
     network: ['Открыть приглашение', () => openNetworkHub()],
     tickets: ['Открыть обращения', () => openSupportV30(true)],

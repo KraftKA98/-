@@ -119,8 +119,9 @@ begin
 
   if p_action = 'reject' then
     update gimmi_repute.claims set status = 'rejected', note = left(nullif(btrim(coalesce(p_data->>'note', '')), ''), 200), checked_at = clock_timestamp() where user_id = v_who;
-    insert into public.notifications (recipient_id, title, body)
-    values (v_who, 'Отзывы с другой площадки не подтверждены', coalesce(nullif(btrim(coalesce(p_data->>'note', '')), ''), 'Модератор не нашёл код на твоей странице') || '. Заявку можно подать снова в профиле.');
+    -- вид для кнопки «Открыть профиль»: kind 'repute'
+    insert into public.notifications (recipient_id, kind, title, body)
+    values (v_who, 'repute', 'Отзывы с другой площадки не подтверждены', coalesce(nullif(btrim(coalesce(p_data->>'note', '')), ''), 'Модератор не нашёл код на твоей странице') || '. Заявку можно подать снова в профиле.');
     return jsonb_build_object('status', 'rejected');
   end if;
 
@@ -138,8 +139,8 @@ begin
   if v_reviews is null or v_reviews < 1 or v_reviews > 1000000 then raise exception 'Число отзывов — целое больше нуля'; end if;
   update gimmi_repute.claims set status = 'verified', since_year = v_year, rating = round(v_rating, 1), reviews = v_reviews, note = null, checked_at = clock_timestamp()
    where user_id = v_who;
-  insert into public.notifications (recipient_id, title, body)
-  values (v_who, 'Отзывы с другой площадки подтверждены', 'Строка о них видна в твоём профиле 90 дней. Код со страницы можно убрать.');
+  insert into public.notifications (recipient_id, kind, title, body)
+  values (v_who, 'repute', 'Отзывы с другой площадки подтверждены', 'Строка о них видна в твоём профиле 90 дней. Код со страницы можно убрать.');
   return jsonb_build_object('status', 'verified');
 end
 $fn$;
