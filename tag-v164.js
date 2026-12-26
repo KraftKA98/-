@@ -12,9 +12,10 @@
     '.g-tag-ask{display:grid;gap:4px;margin-top:12px;padding-top:12px;border-top:1px solid var(--g-line)}.g-tag-ask:empty{display:none}.g-tag-ask p{margin:0}' +
       '.g-tag{box-sizing:border-box;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:max(16px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom));border:0;background:var(--g-surface);color:var(--g-ink);overflow:hidden auto}' +
       '.g-tag[open]{display:flex;flex-direction:column;gap:12px}.g-tag>:not(.g-tag-sign){margin:0 16px}.g-tag h2{font-size:var(--fs-22);line-height:1.25}' +
-      `.g-tag-sign{position:relative;flex:none;height:${TALL}px;margin:auto 0;overflow:hidden;background:var(--g-moss)}.g-tag-sign[hidden]{display:none}` +
+      `.g-tag-sign{position:relative;flex:none;height:${TALL}px;margin:auto 0;overflow:hidden;background:rgb(226 234 215)}.g-tag-sign[hidden]{display:none}` +
       `.g-tag-sign svg{position:absolute;top:0;width:${WIDE}px;height:${TALL}px;fill:none}.g-tag-sign.is-a svg{right:0}.g-tag-sign.is-b svg{left:0}` +
-      '.g-tag-l0,.g-tag-l1{stroke:var(--g-green-deep)}.g-tag-l2,.g-tag-l3{stroke:var(--c-sand-76)}.g-tag-l0{stroke-width:24}.g-tag-l1{stroke-width:6}.g-tag-l2{stroke-width:22}.g-tag-in{stroke:var(--g-moss);stroke-width:10}' +
+      /* цвета знака не зависят от темы: у одного телефон светлый, у другого тёмный, а рисунок один */
+      '.g-tag-l0,.g-tag-l1{stroke:rgb(32 51 41)}.g-tag-l2,.g-tag-l3{stroke:rgb(226 163 0)}.g-tag-l0{stroke-width:24}.g-tag-l1{stroke-width:6}.g-tag-l2{stroke-width:22}.g-tag-in{stroke:rgb(226 234 215);stroke-width:10}' +
       '.g-tag-l3{stroke-width:14;stroke-linecap:round;stroke-dasharray:.1 24}' +
       '.g-tag-word b{font-size:var(--fs-28)}.g-tag-acts{display:flex;gap:8px}.g-tag-acts .btn{flex:1 1 0}', 'screens');
 

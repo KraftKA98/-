@@ -70,7 +70,7 @@
     const pane = (h.pane = document.createElement('section'));
     pane.className = 'g-hold';
     pane.setAttribute('aria-label', 'Запись голосового');
-    pane.innerHTML = String(H`<span class="g-hold-time" aria-hidden="true">0:00</span><span class="g-hold-hint" role="status">‹ Влево — отмена</span><span class="g-hold-lock" aria-hidden="true">↑ Закрепить</span><span class="g-hold-dot" aria-hidden="true"></span>`);
+    pane.innerHTML = String(H`<span class="g-hold-time" aria-hidden="true">0:00</span><span class="g-hold-hint" role="status">‹ Отмена</span><span class="g-hold-lock" aria-hidden="true">↑ Закрепить</span><span class="g-hold-dot" aria-hidden="true"></span>`);
     pane.querySelector('.g-hold-dot').innerHTML = h.button.innerHTML;
     h.form.append(pane);
     place(h);

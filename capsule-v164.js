@@ -25,7 +25,7 @@
       '.g-cap-steps{display:flex;gap:6px;margin:14px 0;padding:0;list-style:none;font-size:var(--fs-13);line-height:1.3}.g-cap-steps li{flex:1 1 0;min-width:0;padding-top:8px;border-top:4px solid currentColor;opacity:.65;overflow-wrap:anywhere}' +
       '.g-cap-steps .ok{opacity:.9}.g-cap-steps .me{border-color:var(--c-sand-76);opacity:1;font-weight:600}' +
       '.g-cap-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g-cap-acts button{min-height:48px;padding:0 8px;border:1px solid var(--g-sage);border-radius:var(--g-radius-md,14px);background:none;font-weight:600;cursor:pointer}' +
-      '.g-cap-acts .g-cap-go{grid-column:1/-1;max-width:none}' +
+      '.g-cap-acts .g-cap-go,.g-cap-acts>:last-child:nth-child(even){grid-column:1/-1}.g-cap-acts .g-cap-go{max-width:none}' +
       /* место под капсулу в конце страницы и над сообщениями: ничего не закрывает и ничего не двигает */
       'html[data-deal-capsule] #main{padding-bottom:92px}html[data-deal-capsule] :is(.toast,.push-offer-v72){bottom:calc(var(--dock-h) + 112px + env(safe-area-inset-bottom))}' +
       '@media(min-width:1024px){.g-cap{left:auto;right:24px;bottom:24px;width:400px;margin:0}html[data-deal-capsule] :is(.toast,.push-offer-v72){bottom:104px}}' +
