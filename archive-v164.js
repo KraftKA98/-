@@ -89,7 +89,8 @@ button.deal-row-v164{cursor:pointer}
     timer = setTimeout(() => { Object.assign(growthArchive, { search: el.value.trim(), offset: 0 }); void refill(); }, 300);
   });
   gimmiCore.actions.on('archive-status', el => {
-    Object.assign(growthArchive, { status: el.dataset.status, offset: 0 });
+    clearTimeout(timer); // поиск, который ещё не ушёл, уходит вместе с фильтром
+    Object.assign(growthArchive, { status: el.dataset.status, offset: 0, search: $('archiveSearchV164').value.trim() });
     for (const b of el.parentElement.children) b.setAttribute('aria-pressed', String(b === el));
     void refill();
   });

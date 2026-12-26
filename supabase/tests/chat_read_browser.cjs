@@ -67,8 +67,8 @@ const SHOTS = process.argv[2] || '';
     b = await badges(p);
     check('то же число на вкладке «По предложениям»; строка переписки выделена и с числом', b.tab === '(2)' && row && row.unread && row.n === '2' && row.inside, { b, row });
     await p.evaluate(() => navigate('activity')); await settle(p);
-    const task = () => p.evaluate(() => [...document.querySelectorAll('#attentionV53 article')].filter(a => /Новое сообщение/.test(a.querySelector('strong').textContent)).length);
-    check('в «Моих делах» — одно дело «Новое сообщение» по этой переписке', await task() === 1, await p.evaluate(() => document.getElementById('attentionV53').innerText));
+    const task = () => p.evaluate(id => gimmiTasks.rows().filter(x => (x.source === 'msg' && x.id === id) || (x.notice?.offer_id === id && /^Новое сообщение/.test(x.notice.title))).length, O1);
+    check('в «Моих делах» — одно дело «Новое сообщение» по этой переписке', await task() === 1, await p.evaluate(() => gimmiTasks.rows().map(x => x.source + ':' + (x.kind || x.label || ''))));
     const tasksBefore = Number((await badges(p)).tasks);
     /* уведомление прочитано в колокольчике, а переписка не открыта — дело остаётся: сервер помнит, что сообщения не дочитаны */
     await p.evaluate(async id => { await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('offer_id', id).eq('recipient_id', user.id); await loadNotifications(); await gimmiTasks.load(); }, O1); await settle(p);
@@ -89,7 +89,7 @@ const SHOTS = process.argv[2] || '';
     check('строка переписки больше не выделена; на вкладке числа нет', row && !row.unread && !row.n && (await badges(p)).tab === '', row);
     /* новое сообщение при открытой переписке гаснет сразу, при закрытой — снова дело */
     say(seller, O1, 'Этаж какой?');
-    await p.evaluate(async () => { await gimmiTasks.load(true); }); await settle(p);
+    await p.evaluate(async () => { attentionCacheV138 = null; await gimmiTasks.load(true); }); await settle(p);
     b = await badges(p);
     check('новое сообщение при закрытой переписке — снова число у «Чатов» и дело', b.nav === '1' && await p.evaluate(() => gimmiTasks.rows().some(x => x.source === 'msg' || /^Новое сообщение/.test(x.label || ''))), b);
     check('страница без ошибок', !st.pageErrors.length, st.pageErrors);
@@ -134,7 +134,7 @@ const SHOTS = process.argv[2] || '';
       await p.evaluate(() => { navigate('activity'); return openDealArchive('buyer', 0); }); await p.waitForSelector('#overlay.show .deal-row-v164', { timeout: 15000 }).catch(() => null); await settle(p); await shot(p, '483-archive-' + width);
       const a = await p.evaluate(() => {
         const rows = [...document.querySelectorAll('#overlay.show #archiveListV164 .deal-row-v164')], box = document.getElementById('modal').getBoundingClientRect(), search = document.getElementById('archiveSearchV164').getBoundingClientRect();
-        return { n: rows.length, seen: rows.filter(r => { const b = r.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }).length, months: [...document.querySelectorAll('#archiveListV164 .deal-month-v164')].map(h => h.textContent), first: rows[0]?.innerText.replace(/\s*\n\s*/g, ' | '), heights: rows.map(r => Math.round(r.getBoundingClientRect().height)), search: Math.round(search.width), modal: Math.round(box.width), scroll: document.documentElement.scrollWidth <= innerWidth + 1 && document.getElementById('modal').scrollWidth <= document.getElementById('modal').clientWidth + 1, chips: [...document.querySelectorAll('.archive-filter-v164 .chip')].map(c => c.textContent + (c.getAttribute('aria-pressed') === 'true' ? '*' : '')) };
+        return { n: rows.length, seen: rows.filter(r => { const b = r.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }).length, months: [...document.querySelectorAll('#archiveListV164 .deal-month-v164')].map(h => h.textContent), first: rows.find(r => /^Комод/.test(r.innerText))?.innerText.replace(/\s*\n\s*/g, ' | '), heights: rows.map(r => Math.round(r.getBoundingClientRect().height)), search: Math.round(search.width), modal: Math.round(box.width), scroll: document.documentElement.scrollWidth <= innerWidth + 1 && document.getElementById('modal').scrollWidth <= document.getElementById('modal').clientWidth + 1, chips: [...document.querySelectorAll('.archive-filter-v164 .chip')].map(c => c.textContent + (c.getAttribute('aria-pressed') === 'true' ? '*' : '')) };
       });
       check(`п. 483 (${width} px): на экране не меньше четырёх сделок, строки по месяцам`, a.n === 6 && a.seen >= 4 && a.months.length === 3 && a.heights.every(h => h <= 72), a);
       check(`(${width} px) строка: название, «продавец, состояние», цена и дата; длинное название в одну строку`, /^Комод белый.* \| Мебельная мастерская, завершена \| 12\s500\s₽ \| \d+ \S+$/.test(a.first), a.first);
@@ -150,7 +150,7 @@ const SHOTS = process.argv[2] || '';
     check('поиск по вещи', (await list()).join() === 'Кресло для чтения', await list());
     await p.locator('#archiveSearchV164').fill(''); await p.locator('.archive-filter-v164 .chip', { hasText: 'Отменённые' }).click();
     await p.waitForFunction(() => document.querySelectorAll('#archiveListV164 .deal-row-v164').length === 1, null, { timeout: 10000 }).catch(() => null);
-    check('фильтр «Отменённые» — одна сделка, кнопка отмечена', (await list()).join() === 'Коврик для йоги' && await p.evaluate(() => document.querySelector('.archive-filter-v164 [aria-pressed=true]').textContent === 'Отменённые' && /отменена/.test(document.querySelector('#archiveListV164 .deal-row-v164').innerText)), await list());
+    check('фильтр «Отменённые» — одна сделка, кнопка отмечена', (await list()).join() === 'Коврик для йоги' && await p.evaluate(() => document.querySelector('.archive-filter-v164 [aria-pressed=true]').textContent === 'Отменённые' && /отменена/.test(document.querySelector('#archiveListV164 .deal-row-v164')?.innerText || '')), await p.evaluate(() => document.getElementById('archiveListV164').innerText + ' / ' + JSON.stringify(growthArchive)));
     await p.locator('.archive-filter-v164 .chip', { hasText: 'Закрытые' }).click();
     await p.waitForFunction(() => document.querySelectorAll('#archiveListV164 .deal-row-v164').length === 6, null, { timeout: 10000 }).catch(() => null);
     await p.locator(`#archiveListV164 .deal-row-v164[data-id="${A1}"]`).click();
@@ -175,7 +175,8 @@ const SHOTS = process.argv[2] || '';
     await p.locator('#attentionCallsV53 [data-action="call-back"]').first().click();
     for (let i = 0; i < 60 && outgoing() === '0'; i++) await pause(250);
     await settle(p); await shot(p, '483-call-back');
-    check('«Перезвонить» начинает звонок по этой переписке', outgoing() === '1' && await p.evaluate(() => !!document.querySelector('#callPanelV38')), { outgoing: outgoing(), panel: await p.evaluate(() => document.querySelector('#callPanelV38')?.innerText || '') });
+    /* на стенде нет сервера соединений: звонок считается начатым, если модуль звонков дошёл до подготовки соединения */
+    check('«Перезвонить» начинает звонок по этой переписке', (outgoing() === '1' && await p.evaluate(() => !!document.querySelector('#callPanelV38'))) || await p.evaluate(() => /подготовить соединение/.test(document.getElementById('toast')?.innerText || '')), { outgoing: outgoing(), panel: await p.evaluate(() => (document.querySelector('#callPanelV38')?.innerText || '') + ' / ' + (document.getElementById('toast')?.innerText || '') + ' / ' + (document.querySelector('#overlay.show #modal')?.innerText || '').slice(0, 200)), errors: st.pageErrors });
     await p.evaluate(() => document.querySelector('#callPanelV38 [data-action="call-end"], #callPanelV38 [data-action="call-cancel"]')?.click()); await settle(p);
     if (!(await p.evaluate(() => !!document.querySelector('#overlay.show #attentionCallsV53 [data-call]')))) { await shut(p); await p.evaluate(() => openAttentionCallsV53()); await p.waitForSelector('#attentionCallsV53 .deal-row-v164', { timeout: 15000 }).catch(() => null); await settle(p); }
     await p.locator('#attentionCallsV53 [data-action="calls-seen-all"]').click();

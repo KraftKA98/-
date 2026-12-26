@@ -40,9 +40,10 @@
   function collect() {
     const list = [], seen = new Set(), dealt = new Set(), stale = [], told = new Set();
     for (const x of st.actions || []) {
-      if (!x?.id || !KINDS.includes(x.kind) || seen.has(x.kind + ':' + x.id) || gone.has(x.kind + ':' + x.id)) continue;
+      if (!x?.id || !KINDS.includes(x.kind) || seen.has(x.kind + ':' + x.id)) continue;
       seen.add(x.kind + ':' + x.id);
-      if (x.offer_id) dealt.add((x.kind === 'date' ? 'date:' : 'step:') + x.offer_id);
+      if (x.offer_id) dealt.add((['date', 'terms'].includes(x.kind) ? x.kind + ':' : 'step:') + x.offer_id);
+      if (gone.has(x.kind + ':' + x.id)) continue; // только что ответили в строке: уведомление о том же деле тоже не показываем
       list.push({ source: 'action', ...x });
     }
     for (const c of st.calls || [])
@@ -54,6 +55,7 @@
       if (staleOffer(n)) { stale.push(n.id); continue; }
       if (['Сделка ждёт следующего шага', 'Получилось?'].includes(n.title) && dealt.has('step:' + n.offer_id)) continue;
       if (n.title === 'Срок сделки · предложена дата' && dealt.has('date:' + n.offer_id)) continue;
+      if (n.title === 'Продавец предложил изменить условия сделки' && dealt.has('terms:' + n.offer_id)) continue; // п. 476: одна строка
       const wish = /^Новое предложение/.test(n.title || '') && n.request_id;
       if (wish && offersOf.has(wish)) { offersOf.get(wish).count++; continue; }
       const key = 'notice:' + (n.qa_event || n.auction_event || n.request_event || n.title) + ':' + (n.offer_id || n.request_id || n.id);

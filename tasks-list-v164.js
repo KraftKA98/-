@@ -177,7 +177,15 @@
     const x = pick(el);
     if (!x) return;
     if (x.kind === 'date' && x.info?.rev != null)
-      return quick(x, 'Дата подтверждена', () => guidanceReadV32('accept', { deal_id: x.id, revision: x.info.rev }));
+      return quick(x, 'Дата подтверждена', async () => {
+        await guidanceReadV32('accept', { deal_id: x.id, revision: x.info.rev });
+        /* уведомление о предложенной дате больше не ждёт ответа */
+        const ids = notifications.filter(n => !n.read_at && n.offer_id === x.offer_id && n.title === 'Срок сделки · предложена дата').map(n => n.id);
+        if (!ids.length) return;
+        const { error } = await db.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids).eq('recipient_id', user.id);
+        if (error) throw error;
+        await loadNotifications();
+      });
     /* получение необратимо: спрашиваем подтверждение (то же, что в сделке), из списка одним нажатием не выполняем */
     if (x.kind === 'receive' && x.info?.rev != null)
       return void Promise.resolve(updateDealFlow(x.id, 'received', x.info.rev, document.createElement('button'))).then(reload);
